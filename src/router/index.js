@@ -286,6 +286,14 @@ const routes = [
         },
       },
       {
+        path: "components/spaghetti-diagram",
+        name: "SpaghettiDiagramDoc",
+        component: () => import("../views/docs/SpaghettiDiagramDoc.vue"),
+        meta: {
+          title: "動線圖",
+        },
+      },
+      {
         path: "components/multi-vari-chart",
         name: "MultiVariChartDoc",
         component: () => import("../views/docs/MultiVariChartDoc.vue"),

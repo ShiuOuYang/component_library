@@ -2210,6 +2210,31 @@ export interface ChptLocale {
     value: (name: string, value: string) => string
     ariaLabel: (title: string, axes: string[], n: number, selected: number) => string
   }
+  spaghetti: {
+    title: string
+    empty: string
+    viewLabel: string
+    views: { after: string; before: string; compare: string }
+    totalDistance: string
+    trips: string
+    perTrip: string
+    crossings: string
+    repeated: string
+    distance: (v: string, unit: string) => string
+    route: string
+    perTripLength: string
+    count: string
+    total: string
+    busiest: string
+    edgeLine: (a: string, b: string, trips: number, length: string) => string
+    reduction: (pct: string, saved: string) => string
+    increase: (pct: string, extra: string) => string
+    change: (before: string, after: string) => string
+    highlight: (label: string) => string
+    ariaLabel: (title: string, routes: number, total: string, crossings: number) => string
+    missing: (label: string, stops: string) => string
+    noRoutes: string
+  }
   correlation: {
     title: string
     empty: string
@@ -4639,6 +4664,31 @@ export const zhTW: ChptLocale = {
     row: (n) => `第 ${n} 筆`,
     value: (name, v) => `${name}：${v}`,
     ariaLabel: (title, axes, n, sel) => `${title}：${axes.join('、')}，${n} 筆資料${sel < n ? `，框選後 ${sel} 筆` : ''}`,
+  },
+  spaghetti: {
+    title: '動線圖',
+    empty: '沒有站點',
+    viewLabel: '顯示',
+    views: { after: '改善後', before: '改善前', compare: '前後比較' },
+    totalDistance: '總移動距離',
+    trips: '趟數',
+    perTrip: '平均每趟',
+    crossings: '動線交叉',
+    repeated: '重複路段',
+    distance: (v, unit) => `${v} ${unit}`,
+    route: '路線',
+    perTripLength: '每趟',
+    count: '趟數',
+    total: '合計',
+    busiest: '最常走的路段',
+    edgeLine: (a, b, trips, length) => `${a} ↔ ${b}：${trips} 趟 × ${length}`,
+    reduction: (pct, saved) => `距離減少 ${pct}（少走 ${saved}）`,
+    increase: (pct, extra) => `距離增加 ${pct}（多走 ${extra}）`,
+    change: (before, after) => `${before} → ${after}`,
+    highlight: (label) => `標示「${label}」`,
+    ariaLabel: (title, routes, total, crossings) => `${title}：${routes} 條路線，總移動距離 ${total}，${crossings} 處交叉`,
+    missing: (label, stops) => `「${label}」有不存在的站點：${stops}`,
+    noRoutes: '沒有路線',
   },
   correlation: {
     title: '相關矩陣',
@@ -7077,6 +7127,31 @@ export const enUS: ChptLocale = {
     row: (n) => `Row ${n}`,
     value: (name, v) => `${name}: ${v}`,
     ariaLabel: (title, axes, n, sel) => `${title}: ${axes.join(', ')}, ${n} rows${sel < n ? `, ${sel} after brushing` : ''}`,
+  },
+  spaghetti: {
+    title: 'Spaghetti diagram',
+    empty: 'No stations',
+    viewLabel: 'Show',
+    views: { after: 'After', before: 'Before', compare: 'Compare' },
+    totalDistance: 'Total distance',
+    trips: 'Trips',
+    perTrip: 'Per trip',
+    crossings: 'Crossings',
+    repeated: 'Repeated segments',
+    distance: (v, unit) => `${v} ${unit}`,
+    route: 'Route',
+    perTripLength: 'Per trip',
+    count: 'Trips',
+    total: 'Total',
+    busiest: 'Busiest segments',
+    edgeLine: (a, b, trips, length) => `${a} ↔ ${b}: ${trips} ${trips === 1 ? 'trip' : 'trips'} × ${length}`,
+    reduction: (pct, saved) => `Distance down ${pct} (${saved} less)`,
+    increase: (pct, extra) => `Distance up ${pct} (${extra} more)`,
+    change: (before, after) => `${before} → ${after}`,
+    highlight: (label) => `Highlight "${label}"`,
+    ariaLabel: (title, routes, total, crossings) => `${title}: ${routes} routes, total distance ${total}, ${crossings} ${crossings === 1 ? 'crossing' : 'crossings'}`,
+    missing: (label, stops) => `"${label}" has unknown stations: ${stops}`,
+    noRoutes: 'No routes',
   },
   correlation: {
     title: 'Correlation matrix',
