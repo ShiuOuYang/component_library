@@ -270,6 +270,14 @@ const routes = [
         },
       },
       {
+        path: "components/contour-plot",
+        name: "ContourPlotDoc",
+        component: () => import("../views/docs/ContourPlotDoc.vue"),
+        meta: {
+          title: "回應曲面等高線圖",
+        },
+      },
+      {
         path: "components/multi-vari-chart",
         name: "MultiVariChartDoc",
         component: () => import("../views/docs/MultiVariChartDoc.vue"),
