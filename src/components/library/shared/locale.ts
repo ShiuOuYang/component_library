@@ -2149,6 +2149,40 @@ export interface ChptLocale {
     metricLine: (label: string, value: string) => string
     ariaLabel: (title: string, path: string, n: number, total: string) => string
   }
+  attrAgreement: {
+    title: string
+    empty: string
+    overview: (parts: number, appraisers: number, trials: number) => string
+    within: string
+    vsStandard: string
+    between: string
+    allVsStandard: string
+    appraiser: string
+    agreement: string
+    ci: string
+    kappa: string
+    matched: (m: number, n: number) => string
+    target: (pct: string) => string
+    levels: { excellent: string; acceptable: string; poor: string }
+    summary: string
+    misclassification: string
+    misPair: (standard: string, rating: string) => string
+    mixed: string
+    mixedHint: string
+    details: string
+    detailsHint: (n: number) => string
+    part: string
+    standard: string
+    result: string
+    allAgree: string
+    disagree: string
+    wrong: string
+    panelLabel: (name: string, items: string) => string
+    item: (appraiser: string, pct: string, lo: string, hi: string) => string
+    rate: (pct: string, matched: string, lo: string, hi: string) => string
+    listSep: string
+    na: string
+  }
   sunburst: {
     title: string
     empty: string
@@ -4569,6 +4603,40 @@ export const zhTW: ChptLocale = {
     valueShare: (v, share) => `${v}（${share}）`,
     metricLine: (label, v) => `${label}：${v}`,
     ariaLabel: (title, path, n, total) => `${title}：${path}，${n} 項，合計 ${total}。數值見下方資料表`,
+  },
+  attrAgreement: {
+    title: '屬性一致性分析',
+    empty: '沒有判定資料',
+    overview: (parts, appraisers, trials) => `${parts} 個零件、${appraisers} 位評估者、每人最多判定 ${trials} 次`,
+    within: '評估者內',
+    vsStandard: '評估者 vs 標準',
+    between: '評估者之間',
+    allVsStandard: '所有評估者 vs 標準',
+    appraiser: '評估者',
+    agreement: '一致率',
+    ci: '95% 信賴區間',
+    kappa: 'Kappa',
+    matched: (m, n) => `${m} / ${n}`,
+    target: (pct) => `目標 ${pct}`,
+    levels: { excellent: '很好', acceptable: '可接受', poor: '需改善' },
+    summary: '一致性摘要',
+    misclassification: '誤判明細（次數）',
+    misPair: (standard, rating) => `標準 ${standard} → 判 ${rating}`,
+    mixed: '前後不一',
+    mixedHint: '同一零件多次判定不同的零件數',
+    details: '零件明細',
+    detailsHint: (n) => `${n} 個零件有不一致或誤判`,
+    part: '零件',
+    standard: '標準',
+    result: '結果',
+    allAgree: '一致',
+    disagree: '不一致',
+    wrong: '誤判',
+    panelLabel: (name, items) => `${name}：${items}`,
+    item: (appraiser, pct, lo, hi) => `${appraiser} ${pct}（${lo} ~ ${hi}）`,
+    rate: (pct, matched, lo, hi) => `${pct}（${matched}） ${lo} ~ ${hi}`,
+    listSep: '、',
+    na: '—',
   },
   sunburst: {
     title: '旭日圖',
@@ -6998,6 +7066,40 @@ export const enUS: ChptLocale = {
     valueShare: (v, share) => `${v} (${share})`,
     metricLine: (label, v) => `${label}: ${v}`,
     ariaLabel: (title, path, n, total) => `${title}: ${path}, ${n} items, total ${total}. Values in the table below`,
+  },
+  attrAgreement: {
+    title: 'Attribute agreement analysis',
+    empty: 'No ratings',
+    overview: (parts, appraisers, trials) => `${parts} parts, ${appraisers} appraisers, up to ${trials} trials each`,
+    within: 'Within appraisers',
+    vsStandard: 'Each appraiser vs standard',
+    between: 'Between appraisers',
+    allVsStandard: 'All appraisers vs standard',
+    appraiser: 'Appraiser',
+    agreement: 'Agreement',
+    ci: '95% CI',
+    kappa: 'Kappa',
+    matched: (m, n) => `${m} / ${n}`,
+    target: (pct) => `Target ${pct}`,
+    levels: { excellent: 'Excellent', acceptable: 'Acceptable', poor: 'Needs improvement' },
+    summary: 'Agreement summary',
+    misclassification: 'Misclassifications (ratings)',
+    misPair: (standard, rating) => `Standard ${standard} → rated ${rating}`,
+    mixed: 'Mixed',
+    mixedHint: 'Parts rated differently across trials',
+    details: 'Part details',
+    detailsHint: (n) => `${n} ${n === 1 ? 'part has' : 'parts have'} disagreement or misclassification`,
+    part: 'Part',
+    standard: 'Standard',
+    result: 'Result',
+    allAgree: 'Agree',
+    disagree: 'Disagree',
+    wrong: 'Wrong',
+    panelLabel: (name, items) => `${name}: ${items}`,
+    item: (appraiser, pct, lo, hi) => `${appraiser} ${pct} (${lo}–${hi})`,
+    rate: (pct, matched, lo, hi) => `${pct} (${matched})  ${lo}–${hi}`,
+    listSep: ', ',
+    na: '—',
   },
   sunburst: {
     title: 'Sunburst chart',

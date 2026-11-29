@@ -278,6 +278,14 @@ const routes = [
         },
       },
       {
+        path: "components/attribute-agreement-chart",
+        name: "AttributeAgreementChartDoc",
+        component: () => import("../views/docs/AttributeAgreementChartDoc.vue"),
+        meta: {
+          title: "屬性一致性分析",
+        },
+      },
+      {
         path: "components/spaghetti-diagram",
         name: "SpaghettiDiagramDoc",
         component: () => import("../views/docs/SpaghettiDiagramDoc.vue"),
