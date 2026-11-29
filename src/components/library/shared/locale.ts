@@ -920,6 +920,43 @@ export interface ChptLocale {
     noValues: string
     empty: string
   }
+  recipe: {
+    title: string
+    search: string
+    onlyChanged: string
+    onlyOff: string
+    summary: { changed: (n: number) => string; errors: (n: number) => string; off: (n: number) => string }
+    ungrouped: string
+    groupToggle: (group: string) => string
+    groupChanged: (n: number) => string
+    critical: string
+    criticalHint: string
+    range: (min: string | null, max: string | null) => string
+    golden: string
+    goldenState: { match: string; within: string; off: string }
+    delta: (d: string) => string
+    applyGolden: (label: string) => string
+    applyAllGolden: string
+    was: (v: string) => string
+    undo: (label: string) => string
+    on: string
+    off: string
+    empty: string
+    issues: { required: string; type: string; min: (v: string) => string; max: (v: string) => string; option: string }
+    changes: string
+    noChanges: string
+    reason: (label: string) => string
+    reasonPlaceholder: string
+    reasonNote: (label: string, reason: string) => string
+    note: string
+    notePlaceholder: string
+    missingReasons: (n: number) => string
+    fixErrors: (n: number) => string
+    reset: string
+    save: string
+    saved: (n: number) => string
+    applied: (n: number) => string
+  }
   timeScrubber: {
     label: string
     play: string
@@ -3096,6 +3133,43 @@ export const zhTW: ChptLocale = {
     blank: '（空白）',
     noValues: '把欄位拖到「值」開始分析',
     empty: '沒有資料',
+  },
+  recipe: {
+    title: '配方參數',
+    search: '搜尋參數',
+    onlyChanged: '只看變更',
+    onlyOff: '只看與標準不同',
+    summary: { changed: (n) => `${n} 項變更`, errors: (n) => `${n} 項錯誤`, off: (n) => `${n} 項偏離標準` },
+    ungrouped: '其他',
+    groupToggle: (group) => `展開或收合「${group}」`,
+    groupChanged: (n) => `${n} 項變更`,
+    critical: '關鍵',
+    criticalHint: '關鍵參數：修改時要填原因',
+    range: (min, max) => (min !== null && max !== null ? `範圍 ${min} ~ ${max}` : min !== null ? `≥ ${min}` : max !== null ? `≤ ${max}` : ''),
+    golden: '標準',
+    goldenState: { match: '與標準相同', within: '容許範圍內', off: '偏離標準' },
+    delta: (d) => `差 ${d}`,
+    applyGolden: (label) => `「${label}」套用標準值`,
+    applyAllGolden: '全部套用標準值',
+    was: (v) => `原 ${v}`,
+    undo: (label) => `「${label}」還原`,
+    on: '開',
+    off: '關',
+    empty: '沒有符合的參數',
+    issues: { required: '必填', type: '請輸入數字', min: (v) => `不能小於 ${v}`, max: (v) => `不能大於 ${v}`, option: '請從選項中選擇' },
+    changes: '變更內容',
+    noChanges: '尚未修改任何參數',
+    reason: (label) => `「${label}」的修改原因`,
+    reasonPlaceholder: '必填：為什麼要改？',
+    reasonNote: (label, reason) => `${label}：${reason}`,
+    note: '說明',
+    notePlaceholder: '選填：這次變更的整體說明',
+    missingReasons: (n) => `還有 ${n} 項關鍵參數沒填原因`,
+    fixErrors: (n) => `還有 ${n} 項參數不合法`,
+    reset: '全部還原',
+    save: '儲存變更',
+    saved: (n) => `已儲存 ${n} 項變更`,
+    applied: (n) => `已套用 ${n} 項標準值`,
   },
   timeScrubber: {
     label: '時間軸回放',
@@ -5375,6 +5449,43 @@ export const enUS: ChptLocale = {
     blank: '(blank)',
     noValues: 'Drag a field to "Values" to start',
     empty: 'No data',
+  },
+  recipe: {
+    title: 'Recipe parameters',
+    search: 'Search parameters',
+    onlyChanged: 'Changed only',
+    onlyOff: 'Off-standard only',
+    summary: { changed: (n) => `${n} changed`, errors: (n) => `${n} ${n === 1 ? 'error' : 'errors'}`, off: (n) => `${n} off standard` },
+    ungrouped: 'Other',
+    groupToggle: (group) => `Expand or collapse "${group}"`,
+    groupChanged: (n) => `${n} changed`,
+    critical: 'Critical',
+    criticalHint: 'Critical parameter: a reason is required to change it',
+    range: (min, max) => (min !== null && max !== null ? `Range ${min} – ${max}` : min !== null ? `≥ ${min}` : max !== null ? `≤ ${max}` : ''),
+    golden: 'Standard',
+    goldenState: { match: 'Matches standard', within: 'Within tolerance', off: 'Off standard' },
+    delta: (d) => `Δ ${d}`,
+    applyGolden: (label) => `Apply the standard value to "${label}"`,
+    applyAllGolden: 'Apply all standard values',
+    was: (v) => `Was ${v}`,
+    undo: (label) => `Undo "${label}"`,
+    on: 'On',
+    off: 'Off',
+    empty: 'No matching parameters',
+    issues: { required: 'Required', type: 'Enter a number', min: (v) => `Must be at least ${v}`, max: (v) => `Must be at most ${v}`, option: 'Choose one of the options' },
+    changes: 'Changes',
+    noChanges: 'No parameters changed yet',
+    reason: (label) => `Reason for changing "${label}"`,
+    reasonPlaceholder: 'Required: why the change?',
+    reasonNote: (label, reason) => `${label}: ${reason}`,
+    note: 'Note',
+    notePlaceholder: 'Optional: overall note for this change',
+    missingReasons: (n) => `${n} critical ${n === 1 ? 'change needs' : 'changes need'} a reason`,
+    fixErrors: (n) => `${n} ${n === 1 ? 'parameter is' : 'parameters are'} invalid`,
+    reset: 'Undo all',
+    save: 'Save changes',
+    saved: (n) => `Saved ${n} ${n === 1 ? 'change' : 'changes'}`,
+    applied: (n) => `Applied ${n} standard ${n === 1 ? 'value' : 'values'}`,
   },
   timeScrubber: {
     label: 'Timeline playback',

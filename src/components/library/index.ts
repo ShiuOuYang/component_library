@@ -33,6 +33,7 @@ export {
   ChptAndonBoard,
   ChptDowntimeLogger,
   ChptPivotTable,
+  ChptRecipeEditor,
   ChptTimeScrubber,
   ChptApprovalFlow,
   ChptShiftRoster,
@@ -168,6 +169,8 @@ export { blockers as workInstructionBlockers, summarize as summarizeWorkInstruct
 export type { WiStep, WiMark, WiSpec, WiCheck, WiStepRecord, WiRecord, WiBlock, WiSummary } from './shared/workInstruction'
 export { DEFAULT_ANDON_TYPES, DEFAULT_ANDON_THRESHOLDS, callStatus as andonCallStatus, callLevel as andonCallLevel, raiseCall as raiseAndonCall, respondCall as respondAndonCall, resolveCall as resolveAndonCall } from './shared/andon'
 export type { AndonCallType, AndonStation, AndonCall, AndonStatus, AndonLevel, AndonThresholds } from './shared/andon'
+export { validateRecipe, validateRecipeValue, diffRecipe, goldenDiff as recipeGoldenDiff, recipeAuditEntry, sameRecipeValue, groupRecipeParams } from './shared/recipe'
+export type { RecipeParam, RecipeParamType, RecipeOption, RecipeValues, RecipeIssue, RecipeChange, GoldenState as RecipeGoldenState } from './shared/recipe'
 export { computePivot, moveField as movePivotField, PIVOT_AGGS } from './shared/pivot'
 export type { PivotAgg, PivotField, PivotValue, PivotConfig, PivotRecord, PivotRowNode, PivotResult } from './shared/pivot'
 export { advance as advancePlayback, adjacentEvent, niceStep as niceTimeStep } from './shared/timeScrubber'
@@ -209,7 +212,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps,
+  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
