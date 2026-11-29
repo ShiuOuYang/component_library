@@ -896,6 +896,52 @@ export interface ChptLocale {
     fullscreen: string
     exitFullscreen: string
   }
+  pm: {
+    title: string
+    viewLabel: string
+    views: { equipment: string; month: string }
+    status: { overdue: string; due: string; ok: string; unscheduled: string }
+    summary: { overdue: (n: number) => string; due: (n: number) => string; ok: (n: number) => string }
+    compliance: string
+    complianceDetail: (onTime: number, total: number) => string
+    complianceNone: string
+    every: (days: number | null, usage: string | null) => string
+    owner: (name: string) => string
+    lastDone: string
+    never: string
+    nextDue: string
+    daysLeft: (n: number) => string
+    usage: (current: string, due: string) => string
+    usageLeft: (left: string) => string
+    usageOver: (over: string) => string
+    complete: string
+    completeFor: (title: string) => string
+    date: string
+    usageReading: (unit: string) => string
+    by: string
+    note: string
+    result: string
+    results: { ok: string; issue: string }
+    save: string
+    cancel: string
+    history: (n: number) => string
+    noHistory: string
+    onTime: string
+    late: (days: number) => string
+    lateUsage: string
+    errors: { future: string; beforeLast: string; usageBack: string }
+    prevMonth: string
+    nextMonth: string
+    monthTitle: (year: number, month: number) => string
+    weekdayShort: [string, string, string, string, string, string, string]
+    planned: string
+    estimated: string
+    done: string
+    dayItems: (date: string, n: number) => string
+    emptyMonth: string
+    empty: string
+    completed: (title: string) => string
+  }
   pivot: {
     label: string
     configure: string
@@ -3072,6 +3118,52 @@ export const zhTW: ChptLocale = {
     unmute: '取消靜音',
     fullscreen: '全螢幕',
     exitFullscreen: '離開全螢幕',
+  },
+  pm: {
+    title: '保養計畫',
+    viewLabel: '檢視方式',
+    views: { equipment: '依設備', month: '月曆' },
+    status: { overdue: '逾期', due: '即將到期', ok: '正常', unscheduled: '未排程' },
+    summary: { overdue: (n) => `逾期 ${n}`, due: (n) => `即將到期 ${n}`, ok: (n) => `正常 ${n}` },
+    compliance: '準時達成率',
+    complianceDetail: (onTime, total) => `${onTime} / ${total} 次準時`,
+    complianceNone: '尚無可評估的保養',
+    every: (days, usage) => (days !== null && usage ? `每 ${days} 天或 ${usage}（先到者）` : days !== null ? `每 ${days} 天` : usage ? `每 ${usage}` : '未設定週期'),
+    owner: (name) => `負責：${name}`,
+    lastDone: '上次保養',
+    never: '尚未保養',
+    nextDue: '下次到期',
+    daysLeft: (n) => (n === 0 ? '今天到期' : n > 0 ? `剩 ${n} 天` : `逾期 ${-n} 天`),
+    usage: (current, due) => `${current} / ${due}`,
+    usageLeft: (left) => `剩 ${left}`,
+    usageOver: (over) => `超過 ${over}`,
+    complete: '完成保養',
+    completeFor: (title) => `登錄「${title}」完成`,
+    date: '完成日期',
+    usageReading: (unit) => (unit ? `用量讀值（${unit}）` : '用量讀值'),
+    by: '執行人',
+    note: '備註',
+    result: '結果',
+    results: { ok: '正常', issue: '發現異常' },
+    save: '登錄',
+    cancel: '取消',
+    history: (n) => `紀錄（${n}）`,
+    noHistory: '還沒有保養紀錄',
+    onTime: '準時',
+    late: (days) => `晚 ${days} 天`,
+    lateUsage: '超過用量',
+    errors: { future: '完成日期不能在未來', beforeLast: '完成日期不能早於上一次保養', usageBack: '用量讀值不能小於上一次保養' },
+    prevMonth: '上個月',
+    nextMonth: '下個月',
+    monthTitle: (year, month) => `${year} 年 ${month} 月`,
+    weekdayShort: ['日', '一', '二', '三', '四', '五', '六'],
+    planned: '預定',
+    estimated: '推估（依用量）',
+    done: '已完成',
+    dayItems: (date, n) => `${date}，${n} 項`,
+    emptyMonth: '這個月沒有預定或完成的保養',
+    empty: '沒有保養項目',
+    completed: (title) => `已登錄「${title}」完成`,
   },
   pivot: {
     label: '樞紐分析表',
@@ -5351,6 +5443,52 @@ export const enUS: ChptLocale = {
     unmute: 'Unmute',
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
+  },
+  pm: {
+    title: 'Maintenance plan',
+    viewLabel: 'View',
+    views: { equipment: 'By equipment', month: 'Calendar' },
+    status: { overdue: 'Overdue', due: 'Due soon', ok: 'OK', unscheduled: 'Unscheduled' },
+    summary: { overdue: (n) => `${n} overdue`, due: (n) => `${n} due soon`, ok: (n) => `${n} OK` },
+    compliance: 'On-time rate',
+    complianceDetail: (onTime, total) => `${onTime} of ${total} on time`,
+    complianceNone: 'Nothing to evaluate yet',
+    every: (days, usage) => (days !== null && usage ? `Every ${days} days or ${usage}, whichever first` : days !== null ? `Every ${days} days` : usage ? `Every ${usage}` : 'No interval'),
+    owner: (name) => `Owner: ${name}`,
+    lastDone: 'Last done',
+    never: 'Never',
+    nextDue: 'Next due',
+    daysLeft: (n) => (n === 0 ? 'Due today' : n > 0 ? `${n} days left` : `${-n} days overdue`),
+    usage: (current, due) => `${current} / ${due}`,
+    usageLeft: (left) => `${left} left`,
+    usageOver: (over) => `${over} over`,
+    complete: 'Mark done',
+    completeFor: (title) => `Record completion of "${title}"`,
+    date: 'Date done',
+    usageReading: (unit) => (unit ? `Counter reading (${unit})` : 'Counter reading'),
+    by: 'Done by',
+    note: 'Note',
+    result: 'Result',
+    results: { ok: 'OK', issue: 'Issue found' },
+    save: 'Record',
+    cancel: 'Cancel',
+    history: (n) => `History (${n})`,
+    noHistory: 'No maintenance recorded yet',
+    onTime: 'On time',
+    late: (days) => `${days} days late`,
+    lateUsage: 'Over usage',
+    errors: { future: 'The date cannot be in the future', beforeLast: 'The date cannot be before the last maintenance', usageBack: 'The reading cannot be lower than at the last maintenance' },
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    monthTitle: (year, month) => new Date(year, month - 1, 1).toLocaleDateString('en', { year: 'numeric', month: 'long' }),
+    weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    planned: 'Planned',
+    estimated: 'Estimated (by usage)',
+    done: 'Done',
+    dayItems: (date, n) => `${date}, ${n} ${n === 1 ? 'item' : 'items'}`,
+    emptyMonth: 'Nothing planned or done this month',
+    empty: 'No maintenance items',
+    completed: (title) => `Recorded completion of "${title}"`,
   },
   pivot: {
     label: 'Pivot table',

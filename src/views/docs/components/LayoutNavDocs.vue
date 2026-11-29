@@ -449,6 +449,38 @@
       <ApiTable of="ChptHourlyBoard" title="方法（ref）" :rows="hourlyMethods" />
     </section>
 
+    <!-- ============ ChptPmSchedule ============ -->
+    <section id="chpt-pm-schedule" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPmSchedule 保養計畫</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>設備的預防保養（PM）追蹤。每個項目依時間（<code>everyDays</code>）、用量（<code>everyUsage</code>，例如打件次數、運轉小時），
+        或兩者先到者排程；下次到期從最近一次完成起算。「依設備」列出逾期 / 即將到期 / 正常，現場按「完成保養」登錄日期、用量讀值、執行人與結果，
+        展開紀錄可看每次是否準時；「月曆」顯示當月預定與已完成的保養（只依用量的項目給 <code>usagePerDay</code> 就能推估日期）。上方是準時達成率。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPmSchedule, pmCompliance } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <div class="mb-3 flex flex-wrap items-center gap-4">
+          <ChptSwitch v-model="pmReadonly" label="唯讀" />
+          <span class="text-xs text-content-secondary" aria-live="polite">{{ pmLog }}</span>
+        </div>
+        <ChptPmSchedule
+          v-model="pmRecords"
+          v-model:view="pmView"
+          :plans="pmPlans"
+          :readonly="pmReadonly"
+          title="SMT 二課 預防保養"
+          @complete="onPmComplete"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="pmSample" />
+      <ApiTable of="ChptPmSchedule" title="Props" :rows="pmProps" />
+      <ApiTable of="-" title="PmPlan / PmRecord 與計算函式" :rows="pmDataRows" />
+      <ApiTable of="ChptPmSchedule" title="Events" :rows="pmEvents" />
+      <ApiTable of="ChptPmSchedule" title="方法（ref）" :rows="pmMethods" />
+    </section>
+
     <!-- ============ ChptApprovalFlow ============ -->
     <section id="chpt-approval-flow" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptApprovalFlow 簽核流程</h2>
@@ -506,6 +538,7 @@ import {
   ChptStorageMap,
   ChptHourlyBoard,
   buildHourlySlots,
+  ChptPmSchedule,
   ChptApprovalFlow,
   ChptSegmented,
 } from '@/components/library'
@@ -883,6 +916,95 @@ const hourlyEvents = [
 const hourlyMethods = [
   { name: 'exportCsv()', type: '() => void', desc: '下載逐時資料 CSV' },
   { name: 'summary', type: 'HourlySummary', desc: '目前的摘要' },
+]
+
+// ---- ChptPmSchedule ----
+// 示範資料以今天為基準往前推，任何時候打開都有逾期 / 即將到期 / 正常的項目
+const pmDay = (n) => {
+  const d = new Date()
+  d.setHours(9, 0, 0, 0)
+  d.setDate(d.getDate() - n)
+  return d.getTime()
+}
+const pmPlans = [
+  { id: 'p1', equipment: 'SMT-01 印刷機', title: '鋼板清洗', everyDays: 7, owner: '王小明' },
+  { id: 'p2', equipment: 'SMT-01 印刷機', title: '刮刀檢查', everyDays: 30, owner: '王小明' },
+  { id: 'p3', equipment: 'SMT-02 貼片機', title: '吸嘴保養', everyUsage: 200000, usageUnit: '次', currentUsage: 586500, usagePerDay: 9000, owner: '陳志豪' },
+  { id: 'p4', equipment: 'SMT-02 貼片機', title: 'Feeder 校正', everyDays: 90, owner: '陳志豪' },
+  { id: 'p5', equipment: 'SMT-04 回焊爐', title: '輸送鏈潤滑', everyDays: 14, everyUsage: 300, usageUnit: '小時', currentUsage: 1760, usagePerDay: 20, owner: '林佳蓉' },
+  { id: 'p6', equipment: 'SMT-04 回焊爐', title: '爐膛清潔', everyDays: 30, owner: '林佳蓉' },
+  { id: 'p7', equipment: 'AOI-01', title: '鏡頭校正', everyDays: 60, start: pmDay(20) },
+]
+const pmRecords = ref([
+  { id: 'r1', planId: 'p1', date: pmDay(22), by: '王小明', result: 'ok' },
+  { id: 'r2', planId: 'p1', date: pmDay(15), by: '王小明', result: 'ok' },
+  { id: 'r3', planId: 'p1', date: pmDay(9), by: '李大同', result: 'ok', note: '代班' },
+  { id: 'r4', planId: 'p1', date: pmDay(3), by: '王小明', result: 'ok' },
+  { id: 'r5', planId: 'p2', date: pmDay(65), by: '王小明', result: 'ok' },
+  { id: 'r6', planId: 'p2', date: pmDay(34), by: '王小明', result: 'issue', note: '刮刀邊緣缺角，已更換' },
+  { id: 'r7', planId: 'p2', date: pmDay(4), by: '王小明', result: 'ok' },
+  { id: 'r8', planId: 'p3', date: pmDay(50), usage: 198000, by: '陳志豪', result: 'ok' },
+  { id: 'r9', planId: 'p3', date: pmDay(24), usage: 403000, by: '陳志豪', result: 'ok' },
+  { id: 'r10', planId: 'p4', date: pmDay(70), by: '陳志豪', result: 'ok' },
+  { id: 'r11', planId: 'p5', date: pmDay(30), usage: 1200, by: '林佳蓉', result: 'ok' },
+  { id: 'r12', planId: 'p5', date: pmDay(13), usage: 1500, by: '林佳蓉', result: 'ok' },
+  { id: 'r13', planId: 'p6', date: pmDay(75), by: '林佳蓉', result: 'ok' },
+  { id: 'r14', planId: 'p6', date: pmDay(40), by: '林佳蓉', result: 'issue', note: '助焊劑殘留多，加做一次' },
+])
+const pmView = ref('equipment')
+const pmReadonly = ref(false)
+const pmLog = ref('')
+function onPmComplete(rec, plan) {
+  pmLog.value = `已登錄：${plan.equipment} · ${plan.title}`
+}
+const pmSample = `<ChptPmSchedule
+  v-model="records"
+  :plans="[
+    { id: 'p1', equipment: 'SMT-01 印刷機', title: '鋼板清洗', everyDays: 7 },
+    // 依用量：每 20 萬次，給目前讀值；usagePerDay 用來推估月曆上的日期
+    { id: 'p3', equipment: 'SMT-02 貼片機', title: '吸嘴保養', everyUsage: 200000, usageUnit: '次',
+      currentUsage: counter.value, usagePerDay: 9000 },
+    // 兩者都設：先到者為準
+    { id: 'p5', equipment: 'SMT-04 回焊爐', title: '輸送鏈潤滑', everyDays: 14, everyUsage: 300, usageUnit: '小時' },
+  ]"
+  :due-soon-days="7"
+  :tolerance-days="1"
+  @complete="(record, plan) => api.savePm(record)"
+/>
+
+// 報表：本季的準時達成率
+const { rate, onTime, total } = pmCompliance(plans, records.value, Date.now(), { from: '2026-10-01' })`
+const pmProps = [
+  { name: 'plans', type: 'PmPlan[]', def: '—', desc: '保養項目（設備、名稱、週期、目前用量…）' },
+  { name: 'v-model', type: 'PmRecord[]', def: '[]', desc: '完成紀錄' },
+  { name: 'v-model:view', type: "'equipment' | 'month'", def: "'equipment'", desc: '依設備或月曆' },
+  { name: 'v-model:month', type: 'string', def: '本月', desc: "月曆顯示的月份 'YYYY-MM'" },
+  { name: 'now', type: 'number | string | Date', def: 'undefined', desc: '現在時間；不給時用電腦時間' },
+  { name: 'dueSoonDays', type: 'number', def: '7', desc: '幾天內到期算「即將到期」' },
+  { name: 'dueSoonRatio', type: 'number', def: '0.9', desc: '用量用掉多少比例算「即將到期」' },
+  { name: 'toleranceDays', type: 'number', def: '0', desc: '準時的寬限天數（晚幾天內仍算準時）' },
+  { name: 'from', type: 'number | string | Date | null', def: 'null', desc: '達成率的統計起點；不給時不限' },
+  { name: 'complianceTarget', type: 'number', def: '0.9', desc: '達成率目標，未達時以紅色顯示' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看（不顯示「完成保養」）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const pmDataRows = [
+  { name: 'PmPlan', type: '{ id, equipment, title, everyDays?, everyUsage?, usageUnit?, currentUsage?, usagePerDay?, start?, startUsage?, owner? }', def: '—', desc: 'everyDays / everyUsage 至少給一個；都給時先到者為準。沒有紀錄時從 start / startUsage 起算' },
+  { name: 'PmRecord', type: "{ id, planId, date, usage?, by?, note?, result?: 'ok' | 'issue' }", def: '—', desc: '一次完成；usage 是當時的用量讀值，下次依用量的到期從這裡起算' },
+  { name: 'pmPlanState(plan, records, now, options?)', type: '→ PmPlanState', def: '—', desc: "下次到期日 / 用量、剩幾天、用量比例、狀態（'overdue' | 'due' | 'ok' | 'unscheduled'）" },
+  { name: 'pmCompliance(plans, records, now, window?, toleranceDays?)', type: '→ PmCompliance', def: '—', desc: '每次完成對照當時的到期條件（含寬限天數）；目前逾期未做的算一次未達成。回傳 rate、onTime、late、missed' },
+  { name: 'projectPmDues(plans, records, now, from, to)', type: '→ PmDue[]', def: '—', desc: '期間內的預定保養日；只依用量的項目用 usagePerDay 推估（estimated: true）' },
+]
+const pmEvents = [
+  { name: 'update:modelValue', params: '(records)', desc: '登錄完成後的整份紀錄' },
+  { name: 'update:view', params: '(view)', desc: '切換檢視' },
+  { name: 'update:month', params: "(month: 'YYYY-MM')", desc: '月曆換月' },
+  { name: 'complete', params: '(record, plan)', desc: '登錄了一筆完成（存檔用）' },
+]
+const pmMethods = [
+  { name: 'complete(planId, input?)', type: '(string, { date?, usage?, by?, note?, result? }) => PmRecord | null', desc: '登錄完成；日期在未來、早於上一次或用量倒退時回傳 null' },
+  { name: 'states()', type: '() => PmPlanState[]', desc: '各項目目前的狀態' },
+  { name: 'compliance()', type: '() => PmCompliance', desc: '準時達成率' },
 ]
 
 // ---- ChptAndonBoard ----
