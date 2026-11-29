@@ -641,6 +641,10 @@ const navSections = [
         anchors: [{ label: '數位卡尺', id: 'caliper' }, { label: '需要改善的量測', id: 'poor' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/attribute-agreement-chart', icon: '🔍', label: '屬性一致性分析',
+        anchors: [{ label: '外觀檢查', id: 'visual' }, { label: '沒有標準答案', id: 'grades' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/doe-effects-chart', icon: '🧪', label: '實驗設計效果圖',
         anchors: [{ label: '有重複', id: 'replicated' }, { label: 'Lenth 法', id: 'lenth' }, { label: 'API', id: 'api' }],
       },
