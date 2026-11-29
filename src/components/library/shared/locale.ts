@@ -2096,6 +2096,26 @@ export interface ChptLocale {
     seriesLabel: (name: string, n: number, p: string, verdict: string) => string
     ariaLabel: (title: string, dist: string, parts: string[]) => string
   }
+  contour: {
+    title: string
+    empty: string
+    models: { quadratic: string; interaction: string; linear: string }
+    fit: (model: string, n: number, r2: string, adjR2: string | null) => string
+    stationary: { maximum: string; minimum: string; saddle: string }
+    stationaryAt: (kind: string, x: string, y: string, z: string) => string
+    stationaryOutside: string
+    goals: { max: string; min: string; target: (v: string) => string }
+    optimum: (goal: string, x: string, y: string, z: string) => string
+    predicted: string
+    spec: string
+    outOfSpec: string
+    inSpecShare: (pct: string) => string
+    observed: string
+    plotLabel: (title: string, x: string, y: string) => string
+    hint: string
+    cursor: (xName: string, x: string, yName: string, y: string, z: string) => string
+    legend: string
+  }
   treemap: {
     title: string
     empty: string
@@ -4449,6 +4469,26 @@ export const zhTW: ChptLocale = {
     outside: '在信賴帶外',
     seriesLabel: (name, n, p, verdict) => `${name}：N ${n}，p ${p}，${verdict}`,
     ariaLabel: (title, dist, parts) => `${title}（${dist}）：${parts.join('；')}`,
+  },
+  contour: {
+    title: '回應曲面等高線圖',
+    empty: '至少需要 3 個有效的資料點，且兩個因子都要有變化',
+    models: { quadratic: '二次模型', interaction: '一次 + 交互作用', linear: '一次模型（平面）' },
+    fit: (model, n, r2, adjR2) => `${model}，${n} 點，R² = ${r2}${adjR2 !== null ? `，調整後 R² = ${adjR2}` : ''}`,
+    stationary: { maximum: '最大值', minimum: '最小值', saddle: '鞍點' },
+    stationaryAt: (kind, x, y, z) => `駐點為${kind}：(${x}, ${y})，預測 ${z}`,
+    stationaryOutside: '（在實驗範圍外）',
+    goals: { max: '最大', min: '最小', target: (v) => `最接近 ${v}` },
+    optimum: (goal, x, y, z) => `範圍內${goal}：(${x}, ${y})，預測 ${z}`,
+    predicted: '預測',
+    spec: '規格',
+    outOfSpec: '規格外',
+    inSpecShare: (pct) => `範圍內 ${pct} 的組合符合規格`,
+    observed: '實驗點',
+    plotLabel: (title, x, y) => `${title}：橫軸 ${x}、縱軸 ${y}。方向鍵移動游標查看預測值`,
+    hint: '滑過或用方向鍵移動游標查看預測值',
+    cursor: (xName, x, yName, y, z) => `${xName} ${x}、${yName} ${y}：預測 ${z}`,
+    legend: '預測值色階',
   },
   treemap: {
     title: '矩形樹圖',
@@ -6811,6 +6851,26 @@ export const enUS: ChptLocale = {
     outside: 'Outside the confidence band',
     seriesLabel: (name, n, p, verdict) => `${name}: N ${n}, P ${p}, ${verdict}`,
     ariaLabel: (title, dist, parts) => `${title} (${dist}): ${parts.join('; ')}`,
+  },
+  contour: {
+    title: 'Response surface contour',
+    empty: 'Needs at least 3 valid points, and both factors must vary',
+    models: { quadratic: 'Quadratic model', interaction: 'Linear + interaction', linear: 'Linear model (plane)' },
+    fit: (model, n, r2, adjR2) => `${model}, ${n} points, R² = ${r2}${adjR2 !== null ? `, adjusted R² = ${adjR2}` : ''}`,
+    stationary: { maximum: 'a maximum', minimum: 'a minimum', saddle: 'a saddle point' },
+    stationaryAt: (kind, x, y, z) => `Stationary point is ${kind}: (${x}, ${y}), predicted ${z}`,
+    stationaryOutside: ' (outside the experimental region)',
+    goals: { max: 'Maximum', min: 'Minimum', target: (v) => `Closest to ${v}` },
+    optimum: (goal, x, y, z) => `${goal} in range: (${x}, ${y}), predicted ${z}`,
+    predicted: 'Predicted',
+    spec: 'Spec',
+    outOfSpec: 'Out of spec',
+    inSpecShare: (pct) => `${pct} of the region meets the spec`,
+    observed: 'Runs',
+    plotLabel: (title, x, y) => `${title}: ${x} across, ${y} up. Use arrow keys to move the cursor and read predictions`,
+    hint: 'Hover or use the arrow keys to read predictions',
+    cursor: (xName, x, yName, y, z) => `${xName} ${x}, ${yName} ${y}: predicted ${z}`,
+    legend: 'Predicted value scale',
   },
   treemap: {
     title: 'Treemap',

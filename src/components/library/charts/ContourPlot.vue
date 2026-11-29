@@ -1,0 +1,437 @@
+<template>
+  <div class="contour-plot flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+    <template v-if="model">
+      <p class="text-xs text-content-secondary" data-fit>{{ fitText }}</p>
+      <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs" data-summary>
+        <span class="font-medium" :style="{ color: chartTheme.text }" data-optimum>{{ optimumText }}</span>
+        <span v-if="stationaryText" class="text-content-secondary" data-stationary>{{ stationaryText }}</span>
+        <span v-if="specShare !== null" class="text-content-secondary" data-spec-share>{{ t.inSpecShare(pct(specShare)) }}</span>
+      </p>
+    </template>
+
+    <div ref="containerRef" class="relative">
+      <p v-if="!model" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+      <template v-else>
+        <svg
+          :width="svgWidth"
+          :height="props.height"
+          class="block touch-none outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          role="group"
+          tabindex="0"
+          :aria-label="t.plotLabel(props.title || t.title, xName, yName)"
+          data-plot
+          @keydown="onKey"
+          @blur="setCursor(null)"
+        >
+          <defs>
+            <clipPath :id="`${uid}-clip`">
+              <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" />
+            </clipPath>
+            <pattern :id="`${uid}-hatch`" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" :style="{ fill: chartTheme.surface }" fill-opacity="0.45" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke-width="2" :style="{ stroke: chartTheme.text }" stroke-opacity="0.55" />
+            </pattern>
+            <linearGradient :id="`${uid}-grad`" x1="0" x2="0" y1="1" y2="0">
+              <stop v-for="s in gradientStops" :key="s.offset" :offset="s.offset" :stop-color="s.color" />
+            </linearGradient>
+          </defs>
+
+          <!-- 等高線填色 -->
+          <g :clip-path="`url(#${uid}-clip)`" aria-hidden="true">
+            <path v-for="c in bands" :key="c.value" :d="c.d" :fill="color(c.value)" :style="{ stroke: chartTheme.surface }" stroke-opacity="0.5" stroke-width="0.6" :data-level="c.value" />
+            <!-- 規格外 -->
+            <path v-if="outPath" :d="outPath" :fill="`url(#${uid}-hatch)`" data-out-of-spec />
+            <path v-for="(s, i) in specLines" :key="i" :d="s" fill="none" stroke-width="1.75" stroke-dasharray="6 3" :style="{ stroke: chartTheme.text }" data-spec-line />
+          </g>
+
+          <!-- 軸 -->
+          <g aria-hidden="true">
+            <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="none" :style="{ stroke: chartTheme.axis }" />
+            <template v-for="tk in xTicks" :key="`x${tk}`">
+              <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
+              <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtAxis(tk) }}</text>
+            </template>
+            <template v-for="tk in yTicks" :key="`y${tk}`">
+              <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
+              <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtAxis(tk) }}</text>
+            </template>
+            <text :x="M.l + plotW / 2" :y="props.height - 6" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xName }}</text>
+            <text :transform="`translate(14, ${M.t + plotH / 2}) rotate(-90)`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ yName }}</text>
+          </g>
+
+          <!-- 色階 -->
+          <g aria-hidden="true" data-legend>
+            <rect :x="legendX" :y="M.t" width="12" :height="plotH" :fill="`url(#${uid}-grad)`" rx="2" />
+            <template v-for="tk in legendTicks" :key="`l${tk}`">
+              <line :x1="legendX + 12" :x2="legendX + 16" :y1="ly(tk)" :y2="ly(tk)" :style="{ stroke: chartTheme.axis }" />
+              <text :x="legendX + 18" :y="ly(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+            </template>
+            <template v-for="(v, i) in specValues" :key="`s${i}`">
+              <line :x1="legendX - 3" :x2="legendX + 15" :y1="ly(v)" :y2="ly(v)" stroke-width="2" stroke-dasharray="3 2" :style="{ stroke: chartTheme.text }" />
+            </template>
+          </g>
+
+          <!-- 實驗點 -->
+          <g v-if="props.showPoints" aria-hidden="true" data-points>
+            <circle v-for="(p, i) in points" :key="i" :cx="sx(p.x)" :cy="sy(p.y)" r="3.5" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" stroke-width="1.25" />
+          </g>
+
+          <!-- 駐點與最佳點 -->
+          <g v-if="stationaryInside" aria-hidden="true" data-stationary-mark>
+            <path :d="`M${sx(stationary.x) - 5},${sy(stationary.y) - 5} l10,10 m0,-10 l-10,10`" stroke-width="2.5" :style="{ stroke: chartTheme.surface }" />
+            <path :d="`M${sx(stationary.x) - 5},${sy(stationary.y) - 5} l10,10 m0,-10 l-10,10`" stroke-width="1.5" :style="{ stroke: chartTheme.text }" />
+          </g>
+          <g v-if="optimum" aria-hidden="true" data-optimum-mark>
+            <path :d="starPath(sx(optimum.x), sy(optimum.y))" stroke-width="1.5" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" />
+            <text
+              :x="optLabel.x"
+              :y="optLabel.y"
+              :text-anchor="optLabel.anchor"
+              font-size="11"
+              font-weight="600"
+              paint-order="stroke"
+              stroke-width="3"
+              :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
+            >
+              {{ fmt(optimum.z) }}
+            </text>
+          </g>
+
+          <!-- 游標 -->
+          <g v-if="cursor" aria-hidden="true" data-cursor>
+            <line :x1="sx(cursor.x)" :x2="sx(cursor.x)" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="3 3" :style="{ stroke: chartTheme.text }" stroke-opacity="0.6" />
+            <line :x1="M.l" :x2="M.l + plotW" :y1="sy(cursor.y)" :y2="sy(cursor.y)" stroke-dasharray="3 3" :style="{ stroke: chartTheme.text }" stroke-opacity="0.6" />
+            <circle :cx="sx(cursor.x)" :cy="sy(cursor.y)" r="4" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" stroke-width="1.5" />
+            <line v-if="cursorZ !== null" :x1="legendX - 4" :x2="legendX + 16" :y1="ly(cursorZ)" :y2="ly(cursorZ)" stroke-width="2.5" :style="{ stroke: chartTheme.text }" />
+          </g>
+
+          <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" @pointermove="onPointer" @pointerleave="setCursor(null)" />
+        </svg>
+
+        <div
+          v-if="cursor && cursorZ !== null"
+          class="pointer-events-none absolute z-10 rounded-md border border-stroke-light bg-surface-primary px-2 py-1 text-xs shadow-md"
+          :style="tooltipStyle"
+          data-tooltip
+        >
+          <div class="text-content-secondary">{{ xName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.x) }}</span></div>
+          <div class="text-content-secondary">{{ yName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.y) }}</span></div>
+          <div class="font-semibold text-content-primary">
+            {{ t.predicted }} <span class="tabular-nums">{{ fmt(cursorZ) }}</span>
+            <span v-if="specValues.length && !inSpec(cursorZ)" class="ml-1 font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
+          </div>
+        </div>
+        <span class="sr-only" aria-live="polite">{{ cursorAnnounce }}</span>
+      </template>
+    </div>
+    <div v-if="model" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-secondary">
+      <span v-if="props.showPoints" class="inline-flex items-center gap-1"><span class="inline-block size-2.5 rounded-full border border-content-primary bg-surface-primary" aria-hidden="true"></span>{{ t.observed }}</span>
+      <span class="inline-flex items-center gap-1"><span aria-hidden="true">★</span>{{ goalText }}</span>
+      <span v-if="specValues.length" class="inline-flex items-center gap-1">
+        <svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" :fill="`url(#${uid}-hatch)`" :style="{ stroke: chartTheme.axis }" /></svg>{{ t.outOfSpec }}
+      </span>
+      <span class="ml-auto text-content-tertiary">{{ t.hint }}</span>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, useId } from 'vue'
+import * as d3 from 'd3'
+import { chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
+import { useLocale } from '../shared/config'
+
+/**
+ * ContourPlot —— 回應曲面等高線圖
+ *
+ * 兩個因子（例如溫度、時間）對反應值（例如強度、良率）的二次模型，畫成等高線。
+ * 標出範圍內的最佳點（最大、最小或最接近目標）、駐點，規格外的區域加上斜線；滑過或用方向鍵移動游標查看預測值。
+ */
+export interface ContourPlotProps {
+  /** 每一列一次實驗 */
+  data: Record<string, unknown>[]
+  /** 橫軸因子欄位 */
+  x: string
+  /** 縱軸因子欄位 */
+  y: string
+  /** 反應值欄位 */
+  response: string
+  xLabel?: string
+  yLabel?: string
+  responseLabel?: string
+  /** 最佳點的目標：最大、最小或最接近 target */
+  goal?: ContourGoal
+  target?: number
+  /** 規格；規格外的區域加斜線 */
+  spec?: { lower?: number | null; upper?: number | null } | null
+  /** 等高線的層數（大約） */
+  levels?: number
+  /** 模型（資料不足時自動退回較簡單的） */
+  model?: ContourModelKind
+  /** 顯示範圍；不給時用資料的範圍 */
+  xDomain?: [number, number] | null
+  yDomain?: [number, number] | null
+  showPoints?: boolean
+  width?: number
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  valueFormat?: ((v: number) => string) | null
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.contour)
+const uid = useId()
+
+const props = withDefaults(defineProps<ContourPlotProps>(), {
+  xLabel: '',
+  yLabel: '',
+  responseLabel: '',
+  goal: 'max',
+  target: 0,
+  spec: null,
+  levels: 10,
+  model: 'quadratic',
+  xDomain: null,
+  yDomain: null,
+  showPoints: true,
+  width: 640,
+  height: 420,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  valueFormat: null,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  /** 游標移動（離開時為 null） */
+  (e: 'hover', payload: { x: number; y: number; z: number } | null): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
+
+// ---- 資料與模型 ----
+const num = (v: unknown) => (v === null || v === undefined || v === '' ? NaN : Number(v))
+const points = computed<ContourPoint[]>(() =>
+  props.data.map((r) => ({ x: num(r[props.x]), y: num(r[props.y]), z: num(r[props.response]) })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)),
+)
+const model = computed(() => fitResponseSurface(points.value, props.model))
+const extentOf = (vals: number[]): [number, number] => [Math.min(...vals), Math.max(...vals)]
+const xDom = computed<[number, number]>(() => props.xDomain ?? extentOf(points.value.map((p) => p.x)))
+const yDom = computed<[number, number]>(() => props.yDomain ?? extentOf(points.value.map((p) => p.y)))
+const xName = computed(() => props.xLabel || props.x)
+const yName = computed(() => props.yLabel || props.y)
+
+// ---- 版面 ----
+const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
+const M = { l: 52, r: 74, t: 10, b: 40 }
+const plotW = computed(() => svgWidth.value - M.l - M.r)
+const plotH = computed(() => props.height - M.t - M.b)
+const legendX = computed(() => M.l + plotW.value + 14)
+const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.l, M.l + plotW.value]))
+const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([M.t + plotH.value, M.t]))
+const sx = (v: number) => xScale.value(v)
+const sy = (v: number) => yScale.value(v)
+const xTicks = computed(() => xScale.value.ticks(Math.max(2, Math.floor(plotW.value / 70))))
+const yTicks = computed(() => yScale.value.ticks(Math.max(2, Math.floor(plotH.value / 50))))
+
+// ---- 格點與等高線 ----
+const NX = 72
+const NY = 72
+const grid = computed(() => {
+  const m = model.value
+  if (!m) return null
+  // 每個格點代表一格的中心：d3.contours 的座標 c 對應 domain0 − 格寬 + c × 格寬。
+  // 四周各多算一格（外插）：等高線多邊形沿著格子邊界的那一段就落在繪圖區外面被裁掉，
+  // 規格線才不會在圖框上多畫一圈虛線
+  const dx = (xDom.value[1] - xDom.value[0]) / NX
+  const dy = (yDom.value[1] - yDom.value[0]) / NY
+  return predictGrid(m, [xDom.value[0] - dx / 2, xDom.value[1] + dx / 2], [yDom.value[0] - dy / 2, yDom.value[1] + dy / 2], NX + 2, NY + 2)
+})
+const zDomain = computed<[number, number]>(() => {
+  const g = grid.value
+  if (!g) return [0, 1]
+  return g.max > g.min ? [g.min, g.max] : [g.min - 1, g.max + 1]
+})
+const thresholds = computed(() => d3.ticks(zDomain.value[0], zDomain.value[1], Math.max(2, props.levels)))
+const color = (v: number) => d3.interpolateViridis((v - zDomain.value[0]) / (zDomain.value[1] - zDomain.value[0] || 1))
+const gridPath = computed(() => {
+  const dx = (xDom.value[1] - xDom.value[0]) / NX
+  const dy = (yDom.value[1] - yDom.value[0]) / NY
+  const x0 = xDom.value[0] - dx
+  const y0 = yDom.value[0] - dy
+  const xs = xScale.value
+  const ys = yScale.value
+  return d3.geoPath(
+    d3.geoTransform({
+      point(px, py) {
+        this.stream.point(xs(x0 + px * dx), ys(y0 + py * dy))
+      },
+    }),
+  )
+})
+const bands = computed(() => {
+  const g = grid.value
+  if (!g) return []
+  // 最低一層從資料最小值開始，整塊底色都有顏色
+  const th = [zDomain.value[0], ...thresholds.value.filter((v) => v > zDomain.value[0])]
+  return d3
+    .contours()
+    .size([g.nx, g.ny])
+    .thresholds(th)(g.values)
+    .map((c) => ({ value: c.value, d: gridPath.value(c) ?? '' }))
+})
+
+// ---- 規格 ----
+const specValues = computed(() => [props.spec?.lower, props.spec?.upper].filter((v): v is number => typeof v === 'number' && Number.isFinite(v)))
+const inSpec = (z: number) => (props.spec?.lower == null || z >= props.spec.lower) && (props.spec?.upper == null || z <= props.spec.upper)
+const outPath = computed(() => {
+  const g = grid.value
+  if (!g || !specValues.value.length) return ''
+  const flags = g.values.map((v) => (inSpec(v) ? 0 : 1))
+  const [c] = d3.contours().size([g.nx, g.ny]).thresholds([0.5])(flags)
+  return gridPath.value(c) ?? ''
+})
+const specLines = computed(() => {
+  const g = grid.value
+  if (!g) return []
+  return d3
+    .contours()
+    .size([g.nx, g.ny])
+    .thresholds(specValues.value)(g.values)
+    .map((c) => {
+      // 只要邊界線：把多邊形畫成不填色的線
+      return gridPath.value(c) ?? ''
+    })
+    .filter(Boolean)
+})
+const specShare = computed(() => {
+  const g = grid.value
+  if (!g || !specValues.value.length) return null
+  // 只算繪圖區內的格子（不含四周外插的那一圈）
+  let n = 0
+  let ok = 0
+  for (let j = 1; j <= NY; j++)
+    for (let i = 1; i <= NX; i++) {
+      n++
+      if (inSpec(g.values[j * g.nx + i])) ok++
+    }
+  return ok / n
+})
+
+// ---- 最佳點與駐點 ----
+const optimum = computed(() => (model.value ? findOptimum(model.value, xDom.value, yDom.value, props.goal, props.target) : null))
+const stationary = computed(() => (model.value ? stationaryPoint(model.value) : { kind: 'none' as const, x: NaN, y: NaN, z: NaN }))
+const stationaryInside = computed(
+  () =>
+    stationary.value.kind !== 'none' &&
+    stationary.value.x >= xDom.value[0] &&
+    stationary.value.x <= xDom.value[1] &&
+    stationary.value.y >= yDom.value[0] &&
+    stationary.value.y <= yDom.value[1],
+)
+const goalText = computed(() => (props.goal === 'target' ? t.value.goals.target(fmt(props.target)) : t.value.goals[props.goal]))
+const optimumText = computed(() => (optimum.value ? t.value.optimum(goalText.value, fmtAxis(optimum.value.x), fmtAxis(optimum.value.y), fmt(optimum.value.z)) : ''))
+const stationaryText = computed(() => {
+  const s = stationary.value
+  if (s.kind === 'none') return ''
+  return t.value.stationaryAt(t.value.stationary[s.kind], fmtAxis(s.x), fmtAxis(s.y), fmt(s.z)) + (stationaryInside.value ? '' : t.value.stationaryOutside)
+})
+const fitText = computed(() => {
+  const m = model.value!
+  return t.value.fit(t.value.models[m.kind], m.n, d3.format('.3f')(m.r2), Number.isFinite(m.adjR2) ? d3.format('.3f')(m.adjR2) : null)
+})
+const optLabel = computed(() => {
+  const o = optimum.value!
+  const x = sx(o.x)
+  const y = sy(o.y)
+  const right = x < M.l + plotW.value - 50
+  return { x: right ? x + 10 : x - 10, y: y < M.t + 16 ? y + 18 : y - 8, anchor: right ? 'start' : 'end' }
+})
+function starPath(cx: number, cy: number): string {
+  const pts: string[] = []
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 3.2 : 8
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    pts.push(`${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`)
+  }
+  return `M${pts.join('L')}Z`
+}
+
+// ---- 色階 ----
+const legendScale = computed(() => d3.scaleLinear().domain(zDomain.value).range([M.t + plotH.value, M.t]))
+const ly = (v: number) => legendScale.value(Math.min(zDomain.value[1], Math.max(zDomain.value[0], v)))
+const legendTicks = computed(() => legendScale.value.ticks(5))
+const gradientStops = computed(() => Array.from({ length: 11 }, (_, i) => ({ offset: `${i * 10}%`, color: d3.interpolateViridis(i / 10) })))
+
+// ---- 格式 ----
+const fmt = (v: number) => {
+  if (!Number.isFinite(v)) return '—'
+  if (props.valueFormat) return props.valueFormat(v)
+  return d3.format(Math.abs(v) >= 1000 ? ',.0f' : '.4~g')(v)
+}
+const fmtAxis = (v: number) => d3.format(Math.abs(v) >= 1000 ? ',.0f' : '.4~g')(v)
+const pct = (r: number) => d3.format('.0%')(r)
+
+// ---- 游標 ----
+const cursor = ref<{ x: number; y: number } | null>(null)
+const cursorZ = computed(() => (cursor.value && model.value ? model.value.predict(cursor.value.x, cursor.value.y) : null))
+const cursorAnnounce = computed(() => (cursor.value && cursorZ.value !== null ? t.value.cursor(xName.value, fmtAxis(cursor.value.x), yName.value, fmtAxis(cursor.value.y), fmt(cursorZ.value)) : ''))
+function setCursor(c: { x: number; y: number } | null) {
+  cursor.value = c
+  emit('hover', c && model.value ? { ...c, z: model.value.predict(c.x, c.y) } : null)
+}
+function onPointer(e: PointerEvent) {
+  const rect = (e.currentTarget as SVGRectElement).getBoundingClientRect()
+  const fx = rect.width ? (e.clientX - rect.left) / rect.width : 0
+  const fy = rect.height ? (e.clientY - rect.top) / rect.height : 0
+  const clamp = (v: number) => Math.min(1, Math.max(0, v))
+  setCursor({ x: xDom.value[0] + clamp(fx) * (xDom.value[1] - xDom.value[0]), y: yDom.value[1] - clamp(fy) * (yDom.value[1] - yDom.value[0]) })
+}
+function onKey(e: KeyboardEvent) {
+  const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
+  if (e.key === 'Escape') return setCursor(null)
+  if (e.key === 'Home' && optimum.value) {
+    e.preventDefault()
+    return setCursor({ x: optimum.value.x, y: optimum.value.y })
+  }
+  const d = dirs[e.key]
+  if (!d) return
+  e.preventDefault()
+  const stepX = (xDom.value[1] - xDom.value[0]) / (e.shiftKey ? 5 : 20)
+  const stepY = (yDom.value[1] - yDom.value[0]) / (e.shiftKey ? 5 : 20)
+  const cur = cursor.value ?? { x: (xDom.value[0] + xDom.value[1]) / 2, y: (yDom.value[0] + yDom.value[1]) / 2 }
+  const clampTo = (v: number, dom: [number, number]) => Math.min(dom[1], Math.max(dom[0], v))
+  setCursor(cursor.value ? { x: clampTo(cur.x + d[0] * stepX, xDom.value), y: clampTo(cur.y + d[1] * stepY, yDom.value) } : cur)
+}
+const tooltipStyle = computed(() => {
+  const c = cursor.value!
+  const x = sx(c.x)
+  const y = sy(c.y)
+  const left = x > M.l + plotW.value / 2 ? x - 12 : x + 12
+  return {
+    left: `${left}px`,
+    top: `${Math.max(0, y - 12)}px`,
+    transform: x > M.l + plotW.value / 2 ? 'translateX(-100%)' : undefined,
+  }
+})
+
+defineExpose({
+  /** 原始單位的預測值（沒有模型時為 NaN） */
+  predict: (x: number, y: number) => (model.value ? model.value.predict(x, y) : NaN),
+  /** 擬合結果 */
+  model: () => model.value,
+  /** 範圍內的最佳點 */
+  optimum: () => optimum.value,
+  /** 駐點 */
+  stationary: () => stationary.value,
+})
+</script>
