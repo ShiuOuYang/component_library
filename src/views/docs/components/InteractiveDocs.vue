@@ -187,6 +187,33 @@
       </p>
     </section>
 
+    <!-- ============ ChptDowntimeLogger ============ -->
+    <section id="chpt-downtime-logger" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDowntimeLogger 停機原因登錄</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>機台旁的觸控螢幕記錄停機。按「開始停機」開始計時、按「復機」結束；原因用<strong>大按鈕逐層選</strong>（大類 → 細項），
+        停機中或復機後都可以選。可以<strong>補登</strong>過去的停機、修改時間與備註（檢查時間先後與重疊）。下方是本班的停機合計、各原因的比例與紀錄；
+        原因設定 <code>oeeLoss</code> 後可用 <code>downtimeToOeeLosses</code> 直接換算成 OeeChart 的損失時間。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDowntimeLogger, downtimeToOeeLosses } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptSwitch v-model="dtReadonly" size="sm" label="唯讀（看板）" />
+      </div>
+      <ChptDowntimeLogger v-model="dtEvents" :reasons="dtReasons" :from="dtShiftStart" :readonly="dtReadonly" title="SMT-2 早班停機" :max-height="320" />
+      <p class="mt-2 text-xs text-content-secondary">換算 OEE 損失（分）：{{ dtLosses }}</p>
+      <ChptCodeBlock class="mt-6" :code="dtSample" />
+      <ApiTable of="ChptDowntimeLogger" title="Props" :rows="dtProps" />
+      <ApiTable of="-" title="DowntimeReason / DowntimeEvent" :rows="dtDataRows" />
+      <ApiTable of="ChptDowntimeLogger" title="Events" :rows="dtEventsApi" />
+      <ApiTable of="ChptDowntimeLogger" title="方法（ref）" :rows="dtMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>跨班的停機只算落在 <code>from</code> ~ <code>to</code> 之間的部分。沒給 <code>now</code> 時計時器每秒更新（只在停機中才計時）。
+        同一時間只能有一筆進行中的停機；復機時還沒選原因，會直接開啟那一筆讓你補選。
+      </p>
+    </section>
+
     <section id="chpt-kanban" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKanban 看板</h2>
       <p class="text-sm text-content-secondary mb-4">
@@ -679,6 +706,8 @@ import {
   ChptTooltip,
   ChptCodeBlock,
   ChptKanban,
+  ChptDowntimeLogger,
+  downtimeToOeeLosses,
   ChptTag,
   ChptDefectAnnotator,
   ChptImageCompare,
@@ -1441,6 +1470,75 @@ const defectMarkFields = [
   { name: 'x / y', type: 'number（0–1）', def: '—', desc: '點的位置，或框的左上角（相對於圖片寬高的比例）' },
   { name: 'w / h', type: 'number（0–1）', def: '—', desc: '框的寬高；點沒有' },
   { name: 'type / note', type: 'string', def: '—', desc: '缺陷類型（defectTypes 的 value）／備註' },
+]
+
+// ---- ChptDowntimeLogger ----
+const dtReadonly = ref(false)
+const dtNow = Date.now()
+const dtShiftStart = dtNow - 4 * 3600_000
+const dtReasons = [
+  { id: 'equip', label: '設備', icon: 'precision_manufacturing', oeeLoss: 'breakdown', children: [
+    { id: 'nozzle', label: '吸嘴堵塞' }, { id: 'feeder', label: '飛達異常' }, { id: 'conveyor', label: '輸送帶卡板' }, { id: 'vision', label: '視覺辨識失敗' },
+  ] },
+  { id: 'material', label: '物料', icon: 'inventory_2', oeeLoss: 'minorStops', children: [
+    { id: 'shortage', label: '缺料' }, { id: 'wrong', label: '料號錯誤' }, { id: 'solder', label: '錫膏更換' },
+  ] },
+  { id: 'changeover', label: '換線', icon: 'swap_horiz', oeeLoss: 'setup', children: [
+    { id: 'model', label: '換機種' }, { id: 'program', label: '程式調整' }, { id: 'firstPiece', label: '首件確認' },
+  ] },
+  { id: 'quality', label: '品質', icon: 'fact_check', oeeLoss: 'productionRejects', children: [{ id: 'hold', label: '品質停線' }] },
+  { id: 'people', label: '人員', icon: 'groups', oeeLoss: 'minorStops', children: [{ id: 'meeting', label: '會議 / 訓練' }, { id: 'absent', label: '人力不足' }] },
+]
+const dtEvents = ref([
+  { id: 'd1', start: dtNow - 220 * 60_000, end: dtNow - 205 * 60_000, reasonId: 'model', note: 'A1024 → B2048' },
+  { id: 'd2', start: dtNow - 160 * 60_000, end: dtNow - 152 * 60_000, reasonId: 'nozzle' },
+  { id: 'd3', start: dtNow - 95 * 60_000, end: dtNow - 91 * 60_000, reasonId: 'shortage', note: '0402 電阻' },
+  { id: 'd4', start: dtNow - 40 * 60_000, end: dtNow - 33 * 60_000, reasonId: null },
+])
+const dtLosses = computed(() => {
+  const l = downtimeToOeeLosses(dtEvents.value, dtReasons, { from: dtShiftStart })
+  return Object.entries(l).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('、') || '（無）'
+})
+const dtSample = `<ChptDowntimeLogger
+  v-model="events"
+  :reasons="reasons"
+  :from="shiftStart"          // 只統計本班
+  title="SMT-2 早班停機"
+  @start="(e) => api.down(e)"
+  @stop="(e) => api.up(e)"
+/>
+
+const reasons = [
+  { id: 'equip', label: '設備', icon: 'precision_manufacturing', oeeLoss: 'breakdown',
+    children: [{ id: 'nozzle', label: '吸嘴堵塞' }, { id: 'feeder', label: '飛達異常' }] },
+  { id: 'changeover', label: '換線', icon: 'swap_horiz', oeeLoss: 'setup',
+    children: [{ id: 'model', label: '換機種' }] },
+]
+// events：[{ id, start, end: null（停機中）, reasonId, note }]
+
+// 給 OeeChart：downtimeToOeeLosses(events, reasons, { from: shiftStart }) → { breakdown: 8, setup: 15 }（分鐘）`
+const dtProps = [
+  { name: 'modelValue', type: 'DowntimeEvent[]', def: '[]', desc: '停機事件（v-model）' },
+  { name: 'reasons', type: 'DowntimeReason[]', def: '—', desc: '原因樹（大類 → 細項）' },
+  { name: 'from / to', type: 'number | string | Date | null', def: 'null', desc: '統計與列表的時段（例如本班）' },
+  { name: 'now', type: 'number | string | Date', def: '系統時間（每秒更新）', desc: '現在時間（測試或回放用）' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '唯讀：只顯示狀態與統計（看板）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'maxHeight', type: 'number', def: '—', desc: '停機紀錄的最大高度（px）' },
+]
+const dtDataRows = [
+  { name: 'DowntimeReason', type: '{ id, label, icon?, oeeLoss?, children? }', def: '—', desc: 'oeeLoss：breakdown / setup / minorStops / …；子項沒設定時沿用上層' },
+  { name: 'DowntimeEvent', type: '{ id, start, end?, reasonId?, note? }', def: '—', desc: 'end 為 null 表示停機中；reasonId 為葉節點 id' },
+]
+const dtEventsApi = [
+  { name: 'update:modelValue', params: '(events: DowntimeEvent[])', desc: '開始、復機、選原因、修改、補登、刪除' },
+  { name: 'start', params: '(event: DowntimeEvent)', desc: '開始停機' },
+  { name: 'stop', params: '(event: DowntimeEvent)', desc: '復機' },
+]
+const dtMethods = [
+  { name: 'start() / stop()', type: '() => DowntimeEvent | null', desc: '開始停機 / 復機' },
+  { name: 'backfill()', type: '() => DowntimeEvent', desc: '補登一筆並開啟編輯' },
+  { name: 'summary()', type: '() => DowntimeSummary', desc: '目前時段的統計' },
 ]
 
 // ---- Kanban ----

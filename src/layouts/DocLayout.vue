@@ -453,6 +453,7 @@ const navSections = [
           { label: 'ChptAlert', id: 'chpt-alert' },
           { label: 'ChptAvatar', id: 'chpt-avatar' },
           { label: 'ChptTooltip', id: 'chpt-tooltip' },
+          { label: 'ChptDowntimeLogger', id: 'chpt-downtime-logger' },
           { label: 'ChptKanban', id: 'chpt-kanban' },
           { label: 'ChptDefectAnnotator', id: 'chpt-defect-annotator' },
           { label: 'ChptImageCompare', id: 'chpt-image-compare' },
