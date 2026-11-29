@@ -399,6 +399,42 @@
       </p>
     </section>
 
+    <!-- ============ ChptRecipeEditor ============ -->
+    <section id="chpt-recipe-editor" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRecipeEditor 配方參數編輯</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>設備配方（recipe）的參數修改與送出。參數依群組列出，帶單位與上下限檢查（數字、文字、開關、選項）；
+        給了標準配方（<code>golden</code>）就會逐項比較，標出偏離（數字可設容許差 <code>tolerance</code>），可單項或全部套用標準值。
+        修改先在草稿上進行，右側列出<strong>原值 → 新值</strong>；<strong>關鍵參數</strong>（<code>critical</code>）要填原因才能儲存。
+        儲存時除了新值與變更清單，還會附上一筆可直接放進 <code>ChptAuditTrail</code> 的紀錄 —— 下方的變更紀錄就是這樣接起來的。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRecipeEditor, validateRecipe } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <ChptSwitch v-model="recipeReadonly" label="唯讀" />
+          <ChptSwitch v-model="recipeShowGolden" label="比較標準配方" />
+        </div>
+        <ChptRecipeEditor
+          v-model="recipeValues"
+          :params="recipeParams"
+          :golden="recipeShowGolden ? recipeGolden : null"
+          :readonly="recipeReadonly"
+          user="王小明"
+          target="配方 R-102"
+          title="R-102 回焊爐（無鉛 SAC305）"
+          @save="(p) => recipeLog.unshift(p.entry)"
+        />
+        <ChptAuditTrail v-if="recipeLog.length" title="這次示範的變更紀錄" :entries="recipeLog" :format-value="recipeFormat" />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="recipeSample" />
+      <ApiTable of="ChptRecipeEditor" title="Props" :rows="recipeProps" />
+      <ApiTable of="-" title="RecipeParam 與工具函式" :rows="recipeDataRows" />
+      <ApiTable of="ChptRecipeEditor" title="Events" :rows="recipeEvents" />
+      <ApiTable of="ChptRecipeEditor" title="方法（ref）" :rows="recipeMethods" />
+    </section>
+
     <!-- ============ ChptPivotTable ============ -->
     <section id="chpt-pivot-table" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPivotTable 樞紐分析表</h2>
@@ -550,6 +586,7 @@ import {
   ChptLotTrace,
   ChptDiffViewer,
   ChptAuditTrail,
+  ChptRecipeEditor,
   ChptPivotTable,
   ChptBomTree,
   ChptOrgChart,
@@ -1285,6 +1322,69 @@ const bomMethods = [
   { name: 'exportCsv()', type: '() => void', desc: '下載全部展開的攤平表（階、料號、用量、需求、庫存、缺料）' },
   { name: 'parts', type: 'BomPartNeed[]', desc: '各採購件的需求、庫存、缺料' },
 ]
+// ---- ChptRecipeEditor ----
+const recipeParams = [
+  { key: 'z1', label: '第 1 溫區', group: '溫區', unit: '°C', min: 100, max: 200, step: 1, tolerance: 3 },
+  { key: 'z2', label: '第 2 溫區', group: '溫區', unit: '°C', min: 120, max: 220, step: 1, tolerance: 3 },
+  { key: 'z3', label: '第 3 溫區（恆溫）', group: '溫區', unit: '°C', min: 150, max: 200, step: 1, tolerance: 3 },
+  { key: 'peak', label: '迴焊區', group: '溫區', unit: '°C', min: 230, max: 260, step: 1, tolerance: 2, critical: true, description: 'SAC305 峰值溫度 235 ~ 250 °C' },
+  { key: 'speed', label: '輸送速度', group: '輸送', unit: 'cm/min', min: 50, max: 120, step: 0.5, tolerance: 1, critical: true },
+  { key: 'width', label: '軌道寬度', group: '輸送', unit: 'mm', min: 50, max: 450, step: 0.1 },
+  { key: 'n2', label: '氮氣', group: '氣氛', type: 'boolean' },
+  { key: 'o2', label: '含氧量上限', group: '氣氛', unit: 'ppm', min: 100, max: 3000, step: 50 },
+  { key: 'fan', label: '冷卻風扇', group: '冷卻', type: 'select', options: [{ value: 'low', label: '低速' }, { value: 'mid', label: '中速' }, { value: 'high', label: '高速' }] },
+  { key: 'operator', label: '程式版本備註', group: '冷卻', type: 'text', optional: true },
+]
+const recipeGolden = { z1: 150, z2: 170, z3: 185, peak: 245, speed: 80, width: 180, n2: true, o2: 1000, fan: 'mid', operator: '' }
+const recipeValues = ref({ z1: 150, z2: 172, z3: 185, peak: 245, speed: 78, width: 180.5, n2: true, o2: 1500, fan: 'mid', operator: 'v3.2' })
+const recipeReadonly = ref(false)
+const recipeShowGolden = ref(true)
+const recipeLog = ref([])
+const recipeFormat = (v) => (v === true ? '開' : v === false ? '關' : v === null || v === undefined || v === '' ? '—' : String(v))
+const recipeSample = `<ChptRecipeEditor
+  v-model="values"
+  :params="[
+    { key: 'peak', label: '迴焊區', group: '溫區', unit: '°C', min: 230, max: 260, tolerance: 2, critical: true },
+    { key: 'speed', label: '輸送速度', group: '輸送', unit: 'cm/min', min: 50, max: 120, step: 0.5, critical: true },
+    { key: 'n2', label: '氮氣', group: '氣氛', type: 'boolean' },
+    { key: 'fan', label: '冷卻風扇', type: 'select', options: [{ value: 'low', label: '低速' }, …] },
+  ]"
+  :golden="goldenRecipe"
+  :user="currentUser"
+  target="配方 R-102"
+  @save="async ({ values, changes, entry }) => {
+    await api.saveRecipe(values)
+    auditEntries.value.unshift(entry)   // 直接放進 ChptAuditTrail
+  }"
+/>`
+const recipeProps = [
+  { name: 'params', type: 'RecipeParam[]', def: '—', desc: '參數定義（群組、型別、單位、上下限、關鍵、容許差…）' },
+  { name: 'v-model', type: 'Record<string, unknown>', def: '{}', desc: '目前（已儲存）的值；儲存成功後更新。外部改變時草稿會重新載入' },
+  { name: 'golden', type: 'Record<string, unknown> | null', def: 'null', desc: '標準配方；給了才顯示比較欄與「套用標準值」' },
+  { name: 'user', type: 'string', def: "''", desc: '操作者（寫進變更紀錄）' },
+  { name: 'target', type: 'string', def: "''", desc: '配方名稱（寫進變更紀錄的 target）' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看（不顯示變更清單）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const recipeDataRows = [
+  { name: 'RecipeParam', type: "{ key, label, group?, type?: 'number' | 'text' | 'boolean' | 'select', unit?, min?, max?, step?, options?, critical?, optional?, tolerance?, description? }", def: '—', desc: 'step 只影響輸入框的增減幅度，不會改動輸入的值；optional 才能留空' },
+  { name: 'validateRecipe(params, values)', type: '→ Record<key, RecipeIssue>', def: '—', desc: "不合法的參數：'required' | 'type' | 'min' | 'max' | 'option'" },
+  { name: 'diffRecipe(params, from, to)', type: '→ RecipeChange[]', def: '—', desc: "依參數順序的差異；數字比數值（'1.0' 與 1 相同）" },
+  { name: 'recipeGoldenDiff(param, value, golden)', type: "→ { state: 'match' | 'within' | 'off' | 'none', delta }", def: '—', desc: '與標準值比較，數字有 tolerance 時差距在範圍內為 within' },
+  { name: 'recipeAuditEntry(changes, meta, formatReason?)', type: '→ AuditEntry', def: '—', desc: '轉成 ChptAuditTrail 的一筆紀錄；有原因的變更寫進 note' },
+]
+const recipeEvents = [
+  { name: 'save', params: '({ values, changes, note, entry })', desc: '儲存：新值、變更（關鍵參數含 reason）、整體說明與變更紀錄' },
+  { name: 'update:modelValue', params: '(values)', desc: '儲存後的完整值' },
+  { name: 'change', params: '(draft, changes)', desc: '草稿改變（尚未儲存）' },
+]
+const recipeMethods = [
+  { name: 'save()', type: '() => RecipeSavePayload | null', desc: '儲存；有不合法的值或關鍵參數缺原因時回傳 null 並標示' },
+  { name: 'reset()', type: '() => void', desc: '放棄草稿' },
+  { name: 'changes()', type: '() => RecipeChange[]', desc: '目前草稿的變更' },
+  { name: 'errors()', type: '() => Record<key, RecipeIssue>', desc: '不合法的參數' },
+]
+
 // ---- ChptPivotTable ----
 const pivotData = (() => {
   let seed = 21
