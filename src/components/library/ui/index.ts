@@ -63,6 +63,8 @@ export type { FeederRejectReason, ChptFeederMapProps } from './ChptFeederMap.vue
 export { default as ChptWorkInstruction } from './ChptWorkInstruction.vue'
 export { default as ChptAndonBoard } from './ChptAndonBoard.vue'
 export { default as ChptPivotTable } from './ChptPivotTable.vue'
+export { default as ChptPmSchedule } from './ChptPmSchedule.vue'
+export type { PmScheduleView, ChptPmScheduleProps } from './ChptPmSchedule.vue'
 export { default as ChptRecipeEditor } from './ChptRecipeEditor.vue'
 export type { RecipeSavePayload, ChptRecipeEditorProps } from './ChptRecipeEditor.vue'
 export { default as ChptTimeScrubber } from './ChptTimeScrubber.vue'
