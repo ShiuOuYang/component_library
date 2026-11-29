@@ -842,6 +842,39 @@ export interface ChptLocale {
     announceStep: (n: number, title: string) => string
     hint: string
   }
+  downtime: {
+    title: string
+    running: string
+    down: string
+    startDown: string
+    stopDown: string
+    elapsed: string
+    noReason: string
+    chooseReason: string
+    chooseFor: (time: string) => string
+    back: string
+    reasonPath: (labels: string[]) => string
+    total: string
+    count: (n: number) => string
+    unassigned: (n: number) => string
+    longest: string
+    byCategory: string
+    events: string
+    empty: string
+    backfill: string
+    start: string
+    end: string
+    ongoing: string
+    note: string
+    remove: string
+    done: string
+    edit: (time: string) => string
+    errors: { order: string; overlap: (time: string) => string; future: string }
+    started: string
+    stopped: (duration: string) => string
+    assigned: (reason: string) => string
+    removed: string
+  }
   andon: {
     type: Record<'maintenance' | 'material' | 'quality' | 'supervisor', string>
     normal: string
@@ -3031,6 +3064,39 @@ export const zhTW: ChptLocale = {
     sep: '；',
     announceStep: (n, title) => `第 ${n} 步：${title}`,
     hint: '平板上左右滑動切換步驟；鍵盤 ← → 或 PageUp / PageDown',
+  },
+  downtime: {
+    title: '停機登錄',
+    running: '運轉中',
+    down: '停機中',
+    startDown: '開始停機',
+    stopDown: '復機',
+    elapsed: '已停機',
+    noReason: '尚未選擇原因',
+    chooseReason: '選擇停機原因',
+    chooseFor: (time) => `為 ${time} 的停機選擇原因`,
+    back: '返回上一層',
+    reasonPath: (labels) => labels.join(' › '),
+    total: '停機合計',
+    count: (n) => `${n} 次`,
+    unassigned: (n) => `${n} 筆未選原因`,
+    longest: '最長一次',
+    byCategory: '依原因',
+    events: '停機紀錄',
+    empty: '這段時間沒有停機',
+    backfill: '補登停機',
+    start: '開始',
+    end: '結束',
+    ongoing: '進行中',
+    note: '備註',
+    remove: '刪除這筆',
+    done: '完成',
+    edit: (time) => `編輯 ${time} 的停機`,
+    errors: { order: '結束時間要晚於開始時間', overlap: (time) => `與 ${time} 的停機重疊`, future: '開始時間不能晚於現在' },
+    started: '已開始停機計時',
+    stopped: (duration) => `已復機，停機 ${duration}`,
+    assigned: (reason) => `原因：${reason}`,
+    removed: '已刪除停機紀錄',
   },
   andon: {
     type: { maintenance: '維修', material: '缺料', quality: '品質', supervisor: '主管' },
@@ -5323,6 +5389,39 @@ export const enUS: ChptLocale = {
     sep: '; ',
     announceStep: (n, title) => `Step ${n}: ${title}`,
     hint: 'Swipe left or right on a tablet; keyboard ← → or PageUp / PageDown',
+  },
+  downtime: {
+    title: 'Downtime log',
+    running: 'Running',
+    down: 'Down',
+    startDown: 'Start downtime',
+    stopDown: 'Resume',
+    elapsed: 'Down for',
+    noReason: 'No reason selected',
+    chooseReason: 'Choose a downtime reason',
+    chooseFor: (time) => `Choose a reason for the downtime at ${time}`,
+    back: 'Back',
+    reasonPath: (labels) => labels.join(' › '),
+    total: 'Total downtime',
+    count: (n) => `${n} ${n === 1 ? 'stop' : 'stops'}`,
+    unassigned: (n) => `${n} without a reason`,
+    longest: 'Longest',
+    byCategory: 'By reason',
+    events: 'Downtime events',
+    empty: 'No downtime in this period',
+    backfill: 'Log past downtime',
+    start: 'Start',
+    end: 'End',
+    ongoing: 'Ongoing',
+    note: 'Note',
+    remove: 'Delete',
+    done: 'Done',
+    edit: (time) => `Edit the downtime at ${time}`,
+    errors: { order: 'End must be after start', overlap: (time) => `Overlaps the downtime at ${time}`, future: 'Start cannot be in the future' },
+    started: 'Downtime timer started',
+    stopped: (duration) => `Resumed after ${duration} of downtime`,
+    assigned: (reason) => `Reason: ${reason}`,
+    removed: 'Downtime deleted',
   },
   andon: {
     type: { maintenance: 'Maintenance', material: 'Material', quality: 'Quality', supervisor: 'Supervisor' },

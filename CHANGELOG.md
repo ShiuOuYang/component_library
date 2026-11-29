@@ -47,6 +47,12 @@
   檢查日期不在未來、不早於上一次、讀值不倒退），展開紀錄可看每次是否準時；「月曆」（`v-model:view`、`v-model:month`）顯示當月預定、已完成與逾期，
   只依用量的項目給 `usagePerDay` 就能推估日期，窄螢幕改為依日期列出。上方是準時達成率（每次完成對照當時的到期條件，`toleranceDays` 寬限，逾期未做算一次未達成）。
   工具函式 `pmPlanState`、`pmCompliance`、`projectPmDues`、`groupPmByEquipment`。佈局與流程元件文件新增一節。
+- **ChptDowntimeLogger 停機原因登錄**（ui）：產線現場用的停機登錄面板。大按鈕「開始停機 / 復機」，停機中即時計時；
+  原因是一棵樹（大類 → 細項），用大按鈕逐層點選（觸控友善），可以停機當下選、也可以復機後再補選；沒選原因的停機另外標示並計數。
+  事件列表可展開修改開始 / 結束時間與備註，檢查結束在開始之後、不能在未來、不能與其他停機重疊；也能補登過去的停機。
+  統計本班（`from` / `to`）停機合計、次數、最長一次與各大類時間，跨班的停機只算落在時段內的部分。
+  原因可對應 OEE 六大損失（`oeeLoss`），`downtimeToOeeLosses` 直接換算成 OeeChart 的損失時間。
+  工具函式 `summarizeDowntime`、`downtimeToOeeLosses`、`validateDowntime`、`formatDowntime` 等。互動元件文件新增一節。
 - **DoeEffectsChart 實驗設計效果圖**（charts）：2^k 全因子 / 部分因子實驗的效果分析，三張圖切換（`v-model:view`）：標準化效果柏拉圖（依 t 值排序，虛線為 t 臨界值，
   顯著的項目以主色標示）、主效果圖（每個因子低 / 高水準的平均與總平均）、交互作用圖（每對因子一張，兩條線不平行就有交互作用，顯著者標 *）。
   有重複實驗時用組內變異（pure error）判斷顯著，沒有重複時用 Lenth 法（PSE、自由度 = 項目數 / 3）；分析到二階或三階交互作用（`maxOrder`）。
