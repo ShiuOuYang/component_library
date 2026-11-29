@@ -42,6 +42,11 @@
 
 ### 新增
 
+- **AttributeAgreementChart 屬性一致性分析**（charts）：目視檢查、良 / 不良判定的量測系統分析（屬性版 Gage R&R）。兩張圖分別是評估者內與評估者 vs 標準，
+  每位評估者一個點與 95% Clopper–Pearson 精確信賴區間，低於 `target` 的點以紅色標示；摘要表另列評估者之間、所有評估者 vs 標準，
+  以及 Kappa（評估者內與之間用 Fleiss，vs 標準用 Cohen；≥ 0.9 很好、≥ 0.7 可接受）。誤判明細列出每人「標準 X → 判 Y」的次數與前後不一的零件數，
+  零件明細標出判錯（紅）與前後不一（黃）。沒有標準答案時只分析評估者內與之間；欄位名稱可用 `part` / `appraiser` / `rating` / `standard` 指定。
+  工具函式 `analyzeAgreement`、`fleissKappa`、`cohenKappa`、`clopperPearson`、`kappaLevel`。新文件頁「屬性一致性分析」。
 - **ContourPlot 回應曲面等高線圖**（charts）：兩個因子對反應值擬合二次模型（ŷ = b0 + b1x1 + b2x2 + b11x1² + b22x2² + b12x1x2，計算時先編碼到 −1 ~ +1），畫成 viridis 色階的等高線與色階尺。
   標出範圍內的最佳點（`goal`：最大、最小或最接近 `target`）與駐點（最大 / 最小 / 鞍點，在範圍外時只列文字）；`spec` 的規格外區域加斜線、邊界畫虛線，並算出符合規格的比例。
   滑過或用方向鍵移動游標查看預測值（`hover` 事件，Home 跳到最佳點）。資料不足 6 點或設計估不出二次項時自動退回一次 + 交互作用或平面模型，顯示 R² 與調整後 R²。
