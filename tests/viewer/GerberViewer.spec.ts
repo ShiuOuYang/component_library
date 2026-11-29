@@ -566,7 +566,17 @@ describe('GerberViewer', () => {
       const wrapper = await mountViewer({ gerberText: GERBER })
       const vm = wrapper.vm as unknown as { zoomIn: () => void; zoomOut: () => void; resetView: () => void }
       const lastZoom = () => (wrapper.emitted('zoom-change')?.at(-1)?.[0] as { zoom: number } | undefined)?.zoom
-      const settleAt = (zoom: number) => vi.waitFor(() => expect(lastZoom()).toBeCloseTo(zoom, 3), { timeout: 3000, interval: 20 })
+      // 還要等 transition 真的結束（d3 把進行中的 transition 掛在節點的 __transition 上，結束後移除）：
+      // 只看倍率「接近」終值時，重設動畫還差一點（例如 1.0003）就開始下一次放大，scaleBy 會從那裡乘 1.5 變成 1.5005
+      const svgEl = wrapper.find('svg').element as SVGSVGElement & { __transition?: unknown }
+      const settleAt = (zoom: number) =>
+        vi.waitFor(
+          () => {
+            expect(svgEl.__transition).toBeUndefined()
+            expect(lastZoom()).toBeCloseTo(zoom, 3)
+          },
+          { timeout: 3000, interval: 20 },
+        )
       vm.zoomIn()
       await settleAt(1.5)
       vm.zoomOut()

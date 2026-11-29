@@ -1019,6 +1019,24 @@ export interface ChptLocale {
     eventLabel: (time: string, label: string) => string
     hint: string
   }
+  swimlane: {
+    ariaLabel: (nodes: number, lanes: number) => string
+    types: { start: string; step: string; decision: string; document: string; end: string }
+    nodeLabel: (label: string, type: string, lane: string) => string
+    owner: (name: string) => string
+    duration: (minutes: number) => string
+    total: string
+    longest: string
+    longestPath: (steps: number) => string
+    showLongest: string
+    onLongest: string
+    steps: (n: number) => string
+    exportPng: string
+    hint: string
+    empty: string
+    next: (labels: string[]) => string
+    loopBack: string
+  }
   approval: {
     label: string
     flow: Record<'approved' | 'rejected' | 'in-progress', string>
@@ -3278,6 +3296,28 @@ export const zhTW: ChptLocale = {
     clearRange: '看全部',
     eventLabel: (time, label) => `${time} ${label}`,
     hint: '拖曳或點軌道跳到某個時間、拖兩端把手只看一段；播放頭可用 ←→（Shift 加大）、PageUp / PageDown 跳事件、空白鍵播放',
+  },
+  swimlane: {
+    ariaLabel: (nodes, lanes) => `泳道流程圖，${lanes} 條泳道、${nodes} 個步驟`,
+    types: { start: '開始', step: '步驟', decision: '判斷', document: '文件', end: '結束' },
+    nodeLabel: (label, type, lane) => `${label}（${type}，${lane}）`,
+    owner: (name) => `負責：${name}`,
+    duration: (m) => {
+      const h = Math.floor(m / 60)
+      const r = Math.round(m % 60)
+      return h ? (r ? `${h} 小時 ${r} 分` : `${h} 小時`) : `${Math.round(m)} 分`
+    },
+    total: '總作業時間',
+    longest: '最長路徑',
+    longestPath: (steps) => `（${steps} 個步驟）`,
+    showLongest: '標示最長路徑',
+    onLongest: '在最長路徑上',
+    steps: (n) => `${n} 個步驟`,
+    exportPng: '匯出 PNG',
+    hint: '方向鍵在步驟間移動：← → 沿著流程，↑ ↓ 換泳道；Enter 選取',
+    empty: '沒有流程步驟',
+    next: (labels) => `下一步：${labels.join('、')}`,
+    loopBack: '退回',
   },
   approval: {
     label: '簽核流程',
@@ -5640,6 +5680,28 @@ export const enUS: ChptLocale = {
     clearRange: 'Show all',
     eventLabel: (time, label) => `${time} ${label}`,
     hint: 'Drag or click the track to seek, drag the end handles to focus on a range; on the playhead use ←→ (Shift for bigger steps), PageUp / PageDown for events, Space to play',
+  },
+  swimlane: {
+    ariaLabel: (nodes, lanes) => `Swimlane diagram, ${lanes} lanes, ${nodes} steps`,
+    types: { start: 'Start', step: 'Step', decision: 'Decision', document: 'Document', end: 'End' },
+    nodeLabel: (label, type, lane) => `${label} (${type}, ${lane})`,
+    owner: (name) => `Owner: ${name}`,
+    duration: (m) => {
+      const h = Math.floor(m / 60)
+      const r = Math.round(m % 60)
+      return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${Math.round(m)} min`
+    },
+    total: 'Total work time',
+    longest: 'Longest path',
+    longestPath: (steps) => `(${steps} ${steps === 1 ? 'step' : 'steps'})`,
+    showLongest: 'Highlight longest path',
+    onLongest: 'On the longest path',
+    steps: (n) => `${n} ${n === 1 ? 'step' : 'steps'}`,
+    exportPng: 'Export PNG',
+    hint: 'Arrow keys move between steps: ← → along the flow, ↑ ↓ across lanes; Enter selects',
+    empty: 'No process steps',
+    next: (labels) => `Next: ${labels.join(', ')}`,
+    loopBack: 'Back',
   },
   approval: {
     label: 'Approval flow',

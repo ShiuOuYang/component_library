@@ -514,6 +514,35 @@
       <ApiTable of="ChptApprovalFlow" title="Events" :rows="approvalEvents" />
       <ApiTable of="ChptApprovalFlow" title="方法（ref）" :rows="approvalMethods" />
     </section>
+
+    <!-- ============ ChptSwimlane ============ -->
+    <section id="chpt-swimlane" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSwimlane 泳道流程圖</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>跨部門 / 角色的作業流程：SOP、異常處理、客訴、ECN 簽核。每條泳道是一個部門或角色，節點有
+        <strong>開始 / 步驟 / 判斷 / 文件 / 結束</strong>五種形狀，可標負責人與作業時間（分鐘）。欄位依流程先後自動排列，
+        回頭的連線（重工、退回）以虛線從下方繞回。上方是總作業時間與<strong>最長路徑</strong>（不含退回的關鍵路徑），可標示出來；
+        各泳道左側是該部門的時間合計。方向鍵在節點間移動（← → 沿著流程、↑ ↓ 換泳道），Enter 選取看詳細內容，可匯出 PNG。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSwimlane, swimLongestPath } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <ChptSwimlane
+          v-model:selected="swimSelected"
+          :lanes="swimLanes"
+          :nodes="swimNodes"
+          :edges="swimEdges"
+          title="製程異常處理流程（NCR）"
+          export-name="ncr-flow"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="swimSample" />
+      <ApiTable of="ChptSwimlane" title="Props" :rows="swimProps" />
+      <ApiTable of="-" title="SwimLane / SwimNode / SwimEdge 與計算函式" :rows="swimDataRows" />
+      <ApiTable of="ChptSwimlane" title="Events" :rows="swimEvents" />
+      <ApiTable of="ChptSwimlane" title="方法（ref）" :rows="swimMethods" />
+    </section>
   </div>
 </template>
 
@@ -540,6 +569,7 @@ import {
   buildHourlySlots,
   ChptPmSchedule,
   ChptApprovalFlow,
+  ChptSwimlane,
   ChptSegmented,
 } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
@@ -1147,6 +1177,88 @@ const approvalEvents = [
   { name: 'delegate', params: '({ stepId, approverId, to })', desc: '委託' },
 ]
 const approvalMethods = [{ name: 'acting', type: '{ stepIndex, approver } | null', desc: '目前輪到 operator 簽的關卡與簽核人' }]
+
+// ---- ChptSwimlane ----
+const swimLanes = [
+  { id: 'line', label: '產線' },
+  { id: 'qa', label: '品保' },
+  { id: 'eng', label: '製程工程' },
+  { id: 'mgr', label: '廠長室' },
+]
+const swimNodes = [
+  { id: 's', lane: 'line', type: 'start', label: '發現不良' },
+  { id: 'isolate', lane: 'line', label: '隔離不良品、開立異常單', owner: '組長', minutes: 10 },
+  { id: 'confirm', lane: 'qa', label: '確認不良現象與數量', owner: 'QE', minutes: 20 },
+  { id: 'ship', lane: 'qa', type: 'decision', label: '影響出貨？', minutes: 5 },
+  { id: 'notify', lane: 'mgr', label: '通知客戶、凍結出貨', owner: '廠長', minutes: 30, description: '24 小時內回覆客戶初步報告' },
+  { id: 'rca', lane: 'eng', label: '原因分析（魚骨 / 5 Why）', owner: 'PE', minutes: 120 },
+  { id: 'report', lane: 'eng', type: 'document', label: '對策報告（8D）', owner: 'PE', minutes: 60 },
+  { id: 'approve', lane: 'mgr', label: '核准對策', owner: '廠長', minutes: 15 },
+  { id: 'apply', lane: 'line', label: '導入對策、教育訓練', owner: '組長', minutes: 45 },
+  { id: 'verify', lane: 'qa', type: 'decision', label: '效果確認', owner: 'QE', minutes: 240, description: '連續三批無同類不良才算有效' },
+  { id: 'e', lane: 'qa', type: 'end', label: '結案' },
+]
+const swimEdges = [
+  { from: 's', to: 'isolate' },
+  { from: 'isolate', to: 'confirm' },
+  { from: 'confirm', to: 'ship' },
+  { from: 'ship', to: 'notify', label: '是' },
+  { from: 'ship', to: 'rca', label: '否' },
+  { from: 'notify', to: 'rca' },
+  { from: 'rca', to: 'report' },
+  { from: 'report', to: 'approve' },
+  { from: 'approve', to: 'apply' },
+  { from: 'apply', to: 'verify' },
+  { from: 'verify', to: 'e', label: '有效' },
+  { from: 'verify', to: 'rca', label: '無效，重新分析' },
+]
+const swimSelected = ref(null)
+const swimSample = `<ChptSwimlane
+  v-model:selected="selected"
+  :lanes="[{ id: 'line', label: '產線' }, { id: 'qa', label: '品保' }, …]"
+  :nodes="[
+    { id: 's', lane: 'line', type: 'start', label: '發現不良' },
+    { id: 'confirm', lane: 'qa', label: '確認不良現象', owner: 'QE', minutes: 20 },
+    { id: 'ship', lane: 'qa', type: 'decision', label: '影響出貨？' },
+    { id: 'report', lane: 'eng', type: 'document', label: '對策報告（8D）', minutes: 60 },
+    …
+  ]"
+  :edges="[
+    { from: 's', to: 'confirm' },
+    { from: 'ship', to: 'notify', label: '是' },
+    { from: 'verify', to: 'rca', label: '無效' },   // 回頭的連線自動以虛線繞回
+  ]"
+  @select="(node) => openStep(node)"
+/>`
+const swimProps = [
+  { name: 'lanes', type: 'SwimLane[]', def: '—', desc: '泳道（部門 / 角色），由上到下' },
+  { name: 'nodes', type: 'SwimNode[]', def: '—', desc: '節點；lane 不存在的會略過' },
+  { name: 'edges', type: 'SwimEdge[]', def: '[]', desc: '連線（from → to，可加 label）；回頭的連線自動判斷並以虛線繞回' },
+  { name: 'v-model:selected', type: 'string | null', def: 'undefined', desc: '選取的節點；不綁時元件自己記' },
+  { name: 'v-model:highlightLongest', type: 'boolean', def: 'undefined', desc: '標示最長路徑；不綁時由上方按鈕切換' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'exportable', type: 'boolean', def: 'true', desc: '顯示匯出 PNG 按鈕' },
+  { name: 'exportName', type: 'string', def: "'swimlane'", desc: '匯出檔名（不含副檔名）' },
+]
+const swimDataRows = [
+  { name: 'SwimLane', type: '{ id, label }', def: '—', desc: '' },
+  { name: 'SwimNode', type: "{ id, lane, label, type?: 'start' | 'step' | 'decision' | 'document' | 'end', owner?, minutes?, col?, description? }", def: '—', desc: 'col 是最小欄位（對齊或留空用）；description 在選取時顯示' },
+  { name: 'SwimEdge', type: '{ from, to, label? }', def: '—', desc: '判斷的分支用 label 寫「是 / 否」' },
+  { name: 'layoutSwimlane(lanes, nodes, edges)', type: '→ SwimLayout', def: '—', desc: '每個節點的欄與泳道、哪些連線是回頭的' },
+  { name: 'swimTotals(lanes, nodes)', type: '→ { total, byLane }', def: '—', desc: '總作業時間與各泳道時間（分鐘）' },
+  { name: 'swimLongestPath(layout)', type: '→ { minutes, path }', def: '—', desc: '不含回頭連線、作業時間加總最大的路徑' },
+]
+const swimEvents = [
+  { name: 'update:selected', params: '(id)', desc: '選取節點' },
+  { name: 'update:highlightLongest', params: '(value)', desc: '切換最長路徑標示' },
+  { name: 'select', params: '(node)', desc: '點選或按 Enter 選取節點' },
+]
+const swimMethods = [
+  { name: 'exportPng()', type: '() => Promise<Blob | null>', desc: '整張圖輸出 PNG（不受捲動影響）' },
+  { name: 'layout()', type: '() => SwimLayout', desc: '目前的版面' },
+  { name: 'longestPath()', type: '() => { minutes, path }', desc: '最長路徑' },
+  { name: 'focusNode(id)', type: '(string) => void', desc: '把鍵盤焦點移到節點' },
+]
 
 // ---- ChptAlarmCenter ----
 const alarms = ref([
