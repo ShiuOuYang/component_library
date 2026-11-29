@@ -649,6 +649,10 @@ const navSections = [
         anchors: [{ label: '打線拉力', id: 'wire-bond' }, { label: '目標值與規格', id: 'target' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/spaghetti-diagram', icon: '🍝', label: '動線圖',
+        anchors: [{ label: '改善前後', id: 'kitting' }, { label: '沿走道的距離', id: 'cell' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/multi-vari-chart', icon: '🧩', label: '多變異圖',
         anchors: [{ label: '射出成型', id: 'molding' }, { label: '兩層因子', id: 'shift' }, { label: 'API', id: 'api' }],
       },
