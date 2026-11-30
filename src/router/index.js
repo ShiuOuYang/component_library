@@ -198,6 +198,14 @@ const routes = [
         },
       },
       {
+        path: "components/cumulative-flow-chart",
+        name: "CumulativeFlowChartDoc",
+        component: () => import("../views/docs/CumulativeFlowChartDoc.vue"),
+        meta: {
+          title: "累積流量圖",
+        },
+      },
+      {
         path: "components/line-balance-chart",
         name: "LineBalanceChartDoc",
         component: () => import("../views/docs/LineBalanceChartDoc.vue"),

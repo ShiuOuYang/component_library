@@ -163,6 +163,10 @@ export type {
   BoxPlotGroupEvent, BoxPlotPointEvent, BoxPlotTooltip, BoxPlotReferenceLine, BoxPlotGroupInput,
 } from './BoxPlotChart.vue'
 export type { BoxStats, QuartileMethod } from './utils/boxPlot'
+export { default as CumulativeFlowChart } from './CumulativeFlowChart.vue'
+export type { CumulativeFlowChartProps } from './CumulativeFlowChart.vue'
+export { cfdPoints, summarizeFlow, cfdStartIndex } from './utils/cumulativeFlow'
+export type { CfdSnapshot, CfdPoint, CfdBottleneck, CfdSummary } from './utils/cumulativeFlow'
 export type { WaterfallEvent, WaterfallTooltip } from './WaterfallChart.vue'
 export type { WaterfallKind } from './utils/waterfall'
 export type { ChartFrameExportFormat, ChptChartFrameProps } from './ChptChartFrame.vue'

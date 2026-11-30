@@ -1939,6 +1939,30 @@ export interface ChptLocale {
     pathText: (path: string, hops: number) => string
     noPath: string
   }
+  cfd: {
+    title: string
+    empty: string
+    unit: string
+    avgWip: string
+    throughput: string
+    leadTime: string
+    observedLeadTime: string
+    bottleneck: string
+    noBottleneck: string
+    bottleneckDetail: (stage: string, from: string, to: string) => string
+    legendBottleneck: string
+    wip: string
+    wipLabel: (v: string) => string
+    leadLabel: (v: string) => string
+    notReached: string
+    items: (v: string, unit: string) => string
+    perDay: (v: string, unit: string) => string
+    days: (v: string) => string
+    stagePart: (stage: string, n: string) => string
+    pointLabel: (date: string, stages: string, wip: string, lead: string) => string
+    note: (observed: string, arrival: string) => string
+    listSep: string
+  }
   dumbbell: {
     title: string
     empty: string
@@ -4528,6 +4552,30 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, nodes, links) => `${title}：${nodes} 個節點、${links} 條連線`,
     pathText: (path, hops) => `最短路徑（${hops} 步）：${path}`,
     noPath: '兩者之間沒有路徑',
+  },
+  cfd: {
+    title: '累積流量圖',
+    empty: '沒有流量資料',
+    unit: '件',
+    avgWip: '平均 WIP',
+    throughput: '產出率',
+    leadTime: '交期（利特爾法則）',
+    observedLeadTime: '這天到達的要多久完成',
+    bottleneck: '瓶頸',
+    noBottleneck: '沒有堆積',
+    bottleneckDetail: (stage, from, to) => `${stage}（${from} → ${to}）`,
+    legendBottleneck: '瓶頸',
+    wip: 'WIP',
+    wipLabel: (v) => `WIP ${v}`,
+    leadLabel: (v) => `交期 ≈ ${v} 天`,
+    notReached: '尚未全部完成',
+    items: (v, unit) => `${v} ${unit}`,
+    perDay: (v, unit) => `${v} ${unit}/天`,
+    days: (v) => `${v} 天`,
+    stagePart: (stage, n) => `${stage} ${n}`,
+    pointLabel: (date, stages, wip, lead) => `${date}：${stages}。WIP ${wip}，這天到達的完成需要 ${lead}`,
+    note: (observed, arrival) => `圖上量到的平均交期 ${observed}；到達率 ${arrival}。到達率長期高於產出率時，WIP 與交期會一直變大。`,
+    listSep: '、',
   },
   dumbbell: {
     title: '啞鈴圖',
@@ -7162,6 +7210,30 @@ export const enUS: ChptLocale = {
     ariaLabel: (title, nodes, links) => `${title}: ${nodes} nodes, ${links} links`,
     pathText: (path, hops) => `Shortest path (${hops} ${Number(hops) === 1 ? 'step' : 'steps'}): ${path}`,
     noPath: 'No path between them',
+  },
+  cfd: {
+    title: 'Cumulative flow',
+    empty: 'No flow data',
+    unit: 'pcs',
+    avgWip: 'Avg WIP',
+    throughput: 'Throughput',
+    leadTime: "Lead time (Little's law)",
+    observedLeadTime: 'Time to finish arrivals',
+    bottleneck: 'Bottleneck',
+    noBottleneck: 'No build-up',
+    bottleneckDetail: (stage, from, to) => `${stage} (${from} → ${to})`,
+    legendBottleneck: 'Bottleneck',
+    wip: 'WIP',
+    wipLabel: (v) => `WIP ${v}`,
+    leadLabel: (v) => `Lead time ≈ ${v} d`,
+    notReached: 'Not all done yet',
+    items: (v, unit) => `${v} ${unit}`,
+    perDay: (v, unit) => `${v} ${unit}/day`,
+    days: (v) => `${v} ${v === '1' ? 'day' : 'days'}`,
+    stagePart: (stage, n) => `${stage} ${n}`,
+    pointLabel: (date, stages, wip, lead) => `${date}: ${stages}. WIP ${wip}; arrivals of this day finish in ${lead}`,
+    note: (observed, arrival) => `Average lead time measured on the chart: ${observed}; arrival rate ${arrival}. When arrivals keep outpacing throughput, WIP and lead time keep growing.`,
+    listSep: ', ',
   },
   dumbbell: {
     title: 'Dumbbell chart',
