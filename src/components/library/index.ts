@@ -39,6 +39,7 @@ export {
   ChptApprovalFlow,
   ChptSwimlane,
   ChptShiftRoster,
+  ChptShiftHandover,
   ChptFloorPlan,
   ChptLogViewer,
   ChptLotTrace,
@@ -163,6 +164,8 @@ export type { AqlLevel, CodeLetter as AqlCodeLetter, AqlPlan, AqlVerdict, AqlSev
 export { skillCoverage, skillMatrixSummary, setSkillLevel, isQualified as isSkillQualified } from './shared/skillMatrix'
 export type { SkillLevel, SkillDef, SkillPerson, SkillCell, SkillMatrixData, SkillExpiry, SkillCoverage, SkillMatrixSummary } from './shared/skillMatrix'
 export { buildHourlySlots, hourlySummary } from './shared/hourlyBoard'
+export { handoverView, handoverAge, openByCategory as handoverOpenByCategory, HANDOVER_CATEGORIES } from './shared/handover'
+export type { HandoverItem, HandoverShift, HandoverCategory, HandoverPriority, HandoverView } from './shared/handover'
 export type { HourlySlot, HourlyBreak, HourlyRow, HourlySummary, SlotState as HourlySlotState, BuildSlotsOptions as HourlySlotOptions } from './shared/hourlyBoard'
 export { buildLayout as buildStorageLayout, searchBins as searchStorageBins, checkMove as checkStorageMove, moveStocks as moveStorageStocks, expiryStatus as storageExpiryStatus } from './shared/storage'
 export type { StorageBin, StorageStock, StorageExpiry, BinState as StorageBinState, RackLayout as StorageRackLayout, ZoneLayout as StorageZoneLayout, MoveCheck as StorageMoveCheck, StorageSummary } from './shared/storage'
@@ -221,7 +224,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptSwimlaneProps,
+  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'

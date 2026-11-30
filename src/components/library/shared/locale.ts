@@ -1096,6 +1096,46 @@ export interface ChptLocale {
     loadError: (name: string) => string
     hint: string
   }
+  handover: {
+    title: string
+    shift: string
+    prev: string
+    next: string
+    outgoing: (name: string) => string
+    acked: (name: string, time: string) => string
+    pending: string
+    current: string
+    categories: { equipment: string; quality: string; material: string; safety: string; other: string }
+    all: string
+    filter: string
+    high: string
+    sections: { carried: string; added: string; closed: string }
+    sectionEmpty: string
+    age: (n: number) => string
+    createdBy: (name: string) => string
+    closedBy: (name: string) => string
+    close: string
+    reopen: string
+    resolution: string
+    confirmClose: string
+    cancel: string
+    addTitle: string
+    category: string
+    itemTitle: string
+    itemDetail: string
+    highPriority: string
+    add: string
+    note: string
+    notePlaceholder: string
+    openAtEnd: (n: number) => string
+    ackTitle: string
+    ackName: string
+    ack: string
+    ackWarn: (titles: string) => string
+    lockedHint: string
+    announce: { added: (t: string) => string; closed: (t: string) => string; reopened: (t: string) => string; acked: (name: string) => string }
+    listSep: string
+  }
   alarm: {
     label: string
     filterLabel: string
@@ -3484,6 +3524,46 @@ export const zhTW: ChptLocale = {
     divider: '分隔線位置',
     loadError: (name) => `${name}影像載入失敗`,
     hint: '拖曳移動分隔線、雙擊放大 / 還原、Ctrl + 滾輪或兩指縮放、放大後拖曳平移；鍵盤 + / − / 0 縮放、方向鍵平移',
+  },
+  handover: {
+    title: '交接班紀錄',
+    shift: '班次',
+    prev: '上一班',
+    next: '下一班',
+    outgoing: (name) => `交班：${name}`,
+    acked: (name, time) => `已由 ${name} 簽收（${time}）`,
+    pending: '待接班人簽收',
+    current: '（本班）',
+    categories: { equipment: '設備', quality: '品質', material: '物料', safety: '安全', other: '其他' },
+    all: '全部',
+    filter: '依分類篩選',
+    high: '重要',
+    sections: { carried: '上一班帶入（未結）', added: '本班新增', closed: '本班結案' },
+    sectionEmpty: '沒有事項',
+    age: (n) => `已跨 ${n} 班`,
+    createdBy: (name) => `由 ${name} 登錄`,
+    closedBy: (name) => `由 ${name} 結案`,
+    close: '結案',
+    reopen: '重新開啟',
+    resolution: '處理結果',
+    confirmClose: '確認結案',
+    cancel: '取消',
+    addTitle: '新增交接事項',
+    category: '分類',
+    itemTitle: '事項',
+    itemDetail: '說明（選填）',
+    highPriority: '重要（接班人要特別注意）',
+    add: '新增',
+    note: '交班說明',
+    notePlaceholder: '本班整體狀況：產量、異常、待辦…',
+    openAtEnd: (n) => `交給下一班 ${n} 項未結`,
+    ackTitle: '接班簽收',
+    ackName: '接班人',
+    ack: '簽收',
+    ackWarn: (titles) => `請確認重要事項：${titles}`,
+    lockedHint: '這一班已簽收，交接內容不能再修改；未結事項可以在之後的班次結案',
+    announce: { added: (t) => `已新增「${t}」`, closed: (t) => `「${t}」已結案`, reopened: (t) => `「${t}」已重新開啟`, acked: (name) => `已由 ${name} 簽收` },
+    listSep: '、',
   },
   alarm: {
     label: '警報',
@@ -5975,6 +6055,46 @@ export const enUS: ChptLocale = {
     divider: 'Divider position',
     loadError: (name) => `${name} image failed to load`,
     hint: 'Drag to move the divider, double-click to zoom / reset, Ctrl + wheel or pinch to zoom, drag to pan when zoomed; keys + / − / 0 zoom, arrows pan',
+  },
+  handover: {
+    title: 'Shift handover',
+    shift: 'Shift',
+    prev: 'Previous shift',
+    next: 'Next shift',
+    outgoing: (name) => `Handed over by ${name}`,
+    acked: (name, time) => `Acknowledged by ${name} (${time})`,
+    pending: 'Awaiting acknowledgement',
+    current: '(current)',
+    categories: { equipment: 'Equipment', quality: 'Quality', material: 'Material', safety: 'Safety', other: 'Other' },
+    all: 'All',
+    filter: 'Filter by category',
+    high: 'Important',
+    sections: { carried: 'Carried over (open)', added: 'Added this shift', closed: 'Closed this shift' },
+    sectionEmpty: 'No items',
+    age: (n) => `Open for ${n} ${n === 1 ? 'shift' : 'shifts'}`,
+    createdBy: (name) => `Logged by ${name}`,
+    closedBy: (name) => `Closed by ${name}`,
+    close: 'Close',
+    reopen: 'Reopen',
+    resolution: 'Resolution',
+    confirmClose: 'Confirm',
+    cancel: 'Cancel',
+    addTitle: 'Add handover item',
+    category: 'Category',
+    itemTitle: 'Item',
+    itemDetail: 'Details (optional)',
+    highPriority: 'Important (flag for the next shift)',
+    add: 'Add',
+    note: 'Shift notes',
+    notePlaceholder: 'Overall status: output, issues, to-dos…',
+    openAtEnd: (n) => `${n} open ${n === 1 ? 'item' : 'items'} for the next shift`,
+    ackTitle: 'Acknowledge handover',
+    ackName: 'Incoming',
+    ack: 'Acknowledge',
+    ackWarn: (titles) => `Please review the important items: ${titles}`,
+    lockedHint: 'This shift is acknowledged and can no longer be edited; open items can be closed in later shifts',
+    announce: { added: (t) => `Added "${t}"`, closed: (t) => `Closed "${t}"`, reopened: (t) => `Reopened "${t}"`, acked: (name) => `Acknowledged by ${name}` },
+    listSep: ', ',
   },
   alarm: {
     label: 'Alarms',

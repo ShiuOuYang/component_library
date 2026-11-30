@@ -408,6 +408,37 @@
       </p>
     </section>
 
+    <!-- ============ ChptShiftHandover ============ -->
+    <section id="chpt-shift-handover" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftHandover 交接班紀錄</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>產線、設備課、品保的交接班。交班人登錄交接事項（安全、品質、設備、物料、其他，可標「重要」）並寫交班說明，接班人簽收。
+        <strong>沒結案的事項會自動帶入之後的每一班</strong>，標出已經跨了幾班（越久越紅），直到某一班結案並寫下處理結果。
+        每一班分成「上一班帶入」「本班新增」「本班結案」三區；簽收後那一班就鎖定，可以用 ← → 翻看之前的班次。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShiftHandover, handoverView } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+          <ChptButton size="xs" color="secondary" is-outline icon="skip_next" @click="hoNewShift">開始下一班（示範）</ChptButton>
+          <span class="text-xs text-content-secondary" aria-live="polite">{{ hoLog }}</span>
+        </div>
+        <ChptShiftHandover
+          v-model="hoItems"
+          v-model:shifts="hoShifts"
+          user="王小明"
+          title="SMT 二課 交接班"
+          @acknowledge="(s) => (hoLog = `${s.label} 已由 ${s.ackBy} 簽收`)"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="hoSample" />
+      <ApiTable of="ChptShiftHandover" title="Props" :rows="hoProps" />
+      <ApiTable of="-" title="HandoverItem / HandoverShift 與計算函式" :rows="hoDataRows" />
+      <ApiTable of="ChptShiftHandover" title="Events" :rows="hoEvents" />
+      <ApiTable of="ChptShiftHandover" title="方法（ref）" :rows="hoMethods" />
+    </section>
+
     <!-- ============ ChptScheduler ============ -->
     <section id="chpt-scheduler" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScheduler 週 / 日行事曆</h2>
@@ -716,6 +747,7 @@ import {
   useChartSync,
   ChptSwitch,
   ChptShiftRoster,
+  ChptShiftHandover,
   ChptSkillMatrix,
   ChptValueStreamMap,
   ChptFishbone,
@@ -799,6 +831,65 @@ const rosterEvents = [
 const rosterMethods = [
   { name: 'shortages()', type: '() => { date, code, have, need }[]', desc: '目前人力不足的格子' },
   { name: 'warnings()', type: '() => RosterWarning[]', desc: '目前的規則提醒（休息不足、連續上班）' },
+]
+
+// ---- ChptShiftHandover ----
+const hoShifts = ref([
+  { id: 's1', label: '11/29 夜班', outgoing: '李大同', ackBy: '陳志豪', ackAt: Date.now() - 20 * 3600_000, note: '產出 4,820 片，達成率 96%。' },
+  { id: 's2', label: '11/30 早班', outgoing: '陳志豪', ackBy: '林佳蓉', ackAt: Date.now() - 12 * 3600_000, note: '換線兩次，SMT-2 下午停機 35 分鐘。' },
+  { id: 's3', label: '11/30 中班', outgoing: '林佳蓉', note: '' },
+])
+const hoItems = ref([
+  { id: 'h1', category: 'equipment', title: 'SMT-2 吸嘴 #7 偶發拋料', detail: '已換吸嘴，待觀察一班', shiftId: 's1', createdBy: '李大同', priority: 'normal' },
+  { id: 'h2', category: 'safety', title: '回焊爐出口護欄螺絲鬆脫', shiftId: 's1', createdBy: '李大同', priority: 'high' },
+  { id: 'h3', category: 'material', title: '0402 電容 C102 剩 2 盤', detail: '已通知倉庫，預計明早到料', shiftId: 's2', createdBy: '陳志豪', priority: 'normal' },
+  { id: 'h4', category: 'quality', title: 'AOI 誤判率偏高（QFN 腳）', detail: '程式待工程調整', shiftId: 's2', createdBy: '陳志豪', priority: 'normal', closedShiftId: 's3', closedBy: '林佳蓉', resolution: '工程已更新 AOI 程式 v2.3' },
+  { id: 'h5', category: 'other', title: '月底盤點時間確認', shiftId: 's2', createdBy: '陳志豪', closedShiftId: 's2', closedBy: '陳志豪', resolution: '12/1 08:00' },
+])
+const hoLog = ref('')
+function hoNewShift() {
+  const n = hoShifts.value.length + 1
+  hoShifts.value = [...hoShifts.value, { id: `s${n}`, label: `示範第 ${n} 班`, outgoing: '王小明', note: '' }]
+  hoLog.value = `已開始「示範第 ${n} 班」：未結事項自動帶入`
+}
+const hoSample = `<ChptShiftHandover
+  v-model="items"            // 所有交接事項（跨班次）
+  v-model:shifts="shifts"    // 依時間排列，最後一班是目前這一班
+  :user="currentUser"
+  @add="(item) => api.saveItem(item)"
+  @close="(item) => api.saveItem(item)"
+  @acknowledge="(shift) => api.ackShift(shift)"
+/>
+
+// items：[{ id, category: 'equipment', title: 'SMT-2 吸嘴偶發拋料', shiftId: 's1', priority: 'high',
+//          closedShiftId?: 's3', resolution?: '已換吸嘴' }]
+// shifts：[{ id: 's1', label: '11/29 夜班', outgoing: '李大同', ackBy: '陳志豪', ackAt, note }]`
+const hoProps = [
+  { name: 'v-model', type: 'HandoverItem[]', def: '[]', desc: '所有交接事項；未結的會自動帶入之後的班次' },
+  { name: 'shifts', type: 'HandoverShift[]', def: '—', desc: '班次（依時間排列，最後一班是目前這一班）；v-model:shifts 寫回簽收與交班說明' },
+  { name: 'v-model:shiftId', type: 'string | null', def: '目前這一班', desc: '正在看的班次' },
+  { name: 'user', type: 'string', def: "''", desc: '目前的使用者（登錄、結案時記錄）' },
+  { name: 'now', type: 'number | string | Date', def: 'undefined', desc: '簽收時間；不給時用系統時間' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const hoDataRows = [
+  { name: 'HandoverItem', type: "{ id, category: 'safety' | 'quality' | 'equipment' | 'material' | 'other', title, detail?, priority?: 'high' | 'normal', shiftId, createdBy?, closedShiftId?, closedBy?, resolution? }", def: '—', desc: 'shiftId 是建立的班次；closedShiftId 是結案的班次' },
+  { name: 'HandoverShift', type: '{ id, label, outgoing?, ackBy?, ackAt?, note? }', def: '—', desc: '有 ackBy 就是已簽收（鎖定）' },
+  { name: 'handoverView(items, shifts, shiftId)', type: '→ HandoverView', def: '—', desc: '某一班的帶入 / 新增 / 結案、交給下一班的未結數與重要事項' },
+  { name: 'handoverAge(item, shifts, asOfShiftId)', type: '→ number', def: '—', desc: '事項跨了幾個班次' },
+]
+const hoEvents = [
+  { name: 'update:modelValue', params: '(items)', desc: '新增、結案、重新開啟' },
+  { name: 'update:shifts', params: '(shifts)', desc: '交班說明、簽收' },
+  { name: 'update:shiftId', params: '(id)', desc: '切換班次' },
+  { name: 'add', params: '(item)', desc: '新增事項' },
+  { name: 'close', params: '(item)', desc: '結案' },
+  { name: 'acknowledge', params: '(shift)', desc: '接班人簽收' },
+]
+const hoMethods = [
+  { name: 'add()', type: '() => HandoverItem | null', desc: '用目前表單的內容新增事項' },
+  { name: 'view()', type: '() => HandoverView | null', desc: '目前這一班的檢視' },
 ]
 
 // ---- ChptScheduler ----
