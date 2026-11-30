@@ -383,6 +383,31 @@
       <ApiTable of="ChptFeederMap" title="方法（ref）" :rows="feederMethods" />
     </section>
 
+    <!-- ============ ChptPickList ============ -->
+    <section id="chpt-pick-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPickList 揀料清單</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>倉庫依工單備料（Kitting）。掃「料號」、「料號*數量」或「料號*數量*批號」累加已揀數；
+        <strong>料號不在單上、超過需求、已經揀完</strong>都會擋下並說明，掃到替代料時先詢問。清單可依儲位自然排序（A-2 在 A-10 前面，揀料動線最短）並隱藏已完成，
+        給了庫存數會標出缺料。可撤銷上一筆。掃描框沿用 <code>ChptScanInput</code>（掃描槍、手動輸入都可以）。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPickList, applyPickScan } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <p class="mb-3 text-xs text-content-secondary">
+          試試看：<code>C0402-104*200*L2611A</code>、<code>R0603-1K</code>、<code>U-MCU-F103</code>（不在單上）、<code>C0402-104B*50</code>（替代料）
+        </p>
+        <ChptPickList v-model="plLines" title="WO-2611-0042 揀料單" @complete="() => (plLog = '揀料完成！可以送線')" />
+        <p v-if="plLog" class="mt-2 text-xs text-success" aria-live="polite">{{ plLog }}</p>
+      </div>
+      <ChptCodeBlock class="mt-6" :code="plSample" />
+      <ApiTable of="ChptPickList" title="Props" :rows="plProps" />
+      <ApiTable of="-" title="PickLine 與計算函式" :rows="plDataRows" />
+      <ApiTable of="ChptPickList" title="Events" :rows="plEvents" />
+      <ApiTable of="ChptPickList" title="方法（ref）" :rows="plMethods" />
+    </section>
+
     <!-- ============ ChptStorageMap ============ -->
     <section id="chpt-storage-map" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStorageMap 儲位圖</h2>
@@ -564,6 +589,7 @@ import {
   ChptAlarmCenter,
   ChptAndonBoard,
   ChptFeederMap,
+  ChptPickList,
   ChptStorageMap,
   ChptHourlyBoard,
   buildHourlySlots,
@@ -699,6 +725,51 @@ import { useToast } from '@/components/library'
 
 /** 文件示範的事件回饋（DocLayout 掛了全域 ChptToast） */
 const toast = useToast()
+
+// ---- ChptPickList ----
+const plLines = ref([
+  { id: 'l1', partNo: 'C0402-104', description: '電容 0.1µF 0402', required: 400, picked: 200, location: 'A-10-1', substitutes: ['C0402-104B'], lots: [{ lot: 'L2610C', qty: 200 }] },
+  { id: 'l2', partNo: 'R0603-1K', description: '電阻 1kΩ 0603', required: 300, location: 'A-2-3' },
+  { id: 'l3', partNo: 'U-PMIC-02', description: '電源 IC', required: 100, picked: 100, location: 'C-1-1', lots: [{ lot: 'P8812', qty: 100 }] },
+  { id: 'l4', partNo: 'J-USB-C', description: 'USB-C 連接器', required: 100, location: 'B-4-2', onHand: 60 },
+  { id: 'l5', partNo: 'X-24M', description: '石英震盪器 24MHz', required: 100, location: 'B-12-1' },
+])
+const plLog = ref('')
+const plSample = `<ChptPickList
+  v-model="lines"
+  :allow-over="false"
+  @scan="(r) => r.status === 'ok' && api.pick(r.line)"
+  @complete="() => api.kitDone(workOrder)"
+/>
+
+// lines：[{ id, partNo: 'C0402-104', required: 400, picked: 200, location: 'A-10-1',
+//          onHand?: 1200, substitutes?: ['C0402-104B'] }]`
+const plProps = [
+  { name: 'v-model', type: 'PickLine[]', def: '[]', desc: '揀料項目；掃碼後累加 picked 並記錄批號' },
+  { name: 'v-model:sort', type: "'location' | 'order'", def: "'location'", desc: '依儲位（自然排序）或需求順序' },
+  { name: 'allowOver', type: 'boolean', def: 'false', desc: '允許超揀' },
+  { name: 'autofocus', type: 'boolean', def: 'false', desc: '掃描框自動聚焦' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '掃描的嗶聲回饋' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看（不顯示掃描框與撤銷）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const plDataRows = [
+  { name: 'PickLine', type: '{ id, partNo, description?, required, picked?, location?, unit?, onHand?, substitutes?, lots? }', def: '—', desc: 'onHand 小於還要揀的數量時標為缺料；lots 是已揀的批號紀錄' },
+  { name: 'applyPickScan(lines, raw, options?)', type: '→ PickScanResult', def: '—', desc: "status：'ok' | 'substitute' | 'over' | 'done' | 'unknown' | 'invalid'；替代料要帶 confirmSubstitute: true 再呼叫一次" },
+  { name: 'parsePickScan(raw)', type: '→ { partNo, qty, lot? } | null', def: '—', desc: '「料號」「料號*數量」「料號*數量*批號」，分隔符號可以是 * | 或逗號' },
+  { name: 'summarizePick(lines)', type: '→ PickSummary', def: '—', desc: '完成項數、缺料項數、已揀 / 需求數量、進度、是否全部完成' },
+]
+const plEvents = [
+  { name: 'update:modelValue', params: '(lines)', desc: '掃碼或撤銷後的清單' },
+  { name: 'update:sort', params: '(sort)', desc: '切換排序' },
+  { name: 'scan', params: '(result)', desc: '每一次掃碼的結果（含被擋下的）' },
+  { name: 'complete', params: '(summary)', desc: '全部揀完的那一刻' },
+]
+const plMethods = [
+  { name: 'scan(raw)', type: '(string) => PickScanResult | null', desc: '用程式送入一筆掃碼' },
+  { name: 'undo()', type: '() => void', desc: '撤銷上一筆' },
+  { name: 'summary()', type: '() => PickSummary', desc: '目前的統計' },
+]
 
 // ---- ChptStorageMap ----
 const stoDay = 86_400_000
