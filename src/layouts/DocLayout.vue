@@ -459,6 +459,7 @@ const navSections = [
           { label: 'ChptImageCompare', id: 'chpt-image-compare' },
           { label: 'ChptTimeScrubber', id: 'chpt-time-scrubber' },
           { label: 'ChptShiftRoster', id: 'chpt-shift-roster' },
+          { label: 'ChptShiftHandover', id: 'chpt-shift-handover' },
           { label: 'ChptScheduler', id: 'chpt-scheduler' },
           { label: 'ChptFishbone', id: 'chpt-fishbone' },
           { label: 'ChptFmeaTable', id: 'chpt-fmea-table' },
