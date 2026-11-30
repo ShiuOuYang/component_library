@@ -47,6 +47,11 @@
   滑過或聚焦後用 ←/→、PageUp/PageDown（一次七步）、Home/End 移動游標，圖上畫出當天的 WIP 與這天到達的件數要幾天才會全部完成。
   `startStage` 指定起算階段（承諾點），日期不需要等距；點選或按 Enter 送出 `select`。
   工具函式 `cfdPoints`、`summarizeFlow`、`cfdStartIndex`。新增文件頁。
+- **CapacityLoadChart 產能負荷圖**（charts）：生管排程看「哪一週、哪個工作中心會塞爆」。每期一根柱子依訂單堆疊，虛線是產能（每期相同或逐期不同），
+  超出產能的部分加斜線標示，柱頂是利用率；可切換工作中心（`v-model:workCenter`）。下方是平準化建議：把超載期間可移動的工作
+  （優先序低、時數小的先）移到最近放得下的期間——先提早，往後不超過交期 `due`，`movable: false` 的不動，消不掉的超載會明確列出；
+  可逐項或全部套用（`v-model:items`、`apply` 事件），`readonly` 時只看建議。鍵盤 ←/→/Home/End 逐期瀏覽。
+  工具函式 `periodLoads`、`suggestLoadMoves`、`summarizeLoad`、`capacityOf`。新增文件頁。
 - **CapabilitySummaryChart 多特性製程能力總覽**（charts）：幾十個量測特性的 Cpk（或 Ppk，`v-model:index`）一次看完。每列一個特性：點是指標、橫線是 Bissell 近似的信賴區間、
   空心菱形是另一個指標（Cpk 與 Ppk 差距大代表組間有漂移）；底色依門檻（`thresholds`，預設 1.0 / 1.33 / 1.67）分成不足 / 勉強 / 可接受 / 充足，上方列出各等級數量。
   預設能力最差的排最前面，也可依名稱或分組排序；點選或用鍵盤（↑ ↓、Enter）選一列，下方以 CapabilityHistogram 顯示分布與預估 PPM。單邊規格、資料不足或沒有變異時標為無法計算。
