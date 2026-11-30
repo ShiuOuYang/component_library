@@ -61,6 +61,8 @@ export type { StorageColorMode, StorageMoveEvent, ChptStorageMapProps } from './
 export { default as ChptFeederMap } from './ChptFeederMap.vue'
 export type { FeederRejectReason, ChptFeederMapProps } from './ChptFeederMap.vue'
 export { default as ChptWorkInstruction } from './ChptWorkInstruction.vue'
+export { default as ChptRouteCard } from './ChptRouteCard.vue'
+export type { ChptRouteCardProps } from './ChptRouteCard.vue'
 export { default as ChptAndonBoard } from './ChptAndonBoard.vue'
 export { default as ChptPivotTable } from './ChptPivotTable.vue'
 export { default as ChptPmSchedule } from './ChptPmSchedule.vue'

@@ -481,6 +481,38 @@
       <ApiTable of="ChptPmSchedule" title="方法（ref）" :rows="pmMethods" />
     </section>
 
+    <!-- ============ ChptRouteCard ============ -->
+    <section id="chpt-route-card" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRouteCard 製程途程卡</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>工單的途程與報工進度。工序依序排列，<strong>上一站的良品就是下一站的投入</strong>；每站顯示投入 / 良品 / 不良 / 在製與良率，
+        進度條綠色是良品、紅色是不良，目前在做的站會標出來。上方是完成數、累計良率（1 − 累計不良 ÷ 投入）、直通率 RTY（各站良率相乘，比只看最後良率更能看出哪裡在流失）、不良與在製。
+        有在製的站可以直接報工，數量超過可報工數會擋下；報工比投入還多（資料錯誤）會警示。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRouteCard, summarizeRoute } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <div class="mb-3 flex flex-wrap items-center gap-4">
+          <ChptSwitch v-model="rcReadonly" label="唯讀" />
+          <span class="text-xs text-content-secondary" aria-live="polite">{{ rcLog }}</span>
+        </div>
+        <ChptRouteCard
+          v-model:ops="rcOps"
+          :order-qty="500"
+          operator="王小明"
+          :readonly="rcReadonly"
+          title="WO-2611-0042　A1024 主機板"
+          @report="(p) => (rcLog = `報工 ${p.opId}：良品 ${p.good}、不良 ${p.scrap}；完成 ${p.summary.completed}`)"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="rcSample" />
+      <ApiTable of="ChptRouteCard" title="Props" :rows="rcProps" />
+      <ApiTable of="-" title="RouteOp 與計算函式" :rows="rcDataRows" />
+      <ApiTable of="ChptRouteCard" title="Events" :rows="rcEvents" />
+      <ApiTable of="ChptRouteCard" title="方法（ref）" :rows="rcMethods" />
+    </section>
+
     <!-- ============ ChptApprovalFlow ============ -->
     <section id="chpt-approval-flow" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptApprovalFlow 簽核流程</h2>
@@ -568,6 +600,7 @@ import {
   ChptHourlyBoard,
   buildHourlySlots,
   ChptPmSchedule,
+  ChptRouteCard,
   ChptApprovalFlow,
   ChptSwimlane,
   ChptSegmented,
@@ -1036,6 +1069,44 @@ const pmMethods = [
   { name: 'states()', type: '() => PmPlanState[]', desc: '各項目目前的狀態' },
   { name: 'compliance()', type: '() => PmCompliance', desc: '準時達成率' },
 ]
+
+// ---- ChptRouteCard ----
+const rcOps = ref([
+  { id: 'smt', seq: 10, name: 'SMT 貼片', workCenter: 'SMT-2', good: 496, scrap: 4, startedAt: Date.now() - 8 * 3600_000, operator: '陳志豪' },
+  { id: 'aoi', seq: 20, name: 'AOI 檢查', workCenter: 'AOI-01', good: 489, scrap: 7, startedAt: Date.now() - 6 * 3600_000 },
+  { id: 'dip', seq: 30, name: 'DIP 插件 / 波焊', workCenter: 'DIP 線', good: 300, scrap: 3, startedAt: Date.now() - 2 * 3600_000 },
+  { id: 'ict', seq: 40, name: 'ICT 測試', workCenter: 'ICT-02', good: 180, scrap: 6, startedAt: Date.now() - 3600_000 },
+  { id: 'fct', seq: 50, name: 'FCT 功能測試', workCenter: 'FCT-01' },
+  { id: 'pack', seq: 60, name: '包裝入庫', workCenter: '包裝區' },
+])
+const rcReadonly = ref(false)
+const rcLog = ref('')
+const rcSample = `<ChptRouteCard
+  v-model:ops="ops"
+  :order-qty="500"
+  :operator="currentUser"
+  @report="({ opId, good, scrap }) => api.report(workOrder, opId, good, scrap)"
+/>
+
+// ops：依途程順序
+// [{ id: 'smt', seq: 10, name: 'SMT 貼片', workCenter: 'SMT-2', good: 496, scrap: 4 }, …]`
+const rcProps = [
+  { name: 'v-model:ops', type: 'RouteOp[]', def: '—', desc: '工序（依順序）；報工後寫回良品 / 不良數' },
+  { name: 'orderQty', type: 'number', def: '—', desc: '工單投入數（第一站的投入）' },
+  { name: 'operator', type: 'string', def: "''", desc: '報工時記錄的作業員' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看（不顯示報工）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const rcDataRows = [
+  { name: 'RouteOp', type: '{ id, seq, name, workCenter?, good?, scrap?, startedAt?, operator? }', def: '—', desc: 'good / scrap 是累計報工數；有 startedAt 但還沒報工也算進行中' },
+  { name: 'summarizeRoute(ops, orderQty)', type: '→ RouteSummary', def: '—', desc: "每站投入 / 在製 / 良率 / 狀態（'done' | 'running' | 'waiting' | 'pending'），完成數、累計良率（1 − 累計不良 ÷ 投入）、RTY、目前站" },
+  { name: 'reportRoute(ops, orderQty, opId, good, scrap, meta?)', type: "→ RouteOp[] | 'over' | 'invalid'", def: '—', desc: '報工；超過在製回傳 over，數量不合法回傳 invalid' },
+]
+const rcEvents = [
+  { name: 'update:ops', params: '(ops)', desc: '報工後的工序' },
+  { name: 'report', params: '({ opId, good, scrap, summary })', desc: '報工（存檔用）' },
+]
+const rcMethods = [{ name: 'summary()', type: '() => RouteSummary', desc: '目前的統計' }]
 
 // ---- ChptAndonBoard ----
 const andonStations = [

@@ -1219,6 +1219,33 @@ export interface ChptLocale {
     showing: (shown: number, total: number) => string
     announce: (n: number, message: string) => string
   }
+  routeCard: {
+    title: string
+    orderQty: (n: string) => string
+    completed: string
+    cumulativeYield: string
+    rty: string
+    rtyHint: string
+    scrap: string
+    wip: string
+    progress: (done: number, total: number) => string
+    status: { done: string; running: string; waiting: string; pending: string }
+    received: string
+    good: string
+    yield: string
+    over: (n: string) => string
+    loss: (n: string) => string
+    operator: (name: string) => string
+    report: string
+    reportFor: (name: string) => string
+    available: (n: string) => string
+    submit: string
+    cancel: string
+    errors: { over: (n: string) => string; invalid: string }
+    reported: (name: string, good: string, scrap: string) => string
+    current: string
+    empty: string
+  }
   lotTrace: {
     direction: string
     backward: string
@@ -3607,6 +3634,33 @@ export const zhTW: ChptLocale = {
     newEntries: (n) => `${n} 筆新紀錄`,
     showing: (shown, total) => `顯示 ${shown.toLocaleString()} / 共 ${total.toLocaleString()} 筆`,
     announce: (n, message) => (n > 1 ? `${n} 筆新的錯誤，最新：${message}` : `新的錯誤：${message}`),
+  },
+  routeCard: {
+    title: '製程途程卡',
+    orderQty: (n) => `工單 ${n} pcs`,
+    completed: '完成',
+    cumulativeYield: '累計良率',
+    rty: '直通率',
+    rtyHint: '各站良率相乘（RTY）',
+    scrap: '不良',
+    wip: '在製',
+    progress: (done, total) => `${done} / ${total} 站完成`,
+    status: { done: '完成', running: '進行中', waiting: '待開工', pending: '未到站' },
+    received: '投入',
+    good: '良品',
+    yield: '良率',
+    over: (n) => `報工超過投入 ${n}`,
+    loss: (n) => `不良 ${n}`,
+    operator: (name) => `作業員：${name}`,
+    report: '報工',
+    reportFor: (name) => `「${name}」報工`,
+    available: (n) => `可報工 ${n}`,
+    submit: '送出',
+    cancel: '取消',
+    errors: { over: (n) => `超過可報工數量（${n}）`, invalid: '請輸入 0 以上的整數，良品與不良不能都是 0' },
+    reported: (name, good, scrap) => `${name} 報工：良品 ${good}、不良 ${scrap}`,
+    current: '目前站',
+    empty: '沒有工序',
   },
   lotTrace: {
     direction: '追溯方向',
@@ -6098,6 +6152,33 @@ export const enUS: ChptLocale = {
     newEntries: (n) => `${n} new`,
     showing: (shown, total) => `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}`,
     announce: (n, message) => (n > 1 ? `${n} new errors, latest: ${message}` : `New error: ${message}`),
+  },
+  routeCard: {
+    title: 'Route card',
+    orderQty: (n) => `Order ${n} pcs`,
+    completed: 'Completed',
+    cumulativeYield: 'Cumulative yield',
+    rty: 'RTY',
+    rtyHint: 'Rolled throughput yield (product of step yields)',
+    scrap: 'Scrap',
+    wip: 'WIP',
+    progress: (done, total) => `${done} of ${total} steps done`,
+    status: { done: 'Done', running: 'In progress', waiting: 'Ready', pending: 'Not started' },
+    received: 'In',
+    good: 'Good',
+    yield: 'Yield',
+    over: (n) => `Reported ${n} more than received`,
+    loss: (n) => `Scrap ${n}`,
+    operator: (name) => `Operator: ${name}`,
+    report: 'Report',
+    reportFor: (name) => `Report output for "${name}"`,
+    available: (n) => `${n} available`,
+    submit: 'Submit',
+    cancel: 'Cancel',
+    errors: { over: (n) => `More than available (${n})`, invalid: 'Enter whole numbers ≥ 0; good and scrap cannot both be 0' },
+    reported: (name, good, scrap) => `${name}: ${good} good, ${scrap} scrap`,
+    current: 'Current step',
+    empty: 'No operations',
   },
   lotTrace: {
     direction: 'Trace direction',
