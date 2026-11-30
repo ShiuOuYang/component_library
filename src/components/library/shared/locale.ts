@@ -1310,6 +1310,34 @@ export interface ChptLocale {
     noNg: string
     issues: (n: number) => string
   }
+  measure: {
+    title: string
+    balloon: string
+    char: string
+    spec: string
+    sample: (n: number) => string
+    result: string
+    range: string
+    classes: { CC: string; SC: string }
+    classHints: { CC: string; SC: string }
+    judgements: { ok: string; ng: string; invalid: string }
+    verdicts: { pass: string; fail: string; incomplete: string }
+    progress: (filled: number, total: number) => string
+    ngCount: (n: number) => string
+    invalidCount: (n: number) => string
+    ngSamples: (list: string) => string
+    specTol: (nominal: string, upper: string, lower: string) => string
+    specRange: (lsl: string, usl: string) => string
+    specMin: (v: string) => string
+    specMax: (v: string) => string
+    attribute: string
+    noSpec: string
+    cellLabel: (char: string, sample: number) => string
+    entered: (char: string, sample: number, value: string, judgement: string) => string
+    hint: string
+    empty: string
+    listSep: string
+  }
   equipment: {
     status: { run: string; idle: string; maintenance: string; down: string; offline: string }
     filterLabel: string
@@ -3710,6 +3738,34 @@ export const zhTW: ChptLocale = {
     allDone: '全部完成',
     noNg: '沒有不合格的項目',
     issues: (n) => `還有 ${n} 項需要處理`,
+  },
+  measure: {
+    title: '量測記錄表',
+    balloon: '球號',
+    char: '量測項目',
+    spec: '規格',
+    sample: (n) => `#${n}`,
+    result: '判定',
+    range: '最小 / 最大',
+    classes: { CC: 'CC', SC: 'SC' },
+    classHints: { CC: '關鍵特性', SC: '重要特性' },
+    judgements: { ok: '合格', ng: '不合格', invalid: '無法判讀' },
+    verdicts: { pass: '合格', fail: '不合格', incomplete: '未完成' },
+    progress: (filled, total) => `已量 ${filled} / ${total}`,
+    ngCount: (n) => `${n} 處不合格`,
+    invalidCount: (n) => `${n} 處無法判讀`,
+    ngSamples: (list) => `不合格樣品：${list}`,
+    specTol: (nominal, upper, lower) => `${nominal} ${upper} / ${lower}`,
+    specRange: (lsl, usl) => `${lsl} ~ ${usl}`,
+    specMin: (v) => `≥ ${v}`,
+    specMax: (v) => `≤ ${v}`,
+    attribute: 'OK / NG',
+    noSpec: '無規格',
+    cellLabel: (char, sample) => `${char}，樣品 ${sample}`,
+    entered: (char, sample, value, judgement) => `${char} 樣品 ${sample}：${value}，${judgement}`,
+    hint: '輸入後按 Enter 跳到下一格（可直接接數位量具）；計數值輸入 OK 或 NG',
+    empty: '沒有量測項目',
+    listSep: '、',
   },
   equipment: {
     status: { run: '運轉', idle: '待機', maintenance: '保養', down: '停機', offline: '離線' },
@@ -6213,6 +6269,34 @@ export const enUS: ChptLocale = {
     allDone: 'All done',
     noNg: 'No NG items',
     issues: (n) => `${n} item(s) need attention`,
+  },
+  measure: {
+    title: 'Measurement sheet',
+    balloon: 'No.',
+    char: 'Characteristic',
+    spec: 'Spec',
+    sample: (n) => `#${n}`,
+    result: 'Result',
+    range: 'Min / Max',
+    classes: { CC: 'CC', SC: 'SC' },
+    classHints: { CC: 'Critical characteristic', SC: 'Significant characteristic' },
+    judgements: { ok: 'OK', ng: 'NG', invalid: 'Unreadable' },
+    verdicts: { pass: 'Pass', fail: 'Fail', incomplete: 'Incomplete' },
+    progress: (filled, total) => `${filled} of ${total} measured`,
+    ngCount: (n) => `${n} out of spec`,
+    invalidCount: (n) => `${n} unreadable`,
+    ngSamples: (list) => `Failed samples: ${list}`,
+    specTol: (nominal, upper, lower) => `${nominal} ${upper} / ${lower}`,
+    specRange: (lsl, usl) => `${lsl} – ${usl}`,
+    specMin: (v) => `≥ ${v}`,
+    specMax: (v) => `≤ ${v}`,
+    attribute: 'OK / NG',
+    noSpec: 'No spec',
+    cellLabel: (char, sample) => `${char}, sample ${sample}`,
+    entered: (char, sample, value, judgement) => `${char} sample ${sample}: ${value}, ${judgement}`,
+    hint: 'Press Enter to move to the next cell (works with digital gauges); type OK or NG for attributes',
+    empty: 'No characteristics',
+    listSep: ', ',
   },
   equipment: {
     status: { run: 'Running', idle: 'Idle', maintenance: 'Maintenance', down: 'Down', offline: 'Offline' },

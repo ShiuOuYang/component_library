@@ -46,6 +46,7 @@ export {
   ChptDiffViewer,
   ChptAuditTrail,
   ChptChecklist,
+  ChptMeasurementSheet,
   Chpt8DReport,
   ChptLabelDesigner,
   ChptFishbone,
@@ -194,6 +195,8 @@ export { traceLayers, traceTree, tracePath, layoutTrace } from './shared/lotTrac
 export type { TraceNode, TraceLink, TraceDirection, TraceLayout, TraceTreeNode } from './shared/lotTrace'
 export { judgeMeasure, itemStatus as checklistItemStatus, itemIssue as checklistItemIssue, checklistSummary, updateResult as updateChecklistResult, groupChecklist } from './shared/checklist'
 export type { ChecklistItem, ChecklistItemType, ChecklistStatus, ChecklistResult, ChecklistResults, ChecklistSummary } from './shared/checklist'
+export { judgeMeasure as judgeMeasurement, measureLimits, parseMeasure, summarizeMeasure, tolerancePosition } from './shared/measurement'
+export type { MeasureChar, MeasureCharType, MeasureCharClass, MeasureValues, MeasureJudgement, MeasureCharSummary, MeasureVerdict, MeasureSummary } from './shared/measurement'
 export { createWidthTracker, signatureBounds, signatureToSVG, exportRect as signatureExportRect } from './shared/signature'
 export type { SignaturePoint, SignatureStroke, SignatureWidthOptions, SignatureInput, SignatureBounds, SignatureSvgOptions } from './shared/signature'
 export { useConfig, useLocale, provideConfig, zhTW, enUS, mergeLocale } from './shared/config'
@@ -221,7 +224,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptShiftHandoverProps, ChptSwimlaneProps,
+  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
