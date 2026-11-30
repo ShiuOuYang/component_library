@@ -45,6 +45,10 @@ const ROOTS = [
   { dir: 'src/components/library', scope: 'file' },
   { dir: 'src/views/docs', scope: 'markup' },
   { dir: 'src/layouts', scope: 'markup' },
+  // ⚠️ 原本只掃上面三個目錄，src/views 直接放的頁面沒人管：404 頁的標題是 text-neutral-900，
+  //    深色模式下與背景的對比只有 1.08，幾乎看不見。（D3Learning 是另外的學習區，不在範圍內）
+  { file: 'src/views/NotFound.vue', scope: 'markup' },
+  { file: 'src/views/Login.vue', scope: 'markup' },
 ]
 
 /**
@@ -148,7 +152,7 @@ function blankScripts(source) {
 const offenders = []
 let scanned = 0
 
-for (const { dir, scope } of ROOTS) for (const file of await collectVueFiles(dir)) {
+for (const { dir, file: single, scope } of ROOTS) for (const file of single ? [single] : await collectVueFiles(dir)) {
   const rel = file.replace(/\\/g, '/')
   if (ALLOWED_FILES.has(rel)) continue
   scanned += 1
@@ -180,6 +184,8 @@ for (const { dir, scope } of ROOTS) for (const file of await collectVueFiles(dir
     for (const m of line.matchAll(COLOR_PROP)) {
       offenders.push({ where: `${rel}:${idx + 1}`, cls: `color="${m[1]}"（ChptIcon → text-${m[1]}）` })
     }
+    // 刻意固定的顏色（例如 Login 左側兩個主題都是深色的品牌面板）：同一行標 theme-ok（元素上加 data-theme-ok="理由"）
+    if (line.includes('theme-ok')) return
     for (const m of line.matchAll(PATTERN)) {
       const cls = m[2]
       if (EXEMPT_CLASS.test(cls)) continue

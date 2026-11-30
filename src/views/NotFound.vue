@@ -1,12 +1,12 @@
 <template>
   <div class="min-h-screen flex items-center justify-center px-6 py-16 bg-surface-secondary">
     <div class="w-full max-w-md text-center">
-      <p class="text-6xl font-bold text-primary-600 tabular-nums">404</p>
+      <p class="text-6xl font-bold text-accent tabular-nums">404</p>
 
-      <h1 class="mt-4 text-2xl font-bold text-neutral-900">找不到這個頁面</h1>
+      <h1 class="mt-4 text-2xl font-bold text-content-primary">找不到這個頁面</h1>
 
-      <p class="mt-3 text-sm text-neutral-600">
-        路徑 <code class="bg-neutral-100 px-1.5 py-0.5 rounded font-mono text-xs break-all">{{ attemptedPath }}</code>
+      <p class="mt-3 text-sm text-content-secondary">
+        路徑 <code class="bg-surface-tertiary text-content-primary px-1.5 py-0.5 rounded font-mono text-xs break-all">{{ attemptedPath }}</code>
         不存在，可能已經改名或被移除。
       </p>
 
