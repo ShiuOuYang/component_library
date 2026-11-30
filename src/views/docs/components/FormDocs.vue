@@ -301,6 +301,42 @@
       </p>
     </section>
 
+    <!-- ============ ChptMeasurementSheet ============ -->
+    <section id="chpt-measurement-sheet" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMeasurementSheet 量測記錄表</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>首件檢驗（FAI）、巡檢、出貨檢驗的量測輸入。每列一個量測項目（圖面球號、規格、特殊特性 CC / SC、量具），每欄一個樣品；
+        輸入後立即判定，超差的格子標紅，最右邊是最小 / 最大值與「最偏離中心」的位置（越靠兩端越接近規格界限）。
+        <strong>按 Enter 跳下一格</strong>（<code>entryOrder</code>：同一樣品往下，或同一特性往右），會送出 Enter 的數位量具可以直接接上。計數值（外觀、毛邊）選 OK / NG。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMeasurementSheet, summarizeMeasure } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <div class="mb-3 flex flex-wrap items-center gap-4">
+          <ChptSegmented v-model="msOrder" :options="msOrderOptions" size="sm" aria-label="Enter 的移動方向" />
+          <ChptSwitch v-model="msReadonly" label="唯讀" />
+          <ChptButton size="xs" color="secondary" is-outline @click="msValues = {}">清空</ChptButton>
+          <span class="text-xs text-content-secondary" aria-live="polite">{{ msLast }}</span>
+        </div>
+        <ChptMeasurementSheet
+          v-model="msValues"
+          :characteristics="msChars"
+          :samples="5"
+          :sample-labels="['首件', '#2', '#3', '#4', '#5']"
+          :entry-order="msOrder"
+          :readonly="msReadonly"
+          title="FAI：外殼 A1024-03（Rev.C）"
+          @complete="(s) => (msLast = `量測完成：${s.verdict === 'pass' ? '合格' : '不合格'}`)"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="msSample" />
+      <ApiTable of="ChptMeasurementSheet" title="Props" :rows="msProps" />
+      <ApiTable of="-" title="MeasureChar 與計算函式" :rows="msDataRows" />
+      <ApiTable of="ChptMeasurementSheet" title="Events" :rows="msEvents" />
+      <ApiTable of="ChptMeasurementSheet" title="方法（ref）" :rows="msMethods" />
+    </section>
+
     <!-- ============ ChptWorkInstruction ============ -->
     <section id="chpt-work-instruction" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWorkInstruction 作業指導書</h2>
@@ -658,6 +694,7 @@ import {
   ChptSchemaForm,
   ChptSignaturePad,
   ChptChecklist,
+  ChptMeasurementSheet,
   ChptWorkInstruction,
   ChptAqlSampling,
   Chpt8DReport,
@@ -833,6 +870,65 @@ const checklistMethods = [
   { name: 'focusItem(id)', type: '(id: string) => void', desc: '捲到並聚焦某一項' },
   { name: 'reset()', type: '() => void', desc: '清除所有結果' },
   { name: 'summary()', type: '() => ChecklistSummary', desc: '目前的完成數、合格／不合格／不適用數與問題清單' },
+]
+
+// ---- ChptMeasurementSheet ----
+const msChars = [
+  { id: 'len', balloon: 1, label: '總長', nominal: 120, tolUpper: 0.1, tolLower: -0.1, unit: 'mm', method: '卡尺', charClass: 'SC' },
+  { id: 'hole', balloon: 2, label: '孔徑 ⌀', nominal: 6.5, tolUpper: 0.05, tolLower: 0, unit: 'mm', method: '塞規 / CMM', charClass: 'CC' },
+  { id: 'flat', balloon: 3, label: '平面度', upper: 0.05, unit: 'mm', method: '大理石平台 + 針盤' },
+  { id: 'thk', balloon: 4, label: '壁厚', lower: 1.8, upper: 2.2, unit: 'mm', method: '卡尺' },
+  { id: 'burr', balloon: 5, label: '毛邊 / 外觀', type: 'attribute', method: '目視' },
+]
+const msValues = ref({
+  len: [120.03, 119.98, 120.06, null, null],
+  hole: [6.52, 6.51, 6.56, null, null],
+  flat: [0.02, 0.03, 0.018, null, null],
+  thk: [2.01, 1.97, 2.05, null, null],
+  burr: ['OK', 'OK', 'NG', null, null],
+})
+const msOrder = ref('sample')
+const msOrderOptions = [
+  { label: '同一樣品往下', value: 'sample' },
+  { label: '同一項目往右', value: 'char' },
+]
+const msReadonly = ref(false)
+const msLast = ref('')
+const msSample = `<ChptMeasurementSheet
+  v-model="values"            // { len: [120.03, 119.98, …], burr: ['OK', 'NG', …] }
+  :characteristics="[
+    { id: 'len', balloon: 1, label: '總長', nominal: 120, tolUpper: 0.1, tolLower: -0.1, unit: 'mm', charClass: 'SC' },
+    { id: 'flat', balloon: 3, label: '平面度', upper: 0.05, unit: 'mm' },          // 單邊規格
+    { id: 'burr', balloon: 5, label: '毛邊 / 外觀', type: 'attribute' },          // OK / NG
+  ]"
+  :samples="5"
+  entry-order="sample"        // Enter：同一樣品往下量完所有項目
+  @complete="(summary) => api.saveFai(values, summary.verdict)"
+/>`
+const msProps = [
+  { name: 'characteristics', type: 'MeasureChar[]', def: '—', desc: '量測項目（球號、規格、單位、量具、特殊特性）' },
+  { name: 'v-model', type: 'Record<id, (number | string | null)[]>', def: '{}', desc: '量測值：每個項目一列、每個樣品一格；計數值為 OK / NG' },
+  { name: 'samples', type: 'number', def: '5', desc: '樣品數' },
+  { name: 'sampleLabels', type: 'string[]', def: '[]', desc: '樣品名稱（不給時為 #1、#2…）' },
+  { name: 'entryOrder', type: "'sample' | 'char'", def: "'sample'", desc: 'Enter 的移動方向：同一樣品往下，或同一項目往右' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '只看' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+]
+const msDataRows = [
+  { name: 'MeasureChar', type: "{ id, label, balloon?, type?: 'variable' | 'attribute', nominal?, tolUpper?, tolLower?, lower?, upper?, unit?, decimals?, method?, charClass?: 'CC' | 'SC' }", def: '—', desc: 'lower / upper 優先於 nominal + 公差；只給一邊是單邊規格；小數位數不給時依規格推算' },
+  { name: 'judgeMeasurement(char, value)', type: "→ 'ok' | 'ng' | 'empty' | 'invalid'", def: '—', desc: '判定一格（界限上的值算合格）' },
+  { name: 'summarizeMeasure(chars, values, samples)', type: '→ MeasureSummary', def: '—', desc: "每個項目的量測數、不合格數、最小 / 最大 / 平均、最偏離位置；整張表的 verdict（'pass' | 'fail' | 'incomplete'）與不合格樣品" },
+  { name: 'tolerancePosition(char, value)', type: '→ number | null', def: '—', desc: '在公差帶中的位置：−1 下限、0 中心、+1 上限' },
+]
+const msEvents = [
+  { name: 'update:modelValue', params: '(values)', desc: '任何一格改變' },
+  { name: 'change', params: '({ charId, sample, value, judgement })', desc: '改了哪一格與判定（逐筆存檔用）' },
+  { name: 'complete', params: '(summary)', desc: '全部填完的那一刻' },
+]
+const msMethods = [
+  { name: 'summary()', type: '() => MeasureSummary', desc: '目前的統計與判定' },
+  { name: 'focusCell(charId, sample)', type: '(string, number) => void', desc: '把焦點移到某一格（例如從第一格開始量）' },
+  { name: 'clear()', type: '() => void', desc: '清除所有量測值' },
 ]
 
 // ---- ChptFormList ----
