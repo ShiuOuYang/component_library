@@ -643,6 +643,10 @@ const navSections = [
         anchors: [{ label: '數位卡尺', id: 'caliper' }, { label: '需要改善的量測', id: 'poor' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/capability-summary-chart', icon: '🎯', label: '製程能力總覽',
+        anchors: [{ label: 'CMM 18 個尺寸', id: 'cmm' }, { label: '製程漂移', id: 'drift' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/attribute-agreement-chart', icon: '🔍', label: '屬性一致性分析',
         anchors: [{ label: '外觀檢查', id: 'visual' }, { label: '沒有標準答案', id: 'grades' }, { label: 'API', id: 'api' }],
       },

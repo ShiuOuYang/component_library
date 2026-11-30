@@ -1946,6 +1946,24 @@ export interface ChptLocale {
     colMax: string
     colOut: string
   }
+  capSummary: {
+    title: string
+    empty: string
+    indexLabel: string
+    sortLabel: string
+    sorts: { worst: string; name: string; group: string }
+    levels: { capable: string; acceptable: string; marginal: string; incapable: string; na: string }
+    count: (n: number) => string
+    ci: (pct: string) => string
+    rowLabel: (label: string, index: string, value: string, lo: string, hi: string, level: string) => string
+    rowNa: (label: string, level: string) => string
+    hint: string
+    ppmExpected: (v: string) => string
+    spec: (lsl: string, usl: string) => string
+    detail: (label: string) => string
+    close: string
+    both: string
+  }
   horizon: {
     title: string
     empty: string
@@ -4459,6 +4477,24 @@ export const zhTW: ChptLocale = {
     colMin: '最小',
     colMax: '最大',
     colOut: '規格外',
+  },
+  capSummary: {
+    title: '製程能力總覽',
+    empty: '沒有量測特性',
+    indexLabel: '指標',
+    sortLabel: '排序',
+    sorts: { worst: '能力最差在前', name: '依名稱', group: '依分組' },
+    levels: { capable: '充足', acceptable: '可接受', marginal: '勉強', incapable: '不足', na: '無法計算' },
+    count: (n) => `${n} 項`,
+    ci: (pct) => `${pct} 信賴區間`,
+    rowLabel: (label, index, value, lo, hi, level) => `${label}：${index} ${value}（${lo} ~ ${hi}），${level}`,
+    rowNa: (label, level) => `${label}：${level}`,
+    hint: '點選或按 Enter 查看分布；方向鍵上下移動',
+    ppmExpected: (v) => `預估 ${v} PPM`,
+    spec: (lsl, usl) => `規格 ${lsl} ~ ${usl}`,
+    detail: (label) => `${label} 的分布`,
+    close: '關閉',
+    both: '空心為另一個指標',
   },
   horizon: {
     title: '地平線圖',
@@ -7017,6 +7053,24 @@ export const enUS: ChptLocale = {
     colMin: 'Min',
     colMax: 'Max',
     colOut: 'Out of spec',
+  },
+  capSummary: {
+    title: 'Capability summary',
+    empty: 'No characteristics',
+    indexLabel: 'Index',
+    sortLabel: 'Sort',
+    sorts: { worst: 'Worst first', name: 'By name', group: 'By group' },
+    levels: { capable: 'Capable', acceptable: 'Acceptable', marginal: 'Marginal', incapable: 'Not capable', na: 'N/A' },
+    count: (n) => `${n}`,
+    ci: (pct) => `${pct} confidence interval`,
+    rowLabel: (label, index, value, lo, hi, level) => `${label}: ${index} ${value} (${lo}–${hi}), ${level}`,
+    rowNa: (label, level) => `${label}: ${level}`,
+    hint: 'Click or press Enter to see the distribution; use the arrow keys to move',
+    ppmExpected: (v) => `Expected ${v} PPM`,
+    spec: (lsl, usl) => `Spec ${lsl} – ${usl}`,
+    detail: (label) => `Distribution of ${label}`,
+    close: 'Close',
+    both: 'Hollow marker is the other index',
   },
   horizon: {
     title: 'Horizon chart',

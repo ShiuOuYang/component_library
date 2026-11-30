@@ -294,6 +294,14 @@ const routes = [
         },
       },
       {
+        path: "components/capability-summary-chart",
+        name: "CapabilitySummaryChartDoc",
+        component: () => import("../views/docs/CapabilitySummaryChartDoc.vue"),
+        meta: {
+          title: "製程能力總覽",
+        },
+      },
+      {
         path: "components/multi-vari-chart",
         name: "MultiVariChartDoc",
         component: () => import("../views/docs/MultiVariChartDoc.vue"),
