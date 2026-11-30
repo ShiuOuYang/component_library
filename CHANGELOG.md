@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **CapabilitySummaryChart 多特性製程能力總覽**（charts）：幾十個量測特性的 Cpk（或 Ppk，`v-model:index`）一次看完。每列一個特性：點是指標、橫線是 Bissell 近似的信賴區間、
+  空心菱形是另一個指標（Cpk 與 Ppk 差距大代表組間有漂移）；底色依門檻（`thresholds`，預設 1.0 / 1.33 / 1.67）分成不足 / 勉強 / 可接受 / 充足，上方列出各等級數量。
+  預設能力最差的排最前面，也可依名稱或分組排序；點選或用鍵盤（↑ ↓、Enter）選一列，下方以 CapabilityHistogram 顯示分布與預估 PPM。單邊規格、資料不足或沒有變異時標為無法計算。
+  工具函式 `summarizeCapability`、`capabilityInterval`、`capabilityLevel`、`capabilityCounts`。新文件頁「製程能力總覽」。
 - **ChptPickList 揀料清單**（ui）：依工單從儲位揀料。掃「料號」、「料號*數量」或「料號*數量*批號」累加已揀數並記錄批號（掃描框沿用 ChptScanInput）；
   料號不在單上、超過需求（`allowOver` 可放寬）、已經揀完、無法解析都會擋下並說明，掃到替代料時先詢問。清單依儲位自然排序（A-2 在 A-10 前面）或需求順序，
   可隱藏已完成；給了庫存數會標出缺料。上方是完成項數與數量進度、下一項提示；可撤銷上一筆，全部揀完時送出 `complete`。
