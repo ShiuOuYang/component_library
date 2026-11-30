@@ -1955,6 +1955,29 @@ export interface ChptLocale {
     summary: (better: number, worse: number, same: number) => string
     ariaLabel: (title: string, rows: number, summary: string) => string
   }
+  capacityLoad: {
+    title: string
+    empty: string
+    workCenter: string
+    load: string
+    capacity: string
+    overload: string
+    peak: string
+    overloadedPeriods: (n: number) => string
+    hours: (v: string, unit: string) => string
+    periodLabel: (period: string, load: string, capacity: string, util: string, orders: string) => string
+    orderPart: (order: string, hours: string) => string
+    suggestions: string
+    noSuggestions: string
+    unresolved: (n: number) => string
+    move: (order: string, hours: string, from: string, to: string) => string
+    apply: string
+    applyAll: string
+    applied: (n: number) => string
+    legendCapacity: string
+    legendOverload: string
+    listSep: string
+  }
   ridgeline: {
     title: string
     empty: string
@@ -4521,6 +4544,29 @@ export const zhTW: ChptLocale = {
     pair: (name, value) => `${name}：${value}`,
     summary: (better, worse, same) => `改善 ${better}、變差 ${worse}、持平 ${same}`,
     ariaLabel: (title, rows, summary) => `${title}：${rows} 個項目${summary ? `，${summary}` : ''}`,
+  },
+  capacityLoad: {
+    title: '產能負荷',
+    empty: '沒有負荷資料',
+    workCenter: '工作中心',
+    load: '總負荷',
+    capacity: '總產能',
+    overload: '超載',
+    peak: '最高利用率',
+    overloadedPeriods: (n) => `${n} 期超載`,
+    hours: (v, unit) => `${v} ${unit}`,
+    periodLabel: (period, load, capacity, util, orders) => `${period}：負荷 ${load}、產能 ${capacity}、利用率 ${util}。${orders}`,
+    orderPart: (order, hours) => `${order} ${hours}`,
+    suggestions: '平準化建議',
+    noSuggestions: '沒有超載，不需要移動',
+    unresolved: (n) => `還有 ${n} 期無法消除超載（其他期間放不下，或工作不可移動 / 超過交期）`,
+    move: (order, hours, from, to) => `${order}（${hours}）：${from} → ${to}`,
+    apply: '套用',
+    applyAll: '全部套用',
+    applied: (n) => `已套用 ${n} 項移動`,
+    legendCapacity: '產能',
+    legendOverload: '超出產能',
+    listSep: '、',
   },
   ridgeline: {
     title: '山脊圖',
@@ -7132,6 +7178,29 @@ export const enUS: ChptLocale = {
     pair: (name, value) => `${name}: ${value}`,
     summary: (better, worse, same) => `${better} better, ${worse} worse, ${same} unchanged`,
     ariaLabel: (title, rows, summary) => `${title}: ${rows} ${Number(rows) === 1 ? 'item' : 'items'}${summary ? `, ${summary}` : ''}`,
+  },
+  capacityLoad: {
+    title: 'Capacity load',
+    empty: 'No load data',
+    workCenter: 'Work center',
+    load: 'Total load',
+    capacity: 'Total capacity',
+    overload: 'Overload',
+    peak: 'Peak utilization',
+    overloadedPeriods: (n) => `${n} ${n === 1 ? 'period' : 'periods'} overloaded`,
+    hours: (v, unit) => `${v} ${unit}`,
+    periodLabel: (period, load, capacity, util, orders) => `${period}: load ${load}, capacity ${capacity}, utilization ${util}. ${orders}`,
+    orderPart: (order, hours) => `${order} ${hours}`,
+    suggestions: 'Leveling suggestions',
+    noSuggestions: 'No overload; nothing to move',
+    unresolved: (n) => `${n} ${n === 1 ? 'period stays' : 'periods stay'} overloaded (no room elsewhere, or jobs are fixed / past due)`,
+    move: (order, hours, from, to) => `${order} (${hours}): ${from} → ${to}`,
+    apply: 'Apply',
+    applyAll: 'Apply all',
+    applied: (n) => `Applied ${n} ${n === 1 ? 'move' : 'moves'}`,
+    legendCapacity: 'Capacity',
+    legendOverload: 'Over capacity',
+    listSep: ', ',
   },
   ridgeline: {
     title: 'Ridgeline chart',

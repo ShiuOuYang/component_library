@@ -660,6 +660,10 @@ const navSections = [
         anchors: [{ label: '打線拉力', id: 'wire-bond' }, { label: '目標值與規格', id: 'target' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/capacity-load-chart', icon: '🏗️', label: '產能負荷圖',
+        anchors: [{ label: 'SMT 8 週負荷', id: 'smt' }, { label: '固定工作與交期', id: 'fixed' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/spaghetti-diagram', icon: '🍝', label: '動線圖',
         anchors: [{ label: '改善前後', id: 'kitting' }, { label: '沿走道的距離', id: 'cell' }, { label: 'API', id: 'api' }],
       },

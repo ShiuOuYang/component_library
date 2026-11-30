@@ -294,6 +294,14 @@ const routes = [
         },
       },
       {
+        path: "components/capacity-load-chart",
+        name: "CapacityLoadChartDoc",
+        component: () => import("../views/docs/CapacityLoadChartDoc.vue"),
+        meta: {
+          title: "產能負荷圖",
+        },
+      },
+      {
         path: "components/capability-summary-chart",
         name: "CapabilitySummaryChartDoc",
         component: () => import("../views/docs/CapabilitySummaryChartDoc.vue"),
