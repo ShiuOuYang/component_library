@@ -525,6 +525,7 @@ const navSections = [
           { label: 'ChptAlarmCenter', id: 'chpt-alarm-center' },
           { label: 'ChptAndonBoard', id: 'chpt-andon-board' },
           { label: 'ChptFeederMap', id: 'chpt-feeder-map' },
+          { label: 'ChptPickList', id: 'chpt-pick-list' },
           { label: 'ChptStorageMap', id: 'chpt-storage-map' },
           { label: 'ChptHourlyBoard', id: 'chpt-hourly-board' },
           { label: 'ChptPmSchedule', id: 'chpt-pm-schedule' },

@@ -1239,6 +1239,41 @@ export interface ChptLocale {
     by: (user: string) => string
     csv: { time: string; user: string; action: string; target: string; field: string; from: string; to: string; note: string }
   }
+  pickList: {
+    title: string
+    scanLabel: string
+    scanPlaceholder: string
+    progress: (done: number, total: number) => string
+    qtyProgress: (picked: string, required: string) => string
+    shortCount: (n: number) => string
+    complete: string
+    status: { done: string; partial: string; pending: string; short: string }
+    location: string
+    partNo: string
+    qty: string
+    onHand: (n: string) => string
+    substitutes: (list: string) => string
+    lotList: (list: string) => string
+    viaSubstitute: (partNo: string) => string
+    sort: { location: string; order: string }
+    sortLabel: string
+    hideDone: string
+    undo: string
+    results: {
+      ok: (partNo: string, qty: string, location: string) => string
+      substitute: (scanned: string, original: string) => string
+      over: (partNo: string, remaining: string) => string
+      done: (partNo: string) => string
+      unknown: (partNo: string) => string
+      invalid: string
+      undone: (partNo: string, qty: string) => string
+    }
+    confirmSubstitute: string
+    cancel: string
+    next: (partNo: string, location: string) => string
+    empty: string
+    listSep: string
+  }
   logViewer: {
     label: string
     levels: string
@@ -3694,6 +3729,41 @@ export const zhTW: ChptLocale = {
     initial: '初始',
     by: (user) => `${user} 修改`,
     csv: { time: '時間', user: '人員', action: '動作', target: '對象', field: '欄位', from: '原值', to: '新值', note: '備註' },
+  },
+  pickList: {
+    title: '揀料清單',
+    scanLabel: '掃描料號',
+    scanPlaceholder: '料號，或 料號*數量*批號',
+    progress: (done, total) => `${done} / ${total} 項完成`,
+    qtyProgress: (picked, required) => `${picked} / ${required}`,
+    shortCount: (n) => `${n} 項缺料`,
+    complete: '揀料完成',
+    status: { done: '完成', partial: '揀料中', pending: '待揀', short: '缺料' },
+    location: '儲位',
+    partNo: '料號',
+    qty: '已揀 / 需求',
+    onHand: (n) => `庫存 ${n}`,
+    substitutes: (list) => `替代料：${list}`,
+    lotList: (list) => `批號：${list}`,
+    viaSubstitute: (partNo) => `以替代料 ${partNo}`,
+    sort: { location: '依儲位', order: '依需求順序' },
+    sortLabel: '排序',
+    hideDone: '隱藏已完成',
+    undo: '撤銷上一筆',
+    results: {
+      ok: (partNo, qty, location) => `${partNo} +${qty}${location ? `（${location}）` : ''}`,
+      substitute: (scanned, original) => `${scanned} 是 ${original} 的替代料，確認使用？`,
+      over: (partNo, rem) => `${partNo} 超過需求，只差 ${rem}`,
+      done: (partNo) => `${partNo} 已經揀完`,
+      unknown: (partNo) => `${partNo} 不在這張揀料單上`,
+      invalid: '無法解析的條碼',
+      undone: (partNo, qty) => `已撤銷 ${partNo} ${qty}`,
+    },
+    confirmSubstitute: '使用替代料',
+    cancel: '取消',
+    next: (partNo, location) => `下一項：${partNo}${location ? ` @ ${location}` : ''}`,
+    empty: '沒有揀料項目',
+    listSep: '、',
   },
   logViewer: {
     label: '日誌',
@@ -6252,6 +6322,41 @@ export const enUS: ChptLocale = {
     initial: 'Initial',
     by: (user) => `by ${user}`,
     csv: { time: 'Time', user: 'User', action: 'Action', target: 'Target', field: 'Field', from: 'Old value', to: 'New value', note: 'Note' },
+  },
+  pickList: {
+    title: 'Pick list',
+    scanLabel: 'Scan part',
+    scanPlaceholder: 'Part no., or part*qty*lot',
+    progress: (done, total) => `${done} of ${total} lines done`,
+    qtyProgress: (picked, required) => `${picked} / ${required}`,
+    shortCount: (n) => `${n} short`,
+    complete: 'Picking complete',
+    status: { done: 'Done', partial: 'Picking', pending: 'To pick', short: 'Short' },
+    location: 'Location',
+    partNo: 'Part no.',
+    qty: 'Picked / Required',
+    onHand: (n) => `On hand ${n}`,
+    substitutes: (list) => `Substitutes: ${list}`,
+    lotList: (list) => `Lots: ${list}`,
+    viaSubstitute: (partNo) => `via substitute ${partNo}`,
+    sort: { location: 'By location', order: 'By order' },
+    sortLabel: 'Sort',
+    hideDone: 'Hide done',
+    undo: 'Undo last',
+    results: {
+      ok: (partNo, qty, location) => `${partNo} +${qty}${location ? ` (${location})` : ''}`,
+      substitute: (scanned, original) => `${scanned} substitutes for ${original}. Use it?`,
+      over: (partNo, rem) => `${partNo} exceeds the requirement; only ${rem} left`,
+      done: (partNo) => `${partNo} is already complete`,
+      unknown: (partNo) => `${partNo} is not on this pick list`,
+      invalid: 'Unreadable barcode',
+      undone: (partNo, qty) => `Undid ${partNo} ${qty}`,
+    },
+    confirmSubstitute: 'Use substitute',
+    cancel: 'Cancel',
+    next: (partNo, location) => `Next: ${partNo}${location ? ` @ ${location}` : ''}`,
+    empty: 'No pick lines',
+    listSep: ', ',
   },
   logViewer: {
     label: 'Log',
