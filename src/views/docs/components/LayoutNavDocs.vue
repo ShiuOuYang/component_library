@@ -502,7 +502,7 @@
           :order-qty="500"
           operator="王小明"
           :readonly="rcReadonly"
-          title="WO-2611-0042　A1024 主機板"
+          title="WO-2611-0042 A1024 主機板"
           @report="(p) => (rcLog = `報工 ${p.opId}：良品 ${p.good}、不良 ${p.scrap}；完成 ${p.summary.completed}`)"
         />
       </div>
