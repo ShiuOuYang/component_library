@@ -42,6 +42,11 @@
 
 ### 新增
 
+- **CumulativeFlowChart 累積流量圖**（charts）：每天各階段的件數疊成帶狀（完成在最下面），垂直距離是在製（WIP）、水平距離是交期，
+  某條帶狀越來越寬就是瓶頸。上方摘要是平均 WIP、產出率、以利特爾法則估算的交期與瓶頸階段（期間內件數增加最多的階段，圖例同時標出）；
+  滑過或聚焦後用 ←/→、PageUp/PageDown（一次七步）、Home/End 移動游標，圖上畫出當天的 WIP 與這天到達的件數要幾天才會全部完成。
+  `startStage` 指定起算階段（承諾點），日期不需要等距；點選或按 Enter 送出 `select`。
+  工具函式 `cfdPoints`、`summarizeFlow`、`cfdStartIndex`。新增文件頁。
 - **CapabilitySummaryChart 多特性製程能力總覽**（charts）：幾十個量測特性的 Cpk（或 Ppk，`v-model:index`）一次看完。每列一個特性：點是指標、橫線是 Bissell 近似的信賴區間、
   空心菱形是另一個指標（Cpk 與 Ppk 差距大代表組間有漂移）；底色依門檻（`thresholds`，預設 1.0 / 1.33 / 1.67）分成不足 / 勉強 / 可接受 / 充足，上方列出各等級數量。
   預設能力最差的排最前面，也可依名稱或分組排序；點選或用鍵盤（↑ ↓、Enter）選一列，下方以 CapabilityHistogram 顯示分布與預估 PPM。單邊規格、資料不足或沒有變異時標為無法計算。
