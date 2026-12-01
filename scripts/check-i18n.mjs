@@ -28,7 +28,7 @@ import ts from 'typescript'
 
 const ROOT = 'src/components/library'
 /** 語系檔：中文本來就該出現在這裡 */
-const LOCALE_FILES = new Set(['src/components/library/shared/locale.ts'])
+const LOCALE_FILES = new Set(['src/components/library/shared/locale.ts', 'src/components/library/shared/locales/enUS.ts'])
 
 const HAN = /\p{Script=Han}/u
 
@@ -202,7 +202,7 @@ if (offenders.length > 0) {
     console.error(`  ${relative('.', o.file)}:${o.line}  ${snippet}`)
   }
   console.error(
-    `\n共 ${offenders.length} 處。請把文字加進 shared/locale.ts 的 ChptLocale（zhTW 與 enUS 都要），` +
+    `\n共 ${offenders.length} 處。請把文字加進 shared/locale.ts 的 ChptLocale 與 zhTW，英文加進 shared/locales/enUS.ts，` +
       '\n元件裡用 useLocale() 讀取；確定是資料而不是介面文字時，在該行或上一行加註解 i18n-ignore。'
   )
   process.exit(1)

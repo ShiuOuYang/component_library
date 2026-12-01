@@ -96,6 +96,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { capabilityCounts, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
+import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 
 /**
  * CapabilitySummaryChart —— 多特性製程能力總覽
@@ -150,12 +151,10 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 // 高度依列數決定，只用到寬度
-const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium tabular-nums'
-const SEG =
-  'h-7 px-2.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus bg-surface-primary text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const LEVELS: CapabilityLevel[] = ['incapable', 'marginal', 'acceptable', 'capable', 'na']
 const LEVEL_FILL: Record<CapabilityLevel, string> = { capable: 'success-solid', acceptable: 'info-solid', marginal: 'warning-solid', incapable: 'danger-solid', na: 'stroke-dark' }
 const LEVEL_TEXT: Record<CapabilityLevel, string> = { capable: 'success', acceptable: 'info', marginal: 'warning', incapable: 'danger', na: 'content-secondary' }

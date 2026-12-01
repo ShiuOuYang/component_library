@@ -911,7 +911,6 @@ const generateTimeData = (days) => {
     date: new Date(now.getTime() - (days - i - 1) * 24 * 60 * 60 * 1000),
     value: Math.random() * 50 + 20
   }));
-  console.log(data);
   
   const width = 500;
   const height = 200;
@@ -921,7 +920,6 @@ const generateTimeData = (days) => {
     .domain(d3.extent(data, d => d.date))
     .range([margin.left, width - margin.right]);
   
-  console.log(data,xScale.domain(),xScale.range());
   const yScale = d3.scaleLinear()
     .domain([0, d3.max(data, d => d.value)])
     .range([height - margin.bottom, margin.top]);
@@ -929,7 +927,6 @@ const generateTimeData = (days) => {
   const line = d3.line()
     .x(d => xScale(d.date))
     .y(d => yScale(d.value));
-    console.log('line path:', line(data));
   
   svg.append('path')
     .datum(data)

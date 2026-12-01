@@ -1,7 +1,8 @@
 <template>
   <div class="p-8 bg-gray-50 min-h-screen">
     <div class="max-w-7xl mx-auto">
-      <h1 class="text-3xl font-bold text-gray-900 mb-8">使用配置工廠的企業級範例</h1>
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">使用配置工廠的企業級範例</h1>
+      <p class="mb-8 text-sm text-gray-600" aria-live="polite">最近的圖表事件：{{ lastEvent || '（尚無）' }}</p>
 
       <!-- 範例 1: 使用快速配置 -->
       <section class="mb-12 bg-white rounded-lg shadow-md p-6">
@@ -423,17 +424,23 @@ const sizeButtonClass = (size) => {
   ];
 };
 
-// === 事件處理 ===
+// === 事件處理：顯示在頁面上（原本只印到 console） ===
+const lastEvent = ref('');
+const describe = (name, event) =>
+  event?.dimensions
+    ? `${name}：${event.dimensions.width} × ${event.dimensions.height}`
+    : `${name}：${event?.layer?.name ?? event?.layer?.id ?? ''} ${event?.key ?? event?.seriesKey ?? ''}`.trim();
+
 const handleLayerClick = (event) => {
-  console.log('Layer clicked:', event);
+  lastEvent.value = describe('layer-click', event);
 };
 
 const handleLayerHover = (event) => {
-  console.log('Layer hovered:', event);
+  lastEvent.value = describe('layer-hover', event);
 };
 
 const handleChartReady = (event) => {
-  console.log('Chart ready:', event);
+  lastEvent.value = describe('chart-ready', event);
 };
 </script>
 
