@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ChptHeijunkaBox 平準化箱**（ui）：各產品的需求用 goal chasing 排成數量與品種都平均分散的生產順序（需求 3:2:1 → A B A C B A），
+  再分到各時段（pitch）的格子。看板卡可以拖曳（只在同一產品內換時段）或聚焦後用 ← → 移動（`v-model`、`move` 事件），
+  上方即時顯示目前順序與理想比例的最大偏差，下方是各時段張數與容量（`capacity`，超過標紅）；一鍵自動平準化。
+  工具函式 `levelSequence`、`slotPlan`、`mixDeviation`、`moveHeijunkaCard`。佈局與流程文件新增一節。
 - **ChptCalibrationBoard 量具校驗**（ui）：量具清單依急迫程度排列（逾期、未校驗、即將到期、正常、停用），可依狀態篩選、搜尋編號 / 名稱 / 保管單位。
   展開一支量具看校驗紀錄（as-found / as-left、證書編號）並登錄新結果（`v-model:gauges`、`record` 事件）。
   **超差影響評估**：as-found 超差時，依使用紀錄（`usage`）列出從上一次合格校驗以來用這支量具量過的批號。手機寬度只留編號、名稱與狀態。

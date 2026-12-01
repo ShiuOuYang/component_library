@@ -533,6 +533,34 @@
       <ApiTable of="ChptToolLife" title="方法（ref）" :rows="toolMethods" />
     </section>
 
+    <!-- ============ ChptHeijunkaBox ============ -->
+    <section id="chpt-heijunka-box" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHeijunkaBox 平準化箱</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>混線生產的排程。把一個班的需求排成數量與品種都平均分散的順序——需求 A:B:C = 6:4:2 會排成 A B A C B A…，
+        而不是先做完 A 再做 B（大批量生產讓後工程的用料一下子很多、一下子沒有）。卡片依序分到各時段（pitch），
+        可以拖曳或聚焦後用 ← → 移到相鄰時段；上方即時顯示與理想比例的最大偏差，下方是各時段張數與容量。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHeijunkaBox, levelSequence } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptButton size="sm" color="secondary" is-outline icon="shuffle" @click="hjBatch">改成大批量排法（對照）</ChptButton>
+      </div>
+      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+        <ChptHeijunkaBox v-model="hjPlan" :products="hjProducts" :slots="hjSlots" :capacity="3" title="組裝二線 早班（每時段 30 分鐘）" />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="hjSample" />
+      <ApiTable of="ChptHeijunkaBox" title="Props" :rows="hjProps" />
+      <ApiTable of="-" title="計算函式" :rows="hjFns" />
+      <ApiTable of="ChptHeijunkaBox" title="Events" :rows="hjEvents" />
+      <ApiTable of="ChptHeijunkaBox" title="方法（ref）" :rows="hjMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>拖曳只能在同一個產品的那一列內換時段（換產品等於改需求）。偏差是「每個位置上已排數量與理想累計量的差」取最大值，
+        自動平準化的結果通常小於 1 件。
+      </p>
+    </section>
+
     <!-- ============ ChptRouteCard ============ -->
     <section id="chpt-route-card" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRouteCard 製程途程卡</h2>
@@ -654,6 +682,7 @@ import {
   buildHourlySlots,
   ChptPmSchedule,
   ChptToolLife,
+  ChptHeijunkaBox,
   ChptRouteCard,
   ChptApprovalFlow,
   ChptSwimlane,
@@ -1221,6 +1250,51 @@ const toolEvents = [
 const toolMethods = [
   { name: 'summary()', type: '() => Record<ToolStatus, number>', desc: '各狀態的數量' },
   { name: 'isLocked(id)', type: '(string) => boolean', desc: '是否鎖定（lockExpired 且超過壽命）' },
+]
+
+// ---- ChptHeijunkaBox ----
+const hjProducts = [
+  { id: 'A', name: 'A 標準型', demand: 12 },
+  { id: 'B', name: 'B 加大型', demand: 8 },
+  { id: 'C', name: 'C 外銷型', demand: 4 },
+  { id: 'D', name: 'D 客製', demand: 2 },
+]
+const hjSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:30']
+const hjPlan = ref(null)
+const hjBatch = () => {
+  const seq = hjProducts.flatMap((p) => Array(p.demand).fill(p.id))
+  hjPlan.value = hjSlots.map((_, i) => seq.slice(Math.round((i * seq.length) / hjSlots.length), Math.round(((i + 1) * seq.length) / hjSlots.length)))
+}
+const hjSample = `<ChptHeijunkaBox
+  v-model="plan"            // 各時段的產品順序 [['A', 'B', 'A'], ['C', 'A', 'B'], …]；不給時自動平準化
+  :products="[{ id: 'A', name: '標準型', demand: 12 }, { id: 'B', demand: 8 }, …]"
+  :slots="['08:00', '08:30', …]"
+  :capacity="3"
+/>`
+const hjProps = [
+  { name: 'products', type: 'HeijunkaProduct[]', def: '—', desc: '產品與需求 { id, name?, demand, color? }' },
+  { name: 'slots', type: 'string[]', def: '—', desc: '時段標籤，數量就是時段數' },
+  { name: 'modelValue', type: 'string[][] | null', def: 'null', desc: '各時段的產品順序（v-model）；null 時依需求自動平準化' },
+  { name: 'capacity', type: 'number', def: '—', desc: '每個時段的容量（張），超過時標紅' },
+  { name: 'deviationLimit', type: 'number', def: '1', desc: '偏差超過這個值時標紅（件）' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '不能移動卡片' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有需求時的文字' },
+]
+const hjFns = [
+  { name: 'levelSequence(products)', type: '→ string[]', def: '—', desc: '平準化順序（goal chasing：每個位置選與理想累計量差距最大的產品）' },
+  { name: 'slotPlan(sequence, slots)', type: '→ string[][]', def: '—', desc: '依序切成各時段，張數盡量相同' },
+  { name: 'mixDeviation(sequence, products)', type: '→ { max, byProduct }', def: '—', desc: '與理想比例的最大偏差' },
+  { name: 'moveHeijunkaCard(plan, productId, from, to)', type: '→ string[][]', def: '—', desc: '把一張卡片移到另一個時段（不改原陣列）' },
+]
+const hjEvents = [
+  { name: 'update:modelValue', params: '(plan)', desc: '移動卡片或自動平準化' },
+  { name: 'move', params: '({ productId, from, to })', desc: '移動一張卡片' },
+]
+const hjMethods = [
+  { name: 'plan()', type: '() => string[][]', desc: '目前各時段的順序' },
+  { name: 'deviation()', type: '() => MixDeviation', desc: '與理想比例的偏差' },
+  { name: 'autoLevel()', type: '() => void', desc: '依需求重新平準化' },
 ]
 
 // ---- ChptRouteCard ----

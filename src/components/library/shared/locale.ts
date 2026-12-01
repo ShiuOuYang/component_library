@@ -2411,6 +2411,24 @@ export interface ChptLocale {
     seriesLabel: (name: string, n: number, p: string, verdict: string) => string
     ariaLabel: (title: string, dist: string, parts: string[]) => string
   }
+  heijunka: {
+    title: string
+    empty: string
+    total: string
+    perSlot: string
+    deviation: string
+    autoLevel: string
+    sequence: string
+    product: string
+    demand: (n: number) => string
+    card: (product: string, slot: string, n: number) => string
+    slotTotal: string
+    hint: string
+    overCapacity: (slots: string) => string
+    moved: (product: string, from: string, to: string) => string
+    leveled: string
+    listSep: string
+  }
   contour: {
     title: string
     empty: string
@@ -5163,6 +5181,24 @@ export const zhTW: ChptLocale = {
     outside: '在信賴帶外',
     seriesLabel: (name, n, p, verdict) => `${name}：N ${n}，p ${p}，${verdict}`,
     ariaLabel: (title, dist, parts) => `${title}（${dist}）：${parts.join('；')}`,
+  },
+  heijunka: {
+    title: '平準化箱',
+    empty: '沒有需求',
+    total: '總張數',
+    perSlot: '每時段平均',
+    deviation: '與理想比例最大偏差',
+    autoLevel: '自動平準化',
+    sequence: '生產順序',
+    product: '產品',
+    demand: (n) => `需求 ${n}`,
+    card: (product, slot, n) => `${product}，${slot} 時段第 ${n} 張`,
+    slotTotal: '時段合計',
+    hint: '拖曳看板卡，或聚焦後按 ← → 移到相鄰時段',
+    overCapacity: (slots) => `超過容量的時段：${slots}`,
+    moved: (product, from, to) => `${product} 一張從 ${from} 移到 ${to}`,
+    leveled: '已依需求重新平準化',
+    listSep: '、',
   },
   contour: {
     title: '回應曲面等高線圖',

@@ -68,6 +68,7 @@ export {
   ChptHourlyBoard,
   ChptStorageMap,
   ChptPickList,
+  ChptHeijunkaBox,
   ChptCalibrationBoard,
   ChptToolLife,
   ChptNcrDisposition,
@@ -184,6 +185,8 @@ export { toolStatus, lifeRatio, remainingUses, remainingHours, lifeStats, replac
 export type { ToolItem, ToolChange, ToolStatus, ToolSort, LifeStats } from './shared/toolLife'
 export { validateDisposition, dispositionCost, requiredApprovers, DISPOSITION_TYPES, DEFAULT_DISPOSITION_RULES } from './shared/ncrDisposition'
 export type { DispositionType, DispositionLine, NcrInfo, DispositionIssue, DispositionIssueCode, DispositionCheck, DispositionCost, DispositionRules, RequiredApprover, ApproverRole } from './shared/ncrDisposition'
+export { levelSequence, slotPlan, mixDeviation, moveCard as moveHeijunkaCard, slotCounts } from './shared/heijunka'
+export type { HeijunkaProduct, MixDeviation } from './shared/heijunka'
 export { calibrationStatus, nextDue as calibrationNextDue, daysUntilDue, impactedLots, recordCalibration, sortGauges, calibrationSummary } from './shared/calibration'
 export type { Gauge, GaugeUsage, CalResult, CalVerdict, CalStatus, CalImpact } from './shared/calibration'
 export { parseReelCode, matchesSlot as feederMatchesSlot, feederSummary, boardsLeft as feederBoardsLeft } from './shared/feeder'
@@ -239,7 +242,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptPickListProps, ChptCalibrationBoardProps, ChptToolLifeProps, ChptNcrDispositionProps, NcrDispositionSubmit, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, ChptRouteCardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
+  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptPickListProps, ChptHeijunkaBoxProps, ChptCalibrationBoardProps, ChptToolLifeProps, ChptNcrDispositionProps, NcrDispositionSubmit, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, ChptRouteCardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
