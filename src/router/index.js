@@ -198,6 +198,14 @@ const routes = [
         },
       },
       {
+        path: "components/smed-chart",
+        name: "SmedChartDoc",
+        component: () => import("../views/docs/SmedChartDoc.vue"),
+        meta: {
+          title: "換線時間分析",
+        },
+      },
+      {
         path: "components/cumulative-flow-chart",
         name: "CumulativeFlowChartDoc",
         component: () => import("../views/docs/CumulativeFlowChartDoc.vue"),

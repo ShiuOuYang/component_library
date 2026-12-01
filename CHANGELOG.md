@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **SmedChart 換線時間分析**（charts）：SMED 用的時間軸，每位人員一列；停機期間（紅底）裡是內部作業，停機前後是外部作業（`phase`）。
+  點選或按 Enter 把作業在內部 / 外部之間切換（`v-model:elements`、`toggle` 事件），`fixed` 的作業不能轉；多人並行時停機時間取最忙的人。
+  給 `baseline` 時摘要顯示改善前後的停機時間與縮短比例，另有總作業時間與內部作業比例。
+  工具函式 `smedLayout`、`toggleSmedType`、`smedReduction`。新增文件頁。
 - **ChptHeijunkaBox 平準化箱**（ui）：各產品的需求用 goal chasing 排成數量與品種都平均分散的生產順序（需求 3:2:1 → A B A C B A），
   再分到各時段（pitch）的格子。看板卡可以拖曳（只在同一產品內換時段）或聚焦後用 ← → 移動（`v-model`、`move` 事件），
   上方即時顯示目前順序與理想比例的最大偏差，下方是各時段張數與容量（`capacity`，超過標紅）；一鍵自動平準化。
