@@ -2559,6 +2559,28 @@ export interface ChptLocale {
     parentShare: (share: string, parent: string) => string
     ariaLabel: (title: string, path: string, n: number, total: string) => string
   }
+  reliability: {
+    title: string
+    empty: string
+    noFailures: string
+    targetMtbf: string
+    targetMttr: string
+    criticalCount: (n: number) => string
+    quadrants: { good: string; reliability: string; maintainability: string; critical: string }
+    quadrantHint: { good: string; reliability: string; maintainability: string; critical: string }
+    sizeHint: string
+    xAxis: (unit: string) => string
+    yAxis: (unit: string) => string
+    hours: (v: string, unit: string) => string
+    failures: string
+    availability: string
+    pointLabel: (eq: string, quadrant: string, failures: number, mtbf: string, mttr: string, availability: string) => string
+    noFailureList: (list: string) => string
+    noTrail: string
+    selected: (eq: string) => string
+    cleared: string
+    listSep: string
+  }
   parallel: {
     title: string
     empty: string
@@ -5375,6 +5397,28 @@ export const zhTW: ChptLocale = {
     valueShare: (value, share) => `${value}（佔 ${share}）`,
     parentShare: (share, parent) => `佔 ${parent} 的 ${share}`,
     ariaLabel: (title, path, n, total) => `${title}：${path}，${n} 項，合計 ${total}`,
+  },
+  reliability: {
+    title: '設備可靠度象限圖',
+    empty: '沒有設備資料',
+    noFailures: '觀察期間內沒有故障紀錄',
+    targetMtbf: 'MTBF 界線',
+    targetMttr: 'MTTR 界線',
+    criticalCount: (n) => `${n} 台優先處理`,
+    quadrants: { good: '少壞好修', reliability: '常壞但好修', maintainability: '少壞但難修', critical: '常壞又難修' },
+    quadrantHint: { good: '少壞好修', reliability: '可靠度問題', maintainability: '維修性問題', critical: '優先處理' },
+    sizeHint: '點的大小是停機時間',
+    xAxis: (unit) => `MTBF 平均故障間隔（${unit}，對數）→ 越右越少壞`,
+    yAxis: (unit) => `MTTR 平均修復時間（${unit}）`,
+    hours: (v, unit) => `${v} ${unit}`,
+    failures: '故障次數',
+    availability: '可用度',
+    pointLabel: (eq, quadrant, failures, mtbf, mttr, availability) => `${eq}：${quadrant}，故障 ${failures} 次，MTBF ${mtbf}，MTTR ${mttr}，可用度 ${availability}`,
+    noFailureList: (list) => `期間內未故障：${list}`,
+    noTrail: '分期資料不足，無法畫出軌跡（某些期間沒有故障）',
+    selected: (eq) => `已選取 ${eq}`,
+    cleared: '已取消選取',
+    listSep: '、',
   },
   parallel: {
     title: '平行座標圖',

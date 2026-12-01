@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ReliabilityQuadrantChart 設備可靠度象限圖**（charts）：由故障紀錄算出每台設備的 MTBF（x 軸，對數）、MTTR（y 軸）與可用度，
+  以目標值（`targetMtbf` / `targetMttr`）或中位數分成四個象限：常壞又難修（優先處理）、常壞但好修（可靠度問題）、少壞但難修（維修性問題）、少壞好修；
+  點的大小是停機時間。重疊的故障紀錄合併計算、裁切到觀察期間；沒有故障的設備列在圖下方。點選或按 Enter 選取設備（`v-model:selected`），
+  給了 `periods` 時畫出各期的移動軌跡。工具函式 `reliabilityStats`、`quadrantTargets`、`reliabilityQuadrant`、`reliabilityTrail`。新增文件頁。
 - **SmedChart 換線時間分析**（charts）：SMED 用的時間軸，每位人員一列；停機期間（紅底）裡是內部作業，停機前後是外部作業（`phase`）。
   點選或按 Enter 把作業在內部 / 外部之間切換（`v-model:elements`、`toggle` 事件），`fixed` 的作業不能轉；多人並行時停機時間取最忙的人。
   給 `baseline` 時摘要顯示改善前後的停機時間與縮短比例，另有總作業時間與內部作業比例。
