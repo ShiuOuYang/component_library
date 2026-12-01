@@ -1,0 +1,295 @@
+<template>
+  <div class="reliability-quadrant-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <dl v-if="plotted.length" class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mtbf) }}</dd></div>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMttr }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mttr) }}</dd></div>
+        <div v-if="counts.critical" class="flex gap-1">
+          <dt class="sr-only">{{ t.quadrants.critical }}</dt>
+          <dd class="font-semibold" :style="{ color: chartTheme.danger }" data-critical-count>{{ t.criticalCount(counts.critical) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div ref="containerRef" class="relative">
+      <p v-if="!plotted.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? (stats.length ? t.noFailures : t.empty) }}</p>
+      <svg v-else :width="svgWidth" :height="props.height" class="block" role="group" :aria-label="props.title || t.title">
+        <g aria-hidden="true">
+          <!-- 象限底色 -->
+          <rect :x="M.l" :y="M.t" :width="tx - M.l" :height="ty - M.t" :style="{ fill: QCOLOR.critical }" fill-opacity="0.08" />
+          <rect :x="tx" :y="ty" :width="svgWidth - M.r - tx" :height="M.t + plotH - ty" :style="{ fill: QCOLOR.good }" fill-opacity="0.08" />
+          <line :x1="tx" :x2="tx" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="5 3" :style="{ stroke: chartTheme.axis }" />
+          <line :x1="M.l" :x2="svgWidth - M.r" :y1="ty" :y2="ty" stroke-dasharray="5 3" :style="{ stroke: chartTheme.axis }" />
+          <text :x="M.l + 6" :y="M.t + 14" font-size="11" font-weight="600" :style="{ fill: chartTheme.danger }">{{ t.quadrants.critical }}</text>
+          <text :x="svgWidth - M.r - 6" :y="M.t + 14" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }">{{ t.quadrants.maintainability }}</text>
+          <text :x="M.l + 6" :y="ty + 14" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }">{{ t.quadrants.reliability }}</text>
+          <text :x="svgWidth - M.r - 6" :y="ty + 14" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.success }">{{ t.quadrants.good }}</text>
+          <!-- 軸 -->
+          <template v-for="tk in xTicks" :key="`x${tk}`">
+            <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
+            <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
+          </template>
+          <template v-for="tk in yTicks" :key="`y${tk}`">
+            <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
+            <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
+          </template>
+          <text :x="M.l + plotW / 2" :y="props.height - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.xAxis(props.unit) }}</text>
+          <text :x="12" :y="M.t + plotH / 2" :transform="`rotate(-90, 12, ${M.t + plotH / 2})`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.yAxis(props.unit) }}</text>
+        </g>
+        <!-- 選取設備的軌跡 -->
+        <g v-if="trailPoints.length > 1" aria-hidden="true" data-trail>
+          <defs>
+            <marker :id="`${uid}-arrow`" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" :style="{ fill: chartTheme.text }" />
+            </marker>
+          </defs>
+          <path :d="trailPath" fill="none" stroke-width="1.5" stroke-dasharray="4 3" :style="{ stroke: chartTheme.text }" :marker-end="`url(#${uid}-arrow)`" />
+          <g v-for="(p, i) in trailPoints" :key="i">
+            <circle :cx="p.x" :cy="p.y" r="3" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" />
+            <text :x="p.x + 6" :y="p.y - 6" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ p.label }}</text>
+          </g>
+        </g>
+        <!-- 設備 -->
+        <g
+          v-for="s in plotted"
+          :key="s.equipment"
+          class="rq-point outline-none"
+          role="button"
+          tabindex="0"
+          :aria-pressed="selectedEq === s.equipment"
+          :aria-label="pointAria(s)"
+          :data-eq="s.equipment"
+          :data-quadrant="quadrantOf(s)"
+          @click="select(s.equipment)"
+          @keydown.enter.prevent="select(s.equipment)"
+          @keydown.space.prevent="select(s.equipment)"
+          @mouseenter="tip = s.equipment"
+          @mouseleave="tip = null"
+          @focus="tip = s.equipment"
+          @blur="tip = null"
+        >
+          <circle class="rq-ring" :cx="sx(s.mtbf!)" :cy="sy(s.mttr!)" :r="radius(s) + 4" fill="transparent" />
+          <circle
+            :cx="sx(s.mtbf!)"
+            :cy="sy(s.mttr!)"
+            :r="radius(s)"
+            :style="{ fill: QCOLOR[quadrantOf(s)!], stroke: chartTheme.surface }"
+            stroke-width="1.5"
+            :fill-opacity="selectedEq && selectedEq !== s.equipment ? 0.4 : 0.9"
+          />
+          <text
+            :x="labelLeft(s) ? sx(s.mtbf!) - radius(s) - 4 : sx(s.mtbf!) + radius(s) + 4"
+            :y="sy(s.mttr!)"
+            dy="0.35em"
+            :text-anchor="labelLeft(s) ? 'end' : 'start'"
+            font-size="11" :font-weight="selectedEq === s.equipment ? 700 : 400" :style="{ fill: chartTheme.text }" aria-hidden="true">
+            {{ s.equipment }}
+          </text>
+        </g>
+      </svg>
+      <div v-if="tipStat" class="pointer-events-none absolute z-10 min-w-44 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
+        <p class="font-semibold text-content-primary">{{ tipStat.equipment }}</p>
+        <p class="text-content-secondary">{{ t.quadrants[quadrantOf(tipStat)!] }}</p>
+        <dl class="mt-0.5 grid grid-cols-[auto_auto] gap-x-3 tabular-nums">
+          <dt class="text-content-secondary">{{ t.failures }}</dt><dd class="text-right text-content-primary">{{ tipStat.failures }}</dd>
+          <dt class="text-content-secondary">MTBF</dt><dd class="text-right text-content-primary">{{ hours(tipStat.mtbf) }}</dd>
+          <dt class="text-content-secondary">MTTR</dt><dd class="text-right text-content-primary">{{ hours(tipStat.mttr) }}</dd>
+          <dt class="text-content-secondary">{{ t.availability }}</dt><dd class="text-right text-content-primary">{{ pctOrDash(tipStat.availability) }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
+      <li v-for="q in QUADRANTS" :key="q" class="inline-flex items-center gap-1">
+        <span class="inline-block size-2.5 rounded-full" :style="{ background: QCOLOR[q] }" aria-hidden="true"></span>{{ t.quadrantHint[q] }}
+      </li>
+      <li class="text-content-tertiary">{{ t.sizeHint }}</li>
+    </ul>
+    <p v-if="noFailure.length && plotted.length" class="text-xs text-content-secondary" data-no-failure>{{ t.noFailureList(noFailure.map((s) => s.equipment).join(t.listSep)) }}</p>
+    <p v-if="selectedEq && props.periods.length && trailPoints.length < 2" class="text-xs text-content-tertiary" data-no-trail>{{ t.noTrail }}</p>
+    <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, useId } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import {
+  quadrantTargets,
+  reliabilityQuadrant,
+  reliabilityStats,
+  reliabilityTrail,
+  type FailureEvent,
+  type ReliabilityPeriod,
+  type ReliabilityQuadrant,
+  type ReliabilityStat,
+} from './utils/reliability'
+import { useLocale } from '../shared/config'
+
+/**
+ * ReliabilityQuadrantChart —— 設備可靠度象限圖
+ *
+ * 由故障紀錄算出每台設備的 MTBF（x 軸，對數）與 MTTR（y 軸），以目標值或中位數分成四個象限：
+ * 左上常壞又難修（優先處理）、左下常壞但好修（可靠度問題）、右上少壞但難修（維修性問題）、右下少壞好修。
+ * 點的大小是停機時間。選取一台設備時，若給了 periods，會畫出它各期間的移動軌跡。
+ */
+export interface ReliabilityQuadrantChartProps {
+  events: FailureEvent[]
+  /** 觀察期間 */
+  start: string | number
+  end: string | number
+  /** 設備清單（沒有故障的也會列為「期間內未故障」） */
+  equipments?: string[]
+  /** 象限界線（小時）；沒給時用中位數 */
+  targetMtbf?: number
+  targetMttr?: number
+  /** 分期（例如每月），選取設備時畫出軌跡 */
+  periods?: ReliabilityPeriod[]
+  /** 選取的設備（v-model:selected） */
+  selected?: string | null
+  /** 時間單位（顯示用） */
+  unit?: string
+  width?: number
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.reliability)
+const uid = useId()
+
+const props = withDefaults(defineProps<ReliabilityQuadrantChartProps>(), {
+  equipments: () => [],
+  targetMtbf: undefined,
+  targetMttr: undefined,
+  periods: () => [],
+  selected: undefined,
+  unit: 'h',
+  width: 760,
+  height: 380,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'update:selected', equipment: string | null): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+const QUADRANTS: ReliabilityQuadrant[] = ['critical', 'reliability', 'maintainability', 'good']
+const QCOLOR: Record<ReliabilityQuadrant, string> = {
+  critical: chartPalette.critical,
+  reliability: chartPalette.warning,
+  maintainability: chartPalette.categorical[6],
+  good: chartPalette.good,
+}
+
+const stats = computed(() => reliabilityStats(props.events, props.start, props.end, props.equipments))
+const plotted = computed(() => stats.value.filter((s) => s.mtbf !== null && s.mttr !== null))
+const noFailure = computed(() => stats.value.filter((s) => s.mtbf === null))
+const targets = computed(() => quadrantTargets(stats.value, { mtbf: props.targetMtbf, mttr: props.targetMttr }))
+const quadrantOf = (s: ReliabilityStat) => reliabilityQuadrant(s, targets.value)
+const counts = computed(() => {
+  const c: Record<ReliabilityQuadrant, number> = { critical: 0, reliability: 0, maintainability: 0, good: 0 }
+  for (const s of plotted.value) c[quadrantOf(s)!]++
+  return c
+})
+
+// ---- 版面 ----
+const M = { l: 52, r: 16, t: 12, b: 40 }
+const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
+const plotW = computed(() => svgWidth.value - M.l - M.r)
+const plotH = computed(() => props.height - M.t - M.b)
+const xScale = computed(() => {
+  const vals = [...plotted.value.map((s) => s.mtbf!), targets.value.mtbf ?? 1, ...trailStats.value.map((s) => s.mtbf ?? 1)].filter((v) => v > 0)
+  const lo = Math.max(0.1, (d3.min(vals) ?? 1) / 1.6)
+  const hi = Math.max(lo * 2, (d3.max(vals) ?? 10) * 1.6)
+  return d3.scaleLog().domain([lo, hi]).range([M.l, M.l + plotW.value])
+})
+const yScale = computed(() => {
+  const vals = [...plotted.value.map((s) => s.mttr!), targets.value.mttr ?? 0, ...trailStats.value.map((s) => s.mttr ?? 0)]
+  return d3
+    .scaleLinear()
+    .domain([0, Math.max(1, (d3.max(vals) ?? 1) * 1.2)])
+    .range([M.t + plotH.value, M.t])
+    .nice()
+})
+const sx = (v: number) => xScale.value(v)
+const sy = (v: number) => yScale.value(v)
+const tx = computed(() => sx(targets.value.mtbf ?? 1))
+const ty = computed(() => sy(targets.value.mttr ?? 0))
+/** 對數軸：只留 1、2、5 開頭的刻度，避免 1～9 每個都標 */
+const xTicks = computed(() => xScale.value.ticks(4).filter((v) => ['1', '2', '5'].includes(v.toExponential()[0])))
+const yTicks = computed(() => yScale.value.ticks(5))
+const maxDown = computed(() => Math.max(1e-9, ...plotted.value.map((s) => s.downtime)))
+const radius = (s: ReliabilityStat) => 5 + 9 * Math.sqrt(s.downtime / maxDown.value)
+/** 靠右邊的點，標籤放左邊，避免被切掉 */
+const labelLeft = (s: ReliabilityStat) => sx(s.mtbf!) > M.l + plotW.value * 0.8
+
+// ---- 文字 ----
+const num = (v: number) => d3.format(',.4~g')(v)
+const hours = (v: number | null) => (v === null ? '—' : t.value.hours(d3.format(',.1f')(v), props.unit))
+const pctOrDash = (v: number | null) => (v === null ? '—' : d3.format('.1%')(v))
+const pointAria = (s: ReliabilityStat) =>
+  t.value.pointLabel(s.equipment, t.value.quadrants[quadrantOf(s)!], s.failures, hours(s.mtbf), hours(s.mttr), pctOrDash(s.availability))
+
+// ---- 選取與軌跡 ----
+const innerSelected = ref<string | null>(null)
+const selectedEq = computed(() => (props.selected !== undefined ? props.selected : innerSelected.value))
+const announcement = ref('')
+function select(eq: string) {
+  const next = selectedEq.value === eq ? null : eq
+  innerSelected.value = next
+  emit('update:selected', next)
+  announcement.value = next ? t.value.selected(next) : t.value.cleared
+}
+const trailStats = computed(() => (selectedEq.value && props.periods.length ? reliabilityTrail(props.events, selectedEq.value, props.periods) : []))
+const trailPoints = computed(() =>
+  trailStats.value.filter((s) => s.mtbf !== null && s.mttr !== null).map((s) => ({ x: sx(s.mtbf!), y: sy(s.mttr!), label: s.label })),
+)
+const trailPath = computed(() => trailPoints.value.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' '))
+
+// ---- 提示 ----
+const tip = ref<string | null>(null)
+const tipStat = computed(() => plotted.value.find((s) => s.equipment === tip.value) ?? null)
+const tipStyle = computed(() => {
+  const s = tipStat.value!
+  const x = sx(s.mtbf!)
+  const y = sy(s.mttr!)
+  const right = x > svgWidth.value / 2
+  return { top: `${Math.max(0, y - 20)}px`, left: right ? undefined : `${x + 16}px`, right: right ? `${svgWidth.value - x + 16}px` : undefined }
+})
+
+defineExpose({
+  /** 各設備的統計 */
+  stats: () => stats.value,
+  /** 象限界線 */
+  targets: () => targets.value,
+  /** 某台設備的象限 */
+  quadrant: (equipment: string) => {
+    const s = stats.value.find((x) => x.equipment === equipment)
+    return s ? quadrantOf(s) : null
+  },
+})
+</script>
+
+<style scoped>
+.rq-point {
+  cursor: pointer;
+}
+.rq-point:focus-visible .rq-ring {
+  stroke: rgb(var(--t-stroke-focus));
+  stroke-width: 2;
+}
+</style>

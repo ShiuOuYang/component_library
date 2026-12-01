@@ -198,6 +198,14 @@ const routes = [
         },
       },
       {
+        path: "components/reliability-quadrant-chart",
+        name: "ReliabilityQuadrantChartDoc",
+        component: () => import("../views/docs/ReliabilityQuadrantChartDoc.vue"),
+        meta: {
+          title: "設備可靠度象限圖",
+        },
+      },
+      {
         path: "components/cumulative-flow-chart",
         name: "CumulativeFlowChartDoc",
         component: () => import("../views/docs/CumulativeFlowChartDoc.vue"),

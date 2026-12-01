@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ReliabilityQuadrantChart 設備可靠度象限圖**（charts）：由故障紀錄算出每台設備的 MTBF（x 軸，對數）、MTTR（y 軸）與可用度，
+  以目標值（`targetMtbf` / `targetMttr`）或中位數分成四個象限：常壞又難修（優先處理）、常壞但好修（可靠度問題）、少壞但難修（維修性問題）、少壞好修；
+  點的大小是停機時間。重疊的故障紀錄合併計算、裁切到觀察期間；沒有故障的設備列在圖下方。點選或按 Enter 選取設備（`v-model:selected`），
+  給了 `periods` 時畫出各期的移動軌跡。工具函式 `reliabilityStats`、`quadrantTargets`、`reliabilityQuadrant`、`reliabilityTrail`。新增文件頁。
 - **ChptMrpGrid 物料需求計畫表**（ui）：單一料號的 MRP 時間分期展開——毛需求、預計到貨、預計在庫、淨需求、計畫收料、計畫下單。
   批量規則支援逐批、固定批量、最小批量與倍數、期間訂購量（`lotRule`），考慮安全庫存與前置時間；毛需求與預計到貨可直接修改
   （`v-model:gross`、`v-model:scheduled`），表格立即重算。照前置時間已來不及下單的需求標為逾期下單，下方列出下單建議。
