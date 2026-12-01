@@ -425,6 +425,7 @@ const navSections = [
           { label: 'ChptPivotTable', id: 'chpt-pivot-table' },
           { label: 'ChptOrgChart', id: 'chpt-org-chart' },
           { label: 'ChptBomTree', id: 'chpt-bom-tree' },
+          { label: 'ChptMrpGrid', id: 'chpt-mrp-grid' },
           { label: 'ChptJsonViewer', id: 'chpt-json-viewer' },
         ],
       },
