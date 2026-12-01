@@ -2449,6 +2449,29 @@ export interface ChptLocale {
     cursor: (xName: string, x: string, yName: string, y: string, z: string) => string
     legend: string
   }
+  mrp: {
+    title: string
+    empty: string
+    caption: (part: string) => string
+    onHand: string
+    safetyStock: string
+    leadTime: string
+    periods: (n: number) => string
+    lotRule: string
+    ruleLfl: string
+    ruleFixed: (qty: string) => string
+    ruleMin: (min: string, multiple: string | null) => string
+    rulePoq: (periods: number) => string
+    period: string
+    rows: { gross: string; scheduled: string; projected: string; net: string; plannedReceipt: string; plannedRelease: string }
+    cellLabel: (row: string, period: string) => string
+    pastDue: (qty: string, periods: string) => string
+    actions: string
+    noActions: string
+    action: (release: string, qty: string, receipt: string) => string
+    actionPastDue: (qty: string, receipt: string, late: number) => string
+    listSep: string
+  }
   treemap: {
     title: string
     empty: string
@@ -5219,6 +5242,29 @@ export const zhTW: ChptLocale = {
     hint: '滑過或用方向鍵移動游標查看預測值',
     cursor: (xName, x, yName, y, z) => `${xName} ${x}、${yName} ${y}：預測 ${z}`,
     legend: '預測值色階',
+  },
+  mrp: {
+    title: '物料需求計畫',
+    empty: '沒有期間資料',
+    caption: (part) => `${part} 的物料需求計畫`,
+    onHand: '期初在庫',
+    safetyStock: '安全庫存',
+    leadTime: '前置時間',
+    periods: (n) => `${n} 期`,
+    lotRule: '批量規則',
+    ruleLfl: '逐批（缺多少開多少）',
+    ruleFixed: (qty) => `固定批量 ${qty}`,
+    ruleMin: (min, multiple) => (multiple ? `最小批量 ${min}，以 ${multiple} 為倍數` : `最小批量 ${min}`),
+    rulePoq: (periods) => `期間訂購量（一次開 ${periods} 期）`,
+    period: '期間',
+    rows: { gross: '毛需求', scheduled: '預計到貨', projected: '預計在庫', net: '淨需求', plannedReceipt: '計畫收料', plannedRelease: '計畫下單' },
+    cellLabel: (row, period) => `${period} ${row}`,
+    pastDue: (qty, periods) => `照前置時間已經來不及下單：${periods} 的需求共 ${qty}，需要催料或趕工`,
+    actions: '下單建議',
+    noActions: '在庫與預計到貨足夠，不需要下單',
+    action: (release, qty, receipt) => `${release} 下單 ${qty}（${receipt} 收料）`,
+    actionPastDue: (qty, receipt, late) => `${receipt} 收料的 ${qty} 應該在第一期之前 ${late} 期下單——已逾期`,
+    listSep: '、',
   },
   treemap: {
     title: '矩形樹圖',

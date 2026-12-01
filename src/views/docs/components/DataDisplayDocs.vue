@@ -531,6 +531,45 @@
       <ApiTable of="ChptBomTree" title="方法（ref）" :rows="bomMethods" />
     </section>
 
+    <!-- ============ ChptMrpGrid ============ -->
+    <section id="chpt-mrp-grid" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMrpGrid 物料需求計畫表</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>單一料號的 MRP 時間分期展開（BOM 展開後每個料號一張）。橫軸是期間，依序算出毛需求、預計到貨、預計在庫、淨需求、
+        計畫收料與計畫下單——淨需求依<strong>批量規則</strong>（逐批、固定批量、最小批量與倍數、期間訂購量）開成計畫訂單，再依前置時間往前推到下單期。
+        毛需求與預計到貨可以直接改（例如供應商延後到貨），表格立即重算；照前置時間已經來不及下單的需求會標成<strong>逾期下單</strong>，提醒催料或趕工。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMrpGrid, mrpExplode } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptSegmented v-model="mrpRuleKey" :options="mrpRuleOptions" size="sm" aria-label="批量規則" />
+      </div>
+      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+        <ChptMrpGrid
+          v-model:gross="mrpGross"
+          v-model:scheduled="mrpScheduled"
+          :periods="mrpPeriods"
+          :on-hand="180"
+          :safety-stock="50"
+          :lead-time="2"
+          :lot-rule="mrpRule"
+          part-no="PCB-220A"
+          description="主機板（4 層）"
+          unit="片"
+        />
+      </div>
+      <ChptCodeBlock class="mt-6" :code="mrpSample" />
+      <ApiTable of="ChptMrpGrid" title="Props" :rows="mrpProps" />
+      <ApiTable of="-" title="LotRule 與 mrpExplode" :rows="mrpFns" />
+      <ApiTable of="ChptMrpGrid" title="Events" :rows="mrpEvents" />
+      <ApiTable of="ChptMrpGrid" title="方法（ref）" :rows="mrpMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>這是單一料號、單一層的計算：多層 BOM 要把上層的計畫下單（乘以用量）當成下層的毛需求，再逐層展開。
+        產能、多來源、替代料都沒有考慮。
+      </p>
+    </section>
+
     <!-- ============ ChptJsonViewer ============ -->
     <section id="chpt-json-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptJsonViewer JSON 檢視器</h2>
@@ -589,6 +628,7 @@ import {
   ChptRecipeEditor,
   ChptPivotTable,
   ChptBomTree,
+  ChptMrpGrid,
   ChptOrgChart,
   orgFromFlat,
   ChptJsonViewer,
@@ -1322,6 +1362,54 @@ const bomMethods = [
   { name: 'exportCsv()', type: '() => void', desc: '下載全部展開的攤平表（階、料號、用量、需求、庫存、缺料）' },
   { name: 'parts', type: 'BomPartNeed[]', desc: '各採購件的需求、庫存、缺料' },
 ]
+// ---- ChptMrpGrid ----
+const mrpPeriods = ['W49', 'W50', 'W51', 'W52', 'W01', 'W02', 'W03', 'W04']
+const mrpGross = ref([150, 80, 200, 120, 0, 260, 140, 90])
+const mrpScheduled = ref([0, 100, 0, 0, 0, 0, 0, 0])
+const mrpRuleKey = ref('min')
+const mrpRuleOptions = [
+  { label: '逐批', value: 'lfl' },
+  { label: '固定 250', value: 'fixed' },
+  { label: '最小 200、倍數 50', value: 'min' },
+  { label: '一次 2 期', value: 'poq' },
+]
+const mrpRule = computed(() =>
+  ({ lfl: { kind: 'lfl' }, fixed: { kind: 'fixed', qty: 250 }, min: { kind: 'min', min: 200, multiple: 50 }, poq: { kind: 'poq', periods: 2 } })[mrpRuleKey.value],
+)
+const mrpSample = `<ChptMrpGrid
+  v-model:gross="gross"            // 各期毛需求
+  v-model:scheduled="scheduled"    // 各期預計到貨（已下單）
+  :periods="['W49', 'W50', …]"
+  :on-hand="180"
+  :safety-stock="50"
+  :lead-time="2"
+  :lot-rule="{ kind: 'min', min: 200, multiple: 50 }"
+  part-no="PCB-220A"
+/>`
+const mrpProps = [
+  { name: 'periods', type: 'string[]', def: '—', desc: '期間' },
+  { name: 'gross', type: 'number[]', def: '—', desc: '毛需求（v-model:gross）' },
+  { name: 'scheduled', type: 'number[]', def: '[]', desc: '預計到貨（v-model:scheduled）' },
+  { name: 'onHand', type: 'number', def: '0', desc: '期初在庫' },
+  { name: 'safetyStock', type: 'number', def: '0', desc: '安全庫存' },
+  { name: 'leadTime', type: 'number', def: '1', desc: '前置時間（期）' },
+  { name: 'lotRule', type: 'LotRule', def: "{ kind: 'lfl' }", desc: '批量規則' },
+  { name: 'partNo / description', type: 'string', def: '—', desc: '料號與說明' },
+  { name: 'unit', type: 'string', def: "''", desc: '數量單位' },
+  { name: 'editable', type: "Array<'gross' | 'scheduled'>", def: "['gross', 'scheduled']", desc: '可以直接修改的列' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有期間時的文字' },
+]
+const mrpFns = [
+  { name: 'LotRule', type: "{ kind: 'lfl' } | { kind: 'fixed', qty } | { kind: 'min', min, multiple? } | { kind: 'poq', periods }", def: '—', desc: '逐批、固定批量、最小批量與倍數、期間訂購量' },
+  { name: 'mrpExplode(input)', type: '→ { rows, actions, pastDueQty }', def: '—', desc: 'rows 是每期的六列數字；actions 是計畫訂單（下單期、收料期、數量、是否逾期）' },
+]
+const mrpEvents = [
+  { name: 'update:gross', params: '(gross)', desc: '修改毛需求' },
+  { name: 'update:scheduled', params: '(scheduled)', desc: '修改預計到貨' },
+]
+const mrpMethods = [{ name: 'result()', type: '() => MrpResult', desc: '目前的展開結果' }]
+
 // ---- ChptRecipeEditor ----
 const recipeParams = [
   { key: 'z1', label: '第 1 溫區', group: '溫區', unit: '°C', min: 100, max: 200, step: 1, tolerance: 3 },
