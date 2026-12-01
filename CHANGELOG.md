@@ -46,6 +46,10 @@
   展開一支量具看校驗紀錄（as-found / as-left、證書編號）並登錄新結果（`v-model:gauges`、`record` 事件）。
   **超差影響評估**：as-found 超差時，依使用紀錄（`usage`）列出從上一次合格校驗以來用這支量具量過的批號。手機寬度只留編號、名稱與狀態。
   工具函式 `calibrationStatus`、`daysUntilDue`、`impactedLots`、`recordCalibration`、`sortGauges`。表單文件新增一節。
+- **ChptToolLife 刀具 / 模具壽命**（ui）：每把刀具（模具）一張卡，已用次數對比壽命上限的進度條（含警戒線）、狀態（正常 / 警戒 / 超過壽命）、
+  剩餘次數與依每小時用量推算的剩餘時間；可篩選需要注意的、依剩餘壽命 / 工站 / 名稱排序。`lockExpired` 時超過壽命的標示鎖定（`isLocked(id)`）。
+  換刀時選原因、填備註，用量歸零並寫入紀錄（`v-model:tools`、`replace` 事件）；紀錄統計平均實際壽命與提早換刀次數。
+  工具函式 `toolStatus`、`remainingUses`、`remainingHours`、`lifeStats`、`replaceTool`、`sortTools`。佈局與流程文件新增一節。
 - **ChptNcrDisposition 不合格品處置（MRB）**（ui）：把一張 NCR 的不良數分配到重工、報廢、特採、退供應商、全檢挑選，合計必須剛好等於不良數，
   還差或超過多少會直接標出，可以一鍵把剩下的數量填進某一項。特採必填理由、退供應商必填供應商（或用單頭的預設供應商）。
   即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可向供應商求償的金額，並依處置方式與金額門檻（`rules`）列出需要的簽核角色；
