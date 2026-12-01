@@ -2487,6 +2487,29 @@ export interface ChptLocale {
     metricLine: (label: string, value: string) => string
     ariaLabel: (title: string, path: string, n: number, total: string) => string
   }
+  smed: {
+    title: string
+    empty: string
+    unit: string
+    downtime: string
+    reduction: (pct: string) => string
+    increase: (pct: string) => string
+    totalWork: string
+    internalShare: string
+    downtimeLabel: (d: string) => string
+    chartLabel: (title: string, downtime: string) => string
+    axis: (unit: string) => string
+    crew: (n: number) => string
+    internal: string
+    external: string
+    fixed: string
+    hint: string
+    duration: (v: string, unit: string) => string
+    itemLabel: (name: string, type: string, duration: string, crew: string, action: string) => string
+    toExternal: string
+    toInternal: string
+    toggled: (name: string, type: string, downtime: string) => string
+  }
   attrAgreement: {
     title: string
     empty: string
@@ -5302,6 +5325,29 @@ export const zhTW: ChptLocale = {
     valueShare: (v, share) => `${v}（${share}）`,
     metricLine: (label, v) => `${label}：${v}`,
     ariaLabel: (title, path, n, total) => `${title}：${path}，${n} 項，合計 ${total}。數值見下方資料表`,
+  },
+  smed: {
+    title: '換線時間分析',
+    empty: '沒有換線作業',
+    unit: '分',
+    downtime: '停機時間',
+    reduction: (pct) => `縮短 ${pct}`,
+    increase: (pct) => `增加 ${pct}`,
+    totalWork: '總作業時間',
+    internalShare: '內部作業比例',
+    downtimeLabel: (d) => `停機 ${d}`,
+    chartLabel: (title, downtime) => `${title}：停機 ${downtime}`,
+    axis: (unit) => `時間（${unit}，0 = 停機開始）`,
+    crew: (n) => `人員 ${n}`,
+    internal: '內部作業（要停機）',
+    external: '外部作業（不停機）',
+    fixed: '無法轉成外部',
+    hint: '點選或按 Enter 在內部 / 外部之間切換',
+    duration: (v, unit) => `${v} ${unit}`,
+    itemLabel: (name, type, duration, crew, action) => `${name}，${type}，${duration}，${crew}${action ? `。${action}` : ''}`,
+    toExternal: '按 Enter 轉成外部作業',
+    toInternal: '按 Enter 改回內部作業',
+    toggled: (name, type, downtime) => `${name} 改為${type}，停機時間 ${downtime}`,
   },
   attrAgreement: {
     title: '屬性一致性分析',
