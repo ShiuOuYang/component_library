@@ -124,6 +124,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { periodLoads, suggestLoadMoves, summarizeLoad, type CapacityMap, type LoadItem, type LoadMove, type PeriodLoad } from './utils/capacityLoad'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
+import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 
 /**
  * CapacityLoadChart —— 產能負荷圖
@@ -186,9 +187,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
-const SEG =
-  'h-7 px-2.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus bg-surface-primary text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 const centers = computed(() => props.workCenters ?? [...new Set(props.items.map((i) => i.workCenter))])
 const innerWc = ref<string | null>(null)

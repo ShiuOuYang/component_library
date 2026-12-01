@@ -1,7 +1,8 @@
 # Vue 3 企業級組件庫（CHPT Theme）
 
 一套以**設計 token 單一真實來源**驅動的 Vue 3 + TypeScript 組件庫，
-涵蓋表單、資料表格、反饋、浮層、導覽、圖表（D3）、領域檢視器與 Excel 元件。
+涵蓋表單、資料表格、反饋、浮層、導覽、圖表（D3）、領域檢視器與 Excel 元件，
+以及製造現場、品質、物料與生產計畫專用的元件（約 140 個 UI 元件、50 個圖表）。
 
 - 品牌主色：`primary` ＝ 藍（600 `#2563EB`）
 - 語意色：`success`＝綠、`danger`＝紅、`warning`＝黃、`info`＝青
@@ -73,14 +74,15 @@ import { ChptExcelEditor } from '@/components/library/excel'
 
 ```
 src/components/library/          正式組件庫入口
-  ui/index.js        通用 UI（Chpt*：表單/資料/反饋/浮層/導覽）
-  charts/index.js    D3 圖表（雙軸/柏拉圖/熱力/分面…）
-  charts/composables/  圖表專用的 D3 composable（scales / brush / facet layout）
-  viewer/index.js    領域檢視器（Gerber / PCB）
-  excel/index.js     Excel 編輯/匯出/匯入
-  shared/            跨群共用：types/ui.types.ts、useToast、useDarkMode、
-                     useModalManager、useOptionalRouter
-  index.js           正式公開 API（canonical 元件 + composables）
+  ui/index.ts        通用 UI（Chpt*：表單/資料/反饋/浮層/導覽）與製造現場元件
+  charts/index.ts    D3 圖表（雙軸/柏拉圖/SPC/產能/流程/探索分析…）
+  charts/utils/      圖表的純計算函式（Cpk、GR&R、產能平準化…），可單獨匯入測試
+  charts/composables/  圖表專用的 D3 composable（scales / brush / facet layout / autoResize）
+  viewer/index.ts    領域檢視器（Gerber / PCB）
+  excel/index.ts     Excel 編輯/匯出/匯入
+  shared/            跨群共用：語系（locale.ts）、設定（config.ts）、composables，
+                     以及 UI 元件的純計算模組（揀料、途程、AQL、FMEA…）
+  index.ts           正式公開 API（canonical 元件 + composables）
 
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
 src/styles/          全域樣式（base / components / index）
@@ -91,19 +93,16 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 ## 尚未實作的元件
 
-以下元件曾經在 router 裡掛著指向「開發中」佔位頁的路由，其中四個連側欄入口
-都沒有，是只能手打 URL 才到得了的孤兒路由。已全部移除 ——
-**元件真的做出來之後再把路由加回來**（`npm run check:docs` 會擋下佔位頁復活）。
-
 | 元件 | 群別 | 備註 |
 |---|---|---|
-| 圓餅圖 / 環圈圖 | charts | |
-| 儀表板（Gauge） | charts | |
-| 甘特圖 | charts | 與 app 端的 `/gantt` 路由無關 |
 | Legend 圖例 | charts | 目前各圖表各自畫圖例，尚未抽成共用元件 |
 
-新增時請一併補上：`library/charts/` 的實作、`charts/index.js` 的匯出、
-`views/docs/` 的文件頁、`router/index.js` 的路由、`DocLayout.vue` 的側欄項目。
+圓餅圖、儀表板（Gauge）、甘特圖原本列在這裡，現在都已實作（`PieChart`、`GaugeChart`、`GanttChart`）。
+曾經指向「開發中」佔位頁的路由已全部移除 —— **元件真的做出來之後再加路由**（`npm run check:docs` 會擋下佔位頁復活）。
+
+新增元件時請一併補上：實作（`library/ui/` 或 `library/charts/`，計算邏輯放 `shared/` 或 `charts/utils/`）、
+`index.ts` 的匯出、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
+`DocLayout.vue` 的側欄項目、測試，以及 CHANGELOG。
 
 ### 不屬於組件庫的整頁應用
 
@@ -169,30 +168,34 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | 目錄 | 內容 |
 |---|---|
 | `tests/regression/` | **每個 case 對應一個實際存在過的 bug** |
-| `tests/shared/` | composables：useDarkMode / useOverlay / useToast / useModalManager / useOptionalRouter / warnDeprecated |
+| `tests/shared/` | composables 與 UI 元件的純計算模組 |
 | `tests/ui/` | UI 元件 |
+| `tests/charts/` | 圖表元件與 `charts/utils/` 的計算函式 |
+| `tests/excel/`、`tests/viewer/` | Excel（含公式引擎）與檢視器 |
 | `tests/design/` | 設計令牌與 tokensPlugin 產出的 CSS 變數 |
+| `tests/build/` | 公開 API 的匯出清單與型別、無副作用匯入、樣式來源 |
+| `tests/api/` | app 端的 API 設定（不屬於組件庫） |
 
 > ⚠️ 本專案的 Vite 是 5.x，所以 Vitest 必須留在 **2.x**
 > （Vitest 3+ 起 peer 要求 Vite 6+）。升 Vitest 前要先升 Vite。
 
 ### 覆蓋率現況
 
-整體 **約 21%** —— 這個數字偏低是因為 40 多個元件還沒有測試把平均拉下來，
-不是已測部分測得淺。已測的部分：
+2026-12 的數字（`npm run test:coverage`，約 280 個測試檔、3800 多個測試）：
 
-| 範圍 | 覆蓋率 |
-|---|---|
-| `library/shared/**`（composables） | 98% |
-| `src/design/**`（設計令牌） | 93% |
-| `ChptButton` / `ChptToast` | 100% |
-| `ChptDrawer` | 95% |
-| `ChptTable` | 76% |
-| `ChptModal` | 65% |
+| 範圍 | 敘述 | 分支 |
+|---|---|---|
+| 整體 | 98.4% | 92.6% |
+| `library/ui/` | 98.7% | 91.2% |
+| `library/charts/` | 98.4% | 91.0% |
+| `library/charts/utils/`（純計算） | 99.9% | 97.7% |
+| `library/shared/` | 99.9% | 96.9% |
+| `library/excel/formula/`（公式引擎） | 99.1% | 94.9% |
+| `src/design/`（設計令牌） | 93.6% | 88.9% |
 
-`vitest.config.js` 的門檻設在**目前水準**而不是理想值，目的是讓覆蓋率只能往上，
-而不是掛一個現在就過不了的數字讓 CI 永遠紅燈。`shared/` 與 `design/` 的門檻
-另外拉高（90%），避免已經測透的部分退步。
+`vitest.config.js` 的門檻設在「目前水準減兩三點」而不是理想值：目的是讓覆蓋率只能往上，
+又不會因為一次小重構就讓 CI 變紅。`shared/`、`design/`、公式引擎等已測透的部分另外掛獨立門檻，
+避免整體平均掩護局部退步。覆蓋率明顯上升後，記得把門檻跟著往上調。
 
 ### 為什麼優先寫回歸測試
 

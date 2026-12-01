@@ -279,7 +279,6 @@ const getSeriesColor = (key) => {
 
 // === 事件處理 ===
 const handleClick = (event) => {
-  console.log('Clicked:', event);
   alert(`點擊了: ${JSON.stringify(event.data?.data || event.data, null, 2)}`);
 };
 

@@ -208,7 +208,7 @@ const emit = defineEmits<{
 
 const hintId = `${useId()}-hint`
 const containerRef = ref<HTMLElement | null>(null)
-const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 const data = computed(() =>
   buildMekko(props.data, { sortColumns: props.sortColumns, sortSegments: props.sortSegments, maxSegments: props.maxSegments, otherLabel: t.value.other })

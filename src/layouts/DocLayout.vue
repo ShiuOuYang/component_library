@@ -798,6 +798,29 @@ watch(
   { immediate: true }
 );
 
+/**
+ * 網址帶 #錨點（分享的連結、首頁卡片）：捲到該段落。
+ * 捲動容器是 <main> 而不是 window，router 的 scrollBehavior 管不到，所以在這裡處理；
+ * 頁面元件是延遲載入的，段落可能還沒出現，短暫重試幾次。
+ */
+watch(
+  () => route.fullPath,
+  () => {
+    const id = route.hash ? decodeURIComponent(route.hash.slice(1)) : '';
+    if (!id) return;
+    let tries = 0;
+    const scroll = () => {
+      const el = document.getElementById(id);
+      if (el) {
+        activeAnchor.value = id;
+        el.scrollIntoView({ block: 'start' });
+      } else if (++tries < 20) setTimeout(scroll, 50);
+    };
+    void nextTick(scroll);
+  },
+  { immediate: true }
+);
+
 </script>
 <style scoped>
 /* 導覽項目基礎樣式 */
