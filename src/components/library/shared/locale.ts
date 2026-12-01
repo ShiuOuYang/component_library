@@ -2271,6 +2271,34 @@ export interface ChptLocale {
     outflow: (v: string) => string
     share: (source: string, pct: string) => string
   }
+  toolLife: {
+    title: string
+    empty: string
+    noMatch: string
+    unit: string
+    status: { ok: string; warn: string; expired: string }
+    count: (status: string, n: number) => string
+    filter: string
+    filters: { all: string; attention: string }
+    sort: string
+    sorts: { remaining: string; station: string; name: string }
+    locked: string
+    usage: (name: string) => string
+    used: (used: string, life: string, unit: string, pct: string) => string
+    remaining: (n: string, unit: string, hours: string | null) => string
+    over: (n: string, unit: string) => string
+    replace: string
+    reason: string
+    reasons: string[]
+    note: string
+    cancel: string
+    confirmReplace: string
+    replaced: (name: string) => string
+    history: (n: number) => string
+    stats: (avg: string, unit: string, ratio: string, early: number, changes: number) => string
+    changedAt: (used: string, pct: string) => string
+    listSep: string
+  }
   scatter: {
     title: string
     empty: string
@@ -4920,6 +4948,34 @@ export const zhTW: ChptLocale = {
     inflow: (v) => `流入 ${v}`,
     outflow: (v) => `流出 ${v}`,
     share: (source, pct) => `佔 ${source} 流出的 ${pct}`,
+  },
+  toolLife: {
+    title: '刀具壽命',
+    empty: '沒有刀具資料',
+    noMatch: '沒有需要注意的刀具',
+    unit: '次',
+    status: { ok: '正常', warn: '警戒', expired: '超過壽命' },
+    count: (status, n) => `${status} ${n}`,
+    filter: '篩選',
+    filters: { all: '全部', attention: '需要注意' },
+    sort: '排序',
+    sorts: { remaining: '剩餘壽命', station: '工站', name: '名稱' },
+    locked: '已鎖定',
+    usage: (name) => `${name} 的用量`,
+    used: (used, life, unit, pct) => `${used} / ${life} ${unit}（${pct}）`,
+    remaining: (n, unit, hours) => (hours === null ? `剩 ${n} ${unit}` : `剩 ${n} ${unit}，約 ${hours} 小時`),
+    over: (n, unit) => `超過壽命 ${n} ${unit}`,
+    replace: '換刀',
+    reason: '換刀原因',
+    reasons: ['到壽命', '崩刃', '磨耗', '尺寸異常', '換線'],
+    note: '備註',
+    cancel: '取消',
+    confirmReplace: '確認換刀',
+    replaced: (name) => `${name} 已換刀，用量歸零`,
+    history: (n) => `換刀紀錄（${n}）`,
+    stats: (avg, unit, ratio, early, changes) => `平均實際壽命 ${avg} ${unit}（壽命的 ${ratio}），${changes} 次中有 ${early} 次提早換刀`,
+    changedAt: (used, pct) => `換下時 ${used}（${pct}）`,
+    listSep: '，',
   },
   scatter: {
     title: '散佈圖',

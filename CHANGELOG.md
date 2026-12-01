@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ChptToolLife 刀具 / 模具壽命**（ui）：每把刀具（模具）一張卡，已用次數對比壽命上限的進度條（含警戒線）、狀態（正常 / 警戒 / 超過壽命）、
+  剩餘次數與依每小時用量推算的剩餘時間；可篩選需要注意的、依剩餘壽命 / 工站 / 名稱排序。`lockExpired` 時超過壽命的標示鎖定（`isLocked(id)`）。
+  換刀時選原因、填備註，用量歸零並寫入紀錄（`v-model:tools`、`replace` 事件）；紀錄統計平均實際壽命與提早換刀次數。
+  工具函式 `toolStatus`、`remainingUses`、`remainingHours`、`lifeStats`、`replaceTool`、`sortTools`。佈局與流程文件新增一節。
 - **CumulativeFlowChart 累積流量圖**（charts）：每天各階段的件數疊成帶狀（完成在最下面），垂直距離是在製（WIP）、水平距離是交期，
   某條帶狀越來越寬就是瓶頸。上方摘要是平均 WIP、產出率、以利特爾法則估算的交期與瓶頸階段（期間內件數增加最多的階段，圖例同時標出）；
   滑過或聚焦後用 ←/→、PageUp/PageDown（一次七步）、Home/End 移動游標，圖上畫出當天的 WIP 與這天到達的件數要幾天才會全部完成。
