@@ -2359,6 +2359,36 @@ export interface ChptLocale {
     statsCaption: (title: string) => string
     ariaLabel: (title: string, n: number, x: string, y: string, fits: string[]) => string
   }
+  calibration: {
+    title: string
+    empty: string
+    noMatch: string
+    filter: string
+    all: string
+    search: string
+    searchPlaceholder: string
+    status: { overdue: string; due: string; ok: string; never: string; retired: string }
+    cols: { id: string; name: string; owner: string; last: string; due: string; status: string }
+    overdueDays: (n: number) => string
+    daysLeft: (n: number) => string
+    outOfTolerance: string
+    results: string
+    interval: (days: number) => string
+    noResults: string
+    asFound: string
+    asLeft: string
+    verdict: { pass: string; fail: string }
+    impactTitle: string
+    impactSummary: (date: string, since: string | null, lots: number) => string
+    record: string
+    date: string
+    badDate: string
+    certNo: string
+    failWarn: string
+    save: string
+    recorded: (id: string, verdict: string) => string
+    listSep: string
+  }
   probability: {
     title: string
     empty: string
@@ -5098,6 +5128,37 @@ export const zhTW: ChptLocale = {
     tipLine: (name, value) => `${name}：${value}`,
     statsCaption: (title) => `${title}的迴歸統計`,
     ariaLabel: (title, n, x, y, fits) => `${title}：${n} 個點，X 軸 ${x}、Y 軸 ${y}${fits.length ? `；${fits.join('、')}` : ''}`,
+  },
+  calibration: {
+    title: '量具校驗',
+    empty: '沒有量具資料',
+    noMatch: '沒有符合條件的量具',
+    filter: '依狀態篩選',
+    all: '全部',
+    search: '搜尋',
+    searchPlaceholder: '編號、名稱、單位',
+    status: { overdue: '逾期', due: '即將到期', ok: '正常', never: '未校驗', retired: '停用' },
+    cols: { id: '編號', name: '名稱', owner: '保管單位', last: '上次校驗', due: '下次到期', status: '狀態' },
+    overdueDays: (n) => `逾期 ${n} 天`,
+    daysLeft: (n) => (n === 0 ? '今天到期' : `剩 ${n} 天`),
+    outOfTolerance: '曾超差',
+    results: '校驗紀錄',
+    interval: (days) => `校驗週期 ${days} 天`,
+    noResults: '還沒有校驗紀錄',
+    asFound: '校驗前',
+    asLeft: '調整後',
+    verdict: { pass: '合格', fail: '超差' },
+    impactTitle: '超差影響評估',
+    impactSummary: (date, since, lots) =>
+      `${date} 校驗前超差：${since ? `自上次合格（${since}）之後` : '在此之前'}用這支量具量過 ${lots} 批，需要重新評估`,
+    record: '登錄校驗結果',
+    date: '校驗日',
+    badDate: '日期格式 YYYY-MM-DD',
+    certNo: '證書編號',
+    failWarn: '校驗前超差會列出上次合格以來量過的批號，請通知品保評估',
+    save: '登錄',
+    recorded: (id, verdict) => `已登錄 ${id} 的校驗結果：${verdict}`,
+    listSep: '，',
   },
   probability: {
     title: '機率圖',

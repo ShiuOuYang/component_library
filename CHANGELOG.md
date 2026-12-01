@@ -46,6 +46,10 @@
   再分到各時段（pitch）的格子。看板卡可以拖曳（只在同一產品內換時段）或聚焦後用 ← → 移動（`v-model`、`move` 事件），
   上方即時顯示目前順序與理想比例的最大偏差，下方是各時段張數與容量（`capacity`，超過標紅）；一鍵自動平準化。
   工具函式 `levelSequence`、`slotPlan`、`mixDeviation`、`moveHeijunkaCard`。佈局與流程文件新增一節。
+- **ChptCalibrationBoard 量具校驗**（ui）：量具清單依急迫程度排列（逾期、未校驗、即將到期、正常、停用），可依狀態篩選、搜尋編號 / 名稱 / 保管單位。
+  展開一支量具看校驗紀錄（as-found / as-left、證書編號）並登錄新結果（`v-model:gauges`、`record` 事件）。
+  **超差影響評估**：as-found 超差時，依使用紀錄（`usage`）列出從上一次合格校驗以來用這支量具量過的批號。手機寬度只留編號、名稱與狀態。
+  工具函式 `calibrationStatus`、`daysUntilDue`、`impactedLots`、`recordCalibration`、`sortGauges`。表單文件新增一節。
 - **ChptToolLife 刀具 / 模具壽命**（ui）：每把刀具（模具）一張卡，已用次數對比壽命上限的進度條（含警戒線）、狀態（正常 / 警戒 / 超過壽命）、
   剩餘次數與依每小時用量推算的剩餘時間；可篩選需要注意的、依剩餘壽命 / 工站 / 名稱排序。`lockExpired` 時超過壽命的標示鎖定（`isLocked(id)`）。
   換刀時選原因、填備註，用量歸零並寫入紀錄（`v-model:tools`、`replace` 事件）；紀錄統計平均實際壽命與提早換刀次數。
