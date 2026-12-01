@@ -36,76 +36,82 @@
     <!-- 處置明細 -->
     <ol v-if="lines.length" class="flex flex-col gap-2" :aria-label="t.lines">
       <li v-for="(l, i) in lines" :key="l.id" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3" :data-line="l.id">
-        <div class="flex flex-wrap items-end gap-2">
-          <span class="mb-1.5 inline-block size-3 shrink-0 rounded-sm" :class="TYPE_BAR[l.type]" aria-hidden="true"></span>
-          <ChptSelect
-            class="w-32"
-            size="sm"
-            :label="t.type"
-            :model-value="l.type"
-            :options="typeOptions"
-            :disabled="props.readonly"
-            full-width
-            data-type
-            @update:model-value="(v) => patch(i, { type: v as DispositionType })"
-          />
-          <ChptInputNumber
-            class="w-28"
-            size="sm"
-            :label="t.qty"
-            :model-value="l.qty"
-            :min="0"
-            :step="1"
-            :precision="0"
-            :readonly="props.readonly"
-            :error-text="lineIssue(l.id, 'badQty') ? t.badQty : undefined"
-            full-width
-            data-qty
-            @update:model-value="(v) => patch(i, { qty: v ?? 0 })"
-          />
-          <ChptInputNumber
-            v-if="l.type === 'rework' || l.type === 'sort'"
-            class="w-32"
-            size="sm"
-            :label="t.costPerUnit"
-            :model-value="l.costPerUnit ?? null"
-            :min="0"
-            :readonly="props.readonly"
-            full-width
-            data-cost-per-unit
-            @update:model-value="(v) => patch(i, { costPerUnit: v ?? undefined })"
-          />
-          <ChptInput
-            v-if="l.type === 'rtv'"
-            class="w-40"
-            size="sm"
-            :label="t.supplier"
-            :model-value="l.supplier ?? ''"
-            :placeholder="props.ncr.supplier"
-            :readonly="props.readonly"
-            :error-text="lineIssue(l.id, 'needSupplier') ? t.needSupplier : undefined"
-            full-width
-            data-supplier
-            @update:model-value="(v) => patch(i, { supplier: String(v) })"
-          />
-          <ChptInput
-            class="min-w-40 flex-1"
-            size="sm"
-            :label="l.type === 'uai' ? t.reason : t.note"
-            :model-value="l.note ?? ''"
-            :readonly="props.readonly"
-            :error-text="lineIssue(l.id, 'needNote') ? t.needNote : undefined"
-            full-width
-            data-note
-            @update:model-value="(v) => patch(i, { note: String(v) })"
-          />
-        </div>
-        <div v-if="!props.readonly" class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-block size-3 shrink-0 rounded-sm" :class="TYPE_BAR[l.type]" aria-hidden="true"></span>
+          <span class="text-xs font-semibold text-content-primary">{{ t.lineTitle(i + 1, t.types[l.type]) }}</span>
           <span class="text-xs tabular-nums text-content-secondary" data-line-cost>{{ lineCostText(l) }}</span>
-          <ChptButton v-if="check.remaining > 0" class="ml-auto" size="xs" color="secondary" is-outline icon="vertical_align_bottom" data-fill @click="fill(i)">
-            {{ t.fillRemaining(num(check.remaining)) }}
-          </ChptButton>
-          <ChptButton :class="{ 'ml-auto': check.remaining <= 0 }" size="xs" color="danger" is-outline icon="delete" :aria-label="t.remove(i + 1)" data-remove @click="remove(i)" />
+          <template v-if="!props.readonly">
+            <ChptButton v-if="check.remaining > 0" class="ml-auto" size="xs" color="secondary" is-outline icon="vertical_align_bottom" data-fill @click="fill(i)">
+              {{ t.fillRemaining(num(check.remaining)) }}
+            </ChptButton>
+            <ChptButton :class="check.remaining <= 0 ? 'ml-auto' : ''" size="xs" color="danger" is-outline icon="delete" :aria-label="t.remove(i + 1)" data-remove @click="remove(i)" />
+          </template>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-start">
+          <div class="sm:w-36">
+            <ChptSelect
+              size="sm"
+              :label="t.type"
+              :model-value="l.type"
+              :options="typeOptions"
+              :disabled="props.readonly"
+              full-width
+              data-type
+              @update:model-value="(v) => patch(i, { type: v as DispositionType })"
+            />
+          </div>
+          <div class="sm:w-32">
+            <ChptInputNumber
+              size="sm"
+              :label="t.qty"
+              :model-value="l.qty"
+              :min="0"
+              :step="1"
+              :precision="0"
+              :readonly="props.readonly"
+              :error-text="lineIssue(l.id, 'badQty') ? t.badQty : undefined"
+              full-width
+              data-qty
+              @update:model-value="(v) => patch(i, { qty: v ?? 0 })"
+            />
+          </div>
+          <div v-if="l.type === 'rework' || l.type === 'sort'" class="sm:w-36">
+            <ChptInputNumber
+              size="sm"
+              :label="t.costPerUnit"
+              :model-value="l.costPerUnit ?? null"
+              :min="0"
+              :readonly="props.readonly"
+              full-width
+              data-cost-per-unit
+              @update:model-value="(v) => patch(i, { costPerUnit: v ?? undefined })"
+            />
+          </div>
+          <div v-if="l.type === 'rtv'" class="sm:w-44">
+            <ChptInput
+              size="sm"
+              :label="t.supplier"
+              :model-value="l.supplier ?? ''"
+              :placeholder="props.ncr.supplier"
+              :readonly="props.readonly"
+              :error-text="lineIssue(l.id, 'needSupplier') ? t.needSupplier : undefined"
+              full-width
+              data-supplier
+              @update:model-value="(v) => patch(i, { supplier: String(v) })"
+            />
+          </div>
+          <div class="col-span-2 sm:min-w-48 sm:flex-1">
+            <ChptInput
+              size="sm"
+              :label="l.type === 'uai' ? t.reason : t.note"
+              :model-value="l.note ?? ''"
+              :readonly="props.readonly"
+              :error-text="lineIssue(l.id, 'needNote') ? t.needNote : undefined"
+              full-width
+              data-note
+              @update:model-value="(v) => patch(i, { note: String(v) })"
+            />
+          </div>
         </div>
       </li>
     </ol>
