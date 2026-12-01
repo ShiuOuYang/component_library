@@ -216,7 +216,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // ---- 資料與模型 ----
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? NaN : Number(v))

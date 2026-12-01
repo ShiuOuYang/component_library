@@ -221,7 +221,7 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 // 高度由列數決定，只跟著容器寬度（height 不會用到）
-const { effectiveWidth } = useAutoResize(containerRef, props as unknown as { width: number; height: number; autoResize: boolean; debounceDelay: number }, (s) => emit('chart-resize', s))
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // ---- 資料 ----
 const rows = computed(() => horizonRows(props.series, props.baseline))

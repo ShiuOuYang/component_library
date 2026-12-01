@@ -36,12 +36,13 @@ export default mergeConfig(
          * ⚠️ 整體門檻原本是 64 / 79 / 61 / 64（當年被沒有測試的元件拉低時定的），
          *    補完測試後實際已到 94 / 87 / 88.5 / 94 —— 門檻沒跟上，覆蓋率掉 30 點 CI 也不會擋。
          *    2026-10 調到現況減 2～3 點。之後覆蓋率明顯上升時，記得再把門檻往上調。
+         *    2026-12 實際 98.4 / 92.6 / 97.3 / 98.4，門檻跟著調到 96 / 90 / 95 / 96。
          */
         thresholds: {
-          statements: 92,
-          branches: 85,
-          functions: 86,
-          lines: 92,
+          statements: 96,
+          branches: 90,
+          functions: 95,
+          lines: 96,
 
           // 已測透的部分：各自訂門檻，不讓整體平均掩護退步
           'src/components/library/shared/**': {
