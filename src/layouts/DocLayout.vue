@@ -627,6 +627,10 @@ const navSections = [
         anchors: [{ label: '測試站塞車', id: 'factory' }, { label: '起算階段', id: 'ecn' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/smed-chart', icon: '⏱️', label: '換線時間分析',
+        anchors: [{ label: '射出機換模', id: 'molding' }, { label: '多人並行', id: 'crew' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/dumbbell-chart', icon: '🏋️', label: '啞鈴圖 / 斜率圖',
         anchors: [{ label: '改善前後', id: 'kaizen' }, { label: '斜率圖', id: 'slope' }, { label: 'API', id: 'api' }],
       },
