@@ -428,6 +428,37 @@
       </p>
     </section>
 
+    <!-- ============ ChptNcrDisposition ============ -->
+    <section id="chpt-ncr-disposition" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNcrDisposition 不合格品處置（MRB）</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>不合格品審查（MRB）決定一批不良品怎麼處理。不良數要分配到<strong>重工、報廢、特採、退供應商、全檢挑選</strong>，
+        合計必須剛好等於不良數——還差多少或多分配了多少會直接標出來，一鍵把剩下的數量填進某一項。
+        下方即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可以向供應商求償的金額，
+        並依處置方式與金額門檻列出需要的簽核角色（例如特採要客戶同意、損失超過 5 萬要廠長）。分配正確才能送出，送出的內容可以直接交給 ChptApprovalFlow。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNcrDisposition, validateDisposition, requiredApprovers } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptSwitch v-model="ncrReadonly" size="sm" label="唯讀" />
+        <ChptButton size="sm" color="secondary" is-outline icon="restart_alt" @click="resetNcr">重設範例</ChptButton>
+      </div>
+      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+        <ChptNcrDisposition v-model="ncrLines" :ncr="ncrInfo" currency="TWD" :readonly="ncrReadonly" @submit="(p) => (ncrLog = `已送出：${p.lines.length} 項處置，總損失 ${p.cost.total.toLocaleString()}，簽核 ${p.approvers.map((a) => a.role).join('、')}`)" />
+        <p v-if="ncrLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ ncrLog }}</p>
+      </div>
+      <ChptCodeBlock class="mt-6" :code="ncrSample" />
+      <ApiTable of="ChptNcrDisposition" title="Props" :rows="ncrProps" />
+      <ApiTable of="-" title="NcrInfo / DispositionLine / 計算函式" :rows="ncrDataRows" />
+      <ApiTable of="ChptNcrDisposition" title="Events" :rows="ncrEvents" />
+      <ApiTable of="ChptNcrDisposition" title="方法（ref）" :rows="ncrMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>全檢挑選只算挑選這一步的成本；挑出來的不良要再開一張 NCR 處置。特採不計損失，但一定要填理由。
+        角色是代碼（<code>qa</code>、<code>customer</code>、<code>plantManager</code>…），顯示名稱由語系提供，也可以用 <code>role-labels</code> 改成公司內的職稱。
+      </p>
+    </section>
+
     <!-- ============ ChptQueryBuilder ============ -->
     <section id="chpt-query-builder" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQueryBuilder 條件建構器</h2>
@@ -698,6 +729,7 @@ import {
   ChptWorkInstruction,
   ChptAqlSampling,
   Chpt8DReport,
+  ChptNcrDisposition,
   ChptQueryBuilder,
   ChptCronInput,
   evaluateQuery,
@@ -1637,6 +1669,53 @@ const eightDEvents = [
 const eightDSlots = [
   { name: 'd4', params: '{ report }', desc: 'D4 根本原因下方的額外內容（例如魚骨圖）' },
 ]
+// ---- ChptNcrDisposition ----
+const ncrInfo = { no: 'NCR-2612-014', part: 'HSG-220 鋁殼', lot: 'L2611-08', ngQty: 120, unitCost: 380, supplier: '宏達壓鑄', description: '外殼側面壓鑄氣孔，CNC 後外露；客戶外觀規格不允收。' }
+const ncrInitial = () => [
+  { id: 'n1', type: 'rework', qty: 70, costPerUnit: 45, note: '補土後重新噴砂' },
+  { id: 'n2', type: 'scrap', qty: 25, note: '氣孔在密封面' },
+]
+const ncrLines = ref(ncrInitial())
+const ncrReadonly = ref(false)
+const ncrLog = ref('')
+const resetNcr = () => {
+  ncrLines.value = ncrInitial()
+  ncrLog.value = ''
+}
+const ncrSample = `<ChptNcrDisposition
+  v-model="lines"        // [{ id, type: 'rework' | 'scrap' | 'uai' | 'rtv' | 'sort', qty, costPerUnit?, supplier?, note? }]
+  :ncr="{ no: 'NCR-2612-014', part: 'HSG-220', ngQty: 120, unitCost: 380, supplier: '宏達壓鑄' }"
+  currency="TWD"
+  :rules="{ approvers: { uai: ['qa', 'customer'], scrap: ['qa'] }, costApprovals: [{ threshold: 50000, roles: ['plantManager'] }] }"
+  @submit="({ lines, cost, approvers }) => api.createMrb(lines, approvers)"
+/>`
+const ncrProps = [
+  { name: 'ncr', type: 'NcrInfo', def: '—', desc: 'NCR 單頭：單號、料號、批號、不良數、單位成本、預設供應商、說明' },
+  { name: 'modelValue', type: 'DispositionLine[]', def: '[]', desc: '處置明細（v-model）' },
+  { name: 'types', type: 'DispositionType[]', def: '全部', desc: '可以選的處置方式與順序' },
+  { name: 'rules', type: 'DispositionRules', def: 'DEFAULT_DISPOSITION_RULES', desc: '各處置需要的簽核角色、損失金額門檻' },
+  { name: 'roleLabels', type: 'Record<角色, string>', def: '{}', desc: '角色的顯示名稱（沒給時用語系）' },
+  { name: 'currency', type: 'string', def: '—', desc: '幣別（ISO 4217，例如 TWD）；不給時只顯示數字' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '唯讀：不能編輯、不能送出' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'submitText', type: 'string', def: '語系', desc: '送出按鈕文字' },
+]
+const ncrDataRows = [
+  { name: 'DispositionLine', type: '{ id, type, qty, costPerUnit?, supplier?, note? }', def: '—', desc: 'costPerUnit 給重工 / 挑選用；退供應商要有 supplier（或單頭的 supplier）；特採要有 note' },
+  { name: 'validateDisposition(ncr, lines)', type: '→ { allocated, remaining, issues, ok }', def: '—', desc: '數量分配與每一行的檢查（under / over / badQty / needNote / needSupplier / empty）' },
+  { name: 'dispositionCost(ncr, lines)', type: '→ { byType, total, recoverable, qtyByType }', def: '—', desc: '各處置的損失、總損失、可向供應商求償的金額' },
+  { name: 'requiredApprovers(lines, cost, rules?)', type: '→ RequiredApprover[]', def: '—', desc: '需要的簽核角色與原因（哪些處置、達到的金額門檻）' },
+]
+const ncrEvents = [
+  { name: 'update:modelValue', params: '(lines)', desc: '處置明細變更' },
+  { name: 'submit', params: '({ ncr, lines, cost, approvers })', desc: '分配正確時按送出' },
+]
+const ncrMethods = [
+  { name: 'check()', type: '() => DispositionCheck', desc: '分配檢查' },
+  { name: 'cost()', type: '() => DispositionCost', desc: '損失金額' },
+  { name: 'approvers()', type: '() => RequiredApprover[]', desc: '需要的簽核角色' },
+]
+
 const eightDMethods = [
   { name: 'goTo(key)', type: '(key: EightDStepKey) => Promise<void>', desc: '切換步驟並把焦點移到標題' },
   { name: 'complete()', type: '() => boolean', desc: '標記目前步驟完成；必填沒填齊時回傳 false 並列出缺少的欄位' },

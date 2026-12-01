@@ -46,6 +46,10 @@
   剩餘次數與依每小時用量推算的剩餘時間；可篩選需要注意的、依剩餘壽命 / 工站 / 名稱排序。`lockExpired` 時超過壽命的標示鎖定（`isLocked(id)`）。
   換刀時選原因、填備註，用量歸零並寫入紀錄（`v-model:tools`、`replace` 事件）；紀錄統計平均實際壽命與提早換刀次數。
   工具函式 `toolStatus`、`remainingUses`、`remainingHours`、`lifeStats`、`replaceTool`、`sortTools`。佈局與流程文件新增一節。
+- **ChptNcrDisposition 不合格品處置（MRB）**（ui）：把一張 NCR 的不良數分配到重工、報廢、特採、退供應商、全檢挑選，合計必須剛好等於不良數，
+  還差或超過多少會直接標出，可以一鍵把剩下的數量填進某一項。特採必填理由、退供應商必填供應商（或用單頭的預設供應商）。
+  即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可向供應商求償的金額，並依處置方式與金額門檻（`rules`）列出需要的簽核角色；
+  分配正確才能送出（`submit`）。工具函式 `validateDisposition`、`dispositionCost`、`requiredApprovers`。表單文件新增一節。
 - **CumulativeFlowChart 累積流量圖**（charts）：每天各階段的件數疊成帶狀（完成在最下面），垂直距離是在製（WIP）、水平距離是交期，
   某條帶狀越來越寬就是瓶頸。上方摘要是平均 WIP、產出率、以利特爾法則估算的交期與瓶頸階段（期間內件數增加最多的階段，圖例同時標出）；
   滑過或聚焦後用 ←/→、PageUp/PageDown（一次七步）、Home/End 移動游標，圖上畫出當天的 WIP 與這天到達的件數要幾天才會全部完成。
