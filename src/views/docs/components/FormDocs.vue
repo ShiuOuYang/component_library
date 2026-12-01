@@ -459,6 +459,33 @@
       </p>
     </section>
 
+    <!-- ============ ChptCalibrationBoard ============ -->
+    <section id="chpt-calibration-board" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCalibrationBoard 量具校驗</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>量具（卡尺、分厘卡、塊規、扭力扳手…）的校驗管理。清單依急迫程度排列：逾期、從未校驗、即將到期（預設 30 天內）、正常、停用，
+        可依狀態篩選、用編號或保管單位搜尋。展開一支量具看校驗紀錄並登錄新結果。
+        和保養計畫（ChptPmSchedule）最大的不同是<strong>超差影響評估</strong>：校驗前（as-found）超差，代表從上一次合格校驗以來用這支量具量過的東西都可能量錯，
+        給了使用紀錄（<code>usage</code>）就會列出這段期間量過的批號，交給品保重新評估。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCalibrationBoard, impactedLots } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+        <ChptCalibrationBoard v-model:gauges="gauges" :usage="gaugeUsage" today="2026-12-01" title="品保課 量具" operator="張品保" @record="(p) => (gaugeLog = `${p.gauge.id} 登錄：${p.result.date} 校驗前${p.result.asFound === 'pass' ? '合格' : '超差'}`)" />
+        <p v-if="gaugeLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ gaugeLog }}</p>
+      </div>
+      <ChptCodeBlock class="mt-6" :code="gaugeSample" />
+      <ApiTable of="ChptCalibrationBoard" title="Props" :rows="gaugeProps" />
+      <ApiTable of="-" title="Gauge / GaugeUsage / 計算函式" :rows="gaugeDataRows" />
+      <ApiTable of="ChptCalibrationBoard" title="Events" :rows="gaugeEvents" />
+      <ApiTable of="ChptCalibrationBoard" title="方法（ref）" :rows="gaugeMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>日期一律是 <code>YYYY-MM-DD</code>，天數以日曆日計算。影響期間是「上一次調整後合格的校驗日（不含）到這次校驗日（含）」；
+        沒有任何合格紀錄時，之前所有的使用紀錄都列入。
+      </p>
+    </section>
+
     <!-- ============ ChptQueryBuilder ============ -->
     <section id="chpt-query-builder" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQueryBuilder 條件建構器</h2>
@@ -730,6 +757,7 @@ import {
   ChptAqlSampling,
   Chpt8DReport,
   ChptNcrDisposition,
+  ChptCalibrationBoard,
   ChptQueryBuilder,
   ChptCronInput,
   evaluateQuery,
@@ -1669,6 +1697,61 @@ const eightDEvents = [
 const eightDSlots = [
   { name: 'd4', params: '{ report }', desc: 'D4 根本原因下方的額外內容（例如魚骨圖）' },
 ]
+// ---- ChptCalibrationBoard ----
+const gauges = ref([
+  { id: 'CAL-0012', name: '數位卡尺 0-150', type: '卡尺', owner: 'CNC 課', interval: 180, results: [{ date: '2026-06-20', asFound: 'pass', certNo: 'C26-0612' }] },
+  { id: 'CAL-0031', name: '外徑分厘卡 25-50', type: '分厘卡', owner: 'CNC 課', interval: 365, results: [
+    { date: '2026-11-20', asFound: 'fail', asLeft: 'pass', certNo: 'C26-1120', note: '零點偏 +0.006' },
+    { date: '2025-11-18', asFound: 'pass', certNo: 'C25-1118' },
+  ] },
+  { id: 'CAL-0045', name: '高度規 300', type: '高度規', owner: '品保課', interval: 365, results: [{ date: '2025-12-15', asFound: 'pass' }] },
+  { id: 'CAL-0102', name: '扭力扳手 5-25 N·m', type: '扭力扳手', owner: '組裝課', interval: 90, results: [{ date: '2026-08-10', asFound: 'pass' }] },
+  { id: 'CAL-0118', name: '塊規組 (87 件)', type: '塊規', owner: '品保課', interval: 730, results: [{ date: '2025-03-02', asFound: 'pass' }] },
+  { id: 'CAL-0150', name: '針規 φ2.00', type: '針規', owner: 'CNC 課', interval: 365 },
+  { id: 'CAL-0007', name: '游標卡尺 0-300（舊）', type: '卡尺', owner: '品保課', interval: 180, retired: true, results: [{ date: '2025-01-10', asFound: 'fail', asLeft: 'fail' }] },
+])
+const gaugeUsage = [
+  { gaugeId: 'CAL-0031', lot: 'L2601-03', date: '2026-01-14', part: 'SFT-12 軸' },
+  { gaugeId: 'CAL-0031', lot: 'L2605-11', date: '2026-05-22', part: 'SFT-12 軸', station: '出貨檢驗' },
+  { gaugeId: 'CAL-0031', lot: 'L2609-02', date: '2026-09-03', part: 'SFT-18 軸' },
+  { gaugeId: 'CAL-0031', lot: 'L2611-08', date: '2026-11-19', part: 'SFT-12 軸', station: '巡檢' },
+  { gaugeId: 'CAL-0031', lot: 'L2511-20', date: '2025-11-10', part: 'SFT-12 軸' },
+  { gaugeId: 'CAL-0012', lot: 'L2610-05', date: '2026-10-05', part: 'HSG-220' },
+]
+const gaugeLog = ref('')
+const gaugeSample = `<ChptCalibrationBoard
+  v-model:gauges="gauges"   // [{ id, name, type?, owner?, interval: 365, results?: [{ date, asFound, asLeft?, certNo? }] }]
+  :usage="usage"            // [{ gaugeId, lot, date, part?, station? }]：影響評估用
+  :due-soon-days="30"
+  @record="({ gauge, result }) => api.saveCalibration(gauge.id, result)"
+/>`
+const gaugeProps = [
+  { name: 'gauges', type: 'Gauge[]', def: '—', desc: '量具（v-model:gauges，登錄校驗時寫回）' },
+  { name: 'usage', type: 'GaugeUsage[]', def: '[]', desc: '使用紀錄，超差影響評估用' },
+  { name: 'today', type: 'string', def: '本機日期', desc: '今天 YYYY-MM-DD' },
+  { name: 'dueSoonDays', type: 'number', def: '30', desc: '幾天內到期算「即將到期」' },
+  { name: 'resultLimit', type: 'number', def: '6', desc: '每支量具顯示的紀錄筆數' },
+  { name: 'operator', type: 'string', def: '—', desc: '登錄時記錄的人員' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '不能登錄' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+]
+const gaugeDataRows = [
+  { name: 'Gauge', type: '{ id, name, type?, owner?, interval, lastCal?, results?, retired? }', def: '—', desc: 'results 最新的在前面；沒給 lastCal 時用 results 最新一筆' },
+  { name: 'CalResult', type: "{ date, asFound: 'pass' | 'fail', asLeft?, certNo?, by?, note? }", def: '—', desc: 'as-found 是校驗前、as-left 是調整後的狀態' },
+  { name: 'calibrationStatus(g, today, dueSoonDays?)', type: "→ 'overdue' | 'due' | 'ok' | 'never' | 'retired'", def: '—', desc: '到期狀態' },
+  { name: 'impactedLots(g, usage)', type: '→ CalImpact[]', def: '—', desc: '每筆 as-found 超差的影響期間（since, until）與期間內的使用紀錄' },
+  { name: 'recordCalibration(g, result)', type: '→ Gauge', def: '—', desc: '登錄結果並更新上次校驗日（不改原物件）' },
+]
+const gaugeEvents = [
+  { name: 'update:gauges', params: '(gauges)', desc: '登錄後的量具清單' },
+  { name: 'record', params: '({ gauge, result })', desc: '登錄校驗結果' },
+]
+const gaugeMethods = [
+  { name: 'summary()', type: '() => Record<CalStatus, number>', desc: '各狀態的數量' },
+  { name: 'impacts(id)', type: '(string) => CalImpact[]', desc: '某支量具的影響評估' },
+]
+
 // ---- ChptNcrDisposition ----
 const ncrInfo = { no: 'NCR-2612-014', part: 'HSG-220 鋁殼', lot: 'L2611-08', ngQty: 120, unitCost: 380, supplier: '宏達壓鑄', description: '外殼側面壓鑄氣孔，CNC 後外露；客戶外觀規格不允收。' }
 const ncrInitial = () => [
