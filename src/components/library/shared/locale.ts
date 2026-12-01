@@ -2204,6 +2204,50 @@ export interface ChptLocale {
     sep: string
     hint: string
   }
+  ncr: {
+    title: string
+    part: string
+    lot: string
+    ngQty: string
+    unitCost: string
+    types: { rework: string; scrap: string; uai: string; rtv: string; sort: string }
+    roles: Record<string, string>
+    lines: string
+    lineTitle: (n: number, type: string) => string
+    type: string
+    qty: string
+    costPerUnit: string
+    supplier: string
+    note: string
+    reason: string
+    empty: string
+    add: string
+    allocated: (done: string, total: string) => string
+    remaining: (n: string) => string
+    over: (n: string) => string
+    balanced: string
+    fillRemaining: (n: string) => string
+    remove: (n: number) => string
+    lineCost: (v: string) => string
+    lineRecoverable: (v: string) => string
+    typeQty: (type: string, qty: string) => string
+    costTitle: string
+    totalLoss: string
+    recoverable: string
+    approvers: string
+    noApprovers: string
+    overThreshold: (v: string) => string
+    badQty: string
+    needNote: string
+    needSupplier: string
+    issueEmpty: string
+    lineIssue: (n: number, msg: string) => string
+    submit: string
+    submitted: string
+    added: (type: string) => string
+    removed: (type: string) => string
+    listSep: string
+  }
   eightD: {
     title: string
     number: string
@@ -4843,6 +4887,50 @@ export const zhTW: ChptLocale = {
     residualLine: (residual, expected) => `殘差 ${residual}（預期 ${expected}）`,
     sep: '；',
     hint: '左右方向鍵換欄、上下方向鍵換類別，Enter 選取格子；點圖例標示一個類別',
+  },
+  ncr: {
+    title: '不合格品處置',
+    part: '料號',
+    lot: '批號',
+    ngQty: '不良數',
+    unitCost: '單位成本',
+    types: { rework: '重工', scrap: '報廢', uai: '特採', rtv: '退供應商', sort: '全檢挑選' },
+    roles: { production: '生產主管', qa: '品保', customer: '客戶', purchasing: '採購', plantManager: '廠長', engineering: '製程工程' },
+    lines: '處置明細',
+    lineTitle: (n, type) => `第 ${n} 項：${type}`,
+    type: '處置',
+    qty: '數量',
+    costPerUnit: '每件處理成本',
+    supplier: '供應商',
+    note: '備註',
+    reason: '特採理由',
+    empty: '還沒有處置，從下方選擇處置方式',
+    add: '新增處置',
+    allocated: (done, total) => `已分配 ${done} / ${total}`,
+    remaining: (n) => `還差 ${n} 件未分配`,
+    over: (n) => `超過不良數 ${n} 件`,
+    balanced: '數量相符',
+    fillRemaining: (n) => `剩下的 ${n} 件都給這項`,
+    remove: (n) => `刪除第 ${n} 項處置`,
+    lineCost: (v) => `損失 ${v}`,
+    lineRecoverable: (v) => `可求償 ${v}`,
+    typeQty: (type, qty) => `${type} ${qty} 件`,
+    costTitle: '損失金額',
+    totalLoss: '總損失',
+    recoverable: '可向供應商求償',
+    approvers: '需要簽核',
+    noApprovers: '選了處置方式後列出需要的簽核',
+    overThreshold: (v) => `損失達 ${v}`,
+    badQty: '數量要是正整數',
+    needNote: '特採要填理由',
+    needSupplier: '要指定供應商',
+    issueEmpty: '至少要有一項處置',
+    lineIssue: (n, msg) => `第 ${n} 項：${msg}`,
+    submit: '送出簽核',
+    submitted: '已送出簽核',
+    added: (type) => `已新增處置：${type}`,
+    removed: (type) => `已刪除處置：${type}`,
+    listSep: '、',
   },
   eightD: {
     title: '8D 報告',
