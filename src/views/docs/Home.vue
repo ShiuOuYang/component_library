@@ -13,7 +13,8 @@
 
         <p class="text-xl text-content-secondary mb-8 max-w-3xl mx-auto leading-relaxed">
           一套以<span class="font-semibold text-accent">設計 token</span>驅動的組件庫，
-          涵蓋表單、資料、反饋、浮層、佈局、圖表、檢視器與 Excel。
+          涵蓋表單、資料、反饋、浮層、佈局、圖表、檢視器與 Excel，
+          以及製造現場、品質、物料與生產計畫專用的元件。
           統一色票、圓角、動效，企業專案開箱即用。
         </p>
 
@@ -146,7 +147,14 @@ const groups = [
   { to: '/docs/components/facet-charts', icon: '🧮', title: '分面圖', badge: 'Charts', description: 'FacetedChart（同步十字線、共用圖例）/ GridFacetChart（scales: fixed / free）' },
   { to: '/docs/components/navigation', icon: '🧭', title: '導覽元件', badge: 'UI', description: 'Menu（側欄 / 頂部選單）/ Anchor（頁內目錄）/ BackTop' },
   { to: '/docs/components/layout-nav', icon: '🧱', title: '佈局與流程', badge: 'UI', description: 'Card / Collapse / Breadcrumb / Divider / TabNavigation' },
-  { to: '/docs/components/dual-axis-chart', icon: '📈', title: '圖表 Charts', badge: 'Charts', description: '雙軸組合 / 柏拉圖 / 熱力圖 / 甘特圖 / 水平長條 / 圓餅 / KPI 卡片與小圖 / 子彈圖 / 良率漏斗 / SPC 管制圖與 Cpk / 機台狀態時間軸 / 箱型圖 / 瀑布圖（D3）/ 晶圓圖 / 圖表外框與匯出' },
+  { to: '/docs/components/layout-nav#chpt-andon-board', icon: '🏭', title: '現場看板與設備', badge: '製造', description: 'AndonBoard 安東看板 / HourlyBoard 逐時產出 / EquipmentWall 設備牆 / FloorPlan 廠區配置 / AlarmCenter 警報中心 / PmSchedule 保養計畫 / DowntimeLogger 停機登錄' },
+  { to: '/docs/components/layout-nav#chpt-pick-list', icon: '📦', title: '物料與途程', badge: '製造', description: 'PickList 揀料 / FeederMap 上料防錯 / StorageMap 儲位 / RouteCard 途程卡 / LotTrace 批號追溯 / BomTree / LabelDesigner 標籤 / Barcode' },
+  { to: '/docs/components/form#chpt-checklist', icon: '✅', title: '品質與改善', badge: '製造', description: 'Checklist 點檢 / MeasurementSheet 量測記錄 / AqlSampling 抽樣 / DefectAnnotator 缺陷標註 / FmeaTable / 8D 報告 / Fishbone 魚骨圖 / AuditTrail' },
+  { to: '/docs/components/interactive#chpt-shift-roster', icon: '👥', title: '人員與協作', badge: '製造', description: 'ShiftRoster 排班 / ShiftHandover 交接班 / SkillMatrix 技能矩陣 / Scheduler 行事曆 / Kanban / ApprovalFlow 簽核 / Swimlane / CommentThread' },
+  { to: '/docs/components/dual-axis-chart', icon: '📈', title: '基礎圖表', badge: 'Charts', description: '雙軸組合 / 柏拉圖 / 熱力圖 / 水平長條 / 圓餅 / KPI 卡片與小圖 / 子彈圖 / 良率漏斗 / 箱型圖 / 瀑布圖（D3）/ 晶圓圖 / 圖表外框與匯出' },
+  { to: '/docs/components/spc-charts', icon: '📐', title: '品質統計圖表', badge: 'Charts', description: 'SPC 管制圖 / Cpk 與多特性能力總覽 / EWMA·CUSUM / 量測系統 GR&R / 屬性一致性 / 機率圖 / 多變異圖 / 實驗設計效果 / 回應曲面' },
+  { to: '/docs/components/capacity-load-chart', icon: '🏗️', title: '生產與流程圖表', badge: 'Charts', description: '甘特圖 / 產能負荷 / 累積流量 / 線平衡 / OEE 損失瀑布 / 機台狀態時間軸 / 流向圖 / 動線圖' },
+  { to: '/docs/components/scatter-chart', icon: '🔭', title: '探索分析圖表', badge: 'Charts', description: '散佈與迴歸 / 相關矩陣 / 平行座標 / 矩形樹圖 / 旭日圖 / 關係圖 / 集合交集 / 馬賽克 / 地平線 / 山脊 / 排名變化 / 啞鈴' },
   { to: '/docs/components/gerber-viewer', icon: '🔬', title: '檢視器 Viewer', badge: 'Viewer', description: 'Gerber / PCB / Schematic 領域檢視器' },
   { to: '/docs/components/excel-editor', icon: '📑', title: 'Excel', badge: 'Excel', description: '線上試算表編輯器（公式、日期、跨表參照）/ 匯出 / 匯入' },
   { to: '/docs/components/whiteboard', icon: '📝', title: 'Whiteboard', badge: 'Demo', description: '多頁白板、筆刷、幾何圖形、匯出 PNG/SVG' },
