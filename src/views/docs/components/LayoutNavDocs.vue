@@ -506,6 +506,33 @@
       <ApiTable of="ChptPmSchedule" title="方法（ref）" :rows="pmMethods" />
     </section>
 
+    <!-- ============ ChptToolLife ============ -->
+    <section id="chpt-tool-life" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToolLife 刀具 / 模具壽命</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>CNC 刀具、沖壓模具、射出模具的壽命管理。每把一張卡：已用次數對比壽命上限（灰線是警戒比例），
+        狀態分成正常、警戒、超過壽命，並用每小時用量推算還能用多久——「約 3.2 小時」比「剩 640 次」更好排換刀時間。
+        <code>lock-expired</code> 時超過壽命的刀具標示鎖定，報工端用 <code>isLocked(id)</code> 擋下。換刀時選原因，用量歸零並寫入紀錄；
+        紀錄會統計平均實際壽命與提早換刀的次數，用來檢討壽命設定或找崩刃的原因。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptToolLife, toolStatus, lifeStats } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptSwitch v-model="toolLock" size="sm" label="超過壽命時鎖定" />
+        <ChptButton size="sm" color="secondary" is-outline icon="add" @click="runTools">模擬生產 30 分鐘</ChptButton>
+      </div>
+      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+        <ChptToolLife v-model:tools="tools" title="CNC-05 刀具" :lock-expired="toolLock" operator="林育誠" @replace="(p) => (toolLog = `${p.tool.name} 換刀：換下時 ${p.change.used} 次，${p.change.reason ?? '未填原因'}`)" />
+        <p v-if="toolLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ toolLog }}</p>
+      </div>
+      <ChptCodeBlock class="mt-6" :code="toolSample" />
+      <ApiTable of="ChptToolLife" title="Props" :rows="toolProps" />
+      <ApiTable of="-" title="ToolItem 與計算函式" :rows="toolDataRows" />
+      <ApiTable of="ChptToolLife" title="Events" :rows="toolEvents" />
+      <ApiTable of="ChptToolLife" title="方法（ref）" :rows="toolMethods" />
+    </section>
+
     <!-- ============ ChptRouteCard ============ -->
     <section id="chpt-route-card" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRouteCard 製程途程卡</h2>
@@ -626,6 +653,7 @@ import {
   ChptHourlyBoard,
   buildHourlySlots,
   ChptPmSchedule,
+  ChptToolLife,
   ChptRouteCard,
   ChptApprovalFlow,
   ChptSwimlane,
@@ -1139,6 +1167,60 @@ const pmMethods = [
   { name: 'complete(planId, input?)', type: '(string, { date?, usage?, by?, note?, result? }) => PmRecord | null', desc: '登錄完成；日期在未來、早於上一次或用量倒退時回傳 null' },
   { name: 'states()', type: '() => PmPlanState[]', desc: '各項目目前的狀態' },
   { name: 'compliance()', type: '() => PmCompliance', desc: '準時達成率' },
+]
+
+// ---- ChptToolLife ----
+const toolHoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString()
+const tools = ref([
+  { id: 't1', name: 'T01 φ10 端銑刀', station: '粗加工', used: 1820, life: 2000, ratePerHour: 120, history: [
+    { at: toolHoursAgo(20), used: 2000, reason: '到壽命', by: '林育誠' }, { at: toolHoursAgo(38), used: 1450, reason: '崩刃', by: '王建宏' }, { at: toolHoursAgo(55), used: 2000, reason: '到壽命' },
+  ] },
+  { id: 't2', name: 'T02 φ6 鑽頭', station: '鑽孔', used: 3100, life: 3000, ratePerHour: 200, history: [{ at: toolHoursAgo(16), used: 3000, reason: '到壽命' }] },
+  { id: 't3', name: 'T03 M6 絲攻', station: '攻牙', used: 820, life: 2500, ratePerHour: 200 },
+  { id: 't4', name: 'T04 面銑刀片', station: '粗加工', used: 410, life: 600, ratePerHour: 40, warnAt: 0.6, history: [{ at: toolHoursAgo(15), used: 380, reason: '磨耗，尺寸偏大' }] },
+  { id: 't5', name: 'T05 φ4 球刀', station: '精加工', used: 150, life: 1200, ratePerHour: 60 },
+  { id: 'm1', name: '壓鑄模 HSG-220', station: '壓鑄機 3', used: 78200, life: 80000 },
+])
+const toolLock = ref(true)
+const toolLog = ref('')
+const runTools = () => {
+  tools.value = tools.value.map((t) => ({ ...t, used: t.used + Math.round((t.ratePerHour ?? 300) / 2) }))
+}
+const toolSample = `<ChptToolLife
+  v-model:tools="tools"   // [{ id, name, station?, used, life, warnAt?, ratePerHour?, history? }]
+  :warn-at="0.85"
+  lock-expired
+  :operator="user.name"
+  @replace="({ tool, change }) => api.logToolChange(tool.id, change)"
+/>`
+const toolProps = [
+  { name: 'tools', type: 'ToolItem[]', def: '—', desc: '刀具（v-model:tools，換刀時寫回）' },
+  { name: 'warnAt', type: 'number', def: '0.85', desc: '預設警戒比例（個別刀具可用 warnAt 覆寫）' },
+  { name: 'unit', type: 'string', def: '語系（次）', desc: '用量單位' },
+  { name: 'reasons', type: 'string[]', def: '語系', desc: '換刀原因選項' },
+  { name: 'lockExpired', type: 'boolean', def: 'false', desc: '超過壽命的刀具標示鎖定' },
+  { name: 'operator', type: 'string', def: '—', desc: '換刀時記錄的人員' },
+  { name: 'now', type: 'string', def: '現在', desc: '換刀時間（ISO）' },
+  { name: 'historyLimit', type: 'number', def: '5', desc: '每把刀具顯示的紀錄筆數' },
+  { name: 'defaultSort', type: "'remaining' | 'station' | 'name'", def: "'remaining'", desc: '初始排序' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '不能換刀' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+]
+const toolDataRows = [
+  { name: 'ToolItem', type: '{ id, name, station?, used, life, warnAt?, ratePerHour?, history? }', def: '—', desc: 'history 是換刀紀錄 { at, used, reason?, by? }，最新的在前面' },
+  { name: 'toolStatus(tool, warnAt?)', type: "→ 'ok' | 'warn' | 'expired'", def: '—', desc: '依用量比例判斷狀態' },
+  { name: 'remainingUses / remainingHours(tool)', type: '→ number / number | null', def: '—', desc: '剩餘次數、依每小時用量推算的剩餘時間' },
+  { name: 'lifeStats(tool, warnAt?)', type: '→ { changes, avgActual, avgRatio, early }', def: '—', desc: '換刀紀錄的平均實際壽命與提早換刀次數' },
+  { name: 'replaceTool(tool, change)', type: '→ ToolItem', def: '—', desc: '寫入紀錄並歸零（不改原物件）' },
+]
+const toolEvents = [
+  { name: 'update:tools', params: '(tools)', desc: '換刀後的刀具清單' },
+  { name: 'replace', params: '({ tool, change })', desc: '換刀：換之前的刀具與紀錄' },
+]
+const toolMethods = [
+  { name: 'summary()', type: '() => Record<ToolStatus, number>', desc: '各狀態的數量' },
+  { name: 'isLocked(id)', type: '(string) => boolean', desc: '是否鎖定（lockExpired 且超過壽命）' },
 ]
 
 // ---- ChptRouteCard ----
