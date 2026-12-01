@@ -531,6 +531,7 @@ const navSections = [
           { label: 'ChptHourlyBoard', id: 'chpt-hourly-board' },
           { label: 'ChptPmSchedule', id: 'chpt-pm-schedule' },
           { label: 'ChptToolLife', id: 'chpt-tool-life' },
+          { label: 'ChptHeijunkaBox', id: 'chpt-heijunka-box' },
           { label: 'ChptRouteCard', id: 'chpt-route-card' },
           { label: 'ChptApprovalFlow', id: 'chpt-approval-flow' },
           { label: 'ChptSwimlane', id: 'chpt-swimlane' },
