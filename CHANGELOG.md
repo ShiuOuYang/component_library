@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **EnergyLoadChart 用電負載圖**（charts）：15 分鐘需量階梯曲線，底色是時間電價時段（尖峰 / 半尖峰 / 離峰，可自訂 `tou`），
+  虛線是契約容量，超約區間打紅點、最高需量打圈。上方彙總用電量、最高需量與時間、負載率、電費、超約次數與最多超出多少，
+  以及各時段度數與電費；滑過圖面顯示該區間讀值。多天資料可切換「每日疊圖」（`v-model:view`），預設強調最高需量那天。
+  工具函式 `demandStats`、`touCost`、`overContract`、`touPeriodAt`、`splitEnergyByDay`，示意電價 `DEFAULT_TOU`。新增文件頁。
 - **AbcXyzChart ABC / XYZ 分析**（charts）：依年用金額累計占比分 ABC（預設 80% / 95%，跨過門檻的那一項仍算 A），
   依各期需求的變異係數分 XYZ（預設 CV 0.5 / 1）。左邊 3 × 3 矩陣顯示每格料號數與金額占比，點一格列出料號與建議庫存策略
   （`v-model:selected`）；右邊柏拉圖依金額排序並畫出累計占比與門檻線。門檻可直接調整（`v-model:thresholds`），寬度不足時柏拉圖換到矩陣下方。

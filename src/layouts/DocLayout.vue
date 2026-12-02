@@ -634,6 +634,10 @@ const navSections = [
         anchors: [{ label: '射出機換模', id: 'molding' }, { label: '多人並行', id: 'crew' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/energy-load-chart', icon: '⚡', label: '用電負載圖',
+        anchors: [{ label: '一週需量', id: 'week' }, { label: '單日與自訂電價', id: 'custom' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/abc-xyz-chart', icon: '🔠', label: 'ABC / XYZ 分析',
         anchors: [{ label: '備品庫存', id: 'inventory' }, { label: '門檻與唯讀', id: 'thresholds' }, { label: 'API', id: 'api' }],
       },

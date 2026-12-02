@@ -2082,6 +2082,28 @@ export interface ChptLocale {
     colCombo: string
     colDegree: string
   }
+  energyLoad: {
+    title: string
+    empty: string
+    energy: string
+    kwh: (v: string) => string
+    kw: (v: string) => string
+    maxDemand: string
+    maxAt: (kw: string, time: string) => string
+    loadFactor: string
+    cost: string
+    overContract: string
+    overSummary: (count: string, maxKw: string, excess: string) => string
+    noOver: string
+    viewLabel: string
+    views: Record<'timeline' | 'overlay', string>
+    periods: Record<string, string>
+    periodLine: (kwh: string, cost: string, share: string) => string
+    contractLabel: (kw: string) => string
+    daysLabel: string
+    readout: (time: string, kw: string, period: string) => string
+    chartLabel: (title: string, kwh: string, maxKw: string, over: string) => string
+  }
   bump: {
     title: string
     empty: string
@@ -5015,6 +5037,28 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, sets, combos) => `${title}：${sets} 個集合、${combos} 種組合`,
     colCombo: '組合',
     colDegree: '項數',
+  },
+  energyLoad: {
+    title: '用電負載',
+    empty: '沒有用電資料',
+    energy: '用電量',
+    kwh: (v) => `${v} 度`,
+    kw: (v) => `${v} kW`,
+    maxDemand: '最高需量',
+    maxAt: (kw, time) => `${kw}（${time}）`,
+    loadFactor: '負載率',
+    cost: '電費',
+    overContract: '超約',
+    overSummary: (count, maxKw, excess) => `${count} 個區間，最高 ${maxKw}（超出 ${excess}）`,
+    noOver: '沒有超約',
+    viewLabel: '檢視方式',
+    views: { timeline: '時間軸', overlay: '每日疊圖' },
+    periods: { peak: '尖峰', mid: '半尖峰', off: '離峰' },
+    periodLine: (kwh, cost, share) => `${kwh}（${share}）· ${cost}`,
+    contractLabel: (kw) => `契約容量 ${kw}`,
+    daysLabel: '選擇要強調的日期',
+    readout: (time, kw, period) => `${time} · ${kw}${period ? ` · ${period}` : ''}`,
+    chartLabel: (title, kwh, maxKw, over) => `${title}：用電 ${kwh}，最高需量 ${maxKw}，超約 ${over} 個區間`,
   },
   bump: {
     title: '排名變化圖',
