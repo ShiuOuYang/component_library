@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ReliabilityGrowthChart 可靠度成長圖**（charts）：Crow-AMSAA 模型 N(t) = λt^β，log-log 座標畫累積故障數與擬合線，
+  β < 1 表示可靠度在成長。可標上改善點（`v-model:changePoints`，點圖面、輸入框加入，表格裡移除），前後分段以最大概似法各自估計 β、λ
+  （分段用絕對時間的冪律 NHPP）。彙總故障數、累積時間、目前 β 與趨勢、瞬時 / 累積 MTBF；給 `mtbfTarget` 時用最後一段推估達成時間並畫出延伸線。
+  工具函式 `crowAmsaa`、`crowExpected`、`instantMtbf`、`timeToMtbf`、`growthSegments`。新增文件頁。
 - **EnergyLoadChart 用電負載圖**（charts）：15 分鐘需量階梯曲線，底色是時間電價時段（尖峰 / 半尖峰 / 離峰，可自訂 `tou`），
   虛線是契約容量，超約區間打紅點、最高需量打圈。上方彙總用電量、最高需量與時間、負載率、電費、超約次數與最多超出多少，
   以及各時段度數與電費；滑過圖面顯示該區間讀值。多天資料可切換「每日疊圖」（`v-model:view`），預設強調最高需量那天。

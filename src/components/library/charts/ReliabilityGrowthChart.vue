@@ -1,0 +1,268 @@
+<template>
+  <div ref="containerRef" class="reliability-growth-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <dl v-if="times.length" class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.failures }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ num(times.length) }}</dd></div>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.testTime }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(endT) }}</dd></div>
+        <div class="flex gap-1">
+          <dt class="text-content-secondary">{{ t.beta }}</dt>
+          <dd class="font-semibold tabular-nums" :style="{ color: current ? trendColor(current.beta) : undefined }" data-beta>{{ current ? t.betaValue(fix(current.beta), trendText(current.beta)) : '—' }}</dd>
+        </div>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.instMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary" data-inst-mtbf>{{ current ? hours(instantMtbf(current)) : '—' }}</dd></div>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.cumMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary" data-cum-mtbf>{{ hours(endT / times.length) }}</dd></div>
+      </dl>
+    </div>
+    <p v-if="times.length && props.mtbfTarget" class="text-xs" :style="{ color: targetInfo.color }" data-target>{{ targetInfo.text }}</p>
+
+    <p v-if="!times.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <svg v-else :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="ariaLabel" data-plot>
+      <g aria-hidden="true">
+        <line v-for="tk in xTicks" :key="`gx${tk}`" :x1="sx(tk)" :x2="sx(tk)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" />
+        <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
+        <text v-for="tk in xTicks" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+        <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+        <text :x="svgWidth - M.r" :y="props.height - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.xAxis(unitText) }}</text>
+        <text x="4" :y="M.t - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.yAxis }}</text>
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="none" :style="{ stroke: chartTheme.axis }" />
+      </g>
+
+      <!-- 改善點 -->
+      <g v-for="(c, i) in cuts" :key="`c${c}`" aria-hidden="true" data-change-mark>
+        <line :x1="sx(c)" :x2="sx(c)" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="5 3" stroke-width="1.5" :style="{ stroke: chartTheme.text }" />
+        <text :x="sx(c) + 4" :y="M.t + 12" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.changeLabel(i + 1) }}</text>
+      </g>
+
+      <!-- 擬合線 -->
+      <g aria-hidden="true">
+        <template v-for="(s, i) in segments" :key="`f${i}`">
+          <path v-if="s.fit" :d="fitPath(s, s.start || lo, s.end)" fill="none" stroke-width="2" :style="{ stroke: segColor(i) }" data-fit />
+        </template>
+        <path v-if="projection" :d="projection" fill="none" stroke-width="1.5" stroke-dasharray="4 4" :style="{ stroke: segColor(segments.length - 1) }" data-projection />
+        <g v-if="targetT !== null && targetT > endT && targetT <= hi">
+          <line :x1="sx(targetT)" :x2="sx(targetT)" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="2 3" :style="{ stroke: chartPalette.good }" />
+          <text :x="sx(targetT) - 4" :y="M.t + plotH - 6" text-anchor="end" font-size="10" font-weight="600" :style="{ fill: chartTheme.success }" data-target-mark>{{ t.targetLabel(hours(props.mtbfTarget!)) }}</text>
+        </g>
+      </g>
+
+      <!-- 故障點 -->
+      <g aria-hidden="true">
+        <circle v-for="(tm, k) in times" :key="`p${k}`" :cx="sx(tm)" :cy="sy(k + 1)" r="3.5" :style="{ fill: segColor(segIndexOf(tm)), stroke: chartTheme.surface }" stroke-width="1" data-point />
+      </g>
+
+      <rect v-if="!props.readonly" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" aria-hidden="true" data-hit @click="onPlotClick" />
+    </svg>
+
+    <!-- 區段 -->
+    <div v-if="times.length" class="overflow-x-auto">
+      <table class="w-full text-xs tabular-nums" data-segments>
+        <thead>
+          <tr class="text-left text-content-secondary">
+            <th scope="col" class="py-1 pr-3 font-medium">{{ t.colSegment }}</th>
+            <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.failures }}</th>
+            <th scope="col" class="py-1 pr-3 text-right font-medium">β</th>
+            <th scope="col" class="py-1 pr-3 text-right font-medium">λ</th>
+            <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colMtbf }}</th>
+            <th scope="col" class="py-1 pr-3 font-medium">{{ t.colTrend }}</th>
+            <th v-if="!props.readonly && cuts.length" scope="col" class="py-1 font-medium"><span class="sr-only">{{ t.colAction }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(s, i) in segments" :key="`s${i}`" class="border-t border-stroke-light text-content-primary" :data-segment="i">
+            <th scope="row" class="py-1 pr-3 text-left font-normal">
+              <span class="mr-1.5 inline-block size-2.5 rounded-full align-middle" :style="{ background: segColor(i) }" aria-hidden="true"></span>{{ t.segmentRange(hours(s.start), hours(s.end)) }}
+            </th>
+            <td class="py-1 pr-3 text-right">{{ num(s.times.length) }}</td>
+            <td class="py-1 pr-3 text-right">{{ s.fit ? fix(s.fit.beta) : '—' }}</td>
+            <td class="py-1 pr-3 text-right">{{ s.fit ? sci(s.fit.lambda) : '—' }}</td>
+            <td class="py-1 pr-3 text-right">{{ s.fit ? hours(instantMtbf(s.fit)) : '—' }}</td>
+            <td class="py-1 pr-3" :style="{ color: s.fit ? trendColor(s.fit.beta) : undefined }">{{ s.fit ? trendText(s.fit.beta) : t.tooFew }}</td>
+            <td v-if="!props.readonly && cuts.length" class="py-1 text-right">
+              <ChptButton v-if="i > 0" size="xs" color="secondary" is-outline icon="close" :aria-label="t.removeChange(i)" data-remove-change @click="removeCut(s.start)">{{ t.remove }}</ChptButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="!props.readonly && times.length" class="flex flex-wrap items-end gap-2" data-add-change>
+      <div class="w-40"><ChptInputNumber v-model="draftCut" size="sm" :label="t.changeAt(unitText)" :min="0" full-width /></div>
+      <ChptButton size="sm" color="primary" is-outline icon="add" :disabled="!canAdd(draftCut)" data-add-change-btn @click="addCut(draftCut!)">{{ t.addChange }}</ChptButton>
+      <span class="pb-2 text-xs text-content-tertiary">{{ t.hint }}</span>
+    </div>
+    <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import * as d3 from 'd3'
+import ChptButton from '../ui/ChptButton.vue'
+import ChptInputNumber from '../ui/ChptInputNumber.vue'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
+import { useLocale } from '../shared/config'
+
+/**
+ * ReliabilityGrowthChart —— 可靠度成長圖（Crow-AMSAA）
+ *
+ * log-log 座標：橫軸累積運轉時間、縱軸累積故障數，每個故障一個點，擬合線 N(t) = λt^β 的斜率就是 β（< 1 表示可靠度在成長）。
+ * 標上改善點（設計變更、對策導入）後，前後分段各自估計 β。給了目標 MTBF 時，用最後一段推估還要多久才能達到。
+ */
+export interface ReliabilityGrowthChartProps {
+  /** 各次故障發生時的累積運轉時間 */
+  failures: number[]
+  /** 觀測結束時間（定時截尾）；沒給時用最後一次故障（定數截尾） */
+  endTime?: number | null
+  /** 改善點（v-model:changePoints） */
+  changePoints?: number[]
+  /** 目標 MTBF */
+  mtbfTarget?: number | null
+  /** 時間單位（顯示用） */
+  unit?: string
+  /** 不能新增或移除改善點 */
+  readonly?: boolean
+  width?: number
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.reliabilityGrowth)
+
+const props = withDefaults(defineProps<ReliabilityGrowthChartProps>(), {
+  endTime: null,
+  changePoints: () => [],
+  mtbfTarget: null,
+  unit: undefined,
+  readonly: false,
+  width: 760,
+  height: 360,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'update:changePoints', points: number[]): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+const times = computed(() => props.failures.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b))
+const endT = computed(() => Math.max(props.endTime ?? 0, times.value.length ? times.value[times.value.length - 1] : 0))
+const segments = computed(() => growthSegments(times.value, props.changePoints, endT.value))
+const cuts = computed(() => segments.value.slice(1).map((s) => s.start))
+const current = computed(() => segments.value[segments.value.length - 1]?.fit ?? null)
+const targetT = computed(() => (current.value && props.mtbfTarget ? timeToMtbf(current.value, props.mtbfTarget) : null))
+const unitText = computed(() => props.unit ?? t.value.unit)
+
+// ---- 文字 ----
+const num = (v: number) => d3.format(',')(v)
+const fix = (v: number) => d3.format('.2f')(v)
+const sci = (v: number) => (v >= 0.01 && v < 1000 ? d3.format('.3~f')(v) : d3.format('.2~e')(v))
+const short = (v: number) => d3.format('~s')(v)
+const hours = (v: number) => t.value.hours(d3.format(',.0f')(v), unitText.value)
+const trendText = (b: number) => (b < 0.95 ? t.value.improving : b > 1.05 ? t.value.worsening : t.value.flat)
+const trendColor = (b: number) => (b < 0.95 ? chartTheme.success : b > 1.05 ? chartTheme.danger : chartTheme.textMuted)
+const segColor = (i: number) => chartPalette.categorical[i % chartPalette.categorical.length]
+const segIndexOf = (tm: number) => Math.max(0, segments.value.findIndex((s) => tm > s.start && tm <= s.end))
+const targetInfo = computed(() => {
+  const target = props.mtbfTarget!
+  const cur = current.value
+  if (!cur) return { text: t.value.targetUnknown, color: chartTheme.textMuted }
+  if (instantMtbf(cur) >= target) return { text: t.value.targetMet(hours(target)), color: chartTheme.success }
+  if (targetT.value === null) return { text: t.value.targetNever(hours(target)), color: chartTheme.danger }
+  return { text: t.value.targetAt(hours(target), hours(targetT.value), hours(targetT.value - endT.value)), color: chartTheme.text }
+})
+const ariaLabel = computed(() =>
+  t.value.chartLabel(props.title || t.value.title, num(times.value.length), hours(endT.value), current.value ? fix(current.value.beta) : '—', num(cuts.value.length)),
+)
+
+// ---- 版面 ----
+const M = { l: 48, r: 16, t: 22, b: 40 }
+const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
+const plotW = computed(() => svgWidth.value - M.l - M.r)
+const plotH = computed(() => props.height - M.t - M.b)
+const lo = computed(() => (times.value.length ? times.value[0] / 1.5 : 1))
+const hi = computed(() => {
+  // 目標時間不超過結束時間的 10 倍時一併畫進來
+  const tt = targetT.value
+  const far = tt !== null && tt > endT.value && tt <= endT.value * 10 ? tt : endT.value
+  return far * 1.15
+})
+const xScale = computed(() => d3.scaleLog().domain([lo.value, hi.value]).range([M.l, svgWidth.value - M.r]))
+const yMax = computed(() => {
+  const s = segments.value[segments.value.length - 1]
+  const atHi = s?.fit ? s.offset + crowExpected(s.fit, hi.value) : 0
+  return Math.max(times.value.length, atHi) * 1.3
+})
+const yScale = computed(() => d3.scaleLog().domain([0.8, Math.max(2, yMax.value)]).range([M.t + plotH.value, M.t]))
+const sx = (v: number) => xScale.value(v)
+const sy = (v: number) => yScale.value(v)
+/** 只留 1、2、5 × 10^k 的刻度 */
+const niceLogTicks = (scale: d3.ScaleLogarithmic<number, number>) =>
+  scale.ticks().filter((v) => {
+    const m = v / 10 ** Math.floor(Math.log10(v) + 1e-9)
+    return [1, 2, 5].some((k) => Math.abs(m - k) < 1e-6)
+  })
+const xTicks = computed(() => niceLogTicks(xScale.value))
+const yTicks = computed(() => niceLogTicks(yScale.value).filter((v) => v >= 1))
+
+const fitPath = (s: GrowthSegment, from: number, to: number) => {
+  const fit = s.fit!
+  const pts: [number, number][] = []
+  const steps = 80
+  for (let k = 0; k <= steps; k++) {
+    const tm = from * (to / from) ** (k / steps)
+    const y = s.offset + crowExpected(fit, tm)
+    // 低於縱軸下限的部分不畫（不要沿著底邊拉成平線）
+    if (y >= 0.8) pts.push([sx(tm), sy(y)])
+  }
+  return d3.line()(pts) ?? ''
+}
+const projection = computed(() => {
+  const s = segments.value[segments.value.length - 1]
+  if (!s?.fit || hi.value <= endT.value * 1.15 + 1e-9) return ''
+  return fitPath(s, endT.value, hi.value / 1.15)
+})
+
+// ---- 改善點 ----
+const draftCut = ref<number | null>(null)
+const announcement = ref('')
+const canAdd = (v: number | null) => v !== null && v > 0 && v < endT.value && !cuts.value.includes(v)
+function addCut(v: number) {
+  if (props.readonly || !canAdd(v)) return
+  const next = [...cuts.value, v].sort((a, b) => a - b)
+  emit('update:changePoints', next)
+  announcement.value = t.value.added(hours(v))
+  draftCut.value = null
+}
+function removeCut(v: number) {
+  emit(
+    'update:changePoints',
+    cuts.value.filter((c) => c !== v),
+  )
+  announcement.value = t.value.removed(hours(v))
+}
+function onPlotClick(e: MouseEvent) {
+  const rect = (e.currentTarget as SVGRectElement).getBoundingClientRect()
+  const v = xScale.value.invert(M.l + (e.clientX - rect.left))
+  // 取 2 位有效數字，方便閱讀
+  addCut(Number(v.toPrecision(2)))
+}
+
+defineExpose({
+  /** 各區段與估計結果 */
+  segments: () => segments.value,
+  /** 最後一段的估計結果 */
+  current: () => current.value,
+})
+</script>
