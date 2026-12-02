@@ -214,6 +214,14 @@ const routes = [
         },
       },
       {
+        path: "components/reliability-growth-chart",
+        name: "ReliabilityGrowthChartDoc",
+        component: () => import("../views/docs/ReliabilityGrowthChartDoc.vue"),
+        meta: {
+          title: "可靠度成長圖",
+        },
+      },
+      {
         path: "components/smed-chart",
         name: "SmedChartDoc",
         component: () => import("../views/docs/SmedChartDoc.vue"),

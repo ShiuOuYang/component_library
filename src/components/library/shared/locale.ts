@@ -2065,6 +2065,43 @@ export interface ChptLocale {
     separator: string
     hint: string
   }
+  reliabilityGrowth: {
+    title: string
+    empty: string
+    unit: string
+    hours: (v: string, unit: string) => string
+    failures: string
+    testTime: string
+    beta: string
+    betaValue: (beta: string, trend: string) => string
+    instMtbf: string
+    cumMtbf: string
+    improving: string
+    worsening: string
+    flat: string
+    tooFew: string
+    targetMet: (target: string) => string
+    targetNever: (target: string) => string
+    targetAt: (target: string, at: string, more: string) => string
+    targetUnknown: string
+    targetLabel: (target: string) => string
+    xAxis: (unit: string) => string
+    yAxis: string
+    changeLabel: (n: number) => string
+    colSegment: string
+    colMtbf: string
+    colTrend: string
+    colAction: string
+    segmentRange: (from: string, to: string) => string
+    remove: string
+    removeChange: (n: number) => string
+    changeAt: (unit: string) => string
+    addChange: string
+    hint: string
+    added: (at: string) => string
+    removed: (at: string) => string
+    chartLabel: (title: string, n: string, time: string, beta: string, changes: string) => string
+  }
   upset: {
     title: string
     empty: string
@@ -5020,6 +5057,43 @@ export const zhTW: ChptLocale = {
     colLast: '最新',
     separator: '，',
     hint: '左右方向鍵移動時間、上下方向鍵換列、Home / End 到頭尾、Esc 離開。',
+  },
+  reliabilityGrowth: {
+    title: '可靠度成長',
+    empty: '沒有故障資料',
+    unit: '小時',
+    hours: (v, unit) => `${v} ${unit}`,
+    failures: '故障數',
+    testTime: '累積時間',
+    beta: '目前 β',
+    betaValue: (beta, trend) => `${beta}（${trend}）`,
+    instMtbf: '瞬時 MTBF',
+    cumMtbf: '累積 MTBF',
+    improving: '成長中',
+    worsening: '惡化中',
+    flat: '持平',
+    tooFew: '故障太少，無法估計',
+    targetMet: (target) => `已達到目標 MTBF ${target}`,
+    targetNever: (target) => `照目前趨勢（β 接近或大於 1）達不到目標 MTBF ${target}`,
+    targetAt: (target, at, more) => `照目前趨勢，累積到 ${at} 可達目標 MTBF ${target}（還要 ${more}）`,
+    targetUnknown: '最後一段故障太少，無法推估何時達到目標',
+    targetLabel: (target) => `MTBF ${target}`,
+    xAxis: (unit) => `累積運轉時間（${unit}，對數）`,
+    yAxis: '累積故障數',
+    changeLabel: (n) => `改善 ${n}`,
+    colSegment: '區段',
+    colMtbf: '區段末瞬時 MTBF',
+    colTrend: '趨勢',
+    colAction: '操作',
+    segmentRange: (from, to) => `${from} – ${to}`,
+    remove: '移除',
+    removeChange: (n) => `移除改善點 ${n}`,
+    changeAt: (unit) => `改善點（${unit}）`,
+    addChange: '加入改善點',
+    hint: '也可以直接點圖面加入',
+    added: (at) => `已在 ${at} 加入改善點`,
+    removed: (at) => `已移除 ${at} 的改善點`,
+    chartLabel: (title, n, time, beta, changes) => `${title}：${n} 次故障，累積 ${time}，目前 β ${beta}，${changes} 個改善點`,
   },
   upset: {
     title: '集合交集圖',
