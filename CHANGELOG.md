@@ -46,6 +46,10 @@
   依各期需求的變異係數分 XYZ（預設 CV 0.5 / 1）。左邊 3 × 3 矩陣顯示每格料號數與金額占比，點一格列出料號與建議庫存策略
   （`v-model:selected`）；右邊柏拉圖依金額排序並畫出累計占比與門檻線。門檻可直接調整（`v-model:thresholds`），寬度不足時柏拉圖換到矩陣下方。
   工具函式 `abcXyz`、`abcClass`、`xyzClass`、`demandCv`、`abcItemValue`。新增文件頁。
+- **ChptSerialRange 序號區間管理**（ui）：配發給工單的序號區間（前綴 + 起訖號）對照已使用的序號，列出區間重疊、起號大於訖號、
+  重複使用、超出區間與無法解析的序號；每段一條橫條顯示已用、跳號、剩餘。號碼以數值比較（A0099 與 A00100 是 99 與 100），
+  前綴含數字（例如 MB26）時依配發區間的前綴判斷。下方可配發同前綴的下一段區間（`v-model:allocations`、`allocate` 事件）。
+  工具函式 `parseSerial`、`formatSerial`、`checkSerialRanges`、`nextSerialRange`。資料展示文件新增一節。
 - **ChptEcnCutIn 工程變更切換點**（ui）：新舊料切換時，每一處舊料（在庫、在製、在途）選處置：用完、報廢、重工、退回（`v-model:buckets`）。
   選「用完」的舊料依各期需求消耗，舊料不夠的那一期就是建議切換點；設定強制切換期（`v-model:mandatory`）時，還沒用完的舊料轉成報廢並警示。
   算出報廢、重工、退回的損失與總損失，下方表格列出各期需求、用舊料、用新料與舊料剩餘。工具函式 `cutInPlan`。資料展示文件新增一節。
