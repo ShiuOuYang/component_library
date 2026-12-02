@@ -135,7 +135,7 @@ import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
 import { csvBlob, downloadBlob, type CsvColumn } from '../charts/utils/chartExport'
 import { localDayKey } from '../shared/fmea'
-import { toTime } from '../shared/storage'
+import { toTime } from '../shared/time'
 import {
   auditFields,
   auditSnapshot,

@@ -381,22 +381,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import {
-  ChptAlert,
-  ChptTag,
-  ChptBadge,
-  useToast,
-  useNotification,
-  ChptNotificationHost,
-  ChptProgress,
-  ChptSpinner,
-  ChptEmpty,
-  ChptSkeleton,
-  ChptButton,
-  ChptCodeBlock,
-  ChptResult,
-  ChptSegmented,
-} from '@/components/library'
+import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { computed } from 'vue'
 

@@ -403,19 +403,7 @@
 
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
-import {
-  ChptTable,
-  ChptLogViewer,
-  ChptSwitch,
-  parseLogLine,
-  ChptButton,
-  ChptTag,
-  ChptFixedTable,
-  ChptPagination,
-  ChptFilter,
-  ChptFilterBar,
-  ChptCodeBlock,
-} from '@/components/library'
+import { ChptTable, ChptLogViewer, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFixedTable, ChptPagination, ChptFilter, ChptFilterBar, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
 

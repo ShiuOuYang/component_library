@@ -6,7 +6,10 @@
         <p class="text-lg text-content-secondary">
           工廠用電的帳單取決於兩件事：<strong>什麼時段用電</strong>（時間電價的尖峰、半尖峰、離峰）與<strong>最高需量</strong>（15 分鐘平均需量的最大值，超過契約容量要罰）。
           這張圖用 15 分鐘需量曲線疊上時段底色與契約容量線，標出超約區間與最高需量，並彙總用電量、負載率與各時段電費。
-          請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library</code> 匯入。
+        </p>
+        <p class="mt-3 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/EnergyLoadChart.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。
+          它帶有特定的業務假設，請複製到專案後依實際需求修改。
         </p>
       </div>
 
@@ -51,7 +54,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ChptCodeBlock, EnergyLoadChart } from '@/components/library'
+import { ChptCodeBlock } from '@/components/library'
+import { EnergyLoadChart } from '@/examples'
 import ApiTable from './components/_ApiTable.vue'
 
 // 固定亂數種子，讓範例資料每次都一樣

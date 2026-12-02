@@ -397,23 +397,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import {
-  ChptModal,
-  ChptModalDock,
-  ChptDrawer,
-  ChptPopconfirm,
-  ChptButton,
-  ChptInput,
-  ChptTextarea,
-  ChptProgress,
-  ChptTag,
-  ChptDropdown,
-  ChptPopover,
-  ChptConfirmHost,
-  useConfirm,
-  ChptCodeBlock,
-  ChptTour,
-} from '@/components/library'
+import { ChptModal, ChptModalDock, ChptDrawer, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptDropdown, ChptPopover, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptTour } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'

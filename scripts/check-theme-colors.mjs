@@ -43,6 +43,8 @@ import { join } from 'node:path'
  */
 const ROOTS = [
   { dir: 'src/components/library', scope: 'file' },
+  // 從組件庫降級的範例元件，一樣要跟著主題
+  { dir: 'src/examples', scope: 'file' },
   { dir: 'src/views/docs', scope: 'markup' },
   { dir: 'src/layouts', scope: 'markup' },
   // ⚠️ 原本只掃上面三個目錄，src/views 直接放的頁面沒人管：404 頁的標題是 text-neutral-900，

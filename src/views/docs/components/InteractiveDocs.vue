@@ -195,8 +195,8 @@
         停機中或復機後都可以選。可以<strong>補登</strong>過去的停機、修改時間與備註（檢查時間先後與重疊）。下方是本班的停機合計、各原因的比例與紀錄；
         原因設定 <code>oeeLoss</code> 後可用 <code>downtimeToOeeLosses</code> 直接換算成 OeeChart 的損失時間。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDowntimeLogger, downtimeToOeeLosses } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDowntimeLogger.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="dtReadonly" size="sm" label="唯讀（看板）" />
@@ -264,8 +264,8 @@
         標記可拖曳移動，選類型會套用到選取中的標記。座標存成 0–1 的比例，縮圖、全螢幕、列印都落在同一位置。
         鍵盤：在標註區按 <kbd class="rounded border border-stroke-default px-1 text-xs">Enter</kbd> 於中央新增，Tab 到標記後方向鍵微調（Shift 加大）、Delete 刪除。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDefectAnnotator } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDefectAnnotator.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptDefectAnnotator
@@ -383,8 +383,8 @@
         兩班之間休息不足（例如中班接隔天早班只隔 8 小時）、連續上班太多天會標 ⚠ 提醒（不阻止）。
         鍵盤：方向鍵移動、按班別快捷鍵（D / E / N / O）直接填入、Delete 清除；交換模式空白鍵拿起、上下移動、空白鍵放下。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShiftRoster } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftRoster.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptShiftRoster
@@ -416,8 +416,8 @@
         <strong>沒結案的事項會自動帶入之後的每一班</strong>，標出已經跨了幾班（越久越紅），直到某一班結案並寫下處理結果。
         每一班分成「上一班帶入」「本班新增」「本班結案」三區；簽收後那一班就鎖定，可以用 ← → 翻看之前的班次。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShiftHandover, handoverView } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftHandover.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-3">
@@ -602,8 +602,8 @@
         AP 先看嚴重度、再看發生度、最後看偵測度，嚴重度高的失效不會被低分掩蓋，兩者都顯示。
         展開一列可以編輯影響、原因、管制、特殊特性（CC / SC）、改善對策（負責人、期限、完成），以及對策完成後的<strong>重新評分</strong>。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFmeaTable, fmeaSummary } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptFmeaTable.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">fmeaSummary</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="fmeaEditable" size="sm" label="編輯模式" />
@@ -629,8 +629,8 @@
         特殊特性（CC / SC）沒有反應計畫、沒有量測方法或頻率都會標紅並列出來。
         給了 <code>fmea</code> 時（這裡接的是上一節的 FMEA），列出<strong>高風險卻還沒有管制列</strong>的失效模式，按「帶入管制列」直接加進來。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptControlPlan, validateControlPlan, fmeaCoverage } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptControlPlan.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="cpReadonly" size="sm" label="唯讀" />
@@ -651,8 +651,8 @@
         拖曳移動與改大小，會貼齊格線、其他元素與標籤中線（洋紅色參考線）。內容寫成 <code v-pre>{{lotNo}}</code> 這種欄位，預覽、列印、匯出時代入資料。
         <code>v-model</code> 是版面 JSON（存到資料庫、之後再編輯），另可下載 PNG（依標籤機 DPI）、列印（一筆資料一張）、輸出 ZPL 給 Zebra 標籤機。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLabelDesigner, labelToZpl } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLabelDesigner.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSegmented v-model="labelRecordIdx" :options="labelRecordOptions" aria-label="資料" size="xs" />
@@ -690,8 +690,8 @@
         最下列是每個技能的合格人數，低於需求（<code>required</code>）標紅；最右欄是每人合格的技能數。證照快到期（橘色圈）與已過期（紅色虛線圈）一眼看出。
         排班（ChptShiftRoster）時可以用它確認每班的人會不會做。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSkillMatrix } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSkillMatrix.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptSkillMatrix
@@ -718,8 +718,8 @@
         工站之間是<strong>庫存三角</strong>（數量與天數）與物流方式（推式、拉式超市、先進先出）。底部<strong>時間梯</strong>：庫存天數在上、週期時間在下，
         合計<strong>前置時間、加值時間與流程效率</strong>。由客戶的每日需求與可用時間算出<strong>節拍時間</strong>，週期時間超過節拍的工站標紅並顯示負荷，最慢的工站標為瓶頸。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptValueStreamMap, vsmMetrics } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptValueStreamMap.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
         <span>每日需求</span>
@@ -750,40 +750,8 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import {
-  ChptTabs,
-  useToast,
-  ChptButton,
-  ChptProgress,
-  ChptAlert,
-  ChptAvatar,
-  ChptTooltip,
-  ChptCodeBlock,
-  ChptKanban,
-  ChptDowntimeLogger,
-  downtimeToOeeLosses,
-  ChptTag,
-  ChptDefectAnnotator,
-  ChptImageCompare,
-  ChptTimeScrubber,
-  DualAxisComboChart,
-  useChartSync,
-  ChptSwitch,
-  ChptShiftRoster,
-  ChptShiftHandover,
-  ChptSkillMatrix,
-  ChptValueStreamMap,
-  ChptFishbone,
-  ChptFmeaTable,
-  ChptControlPlan,
-  ChptLabelDesigner,
-  labelToZpl,
-  fishboneOutline,
-  ChptScheduler,
-  ChptSortableList,
-  ChptCommentThread,
-  ChptSegmented,
-} from '@/components/library'
+import { ChptTabs, useToast, ChptButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptKanban, ChptTag, ChptImageCompare, ChptTimeScrubber, DualAxisComboChart, useChartSync, ChptSwitch, ChptFishbone, fishboneOutline, ChptScheduler, ChptSortableList, ChptCommentThread, ChptSegmented } from '@/components/library'
+import { ChptDowntimeLogger, downtimeToOeeLosses, ChptDefectAnnotator, ChptShiftRoster, ChptShiftHandover, ChptSkillMatrix, ChptValueStreamMap, ChptFmeaTable, ChptControlPlan, ChptLabelDesigner, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 // ---- ShiftRoster ----

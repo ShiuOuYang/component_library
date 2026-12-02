@@ -227,8 +227,8 @@
         狀態改變時卡片閃一下外框，變成停機時以 aria-live 念出。鍵盤：整面牆一個 Tab 停駐點，方向鍵在卡片間移動。
         狀態名稱與 StateTimeline 相同，同一份 MES 資料可以兩邊共用。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEquipmentWall } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptEquipmentWall.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -261,8 +261,8 @@
         座標用自己的單位（這裡是公尺）。Ctrl + 滾輪或兩指縮放、拖曳平移；點機台看明細；圖例可只突顯某個狀態。
         鍵盤：Tab 進入後方向鍵依位置移動（移到畫面外會自動平移）、Enter 看明細、+ / − / 0 縮放。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFloorPlan } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptFloorPlan.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptFloorPlan :items="placedMachines" :plan-width="60" :plan-height="32" :zones="floorZones" :height="380" label="二廠 1F 配置圖" />
@@ -286,8 +286,8 @@
         未確認的嚴重警報色條閃動（系統設定減少動態效果時不閃），新警報以 aria-live 念出；開啟 <code>sound</code> 時有未確認的嚴重 / 重要警報就定時響，可靜音。
         鍵盤：↑↓ 在警報間移動、A 確認、S 暫停、E 升級、Enter 展開說明。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAlarmCenter } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptAlarmCenter.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -320,8 +320,8 @@
         （<code>thresholds</code>，分鐘；這裡為了示範設成很短）。呼叫、回應、完成都在卡片上操作；「電視模式」字更大，另有全螢幕按鈕。
         ChptAlarmCenter 是設備自己報的警報；安東是人按的呼叫，兩者可以並用。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAndonBoard } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptAndonBoard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -356,8 +356,8 @@
         站位圖顯示每個站位裝的料盤、剩餘數量（低於 <code>lowQty</code> 為低料、0 為用完）與估計還能生產幾片（<code>perBoard</code>）；
         數量由父層依生產扣減。上料紀錄（含錯料）用 <code>v-model:log</code> 保存，可匯出 CSV。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFeederMap } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptFeederMap.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -391,8 +391,8 @@
         <strong>料號不在單上、超過需求、已經揀完</strong>都會擋下並說明，掃到替代料時先詢問。清單可依儲位自然排序（A-2 在 A-10 前面，揀料動線最短）並隱藏已完成，
         給了庫存數會標出缺料。可撤銷上一筆。掃描框沿用 <code>ChptScanInput</code>（掃描槍、手動輸入都可以）。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPickList, applyPickScan } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptPickList.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <p class="mb-3 text-xs text-content-secondary">
@@ -416,8 +416,8 @@
         搜尋料號 / 品名 / 批號 / 儲位會標出位置（可接掃描槍用 <code>locate()</code>）。點儲位看明細；拖曳庫存（或整格）到別的儲位、
         或按「移動」再點目的儲位即可移庫，會檢查停用與容量。快到期（<code>warnDays</code>）與已過期的庫存會標示。方向鍵在同一個料架裡移動。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStorageMap } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptStorageMap.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -451,8 +451,8 @@
         落後的時段要選原因（<code>reasons</code>），沒填的會標出來。上方是目前應做、實際、差異、達成率，以及照目前效率的班別預估。
         目前時段高亮、未來時段淡化；計畫可以用 <code>buildHourlySlots</code> 依班別、休息與產能算出來。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHourlyBoard, buildHourlySlots } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptHourlyBoard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -482,8 +482,8 @@
         或兩者先到者排程；下次到期從最近一次完成起算。「依設備」列出逾期 / 即將到期 / 正常，現場按「完成保養」登錄日期、用量讀值、執行人與結果，
         展開紀錄可看每次是否準時；「月曆」顯示當月預定與已完成的保養（只依用量的項目給 <code>usagePerDay</code> 就能推估日期）。上方是準時達成率。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPmSchedule, pmCompliance } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptPmSchedule.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -515,8 +515,8 @@
         <code>lock-expired</code> 時超過壽命的刀具標示鎖定，報工端用 <code>isLocked(id)</code> 擋下。換刀時選原因，用量歸零並寫入紀錄；
         紀錄會統計平均實際壽命與提早換刀的次數，用來檢討壽命設定或找崩刃的原因。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptToolLife, toolStatus, lifeStats } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptToolLife.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="toolLock" size="sm" label="超過壽命時鎖定" />
@@ -541,8 +541,8 @@
         而不是先做完 A 再做 B（大批量生產讓後工程的用料一下子很多、一下子沒有）。卡片依序分到各時段（pitch），
         可以拖曳或聚焦後用 ← → 移到相鄰時段；上方即時顯示與理想比例的最大偏差，下方是各時段張數與容量。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHeijunkaBox, levelSequence } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptHeijunkaBox.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptButton size="sm" color="secondary" is-outline icon="shuffle" @click="hjBatch">改成大批量排法（對照）</ChptButton>
@@ -569,8 +569,8 @@
         進度條綠色是良品、紅色是不良，目前在做的站會標出來。上方是完成數、累計良率（1 − 累計不良 ÷ 投入）、直通率 RTY（各站良率相乘，比只看最後良率更能看出哪裡在流失）、不良與在製。
         有在製的站可以直接報工，數量超過可報工數會擋下；報工比投入還多（資料錯誤）會警示。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRouteCard, summarizeRoute } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptRouteCard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -602,8 +602,8 @@
         超過 <code>slaHours</code> 標示逾時。簽核人可以<strong>委託</strong>給別人代理。輪到 <code>operator</code>（或他是代理人）時，
         該關卡下方出現簽核區：意見、同意、退回（退回要寫原因）、委託。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptApprovalFlow } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptApprovalFlow.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-3">
@@ -660,34 +660,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import {
-  ChptCard,
-  ChptCollapse,
-  ChptBreadcrumb,
-  ChptSteps,
-  ChptDivider,
-  ChptButton,
-  ChptTag,
-  ChptCodeBlock,
-  ChptDashboardGrid,
-  ChptSwitch,
-  ChptEquipmentWall,
-  ChptFloorPlan,
-  ChptAlarmCenter,
-  ChptAndonBoard,
-  ChptFeederMap,
-  ChptPickList,
-  ChptStorageMap,
-  ChptHourlyBoard,
-  buildHourlySlots,
-  ChptPmSchedule,
-  ChptToolLife,
-  ChptHeijunkaBox,
-  ChptRouteCard,
-  ChptApprovalFlow,
-  ChptSwimlane,
-  ChptSegmented,
-} from '@/components/library'
+import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptDashboardGrid, ChptSwitch, ChptSwimlane, ChptSegmented } from '@/components/library'
+import { ChptEquipmentWall, ChptFloorPlan, ChptAlarmCenter, ChptAndonBoard, ChptFeederMap, ChptPickList, ChptStorageMap, ChptHourlyBoard, buildHourlySlots, ChptPmSchedule, ChptToolLife, ChptHeijunkaBox, ChptRouteCard, ChptApprovalFlow } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 // ---- ChptEquipmentWall ----

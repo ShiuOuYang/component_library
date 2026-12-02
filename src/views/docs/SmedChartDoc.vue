@@ -7,7 +7,10 @@
           SMED（快速換線）的第一步是把換線作業分成<strong>內部作業</strong>（機台要停下來才能做）與<strong>外部作業</strong>（機台還在生產時就能先做或之後再做）。
           每位人員一列時間軸，紅底是停機期間；點一下作業就在內部 / 外部之間切換，立即看到停機時間縮短多少。
           多人並行時，停機時間取決於最忙的那個人。
-          請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library</code> 匯入。
+        </p>
+        <p class="mt-3 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/SmedChart.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。
+          它帶有特定的業務假設，請複製到專案後依實際需求修改。
         </p>
       </div>
 
@@ -56,7 +59,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ChptButton, ChptCodeBlock, SmedChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock } from '@/components/library'
+import { SmedChart } from '@/examples'
 import ApiTable from './components/_ApiTable.vue'
 
 const baseline = [

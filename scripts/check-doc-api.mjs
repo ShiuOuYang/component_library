@@ -45,7 +45,9 @@ function walk(dir, ext) {
 
 // ===== 元件實際的 API =====
 
-const componentFiles = new Map(walk(LIB, '.vue').map((f) => [basename(f, '.vue'), f]))
+// 範例元件（src/examples，從組件庫降級的業務畫面）也有文件 API 表，一併檢查
+const EXAMPLES = 'src/examples'
+const componentFiles = new Map([...walk(LIB, '.vue'), ...walk(EXAMPLES, '.vue')].map((f) => [basename(f, '.vue'), f]))
 const apiCache = new Map()
 
 /** 物件或陣列常值的鍵：{ a: …, 'b-c': … } → [a, b-c]；['a', 'b'] → [a, b] */

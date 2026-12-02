@@ -10,6 +10,19 @@
 
 ### ⚠️ 破壞性變更
 
+- **39 個業務流程元件降級為範例，移出組件庫**：它們綁定特定公司的欄位、判定規則與流程，作為共用元件只會不斷加 props 去遷就，
+  使用端最後仍要複製後大改。現在改放在 `src/examples`（計算函式在 `src/examples/utils`），文件站照樣展示並標「（範例）」，
+  用法是複製到專案後修改；`@/components/library` 不再匯出它們與其計算函式、型別，相關語系群組也從 `ChptLocale` 移除
+  （範例的文字只有繁中，在 `src/examples/locale.ts`）。
+  - ui：Chpt8DReport、ChptNcrDisposition、ChptControlPlan、ChptFmeaTable、ChptAqlSampling、ChptMeasurementSheet、ChptCalibrationBoard、
+    ChptMrpGrid、ChptHeijunkaBox、ChptEcnCutIn、ChptSerialRange、ChptPickList、ChptRouteCard、ChptFeederMap、ChptPmSchedule、ChptToolLife、
+    ChptDowntimeLogger、ChptRecipeEditor、ChptShiftHandover、ChptShiftRoster、ChptSkillMatrix、ChptChecklist、ChptWorkInstruction、
+    ChptSupplierScorecard、ChptAndonBoard、ChptHourlyBoard、ChptAlarmCenter、ChptEquipmentWall、ChptStorageMap、ChptFloorPlan、
+    ChptLotTrace、ChptValueStreamMap、ChptBomTree、ChptApprovalFlow、ChptLabelDesigner、ChptDefectAnnotator
+  - charts：CapacityLoadChart、SmedChart、EnergyLoadChart
+  - 仍留在組件庫的通用計算：AQL 抽樣（`aqlNormalPlan`、`aqlVerdict`…）、MRP（`mrpExplode`）、FMEA（`fmeaRpn`、`fmeaActionPriority`…）；
+    `fitTransform` / `zoomAt` / `clampPan` / `ViewTransform` 改由 `shared/viewTransform` 提供（匯出名稱不變）
+  - 已經複製到其他專案的版本不受影響，只是之後不會再從這裡同步更新
 - **移除舊的非 Chpt 元件與 `@/components/common` 入口**：`CodeBlock`、`CommonTable`、`CommonTooltip`、`DraggableModal`、
   `FilterBar`、`FilterDropdown`、`FilterSelect`、`TagFilterDropdown`、`HeaderLogoutButton`、`ModalDock`、`PageSwitcher`、
   `Pagination`、`PaginationControls`、`SimpleDarkModeToggle`、`TabNavigation`，別名 `FixedTable`、`ExcelEditor`、
