@@ -2679,6 +2679,29 @@ export interface ChptLocale {
     pair: (x: string, y: string) => string
     closePair: string
   }
+  ecnCutIn: {
+    title: string
+    to: string
+    oldStock: (part: string) => string
+    cols: { location: string; kind: string; qty: string; action: string; period: string }
+    kinds: { stock: string; wip: string; transit: string }
+    actions: { useUp: string; scrap: string; rework: string; return: string }
+    actionFor: (location: string) => string
+    mandatory: string
+    noMandatory: string
+    cutIn: string
+    noCutIn: string
+    forced: string
+    useUp: string
+    carryOver: string
+    leftover: string
+    costs: { scrap: string; rework: string; return: string; total: string }
+    leftoverWarn: (qty: string, period: string) => string
+    timeline: string
+    cutInMarker: string
+    rows: { demand: string; oldUsed: string; newUsed: string; oldLeft: string }
+    changed: (location: string, action: string) => string
+  }
   lineBalance: {
     title: string
     empty: string
@@ -5564,6 +5587,29 @@ export const zhTW: ChptLocale = {
     cell: (a, b, r, n, p, sig) => `${a} 與 ${b}：r = ${r}，n = ${n}，p ${String(p).startsWith('<') ? p : `= ${p}`}${sig ? '' : '（不顯著）'}`,
     pair: (x, y) => `${y} 對 ${x}`,
     closePair: '關閉',
+  },
+  ecnCutIn: {
+    title: '工程變更切換',
+    to: '改為',
+    oldStock: (part) => `舊料 ${part} 處置`,
+    cols: { location: '庫位 / 製程', kind: '類型', qty: '數量', action: '處置', period: '期間' },
+    kinds: { stock: '在庫', wip: '在製', transit: '在途' },
+    actions: { useUp: '用完', scrap: '報廢', rework: '重工', return: '退回' },
+    actionFor: (location) => `${location} 的處置`,
+    mandatory: '強制切換期',
+    noMandatory: '沒有（用完再切）',
+    cutIn: '切換點',
+    noCutIn: '期間內舊料都夠用',
+    forced: '（強制）',
+    useUp: '用完的舊料',
+    carryOver: '期間後繼續使用',
+    leftover: '用不完轉報廢',
+    costs: { scrap: '報廢損失', rework: '重工成本', return: '退回損失', total: '總損失' },
+    leftoverWarn: (qty, period) => `${period} 強制切換時還有 ${qty} 舊料用不完，會轉成報廢；可以考慮提前減少舊料進貨或改為重工。`,
+    timeline: '各期新舊料使用',
+    cutInMarker: '切換',
+    rows: { demand: '需求', oldUsed: '用舊料', newUsed: '用新料', oldLeft: '舊料剩餘' },
+    changed: (location, action) => `${location} 改為${action}`,
   },
   lineBalance: {
     title: '線平衡圖',

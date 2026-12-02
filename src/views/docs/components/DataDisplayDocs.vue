@@ -531,6 +531,38 @@
       <ApiTable of="ChptBomTree" title="方法（ref）" :rows="bomMethods" />
     </section>
 
+    <!-- ============ ChptEcnCutIn ============ -->
+    <section id="chpt-ecn-cut-in" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEcnCutIn 工程變更切換點</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>工程變更（ECN）把舊料換成新料時，決定舊料怎麼處理、什麼時候開始用新料。每一處舊料（在庫、在製、在途）
+        選處置：用完、報廢、重工、退回。選「用完」的舊料依各期需求消耗，<strong>舊料不夠的那一期就是建議切換點</strong>；
+        客戶或法規要求某一期起一定要用新料時，設定強制切換期，還沒用完的舊料轉成報廢，損失一目了然。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEcnCutIn, cutInPlan } from '@/components/library'</code>
+      </p>
+      <ChptEcnCutIn
+        v-model:buckets="ecnBuckets"
+        v-model:mandatory="ecnMandatory"
+        ecn-no="ECN-2612-031"
+        old-part="CAP-100UF-25V"
+        new-part="CAP-100UF-35V"
+        :periods="ecnPeriods"
+        :demand="ecnDemand"
+        :unit-cost="12"
+        :rework-cost="3"
+        :return-credit="0.6"
+        currency="TWD"
+        unit="顆"
+      />
+      <ChptCodeBlock class="mt-6" :code="ecnSample" />
+      <ApiTable of="ChptEcnCutIn" title="Props" :rows="ecnProps" />
+      <ApiTable of="-" title="StockBucket 與 cutInPlan" :rows="ecnFns" />
+      <ApiTable of="ChptEcnCutIn" title="Events" :rows="ecnEvents" />
+      <ApiTable of="ChptEcnCutIn" title="方法（ref）" :rows="ecnMethods" />
+    </section>
+
     <!-- ============ ChptMrpGrid ============ -->
     <section id="chpt-mrp-grid" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMrpGrid 物料需求計畫表</h2>
@@ -651,6 +683,7 @@ import {
   ChptRecipeEditor,
   ChptPivotTable,
   ChptBomTree,
+  ChptEcnCutIn,
   ChptMrpGrid,
   ChptSupplierScorecard,
   ChptOrgChart,
@@ -1386,6 +1419,51 @@ const bomMethods = [
   { name: 'exportCsv()', type: '() => void', desc: '下載全部展開的攤平表（階、料號、用量、需求、庫存、缺料）' },
   { name: 'parts', type: 'BomPartNeed[]', desc: '各採購件的需求、庫存、缺料' },
 ]
+// ---- ChptEcnCutIn ----
+const ecnPeriods = ['W50', 'W51', 'W52', 'W01', 'W02', 'W03', 'W04', 'W05']
+const ecnDemand = [1800, 2000, 1200, 2200, 2400, 2400, 2600, 2600]
+const ecnBuckets = ref([
+  { id: 'b1', location: '電子料倉 A-03', kind: 'stock', qty: 5200, action: 'useUp' },
+  { id: 'b2', location: 'SMT 線邊', kind: 'wip', qty: 800, action: 'useUp' },
+  { id: 'b3', location: '供應商在途', kind: 'transit', qty: 3000, action: 'useUp' },
+  { id: 'b4', location: '不良品倉', kind: 'stock', qty: 150, action: 'scrap' },
+])
+const ecnMandatory = ref('W02')
+const ecnSample = `<ChptEcnCutIn
+  v-model:buckets="buckets"       // [{ id, location, kind: 'stock' | 'wip' | 'transit', qty, action: 'useUp' | 'scrap' | 'rework' | 'return' }]
+  v-model:mandatory="mandatory"   // 強制切換期（或 null）
+  old-part="CAP-100UF-25V"
+  new-part="CAP-100UF-35V"
+  :periods="['W50', 'W51', …]"
+  :demand="[1800, 2000, …]"
+  :unit-cost="12"
+  :rework-cost="3"
+  :return-credit="0.6"
+/>`
+const ecnProps = [
+  { name: 'ecnNo', type: 'string', def: '—', desc: 'ECN 單號' },
+  { name: 'oldPart / newPart', type: 'string', def: '—', desc: '舊料與新料料號' },
+  { name: 'periods / demand', type: 'string[] / number[]', def: '—', desc: '期間與各期需求（用量）' },
+  { name: 'buckets', type: 'StockBucket[]', def: '—', desc: '舊料所在與處置（v-model:buckets）' },
+  { name: 'unitCost', type: 'number', def: '—', desc: '舊料單位成本' },
+  { name: 'reworkCost', type: 'number', def: '0', desc: '每件重工成本' },
+  { name: 'returnCredit', type: 'number', def: '0', desc: '退回可收回比例（0–1）' },
+  { name: 'mandatory', type: 'string | null', def: '—', desc: '強制切換期（v-model:mandatory）' },
+  { name: 'currency', type: 'string', def: '—', desc: '幣別（ISO 4217）' },
+  { name: 'unit', type: 'string', def: "''", desc: '數量單位' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '唯讀' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+]
+const ecnFns = [
+  { name: 'StockBucket', type: "{ id, location, qty, kind?, action }", def: '—', desc: "action：'useUp' 用完、'scrap' 報廢、'rework' 重工、'return' 退回" },
+  { name: 'cutInPlan(input)', type: '→ { rows, cutInIndex, leftover, carryOver, cost, qtyByAction }', def: '—', desc: '各期新舊料使用、切換點、轉報廢的數量與各項損失' },
+]
+const ecnEvents = [
+  { name: 'update:buckets', params: '(buckets)', desc: '改變處置' },
+  { name: 'update:mandatory', params: '(period | null)', desc: '設定強制切換期' },
+]
+const ecnMethods = [{ name: 'plan()', type: '() => CutInResult', desc: '目前的切換計畫' }]
+
 // ---- ChptMrpGrid ----
 const mrpPeriods = ['W49', 'W50', 'W51', 'W52', 'W01', 'W02', 'W03', 'W04']
 const mrpGross = ref([150, 80, 200, 120, 0, 260, 140, 90])
