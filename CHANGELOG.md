@@ -42,6 +42,10 @@
 
 ### 新增
 
+- **ChptSupplierScorecard 供應商評鑑**（ui）：品質（PPM 或批退率換算）、交期（準交率換算）、成本、服務依權重算總分，分成 A / B / C / D 級並排名；
+  顯示與上期的變化、各期總分趨勢小圖，最近兩期都在 C 級以下的標示「需要改善」。權重可即時調整（`v-model:weights`），
+  缺資料的項目不計、其餘權重依比例分配；換算範圍與分級門檻可用 `config` 調整。點供應商看各期明細。
+  工具函式 `rankSuppliers`、`supplierPeriodScore`、`supplierGradeOf`。資料展示文件新增一節。
 - **ReliabilityQuadrantChart 設備可靠度象限圖**（charts）：由故障紀錄算出每台設備的 MTBF（x 軸，對數）、MTTR（y 軸）與可用度，
   以目標值（`targetMtbf` / `targetMttr`）或中位數分成四個象限：常壞又難修（優先處理）、常壞但好修（可靠度問題）、少壞但難修（維修性問題）、少壞好修；
   點的大小是停機時間。重疊的故障紀錄合併計算、裁切到觀察期間；沒有故障的設備列在圖下方。點選或按 Enter 選取設備（`v-model:selected`），

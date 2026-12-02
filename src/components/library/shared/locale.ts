@@ -2618,6 +2618,25 @@ export interface ChptLocale {
     missing: (label: string, stops: string) => string
     noRoutes: string
   }
+  supplierScore: {
+    title: string
+    empty: string
+    period: (p: string) => string
+    gradeCount: (grade: string, n: number) => string
+    weights: string
+    keys: { quality: string; delivery: string; cost: string; service: string }
+    weightSum: (n: number) => string
+    cols: { rank: string; supplier: string; total: string; delta: string; trend: string; status: string; period: string }
+    deltaLabel: (v: string) => string
+    trend: (list: string) => string
+    needsImprovement: string
+    detailTitle: (name: string) => string
+    raw: { quality: string; delivery: string }
+    ppm: (v: string) => string
+    reject: (v: string) => string
+    legend: (a: number, b: number, c: number) => string
+    listSep: string
+  }
   correlation: {
     title: string
     empty: string
@@ -5456,6 +5475,25 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, routes, total, crossings) => `${title}：${routes} 條路線，總移動距離 ${total}，${crossings} 處交叉`,
     missing: (label, stops) => `「${label}」有不存在的站點：${stops}`,
     noRoutes: '沒有路線',
+  },
+  supplierScore: {
+    title: '供應商評鑑',
+    empty: '沒有供應商資料',
+    period: (p) => `評鑑期間：${p}`,
+    gradeCount: (grade, n) => `${grade} 級 ${n}`,
+    weights: '權重',
+    keys: { quality: '品質', delivery: '交期', cost: '成本', service: '服務' },
+    weightSum: (n) => (n === 100 ? '合計 100%' : `合計 ${n}%（依比例換算）`),
+    cols: { rank: '排名', supplier: '供應商', total: '總分', delta: '與上期比', trend: '趨勢', status: '狀態', period: '期間' },
+    deltaLabel: (v) => `與上期相比 ${v} 分`,
+    trend: (list) => `各期總分：${list}`,
+    needsImprovement: '需要改善',
+    detailTitle: (name) => `${name} 各期明細`,
+    raw: { quality: '品質（PPM / 批退率）', delivery: '準交率' },
+    ppm: (v) => `${v} PPM`,
+    reject: (v) => `批退 ${v}`,
+    legend: (a, b, c) => `分級：A ≥ ${a}、B ≥ ${b}、C ≥ ${c}、其餘 D。最近兩期都在 C 級以下時標示「需要改善」。`,
+    listSep: '、',
   },
   correlation: {
     title: '相關矩陣',
