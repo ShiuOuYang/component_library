@@ -570,6 +570,29 @@
       </p>
     </section>
 
+    <!-- ============ ChptSupplierScorecard ============ -->
+    <section id="chpt-supplier-scorecard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSupplierScorecard 供應商評鑑</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>採購與品保的月度 / 季度供應商評鑑。品質用 PPM（或批退率）換算分數、交期用準交率換算，成本與服務直接打分，
+        依權重算總分並分成 A / B / C / D 級排名；表格顯示與上期的變化和各期趨勢，<strong>最近兩期都在 C 級以下</strong>的標示「需要改善」，
+        是發出改善要求（SCAR）的依據。權重可以即時調整，排名跟著變。點供應商名稱看各期明細。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSupplierScorecard, rankSuppliers } from '@/components/library'</code>
+      </p>
+      <ChptSupplierScorecard v-model:weights="supWeights" :suppliers="suppliers" title="2026 下半年 主要供應商" />
+      <ChptCodeBlock class="mt-6" :code="supSample" />
+      <ApiTable of="ChptSupplierScorecard" title="Props" :rows="supProps" />
+      <ApiTable of="-" title="SupplierRecord 與計算函式" :rows="supFns" />
+      <ApiTable of="ChptSupplierScorecard" title="Events" :rows="supEvents" />
+      <ApiTable of="ChptSupplierScorecard" title="方法（ref）" :rows="supMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>某一項沒有資料時（例如新供應商還沒有服務評分），其餘項目的權重依比例放大，不會因為缺資料被扣成 0 分。
+        PPM 預設 0 → 100 分、5000 → 0 分，準交率 80% → 0 分、100% → 100 分，可以用 <code>config</code> 調整。
+      </p>
+    </section>
+
     <!-- ============ ChptJsonViewer ============ -->
     <section id="chpt-json-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptJsonViewer JSON 檢視器</h2>
@@ -629,6 +652,7 @@ import {
   ChptPivotTable,
   ChptBomTree,
   ChptMrpGrid,
+  ChptSupplierScorecard,
   ChptOrgChart,
   orgFromFlat,
   ChptJsonViewer,
@@ -1409,6 +1433,40 @@ const mrpEvents = [
   { name: 'update:scheduled', params: '(scheduled)', desc: '修改預計到貨' },
 ]
 const mrpMethods = [{ name: 'result()', type: '() => MrpResult', desc: '目前的展開結果' }]
+
+// ---- ChptSupplierScorecard ----
+const supMonths = ['07 月', '08 月', '09 月', '10 月', '11 月', '12 月']
+const supRow = (ppm, onTime, cost, service) => ppm.map((v, i) => ({ period: supMonths[i], ppm: v, onTime: onTime[i], cost: cost[i], service: service[i] }))
+const suppliers = [
+  { id: 's1', name: '宏達壓鑄', category: '機構件', periods: supRow([420, 380, 300, 260, 210, 180], [0.97, 0.98, 0.99, 0.98, 0.99, 1], [85, 85, 86, 86, 87, 88], [90, 90, 92, 92, 93, 94]) },
+  { id: 's2', name: '永豐電子', category: '電子料', periods: supRow([120, 150, 90, 110, 80, 60], [0.99, 0.99, 1, 0.99, 1, 1], [78, 78, 80, 80, 80, 82], [95, 95, 95, 96, 96, 96]) },
+  { id: 's3', name: '大昌塑膠', category: '塑膠件', periods: supRow([1800, 2200, 2600, 2400, 2900, 3100], [0.92, 0.9, 0.88, 0.9, 0.87, 0.86], [92, 92, 92, 90, 90, 90], [70, 72, 68, 70, 66, 65]) },
+  { id: 's4', name: '新光包材', category: '包材', periods: supRow([600, 560, 500, 640, 700, 520], [0.95, 0.94, 0.96, 0.93, 0.92, 0.95], [88, 88, 88, 89, 89, 89], [80, 80, 82, 80, 78, 82]) },
+  { id: 's5', name: '聯合五金', category: '機構件', periods: supRow([900, 1100, 1300, 1500, 1700, 1600], [0.96, 0.95, 0.93, 0.91, 0.9, 0.91], [80, 80, 80, 79, 79, 78], [85, 84, 82, 80, 78, 76]) },
+  { id: 's6', name: '東元線材', category: '線材', periods: supRow([200, 180, 160, 150, 140, 130], [0.98, 0.98, 0.99, 0.99, 0.99, 0.99], [75, 76, 76, 77, 78, 78], [88, 88, 90, 90, 91, 92]) },
+]
+const supWeights = ref({ quality: 40, delivery: 30, cost: 20, service: 10 })
+const supSample = `<ChptSupplierScorecard
+  v-model:weights="weights"   // { quality: 40, delivery: 30, cost: 20, service: 10 }
+  :suppliers="suppliers"      // [{ id, name, category?, periods: [{ period, ppm?, lotReject?, onTime?, cost?, service? }] }]
+  :config="{ thresholds: { A: 90, B: 80, C: 70 } }"
+/>`
+const supProps = [
+  { name: 'suppliers', type: 'SupplierRecord[]', def: '—', desc: '供應商與各期資料（依時間順序，最後一期是本期）' },
+  { name: 'weights', type: 'Record<ScoreKey, number> | null', def: '40 / 30 / 20 / 10', desc: '品質、交期、成本、服務的權重（v-model:weights）' },
+  { name: 'config', type: 'Partial<ScoreConfig> | null', def: 'null', desc: 'PPM 換算（ppmBest / ppmWorst）、批退率上限、準交率下限、分級門檻' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '不顯示權重調整' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+]
+const supFns = [
+  { name: 'SupplierPeriod', type: '{ period, ppm?, lotReject?, onTime?, cost?, service? }', def: '—', desc: 'lotReject、onTime 是 0–1；cost、service 是 0–100 分' },
+  { name: 'supplierPeriodScore(period, config?)', type: '→ { scores, total }', def: '—', desc: '各項分數與加權總分（缺資料的項目不計）' },
+  { name: 'supplierGradeOf(total, thresholds?)', type: "→ 'A' | 'B' | 'C' | 'D' | null", def: '—', desc: '分級' },
+  { name: 'rankSuppliers(records, config?)', type: '→ SupplierScore[]', def: '—', desc: '評分、排名、與上期差、是否需要改善' },
+]
+const supEvents = [{ name: 'update:weights', params: '(weights)', desc: '調整權重' }]
+const supMethods = [{ name: 'scores()', type: '() => SupplierScore[]', desc: '評分與排名' }]
 
 // ---- ChptRecipeEditor ----
 const recipeParams = [
