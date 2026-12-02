@@ -2748,6 +2748,43 @@ export interface ChptLocale {
     cell: (date: string, value: string) => string
     ariaLabel: (title: string, start: string, end: string, days: number) => string
   }
+  abcXyz: {
+    title: string
+    empty: string
+    items: string
+    total: string
+    classA: string
+    classASummary: (countPct: string, valuePct: string) => string
+    thA: string
+    thB: string
+    thX: string
+    thY: string
+    matrixLabel: string
+    abcName: (c: string) => string
+    xyzName: (c: string) => string
+    upTo: (pct: string) => string
+    rest: string
+    cvAtMost: (cv: number) => string
+    cvAbove: (cv: number) => string
+    count: (n: string) => string
+    cellLabel: (cell: string, count: string, share: string, strategy: string) => string
+    cellTitle: (cell: string, count: string, share: string) => string
+    cleared: string
+    strategy: Record<string, string>
+    paretoLabel: (n: string, aCount: string, aValue: string) => string
+    paretoAxis: string
+    barTitle: (name: string, value: string, cum: string, cell: string) => string
+    thLine: (cls: string, pct: string) => string
+    cumulative: string
+    hint: string
+    noItems: string
+    colItem: string
+    colValue: string
+    colShare: string
+    colMean: string
+    colCv: string
+    more: (n: string) => string
+  }
   funnel: {
     title: string
     rty: string
@@ -5656,6 +5693,53 @@ export const zhTW: ChptLocale = {
     range: (from, to) => (from === null && to === null ? '全部' : from === null ? `小於 ${to}` : to === null ? `${from} 以上` : `${from} – ${to}`),
     cell: (date, value) => `${date}：${value}`,
     ariaLabel: (title, start, end, days) => `${title || '日曆熱圖'}：${start} 至 ${end}，${days} 天有資料。方向鍵逐日移動`,
+  },
+  abcXyz: {
+    title: 'ABC / XYZ 分析',
+    empty: '沒有料號資料',
+    items: '料號數',
+    total: '總金額',
+    classA: 'A 類',
+    classASummary: (c, v) => `${c} 的料號占 ${v} 金額`,
+    thA: 'A 類累計 ≤',
+    thB: 'B 類累計 ≤',
+    thX: 'X 類 CV ≤',
+    thY: 'Y 類 CV ≤',
+    matrixLabel: 'ABC / XYZ 矩陣，選一格看料號',
+    abcName: (c) => `${c} 類`,
+    xyzName: (c) => (c === 'X' ? 'X 穩定' : c === 'Y' ? 'Y 波動' : 'Z 不規則'),
+    upTo: (pct) => `累計 ≤ ${pct}`,
+    rest: '其餘',
+    cvAtMost: (cv) => `CV ≤ ${cv}`,
+    cvAbove: (cv) => `CV > ${cv}`,
+    count: (n) => `${n} 項`,
+    cellLabel: (cell, count, share, strategy) => `${cell}：${count} 項，金額占 ${share}。${strategy}`,
+    cellTitle: (cell, count, share) => `${cell}：${count} 項，金額占 ${share}`,
+    cleared: '已取消選取',
+    strategy: {
+      AX: '高金額、需求穩定：自動補貨、低安全庫存、JIT',
+      AY: '高金額、有波動：定期檢討預測，安全庫存依波動設定',
+      AZ: '高金額、不規則：依訂單採購或生產，密切追蹤',
+      BX: '中金額、穩定：自動補貨，定期檢討',
+      BY: '中金額、有波動：定期補貨，適度安全庫存',
+      BZ: '中金額、不規則：依訂單為主，必要時少量備料',
+      CX: '低金額、穩定：大批量、少次數補貨（如雙箱法）',
+      CY: '低金額、有波動：定期補貨，安全庫存可放寬',
+      CZ: '低金額、不規則：考慮依訂單、停用或與其他料號合併',
+    },
+    paretoLabel: (n, a, v) => `柏拉圖：${n} 個料號依金額排序，${a} 的料號（A 類）占 ${v} 金額`,
+    paretoAxis: '料號（依金額排序）',
+    barTitle: (name, value, cum, cell) => `${name}：${value}（累計 ${cum}，${cell}）`,
+    thLine: (cls, pct) => `${cls} ${pct}`,
+    cumulative: '累計占比',
+    hint: '點選或按 Enter 選取矩陣的格子',
+    noItems: '這一格沒有料號',
+    colItem: '料號',
+    colValue: '金額',
+    colShare: '占比',
+    colMean: '平均需求',
+    colCv: 'CV',
+    more: (n) => `還有 ${n} 項`,
   },
   funnel: {
     title: '良率漏斗',
