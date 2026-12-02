@@ -634,6 +634,10 @@ const navSections = [
         anchors: [{ label: '射出機換模', id: 'molding' }, { label: '多人並行', id: 'crew' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/abc-xyz-chart', icon: '🔠', label: 'ABC / XYZ 分析',
+        anchors: [{ label: '備品庫存', id: 'inventory' }, { label: '門檻與唯讀', id: 'thresholds' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/reliability-quadrant-chart', icon: '🛠️', label: '設備可靠度象限圖',
         anchors: [{ label: '8 台設備', id: 'plant' }, { label: '目標值界線', id: 'target' }, { label: 'API', id: 'api' }],
       },

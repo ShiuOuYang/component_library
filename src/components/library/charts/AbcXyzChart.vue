@@ -1,0 +1,333 @@
+<template>
+  <div ref="containerRef" class="abc-xyz-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <dl v-if="result.rows.length" class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.items }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ num(result.rows.length) }}</dd></div>
+        <div class="flex gap-1"><dt class="text-content-secondary">{{ t.total }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ money(result.total) }}</dd></div>
+        <div class="flex gap-1">
+          <dt class="text-content-secondary">{{ t.classA }}</dt>
+          <dd class="font-semibold tabular-nums text-content-primary" data-a-summary>{{ t.classASummary(pct(countShare('A')), pct(valueShare('A'))) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- 門檻 -->
+    <div v-if="!props.readonly && result.rows.length" class="flex flex-wrap items-end gap-2" data-thresholds>
+      <div class="w-28"><ChptInputNumber :model-value="Math.round(th.abc[0] * 100)" size="sm" :label="t.thA" unit="%" :min="1" :max="98" full-width @update:model-value="(v) => setAbc(0, v)" /></div>
+      <div class="w-28"><ChptInputNumber :model-value="Math.round(th.abc[1] * 100)" size="sm" :label="t.thB" unit="%" :min="2" :max="99" full-width @update:model-value="(v) => setAbc(1, v)" /></div>
+      <div class="w-28"><ChptInputNumber :model-value="th.xyz[0]" size="sm" :label="t.thX" :min="0.05" :max="5" :step="0.05" :precision="2" full-width @update:model-value="(v) => setXyz(0, v)" /></div>
+      <div class="w-28"><ChptInputNumber :model-value="th.xyz[1]" size="sm" :label="t.thY" :min="0.1" :max="10" :step="0.05" :precision="2" full-width @update:model-value="(v) => setXyz(1, v)" /></div>
+    </div>
+
+    <p v-if="!result.rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="flex flex-wrap items-start gap-4">
+      <!-- 3 × 3 矩陣 -->
+      <svg :width="GRID_W" :height="GRID_H" class="block shrink-0" role="group" :aria-label="t.matrixLabel" data-matrix>
+        <g aria-hidden="true">
+          <text v-for="(x, j) in XYZ_CLASSES" :key="x" :x="G.l + j * CELL + CELL / 2" :y="14" text-anchor="middle" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.xyzName(x) }}</text>
+          <text v-for="(x, j) in XYZ_CLASSES" :key="`s${x}`" :x="G.l + j * CELL + CELL / 2" :y="28" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xyzRange(j) }}</text>
+          <template v-for="(a, i) in ABC_CLASSES" :key="a">
+            <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 - 6" text-anchor="end" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.abcName(a) }}</text>
+            <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 + 9" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ abcRange(i) }}</text>
+          </template>
+        </g>
+        <g
+          v-for="(c, k) in result.cells"
+          :key="c.abc + c.xyz"
+          class="abc-cell outline-none"
+          role="button"
+          tabindex="0"
+          :aria-pressed="current === c.abc + c.xyz"
+          :aria-label="cellAria(c)"
+          :data-cell="c.abc + c.xyz"
+          @click="select(c)"
+          @keydown.enter.prevent="select(c)"
+          @keydown.space.prevent="select(c)"
+        >
+          <title>{{ cellAria(c) }}</title>
+          <rect
+            class="abc-rect"
+            :x="G.l + (k % 3) * CELL + 2"
+            :y="G.t + Math.floor(k / 3) * CELL + 2"
+            :width="CELL - 4"
+            :height="CELL - 4"
+            rx="6"
+            :style="{ fill: cellColor(c), stroke: current === c.abc + c.xyz ? chartTheme.text : cellColor(c) }"
+            :fill-opacity="current && current !== c.abc + c.xyz ? 0.08 : 0.22"
+            :stroke-width="current === c.abc + c.xyz ? 2.5 : 1"
+          />
+          <g pointer-events="none" aria-hidden="true">
+            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 30" text-anchor="middle" font-size="15" font-weight="700" :style="{ fill: chartTheme.text }">{{ c.abc }}{{ c.xyz }}</text>
+            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 49" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.count(num(c.count)) }}</text>
+            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 65" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }" data-cell-share>{{ pct(c.share) }}</text>
+          </g>
+        </g>
+      </svg>
+
+      <!-- 柏拉圖 -->
+      <svg :width="paretoW" :height="GRID_H" class="block min-w-0" role="img" :aria-label="paretoAria" data-pareto>
+        <g aria-hidden="true">
+          <line v-for="tk in yTicks" :key="tk" :x1="P.l" :x2="paretoW - P.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
+          <text v-for="tk in yTicks" :key="`l${tk}`" :x="P.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+          <text v-for="p in [0, 0.25, 0.5, 0.75, 1]" :key="`r${p}`" :x="paretoW - P.r + 6" :y="sc(p)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pct(p) }}</text>
+          <rect
+            v-for="r in result.rows"
+            :key="r.id"
+            :x="sx(r.rank)"
+            :y="sy(r.value)"
+            :width="Math.max(0.5, bandW)"
+            :height="Math.max(0, sy(0) - sy(r.value))"
+            :style="{ fill: abcColor(r.abc) }"
+            :fill-opacity="!current || current === r.abc + r.xyz ? 1 : 0.2"
+            :data-bar="r.id"
+          >
+            <title>{{ t.barTitle(r.name, money(r.value), pct(r.cumShare), `${r.abc}${r.xyz}`) }}</title>
+          </rect>
+          <!-- 門檻 -->
+          <template v-for="(p, i) in th.abc" :key="`th${i}`">
+            <line :x1="P.l" :x2="paretoW - P.r" :y1="sc(p)" :y2="sc(p)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
+            <text :x="paretoW - P.r - 4" :y="sc(p) - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.thLine(ABC_CLASSES[i], pct(p)) }}</text>
+          </template>
+          <path :d="cumPath" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" data-cum-line />
+          <line :x1="P.l" :x2="paretoW - P.r" :y1="sy(0)" :y2="sy(0)" :style="{ stroke: chartTheme.axis }" />
+          <text :x="P.l" :y="GRID_H - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.paretoAxis }}</text>
+        </g>
+      </svg>
+    </div>
+
+    <ul v-if="result.rows.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
+      <li v-for="a in ABC_CLASSES" :key="a" class="inline-flex items-center gap-1"><span class="inline-block size-2.5 rounded-sm" :style="{ background: abcColor(a) }" aria-hidden="true"></span>{{ t.abcName(a) }}</li>
+      <li class="inline-flex items-center gap-1"><span class="inline-block h-0.5 w-4" :style="{ background: chartTheme.text }" aria-hidden="true"></span>{{ t.cumulative }}</li>
+      <li class="text-content-tertiary">{{ t.hint }}</li>
+    </ul>
+
+    <!-- 選取的格子 -->
+    <div v-if="selectedCell" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3" data-detail>
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-sm font-semibold text-content-primary">{{ t.cellTitle(selectedCell.abc + selectedCell.xyz, num(selectedCell.count), pct(selectedCell.share)) }}</span>
+        <span class="text-xs text-content-secondary" data-strategy>{{ t.strategy[selectedCell.abc + selectedCell.xyz] }}</span>
+      </div>
+      <p v-if="!selectedRows.length" class="text-xs text-content-tertiary">{{ t.noItems }}</p>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-xs tabular-nums">
+          <thead>
+            <tr class="text-left text-content-secondary">
+              <th scope="col" class="py-1 pr-3 font-medium">{{ t.colItem }}</th>
+              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colValue }}</th>
+              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colShare }}</th>
+              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colMean }}</th>
+              <th scope="col" class="py-1 text-right font-medium">{{ t.colCv }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in selectedRows.slice(0, props.listLimit)" :key="r.id" class="border-t border-stroke-light text-content-primary" :data-row="r.id">
+              <th scope="row" class="py-1 pr-3 text-left font-normal">{{ r.name }}</th>
+              <td class="py-1 pr-3 text-right">{{ money(r.value) }}</td>
+              <td class="py-1 pr-3 text-right">{{ pct(r.share) }}</td>
+              <td class="py-1 pr-3 text-right">{{ num(r.mean) }}</td>
+              <td class="py-1 text-right">{{ cvText(r.cv) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="selectedRows.length > props.listLimit" class="mt-1 text-xs text-content-tertiary" data-more>{{ t.more(num(selectedRows.length - props.listLimit)) }}</p>
+      </div>
+    </div>
+    <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import ChptInputNumber from '../ui/ChptInputNumber.vue'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import {
+  ABC_CLASSES,
+  DEFAULT_ABC_XYZ_THRESHOLDS,
+  XYZ_CLASSES,
+  abcXyz,
+  type AbcClass,
+  type AbcXyzCell,
+  type AbcXyzItem,
+  type AbcXyzThresholds,
+} from './utils/abcXyz'
+import { useLocale } from '../shared/config'
+
+/**
+ * AbcXyzChart —— ABC / XYZ 庫存分析
+ *
+ * 左邊 3 × 3 矩陣：列是 ABC（金額累計占比），欄是 XYZ（需求變異係數），每格顯示料號數與金額占比；點一格列出該格料號與建議策略。
+ * 右邊柏拉圖：料號依金額排序的長條（依 ABC 上色）與累計占比曲線，虛線是 A / B 門檻。門檻可以直接調整（v-model:thresholds）。
+ */
+export interface AbcXyzChartProps {
+  items: AbcXyzItem[]
+  /** 門檻（v-model:thresholds） */
+  thresholds?: Partial<AbcXyzThresholds>
+  /** 選取的格子，例如 'AX'（v-model:selected） */
+  selected?: string | null
+  /** 金額格式（預設千分位） */
+  valueFormat?: (v: number) => string
+  /** 選取格子後明細最多列幾項 */
+  listLimit?: number
+  /** 不顯示門檻輸入 */
+  readonly?: boolean
+  width?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.abcXyz)
+
+const props = withDefaults(defineProps<AbcXyzChartProps>(), {
+  thresholds: () => ({}),
+  selected: null,
+  valueFormat: undefined,
+  listLimit: 50,
+  readonly: false,
+  width: 860,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'update:thresholds', thresholds: AbcXyzThresholds): void
+  (e: 'update:selected', cell: string | null): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// ---- 門檻 ----
+const th = ref<AbcXyzThresholds>({ ...DEFAULT_ABC_XYZ_THRESHOLDS, ...props.thresholds })
+watch(
+  () => props.thresholds,
+  (v) => (th.value = { ...DEFAULT_ABC_XYZ_THRESHOLDS, ...v }),
+  { deep: true },
+)
+const round2 = (v: number) => Math.round(v * 100) / 100
+function setAbc(i: 0 | 1, v: number | null) {
+  if (v === null) return
+  const abc: [number, number] = [...th.value.abc]
+  abc[i] = Math.min(99, Math.max(1, Math.round(v))) / 100
+  // A 門檻一定小於 B 門檻：調一邊時推另一邊
+  if (abc[0] >= abc[1]) {
+    if (i === 0) abc[1] = Math.min(0.99, round2(abc[0] + 0.01))
+    else abc[0] = Math.max(0.01, round2(abc[1] - 0.01))
+  }
+  commit({ ...th.value, abc })
+}
+function setXyz(i: 0 | 1, v: number | null) {
+  if (v === null) return
+  const xyz: [number, number] = [...th.value.xyz]
+  xyz[i] = Math.max(0.01, round2(v))
+  if (xyz[0] >= xyz[1]) {
+    if (i === 0) xyz[1] = round2(xyz[0] + 0.05)
+    else xyz[0] = Math.max(0.01, round2(xyz[1] - 0.05))
+  }
+  commit({ ...th.value, xyz })
+}
+function commit(next: AbcXyzThresholds) {
+  th.value = next
+  emit('update:thresholds', next)
+}
+
+const result = computed(() => abcXyz(props.items, th.value))
+
+// ---- 選取 ----
+const current = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (current.value = v),
+)
+const selectedCell = computed(() => result.value.cells.find((c) => c.abc + c.xyz === current.value) ?? null)
+const selectedRows = computed(() => (selectedCell.value ? result.value.rows.filter((r) => r.abc + r.xyz === current.value) : []))
+const announcement = ref('')
+function select(c: AbcXyzCell) {
+  const key = c.abc + c.xyz
+  current.value = current.value === key ? null : key
+  emit('update:selected', current.value)
+  announcement.value = current.value ? t.value.cellTitle(key, num(c.count), pct(c.share)) : t.value.cleared
+}
+
+// ---- 文字 ----
+const num = (v: number) => d3.format(',.4~g')(v)
+const money = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',.0f')(v))
+const short = (v: number) => d3.format('~s')(v)
+const pct = (v: number) => d3.format('.0%')(v)
+const cvText = (cv: number) => (Number.isFinite(cv) ? d3.format('.2f')(cv) : '—')
+const countShare = (a: AbcClass) => result.value.rows.filter((r) => r.abc === a).length / result.value.rows.length
+const valueShare = (a: AbcClass) => result.value.cells.filter((c) => c.abc === a).reduce((s, c) => s + c.share, 0)
+const abcRange = (i: number) => (i === 0 ? t.value.upTo(pct(th.value.abc[0])) : i === 1 ? t.value.upTo(pct(th.value.abc[1])) : t.value.rest)
+const xyzRange = (j: number) => (j === 0 ? t.value.cvAtMost(th.value.xyz[0]) : j === 1 ? t.value.cvAtMost(th.value.xyz[1]) : t.value.cvAbove(th.value.xyz[1]))
+const cellAria = (c: AbcXyzCell) => t.value.cellLabel(c.abc + c.xyz, num(c.count), pct(c.share), t.value.strategy[c.abc + c.xyz])
+const paretoAria = computed(() => t.value.paretoLabel(num(result.value.rows.length), pct(countShare('A')), pct(valueShare('A'))))
+
+// ---- 顏色 ----
+/** 越靠左上（高金額、需求穩定）越好管理 */
+const cellColor = (c: AbcXyzCell) => {
+  const score = ABC_CLASSES.indexOf(c.abc) + XYZ_CLASSES.indexOf(c.xyz)
+  return score <= 1 ? chartPalette.good : score === 2 ? chartPalette.warning : chartPalette.critical
+}
+const abcColor = (a: AbcClass) => chartPalette.categorical[ABC_CLASSES.indexOf(a)]
+
+// ---- 版面 ----
+const CELL = 84
+const G = { l: 76, t: 38 }
+const GRID_W = G.l + CELL * 3 + 4
+const GRID_H = G.t + CELL * 3 + 4
+const P = { l: 44, r: 40, t: 12, b: 28 }
+const paretoW = computed(() => {
+  const w = Math.max(effectiveWidth.value, 300)
+  // 寬度夠就並排，不夠就換行（各自佔滿）
+  return w >= GRID_W + 16 + 280 ? w - GRID_W - 16 : w
+})
+const xScale = computed(() =>
+  d3
+    .scaleBand<number>()
+    .domain(result.value.rows.map((r) => r.rank))
+    .range([P.l, paretoW.value - P.r])
+    .paddingInner(result.value.rows.length > 60 ? 0 : 0.15),
+)
+const bandW = computed(() => xScale.value.bandwidth())
+const sx = (rank: number) => xScale.value(rank) ?? P.l
+const yScale = computed(() =>
+  d3
+    .scaleLinear()
+    .domain([0, Math.max(1, d3.max(result.value.rows, (r) => r.value) ?? 1)])
+    .nice()
+    .range([GRID_H - P.b, P.t]),
+)
+const sy = (v: number) => yScale.value(v)
+const yTicks = computed(() => yScale.value.ticks(5))
+const sc = (p: number) => GRID_H - P.b - p * (GRID_H - P.b - P.t)
+const cumPath = computed(() => {
+  const pts: [number, number][] = [[P.l, sc(0)]]
+  for (const r of result.value.rows) pts.push([sx(r.rank) + bandW.value, sc(r.cumShare)])
+  return d3.line()(pts) ?? ''
+})
+
+defineExpose({
+  /** 分類結果 */
+  result: () => result.value,
+  /** 目前的門檻 */
+  thresholds: () => th.value,
+})
+</script>
+
+<style scoped>
+.abc-cell {
+  cursor: pointer;
+}
+.abc-cell:focus-visible .abc-rect {
+  stroke: rgb(var(--t-stroke-focus));
+  stroke-width: 3;
+}
+</style>
