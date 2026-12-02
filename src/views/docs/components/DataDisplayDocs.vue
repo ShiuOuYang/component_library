@@ -335,6 +335,25 @@
       </p>
     </section>
 
+    <!-- ============ ChptSerialRange ============ -->
+    <section id="chpt-serial-range" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSerialRange 序號區間管理</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>產品序號、MAC 位址、IMEI 這類「一個號碼只能用一次」的號段管理。每個配發給工單的區間一條橫條：已用、跳號（中間漏掉沒用的號碼）、剩餘；
+        上方列出<strong>區間重疊、重複使用、超出配發區間、無法解析</strong>的序號——這些都是出貨後才發現就很難收拾的問題。
+        號碼以數值比較，所以位數不同的 A0099 與 A00100 會正確判斷為 99 與 100。下方可以接著配發同前綴的下一段。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSerialRange, checkSerialRanges } from '@/components/library'</code>
+      </p>
+      <ChptSerialRange v-model:allocations="snAllocations" :used="snUsed" title="主機板序號（SN）" :default-size="500" />
+      <ChptCodeBlock class="mt-6" :code="snSample" />
+      <ApiTable of="ChptSerialRange" title="Props" :rows="snProps" />
+      <ApiTable of="-" title="SerialAllocation 與計算函式" :rows="snFns" />
+      <ApiTable of="ChptSerialRange" title="Events" :rows="snEvents" />
+      <ApiTable of="ChptSerialRange" title="方法（ref）" :rows="snMethods" />
+    </section>
+
     <!-- ============ ChptDiffViewer ============ -->
     <section id="chpt-diff-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDiffViewer 參數比對</h2>
@@ -646,6 +665,7 @@ import {
   ChptButton,
   ChptSwitch,
   ChptLotTrace,
+  ChptSerialRange,
   ChptDiffViewer,
   ChptAuditTrail,
   ChptRecipeEditor,
@@ -1037,6 +1057,45 @@ const qrProps = [
   { name: 'bordered', type: 'boolean', def: 'true', desc: '外框' },
   { name: '@refresh', type: 'event', def: '—', desc: 'status 為 expired 時按「重新產生」' },
 ]
+// ---- ChptSerialRange ----
+const snAllocations = ref([
+  { id: 'r1', prefix: 'MB26', start: 1, end: 500, width: 5, workOrder: 'WO-2611-01' },
+  { id: 'r2', prefix: 'MB26', start: 501, end: 1000, width: 5, workOrder: 'WO-2611-02' },
+  { id: 'r3', prefix: 'MB26', start: 950, end: 1200, width: 5, workOrder: 'WO-2612-01（補單）' },
+])
+const snUsed = [
+  ...Array.from({ length: 500 }, (_, i) => i + 1).filter((n) => ![37, 212, 213, 388].includes(n)),
+  ...Array.from({ length: 320 }, (_, i) => i + 501),
+  ...Array.from({ length: 80 }, (_, i) => i + 950),
+].map((n) => `MB26${String(n).padStart(5, '0')}`)
+snUsed.push('MB2600120', 'MB2600505', 'MB2601500', 'MB26-ERR')
+const snSample = `<ChptSerialRange
+  v-model:allocations="ranges"   // [{ id, prefix: 'MB26', start: 1, end: 500, width: 5, workOrder? }]
+  :used="usedSerials"            // ['MB2600001', 'MB2600002', …]
+  :default-size="500"
+  @allocate="(range) => api.reserveSerials(range)"
+/>`
+const snProps = [
+  { name: 'allocations', type: 'SerialAllocation[]', def: '—', desc: '配發區間（v-model:allocations）' },
+  { name: 'used', type: 'string[]', def: '[]', desc: '已使用的序號' },
+  { name: 'defaultSize', type: 'number', def: '1000', desc: '配發下一段的預設數量' },
+  { name: 'previewLimit', type: 'number', def: '6', desc: '問題清單每項最多列出幾個序號' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '不能配發' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+]
+const snFns = [
+  { name: 'SerialAllocation', type: '{ id, prefix, start, end, width?, workOrder? }', def: '—', desc: 'width 是數字部分補零的位數' },
+  { name: 'parseSerial(sn) / formatSerial(prefix, num, width?)', type: '→ { prefix, num, width } | null / string', def: '—', desc: '拆成前綴與結尾數字；組回序號' },
+  { name: 'checkSerialRanges(allocations, used)', type: '→ { ranges, overlaps, invalid, duplicates, outOfRange, unparsable }', def: '—', desc: 'ranges 是每個區間的已用、跳號、剩餘' },
+  { name: 'nextSerialRange(allocations, prefix, size)', type: '→ { start, end }', def: '—', desc: '同前綴下一段可配發的區間' },
+]
+const snEvents = [
+  { name: 'update:allocations', params: '(allocations)', desc: '配發新區間後的清單' },
+  { name: 'allocate', params: '(allocation)', desc: '配發的新區間' },
+]
+const snMethods = [{ name: 'check()', type: '() => SerialCheck', desc: '檢查結果' }]
+
 // ---- ChptAuditTrail ----
 const auditLast = ref('')
 const auditFieldLabels = { peak: '峰值溫度', soak: '恆溫時間', speed: '輸送速度', n2: '氮氣保護', approved: '核准' }

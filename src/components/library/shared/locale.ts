@@ -2707,6 +2707,31 @@ export interface ChptLocale {
     over: string
     ok: string
   }
+  serialRange: {
+    title: string
+    empty: string
+    allocated: string
+    used: string
+    gaps: string
+    issueCount: (n: number) => string
+    noIssues: string
+    overlap: (a: string, b: string, range: string) => string
+    invalid: (prefix: string, start: number, end: number) => string
+    duplicates: (n: number, list: string) => string
+    outOfRange: (n: number, list: string) => string
+    unparsable: (n: number, list: string) => string
+    range: (from: string, to: string) => string
+    stat: (used: string, allocated: string, gaps: string, remaining: string) => string
+    gapList: (list: string) => string
+    prefix: string
+    size: string
+    workOrder: string
+    preview: (range: string) => string
+    allocate: string
+    allocated2: (range: string) => string
+    more: string
+    listSep: string
+  }
   radar: {
     title: string
     empty: string
@@ -5592,6 +5617,31 @@ export const zhTW: ChptLocale = {
     status: '狀態',
     over: '超過節拍',
     ok: '正常',
+  },
+  serialRange: {
+    title: '序號區間',
+    empty: '還沒有配發序號區間',
+    allocated: '已配發',
+    used: '已使用',
+    gaps: '跳號',
+    issueCount: (n) => `${n} 個問題`,
+    noIssues: '沒有重疊或重複',
+    overlap: (a, b, range) => `${a} 與 ${b} 重疊：${range}`,
+    invalid: (prefix, start, end) => `區間 ${prefix} 的起號 ${start} 大於訖號 ${end}`,
+    duplicates: (n, list) => `${n} 個序號重複使用：${list}`,
+    outOfRange: (n, list) => `${n} 個序號不在任何配發區間內：${list}`,
+    unparsable: (n, list) => `${n} 個序號無法解析（結尾不是數字）：${list}`,
+    range: (from, to) => `${from} – ${to}`,
+    stat: (used, allocated, gaps, remaining) => `已用 ${used} / ${allocated}，跳號 ${gaps}，剩 ${remaining}`,
+    gapList: (list) => `跳號：${list}`,
+    prefix: '前綴',
+    size: '數量',
+    workOrder: '工單',
+    preview: (range) => `將配發 ${range}`,
+    allocate: '配發下一段',
+    allocated2: (range) => `已配發 ${range}`,
+    more: '…',
+    listSep: '、',
   },
   radar: {
     title: '雷達圖',

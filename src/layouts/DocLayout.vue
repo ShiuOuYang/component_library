@@ -420,6 +420,7 @@ const navSections = [
           { label: 'ChptQRCode', id: 'chpt-qrcode' },
           { label: 'ChptBarcode', id: 'chpt-barcode' },
           { label: 'ChptLotTrace', id: 'chpt-lot-trace' },
+          { label: 'ChptSerialRange', id: 'chpt-serial-range' },
           { label: 'ChptDiffViewer', id: 'chpt-diff-viewer' },
           { label: 'ChptAuditTrail', id: 'chpt-audit-trail' }, { label: 'ChptRecipeEditor', id: 'chpt-recipe-editor' },
           { label: 'ChptPivotTable', id: 'chpt-pivot-table' },
