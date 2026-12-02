@@ -271,8 +271,8 @@
         上方有進度與不合格數，可以只看待處理或不合格的項目。<code>validate()</code> 標出未填與缺原因的項目並捲到第一個；
         <code>#footer</code> 插槽放簽名與送出按鈕。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptChecklist } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptChecklist.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptChecklist ref="checklistRef" v-model="checkResults" :items="checkItems" numpad allow-photos>
@@ -309,8 +309,8 @@
         輸入後立即判定，超差的格子標紅，最右邊是最小 / 最大值與「最偏離中心」的位置（越靠兩端越接近規格界限）。
         <strong>按 Enter 跳下一格</strong>（<code>entryOrder</code>：同一樣品往下，或同一特性往右），會送出 Enter 的數位量具可以直接接上。計數值（外觀、毛邊）選 OK / NG。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMeasurementSheet, summarizeMeasure } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMeasurementSheet.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -346,8 +346,8 @@
         平板上左右滑動切換。紀錄（每一步的時間、量測值）用 <code>v-model:record</code> 保存，中斷後可以接著做；完成時送出 <code>complete</code>。
         ChptChecklist 是一張表一次填完；這裡是有順序、有圖的步驟。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptWorkInstruction } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptWorkInstruction.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <ChptWorkInstruction
@@ -374,8 +374,8 @@
         邊檢驗邊按 + 記錄已檢數與不良數：任一等級不良數達到 Re 立刻判定拒收，檢完樣本且都在 Ac 以內為允收。
         依最近各批結果（<code>history</code>）提示轉換規則：改為加嚴、減量、或停止檢驗。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAqlSampling } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptAqlSampling.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -409,8 +409,8 @@
         D7 預防再發（FMEA、管制計畫、作業標準書、教育訓練、水平展開）。<strong>標記完成</strong>前會檢查必填，沒填齊會列出缺什麼；完成後自動跳到下一個還沒完成的步驟。
         D4 有插槽，可以放 ChptFishbone 一起分析。可以匯出 Markdown 文字或列印整份報告。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { Chpt8DReport, eightDProgress } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/Chpt8DReport.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="eightDReadonly" size="sm" label="唯讀" />
@@ -437,8 +437,8 @@
         下方即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可以向供應商求償的金額，
         並依處置方式與金額門檻列出需要的簽核角色（例如特採要客戶同意、損失超過 5 萬要廠長）。分配正確才能送出，送出的內容可以直接交給 ChptApprovalFlow。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNcrDisposition, validateDisposition, requiredApprovers } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptNcrDisposition.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSwitch v-model="ncrReadonly" size="sm" label="唯讀" />
@@ -468,8 +468,8 @@
         和保養計畫（ChptPmSchedule）最大的不同是<strong>超差影響評估</strong>：校驗前（as-found）超差，代表從上一次合格校驗以來用這支量具量過的東西都可能量錯，
         給了使用紀錄（<code>usage</code>）就會列出這段期間量過的批號，交給品保重新評估。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCalibrationBoard, impactedLots } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptCalibrationBoard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
         <ChptCalibrationBoard v-model:gauges="gauges" :usage="gaugeUsage" today="2026-12-01" title="品保課 量具" operator="張品保" @record="(p) => (gaugeLog = `${p.gauge.id} 登錄：${p.result.date} 校驗前${p.result.asFound === 'pass' ? '合格' : '超差'}`)" />
@@ -745,41 +745,8 @@
 
 <script setup>
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
-import {
-  ChptForm,
-  ChptFormItem,
-  ChptFormList,
-  ChptSchemaForm,
-  ChptSignaturePad,
-  ChptChecklist,
-  ChptMeasurementSheet,
-  ChptWorkInstruction,
-  ChptAqlSampling,
-  Chpt8DReport,
-  ChptNcrDisposition,
-  ChptCalibrationBoard,
-  ChptQueryBuilder,
-  ChptCronInput,
-  evaluateQuery,
-  useToast,
-  ChptInput,
-  ChptSelect,
-  ChptInputNumber,
-  ChptRadio,
-  ChptDatePicker,
-  ChptTextarea,
-  ChptUpload,
-  ChptMaskedInput,
-  MASK_PRESETS,
-  validIPv4,
-  ChptMentionInput,
-  parseMentions,
-  ChptImageCropper,
-  ChptSwitch,
-  ChptButton,
-  ChptSegmented,
-  ChptCodeBlock,
-} from '@/components/library'
+import { ChptForm, ChptFormItem, ChptFormList, ChptSchemaForm, ChptSignaturePad, ChptQueryBuilder, ChptCronInput, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, ChptMaskedInput, MASK_PRESETS, validIPv4, ChptMentionInput, parseMentions, ChptImageCropper, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
+import { ChptChecklist, ChptMeasurementSheet, ChptWorkInstruction, ChptAqlSampling, Chpt8DReport, ChptNcrDisposition, ChptCalibrationBoard } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 /**

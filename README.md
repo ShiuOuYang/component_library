@@ -2,7 +2,8 @@
 
 一套以**設計 token 單一真實來源**驅動的 Vue 3 + TypeScript 組件庫，
 涵蓋表單、資料表格、反饋、浮層、導覽、圖表（D3）、領域檢視器與 Excel 元件，
-以及製造現場、品質、物料與生產計畫專用的元件（約 140 個 UI 元件、50 個圖表）。
+以及製造現場、品質分析用的元件與圖表（約 110 個 UI 元件、50 個圖表）。
+綁定特定業務流程的完整畫面（8D、FMEA、MRP、看板…）不在組件庫裡，放在 `src/examples` 當作範例，見下方「範例元件」。
 
 - 品牌主色：`primary` ＝ 藍（600 `#2563EB`）
 - 語意色：`success`＝綠、`danger`＝紅、`warning`＝黃、`info`＝青
@@ -84,6 +85,7 @@ src/components/library/          正式組件庫入口
                      以及 UI 元件的純計算模組（揀料、途程、AQL、FMEA…）
   index.ts           正式公開 API（canonical 元件 + composables）
 
+src/examples/        範例元件：從組件庫降級的業務流程畫面與其計算函式（utils/），複製到專案後修改
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
 src/styles/          全域樣式（base / components / index）
 src/views/docs/      組件文檔站（/docs 子頁）
@@ -103,6 +105,22 @@ src/views/docs/      組件文檔站（/docs 子頁）
 新增元件時請一併補上：實作（`library/ui/` 或 `library/charts/`，計算邏輯放 `shared/` 或 `charts/utils/`）、
 `index.ts` 的匯出、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
 `DocLayout.vue` 的側欄項目、測試，以及 CHANGELOG。
+
+### 範例元件（`src/examples`）
+
+8D 報告、FMEA、控制計畫、MRP、平準化、安東看板、儲位圖、排班、作業指導書、用電負載圖等 39 個元件，
+是綁定特定公司流程的**完整業務畫面**：欄位、判定規則、簽核方式、電價時段每間工廠都不同，
+放在組件庫裡只會一直加 props 去遷就，使用端最後還是要複製後大改。因此它們從組件庫降級成範例：
+
+- 程式在 `src/examples/*.vue`，計算函式在 `src/examples/utils/`，不在 `@/components/library` 的匯出內
+- 文件站照樣展示（側欄標「（範例）」，段落上方有說明），用法是**複製到專案後依實際需求修改**
+- 介面文字只有繁體中文（`src/examples/locale.ts`），沿用組件庫的 `code` 等共用語系
+- 測試在 `tests/examples/`，CI 照樣執行；它們不計入組件庫的覆蓋率門檻
+- 通用的標準計算仍留在組件庫：AQL 抽樣表（`aql*`）、MRP 淨需求（`mrpExplode`）、FMEA 的 RPN / AP（`fmea*`）
+
+**新增元件的準則**：先問「有沒有真實頁面現在要用？至少兩個地方會用到嗎？」。
+通用的互動元件與分析圖表（資料格式單純、定義是業界標準）才放進組件庫；
+某個專案專屬的流程畫面，先在專案裡做，真的有第二個地方要用、介面也穩定了，再考慮抽出來。
 
 ### 不屬於組件庫的整頁應用
 

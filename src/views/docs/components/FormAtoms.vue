@@ -304,22 +304,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
-import {
-  ChptInput,
-  ChptRadio,
-  ChptSwitch,
-  ChptSelect,
-  ChptDatePicker,
-  ChptInputNumber,
-  ChptNumpad,
-  ChptPopover,
-  ChptButton,
-  ChptSlider,
-  ChptSegmented,
-  ChptCheckbox,
-  ChptTextarea,
-  ChptCodeBlock,
-} from '@/components/library'
+import { ChptInput, ChptRadio, ChptSwitch, ChptSelect, ChptDatePicker, ChptInputNumber, ChptNumpad, ChptPopover, ChptButton, ChptSlider, ChptSegmented, ChptCheckbox, ChptTextarea, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 
 const comps = [
@@ -379,10 +364,7 @@ const priorityOptions = [
   { label: '低', value: 'low' },
 ]
 
-const importSample = `import {
-  ChptInput, ChptSelect, ChptRadio, ChptSwitch, ChptDatePicker,
-  ChptInputNumber, ChptSlider, ChptSegmented
-} from '@/components/library'`
+const importSample = `import { ChptInput, ChptSelect, ChptRadio, ChptSwitch, ChptDatePicker, ChptInputNumber, ChptSlider, ChptSegmented } from '@/components/library'`
 
 const inputNumberSample = `<ChptInputNumber v-model="qty" label="投入數量" :min="0" :max="5000" :step="10" unit="pcs" />
 <ChptInputNumber v-model="rate" :step="0.5" :precision="1" unit="%" @change="(v, old) => save(v)" />`

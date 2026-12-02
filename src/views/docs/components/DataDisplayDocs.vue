@@ -305,8 +305,8 @@
         查詢的批號在中間，上游在左、下游在右；點一個批號會高亮它與查詢批號之間的所有路徑。隔離（hold）與可疑（suspect）批號有標記；
         「清單」檢視是上游、下游各一棵樹。鍵盤：Tab 進入圖形後方向鍵移動、Enter 選取。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLotTrace } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLotTrace.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light space-y-3">
         <div class="flex flex-wrap items-center gap-2 text-sm text-content-secondary">
@@ -343,8 +343,8 @@
         上方列出<strong>區間重疊、重複使用、超出配發區間、無法解析</strong>的序號——這些都是出貨後才發現就很難收拾的問題。
         號碼以數值比較，所以位數不同的 A0099 與 A00100 會正確判斷為 99 與 100。下方可以接著配發同前綴的下一段。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSerialRange, checkSerialRanges } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSerialRange.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <ChptSerialRange v-model:allocations="snAllocations" :used="snUsed" title="主機板序號（SN）" :default-size="500" />
       <ChptCodeBlock class="mt-6" :code="snSample" />
@@ -427,8 +427,8 @@
         修改先在草稿上進行，右側列出<strong>原值 → 新值</strong>；<strong>關鍵參數</strong>（<code>critical</code>）要填原因才能儲存。
         儲存時除了新值與變更清單，還會附上一筆可直接放進 <code>ChptAuditTrail</code> 的紀錄 —— 下方的變更紀錄就是這樣接起來的。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRecipeEditor, validateRecipe } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptRecipeEditor.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-4">
@@ -526,8 +526,8 @@
         搜尋料號 / 品名 / 位置號會展開到那一層並列出用在哪裡（where-used）；給舊版次（<code>compare</code>）就標出新增、刪除、用量變更。
         ChptLotTrace 追的是「這批用了哪些批」，這裡是「這個產品該用哪些料」。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBomTree } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptBomTree.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
         <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -558,8 +558,8 @@
         選處置：用完、報廢、重工、退回。選「用完」的舊料依各期需求消耗，<strong>舊料不夠的那一期就是建議切換點</strong>；
         客戶或法規要求某一期起一定要用新料時，設定強制切換期，還沒用完的舊料轉成報廢，損失一目了然。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEcnCutIn, cutInPlan } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptEcnCutIn.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <ChptEcnCutIn
         v-model:buckets="ecnBuckets"
@@ -590,8 +590,8 @@
         計畫收料與計畫下單——淨需求依<strong>批量規則</strong>（逐批、固定批量、最小批量與倍數、期間訂購量）開成計畫訂單，再依前置時間往前推到下單期。
         毛需求與預計到貨可以直接改（例如供應商延後到貨），表格立即重算；照前置時間已經來不及下單的需求會標成<strong>逾期下單</strong>，提醒催料或趕工。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMrpGrid, mrpExplode } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMrpGrid.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">mrpExplode</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
       </p>
       <div class="flex flex-wrap items-center gap-3 mb-3">
         <ChptSegmented v-model="mrpRuleKey" :options="mrpRuleOptions" size="sm" aria-label="批量規則" />
@@ -629,8 +629,8 @@
         依權重算總分並分成 A / B / C / D 級排名；表格顯示與上期的變化和各期趨勢，<strong>最近兩期都在 C 級以下</strong>的標示「需要改善」，
         是發出改善要求（SCAR）的依據。權重可以即時調整，排名跟著變。點供應商名稱看各期明細。
       </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSupplierScorecard, rankSuppliers } from '@/components/library'</code>
+      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSupplierScorecard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
       </p>
       <ChptSupplierScorecard v-model:weights="supWeights" :suppliers="suppliers" title="2026 下半年 主要供應商" />
       <ChptCodeBlock class="mt-6" :code="supSample" />
@@ -681,35 +681,8 @@
 
 <script setup>
 import { computed, ref, useTemplateRef } from 'vue'
-import {
-  ChptStatistic,
-  ChptDescriptions,
-  ChptTimeline,
-  ChptTag,
-  ChptCodeBlock,
-  ChptTree,
-  ChptInput,
-  ChptImage,
-  ChptList,
-  ChptQRCode,
-  ChptBarcode,
-  ChptSegmented,
-  ChptButton,
-  ChptSwitch,
-  ChptLotTrace,
-  ChptSerialRange,
-  ChptDiffViewer,
-  ChptAuditTrail,
-  ChptRecipeEditor,
-  ChptPivotTable,
-  ChptBomTree,
-  ChptEcnCutIn,
-  ChptMrpGrid,
-  ChptSupplierScorecard,
-  ChptOrgChart,
-  orgFromFlat,
-  ChptJsonViewer,
-} from '@/components/library'
+import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptTree, ChptInput, ChptImage, ChptList, ChptQRCode, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, ChptDiffViewer, ChptAuditTrail, ChptPivotTable, ChptOrgChart, orgFromFlat, ChptJsonViewer } from '@/components/library'
+import { ChptLotTrace, ChptSerialRange, ChptRecipeEditor, ChptBomTree, ChptEcnCutIn, ChptMrpGrid, ChptSupplierScorecard } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 // ---- ChptStatistic ----

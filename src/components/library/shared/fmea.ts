@@ -8,7 +8,7 @@
  *   AP 先看嚴重度、再看發生度、最後才看偵測度，嚴重度高的失效不會被低分數掩蓋。
  * 改善對策（actions）完成後重新評分（revised），可以看改善前後的 RPN / AP。
  */
-import { toTime } from './storage'
+import { toTime } from './time'
 
 export type FmeaPriority = 'H' | 'M' | 'L'
 

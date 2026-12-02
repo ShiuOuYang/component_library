@@ -6,7 +6,7 @@
  * - 版本快照：從最早的 from 推回初始值，再依序套用每筆變更，得到「某一筆之後」的完整欄位值
  * - 比較兩個版本：列出每個欄位在兩版的值與是否不同
  */
-import { toTime } from './storage'
+import { toTime } from './time'
 import { localDayKey } from './fmea'
 
 export interface AuditChange {

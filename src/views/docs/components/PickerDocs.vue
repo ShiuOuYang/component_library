@@ -234,18 +234,7 @@
 
 <script setup>
 import { reactive } from 'vue'
-import {
-  ChptAutocomplete,
-  ChptCascader,
-  ChptTransfer,
-  ChptColorPicker,
-  ChptRate,
-  ChptCalendar,
-  ChptTimePicker,
-  ChptTreeSelect,
-  ChptCodeBlock,
-  ChptInputTag,
-} from '@/components/library'
+import { ChptAutocomplete, ChptCascader, ChptTransfer, ChptColorPicker, ChptRate, ChptCalendar, ChptTimePicker, ChptTreeSelect, ChptCodeBlock, ChptInputTag } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 
 const state = reactive({
@@ -512,10 +501,7 @@ const calendarSlots = [
   { name: 'header', params: '{ year, month }', desc: '自訂年月標題' },
 ]
 
-const importSample = `import {
-  ChptAutocomplete, ChptCascader, ChptTransfer, ChptColorPicker, ChptRate, ChptCalendar,
-  ChptTimePicker, ChptTreeSelect
-} from '@/components/library'`
+const importSample = `import { ChptAutocomplete, ChptCascader, ChptTransfer, ChptColorPicker, ChptRate, ChptCalendar, ChptTimePicker, ChptTreeSelect } from '@/components/library'`
 
 // ===== ChptInputTag =====
 const checkSerial = (v) => (/^SN-\d+$/.test(v) ? true : '格式應為 SN-數字')

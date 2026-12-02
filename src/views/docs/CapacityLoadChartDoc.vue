@@ -6,7 +6,10 @@
         <p class="text-lg text-content-secondary">
           生管排程時最常問的問題：<strong>這幾週哪個工作中心會塞爆？</strong>每期（週）一根柱子，依訂單堆疊，虛線是產能，超出產能的部分加紅色斜線，柱頂是利用率。
           下方的<strong>平準化建議</strong>把超載期間裡可移動的工作移到最近、放得下的期間——先提早做，往後移時不超過交期，可以逐項或全部套用。
-          請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library</code> 匯入。
+        </p>
+        <p class="mt-3 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/CapacityLoadChart.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。
+          它帶有特定的業務假設，請複製到專案後依實際需求修改。
         </p>
       </div>
 
@@ -59,7 +62,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ChptCodeBlock, CapacityLoadChart } from '@/components/library'
+import { ChptCodeBlock } from '@/components/library'
+import { CapacityLoadChart } from '@/examples'
 import ApiTable from './components/_ApiTable.vue'
 
 const weeks = ['W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W01', 'W02']

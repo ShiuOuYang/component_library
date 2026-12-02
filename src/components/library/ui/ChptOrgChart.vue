@@ -144,7 +144,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useLocale } from '../shared/config'
-import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/floorPlan'
+import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'
 import {
   ancestorsOf,
   expandedToDepth,

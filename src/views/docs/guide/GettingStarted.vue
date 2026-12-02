@@ -116,14 +116,7 @@
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾 */
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import {
-  ChptAlert,
-  ChptButton,
-  ChptCodeBlock,
-  ChptInput,
-  ChptSelect,
-  useToast,
-} from '@/components/library'
+import { ChptAlert, ChptButton, ChptCodeBlock, ChptInput, ChptSelect, useToast } from '@/components/library'
 import ApiTable from '../components/_ApiTable.vue'
 
 const toast = useToast()

@@ -8,7 +8,7 @@ import { logGamma } from '@/components/library/charts/utils/gamma'
 import { truncateText } from '@/components/library/charts/utils/chartText'
 import { truncateText as truncateFromBar } from '@/components/library/charts/utils/horizontalBar'
 import { downloadBlob as downloadFromChart } from '@/components/library/charts/utils/chartExport'
-import { qrMatrix as qrFromLabel } from '@/components/library/shared/labelDesigner'
+import { qrMatrix as qrFromLabel } from '@/examples/utils/labelDesigner'
 import ChptRadio from '@/components/library/ui/ChptRadio.vue'
 
 /** 第三批優化：從各元件抽出來共用的小工具 */

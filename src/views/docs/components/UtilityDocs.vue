@@ -179,20 +179,7 @@
 
 <script setup>
 import { ref, useTemplateRef } from 'vue'
-import {
-  ChptSplitter,
-  ChptVirtualList,
-  ChptAffix,
-  ChptCarousel,
-  ChptCopyButton,
-  ChptEllipsis,
-  ChptCountdown,
-  ChptWatermark,
-  ChptButton,
-  ChptTag,
-  ChptCodeBlock,
-  ChptSpace,
-} from '@/components/library'
+import { ChptSplitter, ChptVirtualList, ChptAffix, ChptCarousel, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 
 // ---- Splitter ----

@@ -164,21 +164,7 @@
 <script setup>
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾；ESLint 的 JS parser 看不到 SFC 這一層，故誤判 */
 import { ref } from 'vue'
-import {
-  ChptDarkModeToggle,
-  ChptHeaderLogoutButton,
-  ChptCodeBlock,
-  ChptConfigProvider,
-  ChptSegmented,
-  ChptInput,
-  ChptButton,
-  ChptEmpty,
-  ChptTable,
-  ChptCalendar,
-  ChptUpload,
-  zhTW,
-  enUS,
-} from '@/components/library'
+import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, ChptCalendar, ChptUpload, zhTW, enUS } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 
 const darkFancy = ref(false)
