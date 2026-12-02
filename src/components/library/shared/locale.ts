@@ -2593,6 +2593,34 @@ export interface ChptLocale {
     value: (name: string, value: string) => string
     ariaLabel: (title: string, axes: string[], n: number, selected: number) => string
   }
+  controlPlan: {
+    title: string
+    empty: string
+    phases: { prototype: string; prelaunch: string; production: string }
+    issueCount: (n: number) => string
+    noIssues: string
+    cols: { process: string; characteristic: string; kind: string; special: string; spec: string; method: string; sampleSize: string; frequency: string; control: string; reaction: string }
+    actions: string
+    kinds: { product: string; process: string }
+    cellLabel: (col: string, characteristic: string) => string
+    addCharacteristic: string
+    addProcess: string
+    newProcess: (n: number) => string
+    fromFmea: string
+    moveUp: (name: string) => string
+    moveDown: (name: string) => string
+    remove: (name: string) => string
+    issue: (process: string, characteristic: string, msg: string) => string
+    codes: { noCharacteristic: string; noMethod: string; noFrequency: string; noReaction: string; noSpec: string }
+    moreIssues: (n: number) => string
+    coverageTitle: string
+    coverage: (covered: number, total: number) => string
+    importFmea: string
+    allCovered: string
+    added: (process: string) => string
+    removed: (name: string) => string
+    imported: (mode: string) => string
+  }
   spaghetti: {
     title: string
     empty: string
@@ -5450,6 +5478,34 @@ export const zhTW: ChptLocale = {
     row: (n) => `第 ${n} 筆`,
     value: (name, v) => `${name}：${v}`,
     ariaLabel: (title, axes, n, sel) => `${title}：${axes.join('、')}，${n} 筆資料${sel < n ? `，框選後 ${sel} 筆` : ''}`,
+  },
+  controlPlan: {
+    title: '控制計畫',
+    empty: '還沒有管制項目，從下方新增工序',
+    phases: { prototype: '原型', prelaunch: '試產', production: '量產' },
+    issueCount: (n) => `${n} 個欄位待補`,
+    noIssues: '必填欄位都已填寫',
+    cols: { process: '工序', characteristic: '特性', kind: '類別', special: '特殊特性', spec: '規格 / 公差', method: '量測方法 / 量具', sampleSize: '樣本數', frequency: '頻率', control: '管制方法', reaction: '反應計畫' },
+    actions: '操作',
+    kinds: { product: '產品', process: '製程' },
+    cellLabel: (col, characteristic) => (characteristic ? `${characteristic} 的${col}` : col),
+    addCharacteristic: '新增特性',
+    addProcess: '新增工序',
+    newProcess: (n) => `${n * 10} 新工序`,
+    fromFmea: '由 FMEA 帶入',
+    moveUp: (name) => `把「${name || '這一列'}」往上移`,
+    moveDown: (name) => `把「${name || '這一列'}」往下移`,
+    remove: (name) => `刪除「${name || '這一列'}」`,
+    issue: (process, characteristic, msg) => `${process} / ${characteristic}：${msg}`,
+    codes: { noCharacteristic: '沒有填特性', noMethod: '沒有量測方法', noFrequency: '沒有頻率', noReaction: '特殊特性要有反應計畫', noSpec: '產品特性要有規格' },
+    moreIssues: (n) => `還有 ${n} 項…`,
+    coverageTitle: 'FMEA 高風險項目涵蓋',
+    coverage: (covered, total) => `${covered} / ${total} 已有管制`,
+    importFmea: '帶入管制列',
+    allCovered: '高風險的失效模式都已有對應的管制列',
+    added: (process) => `已在 ${process} 新增一列`,
+    removed: (name) => `已刪除 ${name}`,
+    imported: (mode) => `已由 FMEA 帶入：${mode}`,
   },
   spaghetti: {
     title: '動線圖',

@@ -620,6 +620,29 @@
       </p>
     </section>
 
+    <!-- ============ ChptControlPlan ============ -->
+    <section id="chpt-control-plan" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptControlPlan 控制計畫</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>IATF 16949 / APQP 的控制計畫。每個工序列出要管的產品與製程特性，以及規格、量測方法、樣本數、頻率、管制方法、
+        不合格時的反應計畫；同一工序合併顯示，表格內直接編輯，可以新增工序、新增特性、上下移動。
+        特殊特性（CC / SC）沒有反應計畫、沒有量測方法或頻率都會標紅並列出來。
+        給了 <code>fmea</code> 時（這裡接的是上一節的 FMEA），列出<strong>高風險卻還沒有管制列</strong>的失效模式，按「帶入管制列」直接加進來。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptControlPlan, validateControlPlan, fmeaCoverage } from '@/components/library'</code>
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <ChptSwitch v-model="cpReadonly" size="sm" label="唯讀" />
+      </div>
+      <ChptControlPlan v-model="cpRows" :fmea="fmeaRows" :rpn-threshold="100" phase="production" part-no="PCBA-220A 主機板" :readonly="cpReadonly" />
+      <ChptCodeBlock class="mt-6" :code="cpSample" />
+      <ApiTable of="ChptControlPlan" title="Props" :rows="cpProps" />
+      <ApiTable of="-" title="ControlPlanRow 與計算函式" :rows="cpDataRows" />
+      <ApiTable of="ChptControlPlan" title="Events" :rows="cpEvents" />
+      <ApiTable of="ChptControlPlan" title="方法（ref）" :rows="cpMethods" />
+    </section>
+
     <!-- ============ ChptLabelDesigner ============ -->
     <section id="chpt-label-designer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelDesigner 標籤設計器</h2>
@@ -752,6 +775,7 @@ import {
   ChptValueStreamMap,
   ChptFishbone,
   ChptFmeaTable,
+  ChptControlPlan,
   ChptLabelDesigner,
   labelToZpl,
   fishboneOutline,
@@ -1273,6 +1297,43 @@ const fmeaMethods = [
   { name: 'addRow(partial?)', type: '(partial?: Partial<FmeaRow>) => Promise<FmeaRow>', desc: '新增一列並展開、聚焦（會清掉篩選）' },
   { name: 'exportCsv(filename?)', type: '(filename?: string) => void', desc: '匯出目前篩選與排序後的列' },
   { name: 'expandAll() / collapseAll()', type: '() => void', desc: '展開 / 收合全部詳細內容' },
+]
+
+// ---- ChptControlPlan ----
+const cpReadonly = ref(false)
+const cpRows = ref([
+  { id: 'c1', process: '10 錫膏印刷', characteristic: '錫膏厚度', kind: 'product', special: 'SC', spec: '120 ± 20 µm', method: 'SPI 3D 量測', sampleSize: '全數', frequency: '每片', control: 'SPI 自動判定 + X̄-R', reaction: '停線、擦拭鋼板、重新印刷並通知工程', fmeaId: 'p1' },
+  { id: 'c2', process: '10 錫膏印刷', characteristic: '刮刀壓力', kind: 'process', spec: '6 ± 0.5 kg', method: '設備參數', sampleSize: '1', frequency: '每班開線', control: '開線點檢表', reaction: '調整至規格內' },
+  { id: 'c3', process: '20 零件置件', characteristic: '零件極性', kind: 'product', special: 'CC', spec: '依 BOM 極性標示', method: 'AOI', sampleSize: '全數', frequency: '每片', control: '上料掃描防錯 + AOI', reaction: '', fmeaId: 'p3' },
+  { id: 'c4', process: '30 迴焊', characteristic: '爐溫曲線', kind: 'process', spec: '峰值 245 ± 5 °C', method: '爐溫測試板', sampleSize: '1', frequency: '', control: '爐溫曲線記錄' },
+])
+const cpSample = `<ChptControlPlan
+  v-model="rows"        // [{ id, process: '10 錫膏印刷', characteristic, kind, special, spec, method, sampleSize, frequency, control, reaction, fmeaId? }]
+  :fmea="pfmeaRows"     // ChptFmeaTable 的資料：檢查高風險項目是否都有管制
+  :rpn-threshold="100"
+  phase="production"
+/>`
+const cpProps = [
+  { name: 'modelValue', type: 'ControlPlanRow[]', def: '[]', desc: '控制計畫（v-model）' },
+  { name: 'fmea', type: 'FmeaRow[] | null', def: 'null', desc: 'FMEA 資料；給了就檢查高風險項目的涵蓋並可帶入' },
+  { name: 'rpnThreshold', type: 'number', def: '100', desc: 'RPN 達到這個值算高風險（AP = H 或標了特殊特性也算）' },
+  { name: 'phase', type: "'prototype' | 'prelaunch' | 'production' | null", def: 'null', desc: '階段：原型、試產、量產' },
+  { name: 'partNo', type: 'string', def: '—', desc: '料號 / 產品' },
+  { name: 'issueLimit', type: 'number', def: '8', desc: '問題清單最多顯示幾筆' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '唯讀' },
+  { name: 'title', type: 'string', def: '語系', desc: '標題' },
+  { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+]
+const cpDataRows = [
+  { name: 'ControlPlanRow', type: '{ id, process, characteristic, kind?, special?, spec?, method?, sampleSize?, frequency?, control?, reaction?, fmeaId? }', def: '—', desc: '同一 process 的列合併顯示；fmeaId 對應 FMEA 列' },
+  { name: 'validateControlPlan(rows)', type: '→ ControlPlanIssue[]', def: '—', desc: '沒有特性、產品特性沒有規格、沒有量測方法或頻率、特殊特性沒有反應計畫' },
+  { name: 'fmeaCoverage(rows, fmea, rpnThreshold?)', type: '→ { uncovered, highRisk, covered }', def: '—', desc: '高風險 FMEA 列的涵蓋情形' },
+  { name: 'controlRowFromFmea(fmeaRow, id)', type: '→ ControlPlanRow', def: '—', desc: '由 FMEA 列帶出一列管制' },
+]
+const cpEvents = [{ name: 'update:modelValue', params: '(rows)', desc: '編輯、新增、刪除、移動、帶入' }]
+const cpMethods = [
+  { name: 'issues()', type: '() => ControlPlanIssue[]', desc: '問題清單' },
+  { name: 'coverage()', type: '() => FmeaCoverage', desc: 'FMEA 涵蓋' },
 ]
 
 // ---- ChptLabelDesigner ----

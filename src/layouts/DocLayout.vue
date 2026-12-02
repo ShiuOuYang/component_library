@@ -464,7 +464,7 @@ const navSections = [
           { label: 'ChptShiftHandover', id: 'chpt-shift-handover' },
           { label: 'ChptScheduler', id: 'chpt-scheduler' },
           { label: 'ChptFishbone', id: 'chpt-fishbone' },
-          { label: 'ChptFmeaTable', id: 'chpt-fmea-table' },
+          { label: 'ChptFmeaTable', id: 'chpt-fmea-table' }, { label: 'ChptControlPlan', id: 'chpt-control-plan' },
           { label: 'ChptLabelDesigner', id: 'chpt-label-designer' },
           { label: 'ChptSkillMatrix', id: 'chpt-skill-matrix' },
           { label: 'ChptValueStreamMap', id: 'chpt-value-stream-map' },
