@@ -206,6 +206,14 @@ const routes = [
         },
       },
       {
+        path: "components/abc-xyz-chart",
+        name: "AbcXyzChartDoc",
+        component: () => import("../views/docs/AbcXyzChartDoc.vue"),
+        meta: {
+          title: "ABC / XYZ 分析",
+        },
+      },
+      {
         path: "components/smed-chart",
         name: "SmedChartDoc",
         component: () => import("../views/docs/SmedChartDoc.vue"),
