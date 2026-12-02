@@ -198,6 +198,14 @@ const routes = [
         },
       },
       {
+        path: "components/energy-load-chart",
+        name: "EnergyLoadChartDoc",
+        component: () => import("../views/docs/EnergyLoadChartDoc.vue"),
+        meta: {
+          title: "用電負載圖",
+        },
+      },
+      {
         path: "components/smed-chart",
         name: "SmedChartDoc",
         component: () => import("../views/docs/SmedChartDoc.vue"),
