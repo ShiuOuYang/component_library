@@ -69,6 +69,7 @@ export {
   ChptStorageMap,
   ChptPickList,
   ChptEcnCutIn,
+  ChptSupplierScorecard,
   ChptControlPlan,
   ChptMrpGrid,
   ChptHeijunkaBox,
@@ -194,6 +195,8 @@ export { calibrationStatus, nextDue as calibrationNextDue, daysUntilDue, impacte
 export type { Gauge, GaugeUsage, CalResult, CalVerdict, CalStatus, CalImpact } from './shared/calibration'
 export { mrpExplode } from './shared/mrp'
 export type { LotRule, MrpInput, MrpPeriod, MrpAction, MrpResult } from './shared/mrp'
+export { periodScore as supplierPeriodScore, gradeOf as supplierGradeOf, rankSuppliers, gradeCounts as supplierGradeCounts, DEFAULT_SCORE_CONFIG as DEFAULT_SUPPLIER_SCORE_CONFIG } from './shared/supplierScore'
+export type { SupplierPeriod, SupplierRecord, ScoreKey as SupplierScoreKey, SupplierGrade, ScoreConfig as SupplierScoreConfig, PeriodScore as SupplierPeriodScore, SupplierScore } from './shared/supplierScore'
 export { validateControlPlan, fmeaCoverage, isHighRisk as fmeaIsHighRisk, rowFromFmea as controlRowFromFmea, groupByProcess as groupControlPlan, moveRow as moveControlPlanRow } from './shared/controlPlan'
 export type { ControlPlanRow, ControlPlanIssue, ControlPlanIssueCode, FmeaCoverage, ProcessGroup } from './shared/controlPlan'
 export { cutInPlan, OLD_STOCK_ACTIONS } from './shared/ecnCutIn'
@@ -251,7 +254,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptPickListProps, ChptEcnCutInProps, ChptControlPlanProps, ChptMrpGridProps, ChptHeijunkaBoxProps, ChptCalibrationBoardProps, ChptToolLifeProps, ChptNcrDispositionProps, NcrDispositionSubmit, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, ChptRouteCardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
+  ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, RecipeSavePayload, ChptRecipeEditorProps, PmScheduleView, ChptPmScheduleProps, ChptDowntimeLoggerProps, ChptAuditTrailProps, ChptFormListProps, Chpt8DReportProps, ChptLabelDesignerProps, ChptFishboneProps, ChptFmeaTableProps, ChptValueStreamMapProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptBomTreeProps, AqlDefectClass, AqlRecord, ChptAqlSamplingProps, ChptPickListProps, ChptEcnCutInProps, ChptSupplierScorecardProps, ChptControlPlanProps, ChptMrpGridProps, ChptHeijunkaBoxProps, ChptCalibrationBoardProps, ChptToolLifeProps, ChptNcrDispositionProps, NcrDispositionSubmit, ChptSkillMatrixProps, HourlyReason, ChptHourlyBoardProps, ChptRouteCardProps, StorageColorMode, StorageMoveEvent, ChptStorageMapProps, FeederRejectReason, ChptFeederMapProps, ChptMeasurementSheetProps, ChptShiftHandoverProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
