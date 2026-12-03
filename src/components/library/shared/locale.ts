@@ -115,6 +115,15 @@ export interface ChptLocale {
     maxReached: (n: number) => string
     listSep: string
   }
+  stepForm: {
+    navLabel: string
+    prev: string
+    next: string
+    submit: string
+    stepOf: (i: number, n: number, title: string) => string
+    status: Record<'pending' | 'current' | 'done' | 'error', string>
+    hasErrors: (n: number) => string
+  }
   contextMenu: {
     label: string
   }
@@ -1871,6 +1880,15 @@ export const zhTW: ChptLocale = {
     results: (n) => `${n} 個選項`,
     maxReached: (n) => `最多只能選 ${n} 個`,
     listSep: '、',
+  },
+  stepForm: {
+    navLabel: '表單步驟',
+    prev: '上一步',
+    next: '下一步',
+    submit: '送出',
+    stepOf: (i, n, title) => `第 ${i} 步，共 ${n} 步：${title}`,
+    status: { pending: '未開始', current: '目前步驟', done: '已完成', error: '有錯誤' },
+    hasErrors: (n) => `有 ${n} 個欄位需要修正`,
   },
   contextMenu: {
     label: '右鍵選單',

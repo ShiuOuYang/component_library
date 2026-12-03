@@ -12,7 +12,7 @@ export {
   ChptDivider, ChptDrawer, ChptEmpty, ChptFilter, ChptFilterBar, ChptFixedTable,
   ChptHeaderLogoutButton, ChptIcon, ChptInput, ChptModal, ChptModalDock,
   ChptPageSwitcher, ChptPagination, ChptPopconfirm, ChptProgress, ChptRadio,
-  ChptSelect, ChptContextMenu, ChptSkeleton, ChptSpinner, ChptSteps, ChptSwitch, ChptTable,
+  ChptSelect, ChptStepForm, ChptContextMenu, ChptSkeleton, ChptSpinner, ChptSteps, ChptSwitch, ChptTable,
   ChptTabNavigation, ChptTabs, ChptTag, ChptTextarea, ChptToast, ChptTooltip,
   // 2026-09 新增
   ChptDescriptions, ChptDropdown, ChptInputNumber, ChptResult, ChptSegmented,
@@ -158,7 +158,7 @@ export type {
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
-  ChptSelectProps, SelectValue, SelectModelValue,
+  ChptSelectProps, SelectValue, SelectModelValue, StepFormStep, StepFormStatus, ChptStepFormProps,
   ContextMenuItem, ContextMenuContext, ChptContextMenuProps,
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,

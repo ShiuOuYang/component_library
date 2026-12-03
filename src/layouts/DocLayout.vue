@@ -377,6 +377,7 @@ const navSections = [
         anchors: [
           { label: 'ChptForm', id: 'chpt-form' },
           { label: 'ChptFormList', id: 'chpt-form-list' },
+          { label: 'ChptStepForm', id: 'chpt-step-form' },
           { label: 'ChptSchemaForm', id: 'chpt-schema-form' },
           { label: 'ChptRichTextEditor', id: 'chpt-rich-text' },
           { label: 'ChptSignaturePad', id: 'chpt-signature' },
