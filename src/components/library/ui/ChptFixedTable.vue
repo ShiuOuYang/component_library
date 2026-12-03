@@ -154,7 +154,6 @@
           <div class="max-h-60 overflow-auto custom-scrollbar">
             <ChptCheckbox
               direction="column"
-              bg-color="success"
               v-model="filterColumnValueArray"
               :items="uniqueColumnValueArray"
             ></ChptCheckbox>

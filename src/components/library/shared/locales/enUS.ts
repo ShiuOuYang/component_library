@@ -114,6 +114,10 @@ export const enUS: ChptLocale = {
     add: 'Add tab',
   },
   avatar: { fallback: 'User' },
+  checkbox: {
+    checkAll: 'Select all',
+    maxReached: (n) => `Up to ${n} can be selected`,
+  },
   backTop: { label: 'Back to top' },
   calendar: {
     today: 'Today',

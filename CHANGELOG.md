@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptCheckbox 全選、min / max**（ui）：`checkAll`（部分勾選時半選，`aria-checked="mixed"`，只動沒有停用的選項）、`checkAllLabel`、
+  `min` / `max`（到上限時其餘選項停用並提示）、`ariaLabel`（群組名稱）；錯誤訊息以 `aria-describedby` 關聯到群組。
+  `ChptCheckboxItem`、`ChptCheckboxProps` 型別改為對外匯出。
 - **ChptTabs 鍵盤操作、可關閉 / 新增、捲動、keepAlive**（ui）：照 WAI-ARIA tabs 補上 tab ↔ tabpanel 關聯（`aria-controls` / `aria-labelledby`）、
   roving tabindex 與 ← → Home End 鍵盤切換（略過停用、頭尾循環）；新增 `closable`（或單一頁籤 `closable`，頁籤上按 Delete 也能關）、
   `addable` 與 `close` / `add` 事件（由使用端增刪 tabs）、`keepAlive`（看過的分頁保留在 DOM）、`ariaLabel`、頁籤的穩定 `key`；
@@ -697,6 +700,10 @@
 
 ### 修正
 
+- **ChptCheckbox 勾選後看不出來**：方框顏色用 `` `bg-${bgColor}` `` 組出 class，Tailwind 掃描不到，預設的 `bg-primary-500` 根本沒有產生 ——
+  勾選時方框是透明的、白色勾勾在白底上看不見（ChptFixedTable 的欄位篩選、ChptSchemaForm 的勾選欄位也一樣）。改用主題 token
+  （`bg-accent-solid`、`text-content-on-solid`），深色模式也正確；`bgColor` 預設改為空（跟著主題），有傳時照舊使用。
+  方框尺寸改用 inline style（原本只有剛好在別處出現過的 `w-*` 才有效）；錯誤文字改用對比足夠的 `text-danger`。
 - **文件站表單頁手機版水平溢出**：富文字編輯器「延遲載入」說明裡的長程式碼不會換行，整頁多出 120px 寬。改為可在任意字元換行。
 - **鍵盤操作與 ARIA 結構**（無障礙稽核）：原本只能用滑鼠點的元素改成按鈕，axe 回報的結構錯誤一併修正。
   - **ChptBreadcrumb**：nav 有名稱（「麵包屑導覽」），最後一項標 `aria-current="page"`；沒有連結的項目改為按鈕（原本是 span，鍵盤到不了）。
