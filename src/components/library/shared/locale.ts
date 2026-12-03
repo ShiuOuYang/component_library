@@ -1400,6 +1400,25 @@ export interface ChptLocale {
     sep: string
     hint: string
   }
+  histogram: {
+    title: string
+    empty: string
+    binInfo: (bins: string, width: string, unit: string) => string
+    yLabel: string
+    modes: Record<'count' | 'percent' | 'density', string>
+    layoutLabel: string
+    layouts: Record<'overlay' | 'stack', string>
+    yAxis: Record<'count' | 'percent' | 'density', string>
+    axisWithUnit: (label: string, unit: string) => string
+    mean: (v: string) => string
+    barTitle: (name: string, x0: string, x1: string, count: string, pct: string) => string
+    colSeries: string
+    cols: Record<'n' | 'mean' | 'sd' | 'median' | 'min' | 'max', string>
+    outside: (n: string) => string
+    seriesSummary: (name: string, n: string, mean: string, sd: string) => string
+    chartLabel: (title: string, parts: string) => string
+    listSep: string
+  }
   sankey: {
     title: string
     empty: string
@@ -3223,6 +3242,25 @@ export const zhTW: ChptLocale = {
     residualLine: (residual, expected) => `殘差 ${residual}（預期 ${expected}）`,
     sep: '；',
     hint: '左右方向鍵換欄、上下方向鍵換類別，Enter 選取格子；點圖例標示一個類別',
+  },
+  histogram: {
+    title: '直方圖',
+    empty: '沒有資料',
+    binInfo: (bins, width, unit) => `${bins} 組，組寬 ${width}${unit ? ` ${unit}` : ''}`,
+    yLabel: 'y 軸',
+    modes: { count: '筆數', percent: '百分比', density: '密度' },
+    layoutLabel: '多組排法',
+    layouts: { overlay: '疊加', stack: '堆疊' },
+    yAxis: { count: '筆數', percent: '%', density: '密度' },
+    axisWithUnit: (label, unit) => `${label}（${unit}）`,
+    mean: (v) => `平均 ${v}`,
+    barTitle: (name, x0, x1, count, pct) => `${name}：${x0} ~ ${x1}，${count} 筆（${pct}）`,
+    colSeries: '組別',
+    cols: { n: '筆數', mean: '平均', sd: '標準差', median: '中位數', min: '最小', max: '最大' },
+    outside: (n) => `另有 ${n} 筆不在顯示範圍內`,
+    seriesSummary: (name, n, mean, sd) => `${name} ${n} 筆，平均 ${mean}，標準差 ${sd}`,
+    chartLabel: (title, parts) => `${title}：${parts}。數值見下方統計表`,
+    listSep: '；',
   },
   sankey: {
     title: '流向圖',

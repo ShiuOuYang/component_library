@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **HistogramChart 直方圖**（charts）：組寬依 Freedman–Diaconis（預設）、Sturges、Scott 規則或直接指定，取成好讀的數；多組資料共用分組，
+  可疊加或堆疊（`v-model:layout`），y 軸切換筆數 / 百分比 / 密度（`v-model:normalize`）。可加核密度曲線、平均線、參考線（規格、目標），
+  `range` 限定範圍並列出範圍外筆數；下方統計表列出筆數、平均、標準差、中位數、最小、最大。工具函式 `histogramBins`、`binHeight`、
+  `densityCurve`、`histogramStats`、`niceBinWidth`、`rawBinWidth`。新增文件頁。
 - **ChptContextMenu 右鍵選單**（ui）：包住目標區域，右鍵或 Shift+F10 / 選單鍵在游標旁打開；項目沿用 DropdownItem，另有 `children`（子選單）與
   `checked`（勾選項）。`select` 事件帶回點到的元素（表格中可用 `target.closest('tr')` 找到該列），`beforeOpen` 可取消或依位置換掉項目。
   超出視窗時往內移、子選單放不下時翻到左側；鍵盤照 WAI-ARIA menu，關閉後焦點歸還；`openAt()` / `close()` 方法。
