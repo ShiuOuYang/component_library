@@ -51,7 +51,7 @@ interface ChptDividerProps {
   direction?: DividerDirection
   /** 中間文字 */
   text?: string
-  /** 線條顏色 class */
+  /** 線條顏色：主題色名（例如 stroke-light、stroke-default、accent），會組成 border-{color} */
   color?: string
 }
 

@@ -159,7 +159,7 @@
 
       <p class="text-sm text-content-secondary mt-4">
         <strong>注意：</strong>垂直分隔線需自訂高度（如 <code>h-10</code>）才有可見長度；<code>color</code>
-        傳的是 Tailwind 色名（如 accent、stroke-default），不需加 border- 前綴；class 是組出來的，要用主題裡有產生的色名（像 primary-300 沒有產生，線會看不見）。
+        傳的是 Tailwind 色名（如 accent、stroke-default），不需加 border- 前綴；class 是組出來的，主題色名一定有產生（tailwind.config.js 的 safelist），帶數字的色階（像 primary-300）不保證，線可能看不見。
       </p>
     </section>
 

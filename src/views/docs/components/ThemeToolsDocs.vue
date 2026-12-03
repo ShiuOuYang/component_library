@@ -256,7 +256,7 @@ const tabNavigationProps = [
 const iconProps = [
   { name: '#default', type: 'slot', def: '—', desc: 'Material Symbols 的圖示名稱，例如 <ChptIcon>search</ChptIcon>' },
   { name: 'size', type: 'number | string', def: '24', desc: '尺寸（px 數字或字級字串）' },
-  { name: 'color / hoverColor', type: 'string', def: "'content-tertiary' / ''", desc: '顏色 class 後綴（組成 text-{color}），例如 content-secondary、accent、danger' },
+  { name: 'color / hoverColor', type: 'string', def: "'content-tertiary' / ''", desc: '主題色名（組成 text-{color} / hover:text-{color}），例如 content-secondary、accent、danger、current；主題色名一定有產生，帶數字的色階（primary-300）不保證' },
   { name: 'fill / weight / grade', type: 'number | string', def: '0 / 200 / 0', desc: 'Material Symbols 的可變字型軸：填滿 0～1、字重 100～700、字級 -25～200' },
   { name: 'opacity', type: 'string', def: "'1'", desc: '透明度（0～1）' },
 ]
