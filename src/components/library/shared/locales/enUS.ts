@@ -92,6 +92,9 @@ export const enUS: ChptLocale = {
     maxReached: (n) => `You can select up to ${n}`,
     listSep: ', ',
   },
+  contextMenu: {
+    label: 'Context menu',
+  },
   autocomplete: {
     empty: 'No matching suggestions',
     count: (n) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'}, use up and down arrows to choose`,
