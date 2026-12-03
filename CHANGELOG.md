@@ -707,6 +707,9 @@
 
 ### 修正
 
+- **ChptRadio 鍵盤焦點看不到、群組語意與錯誤關聯**：輸入框本身透明、外圈又沒有焦點樣式，用鍵盤操作時看不出焦點在哪；
+  現在焦點畫在外圈。群組加上 `role="radiogroup"` 與新的 `ariaLabel` prop，錯誤訊息以 `aria-describedby` 關聯（並加 `aria-invalid`），
+  錯誤色改用主題的 `danger`（原本固定的 `danger-400` 深色模式不翻轉）。新增 `change(value, item)` 事件；`ChptRadioItem`、`ChptRadioProps` 型別改為對外匯出。
 - **傳色名的 prop 只有部分顏色有效**：`ChptIcon` 的 `color` / `hoverColor`、`ChptDivider` 的 `color`、`ChptCheckbox` 的 `bgColor` / `borderColor`、
   `ChptFixedTable` 的 `divideColor` / `divideOpacity` / `divideSize` / 字級，class 在元件裡才組出來，Tailwind 掃不到——
   沒在別處寫過完整 class 的色名靜靜沒有樣式。`tailwind.config.js` 新增並匯出 `dynamicClassSafelist`，保證所有主題角色
