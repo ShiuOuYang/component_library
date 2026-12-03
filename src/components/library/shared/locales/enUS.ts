@@ -110,6 +110,10 @@ export const enUS: ChptLocale = {
     label: 'Suggestions',
   },
   avatar: { fallback: 'User' },
+  checkbox: {
+    checkAll: 'Select all',
+    maxReached: (n) => `Up to ${n} can be selected`,
+  },
   backTop: { label: 'Back to top' },
   calendar: {
     today: 'Today',

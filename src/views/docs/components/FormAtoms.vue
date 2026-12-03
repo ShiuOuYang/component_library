@@ -287,14 +287,20 @@
             <strong>使用時機：</strong>可複選的少量選項（5 個以內）直接攤開；選項多時改用 ChptSelect 多選或 ChptTransfer。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptCheckbox v-model="form.stations" :items="stationItems" />
+            <ChptCheckbox v-model="form.stations" :items="stationItems" aria-label="站別" />
             <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.stations.join(', ') || '—' }}</span></p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light mb-4" data-demo="checkbox-all">
+            <p class="text-sm font-medium text-content-primary mb-2">全選 + 最多 3 個（比較的機台）</p>
+            <ChptCheckbox v-model="compareMachines" :items="machineItems" check-all :max="3" aria-label="比較的機台" />
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ compareMachines.join(', ') || '—' }}</span></p>
           </div>
           <ChptCodeBlock :code="checkboxSample" />
           <ApiTable of="ChptCheckbox" title="Props" :rows="checkboxProps" />
           <ApiTable of="ChptCheckbox" title="Events" :rows="checkboxEvents" />
           <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>停用但已勾選的項目仍顯示勾勾（只變淡）；
-            原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。</p>
+            原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。全選只會動到沒有停用的選項，部分勾選時是半選（螢幕閱讀器會唸「部分勾選」）。
+            顏色預設跟著主題，建議不要再傳 <code>bgColor</code>：原本的預設值 <code>primary-500</code> 並沒有對應的樣式，勾選時方框是透明的。</p>
         </section>
 
         <!-- ============ ChptTextarea ============ -->
@@ -489,6 +495,8 @@ const sliderEvents = [
   { name: 'change', params: '(value: number)', desc: '放開或鍵盤操作完成時觸發一次' },
 ]
 
+const machineItems = ['SMT-01', 'SMT-02', 'SMT-03', 'SMT-04', 'SMT-05'].map((m) => ({ label: m, value: m }))
+const compareMachines = ref(['SMT-01'])
 const stationItems = [
   { label: 'SMT', value: 'smt' },
   { label: 'DIP', value: 'dip' },
@@ -515,7 +523,11 @@ const checkboxProps = [
   { name: 'isLabelShow', type: 'boolean', def: 'true', desc: '顯示選項文字（隱藏時仍保留 aria-label）' },
   { name: 'errors', type: 'string[]', def: '[]', desc: '驗證錯誤（顯示第一則）' },
   { name: 'size', type: 'string', def: "'4'", desc: '方框尺寸（Tailwind 尺寸級距，4 = 16px）' },
-  { name: 'bgColor / borderColor', type: 'string', def: "'primary-500'", desc: '勾選時的背景色與邊框色' },
+  { name: 'bgColor / borderColor', type: 'string', def: "''（主題 accent）", desc: '勾選時的背景色與邊框色（Tailwind 色名）；沒給時跟著主題' },
+  { name: 'checkAll', type: 'boolean', def: 'false', desc: '最前面加「全選」，部分勾選時半選' },
+  { name: 'checkAllLabel', type: 'string', def: '語系（全選）', desc: '全選的文字' },
+  { name: 'min / max', type: 'number', def: '0', desc: '最少 / 最多勾幾個（0 = 不限）；到上限時其餘選項停用' },
+  { name: 'ariaLabel', type: 'string', def: "''", desc: '群組的無障礙名稱' },
   { name: 'labelSize / labelColor', type: 'string', def: "'text-sm' / 'text-content-primary'", desc: '選項文字的尺寸與顏色 class' },
 ]
 const textareaSample = `<ChptTextarea

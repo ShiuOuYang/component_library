@@ -133,6 +133,10 @@ export interface ChptLocale {
     label: string
   }
   avatar: { fallback: string }
+  checkbox: {
+    checkAll: string
+    maxReached: (n: number) => string
+  }
   backTop: { label: string }
   calendar: {
     today: string
@@ -1917,6 +1921,10 @@ export const zhTW: ChptLocale = {
     label: '建議',
   },
   avatar: { fallback: '使用者' },
+  checkbox: {
+    checkAll: '全選',
+    maxReached: (n) => `最多選 ${n} 項`,
+  },
   backTop: { label: '回到頂端' },
   calendar: {
     today: '今天',

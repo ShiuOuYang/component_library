@@ -1,24 +1,41 @@
 <template>
-  <div class="flex gap-4" :class="directionClass">
+  <div class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="props.errors?.length ? errorId : undefined">
+    <!-- 全選：部分勾選時是半選（indeterminate） -->
+    <label v-if="props.checkAll && props.items.length" class="flex items-center gap-2 cursor-pointer font-medium" :class="[props.labelSize, props.labelColor]" data-check-all>
+      <span class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1" :class="boxClass(allState !== 'none')" :style="boxStyle">
+        <input
+          ref="allInput"
+          type="checkbox"
+          class="absolute h-0 w-0 opacity-0"
+          :checked="allState === 'all'"
+          :aria-checked="allState === 'some' ? 'mixed' : allState === 'all'"
+          :disabled="!togglable.length"
+          @change="toggleAll"
+        />
+        <svg v-if="allState === 'all'" class="pointer-events-none h-3 w-3 fill-current" :class="checkClass" viewBox="0 0 12 10" aria-hidden="true">
+          <path d="M4.5 7.5L1.5 4.5L0.5 5.5L4.5 9.5L11.5 2.5L10.5 1.5L4.5 7.5Z" />
+        </svg>
+        <span v-else-if="allState === 'some'" class="pointer-events-none h-0.5 w-2 rounded-full" :class="checkBgClass" aria-hidden="true"></span>
+      </span>
+      <span v-if="props.isLabelShow" class="select-none">{{ props.checkAllLabel ?? t.checkAll }}</span>
+    </label>
+
     <label
       v-for="item in props.items"
       :key="String(item.value)"
-      class="flex items-center gap-2 cursor-pointer"
-      :class="getLabelClasses(item)"
+      class="flex items-center gap-2"
+      :class="[getLabelClasses(item), isLocked(item) ? 'cursor-not-allowed' : 'cursor-pointer']"
     >
       <div
-        class="relative flex items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1"
-        :class="[
-          `w-${props.size} h-${props.size}`,
-          isChecked(item) ? `bg-${props.bgColor} border-${props.bgColor}` : 'bg-surface-primary border-stroke-default',
-          item.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
-        ]"
+        class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1"
+        :class="[boxClass(isChecked(item)), isLocked(item) ? 'opacity-50' : '']"
+        :style="boxStyle"
       >
         <input
           type="checkbox"
           :value="item.value"
           v-model="innerModelValue"
-          :disabled="item.disabled"
+          :disabled="isLocked(item)"
           @change="emit('click', item)"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
@@ -26,8 +43,10 @@
         <!-- 打勾 SVG -->
         <svg
           v-if="isChecked(item)"
-          class="w-3 h-3 text-white fill-current pointer-events-none"
+          class="w-3 h-3 fill-current pointer-events-none"
+          :class="checkClass"
           viewBox="0 0 12 10"
+          aria-hidden="true"
         >
           <path d="M4.5 7.5L1.5 4.5L0.5 5.5L4.5 9.5L11.5 2.5L10.5 1.5L4.5 7.5Z"/>
         </svg>
@@ -35,22 +54,24 @@
 
       <span
         v-if="props.isLabelShow"
-        :class="['select-none', { 'text-content-tertiary': item.disabled }]"
+        :class="['select-none', { 'text-content-tertiary': isLocked(item) }]"
       >
         {{ item.label }}
       </span>
     </label>
   </div>
 
-  <div v-if="props.errors?.length" class="flex items-center ml-2 mt-1">
-    <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger-400">info</ChptIcon>
-    <p class="text-danger-400 text-sm">{{ props.errors[0] }}</p>
+  <p v-if="limitHint" class="mt-1 text-xs text-content-tertiary" data-limit-hint>{{ limitHint }}</p>
+  <div v-if="props.errors?.length" :id="errorId" class="flex items-center ml-2 mt-1">
+    <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger">info</ChptIcon>
+    <p class="text-danger text-sm">{{ props.errors[0] }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId, watchEffect } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { useLocale } from '../shared/config'
 import type { Direction } from '../shared/types/ui.types'
 
 /**
@@ -59,25 +80,30 @@ import type { Direction } from '../shared/types/ui.types'
  * 特性：
  * - v-model（陣列）支援
  * - 物件選項（label / value / disabled）
- * - 完整 Props / Emits 型別定義
+ * - checkAll：最前面加一個「全選」，部分勾選時顯示半選（aria-checked="mixed"）；只會動到沒有停用的選項
+ * - min / max：勾到上限時其餘選項停用；剩下限數量時已勾的選項不能再取消
+ * - 顏色預設跟著主題（accent）；勾選狀態在深色模式也看得清楚
  */
 
-interface ChptCheckboxItem {
+export interface ChptCheckboxItem {
   label: string
   value: string | number | boolean
   disabled?: boolean
 }
 
-interface ChptCheckboxProps {
+export interface ChptCheckboxProps {
   /** v-model 值（選中的 value 陣列） */
   modelValue?: Array<string | number | boolean>
   /** 選項清單 */
   items?: ChptCheckboxItem[]
-  /** 外框尺寸（數字代表 px） */
+  /** 方框尺寸（Tailwind spacing 單位：4 = 16px） */
   size?: string
-  /** 選中背景色 class */
+  /**
+   * 勾選時的背景色（Tailwind 色名，例如 'success-solid'）。
+   * 沒給時用主題的 accent；建議不要給，讓深淺色模式自動正確
+   */
   bgColor?: string
-  /** 邊框色 class */
+  /** 勾選時的邊框色（Tailwind 色名）；沒給時同 bgColor */
   borderColor?: string
   /** 錯誤陣列 */
   errors?: string[]
@@ -89,25 +115,45 @@ interface ChptCheckboxProps {
   labelColor?: string
   /** 方向 */
   direction?: Direction
+  /** 顯示「全選」 */
+  checkAll?: boolean
+  /** 全選的文字（預設語系） */
+  checkAllLabel?: string
+  /** 最少勾幾個（0 = 不限） */
+  min?: number
+  /** 最多勾幾個（0 = 不限） */
+  max?: number
+  /** 群組的無障礙名稱 */
+  ariaLabel?: string
 }
 
 const props = withDefaults(defineProps<ChptCheckboxProps>(), {
   modelValue: () => [],
   items: () => [],
   size: '4',
-  bgColor: 'primary-500',
-  borderColor: 'primary-500',
+  bgColor: '',
+  borderColor: '',
   errors: () => [],
   isLabelShow: true,
   labelSize: 'text-sm',
   labelColor: 'text-content-primary',
   direction: 'row',
+  checkAll: false,
+  checkAllLabel: undefined,
+  min: 0,
+  max: 0,
+  ariaLabel: '',
 })
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Array<string | number | boolean>): void
   (e: 'click', item: ChptCheckboxItem): void
 }>()
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.checkbox)
+const errorId = `${useId()}-error`
+const allInput = ref<HTMLInputElement | null>(null)
 
 /** v-model 雙向綁定 */
 const innerModelValue = computed({
@@ -123,11 +169,66 @@ const innerModelValue = computed({
 const isChecked = (item: ChptCheckboxItem): boolean =>
   props.modelValue.includes(item.value)
 
+const count = computed(() => props.modelValue.length)
+/** 停用、或受 min / max 限制而不能切換 */
+function isLocked(item: ChptCheckboxItem): boolean {
+  if (item.disabled) return true
+  if (props.max > 0 && count.value >= props.max && !isChecked(item)) return true
+  if (props.min > 0 && count.value <= props.min && isChecked(item)) return true
+  return false
+}
+
+/**
+ * 外觀：原本用 `bg-${bgColor}`、`w-${size}` 這類組出來的 class，Tailwind 掃描不到，
+ * 預設的 bg-primary-500 根本沒有產生 —— 勾選時方框是透明的、白色勾勾在白底上看不見。
+ * 現在預設用主題 token，尺寸改用 inline style。
+ */
+const custom = computed(() => !!props.bgColor)
+function boxClass(on: boolean): string {
+  if (!on) return 'bg-surface-primary border-stroke-default'
+  return custom.value ? `bg-${props.bgColor} border-${props.borderColor || props.bgColor}` : 'bg-accent-solid border-accent-solid'
+}
+const checkClass = 'text-content-on-solid'
+const checkBgClass = 'bg-content-on-solid'
+const boxStyle = computed(() => {
+  const n = Number(props.size)
+  const rem = Number.isFinite(n) && n > 0 ? n * 0.25 : 1
+  return { width: `${rem}rem`, height: `${rem}rem` }
+})
+
+// ---- 全選 ----
+/** 全選會動到的選項：沒有停用的 */
+const togglable = computed(() => props.items.filter((i) => !i.disabled))
+const allState = computed<'none' | 'some' | 'all'>(() => {
+  const n = togglable.value.filter(isChecked).length
+  if (n === 0) return 'none'
+  return n === togglable.value.length ? 'all' : 'some'
+})
+watchEffect(() => {
+  if (allInput.value) allInput.value.indeterminate = allState.value === 'some'
+})
+function toggleAll() {
+  const keep = props.modelValue.filter((v) => !togglable.value.some((i) => i.value === v))
+  if (allState.value === 'all') {
+    // 全部取消（但保留 min 個）
+    const next = props.min > 0 ? [...keep, ...togglable.value.filter(isChecked).slice(0, Math.max(0, props.min - keep.length)).map((i) => i.value)] : keep
+    emit('update:modelValue', next)
+  } else {
+    let add = togglable.value.map((i) => i.value)
+    if (props.max > 0) add = add.slice(0, Math.max(0, props.max - keep.length))
+    emit('update:modelValue', [...keep, ...add])
+  }
+}
+
+const limitHint = computed(() => {
+  if (props.max > 0 && count.value >= props.max) return t.value.maxReached(props.max)
+  return ''
+})
+
 /** label 樣式 */
 function getLabelClasses(item: ChptCheckboxItem): Record<string, boolean | string> {
   return {
-    'hover:opacity-80': !item.disabled,
-    // 'opacity-50 cursor-not-allowed': item.disabled,
+    'hover:opacity-80': !isLocked(item),
     [props.labelSize]: true,
     [props.labelColor]: true,
   }
@@ -135,10 +236,6 @@ function getLabelClasses(item: ChptCheckboxItem): Record<string, boolean | strin
 
 /** 方向 class */
 const directionClass = computed(() =>
-  props.direction === 'row' ? 'flex-row items-center' : 'flex-col'
+  props.direction === 'row' ? 'flex-row flex-wrap items-center' : 'flex-col'
 )
 </script>
-
-<style scoped>
-/* 使用 Tailwind 工具類，無需額外樣式 */
-</style>

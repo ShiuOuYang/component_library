@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptCheckbox 全選、min / max**（ui）：`checkAll`（部分勾選時半選，`aria-checked="mixed"`，只動沒有停用的選項）、`checkAllLabel`、
+  `min` / `max`（到上限時其餘選項停用並提示）、`ariaLabel`（群組名稱）；錯誤訊息以 `aria-describedby` 關聯到群組。
+  `ChptCheckboxItem`、`ChptCheckboxProps` 型別改為對外匯出。
 - **MetricTreeChart 指標樹**（charts）：把結果指標拆成驅動因子（營收 = 出貨量 × 單價、OEE = 稼動率 × 性能 × 良率），由左往右展開。
   節點顯示實績、目標、差異率，依 `higherIsBetter` 與 `tolerance` 標示優於 / 接近 / 落後；上層沒給值時依運算子（+ − × ÷）由下層算出。
   差異最不利的葉節點框出並自動展開到它；可展開收合（全部展開 / 收合），鍵盤照 WAI-ARIA tree。工具函式 `resolveMetricTree`、
@@ -688,6 +691,10 @@
 
 ### 修正
 
+- **ChptCheckbox 勾選後看不出來**：方框顏色用 `` `bg-${bgColor}` `` 組出 class，Tailwind 掃描不到，預設的 `bg-primary-500` 根本沒有產生 ——
+  勾選時方框是透明的、白色勾勾在白底上看不見（ChptFixedTable 的欄位篩選、ChptSchemaForm 的勾選欄位也一樣）。改用主題 token
+  （`bg-accent-solid`、`text-content-on-solid`），深色模式也正確；`bgColor` 預設改為空（跟著主題），有傳時照舊使用。
+  方框尺寸改用 inline style（原本只有剛好在別處出現過的 `w-*` 才有效）；錯誤文字改用對比足夠的 `text-danger`。
 - **文件站表單頁手機版水平溢出**：富文字編輯器「延遲載入」說明裡的長程式碼不會換行，整頁多出 120px 寬。改為可在任意字元換行。
 - **鍵盤操作與 ARIA 結構**（無障礙稽核）：原本只能用滑鼠點的元素改成按鈕，axe 回報的結構錯誤一併修正。
   - **ChptBreadcrumb**：nav 有名稱（「麵包屑導覽」），最後一項標 `aria-current="page"`；沒有連結的項目改為按鈕（原本是 span，鍵盤到不了）。
