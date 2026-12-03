@@ -92,6 +92,15 @@ export const enUS: ChptLocale = {
     maxReached: (n) => `You can select up to ${n}`,
     listSep: ', ',
   },
+  stepForm: {
+    navLabel: 'Form steps',
+    prev: 'Back',
+    next: 'Next',
+    submit: 'Submit',
+    stepOf: (i, n, title) => `Step ${i} of ${n}: ${title}`,
+    status: { pending: 'not started', current: 'current step', done: 'completed', error: 'has errors' },
+    hasErrors: (n) => `${n} ${n === 1 ? 'field needs' : 'fields need'} attention`,
+  },
   autocomplete: {
     empty: 'No matching suggestions',
     count: (n) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'}, use up and down arrows to choose`,
