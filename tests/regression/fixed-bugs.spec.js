@@ -387,6 +387,8 @@ describe('ChptIcon：傳入的 class 要落到圖示上', () => {
 
   it('ChptInput 的前綴圖示是絕對定位在輸入框內', () => {
     const wrapper = mount(ChptInput, { props: { prefixIcon: 'search' } })
-    expect(wrapper.find('.material-symbols-outlined').classes()).toContain('absolute')
+    // 絕對定位改在前綴外框（前綴可以是插槽，寬度不固定）；傳給 ChptIcon 的 class 仍要落到圖示上
+    expect(wrapper.find('[data-prefix]').classes()).toContain('absolute')
+    expect(wrapper.find('[data-prefix] .material-symbols-outlined').classes()).toContain('pointer-events-none')
   })
 })

@@ -220,6 +220,12 @@ export interface ChptLocale {
     rotate: string
     item: (n: number, alt: string) => string
   }
+  input: {
+    showPassword: string
+    hidePassword: string
+    /** 給報讀器的字數說明 */
+    count: (n: number, max?: number) => string
+  }
   inputNumber: { decrease: string; increase: string }
   breadcrumbNav: { label: string }
   fishbone: {
@@ -2006,6 +2012,11 @@ export const zhTW: ChptLocale = {
     reset: '重設',
     rotate: '旋轉',
     item: (n, alt) => `第 ${n} 張${alt ? `：${alt}` : ''}`,
+  },
+  input: {
+    showPassword: '顯示密碼',
+    hidePassword: '隱藏密碼',
+    count: (n, max) => (max ? `已輸入 ${n} 字，上限 ${max} 字` : `已輸入 ${n} 字`),
   },
   inputNumber: { decrease: '減少', increase: '增加' },
   breadcrumbNav: { label: '麵包屑導覽' },

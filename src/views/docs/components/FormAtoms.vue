@@ -37,17 +37,27 @@
         <section id="chpt-input" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <h2 class="text-2xl font-bold text-content-primary mb-1">ChptInput 輸入框</h2>
           <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>單行文字輸入（帳號／料號／搜尋）。支援前綴圖示、可清除、錯誤訊息與 v-model。
+            <strong>使用時機：</strong>單行文字輸入（帳號／料號／搜尋）。支援前後綴（圖示或插槽）、可清除、顯示密碼、字數、錯誤訊息與 v-model。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
             <ChptInput v-model="form.keyword" label="關鍵字" placeholder="請輸入料號或站點" prefix-icon="search" clearable full-width />
             <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.keyword || '(空)' }}</span></p>
             <ChptInput v-model="form.inputErr" label="必填欄位" placeholder="請輸入" error-text="此欄為必填" full-width />
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <ChptInput v-model="form.password" type="password" label="密碼" show-password full-width :input-attrs="{ autocomplete: 'current-password' }" />
+              <ChptInput v-model="form.remark" label="備註" placeholder="最多 20 字" show-count :maxlength="20" clearable full-width />
+              <ChptInput v-model="form.thickness" label="板厚" full-width :input-attrs="{ inputmode: 'decimal' }">
+                <template #suffix><span class="text-xs">mm</span></template>
+              </ChptInput>
+            </div>
           </div>
           <ChptCodeBlock :code="inputSample" />
           <ApiTable of="ChptInput" title="Props" :rows="inputProps" />
           <ApiTable of="ChptInput" title="Events" :rows="inputEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>有 errorText 時呈現 danger 樣式；clearable 需有值才出現 ✕。</p>
+          <ApiTable of="ChptInput" title="Slots / 方法" :rows="inputSlots" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>有 errorText 時呈現 danger 樣式；clearable 需有值（0 也算）才出現 ✕，唯讀時不出現。
+            前後綴內容多寬都可以，輸入框左右留白會依實際寬度調整。<code>name</code>、<code>autocomplete</code>、<code>inputmode</code> 這類要放在原生 input 上的屬性請用
+            <code>inputAttrs</code>（直接寫在元件上的 attrs 仍在外框，維持原本行為）。</p>
         </section>
 
         <!-- ============ ChptSelect ============ -->
@@ -355,6 +365,9 @@ function go(id) {
 const form = reactive({
   keyword: '',
   inputErr: '',
+  password: 'chpt-2026',
+  remark: '',
+  thickness: '1.6',
   site: '',
   priority: 'high',
   notify: true,
@@ -570,7 +583,14 @@ const segmentedEvents = [
 ]
 
 const inputSample = `<ChptInput v-model="v" label="料號" prefix-icon="search" clearable />
-<ChptInput v-model="v" error-text="此欄必填" />`
+<ChptInput v-model="v" error-text="此欄必填" />
+
+<!-- 密碼：顯示 / 隱藏切換；原生屬性用 inputAttrs -->
+<ChptInput v-model="pwd" type="password" show-password :input-attrs="{ autocomplete: 'current-password' }" />
+
+<!-- 字數、單位後綴 -->
+<ChptInput v-model="remark" show-count :maxlength="20" />
+<ChptInput v-model="thickness"><template #suffix>mm</template></ChptInput>`
 const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="廠區" />
 
 <!-- 多選、分組（選項物件帶 group）、可清除 -->
@@ -623,6 +643,14 @@ const inputProps = [
   { name: 'maxlength', type: 'number', def: 'undefined', desc: '最大長度' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '全寬' },
   { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息' },
+  { name: 'showPassword', type: 'boolean', def: 'false', desc: 'type="password" 時顯示「顯示／隱藏密碼」鈕' },
+  { name: 'showCount', type: 'boolean', def: 'false', desc: '顯示字數（有 maxlength 時「n / max」，超過變紅）' },
+  { name: 'suffixIcon', type: 'string', def: "''", desc: '後綴 Material Symbols 圖示' },
+  { name: 'inputAttrs', type: 'Record<string, unknown>', def: '{}', desc: '加在原生 input 上的屬性（name、autocomplete、inputmode…）' },
+]
+const inputSlots = [
+  { name: '#prefix / #suffix', params: '—', desc: '輸入框內的前後綴（取代 prefixIcon / suffixIcon），例如網址前綴、單位' },
+  { name: 'focus / blur / select', params: '()', desc: '聚焦／失焦／全選文字（ref 方法）；input 是原生元素' },
 ]
 const inputEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '輸入變更' },
