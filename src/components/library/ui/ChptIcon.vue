@@ -34,9 +34,12 @@ interface ChptIconProps {
   grade?: number | string
   /** 尺寸（px 數字或字級字串） */
   size?: number | string
-  /** 顏色 class 後綴（如 content-secondary / accent / danger；會組成 text-{color}） */
+  /**
+   * 顏色：主題色名（如 content-secondary / accent / danger / current），會組成 text-{color}。
+   * 主題色名一定有產生（tailwind.config.js 的 safelist）；帶數字的色階（primary-300）不保證
+   */
   color?: string
-  /** hover 顏色 class */
+  /** hover 顏色：同 color 的主題色名，組成 hover:text-{color} */
   hoverColor?: string
   /** 透明度（0~1 字串） */
   opacity?: string

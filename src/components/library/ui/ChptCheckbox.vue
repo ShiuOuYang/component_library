@@ -99,11 +99,11 @@ export interface ChptCheckboxProps {
   /** 方框尺寸（Tailwind spacing 單位：4 = 16px） */
   size?: string
   /**
-   * 勾選時的背景色（Tailwind 色名，例如 'success-solid'）。
+   * 勾選時的背景色（主題色名，例如 'success-solid'；會組成 bg-{color}，主題色名一定有產生）。
    * 沒給時用主題的 accent；建議不要給，讓深淺色模式自動正確
    */
   bgColor?: string
-  /** 勾選時的邊框色（Tailwind 色名）；沒給時同 bgColor */
+  /** 勾選時的邊框色（主題色名）；沒給時同 bgColor */
   borderColor?: string
   /** 錯誤陣列 */
   errors?: string[]
@@ -179,9 +179,9 @@ function isLocked(item: ChptCheckboxItem): boolean {
 }
 
 /**
- * 外觀：原本用 `bg-${bgColor}`、`w-${size}` 這類組出來的 class，Tailwind 掃描不到，
- * 預設的 bg-primary-500 根本沒有產生 —— 勾選時方框是透明的、白色勾勾在白底上看不見。
- * 現在預設用主題 token，尺寸改用 inline style。
+ * 外觀：原本背景與尺寸都是把 prop 接成 class（bg-{bgColor}、w-{size}），Tailwind 掃描不到，
+ * 預設的 primary 500 底色根本沒有產生 —— 勾選時方框是透明的、白色勾勾在白底上看不見。
+ * 現在預設用主題 token，尺寸改用 inline style；自訂 bgColor 限主題色名（tailwind.config.js 的 safelist 保證會產生）。
  */
 const custom = computed(() => !!props.bgColor)
 function boxClass(on: boolean): string {

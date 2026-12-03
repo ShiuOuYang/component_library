@@ -957,7 +957,7 @@ const fixedTableProps = [
   { name: 'isPagination', type: 'boolean', def: 'false', desc: '啟用分頁' },
   { name: 'defaultPageSize', type: 'number', def: '50', desc: '分頁每頁筆數' },
   { name: 'headerFontSize / cellFontSize', type: 'string', def: 'sm / xs', desc: '表頭／內容字級' },
-  { name: 'divideColor / divideOpacity / divideDirection / divideSize', type: 'string', def: '…', desc: '格線樣式' },
+  { name: 'divideColor / divideOpacity / divideDirection / divideSize', type: 'string', def: "'stroke-light' / '100' / 'y' / '1'", desc: '格線樣式；顏色用主題色名（組成 divide-{color}）' },
 ]
 const fixedTableEvents = [
   { name: 'update:fixedColumns', params: '(value: string[])', desc: '固定欄位變更' },
