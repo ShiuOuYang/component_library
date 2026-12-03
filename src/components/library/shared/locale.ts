@@ -1526,6 +1526,24 @@ export interface ChptLocale {
     listSep: string
     na: string
   }
+  metricTree: {
+    title: string
+    empty: string
+    worstSummary: (label: string, pct: string) => string
+    expandAll: string
+    collapseAll: string
+    computed: string
+    noTarget: string
+    target: (v: string) => string
+    status: Record<'good' | 'bad' | 'neutral' | 'none', string>
+    hint: (tolerance: string) => string
+    nodeLabel: (label: string, value: string, target: string, variance: string, status: string, op: string) => string
+    ops: Record<'+' | '-' | '×' | '÷', string>
+    expanded: (label: string) => string
+    collapsed: (label: string) => string
+    expandedAll: string
+    collapsedAll: string
+  }
   sunburst: {
     title: string
     empty: string
@@ -3358,6 +3376,25 @@ export const zhTW: ChptLocale = {
     rate: (pct, matched, lo, hi) => `${pct}（${matched}） ${lo} ~ ${hi}`,
     listSep: '、',
     na: '—',
+  },
+  metricTree: {
+    title: '指標樹',
+    empty: '沒有指標資料',
+    worstSummary: (label, pct) => `差異最不利：${label}（${pct}）`,
+    expandAll: '全部展開',
+    collapseAll: '全部收合',
+    computed: '（計算）',
+    noTarget: '無目標',
+    target: (v) => `目標 ${v}`,
+    status: { good: '優於目標', bad: '落後目標', neutral: '接近目標', none: '無目標' },
+    hint: (tol) => `差異率在 ±${tol} 內算接近目標；點節點展開或收合`,
+    nodeLabel: (label, value, target, variance, status, op) =>
+      [`${label} ${value}`, target, variance ? `差異 ${variance}` : '', status, op].filter(Boolean).join('，'),
+    ops: { '+': '由下層相加', '-': '由下層相減', '×': '由下層相乘', '÷': '由下層相除' },
+    expanded: (label) => `已展開 ${label}`,
+    collapsed: (label) => `已收合 ${label}`,
+    expandedAll: '已全部展開',
+    collapsedAll: '已全部收合',
   },
   sunburst: {
     title: '旭日圖',

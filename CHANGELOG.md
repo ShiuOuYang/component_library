@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **MetricTreeChart 指標樹**（charts）：把結果指標拆成驅動因子（營收 = 出貨量 × 單價、OEE = 稼動率 × 性能 × 良率），由左往右展開。
+  節點顯示實績、目標、差異率，依 `higherIsBetter` 與 `tolerance` 標示優於 / 接近 / 落後；上層沒給值時依運算子（+ − × ÷）由下層算出。
+  差異最不利的葉節點框出並自動展開到它；可展開收合（全部展開 / 收合），鍵盤照 WAI-ARIA tree。工具函式 `resolveMetricTree`、
+  `combineMetric`、`metricStatus`、`worstMetric`、`visibleMetrics`。新增文件頁。
 - **ChptStepForm 分步表單**（ui）：建在 ChptForm 上，每一步用 `#step-<key>` 插槽放 ChptFormItem；`steps[].fields` 決定「下一步」只驗證哪些欄位，
   最後「送出」驗證全部，前面步驟有錯時自動跳回並聚焦錯誤欄位。輸入框按 Enter 是下一步；步驟列可點回走過的步驟（`linear=false` 時任意跳），
   驗證失敗的步驟標示錯誤；換步時焦點移到該步標題並報讀。`v-model:step`、`submitting`、`#extra` 插槽，方法 `next` / `prev` / `goTo` / `submit` / `validateStep`。
