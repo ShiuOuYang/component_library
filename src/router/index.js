@@ -158,6 +158,14 @@ const routes = [
         },
       },
       {
+        path: "components/histogram-chart",
+        name: "HistogramChartDoc",
+        component: () => import("../views/docs/HistogramChartDoc.vue"),
+        meta: {
+          title: "直方圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),
