@@ -62,6 +62,11 @@
   roving tabindex 與 ← → Home End 鍵盤切換（略過停用、頭尾循環）；新增 `closable`（或單一頁籤 `closable`，頁籤上按 Delete 也能關）、
   `addable` 與 `close` / `add` 事件（由使用端增刪 tabs）、`keepAlive`（看過的分頁保留在 DOM）、`ariaLabel`、頁籤的穩定 `key`；
   分頁太多時水平捲動並自動捲到目前頁籤。`ChptTabItem`、`ChptTabsProps` 型別改為對外匯出。既有用法不受影響。
+- **ChptTree 懶載入**（ui）：新增 `load(node)` prop——沒有 `children`、也沒標 `isLeaf` 的節點顯示展開箭頭，第一次展開才取得子節點；
+  載入中箭頭換成轉圈、treeitem 加 `aria-busy`，失敗時該列顯示「重試」（或按 →、收合再展開），不自動重打；回傳空陣列即成葉節點。
+  受控 `expanded`、`*` 展開同層也會觸發載入；已勾選的父節點載入後子節點跟著勾選；舊的回應晚到會被丟掉。
+  新增事件 `load` / `load-error`、方法 `reload(key)` / `getNode(key)`、`TreeNode.isLeaf`、語系群組 `tree`。
+  篩選與 `expandAll` 只看已載入的節點。沒給 `load` 時行為不變。
 - **MetricTreeChart 指標樹**（charts）：把結果指標拆成驅動因子（營收 = 出貨量 × 單價、OEE = 稼動率 × 性能 × 良率），由左往右展開。
   節點顯示實績、目標、差異率，依 `higherIsBetter` 與 `tolerance` 標示優於 / 接近 / 落後；上層沒給值時依運算子（+ − × ÷）由下層算出。
   差異最不利的葉節點框出並自動展開到它；可展開收合（全部展開 / 收合），鍵盤照 WAI-ARIA tree。工具函式 `resolveMetricTree`、

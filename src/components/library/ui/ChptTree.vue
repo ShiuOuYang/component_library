@@ -19,6 +19,7 @@
       :aria-selected="props.selectable && !props.checkable ? row.node.key === props.modelValue : undefined"
       :aria-checked="props.checkable ? ariaChecked(row.node) : undefined"
       :aria-disabled="row.node.disabled ? 'true' : undefined"
+      :aria-busy="loading.has(row.node.key) ? 'true' : undefined"
       :tabindex="row.node.key === focusKey ? 0 : -1"
       class="group flex items-center gap-1 rounded-md pr-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
       :class="[
@@ -40,8 +41,9 @@
         aria-hidden="true"
         @click.stop="row.hasChildren && toggleExpand(row.node.key)"
       >
+        <ChptIcon v-if="loading.has(row.node.key)" :size="16" color="current" class="animate-spin" data-loading>progress_activity</ChptIcon>
         <ChptIcon
-          v-if="row.hasChildren"
+          v-else-if="row.hasChildren"
           :size="18"
           color="current"
           class="transition-transform duration-150"
@@ -72,6 +74,20 @@
         </slot>
       </span>
 
+      <!-- 懶載入失敗：留在這一列，點「重試」或按 → 再載一次 -->
+      <span v-if="loadErrors.has(row.node.key)" class="flex flex-shrink-0 items-center gap-1 text-xs text-danger" data-load-error>
+        <ChptIcon :size="14" color="current">error</ChptIcon>
+        <span>{{ t.tree.loadFailed }}</span>
+        <button
+          type="button"
+          tabindex="-1"
+          class="rounded px-1 font-medium underline hover:bg-danger-subtle"
+          :aria-label="t.tree.retryLabel(row.node.label)"
+          data-retry
+          @click.stop="retry(row.node)"
+        >{{ t.tree.retry }}</button>
+      </span>
+
       <span v-if="$slots.extra" class="flex-shrink-0" @click.stop>
         <slot name="extra" :node="row.node" :level="row.level"></slot>
       </span>
@@ -82,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 
@@ -100,6 +116,12 @@ import { useLocale } from '../shared/config'
  *
  * 勾選規則：勾父節點 = 勾所有未停用的子孫；子節點部分勾選時父節點是「部分」（aria-checked="mixed"）。
  * v-model:checked 回傳所有「完整勾選」的節點 key（含父節點），與 Element Plus 的 getCheckedKeys 相同。
+ *
+ * 懶載入（load）：沒有 children、也沒標 isLeaf 的節點視為「還沒載入」，第一次展開時呼叫 load(node) 取得子節點。
+ *   - 載入中箭頭換成轉圈、treeitem 加 aria-busy；失敗時該列顯示「重試」（或按 →），不會自動重打
+ *   - 回傳空陣列就變成葉節點；載過的結果會留著，要重抓用 reload(key)
+ *   - 已勾選的父節點載入子節點時，子節點跟著勾選
+ *   - 篩選、expandAll 只看已載入的節點（不會為了篩選或全部展開把整棵樹載下來）
  */
 
 export interface TreeNode {
@@ -109,6 +131,8 @@ export interface TreeNode {
   disabled?: boolean
   /** Material Symbols 圖示 */
   icon?: string
+  /** 懶載入時標記為葉節點（不會出現展開箭頭、不會呼叫 load） */
+  isLeaf?: boolean
   [extra: string]: unknown
 }
 
@@ -138,6 +162,8 @@ interface ChptTreeProps {
   ariaLabel?: string
   /** 沒有資料時的文字 */
   emptyText?: string
+  /** 懶載入：展開還沒有 children 的節點時呼叫，回傳子節點 */
+  load?: (node: TreeNode) => Promise<TreeNode[]>
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -154,6 +180,7 @@ const props = withDefaults(defineProps<ChptTreeProps>(), {
   size: 'md',
   ariaLabel: '',
   emptyText: undefined,
+  load: undefined,
 })
 
 const emit = defineEmits<{
@@ -165,9 +192,26 @@ const emit = defineEmits<{
   /** 勾選變更：節點、是否勾選、全部勾選的 key */
   (e: 'check', node: TreeNode, checked: boolean, keys: Key[]): void
   (e: 'expand', node: TreeNode, expanded: boolean): void
+  /** 懶載入完成 */
+  (e: 'load', node: TreeNode, children: TreeNode[]): void
+  /** 懶載入失敗 */
+  (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
 
 const rowHeight = computed(() => (props.size === 'sm' ? 'h-7' : 'h-8'))
+
+// ---------------------------------------------------------------------------
+// 子節點：靜態的 children，或懶載入回來的
+// ---------------------------------------------------------------------------
+
+/** 懶載入回來的子節點（依父節點 key） */
+const loaded = ref(new Map<Key, TreeNode[]>())
+const loading = ref(new Set<Key>())
+const loadErrors = ref(new Map<Key, unknown>())
+
+/** 還沒有 children、需要靠 load 取得的節點 */
+const isLazy = (n: TreeNode) => !!props.load && n.children === undefined && !n.isLeaf
+const kids = (n: TreeNode): TreeNode[] => n.children ?? loaded.value.get(n.key) ?? []
 
 // ---------------------------------------------------------------------------
 // 索引：父節點、所有節點
@@ -180,14 +224,16 @@ const index = computed(() => {
     for (const n of nodes) {
       parent.set(n.key, p)
       byKey.set(n.key, n)
-      if (n.children?.length) walk(n.children, n)
+      const c = kids(n)
+      if (c.length) walk(c, n)
     }
   }
   walk(props.data, null)
   return { parent, byKey }
 })
 
-const hasChildren = (n: TreeNode) => !!n.children?.length
+/** 有子節點，或還沒載入（載入前一律當作可以展開） */
+const hasChildren = (n: TreeNode) => kids(n).length > 0 || (isLazy(n) && !loaded.value.has(n.key))
 
 // ---------------------------------------------------------------------------
 // 展開（可受控）
@@ -195,9 +241,10 @@ const hasChildren = (n: TreeNode) => !!n.children?.length
 
 function allParentKeys(nodes: TreeNode[], out: Key[] = []): Key[] {
   for (const n of nodes) {
-    if (hasChildren(n)) {
+    // 只算已有子節點的（不會為了全部展開把懶載入的節點全部載下來）
+    if (kids(n).length) {
       out.push(n.key)
-      allParentKeys(n.children!, out)
+      allParentKeys(kids(n), out)
     }
   }
   return out
@@ -224,6 +271,8 @@ function toggleExpand(key: Key, force?: boolean): void {
   const node = index.value.byKey.get(key)
   if (!node || !hasChildren(node)) return
   const open = force ?? !isExpanded(key)
+  // 載入失敗後收合再展開 = 重試
+  if (open && loadErrors.value.has(key)) clearError(key)
   if (filterActive.value) {
     const collapsed = new Set(filterCollapsed.value)
     if (open) collapsed.delete(key)
@@ -257,7 +306,8 @@ const filterVisible = computed(() => {
     let any = false
     for (const n of nodes) {
       const self = n.label.toLowerCase().includes(needle.value)
-      const child = n.children ? walk(n.children) : false
+      const c = kids(n)
+      const child = c.length ? walk(c) : false
       if (self || child) {
         visible.add(n.key)
         any = true
@@ -317,7 +367,7 @@ const rows = computed<Row[]>(() => {
     const shown = filterActive.value ? nodes.filter((n) => filterVisible.value.has(n.key)) : nodes
     shown.forEach((node, i) => {
       out.push({ node, level, setSize: shown.length, posInSet: i + 1, hasChildren: hasChildren(node) })
-      if (hasChildren(node) && isExpanded(node.key)) walk(node.children!, level + 1)
+      if (hasChildren(node) && isExpanded(node.key)) walk(kids(node), level + 1)
     })
   }
   walk(props.data, 1)
@@ -340,8 +390,8 @@ const stateCache = computed(() => {
     if (!hasChildren(n)) {
       state = checkedSet.value.has(n.key) ? 'checked' : 'unchecked'
     } else {
-      const states = n.children!.filter((c) => !c.disabled).map(visit)
-      n.children!.filter((c) => c.disabled).forEach(visit)
+      const states = kids(n).filter((c) => !c.disabled).map(visit)
+      kids(n).filter((c) => c.disabled).forEach(visit)
       if (!states.length) state = checkedSet.value.has(n.key) ? 'checked' : 'unchecked'
       else if (states.every((s) => s === 'checked')) state = 'checked'
       else if (states.every((s) => s === 'unchecked')) state = 'unchecked'
@@ -379,15 +429,15 @@ function toggleCheck(node: TreeNode): void {
     if (n.disabled) return
     if (turnOn) next.add(n.key)
     else next.delete(n.key)
-    n.children?.forEach(apply)
+    kids(n).forEach(apply)
   }
   apply(node)
 
   // 祖先：所有未停用子節點都勾了才算勾，否則移除
   let p = index.value.parent.get(node.key) ?? null
   while (p) {
-    const kids = p.children!.filter((c) => !c.disabled)
-    if (kids.length && kids.every((c) => next.has(c.key))) next.add(p.key)
+    const enabled = kids(p).filter((c) => !c.disabled)
+    if (enabled.length && enabled.every((c) => next.has(c.key))) next.add(p.key)
     else next.delete(p.key)
     p = index.value.parent.get(p.key) ?? null
   }
@@ -395,6 +445,99 @@ function toggleCheck(node: TreeNode): void {
   const keys = [...next]
   emit('update:checked', keys)
   emit('check', node, turnOn, keys)
+}
+
+// ---------------------------------------------------------------------------
+// 懶載入
+// ---------------------------------------------------------------------------
+
+/** 每個節點最近一次載入的序號：舊的回應晚到時丟掉 */
+const loadSeq = new Map<Key, number>()
+let alive = true
+onBeforeUnmount(() => {
+  alive = false
+})
+
+function clearError(key: Key): void {
+  const next = new Map(loadErrors.value)
+  next.delete(key)
+  loadErrors.value = next
+}
+
+function setLoading(key: Key, on: boolean): void {
+  const next = new Set(loading.value)
+  if (on) next.add(key)
+  else next.delete(key)
+  loading.value = next
+}
+
+async function loadNode(node: TreeNode): Promise<void> {
+  if (!props.load) return
+  const key = node.key
+  const seq = (loadSeq.get(key) ?? 0) + 1
+  loadSeq.set(key, seq)
+  clearError(key)
+  setLoading(key, true)
+  const stale = () => !alive || loadSeq.get(key) !== seq
+  try {
+    const children = (await props.load(node)) ?? []
+    if (stale()) return
+    const next = new Map(loaded.value)
+    next.set(key, children)
+    loaded.value = next
+    inheritCheck(node, children)
+    emit('load', node, children)
+  } catch (error) {
+    if (stale()) return
+    const next = new Map(loadErrors.value)
+    next.set(key, error)
+    loadErrors.value = next
+    emit('load-error', node, error)
+  } finally {
+    if (!stale()) setLoading(key, false)
+  }
+}
+
+/** 已勾選的父節點：新載入的子節點也勾起來 */
+function inheritCheck(node: TreeNode, children: TreeNode[]): void {
+  if (!props.checkable || !checkedSet.value.has(node.key)) return
+  const next = new Set(checkedSet.value)
+  const add = (n: TreeNode) => {
+    if (n.disabled) return
+    next.add(n.key)
+    kids(n).forEach(add)
+  }
+  children.forEach(add)
+  if (next.size !== checkedSet.value.size) emit('update:checked', [...next])
+}
+
+/** 展開了、但還沒載入的節點：載入（受控的 expanded、預設展開、* 都會走到這裡）；失敗過的要使用者重試 */
+watch(
+  expandedSet,
+  (set) => {
+    if (!props.load) return
+    for (const key of set) {
+      const node = index.value.byKey.get(key)
+      if (node && isLazy(node) && !loaded.value.has(key) && !loading.value.has(key) && !loadErrors.value.has(key)) loadNode(node)
+    }
+  },
+  { immediate: true }
+)
+
+function retry(node: TreeNode): void {
+  if (!isExpanded(node.key)) toggleExpand(node.key, true)
+  if (!loading.value.has(node.key)) loadNode(node)
+}
+
+/** 丟掉節點的載入結果；展開中就重新載入 */
+function reload(key: Key): void {
+  const node = index.value.byKey.get(key)
+  if (!node || !isLazy(node)) return
+  const next = new Map(loaded.value)
+  next.delete(key)
+  loaded.value = next
+  clearError(key)
+  if (expandedSet.value.has(key)) loadNode(node)
 }
 
 // ---------------------------------------------------------------------------
@@ -467,7 +610,9 @@ function onKeydown(event: KeyboardEvent): void {
       event.preventDefault()
       if (!row.hasChildren) return
       if (!isExpanded(node.key)) toggleExpand(node.key, true)
-      else move(i + 1)
+      else if (loadErrors.value.has(node.key)) retry(node)
+      // 已展開：移到第一個子節點（還在載入、沒有子節點時不動）
+      else if (list[i + 1]?.level === row.level + 1) move(i + 1)
       return
     case 'ArrowLeft': {
       event.preventDefault()
@@ -490,7 +635,7 @@ function onKeydown(event: KeyboardEvent): void {
       // 展開同層所有節點
       event.preventDefault()
       const parent = index.value.parent.get(node.key)
-      const siblings = parent ? parent.children! : props.data
+      const siblings = parent ? kids(parent) : props.data
       const next = new Set(expandedSet.value)
       for (const s of siblings) if (hasChildren(s)) next.add(s.key)
       setExpanded(next)
@@ -518,5 +663,9 @@ defineExpose({
   /** 部分勾選的父節點 key（例如送出「有權限的模組」時需要一起帶上） */
   getHalfCheckedKeys: () => [...stateCache.value].filter(([, s]) => s === 'mixed').map(([k]) => k),
   focus: () => focusKey.value !== null && focusRow(focusKey.value),
+  /** 懶載入：丟掉某個節點已載入的子節點，展開中就重新載入 */
+  reload,
+  /** 依 key 找節點（含懶載入回來的） */
+  getNode: (key: Key) => index.value.byKey.get(key) ?? null,
 })
 </script>
