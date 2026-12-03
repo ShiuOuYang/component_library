@@ -109,6 +109,10 @@ export const enUS: ChptLocale = {
     count: (n) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'}, use up and down arrows to choose`,
     label: 'Suggestions',
   },
+  tabs: {
+    close: (label) => `Close ${label}`,
+    add: 'Add tab',
+  },
   avatar: { fallback: 'User' },
   backTop: { label: 'Back to top' },
   calendar: {
