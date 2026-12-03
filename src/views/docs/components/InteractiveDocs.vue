@@ -21,7 +21,24 @@
         <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTabs } from '@/components/library'</code>
       </p>
 
-      <ChptTabs v-model="activeTab" :tabs="tabs" />
+      <ChptTabs v-model="activeTab" :tabs="tabs" aria-label="生產概況" />
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">可關閉、可新增（多文件工作區）</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        開啟的工單像瀏覽器分頁一樣：<code>closable</code> 顯示關閉鈕（也可以在頁籤上按 Delete），<code>addable</code> 顯示新增鈕。
+        元件只發事件，由使用端增刪 <code>tabs</code>；分頁會增刪時請給每個頁籤穩定的 <code>key</code>。
+        <code>keep-alive</code> 讓切換時保留已開過的分頁（例如輸入到一半的備註）。分頁多到放不下時可以水平捲動。
+      </p>
+      <div class="rounded-lg border border-stroke-light bg-surface-secondary p-3" data-demo="tabs-closable">
+        <ChptTabs v-model="docTab" :tabs="docTabs" closable addable keep-alive aria-label="開啟中的工單" @close="closeDoc" @add="addDoc">
+          <template #panel="{ tab }">
+            <label class="flex flex-col gap-1 text-sm text-content-secondary">
+              {{ tab.label }} 的備註（切換分頁後仍會保留）
+              <textarea class="rounded-md border border-stroke-default bg-surface-primary p-2 text-content-primary" rows="2"></textarea>
+            </label>
+          </template>
+        </ChptTabs>
+      </div>
 
       <div class="mt-6">
         <ChptCodeBlock :code="tabsSample" />
@@ -34,6 +51,7 @@
       <p class="text-sm text-content-secondary mt-4">
         <strong>注意：</strong>以 <code>v-model</code> 綁定目前 index；選項可設 <code>disabled</code> 禁止點擊，
         內容建議用 <code>#panel- 前綴插槽</code>（如 #panel-0）自訂；若只是導向不同路由，請改用 ChptTabNavigation。
+        鍵盤照 WAI-ARIA tabs：← → 切換（略過停用的頁籤、頭尾循環）、Home / End；只有目前的頁籤在 Tab 鍵順序裡，按 Tab 直接進到面板。
       </p>
     </section>
 
@@ -1843,8 +1861,31 @@ function onAlertClose() {
 }
 
 // ---- API 資料（與元件 props/emits 對齊） ----
+// ---- ChptTabs：可關閉、可新增 ----
+let docSeq = 2604
+const docTabs = ref([
+  { key: 'WO-2601', label: 'WO-2601' },
+  { key: 'WO-2602', label: 'WO-2602' },
+  { key: 'WO-2603', label: 'WO-2603', closable: false, icon: 'push_pin' },
+])
+const docTab = ref(0)
+function closeDoc(index) {
+  docTabs.value = docTabs.value.filter((_, i) => i !== index)
+  // 關掉目前這頁或左邊的頁：往左移一格
+  if (index <= docTab.value) docTab.value = Math.max(0, docTab.value - 1)
+}
+function addDoc() {
+  const key = `WO-${docSeq++}`
+  docTabs.value = [...docTabs.value, { key, label: key }]
+  docTab.value = docTabs.value.length - 1
+}
+
 const tabsProps = [
-  { name: 'tabs', type: 'ChptTabItem[]', def: '[]', desc: '頁籤定義：{ label, icon?, content?, badge?, disabled? }' },
+  { name: 'tabs', type: 'ChptTabItem[]', def: '[]', desc: '頁籤定義：{ label, icon?, content?, badge?, disabled?, closable?, key? }' },
+  { name: 'closable', type: 'boolean', def: 'false', desc: '頁籤可關閉（單一頁籤可用 tab.closable 覆蓋）；也可在頁籤上按 Delete' },
+  { name: 'addable', type: 'boolean', def: 'false', desc: '顯示新增鈕（發 add 事件）' },
+  { name: 'keepAlive', type: 'boolean', def: 'false', desc: '看過的分頁保留在 DOM（輸入內容、捲動位置不會因切換消失）' },
+  { name: 'ariaLabel', type: 'string', def: "''", desc: 'tablist 的無障礙名稱' },
   { name: 'modelValue', type: 'number', def: '0', desc: '目前 index（v-model）' },
   { name: 'centered', type: 'boolean', def: 'false', desc: '頁籤列水平置中' },
   { name: 'disabledTab', type: '(tab) => boolean', def: '—', desc: '動態判斷某個頁籤是否停用；與 tab.disabled 任一為 true 即停用' },
@@ -1852,6 +1893,8 @@ const tabsProps = [
 const tabsEvents = [
   { name: 'update:modelValue', params: '(value: number)', desc: 'index 變更' },
   { name: 'change', params: '(index: number)', desc: '切換完成' },
+  { name: 'close', params: '(index, tab)', desc: '按下關閉；由使用端從 tabs 移除並決定切到哪一頁' },
+  { name: 'add', params: '()', desc: '按下新增' },
 ]
 const tabsSlots = [
   { name: 'panel-<index>', params: '{ tab }', desc: '第 index 個面板內容' },
