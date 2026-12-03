@@ -1,5 +1,12 @@
 <template>
-  <div class="flex gap-4" :class="directionClass">
+  <div
+    class="flex gap-4"
+    :class="directionClass"
+    role="radiogroup"
+    :aria-label="props.ariaLabel || undefined"
+    :aria-invalid="props.errors?.length ? 'true' : undefined"
+    :aria-describedby="props.errors?.length ? errorId : undefined"
+  >
     <label
       v-for="item in props.items"
       :key="String(item.value)"
@@ -7,7 +14,7 @@
       :class="getLabelClasses(item)"
     >
       <div
-        class="relative flex items-center justify-center rounded-full border-2"
+        class="relative flex shrink-0 items-center justify-center rounded-full border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1"
         :class="[
           sizeClass,
           isChecked(item) ? borderColorClass : 'border-stroke-default',
@@ -22,6 +29,7 @@
           :disabled="item.disabled"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
+          @change="emit('change', item.value, item)"
         />
         <span
           v-if="isChecked(item)"
@@ -39,11 +47,10 @@
     </label>
   </div>
 
-  <div v-if="props.errors?.length" class="flex items-center ml-2 mt-1">
-
-
-    <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger-400">info</ChptIcon>
-    <p class="text-danger-400 text-sm">{{ props.errors[0] }}</p>
+  <!-- 錯誤：以 aria-describedby 關聯到群組；用主題的 danger（原本固定的 danger-400 深色模式不翻轉） -->
+  <div v-if="props.errors?.length" :id="errorId" class="flex items-center ml-2 mt-1">
+    <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger">info</ChptIcon>
+    <p class="text-danger text-sm">{{ props.errors[0] }}</p>
   </div>
 </template>
 
@@ -60,15 +67,17 @@ import type { ColorVariant, Direction } from '../shared/types/ui.types'
  * - 物件選項（label / value / disabled）
  * - 完整 Props / Emits 型別
  * - 同時支援 String | Number | Boolean 值
+ * - role="radiogroup"（ariaLabel 給群組名稱）；原生 radio 同名，← → ↑ ↓ 切換由瀏覽器處理
+ * - 鍵盤焦點畫在外圈（輸入框本身透明）；錯誤訊息以 aria-describedby 關聯
  */
 
-interface ChptRadioItem {
+export interface ChptRadioItem {
   label: string
   value: string | number | boolean
   disabled?: boolean
 }
 
-interface ChptRadioProps {
+export interface ChptRadioProps {
   /** v-model 值 */
   modelValue?: string | number | boolean
   /** 選項清單 */
@@ -89,6 +98,8 @@ interface ChptRadioProps {
   labelColor?: string
   /** 方向 */
   direction?: Direction
+  /** 群組的無障礙名稱 */
+  ariaLabel?: string
 }
 
 const props = withDefaults(defineProps<ChptRadioProps>(), {
@@ -103,6 +114,7 @@ const props = withDefaults(defineProps<ChptRadioProps>(), {
   labelSize: 'text-sm',
   labelColor: 'text-content-primary',
   direction: 'row',
+  ariaLabel: '',
 })
 
 /**
@@ -111,9 +123,12 @@ const props = withDefaults(defineProps<ChptRadioProps>(), {
  */
 const autoName = `chpt-radio-${useId()}`
 const groupName = computed(() => props.name ?? autoName)
+const errorId = `${autoName}-error`
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string | number | boolean | null): void
+  /** 使用者選了某個選項（程式改 v-model 不會觸發） */
+  (e: 'change', value: string | number | boolean, item: ChptRadioItem): void
 }>()
 
 /** v-model 雙向綁定 */
@@ -148,22 +163,6 @@ const dotSizeClass = computed(() => {
 
 /** 顏色對應 class */
 const colorMap: Record<ColorVariant, { border: string; dot: string }> = {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   primary: { border: 'border-stroke-focus', dot: 'bg-accent-solid' },
   secondary: { border: 'border-secondary-500', dot: 'bg-secondary-500' },
   success: { border: 'border-success', dot: 'bg-success-solid' },

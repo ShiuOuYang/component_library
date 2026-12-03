@@ -159,6 +159,7 @@ export type {
   SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TourStep, TransferItem,
   ChptCheckboxItem, ChptCheckboxProps,
+  ChptRadioItem, ChptRadioProps,
   ChptTabItem, ChptTabsProps,
   ChptSelectProps, SelectValue, SelectModelValue, StepFormStep, StepFormStatus, ChptStepFormProps,
   ContextMenuItem, ContextMenuContext, ChptContextMenuProps,

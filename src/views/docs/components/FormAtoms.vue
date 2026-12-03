@@ -102,7 +102,7 @@
             <strong>使用時機：</strong>少量互斥選項（優先級／狀態）；值支援 String | Number | Boolean。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptRadio v-model="form.priority" :items="priorityOptions" color="primary" />
+            <ChptRadio v-model="form.priority" :items="priorityOptions" color="primary" aria-label="優先順序" />
             <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.priority }}</span></p>
           </div>
           <ChptCodeBlock :code="radioSample" />
@@ -598,7 +598,7 @@ const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="�
 
 <!-- 遠端搜尋：自己查，換掉 options -->
 <ChptSelect v-model="parts" :options="results" :loading="loading" remote multiple @search="query" />`
-const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" />`
+const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" aria-label="優先順序" />`
 const switchSample = `<ChptSwitch v-model="on" label="啟用通知" color="success" />`
 const dateSample = `<ChptDatePicker v-model="d" label="單日" />
 <ChptDatePicker v-model="r" label="區間" range enable-time-picker format="yyyy-MM-dd HH:mm" />
@@ -703,8 +703,12 @@ const radioProps = [
   { name: 'name', type: 'string', def: '自動產生', desc: '這組 radio 的 name；沒給時自動產生不重複的值' },
   { name: 'isLabelShow', type: 'boolean', def: 'true', desc: '顯示選項文字' },
   { name: 'labelSize / labelColor', type: 'string', def: "'text-sm' / 'text-content-primary'", desc: '選項文字的尺寸與顏色 class' },
+  { name: 'ariaLabel', type: 'string', def: "''", desc: '群組（radiogroup）的無障礙名稱；畫面上沒有標題時請給' },
 ]
-const radioEvents = [{ name: 'update:modelValue', params: '(value)', desc: '選擇變更' }]
+const radioEvents = [
+  { name: 'update:modelValue', params: '(value)', desc: '選擇變更' },
+  { name: 'change', params: '(value, item)', desc: '使用者選了某個選項（程式改 v-model 不觸發）' },
+]
 
 const switchProps = [
   { name: 'modelValue', type: 'boolean', def: 'false', desc: '開關狀態（v-model）' },
