@@ -796,6 +796,11 @@ export interface ChptLocale {
   fixedTable: {
     selectAll: string
   }
+  tree: {
+    loadFailed: string
+    retry: string
+    retryLabel: (label: string) => string
+  }
   treeSelect: {
     options: string
   }
@@ -2569,6 +2574,11 @@ export const zhTW: ChptLocale = {
   },
   fixedTable: {
     selectAll: '全選',
+  },
+  tree: {
+    loadFailed: '載入失敗',
+    retry: '重試',
+    retryLabel: (label) => `重新載入 ${label}`,
   },
   treeSelect: {
     options: '選項',

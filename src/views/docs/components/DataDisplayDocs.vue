@@ -152,6 +152,14 @@
           <ChptTree v-model:checked="grantedKeys" :data="permissionTree" checkable :selectable="false" default-expand-all aria-label="權限" />
           <p class="mt-2 text-xs text-content-tertiary break-all">已勾選：{{ grantedKeys.join('、') || '（無）' }}</p>
         </div>
+        <div class="rounded-lg border border-stroke-light p-3 md:col-span-2">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-content-secondary">懶載入（展開時才向後端取子節點）</h3>
+            <ChptButton size="sm" is-outline @click="lazyTree?.reload('tainan')">重新載入台南廠</ChptButton>
+          </div>
+          <ChptTree ref="lazyTree" v-model="lazyPick" :data="lazyRoots" :load="loadPlantChildren" aria-label="廠區（懶載入）" @load="(n, c) => (lazyLog = `載入 ${n.label}：${c.length} 筆`)" @load-error="(n) => (lazyLog = `${n.label} 載入失敗`)" />
+          <p class="mt-2 text-xs text-content-tertiary">{{ lazyLog || '展開節點看看；「設備區」第一次會失敗，按重試或 → 再載一次。' }}</p>
+        </div>
       </div>
 
       <div class="mt-6">
@@ -164,6 +172,11 @@
         <strong>注意：</strong>鍵盤照 WAI-ARIA tree：整棵樹一個 Tab 停駐點，↑↓ 移動、→ 展開／進入子節點、← 收合／回到父節點、
         Home／End、Enter 選取、Space 勾選、* 展開同層、打字跳轉。停用節點不會被勾父節點時一起勾選；
         <code>checked</code> 只含「完整勾選」的節點，部分勾選的父節點用 <code>getHalfCheckedKeys()</code> 取得。
+      </p>
+      <p class="text-sm text-content-secondary mt-2">
+        <strong>懶載入：</strong>給 <code>load(node)</code> 後，沒有 <code>children</code>、也沒標 <code>isLeaf</code> 的節點會顯示展開箭頭，
+        第一次展開才呼叫 <code>load</code>；回傳空陣列就變成葉節點。失敗時不會自動重打，由使用者按「重試」。
+        篩選、<code>expandAll</code> 只看已載入的節點；已勾選的父節點載入後，子節點跟著勾選。
       </p>
     </section>
 
@@ -830,6 +843,9 @@ const treeSample = `<ChptTree v-model="lineKey" :data="plants" :filter-text="key
 
 <ChptTree v-model:checked="granted" :data="permissions" checkable :selectable="false" />
 
+<!-- 懶載入：沒有 children 的節點展開時才呼叫 load -->
+<ChptTree :data="[{ key: 'hsinchu', label: '新竹廠' }]" :load="(node) => api.get(\`/plants/\${node.key}/children\`)" />
+
 const plants = [
   { key: 'hsinchu', label: '新竹廠', children: [{ key: 'l1', label: 'SMT Line 1' }] },
 ]`
@@ -844,18 +860,45 @@ const treeProps = [
   { name: 'filterText', type: 'string', def: "''", desc: '篩選：顯示符合的節點與祖先、自動展開、高亮' },
   { name: 'indent / size', type: "number / 'sm' | 'md'", def: "20 / 'md'", desc: '每層縮排（px）／列高' },
   { name: 'ariaLabel / emptyText', type: 'string', def: '—', desc: '樹的名稱（給報讀器）／沒有資料時的文字' },
+  { name: 'load', type: '(node) => Promise<TreeNode[]>', def: '—', desc: '懶載入：展開沒有 children 的節點時取得子節點；不需要展開的節點標 isLeaf: true' },
 ]
 const treeEvents = [
   { name: 'update:modelValue / select', params: '(key) / (node)', desc: '選取節點' },
   { name: 'update:checked / check', params: '(keys) / (node, checked, keys)', desc: '勾選變更' },
   { name: 'update:expanded / expand', params: '(keys) / (node, expanded)', desc: '展開變更' },
+  { name: 'load / load-error', params: '(node, children) / (node, error)', desc: '懶載入完成／失敗' },
 ]
 const treeSlots = [
   { name: '#label', params: '{ node, level }', desc: '自訂節點文字' },
   { name: '#extra', params: '{ node, level }', desc: '節點右側（狀態標籤、操作按鈕）' },
   { name: 'expandAll / collapseAll', params: '()', desc: '全部展開／收合（ref 方法）' },
   { name: 'getCheckedNodes / getHalfCheckedKeys', params: '()', desc: '勾選的節點／部分勾選的父節點 key（ref 方法）' },
+  { name: 'reload / getNode', params: '(key)', desc: '丟掉節點已載入的子節點（展開中就重新載入）／依 key 找節點，含懶載入回來的（ref 方法）' },
 ]
+
+// 懶載入示範：模擬後端，延遲 600ms；「設備區」第一次失敗
+const lazyTree = ref(null)
+const lazyPick = ref(null)
+const lazyLog = ref('')
+const lazyRoots = [
+  { key: 'hsinchu', label: '新竹廠', icon: 'factory' },
+  { key: 'tainan', label: '台南廠', icon: 'factory' },
+  { key: 'hq', label: '總部（沒有產線）', icon: 'apartment', isLeaf: true },
+]
+let equipFailed = false
+function loadPlantChildren(node) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (node.key === 'hsinchu') resolve([{ key: 'hc-smt', label: 'SMT 區' }, { key: 'hc-equip', label: '設備區' }, { key: 'hc-wh', label: '倉庫', isLeaf: true }])
+      else if (node.key === 'tainan') resolve([{ key: `tn-${Date.now()}`, label: `組裝區（${new Date().toLocaleTimeString('zh-TW')} 載入）`, isLeaf: true }])
+      else if (node.key === 'hc-equip' && !equipFailed) {
+        equipFailed = true
+        reject(new Error('timeout'))
+      } else if (node.key === 'hc-equip') resolve([{ key: 'eq-1', label: '迴焊爐 RF-01', isLeaf: true }, { key: 'eq-2', label: 'AOI-02', isLeaf: true }])
+      else resolve(['Line 1', 'Line 2', 'Line 3'].map((l) => ({ key: `${node.key}-${l}`, label: `${node.label} ${l}`, isLeaf: true })))
+    }, 600)
+  })
+}
 
 // ---- ChptImage ----
 /** 示範用的圖：就地產生 SVG，文檔站離線也看得到 */

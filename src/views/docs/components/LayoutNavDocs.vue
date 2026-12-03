@@ -147,7 +147,7 @@
       <div class="h-16 flex items-center gap-6">
         <p class="text-sm text-content-secondary whitespace-nowrap">垂直分隔線：</p>
         <ChptDivider direction="vertical" class="h-10" />
-        <ChptDivider direction="vertical" color="primary-300" class="h-10" />
+        <ChptDivider direction="vertical" color="accent" class="h-10" />
       </div>
 
       <div class="mt-6">
@@ -159,7 +159,7 @@
 
       <p class="text-sm text-content-secondary mt-4">
         <strong>注意：</strong>垂直分隔線需自訂高度（如 <code>h-10</code>）才有可見長度；<code>color</code>
-        傳的是 Tailwind 色名（如 primary-300），不需加 border- 前綴。
+        傳的是 Tailwind 色名（如 accent、stroke-default），不需加 border- 前綴；class 是組出來的，要用主題裡有產生的色名（像 primary-300 沒有產生，線會看不見）。
       </p>
     </section>
 

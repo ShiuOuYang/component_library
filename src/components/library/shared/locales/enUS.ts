@@ -750,6 +750,11 @@ export const enUS: ChptLocale = {
   fixedTable: {
     selectAll: 'Select all',
   },
+  tree: {
+    loadFailed: 'Failed to load',
+    retry: 'Retry',
+    retryLabel: (label) => `Reload ${label}`,
+  },
   treeSelect: {
     options: 'Options',
   },
