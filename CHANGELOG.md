@@ -707,6 +707,13 @@
 
 ### 修正
 
+- **傳色名的 prop 只有部分顏色有效**：`ChptIcon` 的 `color` / `hoverColor`、`ChptDivider` 的 `color`、`ChptCheckbox` 的 `bgColor` / `borderColor`、
+  `ChptFixedTable` 的 `divideColor` / `divideOpacity` / `divideSize` / 字級，class 在元件裡才組出來，Tailwind 掃不到——
+  沒在別處寫過完整 class 的色名靜靜沒有樣式。`tailwind.config.js` 新增並匯出 `dynamicClassSafelist`，保證所有主題角色
+  （text / hover:text / bg / border / divide）與這些字級、格線都會產生；**複製組件庫到其他專案時，Tailwind 設定也要加上這份 safelist**（見 README）。
+  帶數字的色階（如 `primary-300`）不在保證內。
+- **ChptFixedTable 格線深色模式不翻轉**：`divideColor` 預設 `'neutral-200'` 的 class 從沒產生，格線退回固定的 `#e5e7eb`；
+  預設改為主題的 `'stroke-light'`（淺色模式外觀幾乎相同，深色模式跟著翻轉）。
 - **ChptCheckbox 勾選後看不出來**：方框顏色用 `` `bg-${bgColor}` `` 組出 class，Tailwind 掃描不到，預設的 `bg-primary-500` 根本沒有產生 ——
   勾選時方框是透明的、白色勾勾在白底上看不見（ChptFixedTable 的欄位篩選、ChptSchemaForm 的勾選欄位也一樣）。改用主題 token
   （`bg-accent-solid`、`text-content-on-solid`），深色模式也正確；`bgColor` 預設改為空（跟著主題），有傳時照舊使用。

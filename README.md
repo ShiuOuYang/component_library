@@ -253,6 +253,7 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | `<ChptToast />` | 用到 `useToast()` 時 | 需在應用根部掛一次 |
 | `<ChptModalDock />` | 用到 modal 最小化時 | 需在應用根部掛一次 |
 | `initDarkMode()` | 建議 | 在進入點呼叫一次，套用使用者上次選擇的主題 |
+| Tailwind 設定 | 必要 | `content` 要掃到組件庫的路徑；沿用本專案 `tailwind.config.js` 的主題色、`tokensPlugin` 與 **`safelist: dynamicClassSafelist`**。`ChptIcon` 的 `color`、`ChptDivider` 的 `color`、`ChptCheckbox` 的 `bgColor` 這類 prop 傳的是色名，class 在元件裡才組出來，沒有 safelist 時沒被其他地方寫過的色名會靜靜沒有樣式 |
 
 ### 需要應用邏輯的元件
 

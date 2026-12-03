@@ -79,7 +79,35 @@ function withThemedRoles(base) {
   return out
 }
 
+/**
+ * safelist：有些 prop 傳的是「色名 / 尺寸」而不是完整 class，class 在元件裡才組出來：
+ *
+ *   ChptIcon color / hoverColor      → text-{color} / hover:text-{color}
+ *   ChptDivider color                → border-{color}
+ *   ChptCheckbox bgColor / borderColor → bg-{color} / border-{color}
+ *   ChptFixedTable divideColor / divideOpacity / divideSize / headerFontSize / cellFontSize
+ *
+ * Tailwind 掃原始碼時只看得到使用端寫的 "accent"，看不到 "text-accent"，
+ * 所以只有剛好在別處寫過完整 class 的色名才會產生 —— 其餘靜靜沒有樣式
+ * （ChptCheckbox 勾選時透明、文件站的分隔線看不見，都是這個原因）。
+ *
+ * 這裡保證**所有主題角色**（隨深淺色翻轉的那組，見 src/design/tokens.js 的 themed）都會產生。
+ * 帶數字的色階（primary-300）不在保證內：組件庫建議只用主題角色。
+ * tests/design/dynamicClasses.spec.ts 會檢查這份清單，並擋下新的「組 class」寫法。
+ */
+const THEMED_ROLES = Object.keys(themed).join('|')
+export const dynamicClassSafelist = [
+  { pattern: new RegExp(`^text-(${THEMED_ROLES})$`), variants: ['hover'] },
+  { pattern: new RegExp(`^(bg|border|divide)-(${THEMED_ROLES})$`) },
+  // ChptFixedTable 的字級與格線
+  { pattern: /^text-(2xs|xs|sm|base|lg|xl|2xl)$/ },
+  { pattern: /^divide-(x|y)-(0|2|4|8)$/ },
+  { pattern: /^divide-opacity-(0|5|10|20|25|30|40|50|60|70|75|80|90|95)$/ },
+]
+
 export default {
+  safelist: dynamicClassSafelist,
+
   // 深色模式採 class 策略：由 useDarkMode() 在 <html> 掛 .dark 切換。
   // 不可省略 —— 省略時 Tailwind 會落回 'media'，只聽作業系統偏好，切換鈕會完全失效。
   darkMode: 'class',

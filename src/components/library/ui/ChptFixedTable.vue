@@ -224,17 +224,20 @@ interface ChptFixedTableProps {
   showSearch?: boolean
   /** 外部搜尋文字（v-model:search-text） */
   searchText?: string
-  /** header 字級 */
+  /** header 字級（'2xs'…'2xl'，或完整的 text-* class） */
   headerFontSize?: string
-  /** cell 字級 */
+  /** cell 字級（同上） */
   cellFontSize?: string
-  /** 分隔線顏色 */
+  /**
+   * 分隔線顏色：主題色名（例如 'stroke-light'、'stroke-default'），會組成 divide-{color}。
+   * 預設原本是 neutral-200 色階，但那個 class 從沒被產生（格線退回固定灰色，深色模式不翻轉）
+   */
   divideColor?: string
-  /** 分隔線透明度 */
+  /** 分隔線透明度（0、5、10、20、25 … 95、100） */
   divideOpacity?: string
   /** 分隔線方向 */
   divideDirection?: 'x' | 'y' | 'xy'
-  /** 分隔線粗細 */
+  /** 分隔線粗細（'x-2'、'y-4' 這類，會組成 divide-{size}） */
   divideSize?: string
   /** 是否啟用分頁 */
   isPagination?: boolean
@@ -257,7 +260,7 @@ const props = withDefaults(defineProps<ChptFixedTableProps>(), {
   searchText: '',
   headerFontSize: 'sm',
   cellFontSize: 'xs',
-  divideColor: 'neutral-200',
+  divideColor: 'stroke-light',
   divideOpacity: '100',
   divideDirection: 'y',
   divideSize: '1',
