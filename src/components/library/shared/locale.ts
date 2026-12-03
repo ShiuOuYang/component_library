@@ -115,6 +115,9 @@ export interface ChptLocale {
     maxReached: (n: number) => string
     listSep: string
   }
+  contextMenu: {
+    label: string
+  }
   autocomplete: {
     empty: string
     count: (n: number) => string
@@ -1849,6 +1852,9 @@ export const zhTW: ChptLocale = {
     results: (n) => `${n} 個選項`,
     maxReached: (n) => `最多只能選 ${n} 個`,
     listSep: '、',
+  },
+  contextMenu: {
+    label: '右鍵選單',
   },
   autocomplete: {
     empty: '沒有符合的建議',
