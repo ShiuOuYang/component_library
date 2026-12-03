@@ -78,6 +78,20 @@ export const enUS: ChptLocale = {
 
   alert: { close: 'Dismiss' },
   anchor: { label: 'On this page' },
+  selectBox: {
+    listLabel: 'Options',
+    clear: 'Clear',
+    removeTag: (label) => `Remove ${label}`,
+    more: (n) => `+${n}`,
+    empty: 'No options',
+    noMatch: 'No matching options',
+    selected: (label) => `${label} selected`,
+    deselected: (label) => `${label} deselected`,
+    cleared: 'Selection cleared',
+    results: (n) => `${n} options`,
+    maxReached: (n) => `You can select up to ${n}`,
+    listSep: ', ',
+  },
   autocomplete: {
     empty: 'No matching suggestions',
     count: (n) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'}, use up and down arrows to choose`,

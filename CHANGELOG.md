@@ -55,6 +55,11 @@
 
 ### 新增
 
+- **ChptSelect 多選、搜尋、清除、分組、遠端搜尋**（ui）：新增 `multiple`、`filterable`、`clearable`、`remote`（搭配 `search` 事件、
+  `searchDelay`、`loading`）、`maxTagCount`（多的收合成 +N）、`maxCount`、`groupKey`（選項帶 `group` 時分組顯示）、`emptyText` / `noMatchText`、
+  `#option` 插槽、`change` / `clear` / `visible-change` 事件與 `open()` / `close()` / `focus()` 方法。用到上述任一功能時改用 WAI-ARIA
+  combobox + listbox（鍵盤 ↓ ↑ Home End Enter Escape、多選 Backspace 刪最後一個）；**沒用到時仍是原生 `<select>`，既有用法不受影響**。
+  遠端搜尋換掉選項後，已選的值仍顯示原本的文字。`modelValue` 型別放寬為 `SelectModelValue`（多選時是陣列）。
 - **ReliabilityGrowthChart 可靠度成長圖**（charts）：Crow-AMSAA 模型 N(t) = λt^β，log-log 座標畫累積故障數與擬合線，
   β < 1 表示可靠度在成長。可標上改善點（`v-model:changePoints`，點圖面、輸入框加入，表格裡移除），前後分段以最大概似法各自估計 β、λ
   （分段用絕對時間的冪律 NHPP）。彙總故障數、累積時間、目前 β 與趨勢、瞬時 / 累積 MTBF；給 `mtbfTarget` 時用最後一段推估達成時間並畫出延伸線。

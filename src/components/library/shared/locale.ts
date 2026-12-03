@@ -101,6 +101,20 @@ export interface ChptLocale {
 
   alert: { close: string }
   anchor: { label: string }
+  selectBox: {
+    listLabel: string
+    clear: string
+    removeTag: (label: string) => string
+    more: (n: number) => string
+    empty: string
+    noMatch: string
+    selected: (label: string) => string
+    deselected: (label: string) => string
+    cleared: string
+    results: (n: number) => string
+    maxReached: (n: number) => string
+    listSep: string
+  }
   autocomplete: {
     empty: string
     count: (n: number) => string
@@ -1822,6 +1836,20 @@ export const zhTW: ChptLocale = {
 
   alert: { close: '關閉提示' },
   anchor: { label: '本頁內容' },
+  selectBox: {
+    listLabel: '選項',
+    clear: '清除',
+    removeTag: (label) => `移除 ${label}`,
+    more: (n) => `+${n}`,
+    empty: '沒有選項',
+    noMatch: '沒有符合的選項',
+    selected: (label) => `已選取 ${label}`,
+    deselected: (label) => `已取消 ${label}`,
+    cleared: '已清除選取',
+    results: (n) => `${n} 個選項`,
+    maxReached: (n) => `最多只能選 ${n} 個`,
+    listSep: '、',
+  },
   autocomplete: {
     empty: '沒有符合的建議',
     count: (n) => `有 ${n} 個建議，用上下鍵選擇`,
