@@ -78,7 +78,8 @@
       <div class="overflow-auto p-1" :style="{ maxHeight: props.panelHeight }">
         <ChptTree
           ref="tree"
-          :data="props.data"
+          :data="treeData"
+          :load="props.load ? cachedLoad : undefined"
           :model-value="props.multiple ? null : (props.modelValue as Key | null)"
           :selectable="!props.multiple"
           :checkable="props.multiple"
@@ -91,6 +92,8 @@
           @update:expanded="expanded = $event"
           @select="onSelect"
           @update:checked="onChecked"
+          @load="(node, children) => emit('load', node, children)"
+          @load-error="(node, error) => emit('load-error', node, error)"
         />
       </div>
     </div>
@@ -121,6 +124,10 @@ import { useLocale } from '../shared/config'
  *
  * 觸發鈕名稱 = 標籤 + 目前的值；面板是非模態 dialog，Escape 關閉並歸還焦點，
  * 搜尋框按 ↓ 進到樹裡。
+ *
+ * 懶載入（load）：與 ChptTree 相同。載入結果存在這一層、併回資料，
+ * 所以關掉面板再打開不會重新載入；面板關著時才回來的結果也會留著。
+ * 已選的值若在還沒載入的節點裡，欄位上沒有文字可顯示 —— 用 cacheData 先提供這些節點（至少 key / label）。
  */
 
 type Key = string | number
@@ -144,6 +151,10 @@ interface ChptTreeSelectProps {
   disabled?: boolean
   fullWidth?: boolean
   errorText?: string
+  /** 懶載入：展開還沒有 children 的節點時取得子節點（同 ChptTree） */
+  load?: (node: TreeNode) => Promise<TreeNode[]>
+  /** 已選值所在、但還沒載入的節點（只用來顯示欄位文字；showPath 時一併給祖先） */
+  cacheData?: TreeNode[]
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -165,11 +176,17 @@ const props = withDefaults(defineProps<ChptTreeSelectProps>(), {
   disabled: false,
   fullWidth: false,
   errorText: '',
+  load: undefined,
+  cacheData: () => [],
 })
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Key | Key[] | null): void
   (e: 'change', value: Key | Key[] | null): void
+  /** 懶載入完成 */
+  (e: 'load', node: TreeNode, children: TreeNode[]): void
+  /** 懶載入失敗 */
+  (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
@@ -191,6 +208,36 @@ const query = ref('')
 /** 展開狀態留在這裡：關掉再打開時維持使用者上次展開的樣子 */
 const expanded = ref<Key[] | undefined>(undefined)
 
+// ---- 懶載入：結果留在這一層（面板關掉時 ChptTree 會卸載） ----
+
+const loaded = ref(new Map<Key, TreeNode[]>())
+
+async function cachedLoad(node: TreeNode): Promise<TreeNode[]> {
+  const children = (await props.load!(node)) ?? []
+  const next = new Map(loaded.value)
+  next.set(node.key, children)
+  loaded.value = next
+  return children
+}
+
+/** 把載入過的子節點併回資料；沒有變動的子樹沿用原本的物件 */
+const treeData = computed<TreeNode[]>(() => {
+  if (!loaded.value.size) return props.data
+  const merge = (nodes: TreeNode[]): TreeNode[] => {
+    let changed = false
+    const out = nodes.map((n) => {
+      const source = n.children ?? loaded.value.get(n.key)
+      if (!source) return n
+      const children = merge(source)
+      if (children === n.children) return n
+      changed = true
+      return { ...n, children }
+    })
+    return changed ? out : nodes
+  }
+  return merge(props.data)
+})
+
 // ---- 索引 ----
 
 const index = computed(() => {
@@ -203,7 +250,18 @@ const index = computed(() => {
       if (n.children?.length) walk(n.children, n.key)
     }
   }
-  walk(props.data, null)
+  walk(treeData.value, null)
+  // 還沒載入的已選節點：先用 cacheData 顯示文字（祖先關係照 cacheData 本身的 children）
+  const walkCache = (nodes: TreeNode[], p: Key | null) => {
+    for (const n of nodes) {
+      if (!byKey.has(n.key)) {
+        byKey.set(n.key, n)
+        parent.set(n.key, p)
+      }
+      if (n.children?.length) walkCache(n.children, n.key)
+    }
+  }
+  walkCache(props.cacheData, null)
   return { byKey, parent }
 })
 
