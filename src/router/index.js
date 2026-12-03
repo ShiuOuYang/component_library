@@ -182,6 +182,14 @@ const routes = [
         },
       },
       {
+        path: "components/metric-tree-chart",
+        name: "MetricTreeChartDoc",
+        component: () => import("../views/docs/MetricTreeChartDoc.vue"),
+        meta: {
+          title: "指標樹",
+        },
+      },
+      {
         path: "components/treemap-chart",
         name: "TreemapChartDoc",
         component: () => import("../views/docs/TreemapChartDoc.vue"),

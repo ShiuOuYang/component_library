@@ -616,6 +616,10 @@ const navSections = [
         anchors: [{ label: '分類與迴歸', id: 'basic' }, { label: '大量資料', id: 'large' }, { label: '相關矩陣', id: 'correlation' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/metric-tree-chart', icon: '🌳', label: '指標樹',
+        anchors: [{ label: '月營收拆解', id: 'revenue' }, { label: 'OEE 拆解', id: 'oee' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/treemap-chart', icon: '🧱', label: '矩形樹圖',
         anchors: [{ label: '鑽取與分組顏色', id: 'group' }, { label: '依指標上色', id: 'metric' }, { label: 'API', id: 'api' }],
       },

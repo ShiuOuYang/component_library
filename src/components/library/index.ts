@@ -55,7 +55,7 @@ export {
   HorizontalBarChart, PieChart, SparklineChart, GaugeChart, ControlChart, CapabilityHistogram,
   StateTimeline, BoxPlotChart, WaterfallChart, ChptChartFrame, ChptKpiCard, WaferMap,
   BulletChart, YieldFunnel, CalendarHeatmap, RadarChart, radarScales, radarRatio, LineBalanceChart, lineBalanceLoads, lineBalanceSummary, moveLineBalanceElement, CorrelationMatrix, correlationMatrix, correlationPValue, correlationClusterOrder, ParallelCoordinatesChart, passesBrushes, SunburstChart, layoutSunburst, TreemapChart, layoutTreemap, buildTreemapHierarchy, ProbabilityPlot, fitProbability, probabilityQuantile, normCdf, normInv, andersonDarling, ScatterChart, linearRegression, regressionBand, tQuantile975, SankeyChart, sankeyLayout, sankeyLinkPath, MarimekkoChart, buildMekko, mekkoLayout, mekkoChiSquare, MultiVariChart, buildMultiVari, multiVariPositions, AttributeAgreementChart, analyzeAgreement, fleissKappa, cohenKappa, clopperPearson, kappaLevel, SpaghettiDiagram, summarizeSpaghetti, compareSpaghetti, stationDistance, CapabilitySummaryChart, summarizeCapability, capabilityInterval, capabilityLevel, capabilityCounts, CumulativeFlowChart, cfdPoints, summarizeFlow, cfdStartIndex, ReliabilityQuadrantChart, reliabilityStats, reliabilityQuadrant, quadrantTargets, reliabilityTrail, ReliabilityGrowthChart, crowAmsaa, crowExpected, instantMtbf, timeToMtbf, growthSegments, AbcXyzChart, abcXyz, abcClass, xyzClass, demandCv, abcItemValue, ABC_CLASSES, XYZ_CLASSES, DEFAULT_ABC_XYZ_THRESHOLDS, DoeEffectsChart, ContourPlot, fitResponseSurface, stationaryPoint, findContourOptimum, predictContourGrid, doeCodeDesign, analyzeDoe, doeTerms, mainEffectMeans, interactionMeans, tCrit975, OeeChart, computeOee, oeeFromCounts, OEE_LOSSES, OEE_LOSS_GROUP, OEE_WORLD_CLASS, EwmaCusumChart, ewma, cusum, spcBaseline, ewmaSeries, GageRRChart, analyzeGage, gageVerdict, fPValue, BumpChart, bumpRows, rankPeriod, UpSetChart, buildUpset, upsetCombos, HorizonChart, horizonRows, sortHorizonRows, RidgelineChart, ridgelineGroups, sortRidgelineGroups, DumbbellChart, dumbbellRows, sortDumbbellRows, dumbbellSummary, NetworkGraph, buildNetwork, networkShortestPath,
-  HistogramChart, histogramBins, binHeight, histogramStats, densityCurve, niceBinWidth, rawBinWidth,
+  MetricTreeChart, resolveMetricTree, combineMetric, metricStatus, visibleMetrics, worstMetric, HistogramChart, histogramBins, binHeight, histogramStats, densityCurve, niceBinWidth, rawBinWidth,
   exportChart, elementToSvg, svgToPng, toCsv, csvBlob, downloadBlob, useChartSync,
 } from './charts/index.js'
 
@@ -186,6 +186,7 @@ export type {
   BoxPlotGroupEvent, BoxPlotPointEvent, BoxPlotTooltip, BoxPlotReferenceLine, BoxPlotGroupInput, BoxStats, QuartileMethod,
   HistogramChartProps, HistogramLayout, HistogramRefLine, BinMethod, HistogramNormalize, HistogramSeries, HistogramBucket, HistogramOptions, HistogramResult, HistogramStats,
   WaterfallEvent, WaterfallTooltip, WaterfallKind,
+  MetricTreeChartProps, MetricOp, MetricStatus, MetricNode, ResolvedMetric,
   ChartFrameExportFormat, ChptChartFrameProps, ChartExportFormat, ChartExportOptions, CsvColumn, KpiStatus, ChptKpiCardProps,
 } from './charts/index.js'
 export type {
