@@ -58,6 +58,10 @@
 - **ChptCheckbox 全選、min / max**（ui）：`checkAll`（部分勾選時半選，`aria-checked="mixed"`，只動沒有停用的選項）、`checkAllLabel`、
   `min` / `max`（到上限時其餘選項停用並提示）、`ariaLabel`（群組名稱）；錯誤訊息以 `aria-describedby` 關聯到群組。
   `ChptCheckboxItem`、`ChptCheckboxProps` 型別改為對外匯出。
+- **ChptTabs 鍵盤操作、可關閉 / 新增、捲動、keepAlive**（ui）：照 WAI-ARIA tabs 補上 tab ↔ tabpanel 關聯（`aria-controls` / `aria-labelledby`）、
+  roving tabindex 與 ← → Home End 鍵盤切換（略過停用、頭尾循環）；新增 `closable`（或單一頁籤 `closable`，頁籤上按 Delete 也能關）、
+  `addable` 與 `close` / `add` 事件（由使用端增刪 tabs）、`keepAlive`（看過的分頁保留在 DOM）、`ariaLabel`、頁籤的穩定 `key`；
+  分頁太多時水平捲動並自動捲到目前頁籤。`ChptTabItem`、`ChptTabsProps` 型別改為對外匯出。既有用法不受影響。
 - **MetricTreeChart 指標樹**（charts）：把結果指標拆成驅動因子（營收 = 出貨量 × 單價、OEE = 稼動率 × 性能 × 良率），由左往右展開。
   節點顯示實績、目標、差異率，依 `higherIsBetter` 與 `tolerance` 標示優於 / 接近 / 落後；上層沒給值時依運算子（+ − × ÷）由下層算出。
   差異最不利的葉節點框出並自動展開到它；可展開收合（全部展開 / 收合），鍵盤照 WAI-ARIA tree。工具函式 `resolveMetricTree`、

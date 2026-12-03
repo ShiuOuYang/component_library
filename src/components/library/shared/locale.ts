@@ -132,6 +132,10 @@ export interface ChptLocale {
     count: (n: number) => string
     label: string
   }
+  tabs: {
+    close: (label: string) => string
+    add: string
+  }
   avatar: { fallback: string }
   checkbox: {
     checkAll: string
@@ -1919,6 +1923,10 @@ export const zhTW: ChptLocale = {
     empty: '沒有符合的建議',
     count: (n) => `有 ${n} 個建議，用上下鍵選擇`,
     label: '建議',
+  },
+  tabs: {
+    close: (label) => `關閉 ${label}`,
+    add: '新增分頁',
   },
   avatar: { fallback: '使用者' },
   checkbox: {
