@@ -162,6 +162,7 @@
           <div class="flex flex-wrap items-start gap-6">
             <ChptTreeSelect v-model="state.dept" label="部門" :data="deptTree" filterable clearable show-path />
             <ChptTreeSelect v-model="state.depts" label="通知部門（多選）" :data="deptTree" multiple filterable clearable />
+            <ChptTreeSelect v-model="state.lazyLine" label="產線（懶載入）" :data="lazyPlants" :load="loadLines" :cache-data="lazyCache" show-path clearable />
           </div>
           <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.dept) }} / {{ JSON.stringify(state.depts) }}</span></p>
         </div>
@@ -170,6 +171,9 @@
         <ApiTable of="ChptTreeSelect" title="Events" :rows="treeSelectEvents" />
         <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>多選的 v-model 與 ChptTree 的 checked 相同（完整勾選的節點，含父節點）；
           欄位上顯示哪些標籤由 displayStrategy 決定，不影響值。觸發鈕的名稱是「標籤 + 目前的值」。</p>
+        <p class="text-sm text-content-secondary mt-2"><strong>懶載入：</strong>給 <code>load</code> 後行為同 ChptTree（展開才載入、失敗可重試）。
+          載入結果存在 TreeSelect 這一層，關掉面板再打開不會重新載入。已選的值若在還沒載入的節點裡（例如編輯既有資料），
+          用 <code>cacheData</code> 先提供這些節點的 key / label（要顯示路徑時連同祖先一起給），欄位上才有文字。</p>
       </section>
 
       <!-- ============ ChptCalendar ============ -->
@@ -256,6 +260,7 @@ const state = reactive({
   stamp: null,
   dept: 'smt-a',
   depts: ['qa', 'iqc', 'oqc'],
+  lazyLine: 'tn-l2',
 })
 
 // ---- Autocomplete ----
@@ -445,7 +450,21 @@ const deptTree = [
 const treeSelectSample = `<ChptTreeSelect v-model="dept" label="部門" :data="tree" filterable show-path />
 
 <!-- 多選：v-model 是勾選的 key；整組勾了只顯示父節點（displayStrategy="parent"） -->
-<ChptTreeSelect v-model="depts" :data="tree" multiple filterable />`
+<ChptTreeSelect v-model="depts" :data="tree" multiple filterable />
+
+<!-- 懶載入：既有值在還沒載入的節點裡，用 cacheData 先給文字 -->
+<ChptTreeSelect v-model="line" :data="plants" :load="(n) => api.children(n.key)" :cache-data="[{ key: 'tn', label: '台南廠', children: [{ key: 'tn-l2', label: 'Line 2' }] }]" show-path />`
+// 懶載入示範：模擬後端延遲 500ms；預設值 tn-l2 還沒載入，靠 cacheData 顯示「台南廠 / Line 2」
+const lazyPlants = [
+  { key: 'hc', label: '新竹廠' },
+  { key: 'tn', label: '台南廠' },
+]
+const lazyCache = [{ key: 'tn', label: '台南廠', children: [{ key: 'tn-l2', label: 'Line 2' }] }]
+function loadLines(node) {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(['Line 1', 'Line 2', 'Line 3'].map((l, i) => ({ key: `${node.key}-l${i + 1}`, label: l, isLeaf: true }))), 500)
+  })
+}
 const treeSelectProps = [
   { name: 'data', type: 'TreeNode[]', def: '—', desc: '{ key, label, children?, disabled?, icon? }' },
   { name: 'modelValue', type: 'Key | Key[] | null', def: 'null', desc: '單選是 key；multiple 時是 key 陣列' },
@@ -456,11 +475,14 @@ const treeSelectProps = [
   { name: 'filterable / filterPlaceholder', type: 'boolean / string', def: "false / '搜尋'", desc: '面板上方的搜尋框' },
   { name: 'defaultExpandAll / panelHeight', type: 'boolean / string', def: "false / '18rem'", desc: '展開與面板高度' },
   { name: 'label / placeholder / errorText', type: 'string', def: "'' / '請選擇'", desc: '文字' },
+  { name: 'load', type: '(node) => Promise<TreeNode[]>', def: '—', desc: '懶載入（同 ChptTree）；結果留在 TreeSelect，關掉再打開不重新載入' },
+  { name: 'cacheData', type: 'TreeNode[]', def: '[]', desc: '已選值所在、但還沒載入的節點，只用來顯示欄位文字' },
   { name: 'clearable / disabled / fullWidth', type: 'boolean', def: 'false', desc: '狀態' },
 ]
 const treeSelectEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選取變更' },
   { name: 'change', params: '(value)', desc: '同上' },
+  { name: 'load / load-error', params: '(node, children) / (node, error)', desc: '懶載入完成／失敗' },
 ]
 
 // ---- Calendar ----

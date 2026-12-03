@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptTreeSelect 懶載入**（ui）：新增 `load`（同 ChptTree；載入結果存在 TreeSelect 這一層，關掉面板再打開不會重新載入，
+  面板關著時才回來的結果也會留著）、`cacheData`（已選值所在但還沒載入的節點，用來顯示欄位文字與路徑），
+  以及轉發的 `load` / `load-error` 事件。沒給 `load` 時行為不變。
 - **ChptInput 顯示密碼、字數、前後綴插槽**（ui）：`showPassword`（type="password" 時的顯示 / 隱藏切換鈕，`aria-pressed`）、
   `showCount`（「n / max」，超過上限變紅，並以 `aria-describedby` 讓報讀器讀到）、`#prefix` / `#suffix` 插槽與 `suffixIcon`
   （左右留白依前後綴實際寬度計算）、`inputAttrs`（加在原生 input 上的 `name`、`autocomplete`、`inputmode`…）、
