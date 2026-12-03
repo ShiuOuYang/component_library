@@ -132,6 +132,55 @@
       <ApiTable of="ChptFormList" title="方法（ref）" :rows="formListMethods" />
     </section>
 
+    <!-- ============ ChptStepForm ============ -->
+    <section id="chpt-step-form" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStepForm 分步表單</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>使用時機：</strong>欄位很多、可以自然分段的表單（新增供應商、開立工單、申請單）。每一步放在 <code>#step-&lt;key&gt;</code> 插槽裡，
+        用一般的 <code>ChptFormItem</code>；<code>steps[].fields</code> 列出這一步要驗證的欄位，「下一步」只驗證這些，最後「送出」驗證全部 ——
+        若前面的步驟有錯，會自動跳回那一步並聚焦錯誤欄位。在輸入框按 Enter 是下一步，不會直接送出。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStepForm, ChptFormItem } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 sm:p-6 border border-stroke-light">
+        <ChptStepForm v-model:step="vendorStep" :model="vendor" :rules="vendorRules" :steps="vendorSteps" :submitting="vendorSaving" submit-text="建立供應商" @submit="saveVendor">
+          <template #step-basic>
+            <ChptFormItem prop="name" label="公司名稱" required><ChptInput v-model="vendor.name" placeholder="例如 宏達精密" /></ChptFormItem>
+            <ChptFormItem prop="taxId" label="統一編號" required hint="8 位數字"><ChptInput v-model="vendor.taxId" placeholder="12345678" /></ChptFormItem>
+            <ChptFormItem prop="category" label="類別" required>
+              <ChptSelect v-model="vendor.category" :options="['電子料', '機構件', '包材', '外包加工']" placeholder="選擇類別" />
+            </ChptFormItem>
+          </template>
+          <template #step-contact>
+            <ChptFormItem prop="contact" label="聯絡人" required><ChptInput v-model="vendor.contact" /></ChptFormItem>
+            <ChptFormItem prop="email" label="Email" required><ChptInput v-model="vendor.email" type="email" placeholder="name@example.com" /></ChptFormItem>
+            <ChptFormItem prop="note" label="備註"><ChptTextarea v-model="vendor.note" :rows="2" /></ChptFormItem>
+          </template>
+          <template #step-confirm>
+            <dl class="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt class="text-content-secondary">公司名稱</dt><dd class="text-content-primary">{{ vendor.name || '—' }}</dd>
+              <dt class="text-content-secondary">統一編號</dt><dd class="text-content-primary font-mono">{{ vendor.taxId || '—' }}</dd>
+              <dt class="text-content-secondary">類別</dt><dd class="text-content-primary">{{ vendor.category || '—' }}</dd>
+              <dt class="text-content-secondary">聯絡人</dt><dd class="text-content-primary">{{ vendor.contact || '—' }}（{{ vendor.email || '—' }}）</dd>
+            </dl>
+          </template>
+        </ChptStepForm>
+        <p class="mt-3 text-xs text-content-secondary" aria-live="polite">{{ vendorLog || '填完三步後送出；可以先按「下一步」看看驗證。' }}</p>
+      </div>
+      <div class="mt-6">
+        <ChptCodeBlock :code="stepFormSample" />
+      </div>
+      <ApiTable of="ChptStepForm" title="Props" :rows="stepFormProps" />
+      <ApiTable of="ChptStepForm" title="Events" :rows="stepFormEvents" />
+      <ApiTable of="ChptStepForm" title="Slots" :rows="stepFormSlots" />
+      <ApiTable of="ChptStepForm" title="方法（ref）" :rows="stepFormMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>每一步都留在 DOM（只是隱藏），所以欄位值與錯誤狀態會保留、最後能一次驗證全部。沒有列在 <code>fields</code> 的欄位，
+        只會在最後送出時才驗證。步驟太多（超過 5 步）時，先想想能不能合併，或改成分頁的一般表單。
+      </p>
+    </section>
+
     <!-- ============ ChptSchemaForm ============ -->
     <section id="chpt-schema-form" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSchemaForm 依設定檔產生表單</h2>
@@ -745,7 +794,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
-import { ChptForm, ChptFormItem, ChptFormList, ChptSchemaForm, ChptSignaturePad, ChptQueryBuilder, ChptCronInput, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, ChptMaskedInput, MASK_PRESETS, validIPv4, ChptMentionInput, parseMentions, ChptImageCropper, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
+import { ChptForm, ChptFormItem, ChptFormList, ChptStepForm, ChptSchemaForm, ChptSignaturePad, ChptQueryBuilder, ChptCronInput, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, ChptMaskedInput, MASK_PRESETS, validIPv4, ChptMentionInput, parseMentions, ChptImageCropper, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import { ChptChecklist, ChptMeasurementSheet, ChptWorkInstruction, ChptAqlSampling, Chpt8DReport, ChptNcrDisposition, ChptCalibrationBoard } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -960,6 +1009,71 @@ const msMethods = [
 
 // ---- ChptFormList ----
 const inspectRef = ref(null)
+// ---- ChptStepForm ----
+const vendorSteps = [
+  { key: 'basic', title: '基本資料', description: '公司與類別', fields: ['name', 'taxId', 'category'] },
+  { key: 'contact', title: '聯絡人', description: '窗口與 Email', fields: ['contact', 'email'] },
+  { key: 'confirm', title: '確認' },
+]
+const vendor = reactive({ name: '', taxId: '', category: '', contact: '', email: '', note: '' })
+const vendorRules = {
+  name: [{ required: true, message: '請輸入公司名稱' }],
+  taxId: [{ required: true, message: '請輸入統一編號' }, { pattern: /^\d{8}$/, message: '統一編號是 8 位數字' }],
+  category: [{ required: true, message: '請選擇類別' }],
+  contact: [{ required: true, message: '請輸入聯絡人' }],
+  email: [{ required: true, message: '請輸入 Email' }, { type: 'email' }],
+}
+const vendorStep = ref(0)
+const vendorSaving = ref(false)
+const vendorLog = ref('')
+function saveVendor(model) {
+  vendorSaving.value = true
+  setTimeout(() => {
+    vendorSaving.value = false
+    vendorLog.value = `已建立：${model.name}（${model.taxId}）`
+  }, 600)
+}
+const stepFormSample = `<ChptStepForm v-model:step="step" :model="form" :rules="rules" :steps="steps" :submitting="saving" @submit="save">
+  <template #step-basic>
+    <ChptFormItem prop="name" label="公司名稱"><ChptInput v-model="form.name" /></ChptFormItem>
+  </template>
+  <template #step-contact>…</template>
+  <template #step-confirm>…（摘要）</template>
+</ChptStepForm>
+
+const steps = [
+  { key: 'basic', title: '基本資料', fields: ['name', 'taxId'] },   // 下一步只驗證這些
+  { key: 'contact', title: '聯絡人', fields: ['contact', 'email'] },
+  { key: 'confirm', title: '確認' },
+]`
+const stepFormProps = [
+  { name: 'model / rules', type: 'object / FormRules', def: '— / {}', desc: '同 ChptForm' },
+  { name: 'steps', type: 'StepFormStep[]', def: '—', desc: '{ key, title, description?, fields? }；fields 是這一步要驗證的欄位' },
+  { name: 'step', type: 'number', def: '0（內部）', desc: '目前步驟（v-model:step）' },
+  { name: 'linear', type: 'boolean', def: 'true', desc: '只能依序前進（走過的可以點回去）；false 時任何步驟都能點（往後跳會先驗證目前這一步）' },
+  { name: 'submitting', type: 'boolean', def: 'false', desc: '送出中：送出鈕顯示載入中' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '整張表停用' },
+  { name: 'labelPosition / labelWidth', type: "'top' | 'left' / string", def: "'top' / '8rem'", desc: '同 ChptForm' },
+  { name: 'prevText / nextText / submitText', type: 'string', def: '語系', desc: '按鈕文字' },
+]
+const stepFormEvents = [
+  { name: 'update:step', params: '(step)', desc: '換步驟' },
+  { name: 'change', params: '(to, from)', desc: '換步驟' },
+  { name: 'submit', params: '(model)', desc: '全部驗證通過' },
+  { name: 'invalid', params: '(errors)', desc: '送出時驗證失敗（欄位 → 錯誤訊息）' },
+]
+const stepFormSlots = [
+  { name: 'step-<key>', params: '{ step, index }', desc: '每一步的內容（放 ChptFormItem）' },
+  { name: 'extra', params: '{ step, index }', desc: '按鈕列左側（例如「儲存草稿」）' },
+]
+const stepFormMethods = [
+  { name: 'next()', type: '() => Promise<void>', desc: '驗證目前步驟，通過就到下一步' },
+  { name: 'prev()', type: '() => void', desc: '回上一步（不驗證）' },
+  { name: 'goTo()', type: '(index) => Promise<void>', desc: '跳到某一步（受 linear 限制）' },
+  { name: 'submit()', type: '() => Promise<void>', desc: '驗證全部並送出' },
+  { name: 'validateStep()', type: '(index?) => Promise<boolean>', desc: '只驗證某一步，不移動焦點' },
+]
+
 const inspection = reactive({
   lot: '',
   measures: [{ point: '孔徑 A', value: 3.02 }, { point: '', value: null }],
