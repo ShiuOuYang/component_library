@@ -54,16 +54,35 @@
         <section id="chpt-select" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSelect 下拉選單</h2>
           <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>單選下拉；options 可為字串/數字陣列或 { label, value, disabled } 物件陣列。
+            <strong>使用時機：</strong>從固定清單裡選值；options 可為字串/數字陣列或 { label, value, disabled, group?, description? } 物件陣列。
+            只用基本功能時是原生 &lt;select&gt;（手機上是系統選單）；用到 <code>multiple</code>、<code>filterable</code>、<code>clearable</code>、<code>remote</code>
+            任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個）。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
             <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />
             <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.site || '(未選擇)' }}</span></p>
           </div>
+          <div class="grid gap-4 md:grid-cols-3 mb-4">
+            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-multiple">
+              <ChptSelect v-model="selMulti" label="出貨廠區（多選、分組）" :options="plantOptions" multiple clearable :max-tag-count="2" placeholder="選擇廠區" full-width />
+              <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ JSON.stringify(selMulti) }}</span></p>
+            </div>
+            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-filterable">
+              <ChptSelect v-model="selLine" label="產線（可搜尋、可清除）" :options="lineOptions" filterable clearable placeholder="輸入代碼或名稱" full-width />
+              <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ selLine || '(未選擇)' }}</span></p>
+            </div>
+            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-remote">
+              <ChptSelect v-model="selParts" label="料號（遠端搜尋）" :options="partOptions" :loading="partLoading" remote multiple placeholder="輸入料號查詢" full-width @search="searchParts" />
+              <p class="text-xs text-content-secondary mt-2">模擬 400ms 的查詢；選過的料號在結果換掉後仍顯示原本的名稱。</p>
+            </div>
+          </div>
           <ChptCodeBlock :code="selectSample" />
           <ApiTable of="ChptSelect" title="Props" :rows="selectProps" />
           <ApiTable of="ChptSelect" title="Events" :rows="selectEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字。</p>
+          <ApiTable of="ChptSelect" title="Slots" :rows="selectSlots" />
+          <ApiTable of="ChptSelect" title="方法（ref）" :rows="selectMethods" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字（原生模式）。
+            選項很多（上千筆）時請用 remote 只回傳符合的部分，清單不做虛擬捲動。</p>
         </section>
 
         <!-- ============ ChptRadio ============ -->
@@ -358,6 +377,31 @@ const viewOptions = [
 ]
 
 const siteOptions = ['FAB-A', 'FAB-B', 'FAB-C']
+const plantOptions = [
+  { value: 'tpe', label: '台北廠', group: '北區' },
+  { value: 'hsc', label: '新竹廠', group: '北區' },
+  { value: 'tcg', label: '台中廠', group: '中區' },
+  { value: 'cyi', label: '嘉義廠', group: '南區', disabled: true },
+  { value: 'tnn', label: '台南廠', group: '南區' },
+  { value: 'khh', label: '高雄廠', group: '南區' },
+]
+const selMulti = ref(['tpe', 'tcg', 'khh'])
+const lineOptions = ['SMT-01', 'SMT-02', 'SMT-03', 'DIP-01', 'DIP-02', 'TEST-01', 'TEST-02', 'PACK-01'].map((v) => ({ value: v, label: v, description: v.startsWith('SMT') ? '表面黏著' : v.startsWith('DIP') ? '插件' : v.startsWith('TEST') ? '測試' : '包裝' }))
+const selLine = ref('')
+const PARTS = Array.from({ length: 300 }, (_, i) => ({ value: `P-${String(i + 1).padStart(4, '0')}`, label: `P-${String(i + 1).padStart(4, '0')} ${['電阻', '電容', '電感', '二極體', 'IC'][i % 5]}` }))
+const partOptions = ref(PARTS.slice(0, 8))
+const partLoading = ref(false)
+const selParts = ref([])
+let partTimer = null
+function searchParts(q) {
+  partLoading.value = true
+  clearTimeout(partTimer)
+  partTimer = setTimeout(() => {
+    const k = q.trim().toLowerCase()
+    partOptions.value = PARTS.filter((p) => p.label.toLowerCase().includes(k)).slice(0, 20)
+    partLoading.value = false
+  }, 400)
+}
 const priorityOptions = [
   { label: '高', value: 'high' },
   { label: '中', value: 'medium' },
@@ -515,7 +559,13 @@ const segmentedEvents = [
 
 const inputSample = `<ChptInput v-model="v" label="料號" prefix-icon="search" clearable />
 <ChptInput v-model="v" error-text="此欄必填" />`
-const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="廠區" />`
+const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="廠區" />
+
+<!-- 多選、分組（選項物件帶 group）、可清除 -->
+<ChptSelect v-model="plants" :options="plantOptions" multiple clearable :max-tag-count="2" />
+
+<!-- 遠端搜尋：自己查，換掉 options -->
+<ChptSelect v-model="parts" :options="results" :loading="loading" remote multiple @search="query" />`
 const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" />`
 const switchSample = `<ChptSwitch v-model="on" label="啟用通知" color="success" />`
 const dateSample = `<ChptDatePicker v-model="d" label="單日" />
@@ -569,8 +619,18 @@ const inputEvents = [
 ]
 
 const selectProps = [
-  { name: 'modelValue', type: 'string | number', def: "''", desc: '值（v-model）' },
-  { name: 'options', type: 'Array', def: '[]', desc: '字串/數字 或 { label, value, disabled }' },
+  { name: 'modelValue', type: 'string | number | Array | null', def: "''", desc: '值（v-model）；多選時是陣列' },
+  { name: 'options', type: 'Array', def: '[]', desc: '字串/數字 或 { label, value, disabled?, group?, description? }' },
+  { name: 'multiple', type: 'boolean', def: 'false', desc: '多選：值是陣列，選取的值顯示成標籤' },
+  { name: 'filterable', type: 'boolean', def: 'false', desc: '可輸入文字過濾（比對顯示文字與值，不分大小寫）' },
+  { name: 'clearable', type: 'boolean', def: 'false', desc: '有值時顯示清除鈕' },
+  { name: 'remote', type: 'boolean', def: 'false', desc: '遠端搜尋：不在本地過濾，輸入時發 search 事件，由使用端換 options' },
+  { name: 'searchDelay', type: 'number', def: '300', desc: 'remote 時 search 事件的防抖（毫秒）' },
+  { name: 'loading', type: 'boolean', def: 'false', desc: '清單顯示載入中' },
+  { name: 'maxTagCount', type: 'number', def: '3', desc: '多選時最多顯示幾個標籤，其餘收合成 +N；0 表示全部顯示' },
+  { name: 'maxCount', type: 'number', def: '0', desc: '多選時最多可選幾個；0 表示不限' },
+  { name: 'groupKey', type: 'string', def: "'group'", desc: '物件選項的分組欄位' },
+  { name: 'emptyText / noMatchText', type: 'string', def: '語系', desc: '沒有選項／搜尋沒有結果時的文字' },
   { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
   { name: 'disabled', type: 'boolean', def: 'false', desc: '禁用' },
@@ -579,7 +639,19 @@ const selectProps = [
   { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '撐滿容器寬度' },
 ]
-const selectEvents = [{ name: 'update:modelValue', params: '(value)', desc: '選項變更' }]
+const selectEvents = [
+  { name: 'update:modelValue', params: '(value)', desc: '選項變更' },
+  { name: 'change', params: '(value)', desc: '選取改變（下拉清單模式）' },
+  { name: 'search', params: '(query)', desc: '輸入搜尋文字（remote 時已防抖）' },
+  { name: 'clear', params: '()', desc: '按下清除鈕' },
+  { name: 'visible-change', params: '(open)', desc: '清單打開／關閉' },
+]
+const selectSlots = [{ name: 'option', params: '{ option, selected }', desc: '自訂清單裡每個選項的內容（下拉清單模式）' }]
+const selectMethods = [
+  { name: 'open()', type: '() => void', desc: '聚焦並打開清單' },
+  { name: 'close()', type: '() => void', desc: '關閉清單' },
+  { name: 'focus()', type: '() => void', desc: '聚焦' },
+]
 
 const radioProps = [
   { name: 'modelValue', type: '…', def: 'null', desc: '目前選中值（v-model）' },

@@ -4,13 +4,15 @@
       {{ props.label }}
     </label>
 
+    <!-- 原生模式：沒用到多選、搜尋、清除、遠端時，照舊用 <select>（手機上是系統選單，最好用） -->
     <select
+      v-if="!custom"
       :id="id"
       :value="props.modelValue"
       :disabled="props.disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :aria-describedby="describedBy"
-        :aria-required="required || undefined"
+      :aria-required="required || undefined"
       @change="handleChange"
       class="border rounded-md shadow-sm focus:outline-none focus:ring-1 transition-colors"
       :class="[
@@ -35,6 +37,140 @@
       </option>
     </select>
 
+    <!-- 自訂模式：combobox + listbox -->
+    <div v-else class="relative" :class="props.fullWidth ? 'w-full' : 'self-start min-w-[12rem]'" data-select-custom>
+      <div
+        class="flex flex-wrap items-center gap-1 rounded-md border shadow-sm transition-colors"
+        :class="[
+          boxClass,
+          invalid ? 'border-danger' : open ? 'border-stroke-focus ring-1 ring-stroke-focus' : 'border-stroke-default',
+          props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'cursor-pointer bg-surface-primary text-content-primary',
+        ]"
+        @mousedown="onBoxMousedown"
+      >
+        <template v-if="props.multiple">
+          <span
+            v-for="v in shownTags"
+            :key="String(v)"
+            class="inline-flex max-w-full items-center gap-0.5 rounded bg-surface-tertiary py-0.5 pl-1.5 pr-0.5 text-xs text-content-primary"
+            :data-tag="String(v)"
+          >
+            <span class="truncate">{{ labelOf(v) }}</span>
+            <button
+              v-if="!props.disabled"
+              type="button"
+              tabindex="-1"
+              class="inline-flex rounded text-content-tertiary hover:text-content-primary"
+              :aria-label="t.removeTag(labelOf(v))"
+              data-remove-tag
+              @mousedown.prevent.stop
+              @click.stop="toggle(v)"
+            >
+              <ChptIcon :size="14" color="current">close</ChptIcon>
+            </button>
+          </span>
+          <span v-if="hiddenTagCount > 0" class="rounded bg-surface-tertiary px-1.5 py-0.5 text-xs text-content-secondary" :title="hiddenTagTitle" data-more-tags>
+            {{ t.more(hiddenTagCount) }}
+          </span>
+        </template>
+
+        <input
+          :id="id"
+          ref="inputRef"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          :aria-expanded="open"
+          :aria-controls="listId"
+          :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
+          :aria-invalid="invalid ? 'true' : undefined"
+          :aria-describedby="describedBy"
+          :aria-required="required || undefined"
+          :readonly="!searchable"
+          :disabled="props.disabled"
+          :value="inputText"
+          :placeholder="inputPlaceholder"
+          class="flex-1 border-none bg-transparent p-0 text-inherit outline-none placeholder:text-content-tertiary"
+          :class="[
+            // 不能搜尋時輸入框只是放焦點與佔位文字：有標籤時縮到最窄，標籤和圖示才能排在同一行
+            searchable ? 'min-w-[4rem]' : props.multiple && hasValue ? 'w-2 min-w-0 cursor-pointer caret-transparent' : 'min-w-[4rem] cursor-pointer caret-transparent',
+            props.disabled ? 'cursor-not-allowed' : '',
+          ]"
+          @input="onInput"
+          @keydown="onKeydown"
+          @blur="onBlur"
+        />
+
+        <button
+          v-if="props.clearable && hasValue && !props.disabled"
+          type="button"
+          tabindex="-1"
+          :aria-label="t.clear"
+          class="inline-flex text-content-tertiary hover:text-content-primary"
+          data-clear
+          @mousedown.prevent.stop
+          @click.stop="clearAll"
+        >
+          <ChptIcon :size="16" color="current">close</ChptIcon>
+        </button>
+        <ChptIcon :size="18" color="current" class="pointer-events-none text-content-tertiary" aria-hidden="true">
+          {{ open ? 'expand_less' : 'expand_more' }}
+        </ChptIcon>
+      </div>
+
+      <!-- listbox 一直存在於 DOM（aria-controls 要指得到），沒開時隱藏 -->
+      <ul
+        :id="listId"
+        role="listbox"
+        :aria-label="props.label || props.placeholder || t.listLabel"
+        :aria-multiselectable="props.multiple || undefined"
+        :aria-busy="props.loading || undefined"
+        class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
+        :class="open ? '' : 'hidden'"
+        @mousedown.prevent
+      >
+        <template v-for="(row, index) in rows" :key="row.key">
+          <li v-if="row.header" role="presentation" class="px-3 pb-0.5 pt-2 text-xs font-semibold text-content-tertiary" :data-group="row.header">
+            {{ row.header }}
+          </li>
+          <li
+            :id="optionId(index)"
+            role="option"
+            :aria-selected="isSelected(row.value)"
+            :aria-disabled="row.disabled || undefined"
+            class="flex items-center gap-2 px-3 py-1.5 text-sm"
+            :class="[
+              row.disabled
+                ? 'cursor-not-allowed text-content-disabled'
+                : index === activeIndex
+                  ? 'cursor-pointer bg-accent-subtle text-accent-on-subtle'
+                  : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
+            ]"
+            :data-option="String(row.value)"
+            @click="choose(index)"
+            @mousemove="!row.disabled && (activeIndex = index)"
+          >
+            <ChptIcon v-if="props.multiple" :size="16" color="current" aria-hidden="true">
+              {{ isSelected(row.value) ? 'check_box' : 'check_box_outline_blank' }}
+            </ChptIcon>
+            <span class="min-w-0 flex-1">
+              <slot name="option" :option="row.option" :selected="isSelected(row.value)">
+                <span class="block truncate">{{ row.label }}</span>
+                <span v-if="row.description" class="block truncate text-xs text-content-tertiary">{{ row.description }}</span>
+              </slot>
+            </span>
+            <ChptIcon v-if="!props.multiple && isSelected(row.value)" :size="16" color="current" aria-hidden="true">check</ChptIcon>
+          </li>
+        </template>
+        <li v-if="props.loading" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary" data-loading>{{ i18n.common.loadingEllipsis }}</li>
+        <li v-else-if="!rows.length" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary" data-empty>
+          {{ query ? (props.noMatchText ?? t.noMatch) : (props.emptyText ?? t.empty) }}
+        </li>
+      </ul>
+      <span class="sr-only" aria-live="polite">{{ liveMessage }}</span>
+    </div>
+
     <p v-if="props.errorText" :id="errorId" role="alert" class="text-xs text-danger">
       {{ props.errorText }}
     </p>
@@ -42,24 +178,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { resolveSize, useConfig } from '../shared/config'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import ChptIcon from './ChptIcon.vue'
+import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 
 /**
- * ChptSelect（CHPT 主題） - 通用下拉選單元件
+ * ChptSelect（CHPT 主題） - 下拉選單
  *
- * 特性：
- * - v-model 支援
- * - 支援純字串陣列或物件陣列（value/label/disabled）
- * - 完整 Props 型別定義
- * - 一致性寫法
+ * 兩種模式，依用到的功能自動切換：
+ * - 原生模式（預設）：<select>，手機上是系統選單
+ * - 自訂模式：用到 multiple / filterable / clearable / remote 任一個時，改成 WAI-ARIA combobox + listbox
+ *   - 多選：選取的值顯示成標籤，超過 maxTagCount 個收合成「+N」；Backspace 刪最後一個
+ *   - 搜尋：filterable 依顯示文字過濾（不分大小寫）；remote 時不在本地過濾，改發 search 事件（防抖）由使用端換 options
+ *   - 分組：選項物件有 group 欄位（或 groupKey 指定的欄位）時，依出現順序分組並顯示組名
+ *   - 鍵盤：↓ / ↑ 移動（略過停用的選項）、Home / End、Enter 選取、Escape 關閉、Tab 離開
+ *   - 遠端搜尋換掉 options 之後，已選的值仍顯示原本的文字（元件記得看過的選項）
  */
 
-interface ChptSelectProps {
-  /** v-model 值 */
-  modelValue?: string | number
+export type SelectValue = string | number
+export type SelectModelValue = SelectValue | SelectValue[] | null
+
+export interface ChptSelectProps {
+  /** v-model 值；多選時是陣列 */
+  modelValue?: SelectModelValue
   /** 選項：字串陣列或 SelectOption 物件陣列 */
   options?: Array<SelectOption | string | number>
   /** Label */
@@ -78,10 +221,32 @@ interface ChptSelectProps {
   labelKey?: string
   /** 物件選項的 disabled key */
   disabledKey?: string
-  /** 是否將值轉為數字 */
+  /** 物件選項的分組 key */
+  groupKey?: string
+  /** 是否將值轉為數字（原生模式） */
   numberValue?: boolean
   /** 錯誤訊息 */
   errorText?: string
+  /** 多選 */
+  multiple?: boolean
+  /** 可輸入文字過濾選項 */
+  filterable?: boolean
+  /** 可一鍵清除 */
+  clearable?: boolean
+  /** 遠端搜尋：不在本地過濾，輸入時發 search 事件 */
+  remote?: boolean
+  /** 遠端搜尋的防抖（毫秒） */
+  searchDelay?: number
+  /** 載入中（遠端搜尋時由使用端控制） */
+  loading?: boolean
+  /** 多選時最多顯示幾個標籤，其餘收合成 +N；0 表示全部顯示 */
+  maxTagCount?: number
+  /** 多選時最多可選幾個；0 表示不限 */
+  maxCount?: number
+  /** 沒有選項時的文字 */
+  emptyText?: string
+  /** 搜尋沒有結果時的文字 */
+  noMatchText?: string
 }
 
 const props = withDefaults(defineProps<ChptSelectProps>(), {
@@ -96,31 +261,44 @@ const props = withDefaults(defineProps<ChptSelectProps>(), {
   valueKey: '',
   labelKey: '',
   disabledKey: 'disabled',
+  groupKey: 'group',
   numberValue: false,
   errorText: '',
+  multiple: false,
+  filterable: false,
+  clearable: false,
+  remote: false,
+  searchDelay: 300,
+  loading: false,
+  maxTagCount: 3,
+  maxCount: 0,
+  emptyText: undefined,
+  noMatchText: undefined,
 })
 
 const config = useConfig()
 const size = computed(() => resolveSize(props.size, config, 'sm'))
+const i18n = useLocale()
+const t = computed(() => i18n.value.selectBox)
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: string | number): void
+  (e: 'update:modelValue', value: SelectModelValue): void
+  /** 選取值改變（自訂模式） */
+  (e: 'change', value: SelectModelValue): void
+  /** 輸入搜尋文字（remote 時已防抖） */
+  (e: 'search', query: string): void
+  /** 按清除鈕 */
+  (e: 'clear'): void
+  /** 選單打開 / 關閉 */
+  (e: 'visible-change', open: boolean): void
 }>()
 
-/** 唯一 id */
-/**
- * 元件內部使用的 id。
- * 原本是 computed(() => `…${Math.random()}`)：computed 沒有反應式相依所以值其實穩定，
- * 但 SSR 時伺服器與用戶端會算出不同的值，造成 hydration 不一致。
- * useId()（Vue 3.5+）就是為此設計的。
- */
 /**
  * id 與錯誤狀態：放在 ChptFormItem 裡時用 FormItem 給的 id（它的 <label for> 才指得到），
  * 驗證失敗時自動變紅框並以 aria-describedby 指向 FormItem 的錯誤訊息。
  */
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
 
-/** 尺寸對應 class */
 /**
  * 尺寸對應的幾何，高度取自 design tokens 的 control
  * （xs 24 / sm 32 / md 40 / lg 48 / xl 56px），與按鈕同一套。
@@ -136,6 +314,17 @@ const sizeClass = computed(() => {
     md: 'text-base h-control-md px-4',
     lg: 'text-lg h-control-lg px-6',
     xl: 'text-xl h-control-xl px-5',
+  }
+  return map[size.value]
+})
+/** 自訂模式的外框：多選時標籤會換行，所以用最小高度 */
+const boxClass = computed(() => {
+  const map: Record<ComponentSize, string> = {
+    xs: 'text-xs min-h-control-xs px-1.5 py-0.5',
+    sm: 'text-sm min-h-control-sm px-2 py-1',
+    md: 'text-base min-h-control-md px-3 py-1',
+    lg: 'text-lg min-h-control-lg px-4 py-1.5',
+    xl: 'text-xl min-h-control-xl px-4 py-2',
   }
   return map[size.value]
 })
@@ -176,7 +365,7 @@ function getOptionDisabled(option: SelectOption | string | number): boolean {
   return false
 }
 
-/** 變更事件 */
+/** 變更事件（原生模式） */
 function handleChange(event: Event): void {
   let value: string | number = (event.target as HTMLSelectElement).value
   if (props.numberValue && value !== '') {
@@ -184,8 +373,272 @@ function handleChange(event: Event): void {
   }
   emit('update:modelValue', value)
 }
-</script>
 
-<style scoped>
-/* 使用 Tailwind 工具類，無需額外樣式 */
-</style>
+// ============ 自訂模式 ============
+
+const custom = computed(() => props.multiple || props.filterable || props.clearable || props.remote)
+const searchable = computed(() => props.filterable || props.remote)
+const uid = useId()
+const listId = `${uid}-list`
+const optionId = (i: number) => `${uid}-opt-${i}`
+const inputRef = ref<HTMLInputElement | null>(null)
+
+const open = ref(false)
+const query = ref('')
+const activeIndex = ref(-1)
+const liveMessage = ref('')
+
+const keyOf = (v: SelectValue) => `${typeof v}:${v}`
+/** 看過的選項文字（遠端搜尋換掉 options 後，已選的值仍要顯示原本的文字） */
+const seen = new Map<string, string>()
+watch(
+  () => props.options,
+  (opts) => opts.forEach((o) => seen.set(keyOf(getOptionValue(o)), getOptionLabel(o))),
+  { immediate: true },
+)
+
+interface Row {
+  key: string
+  value: SelectValue
+  label: string
+  description?: string
+  disabled: boolean
+  group: string
+  /** 這一列是某組的第一列時，組名 */
+  header?: string
+  option: SelectOption | string | number
+}
+
+const allRows = computed<Row[]>(() => {
+  const rows = props.options.map((option) => {
+    const value = getOptionValue(option)
+    const label = getOptionLabel(option)
+    const group = isObject(option) ? asRecord(option)[props.groupKey] : undefined
+    return {
+      key: keyOf(value),
+      value,
+      label,
+      description: isObject(option) ? option.description : undefined,
+      disabled: getOptionDisabled(option),
+      group: group === undefined || group === null || group === '' ? '' : String(group),
+      option,
+    }
+  })
+  // 依組出現的順序排（同組的放一起），沒有組的放最前面
+  const order: string[] = []
+  for (const r of rows) if (!order.includes(r.group)) order.push(r.group)
+  order.sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0))
+  return order.flatMap((g) => rows.filter((r) => r.group === g).map((r, i) => ({ ...r, header: g && i === 0 ? g : undefined })))
+})
+
+const rows = computed<Row[]>(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q || props.remote) return allRows.value
+  const matched = allRows.value.filter((r) => r.label.toLowerCase().includes(q) || String(r.value).toLowerCase().includes(q))
+  // 過濾後重新標組名（原本的第一列可能被濾掉）
+  let last: string | undefined
+  return matched.map((r) => {
+    const header = r.group && r.group !== last ? r.group : undefined
+    last = r.group
+    return { ...r, header }
+  })
+})
+
+const selectedValues = computed<SelectValue[]>(() => {
+  const v = props.modelValue
+  if (props.multiple) return Array.isArray(v) ? v : v === '' || v === null || v === undefined ? [] : [v]
+  return v === '' || v === null || v === undefined || Array.isArray(v) ? [] : [v]
+})
+const selectedKeys = computed(() => new Set(selectedValues.value.map(keyOf)))
+const isSelected = (v: SelectValue) => selectedKeys.value.has(keyOf(v))
+const hasValue = computed(() => selectedValues.value.length > 0)
+const labelOf = (v: SelectValue) => allRows.value.find((r) => r.key === keyOf(v))?.label ?? seen.get(keyOf(v)) ?? String(v)
+
+const shownTags = computed(() => (props.maxTagCount > 0 ? selectedValues.value.slice(0, props.maxTagCount) : selectedValues.value))
+const hiddenTagCount = computed(() => selectedValues.value.length - shownTags.value.length)
+const hiddenTagTitle = computed(() => selectedValues.value.slice(shownTags.value.length).map(labelOf).join(t.value.listSep))
+
+const inputText = computed(() => {
+  if (searchable.value && open.value) return query.value
+  if (props.multiple) return ''
+  return hasValue.value ? labelOf(selectedValues.value[0]) : ''
+})
+const inputPlaceholder = computed(() => {
+  if (props.multiple) return hasValue.value ? '' : props.placeholder
+  // 單選搜尋中：把目前的值當提示
+  if (searchable.value && open.value && hasValue.value) return labelOf(selectedValues.value[0])
+  return props.placeholder
+})
+
+function setOpen(v: boolean) {
+  if (props.disabled || open.value === v) return
+  open.value = v
+  emit('visible-change', v)
+  if (v) {
+    // 打開時停在目前選取的項目（沒有就第一個可選的）
+    const i = rows.value.findIndex((r) => isSelected(r.value) && !r.disabled)
+    activeIndex.value = i >= 0 ? i : firstEnabled(0, 1)
+  } else {
+    query.value = ''
+    activeIndex.value = -1
+  }
+}
+
+function firstEnabled(from: number, step: 1 | -1): number {
+  const n = rows.value.length
+  for (let k = 0; k < n; k++) {
+    const i = (((from + step * k) % n) + n) % n
+    if (!rows.value[i].disabled) return i
+  }
+  return -1
+}
+
+function move(step: 1 | -1) {
+  if (!open.value) return setOpen(true)
+  activeIndex.value = firstEnabled(activeIndex.value < 0 ? (step === 1 ? 0 : rows.value.length - 1) : activeIndex.value + step, step)
+}
+
+function commit(next: SelectModelValue) {
+  emit('update:modelValue', next)
+  emit('change', next)
+}
+
+function toggle(v: SelectValue) {
+  if (props.disabled) return
+  const label = labelOf(v)
+  if (props.multiple) {
+    if (isSelected(v)) {
+      commit(selectedValues.value.filter((x) => keyOf(x) !== keyOf(v)))
+      liveMessage.value = t.value.deselected(label)
+    } else {
+      if (props.maxCount > 0 && selectedValues.value.length >= props.maxCount) {
+        liveMessage.value = t.value.maxReached(props.maxCount)
+        return
+      }
+      commit([...selectedValues.value, v])
+      liveMessage.value = t.value.selected(label)
+    }
+  } else {
+    commit(v)
+    liveMessage.value = t.value.selected(label)
+  }
+}
+
+function choose(index: number) {
+  const row = rows.value[index]
+  if (!row || row.disabled) return
+  toggle(row.value)
+  if (props.multiple) {
+    activeIndex.value = index
+    // 搜尋後選了一個就清掉搜尋字，方便接著找下一個
+    if (query.value) {
+      query.value = ''
+      activeIndex.value = rows.value.findIndex((r) => r.key === row.key)
+    }
+    inputRef.value?.focus()
+  } else {
+    setOpen(false)
+  }
+}
+
+function clearAll() {
+  commit(props.multiple ? [] : '')
+  emit('clear')
+  query.value = ''
+  liveMessage.value = t.value.cleared
+  inputRef.value?.focus()
+}
+
+let timer: ReturnType<typeof setTimeout> | null = null
+onBeforeUnmount(() => timer && clearTimeout(timer))
+function onInput(e: Event) {
+  query.value = (e.target as HTMLInputElement).value
+  if (!open.value) setOpen(true)
+  activeIndex.value = firstEnabled(0, 1)
+  if (props.remote) {
+    if (timer) clearTimeout(timer)
+    const q = query.value
+    timer = setTimeout(() => emit('search', q), props.searchDelay)
+  } else {
+    emit('search', query.value)
+  }
+}
+
+// 選項換了（遠端結果回來）：目前項目跳回第一個可選的，並報讀數量
+watch(rows, (rs) => {
+  if (!open.value) return
+  if (activeIndex.value >= rs.length || (activeIndex.value >= 0 && rs[activeIndex.value]?.disabled)) activeIndex.value = firstEnabled(0, 1)
+  if (query.value) liveMessage.value = t.value.results(rs.length)
+})
+
+function onKeydown(e: KeyboardEvent) {
+  switch (e.key) {
+    case 'ArrowDown':
+      e.preventDefault()
+      if (e.altKey) return setOpen(true)
+      return move(1)
+    case 'ArrowUp':
+      e.preventDefault()
+      return move(-1)
+    case 'Home':
+      if (!open.value) return
+      e.preventDefault()
+      activeIndex.value = firstEnabled(0, 1)
+      return
+    case 'End':
+      if (!open.value) return
+      e.preventDefault()
+      activeIndex.value = firstEnabled(rows.value.length - 1, -1)
+      return
+    case 'Enter':
+      e.preventDefault()
+      if (!open.value) return setOpen(true)
+      if (activeIndex.value >= 0) choose(activeIndex.value)
+      return
+    case ' ':
+      // 可搜尋時空白是字元；不可搜尋時跟 Enter 一樣
+      if (searchable.value && open.value) return
+      e.preventDefault()
+      if (!open.value) return setOpen(true)
+      if (activeIndex.value >= 0) choose(activeIndex.value)
+      return
+    case 'Escape':
+      if (open.value) {
+        e.preventDefault()
+        setOpen(false)
+      }
+      return
+    case 'Tab':
+      setOpen(false)
+      return
+    case 'Backspace':
+      if (props.multiple && !query.value && hasValue.value) {
+        toggle(selectedValues.value[selectedValues.value.length - 1])
+      }
+      return
+  }
+}
+
+function onBlur() {
+  setOpen(false)
+}
+function onBoxMousedown(e: MouseEvent) {
+  if (props.disabled) return
+  // 點外框任何地方都把焦點留在輸入框，並切換開關
+  if (e.target !== inputRef.value) e.preventDefault()
+  inputRef.value?.focus()
+  setOpen(!open.value)
+}
+
+defineExpose({
+  /** 打開選單 */
+  open: () => {
+    inputRef.value?.focus()
+    setOpen(true)
+  },
+  /** 關閉選單 */
+  close: () => setOpen(false),
+  /** 聚焦 */
+  focus: () => inputRef.value?.focus(),
+})
+</script>
