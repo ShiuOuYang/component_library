@@ -482,6 +482,7 @@ const navSections = [
           { label: 'ChptDrawer', id: 'chpt-drawer' },
           { label: 'ChptPopconfirm', id: 'chpt-popconfirm' },
           { label: 'ChptDropdown', id: 'chpt-dropdown' },
+          { label: 'ChptContextMenu', id: 'chpt-context-menu' },
           { label: 'ChptPopover', id: 'chpt-popover' },
           { label: 'useConfirm', id: 'use-confirm' },
           { label: 'ChptModalDock', id: 'chpt-modaldock' },

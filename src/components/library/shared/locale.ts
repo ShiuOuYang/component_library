@@ -124,6 +124,9 @@ export interface ChptLocale {
     status: Record<'pending' | 'current' | 'done' | 'error', string>
     hasErrors: (n: number) => string
   }
+  contextMenu: {
+    label: string
+  }
   autocomplete: {
     empty: string
     count: (n: number) => string
@@ -1867,6 +1870,9 @@ export const zhTW: ChptLocale = {
     stepOf: (i, n, title) => `第 ${i} 步，共 ${n} 步：${title}`,
     status: { pending: '未開始', current: '目前步驟', done: '已完成', error: '有錯誤' },
     hasErrors: (n) => `有 ${n} 個欄位需要修正`,
+  },
+  contextMenu: {
+    label: '右鍵選單',
   },
   autocomplete: {
     empty: '沒有符合的建議',

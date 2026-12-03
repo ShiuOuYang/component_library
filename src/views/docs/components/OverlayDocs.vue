@@ -250,6 +250,53 @@
       </p>
     </section>
 
+    <!-- ============ ChptContextMenu ============ -->
+    <section id="chpt-context-menu" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptContextMenu 右鍵選單</h2>
+      <p class="text-sm text-content-secondary mb-2">
+        <strong>使用時機：</strong>表格、樹、畫布上「對這一筆做什麼」的動作。包住目標區域，在上面按右鍵（或鍵盤 Shift+F10 / 選單鍵）就在旁邊打開選單；
+        <code>select</code> 事件會帶回點到的元素，從 <code>target.closest('tr')</code> 就知道是哪一列。項目格式與 ChptDropdown 相同，另外可以有子選單（children）與勾選項（checked）。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptContextMenu } from '@/components/library'</code>
+      </p>
+      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+        <ChptContextMenu :items="ctxItems" :before-open="ctxBeforeOpen" class="overflow-x-auto" @select="onCtxSelect">
+          <table class="w-full text-sm" data-demo="context-table">
+            <thead>
+              <tr class="text-left text-content-secondary">
+                <th scope="col" class="py-2 pr-4 font-medium">工單</th>
+                <th scope="col" class="py-2 pr-4 font-medium">料號</th>
+                <th scope="col" class="py-2 pr-4 font-medium text-right">數量</th>
+                <th scope="col" class="py-2 font-medium">狀態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in ctxRows" :key="r.wo" :data-wo="r.wo" tabindex="0" class="border-t border-stroke-light text-content-primary focus:outline-none focus-visible:bg-surface-tertiary hover:bg-surface-tertiary">
+                <td class="py-2 pr-4 font-mono">{{ r.wo }}</td>
+                <td class="py-2 pr-4">{{ r.part }}</td>
+                <td class="py-2 pr-4 text-right tabular-nums">{{ r.qty.toLocaleString() }}</td>
+                <td class="py-2">{{ r.pinned ? '📌 ' : '' }}{{ r.status }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ChptContextMenu>
+        <p class="mt-3 text-xs text-content-secondary" aria-live="polite">
+          在列上按右鍵（或聚焦一列後按 Shift+F10）。最近一次：<span class="font-mono">{{ ctxLog || '（尚未操作）' }}</span>
+        </p>
+      </div>
+      <div class="mt-6">
+        <ChptCodeBlock :code="ctxSample" />
+      </div>
+      <ApiTable of="ChptContextMenu" title="Props" :rows="ctxProps" />
+      <ApiTable of="ChptContextMenu" title="Events" :rows="ctxEvents" />
+      <ApiTable of="ChptContextMenu" title="方法（ref）" :rows="ctxMethods" />
+      <p class="text-sm text-content-secondary mt-4">
+        <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（觸控裝置沒有右鍵）。
+        鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素。
+      </p>
+    </section>
+
     <!-- ============ ChptPopover ============ -->
     <section id="chpt-popover" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPopover 氣泡卡片</h2>
@@ -397,7 +444,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ChptModal, ChptModalDock, ChptDrawer, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptDropdown, ChptPopover, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptTour } from '@/components/library'
+import { ChptModal, ChptModalDock, ChptDrawer, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptDropdown, ChptContextMenu, ChptPopover, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptTour } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
@@ -504,6 +551,71 @@ const popoverSlots = [
   { name: 'default', params: '{ open, toggle, attrs }', desc: '觸發元素；沒有綁 attrs 時會自動補在第一個可聚焦元素上' },
   { name: 'title', params: '—', desc: '自訂標題' },
   { name: 'content', params: '{ close }', desc: '卡片內容；close() 關閉並歸還焦點' },
+]
+
+// ---- ChptContextMenu ----
+const ctxRows = ref([
+  { wo: 'WO-2612-001', part: 'MB-26 主機板', qty: 1200, status: '生產中', pinned: false },
+  { wo: 'WO-2612-002', part: 'PSU-50 電源', qty: 800, status: '待料', pinned: false },
+  { wo: 'WO-2612-003', part: 'CT-100 控制器', qty: 300, status: '已完工', pinned: true },
+])
+const ctxLog = ref('')
+let ctxRow = null
+const ctxItems = [
+  { key: 'open', label: '開啟工單', icon: 'open_in_new', shortcut: 'Enter' },
+  { key: 'copy', label: '複製工單號', icon: 'content_copy' },
+  { key: 'status', label: '變更狀態', icon: 'swap_horiz', children: [
+    { key: 'st-run', label: '生產中' }, { key: 'st-wait', label: '待料' }, { key: 'st-done', label: '已完工' }, { key: 'st-hold', label: '暫停（需主管）', disabled: true },
+  ] },
+  { key: 'pin', label: '置頂', checked: false },
+  { key: 'delete', label: '刪除', icon: 'delete', danger: true, divided: true },
+]
+/** 打開前：記下是哪一列，並依該列調整選單（已完工不能刪、置頂打勾與否） */
+function ctxBeforeOpen({ target }) {
+  const tr = target?.closest?.('tr[data-wo]')
+  if (!tr) return false
+  ctxRow = ctxRows.value.find((r) => r.wo === tr.dataset.wo)
+  return ctxItems.map((it) => (it.key === 'pin' ? { ...it, checked: ctxRow.pinned } : it.key === 'delete' ? { ...it, disabled: ctxRow.status === '已完工' } : it))
+}
+function onCtxSelect(item) {
+  if (!ctxRow) return
+  if (item.key === 'pin') ctxRow.pinned = !ctxRow.pinned
+  if (item.key.startsWith('st-')) ctxRow.status = item.label
+  ctxLog.value = `${ctxRow.wo}：${item.label}`
+}
+const ctxSample = `<ChptContextMenu :items="items" :before-open="beforeOpen" @select="onSelect">
+  <table>…每一列 <tr :data-id="row.id" tabindex="0">…</table>
+</ChptContextMenu>
+
+// 打開前：知道是哪一列；回傳 false 不打開，回傳陣列換掉項目
+function beforeOpen({ target }) {
+  const tr = target?.closest('tr[data-id]')
+  if (!tr) return false
+}
+function onSelect(item, { target }) {
+  const id = target.closest('tr').dataset.id
+}
+
+const items = [
+  { key: 'open', label: '開啟', icon: 'open_in_new' },
+  { key: 'status', label: '變更狀態', children: [{ key: 'done', label: '已完工' }] },
+  { key: 'pin', label: '置頂', checked: false },
+  { key: 'delete', label: '刪除', danger: true, divided: true },
+]`
+const ctxProps = [
+  { name: 'items', type: 'ContextMenuItem[]', def: '—', desc: 'DropdownItem 加上 children?（子選單）、checked?（勾選項）' },
+  { name: 'beforeOpen', type: '(ctx) => boolean | ContextMenuItem[] | void', def: '—', desc: '打開前呼叫：回傳 false 不打開，回傳陣列換掉這次的項目' },
+  { name: 'label', type: 'string', def: '語系（右鍵選單）', desc: '選單的無障礙名稱' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用：右鍵照瀏覽器預設' },
+]
+const ctxEvents = [
+  { name: 'select', params: '(item, { target, x, y })', desc: '執行一個項目；target 是右鍵點到的元素' },
+  { name: 'open', params: '({ target, x, y })', desc: '選單打開' },
+  { name: 'close', params: '()', desc: '選單關閉' },
+]
+const ctxMethods = [
+  { name: 'openAt()', type: '(x: number, y: number, target?: Element | null) => Promise<void>', desc: '在視窗座標打開（例如長按時自己呼叫）' },
+  { name: 'close()', type: '() => void', desc: '關閉' },
 ]
 
 // ---- ChptDropdown ----

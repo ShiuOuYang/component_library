@@ -58,6 +58,9 @@
 - **ChptStepForm 分步表單**（ui）：建在 ChptForm 上，每一步用 `#step-<key>` 插槽放 ChptFormItem；`steps[].fields` 決定「下一步」只驗證哪些欄位，
   最後「送出」驗證全部，前面步驟有錯時自動跳回並聚焦錯誤欄位。輸入框按 Enter 是下一步；步驟列可點回走過的步驟（`linear=false` 時任意跳），
   驗證失敗的步驟標示錯誤；換步時焦點移到該步標題並報讀。`v-model:step`、`submitting`、`#extra` 插槽，方法 `next` / `prev` / `goTo` / `submit` / `validateStep`。
+- **ChptContextMenu 右鍵選單**（ui）：包住目標區域，右鍵或 Shift+F10 / 選單鍵在游標旁打開；項目沿用 DropdownItem，另有 `children`（子選單）與
+  `checked`（勾選項）。`select` 事件帶回點到的元素（表格中可用 `target.closest('tr')` 找到該列），`beforeOpen` 可取消或依位置換掉項目。
+  超出視窗時往內移、子選單放不下時翻到左側；鍵盤照 WAI-ARIA menu，關閉後焦點歸還；`openAt()` / `close()` 方法。
 - **ChptSelect 多選、搜尋、清除、分組、遠端搜尋**（ui）：新增 `multiple`、`filterable`、`clearable`、`remote`（搭配 `search` 事件、
   `searchDelay`、`loading`）、`maxTagCount`（多的收合成 +N）、`maxCount`、`groupKey`（選項帶 `group` 時分組顯示）、`emptyText` / `noMatchText`、
   `#option` 插槽、`change` / `clear` / `visible-change` 事件與 `open()` / `close()` / `focus()` 方法。用到上述任一功能時改用 WAI-ARIA

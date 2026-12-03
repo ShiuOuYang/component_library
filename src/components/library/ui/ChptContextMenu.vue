@@ -1,0 +1,358 @@
+<template>
+  <div ref="targetRef" v-bind="$attrs" @contextmenu="onContextMenu" @keydown="onTargetKeydown">
+    <slot />
+  </div>
+
+  <Teleport to="body">
+    <div
+      v-for="(level, li) in levels"
+      :id="`${uid}-menu-${li}`"
+      :key="li"
+      :ref="(el) => setMenuEl(li, el as HTMLElement | null)"
+      role="menu"
+      tabindex="-1"
+      :aria-label="li === 0 ? props.label || t.label : level.parentLabel"
+      class="fixed z-dropdown min-w-[11rem] max-w-[20rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg focus:outline-none"
+      :style="{ left: `${level.x}px`, top: `${level.y}px`, maxHeight: 'calc(100vh - 16px)', visibility: level.placed ? 'visible' : 'hidden' }"
+      :data-menu-level="li"
+      @keydown="onMenuKeydown($event, li)"
+    >
+      <template v-for="(item, index) in level.items" :key="itemKey(item, index)">
+        <div v-if="item.divided && index > 0" role="separator" class="my-1 h-px bg-stroke-light"></div>
+        <button
+          :ref="(el) => setItemEl(li, index, el as HTMLElement | null)"
+          type="button"
+          :role="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+          tabindex="-1"
+          :aria-checked="item.checked === undefined ? undefined : item.checked"
+          :aria-disabled="item.disabled ? 'true' : undefined"
+          :aria-haspopup="item.children?.length ? 'menu' : undefined"
+          :aria-expanded="item.children?.length ? levels[li + 1]?.parentIndex === index : undefined"
+          :aria-controls="item.children?.length && levels[li + 1]?.parentIndex === index ? `${uid}-menu-${li + 1}` : undefined"
+          class="flex h-8 w-full items-center gap-2 px-3 text-left text-sm transition-colors focus:outline-none"
+          :class="[
+            item.disabled
+              ? 'cursor-not-allowed text-content-disabled'
+              : item.danger
+                ? 'text-danger hover:bg-danger-subtle focus:bg-danger-subtle'
+                : 'text-content-primary hover:bg-surface-tertiary focus:bg-surface-tertiary',
+            levels[li + 1]?.parentIndex === index ? 'bg-surface-tertiary' : '',
+          ]"
+          :data-item="item.key ?? index"
+          @click="activate(li, index)"
+          @mouseenter="onItemHover(li, index)"
+        >
+          <span class="inline-flex w-4 shrink-0 justify-center" aria-hidden="true">
+            <ChptIcon v-if="item.checked" :size="16" color="current">check</ChptIcon>
+            <ChptIcon v-else-if="item.icon" :size="16" color="current">{{ item.icon }}</ChptIcon>
+          </span>
+          <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          <span v-if="item.shortcut" class="text-xs text-content-tertiary">{{ item.shortcut }}</span>
+          <ChptIcon v-if="item.children?.length" :size="16" color="current" aria-hidden="true">chevron_right</ChptIcon>
+        </button>
+      </template>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import ChptIcon from './ChptIcon.vue'
+import { useLocale } from '../shared/config'
+import type { DropdownItem } from './ChptDropdown.vue'
+
+/**
+ * ChptContextMenu（CHPT 主題） - 右鍵選單
+ *
+ * 包住目標區域（表格、樹、畫布…），在上面按右鍵、或在目標裡按 Shift+F10 / 選單鍵時，在游標（或焦點元素）旁打開選單。
+ * - 項目格式沿用 ChptDropdown 的 DropdownItem，另外可以有 children（子選單）與 checked（勾選項）
+ * - select 事件會帶回右鍵點到的元素（target）：表格裡可以從 target.closest('tr') 知道是哪一列
+ * - 超出視窗時往內移；子選單放在右側，右邊放不下時改放左側
+ * - 鍵盤照 WAI-ARIA menu：↓ ↑ Home End 移動（略過停用）、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全關
+ * - 關閉時焦點還給打開前的元素
+ */
+
+export interface ContextMenuItem extends DropdownItem {
+  /** 子選單 */
+  children?: ContextMenuItem[]
+  /** 勾選項：true / false 時顯示成可勾選的項目（menuitemcheckbox） */
+  checked?: boolean
+}
+
+export interface ContextMenuContext {
+  /** 右鍵點到的元素（鍵盤打開時是當時的焦點元素） */
+  target: Element | null
+  /** 選單打開的位置（視窗座標） */
+  x: number
+  y: number
+}
+
+export interface ChptContextMenuProps {
+  items: ContextMenuItem[]
+  /** 停用：右鍵照瀏覽器預設 */
+  disabled?: boolean
+  /** 選單的無障礙名稱 */
+  label?: string
+  /**
+   * 打開前呼叫；回傳 false 不打開（例如右鍵點在空白處時）。
+   * 可以回傳新的項目陣列，依點到的位置換選單內容
+   */
+  beforeOpen?: (ctx: ContextMenuContext) => boolean | ContextMenuItem[] | void
+}
+
+// 兩個根節點（目標區與 Teleport）：class 等屬性綁到目標區
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(defineProps<ChptContextMenuProps>(), {
+  disabled: false,
+  label: '',
+  beforeOpen: undefined,
+})
+
+const emit = defineEmits<{
+  /** 執行一個項目 */
+  (e: 'select', item: ContextMenuItem, ctx: ContextMenuContext): void
+  (e: 'open', ctx: ContextMenuContext): void
+  (e: 'close'): void
+}>()
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.contextMenu)
+const uid = useId()
+const targetRef = ref<HTMLElement | null>(null)
+
+interface Level {
+  items: ContextMenuItem[]
+  x: number
+  y: number
+  /** 量過尺寸、放到正確位置之後才顯示（避免閃一下） */
+  placed: boolean
+  /** 在上一層的哪一項底下 */
+  parentIndex: number
+  parentLabel: string
+  active: number
+}
+
+const levels = ref<Level[]>([])
+const menuEls: (HTMLElement | null)[] = []
+const itemEls: (HTMLElement | null)[][] = []
+let ctx: ContextMenuContext = { target: null, x: 0, y: 0 }
+let returnFocus: HTMLElement | null = null
+
+const setMenuEl = (li: number, el: HTMLElement | null) => (menuEls[li] = el)
+const setItemEl = (li: number, i: number, el: HTMLElement | null) => {
+  ;(itemEls[li] ??= [])[i] = el
+}
+const itemKey = (item: ContextMenuItem, index: number) => item.key ?? `${index}-${item.label}`
+const enabled = (items: ContextMenuItem[]) => items.flatMap((it, i) => (it.disabled ? [] : [i]))
+
+const MARGIN = 8
+
+/** 依實際尺寸把一層放進視窗：第一層從點的位置往右下，放不下就往內移；子選單放不下時翻到左側 */
+async function place(li: number, anchor?: DOMRect) {
+  await nextTick()
+  const level = levels.value[li]
+  const el = menuEls[li]
+  if (!level || !el) return
+  const w = el.offsetWidth
+  const h = el.offsetHeight
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  let x = level.x
+  let y = level.y
+  if (anchor) {
+    x = anchor.right
+    y = anchor.top - 4
+    if (x + w > vw - MARGIN) x = Math.max(MARGIN, anchor.left - w)
+  } else if (x + w > vw - MARGIN) {
+    x = Math.max(MARGIN, vw - MARGIN - w)
+  }
+  if (y + h > vh - MARGIN) y = Math.max(MARGIN, vh - MARGIN - h)
+  level.x = x
+  level.y = y
+  level.placed = true
+}
+
+function focusItem(li: number, index: number) {
+  const level = levels.value[li]
+  if (!level) return
+  level.active = index
+  itemEls[li]?.[index]?.focus()
+}
+
+async function openAt(x: number, y: number, target: Element | null) {
+  if (props.disabled) return
+  const next: ContextMenuContext = { target, x, y }
+  let items = props.items
+  if (props.beforeOpen) {
+    const r = props.beforeOpen(next)
+    if (r === false) return
+    if (Array.isArray(r)) items = r
+  }
+  if (!items.length) return
+  if (!levels.value.length) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  ctx = next
+  levels.value = [{ items, x, y, placed: false, parentIndex: -1, parentLabel: '', active: -1 }]
+  emit('open', ctx)
+  await place(0)
+  menuEls[0]?.focus()
+  const first = enabled(items)[0]
+  if (first !== undefined) focusItem(0, first)
+}
+
+function closeAll(restore = true) {
+  if (!levels.value.length) return
+  levels.value = []
+  emit('close')
+  if (restore) returnFocus?.focus()
+  returnFocus = null
+}
+
+/** 關掉 li 以後（含）的層 */
+function closeFrom(li: number) {
+  levels.value = levels.value.slice(0, li)
+}
+
+async function openSub(li: number, index: number, focusFirst: boolean) {
+  const item = levels.value[li]?.items[index]
+  if (!item?.children?.length || item.disabled) return
+  if (levels.value[li + 1]?.parentIndex === index) {
+    if (focusFirst) focusItem(li + 1, enabled(item.children)[0] ?? 0)
+    return
+  }
+  closeFrom(li + 1)
+  levels.value.push({ items: item.children, x: 0, y: 0, placed: false, parentIndex: index, parentLabel: item.label, active: -1 })
+  const anchor = itemEls[li]?.[index]?.getBoundingClientRect()
+  await place(li + 1, anchor)
+  if (focusFirst) focusItem(li + 1, enabled(item.children)[0] ?? 0)
+}
+
+function activate(li: number, index: number) {
+  const item = levels.value[li]?.items[index]
+  if (!item || item.disabled) return
+  if (item.children?.length) {
+    openSub(li, index, true)
+    return
+  }
+  const c = ctx
+  closeAll()
+  emit('select', item, c)
+}
+
+function onItemHover(li: number, index: number) {
+  const item = levels.value[li]?.items[index]
+  if (!item) return
+  levels.value[li].active = index
+  if (item.children?.length && !item.disabled) openSub(li, index, false)
+  else closeFrom(li + 1)
+}
+
+function onContextMenu(e: MouseEvent) {
+  if (props.disabled) return
+  e.preventDefault()
+  openAt(e.clientX, e.clientY, e.target instanceof Element ? e.target : null)
+}
+
+function onTargetKeydown(e: KeyboardEvent) {
+  if (props.disabled) return
+  if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+    e.preventDefault()
+    const target = e.target instanceof Element ? e.target : targetRef.value
+    const r = target?.getBoundingClientRect()
+    openAt(r ? r.left + 8 : 0, r ? r.bottom : 0, target)
+  }
+}
+
+function move(li: number, dir: 1 | -1) {
+  const level = levels.value[li]
+  const ids = enabled(level.items)
+  if (!ids.length) return
+  const pos = ids.indexOf(level.active)
+  const next = pos === -1 ? (dir === 1 ? 0 : ids.length - 1) : (pos + dir + ids.length) % ids.length
+  focusItem(li, ids[next])
+}
+
+function onMenuKeydown(e: KeyboardEvent, li: number) {
+  const level = levels.value[li]
+  const ids = enabled(level.items)
+  switch (e.key) {
+    case 'ArrowDown':
+      e.preventDefault()
+      return move(li, 1)
+    case 'ArrowUp':
+      e.preventDefault()
+      return move(li, -1)
+    case 'Home':
+      e.preventDefault()
+      if (ids.length) focusItem(li, ids[0])
+      return
+    case 'End':
+      e.preventDefault()
+      if (ids.length) focusItem(li, ids[ids.length - 1])
+      return
+    case 'ArrowRight':
+      e.preventDefault()
+      if (level.active >= 0) openSub(li, level.active, true)
+      return
+    case 'ArrowLeft':
+      e.preventDefault()
+      if (li > 0) {
+        const parent = level.parentIndex
+        closeFrom(li)
+        focusItem(li - 1, parent)
+      }
+      return
+    case 'Escape':
+      e.preventDefault()
+      if (li > 0) {
+        const parent = level.parentIndex
+        closeFrom(li)
+        focusItem(li - 1, parent)
+      } else closeAll()
+      return
+    case 'Tab':
+      e.preventDefault()
+      closeAll()
+      return
+    case 'Enter':
+    case ' ':
+      e.preventDefault()
+      if (level.active >= 0) activate(li, level.active)
+      return
+  }
+}
+
+// 點選單外面、捲動、視窗改變大小、切走視窗：全部關閉
+function onPointerDown(e: PointerEvent) {
+  if (!levels.value.length) return
+  if (menuEls.some((el) => el && e.target instanceof Node && el.contains(e.target))) return
+  closeAll(false)
+}
+function onDismiss() {
+  closeAll(false)
+}
+function onScroll(e: Event) {
+  // 選單本身捲動（項目很多時）不算
+  if (menuEls.some((el) => el && e.target instanceof Node && el.contains(e.target))) return
+  closeAll(false)
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', onPointerDown, true)
+  window.addEventListener('resize', onDismiss)
+  window.addEventListener('blur', onDismiss)
+  window.addEventListener('scroll', onScroll, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onPointerDown, true)
+  window.removeEventListener('resize', onDismiss)
+  window.removeEventListener('blur', onDismiss)
+  window.removeEventListener('scroll', onScroll, true)
+})
+
+defineExpose({
+  /** 在視窗座標 (x, y) 打開；target 會帶進 select 事件 */
+  openAt: (x: number, y: number, target: Element | null = null) => openAt(x, y, target),
+  /** 關閉 */
+  close: () => closeAll(),
+})
+</script>

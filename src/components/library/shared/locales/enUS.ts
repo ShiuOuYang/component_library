@@ -101,6 +101,9 @@ export const enUS: ChptLocale = {
     status: { pending: 'not started', current: 'current step', done: 'completed', error: 'has errors' },
     hasErrors: (n) => `${n} ${n === 1 ? 'field needs' : 'fields need'} attention`,
   },
+  contextMenu: {
+    label: 'Context menu',
+  },
   autocomplete: {
     empty: 'No matching suggestions',
     count: (n) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'}, use up and down arrows to choose`,
