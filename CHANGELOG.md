@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptInput 顯示密碼、字數、前後綴插槽**（ui）：`showPassword`（type="password" 時的顯示 / 隱藏切換鈕，`aria-pressed`）、
+  `showCount`（「n / max」，超過上限變紅，並以 `aria-describedby` 讓報讀器讀到）、`#prefix` / `#suffix` 插槽與 `suffixIcon`
+  （左右留白依前後綴實際寬度計算）、`inputAttrs`（加在原生 input 上的 `name`、`autocomplete`、`inputmode`…）、
+  expose `focus` / `blur` / `select` / `input`、語系群組 `input`。修正：值為 0 時不出現清除鈕；唯讀時不再顯示清除鈕。
 - **ChptCheckbox 全選、min / max**（ui）：`checkAll`（部分勾選時半選，`aria-checked="mixed"`，只動沒有停用的選項）、`checkAllLabel`、
   `min` / `max`（到上限時其餘選項停用並提示）、`ariaLabel`（群組名稱）；錯誤訊息以 `aria-describedby` 關聯到群組。
   `ChptCheckboxItem`、`ChptCheckboxProps` 型別改為對外匯出。

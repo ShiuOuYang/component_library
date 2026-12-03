@@ -192,6 +192,11 @@ export const enUS: ChptLocale = {
     rotate: 'Rotate',
     item: (n, alt) => `Image ${n}${alt ? `: ${alt}` : ''}`,
   },
+  input: {
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    count: (n, max) => (max ? `${n} of ${max} characters` : `${n} characters`),
+  },
   inputNumber: { decrease: 'Decrease', increase: 'Increase' },
   breadcrumbNav: { label: 'Breadcrumb' },
   fishbone: {

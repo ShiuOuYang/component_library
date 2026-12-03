@@ -6,25 +6,25 @@
 
     <!-- self-start：外框貼齊輸入框寬度（標籤比輸入框寬時，✕ 才不會跑到輸入框外面） -->
     <div class="relative flex items-center" :class="props.fullWidth ? 'w-full' : 'self-start'">
-      <ChptIcon
-        v-if="props.prefixIcon"
-        :size="16"
-        class="absolute left-2 pointer-events-none"
-      >
-        {{ props.prefixIcon }}
-      </ChptIcon>
+      <!-- 前綴：圖示或 #prefix；寬度量出來決定輸入框左邊留白 -->
+      <div v-if="hasPrefix" ref="prefixEl" class="absolute left-2 flex items-center gap-1 text-content-tertiary" :class="props.disabled ? 'text-content-disabled' : ''" data-prefix>
+        <slot name="prefix">
+          <ChptIcon :size="16" color="current" class="pointer-events-none">{{ props.prefixIcon }}</ChptIcon>
+        </slot>
+      </div>
 
       <input
+        v-bind="props.inputAttrs"
         :id="id"
         ref="inputRef"
-        :type="props.type"
+        :type="nativeType"
         :value="props.modelValue"
         :placeholder="props.placeholder"
         :disabled="props.disabled"
         :readonly="props.readonly"
         :maxlength="props.maxlength"
         :aria-invalid="invalid ? 'true' : undefined"
-        :aria-describedby="describedBy"
+        :aria-describedby="ariaDescribedBy"
         :aria-required="required || undefined"
         @input="handleInput"
         @blur="emit('blur', $event)"
@@ -33,24 +33,50 @@
         :class="[
           sizeClass,
           props.fullWidth ? 'w-full' : '',
-          props.prefixIcon ? 'pl-8' : '',
-          props.clearable && props.modelValue ? 'pr-8' : '',
+          hasPrefix ? 'pl-8' : '',
+          hasSuffix ? 'pr-8' : '',
           invalid
             ? 'border-danger focus:border-danger focus:ring-danger'
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
           props.disabled ? 'bg-surface-tertiary cursor-not-allowed text-content-disabled' : 'bg-surface-primary',
         ]"
+        :style="padStyle"
       />
 
-      <button
-        v-if="props.clearable && props.modelValue && !props.disabled"
-        type="button"
-        :aria-label="t.clear"
-        class="absolute right-2 text-content-tertiary hover:text-content-primary"
-        @click="handleClear"
-      >
-        <ChptIcon :size="16">close</ChptIcon>
-      </button>
+      <!-- 後綴：清除、字數、顯示密碼、圖示或 #suffix -->
+      <div v-if="hasSuffix" ref="suffixEl" class="absolute right-2 flex items-center gap-1 text-content-tertiary" data-suffix>
+        <button
+          v-if="showClear"
+          type="button"
+          :aria-label="t.clear"
+          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear
+          @click="handleClear"
+        >
+          <ChptIcon :size="16" color="current">close</ChptIcon>
+        </button>
+        <span v-if="props.showCount" :id="countId" class="whitespace-nowrap text-xs tabular-nums" :class="overLimit ? 'text-danger' : ''" data-count>
+          <span aria-hidden="true">{{ maxNumber ? `${length} / ${maxNumber}` : length }}</span>
+          <span class="sr-only">{{ t.input.count(length, maxNumber) }}</span>
+        </span>
+        <button
+          v-if="isPassword && props.showPassword"
+          type="button"
+          :aria-label="revealed ? t.input.hidePassword : t.input.showPassword"
+          :aria-pressed="revealed"
+          :aria-controls="id"
+          :disabled="props.disabled"
+          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+          data-reveal
+          @mousedown.prevent
+          @click="revealed = !revealed"
+        >
+          <ChptIcon :size="16" color="current">{{ revealed ? 'visibility_off' : 'visibility' }}</ChptIcon>
+        </button>
+        <slot name="suffix">
+          <ChptIcon v-if="props.suffixIcon" :size="16" color="current" class="pointer-events-none">{{ props.suffixIcon }}</ChptIcon>
+        </slot>
+      </div>
     </div>
 
     <p v-if="props.errorText" :id="errorId" role="alert" class="text-xs text-danger">
@@ -60,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
 import { useFormField } from '../shared/formContext'
@@ -74,6 +100,11 @@ import type { ComponentSize, InputNativeType } from '../shared/types/ui.types'
  * - 完整 Props / Emits 型別定義
  * - 前綴圖示、可清除、錯誤訊息
  * - 一致性寫法（interface + withDefaults + typed emits）
+ * - showPassword：type="password" 時顯示「顯示 / 隱藏密碼」切換鈕（aria-pressed）
+ * - showCount：右側顯示字數（有 maxlength 時「n / max」），並以 aria-describedby 讓報讀器讀到
+ * - #prefix / #suffix 插槽、suffixIcon；左右留白依實際寬度計算，內容多寬都不會壓到文字
+ * - inputAttrs：直接加在 <input> 上的原生屬性（name、autocomplete、inputmode…）。
+ *   一般的 attrs 仍放在外框上（維持原本行為）
  */
 
 interface ChptInputProps {
@@ -101,6 +132,14 @@ interface ChptInputProps {
   maxlength?: number | string
   /** 錯誤訊息 */
   errorText?: string
+  /** type="password" 時顯示「顯示 / 隱藏密碼」鈕 */
+  showPassword?: boolean
+  /** 顯示字數 */
+  showCount?: boolean
+  /** 後方圖示（Material Symbols）；有 #suffix 時以插槽為準 */
+  suffixIcon?: string
+  /** 加在 <input> 上的原生屬性，例如 { name: 'password', autocomplete: 'current-password' } */
+  inputAttrs?: Record<string, unknown>
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -119,6 +158,10 @@ const props = withDefaults(defineProps<ChptInputProps>(), {
   prefixIcon: '',
   maxlength: undefined,
   errorText: '',
+  showPassword: false,
+  showCount: false,
+  suffixIcon: '',
+  inputAttrs: () => ({}),
 })
 
 const config = useConfig()
@@ -145,6 +188,63 @@ const inputRef = ref<HTMLInputElement | null>(null)
  * 驗證失敗時自動變紅框並以 aria-describedby 指向 FormItem 的錯誤訊息。
  */
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
+const countId = `${id}-count`
+const ariaDescribedBy = computed(() => [describedBy.value, props.showCount ? countId : ''].filter(Boolean).join(' ') || undefined)
+
+// ---- 密碼顯示 ----
+const isPassword = computed(() => props.type === 'password')
+const revealed = ref(false)
+const nativeType = computed(() => (isPassword.value && revealed.value ? 'text' : props.type))
+
+// ---- 字數 ----
+const length = computed(() => String(props.modelValue ?? '').length)
+const maxNumber = computed(() => {
+  const n = Number(props.maxlength)
+  return Number.isFinite(n) && n > 0 ? n : undefined
+})
+const overLimit = computed(() => maxNumber.value !== undefined && length.value > maxNumber.value)
+
+// ---- 前後綴 ----
+const slots = useSlots()
+/** 0 也是值（原本 0 不會出現清除鈕） */
+const hasValue = computed(() => props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined)
+const showClear = computed(() => props.clearable && hasValue.value && !props.disabled && !props.readonly)
+const hasPrefix = computed(() => !!props.prefixIcon || !!slots.prefix)
+const hasSuffix = computed(
+  () => showClear.value || props.showCount || (isPassword.value && props.showPassword) || !!props.suffixIcon || !!slots.suffix
+)
+
+/**
+ * 左右留白：量前後綴的實際寬度（字數、插槽內容寬度不固定）。
+ * 量不到（尚未渲染、測試環境）時退回 pl-8 / pr-8。
+ */
+const prefixEl = ref<HTMLElement | null>(null)
+const suffixEl = ref<HTMLElement | null>(null)
+const prefixW = ref(0)
+const suffixW = ref(0)
+function measure(): void {
+  prefixW.value = prefixEl.value?.offsetWidth ?? 0
+  suffixW.value = suffixEl.value?.offsetWidth ?? 0
+}
+let ro: ResizeObserver | null = null
+watch(
+  [prefixEl, suffixEl],
+  (els) => {
+    ro?.disconnect()
+    ro = null
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    ro = new ResizeObserver(measure)
+    for (const el of els) if (el) ro.observe(el)
+  },
+  { flush: 'post', immediate: true }
+)
+onBeforeUnmount(() => ro?.disconnect())
+/** 8px（left-2 / right-2）+ 內容寬 + 8px 間距 */
+const padStyle = computed(() => ({
+  paddingLeft: hasPrefix.value && prefixW.value ? `${prefixW.value + 16}px` : undefined,
+  paddingRight: hasSuffix.value && suffixW.value ? `${suffixW.value + 16}px` : undefined,
+}))
 
 /** 尺寸對應 class */
 /**
@@ -178,6 +278,14 @@ function handleClear(): void {
   emit('clear')
   inputRef.value?.focus()
 }
+
+defineExpose({
+  /** 原生 input */
+  input: inputRef,
+  focus: () => inputRef.value?.focus(),
+  blur: () => inputRef.value?.blur(),
+  select: () => inputRef.value?.select(),
+})
 </script>
 
 <style scoped>
