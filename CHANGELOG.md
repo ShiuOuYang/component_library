@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **HistogramChart 直方圖**（charts）：組寬依 Freedman–Diaconis（預設）、Sturges、Scott 規則或直接指定，取成好讀的數；多組資料共用分組，
+  可疊加或堆疊（`v-model:layout`），y 軸切換筆數 / 百分比 / 密度（`v-model:normalize`）。可加核密度曲線、平均線、參考線（規格、目標），
+  `range` 限定範圍並列出範圍外筆數；下方統計表列出筆數、平均、標準差、中位數、最小、最大。工具函式 `histogramBins`、`binHeight`、
+  `densityCurve`、`histogramStats`、`niceBinWidth`、`rawBinWidth`。新增文件頁。
 - **ChptStepForm 分步表單**（ui）：建在 ChptForm 上，每一步用 `#step-<key>` 插槽放 ChptFormItem；`steps[].fields` 決定「下一步」只驗證哪些欄位，
   最後「送出」驗證全部，前面步驟有錯時自動跳回並聚焦錯誤欄位。輸入框按 Enter 是下一步；步驟列可點回走過的步驟（`linear=false` 時任意跳），
   驗證失敗的步驟標示錯誤；換步時焦點移到該步標題並報讀。`v-model:step`、`submitting`、`#extra` 插槽，方法 `next` / `prev` / `goTo` / `submit` / `validateStep`。
