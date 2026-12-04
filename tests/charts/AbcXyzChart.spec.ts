@@ -30,7 +30,7 @@ describe('AbcXyzChart', () => {
     expect(w!.find('[data-a-summary]').text()).toBe('50% 的料號占 80% 金額')
     expect(cell('AX').text()).toContain('1 項')
     expect(cell('AX').find('[data-cell-share]').text()).toBe('50%')
-    expect(cell('AY').attributes('aria-label')).toContain('AY：1 項，金額占 30%')
+    expect(cell('AY').attributes('aria-label')).toContain('AY：1 項，30%（金額占比）')
     expect(cell('BZ').text()).toContain('1 項')
     expect(cell('CX').text()).toContain('1 項')
     expect(w!.findAll('[data-bar]')).toHaveLength(4)

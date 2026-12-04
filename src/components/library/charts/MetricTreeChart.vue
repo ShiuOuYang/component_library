@@ -45,18 +45,19 @@
           @click="onNodeClick(p.node)"
           @focus="focusId = p.node.id"
         >
+          <!-- 各段之間留空白（flex 裡不佔位置）：名稱以「營收 1,229 萬元，目標…」開頭（WCAG 2.5.3），沒有空白「OEE79.9%」會黏在一起 -->
           <span class="flex w-full items-center gap-1">
-            <span class="min-w-0 flex-1 truncate text-xs font-medium text-content-secondary">{{ p.node.label }}</span>
+            <span class="min-w-0 flex-1 truncate text-xs font-medium text-content-secondary">{{ p.node.label }}</span>{{ ' ' }}
             <ChptIcon v-if="p.node.children.length" :size="16" color="current" class="shrink-0 text-content-tertiary" aria-hidden="true">
               {{ expanded.has(p.node.id) ? 'chevron_left' : 'chevron_right' }}
             </ChptIcon>
-          </span>
+          </span>{{ ' ' }}
           <span class="flex items-baseline gap-1">
             <span class="text-base font-semibold tabular-nums text-content-primary" data-value>{{ p.node.value === null ? '—' : fmt(p.node.value, p.node) }}</span>
             <span v-if="p.node.computedValue" class="text-[10px] text-content-tertiary">{{ t.computed }}</span>
-          </span>
+          </span>{{ ' ' }}
           <span class="flex w-full items-center gap-1 text-[11px] tabular-nums">
-            <span class="min-w-0 truncate text-content-tertiary">{{ p.node.target === null ? t.noTarget : t.target(fmt(p.node.target, p.node)) }}</span>
+            <span class="min-w-0 truncate text-content-tertiary">{{ p.node.target === null ? t.noTarget : t.target(fmt(p.node.target, p.node)) }}</span>{{ ' ' }}
             <span v-if="p.node.variancePct !== null" class="ml-auto shrink-0 font-semibold" :style="{ color: statusText(p.node.status) }" data-variance>{{ pct(p.node.variancePct) }}</span>
           </span>
         </button>

@@ -688,6 +688,16 @@
   - ChptDarkModeToggle simple 模式：`☀️ Light 切換為深色模式`，並補上 `title`。
   - ChptOrgChart：展開鈕改為跟 treeitem 並列（外面多一層定位用的 div，`[data-node]` 不再帶 `left` / `top`）並對輔助科技隱藏，
     鍵盤本來就用 ← / → 展開收合；頭像縮寫改用 CSS 產生；展開鈕名稱改為「展開，底下 N 個」。
+  - 圖表（charts）：
+    - CapabilitySummaryChart 列：`名稱：值（Cpk，下限 ~ 上限），等級`；依群組排序時名稱帶群組。
+    - AbcXyzChart 格子：`AX：10 項，37%（金額占比）。策略`。
+    - MetricTreeChart 節點：`營收 1,229 萬元，目標 1,200 萬元，+2.4%（差異），…`。
+    - OeeChart 比較列：`SMT-1 82.3%（OEE），稼動率…`。
+    - SankeyChart 節點：顯示數量時以 `名稱 數量` 開頭。
+  - 圖表把按鈕裡跟名稱無關的可見文字移到旁邊的 `aria-hidden` 圖層，滑鼠照樣可點：
+    - BumpChart：點裡的名次與兩端標籤，新屬性 `[data-series-labels]`。
+    - DumbbellChart：數值、變化欄與斜率圖兩側標籤，新屬性 `[data-row-values]`。
+    - RidgelineChart：規格外比例，`[data-out]` 的值改為組名。
 - **浮層開啟時的初始焦點**（ChptModal、ChptDrawer）：原本聚焦第一個可聚焦元素，通常是標題列的關閉鈕；表單對話框打開後還要再 Tab 一次。
   現在順序是：內容裡標了 `autofocus` / `data-autofocus` 的元素 → 內容與頁尾裡第一個可聚焦元素 → 標題列。
   `useOverlay` 新增 `moveFocus` 選項（開啟時移入焦點、關閉時歸還，預設跟 `trapFocus` 相同），讓非模態浮層也能移入焦點而不困住 Tab；

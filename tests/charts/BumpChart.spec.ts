@@ -34,19 +34,23 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
   const w = mount({ render: () => (wrap ? wrap(node()) : node()) }, { attachTo: document.body })
   mounted.push(w)
   const s = (name: string) => w.find(`[data-series="${name}"]`)
+  // 名次數字與兩端標籤在按鈕旁邊的另一個 g（aria-hidden）
+  const lb = (name: string) => w.find(`[data-series-labels="${name}"]`)
   const vm = () => w.findComponent(BumpChart).vm as unknown as { rows: () => BumpRow[] }
-  return { w, s, emitted, selected, vm }
+  return { w, s, lb, emitted, selected, vm }
 }
 
 describe('BumpChart', () => {
   it('每條線、點裡的名次、兩端標籤與變化、缺期、aria、名次表、自動高度', () => {
-    const { w, s, vm } = mountIt({ title: '良率' })
+    const { w, s, lb, vm } = mountIt({ title: '良率' })
     expect(w.findAll('[data-series]')).toHaveLength(4)
-    expect(s('一線').findAll('[data-point]').map((p) => p.text())).toEqual(['3', '2', '1'])
+    expect(lb('一線').findAll('[data-rank]').map((p) => p.text())).toEqual(['3', '2', '1'])
+    // 按鈕裡只剩線與點，沒有可見文字（名稱才會跟畫面一致）
+    expect(s('一線').text()).toBe('')
     expect(s('四線').findAll('[data-point]').map((p) => p.attributes('data-point'))).toEqual(['1', '2'])
-    expect(s('一線').find('[data-label="end"]').text().replace(/\s+/g, ' ')).toBe('一線 ▲2')
-    expect(s('二線').find('[data-label="end"]').text()).toContain('▼2')
-    expect(s('四線').find('[data-label="end"]').text()).toContain('=')
+    expect(lb('一線').find('[data-label="end"]').text().replace(/\s+/g, ' ')).toBe('一線 ▲2')
+    expect(lb('二線').find('[data-label="end"]').text()).toContain('▼2')
+    expect(lb('四線').find('[data-label="end"]').text()).toContain('=')
     expect(s('三線').find('[data-line]').attributes('style')).toContain('teal')
     expect(s('一線').attributes('aria-label')).toBe('一線，1 月 第 3 名 → 3 月 第 1 名，進步 2 名，最佳第 1 名')
     expect(w.find('svg').attributes('aria-label')).toBe('良率：4 個項目、3 期')
@@ -59,17 +63,17 @@ describe('BumpChart', () => {
 
   it('實際值模式、越小越好、直接給名次、直線、指定高度、名次相同錯開標籤', () => {
     const val = mountIt({ display: 'value' })
-    expect(val.s('一線').find('[data-point] text').exists()).toBe(false)
+    expect(val.lb('一線').find('[data-rank]').exists()).toBe(false)
     expect(val.w.findAll('[data-tick]').length).toBeGreaterThan(1)
     const asc = mountIt({ order: 'asc' })
-    expect(asc.s('一線').findAll('[data-point]').map((p) => p.text())).toEqual(['1', '2', '4'])
+    expect(asc.lb('一線').findAll('[data-rank]').map((p) => p.text())).toEqual(['1', '2', '4'])
     const given = mountIt({ series: [{ name: 'X', values: [2, 1] }, { name: 'Y', values: [1, 2] }], periods: ['Q1', 'Q2'], valueType: 'rank', curve: 'linear', height: 200 })
-    expect(given.s('X').find('[data-label="end"]').text()).toContain('▲1')
+    expect(given.lb('X').find('[data-label="end"]').text()).toContain('▲1')
     expect(given.w.find('svg').attributes('height')).toBe('200')
     expect(given.w.findAll('tbody tr')[0].text()).toBe('X第 2 名第 1 名進步 1 名') // 依最後一期名次排
     // 名次相同：起點標籤上下錯開
     const tie = mountIt({ series: [{ name: 'P', values: [5, 1] }, { name: 'Q', values: [5, 2] }], periods: ['a', 'b'] })
-    const ys = ['P', 'Q'].map((n) => Number(tie.s(n).find('[data-label="start"]').attributes('y')))
+    const ys = ['P', 'Q'].map((n) => Number(tie.lb(n).find('[data-label="start"]').attributes('y')))
     expect(Math.abs(ys[0] - ys[1])).toBe(13)
     // 數值全部相同
     const flat = mountIt({ series: [{ name: 'F', values: [5, 5] }], periods: ['a', 'b'], display: 'value' })

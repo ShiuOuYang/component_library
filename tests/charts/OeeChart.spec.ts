@@ -45,7 +45,7 @@ describe('OeeChart', () => {
     expect(w.find('[data-tip]').exists()).toBe(false)
 
     const rowB = w.find('[data-item="b"]')
-    expect(rowB.attributes('aria-label')).toMatch(/^SMT-2：OEE 95.1%，稼動率 96.9%/) // (480 − 23.4) ÷ 480
+    expect(rowB.attributes('aria-label')).toMatch(/^SMT-2 95.1%（OEE），稼動率 96.9%/) // (480 − 23.4) ÷ 480
     await rowB.trigger('click')
     expect(w.find('[data-current]').text()).toBe('SMT-2')
     expect(rowB.attributes('aria-pressed')).toBe('true')

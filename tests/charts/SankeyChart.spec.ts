@@ -35,7 +35,7 @@ describe('SankeyChart', () => {
     const { w, node } = mountIt({ title: '去向' })
     expect(w.findAll('g[role="button"]')).toHaveLength(5)
     expect(w.findAll('path.sankey-link')).toHaveLength(5)
-    expect(node('MRB').attributes('aria-label')).toBe('MRB, 流入 300 片, 流出 300 片')
+    expect(node('MRB').attributes('aria-label')).toBe('MRB 300 片, 流入 300 片, 流出 300 片') // 以畫面上的「名稱 數量」開頭（WCAG 2.5.3）
     expect(node('SMT').text()).toContain('300 片')
     expect(w.find('svg').attributes('aria-label')).toBe('去向')
     expect(w.findAll('table tbody tr').map((r) => r.text())).toContain('MRB重工200 片')
@@ -77,8 +77,8 @@ describe('SankeyChart', () => {
     const clicks: unknown[] = []
     const { w, node } = mountIt({}, { onNodeClick: (n: unknown) => clicks.push(n) })
     const tabbable = () => w.findAll('g[role="button"]').filter((g) => g.attributes('tabindex') === '0')
-    expect(tabbable().map((g) => g.attributes('aria-label')!.split(',')[0])).toEqual(['SMT 爐後 AOI'])
-    const focusedLabel = () => document.activeElement?.getAttribute('aria-label')?.split(',')[0]
+    expect(tabbable().map((g) => g.attributes('aria-label')!.split(',')[0])).toEqual(['SMT 爐後 AOI 300 片'])
+    const focusedLabel = () => document.activeElement?.getAttribute('aria-label')?.split(',')[0].replace(/ \d.*/, '')
     ;(node('SMT').element as unknown as HTMLElement).focus()
     await nextTick()
     expect(w.find('[aria-live="polite"]').text()).toContain('SMT 爐後 AOI')
@@ -138,6 +138,7 @@ describe('SankeyChart', () => {
     const f = mountIt({ valueFormat: (v: number) => `#${v}` })
     expect(f.node('MRB').text()).toContain('#300 片')
     expect(mountIt({ showValues: false }).node('MRB').text()).toBe('MRB')
+    expect(mountIt({ showValues: false }).node('MRB').attributes('aria-label')).toBe('MRB, 流入 300 片, 流出 300 片')
   })
 
   it('循環送出 cycle 事件；沒有連線時顯示空狀態', async () => {

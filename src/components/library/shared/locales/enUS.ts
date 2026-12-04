@@ -1280,7 +1280,7 @@ export const enUS: ChptLocale = {
     levels: { capable: 'Capable', acceptable: 'Acceptable', marginal: 'Marginal', incapable: 'Not capable', na: 'N/A' },
     count: (n) => `${n}`,
     ci: (pct) => `${pct} confidence interval`,
-    rowLabel: (label, index, value, lo, hi, level) => `${label}: ${index} ${value} (${lo}–${hi}), ${level}`,
+    rowLabel: (label, index, value, lo, hi, level) => `${label}: ${value} (${index}, ${lo}–${hi}), ${level}`,
     rowNa: (label, level) => `${label}: ${level}`,
     hint: 'Click or press Enter to see the distribution; use the arrow keys to move',
     ppmExpected: (v) => `Expected ${v} PPM`,
@@ -1393,7 +1393,7 @@ export const enUS: ChptLocale = {
     item: 'Item',
     share: 'Share of planned time',
     compareTitle: 'Compare (select to view)',
-    compareRow: (name, oee, a, p, q) => `${name}: OEE ${oee}, availability ${a}, performance ${p}, quality ${q}`,
+    compareRow: (name, oee, a, p, q) => `${name} ${oee} (OEE), availability ${a}, performance ${p}, quality ${q}`,
   },
   gageRR: {
     verdict: { acceptable: 'Acceptable', marginal: 'Marginal', unacceptable: 'Unacceptable' },
@@ -1658,7 +1658,7 @@ export const enUS: ChptLocale = {
     status: { good: 'Ahead of target', bad: 'Behind target', neutral: 'On target', none: 'No target' },
     hint: (tol) => `Within ±${tol} counts as on target; click a node to expand or collapse`,
     nodeLabel: (label, value, target, variance, status, op) =>
-      [`${label} ${value}`, target, variance ? `variance ${variance}` : '', status, op].filter(Boolean).join(', '),
+      [`${label} ${value}`, target, variance ? `${variance} (variance)` : '', status, op].filter(Boolean).join(', '),
     ops: { '+': 'sum of children', '-': 'difference of children', '×': 'product of children', '÷': 'ratio of children' },
     expanded: (label) => `${label} expanded`,
     collapsed: (label) => `${label} collapsed`,
@@ -1818,7 +1818,7 @@ export const enUS: ChptLocale = {
     cvAtMost: (cv) => `CV ≤ ${cv}`,
     cvAbove: (cv) => `CV > ${cv}`,
     count: (n) => `${n} items`,
-    cellLabel: (cell, count, share, strategy) => `${cell}: ${count} items, ${share} of value. ${strategy}`,
+    cellLabel: (cell, count, share, strategy) => `${cell}: ${count} items, ${share} (share of value). ${strategy}`,
     cellTitle: (cell, count, share) => `${cell}: ${count} items, ${share} of value`,
     cleared: 'Selection cleared',
     strategy: {
