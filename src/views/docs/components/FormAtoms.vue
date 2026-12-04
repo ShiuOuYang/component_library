@@ -170,7 +170,8 @@
           <ChptCodeBlock :code="dateSample" />
           <ApiTable of="ChptDatePicker" title="Props" :rows="dateProps" />
           <ApiTable of="ChptDatePicker" title="Events" :rows="dateEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>range=true 回傳區間陣列；format 例：yyyy-MM-dd 或含時間 HH:mm。</p>
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>range=true 回傳區間陣列；format 例：yyyy-MM-dd 或含時間 HH:mm。
+            鍵盤：Enter 開啟選單、方向鍵選日期、Escape 關閉；在選單裡關閉後焦點回到輸入框。選單按鈕的名稱（上個月、選擇年份…）跟著語系。</p>
         </section>
 
         <!-- ============ ChptInputNumber ============ -->
@@ -725,7 +726,7 @@ const switchEvents = [
 
 const dateProps = [
   { name: 'modelValue', type: 'ChptDatePickerValue', def: 'null', desc: '值（v-model）' },
-  { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
+  { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤（以 for 關聯輸入框，也是輸入框的無障礙名稱）／佔位符（沒有 label 時當名稱）' },
   { name: 'range', type: 'boolean', def: 'false', desc: '日期區間' },
   { name: 'enableTimePicker', type: 'boolean', def: 'false', desc: '時間選擇' },
   { name: 'format', type: 'string', def: "'yyyy-MM-dd'", desc: '顯示格式' },
@@ -733,7 +734,7 @@ const dateProps = [
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
   { name: 'disabled / clearable / autoApply', type: 'boolean', def: '…', desc: '禁用／可清／自動套用' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '全寬' },
-  { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息' },
+  { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息：輸入框紅框、aria-invalid，並以 aria-describedby 關聯；放在 ChptFormItem 內時由 FormItem 處理' },
   { name: 'presets', type: 'boolean | (DatePresetKey | { label, value })[]', def: 'false', desc: "快捷選項；true 為今天、昨天、本週、近 7 天、本月、上月。內建 key 另有 lastWeek、last30Days、thisQuarter、thisYear、currentShift、previousShift；value 可為 [開始, 結束] 或 (now) => [開始, 結束]。單日模式取開始日" },
   { name: 'weekStart', type: '0 | 1 | … | 6', def: '1', desc: '一週的第一天（0 = 週日、1 = 週一）；影響日曆與本週 / 上週' },
   { name: 'shifts', type: '{ name, start: "HH:mm" }[]', def: '早班 08:00、晚班 20:00', desc: '班別（本班 / 上一班用）；最後一班延續到隔天第一班開始' },

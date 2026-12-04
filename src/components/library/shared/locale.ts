@@ -187,7 +187,27 @@ export interface ChptLocale {
     followSystem: string
   }
   dataTooltip: { clickToClose: string }
-  datePicker: { placeholder: string; presets: { today: string; yesterday: string; thisWeek: string; lastWeek: string; last7Days: string; last30Days: string; thisMonth: string; lastMonth: string; thisQuarter: string; thisYear: string }; currentShift: (name: string) => string; previousShift: (name: string) => string; dayShift: string; nightShift: string }
+  datePicker: { placeholder: string; presets: { today: string; yesterday: string; thisWeek: string; lastWeek: string; last7Days: string; last30Days: string; thisMonth: string; lastMonth: string; thisQuarter: string; thisYear: string }; currentShift: (name: string) => string; previousShift: (name: string) => string; dayShift: string; nightShift: string
+    /** 日期選單裡各按鈕的無障礙名稱（vue-datepicker 預設是英文） */
+    aria: {
+      menu: string
+      calendarDays: string
+      prevMonth: string
+      nextMonth: string
+      prevYear: string
+      nextYear: string
+      openMonths: string
+      openYears: string
+      clear: string
+      calendarIcon: string
+      openTimePicker: string
+      closeTimePicker: string
+      increment: (unit: 'hours' | 'minutes' | 'seconds') => string
+      decrement: (unit: 'hours' | 'minutes' | 'seconds') => string
+      openTimeOverlay: (unit: 'hours' | 'minutes' | 'seconds') => string
+      amPm: string
+    }
+  }
   drawer: { label: string }
   ellipsis: { expand: string; collapse: string }
   filter: {
@@ -1840,6 +1860,9 @@ export interface ChptLocale {
   }
 }
 
+/** 時間單位（vue-datepicker 傳 'hours' / 'minutes' / 'seconds'） */
+const ZH_TIME_UNIT: Record<string, string> = { hours: '小時', minutes: '分鐘', seconds: '秒' }
+
 export const zhTW: ChptLocale = {
   code: 'zh-TW',
   empty: '暫無資料',
@@ -1995,7 +2018,26 @@ export const zhTW: ChptLocale = {
     followSystem: '跟隨系統',
   },
   dataTooltip: { clickToClose: '點擊關閉' },
-  datePicker: { placeholder: '選擇日期', presets: { today: '今天', yesterday: '昨天', thisWeek: '本週', lastWeek: '上週', last7Days: '近 7 天', last30Days: '近 30 天', thisMonth: '本月', lastMonth: '上月', thisQuarter: '本季', thisYear: '今年' }, currentShift: (name) => `本班（${name}）`, previousShift: (name) => `上一班（${name}）`, dayShift: '早班', nightShift: '晚班' },
+  datePicker: { placeholder: '選擇日期', presets: { today: '今天', yesterday: '昨天', thisWeek: '本週', lastWeek: '上週', last7Days: '近 7 天', last30Days: '近 30 天', thisMonth: '本月', lastMonth: '上月', thisQuarter: '本季', thisYear: '今年' }, currentShift: (name) => `本班（${name}）`, previousShift: (name) => `上一班（${name}）`, dayShift: '早班', nightShift: '晚班',
+    aria: {
+      menu: '日期選單',
+      calendarDays: '日曆',
+      prevMonth: '上個月',
+      nextMonth: '下個月',
+      prevYear: '上一年',
+      nextYear: '下一年',
+      openMonths: '選擇月份',
+      openYears: '選擇年份',
+      clear: '清除日期',
+      calendarIcon: '開啟日曆',
+      openTimePicker: '選擇時間',
+      closeTimePicker: '返回日曆',
+      increment: (unit) => `增加${ZH_TIME_UNIT[unit] ?? unit}`,
+      decrement: (unit) => `減少${ZH_TIME_UNIT[unit] ?? unit}`,
+      openTimeOverlay: (unit) => `選擇${ZH_TIME_UNIT[unit] ?? unit}`,
+      amPm: '切換上午 / 下午',
+    },
+  },
   drawer: { label: '側邊面板' },
   ellipsis: { expand: '展開', collapse: '收起' },
   filter: {
