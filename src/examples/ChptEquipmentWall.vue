@@ -42,6 +42,11 @@
         <span class="text-xs font-normal text-content-tertiary">{{ g.summary }}</span>
       </h3>
       <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(${props.minCardWidth}px, 1fr))` }">
+        <!--
+          可點的卡片（button）不設 aria-label，名稱直接取卡片上的文字（工單、稼動率前面補 sr-only 說明）：
+          aria-label 摘要跟畫面上的文字順序對不上，語音操作照著念會點不到（WCAG 2.5.3）。
+          不可點時是 role="group"，group 不會從內容取名，才用 aria-label 摘要
+        -->
         <component
           :is="clickable ? 'button' : 'div'"
           v-for="item in g.items"
@@ -50,7 +55,7 @@
           :type="clickable ? 'button' : undefined"
           :role="clickable ? undefined : 'group'"
           :tabindex="item.id === activeId ? 0 : -1"
-          :aria-label="cardLabel(item)"
+          :aria-label="clickable ? undefined : cardLabel(item)"
           class="equipment-card relative flex flex-col gap-1 overflow-hidden rounded-md border border-stroke-light bg-surface-primary text-left shadow-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="[props.density === 'compact' ? 'p-2 pl-3' : 'p-3 pl-4', clickable ? 'cursor-pointer hover:shadow-md' : '']"
           :style="cardStyle(item)"
@@ -76,13 +81,13 @@
           </span>
           <template v-if="props.density !== 'compact'">
             <span v-if="item.workOrder || item.product" class="truncate text-xs text-content-secondary">
-              {{ [item.workOrder, item.product].filter(Boolean).join(' · ') }}
+              <span v-if="item.workOrder" class="sr-only">{{ t.equipment.workOrder }} </span>{{ [item.workOrder, item.product].filter(Boolean).join(' · ') }}
             </span>
             <div v-if="typeof item.utilization === 'number'" class="mt-0.5 flex items-center gap-2">
               <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-tertiary" aria-hidden="true">
                 <span class="block h-full rounded-full" :style="{ width: `${clampPct(item.utilization)}%`, background: STATUS_COLOR.run }"></span>
               </span>
-              <span class="text-xs tabular-nums text-content-secondary">{{ Math.round(item.utilization) }}%</span>
+              <span class="text-xs tabular-nums text-content-secondary"><span class="sr-only">{{ t.equipment.utilization }} </span>{{ Math.round(item.utilization) }}%</span>
             </div>
             <dl v-if="item.metrics?.length" class="mt-0.5 grid grid-cols-3 gap-1 text-xs">
               <div v-for="m in item.metrics.slice(0, 3)" :key="m.label" class="min-w-0">

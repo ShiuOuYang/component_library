@@ -60,6 +60,9 @@ describe('ChptDowntimeLogger', () => {
     expect(w.findAll('[data-event]').map((e) => e.attributes('data-event'))).toEqual(['b', 'a'])
     expect(w.find('[data-event="a"]').text()).toContain('換線 › 換機種')
     expect(w.find('[data-event="a"]').text()).toContain('A→B')
+    // 列按鈕從文字取名（前面補 sr-only「編輯」），不另設 aria-label（WCAG 2.5.3）
+    expect(w.find('[data-event="a"] button').attributes('aria-label')).toBeUndefined()
+    expect(w.find('[data-event="a"] button .sr-only').text()).toBe('編輯')
     expect(w.find('[data-event="a"]').text()).toContain('10:00–10:10')
   })
 

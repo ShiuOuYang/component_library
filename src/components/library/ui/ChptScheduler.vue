@@ -108,6 +108,8 @@
               <span v-if="p.event.locked" class="material-symbols-outlined shrink-0 text-content-tertiary" style="font-size: 13px" aria-hidden="true">lock</span>
               <span class="truncate">{{ p.event.title }}</span>
             </span>
+            <!-- 標題與時段之間留空白：名稱以「標題 時段」開頭（WCAG 2.5.3），沒有空白「A→B」與「12:00」會黏成一個詞 -->
+            {{ ' ' }}
             <span v-if="p.end - p.start >= 45 * MIN_MS" class="truncate tabular-nums text-content-secondary">{{ timeRange(p.start, p.end) }}</span>
             <span
               v-if="canEdit(p.event) && !p.clippedEnd"

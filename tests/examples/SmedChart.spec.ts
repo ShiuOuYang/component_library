@@ -42,6 +42,9 @@ describe('SmedChart', () => {
     expect(bar('b').attributes('aria-label')).toContain('無法轉成外部')
     expect(bar('d').attributes('data-type')).toBe('external')
     expect(bar('a').find('title').text()).toBe('找模具（12 分）')
+    // 條上的文字在按鈕外（可能截斷，放在裡面會跟名稱對不上，WCAG 2.5.3）
+    expect(bar('a').find('text').exists()).toBe(false)
+    expect(wrapper!.find('[data-label="a"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper!.find('[data-legend]').text()).toContain('點選或按 Enter')
   })
 
