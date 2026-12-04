@@ -735,6 +735,11 @@ export interface ChptLocale {
     columns: string
     columnSettings: string
     resetColumns: string
+    /** 沒給 ariaLabel 時捲動區的名稱 */
+    label: string
+    clearSearch: string
+    /** 本地搜尋後報讀的符合筆數 */
+    searchResults: (n: number) => string
   }
   timePicker: {
     now: string
@@ -2522,7 +2527,7 @@ export const zhTW: ChptLocale = {
     worse: '（表現較差）',
   },
   steps: { done: '已完成', process: '進行中', pending: '尚未開始', error: '發生錯誤' },
-  table: { expand: '展開', row: (n) => `第 ${n} 列`, resize: (title) => `調整「${title}」欄寬`, selectRow: (label) => `選取 ${label}`, summary: '合計', columns: '欄位', columnSettings: '顯示的欄位', resetColumns: '重設' },
+  table: { expand: '展開', row: (n) => `第 ${n} 列`, resize: (title) => `調整「${title}」欄寬`, selectRow: (label) => `選取 ${label}`, summary: '合計', columns: '欄位', columnSettings: '顯示的欄位', resetColumns: '重設', label: '資料表', clearSearch: '清除搜尋', searchResults: (n) => `符合 ${n} 筆` },
   timePicker: { now: '現在', hour: '時', minute: '分', second: '秒', choose: (label) => `選擇${label}`, chooseTime: '選擇時間' },
   toast: { label: '通知訊息', close: '關閉提示' },
   tour: {
