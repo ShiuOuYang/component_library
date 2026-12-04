@@ -1,10 +1,18 @@
 <template>
-  <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" class="text-sm text-content-secondary whitespace-nowrap">
+  <div
+    ref="root"
+    class="flex flex-col gap-1"
+    :class="props.fullWidth ? 'w-full' : ''"
+    @keydown.capture="lastKeyboard = true"
+    @pointerdown.capture="lastKeyboard = false"
+  >
+    <label v-if="props.label" :for="formItem ? undefined : inputId" class="text-sm text-content-secondary whitespace-nowrap">
       {{ props.label }}
     </label>
 
     <VueDatePicker
+      :uid="formItem ? undefined : uid"
+      :aria-labels="ariaLabels"
       :model-value="innerModelValue"
       :range="props.range"
       :enable-time-picker="props.enableTimePicker"
@@ -24,14 +32,15 @@
       class="chpt-date-picker"
       :class="sizeClass"
       @update:model-value="handleUpdate"
+      @closed="restoreFocus"
     />
 
-    <p v-if="props.errorText" role="alert" class="text-xs text-danger">{{ props.errorText }}</p>
+    <p v-if="props.errorText" :id="errorId" role="alert" class="text-xs text-danger">{{ props.errorText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h, inject } from 'vue'
+import { computed, defineAsyncComponent, h, inject, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { ModelValue } from '@vuepic/vue-datepicker'
 
 /**
@@ -205,6 +214,86 @@ const emit = defineEmits<{
  */
 const formItem = inject(FORM_ITEM_KEY, null)
 const invalid = computed(() => !!props.errorText || !!formItem?.error.value)
+
+// ===== 無障礙 =====
+/**
+ * vue-datepicker 的輸入框 id 是 dp-input-{uid}：給定 uid，外面的 <label for> 才接得上。
+ * ⚠️ 原本 label 沒有關聯：點標籤不會聚焦輸入框，螢幕閱讀器念的是套件預設的英文「Datepicker input」。
+ */
+const uid = useId()
+// 在 ChptFormItem 裡不給 uid：輸入框沒有 id 時由 FormItem 補上它的 id，<label for> 與 aria 都由 FormItem 處理
+const inputId = `dp-input-${uid}`
+const errorId = `${uid}-error`
+const root = ref<HTMLElement | null>(null)
+
+/** 選單裡按鈕的名稱改用語系（套件預設是英文，例如「Previous month」）；輸入框的名稱用 label */
+const ariaLabels = computed(() => {
+  const a = t.value.datePicker.aria
+  return {
+    input: props.label || props.placeholder || t.value.datePicker.placeholder,
+    menu: a.menu,
+    calendarWrap: a.calendarDays,
+    calendarDays: a.calendarDays,
+    prevMonth: a.prevMonth,
+    nextMonth: a.nextMonth,
+    prevYear: a.prevYear,
+    nextYear: a.nextYear,
+    openMonthsOverlay: a.openMonths,
+    openYearsOverlay: a.openYears,
+    clearInput: a.clear,
+    calendarIcon: a.calendarIcon,
+    openTimePicker: a.openTimePicker,
+    closeTimePicker: a.closeTimePicker,
+    incrementValue: a.increment,
+    decrementValue: a.decrement,
+    openTpOverlay: a.openTimeOverlay,
+    amPmButton: a.amPm,
+  }
+})
+
+/**
+ * 套件不接受輸入框屬性：aria-invalid / aria-describedby 直接補在它畫出的 <input> 上。
+ * 套件是延遲載入、也可能重畫輸入框，所以用 MutationObserver 在輸入框出現 / 換掉時再補一次。
+ * 在 ChptFormItem 裡時由 FormItem 的原生控制項後援處理，這裡不覆蓋。
+ */
+function syncInputAttrs(): void {
+  const input = findInput()
+  if (!input || formItem) return
+  if (props.errorText) {
+    input.setAttribute('aria-invalid', 'true')
+    input.setAttribute('aria-describedby', errorId)
+  } else {
+    input.removeAttribute('aria-invalid')
+    input.removeAttribute('aria-describedby')
+  }
+}
+function findInput(): HTMLInputElement | null {
+  return root.value?.querySelector<HTMLInputElement>('input.dp__input') ?? null
+}
+let observer: MutationObserver | null = null
+onMounted(() => {
+  syncInputAttrs()
+  if (typeof MutationObserver === 'undefined' || !root.value) return
+  observer = new MutationObserver(syncInputAttrs)
+  observer.observe(root.value, { childList: true, subtree: true })
+})
+onBeforeUnmount(() => observer?.disconnect())
+watch(() => props.errorText, syncInputAttrs, { flush: 'post' })
+
+/**
+ * 在選單裡關閉（Escape、Enter 選日期、按「確定」）後，焦點回到輸入框。
+ * ⚠️ 原本選單關閉後焦點掉到 <body>，鍵盤使用者得從頁首重新 Tab。
+ * 用滑鼠點外面關閉、或已經 Tab 到下一個欄位時不搶焦點。
+ */
+const lastKeyboard = ref(false)
+function restoreFocus(): void {
+  const active = document.activeElement
+  // 焦點還留在正要移除的選單裡：在選單內關閉的（Escape、Enter 選日期、按確定，鍵盤或滑鼠都一樣），拉回輸入框
+  const inMenu = !!active?.closest('.dp__menu')
+  // 焦點掉到 <body>：只有最後一次操作是鍵盤才拉回；滑鼠點頁面空白處關閉時不搶焦點
+  const dropped = !active || active === document.body || !active.isConnected
+  if (inMenu || (dropped && lastKeyboard.value)) findInput()?.focus()
+}
 
 /** 尺寸 class */
 const sizeClass = computed(() => `chpt-date-picker--${props.size}`)

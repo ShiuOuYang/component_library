@@ -717,6 +717,10 @@
   class / style / data-* 沒有地方掛、會被丟掉並印出警告。現在包在單一根節點裡，屬性掛在最外層。
 - **ChptCheckbox 錯誤與上限提示的關聯**：有錯誤時每個核取方塊加上 `aria-invalid`；「最多可選 N 項」提示也關聯到群組，
   並在出現時禮貌報讀（勾到上限那一刻，其餘選項為什麼突然不能勾）。新增 `change(value, item)` 事件（全選時 item 為 null）。
+- **ChptDatePicker 標籤、名稱與焦點**：`label` 沒有關聯到輸入框 —— 點標籤不會聚焦，螢幕閱讀器念的是套件預設的英文「Datepicker input」；
+  選單裡的按鈕也都是英文（Previous month、Open months overlay…）。現在 label 以 `for` 關聯、作為輸入框名稱（沒有 label 時用 placeholder），
+  選單按鈕名稱跟著語系（語系 `datePicker.aria`）。`errorText` 現在會在輸入框加上 `aria-invalid` 並以 `aria-describedby` 關聯。
+  在選單裡關閉（Escape、選日期、按確定）後焦點回到輸入框 —— 原本掉到 `<body>`，鍵盤使用者得從頁首重新 Tab。
 - **ChptTable 搜尋停在舊頁碼**：本地模式邊打邊篩，卻要按 Enter 才回第 1 頁 —— 停在第 3 頁打字時，結果只剩兩頁就被拉到最後一頁、
   還有三頁以上就停在原頁，前面符合的資料看不到。現在關鍵字一變就回第 1 頁（送出 `update:page`）；`search` 事件仍只在 Enter / 清空時送出。
 - **ChptTable 可捲動區用鍵盤捲不到**：手機上寬表格只能左右捲，捲動區卻不能聚焦。內容超出（或虛擬捲動）時捲動區成為可聚焦、
