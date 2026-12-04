@@ -11,7 +11,7 @@
     </div>
 
     <div
-      class="overflow-auto rounded-lg border border-stroke-light bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="relative overflow-auto rounded-lg border border-stroke-light bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       tabindex="0"
       role="region"
       :aria-label="props.title || t.valueStream.title"

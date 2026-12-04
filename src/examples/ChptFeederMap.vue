@@ -127,7 +127,7 @@
     <!-- 紀錄 -->
     <details class="rounded-lg border border-stroke-light">
       <summary class="cursor-pointer select-none px-3 py-2 text-sm font-medium text-content-primary">{{ t.feeder.log(props.log.length) }}</summary>
-      <div class="max-h-72 overflow-auto border-t border-stroke-light">
+      <div class="relative max-h-72 overflow-auto border-t border-stroke-light">
         <table v-if="props.log.length" class="w-full text-xs">
           <thead class="sticky top-0 bg-surface-secondary text-left text-content-secondary">
             <tr>

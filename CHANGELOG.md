@@ -739,6 +739,11 @@
 
 ### 修正
 
+- **手機上整頁可以左右滑動**：17 個圖表給螢幕閱讀器的隱藏資料表（`sr-only`）直接放在 `<table>` 上，表格不會縮成 1px，
+  欄數多時把頁面撐到上千 px 寬（BumpChart、MarimekkoChart、RidgelineChart、EwmaCusumChart 等）；改成外包 `<div class="sr-only">`。
+  另外表格外層的捲動容器（31 處）與 ChptKanban、ChptAuditTrail、ChptValueStreamMap 的捲動區加上 `relative`，
+  裡面的 sr-only 文字（例如「操作」欄標題）不再跑出容器、撐寬頁面。文件站 67 頁在 320 / 390 / 768 / 1280 寬都不再出現水平捲動，
+  並加了測試防止 `<table class="sr-only">` 再出現。
 - **ChptTabs 頁籤列結構不合法**：可關閉的頁籤旁有關閉鈕，讓 `role="tablist"` 底下多了不是 tab 的按鈕（axe critical：aria-required-children），
   螢幕閱讀器報讀頁籤數也會算錯。關閉鈕改為 `aria-hidden`（原本就不在 Tab 順序裡），頁籤本身標 `aria-keyshortcuts="Delete"` 告知可用 Delete 關閉。
 - **ChptSelect 多選標籤的移除圖示對比不足**：淺色模式下 4.34:1，改用 `content-secondary` 達到 4.5:1。

@@ -110,7 +110,7 @@
         <span class="text-xs text-content-secondary" data-strategy>{{ t.strategy[selectedCell.abc + selectedCell.xyz] }}</span>
       </div>
       <p v-if="!selectedRows.length" class="text-xs text-content-tertiary">{{ t.noItems }}</p>
-      <div v-else class="overflow-x-auto">
+      <div v-else class="relative overflow-x-auto">
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-left text-content-secondary">

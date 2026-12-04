@@ -54,7 +54,7 @@
     <!-- 表格：欄位多，外框可左右捲動（可用鍵盤捲） -->
     <div
       ref="scrollRef"
-      class="overflow-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="relative overflow-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }"
       tabindex="0"
       role="region"

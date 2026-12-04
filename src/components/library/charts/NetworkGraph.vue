@@ -130,15 +130,17 @@
     <p v-if="pathInfo" class="text-xs text-content-secondary" data-path>{{ pathInfo }}</p>
 
     <!-- 給螢幕閱讀器的資料表：每一條連線 -->
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.network.title }}</caption>
-      <thead>
-        <tr><th scope="col">{{ i18n.network.source }}</th><th scope="col">{{ i18n.network.target }}</th><th scope="col">{{ i18n.network.weight }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="l in graph.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmt(l.value) }}</td></tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.network.title }}</caption>
+        <thead>
+          <tr><th scope="col">{{ i18n.network.source }}</th><th scope="col">{{ i18n.network.target }}</th><th scope="col">{{ i18n.network.weight }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in graph.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmt(l.value) }}</td></tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

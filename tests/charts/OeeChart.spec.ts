@@ -33,7 +33,7 @@ describe('OeeChart', () => {
     expect(w.find('[data-step="breakdown"]').text()).toContain('−30')
     expect(w.find('[data-step="valuable"]').text()).toContain('391')
     expect(w.find('svg').attributes('aria-label')).toBe('SMT-1 的 OEE 損失瀑布，OEE 81.5%')
-    expect(w.findAll('table.sr-only tbody tr')).toHaveLength(10)
+    expect(w.findAll('.sr-only table tbody tr')).toHaveLength(10)
   })
 
   it('滑過一段顯示提示；多台設備比較與選取（非受控 / v-model）', async () => {

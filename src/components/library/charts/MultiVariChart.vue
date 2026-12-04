@@ -155,25 +155,27 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || t.title }}</caption>
-      <thead>
-        <tr>
-          <th v-for="f in data.factors" :key="f" scope="col">{{ nameOf(f) }}</th>
-          <th scope="col">n</th>
-          <th scope="col">{{ t.mean }}</th>
-          <th scope="col">{{ t.range }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in leafCells" :key="c.key">
-          <td v-for="(p, k) in c.path" :key="k">{{ p }}</td>
-          <td>{{ c.n }}</td>
-          <td>{{ fmt(c.mean) }}</td>
-          <td>{{ fmt(c.max - c.min) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || t.title }}</caption>
+        <thead>
+          <tr>
+            <th v-for="f in data.factors" :key="f" scope="col">{{ nameOf(f) }}</th>
+            <th scope="col">n</th>
+            <th scope="col">{{ t.mean }}</th>
+            <th scope="col">{{ t.range }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in leafCells" :key="c.key">
+            <td v-for="(p, k) in c.path" :key="k">{{ p }}</td>
+            <td>{{ c.n }}</td>
+            <td>{{ fmt(c.mean) }}</td>
+            <td>{{ fmt(c.max - c.min) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

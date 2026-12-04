@@ -82,7 +82,7 @@
       </ul>
 
       <!-- 統計表：精確數字，也給螢幕閱讀器 -->
-      <div v-if="props.showStats" class="overflow-x-auto">
+      <div v-if="props.showStats" class="relative overflow-x-auto">
         <table class="w-full text-xs tabular-nums" data-stats>
           <thead>
             <tr class="text-left text-content-secondary">

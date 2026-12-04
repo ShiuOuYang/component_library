@@ -169,27 +169,29 @@
     <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary">{{ i18n.lineBalance.hint }}</p>
 
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.lineBalance.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.lineBalance.station }}</th>
-          <th scope="col">{{ i18n.lineBalance.operatorsCol }}</th>
-          <th scope="col">{{ i18n.lineBalance.load }}</th>
-          <th scope="col">{{ i18n.lineBalance.cycle }}</th>
-          <th v-if="props.takt" scope="col">{{ i18n.lineBalance.status }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="l in loads" :key="l.station.id">
-          <th scope="row">{{ l.station.name }}</th>
-          <td>{{ l.operators }}</td>
-          <td>{{ fmt(l.load) }}</td>
-          <td>{{ fmt(l.cycle) }}</td>
-          <td v-if="props.takt">{{ overTaktSet.has(l.station.id) ? i18n.lineBalance.over : i18n.lineBalance.ok }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.lineBalance.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.lineBalance.station }}</th>
+            <th scope="col">{{ i18n.lineBalance.operatorsCol }}</th>
+            <th scope="col">{{ i18n.lineBalance.load }}</th>
+            <th scope="col">{{ i18n.lineBalance.cycle }}</th>
+            <th v-if="props.takt" scope="col">{{ i18n.lineBalance.status }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in loads" :key="l.station.id">
+            <th scope="row">{{ l.station.name }}</th>
+            <td>{{ l.operators }}</td>
+            <td>{{ fmt(l.load) }}</td>
+            <td>{{ fmt(l.cycle) }}</td>
+            <td v-if="props.takt">{{ overTaktSet.has(l.station.id) ? i18n.lineBalance.over : i18n.lineBalance.ok }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

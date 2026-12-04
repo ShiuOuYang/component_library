@@ -106,21 +106,23 @@
     </div>
     <p v-if="ready && view === 'interaction'" class="text-xs text-content-tertiary">{{ t.interactionHint }}</p>
 
-    <table v-if="ready" class="sr-only">
-      <caption>{{ props.title || t.title }}</caption>
-      <thead>
-        <tr><th scope="col">{{ t.term }}</th><th scope="col">{{ t.effect }}</th><th scope="col">{{ t.coef }}</th><th scope="col">{{ t.axisT }}</th><th scope="col">{{ t.significantCol }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="e in sortedEffects" :key="e.term.key">
-          <th scope="row">{{ termText(e) }}</th>
-          <td>{{ signed(e.effect) }}</td>
-          <td>{{ signed(e.coef) }}</td>
-          <td>{{ Number.isFinite(e.t) ? fmtNum(e.t) : '—' }}</td>
-          <td>{{ e.significant ? t.yes : t.no }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="ready" class="sr-only">
+      <table>
+        <caption>{{ props.title || t.title }}</caption>
+        <thead>
+          <tr><th scope="col">{{ t.term }}</th><th scope="col">{{ t.effect }}</th><th scope="col">{{ t.coef }}</th><th scope="col">{{ t.axisT }}</th><th scope="col">{{ t.significantCol }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="e in sortedEffects" :key="e.term.key">
+            <th scope="row">{{ termText(e) }}</th>
+            <td>{{ signed(e.effect) }}</td>
+            <td>{{ signed(e.coef) }}</td>
+            <td>{{ Number.isFinite(e.t) ? fmtNum(e.t) : '—' }}</td>
+            <td>{{ e.significant ? t.yes : t.no }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

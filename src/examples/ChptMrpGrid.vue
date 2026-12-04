@@ -18,7 +18,7 @@
     </div>
 
     <p v-if="!props.periods.length" class="rounded-lg border border-dashed border-stroke-default p-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="overflow-x-auto rounded-lg border border-stroke-light">
+    <div v-else class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table class="min-w-full border-collapse text-xs tabular-nums">
         <caption class="sr-only">{{ t.caption(props.partNo ?? '') }}</caption>
         <thead class="bg-surface-secondary text-content-secondary">

@@ -25,7 +25,7 @@
       </span>
     </div>
 
-    <div class="max-w-full overflow-x-auto rounded-md border border-stroke-light">
+    <div class="relative max-w-full overflow-x-auto rounded-md border border-stroke-light">
       <table
         role="grid"
         :aria-label="props.label || t.shiftRoster.label"

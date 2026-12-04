@@ -87,7 +87,7 @@
     <div
       v-else
       ref="scroller"
-      class="overflow-auto rounded-md border border-stroke-light"
+      class="relative overflow-auto rounded-md border border-stroke-light"
       :style="props.maxHeight ? { maxHeight: `${props.maxHeight}px` } : undefined"
       @scroll="onScroll"
     >

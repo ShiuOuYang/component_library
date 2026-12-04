@@ -38,7 +38,7 @@ describe('DoeEffectsChart', () => {
     expect(w.find('[data-legend]').text()).toContain('A = 溫度（240 → 250）')
     expect(w.find('[data-term="A"]').text()).toContain('−4.8') // 效果 = 2 × (−2.4)；d3.format 用 U+2212 減號
     expect(w.find('[data-chart="pareto"]').attributes('aria-label')).toContain('空洞率')
-    expect(w.findAll('table.sr-only tbody tr')).toHaveLength(6)
+    expect(w.findAll('.sr-only table tbody tr')).toHaveLength(6)
   })
 
   it('切換主效果與交互作用（非受控 / v-model）', async () => {

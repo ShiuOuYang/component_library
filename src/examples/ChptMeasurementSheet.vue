@@ -15,7 +15,7 @@
     </div>
 
     <p v-if="!props.characteristics.length" class="py-6 text-center text-content-tertiary">{{ t.empty }}</p>
-    <div v-else class="overflow-x-auto rounded-lg border border-stroke-light">
+    <div v-else class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table class="w-full border-collapse" @keydown.enter="onEnter">
         <thead>
           <tr class="border-b border-stroke-default bg-surface-secondary text-xs text-content-secondary">

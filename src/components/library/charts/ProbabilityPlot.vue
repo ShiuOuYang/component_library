@@ -68,7 +68,7 @@
     </div>
 
     <!-- 統計 -->
-    <div v-if="props.showStats && fits.length" class="overflow-x-auto">
+    <div v-if="props.showStats && fits.length" class="relative overflow-x-auto">
       <table class="w-full whitespace-nowrap text-xs">
         <caption class="sr-only">{{ i18n.probability.statsCaption(i18n.probability.dists[dist]) }}</caption>
         <thead class="text-left text-content-secondary">

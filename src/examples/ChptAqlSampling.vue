@@ -42,7 +42,7 @@
     <p v-if="!letter" class="rounded-md bg-surface-secondary px-3 py-4 text-center text-content-tertiary">{{ t.aql.enterLot }}</p>
     <template v-else>
       <!-- 各缺點等級的方案 -->
-      <div class="overflow-x-auto rounded-lg border border-stroke-light">
+      <div class="relative overflow-x-auto rounded-lg border border-stroke-light">
         <table class="w-full whitespace-nowrap">
           <caption class="sr-only">{{ t.aql.plans }}</caption>
           <thead class="bg-surface-secondary text-left text-xs text-content-secondary">

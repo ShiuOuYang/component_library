@@ -87,23 +87,25 @@
     </div>
     <p v-if="layout.arcs.length" class="text-xs text-content-tertiary">{{ i18n.sunburst.hint }}</p>
 
-    <table class="sr-only">
-      <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.sunburst.name }}</th>
-          <th scope="col">{{ i18n.sunburst.value }}</th>
-          <th scope="col">{{ i18n.sunburst.share }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in focus.children ?? []" :key="nodeKey(c.data)">
-          <th scope="row">{{ c.data.name }}</th>
-          <td>{{ valueText(c.value ?? 0) }}</td>
-          <td>{{ shareText(c, focus) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.sunburst.name }}</th>
+            <th scope="col">{{ i18n.sunburst.value }}</th>
+            <th scope="col">{{ i18n.sunburst.share }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in focus.children ?? []" :key="nodeKey(c.data)">
+            <th scope="row">{{ c.data.name }}</th>
+            <td>{{ valueText(c.value ?? 0) }}</td>
+            <td>{{ shareText(c, focus) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 
