@@ -214,7 +214,8 @@ describe('ChptCheckbox', () => {
 
   it("direction='column' 改直排", () => {
     const w = track(mount(ChptCheckbox, { props: { items, direction: 'column' } }))
-    expect(w.find('div').classes()).toContain('flex-col')
+    // 根節點是外層包裝（放群組、上限提示、錯誤訊息）；直排設在群組上
+    expect(w.find('[role="group"]').classes()).toContain('flex-col')
   })
 })
 

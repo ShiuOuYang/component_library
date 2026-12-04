@@ -527,6 +527,7 @@ const checkboxSample = `<ChptCheckbox
 const checkboxEvents = [
   { name: 'update:modelValue', params: '(values: Array<string | number | boolean>)', desc: '勾選變更（v-model）' },
   { name: 'click', params: '(item)', desc: '使用者切換某個選項時，帶出該選項；停用的選項不會觸發' },
+  { name: 'change', params: '(value, item | null)', desc: '使用者勾選 / 取消後的值；按全選時 item 為 null（程式改 v-model 不會觸發）' },
 ]
 
 const checkboxProps = [
