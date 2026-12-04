@@ -1,4 +1,6 @@
 <template>
+  <div>
+  <!-- 單一根節點（註解放在裡面）：使用端加的 class / style 才掛得上（原本群組與錯誤訊息並列，屬性被丟掉） -->
   <div
     class="flex gap-4"
     :class="directionClass"
@@ -51,6 +53,7 @@
   <div v-if="props.errors?.length" :id="errorId" class="flex items-center ml-2 mt-1">
     <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger">info</ChptIcon>
     <p class="text-danger text-sm">{{ props.errors[0] }}</p>
+  </div>
   </div>
 </template>
 

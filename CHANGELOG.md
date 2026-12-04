@@ -716,6 +716,10 @@
 - **ChptSelect 選單不跟著方向鍵捲動**：選單最高 16rem，用 ↓ 移到第 9 個之後的項目被選到了卻看不見；現在目前項目會捲進可視範圍。
   欄位在視窗底部、下方空間不夠時選單改往上開（原本被切掉或撐出捲軸）。不能搜尋時可直接打字跳到開頭相符的選項
   （同一字母重複按會輪替，WAI-ARIA select-only combobox 的行為）。
+- **ChptCheckbox / ChptRadio 使用端屬性被丟掉**：群組、上限提示、錯誤訊息原本是並列的多個根節點，`<ChptCheckbox class="mt-2">` 之類的
+  class / style / data-* 沒有地方掛、會被丟掉並印出警告。現在包在單一根節點裡，屬性掛在最外層。
+- **ChptCheckbox 錯誤與上限提示的關聯**：有錯誤時每個核取方塊加上 `aria-invalid`；「最多可選 N 項」提示也關聯到群組，
+  並在出現時禮貌報讀（勾到上限那一刻，其餘選項為什麼突然不能勾）。新增 `change(value, item)` 事件（全選時 item 為 null）。
 - **ChptDatePicker 標籤、名稱與焦點**：`label` 沒有關聯到輸入框 —— 點標籤不會聚焦，螢幕閱讀器念的是套件預設的英文「Datepicker input」；
   選單裡的按鈕也都是英文（Previous month、Open months overlay…）。現在 label 以 `for` 關聯、作為輸入框名稱（沒有 label 時用 placeholder），
   選單按鈕名稱跟著語系（語系 `datePicker.aria`）。`errorText` 現在會在輸入框加上 `aria-invalid` 並以 `aria-describedby` 關聯。
