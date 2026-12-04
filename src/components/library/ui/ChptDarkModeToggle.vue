@@ -55,14 +55,15 @@
       v-else
       type="button"
       :aria-pressed="isDarkMode"
-      :aria-label="toggleLabel"
+      :aria-label="simpleLabel"
+      :title="toggleLabel"
       @click="handleToggle"
       :class="[
         'px-4 py-2 rounded-lg border transition-all duration-300 font-medium min-w-[100px] cursor-pointer',
         isDarkMode ? 'bg-neutral-700 border-neutral-600 text-neutral-50' : 'bg-surface-tertiary border-stroke-default text-content-primary'
       ]"
     >
-      {{ isDarkMode ? '🌙 Dark' : '☀️ Light' }}
+      {{ simpleText }}
     </button>
   </div>
 </template>
@@ -125,6 +126,9 @@ const isDarkMode = computed(() => isDark.value)
 
 const toggleLabel = computed(() => (isDark.value ? t.value.darkMode.toLight : t.value.darkMode.toDark))
 const followSystemLabel = computed(() => t.value.darkMode.followSystem)
+// Simple 模式按鈕上的字；無障礙名稱以它開頭再接動作說明（WCAG 2.5.3：語音操作照著念才點得到）
+const simpleText = computed(() => (isDarkMode.value ? '🌙 Dark' : '☀️ Light'))
+const simpleLabel = computed(() => `${simpleText.value} ${toggleLabel.value}`)
 
 /** 受控模式：外部傳入 darkMode 時以它為準 */
 watch(

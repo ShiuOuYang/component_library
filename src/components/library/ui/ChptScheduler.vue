@@ -375,7 +375,8 @@ const hm = (t0: number) => {
 const timeRange = (a: number, b: number) => `${hm(a)}–${hm(b)}`
 function eventAria(p: PlacedEvent): string {
   const s = t.value.scheduler
-  const parts = [s.eventLabel(p.event.title, `${dayLabel(startOfDay(p.start))} ${timeRange(p.start, p.end)}`)]
+  // 先放卡片上看得到的標題與時段，再補日期：名稱要以可見文字開頭（WCAG 2.5.3，語音操作照著念才點得到）
+  const parts = [s.eventLabel(p.event.title, timeRange(p.start, p.end)), dayLabel(startOfDay(p.start))]
   if (p.event.resource !== undefined) parts.push(resourceById.value.get(p.event.resource)?.name ?? p.event.resource)
   if (conflictIds.value.has(p.event.id)) parts.push(s.conflict)
   if (p.event.locked) parts.push(s.locked)

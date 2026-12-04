@@ -260,7 +260,7 @@ export const enUS: ChptLocale = {
     expandAll: 'Expand all',
     collapseAll: 'Collapse all',
     exportPng: 'Download PNG',
-    expand: (n) => `Expand (${n} below)`,
+    expand: (n) => `Expand, ${n} below`,
     collapse: 'Collapse',
     expanded: (label, n) => `Expanded ${label}, ${n} direct ${Number(n) === 1 ? 'report' : 'reports'}`,
     collapsed: (label) => `Collapsed ${label}`,

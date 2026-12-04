@@ -434,9 +434,11 @@ const nodeViews = computed(() =>
       const lines = wrap(node.label, units, meta ? (type === 'decision' ? 1 : 2) : 2)
       const block = (lines.length - 1) * 15 + (meta ? 14 : 0)
       const ty = cy - block / 2 + 4
+      // 名稱照節點上看得到的順序：步驟名稱 →（類型、泳道，括號內）→ 負責人 → 時間，
+      // 語音操作照著念才點得到（WCAG 2.5.3）；「負責：」前綴不在畫面上，所以不加
       const aria = [
         t.value.swimlane.nodeLabel(node.label, t.value.swimlane.types[type], laneLabel(node.lane)),
-        node.owner ? t.value.swimlane.owner(node.owner) : '',
+        node.owner ?? '',
         node.minutes ? t.value.swimlane.duration(node.minutes) : '',
         highlight.value && onPath.value.has(node.id) ? t.value.swimlane.onLongest : '',
       ]

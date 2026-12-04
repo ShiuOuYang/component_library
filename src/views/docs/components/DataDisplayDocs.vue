@@ -506,14 +506,14 @@
       <ChptOrgChart v-model:selected="orgSelected" :data="orgPlant" :orientation="orgOrientation" :default-expand-depth="2" :height="460" export-name="plant-org" label="廠區組織圖" />
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自訂節點：產線責任歸屬</h3>
       <p class="text-sm text-content-secondary mb-3">用 <code>#node</code> slot 換成自己的卡片（例如顯示線別狀態與人數），版面、展開收合、鍵盤與搜尋照常運作。</p>
-      <ChptOrgChart :data="orgLines" orientation="horizontal" :node-width="190" :node-height="56" :gap-y="36" :height="340" :searchable="false" :exportable="false" label="產線責任歸屬">
+      <ChptOrgChart :data="orgLines" orientation="horizontal" :node-width="190" :node-height="56" :gap-y="36" :height="340" :searchable="false" :exportable="false" label="產線責任歸屬" :node-label="orgLineLabel">
         <template #node="{ node, selected }">
           <div class="flex h-full w-full cursor-pointer items-center gap-2 rounded-md border bg-surface-primary pl-2 pr-4" :class="selected ? 'border-accent ring-2 ring-accent' : 'border-stroke-default'">
             <span class="h-8 w-1.5 shrink-0 rounded-full" :class="{ run: 'bg-success-solid', idle: 'bg-warning-solid', down: 'bg-danger-solid' }[node.status] ?? 'bg-stroke-dark'" aria-hidden="true" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium text-content-primary">{{ node.label }}</span>
+              <span class="block truncate text-sm font-medium text-content-primary">{{ node.label }}</span>{{ ' ' }}
               <span class="block truncate text-xs text-content-secondary">{{ node.title }}</span>
-            </span>
+            </span>{{ ' ' }}
             <span v-if="node.headcount" class="shrink-0 rounded bg-surface-tertiary px-1.5 text-xs tabular-nums text-content-secondary">{{ node.headcount }} 人</span>
           </div>
         </template>
@@ -1340,6 +1340,9 @@ const orgSelectedText = computed(() => {
   const r = orgRows.find((x) => x.id === orgSelected.value)
   return r ? `${r.label}（${r.title}）` : '（無）'
 })
+// 自訂卡片多了人數：無障礙名稱照卡片上的順序（線別、負責人、人數）再補直屬幾個
+const orgLineLabel = (node, children) =>
+  [node.label, node.title, node.headcount ? `${node.headcount} 人` : '', children ? `直屬 ${children} 個` : ''].filter(Boolean).join('，')
 const orgLines = {
   id: 'f2', label: '二廠 SMT', title: '林家豪 課長', headcount: 48,
   children: [
@@ -1381,6 +1384,7 @@ const orgProps = [
   { name: 'exportable / exportName', type: 'boolean / string', def: "true / 'org-chart'", desc: '下載 PNG 按鈕與檔名' },
   { name: 'minZoom / maxZoom', type: 'number', def: '0.2 / 2', desc: '縮放範圍' },
   { name: 'label / emptyText', type: 'string', def: "'' / 語系", desc: '組織圖名稱（螢幕閱讀器）／沒有資料時的文字' },
+  { name: 'nodeLabel', type: '(node: OrgNode, children: number) => string', def: '—', desc: '自訂節點的無障礙名稱（預設「名稱，職稱，直屬 N 個」）。#node slot 顯示了其他文字時傳這個，讓名稱以卡片上的文字開頭' },
 ]
 const orgNodeRows = [
   { name: 'id / label', type: 'string | number / string', def: '—', desc: '唯一 id／名稱' },

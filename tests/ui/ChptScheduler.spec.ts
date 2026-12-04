@@ -86,7 +86,7 @@ describe('ChptScheduler', () => {
     expect(evEl('a').attributes('style')).toContain('top: 5%')
     expect(evEl('a').attributes('style')).toContain('width: calc(50% - 4px)')
     expect(evEl('b').attributes('style')).toContain('left: calc(50% + 2px)')
-    expect(evEl('a').attributes('aria-label')).toBe('鋼板更換，11/23（一） 08:30–09:30，m1，時間衝突')
+    expect(evEl('a').attributes('aria-label')).toBe('鋼板更換，08:30–09:30，11/23（一），m1，時間衝突')
     expect(evEl('a').text()).toContain('鋼板更換')
     expect(evEl('b').text()).toContain('09:00–11:00')
     // 衝突：同一資源重疊才算；沒資源的 e 不算
@@ -320,6 +320,6 @@ describe('ChptScheduler', () => {
     expect(en.btn('Today').exists()).toBe(true)
     await en.btn('Open day view for Tue 11/24').trigger('click')
     expect(en.title()).toBe('Tue, 2026/11/24')
-    expect(en.evEl('c').attributes('aria-label')).toBe('AOI 調整, Tue 11/24 13:00–14:00, m2')
+    expect(en.evEl('c').attributes('aria-label')).toBe('AOI 調整, 13:00–14:00, Tue 11/24, m2')
   })
 })

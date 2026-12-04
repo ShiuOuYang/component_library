@@ -97,7 +97,12 @@ describe('ChptOrgChart', () => {
     expect(n('c').attributes('aria-expanded')).toBeUndefined()
     expect(n('b').attributes('aria-label')).toBe('王建國，品保部，直屬 1 個')
     expect(w.find('[data-toggle="b"]').text()).toBe('2')
-    expect(w.find('[data-toggle="b"]').attributes('aria-label')).toBe('展開（底下 2 個）')
+    expect(w.find('[data-toggle="b"]').attributes('aria-label')).toBe('展開，底下 2 個')
+    // 展開鈕跟 treeitem 並列、對輔助科技隱藏；頭像縮寫用 CSS 畫：節點的可見文字只剩姓名與職稱，跟無障礙名稱開頭一致
+    expect(w.find('[data-toggle="b"]').attributes('aria-hidden')).toBe('true')
+    expect(n('b').find('[data-toggle]').exists()).toBe(false)
+    expect(n('b').text()).not.toContain('2')
+    expect(n('b').find('[data-initials]').text()).toBe('')
     expect(w.find('[data-toggle="r"]').text()).toBe('−')
     expect(w.findAll('[data-link]')).toHaveLength(3)
     expect(n('r').text()).toContain('志明')
@@ -106,6 +111,12 @@ describe('ChptOrgChart', () => {
     const all = mountIt()
     expect(all.n('a2').find('img').attributes('src')).toBe('x.png')
     expect(all.w.findAll('[role="treeitem"]')).toHaveLength(8)
+  })
+
+  it('nodeLabel 自訂節點的無障礙名稱（#node slot 顯示了其他文字時用）', () => {
+    const { n } = mountIt({ nodeLabel: (node: OrgNode, children: number) => `${node.label} ${node.title}，${children} 人` })
+    expect(n('r').attributes('aria-label')).toBe('張志明 廠長，3 人')
+    expect(n('c').attributes('aria-label')).toBe('黃雅婷 生管，0 人')
   })
 
   it('展開 / 收合：事件、念出、被點的節點在畫面上不動', async () => {
