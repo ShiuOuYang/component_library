@@ -122,12 +122,13 @@
       <!-- listbox 一直存在於 DOM（aria-controls 要指得到），沒開時隱藏 -->
       <ul
         :id="listId"
+        ref="listRef"
         role="listbox"
         :aria-label="props.label || props.placeholder || t.listLabel"
         :aria-multiselectable="props.multiple || undefined"
         :aria-busy="props.loading || undefined"
-        class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
-        :class="open ? '' : 'hidden'"
+        class="absolute left-0 z-dropdown max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
+        :class="[open ? '' : 'hidden', dropUp ? 'bottom-full mb-1' : 'top-full mt-1']"
         @mousedown.prevent
       >
         <template v-for="(row, index) in rows" :key="row.key">
@@ -178,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
@@ -498,6 +499,54 @@ function move(step: 1 | -1) {
   activeIndex.value = firstEnabled(activeIndex.value < 0 ? (step === 1 ? 0 : rows.value.length - 1) : activeIndex.value + step, step)
 }
 
+// ===== 目前項目捲進可視範圍、選單往上開 =====
+const listRef = ref<HTMLElement | null>(null)
+/**
+ * ⚠️ 原本用方向鍵往下移，選單（最高 16rem）不會跟著捲：第 9 個之後的項目被選到了卻看不見，
+ *    只能靠螢幕閱讀器知道停在哪。
+ */
+watch([activeIndex, open], () => {
+  if (!open.value || activeIndex.value < 0) return
+  nextTick(() => document.getElementById(optionId(activeIndex.value))?.scrollIntoView?.({ block: 'nearest' }))
+})
+
+/** 下方空間不夠、上方比較寬時往上開（例如欄位在視窗底部、對話框底部） */
+const dropUp = ref(false)
+const LIST_MAX = 256 // max-h-64
+watch(open, (v) => {
+  if (!v) return
+  const box = inputRef.value?.closest('[data-select-custom]')?.getBoundingClientRect()
+  if (!box || typeof window === 'undefined') return
+  const below = window.innerHeight - box.bottom
+  const above = box.top
+  const need = Math.min(LIST_MAX, (listRef.value?.scrollHeight || LIST_MAX) + 8)
+  dropUp.value = below < need && above > below
+})
+
+// ===== 不能搜尋時：打字跳到開頭相符的選項（WAI-ARIA select-only combobox） =====
+let typeBuffer = ''
+let typeTimer: ReturnType<typeof setTimeout> | undefined
+function typeahead(char: string): void {
+  clearTimeout(typeTimer)
+  typeTimer = setTimeout(() => (typeBuffer = ''), 500)
+  if (!open.value) setOpen(true)
+  // 同一個字重複按：在開頭相符的選項間輪替；否則累積成字串比對
+  const repeat = typeBuffer.length > 0 && [...typeBuffer].every((c) => c === char)
+  typeBuffer += char.toLowerCase()
+  const needle = repeat ? char.toLowerCase() : typeBuffer
+  const n = rows.value.length
+  const start = repeat || typeBuffer.length === 1 ? activeIndex.value + 1 : Math.max(activeIndex.value, 0)
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n
+    const row = rows.value[i]
+    if (!row.disabled && row.label.toLowerCase().startsWith(needle)) {
+      activeIndex.value = i
+      return
+    }
+  }
+}
+onBeforeUnmount(() => clearTimeout(typeTimer))
+
 function commit(next: SelectModelValue) {
   emit('update:modelValue', next)
   emit('change', next)
@@ -596,6 +645,11 @@ function onKeydown(e: KeyboardEvent) {
       if (activeIndex.value >= 0) choose(activeIndex.value)
       return
     case ' ':
+      // 正在打字跳選項（例如「Line 2」）時空白是比對字串的一部分
+      if (!searchable.value && typeBuffer) {
+        e.preventDefault()
+        return typeahead(' ')
+      }
       // 可搜尋時空白是字元；不可搜尋時跟 Enter 一樣
       if (searchable.value && open.value) return
       e.preventDefault()
@@ -616,6 +670,11 @@ function onKeydown(e: KeyboardEvent) {
         toggle(selectedValues.value[selectedValues.value.length - 1])
       }
       return
+    default:
+      if (!searchable.value && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        typeahead(e.key)
+      }
   }
 }
 
