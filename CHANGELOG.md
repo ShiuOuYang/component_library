@@ -698,6 +698,12 @@
     - BumpChart：點裡的名次與兩端標籤，新屬性 `[data-series-labels]`。
     - DumbbellChart：數值、變化欄與斜率圖兩側標籤，新屬性 `[data-row-values]`。
     - RidgelineChart：規格外比例，`[data-out]` 的值改為組名。
+  - ChptScheduler 事件：標題與時段之間補空白，標題結尾是英數字時不會跟時間黏成一個詞。
+  - 範例（examples）：
+    - ChptEquipmentWall：可點的卡片改從卡片文字取名，工單、稼動率前面補 sr-only 說明；不可點時仍用 `aria-label` 摘要。
+    - ChptDowntimeLogger：停機列改從文字取名，前面補 sr-only「編輯」；語系 `downtime.edit` 改為字串。
+    - ChptFeederMap：站位名稱照卡片上的順序：站位、料號、說明、料盤、剩餘、片數，最後才是狀態。
+    - SmedChart：作業條上的文字移出按鈕。
 - **浮層開啟時的初始焦點**（ChptModal、ChptDrawer）：原本聚焦第一個可聚焦元素，通常是標題列的關閉鈕；表單對話框打開後還要再 Tab 一次。
   現在順序是：內容裡標了 `autofocus` / `data-autofocus` 的元素 → 內容與頁尾裡第一個可聚焦元素 → 標題列。
   `useOverlay` 新增 `moveFocus` 選項（開啟時移入焦點、關閉時歸還，預設跟 `trapFocus` 相同），讓非模態浮層也能移入焦點而不困住 Tab；

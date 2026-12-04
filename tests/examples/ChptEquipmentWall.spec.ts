@@ -91,6 +91,9 @@ describe('ChptEquipmentWall', () => {
     const clicks: string[] = []
     const { cards } = mountIt({}, { onItemClick: (it: EquipmentItem) => clicks.push(it.id) })
     expect(cards()[0].element.tagName).toBe('BUTTON')
+    // 按鈕從卡片文字取名（WCAG 2.5.3），工單、稼動率前面有 sr-only 說明；不可點的 group 才用 aria-label 摘要
+    expect(cards()[1].attributes('aria-label')).toBeUndefined()
+    expect(cards()[1].find('.sr-only').text()).toBe('稼動率')
     await cards()[1].trigger('click')
     expect(clicks).toEqual(['m2'])
     const r = mountIt()

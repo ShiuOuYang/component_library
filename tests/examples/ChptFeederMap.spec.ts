@@ -91,8 +91,8 @@ describe('ChptFeederMap', () => {
       },
     })
     expect(w.findAll('h4').map((x) => x.text())).toEqual(['前側', '後側'])
-    expect(tile('F-01').attributes('aria-label')).toBe('站位 F-01，P-10K，正常，剩 1,000，約 100 片')
-    expect(tile('F-02').attributes('aria-label')).toBe('站位 F-02，P-100N，低料，剩 50，約 10 片')
+    expect(tile('F-01').attributes('aria-label')).toBe('站位 F-01，P-10K，10K，R-A，剩 1,000，約 100 片，正常')
+    expect(tile('F-02').attributes('aria-label')).toBe('站位 F-02，P-100N，R-B，剩 50，約 10 片，低料')
     expect(tile('R-01').attributes('aria-label')).toBe('站位 R-01，P-LDO，未上料')
     expect(tile('R-01').classes()).toContain('border-dashed')
     expect(w.text()).toContain('尚未備齊')

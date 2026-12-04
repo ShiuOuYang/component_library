@@ -47,7 +47,8 @@ export interface ExampleLocale {
     note: string
     remove: string
     done: string
-    edit: (time: string) => string
+    /** 停機列按鈕名稱的前綴（名稱其餘取按鈕上的文字） */
+    edit: string
     errors: { order: string; overlap: (time: string) => string; future: string }
     started: string
     stopped: (duration: string) => string
@@ -418,7 +419,7 @@ export interface ExampleLocale {
     resultOk: string
     resultNg: string
     cols: { time: string; slot: string; result: string; expected: string; partNo: string; reelId: string; qty: string; lot: string; operator: string }
-    slotLabel: (slot: string, partNo: string, status: string, qty: string, boards: string) => string
+    slotLabel: (slot: string, partNo: string, status: string, qty: string, boards: string, extra?: string[]) => string
   }
   workInstruction: {
     label: string
@@ -1248,7 +1249,7 @@ export const exampleZhTW: ExampleLocale = {
     note: '備註',
     remove: '刪除這筆',
     done: '完成',
-    edit: (time) => `編輯 ${time} 的停機`,
+    edit: '編輯',
     errors: { order: '結束時間要晚於開始時間', overlap: (time) => `與 ${time} 的停機重疊`, future: '開始時間不能晚於現在' },
     started: '已開始停機計時',
     stopped: (duration) => `已復機，停機 ${duration}`,
@@ -1632,8 +1633,9 @@ export const exampleZhTW: ExampleLocale = {
     resultOk: '正確',
     resultNg: '錯料',
     cols: { time: '時間', slot: '站位', result: '結果', expected: 'BOM 料號', partNo: '掃到料號', reelId: '料盤', qty: '數量', lot: '批號', operator: '操作員' },
-    slotLabel: (slot, partNo, status, qty, boards) =>
-      [`站位 ${slot}`, partNo, status, qty ? `剩 ${qty}` : '', boards ? `約 ${boards} 片` : ''].filter(Boolean).join('，'),
+    // 照站位卡上的順序（站位、料號、說明、料盤、剩餘、片數），狀態只有圖示所以放最後（WCAG 2.5.3）
+    slotLabel: (slot, partNo, status, qty, boards, extra = []) =>
+      [`站位 ${slot}`, partNo, ...extra, qty ? `剩 ${qty}` : '', boards ? `約 ${boards} 片` : '', status].filter(Boolean).join('，'),
   },
   workInstruction: {
     label: '作業指導書',

@@ -103,16 +103,17 @@
             :disabled="props.readonly"
             @click="selectSlot(pending === s.id ? null : s.id)"
           >
+            <!-- 各段之間留空白（flex 裡不佔位置）：名稱照卡片上的順序（WCAG 2.5.3），沒有空白「0402R-231101」會黏在一起 -->
             <span class="flex items-center gap-1">
-              <strong class="min-w-0 flex-1 truncate font-mono text-sm text-content-primary">{{ s.id }}</strong>
+              <strong class="min-w-0 flex-1 truncate font-mono text-sm text-content-primary">{{ s.id }}</strong>{{ ' ' }}
               <span class="material-symbols-outlined text-base" :style="{ color: statusTone(s) }" aria-hidden="true">{{ statusIcon(s) }}</span>
-            </span>
-            <span class="truncate font-mono text-content-primary" :title="s.partNo">{{ s.partNo }}</span>
-            <span v-if="s.description" class="truncate text-content-secondary" :title="s.description">{{ s.description }}</span>
+            </span>{{ ' ' }}
+            <span class="truncate font-mono text-content-primary" :title="s.partNo">{{ s.partNo }}</span>{{ ' ' }}
+            <span v-if="s.description" class="truncate text-content-secondary" :title="s.description">{{ s.description }}</span>{{ ' ' }}
             <template v-if="loadOf(s)">
-              <span class="truncate font-mono text-content-secondary" :title="loadOf(s)!.reelId">{{ loadOf(s)!.reelId }}</span>
+              <span class="truncate font-mono text-content-secondary" :title="loadOf(s)!.reelId">{{ loadOf(s)!.reelId }}</span>{{ ' ' }}
               <span class="mt-auto flex items-baseline gap-1 pt-1">
-                <strong class="tabular-nums" :style="{ color: statusTone(s) }">{{ t.feeder.qty(fmt(loadOf(s)!.qty)) }}</strong>
+                <strong class="tabular-nums" :style="{ color: statusTone(s) }">{{ t.feeder.qty(fmt(loadOf(s)!.qty)) }}</strong>{{ ' ' }}
                 <span v-if="boardsLeft(s, loadOf(s)) !== null" class="ml-auto tabular-nums text-content-secondary">{{ t.feeder.boards(fmt(boardsLeft(s, loadOf(s))!)) }}</span>
               </span>
             </template>
@@ -289,7 +290,7 @@ function tileStyle(s: FeederSlot) {
 function slotLabel(s: FeederSlot): string {
   const l = loadOf(s)
   const b = boardsLeft(s, l)
-  return t.value.feeder.slotLabel(s.id, s.partNo, statusText(s), l ? fmt(l.qty) : '', b === null ? '' : fmt(b))
+  return t.value.feeder.slotLabel(s.id, s.partNo, statusText(s), l ? fmt(l.qty) : '', b === null ? '' : fmt(b), [s.description ?? '', l?.reelId ?? ''])
 }
 
 const attentionOnly = ref(false)

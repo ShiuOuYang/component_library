@@ -39,10 +39,12 @@
             {{ clipText(laneLabel(l - 1), M.l - 12) }}
           </text>
         </g>
-        <!-- 作業 -->
+        <!--
+          作業。條上的文字（名稱 分鐘，太窄會截斷）放在按鈕旁邊的 text（aria-hidden、不攔滑鼠）：
+          放在按鈕裡，截斷的「調整成型參…」跟無障礙名稱對不上（WCAG 2.5.3）
+        -->
+        <template v-for="it in layout.items" :key="it.element.id">
         <g
-          v-for="it in layout.items"
-          :key="it.element.id"
           class="smed-bar outline-none"
           :role="interactive(it) ? 'button' : 'img'"
           :tabindex="interactive(it) ? 0 : undefined"
@@ -68,10 +70,11 @@
             :fill-opacity="hover === null || hover === it.element.id ? 1 : 0.55"
           />
           <rect v-if="it.element.fixed" :x="sx(it.start) + 0.5" :y="laneY(it.lane) + 3" width="4" :height="laneH - 6" :style="{ fill: chartTheme.text }" aria-hidden="true" />
-          <text v-if="sx(it.end) - sx(it.start) >= 34" class="smed-label" :x="sx(it.start) + 7" :y="laneY(it.lane) + laneH / 2" dy="0.35em" font-size="11" aria-hidden="true" pointer-events="none">
-            {{ clipText(`${it.element.name} ${num(dur0(it))}`, sx(it.end) - sx(it.start) - 10) }}
-          </text>
         </g>
+        <text v-if="sx(it.end) - sx(it.start) >= 34" class="smed-label" :x="sx(it.start) + 7" :y="laneY(it.lane) + laneH / 2" dy="0.35em" font-size="11" aria-hidden="true" pointer-events="none" :data-label="it.element.id">
+          {{ clipText(`${it.element.name} ${num(dur0(it))}`, sx(it.end) - sx(it.start) - 10) }}
+        </text>
+        </template>
       </svg>
     </div>
 

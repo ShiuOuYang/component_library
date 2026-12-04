@@ -94,10 +94,14 @@
             type="button"
             class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-expanded="props.readonly ? undefined : editingId === e.id"
-            :aria-label="props.readonly ? undefined : t.downtime.edit(timeText(e.start))"
             :disabled="props.readonly"
             @click="toggleEdit(e)"
           >
+            <!--
+              名稱直接取按鈕上的文字（時段、原因、時長），前面補「編輯」：原本的 aria-label「編輯 04:52 的停機」
+              跟畫面上的文字對不上，語音操作照著念會點不到（WCAG 2.5.3）
+            -->
+            <span v-if="!props.readonly" class="sr-only">{{ t.downtime.edit }}</span>
             <span class="font-mono text-xs tabular-nums text-content-secondary">{{ timeText(e.start) }}–{{ isOpen(e) ? t.downtime.ongoing : timeText(e.end!) }}</span>
             <span class="truncate" :class="e.reasonId && reasonText(e.reasonId) ? 'text-content-primary' : 'italic'" :style="e.reasonId && reasonText(e.reasonId) ? undefined : { color: role('warning') }">
               {{ reasonText(e.reasonId) ?? t.downtime.noReason }}<span v-if="e.note" class="ml-2 not-italic text-content-secondary">{{ e.note }}</span>
