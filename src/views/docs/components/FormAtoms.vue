@@ -66,7 +66,7 @@
           <p class="text-content-secondary text-sm mb-4">
             <strong>使用時機：</strong>從固定清單裡選值；options 可為字串/數字陣列或 { label, value, disabled, group?, description? } 物件陣列。
             只用基本功能時是原生 &lt;select&gt;（手機上是系統選單）；用到 <code>multiple</code>、<code>filterable</code>、<code>clearable</code>、<code>remote</code>
-            任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個）。
+            任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個；不能搜尋時直接打字跳到開頭相符的選項）。選單會跟著目前項目捲動，欄位在視窗底部時往上開。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
             <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />

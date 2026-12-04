@@ -713,6 +713,9 @@
 
 ### 修正
 
+- **ChptSelect 選單不跟著方向鍵捲動**：選單最高 16rem，用 ↓ 移到第 9 個之後的項目被選到了卻看不見；現在目前項目會捲進可視範圍。
+  欄位在視窗底部、下方空間不夠時選單改往上開（原本被切掉或撐出捲軸）。不能搜尋時可直接打字跳到開頭相符的選項
+  （同一字母重複按會輪替，WAI-ARIA select-only combobox 的行為）。
 - **ChptDatePicker 標籤、名稱與焦點**：`label` 沒有關聯到輸入框 —— 點標籤不會聚焦，螢幕閱讀器念的是套件預設的英文「Datepicker input」；
   選單裡的按鈕也都是英文（Previous month、Open months overlay…）。現在 label 以 `for` 關聯、作為輸入框名稱（沒有 label 時用 placeholder），
   選單按鈕名稱跟著語系（語系 `datePicker.aria`）。`errorText` 現在會在輸入框加上 `aria-invalid` 並以 `aria-describedby` 關聯。
