@@ -842,6 +842,8 @@
 
 ### 文件與工具
 
+- **文件站側邊欄元件名稱改為中文**：子項目從 `ChptInput`、`ChptEquipmentWall（範例）` 改成「輸入框」「機台狀態牆（範例）」，名稱取自各區塊標題；
+  英文元件名保留在滑鼠提示（`title`），搜尋（Ctrl / ⌘ K）輸入英文名一樣找得到。頁面項目 `PCB Layout`、`Schematic Viewer`、`ChptExcelEditor` 等也一併改為中文。
 - **無障礙自動掃描 `npm run a11y:scan`**：用 axe-core（WCAG 2.1 A / AA 規則）把文件站每個頁面在淺色、深色各掃一次，依規則彙整違規、
   有 critical / serious 時以非零結束。可帶路徑片段只掃部分頁面（`npm run a11y:scan -- form`），`--json <檔案>` 輸出完整結果。
   第一輪修掉頁籤列結構、ChptSelect 對比，以及兩個範例（ChptSerialRange 清單外包 `role="status"`、ChptEcnCutIn 深色模式切換欄文字對比）。
