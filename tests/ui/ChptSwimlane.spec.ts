@@ -52,7 +52,7 @@ describe('ChptSwimlane', () => {
     mountIt({ title: 'NCR' })
     expect(wrapper!.findAll('[data-lane]')).toHaveLength(3)
     expect(wrapper!.findAll('[data-node]').map((n) => n.attributes('data-type'))).toEqual(['start', 'step', 'decision', 'step', 'document', 'end'])
-    expect(node('c').attributes('aria-label')).toBe('確認不良現象與數量並且記錄在異常單上的欄位（步驟，品保），負責：QE，20 分')
+    expect(node('c').attributes('aria-label')).toBe('確認不良現象與數量並且記錄在異常單上的欄位（步驟，品保），QE，20 分')
     // 長標籤換行並截斷
     expect(node('c').findAll('tspan').length).toBe(2)
     expect(node('c').text()).toContain('…')

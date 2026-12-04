@@ -2113,7 +2113,7 @@ export const zhTW: ChptLocale = {
     expandAll: '全部展開',
     collapseAll: '全部收合',
     exportPng: '下載 PNG',
-    expand: (n) => `展開（底下 ${n} 個）`,
+    expand: (n) => `展開，底下 ${n} 個`,
     collapse: '收合',
     expanded: (label, n) => `已展開 ${label}，直屬 ${n} 個`,
     collapsed: (label) => `已收合 ${label}`,

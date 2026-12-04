@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptOrgChart `nodeLabel`**：自訂節點的無障礙名稱 `(node, children) => string`。用 `#node` slot 在卡片上多顯示了文字（例如人數）時傳這個，
+  讓名稱以卡片上看得到的文字開頭。
 - **ChptTable `ariaLabel`、搜尋清除鈕與筆數報讀**：`ariaLabel` 給表格命名（一頁多個表格時螢幕閱讀器才分得出來），也用來命名捲動區；
   搜尋框有關鍵字時出現清除鈕；本地搜尋停止輸入 500ms 後以 live region 報讀「符合 N 筆」。語系 `table` 群組新增 `label`、`clearSearch`、`searchResults`。
 - **ChptTreeSelect 懶載入**（ui）：新增 `load`（同 ChptTree；載入結果存在 TreeSelect 這一層，關掉面板再打開不會重新載入，
@@ -678,6 +680,14 @@
 
 ### 變更
 
+- **無障礙名稱改成以畫面上的文字開頭**（WCAG 2.5.3 Label in Name，axe `label-content-name-mismatch`）：語音操作的人照著畫面念才點得到。
+  有用 `aria-label` 找元素的測試要跟著改。
+  - ChptScheduler 事件：`標題，時段，日期，資源…`（原本日期在時段前面）。
+  - ChptSwimlane 節點：負責人直接接在名稱後面，拿掉畫面上沒有的「負責：」前綴。
+  - ChptRichTextEditor 標題按鈕：`H2 標題 2`（`title` 提示不變）。
+  - ChptDarkModeToggle simple 模式：`☀️ Light 切換為深色模式`，並補上 `title`。
+  - ChptOrgChart：展開鈕改為跟 treeitem 並列（外面多一層定位用的 div，`[data-node]` 不再帶 `left` / `top`）並對輔助科技隱藏，
+    鍵盤本來就用 ← / → 展開收合；頭像縮寫改用 CSS 產生；展開鈕名稱改為「展開，底下 N 個」。
 - **浮層開啟時的初始焦點**（ChptModal、ChptDrawer）：原本聚焦第一個可聚焦元素，通常是標題列的關閉鈕；表單對話框打開後還要再 Tab 一次。
   現在順序是：內容裡標了 `autofocus` / `data-autofocus` 的元素 → 內容與頁尾裡第一個可聚焦元素 → 標題列。
   `useOverlay` 新增 `moveFocus` 選項（開啟時移入焦點、關閉時歸還，預設跟 `trapFocus` 相同），讓非模態浮層也能移入焦點而不困住 Tab；

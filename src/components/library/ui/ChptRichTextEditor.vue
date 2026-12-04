@@ -26,7 +26,7 @@
             class="rt-btn"
             :class="{ 'is-active': tool.active?.() }"
             :tabindex="toolIndex(tool) === focusIndex ? 0 : -1"
-            :aria-label="tool.label()"
+            :aria-label="toolName(tool)"
             :title="tool.label()"
             :aria-pressed="tool.active ? !!tool.active() : undefined"
             :disabled="props.disabled || !editor || (tool.enabled ? !tool.enabled() : false)"
@@ -397,6 +397,11 @@ const toolbarItems = computed<Array<Tool | '|'>>(() =>
 )
 const buttons = computed(() => toolbarItems.value.filter((v): v is Tool => v !== '|'))
 const toolIndex = (tool: Tool) => buttons.value.indexOf(tool)
+
+// 有可見文字（H2、H3）的按鈕，無障礙名稱要以那段文字開頭：語音操作的人看到「H2」會說「按 H2」（WCAG 2.5.3）
+function toolName(tool: Tool): string {
+  return tool.text ? `${tool.text} ${tool.label()}` : tool.label()
+}
 
 function run(tool: Tool): void {
   if (!editor.value || props.disabled) return

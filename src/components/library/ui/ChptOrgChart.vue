@@ -83,46 +83,56 @@
           />
         </svg>
         <div role="tree" :aria-label="props.label || t.orgChart.label" :aria-describedby="hintId">
+          <!--
+            節點外再包一層定位用的 div：展開鈕跟 treeitem 並列而不是放在裡面，
+            否則 treeitem 的可見文字會混進展開鈕的數字，跟它的無障礙名稱對不上（WCAG 2.5.3，axe label-content-name-mismatch）
+          -->
           <div
             v-for="n in layout.nodes"
             :key="n.id"
-            :ref="(el) => setNodeEl(n.id, el as HTMLElement | null)"
-            role="treeitem"
-            :aria-level="n.entry.depth + 1"
-            :aria-setsize="setSize(n)"
-            :aria-posinset="n.entry.index + 1"
-            :aria-expanded="n.entry.childIds.length ? n.expanded : undefined"
-            :aria-selected="selectedKey === n.id"
-            :aria-label="nodeAria(n)"
-            :tabindex="n.id === tabStop ? 0 : -1"
-            class="absolute outline-none"
+            class="absolute"
             :style="{ left: `${n.x}px`, top: `${n.y}px`, width: `${props.nodeWidth}px`, height: `${props.nodeHeight}px` }"
-            :data-node="n.id"
-            @click="select(n.id)"
-            @keydown="onKey($event, n.id)"
-            @focus="onNodeFocus(n.id)"
           >
-            <slot name="node" :node="n.entry.node" :depth="n.entry.depth" :expanded="n.expanded" :selected="selectedKey === n.id" :match="matchSet.has(n.id)" :descendants="n.entry.descendants">
-              <div
-                class="flex h-full w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg border bg-surface-primary px-2.5 shadow-sm transition-shadow"
-                :class="[
-                  selectedKey === n.id ? 'border-accent ring-2 ring-accent' : currentMatch === n.id ? 'border-warning ring-2 ring-warning' : matchSet.has(n.id) ? 'border-warning' : 'border-stroke-default hover:shadow-md',
-                  focusVisible === n.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
-                ]"
-                :style="{ borderTop: `4px solid ${n.entry.node.color ?? 'rgb(var(--t-stroke-light))'}` }"
-              >
-                <img v-if="n.entry.node.avatar" :src="n.entry.node.avatar" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover" draggable="false" />
-                <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-tertiary text-xs font-semibold text-content-secondary" aria-hidden="true">{{ orgInitials(n.entry.node.label) }}</span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-semibold text-content-primary">{{ n.entry.node.label }}</span>
-                  <span v-if="n.entry.node.title" class="block truncate text-xs text-content-secondary">{{ n.entry.node.title }}</span>
-                </span>
-              </div>
-            </slot>
+            <div
+              :ref="(el) => setNodeEl(n.id, el as HTMLElement | null)"
+              role="treeitem"
+              :aria-level="n.entry.depth + 1"
+              :aria-setsize="setSize(n)"
+              :aria-posinset="n.entry.index + 1"
+              :aria-expanded="n.entry.childIds.length ? n.expanded : undefined"
+              :aria-selected="selectedKey === n.id"
+              :aria-label="nodeAria(n)"
+              :tabindex="n.id === tabStop ? 0 : -1"
+              class="h-full w-full outline-none"
+              :data-node="n.id"
+              @click="select(n.id)"
+              @keydown="onKey($event, n.id)"
+              @focus="onNodeFocus(n.id)"
+            >
+              <slot name="node" :node="n.entry.node" :depth="n.entry.depth" :expanded="n.expanded" :selected="selectedKey === n.id" :match="matchSet.has(n.id)" :descendants="n.entry.descendants">
+                <div
+                  class="flex h-full w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg border bg-surface-primary px-2.5 shadow-sm transition-shadow"
+                  :class="[
+                    selectedKey === n.id ? 'border-accent ring-2 ring-accent' : currentMatch === n.id ? 'border-warning ring-2 ring-warning' : matchSet.has(n.id) ? 'border-warning' : 'border-stroke-default hover:shadow-md',
+                    focusVisible === n.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
+                  ]"
+                  :style="{ borderTop: `4px solid ${n.entry.node.color ?? 'rgb(var(--t-stroke-light))'}` }"
+                >
+                  <img v-if="n.entry.node.avatar" :src="n.entry.node.avatar" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover" draggable="false" />
+                  <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-tertiary text-xs font-semibold text-content-secondary" aria-hidden="true" :data-initials="orgInitials(n.entry.node.label)" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold text-content-primary">{{ n.entry.node.label }}</span>{{ ' ' }}
+                    <span v-if="n.entry.node.title" class="block truncate text-xs text-content-secondary">{{ n.entry.node.title }}</span>
+                  </span>
+                </div>
+              </slot>
+            </div>
+            <!-- 鍵盤用 ← / → 展開收合（treeitem 有 aria-expanded），這顆只給滑鼠；對輔助科技隱藏，tree 底下只能有 treeitem -->
             <button
               v-if="n.entry.childIds.length"
               type="button"
               tabindex="-1"
+              aria-hidden="true"
               class="absolute z-[1] flex h-5 min-w-[20px] items-center justify-center rounded-full border border-stroke-default bg-surface-primary px-1 text-[10px] font-semibold leading-none text-content-secondary shadow-sm hover:border-stroke-focus hover:text-content-primary"
               :class="props.orientation === 'vertical' ? 'left-1/2 top-full -translate-x-1/2 -translate-y-1/2' : 'left-full top-1/2 -translate-x-1/2 -translate-y-1/2'"
               :aria-label="n.expanded ? t.orgChart.collapse : t.orgChart.expand(n.entry.descendants)"
@@ -200,6 +210,11 @@ export interface ChptOrgChartProps {
   /** 組織圖名稱（螢幕閱讀器） */
   label?: string
   emptyText?: string
+  /**
+   * 自訂節點的無障礙名稱（預設「名稱，職稱，直屬 N 個」）。用 #node slot 顯示了其他文字（例如人數）時傳這個，
+   * 讓名稱以卡片上看得到的文字開頭（WCAG 2.5.3：語音操作照著念才點得到）
+   */
+  nodeLabel?: (node: OrgNode, children: number) => string
 }
 
 const props = withDefaults(defineProps<ChptOrgChartProps>(), {
@@ -220,6 +235,7 @@ const props = withDefaults(defineProps<ChptOrgChartProps>(), {
   maxZoom: 2,
   label: '',
   emptyText: undefined,
+  nodeLabel: undefined,
 })
 
 const emit = defineEmits<{
@@ -538,6 +554,7 @@ function onKey(e: KeyboardEvent, id: string): void {
 function nodeAria(n: OrgLaidNode): string {
   const node = n.entry.node
   const s = t.value.orgChart
+  if (props.nodeLabel) return props.nodeLabel(node, n.entry.childIds.length)
   return s.nodeAria(node.label, node.title ?? '', n.entry.childIds.length)
 }
 
@@ -670,5 +687,9 @@ defineExpose({
 <style scoped>
 .tool-btn {
   @apply inline-flex h-control-sm w-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40;
+}
+/* 頭像縮寫用 CSS 產生：純裝飾，不算進節點的可見文字（節點名稱以姓名開頭，WCAG 2.5.3） */
+[data-initials]::before {
+  content: attr(data-initials);
 }
 </style>

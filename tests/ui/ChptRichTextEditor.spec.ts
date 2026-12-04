@@ -49,6 +49,9 @@ describe('ChptRichTextEditor', () => {
     expect(toolbar.attributes('aria-controls')).toBe(prose().id)
     expect(tool(w, 'bold').attributes('aria-label')).toBe('粗體')
     expect(tool(w, 'heading2').text()).toBe('H2')
+    // 有可見文字的按鈕，名稱以那段文字開頭（WCAG 2.5.3）；滑鼠提示維持完整說法
+    expect(tool(w, 'heading2').attributes('aria-label')).toBe('H2 標題 2')
+    expect(tool(w, 'heading2').attributes('title')).toBe('標題 2')
   })
 
   it('工具列套用格式並送出 HTML；按鈕以 aria-pressed 表示目前格式', async () => {
