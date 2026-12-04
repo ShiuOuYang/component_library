@@ -131,29 +131,31 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || t.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ t.sample }}</th>
-          <th scope="col">{{ t.value }}</th>
-          <th v-if="showEwma" scope="col">EWMA</th>
-          <th v-if="showEwma" scope="col">UCL / LCL</th>
-          <th v-if="showCusum" scope="col">C⁺</th>
-          <th v-if="showCusum" scope="col">C⁻</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(v, i) in series.values" :key="i">
-          <td>{{ series.labels[i] }}</td>
-          <td>{{ fmt(v) }}</td>
-          <td v-if="showEwma">{{ fmt(ew.points[i].z) }}{{ ew.points[i].signal ? ` ${t.outOfControl}` : '' }}</td>
-          <td v-if="showEwma">{{ fmt(ew.points[i].ucl) }} / {{ fmt(ew.points[i].lcl) }}</td>
-          <td v-if="showCusum">{{ fmt(cs.points[i].cPlus) }}</td>
-          <td v-if="showCusum">{{ fmt(cs.points[i].cMinus) }}{{ cs.points[i].signal ? ` ${t.outOfControl}` : '' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || t.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.sample }}</th>
+            <th scope="col">{{ t.value }}</th>
+            <th v-if="showEwma" scope="col">EWMA</th>
+            <th v-if="showEwma" scope="col">UCL / LCL</th>
+            <th v-if="showCusum" scope="col">C⁺</th>
+            <th v-if="showCusum" scope="col">C⁻</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(v, i) in series.values" :key="i">
+            <td>{{ series.labels[i] }}</td>
+            <td>{{ fmt(v) }}</td>
+            <td v-if="showEwma">{{ fmt(ew.points[i].z) }}{{ ew.points[i].signal ? ` ${t.outOfControl}` : '' }}</td>
+            <td v-if="showEwma">{{ fmt(ew.points[i].ucl) }} / {{ fmt(ew.points[i].lcl) }}</td>
+            <td v-if="showCusum">{{ fmt(cs.points[i].cPlus) }}</td>
+            <td v-if="showCusum">{{ fmt(cs.points[i].cMinus) }}{{ cs.points[i].signal ? ` ${t.outOfControl}` : '' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

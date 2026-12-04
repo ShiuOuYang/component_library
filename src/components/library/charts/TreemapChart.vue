@@ -107,25 +107,27 @@
     <p class="text-xs text-content-tertiary">{{ i18n.treemap.hint }}</p>
 
     <!-- 給螢幕閱讀器：目前這一層的資料 -->
-    <table class="sr-only">
-      <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.treemap.name }}</th>
-          <th scope="col">{{ i18n.treemap.value }}</th>
-          <th scope="col">{{ i18n.treemap.share }}</th>
-          <th v-if="props.colorBy === 'metric'" scope="col">{{ props.metricLabel || i18n.treemap.metric }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in focus.children ?? []" :key="nodeKey(c.data)">
-          <th scope="row">{{ c.data.name }}</th>
-          <td>{{ valueText(c.value ?? 0) }}</td>
-          <td>{{ shareText(c) }}</td>
-          <td v-if="props.colorBy === 'metric'">{{ metricOrDash(c) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.treemap.name }}</th>
+            <th scope="col">{{ i18n.treemap.value }}</th>
+            <th scope="col">{{ i18n.treemap.share }}</th>
+            <th v-if="props.colorBy === 'metric'" scope="col">{{ props.metricLabel || i18n.treemap.metric }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in focus.children ?? []" :key="nodeKey(c.data)">
+            <th scope="row">{{ c.data.name }}</th>
+            <td>{{ valueText(c.value ?? 0) }}</td>
+            <td>{{ shareText(c) }}</td>
+            <td v-if="props.colorBy === 'metric'">{{ metricOrDash(c) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

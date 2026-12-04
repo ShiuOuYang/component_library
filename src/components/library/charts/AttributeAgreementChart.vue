@@ -50,7 +50,7 @@
 
     <template v-if="ready">
       <!-- 摘要表 -->
-      <div class="overflow-x-auto">
+      <div class="relative overflow-x-auto">
         <table class="w-full min-w-[36rem] border-collapse text-xs" data-summary>
           <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.summary }}</caption>
           <thead>
@@ -91,7 +91,7 @@
       </div>
 
       <!-- 誤判 -->
-      <div v-if="a.hasStandard" class="overflow-x-auto">
+      <div v-if="a.hasStandard" class="relative overflow-x-auto">
         <table class="w-full border-collapse text-xs" data-misclass>
           <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.misclassification }}</caption>
           <thead>
@@ -118,7 +118,7 @@
         <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           {{ t.details }} <span class="ml-1 text-xs font-normal text-content-secondary">{{ t.detailsHint(problemParts) }}</span>
         </summary>
-        <div class="overflow-x-auto border-t border-stroke-light">
+        <div class="relative overflow-x-auto border-t border-stroke-light">
           <table class="w-full border-collapse text-xs">
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">

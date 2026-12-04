@@ -126,23 +126,25 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.bump.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.bump.colName }}</th>
-          <th v-for="(p, i) in props.periods" :key="i" scope="col">{{ p }}</th>
-          <th scope="col">{{ i18n.bump.colChange }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in byLast" :key="r.index">
-          <th scope="row">{{ r.name }}</th>
-          <td v-for="(rank, p) in r.ranks" :key="p">{{ rank === null ? i18n.bump.noData : cellText(r, p) }}</td>
-          <td>{{ r.change === null ? i18n.bump.noData : changeWords(r.change) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.bump.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.bump.colName }}</th>
+            <th v-for="(p, i) in props.periods" :key="i" scope="col">{{ p }}</th>
+            <th scope="col">{{ i18n.bump.colChange }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in byLast" :key="r.index">
+            <th scope="row">{{ r.name }}</th>
+            <td v-for="(rank, p) in r.ranks" :key="p">{{ rank === null ? i18n.bump.noData : cellText(r, p) }}</td>
+            <td>{{ r.change === null ? i18n.bump.noData : changeWords(r.change) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

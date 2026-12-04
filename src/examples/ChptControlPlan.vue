@@ -7,7 +7,7 @@
       <span class="ml-auto text-xs" :class="issues.length ? 'text-danger' : 'text-success'" data-issue-count>{{ issues.length ? t.issueCount(issues.length) : t.noIssues }}</span>
     </div>
 
-    <div class="overflow-x-auto rounded-lg border border-stroke-light">
+    <div class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table class="min-w-full border-collapse text-xs">
         <caption class="sr-only">{{ props.title || t.title }}</caption>
         <thead class="bg-surface-secondary text-left text-content-secondary">

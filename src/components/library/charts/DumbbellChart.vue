@@ -151,25 +151,27 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.dumbbell.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.dumbbell.item }}</th>
-          <th scope="col">{{ beforeName }}</th>
-          <th scope="col">{{ afterName }}</th>
-          <th scope="col">{{ i18n.dumbbell.change }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in sorted" :key="r.index">
-          <th scope="row">{{ r.label }}</th>
-          <td>{{ valueText(r.before) }}</td>
-          <td>{{ valueText(r.after) }}</td>
-          <td>{{ changeText(r) }} {{ statusText(r) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.dumbbell.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.dumbbell.item }}</th>
+            <th scope="col">{{ beforeName }}</th>
+            <th scope="col">{{ afterName }}</th>
+            <th scope="col">{{ i18n.dumbbell.change }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in sorted" :key="r.index">
+            <th scope="row">{{ r.label }}</th>
+            <td>{{ valueText(r.before) }}</td>
+            <td>{{ valueText(r.after) }}</td>
+            <td>{{ changeText(r) }} {{ statusText(r) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

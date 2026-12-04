@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="chpt-kanban flex items-start gap-3 overflow-x-auto pb-2" role="region" :aria-label="props.ariaLabel ?? t.kanban.label">
+  <div ref="root" class="chpt-kanban relative flex items-start gap-3 overflow-x-auto pb-2" role="region" :aria-label="props.ariaLabel ?? t.kanban.label">
     <section
       v-for="col in props.columns"
       :key="col.id"

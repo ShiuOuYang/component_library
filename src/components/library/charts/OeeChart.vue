@@ -69,19 +69,21 @@
         </div>
       </div>
 
-      <table class="sr-only">
-        <caption>{{ t.waterfallLabel(current.name, pct(result!.oee)) }}</caption>
-        <thead>
-          <tr><th scope="col">{{ t.item }}</th><th scope="col">{{ unitText }}</th><th scope="col">{{ t.share }}</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="s in result!.steps" :key="s.key">
-            <th scope="row">{{ stepName(s) }}{{ s.group ? ` (${t.groups[s.group]})` : '' }}</th>
-            <td>{{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}</td>
-            <td>{{ pct(s.value / (result!.planned || 1)) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="sr-only">
+        <table>
+          <caption>{{ t.waterfallLabel(current.name, pct(result!.oee)) }}</caption>
+          <thead>
+            <tr><th scope="col">{{ t.item }}</th><th scope="col">{{ unitText }}</th><th scope="col">{{ t.share }}</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in result!.steps" :key="s.key">
+              <th scope="row">{{ stepName(s) }}{{ s.group ? ` (${t.groups[s.group]})` : '' }}</th>
+              <td>{{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}</td>
+              <td>{{ pct(s.value / (result!.planned || 1)) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
 
     <!-- 多台設備比較 -->

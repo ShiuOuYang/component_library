@@ -77,18 +77,20 @@
     </div>
 
     <!-- 給螢幕閱讀器的資料表 -->
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.radar.title }}</caption>
-      <thead>
-        <tr><th scope="col">{{ i18n.radar.metric }}</th><th v-for="s in props.series" :key="s.name" scope="col">{{ s.name }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="a in props.axes" :key="a.key">
-          <th scope="row">{{ a.lowerIsBetter ? i18n.radar.lowerIsBetterLabel(a.label) : a.label }}</th>
-          <td v-for="s in props.series" :key="s.name">{{ valueText(s.values[a.key], a) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.radar.title }}</caption>
+        <thead>
+          <tr><th scope="col">{{ i18n.radar.metric }}</th><th v-for="s in props.series" :key="s.name" scope="col">{{ s.name }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in props.axes" :key="a.key">
+            <th scope="row">{{ a.lowerIsBetter ? i18n.radar.lowerIsBetterLabel(a.label) : a.label }}</th>
+            <td v-for="s in props.series" :key="s.name">{{ valueText(s.values[a.key], a) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

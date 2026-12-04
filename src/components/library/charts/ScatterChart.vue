@@ -142,25 +142,27 @@
     </div>
 
     <!-- 給螢幕閱讀器：各迴歸的統計 -->
-    <table v-if="fits.length" class="sr-only">
-      <caption>{{ i18n.scatter.statsCaption(props.title || i18n.scatter.title) }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.scatter.group }}</th>
-          <th scope="col">n</th>
-          <th scope="col">{{ i18n.scatter.equation }}</th>
-          <th scope="col">R²</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="f in fits" :key="f.key">
-          <th scope="row">{{ f.key === ALL ? i18n.scatter.all : f.key }}</th>
-          <td>{{ f.reg.n }}</td>
-          <td>{{ equation(f.reg) }}</td>
-          <td>{{ f.reg.r2.toFixed(3) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="fits.length" class="sr-only">
+      <table>
+        <caption>{{ i18n.scatter.statsCaption(props.title || i18n.scatter.title) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.scatter.group }}</th>
+            <th scope="col">n</th>
+            <th scope="col">{{ i18n.scatter.equation }}</th>
+            <th scope="col">R²</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="f in fits" :key="f.key">
+            <th scope="row">{{ f.key === ALL ? i18n.scatter.all : f.key }}</th>
+            <td>{{ f.reg.n }}</td>
+            <td>{{ equation(f.reg) }}</td>
+            <td>{{ f.reg.r2.toFixed(3) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

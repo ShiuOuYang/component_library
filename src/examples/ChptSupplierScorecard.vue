@@ -18,7 +18,7 @@
     </fieldset>
 
     <p v-if="!props.suppliers.length" class="rounded-lg border border-dashed border-stroke-default p-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="overflow-x-auto rounded-lg border border-stroke-light">
+    <div v-else class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table class="min-w-full border-collapse text-xs">
         <caption class="sr-only">{{ props.title || t.title }}</caption>
         <thead class="whitespace-nowrap bg-surface-secondary text-left text-content-secondary">

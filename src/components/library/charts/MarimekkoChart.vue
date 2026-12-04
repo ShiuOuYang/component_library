@@ -118,23 +118,25 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || t.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ t.column }}</th>
-          <th v-for="s in data.segments" :key="s" scope="col">{{ s }}</th>
-          <th scope="col">{{ t.sum }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in data.columns" :key="c.key">
-          <th scope="row">{{ c.key }}</th>
-          <td v-for="cell in c.cells" :key="cell.y">{{ t.cell(fmtValue(cell.value), fmtPct(cell.share)) }}</td>
-          <td>{{ fmtValue(c.total) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || t.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.column }}</th>
+            <th v-for="s in data.segments" :key="s" scope="col">{{ s }}</th>
+            <th scope="col">{{ t.sum }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in data.columns" :key="c.key">
+            <th scope="row">{{ c.key }}</th>
+            <td v-for="cell in c.cells" :key="cell.y">{{ t.cell(fmtValue(cell.value), fmtPct(cell.share)) }}</td>
+            <td>{{ fmtValue(c.total) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p :id="hintId" class="sr-only">{{ t.hint }}</p>
     <span class="sr-only" aria-live="polite" data-live>{{ announcement }}</span>
   </div>

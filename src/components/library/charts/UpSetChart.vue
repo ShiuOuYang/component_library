@@ -84,15 +84,17 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.upset.title }}</caption>
-      <thead>
-        <tr><th scope="col">{{ i18n.upset.colCombo }}</th><th scope="col">{{ i18n.upset.colDegree }}</th><th scope="col">{{ i18n.upset.count }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in cols" :key="c.key"><th scope="row">{{ comboName(c) }}</th><td>{{ c.degree }}</td><td>{{ fmtCount(c.count) }}</td></tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.upset.title }}</caption>
+        <thead>
+          <tr><th scope="col">{{ i18n.upset.colCombo }}</th><th scope="col">{{ i18n.upset.colDegree }}</th><th scope="col">{{ i18n.upset.count }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in cols" :key="c.key"><th scope="row">{{ comboName(c) }}</th><td>{{ c.degree }}</td><td>{{ fmtCount(c.count) }}</td></tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

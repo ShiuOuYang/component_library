@@ -37,7 +37,7 @@
     </div>
 
     <div
-      class="overflow-auto rounded-md border border-stroke-light"
+      class="relative overflow-auto rounded-md border border-stroke-light"
       :style="props.maxHeight ? { maxHeight: `${props.maxHeight}px` } : undefined"
     >
       <table class="w-full table-fixed border-collapse text-sm" :aria-label="props.label || t.diffViewer.label">

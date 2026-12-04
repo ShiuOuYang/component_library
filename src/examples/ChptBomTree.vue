@@ -65,7 +65,7 @@
     </div>
 
     <!-- 樹狀表格 -->
-    <div class="overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
+    <div class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
       <table ref="tableRef" class="w-full whitespace-nowrap" role="treegrid" :aria-label="props.title || t.bom.title">
         <thead class="sticky top-0 z-10 bg-surface-secondary text-left text-xs text-content-secondary">
           <tr>

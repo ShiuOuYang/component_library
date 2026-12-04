@@ -113,7 +113,7 @@
       </ul>
 
       <div v-if="view !== 'compare'" class="grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
           <table class="w-full border-collapse text-xs" data-routes>
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">

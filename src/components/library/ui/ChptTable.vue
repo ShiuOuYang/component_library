@@ -113,7 +113,7 @@
     -->
     <div
       ref="scroller"
-      class="w-full overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      class="relative w-full overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
       :class="{ 'overflow-y-auto': props.virtual }"
       :style="props.virtual ? { height: props.height } : undefined"
       :tabindex="scrollable ? 0 : undefined"

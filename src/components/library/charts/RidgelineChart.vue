@@ -91,21 +91,23 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.ridgeline.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.ridgeline.group }}</th>
-          <th v-for="c in tableCols" :key="c" scope="col">{{ c }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="g in ordered" :key="g.index">
-          <th scope="row">{{ g.name }}</th>
-          <td v-for="(v, k) in tableRow(g)" :key="k">{{ v }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.ridgeline.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.ridgeline.group }}</th>
+            <th v-for="c in tableCols" :key="c" scope="col">{{ c }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="g in ordered" :key="g.index">
+            <th scope="row">{{ g.name }}</th>
+            <td v-for="(v, k) in tableRow(g)" :key="k">{{ v }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

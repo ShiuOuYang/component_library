@@ -89,15 +89,17 @@
     </div>
 
     <!-- 給螢幕閱讀器的資料表：每一條流向 -->
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.sankey.title }}</caption>
-      <thead>
-        <tr><th scope="col">{{ i18n.sankey.source }}</th><th scope="col">{{ i18n.sankey.target }}</th><th scope="col">{{ i18n.sankey.value }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="l in layout.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmtValue(l.value) }}</td></tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.sankey.title }}</caption>
+        <thead>
+          <tr><th scope="col">{{ i18n.sankey.source }}</th><th scope="col">{{ i18n.sankey.target }}</th><th scope="col">{{ i18n.sankey.value }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in layout.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmtValue(l.value) }}</td></tr>
+        </tbody>
+      </table>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

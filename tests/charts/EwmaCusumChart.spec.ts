@@ -34,8 +34,8 @@ describe('EwmaCusumChart', () => {
     expect(w.findAll('[data-raw]')).toHaveLength(VALUES.length)
     expect(w.find('[data-ucl]').attributes('d')).toMatch(/^M/)
     // 報讀用表格
-    expect(w.findAll('table.sr-only tbody tr')).toHaveLength(VALUES.length)
-    expect(w.find('table.sr-only').text()).toContain('（超出界限）')
+    expect(w.findAll('.sr-only table tbody tr')).toHaveLength(VALUES.length)
+    expect(w.find('.sr-only table').text()).toContain('（超出界限）')
   })
 
   it('只顯示 EWMA / 只顯示 CUSUM、不畫原始值；沒有訊號時的摘要', () => {

@@ -18,7 +18,7 @@
     </dl>
 
     <!-- 逐時 -->
-    <div class="overflow-x-auto rounded-lg border border-stroke-light">
+    <div class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table v-if="props.slots.length" class="w-full border-collapse">
         <caption class="sr-only">{{ props.title || t.hourlyBoard.title }}</caption>
         <thead class="bg-surface-secondary text-left text-xs text-content-secondary" :class="tv ? 'text-base' : ''">

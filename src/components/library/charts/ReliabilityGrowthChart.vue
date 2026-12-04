@@ -54,7 +54,7 @@
     </svg>
 
     <!-- 區段 -->
-    <div v-if="times.length" class="overflow-x-auto">
+    <div v-if="times.length" class="relative overflow-x-auto">
       <table class="w-full text-xs tabular-nums" data-segments>
         <thead>
           <tr class="text-left text-content-secondary">

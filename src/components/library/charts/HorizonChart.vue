@@ -87,32 +87,34 @@
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>{{ props.title || i18n.horizon.title }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.horizon.colName }}</th>
-          <th scope="col">{{ i18n.horizon.colBaseline }}</th>
-          <th scope="col">{{ i18n.horizon.colMin }}</th>
-          <th scope="col">{{ i18n.horizon.colMax }}</th>
-          <th scope="col">{{ i18n.horizon.colMean }}</th>
-          <th scope="col">{{ i18n.horizon.colLast }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in ordered" :key="r.index">
-          <th scope="row">{{ r.name }}</th>
-          <td>{{ fmtValue(r.baseline, r.unit) }}</td>
-          <template v-if="r.stats">
-            <td>{{ fmtValue(r.stats.min, r.unit) }}</td>
-            <td>{{ fmtValue(r.stats.max, r.unit) }}</td>
-            <td>{{ fmtValue(r.stats.mean, r.unit) }}</td>
-            <td>{{ r.stats.last === null ? i18n.horizon.noData : fmtValue(r.stats.last, r.unit) }}</td>
-          </template>
-          <td v-else colspan="4">{{ i18n.horizon.noData }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || i18n.horizon.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.horizon.colName }}</th>
+            <th scope="col">{{ i18n.horizon.colBaseline }}</th>
+            <th scope="col">{{ i18n.horizon.colMin }}</th>
+            <th scope="col">{{ i18n.horizon.colMax }}</th>
+            <th scope="col">{{ i18n.horizon.colMean }}</th>
+            <th scope="col">{{ i18n.horizon.colLast }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in ordered" :key="r.index">
+            <th scope="row">{{ r.name }}</th>
+            <td>{{ fmtValue(r.baseline, r.unit) }}</td>
+            <template v-if="r.stats">
+              <td>{{ fmtValue(r.stats.min, r.unit) }}</td>
+              <td>{{ fmtValue(r.stats.max, r.unit) }}</td>
+              <td>{{ fmtValue(r.stats.mean, r.unit) }}</td>
+              <td>{{ r.stats.last === null ? i18n.horizon.noData : fmtValue(r.stats.last, r.unit) }}</td>
+            </template>
+            <td v-else colspan="4">{{ i18n.horizon.noData }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p :id="`${uid}-hint`" class="sr-only">{{ i18n.horizon.hint }}</p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>

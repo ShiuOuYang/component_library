@@ -44,7 +44,7 @@
         <span class="text-xs text-content-secondary">{{ comparison.changedCount ? t.auditTrail.differences(comparison.changedCount) : t.auditTrail.noDifferences }}</span>
         <ChptButton class="ml-auto" size="xs" color="secondary" is-outline icon="close" @click="compareIds = []">{{ t.auditTrail.clearCompare }}</ChptButton>
       </div>
-      <div class="overflow-x-auto">
+      <div class="relative overflow-x-auto">
         <table class="w-full border-collapse text-xs">
           <thead class="text-content-secondary">
             <tr>
@@ -72,7 +72,7 @@
     </section>
 
     <!-- 時間軸 -->
-    <div class="overflow-auto" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }" :tabindex="props.maxHeight ? 0 : undefined" :role="props.maxHeight ? 'region' : undefined" :aria-label="props.maxHeight ? props.title || t.auditTrail.title : undefined">
+    <div class="relative overflow-auto" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }" :tabindex="props.maxHeight ? 0 : undefined" :role="props.maxHeight ? 'region' : undefined" :aria-label="props.maxHeight ? props.title || t.auditTrail.title : undefined">
       <p v-if="!filtered.length" class="px-3 py-6 text-center text-content-tertiary">{{ t.auditTrail.empty }}</p>
       <section v-for="day in days" :key="day.key" class="mb-3" :aria-labelledby="`${uid}-d${day.key}`">
         <h4 :id="`${uid}-d${day.key}`" class="sticky top-0 z-[1] mb-1 bg-surface-primary py-1 text-xs font-semibold text-content-secondary">{{ dayLabel(day) }}</h4>

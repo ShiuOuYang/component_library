@@ -11,7 +11,7 @@
     <p v-if="props.fields.length < 2 || !props.data.length" class="rounded-md border border-dashed border-stroke-default p-6 text-center text-sm text-content-tertiary">
       {{ props.emptyText ?? i18n.correlation.empty }}
     </p>
-    <div v-else class="overflow-x-auto">
+    <div v-else class="relative overflow-x-auto">
       <table class="border-separate" style="border-spacing: 2px" role="grid" :aria-label="props.title || i18n.correlation.title" @keydown="onKeydown">
         <thead>
           <tr>
