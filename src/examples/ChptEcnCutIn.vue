@@ -111,7 +111,7 @@
         <tbody>
           <tr v-for="k in ROW_KEYS" :key="k" class="border-t border-stroke-light" :data-row="k">
             <th scope="row" class="sticky left-0 z-10 bg-surface-primary px-3 py-1.5 text-left font-medium text-content-primary">{{ t.rows[k] }}</th>
-            <td v-for="(r, i) in plan.rows" :key="i" class="px-2 py-1.5 text-right" :class="[i === plan.cutInIndex ? 'bg-accent-subtle' : '', cellClass(k, r[k])]">{{ r[k] ? num(r[k]) : k === 'oldLeft' ? num(0) : '' }}</td>
+            <td v-for="(r, i) in plan.rows" :key="i" class="px-2 py-1.5 text-right" :class="cellClass(k, r[k], i === plan.cutInIndex)">{{ r[k] ? num(r[k]) : k === 'oldLeft' ? num(0) : '' }}</td>
           </tr>
         </tbody>
       </table>
@@ -202,11 +202,16 @@ const num = (v: number) => new Intl.NumberFormat(i18n.value.code, { maximumFract
 const qty = (v: number) => (props.unit ? `${num(v)} ${props.unit}` : num(v))
 const money = (v: number) =>
   props.currency ? new Intl.NumberFormat(i18n.value.code, { style: 'currency', currency: props.currency, maximumFractionDigits: 0 }).format(v) : num(v)
-const cellClass = (k: string, v: number) => {
-  if (k === 'oldUsed') return v ? 'text-content-primary' : ''
-  if (k === 'newUsed') return v ? 'font-semibold text-accent' : ''
-  if (k === 'oldLeft') return 'text-content-secondary'
-  return 'text-content-primary'
+/**
+ * 切換當期的欄用 accent-subtle 底：新料數字要改用 accent-on-subtle，
+ * 否則深色模式下 accent 字在 accent-subtle 底上對比只有 4.07（axe color-contrast）
+ */
+const cellClass = (k: string, v: number, cutIn: boolean) => {
+  const bg = cutIn ? 'bg-accent-subtle' : ''
+  if (k === 'oldUsed') return [bg, v ? 'text-content-primary' : '']
+  if (k === 'newUsed') return [bg, v ? `font-semibold ${cutIn ? 'text-accent-on-subtle' : 'text-accent'}` : '']
+  if (k === 'oldLeft') return [bg, 'text-content-secondary']
+  return [bg, 'text-content-primary']
 }
 
 const announcement = ref('')

@@ -713,6 +713,10 @@
 
 ### 修正
 
+- **ChptTabs 頁籤列結構不合法**：可關閉的頁籤旁有關閉鈕，讓 `role="tablist"` 底下多了不是 tab 的按鈕（axe critical：aria-required-children），
+  螢幕閱讀器報讀頁籤數也會算錯。關閉鈕改為 `aria-hidden`（原本就不在 Tab 順序裡），頁籤本身標 `aria-keyshortcuts="Delete"` 告知可用 Delete 關閉。
+- **ChptSelect 多選標籤的移除圖示對比不足**：淺色模式下 4.34:1，改用 `content-secondary` 達到 4.5:1。
+
 - **ChptSelect 選單不跟著方向鍵捲動**：選單最高 16rem，用 ↓ 移到第 9 個之後的項目被選到了卻看不見；現在目前項目會捲進可視範圍。
   欄位在視窗底部、下方空間不夠時選單改往上開（原本被切掉或撐出捲軸）。不能搜尋時可直接打字跳到開頭相符的選項
   （同一字母重複按會輪替，WAI-ARIA select-only combobox 的行為）。
@@ -812,6 +816,9 @@
 
 ### 文件與工具
 
+- **無障礙自動掃描 `npm run a11y:scan`**：用 axe-core（WCAG 2.1 A / AA 規則）把文件站每個頁面在淺色、深色各掃一次，依規則彙整違規、
+  有 critical / serious 時以非零結束。可帶路徑片段只掃部分頁面（`npm run a11y:scan -- form`），`--json <檔案>` 輸出完整結果。
+  第一輪修掉頁籤列結構、ChptSelect 對比，以及兩個範例（ChptSerialRange 清單外包 `role="status"`、ChptEcnCutIn 深色模式切換欄文字對比）。
 - **文件站表單頁延遲載入富文字編輯器**：ChptRichTextEditor（Tiptap）改用 `defineAsyncComponent`，表單頁的程式碼從 541 kB 降到 199 kB，
   編輯器（343 kB）捲到範例時才下載；文件也補上延遲載入的寫法。
 - **補測試**（覆蓋率偏低的元件）：

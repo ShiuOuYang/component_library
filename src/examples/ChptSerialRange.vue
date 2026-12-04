@@ -11,13 +11,16 @@
     </div>
 
     <!-- 問題 -->
-    <ul v-if="issueCount" class="flex flex-col gap-1 rounded-lg border border-danger bg-danger-subtle p-3 text-xs text-danger-on-subtle" role="status" data-issues>
+    <!-- role="status" 放在外層：放在 <ul> 上會蓋掉 list 語意，<li> 變成沒有清單的孤兒（axe listitem） -->
+    <div v-if="issueCount" role="status">
+    <ul class="flex flex-col gap-1 rounded-lg border border-danger bg-danger-subtle p-3 text-xs text-danger-on-subtle" data-issues>
       <li v-for="o in check.overlaps" :key="`${o.a}-${o.b}`" data-overlap>{{ t.overlap(label(o.a), label(o.b), rangeText(byId(o.a).prefix, o.from, o.to, byId(o.a).width)) }}</li>
       <li v-for="id in check.invalid" :key="id" data-invalid>{{ t.invalid(byId(id).prefix || '—', byId(id).start, byId(id).end) }}</li>
       <li v-if="check.duplicates.length" data-duplicates>{{ t.duplicates(check.duplicates.length, preview(check.duplicates)) }}</li>
       <li v-if="check.outOfRange.length" data-out-of-range>{{ t.outOfRange(check.outOfRange.length, preview(check.outOfRange)) }}</li>
       <li v-if="check.unparsable.length" data-unparsable>{{ t.unparsable(check.unparsable.length, preview(check.unparsable)) }}</li>
     </ul>
+    </div>
 
     <p v-if="!props.allocations.length" class="rounded-lg border border-dashed border-stroke-default p-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <ul v-else class="flex flex-col gap-2">
