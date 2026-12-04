@@ -8,12 +8,26 @@
         <div class="relative flex items-center">
           <input
             type="text"
+            ref="searchInput"
             v-model="searchQuery"
             :placeholder="searchPlaceholderText"
             :aria-label="searchPlaceholderText"
-            class="w-48 h-7 px-2.5 border border-stroke-default rounded text-xs text-content-primary bg-surface-primary transition-colors shadow-inner focus:outline-none focus:border-stroke-focus focus:ring-2 focus:ring-primary-100"
+            class="w-48 h-7 pl-2.5 border border-stroke-default rounded text-xs text-content-primary bg-surface-primary transition-colors shadow-inner focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus"
+            :class="searchQuery ? 'pr-7' : 'pr-2.5'"
             @keyup.enter="performSearch"
           />
+          <!-- 清除鈕：清空後 watch 會重新搜尋（回第 1 頁並送出 search 事件） -->
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="absolute right-1 inline-flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :aria-label="t.table.clearSearch"
+            @click="clearSearch"
+          >
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">close</span>
+          </button>
+          <!-- 本地搜尋邊打邊篩：停下來後報讀符合筆數（遠端模式由父層決定何時查詢，不報讀） -->
+          <span class="sr-only" aria-live="polite">{{ searchAnnouncement }}</span>
         </div>
 
         <!-- 勾選狀態：有勾才出現，數字變動時禮貌報讀 -->
@@ -93,17 +107,25 @@
 
     <!-- 表格內容：外層放載入遮罩，內層是捲動容器（虛擬捲動時固定高度、可上下捲） -->
     <div class="relative w-full mb-0 border-t border-b border-stroke-light">
+    <!--
+      內容超出、出現捲軸時捲動區要能用鍵盤聚焦（方向鍵捲動），並且要有名稱 ——
+      手機上寬表格只能左右捲，原本鍵盤與螢幕閱讀器使用者捲不到右邊的欄位
+    -->
     <div
       ref="scroller"
-      class="w-full overflow-x-auto"
+      class="w-full overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
       :class="{ 'overflow-y-auto': props.virtual }"
       :style="props.virtual ? { height: props.height } : undefined"
+      :tabindex="scrollable ? 0 : undefined"
+      :role="scrollable ? 'region' : undefined"
+      :aria-label="scrollable ? tableLabel : undefined"
       @scroll.passive="onScroll"
     >
       <table
         ref="tableEl"
         class="w-full border-collapse text-xs whitespace-nowrap min-w-max text-content-primary"
         :class="{ 'table-fixed': props.resizable }"
+        :aria-label="props.ariaLabel"
         :aria-busy="props.loading || undefined"
         :aria-rowcount="ariaRowCount"
         :role="props.tree ? 'treegrid' : undefined"
@@ -603,6 +625,11 @@ const props = withDefaults(defineProps<{
   /** 載入中：表格蓋上半透明遮罩與 Spinner，並設 aria-busy */
   loading?: boolean
   loadingText?: string
+  /**
+   * 表格的無障礙名稱（螢幕閱讀器讀「員工清單 表格」）；也用來命名可捲動的區域。
+   * 一頁有多個表格時請給，否則只聽得到「表格」分不出是哪一個
+   */
+  ariaLabel?: string
   /** 可拖曳調整欄寬（也可 Tab 到把手用 ← → 調整，雙擊還原） */
   resizable?: boolean
   /** 每列額外的 class（例如依狀態上色） */
@@ -706,6 +733,7 @@ const props = withDefaults(defineProps<{
   treeExpandedKeys: undefined,
   defaultExpandAll: false,
   treeIndent: 16,
+  ariaLabel: undefined,
 })
 
 const config = useConfig()
@@ -1392,11 +1420,38 @@ watch(totalPages, (pages) => {
 })
 
 // 監聽搜尋查詢變化
+// ⚠️ 本地模式邊打邊篩，原本卻要按 Enter 才回第 1 頁：停在第 3 頁打字，符合的資料只剩兩頁時
+//    被拉到最後一頁、只剩一頁以上時還停在原頁，前面幾筆符合的資料看不到。現在關鍵字一變就回第 1 頁；
+//    search 事件仍只在 Enter / 清空時送出（遠端模式靠它決定何時查詢）
 watch(searchQuery, (newVal) => {
   if (!newVal) {
     performSearch()
+  } else if (!props.remote && currentPage.value !== 1) {
+    currentPage.value = 1
+    emit('update:page', 1)
   }
 })
+
+const searchInput = ref<HTMLInputElement | null>(null)
+function clearSearch(): void {
+  searchQuery.value = ''
+  searchInput.value?.focus()
+}
+
+/** 報讀符合筆數：停止輸入 500ms 後才更新，不會每打一個字就念一次 */
+const searchAnnouncement = ref('')
+let announceTimer: ReturnType<typeof setTimeout> | undefined
+watch([searchQuery, () => totalItems.value], ([query]) => {
+  clearTimeout(announceTimer)
+  if (props.remote || !query.trim()) {
+    searchAnnouncement.value = ''
+    return
+  }
+  announceTimer = setTimeout(() => {
+    searchAnnouncement.value = t.value.table.searchResults(totalItems.value)
+  }, 500)
+})
+onBeforeUnmount(() => clearTimeout(announceTimer))
 
 // ===================================================================
 // 列鍵、勾選、展開、row-click、欄寬
@@ -1800,6 +1855,24 @@ const summaryLabelIndex = computed(() => displayColumns.value.findIndex((c) => !
 // 虛擬捲動
 // ===================================================================
 const scroller = ref<HTMLElement | null>(null)
+
+/** 捲動區是否真的會捲（左右超出，或虛擬捲動固定高度） */
+const scrollable = ref(false)
+const tableLabel = computed(() => props.ariaLabel ?? t.value.table.label)
+function updateScrollable(): void {
+  const el = scroller.value
+  scrollable.value = !!el && (props.virtual || el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+}
+let scrollableObserver: ResizeObserver | null = null
+onMounted(() => {
+  updateScrollable()
+  if (typeof ResizeObserver === 'undefined' || !scroller.value) return
+  scrollableObserver = new ResizeObserver(updateScrollable)
+  scrollableObserver.observe(scroller.value)
+  if (tableEl.value) scrollableObserver.observe(tableEl.value)
+})
+onBeforeUnmount(() => scrollableObserver?.disconnect())
+watch(() => props.virtual, () => nextTick(updateScrollable))
 const thead = ref<HTMLElement | null>(null)
 const scrollTop = ref(0)
 const viewportHeight = ref(0)

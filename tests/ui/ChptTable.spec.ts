@@ -205,13 +205,16 @@ describe('ChptTable：資料更新時的頁碼', () => {
     expect(w.vm.currentPage).toBe(1)
   })
 
-  it('打字即時過濾讓頁數變少時，不會停在空白頁', async () => {
+  it('打字即時過濾時回到第 1 頁（不會停在空白頁，也不會漏看前面符合的資料）', async () => {
     const w = mountTable()
     await goTo(w, 3)
     await w.find('input[type="text"]').setValue('WO-00')
     expect(w.vm.totalPages).toBe(2)
-    expect(w.vm.currentPage).toBe(2)
+    expect(w.vm.currentPage).toBe(1)
+    expect(w.emitted('update:page')!.at(-1)).toEqual([1])
     expect(bodyRows(w).length).toBeGreaterThan(0)
+    // 還沒按 Enter：search 事件不送（遠端模式靠它決定何時查詢）
+    expect(w.emitted('search')).toBeUndefined()
   })
 
   it('搜尋與排序仍回到第 1 頁；resetPage() 讓父層換資料時從頭看', async () => {

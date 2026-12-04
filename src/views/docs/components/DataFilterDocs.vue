@@ -26,6 +26,7 @@
         :columns="tableColumns"
         :data="tableData"
         search-placeholder="輸入關鍵字搜尋..."
+        aria-label="員工清單"
         :default-page-size="5"
         pagination-position="bottom"
         pagination-label="基本表格分頁"
@@ -895,7 +896,8 @@ const filterBarSample = `<ChptFilterBar
 const tableProps = [
   { name: 'data', type: 'DataRow[]', def: '[]', desc: '資料列（每列為物件）；更新時保留目前頁碼（頁數變少時拉回最後一頁），搜尋與排序才回到第 1 頁' },
   { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式" },
-  { name: 'searchPlaceholder', type: 'string', def: "'輸入關鍵字搜尋...'", desc: '搜尋框提示' },
+  { name: 'searchPlaceholder', type: 'string', def: "'輸入關鍵字搜尋...'", desc: '搜尋框提示；本地模式邊打邊篩並回到第 1 頁，停止輸入後報讀符合筆數，有關鍵字時出現清除鈕' },
+  { name: 'ariaLabel', type: 'string', def: 'undefined', desc: '表格的無障礙名稱，也用來命名可捲動的區域（內容超出時可用 Tab 聚焦、方向鍵捲動）。一頁多個表格時請給' },
   { name: 'noDataText', type: 'string', def: "'無資料'", desc: '空資料文字' },
   { name: 'defaultPageSize', type: 'number', def: '5', desc: '每頁預設筆數' },
   { name: 'defaultSort', type: 'object', def: '{ column: null, direction: asc }', desc: '預設排序' },
@@ -931,7 +933,7 @@ const tableProps = [
 const tableEvents = [
   { name: 'update:page', params: '(page: number)', desc: '頁碼變更' },
   { name: 'update:pageSize', params: '(pageSize: number)', desc: '每頁筆數變更' },
-  { name: 'search', params: '(query: string)', desc: '搜尋文字變更' },
+  { name: 'search', params: '(query: string)', desc: '按 Enter、清空或按清除鈕時送出（打字當下不送；遠端模式在這裡查詢）' },
   { name: 'sort', params: '(info)', desc: '排序變更（多欄依點擊順序）' },
   { name: 'change', params: '({ page, pageSize, sortColumns, query, reason })', desc: '任何會影響查詢的變動（remote 模式接 API 用）' },
   { name: 'update:selectedKeys / selection-change', params: '(keys) / (keys, rows)', desc: '勾選變更；rows 含其他頁已勾的列' },
