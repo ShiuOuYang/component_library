@@ -13,9 +13,8 @@
         </g>
 
         <!-- 每一組：由上往下畫，下面的疊在上面的前面 -->
+        <template v-for="(g, i) in ordered" :key="g.index">
         <g
-          v-for="(g, i) in ordered"
-          :key="g.index"
           :ref="(el) => setRowEl(i, el as SVGGElement | null)"
           role="button"
           :tabindex="i === tabStop ? 0 : -1"
@@ -49,13 +48,29 @@
           <!-- 名稱（擋住刻度線） -->
           <text :x="M.left - 8" :y="baseline(i) - 4" text-anchor="end" font-size="12" :style="{ fill: chartTheme.text }">{{ shortLabel(g.name) }}</text>
           <text v-if="!g.stats" :x="M.left + 6" :y="baseline(i) - 4" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ i18n.ridgeline.noData }}</text>
-          <text v-if="specOut(g)" :x="chartWidth - 2" :y="baseline(i) - 4" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.danger }" data-out>
-            {{ specOut(g) }}
-          </text>
           <rect v-if="kbFocus === i" :x="1" :y="baseline(i) - rowH" :width="chartWidth - 2" :height="rowH" rx="3" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
           <!-- 滑過的感應區：這一列的高度 -->
           <rect :x="0" :y="baseline(i) - rowH" :width="chartWidth" :height="rowH" fill="transparent" />
         </g>
+        <!--
+          規格外比例放在按鈕外（aria-hidden、不攔滑鼠）：放在裡面，按鈕的可見文字會是「P-03 0.2%」，
+          跟無障礙名稱（以名稱開頭、規格外在最後）對不上（WCAG 2.5.3）；名稱裡本來就有規格外比例
+        -->
+        <text
+          v-if="specOut(g)"
+          :x="chartWidth - 2"
+          :y="baseline(i) - 4"
+          text-anchor="end"
+          font-size="11"
+          font-weight="600"
+          aria-hidden="true"
+          pointer-events="none"
+          :style="{ fill: chartTheme.danger, opacity: hover !== null && hover !== i ? 0.3 : 1 }"
+          :data-out="g.name"
+        >
+          {{ specOut(g) }}
+        </text>
+        </template>
 
         <!-- 規格線 -->
         <g aria-hidden="true">

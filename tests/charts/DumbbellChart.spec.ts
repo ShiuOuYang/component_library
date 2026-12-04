@@ -22,25 +22,29 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
   const w = mount({ render: () => (wrap ? wrap(node()) : node()) }, { attachTo: document.body })
   mounted.push(w)
   const row = (label: string) => w.find(`[data-row="${label}"]`)
+  // 數值與變化欄在按鈕旁邊的 g（aria-hidden）
+  const vals = (label: string) => w.find(`[data-row-values="${label}"]`)
   const order = () => w.findAll('[data-row]').map((r) => r.attributes('data-row'))
-  return { w, row, order, clicks, vm: () => w.findComponent(DumbbellChart).vm as unknown as { rows: () => DumbbellRow[]; summary: () => Record<string, unknown> } }
+  return { w, row, vals, order, clicks, vm: () => w.findComponent(DumbbellChart).vm as unknown as { rows: () => DumbbellRow[]; summary: () => Record<string, unknown> } }
 }
 
 describe('DumbbellChart', () => {
   it('啞鈴圖：每列兩個點、變化欄、好壞顏色與符號、缺值、圖例摘要、aria、資料表', () => {
-    const { w, row, vm } = mountIt({ title: '不良率' })
+    const { w, row, vals, vm } = mountIt({ title: '不良率' })
     expect(w.findAll('[data-row]')).toHaveLength(5)
     expect(row('印刷').find('[data-bar]').exists()).toBe(true)
-    expect(row('印刷').find('[data-change]').text()).toBe('▲−1,230')
-    expect(row('印刷').find('[data-change]').attributes('style')).toContain('success-solid')
-    expect(row('手焊').find('[data-change]').text()).toBe('▼+60')
-    expect(row('手焊').find('[data-change]').attributes('style')).toContain('danger-solid')
-    expect(row('包裝').find('[data-change]').text()).toBe('0')
+    // 按鈕裡的可見文字只剩列名，跟無障礙名稱的開頭一致（WCAG 2.5.3）
+    expect(row('印刷').text()).toBe('印刷')
+    expect(vals('印刷').find('[data-change]').text()).toBe('▲−1,230')
+    expect(vals('印刷').find('[data-change]').attributes('style')).toContain('success-solid')
+    expect(vals('手焊').find('[data-change]').text()).toBe('▼+60')
+    expect(vals('手焊').find('[data-change]').attributes('style')).toContain('danger-solid')
+    expect(vals('包裝').find('[data-change]').text()).toBe('0')
     // 缺值：只畫有的點、沒有線
     expect(row('燒錄').find('[data-bar]').exists()).toBe(false)
     expect(row('燒錄').find('[data-before]').exists()).toBe(true)
     expect(row('燒錄').find('[data-after]').exists()).toBe(false)
-    expect(row('燒錄').find('[data-change]').text()).toBe('無資料')
+    expect(vals('燒錄').find('[data-change]').text()).toBe('無資料')
     expect(row('新站').find('[data-after]').attributes('style')).toContain('purple')
     expect(w.find('[data-summary]').text()).toBe('▲改善 1▼變差 1=持平 1')
     expect(w.find('svg[role="group"]').attributes('aria-label')).toBe('不良率：5 個項目，改善 1、變差 1、持平 1')
@@ -51,8 +55,8 @@ describe('DumbbellChart', () => {
     // 高度依列數
     expect(w.find('svg[role="group"]').attributes('height')).toBe(String(22 + 22 + 5 * 28))
     // 數值：前值在遠離後值的一側
-    const vals = row('印刷').findAll('[data-value]')
-    expect(vals.map((v) => [v.text(), v.attributes('text-anchor')])).toEqual([
+    const values = vals('印刷').findAll('[data-value]')
+    expect(values.map((v) => [v.text(), v.attributes('text-anchor')])).toEqual([
       ['1,850', 'start'],
       ['620', 'end'],
     ])
@@ -64,12 +68,12 @@ describe('DumbbellChart', () => {
     expect(a.vm().rows().map((r) => r.label)).toEqual(a.order())
     const b = mountIt({ sort: 'after', sortDescending: false, showChange: 'percent', reference: 500, referenceLabel: '目標' })
     expect(b.order()).toEqual(['包裝', '新站', '印刷', '手焊', '燒錄'])
-    expect(b.row('印刷').find('[data-change]').text()).toBe('▲−66.5%')
+    expect(b.vals('印刷').find('[data-change]').text()).toBe('▲−66.5%')
     expect(b.w.find('[data-reference]').exists()).toBe(true)
     expect(b.w.text()).toContain('目標')
     // before 為 0 時百分比改顯示數值
     const zero = mountIt({ data: [{ label: 'z', before: 0, after: 5 }], showChange: 'percent', direction: 'higher' })
-    expect(zero.row('z').find('[data-change]').text()).toBe('▲+5')
+    expect(zero.vals('z').find('[data-change]').text()).toBe('▲+5')
     const c = mountIt({ showChange: 'none', showValues: false, domain: [0, 3000], reference: 700 })
     expect(c.w.find('[data-change]').exists()).toBe(false)
     expect(c.w.find('[data-value]').exists()).toBe(false)
@@ -80,9 +84,9 @@ describe('DumbbellChart', () => {
   })
 
   it('direction none：不判斷好壞、沒有摘要；includeZero；valueFormat；空資料', () => {
-    const { w, row } = mountIt({ direction: 'none', includeZero: true, valueFormat: (v: number) => `${v / 1000}k`, beforeLabel: '甲', afterLabel: '乙' })
+    const { w, row, vals } = mountIt({ direction: 'none', includeZero: true, valueFormat: (v: number) => `${v / 1000}k`, beforeLabel: '甲', afterLabel: '乙' })
     expect(w.find('[data-summary]').exists()).toBe(false)
-    expect(row('手焊').find('[data-change]').text()).toBe('+0.06k')
+    expect(vals('手焊').find('[data-change]').text()).toBe('+0.06k')
     expect(row('手焊').find('[data-after]').attributes('style')).toContain('chart-1')
     expect(w.find('[data-legend="before"]').text()).toBe('甲')
     expect(w.find('svg[role="group"]').attributes('aria-label')).toBe('啞鈴圖：5 個項目')

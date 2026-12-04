@@ -3133,7 +3133,7 @@ export const zhTW: ChptLocale = {
     levels: { capable: '充足', acceptable: '可接受', marginal: '勉強', incapable: '不足', na: '無法計算' },
     count: (n) => `${n} 項`,
     ci: (pct) => `${pct} 信賴區間`,
-    rowLabel: (label, index, value, lo, hi, level) => `${label}：${index} ${value}（${lo} ~ ${hi}），${level}`,
+    rowLabel: (label, index, value, lo, hi, level) => `${label}：${value}（${index}，${lo} ~ ${hi}），${level}`,
     rowNa: (label, level) => `${label}：${level}`,
     hint: '點選或按 Enter 查看分布；方向鍵上下移動',
     ppmExpected: (v) => `預估 ${v} PPM`,
@@ -3246,7 +3246,7 @@ export const zhTW: ChptLocale = {
     item: '項目',
     share: '占計畫時間',
     compareTitle: '設備比較（點選查看）',
-    compareRow: (name, oee, a, p, q) => `${name}：OEE ${oee}，稼動率 ${a}，性能 ${p}，良率 ${q}`,
+    compareRow: (name, oee, a, p, q) => `${name} ${oee}（OEE），稼動率 ${a}，性能 ${p}，良率 ${q}`,
   },
   gageRR: {
     verdict: { acceptable: '可接受', marginal: '有條件接受', unacceptable: '不可接受' },
@@ -3511,7 +3511,7 @@ export const zhTW: ChptLocale = {
     status: { good: '優於目標', bad: '落後目標', neutral: '接近目標', none: '無目標' },
     hint: (tol) => `差異率在 ±${tol} 內算接近目標；點節點展開或收合`,
     nodeLabel: (label, value, target, variance, status, op) =>
-      [`${label} ${value}`, target, variance ? `差異 ${variance}` : '', status, op].filter(Boolean).join('，'),
+      [`${label} ${value}`, target, variance ? `${variance}（差異）` : '', status, op].filter(Boolean).join('，'),
     ops: { '+': '由下層相加', '-': '由下層相減', '×': '由下層相乘', '÷': '由下層相除' },
     expanded: (label) => `已展開 ${label}`,
     collapsed: (label) => `已收合 ${label}`,
@@ -3671,7 +3671,7 @@ export const zhTW: ChptLocale = {
     cvAtMost: (cv) => `CV ≤ ${cv}`,
     cvAbove: (cv) => `CV > ${cv}`,
     count: (n) => `${n} 項`,
-    cellLabel: (cell, count, share, strategy) => `${cell}：${count} 項，金額占 ${share}。${strategy}`,
+    cellLabel: (cell, count, share, strategy) => `${cell}：${count} 項，${share}（金額占比）。${strategy}`,
     cellTitle: (cell, count, share) => `${cell}：${count} 項，金額占 ${share}`,
     cleared: '已取消選取',
     strategy: {

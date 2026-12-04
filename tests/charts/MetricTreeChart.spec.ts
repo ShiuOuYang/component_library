@@ -51,7 +51,7 @@ describe('MetricTreeChart', () => {
     expect(node('qty').attributes('data-status')).toBe('bad')
     expect(node('price').attributes('data-status')).toBe('neutral')
     expect(node('a').find('[data-variance]').text()).toBe('+4.0%')
-    expect(node('rev').attributes('aria-label')).toBe('營收 9,100,000，目標 9,500,000，差異 −4.2%，落後目標，由下層相乘')
+    expect(node('rev').attributes('aria-label')).toBe('營收 9,100,000，目標 9,500,000，−4.2%（差異），落後目標，由下層相乘')
     expect(node('rev').attributes('aria-level')).toBe('1')
     expect(node('a').attributes('aria-level')).toBe('3')
     expect(node('rev').attributes('aria-expanded')).toBe('true')

@@ -49,7 +49,7 @@
         >
           <rect class="cap-hit" x="0" :y="rowY(i)" :width="svgWidth" :height="ROW" :style="{ fill: r.char.id === selectedId ? role('accent') : 'transparent' }" :fill-opacity="r.char.id === selectedId ? 0.14 : 0" />
           <rect v-if="r.char.id === selectedId" x="0" :y="rowY(i)" width="3" :height="ROW" :style="{ fill: role('accent') }" aria-hidden="true" data-selected-bar />
-          <text :x="M.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(rowName(r), M.l - 12) }}</text>
+          <text :x="M.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(rowName(r), M.l - 12) }}</text>{{ ' ' }}
           <template v-if="r.value !== null">
             <line v-if="r.lo !== null" :x1="sx(r.lo)" :x2="sx(r.hi!)" :y1="rowY(i) + ROW / 2" :y2="rowY(i) + ROW / 2" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
             <path v-if="props.showOther && other(r) !== null" :d="diamond(sx(other(r)!), rowY(i) + ROW / 2)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-other />
@@ -248,7 +248,7 @@ const specText = (v: number | null | undefined) => (typeof v === 'number' && Num
 const ppm = (v: number) => d3.format(v >= 100 ? ',.0f' : '.3~g')(v)
 function rowAria(r: CapabilityRow): string {
   if (r.value === null) return t.value.rowNa(r.char.label, t.value.levels.na)
-  return t.value.rowLabel(r.char.label, indexName.value, fmt(r.value), r.lo !== null ? fmt(r.lo) : '—', r.hi !== null ? fmt(r.hi) : '—', t.value.levels[r.level])
+  return t.value.rowLabel(rowName(r), indexName.value, fmt(r.value), r.lo !== null ? fmt(r.lo) : '—', r.hi !== null ? fmt(r.hi) : '—', t.value.levels[r.level])
 }
 
 // ---- 選取與鍵盤 ----

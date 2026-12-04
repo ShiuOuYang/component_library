@@ -72,7 +72,7 @@
               :style="{ fill: chartTheme.text, opacity: nodeOpacity(n), paintOrder: 'stroke', stroke: chartTheme.surface, strokeWidth: 3, strokeLinejoin: 'round' }"
               pointer-events="none"
             >
-              {{ shortLabel(n) }}<tspan v-if="props.showValues && !narrow" :style="{ fill: chartTheme.textMuted }" font-size="11"> {{ fmtValue(n.value) }}</tspan>
+              {{ shortLabel(n) }}<tspan v-if="props.showValues && !narrow" :style="{ fill: chartTheme.textMuted }" font-size="11">{{ ` ${fmtValue(n.value)}` }}</tspan>
             </text>
           </g>
         </g>
@@ -273,7 +273,11 @@ function nodeLines(n: SankeyNode): string[] {
   return lines
 }
 const linkLines = (l: SankeyLink) => [`${l.source.label} → ${l.target.label}`, fmtValue(l.value), i18n.value.sankey.share(l.source.label, share(l))]
-const nodeLabel = (n: SankeyNode) => nodeLines(n).join(', ')
+// 節點旁有顯示數量時，名稱照畫面的順序以「名稱 數量」開頭（WCAG 2.5.3：語音操作照著念才點得到），再接流入 / 流出
+const nodeLabel = (n: SankeyNode) => {
+  const [first, ...rest] = nodeLines(n)
+  return [props.showValues && !narrow.value ? `${first} ${fmtValue(n.value)}` : first, ...rest].join(', ')
+}
 
 const tip = computed(() => {
   const a = active.value

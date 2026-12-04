@@ -37,7 +37,7 @@ describe('CapabilitySummaryChart', () => {
     expect(wrapper!.find('[data-char="d"]').attributes('data-level')).toBe('na')
     expect(wrapper!.find('[data-char="d"]').text()).toContain('無法計算')
     expect(wrapper!.find('[data-count="na"]').text()).toBe('無法計算 1 項')
-    expect(wrapper!.find('[data-char="a"]').attributes('aria-label')).toMatch(/^Bravo 長度：Cpk \d\.\d\d（\d\.\d\d ~ \d\.\d\d），充足$/)
+    expect(wrapper!.find('[data-char="a"]').attributes('aria-label')).toMatch(/^Bravo 長度：\d\.\d\d（Cpk，\d\.\d\d ~ \d\.\d\d），充足$/)
     expect(wrapper!.find('[data-char="a"] [data-other]').exists()).toBe(true)
     expect(wrapper!.findAll('[data-char][tabindex="0"]')).toHaveLength(1)
   })

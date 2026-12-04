@@ -29,9 +29,12 @@
             </g>
             <text v-if="showChangeCol" :x="chartWidth - 4" :y="M.top - 8" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ i18n.dumbbell.change }}</text>
           </g>
+          <!--
+            每列的按鈕只放列名與圖形；數值與變化欄放在緊跟著的 g（aria-hidden、不攔滑鼠，點下去落在按鈕的整列底色上）：
+            它們若在按鈕裡，可見文字會變成「錫膏印刷 1,850 620 −1,230」，跟無障礙名稱的順序對不上（WCAG 2.5.3）
+          -->
+          <template v-for="(r, i) in sorted" :key="r.index">
           <g
-            v-for="(r, i) in sorted"
-            :key="r.index"
             :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
@@ -61,6 +64,8 @@
             />
             <circle v-if="r.before !== null" :cx="x(r.before)" :cy="rowY(i)" r="5" :style="{ fill: chartTheme.surface, stroke: beforeColor, strokeWidth: 2 }" data-before />
             <circle v-if="r.after !== null" :cx="x(r.after)" :cy="rowY(i)" r="6" :style="{ fill: afterColor(r), stroke: chartTheme.surface, strokeWidth: 1.5 }" data-after />
+          </g>
+          <g aria-hidden="true" pointer-events="none" :data-row-values="r.label" :style="{ opacity: dim(i) ? 0.35 : 1 }">
             <template v-if="props.showValues">
               <text v-if="valuePos(r, 'before', i)" v-bind="valuePos(r, 'before', i)" font-size="11" :style="{ fill: chartTheme.textMuted }" data-value>{{ fmt(r.before!) }}</text>
               <text v-if="valuePos(r, 'after', i)" v-bind="valuePos(r, 'after', i)" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }" data-value>{{ fmt(r.after!) }}</text>
@@ -69,6 +74,7 @@
               {{ changeText(r) }}
             </text>
           </g>
+          </template>
           <g v-if="props.reference !== null" aria-hidden="true">
             <line :x1="x(props.reference)" :x2="x(props.reference)" :y1="M.top - 4" :y2="chartHeight - M.bottom" stroke-dasharray="4 3" :style="{ stroke: chartTheme.danger }" data-reference />
             <text :x="x(props.reference)" :y="M.top - 8" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.danger }">{{ props.referenceLabel || fmt(props.reference) }}</text>
@@ -92,9 +98,9 @@
               data-reference
             />
           </g>
+          <!-- 兩側的名稱與數值放在緊跟著的 g（aria-hidden，滑鼠照樣可點），理由同上 -->
+          <template v-for="(r, i) in sorted" :key="r.index">
           <g
-            v-for="(r, i) in sorted"
-            :key="r.index"
             :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
@@ -122,6 +128,8 @@
             <line v-if="r.before !== null && r.after !== null" :x1="slopeX0" :x2="slopeX1" :y1="y(r.before)" :y2="y(r.after)" stroke-width="12" stroke="transparent" />
             <circle v-if="r.before !== null" :cx="slopeX0" :cy="y(r.before)" r="4" :style="{ fill: chartTheme.surface, stroke: beforeColor, strokeWidth: 2 }" data-before />
             <circle v-if="r.after !== null" :cx="slopeX1" :cy="y(r.after)" r="5" :style="{ fill: afterColor(r) }" data-after />
+          </g>
+          <g aria-hidden="true" class="cursor-pointer" :data-row-values="r.label" :style="{ opacity: dim(i) ? 0.2 : 1 }" @mouseenter="hover = i" @click="emitClick(r)">
             <text v-if="r.before !== null" :x="slopeX0 - 8" :y="slopeLabels.left[i]" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }">
               {{ shortLabel(r.label) }} <tspan v-if="props.showValues" :style="{ fill: chartTheme.textMuted }">{{ fmt(r.before) }}</tspan>
             </text>
@@ -129,6 +137,7 @@
               <tspan v-if="props.showValues" font-weight="600">{{ fmt(r.after) }}</tspan> {{ shortLabel(r.label) }}
             </text>
           </g>
+          </template>
         </template>
       </svg>
 

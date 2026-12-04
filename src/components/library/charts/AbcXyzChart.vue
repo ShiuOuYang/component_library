@@ -57,9 +57,10 @@
             :fill-opacity="current && current !== c.abc + c.xyz ? 0.08 : 0.22"
             :stroke-width="current === c.abc + c.xyz ? 2.5 : 1"
           />
+          <!-- 文字之間留空白：格子的名稱要以「AX 10 項 37%」開頭（WCAG 2.5.3），沒有空白會黏成「AX10」 -->
           <g pointer-events="none" aria-hidden="true">
-            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 30" text-anchor="middle" font-size="15" font-weight="700" :style="{ fill: chartTheme.text }">{{ c.abc }}{{ c.xyz }}</text>
-            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 49" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.count(num(c.count)) }}</text>
+            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 30" text-anchor="middle" font-size="15" font-weight="700" :style="{ fill: chartTheme.text }">{{ c.abc }}{{ c.xyz }}</text>{{ ' ' }}
+            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 49" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.count(num(c.count)) }}</text>{{ ' ' }}
             <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 65" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }" data-cell-share>{{ pct(c.share) }}</text>
           </g>
         </g>
