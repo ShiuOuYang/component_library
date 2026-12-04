@@ -112,6 +112,11 @@
         <strong>注意：</strong>window 模式需要唯一 <code>id</code>（供 z-index 與最小化管理）；最小化需在頁面安裝
         <code><ChptModalDock /></code> 才會顯示口袋列。
       </p>
+      <p class="text-sm text-content-secondary mt-3">
+        <strong>焦點：</strong>開啟時聚焦內容（或頁尾）裡第一個可操作的元素，不是標題列的關閉鈕；要指定別的元素就在它上面加 <code>autofocus</code>。
+        dialog 與有遮罩的 window 會把 Tab 困在視窗內；遮罩為 0 的 window 是非模態，焦點移進去但可以 Tab 出來。關閉後焦點回到觸發鈕。
+        巢狀開啟時 Escape 只關最上層。
+      </p>
     </section>
 
     <!-- ============ ChptDrawer ============ -->
@@ -128,6 +133,10 @@
       </p>
       <p class="text-sm text-content-secondary mb-4">
         <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDrawer } from '@/components/library'</code>
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <strong>注意：</strong>抽屜是對話框（role=dialog、aria-modal）：焦點困在面板內、Escape 關閉、關閉後焦點回到觸發鈕。
+        開啟時聚焦內容裡第一個可操作的元素；要指定別的元素就在它上面加 <code>autofocus</code>。<code>size</code> 超過視窗時以視窗為上限。
       </p>
 
       <div class="mt-2">
@@ -758,7 +767,7 @@ const modalWindowProps = [
   { name: 'x / y', type: 'number|null', def: 'null', desc: '初始位置（px）' },
   { name: 'minWidth / minHeight', type: 'number', def: '300 / 200', desc: '縮放最小限制' },
   { name: 'defaultMaximized', type: 'boolean', def: 'false', desc: '開啟即最大化' },
-  { name: 'headerBgColor', type: 'string', def: 'from-primary-50 to-primary-100', desc: '標題列漸層 class' },
+  { name: 'headerBgColor', type: 'string', def: 'from-accent-subtle to-surface-secondary', desc: '標題列漸層 class（用主題色，深色模式才看得到標題）' },
   { name: 'headerTextColor', type: 'string', def: 'text-content-primary', desc: '標題文字 class' },
   { name: 'borderClass / roundedClass / shadowClass', type: 'string', def: '…', desc: '外框／圓角／陰影 class' },
   { name: 'contentPadding / footerBgColor', type: 'string', def: 'p-4 / bg-surface-secondary', desc: '內容留白／底部底色 class' },

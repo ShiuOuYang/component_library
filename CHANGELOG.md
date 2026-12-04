@@ -676,6 +676,10 @@
 
 ### 變更
 
+- **浮層開啟時的初始焦點**（ChptModal、ChptDrawer）：原本聚焦第一個可聚焦元素，通常是標題列的關閉鈕；表單對話框打開後還要再 Tab 一次。
+  現在順序是：內容裡標了 `autofocus` / `data-autofocus` 的元素 → 內容與頁尾裡第一個可聚焦元素 → 標題列。
+  `useOverlay` 新增 `moveFocus` 選項（開啟時移入焦點、關閉時歸還，預設跟 `trapFocus` 相同），讓非模態浮層也能移入焦點而不困住 Tab；
+  內容或頁尾容器加上 `data-overlay-body` 即參與初始焦點判斷。關閉時若焦點已在浮層外（使用者點了別處），不再把焦點搶回觸發鈕。
 - **元件 id 改用 `useId()`**：ChptRadio（沒給 `name` 時的群組名稱）、GanttChart、EnterpriseHeatmap、DualAxisComboChart、EnterprisePareto
   原本用 `Math.random()` 產生 id，SSR 時伺服器與用戶端算出不同的值，造成 hydration 不一致、clip-path / 漸層參照錯位。
   `useId()` 在同一個 app 內唯一；同一頁掛多個 Vue app 時，請設定 `app.config.idPrefix` 區分。
@@ -707,6 +711,12 @@
 
 ### 修正
 
+- **ChptDrawer 進出場動畫、手機尺寸**：位移 class 原本放在 enter-active-class，整段動畫期間面板都停在畫面外、結束時才瞬間跳進來；
+  離場時外層直接移除，滑出動畫根本沒跑。現在進場會滑入、關閉會滑出（滑出期間外層不擋點擊），偏好減少動態時不做動畫；
+  `size` 超過視窗時以視窗為上限（原本 360 寬的手機開 380 的抽屜，左邊被切掉 20px）。
+- **ChptModal window 模式的焦點**：原本開啟後焦點留在觸發鈕上，鍵盤使用者要 Tab 過整頁才進得去；有遮罩時 `aria-modal="true"`
+  卻沒有焦點陷阱。現在一律把焦點移進視窗、關閉後還回去；有遮罩（`backdropOpacity > 0`）時 Tab 困在視窗內，遮罩為 0 的非模態多視窗不困住。
+- **ChptModal window 標題列深色模式看不到標題**：`headerBgColor` 預設由固定的 primary-50 / 100 漸層改為 `from-accent-subtle to-surface-secondary`。
 - **ChptRadio 鍵盤焦點看不到、群組語意與錯誤關聯**：輸入框本身透明、外圈又沒有焦點樣式，用鍵盤操作時看不出焦點在哪；
   現在焦點畫在外圈。群組加上 `role="radiogroup"` 與新的 `ariaLabel` prop，錯誤訊息以 `aria-describedby` 關聯（並加 `aria-invalid`），
   錯誤色改用主題的 `danger`（原本固定的 `danger-400` 深色模式不翻轉）。新增 `change(value, item)` 事件；`ChptRadioItem`、`ChptRadioProps` 型別改為對外匯出。

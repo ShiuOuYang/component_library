@@ -19,6 +19,10 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
  * 4. **背景捲動鎖**
  *    以引用計數處理巢狀浮層，最後一個關閉時才還原，並補上捲軸寬度避免版面跳動。
  *
+ * 初始焦點的順序：內容裡標了 autofocus / data-autofocus 的元素 → options.initialFocus →
+ * 標了 data-overlay-body 的區塊（內容、頁尾）裡第一個可聚焦元素 → 整個浮層第一個可聚焦元素 → 浮層本身。
+ * 有 data-overlay-body 時，表單對話框會直接聚焦第一個欄位，而不是標題列的關閉鈕。
+ *
  * 用法：
  * ```ts
  * const panelRef = useTemplateRef<HTMLElement>('panel')
@@ -36,8 +40,13 @@ export interface UseOverlayOptions {
   closeOnEscape?: () => boolean
   /** 是否鎖住背景捲動 */
   lockScroll?: boolean
-  /** 是否啟用焦點陷阱與焦點歸還 */
+  /** Tab / Shift+Tab 是否困在浮層內 */
   trapFocus?: boolean
+  /**
+   * 開啟時把焦點移進浮層、關閉時還回觸發元素。
+   * 預設跟 trapFocus 相同；非模態的浮層（例如沒有遮罩的工作視窗）設 true + trapFocus: false
+   */
+  moveFocus?: boolean
   /** 開啟後要自動聚焦的元素；未提供則聚焦浮層內第一個可聚焦元素 */
   initialFocus?: () => HTMLElement | null | undefined
 }
@@ -103,6 +112,20 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) =>
     isVisible(el, container)
   )
+}
+
+/** 開啟時要聚焦的元素（順序見檔頭說明） */
+function initialTarget(container: HTMLElement | null | undefined, options: UseOverlayOptions): HTMLElement | null | undefined {
+  if (!container) return container
+  const auto = container.querySelector<HTMLElement>('[autofocus], [data-autofocus]')
+  if (auto && isVisible(auto, container)) return auto
+  const custom = options.initialFocus?.()
+  if (custom) return custom
+  for (const region of container.querySelectorAll<HTMLElement>('[data-overlay-body]')) {
+    const first = getFocusable(region)[0]
+    if (first) return first
+  }
+  return getFocusable(container)[0] ?? container
 }
 
 function lockScroll(): void {
@@ -191,6 +214,7 @@ export function useOverlay(
   const entry: OverlayEntry = { id: ++idCounter, options, container }
   const isActive = ref(false)
   let previouslyFocused: HTMLElement | null = null
+  const moveFocus = () => options.moveFocus ?? options.trapFocus !== false
 
   function activate(): void {
     if (!isBrowser || isActive.value) return
@@ -201,16 +225,10 @@ export function useOverlay(
 
     if (options.lockScroll !== false) lockScroll()
 
-    if (options.trapFocus !== false) {
+    if (moveFocus()) {
       previouslyFocused = document.activeElement as HTMLElement | null
       // 等浮層內容實際掛上 DOM 之後再聚焦
-      nextTick(() => {
-        const target =
-          options.initialFocus?.() ??
-          (container.value ? getFocusable(container.value)[0] : null) ??
-          container.value
-        target?.focus?.()
-      })
+      nextTick(() => initialTarget(container.value, options)?.focus?.())
     }
   }
 
@@ -224,7 +242,10 @@ export function useOverlay(
 
     if (options.lockScroll !== false) unlockScroll()
 
-    if (options.trapFocus !== false && previouslyFocused?.isConnected) {
+    // 焦點還在浮層裡（或掉到 body）才還回去：使用者若已經點到別處，不要把焦點搶回來
+    const active = document.activeElement
+    const stillInside = !active || active === document.body || !!container.value?.contains(active)
+    if (moveFocus() && previouslyFocused?.isConnected && stillInside) {
       previouslyFocused.focus()
     }
     previouslyFocused = null
