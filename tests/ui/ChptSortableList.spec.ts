@@ -309,8 +309,8 @@ describe('ChptSortableList', () => {
     const { w } = mountIt({ maxDepth: 2 }, { items: nested() })
     const vm = w.findComponent(ChptSortableList).vm as unknown as { toggle: (id: string) => void; expandAll: () => void; collapseAll: () => void; isDescendant: (a: string, b: string) => boolean }
     vm.collapseAll()
-    await settle()
-    expect(w.findAll('li')).toHaveLength(3)
+    // 收合的列要等 TransitionGroup 離場結束才移除；全套測試並行時可能超過 settle() 的 50ms，改成等到條件成立
+    await vi.waitFor(() => expect(w.findAll('li')).toHaveLength(3))
     vm.expandAll()
     await nextTick()
     expect(w.findAll('li')).toHaveLength(4)
