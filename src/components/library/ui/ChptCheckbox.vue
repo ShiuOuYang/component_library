@@ -1,5 +1,10 @@
 <template>
-  <div class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="props.errors?.length ? errorId : undefined">
+  <div>
+  <!--
+    單一根節點（註解要放在裡面，放外面也算一個根節點）：原本群組、上限提示、錯誤訊息是三個並列的根節點，
+    使用端加的 class / style / data-* 沒有地方掛，會被丟掉並印出警告（例如 <ChptCheckbox class="mt-2"> 沒有效果）
+  -->
+  <div class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="describedBy">
     <!-- 全選：部分勾選時是半選（indeterminate） -->
     <label v-if="props.checkAll && props.items.length" class="flex items-center gap-2 cursor-pointer font-medium" :class="[props.labelSize, props.labelColor]" data-check-all>
       <span class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1" :class="boxClass(allState !== 'none')" :style="boxStyle">
@@ -36,7 +41,8 @@
           :value="item.value"
           v-model="innerModelValue"
           :disabled="isLocked(item)"
-          @change="emit('click', item)"
+          :aria-invalid="props.errors?.length ? 'true' : undefined"
+          @change="onItemChange($event, item)"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
         />
@@ -61,10 +67,12 @@
     </label>
   </div>
 
-  <p v-if="limitHint" class="mt-1 text-xs text-content-tertiary" data-limit-hint>{{ limitHint }}</p>
+  <!-- 上限提示：關聯到群組，出現時禮貌報讀（勾到上限的那一刻，其餘選項為什麼突然不能勾） -->
+  <p :id="hintId" class="text-xs text-content-tertiary empty:hidden" :class="limitHint ? 'mt-1' : ''" aria-live="polite" data-limit-hint>{{ limitHint }}</p>
   <div v-if="props.errors?.length" :id="errorId" class="flex items-center ml-2 mt-1">
     <ChptIcon class="mr-1" :size="20" weight="300" grade="-25" color="danger">info</ChptIcon>
     <p class="text-danger text-sm">{{ props.errors[0] }}</p>
+  </div>
   </div>
 </template>
 
@@ -147,12 +155,26 @@ const props = withDefaults(defineProps<ChptCheckboxProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Array<string | number | boolean>): void
+  /** 使用者勾選 / 取消某個選項 */
   (e: 'click', item: ChptCheckboxItem): void
+  /** 使用者勾選 / 取消某個選項後的值（程式改 v-model 不會觸發；全選也會觸發，item 為 null） */
+  (e: 'change', value: Array<string | number | boolean>, item: ChptCheckboxItem | null): void
 }>()
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.checkbox)
-const errorId = `${useId()}-error`
+const uid = useId()
+const errorId = `${uid}-error`
+const hintId = `${uid}-hint`
+/** 群組的描述：上限提示與錯誤訊息 */
+const describedBy = computed(() => [limitHint.value ? hintId : '', props.errors?.length ? errorId : ''].filter(Boolean).join(' ') || undefined)
+
+function onItemChange(event: Event, item: ChptCheckboxItem): void {
+  const checked = (event.target as HTMLInputElement).checked
+  const next = checked ? [...props.modelValue.filter((v) => v !== item.value), item.value] : props.modelValue.filter((v) => v !== item.value)
+  emit('click', item)
+  emit('change', next, item)
+}
 const allInput = ref<HTMLInputElement | null>(null)
 
 /** v-model 雙向綁定 */
@@ -213,10 +235,13 @@ function toggleAll() {
     // 全部取消（但保留 min 個）
     const next = props.min > 0 ? [...keep, ...togglable.value.filter(isChecked).slice(0, Math.max(0, props.min - keep.length)).map((i) => i.value)] : keep
     emit('update:modelValue', next)
+    emit('change', next, null)
   } else {
     let add = togglable.value.map((i) => i.value)
     if (props.max > 0) add = add.slice(0, Math.max(0, props.max - keep.length))
-    emit('update:modelValue', [...keep, ...add])
+    const next = [...keep, ...add]
+    emit('update:modelValue', next)
+    emit('change', next, null)
   }
 }
 
