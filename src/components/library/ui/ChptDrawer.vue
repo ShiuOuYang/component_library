@@ -1,37 +1,47 @@
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition-opacity duration-200"
-      enter-from-class="opacity-0"
-      leave-active-class="transition-opacity duration-150"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="modelValue"
-        class="fixed inset-0 z-50"
+    <!--
+      外層在面板滑出動畫結束後才移除（rendered），遮罩與面板各自有進出場動畫。
+      ⚠️ 原本把位移 class 放在 enter-active-class：整段動畫期間面板都停在畫面外，結束時才瞬間跳進來；
+         離場時外層的 v-if 直接拿掉整塊，面板的滑出動畫根本沒機會跑。
+    -->
+    <!-- 滑出動畫期間不擋住背後的點擊 -->
+    <div v-if="rendered" class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
+      <!-- 遮罩 -->
+      <Transition
+        appear
+        enter-active-class="transition-opacity duration-200"
+        enter-from-class="opacity-0"
+        leave-active-class="transition-opacity duration-200"
+        leave-to-class="opacity-0"
       >
-        <!-- 遮罩 -->
         <div
+          v-if="modelValue"
           class="absolute inset-0"
           aria-hidden="true"
           :style="{ backgroundColor: `rgba(0,0,0,${props.backdropOpacity})` }"
           @click="handleBackdrop"
         />
+      </Transition>
 
-        <!-- 抽屜 -->
-        <Transition
-          appear
-          :enter-active-class="`transition-all duration-300 ${enterClass}`"
-          :leave-active-class="`transition-all duration-200 ${leaveClass}`"
-        >
-          <div
-            ref="panel"
+      <!-- 抽屜 -->
+      <Transition
+        appear
+        enter-active-class="transition-transform duration-300 ease-out motion-reduce:transition-none"
+        :enter-from-class="offscreenClass"
+        leave-active-class="transition-transform duration-200 ease-in motion-reduce:transition-none"
+        :leave-to-class="offscreenClass"
+        @after-leave="rendered = false"
+      >
+        <div
+          v-if="modelValue"
+          ref="panel"
             role="dialog"
             aria-modal="true"
             :aria-label="props.title ? undefined : (props.ariaLabel ?? t.drawer.label)"
             :aria-labelledby="props.title ? titleId : undefined"
             tabindex="-1"
-            class="absolute bg-surface-primary shadow-2xl flex flex-col focus:outline-none"
+            class="absolute bg-surface-primary shadow-2xl flex flex-col max-w-full max-h-full focus:outline-none"
             :class="[panelClasses]"
             :style="panelStyle"
           >
@@ -51,22 +61,21 @@
               </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto px-5 py-4">
+            <div class="flex-1 overflow-y-auto px-5 py-4" data-overlay-body>
               <slot />
             </div>
 
-            <div v-if="$slots.footer" class="px-5 py-3 border-t border-stroke-light bg-surface-secondary">
+            <div v-if="$slots.footer" class="px-5 py-3 border-t border-stroke-light bg-surface-secondary" data-overlay-body>
               <slot name="footer" />
             </div>
           </div>
         </Transition>
-      </div>
-    </Transition>
+    </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
@@ -81,6 +90,8 @@ import { useLocale } from '../shared/config'
  * - 完整 Props / Emits 型別定義
  * - 無障礙：role="dialog"、焦點陷阱與歸還、背景捲動鎖、Escape 關閉
  *   （原本這三件事一件都沒有，鍵盤使用者打開後 Tab 會直接跑到背後的頁面）
+ * - 開啟時聚焦內容裡第一個可操作的元素（標題列的關閉鈕排最後）；內容裡可用 autofocus 指定
+ * - size 超過視窗時以視窗為上限（手機上不會被切掉）；偏好減少動態時不做滑動動畫
  */
 
 type DrawerPlacement = 'left' | 'right' | 'top' | 'bottom'
@@ -146,8 +157,8 @@ const panelStyle = computed(() => {
   return { height: size }
 })
 
-/** Transition 進場 class */
-const enterClass = computed(() => {
+/** 面板在畫面外的位置（進場起點 / 離場終點） */
+const offscreenClass = computed(() => {
   const map: Record<DrawerPlacement, string> = {
     left: '-translate-x-full',
     right: 'translate-x-full',
@@ -157,8 +168,14 @@ const enterClass = computed(() => {
   return map[props.placement]
 })
 
-/** Transition 出場 class */
-const leaveClass = enterClass
+/** 外層是否還在 DOM：開啟時立刻放上，關閉時等面板滑出動畫結束才拿掉 */
+const rendered = ref(props.modelValue)
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) rendered.value = true
+  }
+)
 
 function handleClose(): void {
   emit('update:modelValue', false)

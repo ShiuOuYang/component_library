@@ -35,7 +35,7 @@
             :aria-label="props.title ? undefined : (props.ariaLabel ?? t.modal.label)"
             :aria-labelledby="props.title ? titleId : undefined"
             tabindex="-1"
-            class="relative bg-surface-primary rounded-xl shadow-2xl flex flex-col max-h-[85vh] focus:outline-none"
+            class="relative bg-surface-primary rounded-xl shadow-2xl flex flex-col max-h-[85vh] max-w-full focus:outline-none"
             :style="dialogBoxStyle"
           >
             <div
@@ -54,11 +54,11 @@
               </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto px-5 py-4" :style="dialogBodyStyle">
+            <div class="flex-1 overflow-y-auto px-5 py-4" :style="dialogBodyStyle" data-overlay-body>
               <slot />
             </div>
 
-            <div v-if="$slots.footer" class="px-5 py-3 border-t border-stroke-light bg-surface-secondary rounded-b-xl">
+            <div v-if="$slots.footer" class="px-5 py-3 border-t border-stroke-light bg-surface-secondary rounded-b-xl" data-overlay-body>
               <slot name="footer" />
             </div>
           </div>
@@ -163,12 +163,13 @@
           </div>
 
           <div v-show="!isMinimized" class="relative" :style="windowContentStyle">
-            <div class="max-h-full overflow-auto" :class="contentPadding">
+            <div class="max-h-full overflow-auto" :class="contentPadding" data-overlay-body>
               <slot></slot>
             </div>
             <div
               v-if="hasFooterSlot"
               class="px-4 py-3 border-t border-stroke-light"
+              data-overlay-body
               :class="footerBgColor"
             >
               <slot name="footer"></slot>
@@ -305,7 +306,8 @@ const props = withDefaults(defineProps<ChptModalProps>(), {
   maxWidth: undefined,
   maxHeight: undefined,
   defaultMaximized: false,
-  headerBgColor: 'from-primary-50 to-primary-100',
+  // 原本是固定色階的淺藍漸層：深色模式下標題（跟著主題變白）在淺藍底上幾乎看不見
+  headerBgColor: 'from-accent-subtle to-surface-secondary',
   headerTextColor: 'text-content-primary',
   borderClass: 'border border-stroke-default',
   roundedClass: 'rounded-lg',
@@ -559,9 +561,15 @@ useOverlay(
   {
     onEscape: () => handleClose(),
     closeOnEscape: () => props.closable,
-    // window 模式是非模態的多視窗（背景仍可操作），不鎖捲動也不困住焦點
     lockScroll: props.mode === 'dialog',
-    trapFocus: props.mode === 'dialog',
+    /**
+     * window 模式：有遮罩（backdropOpacity > 0）時背景點不到、aria-modal 也是 true，焦點要困在視窗裡；
+     * 遮罩為 0 時是非模態多視窗，不困住焦點。
+     * 兩種都在開啟時把焦點移進視窗、關閉時還回去 —— 原本 window 模式完全不動焦點，
+     * 鍵盤使用者打開視窗後焦點還停在觸發鈕上，要 Tab 過整頁才進得去。
+     */
+    trapFocus: props.mode === 'dialog' || props.backdropOpacity > 0,
+    moveFocus: true,
   }
 )
 function handleBringToFront(): void {
