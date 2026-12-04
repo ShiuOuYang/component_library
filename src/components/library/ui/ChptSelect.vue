@@ -60,7 +60,7 @@
               v-if="!props.disabled"
               type="button"
               tabindex="-1"
-              class="inline-flex rounded text-content-tertiary hover:text-content-primary"
+              class="inline-flex rounded text-content-secondary hover:text-content-primary"
               :aria-label="t.removeTag(labelOf(v))"
               data-remove-tag
               @mousedown.prevent.stop

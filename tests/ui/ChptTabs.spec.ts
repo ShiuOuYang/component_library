@@ -79,6 +79,10 @@ describe('ChptTabs', () => {
     // 「紀錄」設了 closable: false
     expect(w!.findAll('[data-close-tab]')).toHaveLength(3)
     expect(w!.find('[data-close-tab]').attributes('aria-label')).toBe('關閉 概況')
+    // tablist 底下只能有 tab：關閉鈕對輔助科技隱藏，改由 tab 宣告 Delete 快捷鍵
+    expect(w!.find('[data-close-tab]').attributes('aria-hidden')).toBe('true')
+    expect(tabs()[0].attributes('aria-keyshortcuts')).toBe('Delete')
+    expect(tabs()[2].attributes('aria-keyshortcuts')).toBeUndefined()
     await w!.findAll('[data-close-tab]')[2].trigger('click')
     expect(inner().emitted('close')![0]).toEqual([3, expect.objectContaining({ label: '附件' })])
     ;(tabs()[0].element as HTMLElement).focus()

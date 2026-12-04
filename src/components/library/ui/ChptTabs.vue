@@ -28,6 +28,7 @@
             :aria-selected="isActive(index)"
             :aria-controls="panelId(index)"
             :tabindex="index === focusIndex ? 0 : -1"
+            :aria-keyshortcuts="isClosable(tab) ? 'Delete' : undefined"
             :disabled="isDisabled(tab)"
             @click="select(index, tab)"
             @focus="focusIndex = index"
@@ -46,11 +47,16 @@
               :class="isActive(index) ? 'bg-accent-solid' : 'bg-transparent'"
             />
           </button>
-          <!-- 關閉鈕：不放在 tab 按鈕裡（按鈕不能巢狀）；鍵盤用 Delete 關閉 -->
+          <!--
+            關閉鈕：不放在 tab 按鈕裡（按鈕不能巢狀）；鍵盤用 Delete 關閉（tab 上標了 aria-keyshortcuts）。
+            對輔助科技隱藏：tablist 底下只能有 tab，多一個按鈕會讓結構不合法（axe aria-required-children），
+            螢幕閱讀器也會把它念成清單裡的一員
+          -->
           <button
             v-if="isClosable(tab)"
             type="button"
             tabindex="-1"
+            aria-hidden="true"
             class="absolute right-1.5 inline-flex size-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary"
             :aria-label="t.close(tab.label)"
             data-close-tab

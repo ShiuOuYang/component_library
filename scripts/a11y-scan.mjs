@@ -25,7 +25,7 @@ const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8')
 const args = process.argv.slice(2)
 const jsonIdx = args.indexOf('--json')
 const jsonOut = jsonIdx >= 0 ? args[jsonIdx + 1] : null
-const filter = args.filter((a, i) => !a.startsWith('--') && i !== jsonIdx + 1)[0] ?? ''
+const filter = args.filter((a, i) => !a.startsWith('--') && (jsonIdx < 0 || i !== jsonIdx + 1))[0] ?? ''
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 const SEVERE = new Set(['critical', 'serious'])
 
