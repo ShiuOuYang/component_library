@@ -58,6 +58,9 @@
 - **ChptSlider `range` 區間模式**：兩個把手選一段範圍（溫度上下限、價格區間），v-model 是 `[下限, 上限]`。
   兩個原生 range 疊在同一條軌道上，各自有鍵盤操作與 aria 名稱（「標籤 最小值／最大值」）；把手不會交叉，
   `minGap` 限制兩者至少相差多少；點軌道時移動比較近的把手。顯示值與 aria-valuetext 都套用 `formatter`。
+- **ChptSelect `virtual` 虛擬捲動**：上千筆選項時清單只渲染看得到的列（5,000 筆約渲染 14 列），每列固定高度 `itemHeight`
+  （預設 32，有 description 時 48）。方向鍵、Home / End、打字跳選項、搜尋、分組、多選都照常；目前項目一定在畫面上，
+  `aria-activedescendant` 指得到元素，選項帶 `aria-setsize` / `aria-posinset` 讓螢幕閱讀器知道總數與位置。
 - **ChptOrgChart `nodeLabel`**：自訂節點的無障礙名稱 `(node, children) => string`。用 `#node` slot 在卡片上多顯示了文字（例如人數）時傳這個，
   讓名稱以卡片上看得到的文字開頭。
 - **ChptTable `ariaLabel`、搜尋清除鈕與筆數報讀**：`ariaLabel` 給表格命名（一頁多個表格時螢幕閱讀器才分得出來），也用來命名捲動區；
