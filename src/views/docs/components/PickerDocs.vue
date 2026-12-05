@@ -255,8 +255,19 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { reactive } from 'vue'
-import { ChptAutocomplete, ChptCascader, ChptTransfer, ChptColorPicker, ChptRate, ChptCalendar, ChptTimePicker, ChptTreeSelect, ChptCodeBlock, ChptInputTag } from '@/components/library'
+import { ChptAutocomplete, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptCascader = lazyDemo(() => import('@/components/library/ui/ChptCascader.vue'))
+const ChptTransfer = lazyDemo(() => import('@/components/library/ui/ChptTransfer.vue'))
+const ChptColorPicker = lazyDemo(() => import('@/components/library/ui/ChptColorPicker.vue'))
+const ChptRate = lazyDemo(() => import('@/components/library/ui/ChptRate.vue'))
+const ChptCalendar = lazyDemo(() => import('@/components/library/ui/ChptCalendar.vue'))
+const ChptTimePicker = lazyDemo(() => import('@/components/library/ui/ChptTimePicker.vue'))
+const ChptTreeSelect = lazyDemo(() => import('@/components/library/ui/ChptTreeSelect.vue'))
+const ChptInputTag = lazyDemo(() => import('@/components/library/ui/ChptInputTag.vue'))
 
 const state = reactive({
   serials: ['SN-880001', 'SN-880002'],

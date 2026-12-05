@@ -812,10 +812,30 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
+import { lazyDemo } from './docLazy.js'
 import { computed, ref } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptKanban, ChptTag, ChptImageCompare, ChptTimeScrubber, DualAxisComboChart, useChartSync, ChptSwitch, ChptFishbone, fishboneOutline, ChptScheduler, ChptSortableList, ChptCommentThread, ChptSegmented } from '@/components/library'
-import { ChptDowntimeLogger, downtimeToOeeLosses, ChptDefectAnnotator, ChptShiftRoster, ChptShiftHandover, ChptSkillMatrix, ChptValueStreamMap, ChptFmeaTable, ChptControlPlan, ChptLabelDesigner, labelToZpl } from '@/examples'
+import { ChptTabs, useToast, ChptButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptKanban = lazyDemo(() => import('@/components/library/ui/ChptKanban.vue'))
+const ChptImageCompare = lazyDemo(() => import('@/components/library/ui/ChptImageCompare.vue'))
+const ChptTimeScrubber = lazyDemo(() => import('@/components/library/ui/ChptTimeScrubber.vue'))
+const DualAxisComboChart = lazyDemo(() => import('@/components/library/charts/DualAxisComboChart.vue'))
+const ChptFishbone = lazyDemo(() => import('@/components/library/ui/ChptFishbone.vue'))
+const ChptScheduler = lazyDemo(() => import('@/components/library/ui/ChptScheduler.vue'))
+const ChptSortableList = lazyDemo(() => import('@/components/library/ui/ChptSortableList.vue'))
+const ChptCommentThread = lazyDemo(() => import('@/components/library/ui/ChptCommentThread.vue'))
+const ChptDowntimeLogger = lazyDemo(() => import('@/examples/ChptDowntimeLogger.vue'))
+const ChptDefectAnnotator = lazyDemo(() => import('@/examples/ChptDefectAnnotator.vue'))
+const ChptShiftRoster = lazyDemo(() => import('@/examples/ChptShiftRoster.vue'))
+const ChptShiftHandover = lazyDemo(() => import('@/examples/ChptShiftHandover.vue'))
+const ChptSkillMatrix = lazyDemo(() => import('@/examples/ChptSkillMatrix.vue'))
+const ChptValueStreamMap = lazyDemo(() => import('@/examples/ChptValueStreamMap.vue'))
+const ChptFmeaTable = lazyDemo(() => import('@/examples/ChptFmeaTable.vue'))
+const ChptControlPlan = lazyDemo(() => import('@/examples/ChptControlPlan.vue'))
+const ChptLabelDesigner = lazyDemo(() => import('@/examples/ChptLabelDesigner.vue'))
 
 // ---- ShiftRoster ----
 const rosterShifts = [

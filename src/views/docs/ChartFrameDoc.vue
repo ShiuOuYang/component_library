@@ -120,9 +120,13 @@
 
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
+import { lazyDemo } from './components/docLazy.js'
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { ChptChartFrame, ChptCodeBlock, ChptSegmented, HorizontalBarChart, PieChart, StatusScatterMap } from '@/components/library'
+import { ChptChartFrame, ChptCodeBlock, ChptSegmented, HorizontalBarChart, PieChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const StatusScatterMap = lazyDemo(() => import('@/components/library/charts/StatusScatterMap.vue'))
 
 const defects = [
   { reason: '錫橋（短路）', count: 132 },

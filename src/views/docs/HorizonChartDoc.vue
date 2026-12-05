@@ -86,8 +86,12 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, DualAxisComboChart, HorizonChart, useChartSync } from '@/components/library'
+import { ChptCodeBlock, ChptSegmented, HorizonChart, useChartSync } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+import { lazyDemo } from './components/docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const DualAxisComboChart = lazyDemo(() => import('@/components/library/charts/DualAxisComboChart.vue'))
 
 const day0 = (() => {
   const d = new Date()

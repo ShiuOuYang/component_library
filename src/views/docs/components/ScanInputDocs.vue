@@ -140,8 +140,12 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptButton, ChptCameraScanner, ChptCodeBlock, ChptScanInput, ChptSegmented, ChptSwitch } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptScanInput, ChptSegmented, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
 
 // ---- ChptCameraScanner ----
 // 一進頁面不自動開相機（會跳權限詢問）：按「開啟相機」才開

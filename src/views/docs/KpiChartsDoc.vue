@@ -261,8 +261,18 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { BulletChart, CalendarHeatmap, RadarChart, ChptButton, ChptCodeBlock, ChptKpiCard, GaugeChart, OeeChart, SparklineChart, YieldFunnel, oeeFromCounts } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptKpiCard, oeeFromCounts } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+import { lazyDemo } from './components/docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const BulletChart = lazyDemo(() => import('@/components/library/charts/BulletChart.vue'))
+const CalendarHeatmap = lazyDemo(() => import('@/components/library/charts/CalendarHeatmap.vue'))
+const RadarChart = lazyDemo(() => import('@/components/library/charts/RadarChart.vue'))
+const GaugeChart = lazyDemo(() => import('@/components/library/charts/GaugeChart.vue'))
+const OeeChart = lazyDemo(() => import('@/components/library/charts/OeeChart.vue'))
+const SparklineChart = lazyDemo(() => import('@/components/library/charts/SparklineChart.vue'))
+const YieldFunnel = lazyDemo(() => import('@/components/library/charts/YieldFunnel.vue'))
 
 // ---- CalendarHeatmap：固定種子的示範資料（每次重新整理都一樣） ----
 function seeded(seed) {

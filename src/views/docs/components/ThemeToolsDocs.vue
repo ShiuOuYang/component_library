@@ -169,7 +169,7 @@
 import DocLazy from './_DocLazy.vue'
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾；ESLint 的 JS parser 看不到 SFC 這一層，故誤判 */
 import { ref } from 'vue'
-import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, ChptCalendar, ChptUpload, zhTW, enUS } from '@/components/library'
+import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, zhTW, enUS } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 
 const darkFancy = ref(false)
@@ -246,6 +246,11 @@ const configSample = `<!-- App.vue -->
 const jaJP = mergeLocale(enUS, { code: 'ja-JP', common: { confirm: 'OK', cancel: 'キャンセル' } })
 
 import { ChptConfigProvider, enUS, zhTW, mergeLocale, useConfig, useLocale } from '@/components/library'`
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptCalendar = lazyDemo(() => import('@/components/library/ui/ChptCalendar.vue'))
+const ChptUpload = lazyDemo(() => import('@/components/library/ui/ChptUpload.vue'))
 const pageSwitcherProps = [
   { name: 'pages', type: '{ path, title, icon? }[]', def: '[]', desc: '頁面選項' },
   { name: 'title / footerHint', type: 'string', def: "語系（繁中「頁面切換」/「滑鼠移開自動收起」）", desc: '面板標題與底部提示' },
