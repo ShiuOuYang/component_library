@@ -304,6 +304,63 @@
           </DocLazy>
         </section>
 
+        <!-- ============ ChptPasswordStrength ============ -->
+        <section id="chpt-password-strength" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptPasswordStrength 密碼強度</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>註冊、重設密碼、首次登入改密碼。放在密碼欄位下方，邊打邊顯示強度（太弱／弱／普通／強／很強）、還差哪些規則，
+              並提醒常見密碼、連續字元（1234、qwer）、重複字元（aaa）。<code>v-model:valid</code> 可直接控制送出按鈕。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <form class="space-y-3" @submit.prevent="pwSubmitted = true">
+                  <ChptInput
+                    v-model="form.newPassword"
+                    type="password"
+                    label="新密碼"
+                    show-password
+                    full-width
+                    :input-attrs="{ autocomplete: 'new-password', 'aria-describedby': 'pw-strength-demo' }"
+                    @update:model-value="pwSubmitted = false"
+                  />
+                  <ChptPasswordStrength id="pw-strength-demo" v-model:valid="pwValid" :value="form.newPassword" :blocklist="['chpt', 'chipmos']" />
+                  <div class="flex flex-wrap items-center gap-3">
+                    <ChptButton type="submit" :disabled="!pwValid">更新密碼</ChptButton>
+                    <span class="text-sm text-content-secondary" aria-live="polite">{{ pwSubmitted ? '已送出（示範）' : pwValid ? '可以送出' : '還不符合規則' }}</span>
+                  </div>
+                </form>
+                <div class="space-y-3">
+                  <ChptInput v-model="form.pwAccount" label="帳號" full-width :input-attrs="{ autocomplete: 'username' }" />
+                  <ChptInput
+                    v-model="form.adminPassword"
+                    type="password"
+                    label="管理員密碼（12 字以上、含符號、不可包含帳號）"
+                    show-password
+                    full-width
+                    :input-attrs="{ autocomplete: 'new-password', 'aria-describedby': 'pw-strength-admin' }"
+                  />
+                  <ChptPasswordStrength
+                    id="pw-strength-admin"
+                    :value="form.adminPassword"
+                    :min-length="12"
+                    :requirements="['lower', 'upper', 'digit', 'symbol']"
+                    :rules="adminRules"
+                    :min-score="3"
+                  />
+                </div>
+              </div>
+            </div>
+            <ChptCodeBlock :code="pwSample" />
+            <ApiTable of="ChptPasswordStrength" title="Props" :rows="pwProps" />
+            <ApiTable of="ChptPasswordStrength" title="Events / 方法" :rows="pwEvents" />
+            <ApiTable of="-" title="passwordStrength(value, options) 純函式" :rows="pwFn" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>請在輸入框用 <code>inputAttrs</code> 的 <code>aria-describedby</code> 指向本元件的 <code>id</code>，
+              報讀器聚焦時就會讀到規則；強度只在「等級改變」時播報一次，不會每打一個字就念。規則的 ✓／✗ 另有「已符合／未符合」文字，不只靠顏色。
+              分數是依字元種類與長度粗估、再扣掉常見密碼與連續／重複字元，只是即時回饋，<strong>伺服器端仍要檢查</strong>（例如比對外洩密碼清單）。</p>
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptSlider ============ -->
         <section id="chpt-editable-text" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -485,6 +542,7 @@ const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePi
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
 const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
+const ChptPasswordStrength = lazyDemo(() => import('@/components/library/ui/ChptPasswordStrength.vue'))
 const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEditableText.vue'))
 const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
 const ChptSlider = lazyDemo(() => import('@/components/library/ui/ChptSlider.vue'))
@@ -500,6 +558,7 @@ const comps = [
   { id: 'chpt-inputnumber', label: 'ChptInputNumber' },
   { id: 'chpt-numpad', label: 'ChptNumpad' },
   { id: 'chpt-pin-input', label: 'ChptPinInput' },
+  { id: 'chpt-password-strength', label: 'ChptPasswordStrength' },
   { id: 'chpt-editable-text', label: 'ChptEditableText' },
   { id: 'chpt-slider', label: 'ChptSlider' },
   { id: 'chpt-segmented', label: 'ChptSegmented' },
@@ -522,6 +581,9 @@ const form = reactive({
   keyword: '',
   inputErr: '',
   password: 'chpt-2026',
+  newPassword: '',
+  pwAccount: 'johnny',
+  adminPassword: '',
   remark: '',
   thickness: '1.6',
   site: '',
@@ -671,6 +733,54 @@ const pinEvents = [
 const pinMethods = [
   { name: 'focus()', params: '—', desc: '聚焦第一個空格' },
   { name: 'clear()', params: '—', desc: '清空並回到第一格' },
+]
+
+// ---- ChptPasswordStrength ----
+const pwValid = ref(false)
+const pwSubmitted = ref(false)
+const adminRules = [
+  { key: 'noAccount', label: '不可包含帳號', test: (v) => !form.pwAccount || !v.toLowerCase().includes(form.pwAccount.toLowerCase()) },
+]
+const pwSample = `<ChptInput
+  v-model="password"
+  type="password"
+  label="新密碼"
+  show-password
+  :input-attrs="{ autocomplete: 'new-password', 'aria-describedby': 'pw-strength' }"
+/>
+<ChptPasswordStrength id="pw-strength" v-model:valid="valid" :value="password" :blocklist="['公司名稱']" />
+<ChptButton type="submit" :disabled="!valid">更新密碼</ChptButton>
+
+<!-- 自訂規則 -->
+<ChptPasswordStrength
+  :value="password"
+  :min-length="12"
+  :requirements="['lower', 'upper', 'digit', 'symbol']"
+  :rules="[{ key: 'noAccount', label: '不可包含帳號', test: (v) => !v.includes(account) }]"
+  :min-score="3"
+/>`
+const pwProps = [
+  { name: 'value', type: 'string', def: "''", desc: '要評估的密碼（通常就是輸入框的 v-model）' },
+  { name: 'id', type: 'string', def: '自動產生', desc: '根元素 id，給輸入框的 aria-describedby 用' },
+  { name: 'minLength', type: 'number', def: '8', desc: '最短長度；未達時強度最多「弱」' },
+  { name: 'requirements', type: "('lower' | 'upper' | 'digit' | 'symbol')[]", def: "['lower', 'upper', 'digit']", desc: '必須包含的字元種類' },
+  { name: 'rules', type: 'PasswordRule[]', def: '[]', desc: '額外規則 { key, label, test(value) }，例如不可包含帳號' },
+  { name: 'minScore', type: 'number', def: '2', desc: 'valid 需要的最低強度（0 太弱 … 4 很強）' },
+  { name: 'blocklist', type: 'string[]', def: '[]', desc: '禁用字（公司名稱、帳號…），不分大小寫，包含就視為常見密碼' },
+  { name: 'showChecklist', type: 'boolean', def: 'true', desc: '顯示規則清單' },
+  { name: 'showWarnings', type: 'boolean', def: 'true', desc: '顯示提醒（常見密碼、連續、重複字元）' },
+]
+const pwEvents = [
+  { name: 'update:valid', params: '(valid: boolean)', desc: '規則全部符合且強度 ≥ minScore（v-model:valid），掛載時也會送一次' },
+  { name: 'change', params: '(result: PasswordStrengthResult)', desc: '評估結果改變' },
+  { name: 'result（ref）', params: 'PasswordStrengthResult', desc: '目前結果 { score, bits, checks, warnings, valid }' },
+]
+const pwFn = [
+  { name: 'score', type: '0 | 1 | 2 | 3 | 4', desc: '強度：太弱／弱／普通／強／很強' },
+  { name: 'bits', type: 'number', desc: '估算的位元數（字元集大小 × 長度，扣掉連續與重複的部分）' },
+  { name: 'checks', type: 'PasswordCheck[]', desc: '長度、字元種類、自訂規則各自是否符合' },
+  { name: 'warnings', type: "('common' | 'sequence' | 'repeat' | 'short')[]", desc: '常見密碼、連續字元、重複字元、太短' },
+  { name: 'valid', type: 'boolean', desc: '規則全部符合且 score ≥ minScore' },
 ]
 
 // ---- ChptEditableText ----

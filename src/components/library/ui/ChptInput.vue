@@ -189,7 +189,11 @@ const inputRef = ref<HTMLInputElement | null>(null)
  */
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
 const countId = `${id}-count`
-const ariaDescribedBy = computed(() => [describedBy.value, props.showCount ? countId : ''].filter(Boolean).join(' ') || undefined)
+/** inputAttrs 裡的 aria-describedby（例如指向密碼強度）會一起保留，不會被內部的值蓋掉 */
+const ariaDescribedBy = computed(() => {
+  const extra = props.inputAttrs['aria-describedby']
+  return [describedBy.value, props.showCount ? countId : '', typeof extra === 'string' ? extra : ''].filter(Boolean).join(' ') || undefined
+})
 
 // ---- 密碼顯示 ----
 const isPassword = computed(() => props.type === 'password')

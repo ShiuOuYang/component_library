@@ -55,6 +55,7 @@ export {
   ChptKbd,
   ChptHighlight,
   ChptAvatarGroup,
+  ChptPasswordStrength,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -90,6 +91,8 @@ export type { DatePresetKey, DatePreset, CustomDatePreset, ShiftDef, DatePresetO
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
+export { passwordStrength } from './shared/passwordStrength'
+export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
 export type { CommandMatch, SearchableCommand } from './shared/commandSearch'
 export { collides, compact, moveItem, clampItem, findSpace, sortLayout, sameLayout } from './shared/gridLayout'
 export type { GridItem, GridCompact } from './shared/gridLayout'
