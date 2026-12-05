@@ -305,6 +305,40 @@
         </section>
 
         <!-- ============ ChptSlider ============ -->
+        <section id="chpt-editable-text" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptEditableText 行內文字編輯</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>不用另外開對話框就能改名：產線名稱、看板標題、配方名稱、備註。
+              平常是普通文字，點一下（或 Tab 到上面按 Enter）變成輸入框；Enter 儲存、Esc 取消，點到外面預設儲存。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-4">
+              <ChptEditableText v-model="form.etTitle" tag="h3" size="xl" label="看板標題" required @change="onEditableChange" />
+              <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                <dt class="text-content-secondary">產線名稱</dt>
+                <dd class="min-w-0">
+                  <ChptEditableText v-model="form.etLine" label="產線名稱" :maxlength="12" :validate="validateLineName" @change="onEditableChange" />
+                </dd>
+                <dt class="text-content-secondary">負責人</dt>
+                <dd class="min-w-0"><ChptEditableText v-model="form.etOwner" label="負責人" placeholder="尚未指派" blur-action="cancel" @change="onEditableChange" /></dd>
+                <dt class="text-content-secondary">備註</dt>
+                <dd class="min-w-0"><ChptEditableText v-model="form.etRemark" label="備註" multiline @change="onEditableChange" /></dd>
+                <dt class="text-content-secondary">機台編號</dt>
+                <dd class="min-w-0"><ChptEditableText model-value="M-0231" label="機台編號" disabled /></dd>
+              </dl>
+              <p class="text-sm text-content-secondary" aria-live="polite">{{ editableLog || '還沒有修改' }}</p>
+            </div>
+            <ChptCodeBlock :code="editableSample" />
+            <ApiTable of="ChptEditableText" title="Props" :rows="editableProps" />
+            <ApiTable of="ChptEditableText" title="Events" :rows="editableEvents" />
+            <ApiTable of="ChptEditableText" title="方法（ref）" :rows="editableMethods" />
+            <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>顯示時文字本身是按鈕，名稱是「文字，編輯 ○○」（以畫面上的文字開頭）；
+              輸入框名稱是「編輯 ○○」，驗證錯誤以 <code>aria-describedby</code> 連上。✓ / ✕ 按鈕可用 Tab 走到（焦點移到它們不算離開）。
+              Enter、Esc、✓、✕ 結束後焦點回到文字；點到外面結束時不搶焦點，驗證不過也不把焦點拉回來，只保留輸入與錯誤訊息。
+              多行時 Enter 換行、Ctrl / ⌘ + Enter 儲存；注音、倉頡選字中的 Enter 不會誤存。在 Modal 裡按 Esc 只取消編輯，不會連 Modal 一起關。</p>
+          </DocLazy>
+        </section>
+
         <section id="chpt-slider" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
             <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSlider 滑桿</h2>
@@ -451,6 +485,7 @@ const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePi
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
 const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
+const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEditableText.vue'))
 const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
 const ChptSlider = lazyDemo(() => import('@/components/library/ui/ChptSlider.vue'))
 const ChptCheckbox = lazyDemo(() => import('@/components/library/ui/ChptCheckbox.vue'))
@@ -465,6 +500,7 @@ const comps = [
   { id: 'chpt-inputnumber', label: 'ChptInputNumber' },
   { id: 'chpt-numpad', label: 'ChptNumpad' },
   { id: 'chpt-pin-input', label: 'ChptPinInput' },
+  { id: 'chpt-editable-text', label: 'ChptEditableText' },
   { id: 'chpt-slider', label: 'ChptSlider' },
   { id: 'chpt-segmented', label: 'ChptSegmented' },
   { id: 'chpt-checkbox', label: 'ChptCheckbox' },
@@ -479,6 +515,10 @@ function go(id) {
 }
 
 const form = reactive({
+  etTitle: 'SMT 一廠 即時看板',
+  etLine: 'SMT-01',
+  etOwner: '',
+  etRemark: '換線後首件需品保確認',
   keyword: '',
   inputErr: '',
   password: 'chpt-2026',
@@ -631,6 +671,53 @@ const pinEvents = [
 const pinMethods = [
   { name: 'focus()', params: '—', desc: '聚焦第一個空格' },
   { name: 'clear()', params: '—', desc: '清空並回到第一格' },
+]
+
+// ---- ChptEditableText ----
+const editableLog = ref('')
+function onEditableChange(value, oldValue) {
+  editableLog.value = `已修改：「${oldValue || '（空白）'}」→「${value || '（空白）'}」`
+}
+function validateLineName(v) {
+  return /^[A-Z]{2,4}-\d{2}$/.test(v) ? true : '格式：英文大寫 2–4 碼 + 連字號 + 2 位數字（例如 SMT-02）'
+}
+const editableSample = `<ChptEditableText v-model="title" tag="h3" size="xl" label="看板標題" required />
+
+<ChptEditableText
+  v-model="lineName"
+  label="產線名稱"
+  :validate="(v) => /^[A-Z]{2,4}-\\d{2}$/.test(v) || '格式：SMT-02'"
+  @change="(value, oldValue) => save(value)"
+/>
+
+<!-- 點到外面時取消、多行備註（Ctrl / ⌘ + Enter 儲存） -->
+<ChptEditableText v-model="owner" label="負責人" placeholder="尚未指派" blur-action="cancel" />
+<ChptEditableText v-model="remark" label="備註" multiline />`
+const editableProps = [
+  { name: 'modelValue', type: 'string', def: "''", desc: '文字（v-model）' },
+  { name: 'label', type: 'string', def: "''", desc: '這段文字是什麼；顯示時名稱「文字，編輯 ○○」、輸入框名稱「編輯 ○○」' },
+  { name: 'placeholder', type: 'string', def: '語系「（未填寫）」', desc: '空白時顯示的提示' },
+  { name: 'tag', type: "'span' | 'div' | 'p' | 'h1' | 'h2' | 'h3' | 'h4'", def: "'span'", desc: '外層標籤；當標題時用 h1–h4' },
+  { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl' | 'inherit'", def: "'inherit'", desc: '字級（預設沿用外層）' },
+  { name: 'multiline', type: 'boolean', def: 'false', desc: '多行（textarea）；Enter 換行，Ctrl / ⌘ + Enter 儲存' },
+  { name: 'required', type: 'boolean', def: 'false', desc: '不可空白' },
+  { name: 'validate', type: '(value: string) => string | true | null | undefined', def: '—', desc: '自訂驗證；回傳字串就是錯誤訊息' },
+  { name: 'maxlength', type: 'number', def: '—', desc: '最大長度' },
+  { name: 'trim', type: 'boolean', def: 'true', desc: '儲存前去掉頭尾空白' },
+  { name: 'blurAction', type: "'save' | 'cancel'", def: "'save'", desc: '點到外面時儲存或取消' },
+  { name: 'showActions', type: 'boolean', def: 'true', desc: '顯示 ✓ / ✕ 按鈕（觸控使用者需要）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const editableEvents = [
+  { name: 'update:modelValue', params: '(value: string)', desc: '確定修改後更新' },
+  { name: 'change', params: '(value: string, oldValue: string)', desc: '確定修改（值有變才送），適合在這裡呼叫 API' },
+  { name: 'edit', params: '()', desc: '進入編輯' },
+  { name: 'cancel', params: '()', desc: '取消編輯' },
+]
+const editableMethods = [
+  { name: 'edit()', params: '—', desc: '進入編輯並全選' },
+  { name: 'save()', params: '—', desc: '儲存；回傳是否通過驗證' },
+  { name: 'cancel()', params: '—', desc: '取消編輯' },
 ]
 
 const numpadMethods = [
