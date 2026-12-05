@@ -355,6 +355,7 @@ const navSections = [
           { label: '日期選擇', code: 'ChptDatePicker', id: 'chpt-datepicker' },
           { label: '數字輸入框', code: 'ChptInputNumber', id: 'chpt-inputnumber' },
           { label: '數字鍵盤', code: 'ChptNumpad', id: 'chpt-numpad' },
+          { label: '驗證碼輸入', code: 'ChptPinInput', id: 'chpt-pin-input' },
           { label: '滑桿', code: 'ChptSlider', id: 'chpt-slider' },
           { label: '分段控制器', code: 'ChptSegmented', id: 'chpt-segmented' },
           { label: '核取方塊群組', code: 'ChptCheckbox', id: 'chpt-checkbox' },

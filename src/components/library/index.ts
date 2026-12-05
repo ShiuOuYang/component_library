@@ -46,6 +46,7 @@ export {
   ChptQueryBuilder,
   ChptSignaturePad,
   ChptNumpad,
+  ChptPinInput,
 } from './ui/index.js'
 
 // ===== charts =====

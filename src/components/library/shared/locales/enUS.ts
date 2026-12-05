@@ -687,6 +687,7 @@ export const enUS: ChptLocale = {
   modalDock: { restore: 'Restore window', close: 'Close window' },
   notification: { label: 'Notifications', close: (title) => `Dismiss notification: ${title}` },
   pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
+  pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   popconfirm: { message: 'Are you sure?' },
   progress: { label: 'Progress' },
   qrcode: {

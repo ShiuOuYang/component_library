@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptPinInput 驗證碼輸入**：簡訊驗證碼、設備 PIN、授權碼這類固定長度、一格一個字的輸入。打一個字跳下一格；
+  貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
+  填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
+  外層群組以標籤命名。語系新增 `pinInput.cell`。
 - **ChptTable 行內編輯**：欄位設 `editable`（或依列決定的函式）後格子可直接修改。雙擊或聚焦時按 Enter / F2 開始，
   Enter 或離開輸入框送出、Esc 取消並把焦點還給格子；`editor` 可選文字、數字、下拉（`editOptions`），`validate` 不通過時
   留在編輯狀態並以 `aria-describedby` 顯示訊息。值有變才送 `cell-change({ item, key, value, oldValue, column, index })`，
