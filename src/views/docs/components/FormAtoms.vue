@@ -274,6 +274,20 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <ChptSlider v-model="form.opacity" label="透明度" show-value :formatter="(v) => v + '%'" full-width />
                 <ChptSlider v-model="form.level" label="靈敏度" :min="1" :max="5" :marks="{ 1: '低', 3: '中', 5: '高' }" full-width />
+                <ChptSlider
+                  v-model="form.tempRange"
+                  range
+                  label="迴焊溫度上下限"
+                  :min="150"
+                  :max="260"
+                  :step="5"
+                  :min-gap="10"
+                  show-value
+                  :formatter="(v) => v + '°C'"
+                  :marks="{ 150: '150', 200: '200', 260: '260' }"
+                  full-width
+                  class="md:col-span-2"
+                />
               </div>
             </div>
             <ChptCodeBlock :code="sliderSample" />
@@ -414,6 +428,7 @@ const form = reactive({
   ovenTemp: 185.5,
   opacity: 80,
   level: 3,
+  tempRange: [210, 245],
   period: '週',
   stations: ['smt', 'test'],
   note: '',
@@ -524,10 +539,15 @@ const inputNumberEvents = [
 ]
 
 const sliderSample = `<ChptSlider v-model="opacity" label="透明度" show-value :formatter="v => v + '%'" />
-<ChptSlider v-model="level" :min="1" :max="5" :marks="{ 1: '低', 3: '中', 5: '高' }" @change="save" />`
+<ChptSlider v-model="level" :min="1" :max="5" :marks="{ 1: '低', 3: '中', 5: '高' }" @change="save" />
+
+<!-- 區間：v-model 是 [下限, 上限]，兩個把手至少差 10 -->
+<ChptSlider v-model="tempRange" range label="迴焊溫度上下限" :min="150" :max="260" :step="5" :min-gap="10" show-value />`
 
 const sliderProps = [
-  { name: 'modelValue', type: 'number', def: '0', desc: '值（v-model）' },
+  { name: 'modelValue', type: 'number | [number, number]', def: '0', desc: '值（v-model）；range 時是 [下限, 上限]' },
+  { name: 'range', type: 'boolean', def: 'false', desc: '區間模式：兩個把手，不會交叉；點軌道移動較近的把手' },
+  { name: 'minGap', type: 'number', def: '0', desc: '區間模式下兩個把手至少相差多少' },
   { name: 'min / max / step', type: 'number', def: '0 / 100 / 1', desc: '範圍與步長' },
   { name: 'label', type: 'string', def: "''", desc: '標籤' },
   { name: 'showValue', type: 'boolean', def: 'false', desc: '在右上角顯示目前值' },
@@ -536,8 +556,8 @@ const sliderProps = [
   { name: 'disabled / fullWidth', type: 'boolean', def: 'false', desc: '禁用／全寬（預設寬 16rem）' },
 ]
 const sliderEvents = [
-  { name: 'update:modelValue', params: '(value: number)', desc: '拖曳中持續觸發' },
-  { name: 'change', params: '(value: number)', desc: '放開或鍵盤操作完成時觸發一次' },
+  { name: 'update:modelValue', params: '(value: number | [number, number])', desc: '拖曳中持續觸發' },
+  { name: 'change', params: '(value: number | [number, number])', desc: '放開或鍵盤操作完成時觸發一次' },
 ]
 
 const machineItems = ['SMT-01', 'SMT-02', 'SMT-03', 'SMT-04', 'SMT-05'].map((m) => ({ label: m, value: m }))

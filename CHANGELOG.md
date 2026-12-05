@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptSlider `range` 區間模式**：兩個把手選一段範圍（溫度上下限、價格區間），v-model 是 `[下限, 上限]`。
+  兩個原生 range 疊在同一條軌道上，各自有鍵盤操作與 aria 名稱（「標籤 最小值／最大值」）；把手不會交叉，
+  `minGap` 限制兩者至少相差多少；點軌道時移動比較近的把手。顯示值與 aria-valuetext 都套用 `formatter`。
 - **ChptOrgChart `nodeLabel`**：自訂節點的無障礙名稱 `(node, children) => string`。用 `#node` slot 在卡片上多顯示了文字（例如人數）時傳這個，
   讓名稱以卡片上看得到的文字開頭。
 - **ChptTable `ariaLabel`、搜尋清除鈕與筆數報讀**：`ariaLabel` 給表格命名（一頁多個表格時螢幕閱讀器才分得出來），也用來命名捲動區；
