@@ -465,6 +465,7 @@ const navSections = [
           { label: '按鈕', code: 'ChptButton', id: 'chpt-button' },
           { label: '分割按鈕', code: 'ChptSplitButton', id: 'chpt-split-button' },
           { label: '響應式工具列', code: 'ChptToolbar', id: 'chpt-toolbar' },
+          { label: '快捷鍵', code: 'ChptKbd', id: 'chpt-kbd' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '提示條', code: 'ChptAlert', id: 'chpt-alert' },
           { label: '頭像', code: 'ChptAvatar', id: 'chpt-avatar' },
