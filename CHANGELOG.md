@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptPinInput 驗證碼輸入**：簡訊驗證碼、設備 PIN、授權碼這類固定長度、一格一個字的輸入。打一個字跳下一格；
+  貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
+  填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
+  外層群組以標籤命名。語系新增 `pinInput.cell`。
 - **ChptSlider `range` 區間模式**：兩個把手選一段範圍（溫度上下限、價格區間），v-model 是 `[下限, 上限]`。
   兩個原生 range 疊在同一條軌道上，各自有鍵盤操作與 aria 名稱（「標籤 最小值／最大值」）；把手不會交叉，
   `minGap` 限制兩者至少相差多少；點軌道時移動比較近的把手。顯示值與 aria-valuetext 都套用 `formatter`。

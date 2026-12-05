@@ -267,6 +267,43 @@
           </DocLazy>
         </section>
 
+        <!-- ============ ChptPinInput ============ -->
+        <section id="chpt-pin-input" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptPinInput 驗證碼輸入</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>簡訊驗證碼、設備解鎖 PIN、主管授權碼這類固定長度、一格一個字的輸入。
+              打一個字自動跳下一格；貼上整串（或手機簡訊自動填入）會拆到各格；Backspace 在空格時刪前一個字並回到前一格。
+              只能從前往後填，值不會有洞；全部填滿時送出 <code>complete</code>。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-start gap-8">
+                <div class="space-y-2">
+                  <ChptPinInput
+                    v-model="form.otp"
+                    label="簡訊驗證碼"
+                    :group-size="3"
+                    :error-text="otpError"
+                    @complete="checkOtp"
+                    @update:model-value="otpError = ''"
+                  />
+                  <p class="text-sm text-content-secondary" aria-live="polite">{{ otpStatus }}</p>
+                </div>
+                <ChptPinInput v-model="form.pin" label="主管 PIN" :length="4" mask size="lg" />
+                <ChptPinInput v-model="form.authCode" label="授權碼（英數）" :length="5" type="alphanumeric" size="sm" />
+              </div>
+              <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify([form.otp, form.pin, form.authCode]) }}</span></p>
+            </div>
+            <ChptCodeBlock :code="pinSample" />
+            <ApiTable of="ChptPinInput" title="Props" :rows="pinProps" />
+            <ApiTable of="ChptPinInput" title="Events" :rows="pinEvents" />
+            <ApiTable of="ChptPinInput" title="方法（ref）" :rows="pinMethods" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每一格的名稱是「標籤 第 N 位，共 M 位」，外層群組以標籤命名、錯誤訊息以 aria-describedby 連上；
+              第一格有 <code>autocomplete="one-time-code"</code>，手機會建議簡訊裡的驗證碼。mask 用密碼框顯示圓點。
+              驗證失敗時傳 <code>errorText</code>，使用者改字時清掉。</p>
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptSlider ============ -->
         <section id="chpt-slider" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -389,6 +426,7 @@ const ChptRadio = lazyDemo(() => import('@/components/library/ui/ChptRadio.vue')
 const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePicker.vue'))
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
+const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
 const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
 const ChptSlider = lazyDemo(() => import('@/components/library/ui/ChptSlider.vue'))
 const ChptCheckbox = lazyDemo(() => import('@/components/library/ui/ChptCheckbox.vue'))
@@ -401,6 +439,7 @@ const comps = [
   { id: 'chpt-datepicker', label: 'ChptDatePicker' },
   { id: 'chpt-inputnumber', label: 'ChptInputNumber' },
   { id: 'chpt-numpad', label: 'ChptNumpad' },
+  { id: 'chpt-pin-input', label: 'ChptPinInput' },
   { id: 'chpt-slider', label: 'ChptSlider' },
   { id: 'chpt-segmented', label: 'ChptSegmented' },
   { id: 'chpt-checkbox', label: 'ChptCheckbox' },
@@ -430,6 +469,9 @@ const form = reactive({
   threshold: 98.5,
   lot: null,
   reportQty: null,
+  otp: '',
+  pin: '',
+  authCode: '',
   ovenTemp: 185.5,
   opacity: 80,
   level: 3,
@@ -532,6 +574,39 @@ const numpadEvents = [
   { name: 'input', params: '(value: number | null)', desc: '輸入中的值改變時（還沒確定）' },
   { name: 'cancel', params: '()', desc: '按 Esc 還原時' },
 ]
+// ---- PinInput ----
+const otpError = ref('')
+const otpStatus = ref('輸入 6 位數（示範：123456 正確）')
+function checkOtp(code) {
+  if (code === '123456') {
+    otpStatus.value = '驗證成功'
+  } else {
+    otpError.value = '驗證碼錯誤，請重新輸入'
+    otpStatus.value = ''
+  }
+}
+const pinSample = `<ChptPinInput v-model="otp" label="簡訊驗證碼" :group-size="3" :error-text="error" @complete="verify" />
+<ChptPinInput v-model="pin" label="主管 PIN" :length="4" mask />
+<ChptPinInput v-model="code" label="授權碼" :length="5" type="alphanumeric" />`
+const pinProps = [
+  { name: 'modelValue', type: 'string', def: "''", desc: '已填的字（v-model）' },
+  { name: 'length', type: 'number', def: '6', desc: '格數' },
+  { name: 'type', type: "'numeric' | 'alphanumeric'", def: "'numeric'", desc: '只收數字（手機叫出數字鍵盤）或英數（自動轉大寫）' },
+  { name: 'mask', type: 'boolean', def: 'false', desc: '以密碼框顯示圓點' },
+  { name: 'groupSize', type: 'number', def: '0', desc: '每幾格加一條分隔線（3 → 123–456）' },
+  { name: 'label / errorText', type: 'string', def: "''", desc: '標籤、錯誤訊息' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '格子大小' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '禁用' },
+]
+const pinEvents = [
+  { name: 'update:modelValue', params: '(value: string)', desc: '值改變' },
+  { name: 'complete', params: '(value: string)', desc: '使用者把全部格子填滿時（貼上整串也算）' },
+]
+const pinMethods = [
+  { name: 'focus()', params: '—', desc: '聚焦第一個空格' },
+  { name: 'clear()', params: '—', desc: '清空並回到第一格' },
+]
+
 const numpadMethods = [
   { name: 'focus()', type: '() => void', desc: '聚焦（之後可用實體鍵盤）' },
   { name: 'confirm()', type: '() => boolean', desc: '確定；回傳是否通過檢查並送出' },
