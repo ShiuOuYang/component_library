@@ -703,6 +703,7 @@ export const enUS: ChptLocale = {
     rules: { length: (n) => `At least ${n} characters`, lower: 'A lowercase letter', upper: 'An uppercase letter', digit: 'A number', symbol: 'A symbol (e.g. ! @ #)' },
     warnings: { common: 'This is a common password and easy to guess', sequence: 'Avoid sequences (e.g. 1234, abcd, qwer)', repeat: 'Avoid repeated characters (e.g. aaa)', short: 'A longer password is safer' },
   },
+  relativeTime: { justNow: 'just now' },
   avatarGroup: { label: 'Members', more: (n) => `${n} more`, rest: 'Other members' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
   popconfirm: { message: 'Are you sure?' },

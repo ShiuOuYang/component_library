@@ -730,6 +730,8 @@ export interface ChptLocale {
     rules: { length: (n: number) => string; lower: string; upper: string; digit: string; symbol: string }
     warnings: { common: string; sequence: string; repeat: string; short: string }
   }
+  /** 相對時間：45 秒內顯示的文字 */
+  relativeTime: { justNow: string }
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
@@ -2593,6 +2595,7 @@ export const zhTW: ChptLocale = {
     rules: { length: (n) => `至少 ${n} 個字元`, lower: '小寫英文字母', upper: '大寫英文字母', digit: '數字', symbol: '符號（例如 ! @ #）' },
     warnings: { common: '這是常見密碼，很容易被猜到', sequence: '避免連續字元（例如 1234、abcd、qwer）', repeat: '避免重複字元（例如 aaa）', short: '再長一點會更安全' },
   },
+  relativeTime: { justNow: '剛剛' },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
   popconfirm: { message: '確定要執行此操作嗎？' },

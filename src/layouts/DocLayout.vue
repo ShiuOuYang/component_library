@@ -423,6 +423,7 @@ const navSections = [
           { label: '統計數值', code: 'ChptStatistic', id: 'chpt-statistic' },
           { label: '描述清單', code: 'ChptDescriptions', id: 'chpt-descriptions' },
           { label: '時間軸', code: 'ChptTimeline', id: 'chpt-timeline' },
+          { label: '相對時間', code: 'ChptRelativeTime', id: 'chpt-relative-time' },
           { label: '樹狀清單', code: 'ChptTree', id: 'chpt-tree' },
           { label: '圖片 / 看圖', code: 'ChptImage', id: 'chpt-image' },
           { label: '清單', code: 'ChptList', id: 'chpt-list' },

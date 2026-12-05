@@ -54,6 +54,7 @@ export {
   ChptToolbar,
   ChptKbd,
   ChptHighlight,
+  ChptRelativeTime,
   ChptAvatarGroup,
   ChptPasswordStrength,
 } from './ui/index.js'
@@ -90,6 +91,8 @@ export { resolveDatePreset, resolvePresetValue, shiftRange, DEFAULT_DATE_PRESETS
 export type { DatePresetKey, DatePreset, CustomDatePreset, ShiftDef, DatePresetOptions } from './shared/datePresets'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
+export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
+export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { passwordStrength } from './shared/passwordStrength'
 export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
