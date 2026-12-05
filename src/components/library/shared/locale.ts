@@ -717,6 +717,8 @@ export interface ChptLocale {
   pinInput: { cell: (index: number, total: number) => string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
+  /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
+  avatarGroup: { label: string; more: (count: number) => string; rest: string }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
   kbd: { command: string; control: string; option: string; shift: string; enter: string; up: string; down: string; left: string; right: string }
   popconfirm: { message: string }
@@ -2568,6 +2570,7 @@ export const zhTW: ChptLocale = {
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
+  avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
   popconfirm: { message: '確定要執行此操作嗎？' },
   progress: { label: '進度' },
