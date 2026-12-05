@@ -471,6 +471,7 @@ const navSections = [
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '提示條', code: 'ChptAlert', id: 'chpt-alert' },
           { label: '頭像', code: 'ChptAvatar', id: 'chpt-avatar' },
+          { label: '頭像群組', code: 'ChptAvatarGroup', id: 'chpt-avatar-group' },
           { label: '文字提示', code: 'ChptTooltip', id: 'chpt-tooltip' },
           { label: '停機原因登錄（範例）', code: 'ChptDowntimeLogger', id: 'chpt-downtime-logger' },
           { label: '看板', code: 'ChptKanban', id: 'chpt-kanban' },
