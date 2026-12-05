@@ -441,6 +441,7 @@ const navSections = [
         to: '/docs/components/feedback', icon: '🛎️', label: '反饋元件',
         anchors: [
           { label: '提示條', code: 'ChptAlert', id: 'chpt-alert' },
+          { label: '公告跑馬燈', code: 'ChptMarquee', id: 'chpt-marquee' },
           { label: '標籤', code: 'ChptTag', id: 'chpt-tag' },
           { label: '徽章', code: 'ChptBadge', id: 'chpt-badge' },
           { label: '全域提示', code: 'ChptToast', id: 'chpt-toast' },

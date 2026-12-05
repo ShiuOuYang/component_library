@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptMarquee 公告跑馬燈**：產線看板、系統頂端的公告列。內容超出寬度時橫向無縫循環，放得下時不動；
+  滑鼠移入、鍵盤聚焦時暫停，另有暫停鈕（`aria-pressed`）；`prefers-reduced-motion` 時改成可換行的靜態清單。
+  公告是 `<ul>`，循環用的複本 `aria-hidden`；每則可有 `level` 色點與 `href` 連結，整條可設 `tone`。語系新增 `marquee`。
 - **ChptTable 行內編輯**：欄位設 `editable`（或依列決定的函式）後格子可直接修改。雙擊或聚焦時按 Enter / F2 開始，
   Enter 或離開輸入框送出、Esc 取消並把焦點還給格子；`editor` 可選文字、數字、下拉（`editOptions`），`validate` 不通過時
   留在編輯狀態並以 `aria-describedby` 顯示訊息。值有變才送 `cell-change({ item, key, value, oldValue, column, index })`，
