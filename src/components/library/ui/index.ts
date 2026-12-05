@@ -168,6 +168,7 @@ export type {
   ColumnColor as TableColumnColor,
   ColumnFixed as TableColumnFixed,
   SummaryType as TableSummaryType,
+  CellChangeEvent as TableCellChangeEvent,
 } from './ChptTable.vue'
 export type { TimelineItem } from './ChptTimeline.vue'
 export type { TourStep } from './ChptTour.vue'
