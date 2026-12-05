@@ -61,6 +61,10 @@
 - **ChptDropdown `#trigger` 插槽多提供 `onKeydown`**：自訂觸發鈕綁上 `@keydown="onKeydown"` 後，
   ↓ / ↑ / Enter / Space 會開啟選單並聚焦項目，與預設觸發鈕一致（原本自訂觸發鈕只能用滑鼠或 Enter 觸發 click 開啟，焦點留在觸發鈕）。
 
+- **ChptEditableText 行內文字編輯**：產線名稱、看板標題、備註不用開對話框就能改。文字本身是按鈕，點一下變輸入框；
+  Enter 儲存、Esc 取消（不會連 Modal 一起關）、點到外面預設儲存（`blurAction` 可改成取消），另有 ✓ / ✕ 按鈕且 Tab 走得到。
+  `required` / `validate` 不過時留在編輯並以 `aria-describedby` 顯示錯誤；值沒變不送 `change`；`multiline` 時 Ctrl / ⌘ + Enter 儲存；
+  注音選字中的 Enter 不會誤存。可用 `tag="h2"` 當標題。語系新增 `editableText`。
 - **ChptPinInput 驗證碼輸入**：簡訊驗證碼、設備 PIN、授權碼這類固定長度、一格一個字的輸入。打一個字跳下一格；
   貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
   填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
