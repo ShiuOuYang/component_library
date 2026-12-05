@@ -130,40 +130,54 @@
         class="absolute left-0 z-dropdown max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="[open ? '' : 'hidden', dropUp ? 'bottom-full mb-1' : 'top-full mt-1']"
         @mousedown.prevent
+        @scroll="onListScroll"
       >
-        <template v-for="(row, index) in rows" :key="row.key">
-          <li v-if="row.header" role="presentation" class="px-3 pb-0.5 pt-2 text-xs font-semibold text-content-tertiary" :data-group="row.header">
-            {{ row.header }}
+        <li v-if="virtualOn && windowRange.top > 0" role="presentation" aria-hidden="true" :style="{ height: `${windowRange.top}px` }" data-virtual-spacer></li>
+        <template v-for="item in renderItems" :key="item.key">
+          <li
+            v-if="item.header"
+            role="presentation"
+            class="px-3 pb-0.5 pt-2 text-xs font-semibold text-content-tertiary"
+            :class="virtualOn ? 'flex items-end truncate' : ''"
+            :style="virtualOn ? { height: `${rowHeight}px` } : undefined"
+            :data-group="item.header"
+          >
+            {{ item.header }}
           </li>
           <li
-            :id="optionId(index)"
+            v-else
+            :id="optionId(item.index)"
             role="option"
-            :aria-selected="isSelected(row.value)"
-            :aria-disabled="row.disabled || undefined"
+            :aria-selected="isSelected(item.row.value)"
+            :aria-disabled="item.row.disabled || undefined"
+            :aria-setsize="virtualOn ? rows.length : undefined"
+            :aria-posinset="virtualOn ? item.index + 1 : undefined"
             class="flex items-center gap-2 px-3 py-1.5 text-sm"
+            :style="virtualOn ? { height: `${rowHeight}px` } : undefined"
             :class="[
-              row.disabled
+              item.row.disabled
                 ? 'cursor-not-allowed text-content-disabled'
-                : index === activeIndex
+                : item.index === activeIndex
                   ? 'cursor-pointer bg-accent-subtle text-accent-on-subtle'
                   : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
             ]"
-            :data-option="String(row.value)"
-            @click="choose(index)"
-            @mousemove="!row.disabled && (activeIndex = index)"
+            :data-option="String(item.row.value)"
+            @click="choose(item.index)"
+            @mousemove="!item.row.disabled && (activeIndex = item.index)"
           >
             <ChptIcon v-if="props.multiple" :size="16" color="current" aria-hidden="true">
-              {{ isSelected(row.value) ? 'check_box' : 'check_box_outline_blank' }}
+              {{ isSelected(item.row.value) ? 'check_box' : 'check_box_outline_blank' }}
             </ChptIcon>
             <span class="min-w-0 flex-1">
-              <slot name="option" :option="row.option" :selected="isSelected(row.value)">
-                <span class="block truncate">{{ row.label }}</span>
-                <span v-if="row.description" class="block truncate text-xs text-content-tertiary">{{ row.description }}</span>
+              <slot name="option" :option="item.row.option" :selected="isSelected(item.row.value)">
+                <span class="block truncate">{{ item.row.label }}</span>
+                <span v-if="item.row.description" class="block truncate text-xs text-content-tertiary">{{ item.row.description }}</span>
               </slot>
             </span>
-            <ChptIcon v-if="!props.multiple && isSelected(row.value)" :size="16" color="current" aria-hidden="true">check</ChptIcon>
+            <ChptIcon v-if="!props.multiple && isSelected(item.row.value)" :size="16" color="current" aria-hidden="true">check</ChptIcon>
           </li>
         </template>
+        <li v-if="virtualOn && windowRange.bottom > 0" role="presentation" aria-hidden="true" :style="{ height: `${windowRange.bottom}px` }" data-virtual-spacer></li>
         <li v-if="props.loading" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary" data-loading>{{ i18n.common.loadingEllipsis }}</li>
         <li v-else-if="!rows.length" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary" data-empty>
           {{ query ? (props.noMatchText ?? t.noMatch) : (props.emptyText ?? t.empty) }}
@@ -196,6 +210,7 @@ import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui
  *   - 分組：選項物件有 group 欄位（或 groupKey 指定的欄位）時，依出現順序分組並顯示組名
  *   - 鍵盤：↓ / ↑ 移動（略過停用的選項）、Home / End、Enter 選取、Escape 關閉、Tab 離開
  *   - 遠端搜尋換掉 options 之後，已選的值仍顯示原本的文字（元件記得看過的選項）
+ *   - 大量選項：virtual 時清單只渲染看得到的列（上千筆料號也不卡），每列固定高度 itemHeight
  */
 
 export type SelectValue = string | number
@@ -248,6 +263,13 @@ export interface ChptSelectProps {
   emptyText?: string
   /** 搜尋沒有結果時的文字 */
   noMatchText?: string
+  /**
+   * 虛擬捲動：清單只渲染看得到的列，適合上千筆選項（自訂模式才有作用）。
+   * 每列固定高度（itemHeight），選項文字過長會截斷；option 插槽的內容要放得進這個高度。
+   */
+  virtual?: boolean
+  /** 虛擬捲動時每列的高度（px）；0 = 自動（有 description 時 48，否則 32） */
+  itemHeight?: number
 }
 
 const props = withDefaults(defineProps<ChptSelectProps>(), {
@@ -275,6 +297,8 @@ const props = withDefaults(defineProps<ChptSelectProps>(), {
   maxCount: 0,
   emptyText: undefined,
   noMatchText: undefined,
+  virtual: false,
+  itemHeight: 0,
 })
 
 const config = useConfig()
@@ -501,18 +525,81 @@ function move(step: 1 | -1) {
 
 // ===== 目前項目捲進可視範圍、選單往上開 =====
 const listRef = ref<HTMLElement | null>(null)
+const LIST_MAX = 256 // max-h-64
 /**
  * ⚠️ 原本用方向鍵往下移，選單（最高 16rem）不會跟著捲：第 9 個之後的項目被選到了卻看不見，
  *    只能靠螢幕閱讀器知道停在哪。
  */
 watch([activeIndex, open], () => {
   if (!open.value || activeIndex.value < 0) return
+  if (virtualOn.value) return revealVirtual(activeIndex.value)
   nextTick(() => document.getElementById(optionId(activeIndex.value))?.scrollIntoView?.({ block: 'nearest' }))
 })
 
+// ===== 虛擬捲動 =====
+interface RenderItem {
+  key: string
+  /** 組名列 */
+  header?: string
+  /** 選項列在 rows 裡的索引 */
+  index: number
+  row: Row
+}
+const virtualOn = computed(() => props.virtual && custom.value)
+const rowHeight = computed(() => props.itemHeight || (rows.value.some((r) => r.description) ? 48 : 32))
+/** 組名與選項攤平成一列一列（組名也佔一列） */
+const flatItems = computed<RenderItem[]>(() => {
+  const out: RenderItem[] = []
+  rows.value.forEach((row, index) => {
+    if (row.header) out.push({ key: `h:${row.key}`, header: row.header, index, row })
+    out.push({ key: row.key, index, row })
+  })
+  return out
+})
+/** 選項索引 → 在攤平清單裡的位置 */
+const flatPos = computed(() => {
+  const pos: number[] = []
+  flatItems.value.forEach((item, i) => {
+    if (!item.header) pos[item.index] = i
+  })
+  return pos
+})
+const scrollTop = ref(0)
+const OVERSCAN = 6
+const windowRange = computed(() => {
+  const h = rowHeight.value
+  const n = flatItems.value.length
+  const top = Math.min(scrollTop.value, Math.max(0, n * h - LIST_MAX))
+  const start = Math.max(0, Math.floor(top / h) - OVERSCAN)
+  const end = Math.min(n, Math.ceil((top + LIST_MAX) / h) + OVERSCAN)
+  return { start, end, top: start * h, bottom: (n - end) * h }
+})
+const renderItems = computed<RenderItem[]>(() =>
+  virtualOn.value ? flatItems.value.slice(windowRange.value.start, windowRange.value.end) : flatItems.value,
+)
+function onListScroll() {
+  if (virtualOn.value && listRef.value) scrollTop.value = listRef.value.scrollTop
+}
+/**
+ * 讓第 index 個選項落在可視範圍：先改 scrollTop（同一輪就把那一列渲染出來，
+ * aria-activedescendant 才指得到元素），清單顯示後再同步到 DOM。
+ */
+function revealVirtual(index: number) {
+  const h = rowHeight.value
+  const pos = flatPos.value[index]
+  if (pos === undefined) return
+  // 是組內第一個時連組名一起露出來
+  const top = (flatItems.value[pos - 1]?.header ? pos - 1 : pos) * h
+  const bottom = (pos + 1) * h
+  if (top < scrollTop.value) scrollTop.value = top
+  else if (bottom > scrollTop.value + LIST_MAX) scrollTop.value = bottom - LIST_MAX
+  nextTick(() => {
+    if (listRef.value && listRef.value.scrollTop !== scrollTop.value) listRef.value.scrollTop = scrollTop.value
+  })
+}
+
 /** 下方空間不夠、上方比較寬時往上開（例如欄位在視窗底部、對話框底部） */
 const dropUp = ref(false)
-const LIST_MAX = 256 // max-h-64
 watch(open, (v) => {
   if (!v) return
   const box = inputRef.value?.closest('[data-select-custom]')?.getBoundingClientRect()
@@ -615,6 +702,11 @@ function onInput(e: Event) {
 
 // 選項換了（遠端結果回來）：目前項目跳回第一個可選的，並報讀數量
 watch(rows, (rs) => {
+  if (virtualOn.value) {
+    // 換了選項（搜尋、遠端結果）：回到最上面
+    scrollTop.value = 0
+    if (listRef.value) listRef.value.scrollTop = 0
+  }
   if (!open.value) return
   if (activeIndex.value >= rs.length || (activeIndex.value >= 0 && rs[activeIndex.value]?.disabled)) activeIndex.value = firstEnabled(0, 1)
   if (query.value) liveMessage.value = t.value.results(rs.length)
