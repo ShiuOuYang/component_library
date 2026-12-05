@@ -104,8 +104,12 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, ChptSwitch, CorrelationMatrix, ScatterChart } from '@/components/library'
+import { ChptCodeBlock, ChptSegmented, ChptSwitch, ScatterChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+import { lazyDemo } from './components/docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const CorrelationMatrix = lazyDemo(() => import('@/components/library/charts/CorrelationMatrix.vue'))
 
 /** 固定種子的亂數（每次開頁面都一樣） */
 function rng(seed) {

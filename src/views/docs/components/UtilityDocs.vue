@@ -190,8 +190,13 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref, useTemplateRef } from 'vue'
-import { ChptSplitter, ChptVirtualList, ChptAffix, ChptCarousel, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
+import { ChptSplitter, ChptAffix, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptVirtualList = lazyDemo(() => import('@/components/library/ui/ChptVirtualList.vue'))
+const ChptCarousel = lazyDemo(() => import('@/components/library/ui/ChptCarousel.vue'))
 
 // ---- Splitter ----
 const split = ref(35)

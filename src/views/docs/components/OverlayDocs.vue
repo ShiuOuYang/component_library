@@ -470,10 +470,18 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptModal, ChptModalDock, ChptDrawer, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptDropdown, ChptContextMenu, ChptPopover, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptTour } from '@/components/library'
+import { ChptModal, ChptModalDock, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptConfirmHost, useConfirm, ChptCodeBlock } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptDrawer = lazyDemo(() => import('@/components/library/ui/ChptDrawer.vue'))
+const ChptDropdown = lazyDemo(() => import('@/components/library/ui/ChptDropdown.vue'))
+const ChptContextMenu = lazyDemo(() => import('@/components/library/ui/ChptContextMenu.vue'))
+const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
+const ChptTour = lazyDemo(() => import('@/components/library/ui/ChptTour.vue'))
 
 /** 文件示範的事件回饋（DocLayout 掛了全域 ChptToast） */
 const toast = useToast()

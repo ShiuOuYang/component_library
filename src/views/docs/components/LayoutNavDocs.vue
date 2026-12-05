@@ -699,8 +699,8 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptDashboardGrid, ChptSwitch, ChptSwimlane, ChptSegmented } from '@/components/library'
-import { ChptEquipmentWall, ChptFloorPlan, ChptAlarmCenter, ChptAndonBoard, ChptFeederMap, ChptPickList, ChptStorageMap, ChptHourlyBoard, buildHourlySlots, ChptPmSchedule, ChptToolLife, ChptHeijunkaBox, ChptRouteCard, ChptApprovalFlow } from '@/examples'
+import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptSwitch, ChptSegmented } from '@/components/library'
+import { buildHourlySlots } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 // ---- ChptEquipmentWall ----
@@ -825,6 +825,24 @@ const wallMethods = [
   { name: 'setQuery(q)', type: '(q: string) => void', desc: '設定搜尋文字' },
 ]
 import { useToast } from '@/components/library'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptDashboardGrid = lazyDemo(() => import('@/components/library/ui/ChptDashboardGrid.vue'))
+const ChptSwimlane = lazyDemo(() => import('@/components/library/ui/ChptSwimlane.vue'))
+const ChptEquipmentWall = lazyDemo(() => import('@/examples/ChptEquipmentWall.vue'))
+const ChptFloorPlan = lazyDemo(() => import('@/examples/ChptFloorPlan.vue'))
+const ChptAlarmCenter = lazyDemo(() => import('@/examples/ChptAlarmCenter.vue'))
+const ChptAndonBoard = lazyDemo(() => import('@/examples/ChptAndonBoard.vue'))
+const ChptFeederMap = lazyDemo(() => import('@/examples/ChptFeederMap.vue'))
+const ChptPickList = lazyDemo(() => import('@/examples/ChptPickList.vue'))
+const ChptStorageMap = lazyDemo(() => import('@/examples/ChptStorageMap.vue'))
+const ChptHourlyBoard = lazyDemo(() => import('@/examples/ChptHourlyBoard.vue'))
+const ChptPmSchedule = lazyDemo(() => import('@/examples/ChptPmSchedule.vue'))
+const ChptToolLife = lazyDemo(() => import('@/examples/ChptToolLife.vue'))
+const ChptHeijunkaBox = lazyDemo(() => import('@/examples/ChptHeijunkaBox.vue'))
+const ChptRouteCard = lazyDemo(() => import('@/examples/ChptRouteCard.vue'))
+const ChptApprovalFlow = lazyDemo(() => import('@/examples/ChptApprovalFlow.vue'))
 
 /** 文件示範的事件回饋（DocLayout 掛了全域 ChptToast） */
 const toast = useToast()

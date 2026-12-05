@@ -174,8 +174,13 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
-import { CapabilityHistogram, ChptCodeBlock, ChptSegmented, ControlChart, EwmaCusumChart } from '@/components/library'
+import { ChptCodeBlock, ChptSegmented, ControlChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+import { lazyDemo } from './components/docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const CapabilityHistogram = lazyDemo(() => import('@/components/library/charts/CapabilityHistogram.vue'))
+const EwmaCusumChart = lazyDemo(() => import('@/components/library/charts/EwmaCusumChart.vue'))
 
 /** 可重現的常態亂數（Box–Muller） */
 function normalGen(seed) {

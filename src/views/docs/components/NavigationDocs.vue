@@ -142,8 +142,12 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptMenu, ChptAnchor, ChptBackTop, ChptSwitch, ChptCodeBlock, ChptButton, ChptCommandPalette } from '@/components/library'
+import { ChptMenu, ChptAnchor, ChptBackTop, ChptSwitch, ChptCodeBlock, ChptButton } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptCommandPalette = lazyDemo(() => import('@/components/library/ui/ChptCommandPalette.vue'))
 
 // ---- CommandPalette ----
 const mesPaletteOpen = ref(false)

@@ -830,10 +830,28 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
+import { lazyDemo } from './docLazy.js'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
-import { ChptForm, ChptFormItem, ChptFormList, ChptStepForm, ChptSchemaForm, ChptSignaturePad, ChptQueryBuilder, ChptCronInput, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, ChptMaskedInput, MASK_PRESETS, validIPv4, ChptMentionInput, parseMentions, ChptImageCropper, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
-import { ChptChecklist, ChptMeasurementSheet, ChptWorkInstruction, ChptAqlSampling, Chpt8DReport, ChptNcrDisposition, ChptCalibrationBoard } from '@/examples'
+import { ChptForm, ChptFormItem, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, MASK_PRESETS, validIPv4, parseMentions, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptFormList = lazyDemo(() => import('@/components/library/ui/ChptFormList.vue'))
+const ChptStepForm = lazyDemo(() => import('@/components/library/ui/ChptStepForm.vue'))
+const ChptSchemaForm = lazyDemo(() => import('@/components/library/ui/ChptSchemaForm.vue'))
+const ChptSignaturePad = lazyDemo(() => import('@/components/library/ui/ChptSignaturePad.vue'))
+const ChptQueryBuilder = lazyDemo(() => import('@/components/library/ui/ChptQueryBuilder.vue'))
+const ChptCronInput = lazyDemo(() => import('@/components/library/ui/ChptCronInput.vue'))
+const ChptMaskedInput = lazyDemo(() => import('@/components/library/ui/ChptMaskedInput.vue'))
+const ChptMentionInput = lazyDemo(() => import('@/components/library/ui/ChptMentionInput.vue'))
+const ChptImageCropper = lazyDemo(() => import('@/components/library/ui/ChptImageCropper.vue'))
+const ChptChecklist = lazyDemo(() => import('@/examples/ChptChecklist.vue'))
+const ChptMeasurementSheet = lazyDemo(() => import('@/examples/ChptMeasurementSheet.vue'))
+const ChptWorkInstruction = lazyDemo(() => import('@/examples/ChptWorkInstruction.vue'))
+const ChptAqlSampling = lazyDemo(() => import('@/examples/ChptAqlSampling.vue'))
+const Chpt8DReport = lazyDemo(() => import('@/examples/Chpt8DReport.vue'))
+const ChptNcrDisposition = lazyDemo(() => import('@/examples/ChptNcrDisposition.vue'))
+const ChptCalibrationBoard = lazyDemo(() => import('@/examples/ChptCalibrationBoard.vue'))
 
 /**
  * 富文字編輯器（Tiptap，約 400 kB）改成用到才載入：原本跟著整個表單頁一起打包，

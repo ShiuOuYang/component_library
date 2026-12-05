@@ -415,9 +415,16 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { ChptTable, ChptLogViewer, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFixedTable, ChptPagination, ChptFilter, ChptFilterBar, ChptCodeBlock } from '@/components/library'
+import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFilterBar, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptLogViewer = lazyDemo(() => import('@/components/library/ui/ChptLogViewer.vue'))
+const ChptFixedTable = lazyDemo(() => import('@/components/library/ui/ChptFixedTable.vue'))
+const ChptPagination = lazyDemo(() => import('@/components/library/ui/ChptPagination.vue'))
+const ChptFilter = lazyDemo(() => import('@/components/library/ui/ChptFilter.vue'))
 
 /** 文件示範的事件回饋（DocLayout 掛了全域 ChptToast） */
 const toast = useToast()

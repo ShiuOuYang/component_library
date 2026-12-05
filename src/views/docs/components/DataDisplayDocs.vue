@@ -733,9 +733,26 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, ref, useTemplateRef } from 'vue'
-import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptTree, ChptInput, ChptImage, ChptList, ChptQRCode, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, ChptDiffViewer, ChptAuditTrail, ChptPivotTable, ChptOrgChart, orgFromFlat, ChptJsonViewer } from '@/components/library'
-import { ChptLotTrace, ChptSerialRange, ChptRecipeEditor, ChptBomTree, ChptEcnCutIn, ChptMrpGrid, ChptSupplierScorecard } from '@/examples'
+import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptInput, ChptImage, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, orgFromFlat } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { lazyDemo } from './docLazy.js'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
+const ChptList = lazyDemo(() => import('@/components/library/ui/ChptList.vue'))
+const ChptQRCode = lazyDemo(() => import('@/components/library/ui/ChptQRCode.vue'))
+const ChptDiffViewer = lazyDemo(() => import('@/components/library/ui/ChptDiffViewer.vue'))
+const ChptAuditTrail = lazyDemo(() => import('@/components/library/ui/ChptAuditTrail.vue'))
+const ChptPivotTable = lazyDemo(() => import('@/components/library/ui/ChptPivotTable.vue'))
+const ChptOrgChart = lazyDemo(() => import('@/components/library/ui/ChptOrgChart.vue'))
+const ChptJsonViewer = lazyDemo(() => import('@/components/library/ui/ChptJsonViewer.vue'))
+const ChptLotTrace = lazyDemo(() => import('@/examples/ChptLotTrace.vue'))
+const ChptSerialRange = lazyDemo(() => import('@/examples/ChptSerialRange.vue'))
+const ChptRecipeEditor = lazyDemo(() => import('@/examples/ChptRecipeEditor.vue'))
+const ChptBomTree = lazyDemo(() => import('@/examples/ChptBomTree.vue'))
+const ChptEcnCutIn = lazyDemo(() => import('@/examples/ChptEcnCutIn.vue'))
+const ChptMrpGrid = lazyDemo(() => import('@/examples/ChptMrpGrid.vue'))
+const ChptSupplierScorecard = lazyDemo(() => import('@/examples/ChptSupplierScorecard.vue'))
 
 // ---- ChptStatistic ----
 const statisticSample = `<ChptStatistic title="綜合良率" :value="98.26" :precision="2" suffix="%" :delta="0.35" description="較上週" />

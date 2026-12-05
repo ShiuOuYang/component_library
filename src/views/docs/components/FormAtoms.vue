@@ -360,10 +360,19 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { revealAndScroll } from './docLazy.js'
+import { revealAndScroll, lazyDemo } from './docLazy.js'
 import { reactive, ref } from 'vue'
-import { ChptInput, ChptRadio, ChptSwitch, ChptSelect, ChptDatePicker, ChptInputNumber, ChptNumpad, ChptPopover, ChptButton, ChptSlider, ChptSegmented, ChptCheckbox, ChptTextarea, ChptCodeBlock } from '@/components/library'
+import { ChptInput, ChptSwitch, ChptSelect, ChptButton, ChptSegmented, ChptTextarea, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+
+// 只在下方段落用到的元件：段落渲染時才下載
+const ChptRadio = lazyDemo(() => import('@/components/library/ui/ChptRadio.vue'))
+const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePicker.vue'))
+const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
+const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
+const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
+const ChptSlider = lazyDemo(() => import('@/components/library/ui/ChptSlider.vue'))
+const ChptCheckbox = lazyDemo(() => import('@/components/library/ui/ChptCheckbox.vue'))
 
 const comps = [
   { id: 'chpt-input', label: 'ChptInput' },
