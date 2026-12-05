@@ -693,6 +693,7 @@ export const enUS: ChptLocale = {
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   toolbar: { label: 'Toolbar', more: 'More' },
+  floatButton: { label: 'Quick actions' },
   passwordStrength: {
     title: 'Password strength',
     levels: ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'],

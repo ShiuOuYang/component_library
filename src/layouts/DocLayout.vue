@@ -530,6 +530,7 @@ const navSections = [
           { label: '導覽選單', code: 'ChptMenu', id: 'chpt-menu' },
           { label: '頁內目錄', code: 'ChptAnchor', id: 'chpt-anchor' },
           { label: '回到頂端', code: 'ChptBackTop', id: 'chpt-backtop' },
+          { label: '懸浮按鈕', code: 'ChptFloatButton', id: 'chpt-float-button' },
           { label: '指令面板', code: 'ChptCommandPalette', id: 'chpt-command-palette' },
         ],
       },

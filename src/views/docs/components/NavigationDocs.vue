@@ -103,6 +103,45 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptFloatButton ============ -->
+    <section id="chpt-float-button" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFloatButton 懸浮按鈕</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>手機或平板的現場頁面，最常用的一兩個動作（回報異常、掃描條碼、呼叫支援）要隨時按得到。
+          固定在畫面角落；給 <code>items</code> 時點開會展開成一串快捷動作，沒給就是一顆一般按鈕。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFloatButton } from '@/components/library'</code>
+        </p>
+        <div class="relative h-96 overflow-hidden rounded-lg border border-stroke-light bg-surface-secondary">
+          <div class="h-full overflow-y-auto p-4" tabindex="0" role="region" aria-label="示範：工單清單">
+            <p class="mb-2 text-sm font-medium text-content-primary">工單清單（示範畫面）</p>
+            <ul class="space-y-2" role="list">
+              <li v-for="n in 8" :key="n" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-sm text-content-secondary">
+                <span class="font-mono">WO-2026-{{ 1200 + n }}</span> · SMT-0{{ (n % 3) + 1 }} · {{ ['生產中', '待料', '換線'][n % 3] }}
+              </li>
+            </ul>
+          </div>
+          <ChptFloatButton strategy="absolute" :items="fabItems" v-model:open="fabOpen" @select="(it) => (fabLog = `已選：${it.label}`)" />
+          <ChptFloatButton strategy="absolute" placement="bottom-left" variant="neutral" size="md" icon="report" label="回報異常" @click="fabLog = '已按：回報異常'" />
+        </div>
+        <p class="mt-2 text-sm text-content-secondary" aria-live="polite">{{ fabLog || '點右下角展開快捷動作；左下角是沒有 items 的單一按鈕。' }}</p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="fabSample" />
+        </div>
+        <ApiTable of="ChptFloatButton" title="Props" :rows="fabProps" />
+        <ApiTable of="-" title="FloatButtonItem（items 的每一筆）" :rows="fabItemRows" />
+        <ApiTable of="ChptFloatButton" title="Events / 方法" :rows="fabEvents" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>有 items 時主按鈕是選單按鈕（<code>aria-haspopup="menu"</code>、<code>aria-expanded</code>）：
+          Enter／Space／方向鍵開啟並聚焦第一項，方向鍵沿展開方向移動，Esc 收合並回到主按鈕，Tab 離開或點外面會自動收合。
+          預設 <code>strategy="fixed"</code> 固定在視窗並避開手機安全區；放在某個區塊內時改用 <code>absolute</code>（父層要有定位）。
+          同一頁不要同時放太多顆，也別擋住表格最後一列或送出按鈕 —— 頁面底部可留 5rem 空白。
+        </p>
+      </DocLazy>
+    </section>
+
     <section id="chpt-command-palette" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCommandPalette 指令面板</h2>
@@ -148,6 +187,7 @@ import { lazyDemo } from './docLazy.js'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCommandPalette = lazyDemo(() => import('@/components/library/ui/ChptCommandPalette.vue'))
+const ChptFloatButton = lazyDemo(() => import('@/components/library/ui/ChptFloatButton.vue'))
 
 // ---- CommandPalette ----
 const mesPaletteOpen = ref(false)
@@ -318,5 +358,57 @@ const backTopProps = [
   { name: 'label', type: 'string', def: "'回到頂端'", desc: '按鈕名稱' },
   { name: '#default', type: 'slot', def: '—', desc: '自訂按鈕內容' },
   { name: '@click', type: 'event', def: '—', desc: '按下回到頂端時' },
+]
+
+// ---- FloatButton ----
+const fabOpen = ref(false)
+const fabLog = ref('')
+const fabItems = [
+  { key: 'report', label: '回報異常', icon: 'report' },
+  { key: 'scan', label: '掃描條碼', icon: 'qr_code_scanner' },
+  { key: 'call', label: '呼叫支援', icon: 'support_agent' },
+  { key: 'note', label: '交接備註', icon: 'edit_note', disabled: true },
+]
+const fabSample = `<!-- 快捷動作：預設右下角、往上展開 -->
+<ChptFloatButton :items="actions" @select="run" />
+
+<!-- 單一按鈕 -->
+<ChptFloatButton icon="report" label="回報異常" placement="bottom-left" variant="neutral" @click="openReport" />
+
+<!-- 放在區塊內（父層 position: relative） -->
+<div class="relative h-96">
+  <ChptFloatButton strategy="absolute" :items="actions" v-model:open="open" />
+</div>
+
+const actions = [
+  { key: 'report', label: '回報異常', icon: 'report' },
+  { key: 'scan', label: '掃描條碼', icon: 'qr_code_scanner' },
+  { key: 'call', label: '呼叫支援', icon: 'support_agent', disabled: !online },
+]`
+const fabProps = [
+  { name: 'items', type: 'FloatButtonItem[]', def: '[]', desc: '快捷動作；空陣列時主按鈕就是一般按鈕（送出 click）' },
+  { name: 'label', type: 'string', def: "'快捷動作'", desc: '主按鈕名稱（也是選單名稱）' },
+  { name: 'icon', type: 'string', def: "'add'", desc: '主按鈕圖示；add 展開時會轉 45° 變成 ✕' },
+  { name: 'placement', type: "'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'", def: "'bottom-right'", desc: '位置' },
+  { name: 'offsetX / offsetY', type: 'number', def: '24 / 24', desc: '與邊緣距離（px）；fixed 時另加手機安全區' },
+  { name: 'direction', type: "'up' | 'down' | 'left' | 'right'", def: '依位置', desc: '展開方向；下方預設往上、上方預設往下' },
+  { name: 'showLabels', type: 'boolean', def: 'true', desc: '直向展開時在圖示旁顯示文字；橫向展開一律只顯示圖示（名稱放提示）' },
+  { name: 'strategy', type: "'fixed' | 'absolute'", def: "'fixed'", desc: '固定在視窗，或放在有定位的父層內' },
+  { name: 'size', type: "'md' | 'lg'", def: "'lg'", desc: '主按鈕尺寸（48 / 56px）' },
+  { name: 'variant', type: "'primary' | 'neutral'", def: "'primary'", desc: '主按鈕配色' },
+  { name: 'open', type: 'boolean', def: '—', desc: '展開狀態（v-model:open）；不綁時元件自己管理' },
+  { name: '#icon', type: 'slot', def: '—', desc: '自訂主按鈕內容，參數 { open }' },
+]
+const fabItemRows = [
+  { name: 'key', type: 'string | number', desc: '識別值' },
+  { name: 'label', type: 'string', desc: '名稱（文字標籤與輔助科技名稱）' },
+  { name: 'icon', type: 'string', desc: 'Material Symbols 圖示名稱；沒給時顯示名稱第一個字' },
+  { name: 'disabled', type: 'boolean', desc: '停用（仍可聚焦，按下不動作）' },
+]
+const fabEvents = [
+  { name: 'select', params: '(item: FloatButtonItem)', desc: '選了某個快捷動作；之後自動收合、焦點回主按鈕' },
+  { name: 'click', params: '(event: MouseEvent)', desc: '沒有 items 時按主按鈕' },
+  { name: 'update:open', params: '(open: boolean)', desc: '展開 / 收合' },
+  { name: 'open() / close()（ref）', params: '—', desc: '程式控制展開（並聚焦第一項）或收合' },
 ]
 </script>

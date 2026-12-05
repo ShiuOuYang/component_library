@@ -717,6 +717,7 @@ export interface ChptLocale {
   pinInput: { cell: (index: number, total: number) => string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
+  floatButton: { label: string }
   /** 密碼強度 */
   passwordStrength: {
     title: string
@@ -2585,6 +2586,7 @@ export const zhTW: ChptLocale = {
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
+  floatButton: { label: '快捷動作' },
   passwordStrength: {
     title: '密碼強度',
     levels: ['太弱', '弱', '普通', '強', '很強'],

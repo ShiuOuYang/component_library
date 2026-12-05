@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptFloatButton 懸浮按鈕**：固定在畫面角落的主要按鈕；給 `items` 時點開展開成一串快捷動作（speed dial），沒給就是一顆一般按鈕。
+  四個角落、展開方向、文字標籤、`fixed`／`absolute`、`v-model:open`；fixed 時自動避開手機安全區。
+  主按鈕是選單按鈕（`aria-haspopup="menu"`），方向鍵沿展開方向移動、Esc 收合回主按鈕、Tab 離開或點外面自動收合。
 - **ChptPasswordStrength 密碼強度**：放在密碼欄位下方，邊打邊顯示四格強度條與等級（太弱／弱／普通／強／很強）、規則清單（✓／✗）
   與提醒（常見密碼、連續字元 1234／qwer、重複字元 aaa）。可設 `minLength`、`requirements`（小寫／大寫／數字／符號）、
   自訂 `rules`（例如不可包含帳號）、`blocklist`（公司名稱等禁用字）、`minScore`；`v-model:valid` 直接控制送出按鈕。
