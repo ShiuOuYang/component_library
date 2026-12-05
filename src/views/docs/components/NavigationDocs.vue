@@ -52,81 +52,87 @@
 
     <!-- ============ ChptAnchor ============ -->
     <section id="chpt-anchor" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAnchor 頁內目錄</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>長頁面旁的「本頁內容」—— 規格書、SOP、報表說明。點了捲到該段，捲動時自動標示讀到哪裡。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAnchor } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAnchor 頁內目錄</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>長頁面旁的「本頁內容」—— 規格書、SOP、報表說明。點了捲到該段，捲動時自動標示讀到哪裡。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAnchor } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 flex gap-6">
-        <div id="anchor-demo" tabindex="0" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus h-72 flex-1 overflow-y-auto rounded-lg border border-stroke-light bg-surface-primary px-5">
-          <section v-for="s in sopSections" :id="s.id" :key="s.id" class="py-5">
-            <h3 class="mb-2 font-semibold text-content-primary">{{ s.title }}</h3>
-            <p v-for="n in s.paragraphs" :key="n" class="mb-2 text-sm leading-relaxed text-content-secondary">
-              {{ s.title }}的說明內容第 {{ n }} 段。作業前確認治具、鋼板版次與錫膏批號，並於系統中完成首件檢驗紀錄。
-            </p>
-          </section>
+        <div class="bg-surface-secondary rounded-lg p-4 flex gap-6">
+          <div id="anchor-demo" tabindex="0" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus h-72 flex-1 overflow-y-auto rounded-lg border border-stroke-light bg-surface-primary px-5">
+            <section v-for="s in sopSections" :id="s.id" :key="s.id" class="py-5">
+              <h3 class="mb-2 font-semibold text-content-primary">{{ s.title }}</h3>
+              <p v-for="n in s.paragraphs" :key="n" class="mb-2 text-sm leading-relaxed text-content-secondary">
+                {{ s.title }}的說明內容第 {{ n }} 段。作業前確認治具、鋼板版次與錫膏批號，並於系統中完成首件檢驗紀錄。
+              </p>
+            </section>
+          </div>
+          <ChptAnchor :items="anchorItems" container="#anchor-demo" title="SOP 目錄" :update-hash="false" class="w-44 shrink-0" />
         </div>
-        <ChptAnchor :items="anchorItems" container="#anchor-demo" title="SOP 目錄" :update-hash="false" class="w-44 shrink-0" />
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="anchorSample" />
-      </div>
-      <ApiTable of="ChptAnchor" title="Props" :rows="anchorProps" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>捲動容器會自動偵測（第一個區塊實際在捲的祖先）—— 內容區是 overflow: auto 的後台版面也能用。
-        點連結後焦點移到該區塊，鍵盤使用者接著 Tab 會從那裡繼續；目前區塊以 aria-current="location" 標示。
-      </p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="anchorSample" />
+        </div>
+        <ApiTable of="ChptAnchor" title="Props" :rows="anchorProps" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>捲動容器會自動偵測（第一個區塊實際在捲的祖先）—— 內容區是 overflow: auto 的後台版面也能用。
+          點連結後焦點移到該區塊，鍵盤使用者接著 Tab 會從那裡繼續；目前區塊以 aria-current="location" 標示。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptBackTop ============ -->
     <section id="chpt-backtop" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBackTop 回到頂端</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>很長的清單或報表頁。捲超過一定距離才出現在右下角 —— 這一頁往下捲就看得到。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBackTop } from '@/components/library'</code>
-      </p>
-      <ChptCodeBlock :code="backTopSample" />
-      <ApiTable of="ChptBackTop" title="Props" :rows="backTopProps" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>回到頂端後焦點移到容器最上面的標題 —— 否則按鈕消失、焦點掉回 &lt;body&gt;。
-        使用者設定「減少動態效果」時直接跳到頂端、不做平滑捲動。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBackTop 回到頂端</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>很長的清單或報表頁。捲超過一定距離才出現在右下角 —— 這一頁往下捲就看得到。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBackTop } from '@/components/library'</code>
+        </p>
+        <ChptCodeBlock :code="backTopSample" />
+        <ApiTable of="ChptBackTop" title="Props" :rows="backTopProps" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>回到頂端後焦點移到容器最上面的標題 —— 否則按鈕消失、焦點掉回 &lt;body&gt;。
+          使用者設定「減少動態效果」時直接跳到頂端、不做平滑捲動。
+        </p>
+      </DocLazy>
     </section>
 
     <section id="chpt-command-palette" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCommandPalette 指令面板</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>系統頁面一多，選單要點好幾層才找得到。按 <kbd class="rounded border border-stroke-default px-1 text-xs">Ctrl</kbd> /
-        <kbd class="rounded border border-stroke-default px-1 text-xs">⌘</kbd> + <kbd class="rounded border border-stroke-default px-1 text-xs">K</kbd>
-        打幾個字就跳到頁面或執行動作。這個文件站本身就有一個 —— 現在按按看，側欄的每一頁、每個元件都搜得到。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCommandPalette } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-wrap items-center gap-3">
-        <ChptButton @click="mesPaletteOpen = true">開啟 MES 指令面板</ChptButton>
-        <span class="text-sm text-content-secondary" aria-live="polite">{{ mesPaletteResult || '試著搜尋「gd」「spc」「停機」或「急件」' }}</span>
-        <ChptCommandPalette v-model="mesPaletteOpen" :commands="mesCommands" :hotkey="false" recent-key="docs-mes" @select="(c) => (mesPaletteResult = `已執行：${c.label}`)" />
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="paletteSample" />
-      </div>
-      <ApiTable of="ChptCommandPalette" title="Props" :rows="paletteProps" />
-      <ApiTable of="-" title="CommandItem（commands 的每一筆）" :rows="commandItemRows" />
-      <ApiTable of="ChptCommandPalette" title="Events" :rows="paletteEvents" />
-      <ApiTable of="ChptCommandPalette" title="Slots" :rows="paletteSlots" />
-      <ApiTable of="ChptCommandPalette" title="方法（ref）" :rows="paletteMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>搜尋規則：</strong>不分大小寫的模糊比對；整段相符 &gt; 開頭相符 &gt; 從詞首開始相符 &gt; 縮寫（dm → dark mode）&gt; 中間相符。
-        標籤最重要，其次是 keywords（放英文代號、拼音、舊名稱）、群組與說明；以空白分開的多個詞要全部找到。
-        <strong>無障礙：</strong>搜尋框是 combobox，結果以 aria-activedescendant 指向，結果數以 aria-live 念出；關閉後焦點回到開啟前的位置。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCommandPalette 指令面板</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>系統頁面一多，選單要點好幾層才找得到。按 <kbd class="rounded border border-stroke-default px-1 text-xs">Ctrl</kbd> /
+          <kbd class="rounded border border-stroke-default px-1 text-xs">⌘</kbd> + <kbd class="rounded border border-stroke-default px-1 text-xs">K</kbd>
+          打幾個字就跳到頁面或執行動作。這個文件站本身就有一個 —— 現在按按看，側欄的每一頁、每個元件都搜得到。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCommandPalette } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-wrap items-center gap-3">
+          <ChptButton @click="mesPaletteOpen = true">開啟 MES 指令面板</ChptButton>
+          <span class="text-sm text-content-secondary" aria-live="polite">{{ mesPaletteResult || '試著搜尋「gd」「spc」「停機」或「急件」' }}</span>
+          <ChptCommandPalette v-model="mesPaletteOpen" :commands="mesCommands" :hotkey="false" recent-key="docs-mes" @select="(c) => (mesPaletteResult = `已執行：${c.label}`)" />
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="paletteSample" />
+        </div>
+        <ApiTable of="ChptCommandPalette" title="Props" :rows="paletteProps" />
+        <ApiTable of="-" title="CommandItem（commands 的每一筆）" :rows="commandItemRows" />
+        <ApiTable of="ChptCommandPalette" title="Events" :rows="paletteEvents" />
+        <ApiTable of="ChptCommandPalette" title="Slots" :rows="paletteSlots" />
+        <ApiTable of="ChptCommandPalette" title="方法（ref）" :rows="paletteMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>搜尋規則：</strong>不分大小寫的模糊比對；整段相符 &gt; 開頭相符 &gt; 從詞首開始相符 &gt; 縮寫（dm → dark mode）&gt; 中間相符。
+          標籤最重要，其次是 keywords（放英文代號、拼音、舊名稱）、群組與說明；以空白分開的多個詞要全部找到。
+          <strong>無障礙：</strong>搜尋框是 combobox，結果以 aria-activedescendant 指向，結果數以 aria-live 念出；關閉後焦點回到開啟前的位置。
+        </p>
+      </DocLazy>
     </section>
 
     <ChptBackTop :visibility-height="300" />
@@ -134,6 +140,7 @@
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptMenu, ChptAnchor, ChptBackTop, ChptSwitch, ChptCodeBlock, ChptButton, ChptCommandPalette } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

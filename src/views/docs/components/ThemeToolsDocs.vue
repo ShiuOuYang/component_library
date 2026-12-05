@@ -52,37 +52,39 @@
 
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHeaderLogoutButton 登出按鈕</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>Header 右上角的登出按鈕；整合 <code>useAuth().logout()</code>，點擊先跳出確認、
-        登出中顯示「登出…」，失敗以 alert 提示。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHeaderLogoutButton } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHeaderLogoutButton 登出按鈕</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>Header 右上角的登出按鈕；整合 <code>useAuth().logout()</code>，點擊先跳出確認、
+          登出中顯示「登出…」，失敗以 alert 提示。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHeaderLogoutButton } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-warning-subtle border border-warning-subtle-border rounded-lg p-3 mb-4 text-sm text-warning-on-subtle">
-        ⚠️ 以下為樣式預覽，<strong>請勿點擊</strong>（會觸發登出流程）。
-      </div>
-      <div class="flex flex-wrap items-center gap-4 bg-surface-secondary rounded-lg p-6 border border-stroke-light">
-        <ChptHeaderLogoutButton size="sm" label="登出" />
-        <ChptHeaderLogoutButton size="sm" variant="outline-gray" label="登出" />
-        <ChptHeaderLogoutButton size="md" variant="solid-red" label="登出帳號" />
-        <ChptHeaderLogoutButton size="md" variant="primary" label="結束工作階段" />
-      </div>
+        <div class="bg-warning-subtle border border-warning-subtle-border rounded-lg p-3 mb-4 text-sm text-warning-on-subtle">
+          ⚠️ 以下為樣式預覽，<strong>請勿點擊</strong>（會觸發登出流程）。
+        </div>
+        <div class="flex flex-wrap items-center gap-4 bg-surface-secondary rounded-lg p-6 border border-stroke-light">
+          <ChptHeaderLogoutButton size="sm" label="登出" />
+          <ChptHeaderLogoutButton size="sm" variant="outline-gray" label="登出" />
+          <ChptHeaderLogoutButton size="md" variant="solid-red" label="登出帳號" />
+          <ChptHeaderLogoutButton size="md" variant="primary" label="結束工作階段" />
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="logoutSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="logoutSample" />
+        </div>
 
-      <ApiTable of="ChptHeaderLogoutButton" title="Props" :rows="logoutProps" />
-      <ApiTable of="ChptHeaderLogoutButton" title="Events" :rows="logoutEvents" />
+        <ApiTable of="ChptHeaderLogoutButton" title="Props" :rows="logoutProps" />
+        <ApiTable of="ChptHeaderLogoutButton" title="Events" :rows="logoutEvents" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>本元件是純展示元件，只負責「確認 → loading → 回報結果」，
-        實際登出流程請透過 <code>on-logout</code> 注入。<code>variant</code> 支援
-        soft-red／solid-red／outline-gray／ghost／primary 五種外觀。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>本元件是純展示元件，只負責「確認 → loading → 回報結果」，
+          實際登出流程請透過 <code>on-logout</code> 注入。<code>variant</code> 支援
+          soft-red／solid-red／outline-gray／ghost／primary 五種外觀。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ 其他工具包裝 ============ -->
@@ -120,48 +122,51 @@
 
     <!-- ============ ChptConfigProvider ============ -->
     <section id="chpt-config-provider" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptConfigProvider 全域設定</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>一個區塊（或整個 App）統一元件尺寸與內建文字。密集的後台表格頁用 sm、產線觸控面板用 lg；
-        給外籍同仁的頁面切英文。元件自己有傳的 prop 永遠優先；沒有 Provider 的頁面行為完全不變。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>語系涵蓋整個組件庫：</strong>按鈕、預設 placeholder、aria-label、title 提示、螢幕閱讀器的即時播報、
-        圖表的摘要與 tooltip、Excel 編輯器的工具列與函式說明都從語系檔（<code>shared/locale.ts</code>）讀取。
-        原本寫死中文預設值的 prop（例如 Popconfirm 的 <code>confirmText</code>、Transfer 的 <code>titles</code>）
-        預設改為「不傳」，沒傳時取語系 —— 繁中的文字與原本相同。
-      </p>
-      <div class="mb-3 flex flex-wrap items-center gap-4">
-        <ChptSegmented v-model="cfgSize" :options="[{ label: 'sm', value: 'sm' }, { label: 'md', value: 'md' }, { label: 'lg', value: 'lg' }]" aria-label="尺寸" size="xs" />
-        <ChptSegmented v-model="cfgLang" :options="[{ label: '繁中', value: 'zh' }, { label: 'English', value: 'en' }]" aria-label="語系" size="xs" />
-      </div>
-      <ChptConfigProvider :size="cfgSize" :locale="cfgLang === 'en' ? enUS : zhTW">
-        <div class="grid grid-cols-1 gap-4 rounded-lg border border-stroke-light p-4 md:grid-cols-2">
-          <div class="flex flex-wrap items-end gap-3">
-            <ChptInput model-value="" :label="cfgLang === 'en' ? 'Work order' : '工單'" />
-            <ChptButton color="primary">{{ cfgLang === 'en' ? 'Search' : '查詢' }}</ChptButton>
-          </div>
-          <ChptEmpty />
-          <ChptCalendar compact model-value="2026-11-11" />
-          <ChptUpload :model-value="[]" accept=".csv,.xlsx" :max-count="3" />
-          <div class="md:col-span-2">
-            <ChptTable :columns="[{ key: 'wo', title: cfgLang === 'en' ? 'Order' : '工單' }]" :data="[]" :default-page-size="5" />
-          </div>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptConfigProvider 全域設定</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>一個區塊（或整個 App）統一元件尺寸與內建文字。密集的後台表格頁用 sm、產線觸控面板用 lg；
+          給外籍同仁的頁面切英文。元件自己有傳的 prop 永遠優先；沒有 Provider 的頁面行為完全不變。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>語系涵蓋整個組件庫：</strong>按鈕、預設 placeholder、aria-label、title 提示、螢幕閱讀器的即時播報、
+          圖表的摘要與 tooltip、Excel 編輯器的工具列與函式說明都從語系檔（<code>shared/locale.ts</code>）讀取。
+          原本寫死中文預設值的 prop（例如 Popconfirm 的 <code>confirmText</code>、Transfer 的 <code>titles</code>）
+          預設改為「不傳」，沒傳時取語系 —— 繁中的文字與原本相同。
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-4">
+          <ChptSegmented v-model="cfgSize" :options="[{ label: 'sm', value: 'sm' }, { label: 'md', value: 'md' }, { label: 'lg', value: 'lg' }]" aria-label="尺寸" size="xs" />
+          <ChptSegmented v-model="cfgLang" :options="[{ label: '繁中', value: 'zh' }, { label: 'English', value: 'en' }]" aria-label="語系" size="xs" />
         </div>
-      </ChptConfigProvider>
-      <ChptCodeBlock class="mt-6" :code="configSample" />
-      <ApiTable of="ChptConfigProvider" title="Props" :rows="configProps" />
-      <ApiTable of="-" title="相關 composable" :rows="configComposables" />
-      <p class="text-sm text-content-secondary mt-4"><strong>會讀取設定的元件：</strong>尺寸 —— ChptButton、ChptInput、ChptSelect、ChptInputNumber、ChptTextarea、ChptInputTag；
-        文字 —— 組件庫所有元件（ui、圖表、PCB / Gerber 檢視器、Excel）。Provider 可以巢狀，內層只覆寫它有給的欄位，群組也可以只給部分欄位。</p>
-      <p class="text-sm text-content-secondary mt-2"><strong>新增元件文字時：</strong>把文字加進 <code>ChptLocale</code>（zhTW 與 enUS 都要補，型別與測試會擋），
-        元件裡用 <code>useLocale()</code> 讀取；<code>npm run check:i18n</code> 會掃出組件庫裡寫死的中文。</p>
+        <ChptConfigProvider :size="cfgSize" :locale="cfgLang === 'en' ? enUS : zhTW">
+          <div class="grid grid-cols-1 gap-4 rounded-lg border border-stroke-light p-4 md:grid-cols-2">
+            <div class="flex flex-wrap items-end gap-3">
+              <ChptInput model-value="" :label="cfgLang === 'en' ? 'Work order' : '工單'" />
+              <ChptButton color="primary">{{ cfgLang === 'en' ? 'Search' : '查詢' }}</ChptButton>
+            </div>
+            <ChptEmpty />
+            <ChptCalendar compact model-value="2026-11-11" />
+            <ChptUpload :model-value="[]" accept=".csv,.xlsx" :max-count="3" />
+            <div class="md:col-span-2">
+              <ChptTable :columns="[{ key: 'wo', title: cfgLang === 'en' ? 'Order' : '工單' }]" :data="[]" :default-page-size="5" />
+            </div>
+          </div>
+        </ChptConfigProvider>
+        <ChptCodeBlock class="mt-6" :code="configSample" />
+        <ApiTable of="ChptConfigProvider" title="Props" :rows="configProps" />
+        <ApiTable of="-" title="相關 composable" :rows="configComposables" />
+        <p class="text-sm text-content-secondary mt-4"><strong>會讀取設定的元件：</strong>尺寸 —— ChptButton、ChptInput、ChptSelect、ChptInputNumber、ChptTextarea、ChptInputTag；
+          文字 —— 組件庫所有元件（ui、圖表、PCB / Gerber 檢視器、Excel）。Provider 可以巢狀，內層只覆寫它有給的欄位，群組也可以只給部分欄位。</p>
+        <p class="text-sm text-content-secondary mt-2"><strong>新增元件文字時：</strong>把文字加進 <code>ChptLocale</code>（zhTW 與 enUS 都要補，型別與測試會擋），
+          元件裡用 <code>useLocale()</code> 讀取；<code>npm run check:i18n</code> 會掃出組件庫裡寫死的中文。</p>
+      </DocLazy>
     </section>
 
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾；ESLint 的 JS parser 看不到 SFC 這一層，故誤判 */
 import { ref } from 'vue'
 import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, ChptCalendar, ChptUpload, zhTW, enUS } from '@/components/library'

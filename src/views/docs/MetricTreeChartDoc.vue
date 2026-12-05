@@ -23,30 +23,35 @@
       </section>
 
       <section id="oee" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">OEE 拆解：停機時間是主因</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          OEE = 稼動率 × 性能稼動率 × 良率。停機時間是「越低越好」（<code>higherIsBetter: false</code>），實績 62 分鐘比目標 40 分鐘多，所以標成落後；
-          容許範圍設為 ±1%（<code>tolerance</code>），一開始全部展開（<code>expand-depth</code>）。
-        </p>
-        <MetricTreeChart :data="oee" :tolerance="0.01" :expand-depth="5" :value-format="oeeFmt" title="SMT-2 今日 OEE" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">OEE 拆解：停機時間是主因</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            OEE = 稼動率 × 性能稼動率 × 良率。停機時間是「越低越好」（<code>higherIsBetter: false</code>），實績 62 分鐘比目標 40 分鐘多，所以標成落後；
+            容許範圍設為 ±1%（<code>tolerance</code>），一開始全部展開（<code>expand-depth</code>）。
+          </p>
+          <MetricTreeChart :data="oee" :tolerance="0.01" :expand-depth="5" :value-format="oeeFmt" title="SMT-2 今日 OEE" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="MetricTreeChart" title="Props" :rows="props" />
-        <ApiTable of="MetricTreeChart" title="Events" :rows="events" />
-        <ApiTable of="MetricTreeChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="MetricNode 與計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>上層的目標若也由下層算出來，乘除關係下的目標不一定等於你們真正訂的目標（例如兩個 95% 相乘是 90.25%），
-          有正式目標時請直接寫在上層。鍵盤：↑ ↓ 移動、→ 展開或進到第一個子項、← 收合或回到上層、Home / End、Enter 選取並切換展開。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="MetricTreeChart" title="Props" :rows="props" />
+          <ApiTable of="MetricTreeChart" title="Events" :rows="events" />
+          <ApiTable of="MetricTreeChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="MetricNode 與計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>上層的目標若也由下層算出來，乘除關係下的目標不一定等於你們真正訂的目標（例如兩個 95% 相乘是 90.25%），
+            有正式目標時請直接寫在上層。鍵盤：↑ ↓ 移動、→ 展開或進到第一個子項、← 收合或回到上層、Home / End、Enter 選取並切換展開。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, MetricTreeChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

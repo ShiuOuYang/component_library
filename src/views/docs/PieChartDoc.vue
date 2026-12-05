@@ -37,53 +37,58 @@
       </section>
 
       <section id="pie" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">圓餅、「其他」與圖例位置</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>:inner-radius-ratio="0"</code> 是圓餅。資料超過 <code>max-slices</code>（預設 6）時，最小的幾塊併成灰色的「其他」，
-          滑過可看合計幾項。<code>legend-position="bottom"</code> 把圖例放下方。
-        </p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div style="height: 300px">
-              <PieChart
-                :data="lineOutput"
-                label-field="line"
-                value-field="qty"
-                title="各產線產量佔比（10 條產線）"
-                :inner-radius-ratio="0"
-                legend-position="bottom"
-                :auto-resize="true"
-              />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">圓餅、「其他」與圖例位置</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>:inner-radius-ratio="0"</code> 是圓餅。資料超過 <code>max-slices</code>（預設 6）時，最小的幾塊併成灰色的「其他」，
+            滑過可看合計幾項。<code>legend-position="bottom"</code> 把圖例放下方。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div style="height: 300px">
+                <PieChart
+                  :data="lineOutput"
+                  label-field="line"
+                  value-field="qty"
+                  title="各產線產量佔比（10 條產線）"
+                  :inner-radius-ratio="0"
+                  legend-position="bottom"
+                  :auto-resize="true"
+                />
+              </div>
+            </div>
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div style="height: 300px">
+                <PieChart
+                  :data="yieldSplit"
+                  title="今日良率"
+                  :color-map="{ pass: 'rgb(var(--t-success-solid))', fail: 'rgb(var(--t-danger-solid))' }"
+                  center-label="總投入"
+                  :auto-resize="true"
+                />
+              </div>
+              <p class="mt-2 text-xs text-content-tertiary">
+                <code>color-map</code> 指定某些項目的顏色（這裡良品／不良用狀態色）。只有兩塊時，其實一個數字（良率 98.6%）就夠了 —— 見 KPI 小圖。
+              </p>
             </div>
           </div>
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div style="height: 300px">
-              <PieChart
-                :data="yieldSplit"
-                title="今日良率"
-                :color-map="{ pass: 'rgb(var(--t-success-solid))', fail: 'rgb(var(--t-danger-solid))' }"
-                center-label="總投入"
-                :auto-resize="true"
-              />
-            </div>
-            <p class="mt-2 text-xs text-content-tertiary">
-              <code>color-map</code> 指定某些項目的顏色（這裡良品／不良用狀態色）。只有兩塊時，其實一個數字（良率 98.6%）就夠了 —— 見 KPI 小圖。
-            </p>
-          </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="PieChart" title="Props" :rows="propsRows" />
-        <ApiTable of="PieChart" title="Events" :rows="eventRows" />
-        <ApiTable of="PieChart" title="Slots" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="PieChart" title="Props" :rows="propsRows" />
+          <ApiTable of="PieChart" title="Events" :rows="eventRows" />
+          <ApiTable of="PieChart" title="Slots" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, PieChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

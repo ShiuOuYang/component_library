@@ -44,74 +44,79 @@
 
     <!-- ============ 功能特色 ============ -->
     <section id="excel-features" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">功能特色</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">📑 多工作表</p>
-          <p class="text-xs text-content-secondary">可新增／重新命名／刪除工作表，底部頁籤切換。</p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">功能特色</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📑 多工作表</p>
+            <p class="text-xs text-content-secondary">可新增／重新命名／刪除工作表，底部頁籤切換。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🧮 公式引擎與提示</p>
+            <p class="text-xs text-content-secondary">
+              約 100 個函式：彙總（<code>SUM</code>／<code>SUMIFS</code>／<code>AVERAGEIF</code>…）、查找（<code>VLOOKUP</code>／<code>XLOOKUP</code>／<code>INDEX</code>+<code>MATCH</code>）、
+              邏輯、文字、日期。型別轉換與錯誤值傳遞照 Excel。
+              輸入 <code>=</code> 自動完成函式、<code>(</code> 後顯示<strong>參數提示</strong>，或點「fx」開啟函式面板。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🎨 格式化工具列</p>
+            <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
+            <p class="text-xs text-content-secondary">拖曳多選矩形範圍；拖曳右下角綠色把手可向下／向右填滿；點擊列／欄標題選取整列欄。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
+            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>
+            <p class="text-xs text-content-secondary">
+              <code>TODAY</code>／<code>NOW</code>／<code>DATE</code>／<code>EDATE</code>／<code>EOMONTH</code>／<code>DATEDIF</code>／<code>NETWORKDAYS</code>／<code>WORKDAY</code>／<code>WEEKDAY</code>…
+              日期是 Excel 序號（與 .xlsx 互通），<code>=B1-A1</code> 就是相差天數；手打 <code>2026-09-28</code> 可直接運算。
+              <code>=TODAY()</code> 這類儲存格自動顯示成日期，數字格式選單也有日期 / 時間格式。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🔗 跨工作表參照</p>
+            <p class="text-xs text-content-secondary">
+              <code>=SUM(Sheet1!B2:B10)</code>、<code>='Q1 Data'!A1</code>。在 Sheet1 插入 / 刪除列欄時，別張表指向它的參照會跟著移動（復原也一起還原）；
+              工作表改名時所有公式跟著改名，刪除工作表則指向它的參照變成 <code>#REF!</code>。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📤 匯出 .xlsx</p>
+            <p class="text-xs text-content-secondary">保留樣式、合併儲存格、欄寬，多工作表一次匯出。</p>
+          </div>
         </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">🧮 公式引擎與提示</p>
-          <p class="text-xs text-content-secondary">
-            約 100 個函式：彙總（<code>SUM</code>／<code>SUMIFS</code>／<code>AVERAGEIF</code>…）、查找（<code>VLOOKUP</code>／<code>XLOOKUP</code>／<code>INDEX</code>+<code>MATCH</code>）、
-            邏輯、文字、日期。型別轉換與錯誤值傳遞照 Excel。
-            輸入 <code>=</code> 自動完成函式、<code>(</code> 後顯示<strong>參數提示</strong>，或點「fx」開啟函式面板。
-          </p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">🎨 格式化工具列</p>
-          <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-          <p class="text-xs text-content-secondary">方向鍵移動、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>。</p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
-          <p class="text-xs text-content-secondary">拖曳多選矩形範圍；拖曳右下角綠色把手可向下／向右填滿；點擊列／欄標題選取整列欄。</p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
-          <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入。</p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>
-          <p class="text-xs text-content-secondary">
-            <code>TODAY</code>／<code>NOW</code>／<code>DATE</code>／<code>EDATE</code>／<code>EOMONTH</code>／<code>DATEDIF</code>／<code>NETWORKDAYS</code>／<code>WORKDAY</code>／<code>WEEKDAY</code>…
-            日期是 Excel 序號（與 .xlsx 互通），<code>=B1-A1</code> 就是相差天數；手打 <code>2026-09-28</code> 可直接運算。
-            <code>=TODAY()</code> 這類儲存格自動顯示成日期，數字格式選單也有日期 / 時間格式。
-          </p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">🔗 跨工作表參照</p>
-          <p class="text-xs text-content-secondary">
-            <code>=SUM(Sheet1!B2:B10)</code>、<code>='Q1 Data'!A1</code>。在 Sheet1 插入 / 刪除列欄時，別張表指向它的參照會跟著移動（復原也一起還原）；
-            工作表改名時所有公式跟著改名，刪除工作表則指向它的參照變成 <code>#REF!</code>。
-          </p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="font-semibold text-content-primary mb-1">📤 匯出 .xlsx</p>
-          <p class="text-xs text-content-secondary">保留樣式、合併儲存格、欄寬，多工作表一次匯出。</p>
-        </div>
-      </div>
+      </DocLazy>
     </section>
 
     <!-- ============ 匯出 / 匯入按鈕 ============ -->
     <section id="excel-io" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptExcelExporter / ChptExcelUploader</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        不需要編輯器、只要「把表格資料匯出成 .xlsx」或「讓使用者上傳 Excel 讀成資料」時，用這兩顆按鈕。
-        上傳器在解析前會檢查檔案簽章：把 .txt 改名成 .xlsx 會送出 error，而不是一份空資料。
-      </p>
-      <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Props" :rows="exporterProps" />
-      <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Events" :rows="exporterEvents" />
-      <ApiTable of="ChptExcelUploader" title="ChptExcelUploader Props" :rows="uploaderProps" />
-      <ApiTable of="ChptExcelUploader" title="ChptExcelUploader Events" :rows="uploaderEvents" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptExcelExporter / ChptExcelUploader</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          不需要編輯器、只要「把表格資料匯出成 .xlsx」或「讓使用者上傳 Excel 讀成資料」時，用這兩顆按鈕。
+          上傳器在解析前會檢查檔案簽章：把 .txt 改名成 .xlsx 會送出 error，而不是一份空資料。
+        </p>
+        <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Props" :rows="exporterProps" />
+        <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Events" :rows="exporterEvents" />
+        <ApiTable of="ChptExcelUploader" title="ChptExcelUploader Props" :rows="uploaderProps" />
+        <ApiTable of="ChptExcelUploader" title="ChptExcelUploader Events" :rows="uploaderEvents" />
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptExcelEditor, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

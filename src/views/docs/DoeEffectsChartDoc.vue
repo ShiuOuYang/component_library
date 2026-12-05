@@ -33,31 +33,36 @@
       </section>
 
       <section id="lenth" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">沒有重複：2⁴ 篩選實驗（Lenth 法）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          四個因子、每個組合只做 1 次（16 次）。沒有重複就沒有組內變異可用，改用 Lenth 法：大部分效果應該接近 0，用它們的中位數估計誤差（PSE），
-          明顯比 PSE 大的才算顯著。因子已經編碼成 −1 / +1 也可以直接用。這裡 A、C 與 AC 顯著。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <DoeEffectsChart :data="screening" :factors="['A', 'B', 'C', 'D']" response="y" title="篩選實驗：拉力（N）" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">沒有重複：2⁴ 篩選實驗（Lenth 法）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            四個因子、每個組合只做 1 次（16 次）。沒有重複就沒有組內變異可用，改用 Lenth 法：大部分效果應該接近 0，用它們的中位數估計誤差（PSE），
+            明顯比 PSE 大的才算顯著。因子已經編碼成 −1 / +1 也可以直接用。這裡 A、C 與 AC 顯著。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <DoeEffectsChart :data="screening" :factors="['A', 'B', 'C', 'D']" response="y" title="篩選實驗：拉力（N）" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="DoeEffectsChart" title="Props" :rows="doeProps" />
-        <ApiTable of="DoeEffectsChart" title="Events" :rows="doeEvents" />
-        <ApiTable of="DoeEffectsChart" title="方法（ref）" :rows="doeMethods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>每個因子要剛好兩個水準（中心點等其他值的列會略過）；部分因子設計會有別名（例如 2⁴⁻¹ 中 AB 與 CD 無法分開），
-          效果圖仍會列出，但要自己對照設計的別名結構解讀。效果 = 高水準平均 − 低水準平均；係數 = 效果 ÷ 2。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="DoeEffectsChart" title="Props" :rows="doeProps" />
+          <ApiTable of="DoeEffectsChart" title="Events" :rows="doeEvents" />
+          <ApiTable of="DoeEffectsChart" title="方法（ref）" :rows="doeMethods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>每個因子要剛好兩個水準（中心點等其他值的列會略過）；部分因子設計會有別名（例如 2⁴⁻¹ 中 AB 與 CD 無法分開），
+            效果圖仍會列出，但要自己對照設計的別名結構解讀。效果 = 高水準平均 − 低水準平均；係數 = 效果 ÷ 2。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, DoeEffectsChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

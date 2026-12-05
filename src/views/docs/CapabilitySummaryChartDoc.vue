@@ -23,32 +23,37 @@
       </section>
 
       <section id="drift" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">Cpk 與 Ppk 差很多：製程有漂移</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          每小時抽 5 件（<code>subgroupSize: 5</code>）。Cpk 用組內變異（短期），Ppk 用整體變異（長期）；兩者差距大，代表組與組之間有漂移
-          （換刀、溫度、換料），改善方向是穩定製程，而不是縮小機台本身的變異。這裡用 Ppk 為主、空心菱形是 Cpk。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <CapabilitySummaryChart :characteristics="drift" index="ppk" title="CNC 加工 — 長期能力" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">Cpk 與 Ppk 差很多：製程有漂移</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            每小時抽 5 件（<code>subgroupSize: 5</code>）。Cpk 用組內變異（短期），Ppk 用整體變異（長期）；兩者差距大，代表組與組之間有漂移
+            （換刀、溫度、換料），改善方向是穩定製程，而不是縮小機台本身的變異。這裡用 Ppk 為主、空心菱形是 Cpk。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <CapabilitySummaryChart :characteristics="drift" index="ppk" title="CNC 加工 — 長期能力" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="CapabilitySummaryChart" title="Props" :rows="csProps" />
-        <ApiTable of="CapabilitySummaryChart" title="Events" :rows="csEvents" />
-        <ApiTable of="CapabilitySummaryChart" title="方法（ref）" :rows="csMethods" />
-        <ApiTable of="-" title="CapabilityChar 與計算函式" :rows="csFns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>Cpk / Ppk 假設資料近似常態；偏態明顯的特性（例如真圓度、平面度這類下限為 0 的單邊特性）請搭配
-          <code>ProbabilityPlot</code> 檢查。信賴區間用 Bissell 近似，樣本少於 30 件時區間很寬，判讀要保守。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="CapabilitySummaryChart" title="Props" :rows="csProps" />
+          <ApiTable of="CapabilitySummaryChart" title="Events" :rows="csEvents" />
+          <ApiTable of="CapabilitySummaryChart" title="方法（ref）" :rows="csMethods" />
+          <ApiTable of="-" title="CapabilityChar 與計算函式" :rows="csFns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>Cpk / Ppk 假設資料近似常態；偏態明顯的特性（例如真圓度、平面度這類下限為 0 的單邊特性）請搭配
+            <code>ProbabilityPlot</code> 檢查。信賴區間用 Bissell 近似，樣本少於 30 件時區間很寬，判讀要保守。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, CapabilitySummaryChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

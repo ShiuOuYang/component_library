@@ -40,34 +40,39 @@
       </section>
 
       <section id="daily" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">每天的週期時間</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          依時間排列的組別（例如每天）用單一顏色（<code>color</code>）比較清楚，看分佈怎麼隨時間移動。
-          這條線換新治具後（第 8 天起）週期時間明顯縮短、也更穩定。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <RidgelineChart :series="days" title="組裝站週期時間（秒）" unit="秒" color="rgb(var(--t-chart-2))" :row-height="24" :overlap="1.6" :auto-resize="true" />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="dailyCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">每天的週期時間</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            依時間排列的組別（例如每天）用單一顏色（<code>color</code>）比較清楚，看分佈怎麼隨時間移動。
+            這條線換新治具後（第 8 天起）週期時間明顯縮短、也更穩定。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <RidgelineChart :series="days" title="組裝站週期時間（秒）" unit="秒" color="rgb(var(--t-chart-2))" :row-height="24" :overlap="1.6" :auto-resize="true" />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="dailyCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="RidgelineChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="RidgelineChart" title="Events" :rows="events" />
-        <ApiTable of="RidgelineChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>密度曲線是用高斯核估計的平滑曲線，資料很少（例如 &lt; 10 筆）時形狀參考價值有限，tooltip 會列出 n。
-          頻寬預設用 Silverman 經驗法則；多峰的資料可以改小一點（<code>bandwidth</code> 給數字）讓峰分開。
-          四分位數算法與箱型圖相同（<code>quartile-method</code>）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="RidgelineChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="RidgelineChart" title="Events" :rows="events" />
+          <ApiTable of="RidgelineChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>密度曲線是用高斯核估計的平滑曲線，資料很少（例如 &lt; 10 筆）時形狀參考價值有限，tooltip 會列出 n。
+            頻寬預設用 Silverman 經驗法則；多峰的資料可以改小一點（<code>bandwidth</code> 給數字）讓峰分開。
+            四分位數算法與箱型圖相同（<code>quartile-method</code>）。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, RidgelineChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

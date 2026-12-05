@@ -26,32 +26,37 @@
       </section>
 
       <section id="field" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">現場故障：β 大於 1（唯讀）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          同樣的方法也能用在現場設備：把一台（或一群同型）設備的故障依累積運轉時間排列。這組資料的 β 大於 1，故障越來越頻繁，
-          表示設備在老化，該檢討保養週期或汰換，而不是等它自己變好。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <ReliabilityGrowthChart :failures="field" :end-time="20000" unit="h" :height="300" title="空壓機 AC-3（現場）" readonly :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">現場故障：β 大於 1（唯讀）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            同樣的方法也能用在現場設備：把一台（或一群同型）設備的故障依累積運轉時間排列。這組資料的 β 大於 1，故障越來越頻繁，
+            表示設備在老化，該檢討保養週期或汰換，而不是等它自己變好。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <ReliabilityGrowthChart :failures="field" :end-time="20000" unit="h" :height="300" title="空壓機 AC-3（現場）" readonly :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ReliabilityGrowthChart" title="Props" :rows="props" />
-        <ApiTable of="ReliabilityGrowthChart" title="Events" :rows="events" />
-        <ApiTable of="ReliabilityGrowthChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>β、λ 用最大概似法估計；每段至少要 2 次故障才會估計。分段模型用絕對時間（區段 (a, b] 的期望故障數 = λ(b<sup>β</sup> − a<sup>β</sup>)），
-          所以改善後的 λ 不能直接和改善前比較，請看 β 與瞬時 MTBF。β 介於 0.95 與 1.05 之間顯示為「持平」。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ReliabilityGrowthChart" title="Props" :rows="props" />
+          <ApiTable of="ReliabilityGrowthChart" title="Events" :rows="events" />
+          <ApiTable of="ReliabilityGrowthChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>β、λ 用最大概似法估計；每段至少要 2 次故障才會估計。分段模型用絕對時間（區段 (a, b] 的期望故障數 = λ(b<sup>β</sup> − a<sup>β</sup>)），
+            所以改善後的 λ 不能直接和改善前比較，請看 β 與瞬時 MTBF。β 介於 0.95 與 1.05 之間顯示為「持平」。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ReliabilityGrowthChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

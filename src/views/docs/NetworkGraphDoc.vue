@@ -40,39 +40,44 @@
       </section>
 
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">警報關聯（大量節點）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          一個月內 10 分鐘內同時發生的警報碼連在一起，線寬是同時發生次數，節點大小是發生次數。
-          節點超過 <code>canvas-threshold</code>（預設 400）時改用 Canvas 繪製，操作方式相同（鍵盤使用者改用隱藏的資料表）。
-        </p>
-        <div class="mb-3">
-          <ChptSegmented v-model="alarmCount" :options="alarmOptions" aria-label="警報碼數量" size="xs" />
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 460px">
-            <NetworkGraph :nodes="alarm.nodes" :links="alarm.links" title="警報同時發生" :auto-resize="true" :node-size="[2, 12]" :link-width="[0.5, 4]" :link-distance="24" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">警報關聯（大量節點）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            一個月內 10 分鐘內同時發生的警報碼連在一起，線寬是同時發生次數，節點大小是發生次數。
+            節點超過 <code>canvas-threshold</code>（預設 400）時改用 Canvas 繪製，操作方式相同（鍵盤使用者改用隱藏的資料表）。
+          </p>
+          <div class="mb-3">
+            <ChptSegmented v-model="alarmCount" :options="alarmOptions" aria-label="警報碼數量" size="xs" />
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="alarmCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 460px">
+              <NetworkGraph :nodes="alarm.nodes" :links="alarm.links" title="警報同時發生" :auto-resize="true" :node-size="[2, 12]" :link-width="[0.5, 4]" :link-distance="24" />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="alarmCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="NetworkGraph" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="NetworkGraph" title="Events" :rows="events" />
-        <ApiTable of="NetworkGraph" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>版面用力導向模擬，初始位置固定（不用亂數），同樣的資料每次排出來都一樣；資料小改時保留原本的位置只微調。
-          重複的連線會合併、權重相加（<code>directed</code> 時 A→B 與 B→A 分開算）；端點不存在或自己連自己的連線會略過並以 <code>dropped-links</code> 回報。
-          超過 8 個群組時，第 9 個起用灰色 —— 建議把小群組併成「其他」。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="NetworkGraph" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="NetworkGraph" title="Events" :rows="events" />
+          <ApiTable of="NetworkGraph" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>版面用力導向模擬，初始位置固定（不用亂數），同樣的資料每次排出來都一樣；資料小改時保留原本的位置只微調。
+            重複的連線會合併、權重相加（<code>directed</code> 時 A→B 與 B→A 分開算）；端點不存在或自己連自己的連線會略過並以 <code>dropped-links</code> 回報。
+            超過 8 個群組時，第 9 個起用灰色 —— 建議把小群組併成「其他」。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
 import { ChptButton, ChptCodeBlock, ChptSegmented, NetworkGraph } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

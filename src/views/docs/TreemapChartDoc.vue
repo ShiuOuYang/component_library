@@ -38,49 +38,54 @@
       </section>
 
       <section id="metric" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">依指標上色</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          面積是產量、顏色是不良率（ppm）。<code>color-by="metric"</code>；<code>metric-center</code> 設成目標值 500 ppm 時是發散色階：
-          高於目標偏紅、低於目標偏藍，越深差越多。群組沒給指標時用子節點依產量加權平均。
-        </p>
-        <div class="flex flex-wrap items-center gap-3 mb-3">
-          <ChptSwitch v-model="useCenter" label="以目標 500 ppm 為中心" />
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 380px">
-            <TreemapChart
-              :data="output"
-              title="各線產量與不良率"
-              unit="片"
-              color-by="metric"
-              metric-label="不良率（ppm）"
-              :metric-center="useCenter ? 500 : null"
-              :metric-colors="useCenter ? { low: 'rgb(var(--t-chart-1))', high: 'rgb(var(--t-danger-solid))' } : { high: 'rgb(var(--t-danger-solid))' }"
-              :levels="2"
-              :auto-resize="true"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">依指標上色</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            面積是產量、顏色是不良率（ppm）。<code>color-by="metric"</code>；<code>metric-center</code> 設成目標值 500 ppm 時是發散色階：
+            高於目標偏紅、低於目標偏藍，越深差越多。群組沒給指標時用子節點依產量加權平均。
+          </p>
+          <div class="flex flex-wrap items-center gap-3 mb-3">
+            <ChptSwitch v-model="useCenter" label="以目標 500 ppm 為中心" />
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="metricCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 380px">
+              <TreemapChart
+                :data="output"
+                title="各線產量與不良率"
+                unit="片"
+                color-by="metric"
+                metric-label="不良率（ppm）"
+                :metric-center="useCenter ? 500 : null"
+                :metric-colors="useCenter ? { low: 'rgb(var(--t-chart-1))', high: 'rgb(var(--t-danger-solid))' } : { high: 'rgb(var(--t-danger-solid))' }"
+                :levels="2"
+                :auto-resize="true"
+              />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="metricCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="TreemapChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="TreemapNode" :rows="dataRows" />
-        <ApiTable of="TreemapChart" title="Events" :rows="events" />
-        <ApiTable of="TreemapChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>矩形樹圖適合「看組成、找最大的那塊」，不適合精確比較兩塊差多少 —— 要比較請用長條圖。
-          同一層超過 20 項時小方塊會很多，建議把尾巴併成「其他」。鍵盤：Tab 進入後方向鍵依位置移動、Enter 往下、Esc 或 Backspace 回上層；
-          圖表附有隱藏的資料表（目前這一層的名稱、數量、佔比）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="TreemapChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="TreemapNode" :rows="dataRows" />
+          <ApiTable of="TreemapChart" title="Events" :rows="events" />
+          <ApiTable of="TreemapChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>矩形樹圖適合「看組成、找最大的那塊」，不適合精確比較兩塊差多少 —— 要比較請用長條圖。
+            同一層超過 20 項時小方塊會很多，建議把尾巴併成「其他」。鍵盤：Tab 進入後方向鍵依位置移動、Enter 往下、Esc 或 Backspace 回上層；
+            圖表附有隱藏的資料表（目前這一層的名稱、數量、佔比）。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, ChptSwitch, TreemapChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

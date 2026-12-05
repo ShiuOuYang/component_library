@@ -44,67 +44,76 @@
 
       <!-- 數值模式 -->
       <section id="value" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">數值模式（參數分佈）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          給 <code>value-field</code> 後依數值上連續色階（預設 viridis，對色覺差異友善、深淺色模式都清楚）；
-          用 <code>value-colors</code> 自訂色階、<code>value-domain</code> 固定範圍（多片比較時色階才一致）。
-        </p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
-              <WaferMap :data="wafer" value-field="vth" :value-format="(v) => `${v.toFixed(3)} V`" title="Vth 分佈" :width="420" :height="380" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">數值模式（參數分佈）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            給 <code>value-field</code> 後依數值上連續色階（預設 viridis，對色覺差異友善、深淺色模式都清楚）；
+            用 <code>value-colors</code> 自訂色階、<code>value-domain</code> 固定範圍（多片比較時色階才一致）。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+                <WaferMap :data="wafer" value-field="vth" :value-format="(v) => `${v.toFixed(3)} V`" title="Vth 分佈" :width="420" :height="380" />
+              </div>
             </div>
+            <ChptCodeBlock :code="valueCode" />
           </div>
-          <ChptCodeBlock :code="valueCode" />
-        </div>
+        </DocLazy>
       </section>
 
       <!-- 多片比較 -->
       <section id="lot" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">整批比較</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          並排多片時給同一個 <code>grid</code>，每片的晶粒大小才一致；關掉圖例，只看位置分佈與良率。
-        </p>
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <div v-for="w in lot" :key="w.id" class="rounded-lg border border-stroke-light bg-surface-secondary p-2">
-            <WaferMap :data="w.dies" :bins="bins" :grid="lotGrid" :title="`#${w.id}`" :show-legend="false" :width="150" :height="150" :die-gap="0" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">整批比較</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            並排多片時給同一個 <code>grid</code>，每片的晶粒大小才一致；關掉圖例，只看位置分佈與良率。
+          </p>
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div v-for="w in lot" :key="w.id" class="rounded-lg border border-stroke-light bg-surface-secondary p-2">
+              <WaferMap :data="w.dies" :bins="bins" :grid="lotGrid" :title="`#${w.id}`" :show-legend="false" :width="150" :height="150" :die-gap="0" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <!-- 面板 -->
       <section id="panel" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">面板圖</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>shape="panel"</code> 外框改為矩形、沒有定位缺口；<code>die-aspect</code> 是晶粒寬高比（例如顯示面板的 cell）。
-          <code>flip-y</code> 讓第 0 列在最下面（座標原點在左下）。
-        </p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
-              <WaferMap :data="panel" :bins="panelBins" shape="panel" :die-aspect="1.6" flip-y title="Panel P-0193" :width="440" :height="220" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">面板圖</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>shape="panel"</code> 外框改為矩形、沒有定位缺口；<code>die-aspect</code> 是晶粒寬高比（例如顯示面板的 cell）。
+            <code>flip-y</code> 讓第 0 列在最下面（座標原點在左下）。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+                <WaferMap :data="panel" :bins="panelBins" shape="panel" :die-aspect="1.6" flip-y title="Panel P-0193" :width="440" :height="220" />
+              </div>
             </div>
+            <ChptCodeBlock :code="panelCode" />
           </div>
-          <ChptCodeBlock :code="panelCode" />
-        </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
-        <ApiTable of="WaferMap" title="Props" :rows="propsRows" />
-        <ApiTable of="WaferMap" title="Events" :rows="eventRows" />
-        <ApiTable of="WaferMap" title="方法（ref）" :rows="methodRows" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>無障礙：</strong>整張圖是一個可聚焦的區塊，名稱念出晶粒數與良率；方向鍵逐顆移動（跳過沒有晶粒的位置），
-          目前的晶粒以框線標出並由 aria-live 念出座標與 bin，Enter 等同點擊、Escape 離開。
-          bin 顏色只是輔助：提示框與念出的文字都有 bin 名稱，圖例標出哪些 bin 算良品。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
+          <ApiTable of="WaferMap" title="Props" :rows="propsRows" />
+          <ApiTable of="WaferMap" title="Events" :rows="eventRows" />
+          <ApiTable of="WaferMap" title="方法（ref）" :rows="methodRows" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>無障礙：</strong>整張圖是一個可聚焦的區塊，名稱念出晶粒數與良率；方向鍵逐顆移動（跳過沒有晶粒的位置），
+            目前的晶粒以框線標出並由 aria-live 念出座標與 bin，Enter 等同點擊、Escape 離開。
+            bin 顏色只是輔助：提示框與念出的文字都有 bin 名稱，圖例標出哪些 bin 算良品。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { WaferMap, ChptCodeBlock, ChptSegmented } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

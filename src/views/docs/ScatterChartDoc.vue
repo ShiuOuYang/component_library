@@ -44,58 +44,65 @@
       </section>
 
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          20,000 個量測點（錫膏厚度 vs 面積比）。點數超過 <code>canvas-threshold</code>（預設 3000）時改畫在 Canvas，
-          滑過、框選、迴歸都照常；框選後沒選到的點變淡。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 380px">
-            <ScatterChart :data="spiData" title="SPI 錫膏厚度 vs 面積比" x-label="厚度" x-unit="µm" y-label="面積比" y-unit="%" :point-radius="1.6" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            20,000 個量測點（錫膏厚度 vs 面積比）。點數超過 <code>canvas-threshold</code>（預設 3000）時改畫在 Canvas，
+            滑過、框選、迴歸都照常；框選後沒選到的點變淡。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 380px">
+              <ScatterChart :data="spiData" title="SPI 錫膏厚度 vs 面積比" x-label="厚度" x-unit="µm" y-label="面積比" y-unit="%" :point-radius="1.6" :auto-resize="true" />
+            </div>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="largeCode" />
+          <ChptCodeBlock class="mt-4" :code="largeCode" />
+        </DocLazy>
       </section>
 
       <section id="correlation" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">CorrelationMatrix 相關矩陣</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          先看全貌：十個製程參數兩兩之間的相關係數，紅色是正相關、藍色是負相關，越深越強；不顯著（p ≥ 0.05）的格子淡化。
-          打開「依相關性排序」，相關的參數會排在一起（例如爐溫的四個區、錫膏的三個量測各成一塊）。
-          點一格（或用方向鍵移到那一格按 Enter）在下方畫這兩個參數的散佈圖與迴歸線。
-          Spearman 用排名計算，對離群值與「單調但非線性」的關係比較穩。缺值只排除那一對，不會整筆丟掉。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <CorrelationMatrix v-model:clustered="corrClustered" :data="corrData" :fields="corrFields" title="製程參數相關性（300 批）" @cell-click="(c) => (corrPicked = c)" />
-          <p class="mt-2 text-xs text-content-secondary">{{ corrPicked ? `cell-click：${corrPicked.y} × ${corrPicked.x}，r = ${corrPicked.r?.toFixed(3)}，n = ${corrPicked.n}` : '' }}</p>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="corrCode" />
-        <ApiTable of="CorrelationMatrix" title="Props" :rows="corrProps" />
-        <ApiTable of="CorrelationMatrix" title="Events" :rows="corrEvents" />
-        <ApiTable of="CorrelationMatrix" title="方法（ref）" :rows="corrMethods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>相關不等於因果；參數很多時（20 個以上）會有不少「碰巧顯著」的格子，請搭配製程知識判斷。
-          格子太小時不顯示數字，滑過或用鍵盤移到格子上看下方的說明（螢幕閱讀器也會念）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">CorrelationMatrix 相關矩陣</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            先看全貌：十個製程參數兩兩之間的相關係數，紅色是正相關、藍色是負相關，越深越強；不顯著（p ≥ 0.05）的格子淡化。
+            打開「依相關性排序」，相關的參數會排在一起（例如爐溫的四個區、錫膏的三個量測各成一塊）。
+            點一格（或用方向鍵移到那一格按 Enter）在下方畫這兩個參數的散佈圖與迴歸線。
+            Spearman 用排名計算，對離群值與「單調但非線性」的關係比較穩。缺值只排除那一對，不會整筆丟掉。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <CorrelationMatrix v-model:clustered="corrClustered" :data="corrData" :fields="corrFields" title="製程參數相關性（300 批）" @cell-click="(c) => (corrPicked = c)" />
+            <p class="mt-2 text-xs text-content-secondary">{{ corrPicked ? `cell-click：${corrPicked.y} × ${corrPicked.x}，r = ${corrPicked.r?.toFixed(3)}，n = ${corrPicked.n}` : '' }}</p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="corrCode" />
+          <ApiTable of="CorrelationMatrix" title="Props" :rows="corrProps" />
+          <ApiTable of="CorrelationMatrix" title="Events" :rows="corrEvents" />
+          <ApiTable of="CorrelationMatrix" title="方法（ref）" :rows="corrMethods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>相關不等於因果；參數很多時（20 個以上）會有不少「碰巧顯著」的格子，請搭配製程知識判斷。
+            格子太小時不顯示數字，滑過或用鍵盤移到格子上看下方的說明（螢幕閱讀器也會念）。
+          </p>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ScatterChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="ScatterPoint（data 的每一筆）" :rows="dataRows" />
-        <ApiTable of="ScatterChart" title="Events" :rows="events" />
-        <ApiTable of="ScatterChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>R² 只說明「直線」解釋了多少變異：曲線關係、或被一兩個離群點拉動的直線都可能誤導，請一定搭配圖看。
-          迴歸與信賴帶也可以單獨用：<code>linearRegression(points)</code>、<code>regressionBand(reg, x0, x1)</code>。
-          圖表附有隱藏的統計表（各組的 n、迴歸式、R²），螢幕閱讀器念得到。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ScatterChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="ScatterPoint（data 的每一筆）" :rows="dataRows" />
+          <ApiTable of="ScatterChart" title="Events" :rows="events" />
+          <ApiTable of="ScatterChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>R² 只說明「直線」解釋了多少變異：曲線關係、或被一兩個離群點拉動的直線都可能誤導，請一定搭配圖看。
+            迴歸與信賴帶也可以單獨用：<code>linearRegression(points)</code>、<code>regressionBand(reg, x0, x1)</code>。
+            圖表附有隱藏的統計表（各組的 n、迴歸式、R²），螢幕閱讀器念得到。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, ChptSwitch, CorrelationMatrix, ScatterChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

@@ -38,32 +38,37 @@
       </section>
 
       <section id="suppliers" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">越小越好：供應商進料不良率</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>order="asc"</code>：數值越小名次越前。同分同名次（例如兩家都是 120 ppm，並列第 2，下一名是第 4）。名次已經算好時用 <code>value-type="rank"</code>。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <BumpChart :series="suppliers" :periods="quarters" order="asc" unit="ppm" title="被動元件供應商進料不良率排名" :row-gap="34" :auto-resize="true" />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="supplierCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">越小越好：供應商進料不良率</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>order="asc"</code>：數值越小名次越前。同分同名次（例如兩家都是 120 ppm，並列第 2，下一名是第 4）。名次已經算好時用 <code>value-type="rank"</code>。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <BumpChart :series="suppliers" :periods="quarters" order="asc" unit="ppm" title="被動元件供應商進料不良率排名" :row-gap="34" :auto-resize="true" />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="supplierCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="BumpChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="BumpChart" title="Events" :rows="events" />
-        <ApiTable of="BumpChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>排名圖強調名次的「變化」，名次之間的距離都一樣，差 0.1% 和差 5% 看起來一樣遠 —— 需要看差距時切到 <code>display="value"</code>。
-          項目多於 8 個時，第 9 個起用灰色，建議只標出要比較的幾條（點選高亮）。附有隱藏的名次表，螢幕閱讀器可以逐期讀出。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="BumpChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="BumpChart" title="Events" :rows="events" />
+          <ApiTable of="BumpChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>排名圖強調名次的「變化」，名次之間的距離都一樣，差 0.1% 和差 5% 看起來一樣遠 —— 需要看差距時切到 <code>display="value"</code>。
+            項目多於 8 個時，第 9 個起用灰色，建議只標出要比較的幾條（點選高亮）。附有隱藏的名次表，螢幕閱讀器可以逐期讀出。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { BumpChart, ChptCodeBlock, ChptSegmented } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

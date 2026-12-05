@@ -42,47 +42,52 @@
       </section>
 
       <section id="slope" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">斜率圖</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>mode="slope"</code>：左右兩條軸，每個項目一條線，適合看排名交錯與整體趨勢。兩側名稱會自動避開重疊。
-          這裡是上月與本月各線的 OEE（越大越好）。
-        </p>
-        <div class="mb-3">
-          <ChptSegmented v-model="sMode" :options="modeOptions" aria-label="圖形" size="xs" />
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <DumbbellChart
-            :data="oee"
-            title="各線 OEE"
-            before-label="10 月"
-            after-label="11 月"
-            unit="%"
-            :mode="sMode"
-            :height="sMode === 'slope' ? 380 : 0"
-            :tolerance="0.5"
-            sort="after"
-            :auto-resize="true"
-          />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="slopeCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">斜率圖</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>mode="slope"</code>：左右兩條軸，每個項目一條線，適合看排名交錯與整體趨勢。兩側名稱會自動避開重疊。
+            這裡是上月與本月各線的 OEE（越大越好）。
+          </p>
+          <div class="mb-3">
+            <ChptSegmented v-model="sMode" :options="modeOptions" aria-label="圖形" size="xs" />
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <DumbbellChart
+              :data="oee"
+              title="各線 OEE"
+              before-label="10 月"
+              after-label="11 月"
+              unit="%"
+              :mode="sMode"
+              :height="sMode === 'slope' ? 380 : 0"
+              :tolerance="0.5"
+              sort="after"
+              :auto-resize="true"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="slopeCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="DumbbellChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="DumbbellChart" title="Events" :rows="events" />
-        <ApiTable of="DumbbellChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>好壞不只靠顏色：變化欄與 tooltip 都有 ▲ / ▼ 與文字。缺前值或後值的項目只畫有的那一點，排序時放最後。
-          <code>direction="none"</code> 時不判斷好壞（例如兩條線的比較），線與點用同一個顏色，也可以每列指定 <code>color</code>。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="DumbbellChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="DumbbellChart" title="Events" :rows="events" />
+          <ApiTable of="DumbbellChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>好壞不只靠顏色：變化欄與 tooltip 都有 ▲ / ▼ 與文字。缺前值或後值的項目只畫有的那一點，排序時放最後。
+            <code>direction="none"</code> 時不判斷好壞（例如兩條線的比較），線與點用同一個顏色，也可以每列指定 <code>color</code>。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, DumbbellChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

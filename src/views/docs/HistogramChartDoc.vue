@@ -33,45 +33,50 @@
       </section>
 
       <section id="compare" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">兩班比較：疊加或堆疊</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          早班 400 筆、夜班 250 筆的扭力量測。筆數不同，用「百分比」比較形狀才公平：夜班整體偏高、也比較散。
-          「疊加」看兩組的重疊，「堆疊」看合計的分布。組寬也可以直接指定（這裡用 0.2 N·m）。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <HistogramChart
-            v-model:layout="shiftLayout"
-            :series="shifts"
-            normalize="percent"
-            :bin-width="0.2"
-            :ref-lines="[{ value: 11, label: 'LSL' }, { value: 13.4, label: 'USL' }]"
-            x-label="扭力"
-            unit="N·m"
-            show-mean
-            title="鎖附扭力（早班 vs 夜班）"
-            :height="260"
-            :auto-resize="true"
-          />
-          <p class="mt-2 text-xs text-content-secondary">目前排法：{{ shiftLayout === 'overlay' ? '疊加' : '堆疊' }}</p>
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">兩班比較：疊加或堆疊</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            早班 400 筆、夜班 250 筆的扭力量測。筆數不同，用「百分比」比較形狀才公平：夜班整體偏高、也比較散。
+            「疊加」看兩組的重疊，「堆疊」看合計的分布。組寬也可以直接指定（這裡用 0.2 N·m）。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <HistogramChart
+              v-model:layout="shiftLayout"
+              :series="shifts"
+              normalize="percent"
+              :bin-width="0.2"
+              :ref-lines="[{ value: 11, label: 'LSL' }, { value: 13.4, label: 'USL' }]"
+              x-label="扭力"
+              unit="N·m"
+              show-mean
+              title="鎖附扭力（早班 vs 夜班）"
+              :height="260"
+              :auto-resize="true"
+            />
+            <p class="mt-2 text-xs text-content-secondary">目前排法：{{ shiftLayout === 'overlay' ? '疊加' : '堆疊' }}</p>
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="HistogramChart" title="Props" :rows="props" />
-        <ApiTable of="HistogramChart" title="Events" :rows="events" />
-        <ApiTable of="HistogramChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>只有一組資料、要和規格比較並算 Cp / Cpk 時，用 CapabilityHistogram；要比較很多組的分布形狀時，箱型圖或山脊圖更省空間。
-          組寬會影響看到的形狀：組太寬會把雙峰抹平，太窄會變成雜訊。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="HistogramChart" title="Props" :rows="props" />
+          <ApiTable of="HistogramChart" title="Events" :rows="events" />
+          <ApiTable of="HistogramChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>只有一組資料、要和規格比較並算 Cp / Cpk 時，用 CapabilityHistogram；要比較很多組的分布形狀時，箱型圖或山脊圖更省空間。
+            組寬會影響看到的形狀：組太寬會把雙峰抹平，太窄會變成雜訊。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, HistogramChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

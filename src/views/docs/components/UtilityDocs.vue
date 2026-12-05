@@ -32,152 +32,163 @@
 
     <!-- ============ ChptVirtualList ============ -->
     <section id="chpt-virtuallist" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptVirtualList 虛擬捲動清單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>上萬筆的清單（序號、Log）。只畫看得到的幾十列，捲起來一樣順；
-        捲到底送出 reach-bottom，可以接「載入下一頁」。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <span class="text-sm text-content-secondary">共 <span class="font-mono">{{ serials.length.toLocaleString() }}</span> 筆</span>
-        <ChptButton size="sm" is-outline @click="list?.scrollToIndex(5000, 'center')">跳到第 5,001 筆</ChptButton>
-      </div>
-      <div class="rounded-lg border border-stroke-light">
-        <ChptVirtualList ref="list" :items="serials" :item-height="36" height="18rem" key-field="sn" aria-label="序號" :loading="loadingMore" @reach-bottom="loadMore">
-          <template #default="{ item, index }">
-            <div class="flex h-full items-center gap-3 border-b border-stroke-light px-3 text-sm">
-              <span class="w-16 text-right font-mono text-content-tertiary">{{ index + 1 }}</span>
-              <span class="font-mono text-content-primary">{{ item.sn }}</span>
-              <ChptTag :label="item.ok ? 'PASS' : 'NG'" :color="item.ok ? 'success' : 'danger'" size="xs" class="ml-auto" />
-            </div>
-          </template>
-        </ChptVirtualList>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="virtualSample" />
-      <ApiTable of="ChptVirtualList" title="Props / Events" :rows="virtualProps" />
-      <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每列必須同高（itemHeight）。只有畫出來的列在 DOM 裡，所以每列帶
-        aria-setsize / aria-posinset，螢幕閱讀器會唸「第 1,234 項，共 10,000 項」。</p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptVirtualList 虛擬捲動清單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>上萬筆的清單（序號、Log）。只畫看得到的幾十列，捲起來一樣順；
+          捲到底送出 reach-bottom，可以接「載入下一頁」。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="text-sm text-content-secondary">共 <span class="font-mono">{{ serials.length.toLocaleString() }}</span> 筆</span>
+          <ChptButton size="sm" is-outline @click="list?.scrollToIndex(5000, 'center')">跳到第 5,001 筆</ChptButton>
+        </div>
+        <div class="rounded-lg border border-stroke-light">
+          <ChptVirtualList ref="list" :items="serials" :item-height="36" height="18rem" key-field="sn" aria-label="序號" :loading="loadingMore" @reach-bottom="loadMore">
+            <template #default="{ item, index }">
+              <div class="flex h-full items-center gap-3 border-b border-stroke-light px-3 text-sm">
+                <span class="w-16 text-right font-mono text-content-tertiary">{{ index + 1 }}</span>
+                <span class="font-mono text-content-primary">{{ item.sn }}</span>
+                <ChptTag :label="item.ok ? 'PASS' : 'NG'" :color="item.ok ? 'success' : 'danger'" size="xs" class="ml-auto" />
+              </div>
+            </template>
+          </ChptVirtualList>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="virtualSample" />
+        <ApiTable of="ChptVirtualList" title="Props / Events" :rows="virtualProps" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每列必須同高（itemHeight）。只有畫出來的列在 DOM 裡，所以每列帶
+          aria-setsize / aria-posinset，螢幕閱讀器會唸「第 1,234 項，共 10,000 項」。</p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptAffix ============ -->
     <section id="chpt-affix" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAffix 捲動時固定</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>工具列、篩選列在捲下去時貼在頂端。用 CSS sticky 實作，不會讓下面的內容跳動；
-        貼住時可以加陰影（affixedClass）。
-      </p>
-      <div tabindex="0" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus h-64 overflow-y-auto rounded-lg border border-stroke-light">
-        <p class="p-4 text-sm text-content-tertiary">往下捲 ↓</p>
-        <ChptAffix affixed-class="shadow-md" @change="affixed = $event">
-          <div class="flex items-center gap-2 border-y border-stroke-light bg-surface-primary px-4 py-2 text-sm">
-            <span class="font-medium text-content-primary">篩選列</span>
-            <ChptTag :label="affixed ? '已貼住' : '一般'" :color="affixed ? 'primary' : 'secondary'" size="xs" />
-          </div>
-        </ChptAffix>
-        <p v-for="n in 20" :key="n" class="px-4 py-2 text-sm text-content-secondary">第 {{ n }} 筆資料</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="affixSample" />
-      <ApiTable of="ChptAffix" title="Props / Events" :rows="affixProps" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAffix 捲動時固定</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工具列、篩選列在捲下去時貼在頂端。用 CSS sticky 實作，不會讓下面的內容跳動；
+          貼住時可以加陰影（affixedClass）。
+        </p>
+        <div tabindex="0" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus h-64 overflow-y-auto rounded-lg border border-stroke-light">
+          <p class="p-4 text-sm text-content-tertiary">往下捲 ↓</p>
+          <ChptAffix affixed-class="shadow-md" @change="affixed = $event">
+            <div class="flex items-center gap-2 border-y border-stroke-light bg-surface-primary px-4 py-2 text-sm">
+              <span class="font-medium text-content-primary">篩選列</span>
+              <ChptTag :label="affixed ? '已貼住' : '一般'" :color="affixed ? 'primary' : 'secondary'" size="xs" />
+            </div>
+          </ChptAffix>
+          <p v-for="n in 20" :key="n" class="px-4 py-2 text-sm text-content-secondary">第 {{ n }} 筆資料</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="affixSample" />
+        <ApiTable of="ChptAffix" title="Props / Events" :rows="affixProps" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptCarousel ============ -->
     <section id="chpt-carousel" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCarousel 輪播</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留或焦點在裡面時自動暫停。
-      </p>
-      <ChptCarousel :items="notices" aria-label="廠區公告" autoplay :interval="4000" height="12rem">
-        <template #default="{ item }">
-          <div class="flex h-full flex-col justify-center gap-2 px-16" :class="item.tone">
-            <p class="text-xs font-medium uppercase tracking-wide">{{ item.tag }}</p>
-            <p class="text-xl font-semibold">{{ item.title }}</p>
-            <p class="text-sm opacity-90">{{ item.body }}</p>
-          </div>
-        </template>
-      </ChptCarousel>
-      <ChptCodeBlock class="mt-6" :code="carouselSample" />
-      <ApiTable of="ChptCarousel" title="Props" :rows="carouselProps" />
-      <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>照 WAI-ARIA carousel：自動輪播時 aria-live="off"（不會每幾秒打斷報讀），
-        看不到的那幾張設為 inert（Tab 不會跑進去）。使用者設定「減少動態效果」時不自動播放。</p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCarousel 輪播</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留或焦點在裡面時自動暫停。
+        </p>
+        <ChptCarousel :items="notices" aria-label="廠區公告" autoplay :interval="4000" height="12rem">
+          <template #default="{ item }">
+            <div class="flex h-full flex-col justify-center gap-2 px-16" :class="item.tone">
+              <p class="text-xs font-medium uppercase tracking-wide">{{ item.tag }}</p>
+              <p class="text-xl font-semibold">{{ item.title }}</p>
+              <p class="text-sm opacity-90">{{ item.body }}</p>
+            </div>
+          </template>
+        </ChptCarousel>
+        <ChptCodeBlock class="mt-6" :code="carouselSample" />
+        <ApiTable of="ChptCarousel" title="Props" :rows="carouselProps" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>照 WAI-ARIA carousel：自動輪播時 aria-live="off"（不會每幾秒打斷報讀），
+          看不到的那幾張設為 inert（Tab 不會跑進去）。使用者設定「減少動態效果」時不自動播放。</p>
+      </DocLazy>
     </section>
 
     <!-- ============ 小工具 ============ -->
     <section id="chpt-small-utils" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-4">小工具：CopyButton / Ellipsis / Countdown / Watermark</h2>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-4">小工具：CopyButton / Ellipsis / Countdown / Watermark</h2>
 
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div id="chpt-copybutton" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
-          <h3 class="mb-2 font-semibold text-content-primary">ChptCopyButton 複製</h3>
-          <div class="flex flex-wrap items-center gap-2 text-sm">
-            <span class="font-mono text-content-primary">WO-2026-0917</span>
-            <ChptCopyButton text="WO-2026-0917" subject="工單號" />
-            <ChptCopyButton text="SN-8837-2201" label="複製序號" />
-          </div>
-          <p class="mt-2 text-xs text-content-tertiary">按下後變勾勾 2 秒並報讀「已複製」；clipboard API 被擋時退回舊方法。</p>
-        </div>
-
-        <div id="chpt-ellipsis" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
-          <h3 class="mb-2 font-semibold text-content-primary">ChptEllipsis 截斷文字</h3>
-          <ChptEllipsis :text="longText" :lines="2" expandable block class="text-sm text-content-secondary" />
-          <p class="mt-2 text-xs text-content-tertiary">只有真的被截斷時才出現「展開」與 title 提示（量測判斷，不是看字數）。</p>
-        </div>
-
-        <div id="chpt-countdown" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
-          <h3 class="mb-2 font-semibold text-content-primary">ChptCountdown 倒數</h3>
-          <div class="flex flex-wrap gap-8">
-            <ChptCountdown :value="maintenanceAt" title="距離定期保養" format="D 天 HH:mm:ss" />
-            <ChptCountdown :value="changeoverAt" title="換線倒數" format="mm:ss" :warning-threshold="60_000" />
-          </div>
-          <p class="mt-2 text-xs text-content-tertiary">以目標時間計算：分頁在背景或電腦休眠後回來，時間仍然正確。</p>
-        </div>
-
-        <div id="chpt-watermark" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
-          <h3 class="mb-2 font-semibold text-content-primary">ChptWatermark 浮水印</h3>
-          <ChptWatermark :content="['王小明 (A12345)', '2026-09-28 機密']">
-            <div class="h-32 rounded bg-surface-secondary p-3 text-sm text-content-secondary">
-              內部良率報表：本週綜合良率 98.26%，較上週 +0.35%。浮水印不會擋住點擊與選取文字。
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div id="chpt-copybutton" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
+            <h3 class="mb-2 font-semibold text-content-primary">ChptCopyButton 複製</h3>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="font-mono text-content-primary">WO-2026-0917</span>
+              <ChptCopyButton text="WO-2026-0917" subject="工單號" />
+              <ChptCopyButton text="SN-8837-2201" label="複製序號" />
             </div>
-          </ChptWatermark>
-        </div>
-      </div>
+            <p class="mt-2 text-xs text-content-tertiary">按下後變勾勾 2 秒並報讀「已複製」；clipboard API 被擋時退回舊方法。</p>
+          </div>
 
-      <ChptCodeBlock class="mt-6" :code="smallUtilsSample" />
-      <ApiTable of="ChptCopyButton" title="ChptCopyButton Props / Events" :rows="copyButtonProps" />
-      <ApiTable of="ChptEllipsis" title="ChptEllipsis Props / Events" :rows="ellipsisProps" />
-      <ApiTable of="ChptCountdown" title="ChptCountdown Props / Events" :rows="countdownProps" />
-      <ApiTable of="ChptWatermark" title="ChptWatermark Props / Events" :rows="watermarkProps" />
+          <div id="chpt-ellipsis" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
+            <h3 class="mb-2 font-semibold text-content-primary">ChptEllipsis 截斷文字</h3>
+            <ChptEllipsis :text="longText" :lines="2" expandable block class="text-sm text-content-secondary" />
+            <p class="mt-2 text-xs text-content-tertiary">只有真的被截斷時才出現「展開」與 title 提示（量測判斷，不是看字數）。</p>
+          </div>
+
+          <div id="chpt-countdown" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
+            <h3 class="mb-2 font-semibold text-content-primary">ChptCountdown 倒數</h3>
+            <div class="flex flex-wrap gap-8">
+              <ChptCountdown :value="maintenanceAt" title="距離定期保養" format="D 天 HH:mm:ss" />
+              <ChptCountdown :value="changeoverAt" title="換線倒數" format="mm:ss" :warning-threshold="60_000" />
+            </div>
+            <p class="mt-2 text-xs text-content-tertiary">以目標時間計算：分頁在背景或電腦休眠後回來，時間仍然正確。</p>
+          </div>
+
+          <div id="chpt-watermark" class="rounded-lg border border-stroke-light p-4 scroll-mt-24">
+            <h3 class="mb-2 font-semibold text-content-primary">ChptWatermark 浮水印</h3>
+            <ChptWatermark :content="['王小明 (A12345)', '2026-09-28 機密']">
+              <div class="h-32 rounded bg-surface-secondary p-3 text-sm text-content-secondary">
+                內部良率報表：本週綜合良率 98.26%，較上週 +0.35%。浮水印不會擋住點擊與選取文字。
+              </div>
+            </ChptWatermark>
+          </div>
+        </div>
+
+        <ChptCodeBlock class="mt-6" :code="smallUtilsSample" />
+        <ApiTable of="ChptCopyButton" title="ChptCopyButton Props / Events" :rows="copyButtonProps" />
+        <ApiTable of="ChptEllipsis" title="ChptEllipsis Props / Events" :rows="ellipsisProps" />
+        <ApiTable of="ChptCountdown" title="ChptCountdown Props / Events" :rows="countdownProps" />
+        <ApiTable of="ChptWatermark" title="ChptWatermark Props / Events" :rows="watermarkProps" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSpace ============ -->
     <section id="chpt-space" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSpace 間距</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>一排按鈕、一組標籤、表單下方的動作列。間距用同一組尺度（xs 4 / sm 8 / md 16 / lg 24px），
-        取代到處手寫的 <code>flex gap-*</code>；<code>#split</code> 插槽在項目之間自動插分隔。
-      </p>
-      <div class="space-y-4 rounded-lg border border-stroke-light p-4">
-        <ChptSpace>
-          <ChptButton size="sm">儲存</ChptButton>
-          <ChptButton size="sm" is-outline>取消</ChptButton>
-          <ChptButton v-if="false" size="sm">不會出現（也不會多一個間距）</ChptButton>
-        </ChptSpace>
-        <ChptSpace size="xs">
-          <template #split><span class="text-content-tertiary" aria-hidden="true">|</span></template>
-          <a href="#chpt-space" class="text-sm text-accent hover:underline">編輯</a>
-          <a href="#chpt-space" class="text-sm text-accent hover:underline">複製</a>
-          <a href="#chpt-space" class="text-sm text-danger hover:underline">刪除</a>
-        </ChptSpace>
-        <ChptSpace wrap :size="['sm', 'xs']">
-          <ChptTag v-for="t in spaceTags" :key="t" :label="t" size="sm" />
-        </ChptSpace>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="spaceSample" />
-      <ApiTable of="ChptSpace" title="Props / Slots" :rows="spaceProps" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSpace 間距</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>一排按鈕、一組標籤、表單下方的動作列。間距用同一組尺度（xs 4 / sm 8 / md 16 / lg 24px），
+          取代到處手寫的 <code>flex gap-*</code>；<code>#split</code> 插槽在項目之間自動插分隔。
+        </p>
+        <div class="space-y-4 rounded-lg border border-stroke-light p-4">
+          <ChptSpace>
+            <ChptButton size="sm">儲存</ChptButton>
+            <ChptButton size="sm" is-outline>取消</ChptButton>
+            <ChptButton v-if="false" size="sm">不會出現（也不會多一個間距）</ChptButton>
+          </ChptSpace>
+          <ChptSpace size="xs">
+            <template #split><span class="text-content-tertiary" aria-hidden="true">|</span></template>
+            <a href="#chpt-space" class="text-sm text-accent hover:underline">編輯</a>
+            <a href="#chpt-space" class="text-sm text-accent hover:underline">複製</a>
+            <a href="#chpt-space" class="text-sm text-danger hover:underline">刪除</a>
+          </ChptSpace>
+          <ChptSpace wrap :size="['sm', 'xs']">
+            <ChptTag v-for="t in spaceTags" :key="t" :label="t" size="sm" />
+          </ChptSpace>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="spaceSample" />
+        <ApiTable of="ChptSpace" title="Props / Slots" :rows="spaceProps" />
+      </DocLazy>
     </section>
 
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { ref, useTemplateRef } from 'vue'
 import { ChptSplitter, ChptVirtualList, ChptAffix, ChptCarousel, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

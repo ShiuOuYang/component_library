@@ -33,40 +33,45 @@
       </section>
 
       <section id="material" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">物料流向與連線顏色</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>link-color="target"</code> 讓連線跟著去向上色（看「每條線各送了多少到哪裡」）；<code>align="left"</code> 讓沒有後續的節點留在最早能放的欄。
-          節點可以指定 <code>color</code>。
-        </p>
-        <div class="flex flex-wrap items-center gap-3 mb-3">
-          <ChptSegmented v-model="linkColor" :options="linkColorOptions" aria-label="連線顏色" size="xs" />
-          <ChptSegmented v-model="align" :options="alignOptions" aria-label="對齊" size="xs" />
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 320px">
-            <SankeyChart :nodes="materialNodes" :links="materialLinks" unit="kg" :link-color="linkColor" :align="align" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">物料流向與連線顏色</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>link-color="target"</code> 讓連線跟著去向上色（看「每條線各送了多少到哪裡」）；<code>align="left"</code> 讓沒有後續的節點留在最早能放的欄。
+            節點可以指定 <code>color</code>。
+          </p>
+          <div class="flex flex-wrap items-center gap-3 mb-3">
+            <ChptSegmented v-model="linkColor" :options="linkColorOptions" aria-label="連線顏色" size="xs" />
+            <ChptSegmented v-model="align" :options="alignOptions" aria-label="對齊" size="xs" />
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="materialCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 320px">
+              <SankeyChart :nodes="materialNodes" :links="materialLinks" unit="kg" :link-color="linkColor" :align="align" :auto-resize="true" />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="materialCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="SankeyChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="SankeyChart" title="Events" :rows="events" />
-        <ApiTable of="SankeyChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>流向圖只能由左往右，有循環的連線（A → B → A）會被略過並以 <code>cycle</code> 事件回報。
-          節點的高度是 max(流入, 流出)：兩者不相等時（例如一站有損失），差額就是「漏掉」的部分 —— 想讓它看得見，請加一個「損失」節點。
-          圖表附有隱藏的資料表，螢幕閱讀器可以逐條念出流向。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="SankeyChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="SankeyChart" title="Events" :rows="events" />
+          <ApiTable of="SankeyChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>流向圖只能由左往右，有循環的連線（A → B → A）會被略過並以 <code>cycle</code> 事件回報。
+            節點的高度是 max(流入, 流出)：兩者不相等時（例如一站有損失），差額就是「漏掉」的部分 —— 想讓它看得見，請加一個「損失」節點。
+            圖表附有隱藏的資料表，螢幕閱讀器可以逐條念出流向。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, SankeyChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

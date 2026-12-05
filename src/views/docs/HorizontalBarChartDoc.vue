@@ -38,58 +38,63 @@
       </section>
 
       <section id="emphasis" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">強調、目標線與負值</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>highlight-key</code> 強調一列、其餘轉灰（重點是「這一台」時，比一堆顏色清楚）；<code>reference-lines</code> 畫出目標。
-          負值從基線往左長；<code>show-axis</code> 改用數值軸。
-        </p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div class="mb-2 flex items-center gap-2 text-sm">
-              <label for="hbc-highlight" class="text-content-secondary">強調機台</label>
-              <select id="hbc-highlight" v-model="highlight" class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary">
-                <option value="">（無）</option>
-                <option v-for="m in output" :key="m.id" :value="m.id">{{ m.name }}</option>
-              </select>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">強調、目標線與負值</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>highlight-key</code> 強調一列、其餘轉灰（重點是「這一台」時，比一堆顏色清楚）；<code>reference-lines</code> 畫出目標。
+            負值從基線往左長；<code>show-axis</code> 改用數值軸。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div class="mb-2 flex items-center gap-2 text-sm">
+                <label for="hbc-highlight" class="text-content-secondary">強調機台</label>
+                <select id="hbc-highlight" v-model="highlight" class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary">
+                  <option value="">（無）</option>
+                  <option v-for="m in output" :key="m.id" :value="m.id">{{ m.name }}</option>
+                </select>
+              </div>
+              <HorizontalBarChart
+                :data="output"
+                label-field="name"
+                value-field="qty"
+                title="今日產量（pcs）"
+                :highlight-key="highlight || null"
+                :reference-lines="[{ value: 1200, label: '目標 1,200' }]"
+                :auto-resize="true"
+                :auto-height="true"
+              />
             </div>
-            <HorizontalBarChart
-              :data="output"
-              label-field="name"
-              value-field="qty"
-              title="今日產量（pcs）"
-              :highlight-key="highlight || null"
-              :reference-lines="[{ value: 1200, label: '目標 1,200' }]"
-              :auto-resize="true"
-              :auto-height="true"
-            />
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <HorizontalBarChart
+                :data="variance"
+                label-field="line"
+                value-field="diff"
+                title="與上週良率差（百分點）"
+                sort="none"
+                :show-axis="true"
+                :value-format="(v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1))"
+                :auto-resize="true"
+                :auto-height="true"
+              />
+            </div>
           </div>
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <HorizontalBarChart
-              :data="variance"
-              label-field="line"
-              value-field="diff"
-              title="與上週良率差（百分點）"
-              sort="none"
-              :show-axis="true"
-              :value-format="(v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1))"
-              :auto-resize="true"
-              :auto-height="true"
-            />
-          </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="HorizontalBarChart" title="Props" :rows="propsRows" />
-        <ApiTable of="HorizontalBarChart" title="Events" :rows="eventRows" />
-        <ApiTable of="HorizontalBarChart" title="Slots" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="HorizontalBarChart" title="Props" :rows="propsRows" />
+          <ApiTable of="HorizontalBarChart" title="Events" :rows="eventRows" />
+          <ApiTable of="HorizontalBarChart" title="Slots" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, HorizontalBarChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

@@ -41,62 +41,69 @@
       </section>
 
       <section id="violin" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">小提琴圖：看出雙峰</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          夜班的資料混了兩種狀況（換線前後），箱型圖看起來只是比較寬，小提琴圖才看得出是兩個峰。
-          <code>show-points="all"</code> 把每一筆都畫出來（左右散開，位置固定）。
-        </p>
-        <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
-          <label class="flex items-center gap-2">樣式
-            <select v-model="mode" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
-              <option value="violin">小提琴</option>
-              <option value="box">箱型</option>
-            </select>
-          </label>
-          <label class="flex items-center gap-2">資料點
-            <select v-model="showPoints" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
-              <option value="all">全部</option>
-              <option value="outliers">只有離群值</option>
-              <option value="none">不畫</option>
-            </select>
-          </label>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 360px">
-            <BoxPlotChart
-              :data="shiftData"
-              group-field="shift"
-              :mode="mode"
-              :show-points="showPoints"
-              y-label="抗拉強度（N）"
-              title="焊點抗拉強度 — 依班別"
-              :auto-resize="true"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">小提琴圖：看出雙峰</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            夜班的資料混了兩種狀況（換線前後），箱型圖看起來只是比較寬，小提琴圖才看得出是兩個峰。
+            <code>show-points="all"</code> 把每一筆都畫出來（左右散開，位置固定）。
+          </p>
+          <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
+            <label class="flex items-center gap-2">樣式
+              <select v-model="mode" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
+                <option value="violin">小提琴</option>
+                <option value="box">箱型</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2">資料點
+              <select v-model="showPoints" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
+                <option value="all">全部</option>
+                <option value="outliers">只有離群值</option>
+                <option value="none">不畫</option>
+              </select>
+            </label>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="violinCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 360px">
+              <BoxPlotChart
+                :data="shiftData"
+                group-field="shift"
+                :mode="mode"
+                :show-points="showPoints"
+                y-label="抗拉強度（N）"
+                title="焊點抗拉強度 — 依班別"
+                :auto-resize="true"
+              />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="violinCode" />
+        </DocLazy>
       </section>
 
       <section id="minitab" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">四分位數算法</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          四分位數有好幾種算法，資料少的時候差很多。預設 <code>inclusive</code> 與 Excel QUARTILE.INC、R 相同；
-          要跟 Minitab 對數字時用 <code>quartile-method="exclusive"</code>（與 Excel QUARTILE.EXC 相同）。
-        </p>
-        <ApiTable of="-" title="同一組資料（1, 2, 3, 4, 5, 6, 7, 8）" :rows="quartileRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">四分位數算法</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            四分位數有好幾種算法，資料少的時候差很多。預設 <code>inclusive</code> 與 Excel QUARTILE.INC、R 相同；
+            要跟 Minitab 對數字時用 <code>quartile-method="exclusive"</code>（與 Excel QUARTILE.EXC 相同）。
+          </p>
+          <ApiTable of="-" title="同一組資料（1, 2, 3, 4, 5, 6, 7, 8）" :rows="quartileRows" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
-        <ApiTable of="BoxPlotChart" title="Props" :rows="propsRows" />
-        <ApiTable of="BoxPlotChart" title="Events" :rows="eventRows" />
-        <ApiTable of="BoxPlotChart" title="Slots 與方法" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
+          <ApiTable of="BoxPlotChart" title="Props" :rows="propsRows" />
+          <ApiTable of="BoxPlotChart" title="Events" :rows="eventRows" />
+          <ApiTable of="BoxPlotChart" title="Slots 與方法" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { BoxPlotChart, ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

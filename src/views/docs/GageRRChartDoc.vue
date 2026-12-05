@@ -27,38 +27,43 @@
       </section>
 
       <section id="poor" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">需要改善的量測：手持測厚規</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          檢驗員 C 量薄件時總是壓得比較緊（交互作用顯著，交互作用圖的線不平行），測頭磨損也讓重複性變差：%GRR 超過 30%、ndc 小於 5。
-          只看重點時可以用 <code>panels</code> 挑要顯示的圖。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <GageRRChart :data="thickness" :panels="['components', 'range', 'interaction', 'byOperator']" title="鋼片厚度（mm）" :auto-resize="true" />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="poorCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">需要改善的量測：手持測厚規</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            檢驗員 C 量薄件時總是壓得比較緊（交互作用顯著，交互作用圖的線不平行），測頭磨損也讓重複性變差：%GRR 超過 30%、ndc 小於 5。
+            只看重點時可以用 <code>panels</code> 挑要顯示的圖。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <GageRRChart :data="thickness" :panels="['components', 'range', 'interaction', 'byOperator']" title="鋼片厚度（mm）" :auto-resize="true" />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="poorCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="GageRRChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="GageRRChart" title="Events" :rows="events" />
-        <ApiTable of="GageRRChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>計算方式：</strong>二因子交叉 ANOVA（零件 × 作業員，含交互作用）；交互作用 p 值大於 <code>interactionAlpha</code>（預設 0.05）時併入誤差項重算，
-          與 Minitab 的「交叉 Gage R&amp;R（ANOVA）」相同。負的變異數估計值以 0 計。ndc = ⌊√2 × σ<sub>零件</sub> ÷ σ<sub>GRR</sub>⌋。
-          判定：%GRR &lt; 10% 可接受、10～30% 視用途與成本而定、&gt; 30% 不可接受（AIAG MSA）。
-        </p>
-        <p class="text-sm text-content-secondary mt-2">
-          <strong>注意：</strong>需要完整的交叉設計（每位作業員都量過每個零件，每格至少 2 次）；各格次數不同時只取每格最少的次數。
-          零件要涵蓋製程的實際變異範圍，否則零件間變異偏小、%GRR 會被高估。不適用於破壞性量測（需改用巢狀設計）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="GageRRChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="GageRRChart" title="Events" :rows="events" />
+          <ApiTable of="GageRRChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>計算方式：</strong>二因子交叉 ANOVA（零件 × 作業員，含交互作用）；交互作用 p 值大於 <code>interactionAlpha</code>（預設 0.05）時併入誤差項重算，
+            與 Minitab 的「交叉 Gage R&amp;R（ANOVA）」相同。負的變異數估計值以 0 計。ndc = ⌊√2 × σ<sub>零件</sub> ÷ σ<sub>GRR</sub>⌋。
+            判定：%GRR &lt; 10% 可接受、10～30% 視用途與成本而定、&gt; 30% 不可接受（AIAG MSA）。
+          </p>
+          <p class="text-sm text-content-secondary mt-2">
+            <strong>注意：</strong>需要完整的交叉設計（每位作業員都量過每個零件，每格至少 2 次）；各格次數不同時只取每格最少的次數。
+            零件要涵蓋製程的實際變異範圍，否則零件間變異偏小、%GRR 會被高估。不適用於破壞性量測（需改用巢狀設計）。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { GageRRChart, ChptCodeBlock, ChptSegmented } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

@@ -62,271 +62,291 @@
 
         <!-- ============ ChptSelect ============ -->
         <section id="chpt-select" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSelect 下拉選單</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>從固定清單裡選值；options 可為字串/數字陣列或 { label, value, disabled, group?, description? } 物件陣列。
-            只用基本功能時是原生 &lt;select&gt;（手機上是系統選單）；用到 <code>multiple</code>、<code>filterable</code>、<code>clearable</code>、<code>remote</code>
-            任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個；不能搜尋時直接打字跳到開頭相符的選項）。選單會跟著目前項目捲動，欄位在視窗底部時往上開。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />
-            <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.site || '(未選擇)' }}</span></p>
-          </div>
-          <div class="grid gap-4 md:grid-cols-3 mb-4">
-            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-multiple">
-              <ChptSelect v-model="selMulti" label="出貨廠區（多選、分組）" :options="plantOptions" multiple clearable :max-tag-count="2" placeholder="選擇廠區" full-width />
-              <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ JSON.stringify(selMulti) }}</span></p>
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSelect 下拉選單</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>從固定清單裡選值；options 可為字串/數字陣列或 { label, value, disabled, group?, description? } 物件陣列。
+              只用基本功能時是原生 &lt;select&gt;（手機上是系統選單）；用到 <code>multiple</code>、<code>filterable</code>、<code>clearable</code>、<code>remote</code>
+              任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個；不能搜尋時直接打字跳到開頭相符的選項）。選單會跟著目前項目捲動，欄位在視窗底部時往上開。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />
+              <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.site || '(未選擇)' }}</span></p>
             </div>
-            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-filterable">
-              <ChptSelect v-model="selLine" label="產線（可搜尋、可清除）" :options="lineOptions" filterable clearable placeholder="輸入代碼或名稱" full-width />
-              <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ selLine || '(未選擇)' }}</span></p>
+            <div class="grid gap-4 md:grid-cols-3 mb-4">
+              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-multiple">
+                <ChptSelect v-model="selMulti" label="出貨廠區（多選、分組）" :options="plantOptions" multiple clearable :max-tag-count="2" placeholder="選擇廠區" full-width />
+                <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ JSON.stringify(selMulti) }}</span></p>
+              </div>
+              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-filterable">
+                <ChptSelect v-model="selLine" label="產線（可搜尋、可清除）" :options="lineOptions" filterable clearable placeholder="輸入代碼或名稱" full-width />
+                <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ selLine || '(未選擇)' }}</span></p>
+              </div>
+              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-remote">
+                <ChptSelect v-model="selParts" label="料號（遠端搜尋）" :options="partOptions" :loading="partLoading" remote multiple placeholder="輸入料號查詢" full-width @search="searchParts" />
+                <p class="text-xs text-content-secondary mt-2">模擬 400ms 的查詢；選過的料號在結果換掉後仍顯示原本的名稱。</p>
+              </div>
             </div>
-            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-remote">
-              <ChptSelect v-model="selParts" label="料號（遠端搜尋）" :options="partOptions" :loading="partLoading" remote multiple placeholder="輸入料號查詢" full-width @search="searchParts" />
-              <p class="text-xs text-content-secondary mt-2">模擬 400ms 的查詢；選過的料號在結果換掉後仍顯示原本的名稱。</p>
-            </div>
-          </div>
-          <ChptCodeBlock :code="selectSample" />
-          <ApiTable of="ChptSelect" title="Props" :rows="selectProps" />
-          <ApiTable of="ChptSelect" title="Events" :rows="selectEvents" />
-          <ApiTable of="ChptSelect" title="Slots" :rows="selectSlots" />
-          <ApiTable of="ChptSelect" title="方法（ref）" :rows="selectMethods" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字（原生模式）。
-            選項很多（上千筆）時請用 remote 只回傳符合的部分，清單不做虛擬捲動。</p>
+            <ChptCodeBlock :code="selectSample" />
+            <ApiTable of="ChptSelect" title="Props" :rows="selectProps" />
+            <ApiTable of="ChptSelect" title="Events" :rows="selectEvents" />
+            <ApiTable of="ChptSelect" title="Slots" :rows="selectSlots" />
+            <ApiTable of="ChptSelect" title="方法（ref）" :rows="selectMethods" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字（原生模式）。
+              選項很多（上千筆）時請用 remote 只回傳符合的部分，清單不做虛擬捲動。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptRadio ============ -->
         <section id="chpt-radio" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptRadio 單選群組</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>少量互斥選項（優先級／狀態）；值支援 String | Number | Boolean。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptRadio v-model="form.priority" :items="priorityOptions" color="primary" aria-label="優先順序" />
-            <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.priority }}</span></p>
-          </div>
-          <ChptCodeBlock :code="radioSample" />
-          <ApiTable of="ChptRadio" title="Props" :rows="radioProps" />
-          <ApiTable of="ChptRadio" title="Events" :rows="radioEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>欄位禁用由 item.disabled 控制；錯誤以 errors[] 顯示於下方。</p>
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptRadio 單選群組</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>少量互斥選項（優先級／狀態）；值支援 String | Number | Boolean。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <ChptRadio v-model="form.priority" :items="priorityOptions" color="primary" aria-label="優先順序" />
+              <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.priority }}</span></p>
+            </div>
+            <ChptCodeBlock :code="radioSample" />
+            <ApiTable of="ChptRadio" title="Props" :rows="radioProps" />
+            <ApiTable of="ChptRadio" title="Events" :rows="radioEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>欄位禁用由 item.disabled 控制；錯誤以 errors[] 顯示於下方。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptSwitch ============ -->
         <section id="chpt-switch" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSwitch 開關</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>布林開關（啟用／停用、通知、權限）。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="flex items-center gap-4">
-              <ChptSwitch v-model="form.notify" label="啟用通知" color="success" />
-              <span class="text-sm text-content-secondary">{{ form.notify ? 'On' : 'Off' }}</span>
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSwitch 開關</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>布林開關（啟用／停用、通知、權限）。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex items-center gap-4">
+                <ChptSwitch v-model="form.notify" label="啟用通知" color="success" />
+                <span class="text-sm text-content-secondary">{{ form.notify ? 'On' : 'Off' }}</span>
+              </div>
             </div>
-          </div>
-          <ChptCodeBlock :code="switchSample" />
-          <ApiTable of="ChptSwitch" title="Props" :rows="switchProps" />
-          <ApiTable of="ChptSwitch" title="Events" :rows="switchEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>color 語意色；disabled 時不觸發 change。</p>
+            <ChptCodeBlock :code="switchSample" />
+            <ApiTable of="ChptSwitch" title="Props" :rows="switchProps" />
+            <ApiTable of="ChptSwitch" title="Events" :rows="switchEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>color 語意色；disabled 時不觸發 change。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptDatePicker ============ -->
         <section id="chpt-datepicker" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptDatePicker 日期選擇</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>單日／日期區間／時間選擇；封裝 @vuepic/vue-datepicker。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ChptDatePicker v-model="form.date" label="單日" placeholder="選擇日期" full-width />
-              <ChptDatePicker v-model="form.range" label="區間" :range="true" :enable-time-picker="true" format="yyyy-MM-dd HH:mm" full-width />
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptDatePicker 日期選擇</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>單日／日期區間／時間選擇；封裝 @vuepic/vue-datepicker。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ChptDatePicker v-model="form.date" label="單日" placeholder="選擇日期" full-width />
+                <ChptDatePicker v-model="form.range" label="區間" :range="true" :enable-time-picker="true" format="yyyy-MM-dd HH:mm" full-width />
+              </div>
+              <p class="text-sm text-content-secondary mt-2 break-all">單日：<span class="font-mono">{{ form.date ? String(form.date) : '(未選擇)' }}</span></p>
             </div>
-            <p class="text-sm text-content-secondary mt-2 break-all">單日：<span class="font-mono">{{ form.date ? String(form.date) : '(未選擇)' }}</span></p>
-          </div>
 
-          <h3 class="mt-6 mb-2 text-lg font-semibold text-content-primary">快捷選項</h3>
-          <p class="text-content-secondary text-sm mb-3">
-            <code>presets</code>：日曆左側一排快捷按鈕。<code>true</code> 為今天、昨天、本週、近 7 天、本月、上月；
-            也可以挑內建的 key（另有上週、近 30 天、本季、今年、本班、上一班）或自訂 <code>{ label, value }</code>。
-            區間在<strong>點下去的那一刻</strong>才計算（頁面開著過了午夜也正確）；「本週」依 <code>week-start</code>（預設週一）。
-            班別用 <code>shifts</code> 設定，夜班跨午夜也算得對 —— 凌晨 2 點的「本班」是前一天 20:00 開始的晚班。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ChptDatePicker v-model="form.presetRange" label="報表期間" range presets full-width />
-              <ChptDatePicker
-                v-model="form.shiftRange"
-                label="班別區間"
-                range
-                enable-time-picker
-                format="yyyy-MM-dd HH:mm"
-                :presets="['currentShift', 'previousShift', 'today', fiscalMonth]"
-                :shifts="[{ name: '早班', start: '08:00' }, { name: '晚班', start: '20:00' }]"
-                full-width
-              />
+            <h3 class="mt-6 mb-2 text-lg font-semibold text-content-primary">快捷選項</h3>
+            <p class="text-content-secondary text-sm mb-3">
+              <code>presets</code>：日曆左側一排快捷按鈕。<code>true</code> 為今天、昨天、本週、近 7 天、本月、上月；
+              也可以挑內建的 key（另有上週、近 30 天、本季、今年、本班、上一班）或自訂 <code>{ label, value }</code>。
+              區間在<strong>點下去的那一刻</strong>才計算（頁面開著過了午夜也正確）；「本週」依 <code>week-start</code>（預設週一）。
+              班別用 <code>shifts</code> 設定，夜班跨午夜也算得對 —— 凌晨 2 點的「本班」是前一天 20:00 開始的晚班。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ChptDatePicker v-model="form.presetRange" label="報表期間" range presets full-width />
+                <ChptDatePicker
+                  v-model="form.shiftRange"
+                  label="班別區間"
+                  range
+                  enable-time-picker
+                  format="yyyy-MM-dd HH:mm"
+                  :presets="['currentShift', 'previousShift', 'today', fiscalMonth]"
+                  :shifts="[{ name: '早班', start: '08:00' }, { name: '晚班', start: '20:00' }]"
+                  full-width
+                />
+              </div>
+              <p class="text-sm text-content-secondary mt-2 break-all">報表期間：<span class="font-mono">{{ fmtRange(form.presetRange) }}</span></p>
+              <p class="text-sm text-content-secondary mt-1 break-all">班別區間：<span class="font-mono">{{ fmtRange(form.shiftRange) }}</span></p>
             </div>
-            <p class="text-sm text-content-secondary mt-2 break-all">報表期間：<span class="font-mono">{{ fmtRange(form.presetRange) }}</span></p>
-            <p class="text-sm text-content-secondary mt-1 break-all">班別區間：<span class="font-mono">{{ fmtRange(form.shiftRange) }}</span></p>
-          </div>
-          <ChptCodeBlock :code="dateSample" />
-          <ApiTable of="ChptDatePicker" title="Props" :rows="dateProps" />
-          <ApiTable of="ChptDatePicker" title="Events" :rows="dateEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>range=true 回傳區間陣列；format 例：yyyy-MM-dd 或含時間 HH:mm。
-            鍵盤：Enter 開啟選單、方向鍵選日期、Escape 關閉；在選單裡關閉後焦點回到輸入框。選單按鈕的名稱（上個月、選擇年份…）跟著語系。</p>
+            <ChptCodeBlock :code="dateSample" />
+            <ApiTable of="ChptDatePicker" title="Props" :rows="dateProps" />
+            <ApiTable of="ChptDatePicker" title="Events" :rows="dateEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>range=true 回傳區間陣列；format 例：yyyy-MM-dd 或含時間 HH:mm。
+              鍵盤：Enter 開啟選單、方向鍵選日期、Escape 關閉；在選單裡關閉後焦點回到輸入框。選單按鈕的名稱（上個月、選擇年份…）跟著語系。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptInputNumber ============ -->
         <section id="chpt-inputnumber" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptInputNumber 數字輸入框</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>數量、門檻值、百分比這類有上下限的數字欄位。打字途中不夾限（離開欄位才驗證），
-            ↑↓ 加減一步、PageUp／PageDown 十步、Home／End 到上下限；小數步進沒有浮點誤差。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="flex flex-wrap items-end gap-4">
-              <ChptInputNumber v-model="form.qty" label="投入數量" :min="0" :max="5000" :step="10" unit="pcs" />
-              <ChptInputNumber v-model="form.threshold" label="良率門檻" :min="0" :max="100" :step="0.5" :precision="1" unit="%" />
-              <ChptInputNumber v-model="form.lot" label="批號（無按鈕）" :controls="false" placeholder="選填" />
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptInputNumber 數字輸入框</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>數量、門檻值、百分比這類有上下限的數字欄位。打字途中不夾限（離開欄位才驗證），
+              ↑↓ 加減一步、PageUp／PageDown 十步、Home／End 到上下限；小數步進沒有浮點誤差。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-end gap-4">
+                <ChptInputNumber v-model="form.qty" label="投入數量" :min="0" :max="5000" :step="10" unit="pcs" />
+                <ChptInputNumber v-model="form.threshold" label="良率門檻" :min="0" :max="100" :step="0.5" :precision="1" unit="%" />
+                <ChptInputNumber v-model="form.lot" label="批號（無按鈕）" :controls="false" placeholder="選填" />
+              </div>
+              <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.qty }} / {{ form.threshold }} / {{ form.lot ?? 'null' }}</span></p>
             </div>
-            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.qty }} / {{ form.threshold }} / {{ form.lot ?? 'null' }}</span></p>
-          </div>
-          <ChptCodeBlock :code="inputNumberSample" />
-          <ApiTable of="ChptInputNumber" title="Props" :rows="inputNumberProps" />
-          <ApiTable of="ChptInputNumber" title="Events" :rows="inputNumberEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>清空欄位時值是 null（不是 0）；打錯字會還原成原本的值。
-            − / + 按鈕不佔 Tab 停駐點，鍵盤使用者用方向鍵。</p>
+            <ChptCodeBlock :code="inputNumberSample" />
+            <ApiTable of="ChptInputNumber" title="Props" :rows="inputNumberProps" />
+            <ApiTable of="ChptInputNumber" title="Events" :rows="inputNumberEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>清空欄位時值是 null（不是 0）；打錯字會還原成原本的值。
+              − / + 按鈕不佔 Tab 停駐點，鍵盤使用者用方向鍵。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptNumpad ============ -->
         <section id="chpt-numpad" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptNumpad 數字鍵盤</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>產線平板、觸控工作站輸入數量、重量、溫度 —— 沒有實體鍵盤，或戴手套點不準系統鍵盤。
-            按鍵大（<code>size="lg"</code> 72px）；原本的值是選取狀態，直接按數字就取代。按「確定」才更新 v-model 並檢查範圍，
-            超出範圍時顯示原因、<strong>不會偷偷夾到上下限</strong>。按 ± 再打數字是新的負數（± 2 0 → −20），按 ± 直接確定是變號。聚焦後實體鍵盤也能用（數字、小數點、Backspace、Delete、Enter、Esc）。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="flex flex-wrap items-start gap-6">
-              <div class="space-y-2">
-                <ChptNumpad
-                  v-model="form.reportQty"
-                  label="報工數量"
-                  unit="pcs"
-                  :min="1"
-                  :max="500"
-                  :precision="0"
-                  :quick-values="[50, 100, 200]"
-                  @confirm="(v) => (numpadLog = `已報工 ${v} pcs`)"
-                />
-                <p class="text-sm text-content-secondary" aria-live="polite">{{ numpadLog || '按確定送出' }}</p>
-              </div>
-              <div class="space-y-2">
-                <p class="text-sm text-content-secondary">搭配 ChptPopover：點欄位打開鍵盤，確定後關閉</p>
-                <ChptPopover v-model:open="ovenOpen" placement="bottom-start" :padded="false" aria-label="爐溫設定">
-                  <ChptButton is-outline icon="thermostat">爐溫 {{ form.ovenTemp }} °C</ChptButton>
-                  <template #content="{ close }">
-                    <ChptNumpad
-                      v-model="form.ovenTemp"
-                      label="爐溫設定"
-                      unit="°C"
-                      :min="-40"
-                      :max="250"
-                      :precision="1"
-                      size="sm"
-                      autofocus
-                      class="border-0"
-                      @confirm="close"
-                    />
-                  </template>
-                </ChptPopover>
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptNumpad 數字鍵盤</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>產線平板、觸控工作站輸入數量、重量、溫度 —— 沒有實體鍵盤，或戴手套點不準系統鍵盤。
+              按鍵大（<code>size="lg"</code> 72px）；原本的值是選取狀態，直接按數字就取代。按「確定」才更新 v-model 並檢查範圍，
+              超出範圍時顯示原因、<strong>不會偷偷夾到上下限</strong>。按 ± 再打數字是新的負數（± 2 0 → −20），按 ± 直接確定是變號。聚焦後實體鍵盤也能用（數字、小數點、Backspace、Delete、Enter、Esc）。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-start gap-6">
+                <div class="space-y-2">
+                  <ChptNumpad
+                    v-model="form.reportQty"
+                    label="報工數量"
+                    unit="pcs"
+                    :min="1"
+                    :max="500"
+                    :precision="0"
+                    :quick-values="[50, 100, 200]"
+                    @confirm="(v) => (numpadLog = `已報工 ${v} pcs`)"
+                  />
+                  <p class="text-sm text-content-secondary" aria-live="polite">{{ numpadLog || '按確定送出' }}</p>
+                </div>
+                <div class="space-y-2">
+                  <p class="text-sm text-content-secondary">搭配 ChptPopover：點欄位打開鍵盤，確定後關閉</p>
+                  <ChptPopover v-model:open="ovenOpen" placement="bottom-start" :padded="false" aria-label="爐溫設定">
+                    <ChptButton is-outline icon="thermostat">爐溫 {{ form.ovenTemp }} °C</ChptButton>
+                    <template #content="{ close }">
+                      <ChptNumpad
+                        v-model="form.ovenTemp"
+                        label="爐溫設定"
+                        unit="°C"
+                        :min="-40"
+                        :max="250"
+                        :precision="1"
+                        size="sm"
+                        autofocus
+                        class="border-0"
+                        @confirm="close"
+                      />
+                    </template>
+                  </ChptPopover>
+                </div>
               </div>
             </div>
-          </div>
-          <ChptCodeBlock :code="numpadSample" />
-          <ApiTable of="ChptNumpad" title="Props" :rows="numpadProps" />
-          <ApiTable of="ChptNumpad" title="Events" :rows="numpadEvents" />
-          <ApiTable of="ChptNumpad" title="方法（ref）" :rows="numpadMethods" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>整組只佔一個 Tab 停駐點，點按鍵時焦點留在整組上（接著用實體鍵盤也可以）。
-            Esc 只有在改過值時才攔下（還原）；沒改過時照常往外傳，放在 Modal / Popover 裡可以直接關閉。
-            要做「打開就輸入」的欄位時，把它放進 ChptPopover 或 ChptDrawer，<code>@confirm</code> 時關閉即可。</p>
+            <ChptCodeBlock :code="numpadSample" />
+            <ApiTable of="ChptNumpad" title="Props" :rows="numpadProps" />
+            <ApiTable of="ChptNumpad" title="Events" :rows="numpadEvents" />
+            <ApiTable of="ChptNumpad" title="方法（ref）" :rows="numpadMethods" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>整組只佔一個 Tab 停駐點，點按鍵時焦點留在整組上（接著用實體鍵盤也可以）。
+              Esc 只有在改過值時才攔下（還原）；沒改過時照常往外傳，放在 Modal / Popover 裡可以直接關閉。
+              要做「打開就輸入」的欄位時，把它放進 ChptPopover 或 ChptDrawer，<code>@confirm</code> 時關閉即可。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptSlider ============ -->
         <section id="chpt-slider" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSlider 滑桿</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>在範圍內挑一個「大概位置」比精確數字重要的值（透明度、靈敏度）。需要精確輸入時搭配 ChptInputNumber。
-            以原生 range 為基礎，鍵盤、觸控與螢幕閱讀器都由瀏覽器處理。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <ChptSlider v-model="form.opacity" label="透明度" show-value :formatter="(v) => v + '%'" full-width />
-              <ChptSlider v-model="form.level" label="靈敏度" :min="1" :max="5" :marks="{ 1: '低', 3: '中', 5: '高' }" full-width />
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSlider 滑桿</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>在範圍內挑一個「大概位置」比精確數字重要的值（透明度、靈敏度）。需要精確輸入時搭配 ChptInputNumber。
+              以原生 range 為基礎，鍵盤、觸控與螢幕閱讀器都由瀏覽器處理。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ChptSlider v-model="form.opacity" label="透明度" show-value :formatter="(v) => v + '%'" full-width />
+                <ChptSlider v-model="form.level" label="靈敏度" :min="1" :max="5" :marks="{ 1: '低', 3: '中', 5: '高' }" full-width />
+              </div>
             </div>
-          </div>
-          <ChptCodeBlock :code="sliderSample" />
-          <ApiTable of="ChptSlider" title="Props" :rows="sliderProps" />
-          <ApiTable of="ChptSlider" title="Events" :rows="sliderEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>update:modelValue 在拖曳中持續觸發，要打 API 請聽 change（放開時一次）。
-            formatter 也會成為螢幕閱讀器唸出的 aria-valuetext。</p>
+            <ChptCodeBlock :code="sliderSample" />
+            <ApiTable of="ChptSlider" title="Props" :rows="sliderProps" />
+            <ApiTable of="ChptSlider" title="Events" :rows="sliderEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>update:modelValue 在拖曳中持續觸發，要打 API 請聽 change（放開時一次）。
+              formatter 也會成為螢幕閱讀器唸出的 aria-valuetext。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptSegmented ============ -->
         <section id="chpt-segmented" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSegmented 分段控制器</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>2~5 個互斥的「檢視方式」（日／週／月、清單／卡片）。選項少、希望一直看得到時比下拉直覺；
-            要切換整塊內容請用 ChptTabs。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <div class="flex flex-wrap items-center gap-4">
-              <ChptSegmented v-model="form.period" :options="['日', '週', '月', '季']" aria-label="統計期間" />
-              <ChptSegmented v-model="form.view" :options="viewOptions" aria-label="檢視方式" size="xs" />
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSegmented 分段控制器</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>2~5 個互斥的「檢視方式」（日／週／月、清單／卡片）。選項少、希望一直看得到時比下拉直覺；
+              要切換整塊內容請用 ChptTabs。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-center gap-4">
+                <ChptSegmented v-model="form.period" :options="['日', '週', '月', '季']" aria-label="統計期間" />
+                <ChptSegmented v-model="form.view" :options="viewOptions" aria-label="檢視方式" size="xs" />
+              </div>
+              <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.period }} / {{ form.view }}</span></p>
             </div>
-            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.period }} / {{ form.view }}</span></p>
-          </div>
-          <ChptCodeBlock :code="segmentedSample" />
-          <ApiTable of="ChptSegmented" title="Props" :rows="segmentedProps" />
-          <ApiTable of="ChptSegmented" title="Events" :rows="segmentedEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>整組只佔一個 Tab 停駐點，←→ 直接切換並略過停用項（WAI-ARIA radiogroup）。
-            畫面上沒有標籤時務必給 aria-label。</p>
+            <ChptCodeBlock :code="segmentedSample" />
+            <ApiTable of="ChptSegmented" title="Props" :rows="segmentedProps" />
+            <ApiTable of="ChptSegmented" title="Events" :rows="segmentedEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>整組只佔一個 Tab 停駐點，←→ 直接切換並略過停用項（WAI-ARIA radiogroup）。
+              畫面上沒有標籤時務必給 aria-label。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptCheckbox ============ -->
         <section id="chpt-checkbox" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCheckbox 核取方塊群組</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>可複選的少量選項（5 個以內）直接攤開；選項多時改用 ChptSelect 多選或 ChptTransfer。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptCheckbox v-model="form.stations" :items="stationItems" aria-label="站別" />
-            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.stations.join(', ') || '—' }}</span></p>
-          </div>
-          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light mb-4" data-demo="checkbox-all">
-            <p class="text-sm font-medium text-content-primary mb-2">全選 + 最多 3 個（比較的機台）</p>
-            <ChptCheckbox v-model="compareMachines" :items="machineItems" check-all :max="3" aria-label="比較的機台" />
-            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ compareMachines.join(', ') || '—' }}</span></p>
-          </div>
-          <ChptCodeBlock :code="checkboxSample" />
-          <ApiTable of="ChptCheckbox" title="Props" :rows="checkboxProps" />
-          <ApiTable of="ChptCheckbox" title="Events" :rows="checkboxEvents" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>停用但已勾選的項目仍顯示勾勾（只變淡）；
-            原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。全選只會動到沒有停用的選項，部分勾選時是半選（螢幕閱讀器會唸「部分勾選」）。
-            顏色預設跟著主題，建議不要再傳 <code>bgColor</code>：原本的預設值 <code>primary-500</code> 並沒有對應的樣式，勾選時方框是透明的。</p>
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCheckbox 核取方塊群組</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>可複選的少量選項（5 個以內）直接攤開；選項多時改用 ChptSelect 多選或 ChptTransfer。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <ChptCheckbox v-model="form.stations" :items="stationItems" aria-label="站別" />
+              <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ form.stations.join(', ') || '—' }}</span></p>
+            </div>
+            <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light mb-4" data-demo="checkbox-all">
+              <p class="text-sm font-medium text-content-primary mb-2">全選 + 最多 3 個（比較的機台）</p>
+              <ChptCheckbox v-model="compareMachines" :items="machineItems" check-all :max="3" aria-label="比較的機台" />
+              <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ compareMachines.join(', ') || '—' }}</span></p>
+            </div>
+            <ChptCodeBlock :code="checkboxSample" />
+            <ApiTable of="ChptCheckbox" title="Props" :rows="checkboxProps" />
+            <ApiTable of="ChptCheckbox" title="Events" :rows="checkboxEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>停用但已勾選的項目仍顯示勾勾（只變淡）；
+              原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。全選只會動到沒有停用的選項，部分勾選時是半選（螢幕閱讀器會唸「部分勾選」）。
+              顏色預設跟著主題，建議不要再傳 <code>bgColor</code>：原本的預設值 <code>primary-500</code> 並沒有對應的樣式，勾選時方框是透明的。</p>
+          </DocLazy>
         </section>
 
         <!-- ============ ChptTextarea ============ -->
         <section id="chpt-textarea" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTextarea 多行文字</h2>
-          <p class="text-content-secondary text-sm mb-4">
-            <strong>使用時機：</strong>備註、異常描述等多行輸入。<code>autosize</code> 讓高度跟著內容長，<code>showCount</code> 顯示字數。
-          </p>
-          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <ChptTextarea v-model="form.note" label="異常描述" placeholder="發生了什麼？" show-count :maxlength="200" autosize full-width />
-            <ChptTextarea v-model="form.memo" label="交接備註" show-count :error-text="form.memo ? '' : '交接備註必填'" full-width />
-          </div>
-          <ChptCodeBlock :code="textareaSample" />
-          <ApiTable of="ChptTextarea" title="Props" :rows="textareaProps" />
-          <ApiTable of="ChptTextarea" title="Events" :rows="textareaEvents" />
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTextarea 多行文字</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>備註、異常描述等多行輸入。<code>autosize</code> 讓高度跟著內容長，<code>showCount</code> 顯示字數。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ChptTextarea v-model="form.note" label="異常描述" placeholder="發生了什麼？" show-count :maxlength="200" autosize full-width />
+              <ChptTextarea v-model="form.memo" label="交接備註" show-count :error-text="form.memo ? '' : '交接備註必填'" full-width />
+            </div>
+            <ChptCodeBlock :code="textareaSample" />
+            <ApiTable of="ChptTextarea" title="Props" :rows="textareaProps" />
+            <ApiTable of="ChptTextarea" title="Events" :rows="textareaEvents" />
+          </DocLazy>
         </section>
 
         <!-- 引入方式 -->
@@ -339,6 +359,8 @@
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
+import { revealAndScroll } from './docLazy.js'
 import { reactive, ref } from 'vue'
 import { ChptInput, ChptRadio, ChptSwitch, ChptSelect, ChptDatePicker, ChptInputNumber, ChptNumpad, ChptPopover, ChptButton, ChptSlider, ChptSegmented, ChptCheckbox, ChptTextarea, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
@@ -360,7 +382,7 @@ const comps = [
 const active = ref('chpt-input')
 function go(id) {
   active.value = id
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  void revealAndScroll(id)
 }
 
 const form = reactive({

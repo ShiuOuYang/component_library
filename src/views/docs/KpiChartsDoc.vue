@@ -60,189 +60,206 @@
       </section>
 
       <section id="sparkline" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">迷你趨勢線</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          線、面積、長條三種。<code>show-min-max</code> 標出最高最低點，<code>reference-value</code> 畫目標線；資料可以是數字陣列，
-          或物件陣列（<code>value-field</code>／<code>label-field</code>，滑過時顯示標籤）。<code>null</code> 會斷開線段。
-        </p>
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <div v-for="s in sparkDemos" :key="s.label" class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <p class="mb-2 text-xs text-content-secondary">{{ s.label }}</p>
-            <SparklineChart v-bind="s.props" :width="200" :height="48" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">迷你趨勢線</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            線、面積、長條三種。<code>show-min-max</code> 標出最高最低點，<code>reference-value</code> 畫目標線；資料可以是數字陣列，
+            或物件陣列（<code>value-field</code>／<code>label-field</code>，滑過時顯示標籤）。<code>null</code> 會斷開線段。
+          </p>
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <div v-for="s in sparkDemos" :key="s.label" class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <p class="mb-2 text-xs text-content-secondary">{{ s.label }}</p>
+              <SparklineChart v-bind="s.props" :width="200" :height="48" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="gauge" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">儀表</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>bands</code> 定義區間（例如未達標／注意／達標）：填色代表目前落在哪一區，軌道是同色的淡色，
-          狀態一定同時有圖示與文字。<code>target</code> 畫目標刻度；<code>sweep</code> 調整角度（180 是半圓）。
-        </p>
-        <div class="mb-4 flex items-center gap-3 text-sm">
-          <label for="gauge-value" class="text-content-secondary">良率</label>
-          <input id="gauge-value" v-model.number="yieldValue" type="range" min="85" max="100" step="0.1" class="w-60" />
-          <span class="tabular-nums text-content-primary">{{ yieldValue.toFixed(1) }}%</span>
-        </div>
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <GaugeChart
-              :value="yieldValue"
-              :min="85"
-              :max="100"
-              :bands="yieldBands"
-              :target="97"
-              unit="%"
-              title="今日良率"
-              :value-format="(v) => v.toFixed(1)"
-              :auto-resize="true"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">儀表</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>bands</code> 定義區間（例如未達標／注意／達標）：填色代表目前落在哪一區，軌道是同色的淡色，
+            狀態一定同時有圖示與文字。<code>target</code> 畫目標刻度；<code>sweep</code> 調整角度（180 是半圓）。
+          </p>
+          <div class="mb-4 flex items-center gap-3 text-sm">
+            <label for="gauge-value" class="text-content-secondary">良率</label>
+            <input id="gauge-value" v-model.number="yieldValue" type="range" min="85" max="100" step="0.1" class="w-60" />
+            <span class="tabular-nums text-content-primary">{{ yieldValue.toFixed(1) }}%</span>
           </div>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <GaugeChart :value="oee" :bands="oeeBands" unit="%" title="OEE" :sweep="180" :auto-resize="true" />
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <GaugeChart
+                :value="yieldValue"
+                :min="85"
+                :max="100"
+                :bands="yieldBands"
+                :target="97"
+                unit="%"
+                title="今日良率"
+                :value-format="(v) => v.toFixed(1)"
+                :auto-resize="true"
+              />
+            </div>
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <GaugeChart :value="oee" :bands="oeeBands" unit="%" title="OEE" :sweep="180" :auto-resize="true" />
+            </div>
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <GaugeChart :value="1840" :min="0" :max="2400" :target="2000" title="今日產量（pcs）" :auto-resize="true" />
+            </div>
           </div>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <GaugeChart :value="1840" :min="0" :max="2400" :target="2000" title="今日產量（pcs）" :auto-resize="true" />
-          </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="gaugeCode" />
+          <ChptCodeBlock class="mt-4" :code="gaugeCode" />
+        </DocLazy>
       </section>
 
       <section id="bullet" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">BulletChart 子彈圖</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          一列一個指標：底色是區間（差 / 普通 / 好）、中間細長條是實際值、直線是目標、淡色細線是前期值。
-          比儀表省空間，好幾個指標上下排在一起就能比較。區間格式與 GaugeChart 相同；有 <code>label</code> 時右側顯示狀態（圖示 + 文字）。
-          綁 <code>@item-click</code> 後每一列可以點（也能用 Tab + Enter）。
-        </p>
-        <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-          <BulletChart :items="lineOee" :bands="oeeBands" :max="100" title="各線 OEE（今日）" auto-resize @item-click="(i) => (pickedLine = i.label)" />
-          <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ pickedLine ? `已選取：${pickedLine}` : '點一列查看明細' }}</p>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="bulletCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">BulletChart 子彈圖</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            一列一個指標：底色是區間（差 / 普通 / 好）、中間細長條是實際值、直線是目標、淡色細線是前期值。
+            比儀表省空間，好幾個指標上下排在一起就能比較。區間格式與 GaugeChart 相同；有 <code>label</code> 時右側顯示狀態（圖示 + 文字）。
+            綁 <code>@item-click</code> 後每一列可以點（也能用 Tab + Enter）。
+          </p>
+          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+            <BulletChart :items="lineOee" :bands="oeeBands" :max="100" title="各線 OEE（今日）" auto-resize @item-click="(i) => (pickedLine = i.label)" />
+            <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ pickedLine ? `已選取：${pickedLine}` : '點一列查看明細' }}</p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="bulletCode" />
+        </DocLazy>
       </section>
 
       <section id="funnel" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">YieldFunnel 良率漏斗</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          依製程順序列出每一站通過後的數量：兩站之間標出站良率與損失，標題列是直通率（RTY = 最後一站 / 投入）。
-          損失最多的那一站以紅字與「最大損失」標出 —— 改善先從那一站下手。<code>align="center"</code> 是漏斗外觀。
-        </p>
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <YieldFunnel :steps="pcbaSteps" unit="pcs" title="PCBA 工單 WO-2611-0042" auto-resize />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">YieldFunnel 良率漏斗</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            依製程順序列出每一站通過後的數量：兩站之間標出站良率與損失，標題列是直通率（RTY = 最後一站 / 投入）。
+            損失最多的那一站以紅字與「最大損失」標出 —— 改善先從那一站下手。<code>align="center"</code> 是漏斗外觀。
+          </p>
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <YieldFunnel :steps="pcbaSteps" unit="pcs" title="PCBA 工單 WO-2611-0042" auto-resize />
+            </div>
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <YieldFunnel :steps="pcbaSteps" align="center" title="漏斗外觀" :label-width="64" auto-resize />
+            </div>
           </div>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <YieldFunnel :steps="pcbaSteps" align="center" title="漏斗外觀" :label-width="64" auto-resize />
-          </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="funnelCode" />
+          <ChptCodeBlock class="mt-4" :code="funnelCode" />
+        </DocLazy>
       </section>
 
       <section id="calendar" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">CalendarHeatmap 日曆熱圖</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          每天一格、顏色深淺代表數值：一欄一週、一列一個星期幾，「每週一特別多」這種規律一眼就看得出來（折線圖看不出來）。
-          預設把最小～最大值等分成 5 級；<code>thresholds</code> + <code>colors</code> 可以改成門檻分級（例如良率紅黃綠）。
-          沒有資料的日子只畫外框（和 0 不同），今天加粗外框；範圍比容器寬時可水平捲動，一開始捲到最近的日子。鍵盤：Tab 進入後 ↑↓ 前後一天、←→ 前後一週、Enter 等同點擊。
-        </p>
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <CalendarHeatmap :data="defectDays" title="SMT 每日異常件數（週日停線）" unit="件" end="2026-11-20" @cell-click="(c) => (pickedDay = c)" />
-            <p class="mt-2 text-sm text-content-secondary" aria-live="polite">
-              {{ pickedDay ? `${pickedDay.date}：${pickedDay.value ?? '無資料'}${pickedDay.value === null ? '' : ' 件'}` : '點一下某一天' }}
-            </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">CalendarHeatmap 日曆熱圖</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            每天一格、顏色深淺代表數值：一欄一週、一列一個星期幾，「每週一特別多」這種規律一眼就看得出來（折線圖看不出來）。
+            預設把最小～最大值等分成 5 級；<code>thresholds</code> + <code>colors</code> 可以改成門檻分級（例如良率紅黃綠）。
+            沒有資料的日子只畫外框（和 0 不同），今天加粗外框；範圍比容器寬時可水平捲動，一開始捲到最近的日子。鍵盤：Tab 進入後 ↑↓ 前後一天、←→ 前後一週、Enter 等同點擊。
+          </p>
+          <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <CalendarHeatmap :data="defectDays" title="SMT 每日異常件數（週日停線）" unit="件" end="2026-11-20" @cell-click="(c) => (pickedDay = c)" />
+              <p class="mt-2 text-sm text-content-secondary" aria-live="polite">
+                {{ pickedDay ? `${pickedDay.date}：${pickedDay.value ?? '無資料'}${pickedDay.value === null ? '' : ' 件'}` : '點一下某一天' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <CalendarHeatmap
+                :data="yieldDays"
+                title="每日良率（門檻分級）"
+                unit="%"
+                :thresholds="[95, 98]"
+                :colors="['rgb(var(--t-danger-solid))', 'rgb(var(--t-warning-solid))', 'rgb(var(--t-success-solid))']"
+                :week-start="0"
+                :cell-size="16"
+              />
+            </div>
           </div>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <CalendarHeatmap
-              :data="yieldDays"
-              title="每日良率（門檻分級）"
-              unit="%"
-              :thresholds="[95, 98]"
-              :colors="['rgb(var(--t-danger-solid))', 'rgb(var(--t-warning-solid))', 'rgb(var(--t-success-solid))']"
-              :week-start="0"
-              :cell-size="16"
-            />
-          </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="calendarCode" />
+          <ChptCodeBlock class="mt-4" :code="calendarCode" />
+        </DocLazy>
       </section>
 
       <section id="radar" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">RadarChart 雷達圖</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          同時比較幾個對象在多個指標上的表現：一個對象一個多邊形，「哪一項特別弱」一眼看出來。每一軸有自己的範圍；
-          <code>lowerIsBetter</code> 的指標（不良率、交期天數）反轉方向 —— 越好越靠外圈，整張圖「越大越好」才一致，軸名稱標 ↓。
-          滑過點看數值、滑過圖例突顯、點圖例顯示 / 隱藏。指標超過 8 個或系列超過 4 個時建議改用長條圖。
-        </p>
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <div style="height: 360px">
-              <RadarChart :axes="supplierAxes" :series="supplierSeries" title="供應商評分（2026 Q3）" auto-resize />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">RadarChart 雷達圖</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            同時比較幾個對象在多個指標上的表現：一個對象一個多邊形，「哪一項特別弱」一眼看出來。每一軸有自己的範圍；
+            <code>lowerIsBetter</code> 的指標（不良率、交期天數）反轉方向 —— 越好越靠外圈，整張圖「越大越好」才一致，軸名稱標 ↓。
+            滑過點看數值、滑過圖例突顯、點圖例顯示 / 隱藏。指標超過 8 個或系列超過 4 個時建議改用長條圖。
+          </p>
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <div style="height: 360px">
+                <RadarChart :axes="supplierAxes" :series="supplierSeries" title="供應商評分（2026 Q3）" auto-resize />
+              </div>
+            </div>
+            <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <div style="height: 360px">
+                <RadarChart :axes="oeeAxes" :series="oeeSeries" :max="100" :levels="5" title="各線 OEE 三率（%）" auto-resize />
+              </div>
             </div>
           </div>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <div style="height: 360px">
-              <RadarChart :axes="oeeAxes" :series="oeeSeries" :max="100" :levels="5" title="各線 OEE 三率（%）" auto-resize />
-            </div>
-          </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="radarCode" />
+          <ChptCodeBlock class="mt-4" :code="radarCode" />
+        </DocLazy>
       </section>
 
       <section id="oee" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">OeeChart OEE 損失瀑布</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          從<strong>計畫生產時間</strong>依序扣掉六大損失：設備故障、換線調整（稼動損失）→ 小停機、速度降低（性能損失）→ 啟動不良、製程不良（品質損失），
-          剩下的就是<strong>有效時間</strong>。上方列出 OEE = 稼動率 × 性能稼動率 × 良率，與世界級水準（OEE 85%、稼動 90%、性能 95%、良率 99.9%）比較，
-          並指出最大的單項損失。多台設備時下方並排比較（綠色是有效時間），點一台看它的瀑布圖。
-          現場資料若是「停機分鐘 + 理想週期時間 + 生產數 + 良品數」，用 <code>oeeFromCounts</code> 換算成六大損失。
-        </p>
-        <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-          <OeeChart v-model:selected="oeeSelected" :items="oeeItems" title="SMT 線 OEE（11/26 早班，480 分）" auto-resize />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="oeeCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">OeeChart OEE 損失瀑布</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            從<strong>計畫生產時間</strong>依序扣掉六大損失：設備故障、換線調整（稼動損失）→ 小停機、速度降低（性能損失）→ 啟動不良、製程不良（品質損失），
+            剩下的就是<strong>有效時間</strong>。上方列出 OEE = 稼動率 × 性能稼動率 × 良率，與世界級水準（OEE 85%、稼動 90%、性能 95%、良率 99.9%）比較，
+            並指出最大的單項損失。多台設備時下方並排比較（綠色是有效時間），點一台看它的瀑布圖。
+            現場資料若是「停機分鐘 + 理想週期時間 + 生產數 + 良品數」，用 <code>oeeFromCounts</code> 換算成六大損失。
+          </p>
+          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+            <OeeChart v-model:selected="oeeSelected" :items="oeeItems" title="SMT 線 OEE（11/26 早班，480 分）" auto-resize />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="oeeCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <h3 class="text-lg font-semibold text-content-primary mt-4">ChptKpiCard</h3>
-        <ApiTable of="ChptKpiCard" title="ChptKpiCard Props / Events" :rows="kpiCardProps" />
-        <ApiTable of="ChptKpiCard" title="ChptKpiCard Slots" :rows="kpiCardSlots" />
-        <ApiTable of="ChptKpiCard" title="ChptKpiCard 方法（ref）" :rows="kpiCardExpose" />
-        <h3 class="text-lg font-semibold text-content-primary mt-4">SparklineChart</h3>
-        <ApiTable of="SparklineChart" title="Props" :rows="sparkProps" />
-        <ApiTable of="SparklineChart" title="Events" :rows="sparkEvents" />
-        <ApiTable of="SparklineChart" title="Slots" :rows="sparkSlots" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">GaugeChart</h3>
-        <ApiTable of="GaugeChart" title="Props" :rows="gaugeProps" />
-        <ApiTable of="GaugeChart" title="Events" :rows="gaugeEvents" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">BulletChart</h3>
-        <ApiTable of="BulletChart" title="Props" :rows="bulletProps" />
-        <ApiTable of="-" title="BulletItem（items 的每一筆）" :rows="bulletItemRows" />
-        <ApiTable of="BulletChart" title="Events" :rows="bulletEvents" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">YieldFunnel</h3>
-        <ApiTable of="YieldFunnel" title="Props" :rows="funnelProps" />
-        <ApiTable of="YieldFunnel" title="Events" :rows="funnelEvents" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">CalendarHeatmap</h3>
-        <ApiTable of="CalendarHeatmap" title="Props" :rows="calendarProps" />
-        <ApiTable of="CalendarHeatmap" title="Events" :rows="calendarEvents" />
-        <ApiTable of="CalendarHeatmap" title="方法（ref）" :rows="calendarMethods" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">RadarChart</h3>
-        <ApiTable of="RadarChart" title="Props" :rows="radarProps" />
-        <ApiTable of="-" title="RadarAxis / RadarSeries" :rows="radarDataRows" />
-        <ApiTable of="RadarChart" title="Events" :rows="radarEvents" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">OeeChart</h3>
-        <ApiTable of="OeeChart" title="Props" :rows="oeeProps" />
-        <ApiTable of="-" title="OeeInput / oeeFromCounts" :rows="oeeDataRows" />
-        <ApiTable of="OeeChart" title="Events" :rows="oeeEvents" />
-        <ApiTable of="OeeChart" title="方法（ref）" :rows="oeeMethods" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <h3 class="text-lg font-semibold text-content-primary mt-4">ChptKpiCard</h3>
+          <ApiTable of="ChptKpiCard" title="ChptKpiCard Props / Events" :rows="kpiCardProps" />
+          <ApiTable of="ChptKpiCard" title="ChptKpiCard Slots" :rows="kpiCardSlots" />
+          <ApiTable of="ChptKpiCard" title="ChptKpiCard 方法（ref）" :rows="kpiCardExpose" />
+          <h3 class="text-lg font-semibold text-content-primary mt-4">SparklineChart</h3>
+          <ApiTable of="SparklineChart" title="Props" :rows="sparkProps" />
+          <ApiTable of="SparklineChart" title="Events" :rows="sparkEvents" />
+          <ApiTable of="SparklineChart" title="Slots" :rows="sparkSlots" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">GaugeChart</h3>
+          <ApiTable of="GaugeChart" title="Props" :rows="gaugeProps" />
+          <ApiTable of="GaugeChart" title="Events" :rows="gaugeEvents" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">BulletChart</h3>
+          <ApiTable of="BulletChart" title="Props" :rows="bulletProps" />
+          <ApiTable of="-" title="BulletItem（items 的每一筆）" :rows="bulletItemRows" />
+          <ApiTable of="BulletChart" title="Events" :rows="bulletEvents" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">YieldFunnel</h3>
+          <ApiTable of="YieldFunnel" title="Props" :rows="funnelProps" />
+          <ApiTable of="YieldFunnel" title="Events" :rows="funnelEvents" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">CalendarHeatmap</h3>
+          <ApiTable of="CalendarHeatmap" title="Props" :rows="calendarProps" />
+          <ApiTable of="CalendarHeatmap" title="Events" :rows="calendarEvents" />
+          <ApiTable of="CalendarHeatmap" title="方法（ref）" :rows="calendarMethods" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">RadarChart</h3>
+          <ApiTable of="RadarChart" title="Props" :rows="radarProps" />
+          <ApiTable of="-" title="RadarAxis / RadarSeries" :rows="radarDataRows" />
+          <ApiTable of="RadarChart" title="Events" :rows="radarEvents" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">OeeChart</h3>
+          <ApiTable of="OeeChart" title="Props" :rows="oeeProps" />
+          <ApiTable of="-" title="OeeInput / oeeFromCounts" :rows="oeeDataRows" />
+          <ApiTable of="OeeChart" title="Events" :rows="oeeEvents" />
+          <ApiTable of="OeeChart" title="方法（ref）" :rows="oeeMethods" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { BulletChart, CalendarHeatmap, RadarChart, ChptButton, ChptCodeBlock, ChptKpiCard, GaugeChart, OeeChart, SparklineChart, YieldFunnel, oeeFromCounts } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
