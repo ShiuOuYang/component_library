@@ -164,7 +164,7 @@ export type {
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TimeRange, TourStep, TransferItem,
   ChptCheckboxItem, ChptCheckboxProps,
   ChptRadioItem, ChptRadioProps,
-  ChptTabItem, ChptTabsProps,
+  ChptTabItem, ChptTabsProps, TableCellChangeEvent,
   ChptSelectProps, SelectValue, SelectModelValue, StepFormStep, StepFormStatus, ChptStepFormProps,
   ContextMenuItem, ContextMenuContext, ChptContextMenuProps,
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,

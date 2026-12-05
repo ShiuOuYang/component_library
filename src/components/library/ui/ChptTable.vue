@@ -358,7 +358,58 @@
                       </button>
                       <span v-else class="tree-toggle-spacer" aria-hidden="true"></span>
                     </span>
+                    <!-- 行內編輯：編輯中換成輸入框 / 下拉；可編輯的格子是一顆按鈕（Enter / F2 / 雙擊開始編輯） -->
+                    <span v-if="isEditingCell(item, index + renderStart, column)" class="cell-editor" @click.stop @dblclick.stop>
+                      <select
+                        v-if="column.editor === 'select'"
+                        data-cell-editor
+                        class="cell-editor-input"
+                        :value="editDraft"
+                        :aria-label="column.title"
+                        :aria-invalid="editError ? 'true' : undefined"
+                        :aria-describedby="editError ? `${uid}-edit-error` : undefined"
+                        @input="editDraft = ($event.target as HTMLSelectElement).value"
+                        @change="editDraft = ($event.target as HTMLSelectElement).value"
+                        @keydown="onEditorKeydown"
+                        @blur="commitEdit(false)"
+                      >
+                        <option v-for="opt in column.editOptions ?? []" :key="String(opt.value)" :value="String(opt.value)">{{ opt.label }}</option>
+                      </select>
+                      <input
+                        v-else
+                        data-cell-editor
+                        class="cell-editor-input"
+                        :type="column.editor === 'number' ? 'number' : 'text'"
+                        :inputmode="column.editor === 'number' ? 'decimal' : undefined"
+                        :value="editDraft"
+                        :aria-label="column.title"
+                        :aria-invalid="editError ? 'true' : undefined"
+                        :aria-describedby="editError ? `${uid}-edit-error` : undefined"
+                        @input="editDraft = ($event.target as HTMLInputElement).value"
+                        @keydown="onEditorKeydown"
+                        @blur="commitEdit(false)"
+                      />
+                      <span v-if="editError" :id="`${uid}-edit-error`" role="alert" class="cell-edit-error">{{ editError }}</span>
+                    </span>
+                    <button
+                      v-else-if="canEditCell(column, item)"
+                      type="button"
+                      class="cell-edit-trigger"
+                      :data-edit-cell="editCellId(item, index + renderStart, column)"
+                      :aria-label="t.table.editCell(column.title, displayText(item, column))"
+                      @click="props.editTrigger === 'click' && startEdit(item, index + renderStart, column)"
+                      @dblclick="startEdit(item, index + renderStart, column)"
+                      @keydown="onEditTriggerKeydown($event, item, index + renderStart, column)"
+                    >
+                      <slot
+                        name="cell"
+                        :item="item"
+                        :column="column"
+                        :value="column.key ? item[column.key] : undefined"
+                      >{{ displayText(item, column) }}</slot>
+                    </button>
                     <slot
+                      v-else
                       name="cell"
                       :item="item"
                       :column="column"
@@ -505,6 +556,30 @@ export interface Column {
   summary?: SummaryType | ((values: unknown[], rows: DataRow[]) => unknown)
   /** 合計值的顯示格式；不給時數字依語系加千分位、最多 2 位小數 */
   summaryFormat?: (value: unknown) => string
+  /**
+   * 行內編輯：這一欄的格子可以直接改（需要 key）。給函式時依那一列決定（例如已結案的列不能改）。
+   * 改完送出 cell-change，表格不會自己改資料 —— 由父層更新 data
+   */
+  editable?: boolean | ((item: DataRow) => boolean)
+  /** 編輯器：文字（預設）、數字、下拉 */
+  editor?: 'text' | 'number' | 'select'
+  /** editor 為 'select' 時的選項 */
+  editOptions?: { label: string; value: string | number }[]
+  /**
+   * 送出前檢查：回傳字串（錯誤訊息）或 false 時不送出，留在編輯狀態並顯示訊息；
+   * 回傳 true / undefined 表示通過
+   */
+  validate?: (value: unknown, item: DataRow) => string | boolean | undefined | void
+}
+
+/** cell-change 事件內容 */
+export interface CellChangeEvent {
+  item: DataRow
+  key: string
+  value: unknown
+  oldValue: unknown
+  column: Column
+  index: number
 }
 
 export type ColumnFixed = 'start' | 'end' | 'left' | 'right' | boolean
@@ -682,9 +757,14 @@ const props = withDefaults(defineProps<{
   summaryLabel?: string
   /** 合計的範圍：all 為篩選後的全部資料（預設）、page 為目前這一頁 */
   summaryScope?: 'all' | 'page'
+
+  // ===== 行內編輯 =====
+  /** 可編輯的格子怎麼開始編輯：雙擊（預設，單擊仍可選列 / 觸發 row-click）或單擊。鍵盤一律是 Enter / F2 */
+  editTrigger?: 'dblclick' | 'click'
 }>(), {
   data: () => [],
   columns: () => [],
+  editTrigger: 'dblclick',
   // 文字預設取自 ChptConfigProvider 的 locale（預設繁中）
   searchPlaceholder: undefined,
   noDataText: undefined,
@@ -769,6 +849,8 @@ const emit = defineEmits<{
   'update:treeExpandedKeys': [keys: RowKey[]]
   /** 使用者在欄位設定裡顯示 / 隱藏欄位 */
   'update:hiddenColumns': [keys: string[]]
+  /** 行內編輯送出（值有變才送）；表格不會自己改資料 */
+  'cell-change': [info: CellChangeEvent]
 }>()
 
 // 獲取插槽信息
@@ -1617,6 +1699,107 @@ function onRowClick(row: DataRow, index: number, event: MouseEvent | KeyboardEve
   emit('row-click', row, index, event)
 }
 
+// ----- 行內編輯 -----
+interface EditingCell { id: string; item: DataRow; column: Column; index: number }
+const editing = ref<EditingCell | null>(null)
+const editDraft = ref('')
+const editError = ref('')
+
+function canEditCell(column: Column, item: DataRow): boolean {
+  if (!column.key || !column.editable) return false
+  return typeof column.editable === 'function' ? column.editable(item) : true
+}
+function editCellId(item: DataRow, index: number, column: Column): string {
+  return `${String(keyOf(item, index))}\u0000${column.key}`
+}
+function isEditingCell(item: DataRow, index: number, column: Column): boolean {
+  return !!editing.value && editing.value.id === editCellId(item, index, column)
+}
+/** 格子顯示的文字（下拉欄顯示選項的 label） */
+function displayText(item: DataRow, column: Column): string {
+  const v = column.key ? item[column.key] : undefined
+  if (v == null) return ''
+  const opt = column.editor === 'select' ? column.editOptions?.find((o) => o.value === v) : undefined
+  return opt ? opt.label : String(v)
+}
+
+function cellEl(selector: string, id?: string): HTMLElement | null {
+  const els = tableEl.value?.querySelectorAll<HTMLElement>(selector) ?? []
+  for (const el of els) if (id === undefined || el.dataset.editCell === id) return el
+  return null
+}
+
+function startEdit(item: DataRow, index: number, column: Column): void {
+  if (!canEditCell(column, item)) return
+  const v = item[column.key!]
+  editing.value = { id: editCellId(item, index, column), item, column, index }
+  editDraft.value = v == null ? '' : String(v)
+  editError.value = ''
+  nextTick(() => {
+    const el = cellEl('[data-cell-editor]') as HTMLInputElement | null
+    el?.focus()
+    if (el && 'select' in el && el.tagName === 'INPUT') el.select()
+  })
+}
+
+function cancelEdit(returnFocus: boolean): void {
+  const cur = editing.value
+  if (!cur) return
+  editing.value = null
+  editError.value = ''
+  if (returnFocus) nextTick(() => cellEl('[data-edit-cell]', cur.id)?.focus())
+}
+
+/** 送出：檢查不過時留在編輯狀態並顯示訊息；回傳是否送出 */
+function commitEdit(returnFocus: boolean): boolean {
+  const cur = editing.value
+  if (!cur) return true
+  const { column, item } = cur
+  const raw = editDraft.value
+  let value: unknown = raw
+  if (column.editor === 'number') {
+    const text = raw.trim()
+    value = text === '' ? null : Number(text)
+    if (text !== '' && !Number.isFinite(value)) {
+      editError.value = t.value.table.invalidNumber
+      return false
+    }
+  } else if (column.editor === 'select') {
+    value = column.editOptions?.find((o) => String(o.value) === raw)?.value ?? raw
+  }
+  const verdict = column.validate?.(value, item)
+  if (verdict === false || (typeof verdict === 'string' && verdict)) {
+    editError.value = typeof verdict === 'string' ? verdict : t.value.table.invalidValue
+    return false
+  }
+  const key = column.key!
+  const oldValue = item[key]
+  editing.value = null
+  editError.value = ''
+  if (!Object.is(oldValue, value)) emit('cell-change', { item, key, value, oldValue, column, index: cur.index })
+  if (returnFocus) nextTick(() => cellEl('[data-edit-cell]', cur.id)?.focus())
+  return true
+}
+
+function onEditorKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    event.stopPropagation()
+    commitEdit(true)
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    cancelEdit(true)
+  }
+}
+
+function onEditTriggerKeydown(event: KeyboardEvent, item: DataRow, index: number, column: Column): void {
+  if (event.key !== 'Enter' && event.key !== 'F2') return
+  event.preventDefault()
+  event.stopPropagation()
+  startEdit(item, index, column)
+}
+
 // ----- 欄寬 -----
 const DEFAULT_MIN_WIDTH = 48
 const colWidths = ref<Record<string, number>>(
@@ -2377,6 +2560,54 @@ watch(displayColumns, (newColumns) => {
   color: rgb(var(--t-content-secondary));
 }
 
+/* 行內編輯：看起來是一般文字，滑過時才顯示可點的虛線底線 */
+.cell-edit-trigger {
+  display: block;
+  width: 100%;
+  min-height: 1.5rem;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  text-align: inherit;
+  cursor: text;
+  font: inherit;
+  color: inherit;
+  border-bottom: 1px dashed transparent;
+}
+.cell-edit-trigger:hover {
+  border-bottom-color: rgb(var(--t-stroke-medium));
+  background-color: rgb(var(--t-surface-primary) / 0.6);
+}
+.cell-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.cell-editor-input {
+  width: 100%;
+  min-width: 4rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border: 1px solid rgb(var(--t-stroke-focus));
+  border-radius: 0.25rem;
+  background-color: rgb(var(--t-surface-primary));
+  color: rgb(var(--t-content-primary));
+  font: inherit;
+  text-align: inherit;
+}
+.cell-editor-input:focus {
+  outline: 2px solid rgb(var(--t-stroke-focus) / 0.4);
+  outline-offset: 0;
+}
+.cell-editor-input[aria-invalid='true'] {
+  border-color: rgb(var(--t-danger));
+}
+.cell-edit-error {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  color: rgb(var(--t-danger));
+  text-align: start;
+}
+
 .expand-toggle:hover {
   background-color: rgb(var(--t-surface-tertiary));
   color: rgb(var(--t-content-primary));
@@ -2384,6 +2615,7 @@ watch(displayColumns, (newColumns) => {
 
 .table-check:focus-visible,
 .expand-toggle:focus-visible,
+.cell-edit-trigger:focus-visible,
 .col-resizer:focus-visible,
 tr.is-clickable:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

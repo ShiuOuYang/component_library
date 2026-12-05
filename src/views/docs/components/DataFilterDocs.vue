@@ -176,6 +176,26 @@
         <ChptCodeBlock :code="tableTreeSample" />
       </div>
 
+      <!-- 進階：行內編輯 -->
+      <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">行內編輯</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        欄位設 <code>editable</code> 後，格子可以直接改：雙擊或聚焦時按 <kbd>Enter</kbd> / <kbd>F2</kbd> 開始，
+        <kbd>Enter</kbd> 或離開輸入框送出、<kbd>Esc</kbd> 取消。<code>editor</code> 可選文字、數字、下拉；
+        <code>validate</code> 不通過時留在編輯狀態並顯示訊息。表格不會自己改資料，請在 <code>cell-change</code> 裡更新。
+        下面「已結案」的列不能改備註（<code>editable</code> 給函式）。
+      </p>
+      <ChptTable
+        aria-label="可編輯的工單"
+        :columns="editColumns"
+        :data="editRows"
+        :default-page-size="5"
+        @cell-change="onCellChange"
+      />
+      <p class="mt-2 text-sm text-content-secondary">最近一次修改：<span class="font-mono">{{ lastEdit }}</span></p>
+      <div class="mt-4">
+        <ChptCodeBlock :code="tableEditSample" />
+      </div>
+
       <!-- 進階：虛擬捲動 -->
       <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">虛擬捲動（大量資料）</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -625,6 +645,54 @@ const tableTreeSample = `<!-- bom = [{ part, name, qty, children: [...] }] -->
 
 table.value.expandAllTree()   // 全部展開；collapseAllTree() 全部收合`
 
+// ===== ChptTable 進階：行內編輯 =====
+const editStatus = [
+  { label: '進行中', value: 'open' },
+  { label: '暫停', value: 'hold' },
+  { label: '已結案', value: 'closed' },
+]
+const editColumns = [
+  { key: 'wo', title: '工單' },
+  { key: 'part', title: '料號' },
+  {
+    key: 'qty',
+    title: '計畫數量',
+    align: 'end',
+    editable: true,
+    editor: 'number',
+    validate: (v) => (v == null ? '請輸入數量' : v <= 0 || !Number.isInteger(v) ? '數量須為正整數' : true),
+  },
+  { key: 'status', title: '狀態', editable: true, editor: 'select', editOptions: editStatus },
+  { key: 'note', title: '備註', editable: (row) => row.status !== 'closed' },
+]
+const editRows = ref([
+  { id: 1, wo: 'WO-24120', part: 'MB-100', qty: 500, status: 'open', note: '' },
+  { id: 2, wo: 'WO-24121', part: 'PS-220', qty: 120, status: 'hold', note: '等待來料' },
+  { id: 3, wo: 'WO-24122', part: 'CS-300', qty: 80, status: 'closed', note: '已入庫' },
+  { id: 4, wo: 'WO-24123', part: 'MB-100', qty: 300, status: 'open', note: '' },
+])
+const lastEdit = ref('—')
+function onCellChange({ item, key, value, oldValue }) {
+  item[key] = value
+  lastEdit.value = `${item.wo}.${key}：${JSON.stringify(oldValue)} → ${JSON.stringify(value)}`
+}
+const tableEditSample = `const columns = [
+  { key: 'wo', title: '工單' },
+  { key: 'qty', title: '計畫數量', editable: true, editor: 'number',
+    validate: (v) => (v > 0 && Number.isInteger(v)) || '數量須為正整數' },
+  { key: 'status', title: '狀態', editable: true, editor: 'select',
+    editOptions: [{ label: '進行中', value: 'open' }, { label: '已結案', value: 'closed' }] },
+  // 已結案的列不能改備註
+  { key: 'note', title: '備註', editable: (row) => row.status !== 'closed' },
+]
+
+<ChptTable :columns="columns" :data="rows" @cell-change="onCellChange" />
+
+// 表格不會自己改資料：在這裡更新（或送 API，失敗時不改）
+function onCellChange({ item, key, value, oldValue }) {
+  item[key] = value
+}`
+
 // ===== ChptTable 進階：虛擬捲動 =====
 const virtualTable = ref(null)
 const virtualColumns = [
@@ -913,7 +981,11 @@ const filterBarSample = `<ChptFilterBar
 // ---- API 資料（與元件 props/emits 對齊） ----
 const tableProps = [
   { name: 'data', type: 'DataRow[]', def: '[]', desc: '資料列（每列為物件）；更新時保留目前頁碼（頁數變少時拉回最後一頁），搜尋與排序才回到第 1 頁' },
-  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式" },
+  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
+  { name: 'columns[].editable', type: 'boolean | (row) => boolean', def: '—', desc: '行內編輯：這一欄的格子可以直接改（需要 key）；給函式時依那一列決定' },
+  { name: 'columns[].editor / columns[].editOptions', type: "'text' | 'number' | 'select' / { label, value }[]", def: "'text' / —", desc: '編輯器；下拉時的選項（格子顯示選項的 label，送出選項原本的值）。數字欄清空得到 null' },
+  { name: 'columns[].validate', type: '(value, row) => string | boolean | void', def: '—', desc: '送出前檢查：回傳錯誤訊息或 false 時不送出，留在編輯狀態並顯示訊息' },
+  { name: 'editTrigger', type: "'dblclick' | 'click'", def: "'dblclick'", desc: '可編輯的格子怎麼開始編輯；鍵盤一律是 Enter / F2' },
   { name: 'searchPlaceholder', type: 'string', def: "'輸入關鍵字搜尋...'", desc: '搜尋框提示；本地模式邊打邊篩並回到第 1 頁，停止輸入後報讀符合筆數，有關鍵字時出現清除鈕' },
   { name: 'ariaLabel', type: 'string', def: 'undefined', desc: '表格的無障礙名稱，也用來命名可捲動的區域（內容超出時可用 Tab 聚焦、方向鍵捲動）。一頁多個表格時請給' },
   { name: 'noDataText', type: 'string', def: "'無資料'", desc: '空資料文字' },
@@ -961,6 +1033,7 @@ const tableEvents = [
   { name: 'update:treeExpandedKeys', params: '(keys)', desc: '樹節點展開 / 收合' },
   { name: 'update:hiddenColumns', params: '(keys)', desc: '使用者在欄位設定裡顯示 / 隱藏欄位' },
   { name: 'reach-bottom', params: '—', desc: 'virtual 時捲到接近底部（無限捲動載入下一批；loading 時不送，資料變多前只送一次）' },
+  { name: 'cell-change', params: '({ item, key, value, oldValue, column, index })', desc: '行內編輯送出（值有變才送）；表格不會自己改資料，請在這裡更新' },
 ]
 
 const fixedTableProps = [
