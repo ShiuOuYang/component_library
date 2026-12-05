@@ -236,13 +236,14 @@
           <ChptDropdown label="匯出" icon="download" :items="exportItems" @select="onDropdownSelect" />
           <ChptDropdown label="更多" :items="rowActions" placement="bottom-end" @select="onDropdownSelect" />
           <ChptDropdown :items="rowActions" @select="onDropdownSelect">
-            <template #trigger="{ toggle, attrs }">
+            <template #trigger="{ toggle, attrs, onKeydown }">
               <button
                 type="button"
                 v-bind="attrs"
                 aria-label="列操作"
                 class="inline-flex items-center justify-center h-control-sm min-w-control-sm rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 @click="toggle"
+                @keydown="onKeydown"
               >⋯</button>
             </template>
           </ChptDropdown>
@@ -670,10 +671,10 @@ function onDropdownSelect(item) {
 }
 const dropdownSample = `<ChptDropdown label="匯出" icon="download" :items="items" @select="onSelect" />
 
-<!-- 自訂觸發元素：記得綁上 attrs（aria-haspopup / aria-expanded …） -->
+<!-- 自訂觸發元素：記得綁上 attrs（aria-haspopup / aria-expanded …）與 onKeydown（↓ / Enter 開啟） -->
 <ChptDropdown :items="rowActions" @select="onSelect">
-  <template #trigger="{ toggle, attrs }">
-    <button type="button" v-bind="attrs" aria-label="列操作" @click="toggle">⋯</button>
+  <template #trigger="{ toggle, attrs, onKeydown }">
+    <button type="button" v-bind="attrs" aria-label="列操作" @click="toggle" @keydown="onKeydown">⋯</button>
   </template>
 </ChptDropdown>
 
@@ -693,7 +694,7 @@ const dropdownEvents = [
   { name: 'open / close', params: '()', desc: '開啟／關閉' },
 ]
 const dropdownSlots = [
-  { name: 'trigger', params: '{ open, toggle, attrs }', desc: '自訂觸發元素；attrs 內含 id 與 aria 屬性，請 v-bind 到按鈕上' },
+  { name: 'trigger', params: '{ open, toggle, attrs, onKeydown }', desc: '自訂觸發元素；attrs 內含 id 與 aria 屬性，請 v-bind 到按鈕上；onKeydown 綁到 @keydown 才能用 ↓ / ↑ / Enter / Space 開啟並聚焦項目' },
 ]
 
 const modalOpen = ref(false)

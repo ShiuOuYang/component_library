@@ -37,6 +37,7 @@ export {
   ChptOrgChart,
   ChptMaskedInput,
   ChptMarquee,
+  ChptSplitButton,
   ChptCommentThread,
   ChptMentionInput,
   ChptSortableList,

@@ -113,6 +113,41 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptSplitButton ============ -->
+    <section id="chpt-split-button" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSplitButton 分割按鈕</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>一個最常用的主動作，加上幾個相關但較少用的動作。例如「儲存 ▾」（另存新檔、存成範本）、
+          「匯出 Excel ▾」（CSV、PDF）。主動作一鍵完成，其他動作收在箭頭裡不佔版面。
+          只有選單、沒有主動作時請用 <RouterLink to="/docs/components/overlay#chpt-dropdown" class="text-accent underline">ChptDropdown</RouterLink>。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSplitButton } from '@/components/library'</code>
+        </p>
+
+        <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-4 min-h-[5rem]">
+          <ChptSplitButton label="儲存" icon="save" :items="splitSaveItems" :loading="splitSaving" @click="onSplitSave" @select="onSplitSelect" />
+          <ChptSplitButton label="匯出 Excel" icon="download" :items="splitExportItems" color="secondary" is-outline size="sm" @click="splitLast = '匯出 Excel'" @select="onSplitSelect" />
+          <ChptSplitButton label="核准" :items="splitApproveItems" color="success" size="sm" menu-label="其他簽核動作" @click="splitLast = '核准'" @select="onSplitSelect" />
+        </div>
+        <p class="mt-2 text-sm text-content-secondary">最後執行：<span class="font-mono">{{ splitLast || '—' }}</span></p>
+
+        <div class="mt-4">
+          <ChptCodeBlock :code="splitSample" />
+        </div>
+
+        <ApiTable of="ChptSplitButton" title="Props" :rows="splitProps" />
+        <ApiTable of="ChptSplitButton" title="Events" :rows="splitEvents" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>主動作與箭頭是兩顆獨立按鈕，Tab 會依序停在兩者上。箭頭是 menu button
+          （<code>aria-haspopup="menu"</code> / <code>aria-expanded</code>），名稱預設「更多動作」，可用 <code>menuLabel</code> 改成更具體的說法。
+          選單鍵盤操作與 ChptDropdown 相同：↓ / ↑ / Enter / Space 開啟、方向鍵移動、打字跳項、Esc 關閉並把焦點還給箭頭。
+          <code>loading</code> 時兩顆都暫時不能按，避免重複送出。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -814,11 +849,73 @@
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import { computed, ref } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
+// ---- ChptSplitButton ----
+const splitLast = ref('')
+const splitSaving = ref(false)
+const splitSaveItems = [
+  { key: 'save-as', label: '另存新檔', icon: 'save_as' },
+  { key: 'template', label: '存成範本', icon: 'bookmark_add' },
+  { key: 'draft', label: '存成草稿（未啟用）', disabled: true },
+]
+const splitExportItems = [
+  { key: 'csv', label: 'CSV', icon: 'description' },
+  { key: 'pdf', label: 'PDF', icon: 'picture_as_pdf' },
+]
+const splitApproveItems = [
+  { key: 'approve-note', label: '核准並加註' },
+  { key: 'return', label: '退回修改' },
+  { key: 'reject', label: '駁回', danger: true, divided: true },
+]
+function onSplitSave() {
+  splitSaving.value = true
+  splitLast.value = '儲存中…'
+  setTimeout(() => {
+    splitSaving.value = false
+    splitLast.value = '儲存'
+  }, 800)
+}
+function onSplitSelect(item) {
+  splitLast.value = item.label
+}
+const splitSample = `<ChptSplitButton
+  label="儲存"
+  icon="save"
+  :items="[
+    { key: 'save-as', label: '另存新檔', icon: 'save_as' },
+    { key: 'template', label: '存成範本' },
+  ]"
+  :loading="saving"
+  @click="save"
+  @select="(item) => run(item.key)"
+/>
+
+<!-- 輪廓樣式、小尺寸；箭頭名稱改得更具體 -->
+<ChptSplitButton label="核准" color="success" size="sm" menu-label="其他簽核動作" :items="approveItems" />`
+const splitProps = [
+  { name: 'label', type: 'string', def: '—', desc: '主動作文字（必填）' },
+  { name: 'icon', type: 'string', def: "''", desc: '主動作圖示（Material Symbols）' },
+  { name: 'items', type: 'DropdownItem[]', def: '—', desc: '選單動作，格式同 ChptDropdown：{ key?, label, icon?, disabled?, danger?, divided?, shortcut? }' },
+  { name: 'color', type: "'primary' | 'secondary' | 'success' | 'danger' | 'warning'", def: "'primary'", desc: '顏色（兩顆一起）' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", def: 'ConfigProvider → md', desc: '尺寸（兩顆與選單項目一起）' },
+  { name: 'isOutline', type: 'boolean', def: 'false', desc: '輪廓樣式' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '整個停用' },
+  { name: 'loading', type: 'boolean', def: 'false', desc: '主動作執行中：顯示轉圈，兩顆都暫時不能按' },
+  { name: 'menuDisabled', type: 'boolean', def: 'false', desc: '只停用箭頭（主動作仍可按）' },
+  { name: 'menuLabel', type: 'string', def: '語系「更多動作」', desc: '箭頭按鈕的無障礙名稱' },
+  { name: 'placement', type: "'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'", def: "'bottom-end'", desc: '選單位置（預設與按鈕右緣對齊）' },
+  { name: 'type', type: "'button' | 'submit' | 'reset'", def: "'button'", desc: '主動作的原生 type；箭頭永遠是 button' },
+]
+const splitEvents = [
+  { name: 'click', params: '(event: MouseEvent)', desc: '按了主動作' },
+  { name: 'select', params: '(item: DropdownItem)', desc: '選了選單中的某一項（停用項不會觸發）' },
+  { name: 'open / close', params: '()', desc: '選單開啟／關閉' },
+]
+
 const ChptKanban = lazyDemo(() => import('@/components/library/ui/ChptKanban.vue'))
 const ChptImageCompare = lazyDemo(() => import('@/components/library/ui/ChptImageCompare.vue'))
 const ChptTimeScrubber = lazyDemo(() => import('@/components/library/ui/ChptTimeScrubber.vue'))

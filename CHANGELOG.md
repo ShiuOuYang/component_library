@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **ChptSplitButton 分割按鈕**：一個主動作加一顆箭頭展開其他動作（「儲存 ▾」→ 另存新檔、存成範本）。
+  兩顆都是真正的按鈕，顏色、尺寸、輪廓樣式與 ChptButton 一致；箭頭是 menu button，名稱預設「更多動作」（`menuLabel` 可改），
+  選單鍵盤操作沿用 ChptDropdown。`loading` 時兩顆都暫時不能按；`menuDisabled` 只停用箭頭。語系新增 `splitButton.more`。
+- **ChptDropdown `#trigger` 插槽多提供 `onKeydown`**：自訂觸發鈕綁上 `@keydown="onKeydown"` 後，
+  ↓ / ↑ / Enter / Space 會開啟選單並聚焦項目，與預設觸發鈕一致（原本自訂觸發鈕只能用滑鼠或 Enter 觸發 click 開啟，焦點留在觸發鈕）。
+
 - **ChptPinInput 驗證碼輸入**：簡訊驗證碼、設備 PIN、授權碼這類固定長度、一格一個字的輸入。打一個字跳下一格；
   貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
   填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
