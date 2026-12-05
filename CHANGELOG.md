@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptTable 行內編輯**：欄位設 `editable`（或依列決定的函式）後格子可直接修改。雙擊或聚焦時按 Enter / F2 開始，
+  Enter 或離開輸入框送出、Esc 取消並把焦點還給格子；`editor` 可選文字、數字、下拉（`editOptions`），`validate` 不通過時
+  留在編輯狀態並以 `aria-describedby` 顯示訊息。值有變才送 `cell-change({ item, key, value, oldValue, column, index })`，
+  表格不會自己改資料。`editTrigger: 'click'` 改成單擊開始。語系 `table` 群組新增 `editCell`、`invalidNumber`、`invalidValue`。
 - **ChptSelect `virtual` 虛擬捲動**：上千筆選項時清單只渲染看得到的列（5,000 筆約渲染 14 列），每列固定高度 `itemHeight`
   （預設 32，有 description 時 48）。方向鍵、Home / End、打字跳選項、搜尋、分組、多選都照常；目前項目一定在畫面上，
   `aria-activedescendant` 指得到元素，選項帶 `aria-setsize` / `aria-posinset` 讓螢幕閱讀器知道總數與位置。

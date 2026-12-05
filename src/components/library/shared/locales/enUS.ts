@@ -716,7 +716,8 @@ export const enUS: ChptLocale = {
     worse: ' (worse)',
   },
   steps: { done: 'Completed', process: 'In progress', pending: 'Not started', error: 'Error' },
-  table: { expand: 'Expand', row: (n) => `Row ${n}`, resize: (title) => `Resize column "${title}"`, selectRow: (label) => `Select ${label}`, summary: 'Total', columns: 'Columns', columnSettings: 'Visible columns', resetColumns: 'Reset', label: 'Data table', clearSearch: 'Clear search', searchResults: (n) => `${n} ${n === 1 ? 'result' : 'results'}` },
+  table: { expand: 'Expand', row: (n) => `Row ${n}`, resize: (title) => `Resize column "${title}"`, selectRow: (label) => `Select ${label}`, summary: 'Total', columns: 'Columns', columnSettings: 'Visible columns', resetColumns: 'Reset', label: 'Data table', clearSearch: 'Clear search', searchResults: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
+    editCell: (title, value) => `Edit ${title}: ${value}`, invalidNumber: 'Enter a number', invalidValue: 'Invalid value' },
   timePicker: { now: 'Now', hour: 'Hour', minute: 'Minute', second: 'Second', choose: (label) => `Choose ${label}`, chooseTime: 'Choose time' },
   toast: { label: 'Notifications', close: 'Dismiss' },
   tour: {
