@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptTimeRangePicker 時間區間**：班別、停機時段這類「從幾點到幾點」，v-model 是 `[開始, 結束]`。
+  兩邊各是一個完整的 ChptTimePicker；不跨日時開始與結束互相限制，`allowOvernight` 允許夜班 22:00 – 06:00 這種跨午夜區間
+  （標「隔日」、時長跨日計算）。外層以標籤命名成群組，時長以 aria-describedby 念出；放在 ChptFormItem 裡時標籤指向開始時間。
+- **ChptTimePicker `ariaLabel`**：沒有可見標籤時命名輸入框、時鐘鈕與面板。
 - **ChptSlider `range` 區間模式**：兩個把手選一段範圍（溫度上下限、價格區間），v-model 是 `[下限, 上限]`。
   兩個原生 range 疊在同一條軌道上，各自有鍵盤操作與 aria 名稱（「標籤 最小值／最大值」）；把手不會交叉，
   `minGap` 限制兩者至少相差多少；點軌道時移動比較近的把手。顯示值與 aria-valuetext 都套用 `formatter`。
