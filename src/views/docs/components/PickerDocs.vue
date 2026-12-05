@@ -161,6 +161,30 @@
         </DocLazy>
       </section>
 
+      <!-- ============ ChptTimeRangePicker ============ -->
+      <section id="chpt-time-range-picker" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTimeRangePicker 時間區間</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>班別、停機時段、可用時段這類「從幾點到幾點」。v-model 是 [開始, 結束]，兩邊各是一個完整的 ChptTimePicker。
+            夜班 22:00 – 06:00 這種跨午夜的區間開 allowOvernight。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-72">
+            <div class="flex flex-wrap items-start gap-6">
+              <ChptTimeRangePicker v-model="state.dayShift" label="日班" :minute-step="15" />
+              <ChptTimeRangePicker v-model="state.nightShift" label="夜班（可跨午夜）" allow-overnight :minute-step="15" />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.dayShift) }} / {{ JSON.stringify(state.nightShift) }}</span></p>
+          </div>
+          <ChptCodeBlock :code="timeRangeSample" />
+          <ApiTable of="ChptTimeRangePicker" title="Props" :rows="timeRangeProps" />
+          <ApiTable of="ChptTimeRangePicker" title="Events" :rows="timeRangeEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>不跨日時，開始的上限是結束、結束的下限是開始（面板停用、打字超出會還原）。
+            跨日時結束早於或等於開始會標「隔日」，時長以跨日計算。兩個輸入框以「標籤 開始時間／結束時間」命名，外層群組以標籤命名、時長以 aria-describedby 一起念出；
+            放在 ChptFormItem 裡時，FormItem 的標籤指向開始時間。</p>
+        </DocLazy>
+      </section>
+
       <!-- ============ ChptTreeSelect ============ -->
       <section id="chpt-treeselect" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
         <DocLazy>
@@ -266,6 +290,7 @@ const ChptColorPicker = lazyDemo(() => import('@/components/library/ui/ChptColor
 const ChptRate = lazyDemo(() => import('@/components/library/ui/ChptRate.vue'))
 const ChptCalendar = lazyDemo(() => import('@/components/library/ui/ChptCalendar.vue'))
 const ChptTimePicker = lazyDemo(() => import('@/components/library/ui/ChptTimePicker.vue'))
+const ChptTimeRangePicker = lazyDemo(() => import('@/components/library/ui/ChptTimeRangePicker.vue'))
 const ChptTreeSelect = lazyDemo(() => import('@/components/library/ui/ChptTreeSelect.vue'))
 const ChptInputTag = lazyDemo(() => import('@/components/library/ui/ChptInputTag.vue'))
 
@@ -286,6 +311,8 @@ const state = reactive({
   shiftStart: '07:30',
   meeting: null,
   stamp: null,
+  dayShift: ['08:00', '17:00'],
+  nightShift: ['22:00', '06:00'],
   dept: 'smt-a',
   depts: ['qa', 'iqc', 'oqc'],
   lazyLine: 'tn-l2',
@@ -454,12 +481,35 @@ const timeProps = [
   { name: 'minuteStep / secondStep', type: 'number', def: '1', desc: '面板的間隔（打字不受限）' },
   { name: 'min / max', type: 'string', def: "''", desc: '可選範圍；範圍外的選項停用、打字超出會還原' },
   { name: 'label / placeholder / errorText', type: 'string', def: "''", desc: '文字' },
+  { name: 'ariaLabel', type: 'string', def: "''", desc: '沒有可見標籤時的無障礙名稱（同時用於時鐘鈕與面板）' },
   { name: 'clearable / disabled / fullWidth', type: 'boolean', def: 'true / false / false', desc: '狀態' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
 ]
 const timeEvents = [
   { name: 'update:modelValue', params: '(value: string | null)', desc: '時間變更' },
   { name: 'change', params: '(value: string | null)', desc: '同上' },
+]
+
+// ---- TimeRangePicker ----
+const timeRangeSample = `<ChptTimeRangePicker v-model="dayShift" label="日班" :minute-step="15" />
+
+<!-- 夜班：結束早於開始時標「隔日」，時長跨日計算 -->
+<ChptTimeRangePicker v-model="nightShift" label="夜班" allow-overnight @change="save" />
+
+// const nightShift = ref<TimeRange>(['22:00', '06:00'])`
+const timeRangeProps = [
+  { name: 'modelValue', type: 'TimeRange | null', def: 'null', desc: "[開始, 結束]，每一邊 'HH:mm'（或 'HH:mm:ss'）或 null" },
+  { name: 'allowOvernight', type: 'boolean', def: 'false', desc: '允許跨午夜；否則結束不能早於開始' },
+  { name: 'showDuration', type: 'boolean', def: 'true', desc: '兩邊都有值時在右側顯示時長' },
+  { name: 'showSeconds / minuteStep / secondStep', type: 'boolean / number', def: 'false / 1 / 1', desc: '同 ChptTimePicker' },
+  { name: 'min / max', type: 'string', def: "''", desc: '兩邊共同的可選範圍' },
+  { name: 'label / startPlaceholder / endPlaceholder / errorText', type: 'string', def: "''", desc: '文字' },
+  { name: 'clearable / disabled / fullWidth', type: 'boolean', def: 'true / false / false', desc: '狀態' },
+  { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
+]
+const timeRangeEvents = [
+  { name: 'update:modelValue', params: '(value: TimeRange)', desc: '任一邊變更' },
+  { name: 'change', params: '(value: TimeRange)', desc: '同上' },
 ]
 
 // ---- TreeSelect ----
