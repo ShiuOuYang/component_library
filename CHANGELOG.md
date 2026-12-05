@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptHighlight 關鍵字標示**：把文字裡的關鍵字包成 `<mark>`（搜尋結果、表格篩選、日誌）。可給多個關鍵字（長的優先）、
+  `splitWords` 以空白拆開搜尋框的字串、預設不分大小寫；`wholeWord` 只在英數字邊界生效（SPC 不標 SPCX），中文不受影響；
+  `tone` 選顏色、`multicolor` 每個關鍵字不同色。切段邏輯匯出為純函式 `splitHighlight`、`countHighlight`、`matchesHighlight`，
+  可在表格欄位等地方自己渲染。
 - **ChptStatistic 數字滾動（`animate`）**：看板數字更新時從舊值滾到新值（`duration` 預設 800ms，先快後慢）。
   螢幕閱讀器只讀最終值（滾動中的數字 `aria-hidden`、另放一份最終值）；系統設定減少動態效果時直接跳到新值；
   沒給 `precision` 時用目標值的小數位數，滾動中不會出現一長串小數；連續更新從畫面上目前的值接著滾。預設關閉，既有用法不變。
