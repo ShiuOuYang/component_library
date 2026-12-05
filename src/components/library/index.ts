@@ -48,6 +48,7 @@ export {
   ChptSignaturePad,
   ChptNumpad,
   ChptPinInput,
+  ChptEditableText,
 } from './ui/index.js'
 
 // ===== charts =====
