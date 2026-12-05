@@ -148,6 +148,47 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptToolbar ============ -->
+    <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToolbar 響應式工具列</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>一排動作按鈕：表格上方的操作、看板頁首、編輯器工具列。寬度不夠時，放不下的按鈕自動收進最後的「更多」選單，
+          手機上不會擠成好幾行或溢出。只有一個主動作加幾個次要動作時，用分割按鈕比較精簡。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptToolbar } from '@/components/library'</code>
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="text-sm text-content-secondary">容器寬度</span>
+          <ChptSegmented v-model="toolbarWidth" size="xs" aria-label="容器寬度" :options="[{ label: '100%', value: '100%' }, { label: '60%', value: '60%' }, { label: '35%', value: '35%' }]" />
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light space-y-4">
+          <div class="rounded-md border border-stroke-light bg-surface-primary p-1 transition-[width] duration-300" :style="{ width: toolbarWidth }">
+            <ChptToolbar :items="toolbarItems" label="工單操作" @action="(item) => (toolbarLast = item.label)" />
+          </div>
+          <div class="rounded-md border border-stroke-light bg-surface-primary p-1 transition-[width] duration-300" :style="{ width: toolbarWidth }">
+            <ChptToolbar :items="toolbarEditorItems" label="文字格式" @action="(item) => (toolbarLast = item.label)" />
+          </div>
+          <p class="text-sm text-content-secondary">最後執行：<span class="font-mono">{{ toolbarLast || '—' }}</span></p>
+        </div>
+
+        <div class="mt-4">
+          <ChptCodeBlock :code="toolbarSample" />
+        </div>
+
+        <ApiTable of="ChptToolbar" title="Props" :rows="toolbarProps" />
+        <ApiTable of="-" title="ToolbarItem" :rows="toolbarItemRows" />
+        <ApiTable of="ChptToolbar" title="Events" :rows="toolbarEvents" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>照 WAI-ARIA toolbar：整排只佔一個 Tab 停留點，← → 在按鈕間移動（略過停用、頭尾循環），Home / End 跳到頭尾，
+          再次 Tab 進來時回到上次停留的按鈕。「更多」也在輪替裡，按 ↓ / Enter 開選單。只有圖示的按鈕以 <code>label</code> 當名稱並顯示提示。
+          量寬度用的副本 <code>aria-hidden</code> + <code>inert</code>，不會被讀到或聚焦。工具列要放在有寬度的容器裡（會填滿容器寬度）。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -849,7 +890,7 @@
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import { computed, ref } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -914,6 +955,61 @@ const splitEvents = [
   { name: 'click', params: '(event: MouseEvent)', desc: '按了主動作' },
   { name: 'select', params: '(item: DropdownItem)', desc: '選了選單中的某一項（停用項不會觸發）' },
   { name: 'open / close', params: '()', desc: '選單開啟／關閉' },
+]
+
+// ---- ChptToolbar ----
+const toolbarWidth = ref('100%')
+const toolbarLast = ref('')
+const toolbarItems = [
+  { key: 'new', label: '新增工單', icon: 'add', primary: true },
+  { key: 'edit', label: '編輯', icon: 'edit' },
+  { key: 'copy', label: '複製', icon: 'content_copy' },
+  { key: 'hold', label: '暫停', icon: 'pause_circle', disabled: true },
+  { key: 'export', label: '匯出', icon: 'download', divided: true },
+  { key: 'print', label: '列印', icon: 'print' },
+  { key: 'delete', label: '刪除', icon: 'delete', danger: true, divided: true },
+]
+const toolbarEditorItems = [
+  { key: 'undo', label: '復原', icon: 'undo', iconOnly: true },
+  { key: 'redo', label: '重做', icon: 'redo', iconOnly: true },
+  { key: 'bold', label: '粗體', icon: 'format_bold', iconOnly: true, divided: true },
+  { key: 'italic', label: '斜體', icon: 'format_italic', iconOnly: true },
+  { key: 'list', label: '項目清單', icon: 'format_list_bulleted', iconOnly: true },
+  { key: 'table', label: '插入表格', icon: 'table', iconOnly: true, divided: true },
+  { key: 'image', label: '插入圖片', icon: 'image', iconOnly: true },
+  { key: 'link', label: '插入連結', icon: 'link', iconOnly: true },
+]
+const toolbarSample = `<ChptToolbar
+  label="工單操作"
+  :items="[
+    { key: 'new', label: '新增工單', icon: 'add', primary: true },
+    { key: 'edit', label: '編輯', icon: 'edit' },
+    { key: 'export', label: '匯出', icon: 'download', divided: true },
+    { key: 'delete', label: '刪除', icon: 'delete', danger: true },
+  ]"
+  @action="(item) => run(item.key)"
+/>
+
+<!-- 只有圖示：label 當名稱與提示 -->
+<ChptToolbar label="文字格式" :items="[{ key: 'bold', label: '粗體', icon: 'format_bold', iconOnly: true }]" />`
+const toolbarProps = [
+  { name: 'items', type: 'ToolbarItem[]', def: '—', desc: '按鈕（見下表）；放不下時從後面開始收進「更多」' },
+  { name: 'label', type: 'string', def: '語系「工具列」', desc: '工具列名稱（aria-label）' },
+  { name: 'size', type: "'sm' | 'md'", def: "'sm'", desc: '按鈕高度（control token）' },
+  { name: 'overflow', type: 'boolean', def: 'true', desc: '放不下時收進「更多」；false 則換行' },
+]
+const toolbarItemRows = [
+  { name: 'key', type: 'string | number', def: '—', desc: '識別值' },
+  { name: 'label', type: 'string', def: '—', desc: '文字；iconOnly 時當名稱與提示' },
+  { name: 'icon', type: 'string', def: '—', desc: 'Material Symbols 圖示' },
+  { name: 'iconOnly', type: 'boolean', def: 'false', desc: '只顯示圖示' },
+  { name: 'primary', type: 'boolean', def: 'false', desc: '主要動作（實心強調色）' },
+  { name: 'danger', type: 'boolean', def: 'false', desc: '危險動作（紅色）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（鍵盤輪替會略過）' },
+  { name: 'divided', type: 'boolean', def: 'false', desc: '在這一項前面畫分隔線' },
+]
+const toolbarEvents = [
+  { name: 'action', params: '(item: ToolbarItem)', desc: '按了某個動作（工具列上或「更多」選單裡）' },
 ]
 
 const ChptKanban = lazyDemo(() => import('@/components/library/ui/ChptKanban.vue'))
