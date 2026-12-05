@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptKbd 快捷鍵顯示 / useHotkey 註冊快捷鍵**：`ChptKbd hotkey="mod+k"` 在 Mac 顯示 ⌘K、其他平台顯示 Ctrl+K；符號另附螢幕閱讀器念得出來的
+  文字（Command + K），語系新增 `kbd`。`useHotkey(hotkey, handler, options)` 註冊快捷鍵：注音選字中不觸發、單鍵快捷鍵在輸入框裡不觸發
+  （有 Ctrl / ⌘ / Alt 的組合鍵會）、可限定 `target` 與 `enabled`、卸載時自動移除；有 `description` 的會登記到 `useHotkeyList()`，
+  方便做快捷鍵說明面板。另匯出 `isEditableTarget`。
 - **ChptHighlight 關鍵字標示**：把文字裡的關鍵字包成 `<mark>`（搜尋結果、表格篩選、日誌）。可給多個關鍵字（長的優先）、
   `splitWords` 以空白拆開搜尋框的字串、預設不分大小寫；`wholeWord` 只在英數字邊界生效（SPC 不標 SPCX），中文不受影響；
   `tone` 選顏色、`multicolor` 每個關鍵字不同色。切段邏輯匯出為純函式 `splitHighlight`、`countHighlight`、`matchesHighlight`，
@@ -728,6 +732,9 @@
 
 ### 變更
 
+- **快捷鍵比對（`parseHotkey` / `matchHotkey`，ChptCommandPalette 也受惠）**：支援別名（esc、up、space、del、plus、pgup…）與 `'mod++'`；
+  要按 Shift 才打得出的符號（`?`）不必寫 shift；按鍵不是英文字母時（俄文等非拉丁鍵盤、Mac ⌥ 組合、Shift+數字）改以實體按鍵位置比對。
+  原本比對得到的快捷鍵行為不變。
 - **無障礙名稱改成以畫面上的文字開頭**（WCAG 2.5.3 Label in Name，axe `label-content-name-mismatch`）：語音操作的人照著畫面念才點得到。
   有用 `aria-label` 找元素的測試要跟著改。
   - ChptScheduler 事件：`標題，時段，日期，資源…`（原本日期在時段前面）。

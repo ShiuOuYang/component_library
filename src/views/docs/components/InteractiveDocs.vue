@@ -189,6 +189,87 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptKbd / useHotkey ============ -->
+    <section id="chpt-kbd" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKbd 快捷鍵 / useHotkey</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>常用動作加上鍵盤快捷鍵（存檔、搜尋、上下切換），並在按鈕提示、選單、說明面板裡顯示按鍵。
+          <code>ChptKbd</code> 負責顯示，<code>useHotkey</code> 負責註冊；兩者與指令面板用同一套寫法：<code>mod</code> 在 Mac 是 ⌘、其他平台是 Ctrl。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKbd, useHotkey, useHotkeyList } from '@/components/library'</code>
+        </p>
+
+        <h3 class="text-base font-semibold text-content-primary mb-2">顯示按鍵</h3>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light mb-6">
+          <dl class="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+            <div v-for="ex in kbdExamples" :key="ex.label" class="flex items-center justify-between gap-3">
+              <dt class="text-content-secondary">{{ ex.label }}</dt>
+              <dd><ChptKbd :hotkey="ex.hotkey" :platform="ex.platform" /></dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-content-secondary">插槽：單一按鍵</dt>
+              <dd><ChptKbd size="md">Esc</ChptKbd></dd>
+            </div>
+          </dl>
+        </div>
+
+        <h3 class="text-base font-semibold text-content-primary mb-2">註冊快捷鍵</h3>
+        <p class="text-sm text-content-secondary mb-2">
+          點一下下面的區塊（或 Tab 進去）再試按鍵；這個示範用 <code>target</code> 限定在區塊裡，不會影響整頁。
+        </p>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div
+            ref="hkBox"
+            tabindex="0"
+            role="group"
+            aria-label="快捷鍵示範：工單清單"
+            aria-describedby="hk-status"
+            class="rounded-lg border border-stroke-default bg-surface-secondary p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ul class="space-y-1 text-sm">
+              <li
+                v-for="(o, i) in hkOrders"
+                :key="o.id"
+                class="flex items-center gap-2 rounded px-2 py-1.5"
+                :class="i === hkIndex ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary'"
+              >
+                <span class="font-mono text-xs">{{ o.id }}</span>
+                <span class="flex-1" :class="o.done ? (i === hkIndex ? 'line-through' : 'line-through text-content-tertiary') : ''">{{ o.name }}</span>
+                <ChptTag v-if="o.done" label="完成" color="success" size="xs" />
+              </li>
+            </ul>
+            <p id="hk-status" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ hkStatus }}</p>
+          </div>
+          <div v-show="hkHelp" class="rounded-lg border border-stroke-light p-3">
+            <p class="mb-2 text-sm font-semibold text-content-primary">快捷鍵說明（useHotkeyList）</p>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="e in hkList" :key="e.id" class="flex items-center justify-between gap-3">
+                <span class="text-content-secondary">{{ e.description }}</span>
+                <span class="flex flex-wrap justify-end gap-1">
+                  <template v-for="(k, i) in e.hotkeys" :key="k"><span v-if="i > 0" class="text-xs text-content-tertiary">或</span><ChptKbd :hotkey="k" /></template>
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <ChptCodeBlock :code="hotkeySample" />
+        </div>
+
+        <ApiTable of="ChptKbd" title="ChptKbd Props" :rows="kbdProps" />
+        <ApiTable of="-" title="useHotkey(hotkey, handler, options?)" :rows="hotkeyOptionRows" />
+        <ApiTable of="-" title="快捷鍵寫法與工具函式" :rows="hotkeySyntaxRows" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>⌘ ⇧ ⌥ ↵ ↑ 這類符號螢幕閱讀器念不出來，<code>ChptKbd</code> 會把符號設為 <code>aria-hidden</code>，
+          另放一份「Command + Shift + P」給輔助科技。單鍵快捷鍵（/、j、?）在輸入框裡預設不觸發，避免打字被攔截；
+          注音選字中（<code>isComposing</code>）一律不觸發。整頁的單鍵快捷鍵應提供關閉或改鍵的方式（WCAG 2.1.4）。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -889,8 +970,8 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
-import { computed, ref } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { computed, ref, useTemplateRef } from 'vue'
+import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -1010,6 +1091,84 @@ const toolbarItemRows = [
 ]
 const toolbarEvents = [
   { name: 'action', params: '(item: ToolbarItem)', desc: '按了某個動作（工具列上或「更多」選單裡）' },
+]
+
+// ---- ChptKbd / useHotkey ----
+const kbdExamples = [
+  { label: '搜尋（依目前平台）', hotkey: 'mod+k', platform: 'auto' },
+  { label: '指令（Mac）', hotkey: 'mod+shift+p', platform: 'mac' },
+  { label: '指令（Windows / Linux）', hotkey: 'mod+shift+p', platform: 'other' },
+  { label: '上移一列', hotkey: 'alt+up', platform: 'auto' },
+  { label: '送出', hotkey: 'mod+enter', platform: 'mac' },
+  { label: '說明', hotkey: '?', platform: 'auto' },
+]
+const hkBox = useTemplateRef('hkBox')
+const hkOrders = ref([
+  { id: 'WO-0917', name: 'PCB-A12 回焊', done: false },
+  { id: 'WO-0918', name: 'PCB-B03 錫膏印刷', done: false },
+  { id: 'WO-0919', name: 'DIP-2 波焊', done: true },
+  { id: 'WO-0920', name: 'AOI 複檢', done: false },
+])
+const hkIndex = ref(0)
+const hkHelp = ref(true)
+const hkStatus = ref('目前選取 WO-0917')
+const hkSelect = (i) => {
+  hkIndex.value = (i + hkOrders.value.length) % hkOrders.value.length
+  hkStatus.value = `目前選取 ${hkOrders.value[hkIndex.value].id}`
+}
+const hkOpts = { target: hkBox, group: '示範' }
+useHotkey(['j', 'down'], () => hkSelect(hkIndex.value + 1), { ...hkOpts, description: '下一筆', repeat: true })
+useHotkey(['k', 'up'], () => hkSelect(hkIndex.value - 1), { ...hkOpts, description: '上一筆', repeat: true })
+useHotkey('mod+enter', () => {
+  const o = hkOrders.value[hkIndex.value]
+  o.done = !o.done
+  hkStatus.value = `${o.id} ${o.done ? '標記完成' : '取消完成'}`
+}, { ...hkOpts, description: '標記完成 / 取消' })
+useHotkey('?', () => (hkHelp.value = !hkHelp.value), { ...hkOpts, description: '顯示 / 隱藏說明' })
+const hkAll = useHotkeyList()
+const hkList = computed(() => hkAll.value.filter((e) => e.group === '示範'))
+const hotkeySample = `<!-- 顯示：Mac ⌘S，其他平台 Ctrl+S -->
+<ChptButton>儲存 <ChptKbd hotkey="mod+s" /></ChptButton>
+
+// ---- script setup ----
+import { ChptKbd, useHotkey, useHotkeyList } from '@/components/library'
+
+// 整頁：Ctrl / ⌘ + S 在輸入框裡也會觸發，並攔下瀏覽器的「另存網頁」
+useHotkey('mod+s', () => save(), { description: '儲存' })
+
+// 單鍵：焦點在輸入框時不觸發，打字不會被攔截
+useHotkey(['/', 'mod+k'], () => searchInput.value?.focus(), { description: '搜尋' })
+
+// 只在某個區塊裡、或對話框開著時才有效
+useHotkey('delete', removeSelected, { target: listRef, enabled: () => selected.value.length > 0 })
+
+// 說明面板：列出所有有 description 的快捷鍵
+const hotkeys = useHotkeyList()   // [{ hotkeys: ['mod+s'], description: '儲存', group, enabled }]`
+const kbdProps = [
+  { name: 'hotkey', type: 'string', def: "''", desc: "快捷鍵（'mod+k'、'ctrl+shift+p'、'esc'）；沒給時顯示插槽內容" },
+  { name: 'platform', type: "'auto' | 'mac' | 'other'", def: "'auto'", desc: '顯示哪個平台的寫法；說明文件要固定顯示時指定' },
+  { name: 'size', type: "'sm' | 'md'", def: "'sm'", desc: '尺寸' },
+]
+const hotkeyOptionRows = [
+  { name: 'hotkey', type: 'string | string[]（可為 ref / getter）', def: '—', desc: '一個或多個快捷鍵，任一符合即觸發' },
+  { name: 'handler', type: '(event, hotkey) => void', def: '—', desc: 'hotkey 是命中的那一個' },
+  { name: 'enabled', type: 'MaybeRefOrGetter<boolean>', def: 'true', desc: '是否啟用' },
+  { name: 'target', type: 'MaybeRefOrGetter<EventTarget | null>', def: 'window', desc: '監聽對象；給元素時焦點在元素裡才觸發' },
+  { name: 'inInputs', type: 'boolean', def: '依快捷鍵', desc: '焦點在輸入框時是否觸發；預設有 Ctrl / ⌘ / Alt 才觸發' },
+  { name: 'preventDefault / stopPropagation', type: 'boolean', def: 'true / false', desc: '觸發時是否攔下預設行為 / 停止冒泡' },
+  { name: 'event', type: "'keydown' | 'keyup'", def: "'keydown'", desc: '監聽的事件' },
+  { name: 'repeat', type: 'boolean', def: 'false', desc: '長按時重複觸發' },
+  { name: 'description / group', type: 'string', def: '—', desc: '有 description 才登記到 useHotkeyList()' },
+  { name: '回傳', type: '{ stop }', def: '—', desc: '手動移除；元件卸載時會自動移除' },
+]
+const hotkeySyntaxRows = [
+  { name: '修飾鍵', type: 'mod / ctrl / cmd（meta）/ alt（option）/ shift', def: '—', desc: 'mod：Mac ⌘、其他平台 Ctrl' },
+  { name: '按鍵別名', type: 'esc / enter / up / down / left / right / space / del / plus / pgup / pgdn', def: '—', desc: "'+' 本身寫 plus 或 'mod++'" },
+  { name: '符號', type: "'?' / '!' / '/'", def: '—', desc: '要按 Shift 才打得出的符號不必寫 shift' },
+  { name: '非英文鍵盤', type: '—', def: '—', desc: '按鍵不是英文字母時（俄文鍵盤、Mac ⌥ 組合）改用實體按鍵位置比對' },
+  { name: 'useHotkeyList()', type: 'ComputedRef<HotkeyEntry[]>', def: '—', desc: '{ id, hotkeys, description, group, enabled }' },
+  { name: 'isEditableTarget(el)', type: 'boolean', def: '—', desc: '是否為可輸入文字的元素（input / textarea / select / contenteditable）' },
+  { name: 'matchHotkey / formatHotkey / parseHotkey', type: '—', def: '—', desc: '比對鍵盤事件、轉成顯示用的按鍵、解析字串' },
 ]
 
 const ChptKanban = lazyDemo(() => import('@/components/library/ui/ChptKanban.vue'))

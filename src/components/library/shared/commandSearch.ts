@@ -132,26 +132,72 @@ interface ParsedHotkey {
   key: string
 }
 
-/** 'mod+k'、'ctrl+shift+p'、'alt+/' → 結構；mod 是 Mac 的 ⌘、其他平台的 Ctrl */
-export function parseHotkey(hotkey: string): ParsedHotkey {
-  const parts = hotkey.toLowerCase().split('+').map((p) => p.trim())
-  const key = parts.pop() ?? ''
-  const has = (k: string) => parts.includes(k)
-  return { mod: has('mod'), ctrl: has('ctrl'), meta: has('meta') || has('cmd'), alt: has('alt') || has('option'), shift: has('shift'), key }
+/** 按鍵別名 → KeyboardEvent.key（小寫） */
+const KEY_ALIASES: Record<string, string> = {
+  esc: 'escape',
+  return: 'enter',
+  up: 'arrowup',
+  down: 'arrowdown',
+  left: 'arrowleft',
+  right: 'arrowright',
+  space: ' ',
+  spacebar: ' ',
+  del: 'delete',
+  plus: '+',
+  pgup: 'pageup',
+  pgdn: 'pagedown',
 }
 
-/** 鍵盤事件是否符合快捷鍵 */
-export function matchHotkey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>, hotkey: string, mac = isMac()): boolean {
+/**
+ * 'mod+k'、'ctrl+shift+p'、'alt+/' → 結構；mod 是 Mac 的 ⌘、其他平台的 Ctrl。
+ * 按鍵可用別名（esc、up、space、plus…）；'+' 本身寫成 'plus' 或結尾的 '++'（'mod++'）。
+ */
+export function parseHotkey(hotkey: string): ParsedHotkey {
+  let str = hotkey.toLowerCase().trim()
+  let plusKey = false
+  if (str.length > 1 && str.endsWith('++')) {
+    plusKey = true
+    str = str.slice(0, -2)
+  } else if (str === '+') {
+    plusKey = true
+    str = ''
+  }
+  const parts = str ? str.split('+').map((p) => p.trim()) : []
+  const raw = plusKey ? '+' : (parts.pop() ?? '')
+  const key = KEY_ALIASES[raw] ?? raw
+  const has = (k: string) => parts.includes(k)
+  return { mod: has('mod'), ctrl: has('ctrl') || has('control'), meta: has('meta') || has('cmd') || has('command'), alt: has('alt') || has('option'), shift: has('shift'), key }
+}
+
+const PUNCT_CODES: Record<string, string> = {
+  '/': 'Slash', '.': 'Period', ',': 'Comma', ';': 'Semicolon', "'": 'Quote', '[': 'BracketLeft', ']': 'BracketRight',
+  '\\': 'Backslash', '-': 'Minus', '=': 'Equal', '`': 'Backquote',
+}
+
+/** 字母 / 數字 / 標點對應的實體按鍵代碼（KeyK、Digit1、Slash） */
+function codeOf(key: string): string | null {
+  if (/^[a-z]$/.test(key)) return `Key${key.toUpperCase()}`
+  if (/^[0-9]$/.test(key)) return `Digit${key}`
+  return PUNCT_CODES[key] ?? null
+}
+
+/**
+ * 鍵盤事件是否符合快捷鍵。
+ * - e.key 不是英文字母時（注音 / 俄文等非拉丁鍵盤、Mac 的 ⌥ 組合、Shift+數字）改以實體按鍵 e.code 比對字母與數字；
+ *   e.key 是英文字母時只看 e.key，Dvorak 等配置照字面對應
+ * - 需要 Shift 才打得出的符號（'?'、'!'）不必寫 shift：e.key 相同就算
+ */
+export function matchHotkey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'> & { code?: string }, hotkey: string, mac = isMac()): boolean {
   const h = parseHotkey(hotkey)
+  if (!h.key) return false
   const wantCtrl = h.ctrl || (h.mod && !mac)
   const wantMeta = h.meta || (h.mod && mac)
-  return (
-    (e.key ?? '').toLowerCase() === h.key &&
-    e.ctrlKey === wantCtrl &&
-    e.metaKey === wantMeta &&
-    e.altKey === h.alt &&
-    e.shiftKey === h.shift
-  )
+  if (e.ctrlKey !== wantCtrl || e.metaKey !== wantMeta || e.altKey !== h.alt) return false
+  const pressed = (e.key ?? '').toLowerCase()
+  const symbol = h.key.length === 1 && !/[a-z0-9 ]/.test(h.key)
+  if (pressed === h.key) return e.shiftKey === h.shift || (symbol && !h.shift)
+  const code = codeOf(h.key)
+  return !!code && !/^[a-z]$/.test(pressed) && e.code === code && e.shiftKey === h.shift
 }
 
 /** 顯示用：Mac 用符號（⌘K），其他平台用文字（Ctrl+K） */
@@ -163,7 +209,7 @@ export function formatHotkey(hotkey: string, mac = isMac()): string[] {
   if (h.meta && !h.mod) keys.push(mac ? '⌘' : 'Win')
   if (h.alt) keys.push(mac ? '⌥' : 'Alt')
   if (h.shift) keys.push(mac ? '⇧' : 'Shift')
-  const named: Record<string, string> = { enter: '↵', escape: 'Esc', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', ' ': 'Space', space: 'Space' }
+  const named: Record<string, string> = { enter: '↵', escape: 'Esc', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', ' ': 'Space', space: 'Space', pageup: 'PgUp', pagedown: 'PgDn' }
   keys.push(named[h.key] ?? (h.key.length === 1 ? h.key.toUpperCase() : h.key[0].toUpperCase() + h.key.slice(1)))
   return keys
 }

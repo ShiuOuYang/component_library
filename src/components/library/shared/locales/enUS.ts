@@ -693,6 +693,7 @@ export const enUS: ChptLocale = {
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   toolbar: { label: 'Toolbar', more: 'More' },
+  kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
   popconfirm: { message: 'Are you sure?' },
   progress: { label: 'Progress' },
   qrcode: {
