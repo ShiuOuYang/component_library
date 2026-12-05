@@ -41,6 +41,17 @@
         <ChptStatistic title="載入中" :value="0" loading size="sm" />
       </div>
 
+      <h3 class="text-lg font-semibold text-content-primary mt-8 mb-2">數字滾動（animate）</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        看板數字更新時從舊值滾到新值，一眼看出「有在變」。螢幕閱讀器只會讀到最終值；系統設定「減少動態效果」時直接跳到新值。
+      </p>
+      <div class="flex flex-wrap items-end gap-6 rounded-lg border border-stroke-light bg-surface-secondary p-4">
+        <ChptStatistic title="本班產出" :value="statLive.output" suffix="pcs" animate />
+        <ChptStatistic title="稼動率" :value="statLive.oee" :precision="1" suffix="%" animate :duration="1200" />
+        <ChptStatistic title="不良數" :value="statLive.ng" :higher-is-better="false" animate />
+        <ChptButton size="sm" is-outline color="secondary" icon="refresh" @click="refreshStatLive">模擬更新</ChptButton>
+      </div>
+
       <div class="mt-6">
         <ChptCodeBlock :code="statisticSample" />
       </div>
@@ -788,7 +799,10 @@ const ChptSupplierScorecard = lazyDemo(() => import('@/examples/ChptSupplierScor
 const statisticSample = `<ChptStatistic title="綜合良率" :value="98.26" :precision="2" suffix="%" :delta="0.35" description="較上週" />
 
 <!-- 越低越好的指標：上升顯示紅色 -->
-<ChptStatistic title="不良率" :value="1.74" suffix="%" :delta="0.8" :higher-is-better="false" />`
+<ChptStatistic title="不良率" :value="1.74" suffix="%" :delta="0.8" :higher-is-better="false" />
+
+<!-- 數值更新時滾動（減少動態效果時直接跳到新值） -->
+<ChptStatistic title="本班產出" :value="output" suffix="pcs" animate :duration="800" />`
 const statisticProps = [
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'value', type: 'number | string | null', def: 'null', desc: '數值；字串原樣顯示、null 顯示 —' },
@@ -802,7 +816,18 @@ const statisticProps = [
   { name: 'valueClass', type: 'string', def: "''", desc: '數值的顏色 class（例如 text-danger）' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '尺寸' },
   { name: 'loading', type: 'boolean', def: 'false', desc: '載入中（骨架）' },
+  { name: 'animate', type: 'boolean', def: 'false', desc: '數值改變時從舊值滾動到新值；螢幕閱讀器只讀最終值，減少動態效果時直接跳到新值' },
+  { name: 'duration', type: 'number', def: '800', desc: '滾動時間（毫秒）' },
 ]
+const statLive = ref({ output: 12840, oee: 86.4, ng: 37 })
+function refreshStatLive() {
+  const s = statLive.value
+  statLive.value = {
+    output: s.output + 200 + Math.round(Math.random() * 900),
+    oee: Math.round(Math.min(99.9, Math.max(60, s.oee + (Math.random() * 6 - 3))) * 10) / 10,
+    ng: s.ng + Math.round(Math.random() * 5),
+  }
+}
 const statisticSlots = [
   { name: 'title / prefix / suffix', params: '—', desc: '覆寫標題、前後綴' },
   { name: 'footer', params: '—', desc: '數值下方的額外內容（例如迷你走勢圖）' },

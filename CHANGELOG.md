@@ -59,6 +59,9 @@
   `splitWords` 以空白拆開搜尋框的字串、預設不分大小寫；`wholeWord` 只在英數字邊界生效（SPC 不標 SPCX），中文不受影響；
   `tone` 選顏色、`multicolor` 每個關鍵字不同色。切段邏輯匯出為純函式 `splitHighlight`、`countHighlight`、`matchesHighlight`，
   可在表格欄位等地方自己渲染。
+- **ChptStatistic 數字滾動（`animate`）**：看板數字更新時從舊值滾到新值（`duration` 預設 800ms，先快後慢）。
+  螢幕閱讀器只讀最終值（滾動中的數字 `aria-hidden`、另放一份最終值）；系統設定減少動態效果時直接跳到新值；
+  沒給 `precision` 時用目標值的小數位數，滾動中不會出現一長串小數；連續更新從畫面上目前的值接著滾。預設關閉，既有用法不變。
 - **ChptToolbar 響應式工具列**：表格上方的操作、看板頁首、編輯器工具列。寬度不夠時放不下的按鈕自動收進「更多」選單，
   手機上不擠成好幾行。照 WAI-ARIA toolbar：整排一個 Tab 停留點，← → 移動（略過停用、循環）、Home / End；「更多」也在輪替裡。
   支援 `iconOnly`（label 當名稱與提示）、`primary`、`danger`、`divided`；`overflow=false` 改成換行。語系新增 `toolbar`。
