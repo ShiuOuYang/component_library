@@ -261,6 +261,40 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptAvatarGroup ============ -->
+    <section id="chpt-avatar-group" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAvatarGroup 頭像群組</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工單負責人、簽核人、線上成員這類「一群人」。頭像疊在一起省空間，超過 <code>max</code> 時最後一格變成「+N」，
+          點開列出其餘的人；滑過頭像顯示姓名。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="text-sm text-content-secondary">max</span>
+          <ChptSegmented v-model="agMax" size="xs" aria-label="最多顯示" :options="[{ label: '3', value: 3 }, { label: '5', value: 5 }, { label: '不限', value: 0 }]" />
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+            <dt class="text-content-secondary">簽核人</dt>
+            <dd><ChptAvatarGroup :items="agPeople" :max="agMax" label="簽核人" /></dd>
+            <dt class="text-content-secondary">線上（sm / tight）</dt>
+            <dd><ChptAvatarGroup :items="agPeople.slice(0, 6)" :max="agMax" label="線上成員" size="sm" spacing="tight" /></dd>
+            <dt class="text-content-secondary">小組（square / none）</dt>
+            <dd><ChptAvatarGroup :items="agPeople.slice(2, 6)" :max="agMax" label="小組" shape="square" spacing="none" /></dd>
+          </dl>
+        </div>
+        <div class="mt-4">
+          <ChptCodeBlock :code="avatarGroupSample" />
+        </div>
+        <ApiTable of="ChptAvatarGroup" title="Props" :rows="avatarGroupProps" />
+        <ApiTable of="-" title="AvatarGroupItem" :rows="avatarGroupItemRows" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>外層 <code>role="group"</code> 以 <code>label</code> 命名，每個頭像以姓名命名（照片用 <code>alt</code>）。
+          「+N」是按鈕，名稱「+4 還有 4 人」以畫面上的文字開頭；開啟的清單是非模態卡片，Esc 關閉並回到按鈕。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptTooltip ============ -->
     <section id="chpt-tooltip" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -890,7 +924,7 @@
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import { computed, ref } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptAvatarGroup, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -2216,6 +2250,34 @@ const avatarProps = [
   { name: 'shape', type: "'circle'|'square'", def: "'circle'", desc: '形狀' },
   { name: 'variant', type: "'primary'|'success'|'warning'|'danger'|'info'|'neutral'…", def: "'neutral'", desc: '文字頭像底色' },
   { name: 'showStatus / statusColor', type: 'boolean / string', def: "false / 'bg-success-solid'", desc: '右下角狀態點' },
+]
+const agMax = ref(5)
+const agPeople = [
+  { name: '王小明', variant: 'primary' },
+  { name: '陳美玲', variant: 'success' },
+  { name: 'Amy Lin', variant: 'info' },
+  { name: '林志豪', variant: 'warning' },
+  { name: '張雅婷' },
+  { name: 'Kevin Wu', variant: 'primary' },
+  { name: '黃淑芬', variant: 'danger' },
+  { name: '吳俊傑', variant: 'success' },
+]
+const avatarGroupSample = `<ChptAvatarGroup :items="approvers" :max="5" label="簽核人" />
+
+// approvers：[{ name: '王小明', src: '/photos/u01.jpg' }, { name: '陳美玲', variant: 'success' }, …]`
+const avatarGroupProps = [
+  { name: 'items', type: 'AvatarGroupItem[]', def: '[]', desc: '成員（見下表）' },
+  { name: 'max', type: 'number', def: '5', desc: '最多顯示幾格（含「+N」）；0 為全部顯示' },
+  { name: 'label', type: 'string', def: '語系「成員」', desc: '群組名稱（role="group" 的 aria-label）' },
+  { name: 'size', type: "'xs'|'sm'|'md'|'lg'|'xl'", def: "'md'", desc: '頭像尺寸' },
+  { name: 'shape', type: "'circle'|'square'", def: "'circle'", desc: '形狀' },
+  { name: 'spacing', type: "'tight'|'normal'|'none'", def: "'normal'", desc: '重疊程度；none 不重疊' },
+]
+const avatarGroupItemRows = [
+  { name: 'name', type: 'string', def: '—', desc: '姓名：縮寫、名稱與滑過提示' },
+  { name: 'src / alt', type: 'string', def: '—', desc: '照片與替代文字' },
+  { name: 'variant', type: "'primary'|'success'|…", def: "'neutral'", desc: '文字頭像底色' },
+  { name: 'key', type: 'string | number', def: 'name', desc: '識別值' },
 ]
 const tooltipSample = `<ChptTooltip content="重新整理資料" placement="top">
   <ChptButton aria-label="重新整理">…</ChptButton>

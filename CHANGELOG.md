@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptAvatarGroup 頭像群組**：負責人、簽核人、線上成員的頭像疊在一起顯示；超過 `max` 時最後一格變成「+N」，點開列出其餘的人，
+  滑過頭像顯示姓名。外層 `role="group"` 以 `label` 命名，「+N」按鈕的名稱以畫面文字開頭（「+4 還有 4 人」）。
+  `size` / `shape` / `spacing`（tight / normal / none）。語系新增 `avatarGroup`。
 - **ChptHighlight 關鍵字標示**：把文字裡的關鍵字包成 `<mark>`（搜尋結果、表格篩選、日誌）。可給多個關鍵字（長的優先）、
   `splitWords` 以空白拆開搜尋框的字串、預設不分大小寫；`wholeWord` 只在英數字邊界生效（SPC 不標 SPCX），中文不受影響；
   `tone` 選顏色、`multicolor` 每個關鍵字不同色。切段邏輯匯出為純函式 `splitHighlight`、`countHighlight`、`matchesHighlight`，
