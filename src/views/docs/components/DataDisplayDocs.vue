@@ -41,6 +41,17 @@
         <ChptStatistic title="載入中" :value="0" loading size="sm" />
       </div>
 
+      <h3 class="text-lg font-semibold text-content-primary mt-8 mb-2">數字滾動（animate）</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        看板數字更新時從舊值滾到新值，一眼看出「有在變」。螢幕閱讀器只會讀到最終值；系統設定「減少動態效果」時直接跳到新值。
+      </p>
+      <div class="flex flex-wrap items-end gap-6 rounded-lg border border-stroke-light bg-surface-secondary p-4">
+        <ChptStatistic title="本班產出" :value="statLive.output" suffix="pcs" animate />
+        <ChptStatistic title="稼動率" :value="statLive.oee" :precision="1" suffix="%" animate :duration="1200" />
+        <ChptStatistic title="不良數" :value="statLive.ng" :higher-is-better="false" animate />
+        <ChptButton size="sm" is-outline color="secondary" icon="refresh" @click="refreshStatLive">模擬更新</ChptButton>
+      </div>
+
       <div class="mt-6">
         <ChptCodeBlock :code="statisticSample" />
       </div>
@@ -251,6 +262,35 @@
         </div>
         <ChptCodeBlock class="mt-6" :code="listSample" />
         <ApiTable of="ChptList" title="Props / Events" :rows="listProps" />
+      </DocLazy>
+    </section>
+
+    <!-- ============ ChptHighlight ============ -->
+    <section id="chpt-highlight" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHighlight 關鍵字標示</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>搜尋結果、表格篩選、日誌、說明文件裡把使用者輸入的字標出來。給 <code>text</code> 與 <code>query</code>，
+          符合的部分包成 <code>&lt;mark&gt;</code>。可給多個關鍵字（長的優先）、預設不分大小寫；<code>wholeWord</code> 只在英數字邊界生效，
+          中文不受影響。要在表格欄位等地方自己渲染時，直接用純函式 <code>splitHighlight</code>。
+        </p>
+        <div class="flex flex-wrap items-end gap-x-6 gap-y-3 mb-4">
+          <ChptInput v-model="hlQuery" label="搜尋（以空白分隔多個關鍵字）" prefix-icon="search" clearable class="w-full sm:w-72" />
+          <ChptSwitch v-model="hlWhole" label="整字比對" />
+          <ChptSwitch v-model="hlCase" label="區分大小寫" />
+          <ChptSwitch v-model="hlMulti" label="多色" />
+        </div>
+        <p class="text-xs text-content-tertiary mb-2" aria-live="polite">{{ hlSummary }}</p>
+        <ul class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+          <li v-for="line in hlVisible" :key="line.id" class="flex gap-3 px-3 py-2">
+            <span class="shrink-0 font-mono text-xs text-content-tertiary pt-0.5">{{ line.time }}</span>
+            <ChptHighlight :text="line.text" :query="hlQuery" split-words :whole-word="hlWhole" :case-sensitive="hlCase" :multicolor="hlMulti" class="min-w-0 break-words text-content-primary" />
+          </li>
+          <li v-if="!hlVisible.length" class="px-3 py-6 text-center text-content-tertiary">沒有符合的紀錄</li>
+        </ul>
+        <ChptCodeBlock class="mt-6" :code="hlSample" />
+        <ApiTable of="ChptHighlight" title="Props" :rows="hlProps" />
+        <ApiTable of="-" title="純函式" :rows="hlFns" />
       </DocLazy>
     </section>
 
@@ -733,13 +773,14 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, ref, useTemplateRef } from 'vue'
-import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptInput, ChptImage, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, orgFromFlat } from '@/components/library'
+import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptInput, ChptImage, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, orgFromFlat, matchesHighlight, countHighlight } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
 const ChptList = lazyDemo(() => import('@/components/library/ui/ChptList.vue'))
+const ChptHighlight = lazyDemo(() => import('@/components/library/ui/ChptHighlight.vue'))
 const ChptQRCode = lazyDemo(() => import('@/components/library/ui/ChptQRCode.vue'))
 const ChptDiffViewer = lazyDemo(() => import('@/components/library/ui/ChptDiffViewer.vue'))
 const ChptAuditTrail = lazyDemo(() => import('@/components/library/ui/ChptAuditTrail.vue'))
@@ -758,7 +799,10 @@ const ChptSupplierScorecard = lazyDemo(() => import('@/examples/ChptSupplierScor
 const statisticSample = `<ChptStatistic title="綜合良率" :value="98.26" :precision="2" suffix="%" :delta="0.35" description="較上週" />
 
 <!-- 越低越好的指標：上升顯示紅色 -->
-<ChptStatistic title="不良率" :value="1.74" suffix="%" :delta="0.8" :higher-is-better="false" />`
+<ChptStatistic title="不良率" :value="1.74" suffix="%" :delta="0.8" :higher-is-better="false" />
+
+<!-- 數值更新時滾動（減少動態效果時直接跳到新值） -->
+<ChptStatistic title="本班產出" :value="output" suffix="pcs" animate :duration="800" />`
 const statisticProps = [
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'value', type: 'number | string | null', def: 'null', desc: '數值；字串原樣顯示、null 顯示 —' },
@@ -772,7 +816,18 @@ const statisticProps = [
   { name: 'valueClass', type: 'string', def: "''", desc: '數值的顏色 class（例如 text-danger）' },
   { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '尺寸' },
   { name: 'loading', type: 'boolean', def: 'false', desc: '載入中（骨架）' },
+  { name: 'animate', type: 'boolean', def: 'false', desc: '數值改變時從舊值滾動到新值；螢幕閱讀器只讀最終值，減少動態效果時直接跳到新值' },
+  { name: 'duration', type: 'number', def: '800', desc: '滾動時間（毫秒）' },
 ]
+const statLive = ref({ output: 12840, oee: 86.4, ng: 37 })
+function refreshStatLive() {
+  const s = statLive.value
+  statLive.value = {
+    output: s.output + 200 + Math.round(Math.random() * 900),
+    oee: Math.round(Math.min(99.9, Math.max(60, s.oee + (Math.random() * 6 - 3))) * 10) / 10,
+    ng: s.ng + Math.round(Math.random() * 5),
+  }
+}
 const statisticSlots = [
   { name: 'title / prefix / suffix', params: '—', desc: '覆寫標題、前後綴' },
   { name: 'footer', params: '—', desc: '數值下方的額外內容（例如迷你走勢圖）' },
@@ -1036,6 +1091,54 @@ const listProps = [
   { name: 'bordered / split / size / emptyText', type: '—', def: 'true / true / md / locale', desc: '外框、分隔線、內距、空狀態文字' },
   { name: '@load-more', type: 'event', def: '—', desc: '按下載入更多或捲到底' },
   { name: 'loadMoreText', type: 'string', def: "'載入更多'", desc: '「載入更多」按鈕的文字' },
+]
+
+// ---- ChptHighlight ----
+const hlQuery = ref('回焊 SMT')
+const hlWhole = ref(false)
+const hlCase = ref(false)
+const hlMulti = ref(true)
+const hlLines = [
+  { id: 1, time: '08:02', text: 'SMT-L3 回焊爐第 5 區溫度 251 °C，超出上限 248 °C' },
+  { id: 2, time: '08:05', text: 'SMT-L1 錫膏印刷機換線完成，首件檢驗 OK' },
+  { id: 3, time: '08:17', text: 'smt-l3 回焊爐溫度恢復正常（245 °C）' },
+  { id: 4, time: '08:40', text: 'AOI 偵測 SMTX 治具編號讀取失敗，請確認條碼' },
+  { id: 5, time: '09:12', text: '插件線 DIP-2 波焊錫爐液位偏低' },
+  { id: 6, time: '09:30', text: 'SPC 管制圖：回焊峰值溫度連續 7 點上升' },
+]
+const hlOpts = computed(() => ({ splitWords: true, wholeWord: hlWhole.value, caseSensitive: hlCase.value }))
+const hlVisible = computed(() => hlLines.filter((l) => matchesHighlight(l.text, hlQuery.value, hlOpts.value)))
+const hlSummary = computed(() => {
+  if (!hlQuery.value.trim()) return `共 ${hlLines.length} 筆`
+  const hits = hlVisible.value.reduce((n, l) => n + countHighlight(l.text, hlQuery.value, hlOpts.value), 0)
+  return `${hlVisible.value.length} 筆紀錄、${hits} 處符合`
+})
+const hlSample = `<ChptHighlight :text="row.message" :query="keyword" split-words />
+
+<!-- 多個關鍵字、每個關鍵字不同顏色 -->
+<ChptHighlight :text="note" :query="['回焊', '錫膏']" multicolor />
+
+<!-- 自己渲染（例如表格欄位裡要加連結） -->
+import { splitHighlight, matchesHighlight } from '@/components/library'
+const rows = computed(() => logs.filter((l) => matchesHighlight(l.text, keyword.value, { splitWords: true })))
+splitHighlight(text, keyword, { splitWords: true })
+// → [{ text: 'SMT-L3 ', match: false, keyword: -1 }, { text: '回焊', match: true, keyword: 0 }, ...]`
+const hlProps = [
+  { name: 'text', type: 'string | number | null', def: "''", desc: '原文' },
+  { name: 'query', type: 'string | string[] | null', def: "''", desc: '關鍵字；陣列為多個關鍵字，長的優先標示' },
+  { name: 'splitWords', type: 'boolean', def: 'false', desc: '字串 query 以空白拆成多個關鍵字（搜尋框常用）' },
+  { name: 'caseSensitive', type: 'boolean', def: 'false', desc: '區分大小寫' },
+  { name: 'wholeWord', type: 'boolean', def: 'false', desc: '整字比對：關鍵字的英數字端不可緊接英數字（SPC 不標 SPCX）；中文那一側不受限' },
+  { name: 'tone', type: "'warning' | 'accent' | 'success' | 'danger' | 'info' | 'bold'", def: "'warning'", desc: '標示顏色；bold 只加粗不上底色' },
+  { name: 'multicolor', type: 'boolean', def: 'false', desc: '每個關鍵字輪流用不同顏色' },
+  { name: 'markClass', type: 'string', def: "''", desc: '自訂 <mark> 的 class（取代 tone / multicolor）' },
+  { name: 'tag', type: 'string', def: "'span'", desc: '外層元素；ref 可讀 count（標示了幾處）' },
+]
+const hlFns = [
+  { name: 'splitHighlight(text, query, options?)', type: 'HighlightPart[]', def: '—', desc: '依關鍵字切段：{ text, match, keyword }；keyword 是第幾個關鍵字（不符合為 -1）' },
+  { name: 'countHighlight(text, query, options?)', type: 'number', def: '—', desc: '符合幾處' },
+  { name: 'matchesHighlight(text, query, options?)', type: 'boolean', def: '—', desc: '是否含任一關鍵字；沒有關鍵字時為 true，可直接過濾清單' },
+  { name: 'options', type: '{ caseSensitive?, wholeWord?, splitWords? }', def: '—', desc: '與元件同名 props 相同' },
 ]
 
 // ===== ChptQRCode =====

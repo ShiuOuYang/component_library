@@ -14,7 +14,12 @@
         <span v-if="props.prefix || $slots.prefix" class="text-content-secondary" :class="affixSize">
           <slot name="prefix">{{ props.prefix }}</slot>
         </span>
-        <span class="font-semibold tabular-nums tracking-tight" :class="valueSize">
+        <!-- animate：畫面上滾動的數字對螢幕閱讀器隱藏，另放一份最終值，才不會讀到中間值 -->
+        <span v-if="props.animate" class="font-semibold tabular-nums tracking-tight" :class="valueSize" data-statistic-value>
+          <span aria-hidden="true">{{ animatedText }}</span>
+          <span class="sr-only">{{ formattedValue }}</span>
+        </span>
+        <span v-else class="font-semibold tabular-nums tracking-tight" :class="valueSize" data-statistic-value>
           {{ formattedValue }}
         </span>
         <span v-if="props.suffix || $slots.suffix" class="text-content-secondary" :class="affixSize">
@@ -38,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 
@@ -81,6 +86,10 @@ interface ChptStatisticProps {
   size?: 'sm' | 'md' | 'lg'
   /** 載入中（顯示骨架） */
   loading?: boolean
+  /** 數值改變時從舊值滾動到新值（使用者設定減少動態效果時直接跳到新值） */
+  animate?: boolean
+  /** 滾動時間（毫秒） */
+  duration?: number
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -100,6 +109,8 @@ const props = withDefaults(defineProps<ChptStatisticProps>(), {
   valueClass: '',
   size: 'md',
   loading: false,
+  animate: false,
+  duration: 800,
 })
 
 const valueSize = computed(
@@ -130,6 +141,60 @@ const formattedValue = computed(() => {
   if (typeof v === 'string') return v
   if (!Number.isFinite(v)) return '—'
   return formatNumber(v, props.precision, props.groupSeparator)
+})
+
+// ---- 數字滾動 ----
+/** 小數位數：有 precision 用 precision，沒有就看目標值本身有幾位（滾動中才不會出現一長串小數） */
+function decimalsOf(n: number): number {
+  const text = String(Number(n.toPrecision(15)))
+  const dot = text.indexOf('.')
+  return dot === -1 ? 0 : text.length - dot - 1
+}
+const shown = ref<number | null>(typeof props.value === 'number' ? props.value : null)
+let frame = 0
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-reduced-motion: reduce)')?.matches
+}
+
+watch(
+  () => props.value,
+  (to, from) => {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+    const canAnimate =
+      props.animate &&
+      typeof to === 'number' &&
+      typeof from === 'number' &&
+      Number.isFinite(to) &&
+      Number.isFinite(from) &&
+      props.duration > 0 &&
+      typeof requestAnimationFrame === 'function' &&
+      !prefersReducedMotion()
+    if (!canAnimate) {
+      shown.value = typeof to === 'number' ? to : null
+      return
+    }
+    // 從「畫面上目前的值」接著滾，連續更新時不會跳回舊值
+    const start = shown.value ?? from
+    const begin = performance.now()
+    const step = (now: number) => {
+      const p = Math.min(1, (now - begin) / props.duration)
+      const eased = 1 - (1 - p) ** 3
+      shown.value = p >= 1 ? to : start + (to - start) * eased
+      if (p < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+  },
+)
+onBeforeUnmount(() => {
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+})
+
+const animatedText = computed(() => {
+  const v = props.value
+  if (typeof v !== 'number' || shown.value === null) return formattedValue.value
+  const digits = props.precision ?? decimalsOf(v)
+  return formatNumber(shown.value, digits, props.groupSeparator)
 })
 
 const hasDelta = computed(() => typeof props.delta === 'number' && Number.isFinite(props.delta))

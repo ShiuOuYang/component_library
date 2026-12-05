@@ -53,6 +53,7 @@ export {
   ChptEditableText,
   ChptToolbar,
   ChptKbd,
+  ChptHighlight,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -144,6 +145,8 @@ export { diffParams, flattenParams, buildDiffTree, countDiff, toleranceFor, DIFF
 export type { ParamValue, ParamObject, LeafValue, DiffStatus, DiffRow, DiffCounts, DiffTreeNode, ToleranceMap } from './shared/paramDiff'
 export { parseLogLine, compileSearch as compileLogSearch, filterLogs, countLevels as countLogLevels, formatLogLine, formatLogTime, LOG_LEVELS } from './shared/logViewer'
 export type { LogEntry, LogLevel, LogMatcher } from './shared/logViewer'
+export { splitHighlight, countHighlight, matchesHighlight, normalizeKeywords as normalizeHighlightKeywords } from './shared/highlight'
+export type { HighlightPart, HighlightOptions } from './shared/highlight'
 export { createWidthTracker, signatureBounds, signatureToSVG, exportRect as signatureExportRect } from './shared/signature'
 export type { SignaturePoint, SignatureStroke, SignatureWidthOptions, SignatureInput, SignatureBounds, SignatureSvgOptions } from './shared/signature'
 export { useConfig, useLocale, provideConfig, zhTW, enUS, mergeLocale } from './shared/config'
@@ -178,7 +181,7 @@ export type {
   ContextMenuItem, ContextMenuContext, ChptContextMenuProps,
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
-  ToolbarItem,
+  ToolbarItem, HighlightTone,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
