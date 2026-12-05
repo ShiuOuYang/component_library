@@ -371,6 +371,7 @@ const navSections = [
           { label: '顏色選擇', code: 'ChptColorPicker', id: 'chpt-colorpicker' },
           { label: '評分', code: 'ChptRate', id: 'chpt-rate' },
           { label: '時間選擇', code: 'ChptTimePicker', id: 'chpt-timepicker' },
+          { label: '時間區間', code: 'ChptTimeRangePicker', id: 'chpt-time-range-picker' },
           { label: '樹狀下拉選擇', code: 'ChptTreeSelect', id: 'chpt-treeselect' },
           { label: '月曆', code: 'ChptCalendar', id: 'chpt-calendar' },
           { label: '標籤輸入', code: 'ChptInputTag', id: 'chpt-inputtag' },
