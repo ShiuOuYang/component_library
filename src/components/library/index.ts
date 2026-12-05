@@ -156,7 +156,7 @@ export type {
 export type {
   AnchorItem, AutocompleteSuggestion, CascaderOption, ChptDatePickerValue, DescriptionItem,
   DropdownItem, ChptFixedTableColumn, ChptFixedTableRow, ViewerImage, MenuItem, MenuKey,
-  SegmentOption, SliderMark, TableColumn, TableRow, TableRowKey, TableSortItem,
+  SegmentOption, SliderMark, SliderValue, TableColumn, TableRow, TableRowKey, TableSortItem,
   TableDefaultSort, TableChangeEvent, TableSortEvent, TableColumnAlign, TableCellContext, TableColumnColor, TableColumnFixed, TableSummaryType, TimelineItem, TimeRange, TourStep, TransferItem,
   ChptCheckboxItem, ChptCheckboxProps,
   ChptRadioItem, ChptRadioProps,

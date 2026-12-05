@@ -154,7 +154,7 @@ export type { ChptFixedTableColumn, ChptFixedTableRow } from './ChptFixedTable.v
 export type { ViewerImage } from './ChptImageViewer.vue'
 export type { MenuItem, MenuKey } from './chptMenuContext'
 export type { SegmentOption } from './ChptSegmented.vue'
-export type { SliderMark } from './ChptSlider.vue'
+export type { SliderMark, SliderValue } from './ChptSlider.vue'
 export type {
   Column as TableColumn,
   DataRow as TableRow,

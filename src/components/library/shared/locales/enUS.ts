@@ -708,6 +708,7 @@ export const enUS: ChptLocale = {
     serverError: 'Server error',
   },
   splitter: { label: 'Resize panels' },
+  slider: { rangeStart: 'Minimum', rangeEnd: 'Maximum', rangeSep: ' – ' },
   statistic: {
     up: (d) => `up ${d}`,
     down: (d) => `down ${d}`,

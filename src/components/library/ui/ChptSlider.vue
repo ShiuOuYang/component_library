@@ -1,7 +1,7 @@
 <template>
   <div class="chpt-slider flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-64'">
     <div v-if="props.label || props.showValue" class="flex items-center justify-between gap-2">
-      <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+      <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
         {{ props.label }}
       </label>
       <span v-if="props.showValue" class="text-sm font-medium tabular-nums text-content-primary">
@@ -9,7 +9,66 @@
       </span>
     </div>
 
-    <div class="relative flex items-center" :class="hasMarks ? 'pb-5' : ''">
+    <!-- 區間：兩個原生 range 疊在同一條軌道上，只有把手接收指標事件 -->
+    <div
+      v-if="props.range"
+      class="relative"
+      :class="hasMarks ? 'pb-5' : ''"
+      role="group"
+      :aria-labelledby="props.label ? labelId : undefined"
+      @pointerdown="onTrackPointerdown"
+    >
+      <div class="relative h-6">
+        <div class="chpt-slider__track" :class="props.disabled ? 'is-disabled' : ''" aria-hidden="true">
+          <div class="chpt-slider__fill" :style="rangeFillStyle"></div>
+        </div>
+        <input
+          :id="id"
+          ref="lowRef"
+          type="range"
+          class="chpt-slider__input chpt-slider__input--range w-full"
+          :min="props.min"
+          :max="props.max"
+          :step="props.step"
+          :value="pair[0]"
+          :disabled="props.disabled"
+          :aria-label="thumbLabel(t.rangeStart)"
+          :aria-valuetext="format(pair[0])"
+          :style="{ zIndex: lowOnTop ? 3 : 2 }"
+          data-thumb="low"
+          @input="onRangeInput(0, $event)"
+          @change="onRangeChange(0, $event)"
+        />
+        <input
+          ref="highRef"
+          type="range"
+          class="chpt-slider__input chpt-slider__input--range w-full"
+          :min="props.min"
+          :max="props.max"
+          :step="props.step"
+          :value="pair[1]"
+          :disabled="props.disabled"
+          :aria-label="thumbLabel(t.rangeEnd)"
+          :aria-valuetext="format(pair[1])"
+          :style="{ zIndex: lowOnTop ? 2 : 3 }"
+          data-thumb="high"
+          @input="onRangeInput(1, $event)"
+          @change="onRangeChange(1, $event)"
+        />
+      </div>
+
+      <div v-if="hasMarks" class="absolute inset-x-0 bottom-0 h-4" aria-hidden="true">
+        <span
+          v-for="mark in normalizedMarks"
+          :key="mark.value"
+          class="absolute -translate-x-1/2 text-xs whitespace-nowrap"
+          :class="mark.value >= pair[0] && mark.value <= pair[1] ? 'text-content-secondary' : 'text-content-tertiary'"
+          :style="{ left: percentOf(mark.value) + '%' }"
+        >{{ mark.label }}</span>
+      </div>
+    </div>
+
+    <div v-else class="relative flex items-center" :class="hasMarks ? 'pb-5' : ''">
       <input
         :id="id"
         type="range"
@@ -40,7 +99,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { useLocale } from '../shared/config'
 
 /**
  * ChptSlider（CHPT 主題） - 滑桿
@@ -51,6 +111,10 @@ import { computed, useId } from 'vue'
  * 以原生 <input type="range"> 為基礎：方向鍵、PageUp/PageDown、Home/End、
  * 觸控拖曳與螢幕閱讀器都由瀏覽器處理，不需要自己重做一遍（自己畫的滑桿最常漏掉這些）。
  * 外觀全部走主題變數，深色模式自動翻轉。
+ *
+ * range：選一段區間（例如溫度上下限、價格區間），v-model 是 [下限, 上限]。
+ * 兩個原生 range 疊在同一條軌道上（各自有鍵盤操作與 aria 名稱），把手不會交叉；
+ * minGap 限制兩者至少差多少。點軌道時移動比較近的那一個把手。
  */
 
 export interface SliderMark {
@@ -58,9 +122,11 @@ export interface SliderMark {
   label: string
 }
 
+export type SliderValue = number | [number, number]
+
 interface ChptSliderProps {
-  /** v-model 值 */
-  modelValue?: number
+  /** v-model 值；range 時是 [下限, 上限] */
+  modelValue?: SliderValue
   /** 最小值 */
   min?: number
   /** 最大值 */
@@ -79,6 +145,10 @@ interface ChptSliderProps {
   disabled?: boolean
   /** 是否全寬（預設 16rem） */
   fullWidth?: boolean
+  /** 區間模式：兩個把手，v-model 是 [下限, 上限] */
+  range?: boolean
+  /** 區間模式下兩個把手至少相差多少 */
+  minGap?: number
 }
 
 const props = withDefaults(defineProps<ChptSliderProps>(), {
@@ -92,18 +162,24 @@ const props = withDefaults(defineProps<ChptSliderProps>(), {
   marks: undefined,
   disabled: false,
   fullWidth: false,
+  range: false,
+  minGap: 0,
 })
 
 const emit = defineEmits<{
   /** 拖曳過程中持續觸發 */
-  (e: 'update:modelValue', value: number): void
+  (e: 'update:modelValue', value: SliderValue): void
   /** 放開（或鍵盤操作完成）時觸發一次 */
-  (e: 'change', value: number): void
+  (e: 'change', value: SliderValue): void
 }>()
 
 const id = useId()
+const labelId = `${id}-label`
+const i18n = useLocale()
+const t = computed(() => i18n.value.slider)
 
-const clamped = computed(() => Math.min(props.max, Math.max(props.min, props.modelValue)))
+const clamp = (v: number) => Math.min(props.max, Math.max(props.min, v))
+const clamped = computed(() => clamp(Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue))
 
 function percentOf(v: number): number {
   const span = props.max - props.min
@@ -112,8 +188,9 @@ function percentOf(v: number): number {
 
 const fillPercent = computed(() => percentOf(clamped.value))
 
+const format = (v: number) => (props.formatter ? props.formatter(v) : String(v))
 const displayValue = computed(() =>
-  props.formatter ? props.formatter(clamped.value) : String(clamped.value)
+  props.range ? `${format(pair.value[0])}${t.value.rangeSep}${format(pair.value[1])}` : format(clamped.value),
 )
 
 const normalizedMarks = computed<SliderMark[]>(() => {
@@ -123,6 +200,77 @@ const normalizedMarks = computed<SliderMark[]>(() => {
 })
 
 const hasMarks = computed(() => normalizedMarks.value.length > 0)
+
+// ============ 區間 ============
+
+/** 目前的 [下限, 上限]：限制在範圍內並排好順序；傳單一數字時視為從最小值開始 */
+const pair = computed<[number, number]>(() => {
+  const v = props.modelValue
+  const [a, b] = Array.isArray(v) ? v : [props.min, v]
+  const lo = clamp(Math.min(a, b))
+  const hi = clamp(Math.max(a, b))
+  return [lo, hi]
+})
+
+/**
+ * 兩個把手疊在一起時，上面那個才拿得到：
+ * 都在右半邊時把下限放上面（才能往左拉開），否則上限在上面（才能往右拉開）。
+ */
+const lowOnTop = computed(() => pair.value[0] > (props.min + props.max) / 2)
+
+/** 填色的位置要扣掉把手半徑（18px），才會對準把手中心 */
+const rangeFillStyle = computed(() => {
+  const a = percentOf(pair.value[0]) / 100
+  const b = percentOf(pair.value[1]) / 100
+  return { left: `calc(9px + (100% - 18px) * ${a})`, width: `calc((100% - 18px) * ${b - a})` }
+})
+
+const thumbLabel = (which: string) => (props.label ? `${props.label} ${which}` : which)
+
+const lowRef = ref<HTMLInputElement | null>(null)
+const highRef = ref<HTMLInputElement | null>(null)
+
+function setThumb(which: 0 | 1, raw: number): [number, number] {
+  const [lo, hi] = pair.value
+  const gap = Math.max(0, props.minGap)
+  const next: [number, number] = which === 0 ? [Math.min(clamp(raw), hi - gap), hi] : [lo, Math.max(clamp(raw), lo + gap)]
+  // minGap 比範圍還大時，維持在範圍內
+  next[0] = clamp(next[0])
+  next[1] = clamp(next[1])
+  return next
+}
+
+function onRangeInput(which: 0 | 1, event: Event): void {
+  const input = event.target as HTMLInputElement
+  const next = setThumb(which, Number(input.value))
+  // 不讓原生把手越過另一個：把值拉回來
+  const own = next[which]
+  if (Number(input.value) !== own) input.value = String(own)
+  emit('update:modelValue', next)
+}
+
+/** 用這次的原生值算，不依賴父層是否已經把 v-model 傳回來 */
+function onRangeChange(which: 0 | 1, event: Event): void {
+  emit('change', setThumb(which, Number((event.target as HTMLInputElement).value)))
+}
+
+/** 點軌道（不是點在把手上）：移動比較近的把手到點擊位置 */
+function onTrackPointerdown(event: PointerEvent): void {
+  if (props.disabled || (event.target as HTMLElement).tagName === 'INPUT') return
+  const box = (event.currentTarget as HTMLElement).querySelector('.chpt-slider__track')?.getBoundingClientRect()
+  if (!box || box.width <= 18) return
+  const ratio = Math.min(1, Math.max(0, (event.clientX - box.left - 9) / (box.width - 18)))
+  const step = props.step > 0 ? props.step : 1
+  const raw = props.min + Math.round((ratio * (props.max - props.min)) / step) * step
+  const [lo, hi] = pair.value
+  const which: 0 | 1 = Math.abs(raw - lo) <= Math.abs(raw - hi) && !(raw > hi) ? 0 : 1
+  const next = setThumb(which, raw)
+  // 擋掉接著的 mousedown，否則焦點會被移到 body
+  event.preventDefault()
+  emit('update:modelValue', next)
+  emit('change', next)
+  ;(which === 0 ? lowRef : highRef).value?.focus()
+}
 
 function onInput(event: Event): void {
   emit('update:modelValue', Number((event.target as HTMLInputElement).value))
@@ -189,6 +337,45 @@ function onChange(event: Event): void {
 
 .chpt-slider__input:hover:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.1);
+}
+
+/* 區間：軌道與填色另外畫，兩個 input 透明疊上去，只有把手接收指標事件 */
+.chpt-slider__track {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 9999px;
+  background: rgb(var(--t-surface-muted));
+}
+.chpt-slider__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  background: rgb(var(--t-accent-solid));
+}
+.chpt-slider__track.is-disabled .chpt-slider__fill {
+  background: rgb(var(--t-stroke-medium));
+}
+.chpt-slider__input--range {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  margin: -12px 0 0;
+  height: 24px;
+  background: transparent;
+  pointer-events: none;
+}
+.chpt-slider__input--range:disabled {
+  background: transparent;
+}
+.chpt-slider__input--range::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+.chpt-slider__input--range::-moz-range-thumb {
+  pointer-events: auto;
 }
 
 /* 鍵盤焦點：焦點框畫在把手上 */

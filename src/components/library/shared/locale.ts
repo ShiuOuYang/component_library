@@ -733,6 +733,7 @@ export interface ChptLocale {
     serverError: string
   }
   splitter: { label: string }
+  slider: { rangeStart: string; rangeEnd: string; rangeSep: string }
   statistic: {
     up: (delta: string) => string
     down: (delta: string) => string
@@ -2568,6 +2569,7 @@ export const zhTW: ChptLocale = {
     serverError: '伺服器發生錯誤',
   },
   splitter: { label: '調整面板大小' },
+  slider: { rangeStart: '最小值', rangeEnd: '最大值', rangeSep: ' – ' },
   statistic: {
     up: (d) => `上升 ${d}`,
     down: (d) => `下降 ${d}`,
