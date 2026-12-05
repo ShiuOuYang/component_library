@@ -59,6 +59,10 @@
   貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
   填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
   外層群組以標籤命名。語系新增 `pinInput.cell`。
+- **ChptTable 行內編輯**：欄位設 `editable`（或依列決定的函式）後格子可直接修改。雙擊或聚焦時按 Enter / F2 開始，
+  Enter 或離開輸入框送出、Esc 取消並把焦點還給格子；`editor` 可選文字、數字、下拉（`editOptions`），`validate` 不通過時
+  留在編輯狀態並以 `aria-describedby` 顯示訊息。值有變才送 `cell-change({ item, key, value, oldValue, column, index })`，
+  表格不會自己改資料。`editTrigger: 'click'` 改成單擊開始。語系 `table` 群組新增 `editCell`、`invalidNumber`、`invalidValue`。
 - **ChptTimeRangePicker 時間區間**：班別、停機時段這類「從幾點到幾點」，v-model 是 `[開始, 結束]`。
   兩邊各是一個完整的 ChptTimePicker；不跨日時開始與結束互相限制，`allowOvernight` 允許夜班 22:00 – 06:00 這種跨午夜區間
   （標「隔日」、時長跨日計算）。外層以標籤命名成群組，時長以 aria-describedby 念出；放在 ChptFormItem 裡時標籤指向開始時間。
