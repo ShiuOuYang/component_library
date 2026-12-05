@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptFloatButton 懸浮按鈕**：固定在畫面角落的主要按鈕；給 `items` 時點開展開成一串快捷動作（speed dial），沒給就是一顆一般按鈕。
+  四個角落、展開方向、文字標籤、`fixed`／`absolute`、`v-model:open`；fixed 時自動避開手機安全區。
+  主按鈕是選單按鈕（`aria-haspopup="menu"`），方向鍵沿展開方向移動、Esc 收合回主按鈕、Tab 離開或點外面自動收合。
 - **ChptRelativeTime 相對時間**：「3 分鐘前」「2 小時後」「昨天」，會自己更新——全頁共用一個 30 秒的時鐘（`useNow`），分頁在背景時暫停。
   輸出 `<time datetime>`、滑過顯示完整日期時間；超過 `maxRelative`（預設 7 天）改顯示日期；「天」以日曆日計算。
   文字由 `Intl.RelativeTimeFormat` 依語系產生，語系新增 `relativeTime`。另匯出 `formatRelativeTime`、`relativeTimeParts`、`formatAbsoluteTime`、`useNow`。
