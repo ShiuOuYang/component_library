@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **ChptSplitButton 分割按鈕**：一個主動作加一顆箭頭展開其他動作（「儲存 ▾」→ 另存新檔、存成範本）。
+  兩顆都是真正的按鈕，顏色、尺寸、輪廓樣式與 ChptButton 一致；箭頭是 menu button，名稱預設「更多動作」（`menuLabel` 可改），
+  選單鍵盤操作沿用 ChptDropdown。`loading` 時兩顆都暫時不能按；`menuDisabled` 只停用箭頭。語系新增 `splitButton.more`。
+- **ChptDropdown `#trigger` 插槽多提供 `onKeydown`**：自訂觸發鈕綁上 `@keydown="onKeydown"` 後，
+  ↓ / ↑ / Enter / Space 會開啟選單並聚焦項目，與預設觸發鈕一致（原本自訂觸發鈕只能用滑鼠或 Enter 觸發 click 開啟，焦點留在觸發鈕）。
+
 - **ChptEditableText 行內文字編輯**：產線名稱、看板標題、備註不用開對話框就能改。文字本身是按鈕，點一下變輸入框；
   Enter 儲存、Esc 取消（不會連 Modal 一起關）、點到外面預設儲存（`blurAction` 可改成取消），另有 ✓ / ✕ 按鈕且 Tab 走得到。
   `required` / `validate` 不過時留在編輯並以 `aria-describedby` 顯示錯誤；值沒變不送 `change`；`multiline` 時 Ctrl / ⌘ + Enter 儲存；

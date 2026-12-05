@@ -299,6 +299,7 @@ export interface ChptLocale {
   }
   /** 公告跑馬燈 */
   marquee: { label: string; pause: string }
+  splitButton: { more: string }
   maskedInput: {
     format: (template: string) => string
     rejected: (kind: string) => string
@@ -2139,6 +2140,7 @@ export const zhTW: ChptLocale = {
     hint: '方向鍵沿著組織圖移動，Enter 選取，空白鍵展開或收合；拖曳平移，Ctrl + 滾輪或雙指縮放',
   },
   marquee: { label: '公告', pause: '暫停公告輪播' },
+  splitButton: { more: '更多動作' },
   maskedInput: {
     format: (template) => `格式：${template}`,
     rejected: (kind) => `這裡只能輸入${kind}`,

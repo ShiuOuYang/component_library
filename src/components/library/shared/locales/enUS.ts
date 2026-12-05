@@ -269,6 +269,7 @@ export const enUS: ChptLocale = {
     hint: 'Use arrow keys to move through the chart, Enter to select, Space to expand or collapse; drag to pan, Ctrl + wheel or pinch to zoom',
   },
   marquee: { label: 'Announcements', pause: 'Pause announcements' },
+  splitButton: { more: 'More actions' },
   maskedInput: {
     format: (template) => `Format: ${template}`,
     rejected: (kind) => `Only ${kind} allowed here`,
