@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptStatistic 數字滾動（`animate`）**：看板數字更新時從舊值滾到新值（`duration` 預設 800ms，先快後慢）。
+  螢幕閱讀器只讀最終值（滾動中的數字 `aria-hidden`、另放一份最終值）；系統設定減少動態效果時直接跳到新值；
+  沒給 `precision` 時用目標值的小數位數，滾動中不會出現一長串小數；連續更新從畫面上目前的值接著滾。預設關閉，既有用法不變。
 - **ChptCheckCard 選擇卡片**：選項需要說明時用卡片取代小圓點（選方案、選產線、選報表範本）。每張卡片裡是原生 radio / checkbox，
   單選方向鍵切換、多選 Tab + 空白鍵；名稱是標題，標籤與說明以 `aria-describedby` 補充；外層 `fieldset` + `legend`，
   在 ChptFormItem 裡沒給 `label` 時以 FormItem 標籤命名。`multiple` 可設 `max`，選滿時其他卡片暫時停用並顯示「最多 N 項，已選 M 項」。
