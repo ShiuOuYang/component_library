@@ -359,6 +359,7 @@ const navSections = [
           { label: '滑桿', code: 'ChptSlider', id: 'chpt-slider' },
           { label: '分段控制器', code: 'ChptSegmented', id: 'chpt-segmented' },
           { label: '核取方塊群組', code: 'ChptCheckbox', id: 'chpt-checkbox' },
+          { label: '選擇卡片', code: 'ChptCheckCard', id: 'chpt-check-card' },
           { label: '多行文字', code: 'ChptTextarea', id: 'chpt-textarea' },
         ],
       },
