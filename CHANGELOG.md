@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptLoading / v-loading 區塊載入遮罩**：卡片、圖表、表單重新讀取時蓋上半透明遮罩與 Spinner，舊內容留在底下。
+  外層 `aria-busy`；遮罩出現時內容 `inert`（點不到、Tab 進不去）；`delay` 讓快速的請求不閃遮罩；`#indicator` 可換成進度。
+  `v-loading="loading"` / `v-loading="{ loading, text, delay }"` 指令效果相同，不用多包一層元素，遮罩讀得到 ChptConfigProvider 的語系。
 - **ChptTimeRangePicker 時間區間**：班別、停機時段這類「從幾點到幾點」，v-model 是 `[開始, 結束]`。
   兩邊各是一個完整的 ChptTimePicker；不跨日時開始與結束互相限制，`allowOvernight` 允許夜班 22:00 – 06:00 這種跨午夜區間
   （標「隔日」、時長跨日計算）。外層以標籤命名成群組，時長以 aria-describedby 念出；放在 ChptFormItem 裡時標籤指向開始時間。

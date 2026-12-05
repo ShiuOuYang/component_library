@@ -277,6 +277,54 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptLoading / v-loading ============ -->
+    <section id="chpt-loading" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLoading / v-loading 區塊載入遮罩</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>卡片、圖表、表單重新讀取時，蓋上半透明遮罩，舊內容留在底下不閃白。
+          外層 <code>aria-busy</code>，遮罩出現時內容 <code>inert</code>（點不到、Tab 進不去）；<code>delay</code> 讓快速的請求不會閃一下遮罩。
+          不想多包一層元素時用 <code>v-loading</code> 指令。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLoading, vLoading } from '@/components/library'</code>
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <ChptButton size="sm" :disabled="blockLoading" @click="reloadBlock">重新讀取（1.5 秒）</ChptButton>
+          <ChptButton size="sm" is-outline @click="quickReload">快速請求（150ms，不出現遮罩）</ChptButton>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <ChptLoading :loading="blockLoading" :delay="200" text="讀取產線狀態" class="rounded-lg">
+            <div class="rounded-lg border border-stroke-light p-4 space-y-2">
+              <p class="font-semibold text-content-primary">SMT-01 產線</p>
+              <p class="text-sm text-content-secondary">今日產出 {{ blockCount }} pcs · 良率 98.7%</p>
+              <ChptButton size="sm" @click="blockCount += 10">手動 +10</ChptButton>
+            </div>
+          </ChptLoading>
+          <div v-loading="{ loading: blockLoading, delay: 200 }" class="rounded-lg border border-stroke-light p-4 space-y-2">
+            <p class="font-semibold text-content-primary">v-loading 指令</p>
+            <p class="text-sm text-content-secondary">同樣的效果，不用多包一層元素。</p>
+            <ChptButton size="sm" is-outline @click="blockCount += 1">+1</ChptButton>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="loadingSample" />
+        </div>
+
+        <ApiTable of="ChptLoading" title="Props" :rows="loadingProps" />
+        <ApiTable of="ChptLoading" title="Slots" :rows="loadingSlots" />
+        <ApiTable of="-" title="v-loading 的值" :rows="vLoadingRows" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>遮罩上的 Spinner 是 <code>role="status"</code>，名稱是 <code>text</code>（沒給時是語系的「載入中」）。
+          v-loading 會把元素原本的子元素設成 inert，載入中才加進去的子元素不會 —— 內容會在載入中變動時改用 ChptLoading。
+          元素是 <code>position: static</code> 時指令會改成 relative。整頁載入請用 ChptSkeleton 或 ChptSpinner。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptEmpty ============ -->
     <section id="chpt-empty" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -400,7 +448,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented } from '@/components/library'
+import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptLoading, vLoading } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { computed } from 'vue'
 
@@ -612,6 +660,47 @@ const spinnerProps = [
   { name: 'color', type: 'string', def: "'primary-500'", desc: '顏色 class（現以 currentColor 呈現）' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '是否全寬' },
   { name: 'center', type: 'boolean', def: 'false', desc: '文字置於圖示下方' },
+]
+
+// ---- ChptLoading / v-loading ----
+const blockLoading = ref(false)
+const blockCount = ref(1280)
+function reloadBlock() {
+  blockLoading.value = true
+  setTimeout(() => {
+    blockCount.value += 37
+    blockLoading.value = false
+  }, 1500)
+}
+function quickReload() {
+  blockLoading.value = true
+  setTimeout(() => (blockLoading.value = false), 150)
+}
+const loadingSample = `<!-- 元件：包住要遮的區塊 -->
+<ChptLoading :loading="loading" :delay="200" text="讀取產線狀態">
+  <LineCard :line="line" />
+</ChptLoading>
+
+<!-- 指令：不多包一層元素 -->
+<div v-loading="loading" class="card">…</div>
+<div v-loading="{ loading, text: '讀取中', delay: 200 }" class="card">…</div>
+
+// <script setup> 裡 import 就能用；全域註冊：app.directive('loading', vLoading)
+import { ChptLoading, vLoading } from '@/components/library'`
+const loadingProps = [
+  { name: 'loading', type: 'boolean', def: 'false', desc: '是否載入中（外層 aria-busy）' },
+  { name: 'text', type: 'string', def: "''", desc: '遮罩上的文字，也是 Spinner 的名稱（沒給時取語系「載入中」）' },
+  { name: 'delay', type: 'number', def: '0', desc: '載入超過幾毫秒才顯示遮罩（aria-busy 仍立即設定）' },
+  { name: 'blockInteraction', type: 'boolean', def: 'true', desc: '遮罩出現時內容 inert（點不到、Tab 進不去）' },
+  { name: 'size', type: 'number', def: '32', desc: 'Spinner 大小（px）' },
+]
+const loadingSlots = [
+  { name: 'default', params: '—', desc: '要遮的內容' },
+  { name: 'indicator', params: '—', desc: '取代預設的 Spinner（例如顯示進度）' },
+]
+const vLoadingRows = [
+  { name: 'boolean', desc: '是否載入中' },
+  { name: '{ loading, text?, delay? }', desc: '同 ChptLoading 的 loading / text / delay' },
 ]
 
 const emptyProps = [
