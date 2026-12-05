@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptHighlight 關鍵字標示**：把文字裡的關鍵字包成 `<mark>`（搜尋結果、表格篩選、日誌）。可給多個關鍵字（長的優先）、
+  `splitWords` 以空白拆開搜尋框的字串、預設不分大小寫；`wholeWord` 只在英數字邊界生效（SPC 不標 SPCX），中文不受影響；
+  `tone` 選顏色、`multicolor` 每個關鍵字不同色。切段邏輯匯出為純函式 `splitHighlight`、`countHighlight`、`matchesHighlight`，
+  可在表格欄位等地方自己渲染。
 - **ChptToolbar 響應式工具列**：表格上方的操作、看板頁首、編輯器工具列。寬度不夠時放不下的按鈕自動收進「更多」選單，
   手機上不擠成好幾行。照 WAI-ARIA toolbar：整排一個 Tab 停留點，← → 移動（略過停用、循環）、Home / End；「更多」也在輪替裡。
   支援 `iconOnly`（label 當名稱與提示）、`primary`、`danger`、`divided`；`overflow=false` 改成換行。語系新增 `toolbar`。

@@ -425,6 +425,7 @@ const navSections = [
           { label: '樹狀清單', code: 'ChptTree', id: 'chpt-tree' },
           { label: '圖片 / 看圖', code: 'ChptImage', id: 'chpt-image' },
           { label: '清單', code: 'ChptList', id: 'chpt-list' },
+          { label: '關鍵字標示', code: 'ChptHighlight', id: 'chpt-highlight' },
           { label: 'QR 碼', code: 'ChptQRCode', id: 'chpt-qrcode' },
           { label: '一維條碼', code: 'ChptBarcode', id: 'chpt-barcode' },
           { label: '批號追溯圖（範例）', code: 'ChptLotTrace', id: 'chpt-lot-trace' },
