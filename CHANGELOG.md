@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **ChptPinInput 驗證碼輸入**：簡訊驗證碼、設備 PIN、授權碼這類固定長度、一格一個字的輸入。打一個字跳下一格；
+  貼上或手機簡訊自動填入（`autocomplete="one-time-code"`）自動拆格；Backspace 在空格時回到前一格；只能從前往後填，值不會有洞；
+  填滿送 `complete`。`type` 數字 / 英數（轉大寫）、`mask` 密碼框、`groupSize` 分組。每格名稱「標籤 第 N 位，共 M 位」，
+  外層群組以標籤命名。語系新增 `pinInput.cell`。
+- **ChptLoading / v-loading 區塊載入遮罩**：卡片、圖表、表單重新讀取時蓋上半透明遮罩與 Spinner，舊內容留在底下。
+  外層 `aria-busy`；遮罩出現時內容 `inert`（點不到、Tab 進不去）；`delay` 讓快速的請求不閃遮罩；`#indicator` 可換成進度。
+  `v-loading="loading"` / `v-loading="{ loading, text, delay }"` 指令效果相同，不用多包一層元素，遮罩讀得到 ChptConfigProvider 的語系。
 - **ChptMarquee 公告跑馬燈**：產線看板、系統頂端的公告列。內容超出寬度時橫向無縫循環，放得下時不動；
   滑鼠移入、鍵盤聚焦時暫停，另有暫停鈕（`aria-pressed`）；`prefers-reduced-motion` 時改成可換行的靜態清單。
   公告是 `<ul>`，循環用的複本 `aria-hidden`；每則可有 `level` 色點與 `href` 連結，整條可設 `tone`。語系新增 `marquee`。

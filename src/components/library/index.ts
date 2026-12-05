@@ -47,6 +47,7 @@ export {
   ChptQueryBuilder,
   ChptSignaturePad,
   ChptNumpad,
+  ChptPinInput,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -67,6 +68,10 @@ export { GerberViewer, PcbLayout } from './viewer/index.js'
 export {
   ChptExcelEditor, ChptExcelExporter, ChptExcelUploader,
 } from './excel/index.js'
+
+// 區塊載入遮罩：元件與指令
+export { ChptLoading, vLoading } from './ui/index.js'
+export type { LoadingBinding, LoadingOptions } from './ui/index.js'
 
 // ===== shared =====
 export { useToast } from './shared/useToast'

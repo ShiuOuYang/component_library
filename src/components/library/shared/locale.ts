@@ -711,6 +711,8 @@ export interface ChptLocale {
   modalDock: { restore: string; close: string }
   notification: { label: string; close: (title: string) => string }
   pageSwitcher: { title: string; footerHint: string }
+  /** 驗證碼輸入：每一格的名稱 */
+  pinInput: { cell: (index: number, total: number) => string }
   popconfirm: { message: string }
   progress: { label: string }
   qrcode: {
@@ -2555,6 +2557,7 @@ export const zhTW: ChptLocale = {
   modalDock: { restore: '還原視窗', close: '關閉視窗' },
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
+  pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   popconfirm: { message: '確定要執行此操作嗎？' },
   progress: { label: '進度' },
   qrcode: {
