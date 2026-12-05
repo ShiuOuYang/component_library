@@ -44,6 +44,38 @@
       </p>
     </section>
 
+    <!-- ============ ChptMarquee ============ -->
+    <section id="chpt-marquee" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMarquee 公告跑馬燈</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>產線看板、系統頂端的公告列。內容超出寬度時橫向循環捲動，放得下時就靜靜擺著。
+          滑鼠移入或鍵盤聚焦到連結時暫停，右側暫停鈕可以一直停著；系統設定「減少動態效果」時不捲動，改成可換行的清單。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMarquee } from '@/components/library'</code>
+        </p>
+
+        <div class="space-y-3">
+          <ChptMarquee :items="marqueeItems" @item-click="(item) => (marqueeClicked = typeof item === 'string' ? item : item.text)" />
+          <ChptMarquee :items="['今日 18:00–19:00 MES 系統維護，請提前完成報工']" tone="warning" icon="build" label="系統維護公告" />
+          <p class="text-sm text-content-secondary">最近點的公告：{{ marqueeClicked || '—' }}</p>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="marqueeSample" />
+        </div>
+
+        <ApiTable of="ChptMarquee" title="Props" :rows="marqueeProps" />
+        <ApiTable of="ChptMarquee" title="Events" :rows="marqueeEvents" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>公告是 <code>&lt;ul&gt;</code> 清單，螢幕閱讀器照順序讀；循環用的複本 <code>aria-hidden</code>，不會重複念。
+          它不是 live region —— 會一直動的內容不該持續打斷使用者；緊急訊息請用 ChptAlert 或 useNotification。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptTag ============ -->
     <section id="chpt-tag" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -448,7 +480,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptLoading, vLoading } from '@/components/library'
+import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { computed } from 'vue'
 
@@ -610,6 +642,34 @@ const alertProps = [
 ]
 const alertEvents = [{ name: 'close', params: '(event: MouseEvent)', desc: '點擊關閉時觸發' }]
 const alertSlots = [{ name: 'default', params: '—', desc: '自訂訊息內容（取代 message）' }]
+
+// ---- ChptMarquee ----
+const marqueeClicked = ref('')
+const marqueeItems = [
+  { id: 1, text: 'SMT-02 今天 14:00–15:00 停線保養', level: 'warning' },
+  { id: 2, text: '新版回焊爐作業指導書已上線', href: '#chpt-marquee' },
+  { id: 3, text: 'IQC 抽驗發現 C-1206 批次異常，暫停使用', level: 'danger' },
+  { id: 4, text: '本週良率目標 99.2%，目前 99.4%', level: 'info' },
+]
+const marqueeSample = `<ChptMarquee :items="notices" @item-click="open" />
+
+// 字串或 { text, level?: 'info' | 'warning' | 'danger', href? }
+const notices = [
+  { id: 1, text: 'SMT-02 今天 14:00–15:00 停線保養', level: 'warning' },
+  { id: 2, text: '新版作業指導書已上線', href: '/wi/reflow' },
+  '本週良率目標 99.2%',
+]
+
+<!-- 整條換色調、換圖示 -->
+<ChptMarquee :items="['今日 18:00 MES 系統維護']" tone="warning" icon="build" label="系統維護公告" />`
+const marqueeProps = [
+  { name: 'items', type: '(string | MarqueeItem)[]', def: '[]', desc: "公告：字串或 { id?, text, level?: 'info' | 'warning' | 'danger', href? }" },
+  { name: 'speed', type: 'number', def: '60', desc: '捲動速度（px / 秒）' },
+  { name: 'label', type: 'string', def: "''", desc: '區塊名稱（預設取語系「公告」）' },
+  { name: 'icon', type: 'string', def: "'campaign'", desc: '左側圖示（Material Symbols）' },
+  { name: 'tone', type: "'neutral' | 'info' | 'warning' | 'danger'", def: "'neutral'", desc: '整條的色調' },
+]
+const marqueeEvents = [{ name: 'item-click', params: '(item, index)', desc: '點了公告連結' }]
 
 const tagProps = [
   { name: 'label', type: 'string', def: "''", desc: '標籤文字' },

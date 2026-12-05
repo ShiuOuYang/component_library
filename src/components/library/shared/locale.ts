@@ -297,6 +297,8 @@ export interface ChptLocale {
     nodeAria: (label: string, title: string, children: number) => string
     hint: string
   }
+  /** 公告跑馬燈 */
+  marquee: { label: string; pause: string }
   maskedInput: {
     format: (template: string) => string
     rejected: (kind: string) => string
@@ -2135,6 +2137,7 @@ export const zhTW: ChptLocale = {
     nodeAria: (label, title, children) => [label, title, children ? `直屬 ${children} 個` : ''].filter(Boolean).join('，'),
     hint: '方向鍵沿著組織圖移動，Enter 選取，空白鍵展開或收合；拖曳平移，Ctrl + 滾輪或雙指縮放',
   },
+  marquee: { label: '公告', pause: '暫停公告輪播' },
   maskedInput: {
     format: (template) => `格式：${template}`,
     rejected: (kind) => `這裡只能輸入${kind}`,

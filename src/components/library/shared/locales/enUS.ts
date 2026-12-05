@@ -268,6 +268,7 @@ export const enUS: ChptLocale = {
     nodeAria: (label, title, children) => [label, title, children ? `${children} direct ${Number(children) === 1 ? 'report' : 'reports'}` : ''].filter(Boolean).join(', '),
     hint: 'Use arrow keys to move through the chart, Enter to select, Space to expand or collapse; drag to pan, Ctrl + wheel or pinch to zoom',
   },
+  marquee: { label: 'Announcements', pause: 'Pause announcements' },
   maskedInput: {
     format: (template) => `Format: ${template}`,
     rejected: (kind) => `Only ${kind} allowed here`,

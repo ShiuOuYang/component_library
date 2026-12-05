@@ -28,8 +28,19 @@ function layout(w: VueWrapper, left = 0) {
   lis.forEach((li, i) => rects.set(li.element, R(left, i * 40, 300, 36)))
 }
 
-/** 等畫面更新與 TransitionGroup 的離開動畫（兩個影格） */
-const settle = () => new Promise((r) => setTimeout(r, 50))
+/**
+ * 等畫面更新與 TransitionGroup 的離開動畫。
+ * Vue 的離開動畫在 requestAnimationFrame 的第二個影格才移除元素；這裡等「真的影格」而不是固定毫秒數，
+ * 機器忙、影格變慢時（CI）也不會在元素還沒移除前就斷言。多等一格當緩衝。
+ */
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+const settle = async () => {
+  await nextTick()
+  await frame()
+  await frame()
+  await frame()
+  await nextTick()
+}
 
 function pointer(target: EventTarget, type: string, x: number, y: number, extra: Record<string, unknown> = {}) {
   const e = new Event(type, { bubbles: true, cancelable: true })
