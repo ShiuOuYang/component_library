@@ -58,6 +58,9 @@
 - **ChptStatistic 數字滾動（`animate`）**：看板數字更新時從舊值滾到新值（`duration` 預設 800ms，先快後慢）。
   螢幕閱讀器只讀最終值（滾動中的數字 `aria-hidden`、另放一份最終值）；系統設定減少動態效果時直接跳到新值；
   沒給 `precision` 時用目標值的小數位數，滾動中不會出現一長串小數；連續更新從畫面上目前的值接著滾。預設關閉，既有用法不變。
+- **ChptToolbar 響應式工具列**：表格上方的操作、看板頁首、編輯器工具列。寬度不夠時放不下的按鈕自動收進「更多」選單，
+  手機上不擠成好幾行。照 WAI-ARIA toolbar：整排一個 Tab 停留點，← → 移動（略過停用、循環）、Home / End；「更多」也在輪替裡。
+  支援 `iconOnly`（label 當名稱與提示）、`primary`、`danger`、`divided`；`overflow=false` 改成換行。語系新增 `toolbar`。
 - **ChptCheckCard 選擇卡片**：選項需要說明時用卡片取代小圓點（選方案、選產線、選報表範本）。每張卡片裡是原生 radio / checkbox，
   單選方向鍵切換、多選 Tab + 空白鍵；名稱是標題，標籤與說明以 `aria-describedby` 補充；外層 `fieldset` + `legend`，
   在 ChptFormItem 裡沒給 `label` 時以 FormItem 標籤命名。`multiple` 可設 `max`，選滿時其他卡片暫時停用並顯示「最多 N 項，已選 M 項」。
