@@ -27,32 +27,37 @@
       </section>
 
       <section id="custom" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">單日、二段式電價、自訂電費格式</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>tou</code> 可以換成自己的電價表：這裡用二段式（07:30 – 22:30 尖峰、其餘離峰），契約容量 1,000 kW，所以同一天沒有超約。
-          單日資料只有時間軸檢視。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <EnergyLoadChart :data="wednesday" :tou="twoPeriod" :contract-kw="1000" :cost-format="(v) => `NT$ ${Math.round(v).toLocaleString()}`" :height="260" title="週三（二段式電價）" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">單日、二段式電價、自訂電費格式</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>tou</code> 可以換成自己的電價表：這裡用二段式（07:30 – 22:30 尖峰、其餘離峰），契約容量 1,000 kW，所以同一天沒有超約。
+            單日資料只有時間軸檢視。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <EnergyLoadChart :data="wednesday" :tou="twoPeriod" :contract-kw="1000" :cost-format="(v) => `NT$ ${Math.round(v).toLocaleString()}`" :height="260" title="週三（二段式電價）" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="EnergyLoadChart" title="Props" :rows="props" />
-        <ApiTable of="EnergyLoadChart" title="Events" :rows="events" />
-        <ApiTable of="EnergyLoadChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="型別與計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>預設電價（DEFAULT_TOU）只是示意的三段式，費率與時段請換成實際適用的電價表；基本電費、功率因數調整與超約罰款不在計算範圍內。
-          時段依瀏覽器的本地時間判斷，資料的時間請帶時區（例如 ISO 字串加 <code>+08:00</code>）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="EnergyLoadChart" title="Props" :rows="props" />
+          <ApiTable of="EnergyLoadChart" title="Events" :rows="events" />
+          <ApiTable of="EnergyLoadChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="型別與計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>預設電價（DEFAULT_TOU）只是示意的三段式，費率與時段請換成實際適用的電價表；基本電費、功率因數調整與超約罰款不在計算範圍內。
+            時段依瀏覽器的本地時間判斷，資料的時間請帶時區（例如 ISO 字串加 <code>+08:00</code>）。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
 import { EnergyLoadChart } from '@/examples'

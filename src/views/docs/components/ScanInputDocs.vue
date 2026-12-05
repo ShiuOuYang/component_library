@@ -54,82 +54,91 @@
     </section>
 
     <section id="global" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">全頁接收</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <code>capture-global</code>：焦點不在任何輸入框時（操作員點了別的地方、或根本沒點輸入框就掃），掃描槍的輸入也收得到。
-        只攔「掃描槍速度」的按鍵 —— 人在頁面上按鍵、或焦點在其他輸入框時都不受影響。
-        <code>keep-focus</code> 則是點到空白處時自動聚焦回來。
-      </p>
-      <div class="flex flex-wrap items-start gap-4">
-        <div class="w-80">
-          <ChptScanInput label="棧板條碼" capture-global :autofocus="false" duplicate="allow" @scan="lastGlobal = $event.value" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">全頁接收</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <code>capture-global</code>：焦點不在任何輸入框時（操作員點了別的地方、或根本沒點輸入框就掃），掃描槍的輸入也收得到。
+          只攔「掃描槍速度」的按鍵 —— 人在頁面上按鍵、或焦點在其他輸入框時都不受影響。
+          <code>keep-focus</code> 則是點到空白處時自動聚焦回來。
+        </p>
+        <div class="flex flex-wrap items-start gap-4">
+          <div class="w-80">
+            <ChptScanInput label="棧板條碼" capture-global :autofocus="false" duplicate="allow" @scan="lastGlobal = $event.value" />
+          </div>
+          <div class="flex flex-col gap-2 pt-6">
+            <ChptButton size="sm" is-outline @click="simulateGlobal('PLT-20261119-07')">模擬：焦點不在輸入框時掃描</ChptButton>
+            <p class="text-xs text-content-secondary" aria-live="polite">最後收到：<span class="font-mono">{{ lastGlobal || '—' }}</span></p>
+          </div>
         </div>
-        <div class="flex flex-col gap-2 pt-6">
-          <ChptButton size="sm" is-outline @click="simulateGlobal('PLT-20261119-07')">模擬：焦點不在輸入框時掃描</ChptButton>
-          <p class="text-xs text-content-secondary" aria-live="polite">最後收到：<span class="font-mono">{{ lastGlobal || '—' }}</span></p>
-        </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="globalCode" />
+        <ChptCodeBlock class="mt-6" :code="globalCode" />
+      </DocLazy>
     </section>
 
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
-      <ul class="list-disc space-y-2 pl-5 text-sm text-content-secondary">
-        <li><strong>掃不進去、或只進來一半</strong>：多半是中文輸入法開著，掃描槍打的字被輸入法吃掉。元件偵測到組字時會提示「請切換為英數輸入」並送出 <code>ime-detected</code>。</li>
-        <li><strong>掃描槍帶前綴碼</strong>（例如 AIM 識別碼 <code>]C1</code>）：用 <code>transform</code> 去掉，例如 <code>(v) =&gt; v.replace(/^\]C1/, '')</code>。</li>
-        <li><strong>掃描槍以 Tab 結尾</strong>：<code>:submit-keys="['Enter', 'Tab']"</code>。Tab 只在有內容時攔下，空白時照常移動焦點。</li>
-        <li><strong>藍牙掃描槍比較慢</strong>：調高 <code>scan-speed</code>（例如 60）。</li>
-        <li><strong>手持裝置</strong>：<code>hide-keyboard</code> 不跳出螢幕鍵盤、<code>vibrate</code> 震動回饋；相機掃碼或 RFID 讀到的值用 ref 的 <code>submit(value)</code> 送入，走同樣的驗證與重複判斷。</li>
-      </ul>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
+        <ul class="list-disc space-y-2 pl-5 text-sm text-content-secondary">
+          <li><strong>掃不進去、或只進來一半</strong>：多半是中文輸入法開著，掃描槍打的字被輸入法吃掉。元件偵測到組字時會提示「請切換為英數輸入」並送出 <code>ime-detected</code>。</li>
+          <li><strong>掃描槍帶前綴碼</strong>（例如 AIM 識別碼 <code>]C1</code>）：用 <code>transform</code> 去掉，例如 <code>(v) =&gt; v.replace(/^\]C1/, '')</code>。</li>
+          <li><strong>掃描槍以 Tab 結尾</strong>：<code>:submit-keys="['Enter', 'Tab']"</code>。Tab 只在有內容時攔下，空白時照常移動焦點。</li>
+          <li><strong>藍牙掃描槍比較慢</strong>：調高 <code>scan-speed</code>（例如 60）。</li>
+          <li><strong>手持裝置</strong>：<code>hide-keyboard</code> 不跳出螢幕鍵盤、<code>vibrate</code> 震動回饋；相機掃碼或 RFID 讀到的值用 ref 的 <code>submit(value)</code> 送入，走同樣的驗證與重複判斷。</li>
+        </ul>
+      </DocLazy>
     </section>
 
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>平板、手機上沒有掃描槍時用鏡頭掃 —— 巡檢、盤點、領料。有掃描槍的工作站請用上面的 ChptScanInput（掃描槍其實是鍵盤，更快也更準）。
-        優先用瀏覽器內建的 BarcodeDetector（QR 與一維條碼都能讀）；沒有時退回 jsQR，只能讀 QR Code，畫面會提示。
-        同一個碼對著鏡頭時 2 秒內只算一次；掃到時嗶一聲、震動、畫面閃一下並念出內容。分頁切到背景時自動關閉相機。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCameraScanner } from '@/components/library'</code>
-      </p>
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div>
-          <ChptCameraScanner v-model:active="cameraOn" :width="360" @scan="onCameraScan" @error="(k) => (cameraError = k)" />
-          <div class="mt-3 flex flex-wrap items-center gap-3">
-            <ChptSwitch v-model="cameraOn" label="開啟相機" />
-            <ChptSwitch v-model="cameraContinuous" label="連續掃描" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>平板、手機上沒有掃描槍時用鏡頭掃 —— 巡檢、盤點、領料。有掃描槍的工作站請用上面的 ChptScanInput（掃描槍其實是鍵盤，更快也更準）。
+          優先用瀏覽器內建的 BarcodeDetector（QR 與一維條碼都能讀）；沒有時退回 jsQR，只能讀 QR Code，畫面會提示。
+          同一個碼對著鏡頭時 2 秒內只算一次；掃到時嗶一聲、震動、畫面閃一下並念出內容。分頁切到背景時自動關閉相機。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCameraScanner } from '@/components/library'</code>
+        </p>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div>
+            <ChptCameraScanner v-model:active="cameraOn" :width="360" @scan="onCameraScan" @error="(k) => (cameraError = k)" />
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <ChptSwitch v-model="cameraOn" label="開啟相機" />
+              <ChptSwitch v-model="cameraContinuous" label="連續掃描" />
+            </div>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-content-secondary mb-2">掃描紀錄</h3>
+            <p v-if="!cameraLog.length" class="text-sm text-content-tertiary">（還沒有）—— 可以拿手機打開下面的 QR Code 對著鏡頭</p>
+            <ol class="space-y-1 text-sm">
+              <li v-for="(r, i) in cameraLog" :key="i" class="flex gap-2"><span class="font-mono text-content-primary">{{ r.text }}</span><span class="text-content-tertiary">{{ r.format }}</span></li>
+            </ol>
           </div>
         </div>
-        <div>
-          <h3 class="text-sm font-semibold text-content-secondary mb-2">掃描紀錄</h3>
-          <p v-if="!cameraLog.length" class="text-sm text-content-tertiary">（還沒有）—— 可以拿手機打開下面的 QR Code 對著鏡頭</p>
-          <ol class="space-y-1 text-sm">
-            <li v-for="(r, i) in cameraLog" :key="i" class="flex gap-2"><span class="font-mono text-content-primary">{{ r.text }}</span><span class="text-content-tertiary">{{ r.format }}</span></li>
-          </ol>
+        <div class="mt-6">
+          <ChptCodeBlock :code="cameraSample" />
         </div>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="cameraSample" />
-      </div>
-      <ApiTable of="ChptCameraScanner" title="Props" :rows="cameraProps" />
-      <ApiTable of="ChptCameraScanner" title="Events" :rows="cameraEvents" />
-      <ApiTable of="ChptCameraScanner" title="方法（ref）" :rows="cameraMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>瀏覽器只允許 HTTPS（或 localhost）的網頁使用相機；使用者拒絕權限後，要到瀏覽器的網站設定重新允許，元件會顯示這段說明與重試鈕。
-      </p>
+        <ApiTable of="ChptCameraScanner" title="Props" :rows="cameraProps" />
+        <ApiTable of="ChptCameraScanner" title="Events" :rows="cameraEvents" />
+        <ApiTable of="ChptCameraScanner" title="方法（ref）" :rows="cameraMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>瀏覽器只允許 HTTPS（或 localhost）的網頁使用相機；使用者拒絕權限後，要到瀏覽器的網站設定重新允許，元件會顯示這段說明與重試鈕。
+        </p>
+      </DocLazy>
     </section>
 
     <section id="api" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-4">API</h2>
-      <ApiTable of="ChptScanInput" title="Props" :rows="props" />
-      <ApiTable of="ChptScanInput" title="Events" :rows="events" />
-      <ApiTable of="ChptScanInput" title="方法（ref）" :rows="methods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-4">API</h2>
+        <ApiTable of="ChptScanInput" title="Props" :rows="props" />
+        <ApiTable of="ChptScanInput" title="Events" :rows="events" />
+        <ApiTable of="ChptScanInput" title="方法（ref）" :rows="methods" />
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptButton, ChptCameraScanner, ChptCodeBlock, ChptScanInput, ChptSegmented, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

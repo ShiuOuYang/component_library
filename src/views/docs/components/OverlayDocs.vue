@@ -121,337 +121,354 @@
 
     <!-- ============ ChptDrawer ============ -->
     <section id="chpt-drawer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-bold text-content-primary">ChptDrawer 側滑抽屜</h2>
-        <div class="flex gap-2">
-          <ChptButton size="sm" is-outline @click="openDrawer('left')">左側</ChptButton>
-          <ChptButton size="sm" @click="openDrawer('right')">右側</ChptButton>
-        </div>
-      </div>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>從畫面四邊滑出、不需打斷主內容的操作面板／詳細表單；可設定方向、寬高、遮罩關閉。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDrawer } from '@/components/library'</code>
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>注意：</strong>抽屜是對話框（role=dialog、aria-modal）：焦點困在面板內、Escape 關閉、關閉後焦點回到觸發鈕。
-        開啟時聚焦內容裡第一個可操作的元素；要指定別的元素就在它上面加 <code>autofocus</code>。<code>size</code> 超過視窗時以視窗為上限。
-      </p>
-
-      <div class="mt-2">
-        <ChptCodeBlock :code="drawerSample" />
-      </div>
-
-      <ApiTable of="ChptDrawer" title="Props" :rows="drawerProps" />
-      <ApiTable of="ChptDrawer" title="Events" :rows="drawerEvents" />
-      <ApiTable of="ChptDrawer" title="Slots" :rows="drawerSlots" />
-
-      <ChptDrawer v-model="drawerOpen" title="詳細資訊" :placement="drawerPlacement" :size="380">
-        <div class="space-y-4">
-          <ChptInput v-model="drawerName" label="名稱" placeholder="請輸入" full-width />
-          <ChptProgress :model-value="62" status="primary" />
-          <p class="text-sm text-content-secondary">這是一個 {{ drawerPlacement === 'left' ? '左' : '右' }}側滑出的抽屜面板，常用於展示表單或詳細資料。</p>
-        </div>
-        <template #footer>
-          <div class="flex justify-end gap-2">
-            <ChptButton size="sm" is-outline @click="drawerOpen = false">取消</ChptButton>
-            <ChptButton size="sm" color="primary" @click="drawerOpen = false">確認</ChptButton>
+      <DocLazy>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-content-primary">ChptDrawer 側滑抽屜</h2>
+          <div class="flex gap-2">
+            <ChptButton size="sm" is-outline @click="openDrawer('left')">左側</ChptButton>
+            <ChptButton size="sm" @click="openDrawer('right')">右側</ChptButton>
           </div>
-        </template>
-      </ChptDrawer>
+        </div>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>從畫面四邊滑出、不需打斷主內容的操作面板／詳細表單；可設定方向、寬高、遮罩關閉。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDrawer } from '@/components/library'</code>
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>注意：</strong>抽屜是對話框（role=dialog、aria-modal）：焦點困在面板內、Escape 關閉、關閉後焦點回到觸發鈕。
+          開啟時聚焦內容裡第一個可操作的元素；要指定別的元素就在它上面加 <code>autofocus</code>。<code>size</code> 超過視窗時以視窗為上限。
+        </p>
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>placement</code> 支援 left / right / top / bottom；水平方向以 <code>size</code>
-        控寬度，垂直方向控高度。
-      </p>
+        <div class="mt-2">
+          <ChptCodeBlock :code="drawerSample" />
+        </div>
+
+        <ApiTable of="ChptDrawer" title="Props" :rows="drawerProps" />
+        <ApiTable of="ChptDrawer" title="Events" :rows="drawerEvents" />
+        <ApiTable of="ChptDrawer" title="Slots" :rows="drawerSlots" />
+
+        <ChptDrawer v-model="drawerOpen" title="詳細資訊" :placement="drawerPlacement" :size="380">
+          <div class="space-y-4">
+            <ChptInput v-model="drawerName" label="名稱" placeholder="請輸入" full-width />
+            <ChptProgress :model-value="62" status="primary" />
+            <p class="text-sm text-content-secondary">這是一個 {{ drawerPlacement === 'left' ? '左' : '右' }}側滑出的抽屜面板，常用於展示表單或詳細資料。</p>
+          </div>
+          <template #footer>
+            <div class="flex justify-end gap-2">
+              <ChptButton size="sm" is-outline @click="drawerOpen = false">取消</ChptButton>
+              <ChptButton size="sm" color="primary" @click="drawerOpen = false">確認</ChptButton>
+            </div>
+          </template>
+        </ChptDrawer>
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong><code>placement</code> 支援 left / right / top / bottom；水平方向以 <code>size</code>
+          控寬度，垂直方向控高度。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptPopconfirm ============ -->
     <section id="chpt-popconfirm" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPopconfirm 彈出確認</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>對高風險操作（刪除、發布、送出）在觸發元素旁彈出輕量確認，不需整頁跳轉或開 Modal。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPopconfirm } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPopconfirm 彈出確認</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>對高風險操作（刪除、發布、送出）在觸發元素旁彈出輕量確認，不需整頁跳轉或開 Modal。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPopconfirm } from '@/components/library'</code>
+        </p>
 
-      <div class="flex items-center gap-4 flex-wrap">
-        <ChptPopconfirm
-          message="確定要刪除這筆資料嗎？此操作無法復原。"
-          @confirm="onConfirmDelete"
-        >
-          <ChptButton size="sm" color="danger">刪除</ChptButton>
-        </ChptPopconfirm>
-        <ChptPopconfirm
-          message="確定要發布此內容嗎？"
-          color="success"
-          confirm-text="發布"
-          @confirm="onPublish"
-        >
-          <ChptButton size="sm" color="success">發布</ChptButton>
-        </ChptPopconfirm>
-        <ChptPopconfirm
-          message="要不要順便儲存草稿？"
-          color="warning"
-          confirm-text="儲存"
-          cancel-text="不要"
-          @cancel="onCancel"
-        >
-          <ChptButton size="sm" is-outline color="warning">存草稿</ChptButton>
-        </ChptPopconfirm>
-      </div>
+        <div class="flex items-center gap-4 flex-wrap">
+          <ChptPopconfirm
+            message="確定要刪除這筆資料嗎？此操作無法復原。"
+            @confirm="onConfirmDelete"
+          >
+            <ChptButton size="sm" color="danger">刪除</ChptButton>
+          </ChptPopconfirm>
+          <ChptPopconfirm
+            message="確定要發布此內容嗎？"
+            color="success"
+            confirm-text="發布"
+            @confirm="onPublish"
+          >
+            <ChptButton size="sm" color="success">發布</ChptButton>
+          </ChptPopconfirm>
+          <ChptPopconfirm
+            message="要不要順便儲存草稿？"
+            color="warning"
+            confirm-text="儲存"
+            cancel-text="不要"
+            @cancel="onCancel"
+          >
+            <ChptButton size="sm" is-outline color="warning">存草稿</ChptButton>
+          </ChptPopconfirm>
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="popconfirmSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="popconfirmSample" />
+        </div>
 
-      <ApiTable of="ChptPopconfirm" title="Props" :rows="popconfirmProps" />
-      <ApiTable of="ChptPopconfirm" title="Events" :rows="popconfirmEvents" />
-      <ApiTable of="ChptPopconfirm" title="Slots" :rows="popconfirmSlots" />
+        <ApiTable of="ChptPopconfirm" title="Props" :rows="popconfirmProps" />
+        <ApiTable of="ChptPopconfirm" title="Events" :rows="popconfirmEvents" />
+        <ApiTable of="ChptPopconfirm" title="Slots" :rows="popconfirmSlots" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>預設以 <code>color</code>（danger）上色確認按鈕；訊息可用 <code>#message</code> 插槽放自訂內容。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>預設以 <code>color</code>（danger）上色確認按鈕；訊息可用 <code>#message</code> 插槽放自訂內容。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptDropdown ============ -->
     <section id="chpt-dropdown" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDropdown 動作選單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>把一組「動作」收進一顆按鈕 —— 表格列的「更多」、工具列的「匯出 ▾」。
-        要選一個值請用 ChptSelect；要篩選請用 ChptFilter。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDropdown } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDropdown 動作選單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>把一組「動作」收進一顆按鈕 —— 表格列的「更多」、工具列的「匯出 ▾」。
+          要選一個值請用 ChptSelect；要篩選請用 ChptFilter。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDropdown } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-4 min-h-[5rem]">
-        <ChptDropdown label="匯出" icon="download" :items="exportItems" @select="onDropdownSelect" />
-        <ChptDropdown label="更多" :items="rowActions" placement="bottom-end" @select="onDropdownSelect" />
-        <ChptDropdown :items="rowActions" @select="onDropdownSelect">
-          <template #trigger="{ toggle, attrs }">
-            <button
-              type="button"
-              v-bind="attrs"
-              aria-label="列操作"
-              class="inline-flex items-center justify-center h-control-sm min-w-control-sm rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-              @click="toggle"
-            >⋯</button>
-          </template>
-        </ChptDropdown>
-        <span class="text-sm text-content-secondary">最後執行：<span class="font-mono">{{ lastAction || '—' }}</span></span>
-      </div>
+        <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-4 min-h-[5rem]">
+          <ChptDropdown label="匯出" icon="download" :items="exportItems" @select="onDropdownSelect" />
+          <ChptDropdown label="更多" :items="rowActions" placement="bottom-end" @select="onDropdownSelect" />
+          <ChptDropdown :items="rowActions" @select="onDropdownSelect">
+            <template #trigger="{ toggle, attrs }">
+              <button
+                type="button"
+                v-bind="attrs"
+                aria-label="列操作"
+                class="inline-flex items-center justify-center h-control-sm min-w-control-sm rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                @click="toggle"
+              >⋯</button>
+            </template>
+          </ChptDropdown>
+          <span class="text-sm text-content-secondary">最後執行：<span class="font-mono">{{ lastAction || '—' }}</span></span>
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="dropdownSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="dropdownSample" />
+        </div>
 
-      <ApiTable of="ChptDropdown" title="Props" :rows="dropdownProps" />
-      <ApiTable of="ChptDropdown" title="Events" :rows="dropdownEvents" />
-      <ApiTable of="ChptDropdown" title="Slots" :rows="dropdownSlots" />
+        <ApiTable of="ChptDropdown" title="Props" :rows="dropdownProps" />
+        <ApiTable of="ChptDropdown" title="Events" :rows="dropdownEvents" />
+        <ApiTable of="ChptDropdown" title="Slots" :rows="dropdownSlots" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>鍵盤行為照 WAI-ARIA menu button：Enter／↓ 開啟並聚焦第一項、↑ 聚焦最後一項、
-        打字跳到該字開頭的項目、Escape 關閉並把焦點還給觸發鈕。自訂觸發元素時務必 <code>v-bind="attrs"</code>，
-        否則螢幕閱讀器不知道它會開啟選單。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>鍵盤行為照 WAI-ARIA menu button：Enter／↓ 開啟並聚焦第一項、↑ 聚焦最後一項、
+          打字跳到該字開頭的項目、Escape 關閉並把焦點還給觸發鈕。自訂觸發元素時務必 <code>v-bind="attrs"</code>，
+          否則螢幕閱讀器不知道它會開啟選單。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptContextMenu ============ -->
     <section id="chpt-context-menu" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptContextMenu 右鍵選單</h2>
-      <p class="text-sm text-content-secondary mb-2">
-        <strong>使用時機：</strong>表格、樹、畫布上「對這一筆做什麼」的動作。包住目標區域，在上面按右鍵（或鍵盤 Shift+F10 / 選單鍵）就在旁邊打開選單；
-        <code>select</code> 事件會帶回點到的元素，從 <code>target.closest('tr')</code> 就知道是哪一列。項目格式與 ChptDropdown 相同，另外可以有子選單（children）與勾選項（checked）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptContextMenu } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptContextMenu :items="ctxItems" :before-open="ctxBeforeOpen" class="overflow-x-auto" @select="onCtxSelect">
-          <table class="w-full text-sm" data-demo="context-table">
-            <thead>
-              <tr class="text-left text-content-secondary">
-                <th scope="col" class="py-2 pr-4 font-medium">工單</th>
-                <th scope="col" class="py-2 pr-4 font-medium">料號</th>
-                <th scope="col" class="py-2 pr-4 font-medium text-right">數量</th>
-                <th scope="col" class="py-2 font-medium">狀態</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in ctxRows" :key="r.wo" :data-wo="r.wo" tabindex="0" class="border-t border-stroke-light text-content-primary focus:outline-none focus-visible:bg-surface-tertiary hover:bg-surface-tertiary">
-                <td class="py-2 pr-4 font-mono">{{ r.wo }}</td>
-                <td class="py-2 pr-4">{{ r.part }}</td>
-                <td class="py-2 pr-4 text-right tabular-nums">{{ r.qty.toLocaleString() }}</td>
-                <td class="py-2">{{ r.pinned ? '📌 ' : '' }}{{ r.status }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </ChptContextMenu>
-        <p class="mt-3 text-xs text-content-secondary" aria-live="polite">
-          在列上按右鍵（或聚焦一列後按 Shift+F10）。最近一次：<span class="font-mono">{{ ctxLog || '（尚未操作）' }}</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptContextMenu 右鍵選單</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>表格、樹、畫布上「對這一筆做什麼」的動作。包住目標區域，在上面按右鍵（或鍵盤 Shift+F10 / 選單鍵）就在旁邊打開選單；
+          <code>select</code> 事件會帶回點到的元素，從 <code>target.closest('tr')</code> 就知道是哪一列。項目格式與 ChptDropdown 相同，另外可以有子選單（children）與勾選項（checked）。
         </p>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="ctxSample" />
-      </div>
-      <ApiTable of="ChptContextMenu" title="Props" :rows="ctxProps" />
-      <ApiTable of="ChptContextMenu" title="Events" :rows="ctxEvents" />
-      <ApiTable of="ChptContextMenu" title="方法（ref）" :rows="ctxMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（觸控裝置沒有右鍵）。
-        鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素。
-      </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptContextMenu } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptContextMenu :items="ctxItems" :before-open="ctxBeforeOpen" class="overflow-x-auto" @select="onCtxSelect">
+            <table class="w-full text-sm" data-demo="context-table">
+              <thead>
+                <tr class="text-left text-content-secondary">
+                  <th scope="col" class="py-2 pr-4 font-medium">工單</th>
+                  <th scope="col" class="py-2 pr-4 font-medium">料號</th>
+                  <th scope="col" class="py-2 pr-4 font-medium text-right">數量</th>
+                  <th scope="col" class="py-2 font-medium">狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in ctxRows" :key="r.wo" :data-wo="r.wo" tabindex="0" class="border-t border-stroke-light text-content-primary focus:outline-none focus-visible:bg-surface-tertiary hover:bg-surface-tertiary">
+                  <td class="py-2 pr-4 font-mono">{{ r.wo }}</td>
+                  <td class="py-2 pr-4">{{ r.part }}</td>
+                  <td class="py-2 pr-4 text-right tabular-nums">{{ r.qty.toLocaleString() }}</td>
+                  <td class="py-2">{{ r.pinned ? '📌 ' : '' }}{{ r.status }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </ChptContextMenu>
+          <p class="mt-3 text-xs text-content-secondary" aria-live="polite">
+            在列上按右鍵（或聚焦一列後按 Shift+F10）。最近一次：<span class="font-mono">{{ ctxLog || '（尚未操作）' }}</span>
+          </p>
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="ctxSample" />
+        </div>
+        <ApiTable of="ChptContextMenu" title="Props" :rows="ctxProps" />
+        <ApiTable of="ChptContextMenu" title="Events" :rows="ctxEvents" />
+        <ApiTable of="ChptContextMenu" title="方法（ref）" :rows="ctxMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（觸控裝置沒有右鍵）。
+          鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptPopover ============ -->
     <section id="chpt-popover" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPopover 氣泡卡片</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>點（或滑過）一個元素時，在旁邊彈出一張可放任意內容的卡片 —— 欄位說明、使用者資訊、小表單。
-        只有一行文字用 ChptTooltip；固定「確定／取消」用 ChptPopconfirm；一組動作用 ChptDropdown。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPopover } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPopover 氣泡卡片</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>點（或滑過）一個元素時，在旁邊彈出一張可放任意內容的卡片 —— 欄位說明、使用者資訊、小表單。
+          只有一行文字用 ChptTooltip；固定「確定／取消」用 ChptPopconfirm；一組動作用 ChptDropdown。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPopover } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-4 min-h-[5rem] pb-40">
-        <ChptPopover title="良率計算方式" content="良率 = 良品數 ÷ 投入數。重工後判定為良品者計入良品，報廢品不計入投入。">
-          <ChptButton size="sm" is-outline>點我看說明</ChptButton>
-        </ChptPopover>
+        <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-4 min-h-[5rem] pb-40">
+          <ChptPopover title="良率計算方式" content="良率 = 良品數 ÷ 投入數。重工後判定為良品者計入良品，報廢品不計入投入。">
+            <ChptButton size="sm" is-outline>點我看說明</ChptButton>
+          </ChptPopover>
 
-        <ChptPopover trigger="hover" placement="bottom-start" aria-label="使用者資訊" width="16rem">
-          <button type="button" class="text-sm text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded">王小明</button>
-          <template #content>
-            <div class="flex items-center gap-3">
-              <span class="inline-flex size-10 items-center justify-center rounded-full bg-accent-subtle text-accent-on-subtle font-semibold">王</span>
-              <div class="text-sm">
-                <p class="font-medium text-content-primary">王小明</p>
-                <p class="text-content-tertiary">製程工程師 · SMT</p>
+          <ChptPopover trigger="hover" placement="bottom-start" aria-label="使用者資訊" width="16rem">
+            <button type="button" class="text-sm text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded">王小明</button>
+            <template #content>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex size-10 items-center justify-center rounded-full bg-accent-subtle text-accent-on-subtle font-semibold">王</span>
+                <div class="text-sm">
+                  <p class="font-medium text-content-primary">王小明</p>
+                  <p class="text-content-tertiary">製程工程師 · SMT</p>
+                </div>
               </div>
-            </div>
-          </template>
-        </ChptPopover>
+            </template>
+          </ChptPopover>
 
-        <ChptPopover v-model:open="noteOpen" title="新增備註" placement="bottom-start" width="18rem">
-          <ChptButton size="sm" icon="edit_note">備註</ChptButton>
-          <template #content="{ close }">
-            <ChptTextarea v-model="noteText" placeholder="輸入備註…" :rows="3" full-width />
-            <div class="mt-2 flex justify-end gap-2">
-              <ChptButton size="sm" is-outline @click="close">取消</ChptButton>
-              <ChptButton size="sm" color="primary" @click="saveNote(close)">儲存</ChptButton>
-            </div>
-          </template>
-        </ChptPopover>
-        <span class="text-sm text-content-secondary">已存備註：<span class="font-mono">{{ savedNote || '—' }}</span></span>
-      </div>
+          <ChptPopover v-model:open="noteOpen" title="新增備註" placement="bottom-start" width="18rem">
+            <ChptButton size="sm" icon="edit_note">備註</ChptButton>
+            <template #content="{ close }">
+              <ChptTextarea v-model="noteText" placeholder="輸入備註…" :rows="3" full-width />
+              <div class="mt-2 flex justify-end gap-2">
+                <ChptButton size="sm" is-outline @click="close">取消</ChptButton>
+                <ChptButton size="sm" color="primary" @click="saveNote(close)">儲存</ChptButton>
+              </div>
+            </template>
+          </ChptPopover>
+          <span class="text-sm text-content-secondary">已存備註：<span class="font-mono">{{ savedNote || '—' }}</span></span>
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="popoverSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="popoverSample" />
+        </div>
 
-      <ApiTable of="ChptPopover" title="Props" :rows="popoverProps" />
-      <ApiTable of="ChptPopover" title="Events" :rows="popoverEvents" />
-      <ApiTable of="ChptPopover" title="Slots" :rows="popoverSlots" />
+        <ApiTable of="ChptPopover" title="Props" :rows="popoverProps" />
+        <ApiTable of="ChptPopover" title="Events" :rows="popoverEvents" />
+        <ApiTable of="ChptPopover" title="Slots" :rows="popoverSlots" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>卡片是非模態 dialog，緊接在觸發元素後面（不 Teleport），Tab 從觸發鈕往下就會進到卡片裡。
-        Escape、點外面、焦點離開都會關閉；卡片內按鈕呼叫 <code>close()</code> 時焦點會回到觸發鈕。
-        hover 觸發同時支援鍵盤聚焦開啟 —— 只能滑鼠打開的內容，鍵盤使用者永遠看不到。
-        觸發元素的 aria-haspopup／aria-expanded 會自動補上。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>卡片是非模態 dialog，緊接在觸發元素後面（不 Teleport），Tab 從觸發鈕往下就會進到卡片裡。
+          Escape、點外面、焦點離開都會關閉；卡片內按鈕呼叫 <code>close()</code> 時焦點會回到觸發鈕。
+          hover 觸發同時支援鍵盤聚焦開啟 —— 只能滑鼠打開的內容，鍵盤使用者永遠看不到。
+          觸發元素的 aria-haspopup／aria-expanded 會自動補上。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ useConfirm ============ -->
     <section id="use-confirm" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">useConfirm 確認對話框</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>「確定要刪除嗎？」這種一次性的問題。用 <code>await confirm(...)</code> 拿到使用者的答案，
-        不必在每個頁面各放一個 ChptModal 再管 v-model。需要表單或複雜內容時仍用 ChptModal。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useConfirm, ChptConfirmHost } from '@/components/library'</code>
-        —— <code>&lt;ChptConfirmHost /&gt;</code> 在 App 放一次即可（與 ChptToast 相同）。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useConfirm 確認對話框</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>「確定要刪除嗎？」這種一次性的問題。用 <code>await confirm(...)</code> 拿到使用者的答案，
+          不必在每個頁面各放一個 ChptModal 再管 v-model。需要表單或複雜內容時仍用 ChptModal。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useConfirm, ChptConfirmHost } from '@/components/library'</code>
+          —— <code>&lt;ChptConfirmHost /&gt;</code> 在 App 放一次即可（與 ChptToast 相同）。
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-3">
-        <ChptButton size="sm" color="danger" @click="askDelete">刪除工單</ChptButton>
-        <ChptButton size="sm" color="danger" is-outline @click="askDangerous">刪除產線（需輸入名稱）</ChptButton>
-        <ChptButton size="sm" is-outline @click="askSubmit">送出審核</ChptButton>
-        <ChptButton size="sm" is-outline @click="showAlert">alert</ChptButton>
-        <span class="text-sm text-content-secondary">結果：<span class="font-mono">{{ confirmResult || '—' }}</span></span>
-      </div>
-      <ChptConfirmHost />
+        <div class="bg-surface-secondary rounded-lg p-4 flex flex-wrap items-center gap-3">
+          <ChptButton size="sm" color="danger" @click="askDelete">刪除工單</ChptButton>
+          <ChptButton size="sm" color="danger" is-outline @click="askDangerous">刪除產線（需輸入名稱）</ChptButton>
+          <ChptButton size="sm" is-outline @click="askSubmit">送出審核</ChptButton>
+          <ChptButton size="sm" is-outline @click="showAlert">alert</ChptButton>
+          <span class="text-sm text-content-secondary">結果：<span class="font-mono">{{ confirmResult || '—' }}</span></span>
+        </div>
+        <ChptConfirmHost />
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="confirmSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="confirmSample" />
+        </div>
 
-      <ApiTable of="-" title="confirm(options) / alert(options)" :rows="confirmOptions" />
+        <ApiTable of="-" title="confirm(options) / alert(options)" :rows="confirmOptions" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>對話框是 role="alertdialog"：焦點困在裡面、Escape 等於取消、關閉後焦點回到原本的按鈕。
-        type="danger" 時預設焦點在「取消」—— 誤按 Enter 不會直接刪掉。同時呼叫多次會依序排隊。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>對話框是 role="alertdialog"：焦點困在裡面、Escape 等於取消、關閉後焦點回到原本的按鈕。
+          type="danger" 時預設焦點在「取消」—— 誤按 Enter 不會直接刪掉。同時呼叫多次會依序排隊。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptModalDock ============ -->
     <section id="chpt-modaldock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptModalDock 視窗口袋列</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>與 ChptModal 的 <code>window</code> 模式搭配，顯示被最小化的視窗；通常每頁掛載一次即可。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptModalDock } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptModalDock 視窗口袋列</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>與 ChptModal 的 <code>window</code> 模式搭配，顯示被最小化的視窗；通常每頁掛載一次即可。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptModalDock } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 text-sm text-content-secondary">
-        先回到上方 <a href="#chpt-modal" class="text-accent hover:underline">ChptModal Window 模式</a>開啟任一視窗，
-        再點右上角「─」最小化，即可在右下角看到口袋列；點擊項目可還原視窗。
-      </div>
+        <div class="bg-surface-secondary rounded-lg p-4 text-sm text-content-secondary">
+          先回到上方 <a href="#chpt-modal" class="text-accent hover:underline">ChptModal Window 模式</a>開啟任一視窗，
+          再點右上角「─」最小化，即可在右下角看到口袋列；點擊項目可還原視窗。
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="dockSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="dockSample" />
+        </div>
 
-      <ApiTable of="ChptModalDock" title="Props" :rows="dockProps" />
+        <ApiTable of="ChptModalDock" title="Props" :rows="dockProps" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>ChptModalDock 透過 Teleport 固定於右下角，僅在有最小化視窗時顯示；透過全域
-        <code>useModalManager</code>（<code>restoreAll / closeAll</code>）可批次控制。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>ChptModalDock 透過 Teleport 固定於右下角，僅在有最小化視窗時顯示；透過全域
+          <code>useModalManager</code>（<code>restoreAll / closeAll</code>）可批次控制。
+        </p>
 
-      <!-- 口袋列（顯示被最小化的 window） -->
-      <ChptModalDock />
+        <!-- 口袋列（顯示被最小化的 window） -->
+        <ChptModalDock />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptTour ============ -->
     <section id="chpt-tour" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTour 功能導覽</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>新功能上線、第一次使用的頁面，一步一步指出畫面上的元素。
-        每一步指定 <code>target</code>（選擇器、元素或函式）；找不到目標的步驟自動置中。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-light p-4">
-        <div id="tour-search"><ChptInput model-value="" placeholder="搜尋工單" /></div>
-        <ChptButton id="tour-export" size="sm" is-outline>匯出 Excel</ChptButton>
-        <ChptButton id="tour-settings" size="sm" is-outline>欄位設定</ChptButton>
-        <ChptButton size="sm" color="primary" class="ml-auto" @click="tourOpen = true">開始導覽</ChptButton>
-      </div>
-      <ChptTour v-model:open="tourOpen" v-model:current="tourStep" :steps="tourSteps" @finish="tourDone = true" />
-      <p class="text-sm text-content-secondary mt-2">目前第 {{ tourStep + 1 }} 步{{ tourDone ? '（已完成過）' : '' }}</p>
-      <ChptCodeBlock class="mt-4" :code="tourSample" />
-      <ApiTable of="ChptTour" title="Props / Events" :rows="tourProps" />
-      <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>導覽是對話框（role=dialog、aria-modal）：焦點鎖在面板內、Esc 關閉、← → 切換步驟，
-        關閉後焦點回到按下「開始導覽」的按鈕。遮罩會擋住其他地方的點擊。</p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTour 功能導覽</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>新功能上線、第一次使用的頁面，一步一步指出畫面上的元素。
+          每一步指定 <code>target</code>（選擇器、元素或函式）；找不到目標的步驟自動置中。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-light p-4">
+          <div id="tour-search"><ChptInput model-value="" placeholder="搜尋工單" /></div>
+          <ChptButton id="tour-export" size="sm" is-outline>匯出 Excel</ChptButton>
+          <ChptButton id="tour-settings" size="sm" is-outline>欄位設定</ChptButton>
+          <ChptButton size="sm" color="primary" class="ml-auto" @click="tourOpen = true">開始導覽</ChptButton>
+        </div>
+        <ChptTour v-model:open="tourOpen" v-model:current="tourStep" :steps="tourSteps" @finish="tourDone = true" />
+        <p class="text-sm text-content-secondary mt-2">目前第 {{ tourStep + 1 }} 步{{ tourDone ? '（已完成過）' : '' }}</p>
+        <ChptCodeBlock class="mt-4" :code="tourSample" />
+        <ApiTable of="ChptTour" title="Props / Events" :rows="tourProps" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>導覽是對話框（role=dialog、aria-modal）：焦點鎖在面板內、Esc 關閉、← → 切換步驟，
+          關閉後焦點回到按下「開始導覽」的按鈕。遮罩會擋住其他地方的點擊。</p>
+      </DocLazy>
     </section>
 
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptModal, ChptModalDock, ChptDrawer, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptDropdown, ChptContextMenu, ChptPopover, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptTour } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'

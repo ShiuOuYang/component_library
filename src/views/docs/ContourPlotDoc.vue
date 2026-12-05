@@ -43,47 +43,52 @@
       </section>
 
       <section id="target" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">目標值與規格上下限：錫膏厚度</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          刮刀壓力與印刷速度對錫膏厚度（µm）的 3² 全因子實驗。厚度要在 110 ~ 130 µm、越接近 120 越好：
-          <code>goal="target"</code> 找最接近目標的組合，兩條虛線是規格上下限，斜線區域是規格外。這個曲面是鞍形，沒有單一的最大或最小值。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <ContourPlot
-            :data="paste"
-            x="pressure"
-            y="speed"
-            response="thickness"
-            x-label="刮刀壓力（kg）"
-            y-label="印刷速度（mm/s）"
-            goal="target"
-            :target="120"
-            :spec="{ lower: 110, upper: 130 }"
-            :levels="12"
-            title="錫膏厚度（µm）"
-            :value-format="(v) => `${v.toFixed(1)} µm`"
-            :height="380"
-            :auto-resize="true"
-          />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">目標值與規格上下限：錫膏厚度</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            刮刀壓力與印刷速度對錫膏厚度（µm）的 3² 全因子實驗。厚度要在 110 ~ 130 µm、越接近 120 越好：
+            <code>goal="target"</code> 找最接近目標的組合，兩條虛線是規格上下限，斜線區域是規格外。這個曲面是鞍形，沒有單一的最大或最小值。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <ContourPlot
+              :data="paste"
+              x="pressure"
+              y="speed"
+              response="thickness"
+              x-label="刮刀壓力（kg）"
+              y-label="印刷速度（mm/s）"
+              goal="target"
+              :target="120"
+              :spec="{ lower: 110, upper: 130 }"
+              :levels="12"
+              title="錫膏厚度（µm）"
+              :value-format="(v) => `${v.toFixed(1)} µm`"
+              :height="380"
+              :auto-resize="true"
+            />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ContourPlot" title="Props" :rows="contourProps" />
-        <ApiTable of="ContourPlot" title="Events" :rows="contourEvents" />
-        <ApiTable of="ContourPlot" title="方法（ref）" :rows="contourMethods" />
-        <ApiTable of="-" title="計算函式" :rows="contourFns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>二次模型需要每個因子至少三個水準（例如中心點或軸點）；只有兩個水準的 2² 設計估不出二次項，會自動退回「一次 + 交互作用」。
-          等高線只在實驗範圍內可信，駐點落在範圍外時只列出文字、不畫在圖上。計算時先把兩個因子編碼到 −1 ~ +1，避免原始單位造成數值問題。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ContourPlot" title="Props" :rows="contourProps" />
+          <ApiTable of="ContourPlot" title="Events" :rows="contourEvents" />
+          <ApiTable of="ContourPlot" title="方法（ref）" :rows="contourMethods" />
+          <ApiTable of="-" title="計算函式" :rows="contourFns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>二次模型需要每個因子至少三個水準（例如中心點或軸點）；只有兩個水準的 2² 設計估不出二次項，會自動退回「一次 + 交互作用」。
+            等高線只在實驗範圍內可信，駐點落在範圍外時只列出文字、不畫在圖上。計算時先把兩個因子編碼到 −1 ~ +1，避免原始單位造成數值問題。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, ChptSwitch, ContourPlot } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

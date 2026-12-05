@@ -37,79 +37,86 @@
       </section>
 
       <section id="summary" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">找出停最久的機台</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>sort-rows="downTime"</code> 把停機時間最多的排最上面（<code>"utilization"</code> 依稼動率由低到高）。
-          稼動率 = 運轉時間 ÷（有紀錄的時間 − <code>exclude-states</code>），預設不計入計畫保養；門檻見 <code>utilization-thresholds</code>，
-          低於門檻有 ✕ 與「偏低」文字，不只靠顏色。
-          一個像素裡只要有故障就畫成紅色（<code>priority</code> 高的狀態優先），全覽時 30 秒的停機也看得到。
-        </p>
-        <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
-          <label class="flex items-center gap-2">排序
-            <select v-model="sortRows" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
-              <option value="none">原順序</option>
-              <option value="downTime">停機時間多到少</option>
-              <option value="utilization">稼動率低到高</option>
-            </select>
-          </label>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <StateTimeline
-            :data="dayData"
-            :end-field="null"
-            :rows="dayRows"
-            :open-end-time="dayEnd"
-            :time-domain="[dayStart, dayEnd]"
-            :sort-rows="sortRows"
-            :show-legend="false"
-            :auto-resize="true"
-            @summary-change="(s) => (summary = s)"
-          />
-        </div>
-        <ul v-if="worst" class="mt-3 text-sm text-content-secondary">
-          <li>summary-change：停機最久的是 <strong class="text-content-primary">{{ worst.row }}</strong>，共 {{ Math.round(worst.downTime / 60000) }} 分鐘、{{ worst.downCount }} 次；
-            最長一次 {{ fmtTime(worst.longestDown.start) }}～{{ fmtTime(worst.longestDown.end) }}，MTTR {{ Math.round(worst.mttr / 60000) }} 分鐘</li>
-        </ul>
-        <ChptCodeBlock class="mt-4" :code="summaryCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">找出停最久的機台</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>sort-rows="downTime"</code> 把停機時間最多的排最上面（<code>"utilization"</code> 依稼動率由低到高）。
+            稼動率 = 運轉時間 ÷（有紀錄的時間 − <code>exclude-states</code>），預設不計入計畫保養；門檻見 <code>utilization-thresholds</code>，
+            低於門檻有 ✕ 與「偏低」文字，不只靠顏色。
+            一個像素裡只要有故障就畫成紅色（<code>priority</code> 高的狀態優先），全覽時 30 秒的停機也看得到。
+          </p>
+          <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
+            <label class="flex items-center gap-2">排序
+              <select v-model="sortRows" class="rounded border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary">
+                <option value="none">原順序</option>
+                <option value="downTime">停機時間多到少</option>
+                <option value="utilization">稼動率低到高</option>
+              </select>
+            </label>
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <StateTimeline
+              :data="dayData"
+              :end-field="null"
+              :rows="dayRows"
+              :open-end-time="dayEnd"
+              :time-domain="[dayStart, dayEnd]"
+              :sort-rows="sortRows"
+              :show-legend="false"
+              :auto-resize="true"
+              @summary-change="(s) => (summary = s)"
+            />
+          </div>
+          <ul v-if="worst" class="mt-3 text-sm text-content-secondary">
+            <li>summary-change：停機最久的是 <strong class="text-content-primary">{{ worst.row }}</strong>，共 {{ Math.round(worst.downTime / 60000) }} 分鐘、{{ worst.downCount }} 次；
+              最長一次 {{ fmtTime(worst.longestDown.start) }}～{{ fmtTime(worst.longestDown.end) }}，MTTR {{ Math.round(worst.mttr / 60000) }} 分鐘</li>
+          </ul>
+          <ChptCodeBlock class="mt-4" :code="summaryCode" />
+        </DocLazy>
       </section>
 
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料：30 台 × 7 天</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          {{ largeData.length.toLocaleString() }} 筆狀態紀錄。每列依像素合併後最多畫「寬度」個矩形，縮放時重新合併，資料再多也不卡。
-          統計用 <code>summary-scope="all"</code>：不論放大到哪裡，都是整週的稼動率。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <StateTimeline
-            :data="largeData"
-            row-field="eq"
-            state-field="status"
-            start-field="from"
-            end-field="to"
-            :states="largeStates"
-            :run-states="['RUN']"
-            :down-states="['ALARM', 'WAIT']"
-            :exclude-states="['PM']"
-            summary-scope="all"
-            :row-height="20"
-            title="AOI 檢測機 — 一週"
-            :auto-resize="true"
-          />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="largeCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料：30 台 × 7 天</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            {{ largeData.length.toLocaleString() }} 筆狀態紀錄。每列依像素合併後最多畫「寬度」個矩形，縮放時重新合併，資料再多也不卡。
+            統計用 <code>summary-scope="all"</code>：不論放大到哪裡，都是整週的稼動率。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <StateTimeline
+              :data="largeData"
+              row-field="eq"
+              state-field="status"
+              start-field="from"
+              end-field="to"
+              :states="largeStates"
+              :run-states="['RUN']"
+              :down-states="['ALARM', 'WAIT']"
+              :exclude-states="['PM']"
+              summary-scope="all"
+              :row-height="20"
+              title="AOI 檢測機 — 一週"
+              :auto-resize="true"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="largeCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
-        <ApiTable of="StateTimeline" title="Props" :rows="propsRows" />
-        <ApiTable of="StateTimeline" title="Events" :rows="eventRows" />
-        <ApiTable of="StateTimeline" title="Slots 與方法" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
+          <ApiTable of="StateTimeline" title="Props" :rows="propsRows" />
+          <ApiTable of="StateTimeline" title="Events" :rows="eventRows" />
+          <ApiTable of="StateTimeline" title="Slots 與方法" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
 import { ChptCodeBlock, StateTimeline } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

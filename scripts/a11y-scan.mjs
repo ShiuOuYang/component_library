@@ -59,6 +59,9 @@ try {
     for (const path of targets) {
       try {
         await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 30000 })
+        // 文件頁段落捲到附近才渲染（_DocLazy.vue），掃描前先全部渲染
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('chpt-docs:reveal', { detail: { all: true } })))
+        await page.waitForLoadState('networkidle')
         await page.waitForTimeout(300)
         await page.addScriptTag({ content: axeSource })
         const violations = await page.evaluate(

@@ -34,31 +34,36 @@
       </section>
 
       <section id="target" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">用目標值當界線</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          中位數只能看出「相對」好壞；用公司的目標值（MTBF ≥ 150 小時、MTTR ≤ 2 小時）當界線，就能看出哪些設備真的沒達標。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <ReliabilityQuadrantChart :events="events" start="2026-09-01T00:00:00Z" end="2026-12-01T00:00:00Z" :target-mtbf="150" :target-mttr="2" title="對照目標（MTBF 150 h、MTTR 2 h）" :height="320" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">用目標值當界線</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            中位數只能看出「相對」好壞；用公司的目標值（MTBF ≥ 150 小時、MTTR ≤ 2 小時）當界線，就能看出哪些設備真的沒達標。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <ReliabilityQuadrantChart :events="events" start="2026-09-01T00:00:00Z" end="2026-12-01T00:00:00Z" :target-mtbf="150" :target-mttr="2" title="對照目標（MTBF 150 h、MTTR 2 h）" :height="320" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ReliabilityQuadrantChart" title="Props" :rows="props" />
-        <ApiTable of="ReliabilityQuadrantChart" title="Events" :rows="events_" />
-        <ApiTable of="ReliabilityQuadrantChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>故障次數只算觀察期間內開始的故障；停機時間會裁到觀察期間內，重疊的紀錄合併計算。
-          沒有故障的設備無法算 MTBF，不畫在圖上（用 <code>equipments</code> 列出來）。故障次數很少時 MTBF 波動很大，請搭配故障次數一起看。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ReliabilityQuadrantChart" title="Props" :rows="props" />
+          <ApiTable of="ReliabilityQuadrantChart" title="Events" :rows="events_" />
+          <ApiTable of="ReliabilityQuadrantChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>故障次數只算觀察期間內開始的故障；停機時間會裁到觀察期間內，重疊的紀錄合併計算。
+            沒有故障的設備無法算 MTBF，不畫在圖上（用 <code>equipments</code> 列出來）。故障次數很少時 MTBF 波動很大，請搭配故障次數一起看。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ReliabilityQuadrantChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

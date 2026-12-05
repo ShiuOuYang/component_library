@@ -35,32 +35,37 @@
       </section>
 
       <section id="fixed" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">移不動的時候：固定工作與交期</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          熱處理爐的批次（<code>movable: false</code>）固定在原本的週，客戶急件有交期（<code>due</code>）不能往後移。
-          W02 超載的部分找不到地方放，建議只能消掉一部分，剩下的會明確標出來——這時候要加班或外包，而不是期待排程自己解決。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <CapacityLoadChart :items="heatItems" :periods="['W01', 'W02', 'W03', 'W04']" :capacity="{ 熱處理: 100 }" title="熱處理爐（小時）" readonly :height="240" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">移不動的時候：固定工作與交期</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            熱處理爐的批次（<code>movable: false</code>）固定在原本的週，客戶急件有交期（<code>due</code>）不能往後移。
+            W02 超載的部分找不到地方放，建議只能消掉一部分，剩下的會明確標出來——這時候要加班或外包，而不是期待排程自己解決。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <CapacityLoadChart :items="heatItems" :periods="['W01', 'W02', 'W03', 'W04']" :capacity="{ 熱處理: 100 }" title="熱處理爐（小時）" readonly :height="240" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="CapacityLoadChart" title="Props" :rows="clProps" />
-        <ApiTable of="CapacityLoadChart" title="Events" :rows="clEvents" />
-        <ApiTable of="CapacityLoadChart" title="方法（ref）" :rows="clMethods" />
-        <ApiTable of="-" title="LoadItem 與計算函式" :rows="clFns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>建議是簡單的貪婪法（依期間順序、優先序低和時數小的先移、工作不拆開），目的是快速看出「有沒有地方放」，
-          不是完整的排程最佳化；前後工序的先後關係、換線時間都沒有考慮。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="CapacityLoadChart" title="Props" :rows="clProps" />
+          <ApiTable of="CapacityLoadChart" title="Events" :rows="clEvents" />
+          <ApiTable of="CapacityLoadChart" title="方法（ref）" :rows="clMethods" />
+          <ApiTable of="-" title="LoadItem 與計算函式" :rows="clFns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>建議是簡單的貪婪法（依期間順序、優先序低和時數小的先移、工作不拆開），目的是快速看出「有沒有地方放」，
+            不是完整的排程最佳化；前後工序的先後關係、換線時間都沒有考慮。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
 import { CapacityLoadChart } from '@/examples'

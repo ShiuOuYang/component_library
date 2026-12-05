@@ -72,35 +72,40 @@
 
       <!-- 大量資料 -->
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">5 萬個點</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          資料點畫在 Canvas 上，數萬點也能順暢縮放；滑鼠提示用座標命中測試，仍可指到每一筆。
-          資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 560px">
-          <StatusScatterMap
-            :data="waferPoints"
-            :auto-resize="true"
-            :show-counts="true"
-            :point-radius="1.5"
-            x-axis-label="X (µm)"
-            y-axis-label="Y (µm)"
-            :margin="{ top: 40, right: 32, bottom: 56, left: 80 }"
-          />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">5 萬個點</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            資料點畫在 Canvas 上，數萬點也能順暢縮放；滑鼠提示用座標命中測試，仍可指到每一筆。
+            資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 560px">
+            <StatusScatterMap
+              :data="waferPoints"
+              :auto-resize="true"
+              :show-counts="true"
+              :point-radius="1.5"
+              x-axis-label="X (µm)"
+              y-axis-label="Y (µm)"
+              :margin="{ top: 40, right: 32, bottom: 56, left: 80 }"
+            />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="StatusScatterMap" title="Props" :rows="propsRows" />
-        <ApiTable of="StatusScatterMap" title="Events" :rows="eventRows" />
-        <ApiTable of="StatusScatterMap" title="Slots" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="StatusScatterMap" title="Props" :rows="propsRows" />
+          <ApiTable of="StatusScatterMap" title="Events" :rows="eventRows" />
+          <ApiTable of="StatusScatterMap" title="Slots" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref, shallowRef } from 'vue'
 import { StatusScatterMap } from '@/components/library/charts'
 import { ChptCodeBlock } from '@/components/library'

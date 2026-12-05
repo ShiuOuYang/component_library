@@ -84,715 +84,752 @@
 
     <!-- ============ ChptFormList ============ -->
     <section id="chpt-form-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFormList 動態列</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>一筆單據裡有好幾列要輸入 —— 檢驗單的多筆量測值、工單的多個料號、出貨單的多個箱號。
-        綁定一個陣列，每一列的內容由插槽決定；插槽的 <code>path('value')</code> 給出這一列欄位的路徑，
-        放在 <code>ChptFormItem</code> 的 <code>prop</code> 上。規則在 ChptForm 寫一次 <code>'measures.*.value'</code>（數字索引換成 *）就套用到每一列。
-        新增後自動聚焦到新的一列；<code>min</code> / <code>max</code> 限制列數；<code>sortable</code> 可上下移動。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptForm ref="inspectRef" :model="inspection" :rules="inspectRules" label-position="top">
-          <ChptFormItem prop="lot" label="批號" class="max-w-xs">
-            <ChptInput v-model="inspection.lot" placeholder="例如 LOT-2611-07" />
-          </ChptFormItem>
-          <ChptFormList
-            v-model="inspection.measures"
-            prop="measures"
-            label="量測值（mm）"
-            :create-item="() => ({ point: '', value: null })"
-            :min="1"
-            :max="8"
-            sortable
-          >
-            <template #default="{ path, index }">
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ChptFormItem :prop="path('point')" label="量測點">
-                  <ChptInput v-model="inspection.measures[index].point" placeholder="例如 孔徑 A" />
-                </ChptFormItem>
-                <ChptFormItem :prop="path('value')" label="量測值">
-                  <ChptInputNumber v-model="inspection.measures[index].value" :step="0.01" :precision="2" />
-                </ChptFormItem>
-              </div>
-            </template>
-          </ChptFormList>
-          <div class="mt-4 flex gap-2">
-            <ChptButton color="primary" @click="submitInspection">送出</ChptButton>
-            <ChptButton is-outline @click="inspectRef?.reset()">重設</ChptButton>
-          </div>
-        </ChptForm>
-        <p class="mt-3 text-sm text-content-secondary" aria-live="polite">{{ inspectResult }}</p>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="formListSample" />
-      </div>
-      <ApiTable of="ChptFormList" title="Props" :rows="formListProps" />
-      <ApiTable of="ChptFormList" title="Events" :rows="formListEvents" />
-      <ApiTable of="ChptFormList" title="Slots" :rows="formListSlots" />
-      <ApiTable of="ChptFormList" title="方法（ref）" :rows="formListMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFormList 動態列</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>一筆單據裡有好幾列要輸入 —— 檢驗單的多筆量測值、工單的多個料號、出貨單的多個箱號。
+          綁定一個陣列，每一列的內容由插槽決定；插槽的 <code>path('value')</code> 給出這一列欄位的路徑，
+          放在 <code>ChptFormItem</code> 的 <code>prop</code> 上。規則在 ChptForm 寫一次 <code>'measures.*.value'</code>（數字索引換成 *）就套用到每一列。
+          新增後自動聚焦到新的一列；<code>min</code> / <code>max</code> 限制列數；<code>sortable</code> 可上下移動。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptForm ref="inspectRef" :model="inspection" :rules="inspectRules" label-position="top">
+            <ChptFormItem prop="lot" label="批號" class="max-w-xs">
+              <ChptInput v-model="inspection.lot" placeholder="例如 LOT-2611-07" />
+            </ChptFormItem>
+            <ChptFormList
+              v-model="inspection.measures"
+              prop="measures"
+              label="量測值（mm）"
+              :create-item="() => ({ point: '', value: null })"
+              :min="1"
+              :max="8"
+              sortable
+            >
+              <template #default="{ path, index }">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <ChptFormItem :prop="path('point')" label="量測點">
+                    <ChptInput v-model="inspection.measures[index].point" placeholder="例如 孔徑 A" />
+                  </ChptFormItem>
+                  <ChptFormItem :prop="path('value')" label="量測值">
+                    <ChptInputNumber v-model="inspection.measures[index].value" :step="0.01" :precision="2" />
+                  </ChptFormItem>
+                </div>
+              </template>
+            </ChptFormList>
+            <div class="mt-4 flex gap-2">
+              <ChptButton color="primary" @click="submitInspection">送出</ChptButton>
+              <ChptButton is-outline @click="inspectRef?.reset()">重設</ChptButton>
+            </div>
+          </ChptForm>
+          <p class="mt-3 text-sm text-content-secondary" aria-live="polite">{{ inspectResult }}</p>
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="formListSample" />
+        </div>
+        <ApiTable of="ChptFormList" title="Props" :rows="formListProps" />
+        <ApiTable of="ChptFormList" title="Events" :rows="formListEvents" />
+        <ApiTable of="ChptFormList" title="Slots" :rows="formListSlots" />
+        <ApiTable of="ChptFormList" title="方法（ref）" :rows="formListMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptStepForm ============ -->
     <section id="chpt-step-form" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStepForm 分步表單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>欄位很多、可以自然分段的表單（新增供應商、開立工單、申請單）。每一步放在 <code>#step-&lt;key&gt;</code> 插槽裡，
-        用一般的 <code>ChptFormItem</code>；<code>steps[].fields</code> 列出這一步要驗證的欄位，「下一步」只驗證這些，最後「送出」驗證全部 ——
-        若前面的步驟有錯，會自動跳回那一步並聚焦錯誤欄位。在輸入框按 Enter 是下一步，不會直接送出。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStepForm, ChptFormItem } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 sm:p-6 border border-stroke-light">
-        <ChptStepForm v-model:step="vendorStep" :model="vendor" :rules="vendorRules" :steps="vendorSteps" :submitting="vendorSaving" submit-text="建立供應商" @submit="saveVendor">
-          <template #step-basic>
-            <ChptFormItem prop="name" label="公司名稱" required><ChptInput v-model="vendor.name" placeholder="例如 宏達精密" /></ChptFormItem>
-            <ChptFormItem prop="taxId" label="統一編號" required hint="8 位數字"><ChptInput v-model="vendor.taxId" placeholder="12345678" /></ChptFormItem>
-            <ChptFormItem prop="category" label="類別" required>
-              <ChptSelect v-model="vendor.category" :options="['電子料', '機構件', '包材', '外包加工']" placeholder="選擇類別" />
-            </ChptFormItem>
-          </template>
-          <template #step-contact>
-            <ChptFormItem prop="contact" label="聯絡人" required><ChptInput v-model="vendor.contact" /></ChptFormItem>
-            <ChptFormItem prop="email" label="Email" required><ChptInput v-model="vendor.email" type="email" placeholder="name@example.com" /></ChptFormItem>
-            <ChptFormItem prop="note" label="備註"><ChptTextarea v-model="vendor.note" :rows="2" /></ChptFormItem>
-          </template>
-          <template #step-confirm>
-            <dl class="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt class="text-content-secondary">公司名稱</dt><dd class="text-content-primary">{{ vendor.name || '—' }}</dd>
-              <dt class="text-content-secondary">統一編號</dt><dd class="text-content-primary font-mono">{{ vendor.taxId || '—' }}</dd>
-              <dt class="text-content-secondary">類別</dt><dd class="text-content-primary">{{ vendor.category || '—' }}</dd>
-              <dt class="text-content-secondary">聯絡人</dt><dd class="text-content-primary">{{ vendor.contact || '—' }}（{{ vendor.email || '—' }}）</dd>
-            </dl>
-          </template>
-        </ChptStepForm>
-        <p class="mt-3 text-xs text-content-secondary" aria-live="polite">{{ vendorLog || '填完三步後送出；可以先按「下一步」看看驗證。' }}</p>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="stepFormSample" />
-      </div>
-      <ApiTable of="ChptStepForm" title="Props" :rows="stepFormProps" />
-      <ApiTable of="ChptStepForm" title="Events" :rows="stepFormEvents" />
-      <ApiTable of="ChptStepForm" title="Slots" :rows="stepFormSlots" />
-      <ApiTable of="ChptStepForm" title="方法（ref）" :rows="stepFormMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>每一步都留在 DOM（只是隱藏），所以欄位值與錯誤狀態會保留、最後能一次驗證全部。沒有列在 <code>fields</code> 的欄位，
-        只會在最後送出時才驗證。步驟太多（超過 5 步）時，先想想能不能合併，或改成分頁的一般表單。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStepForm 分步表單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>欄位很多、可以自然分段的表單（新增供應商、開立工單、申請單）。每一步放在 <code>#step-&lt;key&gt;</code> 插槽裡，
+          用一般的 <code>ChptFormItem</code>；<code>steps[].fields</code> 列出這一步要驗證的欄位，「下一步」只驗證這些，最後「送出」驗證全部 ——
+          若前面的步驟有錯，會自動跳回那一步並聚焦錯誤欄位。在輸入框按 Enter 是下一步，不會直接送出。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStepForm, ChptFormItem } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 sm:p-6 border border-stroke-light">
+          <ChptStepForm v-model:step="vendorStep" :model="vendor" :rules="vendorRules" :steps="vendorSteps" :submitting="vendorSaving" submit-text="建立供應商" @submit="saveVendor">
+            <template #step-basic>
+              <ChptFormItem prop="name" label="公司名稱" required><ChptInput v-model="vendor.name" placeholder="例如 宏達精密" /></ChptFormItem>
+              <ChptFormItem prop="taxId" label="統一編號" required hint="8 位數字"><ChptInput v-model="vendor.taxId" placeholder="12345678" /></ChptFormItem>
+              <ChptFormItem prop="category" label="類別" required>
+                <ChptSelect v-model="vendor.category" :options="['電子料', '機構件', '包材', '外包加工']" placeholder="選擇類別" />
+              </ChptFormItem>
+            </template>
+            <template #step-contact>
+              <ChptFormItem prop="contact" label="聯絡人" required><ChptInput v-model="vendor.contact" /></ChptFormItem>
+              <ChptFormItem prop="email" label="Email" required><ChptInput v-model="vendor.email" type="email" placeholder="name@example.com" /></ChptFormItem>
+              <ChptFormItem prop="note" label="備註"><ChptTextarea v-model="vendor.note" :rows="2" /></ChptFormItem>
+            </template>
+            <template #step-confirm>
+              <dl class="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt class="text-content-secondary">公司名稱</dt><dd class="text-content-primary">{{ vendor.name || '—' }}</dd>
+                <dt class="text-content-secondary">統一編號</dt><dd class="text-content-primary font-mono">{{ vendor.taxId || '—' }}</dd>
+                <dt class="text-content-secondary">類別</dt><dd class="text-content-primary">{{ vendor.category || '—' }}</dd>
+                <dt class="text-content-secondary">聯絡人</dt><dd class="text-content-primary">{{ vendor.contact || '—' }}（{{ vendor.email || '—' }}）</dd>
+              </dl>
+            </template>
+          </ChptStepForm>
+          <p class="mt-3 text-xs text-content-secondary" aria-live="polite">{{ vendorLog || '填完三步後送出；可以先按「下一步」看看驗證。' }}</p>
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="stepFormSample" />
+        </div>
+        <ApiTable of="ChptStepForm" title="Props" :rows="stepFormProps" />
+        <ApiTable of="ChptStepForm" title="Events" :rows="stepFormEvents" />
+        <ApiTable of="ChptStepForm" title="Slots" :rows="stepFormSlots" />
+        <ApiTable of="ChptStepForm" title="方法（ref）" :rows="stepFormMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>每一步都留在 DOM（只是隱藏），所以欄位值與錯誤狀態會保留、最後能一次驗證全部。沒有列在 <code>fields</code> 的欄位，
+          只會在最後送出時才驗證。步驟太多（超過 5 步）時，先想想能不能合併，或改成分頁的一般表單。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSchemaForm ============ -->
     <section id="chpt-schema-form" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSchemaForm 依設定檔產生表單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>欄位由後端或系統設定決定（不同產品的檢驗項目、不同站別的報工欄位），
-        或欄位很多但都很單純的維護畫面。用一個 <code>fields</code> 陣列描述每個欄位的種類、標籤、規則、版面與顯示條件，
-        底下仍是 ChptForm + ChptFormItem，驗證、錯誤聚焦與無障礙行為都一樣。
-        特殊欄位用 <code>#field-{prop}</code> 插槽自己畫，或在設定裡給 <code>component</code>。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex items-center gap-3 text-sm text-content-secondary">
-          <span aria-hidden="true">每列欄位數</span>
-          <ChptSegmented v-model="schemaColumns" :options="[{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }]" aria-label="每列欄位數" size="xs" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSchemaForm 依設定檔產生表單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>欄位由後端或系統設定決定（不同產品的檢驗項目、不同站別的報工欄位），
+          或欄位很多但都很單純的維護畫面。用一個 <code>fields</code> 陣列描述每個欄位的種類、標籤、規則、版面與顯示條件，
+          底下仍是 ChptForm + ChptFormItem，驗證、錯誤聚焦與無障礙行為都一樣。
+          特殊欄位用 <code>#field-{prop}</code> 插槽自己畫，或在設定裡給 <code>component</code>。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex items-center gap-3 text-sm text-content-secondary">
+            <span aria-hidden="true">每列欄位數</span>
+            <ChptSegmented v-model="schemaColumns" :options="[{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }]" aria-label="每列欄位數" size="xs" />
+          </div>
+          <ChptSchemaForm
+            :model="abnormal"
+            :fields="abnormalFields"
+            :columns="schemaColumns"
+            clear-hidden
+            @submit="onAbnormalSubmit"
+          >
+            <template #field-lot="{ value, setValue, disabled }">
+              <ChptInput :model-value="value" :disabled="disabled" placeholder="掃描或輸入批號" full-width @update:model-value="(v) => setValue(String(v).toUpperCase())" />
+            </template>
+          </ChptSchemaForm>
+          <pre v-if="abnormalResult" class="mt-3 overflow-x-auto rounded bg-surface-tertiary p-3 text-xs text-content-secondary">{{ abnormalResult }}</pre>
         </div>
-        <ChptSchemaForm
-          :model="abnormal"
-          :fields="abnormalFields"
-          :columns="schemaColumns"
-          clear-hidden
-          @submit="onAbnormalSubmit"
-        >
-          <template #field-lot="{ value, setValue, disabled }">
-            <ChptInput :model-value="value" :disabled="disabled" placeholder="掃描或輸入批號" full-width @update:model-value="(v) => setValue(String(v).toUpperCase())" />
-          </template>
-        </ChptSchemaForm>
-        <pre v-if="abnormalResult" class="mt-3 overflow-x-auto rounded bg-surface-tertiary p-3 text-xs text-content-secondary">{{ abnormalResult }}</pre>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="schemaFormSample" />
-      </div>
-      <ApiTable of="ChptSchemaForm" title="Props" :rows="schemaFormProps" />
-      <ApiTable of="-" title="欄位設定（SchemaFormField）" :rows="schemaFieldRows" />
-      <ApiTable of="ChptSchemaForm" title="Events" :rows="schemaFormEvents" />
-      <ApiTable of="ChptSchemaForm" title="Slots" :rows="schemaFormSlots" />
-      <ApiTable of="ChptSchemaForm" title="方法（ref）" :rows="schemaFormMethods" />
+        <div class="mt-6">
+          <ChptCodeBlock :code="schemaFormSample" />
+        </div>
+        <ApiTable of="ChptSchemaForm" title="Props" :rows="schemaFormProps" />
+        <ApiTable of="-" title="欄位設定（SchemaFormField）" :rows="schemaFieldRows" />
+        <ApiTable of="ChptSchemaForm" title="Events" :rows="schemaFormEvents" />
+        <ApiTable of="ChptSchemaForm" title="Slots" :rows="schemaFormSlots" />
+        <ApiTable of="ChptSchemaForm" title="方法（ref）" :rows="schemaFormMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptRichTextEditor ============ -->
     <section id="chpt-rich-text" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRichTextEditor 富文字編輯器</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>異常描述、改善報告、公告這類需要粗體、清單、連結的長文字（基於 Tiptap）。v-model 是 HTML 字串，清空時是空字串，
-        放在 ChptFormItem 裡就能用一般的 <code>required</code> 規則。工具列可自訂；工具列裡左右方向鍵移動、Tab 跳進編輯區。
-        連結只接受 http、https、mailto 與站內路徑。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRichTextEditor } from '@/components/library'</code>
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>延遲載入：</strong>Tiptap 約 340 kB。只有少數頁面用得到時，可以用
-        <code class="bg-surface-tertiary px-1 py-0.5 rounded break-all">defineAsyncComponent(() =&gt; import('@/components/library/ui/ChptRichTextEditor.vue'))</code>
-        讓它在畫面真的出現時才下載（本頁就是這樣做的）。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptForm ref="reportRef" :model="report" :rules="reportRules" @submit="reportResult = report.content">
-          <ChptFormItem prop="title" label="主旨" class="max-w-md">
-            <ChptInput v-model="report.title" placeholder="例如 SMT-3 吸嘴堵塞改善" />
-          </ChptFormItem>
-          <ChptFormItem prop="content" label="改善內容" hint="說明原因、對策與效果確認">
-            <ChptRichTextEditor v-model="report.content" :max-length="500" placeholder="原因、對策、效果確認…" />
-          </ChptFormItem>
-          <div class="flex gap-2">
-            <ChptButton type="submit">送出</ChptButton>
-            <ChptButton type="reset" is-outline>重設</ChptButton>
-          </div>
-        </ChptForm>
-        <details v-if="reportResult" class="mt-3 text-xs text-content-secondary">
-          <summary class="cursor-pointer">送出的 HTML</summary>
-          <pre class="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-surface-tertiary p-2">{{ reportResult }}</pre>
-        </details>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="richTextSample" />
-      </div>
-      <ApiTable of="ChptRichTextEditor" title="Props" :rows="richTextProps" />
-      <ApiTable of="ChptRichTextEditor" title="Events" :rows="richTextEvents" />
-      <ApiTable of="ChptRichTextEditor" title="方法（ref）" :rows="richTextMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>安全：</strong>輸出只有 Tiptap 認得的標籤（貼上的 &lt;script&gt;、事件屬性、style 會被丟掉），連結擋掉 javascript: 這類網址。
-        但前端的限制擋不住直接呼叫 API 的人 —— 要把 HTML 顯示給其他人看時，伺服器端仍要再過濾一次。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRichTextEditor 富文字編輯器</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>異常描述、改善報告、公告這類需要粗體、清單、連結的長文字（基於 Tiptap）。v-model 是 HTML 字串，清空時是空字串，
+          放在 ChptFormItem 裡就能用一般的 <code>required</code> 規則。工具列可自訂；工具列裡左右方向鍵移動、Tab 跳進編輯區。
+          連結只接受 http、https、mailto 與站內路徑。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRichTextEditor } from '@/components/library'</code>
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>延遲載入：</strong>Tiptap 約 340 kB。只有少數頁面用得到時，可以用
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded break-all">defineAsyncComponent(() =&gt; import('@/components/library/ui/ChptRichTextEditor.vue'))</code>
+          讓它在畫面真的出現時才下載（本頁就是這樣做的）。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptForm ref="reportRef" :model="report" :rules="reportRules" @submit="reportResult = report.content">
+            <ChptFormItem prop="title" label="主旨" class="max-w-md">
+              <ChptInput v-model="report.title" placeholder="例如 SMT-3 吸嘴堵塞改善" />
+            </ChptFormItem>
+            <ChptFormItem prop="content" label="改善內容" hint="說明原因、對策與效果確認">
+              <ChptRichTextEditor v-model="report.content" :max-length="500" placeholder="原因、對策、效果確認…" />
+            </ChptFormItem>
+            <div class="flex gap-2">
+              <ChptButton type="submit">送出</ChptButton>
+              <ChptButton type="reset" is-outline>重設</ChptButton>
+            </div>
+          </ChptForm>
+          <details v-if="reportResult" class="mt-3 text-xs text-content-secondary">
+            <summary class="cursor-pointer">送出的 HTML</summary>
+            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-surface-tertiary p-2">{{ reportResult }}</pre>
+          </details>
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="richTextSample" />
+        </div>
+        <ApiTable of="ChptRichTextEditor" title="Props" :rows="richTextProps" />
+        <ApiTable of="ChptRichTextEditor" title="Events" :rows="richTextEvents" />
+        <ApiTable of="ChptRichTextEditor" title="方法（ref）" :rows="richTextMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>安全：</strong>輸出只有 Tiptap 認得的標籤（貼上的 &lt;script&gt;、事件屬性、style 會被丟掉），連結擋掉 javascript: 這類網址。
+          但前端的限制擋不住直接呼叫 API 的人 —— 要把 HTML 顯示給其他人看時，伺服器端仍要再過濾一次。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSignaturePad ============ -->
     <section id="chpt-signature" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSignaturePad 簽名板</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>簽收、點檢確認、放行簽核 —— 在平板上用手指或觸控筆簽名。線條平滑、粗細隨書寫速度（筆有壓力時隨壓力）變化；
-        簽名中不會捲動頁面、多指觸控只取第一根手指。每簽完一筆更新 v-model（PNG data URL，空白為 null），也可以輸出 SVG 或只裁出有簽名的範圍。
-        簽名區固定白底黑字（像一張紙），深色模式也不反轉。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSignaturePad } from '@/components/library'</code>
-      </p>
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <div class="space-y-3">
-          <ChptSignaturePad
-            ref="signatureRef"
-            v-model="signature"
-            label="品保放行簽名"
-            :height="180"
-            trim
-            :error-text="signatureError"
-            @begin="signatureError = ''"
-          />
-          <div class="flex flex-wrap gap-2">
-            <ChptButton size="sm" icon="verified" @click="releaseLot">放行</ChptButton>
-            <ChptButton size="sm" is-outline icon="download" :disabled="!signature" @click="downloadSignature">下載 SVG</ChptButton>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSignaturePad 簽名板</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>簽收、點檢確認、放行簽核 —— 在平板上用手指或觸控筆簽名。線條平滑、粗細隨書寫速度（筆有壓力時隨壓力）變化；
+          簽名中不會捲動頁面、多指觸控只取第一根手指。每簽完一筆更新 v-model（PNG data URL，空白為 null），也可以輸出 SVG 或只裁出有簽名的範圍。
+          簽名區固定白底黑字（像一張紙），深色模式也不反轉。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSignaturePad } from '@/components/library'</code>
+        </p>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div class="space-y-3">
+            <ChptSignaturePad
+              ref="signatureRef"
+              v-model="signature"
+              label="品保放行簽名"
+              :height="180"
+              trim
+              :error-text="signatureError"
+              @begin="signatureError = ''"
+            />
+            <div class="flex flex-wrap gap-2">
+              <ChptButton size="sm" icon="verified" @click="releaseLot">放行</ChptButton>
+              <ChptButton size="sm" is-outline icon="download" :disabled="!signature" @click="downloadSignature">下載 SVG</ChptButton>
+            </div>
+          </div>
+          <div class="rounded-lg border border-stroke-light bg-surface-secondary p-3 text-sm">
+            <p class="mb-2 font-medium text-content-primary">v-model 預覽（trim）</p>
+            <!-- 簽名圖是透明底深色筆跡：預覽時放在白底上 -->
+            <div class="flex h-24 items-center justify-center rounded border border-stroke-light" style="background: #fff">
+              <img v-if="signature" :src="signature" alt="簽名預覽" class="max-h-20 max-w-full" />
+              <span v-else class="text-xs" style="color: #6b7280">尚未簽名</span>
+            </div>
+            <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ releaseMsg }}</p>
           </div>
         </div>
-        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-3 text-sm">
-          <p class="mb-2 font-medium text-content-primary">v-model 預覽（trim）</p>
-          <!-- 簽名圖是透明底深色筆跡：預覽時放在白底上 -->
-          <div class="flex h-24 items-center justify-center rounded border border-stroke-light" style="background: #fff">
-            <img v-if="signature" :src="signature" alt="簽名預覽" class="max-h-20 max-w-full" />
-            <span v-else class="text-xs" style="color: #6b7280">尚未簽名</span>
-          </div>
-          <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ releaseMsg }}</p>
-        </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="signatureSample" />
-      <ApiTable of="ChptSignaturePad" title="Props" :rows="signatureProps" />
-      <ApiTable of="ChptSignaturePad" title="Events" :rows="signatureEvents" />
-      <ApiTable of="ChptSignaturePad" title="方法（ref）" :rows="signatureMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>簽名只能用指標（手指、筆、滑鼠）完成；無法使用指標的使用者需要另一種確認方式（例如輸入工號與密碼），
-        請在流程上提供替代方案。存檔時建議存 v-model 的圖片；要做筆跡比對或之後重新編輯時，另外存 <code>getStrokes()</code> 的資料。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="signatureSample" />
+        <ApiTable of="ChptSignaturePad" title="Props" :rows="signatureProps" />
+        <ApiTable of="ChptSignaturePad" title="Events" :rows="signatureEvents" />
+        <ApiTable of="ChptSignaturePad" title="方法（ref）" :rows="signatureMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>簽名只能用指標（手指、筆、滑鼠）完成；無法使用指標的使用者需要另一種確認方式（例如輸入工號與密碼），
+          請在流程上提供替代方案。存檔時建議存 v-model 的圖片；要做筆跡比對或之後重新編輯時，另外存 <code>getStrokes()</code> 的資料。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptChecklist ============ -->
     <section id="chpt-checklist" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptChecklist 點檢表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>設備日常點檢、首件檢查、IPQC 巡檢 —— 平板上逐項確認、量測、拍照。目視項目選合格 / 不合格 / 不適用（大按鍵）；
-        量測項目填數值後<strong>依上下限自動判定</strong>，作業員不能自己選合格。不合格時必須填原因；可以附照片。
-        上方有進度與不合格數，可以只看待處理或不合格的項目。<code>validate()</code> 標出未填與缺原因的項目並捲到第一個；
-        <code>#footer</code> 插槽放簽名與送出按鈕。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptChecklist.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptChecklist ref="checklistRef" v-model="checkResults" :items="checkItems" numpad allow-photos>
-          <template #footer="{ summary }">
-            <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-              <ChptSignaturePad v-model="checkSignature" label="點檢人員簽名" :height="120" :error-text="checkSignError" @begin="checkSignError = ''" />
-              <div class="flex flex-col items-start gap-2 md:items-end">
-                <ChptButton icon="task_alt" @click="submitChecklist">送出點檢（{{ summary.done }}/{{ summary.total }}）</ChptButton>
-                <ChptButton size="sm" is-outline @click="checklistRef?.reset(); checkSignature = null; checkMsg = ''">清除重填</ChptButton>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptChecklist 點檢表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設備日常點檢、首件檢查、IPQC 巡檢 —— 平板上逐項確認、量測、拍照。目視項目選合格 / 不合格 / 不適用（大按鍵）；
+          量測項目填數值後<strong>依上下限自動判定</strong>，作業員不能自己選合格。不合格時必須填原因；可以附照片。
+          上方有進度與不合格數，可以只看待處理或不合格的項目。<code>validate()</code> 標出未填與缺原因的項目並捲到第一個；
+          <code>#footer</code> 插槽放簽名與送出按鈕。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptChecklist.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptChecklist ref="checklistRef" v-model="checkResults" :items="checkItems" numpad allow-photos>
+            <template #footer="{ summary }">
+              <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+                <ChptSignaturePad v-model="checkSignature" label="點檢人員簽名" :height="120" :error-text="checkSignError" @begin="checkSignError = ''" />
+                <div class="flex flex-col items-start gap-2 md:items-end">
+                  <ChptButton icon="task_alt" @click="submitChecklist">送出點檢（{{ summary.done }}/{{ summary.total }}）</ChptButton>
+                  <ChptButton size="sm" is-outline @click="checklistRef?.reset(); checkSignature = null; checkMsg = ''">清除重填</ChptButton>
+                </div>
               </div>
-            </div>
-            <p class="mt-2 text-sm text-content-secondary" aria-live="polite">{{ checkMsg }}</p>
-          </template>
-        </ChptChecklist>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="checklistSample" />
-      <ApiTable of="ChptChecklist" title="Props" :rows="checklistProps" />
-      <ApiTable of="-" title="ChecklistItem（items 的每一筆）" :rows="checklistItemRows" />
-      <ApiTable of="-" title="ChecklistResult（v-model 的每一項）" :rows="checklistResultRows" />
-      <ApiTable of="ChptChecklist" title="Events" :rows="checklistEvents" />
-      <ApiTable of="ChptChecklist" title="Slots" :rows="checklistSlots" />
-      <ApiTable of="ChptChecklist" title="方法（ref）" :rows="checklistMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>量測項目的合格與否由上下限決定（等於界限算合格），存進 v-model 的 status 也會跟著數值重算。
-        照片預設讀成 data URL 存在結果裡，檔案大時請用 <code>photo-reader</code> 先上傳、只存網址。
-      </p>
+              <p class="mt-2 text-sm text-content-secondary" aria-live="polite">{{ checkMsg }}</p>
+            </template>
+          </ChptChecklist>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="checklistSample" />
+        <ApiTable of="ChptChecklist" title="Props" :rows="checklistProps" />
+        <ApiTable of="-" title="ChecklistItem（items 的每一筆）" :rows="checklistItemRows" />
+        <ApiTable of="-" title="ChecklistResult（v-model 的每一項）" :rows="checklistResultRows" />
+        <ApiTable of="ChptChecklist" title="Events" :rows="checklistEvents" />
+        <ApiTable of="ChptChecklist" title="Slots" :rows="checklistSlots" />
+        <ApiTable of="ChptChecklist" title="方法（ref）" :rows="checklistMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>量測項目的合格與否由上下限決定（等於界限算合格），存進 v-model 的 status 也會跟著數值重算。
+          照片預設讀成 data URL 存在結果裡，檔案大時請用 <code>photo-reader</code> 先上傳、只存網址。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptMeasurementSheet ============ -->
     <section id="chpt-measurement-sheet" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMeasurementSheet 量測記錄表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>首件檢驗（FAI）、巡檢、出貨檢驗的量測輸入。每列一個量測項目（圖面球號、規格、特殊特性 CC / SC、量具），每欄一個樣品；
-        輸入後立即判定，超差的格子標紅，最右邊是最小 / 最大值與「最偏離中心」的位置（越靠兩端越接近規格界限）。
-        <strong>按 Enter 跳下一格</strong>（<code>entryOrder</code>：同一樣品往下，或同一特性往右），會送出 Enter 的數位量具可以直接接上。計數值（外觀、毛邊）選 OK / NG。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMeasurementSheet.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-4">
-          <ChptSegmented v-model="msOrder" :options="msOrderOptions" size="sm" aria-label="Enter 的移動方向" />
-          <ChptSwitch v-model="msReadonly" label="唯讀" />
-          <ChptButton size="xs" color="secondary" is-outline @click="msValues = {}">清空</ChptButton>
-          <span class="text-xs text-content-secondary" aria-live="polite">{{ msLast }}</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMeasurementSheet 量測記錄表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>首件檢驗（FAI）、巡檢、出貨檢驗的量測輸入。每列一個量測項目（圖面球號、規格、特殊特性 CC / SC、量具），每欄一個樣品；
+          輸入後立即判定，超差的格子標紅，最右邊是最小 / 最大值與「最偏離中心」的位置（越靠兩端越接近規格界限）。
+          <strong>按 Enter 跳下一格</strong>（<code>entryOrder</code>：同一樣品往下，或同一特性往右），會送出 Enter 的數位量具可以直接接上。計數值（外觀、毛邊）選 OK / NG。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMeasurementSheet.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-4">
+            <ChptSegmented v-model="msOrder" :options="msOrderOptions" size="sm" aria-label="Enter 的移動方向" />
+            <ChptSwitch v-model="msReadonly" label="唯讀" />
+            <ChptButton size="xs" color="secondary" is-outline @click="msValues = {}">清空</ChptButton>
+            <span class="text-xs text-content-secondary" aria-live="polite">{{ msLast }}</span>
+          </div>
+          <ChptMeasurementSheet
+            v-model="msValues"
+            :characteristics="msChars"
+            :samples="5"
+            :sample-labels="['首件', '#2', '#3', '#4', '#5']"
+            :entry-order="msOrder"
+            :readonly="msReadonly"
+            title="FAI：外殼 A1024-03（Rev.C）"
+            @complete="(s) => (msLast = `量測完成：${s.verdict === 'pass' ? '合格' : '不合格'}`)"
+          />
         </div>
-        <ChptMeasurementSheet
-          v-model="msValues"
-          :characteristics="msChars"
-          :samples="5"
-          :sample-labels="['首件', '#2', '#3', '#4', '#5']"
-          :entry-order="msOrder"
-          :readonly="msReadonly"
-          title="FAI：外殼 A1024-03（Rev.C）"
-          @complete="(s) => (msLast = `量測完成：${s.verdict === 'pass' ? '合格' : '不合格'}`)"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="msSample" />
-      <ApiTable of="ChptMeasurementSheet" title="Props" :rows="msProps" />
-      <ApiTable of="-" title="MeasureChar 與計算函式" :rows="msDataRows" />
-      <ApiTable of="ChptMeasurementSheet" title="Events" :rows="msEvents" />
-      <ApiTable of="ChptMeasurementSheet" title="方法（ref）" :rows="msMethods" />
+        <ChptCodeBlock class="mt-6" :code="msSample" />
+        <ApiTable of="ChptMeasurementSheet" title="Props" :rows="msProps" />
+        <ApiTable of="-" title="MeasureChar 與計算函式" :rows="msDataRows" />
+        <ApiTable of="ChptMeasurementSheet" title="Events" :rows="msEvents" />
+        <ApiTable of="ChptMeasurementSheet" title="方法（ref）" :rows="msMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptWorkInstruction ============ -->
     <section id="chpt-work-instruction" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWorkInstruction 作業指導書</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>現場一步一步照著做 —— 換線、設備保養、首件檢驗、組裝。每一步有圖片（可加編號標記）、說明、注意事項與規格；
-        要勾選確認或輸入量測值（超出上下限不能下一步）才能前進，<code>minSeconds</code> 可要求至少停留幾秒。完成的步驟可以回去看，未完成的不能跳過。
-        平板上左右滑動切換。紀錄（每一步的時間、量測值）用 <code>v-model:record</code> 保存，中斷後可以接著做；完成時送出 <code>complete</code>。
-        ChptChecklist 是一張表一次填完；這裡是有順序、有圖的步驟。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptWorkInstruction.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptWorkInstruction
-          v-model:record="wiRecord"
-          v-model:current="wiCurrent"
-          :steps="wiSteps"
-          title="SMT 換線 SOP（PCB-A12 → B07）"
-          @complete="(s) => toast.success(`換線完成，共 ${Math.round(s.durationMs / 1000)} 秒`)"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="wiSample" />
-      <ApiTable of="ChptWorkInstruction" title="Props" :rows="wiProps" />
-      <ApiTable of="-" title="WiStep" :rows="wiDataRows" />
-      <ApiTable of="ChptWorkInstruction" title="Events" :rows="wiEvents" />
-      <ApiTable of="ChptWorkInstruction" title="方法（ref）" :rows="wiMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWorkInstruction 作業指導書</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>現場一步一步照著做 —— 換線、設備保養、首件檢驗、組裝。每一步有圖片（可加編號標記）、說明、注意事項與規格；
+          要勾選確認或輸入量測值（超出上下限不能下一步）才能前進，<code>minSeconds</code> 可要求至少停留幾秒。完成的步驟可以回去看，未完成的不能跳過。
+          平板上左右滑動切換。紀錄（每一步的時間、量測值）用 <code>v-model:record</code> 保存，中斷後可以接著做；完成時送出 <code>complete</code>。
+          ChptChecklist 是一張表一次填完；這裡是有順序、有圖的步驟。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptWorkInstruction.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptWorkInstruction
+            v-model:record="wiRecord"
+            v-model:current="wiCurrent"
+            :steps="wiSteps"
+            title="SMT 換線 SOP（PCB-A12 → B07）"
+            @complete="(s) => toast.success(`換線完成，共 ${Math.round(s.durationMs / 1000)} 秒`)"
+          />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="wiSample" />
+        <ApiTable of="ChptWorkInstruction" title="Props" :rows="wiProps" />
+        <ApiTable of="-" title="WiStep" :rows="wiDataRows" />
+        <ApiTable of="ChptWorkInstruction" title="Events" :rows="wiEvents" />
+        <ApiTable of="ChptWorkInstruction" title="方法（ref）" :rows="wiMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptAqlSampling ============ -->
     <section id="chpt-aql-sampling" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAqlSampling 抽樣檢驗</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>進料檢驗（IQC）、出貨檢驗（OQC）依 ANSI/ASQ Z1.4（ISO 2859-1）抽樣。輸入批量、選檢驗水準，
-        每個缺點等級依 AQL 查出樣本數、允收數 Ac、拒收數 Re（表上是箭頭時依標準換方案，樣本數跟著變）。
-        邊檢驗邊按 + 記錄已檢數與不良數：任一等級不良數達到 Re 立刻判定拒收，檢完樣本且都在 Ac 以內為允收。
-        依最近各批結果（<code>history</code>）提示轉換規則：改為加嚴、減量、或停止檢驗。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptAqlSampling.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <span class="text-content-secondary">最近各批：</span>
-          <ChptSegmented v-model="aqlHistoryKey" :options="aqlHistoryOptions" aria-label="最近各批結果" size="xs" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAqlSampling 抽樣檢驗</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>進料檢驗（IQC）、出貨檢驗（OQC）依 ANSI/ASQ Z1.4（ISO 2859-1）抽樣。輸入批量、選檢驗水準，
+          每個缺點等級依 AQL 查出樣本數、允收數 Ac、拒收數 Re（表上是箭頭時依標準換方案，樣本數跟著變）。
+          邊檢驗邊按 + 記錄已檢數與不良數：任一等級不良數達到 Re 立刻判定拒收，檢完樣本且都在 Ac 以內為允收。
+          依最近各批結果（<code>history</code>）提示轉換規則：改為加嚴、減量、或停止檢驗。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptAqlSampling.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-content-secondary">最近各批：</span>
+            <ChptSegmented v-model="aqlHistoryKey" :options="aqlHistoryOptions" aria-label="最近各批結果" size="xs" />
+          </div>
+          <ChptAqlSampling
+            v-model="aqlRecord"
+            :classes="aqlClasses"
+            :history="aqlHistory"
+            title="IQC：電源供應器 PSU-65W"
+            @verdict="(v) => (v === 'accept' ? toast.success('整批允收') : toast.error('整批拒收'))"
+          />
         </div>
-        <ChptAqlSampling
-          v-model="aqlRecord"
-          :classes="aqlClasses"
-          :history="aqlHistory"
-          title="IQC：電源供應器 PSU-65W"
-          @verdict="(v) => (v === 'accept' ? toast.success('整批允收') : toast.error('整批拒收'))"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="aqlSample" />
-      <ApiTable of="ChptAqlSampling" title="Props" :rows="aqlProps" />
-      <ApiTable of="ChptAqlSampling" title="Events" :rows="aqlEvents" />
-      <ApiTable of="ChptAqlSampling" title="方法（ref）" :rows="aqlMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>範圍：</strong>內建 Z1.4 表 I（樣本代字）與表 II-A（正常檢驗、單次抽樣）；加嚴與減量的方案請依標準另行查表，元件只提示何時該轉換。
-        查表函式也匯出成 <code>aqlCodeLetter</code>、<code>aqlNormalPlan</code>、<code>aqlVerdict</code>、<code>aqlSwitchingAdvice</code>。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="aqlSample" />
+        <ApiTable of="ChptAqlSampling" title="Props" :rows="aqlProps" />
+        <ApiTable of="ChptAqlSampling" title="Events" :rows="aqlEvents" />
+        <ApiTable of="ChptAqlSampling" title="方法（ref）" :rows="aqlMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>範圍：</strong>內建 Z1.4 表 I（樣本代字）與表 II-A（正常檢驗、單次抽樣）；加嚴與減量的方案請依標準另行查表，元件只提示何時該轉換。
+          查表函式也匯出成 <code>aqlCodeLetter</code>、<code>aqlNormalPlan</code>、<code>aqlVerdict</code>、<code>aqlSwitchingAdvice</code>。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ Chpt8DReport ============ -->
     <section id="chpt-8d-report" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">Chpt8DReport 8D 報告</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>客訴與品質異常的問題解決流程。左邊是 D0–D8 步驟與狀態（未開始、進行中、已完成、逾期），右邊編輯目前的步驟：
-        每步都有負責人、期限與說明；D1 團隊成員（指定組長）、D2 用 5W2H 描述問題、D3 / D5 / D6 對策、D4 <strong>發生原因與流出原因各一條 5 Why</strong> 與根本原因、
-        D7 預防再發（FMEA、管制計畫、作業標準書、教育訓練、水平展開）。<strong>標記完成</strong>前會檢查必填，沒填齊會列出缺什麼；完成後自動跳到下一個還沒完成的步驟。
-        D4 有插槽，可以放 ChptFishbone 一起分析。可以匯出 Markdown 文字或列印整份報告。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/Chpt8DReport.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="eightDReadonly" size="sm" label="唯讀" />
-      </div>
-      <Chpt8DReport v-model="eightDData" :readonly="eightDReadonly" today="2026-11-27" filename="8D-2611-007" />
-      <ChptCodeBlock class="mt-6" :code="eightDSample" />
-      <ApiTable of="Chpt8DReport" title="Props" :rows="eightDProps" />
-      <ApiTable of="-" title="EightDReport / EightDStep" :rows="eightDDataRows" />
-      <ApiTable of="Chpt8DReport" title="Events" :rows="eightDEvents" />
-      <ApiTable of="Chpt8DReport" title="Slots" :rows="eightDSlots" />
-      <ApiTable of="Chpt8DReport" title="方法（ref）" :rows="eightDMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>各步驟的必填：D0 / D8 說明；D1 至少 2 位成員並指定組長；D2 What 與數量；D3 / D5 至少 1 項對策；
-        D4 發生與流出的根本原因都要填並勾選已驗證；D6 說明且對策都已完成；D7 至少 1 項預防再發。完成日期用 <code>today</code>（預設今天）。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">Chpt8DReport 8D 報告</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>客訴與品質異常的問題解決流程。左邊是 D0–D8 步驟與狀態（未開始、進行中、已完成、逾期），右邊編輯目前的步驟：
+          每步都有負責人、期限與說明；D1 團隊成員（指定組長）、D2 用 5W2H 描述問題、D3 / D5 / D6 對策、D4 <strong>發生原因與流出原因各一條 5 Why</strong> 與根本原因、
+          D7 預防再發（FMEA、管制計畫、作業標準書、教育訓練、水平展開）。<strong>標記完成</strong>前會檢查必填，沒填齊會列出缺什麼；完成後自動跳到下一個還沒完成的步驟。
+          D4 有插槽，可以放 ChptFishbone 一起分析。可以匯出 Markdown 文字或列印整份報告。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/Chpt8DReport.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="eightDReadonly" size="sm" label="唯讀" />
+        </div>
+        <Chpt8DReport v-model="eightDData" :readonly="eightDReadonly" today="2026-11-27" filename="8D-2611-007" />
+        <ChptCodeBlock class="mt-6" :code="eightDSample" />
+        <ApiTable of="Chpt8DReport" title="Props" :rows="eightDProps" />
+        <ApiTable of="-" title="EightDReport / EightDStep" :rows="eightDDataRows" />
+        <ApiTable of="Chpt8DReport" title="Events" :rows="eightDEvents" />
+        <ApiTable of="Chpt8DReport" title="Slots" :rows="eightDSlots" />
+        <ApiTable of="Chpt8DReport" title="方法（ref）" :rows="eightDMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>各步驟的必填：D0 / D8 說明；D1 至少 2 位成員並指定組長；D2 What 與數量；D3 / D5 至少 1 項對策；
+          D4 發生與流出的根本原因都要填並勾選已驗證；D6 說明且對策都已完成；D7 至少 1 項預防再發。完成日期用 <code>today</code>（預設今天）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptNcrDisposition ============ -->
     <section id="chpt-ncr-disposition" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNcrDisposition 不合格品處置（MRB）</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>不合格品審查（MRB）決定一批不良品怎麼處理。不良數要分配到<strong>重工、報廢、特採、退供應商、全檢挑選</strong>，
-        合計必須剛好等於不良數——還差多少或多分配了多少會直接標出來，一鍵把剩下的數量填進某一項。
-        下方即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可以向供應商求償的金額，
-        並依處置方式與金額門檻列出需要的簽核角色（例如特採要客戶同意、損失超過 5 萬要廠長）。分配正確才能送出，送出的內容可以直接交給 ChptApprovalFlow。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptNcrDisposition.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="ncrReadonly" size="sm" label="唯讀" />
-        <ChptButton size="sm" color="secondary" is-outline icon="restart_alt" @click="resetNcr">重設範例</ChptButton>
-      </div>
-      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
-        <ChptNcrDisposition v-model="ncrLines" :ncr="ncrInfo" currency="TWD" :readonly="ncrReadonly" @submit="(p) => (ncrLog = `已送出：${p.lines.length} 項處置，總損失 ${p.cost.total.toLocaleString()}，簽核 ${p.approvers.map((a) => a.role).join('、')}`)" />
-        <p v-if="ncrLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ ncrLog }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="ncrSample" />
-      <ApiTable of="ChptNcrDisposition" title="Props" :rows="ncrProps" />
-      <ApiTable of="-" title="NcrInfo / DispositionLine / 計算函式" :rows="ncrDataRows" />
-      <ApiTable of="ChptNcrDisposition" title="Events" :rows="ncrEvents" />
-      <ApiTable of="ChptNcrDisposition" title="方法（ref）" :rows="ncrMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>全檢挑選只算挑選這一步的成本；挑出來的不良要再開一張 NCR 處置。特採不計損失，但一定要填理由。
-        角色是代碼（<code>qa</code>、<code>customer</code>、<code>plantManager</code>…），顯示名稱由語系提供，也可以用 <code>role-labels</code> 改成公司內的職稱。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNcrDisposition 不合格品處置（MRB）</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>不合格品審查（MRB）決定一批不良品怎麼處理。不良數要分配到<strong>重工、報廢、特採、退供應商、全檢挑選</strong>，
+          合計必須剛好等於不良數——還差多少或多分配了多少會直接標出來，一鍵把剩下的數量填進某一項。
+          下方即時算出損失金額（報廢 = 單位成本、重工 / 挑選 = 每件處理成本）與可以向供應商求償的金額，
+          並依處置方式與金額門檻列出需要的簽核角色（例如特採要客戶同意、損失超過 5 萬要廠長）。分配正確才能送出，送出的內容可以直接交給 ChptApprovalFlow。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptNcrDisposition.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="ncrReadonly" size="sm" label="唯讀" />
+          <ChptButton size="sm" color="secondary" is-outline icon="restart_alt" @click="resetNcr">重設範例</ChptButton>
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+          <ChptNcrDisposition v-model="ncrLines" :ncr="ncrInfo" currency="TWD" :readonly="ncrReadonly" @submit="(p) => (ncrLog = `已送出：${p.lines.length} 項處置，總損失 ${p.cost.total.toLocaleString()}，簽核 ${p.approvers.map((a) => a.role).join('、')}`)" />
+          <p v-if="ncrLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ ncrLog }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="ncrSample" />
+        <ApiTable of="ChptNcrDisposition" title="Props" :rows="ncrProps" />
+        <ApiTable of="-" title="NcrInfo / DispositionLine / 計算函式" :rows="ncrDataRows" />
+        <ApiTable of="ChptNcrDisposition" title="Events" :rows="ncrEvents" />
+        <ApiTable of="ChptNcrDisposition" title="方法（ref）" :rows="ncrMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>全檢挑選只算挑選這一步的成本；挑出來的不良要再開一張 NCR 處置。特採不計損失，但一定要填理由。
+          角色是代碼（<code>qa</code>、<code>customer</code>、<code>plantManager</code>…），顯示名稱由語系提供，也可以用 <code>role-labels</code> 改成公司內的職稱。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptCalibrationBoard ============ -->
     <section id="chpt-calibration-board" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCalibrationBoard 量具校驗</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>量具（卡尺、分厘卡、塊規、扭力扳手…）的校驗管理。清單依急迫程度排列：逾期、從未校驗、即將到期（預設 30 天內）、正常、停用，
-        可依狀態篩選、用編號或保管單位搜尋。展開一支量具看校驗紀錄並登錄新結果。
-        和保養計畫（ChptPmSchedule）最大的不同是<strong>超差影響評估</strong>：校驗前（as-found）超差，代表從上一次合格校驗以來用這支量具量過的東西都可能量錯，
-        給了使用紀錄（<code>usage</code>）就會列出這段期間量過的批號，交給品保重新評估。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptCalibrationBoard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
-        <ChptCalibrationBoard v-model:gauges="gauges" :usage="gaugeUsage" today="2026-12-01" title="品保課 量具" operator="張品保" @record="(p) => (gaugeLog = `${p.gauge.id} 登錄：${p.result.date} 校驗前${p.result.asFound === 'pass' ? '合格' : '超差'}`)" />
-        <p v-if="gaugeLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ gaugeLog }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="gaugeSample" />
-      <ApiTable of="ChptCalibrationBoard" title="Props" :rows="gaugeProps" />
-      <ApiTable of="-" title="Gauge / GaugeUsage / 計算函式" :rows="gaugeDataRows" />
-      <ApiTable of="ChptCalibrationBoard" title="Events" :rows="gaugeEvents" />
-      <ApiTable of="ChptCalibrationBoard" title="方法（ref）" :rows="gaugeMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>日期一律是 <code>YYYY-MM-DD</code>，天數以日曆日計算。影響期間是「上一次調整後合格的校驗日（不含）到這次校驗日（含）」；
-        沒有任何合格紀錄時，之前所有的使用紀錄都列入。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCalibrationBoard 量具校驗</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>量具（卡尺、分厘卡、塊規、扭力扳手…）的校驗管理。清單依急迫程度排列：逾期、從未校驗、即將到期（預設 30 天內）、正常、停用，
+          可依狀態篩選、用編號或保管單位搜尋。展開一支量具看校驗紀錄並登錄新結果。
+          和保養計畫（ChptPmSchedule）最大的不同是<strong>超差影響評估</strong>：校驗前（as-found）超差，代表從上一次合格校驗以來用這支量具量過的東西都可能量錯，
+          給了使用紀錄（<code>usage</code>）就會列出這段期間量過的批號，交給品保重新評估。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptCalibrationBoard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+          <ChptCalibrationBoard v-model:gauges="gauges" :usage="gaugeUsage" today="2026-12-01" title="品保課 量具" operator="張品保" @record="(p) => (gaugeLog = `${p.gauge.id} 登錄：${p.result.date} 校驗前${p.result.asFound === 'pass' ? '合格' : '超差'}`)" />
+          <p v-if="gaugeLog" class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ gaugeLog }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="gaugeSample" />
+        <ApiTable of="ChptCalibrationBoard" title="Props" :rows="gaugeProps" />
+        <ApiTable of="-" title="Gauge / GaugeUsage / 計算函式" :rows="gaugeDataRows" />
+        <ApiTable of="ChptCalibrationBoard" title="Events" :rows="gaugeEvents" />
+        <ApiTable of="ChptCalibrationBoard" title="方法（ref）" :rows="gaugeMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>日期一律是 <code>YYYY-MM-DD</code>，天數以日曆日計算。影響期間是「上一次調整後合格的校驗日（不含）到這次校驗日（含）」；
+          沒有任何合格紀錄時，之前所有的使用紀錄都列入。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptQueryBuilder ============ -->
     <section id="chpt-query-builder" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQueryBuilder 條件建構器</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>讓使用者自己組查詢條件，例如報表篩選、警報規則、資料匯出條件。AND / OR 群組可以巢狀，
-        欄位依型別給對應的運算子與輸入（數字、日期的「介於」、選項的「屬於」可複選）；條目可以拖曳排序或拖到別的群組。
-        <code>v-model</code> 是條件的 JSON，交給後端轉成 SQL / API 參數；前端篩選可以直接用 <code>evaluateQuery</code>。
-        ChptFilterBar 是固定欄位的快速篩選；這裡是任意組合的條件。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptQueryBuilder, evaluateQuery } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptQueryBuilder ref="qbRef" v-model="qbQuery" :fields="qbFields" allow-not title="工單篩選條件" />
-        <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <ChptButton size="xs" is-outline icon="rule" @click="qbValid = qbRef?.validate()">檢查條件</ChptButton>
-          <span v-if="qbValid !== null" :class="qbValid ? 'text-success' : 'text-danger'">{{ qbValid ? '條件完整' : '有條件沒填完整' }}</span>
-          <span class="ml-auto text-content-secondary">符合 {{ qbMatched.length }} / {{ qbRows.length }} 張工單</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQueryBuilder 條件建構器</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>讓使用者自己組查詢條件，例如報表篩選、警報規則、資料匯出條件。AND / OR 群組可以巢狀，
+          欄位依型別給對應的運算子與輸入（數字、日期的「介於」、選項的「屬於」可複選）；條目可以拖曳排序或拖到別的群組。
+          <code>v-model</code> 是條件的 JSON，交給後端轉成 SQL / API 參數；前端篩選可以直接用 <code>evaluateQuery</code>。
+          ChptFilterBar 是固定欄位的快速篩選；這裡是任意組合的條件。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptQueryBuilder, evaluateQuery } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptQueryBuilder ref="qbRef" v-model="qbQuery" :fields="qbFields" allow-not title="工單篩選條件" />
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <ChptButton size="xs" is-outline icon="rule" @click="qbValid = qbRef?.validate()">檢查條件</ChptButton>
+            <span v-if="qbValid !== null" :class="qbValid ? 'text-success' : 'text-danger'">{{ qbValid ? '條件完整' : '有條件沒填完整' }}</span>
+            <span class="ml-auto text-content-secondary">符合 {{ qbMatched.length }} / {{ qbRows.length }} 張工單</span>
+          </div>
+          <div class="mt-2 overflow-x-auto rounded-md border border-stroke-light">
+            <table class="w-full whitespace-nowrap text-xs">
+              <thead class="bg-surface-secondary text-left text-content-secondary">
+                <tr><th class="px-2 py-1.5 font-medium">工單</th><th class="px-2 py-1.5 font-medium">線別</th><th class="px-2 py-1.5 font-medium">狀態</th><th class="px-2 py-1.5 text-right font-medium">良率</th><th class="px-2 py-1.5 text-right font-medium">數量</th><th class="px-2 py-1.5 font-medium">交期</th><th class="px-2 py-1.5 font-medium">急單</th></tr>
+              </thead>
+              <tbody class="divide-y divide-stroke-light bg-surface-primary text-content-primary">
+                <tr v-for="r in qbMatched" :key="r.orderNo"><td class="px-2 py-1 font-mono">{{ r.orderNo }}</td><td class="px-2 py-1">{{ r.line }}</td><td class="px-2 py-1">{{ qbStatusLabel(r.status) }}</td><td class="px-2 py-1 text-right tabular-nums">{{ r.yield }}</td><td class="px-2 py-1 text-right tabular-nums">{{ r.qty }}</td><td class="px-2 py-1 tabular-nums">{{ r.due }}</td><td class="px-2 py-1">{{ r.urgent ? '是' : '' }}</td></tr>
+                <tr v-if="!qbMatched.length"><td colspan="7" class="px-2 py-3 text-center text-content-tertiary">沒有符合的工單</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="mt-3 rounded-md border border-stroke-light bg-surface-primary">
+            <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-content-primary">條件 JSON（v-model）</summary>
+            <ChptCodeBlock class="m-2" :code="qbJson" />
+          </details>
         </div>
-        <div class="mt-2 overflow-x-auto rounded-md border border-stroke-light">
-          <table class="w-full whitespace-nowrap text-xs">
-            <thead class="bg-surface-secondary text-left text-content-secondary">
-              <tr><th class="px-2 py-1.5 font-medium">工單</th><th class="px-2 py-1.5 font-medium">線別</th><th class="px-2 py-1.5 font-medium">狀態</th><th class="px-2 py-1.5 text-right font-medium">良率</th><th class="px-2 py-1.5 text-right font-medium">數量</th><th class="px-2 py-1.5 font-medium">交期</th><th class="px-2 py-1.5 font-medium">急單</th></tr>
-            </thead>
-            <tbody class="divide-y divide-stroke-light bg-surface-primary text-content-primary">
-              <tr v-for="r in qbMatched" :key="r.orderNo"><td class="px-2 py-1 font-mono">{{ r.orderNo }}</td><td class="px-2 py-1">{{ r.line }}</td><td class="px-2 py-1">{{ qbStatusLabel(r.status) }}</td><td class="px-2 py-1 text-right tabular-nums">{{ r.yield }}</td><td class="px-2 py-1 text-right tabular-nums">{{ r.qty }}</td><td class="px-2 py-1 tabular-nums">{{ r.due }}</td><td class="px-2 py-1">{{ r.urgent ? '是' : '' }}</td></tr>
-              <tr v-if="!qbMatched.length"><td colspan="7" class="px-2 py-3 text-center text-content-tertiary">沒有符合的工單</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <details class="mt-3 rounded-md border border-stroke-light bg-surface-primary">
-          <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-content-primary">條件 JSON（v-model）</summary>
-          <ChptCodeBlock class="m-2" :code="qbJson" />
-        </details>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="qbSample" />
-      <ApiTable of="ChptQueryBuilder" title="Props" :rows="qbProps" />
-      <ApiTable of="-" title="各型別的運算子" :rows="qbOps" />
-      <ApiTable of="ChptQueryBuilder" title="Events" :rows="qbEvents" />
-      <ApiTable of="ChptQueryBuilder" title="方法（ref）" :rows="qbMethods" />
+        <ChptCodeBlock class="mt-6" :code="qbSample" />
+        <ApiTable of="ChptQueryBuilder" title="Props" :rows="qbProps" />
+        <ApiTable of="-" title="各型別的運算子" :rows="qbOps" />
+        <ApiTable of="ChptQueryBuilder" title="Events" :rows="qbEvents" />
+        <ApiTable of="ChptQueryBuilder" title="方法（ref）" :rows="qbMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptCronInput ============ -->
     <section id="chpt-cron-input" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCronInput 排程設定</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>設定報表寄送、資料同步、設備巡檢這類定期工作。選「每 N 分鐘 / 每小時 / 每天 / 每週 / 每月」再點選時間，
-        或直接改 cron 表達式（5 欄：分 時 日 月 週），兩邊同步；下方用文字說明並列出接下來幾次執行時間（瀏覽器的時區）。
-        表達式寫錯時指出是哪一欄；像 <code>*/10 9-17 * * 1-5</code> 這種簡易設定表達不了的，會切到「自訂」。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCronInput } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <span class="text-content-secondary">範例：</span>
-          <ChptButton v-for="c in cronPresets" :key="c.expr" size="xs" is-outline @click="cronExpr = c.expr">{{ c.label }}</ChptButton>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCronInput 排程設定</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設定報表寄送、資料同步、設備巡檢這類定期工作。選「每 N 分鐘 / 每小時 / 每天 / 每週 / 每月」再點選時間，
+          或直接改 cron 表達式（5 欄：分 時 日 月 週），兩邊同步；下方用文字說明並列出接下來幾次執行時間（瀏覽器的時區）。
+          表達式寫錯時指出是哪一欄；像 <code>*/10 9-17 * * 1-5</code> 這種簡易設定表達不了的，會切到「自訂」。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCronInput } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-content-secondary">範例：</span>
+            <ChptButton v-for="c in cronPresets" :key="c.expr" size="xs" is-outline @click="cronExpr = c.expr">{{ c.label }}</ChptButton>
+          </div>
+          <ChptCronInput v-model="cronExpr" />
+          <p class="mt-3 text-xs text-content-secondary">v-model：<code>{{ cronExpr }}</code></p>
         </div>
-        <ChptCronInput v-model="cronExpr" />
-        <p class="mt-3 text-xs text-content-secondary">v-model：<code>{{ cronExpr }}</code></p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="cronSample" />
-      <ApiTable of="ChptCronInput" title="Props" :rows="cronProps" />
-      <ApiTable of="-" title="表達式語法" :rows="cronSyntax" />
-      <ApiTable of="ChptCronInput" title="Events" :rows="cronEvents" />
-      <ApiTable of="ChptCronInput" title="方法（ref）" :rows="cronMethods" />
+        <ChptCodeBlock class="mt-6" :code="cronSample" />
+        <ApiTable of="ChptCronInput" title="Props" :rows="cronProps" />
+        <ApiTable of="-" title="表達式語法" :rows="cronSyntax" />
+        <ApiTable of="ChptCronInput" title="Events" :rows="cronEvents" />
+        <ApiTable of="ChptCronInput" title="方法（ref）" :rows="cronMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptImageCropper ============ -->
     <section id="chpt-image-cropper" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImageCropper 圖片裁切</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>大頭照、缺陷照片、設備銘牌照片上傳前先裁好需要的範圍。拖曳框移動、拉 8 個把手調整大小、在框外拖曳重畫一個；
-        可固定比例、轉 90°、翻轉，滾輪（或雙指）縮放畫面、中鍵拖曳平移。按「裁切」用 <code>getBlob()</code> / <code>getDataURL()</code> 取得結果，
-        可指定輸出大小（例如大頭照固定 256 × 256）。鍵盤：Tab 到裁切框後方向鍵移動（Shift 加快）、+ / − 調整大小。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImageCropper } from '@/components/library'</code>
-      </p>
-      <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
-        <label class="inline-flex items-center gap-2">
-          <span>換一張圖：</span>
-          <input type="file" accept="image/*" class="text-xs" @change="cropPick" />
-        </label>
-        <ChptSwitch v-model="cropCircle" label="圓形（大頭照）" />
-      </div>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptImageCropper
-          ref="cropperRef"
-          v-model="cropRect"
-          v-model:aspect="cropAspect"
-          :src="cropSrc"
-          :aspect-options="cropAspectOptions"
-          :shape="cropCircle ? 'circle' : 'rect'"
-          :height="340"
-          preview
-        />
-        <div class="mt-3 flex flex-wrap items-center gap-3">
-          <ChptButton size="sm" icon="crop" @click="cropDo">裁切</ChptButton>
-          <span class="text-xs text-content-secondary" aria-live="polite">框：{{ cropRect ? `${cropRect.x}, ${cropRect.y}，${cropRect.width} × ${cropRect.height}` : '—' }}</span>
-          <template v-if="cropResult">
-            <img :src="cropResult.url" alt="裁切結果" class="h-16 border border-stroke-default" :class="cropCircle ? 'rounded-full' : 'rounded-md'" />
-            <span class="text-xs text-content-secondary">{{ cropResult.text }}</span>
-          </template>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImageCropper 圖片裁切</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>大頭照、缺陷照片、設備銘牌照片上傳前先裁好需要的範圍。拖曳框移動、拉 8 個把手調整大小、在框外拖曳重畫一個；
+          可固定比例、轉 90°、翻轉，滾輪（或雙指）縮放畫面、中鍵拖曳平移。按「裁切」用 <code>getBlob()</code> / <code>getDataURL()</code> 取得結果，
+          可指定輸出大小（例如大頭照固定 256 × 256）。鍵盤：Tab 到裁切框後方向鍵移動（Shift 加快）、+ / − 調整大小。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImageCropper } from '@/components/library'</code>
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
+          <label class="inline-flex items-center gap-2">
+            <span>換一張圖：</span>
+            <input type="file" accept="image/*" class="text-xs" @change="cropPick" />
+          </label>
+          <ChptSwitch v-model="cropCircle" label="圓形（大頭照）" />
         </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="cropSample" />
-      <ApiTable of="ChptImageCropper" title="Props" :rows="cropProps" />
-      <ApiTable of="ChptImageCropper" title="Events" :rows="cropEvents" />
-      <ApiTable of="ChptImageCropper" title="方法（ref）" :rows="cropMethods" />
-      <ApiTable of="-" title="CropOutputOptions（getCanvas / getBlob / getDataURL 的參數）" :rows="cropOutputRows" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>裁切框的座標是「轉過 / 翻過之後」看到的圖片像素；轉 90° 時框會跟著內容一起轉。
-        跨網域的圖片要伺服器允許 CORS 並設定 <code>cross-origin="anonymous"</code>，否則瀏覽器不允許讀出裁切結果。
-        輸出 JPEG 沒有透明，圓形以外與空白處會填 <code>background</code>（預設黑色）。
-      </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptImageCropper
+            ref="cropperRef"
+            v-model="cropRect"
+            v-model:aspect="cropAspect"
+            :src="cropSrc"
+            :aspect-options="cropAspectOptions"
+            :shape="cropCircle ? 'circle' : 'rect'"
+            :height="340"
+            preview
+          />
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <ChptButton size="sm" icon="crop" @click="cropDo">裁切</ChptButton>
+            <span class="text-xs text-content-secondary" aria-live="polite">框：{{ cropRect ? `${cropRect.x}, ${cropRect.y}，${cropRect.width} × ${cropRect.height}` : '—' }}</span>
+            <template v-if="cropResult">
+              <img :src="cropResult.url" alt="裁切結果" class="h-16 border border-stroke-default" :class="cropCircle ? 'rounded-full' : 'rounded-md'" />
+              <span class="text-xs text-content-secondary">{{ cropResult.text }}</span>
+            </template>
+          </div>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="cropSample" />
+        <ApiTable of="ChptImageCropper" title="Props" :rows="cropProps" />
+        <ApiTable of="ChptImageCropper" title="Events" :rows="cropEvents" />
+        <ApiTable of="ChptImageCropper" title="方法（ref）" :rows="cropMethods" />
+        <ApiTable of="-" title="CropOutputOptions（getCanvas / getBlob / getDataURL 的參數）" :rows="cropOutputRows" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>裁切框的座標是「轉過 / 翻過之後」看到的圖片像素；轉 90° 時框會跟著內容一起轉。
+          跨網域的圖片要伺服器允許 CORS 並設定 <code>cross-origin="anonymous"</code>，否則瀏覽器不允許讀出裁切結果。
+          輸出 JPEG 沒有透明，圓形以外與空白處會填 <code>background</code>（預設黑色）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptMentionInput ============ -->
     <section id="chpt-mention-input" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMentionInput 提及輸入</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>交接紀錄、異常回報、留言裡 <code>@人員</code>、<code>#工單</code> / <code>#設備</code>。輸入觸發字元後列出候選（可以接 API 非同步搜尋），
-        ↑↓ 選擇、Enter 或 Tab 確定、Esc 關閉；提及顯示成有底色的標籤，刪除時整個一起刪掉，在名字中間打字則變回一般文字。Ctrl / ⌘ + Enter 送出。
-        <code>v-model</code> 是帶標記的字串（存檔用），<code>change</code> / <code>submit</code> 另外給純文字與提及清單（通知被提及的人）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMentionInput } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptMentionInput
-          v-model="mentionValue"
-          :triggers="mentionTriggers"
-          :max-length="300"
-          label="交接紀錄"
-          placeholder="例如：@王 請協助確認 #WO 的首件"
-          @submit="mentionSubmit"
-        />
-        <div class="mt-2 flex flex-wrap items-center gap-2">
-          <ChptButton size="sm" icon="send" @click="mentionSubmit(null)">送出</ChptButton>
-          <span class="text-xs text-content-secondary">被提及：{{ mentionPeople || '—' }}</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMentionInput 提及輸入</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>交接紀錄、異常回報、留言裡 <code>@人員</code>、<code>#工單</code> / <code>#設備</code>。輸入觸發字元後列出候選（可以接 API 非同步搜尋），
+          ↑↓ 選擇、Enter 或 Tab 確定、Esc 關閉；提及顯示成有底色的標籤，刪除時整個一起刪掉，在名字中間打字則變回一般文字。Ctrl / ⌘ + Enter 送出。
+          <code>v-model</code> 是帶標記的字串（存檔用），<code>change</code> / <code>submit</code> 另外給純文字與提及清單（通知被提及的人）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMentionInput } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptMentionInput
+            v-model="mentionValue"
+            :triggers="mentionTriggers"
+            :max-length="300"
+            label="交接紀錄"
+            placeholder="例如：@王 請協助確認 #WO 的首件"
+            @submit="mentionSubmit"
+          />
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <ChptButton size="sm" icon="send" @click="mentionSubmit(null)">送出</ChptButton>
+            <span class="text-xs text-content-secondary">被提及：{{ mentionPeople || '—' }}</span>
+          </div>
+          <div class="mt-3 rounded-md border border-stroke-light bg-surface-primary p-2 text-xs">
+            <div class="text-content-tertiary mb-1">v-model（存檔的值）</div>
+            <code class="break-all text-content-primary">{{ mentionValue || '（空）' }}</code>
+          </div>
+          <ul v-if="mentionPosts.length" class="mt-3 flex flex-col gap-1 text-sm">
+            <li v-for="(p, i) in mentionPosts" :key="i" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-content-primary">
+              <template v-for="(seg, k) in p" :key="k">
+                <span v-if="seg.mention" class="rounded px-0.5 text-accent-on-subtle bg-accent-subtle">{{ seg.text }}</span>
+                <template v-else>{{ seg.text }}</template>
+              </template>
+            </li>
+          </ul>
         </div>
-        <div class="mt-3 rounded-md border border-stroke-light bg-surface-primary p-2 text-xs">
-          <div class="text-content-tertiary mb-1">v-model（存檔的值）</div>
-          <code class="break-all text-content-primary">{{ mentionValue || '（空）' }}</code>
-        </div>
-        <ul v-if="mentionPosts.length" class="mt-3 flex flex-col gap-1 text-sm">
-          <li v-for="(p, i) in mentionPosts" :key="i" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-content-primary">
-            <template v-for="(seg, k) in p" :key="k">
-              <span v-if="seg.mention" class="rounded px-0.5 text-accent-on-subtle bg-accent-subtle">{{ seg.text }}</span>
-              <template v-else>{{ seg.text }}</template>
-            </template>
-          </li>
-        </ul>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="mentionSample" />
-      <ApiTable of="ChptMentionInput" title="Props" :rows="mentionProps" />
-      <ApiTable of="-" title="MentionTrigger（triggers 的每一項）" :rows="mentionTriggerRows" />
-      <ApiTable of="ChptMentionInput" title="Events" :rows="mentionEvents" />
-      <ApiTable of="ChptMentionInput" title="Slots" :rows="mentionSlots" />
-      <ApiTable of="ChptMentionInput" title="方法（ref）" :rows="mentionMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>顯示存好的內容時，用 <code>parseMentions(value, ['@', '#'])</code> 拆出純文字與提及位置，自己決定怎麼畫（例如連到人員頁）。
-        觸發字元前面要是開頭、空白或標點，<code>a@b.com</code> 這種 email 不會跳出候選。輸入法組字中不會改動輸入框。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="mentionSample" />
+        <ApiTable of="ChptMentionInput" title="Props" :rows="mentionProps" />
+        <ApiTable of="-" title="MentionTrigger（triggers 的每一項）" :rows="mentionTriggerRows" />
+        <ApiTable of="ChptMentionInput" title="Events" :rows="mentionEvents" />
+        <ApiTable of="ChptMentionInput" title="Slots" :rows="mentionSlots" />
+        <ApiTable of="ChptMentionInput" title="方法（ref）" :rows="mentionMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>顯示存好的內容時，用 <code>parseMentions(value, ['@', '#'])</code> 拆出純文字與提及位置，自己決定怎麼畫（例如連到人員頁）。
+          觸發字元前面要是開頭、空白或標點，<code>a@b.com</code> 這種 email 不會跳出候選。輸入法組字中不會改動輸入框。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptMaskedInput ============ -->
     <section id="chpt-masked-input" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMaskedInput 格式化輸入</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>序號、MAC 位址、IP、電話、料號、日期碼這類固定格式。分隔符號自動補上（自己打也可以），不合格式的字元直接擋掉並提示；
-        貼上 <code>aa bb cc dd ee ff</code> 這種帶空白的字串會自動整理；Backspace / Delete 會跳過分隔符號。聚焦時用底線顯示還沒填的位置。
-        掃描槍也能用（多數掃描槍最後會送 Enter，可接 <code>@enter</code>）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMaskedInput, MASK_PRESETS, validIPv4 } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <ChptMaskedInput v-model="maskSerial" mask="SN-####-AAAA" uppercase clearable label="產品序號" prefix-icon="qr_code_2" @complete="maskLog(`序號填完：${$event.masked}`)" @enter="maskLog(`Enter：${$event.masked}`)" />
-            <p class="mt-1 text-xs text-content-tertiary">v-model：<code>{{ maskSerial || '（空）' }}</code></p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMaskedInput 格式化輸入</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>序號、MAC 位址、IP、電話、料號、日期碼這類固定格式。分隔符號自動補上（自己打也可以），不合格式的字元直接擋掉並提示；
+          貼上 <code>aa bb cc dd ee ff</code> 這種帶空白的字串會自動整理；Backspace / Delete 會跳過分隔符號。聚焦時用底線顯示還沒填的位置。
+          掃描槍也能用（多數掃描槍最後會送 Enter，可接 <code>@enter</code>）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMaskedInput, MASK_PRESETS, validIPv4 } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <ChptMaskedInput v-model="maskSerial" mask="SN-####-AAAA" uppercase clearable label="產品序號" prefix-icon="qr_code_2" @complete="maskLog(`序號填完：${$event.masked}`)" @enter="maskLog(`Enter：${$event.masked}`)" />
+              <p class="mt-1 text-xs text-content-tertiary">v-model：<code>{{ maskSerial || '（空）' }}</code></p>
+            </div>
+            <div>
+              <ChptMaskedInput v-model="maskMac" :mask="MASK_PRESETS.mac" uppercase label="設備 MAC 位址" />
+              <p class="mt-1 text-xs text-content-tertiary">試試貼上 <code>00 1a 2b 3c 4d 5e</code></p>
+            </div>
+            <div>
+              <ChptMaskedInput v-model="maskIp" :mask="MASK_PRESETS.ipv4" :validate="validIPv4" label="PLC IP" :error-text="maskIpError" />
+              <p class="mt-1 text-xs text-content-tertiary">每段 1～3 位數，打 <code>.</code> 跳下一段；超過 255 時標紅</p>
+            </div>
+            <div>
+              <ChptMaskedInput v-model="maskPhone" :mask="['####-####', '(##) ####-####']" unmask label="聯絡電話" />
+              <p class="mt-1 text-xs text-content-tertiary">8 碼 / 含區碼 10 碼依長度自動選；<code>unmask</code> 只存數字：<code>{{ maskPhone || '（空）' }}</code></p>
+            </div>
           </div>
-          <div>
-            <ChptMaskedInput v-model="maskMac" :mask="MASK_PRESETS.mac" uppercase label="設備 MAC 位址" />
-            <p class="mt-1 text-xs text-content-tertiary">試試貼上 <code>00 1a 2b 3c 4d 5e</code></p>
-          </div>
-          <div>
-            <ChptMaskedInput v-model="maskIp" :mask="MASK_PRESETS.ipv4" :validate="validIPv4" label="PLC IP" :error-text="maskIpError" />
-            <p class="mt-1 text-xs text-content-tertiary">每段 1～3 位數，打 <code>.</code> 跳下一段；超過 255 時標紅</p>
-          </div>
-          <div>
-            <ChptMaskedInput v-model="maskPhone" :mask="['####-####', '(##) ####-####']" unmask label="聯絡電話" />
-            <p class="mt-1 text-xs text-content-tertiary">8 碼 / 含區碼 10 碼依長度自動選；<code>unmask</code> 只存數字：<code>{{ maskPhone || '（空）' }}</code></p>
-          </div>
+          <ul v-if="maskEvents.length" class="mt-3 text-xs text-content-secondary list-disc pl-5">
+            <li v-for="(e, i) in maskEvents" :key="i">{{ e }}</li>
+          </ul>
         </div>
-        <ul v-if="maskEvents.length" class="mt-3 text-xs text-content-secondary list-disc pl-5">
-          <li v-for="(e, i) in maskEvents" :key="i">{{ e }}</li>
-        </ul>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="maskSample" />
-      <ApiTable of="ChptMaskedInput" title="Props" :rows="maskProps" />
-      <ApiTable of="-" title="格式語法" :rows="maskSyntaxRows" />
-      <ApiTable of="ChptMaskedInput" title="Events" :rows="maskEventRows" />
-      <ApiTable of="ChptMaskedInput" title="方法（ref）" :rows="maskMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>在中間插入字元時後面的字會往後擠，擠到型別不符的位置（例如數字擠到字母位置）會被丟掉。有可省略位置（例如 IP）時，
-        <code>unmask</code> 的值無法還原分段（<code>192168110</code> 不知道怎麼切），這類格式請用格式化後的值。只想格式化顯示（例如表格裡）可以用 <code>formatMask(value, mask)</code>。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="maskSample" />
+        <ApiTable of="ChptMaskedInput" title="Props" :rows="maskProps" />
+        <ApiTable of="-" title="格式語法" :rows="maskSyntaxRows" />
+        <ApiTable of="ChptMaskedInput" title="Events" :rows="maskEventRows" />
+        <ApiTable of="ChptMaskedInput" title="方法（ref）" :rows="maskMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>在中間插入字元時後面的字會往後擠，擠到型別不符的位置（例如數字擠到字母位置）會被丟掉。有可省略位置（例如 IP）時，
+          <code>unmask</code> 的值無法還原分段（<code>192168110</code> 不知道怎麼切），這類格式請用格式化後的值。只想格式化顯示（例如表格裡）可以用 <code>formatMask(value, mask)</code>。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptUpload ============ -->
     <section id="chpt-upload" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptUpload 檔案上傳</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>附件、圖片、報表等一般檔案上傳（要把 Excel 讀成資料請用 ChptExcelUploader）。
-        上傳方式由你的 <code>request</code> 函式決定，元件負責格式／大小／數量檢查、進度、取消與重試。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptUpload } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptUpload 檔案上傳</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>附件、圖片、報表等一般檔案上傳（要把 Excel 讀成資料請用 ChptExcelUploader）。
+          上傳方式由你的 <code>request</code> 函式決定，元件負責格式／大小／數量檢查、進度、取消與重試。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptUpload } from '@/components/library'</code>
+        </p>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div>
-          <h3 class="text-sm font-semibold text-content-secondary mb-2">拖放 + 自動上傳（檔名含 fail 會模擬失敗）</h3>
-          <ChptUpload
-            v-model="uploadFiles"
-            multiple
-            accept=".pdf,.xlsx,.csv,image/*"
-            :max-size="20 * 1024 * 1024"
-            :max-count="5"
-            :request="fakeRequest"
-          />
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div>
+            <h3 class="text-sm font-semibold text-content-secondary mb-2">拖放 + 自動上傳（檔名含 fail 會模擬失敗）</h3>
+            <ChptUpload
+              v-model="uploadFiles"
+              multiple
+              accept=".pdf,.xlsx,.csv,image/*"
+              :max-size="20 * 1024 * 1024"
+              :max-count="5"
+              :request="fakeRequest"
+            />
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-content-secondary mb-2">按鈕樣式、只收集檔案（隨表單一起送出）</h3>
+            <ChptUpload v-model="plainFiles" :drag="false" accept=".xlsx" button-text="選擇 Excel" />
+            <p class="mt-2 text-xs text-content-tertiary">目前：{{ plainFiles.map((f) => f.name).join('、') || '（無）' }}</p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-sm font-semibold text-content-secondary mb-2">按鈕樣式、只收集檔案（隨表單一起送出）</h3>
-          <ChptUpload v-model="plainFiles" :drag="false" accept=".xlsx" button-text="選擇 Excel" />
-          <p class="mt-2 text-xs text-content-tertiary">目前：{{ plainFiles.map((f) => f.name).join('、') || '（無）' }}</p>
-        </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="uploadSample" />
-      </div>
-      <ApiTable of="ChptUpload" title="Props" :rows="uploadProps" />
-      <ApiTable of="ChptUpload" title="Events" :rows="uploadEvents" />
-      <ApiTable of="ChptUpload" title="方法（ref）" :rows="uploadMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>accept</code> 只是檔案對話框的建議（使用者可以選「所有檔案」，拖放更完全不受限），
-        所以元件會再檢查一次並說明拒絕原因。上傳中按 ✕ 會透過 <code>AbortSignal</code> 真的中止請求。
-        檔案選擇框以 sr-only 隱藏，仍可用 Tab 聚焦、Enter 開啟。
-      </p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="uploadSample" />
+        </div>
+        <ApiTable of="ChptUpload" title="Props" :rows="uploadProps" />
+        <ApiTable of="ChptUpload" title="Events" :rows="uploadEvents" />
+        <ApiTable of="ChptUpload" title="方法（ref）" :rows="uploadMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong><code>accept</code> 只是檔案對話框的建議（使用者可以選「所有檔案」，拖放更完全不受限），
+          所以元件會再檢查一次並說明拒絕原因。上傳中按 ✕ 會透過 <code>AbortSignal</code> 真的中止請求。
+          檔案選擇框以 sr-only 隱藏，仍可用 Tab 聚焦、Enter 開啟。
+        </p>
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
 import { ChptForm, ChptFormItem, ChptFormList, ChptStepForm, ChptSchemaForm, ChptSignaturePad, ChptQueryBuilder, ChptCronInput, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, ChptMaskedInput, MASK_PRESETS, validIPv4, ChptMentionInput, parseMentions, ChptImageCropper, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import { ChptChecklist, ChptMeasurementSheet, ChptWorkInstruction, ChptAqlSampling, Chpt8DReport, ChptNcrDisposition, ChptCalibrationBoard } from '@/examples'

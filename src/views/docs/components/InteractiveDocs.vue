@@ -57,716 +57,761 @@
 
     <!-- ============ ChptToast ============ -->
     <section id="chpt-toast" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToast 全域提示</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>全域操作回饋（成功/失敗/警告/資訊）。<strong>容器需在 App 根層掛載一次</strong>，
-        任一頁面即可用 <code>useToast()</code> 呼叫。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToast 全域提示</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>全域操作回饋（成功/失敗/警告/資訊）。<strong>容器需在 App 根層掛載一次</strong>，
+          任一頁面即可用 <code>useToast()</code> 呼叫。
+        </p>
 
-      <div class="flex flex-wrap gap-3">
-        <ChptButton color="success" size="sm" @click="toast.success('操作成功')">Success</ChptButton>
-        <ChptButton color="info" size="sm" @click="toast.info('此為資訊提示')">Info</ChptButton>
-        <ChptButton color="warning" size="sm" @click="toast.warning('請留意此警告')">Warning</ChptButton>
-        <ChptButton color="danger" size="sm" @click="toast.error('操作失敗')">Error</ChptButton>
-      </div>
+        <div class="flex flex-wrap gap-3">
+          <ChptButton color="success" size="sm" @click="toast.success('操作成功')">Success</ChptButton>
+          <ChptButton color="info" size="sm" @click="toast.info('此為資訊提示')">Info</ChptButton>
+          <ChptButton color="warning" size="sm" @click="toast.warning('請留意此警告')">Warning</ChptButton>
+          <ChptButton color="danger" size="sm" @click="toast.error('操作失敗')">Error</ChptButton>
+        </div>
 
-      <p class="text-sm text-content-tertiary mt-4">掛載與使用：</p>
-      <div class="mt-2">
-        <ChptCodeBlock :code="toastSample" />
-      </div>
+        <p class="text-sm text-content-tertiary mt-4">掛載與使用：</p>
+        <div class="mt-2">
+          <ChptCodeBlock :code="toastSample" />
+        </div>
 
-      <ApiTable of="-" title="useToast 方法" :rows="toastMethods" />
+        <ApiTable of="-" title="useToast 方法" :rows="toastMethods" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>ChptToast 為 Teleport 到 body 的全域容器；同一 App 只掛載一份，
-        過多同時出現會自動堆疊於頂端。圖示依賴 Material Symbols 字型，請確認字型已載入。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>ChptToast 為 Teleport 到 body 的全域容器；同一 App 只掛載一份，
+          過多同時出現會自動堆疊於頂端。圖示依賴 Material Symbols 字型，請確認字型已載入。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptButton ============ -->
     <section id="chpt-button" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptButton 按鈕</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>任何可點擊的操作入口；支援語意色、實心/輪廓、尺寸、圓角、loading、badge 與前後置圖示。
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <ChptButton color="primary" size="sm" @click="progress = Math.min(100, progress + 10)">主操作 +10%</ChptButton>
-        <ChptButton size="sm" is-outline color="secondary">次要按鈕</ChptButton>
-        <ChptButton size="sm" color="success" :loading="loading">載入中</ChptButton>
-        <ChptButton size="sm" color="danger" disabled>禁用</ChptButton>
-        <ChptButton size="sm" color="warning" icon="star" icon-position="left" label="含圖示" />
-      </div>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptButton 按鈕</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>任何可點擊的操作入口；支援語意色、實心/輪廓、尺寸、圓角、loading、badge 與前後置圖示。
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <ChptButton color="primary" size="sm" @click="progress = Math.min(100, progress + 10)">主操作 +10%</ChptButton>
+          <ChptButton size="sm" is-outline color="secondary">次要按鈕</ChptButton>
+          <ChptButton size="sm" color="success" :loading="loading">載入中</ChptButton>
+          <ChptButton size="sm" color="danger" disabled>禁用</ChptButton>
+          <ChptButton size="sm" color="warning" icon="star" icon-position="left" label="含圖示" />
+        </div>
 
-      <div class="mt-4">
-        <ChptCodeBlock :code="btnSample" />
-      </div>
+        <div class="mt-4">
+          <ChptCodeBlock :code="btnSample" />
+        </div>
 
-      <ApiTable of="ChptButton" title="Props" :rows="btnProps" />
-      <ApiTable of="ChptButton" title="Events" :rows="btnEvents" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>同時帶 <code>loading</code> 會忽略點擊並顯示 spinner；角標 <code>badgeBgColor</code>
-        接受語意鍵（primary/success/…）。
-      </p>
+        <ApiTable of="ChptButton" title="Props" :rows="btnProps" />
+        <ApiTable of="ChptButton" title="Events" :rows="btnEvents" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>同時帶 <code>loading</code> 會忽略點擊並顯示 spinner；角標 <code>badgeBgColor</code>
+          接受語意鍵（primary/success/…）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptProgress 進度條</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>顯示 0–100 的進度/完成度；可換語意色、粗細、百分比標籤。
-      </p>
-      <div class="space-y-4 max-w-2xl">
-        <div>
-          <ChptProgress v-model="progress" status="primary" />
-          <ChptProgress v-model="progress2" status="success" :stroke-width="12" />
-          <ChptProgress v-model="progress" status="danger" :show-label="false" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptProgress 進度條</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>顯示 0–100 的進度/完成度；可換語意色、粗細、百分比標籤。
+        </p>
+        <div class="space-y-4 max-w-2xl">
+          <div>
+            <ChptProgress v-model="progress" status="primary" />
+            <ChptProgress v-model="progress2" status="success" :stroke-width="12" />
+            <ChptProgress v-model="progress" status="danger" :show-label="false" />
+          </div>
         </div>
-      </div>
-      <div class="mt-4">
-        <ChptCodeBlock :code="progressSample" />
-      </div>
-      <ApiTable of="ChptProgress" title="Props" :rows="progressProps" />
-      <ApiTable of="ChptProgress" title="Events" :rows="progressEvents" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>modelValue 自動夾在 0–100；<code>trackColor</code> 傳的是 Tailwind class（預設 neutral-100）。
-      </p>
+        <div class="mt-4">
+          <ChptCodeBlock :code="progressSample" />
+        </div>
+        <ApiTable of="ChptProgress" title="Props" :rows="progressProps" />
+        <ApiTable of="ChptProgress" title="Events" :rows="progressEvents" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>modelValue 自動夾在 0–100；<code>trackColor</code> 傳的是 Tailwind class（預設 neutral-100）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptAlert ============ -->
     <section id="chpt-alert" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAlert 提示條</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>頁面內的區塊級訊息（成功/資訊/警告/錯誤）；可帶標題、可關閉、全寬。
-      </p>
-      <div class="space-y-3">
-        <ChptAlert show type="success" title="完成" message="此區示範 Button / Progress / Alert 組合運用。" closable @close="onAlertClose" />
-        <ChptAlert show type="info" title="提示" message="設計 token 色票讓各元件外觀一致。" />
-        <ChptAlert show type="warning" title="注意" message="警示類訊息會以黃色呈現。" />
-        <ChptAlert show type="danger" title="錯誤" message="錯誤訊息以紅色呈現。" />
-      </div>
-      <div class="mt-4">
-        <ChptCodeBlock :code="alertSample" />
-      </div>
-      <ApiTable of="ChptAlert" title="Props" :rows="alertProps" />
-      <ApiTable of="ChptAlert" title="Events" :rows="alertEvents" />
-      <ApiTable of="ChptAlert" title="Slots" :rows="alertSlots" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>show</code> 預設 true 控制顯示；內容可用 <code>#default</code> 自訂取代 <code>message</code>。
-        info / success 以 role="status" 禮貌報讀，warning / danger 以 role="alert" 立即報讀。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAlert 提示條</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>頁面內的區塊級訊息（成功/資訊/警告/錯誤）；可帶標題、可關閉、全寬。
+        </p>
+        <div class="space-y-3">
+          <ChptAlert show type="success" title="完成" message="此區示範 Button / Progress / Alert 組合運用。" closable @close="onAlertClose" />
+          <ChptAlert show type="info" title="提示" message="設計 token 色票讓各元件外觀一致。" />
+          <ChptAlert show type="warning" title="注意" message="警示類訊息會以黃色呈現。" />
+          <ChptAlert show type="danger" title="錯誤" message="錯誤訊息以紅色呈現。" />
+        </div>
+        <div class="mt-4">
+          <ChptCodeBlock :code="alertSample" />
+        </div>
+        <ApiTable of="ChptAlert" title="Props" :rows="alertProps" />
+        <ApiTable of="ChptAlert" title="Events" :rows="alertEvents" />
+        <ApiTable of="ChptAlert" title="Slots" :rows="alertSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong><code>show</code> 預設 true 控制顯示；內容可用 <code>#default</code> 自訂取代 <code>message</code>。
+          info / success 以 role="status" 禮貌報讀，warning / danger 以 role="alert" 立即報讀。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptAvatar ============ -->
     <section id="chpt-avatar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAvatar 頭像</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>使用者、負責人、簽核人。沒有照片時顯示姓名縮寫；照片載入失敗也會自動退回縮寫。
-      </p>
-      <div class="flex flex-wrap items-end gap-4">
-        <ChptAvatar name="王小明" size="xs" />
-        <ChptAvatar name="Amy Lin" size="sm" variant="primary" />
-        <ChptAvatar name="陳建宏" variant="success" show-status />
-        <ChptAvatar name="Kevin Wu" size="lg" shape="square" variant="warning" />
-        <ChptAvatar src="/no-such-photo.jpg" name="李佩珊" size="xl" variant="info" />
-      </div>
-      <div class="mt-4">
-        <ChptCodeBlock :code="avatarSample" />
-      </div>
-      <ApiTable of="ChptAvatar" title="Props" :rows="avatarProps" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAvatar 頭像</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>使用者、負責人、簽核人。沒有照片時顯示姓名縮寫；照片載入失敗也會自動退回縮寫。
+        </p>
+        <div class="flex flex-wrap items-end gap-4">
+          <ChptAvatar name="王小明" size="xs" />
+          <ChptAvatar name="Amy Lin" size="sm" variant="primary" />
+          <ChptAvatar name="陳建宏" variant="success" show-status />
+          <ChptAvatar name="Kevin Wu" size="lg" shape="square" variant="warning" />
+          <ChptAvatar src="/no-such-photo.jpg" name="李佩珊" size="xl" variant="info" />
+        </div>
+        <div class="mt-4">
+          <ChptCodeBlock :code="avatarSample" />
+        </div>
+        <ApiTable of="ChptAvatar" title="Props" :rows="avatarProps" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptTooltip ============ -->
     <section id="chpt-tooltip" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTooltip 文字提示</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>圖示按鈕的補充說明、截斷文字的完整內容。滑鼠停留或鍵盤聚焦都會出現；
-        要放互動內容（按鈕、連結）請改用 ChptPopover。
-      </p>
-      <div class="flex flex-wrap items-center gap-4">
-        <ChptTooltip content="重新整理資料（每 30 秒自動更新）">
-          <ChptButton size="sm" is-outline aria-label="重新整理">
-            <span class="material-symbols-outlined text-base" aria-hidden="true">refresh</span>
-          </ChptButton>
-        </ChptTooltip>
-        <ChptTooltip content="下方顯示" placement="bottom" theme="light">
-          <ChptButton size="sm" is-outline>bottom / light</ChptButton>
-        </ChptTooltip>
-        <ChptTooltip content="已停機 42 分鐘" placement="right" theme="error">
-          <ChptButton size="sm" is-outline>right / error</ChptButton>
-        </ChptTooltip>
-      </div>
-      <div class="mt-4">
-        <ChptCodeBlock :code="tooltipSample" />
-      </div>
-      <ApiTable of="ChptTooltip" title="Props" :rows="tooltipProps" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>提示會以 aria-describedby 掛到觸發元素上（螢幕閱讀器聚焦按鈕時會唸出）；
-        游標可以移到提示上不讓它消失、任何時候按 Esc 都能關閉（WCAG 1.4.13）。層級為 z-tooltip，放在 Modal 裡也不會被蓋住。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTooltip 文字提示</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>圖示按鈕的補充說明、截斷文字的完整內容。滑鼠停留或鍵盤聚焦都會出現；
+          要放互動內容（按鈕、連結）請改用 ChptPopover。
+        </p>
+        <div class="flex flex-wrap items-center gap-4">
+          <ChptTooltip content="重新整理資料（每 30 秒自動更新）">
+            <ChptButton size="sm" is-outline aria-label="重新整理">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">refresh</span>
+            </ChptButton>
+          </ChptTooltip>
+          <ChptTooltip content="下方顯示" placement="bottom" theme="light">
+            <ChptButton size="sm" is-outline>bottom / light</ChptButton>
+          </ChptTooltip>
+          <ChptTooltip content="已停機 42 分鐘" placement="right" theme="error">
+            <ChptButton size="sm" is-outline>right / error</ChptButton>
+          </ChptTooltip>
+        </div>
+        <div class="mt-4">
+          <ChptCodeBlock :code="tooltipSample" />
+        </div>
+        <ApiTable of="ChptTooltip" title="Props" :rows="tooltipProps" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>提示會以 aria-describedby 掛到觸發元素上（螢幕閱讀器聚焦按鈕時會唸出）；
+          游標可以移到提示上不讓它消失、任何時候按 Esc 都能關閉（WCAG 1.4.13）。層級為 z-tooltip，放在 Modal 裡也不會被蓋住。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptDowntimeLogger ============ -->
     <section id="chpt-downtime-logger" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDowntimeLogger 停機原因登錄</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>機台旁的觸控螢幕記錄停機。按「開始停機」開始計時、按「復機」結束；原因用<strong>大按鈕逐層選</strong>（大類 → 細項），
-        停機中或復機後都可以選。可以<strong>補登</strong>過去的停機、修改時間與備註（檢查時間先後與重疊）。下方是本班的停機合計、各原因的比例與紀錄；
-        原因設定 <code>oeeLoss</code> 後可用 <code>downtimeToOeeLosses</code> 直接換算成 OeeChart 的損失時間。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDowntimeLogger.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="dtReadonly" size="sm" label="唯讀（看板）" />
-      </div>
-      <ChptDowntimeLogger v-model="dtEvents" :reasons="dtReasons" :from="dtShiftStart" :readonly="dtReadonly" title="SMT-2 早班停機" :max-height="320" />
-      <p class="mt-2 text-xs text-content-secondary">換算 OEE 損失（分）：{{ dtLosses }}</p>
-      <ChptCodeBlock class="mt-6" :code="dtSample" />
-      <ApiTable of="ChptDowntimeLogger" title="Props" :rows="dtProps" />
-      <ApiTable of="-" title="DowntimeReason / DowntimeEvent" :rows="dtDataRows" />
-      <ApiTable of="ChptDowntimeLogger" title="Events" :rows="dtEventsApi" />
-      <ApiTable of="ChptDowntimeLogger" title="方法（ref）" :rows="dtMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>跨班的停機只算落在 <code>from</code> ~ <code>to</code> 之間的部分。沒給 <code>now</code> 時計時器每秒更新（只在停機中才計時）。
-        同一時間只能有一筆進行中的停機；復機時還沒選原因，會直接開啟那一筆讓你補選。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDowntimeLogger 停機原因登錄</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>機台旁的觸控螢幕記錄停機。按「開始停機」開始計時、按「復機」結束；原因用<strong>大按鈕逐層選</strong>（大類 → 細項），
+          停機中或復機後都可以選。可以<strong>補登</strong>過去的停機、修改時間與備註（檢查時間先後與重疊）。下方是本班的停機合計、各原因的比例與紀錄；
+          原因設定 <code>oeeLoss</code> 後可用 <code>downtimeToOeeLosses</code> 直接換算成 OeeChart 的損失時間。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDowntimeLogger.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="dtReadonly" size="sm" label="唯讀（看板）" />
+        </div>
+        <ChptDowntimeLogger v-model="dtEvents" :reasons="dtReasons" :from="dtShiftStart" :readonly="dtReadonly" title="SMT-2 早班停機" :max-height="320" />
+        <p class="mt-2 text-xs text-content-secondary">換算 OEE 損失（分）：{{ dtLosses }}</p>
+        <ChptCodeBlock class="mt-6" :code="dtSample" />
+        <ApiTable of="ChptDowntimeLogger" title="Props" :rows="dtProps" />
+        <ApiTable of="-" title="DowntimeReason / DowntimeEvent" :rows="dtDataRows" />
+        <ApiTable of="ChptDowntimeLogger" title="Events" :rows="dtEventsApi" />
+        <ApiTable of="ChptDowntimeLogger" title="方法（ref）" :rows="dtMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>跨班的停機只算落在 <code>from</code> ~ <code>to</code> 之間的部分。沒給 <code>now</code> 時計時器每秒更新（只在停機中才計時）。
+          同一時間只能有一筆進行中的停機；復機時還沒選原因，會直接開啟那一筆讓你補選。
+        </p>
+      </DocLazy>
     </section>
 
     <section id="chpt-kanban" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKanban 看板</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>工單、異常單、改善提案這類有狀態流程的清單：每一欄是一個狀態，卡片拖到下一欄就是推進流程。
-        卡片是一個陣列（v-model），每張卡片的 <code>column-field</code> 記錄它在哪一欄。欄的 <code>limit</code> 是在製上限，超過時標紅；
-        <code>can-move</code> 自訂規則 —— 這個範例不能從「待處理」直接跳到「結案」，也不能跳過品檢。
-        鍵盤：Tab 到卡片，<kbd class="rounded border border-stroke-default px-1 text-xs">空白鍵</kbd>拿起、方向鍵移動、再按空白鍵放下，Escape 取消。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKanban } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptKanban
-          v-model="issues"
-          :columns="issueColumns"
-          :can-move="issueCanMove"
-          :is-locked="(c) => c.locked"
-          :max-height="360"
-          @move="onIssueMove"
-          @card-click="(c) => (issueLog = `開啟 ${c.id}：${c.title}`)"
-        >
-          <template #card="{ card }">
-            <div class="flex items-start justify-between gap-2">
-              <span class="font-medium">{{ card.title }}</span>
-              <ChptTag size="sm" :color="card.level === '高' ? 'danger' : card.level === '中' ? 'warning' : 'secondary'">{{ card.level }}</ChptTag>
-            </div>
-            <div class="mt-1.5 flex items-center justify-between text-xs text-content-tertiary">
-              <span>{{ card.id }} · {{ card.machine }}</span>
-              <span>{{ card.owner }}<template v-if="card.locked"> · 🔒</template></span>
-            </div>
-          </template>
-        </ChptKanban>
-        <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ issueLog || '拖曳卡片或點一張卡片' }}</p>
-      </div>
-      <div class="mt-6">
-        <ChptCodeBlock :code="kanbanSample" />
-      </div>
-      <ApiTable of="ChptKanban" title="Props" :rows="kanbanProps" />
-      <ApiTable of="ChptKanban" title="Events" :rows="kanbanEvents" />
-      <ApiTable of="ChptKanban" title="Slots" :rows="kanbanSlots" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKanban 看板</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工單、異常單、改善提案這類有狀態流程的清單：每一欄是一個狀態，卡片拖到下一欄就是推進流程。
+          卡片是一個陣列（v-model），每張卡片的 <code>column-field</code> 記錄它在哪一欄。欄的 <code>limit</code> 是在製上限，超過時標紅；
+          <code>can-move</code> 自訂規則 —— 這個範例不能從「待處理」直接跳到「結案」，也不能跳過品檢。
+          鍵盤：Tab 到卡片，<kbd class="rounded border border-stroke-default px-1 text-xs">空白鍵</kbd>拿起、方向鍵移動、再按空白鍵放下，Escape 取消。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKanban } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptKanban
+            v-model="issues"
+            :columns="issueColumns"
+            :can-move="issueCanMove"
+            :is-locked="(c) => c.locked"
+            :max-height="360"
+            @move="onIssueMove"
+            @card-click="(c) => (issueLog = `開啟 ${c.id}：${c.title}`)"
+          >
+            <template #card="{ card }">
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-medium">{{ card.title }}</span>
+                <ChptTag size="sm" :color="card.level === '高' ? 'danger' : card.level === '中' ? 'warning' : 'secondary'">{{ card.level }}</ChptTag>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-xs text-content-tertiary">
+                <span>{{ card.id }} · {{ card.machine }}</span>
+                <span>{{ card.owner }}<template v-if="card.locked"> · 🔒</template></span>
+              </div>
+            </template>
+          </ChptKanban>
+          <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ issueLog || '拖曳卡片或點一張卡片' }}</p>
+        </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="kanbanSample" />
+        </div>
+        <ApiTable of="ChptKanban" title="Props" :rows="kanbanProps" />
+        <ApiTable of="ChptKanban" title="Events" :rows="kanbanEvents" />
+        <ApiTable of="ChptKanban" title="Slots" :rows="kanbanSlots" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptDefectAnnotator ============ -->
     <section id="chpt-defect-annotator" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDefectAnnotator 缺陷標註</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>目檢、IPQC、客訴分析時在產品照片或 PCB 圖上標出缺陷位置。點一下放編號標記，或切到「框」拖出範圍；
-        標記可拖曳移動，選類型會套用到選取中的標記。座標存成 0–1 的比例，縮圖、全螢幕、列印都落在同一位置。
-        鍵盤：在標註區按 <kbd class="rounded border border-stroke-default px-1 text-xs">Enter</kbd> 於中央新增，Tab 到標記後方向鍵微調（Shift 加大）、Delete 刪除。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDefectAnnotator.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptDefectAnnotator
-          v-model="defectMarks"
-          :src="pcbImage"
-          alt="PCB-A12 正面"
-          :defect-types="defectTypes"
-          :max-height="360"
-        />
-        <div class="mt-3 flex items-center gap-3">
-          <ChptSwitch v-model="defectReadonly" label="唯讀檢視" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDefectAnnotator 缺陷標註</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>目檢、IPQC、客訴分析時在產品照片或 PCB 圖上標出缺陷位置。點一下放編號標記，或切到「框」拖出範圍；
+          標記可拖曳移動，選類型會套用到選取中的標記。座標存成 0–1 的比例，縮圖、全螢幕、列印都落在同一位置。
+          鍵盤：在標註區按 <kbd class="rounded border border-stroke-default px-1 text-xs">Enter</kbd> 於中央新增，Tab 到標記後方向鍵微調（Shift 加大）、Delete 刪除。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptDefectAnnotator.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptDefectAnnotator
+            v-model="defectMarks"
+            :src="pcbImage"
+            alt="PCB-A12 正面"
+            :defect-types="defectTypes"
+            :max-height="360"
+          />
+          <div class="mt-3 flex items-center gap-3">
+            <ChptSwitch v-model="defectReadonly" label="唯讀檢視" />
+          </div>
+          <ChptDefectAnnotator
+            v-if="defectReadonly"
+            class="mt-3"
+            :model-value="defectMarks"
+            :src="pcbImage"
+            alt="PCB-A12 正面（唯讀）"
+            :defect-types="defectTypes"
+            :max-height="200"
+            :show-list="false"
+            readonly
+          />
         </div>
-        <ChptDefectAnnotator
-          v-if="defectReadonly"
-          class="mt-3"
-          :model-value="defectMarks"
-          :src="pcbImage"
-          alt="PCB-A12 正面（唯讀）"
-          :defect-types="defectTypes"
-          :max-height="200"
-          :show-list="false"
-          readonly
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="defectSample" />
-      <ApiTable of="ChptDefectAnnotator" title="Props" :rows="defectProps" />
-      <ApiTable of="ChptDefectAnnotator" title="Events" :rows="defectEvents" />
-      <ApiTable of="ChptDefectAnnotator" title="方法（ref）" :rows="defectMethods" />
-      <ApiTable of="-" title="DefectMark" :rows="defectMarkFields" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>標記的位置是相對於圖片的比例，所以要用同一張（或同比例的）圖片顯示，標記才會對得上。
-        <code>defectTypes</code> 的顏色是任何 CSS 顏色，建議選在照片上分得出來的飽和色；圓點有白邊，在深色背景上也看得到。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="defectSample" />
+        <ApiTable of="ChptDefectAnnotator" title="Props" :rows="defectProps" />
+        <ApiTable of="ChptDefectAnnotator" title="Events" :rows="defectEvents" />
+        <ApiTable of="ChptDefectAnnotator" title="方法（ref）" :rows="defectMethods" />
+        <ApiTable of="-" title="DefectMark" :rows="defectMarkFields" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>標記的位置是相對於圖片的比例，所以要用同一張（或同比例的）圖片顯示，標記才會對得上。
+          <code>defectTypes</code> 的顏色是任何 CSS 顏色，建議選在照片上分得出來的飽和色；圓點有白邊，在深色背景上也看得到。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptImageCompare ============ -->
     <section id="chpt-image-compare" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImageCompare 影像比對</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>比對兩張同視野的影像 —— 標準樣品與待測品、修改前後、上次與這次的 AOI 影像。
-        三種方式：<strong>滑桿</strong>（拖分隔線看左右）、<strong>並排</strong>、<strong>疊圖</strong>（調透明度；「差異」模式相同處變黑、不同處發亮，缺件、偏移一眼看出）。
-        三種方式與並排的兩格<strong>共用同一個縮放與位置</strong>：放大看某個零件後切換方式，看到的仍是同一塊。
-        雙擊放大 / 還原、Ctrl + 滾輪或兩指縮放、放大後拖曳平移；鍵盤 + / − / 0 縮放、方向鍵平移，分隔線可用方向鍵移動（Shift 一次 10%）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImageCompare } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptImageCompare v-model:mode="compareMode" :before="pcbImage" :after="pcbAfterImage" before-label="標準樣品" after-label="待測 #0427" />
-        <p class="mt-3 text-sm text-content-secondary">待測品的差異：右上 IC 偏移旋轉、下排第 4 顆電容缺件、中間 IC 左側錫橋 —— 切到「疊圖 → 差異」最明顯。</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="compareSample" />
-      <ApiTable of="ChptImageCompare" title="Props" :rows="compareProps" />
-      <ApiTable of="ChptImageCompare" title="Events" :rows="compareEvents" />
-      <ApiTable of="ChptImageCompare" title="方法（ref）" :rows="compareMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>兩張影像要同視野、同解析度（相機固定、治具定位）；大小不同時 after 會拉伸到 before 的大小。
-        跨網域的影像不影響顯示（只用 CSS 疊合，不讀像素）。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImageCompare 影像比對</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>比對兩張同視野的影像 —— 標準樣品與待測品、修改前後、上次與這次的 AOI 影像。
+          三種方式：<strong>滑桿</strong>（拖分隔線看左右）、<strong>並排</strong>、<strong>疊圖</strong>（調透明度；「差異」模式相同處變黑、不同處發亮，缺件、偏移一眼看出）。
+          三種方式與並排的兩格<strong>共用同一個縮放與位置</strong>：放大看某個零件後切換方式，看到的仍是同一塊。
+          雙擊放大 / 還原、Ctrl + 滾輪或兩指縮放、放大後拖曳平移；鍵盤 + / − / 0 縮放、方向鍵平移，分隔線可用方向鍵移動（Shift 一次 10%）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImageCompare } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptImageCompare v-model:mode="compareMode" :before="pcbImage" :after="pcbAfterImage" before-label="標準樣品" after-label="待測 #0427" />
+          <p class="mt-3 text-sm text-content-secondary">待測品的差異：右上 IC 偏移旋轉、下排第 4 顆電容缺件、中間 IC 左側錫橋 —— 切到「疊圖 → 差異」最明顯。</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="compareSample" />
+        <ApiTable of="ChptImageCompare" title="Props" :rows="compareProps" />
+        <ApiTable of="ChptImageCompare" title="Events" :rows="compareEvents" />
+        <ApiTable of="ChptImageCompare" title="方法（ref）" :rows="compareMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>兩張影像要同視野、同解析度（相機固定、治具定位）；大小不同時 after 會拉伸到 before 的大小。
+          跨網域的影像不影響顯示（只用 CSS 疊合，不讀像素）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptTimeScrubber ============ -->
     <section id="chpt-time-scrubber" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTimeScrubber 時間軸回放</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>把一段時間的資料「重播」—— 異常前後機台參數怎麼變、一個班的狀態怎麼演變。
-        拖曳播放頭或點軌道跳到某個時間；按播放依倍速往前走（60× = 1 秒播 1 分鐘）。軌道上的菱形是事件（警報、換線），點了跳過去，
-        也可以用「上一個 / 下一個事件」。拖兩端的把手只看一段，播放只在範圍內。
-        傳入 <code>useChartSync()</code> 的結果，播放頭就是圖表的十字線、範圍就是圖表的 X 軸。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTimeScrubber } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptTimeScrubber
-          v-model="replayAt"
-          v-model:range="replayRange"
-          v-model:playing="replayPlaying"
-          :start="replayStart"
-          :end="replayEnd"
-          :events="replayEvents"
-          :speeds="[60, 300, 900]"
-          :speed="300"
-          :sync="replaySync"
-          @event-click="(e) => toast.info(e.label)"
-        />
-        <p class="mt-3 text-sm text-content-secondary">{{ replayReadout }}</p>
-        <div v-for="c in replayCharts" :key="c.key" class="mt-2" style="height: 170px">
-          <DualAxisComboChart
-            v-bind="replaySync.bind()"
-            auto-resize
-            :layers="c.layers"
-            x-scale-type="time"
-            :x-axis-format="replayHHmm"
-            :y-left-axis-label="c.label"
-            :y-left-domain="c.domain"
-            :margin="{ top: 12, right: 16, bottom: 32, left: 64 }"
-            :animation-duration="0"
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTimeScrubber 時間軸回放</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>把一段時間的資料「重播」—— 異常前後機台參數怎麼變、一個班的狀態怎麼演變。
+          拖曳播放頭或點軌道跳到某個時間；按播放依倍速往前走（60× = 1 秒播 1 分鐘）。軌道上的菱形是事件（警報、換線），點了跳過去，
+          也可以用「上一個 / 下一個事件」。拖兩端的把手只看一段，播放只在範圍內。
+          傳入 <code>useChartSync()</code> 的結果，播放頭就是圖表的十字線、範圍就是圖表的 X 軸。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTimeScrubber } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptTimeScrubber
+            v-model="replayAt"
+            v-model:range="replayRange"
+            v-model:playing="replayPlaying"
+            :start="replayStart"
+            :end="replayEnd"
+            :events="replayEvents"
+            :speeds="[60, 300, 900]"
+            :speed="300"
+            :sync="replaySync"
+            @event-click="(e) => toast.info(e.label)"
           />
+          <p class="mt-3 text-sm text-content-secondary">{{ replayReadout }}</p>
+          <div v-for="c in replayCharts" :key="c.key" class="mt-2" style="height: 170px">
+            <DualAxisComboChart
+              v-bind="replaySync.bind()"
+              auto-resize
+              :layers="c.layers"
+              x-scale-type="time"
+              :x-axis-format="replayHHmm"
+              :y-left-axis-label="c.label"
+              :y-left-domain="c.domain"
+              :margin="{ top: 12, right: 16, bottom: 32, left: 64 }"
+              :animation-duration="0"
+            />
+          </div>
         </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="replaySample" />
-      <ApiTable of="ChptTimeScrubber" title="Props" :rows="replayProps" />
-      <ApiTable of="-" title="TimelineEvent（events 的每一筆）" :rows="replayEventRows" />
-      <ApiTable of="ChptTimeScrubber" title="Events" :rows="replayEmits" />
-      <ApiTable of="ChptTimeScrubber" title="方法（ref）" :rows="replayMethods" />
+        <ChptCodeBlock class="mt-6" :code="replaySample" />
+        <ApiTable of="ChptTimeScrubber" title="Props" :rows="replayProps" />
+        <ApiTable of="-" title="TimelineEvent（events 的每一筆）" :rows="replayEventRows" />
+        <ApiTable of="ChptTimeScrubber" title="Events" :rows="replayEmits" />
+        <ApiTable of="ChptTimeScrubber" title="方法（ref）" :rows="replayMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptShiftRoster ============ -->
     <section id="chpt-shift-roster" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftRoster 排班表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>產線、品保、設備課的輪班表。<strong>填入</strong>：選好班別後點格子，按住拖曳填一整段、Shift + 點填到上一次點的位置；
-        <strong>交換</strong>：把一格拖到同一天另一個人身上互換。下方是每天每班排了幾人 / 需要幾人（不足紅字 ▲）；
-        兩班之間休息不足（例如中班接隔天早班只隔 8 小時）、連續上班太多天會標 ⚠ 提醒（不阻止）。
-        鍵盤：方向鍵移動、按班別快捷鍵（D / E / N / O）直接填入、Delete 清除；交換模式空白鍵拿起、上下移動、空白鍵放下。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftRoster.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptShiftRoster
-          v-model="roster"
-          :people="rosterPeople"
-          :shifts="rosterShifts"
-          start="2026-11-23"
-          :days="7"
-          :requirements="rosterRequirement"
-          label="SMT 一線 11/23 週排班"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="rosterSample" />
-      <ApiTable of="ChptShiftRoster" title="Props" :rows="rosterProps" />
-      <ApiTable of="-" title="RosterShift / RosterPerson" :rows="rosterDataRows" />
-      <ApiTable of="ChptShiftRoster" title="Events" :rows="rosterEvents" />
-      <ApiTable of="ChptShiftRoster" title="方法（ref）" :rows="rosterMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>休息時間用班別的 <code>start</code> / <code>end</code> 計算（下班時間 ≤ 上班時間表示跨夜，例如夜班 22:00 – 06:00）；
-        沒給時間的班別不檢查。規則只提醒不阻止 —— 調班、支援常有例外，由排班的人決定。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftRoster 排班表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>產線、品保、設備課的輪班表。<strong>填入</strong>：選好班別後點格子，按住拖曳填一整段、Shift + 點填到上一次點的位置；
+          <strong>交換</strong>：把一格拖到同一天另一個人身上互換。下方是每天每班排了幾人 / 需要幾人（不足紅字 ▲）；
+          兩班之間休息不足（例如中班接隔天早班只隔 8 小時）、連續上班太多天會標 ⚠ 提醒（不阻止）。
+          鍵盤：方向鍵移動、按班別快捷鍵（D / E / N / O）直接填入、Delete 清除；交換模式空白鍵拿起、上下移動、空白鍵放下。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftRoster.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptShiftRoster
+            v-model="roster"
+            :people="rosterPeople"
+            :shifts="rosterShifts"
+            start="2026-11-23"
+            :days="7"
+            :requirements="rosterRequirement"
+            label="SMT 一線 11/23 週排班"
+          />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="rosterSample" />
+        <ApiTable of="ChptShiftRoster" title="Props" :rows="rosterProps" />
+        <ApiTable of="-" title="RosterShift / RosterPerson" :rows="rosterDataRows" />
+        <ApiTable of="ChptShiftRoster" title="Events" :rows="rosterEvents" />
+        <ApiTable of="ChptShiftRoster" title="方法（ref）" :rows="rosterMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>休息時間用班別的 <code>start</code> / <code>end</code> 計算（下班時間 ≤ 上班時間表示跨夜，例如夜班 22:00 – 06:00）；
+          沒給時間的班別不檢查。規則只提醒不阻止 —— 調班、支援常有例外，由排班的人決定。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptShiftHandover ============ -->
     <section id="chpt-shift-handover" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftHandover 交接班紀錄</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>產線、設備課、品保的交接班。交班人登錄交接事項（安全、品質、設備、物料、其他，可標「重要」）並寫交班說明，接班人簽收。
-        <strong>沒結案的事項會自動帶入之後的每一班</strong>，標出已經跨了幾班（越久越紅），直到某一班結案並寫下處理結果。
-        每一班分成「上一班帶入」「本班新增」「本班結案」三區；簽收後那一班就鎖定，可以用 ← → 翻看之前的班次。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftHandover.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <ChptButton size="xs" color="secondary" is-outline icon="skip_next" @click="hoNewShift">開始下一班（示範）</ChptButton>
-          <span class="text-xs text-content-secondary" aria-live="polite">{{ hoLog }}</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftHandover 交接班紀錄</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>產線、設備課、品保的交接班。交班人登錄交接事項（安全、品質、設備、物料、其他，可標「重要」）並寫交班說明，接班人簽收。
+          <strong>沒結案的事項會自動帶入之後的每一班</strong>，標出已經跨了幾班（越久越紅），直到某一班結案並寫下處理結果。
+          每一班分成「上一班帶入」「本班新增」「本班結案」三區；簽收後那一班就鎖定，可以用 ← → 翻看之前的班次。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptShiftHandover.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-3">
+            <ChptButton size="xs" color="secondary" is-outline icon="skip_next" @click="hoNewShift">開始下一班（示範）</ChptButton>
+            <span class="text-xs text-content-secondary" aria-live="polite">{{ hoLog }}</span>
+          </div>
+          <ChptShiftHandover
+            v-model="hoItems"
+            v-model:shifts="hoShifts"
+            user="王小明"
+            title="SMT 二課 交接班"
+            @acknowledge="(s) => (hoLog = `${s.label} 已由 ${s.ackBy} 簽收`)"
+          />
         </div>
-        <ChptShiftHandover
-          v-model="hoItems"
-          v-model:shifts="hoShifts"
-          user="王小明"
-          title="SMT 二課 交接班"
-          @acknowledge="(s) => (hoLog = `${s.label} 已由 ${s.ackBy} 簽收`)"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="hoSample" />
-      <ApiTable of="ChptShiftHandover" title="Props" :rows="hoProps" />
-      <ApiTable of="-" title="HandoverItem / HandoverShift 與計算函式" :rows="hoDataRows" />
-      <ApiTable of="ChptShiftHandover" title="Events" :rows="hoEvents" />
-      <ApiTable of="ChptShiftHandover" title="方法（ref）" :rows="hoMethods" />
+        <ChptCodeBlock class="mt-6" :code="hoSample" />
+        <ApiTable of="ChptShiftHandover" title="Props" :rows="hoProps" />
+        <ApiTable of="-" title="HandoverItem / HandoverShift 與計算函式" :rows="hoDataRows" />
+        <ApiTable of="ChptShiftHandover" title="Events" :rows="hoEvents" />
+        <ApiTable of="ChptShiftHandover" title="方法（ref）" :rows="hoMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptScheduler ============ -->
     <section id="chpt-scheduler" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScheduler 週 / 日行事曆</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>設備預約、會議室、保養排程。週檢視看 7 天、日檢視可依<strong>資源</strong>（機台、會議室、人）分欄；時間重疊的事件自動並排。
-        空白處拖曳建立（送出 <code>create</code>，由你決定要不要新增、要不要先開表單）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度，都會吸附到 15 分鐘；
-        同一資源時間重疊標 ⚠。點週檢視的日期可跳到那天的日檢視。紅線是現在時間。
-        鍵盤：Tab 到事件後方向鍵上下移動、左右換天 / 換資源、Shift + 上下調整長度、Delete 刪除。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptScheduler } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
-          <ChptSwitch v-model="schedByResource" label="日檢視依機台分欄" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScheduler 週 / 日行事曆</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設備預約、會議室、保養排程。週檢視看 7 天、日檢視可依<strong>資源</strong>（機台、會議室、人）分欄；時間重疊的事件自動並排。
+          空白處拖曳建立（送出 <code>create</code>，由你決定要不要新增、要不要先開表單）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度，都會吸附到 15 分鐘；
+          同一資源時間重疊標 ⚠。點週檢視的日期可跳到那天的日檢視。紅線是現在時間。
+          鍵盤：Tab 到事件後方向鍵上下移動、左右換天 / 換資源、Shift + 上下調整長度、Delete 刪除。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptScheduler } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
+            <ChptSwitch v-model="schedByResource" label="日檢視依機台分欄" />
+          </div>
+          <ChptScheduler
+            v-model:events="schedEvents"
+            v-model:view="schedView"
+            :resources="schedByResource ? schedResources : []"
+            :day-start="6"
+            :day-end="22"
+            :height="460"
+            @create="schedCreate"
+            @change="({ event, kind }) => (schedLog = `${event.title} ${kind === 'move' ? '移到' : '改為'} ${schedTime(event.start)} – ${schedTime(event.end)}`)"
+            @delete="(e) => ((schedEvents = schedEvents.filter((x) => x.id !== e.id)), (schedLog = `刪除 ${e.title}`))"
+            @select="(e) => (schedLog = `選取 ${e.title}`)"
+          />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ schedLog || '（建立、移動、調整時顯示）' }}</p>
         </div>
-        <ChptScheduler
-          v-model:events="schedEvents"
-          v-model:view="schedView"
-          :resources="schedByResource ? schedResources : []"
-          :day-start="6"
-          :day-end="22"
-          :height="460"
-          @create="schedCreate"
-          @change="({ event, kind }) => (schedLog = `${event.title} ${kind === 'move' ? '移到' : '改為'} ${schedTime(event.start)} – ${schedTime(event.end)}`)"
-          @delete="(e) => ((schedEvents = schedEvents.filter((x) => x.id !== e.id)), (schedLog = `刪除 ${e.title}`))"
-          @select="(e) => (schedLog = `選取 ${e.title}`)"
-        />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ schedLog || '（建立、移動、調整時顯示）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="schedSample" />
-      <ApiTable of="ChptScheduler" title="Props" :rows="schedProps" />
-      <ApiTable of="-" title="SchedEvent / SchedResource" :rows="schedDataRows" />
-      <ApiTable of="ChptScheduler" title="Events" :rows="schedEmits" />
-      <ApiTable of="ChptScheduler" title="方法（ref）" :rows="schedMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>時間一律用瀏覽器的本地時區；<code>start</code> / <code>end</code> 可以是毫秒、ISO 字串或 Date，元件改過的事件會回傳毫秒。
-        跨午夜的事件會在兩天各畫一段。衝突只標示不阻止 —— 要不要允許重疊由使用端在 <code>change</code> 裡決定（可以把 <code>v-model:events</code> 改回原值）。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="schedSample" />
+        <ApiTable of="ChptScheduler" title="Props" :rows="schedProps" />
+        <ApiTable of="-" title="SchedEvent / SchedResource" :rows="schedDataRows" />
+        <ApiTable of="ChptScheduler" title="Events" :rows="schedEmits" />
+        <ApiTable of="ChptScheduler" title="方法（ref）" :rows="schedMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>時間一律用瀏覽器的本地時區；<code>start</code> / <code>end</code> 可以是毫秒、ISO 字串或 Date，元件改過的事件會回傳毫秒。
+          跨午夜的事件會在兩天各畫一段。衝突只標示不阻止 —— 要不要允許重疊由使用端在 <code>change</code> 裡決定（可以把 <code>v-model:events</code> 改回原值）。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSortableList ============ -->
     <section id="chpt-sortable-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSortableList 拖曳排序清單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>製程步驟順序、點檢項目、選單設定、工單排程。拖曳左側把手排序（觸控也可以）；<code>max-depth</code> 大於 1 時可以巢狀 ——
-        拖曳時往右移成為上一項的子項、往左移回上一層；有子項的可以收合。<code>locked</code> 的項目固定不動。
-        鍵盤：Tab 到把手後按空白鍵拿起、上下方向鍵移動、左右方向鍵調整層級、空白鍵放下、Esc 取消。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSortableList } from '@/components/library'</code>
-      </p>
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <h3 class="text-sm font-semibold text-content-secondary mb-2">製程路線（兩層）</h3>
-          <ChptSortableList v-model="sortRoute" :max-depth="2" label="製程路線" @change="sortOnChange" />
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ sortLog || '（拖曳或用鍵盤調整）' }}</p>
-          <p class="mt-1 text-xs text-content-tertiary">順序：{{ sortOrder }}</p>
-        </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <h3 class="text-sm font-semibold text-content-secondary mb-2">工單排程（兩個清單互相拖曳，<code>group="orders"</code>）</h3>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <p class="mb-1 text-xs text-content-secondary">待排（{{ sortBacklog.length }}）</p>
-              <ChptSortableList v-model="sortBacklog" group="orders" label="待排工單" :handle="false" />
-            </div>
-            <div>
-              <p class="mb-1 text-xs text-content-secondary">今日 SMT 一線（{{ sortToday.length }}）</p>
-              <ChptSortableList v-model="sortToday" group="orders" label="今日排程" :handle="false" empty-text="拖工單到這裡排入" @add="(c) => (sortLog2 = `排入 ${c.item.label}`)" />
-            </div>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSortableList 拖曳排序清單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>製程步驟順序、點檢項目、選單設定、工單排程。拖曳左側把手排序（觸控也可以）；<code>max-depth</code> 大於 1 時可以巢狀 ——
+          拖曳時往右移成為上一項的子項、往左移回上一層；有子項的可以收合。<code>locked</code> 的項目固定不動。
+          鍵盤：Tab 到把手後按空白鍵拿起、上下方向鍵移動、左右方向鍵調整層級、空白鍵放下、Esc 取消。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSortableList } from '@/components/library'</code>
+        </p>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <h3 class="text-sm font-semibold text-content-secondary mb-2">製程路線（兩層）</h3>
+            <ChptSortableList v-model="sortRoute" :max-depth="2" label="製程路線" @change="sortOnChange" />
+            <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ sortLog || '（拖曳或用鍵盤調整）' }}</p>
+            <p class="mt-1 text-xs text-content-tertiary">順序：{{ sortOrder }}</p>
           </div>
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ sortLog2 || '（整列都可以拖）' }}</p>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <h3 class="text-sm font-semibold text-content-secondary mb-2">工單排程（兩個清單互相拖曳，<code>group="orders"</code>）</h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <p class="mb-1 text-xs text-content-secondary">待排（{{ sortBacklog.length }}）</p>
+                <ChptSortableList v-model="sortBacklog" group="orders" label="待排工單" :handle="false" />
+              </div>
+              <div>
+                <p class="mb-1 text-xs text-content-secondary">今日 SMT 一線（{{ sortToday.length }}）</p>
+                <ChptSortableList v-model="sortToday" group="orders" label="今日排程" :handle="false" empty-text="拖工單到這裡排入" @add="(c) => (sortLog2 = `排入 ${c.item.label}`)" />
+              </div>
+            </div>
+            <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ sortLog2 || '（整列都可以拖）' }}</p>
+          </div>
         </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="sortSample" />
-      <ApiTable of="ChptSortableList" title="Props" :rows="sortProps" />
-      <ApiTable of="-" title="SortItem（modelValue 的每一項）" :rows="sortItemRows" />
-      <ApiTable of="ChptSortableList" title="Events" :rows="sortEvents" />
-      <ApiTable of="ChptSortableList" title="Slots" :rows="sortSlots" />
-      <ApiTable of="ChptSortableList" title="方法（ref）" :rows="sortMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>拖曳用指標事件實作（不用 HTML5 拖放），所以手機、平板也能拖；按 Esc 可以取消正在進行的拖曳。
-        <code>:handle="false"</code> 時整列都會攔下觸控，手指在列上無法捲動頁面 —— 清單長、主要在手機上用時建議保留把手。
-        <code>can-drop</code> 可以加規則，例如「檢驗站底下不能再放子步驟」。鍵盤移動時先在畫面上預覽，放下才送出 <code>update:modelValue</code>。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="sortSample" />
+        <ApiTable of="ChptSortableList" title="Props" :rows="sortProps" />
+        <ApiTable of="-" title="SortItem（modelValue 的每一項）" :rows="sortItemRows" />
+        <ApiTable of="ChptSortableList" title="Events" :rows="sortEvents" />
+        <ApiTable of="ChptSortableList" title="Slots" :rows="sortSlots" />
+        <ApiTable of="ChptSortableList" title="方法（ref）" :rows="sortMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>拖曳用指標事件實作（不用 HTML5 拖放），所以手機、平板也能拖；按 Esc 可以取消正在進行的拖曳。
+          <code>:handle="false"</code> 時整列都會攔下觸控，手指在列上無法捲動頁面 —— 清單長、主要在手機上用時建議保留把手。
+          <code>can-drop</code> 可以加規則，例如「檢驗站底下不能再放子步驟」。鍵盤移動時先在畫面上預覽，放下才送出 <code>update:modelValue</code>。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptCommentThread ============ -->
     <section id="chpt-comment-thread" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCommentThread 留言串</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>異常處理紀錄、審查意見、工單討論。留言與回覆（兩層）、用 <code>@</code> 提及同事（ChptMentionInput）、編輯、刪除（兩步確認，有回覆的留言改成「已刪除」佔位）；
-        最上層的留言可以標記為已解決（整串收起來），也可以重新開啟；有已解決的留言時可篩選「未解決」。時間顯示「3 分鐘前」並每分鐘更新，滑過看完整時間。
-        只能改自己的留言；<code>moderator</code> 可以改所有人的。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCommentThread } from '@/components/library'</code>
-      </p>
-      <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
-        <ChptSegmented v-model="cmtUserId" :options="cmtUserOptions" aria-label="目前登入" size="xs" />
-        <ChptSwitch v-model="cmtModerator" label="管理者（可改所有人的留言）" />
-      </div>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptCommentThread
-          v-model="cmtItems"
-          :current-user="cmtUser"
-          :triggers="cmtTriggers"
-          :moderator="cmtModerator"
-          title="異常 #A-1125-03 爐溫偏高 討論"
-          @create="({ mentions }) => (cmtLog = mentions.length ? `通知：${mentions.map((m) => m.label).join('、')}` : '已送出')"
-          @resolve="({ resolved }) => (cmtLog = resolved ? '已結案' : '重新開啟')"
-        />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ cmtLog || '（留言時 @ 到的人會收到通知）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="cmtSample" />
-      <ApiTable of="ChptCommentThread" title="Props" :rows="cmtProps" />
-      <ApiTable of="-" title="CommentItem（modelValue 的每一則）" :rows="cmtItemRows" />
-      <ApiTable of="ChptCommentThread" title="Events" :rows="cmtEvents" />
-      <ApiTable of="ChptCommentThread" title="方法（ref）" :rows="cmtMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>元件只負責畫面與操作，存檔、權限檢查、通知請在 <code>create</code> / <code>edit</code> / <code>remove</code> / <code>resolve</code> 事件裡呼叫 API；
-        <code>create</code> 與 <code>edit</code> 事件會給提及清單，方便通知被 @ 的人（編輯時只給新增的提及）。
-        留言內容是提及標記字串，要在別處顯示時用 <code>parseMentions</code> 拆開。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCommentThread 留言串</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>異常處理紀錄、審查意見、工單討論。留言與回覆（兩層）、用 <code>@</code> 提及同事（ChptMentionInput）、編輯、刪除（兩步確認，有回覆的留言改成「已刪除」佔位）；
+          最上層的留言可以標記為已解決（整串收起來），也可以重新開啟；有已解決的留言時可篩選「未解決」。時間顯示「3 分鐘前」並每分鐘更新，滑過看完整時間。
+          只能改自己的留言；<code>moderator</code> 可以改所有人的。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCommentThread } from '@/components/library'</code>
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
+          <ChptSegmented v-model="cmtUserId" :options="cmtUserOptions" aria-label="目前登入" size="xs" />
+          <ChptSwitch v-model="cmtModerator" label="管理者（可改所有人的留言）" />
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptCommentThread
+            v-model="cmtItems"
+            :current-user="cmtUser"
+            :triggers="cmtTriggers"
+            :moderator="cmtModerator"
+            title="異常 #A-1125-03 爐溫偏高 討論"
+            @create="({ mentions }) => (cmtLog = mentions.length ? `通知：${mentions.map((m) => m.label).join('、')}` : '已送出')"
+            @resolve="({ resolved }) => (cmtLog = resolved ? '已結案' : '重新開啟')"
+          />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ cmtLog || '（留言時 @ 到的人會收到通知）' }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="cmtSample" />
+        <ApiTable of="ChptCommentThread" title="Props" :rows="cmtProps" />
+        <ApiTable of="-" title="CommentItem（modelValue 的每一則）" :rows="cmtItemRows" />
+        <ApiTable of="ChptCommentThread" title="Events" :rows="cmtEvents" />
+        <ApiTable of="ChptCommentThread" title="方法（ref）" :rows="cmtMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>元件只負責畫面與操作，存檔、權限檢查、通知請在 <code>create</code> / <code>edit</code> / <code>remove</code> / <code>resolve</code> 事件裡呼叫 API；
+          <code>create</code> 與 <code>edit</code> 事件會給提及清單，方便通知被 @ 的人（編輯時只給新增的提及）。
+          留言內容是提及標記字串，要在別處顯示時用 <code>parseMentions</code> 拆開。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptFishbone ============ -->
     <section id="chpt-fishbone" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFishbone 魚骨圖（特性要因圖）</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>品質異常分析、8D 報告的 D4 根本原因。右邊魚頭是問題，大骨是分類（預設 5M1E：人員、機器、材料、方法、環境、量測），原因接在大骨上，最多 3 層。
-        原因可以標記<strong>主要原因</strong>、<strong>已驗證</strong>、<strong>已排除</strong>。<code>editable</code> 時直接在圖上操作：點大骨旁的 + 新增原因、雙擊或 Enter 編輯、
-        選取後用上方工具列標記或刪除；鍵盤 Insert 新增次要原因、Delete 刪除、P / V / X 標記。<code>v-model</code> 是結構化資料，可以存檔或輸出文字大綱。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFishbone, fishboneOutline } from '@/components/library'</code>
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="fishEditable" size="sm" label="編輯模式" />
-        <ChptButton size="sm" variant="secondary" icon="content_copy" @click="fishShowOutline = !fishShowOutline">{{ fishShowOutline ? '隱藏' : '顯示' }}文字大綱</ChptButton>
-      </div>
-      <ChptFishbone v-model="fishData" :editable="fishEditable" label="SMT 二線錫橋不良的魚骨圖" @select="(id) => (fishSelected = id)" />
-      <pre v-if="fishShowOutline" class="mt-3 max-h-64 overflow-auto rounded-md border border-stroke-light bg-surface-secondary p-3 text-xs text-content-primary">{{ fishOutline }}</pre>
-      <ChptCodeBlock class="mt-6" :code="fishSample" />
-      <ApiTable of="ChptFishbone" title="Props" :rows="fishProps" />
-      <ApiTable of="-" title="FishboneData / FishCause" :rows="fishDataRows" />
-      <ApiTable of="ChptFishbone" title="Events" :rows="fishEvents" />
-      <ApiTable of="ChptFishbone" title="方法（ref）" :rows="fishMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>沒給 <code>v-model</code> 時以 5M1E 空白分類開始；分類可以自己定（例如 4M、6M 或依製程站別），分類名稱可以在圖上改。
-        原因很多時圖會變寬，外框可以左右捲動；用 <code>max-height</code> 限制高度。主要原因與已排除互斥。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFishbone 魚骨圖（特性要因圖）</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>品質異常分析、8D 報告的 D4 根本原因。右邊魚頭是問題，大骨是分類（預設 5M1E：人員、機器、材料、方法、環境、量測），原因接在大骨上，最多 3 層。
+          原因可以標記<strong>主要原因</strong>、<strong>已驗證</strong>、<strong>已排除</strong>。<code>editable</code> 時直接在圖上操作：點大骨旁的 + 新增原因、雙擊或 Enter 編輯、
+          選取後用上方工具列標記或刪除；鍵盤 Insert 新增次要原因、Delete 刪除、P / V / X 標記。<code>v-model</code> 是結構化資料，可以存檔或輸出文字大綱。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFishbone, fishboneOutline } from '@/components/library'</code>
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="fishEditable" size="sm" label="編輯模式" />
+          <ChptButton size="sm" variant="secondary" icon="content_copy" @click="fishShowOutline = !fishShowOutline">{{ fishShowOutline ? '隱藏' : '顯示' }}文字大綱</ChptButton>
+        </div>
+        <ChptFishbone v-model="fishData" :editable="fishEditable" label="SMT 二線錫橋不良的魚骨圖" @select="(id) => (fishSelected = id)" />
+        <pre v-if="fishShowOutline" class="mt-3 max-h-64 overflow-auto rounded-md border border-stroke-light bg-surface-secondary p-3 text-xs text-content-primary">{{ fishOutline }}</pre>
+        <ChptCodeBlock class="mt-6" :code="fishSample" />
+        <ApiTable of="ChptFishbone" title="Props" :rows="fishProps" />
+        <ApiTable of="-" title="FishboneData / FishCause" :rows="fishDataRows" />
+        <ApiTable of="ChptFishbone" title="Events" :rows="fishEvents" />
+        <ApiTable of="ChptFishbone" title="方法（ref）" :rows="fishMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>沒給 <code>v-model</code> 時以 5M1E 空白分類開始；分類可以自己定（例如 4M、6M 或依製程站別），分類名稱可以在圖上改。
+          原因很多時圖會變寬，外框可以左右捲動；用 <code>max-height</code> 限制高度。主要原因與已排除互斥。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptFmeaTable ============ -->
     <section id="chpt-fmea-table" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFmeaTable FMEA 分析表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>製程 FMEA（PFMEA）與設計 FMEA（DFMEA）。每列一個失效模式，評<strong>嚴重度 S、發生度 O、偵測度 D</strong>（1–10），
-        自動算出 <strong>RPN</strong>（S × O × D）與 AIAG-VDA 的<strong>處置優先等級 AP</strong>（H / M / L）。RPN 會讓不同組合乘出一樣的數字，
-        AP 先看嚴重度、再看發生度、最後看偵測度，嚴重度高的失效不會被低分掩蓋，兩者都顯示。
-        展開一列可以編輯影響、原因、管制、特殊特性（CC / SC）、改善對策（負責人、期限、完成），以及對策完成後的<strong>重新評分</strong>。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptFmeaTable.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">fmeaSummary</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="fmeaEditable" size="sm" label="編輯模式" />
-      </div>
-      <ChptFmeaTable v-model="fmeaRows" :editable="fmeaEditable" title="SMT 二線 PFMEA" :threshold="100" today="2026-11-27" filename="smt-line2-pfmea" />
-      <ChptCodeBlock class="mt-6" :code="fmeaSample" />
-      <ApiTable of="ChptFmeaTable" title="Props" :rows="fmeaProps" />
-      <ApiTable of="-" title="FmeaRow / FmeaAction" :rows="fmeaDataRows" />
-      <ApiTable of="ChptFmeaTable" title="Events" :rows="fmeaEvents" />
-      <ApiTable of="ChptFmeaTable" title="方法（ref）" :rows="fmeaMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>AP 依 AIAG-VDA FMEA 手冊（2019）的查表；嚴重度 1 一律為 L。RPN 門檻（<code>threshold</code>）只用來標紅，
-        不影響 AP；只想看 AP 時設成 <code>Infinity</code>。對策期限當天不算逾期，用的是當地日期。匯出 CSV 匯出的是目前篩選與排序後的列。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFmeaTable FMEA 分析表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>製程 FMEA（PFMEA）與設計 FMEA（DFMEA）。每列一個失效模式，評<strong>嚴重度 S、發生度 O、偵測度 D</strong>（1–10），
+          自動算出 <strong>RPN</strong>（S × O × D）與 AIAG-VDA 的<strong>處置優先等級 AP</strong>（H / M / L）。RPN 會讓不同組合乘出一樣的數字，
+          AP 先看嚴重度、再看發生度、最後看偵測度，嚴重度高的失效不會被低分掩蓋，兩者都顯示。
+          展開一列可以編輯影響、原因、管制、特殊特性（CC / SC）、改善對策（負責人、期限、完成），以及對策完成後的<strong>重新評分</strong>。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptFmeaTable.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">fmeaSummary</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="fmeaEditable" size="sm" label="編輯模式" />
+        </div>
+        <ChptFmeaTable v-model="fmeaRows" :editable="fmeaEditable" title="SMT 二線 PFMEA" :threshold="100" today="2026-11-27" filename="smt-line2-pfmea" />
+        <ChptCodeBlock class="mt-6" :code="fmeaSample" />
+        <ApiTable of="ChptFmeaTable" title="Props" :rows="fmeaProps" />
+        <ApiTable of="-" title="FmeaRow / FmeaAction" :rows="fmeaDataRows" />
+        <ApiTable of="ChptFmeaTable" title="Events" :rows="fmeaEvents" />
+        <ApiTable of="ChptFmeaTable" title="方法（ref）" :rows="fmeaMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>AP 依 AIAG-VDA FMEA 手冊（2019）的查表；嚴重度 1 一律為 L。RPN 門檻（<code>threshold</code>）只用來標紅，
+          不影響 AP；只想看 AP 時設成 <code>Infinity</code>。對策期限當天不算逾期，用的是當地日期。匯出 CSV 匯出的是目前篩選與排序後的列。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptControlPlan ============ -->
     <section id="chpt-control-plan" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptControlPlan 控制計畫</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>IATF 16949 / APQP 的控制計畫。每個工序列出要管的產品與製程特性，以及規格、量測方法、樣本數、頻率、管制方法、
-        不合格時的反應計畫；同一工序合併顯示，表格內直接編輯，可以新增工序、新增特性、上下移動。
-        特殊特性（CC / SC）沒有反應計畫、沒有量測方法或頻率都會標紅並列出來。
-        給了 <code>fmea</code> 時（這裡接的是上一節的 FMEA），列出<strong>高風險卻還沒有管制列</strong>的失效模式，按「帶入管制列」直接加進來。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptControlPlan.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSwitch v-model="cpReadonly" size="sm" label="唯讀" />
-      </div>
-      <ChptControlPlan v-model="cpRows" :fmea="fmeaRows" :rpn-threshold="100" phase="production" part-no="PCBA-220A 主機板" :readonly="cpReadonly" />
-      <ChptCodeBlock class="mt-6" :code="cpSample" />
-      <ApiTable of="ChptControlPlan" title="Props" :rows="cpProps" />
-      <ApiTable of="-" title="ControlPlanRow 與計算函式" :rows="cpDataRows" />
-      <ApiTable of="ChptControlPlan" title="Events" :rows="cpEvents" />
-      <ApiTable of="ChptControlPlan" title="方法（ref）" :rows="cpMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptControlPlan 控制計畫</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>IATF 16949 / APQP 的控制計畫。每個工序列出要管的產品與製程特性，以及規格、量測方法、樣本數、頻率、管制方法、
+          不合格時的反應計畫；同一工序合併顯示，表格內直接編輯，可以新增工序、新增特性、上下移動。
+          特殊特性（CC / SC）沒有反應計畫、沒有量測方法或頻率都會標紅並列出來。
+          給了 <code>fmea</code> 時（這裡接的是上一節的 FMEA），列出<strong>高風險卻還沒有管制列</strong>的失效模式，按「帶入管制列」直接加進來。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptControlPlan.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSwitch v-model="cpReadonly" size="sm" label="唯讀" />
+        </div>
+        <ChptControlPlan v-model="cpRows" :fmea="fmeaRows" :rpn-threshold="100" phase="production" part-no="PCBA-220A 主機板" :readonly="cpReadonly" />
+        <ChptCodeBlock class="mt-6" :code="cpSample" />
+        <ApiTable of="ChptControlPlan" title="Props" :rows="cpProps" />
+        <ApiTable of="-" title="ControlPlanRow 與計算函式" :rows="cpDataRows" />
+        <ApiTable of="ChptControlPlan" title="Events" :rows="cpEvents" />
+        <ApiTable of="ChptControlPlan" title="方法（ref）" :rows="cpMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptLabelDesigner ============ -->
     <section id="chpt-label-designer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelDesigner 標籤設計器</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>產品標籤、外箱 / 棧板標籤、物料標籤。以 mm 為單位設計：文字、Code 128 / Code 39 條碼、QR code、線條、方框、圖片；
-        拖曳移動與改大小，會貼齊格線、其他元素與標籤中線（洋紅色參考線）。內容寫成 <code v-pre>{{lotNo}}</code> 這種欄位，預覽、列印、匯出時代入資料。
-        <code>v-model</code> 是版面 JSON（存到資料庫、之後再編輯），另可下載 PNG（依標籤機 DPI）、列印（一筆資料一張）、輸出 ZPL 給 Zebra 標籤機。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLabelDesigner.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSegmented v-model="labelRecordIdx" :options="labelRecordOptions" aria-label="資料" size="xs" />
-        <ChptButton size="sm" variant="secondary" icon="print" @click="labelRef?.print(labelRecords)">列印 3 筆</ChptButton>
-        <ChptButton size="sm" variant="secondary" icon="code" @click="labelShowZpl = !labelShowZpl">{{ labelShowZpl ? '隱藏' : '顯示' }} ZPL</ChptButton>
-      </div>
-      <ChptLabelDesigner
-        ref="labelRef"
-        v-model="labelDoc"
-        v-model:preview="labelPreview"
-        :data="labelRecords[labelRecordIdx]"
-        :fields="labelFields"
-        :field-labels="labelFieldLabels"
-        export-name="carton-label"
-        label="外箱標籤"
-      />
-      <pre v-if="labelShowZpl" class="mt-3 max-h-64 overflow-auto rounded-md border border-stroke-light bg-surface-secondary p-3 text-xs text-content-primary" data-zpl>{{ labelZpl }}</pre>
-      <ChptCodeBlock class="mt-6" :code="labelSample" />
-      <ApiTable of="ChptLabelDesigner" title="Props" :rows="labelProps" />
-      <ApiTable of="-" title="LabelDoc / LabelElement" :rows="labelDataRows" />
-      <ApiTable of="ChptLabelDesigner" title="Events" :rows="labelEvents" />
-      <ApiTable of="ChptLabelDesigner" title="方法（ref）" :rows="labelMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>條碼的寬度由元素寬度決定，左右請自行留白（靜區至少 10 倍模組寬，約 2～3 mm）才好掃。
-        ZPL 的文字使用印表機內建字型 0（中文需要印表機有安裝對應字型），圖片不輸出；需要和畫面完全一樣時用 PNG 或列印。
-        列印時頁面大小等於標籤大小，請在列印對話框把邊界設為「無」。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelDesigner 標籤設計器</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>產品標籤、外箱 / 棧板標籤、物料標籤。以 mm 為單位設計：文字、Code 128 / Code 39 條碼、QR code、線條、方框、圖片；
+          拖曳移動與改大小，會貼齊格線、其他元素與標籤中線（洋紅色參考線）。內容寫成 <code v-pre>{{lotNo}}</code> 這種欄位，預覽、列印、匯出時代入資料。
+          <code>v-model</code> 是版面 JSON（存到資料庫、之後再編輯），另可下載 PNG（依標籤機 DPI）、列印（一筆資料一張）、輸出 ZPL 給 Zebra 標籤機。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLabelDesigner.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSegmented v-model="labelRecordIdx" :options="labelRecordOptions" aria-label="資料" size="xs" />
+          <ChptButton size="sm" variant="secondary" icon="print" @click="labelRef?.print(labelRecords)">列印 3 筆</ChptButton>
+          <ChptButton size="sm" variant="secondary" icon="code" @click="labelShowZpl = !labelShowZpl">{{ labelShowZpl ? '隱藏' : '顯示' }} ZPL</ChptButton>
+        </div>
+        <ChptLabelDesigner
+          ref="labelRef"
+          v-model="labelDoc"
+          v-model:preview="labelPreview"
+          :data="labelRecords[labelRecordIdx]"
+          :fields="labelFields"
+          :field-labels="labelFieldLabels"
+          export-name="carton-label"
+          label="外箱標籤"
+        />
+        <pre v-if="labelShowZpl" class="mt-3 max-h-64 overflow-auto rounded-md border border-stroke-light bg-surface-secondary p-3 text-xs text-content-primary" data-zpl>{{ labelZpl }}</pre>
+        <ChptCodeBlock class="mt-6" :code="labelSample" />
+        <ApiTable of="ChptLabelDesigner" title="Props" :rows="labelProps" />
+        <ApiTable of="-" title="LabelDoc / LabelElement" :rows="labelDataRows" />
+        <ApiTable of="ChptLabelDesigner" title="Events" :rows="labelEvents" />
+        <ApiTable of="ChptLabelDesigner" title="方法（ref）" :rows="labelMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>條碼的寬度由元素寬度決定，左右請自行留白（靜區至少 10 倍模組寬，約 2～3 mm）才好掃。
+          ZPL 的文字使用印表機內建字型 0（中文需要印表機有安裝對應字型），圖片不輸出；需要和畫面完全一樣時用 PNG 或列印。
+          列印時頁面大小等於標籤大小，請在列印對話框把邊界設為「無」。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSkillMatrix ============ -->
     <section id="chpt-skill-matrix" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSkillMatrix 技能矩陣</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>作業員 × 工站 / 技能的多能工管理。等級 0–4 用圓餅圖示（ILUO：未訓練 → 可教導他人），可獨立作業以上且證照未過期算合格。
-        最下列是每個技能的合格人數，低於需求（<code>required</code>）標紅；最右欄是每人合格的技能數。證照快到期（橘色圈）與已過期（紅色虛線圈）一眼看出。
-        排班（ChptShiftRoster）時可以用它確認每班的人會不會做。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSkillMatrix.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptSkillMatrix
-          v-model:matrix="smMatrix"
-          :persons="smPersons"
-          :skills="smSkills"
-          title="SMT 二線技能矩陣"
-          :max-height="460"
-          @change="({ person, skill, to }) => (smLog = `${person.name} 的 ${skill.name} 改為 ${to} 級`)"
-        />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ smLog || '（調整等級時顯示）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="smSample" />
-      <ApiTable of="ChptSkillMatrix" title="Props" :rows="smProps" />
-      <ApiTable of="ChptSkillMatrix" title="Events" :rows="smEvents" />
-      <ApiTable of="ChptSkillMatrix" title="方法（ref）" :rows="smMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSkillMatrix 技能矩陣</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>作業員 × 工站 / 技能的多能工管理。等級 0–4 用圓餅圖示（ILUO：未訓練 → 可教導他人），可獨立作業以上且證照未過期算合格。
+          最下列是每個技能的合格人數，低於需求（<code>required</code>）標紅；最右欄是每人合格的技能數。證照快到期（橘色圈）與已過期（紅色虛線圈）一眼看出。
+          排班（ChptShiftRoster）時可以用它確認每班的人會不會做。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSkillMatrix.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptSkillMatrix
+            v-model:matrix="smMatrix"
+            :persons="smPersons"
+            :skills="smSkills"
+            title="SMT 二線技能矩陣"
+            :max-height="460"
+            @change="({ person, skill, to }) => (smLog = `${person.name} 的 ${skill.name} 改為 ${to} 級`)"
+          />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ smLog || '（調整等級時顯示）' }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="smSample" />
+        <ApiTable of="ChptSkillMatrix" title="Props" :rows="smProps" />
+        <ApiTable of="ChptSkillMatrix" title="Events" :rows="smEvents" />
+        <ApiTable of="ChptSkillMatrix" title="方法（ref）" :rows="smMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptValueStreamMap ============ -->
     <section id="chpt-value-stream-map" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptValueStreamMap 價值流圖</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>精實生產分析一條產品族從供應商到客戶的物流與時間。工站方塊列出週期時間 C/T、換線時間 C/O、稼動率、不良率與人數；
-        工站之間是<strong>庫存三角</strong>（數量與天數）與物流方式（推式、拉式超市、先進先出）。底部<strong>時間梯</strong>：庫存天數在上、週期時間在下，
-        合計<strong>前置時間、加值時間與流程效率</strong>。由客戶的每日需求與可用時間算出<strong>節拍時間</strong>，週期時間超過節拍的工站標紅並顯示負荷，最慢的工站標為瓶頸。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptValueStreamMap.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
-        <span>每日需求</span>
-        <ChptSegmented v-model="vsmDemand" size="sm" :options="[{ label: '400 件', value: 400 }, { label: '600 件', value: 600 }, { label: '800 件', value: 800 }]" />
-        <span v-if="vsmSelected">已選取：{{ vsmProcesses.find((p) => p.id === vsmSelected)?.name }}</span>
-      </div>
-      <ChptValueStreamMap
-        v-model:selected="vsmSelected"
-        title="主機板組裝線（現況）"
-        supplier="PCB 供應商"
-        control="MRP / 生管"
-        :customer="{ name: '組裝廠', demand: vsmDemand, availableTime: 27000 }"
-        :processes="vsmProcesses"
-        :finished-goods="{ qty: 1800 }"
-      />
-      <ChptCodeBlock class="mt-6" :code="vsmSample" />
-      <ApiTable of="ChptValueStreamMap" title="Props" :rows="vsmProps" />
-      <ApiTable of="-" title="VsmProcess / VsmCustomer / VsmInventory" :rows="vsmDataRows" />
-      <ApiTable of="ChptValueStreamMap" title="Events" :rows="vsmEvents" />
-      <ApiTable of="ChptValueStreamMap" title="方法（ref）" :rows="vsmMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>前置時間與加值時間換算成同一單位時，「一天」用客戶的每日可用時間（預設 27000 秒 = 7.5 小時），不是 24 小時。
-        庫存有給 <code>days</code> 時直接用，否則用數量 ÷ 每日需求。畫面比外框寬時可以左右捲動（Tab 進入後用方向鍵）。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptValueStreamMap 價值流圖</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>精實生產分析一條產品族從供應商到客戶的物流與時間。工站方塊列出週期時間 C/T、換線時間 C/O、稼動率、不良率與人數；
+          工站之間是<strong>庫存三角</strong>（數量與天數）與物流方式（推式、拉式超市、先進先出）。底部<strong>時間梯</strong>：庫存天數在上、週期時間在下，
+          合計<strong>前置時間、加值時間與流程效率</strong>。由客戶的每日需求與可用時間算出<strong>節拍時間</strong>，週期時間超過節拍的工站標紅並顯示負荷，最慢的工站標為瓶頸。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptValueStreamMap.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
+          <span>每日需求</span>
+          <ChptSegmented v-model="vsmDemand" size="sm" :options="[{ label: '400 件', value: 400 }, { label: '600 件', value: 600 }, { label: '800 件', value: 800 }]" />
+          <span v-if="vsmSelected">已選取：{{ vsmProcesses.find((p) => p.id === vsmSelected)?.name }}</span>
+        </div>
+        <ChptValueStreamMap
+          v-model:selected="vsmSelected"
+          title="主機板組裝線（現況）"
+          supplier="PCB 供應商"
+          control="MRP / 生管"
+          :customer="{ name: '組裝廠', demand: vsmDemand, availableTime: 27000 }"
+          :processes="vsmProcesses"
+          :finished-goods="{ qty: 1800 }"
+        />
+        <ChptCodeBlock class="mt-6" :code="vsmSample" />
+        <ApiTable of="ChptValueStreamMap" title="Props" :rows="vsmProps" />
+        <ApiTable of="-" title="VsmProcess / VsmCustomer / VsmInventory" :rows="vsmDataRows" />
+        <ApiTable of="ChptValueStreamMap" title="Events" :rows="vsmEvents" />
+        <ApiTable of="ChptValueStreamMap" title="方法（ref）" :rows="vsmMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>前置時間與加值時間換算成同一單位時，「一天」用客戶的每日可用時間（預設 27000 秒 = 7.5 小時），不是 24 小時。
+          庫存有給 <code>days</code> 時直接用，否則用數量 ÷ 每日需求。畫面比外框寬時可以左右捲動（Tab 進入後用方向鍵）。
+        </p>
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { computed, ref } from 'vue'
 import { ChptTabs, useToast, ChptButton, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptKanban, ChptTag, ChptImageCompare, ChptTimeScrubber, DualAxisComboChart, useChartSync, ChptSwitch, ChptFishbone, fishboneOutline, ChptScheduler, ChptSortableList, ChptCommentThread, ChptSegmented } from '@/components/library'
 import { ChptDowntimeLogger, downtimeToOeeLosses, ChptDefectAnnotator, ChptShiftRoster, ChptShiftHandover, ChptSkillMatrix, ChptValueStreamMap, ChptFmeaTable, ChptControlPlan, ChptLabelDesigner, labelToZpl } from '@/examples'

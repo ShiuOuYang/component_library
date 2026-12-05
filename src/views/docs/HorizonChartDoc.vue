@@ -40,46 +40,51 @@
       </section>
 
       <section id="sync" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">和其他圖表同步十字線</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          搭配 <code>useChartSync()</code>：在地平線圖上滑過，下方的不良率折線圖同一時間畫十字線，反過來也一樣。
-          這裡是 8 台貼片機的拋料率（<code>baseline="mean"</code>：各自跟自己的平均比），可以對照不良率上升時是哪台機台在拋料。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light flex flex-col gap-3">
-          <HorizonChart v-bind="sync.bind()" :series="mounters" title="貼片機拋料率（相對各自平均）" unit="%" baseline="mean" scale="shared" :auto-resize="true" :row-height="24" :value-format="(v) => v.toFixed(2)" />
-          <div style="height: 200px">
-            <DualAxisComboChart
-              v-bind="sync.bind()"
-              auto-resize
-              :layers="defectLayers"
-              x-scale-type="time"
-              :x-axis-format="hhmm"
-              y-left-axis-label="AOI 不良率 (%)"
-              :margin="{ top: 12, right: 16, bottom: 32, left: 64 }"
-              :animation-duration="0"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">和其他圖表同步十字線</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            搭配 <code>useChartSync()</code>：在地平線圖上滑過，下方的不良率折線圖同一時間畫十字線，反過來也一樣。
+            這裡是 8 台貼片機的拋料率（<code>baseline="mean"</code>：各自跟自己的平均比），可以對照不良率上升時是哪台機台在拋料。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light flex flex-col gap-3">
+            <HorizonChart v-bind="sync.bind()" :series="mounters" title="貼片機拋料率（相對各自平均）" unit="%" baseline="mean" scale="shared" :auto-resize="true" :row-height="24" :value-format="(v) => v.toFixed(2)" />
+            <div style="height: 200px">
+              <DualAxisComboChart
+                v-bind="sync.bind()"
+                auto-resize
+                :layers="defectLayers"
+                x-scale-type="time"
+                :x-axis-format="hhmm"
+                y-left-axis-label="AOI 不良率 (%)"
+                :margin="{ top: 12, right: 16, bottom: 32, left: 64 }"
+                :animation-duration="0"
+              />
+            </div>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="syncCode" />
+          <ChptCodeBlock class="mt-4" :code="syncCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="HorizonChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="HorizonChart" title="Events" :rows="events" />
-        <ApiTable of="HorizonChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>地平線圖適合看「什麼時候偏離、偏多少」，不適合讀精確數值 —— 數值請看右側讀數或 tooltip。
-          層數 2–4 比較好讀；層數越多同樣高度能看的範圍越大，但顏色越難分辨。缺值（<code>v: null</code>）的地方會斷開。
-          附有隱藏的統計表（每條的基準、最小、最大、平均、最新），螢幕閱讀器可以讀出。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="HorizonChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="HorizonChart" title="Events" :rows="events" />
+          <ApiTable of="HorizonChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>地平線圖適合看「什麼時候偏離、偏多少」，不適合讀精確數值 —— 數值請看右側讀數或 tooltip。
+            層數 2–4 比較好讀；層數越多同樣高度能看的範圍越大，但顏色越難分辨。缺值（<code>v: null</code>）的地方會斷開。
+            附有隱藏的統計表（每條的基準、最小、最大、平均、最新），螢幕閱讀器可以讀出。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, DualAxisComboChart, HorizonChart, useChartSync } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

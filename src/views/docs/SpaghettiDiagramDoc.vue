@@ -35,32 +35,37 @@
       </section>
 
       <section id="cell" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">沿走道的距離：加工單元</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          廠內只能沿走道直角移動時用 <code>metric="manhattan"</code>，距離是 |Δx| + |Δy|，線也畫成直角。
-          這個單元的作業員一個循環要跑五台機台；量測站離得太遠，「CNC-2 ↔ 量測」是最常走的路段，是下一個要改善的地方。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <SpaghettiDiagram :stations="cellStations" :routes="cellRoutes" metric="manhattan" title="加工單元作業員（每班 40 個循環）" :height="300" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">沿走道的距離：加工單元</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            廠內只能沿走道直角移動時用 <code>metric="manhattan"</code>，距離是 |Δx| + |Δy|，線也畫成直角。
+            這個單元的作業員一個循環要跑五台機台；量測站離得太遠，「CNC-2 ↔ 量測」是最常走的路段，是下一個要改善的地方。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <SpaghettiDiagram :stations="cellStations" :routes="cellRoutes" metric="manhattan" title="加工單元作業員（每班 40 個循環）" :height="300" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="SpaghettiDiagram" title="Props" :rows="spProps" />
-        <ApiTable of="SpaghettiDiagram" title="Events" :rows="spEvents" />
-        <ApiTable of="SpaghettiDiagram" title="方法（ref）" :rows="spMethods" />
-        <ApiTable of="-" title="資料型別與計算函式" :rows="spData" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>距離是站點中心到中心，沒有考慮障礙物；直線距離適合開放空間，有固定走道時用直角距離較接近實際。
-          交叉以「不同站點對之間的路段」判斷，共用端點（例如都從倉庫出發）的不算交叉。改善前後比較時，兩邊用同一個比例尺。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="SpaghettiDiagram" title="Props" :rows="spProps" />
+          <ApiTable of="SpaghettiDiagram" title="Events" :rows="spEvents" />
+          <ApiTable of="SpaghettiDiagram" title="方法（ref）" :rows="spMethods" />
+          <ApiTable of="-" title="資料型別與計算函式" :rows="spData" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>距離是站點中心到中心，沒有考慮障礙物；直線距離適合開放空間，有固定走道時用直角距離較接近實際。
+            交叉以「不同站點對之間的路段」判斷，共用端點（例如都從倉庫出發）的不算交叉。改善前後比較時，兩邊用同一個比例尺。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, SpaghettiDiagram } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

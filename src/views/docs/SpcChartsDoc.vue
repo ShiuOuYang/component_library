@@ -40,126 +40,139 @@
       </section>
 
       <section id="xbar" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">X̄-R 圖（子組平均與全距）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          每次抽 n 個（這裡 5 個）為一組。資料有 <code>subgroup</code> 欄位時同值的列為一組，沒有時依 <code>subgroup-size</code> 依序切。
-          子組大於 10 請用 <code>type="xbar-s"</code>。<code>show-zones</code> 畫出 ±1σ、±2σ 區帶。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 420px">
-            <ControlChart :data="xbarData" type="xbar-r" label-field="batch" title="錫膏厚度（µm）" :show-zones="true" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">X̄-R 圖（子組平均與全距）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            每次抽 n 個（這裡 5 個）為一組。資料有 <code>subgroup</code> 欄位時同值的列為一組，沒有時依 <code>subgroup-size</code> 依序切。
+            子組大於 10 請用 <code>type="xbar-s"</code>。<code>show-zones</code> 畫出 ±1σ、±2σ 區帶。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 420px">
+              <ControlChart :data="xbarData" type="xbar-r" label-field="batch" title="錫膏厚度（µm）" :show-zones="true" :auto-resize="true" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="p" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">p 圖（不良率）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          每批的不良數與檢驗數（<code>defects-field</code>、<code>size-field</code>）。每批數量不同時界限逐批計算（階梯狀），數量越多界限越窄。
-          缺點數用 <code>type="u"</code>（每單位缺點數）。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 320px">
-            <ControlChart :data="pData" type="p" label-field="lot" defects-field="ng" size-field="qty" title="AOI 不良率" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">p 圖（不良率）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            每批的不良數與檢驗數（<code>defects-field</code>、<code>size-field</code>）。每批數量不同時界限逐批計算（階梯狀），數量越多界限越窄。
+            缺點數用 <code>type="u"</code>（每單位缺點數）。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 320px">
+              <ControlChart :data="pData" type="p" label-field="lot" defects-field="ng" size-field="qty" title="AOI 不良率" :auto-resize="true" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="rules" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">判異規則（Nelson）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>rules</code> 指定要檢查哪幾條，預設 [1, 2, 3, 5, 6]。標出的是「讓規則成立的那一點」；副圖（MR／R／S）只檢查規則 1。
-        </p>
-        <ApiTable of="-" title="規則" :rows="ruleRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">判異規則（Nelson）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>rules</code> 指定要檢查哪幾條，預設 [1, 2, 3, 5, 6]。標出的是「讓規則成立的那一點」；副圖（MR／R／S）只檢查規則 1。
+          </p>
+          <ApiTable of="-" title="規則" :rows="ruleRows" />
+        </DocLazy>
       </section>
 
       <section id="capability" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">製程能力（直方圖 + Cpk）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          Cp、Cpk 用組內標準差（<code>subgroup-size</code> 為 1 時用移動全距，資料要依生產順序排列），Pp、Ppk 用整體標準差。
-          Cpk 依 <code>cpk-thresholds</code>（預設 1.0／1.33）顯示「不足／尚可／達標」。完全落在規格外的組是紅色。
-        </p>
-        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
-          <label for="cap-shift" class="text-content-secondary">平均偏移</label>
-          <input id="cap-shift" v-model.number="shift" type="range" min="-0.15" max="0.15" step="0.01" class="w-48" />
-          <span class="tabular-nums text-content-primary">{{ shift >= 0 ? '+' : '' }}{{ shift.toFixed(2) }}</span>
-          <label class="ml-4 inline-flex items-center gap-1.5 text-content-secondary">
-            <input v-model="showWithin" type="checkbox" /> 組內曲線
-          </label>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 340px">
-            <CapabilityHistogram
-              :data="capData"
-              :lsl="9.75"
-              :usl="10.25"
-              :target="10"
-              title="銅厚（µm）"
-              :show-within-curve="showWithin"
-              :auto-resize="true"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">製程能力（直方圖 + Cpk）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            Cp、Cpk 用組內標準差（<code>subgroup-size</code> 為 1 時用移動全距，資料要依生產順序排列），Pp、Ppk 用整體標準差。
+            Cpk 依 <code>cpk-thresholds</code>（預設 1.0／1.33）顯示「不足／尚可／達標」。完全落在規格外的組是紅色。
+          </p>
+          <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+            <label for="cap-shift" class="text-content-secondary">平均偏移</label>
+            <input id="cap-shift" v-model.number="shift" type="range" min="-0.15" max="0.15" step="0.01" class="w-48" />
+            <span class="tabular-nums text-content-primary">{{ shift >= 0 ? '+' : '' }}{{ shift.toFixed(2) }}</span>
+            <label class="ml-4 inline-flex items-center gap-1.5 text-content-secondary">
+              <input v-model="showWithin" type="checkbox" /> 組內曲線
+            </label>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="capCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 340px">
+              <CapabilityHistogram
+                :data="capData"
+                :lsl="9.75"
+                :usl="10.25"
+                :target="10"
+                title="銅厚（µm）"
+                :show-within-curve="showWithin"
+                :auto-resize="true"
+              />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="capCode" />
+        </DocLazy>
       </section>
 
       <section id="ewma" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">EWMA / CUSUM（小偏移管制圖）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>EwmaCusumChart</code>：一般的個別值管制圖對 1.5σ 以下的偏移反應很慢；EWMA 與 CUSUM 會累積過去的資訊，0.5～1σ 的偏移也能在十幾點內發出訊號。
-          上半部是 EWMA（λ 越小越能抓小偏移，但反應越慢）與隨點數展開的管制界限，下半部是表格式 CUSUM 的上下累積和與決策界限 ±H，
-          發出訊號時往回估計<strong>偏移開始的位置與新平均</strong>。下面的資料從第 31 點起平均往上偏 1σ（+0.08 µm）：
-          個別值都還在 ±3σ 之內，I-MR 圖看不出來。
-        </p>
-        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
-          <span>λ</span>
-          <ChptSegmented v-model="ewLambda" size="sm" :options="[{ label: '0.05', value: 0.05 }, { label: '0.1', value: 0.1 }, { label: '0.2', value: 0.2 }, { label: '0.4', value: 0.4 }]" />
-          <span>顯示</span>
-          <ChptSegmented v-model="ewMode" size="sm" :options="[{ label: '兩者', value: 'both' }, { label: 'EWMA', value: 'ewma' }, { label: 'CUSUM', value: 'cusum' }]" />
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <EwmaCusumChart
-            :data="ewData"
-            value="thickness"
-            label="sample"
-            title="銅厚（µm）"
-            unit="µm"
-            :target="10"
-            :sigma="0.08"
-            :lambda="ewLambda"
-            :mode="ewMode"
-            :auto-resize="true"
-            @point-click="(p) => (ewClicked = `樣本 ${p.label}：${p.value}`)"
-          />
-          <p v-if="ewClicked" class="mt-2 text-xs text-content-secondary">point-click：{{ ewClicked }}</p>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="ewCode" />
-        <p class="mt-3 text-sm text-content-secondary">
-          <strong>注意：</strong>μ0 與 σ 不給時用資料本身估（平均、移動全距 ÷ 1.128）；資料裡已經有偏移時，平均會被拉過去、訊號變慢，
-          監控時請用穩定期算好的 <code>target</code> 與 <code>sigma</code>。常用組合：λ = 0.2、L = 2.86～3；k = 0.5、h = 4～5（偵測 1σ 的偏移）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">EWMA / CUSUM（小偏移管制圖）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>EwmaCusumChart</code>：一般的個別值管制圖對 1.5σ 以下的偏移反應很慢；EWMA 與 CUSUM 會累積過去的資訊，0.5～1σ 的偏移也能在十幾點內發出訊號。
+            上半部是 EWMA（λ 越小越能抓小偏移，但反應越慢）與隨點數展開的管制界限，下半部是表格式 CUSUM 的上下累積和與決策界限 ±H，
+            發出訊號時往回估計<strong>偏移開始的位置與新平均</strong>。下面的資料從第 31 點起平均往上偏 1σ（+0.08 µm）：
+            個別值都還在 ±3σ 之內，I-MR 圖看不出來。
+          </p>
+          <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
+            <span>λ</span>
+            <ChptSegmented v-model="ewLambda" size="sm" :options="[{ label: '0.05', value: 0.05 }, { label: '0.1', value: 0.1 }, { label: '0.2', value: 0.2 }, { label: '0.4', value: 0.4 }]" />
+            <span>顯示</span>
+            <ChptSegmented v-model="ewMode" size="sm" :options="[{ label: '兩者', value: 'both' }, { label: 'EWMA', value: 'ewma' }, { label: 'CUSUM', value: 'cusum' }]" />
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <EwmaCusumChart
+              :data="ewData"
+              value="thickness"
+              label="sample"
+              title="銅厚（µm）"
+              unit="µm"
+              :target="10"
+              :sigma="0.08"
+              :lambda="ewLambda"
+              :mode="ewMode"
+              :auto-resize="true"
+              @point-click="(p) => (ewClicked = `樣本 ${p.label}：${p.value}`)"
+            />
+            <p v-if="ewClicked" class="mt-2 text-xs text-content-secondary">point-click：{{ ewClicked }}</p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="ewCode" />
+          <p class="mt-3 text-sm text-content-secondary">
+            <strong>注意：</strong>μ0 與 σ 不給時用資料本身估（平均、移動全距 ÷ 1.128）；資料裡已經有偏移時，平均會被拉過去、訊號變慢，
+            監控時請用穩定期算好的 <code>target</code> 與 <code>sigma</code>。常用組合：λ = 0.2、L = 2.86～3；k = 0.5、h = 4～5（偵測 1σ 的偏移）。
+          </p>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <h3 class="text-lg font-semibold text-content-primary mt-4">ControlChart</h3>
-        <ApiTable of="ControlChart" title="Props" :rows="ccProps" />
-        <ApiTable of="ControlChart" title="Events" :rows="ccEvents" />
-        <ApiTable of="ControlChart" title="Slots 與方法" :rows="ccSlots" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">CapabilityHistogram</h3>
-        <ApiTable of="CapabilityHistogram" title="Props" :rows="chProps" />
-        <ApiTable of="CapabilityHistogram" title="Events" :rows="chEvents" />
-        <ApiTable of="CapabilityHistogram" title="Slots 與方法" :rows="chSlots" />
-        <h3 class="text-lg font-semibold text-content-primary mt-6">EwmaCusumChart</h3>
-        <ApiTable of="EwmaCusumChart" title="Props" :rows="ewProps" />
-        <ApiTable of="EwmaCusumChart" title="Events" :rows="ewEvents" />
-        <ApiTable of="EwmaCusumChart" title="方法（ref）" :rows="ewMethods" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <h3 class="text-lg font-semibold text-content-primary mt-4">ControlChart</h3>
+          <ApiTable of="ControlChart" title="Props" :rows="ccProps" />
+          <ApiTable of="ControlChart" title="Events" :rows="ccEvents" />
+          <ApiTable of="ControlChart" title="Slots 與方法" :rows="ccSlots" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">CapabilityHistogram</h3>
+          <ApiTable of="CapabilityHistogram" title="Props" :rows="chProps" />
+          <ApiTable of="CapabilityHistogram" title="Events" :rows="chEvents" />
+          <ApiTable of="CapabilityHistogram" title="Slots 與方法" :rows="chSlots" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6">EwmaCusumChart</h3>
+          <ApiTable of="EwmaCusumChart" title="Props" :rows="ewProps" />
+          <ApiTable of="EwmaCusumChart" title="Events" :rows="ewEvents" />
+          <ApiTable of="EwmaCusumChart" title="方法（ref）" :rows="ewMethods" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
 import { CapabilityHistogram, ChptCodeBlock, ChptSegmented, ControlChart, EwmaCusumChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

@@ -213,196 +213,207 @@
 
     <!-- ============ ChptFixedTable ============ -->
     <section id="chpt-fixedtable" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFixedTable 固定欄位表格</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>欄位多、需左右捲動的大表格；可固定表頭與特定欄位、逐欄篩選、全文搜尋，
-        適合資料密集的明細／監控表。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFixedTable } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFixedTable 固定欄位表格</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>欄位多、需左右捲動的大表格；可固定表頭與特定欄位、逐欄篩選、全文搜尋，
+          適合資料密集的明細／監控表。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFixedTable } from '@/components/library'</code>
+        </p>
 
-      <ChptFixedTable
-        :columns="fixedColumns"
-        :data="tableData"
-        :is-keep="true"
-        :is-filter="true"
-        :is-fixed="true"
-        :viewport-offset="200"
-        show-search
-        v-model:fixed-columns="fixedCols"
-      />
-      <div class="mt-3 text-sm text-content-secondary">
-        目前固定欄位：<span class="font-mono font-semibold">{{ fixedCols.join(', ') }}</span>
-        （在欄位選單中可增減固定欄）
-      </div>
+        <ChptFixedTable
+          :columns="fixedColumns"
+          :data="tableData"
+          :is-keep="true"
+          :is-filter="true"
+          :is-fixed="true"
+          :viewport-offset="200"
+          show-search
+          v-model:fixed-columns="fixedCols"
+        />
+        <div class="mt-3 text-sm text-content-secondary">
+          目前固定欄位：<span class="font-mono font-semibold">{{ fixedCols.join(', ') }}</span>
+          （在欄位選單中可增減固定欄）
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="fixedTableSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="fixedTableSample" />
+        </div>
 
-      <ApiTable of="ChptFixedTable" title="Props" :rows="fixedTableProps" />
-      <ApiTable of="ChptFixedTable" title="Events" :rows="fixedTableEvents" />
+        <ApiTable of="ChptFixedTable" title="Props" :rows="fixedTableProps" />
+        <ApiTable of="ChptFixedTable" title="Events" :rows="fixedTableEvents" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>欄位以 <code>{ title, dataIndex, width }</code> 定義，設
-        <code>defaultFixed</code> 可預設固定；已固定欄位可用 <code>v-model:fixed-columns</code> 外部同步。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>欄位以 <code>{ title, dataIndex, width }</code> 定義，設
+          <code>defaultFixed</code> 可預設固定；已固定欄位可用 <code>v-model:fixed-columns</code> 外部同步。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptPagination ============ -->
     <section id="chpt-pagination" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPagination 分頁</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>資料量大時切頁瀏覽；可獨立使用（<code>variant</code>：full／compact），
-        也可作為表格分頁列。支援每頁筆數切換與總數摘要。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPagination } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPagination 分頁</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>資料量大時切頁瀏覽；可獨立使用（<code>variant</code>：full／compact），
+          也可作為表格分頁列。支援每頁筆數切換與總數摘要。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPagination } from '@/components/library'</code>
+        </p>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="text-sm font-semibold text-content-primary mb-2">variant="full"</p>
-          <ChptPagination
-            v-model:current-page="page"
-            v-model:items-per-page="pageSize"
-            :total-items="250"
-            variant="full"
-            aria-label="分頁範例（full）"
-            show-summary
-            show-page-size
-            @change="onPageChange"
-          />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="text-sm font-semibold text-content-primary mb-2">variant="full"</p>
+            <ChptPagination
+              v-model:current-page="page"
+              v-model:items-per-page="pageSize"
+              :total-items="250"
+              variant="full"
+              aria-label="分頁範例（full）"
+              show-summary
+              show-page-size
+              @change="onPageChange"
+            />
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="text-sm font-semibold text-content-primary mb-2">variant="compact"</p>
+            <ChptPagination
+              v-model:current-page="pageC"
+              v-model:items-per-page="pageSize"
+              :total-items="250"
+              variant="compact"
+              aria-label="分頁範例（compact）"
+              show-summary
+              @change="onPageChange"
+            />
+          </div>
         </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="text-sm font-semibold text-content-primary mb-2">variant="compact"</p>
-          <ChptPagination
-            v-model:current-page="pageC"
-            v-model:items-per-page="pageSize"
-            :total-items="250"
-            variant="compact"
-            aria-label="分頁範例（compact）"
-            show-summary
-            @change="onPageChange"
-          />
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="paginationSample" />
         </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="paginationSample" />
-      </div>
+        <ApiTable of="ChptPagination" title="Props" :rows="paginationProps" />
+        <ApiTable of="ChptPagination" title="Events" :rows="paginationEvents" />
 
-      <ApiTable of="ChptPagination" title="Props" :rows="paginationProps" />
-      <ApiTable of="ChptPagination" title="Events" :rows="paginationEvents" />
-
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>頁碼與每頁筆數採 <code>v-model:current-page</code>／<code>v-model:items-per-page</code>
-        雙向綁定；<code>totalItems</code> 為總資料筆數，元件自行計算總頁數。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>頁碼與每頁筆數採 <code>v-model:current-page</code>／<code>v-model:items-per-page</code>
+          雙向綁定；<code>totalItems</code> 為總資料筆數，元件自行計算總頁數。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptFilter ============ -->
     <section id="chpt-filter" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFilter 過濾選擇</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>單一欄位的過濾器；以 <code>type</code> 切換三種樣式——
-        select（單選下拉）、dropdown（多選下拉）、tag（可搜尋多選標籤）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFilter } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFilter 過濾選擇</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>單一欄位的過濾器；以 <code>type</code> 切換三種樣式——
+          select（單選下拉）、dropdown（多選下拉）、tag（可搜尋多選標籤）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFilter } from '@/components/library'</code>
+        </p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="text-sm font-semibold text-content-primary mb-2">select（單選）</p>
-          <ChptFilter v-model="filterSelect" type="select" label="部門" :options="deptOptions" />
-          <p class="text-xs text-content-tertiary mt-2">目前：{{ filterSelect || '全部' }}</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="text-sm font-semibold text-content-primary mb-2">select（單選）</p>
+            <ChptFilter v-model="filterSelect" type="select" label="部門" :options="deptOptions" />
+            <p class="text-xs text-content-tertiary mt-2">目前：{{ filterSelect || '全部' }}</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="text-sm font-semibold text-content-primary mb-2">dropdown（多選）</p>
+            <ChptFilter v-model="filterDropdown" type="dropdown" placeholder="請選擇狀態" :options="statusOptions" />
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="text-sm font-semibold text-content-primary mb-2">tag（帶搜尋多選）</p>
+            <ChptFilter v-model="filterTag" type="tag" label="標籤" placeholder="搜尋..." :options="tagOptions" />
+          </div>
         </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="text-sm font-semibold text-content-primary mb-2">dropdown（多選）</p>
-          <ChptFilter v-model="filterDropdown" type="dropdown" placeholder="請選擇狀態" :options="statusOptions" />
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="filterSample" />
         </div>
-        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <p class="text-sm font-semibold text-content-primary mb-2">tag（帶搜尋多選）</p>
-          <ChptFilter v-model="filterTag" type="tag" label="標籤" placeholder="搜尋..." :options="tagOptions" />
-        </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="filterSample" />
-      </div>
+        <ApiTable of="ChptFilter" title="Props" :rows="filterProps" />
+        <ApiTable of="ChptFilter" title="Events" :rows="filterEvents" />
 
-      <ApiTable of="ChptFilter" title="Props" :rows="filterProps" />
-      <ApiTable of="ChptFilter" title="Events" :rows="filterEvents" />
-
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>type="select"</code> 的 modelValue 為單一值；<code>dropdown</code>／
-        <code>tag</code> 為陣列。選項可傳 primitive 或 <code>{ label, value }</code>，並以 <code>valueKey</code>／
-        <code>labelKey</code> 指定鍵名。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong><code>type="select"</code> 的 modelValue 為單一值；<code>dropdown</code>／
+          <code>tag</code> 為陣列。選項可傳 primitive 或 <code>{ label, value }</code>，並以 <code>valueKey</code>／
+          <code>labelKey</code> 指定鍵名。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptFilterBar ============ -->
     <section id="chpt-filterbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFilterBar 多欄位過濾橫列</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>一次展示多個「單選過濾器」的橫列工具列；以 <code>filters</code> 描述欄位、
-        單一物件 <code>modelValue</code> 雙向綁定，並可顯示總筆數。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFilterBar } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFilterBar 多欄位過濾橫列</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>一次展示多個「單選過濾器」的橫列工具列；以 <code>filters</code> 描述欄位、
+          單一物件 <code>modelValue</code> 雙向綁定，並可顯示總筆數。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFilterBar } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptFilterBar v-model="filterState" :filters="barFilters" :count="42" count-label="筆資料" />
-      </div>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptFilterBar v-model="filterState" :filters="barFilters" :count="42" count-label="筆資料" />
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="filterBarSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="filterBarSample" />
+        </div>
 
-      <ApiTable of="ChptFilterBar" title="Props" :rows="filterBarProps" />
-      <ApiTable of="ChptFilterBar" title="Events" :rows="filterBarEvents" />
+        <ApiTable of="ChptFilterBar" title="Props" :rows="filterBarProps" />
+        <ApiTable of="ChptFilterBar" title="Events" :rows="filterBarEvents" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>每個欄位以 <code>{ key, label, options, allLabel?, allCount? }</code> 描述；
-        選項可附 <code>count</code> 顯示數量；目前選取結果由 <code>modelValue</code>（Record key→value）維護。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>每個欄位以 <code>{ key, label, options, allLabel?, allCount? }</code> 描述；
+          選項可附 <code>count</code> 顯示數量；目前選取結果由 <code>modelValue</code>（Record key→value）維護。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptLogViewer ============ -->
     <section id="chpt-log-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLogViewer 設備日誌</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>設備、通訊、排程的即時日誌。只畫看得到的列，幾萬筆也順。等級篩選（含各等級筆數）、搜尋並標出關鍵字
-        （寫成 <code>/pattern/i</code> 是正規式）。<strong>跟隨最新</strong>：新紀錄進來時自動捲到底，往上捲就暫停並顯示「N 筆新紀錄」。
-        點一列看完整內容；可以複製或下載篩選後的紀錄。新的錯誤以 aria-live 念出。鍵盤：↑↓、PageUp / PageDown、Home / End、Enter 看內容。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLogViewer, parseLogLine } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <ChptSwitch v-model="logLive" label="模擬即時日誌（每 0.4 秒）" />
-          <span class="text-xs text-content-secondary">目前 {{ logEntries.length.toLocaleString() }} 筆（最多保留 20,000 筆）</span>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLogViewer 設備日誌</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設備、通訊、排程的即時日誌。只畫看得到的列，幾萬筆也順。等級篩選（含各等級筆數）、搜尋並標出關鍵字
+          （寫成 <code>/pattern/i</code> 是正規式）。<strong>跟隨最新</strong>：新紀錄進來時自動捲到底，往上捲就暫停並顯示「N 筆新紀錄」。
+          點一列看完整內容；可以複製或下載篩選後的紀錄。新的錯誤以 aria-live 念出。鍵盤：↑↓、PageUp / PageDown、Home / End、Enter 看內容。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLogViewer, parseLogLine } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-3">
+            <ChptSwitch v-model="logLive" label="模擬即時日誌（每 0.4 秒）" />
+            <span class="text-xs text-content-secondary">目前 {{ logEntries.length.toLocaleString() }} 筆（最多保留 20,000 筆）</span>
+          </div>
+          <ChptLogViewer :entries="logEntries" :height="320" file-name="smt-line1" label="SMT 一線設備日誌" />
         </div>
-        <ChptLogViewer :entries="logEntries" :height="320" file-name="smt-line1" label="SMT 一線設備日誌" />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="logSample" />
-      <ApiTable of="ChptLogViewer" title="Props" :rows="logProps" />
-      <ApiTable of="-" title="LogEntry" :rows="logEntryRows" />
-      <ApiTable of="ChptLogViewer" title="Events" :rows="logEvents" />
-      <ApiTable of="ChptLogViewer" title="方法（ref）" :rows="logMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>元件不會自己丟掉資料：長時間串流請在呼叫端只保留最後 N 筆（例如 <code>entries.splice(0, entries.length - 20000)</code>）。
-        純文字日誌可以用 <code>parseLogLine()</code> 解析時間、等級與來源。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="logSample" />
+        <ApiTable of="ChptLogViewer" title="Props" :rows="logProps" />
+        <ApiTable of="-" title="LogEntry" :rows="logEntryRows" />
+        <ApiTable of="ChptLogViewer" title="Events" :rows="logEvents" />
+        <ApiTable of="ChptLogViewer" title="方法（ref）" :rows="logMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>元件不會自己丟掉資料：長時間串流請在呼叫端只保留最後 N 筆（例如 <code>entries.splice(0, entries.length - 20000)</code>）。
+          純文字日誌可以用 <code>parseLogLine()</code> 解析時間、等級與來源。
+        </p>
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { ChptTable, ChptLogViewer, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFixedTable, ChptPagination, ChptFilter, ChptFilterBar, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

@@ -49,182 +49,198 @@
 
       <!-- ============ ChptCascader ============ -->
       <section id="chpt-cascader" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCascader 級聯選擇</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>有層級的選項，一欄一欄往右選（廠區 → 產線 → 機台）。v-model 是整條路徑的值陣列。
-          層級很深或需要同時勾多個時改用 ChptTree。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-72">
-          <div class="flex flex-wrap items-start gap-4">
-            <ChptCascader v-model="state.line" label="機台" :options="factoryTree" clearable />
-            <ChptCascader v-model="state.area" label="區域（中間層可選、滑過展開）" :options="factoryTree" change-on-select expand-trigger="hover" />
-            <ChptCascader v-model="state.lazy" label="延遲載入" :options="lazyRoots" :load="loadChildren" />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCascader 級聯選擇</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>有層級的選項，一欄一欄往右選（廠區 → 產線 → 機台）。v-model 是整條路徑的值陣列。
+            層級很深或需要同時勾多個時改用 ChptTree。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-72">
+            <div class="flex flex-wrap items-start gap-4">
+              <ChptCascader v-model="state.line" label="機台" :options="factoryTree" clearable />
+              <ChptCascader v-model="state.area" label="區域（中間層可選、滑過展開）" :options="factoryTree" change-on-select expand-trigger="hover" />
+              <ChptCascader v-model="state.lazy" label="延遲載入" :options="lazyRoots" :load="loadChildren" />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.line) }} / {{ JSON.stringify(state.area) }} / {{ JSON.stringify(state.lazy) }}</span></p>
           </div>
-          <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.line) }} / {{ JSON.stringify(state.area) }} / {{ JSON.stringify(state.lazy) }}</span></p>
-        </div>
-        <ChptCodeBlock :code="cascaderSample" />
-        <ApiTable of="ChptCascader" title="Props" :rows="cascaderProps" />
-        <ApiTable of="ChptCascader" title="Events" :rows="cascaderEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每一欄是一個 listbox（第 2 欄起以上一層命名）。↑↓ 在同一欄移動、→ 或 Enter 進入下一層、← 回上一層、
-          Escape 關閉並把焦點還給觸發鈕。使用 load 時，沒有 children 且沒標 <code>leaf: true</code> 的節點都視為還有下一層。</p>
+          <ChptCodeBlock :code="cascaderSample" />
+          <ApiTable of="ChptCascader" title="Props" :rows="cascaderProps" />
+          <ApiTable of="ChptCascader" title="Events" :rows="cascaderEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每一欄是一個 listbox（第 2 欄起以上一層命名）。↑↓ 在同一欄移動、→ 或 Enter 進入下一層、← 回上一層、
+            Escape 關閉並把焦點還給觸發鈕。使用 load 時，沒有 children 且沒標 <code>leaf: true</code> 的節點都視為還有下一層。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptTransfer ============ -->
       <section id="chpt-transfer" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTransfer 穿梭框</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>從一份清單挑一批出來（通知對象、報表欄位、權限）。v-model 是右邊（已選）的 key 陣列。
-          選項少於十個時直接用 checkbox 群組更簡單。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-          <ChptTransfer v-model="state.members" :data="people" :titles="['全部人員', '通知對象']" filterable aria-label="通知對象" />
-          <p class="text-sm text-content-secondary mt-3">已選：<span class="font-mono">{{ state.members.join(', ') || '(無)' }}</span></p>
-        </div>
-        <ChptCodeBlock :code="transferSample" />
-        <ApiTable of="ChptTransfer" title="Props" :rows="transferProps" />
-        <ApiTable of="ChptTransfer" title="Events" :rows="transferEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>刻意用原生 checkbox 與按鈕組成，鍵盤與螢幕閱讀器不需要學新的操作方式；
-          全選只作用在「搜尋結果中未停用」的項目，移動後以 live region 報讀移了幾項。窄螢幕時左右清單改為上下排列。</p>
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTransfer 穿梭框</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>從一份清單挑一批出來（通知對象、報表欄位、權限）。v-model 是右邊（已選）的 key 陣列。
+            選項少於十個時直接用 checkbox 群組更簡單。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+            <ChptTransfer v-model="state.members" :data="people" :titles="['全部人員', '通知對象']" filterable aria-label="通知對象" />
+            <p class="text-sm text-content-secondary mt-3">已選：<span class="font-mono">{{ state.members.join(', ') || '(無)' }}</span></p>
+          </div>
+          <ChptCodeBlock :code="transferSample" />
+          <ApiTable of="ChptTransfer" title="Props" :rows="transferProps" />
+          <ApiTable of="ChptTransfer" title="Events" :rows="transferEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>刻意用原生 checkbox 與按鈕組成，鍵盤與螢幕閱讀器不需要學新的操作方式；
+            全選只作用在「搜尋結果中未停用」的項目，移動後以 live region 報讀移了幾項。窄螢幕時左右清單改為上下排列。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptColorPicker ============ -->
       <section id="chpt-colorpicker" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptColorPicker 顏色選擇</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>讓使用者設定標記色、圖表系列色。v-model 是小寫六碼 #rrggbb 或 null。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-80">
-          <div class="flex flex-wrap items-start gap-6">
-            <ChptColorPicker v-model="state.color" label="標記色" />
-            <ChptColorPicker v-model="state.seriesColor" label="系列色（只顯示色塊）" :show-text="false" :presets="['#2563eb', '#16a34a', '#dc2626', '#ca8a04']" />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptColorPicker 顏色選擇</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>讓使用者設定標記色、圖表系列色。v-model 是小寫六碼 #rrggbb 或 null。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-80">
+            <div class="flex flex-wrap items-start gap-6">
+              <ChptColorPicker v-model="state.color" label="標記色" />
+              <ChptColorPicker v-model="state.seriesColor" label="系列色（只顯示色塊）" :show-text="false" :presets="['#2563eb', '#16a34a', '#dc2626', '#ca8a04']" />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ state.color ?? 'null' }} / {{ state.seriesColor ?? 'null' }}</span></p>
           </div>
-          <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ state.color ?? 'null' }} / {{ state.seriesColor ?? 'null' }}</span></p>
-        </div>
-        <ChptCodeBlock :code="colorSample" />
-        <ApiTable of="ChptColorPicker" title="Props" :rows="colorProps" />
-        <ApiTable of="ChptColorPicker" title="Events" :rows="colorEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>取色交給原生 <code>&lt;input type="color"&gt;</code>（含滴管、鍵盤可操作）；
-          色碼欄接受 #abc／abc／#AABBCC 並正規化。預設色按鈕以色碼命名並帶 aria-pressed。</p>
+          <ChptCodeBlock :code="colorSample" />
+          <ApiTable of="ChptColorPicker" title="Props" :rows="colorProps" />
+          <ApiTable of="ChptColorPicker" title="Events" :rows="colorEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>取色交給原生 <code>&lt;input type="color"&gt;</code>（含滴管、鍵盤可操作）；
+            色碼欄接受 #abc／abc／#AABBCC 並正規化。預設色按鈕以色碼命名並帶 aria-pressed。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptRate ============ -->
       <section id="chpt-rate" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptRate 評分</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>滿意度、嚴重度這類 1~N 的等級。v-model 是整數，0 表示未評分。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-3">
-          <div class="flex flex-wrap items-center gap-6">
-            <ChptRate v-model="state.score" aria-label="滿意度" :texts="rateTexts" show-text />
-            <ChptRate v-model="state.severity" aria-label="嚴重度" icon="local_fire_department" color="danger" :count="3" size="lg" />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptRate 評分</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>滿意度、嚴重度這類 1~N 的等級。v-model 是整數，0 表示未評分。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-6">
+              <ChptRate v-model="state.score" aria-label="滿意度" :texts="rateTexts" show-text />
+              <ChptRate v-model="state.severity" aria-label="嚴重度" icon="local_fire_department" color="danger" :count="3" size="lg" />
+            </div>
+            <div class="flex items-center gap-2 text-sm text-content-secondary">
+              唯讀：<ChptRate :model-value="4" readonly aria-label="平均評分" size="sm" />
+            </div>
           </div>
-          <div class="flex items-center gap-2 text-sm text-content-secondary">
-            唯讀：<ChptRate :model-value="4" readonly aria-label="平均評分" size="sm" />
-          </div>
-        </div>
-        <ChptCodeBlock :code="rateSample" />
-        <ApiTable of="ChptRate" title="Props" :rows="rateProps" />
-        <ApiTable of="ChptRate" title="Events" :rows="rateEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>WAI-ARIA radiogroup：整組一個 Tab 停駐點，方向鍵直接改分數、Home／End、Delete 清除。
-          分數靠實心／空心形狀區分，不只靠顏色。唯讀時改為 role="img" 一次唸出「評分 4 / 5」。</p>
+          <ChptCodeBlock :code="rateSample" />
+          <ApiTable of="ChptRate" title="Props" :rows="rateProps" />
+          <ApiTable of="ChptRate" title="Events" :rows="rateEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>WAI-ARIA radiogroup：整組一個 Tab 停駐點，方向鍵直接改分數、Home／End、Delete 清除。
+            分數靠實心／空心形狀區分，不只靠顏色。唯讀時改為 role="img" 一次唸出「評分 4 / 5」。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptTimePicker ============ -->
       <section id="chpt-timepicker" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTimePicker 時間選擇</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>班別起訖、排程時間這類「一天中的某個時刻」。v-model 是 'HH:mm'（或 'HH:mm:ss'）。
-          要連日期一起選時用 ChptDatePicker 的 enableTimePicker。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-72">
-          <div class="flex flex-wrap items-start gap-6">
-            <ChptTimePicker v-model="state.shiftStart" label="早班開始" />
-            <ChptTimePicker v-model="state.meeting" label="會議（15 分鐘一格，08:00–18:00）" :minute-step="15" min="08:00" max="18:00" />
-            <ChptTimePicker v-model="state.stamp" label="含秒" show-seconds />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTimePicker 時間選擇</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>班別起訖、排程時間這類「一天中的某個時刻」。v-model 是 'HH:mm'（或 'HH:mm:ss'）。
+            要連日期一起選時用 ChptDatePicker 的 enableTimePicker。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-72">
+            <div class="flex flex-wrap items-start gap-6">
+              <ChptTimePicker v-model="state.shiftStart" label="早班開始" />
+              <ChptTimePicker v-model="state.meeting" label="會議（15 分鐘一格，08:00–18:00）" :minute-step="15" min="08:00" max="18:00" />
+              <ChptTimePicker v-model="state.stamp" label="含秒" show-seconds />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ state.shiftStart ?? 'null' }} / {{ state.meeting ?? 'null' }} / {{ state.stamp ?? 'null' }}</span></p>
           </div>
-          <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ state.shiftStart ?? 'null' }} / {{ state.meeting ?? 'null' }} / {{ state.stamp ?? 'null' }}</span></p>
-        </div>
-        <ChptCodeBlock :code="timeSample" />
-        <ApiTable of="ChptTimePicker" title="Props" :rows="timeProps" />
-        <ApiTable of="ChptTimePicker" title="Events" :rows="timeEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>可以直接打字：930、0930、9:30 都會變成 09:30，打錯或超出範圍會還原。
-          面板的時／分／秒各是一個 listbox：輸入框按 ↓ 進入，↑↓ 改值（立即生效）、← → 換欄、Enter／Escape 關閉並回到輸入框。</p>
+          <ChptCodeBlock :code="timeSample" />
+          <ApiTable of="ChptTimePicker" title="Props" :rows="timeProps" />
+          <ApiTable of="ChptTimePicker" title="Events" :rows="timeEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>可以直接打字：930、0930、9:30 都會變成 09:30，打錯或超出範圍會還原。
+            面板的時／分／秒各是一個 listbox：輸入框按 ↓ 進入，↑↓ 改值（立即生效）、← → 換欄、Enter／Escape 關閉並回到輸入框。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptTreeSelect ============ -->
       <section id="chpt-treeselect" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTreeSelect 樹狀下拉選擇</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>選項有階層、又想收在一個欄位裡（部門、廠區／產線、料號分類）。裡面就是 ChptTree，
-          鍵盤操作、搜尋高亮與父子三態勾選都一樣。只需要沿著一條路往下選時，ChptCascader 更直覺。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-80">
-          <div class="flex flex-wrap items-start gap-6">
-            <ChptTreeSelect v-model="state.dept" label="部門" :data="deptTree" filterable clearable show-path />
-            <ChptTreeSelect v-model="state.depts" label="通知部門（多選）" :data="deptTree" multiple filterable clearable />
-            <ChptTreeSelect v-model="state.lazyLine" label="產線（懶載入）" :data="lazyPlants" :load="loadLines" :cache-data="lazyCache" show-path clearable />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTreeSelect 樹狀下拉選擇</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>選項有階層、又想收在一個欄位裡（部門、廠區／產線、料號分類）。裡面就是 ChptTree，
+            鍵盤操作、搜尋高亮與父子三態勾選都一樣。只需要沿著一條路往下選時，ChptCascader 更直覺。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 pb-80">
+            <div class="flex flex-wrap items-start gap-6">
+              <ChptTreeSelect v-model="state.dept" label="部門" :data="deptTree" filterable clearable show-path />
+              <ChptTreeSelect v-model="state.depts" label="通知部門（多選）" :data="deptTree" multiple filterable clearable />
+              <ChptTreeSelect v-model="state.lazyLine" label="產線（懶載入）" :data="lazyPlants" :load="loadLines" :cache-data="lazyCache" show-path clearable />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.dept) }} / {{ JSON.stringify(state.depts) }}</span></p>
           </div>
-          <p class="text-sm text-content-secondary mt-3">目前值：<span class="font-mono">{{ JSON.stringify(state.dept) }} / {{ JSON.stringify(state.depts) }}</span></p>
-        </div>
-        <ChptCodeBlock :code="treeSelectSample" />
-        <ApiTable of="ChptTreeSelect" title="Props" :rows="treeSelectProps" />
-        <ApiTable of="ChptTreeSelect" title="Events" :rows="treeSelectEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>多選的 v-model 與 ChptTree 的 checked 相同（完整勾選的節點，含父節點）；
-          欄位上顯示哪些標籤由 displayStrategy 決定，不影響值。觸發鈕的名稱是「標籤 + 目前的值」。</p>
-        <p class="text-sm text-content-secondary mt-2"><strong>懶載入：</strong>給 <code>load</code> 後行為同 ChptTree（展開才載入、失敗可重試）。
-          載入結果存在 TreeSelect 這一層，關掉面板再打開不會重新載入。已選的值若在還沒載入的節點裡（例如編輯既有資料），
-          用 <code>cacheData</code> 先提供這些節點的 key / label（要顯示路徑時連同祖先一起給），欄位上才有文字。</p>
+          <ChptCodeBlock :code="treeSelectSample" />
+          <ApiTable of="ChptTreeSelect" title="Props" :rows="treeSelectProps" />
+          <ApiTable of="ChptTreeSelect" title="Events" :rows="treeSelectEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>多選的 v-model 與 ChptTree 的 checked 相同（完整勾選的節點，含父節點）；
+            欄位上顯示哪些標籤由 displayStrategy 決定，不影響值。觸發鈕的名稱是「標籤 + 目前的值」。</p>
+          <p class="text-sm text-content-secondary mt-2"><strong>懶載入：</strong>給 <code>load</code> 後行為同 ChptTree（展開才載入、失敗可重試）。
+            載入結果存在 TreeSelect 這一層，關掉面板再打開不會重新載入。已選的值若在還沒載入的節點裡（例如編輯既有資料），
+            用 <code>cacheData</code> 先提供這些節點的 key / label（要顯示路徑時連同祖先一起給），欄位上才有文字。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptCalendar ============ -->
       <section id="chpt-calendar" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCalendar 月曆</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>以月為單位檢視排程、值班、每日產量（#date-cell 插槽放內容）；compact 模式當作常駐的小月曆。
-          只是要填一個日期欄位時用 ChptDatePicker。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-          <div class="flex flex-col items-start gap-4 2xl:flex-row">
-            <ChptCalendar v-model="state.day" :first-day-of-week="1" class="min-w-0 flex-1">
-              <template #date-cell="{ dateString }">
-                <ul v-if="events[dateString]" class="space-y-0.5">
-                  <li
-                    v-for="e in events[dateString]"
-                    :key="e.text"
-                    class="truncate rounded px-1"
-                    :class="e.tone === 'danger' ? 'bg-danger-subtle text-danger-on-subtle' : 'bg-accent-subtle text-accent-on-subtle'"
-                  >{{ e.text }}</li>
-                </ul>
-              </template>
-            </ChptCalendar>
-            <ChptCalendar v-model="state.day" compact :disabled-date="isWeekend" />
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCalendar 月曆</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>以月為單位檢視排程、值班、每日產量（#date-cell 插槽放內容）；compact 模式當作常駐的小月曆。
+            只是要填一個日期欄位時用 ChptDatePicker。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+            <div class="flex flex-col items-start gap-4 2xl:flex-row">
+              <ChptCalendar v-model="state.day" :first-day-of-week="1" class="min-w-0 flex-1">
+                <template #date-cell="{ dateString }">
+                  <ul v-if="events[dateString]" class="space-y-0.5">
+                    <li
+                      v-for="e in events[dateString]"
+                      :key="e.text"
+                      class="truncate rounded px-1"
+                      :class="e.tone === 'danger' ? 'bg-danger-subtle text-danger-on-subtle' : 'bg-accent-subtle text-accent-on-subtle'"
+                    >{{ e.text }}</li>
+                  </ul>
+                </template>
+              </ChptCalendar>
+              <ChptCalendar v-model="state.day" compact :disabled-date="isWeekend" />
+            </div>
+            <p class="text-sm text-content-secondary mt-3">選取：<span class="font-mono">{{ state.day || '(未選擇)' }}</span>（小月曆停用週末）</p>
           </div>
-          <p class="text-sm text-content-secondary mt-3">選取：<span class="font-mono">{{ state.day || '(未選擇)' }}</span>（小月曆停用週末）</p>
-        </div>
-        <ChptCodeBlock :code="calendarSample" />
-        <ApiTable of="ChptCalendar" title="Props" :rows="calendarProps" />
-        <ApiTable of="ChptCalendar" title="Events" :rows="calendarEvents" />
-        <ApiTable of="ChptCalendar" title="Slots" :rows="calendarSlots" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>WAI-ARIA grid：整個月曆一個 Tab 停駐點，←→ 一天、↑↓ 一週、Home／End 本週頭尾、
-          PageUp／PageDown 換月（加 Shift 換年）。日期一律以本地時區計算，'2026-03-01' 不會因為 UTC 解析而變成 2 月 28 日。</p>
+          <ChptCodeBlock :code="calendarSample" />
+          <ApiTable of="ChptCalendar" title="Props" :rows="calendarProps" />
+          <ApiTable of="ChptCalendar" title="Events" :rows="calendarEvents" />
+          <ApiTable of="ChptCalendar" title="Slots" :rows="calendarSlots" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>WAI-ARIA grid：整個月曆一個 Tab 停駐點，←→ 一天、↑↓ 一週、Home／End 本週頭尾、
+            PageUp／PageDown 換月（加 Shift 換年）。日期一律以本地時區計算，'2026-03-01' 不會因為 UTC 解析而變成 2 月 28 日。</p>
+        </DocLazy>
       </section>
 
       <!-- ============ ChptInputTag ============ -->
       <section id="chpt-inputtag" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
-        <h2 class="text-2xl font-bold text-content-primary mb-1">ChptInputTag 標籤輸入</h2>
-        <p class="text-content-secondary text-sm mb-4">
-          <strong>使用時機：</strong>一次輸入多個自由值：序號、Email、關鍵字。Enter 或逗號加入，貼上「A, B; C」一次拆成多個。
-          選項是固定清單時改用 ChptSelect 多選。
-        </p>
-        <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <ChptInputTag v-model="state.serials" label="序號（格式 SN-數字，最多 5 個）" :max="5" :validate="checkSerial" full-width />
-          <ChptInputTag v-model="state.keywords" label="關鍵字" placeholder="輸入後按 Enter" full-width />
-        </div>
-        <ChptCodeBlock :code="inputTagSample" />
-        <ApiTable of="ChptInputTag" title="Props" :rows="inputTagProps" />
-        <ApiTable of="ChptInputTag" title="Events" :rows="inputTagEvents" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>重複、超過上限或 validate 不通過的值不會加入，並以 aria-live 說明原因；
-          輸入框空白時 Backspace 第一次只標記最後一個標籤、第二次才刪，避免連按刪過頭。中文輸入法選字的 Enter 不會送出。</p>
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptInputTag 標籤輸入</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>一次輸入多個自由值：序號、Email、關鍵字。Enter 或逗號加入，貼上「A, B; C」一次拆成多個。
+            選項是固定清單時改用 ChptSelect 多選。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ChptInputTag v-model="state.serials" label="序號（格式 SN-數字，最多 5 個）" :max="5" :validate="checkSerial" full-width />
+            <ChptInputTag v-model="state.keywords" label="關鍵字" placeholder="輸入後按 Enter" full-width />
+          </div>
+          <ChptCodeBlock :code="inputTagSample" />
+          <ApiTable of="ChptInputTag" title="Props" :rows="inputTagProps" />
+          <ApiTable of="ChptInputTag" title="Events" :rows="inputTagEvents" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>重複、超過上限或 validate 不通過的值不會加入，並以 aria-live 說明原因；
+            輸入框空白時 Backspace 第一次只標記最後一個標籤、第二次才刪，避免連按刪過頭。中文輸入法選字的 Enter 不會送出。</p>
+        </DocLazy>
       </section>
 
       <!-- 引入方式 -->
@@ -237,6 +253,7 @@
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { reactive } from 'vue'
 import { ChptAutocomplete, ChptCascader, ChptTransfer, ChptColorPicker, ChptRate, ChptCalendar, ChptTimePicker, ChptTreeSelect, ChptCodeBlock, ChptInputTag } from '@/components/library'
 import ApiTable from './_ApiTable.vue'

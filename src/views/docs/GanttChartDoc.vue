@@ -38,119 +38,128 @@
 
       <!-- 專案進度 -->
       <section id="project" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">專案進度與里程碑</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          沒有列欄位時每個任務自成一列。長條底部的細線是進度；沒有結束時間（或 <code>milestone</code> 為真）的任務畫成菱形。
-          結束時間只寫日期（<code>'2026-11-06'</code>）時算到那一天結束（<code>inclusive-end-date</code>）。
-          <code>auto-height</code> 讓高度依列數撐開、不捲動。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <GanttChart
-            :data="projectTasks"
-            :auto-resize="true"
-            :auto-height="true"
-            label-header="工作項目"
-            title="新產線導入"
-            :label-width="180"
-          />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="projectCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">專案進度與里程碑</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            沒有列欄位時每個任務自成一列。長條底部的細線是進度；沒有結束時間（或 <code>milestone</code> 為真）的任務畫成菱形。
+            結束時間只寫日期（<code>'2026-11-06'</code>）時算到那一天結束（<code>inclusive-end-date</code>）。
+            <code>auto-height</code> 讓高度依列數撐開、不捲動。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <GanttChart
+              :data="projectTasks"
+              :auto-resize="true"
+              :auto-height="true"
+              label-header="工作項目"
+              title="新產線導入"
+              :label-width="180"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="projectCode" />
+        </DocLazy>
       </section>
 
       <!-- 編輯排程 -->
       <section id="edit" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">編輯排程</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          開 <code>editable</code> 後：拖曳長條移動、拖兩端調整長短、<kbd>Esc</kbd> 取消；
-          用 <kbd>Tab</kbd> 選到任務後，方向鍵移動、<kbd>Shift</kbd> + 方向鍵調整結束、<kbd>Alt</kbd> + 方向鍵調整開始。
-          時間依縮放程度吸附（看日時以天、放大到小時以 15 分）。
-          <strong>元件不改資料</strong>：改動用 <code>task-change</code> 送出，由你更新 <code>data</code>（不更新就彈回原位，可以在這裡做檢查）。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <p class="text-sm text-content-secondary mb-2">
-            專案計畫：<code>dependsOn</code> 畫出相依箭頭，後續任務開始得比前置任務結束早時箭頭變紅；
-            <code>non-working-days</code> 與 <code>holidays</code> 把週末、假日畫上底色。
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">編輯排程</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            開 <code>editable</code> 後：拖曳長條移動、拖兩端調整長短、<kbd>Esc</kbd> 取消；
+            用 <kbd>Tab</kbd> 選到任務後，方向鍵移動、<kbd>Shift</kbd> + 方向鍵調整結束、<kbd>Alt</kbd> + 方向鍵調整開始。
+            時間依縮放程度吸附（看日時以天、放大到小時以 15 分）。
+            <strong>元件不改資料</strong>：改動用 <code>task-change</code> 送出，由你更新 <code>data</code>（不更新就彈回原位，可以在這裡做檢查）。
           </p>
-          <GanttChart
-            :data="planTasks"
-            :auto-resize="true"
-            :auto-height="true"
-            :editable="true"
-            :non-working-days="[0, 6]"
-            :holidays="holidays"
-            label-header="工作項目"
-            :label-width="150"
-            @task-change="onPlanChange"
-          />
-          <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ planMessage }}</p>
-        </div>
-        <div class="mt-4 bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <p class="text-sm text-content-secondary mb-2">
-            機台換線：<code>allow-row-change</code> 讓工單可以拖到別台機台（或用上下鍵）。
-          </p>
-          <div style="height: 260px">
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <p class="text-sm text-content-secondary mb-2">
+              專案計畫：<code>dependsOn</code> 畫出相依箭頭，後續任務開始得比前置任務結束早時箭頭變紅；
+              <code>non-working-days</code> 與 <code>holidays</code> 把週末、假日畫上底色。
+            </p>
             <GanttChart
-              :data="lineTasks"
-              :rows="machines.slice(0, 4)"
-              row-field="machine"
-              label-header="機台"
+              :data="planTasks"
               :auto-resize="true"
+              :auto-height="true"
               :editable="true"
-              :allow-row-change="true"
-              :show-legend="false"
-              @task-change="onLineChange"
+              :non-working-days="[0, 6]"
+              :holidays="holidays"
+              label-header="工作項目"
+              :label-width="150"
+              @task-change="onPlanChange"
             />
+            <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ planMessage }}</p>
           </div>
-          <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ lineMessage }}</p>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="editCode" />
+          <div class="mt-4 bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <p class="text-sm text-content-secondary mb-2">
+              機台換線：<code>allow-row-change</code> 讓工單可以拖到別台機台（或用上下鍵）。
+            </p>
+            <div style="height: 260px">
+              <GanttChart
+                :data="lineTasks"
+                :rows="machines.slice(0, 4)"
+                row-field="machine"
+                label-header="機台"
+                :auto-resize="true"
+                :editable="true"
+                :allow-row-change="true"
+                :show-legend="false"
+                @task-change="onLineChange"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ lineMessage }}</p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="editCode" />
+        </DocLazy>
       </section>
 
       <!-- 大量資料 -->
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">500 列、1 萬張工單</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          只畫捲動視窗內的列與時間範圍內的任務，上千列也能順暢捲動。資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
-          下方輸入工單號後呼叫 <code>ref.scrollToTask(key)</code>，會捲到那一列並把任務移進畫面。
-        </p>
-        <div class="mb-2 flex items-center gap-2 text-sm">
-          <label for="gantt-find" class="text-content-secondary">工單號</label>
-          <input
-            id="gantt-find"
-            v-model="findKey"
-            class="h-control-sm w-40 rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary"
-            placeholder="例如 WO-03210"
-            @keydown.enter="findTask"
-          />
-          <ChptButton size="sm" @click="findTask">找出工單</ChptButton>
-          <span class="text-xs text-content-tertiary" aria-live="polite">{{ findMessage }}</span>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 480px">
-          <GanttChart
-            ref="largeRef"
-            :data="largeTasks"
-            row-field="machine"
-            label-header="機台"
-            :auto-resize="true"
-            :row-height="28"
-            :bar-height="18"
-            :highlight-key="foundKey"
-          />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">500 列、1 萬張工單</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            只畫捲動視窗內的列與時間範圍內的任務，上千列也能順暢捲動。資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
+            下方輸入工單號後呼叫 <code>ref.scrollToTask(key)</code>，會捲到那一列並把任務移進畫面。
+          </p>
+          <div class="mb-2 flex items-center gap-2 text-sm">
+            <label for="gantt-find" class="text-content-secondary">工單號</label>
+            <input
+              id="gantt-find"
+              v-model="findKey"
+              class="h-control-sm w-40 rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary"
+              placeholder="例如 WO-03210"
+              @keydown.enter="findTask"
+            />
+            <ChptButton size="sm" @click="findTask">找出工單</ChptButton>
+            <span class="text-xs text-content-tertiary" aria-live="polite">{{ findMessage }}</span>
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 480px">
+            <GanttChart
+              ref="largeRef"
+              :data="largeTasks"
+              row-field="machine"
+              label-header="機台"
+              :auto-resize="true"
+              :row-height="28"
+              :bar-height="18"
+              :highlight-key="foundKey"
+            />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="GanttChart" title="Props" :rows="propsRows" />
-        <ApiTable of="GanttChart" title="Events" :rows="eventRows" />
-        <ApiTable of="GanttChart" title="Slots" :rows="slotRows" />
-        <ApiTable of="GanttChart" title="方法（ref）" :rows="methodRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="GanttChart" title="Props" :rows="propsRows" />
+          <ApiTable of="GanttChart" title="Events" :rows="eventRows" />
+          <ApiTable of="GanttChart" title="Slots" :rows="slotRows" />
+          <ApiTable of="GanttChart" title="方法（ref）" :rows="methodRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref, shallowRef } from 'vue'
 import { GanttChart } from '@/components/library/charts'
 import { ChptButton, ChptCodeBlock } from '@/components/library'

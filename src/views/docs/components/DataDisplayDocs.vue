@@ -54,645 +54,684 @@
 
     <!-- ============ ChptDescriptions ============ -->
     <section id="chpt-descriptions" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDescriptions 描述清單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>一筆資料的欄位與值 —— 工單明細、料號資訊、機台參數。語意上是
-        <code>dl / dt / dd</code>，螢幕閱讀器會把欄位名與值配對唸出；窄螢幕自動變成一欄。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDescriptions } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDescriptions 描述清單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>一筆資料的欄位與值 —— 工單明細、料號資訊、機台參數。語意上是
+          <code>dl / dt / dd</code>，螢幕閱讀器會把欄位名與值配對唸出；窄螢幕自動變成一欄。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDescriptions } from '@/components/library'</code>
+        </p>
 
-      <ChptDescriptions title="工單資訊" :items="orderItems" :column="3">
-        <template #extra>
-          <ChptTag label="生產中" color="success" />
-        </template>
-      </ChptDescriptions>
-
-      <div class="mt-8">
-        <ChptDescriptions title="機台參數（bordered）" :items="machineItems" :column="2" bordered label-width="8rem">
-          <template #value="{ item }">
-            <ChptTag v-if="item.key === 'status'" :label="String(item.value)" color="warning" />
-            <template v-else>{{ item.value ?? '—' }}</template>
+        <ChptDescriptions title="工單資訊" :items="orderItems" :column="3">
+          <template #extra>
+            <ChptTag label="生產中" color="success" />
           </template>
         </ChptDescriptions>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="descriptionsSample" />
-      </div>
-      <ApiTable of="ChptDescriptions" title="Props" :rows="descriptionsProps" />
-      <ApiTable of="ChptDescriptions" title="Slots" :rows="descriptionsSlots" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>值是 null／undefined／空字串時顯示 <code>emptyText</code>（預設「—」），
-        不會出現空白格讓人以為還沒載入。<code>span</code> 超過 <code>column</code> 時以 column 為上限。
-      </p>
+        <div class="mt-8">
+          <ChptDescriptions title="機台參數（bordered）" :items="machineItems" :column="2" bordered label-width="8rem">
+            <template #value="{ item }">
+              <ChptTag v-if="item.key === 'status'" :label="String(item.value)" color="warning" />
+              <template v-else>{{ item.value ?? '—' }}</template>
+            </template>
+          </ChptDescriptions>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="descriptionsSample" />
+        </div>
+        <ApiTable of="ChptDescriptions" title="Props" :rows="descriptionsProps" />
+        <ApiTable of="ChptDescriptions" title="Slots" :rows="descriptionsSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>值是 null／undefined／空字串時顯示 <code>emptyText</code>（預設「—」），
+          不會出現空白格讓人以為還沒載入。<code>span</code> 超過 <code>column</code> 時以 column 為上限。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptTimeline ============ -->
     <section id="chpt-timeline" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTimeline 時間軸</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>依時間排列「已經發生的事」—— 工單流程紀錄、設備異常歷程、審核軌跡。
-        「接下來要做的步驟」請用 ChptSteps。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTimeline } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTimeline 時間軸</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>依時間排列「已經發生的事」—— 工單流程紀錄、設備異常歷程、審核軌跡。
+          「接下來要做的步驟」請用 ChptSteps。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTimeline } from '@/components/library'</code>
+        </p>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
-          <h3 class="text-sm font-semibold text-content-secondary mb-3">工單流程</h3>
-          <ChptTimeline :items="flowItems" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <h3 class="text-sm font-semibold text-content-secondary mb-3">工單流程</h3>
+            <ChptTimeline :items="flowItems" />
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-content-secondary mb-3">設備事件（最新在上、圖示節點）</h3>
+            <ChptTimeline :items="eventItems" reverse />
+          </div>
         </div>
-        <div>
-          <h3 class="text-sm font-semibold text-content-secondary mb-3">設備事件（最新在上、圖示節點）</h3>
-          <ChptTimeline :items="eventItems" reverse />
-        </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="timelineSample" />
-      </div>
-      <ApiTable of="ChptTimeline" title="Props" :rows="timelineProps" />
-      <ApiTable of="-" title="TimelineItem" :rows="timelineItemRows" />
-      <ApiTable of="ChptTimeline" title="Slots" :rows="timelineSlots" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>時間請同時給顯示用的 <code>time</code> 與機器可讀的 <code>datetime</code>（ISO 8601）。
-        通往「進行中」節點的連接線會畫成虛線。
-      </p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="timelineSample" />
+        </div>
+        <ApiTable of="ChptTimeline" title="Props" :rows="timelineProps" />
+        <ApiTable of="-" title="TimelineItem" :rows="timelineItemRows" />
+        <ApiTable of="ChptTimeline" title="Slots" :rows="timelineSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>時間請同時給顯示用的 <code>time</code> 與機器可讀的 <code>datetime</code>（ISO 8601）。
+          通往「進行中」節點的連接線會畫成虛線。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptTree ============ -->
     <section id="chpt-tree" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTree 樹狀清單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>有階層的資料 —— 組織／廠區／產線、料號 BOM、權限設定。
-        單選用 <code>v-model</code>，多選勾選用 <code>v-model:checked</code>（父子三態連動），可篩選並高亮。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTree } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTree 樹狀清單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>有階層的資料 —— 組織／廠區／產線、料號 BOM、權限設定。
+          單選用 <code>v-model</code>，多選勾選用 <code>v-model:checked</code>（父子三態連動），可篩選並高亮。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTree } from '@/components/library'</code>
+        </p>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div class="rounded-lg border border-stroke-light p-3">
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-content-secondary">單選 + 篩選</h3>
-            <ChptInput v-model="treeFilter" placeholder="篩選產線" prefix-icon="search" size="xs" clearable />
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div class="rounded-lg border border-stroke-light p-3">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-content-secondary">單選 + 篩選</h3>
+              <ChptInput v-model="treeFilter" placeholder="篩選產線" prefix-icon="search" size="xs" clearable />
+            </div>
+            <ChptTree v-model="selectedLine" :data="plantTree" :filter-text="treeFilter" default-expand-all aria-label="廠區與產線">
+              <template #extra="{ node }">
+                <ChptTag v-if="node.status" :label="node.status" :color="node.status === '停機' ? 'danger' : 'success'" size="xs" />
+              </template>
+            </ChptTree>
+            <p class="mt-2 text-xs text-content-tertiary">選取：{{ selectedLine ?? '（無）' }}</p>
           </div>
-          <ChptTree v-model="selectedLine" :data="plantTree" :filter-text="treeFilter" default-expand-all aria-label="廠區與產線">
-            <template #extra="{ node }">
-              <ChptTag v-if="node.status" :label="node.status" :color="node.status === '停機' ? 'danger' : 'success'" size="xs" />
-            </template>
-          </ChptTree>
-          <p class="mt-2 text-xs text-content-tertiary">選取：{{ selectedLine ?? '（無）' }}</p>
-        </div>
-        <div class="rounded-lg border border-stroke-light p-3">
-          <h3 class="mb-2 text-sm font-semibold text-content-secondary">勾選（權限設定）</h3>
-          <ChptTree v-model:checked="grantedKeys" :data="permissionTree" checkable :selectable="false" default-expand-all aria-label="權限" />
-          <p class="mt-2 text-xs text-content-tertiary break-all">已勾選：{{ grantedKeys.join('、') || '（無）' }}</p>
-        </div>
-        <div class="rounded-lg border border-stroke-light p-3 md:col-span-2">
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-content-secondary">懶載入（展開時才向後端取子節點）</h3>
-            <ChptButton size="sm" is-outline @click="lazyTree?.reload('tainan')">重新載入台南廠</ChptButton>
+          <div class="rounded-lg border border-stroke-light p-3">
+            <h3 class="mb-2 text-sm font-semibold text-content-secondary">勾選（權限設定）</h3>
+            <ChptTree v-model:checked="grantedKeys" :data="permissionTree" checkable :selectable="false" default-expand-all aria-label="權限" />
+            <p class="mt-2 text-xs text-content-tertiary break-all">已勾選：{{ grantedKeys.join('、') || '（無）' }}</p>
           </div>
-          <ChptTree ref="lazyTree" v-model="lazyPick" :data="lazyRoots" :load="loadPlantChildren" aria-label="廠區（懶載入）" @load="(n, c) => (lazyLog = `載入 ${n.label}：${c.length} 筆`)" @load-error="(n) => (lazyLog = `${n.label} 載入失敗`)" />
-          <p class="mt-2 text-xs text-content-tertiary">{{ lazyLog || '展開節點看看；「設備區」第一次會失敗，按重試或 → 再載一次。' }}</p>
+          <div class="rounded-lg border border-stroke-light p-3 md:col-span-2">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-content-secondary">懶載入（展開時才向後端取子節點）</h3>
+              <ChptButton size="sm" is-outline @click="lazyTree?.reload('tainan')">重新載入台南廠</ChptButton>
+            </div>
+            <ChptTree ref="lazyTree" v-model="lazyPick" :data="lazyRoots" :load="loadPlantChildren" aria-label="廠區（懶載入）" @load="(n, c) => (lazyLog = `載入 ${n.label}：${c.length} 筆`)" @load-error="(n) => (lazyLog = `${n.label} 載入失敗`)" />
+            <p class="mt-2 text-xs text-content-tertiary">{{ lazyLog || '展開節點看看；「設備區」第一次會失敗，按重試或 → 再載一次。' }}</p>
+          </div>
         </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="treeSample" />
-      </div>
-      <ApiTable of="ChptTree" title="Props" :rows="treeProps" />
-      <ApiTable of="ChptTree" title="Events" :rows="treeEvents" />
-      <ApiTable of="ChptTree" title="Slots / 方法" :rows="treeSlots" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>鍵盤照 WAI-ARIA tree：整棵樹一個 Tab 停駐點，↑↓ 移動、→ 展開／進入子節點、← 收合／回到父節點、
-        Home／End、Enter 選取、Space 勾選、* 展開同層、打字跳轉。停用節點不會被勾父節點時一起勾選；
-        <code>checked</code> 只含「完整勾選」的節點，部分勾選的父節點用 <code>getHalfCheckedKeys()</code> 取得。
-      </p>
-      <p class="text-sm text-content-secondary mt-2">
-        <strong>懶載入：</strong>給 <code>load(node)</code> 後，沒有 <code>children</code>、也沒標 <code>isLeaf</code> 的節點會顯示展開箭頭，
-        第一次展開才呼叫 <code>load</code>；回傳空陣列就變成葉節點。失敗時不會自動重打，由使用者按「重試」。
-        篩選、<code>expandAll</code> 只看已載入的節點；已勾選的父節點載入後，子節點跟著勾選。
-      </p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="treeSample" />
+        </div>
+        <ApiTable of="ChptTree" title="Props" :rows="treeProps" />
+        <ApiTable of="ChptTree" title="Events" :rows="treeEvents" />
+        <ApiTable of="ChptTree" title="Slots / 方法" :rows="treeSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>鍵盤照 WAI-ARIA tree：整棵樹一個 Tab 停駐點，↑↓ 移動、→ 展開／進入子節點、← 收合／回到父節點、
+          Home／End、Enter 選取、Space 勾選、* 展開同層、打字跳轉。停用節點不會被勾父節點時一起勾選；
+          <code>checked</code> 只含「完整勾選」的節點，部分勾選的父節點用 <code>getHalfCheckedKeys()</code> 取得。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>懶載入：</strong>給 <code>load(node)</code> 後，沒有 <code>children</code>、也沒標 <code>isLeaf</code> 的節點會顯示展開箭頭，
+          第一次展開才呼叫 <code>load</code>；回傳空陣列就變成葉節點。失敗時不會自動重打，由使用者按「重試」。
+          篩選、<code>expandAll</code> 只看已載入的節點；已勾選的父節點載入後，子節點跟著勾選。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptImage ============ -->
     <section id="chpt-image" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImage 圖片 / ChptImageViewer 看圖</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>檢驗照片、瑕疵圖、產品圖。固定外框避免版面跳動，載入中顯示骨架、失敗時顯示圖示與替代文字；
-        preview 可點開全螢幕檢視（縮放、旋轉、左右切換同一組圖）。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImage, ChptImageViewer } from '@/components/library'</code>
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImage 圖片 / ChptImageViewer 看圖</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>檢驗照片、瑕疵圖、產品圖。固定外框避免版面跳動，載入中顯示骨架、失敗時顯示圖示與替代文字；
+          preview 可點開全螢幕檢視（縮放、旋轉、左右切換同一組圖）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImage, ChptImageViewer } from '@/components/library'</code>
+        </p>
 
-      <div class="bg-surface-secondary rounded-lg p-4">
-        <p class="mb-2 text-sm text-content-secondary">AOI 瑕疵圖（點圖放大，可用 ← → 切換）</p>
-        <div class="flex flex-wrap gap-3">
-          <ChptImage
-            v-for="img in defectImages"
-            :key="img.src"
-            :src="img.src"
-            :alt="img.alt"
-            :width="120"
-            :height="90"
-            preview
-            :preview-src-list="defectImages"
-          />
-          <ChptImage src="/not-found.png" alt="SMT-02 第 3 片（檔案遺失）" :width="120" :height="90" />
+        <div class="bg-surface-secondary rounded-lg p-4">
+          <p class="mb-2 text-sm text-content-secondary">AOI 瑕疵圖（點圖放大，可用 ← → 切換）</p>
+          <div class="flex flex-wrap gap-3">
+            <ChptImage
+              v-for="img in defectImages"
+              :key="img.src"
+              :src="img.src"
+              :alt="img.alt"
+              :width="120"
+              :height="90"
+              preview
+              :preview-src-list="defectImages"
+            />
+            <ChptImage src="/not-found.png" alt="SMT-02 第 3 片（檔案遺失）" :width="120" :height="90" />
+          </div>
         </div>
-      </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="imageSample" />
-      </div>
-      <ApiTable of="ChptImage" title="ChptImage Props" :rows="imageProps" />
-      <ApiTable of="ChptImageViewer" title="ChptImageViewer Props / Events" :rows="viewerProps" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>alt 是必填 —— 描述圖片內容（「焊點橋接」），純裝飾的圖傳 <code>alt=""</code>。
-        檢視器是模態 dialog：焦點困在裡面、背景不捲動、關閉後回到原本的縮圖；← → 切換、+／− 或滾輪縮放、0 重設、R 旋轉、Esc 關閉，
-        放大後可拖曳移動。
-      </p>
+        <div class="mt-6">
+          <ChptCodeBlock :code="imageSample" />
+        </div>
+        <ApiTable of="ChptImage" title="ChptImage Props" :rows="imageProps" />
+        <ApiTable of="ChptImageViewer" title="ChptImageViewer Props / Events" :rows="viewerProps" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>alt 是必填 —— 描述圖片內容（「焊點橋接」），純裝飾的圖傳 <code>alt=""</code>。
+          檢視器是模態 dialog：焦點困在裡面、背景不捲動、關閉後回到原本的縮圖；← → 切換、+／− 或滾輪縮放、0 重設、R 旋轉、Esc 關閉，
+          放大後可拖曳移動。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptList ============ -->
     <section id="chpt-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptList 清單</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>通知、待辦、最近活動這類「一筆一行」的清單。給 <code>items</code>（title / description / extra / avatar）就有預設版面，
-        也可以用插槽自己排；<code>hasMore</code> 接「載入更多」，加 <code>infinite</code> 捲到底自動載入。上萬筆請改用 ChptVirtualList。
-      </p>
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ChptList :items="activities" header="最近活動" :has-more="activities.length < 9" :loading="listLoading" @load-more="loadActivities">
-          <template #actions="{ item }">
-            <ChptTag :label="item.level" :color="item.level === '警示' ? 'danger' : 'info'" size="xs" />
-          </template>
-        </ChptList>
-        <ChptList :items="machines" :grid="150" :bordered="false" :split="false" size="sm">
-          <template #default="{ item }">
-            <p class="font-medium text-content-primary">{{ item.name }}</p>
-            <p class="text-xs" :class="item.ok ? 'text-success' : 'text-danger'">{{ item.ok ? '運轉中' : '停機' }}</p>
-          </template>
-        </ChptList>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="listSample" />
-      <ApiTable of="ChptList" title="Props / Events" :rows="listProps" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptList 清單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>通知、待辦、最近活動這類「一筆一行」的清單。給 <code>items</code>（title / description / extra / avatar）就有預設版面，
+          也可以用插槽自己排；<code>hasMore</code> 接「載入更多」，加 <code>infinite</code> 捲到底自動載入。上萬筆請改用 ChptVirtualList。
+        </p>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <ChptList :items="activities" header="最近活動" :has-more="activities.length < 9" :loading="listLoading" @load-more="loadActivities">
+            <template #actions="{ item }">
+              <ChptTag :label="item.level" :color="item.level === '警示' ? 'danger' : 'info'" size="xs" />
+            </template>
+          </ChptList>
+          <ChptList :items="machines" :grid="150" :bordered="false" :split="false" size="sm">
+            <template #default="{ item }">
+              <p class="font-medium text-content-primary">{{ item.name }}</p>
+              <p class="text-xs" :class="item.ok ? 'text-success' : 'text-danger'">{{ item.ok ? '運轉中' : '停機' }}</p>
+            </template>
+          </ChptList>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="listSample" />
+        <ApiTable of="ChptList" title="Props / Events" :rows="listProps" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptQRCode ============ -->
     <section id="chpt-qrcode" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQRCode QR Code</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>工單、序號標籤、登入連結、報表分享。SVG 繪製任何尺寸都銳利；中文內容以 UTF-8 編碼，掃出來是原文。
-        深色模式也維持白底黑碼（很多掃描器讀不了反白的碼）。
-      </p>
-      <div class="flex flex-wrap items-start gap-6">
-        <div class="space-y-2 text-center">
-          <ChptQRCode ref="qrRef" :value="qrValue" :size="140" />
-          <ChptButton size="sm" is-outline @click="qrRef?.download('wo-qrcode.png')">下載 PNG</ChptButton>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQRCode QR Code</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工單、序號標籤、登入連結、報表分享。SVG 繪製任何尺寸都銳利；中文內容以 UTF-8 編碼，掃出來是原文。
+          深色模式也維持白底黑碼（很多掃描器讀不了反白的碼）。
+        </p>
+        <div class="flex flex-wrap items-start gap-6">
+          <div class="space-y-2 text-center">
+            <ChptQRCode ref="qrRef" :value="qrValue" :size="140" />
+            <ChptButton size="sm" is-outline @click="qrRef?.download('wo-qrcode.png')">下載 PNG</ChptButton>
+          </div>
+          <ChptQRCode value="工單 WO-2609-101｜SMT-02｜回焊爐" :size="140" level="Q" title="工單 WO-2609-101 標籤" />
+          <ChptQRCode value="https://example.com/login?token=abc" :size="140" :status="qrExpired ? 'expired' : 'active'" @refresh="qrExpired = false" />
+          <div class="w-64">
+            <ChptInput v-model="qrValue" label="內容" full-width />
+            <ChptSwitch v-model="qrExpired" label="模擬過期" class="mt-3" />
+          </div>
         </div>
-        <ChptQRCode value="工單 WO-2609-101｜SMT-02｜回焊爐" :size="140" level="Q" title="工單 WO-2609-101 標籤" />
-        <ChptQRCode value="https://example.com/login?token=abc" :size="140" :status="qrExpired ? 'expired' : 'active'" @refresh="qrExpired = false" />
-        <div class="w-64">
-          <ChptInput v-model="qrValue" label="內容" full-width />
-          <ChptSwitch v-model="qrExpired" label="模擬過期" class="mt-3" />
-        </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="qrSample" />
-      <ApiTable of="ChptQRCode" title="Props" :rows="qrProps" />
+        <ChptCodeBlock class="mt-6" :code="qrSample" />
+        <ApiTable of="ChptQRCode" title="Props" :rows="qrProps" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptBarcode ============ -->
     <section id="chpt-barcode" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBarcode 一維條碼</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>工單、批號、箱號、儲位標籤 —— 大部分掃描槍都讀得到一維條碼，不一定支援 QR Code。
-        Code 128（預設）可編完整 ASCII，連續數字自動兩位一組；Code 39 給只吃這種格式的舊系統或標籤機。
-        SVG 繪製、模組寬度取整數像素（列印不糊）；白底黑條、左右留靜區，深色模式也不反轉。內容含無法編碼的字元時顯示錯誤，不會畫出掃不出來的條碼。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBarcode } from '@/components/library'</code>
-      </p>
-      <div class="flex flex-wrap items-start gap-6">
-        <div class="space-y-3">
-          <ChptBarcode ref="barcodeRef" :value="barcodeValue" :format="barcodeFormat" :check-digit="barcodeFormat === 'code39'" />
-          <div class="flex flex-wrap items-center gap-2">
-            <ChptSegmented v-model="barcodeFormat" :options="[{ label: 'Code 128', value: 'code128' }, { label: 'Code 39', value: 'code39' }]" aria-label="條碼格式" size="xs" />
-            <ChptButton size="sm" is-outline @click="downloadBarcode">下載 SVG</ChptButton>
-          </div>
-          <ChptInput v-model="barcodeValue" label="內容" class="w-72" />
-        </div>
-        <!-- 出貨箱標籤：條碼 + QR Code + 文字。印出來的標籤是白紙黑字，深色模式也不翻轉（用 style 而不是主題 class） -->
-        <div class="w-[340px] rounded-md border border-stroke-default p-3" style="background: #fff; color: #000" aria-label="出貨箱標籤範例">
-          <div class="flex items-start justify-between gap-2 border-b border-black pb-1 text-xs">
-            <span class="font-semibold">出貨箱 CARTON</span>
-            <span>2026/11/20</span>
-          </div>
-          <div class="mt-2 flex gap-3">
-            <div class="flex-1 text-xs leading-5">
-              <div>料號 P/N：<strong>PCB-A12-R3</strong></div>
-              <div>數量 QTY：<strong>480</strong></div>
-              <div>批號 LOT：<strong>2611A07</strong></div>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBarcode 一維條碼</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工單、批號、箱號、儲位標籤 —— 大部分掃描槍都讀得到一維條碼，不一定支援 QR Code。
+          Code 128（預設）可編完整 ASCII，連續數字自動兩位一組；Code 39 給只吃這種格式的舊系統或標籤機。
+          SVG 繪製、模組寬度取整數像素（列印不糊）；白底黑條、左右留靜區，深色模式也不反轉。內容含無法編碼的字元時顯示錯誤，不會畫出掃不出來的條碼。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBarcode } from '@/components/library'</code>
+        </p>
+        <div class="flex flex-wrap items-start gap-6">
+          <div class="space-y-3">
+            <ChptBarcode ref="barcodeRef" :value="barcodeValue" :format="barcodeFormat" :check-digit="barcodeFormat === 'code39'" />
+            <div class="flex flex-wrap items-center gap-2">
+              <ChptSegmented v-model="barcodeFormat" :options="[{ label: 'Code 128', value: 'code128' }, { label: 'Code 39', value: 'code39' }]" aria-label="條碼格式" size="xs" />
+              <ChptButton size="sm" is-outline @click="downloadBarcode">下載 SVG</ChptButton>
             </div>
-            <ChptQRCode value="CTN-2611-00172|PCB-A12-R3|480|2611A07" :size="72" />
+            <ChptInput v-model="barcodeValue" label="內容" class="w-72" />
           </div>
-          <ChptBarcode value="CTN-2611-00172" :module-width="1" :height="44" :font-size="12" class="mt-2" />
+          <!-- 出貨箱標籤：條碼 + QR Code + 文字。印出來的標籤是白紙黑字，深色模式也不翻轉（用 style 而不是主題 class） -->
+          <div class="w-[340px] rounded-md border border-stroke-default p-3" style="background: #fff; color: #000" aria-label="出貨箱標籤範例">
+            <div class="flex items-start justify-between gap-2 border-b border-black pb-1 text-xs">
+              <span class="font-semibold">出貨箱 CARTON</span>
+              <span>2026/11/20</span>
+            </div>
+            <div class="mt-2 flex gap-3">
+              <div class="flex-1 text-xs leading-5">
+                <div>料號 P/N：<strong>PCB-A12-R3</strong></div>
+                <div>數量 QTY：<strong>480</strong></div>
+                <div>批號 LOT：<strong>2611A07</strong></div>
+              </div>
+              <ChptQRCode value="CTN-2611-00172|PCB-A12-R3|480|2611A07" :size="72" />
+            </div>
+            <ChptBarcode value="CTN-2611-00172" :module-width="1" :height="44" :font-size="12" class="mt-2" />
+          </div>
         </div>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="barcodeSample" />
-      <ApiTable of="ChptBarcode" title="Props" :rows="barcodeProps" />
-      <ApiTable of="ChptBarcode" title="方法（ref）" :rows="barcodeMethods" />
+        <ChptCodeBlock class="mt-6" :code="barcodeSample" />
+        <ApiTable of="ChptBarcode" title="Props" :rows="barcodeProps" />
+        <ApiTable of="ChptBarcode" title="方法（ref）" :rows="barcodeMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptLotTrace ============ -->
     <section id="chpt-lot-trace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLotTrace 批號追溯圖</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>客訴、召回、異常調查。資料是「投入 → 產出」的關係（<code>links: { from, to, qty }</code>）：
-        往<strong>上游</strong>追這個批號用了哪些料（找原因），往<strong>下游</strong>找它做成了哪些產品、出給誰（找影響範圍）。
-        查詢的批號在中間，上游在左、下游在右；點一個批號會高亮它與查詢批號之間的所有路徑。隔離（hold）與可疑（suspect）批號有標記；
-        「清單」檢視是上游、下游各一棵樹。鍵盤：Tab 進入圖形後方向鍵移動、Enter 選取。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLotTrace.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light space-y-3">
-        <div class="flex flex-wrap items-center gap-2 text-sm text-content-secondary">
-          <span>查詢批號：</span>
-          <ChptSegmented v-model="traceRoot" :options="traceRoots" aria-label="查詢批號" size="xs" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLotTrace 批號追溯圖</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>客訴、召回、異常調查。資料是「投入 → 產出」的關係（<code>links: { from, to, qty }</code>）：
+          往<strong>上游</strong>追這個批號用了哪些料（找原因），往<strong>下游</strong>找它做成了哪些產品、出給誰（找影響範圍）。
+          查詢的批號在中間，上游在左、下游在右；點一個批號會高亮它與查詢批號之間的所有路徑。隔離（hold）與可疑（suspect）批號有標記；
+          「清單」檢視是上游、下游各一棵樹。鍵盤：Tab 進入圖形後方向鍵移動、Enter 選取。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptLotTrace.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light space-y-3">
+          <div class="flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+            <span>查詢批號：</span>
+            <ChptSegmented v-model="traceRoot" :options="traceRoots" aria-label="查詢批號" size="xs" />
+          </div>
+          <ChptLotTrace
+            :key="traceRoot"
+            v-model:selected="traceSelected"
+            :nodes="traceNodes"
+            :links="traceLinks"
+            :root-id="traceRoot"
+            :kinds="traceKinds"
+            :default-direction="traceRoot === 'SP-2610-33' ? 'forward' : 'both'"
+          />
+          <p class="text-sm text-content-secondary" aria-live="polite">選取：<span class="font-mono">{{ traceSelected ?? '（無）' }}</span></p>
         </div>
-        <ChptLotTrace
-          :key="traceRoot"
-          v-model:selected="traceSelected"
-          :nodes="traceNodes"
-          :links="traceLinks"
-          :root-id="traceRoot"
-          :kinds="traceKinds"
-          :default-direction="traceRoot === 'SP-2610-33' ? 'forward' : 'both'"
-        />
-        <p class="text-sm text-content-secondary" aria-live="polite">選取：<span class="font-mono">{{ traceSelected ?? '（無）' }}</span></p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="traceSample" />
-      <ApiTable of="ChptLotTrace" title="Props" :rows="traceProps" />
-      <ApiTable of="-" title="TraceNode / TraceLink" :rows="traceDataRows" />
-      <ApiTable of="ChptLotTrace" title="Events" :rows="traceEvents" />
-      <ApiTable of="ChptLotTrace" title="方法（ref）" :rows="traceMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>同一個批號被好幾個產品用到時，在清單檢視會出現在好幾個分支；資料有循環（A 用了 B、B 又用了 A）時只展開一次並標示。
-        追溯範圍很大時用 <code>max-depth</code> 限制層數。
-      </p>
+        <ChptCodeBlock class="mt-6" :code="traceSample" />
+        <ApiTable of="ChptLotTrace" title="Props" :rows="traceProps" />
+        <ApiTable of="-" title="TraceNode / TraceLink" :rows="traceDataRows" />
+        <ApiTable of="ChptLotTrace" title="Events" :rows="traceEvents" />
+        <ApiTable of="ChptLotTrace" title="方法（ref）" :rows="traceMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>同一個批號被好幾個產品用到時，在清單檢視會出現在好幾個分支；資料有循環（A 用了 B、B 又用了 A）時只展開一次並標示。
+          追溯範圍很大時用 <code>max-depth</code> 限制層數。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSerialRange ============ -->
     <section id="chpt-serial-range" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSerialRange 序號區間管理</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>產品序號、MAC 位址、IMEI 這類「一個號碼只能用一次」的號段管理。每個配發給工單的區間一條橫條：已用、跳號（中間漏掉沒用的號碼）、剩餘；
-        上方列出<strong>區間重疊、重複使用、超出配發區間、無法解析</strong>的序號——這些都是出貨後才發現就很難收拾的問題。
-        號碼以數值比較，所以位數不同的 A0099 與 A00100 會正確判斷為 99 與 100。下方可以接著配發同前綴的下一段。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSerialRange.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <ChptSerialRange v-model:allocations="snAllocations" :used="snUsed" title="主機板序號（SN）" :default-size="500" />
-      <ChptCodeBlock class="mt-6" :code="snSample" />
-      <ApiTable of="ChptSerialRange" title="Props" :rows="snProps" />
-      <ApiTable of="-" title="SerialAllocation 與計算函式" :rows="snFns" />
-      <ApiTable of="ChptSerialRange" title="Events" :rows="snEvents" />
-      <ApiTable of="ChptSerialRange" title="方法（ref）" :rows="snMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSerialRange 序號區間管理</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>產品序號、MAC 位址、IMEI 這類「一個號碼只能用一次」的號段管理。每個配發給工單的區間一條橫條：已用、跳號（中間漏掉沒用的號碼）、剩餘；
+          上方列出<strong>區間重疊、重複使用、超出配發區間、無法解析</strong>的序號——這些都是出貨後才發現就很難收拾的問題。
+          號碼以數值比較，所以位數不同的 A0099 與 A00100 會正確判斷為 99 與 100。下方可以接著配發同前綴的下一段。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSerialRange.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <ChptSerialRange v-model:allocations="snAllocations" :used="snUsed" title="主機板序號（SN）" :default-size="500" />
+        <ChptCodeBlock class="mt-6" :code="snSample" />
+        <ApiTable of="ChptSerialRange" title="Props" :rows="snProps" />
+        <ApiTable of="-" title="SerialAllocation 與計算函式" :rows="snFns" />
+        <ApiTable of="ChptSerialRange" title="Events" :rows="snEvents" />
+        <ApiTable of="ChptSerialRange" title="方法（ref）" :rows="snMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptDiffViewer ============ -->
     <section id="chpt-diff-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDiffViewer 參數比對</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>比對兩組巢狀參數 —— 配方 A / B、機台設定修改前後、兩條線同一台機的參數。
-        狀態分為<strong>變更</strong>、<strong>新增</strong>（右邊才有）、<strong>刪除</strong>（左邊才有）、<strong>容許內</strong>（數值差在 <code>tolerance</code> 範圍內）與相同；
-        數值顯示差值與百分比。依路徑設定容許差與單位（<code>oven.zones[*].temp</code>、<code>conveyor.*</code>）。
-        樹狀顯示，群組摺疊時也標出底下有幾處不同；預設只顯示差異。上方各狀態數量也是篩選，搜尋比對路徑、名稱與值。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDiffViewer } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptDiffViewer
-          v-model:only-diff="diffOnly"
-          :left="recipeA"
-          :right="recipeB"
-          left-label="REF-A12 v3（量產）"
-          right-label="REF-A12 v4（試產）"
-          :tolerances="recipeTolerances"
-          :units="recipeUnits"
-          :labels="recipeLabels"
-          :max-height="480"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="diffSample" />
-      <ApiTable of="ChptDiffViewer" title="Props" :rows="diffProps" />
-      <ApiTable of="ChptDiffViewer" title="Events" :rows="diffEvents" />
-      <ApiTable of="ChptDiffViewer" title="方法（ref）" :rows="diffMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDiffViewer 參數比對</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>比對兩組巢狀參數 —— 配方 A / B、機台設定修改前後、兩條線同一台機的參數。
+          狀態分為<strong>變更</strong>、<strong>新增</strong>（右邊才有）、<strong>刪除</strong>（左邊才有）、<strong>容許內</strong>（數值差在 <code>tolerance</code> 範圍內）與相同；
+          數值顯示差值與百分比。依路徑設定容許差與單位（<code>oven.zones[*].temp</code>、<code>conveyor.*</code>）。
+          樹狀顯示，群組摺疊時也標出底下有幾處不同；預設只顯示差異。上方各狀態數量也是篩選，搜尋比對路徑、名稱與值。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDiffViewer } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptDiffViewer
+            v-model:only-diff="diffOnly"
+            :left="recipeA"
+            :right="recipeB"
+            left-label="REF-A12 v3（量產）"
+            right-label="REF-A12 v4（試產）"
+            :tolerances="recipeTolerances"
+            :units="recipeUnits"
+            :labels="recipeLabels"
+            :max-height="480"
+          />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="diffSample" />
+        <ApiTable of="ChptDiffViewer" title="Props" :rows="diffProps" />
+        <ApiTable of="ChptDiffViewer" title="Events" :rows="diffEvents" />
+        <ApiTable of="ChptDiffViewer" title="方法（ref）" :rows="diffMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptAuditTrail ============ -->
     <section id="chpt-audit-trail" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAuditTrail 變更紀錄</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>MES 參數、配方、料號主檔的稽核軌跡（誰在何時把哪個欄位從什麼改成什麼）。依日期分組的時間軸，欄位變更以
-        <strong>原值 → 新值</strong>呈現；可依人員、欄位、關鍵字與日期區間篩選。<strong>勾選兩筆</strong>可以比較那兩個時間點的完整內容
-        （從變更紀錄推回當時的快照，不需要另外存版本）。<code>revertable</code> 時每個變更與每個版本都有還原按鈕，送出事件由使用端寫回。可匯出 CSV。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAuditTrail, auditSnapshot } from '@/components/library'</code>
-      </p>
-      <ChptAuditTrail
-        title="配方 R-102 回焊溫度曲線"
-        :entries="auditEntries"
-        :field-labels="auditFieldLabels"
-        :format-value="auditFormat"
-        revertable
-        now="2026-11-27T10:00:00"
-        @revert="(p) => (auditLast = `還原 ${auditFieldLabels[p.change.field]} → ${auditFormat(p.change.from, p.change.field)}`)"
-        @revert-version="(p) => (auditLast = `還原到 ${p.entry?.user ?? ''} 的版本：${Object.keys(p.snapshot).length} 個欄位`)"
-      />
-      <p v-if="auditLast" class="mt-2 text-xs text-content-secondary">最後一個事件：{{ auditLast }}</p>
-      <ChptCodeBlock class="mt-6" :code="auditSample" />
-      <ApiTable of="ChptAuditTrail" title="Props" :rows="auditProps" />
-      <ApiTable of="-" title="AuditEntry / AuditChange" :rows="auditDataRows" />
-      <ApiTable of="ChptAuditTrail" title="Events" :rows="auditEvents" />
-      <ApiTable of="ChptAuditTrail" title="方法（ref）" :rows="auditMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>版本快照用每個欄位最早一筆變更的「原值」當初始值，再依時間套用之後的「新值」；紀錄不完整（中間有改動沒記到）時快照也會跟著不完整。
-        元件不會自己改資料：還原事件給你欄位與要寫回的值（或整個快照），寫回後再把新的紀錄加進 <code>entries</code>。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAuditTrail 變更紀錄</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>MES 參數、配方、料號主檔的稽核軌跡（誰在何時把哪個欄位從什麼改成什麼）。依日期分組的時間軸，欄位變更以
+          <strong>原值 → 新值</strong>呈現；可依人員、欄位、關鍵字與日期區間篩選。<strong>勾選兩筆</strong>可以比較那兩個時間點的完整內容
+          （從變更紀錄推回當時的快照，不需要另外存版本）。<code>revertable</code> 時每個變更與每個版本都有還原按鈕，送出事件由使用端寫回。可匯出 CSV。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAuditTrail, auditSnapshot } from '@/components/library'</code>
+        </p>
+        <ChptAuditTrail
+          title="配方 R-102 回焊溫度曲線"
+          :entries="auditEntries"
+          :field-labels="auditFieldLabels"
+          :format-value="auditFormat"
+          revertable
+          now="2026-11-27T10:00:00"
+          @revert="(p) => (auditLast = `還原 ${auditFieldLabels[p.change.field]} → ${auditFormat(p.change.from, p.change.field)}`)"
+          @revert-version="(p) => (auditLast = `還原到 ${p.entry?.user ?? ''} 的版本：${Object.keys(p.snapshot).length} 個欄位`)"
+        />
+        <p v-if="auditLast" class="mt-2 text-xs text-content-secondary">最後一個事件：{{ auditLast }}</p>
+        <ChptCodeBlock class="mt-6" :code="auditSample" />
+        <ApiTable of="ChptAuditTrail" title="Props" :rows="auditProps" />
+        <ApiTable of="-" title="AuditEntry / AuditChange" :rows="auditDataRows" />
+        <ApiTable of="ChptAuditTrail" title="Events" :rows="auditEvents" />
+        <ApiTable of="ChptAuditTrail" title="方法（ref）" :rows="auditMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>版本快照用每個欄位最早一筆變更的「原值」當初始值，再依時間套用之後的「新值」；紀錄不完整（中間有改動沒記到）時快照也會跟著不完整。
+          元件不會自己改資料：還原事件給你欄位與要寫回的值（或整個快照），寫回後再把新的紀錄加進 <code>entries</code>。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptRecipeEditor ============ -->
     <section id="chpt-recipe-editor" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRecipeEditor 配方參數編輯</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>設備配方（recipe）的參數修改與送出。參數依群組列出，帶單位與上下限檢查（數字、文字、開關、選項）；
-        給了標準配方（<code>golden</code>）就會逐項比較，標出偏離（數字可設容許差 <code>tolerance</code>），可單項或全部套用標準值。
-        修改先在草稿上進行，右側列出<strong>原值 → 新值</strong>；<strong>關鍵參數</strong>（<code>critical</code>）要填原因才能儲存。
-        儲存時除了新值與變更清單，還會附上一筆可直接放進 <code>ChptAuditTrail</code> 的紀錄 —— 下方的變更紀錄就是這樣接起來的。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptRecipeEditor.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-4">
-          <ChptSwitch v-model="recipeReadonly" label="唯讀" />
-          <ChptSwitch v-model="recipeShowGolden" label="比較標準配方" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRecipeEditor 配方參數編輯</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設備配方（recipe）的參數修改與送出。參數依群組列出，帶單位與上下限檢查（數字、文字、開關、選項）；
+          給了標準配方（<code>golden</code>）就會逐項比較，標出偏離（數字可設容許差 <code>tolerance</code>），可單項或全部套用標準值。
+          修改先在草稿上進行，右側列出<strong>原值 → 新值</strong>；<strong>關鍵參數</strong>（<code>critical</code>）要填原因才能儲存。
+          儲存時除了新值與變更清單，還會附上一筆可直接放進 <code>ChptAuditTrail</code> 的紀錄 —— 下方的變更紀錄就是這樣接起來的。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptRecipeEditor.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <ChptSwitch v-model="recipeReadonly" label="唯讀" />
+            <ChptSwitch v-model="recipeShowGolden" label="比較標準配方" />
+          </div>
+          <ChptRecipeEditor
+            v-model="recipeValues"
+            :params="recipeParams"
+            :golden="recipeShowGolden ? recipeGolden : null"
+            :readonly="recipeReadonly"
+            user="王小明"
+            target="配方 R-102"
+            title="R-102 回焊爐（無鉛 SAC305）"
+            @save="(p) => recipeLog.unshift(p.entry)"
+          />
+          <ChptAuditTrail v-if="recipeLog.length" title="這次示範的變更紀錄" :entries="recipeLog" :format-value="recipeFormat" />
         </div>
-        <ChptRecipeEditor
-          v-model="recipeValues"
-          :params="recipeParams"
-          :golden="recipeShowGolden ? recipeGolden : null"
-          :readonly="recipeReadonly"
-          user="王小明"
-          target="配方 R-102"
-          title="R-102 回焊爐（無鉛 SAC305）"
-          @save="(p) => recipeLog.unshift(p.entry)"
-        />
-        <ChptAuditTrail v-if="recipeLog.length" title="這次示範的變更紀錄" :entries="recipeLog" :format-value="recipeFormat" />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="recipeSample" />
-      <ApiTable of="ChptRecipeEditor" title="Props" :rows="recipeProps" />
-      <ApiTable of="-" title="RecipeParam 與工具函式" :rows="recipeDataRows" />
-      <ApiTable of="ChptRecipeEditor" title="Events" :rows="recipeEvents" />
-      <ApiTable of="ChptRecipeEditor" title="方法（ref）" :rows="recipeMethods" />
+        <ChptCodeBlock class="mt-6" :code="recipeSample" />
+        <ApiTable of="ChptRecipeEditor" title="Props" :rows="recipeProps" />
+        <ApiTable of="-" title="RecipeParam 與工具函式" :rows="recipeDataRows" />
+        <ApiTable of="ChptRecipeEditor" title="Events" :rows="recipeEvents" />
+        <ApiTable of="ChptRecipeEditor" title="方法（ref）" :rows="recipeMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptPivotTable ============ -->
     <section id="chpt-pivot-table" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPivotTable 樞紐分析表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>交叉分析 —— 不良數依「線 × 不良代碼」、產量依「日期 × 機台」。把欄位拖到<strong>列</strong>、<strong>欄</strong>、<strong>值</strong>
-        （或按欄位旁的「列 / 欄 / 值」；鍵盤也能操作），值可以加總、平均、計數、最小、最大、不重複計數。列可以多層，每一層有小計、可展開收合；
-        另有總計欄與總計列。「熱度」依數值深淺上色。目前的設定用 <code>v-model:config</code> 綁定，可以存起來下次還原。下面是 3,000 筆不良紀錄。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPivotTable } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <ChptPivotTable v-model:config="pivotConfig" :data="pivotData" :fields="pivotFields" :max-height="460" filename="不良分析" @cell-click="onPivotCell" />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ pivotClicked || '（點一格看它是哪些條件）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="pivotSample" />
-      <ApiTable of="ChptPivotTable" title="Props" :rows="pivotProps" />
-      <ApiTable of="-" title="PivotField / PivotConfig" :rows="pivotDataRows" />
-      <ApiTable of="ChptPivotTable" title="Events" :rows="pivotEvents" />
-      <ApiTable of="ChptPivotTable" title="方法（ref）" :rows="pivotMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPivotTable 樞紐分析表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>交叉分析 —— 不良數依「線 × 不良代碼」、產量依「日期 × 機台」。把欄位拖到<strong>列</strong>、<strong>欄</strong>、<strong>值</strong>
+          （或按欄位旁的「列 / 欄 / 值」；鍵盤也能操作），值可以加總、平均、計數、最小、最大、不重複計數。列可以多層，每一層有小計、可展開收合；
+          另有總計欄與總計列。「熱度」依數值深淺上色。目前的設定用 <code>v-model:config</code> 綁定，可以存起來下次還原。下面是 3,000 筆不良紀錄。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPivotTable } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <ChptPivotTable v-model:config="pivotConfig" :data="pivotData" :fields="pivotFields" :max-height="460" filename="不良分析" @cell-click="onPivotCell" />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ pivotClicked || '（點一格看它是哪些條件）' }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="pivotSample" />
+        <ApiTable of="ChptPivotTable" title="Props" :rows="pivotProps" />
+        <ApiTable of="-" title="PivotField / PivotConfig" :rows="pivotDataRows" />
+        <ApiTable of="ChptPivotTable" title="Events" :rows="pivotEvents" />
+        <ApiTable of="ChptPivotTable" title="方法（ref）" :rows="pivotMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptOrgChart ============ -->
     <section id="chpt-org-chart" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptOrgChart 組織圖</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>組織架構、產線責任歸屬（誰負責哪一線、哪一站）、簽核層級。節點下方的數字是底下有幾個節點，點一下展開或收合（被點的節點不會跳走）；
-        拖曳平移、Ctrl + 滾輪 / 雙指 / 按鈕縮放；搜尋會自動展開上層並把結果移到畫面中央，Enter 跳下一個。方向鍵沿著樹移動、Enter 選取、空白鍵展開收合。可下載 PNG。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptOrgChart, orgFromFlat } from '@/components/library'</code>
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSegmented v-model="orgOrientation" :options="orgOrientations" aria-label="方向" size="xs" />
-        <span class="text-xs text-content-secondary">選取：{{ orgSelectedText }}</span>
-      </div>
-      <ChptOrgChart v-model:selected="orgSelected" :data="orgPlant" :orientation="orgOrientation" :default-expand-depth="2" :height="460" export-name="plant-org" label="廠區組織圖" />
-      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自訂節點：產線責任歸屬</h3>
-      <p class="text-sm text-content-secondary mb-3">用 <code>#node</code> slot 換成自己的卡片（例如顯示線別狀態與人數），版面、展開收合、鍵盤與搜尋照常運作。</p>
-      <ChptOrgChart :data="orgLines" orientation="horizontal" :node-width="190" :node-height="56" :gap-y="36" :height="340" :searchable="false" :exportable="false" label="產線責任歸屬" :node-label="orgLineLabel">
-        <template #node="{ node, selected }">
-          <div class="flex h-full w-full cursor-pointer items-center gap-2 rounded-md border bg-surface-primary pl-2 pr-4" :class="selected ? 'border-accent ring-2 ring-accent' : 'border-stroke-default'">
-            <span class="h-8 w-1.5 shrink-0 rounded-full" :class="{ run: 'bg-success-solid', idle: 'bg-warning-solid', down: 'bg-danger-solid' }[node.status] ?? 'bg-stroke-dark'" aria-hidden="true" />
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium text-content-primary">{{ node.label }}</span>{{ ' ' }}
-              <span class="block truncate text-xs text-content-secondary">{{ node.title }}</span>
-            </span>{{ ' ' }}
-            <span v-if="node.headcount" class="shrink-0 rounded bg-surface-tertiary px-1.5 text-xs tabular-nums text-content-secondary">{{ node.headcount }} 人</span>
-          </div>
-        </template>
-      </ChptOrgChart>
-      <ChptCodeBlock class="mt-6" :code="orgSample" />
-      <ApiTable of="ChptOrgChart" title="Props" :rows="orgProps" />
-      <ApiTable of="-" title="OrgNode" :rows="orgNodeRows" />
-      <ApiTable of="ChptOrgChart" title="Events" :rows="orgEvents" />
-      <ApiTable of="ChptOrgChart" title="Slots" :rows="orgSlots" />
-      <ApiTable of="ChptOrgChart" title="方法（ref）" :rows="orgMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>資料庫常見的平面清單（每筆有 <code>parentId</code>）先用 <code>orgFromFlat(rows)</code> 轉成樹。重複的 id 只取第一次出現的。
-        PNG 以預設節點樣式繪製，自訂 slot 的內容不會出現在圖檔裡。上千個節點時建議 <code>default-expand-depth</code> 設 1～2，需要時再展開。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptOrgChart 組織圖</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>組織架構、產線責任歸屬（誰負責哪一線、哪一站）、簽核層級。節點下方的數字是底下有幾個節點，點一下展開或收合（被點的節點不會跳走）；
+          拖曳平移、Ctrl + 滾輪 / 雙指 / 按鈕縮放；搜尋會自動展開上層並把結果移到畫面中央，Enter 跳下一個。方向鍵沿著樹移動、Enter 選取、空白鍵展開收合。可下載 PNG。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptOrgChart, orgFromFlat } from '@/components/library'</code>
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSegmented v-model="orgOrientation" :options="orgOrientations" aria-label="方向" size="xs" />
+          <span class="text-xs text-content-secondary">選取：{{ orgSelectedText }}</span>
+        </div>
+        <ChptOrgChart v-model:selected="orgSelected" :data="orgPlant" :orientation="orgOrientation" :default-expand-depth="2" :height="460" export-name="plant-org" label="廠區組織圖" />
+        <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自訂節點：產線責任歸屬</h3>
+        <p class="text-sm text-content-secondary mb-3">用 <code>#node</code> slot 換成自己的卡片（例如顯示線別狀態與人數），版面、展開收合、鍵盤與搜尋照常運作。</p>
+        <ChptOrgChart :data="orgLines" orientation="horizontal" :node-width="190" :node-height="56" :gap-y="36" :height="340" :searchable="false" :exportable="false" label="產線責任歸屬" :node-label="orgLineLabel">
+          <template #node="{ node, selected }">
+            <div class="flex h-full w-full cursor-pointer items-center gap-2 rounded-md border bg-surface-primary pl-2 pr-4" :class="selected ? 'border-accent ring-2 ring-accent' : 'border-stroke-default'">
+              <span class="h-8 w-1.5 shrink-0 rounded-full" :class="{ run: 'bg-success-solid', idle: 'bg-warning-solid', down: 'bg-danger-solid' }[node.status] ?? 'bg-stroke-dark'" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-content-primary">{{ node.label }}</span>{{ ' ' }}
+                <span class="block truncate text-xs text-content-secondary">{{ node.title }}</span>
+              </span>{{ ' ' }}
+              <span v-if="node.headcount" class="shrink-0 rounded bg-surface-tertiary px-1.5 text-xs tabular-nums text-content-secondary">{{ node.headcount }} 人</span>
+            </div>
+          </template>
+        </ChptOrgChart>
+        <ChptCodeBlock class="mt-6" :code="orgSample" />
+        <ApiTable of="ChptOrgChart" title="Props" :rows="orgProps" />
+        <ApiTable of="-" title="OrgNode" :rows="orgNodeRows" />
+        <ApiTable of="ChptOrgChart" title="Events" :rows="orgEvents" />
+        <ApiTable of="ChptOrgChart" title="Slots" :rows="orgSlots" />
+        <ApiTable of="ChptOrgChart" title="方法（ref）" :rows="orgMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>資料庫常見的平面清單（每筆有 <code>parentId</code>）先用 <code>orgFromFlat(rows)</code> 轉成樹。重複的 id 只取第一次出現的。
+          PNG 以預設節點樣式繪製，自訂 slot 的內容不會出現在圖檔裡。上千個節點時建議 <code>default-expand-depth</code> 設 1～2，需要時再展開。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptBomTree ============ -->
     <section id="chpt-bom-tree" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBomTree BOM 結構</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>多階 BOM 的檢視與備料。用量逐階連乘成「每台用量」，乘上生產數量就是需求；給了庫存就算缺料
-        （<code>netting</code> 時先扣半成品庫存：電源模組有 120 個庫存，下階只要補 380 台份），關鍵料標驚嘆號。
-        搜尋料號 / 品名 / 位置號會展開到那一層並列出用在哪裡（where-used）；給舊版次（<code>compare</code>）就標出新增、刪除、用量變更。
-        ChptLotTrace 追的是「這批用了哪些批」，這裡是「這個產品該用哪些料」。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptBomTree.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-4">
-          <ChptSwitch v-model="bomCompare" label="與 Rev.A 比對" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBomTree BOM 結構</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>多階 BOM 的檢視與備料。用量逐階連乘成「每台用量」，乘上生產數量就是需求；給了庫存就算缺料
+          （<code>netting</code> 時先扣半成品庫存：電源模組有 120 個庫存，下階只要補 380 台份），關鍵料標驚嘆號。
+          搜尋料號 / 品名 / 位置號會展開到那一層並列出用在哪裡（where-used）；給舊版次（<code>compare</code>）就標出新增、刪除、用量變更。
+          ChptLotTrace 追的是「這批用了哪些批」，這裡是「這個產品該用哪些料」。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptBomTree.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-4">
+            <ChptSwitch v-model="bomCompare" label="與 Rev.A 比對" />
+          </div>
+          <ChptBomTree
+            v-model:build-qty="bomQty"
+            :data="bomV2"
+            :stock="bomStock"
+            :compare="bomCompare ? bomV1 : null"
+            title="GW-500 工業閘道器"
+            :max-height="520"
+            @row-click="(item) => (bomClicked = `${item.partNo} ${item.name ?? ''}`)"
+          />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ bomClicked || '（點一列時顯示）' }}</p>
         </div>
-        <ChptBomTree
-          v-model:build-qty="bomQty"
-          :data="bomV2"
-          :stock="bomStock"
-          :compare="bomCompare ? bomV1 : null"
-          title="GW-500 工業閘道器"
-          :max-height="520"
-          @row-click="(item) => (bomClicked = `${item.partNo} ${item.name ?? ''}`)"
-        />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ bomClicked || '（點一列時顯示）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="bomSample" />
-      <ApiTable of="ChptBomTree" title="Props" :rows="bomProps" />
-      <ApiTable of="ChptBomTree" title="Events" :rows="bomEvents" />
-      <ApiTable of="ChptBomTree" title="方法（ref）" :rows="bomMethods" />
+        <ChptCodeBlock class="mt-6" :code="bomSample" />
+        <ApiTable of="ChptBomTree" title="Props" :rows="bomProps" />
+        <ApiTable of="ChptBomTree" title="Events" :rows="bomEvents" />
+        <ApiTable of="ChptBomTree" title="方法（ref）" :rows="bomMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptEcnCutIn ============ -->
     <section id="chpt-ecn-cut-in" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEcnCutIn 工程變更切換點</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>工程變更（ECN）把舊料換成新料時，決定舊料怎麼處理、什麼時候開始用新料。每一處舊料（在庫、在製、在途）
-        選處置：用完、報廢、重工、退回。選「用完」的舊料依各期需求消耗，<strong>舊料不夠的那一期就是建議切換點</strong>；
-        客戶或法規要求某一期起一定要用新料時，設定強制切換期，還沒用完的舊料轉成報廢，損失一目了然。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptEcnCutIn.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <ChptEcnCutIn
-        v-model:buckets="ecnBuckets"
-        v-model:mandatory="ecnMandatory"
-        ecn-no="ECN-2612-031"
-        old-part="CAP-100UF-25V"
-        new-part="CAP-100UF-35V"
-        :periods="ecnPeriods"
-        :demand="ecnDemand"
-        :unit-cost="12"
-        :rework-cost="3"
-        :return-credit="0.6"
-        currency="TWD"
-        unit="顆"
-      />
-      <ChptCodeBlock class="mt-6" :code="ecnSample" />
-      <ApiTable of="ChptEcnCutIn" title="Props" :rows="ecnProps" />
-      <ApiTable of="-" title="StockBucket 與 cutInPlan" :rows="ecnFns" />
-      <ApiTable of="ChptEcnCutIn" title="Events" :rows="ecnEvents" />
-      <ApiTable of="ChptEcnCutIn" title="方法（ref）" :rows="ecnMethods" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEcnCutIn 工程變更切換點</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>工程變更（ECN）把舊料換成新料時，決定舊料怎麼處理、什麼時候開始用新料。每一處舊料（在庫、在製、在途）
+          選處置：用完、報廢、重工、退回。選「用完」的舊料依各期需求消耗，<strong>舊料不夠的那一期就是建議切換點</strong>；
+          客戶或法規要求某一期起一定要用新料時，設定強制切換期，還沒用完的舊料轉成報廢，損失一目了然。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptEcnCutIn.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <ChptEcnCutIn
+          v-model:buckets="ecnBuckets"
+          v-model:mandatory="ecnMandatory"
+          ecn-no="ECN-2612-031"
+          old-part="CAP-100UF-25V"
+          new-part="CAP-100UF-35V"
+          :periods="ecnPeriods"
+          :demand="ecnDemand"
+          :unit-cost="12"
+          :rework-cost="3"
+          :return-credit="0.6"
+          currency="TWD"
+          unit="顆"
+        />
+        <ChptCodeBlock class="mt-6" :code="ecnSample" />
+        <ApiTable of="ChptEcnCutIn" title="Props" :rows="ecnProps" />
+        <ApiTable of="-" title="StockBucket 與 cutInPlan" :rows="ecnFns" />
+        <ApiTable of="ChptEcnCutIn" title="Events" :rows="ecnEvents" />
+        <ApiTable of="ChptEcnCutIn" title="方法（ref）" :rows="ecnMethods" />
+      </DocLazy>
     </section>
 
     <!-- ============ ChptMrpGrid ============ -->
     <section id="chpt-mrp-grid" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMrpGrid 物料需求計畫表</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>單一料號的 MRP 時間分期展開（BOM 展開後每個料號一張）。橫軸是期間，依序算出毛需求、預計到貨、預計在庫、淨需求、
-        計畫收料與計畫下單——淨需求依<strong>批量規則</strong>（逐批、固定批量、最小批量與倍數、期間訂購量）開成計畫訂單，再依前置時間往前推到下單期。
-        毛需求與預計到貨可以直接改（例如供應商延後到貨），表格立即重算；照前置時間已經來不及下單的需求會標成<strong>逾期下單</strong>，提醒催料或趕工。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMrpGrid.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">mrpExplode</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
-      </p>
-      <div class="flex flex-wrap items-center gap-3 mb-3">
-        <ChptSegmented v-model="mrpRuleKey" :options="mrpRuleOptions" size="sm" aria-label="批量規則" />
-      </div>
-      <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
-        <ChptMrpGrid
-          v-model:gross="mrpGross"
-          v-model:scheduled="mrpScheduled"
-          :periods="mrpPeriods"
-          :on-hand="180"
-          :safety-stock="50"
-          :lead-time="2"
-          :lot-rule="mrpRule"
-          part-no="PCB-220A"
-          description="主機板（4 層）"
-          unit="片"
-        />
-      </div>
-      <ChptCodeBlock class="mt-6" :code="mrpSample" />
-      <ApiTable of="ChptMrpGrid" title="Props" :rows="mrpProps" />
-      <ApiTable of="-" title="LotRule 與 mrpExplode" :rows="mrpFns" />
-      <ApiTable of="ChptMrpGrid" title="Events" :rows="mrpEvents" />
-      <ApiTable of="ChptMrpGrid" title="方法（ref）" :rows="mrpMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>這是單一料號、單一層的計算：多層 BOM 要把上層的計畫下單（乘以用量）當成下層的毛需求，再逐層展開。
-        產能、多來源、替代料都沒有考慮。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMrpGrid 物料需求計畫表</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>單一料號的 MRP 時間分期展開（BOM 展開後每個料號一張）。橫軸是期間，依序算出毛需求、預計到貨、預計在庫、淨需求、
+          計畫收料與計畫下單——淨需求依<strong>批量規則</strong>（逐批、固定批量、最小批量與倍數、期間訂購量）開成計畫訂單，再依前置時間往前推到下單期。
+          毛需求與預計到貨可以直接改（例如供應商延後到貨），表格立即重算；照前置時間已經來不及下單的需求會標成<strong>逾期下單</strong>，提醒催料或趕工。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptMrpGrid.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">mrpExplode</code> 仍在組件庫，可由 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 匯入。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptSegmented v-model="mrpRuleKey" :options="mrpRuleOptions" size="sm" aria-label="批量規則" />
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-3 sm:p-4 border border-stroke-light">
+          <ChptMrpGrid
+            v-model:gross="mrpGross"
+            v-model:scheduled="mrpScheduled"
+            :periods="mrpPeriods"
+            :on-hand="180"
+            :safety-stock="50"
+            :lead-time="2"
+            :lot-rule="mrpRule"
+            part-no="PCB-220A"
+            description="主機板（4 層）"
+            unit="片"
+          />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="mrpSample" />
+        <ApiTable of="ChptMrpGrid" title="Props" :rows="mrpProps" />
+        <ApiTable of="-" title="LotRule 與 mrpExplode" :rows="mrpFns" />
+        <ApiTable of="ChptMrpGrid" title="Events" :rows="mrpEvents" />
+        <ApiTable of="ChptMrpGrid" title="方法（ref）" :rows="mrpMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>這是單一料號、單一層的計算：多層 BOM 要把上層的計畫下單（乘以用量）當成下層的毛需求，再逐層展開。
+          產能、多來源、替代料都沒有考慮。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptSupplierScorecard ============ -->
     <section id="chpt-supplier-scorecard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSupplierScorecard 供應商評鑑</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>採購與品保的月度 / 季度供應商評鑑。品質用 PPM（或批退率）換算分數、交期用準交率換算，成本與服務直接打分，
-        依權重算總分並分成 A / B / C / D 級排名；表格顯示與上期的變化和各期趨勢，<strong>最近兩期都在 C 級以下</strong>的標示「需要改善」，
-        是發出改善要求（SCAR）的依據。權重可以即時調整，排名跟著變。點供應商名稱看各期明細。
-      </p>
-      <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
-        <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSupplierScorecard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
-      </p>
-      <ChptSupplierScorecard v-model:weights="supWeights" :suppliers="suppliers" title="2026 下半年 主要供應商" />
-      <ChptCodeBlock class="mt-6" :code="supSample" />
-      <ApiTable of="ChptSupplierScorecard" title="Props" :rows="supProps" />
-      <ApiTable of="-" title="SupplierRecord 與計算函式" :rows="supFns" />
-      <ApiTable of="ChptSupplierScorecard" title="Events" :rows="supEvents" />
-      <ApiTable of="ChptSupplierScorecard" title="方法（ref）" :rows="supMethods" />
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>某一項沒有資料時（例如新供應商還沒有服務評分），其餘項目的權重依比例放大，不會因為缺資料被扣成 0 分。
-        PPM 預設 0 → 100 分、5000 → 0 分，準交率 80% → 0 分、100% → 100 分，可以用 <code>config</code> 調整。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSupplierScorecard 供應商評鑑</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>採購與品保的月度 / 季度供應商評鑑。品質用 PPM（或批退率）換算分數、交期用準交率換算，成本與服務直接打分，
+          依權重算總分並分成 A / B / C / D 級排名；表格顯示與上期的變化和各期趨勢，<strong>最近兩期都在 C 級以下</strong>的標示「需要改善」，
+          是發出改善要求（SCAR）的依據。權重可以即時調整，排名跟著變。點供應商名稱看各期明細。
+        </p>
+        <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
+          <strong>範例元件：</strong>不在組件庫的公開 API 內，程式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/ChptSupplierScorecard.vue</code>（計算函式在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/examples/utils</code>）。這是綁定特定業務流程的完整畫面，請複製到專案後依實際需求修改。
+        </p>
+        <ChptSupplierScorecard v-model:weights="supWeights" :suppliers="suppliers" title="2026 下半年 主要供應商" />
+        <ChptCodeBlock class="mt-6" :code="supSample" />
+        <ApiTable of="ChptSupplierScorecard" title="Props" :rows="supProps" />
+        <ApiTable of="-" title="SupplierRecord 與計算函式" :rows="supFns" />
+        <ApiTable of="ChptSupplierScorecard" title="Events" :rows="supEvents" />
+        <ApiTable of="ChptSupplierScorecard" title="方法（ref）" :rows="supMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>某一項沒有資料時（例如新供應商還沒有服務評分），其餘項目的權重依比例放大，不會因為缺資料被扣成 0 分。
+          PPM 預設 0 → 100 分、5000 → 0 分，準交率 80% → 0 分、100% → 100 分，可以用 <code>config</code> 調整。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ ChptJsonViewer ============ -->
     <section id="chpt-json-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">ChptJsonViewer JSON 檢視器</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>看 API 回應、設定檔、設備上報的原始資料。樹狀展開 / 收合、依型別上色；搜尋鍵或值會展開到符合的位置；
-        滑過一列可以複製值或路徑（例如 <code>response.data.alarms[1].message</code>）。很長的陣列分段顯示（下面的 <code>hourly</code> 有 160 筆）、
-        很長的字串截斷。給 <code>compare</code> 就標出與舊版的差異。
-      </p>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptJsonViewer } from '@/components/library'</code>
-      </p>
-      <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-        <div class="mb-3 flex flex-wrap items-center gap-4">
-          <ChptSwitch v-model="jvCompare" label="與上一次回應比對" />
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptJsonViewer JSON 檢視器</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>看 API 回應、設定檔、設備上報的原始資料。樹狀展開 / 收合、依型別上色；搜尋鍵或值會展開到符合的位置；
+          滑過一列可以複製值或路徑（例如 <code>response.data.alarms[1].message</code>）。很長的陣列分段顯示（下面的 <code>hourly</code> 有 160 筆）、
+          很長的字串截斷。給 <code>compare</code> 就標出與舊版的差異。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptJsonViewer } from '@/components/library'</code>
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="mb-3 flex flex-wrap items-center gap-4">
+            <ChptSwitch v-model="jvCompare" label="與上一次回應比對" />
+          </div>
+          <ChptJsonViewer
+            :data="jvData"
+            :compare="jvCompare ? jvBefore : undefined"
+            :expand-depth="2"
+            root-name="response"
+            title="GET /api/lines/SMT-3/status"
+            :max-height="460"
+            @select="({ pathText, value }) => (jvLog = `${pathText || '（根）'}：${typeof value === 'object' && value !== null ? (Array.isArray(value) ? `陣列 ${value.length} 項` : '物件') : String(value)}`)"
+          />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ jvLog || '（點一列時顯示路徑與值）' }}</p>
         </div>
-        <ChptJsonViewer
-          :data="jvData"
-          :compare="jvCompare ? jvBefore : undefined"
-          :expand-depth="2"
-          root-name="response"
-          title="GET /api/lines/SMT-3/status"
-          :max-height="460"
-          @select="({ pathText, value }) => (jvLog = `${pathText || '（根）'}：${typeof value === 'object' && value !== null ? (Array.isArray(value) ? `陣列 ${value.length} 項` : '物件') : String(value)}`)"
-        />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ jvLog || '（點一列時顯示路徑與值）' }}</p>
-      </div>
-      <ChptCodeBlock class="mt-6" :code="jvSample" />
-      <ApiTable of="ChptJsonViewer" title="Props" :rows="jvProps" />
-      <ApiTable of="ChptJsonViewer" title="Events" :rows="jvEvents" />
-      <ApiTable of="ChptJsonViewer" title="方法（ref）" :rows="jvMethods" />
+        <ChptCodeBlock class="mt-6" :code="jvSample" />
+        <ApiTable of="ChptJsonViewer" title="Props" :rows="jvProps" />
+        <ApiTable of="ChptJsonViewer" title="Events" :rows="jvEvents" />
+        <ApiTable of="ChptJsonViewer" title="方法（ref）" :rows="jvMethods" />
+      </DocLazy>
     </section>
 
   </div>
 </template>
 
 <script setup>
+import DocLazy from './_DocLazy.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptTree, ChptInput, ChptImage, ChptList, ChptQRCode, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, ChptDiffViewer, ChptAuditTrail, ChptPivotTable, ChptOrgChart, orgFromFlat, ChptJsonViewer } from '@/components/library'
 import { ChptLotTrace, ChptSerialRange, ChptRecipeEditor, ChptBomTree, ChptEcnCutIn, ChptMrpGrid, ChptSupplierScorecard } from '@/examples'

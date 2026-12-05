@@ -35,47 +35,52 @@
       </section>
 
       <section id="rebalance" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">拖曳重新平衡</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          <code>draggable</code> 後可以把作業元素拖到別站，長條即時重新堆疊，放開後送出 <code>v-model:elements</code> 與 <code>move</code>。
-          試著把「鎖螺絲」的部分動作移到空閒的站，讓所有站都在節拍內。鍵盤：Tab 到作業元素，Enter 拿起、← → 換站、Enter 放下。
-        </p>
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-          <ChptButton size="xs" is-outline icon="restart_alt" @click="reset()">還原</ChptButton>
-          <span class="text-xs text-content-secondary">{{ moveLog || '尚未移動' }}</span>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 380px">
-            <LineBalanceChart
-              v-model:elements="elements"
-              :stations="stations"
-              :takt="45"
-              :kinds="kinds"
-              draggable
-              :auto-resize="true"
-              @move="(m) => (moveLog = `${m.element.name}：${name(m.from)} → ${name(m.to)}`)"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">拖曳重新平衡</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>draggable</code> 後可以把作業元素拖到別站，長條即時重新堆疊，放開後送出 <code>v-model:elements</code> 與 <code>move</code>。
+            試著把「鎖螺絲」的部分動作移到空閒的站，讓所有站都在節拍內。鍵盤：Tab 到作業元素，Enter 拿起、← → 換站、Enter 放下。
+          </p>
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <ChptButton size="xs" is-outline icon="restart_alt" @click="reset()">還原</ChptButton>
+            <span class="text-xs text-content-secondary">{{ moveLog || '尚未移動' }}</span>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="dragCode" />
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 380px">
+              <LineBalanceChart
+                v-model:elements="elements"
+                :stations="stations"
+                :takt="45"
+                :kinds="kinds"
+                draggable
+                :auto-resize="true"
+                @move="(m) => (moveLog = `${m.element.name}：${name(m.from)} → ${name(m.to)}`)"
+              />
+            </div>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="dragCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="LineBalanceChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="LbStation / LbElement / LineBalanceKind" :rows="dataRows" />
-        <ApiTable of="LineBalanceChart" title="Events" :rows="events" />
-        <ApiTable of="LineBalanceChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>計算：</strong>週期 = 工時 ÷ 人數；平衡率 = 總工時 ÷（總人數 × 瓶頸週期）；理論最少人數 = ⌈總工時 ÷ 節拍⌉。
-          同樣的計算也匯出成 <code>lineBalanceLoads</code>、<code>lineBalanceSummary</code>、<code>moveLineBalanceElement</code>，可以在報表或排程裡用。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="LineBalanceChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="LbStation / LbElement / LineBalanceKind" :rows="dataRows" />
+          <ApiTable of="LineBalanceChart" title="Events" :rows="events" />
+          <ApiTable of="LineBalanceChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>計算：</strong>週期 = 工時 ÷ 人數；平衡率 = 總工時 ÷（總人數 × 瓶頸週期）；理論最少人數 = ⌈總工時 ÷ 節拍⌉。
+            同樣的計算也匯出成 <code>lineBalanceLoads</code>、<code>lineBalanceSummary</code>、<code>moveLineBalanceElement</code>，可以在報表或排程裡用。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptButton, ChptCodeBlock, LineBalanceChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

@@ -36,124 +36,137 @@
 
       <!-- 進階範例 -->
       <section id="examples" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">進階範例</h2>
-        <p class="text-sm text-content-secondary mb-4">SalesReport／ProductionMonitor／ControlChart／TimeSeries／ScatterPlot／ResponsiveDashboard／FacetedChart 等組合示範。</p>
-        <SalesReportExample />
-        <ProductionMonitorExample />
-        <ControlChartExample />
-        <TimeSeriesExample />
-        <ScatterPlotExample />
-        <ResponsiveDashboardExample />
-        <FacetedChartExample />
-        <LargeDataExample />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">進階範例</h2>
+          <p class="text-sm text-content-secondary mb-4">SalesReport／ProductionMonitor／ControlChart／TimeSeries／ScatterPlot／ResponsiveDashboard／FacetedChart 等組合示範。</p>
+          <SalesReportExample />
+          <ProductionMonitorExample />
+          <ControlChartExample />
+          <TimeSeriesExample />
+          <ScatterPlotExample />
+          <ResponsiveDashboardExample />
+          <FacetedChartExample />
+          <LargeDataExample />
+        </DocLazy>
       </section>
 
       <!-- 連動高亮 -->
       <section id="highlight" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">連動高亮（highlightKey）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          傳入 <code>highlightKey</code>，鍵相同的點與長條會畫上標記、其餘淡化。每筆資料的鍵來自圖層的
-          <code>keyFn</code>，沒有時用 X 值。滑過圖表時 <code>layer-hover</code> 會帶出同一套 <code>key</code>，
-          回填 <code>highlightKey</code> 就是雙向連動 —— 試著點下方月份，或直接滑過圖表。
-        </p>
-        <div class="mb-3">
-          <ChptSegmented v-model="highlightMonth" :options="highlightOptions" aria-label="高亮月份" />
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <div style="width: 100%; height: 360px;">
-              <DualAxisComboChart
-                :auto-resize="true"
-                :layers="demoLayers"
-                :highlight-key="highlightMonth || null"
-                title="月度銷售與利潤率"
-                @layer-hover="({ key }) => key && (highlightMonth = key)"
-              />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">連動高亮（highlightKey）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            傳入 <code>highlightKey</code>，鍵相同的點與長條會畫上標記、其餘淡化。每筆資料的鍵來自圖層的
+            <code>keyFn</code>，沒有時用 X 值。滑過圖表時 <code>layer-hover</code> 會帶出同一套 <code>key</code>，
+            回填 <code>highlightKey</code> 就是雙向連動 —— 試著點下方月份，或直接滑過圖表。
+          </p>
+          <div class="mb-3">
+            <ChptSegmented v-model="highlightMonth" :options="highlightOptions" aria-label="高亮月份" />
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div style="width: 100%; height: 360px;">
+                <DualAxisComboChart
+                  :auto-resize="true"
+                  :layers="demoLayers"
+                  :highlight-key="highlightMonth || null"
+                  title="月度銷售與利潤率"
+                  @layer-hover="({ key }) => key && (highlightMonth = key)"
+                />
+              </div>
+            </div>
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <ChptCodeBlock :code="highlightCode" />
             </div>
           </div>
-          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <ChptCodeBlock :code="highlightCode" />
-          </div>
-        </div>
-        <ApiTable of="DualAxisComboChart" title="Props" :rows="highlightProps" />
+          <ApiTable of="DualAxisComboChart" title="Props" :rows="highlightProps" />
+        </DocLazy>
       </section>
 
       <!-- 多張圖同步 -->
       <section id="sync" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">多張圖同步（十字線、縮放、高亮）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          同一條時間軸的好幾張圖上下排在一起時，用 <code>useChartSync()</code> 把它們連起來：在任一張框選或滾輪縮放，其他張縮到同一段；
-          滑鼠移到任一張，每一張都在同一個時間畫十字線；滑到某個點，其他張同一個 key 的點一起標出。
-          每張圖的左右 <code>margin</code> 要一樣，X 軸才會上下對齊。各圖自己的「重設縮放」鈕會收起來，改用一個整組的重設。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div class="mb-2 flex items-center justify-between gap-3">
-            <p class="text-xs text-content-tertiary">爐 A-03 · 今日 08:00 起 12 小時（每 5 分鐘一筆）</p>
-            <ChptButton size="xs" is-outline :disabled="!syncDomain" @click="sync.reset()">重設縮放</ChptButton>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">多張圖同步（十字線、縮放、高亮）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            同一條時間軸的好幾張圖上下排在一起時，用 <code>useChartSync()</code> 把它們連起來：在任一張框選或滾輪縮放，其他張縮到同一段；
+            滑鼠移到任一張，每一張都在同一個時間畫十字線；滑到某個點，其他張同一個 key 的點一起標出。
+            每張圖的左右 <code>margin</code> 要一樣，X 軸才會上下對齊。各圖自己的「重設縮放」鈕會收起來，改用一個整組的重設。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div class="mb-2 flex items-center justify-between gap-3">
+              <p class="text-xs text-content-tertiary">爐 A-03 · 今日 08:00 起 12 小時（每 5 分鐘一筆）</p>
+              <ChptButton size="xs" is-outline :disabled="!syncDomain" @click="sync.reset()">重設縮放</ChptButton>
+            </div>
+            <div v-for="c in syncCharts" :key="c.key" style="height: 200px">
+              <DualAxisComboChart
+                v-bind="sync.bind()"
+                auto-resize
+                :layers="c.layers"
+                x-scale-type="time"
+                :x-axis-format="hhmm"
+                :y-left-axis-label="c.label"
+                :y-left-domain="c.domain"
+                :margin="syncMargin"
+                brush-mode="x"
+                wheel-zoom-axes="x"
+                :animation-duration="0"
+              />
+            </div>
           </div>
-          <div v-for="c in syncCharts" :key="c.key" style="height: 200px">
-            <DualAxisComboChart
-              v-bind="sync.bind()"
-              auto-resize
-              :layers="c.layers"
-              x-scale-type="time"
-              :x-axis-format="hhmm"
-              :y-left-axis-label="c.label"
-              :y-left-domain="c.domain"
-              :margin="syncMargin"
-              brush-mode="x"
-              wheel-zoom-axes="x"
-              :animation-duration="0"
-            />
-          </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="syncCode" />
-        <ApiTable of="DualAxisComboChart" title="Props" :rows="syncProps" />
-        <ApiTable of="DualAxisComboChart" title="Events" :rows="syncEvents" />
-        <ApiTable of="-" title="useChartSync(options)" :rows="syncApi" />
+          <ChptCodeBlock class="mt-4" :code="syncCode" />
+          <ApiTable of="DualAxisComboChart" title="Props" :rows="syncProps" />
+          <ApiTable of="DualAxisComboChart" title="Events" :rows="syncEvents" />
+          <ApiTable of="-" title="useChartSync(options)" :rows="syncApi" />
+        </DocLazy>
       </section>
 
       <!-- 大量資料與縮放 API -->
       <section id="large-data-api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料與滾輪縮放</h2>
-        <p class="text-sm text-content-secondary">
-          10 萬筆等級的資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入，避免 Vue 把每一筆包成響應式代理。
-          大量資料模式下折線不畫圓點；長條與散點畫在 Canvas 上，沒有個別元素的 hover 樣式，改以標記顯示指到的那一筆。
-        </p>
-        <p class="text-sm text-content-secondary mt-2">
-          滾輪縮放像 Allegro：在繪圖區滾動時，<strong>以游標那一點為中心、X 與 Y 同時縮放</strong>（游標底下的資料點留在原地）；
-          只想調一個軸時，把游標移到那一軸的刻度上再滾。放大後按住<strong>滑鼠中鍵拖曳</strong>平移，觸控板左右滑動平移 X；
-          縮小與平移不受資料範圍限制（可以縮到比全覽還小、移到資料外），「重設縮放」回到全覽。
-          只想縮放時間範圍、Y 不動時設 <code>wheel-zoom-axes="x"</code>；要限制在資料範圍內（全覽時滾輪交還頁面捲動）設 <code>limit-zoom-to-data</code>。
-        </p>
-        <ApiTable of="DualAxisComboChart" title="Props" :rows="largeDataProps" />
-        <ApiTable of="DualAxisComboChart" title="Events" :rows="largeDataEvents" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料與滾輪縮放</h2>
+          <p class="text-sm text-content-secondary">
+            10 萬筆等級的資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入，避免 Vue 把每一筆包成響應式代理。
+            大量資料模式下折線不畫圓點；長條與散點畫在 Canvas 上，沒有個別元素的 hover 樣式，改以標記顯示指到的那一筆。
+          </p>
+          <p class="text-sm text-content-secondary mt-2">
+            滾輪縮放像 Allegro：在繪圖區滾動時，<strong>以游標那一點為中心、X 與 Y 同時縮放</strong>（游標底下的資料點留在原地）；
+            只想調一個軸時，把游標移到那一軸的刻度上再滾。放大後按住<strong>滑鼠中鍵拖曳</strong>平移，觸控板左右滑動平移 X；
+            縮小與平移不受資料範圍限制（可以縮到比全覽還小、移到資料外），「重設縮放」回到全覽。
+            只想縮放時間範圍、Y 不動時設 <code>wheel-zoom-axes="x"</code>；要限制在資料範圍內（全覽時滾輪交還頁面捲動）設 <code>limit-zoom-to-data</code>。
+          </p>
+          <ApiTable of="DualAxisComboChart" title="Props" :rows="largeDataProps" />
+          <ApiTable of="DualAxisComboChart" title="Events" :rows="largeDataEvents" />
+        </DocLazy>
       </section>
 
       <!-- 完整 Props -->
       <section id="props" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">Props</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          大量資料、滾輪縮放與連動高亮的 props 另見上方各區段。
-        </p>
-        <ApiTable of="DualAxisComboChart" title="尺寸與圖層 Props" :rows="baseProps" />
-        <ApiTable of="DualAxisComboChart" title="座標軸 Props" :rows="axisProps" />
-        <ApiTable of="DualAxisComboChart" title="外觀與互動 Props" :rows="interactionProps" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">Props</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            大量資料、滾輪縮放與連動高亮的 props 另見上方各區段。
+          </p>
+          <ApiTable of="DualAxisComboChart" title="尺寸與圖層 Props" :rows="baseProps" />
+          <ApiTable of="DualAxisComboChart" title="座標軸 Props" :rows="axisProps" />
+          <ApiTable of="DualAxisComboChart" title="外觀與互動 Props" :rows="interactionProps" />
+        </DocLazy>
       </section>
 
       <!-- 事件 -->
       <section id="events" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">事件</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          payload 的型別都可從 <code>@/components/library</code> 以 <code>import type</code> 取得。
-        </p>
-        <ApiTable of="DualAxisComboChart" title="Events" :rows="allEvents" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">事件</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            payload 的型別都可從 <code>@/components/library</code> 以 <code>import type</code> 取得。
+          </p>
+          <ApiTable of="DualAxisComboChart" title="Events" :rows="allEvents" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { DualAxisComboChart, useChartSync } from '@/components/library/charts'
 import { ref } from 'vue'
 import { ChptButton, ChptCodeBlock, ChptSegmented } from '@/components/library'

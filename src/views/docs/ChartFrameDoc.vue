@@ -48,71 +48,78 @@
       </section>
 
       <section id="states" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">載入中、沒有資料、錯誤</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          三種狀態由外框統一處理，各圖表不必各自實作。重新查詢時舊的圖留在半透明遮罩下，不會整塊閃成空白；
-          錯誤時送出 <code>retry</code> 事件。這些狀態下圖片匯出會停用。
-        </p>
-        <ChptSegmented v-model="demoState" :options="stateOptions" aria-label="示範狀態" size="xs" class="mb-3" />
-        <ChptChartFrame
-          title="各線產出"
-          height="16rem"
-          exportable
-          :loading="demoState === 'loading'"
-          :empty="demoState === 'empty'"
-          :error="demoState === 'error' ? '連線逾時，無法取得產出資料' : false"
-          @retry="demoState = 'normal'"
-        >
-          <HorizontalBarChart :data="output" label-field="name" value-field="qty" :auto-resize="true" :auto-height="true" />
-        </ChptChartFrame>
-        <ChptCodeBlock class="mt-4" :code="statesCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">載入中、沒有資料、錯誤</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            三種狀態由外框統一處理，各圖表不必各自實作。重新查詢時舊的圖留在半透明遮罩下，不會整塊閃成空白；
+            錯誤時送出 <code>retry</code> 事件。這些狀態下圖片匯出會停用。
+          </p>
+          <ChptSegmented v-model="demoState" :options="stateOptions" aria-label="示範狀態" size="xs" class="mb-3" />
+          <ChptChartFrame
+            title="各線產出"
+            height="16rem"
+            exportable
+            :loading="demoState === 'loading'"
+            :empty="demoState === 'empty'"
+            :error="demoState === 'error' ? '連線逾時，無法取得產出資料' : false"
+            @retry="demoState = 'normal'"
+          >
+            <HorizontalBarChart :data="output" label-field="name" value-field="qty" :auto-resize="true" :auto-height="true" />
+          </ChptChartFrame>
+          <ChptCodeBlock class="mt-4" :code="statesCode" />
+        </DocLazy>
       </section>
 
       <section id="custom" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料（Canvas）與自訂處理</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          大量資料模式畫在 Canvas 上的點也會匯出。<code>:auto-download="false"</code> 時只送 <code>export</code> 事件、不下載 ——
-          下面把匯出的 PNG 直接顯示出來（實務上可以上傳到伺服器、附在報告裡）。也可以用 ref 呼叫 <code>exportAs(format)</code> 取得 Blob。
-        </p>
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ChptChartFrame
-            title="測試點分布"
-            :description="`${scatterPoints.length.toLocaleString()} 個測試點（Canvas）`"
-            height="20rem"
-            :exportable="['png', 'svg']"
-            :auto-download="false"
-            @export="onExport"
-          >
-            <StatusScatterMap :data="scatterPoints" :auto-resize="true" />
-          </ChptChartFrame>
-          <div class="flex flex-col rounded-lg border border-dashed border-stroke-default p-4">
-            <p class="mb-2 text-sm text-content-secondary">
-              {{ preview ? `上一次匯出：${preview.filename}（${(preview.size / 1024).toFixed(0)} KB）` : '在左邊按「匯出」，結果會顯示在這裡' }}
-            </p>
-            <img v-if="preview" :src="preview.url" alt="匯出的圖表預覽" class="max-h-80 self-start rounded border border-stroke-light object-contain" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料（Canvas）與自訂處理</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            大量資料模式畫在 Canvas 上的點也會匯出。<code>:auto-download="false"</code> 時只送 <code>export</code> 事件、不下載 ——
+            下面把匯出的 PNG 直接顯示出來（實務上可以上傳到伺服器、附在報告裡）。也可以用 ref 呼叫 <code>exportAs(format)</code> 取得 Blob。
+          </p>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <ChptChartFrame
+              title="測試點分布"
+              :description="`${scatterPoints.length.toLocaleString()} 個測試點（Canvas）`"
+              height="20rem"
+              :exportable="['png', 'svg']"
+              :auto-download="false"
+              @export="onExport"
+            >
+              <StatusScatterMap :data="scatterPoints" :auto-resize="true" />
+            </ChptChartFrame>
+            <div class="flex flex-col rounded-lg border border-dashed border-stroke-default p-4">
+              <p class="mb-2 text-sm text-content-secondary">
+                {{ preview ? `上一次匯出：${preview.filename}（${(preview.size / 1024).toFixed(0)} KB）` : '在左邊按「匯出」，結果會顯示在這裡' }}
+              </p>
+              <img v-if="preview" :src="preview.url" alt="匯出的圖表預覽" class="max-h-80 self-start rounded border border-stroke-light object-contain" />
+            </div>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="customCode" />
+          <ChptCodeBlock class="mt-4" :code="customCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
-        <ApiTable of="ChptChartFrame" title="Props" :rows="frameProps" />
-        <ApiTable of="ChptChartFrame" title="Events" :rows="frameEvents" />
-        <ApiTable of="ChptChartFrame" title="Slots" :rows="frameSlots" />
-        <ApiTable of="ChptChartFrame" title="方法（ref）" :rows="frameMethods" />
-        <ApiTable of="-" title="匯出工具函式" :rows="exportUtils" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>不會出現在匯出圖片裡的：</strong>隱藏的元素、螢幕閱讀器專用文字、Material Symbols 圖示，以及標了
-          <code>data-export-ignore</code> 的元素 —— 自己的圖表有不想匯出的按鈕時加上這個屬性即可。
-          圖表要跟著外框寬度：開 <code>auto-resize</code>，外框用 <code>height</code> 決定高度。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
+          <ApiTable of="ChptChartFrame" title="Props" :rows="frameProps" />
+          <ApiTable of="ChptChartFrame" title="Events" :rows="frameEvents" />
+          <ApiTable of="ChptChartFrame" title="Slots" :rows="frameSlots" />
+          <ApiTable of="ChptChartFrame" title="方法（ref）" :rows="frameMethods" />
+          <ApiTable of="-" title="匯出工具函式" :rows="exportUtils" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>不會出現在匯出圖片裡的：</strong>隱藏的元素、螢幕閱讀器專用文字、Material Symbols 圖示，以及標了
+            <code>data-export-ignore</code> 的元素 —— 自己的圖表有不想匯出的按鈕時加上這個屬性即可。
+            圖表要跟著外框寬度：開 <code>auto-resize</code>，外框用 <code>height</code> 決定高度。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { ChptChartFrame, ChptCodeBlock, ChptSegmented, HorizontalBarChart, PieChart, StatusScatterMap } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

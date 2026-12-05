@@ -25,33 +25,38 @@
       </section>
 
       <section id="grades" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">沒有標準答案：色差分級 A / B / C</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          沒有標準答案時只能看評估者內與評估者之間。欄位名稱不同時用 <code>part</code>、<code>appraiser</code>、<code>rating</code> 指定。
-          三個等級用 <code>categories</code> 固定順序；目標設為 80%。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <AttributeAgreementChart :data="grades" part="sample" appraiser="inspector" rating="grade" :categories="['A', 'B', 'C']" :target="0.8" title="外殼色差分級" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">沒有標準答案：色差分級 A / B / C</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            沒有標準答案時只能看評估者內與評估者之間。欄位名稱不同時用 <code>part</code>、<code>appraiser</code>、<code>rating</code> 指定。
+            三個等級用 <code>categories</code> 固定順序；目標設為 80%。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <AttributeAgreementChart :data="grades" part="sample" appraiser="inspector" rating="grade" :categories="['A', 'B', 'C']" :target="0.8" title="外殼色差分級" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="AttributeAgreementChart" title="Props" :rows="aaProps" />
-        <ApiTable of="AttributeAgreementChart" title="Events" :rows="aaEvents" />
-        <ApiTable of="AttributeAgreementChart" title="方法（ref）" :rows="aaMethods" />
-        <ApiTable of="-" title="計算函式" :rows="aaFns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>評估者內需要每人對同一零件至少判定兩次；評估者之間只計入所有評估者都判定過的零件。
-          一致率是「零件」層級（該零件的所有判定都一樣才算一致），Kappa 則用每一次判定計算。
-          樣品至少要涵蓋良品、不良品與接近界線的邊界樣品，否則一致率會偏高、看不出問題。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="AttributeAgreementChart" title="Props" :rows="aaProps" />
+          <ApiTable of="AttributeAgreementChart" title="Events" :rows="aaEvents" />
+          <ApiTable of="AttributeAgreementChart" title="方法（ref）" :rows="aaMethods" />
+          <ApiTable of="-" title="計算函式" :rows="aaFns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>評估者內需要每人對同一零件至少判定兩次；評估者之間只計入所有評估者都判定過的零件。
+            一致率是「零件」層級（該零件的所有判定都一樣才算一致），Kappa 則用每一次判定計算。
+            樣品至少要涵蓋良品、不良品與接近界線的邊界樣品，否則一致率會偏高、看不出問題。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ChptCodeBlock, AttributeAgreementChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 

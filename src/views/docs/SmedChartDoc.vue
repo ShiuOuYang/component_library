@@ -32,32 +32,37 @@
       </section>
 
       <section id="crew" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">SMT 換線：三人並行（唯讀）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          上料車在前一張工單生產時就備好（外部），停機後三個人同時換 Feeder、改程式、首件檢驗。最忙的人決定停機時間——
-          技術員 C 的首件檢驗是瓶頸，要再縮短就得從這裡下手。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <SmedChart :elements="smt" :crew-labels="['技術員 A', '技術員 B', '技術員 C']" title="SMT-2 換線（分）" readonly :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">SMT 換線：三人並行（唯讀）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            上料車在前一張工單生產時就備好（外部），停機後三個人同時換 Feeder、改程式、首件檢驗。最忙的人決定停機時間——
+            技術員 C 的首件檢驗是瓶頸，要再縮短就得從這裡下手。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <SmedChart :elements="smt" :crew-labels="['技術員 A', '技術員 B', '技術員 C']" title="SMT-2 換線（分）" readonly :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="SmedChart" title="Props" :rows="props" />
-        <ApiTable of="SmedChart" title="Events" :rows="events" />
-        <ApiTable of="SmedChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="SmedElement 與計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>同一位人員的作業依陣列順序排；外部作業依 <code>phase</code> 放在停機前（準備）或停機後（收尾）。
-          作業之間的先後關係（例如裝模一定在拆模之後）不會檢查，請依實際順序排列。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="SmedChart" title="Props" :rows="props" />
+          <ApiTable of="SmedChart" title="Events" :rows="events" />
+          <ApiTable of="SmedChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="SmedElement 與計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>同一位人員的作業依陣列順序排；外部作業依 <code>phase</code> 放在停機前（準備）或停機後（收尾）。
+            作業之間的先後關係（例如裝模一定在拆模之後）不會檢查，請依實際順序排列。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptButton, ChptCodeBlock } from '@/components/library'
 import { SmedChart } from '@/examples'

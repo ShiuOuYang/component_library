@@ -32,44 +32,49 @@
       </section>
 
       <section id="compare" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">比較分配</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          維修時間是右偏的（大多很快修好，少數拖很久），用常態看尾巴明顯翹起。切到「對數常態」或「Weibull」看哪個貼得比較好 ——
-          壽命、時間、強度這類資料常用這兩種。分配用 <code>v-model:distribution</code> 綁定；≤ 0 的值不適用於對數常態與 Weibull，會排除並在表中註明。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 400px">
-            <ProbabilityPlot
-              v-model:distribution="dist"
-              :values="repair"
-              title="維修時間"
-              unit="分鐘"
-              :auto-resize="true"
-              @point-click="(p) => (clicked = `第 ${p.rank} 小：${p.value} 分鐘`)"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">比較分配</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            維修時間是右偏的（大多很快修好，少數拖很久），用常態看尾巴明顯翹起。切到「對數常態」或「Weibull」看哪個貼得比較好 ——
+            壽命、時間、強度這類資料常用這兩種。分配用 <code>v-model:distribution</code> 綁定；≤ 0 的值不適用於對數常態與 Weibull，會排除並在表中註明。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 400px">
+              <ProbabilityPlot
+                v-model:distribution="dist"
+                :values="repair"
+                title="維修時間"
+                unit="分鐘"
+                :auto-resize="true"
+                @point-click="(p) => (clicked = `第 ${p.rank} 小：${p.value} 分鐘`)"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-secondary" aria-live="polite">distribution：<code>{{ dist }}</code><span class="ml-3">{{ clicked }}</span></p>
           </div>
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">distribution：<code>{{ dist }}</code><span class="ml-3">{{ clicked }}</span></p>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="compareCode" />
+          <ChptCodeBlock class="mt-4" :code="compareCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ProbabilityPlot" title="Props" :rows="props" />
-        <ApiTable of="ProbabilityPlot" title="Events" :rows="events" />
-        <ApiTable of="ProbabilityPlot" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>算法：</strong>繪圖位置用中位秩 (i − 0.3) / (n + 0.4)。常態與對數常態用平均與樣本標準差配適，信賴帶以 Var(μ̂ + zσ̂) ≈ σ²/n·(1 + z²/2) 近似；
-          Weibull 用最小平方（ln x 對 ln(−ln(1 − p)) 迴歸）。Anderson-Darling 的 p 值：常態與對數常態用 D'Agostino &amp; Stephens 的公式，
-          Weibull 用 Lockhart &amp; Stephens 的臨界值表內插（只到 0.01–0.25，超出時顯示 &lt; 或 &gt;）。
-          同樣的計算也匯出成 <code>fitProbability</code>、<code>probabilityQuantile</code>、<code>normCdf</code>、<code>normInv</code>、<code>andersonDarling</code>。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ProbabilityPlot" title="Props" :rows="props" />
+          <ApiTable of="ProbabilityPlot" title="Events" :rows="events" />
+          <ApiTable of="ProbabilityPlot" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>算法：</strong>繪圖位置用中位秩 (i − 0.3) / (n + 0.4)。常態與對數常態用平均與樣本標準差配適，信賴帶以 Var(μ̂ + zσ̂) ≈ σ²/n·(1 + z²/2) 近似；
+            Weibull 用最小平方（ln x 對 ln(−ln(1 − p)) 迴歸）。Anderson-Darling 的 p 值：常態與對數常態用 D'Agostino &amp; Stephens 的公式，
+            Weibull 用 Lockhart &amp; Stephens 的臨界值表內插（只到 0.01–0.25，超出時顯示 &lt; 或 &gt;）。
+            同樣的計算也匯出成 <code>fitProbability</code>、<code>probabilityQuantile</code>、<code>normCdf</code>、<code>normInv</code>、<code>andersonDarling</code>。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ProbabilityPlot } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

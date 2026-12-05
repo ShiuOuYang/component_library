@@ -38,35 +38,40 @@
       </section>
 
       <section id="cost" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">成本結構</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          每台成本（元）。第一圈可以用 <code>color</code> 指定顏色（例如材料一律用藍色系），外圈沿用並越來越淡。
-          <code>value-format</code> 自訂數字格式。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 380px">
-            <SunburstChart :data="cost" title="每台成本" :value-format="(v) => `$${v.toLocaleString()}`" :levels="2" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">成本結構</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            每台成本（元）。第一圈可以用 <code>color</code> 指定顏色（例如材料一律用藍色系），外圈沿用並越來越淡。
+            <code>value-format</code> 自訂數字格式。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 380px">
+              <SunburstChart :data="cost" title="每台成本" :value-format="(v) => `$${v.toLocaleString()}`" :levels="2" :auto-resize="true" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="SunburstChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料（TreemapNode）" :rows="dataRows" />
-        <ApiTable of="SunburstChart" title="Events" :rows="events" />
-        <ApiTable of="SunburstChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>角度不容易精確比較，要比大小請用長條圖或矩形樹圖。同一層超過 12 項時弧會很細，建議把尾巴併成「其他」。
-          放不下的弧不放文字（滑過看提示）。鍵盤：Tab 進入後 ← → 在同一圈移動、↑ 往外、↓ 往內、Enter 往下、Esc / Backspace 回上層；
-          圖表附有隱藏的資料表（目前這一層的名稱、數量、佔比）。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="SunburstChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料（TreemapNode）" :rows="dataRows" />
+          <ApiTable of="SunburstChart" title="Events" :rows="events" />
+          <ApiTable of="SunburstChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>角度不容易精確比較，要比大小請用長條圖或矩形樹圖。同一層超過 12 項時弧會很細，建議把尾巴併成「其他」。
+            放不下的弧不放文字（滑過看提示）。鍵盤：Tab 進入後 ← → 在同一圈移動、↑ 往外、↓ 往內、Enter 往下、Esc / Backspace 回上層；
+            圖表附有隱藏的資料表（目前這一層的名稱、數量、佔比）。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, SunburstChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

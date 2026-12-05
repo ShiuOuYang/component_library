@@ -41,36 +41,41 @@
       </section>
 
       <section id="subtotal" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">小計與成本增減</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          用 <code>type</code> 欄位標出種類：<code>start</code>（起點）、<code>delta</code>（增減）、<code>subtotal</code>（小計）、<code>total</code>（總計）；
-          小計與總計畫到目前的累計值，資料裡的數值會被忽略。成本增加是壞事：<code>:increase-is-good="false"</code> 讓增加變紅色、減少變綠色。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 360px">
-            <WaterfallChart
-              :data="costData"
-              :increase-is-good="false"
-              :value-format="(v) => `${v.toFixed(1)} 萬`"
-              title="單月製造成本變化"
-              :auto-resize="true"
-            />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">小計與成本增減</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            用 <code>type</code> 欄位標出種類：<code>start</code>（起點）、<code>delta</code>（增減）、<code>subtotal</code>（小計）、<code>total</code>（總計）；
+            小計與總計畫到目前的累計值，資料裡的數值會被忽略。成本增加是壞事：<code>:increase-is-good="false"</code> 讓增加變紅色、減少變綠色。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 360px">
+              <WaterfallChart
+                :data="costData"
+                :increase-is-good="false"
+                :value-format="(v) => `${v.toFixed(1)} 萬`"
+                title="單月製造成本變化"
+                :auto-resize="true"
+              />
+            </div>
           </div>
-        </div>
-        <ChptCodeBlock class="mt-4" :code="costCode" />
+          <ChptCodeBlock class="mt-4" :code="costCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
-        <ApiTable of="WaterfallChart" title="Props" :rows="propsRows" />
-        <ApiTable of="WaterfallChart" title="Events" :rows="eventRows" />
-        <ApiTable of="WaterfallChart" title="Slots" :rows="slotRows" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-4">API</h2>
+          <ApiTable of="WaterfallChart" title="Props" :rows="propsRows" />
+          <ApiTable of="WaterfallChart" title="Events" :rows="eventRows" />
+          <ApiTable of="WaterfallChart" title="Slots" :rows="slotRows" />
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, WaterfallChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

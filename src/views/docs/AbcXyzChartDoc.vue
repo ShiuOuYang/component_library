@@ -27,32 +27,37 @@
       </section>
 
       <section id="thresholds" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">成品：自訂門檻、直接給金額（唯讀）</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          成品的需求比備品穩，所以 XYZ 門檻收緊到 0.25 / 0.6；金額直接用 <code>value</code> 給（不用需求 × 單價），並用 <code>valueFormat</code> 顯示成萬元。
-          預設選取 AZ：高金額卻不規則的成品，是排程與庫存最需要盯的一群。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <AbcXyzChart :items="finished" :thresholds="{ abc: [0.7, 0.9], xyz: [0.25, 0.6] }" selected="AZ" :value-format="wan" title="成品（年營收）" readonly :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">成品：自訂門檻、直接給金額（唯讀）</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            成品的需求比備品穩，所以 XYZ 門檻收緊到 0.25 / 0.6；金額直接用 <code>value</code> 給（不用需求 × 單價），並用 <code>valueFormat</code> 顯示成萬元。
+            預設選取 AZ：高金額卻不規則的成品，是排程與庫存最需要盯的一群。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <AbcXyzChart :items="finished" :thresholds="{ abc: [0.7, 0.9], xyz: [0.25, 0.6] }" selected="AZ" :value-format="wan" title="成品（年營收）" readonly :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="AbcXyzChart" title="Props" :rows="props" />
-        <ApiTable of="AbcXyzChart" title="Events" :rows="events" />
-        <ApiTable of="AbcXyzChart" title="方法（ref）" :rows="methods" />
-        <ApiTable of="-" title="AbcXyzItem 與計算函式" :rows="fns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>ABC 依「不含自己的累計占比」分類，所以跨過 80% 的那一項仍算 A。CV 用母體標準差；平均需求為 0 的料號 CV 視為無限大，歸 Z 類。
-          需求期數太少（例如只有 3 期）時 CV 不穩定，建議至少 12 期。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="AbcXyzChart" title="Props" :rows="props" />
+          <ApiTable of="AbcXyzChart" title="Events" :rows="events" />
+          <ApiTable of="AbcXyzChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="AbcXyzItem 與計算函式" :rows="fns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>ABC 依「不含自己的累計占比」分類，所以跨過 80% 的那一項仍算 A。CV 用母體標準差；平均需求為 0 的料號 CV 視為無限大，歸 Z 類。
+            需求期數太少（例如只有 3 期）時 CV 不穩定，建議至少 12 期。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { AbcXyzChart, ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

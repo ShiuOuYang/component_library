@@ -44,33 +44,38 @@
       </section>
 
       <section id="sets" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">用集合輸入：各警報出現在哪些機台</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          資料是「每個集合有哪些項目」時用 <code>sets</code>。這裡是本週 24 台貼片機各出現了哪些警報；
-          <code>set-order="input"</code> 保持輸入的順序，<code>sort="sets"</code> 依集合順序排欄。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <UpSetChart :sets="alarms" set-order="input" sort="sets" unit="台" title="本週警報（機台）" :bar-height="110" :auto-resize="true" />
-        </div>
-        <ChptCodeBlock class="mt-4" :code="setsCode" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">用集合輸入：各警報出現在哪些機台</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            資料是「每個集合有哪些項目」時用 <code>sets</code>。這裡是本週 24 台貼片機各出現了哪些警報；
+            <code>set-order="input"</code> 保持輸入的順序，<code>sort="sets"</code> 依集合順序排欄。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <UpSetChart :sets="alarms" set-order="input" sort="sets" unit="台" title="本週警報（機台）" :bar-height="110" :auto-resize="true" />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="setsCode" />
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="UpSetChart" title="Props" :rows="props" />
-        <ApiTable of="-" title="資料格式" :rows="dataRows" />
-        <ApiTable of="UpSetChart" title="Events" :rows="events" />
-        <ApiTable of="UpSetChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>集合多時組合數會很多，預設只顯示前 30 欄（<code>limit</code>），數量少於 <code>min-count</code> 的也略過，標題旁會註明略過幾個。
-          窄的畫面上欄寬最小 18px，放不下時可以左右捲動。附有隱藏的資料表（每個組合與數量），螢幕閱讀器可以讀出。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="UpSetChart" title="Props" :rows="props" />
+          <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="UpSetChart" title="Events" :rows="events" />
+          <ApiTable of="UpSetChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>集合多時組合數會很多，預設只顯示前 30 欄（<code>limit</code>），數量少於 <code>min-count</code> 的也略過，標題旁會註明略過幾個。
+            窄的畫面上欄寬最小 18px，放不下時可以左右捲動。附有隱藏的資料表（每個組合與數量），螢幕閱讀器可以讀出。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptCodeBlock, ChptSegmented, ChptSwitch, UpSetChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

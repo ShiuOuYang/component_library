@@ -40,68 +40,73 @@
 
     <!-- ============ 位置 ============ -->
     <section id="chpt-tooltip-placement" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">位置 placement</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>以 <code>placement</code> 指定顯示於觸發元素的上／下／左／右；
-        元件會自動做邊界校正，接近視窗邊緣時避免溢出。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">位置 placement</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>以 <code>placement</code> 指定顯示於觸發元素的上／下／左／右；
+          元件會自動做邊界校正，接近視窗邊緣時避免溢出。
+        </p>
 
-      <div class="flex flex-wrap gap-6">
-        <ChptTooltip v-for="p in placements" :key="p" :content="`顯示於 ${p} 方`" :placement="p">
-          <ChptButton color="secondary" variant-color="outline" size="sm">{{ p }}</ChptButton>
-        </ChptTooltip>
-      </div>
+        <div class="flex flex-wrap gap-6">
+          <ChptTooltip v-for="p in placements" :key="p" :content="`顯示於 ${p} 方`" :placement="p">
+            <ChptButton color="secondary" variant-color="outline" size="sm">{{ p }}</ChptButton>
+          </ChptTooltip>
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="placementSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="placementSample" />
+        </div>
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>placement 支援 top／bottom／left／right；於窄容器建議搭配
-        <code>show-arrow="false"</code> 與 <code>max-width</code> 避免貼邊。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>placement 支援 top／bottom／left／right；於窄容器建議搭配
+          <code>show-arrow="false"</code> 與 <code>max-width</code> 避免貼邊。
+        </p>
+      </DocLazy>
     </section>
 
     <!-- ============ 自訂內容 ============ -->
     <section id="chpt-tooltip-content" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">自訂內容 #content</h2>
-      <p class="text-sm text-content-secondary mb-4">
-        <strong>使用時機：</strong>提示不只是單行文字時（說明＋圖示、清單、圖片等），以
-        <code>#content</code> 插槽放入任何內容，並用 <code>max-width</code> 控制寬度。
-      </p>
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">自訂內容 #content</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>提示不只是單行文字時（說明＋圖示、清單、圖片等），以
+          <code>#content</code> 插槽放入任何內容，並用 <code>max-width</code> 控制寬度。
+        </p>
 
-      <div class="flex flex-wrap items-start gap-6">
-        <ChptTooltip theme="light" :show-arrow="false" max-width="max-w-xs">
-          <ChptButton color="primary" size="sm">Hover 我（自訂內容）</ChptButton>
-          <template #content>
-            <div>
-              <p class="font-semibold text-content-primary mb-1">自訂提示</p>
-              <p class="text-content-tertiary text-xs">可以是圖片、清單或任何元件內容。</p>
-              <div class="mt-2 flex gap-2">
-                <ChptTag label="可互動" color="info" />
+        <div class="flex flex-wrap items-start gap-6">
+          <ChptTooltip theme="light" :show-arrow="false" max-width="max-w-xs">
+            <ChptButton color="primary" size="sm">Hover 我（自訂內容）</ChptButton>
+            <template #content>
+              <div>
+                <p class="font-semibold text-content-primary mb-1">自訂提示</p>
+                <p class="text-content-tertiary text-xs">可以是圖片、清單或任何元件內容。</p>
+                <div class="mt-2 flex gap-2">
+                  <ChptTag label="可互動" color="info" />
+                </div>
               </div>
-            </div>
-          </template>
-        </ChptTooltip>
-      </div>
+            </template>
+          </ChptTooltip>
+        </div>
 
-      <div class="mt-6">
-        <ChptCodeBlock :code="contentSample" />
-      </div>
+        <div class="mt-6">
+          <ChptCodeBlock :code="contentSample" />
+        </div>
 
-      <ApiTable of="ChptTooltip" title="Props" :rows="tooltipProps" />
-      <ApiTable of="ChptTooltip" title="Events" :rows="tooltipEvents" />
-      <ApiTable of="ChptTooltip" title="Slots" :rows="tooltipSlots" />
+        <ApiTable of="ChptTooltip" title="Props" :rows="tooltipProps" />
+        <ApiTable of="ChptTooltip" title="Events" :rows="tooltipEvents" />
+        <ApiTable of="ChptTooltip" title="Slots" :rows="tooltipSlots" />
 
-      <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>content</code> 提供純文字快速提示；有複雜內容時用 <code>#content</code>
-        插槽（會取代 content）。<code>disabled</code> 可暫時停用提示。
-      </p>
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong><code>content</code> 提供純文字快速提示；有複雜內容時用 <code>#content</code>
+          插槽（會取代 content）。<code>disabled</code> 可暫時停用提示。
+        </p>
+      </DocLazy>
     </section>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ChptTooltip, ChptButton, ChptTag, ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 

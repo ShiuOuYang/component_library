@@ -44,34 +44,39 @@
       </section>
 
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料與分類顏色</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          3,000 片 SPI 量測，依產線上色（文字欄位用類別色）。線多於 <code>canvas-threshold</code>（預設 800）時改畫在 Canvas，框選照常。
-        </p>
-        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 340px">
-            <ParallelCoordinatesChart :data="spi" :axes="spiAxes" color-by="line" :line-opacity="0.25" :auto-resize="true" />
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料與分類顏色</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            3,000 片 SPI 量測，依產線上色（文字欄位用類別色）。線多於 <code>canvas-threshold</code>（預設 800）時改畫在 Canvas，框選照常。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 340px">
+              <ParallelCoordinatesChart :data="spi" :axes="spiAxes" color-by="line" :line-opacity="0.25" :auto-resize="true" />
+            </div>
           </div>
-        </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="ParallelCoordinatesChart" title="Props" :rows="propsRows" />
-        <ApiTable of="-" title="ParallelAxis（axes 的每一筆）" :rows="axisRows" />
-        <ApiTable of="ParallelCoordinatesChart" title="Events" :rows="events" />
-        <ApiTable of="ParallelCoordinatesChart" title="方法（ref）" :rows="methods" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>相鄰的兩條軸最好比較（線交叉成 X 表示負相關、平行表示正相關），把想比較的參數拖到隔壁。
-          軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選；
-          框選也可以用 <code>v-model:brushes</code> 由表單輸入。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="ParallelCoordinatesChart" title="Props" :rows="propsRows" />
+          <ApiTable of="-" title="ParallelAxis（axes 的每一筆）" :rows="axisRows" />
+          <ApiTable of="ParallelCoordinatesChart" title="Events" :rows="events" />
+          <ApiTable of="ParallelCoordinatesChart" title="方法（ref）" :rows="methods" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>相鄰的兩條軸最好比較（線交叉成 X 表示負相關、平行表示正相關），把想比較的參數拖到隔壁。
+            軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選；
+            框選也可以用 <code>v-model:brushes</code> 由表單輸入。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
 import { ChptButton, ChptCodeBlock, ParallelCoordinatesChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

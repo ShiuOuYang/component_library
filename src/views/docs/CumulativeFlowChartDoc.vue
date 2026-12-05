@@ -26,37 +26,42 @@
       </section>
 
       <section id="ecn" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">起算階段：交期從哪裡開始算</h2>
-        <p class="text-sm text-content-secondary mb-4">
-          工程變更（ECN）每週統計一次。從「申請」開始算，交期包含排隊等審核的時間；從「執行」開始算，就只看工程部門實際處理的時間。
-          三個階段以上時預設跳過第一個（待辦 / 申請），用 <code>start-stage</code> 指定。
-        </p>
-        <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="起算階段">
-          <ChptButton v-for="s in ['申請', '審核', '執行']" :key="s" size="sm" :color="ecnStart === s ? 'primary' : 'secondary'" :is-outline="ecnStart !== s" :aria-pressed="ecnStart === s" @click="ecnStart = s">
-            從「{{ s }}」起算
-          </ChptButton>
-        </div>
-        <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <CumulativeFlowChart :data="ecn" :stages="ecnStages" :start-stage="ecnStart" title="ECN 累積流量（件，每週）" :height="280" :auto-resize="true" />
-        </div>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">起算階段：交期從哪裡開始算</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            工程變更（ECN）每週統計一次。從「申請」開始算，交期包含排隊等審核的時間；從「執行」開始算，就只看工程部門實際處理的時間。
+            三個階段以上時預設跳過第一個（待辦 / 申請），用 <code>start-stage</code> 指定。
+          </p>
+          <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="起算階段">
+            <ChptButton v-for="s in ['申請', '審核', '執行']" :key="s" size="sm" :color="ecnStart === s ? 'primary' : 'secondary'" :is-outline="ecnStart !== s" :aria-pressed="ecnStart === s" @click="ecnStart = s">
+              從「{{ s }}」起算
+            </ChptButton>
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <CumulativeFlowChart :data="ecn" :stages="ecnStages" :start-stage="ecnStart" title="ECN 累積流量（件，每週）" :height="280" :auto-resize="true" />
+          </div>
+        </DocLazy>
       </section>
 
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
-        <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
-        <ApiTable of="CumulativeFlowChart" title="Props" :rows="cfProps" />
-        <ApiTable of="CumulativeFlowChart" title="Events" :rows="cfEvents" />
-        <ApiTable of="CumulativeFlowChart" title="方法（ref）" :rows="cfMethods" />
-        <ApiTable of="-" title="資料格式與計算函式" :rows="cfFns" />
-        <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>利特爾法則假設流程大致穩定（進出平衡）；WIP 一直在變大時，估出來的交期會偏短，
-          這時候看圖上的水平距離（摘要下方的「圖上量到的平均交期」）比較準。
-        </p>
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
+          <ApiTable of="CumulativeFlowChart" title="Props" :rows="cfProps" />
+          <ApiTable of="CumulativeFlowChart" title="Events" :rows="cfEvents" />
+          <ApiTable of="CumulativeFlowChart" title="方法（ref）" :rows="cfMethods" />
+          <ApiTable of="-" title="資料格式與計算函式" :rows="cfFns" />
+          <p class="text-sm text-content-secondary mt-4">
+            <strong>注意：</strong>利特爾法則假設流程大致穩定（進出平衡）；WIP 一直在變大時，估出來的交期會偏短，
+            這時候看圖上的水平距離（摘要下方的「圖上量到的平均交期」）比較準。
+          </p>
+        </DocLazy>
       </section>
     </div>
   </div>
 </template>
 
 <script setup>
+import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptButton, ChptCodeBlock, CumulativeFlowChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'

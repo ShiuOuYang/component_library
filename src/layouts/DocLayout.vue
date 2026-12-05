@@ -247,6 +247,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChptCommandPalette, ChptIcon, ChptToast, formatHotkey, useDarkMode } from '@/components/library';
+import { revealAndScroll } from '@/views/docs/components/docLazy.js';
 
 // 版本與更新日期在建置時帶入（vite.config.js 的 define）；版本號還沒啟用（0.0.0）時顯示「未發布」
 const docsVersion = __DOCS_VERSION__ === '0.0.0' ? '未發布' : `v${__DOCS_VERSION__}`;
@@ -325,9 +326,8 @@ function toggleGroup(to) {
 function jump(item, id) {
   activeAnchor.value = id;
   closeDrawer();
-  const go = () => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  // 段落是捲到附近才渲染的：先渲染目標以上的段落，版面定案後再捲
+  const go = () => void revealAndScroll(id);
   if (route.path === item.to) {
     go();
   } else {
@@ -854,10 +854,9 @@ watch(
     if (!id) return;
     let tries = 0;
     const scroll = () => {
-      const el = document.getElementById(id);
-      if (el) {
+      if (document.getElementById(id)) {
         activeAnchor.value = id;
-        el.scrollIntoView({ block: 'start' });
+        void revealAndScroll(id, { block: 'start' });
       } else if (++tries < 20) setTimeout(scroll, 50);
     };
     void nextTick(scroll);
