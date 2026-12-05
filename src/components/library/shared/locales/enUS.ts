@@ -691,6 +691,7 @@ export const enUS: ChptLocale = {
   pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
+  toolbar: { label: 'Toolbar', more: 'More' },
   popconfirm: { message: 'Are you sure?' },
   progress: { label: 'Progress' },
   qrcode: {
