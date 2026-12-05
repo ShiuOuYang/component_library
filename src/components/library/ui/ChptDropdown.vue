@@ -1,7 +1,8 @@
 <template>
   <div ref="root" class="relative inline-block text-left">
-    <!-- 觸發元素：預設是一顆按鈕，也可用 #trigger 插槽自訂（插槽會拿到 toggle 與 aria 屬性） -->
-    <slot name="trigger" :open="isOpen" :toggle="toggle" :attrs="triggerAttrs">
+    <!-- 觸發元素：預設是一顆按鈕，也可用 #trigger 插槽自訂
+         （插槽會拿到 toggle、aria 屬性與 onKeydown；綁上 onKeydown 才有 ↓ / ↑ / Enter / Space 開啟並聚焦項目） -->
+    <slot name="trigger" :open="isOpen" :toggle="toggle" :attrs="triggerAttrs" :on-keydown="onTriggerKeydown">
       <button
         ref="triggerButton"
         type="button"
