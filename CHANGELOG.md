@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptRelativeTime 相對時間**：「3 分鐘前」「2 小時後」「昨天」，會自己更新——全頁共用一個 30 秒的時鐘（`useNow`），分頁在背景時暫停。
+  輸出 `<time datetime>`、滑過顯示完整日期時間；超過 `maxRelative`（預設 7 天）改顯示日期；「天」以日曆日計算。
+  文字由 `Intl.RelativeTimeFormat` 依語系產生，語系新增 `relativeTime`。另匯出 `formatRelativeTime`、`relativeTimeParts`、`formatAbsoluteTime`、`useNow`。
 - **ChptAvatarGroup 頭像群組**：負責人、簽核人、線上成員的頭像疊在一起顯示；超過 `max` 時最後一格變成「+N」，點開列出其餘的人，
   滑過頭像顯示姓名。外層 `role="group"` 以 `label` 命名，「+N」按鈕的名稱以畫面文字開頭（「+4 還有 4 人」）。
   `size` / `shape` / `spacing`（tight / normal / none）。語系新增 `avatarGroup`。
