@@ -86,6 +86,10 @@
                 <ChptSelect v-model="selParts" label="料號（遠端搜尋）" :options="partOptions" :loading="partLoading" remote multiple placeholder="輸入料號查詢" full-width @search="searchParts" />
                 <p class="text-xs text-content-secondary mt-2">模擬 400ms 的查詢；選過的料號在結果換掉後仍顯示原本的名稱。</p>
               </div>
+              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-virtual">
+                <ChptSelect v-model="selMany" label="料號（5,000 筆，虛擬捲動）" :options="manyParts" filterable clearable virtual placeholder="捲動或輸入搜尋" full-width />
+                <p class="text-xs text-content-secondary mt-2">清單只渲染看得到的約 20 列；End 跳到最後一筆、搜尋都照常。值：<span class="font-mono">{{ selMany || '(未選擇)' }}</span></p>
+              </div>
             </div>
             <ChptCodeBlock :code="selectSample" />
             <ApiTable of="ChptSelect" title="Props" :rows="selectProps" />
@@ -93,7 +97,8 @@
             <ApiTable of="ChptSelect" title="Slots" :rows="selectSlots" />
             <ApiTable of="ChptSelect" title="方法（ref）" :rows="selectMethods" />
             <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字（原生模式）。
-              選項很多（上千筆）時請用 remote 只回傳符合的部分，清單不做虛擬捲動。</p>
+              選項上千筆時加 <code>virtual</code>，清單只渲染看得到的列；每列固定高度（<code>itemHeight</code>），option 插槽的內容要放得進去。
+              選項多到不適合一次給（上萬筆、要查資料庫）時仍建議用 remote 只回傳符合的部分。</p>
           </DocLazy>
         </section>
 
@@ -443,6 +448,8 @@ const PARTS = Array.from({ length: 300 }, (_, i) => ({ value: `P-${String(i + 1)
 const partOptions = ref(PARTS.slice(0, 8))
 const partLoading = ref(false)
 const selParts = ref([])
+const selMany = ref('')
+const manyParts = Array.from({ length: 5000 }, (_, i) => ({ value: `P-${String(i + 1).padStart(5, '0')}`, label: `P-${String(i + 1).padStart(5, '0')} 電阻 ${(i % 97) + 1}kΩ` }))
 let partTimer = null
 function searchParts(q) {
   partLoading.value = true
@@ -630,7 +637,10 @@ const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="�
 <ChptSelect v-model="plants" :options="plantOptions" multiple clearable :max-tag-count="2" />
 
 <!-- 遠端搜尋：自己查，換掉 options -->
-<ChptSelect v-model="parts" :options="results" :loading="loading" remote multiple @search="query" />`
+<ChptSelect v-model="parts" :options="results" :loading="loading" remote multiple @search="query" />
+
+<!-- 上千筆選項：虛擬捲動，只渲染看得到的列 -->
+<ChptSelect v-model="part" :options="allParts" filterable virtual />`
 const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" aria-label="優先順序" />`
 const switchSample = `<ChptSwitch v-model="on" label="啟用通知" color="success" />`
 const dateSample = `<ChptDatePicker v-model="d" label="單日" />
@@ -704,6 +714,8 @@ const selectProps = [
   { name: 'maxCount', type: 'number', def: '0', desc: '多選時最多可選幾個；0 表示不限' },
   { name: 'groupKey', type: 'string', def: "'group'", desc: '物件選項的分組欄位' },
   { name: 'emptyText / noMatchText', type: 'string', def: '語系', desc: '沒有選項／搜尋沒有結果時的文字' },
+  { name: 'virtual', type: 'boolean', def: 'false', desc: '虛擬捲動：清單只渲染看得到的列，適合上千筆選項（自訂模式才有作用）' },
+  { name: 'itemHeight', type: 'number', def: '0', desc: '虛擬捲動時每列高度（px）；0 = 自動（有 description 時 48，否則 32）' },
   { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
   { name: 'disabled', type: 'boolean', def: 'false', desc: '禁用' },
