@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptPasswordStrength 密碼強度**：放在密碼欄位下方，邊打邊顯示四格強度條與等級（太弱／弱／普通／強／很強）、規則清單（✓／✗）
+  與提醒（常見密碼、連續字元 1234／qwer、重複字元 aaa）。可設 `minLength`、`requirements`（小寫／大寫／數字／符號）、
+  自訂 `rules`（例如不可包含帳號）、`blocklist`（公司名稱等禁用字）、`minScore`；`v-model:valid` 直接控制送出按鈕。
+  強度只在等級改變時以 aria-live 播報一次；規則另有「已符合／未符合」文字。評估邏輯另匯出純函式 `passwordStrength(value, options)`。
 - **ChptRelativeTime 相對時間**：「3 分鐘前」「2 小時後」「昨天」，會自己更新——全頁共用一個 30 秒的時鐘（`useNow`），分頁在背景時暫停。
   輸出 `<time datetime>`、滑過顯示完整日期時間；超過 `maxRelative`（預設 7 天）改顯示日期；「天」以日曆日計算。
   文字由 `Intl.RelativeTimeFormat` 依語系產生，語系新增 `relativeTime`。另匯出 `formatRelativeTime`、`relativeTimeParts`、`formatAbsoluteTime`、`useNow`。
@@ -738,6 +742,8 @@
 
 ### 變更
 
+- **ChptInput**：`inputAttrs` 裡的 `aria-describedby` 會和內部的值（錯誤訊息、字數）合併，不再被蓋掉；
+  可用來讓密碼欄位指向 ChptPasswordStrength。
 - **快捷鍵比對（`parseHotkey` / `matchHotkey`，ChptCommandPalette 也受惠）**：支援別名（esc、up、space、del、plus、pgup…）與 `'mod++'`；
   要按 Shift 才打得出的符號（`?`）不必寫 shift；按鍵不是英文字母時（俄文等非拉丁鍵盤、Mac ⌥ 組合、Shift+數字）改以實體按鍵位置比對。
   原本比對得到的快捷鍵行為不變。

@@ -717,6 +717,19 @@ export interface ChptLocale {
   pinInput: { cell: (index: number, total: number) => string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
+  /** 密碼強度 */
+  passwordStrength: {
+    title: string
+    /** 強度 0–4 的名稱 */
+    levels: [string, string, string, string, string]
+    /** 「密碼強度：普通」 */
+    summary: (level: string) => string
+    rulesTitle: string
+    met: string
+    unmet: string
+    rules: { length: (n: number) => string; lower: string; upper: string; digit: string; symbol: string }
+    warnings: { common: string; sequence: string; repeat: string; short: string }
+  }
   /** 相對時間：45 秒內顯示的文字 */
   relativeTime: { justNow: string }
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
@@ -2572,6 +2585,16 @@ export const zhTW: ChptLocale = {
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
+  passwordStrength: {
+    title: '密碼強度',
+    levels: ['太弱', '弱', '普通', '強', '很強'],
+    summary: (level) => `密碼強度：${level}`,
+    rulesTitle: '密碼需要包含',
+    met: '已符合',
+    unmet: '未符合',
+    rules: { length: (n) => `至少 ${n} 個字元`, lower: '小寫英文字母', upper: '大寫英文字母', digit: '數字', symbol: '符號（例如 ! @ #）' },
+    warnings: { common: '這是常見密碼，很容易被猜到', sequence: '避免連續字元（例如 1234、abcd、qwer）', repeat: '避免重複字元（例如 aaa）', short: '再長一點會更安全' },
+  },
   relativeTime: { justNow: '剛剛' },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
