@@ -448,6 +448,7 @@ const navSections = [
           { label: '角落通知', code: 'useNotification', id: 'use-notification' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '載入指示器', code: 'ChptSpinner', id: 'chpt-spinner' },
+          { label: '區塊載入遮罩', code: 'ChptLoading', id: 'chpt-loading' },
           { label: '空狀態', code: 'ChptEmpty', id: 'chpt-empty' },
           { label: '骨架屏', code: 'ChptSkeleton', id: 'chpt-skeleton' },
           { label: '結果頁', code: 'ChptResult', id: 'chpt-result' },

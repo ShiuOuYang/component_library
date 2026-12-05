@@ -68,6 +68,10 @@ export {
   ChptExcelEditor, ChptExcelExporter, ChptExcelUploader,
 } from './excel/index.js'
 
+// 區塊載入遮罩：元件與指令
+export { ChptLoading, vLoading } from './ui/index.js'
+export type { LoadingBinding, LoadingOptions } from './ui/index.js'
+
 // ===== shared =====
 export { useToast } from './shared/useToast'
 export type { ChptToastItem } from './shared/useToast'
