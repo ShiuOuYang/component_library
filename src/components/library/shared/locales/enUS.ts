@@ -708,6 +708,7 @@ export const enUS: ChptLocale = {
     serverError: 'Server error',
   },
   splitter: { label: 'Resize panels' },
+  slider: { rangeStart: 'Minimum', rangeEnd: 'Maximum', rangeSep: ' – ' },
   statistic: {
     up: (d) => `up ${d}`,
     down: (d) => `down ${d}`,
@@ -718,7 +719,9 @@ export const enUS: ChptLocale = {
   steps: { done: 'Completed', process: 'In progress', pending: 'Not started', error: 'Error' },
   table: { expand: 'Expand', row: (n) => `Row ${n}`, resize: (title) => `Resize column "${title}"`, selectRow: (label) => `Select ${label}`, summary: 'Total', columns: 'Columns', columnSettings: 'Visible columns', resetColumns: 'Reset', label: 'Data table', clearSearch: 'Clear search', searchResults: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
     editCell: (title, value) => `Edit ${title}: ${value}`, invalidNumber: 'Enter a number', invalidValue: 'Invalid value' },
-  timePicker: { now: 'Now', hour: 'Hour', minute: 'Minute', second: 'Second', choose: (label) => `Choose ${label}`, chooseTime: 'Choose time' },
+  timePicker: { now: 'Now', hour: 'Hour', minute: 'Minute', second: 'Second', choose: (label) => `Choose ${label}`, chooseTime: 'Choose time',
+    rangeStart: 'Start time', rangeEnd: 'End time', nextDay: 'next day',
+    duration: (h, m) => (h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`) },
   toast: { label: 'Notifications', close: 'Dismiss' },
   tour: {
     close: 'Close tour',

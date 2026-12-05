@@ -59,6 +59,13 @@
   Enter 或離開輸入框送出、Esc 取消並把焦點還給格子；`editor` 可選文字、數字、下拉（`editOptions`），`validate` 不通過時
   留在編輯狀態並以 `aria-describedby` 顯示訊息。值有變才送 `cell-change({ item, key, value, oldValue, column, index })`，
   表格不會自己改資料。`editTrigger: 'click'` 改成單擊開始。語系 `table` 群組新增 `editCell`、`invalidNumber`、`invalidValue`。
+- **ChptTimeRangePicker 時間區間**：班別、停機時段這類「從幾點到幾點」，v-model 是 `[開始, 結束]`。
+  兩邊各是一個完整的 ChptTimePicker；不跨日時開始與結束互相限制，`allowOvernight` 允許夜班 22:00 – 06:00 這種跨午夜區間
+  （標「隔日」、時長跨日計算）。外層以標籤命名成群組，時長以 aria-describedby 念出；放在 ChptFormItem 裡時標籤指向開始時間。
+- **ChptTimePicker `ariaLabel`**：沒有可見標籤時命名輸入框、時鐘鈕與面板。
+- **ChptSlider `range` 區間模式**：兩個把手選一段範圍（溫度上下限、價格區間），v-model 是 `[下限, 上限]`。
+  兩個原生 range 疊在同一條軌道上，各自有鍵盤操作與 aria 名稱（「標籤 最小值／最大值」）；把手不會交叉，
+  `minGap` 限制兩者至少相差多少；點軌道時移動比較近的把手。顯示值與 aria-valuetext 都套用 `formatter`。
 - **ChptSelect `virtual` 虛擬捲動**：上千筆選項時清單只渲染看得到的列（5,000 筆約渲染 14 列），每列固定高度 `itemHeight`
   （預設 32，有 description 時 48）。方向鍵、Home / End、打字跳選項、搜尋、分組、多選都照常；目前項目一定在畫面上，
   `aria-activedescendant` 指得到元素，選項帶 `aria-setsize` / `aria-posinset` 讓螢幕閱讀器知道總數與位置。

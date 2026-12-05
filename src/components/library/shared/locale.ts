@@ -733,6 +733,7 @@ export interface ChptLocale {
     serverError: string
   }
   splitter: { label: string }
+  slider: { rangeStart: string; rangeEnd: string; rangeSep: string }
   statistic: {
     up: (delta: string) => string
     down: (delta: string) => string
@@ -772,6 +773,13 @@ export interface ChptLocale {
     second: string
     choose: (label: string) => string
     chooseTime: string
+    /** 時間區間 */
+    rangeStart: string
+    rangeEnd: string
+    /** 結束早於開始（跨午夜）時的標記 */
+    nextDay: string
+    /** 區間長度，例如「9 小時 30 分」 */
+    duration: (hours: number, minutes: number) => string
   }
   toast: { label: string; close: string }
   tour: {
@@ -2565,6 +2573,7 @@ export const zhTW: ChptLocale = {
     serverError: '伺服器發生錯誤',
   },
   splitter: { label: '調整面板大小' },
+  slider: { rangeStart: '最小值', rangeEnd: '最大值', rangeSep: ' – ' },
   statistic: {
     up: (d) => `上升 ${d}`,
     down: (d) => `下降 ${d}`,
@@ -2575,7 +2584,9 @@ export const zhTW: ChptLocale = {
   steps: { done: '已完成', process: '進行中', pending: '尚未開始', error: '發生錯誤' },
   table: { expand: '展開', row: (n) => `第 ${n} 列`, resize: (title) => `調整「${title}」欄寬`, selectRow: (label) => `選取 ${label}`, summary: '合計', columns: '欄位', columnSettings: '顯示的欄位', resetColumns: '重設', label: '資料表', clearSearch: '清除搜尋', searchResults: (n) => `符合 ${n} 筆`,
     editCell: (title, value) => `編輯${title}：${value}`, invalidNumber: '請輸入數字', invalidValue: '值不正確' },
-  timePicker: { now: '現在', hour: '時', minute: '分', second: '秒', choose: (label) => `選擇${label}`, chooseTime: '選擇時間' },
+  timePicker: { now: '現在', hour: '時', minute: '分', second: '秒', choose: (label) => `選擇${label}`, chooseTime: '選擇時間',
+    rangeStart: '開始時間', rangeEnd: '結束時間', nextDay: '隔日',
+    duration: (h, m) => (h && m ? `${h} 小時 ${m} 分` : h ? `${h} 小時` : `${m} 分`) },
   toast: { label: '通知訊息', close: '關閉提示' },
   tour: {
     close: '關閉導覽',

@@ -124,6 +124,8 @@ export { default as ChptTag } from './ChptTag.vue'
 export { default as ChptTextarea } from './ChptTextarea.vue'
 export { default as ChptTimeline } from './ChptTimeline.vue'
 export { default as ChptTimePicker } from './ChptTimePicker.vue'
+export { default as ChptTimeRangePicker } from './ChptTimeRangePicker.vue'
+export type { TimeRange } from './ChptTimeRangePicker.vue'
 export { default as ChptToast } from './ChptToast.vue'
 export { default as ChptTooltip } from './ChptTooltip.vue'
 export { default as ChptTour } from './ChptTour.vue'
@@ -152,7 +154,7 @@ export type { ChptFixedTableColumn, ChptFixedTableRow } from './ChptFixedTable.v
 export type { ViewerImage } from './ChptImageViewer.vue'
 export type { MenuItem, MenuKey } from './chptMenuContext'
 export type { SegmentOption } from './ChptSegmented.vue'
-export type { SliderMark } from './ChptSlider.vue'
+export type { SliderMark, SliderValue } from './ChptSlider.vue'
 export type {
   Column as TableColumn,
   DataRow as TableRow,

@@ -16,6 +16,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
+        :aria-label="!props.label && props.ariaLabel ? props.ariaLabel : undefined"
         class="rounded-md border pr-16 font-mono tabular-nums shadow-sm transition-colors focus:outline-none focus:ring-1"
         :class="[
           sizeClass,
@@ -43,7 +44,7 @@
           ref="toggleButton"
           type="button"
           :disabled="props.disabled"
-          :aria-label="props.label ? t.timePicker.choose(props.label) : t.timePicker.chooseTime"
+          :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-controls="isOpen ? panelId : undefined"
@@ -59,7 +60,7 @@
       v-if="isOpen"
       :id="panelId"
       role="dialog"
-      :aria-label="props.label ? t.timePicker.choose(props.label) : t.timePicker.chooseTime"
+      :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
       class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown="onPanelKeydown"
     >
@@ -144,6 +145,8 @@ interface ChptTimePickerProps {
   min?: string
   max?: string
   label?: string
+  /** 沒有可見標籤時的無障礙名稱（例如區間裡的「開始時間」） */
+  ariaLabel?: string
   placeholder?: string
   clearable?: boolean
   disabled?: boolean
@@ -162,6 +165,7 @@ const props = withDefaults(defineProps<ChptTimePickerProps>(), {
   min: '',
   max: '',
   label: '',
+  ariaLabel: '',
   placeholder: '',
   clearable: true,
   disabled: false,
@@ -179,6 +183,9 @@ const { id, errorId, invalid, describedBy, required } = useFormField(() => props
 const panelId = `${useId()}-panel`
 const root = useTemplateRef<HTMLElement>('root')
 const input = useTemplateRef<HTMLInputElement>('input')
+
+/** 時鐘鈕與面板的名稱用：可見標籤優先 */
+const nameFor = computed(() => props.label || props.ariaLabel)
 
 const format = computed(() => (props.showSeconds ? 'HH:mm:ss' : 'HH:mm'))
 const pad = (n: number) => String(n).padStart(2, '0')
