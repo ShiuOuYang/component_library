@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptRelativeTime 相對時間**：「3 分鐘前」「2 小時後」「昨天」，會自己更新——全頁共用一個 30 秒的時鐘（`useNow`），分頁在背景時暫停。
+  輸出 `<time datetime>`、滑過顯示完整日期時間；超過 `maxRelative`（預設 7 天）改顯示日期；「天」以日曆日計算。
+  文字由 `Intl.RelativeTimeFormat` 依語系產生，語系新增 `relativeTime`。另匯出 `formatRelativeTime`、`relativeTimeParts`、`formatAbsoluteTime`、`useNow`。
 - **ChptKbd 快捷鍵顯示 / useHotkey 註冊快捷鍵**：`ChptKbd hotkey="mod+k"` 在 Mac 顯示 ⌘K、其他平台顯示 Ctrl+K；符號另附螢幕閱讀器念得出來的
   文字（Command + K），語系新增 `kbd`。`useHotkey(hotkey, handler, options)` 註冊快捷鍵：注音選字中不觸發、單鍵快捷鍵在輸入框裡不觸發
   （有 Ctrl / ⌘ / Alt 的組合鍵會）、可限定 `target` 與 `enabled`、卸載時自動移除；有 `description` 的會登記到 `useHotkeyList()`，

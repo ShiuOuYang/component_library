@@ -138,6 +138,44 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptRelativeTime ============ -->
+    <section id="chpt-relative-time" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRelativeTime 相對時間</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>留言、通知、日誌、「最後更新」旁邊顯示「3 分鐘前」「2 小時後」「昨天」。會自己更新（全頁共用一個 30 秒的時鐘），
+          滑過顯示完整日期時間；超過 7 天改顯示日期。文字由瀏覽器的 <code>Intl.RelativeTimeFormat</code> 依語系產生。
+        </p>
+        <div class="overflow-x-auto rounded-lg border border-stroke-light" tabindex="0" role="region" aria-label="相對時間示範">
+          <table class="w-full min-w-[32rem] text-sm">
+            <thead class="bg-surface-secondary text-left text-content-secondary">
+              <tr>
+                <th scope="col" class="px-3 py-2 font-medium">事件</th>
+                <th scope="col" class="px-3 py-2 font-medium">預設</th>
+                <th scope="col" class="px-3 py-2 font-medium">numeric="always"</th>
+                <th scope="col" class="px-3 py-2 font-medium">maxRelative=0</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stroke-light">
+              <tr v-for="e in rtEvents" :key="e.label">
+                <th scope="row" class="px-3 py-2 text-left font-normal text-content-primary">{{ e.label }}</th>
+                <td class="px-3 py-2"><ChptRelativeTime :value="e.at" /></td>
+                <td class="px-3 py-2"><ChptRelativeTime :value="e.at" numeric="always" /></td>
+                <td class="px-3 py-2"><ChptRelativeTime :value="e.at" :max-relative="0" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="rtSample" />
+        <ApiTable of="ChptRelativeTime" title="Props" :rows="rtProps" />
+        <ApiTable of="-" title="工具函式" :rows="rtFns" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>輸出 <code>&lt;time datetime="…"&gt;</code>，機器可讀；文字每 30 秒自動換，但<strong>不</strong>加 <code>aria-live</code>，
+          免得一直打斷螢幕閱讀器。分頁在背景時時鐘暫停，切回來立刻更新。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptTree ============ -->
     <section id="chpt-tree" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -780,6 +818,7 @@ import { lazyDemo } from './docLazy.js'
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
 const ChptList = lazyDemo(() => import('@/components/library/ui/ChptList.vue'))
+const ChptRelativeTime = lazyDemo(() => import('@/components/library/ui/ChptRelativeTime.vue'))
 const ChptHighlight = lazyDemo(() => import('@/components/library/ui/ChptHighlight.vue'))
 const ChptQRCode = lazyDemo(() => import('@/components/library/ui/ChptQRCode.vue'))
 const ChptDiffViewer = lazyDemo(() => import('@/components/library/ui/ChptDiffViewer.vue'))
@@ -911,6 +950,47 @@ const timelineItemRows = [
 const timelineSlots = [
   { name: 'dot', params: '{ item, index }', desc: '自訂節點' },
   { name: 'content', params: '{ item, index }', desc: '自訂內容' },
+]
+
+// ---- ChptRelativeTime ----
+const rtBase = Date.now()
+const rtDay = (offset, h, m = 0) => {
+  const d = new Date(rtBase)
+  d.setDate(d.getDate() + offset)
+  d.setHours(h, m, 0, 0)
+  return d.getTime()
+}
+const rtEvents = [
+  { label: '剛送出的留言', at: rtBase - 20_000 },
+  { label: 'AOI 異常', at: rtBase - 5 * 60_000 },
+  { label: '換線完成', at: rtBase - 3 * 3_600_000 },
+  { label: '昨天的保養', at: rtDay(-1, 8, 30) },
+  { label: '上週的 8D 報告', at: rtDay(-9, 14) },
+  { label: '下次校驗（未來）', at: rtBase + 2 * 3_600_000 },
+]
+const rtSample = `<ChptRelativeTime :value="comment.createdAt" />
+
+<!-- 一律相對時間、不顯示日期 -->
+<ChptRelativeTime :value="lastSync" :max-relative="0" />
+
+// 自己組字串（例如放進表格匯出或通知）
+import { formatRelativeTime, useNow } from '@/components/library'
+const now = useNow()   // 全頁共用的時鐘，30 秒一跳
+const text = computed(() => formatRelativeTime(row.updatedAt, { now: now.value, locale: 'zh-TW' }))`
+const rtProps = [
+  { name: 'value', type: 'Date | number | string | null', def: 'null', desc: '時間（毫秒或 ISO 字串）；無效時顯示 fallback' },
+  { name: 'now', type: 'Date | number | string | null', def: 'null', desc: '固定的「現在」（伺服器時間校正、測試）；不給時自動更新' },
+  { name: 'maxRelative', type: 'number', def: '7 天（毫秒）', desc: '相差超過這麼多改顯示日期；0 為一律相對時間' },
+  { name: 'numeric', type: "'auto' | 'always'", def: "'auto'", desc: 'auto：「昨天」「明天」；always：「1 天前」' },
+  { name: 'dateFormat', type: 'Intl.DateTimeFormatOptions', def: "{ dateStyle: 'medium' }", desc: '改顯示日期時的格式' },
+  { name: 'showTitle', type: 'boolean', def: 'true', desc: '滑過時顯示完整日期時間' },
+  { name: 'fallback', type: 'string', def: "'—'", desc: '時間無效時的文字' },
+]
+const rtFns = [
+  { name: 'formatRelativeTime(value, options?)', type: 'string', def: '—', desc: 'options：now / locale / numeric / maxRelative / justNow / dateFormat' },
+  { name: 'relativeTimeParts(value, now?)', type: '{ unit, value }', def: '—', desc: '單位（now / minute / hour / day / week / month / year）與有號數值' },
+  { name: 'formatAbsoluteTime(value, locale?, options?)', type: 'string', def: '—', desc: '完整日期時間' },
+  { name: 'useNow()', type: 'Readonly<Ref<number>>', def: '—', desc: '全頁共用的時鐘（30 秒一跳），卸載時自動退訂' },
 ]
 
 // ---- ChptTree ----
