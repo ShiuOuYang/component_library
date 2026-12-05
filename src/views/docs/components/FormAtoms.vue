@@ -423,6 +423,30 @@
         </section>
 
         <!-- ============ ChptTextarea ============ -->
+        <section id="chpt-check-card" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptCheckCard 選擇卡片</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>選項需要多一點說明時，用卡片取代一排小圓點：選方案、選產線、選報表範本、選出貨方式。
+              選項只有幾個字、或超過七、八個時，用 ChptRadio / ChptCheckbox / ChptSelect 比較省空間。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-6">
+              <ChptCheckCard v-model="checkCardPlan" label="訂閱方案" :options="checkCardPlans" :error-text="checkCardPlan ? '' : '請選擇方案'" />
+              <ChptCheckCard v-model="checkCardLines" label="要同步的產線" :options="checkCardLineOptions" multiple :max="2" size="sm" min-width="11rem" />
+              <p class="text-sm text-content-secondary">目前值：<span class="font-mono">{{ JSON.stringify([checkCardPlan, checkCardLines]) }}</span></p>
+            </div>
+            <ChptCodeBlock :code="checkCardSample" />
+            <ApiTable of="ChptCheckCard" title="Props" :rows="checkCardProps" />
+            <ApiTable of="-" title="CheckCardOption" :rows="checkCardOptionRows" />
+            <ApiTable of="ChptCheckCard" title="Events" :rows="checkCardEvents" />
+            <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>每張卡片裡是真正的 radio（單選）或 checkbox（多選），
+              所以單選用方向鍵切換、多選用 Tab + 空白鍵，表單送出與螢幕閱讀器行為都是瀏覽器原生的。名稱是卡片標題，
+              標籤（例如「推薦」）與說明以 <code>aria-describedby</code> 補充；外層是 <code>fieldset</code> + <code>legend</code>，
+              放在 ChptFormItem 裡、沒給 <code>label</code> 時改以 FormItem 的標籤命名。<code>max</code> 選滿時其他卡片暫時停用，
+              「最多選 N 項，已選 M 項」連到群組說明。焦點框畫在整張卡片外圍。</p>
+          </DocLazy>
+        </section>
+
         <section id="chpt-textarea" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
             <h2 class="text-2xl font-bold text-content-primary mb-1">ChptTextarea 多行文字</h2>
@@ -465,6 +489,7 @@ const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEdit
 const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
 const ChptSlider = lazyDemo(() => import('@/components/library/ui/ChptSlider.vue'))
 const ChptCheckbox = lazyDemo(() => import('@/components/library/ui/ChptCheckbox.vue'))
+const ChptCheckCard = lazyDemo(() => import('@/components/library/ui/ChptCheckCard.vue'))
 
 const comps = [
   { id: 'chpt-input', label: 'ChptInput' },
@@ -479,6 +504,7 @@ const comps = [
   { id: 'chpt-slider', label: 'ChptSlider' },
   { id: 'chpt-segmented', label: 'ChptSegmented' },
   { id: 'chpt-checkbox', label: 'ChptCheckbox' },
+  { id: 'chpt-check-card', label: 'ChptCheckCard' },
   { id: 'chpt-textarea', label: 'ChptTextarea' },
 ]
 
@@ -968,5 +994,54 @@ const dateProps = [
 const dateEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '日期變更' },
   { name: 'clear', params: '—', desc: '清除' },
+]
+// ---- ChptCheckCard ----
+const checkCardPlan = ref('pro')
+const checkCardLines = ref(['smt1'])
+const checkCardPlans = [
+  { value: 'std', title: '標準', description: '單一廠區、每日結算報表', icon: 'factory' },
+  { value: 'pro', title: '進階', description: '即時看板、警報推播與 OEE 分析', icon: 'monitoring', tag: '推薦' },
+  { value: 'ent', title: '企業', description: '多廠區整合、SSO 與稽核紀錄', icon: 'domain' },
+  { value: 'legacy', title: '舊版方案', description: '已停止新申請', icon: 'history', disabled: true },
+]
+const checkCardLineOptions = [
+  { value: 'smt1', title: 'SMT-01', description: '貼片一線' },
+  { value: 'smt2', title: 'SMT-02', description: '貼片二線' },
+  { value: 'dip1', title: 'DIP-01', description: '插件線' },
+  { value: 'asm1', title: 'ASM-01', description: '組裝線' },
+]
+const checkCardSample = `<ChptCheckCard
+  v-model="plan"
+  label="訂閱方案"
+  :options="[
+    { value: 'std', title: '標準', description: '單一廠區、每日結算報表', icon: 'factory' },
+    { value: 'pro', title: '進階', description: '即時看板與警報', icon: 'monitoring', tag: '推薦' },
+  ]"
+/>
+
+<!-- 多選、最多 2 項 -->
+<ChptCheckCard v-model="lines" label="要同步的產線" :options="lineOptions" multiple :max="2" size="sm" min-width="11rem" />`
+const checkCardProps = [
+  { name: 'modelValue', type: 'string | number | null | (string | number)[]', def: 'null', desc: '單選時是一個值；multiple 時是陣列（照選項順序）' },
+  { name: 'options', type: 'CheckCardOption[]', def: '—', desc: '選項（見下表）' },
+  { name: 'multiple', type: 'boolean', def: 'false', desc: '多選（checkbox）' },
+  { name: 'max', type: 'number', def: '0', desc: '多選上限；選滿時其他卡片暫時停用（0 不限）' },
+  { name: 'label', type: 'string', def: "''", desc: '群組標籤（legend）；沒給時用所在 ChptFormItem 的標籤' },
+  { name: 'minWidth', type: 'string', def: "'14rem'", desc: '每張卡片的最小寬度；容器夠寬時自動排成多欄' },
+  { name: 'size', type: "'sm' | 'md'", def: "'md'", desc: '卡片內距與字級' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '整組停用' },
+  { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息；每個選項 aria-invalid 並以 aria-describedby 連上' },
+]
+const checkCardOptionRows = [
+  { name: 'value', type: 'string | number', def: '—', desc: '值' },
+  { name: 'title', type: 'string', def: '—', desc: '標題（也是選項的名稱）' },
+  { name: 'description', type: 'string', def: '—', desc: '說明' },
+  { name: 'icon', type: 'string', def: '—', desc: '左側圖示（Material Symbols）' },
+  { name: 'tag', type: 'string', def: '—', desc: '標題旁的小標籤，例如「推薦」' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用這一項' },
+]
+const checkCardEvents = [
+  { name: 'update:modelValue', params: '(value)', desc: '選擇改變' },
+  { name: 'change', params: '(value)', desc: '使用者改變選擇' },
 ]
 </script>

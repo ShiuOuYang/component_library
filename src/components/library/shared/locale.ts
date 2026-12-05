@@ -300,6 +300,7 @@ export interface ChptLocale {
   /** 公告跑馬燈 */
   marquee: { label: string; pause: string }
   splitButton: { more: string }
+  checkCard: { limit: (max: number, count: number) => string }
   maskedInput: {
     format: (template: string) => string
     rejected: (kind: string) => string
@@ -2142,6 +2143,7 @@ export const zhTW: ChptLocale = {
   },
   marquee: { label: '公告', pause: '暫停公告輪播' },
   splitButton: { more: '更多動作' },
+  checkCard: { limit: (max, count) => `最多選 ${max} 項，已選 ${count} 項` },
   maskedInput: {
     format: (template) => `格式：${template}`,
     rejected: (kind) => `這裡只能輸入${kind}`,

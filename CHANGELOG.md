@@ -58,6 +58,10 @@
 - **ChptToolbar 響應式工具列**：表格上方的操作、看板頁首、編輯器工具列。寬度不夠時放不下的按鈕自動收進「更多」選單，
   手機上不擠成好幾行。照 WAI-ARIA toolbar：整排一個 Tab 停留點，← → 移動（略過停用、循環）、Home / End；「更多」也在輪替裡。
   支援 `iconOnly`（label 當名稱與提示）、`primary`、`danger`、`divided`；`overflow=false` 改成換行。語系新增 `toolbar`。
+- **ChptCheckCard 選擇卡片**：選項需要說明時用卡片取代小圓點（選方案、選產線、選報表範本）。每張卡片裡是原生 radio / checkbox，
+  單選方向鍵切換、多選 Tab + 空白鍵；名稱是標題，標籤與說明以 `aria-describedby` 補充；外層 `fieldset` + `legend`，
+  在 ChptFormItem 裡沒給 `label` 時以 FormItem 標籤命名。`multiple` 可設 `max`，選滿時其他卡片暫時停用並顯示「最多 N 項，已選 M 項」。
+  `minWidth` 自動排欄；預設插槽可放額外內容。語系新增 `checkCard.limit`。
 - **ChptSplitButton 分割按鈕**：一個主動作加一顆箭頭展開其他動作（「儲存 ▾」→ 另存新檔、存成範本）。
   兩顆都是真正的按鈕，顏色、尺寸、輪廓樣式與 ChptButton 一致；箭頭是 menu button，名稱預設「更多動作」（`menuLabel` 可改），
   選單鍵盤操作沿用 ChptDropdown。`loading` 時兩顆都暫時不能按；`menuDisabled` 只停用箭頭。語系新增 `splitButton.more`。

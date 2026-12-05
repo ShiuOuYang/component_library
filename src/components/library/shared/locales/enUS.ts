@@ -270,6 +270,7 @@ export const enUS: ChptLocale = {
   },
   marquee: { label: 'Announcements', pause: 'Pause announcements' },
   splitButton: { more: 'More actions' },
+  checkCard: { limit: (max, count) => `Choose up to ${max} (${count} selected)` },
   maskedInput: {
     format: (template) => `Format: ${template}`,
     rejected: (kind) => `Only ${kind} allowed here`,
