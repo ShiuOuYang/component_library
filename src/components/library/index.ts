@@ -58,6 +58,7 @@ export {
   ChptHighlight,
   ChptRelativeTime,
   ChptAvatarGroup,
+  ChptTagList,
   ChptRefreshControl,
   ChptAppShell,
   ChptNetworkStatus,
@@ -230,7 +231,7 @@ export type {
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, AsyncStateSource,
-  NumberRangeValue,
+  NumberRangeValue, TagListItem,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
