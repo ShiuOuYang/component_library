@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptIdleTimeout 閒置提醒 / useIdle**：閒置太久先跳出倒數對話框（role="alertdialog"，焦點在「繼續使用」，Esc 也算繼續），
+  倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
+  `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
+  不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
 - **ChptBulkActionBar 批次操作列**：表格 / 清單勾選後才出現的操作列：「已選 N 筆」、批次動作、取消選取，給 `total` 時多一個「全選 N 筆」。
   動作用 ChptToolbar 排，窄螢幕放不下時收進「更多」；`strategy` 可選視窗底部（fixed）、捲動容器底部（sticky）或一般排列。
   勾選數變動時禮貌報讀、取消時報讀「已取消選取」；Esc 取消選取（輸入框裡、選單 / 對話框已處理的 Esc 不算）；

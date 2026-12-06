@@ -694,6 +694,15 @@ export const enUS: ChptLocale = {
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   toolbar: { label: 'Toolbar', more: 'More' },
   floatButton: { label: 'Quick actions' },
+  idleTimeout: {
+    title: 'You will be signed out soon',
+    message: (time) => `You have been inactive for a while. You will be signed out in ${time}. Do you want to stay signed in?`,
+    duration: (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} ${s === 1 ? 'second' : 'seconds'}`),
+    continue: 'Stay signed in',
+    logout: 'Sign out now',
+    remaining: (time) => `Signing out in ${time}`,
+    timedOut: 'Signed out due to inactivity',
+  },
   bulkActionBar: {
     label: 'Bulk actions',
     actions: 'Actions for selected items',

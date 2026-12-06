@@ -718,6 +718,15 @@ export interface ChptLocale {
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
   floatButton: { label: string }
+  idleTimeout: {
+    title: string
+    message: (time: string) => string
+    duration: (seconds: number) => string
+    continue: string
+    logout: string
+    remaining: (time: string) => string
+    timedOut: string
+  }
   bulkActionBar: {
     label: string
     actions: string
@@ -2595,6 +2604,15 @@ export const zhTW: ChptLocale = {
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
   floatButton: { label: '快捷動作' },
+  idleTimeout: {
+    title: '即將自動登出',
+    message: (time) => `您已閒置一段時間，系統將在 ${time}後自動登出。要繼續使用嗎？`,
+    duration: (s) => (s >= 60 ? `${Math.floor(s / 60)} 分 ${String(s % 60).padStart(2, '0')} 秒` : `${s} 秒`),
+    continue: '繼續使用',
+    logout: '立即登出',
+    remaining: (time) => `剩 ${time}自動登出`,
+    timedOut: '已因閒置自動登出',
+  },
   bulkActionBar: {
     label: '批次操作',
     actions: '批次動作',
