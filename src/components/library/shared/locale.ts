@@ -711,6 +711,35 @@ export interface ChptLocale {
     restore: string
   }
   modalDock: { restore: string; close: string }
+  /** 已存檢視 */
+  savedViews: {
+    title: string
+    none: string
+    modified: string
+    save: string
+    revert: string
+    saveAs: string
+    namePlaceholder: string
+    ok: string
+    cancel: string
+    empty: string
+    default: string
+    builtin: string
+    required: string
+    duplicate: string
+    rename: (name: string) => string
+    remove: (name: string) => string
+    setDefault: (name: string) => string
+    unsetDefault: (name: string) => string
+    applied: (name: string) => string
+    reverted: (name: string) => string
+    saved: (name: string) => string
+    created: (name: string) => string
+    renamed: (name: string) => string
+    removed: (name: string) => string
+    defaultSet: (name: string) => string
+    defaultUnset: (name: string) => string
+  }
   notification: { label: string; close: (title: string) => string }
   pageSwitcher: { title: string; footerHint: string }
   /** 未儲存變更的離開提醒 */
@@ -2628,6 +2657,34 @@ export const zhTW: ChptLocale = {
     restore: '還原',
   },
   modalDock: { restore: '還原視窗', close: '關閉視窗' },
+  savedViews: {
+    title: '已存檢視',
+    none: '未選擇檢視',
+    modified: '已修改',
+    save: '儲存',
+    revert: '還原',
+    saveAs: '另存新檢視',
+    namePlaceholder: '檢視名稱',
+    ok: '確定',
+    cancel: '取消',
+    empty: '還沒有儲存任何檢視',
+    default: '預設',
+    builtin: '內建',
+    required: '請輸入名稱',
+    duplicate: '已有同名的檢視',
+    rename: (n) => `重新命名「${n}」`,
+    remove: (n) => `刪除「${n}」`,
+    setDefault: (n) => `把「${n}」設為預設`,
+    unsetDefault: (n) => `取消「${n}」的預設`,
+    applied: (n) => `已套用「${n}」`,
+    reverted: (n) => `已還原為「${n}」`,
+    saved: (n) => `已儲存「${n}」`,
+    created: (n) => `已新增檢視「${n}」`,
+    renamed: (n) => `已重新命名為「${n}」`,
+    removed: (n) => `已刪除「${n}」`,
+    defaultSet: (n) => `「${n}」已設為預設`,
+    defaultUnset: (n) => `已取消「${n}」的預設`,
+  },
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
   unsavedChanges: { title: '尚有未儲存的變更', message: '離開後，這次的修改不會保留。確定要離開嗎？', leave: '離開', stay: '留下' },

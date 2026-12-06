@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptSavedViews 已存檢視 / useSavedViews**：把目前的篩選 / 排序 / 欄位設定存成有名字的檢視，一鍵套用（`apply` 事件交給父層套回）。
+  狀態與檢視不同時顯示「已修改」並可儲存覆寫或還原；另存新檢視、重新命名（檢查空白與重名）、刪除、設為預設（載入時自動套用）。
+  `builtin` 檢視不能改名、刪除、覆寫。操作結果禮貌報讀，刪除後焦點移到下一列。
+  `useSavedViews(key, builtin)` 存在 localStorage（內建檢視以程式為準），要存到後端就接 `create` / `update` / `remove`。
 - **useUnsavedChanges 未儲存離開提醒**：追蹤表單資料與上次儲存時的快照（深比較，改回原值就不算變更）。
   有變更時關閉 / 重新整理分頁跳瀏覽器提醒（beforeunload）；換頁時用 useConfirm 問「離開 / 留下」（焦點在留下），
   沒掛 ChptConfirmHost 時退回 `window.confirm`；同路徑只改 query / hash 不攔、多個表單同時有變更只問一次。

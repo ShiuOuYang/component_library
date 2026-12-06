@@ -252,6 +252,37 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptSavedViews ============ -->
+    <section id="chpt-saved-views" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSavedViews 已存檢視</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>同一張清單每天用固定幾組篩選（「SMT 異常工單」「本週待出貨」）。把目前的篩選 / 排序 / 欄位存成有名字的檢視，
+          下次一鍵套用；改了條件會顯示「已修改」，可以儲存覆寫或還原。星號設為預設，進頁面時自動套用。
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4 space-y-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <ChptSavedViews v-model="viewActive" v-model:views="viewList" :state="viewFilters" @apply="applyView" />
+          </div>
+          <div class="flex flex-wrap items-center gap-4 border-t border-stroke-light pt-4">
+            <ChptSegmented v-model="viewFilters.line" :options="viewLineOptions" size="xs" aria-label="線別" />
+            <ChptSwitch v-model="viewFilters.abnormal" label="只看異常" />
+          </div>
+          <ul class="divide-y divide-stroke-light rounded-md border border-stroke-light bg-surface-primary text-sm" data-saved-views-demo>
+            <li v-for="o in viewOrders" :key="o.no" class="flex items-center justify-between px-3 py-2">
+              <span class="font-mono text-content-primary">{{ o.no }}</span>
+              <span class="text-content-secondary">{{ o.line }}</span>
+              <ChptTag :label="o.abnormal ? '異常' : '正常'" :color="o.abnormal ? 'danger' : 'success'" size="xs" />
+            </li>
+            <li v-if="!viewOrders.length" class="px-3 py-4 text-center text-content-secondary">沒有符合的工單</li>
+          </ul>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="savedViewsSample" />
+        <ApiTable of="ChptSavedViews" title="Props / Events" :rows="savedViewsProps" />
+        <ApiTable of="-" title="SavedView 與 useSavedViews" :rows="savedViewsTypes" />
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptKbd / useHotkey ============ -->
     <section id="chpt-kbd" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1072,6 +1103,7 @@ import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
+import { ChptSavedViews, useSavedViews } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 // ---- ChptSplitButton ----
@@ -1261,6 +1293,61 @@ const bulkEvents = [
 const bulkSlots = [
   { name: 'summary', params: '{ count, total }', desc: '取代「已選 N 筆」文字（例如「已選 3 張工單」）' },
   { name: 'default', params: '—', desc: '放在動作後面的自訂內容' },
+]
+
+// ---- ChptSavedViews ----
+const viewLineOptions = [
+  { label: '全部', value: 'all' },
+  { label: 'SMT', value: 'SMT' },
+  { label: 'DIP', value: 'DIP' },
+  { label: '組裝', value: 'ASSY' },
+]
+const viewFilters = ref({ line: 'all', abnormal: false })
+const { views: viewList, active: viewActive } = useSavedViews('docs-saved-views', [
+  { id: 'all', name: '全部工單', state: { line: 'all', abnormal: false } },
+  { id: 'smt-ng', name: 'SMT 異常', state: { line: 'SMT', abnormal: true } },
+])
+function applyView(state) {
+  viewFilters.value = { ...viewFilters.value, ...state }
+}
+const viewSource = [
+  { no: 'WO-2601', line: 'SMT', abnormal: false },
+  { no: 'WO-2602', line: 'SMT', abnormal: true },
+  { no: 'WO-2603', line: 'DIP', abnormal: false },
+  { no: 'WO-2604', line: 'ASSY', abnormal: true },
+  { no: 'WO-2605', line: 'SMT', abnormal: true },
+  { no: 'WO-2606', line: 'DIP', abnormal: true },
+]
+const viewOrders = computed(() =>
+  viewSource.filter((o) => (viewFilters.value.line === 'all' || o.line === viewFilters.value.line) && (!viewFilters.value.abnormal || o.abnormal)),
+)
+const savedViewsSample = `const filters = ref({ line: 'all', abnormal: false })
+// 存在瀏覽器；要存到後端就自己管 views，接 create / update / remove 事件
+const { views, active } = useSavedViews('wo-list-views', [
+  { id: 'all', name: '全部工單', state: { line: 'all', abnormal: false } },
+])
+
+<ChptSavedViews
+  v-model="active"
+  v-model:views="views"
+  :state="filters"
+  @apply="(state) => (filters = { ...filters, ...state })"
+/>`
+const savedViewsProps = [
+  { name: 'modelValue', type: 'string | null', def: 'null', desc: '目前套用的檢視 id（v-model）' },
+  { name: 'views', type: 'SavedView[]', def: '[]', desc: '檢視清單（v-model:views）' },
+  { name: 'state', type: 'unknown', def: '—', desc: '目前的狀態；與檢視存的不同時顯示「已修改」，另存時存這個（深拷貝）' },
+  { name: 'applyOnMount', type: 'boolean', def: 'true', desc: '載入時套用檢視：有目前檢視（例如從 useSavedViews 還原）就套用它，否則套用預設檢視。篩選另外同步在網址時設 false' },
+  { name: 'placement / width', type: 'string', def: "'bottom-start' / 'min(20rem, …)'", desc: '面板位置與寬度' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+  { name: 'apply', type: 'event (state, view)', def: '—', desc: '要把狀態套回畫面（選檢視、還原、載入預設）' },
+  { name: 'create / update / remove', type: 'event (view)', def: '—', desc: '另存、覆寫或改名、刪除後送出（存到後端時用）' },
+]
+const savedViewsTypes = [
+  { name: 'SavedView.id / name / state', type: 'string / string / S', def: '—', desc: '檢視的識別、名稱與存下的狀態' },
+  { name: 'SavedView.isDefault', type: 'boolean', def: 'false', desc: '預設檢視（只會有一個）' },
+  { name: 'SavedView.builtin', type: 'boolean', def: 'false', desc: '內建檢視：不能改名、刪除、覆寫，只能另存' },
+  { name: 'useSavedViews(key, builtin?)', type: '→ { views, active }', def: '—', desc: '存在 localStorage；內建檢視以程式為準、使用者檢視與預設會記住' },
 ]
 
 // ---- ChptKbd / useHotkey ----
