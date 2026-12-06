@@ -56,6 +56,7 @@ export {
   ChptHighlight,
   ChptRelativeTime,
   ChptAvatarGroup,
+  ChptAppShell,
   ChptNetworkStatus,
   ChptFloatButton,
   ChptPasswordStrength,
