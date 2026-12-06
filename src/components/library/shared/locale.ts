@@ -754,6 +754,7 @@ export interface ChptLocale {
   print: { pageNumber: (page: string, total: string) => string }
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
+  saveStatus: { pending: string; saving: string; saved: string; sep: string; error: string; errorWith: (message: string) => string; retry: string; offline: string }
   toolbar: { label: string; more: string }
   exportMenu: {
     button: string
@@ -2755,6 +2756,16 @@ export const zhTW: ChptLocale = {
     stillOffline: '仍然無法連線',
   },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
+  saveStatus: {
+    pending: '尚未儲存',
+    saving: '儲存中…',
+    saved: '已儲存',
+    sep: ' · ',
+    error: '儲存失敗',
+    errorWith: (message) => `儲存失敗：${message}`,
+    retry: '重試',
+    offline: '離線中，恢復連線後自動儲存',
+  },
   toolbar: { label: '工具列', more: '更多' },
   exportMenu: {
     button: '匯出',

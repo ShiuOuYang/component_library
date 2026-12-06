@@ -65,6 +65,7 @@ export {
   ChptSavedViews,
   ChptPasswordStrength,
   ChptAsyncState,
+  ChptSaveStatus,
   ChptIdleTimeout,
   ChptNotificationBell,
   ChptBulkActionBar,
@@ -130,6 +131,8 @@ export type { UseSavedViewsReturn } from './shared/useSavedViews'
 export type { SavedView } from './ui/ChptSavedViews.vue'
 export { useUnsavedChanges } from './shared/useUnsavedChanges'
 export type { UseUnsavedChangesOptions, UseUnsavedChangesReturn } from './shared/useUnsavedChanges'
+export { useAutosave } from './shared/useAutosave'
+export type { UseAutosaveOptions, UseAutosaveReturn, AutosaveStatus, SaveStatusSource } from './shared/useAutosave'
 export { passwordStrength } from './shared/passwordStrength'
 export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
 export { exportCsv, exportXlsx, exportCsvBlob, exportXlsxBlob, toExportMatrix } from './shared/exportData'
