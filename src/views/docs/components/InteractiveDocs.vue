@@ -189,6 +189,69 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptBulkActionBar ============ -->
+    <section id="chpt-bulk-action-bar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBulkActionBar 批次操作列</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>表格或清單勾選了資料後才出現的操作列：「已選 N 筆」、批次動作（匯出、指派、刪除…）、取消選取。
+          動作用響應式工具列排，手機上放不下時自動收進「更多」。勾選前畫面保持乾淨，勾了之後動作就在手邊。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBulkActionBar } from '@/components/library'</code>
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="text-sm text-content-secondary">容器寬度</span>
+          <ChptSegmented v-model="bulkWidth" size="xs" aria-label="批次操作示範容器寬度" :options="[{ label: '100%', value: '100%' }, { label: '60%', value: '60%' }, { label: '360px', value: '360px' }]" />
+        </div>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="max-w-full transition-[width] duration-300" :style="{ width: bulkWidth }">
+            <div class="max-h-96 overflow-auto rounded-md border border-stroke-light bg-surface-primary" v-scroll-region="'工單清單'">
+              <ChptTable
+                v-model:selected-keys="bulkKeys"
+                :columns="bulkColumns"
+                :data="bulkRows"
+                :default-page-size="8"
+                :selection-summary="false"
+                pagination-label="批次操作示範分頁"
+                pagination-position="bottom"
+                aria-label="工單清單"
+                selectable
+              />
+              <!-- sticky 要是捲動容器的直接子元素，外面再包一層就黏不住 -->
+              <ChptBulkActionBar
+                class="mx-2 mb-2"
+                :count="bulkKeys.length"
+                :total="bulkRows.length"
+                :actions="bulkActions"
+                strategy="sticky"
+                @action="onBulkAction"
+                @clear="bulkKeys = []"
+                @select-all="bulkKeys = bulkRows.map((r) => r.id)"
+              />
+            </div>
+          </div>
+          <p class="mt-3 text-sm text-content-secondary">最後執行：<span class="font-mono">{{ bulkLast || '—' }}</span></p>
+        </div>
+
+        <div class="mt-4">
+          <ChptCodeBlock :code="bulkSample" />
+        </div>
+
+        <ApiTable of="ChptBulkActionBar" title="Props" :rows="bulkProps" />
+        <ApiTable of="ChptBulkActionBar" title="Events" :rows="bulkEvents" />
+        <ApiTable of="-" title="Slots" :rows="bulkSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>操作列是有名稱的群組（預設「批次操作」），動作照工具列的鍵盤操作（← → 移動、Home / End）。
+          勾選數變動時禮貌報讀「已選 N 筆」，取消時報讀「已取消選取」；報讀區不跟著操作列消失，所以最後一句也讀得到。
+          Esc 取消選取：輸入框裡打字、選單或對話框已處理掉的 Esc 不算。焦點在操作列上時列消失（例如按了 ×），
+          焦點回到進來之前的位置（通常是表格的勾選框），不會掉到頁面最上方。搭配 ChptTable 時設 <code>:selection-summary="false"</code>，
+          避免表格上方的摘要重複顯示與報讀。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptKbd / useHotkey ============ -->
     <section id="chpt-kbd" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1005,7 +1068,8 @@
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import { computed, ref, useTemplateRef } from 'vue'
-import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
+import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -1112,6 +1176,7 @@ const toolbarProps = [
   { name: 'label', type: 'string', def: '語系「工具列」', desc: '工具列名稱（aria-label）' },
   { name: 'size', type: "'sm' | 'md'", def: "'sm'", desc: '按鈕高度（control token）' },
   { name: 'overflow', type: 'boolean', def: 'true', desc: '放不下時收進「更多」；false 則換行' },
+  { name: 'menuSide', type: "'bottom' | 'top'", def: "'bottom'", desc: '「更多」選單往哪邊展開；工具列貼在畫面底部時用 top' },
 ]
 const toolbarItemRows = [
   { name: 'key', type: 'string | number', def: '—', desc: '識別值' },
@@ -1125,6 +1190,77 @@ const toolbarItemRows = [
 ]
 const toolbarEvents = [
   { name: 'action', params: '(item: ToolbarItem)', desc: '按了某個動作（工具列上或「更多」選單裡）' },
+]
+
+// ---- ChptBulkActionBar ----
+const bulkWidth = ref('100%')
+const bulkLast = ref('')
+const bulkColumns = [
+  { key: 'wo', title: '工單', width: 130 },
+  { key: 'product', title: '產品', width: 140 },
+  { key: 'line', title: '產線', width: 90 },
+  { key: 'qty', title: '數量', sortType: 'number', width: 90 },
+]
+const bulkProducts = ['主機板 A3', '電源模組 P2', '散熱模組 T7', '控制板 C1']
+const bulkRows = ref(
+  Array.from({ length: 20 }, (_, i) => ({
+    id: i + 1,
+    wo: `WO-2612-${String(i + 101)}`,
+    product: bulkProducts[i % bulkProducts.length],
+    line: `L${(i % 4) + 1}`,
+    qty: 120 + ((i * 97) % 600),
+  })),
+)
+const bulkKeys = ref([])
+const bulkActions = [
+  { key: 'assign', label: '指派產線', icon: 'conveyor_belt', primary: true },
+  { key: 'label', label: '列印標籤', icon: 'print' },
+  { key: 'export', label: '匯出', icon: 'download' },
+  { key: 'hold', label: '暫停', icon: 'pause_circle' },
+  { key: 'delete', label: '刪除', icon: 'delete', danger: true, divided: true },
+]
+function onBulkAction(item) {
+  const n = bulkKeys.value.length
+  if (item.key === 'delete') {
+    const picked = new Set(bulkKeys.value)
+    bulkRows.value = bulkRows.value.filter((r) => !picked.has(r.id))
+    bulkKeys.value = []
+  }
+  bulkLast.value = `${item.label}（${n} 筆）`
+}
+const bulkSample = `<ChptTable v-model:selected-keys="keys" :columns="columns" :data="rows" selectable :selection-summary="false" />
+
+<ChptBulkActionBar
+  :count="keys.length"
+  :total="rows.length"
+  :actions="[
+    { key: 'assign', label: '指派產線', icon: 'conveyor_belt', primary: true },
+    { key: 'export', label: '匯出', icon: 'download' },
+    { key: 'delete', label: '刪除', icon: 'delete', danger: true, divided: true },
+  ]"
+  @action="(item) => run(item.key, keys)"
+  @clear="keys = []"
+  @select-all="keys = rows.map((r) => r.id)"
+/>
+<!-- 預設 strategy="fixed"：貼在視窗底部置中；放在捲動容器裡用 sticky（要是容器的直接子元素） -->`
+const bulkProps = [
+  { name: 'count', type: 'number', def: '—', desc: '已勾選筆數；0 時隱藏' },
+  { name: 'total', type: 'number', def: '—', desc: '全部筆數；有給且 count 小於它時顯示「全選 N 筆」' },
+  { name: 'actions', type: 'ToolbarItem[]', def: '[]', desc: '批次動作（格式同響應式工具列）；放不下時收進「更多」' },
+  { name: 'label', type: 'string', def: '語系「批次操作」', desc: '操作列名稱（aria-label）' },
+  { name: 'strategy', type: "'fixed' | 'sticky' | 'static'", def: "'fixed'", desc: 'fixed 視窗底部置中；sticky 捲動容器底部（須為容器的直接子元素）；static 一般排列' },
+  { name: 'size', type: "'sm' | 'md'", def: "'sm'", desc: '動作按鈕高度' },
+  { name: 'clearOnEscape', type: 'boolean', def: 'true', desc: '按 Esc 取消選取（輸入框裡不算）' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '勾選數變動時報讀；外面已有報讀時可關掉' },
+]
+const bulkEvents = [
+  { name: 'action', params: '(item: ToolbarItem)', desc: '按了某個批次動作' },
+  { name: 'clear', params: '()', desc: '取消選取（按 × 或 Esc）；父層清空勾選' },
+  { name: 'select-all', params: '()', desc: '按了「全選 N 筆」' },
+]
+const bulkSlots = [
+  { name: 'summary', params: '{ count, total }', desc: '取代「已選 N 筆」文字（例如「已選 3 張工單」）' },
+  { name: 'default', params: '—', desc: '放在動作後面的自訂內容' },
 ]
 
 // ---- ChptKbd / useHotkey ----

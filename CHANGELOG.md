@@ -59,6 +59,12 @@
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
   不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
+- **ChptBulkActionBar 批次操作列**：表格 / 清單勾選後才出現的操作列：「已選 N 筆」、批次動作、取消選取，給 `total` 時多一個「全選 N 筆」。
+  動作用 ChptToolbar 排，窄螢幕放不下時收進「更多」；`strategy` 可選視窗底部（fixed）、捲動容器底部（sticky）或一般排列。
+  勾選數變動時禮貌報讀、取消時報讀「已取消選取」；Esc 取消選取（輸入框裡、選單 / 對話框已處理的 Esc 不算）；
+  焦點在列上時列消失，焦點回到進來之前的位置。
+  - ChptTable 新增 `selectionSummary`（預設 true）：搭配批次操作列時可關掉表格上方的「已選 N 筆 / 清除」，避免重複顯示與報讀。
+  - ChptToolbar 新增 `menuSide`（預設 bottom）：工具列貼在畫面底部時讓「更多」選單往上展開。
 - **ChptFloatButton 懸浮按鈕**：固定在畫面角落的主要按鈕；給 `items` 時點開展開成一串快捷動作（speed dial），沒給就是一顆一般按鈕。
   四個角落、展開方向、文字標籤、`fixed`／`absolute`、`v-model:open`；fixed 時自動避開手機安全區。
   主按鈕是選單按鈕（`aria-haspopup="menu"`），方向鍵沿展開方向移動、Esc 收合回主按鈕、Tab 離開或點外面自動收合。

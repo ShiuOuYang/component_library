@@ -175,4 +175,12 @@ describe('ChptToolbar', () => {
     await more(w).trigger('click')
     expect(dd().props('placement')).toBe('bottom-end')
   })
+
+  it('menuSide=top：選單往上展開，左右對齊規則不變', async () => {
+    const w = await mountIt({ menuSide: 'top' }, 300)
+    const dd = () => w.findComponent({ name: 'ChptDropdown' })
+    vi.spyOn(more(w).element, 'getBoundingClientRect').mockReturnValue({ right: 600, left: 568 } as DOMRect)
+    await more(w).trigger('click')
+    expect(dd().props('placement')).toBe('top-end')
+  })
 })

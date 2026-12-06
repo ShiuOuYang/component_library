@@ -703,6 +703,14 @@ export const enUS: ChptLocale = {
     remaining: (time) => `Signing out in ${time}`,
     timedOut: 'Signed out due to inactivity',
   },
+  bulkActionBar: {
+    label: 'Bulk actions',
+    actions: 'Actions for selected items',
+    selected: (n) => `${n} selected`,
+    selectAll: (n) => `Select all ${n}`,
+    clear: 'Clear selection',
+    cleared: 'Selection cleared',
+  },
   passwordStrength: {
     title: 'Password strength',
     levels: ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'],

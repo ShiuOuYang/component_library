@@ -727,6 +727,14 @@ export interface ChptLocale {
     remaining: (time: string) => string
     timedOut: string
   }
+  bulkActionBar: {
+    label: string
+    actions: string
+    selected: (n: number) => string
+    selectAll: (n: number) => string
+    clear: string
+    cleared: string
+  }
   /** 密碼強度 */
   passwordStrength: {
     title: string
@@ -2604,6 +2612,14 @@ export const zhTW: ChptLocale = {
     logout: '立即登出',
     remaining: (time) => `剩 ${time}自動登出`,
     timedOut: '已因閒置自動登出',
+  },
+  bulkActionBar: {
+    label: '批次操作',
+    actions: '批次動作',
+    selected: (n) => `已選 ${n} 筆`,
+    selectAll: (n) => `全選 ${n} 筆`,
+    clear: '取消選取',
+    cleared: '已取消選取',
   },
   passwordStrength: {
     title: '密碼強度',

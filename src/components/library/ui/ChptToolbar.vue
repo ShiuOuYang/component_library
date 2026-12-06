@@ -116,12 +116,15 @@ interface ChptToolbarProps {
   size?: 'sm' | 'md'
   /** 放不下時收進「更多」；false 則換行 */
   overflow?: boolean
+  /** 「更多」選單往哪邊展開；工具列貼在畫面底部時用 top */
+  menuSide?: 'bottom' | 'top'
 }
 
 const props = withDefaults(defineProps<ChptToolbarProps>(), {
   label: '',
   size: 'sm',
   overflow: true,
+  menuSide: 'bottom',
 })
 
 const emit = defineEmits<{
@@ -215,12 +218,13 @@ function onOverflowSelect(dd: DropdownItem): void {
  * 選單預設與「更多」右緣對齊往左展開；「更多」左邊放不下選單（窄容器、手機）時改成往右展開，
  * 不然選單會跑出螢幕左緣。選單最小寬度 10rem。
  */
-const morePlacement = ref<'bottom-end' | 'bottom-start'>('bottom-end')
+const moreAlign = ref<'start' | 'end'>('end')
+const morePlacement = computed(() => `${props.menuSide}-${moreAlign.value}` as const)
 function placeMenu(): void {
   const trigger = buttons[visibleItems.value.length]
   if (!trigger) return
   const menuWidth = 10 * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
-  morePlacement.value = trigger.getBoundingClientRect().right - menuWidth < 8 ? 'bottom-start' : 'bottom-end'
+  moreAlign.value = trigger.getBoundingClientRect().right - menuWidth < 8 ? 'start' : 'end'
 }
 
 function choose(item: ToolbarItem): void {

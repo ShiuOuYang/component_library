@@ -59,6 +59,7 @@ export {
   ChptFloatButton,
   ChptPasswordStrength,
   ChptIdleTimeout,
+  ChptBulkActionBar,
 } from './ui/index.js'
 
 // ===== charts =====
