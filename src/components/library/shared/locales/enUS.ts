@@ -732,6 +732,16 @@ export const enUS: ChptLocale = {
     stillOffline: 'Still offline',
   },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
+  saveStatus: {
+    pending: 'Unsaved changes',
+    saving: 'Saving…',
+    saved: 'Saved',
+    sep: ' · ',
+    error: 'Could not save',
+    errorWith: (message) => `Could not save: ${message}`,
+    retry: 'Retry',
+    offline: 'Offline. Changes will save when you reconnect',
+  },
   toolbar: { label: 'Toolbar', more: 'More' },
   exportMenu: {
     button: 'Export',

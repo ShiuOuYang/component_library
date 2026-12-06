@@ -363,6 +363,42 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptSaveStatus / useAutosave ============ -->
+    <section id="chpt-save-status" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSaveStatus 自動儲存 / useAutosave</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>草稿、設定頁、長表單、交接班紀錄這類「打完不用按儲存」的畫面。停止輸入一秒後存一次，一直打字時最久十秒也會存；
+          一次只送一個請求，儲存中又改了就在存完後送最新的一版；失敗自動重試（間隔加倍），離線時先不送，恢復連線後立刻補存。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSaveStatus, useAutosave } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4" data-autosave-demo>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-light pb-3">
+            <h3 class="text-base font-semibold text-content-primary">交接班草稿</h3>
+            <ChptSaveStatus :state="draftSave" />
+          </div>
+          <div class="mt-3 grid gap-3">
+            <ChptInput v-model="draft.title" label="標題" full-width />
+            <ChptTextarea v-model="draft.note" label="交接事項" :rows="3" full-width />
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-content-secondary">
+            <ChptSwitch v-model="draftFail" label="模擬儲存失敗" />
+            <ChptButton :label="draftSave.online.value ? '模擬斷線' : '恢復連線'" :icon="draftSave.online.value ? 'cloud_off' : 'cloud_done'" size="sm" is-outline @click="toggleDraftOnline" />
+            <ChptButton label="放棄變更" icon="undo" size="sm" is-outline :disabled="!draftSave.dirty.value" @click="discardDraft" />
+            <span>已送出 <span class="font-medium tabular-nums text-content-primary">{{ draftSaveCount }}</span> 次</span>
+          </div>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="autosaveSample" />
+        <ApiTable of="ChptSaveStatus" title="Props / Events" :rows="saveStatusProps" />
+        <ApiTable of="-" title="useAutosave(source, save, options)" :rows="autosaveOptionRows" />
+        <ApiTable of="-" title="useAutosave 回傳值" :rows="autosaveReturnRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>只報讀「儲存失敗」「離線中」，以及從失敗 / 離線恢復成「已儲存」；
+          一般的儲存中、已儲存每隔幾秒就變，不報讀。失敗原因放在滑鼠提示，重試是一般按鈕可用鍵盤操作。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -951,6 +987,78 @@ const usePollingRows = [
   { name: 'loading / lastUpdated / error / failures', type: 'Readonly<Ref>', def: '—', desc: '進行中、最後成功時間（毫秒）、最後的錯誤、連續失敗次數' },
   { name: 'nextAt / pausedBy', type: "Ref<number | null> / Ref<'hidden'|'offline'|'manual'|null>", def: '—', desc: '下一次自動更新的時間、暫停原因' },
   { name: 'pause() / resume() / stop()', type: '() => void', def: '—', desc: '手動暫停 / 繼續；stop 停止一切（卸載時自動呼叫）' },
+]
+
+// ---- ChptSaveStatus / useAutosave ----
+import { reactive } from 'vue'
+import { ChptSaveStatus, useAutosave, ChptInput, ChptTextarea } from '@/components/library'
+const draft = reactive({ title: 'B 班交接', note: 'SMT-3 回焊爐溫度偏高，已通知設備課。' })
+const draftFail = ref(false)
+const draftSaveCount = ref(0)
+const draftSave = useAutosave(
+  () => draft,
+  async () => {
+    draftSaveCount.value++
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    if (draftFail.value) throw new Error('伺服器忙碌（503）')
+  },
+  { debounce: 800, retries: 1, retryDelay: 1500, guardUnload: false },
+)
+function toggleDraftOnline() {
+  window.dispatchEvent(new Event(draftSave.online.value ? 'offline' : 'online'))
+}
+const draftOriginal = { ...draft }
+function discardDraft() {
+  Object.assign(draft, draftOriginal)
+  draftSave.reset()
+}
+/* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾 */
+const autosaveSample = `<script setup>
+const form = reactive({ title: '', note: '' })
+const autosave = useAutosave(
+  () => form,
+  (value, { signal }) => api.saveDraft(id, value, { signal }),
+  { debounce: 1000, maxWait: 10000 },
+)
+// 剛從伺服器載入：把載入的內容當成「已儲存」
+onLoaded((data) => { Object.assign(form, data); autosave.reset() })
+// 送出表單前先把最後的變更存掉
+async function submit() { if (await autosave.flush()) router.push('/done') }
+<\/script>
+
+<ChptSaveStatus :state="autosave" />
+<!-- 不用 useAutosave 時 -->
+<ChptSaveStatus status="error" :error="err" @retry="save" />`
+/* eslint-enable no-useless-escape */
+const saveStatusProps = [
+  { name: 'state', type: 'SaveStatusSource', def: '—', desc: 'useAutosave 的回傳值；給了就不看 status / savedAt / error' },
+  { name: 'status', type: "'idle' | 'pending' | 'saving' | 'saved' | 'error' | 'offline'", def: "'idle'", desc: '不用 state 時直接給狀態' },
+  { name: 'savedAt', type: 'Date | number | string', def: '—', desc: '最後儲存時間，已儲存時以相對時間顯示' },
+  { name: 'error', type: 'unknown', def: '—', desc: '錯誤；Error 的 message 顯示在滑鼠提示' },
+  { name: 'showIdle', type: 'boolean', def: 'false', desc: '沒有變更也還沒存過時也顯示「已儲存」' },
+  { name: 'retryable', type: 'boolean', def: 'true', desc: '失敗時顯示「重試」' },
+  { name: 'size', type: "'sm' | 'md'", def: "'md'", desc: '文字大小' },
+  { name: 'retry', type: 'event', def: '—', desc: '按下重試（有 state 時也會呼叫 state.retry）' },
+]
+const autosaveOptionRows = [
+  { name: 'source', type: 'Ref | () => T', def: '—', desc: '要儲存的內容；深層追蹤，改回原值不算變更' },
+  { name: 'save', type: '(value, { signal }) => unknown', def: '—', desc: '儲存；value 是送出當下的副本，丟出錯誤算失敗' },
+  { name: 'debounce', type: 'number', def: '1000', desc: '停止變更後多久儲存（毫秒）' },
+  { name: 'maxWait', type: 'number', def: '10000', desc: '連續變更時最久多久一定儲存一次；0 不限制' },
+  { name: 'retries / retryDelay', type: 'number', def: '3 / 2000', desc: '失敗自動重試次數與第一次的間隔（之後加倍）' },
+  { name: 'enabled', type: 'MaybeRefOrGetter<boolean>', def: 'true', desc: '關閉時只記錄變更不儲存（例如唯讀模式）' },
+  { name: 'guardUnload', type: 'boolean', def: 'true', desc: '有沒存的變更時，關閉或重新整理頁面要提醒' },
+  { name: 'flushOnDispose', type: 'boolean', def: 'true', desc: '元件卸載時把沒存的變更送出去' },
+  { name: 'serialize', type: '(value) => string', def: 'JSON.stringify', desc: '判斷有沒有變更用的序列化' },
+  { name: 'onSaved / onError', type: 'function', def: '—', desc: '每次成功 / 失敗（取消的不算失敗）' },
+]
+const autosaveReturnRows = [
+  { name: 'status', type: 'ComputedRef<AutosaveStatus>', def: '—', desc: 'idle / pending / saving / saved / error / offline' },
+  { name: 'dirty / saving / online', type: 'Ref<boolean>', def: '—', desc: '有沒存的變更 / 儲存中 / 目前連線狀態' },
+  { name: 'lastSavedAt / error', type: 'Ref', def: '—', desc: '最後一次存成功的時間（毫秒）/ 最後的錯誤' },
+  { name: 'flush()', type: 'Promise<boolean>', def: '—', desc: '立刻儲存；沒有變更回傳 true' },
+  { name: 'retry()', type: 'Promise<boolean>', def: '—', desc: '失敗後手動重試（重新計算自動重試次數）' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '把目前內容當成已儲存（剛載入或放棄變更）' },
 ]
 
 // ---- useNotification ----
