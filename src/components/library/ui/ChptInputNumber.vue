@@ -40,6 +40,7 @@
         :placeholder="props.placeholder"
         :disabled="props.disabled"
         :readonly="props.readonly"
+        :aria-label="props.ariaLabel || undefined"
         :aria-valuenow="props.modelValue ?? undefined"
         :aria-valuemin="Number.isFinite(props.min) ? props.min : undefined"
         :aria-valuemax="Number.isFinite(props.max) ? props.max : undefined"
@@ -129,6 +130,10 @@ interface ChptInputNumberProps {
   fullWidth?: boolean
   /** 錯誤訊息 */
   errorText?: string
+  /** 輸入框本身的名稱（沒有可見標籤時，例如區間的「最小值」） */
+  ariaLabel?: string
+  /** 強制顯示錯誤狀態（外層元件自己顯示錯誤訊息時用） */
+  invalid?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -149,6 +154,8 @@ const props = withDefaults(defineProps<ChptInputNumberProps>(), {
   readonly: false,
   fullWidth: false,
   errorText: '',
+  ariaLabel: '',
+  invalid: false,
 })
 
 const config = useConfig()
@@ -166,7 +173,9 @@ const emit = defineEmits<{
  * id 與錯誤狀態：放在 ChptFormItem 裡時用 FormItem 給的 id（它的 <label for> 才指得到），
  * 驗證失敗時自動變紅框並以 aria-describedby 指向 FormItem 的錯誤訊息。
  */
-const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
+const field = useFormField(() => props.errorText)
+const { id, errorId, describedBy, required } = field
+const invalid = computed(() => props.invalid || field.invalid.value)
 const inputRef = ref<HTMLInputElement | null>(null)
 
 /** 編輯中的文字；null 表示沒在編輯（顯示格式化後的值） */

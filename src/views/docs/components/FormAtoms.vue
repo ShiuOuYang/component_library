@@ -211,6 +211,28 @@
           </DocLazy>
         </section>
 
+        <!-- ============ ChptNumberRange ============ -->
+        <section id="chpt-number-range" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptNumberRange 數值區間</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>篩選列的「數量 10 – 50」「重量 1.2 – 1.5 kg」。v-model 是 <code class="bg-surface-tertiary px-1 py-0.5 rounded">[最小, 最大]</code>，
+              任一邊留空就是不設限；最小大於最大時自動對調。要拖拉選範圍、而且範圍固定時改用 ChptSlider 的 range。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-end gap-6">
+                <ChptNumberRange v-model="rangeDemo.qty" label="投入數量" :min="0" unit="pcs" />
+                <ChptNumberRange v-model="rangeDemo.weight" label="重量" :min="0" :step="0.1" :precision="1" unit="kg" controls />
+              </div>
+              <p class="text-sm text-content-secondary mt-3" data-number-range-demo>
+                符合數量條件的工單：<span class="font-mono text-content-primary">{{ rangeMatches.length ? rangeMatches.join('、') : '（無）' }}</span>
+              </p>
+            </div>
+            <ChptCodeBlock :code="numberRangeSample" />
+            <ApiTable of="ChptNumberRange" title="Props / Events" :rows="numberRangeProps" />
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptNumpad ============ -->
         <section id="chpt-numpad" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -532,15 +554,17 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { revealAndScroll, lazyDemo } from './docLazy.js'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { ChptInput, ChptSwitch, ChptSelect, ChptButton, ChptSegmented, ChptTextarea, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { numberInRange } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptRadio = lazyDemo(() => import('@/components/library/ui/ChptRadio.vue'))
 const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePicker.vue'))
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
+const ChptNumberRange = lazyDemo(() => import('@/components/library/ui/ChptNumberRange.vue'))
 const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
 const ChptPasswordStrength = lazyDemo(() => import('@/components/library/ui/ChptPasswordStrength.vue'))
 const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEditableText.vue'))
@@ -666,6 +690,36 @@ const inputNumberProps = [
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸（control token）' },
   { name: 'label / placeholder / errorText', type: 'string', def: "''", desc: '標籤／佔位符／錯誤訊息' },
   { name: 'disabled / readonly / fullWidth', type: 'boolean', def: 'false', desc: '禁用／唯讀／全寬' },
+  { name: 'ariaLabel', type: 'string', def: "''", desc: '輸入框本身的名稱（沒有可見標籤時用）' },
+  { name: 'invalid', type: 'boolean', def: 'false', desc: '強制顯示錯誤狀態（外層元件自己顯示錯誤訊息時）' },
+]
+// ---- NumberRange ----
+const rangeDemo = reactive({ qty: [100, 500], weight: [null, null] })
+const rangeOrders = [
+  { no: 'WO-0901', qty: 80 },
+  { no: 'WO-0902', qty: 240 },
+  { no: 'WO-0903', qty: 500 },
+  { no: 'WO-0904', qty: 1200 },
+]
+const rangeMatches = computed(() => rangeOrders.filter((o) => numberInRange(o.qty, rangeDemo.qty)).map((o) => `${o.no}（${o.qty}）`))
+const numberRangeSample = `<ChptNumberRange v-model="qty" label="投入數量" :min="0" unit="pcs" />
+
+// 篩選：null 端不設限
+import { numberInRange } from '@/components/library'
+rows.filter((r) => numberInRange(r.qty, qty.value))`
+const numberRangeProps = [
+  { name: 'modelValue', type: '[number | null, number | null]', def: 'null', desc: '[最小, 最大]（v-model）；null 表示該端不設限' },
+  { name: 'min / max / step / precision', type: 'number', def: '-Infinity / Infinity / 1 / —', desc: '兩格共用的範圍、步進與小數位數' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位（兩格都顯示）' },
+  { name: 'label', type: 'string', def: "''", desc: '可見標籤；放在 ChptFormItem 裡時用 FormItem 的標籤' },
+  { name: 'startLabel / endLabel', type: 'string', def: "'最小值' / '最大值'", desc: '兩格的名稱（螢幕閱讀器）' },
+  { name: 'placeholder', type: '[string, string]', def: "['最小', '最大']", desc: '預留文字' },
+  { name: 'separator', type: 'string', def: "'–'", desc: '中間的分隔符號' },
+  { name: 'autoSwap', type: 'boolean', def: 'true', desc: '兩邊都有值且最小 > 最大時自動對調' },
+  { name: 'controls', type: 'boolean', def: 'false', desc: '顯示 − / + 按鈕（區間通常空間有限，預設不顯示）' },
+  { name: 'size / disabled / readonly / fullWidth / errorText', type: '—', def: '—', desc: '同 ChptInputNumber' },
+  { name: 'change', type: 'event (value, oldValue)', def: '—', desc: '值確定改變（含自動對調後的結果）' },
+  { name: 'blur', type: 'event (FocusEvent)', def: '—', desc: '焦點離開整組時（在兩格之間移動不算）' },
 ]
 const numpadLog = ref('')
 const ovenOpen = ref(false)

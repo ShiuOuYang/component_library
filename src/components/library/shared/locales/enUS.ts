@@ -679,6 +679,7 @@ export const enUS: ChptLocale = {
     rejectedItem: (v, r) => `${v}: ${r}`,
   },
   list: { loadMore: 'Load more' },
+  numberRange: { start: 'Minimum', end: 'Maximum', startPlaceholder: 'Min', endPlaceholder: 'Max' },
   menu: { label: 'Main menu' },
   modal: {
     label: 'Dialog',
