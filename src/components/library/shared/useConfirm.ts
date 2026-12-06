@@ -72,6 +72,23 @@ function enqueue(kind: ConfirmRequest['kind'], options: ConfirmOptions): Promise
   })
 }
 
+/** 目前掛載中的 ChptConfirmHost 數量：沒有 host 時呼叫 confirm 會永遠等不到回應，其他功能可據此改用替代方案 */
+let hostCount = 0
+/** Host 用：掛載時登記，回傳解除登記的函式 @internal */
+export function registerConfirmHost(): () => void {
+  hostCount++
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    hostCount--
+  }
+}
+/** 是否有掛 ChptConfirmHost @internal */
+export function hasConfirmHost(): boolean {
+  return hostCount > 0
+}
+
 /** Host 用：結束目前的對話框 */
 export function settleConfirm(id: number, ok: boolean): void {
   const index = queue.findIndex((r) => r.id === id)

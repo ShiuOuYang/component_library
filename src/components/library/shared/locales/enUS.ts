@@ -690,6 +690,7 @@ export const enUS: ChptLocale = {
   modalDock: { restore: 'Restore window', close: 'Close window' },
   notification: { label: 'Notifications', close: (title) => `Dismiss notification: ${title}` },
   pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
+  unsavedChanges: { title: 'You have unsaved changes', message: 'If you leave, your changes will be lost. Leave anyway?', leave: 'Leave', stay: 'Stay' },
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   networkStatus: {
     offline: 'You are offline',

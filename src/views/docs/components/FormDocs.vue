@@ -82,6 +82,38 @@
       </p>
     </section>
 
+    <!-- ============ useUnsavedChanges ============ -->
+    <section id="use-unsaved-changes" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useUnsavedChanges 未儲存離開提醒</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>填到一半的表單、編輯中的設定頁。有未儲存的修改時，關閉 / 重新整理分頁會跳瀏覽器內建提醒，
+          點側欄或上一頁換頁時會問「離開 / 留下」（預設焦點在留下）。改回原值會自動變回「已儲存」；同一頁只改網址參數（篩選、分頁）不攔。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>試試看：</strong>改一下下面的欄位，然後點左側選單換到別頁，或按「關閉面板」。
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4 sm:p-6">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <ChptInput v-model="unsavedForm.name" label="配方名稱" />
+            <ChptInputNumber v-model="unsavedForm.temp" label="爐溫（°C）" :min="0" :max="400" />
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <ChptButton size="sm" :disabled="!unsaved.dirty.value" @click="saveUnsaved">儲存</ChptButton>
+            <ChptButton size="sm" is-outline @click="closeUnsaved">關閉面板</ChptButton>
+            <span class="text-sm" :class="unsaved.dirty.value ? 'text-warning-on-subtle' : 'text-content-secondary'" role="status" data-unsaved-state>
+              {{ unsaved.dirty.value ? '● 有未儲存的變更' : '已儲存' }}
+            </span>
+          </div>
+          <p v-if="unsavedLog" class="mt-3 text-sm text-content-secondary" data-unsaved-log>{{ unsavedLog }}</p>
+        </div>
+        <ChptConfirmHost />
+        <ChptCodeBlock class="mt-6" :code="unsavedSample" />
+        <ApiTable of="-" title="參數 useUnsavedChanges(source, options)" :rows="unsavedOptions" />
+        <ApiTable of="-" title="回傳值" :rows="unsavedReturns" />
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptFormList ============ -->
     <section id="chpt-form-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -835,6 +867,7 @@ import { lazyDemo } from './docLazy.js'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
 import { ChptForm, ChptFormItem, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, MASK_PRESETS, validIPv4, parseMentions, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { useUnsavedChanges, ChptConfirmHost } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptFormList = lazyDemo(() => import('@/components/library/ui/ChptFormList.vue'))
@@ -863,6 +896,50 @@ const ChptRichTextEditor = defineAsyncComponent({
   loadingComponent: { render: () => h('div', { class: 'h-[260px] animate-pulse rounded-md border border-stroke-default bg-surface-secondary', 'aria-hidden': 'true' }) },
   delay: 0,
 })
+
+// ---- useUnsavedChanges ----
+const unsavedForm = reactive({ name: 'PCB 迴焊 A', temp: 245 })
+const unsaved = useUnsavedChanges(() => unsavedForm)
+const unsavedLog = ref('')
+function saveUnsaved() {
+  unsaved.markSaved()
+  unsavedLog.value = '已儲存，換頁不會再提醒。'
+}
+async function closeUnsaved() {
+  unsavedLog.value = (await unsaved.confirmLeave()) ? '面板已關閉（示範：實際上這裡會關掉抽屜或對話框）。' : '留在面板繼續編輯。'
+}
+const unsavedSample = `const form = reactive({ name: '', temp: 0 })
+const { dirty, markSaved, confirmLeave, bypass } = useUnsavedChanges(() => form)
+
+async function save() {
+  await api.save(form)
+  markSaved()                          // 目前的值成為新的基準
+}
+async function remove() {
+  await api.remove(id)
+  await bypass(() => router.push('/recipes'))   // 刪除後導回列表，不必再問
+}
+// 不是換頁的「離開」：關抽屜、切頁籤
+async function closeDrawer() {
+  if (await confirmLeave()) open.value = false
+}`
+const unsavedOptions = [
+  { name: 'source', type: 'Ref | getter', def: '—', desc: '要追蹤的資料（reactive 物件、ref 或 getter）；與建立時的快照深比較' },
+  { name: 'isDirty', type: '() => boolean', def: '—', desc: '自己判斷是否有變更（給了就不做深比較）' },
+  { name: 'enabled', type: 'MaybeRefOrGetter<boolean>', def: 'true', desc: '暫時關閉提醒（例如唯讀模式）' },
+  { name: 'beforeUnload', type: 'boolean', def: 'true', desc: '關閉 / 重新整理分頁時提醒（瀏覽器內建對話框，文字無法自訂）' },
+  { name: 'router', type: 'boolean', def: 'true', desc: '換頁時提醒（需要 vue-router；有 ChptConfirmHost 用它，沒有時用 window.confirm）' },
+  { name: 'ignoreSamePath', type: 'boolean', def: 'true', desc: '路徑相同、只改 query / hash 時不提醒' },
+  { name: 'title / message / leaveText / stayText', type: 'string', def: '語系', desc: '對話框文字' },
+  { name: 'confirm', type: '() => boolean | Promise<boolean>', def: '—', desc: '自訂詢問方式；回傳 true 表示可以離開' },
+  { name: 'onLeave', type: '() => void', def: '—', desc: '使用者確認離開後呼叫（例如清掉草稿）' },
+]
+const unsavedReturns = [
+  { name: 'dirty', type: 'ComputedRef<boolean>', def: '—', desc: '是否有未儲存變更' },
+  { name: 'markSaved()', type: '() => void', def: '—', desc: '以目前的值當新的基準（儲存成功後呼叫）' },
+  { name: 'confirmLeave()', type: '() => Promise<boolean>', def: '—', desc: '沒變更直接 true；有變更時詢問，選離開才 true' },
+  { name: 'bypass(fn)', type: '(fn) => Promise<T>', def: '—', desc: '執行 fn 期間不攔（刪除後導頁、儲存後跳頁）' },
+]
 
 // ---- ChptSignaturePad ----
 const signatureRef = ref(null)

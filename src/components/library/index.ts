@@ -104,6 +104,8 @@ export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOpti
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
+export { useUnsavedChanges } from './shared/useUnsavedChanges'
+export type { UseUnsavedChangesOptions, UseUnsavedChangesReturn } from './shared/useUnsavedChanges'
 export { passwordStrength } from './shared/passwordStrength'
 export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
 export type { CommandMatch, SearchableCommand } from './shared/commandSearch'

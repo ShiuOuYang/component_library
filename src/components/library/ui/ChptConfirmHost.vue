@@ -63,10 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
-import { settleConfirm, useConfirm } from '../shared/useConfirm'
+import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useConfirm'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 
@@ -89,6 +89,13 @@ import { useLocale } from '../shared/config'
 const t = useLocale()
 const { queue } = useConfirm()
 const current = computed(() => queue[0] ?? null)
+
+// 讓 useUnsavedChanges 等功能知道有 host 可用（沒有時改用 window.confirm，不會卡住）
+let unregisterHost: (() => void) | null = null
+onMounted(() => {
+  unregisterHost = registerConfirmHost()
+})
+onBeforeUnmount(() => unregisterHost?.())
 
 const uid = useId()
 const titleId = `${uid}-title`
