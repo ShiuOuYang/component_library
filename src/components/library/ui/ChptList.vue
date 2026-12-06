@@ -19,6 +19,12 @@
       </div>
     </div>
 
+    <!-- 第一頁就失敗 -->
+    <div v-else-if="!props.items.length && hasError" class="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm" data-list-error>
+      <span class="text-danger">{{ t.list.failed }}</span>
+      <button type="button" :class="LINK_BUTTON" @click="requestMore">{{ t.list.retry }}</button>
+    </div>
+
     <!-- 空狀態 -->
     <div v-else-if="!props.items.length" class="px-4 py-8 text-center text-sm text-content-tertiary">
       <slot name="empty">{{ props.emptyText ?? config.locale.empty }}</slot>
@@ -26,7 +32,10 @@
 
     <ul
       v-else
+      ref="listRef"
       role="list"
+      tabindex="-1"
+      class="focus:outline-none"
       :class="[props.split ? 'divide-y divide-stroke-light' : '', props.grid ? 'grid gap-3 p-3' : '']"
       :style="props.grid ? { gridTemplateColumns: `repeat(auto-fill, minmax(${props.grid}px, 1fr))` } : undefined"
     >
@@ -58,21 +67,24 @@
     </ul>
 
     <!-- 載入更多：按鈕（預設）或捲到底自動載入（infinite） -->
-    <div v-if="props.items.length && (props.hasMore || (props.loading && props.items.length))" class="border-t border-stroke-light px-4 py-2 text-center">
+    <div v-if="props.items.length && (props.hasMore || props.loading || hasError || props.showEnd)" ref="footerRef" class="border-t border-stroke-light px-4 py-2 text-center">
       <span v-if="props.loading" class="inline-flex items-center gap-2 text-sm text-content-tertiary" role="status">
         <span class="h-4 w-4 animate-spin rounded-full border-2 border-stroke-default border-t-accent-solid" aria-hidden="true"></span>
         {{ config.locale.loading }}
       </span>
-      <button
-        v-else-if="!props.infinite"
-        type="button"
-        class="inline-flex h-control-sm items-center rounded-md px-3 text-sm font-medium text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        @click="emit('load-more')"
-      >
+      <!-- 失敗：停在這裡等使用者按重試（infinite 也不再自動打） -->
+      <span v-else-if="hasError" class="inline-flex flex-wrap items-center justify-center gap-2 text-sm" data-list-error>
+        <span class="text-danger">{{ t.list.failed }}</span>
+        <button type="button" :class="LINK_BUTTON" @click="requestMore">{{ t.list.retry }}</button>
+      </span>
+      <span v-else-if="!props.hasMore" class="text-sm text-content-tertiary" data-list-end>{{ t.list.end(props.items.length) }}</span>
+      <button v-else-if="!props.infinite" type="button" :class="LINK_BUTTON" @click="requestMore">
         {{ props.loadMoreText ?? t.list.loadMore }}
       </button>
       <div v-else ref="sentinelRef" class="h-px" aria-hidden="true"></div>
     </div>
+    <!-- 載入下一頁後報讀新增筆數（第一頁不報：內容本身就是結果） -->
+    <span class="sr-only" aria-live="polite" data-list-live>{{ announce }}</span>
 
     <div v-if="$slots.footer || props.footer" class="border-t border-stroke-light px-4 py-3 text-sm text-content-secondary">
       <slot name="footer">{{ props.footer }}</slot>
@@ -81,7 +93,7 @@
 </template>
 
 <script setup lang="ts" generic="T">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useConfig, useLocale } from '../shared/config'
 
 /**
@@ -90,6 +102,8 @@ import { useConfig, useLocale } from '../shared/config'
  * - 沒給插槽時用預設版面：item.avatar / title / description / extra
  * - loading 且還沒有資料：骨架；已有資料時在底部顯示「載入中」，不會整個清單閃掉
  * - hasMore：底部「載入更多」按鈕；加 infinite 則捲到底自動送出 load-more（IntersectionObserver）
+ * - error：底部（或第一頁就失敗時在中間）顯示「載入失敗・重試」；showEnd：到底時顯示「已經到底了，共 N 筆」
+ * - 分頁狀態可以交給 useInfiniteScroll：`<ChptList v-bind="feed.bind.value" infinite />`
  * - grid：卡片格狀排列（每張卡最小寬度 px）
  *
  * 上萬筆請用 ChptVirtualList；這個元件會把所有項目都畫出來。
@@ -108,6 +122,10 @@ interface ChptListProps {
   hasMore?: boolean
   infinite?: boolean
   loadMoreText?: string
+  /** 載入失敗（有值時底部顯示「載入失敗・重試」，按重試送出 load-more；infinite 不會再自動載入） */
+  error?: unknown
+  /** 沒有下一頁時在底部顯示「已經到底了，共 N 筆」 */
+  showEnd?: boolean
   emptyText?: string
   /** 格狀排列：每張卡片的最小寬度（px） */
   grid?: number
@@ -127,6 +145,8 @@ const props = withDefaults(defineProps<ChptListProps>(), {
   hasMore: false,
   infinite: false,
   loadMoreText: undefined,
+  error: undefined,
+  showEnd: false,
   emptyText: undefined,
   grid: undefined,
 })
@@ -147,6 +167,54 @@ function keyOf(item: T, index: number): string | number {
 
 const hasAvatar = computed(() => props.items.length === 0 || props.items.some((i) => !!field(i, 'avatar')))
 
+const hasError = computed(() => props.error !== undefined && props.error !== null && props.error !== false)
+const LINK_BUTTON =
+  'inline-flex h-control-sm items-center rounded-md px-3 text-sm font-medium text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+
+// ----- 報讀 -----
+const announce = ref('')
+watch(
+  () => props.items.length,
+  (now, before) => {
+    if (!before || now <= before) return
+    announce.value = ''
+    void nextTick(() => {
+      announce.value = t.value.list.loaded(now - before, now)
+    })
+  },
+)
+watch(hasError, (bad) => {
+  if (!bad) return
+  announce.value = ''
+  void nextTick(() => {
+    announce.value = t.value.list.failed
+  })
+})
+
+// ----- 按鈕載入後的焦點 -----
+// 按「載入更多」/「重試」後按鈕會換成「載入中」，焦點會掉到 body；載完把焦點放回底部按鈕，沒有按鈕時放到清單上
+const listRef = ref<HTMLElement | null>(null)
+const footerRef = ref<HTMLElement | null>(null)
+let restoreFocus = false
+function requestMore(): void {
+  restoreFocus = true
+  emit('load-more')
+}
+watch(
+  () => [props.loading, props.items.length, hasError.value] as const,
+  ([loading]) => {
+    if (!restoreFocus || loading) return
+    void nextTick(() => {
+      if (props.loading) return
+      restoreFocus = false
+      const active = document.activeElement
+      if (active && active !== document.body && active.isConnected) return
+      const target = footerRef.value?.querySelector<HTMLElement>('button') ?? listRef.value
+      target?.focus()
+    })
+  },
+)
+
 // ----- 無限捲動 -----
 const sentinelRef = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
@@ -158,7 +226,7 @@ watch(
     observer = null
     if (!el || typeof IntersectionObserver === 'undefined') return
     observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && props.hasMore && !props.loading) emit('load-more')
+      if (entries.some((e) => e.isIntersecting) && props.hasMore && !props.loading && !hasError.value) emit('load-more')
     })
     observer.observe(el)
   },

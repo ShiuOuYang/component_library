@@ -300,6 +300,29 @@
         </div>
         <ChptCodeBlock class="mt-6" :code="listSample" />
         <ApiTable of="ChptList" title="Props / Events" :rows="listProps" />
+
+        <h3 id="use-infinite-scroll" class="mt-8 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">搭配 useInfiniteScroll：捲到底自動載下一頁</h3>
+        <p class="text-sm text-content-secondary mb-3">
+          分頁狀態交給 <code>useInfiniteScroll</code>：頁碼、是否到底（筆數少於 pageSize）、一次只載一頁、失敗停住等重試；
+          篩選條件改變時取消進行中的請求、清空並從第一頁重新載入，舊請求晚回來也不會混進新結果。
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+          <ChptSegmented v-model="feedLine" :options="feedLineOptions" aria-label="產線" size="xs" />
+          <ChptSwitch v-model="feedFail" label="下一頁模擬失敗" />
+        </div>
+        <div v-scroll-region="'設備日誌'" class="max-h-80 overflow-y-auto rounded-lg border border-stroke-light" data-infinite-demo>
+          <ChptList v-bind="feed.bind.value" :bordered="false" size="sm" infinite show-end>
+            <template #default="{ item }">
+              <div class="flex items-center gap-3 text-sm">
+                <span class="w-12 shrink-0 font-mono text-xs text-content-tertiary">{{ item.time }}</span>
+                <span class="min-w-0 flex-1 truncate text-content-primary">{{ item.text }}</span>
+              </div>
+            </template>
+          </ChptList>
+        </div>
+        <p class="mt-2 text-xs text-content-secondary">已載入 {{ feed.items.value.length }} / {{ feed.total.value ?? '?' }} 筆，第 {{ feed.page.value }} 頁</p>
+        <ChptCodeBlock class="mt-4" :code="feedSample" />
+        <ApiTable of="-" title="useInfiniteScroll(load, options)" :rows="feedRows" />
       </DocLazy>
     </section>
 
@@ -1171,6 +1194,54 @@ const listProps = [
   { name: 'bordered / split / size / emptyText', type: '—', def: 'true / true / md / locale', desc: '外框、分隔線、內距、空狀態文字' },
   { name: '@load-more', type: 'event', def: '—', desc: '按下載入更多或捲到底' },
   { name: 'loadMoreText', type: 'string', def: "'載入更多'", desc: '「載入更多」按鈕的文字' },
+  { name: 'error', type: 'unknown', def: '—', desc: '載入失敗：底部顯示「載入失敗・重試」（第一頁就失敗時在中間），infinite 不再自動載入' },
+  { name: 'showEnd', type: 'boolean', def: 'false', desc: '沒有下一頁時顯示「已經到底了，共 N 筆」' },
+]
+
+// ---- useInfiniteScroll ----
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
+import { useInfiniteScroll } from '@/components/library'
+const feedLine = ref('SMT-L1')
+const feedLineOptions = ['SMT-L1', 'SMT-L3', 'DIP-L2'].map((v) => ({ label: v, value: v }))
+const feedFail = ref(false)
+const FEED_EVENTS = ['回焊爐溫度正常', '吸嘴更換完成', '錫膏回溫 4 小時', '首件檢驗 OK', 'AOI 誤判複判', '換線開始', '換線完成', '料架缺料警示']
+const feed = useInfiniteScroll(
+  async (page, { signal }) => {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(resolve, 500)
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(new DOMException('aborted', 'AbortError'))
+      })
+    })
+    if (feedFail.value && page > 1) throw new Error('503')
+    const total = feedLine.value === 'DIP-L2' ? 23 : 57
+    const start = (page - 1) * 15
+    const items = Array.from({ length: Math.max(0, Math.min(15, total - start)) }, (_, i) => {
+      const n = start + i
+      return { id: `${feedLine.value}-${n}`, time: `${String(8 + Math.floor(n / 6)).padStart(2, '0')}:${String((n * 10) % 60).padStart(2, '0')}`, text: `${feedLine.value} ${FEED_EVENTS[n % FEED_EVENTS.length]}（#${n + 1}）` }
+    })
+    return { items, total }
+  },
+  { pageSize: 15, watch: feedLine },
+)
+const feedSample = `const feed = useInfiniteScroll(
+  (page, { signal }) => api.logs({ line: line.value, page, size: 20 }, { signal }), // 回傳陣列或 { items, hasMore, total }
+  { pageSize: 20, watch: line }, // 產線改變：清空並從第一頁重新載入
+)
+
+<div class="max-h-96 overflow-y-auto">
+  <ChptList v-bind="feed.bind.value" infinite show-end />
+</div>`
+const feedRows = [
+  { name: 'load(page, { signal })', type: 'Promise<T[] | { items, hasMore?, total? }>', def: '—', desc: '載一頁；把 signal 交給 fetch 以便取消' },
+  { name: 'pageSize', type: 'number', def: '—', desc: '每頁筆數；拿到的比這個少就算到底（沒給時 0 筆才算）' },
+  { name: 'initialPage / immediate', type: 'number / boolean', def: '1 / true', desc: '第一頁的頁碼（有些 API 從 0）/ 建立時馬上載第一頁' },
+  { name: 'watch', type: 'WatchSource | WatchSource[]', def: '—', desc: '改變時取消、清空並重新載入（篩選、搜尋字）' },
+  { name: 'items / page / total', type: 'Ref', def: '—', desc: '已載入的資料 / 最後載入的頁碼 / 總筆數（API 有給時）' },
+  { name: 'loading / error / done / empty', type: 'Ref', def: '—', desc: '載入中 / 最後的錯誤 / 沒有下一頁 / 到底且一筆都沒有' },
+  { name: 'loadMore() / retry() / reset()', type: 'Promise<boolean>', def: '—', desc: '載下一頁（載入中回傳同一個 Promise）/ 失敗後重載同一頁 / 清空重來' },
+  { name: 'bind', type: 'ComputedRef', def: '—', desc: 'items、loading、hasMore、error、onLoadMore，直接 v-bind 到 ChptList' },
 ]
 
 // ---- ChptHighlight ----

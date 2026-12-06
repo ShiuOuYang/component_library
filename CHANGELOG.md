@@ -70,6 +70,10 @@
 - **ChptNotificationBell 通知中心**：頁首鈴鐺，徽章顯示未讀數（超過 `max` 顯示 99+），點開是通知清單（全部 / 未讀頁籤、相對時間、語氣圖示）。
   逐則或全部標示已讀（`read` / `read-all`，已讀狀態由父層維護）、點通知送 `select`；`item` / `empty` / `footer` 插槽。
   鈴鐺名稱含未讀數、徽章對報讀器隱藏；標示已讀後焦點移到同一則或下一則；新通知禮貌報讀（載入時既有的不報讀）。
+- **useInfiniteScroll 分頁載入 / ChptList 補強**：`useInfiniteScroll(load, { pageSize, watch })` 管頁碼、是否到底（筆數少於 pageSize）、
+  一次只載一頁、失敗停住等重試；篩選條件改變時取消進行中的請求、清空並從第一頁重新載入，舊請求晚回來也不會混進新結果。
+  `<ChptList v-bind="feed.bind.value" infinite />` 直接接上。ChptList 新增 `error`（「載入失敗・重試」，infinite 失敗時不再自動打）、
+  `showEnd`（「已經到底了，共 N 筆」），並在載入下一頁後報讀新增筆數（皆為新增 props，既有用法不變）。
 - **ChptRefreshControl 自動更新 / usePolling**：看板的「↻ 更新於 3 秒前 · 自動更新 [每 30 秒]」。上一次還沒回來不會再發、間隔從完成時算起；
   分頁在背景或斷線時暫停，恢復時資料已過期就馬上更新；失敗時間隔翻倍重試（`maxBackoff` 上限），成功後恢復；卸載時以 AbortSignal 取消進行中的請求。
   `persistKey` 記住使用者選的間隔；手動更新報讀結果，自動更新不打斷。

@@ -701,7 +701,7 @@ export interface ChptLocale {
     remove: (tag: string) => string
     rejectedItem: (value: string, reason: string) => string
   }
-  list: { loadMore: string }
+  list: { loadMore: string; failed: string; retry: string; end: (count: number) => string; loaded: (added: number, total: number) => string }
   /** 數值區間：兩格的名稱與預留文字 */
   numberRange: { start: string; end: string; startPlaceholder: string; endPlaceholder: string }
   menu: { label: string }
@@ -2703,7 +2703,13 @@ export const zhTW: ChptLocale = {
     remove: (tag) => `移除 ${tag}`,
     rejectedItem: (v, r) => `${v}：${r}`,
   },
-  list: { loadMore: '載入更多' },
+  list: {
+    loadMore: '載入更多',
+    failed: '載入失敗',
+    retry: '重試',
+    end: (n) => `已經到底了，共 ${n} 筆`,
+    loaded: (added, total) => `已載入 ${added} 筆，目前共 ${total} 筆`,
+  },
   numberRange: { start: '最小值', end: '最大值', startPlaceholder: '最小', endPlaceholder: '最大' },
   menu: { label: '主選單' },
   asyncState: { errorTitle: '載入失敗', retry: '重試', refreshing: '更新中…', emptyTitle: '沒有資料' },
