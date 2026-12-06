@@ -87,6 +87,42 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useUrlState ============ -->
+    <section id="use-url-state" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useUrlState 網址同步狀態</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>清單頁的搜尋、篩選、分頁、排序、目前頁籤。條件放在網址上：重新整理不會不見、把連結貼給同事就是同一個畫面、
+          按「上一頁」回得去。有 vue-router 時用 router，沒有時用瀏覽器的 history。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useUrlState, useUrlParam, urlField } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4 space-y-3" data-url-state-demo>
+          <div class="flex flex-wrap items-end gap-3">
+            <ChptInput v-model="urlDemo.q" label="關鍵字" placeholder="工單或料號" clearable />
+            <ChptSegmented v-model="urlDemo.line" :options="urlLineOptions" aria-label="產線" size="sm" />
+            <ChptSwitch v-model="urlDemo.abnormal" label="只看異常" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <ChptButton label="上一頁" size="sm" is-outline :disabled="urlDemo.page <= 1" @click="urlDemo.page--" />
+            <span class="text-sm tabular-nums text-content-primary">第 {{ urlDemo.page }} 頁</span>
+            <ChptButton label="下一頁" size="sm" is-outline @click="urlDemo.page++" />
+            <ChptButton label="重設條件" size="sm" icon="restart_alt" class="ml-auto" @click="urlReset" />
+          </div>
+          <div class="rounded-md border border-stroke-light bg-surface-primary p-3 text-sm">
+            <p class="text-xs text-content-tertiary">目前網址的參數（試試重新整理頁面，或改條件後按瀏覽器的上一頁）</p>
+            <p class="mt-1 break-all font-mono text-content-primary" data-url-state-query>{{ urlQueryText || '（全部是預設值，網址沒有參數）' }}</p>
+          </div>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="urlStateSample" />
+        <ApiTable of="-" title="API" :rows="urlStateApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>預設用 replace（不產生上一頁紀錄）；要讓每次切換都能「上一頁」時給 <code>history: 'push'</code>，
+          但打字搜尋請搭配 <code>debounce</code>，免得每打一個字就多一筆紀錄。條件改變時要不要把頁碼歸 1 由你決定（通常要）。
+          網址是使用者可以亂改的輸入：格式不對的值會退回預設值，但數值範圍（例如頁碼不能超過總頁數）仍要自己檢查。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -205,7 +241,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾；ESLint 的 JS parser 看不到 SFC 這一層，故誤判 */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, zhTW, enUS } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useBreakpoints, useMediaQuery, usePrefersReducedMotion, usePrefersDark, TAILWIND_BREAKPOINTS, ChptTag } from '@/components/library'
@@ -247,6 +283,58 @@ const breakpointsApi = [
   { name: 'options.ssrValue', type: 'boolean', def: 'false', desc: '沒有 matchMedia（SSR、舊環境）時的值' },
   { name: 'options.ssrWidth', type: 'number', def: '—', desc: 'SSR 時假設的視窗寬度，用來判斷 min-width / max-width 的 query' },
   { name: 'TAILWIND_BREAKPOINTS', type: 'Record<string, number>', def: '—', desc: '預設斷點表（px）' },
+]
+
+// ---- useUrlState ----
+import { useUrlState, ChptSwitch } from '@/components/library'
+import { useRoute } from 'vue-router'
+const urlLineOptions = [
+  { label: '全部', value: 'all' },
+  { label: 'SMT', value: 'SMT' },
+  { label: 'DIP', value: 'DIP' },
+]
+const { state: urlDemo, reset: urlReset } = useUrlState(
+  { q: '', line: 'all', abnormal: false, page: 1 },
+  { prefix: 'demo.', debounce: 250 },
+)
+// 條件改變時回到第 1 頁
+watch(
+  () => [urlDemo.q, urlDemo.line, urlDemo.abnormal],
+  () => {
+    urlDemo.page = 1
+  },
+)
+const urlRoute = useRoute()
+const urlQueryText = computed(() =>
+  Object.entries(urlRoute.query)
+    .map(([k, v]) => (Array.isArray(v) ? v.map((x) => `${k}=${x}`).join('&') : `${k}=${v}`))
+    .join('&'),
+)
+const urlStateSample = `const { state, reset } = useUrlState(
+  { q: '', line: 'all', abnormal: false, page: 1, tags: urlField.array() },
+  { debounce: 300 },          // 打字搜尋：停 300ms 才寫網址
+)
+// state.page = 2   →  ?page=2（等於預設值的參數不會出現在網址上）
+// ?tags=A&tags=B   →  state.tags = ['A', 'B']
+
+watch(() => [state.q, state.line], () => (state.page = 1)) // 條件變了回到第 1 頁
+watch(() => ({ ...state }), load, { immediate: true })      // 依條件載入
+
+// 只要一個參數
+const tab = useUrlParam('tab', 'list')
+
+// 同一頁有兩張清單：用 prefix 分開
+const ng = useUrlState({ page: 1 }, { prefix: 'ng.' })      // ?ng.page=3`
+const urlStateApi = [
+  { name: 'useUrlState(defaults, options?)', type: '{ state, reset, query }', def: '—', desc: 'state 是 reactive 物件：改它就寫進網址；網址變了（上一頁、貼連結）它也跟著變' },
+  { name: 'defaults', type: 'Record<string, 值 | UrlField>', def: '—', desc: '字串 / 數字 / 布林由預設值推斷；陣列、日期、自訂格式用 urlField' },
+  { name: 'urlField.array(item?) / date() / number() / boolean() / string() / nullableString()', type: 'UrlField', def: '—', desc: '陣列用重複參數（?tag=A&tag=B）；date 是 YYYY-MM-DD' },
+  { name: '自訂 UrlField', type: '{ default, parse(raw[]), stringify(value) }', def: '—', desc: 'parse 回傳 undefined 表示格式不對，改用預設值' },
+  { name: "options.history", type: "'replace' | 'push'", def: "'replace'", desc: '寫網址的方式' },
+  { name: 'options.debounce', type: 'number', def: '0', desc: '狀態停止變動多久後才寫進網址（毫秒）' },
+  { name: 'options.prefix', type: 'string', def: "''", desc: '參數名稱前綴' },
+  { name: 'options.router', type: 'Router', def: '自動取得', desc: '在元件外（Pinia store）使用時直接給 router' },
+  { name: 'useUrlParam(name, default, options?)', type: 'WritableComputedRef', def: '—', desc: '只需要一個參數時的簡寫' },
 ]
 
 const darkFancy = ref(false)

@@ -79,6 +79,9 @@
 - **ChptAsyncState 非同步狀態 / useAsync**：打 API 拿資料的區塊一次處理四種狀態：第一次載入顯示骨架、失敗顯示原因與「重試」、
   載入完沒資料顯示空狀態、有資料才渲染預設插槽；重新載入時保留畫面，頂端細進度條加 `aria-busy`，不會整塊閃一下。
   `useAsync` 只採用最後一次呼叫的結果並以 AbortSignal 取消前一次（快速切換條件不會被晚回來的舊回應蓋掉），`watch` / `debounce` 自動重抓，卸載時取消。
+- **useUrlState / useUrlParam 網址同步狀態**：清單頁的搜尋、篩選、分頁放在網址上，重新整理、分享連結、上一頁都保留條件。
+  型別由預設值推斷（字串 / 數字 / 布林），陣列（重複參數）、日期、自訂格式用 `urlField`；等於預設值的參數不寫進網址，其他參數原樣保留，格式不對的值退回預設值。
+  有 vue-router 用 router（元件外可傳 `router`），沒有時用 history API 並監聽上一頁；同一個 tick 的多組變更合併寫入；`debounce`、`history: 'push'`、`prefix`。
 - **ChptPeriodPicker 期間切換**：報表 / 看板用的「日 / 週 / 月 / 季 / 年」切換與「‹ 上一期 · 下一期 ›」「本週」。
   v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
   週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
