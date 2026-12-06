@@ -33,7 +33,7 @@
       </p>
     </template>
 
-    <div ref="containerRef" class="relative overflow-x-auto">
+    <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
 
       <!-- 標準化效果柏拉圖 -->
@@ -134,6 +134,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
+import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
  * DoeEffectsChart —— 實驗設計（2^k 因子實驗）效果圖

@@ -13,7 +13,7 @@
 
     <div class="grid gap-3 lg:grid-cols-2">
       <!-- 舊料處置 -->
-      <div class="relative overflow-x-auto rounded-lg border border-stroke-light">
+      <div v-scroll-region class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="min-w-full border-collapse text-xs">
           <caption class="bg-surface-secondary px-3 py-2 text-left text-xs font-semibold text-content-secondary">{{ t.oldStock(props.oldPart) }}</caption>
           <thead class="text-left text-content-secondary">
@@ -97,7 +97,7 @@
     </div>
 
     <!-- 各期 -->
-    <div v-if="props.periods.length" class="relative overflow-x-auto rounded-lg border border-stroke-light">
+    <div v-if="props.periods.length" v-scroll-region class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="min-w-full border-collapse text-xs tabular-nums">
         <caption class="sr-only">{{ t.timeline }}</caption>
         <thead class="bg-surface-secondary text-content-secondary">
@@ -123,6 +123,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { OLD_STOCK_ACTIONS, cutInPlan, type CutInPeriod, type OldStockAction, type StockBucket } from '@/examples/utils/ecnCutIn'
 
 /**

@@ -68,7 +68,7 @@
     </div>
 
     <!-- 統計 -->
-    <div v-if="props.showStats && fits.length" class="relative overflow-x-auto">
+    <div v-if="props.showStats && fits.length" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="w-full whitespace-nowrap text-xs">
         <caption class="sr-only">{{ i18n.probability.statsCaption(i18n.probability.dists[dist]) }}</caption>
         <thead class="text-left text-content-secondary">
@@ -109,6 +109,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { vScrollRegion } from '../shared/scrollRegion'
 import {
   bandHalfWidth,
   fitProbability,
