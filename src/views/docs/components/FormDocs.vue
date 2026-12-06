@@ -857,6 +857,33 @@
         </p>
       </DocLazy>
     </section>
+
+    <!-- ============ ChptFileList ============ -->
+    <section id="chpt-file-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFileList 附件清單</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工單、客訴、簽核單下方「已經上傳」的附件。依副檔名顯示類型圖示（圖片顯示縮圖）、大小、上傳者與時間；
+          圖片可直接預覽並左右切換，PDF 在新分頁開啟，其他類型下載。上傳中的檔案請用 ChptUpload，上傳完成後改用這個顯示。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFileList } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4" data-file-list-demo>
+          <div class="mb-3 flex flex-wrap items-center gap-3">
+            <ChptSegmented v-model="fileListLayout" :options="fileListLayoutOptions" aria-label="版面" size="xs" />
+            <ChptButton label="重設附件" icon="restart_alt" size="sm" is-outline @click="resetFileList" />
+          </div>
+          <ChptFileList :items="fileListItems" :layout="fileListLayout" removable label="客訴 CS-2611-018 附件" @remove="(item) => (fileListItems = fileListItems.filter((f) => f !== item))" />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="fileListSample" />
+        <ApiTable of="ChptFileList" title="Props / Events / Slots" :rows="fileListProps" />
+        <ApiTable of="-" title="FileListItem" :rows="fileListItemRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>刪除先在同一列確認（不另外彈出），確認後送出 <code>remove</code>，
+          由使用端呼叫 API 並從 <code>items</code> 移除；移除後焦點移到清單並報讀「已刪除 …」。每個按鈕的名稱都帶檔名。
+          網址只接受 http(s)、站內路徑與 <code>blob:</code>，<code>javascript:</code> 這類網址不會變成連結；沒有 <code>url</code> 的檔案不顯示預覽與下載。</p>
+      </DocLazy>
+    </section>
   </div>
 </template>
 
@@ -2227,5 +2254,64 @@ const wiMethods = [
   { name: 'next() / prev() / go(i)', type: '—', desc: '前進（要符合條件）、上一步、跳到某一步（只能到已完成或第一個未完成的）' },
   { name: 'restart()', type: '() => void', desc: '清除紀錄、從頭開始' },
   { name: 'summary', type: 'WiSummary', desc: '目前的摘要' },
+]
+
+// ---- ChptFileList ----
+import { ChptFileList } from '@/components/library'
+function demoPhoto(label, from, to) {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return undefined
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/><circle cx="420" cy="210" r="70" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="18 10"/><text x="40" y="430" font-family="sans-serif" font-size="40" fill="#fff">${label}</text></svg>`
+  return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+}
+function demoCsv() {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return undefined
+  return URL.createObjectURL(new Blob(['\ufeff序號,外徑,判定\n1,12.02,OK\n2,12.11,NG\n'], { type: 'text/csv' }))
+}
+const FILE_LIST_DEMO = [
+  { key: 1, name: '外觀不良-正面.svg', size: 245_760, type: 'image/svg+xml', url: demoPhoto('正面 刮傷', '#64748b', '#1e293b'), uploadedBy: '品保 陳怡君', uploadedAt: Date.now() - 2 * 3_600_000 },
+  { key: 2, name: '外觀不良-側面.svg', size: 198_400, type: 'image/svg+xml', url: demoPhoto('側面 毛邊', '#0f766e', '#134e4a'), uploadedBy: '品保 陳怡君', uploadedAt: Date.now() - 2 * 3_600_000 },
+  { key: 3, name: '8D 報告 v2.pdf', size: 1_258_291, uploadedBy: '製造 林志豪', uploadedAt: Date.now() - 26 * 3_600_000 },
+  { key: 4, name: '外徑量測.csv', size: 18_432, url: demoCsv(), uploadedBy: '品保 陳怡君', uploadedAt: Date.now() - 50 * 60_000 },
+  { key: 5, name: '治具修改.step', size: 4_718_592, uploadedBy: '工程 張家豪', uploadedAt: Date.now() - 3 * 86_400_000 },
+  { key: 6, name: '產線影片.zip', size: 52_428_800, uploadedBy: '製造 林志豪', uploadedAt: Date.now() - 5 * 86_400_000 },
+]
+const fileListItems = ref([...FILE_LIST_DEMO])
+const fileListLayout = ref('list')
+const fileListLayoutOptions = [
+  { label: '清單', value: 'list' },
+  { label: '卡片', value: 'grid' },
+]
+function resetFileList() {
+  fileListItems.value = [...FILE_LIST_DEMO]
+}
+const fileListSample = `<ChptFileList
+  :items="attachments"
+  removable
+  @remove="async (file) => { await api.deleteFile(file.key); attachments = attachments.filter((f) => f !== file) }"
+/>
+
+<!-- 圖片多時用卡片排列；actions 插槽可以加自己的按鈕 -->
+<ChptFileList :items="photos" layout="grid">
+  <template #actions="{ item }">
+    <ChptButton icon="share" is-icon-only :aria-label="'分享 ' + item.name" @click="share(item)" />
+  </template>
+</ChptFileList>`
+const fileListProps = [
+  { name: 'items', type: 'FileListItem[]', def: '[]', desc: '附件' },
+  { name: 'layout', type: "'list' | 'grid'", def: "'list'", desc: '一列一個 / 卡片排列（卡片不顯示上傳者與時間）' },
+  { name: 'previewable', type: 'boolean', def: 'true', desc: '圖片開看圖器、PDF 在新分頁開啟' },
+  { name: 'downloadable', type: 'boolean', def: 'true', desc: '有 url 時顯示下載（帶原檔名）' },
+  { name: 'removable / confirmRemove', type: 'boolean', def: 'false / true', desc: '顯示刪除 / 刪除前先在同一列確認' },
+  { name: 'label / emptyText', type: 'string', def: "'附件' / '沒有附件'", desc: '清單名稱 / 沒有檔案時的文字' },
+  { name: 'remove / preview / download', type: 'event (item, index)', def: '—', desc: '確認刪除後 / 按預覽 / 按下載' },
+  { name: '#actions', type: 'slot { item, index }', def: '—', desc: '每個檔案額外的操作按鈕（放在預覽之前）' },
+]
+const fileListItemRows = [
+  { name: 'name', type: 'string', def: '—', desc: '檔名（含副檔名，決定類型與圖示）' },
+  { name: 'size', type: 'number', def: '—', desc: '位元組，顯示成 1.2 MB' },
+  { name: 'type', type: 'string', def: '—', desc: 'MIME；副檔名判斷不出來時才用' },
+  { name: 'url / thumbnail', type: 'string', def: '—', desc: '檔案網址（預覽、下載）/ 縮圖網址（圖片沒給時用 url）' },
+  { name: 'uploadedBy / uploadedAt', type: 'string / Date | number | string', def: '—', desc: '上傳者 / 上傳時間（相對時間顯示）' },
+  { name: 'key', type: 'string | number', def: 'url 或 name', desc: '識別值' },
 ]
 </script>

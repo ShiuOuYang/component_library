@@ -67,6 +67,9 @@
   有變更時關閉 / 重新整理分頁跳瀏覽器提醒（beforeunload）；換頁時用 useConfirm 問「離開 / 留下」（焦點在留下），
   沒掛 ChptConfirmHost 時退回 `window.confirm`；同路徑只改 query / hash 不攔、多個表單同時有變更只問一次。
   提供 `markSaved()`、`confirmLeave()`（關抽屜、切頁籤用）與 `bypass(fn)`（刪除後導頁不再詢問）。沒有變更時不掛任何監聽。
+- **ChptFileList 附件清單 / fileKind**：工單、客訴、簽核單下方已上傳的附件。依副檔名顯示類型圖示（圖片顯示縮圖）、大小、上傳者與相對時間；
+  圖片按「預覽」開 ChptImageViewer 左右切換，PDF 在新分頁開啟，其他類型下載（帶原檔名）。刪除先在同一列確認再送出 `remove`，
+  移除後焦點移到清單並報讀；`layout="grid"` 卡片排列；`javascript:` 這類網址不會變成連結。另匯出 `fileKind`、`fileExtension`、`isSafeFileUrl`。
 - **ChptNotificationBell 通知中心**：頁首鈴鐺，徽章顯示未讀數（超過 `max` 顯示 99+），點開是通知清單（全部 / 未讀頁籤、相對時間、語氣圖示）。
   逐則或全部標示已讀（`read` / `read-all`，已讀狀態由父層維護）、點通知送 `select`；`item` / `empty` / `footer` 插槽。
   鈴鐺名稱含未讀數、徽章對報讀器隱藏；標示已讀後焦點移到同一則或下一則；新通知禮貌報讀（載入時既有的不報讀）。

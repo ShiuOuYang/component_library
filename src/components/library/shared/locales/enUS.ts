@@ -849,6 +849,18 @@ export const enUS: ChptLocale = {
   },
   appShell: { skip: 'Skip to main content', collapse: 'Collapse sidebar', expand: 'Expand sidebar', openMenu: 'Open menu', closeMenu: 'Close menu', menu: 'Main menu' },
   popconfirm: { message: 'Are you sure?' },
+  fileList: {
+    label: 'Attachments',
+    empty: 'No attachments',
+    preview: (name) => `Preview ${name}`,
+    download: (name) => `Download ${name}`,
+    remove: (name) => `Delete ${name}`,
+    confirmRemove: (name) => `Delete "${name}"?`,
+    confirm: 'Delete',
+    cancel: 'Cancel',
+    removed: (name) => `${name} deleted`,
+    kinds: { image: 'Image', pdf: 'PDF', sheet: 'Spreadsheet', doc: 'Document', slide: 'Presentation', archive: 'Archive', video: 'Video', audio: 'Audio', text: 'Text', cad: 'Drawing', other: 'File' },
+  },
   progress: { label: 'Progress' },
   qrcode: {
     generating: 'Generating',

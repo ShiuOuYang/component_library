@@ -180,6 +180,8 @@ export { default as ChptTransfer } from './ChptTransfer.vue'
 export { default as ChptTree } from './ChptTree.vue'
 export { default as ChptTreeSelect } from './ChptTreeSelect.vue'
 export { default as ChptUpload } from './ChptUpload.vue'
+export { default as ChptFileList } from './ChptFileList.vue'
+export type { FileListItem } from './ChptFileList.vue'
 export { default as ChptVirtualList } from './ChptVirtualList.vue'
 export { default as ChptWatermark } from './ChptWatermark.vue'
 

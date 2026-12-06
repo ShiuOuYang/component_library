@@ -18,6 +18,7 @@ export {
   ChptDescriptions, ChptDropdown, ChptInputNumber, ChptResult, ChptSegmented,
   ChptSlider, ChptStatistic, ChptTimeline,
   ChptForm, ChptFormItem, ChptUpload, ChptTree,
+  ChptFileList,
   ChptAutocomplete, ChptCalendar, ChptCascader, ChptColorPicker, ChptPopover, ChptRate,
   ChptTransfer,
   ChptAnchor, ChptBackTop, ChptConfirmHost, ChptImage, ChptImageViewer, ChptMenu,
@@ -144,6 +145,9 @@ export type { GridItem, GridCompact } from './shared/gridLayout'
 export { moveCard, groupCards, indexInColumn, dropIndex } from './shared/kanban'
 export type { KanbanCardLike } from './shared/kanban'
 export { isSafeUrl } from './shared/safeUrl'
+export { fileKind, fileExtension, isSafeFileUrl, FILE_KIND_ICON } from './shared/fileType'
+export type { FileKind } from './shared/fileType'
+export type { FileListItem } from './ui/ChptFileList.vue'
 export { encodeBarcode, encodeCode128, encodeCode39, code39CheckChar, BarcodeError } from './shared/barcode'
 export type { BarcodeFormat, BarcodeResult } from './shared/barcode'
 export { applyNumpadKey, parseNumpad, numpadText, numpadRangeError, numpadKeyFromKeyboard } from './shared/numpad'
