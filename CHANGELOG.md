@@ -65,6 +65,10 @@
 - **ChptAppShell 版面骨架**：頁首 + 側欄 + 主內容的後台外框。桌面時側欄常駐、可收合成圖示列（`persistKey` 記住狀態，搭配 ChptMenu 的 `collapsed`）；
   元件寬度小於 `breakpoint`（預設 1024px）時側欄變成左側抽屜（模態對話框、焦點困住、Esc / 遮罩 / 點連結關閉、關閉後焦點回選單鈕，變寬時自動收起）。
   內建「跳到主要內容」連結（Tab 第一下出現）；`contained` 讓它放在固定大小的容器裡（文件示範、內嵌預覽）。
+- **ChptPeriodPicker 期間切換**：報表 / 看板用的「日 / 週 / 月 / 季 / 年」切換與「‹ 上一期 · 下一期 ›」「本週」。
+  v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
+  週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
+  同時匯出 `periodRange`、`periodStart`、`shiftPeriod`、`isSamePeriod`、`weekNumber`、`quarterOf`（月底往後一個月不會跳到下下個月）。
 - **ChptBulkActionBar 批次操作列**：表格 / 清單勾選後才出現的操作列：「已選 N 筆」、批次動作、取消選取，給 `total` 時多一個「全選 N 筆」。
   動作用 ChptToolbar 排，窄螢幕放不下時收進「更多」；`strategy` 可選視窗底部（fixed）、捲動容器底部（sticky）或一般排列。
   勾選數變動時禮貌報讀、取消時報讀「已取消選取」；Esc 取消選取（輸入框裡、選單 / 對話框已處理的 Esc 不算）；

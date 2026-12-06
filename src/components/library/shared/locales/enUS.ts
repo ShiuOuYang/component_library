@@ -701,6 +701,16 @@ export const enUS: ChptLocale = {
   },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   toolbar: { label: 'Toolbar', more: 'More' },
+  periodPicker: {
+    label: 'Period',
+    unit: 'Period unit',
+    units: { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' },
+    prev: { day: 'Previous day', week: 'Previous week', month: 'Previous month', quarter: 'Previous quarter', year: 'Previous year' },
+    next: { day: 'Next day', week: 'Next week', month: 'Next month', quarter: 'Next quarter', year: 'Next year' },
+    current: { day: 'Today', week: 'This week', month: 'This month', quarter: 'This quarter', year: 'This year' },
+    week: (y, w) => `Week ${w}, ${y}`,
+    quarter: (y, q) => `Q${q} ${y}`,
+  },
   floatButton: { label: 'Quick actions' },
   idleTimeout: {
     title: 'You will be signed out soon',

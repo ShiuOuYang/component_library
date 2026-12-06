@@ -63,6 +63,7 @@ export {
   ChptIdleTimeout,
   ChptNotificationBell,
   ChptBulkActionBar,
+  ChptPeriodPicker,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -95,6 +96,8 @@ export { useConfirm } from './shared/useConfirm'
 export { useNotification } from './shared/useNotification'
 export { resolveDatePreset, resolvePresetValue, shiftRange, DEFAULT_DATE_PRESETS } from './shared/datePresets'
 export type { DatePresetKey, DatePreset, CustomDatePreset, ShiftDef, DatePresetOptions } from './shared/datePresets'
+export { periodRange, periodStart, shiftPeriod, isSamePeriod, weekNumber, quarterOf, PERIOD_UNITS } from './shared/period'
+export type { PeriodUnit, PeriodRange, PeriodOptions } from './shared/period'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
 export { useOnline } from './shared/useOnline'
