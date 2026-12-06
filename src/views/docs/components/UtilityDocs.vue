@@ -3,9 +3,55 @@
     <div class="mb-10">
       <h1 class="text-4xl font-bold text-content-primary mb-3">版面與實用元件</h1>
       <p class="text-lg text-content-secondary">
-        Splitter、VirtualList、Affix、Carousel，以及複製、截斷文字、倒數、浮水印這類小工具。
+        AppShell 版面骨架、Splitter、VirtualList、Affix、Carousel，以及複製、截斷文字、倒數、浮水印這類小工具。
       </p>
     </div>
+
+    <!-- ============ ChptAppShell ============ -->
+    <section id="chpt-app-shell" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAppShell 版面骨架</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>整個後台系統的外框：頁首 + 側欄 + 主內容。桌面時側欄常駐、可收合成圖示列（記住使用者的選擇）；
+          窄螢幕時側欄變成從左邊滑出的抽屜（焦點困在裡面、Esc 或點遮罩關閉、點連結自動關閉）。
+          按 Tab 第一下會出現「跳到主要內容」，鍵盤使用者不用每頁都把整份選單 Tab 過一遍。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          下面的示範放在固定高度的框裡（<code class="bg-surface-tertiary px-1 py-0.5 rounded">contained</code>），
+          並把切換寬度設成 640px，縮小視窗就能看到抽屜；實際 App 不用 contained，預設 1024px 以下變抽屜。
+        </p>
+        <div class="h-[28rem] overflow-hidden rounded-lg border border-stroke-light">
+          <ChptAppShell contained :breakpoint="640" persist-key="docs-app-shell" main-id="docs-app-shell-main">
+            <template #header>
+              <span class="font-semibold text-content-primary">MES 製造執行系統</span>
+              <span class="ml-auto hidden text-sm text-content-secondary sm:inline">二廠 · 早班</span>
+              <ChptButton size="sm" is-outline class="ml-auto sm:ml-0">登出</ChptButton>
+            </template>
+            <template #sidebar="{ collapsed, isMobile, close }">
+              <ChptMenu
+                v-model="shellActive"
+                :items="shellMenu"
+                :collapsed="collapsed"
+                :width="isMobile ? '100%' : ''"
+                aria-label="主選單"
+                class="h-full border-0"
+                @update:model-value="close()"
+              />
+            </template>
+            <div class="p-4 sm:p-6">
+              <h3 class="text-lg font-semibold text-content-primary">{{ shellTitle }}</h3>
+              <p class="mt-2 text-sm text-content-secondary">主內容區自己捲動；側欄和頁首固定。左上角的按鈕在寬螢幕時收合側欄，在窄螢幕時打開選單。</p>
+              <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                <div v-for="n in 9" :key="n" class="h-20 rounded-lg border border-stroke-light bg-surface-primary"></div>
+              </div>
+            </div>
+          </ChptAppShell>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="shellSample" />
+        <ApiTable of="ChptAppShell" title="Props / Events" :rows="shellProps" />
+        <ApiTable of="-" title="Slots" :rows="shellSlots" />
+      </DocLazy>
+    </section>
 
     <!-- ============ ChptSplitter ============ -->
     <section id="chpt-splitter" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
@@ -189,14 +235,67 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { ChptSplitter, ChptAffix, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
 // 只在下方段落用到的元件：段落渲染時才下載
+const ChptAppShell = lazyDemo(() => import('@/components/library/ui/ChptAppShell.vue'))
 const ChptVirtualList = lazyDemo(() => import('@/components/library/ui/ChptVirtualList.vue'))
 const ChptCarousel = lazyDemo(() => import('@/components/library/ui/ChptCarousel.vue'))
+
+// ---- AppShell ----
+const shellMenu = [
+  { key: 'dash', label: '總覽', icon: 'dashboard' },
+  { key: 'wo', label: '工單', icon: 'assignment', badge: 12 },
+  {
+    key: 'quality', label: '品質', icon: 'verified',
+    children: [
+      { key: 'spc', label: 'SPC 管制圖' },
+      { key: 'ncr', label: '不合格品' },
+    ],
+  },
+  { key: 'equip', label: '設備', icon: 'precision_manufacturing' },
+  { key: 'settings', label: '設定', icon: 'settings' },
+]
+const shellActive = ref('dash')
+const shellTitle = computed(() => {
+  const all = shellMenu.flatMap((m) => [m, ...(m.children || [])])
+  return all.find((m) => m.key === shellActive.value)?.label ?? ''
+})
+const shellSample = `<ChptAppShell persist-key="mes-shell">
+  <template #header>
+    <img src="/logo.svg" alt="MES" class="h-6" />
+    <UserMenu class="ml-auto" />
+  </template>
+  <!-- 窄螢幕時同一個插槽放進抽屜：isMobile 為 true、collapsed 一律 false -->
+  <template #sidebar="{ collapsed }">
+    <ChptMenu :items="menu" :collapsed="collapsed" aria-label="主選單" />
+  </template>
+  <RouterView />
+</ChptAppShell>`
+const shellProps = [
+  { name: 'collapsed', type: 'boolean', def: '—', desc: '側欄收合（v-model:collapsed）；不綁時元件自己管' },
+  { name: 'persistKey', type: 'string', def: "''", desc: '把收合狀態記在 localStorage 的鍵；不給不記' },
+  { name: 'breakpoint', type: 'number', def: '1024', desc: '元件寬度（px）小於這個值時側欄變抽屜；量的是元件本身，不是視窗' },
+  { name: 'sidebarWidth / collapsedWidth', type: 'string', def: "'15rem' / '4rem'", desc: '側欄展開 / 收合寬度（與 ChptMenu 一致）' },
+  { name: 'headerHeight', type: 'string', def: "'3.5rem'", desc: '頁首高度' },
+  { name: 'sidebarLabel', type: 'string', def: "'主選單'", desc: '抽屜對話框的名稱' },
+  { name: 'contained', type: 'boolean', def: 'false', desc: '放在固定大小的容器裡：主內容自己捲動、抽屜只蓋住元件；主內容改用一般 div（頁面已有 <main>）' },
+  { name: 'closeOnNavigate', type: 'boolean', def: 'true', desc: '點抽屜裡的連結（a[href]）後自動關閉' },
+  { name: 'mainId', type: 'string', def: '自動', desc: '主內容的 id（「跳到主要內容」的目標）' },
+  { name: 'update:collapsed', type: 'event (collapsed)', def: '—', desc: '桌面收合 / 展開' },
+  { name: 'drawer', type: 'event (open)', def: '—', desc: '窄螢幕抽屜開 / 關' },
+]
+const shellSlots = [
+  { name: '#header', type: '{ collapsed, isMobile, toggle }', def: '—', desc: '頁首內容（收合鈕右邊）：Logo、使用者選單、通知' },
+  { name: '#sidebar', type: '{ collapsed, isMobile, close }', def: '—', desc: '側欄；沒給就沒有側欄與收合鈕。按鈕型選單項目可在選取後呼叫 close() 關抽屜' },
+  { name: '#default', type: '—', def: '—', desc: '主內容（<main>；contained 時為 div）' },
+  { name: '#footer', type: '—', def: '—', desc: '頁尾' },
+  { name: 'expose', type: 'toggle / openDrawer / closeDrawer / isMobile / collapsed', def: '—', desc: '從外部控制' },
+]
 
 // ---- Splitter ----
 const split = ref(35)

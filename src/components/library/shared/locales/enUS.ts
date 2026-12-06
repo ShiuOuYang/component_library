@@ -732,6 +732,7 @@ export const enUS: ChptLocale = {
   relativeTime: { justNow: 'just now' },
   avatarGroup: { label: 'Members', more: (n) => `${n} more`, rest: 'Other members' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
+  appShell: { skip: 'Skip to main content', collapse: 'Collapse sidebar', expand: 'Expand sidebar', openMenu: 'Open menu', closeMenu: 'Close menu', menu: 'Main menu' },
   popconfirm: { message: 'Are you sure?' },
   progress: { label: 'Progress' },
   qrcode: {

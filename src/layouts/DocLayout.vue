@@ -519,6 +519,7 @@ const navSections = [
       {
         to: '/docs/components/utilities', icon: '🧰', label: '版面與實用元件',
         anchors: [
+          { label: '版面骨架', code: 'ChptAppShell', id: 'chpt-app-shell' },
           { label: '分割面板', code: 'ChptSplitter', id: 'chpt-splitter' },
           { label: '虛擬捲動清單', code: 'ChptVirtualList', id: 'chpt-virtuallist' },
           { label: '捲動時固定', code: 'ChptAffix', id: 'chpt-affix' },
