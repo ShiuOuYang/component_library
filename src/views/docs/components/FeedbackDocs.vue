@@ -229,6 +229,53 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptNetworkStatus / useOnline ============ -->
+    <section id="chpt-network-status" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNetworkStatus 連線狀態 / useOnline</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場平板、手持機走到收訊死角時，讓使用者一眼知道「是網路斷了」，而不是以為送出成功或系統壞掉。
+          斷線時顯示橫幅，恢復時短暫提示後自動收起。要自己處理（例如斷線時把報工先存在本機、恢復後補送）就用 <code>useOnline</code>。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNetworkStatus, useOnline } from '@/components/library'</code>
+          —— ChptNetworkStatus 在 App 最外層放一次即可。
+        </p>
+
+        <div class="bg-surface-secondary rounded-lg p-4 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <ChptButton size="sm" is-outline @click="simulateOffline">模擬斷線</ChptButton>
+            <ChptButton size="sm" is-outline @click="simulateOnline">模擬恢復</ChptButton>
+            <span class="text-sm text-content-secondary">目前：<span class="font-medium text-content-primary" data-net-demo-state>{{ netOnline ? '連線中' : '離線' }}</span></span>
+          </div>
+          <div class="min-h-12">
+            <ChptNetworkStatus strategy="static" @change="(v) => (netOnline = v)" />
+          </div>
+          <p class="text-xs text-content-secondary">「模擬」只送出瀏覽器的 offline / online 事件；也可以在開發者工具的 Network 面板切到 Offline 實際試。示範用 strategy="static" 放在框裡，實際使用預設貼齊視窗頂端。</p>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="netSample" />
+        </div>
+
+        <ApiTable of="ChptNetworkStatus" title="Props" :rows="netProps" />
+        <ApiTable of="ChptNetworkStatus" title="Events" :rows="netEvents" />
+        <ApiTable of="-" title="Slots / Expose" :rows="netSlots" />
+        <ApiTable of="-" title="useOnline(options)" :rows="useOnlineOptionRows" />
+        <ApiTable of="-" title="useOnline 回傳" :rows="useOnlineReturnRows" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>為什麼要 pingUrl：</strong>瀏覽器的 <code>navigator.onLine</code> 只有「完全沒網路」時可靠；連得上 Wi-Fi 卻出不去
+          （防火牆、伺服器掛了）時它仍是 true。給同源的健康檢查網址（例如 <code>/api/health</code>）就會實際打一次確認，回應 2xx 才算連上，
+          逾時或錯誤都算斷線；之後每 30 秒檢查一次，分頁在背景時暫停、切回前景立即檢查。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>無障礙：</strong>斷線以 assertive 插話（使用者正在做的事可能會失敗），恢復與「仍然無法連線」以 polite 報讀；
+          報讀區不跟著橫幅消失。頁面載入時就是斷線也會顯示橫幅，但不在載入時插話。「重新檢查」在檢查中停用並顯示「檢查中…」。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -480,7 +527,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading } from '@/components/library'
+import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { computed } from 'vue'
 
@@ -522,6 +569,49 @@ const resultSlots = [
 ]
 
 const toast = useToast()
+
+// ---- ChptNetworkStatus / useOnline ----
+const netOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+const simulateOffline = () => window.dispatchEvent(new Event('offline'))
+const simulateOnline = () => window.dispatchEvent(new Event('online'))
+const netSample = `<!-- App.vue：放一次；給同源的健康檢查網址 -->
+<ChptNetworkStatus ping-url="/api/health" />
+
+// 自己處理：斷線先存本機，恢復後補送
+const { online } = useOnline({ pingUrl: '/api/health' })
+watch(online, (ok) => ok && flushPendingReports())`
+const netProps = [
+  { name: 'pingUrl', type: 'string', def: '—', desc: '健康檢查網址（同源、輕量）；不給只看 navigator.onLine 與 online / offline 事件' },
+  { name: 'interval', type: 'number', def: '30000', desc: '健康檢查間隔（毫秒；0 只在事件與手動檢查時打）' },
+  { name: 'timeout', type: 'number', def: '5000', desc: '單次健康檢查逾時（毫秒）' },
+  { name: 'placement', type: "'top' | 'bottom'", def: "'top'", desc: '橫幅位置（fixed 時）' },
+  { name: 'strategy', type: "'fixed' | 'static'", def: "'fixed'", desc: 'fixed 貼齊視窗（含 safe-area）；static 照文件流排' },
+  { name: 'restoredDuration', type: 'number', def: '3000', desc: '「已恢復連線」顯示多久（毫秒；0 不顯示，仍會報讀）' },
+  { name: 'retry', type: 'boolean', def: 'true', desc: '顯示「重新檢查」按鈕' },
+  { name: 'offlineText', type: 'string', def: '語系「目前沒有網路連線」', desc: '斷線文字' },
+  { name: 'restoredText', type: 'string', def: '語系「已恢復連線」', desc: '恢復文字' },
+]
+const netEvents = [
+  { name: 'change', params: '(online: boolean)', desc: '連線狀態改變' },
+]
+const netSlots = [
+  { name: '#offline', type: '{ checking, retry }', def: '—', desc: '取代斷線時的說明文字' },
+  { name: 'online / checking', type: 'Ref<boolean>', def: '—', desc: '（expose）目前狀態、是否檢查中' },
+  { name: 'check()', type: '() => Promise<boolean>', def: '—', desc: '（expose）立刻檢查一次' },
+]
+const useOnlineOptionRows = [
+  { name: 'pingUrl', type: 'string', def: '—', desc: '健康檢查網址；回應 2xx 才算連上' },
+  { name: 'interval', type: 'number', def: '30000', desc: '檢查間隔；分頁在背景時暫停' },
+  { name: 'timeout', type: 'number', def: '5000', desc: '單次檢查逾時，逾時算斷線' },
+  { name: 'method', type: "'HEAD' | 'GET'", def: "'HEAD'", desc: '健康檢查的 HTTP 方法' },
+]
+const useOnlineReturnRows = [
+  { name: 'online', type: 'Readonly<Ref<boolean>>', def: '—', desc: '是否連得上' },
+  { name: 'checking', type: 'Readonly<Ref<boolean>>', def: '—', desc: '正在做健康檢查' },
+  { name: 'since', type: 'Readonly<Ref<number>>', def: '—', desc: '最後一次狀態改變的時間' },
+  { name: 'check()', type: '() => Promise<boolean>', def: '—', desc: '立刻檢查；同時多次時只採用最新一次的結果' },
+  { name: 'stop()', type: '() => void', def: '—', desc: '停止監聽與輪詢；在元件或 effect scope 裡會自動 stop' },
+]
 
 // ---- useNotification ----
 const notify = useNotification()
