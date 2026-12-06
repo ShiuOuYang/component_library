@@ -715,6 +715,7 @@ export interface ChptLocale {
   pageSwitcher: { title: string; footerHint: string }
   /** 驗證碼輸入：每一格的名稱 */
   pinInput: { cell: (index: number, total: number) => string }
+  networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
   floatButton: { label: string }
@@ -2615,6 +2616,14 @@ export const zhTW: ChptLocale = {
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
+  networkStatus: {
+    offline: '目前沒有網路連線',
+    offlineHint: '部分功能暫時無法使用，恢復連線後會自動恢復。',
+    restored: '已恢復連線',
+    retry: '重新檢查',
+    checking: '檢查中…',
+    stillOffline: '仍然無法連線',
+  },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
   floatButton: { label: '快捷動作' },

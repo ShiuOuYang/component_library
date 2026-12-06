@@ -68,6 +68,9 @@
   焦點在列上時列消失，焦點回到進來之前的位置。
   - ChptTable 新增 `selectionSummary`（預設 true）：搭配批次操作列時可關掉表格上方的「已選 N 筆 / 清除」，避免重複顯示與報讀。
   - ChptToolbar 新增 `menuSide`（預設 bottom）：工具列貼在畫面底部時讓「更多」選單往上展開。
+- **ChptNetworkStatus 連線狀態 / useOnline**：斷線時在畫面頂端（或底部）顯示橫幅與「重新檢查」，恢復時短暫顯示「已恢復連線」。
+  給 `pingUrl` 時實際打健康檢查（2xx 才算連上，逾時與錯誤算斷線），每 `interval` 檢查一次、背景分頁暫停、切回前景立即檢查；
+  只採用最新一次檢查的結果。斷線 assertive 插話、恢復 polite 報讀，載入時就斷線不插話。
 - **ChptFloatButton 懸浮按鈕**：固定在畫面角落的主要按鈕；給 `items` 時點開展開成一串快捷動作（speed dial），沒給就是一顆一般按鈕。
   四個角落、展開方向、文字標籤、`fixed`／`absolute`、`v-model:open`；fixed 時自動避開手機安全區。
   主按鈕是選單按鈕（`aria-haspopup="menu"`），方向鍵沿展開方向移動、Esc 收合回主按鈕、Tab 離開或點外面自動收合。

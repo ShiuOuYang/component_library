@@ -453,6 +453,7 @@ const navSections = [
           { label: '全域提示', code: 'ChptToast', id: 'chpt-toast' },
           { label: '通知中心', code: 'ChptNotificationBell', id: 'chpt-notification-bell' },
           { label: '角落通知', code: 'useNotification', id: 'use-notification' },
+          { label: '連線狀態', code: 'ChptNetworkStatus', id: 'chpt-network-status' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '載入指示器', code: 'ChptSpinner', id: 'chpt-spinner' },
           { label: '區塊載入遮罩', code: 'ChptLoading', id: 'chpt-loading' },
