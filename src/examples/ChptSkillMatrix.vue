@@ -56,9 +56,9 @@
       <table v-if="visiblePersons.length && props.skills.length" ref="tableRef" class="border-collapse" role="grid" :aria-label="props.title || t.skillMatrix.title" :aria-readonly="props.readonly || undefined">
         <thead class="sticky top-0 z-10 bg-surface-secondary text-xs text-content-secondary">
           <tr v-if="groups.length > 1 || groups[0]?.group">
-            <th scope="col" class="sticky left-0 z-10 bg-surface-secondary"></th>
+            <td class="sticky left-0 z-10 bg-surface-secondary" aria-hidden="true"></td>
             <th v-for="g in groups" :key="g.group" scope="colgroup" :colspan="g.skills.length" class="border-l border-stroke-light bg-surface-secondary px-2 py-1 text-center font-medium">{{ g.group }}</th>
-            <th scope="col" class="bg-surface-secondary"></th>
+            <td class="bg-surface-secondary" aria-hidden="true"></td>
           </tr>
           <tr>
             <th scope="col" class="sticky left-0 z-10 bg-surface-secondary px-3 py-2 text-left font-medium">{{ t.skillMatrix.person }}</th>

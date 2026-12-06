@@ -19,12 +19,12 @@
           class="bullet-track relative w-full rounded-sm text-left"
           :class="clickable ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--t-stroke-focus))]' : ''"
           :style="{ height: `${props.barHeight}px`, background: chartTheme.surfaceMuted }"
-          role="meter"
-          :aria-label="row.item.label"
-          :aria-valuemin="row.min"
-          :aria-valuemax="row.max"
-          :aria-valuenow="row.hasValue ? row.item.value! : undefined"
-          :aria-valuetext="row.valueText"
+          :role="clickable ? undefined : 'meter'"
+          :aria-label="clickable ? `${row.item.label}, ${row.valueText}` : row.item.label"
+          :aria-valuemin="clickable ? undefined : row.min"
+          :aria-valuemax="clickable ? undefined : row.max"
+          :aria-valuenow="clickable || !row.hasValue ? undefined : row.item.value!"
+          :aria-valuetext="clickable ? undefined : row.valueText"
           @click="clickable && emit('item-click', row.item)"
         >
           <!-- 區間：同一色系由淺到深（傳統子彈圖）；有指定 color 時用指定的 -->
@@ -90,7 +90,8 @@ import { useLocale } from '../shared/config'
  * - 區間（bands）與 GaugeChart 相同格式；有 label 時在右側顯示狀態（圖示 + 文字，不只靠顏色）
  * - 實際值長條的顏色：區間有 status 時用狀態色，否則用主色
  * - previous：前期值畫一條淡色細線
- * - 每一列是 role="meter"，念出數值、目標與狀態
+ * - 每一列是 role="meter"，念出數值、目標與狀態；可點時改為按鈕（按鈕不能同時是 meter），
+ *   數值、目標與狀態併入按鈕名稱
  */
 
 export interface BulletItem {

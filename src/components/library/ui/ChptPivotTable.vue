@@ -30,7 +30,7 @@
         @dragleave="dropZone = dropZone === zone ? null : dropZone"
         @drop.prevent="onDrop(zone)"
       >
-        <h4 class="text-xs font-medium text-content-secondary">{{ t.pivot.zone[zone] }}</h4>
+        <p class="text-xs font-medium text-content-secondary" aria-hidden="true">{{ t.pivot.zone[zone] }}</p>
         <p v-if="!chipsOf(zone).length" class="text-xs text-content-tertiary">{{ t.pivot.dropHere }}</p>
         <ul class="flex flex-wrap gap-1.5">
           <li

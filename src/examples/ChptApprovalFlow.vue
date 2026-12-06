@@ -25,7 +25,7 @@
 
         <div class="min-w-0 flex-1 pb-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h4 class="text-sm font-semibold" :class="statuses[i] === 'upcoming' || statuses[i] === 'cancelled' ? 'text-content-tertiary' : 'text-content-primary'">{{ step.name }}</h4>
+            <p class="text-sm font-semibold" :class="statuses[i] === 'upcoming' || statuses[i] === 'cancelled' ? 'text-content-tertiary' : 'text-content-primary'">{{ step.name }}</p>
             <span v-if="step.approvers.length > 1" class="rounded bg-surface-tertiary px-1.5 py-0.5 text-[11px] text-content-secondary">{{ t.approval.mode[modeOf(step)] }}</span>
             <span class="text-xs" :class="STEP_TEXT[statuses[i]]">{{ t.approval.step[statuses[i]] }}</span>
             <span v-if="durationText(i)" class="text-xs text-content-tertiary">{{ durationText(i) }}</span>

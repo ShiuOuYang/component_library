@@ -77,7 +77,7 @@ describe('ChptTable 名稱與捲動區', () => {
     expect(w.find('table').attributes('aria-label')).toBe('工單清單')
   })
 
-  it('內容沒有超出時捲動區不可聚焦；超出時成為可聚焦、有名稱的 region', async () => {
+  it('內容沒有超出時捲動區不可聚焦；超出時成為可聚焦、有名稱的 group', async () => {
     const w = mountTable({ ariaLabel: '工單清單' })
     const scroller = w.find('table').element.parentElement as HTMLElement
     expect(scroller.getAttribute('tabindex')).toBeNull()
@@ -92,7 +92,7 @@ describe('ChptTable 名稱與捲動區', () => {
     await nextTick()
     await nextTick()
     expect(scroller.getAttribute('tabindex')).toBe('0')
-    expect(scroller.getAttribute('role')).toBe('region')
+    expect(scroller.getAttribute('role')).toBe('group')
     expect(scroller.getAttribute('aria-label')).toBe('工單清單')
   })
 

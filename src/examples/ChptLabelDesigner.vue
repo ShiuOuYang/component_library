@@ -52,7 +52,7 @@
         <span class="mx-1 h-5 w-px bg-stroke-light" aria-hidden="true" />
         <button type="button" class="ld-btn" :class="previewing ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="previewing" data-action="preview" @click="setPreview(!previewing)">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
-          <span class="hidden sm:inline">{{ t.ld.preview }}</span>
+          <span class="sr-only sm:not-sr-only">{{ t.ld.preview }}</span>
         </button>
         <button type="button" class="ld-btn" :title="t.ld.exportPng" :aria-label="t.ld.exportPng" data-action="png" @click="downloadPng()">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>

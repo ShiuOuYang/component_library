@@ -56,7 +56,11 @@ describe('ChptFloorPlan', () => {
     expect(item('SMT-02').attributes('aria-label')).toBe('SMT-02 貼片機, 停機, 吸嘴異常')
     expect(item('SMT-02').find('rect.motion-safe\\:animate-pulse').exists()).toBe(true)
     // 400 寬、50 單位 → k ≈ 7.36；5 單位寬 ≈ 37px：全名放不下，第一段也放不下 → 截斷
-    expect(item('SMT-01').find('text').text()).toMatch(/…$|^$/)
+    // 名稱文字在按鈕外的獨立圖層（aria-hidden），避免縮短的文字和按鈕名稱不一致
+    const label = w.find('[data-item-label="a"]')
+    expect(label.text()).toMatch(/…$|^$/)
+    expect(label.element.closest('g[role="button"]')).toBeNull()
+    expect(label.element.closest('[aria-hidden="true"]')).not.toBeNull()
     expect(w.text()).toContain('SMT 一線')
     expect(w.find('[role="group"][aria-label="依狀態篩選"]').text().replace(/\s+/g, ' ')).toContain('停機 1')
   })

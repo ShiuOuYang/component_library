@@ -84,19 +84,24 @@
               :stroke-width="isHot(seg.el.id) ? 2 : 1"
               :stroke-dasharray="grabbedId === seg.el.id ? '4 2' : undefined"
             />
-            <text
-              v-if="seg.h >= 16 && segText(seg.el, x.bandwidth())"
-              :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
-              :y="seg.y + seg.h / 2"
-              dy="0.32em"
-              text-anchor="middle"
-              font-size="11"
-              pointer-events="none"
-              paint-order="stroke"
-              stroke-width="3"
-              stroke-linejoin="round"
-              :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
-            >{{ segText(seg.el, x.bandwidth()) }}</text>
+          </g>
+          <!-- 方塊上的縮短文字：放在按鈕外面、對輔助科技隱藏（完整名稱在按鈕的 aria-label） -->
+          <g aria-hidden="true" pointer-events="none">
+            <template v-for="seg in segments(l)" :key="seg.el.id">
+              <text
+                v-if="seg.h >= 16 && segText(seg.el, x.bandwidth())"
+                :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
+                :y="seg.y + seg.h / 2"
+                dy="0.32em"
+                text-anchor="middle"
+                font-size="11"
+                pointer-events="none"
+                paint-order="stroke"
+                stroke-width="3"
+                stroke-linejoin="round"
+                :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
+              >{{ segText(seg.el, x.bandwidth()) }}</text>
+            </template>
           </g>
           <!-- 週期 -->
           <text
