@@ -31,7 +31,7 @@
         </div>
 
         <!-- 勾選狀態：有勾才出現，數字變動時禮貌報讀 -->
-        <div v-if="selectionEnabled" class="flex items-center gap-2 text-xs" aria-live="polite">
+        <div v-if="selectionEnabled && props.selectionSummary" class="flex items-center gap-2 text-xs" aria-live="polite">
           <template v-if="selectedKeySet.size > 0">
             <span class="font-medium text-content-secondary">{{ locale.selectedCount(selectedKeySet.size) }}</span>
             <button
@@ -689,6 +689,8 @@ const props = withDefaults(defineProps<{
   selectedKeys?: RowKey[]
   /** 哪些列可以勾（例如已結案的不給勾） */
   isRowSelectable?: (row: DataRow) => boolean
+  /** 上方顯示「已選 N 筆 / 清除」摘要；改用 ChptBulkActionBar 時關掉，避免重複顯示與報讀 */
+  selectionSummary?: boolean
   /** 已展開的鍵（v-model:expanded-keys）；有 #expand 插槽才會出現展開欄 */
   expandedKeys?: RowKey[]
   /** 哪些列可以展開 */
@@ -790,6 +792,7 @@ const props = withDefaults(defineProps<{
   selectable: false,
   selectedKeys: undefined,
   isRowSelectable: undefined,
+  selectionSummary: true,
   expandedKeys: undefined,
   isRowExpandable: undefined,
   remote: false,

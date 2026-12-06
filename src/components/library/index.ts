@@ -58,6 +58,7 @@ export {
   ChptAvatarGroup,
   ChptFloatButton,
   ChptPasswordStrength,
+  ChptBulkActionBar,
 } from './ui/index.js'
 
 // ===== charts =====

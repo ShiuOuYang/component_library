@@ -718,6 +718,14 @@ export interface ChptLocale {
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
   floatButton: { label: string }
+  bulkActionBar: {
+    label: string
+    actions: string
+    selected: (n: number) => string
+    selectAll: (n: number) => string
+    clear: string
+    cleared: string
+  }
   /** 密碼強度 */
   passwordStrength: {
     title: string
@@ -2587,6 +2595,14 @@ export const zhTW: ChptLocale = {
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
   floatButton: { label: '快捷動作' },
+  bulkActionBar: {
+    label: '批次操作',
+    actions: '批次動作',
+    selected: (n) => `已選 ${n} 筆`,
+    selectAll: (n) => `全選 ${n} 筆`,
+    clear: '取消選取',
+    cleared: '已取消選取',
+  },
   passwordStrength: {
     title: '密碼強度',
     levels: ['太弱', '弱', '普通', '強', '很強'],

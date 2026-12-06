@@ -694,6 +694,14 @@ export const enUS: ChptLocale = {
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   toolbar: { label: 'Toolbar', more: 'More' },
   floatButton: { label: 'Quick actions' },
+  bulkActionBar: {
+    label: 'Bulk actions',
+    actions: 'Actions for selected items',
+    selected: (n) => `${n} selected`,
+    selectAll: (n) => `Select all ${n}`,
+    clear: 'Clear selection',
+    cleared: 'Selection cleared',
+  },
   passwordStrength: {
     title: 'Password strength',
     levels: ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'],
