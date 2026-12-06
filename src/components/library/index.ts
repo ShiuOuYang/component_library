@@ -36,6 +36,7 @@ export {
   ChptFishbone,
   ChptOrgChart,
   ChptMaskedInput,
+  ChptSearchInput,
   ChptMarquee,
   ChptSplitButton,
   ChptCheckCard,

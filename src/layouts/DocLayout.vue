@@ -349,6 +349,7 @@ const navSections = [
         to: '/docs/components/form-atoms', icon: '🧩', label: '基礎表單元件',
         anchors: [
           { label: '輸入框', code: 'ChptInput', id: 'chpt-input' },
+          { label: '搜尋框', code: 'ChptSearchInput', id: 'chpt-search-input' },
           { label: '下拉選單', code: 'ChptSelect', id: 'chpt-select' },
           { label: '單選群組', code: 'ChptRadio', id: 'chpt-radio' },
           { label: '開關', code: 'ChptSwitch', id: 'chpt-switch' },

@@ -60,6 +60,49 @@
             <code>inputAttrs</code>（直接寫在元件上的 attrs 仍在外框，維持原本行為）。</p>
         </section>
 
+        <!-- ============ ChptSearchInput ============ -->
+        <section id="chpt-search-input" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptSearchInput 搜尋框</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>清單頁、表格上方、頁首的關鍵字搜尋。和 ChptInput 的差別是搜尋該有的行為都內建：
+              打字時延遲送出（不會每打一個字就打一次 API）、Enter 立刻搜尋、✕ 與 Esc 清除、按 <ChptKbd hotkey="/" /> 從任何地方聚焦、
+              記住最近搜尋（↑↓ 選、Delete 移除）、搜尋完報讀「找到 N 筆」。
+            </p>
+            <p class="text-sm text-content-secondary mb-4">
+              <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSearchInput } from '@/components/library'</code>
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <ChptSearchInput
+                v-model="searchQ"
+                label="搜尋料號或品名"
+                placeholder="搜尋料號、品名…（試試 PCB、電容）"
+                recent-key="docs-search-recent"
+                :loading="searchLoading"
+                :result-count="searchCount"
+                full-width
+                @search="runSearch"
+              />
+              <p class="mt-2 text-xs text-content-secondary">
+                search 事件：<code>{{ searchLog.length ? searchLog.join(' → ') : '（還沒送出）' }}</code>
+              </p>
+              <ul class="mt-3 divide-y divide-stroke-light rounded-md border border-stroke-light bg-surface-primary" :aria-busy="searchLoading || undefined" aria-label="搜尋結果">
+                <li v-for="p in searchResults" :key="p.no" class="grid grid-cols-[auto_1fr] gap-3 px-3 py-2 text-sm">
+                  <ChptHighlight class="font-mono text-content-primary" :text="p.no" :query="searchDone" />
+                  <ChptHighlight class="truncate text-content-secondary" :text="p.name" :query="searchDone" />
+                </li>
+                <li v-if="!searchResults.length" class="px-3 py-4 text-center text-sm text-content-tertiary">沒有符合「{{ searchDone }}」的料號</li>
+              </ul>
+            </div>
+            <ChptCodeBlock :code="searchSample" />
+            <ApiTable of="ChptSearchInput" title="Props" :rows="searchProps" />
+            <ApiTable of="ChptSearchInput" title="Events" :rows="searchEvents" />
+            <ApiTable of="-" title="方法（ref）" :rows="searchExpose" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>快捷鍵只在焦點不在其他輸入框時觸發（打字時按 / 不會被攔）；同一頁只給一個搜尋框快捷鍵，其他設 <code>hotkey=""</code>。
+              最近搜尋只在按 Enter 或選取紀錄時記錄（打到一半的字不會留下）。選項裡的 ✕ 是給滑鼠用的，鍵盤用 Delete 移除。</p>
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptSelect ============ -->
         <section id="chpt-select" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -575,6 +618,7 @@ const ChptCheckCard = lazyDemo(() => import('@/components/library/ui/ChptCheckCa
 
 const comps = [
   { id: 'chpt-input', label: 'ChptInput' },
+  { id: 'chpt-search-input', label: 'ChptSearchInput' },
   { id: 'chpt-select', label: 'ChptSelect' },
   { id: 'chpt-radio', label: 'ChptRadio' },
   { id: 'chpt-switch', label: 'ChptSwitch' },
@@ -693,6 +737,75 @@ const inputNumberProps = [
   { name: 'ariaLabel', type: 'string', def: "''", desc: '輸入框本身的名稱（沒有可見標籤時用）' },
   { name: 'invalid', type: 'boolean', def: 'false', desc: '強制顯示錯誤狀態（外層元件自己顯示錯誤訊息時）' },
 ]
+// ---- ChptSearchInput ----
+const ChptSearchInput = lazyDemo(() => import('@/components/library/ui/ChptSearchInput.vue'))
+const ChptHighlight = lazyDemo(() => import('@/components/library/ui/ChptHighlight.vue'))
+const ChptKbd = lazyDemo(() => import('@/components/library/ui/ChptKbd.vue'))
+const searchCatalog = [
+  { no: 'PCB-A3-1020', name: 'PCB 主機板 A3 四層' },
+  { no: 'PCB-B1-0410', name: 'PCB 電源板 B1 雙層' },
+  { no: 'CAP-0402-104', name: '積層陶瓷電容 0.1µF 0402' },
+  { no: 'CAP-0603-106', name: '積層陶瓷電容 10µF 0603' },
+  { no: 'RES-0402-10K', name: '晶片電阻 10kΩ 0402' },
+  { no: 'IC-MCU-M2', name: '微控制器 M2 QFN-48' },
+  { no: 'CON-USB-C', name: 'USB-C 連接器 母座' },
+  { no: 'PWR-07-DCDC', name: 'DC-DC 降壓模組 5V' },
+]
+const searchQ = ref('')
+const searchDone = ref('')
+const searchLoading = ref(false)
+const searchCount = ref(null)
+const searchLog = ref([])
+const searchResults = computed(() => {
+  const q = searchDone.value.toLowerCase()
+  return q ? searchCatalog.filter((p) => p.no.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) : searchCatalog
+})
+let searchTimer = 0
+function runSearch(q) {
+  searchLog.value = [...searchLog.value, q === '' ? "''" : q].slice(-4)
+  clearTimeout(searchTimer)
+  searchLoading.value = true
+  // 模擬 API 延遲
+  searchTimer = setTimeout(() => {
+    searchDone.value = q
+    searchLoading.value = false
+    searchCount.value = q ? searchResults.value.length : null
+  }, 450)
+}
+const searchSample = `<ChptSearchInput
+  v-model="keyword"
+  recent-key="parts-search"   <!-- 記住最近搜尋 -->
+  :loading="loading"
+  :result-count="total"       <!-- 搜尋完報讀「找到 N 筆」 -->
+  @search="fetchParts"        <!-- 停止打字 300ms 後、Enter、清除時觸發 -->
+/>`
+const searchProps = [
+  { name: 'modelValue', type: 'string', def: "''", desc: '輸入框文字（v-model，每打一個字就更新）' },
+  { name: 'debounce', type: 'number', def: '300', desc: '停止打字多久後送出 search（毫秒）；0 為每次輸入都送' },
+  { name: 'minLength', type: 'number', def: '0', desc: '至少幾個字才送出 search；清空時一律送出' },
+  { name: 'loading', type: 'boolean', def: 'false', desc: '搜尋中：放大鏡換成轉圈，輸入框 aria-busy' },
+  { name: 'resultCount', type: 'number | null', def: '—', desc: '結果筆數；改變時禮貌報讀「找到 N 筆」' },
+  { name: 'recentKey', type: 'string', def: "''", desc: '最近搜尋存在 localStorage 的鍵名；不給就不記錄' },
+  { name: 'recentMax', type: 'number', def: '8', desc: '最近搜尋最多幾筆' },
+  { name: 'hotkey', type: 'string', def: "'/'", desc: "聚焦的快捷鍵（'mod+k' 等，與 useHotkey 同寫法）；空字串停用" },
+  { name: 'clearable', type: 'boolean', def: 'true', desc: '有值時顯示 ✕' },
+  { name: 'placeholder', type: 'string', def: "'搜尋…'", desc: '預留文字' },
+  { name: 'label', type: 'string', def: "'搜尋'", desc: '無障礙名稱（aria-label）' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", def: "'sm'", desc: '尺寸（高度與按鈕一致）' },
+  { name: 'disabled / fullWidth', type: 'boolean', def: 'false', desc: '停用 / 撐滿寬度' },
+]
+const searchEvents = [
+  { name: 'update:modelValue', params: '(value: string)', desc: '輸入框文字改變' },
+  { name: 'search', params: '(value: string)', desc: '該搜尋了（已去頭尾空白）：debounce 後、Enter、選了最近搜尋、清除' },
+  { name: 'clear', params: '()', desc: '按 ✕ 或 Esc 清除' },
+]
+const searchExpose = [
+  { name: 'focus()', type: '() => void', def: '—', desc: '聚焦輸入框' },
+  { name: 'clear()', type: '() => void', def: '—', desc: '清空並送出 search(\'\')' },
+  { name: 'addRecent(term)', type: '(term: string) => void', def: '—', desc: '手動加入最近搜尋' },
+  { name: 'input', type: 'Ref<HTMLInputElement>', def: '—', desc: '原生 input' },
+]
+
 // ---- NumberRange ----
 const rangeDemo = reactive({ qty: [100, 500], weight: [null, null] })
 const rangeOrders = [
