@@ -53,9 +53,14 @@ function prefersDark(): boolean {
 // ===== module-scoped 全域狀態（所有呼叫端共享同一份）=====
 const mode: Ref<ChptThemeMode> = ref<ChptThemeMode>(readStoredMode())
 const systemDark = ref(prefersDark())
+/**
+ * 列印中強制淺色：瀏覽器預設不印背景色，深色模式直接印會變成白紙上的淺色字。
+ * 用計數而不是布林，Ctrl+P 的 beforeprint 與 usePrint 同時要求時不會互相解除。
+ */
+const printLight = ref(0)
 
 const isDark: ComputedRef<boolean> = computed(() =>
-  mode.value === 'system' ? systemDark.value : mode.value === 'dark'
+  printLight.value > 0 ? false : mode.value === 'system' ? systemDark.value : mode.value === 'dark'
 )
 
 /** 把目前狀態寫進 DOM */
@@ -86,6 +91,22 @@ function toggle(): void {
   setMode(isDark.value ? 'light' : 'dark')
 }
 
+/**
+ * 列印期間暫時切回淺色（不寫入偏好）；回傳解除函式，可重複呼叫但只會解除一次。
+ * usePrint 會自動呼叫；自己處理列印流程時也可以用。
+ */
+export function holdLightForPrint(): () => void {
+  printLight.value++
+  applyToDom()
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    printLight.value = Math.max(0, printLight.value - 1)
+    applyToDom()
+  }
+}
+
 let initialized = false
 let mediaQuery: MediaQueryList | null = null
 
@@ -111,6 +132,16 @@ export function initDarkMode(): void {
       mediaQuery.addListener(onChange)
     }
   }
+
+  // 使用者直接按 Ctrl+P / 瀏覽器選單列印時也切回淺色
+  let releasePrint: (() => void) | null = null
+  window.addEventListener('beforeprint', () => {
+    releasePrint ??= holdLightForPrint()
+  })
+  window.addEventListener('afterprint', () => {
+    releasePrint?.()
+    releasePrint = null
+  })
 
   applyToDom()
 }

@@ -748,6 +748,8 @@ export interface ChptLocale {
   unsavedChanges: { title: string; message: string; leave: string; stay: string }
   /** 驗證碼輸入：每一格的名稱 */
   pinInput: { cell: (index: number, total: number) => string }
+  /** 列印：@page 頁尾頁碼（page / total 會換成 CSS 計數器） */
+  print: { pageNumber: (page: string, total: string) => string }
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
@@ -2692,6 +2694,7 @@ export const zhTW: ChptLocale = {
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
   unsavedChanges: { title: '尚有未儲存的變更', message: '離開後，這次的修改不會保留。確定要離開嗎？', leave: '離開', stay: '留下' },
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
+  print: { pageNumber: (page, total) => `第 ${page} 頁，共 ${total} 頁` },
   networkStatus: {
     offline: '目前沒有網路連線',
     offlineHint: '部分功能暫時無法使用，恢復連線後會自動恢復。',

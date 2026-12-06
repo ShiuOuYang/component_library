@@ -201,6 +201,80 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptPrintArea / usePrint ============ -->
+    <section id="chpt-print-area" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPrintArea 列印區塊 / usePrint</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>報表、出貨單、點檢表要印紙本或存 PDF，但不要把側欄、頂列、按鈕一起印出來。
+          列印期間只留下這一塊，解開捲動與固定高度讓長表格完整分頁；頁首頁尾每頁重複；深色模式自動切回淺色；印完全部還原。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPrintArea, usePrint } from '@/components/library'</code>
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+          <ChptButton type="button" icon="print" :disabled="printBusy" @click="printReport">列印出貨日報</ChptButton>
+          <ChptSwitch v-model="printPreview" label="畫面上顯示頁首頁尾" />
+          <span class="text-sm text-content-secondary" aria-live="polite" data-print-demo-status>{{ printStatus }}</span>
+        </div>
+        <ChptPrintArea
+          ref="printArea"
+          class="rounded-lg border border-stroke-light bg-surface-primary p-4"
+          title="出貨日報-2026-12-06"
+          size="A4"
+          margin="12mm"
+          page-numbers
+          :show-on-screen="printPreview"
+          @print="printBusy = true"
+          @after-print="onAfterPrint"
+        >
+          <template #header="{ printedAt }">
+            <div class="flex items-end justify-between border-b-2 border-content-primary pb-2">
+              <div>
+                <p class="text-lg font-bold text-content-primary">出貨日報</p>
+                <p class="text-xs text-content-secondary">一廠 · 成品倉</p>
+              </div>
+              <p class="text-xs text-content-secondary">列印時間 {{ printedAt.toLocaleString('zh-TW', { hour12: false }) }}</p>
+            </div>
+          </template>
+          <div class="overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" tabindex="0" role="region" aria-label="出貨明細">
+            <table class="w-full min-w-[32rem] text-sm">
+              <caption class="sr-only">2026/12/06 出貨明細</caption>
+              <thead>
+                <tr class="border-b border-stroke-default text-left text-content-secondary">
+                  <th scope="col" class="py-2 pr-3 font-medium">出貨單</th>
+                  <th scope="col" class="py-2 pr-3 font-medium">客戶</th>
+                  <th scope="col" class="py-2 pr-3 text-right font-medium">數量</th>
+                  <th scope="col" class="py-2 font-medium">狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in shipments" :key="r.no" class="break-inside-avoid border-b border-stroke-light">
+                  <td class="py-2 pr-3 font-mono text-content-primary">{{ r.no }}</td>
+                  <td class="py-2 pr-3 text-content-primary">{{ r.customer }}</td>
+                  <td class="py-2 pr-3 text-right tabular-nums text-content-primary">{{ r.qty.toLocaleString() }}</td>
+                  <td class="py-2"><ChptTag :label="r.done ? '已出貨' : '待出貨'" :color="r.done ? 'success' : 'warning'" size="xs" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-3 hidden text-xs text-content-secondary print:block">本表由系統產生，簽核後生效。</p>
+          <template #footer>
+            <div class="flex justify-between border-t border-stroke-default pt-2 text-xs text-content-secondary">
+              <span>倉管：＿＿＿＿＿</span>
+              <span>主管：＿＿＿＿＿</span>
+            </div>
+          </template>
+        </ChptPrintArea>
+        <ChptCodeBlock class="mt-6" :code="printSample" />
+        <ApiTable of="ChptPrintArea" title="Props / Events / Slots" :rows="printAreaProps" />
+        <ApiTable of="-" title="expose 與 usePrint(options)" :rows="usePrintRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>分頁：</strong>用 Tailwind 的 <code>break-before-page</code>（從新的一頁開始）、
+          <code>break-inside-avoid</code>（這一列 / 這張卡不要被切開）；<code>hidden print:block</code> 只在紙上出現、<code>print:hidden</code> 只在畫面上出現。
+          使用者直接按 Ctrl+P 時，深色模式一樣會切回淺色（useDarkMode 監聽 beforeprint）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSpace ============ -->
     <section id="chpt-space" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -237,6 +311,7 @@
 import DocLazy from './_DocLazy.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { ChptSplitter, ChptAffix, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
+import { ChptPrintArea, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
@@ -295,6 +370,57 @@ const shellSlots = [
   { name: '#default', type: '—', def: '—', desc: '主內容（<main>；contained 時為 div）' },
   { name: '#footer', type: '—', def: '—', desc: '頁尾' },
   { name: 'expose', type: 'toggle / openDrawer / closeDrawer / isMobile / collapsed', def: '—', desc: '從外部控制' },
+]
+
+// ---- ChptPrintArea / usePrint ----
+const printArea = useTemplateRef('printArea')
+const printPreview = ref(false)
+const printBusy = ref(false)
+const printStatus = ref('')
+const shipments = Array.from({ length: 36 }, (_, i) => ({
+  no: `SO-2026-${String(1201 + i).padStart(4, '0')}`,
+  customer: ['宏達電子', '聯穎科技', '晶創半導體', '昇陽光電'][i % 4],
+  qty: 120 + ((i * 337) % 2400),
+  done: i % 5 !== 3,
+}))
+async function printReport() {
+  printStatus.value = ''
+  await printArea.value?.print()
+}
+function onAfterPrint() {
+  printBusy.value = false
+  printStatus.value = '列印對話框已關閉'
+}
+const printSample = `<ChptButton icon="print" @click="area.print()">列印</ChptButton>
+
+<ChptPrintArea ref="area" title="出貨日報-2026-12-06" size="A4" margin="12mm" page-numbers>
+  <template #header="{ printedAt }">出貨日報 · {{ printedAt.toLocaleString() }}</template>
+  <table>…</table>
+  <template #footer>倉管：＿＿＿＿  主管：＿＿＿＿</template>
+</ChptPrintArea>
+
+// 不用元件：印任何元素 / 選擇器
+const { print, printing } = usePrint({ orientation: 'landscape' })
+print(chartCard, { title: '週報', beforePrint: () => loadAll() })`
+const printAreaProps = [
+  { name: 'title', type: 'string', def: '—', desc: '列印期間的文件標題，也是「另存為 PDF」的預設檔名' },
+  { name: 'size / orientation', type: "string / 'portrait'|'landscape'", def: '—', desc: "紙張（'A4'、'letter'、'80mm 200mm'）與方向；不給由使用者在對話框選" },
+  { name: 'margin', type: 'string', def: '—', desc: "頁面邊界，CSS 寫法（'12mm'、'10mm 12mm'）" },
+  { name: 'pageNumbers', type: 'boolean', def: 'false', desc: '右下角印「第 n 頁，共 m 頁」（Chrome 131+、Safari 18.2+；其他瀏覽器忽略）' },
+  { name: 'printBackground', type: 'boolean', def: 'true', desc: '印出背景色（標籤底色、狀態色塊）' },
+  { name: 'lightTheme', type: 'boolean', def: 'true', desc: '列印期間切回淺色，不改使用者的偏好' },
+  { name: 'showOnScreen', type: 'boolean', def: 'false', desc: '頁首頁尾也顯示在畫面上（預覽用）' },
+  { name: 'beforePrint', type: '() => void | boolean | Promise', def: '—', desc: '列印前呼叫（例如載入全部資料）；回傳 false 取消' },
+  { name: 'print / after-print', type: 'event', def: '—', desc: '開始列印（對話框打開前）/ 對話框關閉（列印或取消都會觸發，瀏覽器分不出來）' },
+  { name: '#header / #footer', type: '{ printedAt }', def: '—', desc: '每一頁重複的頁首頁尾（用 table 的 thead / tfoot）' },
+  { name: '#default', type: '{ printing }', def: '—', desc: '要印的內容' },
+]
+const usePrintRows = [
+  { name: 'ChptPrintArea expose', type: 'print(overrides?) / printing', def: '—', desc: 'print 回傳 Promise<boolean>：false 代表沒有印（取消或正在列印）' },
+  { name: 'print(target?, options?)', type: 'Element | ref | 元件 | 選擇器', def: '整頁', desc: '只印目標；不給印整頁但仍套用 @page 與淺色。找不到目標回傳 false' },
+  { name: 'printing', type: 'Readonly<Ref<boolean>>', def: '—', desc: 'beforePrint 到對話框關閉之間為 true；這段期間再呼叫 print 會被忽略' },
+  { name: 'options', type: 'PrintOptions', def: '—', desc: '同 ChptPrintArea 的 props，另有 afterPrint；usePrint(defaults) 給預設，print 時可覆蓋' },
+  { name: 'holdLightForPrint()', type: '() => release', def: '—', desc: '自己控制列印流程時，暫時切回淺色；呼叫回傳的函式還原' },
 ]
 
 // ---- Splitter ----

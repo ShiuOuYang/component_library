@@ -81,6 +81,11 @@
   放進 ChptFormItem 時點標籤聚焦最小值、驗證失敗兩格一起紅框，整組 role="group" 帶標籤；焦點在兩格間移動不送 blur。
   同時匯出 `numberInRange(value, range)` 篩選函式。
   - ChptInputNumber 新增 `ariaLabel`（放在輸入框本身）與 `invalid`（強制錯誤狀態）。
+- **ChptPrintArea 列印區塊 / usePrint**：只印畫面上的某一塊（報表、出貨單），列印期間把其他畫面藏起來、解開捲動與固定高度讓長表格完整分頁，印完全部還原。
+  頁首 / 頁尾插槽每頁重複（thead / tfoot），`size` / `orientation` / `margin` 寫進 `@page`，`pageNumbers` 印「第 n 頁，共 m 頁」，`title` 是另存 PDF 的檔名，
+  `beforePrint` 可以先載入資料或取消。`usePrint()` 可以印任何元素或選擇器。
+- **useDarkMode 列印時切回淺色**：瀏覽器預設不印背景色，深色模式印出來會是白紙上的淺色字。現在列印期間（包含直接按 Ctrl+P）暫時切回淺色，不改使用者的偏好；
+  新增 `holdLightForPrint()` 給自己控制列印流程的情況。
 - **ChptBulkActionBar 批次操作列**：表格 / 清單勾選後才出現的操作列：「已選 N 筆」、批次動作、取消選取，給 `total` 時多一個「全選 N 筆」。
   動作用 ChptToolbar 排，窄螢幕放不下時收進「更多」；`strategy` 可選視窗底部（fixed）、捲動容器底部（sticky）或一般排列。
   勾選數變動時禮貌報讀、取消時報讀「已取消選取」；Esc 取消選取（輸入框裡、選單 / 對話框已處理的 Esc 不算）；
