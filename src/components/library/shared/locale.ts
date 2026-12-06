@@ -833,6 +833,16 @@ export interface ChptLocale {
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
   kbd: { command: string; control: string; option: string; shift: string; enter: string; up: string; down: string; left: string; right: string }
+  searchInput: {
+    placeholder: string
+    label: string
+    clear: string
+    recent: string
+    clearRecent: string
+    removeHint: string
+    removed: (term: string) => string
+    results: (count: number) => string
+  }
   /** 版面骨架：跳到主要內容、側欄收合鈕、窄螢幕抽屜 */
   appShell: { skip: string; collapse: string; expand: string; openMenu: string; closeMenu: string; menu: string }
   popconfirm: { message: string }
@@ -2794,6 +2804,16 @@ export const zhTW: ChptLocale = {
   },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
+  searchInput: {
+    placeholder: '搜尋…',
+    label: '搜尋',
+    clear: '清除搜尋',
+    recent: '最近搜尋',
+    clearRecent: '清除紀錄',
+    removeHint: '按 Delete 移除這筆紀錄',
+    removed: (term) => `已移除「${term}」`,
+    results: (count) => (count === 0 ? '沒有符合的結果' : `找到 ${count} 筆`),
+  },
   appShell: { skip: '跳到主要內容', collapse: '收合側邊欄', expand: '展開側邊欄', openMenu: '開啟選單', closeMenu: '關閉選單', menu: '主選單' },
   popconfirm: { message: '確定要執行此操作嗎？' },
   progress: { label: '進度' },

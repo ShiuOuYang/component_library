@@ -83,6 +83,9 @@
   v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
   週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
   同時匯出 `periodRange`、`periodStart`、`shiftPeriod`、`isSamePeriod`、`weekNumber`、`quarterOf`（月底往後一個月不會跳到下下個月）。
+- **ChptSearchInput 搜尋框**：清單頁 / 表格上方的關鍵字搜尋。v-model 即時更新，`search` 事件在停止打字 `debounce`（預設 300ms）後才送，
+  Enter 立刻送；✕ 與 Esc 清除；按 `/`（`hotkey`）從頁面任何地方聚焦（焦點在其他輸入框時不攔）。
+  `recentKey` 記住最近搜尋（localStorage），聚焦時列出、打字時篩選，↑↓ 選、Enter 套用、Delete 移除；`resultCount` 改變時報讀「找到 N 筆」。
 - **ChptNumberRange 數值區間**：篩選列的「最小 – 最大」兩格數字輸入，v-model 是 `[最小, 最大]`（null 端不設限），最小 > 最大時自動對調。
   放進 ChptFormItem 時點標籤聚焦最小值、驗證失敗兩格一起紅框，整組 role="group" 帶標籤；焦點在兩格間移動不送 blur。
   同時匯出 `numberInRange(value, range)` 篩選函式。
