@@ -1002,6 +1002,7 @@ const tableProps = [
   { name: 'selectable', type: "boolean | 'single'", def: 'false', desc: '勾選列：多選（含全選本頁）或單選' },
   { name: 'selectedKeys', type: 'key[]', def: '—', desc: '已勾選的鍵（v-model:selected-keys）' },
   { name: 'isRowSelectable', type: '(row) => boolean', def: '—', desc: '哪些列可以勾' },
+  { name: 'selectionSummary', type: 'boolean', def: 'true', desc: '上方的「已選 N 筆 / 清除」摘要；搭配 ChptBulkActionBar 時設 false' },
   { name: 'expandedKeys / isRowExpandable', type: 'key[] / (row) => boolean', def: '—', desc: '已展開的列（v-model:expanded-keys）；需提供 #expand 插槽' },
   { name: 'remote / total', type: 'boolean / number', def: 'false / —', desc: '伺服器端模式：不在前端過濾排序分頁，送 change 事件' },
   { name: 'loading / loadingText', type: 'boolean / string', def: "false / '載入中'", desc: '半透明遮罩＋Spinner，table 設 aria-busy' },
