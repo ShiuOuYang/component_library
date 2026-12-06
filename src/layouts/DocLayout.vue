@@ -577,6 +577,7 @@ const navSections = [
         anchors: [
           { label: '深色模式切換', code: 'ChptDarkModeToggle', id: 'chpt-darkmodetoggle' },
           { label: '螢幕寬度與偏好', code: 'useBreakpoints / useMediaQuery', id: 'use-breakpoints' },
+          { label: '網址同步狀態', code: 'useUrlState', id: 'use-url-state' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
           { label: '全域設定', code: 'ChptConfigProvider', id: 'chpt-config-provider' },
         ],
@@ -874,9 +875,10 @@ watch(
  * 網址帶 #錨點（分享的連結、首頁卡片）：捲到該段落。
  * 捲動容器是 <main> 而不是 window，router 的 scrollBehavior 管不到，所以在這裡處理；
  * 頁面元件是延遲載入的，段落可能還沒出現，短暫重試幾次。
+ * 只看路徑與錨點：示範把篩選寫進網址 query（useUrlState）時不應該捲回錨點。
  */
 watch(
-  () => route.fullPath,
+  () => route.path + route.hash,
   () => {
     const id = route.hash ? decodeURIComponent(route.hash.slice(1)) : '';
     if (!id) return;
