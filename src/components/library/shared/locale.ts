@@ -705,6 +705,8 @@ export interface ChptLocale {
   /** 數值區間：兩格的名稱與預留文字 */
   numberRange: { start: string; end: string; startPlaceholder: string; endPlaceholder: string }
   menu: { label: string }
+  /** 非同步狀態：載入失敗、重試、更新中 */
+  asyncState: { errorTitle: string; retry: string; refreshing: string; emptyTitle: string }
   modal: {
     label: string
     drag: string
@@ -2670,6 +2672,7 @@ export const zhTW: ChptLocale = {
   list: { loadMore: '載入更多' },
   numberRange: { start: '最小值', end: '最大值', startPlaceholder: '最小', endPlaceholder: '最大' },
   menu: { label: '主選單' },
+  asyncState: { errorTitle: '載入失敗', retry: '重試', refreshing: '更新中…', emptyTitle: '沒有資料' },
   modal: {
     label: '對話方塊',
     drag: '拖曳移動',
