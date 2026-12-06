@@ -68,6 +68,7 @@ export {
   ChptIdleTimeout,
   ChptNotificationBell,
   ChptBulkActionBar,
+  ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
 } from './ui/index.js'
@@ -129,6 +130,8 @@ export { useUnsavedChanges } from './shared/useUnsavedChanges'
 export type { UseUnsavedChangesOptions, UseUnsavedChangesReturn } from './shared/useUnsavedChanges'
 export { passwordStrength } from './shared/passwordStrength'
 export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
+export { exportCsv, exportXlsx, exportCsvBlob, exportXlsxBlob, toExportMatrix } from './shared/exportData'
+export type { ExportColumn, ExportXlsxOptions, ExportScope, ExportRunContext, ExportFormatOption, ExportFetchContext } from './shared/exportData'
 export type { CommandMatch, SearchableCommand } from './shared/commandSearch'
 export { collides, compact, moveItem, clampItem, findSpace, sortLayout, sameLayout } from './shared/gridLayout'
 export type { GridItem, GridCompact } from './shared/gridLayout'

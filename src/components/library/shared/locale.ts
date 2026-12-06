@@ -755,6 +755,28 @@ export interface ChptLocale {
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
+  exportMenu: {
+    button: string
+    title: string
+    format: string
+    scope: string
+    csv: string
+    xlsx: string
+    page: (count: number) => string
+    all: (count?: number) => string
+    selected: (count: number) => string
+    submit: string
+    cancel: string
+    exporting: string
+    preparing: string
+    loaded: (loaded: number, total?: number) => string
+    done: (count: number) => string
+    canceled: string
+    failed: string
+    empty: string
+    progress: string
+    failedWith: (message: string) => string
+  }
   /** 期間切換：單位名稱、上一期 / 下一期 / 本期按鈕、週次與季的標籤 */
   periodPicker: {
     label: string
@@ -2734,6 +2756,29 @@ export const zhTW: ChptLocale = {
   },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
+  exportMenu: {
+    button: '匯出',
+    title: '匯出資料',
+    format: '格式',
+    scope: '範圍',
+    csv: 'CSV',
+    xlsx: 'Excel',
+    page: (count) => `目前頁（${count.toLocaleString('zh-TW')} 筆）`,
+    all: (count) => (count === undefined ? '全部資料' : `全部資料（${count.toLocaleString('zh-TW')} 筆）`),
+    selected: (count) => `已選取（${count.toLocaleString('zh-TW')} 筆）`,
+    submit: '匯出',
+    cancel: '取消',
+    exporting: '匯出中…',
+    preparing: '產生檔案中…',
+    loaded: (loaded, total) =>
+      total === undefined ? `已載入 ${loaded.toLocaleString('zh-TW')} 筆` : `已載入 ${loaded.toLocaleString('zh-TW')} / ${total.toLocaleString('zh-TW')} 筆`,
+    done: (count) => `已匯出 ${count.toLocaleString('zh-TW')} 筆`,
+    canceled: '已取消匯出',
+    failed: '匯出失敗',
+    failedWith: (message) => `匯出失敗：${message}`,
+    empty: '沒有資料可以匯出',
+    progress: '匯出進度',
+  },
   periodPicker: {
     label: '期間',
     unit: '期間單位',

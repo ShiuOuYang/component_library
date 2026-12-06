@@ -283,6 +283,64 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptExportMenu ============ -->
+    <section id="chpt-export-menu" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptExportMenu 匯出選單</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>清單 / 表格上方的「匯出」。選格式（Excel、CSV 或自訂，例如複製、列印）與範圍（目前頁、全部、已選取）。
+          全部資料在後端時給 <code>fetchAll</code>：分批抓、顯示進度、可以取消。寫檔用 <code>exportXlsx</code> / <code>exportCsv</code>，也能單獨呼叫。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptExportMenu, exportXlsx, exportCsv } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm font-medium text-content-primary">工單清單 <span class="font-normal text-content-secondary">（共 {{ exportTotal.toLocaleString() }} 筆）</span></p>
+            <ChptExportMenu
+              :columns="exportColumns"
+              :rows="exportPage"
+              :selected="exportSelected"
+              :fetch-all="exportFetchAll"
+              :total="exportTotal"
+              :formats="exportFormats"
+              filename="工單清單"
+              sheet-name="工單"
+              @exported="onExported"
+            />
+          </div>
+          <div v-scroll-region="'匯出示範：工單清單'" class="overflow-x-auto rounded-md border border-stroke-light bg-surface-primary">
+            <table class="w-full min-w-[30rem] text-sm">
+              <thead class="bg-surface-tertiary text-left text-xs text-content-secondary">
+                <tr>
+                  <th class="w-10 px-3 py-2"><span class="sr-only">選取</span></th>
+                  <th v-for="c in exportColumns" :key="c.key" class="px-3 py-2 font-medium">{{ c.title }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stroke-light">
+                <tr v-for="r in exportPage" :key="r.no">
+                  <td class="px-3 py-1.5"><input v-model="exportPicked" type="checkbox" :value="r.no" :aria-label="`選取 ${r.no}`" class="accent-[rgb(var(--t-accent-solid))]" /></td>
+                  <td class="px-3 py-1.5 font-mono text-content-primary">{{ r.no }}</td>
+                  <td class="px-3 py-1.5 text-content-secondary">{{ r.line }}</td>
+                  <td class="px-3 py-1.5 tabular-nums text-content-secondary">{{ r.qty }}</td>
+                  <td class="px-3 py-1.5 text-content-secondary">{{ exportStatusText[r.status] }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-2 text-xs text-content-secondary">勾選幾列後打開「匯出」，範圍會預設為「已選取」。最後一次匯出：{{ exportLast || '（尚未匯出）' }}</p>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="exportSample" />
+        <ApiTable of="ChptExportMenu" title="Props" :rows="exportProps" />
+        <ApiTable of="ChptExportMenu" title="Events" :rows="exportEvents" />
+        <ApiTable of="-" title="ExportColumn 與寫檔函式" :rows="exportFns" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>CSV 會加 UTF-8 BOM（Excel 開中文不亂碼），並在 <code>=</code>、<code>+</code>、<code>@</code> 開頭的文字前加 <code>'</code>，避免被試算表當成公式執行。
+          Excel 寫檔套件（xlsx-js-style）在第一次匯出時才載入。匯出完成後面板關閉、焦點回到按鈕，並報讀「已匯出 N 筆」。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptKbd / useHotkey ============ -->
     <section id="chpt-kbd" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1348,6 +1406,106 @@ const savedViewsTypes = [
   { name: 'SavedView.isDefault', type: 'boolean', def: 'false', desc: '預設檢視（只會有一個）' },
   { name: 'SavedView.builtin', type: 'boolean', def: 'false', desc: '內建檢視：不能改名、刪除、覆寫，只能另存' },
   { name: 'useSavedViews(key, builtin?)', type: '→ { views, active }', def: '—', desc: '存在 localStorage；內建檢視以程式為準、使用者檢視與預設會記住' },
+]
+
+// ---- ChptExportMenu ----
+import { ChptExportMenu } from '@/components/library'
+const exportTotal = 1250
+const exportLines = ['SMT-1', 'SMT-2', 'DIP', '組裝']
+const exportStatusText = { run: '生產中', done: '完工', hold: '暫停' }
+function exportMakeRow(i) {
+  return { no: `WO-2612-${String(1001 + i)}`, line: exportLines[i % 4], qty: 120 + ((i * 37) % 480), status: ['run', 'done', 'done', 'hold'][i % 4] }
+}
+const exportPage = Array.from({ length: 8 }, (_, i) => exportMakeRow(i))
+const exportPicked = ref([])
+const exportSelected = computed(() => exportPage.filter((r) => exportPicked.value.includes(r.no)))
+const exportColumns = [
+  { key: 'no', title: '工單' },
+  { key: 'line', title: '產線' },
+  { key: 'qty', title: '數量' },
+  { key: 'status', title: '狀態', value: (r) => exportStatusText[r.status] },
+]
+/** 模擬分批向後端抓：每批 250 筆、每批 400ms */
+async function exportFetchAll({ signal, onProgress }) {
+  const out = []
+  for (let start = 0; start < exportTotal; start += 250) {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(resolve, 400)
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(new DOMException('aborted', 'AbortError'))
+      })
+    })
+    for (let i = start; i < Math.min(start + 250, exportTotal); i++) out.push(exportMakeRow(i))
+    onProgress(out.length, exportTotal)
+  }
+  return out
+}
+const exportFormats = [
+  'xlsx',
+  'csv',
+  {
+    value: 'copy',
+    label: '複製（貼到 Excel）',
+    icon: 'content_copy',
+    run: (rows, { columns }) => {
+      const lines = [columns.map((c) => c.title), ...rows.map((r) => columns.map((c) => (c.value ? c.value(r) : r[c.key])))]
+      return navigator.clipboard?.writeText(lines.map((l) => l.join('\t')).join('\n'))
+    },
+  },
+]
+const exportLast = ref('')
+function onExported({ format, scope, count }) {
+  const f = { xlsx: 'Excel', csv: 'CSV', copy: '複製' }[format]
+  const s = { page: '目前頁', all: '全部', selected: '已選取' }[scope]
+  exportLast.value = `${f} · ${s} · ${count.toLocaleString()} 筆`
+}
+const exportSample = `const columns = [
+  { key: 'no', title: '工單' },
+  { key: 'qty', title: '數量' },
+  { key: 'status', title: '狀態', value: (r) => statusText[r.status] }, // 自訂輸出
+]
+
+// 全部資料在後端：分批抓、回報進度、支援取消
+async function fetchAll({ signal, onProgress }) {
+  const rows = []
+  for (let page = 1; ; page++) {
+    const res = await api.get('/orders', { params: { ...filters, page, size: 500 }, signal })
+    rows.push(...res.items)
+    onProgress(rows.length, res.total)
+    if (rows.length >= res.total) return rows
+  }
+}
+
+<ChptExportMenu :columns="columns" :rows="pageRows" :selected="selectedRows"
+  :fetch-all="fetchAll" :total="total" filename="工單清單" />`
+const exportProps = [
+  { name: 'columns', type: 'ExportColumn[]', def: '—', desc: '欄位：順序、標題、自訂輸出值（必填）' },
+  { name: 'rows', type: 'T[]', def: '[]', desc: '目前頁的資料' },
+  { name: 'selected', type: 'T[]', def: '—', desc: '已選取的資料；給了才有「已選取」，有選取時預設匯出它' },
+  { name: 'fetchAll', type: '({ signal, onProgress }) => Promise<T[]>', def: '—', desc: '向後端取得全部資料（顯示進度、可取消）；給了才有「全部資料」' },
+  { name: 'allRows', type: 'T[]', def: '—', desc: '前端已有的全部資料（沒有 fetchAll 時使用）' },
+  { name: 'total', type: 'number', def: '—', desc: '全部筆數：顯示在選項上，也是進度條的分母' },
+  { name: 'formats', type: "Array<'xlsx' | 'csv' | ExportFormatOption>", def: "['xlsx', 'csv']", desc: '格式；自訂格式 { value, label, icon?, run(rows, context) }' },
+  { name: 'filename', type: 'string | ({ format, scope }) => string', def: "'export'", desc: '檔名（不含副檔名）' },
+  { name: 'timestamp', type: 'boolean', def: 'true', desc: '檔名後面加上 -YYYYMMDD-HHmm' },
+  { name: 'sheetName', type: 'string', def: "'Sheet1'", desc: 'Excel 工作表名稱（不合法字元自動移除、最多 31 字）' },
+  { name: 'label', type: 'string', def: "'匯出'", desc: '按鈕文字' },
+  { name: 'size', type: "'xs' | 'sm' | 'md'", def: "'sm'", desc: '按鈕尺寸' },
+  { name: 'placement', type: "'bottom-start' | 'bottom-end'", def: "'bottom-end'", desc: '面板位置' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const exportEvents = [
+  { name: 'exported', params: '({ format, scope, count })', desc: '匯出完成' },
+  { name: 'error', params: '(error)', desc: '失敗（取消不算）；面板內也會顯示原因' },
+  { name: 'cancel', params: '()', desc: '使用者按了取消' },
+]
+const exportFns = [
+  { name: 'ExportColumn', type: '{ key, title?, value?(row), width? }', def: '—', desc: 'width 是 Excel 欄寬（字元數），不給時依內容估算（中文算兩格）' },
+  { name: 'exportXlsx(rows, columns, filename, { sheetName })', type: 'Promise<void>', def: '—', desc: '下載 Excel；標題列粗體' },
+  { name: 'exportCsv(rows, columns, filename)', type: 'void', def: '—', desc: '下載 CSV（含 BOM、擋公式開頭）' },
+  { name: 'exportXlsxBlob / exportCsvBlob / toExportMatrix', type: '—', def: '—', desc: '只產生內容不下載（上傳、寄信、測試用）' },
+  { name: 'ref.run(format, scope)', type: 'Promise<boolean>', def: '—', desc: '不開面板直接匯出（例如快捷鍵）' },
 ]
 
 // ---- ChptKbd / useHotkey ----
