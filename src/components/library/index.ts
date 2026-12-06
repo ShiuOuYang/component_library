@@ -52,6 +52,7 @@ export {
   ChptPinInput,
   ChptEditableText,
   ChptToolbar,
+  ChptPrintArea,
   ChptKbd,
   ChptHighlight,
   ChptRelativeTime,
@@ -102,6 +103,8 @@ export type { PeriodUnit, PeriodRange, PeriodOptions } from './shared/period'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
 export { numberInRange } from './shared/numberRange'
+export { usePrint, pageCss as printPageCss } from './shared/usePrint'
+export type { PrintOptions, PrintTarget, UsePrintReturn } from './shared/usePrint'
 export { useOnline } from './shared/useOnline'
 export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
@@ -177,7 +180,7 @@ export { useConfig, useLocale, provideConfig, zhTW, enUS, mergeLocale } from './
 export type { ChptConfig, ChptConfigInput, ChptLocale, ChptLocaleInput, ConfigSize } from './shared/config'
 export type { NotificationOptions, NotificationAction, NotificationType } from './shared/useNotification'
 export type { ConfirmOptions } from './shared/useConfirm'
-export { useDarkMode, initDarkMode, THEME_STORAGE_KEY } from './shared/useDarkMode'
+export { useDarkMode, initDarkMode, holdLightForPrint, THEME_STORAGE_KEY } from './shared/useDarkMode'
 export type { ChptThemeMode } from './shared/useDarkMode'
 export { useModalManager, generateModalId } from './shared/useModalManager'
 export type { MinimizedModalInfo } from './shared/useModalManager'

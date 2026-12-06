@@ -693,6 +693,7 @@ export const enUS: ChptLocale = {
   pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
   unsavedChanges: { title: 'You have unsaved changes', message: 'If you leave, your changes will be lost. Leave anyway?', leave: 'Leave', stay: 'Stay' },
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
+  print: { pageNumber: (page, total) => `Page ${page} of ${total}` },
   networkStatus: {
     offline: 'You are offline',
     offlineHint: 'Some features are unavailable until the connection is back.',
