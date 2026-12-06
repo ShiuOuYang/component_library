@@ -12,7 +12,7 @@
     </slot>
 
     <div class="rounded shadow-sm overflow-hidden">
-      <div :style="tableContainerStyle" @scroll="handleScroll">
+      <div v-scroll-region="t.table.label" :style="tableContainerStyle" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" @scroll="handleScroll">
         <table>
           <thead class="bg-surface-secondary shadow-sm">
             <tr>
@@ -178,6 +178,7 @@ import type { CSSProperties } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptCheckbox from './ChptCheckbox.vue'
 import ChptPagination from './ChptPagination.vue'
+import { vScrollRegion } from '../shared/scrollRegion'
 import ChptDataTooltip from './ChptDataTooltip.vue'
 import { useLocale } from '../shared/config'
 

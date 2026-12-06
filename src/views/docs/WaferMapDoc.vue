@@ -52,7 +52,7 @@
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-              <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+              <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
                 <WaferMap :data="wafer" value-field="vth" :value-format="(v) => `${v.toFixed(3)} V`" title="Vth 分佈" :width="420" :height="380" />
               </div>
             </div>
@@ -86,7 +86,7 @@
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-              <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+              <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
                 <WaferMap :data="panel" :bins="panelBins" shape="panel" :die-aspect="1.6" flip-y title="Panel P-0193" :width="440" :height="220" />
               </div>
             </div>
@@ -113,6 +113,7 @@
 </template>
 
 <script setup>
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { WaferMap, ChptCodeBlock, ChptSegmented } from '@/components/library'

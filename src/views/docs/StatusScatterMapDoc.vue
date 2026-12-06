@@ -39,7 +39,7 @@
             <label for="ssm-key" class="text-content-secondary">點號</label>
             <input id="ssm-key" v-model="selectedKey" class="h-control-sm w-40 rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary" placeholder="例如 TP-0042" />
           </div>
-          <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+          <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
             <StatusScatterMap
               :data="boardPoints"
               :x-domain="[-15718.5, 15643]"
@@ -56,7 +56,7 @@
           <p class="text-sm text-content-secondary mb-2">
             設定的範圍只是<strong>預設視窗</strong>：下圖聚焦在左上角，在圖上往外滾（或拖曳平移）就看得到範圍外的其他點，按「重設縮放」回到聚焦範圍。
           </p>
-          <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+          <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
             <StatusScatterMap
               class="ssm-focus-demo"
               :data="boardPoints"
@@ -105,6 +105,7 @@
 </template>
 
 <script setup>
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import DocLazy from './components/_DocLazy.vue'
 import { ref, shallowRef } from 'vue'
 import { StatusScatterMap } from '@/components/library/charts'

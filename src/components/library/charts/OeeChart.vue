@@ -28,7 +28,7 @@
       </div>
 
       <!-- 瀑布圖 -->
-      <div ref="containerRef" class="relative overflow-x-auto">
+      <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <svg :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
           <g aria-hidden="true">
             <template v-for="tk in yTicks" :key="tk">
@@ -119,6 +119,7 @@ import { computed, ref, useId } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { OEE_WORLD_CLASS, computeOee, type OeeInput, type OeeLossGroup, type OeeStep } from './utils/oee'
 import { useLocale } from '../shared/config'

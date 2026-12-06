@@ -809,6 +809,10 @@
 
 ### 修正
 
+- **窄螢幕可捲動區塊可用鍵盤操作**：表格、固定寬度的圖表在手機上會在自己的框裡左右捲，以前鍵盤聚焦不到、無法用方向鍵捲。
+  新增內部指令 `v-scroll-region`：內容真的超出時才加上 `tabindex="0"` 與 `role="group"` + 名稱（取 caption 或 aria-label），
+  不超出時拿掉，寬螢幕不會多一個 Tab 停靠點。套用到 AttributeAgreementChart、DoeEffectsChart、OeeChart、ProbabilityPlot、
+  ChptFixedTable，以及 ECN 切換範例與文件站的 API 表格、固定寬度圖表框。
 - **手機上整頁可以左右滑動**：17 個圖表給螢幕閱讀器的隱藏資料表（`sr-only`）直接放在 `<table>` 上，表格不會縮成 1px，
   欄數多時把頁面撐到上千 px 寬（BumpChart、MarimekkoChart、RidgelineChart、EwmaCusumChart 等）；改成外包 `<div class="sr-only">`。
   另外表格外層的捲動容器（31 處）與 ChptKanban、ChptAuditTrail、ChptValueStreamMap 的捲動區加上 `relative`，

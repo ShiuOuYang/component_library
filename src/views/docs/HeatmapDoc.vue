@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           data 為 <code>{ x, y, value }</code> 陣列；開啟 showCellValues 顯示數值，enableBrush 可框選縮放。
         </p>
-        <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+        <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
           <EnterpriseHeatmap
             :data="matrixData"
             :width="860"
@@ -42,7 +42,7 @@
         <p class="text-sm text-content-secondary mb-4">
           colorRange 可指定 [起, 中, 終] 自訂色；highlightMode 支援 cell / row / column / both。
         </p>
-        <div class="max-lg:overflow-x-auto"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+        <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
           <EnterpriseHeatmap
             :data="matrixData"
             :width="860"
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 
 /**
  * 給 ChptCodeBlock 顯示用的範例片段。

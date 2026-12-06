@@ -13,7 +13,7 @@
           X 軸是月份名稱，要用 band；FacetedChart 預設 time，原本整張圖畫不出任何長條
         -->
         <!-- FacetedChart 最小寬 400px（分面才看得清楚）：手機上在框裡水平捲動 -->
-        <div class="max-lg:overflow-x-auto" style="width: 100%; height: 500px;">
+        <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" style="width: 100%; height: 500px;">
           <FacetedChart :facets="facets" x-scale-type="band" auto-resize title="區域銷售分面" />
         </div>
       </div>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import FacetedChart from '@/components/library/charts/FacetedChart.vue';
 import { ChptCodeBlock } from '@/components/library';
 

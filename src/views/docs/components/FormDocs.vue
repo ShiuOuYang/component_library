@@ -579,7 +579,7 @@
             <span v-if="qbValid !== null" :class="qbValid ? 'text-success' : 'text-danger'">{{ qbValid ? '條件完整' : '有條件沒填完整' }}</span>
             <span class="ml-auto text-content-secondary">符合 {{ qbMatched.length }} / {{ qbRows.length }} 張工單</span>
           </div>
-          <div class="mt-2 overflow-x-auto rounded-md border border-stroke-light">
+          <div v-scroll-region="'符合條件的工單'" class="mt-2 overflow-x-auto rounded-md border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
             <table class="w-full whitespace-nowrap text-xs">
               <thead class="bg-surface-secondary text-left text-content-secondary">
                 <tr><th class="px-2 py-1.5 font-medium">工單</th><th class="px-2 py-1.5 font-medium">線別</th><th class="px-2 py-1.5 font-medium">狀態</th><th class="px-2 py-1.5 text-right font-medium">良率</th><th class="px-2 py-1.5 text-right font-medium">數量</th><th class="px-2 py-1.5 font-medium">交期</th><th class="px-2 py-1.5 font-medium">急單</th></tr>
@@ -829,6 +829,7 @@
 </template>
 
 <script setup>
+import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
