@@ -853,6 +853,7 @@ export interface ChptLocale {
   }
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
+  tagList: { label: string; more: (count: number) => string; rest: string }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
   kbd: { command: string; control: string; option: string; shift: string; enter: string; up: string; down: string; left: string; right: string }
   searchInput: {
@@ -2848,6 +2849,7 @@ export const zhTW: ChptLocale = {
     paused: { hidden: '分頁在背景，已暫停', offline: '離線中，已暫停', manual: '已暫停' },
   },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
+  tagList: { label: '標籤', more: (n) => `還有 ${n} 個`, rest: '其他標籤' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
   searchInput: {
     placeholder: '搜尋…',

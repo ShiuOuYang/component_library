@@ -453,6 +453,7 @@ const navSections = [
           { label: '提示條', code: 'ChptAlert', id: 'chpt-alert' },
           { label: '公告跑馬燈', code: 'ChptMarquee', id: 'chpt-marquee' },
           { label: '標籤', code: 'ChptTag', id: 'chpt-tag' },
+          { label: '標籤清單', code: 'ChptTagList', id: 'chpt-tag-list' },
           { label: '徽章', code: 'ChptBadge', id: 'chpt-badge' },
           { label: '全域提示', code: 'ChptToast', id: 'chpt-toast' },
           { label: '通知中心', code: 'ChptNotificationBell', id: 'chpt-notification-bell' },

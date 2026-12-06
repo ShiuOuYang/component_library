@@ -114,6 +114,35 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptTagList ============ -->
+    <section id="chpt-tag-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTagList 標籤清單</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>表格儲存格、卡片、清單列裡的一排標籤（技能、適用機種、權限）。寬度不夠時只顯示放得下的，
+          最後一個是「+N」，點開看其餘標籤；視窗縮放或標籤變動時自動重算，不會撐破版面或換成好幾行。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTagList } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4" data-tag-list-demo>
+          <ChptSlider v-model="tagListWidth" :min="120" :max="640" :step="10" label="容器寬度" show-value :formatter="(v) => `${v}px`" full-width />
+          <div class="mt-4 max-w-full rounded-md border border-dashed border-stroke-default bg-surface-primary p-2" :style="{ width: `${tagListWidth}px` }">
+            <ChptTagList :items="tagListSkills" label="技能" closable @close="(item) => (tagListSkills = tagListSkills.filter((s) => s !== item))" />
+          </div>
+          <ChptButton class="mt-3" label="重設標籤" icon="restart_alt" size="sm" is-outline @click="tagListSkills = [...TAG_LIST_SKILLS]" />
+          <h3 class="mt-5 mb-2 text-sm font-semibold text-content-primary">固定最多 3 個（max），換行模式</h3>
+          <ChptTagList :items="tagListModels" :max="3" overflow="wrap" label="適用機種" size="xs" />
+        </div>
+        <ChptCodeBlock class="mt-6" :code="tagListSample" />
+        <ApiTable of="ChptTagList" title="Props / Events" :rows="tagListProps" />
+        <ApiTable of="-" title="TagListItem" :rows="tagListItemRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>外層 <code>role="group"</code> 帶名稱（label）；「+N」是按鈕，
+          名稱是「+2 還有 2 個」，開啟非模態卡片列出其餘標籤，Esc 關閉並回到按鈕。只放得下一個時，那一個會截斷並在滑鼠提示顯示全文。
+          容器要有寬度（區塊元素或給 width），放在依內容撐開的 inline 容器裡永遠放得下。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptBadge ============ -->
     <section id="chpt-badge" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1215,4 +1244,44 @@ const skeletonProps = [
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '是否全寬' },
 ]
 const skeletonSlots = [{ name: 'default', params: '—', desc: '載入完成後顯示的實際內容' }]
+
+// ---- ChptTagList ----
+import { ChptTagList, ChptSlider } from '@/components/library'
+const TAG_LIST_SKILLS = [
+  { label: 'SMT 上料', color: 'primary' },
+  { label: '回焊爐設定', color: 'primary' },
+  { label: 'AOI 判讀', color: 'info' },
+  { label: 'ICT 測試', color: 'info' },
+  { label: '目檢', color: 'success' },
+  { label: 'X-Ray', color: 'success' },
+  { label: '重工', color: 'warning' },
+  { label: '包裝', color: 'secondary' },
+]
+const tagListSkills = ref([...TAG_LIST_SKILLS])
+const tagListWidth = ref(360)
+const tagListModels = ['NB-14', 'NB-16', 'TB-10', 'AIO-24', 'SRV-2U']
+const tagListSample = `<!-- 表格儲存格：單行，放不下收成 +N -->
+<ChptTagList :items="row.skills" label="技能" />
+
+<!-- 物件可指定顏色；closable 時處理 close -->
+<ChptTagList :items="[{ label: 'AOI', color: 'info' }, '目檢']" closable @close="(item, i) => remove(i)" />
+
+<!-- 固定最多 3 個、換行 -->
+<ChptTagList :items="models" :max="3" overflow="wrap" />`
+const tagListProps = [
+  { name: 'items', type: '(string | TagListItem)[]', def: '[]', desc: '標籤' },
+  { name: 'overflow', type: "'collapse' | 'wrap'", def: "'collapse'", desc: 'collapse：單行、依寬度收成 +N；wrap：換行全部顯示' },
+  { name: 'max', type: 'number', def: '0', desc: '最多顯示幾個（不含 +N）；0 為不限制' },
+  { name: 'label', type: 'string', def: "'標籤'", desc: '群組名稱（例如「技能」）' },
+  { name: 'color / isOutline / size', type: 'ChptTag 同名', def: "'primary' / false / 'sm'", desc: '標籤預設外觀，個別標籤可用 TagListItem 覆寫' },
+  { name: 'closable', type: 'boolean', def: 'false', desc: '每個標籤顯示關閉鈕（收起來的也有）' },
+  { name: 'close', type: 'event (item, index)', def: '—', desc: '按下關閉鈕；index 是在 items 裡的位置' },
+]
+const tagListItemRows = [
+  { name: 'label', type: 'string', def: '—', desc: '文字' },
+  { name: 'key', type: 'string | number', def: 'label', desc: '識別值' },
+  { name: 'color', type: 'ColorVariant', def: '跟著 color', desc: '顏色' },
+  { name: 'outline', type: 'boolean', def: '跟著 isOutline', desc: '輪廓樣式' },
+  { name: 'icon', type: 'string', def: '—', desc: '前置圖示' },
+]
 </script>

@@ -825,6 +825,7 @@ export const enUS: ChptLocale = {
     paused: { hidden: 'Paused while tab is hidden', offline: 'Paused while offline', manual: 'Paused' },
   },
   avatarGroup: { label: 'Members', more: (n) => `${n} more`, rest: 'Other members' },
+  tagList: { label: 'Tags', more: (n) => `${n} more`, rest: 'More tags' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
   searchInput: {
     placeholder: 'Search…',
