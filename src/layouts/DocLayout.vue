@@ -572,6 +572,7 @@ const navSections = [
         to: '/docs/components/theme-tools', icon: '🌗', label: '主題與工具元件',
         anchors: [
           { label: '深色模式切換', code: 'ChptDarkModeToggle', id: 'chpt-darkmodetoggle' },
+          { label: '螢幕寬度與偏好', code: 'useBreakpoints / useMediaQuery', id: 'use-breakpoints' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
           { label: '全域設定', code: 'ChptConfigProvider', id: 'chpt-config-provider' },
         ],

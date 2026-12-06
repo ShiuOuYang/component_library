@@ -87,6 +87,9 @@
   焦點在列上時列消失，焦點回到進來之前的位置。
   - ChptTable 新增 `selectionSummary`（預設 true）：搭配批次操作列時可關掉表格上方的「已選 N 筆 / 清除」，避免重複顯示與報讀。
   - ChptToolbar 新增 `menuSide`（預設 bottom）：工具列貼在畫面底部時讓「更多」選單往上展開。
+- **useMediaQuery / useBreakpoints**：在程式邏輯裡判斷螢幕寬度與使用者偏好（手機改抽屜、減少動態效果時不跑動畫）。
+  斷點與 Tailwind 一致（`md` = 寬度 ≥ 768px），提供 `current`、`greater` / `smaller` / `between` 與 `sm`…`2xl` 捷徑；
+  同一個 query 全站共用一個監聽、卸載自動解除；SSR 時用 `ssrValue` / `ssrWidth`。另有 `usePrefersReducedMotion`、`usePrefersDark`。
 - **ChptNetworkStatus 連線狀態 / useOnline**：斷線時在畫面頂端（或底部）顯示橫幅與「重新檢查」，恢復時短暫顯示「已恢復連線」。
   給 `pingUrl` 時實際打健康檢查（2xx 才算連上，逾時與錯誤算斷線），每 `interval` 檢查一次、背景分頁暫停、切回前景立即檢查；
   只採用最新一次檢查的結果。斷線 assertive 插話、恢復 polite 報讀，載入時就斷線不插話。
