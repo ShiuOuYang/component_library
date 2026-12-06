@@ -58,6 +58,7 @@ export {
   ChptAvatarGroup,
   ChptFloatButton,
   ChptPasswordStrength,
+  ChptIdleTimeout,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -95,6 +96,8 @@ export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
 export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
+export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
+export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
 export { passwordStrength } from './shared/passwordStrength'
 export type { PasswordRequirement, PasswordWarning, PasswordRule, PasswordCheck, PasswordStrengthResult, PasswordStrengthOptions } from './shared/passwordStrength'
 export type { CommandMatch, SearchableCommand } from './shared/commandSearch'

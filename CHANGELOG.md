@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptIdleTimeout 閒置提醒 / useIdle**：閒置太久先跳出倒數對話框（role="alertdialog"，焦點在「繼續使用」，Esc 也算繼續），
+  倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
+  `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
+  不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
 - **ChptFloatButton 懸浮按鈕**：固定在畫面角落的主要按鈕；給 `items` 時點開展開成一串快捷動作（speed dial），沒給就是一顆一般按鈕。
   四個角落、展開方向、文字標籤、`fixed`／`absolute`、`v-model:open`；fixed 時自動避開手機安全區。
   主按鈕是選單按鈕（`aria-haspopup="menu"`），方向鍵沿展開方向移動、Esc 收合回主按鈕、Tab 離開或點外面自動收合。

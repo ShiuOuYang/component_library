@@ -410,6 +410,63 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptIdleTimeout / useIdle ============ -->
+    <section id="chpt-idle-timeout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptIdleTimeout 閒置提醒 / useIdle</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>資安規範要求閒置一段時間自動登出時，先跳出倒數提醒「系統將在 60 秒後自動登出」，讓還在的人按一下就能延長，
+          不會填到一半的表單被直接登出。只需要知道「使用者是不是離開了」（暫停輪詢、鎖螢幕、切成省電顯示）時，直接用 <code>useIdle</code>。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptIdleTimeout, useIdle } from '@/components/library'</code>
+          —— ChptIdleTimeout 在 App 最外層放一次即可。
+        </p>
+
+        <div class="bg-surface-secondary rounded-lg p-4 space-y-3">
+          <ChptSwitch v-model="idleDemoOn" label="啟用示範：閒置 30 秒登出、最後 20 秒提醒" />
+          <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dt class="text-content-secondary">useIdle（3 秒沒動作）</dt>
+            <dd class="font-medium text-content-primary" data-idle-demo-state>{{ idleDemoOn ? (idleState.idle.value ? '閒置中' : '使用中') : '—' }}</dd>
+            <dt class="text-content-secondary">ChptIdleTimeout</dt>
+            <dd class="font-medium text-content-primary">{{ idleDemoOn ? idleStatus : '—' }}</dd>
+          </dl>
+          <ChptButton v-if="idleDemoOn && idleStatus === '已登出（示範）'" size="sm" is-outline @click="restartIdleDemo">重新開始</ChptButton>
+          <p class="text-xs text-content-secondary">開兩個分頁試試：在其中一個分頁操作，另一個分頁也不會跳出提醒；在一個分頁按「繼續使用」，兩邊的提醒都會關掉。</p>
+        </div>
+        <ChptIdleTimeout
+          ref="idleTimeoutRef"
+          :disabled="!idleDemoOn"
+          :timeout="30000"
+          :warning="20000"
+          sync="chpt-docs-idle-demo"
+          @warn="idleStatus = '提醒中'"
+          @continue="idleStatus = '使用中'"
+          @timeout="onIdleDemoTimeout"
+        />
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="idleSample" />
+        </div>
+
+        <ApiTable of="ChptIdleTimeout" title="Props" :rows="idleProps" />
+        <ApiTable of="ChptIdleTimeout" title="Events" :rows="idleEvents" />
+        <ApiTable of="-" title="Slots / Expose" :rows="idleSlots" />
+        <ApiTable of="-" title="useIdle(options)" :rows="useIdleOptionRows" />
+        <ApiTable of="-" title="useIdle 回傳" :rows="useIdleReturnRows" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙（WCAG 2.2.1 計時可調整）：</strong>登出前先警告，並給至少 20 秒、一個動作就能延長（warning 不要設低於 20000）。對話框是 role="alertdialog"，
+          焦點在「繼續使用」，Esc 也等於繼續使用。對話框開著時滑鼠晃動不算（要明確回應），避免人不在時被桌上的動靜延長。
+          倒數數字不每秒報讀，只在剩 30 秒、10 秒與登出時插話。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>注意：</strong>這只是前端提醒，伺服器端的工作階段逾時仍要自己做（timeout 設得比伺服器短一點）。
+          背景分頁的計時器會被瀏覽器延後，切回前景時會立刻重算；跨分頁同步用 BroadcastChannel（不支援時改用 localStorage 事件）。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptModalDock ============ -->
     <section id="chpt-modaldock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -470,8 +527,8 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { ref } from 'vue'
-import { ChptModal, ChptModalDock, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptConfirmHost, useConfirm, ChptCodeBlock } from '@/components/library'
+import { ref, watch } from 'vue'
+import { ChptModal, ChptModalDock, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptIdleTimeout, ChptSwitch, useIdle } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
@@ -541,6 +598,72 @@ const confirmOptions = [
   { name: 'requireText', type: 'string', def: "''", desc: '要照打這段文字才能按確定（只有 confirm）' },
   { name: 'focus', type: "'confirm' | 'cancel'", def: "danger: 'cancel'，其他 'confirm'", desc: '開啟時的焦點' },
   { name: '回傳', type: 'Promise<boolean>', def: '—', desc: 'confirm：確定 true、取消 / Escape / 點遮罩 false；alert：一律 true' },
+]
+
+// ---- ChptIdleTimeout / useIdle ----
+const idleDemoOn = ref(false)
+const idleStatus = ref('使用中')
+const idleTimeoutRef = ref(null)
+// 示範用：開關打開才開始偵測
+const idleState = useIdle({ timeout: 3000, sync: false, immediate: false })
+watch(idleDemoOn, (on) => {
+  idleStatus.value = '使用中'
+  if (on) idleState.start()
+  else idleState.stop()
+})
+function onIdleDemoTimeout(reason) {
+  idleStatus.value = '已登出（示範）'
+  toast.info(reason === 'manual' ? '你按了立即登出（示範不會真的登出）' : '閒置逾時，已自動登出（示範）')
+}
+function restartIdleDemo() {
+  idleStatus.value = '使用中'
+  idleTimeoutRef.value?.reset()
+}
+const idleSample = `<!-- App.vue：放一次 -->
+<ChptIdleTimeout
+  :disabled="!auth.loggedIn"
+  :timeout="15 * 60_000"
+  :warning="60_000"
+  sync="my-app"
+  @timeout="auth.logout()"
+/>
+
+// 只要知道使用者在不在
+const { idle } = useIdle({ timeout: 5 * 60_000, sync: 'my-app' })
+watch(idle, (away) => (away ? pausePolling() : resumePolling()))`
+const idleProps = [
+  { name: 'timeout', type: 'number', def: '900000（15 分鐘）', desc: '閒置多久自動登出（毫秒）' },
+  { name: 'warning', type: 'number', def: '60000', desc: '登出前多久跳出提醒（毫秒）' },
+  { name: 'sync', type: 'string | false', def: "'default'", desc: '跨分頁同步的名稱；false 不同步' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（例如尚未登入）；改回啟用時從頭計時' },
+  { name: 'title', type: 'string', def: '語系「即將自動登出」', desc: '對話框標題' },
+  { name: 'continueText', type: 'string', def: '語系「繼續使用」', desc: '延長按鈕文字' },
+  { name: 'logoutText', type: 'string', def: '語系「立即登出」', desc: '登出按鈕文字' },
+]
+const idleEvents = [
+  { name: 'warn', params: '()', desc: '跳出提醒' },
+  { name: 'continue', params: '()', desc: '使用者按了「繼續使用」或 Esc（其他分頁有操作而自動關掉時不送）' },
+  { name: 'timeout', params: "(reason: 'idle' | 'manual')", desc: '該登出了：倒數到 0 或按了「立即登出」；之後停止偵測' },
+]
+const idleSlots = [
+  { name: '#message', type: '{ remaining, time }', def: '—', desc: '說明文字；remaining 為剩餘秒數、time 為格式化後的文字' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '重新開始偵測（登出後留在同頁、重新登入時）' },
+  { name: 'remaining / open', type: 'number / boolean', def: '—', desc: '剩餘秒數、提醒是否開著' },
+]
+const useIdleOptionRows = [
+  { name: 'timeout', type: 'number', def: '900000', desc: '幾毫秒沒動作算閒置' },
+  { name: 'sync', type: 'string | false', def: "'default'", desc: '跨分頁同步的名稱；false 不同步' },
+  { name: 'events', type: 'string[]', def: 'mousemove、mousedown、keydown、touchstart、wheel、pointerdown', desc: '算活動的事件（掛在 window）' },
+  { name: 'throttle', type: 'number', def: '1000', desc: '活動節流：這段時間內只記一次、只廣播一次' },
+  { name: 'immediate', type: 'boolean', def: 'true', desc: 'false 時呼叫 start() 才開始' },
+]
+const useIdleReturnRows = [
+  { name: 'idle', type: 'Readonly<Ref<boolean>>', def: '—', desc: '是否已閒置' },
+  { name: 'lastActive', type: 'Readonly<Ref<number>>', def: '—', desc: '最後活動時間（含其他分頁）' },
+  { name: 'paused', type: 'Readonly<Ref<boolean>>', def: '—', desc: '本分頁的活動偵測是否暫停' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '當作有活動：重設計時並通知其他分頁' },
+  { name: 'pause() / resume()', type: '() => void', def: '—', desc: '暫停 / 恢復本分頁的活動偵測（計時與其他分頁的活動照常）' },
+  { name: 'start() / stop()', type: '() => void', def: '—', desc: '開始 / 停止全部監聽；在元件或 effect scope 裡會自動 stop' },
 ]
 
 // ---- ChptPopover ----

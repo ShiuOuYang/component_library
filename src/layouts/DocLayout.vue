@@ -501,6 +501,7 @@ const navSections = [
           { label: '右鍵選單', code: 'ChptContextMenu', id: 'chpt-context-menu' },
           { label: '氣泡卡片', code: 'ChptPopover', id: 'chpt-popover' },
           { label: '確認對話框', code: 'useConfirm', id: 'use-confirm' },
+          { label: '閒置提醒', code: 'ChptIdleTimeout', id: 'chpt-idle-timeout' },
           { label: '視窗口袋列', code: 'ChptModalDock', id: 'chpt-modaldock' },
           { label: '功能導覽', code: 'ChptTour', id: 'chpt-tour' },
         ],
