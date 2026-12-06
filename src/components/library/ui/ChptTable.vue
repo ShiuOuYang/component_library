@@ -117,7 +117,7 @@
       :class="{ 'overflow-y-auto': props.virtual }"
       :style="props.virtual ? { height: props.height } : undefined"
       :tabindex="scrollable ? 0 : undefined"
-      :role="scrollable ? 'region' : undefined"
+      :role="scrollable ? 'group' : undefined"
       :aria-label="scrollable ? tableLabel : undefined"
       @scroll.passive="onScroll"
     >

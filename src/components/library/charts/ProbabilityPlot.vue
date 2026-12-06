@@ -73,7 +73,7 @@
         <caption class="sr-only">{{ i18n.probability.statsCaption(i18n.probability.dists[dist]) }}</caption>
         <thead class="text-left text-content-secondary">
           <tr>
-            <th v-if="fits.length > 1 || props.series" scope="col" class="px-2 py-1 font-medium"></th>
+            <th v-if="fits.length > 1 || props.series" scope="col" class="px-2 py-1 font-medium"><span class="sr-only">{{ i18n.probability.data }}</span></th>
             <th scope="col" class="px-2 py-1 text-right font-medium">N</th>
             <th scope="col" class="px-2 py-1 text-right font-medium">{{ dist === 'weibull' ? i18n.probability.shape : i18n.probability.mean }}</th>
             <th scope="col" class="px-2 py-1 text-right font-medium">{{ dist === 'weibull' ? i18n.probability.scale : i18n.probability.sd }}</th>

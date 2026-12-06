@@ -143,6 +143,11 @@ describe('BulletChart', () => {
     wrapper = mount(BulletChart, { props: { items, onItemClick: (i: unknown) => clicked.push(i) }, attachTo: document.body })
     await wrapper.findAll('button.bullet-track')[1].trigger('click')
     expect(clicked).toEqual([items[1]])
+    // 按鈕不能同時是 meter：數值、目標與狀態併入按鈕名稱
+    const btn = wrapper.findAll('button.bullet-track')[0]
+    expect(btn.attributes('role')).toBeUndefined()
+    expect(btn.attributes('aria-valuenow')).toBeUndefined()
+    expect(btn.attributes('aria-label')).toBe(`${items[0].label}, 92%, 目標 90%`)
     wrapper.unmount()
     wrapper = mount(BulletChart, { props: { items }, attachTo: document.body })
     expect(wrapper.find('button').exists()).toBe(false)

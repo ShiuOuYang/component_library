@@ -75,7 +75,7 @@
       :class="{ 'is-scrollable': !autoHeight }"
       :style="bodyStyle"
       :tabindex="autoHeight ? undefined : 0"
-      :role="autoHeight ? undefined : 'region'"
+      :role="autoHeight ? undefined : 'group'"
       :aria-label="autoHeight ? undefined : i18n.gantt.title"
       @scroll.passive="onScroll"
     >

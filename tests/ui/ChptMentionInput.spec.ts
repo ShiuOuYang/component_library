@@ -65,8 +65,10 @@ describe('ChptMentionInput', () => {
     expect(chips[1].attributes('style')).toContain('warning-subtle')
     expect(w.find('[data-counter]').text()).toBe('14 / 50')
     expect(w.text()).toContain('輸入 @ # 提及')
-    expect(w.find('textarea').attributes('role')).toBe('combobox')
-    expect(w.find('textarea').attributes('aria-expanded')).toBe('false')
+    // 多行文字框不能當 combobox（ARIA 只允許單行 input）：維持 textbox，以 aria-autocomplete / aria-activedescendant 串候選，數量由 live region 播報
+    expect(w.find('textarea').attributes('role')).toBeUndefined()
+    expect(w.find('textarea').attributes('aria-expanded')).toBeUndefined()
+    expect(w.find('textarea').attributes('aria-autocomplete')).toBe('list')
   })
 
   it('輸入 @ 列出候選、過濾、↑↓ 循環、Enter 選取：插入提及並補空白', async () => {

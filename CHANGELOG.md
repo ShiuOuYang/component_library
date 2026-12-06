@@ -809,6 +809,17 @@
 
 ### 修正
 
+- **全站無障礙掃描歸零**（手機 390 與桌面 1280、延遲區塊全部展開，67 頁）：清掉 33 個既有項目
+  - LineBalanceChart、廠區配置圖範例：方塊上縮短的文字（「扭力確…」）移到按鈕外、對輔助科技隱藏的圖層，
+    按鈕名稱與畫面文字不再不一致
+  - BulletChart：可點（綁 `@item-click`）時每列是按鈕，按鈕不能同時是 meter；數值、目標與狀態併入按鈕名稱。不可點時仍是 meter
+  - ChptMentionInput：多行文字框不能當 combobox（ARIA 只允許單行 input），改為一般文字框並保留
+    `aria-autocomplete`、`aria-controls`、`aria-activedescendant`；候選數量照舊由 live region 播報
+  - ChptTable、GanttChart、GageRRChart：可捲動框由 region 改為 group（同一頁兩張表不再是重名地標）；
+    GageRRChart 的數值表改用 `v-scroll-region`，只在超出時可聚焦
+  - ChptPivotTable、簽核流程範例：元件內不再寫死 `<h4>`（會打亂頁面的標題層級）
+  - ProbabilityPlot 的組名欄、技能矩陣範例的角落儲存格：不再是空白欄標題
+  - 標籤設計器範例的「預覽」按鈕在窄螢幕也有名稱；產能負荷圖範例的建議區塊不再是重名地標
 - **窄螢幕可捲動區塊可用鍵盤操作**：表格、固定寬度的圖表在手機上會在自己的框裡左右捲，以前鍵盤聚焦不到、無法用方向鍵捲。
   新增內部指令 `v-scroll-region`：內容真的超出時才加上 `tabindex="0"` 與 `role="group"` + 名稱（取 caption 或 aria-label），
   不超出時拿掉，寬螢幕不會多一個 Tab 停靠點。套用到 AttributeAgreementChart、DoeEffectsChart、OeeChart、ProbabilityPlot、

@@ -96,7 +96,7 @@
     </ul>
 
     <!-- 平準化建議 -->
-    <section v-if="props.showSuggestions && loads.length" class="flex flex-col gap-1.5 rounded-lg border border-stroke-light bg-surface-primary p-3" :aria-labelledby="`${uid}-sg`" data-suggestions>
+    <div v-if="props.showSuggestions && loads.length" class="flex flex-col gap-1.5 rounded-lg border border-stroke-light bg-surface-primary p-3" role="group" :aria-labelledby="`${uid}-sg`" data-suggestions>
       <div class="flex items-center gap-2">
         <h4 :id="`${uid}-sg`" class="text-sm font-semibold text-content-primary">{{ t.suggestions }}</h4>
         <ChptButton v-if="!props.readonly && plan.moves.length > 1" class="ml-auto" size="xs" color="primary" is-outline icon="done_all" data-apply-all @click="applyMoves(plan.moves)">{{ t.applyAll }}</ChptButton>
@@ -110,7 +110,7 @@
         </li>
       </ul>
       <p v-if="unresolved" class="text-xs" :style="{ color: chartTheme.danger }" data-unresolved>{{ t.unresolved(unresolved) }}</p>
-    </section>
+    </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>

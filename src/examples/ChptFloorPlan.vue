@@ -84,16 +84,6 @@
               vector-effect="non-scaling-stroke"
             />
             <circle :cx="item.x + 0.7" :cy="item.y + 0.7" :r="0.35" :style="{ fill: EQUIPMENT_STATUS_COLOR[item.status] }" />
-            <text
-              :x="item.x + w(item) / 2"
-              :y="item.y + h(item) / 2"
-              dy="0.35em"
-              text-anchor="middle"
-              :font-size="Math.min(11 / view.k, h(item) * 0.42)"
-              font-weight="600"
-              :style="{ fill: role('content-primary') }"
-              pointer-events="none"
-            >{{ fitLabel(item) }}</text>
             <rect
               v-if="keyboardFocus === item.id"
               :x="item.x - 0.8"
@@ -106,6 +96,22 @@
               stroke-width="2"
               vector-effect="non-scaling-stroke"
             />
+          </g>
+          <!-- 機台名稱：縮短後只給眼睛看，放在按鈕外面並對輔助科技隱藏（完整名稱與狀態在按鈕的 aria-label） -->
+          <g aria-hidden="true" pointer-events="none">
+            <text
+              v-for="item in props.items"
+              :key="item.id"
+              :data-item-label="item.id"
+              :x="item.x + w(item) / 2"
+              :y="item.y + h(item) / 2"
+              dy="0.35em"
+              text-anchor="middle"
+              :font-size="Math.min(11 / view.k, h(item) * 0.42)"
+              font-weight="600"
+              :style="{ fill: role('content-primary') }"
+              pointer-events="none"
+            >{{ fitLabel(item) }}</text>
           </g>
         </g>
       </svg>
