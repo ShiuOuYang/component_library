@@ -736,6 +736,20 @@ export interface ChptLocale {
     clear: string
     cleared: string
   }
+  notificationBell: {
+    title: string
+    bell: (unread: number) => string
+    filter: string
+    all: string
+    unread: string
+    unreadPrefix: string
+    markRead: (title: string) => string
+    markAllRead: string
+    empty: string
+    emptyUnread: string
+    newOne: (title: string) => string
+    newMany: (n: number) => string
+  }
   /** 密碼強度 */
   passwordStrength: {
     title: string
@@ -2629,6 +2643,20 @@ export const zhTW: ChptLocale = {
     selectAll: (n) => `全選 ${n} 筆`,
     clear: '取消選取',
     cleared: '已取消選取',
+  },
+  notificationBell: {
+    title: '通知',
+    bell: (n) => (n ? `通知，${n} 則未讀` : '通知'),
+    filter: '通知篩選',
+    all: '全部',
+    unread: '未讀',
+    unreadPrefix: '未讀：',
+    markRead: (title) => `標示為已讀：${title}`,
+    markAllRead: '全部標示為已讀',
+    empty: '目前沒有通知',
+    emptyUnread: '沒有未讀通知',
+    newOne: (title) => `新通知：${title}`,
+    newMany: (n) => `${n} 則新通知`,
   },
   passwordStrength: {
     title: '密碼強度',

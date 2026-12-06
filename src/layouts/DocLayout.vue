@@ -451,6 +451,7 @@ const navSections = [
           { label: '標籤', code: 'ChptTag', id: 'chpt-tag' },
           { label: '徽章', code: 'ChptBadge', id: 'chpt-badge' },
           { label: '全域提示', code: 'ChptToast', id: 'chpt-toast' },
+          { label: '通知中心', code: 'ChptNotificationBell', id: 'chpt-notification-bell' },
           { label: '角落通知', code: 'useNotification', id: 'use-notification' },
           { label: '連線狀態', code: 'ChptNetworkStatus', id: 'chpt-network-status' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
