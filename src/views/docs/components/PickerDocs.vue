@@ -247,6 +247,32 @@
         </DocLazy>
       </section>
 
+      <!-- ============ ChptPeriodPicker ============ -->
+      <section id="chpt-period-picker" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-bold text-content-primary mb-1">ChptPeriodPicker 期間切換</h2>
+          <p class="text-content-secondary text-sm mb-4">
+            <strong>使用時機：</strong>報表、看板頁頂的「日 / 週 / 月 / 季 / 年」加上「‹ 上一期 · 下一期 ›」與「本週」。
+            要任意起訖日期時用 ChptDatePicker 的區間模式；固定以一期為單位翻看時用這個，比較少按、不會選錯。
+          </p>
+          <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-4">
+            <ChptPeriodPicker v-model="period.start" v-model:unit="period.unit" :units="['day', 'week', 'month', 'quarter', 'year']" @change="onPeriod" />
+            <p class="text-sm text-content-secondary" data-period-demo>
+              查詢條件：<span class="font-mono text-content-primary">{{ periodQuery }}</span>
+            </p>
+            <div class="border-t border-stroke-light pt-4">
+              <p class="mb-2 text-sm text-content-secondary">只看月份、限制在 2026 年內、小尺寸：</p>
+              <ChptPeriodPicker v-model="period.month" unit="month" :units="['month']" min="2026-01-01" max="2026-12-31" size="sm" label="報表月份" />
+            </div>
+          </div>
+          <ChptCodeBlock :code="periodSample" />
+          <ApiTable of="ChptPeriodPicker" title="Props / Events" :rows="periodProps" />
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>週一開始時週次採 ISO 8601（12/29 可能是隔年第 1 週）；
+            期間計算函式 <code class="bg-surface-tertiary px-1 py-0.5 rounded">periodRange</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">shiftPeriod</code>、
+            <code class="bg-surface-tertiary px-1 py-0.5 rounded">weekNumber</code> 也有匯出，後端查詢參數可以直接用。</p>
+        </DocLazy>
+      </section>
+
       <!-- ============ ChptInputTag ============ -->
       <section id="chpt-inputtag" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
         <DocLazy>
@@ -278,7 +304,7 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { ChptAutocomplete, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
@@ -293,6 +319,7 @@ const ChptTimePicker = lazyDemo(() => import('@/components/library/ui/ChptTimePi
 const ChptTimeRangePicker = lazyDemo(() => import('@/components/library/ui/ChptTimeRangePicker.vue'))
 const ChptTreeSelect = lazyDemo(() => import('@/components/library/ui/ChptTreeSelect.vue'))
 const ChptInputTag = lazyDemo(() => import('@/components/library/ui/ChptInputTag.vue'))
+const ChptPeriodPicker = lazyDemo(() => import('@/components/library/ui/ChptPeriodPicker.vue'))
 
 const state = reactive({
   serials: ['SN-880001', 'SN-880002'],
@@ -561,6 +588,42 @@ const treeSelectEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選取變更' },
   { name: 'change', params: '(value)', desc: '同上' },
   { name: 'load / load-error', params: '(node, children) / (node, error)', desc: '懶載入完成／失敗' },
+]
+
+// ---- PeriodPicker ----
+const period = reactive({ start: new Date(), unit: 'week', month: new Date(2026, 5, 1), range: null })
+function onPeriod(r) {
+  period.range = r
+}
+const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const periodQuery = computed(() => {
+  if (!period.range) return '（切換期間後顯示）'
+  return `date >= ${isoDay(period.range.start)} AND date < ${isoDay(period.range.nextStart)}`
+})
+const periodSample = `<ChptPeriodPicker
+  v-model="start"
+  v-model:unit="unit"
+  :units="['day', 'week', 'month', 'quarter', 'year']"
+  @change="({ start, nextStart }) => load(start, nextStart)"
+/>
+
+// 不用元件也能算
+import { periodRange, shiftPeriod } from '@/components/library'
+const { start, end } = periodRange(new Date(), 'month')`
+const periodProps = [
+  { name: 'modelValue', type: 'Date | string | number', def: '今天', desc: '期間內任一天（v-model；送出的是期間開始日）' },
+  { name: 'unit', type: "'day' | 'week' | 'month' | 'quarter' | 'year'", def: "'week'", desc: '單位（v-model:unit）；不綁時預設週（units 沒有週時取第一個）' },
+  { name: 'units', type: 'PeriodUnit[]', def: "['day','week','month']", desc: '可選單位；只有一個時不顯示切換' },
+  { name: 'weekStartsOn', type: 'number', def: '1', desc: '一週從星期幾開始（0 = 週日）；週一時週次用 ISO 8601' },
+  { name: 'min / max', type: 'Date | string | number', def: '—', desc: '可切換的範圍；超出時上一期 / 下一期停用' },
+  { name: 'showCurrent', type: 'boolean', def: 'true', desc: '顯示「本週 / 本月…」按鈕（已在本期時停用）' },
+  { name: 'format', type: '(range) => string | { main, sub? }', def: '—', desc: '自訂期間文字' },
+  { name: 'label', type: 'string', def: "'期間'", desc: '群組名稱' },
+  { name: 'size', type: "'sm' | 'md'", def: "'md'", desc: '尺寸' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+  { name: 'today', type: 'Date', def: 'new Date()', desc: '「今天」（測試、示範用）' },
+  { name: 'change', type: 'event ({ unit, start, end, nextStart })', def: '—', desc: '使用者切換後送出；end 是最後一毫秒、nextStart 是下一期開始' },
+  { name: '#default', type: 'slot { range, unit }', def: '—', desc: '放在後面的額外內容（匯出鈕、比較期間）' },
 ]
 
 // ---- Calendar ----

@@ -720,6 +720,17 @@ export interface ChptLocale {
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   toolbar: { label: string; more: string }
+  /** 期間切換：單位名稱、上一期 / 下一期 / 本期按鈕、週次與季的標籤 */
+  periodPicker: {
+    label: string
+    unit: string
+    units: { day: string; week: string; month: string; quarter: string; year: string }
+    prev: { day: string; week: string; month: string; quarter: string; year: string }
+    next: { day: string; week: string; month: string; quarter: string; year: string }
+    current: { day: string; week: string; month: string; quarter: string; year: string }
+    week: (year: number, week: number) => string
+    quarter: (year: number, quarter: number) => string
+  }
   floatButton: { label: string }
   idleTimeout: {
     title: string
@@ -2631,6 +2642,16 @@ export const zhTW: ChptLocale = {
   },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   toolbar: { label: '工具列', more: '更多' },
+  periodPicker: {
+    label: '期間',
+    unit: '期間單位',
+    units: { day: '日', week: '週', month: '月', quarter: '季', year: '年' },
+    prev: { day: '前一天', week: '上一週', month: '上個月', quarter: '上一季', year: '上一年' },
+    next: { day: '後一天', week: '下一週', month: '下個月', quarter: '下一季', year: '下一年' },
+    current: { day: '今天', week: '本週', month: '本月', quarter: '本季', year: '今年' },
+    week: (y, w) => `${y} 年第 ${w} 週`,
+    quarter: (y, q) => `${y} 年第 ${q} 季`,
+  },
   floatButton: { label: '快捷動作' },
   idleTimeout: {
     title: '即將自動登出',
