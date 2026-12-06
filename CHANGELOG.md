@@ -69,6 +69,10 @@
 - **ChptAppShell 版面骨架**：頁首 + 側欄 + 主內容的後台外框。桌面時側欄常駐、可收合成圖示列（`persistKey` 記住狀態，搭配 ChptMenu 的 `collapsed`）；
   元件寬度小於 `breakpoint`（預設 1024px）時側欄變成左側抽屜（模態對話框、焦點困住、Esc / 遮罩 / 點連結關閉、關閉後焦點回選單鈕，變寬時自動收起）。
   內建「跳到主要內容」連結（Tab 第一下出現）；`contained` 讓它放在固定大小的容器裡（文件示範、內嵌預覽）。
+- **ChptPeriodPicker 期間切換**：報表 / 看板用的「日 / 週 / 月 / 季 / 年」切換與「‹ 上一期 · 下一期 ›」「本週」。
+  v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
+  週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
+  同時匯出 `periodRange`、`periodStart`、`shiftPeriod`、`isSamePeriod`、`weekNumber`、`quarterOf`（月底往後一個月不會跳到下下個月）。
 - **ChptNumberRange 數值區間**：篩選列的「最小 – 最大」兩格數字輸入，v-model 是 `[最小, 最大]`（null 端不設限），最小 > 最大時自動對調。
   放進 ChptFormItem 時點標籤聚焦最小值、驗證失敗兩格一起紅框，整組 role="group" 帶標籤；焦點在兩格間移動不送 blur。
   同時匯出 `numberInRange(value, range)` 篩選函式。
