@@ -713,6 +713,8 @@ export interface ChptLocale {
   modalDock: { restore: string; close: string }
   notification: { label: string; close: (title: string) => string }
   pageSwitcher: { title: string; footerHint: string }
+  /** 未儲存變更的離開提醒 */
+  unsavedChanges: { title: string; message: string; leave: string; stay: string }
   /** 驗證碼輸入：每一格的名稱 */
   pinInput: { cell: (index: number, total: number) => string }
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
@@ -2615,6 +2617,7 @@ export const zhTW: ChptLocale = {
   modalDock: { restore: '還原視窗', close: '關閉視窗' },
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
+  unsavedChanges: { title: '尚有未儲存的變更', message: '離開後，這次的修改不會保留。確定要離開嗎？', leave: '離開', stay: '留下' },
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   networkStatus: {
     offline: '目前沒有網路連線',
