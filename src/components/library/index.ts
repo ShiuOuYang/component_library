@@ -113,6 +113,8 @@ export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOpti
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
+export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
+export type { UseMediaQueryOptions, UseBreakpointsReturn, BreakpointMap } from './shared/useMediaQuery'
 export { useSavedViews } from './shared/useSavedViews'
 export type { UseSavedViewsReturn } from './shared/useSavedViews'
 export type { SavedView } from './ui/ChptSavedViews.vue'

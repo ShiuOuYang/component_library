@@ -50,6 +50,43 @@
       </p>
     </section>
 
+    <!-- ============ useMediaQuery / useBreakpoints ============ -->
+    <section id="use-breakpoints" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useBreakpoints / useMediaQuery 螢幕寬度與偏好</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>樣式能用 Tailwind 的 <code>md:</code> 就用 <code>md:</code>；要在<strong>程式邏輯</strong>裡分窄 / 寬螢幕時才用這個：
+          手機改用抽屜、表格改成卡片、圖表少畫幾個刻度、使用者要求「減少動態效果」時不跑動畫。斷點與 Tailwind 一致（<code>md</code> = 寬度 ≥ 768px）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useBreakpoints, useMediaQuery, usePrefersReducedMotion } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4" data-breakpoints-demo>
+          <p class="text-sm text-content-secondary">調整視窗寬度看看：</p>
+          <p class="mt-1 text-2xl font-bold text-content-primary" data-breakpoints-current>
+            目前斷點：<span v-if="bp.current.value" class="font-mono">{{ bp.current.value }}</span>
+            <span v-else class="text-base font-medium text-content-secondary">比 sm 還窄</span>
+          </p>
+          <ul class="mt-3 flex flex-wrap gap-2" aria-label="各斷點是否成立">
+            <li v-for="name in bpNames" :key="name">
+              <ChptTag :label="`${name} ≥ ${TAILWIND_BREAKPOINTS[name]}px`" :color="bp[name].value ? 'primary' : 'secondary'" size="sm" />
+              <span class="sr-only">{{ bp[name].value ? '成立' : '不成立' }}</span>
+            </li>
+          </ul>
+          <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            <div v-for="row in mediaRows" :key="row.label" class="flex items-center justify-between gap-3 border-b border-stroke-light py-1">
+              <dt class="text-content-secondary"><code>{{ row.code }}</code></dt>
+              <dd class="font-medium text-content-primary">{{ row.value ? '是' : '否' }}</dd>
+            </div>
+          </dl>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="breakpointsSample" />
+        <ApiTable of="-" title="API" :rows="breakpointsApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>同一個 query 全站共用一個監聽，元件卸載時自動解除。
+          伺服器端（SSR）沒有視窗：預設全部為 false，或給 <code>ssrWidth</code> 依假設寬度判斷，避免 hydration 前後不一致。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -168,9 +205,49 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾；ESLint 的 JS parser 看不到 SFC 這一層，故誤判 */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, zhTW, enUS } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { useBreakpoints, useMediaQuery, usePrefersReducedMotion, usePrefersDark, TAILWIND_BREAKPOINTS, ChptTag } from '@/components/library'
+
+// ---- useBreakpoints / useMediaQuery ----
+const bp = useBreakpoints()
+const bpNames = Object.keys(TAILWIND_BREAKPOINTS)
+const isMobile = bp.smaller('md')
+const reducedMotion = usePrefersReducedMotion()
+const systemDark = usePrefersDark()
+const coarsePointer = useMediaQuery('(pointer: coarse)')
+const portrait = useMediaQuery('(orientation: portrait)')
+const mediaRows = computed(() => [
+  { label: 'mobile', code: "smaller('md')", value: isMobile.value },
+  { label: 'motion', code: 'usePrefersReducedMotion()', value: reducedMotion.value },
+  { label: 'dark', code: 'usePrefersDark()', value: systemDark.value },
+  { label: 'pointer', code: '(pointer: coarse)', value: coarsePointer.value },
+  { label: 'portrait', code: '(orientation: portrait)', value: portrait.value },
+])
+const breakpointsSample = `const bp = useBreakpoints()              // Tailwind 預設：sm 640 / md 768 / lg 1024 / xl 1280 / 2xl 1536
+const isMobile = bp.smaller('md')         // < 768px
+const isTablet = bp.between('md', 'lg')   // 768 ~ 1023px
+bp.lg.value                               // ≥ 1024px，同 lg:
+bp.current.value                          // '' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+
+// 自訂斷點
+const shop = useBreakpoints({ handheld: 0, panel: 800, wall: 1920 })
+
+// 任意媒體查詢
+const reduced = usePrefersReducedMotion()
+const touch = useMediaQuery('(pointer: coarse)')
+const wide = useMediaQuery(() => \`(min-width: \${minWidth.value}px)\`)`
+const breakpointsApi = [
+  { name: 'useMediaQuery(query, options?)', type: 'Readonly<Ref<boolean>>', def: '—', desc: 'query 可以是字串、ref 或 getter；換 query 自動重新訂閱' },
+  { name: 'useBreakpoints(map?, options?)', type: '{ greater, smaller, between, current, [name] }', def: 'Tailwind 斷點', desc: 'greater(a) 寬度 ≥ a；smaller(a) 寬度 < a；between(a, b) a ≤ 寬度 < b；[name] 同 greater(name)' },
+  { name: 'current', type: "ComputedRef<'' | 斷點名稱>", def: '—', desc: '目前成立的最大斷點；比最小的斷點還窄時是空字串' },
+  { name: 'usePrefersReducedMotion()', type: 'Readonly<Ref<boolean>>', def: '—', desc: '系統設定「減少動態效果」' },
+  { name: 'usePrefersDark()', type: 'Readonly<Ref<boolean>>', def: '—', desc: '作業系統偏好深色（不是組件庫目前的主題；主題請用 useDarkMode）' },
+  { name: 'options.ssrValue', type: 'boolean', def: 'false', desc: '沒有 matchMedia（SSR、舊環境）時的值' },
+  { name: 'options.ssrWidth', type: 'number', def: '—', desc: 'SSR 時假設的視窗寬度，用來判斷 min-width / max-width 的 query' },
+  { name: 'TAILWIND_BREAKPOINTS', type: 'Record<string, number>', def: '—', desc: '預設斷點表（px）' },
+]
 
 const darkFancy = ref(false)
 const darkSimple = ref(false)
