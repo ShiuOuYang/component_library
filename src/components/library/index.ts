@@ -56,6 +56,7 @@ export {
   ChptHighlight,
   ChptRelativeTime,
   ChptAvatarGroup,
+  ChptNetworkStatus,
   ChptFloatButton,
   ChptPasswordStrength,
   ChptBulkActionBar,
@@ -93,6 +94,8 @@ export { resolveDatePreset, resolvePresetValue, shiftRange, DEFAULT_DATE_PRESETS
 export type { DatePresetKey, DatePreset, CustomDatePreset, ShiftDef, DatePresetOptions } from './shared/datePresets'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
+export { useOnline } from './shared/useOnline'
+export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
 export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
