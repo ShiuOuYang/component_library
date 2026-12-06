@@ -868,6 +868,18 @@ export interface ChptLocale {
   /** 版面骨架：跳到主要內容、側欄收合鈕、窄螢幕抽屜 */
   appShell: { skip: string; collapse: string; expand: string; openMenu: string; closeMenu: string; menu: string }
   popconfirm: { message: string }
+  fileList: {
+    label: string
+    empty: string
+    preview: (name: string) => string
+    download: (name: string) => string
+    remove: (name: string) => string
+    confirmRemove: (name: string) => string
+    confirm: string
+    cancel: string
+    removed: (name: string) => string
+    kinds: Record<'image' | 'pdf' | 'sheet' | 'doc' | 'slide' | 'archive' | 'video' | 'audio' | 'text' | 'cad' | 'other', string>
+  }
   progress: { label: string }
   qrcode: {
     generating: string
@@ -2861,6 +2873,18 @@ export const zhTW: ChptLocale = {
   },
   appShell: { skip: '跳到主要內容', collapse: '收合側邊欄', expand: '展開側邊欄', openMenu: '開啟選單', closeMenu: '關閉選單', menu: '主選單' },
   popconfirm: { message: '確定要執行此操作嗎？' },
+  fileList: {
+    label: '附件',
+    empty: '沒有附件',
+    preview: (name) => `預覽 ${name}`,
+    download: (name) => `下載 ${name}`,
+    remove: (name) => `刪除 ${name}`,
+    confirmRemove: (name) => `確定刪除「${name}」？`,
+    confirm: '刪除',
+    cancel: '取消',
+    removed: (name) => `已刪除 ${name}`,
+    kinds: { image: '圖片', pdf: 'PDF', sheet: '試算表', doc: '文件', slide: '簡報', archive: '壓縮檔', video: '影片', audio: '音訊', text: '文字檔', cad: '圖面', other: '檔案' },
+  },
   progress: { label: '進度' },
   qrcode: {
     generating: '產生中',
