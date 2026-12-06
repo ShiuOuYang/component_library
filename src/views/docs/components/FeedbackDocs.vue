@@ -198,6 +198,58 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptNotificationBell ============ -->
+    <section id="chpt-notification-bell" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNotificationBell 通知中心</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>頁首的鈴鐺：徽章顯示未讀數，點開是通知清單（全部 / 未讀），可逐則或一次全部標示已讀。
+          適合簽核待辦、設備異常、排程完成這類「之後要回來看」的訊息；當下就要處理的用全域提示或角落通知。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNotificationBell } from '@/components/library'</code>
+          —— 元件不保存已讀狀態：收到 <code>read</code> / <code>read-all</code> 時由父層更新 items（通常同時呼叫 API）。
+        </p>
+
+        <div class="bg-surface-secondary rounded-lg p-4 space-y-3">
+          <div class="flex items-center gap-3 rounded-lg border border-stroke-light bg-surface-primary px-3 py-2">
+            <span class="font-semibold text-content-primary">MES</span>
+            <span class="flex-1"></span>
+            <ChptNotificationBell
+              :items="bellItems"
+              @read="onBellRead"
+              @read-all="onBellRead"
+              @select="(item) => (bellLast = item.title)"
+            >
+              <template #footer="{ close }">
+                <button type="button" class="text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded" @click="close(); bellLast = '查看全部'">查看全部通知</button>
+              </template>
+            </ChptNotificationBell>
+            <span class="inline-flex size-8 items-center justify-center rounded-full bg-accent-subtle text-sm font-semibold text-accent" aria-hidden="true">王</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <ChptButton size="sm" is-outline @click="pushBellItem">模擬新通知</ChptButton>
+            <span class="text-sm text-content-secondary">最後開啟：<span class="font-medium text-content-primary">{{ bellLast || '—' }}</span></span>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="bellSample" />
+        </div>
+
+        <ApiTable of="ChptNotificationBell" title="Props" :rows="bellProps" />
+        <ApiTable of="-" title="NotificationBellItem" :rows="bellItemRows" />
+        <ApiTable of="ChptNotificationBell" title="Events" :rows="bellEvents" />
+        <ApiTable of="-" title="Slots" :rows="bellSlots" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>鈴鐺的名稱含未讀數（「通知，3 則未讀」），徽章數字對報讀器隱藏避免念兩次；面板是具名對話框，Esc 關閉並把焦點還給鈴鐺。
+          未讀通知以「未讀：」開頭並加粗、有底色（不只靠顏色）。整列可點，「標示為已讀」是獨立的按鈕；標示後按鈕消失，焦點移到同一則（在「未讀」頁籤則移到下一則），
+          不會掉回頁面最上方。新通知進來時禮貌報讀，載入時既有的通知不報讀。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useNotification ============ -->
     <section id="use-notification" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -482,7 +534,73 @@ import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { ChptNotificationBell } from '@/components/library'
 import { computed } from 'vue'
+
+// ---- ChptNotificationBell ----
+const bellNow = Date.now()
+const bellItems = ref([
+  { id: 1, title: 'SMT-02 停機：吸嘴異常', body: '貼片機 2 號吸嘴真空不足，已自動停機，請設備課確認。', time: bellNow - 4 * 60_000, tone: 'danger' },
+  { id: 2, title: '簽核待辦：ECN-2612-07', body: '料號 PCB-A3 變更，等待你核准。', time: bellNow - 52 * 60_000, tone: 'warning', icon: 'approval' },
+  { id: 3, title: '工單 WO-2612-101 已完工', body: '產出 480 / 480，良率 99.2%。', time: bellNow - 3 * 3600_000, tone: 'success' },
+  { id: 4, title: '每週保養提醒', body: '回焊爐 RF-01 週保養已排定在週三。', time: bellNow - 26 * 3600_000, read: true },
+  { id: 5, title: '系統維護公告', body: '週六 22:00–23:00 進行資料庫維護。', time: bellNow - 3 * 86400_000, read: true },
+])
+const bellLast = ref('')
+let bellSeq = 100
+function onBellRead(ids) {
+  bellItems.value = bellItems.value.map((i) => (ids.includes(i.id) ? { ...i, read: true } : i))
+}
+function pushBellItem() {
+  bellSeq += 1
+  bellItems.value = [{ id: bellSeq, title: `品質異常 Q-${bellSeq}`, body: 'AOI 偵測連續 3 片同位置缺件。', time: Date.now(), tone: 'danger' }, ...bellItems.value]
+}
+const bellSample = `<ChptNotificationBell
+  :items="notifications"
+  @read="(ids) => api.markRead(ids)"
+  @read-all="(ids) => api.markRead(ids)"
+  @select="(item) => router.push(item.link)"
+>
+  <template #footer="{ close }">
+    <RouterLink to="/inbox" @click="close">查看全部通知</RouterLink>
+  </template>
+</ChptNotificationBell>
+
+// items 範例
+{ id: 1, title: 'SMT-02 停機', body: '吸嘴異常', time: Date.now(), tone: 'danger', read: false }`
+const bellProps = [
+  { name: 'items', type: 'NotificationBellItem[]', def: '—', desc: '通知（新的在前）；已讀狀態由父層維護' },
+  { name: 'label', type: 'string', def: '語系「通知，N 則未讀」', desc: '鈴鐺的無障礙名稱' },
+  { name: 'max', type: 'number', def: '99', desc: '徽章上限，超過顯示「99+」' },
+  { name: 'width', type: 'string', def: "'min(22rem, calc(100vw - 1rem))'", desc: '面板寬度' },
+  { name: 'maxHeight', type: 'string', def: "'24rem'", desc: '清單最大高度，超過捲動' },
+  { name: 'placement', type: "'bottom-end' | 'bottom-start' | 'bottom'", def: "'bottom-end'", desc: '面板位置（超出畫面時自動往內推 / 翻轉）' },
+  { name: 'open', type: 'boolean', def: '—', desc: '是否開啟（v-model:open）' },
+  { name: 'tab', type: "'all' | 'unread'", def: "'all'", desc: '目前頁籤（v-model:tab）' },
+  { name: 'markReadOnSelect', type: 'boolean', def: 'true', desc: '點未讀通知時同時送 read' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '新通知進來時報讀' },
+  { name: 'now', type: 'Date | number | string', def: '—', desc: '相對時間的「現在」（伺服器時間校正、測試用）' },
+]
+const bellItemRows = [
+  { name: 'id', type: 'string | number', def: '—', desc: '唯一鍵' },
+  { name: 'title', type: 'string', def: '—', desc: '標題' },
+  { name: 'body', type: 'string', def: '—', desc: '內文（最多兩行）' },
+  { name: 'time', type: 'Date | number | string', def: '—', desc: '時間，顯示成相對時間（滑過看完整時間）' },
+  { name: 'read', type: 'boolean', def: 'false', desc: '是否已讀' },
+  { name: 'tone', type: "'info' | 'success' | 'warning' | 'danger'", def: "'info'", desc: '圖示與顏色' },
+  { name: 'icon', type: 'string', def: '依 tone', desc: '自訂圖示（Material Symbols）' },
+]
+const bellEvents = [
+  { name: 'select', params: '(item)', desc: '點了某則通知' },
+  { name: 'read', params: '(ids: (string | number)[])', desc: '這些通知要標示為已讀（單則按鈕、或點未讀通知時）' },
+  { name: 'read-all', params: '(ids: (string | number)[])', desc: '全部標示為已讀（ids 為目前所有未讀）' },
+  { name: 'update:open / update:tab', params: '(value)', desc: '面板開關、頁籤切換' },
+]
+const bellSlots = [
+  { name: 'item', params: '{ item }', desc: '自訂一則通知的內容（整列仍可點、仍有標示已讀按鈕）' },
+  { name: 'empty', params: '{ tab }', desc: '沒有通知時的內容' },
+  { name: 'footer', params: '{ close }', desc: '面板底部（例如「查看全部」連結）' },
+]
 
 // ---- ChptResult ----
 const resultStatus = ref('success')

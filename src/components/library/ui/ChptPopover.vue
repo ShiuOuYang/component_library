@@ -29,7 +29,7 @@
         tabindex="-1"
         class="absolute z-dropdown rounded-lg border border-stroke-light bg-surface-primary text-left text-sm text-content-primary shadow-lg focus:outline-none"
         :class="[placementClass, props.padded ? 'p-3' : '', props.width ? '' : 'w-max max-w-xs']"
-        :style="{ width: props.width || undefined, marginLeft: shift ? `${shift}px` : undefined }"
+        :style="shiftStyle"
       >
         <p v-if="hasTitle" :id="titleId" class="mb-1.5 font-semibold text-content-primary">
           <slot name="title">{{ props.title }}</slot>
@@ -248,6 +248,19 @@ const placementClass = computed(() => {
 const flipped = ref(false)
 /** 水平方向往內推的距離（px，套在 margin-left） */
 const shift = ref(0)
+/**
+ * *-end 是用 right: 0 貼齊觸發元素右緣：left 為 auto 時 margin-left 不會移動元素，
+ * 要改用負的 margin-right 才推得動（例如頁首右上角的鈴鐺在手機上往右推回畫面內）。
+ */
+const shiftStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (props.width) style.width = props.width
+  if (shift.value) {
+    if (placement.value.endsWith('-end')) style.marginRight = `${-shift.value}px`
+    else style.marginLeft = `${shift.value}px`
+  }
+  return style
+})
 const placement = computed<PopoverPlacement>(() => {
   if (!flipped.value) return props.placement
   const p = props.placement

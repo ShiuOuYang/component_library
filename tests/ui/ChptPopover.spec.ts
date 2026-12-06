@@ -188,6 +188,18 @@ describe('ChptPopover：碰撞處理', () => {
     spy.mockRestore()
   })
 
+  it('bottom-end 超出左緣時用負的 margin-right 往右推（right: 0 定位時 margin-left 無效）', async () => {
+    const spy = stubRects(rect(-100, 50, 300, 100), rect(150, 10, 40, 32))
+    const w = mountPopover({ placement: 'bottom-end' })
+    await w.find('.trigger').trigger('click')
+    await nextTick()
+    await nextTick()
+    const style = (panel(w).element as HTMLElement).style
+    expect(style.marginRight).toBe('-108px')
+    expect(style.marginLeft).toBe('')
+    spy.mockRestore()
+  })
+
   it('卡片超出右緣時往左推', async () => {
     const spy = stubRects(rect(900, 50, 300, 100), rect(950, 10, 80, 32))
     const w = mountPopover()
