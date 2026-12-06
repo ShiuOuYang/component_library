@@ -811,6 +811,22 @@ export interface ChptLocale {
   }
   /** 相對時間：45 秒內顯示的文字 */
   relativeTime: { justNow: string }
+  /** 自動更新控制：立即更新、狀態文字、間隔選項 */
+  refreshControl: {
+    label: string
+    refresh: string
+    auto: string
+    off: string
+    seconds: (n: number) => string
+    minutes: (n: number) => string
+    updated: string
+    never: string
+    updating: string
+    refreshed: string
+    failed: string
+    retrying: string
+    paused: { hidden: string; offline: string; manual: string }
+  }
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
@@ -2758,6 +2774,21 @@ export const zhTW: ChptLocale = {
     warnings: { common: '這是常見密碼，很容易被猜到', sequence: '避免連續字元（例如 1234、abcd、qwer）', repeat: '避免重複字元（例如 aaa）', short: '再長一點會更安全' },
   },
   relativeTime: { justNow: '剛剛' },
+  refreshControl: {
+    label: '資料更新',
+    refresh: '立即更新',
+    auto: '自動更新',
+    off: '關閉',
+    seconds: (n) => `每 ${n} 秒`,
+    minutes: (n) => `每 ${n} 分鐘`,
+    updated: '更新於',
+    never: '尚未更新',
+    updating: '更新中…',
+    refreshed: '已更新',
+    failed: '更新失敗',
+    retrying: '更新失敗，稍後自動重試',
+    paused: { hidden: '分頁在背景，已暫停', offline: '離線中，已暫停', manual: '已暫停' },
+  },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
   appShell: { skip: '跳到主要內容', collapse: '收合側邊欄', expand: '展開側邊欄', openMenu: '開啟選單', closeMenu: '關閉選單', menu: '主選單' },

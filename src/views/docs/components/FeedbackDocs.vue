@@ -328,6 +328,41 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptRefreshControl / usePolling ============ -->
+    <section id="chpt-refresh-control" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRefreshControl 自動更新 / usePolling</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>看板、監控頁要定時抓新資料。使用者可以選更新頻率、隨時按「立即更新」、看到資料是多久以前的。
+          上一次還沒回來不會再發；分頁在背景或斷線時暫停，切回來時資料已過期就馬上更新；失敗時拉長間隔重試，不會一直打壞掉的伺服器。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRefreshControl, usePolling } from '@/components/library'</code>
+        </p>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stroke-light pb-3">
+            <h3 class="text-base font-semibold text-content-primary">SMT 線即時產出</h3>
+            <ChptRefreshControl v-model:interval="refreshInterval" :refresh="loadOutput" :intervals="[0, 5000, 10_000, 30_000]" persist-key="docs-refresh-interval" />
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4" data-refresh-demo>
+            <div v-for="m in outputMetrics" :key="m.label" class="rounded-md bg-surface-primary p-3">
+              <dt class="text-xs text-content-secondary">{{ m.label }}</dt>
+              <dd class="mt-1 text-xl font-semibold tabular-nums text-content-primary">{{ m.value }}</dd>
+            </div>
+          </dl>
+          <div class="mt-3 flex flex-wrap items-center gap-4 text-sm text-content-secondary">
+            <ChptSwitch v-model="refreshFail" label="模擬伺服器錯誤" />
+            <span>已抓取 <span class="font-medium tabular-nums text-content-primary">{{ refreshCount }}</span> 次</span>
+          </div>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="refreshSample" />
+        <ApiTable of="ChptRefreshControl" title="Props / Events" :rows="refreshProps" />
+        <ApiTable of="-" title="Expose 與 usePolling(fn, options)" :rows="usePollingRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>按「立即更新」後報讀「已更新」或「更新失敗」；自動更新不報讀（每 10 秒說一次會打斷使用者），
+          連續失敗只在第一次報讀。更新中的圖示在使用者要求減少動態效果時不旋轉。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -582,6 +617,7 @@ import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { ChptNotificationBell } from '@/components/library'
+import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
 
 // ---- ChptNotificationBell ----
@@ -729,6 +765,63 @@ const useOnlineReturnRows = [
   { name: 'since', type: 'Readonly<Ref<number>>', def: '—', desc: '最後一次狀態改變的時間' },
   { name: 'check()', type: '() => Promise<boolean>', def: '—', desc: '立刻檢查；同時多次時只採用最新一次的結果' },
   { name: 'stop()', type: '() => void', def: '—', desc: '停止監聽與輪詢；在元件或 effect scope 裡會自動 stop' },
+]
+
+// ---- ChptRefreshControl / usePolling ----
+const refreshInterval = ref(10_000)
+const refreshFail = ref(false)
+const refreshCount = ref(0)
+const outputState = ref({ output: 1240, target: 1500, yield: 98.6, downtime: 12 })
+const outputMetrics = computed(() => [
+  { label: '今日產出', value: outputState.value.output.toLocaleString() },
+  { label: '目標', value: outputState.value.target.toLocaleString() },
+  { label: '良率', value: `${outputState.value.yield.toFixed(1)}%` },
+  { label: '停機（分）', value: outputState.value.downtime },
+])
+async function loadOutput(signal) {
+  refreshCount.value++
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, 600)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('aborted', 'AbortError'))
+    })
+  })
+  if (refreshFail.value) throw new Error('503 Service Unavailable')
+  const s = outputState.value
+  outputState.value = { ...s, output: s.output + 5 + Math.round(Math.random() * 20), yield: Math.min(99.9, Math.max(96, s.yield + (Math.random() - 0.5) * 0.4)) }
+}
+const refreshSample = `<ChptRefreshControl
+  v-model:interval="interval"
+  :refresh="(signal) => api.lineOutput('SMT', { signal })"
+  persist-key="dashboard-refresh"
+  @success="(data) => (output = data)"
+/>
+
+// 不用元件：自己顯示狀態
+const { refresh, loading, lastUpdated, error, pausedBy } = usePolling(
+  (signal) => fetch('/api/andon', { signal }).then((r) => r.json()).then((d) => (andon.value = d)),
+  { interval: 15_000 },
+)`
+const refreshProps = [
+  { name: 'refresh', type: '(signal) => unknown', def: '必填', desc: '抓資料的函式（可以 async）；拿到 AbortSignal 傳給 fetch，卸載時會取消。丟錯算失敗' },
+  { name: 'interval', type: 'number', def: '30000', desc: '自動更新間隔（毫秒，v-model:interval）；0 = 關閉' },
+  { name: 'intervals', type: 'number[]', def: '[0, 10s, 30s, 1m, 5m]', desc: '選單裡的間隔；只有一個時不顯示選單' },
+  { name: 'persistKey', type: 'string', def: "''", desc: '把使用者選的間隔記在 localStorage' },
+  { name: 'immediate', type: 'boolean', def: 'true', desc: '一開始先抓一次' },
+  { name: 'pauseWhenHidden / pauseWhenOffline', type: 'boolean', def: 'true', desc: '分頁在背景 / 斷線時暫停；恢復時資料已過期就馬上更新' },
+  { name: 'maxBackoff', type: 'number', def: '300000', desc: '失敗後間隔翻倍的上限（毫秒）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用並停止自動更新' },
+  { name: 'update:interval', type: 'event (ms)', def: '—', desc: '使用者換了間隔' },
+  { name: 'success / error', type: 'event (result / error)', def: '—', desc: '每次成功（帶 refresh 的回傳值）/ 失敗（被取消的不算）' },
+]
+const usePollingRows = [
+  { name: 'expose', type: 'refresh() / pause() / resume() / loading / lastUpdated / error', def: '—', desc: '元件 ref 可以從外部控制，例如儲存後立刻更新' },
+  { name: 'usePolling(fn, options)', type: 'UsePollingReturn', def: '—', desc: 'options 同上：interval（可為 ref / getter）、immediate、pauseWhenHidden、pauseWhenOffline、maxBackoff、onSuccess、onError' },
+  { name: 'refresh()', type: 'Promise<boolean>', def: '—', desc: '立刻抓一次；正在抓就回傳同一個 Promise（不重疊）' },
+  { name: 'loading / lastUpdated / error / failures', type: 'Readonly<Ref>', def: '—', desc: '進行中、最後成功時間（毫秒）、最後的錯誤、連續失敗次數' },
+  { name: 'nextAt / pausedBy', type: "Ref<number | null> / Ref<'hidden'|'offline'|'manual'|null>", def: '—', desc: '下一次自動更新的時間、暫停原因' },
+  { name: 'pause() / resume() / stop()', type: '() => void', def: '—', desc: '手動暫停 / 繼續；stop 停止一切（卸載時自動呼叫）' },
 ]
 
 // ---- useNotification ----

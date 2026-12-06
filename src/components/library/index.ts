@@ -57,6 +57,7 @@ export {
   ChptHighlight,
   ChptRelativeTime,
   ChptAvatarGroup,
+  ChptRefreshControl,
   ChptAppShell,
   ChptNetworkStatus,
   ChptFloatButton,
@@ -103,6 +104,8 @@ export { periodRange, periodStart, shiftPeriod, isSamePeriod, weekNumber, quarte
 export type { PeriodUnit, PeriodRange, PeriodOptions } from './shared/period'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
+export { usePolling, backoffDelay } from './shared/usePolling'
+export type { UsePollingOptions, UsePollingReturn, PollingPauseReason } from './shared/usePolling'
 export { numberInRange } from './shared/numberRange'
 export { usePrint, pageCss as printPageCss } from './shared/usePrint'
 export type { PrintOptions, PrintTarget, UsePrintReturn } from './shared/usePrint'
