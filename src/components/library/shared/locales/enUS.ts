@@ -681,6 +681,7 @@ export const enUS: ChptLocale = {
   list: { loadMore: 'Load more' },
   numberRange: { start: 'Minimum', end: 'Maximum', startPlaceholder: 'Min', endPlaceholder: 'Max' },
   menu: { label: 'Main menu' },
+  asyncState: { errorTitle: 'Failed to load', retry: 'Retry', refreshing: 'Updating…', emptyTitle: 'No data' },
   modal: {
     label: 'Dialog',
     drag: 'Drag to move',

@@ -573,6 +573,54 @@
         </p>
       </DocLazy>
     </section>
+    <!-- ============ ChptAsyncState / useAsync ============ -->
+    <section id="chpt-async-state" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAsyncState 非同步狀態 / useAsync</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>任何「打 API 拿資料再顯示」的區塊。第一次載入顯示骨架、失敗顯示原因與重試、載入完沒資料顯示空狀態、
+          有資料才渲染內容；重新載入時保留原本的畫面，只在頂端顯示細進度條，不會整塊閃一下。
+          <code>useAsync</code> 處理競態：條件快速切換時只採用最後一次的結果，並以 AbortSignal 取消前一次請求。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAsyncState, useAsync } from '@/components/library'</code>
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+          <ChptSegmented v-model="asyncMode" :options="asyncModeOptions" aria-label="模擬回應" size="xs" />
+          <ChptSegmented v-model="asyncLine" :options="asyncLineOptions" aria-label="產線" size="xs" />
+          <ChptButton label="重新載入" icon="refresh" size="sm" is-outline @click="asyncOrders.reload()" />
+        </div>
+        <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4">
+          <ChptAsyncState :state="asyncOrders" min-height="11rem" empty-title="這條產線目前沒有工單" empty-description="切換其他產線或稍後再試。">
+            <template #default="{ data }">
+              <ul class="divide-y divide-stroke-light" :aria-label="`${asyncLine} 工單`">
+                <li v-for="o in data" :key="o.id" class="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2 text-sm">
+                  <span class="font-mono text-content-primary">{{ o.id }}</span>
+                  <span class="text-content-secondary truncate">{{ o.part }}</span>
+                  <span class="text-content-secondary tabular-nums">{{ o.done }} / {{ o.qty }}</span>
+                </li>
+              </ul>
+            </template>
+          </ChptAsyncState>
+        </div>
+        <p class="text-xs text-content-secondary mt-2">狀態：<code>{{ asyncOrders.status.value }}</code>（快速切換產線時，只有最後一次會顯示）</p>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="asyncSample" />
+        </div>
+
+        <ApiTable of="ChptAsyncState" title="Props" :rows="asyncProps" />
+        <ApiTable of="ChptAsyncState" title="Slots" :rows="asyncSlots" />
+        <ApiTable of="-" title="useAsync(fn, options)" :rows="asyncOptionRows" />
+        <ApiTable of="-" title="useAsync 回傳值" :rows="asyncReturnRows" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>載入與重新載入時容器帶 <code>aria-busy="true"</code>；失敗沿用 ChptResult 的 <code>role="alert"</code>。
+          版面高度差很多時給 <code>min-height</code>，避免骨架 → 內容切換時頁面跳動。
+        </p>
+      </DocLazy>
+    </section>
   </div>
 </template>
 
@@ -684,6 +732,87 @@ const resultSlots = [
   { name: 'extra', params: '—', desc: '下一步的按鈕' },
   { name: 'default', params: '—', desc: '補充內容（例如失敗原因清單），以淡底方塊呈現' },
   { name: 'icon / title / subTitle', params: '—', desc: '覆寫圖示、標題、副標題' },
+]
+
+import { ChptAsyncState, useAsync } from '@/components/library'
+// ---- ChptAsyncState / useAsync ----
+const asyncMode = ref('ok')
+const asyncModeOptions = [
+  { label: '成功', value: 'ok' },
+  { label: '沒有資料', value: 'empty' },
+  { label: '失敗', value: 'fail' },
+]
+const asyncLine = ref('SMT-1')
+const asyncLineOptions = [
+  { label: 'SMT-1', value: 'SMT-1' },
+  { label: 'SMT-2', value: 'SMT-2' },
+  { label: 'DIP', value: 'DIP' },
+]
+function fakeOrders(signal, line, mode) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (mode === 'fail') return reject(new Error('伺服器沒有回應（504），請稍後再試。'))
+      if (mode === 'empty') return resolve([])
+      const base = { 'SMT-1': 101, 'SMT-2': 204, DIP: 310 }[line]
+      resolve([0, 1, 2, 3].map((i) => ({ id: `WO-2612-${base + i}`, part: ['PCB-A3', 'PCB-B1', 'CTRL-M2', 'PWR-07'][i], qty: 480, done: [480, 312, 96, 0][i] })))
+    }, 300 + Math.random() * 900)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('aborted', 'AbortError'))
+    })
+  })
+}
+const asyncOrders = useAsync((signal) => fakeOrders(signal, asyncLine.value, asyncMode.value), { watch: [asyncLine, asyncMode] })
+const asyncSample = `const filters = reactive({ line: 'SMT-1' })
+const orders = useAsync((signal) => api.get('/orders', { params: filters, signal }), {
+  watch: () => ({ ...filters }), // 條件改變自動重抓；只採用最後一次
+  debounce: 300,                 // 打字搜尋時再加
+})
+
+<ChptAsyncState :state="orders" min-height="12rem">
+  <template #default="{ data }">
+    <OrderList :orders="data" />
+  </template>
+</ChptAsyncState>
+
+<!-- 不用 useAsync 也可以自己給 -->
+<ChptAsyncState :loading="loading" :error="error" :data="rows" :retry="load">…</ChptAsyncState>`
+const asyncProps = [
+  { name: 'state', type: 'AsyncStateSource', def: '—', desc: 'useAsync 的回傳值；給了就不看 loading / error / data / empty' },
+  { name: 'loading', type: 'boolean', def: 'false', desc: '載入中（已有 data 時算重新載入，保留畫面）' },
+  { name: 'error', type: 'unknown', def: '—', desc: '錯誤；Error 或字串會顯示為說明' },
+  { name: 'data', type: 'unknown', def: '—', desc: '資料，傳給預設插槽' },
+  { name: 'empty', type: 'boolean', def: '依 data 判斷', desc: 'null、空陣列、items / rows / list 為空陣列都算空' },
+  { name: 'retry', type: '() => unknown', def: 'state.reload', desc: '重試；沒有就不顯示重試鈕' },
+  { name: 'skeletonRows', type: 'number', def: '4', desc: '骨架列數' },
+  { name: 'minHeight', type: 'string', def: "''", desc: '最小高度（CSS 值）' },
+  { name: 'errorTitle', type: 'string', def: "'載入失敗'", desc: '錯誤標題' },
+  { name: 'emptyTitle', type: 'string', def: "'沒有資料'", desc: '空狀態標題' },
+  { name: 'emptyDescription', type: 'string', def: "''", desc: '空狀態說明' },
+  { name: 'emptyIcon', type: 'string', def: "'inbox'", desc: '空狀態圖示' },
+]
+const asyncSlots = [
+  { name: 'default', params: '{ data, refreshing }', desc: '有資料時的內容' },
+  { name: 'loading', params: '—', desc: '第一次載入（預設骨架）' },
+  { name: 'error', params: '{ error, retry }', desc: '失敗畫面' },
+  { name: 'empty', params: '{ retry }', desc: '空狀態' },
+]
+const asyncOptionRows = [
+  { name: 'fn', type: '(signal, ...args) => Promise<T>', def: '—', desc: '取資料；把 signal 交給 fetch / axios 以便取消' },
+  { name: 'immediate', type: 'boolean', def: 'true', desc: '建立時馬上執行' },
+  { name: 'watch', type: 'WatchSource | WatchSource[]', def: '—', desc: '改變時自動重新執行（深層比對）' },
+  { name: 'debounce', type: 'number', def: '0', desc: 'watch 觸發後延遲毫秒數' },
+  { name: 'keepPrevious', type: 'boolean', def: 'true', desc: '重新載入時保留舊資料；false 時回到骨架' },
+  { name: 'initialData', type: 'T', def: '—', desc: '初始資料' },
+  { name: 'isEmpty', type: '(data) => boolean', def: 'isEmptyData', desc: '自訂「空」的判斷' },
+  { name: 'onSuccess / onError', type: 'function', def: '—', desc: '成功 / 失敗回呼（被取消的不算失敗）' },
+]
+const asyncReturnRows = [
+  { name: 'data / error', type: 'Ref', def: '—', desc: '最新結果' },
+  { name: 'status', type: "'idle' | 'loading' | 'success' | 'empty' | 'error'", def: '—', desc: '目前狀態' },
+  { name: 'loading / initialLoading / refreshing', type: 'Ref<boolean>', def: '—', desc: '任何載入 / 還沒有資料的載入 / 已有資料的重新載入' },
+  { name: 'execute(...args)', type: 'Promise<T | undefined>', def: '—', desc: '執行；被取代或失敗回傳 undefined' },
+  { name: 'reload() / abort() / reset()', type: 'function', def: '—', desc: '用上次參數重跑 / 取消 / 回到初始狀態' },
 ]
 
 const toast = useToast()

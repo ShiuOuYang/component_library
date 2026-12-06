@@ -463,6 +463,7 @@ const navSections = [
           { label: '空狀態', code: 'ChptEmpty', id: 'chpt-empty' },
           { label: '骨架屏', code: 'ChptSkeleton', id: 'chpt-skeleton' },
           { label: '結果頁', code: 'ChptResult', id: 'chpt-result' },
+          { label: '非同步狀態', code: 'ChptAsyncState', id: 'chpt-async-state' },
         ],
       },
       {
