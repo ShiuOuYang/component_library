@@ -64,6 +64,7 @@ export {
   ChptNotificationBell,
   ChptBulkActionBar,
   ChptPeriodPicker,
+  ChptNumberRange,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -100,6 +101,7 @@ export { periodRange, periodStart, shiftPeriod, isSamePeriod, weekNumber, quarte
 export type { PeriodUnit, PeriodRange, PeriodOptions } from './shared/period'
 export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, parseHotkey } from './shared/commandSearch'
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
+export { numberInRange } from './shared/numberRange'
 export { useOnline } from './shared/useOnline'
 export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
@@ -204,6 +206,7 @@ export type {
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem,
+  NumberRangeValue,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {

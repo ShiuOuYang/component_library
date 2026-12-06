@@ -73,6 +73,10 @@
   v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
   週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
   同時匯出 `periodRange`、`periodStart`、`shiftPeriod`、`isSamePeriod`、`weekNumber`、`quarterOf`（月底往後一個月不會跳到下下個月）。
+- **ChptNumberRange 數值區間**：篩選列的「最小 – 最大」兩格數字輸入，v-model 是 `[最小, 最大]`（null 端不設限），最小 > 最大時自動對調。
+  放進 ChptFormItem 時點標籤聚焦最小值、驗證失敗兩格一起紅框，整組 role="group" 帶標籤；焦點在兩格間移動不送 blur。
+  同時匯出 `numberInRange(value, range)` 篩選函式。
+  - ChptInputNumber 新增 `ariaLabel`（放在輸入框本身）與 `invalid`（強制錯誤狀態）。
 - **ChptBulkActionBar 批次操作列**：表格 / 清單勾選後才出現的操作列：「已選 N 筆」、批次動作、取消選取，給 `total` 時多一個「全選 N 筆」。
   動作用 ChptToolbar 排，窄螢幕放不下時收進「更多」；`strategy` 可選視窗底部（fixed）、捲動容器底部（sticky）或一般排列。
   勾選數變動時禮貌報讀、取消時報讀「已取消選取」；Esc 取消選取（輸入框裡、選單 / 對話框已處理的 Esc 不算）；

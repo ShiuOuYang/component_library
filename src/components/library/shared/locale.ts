@@ -702,6 +702,8 @@ export interface ChptLocale {
     rejectedItem: (value: string, reason: string) => string
   }
   list: { loadMore: string }
+  /** 數值區間：兩格的名稱與預留文字 */
+  numberRange: { start: string; end: string; startPlaceholder: string; endPlaceholder: string }
   menu: { label: string }
   modal: {
     label: string
@@ -2619,6 +2621,7 @@ export const zhTW: ChptLocale = {
     rejectedItem: (v, r) => `${v}：${r}`,
   },
   list: { loadMore: '載入更多' },
+  numberRange: { start: '最小值', end: '最大值', startPlaceholder: '最小', endPlaceholder: '最大' },
   menu: { label: '主選單' },
   modal: {
     label: '對話方塊',
