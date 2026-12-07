@@ -465,6 +465,7 @@ const navSections = [
           { label: '連線狀態', code: 'ChptNetworkStatus', id: 'chpt-network-status' },
           { label: '自動更新', code: 'ChptRefreshControl', id: 'chpt-refresh-control' },
           { label: '即時連線', code: 'useWebSocket', id: 'use-websocket' },
+          { label: '伺服器推播', code: 'useEventSource', id: 'use-event-source' },
           { label: '自動儲存', code: 'ChptSaveStatus', id: 'chpt-save-status' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '載入指示器', code: 'ChptSpinner', id: 'chpt-spinner' },
