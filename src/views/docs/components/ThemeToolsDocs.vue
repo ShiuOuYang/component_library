@@ -259,6 +259,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useSpeech ============ -->
+    <section id="use-speech" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useSpeech 語音播報</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>安東呼叫、設備警報、揀料指示：現場的人不一定盯著螢幕，用唸的比較快。用瀏覽器內建的語音合成，不需要伺服器。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>一句唸完才唸下一句（<code>queue</code> 看得到排隊中的）；<code>interrupt</code> 讓緊急的插隊</li>
+          <li><code>repeat</code> 同一句唸幾次；<code>dedupeMs</code> 同一個警報短時間內重複觸發時不會一直唸</li>
+          <li>依 <code>lang</code> 自動挑語音（zh-TW 找不到時用 zh-HK），也可以指定 <code>voice</code>；<code>muted</code> 一鍵靜音</li>
+          <li>不支援的瀏覽器 <code>speak()</code> 直接回傳 false，不會丟錯</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useSpeech } from '@/components/library'</code>
+          —— 打開喇叭按下面的按鈕。
+        </p>
+        <SpeechDemo />
+        <ChptCodeBlock class="mt-6" :code="speechSample" />
+        <ApiTable of="-" title="useSpeech(options) / speak(text, options)" :rows="speechApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>Chrome、Safari 要求頁面先有一次使用者操作（點擊、按鍵）才允許發聲，
+          掛在電視上的看板請放一個「啟用語音」按鈕，開機後按一次（<code>error</code> 為 <code>'not-allowed'</code> 就是還沒按）。
+          語音是作業系統提供的，Windows、macOS、Android 聽起來不同，有些電腦沒有中文語音（<code>voices</code> 可以檢查）。
+          語音只是輔助：警報仍要顯示在畫面上，聽不到的人才看得到。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -429,6 +456,7 @@ import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
+import SpeechDemo from './_SpeechDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -813,5 +841,29 @@ const fullscreenApi = [
   { name: 'enter / exit / toggle', type: '() => Promise<boolean>', def: '—', desc: '成功回傳 true；被拒時原因在 error' },
   { name: 'isSupported', type: 'boolean', def: '—', desc: '能不能讓元素全螢幕（iPhone 為 false）' },
   { name: 'useWakeLock()', type: '{ isSupported, active, wanted, error, request, release }', def: '—', desc: 'request() 要求常亮、release() 不再需要；分頁隱藏後回來會自動再要一次' },
+]
+
+// ---- useSpeech ----
+const speechSample = `import { useSpeech } from '@/components/library'
+
+const muted = useStorage('andon-muted', false)
+const { speak, isSupported } = useSpeech({ lang: 'zh-TW', dedupeMs: 10_000, muted })
+
+// 收到呼叫（WebSocket / SSE）
+onCall((c) => speak(\`\${c.line} \${c.station} 號站，呼叫\${c.role}\`, { repeat: 2 }))
+// 緊急警報插隊
+onAlarm((a) => speak(a.message, { interrupt: true }))`
+const speechApi = [
+  { name: 'lang', type: 'string | Ref | getter', def: '<html lang>', desc: '預設語言（BCP 47）；依此自動挑語音' },
+  { name: 'voice', type: 'string | Ref | getter', def: '—', desc: '語音名稱或 voiceURI；找不到時依 lang 挑' },
+  { name: 'rate / pitch / volume', type: 'number | Ref | getter', def: '1 / 1 / 1', desc: '語速（0.1–10）、音高（0–2）、音量（0–1）' },
+  { name: 'repeat / gap', type: 'number', def: '1 / 300', desc: '每句唸幾次；句子之間的間隔（ms）' },
+  { name: 'dedupeMs', type: 'number', def: '0', desc: '同一句話在佇列中或這段時間內唸過時不再排隊' },
+  { name: 'muted', type: 'boolean | Ref | getter', def: 'false', desc: '靜音；切成靜音時停掉正在唸的' },
+  { name: 'speak(text, { interrupt, repeat, lang, voice, rate… })', type: '=> Promise<boolean>', def: '—', desc: '排進佇列；唸完 true，被取消、靜音、不支援或失敗 false。interrupt 取消其他的立刻唸' },
+  { name: 'cancel / pause / resume', type: '() => void', def: '—', desc: '停止並清空佇列；暫停；繼續' },
+  { name: 'speaking / current / queue', type: 'Ref', def: '—', desc: '正在唸；正在唸的句子；排隊中的句子' },
+  { name: 'voices / error / isSupported', type: 'Ref / Ref / boolean', def: '—', desc: "可用語音（非同步載入）；最近一次失敗原因（'not-allowed' 等）；是否支援" },
+  { name: 'pickVoice(voices, lang, preferred)', type: '函式', def: '—', desc: '挑語音的規則（名稱 → 同語言本機語音 → 同語系）' },
 ]
 </script>

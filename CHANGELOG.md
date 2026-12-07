@@ -128,6 +128,8 @@
 - **useAnnouncer / announce 報讀公告**：全域共用的報讀區，任何地方呼叫 `announce('已完成，還剩 2 張')` 螢幕閱讀器就會念出來，
   不用每個頁面自己放隱藏的 aria-live。`politeness: 'assertive'` 用在錯誤與警報；同一瞬間的多次呼叫合併成一句、同一句話再報讀也會再念；
   念完 `clearAfter` 毫秒後清空；有開啟的 aria-modal 對話框時報讀區暫時移進對話框。沒有 document（SSR）時不做事。
+- **useSpeech 語音播報**：安東呼叫、設備警報用瀏覽器內建語音唸出來。`speak()` 排進佇列依序唸（回傳 Promise），`interrupt` 讓緊急的插隊，
+  `repeat` 每句唸幾次、`dedupeMs` 避免同一個警報一直唸、`muted` 一鍵靜音；依 `lang` 自動挑語音（zh-TW 找不到時用 zh-HK），不支援的瀏覽器安靜回傳 false。
 - **ChptFullscreenToggle / useFullscreen / useWakeLock 全螢幕與螢幕常亮**：看板、圖表卡片右上角的全螢幕按鈕，`target` 不給時整頁；
   `keepAwake` 讓全螢幕期間螢幕不會自動關閉（Screen Wake Lock，離開即釋放）。使用者按 Esc 離開時狀態與 `change` 事件會跟著更新，不支援的瀏覽器（iPhone）不顯示按鈕。
   `useWakeLock()` 可單獨使用，切回分頁時自動重新要求。
