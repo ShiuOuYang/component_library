@@ -211,6 +211,27 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useAnnouncer ============ -->
+    <section id="use-announcer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useAnnouncer 報讀公告</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>畫面變了，看得到的人一眼就知道，用螢幕閱讀器的人卻聽不到：「已完成，還剩 2 張」「篩選後剩 12 筆」「儲存失敗」。
+          呼叫 <code>announce()</code> 就會念出來，不用每個頁面自己放隱藏的 <code>aria-live</code> 區塊。組件庫的元件已經會自己報讀，這是給你自己的畫面用的。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useAnnouncer, announce } from '@/components/library'</code>
+          —— 開啟螢幕閱讀器（Windows 的 NVDA / 朗讀程式、Mac 的 VoiceOver）按下面的按鈕。
+        </p>
+        <AnnouncerDemo />
+        <ChptCodeBlock class="mt-6" :code="announcerSample" />
+        <ApiTable of="-" title="announce(message, options)" :rows="announcerApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>只念「結果」，不要念每個過程（輸入時每打一個字就念、每秒更新的倒數都會讓人無法操作）。
+          <code>assertive</code> 會打斷正在念的內容，只用在錯誤與警報。同一瞬間的多次呼叫會合併成一句；同一句話連續報讀也會再念一次。
+          有開啟的對話框（<code>aria-modal</code>）時報讀區會暫時移進對話框，避免被螢幕閱讀器忽略。焦點本身的變化（移到新的標題、按鈕）已經會被念出，不用再報讀一次。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -379,6 +400,7 @@ import StorageDemo from './_StorageDemo.vue'
 import BroadcastDemo from './_BroadcastDemo.vue'
 import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
+import AnnouncerDemo from './_AnnouncerDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -716,5 +738,24 @@ const tabLeaderApi = [
   { name: '回傳 isLeader', type: 'Ref<boolean>', def: '—', desc: '這個分頁是不是負責的（不支援 Web Locks 時一律 true）' },
   { name: '回傳 release()', type: '() => void', def: '—', desc: '放棄負責並交給下一個分頁；scope 結束時自動呼叫，分頁關閉時瀏覽器自動釋放' },
   { name: '回傳 supported', type: 'boolean', def: '—', desc: '瀏覽器支援 Web Locks' },
+]
+// ---- useAnnouncer ----
+const announcerSample = `const { announce } = useAnnouncer()
+
+async function completeOrder(wo) {
+  await api.complete(wo.id)
+  orders.value = orders.value.filter((o) => o.id !== wo.id)
+  announce(\`\${wo.id} 已完成，還剩 \${orders.value.length} 張\`)
+}
+
+watch(filtered, (rows) => announce(\`篩選後剩 \${rows.length} 筆\`))
+
+// 錯誤：立刻打斷
+announce('儲存失敗：網路中斷', { politeness: 'assertive' })`
+const announcerApi = [
+  { name: 'message', type: 'string', def: '—', desc: '要念的文字（空白會被忽略）' },
+  { name: 'politeness', type: "'polite' | 'assertive'", def: "'polite'", desc: 'polite 等目前的報讀告一段落再念；assertive 立刻打斷（只用在錯誤、警報）' },
+  { name: 'clearAfter', type: 'number', def: '7000', desc: '念完多久後清空報讀區（毫秒），避免瀏覽模式讀到舊訊息；0 = 不清空' },
+  { name: 'useAnnouncer()', type: '{ announce, clear }', def: '—', desc: '同上，加上 clear()：立刻清空並取消還沒念的訊息（也可直接匯入 clearAnnouncements）' },
 ]
 </script>
