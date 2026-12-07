@@ -100,6 +100,9 @@
 - **ChptRefreshControl 自動更新 / usePolling**：看板的「↻ 更新於 3 秒前 · 自動更新 [每 30 秒]」。上一次還沒回來不會再發、間隔從完成時算起；
   分頁在背景或斷線時暫停，恢復時資料已過期就馬上更新；失敗時間隔翻倍重試（`maxBackoff` 上限），成功後恢復；卸載時以 AbortSignal 取消進行中的請求。
   `persistKey` 記住使用者選的間隔；手動更新報讀結果，自動更新不打斷。
+- **ChptMasterDetail 清單＋明細**：左邊清單、右邊明細；依「容器」寬度（`breakpoint`，預設 768px）自動改成兩頁：先看清單，選了進明細，「返回清單」或 Esc 回來，焦點回到剛才那一筆。
+  清單是 listbox（↑↓ Home End，roving tabindex），並排時選取跟著焦點走、右邊立刻換明細；兩頁模式外部帶入選取（網址帶 id）直接顯示明細，選取的那一筆被刪掉就回清單。
+  `mode` 可固定 split / stack，`autoSelect` 並排時自動選第一筆；清單與明細各自捲動。
 - **ChptIdleTimeout 閒置提醒 / useIdle**：閒置太久先跳出倒數對話框（role="alertdialog"，焦點在「繼續使用」，Esc 也算繼續），
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，

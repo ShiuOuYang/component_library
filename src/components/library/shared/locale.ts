@@ -881,6 +881,8 @@ export interface ChptLocale {
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
   tagList: { label: string; more: (count: number) => string; rest: string }
+  /** 清單＋明細：清單與明細的名稱、返回、沒選 / 沒資料時的提示 */
+  masterDetail: { list: string; detail: string; back: string; empty: string; listEmpty: string }
   /** 欄位設定：按鈕、面板標題、順序清單名稱、顯示幾欄、固定左右、鎖定、重設 */
   columnSettings: {
     button: string
@@ -2939,6 +2941,7 @@ export const zhTW: ChptLocale = {
   },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   tagList: { label: '標籤', more: (n) => `還有 ${n} 個`, rest: '其他標籤' },
+  masterDetail: { list: '清單', detail: '明細', back: '返回清單', empty: '從清單選一筆查看明細', listEmpty: '沒有資料' },
   columnSettings: {
     button: '欄位',
     title: '欄位設定',

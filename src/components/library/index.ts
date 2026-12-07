@@ -54,6 +54,7 @@ export {
   ChptPinInput,
   ChptEditableText,
   ChptToolbar,
+  ChptMasterDetail,
   ChptPrintArea,
   ChptKbd,
   ChptHighlight,

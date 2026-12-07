@@ -285,6 +285,68 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptMasterDetail ============ -->
+    <section id="chpt-master-detail" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMasterDetail 清單＋明細</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>左邊清單、右邊明細（工單、警報、簽核單、設備）。容器變窄時自動改成兩頁：先看清單，選了進明細，按「返回清單」回來。
+          依「容器」寬度切換，放在側欄或對話框裡也正確。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMasterDetail } from '@/components/library'</code>
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          <ChptSegmented v-model="mdMode" :options="mdModeOptions" aria-label="版面" size="sm" />
+          <span class="text-content-secondary">目前選取：{{ mdSelected ?? '（無）' }}</span>
+        </div>
+        <div class="h-[26rem] overflow-hidden rounded-lg border border-stroke-default bg-surface-primary" data-master-detail-demo>
+          <ChptMasterDetail v-model="mdSelected" :items="mdOrders" item-key="no" :mode="mdMode" list-label="工單">
+            <template #item="{ item, selected }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-medium">{{ item.no }}</span>
+                <span class="rounded px-1.5 py-0.5 text-xs" :class="selected ? 'bg-surface-primary text-content-primary' : MD_STATUS[item.status].tone">{{ MD_STATUS[item.status].text }}</span>
+              </div>
+              <div class="mt-0.5 truncate text-xs" :class="selected ? '' : 'text-content-secondary'">{{ item.product }} · {{ item.line }}</div>
+            </template>
+            <template #detail="{ item }">
+              <div class="space-y-4 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-lg font-semibold text-content-primary">{{ item.no }}</h3>
+                  <span class="rounded px-1.5 py-0.5 text-xs" :class="MD_STATUS[item.status].tone">{{ MD_STATUS[item.status].text }}</span>
+                </div>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                  <dt class="text-content-secondary">產品</dt><dd class="text-content-primary">{{ item.product }}</dd>
+                  <dt class="text-content-secondary">產線</dt><dd class="text-content-primary">{{ item.line }}</dd>
+                  <dt class="text-content-secondary">進度</dt><dd class="tabular-nums text-content-primary">{{ item.done.toLocaleString() }} / {{ item.qty.toLocaleString() }} pcs</dd>
+                  <dt class="text-content-secondary">交期</dt><dd class="text-content-primary">{{ item.due }}</dd>
+                </dl>
+                <div class="h-2 overflow-hidden rounded-full bg-surface-tertiary" role="progressbar" :aria-valuenow="Math.round((item.done / item.qty) * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${item.no} 完成率`">
+                  <div class="h-full bg-accent-solid" :style="{ width: `${(item.done / item.qty) * 100}%` }" />
+                </div>
+              </div>
+            </template>
+          </ChptMasterDetail>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="masterDetailSample" />
+        </div>
+
+        <ApiTable of="ChptMasterDetail" title="Props" :rows="masterDetailProps" />
+        <ApiTable of="ChptMasterDetail" title="Events" :rows="masterDetailEvents" />
+        <ApiTable of="ChptMasterDetail" title="Slots" :rows="masterDetailSlots" />
+        <ApiTable of="ChptMasterDetail" title="方法（ref）" :rows="masterDetailMethods" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>外層要給高度（例如 <code>h-[32rem]</code> 或在 flex 版面裡 <code>flex-1</code>），清單與明細才會各自捲動。
+          清單是 listbox：左右並排時方向鍵移動就會換明細；兩頁模式方向鍵只移動，Enter 才進明細，Esc 或「返回清單」回來，焦點回到剛才那一筆。
+          明細要有網址（可以分享、重新整理）時，把 <code>v-model</code> 接到 useUrlParam 或路由參數。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptEquipmentWall ============ -->
     <section id="chpt-equipment-wall" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -756,7 +818,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptSwitch, ChptSegmented, ChptPageHeader } from '@/components/library'
+import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptSwitch, ChptSegmented, ChptPageHeader, ChptMasterDetail } from '@/components/library'
 import { buildHourlySlots } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -1748,6 +1810,68 @@ const layout = ref([
   { id: 'output', title: '產量', x: 3, y: 0, w: 6, h: 2, minW: 3 },
   { id: 'shift', title: '值班', x: 9, y: 0, w: 3, h: 2, static: true }, // 固定不動
 ])`
+const mdMode = ref('auto')
+const mdModeOptions = [
+  { label: '自動', value: 'auto' },
+  { label: '並排', value: 'split' },
+  { label: '兩頁', value: 'stack' },
+]
+const MD_STATUS = {
+  running: { text: '生產中', tone: 'bg-success-subtle text-success-on-subtle' },
+  abnormal: { text: '異常', tone: 'bg-danger-subtle text-danger-on-subtle' },
+  waiting: { text: '待料', tone: 'bg-warning-subtle text-warning-on-subtle' },
+  done: { text: '已完工', tone: 'bg-info-subtle text-info-on-subtle' },
+}
+const mdOrders = [
+  { no: 'WO-2412-0031', product: '主機板 A', line: 'SMT-1', status: 'running', qty: 1200, done: 860, due: '12/18' },
+  { no: 'WO-2412-0032', product: '電源板 B', line: 'SMT-1', status: 'abnormal', qty: 800, done: 120, due: '12/19' },
+  { no: 'WO-2412-0033', product: '控制板 C', line: 'SMT-2', status: 'waiting', qty: 500, done: 0, due: '12/20' },
+  { no: 'WO-2412-0034', product: '顯示板 D', line: 'SMT-2', status: 'done', qty: 300, done: 300, due: '12/12' },
+  { no: 'WO-2412-0035', product: '感測板 E', line: 'DIP-1', status: 'running', qty: 2000, done: 1540, due: '12/22' },
+  { no: 'WO-2412-0036', product: '通訊板 F', line: 'DIP-1', status: 'running', qty: 650, done: 210, due: '12/23' },
+  { no: 'WO-2412-0037', product: '主機板 A', line: 'SMT-3', status: 'waiting', qty: 1200, done: 0, due: '12/24' },
+  { no: 'WO-2412-0038', product: '電源板 B', line: 'SMT-3', status: 'running', qty: 900, done: 450, due: '12/26' },
+]
+const mdSelected = ref('WO-2412-0032')
+const masterDetailSample = `<ChptMasterDetail v-model="selectedNo" :items="orders" item-key="no" class="h-[32rem]">
+  <template #item="{ item, selected }">
+    <strong>{{ item.no }}</strong> · {{ item.product }}
+  </template>
+  <template #detail="{ item }">
+    <OrderDetail :order="item" />
+  </template>
+</ChptMasterDetail>
+
+// 明細要有網址：/orders?no=WO-2412-0031
+const selectedNo = useUrlParam('no', urlField.nullableString())`
+const masterDetailProps = [
+  { name: 'items', type: 'T[]', def: '[]', desc: '清單資料' },
+  { name: 'itemKey', type: 'string | (item) => string | number', def: "'id'", desc: '每一筆的唯一識別' },
+  { name: 'modelValue', type: 'string | number | null', def: 'null', desc: '選取的那一筆的 key（v-model）' },
+  { name: 'mode', type: "'auto' | 'split' | 'stack'", def: "'auto'", desc: 'auto 依容器寬度切換；split 固定並排；stack 固定兩頁' },
+  { name: 'breakpoint', type: 'number', def: '768', desc: '容器寬度達到多少（px）才並排' },
+  { name: 'listWidth', type: 'string', def: "'20rem'", desc: '並排時清單的寬度' },
+  { name: 'autoSelect', type: 'boolean', def: 'false', desc: '並排、還沒選時自動選第一筆' },
+  { name: 'listLabel / detailLabel', type: 'string', def: "'清單' / '明細'", desc: '清單與明細區塊的無障礙名稱' },
+  { name: 'backText', type: 'string', def: "'返回清單'", desc: '兩頁模式返回鈕的文字' },
+  { name: 'emptyText / listEmptyText', type: 'string', def: '—', desc: '還沒選、沒有資料時的提示' },
+]
+const masterDetailEvents = [
+  { name: 'update:modelValue', params: '(key)', desc: '選取改變' },
+  { name: 'select', params: '(item)', desc: '使用者選了一筆（點擊、鍵盤）' },
+  { name: 'back', params: '()', desc: '兩頁模式按「返回清單」或 Esc' },
+]
+const masterDetailSlots = [
+  { name: 'item', params: '{ item, index, selected }', desc: '清單每一列的內容' },
+  { name: 'detail', params: '{ item, index, back, split }', desc: '明細內容' },
+  { name: 'list-header', params: '{ count }', desc: '清單上方（搜尋框、篩選）' },
+  { name: 'empty / list-empty', params: '—', desc: '還沒選、沒有資料時' },
+]
+const masterDetailMethods = [
+  { name: 'back', params: '()', desc: '兩頁模式回到清單' },
+  { name: 'focusList / focusDetail', params: '()', desc: '把焦點放到清單（目前那一筆）或明細' },
+]
+
 const dashboardProps = [
   { name: 'modelValue', type: 'DashboardItem[]', def: '—', desc: '版面（v-model）；拖曳、調整大小、鍵盤操作後送出新的陣列' },
   { name: 'cols / rowHeight / gap', type: 'number', def: '12 / 72 / 12', desc: '欄數；一列的高度與區塊間距（px）' },
