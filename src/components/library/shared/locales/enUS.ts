@@ -688,6 +688,7 @@ export const enUS: ChptLocale = {
   numberRange: { start: 'Minimum', end: 'Maximum', startPlaceholder: 'Min', endPlaceholder: 'Max' },
   menu: { label: 'Main menu' },
   asyncState: { errorTitle: 'Failed to load', retry: 'Retry', refreshing: 'Updating…', emptyTitle: 'No data' },
+  errorBoundary: { title: 'Something went wrong in this section', description: 'The rest of the page still works. You can try again.', retry: 'Try again', details: 'Error details' },
   modal: {
     label: 'Dialog',
     drag: 'Drag to move',
