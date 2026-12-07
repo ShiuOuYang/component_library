@@ -201,6 +201,34 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useClipboard ============ -->
+    <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useClipboard 剪貼簿</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>自己的按鈕要複製東西（「複製選取的列」「複製查詢網址」「複製錯誤代碼」），或要讀使用者剛複製的內容。
+          只是一段文字旁邊放個複製圖示，直接用上面的 <code>ChptCopyButton</code>（它就是用這個做的）。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>先用 Clipboard API；非 https、舊瀏覽器、或權限被擋時退回 <code>execCommand('copy')</code>，兩種都失敗才算失敗</li>
+          <li>傳<strong>二維陣列</strong>就寫成 TSV（tab 分欄、換行分列，格子裡有換行 / tab / 引號會自動加引號），貼到 Excel 剛好一格一格</li>
+          <li><code>html</code> 同時放一份 HTML：貼到 Word / Outlook 是表格，貼到記事本是純文字</li>
+          <li><code>copied</code> / <code>failed</code> 會在 <code>resetAfter</code> 後自動變回 false（按鈕的勾勾）；連按時只算最後一次</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useClipboard, copyToClipboard } from '@/components/library'</code>
+          —— 複製表格後貼到 Excel 或 Word 試試看。
+        </p>
+        <ClipboardDemo />
+        <ChptCodeBlock class="mt-6" :code="clipboardSample" />
+        <ApiTable of="-" title="useClipboard(options)" :rows="clipboardApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>瀏覽器只允許在使用者操作（點擊、按鍵）當下複製，
+          先 <code>await</code> 很久的 API 再複製可能被拒；需要先取資料時，讓使用者按第二次（「資料準備好了，按這裡複製」）。
+          <code>read()</code> 第一次會跳出權限詢問，Firefox 與非 https 頁面不支援（<code>canRead</code> 為 false），一般的貼上請直接處理 <code>paste</code> 事件。
+          複製的結果要讓螢幕閱讀器知道：自己的按鈕請搭配 <code>announce()</code>（示範就是這樣做）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptPrintArea / usePrint ============ -->
     <section id="chpt-print-area" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -313,6 +341,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { ChptSplitter, ChptAffix, ChptCopyButton, ChptEllipsis, ChptCountdown, ChptWatermark, ChptButton, ChptTag, ChptCodeBlock, ChptSpace } from '@/components/library'
 import { ChptPrintArea, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import ClipboardDemo from './_ClipboardDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
@@ -563,5 +592,30 @@ const spaceProps = [
   { name: 'align / justify', type: 'start|center|end|baseline|stretch / start|center|end|between', def: '水平置中 / —', desc: '對齊與分布' },
   { name: 'wrap / block', type: 'boolean', def: 'false', desc: '換行；撐滿父層寬度' },
   { name: '#split', type: 'slot', def: '—', desc: '項目之間的分隔（v-if 關掉的項目不算）' },
+]
+
+// ---- useClipboard ----
+const clipboardSample = `import { useClipboard, announce } from '@/components/library'
+
+const { copy, copied } = useClipboard({ resetAfter: 2000 })
+
+async function copySelected() {
+  const rows = selected.value.map((r) => [r.wo, r.part, r.qty])
+  // 二維陣列 → TSV，貼到 Excel 一格一格；html 讓 Word / Outlook 貼成表格
+  const ok = await copy([['工單', '料號', '數量'], ...rows], { html: toHtmlTable(rows) })
+  announce(ok ? \`已複製 \${rows.length} 列\` : '複製失敗')
+}
+
+// 不需要狀態時：失敗會丟出錯誤
+await copyToClipboard(location.href)`
+const clipboardApi = [
+  { name: 'resetAfter', type: 'number | Ref | () => number', def: '2000', desc: 'copied / failed 維持多久（ms）；0 = 不自動變回 false' },
+  { name: 'copy(content, { html })', type: '(string | 二維陣列, options?) => Promise<boolean>', def: '—', desc: '複製；陣列寫成 TSV。html 同時寫入 HTML 格式。成功回傳 true' },
+  { name: 'read()', type: '() => Promise<string | null>', def: '—', desc: '讀剪貼簿文字；不支援或被拒回傳 null（原因在 error）' },
+  { name: 'copied / failed', type: 'Ref<boolean>', def: 'false', desc: '剛複製成功 / 失敗，resetAfter 後變回 false' },
+  { name: 'text / error', type: 'Ref<string> / Ref<unknown>', def: "'' / null", desc: '最近一次複製成功的文字；最近一次的錯誤（成功時清成 null）' },
+  { name: 'isSupported / canRead', type: 'boolean', def: '—', desc: '能不能複製（Clipboard API 或 execCommand）；能不能讀' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '立刻把 copied / failed 變回 false' },
+  { name: 'copyToClipboard / readClipboard', type: '函式', def: '—', desc: '不需要狀態時直接用；失敗會丟出錯誤。clipboardText(content) 只做轉換（表格 → TSV）' },
 ]
 </script>

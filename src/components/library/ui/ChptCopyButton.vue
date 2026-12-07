@@ -19,16 +19,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useClipboard } from '../shared/useClipboard'
 
 /**
  * ChptCopyButton（CHPT 主題） - 複製到剪貼簿
  *
  * 放在工單號、序號、API 金鑰、程式碼旁邊。按下後圖示變勾勾 2 秒，並以 live region 報讀「已複製」。
  *
- * 用 navigator.clipboard；不支援（非 https、舊瀏覽器）時退回 execCommand('copy')，
+ * 用 useClipboard：navigator.clipboard 不支援（非 https、舊瀏覽器）或被擋時退回 execCommand('copy')，
  * 兩者都失敗才顯示錯誤圖示並送出 error 事件。
  */
 
@@ -62,56 +63,15 @@ const emit = defineEmits<{
   (e: 'error', error: unknown): void
 }>()
 
-const copied = ref(false)
-const failed = ref(false)
+const { copied, failed, error, copy: writeClipboard } = useClipboard({ resetAfter: () => props.resetAfter })
 const copiedLabel = computed(() => props.copiedText ?? t.value.copy.copied)
 const ariaSubject = computed(() => props.subject || props.text)
-let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
-
-function legacyCopy(text: string): boolean {
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.setAttribute('readonly', '')
-  ta.style.position = 'fixed'
-  ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  const active = document.activeElement as HTMLElement | null
-  ta.select()
-  let ok = false
-  try {
-    ok = document.execCommand('copy')
-  } catch {
-    ok = false
-  }
-  ta.remove()
-  active?.focus()
-  return ok
-}
 
 async function copy(): Promise<void> {
   if (props.disabled) return
-  clearTimeout(timer)
-  failed.value = false
-  try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(props.text)
-    else if (!legacyCopy(props.text)) throw new Error('execCommand copy failed')
-    copied.value = true
-    emit('copy', props.text)
-  } catch (error) {
-    // clipboard API 被權限擋下時再試一次舊方法
-    if (legacyCopy(props.text)) {
-      copied.value = true
-      emit('copy', props.text)
-    } else {
-      failed.value = true
-      emit('error', error)
-    }
-  }
-  timer = setTimeout(() => {
-    copied.value = false
-    failed.value = false
-  }, props.resetAfter)
+  const text = props.text
+  if (await writeClipboard(text)) emit('copy', text)
+  else emit('error', error.value)
 }
 
 defineExpose({ copy })
