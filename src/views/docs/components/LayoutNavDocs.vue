@@ -104,6 +104,63 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptPageHeader ============ -->
+    <section id="chpt-page-header" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPageHeader 頁首</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>每一頁最上面的標題列：麵包屑、返回鈕、標題與狀態標籤、副標題、右側操作按鈕排成一致的版面。
+          操作按鈕用 ChptToolbar，窄螢幕放不下時自動收進「更多」；<code>sticky</code> 時捲動後黏在頂端並縮小。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPageHeader } from '@/components/library'</code>
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <label class="inline-flex items-center gap-2">
+            <ChptSwitch v-model="headerSticky" aria-label="黏在頂端" />
+            黏在頂端（往下捲看縮小）
+          </label>
+        </div>
+        <div class="h-80 overflow-auto rounded-lg border border-stroke-default bg-surface-secondary" data-page-header-demo>
+          <ChptPageHeader
+            title="WO-2412-0031 主機板 A 版（SMT-1 線）"
+            :level="3"
+            subtitle="計畫 1,200 pcs · 已完成 860 pcs · 交期 12/18"
+            :breadcrumb="headerCrumbs"
+            back
+            :actions="headerActions"
+            :sticky="headerSticky"
+            @back="onHeaderBack"
+            @action="(item) => toast.info(`按了「${item.label}」`)"
+          >
+            <template #extra>
+              <ChptTag color="success" size="sm">生產中</ChptTag>
+            </template>
+          </ChptPageHeader>
+          <div class="space-y-3 p-4 sm:p-6">
+            <div v-for="n in 12" :key="n" class="rounded-md border border-stroke-light bg-surface-primary p-3 text-sm text-content-secondary">
+              第 {{ n }} 站：投入 {{ 100 * n }} pcs，良率 {{ (99.6 - n * 0.1).toFixed(1) }}%
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="pageHeaderSample" />
+        </div>
+
+        <ApiTable of="ChptPageHeader" title="Props" :rows="pageHeaderProps" />
+        <ApiTable of="ChptPageHeader" title="Events" :rows="pageHeaderEvents" />
+        <ApiTable of="ChptPageHeader" title="Slots" :rows="pageHeaderSlots" />
+        <ApiTable of="ChptPageHeader" title="方法（ref）" :rows="pageHeaderMethods" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>一頁只放一個 <code>level=1</code> 的頁首。單頁應用換頁時加 <code>focus-title</code>，
+          焦點會移到標題，螢幕閱讀器使用者才知道到了新頁面；<code>document-title</code> 會同步瀏覽器分頁標題。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSteps ============ -->
     <section id="chpt-steps" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -699,7 +756,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptSwitch, ChptSegmented } from '@/components/library'
+import { ChptCard, ChptCollapse, ChptBreadcrumb, ChptSteps, ChptDivider, ChptButton, ChptTag, ChptCodeBlock, ChptSwitch, ChptSegmented, ChptPageHeader } from '@/components/library'
 import { buildHourlySlots } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 
@@ -1823,6 +1880,64 @@ const breadcrumbEvents = [{ name: 'select', params: '(item)', desc: '點擊非�
 const breadcrumbSlots = [
   { name: 'item-<index>', params: '{ item }', desc: '自訂第 index 個項目的內容' },
 ]
+
+const headerSticky = ref(true)
+const headerCrumbs = [{ label: '生產管理' }, { label: '工單' }, { label: 'WO-2412-0031' }]
+const headerActions = [
+  { key: 'edit', label: '編輯', icon: 'edit' },
+  { key: 'print', label: '列印', icon: 'print' },
+  { key: 'pause', label: '暫停', icon: 'pause' },
+  { key: 'close', label: '結案', icon: 'task_alt', primary: true },
+]
+function onHeaderBack(e) {
+  // 文件頁裡不要真的回上一頁
+  e.preventDefault()
+  toast.info('按了返回')
+}
+const pageHeaderSample = `<ChptPageHeader
+  :title="order.no"
+  :subtitle="\`計畫 \${order.qty} pcs · 交期 \${order.due}\`"
+  :breadcrumb="[{ label: '工單', to: '/work-orders' }, { label: order.no }]"
+  back
+  :actions="[
+    { key: 'edit', label: '編輯', icon: 'edit' },
+    { key: 'close', label: '結案', icon: 'task_alt', primary: true },
+  ]"
+  sticky
+  document-title="%s｜MES"
+  focus-title
+  @action="onAction"
+>
+  <template #extra><ChptTag color="success">生產中</ChptTag></template>
+  <!-- 預設插槽：放頁籤、篩選列 -->
+  <ChptTabs v-model="tab" :tabs="tabs" />
+</ChptPageHeader>`
+const pageHeaderProps = [
+  { name: 'title', type: 'string', def: '—', desc: '標題（必填）' },
+  { name: 'subtitle', type: 'string', def: "''", desc: '副標題；精簡模式時收起' },
+  { name: 'level', type: '1 | 2 | 3', def: '1', desc: '標題層級（h1 / h2 / h3）' },
+  { name: 'breadcrumb', type: '{ label, to? }[]', def: '[]', desc: '麵包屑；精簡模式時收起' },
+  { name: 'back', type: 'boolean | string | RouteLocation', def: 'false', desc: 'true 回上一頁；給路徑就前往（沒有 router 時是一般連結）' },
+  { name: 'backLabel', type: 'string', def: "'返回'", desc: '返回鈕的無障礙名稱' },
+  { name: 'actions', type: 'ToolbarItem[]', def: '[]', desc: '右側操作（同 ChptToolbar 的 items），放不下收進「更多」' },
+  { name: 'actionsLabel', type: 'string', def: "'頁面操作'", desc: '操作列的無障礙名稱' },
+  { name: 'sticky', type: 'boolean', def: 'false', desc: '黏在頂端；黏住後縮小（收起麵包屑與副標題）' },
+  { name: 'documentTitle', type: 'string', def: "''", desc: "瀏覽器分頁標題，%s 換成 title（例如 '%s｜MES'）；卸載時還原" },
+  { name: 'focusTitle', type: 'boolean', def: 'false', desc: '掛載時把焦點放到標題' },
+  { name: 'padded', type: 'boolean', def: 'true', desc: '左右內距' },
+]
+const pageHeaderEvents = [
+  { name: 'back', params: '(event: MouseEvent)', desc: '按返回；呼叫 event.preventDefault() 就不會自動導覽' },
+  { name: 'action', params: '(item: ToolbarItem)', desc: '按了操作按鈕' },
+]
+const pageHeaderSlots = [
+  { name: 'title', params: '—', desc: '自訂標題內容' },
+  { name: 'extra', params: '{ compact }', desc: '標題旁邊（狀態標籤等）' },
+  { name: 'subtitle', params: '—', desc: '自訂副標題' },
+  { name: 'actions', params: '{ compact }', desc: '取代預設的工具列' },
+  { name: 'default', params: '{ compact }', desc: '標題列下方（頁籤、篩選列）' },
+]
+const pageHeaderMethods = [{ name: 'focus', params: '()', desc: '把焦點放到標題（例如切換頁籤後）' }]
 
 const stepsProps = [
   { name: 'steps', type: 'StepItem[]', def: '[]', desc: '步驟：{ title, status? }' },

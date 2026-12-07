@@ -768,6 +768,8 @@ export interface ChptLocale {
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   saveStatus: { pending: string; saving: string; saved: string; sep: string; error: string; errorWith: (message: string) => string; retry: string; offline: string }
   toolbar: { label: string; more: string }
+  /** 頁首：返回鈕、操作列名稱 */
+  pageHeader: { back: string; actions: string }
   exportMenu: {
     button: string
     title: string
@@ -2821,6 +2823,7 @@ export const zhTW: ChptLocale = {
     offline: '離線中，恢復連線後自動儲存',
   },
   toolbar: { label: '工具列', more: '更多' },
+  pageHeader: { back: '返回', actions: '頁面操作' },
   exportMenu: {
     button: '匯出',
     title: '匯出資料',

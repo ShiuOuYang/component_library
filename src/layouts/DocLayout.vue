@@ -560,6 +560,7 @@ const navSections = [
           { label: '卡片', code: 'ChptCard', id: 'chpt-card' },
           { label: '摺疊面板', code: 'ChptCollapse', id: 'chpt-collapse' },
           { label: '麵包屑', code: 'ChptBreadcrumb', id: 'chpt-breadcrumb' },
+          { label: '頁首', code: 'ChptPageHeader', id: 'chpt-page-header' },
           { label: '步驟條', code: 'ChptSteps', id: 'chpt-steps' },
           { label: '分隔線', code: 'ChptDivider', id: 'chpt-divider' },
           { label: '儀表板格線', code: 'ChptDashboardGrid', id: 'chpt-dashboard-grid' },
