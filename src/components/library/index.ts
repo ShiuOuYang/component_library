@@ -112,6 +112,8 @@ export { fuzzyMatch, scoreCommand, highlightParts, matchHotkey, formatHotkey, pa
 export { useHotkey, useHotkeyList, isEditableTarget } from './shared/useHotkey'
 export { usePolling, backoffDelay } from './shared/usePolling'
 export type { UsePollingOptions, UsePollingReturn, PollingPauseReason } from './shared/usePolling'
+export { useInfiniteScroll } from './shared/useInfiniteScroll'
+export type { UseInfiniteScrollOptions, UseInfiniteScrollReturn, InfinitePage } from './shared/useInfiniteScroll'
 export { numberInRange } from './shared/numberRange'
 export { useAsync, isEmptyData } from './shared/useAsync'
 export type { UseAsyncOptions, UseAsyncReturn, AsyncStatus } from './shared/useAsync'
