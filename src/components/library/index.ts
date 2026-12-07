@@ -75,6 +75,7 @@ export {
   ChptSaveStatus,
   ChptFormFooter,
   ChptIdleTimeout,
+  ChptCan,
   ChptNotificationBell,
   ChptBulkActionBar,
   ChptExportMenu,
@@ -104,6 +105,9 @@ export {
 // 區塊載入遮罩：元件與指令
 export { ChptLoading, vLoading } from './ui/index.js'
 export type { LoadingBinding, LoadingOptions } from './ui/index.js'
+// 權限控制指令
+export { vCan } from './ui/index.js'
+export type { CanBinding } from './ui/index.js'
 
 // ===== shared =====
 export { useToast } from './shared/useToast'
@@ -140,6 +144,8 @@ export { useHistory } from './shared/useHistory'
 export type { UseHistoryOptions, UseHistoryReturn, HistoryEntry } from './shared/useHistory'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
+export { usePermission, providePermission, createPermission, matchPermission } from './shared/usePermission'
+export type { PermissionChecker, PermissionOptions, PermissionRequirement, PermissionMode } from './shared/usePermission'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
 export type { UseMediaQueryOptions, UseBreakpointsReturn, BreakpointMap } from './shared/useMediaQuery'
 export { useSavedViews } from './shared/useSavedViews'

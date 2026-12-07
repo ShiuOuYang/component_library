@@ -163,6 +163,31 @@
       </DocLazy>
     </section>
 
+    <!-- ============ usePermission ============ -->
+    <section id="use-permission" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">usePermission / ChptCan / v-can 權限控制</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>同一個畫面給不同身分的人用：作業員只能看、品管可以編輯、主管可以刪除。
+          在登入後的版面呼叫一次 <code>providePermission</code>，底下用三種方式控制：
+          <code>ChptCan</code> 沒權限就不渲染（可給替代內容）、<code>v-can</code> 沒權限就隱藏、<code>v-can:disable</code> 沒權限就停用。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { providePermission, usePermission, ChptCan, vCan } from '@/components/library'</code>
+        </p>
+        <PermissionDemo />
+        <ChptCodeBlock class="mt-6" :code="permissionSample" />
+        <ApiTable of="-" title="API" :rows="permissionApi" />
+        <ApiTable of="ChptCan" title="ChptCan Props" :rows="canProps" />
+        <ApiTable of="ChptCan" title="ChptCan Slots" :rows="canSlots" />
+        <ApiTable of="-" title="v-can" :rows="vCanApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>前端權限只是「不顯示做不到的事」，使用者打開開發者工具就能改，
+          <strong>真正的檢查一定要在後端做</strong>。萬用字元：擁有 <code>order:*</code> 等於有 <code>order:edit</code>、<code>order:edit:price</code>，擁有 <code>*</code> 等於全部。
+          沒有 <code>providePermission</code> 時一律沒有權限（開發模式會在主控台提醒）。停用比隱藏好理解（使用者知道有這個功能），但停用的按鈕無法聚焦，
+          要說明原因時改用 <code>ChptCan</code> 的 <code>#fallback</code> 顯示文字。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -329,6 +354,7 @@ const breakpointsApi = [
 import { useUrlState, ChptSwitch } from '@/components/library'
 import StorageDemo from './_StorageDemo.vue'
 import HistoryDemo from './_HistoryDemo.vue'
+import PermissionDemo from './_PermissionDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -435,6 +461,58 @@ function remove(i) {
 pause()
 layout.value = await api.getLayout()
 resume()`
+const permissionSample = `// Layout.vue（登入後的版面）：提供一次
+import { providePermission } from '@/components/library'
+providePermission({
+  permissions: () => user.value?.permissions,   // 後端給的權限清單
+  roles: () => user.value?.roles,
+  rolePermissions: { leader: ['order:*', 'report:*'], admin: ['*'] },
+})
+
+<!-- 任一子元件 -->
+<ChptCan permission="order:delete">
+  <ChptButton color="danger">刪除</ChptButton>
+  <template #fallback>刪除需要主管權限</template>
+</ChptCan>
+<ChptButton v-can="'order:create'">新增</ChptButton>          <!-- 沒權限：隱藏 -->
+<ChptButton v-can:disable="'order:edit'">編輯</ChptButton>    <!-- 沒權限：停用 -->
+
+// script 裡判斷
+const { can } = usePermission()
+const columns = computed(() => can('cost:view') ? [...base, costColumn] : base)
+
+// 路由守衛：先 createPermission，再 providePermission(checker) 共用同一個
+export const permission = createPermission({ permissions: () => auth.permissions })
+router.beforeEach((to) => !to.meta.permission || permission.can(to.meta.permission) || '/403')`
+const permissionApi = [
+  { name: 'providePermission(options | checker)', type: 'PermissionChecker', def: '—', desc: '提供權限給底下的元件；可以傳 createPermission 建好的 checker 共用' },
+  { name: 'options.permissions', type: 'Ref / getter / string[]', def: '—', desc: '擁有的權限；登入、切換身分時即時更新' },
+  { name: 'options.roles', type: 'Ref / getter / string[]', def: '—', desc: '擁有的角色' },
+  { name: 'options.rolePermissions', type: 'Record<string, string[]>', def: '—', desc: '角色 → 權限，和 permissions 合併' },
+  { name: 'options.separator', type: 'string', def: "':'", desc: '權限階層分隔字元（萬用字元比對用）' },
+  { name: 'usePermission()', type: 'PermissionChecker', def: '—', desc: '取得上層提供的 checker' },
+  { name: 'can(required, mode?)', type: "(string | string[] | fn, 'any' | 'all') => boolean", def: "'any'", desc: '陣列預設有其中一個即可；空字串 / 空陣列視為不需要權限' },
+  { name: 'hasRole(role)', type: '(string | string[]) => boolean', def: '—', desc: '陣列：有其中一個角色' },
+  { name: 'granted / roles', type: 'ComputedRef<Set<string>>', def: '—', desc: '展開後的全部權限 / 角色' },
+  { name: 'createPermission(options)', type: 'PermissionChecker', def: '—', desc: '元件外（路由守衛、store）用' },
+  { name: 'matchPermission(granted, required)', type: 'boolean', def: '—', desc: '單一權限的萬用字元比對' },
+]
+const canProps = [
+  { name: 'permission', type: 'string | string[] | (checker) => boolean', def: '—', desc: '需要的權限' },
+  { name: 'all', type: 'boolean', def: 'false', desc: '多個權限全部都要有' },
+  { name: 'role', type: 'string | string[]', def: '—', desc: '需要的角色；和 permission 一起給時兩者都要符合' },
+  { name: 'not', type: 'boolean', def: 'false', desc: '反過來：不符合時才顯示（例如「申請權限」）' },
+]
+const canSlots = [
+  { name: 'default', type: 'slot', def: '—', desc: '有權限時渲染的內容' },
+  { name: 'fallback', type: 'slot', def: '—', desc: '沒權限時顯示的內容' },
+]
+const vCanApi = [
+  { name: "v-can=\"'order:edit'\"", type: 'string | string[] | fn', def: '—', desc: '沒權限時隱藏（display: none，元素仍在）' },
+  { name: 'v-can:disable', type: 'arg', def: '—', desc: '沒權限時停用：表單元素設 disabled，其他元素設 aria-disabled 與 inert' },
+  { name: 'v-can.all', type: 'modifier', def: '—', desc: '陣列裡的權限全部都要有' },
+  { name: 'data-can-denied', type: 'attribute', def: '—', desc: '沒權限的元素會帶這個屬性，方便寫樣式或測試' },
+]
 const historyApi = [
   { name: 'useHistory(source, options?)', type: '{ undo, redo, canUndo, canRedo, … }', def: '—', desc: 'source 是要記錄的 ref；改它（包括物件內部）就記一步' },
   { name: 'options.capacity', type: 'number', def: '100', desc: '最多記幾步，超過丟掉最舊的' },
