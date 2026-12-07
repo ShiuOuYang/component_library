@@ -60,6 +60,10 @@
   用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
   `persistKey` 記在瀏覽器；欄位定義增減時 `normalizeColumnSettings` 自動補齊（新欄插在預設順序的前一欄後面）。
   鎖定欄一定顯示、不能拖；至少留 `minVisible` 欄。可用按鈕彈出（與 ChptTable 工具列同高）或 `inline` 直接顯示。
+- **useWebSocket 即時連線**：設備狀態、警報推播用。斷線自動重連（1、2、4… 秒，`reconnect` 設次數與上限，連上後歸零；`close()` 不重連），
+  心跳 `heartbeat` 等不到回應就換新連線（不等瀏覽器很慢的關閉握手）；斷網時暫停、恢復網路馬上連，`closeWhenHidden` 讓背景分頁先斷線。
+  `json` 自動解析，斷線期間 `send` 的訊息暫存後補送，物件自動 stringify；url 可以是 ref（改變時換連線），卸載時自動關閉。
+  回傳 `status` / `retries` / `nextRetryAt` / `pausedBy` 方便顯示連線狀態與重連倒數；可注入自訂 `WebSocket` 類別做測試或模擬。
 - **ChptSavedViews 已存檢視 / useSavedViews**：把目前的篩選 / 排序 / 欄位設定存成有名字的檢視，一鍵套用（`apply` 事件交給父層套回）。
   狀態與檢視不同時顯示「已修改」並可儲存覆寫或還原；另存新檢視、重新命名（檢查空白與重名）、刪除、設為預設（載入時自動套用）。
   `builtin` 檢視不能改名、刪除、覆寫。操作結果禮貌報讀，刪除後焦點移到下一列。
