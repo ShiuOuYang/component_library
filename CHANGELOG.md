@@ -122,6 +122,9 @@
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
   不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
+- **useAnnouncer / announce 報讀公告**：全域共用的報讀區，任何地方呼叫 `announce('已完成，還剩 2 張')` 螢幕閱讀器就會念出來，
+  不用每個頁面自己放隱藏的 aria-live。`politeness: 'assertive'` 用在錯誤與警報；同一瞬間的多次呼叫合併成一句、同一句話再報讀也會再念；
+  念完 `clearAfter` 毫秒後清空；有開啟的 aria-modal 對話框時報讀區暫時移進對話框。沒有 document（SSR）時不做事。
 - **usePermission / ChptCan / v-can 權限控制**：登入後的版面呼叫一次 `providePermission({ permissions, roles, rolePermissions })`，
   底下用 `ChptCan`（沒權限不渲染，`#fallback` 顯示替代內容；`all` / `role` / `not`）、`v-can`（隱藏）、`v-can:disable`（停用）或 `usePermission().can()` 判斷；
   支援萬用字元（`order:*`、`*`）、角色展開、權限即時更新；路由守衛用 `createPermission()` 共用同一個 checker。沒有 provider 時一律沒有權限。
