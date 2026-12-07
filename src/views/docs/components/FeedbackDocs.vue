@@ -407,6 +407,43 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useOfflineQueue / ChptSyncQueue ============ -->
+    <section id="use-offline-queue" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useOfflineQueue 離線佇列 / ChptSyncQueue</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場平板、掃描站走到收訊不好的地方時，報工、掃描、點檢結果送不出去也不能讓作業員重打。
+          先放進佇列（存在本機），連上後依序送出；送不出去的留在清單上讓使用者看原因、重試或移除。只是想提示斷線，用上面的 <code>ChptNetworkStatus</code>。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>storageKey</code> 存在 localStorage：重新整理、關掉分頁、當機後都還在；送到一半中斷的下次會再送</li>
+          <li>依序送出：前一筆暫時失敗（網路錯誤、5xx）時後面的先等，間隔倍增自動重試；用完 <code>maxAttempts</code> 才算失敗</li>
+          <li>4xx（408 / 425 / 429 除外）視為永久錯誤，不重試、不擋後面的，留給使用者處理；可用 <code>isPermanentError</code> 自訂</li>
+          <li>同一個 <code>key</code> 還沒送出時新的取代舊的（設備狀態只要送最新的）</li>
+          <li>多個分頁開著同一頁時用 Web Locks 確保只有一個分頁在送，其他分頁的清單即時同步</li>
+          <li><code>ChptSyncQueue</code> 是頁首的雲朵按鈕：徽章是未送出的筆數，點開看每一筆的狀態、倒數重試秒數與失敗原因</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useOfflineQueue, ChptSyncQueue } from '@/components/library'</code>
+          —— 關掉「網路連線」報工幾筆，再打開看它們依序送出；輸入負數看永久失敗。
+        </p>
+        <OfflineQueueDemo />
+        <ChptCodeBlock class="mt-6" :code="offlineQueueSample" />
+        <ApiTable of="-" title="useOfflineQueue(options)" :rows="offlineQueueOptionRows" />
+        <ApiTable of="-" title="useOfflineQueue 回傳" :rows="offlineQueueReturnRows" />
+        <ApiTable of="ChptSyncQueue" title="ChptSyncQueue Props" :rows="syncQueueProps" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>每一筆都有唯一的 <code>id</code>，請當成 <code>Idempotency-Key</code> 送給後端 —— 送出後還沒收到回應就斷線、或分頁當機時會再送一次，
+          後端要能認出重複的請求。payload 要能 JSON 序列化（不要放 File、Date 物件）；照片這類大檔案請先上傳拿到 id，佇列裡只放 id。
+          localStorage 約 5MB，存不下時佇列只留在記憶體。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>無障礙：</strong>按鈕名稱含狀態與筆數（「離線中，3 筆待上傳」），徽章對報讀器隱藏；有新的失敗時 assertive 報讀，
+          待上傳的全部送出後 polite 報讀。移除失敗項目要在同一列再確認一次（資料不會送出）。上傳中的旋轉圖示在「減少動態效果」時不轉。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptRefreshControl / usePolling ============ -->
     <section id="chpt-refresh-control" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -852,6 +889,7 @@ import EventSourceDemo from './_EventSourceDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import JobCenterDemo from './_JobCenterDemo.vue'
 import TitleBadgeDemo from './_TitleBadgeDemo.vue'
+import OfflineQueueDemo from './_OfflineQueueDemo.vue'
 import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
 
@@ -1090,6 +1128,51 @@ const asyncReturnRows = [
 ]
 
 const toast = useToast()
+
+// ---- useOfflineQueue / ChptSyncQueue ----
+const offlineQueueSample = `// stores/reportQueue.ts：整個 App 共用一個佇列
+export const reportQueue = useOfflineQueue({
+  storageKey: 'mes-report-queue',
+  online: useOnline({ pingUrl: '/api/health' }).online,
+  send: (payload, item) =>
+    api.post('/reports', payload, { headers: { 'Idempotency-Key': item.id } }),
+})
+
+// 報工頁：按下去就算數，不用等網路
+reportQueue.enqueue({ wo: 'WO-0917', qty: 20 }, { label: '報工 WO-0917 × 20' })
+
+<!-- 頁首 -->
+<ChptSyncQueue :queue="reportQueue" hide-when-empty />`
+const offlineQueueOptionRows = [
+  { name: 'send', type: '(payload, item) => Promise', def: '—', desc: '實際送出（必填）；丟錯代表失敗。item.id 請當成 Idempotency-Key' },
+  { name: 'storageKey', type: 'string', def: '—', desc: '存在 localStorage 的 key；不給時只存在記憶體' },
+  { name: 'online', type: 'MaybeRefOrGetter<boolean>', def: 'navigator.onLine', desc: '是否連線；可傳 useOnline().online（有健康檢查較準）' },
+  { name: 'maxAttempts', type: 'number', def: '8', desc: '最多嘗試幾次（含第一次），用完變成失敗' },
+  { name: 'retryDelay / maxRetryDelay', type: 'number', def: '2000 / 60000', desc: '重試間隔（每次倍增）與上限（毫秒）' },
+  { name: 'isPermanentError', type: '(error) => boolean', def: 'isClientError', desc: '不必重試的錯誤；預設 status 為 4xx（408 / 425 / 429 除外）' },
+  { name: 'ordered', type: 'boolean', def: 'true', desc: '依序送出：前一筆等待重試時後面的也等' },
+  { name: 'autoFlush', type: 'boolean', def: 'true', desc: '加入、恢復連線時自動送出' },
+  { name: 'onSent / onFailed', type: '(item, result | error) => void', def: '—', desc: '送出成功；變成失敗' },
+]
+const offlineQueueReturnRows = [
+  { name: 'items', type: 'Ref<OfflineQueueItem[]>', def: '—', desc: 'id、payload、label、status（pending / sending / failed）、attempts、nextAttemptAt、error' },
+  { name: 'pendingCount / failedCount', type: 'ComputedRef<number>', def: '—', desc: '待送出（含送出中）／失敗筆數' },
+  { name: 'flushing / online', type: 'Ref<boolean>', def: '—', desc: '正在送；是否連線' },
+  { name: 'enqueue(payload, { label, key })', type: '=> string', def: '—', desc: '加入佇列，回傳 id；同 key 未送出的會被取代' },
+  { name: 'flush()', type: '=> Promise<void>', def: '—', desc: '立刻送出（等待重試的也提前）' },
+  { name: 'retry(id?)', type: '=> Promise<void>', def: '—', desc: '失敗的改回待送出並送出；不給 id 時是全部' },
+  { name: 'remove(id) / clearFailed() / clear()', type: '=> void', def: '—', desc: '移除一筆／清除失敗的／清空（送出中的那筆除外）' },
+]
+const syncQueueProps = [
+  { name: 'queue', type: 'UseOfflineQueueReturn', def: '—', desc: 'useOfflineQueue() 的回傳值（必填）' },
+  { name: 'itemLabel', type: '(item, index) => string', def: '—', desc: '每一筆的名稱；預設用 enqueue 的 label，沒有時「第 N 筆」' },
+  { name: 'label', type: 'string', def: '依狀態', desc: '按鈕的無障礙名稱（預設「離線中，3 筆待上傳」）' },
+  { name: 'hideWhenEmpty', type: 'boolean', def: 'false', desc: '在線且佇列是空的時隱藏按鈕' },
+  { name: 'max', type: 'number', def: '99', desc: '徽章上限' },
+  { name: 'width / maxHeight', type: 'string', def: "'min(22rem, …)' / '20rem'", desc: '面板寬度；清單最大高度' },
+  { name: 'placement', type: "'bottom-end' | 'bottom-start' | 'bottom'", def: "'bottom-end'", desc: '面板位置' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '有新的失敗、全部送出時報讀' },
+]
 
 // ---- ChptNetworkStatus / useOnline ----
 const netOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)

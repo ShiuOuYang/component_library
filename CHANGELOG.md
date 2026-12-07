@@ -206,6 +206,10 @@
 - **useMediaQuery / useBreakpoints**：在程式邏輯裡判斷螢幕寬度與使用者偏好（手機改抽屜、減少動態效果時不跑動畫）。
   斷點與 Tailwind 一致（`md` = 寬度 ≥ 768px），提供 `current`、`greater` / `smaller` / `between` 與 `sm`…`2xl` 捷徑；
   同一個 query 全站共用一個監聽、卸載自動解除；SSR 時用 `ssrValue` / `ssrWidth`。另有 `usePrefersReducedMotion`、`usePrefersDark`。
+- **useOfflineQueue 離線佇列 / ChptSyncQueue**：斷線時報工、掃描、點檢結果先放進佇列（`storageKey` 存在 localStorage，重新整理、當機後仍在），
+  連上後依序送出。暫時失敗（網路錯誤、5xx）間隔倍增自動重試、前一筆等待時後面的也等；4xx 視為永久失敗不重試也不擋後面，留給使用者重試或移除。
+  同 `key` 未送出的新資料取代舊的；多分頁共用時以 Web Locks 確保只有一個分頁在送。每筆有唯一 `id` 供後端當 Idempotency-Key 去重。
+  `ChptSyncQueue` 是頁首的雲朵按鈕：徽章顯示未送出筆數，面板列出狀態、重試倒數與失敗原因；新的失敗與全部送出時報讀。
 - **ChptNetworkStatus 連線狀態 / useOnline**：斷線時在畫面頂端（或底部）顯示橫幅與「重新檢查」，恢復時短暫顯示「已恢復連線」。
   給 `pingUrl` 時實際打健康檢查（2xx 才算連上，逾時與錯誤算斷線），每 `interval` 檢查一次、背景分頁暫停、切回前景立即檢查；
   只採用最新一次檢查的結果。斷線 assertive 插話、恢復 polite 報讀，載入時就斷線不插話。

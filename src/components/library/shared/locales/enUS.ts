@@ -778,6 +778,36 @@ export const enUS: ChptLocale = {
     checking: 'Checking…',
     stillOffline: 'Still offline',
   },
+  offlineQueue: {
+    title: 'Pending uploads',
+    trigger: (pending, failed, offline) => {
+      const parts = [offline ? 'Offline' : 'Upload queue']
+      if (pending) parts.push(`${pending} pending`)
+      if (failed) parts.push(`${failed} failed`)
+      if (!pending && !failed) parts.push('all uploaded')
+      return parts.join(', ')
+    },
+    offline: 'You are offline. Pending items will upload when the connection returns.',
+    empty: 'Nothing waiting to upload',
+    pending: 'Waiting',
+    sending: 'Uploading',
+    failed: 'Failed',
+    retryIn: (s) => `Retrying in ${s}s`,
+    attempts: (n) => `${n} ${n === 1 ? 'attempt' : 'attempts'}`,
+    flush: 'Upload now',
+    retry: 'Retry',
+    retryItem: (label) => `Retry: ${label}`,
+    retryAll: 'Retry all',
+    remove: 'Remove',
+    removeItem: (label) => `Remove: ${label}`,
+    confirmRemove: (label) => `Remove "${label}"? It will not be sent.`,
+    confirmClear: (n) => `Clear ${n} failed ${n === 1 ? 'item' : 'items'}? They will not be sent.`,
+    cancel: 'Cancel',
+    clearFailed: 'Clear failed',
+    allSent: 'All pending items have been uploaded',
+    failedAnnounce: (n) => `${n} ${n === 1 ? 'item' : 'items'} failed to upload`,
+    untitled: (n) => `Item ${n}`,
+  },
   editableText: { edit: (label) => (label ? `Edit ${label}` : 'Edit'), sep: ', ', save: 'Save', cancel: 'Cancel', required: 'Cannot be empty', empty: '(empty)' },
   saveStatus: {
     pending: 'Unsaved changes',
