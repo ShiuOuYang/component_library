@@ -5,16 +5,66 @@
     :aria-label="readonlyLabel"
     class="inline-flex items-center gap-0.5"
   >
-    <ChptIcon
-      v-for="n in props.count"
-      :key="n"
-      :size="iconSize"
-      :fill="fillOf(n, props.modelValue)"
-      weight="400"
-      color="current"
-      :class="fillOf(n, props.modelValue) ? filledClass : 'text-stroke-dark'"
-    >{{ props.icon }}</ChptIcon>
+    <template v-for="n in props.count" :key="n">
+      <span v-if="isPartial(n, props.modelValue)" class="relative inline-flex" data-rate-partial>
+        <ChptIcon :size="iconSize" :fill="0" weight="400" color="current" class="text-stroke-dark">{{ props.icon }}</ChptIcon>
+        <span class="absolute inset-y-0 left-0 overflow-hidden" :style="{ width: `${fracOf(n, props.modelValue) * 100}%` }">
+          <ChptIcon :size="iconSize" :fill="1" weight="400" color="current" :class="filledClass">{{ props.icon }}</ChptIcon>
+        </span>
+      </span>
+      <ChptIcon
+        v-else
+        :size="iconSize"
+        :fill="fillOf(n, props.modelValue)"
+        weight="400"
+        color="current"
+        :class="fillOf(n, props.modelValue) ? filledClass : 'text-stroke-dark'"
+      >{{ props.icon }}</ChptIcon>
+    </template>
     <span v-if="props.showText && currentText" class="ml-1.5 text-sm text-content-secondary" aria-hidden="true">{{ currentText }}</span>
+  </span>
+
+  <!-- 半顆星：用 slider（一個停駐點、方向鍵每次 0.5），比 2×count 個單選鈕好操作也好報讀 -->
+  <span v-else-if="props.allowHalf" class="inline-flex items-center gap-1.5">
+    <span
+      :id="id"
+      ref="group"
+      role="slider"
+      :tabindex="props.disabled ? -1 : 0"
+      aria-valuemin="0"
+      :aria-valuemax="props.count"
+      :aria-valuenow="props.modelValue"
+      :aria-valuetext="valueText(props.modelValue)"
+      :aria-label="labelledBy ? undefined : ariaLabelText"
+      :aria-labelledby="labelledBy"
+      :aria-disabled="props.disabled || undefined"
+      :aria-invalid="invalid ? 'true' : undefined"
+      :aria-describedby="describedBy"
+      :aria-required="required || undefined"
+      class="inline-flex items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      :class="props.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+      data-rate-slider
+      @mouseleave="hover = 0"
+      @keydown="onSliderKeydown"
+    >
+      <span
+        v-for="n in props.count"
+        :key="n"
+        class="inline-flex p-0.5"
+        :data-rate-star="n"
+        @mousemove="!props.disabled && (hover = pointValue(n, $event))"
+        @click="choose(pointValue(n, $event))"
+      >
+        <span v-if="isPartial(n, shown)" class="relative inline-flex">
+          <ChptIcon :size="iconSize" :fill="0" weight="400" color="current" class="text-stroke-dark">{{ props.icon }}</ChptIcon>
+          <span class="absolute inset-y-0 left-0 overflow-hidden" :style="{ width: `${fracOf(n, shown) * 100}%` }">
+            <ChptIcon :size="iconSize" :fill="1" weight="400" color="current" :class="filledClass">{{ props.icon }}</ChptIcon>
+          </span>
+        </span>
+        <ChptIcon v-else :size="iconSize" :fill="fillOf(n, shown)" weight="400" color="current" :class="fillOf(n, shown) ? filledClass : 'text-stroke-dark'">{{ props.icon }}</ChptIcon>
+      </span>
+    </span>
+    <span v-if="props.showText && shownText" class="min-w-[3em] text-sm text-content-secondary" aria-hidden="true">{{ shownText }}</span>
   </span>
 
   <span v-else class="inline-flex items-center gap-1.5">
@@ -95,6 +145,11 @@ interface ChptRateProps {
   color?: 'warning' | 'danger' | 'accent'
   /** 無障礙名稱（放在有標籤的 ChptFormItem 裡時自動用標籤） */
   ariaLabel?: string
+  /**
+   * 半顆星：可以評 0.5 為單位（點星星左半邊 = 半顆，方向鍵每次 0.5）；唯讀時平均分四捨五入到 0.5 顯示。
+   * 可操作時改用 role="slider"
+   */
+  allowHalf?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -111,6 +166,7 @@ const props = withDefaults(defineProps<ChptRateProps>(), {
   size: 'md',
   color: 'warning',
   ariaLabel: undefined,
+  allowHalf: false,
 })
 
 const emit = defineEmits<{
@@ -133,22 +189,37 @@ const iconSize = computed(() => ({ sm: 16, md: 20, lg: 28 })[props.size])
  */
 const filledClass = computed(() => ({ warning: 'text-warning-500', danger: 'text-danger-500', accent: 'text-accent-solid' })[props.color])
 
-const fillOf = (n: number, value: number) => (n <= Math.round(value) ? 1 : 0)
+/** 顯示用的分數：半顆星時四捨五入到 0.5，否則到整數 */
+const snap = (value: number) => (props.allowHalf ? Math.round(value * 2) / 2 : Math.round(value))
+/** 第 n 顆填滿多少（0–1） */
+const fracOf = (n: number, value: number) => Math.min(1, Math.max(0, snap(value) - (n - 1)))
+const fillOf = (n: number, value: number) => (fracOf(n, value) >= 1 ? 1 : 0)
+const isPartial = (n: number, value: number) => {
+  const f = fracOf(n, value)
+  return f > 0 && f < 1
+}
 const ariaLabelText = computed(() => props.ariaLabel ?? t.value.rate.label)
-const labelOf = (n: number) => props.texts[n - 1] || t.value.rate.star(n)
+/** 分數的文字：texts 以「無條件進位」的那顆為準（2.5 → 第 3 顆的文字） */
+const textOf = (value: number) => props.texts[Math.ceil(value) - 1] || ''
+const labelOf = (n: number) => textOf(n) || t.value.rate.star(n)
+/** slider 的 aria-valuetext：「3.5 星」，有 texts 時加上文字 */
+const valueText = (value: number) => [t.value.rate.star(value), value ? textOf(value) : ''].filter(Boolean).join(' ')
 
-const currentText = computed(() => (props.modelValue ? labelOf(props.modelValue) : ''))
-const shownText = computed(() => (shown.value ? labelOf(shown.value) : ''))
+const currentText = computed(() => (props.modelValue ? (props.allowHalf ? textOf(props.modelValue) || t.value.rate.star(snap(props.modelValue)) : labelOf(props.modelValue)) : ''))
+const shownText = computed(() => (shown.value ? (props.allowHalf ? textOf(shown.value) || t.value.rate.star(shown.value) : labelOf(shown.value)) : ''))
 const readonlyLabel = computed(() => {
-  const base = `${ariaLabelText.value} ${props.modelValue} / ${props.count}`
-  return props.texts[props.modelValue - 1] ? `${base}（${props.texts[props.modelValue - 1]}）` : base
+  const value = props.allowHalf ? snap(props.modelValue) : props.modelValue
+  const base = `${ariaLabelText.value} ${value} / ${props.count}`
+  const text = props.allowHalf ? textOf(value) : props.texts[props.modelValue - 1]
+  return text ? `${base}（${text}）` : base
 })
 
 /** 可 Tab 的那一顆：目前分數；未評分時是第一顆 */
 const tabStop = computed(() => (props.modelValue >= 1 && props.modelValue <= props.count ? props.modelValue : 1))
 
 function set(value: number): void {
-  const next = Math.min(props.count, Math.max(0, value))
+  const step = props.allowHalf ? Math.round(value * 2) / 2 : Math.round(value)
+  const next = Math.min(props.count, Math.max(0, step))
   if (next === props.modelValue) return
   emit('update:modelValue', next)
   emit('change', next)
@@ -158,6 +229,49 @@ function choose(n: number): void {
   if (props.disabled) return
   set(props.allowClear && n === props.modelValue ? 0 : n)
   hover.value = 0
+}
+
+/** 滑鼠在第 n 顆的左半邊 = n - 0.5 */
+function pointValue(n: number, event: MouseEvent): number {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  return rect.width > 0 && event.clientX - rect.left < rect.width / 2 ? n - 0.5 : n
+}
+
+function onSliderKeydown(event: KeyboardEvent): void {
+  if (props.disabled) return
+  const current = props.modelValue
+  let next: number
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowUp':
+      next = current + 0.5
+      break
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      next = Math.max(0.5, current - 0.5)
+      break
+    case 'PageUp':
+      next = current + 1
+      break
+    case 'PageDown':
+      next = Math.max(0.5, current - 1)
+      break
+    case 'Home':
+      next = 0.5
+      break
+    case 'End':
+      next = props.count
+      break
+    case 'Delete':
+    case 'Backspace':
+      if (!props.allowClear) return
+      next = 0
+      break
+    default:
+      return
+  }
+  event.preventDefault()
+  set(next)
 }
 
 async function focusStar(n: number): Promise<void> {
