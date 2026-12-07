@@ -163,6 +163,9 @@
 - **ChptSearchInput 搜尋框**：清單頁 / 表格上方的關鍵字搜尋。v-model 即時更新，`search` 事件在停止打字 `debounce`（預設 300ms）後才送，
   Enter 立刻送；✕ 與 Esc 清除；按 `/`（`hotkey`）從頁面任何地方聚焦（焦點在其他輸入框時不攔）。
   `recentKey` 記住最近搜尋（localStorage），聚焦時列出、打字時篩選，↑↓ 選、Enter 套用、Delete 移除；`resultCount` 改變時報讀「找到 N 筆」。
+- **ChptUnitInput 數值＋單位**：重量、長度、溫度、壓力等有多種單位的數值，右邊選單位、切換時自動換算。v-model 一律存基準單位（g、mm、°C、kPa…），
+  `v-model:unit` 是顯示單位；內建 `units` 組 mass / length / temperature / pressure / volume / time，或自訂 `UnitDef[]`（含溫度的 offset）；
+  `min` / `max` 用基準單位寫；`showBase` 顯示換算結果。另匯出 `UNIT_PRESETS`、`convertUnit`、`toBaseUnit`、`fromBaseUnit`、`baseUnitOf`。
 - **ChptDurationInput 時長輸入**：停機時間、標準工時這類時長一格輸入，`1h30m`、`1:30`、`90`、`1.5h`、「1 小時 30 分」、`PT1H30M` 都看得懂，
   離開欄位時換成統一寫法（`display="clock"` 時是 `1:30`）。v-model 是數字（`unit` 預設秒），輸入中預覽結果、看不懂時說明且不改值，
   ↑ / ↓ 加減 step、PageUp / PageDown 加減大一級的單位，`presets` 快選。另匯出 `parseDuration`、`formatDuration`、`roundDuration`。

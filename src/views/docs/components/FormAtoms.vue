@@ -311,6 +311,35 @@
           </DocLazy>
         </section>
 
+        <!-- ============ ChptUnitInput ============ -->
+        <section id="chpt-unit-input" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptUnitInput 數值＋單位</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>重量、長度、溫度、壓力這類有多種單位的數值 —— 供應商給 lb、圖面寫 in、設備顯示 °F。
+              右邊選單位，切換時數字自動換算；v-model <strong>一律存基準單位</strong>（g、mm、°C、kPa…），來回切換不會累積誤差。
+              <code>v-model:unit</code> 是顯示的單位，可以存到使用者偏好。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-start gap-6">
+                <ChptUnitInput v-model="unitDemo.weight" v-model:unit="unitDemo.weightUnit" label="來料淨重" units="mass" :min="0" :step="0.1" show-base />
+                <ChptUnitInput v-model="unitDemo.temp" v-model:unit="unitDemo.tempUnit" label="模溫" units="temperature" :min="-50" :max="400" controls />
+                <ChptUnitInput v-model="unitDemo.qty" label="包裝數量" :units="unitDemoPack" default-unit="box" :min="0" />
+              </div>
+              <p class="text-sm text-content-secondary mt-3" data-unit-demo>
+                v-model：淨重 <span class="font-mono text-content-primary">{{ unitDemo.weight ?? 'null' }}</span> g、
+                模溫 <span class="font-mono text-content-primary">{{ unitDemo.temp ?? 'null' }}</span> °C、
+                數量 <span class="font-mono text-content-primary">{{ unitDemo.qty ?? 'null' }}</span> pcs
+              </p>
+            </div>
+            <ChptCodeBlock :code="unitSample" />
+            <ApiTable of="ChptUnitInput" title="Props / Events" :rows="unitProps" />
+            <ApiTable of="-" title="內建單位組與工具函式" :rows="unitFns" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong><code>min</code> / <code>max</code> 用基準單位寫，會換算成顯示單位再限制輸入。
+              <code>step</code> 與 <code>precision</code> 是顯示單位的（個別單位可在 UnitDef 設 <code>precision</code>）。後端要的單位不是基準單位時，用 <code>convertUnit()</code> 換算。</p>
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptNumpad ============ -->
         <section id="chpt-numpad" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -644,6 +673,7 @@ const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInput
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
 const ChptNumberRange = lazyDemo(() => import('@/components/library/ui/ChptNumberRange.vue'))
 const ChptDurationInput = lazyDemo(() => import('@/components/library/ui/ChptDurationInput.vue'))
+const ChptUnitInput = lazyDemo(() => import('@/components/library/ui/ChptUnitInput.vue'))
 const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
 const ChptPasswordStrength = lazyDemo(() => import('@/components/library/ui/ChptPasswordStrength.vue'))
 const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEditableText.vue'))
@@ -899,6 +929,43 @@ const durationFns = [
   { name: 'parseDuration(text, options)', type: 'number | null', def: '—', desc: '解析成秒；空白 null、看不懂 NaN。options：numberUnit、clockPair（hm / ms）、aliases' },
   { name: 'formatDuration(seconds, options)', type: 'string', def: '—', desc: "options：style（units / clock）、largestUnit、smallestUnit、part(n, unit)、separator" },
   { name: 'roundDuration(seconds, unit)', type: 'number', def: '—', desc: '依最小單位四捨五入' },
+]
+// ---- UnitInput ----
+const unitDemo = reactive({ weight: 2267.96, weightUnit: 'lb', temp: 60, tempUnit: '°C', qty: 600 })
+const unitDemoPack = [
+  { value: 'pcs', label: 'pcs', factor: 1 },
+  { value: 'box', label: '箱（50 pcs）', factor: 50 },
+  { value: 'pallet', label: '棧板（40 箱）', factor: 2000 },
+]
+const unitSample = `<!-- v-model 存 g；畫面可切 kg / lb -->
+<ChptUnitInput v-model="weight" v-model:unit="prefs.weightUnit" label="來料淨重" units="mass" :min="0" show-base />
+
+<!-- 自訂單位：1 箱 = 50 pcs -->
+<ChptUnitInput v-model="qty" :units="[
+  { value: 'pcs', factor: 1 },
+  { value: 'box', label: '箱（50 pcs）', factor: 50 },
+]" default-unit="box" />
+
+// 單獨換算
+import { convertUnit } from '@/components/library'
+convertUnit(212, '°F', '°C', 'temperature') // 100`
+const unitProps = [
+  { name: 'modelValue', type: 'number | null', def: 'null', desc: '基準單位的值（v-model）' },
+  { name: 'unit', type: 'string', def: '—', desc: '顯示的單位（v-model:unit）；不給時用 defaultUnit 或基準單位' },
+  { name: 'defaultUnit', type: 'string', def: '基準單位', desc: '非受控時一開始的顯示單位' },
+  { name: 'units', type: "UnitDef[] | 'mass' | 'length' | 'temperature' | 'pressure' | 'volume' | 'time'", def: "'mass'", desc: '單位組（UnitDef：value、label、factor、offset、precision）' },
+  { name: 'min / max', type: 'number', def: '-Infinity / Infinity', desc: '基準單位的範圍' },
+  { name: 'step / precision', type: 'number', def: '1 / —', desc: '顯示單位的增減量與小數位數' },
+  { name: 'showBase', type: 'boolean', def: 'false', desc: '顯示單位不是基準單位時，下方顯示「= 1500 g」' },
+  { name: 'label / placeholder / size / controls / disabled / readonly / fullWidth / errorText', type: '—', def: '—', desc: '同 ChptInputNumber' },
+  { name: 'change', type: 'event (value, oldValue)', def: '—', desc: '值確定改變（基準單位）' },
+  { name: 'update:unit', type: 'event (unit)', def: '—', desc: '切換單位' },
+  { name: 'blur', type: 'event (FocusEvent)', def: '—', desc: '數字輸入框失去焦點' },
+]
+const unitFns = [
+  { name: 'UNIT_PRESETS', type: 'Record<名稱, UnitDef[]>', def: '—', desc: 'mass（g）、length（mm）、temperature（°C）、pressure（kPa）、volume（mL）、time（s），括號內是基準單位' },
+  { name: 'convertUnit(value, from, to, units)', type: 'number', def: '—', desc: '換算；找不到單位時 NaN' },
+  { name: 'toBaseUnit / fromBaseUnit(value, unitDef)', type: 'number', def: '—', desc: '單位值 ↔ 基準值（去掉浮點誤差）' },
 ]
 const numpadLog = ref('')
 const ovenOpen = ref(false)
