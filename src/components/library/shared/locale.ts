@@ -1093,6 +1093,7 @@ export interface ChptLocale {
     progress: (name: string) => string
     hintSeparator: string
   }
+  dropOverlay: { title: string; titleCount: (n: number) => string }
   image: {
     failed: string
     failedWithAlt: (alt: string) => string
@@ -3231,6 +3232,7 @@ export const zhTW: ChptLocale = {
     progress: (name) => `${name} 上傳進度`,
     hintSeparator: '，',
   },
+  dropOverlay: { title: '放開以加入檔案', titleCount: (n) => `放開以加入 ${n} 個檔案` },
   image: {
     failed: '圖片無法載入',
     failedWithAlt: (alt) => `${alt}（圖片無法載入）`,

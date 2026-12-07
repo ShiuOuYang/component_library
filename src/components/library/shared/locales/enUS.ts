@@ -1018,6 +1018,7 @@ export const enUS: ChptLocale = {
     progress: (name) => `${name} upload progress`,
     hintSeparator: '; ',
   },
+  dropOverlay: { title: 'Drop files to add them', titleCount: (n) => `Drop to add ${n} ${n === 1 ? 'file' : 'files'}` },
   image: {
     failed: 'Image failed to load',
     failedWithAlt: (alt) => `${alt} (failed to load)`,

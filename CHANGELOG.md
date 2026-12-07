@@ -184,6 +184,9 @@
 - **ChptExportMenu 匯出選單 / exportXlsx、exportCsv**：清單上方的「匯出」，選格式（Excel、CSV 或自訂，例如複製、列印）與範圍（目前頁 / 全部 / 已選取，有選取時預設已選取）。
   全部資料在後端時給 `fetchAll({ signal, onProgress })`：分批抓、顯示進度條、可以取消；完成後面板關閉、焦點回到按鈕並報讀「已匯出 N 筆」。
   檔名預設加上時間；寫檔函式可單獨使用：CSV 加 BOM 並擋掉公式開頭的文字，Excel 標題列粗體、欄寬依內容估算，寫檔套件在第一次匯出時才載入。
+- **ChptDropOverlay / useDropZone 拖放檔案**：檔案拖進頁面（或 `contained` 的區塊）時出現「放開以加入檔案」覆蓋層，放開時依 `accept` / `maxSize` / `maxFiles`
+  分成 `drop` 與 `reject`（附原因與訊息）；只理會檔案的拖曳、子元素不閃爍、頁面裡的 ChptUpload 已接住的不重複收到、沒接住的也不會讓瀏覽器打開檔案。
+  `matchesAccept`、`formatFileSize` 從 ChptUpload 抽出到 `shared/fileType` 並匯出。
 - **useSelection 範圍選取**：自己畫的清單、卡片牆要多選時的選取邏輯：點選、Ctrl / ⌘ 加選、Shift 範圍、全選與半選（`allSelected` / `someSelected`）、
   `isSelectable` 跳過停用項目、`max`、資料重新載入後只保留還存在的選取（`keepMissing` 跨頁保留）。`clickBehavior: 'replace'` 是檔案總管式；
   `handleKey` 處理 Space、Ctrl / ⌘ + A、Esc。

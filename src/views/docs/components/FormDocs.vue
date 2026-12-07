@@ -957,6 +957,32 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptDropOverlay / useDropZone ============ -->
+    <section id="chpt-drop-overlay" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDropOverlay / useDropZone 拖放檔案</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>匯入頁、附件、不良照片：使用者常常直接從檔案總管把檔案拖到「頁面上」，沒對準上傳框就會變成瀏覽器打開那個檔案、離開目前頁面。
+          放一個 <code>ChptDropOverlay</code>，拖進來時出現「放開以加入檔案」，放開時依 <code>accept</code> / <code>max-size</code> / <code>max-files</code> 檢查。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>預設整頁；<code>contained</code> 只蓋住父元素（父元素要 <code>position: relative</code>）</li>
+          <li>只理會檔案的拖曳：拖文字、拖排序清單不會出現；頁面裡的 <code>ChptUpload</code> 已經接住的不會重複收到</li>
+          <li><code>@drop</code> 給接受的檔案，<code>@reject</code> 給被拒的（附 <code>reason</code> 與可以直接顯示的 <code>message</code>）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDropOverlay, useDropZone } from '@/components/library'</code>
+          —— 從桌面拖幾張圖片或 PDF 進來試試看（超過 5 MB 或其他類型會被拒）。
+        </p>
+        <DropOverlayDemo />
+        <ChptCodeBlock class="mt-6" :code="dropOverlaySample" />
+        <ApiTable of="ChptDropOverlay" title="ChptDropOverlay Props / Events / Slots" :rows="dropOverlayProps" />
+        <ApiTable of="-" title="useDropZone(target, options)" :rows="dropZoneApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>拖放只有滑鼠能用，頁面上一定要另外有「選擇檔案」按鈕給鍵盤與觸控使用者。
+          放開前瀏覽器只給檔案數量、不給檔名與大小，所以檢查只能在放開後做。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptFileList ============ -->
     <section id="chpt-file-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -993,6 +1019,7 @@ import { lazyDemo } from './docLazy.js'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
 import { ChptForm, ChptFormItem, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, MASK_PRESETS, validIPv4, parseMentions, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import DropOverlayDemo from './_DropOverlayDemo.vue'
 import { toKeyValueObject } from '@/components/library'
 import { useUnsavedChanges, ChptConfirmHost } from '@/components/library'
 
@@ -1987,6 +2014,35 @@ async function upload(file, { onProgress, signal }) {
   return res.data
 }`
 
+// ---- ChptDropOverlay ----
+const dropOverlaySample = `<section class="relative">
+  <ChptDropOverlay contained accept="image/*,.pdf" :max-size="5 * 1024 * 1024" :max-files="5"
+    @drop="addFiles" @reject="(list) => errors = list.map((r) => \`\${r.file.name}：\${r.message}\`)" />
+  …
+  <ChptButton @click="picker.click()">選擇檔案</ChptButton>
+</section>
+
+// 自己做覆蓋層
+const { isOver, dragCount } = useDropZone(boxRef, { accept: '.xlsx,.csv', onDrop: (accepted, rejected) => {} })`
+const dropOverlayProps = [
+  { name: 'accept', type: 'string', def: "''", desc: "同 input 的 accept：'.xlsx,.csv'、'image/*'；空白不限" },
+  { name: 'maxSize', type: 'number', def: '—', desc: '單檔上限（bytes）' },
+  { name: 'maxFiles', type: 'number', def: '—', desc: '一次最多幾個檔案，超過的拒絕' },
+  { name: 'contained', type: 'boolean', def: 'false', desc: '只蓋住父元素（父元素要 position: relative）；預設整頁' },
+  { name: 'title / hint', type: 'string', def: '「放開以加入檔案」/ 依 accept、maxSize 產生', desc: '覆蓋層文字' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（仍會擋住瀏覽器打開檔案）' },
+  { name: '@drop', type: 'event (files: File[])', def: '—', desc: '放開時接受的檔案（至少一個）' },
+  { name: '@reject', type: 'event ({ file, reason, message }[])', def: '—', desc: "被拒的檔案；reason 是 'type' | 'size' | 'count'" },
+  { name: '#default', type: 'slot { count }', def: '—', desc: '自訂覆蓋層內容；count 是拖曳中的檔案數' },
+]
+const dropZoneApi = [
+  { name: 'target', type: 'Ref | () => HTMLElement | HTMLElement', def: '整頁', desc: '接收拖放的元素' },
+  { name: 'accept / maxSize / maxFiles / disabled', type: '值、Ref 或 getter', def: '—', desc: '同上' },
+  { name: 'onDrop', type: '(accepted, rejected, event) => void', def: '—', desc: '放開時呼叫' },
+  { name: 'isOver / dragCount', type: 'Ref<boolean> / Ref<number>', def: '—', desc: '正拖著檔案經過；拖曳中的檔案數' },
+  { name: 'files / rejected', type: 'Ref<File[]> / Ref<DropRejectedFile[]>', def: '—', desc: '最近一次放開的結果' },
+  { name: 'filterDroppedFiles(files, rules)', type: '函式', def: '—', desc: '同樣的檢查，給「選擇檔案」按鈕用；另有 matchesAccept、formatFileSize' },
+]
 const uploadProps = [
   { name: 'modelValue', type: 'UploadFile[]', def: '[]', desc: '檔案清單：{ uid, name, size, status, percent?, error?, response?, raw? }' },
   { name: 'accept', type: 'string', def: "''", desc: '允許的類型（.xlsx、image/*、完整 MIME）' },
