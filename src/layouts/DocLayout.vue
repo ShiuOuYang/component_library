@@ -592,6 +592,7 @@ const navSections = [
           { label: '螢幕寬度與偏好', code: 'useBreakpoints / useMediaQuery', id: 'use-breakpoints' },
           { label: '網址同步狀態', code: 'useUrlState', id: 'use-url-state' },
           { label: '本機儲存', code: 'useStorage', id: 'use-storage' },
+          { label: '跨分頁同步', code: 'useBroadcast / useTabLeader', id: 'use-broadcast' },
           { label: '復原 / 重做', code: 'useHistory', id: 'use-history' },
           { label: '權限控制', code: 'usePermission / ChptCan / v-can', id: 'use-permission' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
