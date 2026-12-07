@@ -71,6 +71,7 @@ export {
   ChptSavedViews,
   ChptPasswordStrength,
   ChptAsyncState,
+  ChptErrorBoundary,
   ChptPageHeader,
   ChptActiveFilters,
   ChptSaveStatus,

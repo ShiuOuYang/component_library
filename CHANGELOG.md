@@ -136,6 +136,9 @@
   不用在十個單選鈕之間移動。沒開時行為不變。
 - **ChptShortcutHelp 快捷鍵說明**：按「?」（輸入框裡不觸發）開出目前畫面所有快捷鍵：有 `description` 的 useHotkey 自動列出、依 `group` 分組，元件卸載時自動消失；
   停用中的預設不列（`showDisabled`），`extra` 補上表格方向鍵這類不是用 useHotkey 註冊的按鍵，`groupOrder` 排序，超過 `searchThreshold` 筆時顯示搜尋框。
+- **ChptErrorBoundary 錯誤邊界**：子元件在 render、setup、生命週期、watcher 或事件處理丟出錯誤時，只有這個區塊換成錯誤畫面（ChptResult，role="alert"）
+  與「重試」，頁面其他部分照常運作；重試時子元件整個重新建立。`resetKeys` 改變時自動重置，`#fallback` 自訂畫面（error / info / reset），
+  `error` 事件送錯誤追蹤，`propagate` 讓錯誤繼續往上傳，`showDetails` 顯示可展開的錯誤訊息。沒有錯誤時不加任何外層 DOM。
 - **ChptAsyncState 非同步狀態 / useAsync**：打 API 拿資料的區塊一次處理四種狀態：第一次載入顯示骨架、失敗顯示原因與「重試」、
   載入完沒資料顯示空狀態、有資料才渲染預設插槽；重新載入時保留畫面，頂端細進度條加 `aria-busy`，不會整塊閃一下。
   `useAsync` 只採用最後一次呼叫的結果並以 AbortSignal 取消前一次（快速切換條件不會被晚回來的舊回應蓋掉），`watch` / `debounce` 自動重抓，卸載時取消。

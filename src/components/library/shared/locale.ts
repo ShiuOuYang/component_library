@@ -724,6 +724,8 @@ export interface ChptLocale {
   menu: { label: string }
   /** 非同步狀態：載入失敗、重試、更新中 */
   asyncState: { errorTitle: string; retry: string; refreshing: string; emptyTitle: string }
+  /** 錯誤邊界 */
+  errorBoundary: { title: string; description: string; retry: string; details: string }
   modal: {
     label: string
     drag: string
@@ -2880,6 +2882,7 @@ export const zhTW: ChptLocale = {
   numberRange: { start: '最小值', end: '最大值', startPlaceholder: '最小', endPlaceholder: '最大' },
   menu: { label: '主選單' },
   asyncState: { errorTitle: '載入失敗', retry: '重試', refreshing: '更新中…', emptyTitle: '沒有資料' },
+  errorBoundary: { title: '這個區塊發生錯誤', description: '頁面其他部分仍可正常使用，可以重試看看。', retry: '重試', details: '錯誤訊息' },
   modal: {
     label: '對話方塊',
     drag: '拖曳移動',

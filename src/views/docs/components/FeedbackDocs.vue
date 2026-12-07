@@ -789,6 +789,30 @@
         </p>
       </DocLazy>
     </section>
+
+    <!-- ============ ChptErrorBoundary ============ -->
+    <section id="chpt-error-boundary" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptErrorBoundary 錯誤邊界</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>包住儀表板的每張卡片、圖表、第三方元件這類「壞了也不該拖垮整頁」的區塊。
+          子元件在 render、setup、生命週期或 watcher 丟出錯誤時，只有這個區塊換成錯誤畫面，其他部分照常運作；按「重試」時子元件整個重新建立。
+          API 失敗（Promise 被拒絕）請用 ChptAsyncState；錯誤邊界處理的是程式本身的例外。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptErrorBoundary } from '@/components/library'</code>
+          —— 打開「模擬資料錯誤」，左邊的圖表在 render 時會丟出 TypeError。
+        </p>
+        <ErrorBoundaryDemo />
+        <ChptCodeBlock class="mt-6" :code="errorBoundarySample" />
+        <ApiTable of="ChptErrorBoundary" title="Props / Events / Slots" :rows="errorBoundaryProps" />
+        <ApiTable of="ChptErrorBoundary" title="方法（ref）" :rows="errorBoundaryExpose" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>錯誤畫面沿用 ChptResult 的 <code>role="alert"</code>，出現時立即報讀；不會搶走焦點。
+          重試是一般按鈕，錯誤訊息放在可展開的 <code>&lt;details&gt;</code> 裡（<code>show-details</code>），可以用鍵盤捲動閱讀。
+        </p>
+      </DocLazy>
+    </section>
   </div>
 </template>
 
@@ -798,6 +822,7 @@ import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import WebSocketDemo from './_WebSocketDemo.vue'
+import ErrorBoundaryDemo from './_ErrorBoundaryDemo.vue'
 import EventSourceDemo from './_EventSourceDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import JobCenterDemo from './_JobCenterDemo.vue'
@@ -1589,5 +1614,32 @@ const eventSourceReturns = [
   { name: 'pausedBy', type: "Ref<'offline' | 'hidden' | null>", def: '—', desc: '暫停原因' },
   { name: 'on(name, handler)', type: '() => void', def: '—', desc: '聽具名事件（連著時馬上掛上），回傳取消函式' },
   { name: 'open() / close() / reconnect()', type: '() => void', def: '—', desc: '連線、關閉（不再重連）、立刻重新連線' },
+]
+// ---- ChptErrorBoundary ----
+const errorBoundarySample = `<ChptErrorBoundary :reset-keys="[line]" @error="(e, info) => reportError(e, info)">
+  <OutputChart :line="line" />
+</ChptErrorBoundary>
+
+<!-- 自訂錯誤畫面 -->
+<ChptErrorBoundary>
+  <ThirdPartyWidget />
+  <template #fallback="{ error, reset }">
+    <p>小工具載入失敗：{{ error.message }}</p>
+    <button @click="reset">重試</button>
+  </template>
+</ChptErrorBoundary>`
+const errorBoundaryProps = [
+  { name: 'resetKeys', type: 'unknown[]', def: '[]', desc: '其中任一個值改變時自動清除錯誤、重新建立子元件（例如換了查詢條件）' },
+  { name: 'title / description', type: 'string', def: '「這個區塊發生錯誤」…', desc: '預設錯誤畫面的標題與說明' },
+  { name: 'showDetails', type: 'boolean', def: 'false', desc: '顯示可展開的錯誤訊息（內部系統、開發時用）' },
+  { name: 'propagate', type: 'boolean', def: 'false', desc: '錯誤繼續往上傳給外層邊界與 app.config.errorHandler' },
+  { name: 'error', type: 'Events', def: '(error, info, instance)', desc: '攔到錯誤，送錯誤追蹤用；info 是來源，開發時是「render function」「mounted hook」這類文字，正式版是 Vue 的錯誤代碼網址' },
+  { name: 'reset', type: 'Events', def: '—', desc: '重試或 resetKeys 改變而清除錯誤' },
+  { name: 'default', type: 'Slots', def: '—', desc: '要保護的內容（沒有錯誤時不加任何外層 DOM）' },
+  { name: 'fallback', type: 'Slots', def: '{ error, info, reset }', desc: '自訂錯誤畫面' },
+]
+const errorBoundaryExpose = [
+  { name: 'reset', type: '() => void', def: '—', desc: '清除錯誤並重新建立子元件' },
+  { name: 'error', type: 'Ref<unknown>', def: '—', desc: '目前的錯誤（沒有時 null）' },
 ]
 </script>
