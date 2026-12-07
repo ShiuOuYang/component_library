@@ -84,6 +84,7 @@ export {
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
+  ChptDurationInput,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -132,6 +133,8 @@ export type { UseWebSocketOptions, UseWebSocketReturn, WebSocketStatus, WebSocke
 export { useEventSource } from './shared/useEventSource'
 export type { UseEventSourceOptions, UseEventSourceReturn, EventSourceStatus, EventSourcePauseReason, EventSourceReconnectOptions, EventSourceLike } from './shared/useEventSource'
 export { numberInRange } from './shared/numberRange'
+export { parseDuration, formatDuration, roundDuration, DURATION_SECONDS } from './shared/duration'
+export type { DurationUnit, ParseDurationOptions, FormatDurationOptions } from './shared/duration'
 export { useAsync, isEmptyData } from './shared/useAsync'
 export type { UseAsyncOptions, UseAsyncReturn, AsyncStatus } from './shared/useAsync'
 export { usePrint, pageCss as printPageCss } from './shared/usePrint'
@@ -273,6 +276,7 @@ export type {
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, AsyncStateSource,
   NumberRangeValue, TagListItem, PageHeaderBreadcrumb, ActiveFilterItem,
+  DurationModelUnit,
   TextDiffMode,
   ShortcutHelpItem,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
