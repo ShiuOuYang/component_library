@@ -276,6 +276,41 @@
           </DocLazy>
         </section>
 
+        <!-- ============ ChptDurationInput ============ -->
+        <section id="chpt-duration-input" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
+          <DocLazy>
+            <h2 class="text-2xl font-bold text-content-primary mb-1">ChptDurationInput 時長輸入</h2>
+            <p class="text-content-secondary text-sm mb-4">
+              <strong>使用時機：</strong>停機時間、標準工時、保養週期、逾時設定。一格就好，不用拆成「時」「分」兩個數字框：
+              打 <code>1h30m</code>、<code>1:30</code>、<code>90</code>（純數字依 <code>numberUnit</code>）、<code>1.5h</code> 或「1 小時 30 分」都可以，
+              離開欄位或按 Enter 時換成統一的寫法。v-model 是數字（預設秒），空白是 null。
+            </p>
+            <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
+              <div class="flex flex-wrap items-start gap-6">
+                <ChptDurationInput v-model="durationDemo.downtime" label="停機時間" prefix-icon="timer" :max="8 * 3600" :presets="[900, 1800, 3600]" clearable />
+                <ChptDurationInput
+                  v-model="durationDemo.cycle"
+                  label="標準工時（分:秒）"
+                  display="clock"
+                  largest-unit="min"
+                  smallest-unit="s"
+                  :step="5"
+                  :min="1"
+                />
+              </div>
+              <p class="text-sm text-content-secondary mt-3" data-duration-demo>
+                v-model：停機 <span class="font-mono text-content-primary">{{ durationDemo.downtime ?? 'null' }}</span> 秒、
+                工時 <span class="font-mono text-content-primary">{{ durationDemo.cycle ?? 'null' }}</span> 秒
+              </p>
+            </div>
+            <ChptCodeBlock :code="durationSample" />
+            <ApiTable of="ChptDurationInput" title="Props / Events" :rows="durationProps" />
+            <ApiTable of="-" title="parseDuration / formatDuration" :rows="durationFns" />
+            <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>兩段的時鐘格式預設是「時:分」，<code>largestUnit="min"</code> 時是「分:秒」（工時、週期時間）。
+              ↑ / ↓ 加減 <code>step</code>，PageUp / PageDown 加減大一級的單位，Esc 還原。超出 min / max 時夾到範圍內，輸入中的預覽會先說明。</p>
+          </DocLazy>
+        </section>
+
         <!-- ============ ChptNumpad ============ -->
         <section id="chpt-numpad" class="bg-surface-primary rounded-xl shadow-md p-4 sm:p-6 lg:p-8 border border-stroke-light scroll-mt-24">
           <DocLazy>
@@ -608,6 +643,7 @@ const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePi
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
 const ChptNumberRange = lazyDemo(() => import('@/components/library/ui/ChptNumberRange.vue'))
+const ChptDurationInput = lazyDemo(() => import('@/components/library/ui/ChptDurationInput.vue'))
 const ChptPinInput = lazyDemo(() => import('@/components/library/ui/ChptPinInput.vue'))
 const ChptPasswordStrength = lazyDemo(() => import('@/components/library/ui/ChptPasswordStrength.vue'))
 const ChptEditableText = lazyDemo(() => import('@/components/library/ui/ChptEditableText.vue'))
@@ -833,6 +869,36 @@ const numberRangeProps = [
   { name: 'size / disabled / readonly / fullWidth / errorText', type: '—', def: '—', desc: '同 ChptInputNumber' },
   { name: 'change', type: 'event (value, oldValue)', def: '—', desc: '值確定改變（含自動對調後的結果）' },
   { name: 'blur', type: 'event (FocusEvent)', def: '—', desc: '焦點離開整組時（在兩格之間移動不算）' },
+]
+// ---- DurationInput ----
+const durationDemo = reactive({ downtime: 2700, cycle: 95 })
+const durationSample = `<!-- v-model 是秒 -->
+<ChptDurationInput v-model="downtime" label="停機時間" :max="8 * 3600" :presets="[900, 1800, 3600]" clearable />
+
+<!-- 工時：分:秒，純數字是秒 -->
+<ChptDurationInput v-model="cycle" label="標準工時" display="clock" largest-unit="min" smallest-unit="s" />
+
+// 單獨使用
+import { parseDuration, formatDuration } from '@/components/library'
+parseDuration('1h30m') // 5400（秒）；看不懂是 NaN、空白是 null
+formatDuration(5400) // '1h 30m'`
+const durationProps = [
+  { name: 'modelValue', type: 'number | null', def: 'null', desc: '時長（v-model），單位見 unit；空白是 null' },
+  { name: 'unit', type: "'ms' | 's' | 'min' | 'h'", def: "'s'", desc: 'v-model、min、max、step、presets 的單位' },
+  { name: 'smallestUnit / largestUnit', type: "'d' | 'h' | 'min' | 's'", def: "'min' / 'h'", desc: '顯示與取整的最小單位 / 顯示到的最大單位（26 小時預設顯示「26 小時」）' },
+  { name: 'numberUnit', type: "'d' | 'h' | 'min' | 's'", def: '同 smallestUnit', desc: '只打數字時的單位（「90」是 90 分鐘還是 90 秒）' },
+  { name: 'display', type: "'units' | 'clock'", def: "'units'", desc: '「1 小時 30 分鐘」或「1:30」' },
+  { name: 'min / max', type: 'number', def: '0 / Infinity', desc: '範圍（unit 單位）；超出時夾到範圍內' },
+  { name: 'step', type: 'number', def: '一個 smallestUnit', desc: '↑ / ↓ 每次加減（unit 單位）' },
+  { name: 'presets', type: 'number[]', def: '[]', desc: '常用時長的快選按鈕（unit 單位）' },
+  { name: 'label / placeholder / size / disabled / readonly / clearable / fullWidth / prefixIcon / errorText', type: '—', def: '—', desc: '同 ChptInput' },
+  { name: 'change', type: 'event (value, oldValue)', def: '—', desc: '值確定改變（離開欄位、Enter、方向鍵、快選）' },
+  { name: 'blur', type: 'event (FocusEvent)', def: '—', desc: '離開欄位' },
+]
+const durationFns = [
+  { name: 'parseDuration(text, options)', type: 'number | null', def: '—', desc: '解析成秒；空白 null、看不懂 NaN。options：numberUnit、clockPair（hm / ms）、aliases' },
+  { name: 'formatDuration(seconds, options)', type: 'string', def: '—', desc: "options：style（units / clock）、largestUnit、smallestUnit、part(n, unit)、separator" },
+  { name: 'roundDuration(seconds, unit)', type: 'number', def: '—', desc: '依最小單位四捨五入' },
 ]
 const numpadLog = ref('')
 const ovenOpen = ref(false)

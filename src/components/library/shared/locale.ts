@@ -721,6 +721,21 @@ export interface ChptLocale {
   list: { loadMore: string; failed: string; retry: string; end: (count: number) => string; loaded: (added: number, total: number) => string }
   /** 數值區間：兩格的名稱與預留文字 */
   numberRange: { start: string; end: string; startPlaceholder: string; endPlaceholder: string }
+  durationInput: {
+    placeholder: string
+    /** 看不懂輸入時的說明；unit 是純數字的單位名稱 */
+    invalid: (unit: string) => string
+    unitNames: { d: string; h: string; min: string; s: string }
+    /** 顯示時的單一部分，例如「1 小時」「30 分鐘」 */
+    part: (n: number, unit: 'd' | 'h' | 'min' | 's') => string
+    /** 輸入時額外認得的單位寫法，以空白分隔（內建的 h / m / s / d 一律認得） */
+    aliases: { d: string; h: string; min: string; s: string }
+    /** 輸入中的預覽；note 是超出範圍的說明 */
+    preview: (text: string, note: string) => string
+    min: (text: string) => string
+    max: (text: string) => string
+    presets: string
+  }
   menu: { label: string }
   /** 非同步狀態：載入失敗、重試、更新中 */
   asyncState: { errorTitle: string; retry: string; refreshing: string; emptyTitle: string }
@@ -2880,6 +2895,17 @@ export const zhTW: ChptLocale = {
     loaded: (added, total) => `已載入 ${added} 筆，目前共 ${total} 筆`,
   },
   numberRange: { start: '最小值', end: '最大值', startPlaceholder: '最小', endPlaceholder: '最大' },
+  durationInput: {
+    placeholder: '例如 1h30m 或 1:30',
+    invalid: (unit) => `看不懂這個時長，可輸入 1h30m、1:30，或只輸入數字（${unit}）`,
+    unitNames: { d: '天', h: '小時', min: '分鐘', s: '秒' },
+    part: (n, unit) => `${n} ${({ d: '天', h: '小時', min: '分鐘', s: '秒' } as Record<string, string>)[unit] ?? unit}`,
+    aliases: { d: '天 日', h: '小時 小时 時 鐘頭 钟头', min: '分鐘 分钟 分', s: '秒 秒鐘 秒钟' },
+    preview: (text, note) => (note ? `= ${text}（${note}）` : `= ${text}`),
+    min: (text) => `最短 ${text}`,
+    max: (text) => `最長 ${text}`,
+    presets: '常用時長',
+  },
   menu: { label: '主選單' },
   asyncState: { errorTitle: '載入失敗', retry: '重試', refreshing: '更新中…', emptyTitle: '沒有資料' },
   errorBoundary: { title: '這個區塊發生錯誤', description: '頁面其他部分仍可正常使用，可以重試看看。', retry: '重試', details: '錯誤訊息' },

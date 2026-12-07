@@ -160,6 +160,9 @@
 - **ChptSearchInput 搜尋框**：清單頁 / 表格上方的關鍵字搜尋。v-model 即時更新，`search` 事件在停止打字 `debounce`（預設 300ms）後才送，
   Enter 立刻送；✕ 與 Esc 清除；按 `/`（`hotkey`）從頁面任何地方聚焦（焦點在其他輸入框時不攔）。
   `recentKey` 記住最近搜尋（localStorage），聚焦時列出、打字時篩選，↑↓ 選、Enter 套用、Delete 移除；`resultCount` 改變時報讀「找到 N 筆」。
+- **ChptDurationInput 時長輸入**：停機時間、標準工時這類時長一格輸入，`1h30m`、`1:30`、`90`、`1.5h`、「1 小時 30 分」、`PT1H30M` 都看得懂，
+  離開欄位時換成統一寫法（`display="clock"` 時是 `1:30`）。v-model 是數字（`unit` 預設秒），輸入中預覽結果、看不懂時說明且不改值，
+  ↑ / ↓ 加減 step、PageUp / PageDown 加減大一級的單位，`presets` 快選。另匯出 `parseDuration`、`formatDuration`、`roundDuration`。
 - **ChptNumberRange 數值區間**：篩選列的「最小 – 最大」兩格數字輸入，v-model 是 `[最小, 最大]`（null 端不設限），最小 > 最大時自動對調。
   放進 ChptFormItem 時點標籤聚焦最小值、驗證失敗兩格一起紅框，整組 role="group" 帶標籤；焦點在兩格間移動不送 blur。
   同時匯出 `numberInRange(value, range)` 篩選函式。
