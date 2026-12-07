@@ -201,6 +201,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptStopwatch ============ -->
+    <section id="chpt-stopwatch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStopwatch 碼表（工時量測）</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>IE / 生管在現場量作業週期時間、換線時間、設備動作時間；要的是每一段的時間與平均、變異，
+          不是倒數（倒數用上面的 <code>ChptCountdown</code>）。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>「開始」後主按鈕變成「分段」：焦點留在按鈕上，用空白鍵或 Enter 連按就能打點，眼睛不用離開作業員</li>
+          <li>即時算出次數、平均、標準差（樣本）、最快、最慢；有 <code>target</code>（標準時間）時超過的那幾段標紅、最快的一段標綠</li>
+          <li><code>maxLaps</code> 量到指定次數自動暫停並送 <code>complete</code>；量錯的那一段可以刪掉</li>
+          <li>「複製結果」是 TSV（序號、時間、累計，單位秒），貼到 Excel 一格一格；<code>v-model:laps</code> 可以把存起來的紀錄接回來繼續量</li>
+          <li>時間以 <code>performance.now()</code> 計算，分頁在背景、計時器被延遲也不會量錯；每次分段與完成都會報讀</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStopwatch, formatStopwatch, lapStats } from '@/components/library'</code>
+        </p>
+        <StopwatchDemo />
+        <ChptCodeBlock class="mt-6" :code="stopwatchSample" />
+        <ApiTable of="ChptStopwatch" title="ChptStopwatch Props / Events" :rows="stopwatchProps" />
+        <p class="text-sm text-content-secondary mt-4">透過 ref 可呼叫 <code>start()</code>、<code>pause()</code>、<code>resume()</code>、<code>lap()</code>、<code>reset()</code>，
+          並讀取 <code>status</code>（'idle' | 'running' | 'paused'）與 <code>elapsed</code>（累計毫秒）——例如接腳踏開關或條碼槍時由外部觸發分段。
+          <code>formatStopwatch(ms, precision)</code> 與 <code>lapStats(laps, target)</code> 也可單獨使用。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -342,6 +369,7 @@ import { ChptSplitter, ChptAffix, ChptCopyButton, ChptEllipsis, ChptCountdown, C
 import { ChptPrintArea, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import ClipboardDemo from './_ClipboardDemo.vue'
+import StopwatchDemo from './_StopwatchDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
@@ -592,6 +620,30 @@ const spaceProps = [
   { name: 'align / justify', type: 'start|center|end|baseline|stretch / start|center|end|between', def: '水平置中 / —', desc: '對齊與分布' },
   { name: 'wrap / block', type: 'boolean', def: 'false', desc: '換行；撐滿父層寬度' },
   { name: '#split', type: 'slot', def: '—', desc: '項目之間的分隔（v-if 關掉的項目不算）' },
+]
+
+// ---- ChptStopwatch ----
+const stopwatchSample = `<ChptStopwatch
+  v-model:laps="cycleTimes"
+  :target="4000"
+  :max-laps="10"
+  @complete="saveStudy"
+/>
+
+// 自己算統計
+const s = lapStats(cycleTimes.value, 4000) // { count, total, mean, stdDev, min, max, overTarget }
+formatStopwatch(s.mean, 2) // '0:03.94'`
+const stopwatchProps = [
+  { name: 'laps', type: 'number[]', def: '[]', desc: '每段時間（毫秒），v-model:laps；可帶入先前的紀錄繼續量' },
+  { name: 'target', type: 'number', def: '—', desc: '標準時間（毫秒）；超過的分段標紅並統計次數' },
+  { name: 'maxLaps', type: 'number', def: '—', desc: '量到幾段自動暫停並送 complete' },
+  { name: 'precision', type: 'number', def: '1', desc: '秒的小數位數（0–3）' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '時間文字大小' },
+  { name: 'label', type: 'string', def: "'碼表'", desc: '群組名稱（螢幕閱讀器）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（也不顯示刪除按鈕）' },
+  { name: '@lap', type: 'event (ms, n)', def: '—', desc: '記錄一段：時間與第幾段（從 1 起算）' },
+  { name: '@start / @pause / @reset', type: 'event — / (elapsed) / —', def: '—', desc: '開始、暫停（累計毫秒）、重設' },
+  { name: '@complete', type: 'event (laps)', def: '—', desc: '達到 maxLaps' },
 ]
 
 // ---- useClipboard ----
