@@ -33,6 +33,7 @@ export {
   ChptSwimlane,
   ChptLogViewer,
   ChptDiffViewer,
+  ChptTextDiff,
   ChptAuditTrail,
   ChptFishbone,
   ChptOrgChart,
@@ -218,6 +219,8 @@ export { advance as advancePlayback, adjacentEvent, niceStep as niceTimeStep } f
 export type { TimelineEvent } from './shared/timeScrubber'
 export { diffParams, flattenParams, buildDiffTree, countDiff, toleranceFor, DIFF_STATUSES } from './shared/paramDiff'
 export type { ParamValue, ParamObject, LeafValue, DiffStatus, DiffRow, DiffCounts, DiffTreeNode, ToleranceMap } from './shared/paramDiff'
+export { diffText, diffSequence, diffInline, diffStats, diffHunks, changeStarts, splitLines } from './shared/textDiff'
+export type { DiffOp, DiffOpType, TextDiffLine, TextDiffLineType, TextDiffPart, TextDiffOptions, TextDiffStats, TextDiffItem } from './shared/textDiff'
 export { parseLogLine, compileSearch as compileLogSearch, filterLogs, countLevels as countLogLevels, formatLogLine, formatLogTime, LOG_LEVELS } from './shared/logViewer'
 export type { LogEntry, LogLevel, LogMatcher } from './shared/logViewer'
 export { splitHighlight, countHighlight, matchesHighlight, normalizeKeywords as normalizeHighlightKeywords } from './shared/highlight'
@@ -258,6 +261,7 @@ export type {
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, AsyncStateSource,
   NumberRangeValue, TagListItem, PageHeaderBreadcrumb, ActiveFilterItem,
+  TextDiffMode,
   ShortcutHelpItem,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
