@@ -252,6 +252,27 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useSelection ============ -->
+    <section id="use-selection" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useSelection 範圍選取</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>自己畫的清單、卡片牆、看板要能多選時。點選、Ctrl（Mac ⌘）加選、Shift 範圍選取、全選與半選、停用的項目跳過、
+          資料重新載入後只保留還存在的選取 —— 這段每個清單都要重寫一次，而且很容易寫錯。畫面自己畫，這裡只管「選了哪些」。ChptTable 已經內建，不用另外接。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useSelection } from '@/components/library'</code>
+          —— 下面是檔案總管式（<code>clickBehavior: 'replace'</code>）：點一下只選這一筆，勾選框與 Ctrl 是加選，Shift 是範圍；鍵盤用 ↑ / ↓、Shift + ↑ / ↓、Space、Ctrl + A、Esc。
+        </p>
+        <SelectionDemo />
+        <ChptCodeBlock class="mt-6" :code="selectionSample" />
+        <ApiTable of="-" title="useSelection(items, options)" :rows="selectionOptions" />
+        <ApiTable of="-" title="回傳值" :rows="selectionReturn" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>預設 <code>clickBehavior: 'toggle'</code>（勾選清單）：點一下切換，Shift 範圍會套用起點的狀態（起點是勾的就整段勾、取消的就整段取消）。
+          伺服器分頁要跨頁保留時加 <code>keepMissing</code>，<code>selectedKeys</code> 會包含不在本頁的鍵。畫面上記得用 <code>aria-selected</code>（listbox）或勾選框讓螢幕閱讀器知道選取狀態。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSavedViews ============ -->
     <section id="chpt-saved-views" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1195,6 +1216,7 @@ import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 import { ChptSavedViews, useSavedViews } from '@/components/library'
 import { ChptShortcutHelp } from '@/components/library'
+import SelectionDemo from './_SelectionDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 // ---- ChptSplitButton ----
@@ -2885,5 +2907,41 @@ const tooltipProps = [
   { name: 'placement', type: "'top'|'bottom'|'left'|'right'", def: "'top'", desc: '位置（超出視窗時會夾回畫面內）' },
   { name: 'theme', type: "'dark'|'light'|'info'|'warning'|'error'", def: "'dark'", desc: '配色' },
   { name: 'showArrow / maxWidth / disabled', type: 'boolean / string / boolean', def: "true / 'max-w-xs' / false", desc: '箭頭、最大寬度 class、停用' },
+]
+
+// ---- useSelection ----
+const selectionSample = `const sel = useSelection(() => lots.value, {
+  key: 'id',
+  isSelectable: (lot) => !lot.hold,  // 品質保留的不能選
+})
+
+<li v-for="lot in lots" role="option" :aria-selected="sel.isSelected(lot)"
+    @click="sel.toggle(lot, $event)" @keydown="sel.handleKey($event, lot)">
+
+<!-- 全選：半選狀態用 someSelected -->
+<input type="checkbox" :checked="sel.allSelected.value" :indeterminate="sel.someSelected.value" @change="sel.toggleAll()" />
+
+<ChptBulkActionBar :count="sel.count.value" @clear="sel.clear()" ... />
+await api.ship(sel.selectedKeys.value)`
+const selectionOptions = [
+  { name: 'items', type: 'MaybeRefOrGetter<T[]>', def: '—', desc: '目前的項目（ref、getter 或陣列）；原地 push / splice 也會偵測' },
+  { name: 'key', type: 'keyof T | (item) => string | number', def: '項目本身', desc: '唯一鍵' },
+  { name: 'multiple', type: 'boolean', def: 'true', desc: 'false 時只能選一個' },
+  { name: 'clickBehavior', type: "'toggle' | 'replace'", def: "'toggle'", desc: 'toggle：點一下切換（勾選清單）；replace：點一下只選這一個，Ctrl / ⌘ 才加選（檔案總管）' },
+  { name: 'initial', type: '(string | number)[]', def: '[]', desc: '一開始選取的鍵' },
+  { name: 'isSelectable', type: '(item) => boolean', def: '—', desc: '不能選的項目（範圍、全選都會跳過）' },
+  { name: 'max', type: 'number', def: 'Infinity', desc: '最多選幾個' },
+  { name: 'keepMissing', type: 'boolean', def: 'false', desc: '資料變了仍保留已不存在的選取（伺服器分頁跨頁選取）' },
+  { name: 'onChange', type: '(keys) => void', def: '—', desc: '選取改變' },
+]
+const selectionReturn = [
+  { name: 'selectedKeys / selectedItems', type: 'ComputedRef', def: '—', desc: '依清單順序的鍵 / 項目（selectedItems 只含目前清單裡的）' },
+  { name: 'count / allSelected / someSelected', type: 'ComputedRef', def: '—', desc: '數量、全選、半選（全選框的 indeterminate）' },
+  { name: 'isSelected(itemOrKey)', type: 'boolean', def: '—', desc: '是否選取' },
+  { name: 'toggle(item, event?)', type: 'void', def: '—', desc: '點選；傳入 MouseEvent / KeyboardEvent 依 Shift、Ctrl、⌘ 處理加選與範圍' },
+  { name: 'select / deselect(items)', type: 'void', def: '—', desc: '加入 / 移除（單一或陣列）' },
+  { name: 'setSelected(keys) / selectAll() / clear() / toggleAll()', type: 'void', def: '—', desc: '直接設定、全選、清除、全選 ↔ 全部取消' },
+  { name: 'handleKey(event, item?)', type: 'boolean', def: '—', desc: 'Space 切換（Shift + Space 範圍）、Ctrl / ⌘ + A 全選、Esc 清除；有處理時回傳 true 並 preventDefault' },
+  { name: 'selected', type: 'ShallowRef<ReadonlySet>', def: '—', desc: '選取的鍵（唯讀，用上面的函式改）' },
 ]
 </script>
