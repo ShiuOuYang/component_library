@@ -134,6 +134,8 @@
 - **usePermission / ChptCan / v-can 權限控制**：登入後的版面呼叫一次 `providePermission({ permissions, roles, rolePermissions })`，
   底下用 `ChptCan`（沒權限不渲染，`#fallback` 顯示替代內容；`all` / `role` / `not`）、`v-can`（隱藏）、`v-can:disable`（停用）或 `usePermission().can()` 判斷；
   支援萬用字元（`order:*`、`*`）、角色展開、權限即時更新；路由守衛用 `createPermission()` 共用同一個 checker。沒有 provider 時一律沒有權限。
+- **useTitleBadge 分頁標題未讀數**：未讀數顯示在分頁標題前（「(3) 工單管理」，超過 `max` 顯示 99+），`favicon` 在網站圖示右上角畫紅點（可帶數字），
+  `attention` 讓背景分頁的標題和警示文字交替、切回分頁即停。路由或 ChptPageHeader 改標題時自動接上前綴，結束時還原標題與圖示。
 - **useBroadcast / useTabLeader 跨分頁同步**：`useBroadcast(name)` 在同名頻道的分頁之間傳訊息（一個分頁登出其他分頁跟著登出、資料改了通知其他分頁），
   用 BroadcastChannel，沒有時退回 localStorage 的 storage 事件；訊息附來源分頁 id 與時間，scope 結束時自動關閉。
   `useTabLeader(name)` 用 Web Locks 在同名分頁中選出一個負責的（警報聲只響一次、輪詢只跑一份），負責的分頁關閉或 `release()` 時自動交給下一個；

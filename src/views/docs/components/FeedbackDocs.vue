@@ -279,6 +279,31 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useTitleBadge ============ -->
+    <section id="use-title-badge" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useTitleBadge 分頁標題未讀數</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>系統開在背景分頁時，使用者看不到右上角的通知鈴。把未讀數傳進來，分頁標題變成「(3) 工單管理｜MES」、
+          網站圖示右上角畫上紅點；有緊急事件時，背景分頁的標題還可以和「⚠ 新警報」交替閃動。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>超過 <code>max</code>（預設 99）顯示「99+」；0 時拿掉前綴、還原圖示</li>
+          <li>路由或 <code>ChptPageHeader</code> 的 <code>document-title</code> 改了標題時，自動接上前綴（不會變成兩層）</li>
+          <li><code>attention</code> 只在「分頁在背景而且有未讀」時交替，切回分頁立刻停</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useTitleBadge } from '@/components/library'</code>
+          —— 在版面（App / Layout）呼叫一次就好。
+        </p>
+        <TitleBadgeDemo />
+        <ChptCodeBlock class="mt-6" :code="titleBadgeSample" />
+        <ApiTable of="-" title="useTitleBadge(count, options)" :rows="titleBadgeApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>整個應用只呼叫一次（在版面元件），多個地方同時呼叫會互相蓋掉。
+          圖示從別的網域載入時瀏覽器不讓 canvas 讀取，這時只換標題、不畫紅點。標題閃動只用在真的需要馬上處理的事（警報、呼叫），一般通知用數字就好。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptJobCenter / useBackgroundJobs ============ -->
     <section id="chpt-job-center" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -826,6 +851,7 @@ import ErrorBoundaryDemo from './_ErrorBoundaryDemo.vue'
 import EventSourceDemo from './_EventSourceDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import JobCenterDemo from './_JobCenterDemo.vue'
+import TitleBadgeDemo from './_TitleBadgeDemo.vue'
 import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
 
@@ -1641,5 +1667,25 @@ const errorBoundaryProps = [
 const errorBoundaryExpose = [
   { name: 'reset', type: '() => void', def: '—', desc: '清除錯誤並重新建立子元件' },
   { name: 'error', type: 'Ref<unknown>', def: '—', desc: '目前的錯誤（沒有時 null）' },
+]
+
+// ---- useTitleBadge ----
+const titleBadgeSample = `// App.vue / 版面元件
+import { useTitleBadge } from '@/components/library'
+
+const bell = useNotificationStore()
+useTitleBadge(() => bell.unread, {
+  favicon: true,                                         // 網站圖示畫紅點（{ showCount: true } 帶數字）
+  attention: () => (bell.hasAlarm ? '⚠ 設備警報' : ''),   // 背景分頁時標題交替
+})`
+const titleBadgeApi = [
+  { name: 'count', type: 'number | Ref | () => number', def: '—', desc: '未讀數；0 時不顯示' },
+  { name: 'max', type: 'number', def: '99', desc: '超過時顯示「99+」' },
+  { name: 'prefix', type: '(label, count) => string', def: '(label) ', desc: '標題前綴的寫法' },
+  { name: 'favicon', type: 'boolean | { color, showCount }', def: 'false', desc: "網站圖示右上角畫紅點；color 預設 '#dc2626'，showCount 在點上顯示數字（大於 9 顯示 9+）" },
+  { name: 'attention / attentionInterval', type: 'string | Ref | getter / number', def: "— / 1500", desc: '分頁在背景且有未讀時，標題和這段文字交替（ms）' },
+  { name: 'baseTitle / title', type: 'Ref<string>', def: '—', desc: '不含前綴的標題；目前套用的標題' },
+  { name: 'stop()', type: '() => void', def: '—', desc: '停止並還原標題與圖示（元件卸載時會自動呼叫）' },
+  { name: 'badgeLabel(count, max)', type: '函式', def: '—', desc: '數字 → 顯示文字（0 → 空字串、120 → 99+）' },
 ]
 </script>
