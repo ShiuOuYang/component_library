@@ -4,6 +4,8 @@
 export { default as ChptExcelEditor } from './ChptExcelEditor.vue'
 export { default as ChptExcelExporter } from './ChptExcelExporter.vue'
 export { default as ChptExcelUploader } from './ChptExcelUploader.vue'
+export { default as ChptImportWizard } from './ChptImportWizard.vue'
+export type { ImportContext, ImportSummary } from './ChptImportWizard.vue'
 
 // ===== 型別 =====
 export type {
