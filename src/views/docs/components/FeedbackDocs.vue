@@ -392,6 +392,28 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useWebSocket ============ -->
+    <section id="use-websocket" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useWebSocket 即時連線</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>設備狀態、警報推播、看板數字要「一有變化就更新」，不想每幾秒輪詢一次（輪詢用 usePolling）。
+          斷線自動重連（1、2、4… 秒，上限可設）；心跳等不到回應就當斷線換新連線 —— 網路默默斷掉時瀏覽器常要好幾分鐘才發現，畫面會一直停在舊資料。
+          斷網時暫停、恢復網路馬上連；斷線期間 <code>send</code> 的訊息先暫存，連上後補送。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useWebSocket } from '@/components/library'</code>
+          —— 下面是模擬的伺服器，按「模擬斷線」或打開「伺服器停機」看重連倒數。
+        </p>
+        <WebSocketDemo />
+        <ChptCodeBlock class="mt-6" :code="webSocketSample" />
+        <ApiTable of="-" title="參數 useWebSocket(url, options)" :rows="webSocketOptions" />
+        <ApiTable of="-" title="回傳值" :rows="webSocketReturns" />
+        <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>連線狀態要讓使用者看得到（不然看到舊數字會以為是最新的）。
+          狀態文字可以放在 <code>role="status"</code> 裡報讀「已斷線 / 已連線」；重連倒數每秒在變，不要放進報讀區。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSaveStatus / useAutosave ============ -->
     <section id="chpt-save-status" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -729,6 +751,7 @@ import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import WebSocketDemo from './_WebSocketDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
@@ -1391,5 +1414,42 @@ const tagListItemRows = [
   { name: 'color', type: 'ColorVariant', def: '跟著 color', desc: '顏色' },
   { name: 'outline', type: 'boolean', def: '跟著 isOutline', desc: '輪廓樣式' },
   { name: 'icon', type: 'string', def: '—', desc: '前置圖示' },
+]
+// ---- useWebSocket ----
+const webSocketSample = `const line = ref('SMT')
+const machines = reactive({})
+
+const ws = useWebSocket(() => \`wss://mes.example.com/lines/\${line.value}\`, {
+  json: true,                                   // 收到的文字自動 JSON.parse
+  heartbeat: { interval: 20_000, pongTimeout: 5_000 },
+  reconnect: { delay: 1_000, maxDelay: 30_000 },
+  onMessage: (msg) => { machines[msg.machine] = msg },
+})
+// line 改變時自動換連線；元件卸載時自動關閉
+
+ws.send({ type: 'ack', alarmId: 'A-1024' })     // 物件自動 stringify；斷線時先暫存
+// ws.status：connecting / open / reconnecting / paused / closed`
+const webSocketOptions = [
+  { name: 'url', type: 'MaybeRefOrGetter<string | URL | null>', def: '—', desc: '連線網址；改變時換連線，null 表示不連' },
+  { name: 'immediate', type: 'boolean', def: 'true', desc: '建立時馬上連線（false 時等 open()）' },
+  { name: 'protocols', type: 'string | string[]', def: '—', desc: '子協定' },
+  { name: 'reconnect', type: 'boolean | { retries, delay, maxDelay }', def: '{ ∞, 1000, 30000 }', desc: '斷線自動重連；延遲每次加倍到上限，連上後歸零；false 不重連' },
+  { name: 'heartbeat', type: 'boolean | { message, interval, pongTimeout, pong }', def: 'false', desc: "心跳：每 interval 送 message（預設 'ping'），pongTimeout 內沒收到任何訊息就換新連線；收到 pong 不算一般訊息" },
+  { name: 'json', type: 'boolean', def: 'false', desc: '收到的文字自動 JSON.parse（失敗時給原字串）' },
+  { name: 'pauseWhenOffline', type: 'boolean', def: 'true', desc: '斷網時暫停、恢復網路馬上連（不累計重試次數）' },
+  { name: 'closeWhenHidden', type: 'number', def: '0', desc: '分頁在背景超過幾毫秒就斷線，回前景再連；0 = 不斷' },
+  { name: 'buffer', type: 'boolean', def: 'true', desc: '斷線期間 send 的訊息暫存，連上後依序送出（最多 100 筆）' },
+  { name: 'WebSocket', type: 'class', def: '瀏覽器的 WebSocket', desc: '自訂實作（測試、模擬資料、包了認證的連線）' },
+  { name: 'onOpen / onMessage / onClose / onError', type: 'function', def: '—', desc: '事件；onMessage(data, event) 的 data 已依 json 解析' },
+]
+const webSocketReturns = [
+  { name: 'status', type: "Ref<'connecting' | 'open' | 'reconnecting' | 'paused' | 'closed'>", def: '—', desc: '連線狀態' },
+  { name: 'data', type: 'Ref<T | null>', def: '—', desc: '最後一則訊息' },
+  { name: 'error', type: 'Ref<Event | null>', def: '—', desc: '最後一次錯誤事件；連上後清空' },
+  { name: 'retries / nextRetryAt', type: 'Ref<number> / Ref<number | null>', def: '—', desc: '這一輪重連次數、下一次重連時間（顯示倒數用）' },
+  { name: 'pausedBy', type: "Ref<'offline' | 'hidden' | null>", def: '—', desc: '暫停原因' },
+  { name: 'ws', type: 'Ref<WebSocket | null>', def: '—', desc: '目前的 WebSocket' },
+  { name: 'send(data)', type: '(data) => boolean', def: '—', desc: '送出；物件會 JSON.stringify。已送出回傳 true，暫存回傳 false' },
+  { name: 'open() / close(code?, reason?) / reconnect()', type: '() => void', def: '—', desc: '連線、關閉（不再重連）、立刻重新連線' },
 ]
 </script>
