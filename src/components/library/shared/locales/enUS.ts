@@ -854,6 +854,7 @@ export const enUS: ChptLocale = {
   },
   avatarGroup: { label: 'Members', more: (n) => `${n} more`, rest: 'Other members' },
   tagList: { label: 'Tags', more: (n) => `${n} more`, rest: 'More tags' },
+  masterDetail: { list: 'List', detail: 'Details', back: 'Back to list', empty: 'Select an item to see its details', listEmpty: 'No data' },
   columnSettings: {
     button: 'Columns',
     title: 'Column settings',

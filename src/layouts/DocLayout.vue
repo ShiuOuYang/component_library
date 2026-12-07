@@ -564,6 +564,7 @@ const navSections = [
           { label: '步驟條', code: 'ChptSteps', id: 'chpt-steps' },
           { label: '分隔線', code: 'ChptDivider', id: 'chpt-divider' },
           { label: '儀表板格線', code: 'ChptDashboardGrid', id: 'chpt-dashboard-grid' },
+          { label: '清單＋明細', code: 'ChptMasterDetail', id: 'chpt-master-detail' },
           { label: '機台狀態牆（範例）', code: 'ChptEquipmentWall', id: 'chpt-equipment-wall' },
           { label: '廠區配置圖（範例）', code: 'ChptFloorPlan', id: 'chpt-floor-plan' },
           { label: '警報中心（範例）', code: 'ChptAlarmCenter', id: 'chpt-alarm-center' },
