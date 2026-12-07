@@ -105,6 +105,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
+import { copyToClipboard } from '../shared/useClipboard'
 import {
   ancestorPathKeys,
   containerKeys,
@@ -305,7 +306,7 @@ function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
 const valueText = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2) ?? String(v))
 async function copy(text: string, kind: 'value' | 'path' | 'all'): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text)
+    await copyToClipboard(text)
     announcement.value = t.value.jsonViewer.copied[kind]
   } catch {
     announcement.value = t.value.jsonViewer.copyFailed
