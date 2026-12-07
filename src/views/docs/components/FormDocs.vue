@@ -114,6 +114,70 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptFormFooter ============ -->
+    <section id="chpt-form-footer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFormFooter 表單操作列</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>欄位多、要捲動的表單（工單、配方、設備參數）。操作列黏在底部，捲到哪裡都按得到「儲存」，
+          左側提示「有未儲存的變更」。放在 ChptForm 裡時「儲存」是送出鈕，先跑表單驗證；Ctrl+S（Mac ⌘S）在輸入框裡也能儲存。
+          儲存中按鈕顯示「儲存中…」並擋重複送出（焦點留在按鈕上）；「捨棄變更」先確認，再回到上次儲存的內容。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFormFooter } from '@/components/library'</code>
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>試試看：</strong>改一個欄位，捲動下面的框，再按 Ctrl+S；把工單號清空後儲存會停在驗證錯誤。
+        </p>
+
+        <div v-scroll-region class="max-h-96 overflow-y-auto rounded-lg border border-stroke-light bg-surface-secondary" aria-label="工單設定表單">
+          <ChptForm :model="footerForm" :rules="footerRules" @submit="saveFooter">
+            <div class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6">
+              <ChptFormItem prop="wo" label="工單號">
+                <ChptInput v-model="footerForm.wo" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="line" label="產線">
+                <ChptSelect v-model="footerForm.line" :options="footerLines" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="qty" label="計畫數量">
+                <ChptInputNumber v-model="footerForm.qty" :min="1" :max="99999" unit="pcs" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="temp" label="迴焊爐溫（°C）">
+                <ChptInputNumber v-model="footerForm.temp" :min="180" :max="280" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="speed" label="輸送速度（cm/min）">
+                <ChptInputNumber v-model="footerForm.speed" :min="40" :max="150" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="operator" label="負責人">
+                <ChptInput v-model="footerForm.operator" full-width />
+              </ChptFormItem>
+              <ChptFormItem prop="note" label="備註" class="sm:col-span-2">
+                <ChptTextarea v-model="footerForm.note" :rows="4" :maxlength="200" show-count full-width />
+              </ChptFormItem>
+            </div>
+            <ChptFormFooter
+              :dirty="footerUnsaved.dirty.value"
+              :saving="footerSaving"
+              cancelable
+              @cancel="footerLog = '取消（示範：實際上這裡會回到列表）'"
+              @discard="discardFooter"
+            />
+          </ChptForm>
+        </div>
+        <p v-if="footerLog" class="mt-3 text-sm text-content-secondary" data-footer-log>{{ footerLog }}</p>
+
+        <ChptCodeBlock class="mt-6" :code="formFooterSample" />
+        <ApiTable of="ChptFormFooter" title="Props" :rows="formFooterProps" />
+        <ApiTable of="ChptFormFooter" title="Events" :rows="formFooterEvents" />
+        <ApiTable of="ChptFormFooter" title="Slots" :rows="formFooterSlots" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>在表單裡時「儲存」交給表單送出，請聽 ChptForm 的 <code>submit</code>（驗證通過才會觸發），不會再送出 <code>save</code>。
+          操作列不在 <code>&lt;form&gt;</code> 裡（例如放在 ChptAppShell 底部）時，用 <code>form</code> 指定表單的 id。
+          同一頁有多個操作列時，只讓目前編輯的那個保留 <code>hotkey</code>。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptFormList ============ -->
     <section id="chpt-form-list" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -898,6 +962,7 @@ import { useUnsavedChanges, ChptConfirmHost } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptFormList = lazyDemo(() => import('@/components/library/ui/ChptFormList.vue'))
+const ChptFormFooter = lazyDemo(() => import('@/components/library/ui/ChptFormFooter.vue'))
 const ChptStepForm = lazyDemo(() => import('@/components/library/ui/ChptStepForm.vue'))
 const ChptSchemaForm = lazyDemo(() => import('@/components/library/ui/ChptSchemaForm.vue'))
 const ChptSignaturePad = lazyDemo(() => import('@/components/library/ui/ChptSignaturePad.vue'))
@@ -966,6 +1031,79 @@ const unsavedReturns = [
   { name: 'markSaved()', type: '() => void', def: '—', desc: '以目前的值當新的基準（儲存成功後呼叫）' },
   { name: 'confirmLeave()', type: '() => Promise<boolean>', def: '—', desc: '沒變更直接 true；有變更時詢問，選離開才 true' },
   { name: 'bypass(fn)', type: '(fn) => Promise<T>', def: '—', desc: '執行 fn 期間不攔（刪除後導頁、儲存後跳頁）' },
+]
+
+// ---- ChptFormFooter ----
+const footerLines = [
+  { label: 'SMT-1', value: 'SMT-1' },
+  { label: 'SMT-2', value: 'SMT-2' },
+  { label: 'DIP-1', value: 'DIP-1' },
+]
+const footerForm = reactive({ wo: 'WO-2412-0031', line: 'SMT-1', qty: 1200, temp: 245, speed: 90, operator: '陳美玲', note: '' })
+let footerSaved = { ...footerForm }
+// 示範頁不攔換頁（上一節已示範），只用 dirty
+const footerUnsaved = useUnsavedChanges(() => footerForm, { router: false, beforeUnload: false })
+const footerRules = { wo: [{ required: true, message: '請輸入工單號' }], qty: [{ required: true, message: '請輸入計畫數量' }] }
+const footerSaving = ref(false)
+const footerLog = ref('')
+async function saveFooter() {
+  footerSaving.value = true
+  await new Promise((r) => setTimeout(r, 900))
+  footerSaving.value = false
+  footerSaved = { ...footerForm }
+  footerUnsaved.markSaved()
+  footerLog.value = `已儲存 ${footerForm.wo}`
+}
+function discardFooter() {
+  Object.assign(footerForm, footerSaved)
+  footerLog.value = '已回到上次儲存的內容'
+}
+const formFooterSample = `<ChptForm :model="form" :rules="rules" @submit="save">
+  …欄位…
+  <ChptFormFooter
+    :dirty="dirty"
+    :saving="saving"
+    cancelable
+    @cancel="router.back()"
+    @discard="Object.assign(form, saved)"
+  />
+</ChptForm>
+
+// dirty 可以來自 useUnsavedChanges（順便攔換頁）
+const { dirty, markSaved } = useUnsavedChanges(() => form)
+async function save() {
+  saving.value = true
+  try {
+    await api.save(form)
+    saved = { ...form }
+    markSaved()
+  } finally {
+    saving.value = false
+  }
+}`
+const formFooterProps = [
+  { name: 'dirty', type: 'boolean', def: 'false', desc: '有未儲存的變更：左側顯示提示、出現「捨棄變更」' },
+  { name: 'saving', type: 'boolean', def: 'false', desc: '儲存中：按鈕轉圈、顯示「儲存中…」，擋重複送出（aria-disabled，焦點不會掉）' },
+  { name: 'saveDisabled', type: 'boolean', def: 'false', desc: '不能儲存（按鈕仍可聚焦，按了不送出）' },
+  { name: 'cancelable', type: 'boolean', def: 'false', desc: '顯示「取消」' },
+  { name: 'discardable', type: 'boolean', def: 'true', desc: '有變更時顯示「捨棄變更」' },
+  { name: 'confirmDiscard', type: 'boolean', def: 'true', desc: '捨棄前確認（有 ChptConfirmHost 用對話框，否則 window.confirm）' },
+  { name: 'form', type: 'string', def: "''", desc: '要送出的表單 id（操作列不在 <form> 裡時）' },
+  { name: 'hotkey', type: 'string', def: "'mod+s'", desc: '儲存快捷鍵；空字串關閉' },
+  { name: 'sticky', type: 'boolean', def: 'true', desc: '黏在捲動容器底部' },
+  { name: 'saveText', type: 'string', def: '「儲存」', desc: '儲存鈕文字' },
+  { name: 'savingText', type: 'string', def: '「儲存中…」', desc: '儲存中的文字' },
+  { name: 'cancelText', type: 'string', def: '「取消」', desc: '取消鈕文字' },
+  { name: 'discardText', type: 'string', def: '「捨棄變更」', desc: '捨棄鈕文字' },
+]
+const formFooterEvents = [
+  { name: 'save', params: '()', desc: '按「儲存」或快捷鍵（不在表單裡時；在表單裡聽表單的 submit）' },
+  { name: 'cancel', params: '()', desc: '按「取消」' },
+  { name: 'discard', params: '()', desc: '確認捨棄變更（由你把資料還原）' },
+]
+const formFooterSlots = [
+  { name: 'status', params: '{ dirty, saving }', desc: '左側狀態（例如換成 ChptSaveStatus）' },
+  { name: 'default', params: '{ dirty, saving }', desc: '儲存鈕左邊的其他按鈕（例如「儲存並新增」）' },
 ]
 
 // ---- ChptSignaturePad ----

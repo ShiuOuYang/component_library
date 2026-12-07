@@ -69,6 +69,7 @@ export {
   ChptPasswordStrength,
   ChptAsyncState,
   ChptSaveStatus,
+  ChptFormFooter,
   ChptIdleTimeout,
   ChptNotificationBell,
   ChptBulkActionBar,
