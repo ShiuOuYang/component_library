@@ -866,6 +866,23 @@ export interface ChptLocale {
     newOne: (title: string) => string
     newMany: (n: number) => string
   }
+  /** 背景作業中心 */
+  jobCenter: {
+    title: string
+    /** 觸發按鈕的名稱（含進行中數量） */
+    trigger: (active: number) => string
+    clearFinished: string
+    empty: string
+    status: { queued: string; running: string; success: string; error: string; cancelled: string }
+    /** 「處理中 45%」 */
+    percent: (status: string, value: number) => string
+    progress: (title: string) => string
+    cancel: (title: string) => string
+    retry: (title: string) => string
+    dismiss: (title: string) => string
+    done: (title: string) => string
+    failed: (title: string) => string
+  }
   /** 密碼強度 */
   passwordStrength: {
     title: string
@@ -3011,6 +3028,20 @@ export const zhTW: ChptLocale = {
     emptyUnread: '沒有未讀通知',
     newOne: (title) => `新通知：${title}`,
     newMany: (n) => `${n} 則新通知`,
+  },
+  jobCenter: {
+    title: '背景作業',
+    trigger: (n) => (n ? `背景作業，${n} 個進行中` : '背景作業'),
+    clearFinished: '清除已完成',
+    empty: '目前沒有背景作業',
+    status: { queued: '排隊中', running: '處理中', success: '完成', error: '失敗', cancelled: '已取消' },
+    percent: (status, v) => `${status} ${v}%`,
+    progress: (title) => `${title}的進度`,
+    cancel: (title) => `取消：${title}`,
+    retry: (title) => `重試：${title}`,
+    dismiss: (title) => `移除：${title}`,
+    done: (title) => `已完成：${title}`,
+    failed: (title) => `失敗：${title}`,
   },
   passwordStrength: {
     title: '密碼強度',
