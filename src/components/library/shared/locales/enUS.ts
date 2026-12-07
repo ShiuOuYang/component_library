@@ -217,6 +217,7 @@ export const enUS: ChptLocale = {
     count: (n, max) => (max ? `${n} of ${max} characters` : `${n} characters`),
   },
   inputNumber: { decrease: 'Decrease', increase: 'Increase' },
+  unitInput: { unit: (label) => (label ? `${label} unit` : 'Unit'), base: (text) => `= ${text}` },
   breadcrumbNav: { label: 'Breadcrumb' },
   fishbone: {
     label: 'Fishbone diagram',

@@ -16,6 +16,7 @@ export {
   ChptTabNavigation, ChptTabs, ChptTag, ChptTextarea, ChptToast, ChptTooltip,
   // 2026-09 新增
   ChptDescriptions, ChptDropdown, ChptInputNumber, ChptResult, ChptSegmented,
+  ChptUnitInput,
   ChptSlider, ChptStatistic, ChptTimeline,
   ChptForm, ChptFormItem, ChptUpload, ChptTree,
   ChptFileList,
@@ -136,6 +137,8 @@ export type { UseEventSourceOptions, UseEventSourceReturn, EventSourceStatus, Ev
 export { numberInRange } from './shared/numberRange'
 export { parseDuration, formatDuration, roundDuration, DURATION_SECONDS } from './shared/duration'
 export type { DurationUnit, ParseDurationOptions, FormatDurationOptions } from './shared/duration'
+export { UNIT_PRESETS, convertUnit, toBaseUnit, fromBaseUnit, baseUnitOf } from './shared/units'
+export type { UnitDef, UnitPresetName } from './shared/units'
 export { useAsync, isEmptyData } from './shared/useAsync'
 export type { UseAsyncOptions, UseAsyncReturn, AsyncStatus } from './shared/useAsync'
 export { parseKeyValueText, toKeyValueObject, fromKeyValueObject, duplicateKeyIndexes } from './shared/keyValue'

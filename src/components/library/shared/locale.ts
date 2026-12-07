@@ -247,6 +247,12 @@ export interface ChptLocale {
     count: (n: number, max?: number) => string
   }
   inputNumber: { decrease: string; increase: string }
+  unitInput: {
+    /** 單位選單的名稱；label 是欄位標籤（可能是空字串） */
+    unit: (label: string) => string
+    /** 換算成基準單位的說明 */
+    base: (text: string) => string
+  }
   breadcrumbNav: { label: string }
   fishbone: {
     label: string
@@ -2425,6 +2431,7 @@ export const zhTW: ChptLocale = {
     count: (n, max) => (max ? `已輸入 ${n} 字，上限 ${max} 字` : `已輸入 ${n} 字`),
   },
   inputNumber: { decrease: '減少', increase: '增加' },
+  unitInput: { unit: (label) => (label ? `${label} 單位` : '單位'), base: (text) => `= ${text}` },
   breadcrumbNav: { label: '麵包屑導覽' },
   fishbone: {
     label: '魚骨圖',
