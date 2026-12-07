@@ -761,6 +761,16 @@ export const enUS: ChptLocale = {
   },
   toolbar: { label: 'Toolbar', more: 'More' },
   pageHeader: { back: 'Back', actions: 'Page actions' },
+  activeFilters: {
+    label: 'Filters',
+    remove: (f) => `Remove filter: ${f}`,
+    removed: (f) => `Removed filter: ${f}`,
+    cleared: 'All filters cleared',
+    clearAll: 'Clear all',
+    more: (n) => `${n} more`,
+    less: 'Show less',
+    separator: ': ',
+  },
   exportMenu: {
     button: 'Export',
     title: 'Export data',

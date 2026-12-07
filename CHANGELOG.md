@@ -84,6 +84,9 @@
   有變更時關閉 / 重新整理分頁跳瀏覽器提醒（beforeunload）；換頁時用 useConfirm 問「離開 / 留下」（焦點在留下），
   沒掛 ChptConfirmHost 時退回 `window.confirm`；同路徑只改 query / hash 不攔、多個表單同時有變更只問一次。
   提供 `markSaved()`、`confirmLeave()`（關抽屜、切頁籤用）與 `bypass(fn)`（刪除後導頁不再詢問）。沒有變更時不掛任何監聽。
+- **ChptActiveFilters 已套用的篩選**：清單上方一排「產線：SMT-1 ✕」，條件藏在下拉選單、進階篩選或網址裡時一眼看得出來。
+  每個條件是一顆按鈕（名稱「移除篩選：產線 SMT-1」），`removable: false` 的條件只顯示；可移除的條件有 `clearMin` 個以上時顯示「清除全部」，`max` 之外收成「還有 N 個」。
+  移除後焦點移到下一個條件（沒有就上一個、再沒有就「清除全部」），全部清掉時移到 `return-focus`（例如搜尋框），並禮貌報讀「已移除篩選」。支援 `v-model:items`。
 - **ChptFileList 附件清單 / fileKind**：工單、客訴、簽核單下方已上傳的附件。依副檔名顯示類型圖示（圖片顯示縮圖）、大小、上傳者與相對時間；
   圖片按「預覽」開 ChptImageViewer 左右切換，PDF 在新分頁開啟，其他類型下載（帶原檔名）。刪除先在同一列確認再送出 `remove`，
   移除後焦點移到清單並報讀；`layout="grid"` 卡片排列；`javascript:` 這類網址不會變成連結。另匯出 `fileKind`、`fileExtension`、`isSafeFileUrl`。

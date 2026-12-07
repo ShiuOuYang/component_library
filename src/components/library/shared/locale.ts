@@ -770,6 +770,18 @@ export interface ChptLocale {
   toolbar: { label: string; more: string }
   /** 頁首：返回鈕、操作列名稱 */
   pageHeader: { back: string; actions: string }
+  /** 已套用的篩選：群組名稱、移除鈕名稱、報讀、清除全部、展開 / 收合 */
+  activeFilters: {
+    label: string
+    remove: (filter: string) => string
+    removed: (filter: string) => string
+    cleared: string
+    clearAll: string
+    more: (count: number) => string
+    less: string
+    /** 欄位名稱與值之間的分隔（產線：SMT-1） */
+    separator: string
+  }
   exportMenu: {
     button: string
     title: string
@@ -2824,6 +2836,16 @@ export const zhTW: ChptLocale = {
   },
   toolbar: { label: '工具列', more: '更多' },
   pageHeader: { back: '返回', actions: '頁面操作' },
+  activeFilters: {
+    label: '篩選',
+    remove: (f) => `移除篩選：${f}`,
+    removed: (f) => `已移除篩選：${f}`,
+    cleared: '已清除全部篩選',
+    clearAll: '清除全部',
+    more: (n) => `還有 ${n} 個`,
+    less: '收合',
+    separator: '：',
+  },
   exportMenu: {
     button: '匯出',
     title: '匯出資料',
