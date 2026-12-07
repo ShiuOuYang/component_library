@@ -487,6 +487,7 @@ const navSections = [
           { label: '已存檢視', code: 'ChptSavedViews', id: 'chpt-saved-views' },
           { label: '匯出選單', code: 'ChptExportMenu', id: 'chpt-export-menu' },
           { label: '快捷鍵', code: 'ChptKbd', id: 'chpt-kbd' },
+          { label: '快捷鍵說明', code: 'ChptShortcutHelp', id: 'chpt-shortcut-help' },
           { label: '進度條', code: 'ChptProgress', id: 'chpt-progress' },
           { label: '提示條', code: 'ChptAlert', id: 'chpt-alert' },
           { label: '頭像', code: 'ChptAvatar', id: 'chpt-avatar' },

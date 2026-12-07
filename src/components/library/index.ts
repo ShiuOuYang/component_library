@@ -57,6 +57,7 @@ export {
   ChptMasterDetail,
   ChptPrintArea,
   ChptKbd,
+  ChptShortcutHelp,
   ChptHighlight,
   ChptRelativeTime,
   ChptAvatarGroup,
@@ -249,6 +250,7 @@ export type {
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
   ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, AsyncStateSource,
   NumberRangeValue, TagListItem, PageHeaderBreadcrumb, ActiveFilterItem,
+  ShortcutHelpItem,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
