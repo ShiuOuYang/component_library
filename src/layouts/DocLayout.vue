@@ -441,6 +441,7 @@ const navSections = [
           { label: '批號追溯圖（範例）', code: 'ChptLotTrace', id: 'chpt-lot-trace' },
           { label: '序號區間管理（範例）', code: 'ChptSerialRange', id: 'chpt-serial-range' },
           { label: '參數比對', code: 'ChptDiffViewer', id: 'chpt-diff-viewer' },
+          { label: '文字比對', code: 'ChptTextDiff', id: 'chpt-text-diff' },
           { label: '變更紀錄', code: 'ChptAuditTrail', id: 'chpt-audit-trail' }, { label: '配方參數編輯（範例）', code: 'ChptRecipeEditor', id: 'chpt-recipe-editor' },
           { label: '樞紐分析表', code: 'ChptPivotTable', id: 'chpt-pivot-table' },
           { label: '組織圖', code: 'ChptOrgChart', id: 'chpt-org-chart' },

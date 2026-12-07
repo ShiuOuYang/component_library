@@ -519,6 +519,27 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptTextDiff ============ -->
+    <section id="chpt-text-diff" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTextDiff 文字比對</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>作業指導書、規格書、設定檔、Email 範本改版前後的比對（參數表請用上面的 ChptDiffViewer）。
+          逐行比對，<strong>修改的行再逐字標出改了哪裡</strong>（中文以字為單位、英數字以單字為單位）；並排 / 合併兩種檢視，寬度不足時自動用合併。
+          只顯示變更與前後幾行，其餘摺疊；工具列可跳到上一處 / 下一處變更、切換忽略空白。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTextDiff } from '@/components/library'</code>
+        </p>
+        <ChptTextDiff :left="sopV3" :right="sopV4" left-title="SOP-SMT-012 V3（2024-03）" right-title="SOP-SMT-012 V4（2024-05）" :context="2" :max-height="480" />
+        <ChptCodeBlock class="mt-6" :code="textDiffSample" />
+        <ApiTable of="ChptTextDiff" title="Props" :rows="textDiffProps" />
+        <ApiTable of="ChptTextDiff" title="方法（ref）" :rows="textDiffMethods" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>差異非常大（超過約 2000 處）時不再細算，直接顯示整段刪除與新增，避免卡住畫面。
+          純函式 <code>diffText(left, right, options)</code> 也可以單獨使用，例如在送出審核前先算出改了幾行。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptAuditTrail ============ -->
     <section id="chpt-audit-trail" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -845,6 +866,7 @@ const ChptRelativeTime = lazyDemo(() => import('@/components/library/ui/ChptRela
 const ChptHighlight = lazyDemo(() => import('@/components/library/ui/ChptHighlight.vue'))
 const ChptQRCode = lazyDemo(() => import('@/components/library/ui/ChptQRCode.vue'))
 const ChptDiffViewer = lazyDemo(() => import('@/components/library/ui/ChptDiffViewer.vue'))
+const ChptTextDiff = lazyDemo(() => import('@/components/library/ui/ChptTextDiff.vue'))
 const ChptAuditTrail = lazyDemo(() => import('@/components/library/ui/ChptAuditTrail.vue'))
 const ChptPivotTable = lazyDemo(() => import('@/components/library/ui/ChptPivotTable.vue'))
 const ChptOrgChart = lazyDemo(() => import('@/components/library/ui/ChptOrgChart.vue'))
@@ -1514,6 +1536,94 @@ const auditMethods = [
   { name: 'snapshot(id)', type: '(id: string | null) => Record<string, unknown>', desc: '某一筆之後的完整欄位值（null：初始狀態）' },
   { name: 'compareWith(a, b)', type: '(a: string, b: string) => void', desc: '設定要比較的兩筆紀錄' },
   { name: 'exportCsv(filename?)', type: '(filename?: string) => void', desc: '匯出目前篩選後的紀錄（每個欄位變更一列）' },
+]
+
+// ---- ChptTextDiff ----
+const sopV3 = `SOP-SMT-012 錫膏印刷作業
+1. 目的：確保錫膏印刷品質穩定。
+2. 適用範圍：SMT-1、SMT-2 線。
+3. 作業前準備
+3.1 錫膏自冷藏取出，回溫 4 小時以上。
+3.2 錫膏攪拌 3 分鐘。
+3.3 確認鋼板編號與工單一致。
+4. 印刷參數
+4.1 印刷速度 40 mm/s。
+4.2 刮刀壓力 6 kg。
+4.3 脫模速度 0.5 mm/s。
+5. 品質檢查
+5.1 每 2 小時目檢一次印刷狀況。
+5.2 發現少錫、連錫立即停線通知工程師。
+6. 清潔
+6.1 每印刷 10 片擦拭鋼板一次。
+6.2 下班前以酒精清潔鋼板。
+7. 記錄
+7.1 填寫印刷作業記錄表。
+8. 附件
+8.1 印刷作業記錄表（QR-SMT-012-01）。
+9. 異常處理
+9.1 鋼板堵孔：停機清潔後首片確認。
+9.2 錫膏過期：隔離並通知物料單位。
+9.3 刮刀磨損：更換後記錄於設備履歷。
+10. 相關文件
+10.1 SMT 製程管制計畫。
+10.2 錫膏管理辦法。
+10.3 鋼板管理辦法。`
+const sopV4 = `SOP-SMT-012 錫膏印刷作業
+1. 目的：確保錫膏印刷品質穩定。
+2. 適用範圍：SMT-1、SMT-2、SMT-3 線。
+3. 作業前準備
+3.1 錫膏自冷藏取出，回溫 4 小時以上。
+3.2 錫膏攪拌 3 分鐘。
+3.3 確認鋼板編號與工單一致。
+4. 印刷參數
+4.1 印刷速度 45 mm/s。
+4.2 刮刀壓力 6 kg。
+4.3 脫模速度 0.5 mm/s。
+5. 品質檢查
+5.1 每片經 SPI 檢查錫膏厚度，結果上傳 MES。
+5.2 發現少錫、連錫立即停線通知工程師。
+6. 清潔
+6.1 每印刷 8 片擦拭鋼板一次。
+6.2 下班前以酒精清潔鋼板。
+7. 記錄
+7.1 填寫印刷作業記錄表。
+8. 附件
+8.1 印刷作業記錄表（QR-SMT-012-01）。
+8.2 SPI 判定標準（QR-SMT-012-02）。
+9. 異常處理
+9.1 鋼板堵孔：停機清潔後首片確認。
+9.2 錫膏過期：隔離並通知物料與品保單位。
+9.3 刮刀磨損：更換後記錄於設備履歷。
+10. 相關文件
+10.1 SMT 製程管制計畫。
+10.2 錫膏管理辦法。
+10.3 鋼板管理辦法。`
+const textDiffSample = `<ChptTextDiff
+  :left="previous.content"
+  :right="current.content"
+  :left-title="\`V\${previous.version}\`"
+  :right-title="\`V\${current.version}\`"
+  :max-height="480"
+/>
+
+// 只要數字：送審前算出改了幾行
+import { diffText, diffStats } from '@/components/library'
+const { added, removed, changed } = diffStats(diffText(oldText, newText, { ignoreWhitespace: true }))`
+const textDiffProps = [
+  { name: 'left / right', type: 'string', def: '—', desc: '修改前 / 修改後的文字' },
+  { name: 'leftTitle / rightTitle', type: 'string', def: "'修改前' / '修改後'", desc: '兩邊的標題（例如版本號）' },
+  { name: 'mode', type: "'auto' | 'split' | 'unified'", def: "'auto'", desc: '並排 / 合併；auto 在寬度 640px 以上並排。工具列可再切換' },
+  { name: 'context', type: 'number', def: '3', desc: '變更前後保留幾行，其餘摺疊；-1 不摺疊' },
+  { name: 'ignoreWhitespace', type: 'boolean', def: 'false', desc: '預設忽略空白（行首尾、空白多寡）；工具列可切換' },
+  { name: 'ignoreCase', type: 'boolean', def: 'false', desc: '忽略英文大小寫' },
+  { name: 'wrap', type: 'boolean', def: 'true', desc: '長行自動換行；false 時水平捲動' },
+  { name: 'maxHeight', type: 'number | string', def: '—', desc: '內容區最大高度，超過時捲動' },
+  { name: 'toolbar', type: 'boolean', def: 'true', desc: '顯示工具列' },
+  { name: 'label', type: 'string', def: "'文字比對'", desc: '整個區塊的無障礙名稱' },
+]
+const textDiffMethods = [
+  { name: 'next()', params: '—', desc: '跳到下一處變更（焦點移到該列）' },
+  { name: 'prev()', params: '—', desc: '跳到上一處變更' },
 ]
 
 // ---- ChptDiffViewer ----

@@ -63,6 +63,9 @@
   用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
   `persistKey` 記在瀏覽器；欄位定義增減時 `normalizeColumnSettings` 自動補齊（新欄插在預設順序的前一欄後面）。
   鎖定欄一定顯示、不能拖；至少留 `minVisible` 欄。可用按鈕彈出（與 ChptTable 工具列同高）或 `inline` 直接顯示。
+- **ChptTextDiff 文字比對**：作業指導書、規格書、設定檔改版前後比對。逐行比對（Myers 演算法），修改的行再逐字標出改了哪裡（中文逐字、英數字逐單字，差太多時整行標示）；
+  並排 / 合併檢視（`mode="auto"` 窄時自動合併）、只顯示變更與前後 `context` 行、上一處 / 下一處變更、忽略空白；`<del>` / `<ins>` 加上螢幕閱讀器狀態文字。
+  `diffText` / `diffStats` / `diffSequence` 也可單獨使用。
 - **useWebSocket 即時連線**：設備狀態、警報推播用。斷線自動重連（1、2、4… 秒，`reconnect` 設次數與上限，連上後歸零；`close()` 不重連），
   心跳 `heartbeat` 等不到回應就換新連線（不等瀏覽器很慢的關閉握手）；斷網時暫停、恢復網路馬上連，`closeWhenHidden` 讓背景分頁先斷線。
   `json` 自動解析，斷線期間 `send` 的訊息暫存後補送，物件自動 stringify；url 可以是 ref（改變時換連線），卸載時自動關閉。

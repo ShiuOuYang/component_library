@@ -590,6 +590,23 @@ export interface ChptLocale {
     noDiff: string
     noMatch: string
   }
+  textDiff: {
+    label: string
+    left: string
+    right: string
+    modeLabel: string
+    mode: Record<'split' | 'unified', string>
+    ignoreWhitespace: string
+    prev: string
+    next: string
+    position: (index: number, total: number) => string
+    stats: (added: number, removed: number, changed: number) => string
+    expand: (lines: number) => string
+    same: string
+    /** 只給螢幕閱讀器的行狀態前綴（含分隔符號） */
+    status: Record<'added' | 'removed' | 'changed', string>
+    lineNo: string
+  }
   imageCompare: {
     label: string
     before: string
@@ -2725,6 +2742,22 @@ export const zhTW: ChptLocale = {
     empty: '沒有參數',
     noDiff: '兩邊完全相同',
     noMatch: '沒有符合條件的參數',
+  },
+  textDiff: {
+    label: '文字比對',
+    left: '修改前',
+    right: '修改後',
+    modeLabel: '檢視方式',
+    mode: { split: '並排', unified: '合併' },
+    ignoreWhitespace: '忽略空白',
+    prev: '上一處變更',
+    next: '下一處變更',
+    position: (i, n) => `第 ${i} / ${n} 處變更`,
+    stats: (a, r, c) => `新增 ${a} 行、刪除 ${r} 行、修改 ${c} 行`,
+    expand: (n) => `顯示 ${n} 行未變更的內容`,
+    same: '兩邊內容相同',
+    status: { added: '新增：', removed: '刪除：', changed: '修改：' },
+    lineNo: '行號',
   },
   imageCompare: {
     label: '影像比對',
