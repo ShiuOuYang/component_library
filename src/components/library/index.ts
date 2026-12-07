@@ -100,7 +100,7 @@ export { GerberViewer, PcbLayout } from './viewer/index.js'
 
 // ===== excel =====
 export {
-  ChptExcelEditor, ChptExcelExporter, ChptExcelUploader,
+  ChptExcelEditor, ChptExcelExporter, ChptExcelUploader, ChptImportWizard,
 } from './excel/index.js'
 
 // 區塊載入遮罩：元件與指令
@@ -127,6 +127,8 @@ export { useInfiniteScroll } from './shared/useInfiniteScroll'
 export type { UseInfiniteScrollOptions, UseInfiniteScrollReturn, InfinitePage } from './shared/useInfiniteScroll'
 export { useWebSocket } from './shared/useWebSocket'
 export type { UseWebSocketOptions, UseWebSocketReturn, WebSocketStatus, WebSocketPauseReason, WebSocketReconnectOptions, WebSocketHeartbeatOptions, WebSocketData } from './shared/useWebSocket'
+export { useEventSource } from './shared/useEventSource'
+export type { UseEventSourceOptions, UseEventSourceReturn, EventSourceStatus, EventSourcePauseReason, EventSourceReconnectOptions, EventSourceLike } from './shared/useEventSource'
 export { numberInRange } from './shared/numberRange'
 export { useAsync, isEmptyData } from './shared/useAsync'
 export type { UseAsyncOptions, UseAsyncReturn, AsyncStatus } from './shared/useAsync'
@@ -136,6 +138,8 @@ export { useOnline } from './shared/useOnline'
 export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
 export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
+export { parseCsv, detectDelimiter, decodeText, toImportTable, autoMapColumns, validateImport, normalizeDate, cellText } from './shared/importWizard'
+export type { ImportField, ImportFieldType, ImportMapping, ImportRowResult, ImportTable, ImportTableRow, ImportMessages } from './shared/importWizard'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { useUrlState, useUrlParam, urlField } from './shared/useUrlState'
 export type { UrlField, UrlStateValues, UseUrlStateOptions, UseUrlStateReturn } from './shared/useUrlState'
@@ -297,4 +301,5 @@ export type {
 } from './viewer/index.js'
 export type {
   ExcelExporterColumn, ExcelExporterCellStyle, ExcelExporterSize, ExcelExporterVariant,
+  ImportContext, ImportSummary,
 } from './excel/index.js'

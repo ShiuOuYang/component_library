@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptImportWizard 匯入精靈**：CSV / Excel 批次匯入的四個步驟：上傳（拖放或選檔，可下載範本）→ 對應欄位（依 key / label / `aliases` 自動對應，必填沒對應不能下一步，Excel 可切換工作表）
+  → 檢查（`type` 轉型、`required`、`options`、`unique`、`validate`，錯誤標在儲存格上、列號和原始檔案對得上，可只看有問題的、下載錯誤清單、略過有問題的列）→ 完成。
+  `submit` 回傳 Promise 時等它完成，丟出錯誤會顯示並可重試。CSV 自動判斷 UTF-8 / Big5 與 , ; Tab；解析邏輯（`parseCsv`、`autoMapColumns`、`validateImport`…）也可單獨使用。
 - **ChptColumnSettings 欄位設定 / applyColumnSettings**：勾選要顯示的欄位、拖曳把手或鍵盤（空白鍵拿起、方向鍵移動）
   調整順序、`pinnable` 時每欄可固定在左 / 右側，「重設」回到預設並報讀。設定只記 key（`{ order, hidden, fixed }`），
   用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
@@ -67,6 +70,10 @@
   心跳 `heartbeat` 等不到回應就換新連線（不等瀏覽器很慢的關閉握手）；斷網時暫停、恢復網路馬上連，`closeWhenHidden` 讓背景分頁先斷線。
   `json` 自動解析，斷線期間 `send` 的訊息暫存後補送，物件自動 stringify；url 可以是 ref（改變時換連線），卸載時自動關閉。
   回傳 `status` / `retries` / `nextRetryAt` / `pausedBy` 方便顯示連線狀態與重連倒數；可注入自訂 `WebSocket` 類別做測試或模擬。
+- **useEventSource 伺服器推播（SSE）**：長時間作業進度、報表產生、通知這類「伺服器單向推」的情境，比 WebSocket 簡單（一般 HTTP、沿用 Cookie 認證）。
+  錯誤時不交給瀏覽器重連，改用自己的退避重連（1、2、4… 秒，伺服器回錯誤狀態碼時瀏覽器會直接放棄，這裡會繼續試）；
+  `lastEventIdParam` 讓重連時把最後的事件 id 放進網址，伺服器可以接著送。`events` 或 `on(name, handler)` 聽具名事件，重連後自動重新掛上；
+  `json` 自動解析；斷網暫停、恢復馬上連；url 可以是 ref（換網址時清掉事件 id）；卸載時自動關閉；可注入自訂 `EventSource` 類別。
 - **ChptSavedViews 已存檢視 / useSavedViews**：把目前的篩選 / 排序 / 欄位設定存成有名字的檢視，一鍵套用（`apply` 事件交給父層套回）。
   狀態與檢視不同時顯示「已修改」並可儲存覆寫或還原；另存新檢視、重新命名（檢查空白與重名）、刪除、設為預設（載入時自動套用）。
   `builtin` 檢視不能改名、刪除、覆寫。操作結果禮貌報讀，刪除後焦點移到下一列。

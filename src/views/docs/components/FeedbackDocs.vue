@@ -414,6 +414,27 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useEventSource ============ -->
+    <section id="use-event-source" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useEventSource 伺服器推播</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>報表產生、批次匯入、AI 逐字輸出這類「伺服器一直推、瀏覽器不用回話」的情境（要雙向傳訊息用 useWebSocket）。
+          走一般 HTTP，沿用既有的 Cookie 認證與反向代理。斷線自動退避重連，並把最後收到的事件 id 帶回伺服器，進度從斷掉的地方接著送。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useEventSource } from '@/components/library'</code>
+          —— 下面是模擬的伺服器，產生到一半按「模擬斷線」，重連後進度會接著跑。
+        </p>
+        <EventSourceDemo />
+        <ChptCodeBlock class="mt-6" :code="eventSourceSample" />
+        <ApiTable of="-" title="參數 useEventSource(url, options)" :rows="eventSourceOptions" />
+        <ApiTable of="-" title="回傳值" :rows="eventSourceReturns" />
+        <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>進度條要有名稱（<code>aria-label</code>）；
+          連線狀態放在 <code>role="status"</code> 報讀，進度百分比不要每次變動都報讀，完成或失敗時再報讀一次就好。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSaveStatus / useAutosave ============ -->
     <section id="chpt-save-status" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -752,6 +773,7 @@ import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import WebSocketDemo from './_WebSocketDemo.vue'
+import EventSourceDemo from './_EventSourceDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
@@ -1451,5 +1473,44 @@ const webSocketReturns = [
   { name: 'ws', type: 'Ref<WebSocket | null>', def: '—', desc: '目前的 WebSocket' },
   { name: 'send(data)', type: '(data) => boolean', def: '—', desc: '送出；物件會 JSON.stringify。已送出回傳 true，暫存回傳 false' },
   { name: 'open() / close(code?, reason?) / reconnect()', type: '() => void', def: '—', desc: '連線、關閉（不再重連）、立刻重新連線' },
+]
+// ---- useEventSource ----
+const eventSourceSample = `const jobId = ref('R-1201')
+const percent = ref(0)
+
+const sse = useEventSource(() => \`/api/reports/\${jobId.value}/events\`, {
+  json: true,
+  events: ['progress', 'done'],          // 伺服器送的 event: progress / event: done
+  lastEventIdParam: 'lastEventId',       // 重連時 ?lastEventId=最後的 id，伺服器從那裡接著送
+  onEvent: (name, data) => {
+    if (name === 'progress') percent.value = data.percent
+    if (name === 'done') sse.close()     // 完成就關掉，不然伺服器結束連線時會重連
+  },
+})
+
+// 也可以之後再聽：回傳取消函式
+const off = sse.on('warning', (data) => toast.warning(data.message))
+// sse.status：connecting / open / reconnecting / paused / closed`
+const eventSourceOptions = [
+  { name: 'url', type: 'MaybeRefOrGetter<string | URL | null>', def: '—', desc: '連線網址；改變時換連線並清掉事件 id，null 表示不連' },
+  { name: 'immediate', type: 'boolean', def: 'true', desc: '建立時馬上連線（false 時等 open()）' },
+  { name: 'withCredentials', type: 'boolean', def: 'false', desc: '跨網域時帶 Cookie' },
+  { name: 'events', type: 'string[]', def: '[]', desc: '要聽的具名事件；沒有名字的 message 一定會聽' },
+  { name: 'json', type: 'boolean', def: 'false', desc: 'data 自動 JSON.parse（失敗時給原字串）' },
+  { name: 'reconnect', type: 'boolean | { retries, delay, maxDelay }', def: '{ ∞, 1000, 30000 }', desc: '錯誤時自動重連；延遲每次加倍到上限，連上後歸零；false 不重連' },
+  { name: 'lastEventIdParam', type: 'string', def: '—', desc: '重連時把最後收到的事件 id 放在這個網址參數' },
+  { name: 'pauseWhenOffline', type: 'boolean', def: 'true', desc: '斷網時暫停、恢復網路馬上連（不累計重試次數）' },
+  { name: 'closeWhenHidden', type: 'number', def: '0', desc: '分頁在背景超過幾毫秒就斷線，回前景再連；0 = 不斷' },
+  { name: 'EventSource', type: 'class', def: '瀏覽器的 EventSource', desc: '自訂實作（測試、模擬資料、可帶認證標頭的實作）' },
+  { name: 'onOpen / onMessage / onEvent / onError', type: 'function', def: '—', desc: 'onMessage(data, event) 只收沒有名字的 message；onEvent(name, data, event) 收全部' },
+]
+const eventSourceReturns = [
+  { name: 'status', type: "Ref<'connecting' | 'open' | 'reconnecting' | 'paused' | 'closed'>", def: '—', desc: '連線狀態' },
+  { name: 'data / event / lastEventId', type: 'Ref<T | null> / Ref<string | null> / Ref<string>', def: '—', desc: '最後一筆資料、它的事件名稱與 id' },
+  { name: 'error', type: 'Ref<Event | null>', def: '—', desc: '最後一次錯誤事件；連上後清空' },
+  { name: 'retries / nextRetryAt', type: 'Ref<number> / Ref<number | null>', def: '—', desc: '這一輪重連次數、下一次重連時間（顯示倒數用）' },
+  { name: 'pausedBy', type: "Ref<'offline' | 'hidden' | null>", def: '—', desc: '暫停原因' },
+  { name: 'on(name, handler)', type: '() => void', def: '—', desc: '聽具名事件（連著時馬上掛上），回傳取消函式' },
+  { name: 'open() / close() / reconnect()', type: '() => void', def: '—', desc: '連線、關閉（不再重連）、立刻重新連線' },
 ]
 </script>
