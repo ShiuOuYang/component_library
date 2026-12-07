@@ -585,6 +585,7 @@ const navSections = [
           { label: '深色模式切換', code: 'ChptDarkModeToggle', id: 'chpt-darkmodetoggle' },
           { label: '螢幕寬度與偏好', code: 'useBreakpoints / useMediaQuery', id: 'use-breakpoints' },
           { label: '網址同步狀態', code: 'useUrlState', id: 'use-url-state' },
+          { label: '本機儲存', code: 'useStorage', id: 'use-storage' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
           { label: '全域設定', code: 'ChptConfigProvider', id: 'chpt-config-provider' },
         ],

@@ -106,6 +106,10 @@
 - **useUrlState / useUrlParam 網址同步狀態**：清單頁的搜尋、篩選、分頁放在網址上，重新整理、分享連結、上一頁都保留條件。
   型別由預設值推斷（字串 / 數字 / 布林），陣列（重複參數）、日期、自訂格式用 `urlField`；等於預設值的參數不寫進網址，其他參數原樣保留，格式不對的值退回預設值。
   有 vue-router 用 router（元件外可傳 `router`），沒有時用 history API 並監聽上一頁；同一個 tick 的多組變更合併寫入；`debounce`、`history: 'push'`、`prefix`。
+- **useStorage 本機儲存**：存在 localStorage / sessionStorage 的響應式狀態，改值（包括物件內部）就寫回，重新整理不會不見。
+  格式由預設值推斷（字串原樣、數字 / 布林、Date、Map / Set、物件 / 陣列 JSON），也可自訂 serializer。其他分頁、同一頁的其他 useStorage 改了會同步；
+  `mergeDefaults` 補上新欄位、`validate` 擋格式不對的資料、`version` + `migrate` 轉換舊格式並寫回、`ttl` 讓草稿過期、`debounce` 延遲寫入（離開頁面前補寫）。
+  沒存過時不寫預設值；私密瀏覽或空間已滿寫不進去時畫面照常可用，`error` 告訴你原因。key 可以是 ref / getter（依登入者切換）。
 - **ChptPeriodPicker 期間切換**：報表 / 看板用的「日 / 週 / 月 / 季 / 年」切換與「‹ 上一期 · 下一期 ›」「本週」。
   v-model 是期間開始日、v-model:unit 是單位，`change` 送出 `{ unit, start, end, nextStart }`；`min` / `max` 限制範圍。
   週一開始時週次採 ISO 8601；期間文字禮貌報讀，上一期 / 下一期按鈕名稱跟著單位變。
