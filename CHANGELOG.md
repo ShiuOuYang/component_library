@@ -752,6 +752,9 @@
   `columns` + 欄位 `span` 排版（小螢幕一欄）、`visible(model)` 條件顯示（隱藏的欄位不驗證，`clearHidden` 時清掉值）、
   `options(model)` 依資料決定選項（線別 → 機台）、`disabled(model)`、`defaultValue`（model 缺少的欄位自動補上，巢狀路徑自動建立）；
   特殊欄位用 `#field-{prop}` 插槽或 `component` 自訂。新增語系群組 `schemaForm`（submit / reset）。
+- **ChptKeyValueEditor 鍵值編輯器**：設備參數、HTTP 標頭、自訂欄位這類「名稱 = 值」清單。v-model 是 `[{ key, value }]`，
+  重複名稱標紅並說明（`ignoreCase` 不分大小寫）、在名稱欄貼上多行 `key=value` 或 Excel 兩欄自動拆列、值欄 Enter 到下一列、
+  `keyOptions` 建議清單、`validate()`。另匯出 `toKeyValueObject`、`fromKeyValueObject`、`parseKeyValueText`、`duplicateKeyIndexes`。
 - **ChptFormList 動態列**：一筆單據裡有好幾列要輸入（多筆量測值、多個料號）時使用。綁定陣列（v-model），
   每一列的內容由插槽決定；`path('value')` 給出這一列的欄位路徑（`measures.0.value`）。`min` / `max` 限制列數、
   `sortable` 上下移動、新增後聚焦到新的一列、新增 / 刪除以 aria-live 念出；每列 key 穩定（刪除中間一列不會讓下面的輸入框「換人」）

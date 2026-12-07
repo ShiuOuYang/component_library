@@ -80,6 +80,7 @@ export {
   ChptCan,
   ChptNotificationBell,
   ChptJobCenter,
+  ChptKeyValueEditor,
   ChptBulkActionBar,
   ChptExportMenu,
   ChptPeriodPicker,
@@ -134,6 +135,8 @@ export type { UseEventSourceOptions, UseEventSourceReturn, EventSourceStatus, Ev
 export { numberInRange } from './shared/numberRange'
 export { useAsync, isEmptyData } from './shared/useAsync'
 export type { UseAsyncOptions, UseAsyncReturn, AsyncStatus } from './shared/useAsync'
+export { parseKeyValueText, toKeyValueObject, fromKeyValueObject, duplicateKeyIndexes } from './shared/keyValue'
+export type { KeyValueItem } from './shared/keyValue'
 export { usePrint, pageCss as printPageCss } from './shared/usePrint'
 export type { PrintOptions, PrintTarget, UsePrintReturn } from './shared/usePrint'
 export { useOnline } from './shared/useOnline'

@@ -390,6 +390,7 @@ const navSections = [
           { label: '未儲存離開提醒', code: 'useUnsavedChanges', id: 'use-unsaved-changes' },
           { label: '表單操作列', code: 'ChptFormFooter', id: 'chpt-form-footer' },
           { label: '動態列', code: 'ChptFormList', id: 'chpt-form-list' },
+          { label: '鍵值編輯器', code: 'ChptKeyValueEditor', id: 'chpt-key-value-editor' },
           { label: '分步表單', code: 'ChptStepForm', id: 'chpt-step-form' },
           { label: '依設定檔產生表單', code: 'ChptSchemaForm', id: 'chpt-schema-form' },
           { label: '富文字編輯器', code: 'ChptRichTextEditor', id: 'chpt-rich-text' },

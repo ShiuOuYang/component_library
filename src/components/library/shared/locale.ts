@@ -1420,6 +1420,20 @@ export interface ChptLocale {
     manual: string
     status: { ok: string; duplicate: string; rejected: string }
   }
+  keyValue: {
+    key: string
+    value: string
+    row: (n: number) => string
+    add: string
+    remove: (label: string) => string
+    empty: string
+    duplicate: string
+    added: (n: number) => string
+    removed: (label: string) => string
+    pasted: (n: number) => string
+    max: (n: number) => string
+    pasteHint: string
+  }
   formList: {
     add: string
     empty: string
@@ -3614,6 +3628,20 @@ export const zhTW: ChptLocale = {
     scanner: '掃描',
     manual: '手動',
     status: { ok: '已接受', duplicate: '重複（已接受）', rejected: '已拒絕' },
+  },
+  keyValue: {
+    key: '名稱',
+    value: '值',
+    row: (n) => `第 ${n} 列`,
+    add: '新增一列',
+    remove: (label) => `刪除 ${label}`,
+    empty: '尚未設定任何項目',
+    duplicate: '名稱重複',
+    added: (n) => `已新增第 ${n} 列`,
+    removed: (label) => `已刪除 ${label}`,
+    pasted: (n) => `已貼上 ${n} 列`,
+    max: (n) => `最多 ${n} 列`,
+    pasteHint: '可直接貼上多行 key=value，或從 Excel 複製兩欄',
   },
   formList: {
     add: '新增一列',
