@@ -899,6 +899,8 @@ export interface ChptLocale {
   }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
   kbd: { command: string; control: string; option: string; shift: string; enter: string; up: string; down: string; left: string; right: string }
+  /** 快捷鍵說明：標題、開啟說明的快捷鍵說明、搜尋、沒有 / 找不到、「或」、未分組的組名 */
+  shortcutHelp: { title: string; open: string; search: string; empty: string; noMatch: string; or: string; general: string }
   searchInput: {
     placeholder: string
     label: string
@@ -2957,6 +2959,7 @@ export const zhTW: ChptLocale = {
     locked: '一定顯示',
   },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
+  shortcutHelp: { title: '鍵盤快捷鍵', open: '顯示快捷鍵說明', search: '搜尋快捷鍵', empty: '這個畫面沒有快捷鍵', noMatch: '找不到符合的快捷鍵', or: '或', general: '一般' },
   searchInput: {
     placeholder: '搜尋…',
     label: '搜尋',

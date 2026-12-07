@@ -422,6 +422,38 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptShortcutHelp ============ -->
+    <section id="chpt-shortcut-help" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShortcutHelp 快捷鍵說明</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>系統有快捷鍵時，讓使用者查得到。在 App 最外層放一個，按 <ChptKbd hotkey="?" /> 就列出目前畫面所有快捷鍵：
+          有 <code>description</code> 的 useHotkey 會自動出現，依 <code>group</code> 分組，元件卸載時自動消失，不用另外維護一份清單。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShortcutHelp } from '@/components/library'</code>
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-4" data-shortcut-help-demo>
+          <ChptButton size="sm" icon="keyboard" @click="shortcutOpen = true">顯示快捷鍵說明</ChptButton>
+          <span class="text-sm text-content-secondary">或按 <ChptKbd hotkey="mod+/" />（這頁上面的示範已經用了 <ChptKbd hotkey="?" />，所以這裡換一組）</span>
+          <ChptShortcutHelp v-model="shortcutOpen" hotkey="mod+/" :extra="shortcutExtra" :group-order="['一般', '表格']" />
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="shortcutHelpSample" />
+        </div>
+
+        <ApiTable of="ChptShortcutHelp" title="Props" :rows="shortcutHelpProps" />
+        <ApiTable of="ChptShortcutHelp" title="Events" :rows="shortcutHelpEvents" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>停用中的快捷鍵（<code>enabled</code> 為 false，例如對話框關著時）預設不列出；只在某個區塊有效的快捷鍵（<code>target</code>）也會列出，
+          請在 group 寫清楚範圍（例如「工單清單」）。表格方向鍵這類不是用 useHotkey 註冊的按鍵，用 <code>extra</code> 補上。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptProgress ============ -->
     <section id="chpt-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1162,6 +1194,7 @@ import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkA
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 import { ChptSavedViews, useSavedViews } from '@/components/library'
+import { ChptShortcutHelp } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 // ---- ChptSplitButton ----
@@ -1509,6 +1542,31 @@ const exportFns = [
 ]
 
 // ---- ChptKbd / useHotkey ----
+// ---- ChptShortcutHelp ----
+const shortcutOpen = ref(false)
+const shortcutExtra = [
+  { hotkeys: ['up', 'down'], description: '上下移動一列', group: '表格' },
+  { hotkeys: ['enter'], description: '開啟這一列', group: '表格' },
+  { hotkeys: ['mod+f'], description: '瀏覽器搜尋頁面文字', group: '一般' },
+]
+const shortcutHelpSample = `<!-- App.vue：放一次就好 -->
+<ChptShortcutHelp :extra="[{ hotkeys: ['up', 'down'], description: '上下移動一列', group: '表格' }]" />
+
+// 各頁面註冊快捷鍵時給 description，就會出現在說明裡
+useHotkey('mod+s', save, { description: '儲存工單', group: '編輯' })
+useHotkey(['/', 'mod+k'], focusSearch, { description: '搜尋', group: '一般' })
+useHotkey('n', createOrder, { description: '新增工單', group: '工單清單', enabled: () => !dialogOpen.value })`
+const shortcutHelpProps = [
+  { name: 'modelValue', type: 'boolean', def: '—', desc: '是否開啟（v-model）；不綁也可以，按 hotkey 自己開關' },
+  { name: 'hotkey', type: 'string', def: "'?'", desc: '開關說明的快捷鍵（輸入框裡不觸發）；空字串關閉' },
+  { name: 'title', type: 'string', def: "'鍵盤快捷鍵'", desc: '標題' },
+  { name: 'extra', type: '{ hotkeys, description, group? }[]', def: '[]', desc: '補充不是用 useHotkey 註冊的按鍵' },
+  { name: 'showDisabled', type: 'boolean', def: 'false', desc: '也列出停用中的快捷鍵' },
+  { name: 'groupOrder', type: 'string[]', def: '[]', desc: '分組順序；沒列到的依出現順序排在後面' },
+  { name: 'searchThreshold', type: 'number', def: '10', desc: '超過幾筆時顯示搜尋框（開啟時自動聚焦）' },
+]
+const shortcutHelpEvents = [{ name: 'update:modelValue', params: '(open: boolean)', desc: '開啟 / 關閉' }]
+
 const kbdExamples = [
   { label: '搜尋（依目前平台）', hotkey: 'mod+k', platform: 'auto' },
   { label: '指令（Mac）', hotkey: 'mod+shift+p', platform: 'mac' },

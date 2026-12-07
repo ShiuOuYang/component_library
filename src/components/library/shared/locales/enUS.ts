@@ -878,6 +878,7 @@ export const enUS: ChptLocale = {
     locked: 'Always shown',
   },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
+  shortcutHelp: { title: 'Keyboard shortcuts', open: 'Show keyboard shortcuts', search: 'Search shortcuts', empty: 'No shortcuts on this screen', noMatch: 'No matching shortcuts', or: 'or', general: 'General' },
   searchInput: {
     placeholder: 'Search…',
     label: 'Search',
