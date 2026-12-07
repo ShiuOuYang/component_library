@@ -178,6 +178,8 @@ export { useClipboard, copyToClipboard, readClipboard, clipboardText, isClipboar
 export type { ClipboardContent, CopyToClipboardOptions, UseClipboardOptions, UseClipboardReturn } from './shared/useClipboard'
 export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement } from './shared/useFullscreen'
 export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
+export { useSpeech, pickVoice } from './shared/useSpeech'
+export type { UseSpeechOptions, UseSpeechReturn, SpeakOptions } from './shared/useSpeech'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
 export type { UseMediaQueryOptions, UseBreakpointsReturn, BreakpointMap } from './shared/useMediaQuery'
 export { useSavedViews } from './shared/useSavedViews'
