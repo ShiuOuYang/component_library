@@ -93,6 +93,11 @@
 - **ChptFileList 附件清單 / fileKind**：工單、客訴、簽核單下方已上傳的附件。依副檔名顯示類型圖示（圖片顯示縮圖）、大小、上傳者與相對時間；
   圖片按「預覽」開 ChptImageViewer 左右切換，PDF 在新分頁開啟，其他類型下載（帶原檔名）。刪除先在同一列確認再送出 `remove`，
   移除後焦點移到清單並報讀；`layout="grid"` 卡片排列；`javascript:` 這類網址不會變成連結。另匯出 `fileKind`、`fileExtension`、`isSafeFileUrl`。
+- **ChptJobCenter 背景作業 / useBackgroundJobs**：匯出、批次匯入、產生報表這類長時間工作交給背景跑，使用者可以繼續操作、換頁。
+  `useBackgroundJobs().start({ title, run })` 在任何元件都能用；`run({ signal, progress })` 回報 0–100 或不確定進度與說明文字。
+  同時執行數量有上限（`concurrency`，預設 2）其餘排隊；取消時 signal 觸發並立刻釋放名額（run 沒理會也不卡佇列），失敗 / 取消可重試，
+  已結束保留最近 `keepFinished` 筆。ChptJobCenter 是頁首按鈕：外圈顯示整體進度、徽章顯示進行中數量，面板列出各作業的狀態與進度條，
+  可取消、重試、移除、清除已完成；`actions` 插槽放下載連結。完成 / 失敗時報讀。
 - **ChptNotificationBell 通知中心**：頁首鈴鐺，徽章顯示未讀數（超過 `max` 顯示 99+），點開是通知清單（全部 / 未讀頁籤、相對時間、語氣圖示）。
   逐則或全部標示已讀（`read` / `read-all`，已讀狀態由父層維護）、點通知送 `select`；`item` / `empty` / `footer` 插槽。
   鈴鐺名稱含未讀數、徽章對報讀器隱藏；標示已讀後焦點移到同一則或下一則；新通知禮貌報讀（載入時既有的不報讀）。

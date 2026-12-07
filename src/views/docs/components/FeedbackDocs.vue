@@ -279,6 +279,31 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptJobCenter / useBackgroundJobs ============ -->
+    <section id="chpt-job-center" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptJobCenter 背景作業 / useBackgroundJobs</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>匯出十萬筆、批次匯入、產生月報這類要跑幾十秒的工作。交給背景作業後使用者可以繼續操作、換頁，
+          進度與結果集中在頁首的作業中心；不用一直盯著轉圈圈，也不會因為不小心換頁就不知道做完沒有。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptJobCenter, useBackgroundJobs } from '@/components/library'</code>
+          —— 任何元件都可以 <code>useBackgroundJobs().start()</code>，作業中心是整個應用程式共用的（或在根元件 <code>provideJobCenter()</code>）。
+        </p>
+        <JobCenterDemo />
+        <ChptCodeBlock class="mt-6" :code="jobCenterSample" />
+        <ApiTable of="ChptJobCenter" title="Props / Events / Slots" :rows="jobCenterProps" />
+        <ApiTable of="-" title="start(options)" :rows="jobStartRows" />
+        <ApiTable of="-" title="作業中心 createJobCenter({ concurrency, keepFinished })" :rows="jobCenterApiRows" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>無障礙：</strong>按鈕名稱含進行中數量（「背景作業，2 個進行中」），徽章與外圈進度對報讀器隱藏；每個作業的進度條有名稱與數值，
+          進度不確定時不給數值。作業完成或失敗時禮貌報讀（面板關著也會）。取消、重試、移除是有名稱的按鈕，按下後按鈕消失時焦點移到同一列或下一列。
+          不確定進度的動畫在使用者要求減少動態效果時停止。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useNotification ============ -->
     <section id="use-notification" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -752,6 +777,7 @@ import { ref } from 'vue'
 import { ChptAlert, ChptTag, ChptBadge, useToast, useNotification, ChptNotificationHost, ChptProgress, ChptSpinner, ChptEmpty, ChptSkeleton, ChptButton, ChptCodeBlock, ChptResult, ChptSegmented, ChptMarquee, ChptLoading, vLoading, ChptNetworkStatus } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import WebSocketDemo from './_WebSocketDemo.vue'
+import JobCenterDemo from './_JobCenterDemo.vue'
 import { ChptNotificationBell } from '@/components/library'
 import { ChptRefreshControl, ChptSwitch } from '@/components/library'
 import { computed } from 'vue'
@@ -774,6 +800,57 @@ function pushBellItem() {
   bellSeq += 1
   bellItems.value = [{ id: bellSeq, title: `品質異常 Q-${bellSeq}`, body: 'AOI 偵測連續 3 片同位置缺件。', time: Date.now(), tone: 'danger' }, ...bellItems.value]
 }
+// ---- ChptJobCenter / useBackgroundJobs ----
+const jobCenterSample = `<!-- 頁首 -->
+<ChptJobCenter>
+  <template #actions="{ job }">
+    <a v-if="job.status === 'success'" :href="job.result">下載</a>
+  </template>
+</ChptJobCenter>
+
+// 任何元件
+const jobs = useBackgroundJobs()
+function exportOrders() {
+  jobs.start({
+    title: '匯出 3 月工單',
+    run: async ({ signal, progress }) => {
+      for (let page = 1; page <= 10; page++) {
+        await fetchPage(page, { signal })          // 取消時 signal 會中斷請求
+        progress(page * 10, \`第 \${page} / 10 頁\`)
+      }
+      return await buildFileUrl()                  // 成為 job.result
+    },
+    onError: (e) => console.error(e),
+  })
+}`
+const jobCenterProps = [
+  { name: 'center', type: 'JobCenter', def: 'useBackgroundJobs()', desc: '要顯示的作業中心；預設是 provide 的或全域共用的' },
+  { name: 'label', type: 'string', def: '「背景作業，N 個進行中」', desc: '按鈕的無障礙名稱' },
+  { name: 'icon', type: 'string', def: "'cloud_sync'", desc: '按鈕圖示（Material Symbols）' },
+  { name: 'width / maxHeight', type: 'string', def: "'min(22rem, …)' / '24rem'", desc: '面板寬度、清單最大高度（超過捲動）' },
+  { name: 'placement', type: "'bottom-end' | 'bottom-start' | 'bottom'", def: "'bottom-end'", desc: '面板位置' },
+  { name: 'open', type: 'boolean', def: '—', desc: 'v-model:open（不給時元件自己管）' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '作業完成 / 失敗時報讀' },
+  { name: 'update:open', type: 'Events', def: '—', desc: '面板開關' },
+  { name: 'actions', type: 'Slots', def: '{ job }', desc: '每個作業下方的自訂動作（例如完成後的下載連結）' },
+  { name: 'empty', type: 'Slots', def: '—', desc: '沒有作業時的內容' },
+]
+const jobStartRows = [
+  { name: 'title', type: 'string', def: '—', desc: '作業名稱（必填）' },
+  { name: 'run', type: '({ signal, progress }) => R | Promise<R>', def: '—', desc: '要執行的工作；progress(0–100 或 null, 說明?) 回報進度，取消時 signal 觸發' },
+  { name: 'id', type: 'string', def: '自動產生', desc: '同 id 的作業還在跑時不會重複開始' },
+  { name: 'message', type: 'string', def: "''", desc: '一開始的說明文字' },
+  { name: 'cancellable / retryable', type: 'boolean', def: 'true', desc: '可以取消 / 失敗或取消後可以重試' },
+  { name: 'meta', type: 'Record<string, unknown>', def: '{}', desc: '附帶資料，actions 插槽用 job.meta 拿' },
+  { name: 'onSuccess / onError', type: '(result | error, job) => void', def: '—', desc: '完成 / 失敗時呼叫（取消不呼叫）' },
+]
+const jobCenterApiRows = [
+  { name: 'jobs', type: 'BackgroundJob[]', def: '—', desc: '所有作業（新的在前）：id、title、status、progress、message、error、result、meta、時間' },
+  { name: 'activeCount / overallProgress', type: 'ComputedRef<number> / ComputedRef<number | null>', def: '—', desc: '排隊 + 執行中的數量；執行中作業的平均進度' },
+  { name: 'start(options)', type: 'string', def: '—', desc: '加入作業，回傳 id；超過同時執行上限（預設 2）時排隊' },
+  { name: 'cancel(id) / retry(id)', type: 'void', def: '—', desc: '取消（立刻釋放名額，之後的結果忽略）/ 失敗或取消的作業重新排隊' },
+  { name: 'dismiss(id) / clearFinished()', type: 'void', def: '—', desc: '移除已結束的作業；最多保留 keepFinished（預設 20）筆' },
+]
 const bellSample = `<ChptNotificationBell
   :items="notifications"
   @read="(ids) => api.markRead(ids)"
