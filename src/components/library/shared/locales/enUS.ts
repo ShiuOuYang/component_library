@@ -727,6 +727,17 @@ export const enUS: ChptLocale = {
   notification: { label: 'Notifications', close: (title) => `Dismiss notification: ${title}` },
   pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
   unsavedChanges: { title: 'You have unsaved changes', message: 'If you leave, your changes will be lost. Leave anyway?', leave: 'Leave', stay: 'Stay' },
+  formFooter: {
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    discard: 'Discard changes',
+    unsaved: 'Unsaved changes',
+    discardTitle: 'Discard your changes?',
+    discardMessage: 'The form will go back to the last saved version. Your changes will be lost.',
+    discardConfirm: 'Discard',
+    keep: 'Keep editing',
+  },
   pinInput: { cell: (i, n) => `Character ${i} of ${n}` },
   print: { pageNumber: (page, total) => `Page ${page} of ${total}` },
   networkStatus: {

@@ -748,6 +748,18 @@ export interface ChptLocale {
   pageSwitcher: { title: string; footerHint: string }
   /** 未儲存變更的離開提醒 */
   unsavedChanges: { title: string; message: string; leave: string; stay: string }
+  /** 表單底部操作列：按鈕、未儲存提示、捨棄確認 */
+  formFooter: {
+    save: string
+    saving: string
+    cancel: string
+    discard: string
+    unsaved: string
+    discardTitle: string
+    discardMessage: string
+    discardConfirm: string
+    keep: string
+  }
   /** 驗證碼輸入：每一格的名稱 */
   pinInput: { cell: (index: number, total: number) => string }
   /** 列印：@page 頁尾頁碼（page / total 會換成 CSS 計數器） */
@@ -2764,6 +2776,17 @@ export const zhTW: ChptLocale = {
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
   pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
   unsavedChanges: { title: '尚有未儲存的變更', message: '離開後，這次的修改不會保留。確定要離開嗎？', leave: '離開', stay: '留下' },
+  formFooter: {
+    save: '儲存',
+    saving: '儲存中…',
+    cancel: '取消',
+    discard: '捨棄變更',
+    unsaved: '有未儲存的變更',
+    discardTitle: '捨棄這次的修改？',
+    discardMessage: '表單會回到上次儲存的內容，這次的修改不會保留。',
+    discardConfirm: '捨棄',
+    keep: '繼續編輯',
+  },
   pinInput: { cell: (i, n) => `第 ${i} 位，共 ${n} 位` },
   print: { pageNumber: (page, total) => `第 ${page} 頁，共 ${total} 頁` },
   networkStatus: {
