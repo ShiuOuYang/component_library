@@ -230,6 +230,41 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptKeyValueEditor ============ -->
+    <section id="chpt-key-value-editor" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKeyValueEditor 鍵值編輯器</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>設備參數、API 的 HTTP 標頭、標籤的自訂欄位 —— 一列一組「名稱 = 值」，數量不固定。
+          v-model 是 <code>[{ key, value }]</code>（保留順序）；送 API 要物件時用 <code>toKeyValueObject()</code>。
+          重複的名稱會標紅；在名稱欄<strong>貼上多行</strong> <code>key=value</code>（或從 Excel 複製兩欄）會自動拆成多列。
+        </p>
+        <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+          <div class="grid gap-6 lg:grid-cols-2">
+            <ChptKeyValueEditor
+              v-model="kvParams"
+              label="射出機參數"
+              key-label="參數"
+              value-label="設定值"
+              :key-options="['TEMP_NOZZLE', 'TEMP_MOLD', 'PRESS_INJECT', 'SPEED_SCREW', 'TIME_COOL']"
+              :max="10"
+              paste-hint
+            />
+            <div class="min-w-0 space-y-2">
+              <p class="text-sm font-medium text-content-primary">送出的物件</p>
+              <pre class="max-h-56 overflow-auto rounded-md bg-surface-primary p-3 text-xs text-content-secondary" tabindex="0" data-kv-demo-output>{{ JSON.stringify(toKeyValueObject(kvParams), null, 2) }}</pre>
+              <p class="text-xs text-content-tertiary">試試看：複製 <code>TIME_COOL=12</code> 與 <code>SPEED_SCREW=45</code> 兩行，貼到空白列的「參數」欄。</p>
+            </div>
+          </div>
+        </div>
+        <ChptCodeBlock class="mt-6" :code="kvSample" />
+        <ApiTable of="ChptKeyValueEditor" title="Props / Events / 方法" :rows="kvProps" />
+        <ApiTable of="-" title="工具函式" :rows="kvFns" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>值欄按 Enter 跳到下一列（最後一列時新增一列）；空白列的名稱欄按 Backspace 刪掉這列。
+          只在「名稱」欄貼上時才拆列（值常常含 <code>=</code>、<code>:</code>，例如網址）。HTTP 標頭這類不分大小寫的名稱加 <code>ignore-case</code>。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptStepForm ============ -->
     <section id="chpt-step-form" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -958,10 +993,12 @@ import { lazyDemo } from './docLazy.js'
 import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from 'vue'
 import { ChptForm, ChptFormItem, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, MASK_PRESETS, validIPv4, parseMentions, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
+import { toKeyValueObject } from '@/components/library'
 import { useUnsavedChanges, ChptConfirmHost } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptFormList = lazyDemo(() => import('@/components/library/ui/ChptFormList.vue'))
+const ChptKeyValueEditor = lazyDemo(() => import('@/components/library/ui/ChptKeyValueEditor.vue'))
 const ChptFormFooter = lazyDemo(() => import('@/components/library/ui/ChptFormFooter.vue'))
 const ChptStepForm = lazyDemo(() => import('@/components/library/ui/ChptStepForm.vue'))
 const ChptSchemaForm = lazyDemo(() => import('@/components/library/ui/ChptSchemaForm.vue'))
@@ -2451,5 +2488,44 @@ const fileListItemRows = [
   { name: 'url / thumbnail', type: 'string', def: '—', desc: '檔案網址（預覽、下載）/ 縮圖網址（圖片沒給時用 url）' },
   { name: 'uploadedBy / uploadedAt', type: 'string / Date | number | string', def: '—', desc: '上傳者 / 上傳時間（相對時間顯示）' },
   { name: 'key', type: 'string | number', def: 'url 或 name', desc: '識別值' },
+]
+
+// ---- ChptKeyValueEditor ----
+const kvParams = ref([
+  { key: 'TEMP_NOZZLE', value: '235' },
+  { key: 'TEMP_MOLD', value: '60' },
+  { key: 'PRESS_INJECT', value: '85' },
+  { key: '', value: '' },
+])
+const kvSample = `<ChptKeyValueEditor v-model="params" label="射出機參數" key-label="參數" value-label="設定值"
+  :key-options="knownParams" :max="10" paste-hint />
+
+// 送 API
+import { toKeyValueObject, fromKeyValueObject } from '@/components/library'
+await api.saveRecipe({ params: toKeyValueObject(params.value) })
+params.value = fromKeyValueObject(recipe.params) // 物件 → 陣列
+
+// 送出前檢查
+if (!editorRef.value.validate()) return`
+const kvProps = [
+  { name: 'modelValue', type: 'KeyValueItem[]', def: '[]', desc: '[{ key, value }]（v-model），保留順序、允許暫時的空白列' },
+  { name: 'label', type: 'string', def: "''", desc: '整組的標題（也是群組名稱）' },
+  { name: 'keyLabel / valueLabel', type: 'string', def: "'名稱' / '值'", desc: '欄位名稱（欄位的 aria-label 是「名稱 第 2 列」）' },
+  { name: 'keyPlaceholder / valuePlaceholder', type: 'string', def: "''", desc: '預留文字' },
+  { name: 'keyOptions', type: 'string[]', def: '[]', desc: '名稱的建議清單（datalist，仍可自由輸入）' },
+  { name: 'min / max', type: 'number', def: '0 / —', desc: '列數限制' },
+  { name: 'allowDuplicate', type: 'boolean', def: 'false', desc: '允許重複的名稱（預設會標紅並說明）' },
+  { name: 'ignoreCase', type: 'boolean', def: 'false', desc: '比對重複時不分大小寫（HTTP 標頭）' },
+  { name: 'pasteHint', type: 'boolean', def: 'false', desc: '在新增鈕旁提示可以貼上多行' },
+  { name: 'addText / emptyText / disabled / readonly', type: '—', def: '—', desc: 'readonly 時不顯示新增 / 刪除' },
+  { name: 'update:modelValue', type: 'event (KeyValueItem[])', def: '—', desc: '每次編輯、新增、刪除、貼上' },
+  { name: 'validate()', type: '() => boolean', def: '—', desc: '沒有重複名稱、也沒有「有值卻沒名稱」的列' },
+  { name: 'add(item?) / focus()', type: '—', def: '—', desc: '新增一列並聚焦 / 聚焦第一列' },
+]
+const kvFns = [
+  { name: 'toKeyValueObject(items)', type: 'Record<string, string>', def: '—', desc: '陣列 → 物件；空名稱略過、重複以後面的為準' },
+  { name: 'fromKeyValueObject(obj)', type: 'KeyValueItem[]', def: '—', desc: '物件 → 陣列；非字串的值轉成字串' },
+  { name: 'parseKeyValueText(text)', type: 'KeyValueItem[]', def: '—', desc: '多行文字 → 鍵值對（=、:、Tab；略過空白行與 # 註解）' },
+  { name: 'duplicateKeyIndexes(items, ignoreCase?)', type: 'Set<number>', def: '—', desc: '名稱重複的列' },
 ]
 </script>
