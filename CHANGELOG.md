@@ -128,6 +128,9 @@
 - **useAnnouncer / announce 報讀公告**：全域共用的報讀區，任何地方呼叫 `announce('已完成，還剩 2 張')` 螢幕閱讀器就會念出來，
   不用每個頁面自己放隱藏的 aria-live。`politeness: 'assertive'` 用在錯誤與警報；同一瞬間的多次呼叫合併成一句、同一句話再報讀也會再念；
   念完 `clearAfter` 毫秒後清空；有開啟的 aria-modal 對話框時報讀區暫時移進對話框。沒有 document（SSR）時不做事。
+- **ChptFullscreenToggle / useFullscreen / useWakeLock 全螢幕與螢幕常亮**：看板、圖表卡片右上角的全螢幕按鈕，`target` 不給時整頁；
+  `keepAwake` 讓全螢幕期間螢幕不會自動關閉（Screen Wake Lock，離開即釋放）。使用者按 Esc 離開時狀態與 `change` 事件會跟著更新，不支援的瀏覽器（iPhone）不顯示按鈕。
+  `useWakeLock()` 可單獨使用，切回分頁時自動重新要求。
 - **usePermission / ChptCan / v-can 權限控制**：登入後的版面呼叫一次 `providePermission({ permissions, roles, rolePermissions })`，
   底下用 `ChptCan`（沒權限不渲染，`#fallback` 顯示替代內容；`all` / `role` / `not`）、`v-can`（隱藏）、`v-can:disable`（停用）或 `usePermission().can()` 判斷；
   支援萬用字元（`order:*`、`*`）、角色展開、權限即時更新；路由守衛用 `createPermission()` 共用同一個 checker。沒有 provider 時一律沒有權限。

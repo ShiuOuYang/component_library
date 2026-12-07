@@ -149,6 +149,7 @@ export const enUS: ChptLocale = {
     unset: 'Not set',
   },
   copy: { copy: 'Copy', copied: 'Copied', copySubject: (s) => `Copy: ${s}`, copiedSubject: (s) => `Copied: ${s}`, failed: 'Copy failed' },
+  fullscreen: { enter: 'Full screen', exit: 'Exit full screen' },
   countdown: {
     finished: "Time's up",
     days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,
