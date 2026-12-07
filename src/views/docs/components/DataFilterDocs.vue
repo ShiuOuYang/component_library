@@ -231,6 +231,53 @@
       </p>
     </section>
 
+    <!-- ============ ChptColumnSettings ============ -->
+    <section id="chpt-column-settings" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptColumnSettings 欄位設定</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>欄位很多的清單（工單、出貨、品檢紀錄），每個人關心的欄位不同。
+          勾選要顯示的欄位、拖曳把手（或鍵盤：空白鍵拿起、方向鍵移動、空白鍵放下）調整順序、固定在左 / 右側，按「重設」回到預設。
+          設定只記欄位的 key，用 <code>applyColumnSettings</code> 套到 ChptTable、ChptFixedTable 或自己的表格；
+          給 <code>persist-key</code> 會記在瀏覽器。ChptTable 內建的 <code>column-settings</code> 只有勾選顯示，需要排序、固定時改用這個。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptColumnSettings, applyColumnSettings } from '@/components/library'</code>
+        </p>
+
+        <ChptTable :columns="woShownColumns" :data="woRows" :items-per-page="5" aria-label="工單清單">
+          <template #right-controls>
+            <ChptColumnSettings v-model="woSettings" :columns="woSettingColumns" persist-key="docs-work-orders" pinnable />
+          </template>
+        </ChptTable>
+        <p class="text-xs text-content-tertiary" data-docs-column-state>目前設定：{{ woSettingsText }}</p>
+
+        <h3 class="mt-8 mb-2 text-lg font-semibold text-content-primary">直接顯示面板</h3>
+        <p class="text-sm text-content-secondary mb-3">
+          放在側欄或「個人設定」頁時用 <code>inline</code>；不需要排序就設 <code>:reorderable="false"</code>。
+        </p>
+        <div class="max-w-xs rounded-lg border border-stroke-light bg-surface-secondary p-3">
+          <ChptColumnSettings v-model="woSettings" :columns="woSettingColumns" inline :reorderable="false" />
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="columnSettingsSample" />
+        </div>
+
+        <ApiTable of="ChptColumnSettings" title="Props" :rows="columnSettingsProps" />
+        <ApiTable of="ChptColumnSettings" title="Events" :rows="columnSettingsEvents" />
+        <ApiTable of="ChptColumnSettings" title="方法（ref）" :rows="columnSettingsMethods" />
+        <ApiTable of="-" title="ColumnSettingsColumn" :rows="columnSettingsColumnRows" />
+        <ApiTable of="-" title="函式" :rows="columnSettingsFns" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>設定裡沒有的欄（勾選欄、操作欄）不會被隱藏，會跟在原本前一欄的後面。
+          欄位定義新增、刪除欄時，記住的設定會自動補齊與清掉 —— 新欄放在它在預設順序裡前一欄的後面。
+          表格欄位原本就有 <code>fixed</code> 的，請在 <code>columns</code> 也標上 <code>fixed</code> 當預設，面板才會顯示為已固定。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptFixedTable ============ -->
     <section id="chpt-fixedtable" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -434,8 +481,8 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { onBeforeUnmount, ref, watch } from 'vue'
-import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFilterBar, ChptCodeBlock } from '@/components/library'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFilterBar, ChptCodeBlock, applyColumnSettings } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
@@ -443,6 +490,7 @@ import { lazyDemo } from './docLazy.js'
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptLogViewer = lazyDemo(() => import('@/components/library/ui/ChptLogViewer.vue'))
 const ChptFixedTable = lazyDemo(() => import('@/components/library/ui/ChptFixedTable.vue'))
+const ChptColumnSettings = lazyDemo(() => import('@/components/library/ui/ChptColumnSettings.vue'))
 const ChptPagination = lazyDemo(() => import('@/components/library/ui/ChptPagination.vue'))
 const ChptFilter = lazyDemo(() => import('@/components/library/ui/ChptFilter.vue'))
 
@@ -1100,4 +1148,106 @@ const filterBarProps = [
   { name: 'showCount / count / countLabel', type: 'boolean/number/string', def: '—', desc: '結果筆數顯示' },
 ]
 const filterBarEvents = [{ name: 'update:modelValue', params: '(value)', desc: '選取狀態變更' }]
+// ===== ChptColumnSettings =====
+const woColumns = [
+  { key: 'wo', title: '工單號', sortable: true },
+  { key: 'line', title: '產線' },
+  { key: 'product', title: '品名' },
+  { key: 'qty', title: '數量', align: 'right' },
+  { key: 'due', title: '交期' },
+  { key: 'status', title: '狀態' },
+  { key: 'owner', title: '負責人' },
+  { key: 'note', title: '備註' },
+]
+const woSettingColumns = [
+  { key: 'wo', label: '工單號', locked: true },
+  { key: 'line', label: '產線' },
+  { key: 'product', label: '品名' },
+  { key: 'qty', label: '數量' },
+  { key: 'due', label: '交期' },
+  { key: 'status', label: '狀態' },
+  { key: 'owner', label: '負責人', hidden: true },
+  { key: 'note', label: '備註', hidden: true },
+]
+const woRows = Array.from({ length: 12 }, (_, i) => ({
+  id: i + 1,
+  wo: `WO-2412-${String(i + 1).padStart(3, '0')}`,
+  line: ['SMT-1', 'SMT-2', 'DIP-1'][i % 3],
+  product: ['主機板 A', '電源板 B', '控制板 C', '感測模組 D'][i % 4],
+  qty: 200 + ((i * 137) % 900),
+  due: `12/${String(10 + (i % 15)).padStart(2, '0')}`,
+  status: ['生產中', '待料', '已完成'][i % 3],
+  owner: ['王小明', '陳美玲', '林志豪'][i % 3],
+  note: i % 4 === 0 ? '急件' : '',
+}))
+const woSettings = ref(null)
+const woShownColumns = computed(() => applyColumnSettings(woColumns, woSettings.value))
+const woSettingsText = computed(() => {
+  const s = woSettings.value
+  if (!s) return '—'
+  const pinned = Object.entries(s.fixed).filter(([, v]) => v).map(([k, v]) => `${k}→${v}`)
+  return `隱藏 ${s.hidden.join('、') || '無'}；固定 ${pinned.join('、') || '無'}`
+})
+/* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾 */
+const columnSettingsSample = `<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ChptTable, ChptColumnSettings, applyColumnSettings, type ColumnSettingsState } from '@/components/library'
+
+const columns = [
+  { key: 'wo', title: '工單號' },
+  { key: 'line', title: '產線' },
+  { key: 'qty', title: '數量' },
+  { key: 'note', title: '備註' },
+]
+// 面板上的名稱與預設值（可以只列一部分欄位）
+const settingColumns = [
+  { key: 'wo', label: '工單號', locked: true }, // 一定顯示、不能拖
+  { key: 'line', label: '產線' },
+  { key: 'qty', label: '數量' },
+  { key: 'note', label: '備註', hidden: true }, // 預設隱藏
+]
+const settings = ref<ColumnSettingsState | null>(null) // 建立後元件會送出記住的設定或預設值
+const shownColumns = computed(() => applyColumnSettings(columns, settings.value))
+<\/script>
+
+<template>
+  <ChptTable :columns="shownColumns" :data="rows">
+    <template #right-controls>
+      <ChptColumnSettings v-model="settings" :columns="settingColumns" persist-key="work-orders" pinnable />
+    </template>
+  </ChptTable>
+</template>`
+/* eslint-enable no-useless-escape */
+const columnSettingsProps = [
+  { name: 'columns', type: 'ColumnSettingsColumn[]', def: '—', desc: '可以設定的欄位：key、顯示名稱、預設隱藏 / 固定、鎖定' },
+  { name: 'modelValue', type: 'ColumnSettingsState | null', def: 'null', desc: 'v-model：{ order, hidden, fixed }；沒給時建立後送出一次（記住的設定或預設值）' },
+  { name: 'persistKey', type: 'string', def: "''", desc: '記在瀏覽器（localStorage，chpt-columns:{persistKey}）；外部給 v-model 時以外部為準' },
+  { name: 'reorderable', type: 'boolean', def: 'true', desc: '可以拖曳 / 鍵盤調整順序' },
+  { name: 'pinnable', type: 'boolean', def: 'false', desc: '每欄顯示「固定在左側 / 右側」切換鈕' },
+  { name: 'minVisible', type: 'number', def: '1', desc: '至少顯示幾欄（最後幾欄的勾選框停用）' },
+  { name: 'inline', type: 'boolean', def: 'false', desc: '直接顯示面板，不用按鈕彈出' },
+  { name: 'label', type: 'string', def: '「欄位」', desc: '按鈕文字' },
+  { name: 'placement', type: "'bottom-end' | …", def: "'bottom-end'", desc: '彈出面板的位置' },
+  { name: 'size', type: "'sm' | 'md'", def: "'sm'", desc: '按鈕大小（sm 與 ChptTable 工具列同高）' },
+]
+const columnSettingsEvents = [
+  { name: 'update:modelValue', params: '(state)', desc: '設定改變（含建立時補送的初始值、欄位定義變更後的補齊）' },
+  { name: 'change', params: '(state)', desc: '使用者改了設定（勾選、排序、固定、重設）' },
+  { name: 'reset', params: '()', desc: '按下「重設」' },
+]
+const columnSettingsMethods = [{ name: 'reset()', params: '—', desc: '回到預設設定' }]
+const columnSettingsColumnRows = [
+  { name: 'key', type: 'string', def: '—', desc: '對應表格欄位的 key（沒有 key 的欄用 title）' },
+  { name: 'label', type: 'string', def: '—', desc: '面板上顯示的名稱' },
+  { name: 'locked', type: 'boolean', def: 'false', desc: '一定顯示、不能拖曳' },
+  { name: 'hidden', type: 'boolean', def: 'false', desc: '預設隱藏' },
+  { name: 'fixed', type: "'start' | 'end'", def: '—', desc: '預設固定在左 / 右側' },
+]
+const columnSettingsFns = [
+  { name: 'applyColumnSettings(columns, state, { keyOf? })', type: 'C[]', def: '—', desc: '套到表格欄位：拿掉隱藏、照順序排、套用固定；state 為 null 時原樣回傳' },
+  { name: 'normalizeColumnSettings(columns, state, minVisible?)', type: 'ColumnSettingsState', def: '—', desc: '依目前欄位整理設定（從後端讀回來時用）' },
+  { name: 'defaultColumnSettings(columns)', type: 'ColumnSettingsState', def: '—', desc: '預設設定' },
+  { name: 'sameColumnSettings(a, b)', type: 'boolean', def: '—', desc: '兩份設定是否相同' },
+  { name: 'orderedColumnKeys(state)', type: 'string[]', def: '—', desc: '依顯示順序排好的 key（固定在左的在前、右的在後）' },
+]
 </script>

@@ -415,6 +415,7 @@ const navSections = [
         to: '/docs/components/data-filter', icon: '📊', label: '資料呈現與過濾',
         anchors: [
           { label: '通用表格', code: 'ChptTable', id: 'chpt-table' },
+          { label: '欄位設定', code: 'ChptColumnSettings', id: 'chpt-column-settings' },
           { label: '固定欄位表格', code: 'ChptFixedTable', id: 'chpt-fixedtable' },
           { label: '分頁', code: 'ChptPagination', id: 'chpt-pagination' },
           { label: '過濾選擇', code: 'ChptFilter', id: 'chpt-filter' },

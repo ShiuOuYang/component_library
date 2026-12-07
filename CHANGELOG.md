@@ -55,6 +55,11 @@
 
 ### 新增
 
+- **ChptColumnSettings 欄位設定 / applyColumnSettings**：勾選要顯示的欄位、拖曳把手或鍵盤（空白鍵拿起、方向鍵移動）
+  調整順序、`pinnable` 時每欄可固定在左 / 右側，「重設」回到預設並報讀。設定只記 key（`{ order, hidden, fixed }`），
+  用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
+  `persistKey` 記在瀏覽器；欄位定義增減時 `normalizeColumnSettings` 自動補齊（新欄插在預設順序的前一欄後面）。
+  鎖定欄一定顯示、不能拖；至少留 `minVisible` 欄。可用按鈕彈出（與 ChptTable 工具列同高）或 `inline` 直接顯示。
 - **ChptSavedViews 已存檢視 / useSavedViews**：把目前的篩選 / 排序 / 欄位設定存成有名字的檢視，一鍵套用（`apply` 事件交給父層套回）。
   狀態與檢視不同時顯示「已修改」並可儲存覆寫或還原；另存新檢視、重新命名（檢查空白與重名）、刪除、設為預設（載入時自動套用）。
   `builtin` 檢視不能改名、刪除、覆寫。操作結果禮貌報讀，刪除後焦點移到下一列。

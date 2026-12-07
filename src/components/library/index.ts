@@ -60,6 +60,7 @@ export {
   ChptRelativeTime,
   ChptAvatarGroup,
   ChptTagList,
+  ChptColumnSettings,
   ChptRefreshControl,
   ChptAppShell,
   ChptNetworkStatus,
@@ -149,6 +150,8 @@ export type { KanbanCardLike } from './shared/kanban'
 export { isSafeUrl } from './shared/safeUrl'
 export { fileKind, fileExtension, isSafeFileUrl, FILE_KIND_ICON } from './shared/fileType'
 export type { FileKind } from './shared/fileType'
+export { applyColumnSettings, normalizeColumnSettings, defaultColumnSettings, sameColumnSettings, orderedColumnKeys } from './shared/columnSettings'
+export type { ColumnSettingsColumn, ColumnSettingsState, ColumnPin, ApplyColumnSettingsOptions } from './shared/columnSettings'
 export type { FileListItem } from './ui/ChptFileList.vue'
 export { encodeBarcode, encodeCode128, encodeCode39, code39CheckChar, BarcodeError } from './shared/barcode'
 export type { BarcodeFormat, BarcodeResult } from './shared/barcode'
