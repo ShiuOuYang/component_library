@@ -77,6 +77,7 @@ export {
   ChptIdleTimeout,
   ChptCan,
   ChptNotificationBell,
+  ChptJobCenter,
   ChptBulkActionBar,
   ChptExportMenu,
   ChptPeriodPicker,
@@ -146,6 +147,8 @@ export { useStorage } from './shared/useStorage'
 export type { UseStorageOptions, UseStorageReturn, StorageLike, StorageSerializer, StorageError, StorageErrorType } from './shared/useStorage'
 export { useHistory } from './shared/useHistory'
 export type { UseHistoryOptions, UseHistoryReturn, HistoryEntry } from './shared/useHistory'
+export { useBackgroundJobs, createJobCenter, provideJobCenter, isJobFinished } from './shared/useBackgroundJobs'
+export type { BackgroundJob, BackgroundJobStatus, BackgroundJobContext, BackgroundJobOptions, JobCenter, JobCenterOptions } from './shared/useBackgroundJobs'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
 export { usePermission, providePermission, createPermission, matchPermission } from './shared/usePermission'
