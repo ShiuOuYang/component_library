@@ -122,6 +122,9 @@
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
   不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
+- **useClipboard / copyToClipboard 剪貼簿**：`copy(content, { html })` 先用 Clipboard API，非 https、舊瀏覽器或權限被擋時退回 `execCommand('copy')`；
+  傳二維陣列寫成 TSV（貼到 Excel 一格一格），`html` 同時放一份 HTML（貼到 Word / Outlook 是表格）。`copied` / `failed` 在 `resetAfter` 後自動重設、連按只算最後一次，
+  `read()` 讀剪貼簿文字（不支援或被拒回傳 null）。ChptCopyButton 改用它（行為不變）；ChptLogViewer、ChptJsonViewer 的複製也因此多了 execCommand 退路。
 - **useAnnouncer / announce 報讀公告**：全域共用的報讀區，任何地方呼叫 `announce('已完成，還剩 2 張')` 螢幕閱讀器就會念出來，
   不用每個頁面自己放隱藏的 aria-live。`politeness: 'assertive'` 用在錯誤與警報；同一瞬間的多次呼叫合併成一句、同一句話再報讀也會再念；
   念完 `clearAfter` 毫秒後清空；有開啟的 aria-modal 對話框時報讀區暫時移進對話框。沒有 document（SSR）時不做事。

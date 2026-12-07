@@ -171,6 +171,8 @@ export { usePermission, providePermission, createPermission, matchPermission } f
 export type { PermissionChecker, PermissionOptions, PermissionRequirement, PermissionMode } from './shared/usePermission'
 export { useAnnouncer, announce, clearAnnouncements } from './shared/useAnnouncer'
 export type { AnnounceOptions, AnnouncePoliteness, UseAnnouncerReturn } from './shared/useAnnouncer'
+export { useClipboard, copyToClipboard, readClipboard, clipboardText, isClipboardSupported, isClipboardReadSupported } from './shared/useClipboard'
+export type { ClipboardContent, CopyToClipboardOptions, UseClipboardOptions, UseClipboardReturn } from './shared/useClipboard'
 export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement } from './shared/useFullscreen'
 export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'

@@ -550,6 +550,7 @@ const navSections = [
           { label: '捲動時固定', code: 'ChptAffix', id: 'chpt-affix' },
           { label: '輪播', code: 'ChptCarousel', id: 'chpt-carousel' },
           { label: '複製按鈕 / 省略文字 / 倒數計時 / 浮水印', code: 'CopyButton / Ellipsis / Countdown / Watermark', id: 'chpt-small-utils' },
+          { label: '剪貼簿', code: 'useClipboard', id: 'use-clipboard' },
           { label: '列印區塊', code: 'ChptPrintArea / usePrint', id: 'chpt-print-area' },
           { label: '間距', code: 'ChptSpace', id: 'chpt-space' },
         ],

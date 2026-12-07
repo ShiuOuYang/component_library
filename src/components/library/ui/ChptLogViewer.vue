@@ -133,6 +133,7 @@ import {
   type LogLevel,
 } from '../shared/logViewer'
 import { downloadBlob } from '../shared/download'
+import { copyToClipboard } from '../shared/useClipboard'
 
 /**
  * ChptLogViewer（CHPT 主題） - 設備日誌檢視器
@@ -370,7 +371,7 @@ watch([levels, query], () => {
 // ---- 複製、下載 ----
 async function writeClipboard(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text)
+    await copyToClipboard(text)
     return true
   } catch {
     return false
