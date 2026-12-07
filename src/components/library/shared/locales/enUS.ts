@@ -760,6 +760,7 @@ export const enUS: ChptLocale = {
     offline: 'Offline. Changes will save when you reconnect',
   },
   toolbar: { label: 'Toolbar', more: 'More' },
+  history: { undo: 'Undo', redo: 'Redo', group: 'Edit' },
   pageHeader: { back: 'Back', actions: 'Page actions' },
   activeFilters: {
     label: 'Filters',

@@ -143,6 +143,26 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useHistory ============ -->
+    <section id="use-history" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useHistory 復原 / 重做</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>編輯器類的畫面：產線配置、標籤設計、看板版面、配方參數表。使用者敢放手調整，因為隨時可以復原；
+          刪除也可以不用每次都跳確認，改成「刪除後可復原」。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useHistory } from '@/components/library'</code>
+        </p>
+        <HistoryDemo />
+        <ChptCodeBlock class="mt-6" :code="historySample" />
+        <ApiTable of="-" title="API" :rows="historyApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每一步存一份完整複本，適合表單、配置這類中小型資料；
+          上萬筆的表格請只記錄變更的部分（自己用 <code>manual</code> + <code>commit</code> 控制）。從伺服器重新載入資料前呼叫 <code>pause()</code>、載入後 <code>resume()</code>，
+          使用者就不會「復原」回伺服器的舊資料。已經存到後端的變更，復原只改畫面，要不要再存一次由你決定。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -308,6 +328,7 @@ const breakpointsApi = [
 // ---- useUrlState ----
 import { useUrlState, ChptSwitch } from '@/components/library'
 import StorageDemo from './_StorageDemo.vue'
+import HistoryDemo from './_HistoryDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -394,6 +415,40 @@ const storageApi = [
   { name: 'options.onError', type: '(error) => void', def: '—', desc: "讀寫失敗時呼叫；error.type 是 'unavailable' | 'quota' | 'read' | 'write'" },
   { name: 'stored', type: 'Readonly<Ref<boolean>>', def: '—', desc: 'storage 裡有資料（不是只有預設值）' },
   { name: 'reset()', type: '() => void', def: '—', desc: '回到預設值並刪掉資料（其他分頁也會回到預設值）' },
+]
+
+const historySample = `import { useHistory } from '@/components/library'
+
+const layout = ref({ stations: [...] })
+const { undo, redo, canUndo, canRedo, undoLabel, batch, pause, resume } = useHistory(layout, {
+  debounce: 500,  // 打字、拖曳停下來才記成一步
+  capacity: 50,
+  hotkeys: true,  // Ctrl+Z / Ctrl+Shift+Z（Mac ⌘）
+})
+
+// 多個變更算一步，並帶名稱（按鈕提示「復原：刪除『回焊爐』」）
+function remove(i) {
+  batch(() => layout.value.stations.splice(i, 1), \`刪除「\${layout.value.stations[i].name}」\`)
+}
+
+// 從伺服器重新載入：不要讓使用者復原回舊資料
+pause()
+layout.value = await api.getLayout()
+resume()`
+const historyApi = [
+  { name: 'useHistory(source, options?)', type: '{ undo, redo, canUndo, canRedo, … }', def: '—', desc: 'source 是要記錄的 ref；改它（包括物件內部）就記一步' },
+  { name: 'options.capacity', type: 'number', def: '100', desc: '最多記幾步，超過丟掉最舊的' },
+  { name: 'options.debounce', type: 'number', def: '0', desc: '連續變更停下來多久（毫秒）才記成一步' },
+  { name: 'options.hotkeys', type: 'boolean', def: 'false', desc: 'Ctrl+Z 復原、Ctrl+Shift+Z / Ctrl+Y 重做；輸入框裡交給瀏覽器；會登記到快捷鍵說明' },
+  { name: 'options.manual', type: 'boolean', def: 'false', desc: '不自動記錄，只在 commit() 時記' },
+  { name: 'options.clone / isEqual', type: '(v) => T / (a, b) => boolean', def: 'structuredClone / 比 JSON', desc: '自訂複製與比較' },
+  { name: 'undo() / redo()', type: '() => boolean', def: '—', desc: '沒得復原 / 重做時回傳 false' },
+  { name: 'canUndo / canRedo', type: 'ComputedRef<boolean>', def: '—', desc: '按鈕的 disabled 用' },
+  { name: 'undoLabel / redoLabel', type: 'ComputedRef<string | undefined>', def: '—', desc: '下一次復原 / 重做的那一步名稱' },
+  { name: 'batch(fn, label?)', type: '(fn, label?) => void', def: '—', desc: 'fn 裡的所有變更算一步' },
+  { name: 'commit(label?)', type: '(label?) => boolean', def: '—', desc: '立刻把目前狀態記成一步；內容沒變就不記' },
+  { name: 'history / position', type: 'Readonly<Ref>', def: '—', desc: '所有紀錄與目前在第幾步（做歷程清單用）' },
+  { name: 'clear() / pause() / resume()', type: '() => void', def: '—', desc: '清空；暫停記錄，恢復時以當下狀態為新起點' },
 ]
 
 const darkFancy = ref(false)
