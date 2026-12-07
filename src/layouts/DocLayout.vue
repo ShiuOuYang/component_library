@@ -421,6 +421,7 @@ const navSections = [
           { label: '分頁', code: 'ChptPagination', id: 'chpt-pagination' },
           { label: '過濾選擇', code: 'ChptFilter', id: 'chpt-filter' },
           { label: '多欄位過濾橫列', code: 'ChptFilterBar', id: 'chpt-filterbar' },
+          { label: '已套用的篩選', code: 'ChptActiveFilters', id: 'chpt-active-filters' },
           { label: '設備日誌', code: 'ChptLogViewer', id: 'chpt-log-viewer' },
         ],
       },

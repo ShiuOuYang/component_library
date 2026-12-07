@@ -446,6 +446,52 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptActiveFilters ============ -->
+    <section id="chpt-active-filters" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptActiveFilters 已套用的篩選</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>使用時機：</strong>清單上方一排「產線：SMT-1 ✕」：條件藏在下拉選單、進階篩選面板或網址裡時，一眼看出現在套了哪些條件，點一下就拿掉。
+          找不到資料時，使用者通常是忘了自己還套著條件。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptActiveFilters } from '@/components/library'</code>
+        </p>
+
+        <div class="space-y-3 rounded-lg border border-stroke-light bg-surface-secondary p-4" data-active-filters-demo>
+          <div class="flex flex-wrap items-end gap-3">
+            <div id="af-demo-search" class="w-full sm:w-64">
+              <ChptSearchInput v-model="afQuery" label="搜尋工單" placeholder="工單號碼" :debounce="0" full-width />
+            </div>
+            <ChptFilterBar v-model="afFilters" :filters="afFilterDefs" :show-count="false" />
+          </div>
+          <ChptActiveFilters :items="afItems" :max="4" :return-focus="afReturnFocus" @remove="afRemove" @clear="afClear" />
+          <p class="text-sm text-content-secondary" data-active-filters-count>共 {{ afRows.length }} 筆工單</p>
+          <ul class="divide-y divide-stroke-light rounded-md border border-stroke-light bg-surface-primary text-sm" aria-label="工單">
+            <li v-for="r in afRows" :key="r.no" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <span class="font-medium text-content-primary">{{ r.no }}</span>
+              <span class="text-content-secondary">{{ r.line }} · {{ AF_STATUS[r.status] }}</span>
+            </li>
+            <li v-if="!afRows.length" class="px-3 py-6 text-center text-content-secondary">沒有符合條件的工單，試著移除一些篩選</li>
+          </ul>
+        </div>
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="activeFiltersSample" />
+        </div>
+
+        <ApiTable of="ChptActiveFilters" title="Props" :rows="activeFiltersProps" />
+        <ApiTable of="-" title="ActiveFilterItem（items 的每一筆）" :rows="activeFilterItemRows" />
+        <ApiTable of="ChptActiveFilters" title="Events" :rows="activeFiltersEvents" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>元件只負責顯示與移除，條件存在哪裡（篩選列、網址、useUrlState）由你決定：把狀態轉成 <code>items</code>，
+          在 <code>remove</code> / <code>clear</code> 裡改回狀態。同一欄位有多個值時，每個值一筆（key 用 <code>line:SMT-1</code>），使用者可以只拿掉其中一個。
+          全部清掉時焦點移到 <code>return-focus</code>（通常是搜尋框），不會掉回頁面最上面。
+        </p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptLogViewer ============ -->
     <section id="chpt-log-viewer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -483,6 +529,7 @@
 import DocLazy from './_DocLazy.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFilterBar, ChptCodeBlock, applyColumnSettings } from '@/components/library'
+import { ChptActiveFilters, ChptSearchInput } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
@@ -1140,6 +1187,85 @@ const filterProps = [
 ]
 const filterEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選取值變更' },
+]
+
+// ---- ChptActiveFilters 示範 ----
+const AF_STATUS = { running: '生產中', abnormal: '異常', done: '已完工' }
+const AF_ROWS = [
+  { no: 'WO-2412-0031', line: 'SMT-1', status: 'running' },
+  { no: 'WO-2412-0032', line: 'SMT-1', status: 'abnormal' },
+  { no: 'WO-2412-0033', line: 'SMT-2', status: 'running' },
+  { no: 'WO-2412-0034', line: 'SMT-2', status: 'done' },
+  { no: 'WO-2412-0035', line: 'DIP-1', status: 'abnormal' },
+  { no: 'WO-2412-0036', line: 'DIP-1', status: 'running' },
+]
+const afFilterDefs = [
+  { key: 'line', label: '產線', options: ['SMT-1', 'SMT-2', 'DIP-1'].map((v) => ({ value: v, label: v })) },
+  { key: 'status', label: '狀態', options: Object.entries(AF_STATUS).map(([value, label]) => ({ value, label })) },
+]
+const afQuery = ref('WO-2412')
+const afFilters = ref({ line: 'SMT-1', status: 'All' })
+const afItems = computed(() => {
+  const items = []
+  if (afQuery.value) items.push({ key: 'q', label: '關鍵字', value: afQuery.value })
+  for (const def of afFilterDefs) {
+    const v = afFilters.value[def.key]
+    if (v && v !== 'All') items.push({ key: def.key, label: def.label, value: def.options.find((o) => o.value === v)?.label ?? v })
+  }
+  // 權限限定的廠區：只顯示、不能移除
+  items.push({ key: 'plant', label: '廠區', value: '竹科', removable: false })
+  return items
+})
+const afRows = computed(() =>
+  AF_ROWS.filter(
+    (r) =>
+      (!afQuery.value || r.no.includes(afQuery.value)) &&
+      (!afFilters.value.line || afFilters.value.line === 'All' || r.line === afFilters.value.line) &&
+      (!afFilters.value.status || afFilters.value.status === 'All' || r.status === afFilters.value.status),
+  ),
+)
+function afRemove(item) {
+  if (item.key === 'q') afQuery.value = ''
+  else afFilters.value = { ...afFilters.value, [item.key]: 'All' }
+}
+function afClear() {
+  afQuery.value = ''
+  afFilters.value = { line: 'All', status: 'All' }
+}
+const afReturnFocus = () => document.querySelector('#af-demo-search input')
+const activeFiltersSample = `<ChptActiveFilters
+  :items="activeItems"
+  return-focus="#wo-search"
+  @remove="(item) => (filters[item.key] = '')"
+  @clear="resetFilters"
+/>
+
+// 把篩選狀態轉成 items
+const activeItems = computed(() => [
+  filters.q && { key: 'q', label: '關鍵字', value: filters.q },
+  filters.line && { key: 'line', label: '產線', value: filters.line },
+  { key: 'plant', label: '廠區', value: '竹科', removable: false }, // 只顯示
+].filter(Boolean))`
+const activeFiltersProps = [
+  { name: 'items', type: 'ActiveFilterItem[]', def: '[]', desc: '目前套用的條件；也可以用 v-model:items' },
+  { name: 'max', type: 'number', def: '0', desc: '最多顯示幾個，其餘收成「還有 N 個」；0 = 全部顯示' },
+  { name: 'clearMin', type: 'number', def: '2', desc: '可移除的條件有幾個以上才顯示「清除全部」；0 = 不顯示' },
+  { name: 'showLabel', type: 'boolean', def: 'true', desc: '前面顯示「篩選：」' },
+  { name: 'label', type: 'string', def: "'篩選'", desc: '群組名稱' },
+  { name: 'clearText', type: 'string', def: "'清除全部'", desc: '「清除全部」的文字' },
+  { name: 'returnFocus', type: 'string | HTMLElement | () => HTMLElement', def: '—', desc: '全部清掉後焦點移到哪裡（例如搜尋框）' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", def: "'md'", desc: '尺寸' },
+]
+const activeFilterItemRows = [
+  { name: 'key', type: 'string', def: '—', desc: '唯一識別' },
+  { name: 'label', type: 'string', def: '—', desc: '欄位名稱（產線）' },
+  { name: 'value', type: 'string', def: '—', desc: '顯示的值（SMT-1）' },
+  { name: 'removable', type: 'boolean', def: 'true', desc: 'false 時只顯示、不能移除' },
+]
+const activeFiltersEvents = [
+  { name: 'remove', params: '(item)', desc: '移除一個條件' },
+  { name: 'clear', params: '(removed: ActiveFilterItem[])', desc: '按「清除全部」（只含可移除的條件）' },
+  { name: 'update:items', params: '(items)', desc: 'v-model:items：剩下的條件' },
 ]
 
 const filterBarProps = [
