@@ -107,6 +107,9 @@
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
   不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
+- **usePermission / ChptCan / v-can 權限控制**：登入後的版面呼叫一次 `providePermission({ permissions, roles, rolePermissions })`，
+  底下用 `ChptCan`（沒權限不渲染，`#fallback` 顯示替代內容；`all` / `role` / `not`）、`v-can`（隱藏）、`v-can:disable`（停用）或 `usePermission().can()` 判斷；
+  支援萬用字元（`order:*`、`*`）、角色展開、權限即時更新；路由守衛用 `createPermission()` 共用同一個 checker。沒有 provider 時一律沒有權限。
 - **useHistory 復原 / 重做**：記錄一個 ref 的變化，`undo()` / `redo()`、`canUndo` / `canRedo`；`batch(fn, label)` 把多個變更算一步並帶名稱（「復原：刪除『回焊爐』」），
   `debounce` 讓打字、拖曳停下來才記一步，`capacity` 限制步數，復原後再改就丟掉重做紀錄，內容沒變不記錄。`hotkeys: true` 註冊 Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y（輸入框裡交給瀏覽器），
   並登記到快捷鍵說明；`pause()` / `resume()` 讓重新載入的資料成為新起點。

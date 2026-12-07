@@ -590,6 +590,7 @@ const navSections = [
           { label: '網址同步狀態', code: 'useUrlState', id: 'use-url-state' },
           { label: '本機儲存', code: 'useStorage', id: 'use-storage' },
           { label: '復原 / 重做', code: 'useHistory', id: 'use-history' },
+          { label: '權限控制', code: 'usePermission / ChptCan / v-can', id: 'use-permission' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
           { label: '全域設定', code: 'ChptConfigProvider', id: 'chpt-config-provider' },
         ],
