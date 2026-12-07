@@ -84,6 +84,7 @@ export {
   ChptKeyValueEditor,
   ChptBulkActionBar,
   ChptDropOverlay,
+  ChptStopwatch,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -163,6 +164,8 @@ export type { UseBroadcastOptions, UseBroadcastReturn, BroadcastMeta, BroadcastC
 export { useHistory } from './shared/useHistory'
 export type { UseHistoryOptions, UseHistoryReturn, HistoryEntry } from './shared/useHistory'
 export { useTitleBadge, badgeLabel, drawFaviconBadge } from './shared/useTitleBadge'
+export { formatStopwatch, lapStats } from './shared/stopwatch'
+export type { LapStats } from './shared/stopwatch'
 export type { UseTitleBadgeOptions, UseTitleBadgeReturn, TitleBadgeFaviconOptions } from './shared/useTitleBadge'
 export { useSelection } from './shared/useSelection'
 export type { UseSelectionOptions, UseSelectionReturn, SelectionKey, SelectionModifiers } from './shared/useSelection'
@@ -298,6 +301,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   DropOverlayRejected,
+  StopwatchStatus,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {

@@ -182,6 +182,33 @@ export interface ChptLocale {
     remaining: (parts: string) => string
     titled: (title: string, spoken: string) => string
   }
+  stopwatch: {
+    region: string
+    start: string
+    lap: string
+    pause: string
+    resume: string
+    reset: string
+    copy: string
+    copied: string
+    laps: string
+    no: string
+    duration: string
+    total: string
+    remove: (n: number) => string
+    actions: string
+    current: (n: number, time: string) => string
+    empty: string
+    count: string
+    mean: string
+    stdDev: string
+    min: string
+    max: string
+    target: string
+    overTarget: (n: number) => string
+    lapRecorded: (n: number, time: string) => string
+    complete: (n: number) => string
+  }
   darkMode: {
     toLight: string
     toDark: string
@@ -2374,6 +2401,33 @@ export const zhTW: ChptLocale = {
     seconds: (n) => `${n} 秒`,
     remaining: (parts) => `剩餘 ${parts}`,
     titled: (title, spoken) => `${title}：${spoken}`,
+  },
+  stopwatch: {
+    region: '碼表',
+    start: '開始',
+    lap: '分段',
+    pause: '暫停',
+    resume: '繼續',
+    reset: '重設',
+    copy: '複製結果',
+    copied: '已複製',
+    laps: '分段紀錄',
+    no: '#',
+    duration: '時間',
+    total: '累計',
+    remove: (n) => `刪除第 ${n} 段`,
+    actions: '操作',
+    current: (n, time) => `第 ${n} 段：${time}`,
+    empty: '開始後按「分段」記錄每一次的時間',
+    count: '筆數',
+    mean: '平均',
+    stdDev: '標準差',
+    min: '最快',
+    max: '最慢',
+    target: '標準',
+    overTarget: (n) => `${n} 筆超過標準`,
+    lapRecorded: (n, time) => `第 ${n} 段 ${time}`,
+    complete: (n) => `已記錄 ${n} 段，量測完成`,
   },
   darkMode: {
     toLight: '切換為淺色模式',
