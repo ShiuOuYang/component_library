@@ -143,6 +143,29 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useBroadcast / useTabLeader ============ -->
+    <section id="use-broadcast" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useBroadcast / useTabLeader 跨分頁同步</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場常同時開好幾個分頁（看板、工單、警報）。<code>useBroadcast</code> 在分頁之間傳訊息：
+          一個分頁登出，其他分頁也回登入頁；改了工單，其他分頁的清單重新整理。<code>useTabLeader</code> 在同名的分頁中選出一個負責的：
+          開了五個看板，警報聲只響一次、輪詢只跑一份；負責的分頁關掉時自動交給下一個。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useBroadcast, useTabLeader } from '@/components/library'</code>
+          —— 下面是真的跨分頁：按「在新分頁開啟這一頁」，在任一個分頁按按鈕，另一個會收到；只有一個分頁會顯示「負責播放警報聲」。
+        </p>
+        <BroadcastDemo />
+        <ChptCodeBlock class="mt-6" :code="broadcastSample" />
+        <ApiTable of="-" title="useBroadcast(name, options)" :rows="broadcastApi" />
+        <ApiTable of="-" title="useTabLeader(name, options)" :rows="tabLeaderApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>訊息只送到<strong>其他</strong>分頁；要存起來、重新整理後還在的狀態用 useStorage（它本身也會跨分頁同步）。
+          沒有 BroadcastChannel 的瀏覽器退回 localStorage 的 storage 事件，訊息要能 JSON 化。訊息來自同一網站的其他分頁，但仍是使用者端的資料：
+          收到「登出」可以直接執行，收到要寫資料的指令請再跟後端確認。不支援 Web Locks 的瀏覽器裡每個分頁都當自己是負責的（不會變成沒人負責）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useHistory ============ -->
     <section id="use-history" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -353,6 +376,7 @@ const breakpointsApi = [
 // ---- useUrlState ----
 import { useUrlState, ChptSwitch } from '@/components/library'
 import StorageDemo from './_StorageDemo.vue'
+import BroadcastDemo from './_BroadcastDemo.vue'
 import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import { useRoute } from 'vue-router'
@@ -658,5 +682,39 @@ const configComposables = [
   { name: 'useConfig()', type: '() => ComputedRef<ChptConfig>', desc: '自訂元件讀取目前設定（{ size, locale }）' },
   { name: 'useLocale()', type: '() => ComputedRef<ChptLocale>', desc: '只讀內建文字；template 裡 t.modal.close、script 裡 t.value.modal.close' },
   { name: 'mergeLocale(base, override)', type: '(ChptLocale, ChptLocaleInput) => ChptLocale', desc: '以現有語系為基礎產生新語系（不修改原物件）' },
+]
+// ---- useBroadcast / useTabLeader ----
+const broadcastSample = `// 一個分頁登出，所有分頁一起登出
+const auth = useBroadcast('mes:auth', {
+  onMessage: (msg) => {
+    if (msg.type === 'logout') router.replace('/login')
+  },
+})
+async function logout() {
+  await api.logout()
+  auth.post({ type: 'logout' })
+  router.replace('/login')
+}
+
+// 開了好幾個看板分頁：警報聲只響一次
+const { isLeader } = useTabLeader('mes:alarm-sound')
+watch(newAlarm, (alarm) => {
+  if (alarm && isLeader.value) playSound(alarm.level)
+})`
+const broadcastApi = [
+  { name: 'name', type: 'string', def: '—', desc: '頻道名稱；同名的分頁互相收得到（建議加系統前綴，例如 mes:）' },
+  { name: 'onMessage', type: '(data, meta) => void', def: '—', desc: '收到其他分頁的訊息；meta 是 { from: 分頁 id, at: 時間 }' },
+  { name: 'BroadcastChannel', type: 'class | null', def: '瀏覽器的', desc: '自訂實作（測試用）；null 強制用 localStorage 後備' },
+  { name: '回傳 post(data)', type: '(data) => void', def: '—', desc: '送給其他分頁（要能被結構化複製；後備模式要能 JSON 化）' },
+  { name: '回傳 data / meta', type: 'Ref', def: 'null', desc: '最後收到的訊息與其來源' },
+  { name: '回傳 on(handler) / close()', type: '() => void', def: '—', desc: '再加接收者（回傳取消函式）/ 關閉頻道（scope 結束時自動關閉）' },
+  { name: '回傳 supported', type: 'boolean', def: '—', desc: '有可用的傳輸方式' },
+]
+const tabLeaderApi = [
+  { name: 'name', type: 'string', def: '—', desc: '同名的分頁中只有一個 isLeader 為 true' },
+  { name: 'onChange', type: '(isLeader) => void', def: '—', desc: '成為 / 不再是負責的分頁' },
+  { name: '回傳 isLeader', type: 'Ref<boolean>', def: '—', desc: '這個分頁是不是負責的（不支援 Web Locks 時一律 true）' },
+  { name: '回傳 release()', type: '() => void', def: '—', desc: '放棄負責並交給下一個分頁；scope 結束時自動呼叫，分頁關閉時瀏覽器自動釋放' },
+  { name: '回傳 supported', type: 'boolean', def: '—', desc: '瀏覽器支援 Web Locks' },
 ]
 </script>
