@@ -70,3 +70,36 @@ export function isSafeFileUrl(url: string | undefined, as: 'link' | 'image' = 'l
   if (as === 'image' && /^data:image\//i.test(u) && !/^data:image\/svg/i.test(u)) return true
   return isSafeUrl(u)
 }
+
+/**
+ * 檔案是否符合 accept（同 input 的 accept：副檔名 `.xlsx`、`image/*`、完整 MIME，以逗號分隔）。
+ * accept 空白時一律符合。檔案對話框的 accept 只是建議、拖放完全不受限，收到檔案時要自己再檢查一次。
+ */
+export function matchesAccept(file: { name: string; type?: string }, accept: string | undefined): boolean {
+  if (!accept) return true
+  const name = file.name.toLowerCase()
+  const type = (file.type || '').toLowerCase()
+  return accept
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .some((rule) => {
+      if (rule.startsWith('.')) return name.endsWith(rule)
+      if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1))
+      return type === rule
+    })
+}
+
+/** 檔案大小：`512 B`、`1.5 KB`、`23 MB`（10 以下留一位小數） */
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  const units = ['KB', 'MB', 'GB']
+  let v = bytes / 1024
+  let i = 0
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024
+    i++
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
+}

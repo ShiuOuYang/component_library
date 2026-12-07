@@ -402,6 +402,7 @@ const navSections = [
           { label: '提及輸入', code: 'ChptMentionInput', id: 'chpt-mention-input' },
           { label: '格式化輸入', code: 'ChptMaskedInput', id: 'chpt-masked-input' },
           { label: '檔案上傳', code: 'ChptUpload', id: 'chpt-upload' },
+          { label: '拖放檔案', code: 'ChptDropOverlay / useDropZone', id: 'chpt-drop-overlay' },
           { label: '附件清單', code: 'ChptFileList', id: 'chpt-file-list' },
         ],
       },

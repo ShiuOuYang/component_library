@@ -111,6 +111,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { formatFileSize, matchesAccept } from '../shared/fileType'
 
 /**
  * ChptUpload（CHPT 主題） - 檔案上傳
@@ -249,18 +250,7 @@ function commit(next: UploadFile[]): void {
 const isFull = computed(() => props.maxCount !== undefined && files.value.length >= props.maxCount)
 const isDisabled = computed(() => props.disabled || isFull.value)
 
-function formatSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return ''
-  if (bytes < 1024) return `${bytes} B`
-  const units = ['KB', 'MB', 'GB']
-  let v = bytes / 1024
-  let i = 0
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024
-    i++
-  }
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
-}
+const formatSize = formatFileSize
 
 const hintText = computed(() => {
   if (props.hint) return props.hint
@@ -273,20 +263,7 @@ const hintText = computed(() => {
 })
 
 /** 檔案是否符合 accept（副檔名 .xlsx、MIME image/*、完整 MIME） */
-function matchesAccept(file: File): boolean {
-  if (!props.accept) return true
-  const name = file.name.toLowerCase()
-  const type = (file.type || '').toLowerCase()
-  return props.accept
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-    .some((rule) => {
-      if (rule.startsWith('.')) return name.endsWith(rule)
-      if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1))
-      return type === rule
-    })
-}
+const fileMatchesAccept = (file: File): boolean => matchesAccept(file, props.accept)
 
 let seq = 0
 function toUploadFile(file: File): UploadFile {
@@ -302,7 +279,7 @@ function addFiles(list: FileList | File[]): void {
   const base = props.multiple ? current() : []
   for (const file of picked) {
     let reason = ''
-    if (!matchesAccept(file)) reason = t.value.upload.invalidType(props.accept)
+    if (!fileMatchesAccept(file)) reason = t.value.upload.invalidType(props.accept)
     else if (props.maxSize !== undefined && file.size > props.maxSize) reason = t.value.upload.tooLarge(formatSize(props.maxSize))
     else if (props.maxCount !== undefined && base.length + accepted.length >= props.maxCount) reason = t.value.upload.tooMany(props.maxCount)
     if (reason) {

@@ -83,6 +83,7 @@ export {
   ChptJobCenter,
   ChptKeyValueEditor,
   ChptBulkActionBar,
+  ChptDropOverlay,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -163,6 +164,8 @@ export { useHistory } from './shared/useHistory'
 export type { UseHistoryOptions, UseHistoryReturn, HistoryEntry } from './shared/useHistory'
 export { useSelection } from './shared/useSelection'
 export type { UseSelectionOptions, UseSelectionReturn, SelectionKey, SelectionModifiers } from './shared/useSelection'
+export { useDropZone, hasDraggedFiles, filterDroppedFiles } from './shared/useDropZone'
+export type { UseDropZoneOptions, UseDropZoneReturn, DropRejectedFile, DropRejectReason } from './shared/useDropZone'
 export { useBackgroundJobs, createJobCenter, provideJobCenter, isJobFinished } from './shared/useBackgroundJobs'
 export type { BackgroundJob, BackgroundJobStatus, BackgroundJobContext, BackgroundJobOptions, JobCenter, JobCenterOptions } from './shared/useBackgroundJobs'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
@@ -194,7 +197,7 @@ export type { GridItem, GridCompact } from './shared/gridLayout'
 export { moveCard, groupCards, indexInColumn, dropIndex } from './shared/kanban'
 export type { KanbanCardLike } from './shared/kanban'
 export { isSafeUrl } from './shared/safeUrl'
-export { fileKind, fileExtension, isSafeFileUrl, FILE_KIND_ICON } from './shared/fileType'
+export { fileKind, fileExtension, isSafeFileUrl, FILE_KIND_ICON, matchesAccept, formatFileSize } from './shared/fileType'
 export type { FileKind } from './shared/fileType'
 export { applyColumnSettings, normalizeColumnSettings, defaultColumnSettings, sameColumnSettings, orderedColumnKeys } from './shared/columnSettings'
 export type { ColumnSettingsColumn, ColumnSettingsState, ColumnPin, ApplyColumnSettingsOptions } from './shared/columnSettings'
@@ -292,6 +295,7 @@ export type {
   DurationModelUnit,
   TextDiffMode,
   ShortcutHelpItem,
+  DropOverlayRejected,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
