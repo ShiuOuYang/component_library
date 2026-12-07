@@ -128,6 +128,9 @@
 - **ChptAppShell 版面骨架**：頁首 + 側欄 + 主內容的後台外框。桌面時側欄常駐、可收合成圖示列（`persistKey` 記住狀態，搭配 ChptMenu 的 `collapsed`）；
   元件寬度小於 `breakpoint`（預設 1024px）時側欄變成左側抽屜（模態對話框、焦點困住、Esc / 遮罩 / 點連結關閉、關閉後焦點回選單鈕，變寬時自動收起）。
   內建「跳到主要內容」連結（Tab 第一下出現）；`contained` 讓它放在固定大小的容器裡（文件示範、內嵌預覽）。
+- **ChptRate 半顆星（`allowHalf`）**：可以評 0.5 為單位 —— 點星星左半邊是半顆、方向鍵每次 0.5、PageUp / PageDown 每次 1；
+  唯讀時平均分（例如 4.3）四捨五入到 0.5 畫出半顆星，名稱念「評分 4.5 / 5」。可操作時改用 `role="slider"`（報讀「3.5 星」），
+  不用在十個單選鈕之間移動。沒開時行為不變。
 - **ChptShortcutHelp 快捷鍵說明**：按「?」（輸入框裡不觸發）開出目前畫面所有快捷鍵：有 `description` 的 useHotkey 自動列出、依 `group` 分組，元件卸載時自動消失；
   停用中的預設不列（`showDisabled`），`extra` 補上表格方向鍵這類不是用 useHotkey 註冊的按鍵，`groupOrder` 排序，超過 `searchThreshold` 筆時顯示搜尋框。
 - **ChptAsyncState 非同步狀態 / useAsync**：打 API 拿資料的區塊一次處理四種狀態：第一次載入顯示骨架、失敗顯示原因與「重試」、

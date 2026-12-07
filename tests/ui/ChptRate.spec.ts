@@ -135,4 +135,64 @@ describe('ChptRate', () => {
     expect(w.find('[role="radiogroup"]').attributes('aria-invalid')).toBe('true')
     expect(w.find(`#${w.find('[role="radiogroup"]').attributes('aria-describedby')}`).text()).toBe('請評分')
   })
+
+  describe('allowHalf 半顆星', () => {
+    const slider = (w: ReturnType<typeof mount>) => w.find('[role="slider"]')
+    const lastValue = (w: ReturnType<typeof mount>) => {
+      const all = w.emitted('update:modelValue')!
+      return all[all.length - 1]
+    }
+    const key = async (w: ReturnType<typeof mount>, k: string) => {
+      await slider(w).trigger('keydown', { key: k })
+      await nextTick()
+    }
+
+    it('改用 slider：一個停駐點，值與文字；方向鍵每次 0.5、PageUp/Down 1、Home/End、Delete 清除', async () => {
+      const w = mountRate({ allowHalf: true, modelValue: 2.5, texts: ['很差', '差', '普通', '好', '很好'] })
+      expect(w.find('[role="radiogroup"]').exists()).toBe(false)
+      const s = slider(w)
+      expect(s.attributes('tabindex')).toBe('0')
+      expect(s.attributes('aria-valuenow')).toBe('2.5')
+      expect(s.attributes('aria-valuemax')).toBe('5')
+      expect(s.attributes('aria-valuetext')).toBe('2.5 星 普通')
+      expect(w.findAll('[data-rate-star] .relative').length).toBe(1)
+      await key(w, 'ArrowRight')
+      expect(lastValue(w)).toEqual([3])
+      await key(w, 'PageDown')
+      expect(lastValue(w)).toEqual([2])
+      await key(w, 'Home')
+      expect(lastValue(w)).toEqual([0.5])
+      await key(w, 'ArrowLeft')
+      expect(w.emitted('update:modelValue')!.length).toBe(3) // 最少 0.5，不會再變
+      await key(w, 'End')
+      expect(lastValue(w)).toEqual([5])
+      await key(w, 'Delete')
+      expect(lastValue(w)).toEqual([0])
+    })
+
+    it('點星星左半邊 = 半顆、右半邊 = 整顆；再點同一個值清除', async () => {
+      const w = mountRate({ allowHalf: true, modelValue: 0 })
+      const star = w.findAll('[data-rate-star]')[3]
+      star.element.getBoundingClientRect = () => ({ left: 100, width: 20, top: 0, height: 20, right: 120, bottom: 20, x: 100, y: 0, toJSON: () => ({}) })
+      await star.trigger('click', { clientX: 105 })
+      expect(lastValue(w)).toEqual([3.5])
+      await star.trigger('mousemove', { clientX: 115 })
+      expect(w.findAll('[data-rate-star] .relative').length).toBe(0) // 預覽 4 顆整顆
+      await star.trigger('click', { clientX: 115 })
+      expect(lastValue(w)).toEqual([4])
+      await star.trigger('click', { clientX: 115 })
+      expect(lastValue(w)).toEqual([0])
+    })
+
+    it('唯讀：平均分四捨五入到 0.5 顯示，名稱念出顯示的分數；沒開 allowHalf 時照舊四捨五入到整數', () => {
+      const w = mountRate({ allowHalf: true, readonly: true, modelValue: 4.3 })
+      expect(w.find('[role="img"]').attributes('aria-label')).toBe('評分 4.5 / 5')
+      const partial = w.findAll('[data-rate-partial]')
+      expect(partial.length).toBe(1)
+      expect(partial[0].find('.overflow-hidden').attributes('style')).toContain('width: 50%')
+      w.unmount()
+      const plain = mountRate({ readonly: true, modelValue: 4.3 })
+      expect(plain.findAll('[data-rate-partial]').length).toBe(0)
+    })
+  })
 })

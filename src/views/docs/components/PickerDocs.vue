@@ -119,21 +119,28 @@
           <h2 class="text-2xl font-bold text-content-primary mb-1">ChptRate 評分</h2>
           <p class="text-content-secondary text-sm mb-4">
             <strong>使用時機：</strong>滿意度、嚴重度這類 1~N 的等級。v-model 是整數，0 表示未評分。
+            開 <code>allow-half</code> 可以評半顆星（v-model 是 0.5 的倍數），唯讀顯示平均分時也會畫出半顆。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4 space-y-3">
             <div class="flex flex-wrap items-center gap-6">
               <ChptRate v-model="state.score" aria-label="滿意度" :texts="rateTexts" show-text />
               <ChptRate v-model="state.severity" aria-label="嚴重度" icon="local_fire_department" color="danger" :count="3" size="lg" />
             </div>
-            <div class="flex items-center gap-2 text-sm text-content-secondary">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-content-secondary">
+              半顆星：<ChptRate v-model="state.halfScore" allow-half aria-label="供應商評分" />
+              <span class="tabular-nums" data-rate-half-value>{{ state.halfScore }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-content-secondary">
               唯讀：<ChptRate :model-value="4" readonly aria-label="平均評分" size="sm" />
+              <span>平均 4.3：</span><ChptRate :model-value="4.3" readonly allow-half aria-label="平均評分" size="sm" />
             </div>
           </div>
           <ChptCodeBlock :code="rateSample" />
           <ApiTable of="ChptRate" title="Props" :rows="rateProps" />
           <ApiTable of="ChptRate" title="Events" :rows="rateEvents" />
           <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>WAI-ARIA radiogroup：整組一個 Tab 停駐點，方向鍵直接改分數、Home／End、Delete 清除。
-            分數靠實心／空心形狀區分，不只靠顏色。唯讀時改為 role="img" 一次唸出「評分 4 / 5」。</p>
+            分數靠實心／空心形狀區分，不只靠顏色。唯讀時改為 role="img" 一次唸出「評分 4 / 5」。
+            半顆星改用 slider（一個停駐點，← → 每次 0.5、PageUp／PageDown 每次 1），報讀「3.5 星」，不必在十個單選鈕之間移動。</p>
         </DocLazy>
       </section>
 
@@ -334,6 +341,7 @@ const state = reactive({
   seriesColor: null,
   score: 3,
   severity: 1,
+  halfScore: 3.5,
   day: null,
   shiftStart: '07:30',
   meeting: null,
@@ -481,7 +489,9 @@ const colorEvents = [
 const rateTexts = ['很差', '差', '普通', '好', '很好']
 const rateSample = `<ChptRate v-model="score" aria-label="滿意度" :texts="['很差', '差', '普通', '好', '很好']" show-text />
 <ChptRate v-model="severity" icon="local_fire_department" color="danger" :count="3" />
-<ChptRate :model-value="4" readonly />`
+<ChptRate :model-value="4" readonly />
+<ChptRate v-model="score" allow-half />                    <!-- 0.5、1、1.5 … -->
+<ChptRate :model-value="4.3" readonly allow-half />      <!-- 畫成 4.5 顆 -->`
 const rateProps = [
   { name: 'modelValue', type: 'number', def: '0', desc: '分數（v-model；0 = 未評分）' },
   { name: 'count', type: 'number', def: '5', desc: '總數' },
@@ -492,6 +502,7 @@ const rateProps = [
   { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '16 / 20 / 28px' },
   { name: 'color', type: "'warning' | 'danger' | 'accent'", def: "'warning'", desc: '填滿色' },
   { name: 'ariaLabel', type: 'string', def: "'評分'", desc: '群組名稱（在有標籤的 ChptFormItem 裡自動用標籤）' },
+  { name: 'allowHalf', type: 'boolean', def: 'false', desc: '半顆星：點星星左半邊 = 半顆，方向鍵每次 0.5；唯讀時四捨五入到 0.5 顯示。可操作時改為 role=slider' },
 ]
 const rateEvents = [
   { name: 'update:modelValue', params: '(value: number)', desc: '分數變更' },
