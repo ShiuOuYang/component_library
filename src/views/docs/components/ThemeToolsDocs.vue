@@ -123,6 +123,26 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useStorage ============ -->
+    <section id="use-storage" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useStorage 本機儲存</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>記住使用者自己的偏好（列高、每頁筆數、最近選的產線）、還沒送出的草稿。存在瀏覽器裡，重新整理不會不見，
+          其他分頁改了也會同步過來。要讓同事看到同一個畫面請用 useUrlState；要跟著帳號走（換電腦也在）請存後端。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useStorage } from '@/components/library'</code>
+        </p>
+        <StorageDemo />
+        <ChptCodeBlock class="mt-6" :code="storageSample" />
+        <ApiTable of="-" title="API" :rows="storageApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>私密瀏覽、儲存空間停用或已滿時寫不進去，但畫面上的值照常可用，<code>error</code> 會告訴你原因。
+          存的資料使用者可以自己改、也可能是舊版程式存的：用 <code>validate</code> 擋格式不對的資料，格式改版時加 <code>version</code> 與 <code>migrate</code>。
+          不要存密碼、權杖等敏感資料。key 請加上系統名稱前綴（例如 <code>mes:</code>），避免和同網域的其他系統衝突。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -287,6 +307,7 @@ const breakpointsApi = [
 
 // ---- useUrlState ----
 import { useUrlState, ChptSwitch } from '@/components/library'
+import StorageDemo from './_StorageDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -335,6 +356,44 @@ const urlStateApi = [
   { name: 'options.prefix', type: 'string', def: "''", desc: '參數名稱前綴' },
   { name: 'options.router', type: 'Router', def: '自動取得', desc: '在元件外（Pinia store）使用時直接給 router' },
   { name: 'useUrlParam(name, default, options?)', type: 'WritableComputedRef', def: '—', desc: '只需要一個參數時的簡寫' },
+]
+
+const storageSample = `import { useStorage } from '@/components/library'
+
+// 偏好：存 localStorage；之後加了新欄位，舊資料自動補上預設值
+const { state: prefs, reset } = useStorage(
+  'mes:wo-list:prefs',
+  { density: 'comfortable', pageSize: 20, showClosed: false },
+  { mergeDefaults: true },
+)
+prefs.value.pageSize = 50 // 自動寫回
+
+// 草稿：存 sessionStorage，打字停 0.5 秒才寫，30 分鐘後失效
+const { state: draft } = useStorage('mes:handover:draft', '', { storage: 'session', debounce: 500, ttl: 30 * 60_000 })
+
+// 格式改版：第 0 版存的是欄位陣列，第 1 版改成物件
+const { state: cols } = useStorage('mes:wo-list:columns', { order: [], hidden: [] }, {
+  version: 1,
+  migrate: (old, from) => (from === 0 ? { order: old, hidden: [] } : { order: [], hidden: [] }),
+})
+
+// key 依登入者切換
+const { state: recent } = useStorage(() => \`mes:\${user.value.id}:recent\`, [])`
+const storageApi = [
+  { name: 'useStorage(key, defaults, options?)', type: '{ state, stored, error, reset, flush, reload, stop }', def: '—', desc: 'state 是 ref：改它（包括物件內部）就寫回 storage；其他分頁改了它也跟著變' },
+  { name: 'key', type: 'string | Ref | () => string', def: '—', desc: '換 key 時先把延遲中的變更寫到舊 key，再讀新 key' },
+  { name: 'defaults', type: 'T', def: '—', desc: '沒存過或讀不到時的值；也決定格式：字串原樣、數字 / 布林轉字串、Date 存 ISO、Map / Set / 物件存 JSON' },
+  { name: "options.storage", type: "'local' | 'session' | StorageLike", def: "'local'", desc: '存在哪裡；可以給自己的實作（getItem / setItem / removeItem）' },
+  { name: 'options.serializer', type: '{ read(raw), write(value) }', def: '依預設值推斷', desc: '自訂格式；read 丟錯時用預設值' },
+  { name: 'options.mergeDefaults', type: 'boolean | (stored, defaults) => T', def: 'false', desc: '存的物件缺欄位時用預設值補上' },
+  { name: 'options.validate', type: '(value) => boolean', def: '—', desc: '回傳 false 就用預設值' },
+  { name: 'options.version / migrate', type: 'number / (data, from) => T', def: '—', desc: '版本不同時轉換舊資料並寫回新格式；沒有 migrate 就用預設值' },
+  { name: 'options.ttl', type: 'number', def: '—', desc: '存多久後失效（毫秒），每次寫入重新計時' },
+  { name: 'options.debounce', type: 'number', def: '0', desc: '延遲寫入（毫秒）；離開頁面、卸載、flush() 時立刻寫' },
+  { name: 'options.deep / syncTabs / writeDefaults', type: 'boolean', def: 'true / true / false', desc: '物件內部變更也寫、同步其他分頁、沒存過也寫入預設值' },
+  { name: 'options.onError', type: '(error) => void', def: '—', desc: "讀寫失敗時呼叫；error.type 是 'unavailable' | 'quota' | 'read' | 'write'" },
+  { name: 'stored', type: 'Readonly<Ref<boolean>>', def: '—', desc: 'storage 裡有資料（不是只有預設值）' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '回到預設值並刪掉資料（其他分頁也會回到預設值）' },
 ]
 
 const darkFancy = ref(false)

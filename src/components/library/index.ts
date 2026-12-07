@@ -131,6 +131,8 @@ export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOpti
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { useUrlState, useUrlParam, urlField } from './shared/useUrlState'
 export type { UrlField, UrlStateValues, UseUrlStateOptions, UseUrlStateReturn } from './shared/useUrlState'
+export { useStorage } from './shared/useStorage'
+export type { UseStorageOptions, UseStorageReturn, StorageLike, StorageSerializer, StorageError, StorageErrorType } from './shared/useStorage'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
