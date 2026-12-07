@@ -104,6 +104,9 @@
   倒數到 0 送 `timeout` 由父層登出。對話框開著時滑鼠晃動不算延長；倒數只在剩 30、10 秒與登出時報讀。
   `useIdle` 可單獨使用：閒置偵測（計時器排在下一個到期時間、活動有節流）、跨分頁同步（BroadcastChannel，
   不支援時改用 localStorage 事件）、`pause()` 只暫停本分頁的活動偵測、切回前景立即重算。
+- **useHistory 復原 / 重做**：記錄一個 ref 的變化，`undo()` / `redo()`、`canUndo` / `canRedo`；`batch(fn, label)` 把多個變更算一步並帶名稱（「復原：刪除『回焊爐』」），
+  `debounce` 讓打字、拖曳停下來才記一步，`capacity` 限制步數，復原後再改就丟掉重做紀錄，內容沒變不記錄。`hotkeys: true` 註冊 Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y（輸入框裡交給瀏覽器），
+  並登記到快捷鍵說明；`pause()` / `resume()` 讓重新載入的資料成為新起點。
 - **ChptAppShell 版面骨架**：頁首 + 側欄 + 主內容的後台外框。桌面時側欄常駐、可收合成圖示列（`persistKey` 記住狀態，搭配 ChptMenu 的 `collapsed`）；
   元件寬度小於 `breakpoint`（預設 1024px）時側欄變成左側抽屜（模態對話框、焦點困住、Esc / 遮罩 / 點連結關閉、關閉後焦點回選單鈕，變寬時自動收起）。
   內建「跳到主要內容」連結（Tab 第一下出現）；`contained` 讓它放在固定大小的容器裡（文件示範、內嵌預覽）。
