@@ -602,6 +602,7 @@ const navSections = [
           { label: '復原 / 重做', code: 'useHistory', id: 'use-history' },
           { label: '權限控制', code: 'usePermission / ChptCan / v-can', id: 'use-permission' },
           { label: '報讀公告', code: 'useAnnouncer', id: 'use-announcer' },
+          { label: '全螢幕 / 螢幕常亮', code: 'ChptFullscreenToggle / useFullscreen', id: 'use-fullscreen' },
           { label: '登出按鈕', code: 'ChptHeaderLogoutButton', id: 'chpt-headerlogout' },
           { label: '全域設定', code: 'ChptConfigProvider', id: 'chpt-config-provider' },
         ],

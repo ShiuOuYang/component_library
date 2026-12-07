@@ -232,6 +232,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useFullscreen ============ -->
+    <section id="use-fullscreen" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFullscreenToggle / useFullscreen 全螢幕</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產線看板、安東燈號、儀表板要掛到電視上，或一張圖表想放大看。按鈕放在卡片右上角，
+          <code>target</code> 不給時整頁全螢幕；<code>keep-awake</code> 讓全螢幕期間螢幕不會自動關閉（Screen Wake Lock，離開全螢幕就釋放）。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>使用者按 Esc 離開時，按鈕圖示與 <code>change</code> 事件都會跟著更新</li>
+          <li>瀏覽器不支援元素全螢幕（例如 iPhone）時按鈕不顯示</li>
+          <li>只想要螢幕常亮（不全螢幕）：<code>useWakeLock()</code>，切到別的分頁會被瀏覽器釋放，回來時自動再要一次</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFullscreenToggle, useFullscreen, useWakeLock } from '@/components/library'</code>
+        </p>
+        <FullscreenDemo />
+        <ChptCodeBlock class="mt-6" :code="fullscreenSample" />
+        <ApiTable of="ChptFullscreenToggle" title="ChptFullscreenToggle Props / Events" :rows="fullscreenToggleProps" />
+        <ApiTable of="-" title="useFullscreen(target, options) / useWakeLock()" :rows="fullscreenApi" />
+        <p class="text-sm text-content-secondary mt-4">元件 ref 另外提供 <code>enter()</code>、<code>exit()</code>、<code>toggle()</code> 與 <code>isFullscreen</code>。</p>
+        <p class="text-sm text-content-secondary mt-2"><strong>注意：</strong>進入全螢幕必須在使用者操作（點擊、按鍵）當下呼叫，頁面一載入就自動全螢幕會被瀏覽器拒絕。
+          全螢幕的元素要有自己的背景色（不然後面是黑的），字級也要跟著放大，示範用 <code>@change</code> 切換樣式。
+          Wake Lock 需要 https，省電模式下可能被拒（<code>error</code> 有原因）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -401,6 +428,7 @@ import BroadcastDemo from './_BroadcastDemo.vue'
 import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
+import FullscreenDemo from './_FullscreenDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -757,5 +785,33 @@ const announcerApi = [
   { name: 'politeness', type: "'polite' | 'assertive'", def: "'polite'", desc: 'polite 等目前的報讀告一段落再念；assertive 立刻打斷（只用在錯誤、警報）' },
   { name: 'clearAfter', type: 'number', def: '7000', desc: '念完多久後清空報讀區（毫秒），避免瀏覽模式讀到舊訊息；0 = 不清空' },
   { name: 'useAnnouncer()', type: '{ announce, clear }', def: '—', desc: '同上，加上 clear()：立刻清空並取消還沒念的訊息（也可直接匯入 clearAnnouncements）' },
+]
+
+// ---- useFullscreen ----
+const fullscreenSample = `<section ref="board" :class="full ? 'text-4xl p-12' : 'p-4'" class="bg-surface-primary">
+  <ChptFullscreenToggle :target="board" keep-awake @change="full = $event" />
+  …
+</section>
+
+// 自己的按鈕或快捷鍵
+const { isSupported, isFullscreen, toggle } = useFullscreen(boardRef, { keepAwake: true })
+
+// 只要螢幕常亮（例如作業指導書頁面）
+const { request, release, active } = useWakeLock()`
+const fullscreenToggleProps = [
+  { name: 'target', type: 'HTMLElement | null', def: 'null', desc: '要全螢幕的元素；不給時整頁' },
+  { name: 'keepAwake', type: 'boolean', def: 'false', desc: '全螢幕期間保持螢幕常亮（Screen Wake Lock）' },
+  { name: 'label', type: 'boolean', def: 'false', desc: '顯示文字「全螢幕」/「離開全螢幕」；預設只有圖示' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+  { name: '@change', type: 'event (fullscreen: boolean)', def: '—', desc: '進入 / 離開全螢幕（包含使用者按 Esc 離開）' },
+]
+const fullscreenApi = [
+  { name: 'target', type: 'Ref | () => HTMLElement | HTMLElement', def: '整頁', desc: '要全螢幕的元素' },
+  { name: 'keepAwake', type: 'boolean | Ref | getter', def: 'false', desc: '全螢幕期間螢幕常亮' },
+  { name: 'navigationUI', type: "'auto' | 'hide' | 'show'", def: "'hide'", desc: '行動版瀏覽器的導覽列' },
+  { name: 'isFullscreen / awake', type: 'Ref<boolean>', def: '—', desc: 'target 目前是全螢幕；螢幕常亮中' },
+  { name: 'enter / exit / toggle', type: '() => Promise<boolean>', def: '—', desc: '成功回傳 true；被拒時原因在 error' },
+  { name: 'isSupported', type: 'boolean', def: '—', desc: '能不能讓元素全螢幕（iPhone 為 false）' },
+  { name: 'useWakeLock()', type: '{ isSupported, active, wanted, error, request, release }', def: '—', desc: 'request() 要求常亮、release() 不再需要；分頁隱藏後回來會自動再要一次' },
 ]
 </script>

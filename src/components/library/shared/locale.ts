@@ -172,6 +172,7 @@ export interface ChptLocale {
     unset: string
   }
   copy: { copy: string; copied: string; copySubject: (subject: string) => string; copiedSubject: (subject: string) => string; failed: string }
+  fullscreen: { enter: string; exit: string }
   countdown: {
     finished: string
     days: (n: number) => string
@@ -2363,6 +2364,7 @@ export const zhTW: ChptLocale = {
     unset: '未設定',
   },
   copy: { copy: '複製', copied: '已複製', copySubject: (s) => `複製：${s}`, copiedSubject: (s) => `已複製：${s}`, failed: '複製失敗' },
+  fullscreen: { enter: '全螢幕', exit: '離開全螢幕' },
   countdown: {
     finished: '時間到',
     days: (n) => `${n} 天`,

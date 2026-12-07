@@ -87,6 +87,7 @@ export {
   ChptPeriodPicker,
   ChptNumberRange,
   ChptDurationInput,
+  ChptFullscreenToggle,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -170,6 +171,8 @@ export { usePermission, providePermission, createPermission, matchPermission } f
 export type { PermissionChecker, PermissionOptions, PermissionRequirement, PermissionMode } from './shared/usePermission'
 export { useAnnouncer, announce, clearAnnouncements } from './shared/useAnnouncer'
 export type { AnnounceOptions, AnnouncePoliteness, UseAnnouncerReturn } from './shared/useAnnouncer'
+export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement } from './shared/useFullscreen'
+export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
 export type { UseMediaQueryOptions, UseBreakpointsReturn, BreakpointMap } from './shared/useMediaQuery'
 export { useSavedViews } from './shared/useSavedViews'
