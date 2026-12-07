@@ -112,6 +112,45 @@
         <ApiTable of="ChptExcelUploader" title="ChptExcelUploader Events" :rows="uploaderEvents" />
       </DocLazy>
     </section>
+
+    <!-- ============ ChptImportWizard ============ -->
+    <section id="chpt-import-wizard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImportWizard 匯入精靈</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>讓使用者用 Excel / CSV 批次建立資料：工單、料號主檔、人員名單、保養計畫。
+          比單純的上傳按鈕多了三件事：<strong>對應欄位</strong>（檔案標題和系統欄位不一樣也能匯）、<strong>匯入前先檢查</strong>（錯誤標在哪一列哪一格，和 Excel 的列號對得上）、
+          <strong>決定錯誤怎麼處理</strong>（回去改檔案，或略過有問題的列）。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImportWizard } from '@/components/library'</code>
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+          <span>沒有檔案？用範例試試：</span>
+          <ChptButton size="sm" is-outline color="secondary" data-import-sample="ok" @click="loadSample(false)">正確的檔案</ChptButton>
+          <ChptButton size="sm" is-outline color="secondary" data-import-sample="bad" @click="loadSample(true)">有錯誤的檔案</ChptButton>
+        </div>
+        <ChptImportWizard ref="wizardRef" :fields="importFields" :submit="fakeImport" template-name="工單匯入範本" @complete="onImported" />
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="importSample" />
+        </div>
+
+        <ApiTable of="ChptImportWizard" title="Props" :rows="importProps" />
+        <ApiTable of="-" title="欄位定義（ImportField）" :rows="importFieldApi" />
+        <ApiTable of="ChptImportWizard" title="Events" :rows="importEvents" />
+        <ApiTable of="ChptImportWizard" title="Slots" :rows="importSlots" />
+        <ApiTable of="ChptImportWizard" title="方法（ref）" :rows="importExpose" />
+
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>前端檢查是為了讓使用者在送出前就看到問題，<strong>後端仍要再檢查一次</strong>（例如工單號是否已存在）；
+          後端回傳錯誤時，在 <code>submit</code> 裡丟出 <code>Error</code>，訊息會顯示在精靈裡、使用者可以重試。
+          CSV 會自動判斷 UTF-8 / Big5 與 , ; Tab 分隔；Excel 的日期儲存格會轉成 <code>YYYY-MM-DD</code>。
+          資料一次在瀏覽器裡處理，上萬筆以上請改走後端批次匯入。
+        </p>
+      </DocLazy>
+    </section>
   </div>
 </template>
 
@@ -119,6 +158,7 @@
 import DocLazy from './_DocLazy.vue'
 import { ref } from 'vue'
 import { ChptExcelEditor, ChptCodeBlock } from '@/components/library'
+import { ChptImportWizard, ChptButton } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
 
@@ -167,6 +207,78 @@ const uploaderEvents = [
   { name: 'data-loaded', params: '(rows: unknown[])', desc: '讀到第一張工作表的資料列' },
   { name: 'upload-start / upload-success', params: '—', desc: '開始讀檔／讀檔成功' },
   { name: 'upload-error / error', params: '(error) / (message: string)', desc: '讀檔失敗（含檔案不是 Excel）；兩個事件同時發，error 帶可顯示給使用者的訊息' },
+]
+
+// ---- ChptImportWizard ----
+const wizardRef = ref(null)
+const importFields = [
+  { key: 'orderNo', label: '工單號', required: true, unique: true, aliases: ['Order No', 'WO'], example: 'WO-24050001' },
+  { key: 'partNo', label: '料號', required: true, example: 'PCB-A100' },
+  { key: 'line', label: '產線', options: ['SMT-1', 'SMT-2', 'DIP-1'], example: 'SMT-1' },
+  { key: 'qty', label: '數量', type: 'integer', required: true, example: '500', validate: (v) => v > 0 || '數量要大於 0' },
+  { key: 'due', label: '交期', type: 'date', example: '2024-05-31' },
+  { key: 'rush', label: '急單', type: 'boolean', example: '否' },
+]
+const sampleOk = `工單號,料號,產線,數量,交期,急單
+WO-24050001,PCB-A100,SMT-1,500,2024/5/31,否
+WO-24050002,PCB-A100,SMT-2,"1,200",2024-06-03,是
+WO-24050003,PCB-B220,DIP-1,80,2024-06-05,否`
+const sampleBad = `Order No,料號,產線,數量,交期,急單,備註
+WO-24050001,PCB-A100,SMT-1,500,2024/5/31,否,
+WO-24050002,,SMT-3,1200,2024-06-31,是,料號漏填
+WO-24050001,PCB-B220,DIP-1,-5,2024-06-05,否,重複工單
+WO-24050004,PCB-C330,SMT-2,300,,maybe,
+WO-24050005,PCB-C330,smt-2,120.5,2024-06-10,否,`
+function loadSample(bad) {
+  wizardRef.value?.reset()
+  wizardRef.value?.loadFile(new File([bad ? sampleBad : sampleOk], bad ? '工單_有錯誤.csv' : '工單.csv', { type: 'text/csv' }))
+}
+const fakeImport = (rows) => new Promise((resolve) => setTimeout(() => resolve(rows), 600))
+function onImported(summary) {
+  toast.success(`已匯入 ${summary.imported} 筆`)
+}
+const importSample = `<ChptImportWizard :fields="fields" :submit="importOrders" @complete="reload" />
+
+const fields = [
+  { key: 'orderNo', label: '工單號', required: true, unique: true, aliases: ['Order No'] },
+  { key: 'line', label: '產線', options: ['SMT-1', 'SMT-2'] },
+  { key: 'qty', label: '數量', type: 'integer', required: true, validate: (v) => v > 0 || '數量要大於 0' },
+  { key: 'due', label: '交期', type: 'date' },
+]
+// rows：[{ orderNo: 'WO-1', line: 'SMT-1', qty: 500, due: '2024-05-31' }, ...]
+async function importOrders(rows) {
+  const res = await api.importOrders(rows)
+  if (res.failed.length) throw new Error(\`\${res.failed.length} 筆工單號已存在\`)
+}`
+const importProps = [
+  { name: 'fields', type: 'ImportField[]', def: '—', desc: '要匯入的欄位（見下表）' },
+  { name: 'submit', type: '(rows, ctx) => Promise | void', def: '—', desc: '實際匯入；等它完成才到「完成」，丟出錯誤會顯示訊息並可重試。沒給時發出 import 事件' },
+  { name: 'accept', type: 'string', def: "'.csv,.tsv,.txt,.xlsx,.xls'", desc: '檔案選擇器的類型' },
+  { name: 'maxRows', type: 'number', def: '10000', desc: '最多幾筆資料' },
+  { name: 'maxSize', type: 'number', def: '10 MB', desc: '檔案大小上限（bytes）' },
+  { name: 'encoding', type: 'string', def: "'auto'", desc: "CSV 編碼；'auto' 先試 UTF-8，失敗用 Big5" },
+  { name: 'previewLimit', type: 'number', def: '200', desc: '檢查步驟最多顯示幾筆（全部都會檢查）' },
+  { name: 'allowSkipInvalid', type: 'boolean', def: 'true', desc: '有錯誤時可勾選「略過有問題的，只匯入正確的」' },
+  { name: 'templateName', type: 'string', def: "'匯入範本'", desc: '範本檔名；空字串不顯示「下載範本」' },
+]
+const importFieldApi = [
+  { name: 'key / label', type: 'string', def: '—', desc: '資料屬性名稱 / 顯示名稱（也是範本標題）' },
+  { name: 'required', type: 'boolean', def: 'false', desc: '必填：沒對應不能下一步，空白的列標錯' },
+  { name: 'type', type: "'string' | 'number' | 'integer' | 'date' | 'boolean'", def: "'string'", desc: '轉型：數字可有千分位；日期轉成 YYYY-MM-DD；布林接受 是 / 否、true / false、1 / 0、y / n' },
+  { name: 'aliases', type: 'string[]', def: '—', desc: '檔案標題的其他寫法（自動對應用，不分大小寫、忽略空白與底線）' },
+  { name: 'options', type: 'string[]', def: '—', desc: '只能是這些值（不分大小寫，轉成這裡的寫法）' },
+  { name: 'unique', type: 'boolean', def: 'false', desc: '同一個檔案裡不能重複' },
+  { name: 'example', type: 'string', def: '—', desc: '範本裡的範例值' },
+  { name: 'validate', type: '(value, row) => string | boolean', def: '—', desc: '自訂檢查，回傳錯誤訊息或 false；row 是整列轉好的值' },
+]
+const importEvents = [
+  { name: 'import', params: '(rows, { fileName, total, skipped })', desc: '沒有 submit 時，按下匯入發出' },
+  { name: 'complete', params: '({ fileName, imported, skipped })', desc: '匯入完成' },
+]
+const importSlots = [{ name: 'done', params: '{ summary }', desc: '完成畫面的額外內容（例如「前往工單清單」）' }]
+const importExpose = [
+  { name: 'loadFile(file)', params: '(file: File) => Promise<boolean>', desc: '用程式載入檔案（例如從別處拖進來的檔案）' },
+  { name: 'reset()', params: '—', desc: '回到第一步' },
 ]
 
 const editorProps = [

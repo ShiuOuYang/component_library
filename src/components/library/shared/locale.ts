@@ -1247,6 +1247,67 @@ export interface ChptLocale {
     noSheets: string
     readFailed: string
   }
+  importWizard: {
+    steps: { upload: string; map: string; review: string; done: string }
+    dropHint: string
+    choose: string
+    formats: (maxRows: number) => string
+    template: string
+    templateFile: string
+    reading: string
+    errors: {
+      tooLarge: (mb: number) => string
+      unsupported: string
+      empty: string
+      tooManyRows: (max: number) => string
+      readFailed: string
+    }
+    map: {
+      file: (name: string, rows: number) => string
+      sheet: string
+      field: string
+      column: string
+      skip: string
+      sample: (value: string) => string
+      required: string
+      requiredMissing: (fields: string) => string
+      ignored: (columns: string) => string
+    }
+    review: {
+      summary: (total: number, valid: number, invalid: number) => string
+      filter: string
+      all: string
+      onlyErrors: string
+      line: string
+      table: string
+      skipInvalid: (invalid: number, valid: number) => string
+      downloadErrors: string
+      errorFile: string
+      errorHeaders: { line: string; field: string; value: string; message: string }
+      previewLimited: (shown: number, total: number) => string
+      allValid: string
+      noRows: string
+    }
+    submit: (count: number) => string
+    importing: string
+    importFailed: string
+    done: { title: (count: number) => string; skipped: (count: number) => string; again: string }
+    back: string
+    next: string
+    validation: {
+      required: string
+      notNumber: string
+      notInteger: string
+      notDate: string
+      notBoolean: string
+      invalidOption: (options: string) => string
+      duplicate: (line: number) => string
+      invalid: string
+      booleanTrue: string
+      booleanFalse: string
+      listSeparator: string
+    }
+  }
   excelEditor: {
     functions: Record<string, string>
     title: string
@@ -3280,6 +3341,67 @@ export const zhTW: ChptLocale = {
     notExcel: '檔案格式不是 Excel（僅支援 .xlsx 與 .xls）',
     noSheets: '這個 Excel 檔沒有任何工作表',
     readFailed: '讀取檔案失敗',
+  },
+  importWizard: {
+    steps: { upload: '上傳檔案', map: '對應欄位', review: '檢查資料', done: '完成' },
+    dropHint: '把檔案拖曳到這裡，或',
+    choose: '選擇檔案',
+    formats: (n) => `支援 CSV、Excel（.xlsx、.xls），最多 ${n.toLocaleString()} 筆`,
+    template: '下載範本',
+    templateFile: '匯入範本',
+    reading: '讀取中…',
+    errors: {
+      tooLarge: (mb) => `檔案太大，上限 ${mb} MB`,
+      unsupported: '不支援這種檔案，請用 CSV 或 Excel（.xlsx、.xls）',
+      empty: '檔案裡沒有資料',
+      tooManyRows: (n) => `資料超過 ${n.toLocaleString()} 筆，請分批匯入`,
+      readFailed: '讀取檔案失敗',
+    },
+    map: {
+      file: (name, n) => `${name}：${n.toLocaleString()} 筆資料`,
+      sheet: '工作表',
+      field: '欄位',
+      column: '檔案中的欄位',
+      skip: '（不匯入）',
+      sample: (v) => `例：${v}`,
+      required: '必填',
+      requiredMissing: (f) => `必填欄位還沒對應：${f}`,
+      ignored: (c) => `這些欄位不會匯入：${c}`,
+    },
+    review: {
+      summary: (total, valid, invalid) => `共 ${total.toLocaleString()} 筆：${valid.toLocaleString()} 筆正確、${invalid.toLocaleString()} 筆有問題`,
+      filter: '顯示',
+      all: '全部',
+      onlyErrors: '只看有問題的',
+      line: '列',
+      table: '資料預覽',
+      skipInvalid: (invalid, valid) => `略過有問題的 ${invalid.toLocaleString()} 筆，只匯入正確的 ${valid.toLocaleString()} 筆`,
+      downloadErrors: '下載錯誤清單',
+      errorFile: '匯入錯誤',
+      errorHeaders: { line: '列', field: '欄位', value: '內容', message: '問題' },
+      previewLimited: (shown, total) => `只顯示前 ${shown.toLocaleString()} 筆（共 ${total.toLocaleString()} 筆）`,
+      allValid: '全部資料都正確',
+      noRows: '沒有符合的資料',
+    },
+    submit: (n) => `匯入 ${n.toLocaleString()} 筆`,
+    importing: '匯入中…',
+    importFailed: '匯入失敗，請稍後再試',
+    done: { title: (n) => `已匯入 ${n.toLocaleString()} 筆`, skipped: (n) => `略過 ${n.toLocaleString()} 筆有問題的資料`, again: '再匯入一個檔案' },
+    back: '上一步',
+    next: '下一步',
+    validation: {
+      required: '必填',
+      notNumber: '不是數字',
+      notInteger: '不是整數',
+      notDate: '日期格式不正確（例：2024-01-31）',
+      notBoolean: '請填「是」或「否」',
+      invalidOption: (o) => `只能是：${o}`,
+      duplicate: (line) => `和第 ${line} 列重複`,
+      invalid: '格式不正確',
+      booleanTrue: '是',
+      booleanFalse: '否',
+      listSeparator: '、',
+    },
   },
   excelEditor: {
     functions: {

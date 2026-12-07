@@ -97,7 +97,7 @@ export { GerberViewer, PcbLayout } from './viewer/index.js'
 
 // ===== excel =====
 export {
-  ChptExcelEditor, ChptExcelExporter, ChptExcelUploader,
+  ChptExcelEditor, ChptExcelExporter, ChptExcelUploader, ChptImportWizard,
 } from './excel/index.js'
 
 // 區塊載入遮罩：元件與指令
@@ -130,6 +130,8 @@ export { useOnline } from './shared/useOnline'
 export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
 export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
+export { parseCsv, detectDelimiter, decodeText, toImportTable, autoMapColumns, validateImport, normalizeDate, cellText } from './shared/importWizard'
+export type { ImportField, ImportFieldType, ImportMapping, ImportRowResult, ImportTable, ImportTableRow, ImportMessages } from './shared/importWizard'
 export type { UseHotkeyOptions, UseHotkeyReturn, HotkeyEntry } from './shared/useHotkey'
 export { useUrlState, useUrlParam, urlField } from './shared/useUrlState'
 export type { UrlField, UrlStateValues, UseUrlStateOptions, UseUrlStateReturn } from './shared/useUrlState'
@@ -285,4 +287,5 @@ export type {
 } from './viewer/index.js'
 export type {
   ExcelExporterColumn, ExcelExporterCellStyle, ExcelExporterSize, ExcelExporterVariant,
+  ImportContext, ImportSummary,
 } from './excel/index.js'
