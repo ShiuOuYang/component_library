@@ -842,6 +842,17 @@ export const enUS: ChptLocale = {
   },
   avatarGroup: { label: 'Members', more: (n) => `${n} more`, rest: 'Other members' },
   tagList: { label: 'Tags', more: (n) => `${n} more`, rest: 'More tags' },
+  columnSettings: {
+    button: 'Columns',
+    title: 'Column settings',
+    list: 'Column order',
+    reset: 'Reset',
+    resetDone: 'Columns reset to default',
+    shown: (n, total) => `${n} of ${total} shown`,
+    pinStart: (label) => `Pin ${label} to the left`,
+    pinEnd: (label) => `Pin ${label} to the right`,
+    locked: 'Always shown',
+  },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: 'Up Arrow', down: 'Down Arrow', left: 'Left Arrow', right: 'Right Arrow' },
   searchInput: {
     placeholder: 'Search…',

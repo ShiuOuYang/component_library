@@ -855,6 +855,18 @@ export interface ChptLocale {
   /** 頭像群組：群組名稱、「+N」按鈕補充說明、其餘成員清單名稱 */
   avatarGroup: { label: string; more: (count: number) => string; rest: string }
   tagList: { label: string; more: (count: number) => string; rest: string }
+  /** 欄位設定：按鈕、面板標題、順序清單名稱、顯示幾欄、固定左右、鎖定、重設 */
+  columnSettings: {
+    button: string
+    title: string
+    list: string
+    reset: string
+    resetDone: string
+    shown: (visible: number, total: number) => string
+    pinStart: (label: string) => string
+    pinEnd: (label: string) => string
+    locked: string
+  }
   /** 快捷鍵符號給螢幕閱讀器念的名稱（⌘ → Command） */
   kbd: { command: string; control: string; option: string; shift: string; enter: string; up: string; down: string; left: string; right: string }
   searchInput: {
@@ -2879,6 +2891,17 @@ export const zhTW: ChptLocale = {
   },
   avatarGroup: { label: '成員', more: (n) => `還有 ${n} 人`, rest: '其他成員' },
   tagList: { label: '標籤', more: (n) => `還有 ${n} 個`, rest: '其他標籤' },
+  columnSettings: {
+    button: '欄位',
+    title: '欄位設定',
+    list: '欄位順序',
+    reset: '重設',
+    resetDone: '已還原預設欄位',
+    shown: (n, total) => `顯示 ${n} / ${total} 欄`,
+    pinStart: (label) => `固定在左側：${label}`,
+    pinEnd: (label) => `固定在右側：${label}`,
+    locked: '一定顯示',
+  },
   kbd: { command: 'Command', control: 'Control', option: 'Option', shift: 'Shift', enter: 'Enter', up: '上方向鍵', down: '下方向鍵', left: '左方向鍵', right: '右方向鍵' },
   searchInput: {
     placeholder: '搜尋…',
