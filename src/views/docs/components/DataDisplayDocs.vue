@@ -499,6 +499,31 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptVerdict ============ -->
+    <section id="chpt-verdict" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptVerdict 判定大字</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>檢驗站、測試治具、出貨檢查的「這一件過不過」：整塊綠底 OK、紅底 NG，作業員不用看細節就知道要放行還是隔離，
+          下面一行寫原因。整頁的流程結果（送出成功、匯入失敗）用 <code>ChptResult</code>。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>v-model</code>：<code>'ok'</code>、<code>'ng'</code>、<code>'warn'</code>（注意）、<code>'pending'</code>（判定中）、<code>null</code>（待測）</li>
+          <li>判定改變時報讀（NG 用 assertive 立即報讀）；<code>sound</code> 播放 useBeep 的 OK / NG 提示音；NG 出現時閃三下（<code>flash</code>，減少動態效果時不閃）</li>
+          <li><code>auto-reset</code>（毫秒）：OK / 注意 顯示這麼久後回到待測，換下一件；NG 預設停著，要按「確認」（<code>acknowledge</code>）或由父層改值，<code>auto-reset-ng</code> 讓 NG 也自動清除</li>
+          <li><code>text</code> 自訂大字（PASS / FAIL）、<code>label</code> 上方小字（序號、工站）、<code>reason</code> 或預設插槽寫原因；<code>variant="subtle"</code> 淡色底</li>
+          <li>大字對報讀器隱藏，改唸「合格 / 不合格」；顏色之外還有圖示與文字，色覺障礙也分得出來</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptVerdict } from '@/components/library'</code>
+        </p>
+        <VerdictDemo />
+        <ChptCodeBlock class="mt-6" :code="verdictSample" />
+        <ApiTable of="ChptVerdict" title="ChptVerdict Props / Events" :rows="verdictProps" />
+        <p class="text-sm text-content-secondary mt-4">ref 提供 <code>reset()</code>：立即回到待測（送 <code>update:modelValue(null)</code> 與 <code>reset</code>）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptLotTrace ============ -->
     <section id="chpt-lot-trace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -936,6 +961,7 @@ import { lazyDemo } from './docLazy.js'
 import SpecGaugeDemo from './_SpecGaugeDemo.vue'
 import TowerLightDemo from './_TowerLightDemo.vue'
 import SevenSegmentDemo from './_SevenSegmentDemo.vue'
+import VerdictDemo from './_VerdictDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
@@ -1575,6 +1601,39 @@ const sevenSegmentApi = [
   { name: 'formatSegmentValue(value, { digits, decimals, pad })', type: 'string', def: '—', desc: '元件實際顯示的文字（對齊、補位、超出時 ----）' },
   { name: 'parseSegmentText(text)', type: 'SegmentCell[]', def: '—', desc: "文字 → 顯示格；'.' 併到前一格、':' 是冒號格" },
   { name: 'segmentsFor(char) / SEGMENT_FONT', type: 'number / Record', def: '—', desc: '字元的段位遮罩（bit 0 = a … bit 6 = g）；畫不出來的字為 0' },
+]
+
+const verdictSample = `<ChptVerdict
+  v-model="verdict"
+  :label="'SN ' + serial"
+  :reason="reason"
+  :auto-reset="3000"
+  acknowledge
+  sound
+  size="lg"
+  @acknowledge="moveToNgBin"
+/>
+
+// 量測完成後
+verdict.value = inSpec ? 'ok' : 'ng'
+reason.value = \`外徑 \${od} mm\``
+const verdictProps = [
+  { name: 'v-model', type: "'ok' | 'ng' | 'warn' | 'pending' | null", def: 'null', desc: '判定；null 為待測' },
+  { name: 'text', type: 'string', def: "''", desc: '自訂大字（不給時依判定顯示 OK / NG / 注意…）' },
+  { name: 'reason', type: 'string', def: "''", desc: '判定原因或量測值（也可以用預設插槽）' },
+  { name: 'label', type: 'string', def: "''", desc: '上方小字：序號、工站、品名' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '尺寸；lg 的大字隨畫面寬度縮放' },
+  { name: 'variant', type: "'solid' | 'subtle'", def: "'solid'", desc: '整塊實心色 / 淡色底' },
+  { name: 'icon', type: 'boolean', def: 'true', desc: '顯示圖示' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '判定改變時報讀（NG 為 assertive）' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '判定改變時播放提示音' },
+  { name: 'flash', type: 'boolean', def: 'true', desc: 'NG 出現時閃三下' },
+  { name: 'auto-reset', type: 'number', def: '0', desc: 'OK / 注意 顯示多久後回到待測（毫秒，0 不自動）' },
+  { name: 'auto-reset-ng', type: 'boolean', def: 'false', desc: 'NG 也依 auto-reset 自動清除' },
+  { name: 'acknowledge', type: 'boolean', def: 'false', desc: 'NG 時顯示「確認」按鈕，按下後回到待測' },
+  { name: '@change', type: '(value) => void', def: '—', desc: '判定改變（含回到待測）' },
+  { name: '@reset', type: '() => void', def: '—', desc: '自動或手動回到待測' },
+  { name: '@acknowledge', type: '() => void', def: '—', desc: '按下 NG 的「確認」' },
 ]
 
 const barcodeMethods = [{ name: 'toSVG()', type: '() => string', desc: '目前條碼的 SVG 原始碼（列印、下載用）；無法編碼時為空字串' }]

@@ -176,6 +176,18 @@ export interface ChptLocale {
   soundToggle: { label: string; on: string; off: string; volume: string }
   /** 七段顯示器（ChptSevenSegment）的無障礙名稱 */
   sevenSegment: { noValue: string; overflow: string }
+  /** 判定大字（ChptVerdict）：ok / ng / warn / pending / idle 是畫面上的大字，*Name 是報讀用的名稱 */
+  verdict: {
+    ok: string
+    ng: string
+    warn: string
+    pending: string
+    idle: string
+    okName: string
+    ngName: string
+    warnName: string
+    acknowledge: string
+  }
   countdown: {
     finished: string
     days: (n: number) => string
@@ -2530,6 +2542,7 @@ export const zhTW: ChptLocale = {
   fullscreen: { enter: '全螢幕', exit: '離開全螢幕' },
   soundToggle: { label: '提示音', on: '提示音：開', off: '提示音：靜音', volume: '提示音音量' },
   sevenSegment: { noValue: '無資料', overflow: '超出顯示範圍' },
+  verdict: { ok: 'OK', ng: 'NG', warn: '注意', pending: '判定中', idle: '待測', okName: '合格', ngName: '不合格', warnName: '需注意', acknowledge: '確認' },
   countdown: {
     finished: '時間到',
     days: (n) => `${n} 天`,
