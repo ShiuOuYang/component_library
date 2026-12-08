@@ -153,6 +153,9 @@
 - **ChptRefreshControl 自動更新 / usePolling**：看板的「↻ 更新於 3 秒前 · 自動更新 [每 30 秒]」。上一次還沒回來不會再發、間隔從完成時算起；
   分頁在背景或斷線時暫停，恢復時資料已過期就馬上更新；失敗時間隔翻倍重試（`maxBackoff` 上限），成功後恢復；卸載時以 AbortSignal 取消進行中的請求。
   `persistKey` 記住使用者選的間隔；手動更新報讀結果，自動更新不打斷。
+- **ChptScanSequence 防錯掃描序列 / applyScan**：組裝、包裝、出貨前依清單逐一掃描料件或標籤，掃錯料、順序錯、重複掃都擋下並大字提示。
+  `items` 的 `match` 可給字串、正規表示式或函式，`qty` 同一項要掃幾次；`ordered`（預設）要照順序，關掉時任意順序。整頁監聽掃描槍也可手動輸入，
+  正確 / 錯誤報讀（錯誤為 assertive）與提示音；`v-model` 為已掃紀錄可中斷後接續，完成送 `complete`，`auto-restart` 自動換下一組。判斷邏輯 `applyScan` 另外匯出。
 - **ChptBadgeLogin 刷卡登入 / useOperator**：共用工站電腦用掃描槍刷識別證登入，不需要點輸入框（整頁監聽，`pattern` 只接受識別證格式）。
   `resolve(code)` 由使用端查詢作業員；已登入時別人刷卡先確認換人（再刷一次也算確認），刷自己的卡登出；`idleTimeout` 閒置自動登出並顯示最後 60 秒倒數。
   登入狀態存在 localStorage、跨分頁同步，`maxAge` 讓保存的登入過期；任何地方用 `useOperator()` 取得目前作業員。卡片版可手動輸入工號，`variant="inline"` 放頁首。

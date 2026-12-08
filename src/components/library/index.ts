@@ -44,6 +44,7 @@ export {
   ChptSplitButton,
   ChptHoldButton,
   ChptTallyCounter,
+  ChptScanSequence,
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptCheckCard,
@@ -256,6 +257,8 @@ export { tallySummary, tallyHotkeys } from './shared/tally'
 export type { TallyCategory, TallyCounts, TallySummary, TallyTone } from './shared/tally'
 export { useScanListener, normalizeScan } from './shared/useScanListener'
 export type { UseScanListenerOptions, UseScanListenerReturn, ScanListenerResult } from './shared/useScanListener'
+export { applyScan, matchScanItem, nextScanItem, isScanItemDone, scannedCount, scanSequenceProgress } from './shared/scanSequence'
+export type { ScanSequenceItem, ScanSequenceRecord, ScanSequenceResult, ScanSequenceOptions, ScanSequenceRejectReason } from './shared/scanSequence'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'
 export type { Gs1Result, Gs1Element, Gs1Error, Gs1ErrorCode, Gs1Format, Gs1AiDefinition, ParseGs1Options } from './shared/gs1'
 export { classifyKeystrokes, DEFAULT_SCAN_TIMING } from './shared/scanDetector'
