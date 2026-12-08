@@ -42,6 +42,7 @@ export {
   ChptSearchInput,
   ChptMarquee,
   ChptSplitButton,
+  ChptHoldButton,
   ChptCheckCard,
   ChptCommentThread,
   ChptMentionInput,

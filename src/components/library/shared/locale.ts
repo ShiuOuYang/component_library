@@ -877,6 +877,12 @@ export interface ChptLocale {
     /** 欄位名稱與值之間的分隔（產線：SMT-1） */
     separator: string
   }
+  /** 長按確認按鈕（ChptHoldButton） */
+  holdButton: {
+    hint: (seconds: string) => string
+    confirmAgain: string
+    confirmed: string
+  }
   exportMenu: {
     button: string
     title: string
@@ -3125,6 +3131,11 @@ export const zhTW: ChptLocale = {
     more: (n) => `還有 ${n} 個`,
     less: '收合',
     separator: '：',
+  },
+  holdButton: {
+    hint: (s) => `按住 ${s} 秒確認`,
+    confirmAgain: '再按一次確認',
+    confirmed: '已確認',
   },
   exportMenu: {
     button: '匯出',

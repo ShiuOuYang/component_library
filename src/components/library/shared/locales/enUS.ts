@@ -859,6 +859,11 @@ export const enUS: ChptLocale = {
     less: 'Show less',
     separator: ': ',
   },
+  holdButton: {
+    hint: (s) => `Press and hold for ${s} ${s === '1' ? 'second' : 'seconds'} to confirm`,
+    confirmAgain: 'Press again to confirm',
+    confirmed: 'Confirmed',
+  },
   exportMenu: {
     button: 'Export',
     title: 'Export data',

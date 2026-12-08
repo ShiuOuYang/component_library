@@ -249,6 +249,9 @@
   單選方向鍵切換、多選 Tab + 空白鍵；名稱是標題，標籤與說明以 `aria-describedby` 補充；外層 `fieldset` + `legend`，
   在 ChptFormItem 裡沒給 `label` 時以 FormItem 標籤命名。`multiple` 可設 `max`，選滿時其他卡片暫時停用並顯示「最多 N 項，已選 M 項」。
   `minWidth` 自動排欄；預設插槽可放額外內容。語系新增 `checkCard.limit`。
+- **ChptHoldButton 長按確認**：危險或不可復原的操作用「按住不放」代替確認對話框；按住時由左往右填滿，放開即退回並送 `cancel(progress)`，填滿才送 `confirm`。
+  滑鼠、觸控、筆與鍵盤（按住空白鍵 / Enter）都能操作，觸控長按不叫出系統選單，確認後要放開才能再按；
+  螢幕閱讀器送出的點擊改成兩段式（「再按一次確認」，5 秒內有效）。按鈕說明為「按住 1.5 秒確認」，確認時報讀並短震動。
 - **ChptSplitButton 分割按鈕**：一個主動作加一顆箭頭展開其他動作（「儲存 ▾」→ 另存新檔、存成範本）。
   兩顆都是真正的按鈕，顏色、尺寸、輪廓樣式與 ChptButton 一致；箭頭是 menu button，名稱預設「更多動作」（`menuLabel` 可改），
   選單鍵盤操作沿用 ChptDropdown。`loading` 時兩顆都暫時不能按；`menuDisabled` 只停用箭頭。語系新增 `splitButton.more`。
