@@ -163,6 +163,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-scan-sequence" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScanSequence 防錯掃描序列</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>組裝、包裝、出貨前依清單逐一掃描料件或標籤（Poka-Yoke）：掃錯料、順序錯、重複掃都會擋下並大字提示，
+          全部掃完才能進下一步。單筆掃描驗證用上面的 ChptScanInput。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>items</code>：<code>{ key, label, match, qty?, description? }</code>；<code>match</code> 可給完全相同的字串、正規表示式或函式，<code>qty</code> 同一項要掃幾次</li>
+          <li><code>ordered</code>（預設）必須照清單順序，掃到後面的料會顯示「順序錯誤，現在應掃 …」；關掉時任意順序</li>
+          <li>同一個條碼不能掃兩次（序號類條碼）；數量是「同料號不同條碼」時要設 <code>allow-duplicate</code></li>
+          <li>整頁監聽掃描槍（<code>listen</code>），也可以手動輸入；正確時報讀「底座 正確，1 / 7，請掃描：馬達」，錯誤時 assertive 報讀；<code>sound</code> 加上提示音</li>
+          <li><code>v-model</code> 為已掃紀錄（key → 條碼陣列），存起來可以中斷後接續；全部完成送 <code>@complete</code>，<code>auto-restart</code> 幾毫秒後自動清空換下一組</li>
+          <li>判斷邏輯 <code>applyScan()</code> 也有匯出，可以用在自己設計的畫面或後端驗證</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptScanSequence, applyScan } from '@/components/library'</code>
+        </p>
+        <ScanSequenceDemo />
+        <ChptCodeBlock class="mt-6" :code="sequenceSample" />
+        <ApiTable of="ChptScanSequence" title="ChptScanSequence Props / Events" :rows="sequenceProps" />
+        <ApiTable of="-" title="applyScan / nextScanItem / scanSequenceProgress" :rows="sequenceApi" />
+        <p class="text-sm text-content-secondary mt-4">ref 提供 <code>scan(code)</code>（給 RFID、相機掃碼、測試用，回傳是否正確）、<code>restart()</code> 與 <code>record</code>。
+          同一頁有其他監聽掃描的元件（ChptBadgeLogin、useScanListener）時，用 <code>pattern</code> 分開或把其中一個設 <code>:listen="false"</code>。</p>
+      </DocLazy>
+    </section>
+
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
@@ -222,6 +249,7 @@ import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
+import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
@@ -308,6 +336,46 @@ const operatorApi = [
   { name: 'operator', type: 'ComputedRef<Operator | null>', def: '—', desc: '目前作業員' },
   { name: 'since / loggedIn', type: 'ComputedRef', def: '—', desc: '登入時間（epoch 毫秒）；是否已登入' },
   { name: 'login(operator) / logout()', type: '函式', def: '—', desc: '直接設定或清除（不經過元件、不送事件）' },
+]
+const sequenceSample = `<ChptScanSequence
+  v-model="record"
+  :items="items"
+  :label="'工單 ' + wo"
+  sound
+  :auto-restart="3000"
+  @complete="submitAssembly"
+/>
+
+const items = [
+  { key: 'base',  label: '底座 MB-100', match: 'MB-100' },
+  { key: 'motor', label: '馬達',        match: /^MT-24V-\\d{4}$/ },
+  { key: 'screw', label: '螺絲 M4',     match: /^SC-M4-\\d{3}$/, qty: 4 },
+  { key: 'label', label: '產品標籤',    match: (code) => code.startsWith('LBL-') },
+]`
+const sequenceProps = [
+  { name: 'items', type: 'ScanSequenceItem[]', def: '—', desc: '清單：{ key, label, match, qty?, description? }' },
+  { name: 'v-model', type: 'Record<string, string[]>', def: '{}', desc: '已掃紀錄（key → 條碼）' },
+  { name: 'ordered', type: 'boolean', def: 'true', desc: '必須依清單順序' },
+  { name: 'allow-duplicate', type: 'boolean', def: 'false', desc: '同一個條碼可以掃多次' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'show-codes', type: 'boolean', def: 'true', desc: '在每一項下面列出已掃到的條碼' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '報讀結果（錯誤為 assertive）' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '正確 / 錯誤 / 完成提示音' },
+  { name: 'auto-restart', type: 'number', def: '0', desc: '全部完成後多久自動重新開始（毫秒）' },
+  { name: 'label', type: 'string', def: "''", desc: '標題（工單號）；也是區塊的無障礙名稱' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不接受掃描）' },
+  { name: '@scan', type: '(item, code) => void', def: '—', desc: '掃描正確' },
+  { name: '@reject', type: "(code, reason: 'unknown' | 'order' | 'duplicate' | 'done', expected) => void", def: '—', desc: '掃描被擋下' },
+  { name: '@complete', type: '(record) => void', def: '—', desc: '全部完成' },
+  { name: '@restart', type: '() => void', def: '—', desc: '重新開始' },
+]
+const sequenceApi = [
+  { name: 'applyScan(items, record, code, { ordered, allowDuplicate })', type: 'ScanSequenceResult', def: '—', desc: '正確時 { ok: true, item, record, complete }（新的紀錄，不改原本的），否則 { ok: false, reason, item, expected }' },
+  { name: 'matchScanItem(item, code)', type: 'boolean', def: '—', desc: '條碼是否符合項目規則' },
+  { name: 'nextScanItem(items, record)', type: 'ScanSequenceItem | null', def: '—', desc: '下一個要掃的項目；全部完成為 null' },
+  { name: 'scanSequenceProgress(items, record)', type: '{ done, total }', def: '—', desc: '已掃次數與總次數（qty 加總）' },
+  { name: 'isScanItemDone / scannedCount', type: 'boolean / number', def: '—', desc: '單一項目是否掃完、已掃次數' },
 ]
 
 // ---- ChptCameraScanner ----

@@ -918,6 +918,28 @@ export interface ChptLocale {
   }
   /** 頁首：返回鈕、操作列名稱 */
   pageHeader: { back: string; actions: string }
+  /** 防錯掃描序列（ChptScanSequence） */
+  scanSequence: {
+    region: string
+    steps: string
+    progress: (done: number, total: number) => string
+    qty: (done: number, total: number) => string
+    prompt: (label: string) => string
+    promptAny: (remaining: number) => string
+    complete: string
+    restart: string
+    manualLabel: string
+    manualPlaceholder: string
+    submit: string
+    stepDone: string
+    stepCurrent: string
+    stepPending: string
+    accepted: (label: string, done: number, total: number) => string
+    unknown: (code: string) => string
+    order: (code: string, expected: string) => string
+    duplicate: (code: string) => string
+    done: (label: string) => string
+  }
   /** 刷卡登入（ChptBadgeLogin） */
   badgeLogin: {
     region: string
@@ -3277,6 +3299,27 @@ export const zhTW: ChptLocale = {
     atMost: (usl) => `規格 ≤ ${usl}`,
   },
   pageHeader: { back: '返回', actions: '頁面操作' },
+  scanSequence: {
+    region: '防錯掃描',
+    steps: '掃描清單',
+    progress: (done, total) => `${done} / ${total}`,
+    qty: (done, total) => `${done}/${total}`,
+    prompt: (label) => `請掃描：${label}`,
+    promptAny: (n) => `請掃描清單上的料件（還有 ${n} 項）`,
+    complete: '全部完成',
+    restart: '重新開始',
+    manualLabel: '條碼',
+    manualPlaceholder: '掃描或輸入後按 Enter',
+    submit: '送出',
+    stepDone: '已完成',
+    stepCurrent: '目前',
+    stepPending: '未掃',
+    accepted: (label, done, total) => `${label} 正確，${done} / ${total}`,
+    unknown: (code) => `不在清單上：${code}`,
+    order: (code, expected) => `順序錯誤：${code}，現在應掃 ${expected}`,
+    duplicate: (code) => `重複掃描：${code}`,
+    done: (label) => `${label} 已經掃完了`,
+  },
   badgeLogin: {
     region: '作業員登入',
     prompt: '請刷識別證',
