@@ -136,6 +136,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-badge-login" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBadgeLogin / useOperator 刷卡登入</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>共用的工站電腦、平板：作業員刷識別證就登入，報工、點檢、簽核記在這個人名下，不用打帳號密碼；
+          下一個人刷卡就換人，離開太久自動登出。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>整頁監聽掃描槍（useScanListener），不需要點輸入框；<code>pattern</code> 只接受識別證格式，掃到工單、料號等其他條碼不理會</li>
+          <li><code>resolve(code)</code> 由使用端查詢（可回傳 Promise），找不到回傳 <code>null</code>；卡片版可手動輸入工號</li>
+          <li>已登入時別人刷卡：先問「要從 A 換成 B？」（同一張卡再刷一次也算確認、Esc 取消）；<code>:confirm-switch="false"</code> 直接換人。刷自己的卡是登出</li>
+          <li><code>idle-timeout</code>（毫秒）閒置自動登出，最後 60 秒顯示倒數；<code>max-age</code> 讓保存的登入過一段時間（例如一班）就失效</li>
+          <li>登入狀態存在 localStorage（<code>storage-key</code>），重新整理不用再刷、其他分頁同步；任何地方用 <code>useOperator()</code> 取得目前作業員</li>
+          <li>同一頁有好幾個（例如頁首的 <code>variant="inline"</code>）時，只讓一個監聽掃描，其他設 <code>:listen="false"</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBadgeLogin, useOperator } from '@/components/library'</code>
+        </p>
+        <BadgeLoginDemo />
+        <ChptCodeBlock class="mt-6" :code="badgeSample" />
+        <ApiTable of="ChptBadgeLogin" title="ChptBadgeLogin Props / Events" :rows="badgeProps" />
+        <ApiTable of="-" title="useOperator(options)" :rows="operatorApi" />
+        <p class="text-sm text-content-secondary mt-4">ref 提供 <code>lookup(code)</code>（等同刷卡，給 RFID 讀卡機、相機掃碼用）、<code>login(operator)</code>、<code>logout()</code> 與 <code>operator</code>。
+          刷卡登入只是確認「誰在操作」，不是安全的身分驗證：要簽核、放行等敏感動作時，請再搭配密碼或主管確認。</p>
+      </DocLazy>
+    </section>
+
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
@@ -194,6 +221,7 @@ import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
+import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
@@ -242,6 +270,44 @@ const gs1Rows = [
   { name: 'formatGs1(elements) / buildGs1(elements, separator)', type: '=> string', def: '—', desc: '轉成人看的 (AI) 格式；組出條碼用的原始字串（可變長度欄位後補 GS）' },
   { name: 'isValidGtin(code) / gs1CheckDigit(digits)', type: '函式', def: '—', desc: 'GTIN-8/12/13/14 檢查；計算 mod 10 檢查碼' },
   { name: 'parseGs1Date(yymmdd) / lookupGs1Ai(text)', type: '函式', def: '—', desc: '日期轉換（日 00 為月底）；查 AI 定義' },
+]
+
+// ---- ChptBadgeLogin ----
+const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
+
+// 依識別證號碼查作業員；找不到回傳 null
+const resolve = (code) => api.get(\`/operators/by-badge/\${code}\`).then((r) => r.data ?? null)
+
+<ChptBadgeLogin :resolve="resolve" :pattern="/^E\\d{4}$/" :idle-timeout="10 * 60_000"
+  :max-age="12 * 3600_000" @login="loadMyTasks" />
+
+// 報工時帶上目前作業員
+const { operator } = useOperator()
+submit({ ...report, operatorId: operator.value?.id })`
+const badgeProps = [
+  { name: 'resolve', type: '(code) => Operator | null | Promise', def: '必填', desc: '依刷到的號碼查詢作業員 { id, name, role?, avatar? }' },
+  { name: 'pattern', type: 'RegExp', def: '—', desc: '識別證格式；掃描不符合時不理會，手動輸入不符合時顯示錯誤' },
+  { name: 'storageKey', type: 'string | false', def: "'chpt-operator'", desc: '保存登入的 localStorage key；同一個 key 共用狀態；false 不保存' },
+  { name: 'maxAge', type: 'number', def: '0', desc: '保存的登入多久後失效（毫秒）；0 不限' },
+  { name: 'idleTimeout', type: 'number', def: '0', desc: '閒置多久自動登出（毫秒）；0 不登出。只在建立時讀取' },
+  { name: 'confirmSwitch', type: 'boolean', def: 'true', desc: '已登入時別人刷卡，先確認再換人' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍；同一頁有多個時只讓一個監聽' },
+  { name: 'scanToLogout', type: 'boolean', def: 'true', desc: '刷自己的卡登出' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '卡片版顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '登入、登出、錯誤的提示音（useBeep）' },
+  { name: 'variant', type: "'card' | 'inline'", def: "'card'", desc: '卡片或頁首一行版' },
+  { name: 'label', type: 'string', def: "''", desc: '無障礙名稱' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不接收掃描）' },
+  { name: '@login', type: 'event (operator)', def: '—', desc: '登入（換人時也會送）' },
+  { name: '@logout', type: 'event (operator, reason)', def: '—', desc: "登出；reason 為 'manual' | 'scan' | 'switch' | 'idle'" },
+  { name: '@switch', type: 'event (next, previous)', def: '—', desc: '換人' },
+  { name: '@error', type: 'event (code, reason)', def: '—', desc: "'unknown' 找不到、'invalid' 格式不符、'failed' resolve 丟出錯誤" },
+]
+const operatorApi = [
+  { name: 'storageKey / maxAge', type: 'string | false / number', def: "'chpt-operator' / 0", desc: '與元件相同；同一個 key 在整個頁面共用' },
+  { name: 'operator', type: 'ComputedRef<Operator | null>', def: '—', desc: '目前作業員' },
+  { name: 'since / loggedIn', type: 'ComputedRef', def: '—', desc: '登入時間（epoch 毫秒）；是否已登入' },
+  { name: 'login(operator) / logout()', type: '函式', def: '—', desc: '直接設定或清除（不經過元件、不送事件）' },
 ]
 
 // ---- ChptCameraScanner ----

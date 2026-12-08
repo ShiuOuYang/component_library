@@ -138,6 +138,9 @@
 - **ChptRefreshControl 自動更新 / usePolling**：看板的「↻ 更新於 3 秒前 · 自動更新 [每 30 秒]」。上一次還沒回來不會再發、間隔從完成時算起；
   分頁在背景或斷線時暫停，恢復時資料已過期就馬上更新；失敗時間隔翻倍重試（`maxBackoff` 上限），成功後恢復；卸載時以 AbortSignal 取消進行中的請求。
   `persistKey` 記住使用者選的間隔；手動更新報讀結果，自動更新不打斷。
+- **ChptBadgeLogin 刷卡登入 / useOperator**：共用工站電腦用掃描槍刷識別證登入，不需要點輸入框（整頁監聽，`pattern` 只接受識別證格式）。
+  `resolve(code)` 由使用端查詢作業員；已登入時別人刷卡先確認換人（再刷一次也算確認），刷自己的卡登出；`idleTimeout` 閒置自動登出並顯示最後 60 秒倒數。
+  登入狀態存在 localStorage、跨分頁同步，`maxAge` 讓保存的登入過期；任何地方用 `useOperator()` 取得目前作業員。卡片版可手動輸入工號，`variant="inline"` 放頁首。
 - **ChptMasterDetail 清單＋明細**：左邊清單、右邊明細；依「容器」寬度（`breakpoint`，預設 768px）自動改成兩頁：先看清單，選了進明細，「返回清單」或 Esc 回來，焦點回到剛才那一筆。
   清單是 listbox（↑↓ Home End，roving tabindex），並排時選取跟著焦點走、右邊立刻換明細；兩頁模式外部帶入選取（網址帶 id）直接顯示明細，選取的那一筆被刪掉就回清單。
   `mode` 可固定 split / stack，`autoSelect` 並排時自動選第一筆；清單與明細各自捲動。
