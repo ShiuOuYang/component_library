@@ -63,6 +63,30 @@
       </p>
     </section>
 
+    <!-- ============ ChptSpecGauge ============ -->
+    <section id="chpt-spec-gauge" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSpecGauge / specStatus 規格量表</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>量測輸入、檢驗、首件確認畫面：輸入或讀到一個值，馬上看到它落在規格的哪裡、合不合格、離界限多近。
+          要看一批資料的分布與製程能力，用 CapabilityHistogram。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>綠色規格內、黃色接近界限（<code>warn-band</code>，公差的比例，預設 10%）、紅色規格外；指針依判定變色，超出顯示範圍時貼在邊上</li>
+          <li>雙邊規格（LSL ~ USL）、單邊規格（拉力 ≥ 50 只給 <code>lsl</code>）都可以；有 <code>target</code> 時畫出目標線</li>
+          <li>判定用 <code>specStatus(value, { lsl, usl, target })</code>：<code>'ok' | 'warn' | 'low' | 'high' | 'none'</code>，送出前的檢查與量表用同一個函式</li>
+          <li>元件是 <code>role="img"</code>，名稱包含名稱、數值、判定與規格範圍：「外徑, 10.06 mm, 接近界限, 規格 9.90 ~ 10.10」</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSpecGauge, specStatus } from '@/components/library'</code>
+        </p>
+        <SpecGaugeDemo />
+        <ChptCodeBlock class="mt-6" :code="specGaugeSample" />
+        <ApiTable of="ChptSpecGauge" title="ChptSpecGauge Props" :rows="specGaugeProps" />
+        <ApiTable of="-" title="specStatus / specDomain / specTolerance" :rows="specApi" />
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptDescriptions ============ -->
     <section id="chpt-descriptions" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -884,6 +908,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptInput, ChptImage, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, orgFromFlat, matchesHighlight, countHighlight } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
+import SpecGaugeDemo from './_SpecGaugeDemo.vue'
 import TowerLightDemo from './_TowerLightDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
@@ -942,6 +967,33 @@ function refreshStatLive() {
 const statisticSlots = [
   { name: 'title / prefix / suffix', params: '—', desc: '覆寫標題、前後綴' },
   { name: 'footer', params: '—', desc: '數值下方的額外內容（例如迷你走勢圖）' },
+]
+
+// ---- ChptSpecGauge ----
+const specGaugeSample = `import { ChptSpecGauge, specStatus, isSpecNg } from '@/components/library'
+
+<ChptSpecGauge :value="od" :lsl="9.9" :usl="10.1" :target="10" :decimals="2" unit="mm" label="外徑" />
+
+// 送出前用同一個判定
+const status = specStatus(od.value, { lsl: 9.9, usl: 10.1 })
+if (isSpecNg(status)) openNcr()`
+const specGaugeProps = [
+  { name: 'value', type: 'number | null', def: 'null', desc: '量測值；null 顯示「未量測」' },
+  { name: 'lsl / usl', type: 'number | null', def: 'null', desc: '規格下限 / 上限；可以只給一邊' },
+  { name: 'target', type: 'number | null', def: 'null', desc: '目標值，畫出目標線' },
+  { name: 'warnBand', type: 'number', def: '0.1', desc: '界限內側多寬算接近界限（公差的比例，最大 0.5）；0 不判定' },
+  { name: 'decimals', type: 'number', def: '—', desc: '數值與界限的小數位數' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位' },
+  { name: 'label', type: 'string', def: "''", desc: '名稱，顯示在左上並放進無障礙名稱' },
+  { name: 'showValue', type: 'boolean', def: 'true', desc: '右上顯示數值與判定' },
+  { name: 'showLimits', type: 'boolean', def: 'true', desc: '下方顯示 LSL / 目標 / USL' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '色帶粗細' },
+]
+const specApi = [
+  { name: 'specStatus(value, limits, { warnBand })', type: "'ok' | 'warn' | 'low' | 'high' | 'none'", def: '—', desc: '判定；沒有值或沒有規格為 none' },
+  { name: 'isSpecNg(status)', type: 'boolean', def: '—', desc: 'low / high 為不合格' },
+  { name: 'specDomain(limits, padding)', type: '[number, number]', def: '—', desc: '量表的顯示範圍（規格兩側各留公差的 25%）' },
+  { name: 'specTolerance(limits) / normalizeSpec(limits)', type: 'number / 物件', def: '—', desc: '公差寬度；整理規格（去掉非數字、上下限寫反時對調）' },
 ]
 
 // ---- ChptDescriptions ----
