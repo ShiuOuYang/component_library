@@ -902,6 +902,29 @@ export interface ChptLocale {
   history: { undo: string; redo: string; group: string }
   /** 頁首：返回鈕、操作列名稱 */
   pageHeader: { back: string; actions: string }
+  /** 刷卡登入（ChptBadgeLogin） */
+  badgeLogin: {
+    region: string
+    prompt: string
+    hint: string
+    manualLabel: string
+    manualPlaceholder: string
+    login: string
+    logout: string
+    looking: string
+    current: string
+    since: (time: string) => string
+    idleIn: (seconds: number) => string
+    switchTitle: (from: string, to: string) => string
+    confirmSwitch: string
+    cancel: string
+    unknown: (code: string) => string
+    invalid: (code: string) => string
+    failed: string
+    loginAnnounce: (name: string) => string
+    logoutAnnounce: (name: string) => string
+    idleAnnounce: (name: string) => string
+  }
   /** 三色燈號（ChptTowerLight） */
   towerLight: {
     colors: { red: string; yellow: string; green: string; blue: string; white: string }
@@ -3224,6 +3247,28 @@ export const zhTW: ChptLocale = {
   toolbar: { label: '工具列', more: '更多' },
   history: { undo: '復原', redo: '重做', group: '編輯' },
   pageHeader: { back: '返回', actions: '頁面操作' },
+  badgeLogin: {
+    region: '作業員登入',
+    prompt: '請刷識別證',
+    hint: '用掃描槍刷識別證條碼登入',
+    manualLabel: '工號',
+    manualPlaceholder: '輸入工號',
+    login: '登入',
+    logout: '登出',
+    looking: '查詢中…',
+    current: '目前作業員',
+    since: (time) => `${time} 登入`,
+    idleIn: (seconds) => `${seconds} 秒後自動登出`,
+    switchTitle: (from, to) => `要從 ${from} 換成 ${to}？`,
+    confirmSwitch: '換人',
+    cancel: '取消',
+    unknown: (code) => `找不到識別證 ${code}`,
+    invalid: (code) => `${code} 不是識別證號碼`,
+    failed: '查詢失敗，請再刷一次',
+    loginAnnounce: (name) => `${name} 已登入`,
+    logoutAnnounce: (name) => `${name} 已登出`,
+    idleAnnounce: (name) => `閒置過久，${name} 已自動登出`,
+  },
   towerLight: {
     colors: { red: '紅燈', yellow: '黃燈', green: '綠燈', blue: '藍燈', white: '白燈' },
     modes: { on: '亮', blink: '閃爍', fast: '快閃', off: '熄滅' },

@@ -44,6 +44,7 @@ export {
   ChptSplitButton,
   ChptHoldButton,
   ChptTallyCounter,
+  ChptBadgeLogin,
   ChptCheckCard,
   ChptCommentThread,
   ChptMentionInput,
@@ -198,6 +199,8 @@ export { useBackgroundJobs, createJobCenter, provideJobCenter, isJobFinished } f
 export type { BackgroundJob, BackgroundJobStatus, BackgroundJobContext, BackgroundJobOptions, JobCenter, JobCenterOptions } from './shared/useBackgroundJobs'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
+export { useOperator, OPERATOR_STORAGE_KEY } from './shared/useOperator'
+export type { Operator, OperatorSession, OperatorLogoutReason, UseOperatorOptions, UseOperatorReturn } from './shared/useOperator'
 export { usePermission, providePermission, createPermission, matchPermission } from './shared/usePermission'
 export type { PermissionChecker, PermissionOptions, PermissionRequirement, PermissionMode } from './shared/usePermission'
 export { useAnnouncer, announce, clearAnnouncements } from './shared/useAnnouncer'
@@ -335,6 +338,7 @@ export type {
   DurationModelUnit,
   TextDiffMode,
   ShortcutHelpItem,
+  BadgeLoginError,
   DropOverlayRejected,
   StopwatchStatus,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
