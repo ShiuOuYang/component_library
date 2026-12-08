@@ -228,6 +228,34 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptShiftClock / useShift ============ -->
+    <section id="chpt-shift-clock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftClock / useShift 班別時鐘</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>看板角落、報工畫面頁首：現在是哪一班、幾點到幾點、還剩多久、生產日是哪天、下一班是誰。
+          報工、產量統計要歸到「生產日」與「班別」，夜班過了午夜不能算成隔天。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>班別只要給 <code>name</code> 與 <code>start</code>：依開始時間排序，每班延續到下一班開始；跨午夜自動處理</li>
+          <li>有 <code>end</code> 時，下班到下一班之間顯示「非上班時間」與下一班開始的倒數</li>
+          <li>生產日預設以最早一班的開始時間切日（08:00 / 20:00 兩班時，凌晨 3 點仍是前一天）；
+            <code>dayStart</code> 改切日時間，<code>dayNaming="end"</code> 以結束那天命名（22:00 開始的大夜算隔天）</li>
+          <li><code>variant="inline"</code> 一行版放頁首；<code>@change</code> 換班時觸發（提醒交接、重新載入本班資料），<code>announce</code> 換班時報讀</li>
+          <li>沒有元件時用 <code>useShift()</code> 取得目前班別（每秒更新），或 <code>resolveShift(date, shifts)</code> 算任一時刻</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShiftClock, useShift, resolveShift } from '@/components/library'</code>
+        </p>
+        <ShiftClockDemo />
+        <ChptCodeBlock class="mt-6" :code="shiftClockSample" />
+        <ApiTable of="ChptShiftClock" title="ChptShiftClock Props / Events" :rows="shiftClockProps" />
+        <ApiTable of="-" title="useShift(options) / resolveShift(now, shifts, options)" :rows="shiftApi" />
+        <p class="text-sm text-content-secondary mt-4">DatePicker 的「本班 / 上一班」快捷用的是同一個 <code>ShiftDef</code>（name、start），
+          同一份班別設定可以兩邊共用。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -370,6 +398,7 @@ import { ChptPrintArea, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import ClipboardDemo from './_ClipboardDemo.vue'
 import StopwatchDemo from './_StopwatchDemo.vue'
+import ShiftClockDemo from './_ShiftClockDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
@@ -644,6 +673,41 @@ const stopwatchProps = [
   { name: '@lap', type: 'event (ms, n)', def: '—', desc: '記錄一段：時間與第幾段（從 1 起算）' },
   { name: '@start / @pause / @reset', type: 'event — / (elapsed) / —', def: '—', desc: '開始、暫停（累計毫秒）、重設' },
   { name: '@complete', type: 'event (laps)', def: '—', desc: '達到 maxLaps' },
+]
+
+// ---- ChptShiftClock / useShift ----
+const shiftClockSample = `const shifts = [
+  { name: '早班', start: '08:00', color: '#0ea5e9' },
+  { name: '夜班', start: '20:00', color: '#6366f1' },
+]
+
+<ChptShiftClock :shifts="shifts" label="SMT-1" announce @change="reloadShiftData" />
+<ChptShiftClock :shifts="shifts" variant="inline" />
+
+// 報工時取生產日與班別
+const { current, productionDate } = useShift({ shifts })
+submit({ ...report, shift: current.value?.shift.name, date: productionDate.value })`
+const shiftClockProps = [
+  { name: 'shifts', type: 'ShiftSpec[]', def: '必填', desc: '班別 { name, start, end?, color? }；時間為 HH:mm，end 早於 start 視為隔天' },
+  { name: 'now', type: 'Date | number | null', def: 'null', desc: '指定時間（模擬、回放）；不給時用目前時間並每秒更新' },
+  { name: 'dayStart', type: 'string', def: '最早一班開始', desc: '生產日從幾點開始（HH:mm）' },
+  { name: 'dayNaming', type: "'start' | 'end'", def: "'start'", desc: '生產日以開始那天或結束那天命名' },
+  { name: 'showSeconds', type: 'boolean', def: 'false', desc: '時鐘顯示秒' },
+  { name: 'variant', type: "'card' | 'inline'", def: "'card'", desc: '卡片或一行版' },
+  { name: 'label', type: 'string', def: "''", desc: '名稱（例如產線），放進無障礙名稱' },
+  { name: 'announce', type: 'boolean', def: 'false', desc: '換班時報讀「現在是夜班」' },
+  { name: '@change', type: 'event (current, previous)', def: '—', desc: '換班；current 為 null 表示進入非上班時間' },
+]
+const shiftApi = [
+  { name: 'shifts', type: 'ShiftSpec[] | Ref | getter', def: '—', desc: '班別' },
+  { name: 'now / interval', type: 'Date | number | Ref / number', def: '— / 1000', desc: '指定時間（給了就不自己更新）；更新間隔 ms' },
+  { name: 'dayStart / dayNaming', type: "string / 'start' | 'end'", def: '—', desc: '生產日切日時間與命名方式' },
+  { name: 'onChange', type: '(current, previous) => void', def: '—', desc: '換班時呼叫一次' },
+  { name: 'current', type: 'ComputedRef<ShiftInfo | null>', def: '—', desc: '{ shift, index, start, end, productionDate, elapsed, remaining, progress }；非上班時間為 null' },
+  { name: 'next / productionDate / now', type: 'ComputedRef', def: '—', desc: '下一班 { shift, start, end, productionDate }；生產日 YYYY-MM-DD；現在時間' },
+  { name: 'resolveShift(now, shifts, options)', type: '函式', def: '—', desc: '任一時刻的 { current, next, previous, untilNext }' },
+  { name: 'productionDate(now, shifts, options)', type: '函式', def: '—', desc: '某個時刻的生產日（非上班時間算下一班的）' },
+  { name: 'parseShiftTime / formatShiftDuration', type: '函式', def: '—', desc: "'HH:mm' → 分鐘；毫秒 → 'H:MM'" },
 ]
 
 // ---- useClipboard ----

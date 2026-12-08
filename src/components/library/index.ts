@@ -88,6 +88,7 @@ export {
   ChptDropOverlay,
   ChptStopwatch,
   ChptTowerLight,
+  ChptShiftClock,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -180,6 +181,10 @@ export { formatStopwatch, lapStats } from './shared/stopwatch'
 export { towerLightPreset, towerLightMode, TOWER_LIGHT_PERIOD } from './shared/towerLight'
 export type { TowerLightColor, TowerLightMode, TowerLightState, TowerLightPreset } from './shared/towerLight'
 export type { LapStats } from './shared/stopwatch'
+export { resolveShift, productionDate, parseShiftTime, formatShiftDuration } from './shared/shift'
+export type { ShiftSpec, ShiftOptions, ShiftInfo, ShiftState } from './shared/shift'
+export { useShift } from './shared/useShift'
+export type { UseShiftOptions, UseShiftReturn } from './shared/useShift'
 export type { UseTitleBadgeOptions, UseTitleBadgeReturn, TitleBadgeFaviconOptions } from './shared/useTitleBadge'
 export { useSelection } from './shared/useSelection'
 export type { UseSelectionOptions, UseSelectionReturn, SelectionKey, SelectionModifiers } from './shared/useSelection'

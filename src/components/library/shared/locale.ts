@@ -183,6 +183,20 @@ export interface ChptLocale {
     remaining: (parts: string) => string
     titled: (title: string, spoken: string) => string
   }
+  shiftClock: {
+    region: string
+    productionDate: string
+    elapsed: string
+    remaining: string
+    next: string
+    offShift: string
+    startsIn: (name: string, time: string, wait: string) => string
+    progress: (percent: number, remaining: string) => string
+    changed: (name: string) => string
+    ended: string
+    weekdays: string[]
+    date: (month: number, day: number, weekday: string) => string
+  }
   stopwatch: {
     region: string
     start: string
@@ -2444,6 +2458,20 @@ export const zhTW: ChptLocale = {
     seconds: (n) => `${n} 秒`,
     remaining: (parts) => `剩餘 ${parts}`,
     titled: (title, spoken) => `${title}：${spoken}`,
+  },
+  shiftClock: {
+    region: '班別',
+    productionDate: '生產日',
+    elapsed: '已過',
+    remaining: '剩餘',
+    next: '下一班',
+    offShift: '非上班時間',
+    startsIn: (name, time, wait) => `${name} ${time} 開始（還有 ${wait}）`,
+    progress: (percent, remaining) => `已過 ${percent}%，剩餘 ${remaining}`,
+    changed: (name) => `現在是${name}`,
+    ended: '已下班',
+    weekdays: ['日', '一', '二', '三', '四', '五', '六'],
+    date: (month, day, weekday) => `${month}/${day}（${weekday}）`,
   },
   stopwatch: {
     region: '碼表',
