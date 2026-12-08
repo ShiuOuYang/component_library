@@ -98,6 +98,31 @@
       </DocLazy>
     </section>
 
+    <section id="parse-gs1" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">parseGs1 GS1 條碼解析</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>外箱、藥品、醫材、棧板標籤上的 GS1-128 / GS1 DataMatrix 條碼一次帶好幾個欄位（GTIN、批號、效期、序號、數量），
+          掃到之後要拆開才能比對工單、檢查效期。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>兩種格式都吃：掃描槍送的原始字串（開頭的 <code>]C1</code>、<code>]d2</code> 自動去掉，可變長度欄位以 GS 分隔），以及人看的 <code>(01)…(10)…</code></li>
+          <li>鍵盤模式的掃描槍通常送不出 GS，請在掃描槍設定成別的字元（例如 <code>~</code>），再用 <code>separator</code> 指定</li>
+          <li>GTIN、SSCC、GLN 檢查檢查碼；效期等日期轉成 <code>YYYY-MM-DD</code>（日為 00 是月底）；<code>310n</code> 重量轉成數字與單位</li>
+          <li>結果有常用欄位捷徑：<code>gtin</code>、<code>lot</code>、<code>serial</code>、<code>expiry</code>、<code>productionDate</code>、<code>quantity</code>、<code>sscc</code>；
+            錯誤以代碼回報（<code>check-digit</code>、<code>invalid-date</code>、<code>too-long</code>…），畫面文字由使用端決定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { parseGs1, isValidGtin, formatGs1 } from '@/components/library'</code>
+        </p>
+        <Gs1Demo />
+        <ChptCodeBlock class="mt-6" :code="gs1Sample" />
+        <ApiTable of="-" title="parseGs1(text, options) 與相關函式" :rows="gs1Rows" />
+        <p class="text-sm text-content-secondary mt-4">只內建常用的 AI（約 50 個：識別、日期、批號序號、數量、重量尺寸、物流地點、內部用 90–99）；
+          遇到其他 AI 會回報 <code>unknown-ai</code> 並停在那裡，已解析的欄位仍會回傳。</p>
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -168,6 +193,7 @@ import { ChptButton, ChptCodeBlock, ChptScanInput, ChptSegmented, ChptSwitch } f
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
+import Gs1Demo from './_Gs1Demo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
@@ -195,6 +221,27 @@ const scanListenerRows = [
   { name: 'includeEditable', type: 'boolean', def: 'false', desc: '焦點在輸入框時也收（只觀察，不攔結尾鍵）' },
   { name: 'ignore', type: '(event) => boolean', def: '—', desc: '排除某些按鍵事件' },
   { name: '回傳 last / stop()', type: 'Ref<ScanListenerResult | null> / () => void', def: '—', desc: '最近一筆；停止監聽（scope 結束時自動）' },
+]
+
+// ---- parseGs1 ----
+const gs1Sample = `import { parseGs1 } from '@/components/library'
+
+// 掃描槍設定成把 GS 送成 ~
+function onScan(code) {
+  const r = parseGs1(code, { separator: '~' })
+  if (!r.ok) return showError(r.errors)
+  if (r.gtin !== workOrder.gtin) return showError('料號不符')
+  if (r.expiry && r.expiry < today) return showError('已過期')
+  receive({ gtin: r.gtin, lot: r.lot, serial: r.serial, qty: r.quantity ?? 1 })
+}`
+const gs1Rows = [
+  { name: 'parseGs1(text, { separator, referenceYear })', type: '=> Gs1Result', def: '—', desc: '解析；separator 是掃描槍代替 GS 的字元，referenceYear 為日期年份換算基準（預設今年）' },
+  { name: 'Gs1Result', type: '{ ok, elements, errors, symbology, gtin?, lot?, serial?, expiry?, productionDate?, quantity?, sscc? }', def: '—', desc: 'ok 表示全部解析成功且檢查碼正確' },
+  { name: 'Gs1Element', type: '{ ai, key, title, raw, value, valid, unit? }', def: '—', desc: 'value：日期為 YYYY-MM-DD、計量為數字、其他為字串；valid 為檢查碼是否正確' },
+  { name: 'Gs1Error', type: '{ code, ai?, at }', def: '—', desc: "code：empty / unknown-ai / too-short / too-long / invalid-format / invalid-date / check-digit / duplicate-ai" },
+  { name: 'formatGs1(elements) / buildGs1(elements, separator)', type: '=> string', def: '—', desc: '轉成人看的 (AI) 格式；組出條碼用的原始字串（可變長度欄位後補 GS）' },
+  { name: 'isValidGtin(code) / gs1CheckDigit(digits)', type: '函式', def: '—', desc: 'GTIN-8/12/13/14 檢查；計算 mod 10 檢查碼' },
+  { name: 'parseGs1Date(yymmdd) / lookupGs1Ai(text)', type: '函式', def: '—', desc: '日期轉換（日 00 為月底）；查 AI 定義' },
 ]
 
 // ---- ChptCameraScanner ----

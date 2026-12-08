@@ -412,6 +412,7 @@ const navSections = [
           { label: '掃描站', id: 'station' },
           { label: '全頁接收', id: 'global' },
           { label: '沒有輸入框的頁面', code: 'useScanListener', id: 'use-scan-listener' },
+          { label: 'GS1 條碼解析', code: 'parseGs1', id: 'parse-gs1' },
           { label: '相機掃碼', id: 'camera' },
           { label: '常見問題', id: 'tips' },
           { label: 'API', id: 'api' },
