@@ -65,6 +65,9 @@
 - **ChptImportWizard 匯入精靈**：CSV / Excel 批次匯入的四個步驟：上傳（拖放或選檔，可下載範本）→ 對應欄位（依 key / label / `aliases` 自動對應，必填沒對應不能下一步，Excel 可切換工作表）
   → 檢查（`type` 轉型、`required`、`options`、`unique`、`validate`，錯誤標在儲存格上、列號和原始檔案對得上，可只看有問題的、下載錯誤清單、略過有問題的列）→ 完成。
   `submit` 回傳 Promise 時等它完成，丟出錯誤會顯示並可重試。CSV 自動判斷 UTF-8 / Big5 與 , ; Tab；解析邏輯（`parseCsv`、`autoMapColumns`、`validateImport`…）也可單獨使用。
+- **parseGs1 GS1 條碼解析**：拆解 GS1-128 / GS1 DataMatrix 條碼的應用識別碼（GTIN、批號、效期、序號、數量、SSCC、重量…約 50 個常用 AI）。
+  吃掃描槍原始字串（自動去掉 `]d2` 等符號識別碼、GS 分隔，`separator` 指定掃描槍代替 GS 的字元）與 `(01)…` 人讀格式；
+  檢查 GTIN / SSCC / GLN 檢查碼、日期轉 `YYYY-MM-DD`（日 00 為月底）、`310n` 轉數值。另有 `formatGs1`、`buildGs1`、`isValidGtin`、`gs1CheckDigit`。
 - **ChptColumnSettings 欄位設定 / applyColumnSettings**：勾選要顯示的欄位、拖曳把手或鍵盤（空白鍵拿起、方向鍵移動）
   調整順序、`pinnable` 時每欄可固定在左 / 右側，「重設」回到預設並報讀。設定只記 key（`{ order, hidden, fixed }`），
   用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
