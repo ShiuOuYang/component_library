@@ -903,6 +903,24 @@ export interface ChptLocale {
     separator: string
   }
   /** 長按確認按鈕（ChptHoldButton） */
+  tallyCounter: {
+    region: string
+    total: string
+    yield: string
+    undo: string
+    undoLast: (label: string) => string
+    reset: string
+    confirmReset: (total: number) => string
+    confirm: string
+    cancel: string
+    button: (label: string, count: number, hotkey: string) => string
+    counted: (label: string, count: number, total: number) => string
+    undone: (label: string, count: number) => string
+    resetDone: string
+    targetReached: (target: number) => string
+    hotkeyCount: string
+    hotkeyUndo: string
+  }
   holdButton: {
     hint: (seconds: string) => string
     confirmAgain: string
@@ -3180,6 +3198,24 @@ export const zhTW: ChptLocale = {
     more: (n) => `還有 ${n} 個`,
     less: '收合',
     separator: '：',
+  },
+  tallyCounter: {
+    region: '計數器',
+    total: '合計',
+    yield: '良率',
+    undo: '復原',
+    undoLast: (label) => `復原（${label} -1）`,
+    reset: '歸零',
+    confirmReset: (total) => `確定把 ${total} 筆歸零？`,
+    confirm: '確定歸零',
+    cancel: '取消',
+    button: (label, count, hotkey) => `${label}，目前 ${count}${hotkey ? `，快捷鍵 ${hotkey}` : ''}`,
+    counted: (label, count, total) => `${label} ${count}，合計 ${total}`,
+    undone: (label, count) => `已復原，${label} ${count}`,
+    resetDone: '已歸零',
+    targetReached: (target) => `已達目標 ${target}`,
+    hotkeyCount: '計數（依分類）',
+    hotkeyUndo: '復原上一筆',
   },
   holdButton: {
     hint: (s) => `按住 ${s} 秒確認`,

@@ -43,6 +43,7 @@ export {
   ChptMarquee,
   ChptSplitButton,
   ChptHoldButton,
+  ChptTallyCounter,
   ChptCheckCard,
   ChptCommentThread,
   ChptMentionInput,
@@ -236,6 +237,8 @@ export { applyNumpadKey, parseNumpad, numpadText, numpadRangeError, numpadKeyFro
 export type { NumpadKey, NumpadBufferOptions } from './shared/numpad'
 export { createDetector, classifyCameraError, cameraAvailability, createDeduper } from './shared/cameraScan'
 export type { ScanFormat, DetectedCode, CameraErrorKind, CodeDetector, ScanFrame } from './shared/cameraScan'
+export { tallySummary, tallyHotkeys } from './shared/tally'
+export type { TallyCategory, TallyCounts, TallySummary, TallyTone } from './shared/tally'
 export { useScanListener, normalizeScan } from './shared/useScanListener'
 export type { UseScanListenerOptions, UseScanListenerReturn, ScanListenerResult } from './shared/useScanListener'
 export { classifyKeystrokes, DEFAULT_SCAN_TIMING } from './shared/scanDetector'

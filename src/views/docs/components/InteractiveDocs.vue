@@ -174,6 +174,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptTallyCounter ============ -->
+    <section id="chpt-tally-counter" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTallyCounter 計數器</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>目檢、抽檢、點數：每看一個就按一下它屬於哪一類（良品、刮傷、凹痕…），隨時看得到合計與良率。
+          取代紙本「正」字劃記，數完直接送出，不用再抄一次。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>大按鈕好按（戴手套、觸控螢幕）；數字鍵 1–9 依序對應分類（也可以自訂 <code>hotkey</code>），眼睛不用離開工件</li>
+          <li>按錯了按「復原」或 Ctrl+Z / Backspace，按鈕上會寫退的是哪一類；<code>undoLimit</code> 限制可復原步數</li>
+          <li><code>tone: 'good'</code> 的分類計入良率；<code>target</code> 顯示進度，第一次達到時送 <code>target</code> 事件並報讀</li>
+          <li>歸零要再確認一次，<code>reset</code> 事件帶歸零前的次數（可以先存檔）；<code>sound</code> 時每按一下嗶一聲，不良是另一種聲音</li>
+          <li><code>v-model</code> 是 <code>{ [key]: 次數 }</code>，存起來換頁回來可以接著數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTallyCounter, tallySummary } from '@/components/library'</code>
+        </p>
+        <TallyCounterDemo />
+        <ChptCodeBlock class="mt-6" :code="tallySample" />
+        <ApiTable of="ChptTallyCounter" title="Props / Events" :rows="tallyProps" />
+        <p class="text-sm text-content-secondary mt-4">透過 ref 可呼叫 <code>add(key)</code>、<code>undo()</code>、<code>reset()</code>（不經確認），並讀取 <code>counts</code> 與 <code>summary</code>
+          （合計、良品、不良、良率）——例如接腳踏開關或光電感測器時由外部計數。<code>tallySummary(counts, categories)</code> 也可單獨使用。
+          同一頁有多個計數器時只讓一個開 <code>hotkeys</code>。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1236,6 +1263,7 @@
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import HoldButtonDemo from './_HoldButtonDemo.vue'
+import TallyCounterDemo from './_TallyCounterDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
@@ -1328,6 +1356,35 @@ const splitEvents = [
   { name: 'click', params: '(event: MouseEvent)', desc: '按了主動作' },
   { name: 'select', params: '(item: DropdownItem)', desc: '選了選單中的某一項（停用項不會觸發）' },
   { name: 'open / close', params: '()', desc: '選單開啟／關閉' },
+]
+
+// ---- ChptTallyCounter ----
+const tallySample = `<ChptTallyCounter
+  v-model="counts"
+  :categories="[
+    { key: 'ok', label: '良品', tone: 'good' },
+    { key: 'scratch', label: '刮傷', tone: 'bad' },
+    { key: 'dent', label: '凹痕', tone: 'bad' },
+    { key: 'recheck', label: '待複判', tone: 'warn', hotkey: 'q' },
+  ]"
+  :target="lot.sampleSize"
+  sound
+  @target="submitInspection(counts)"
+/>`
+const tallyProps = [
+  { name: 'categories', type: 'TallyCategory[]', def: '必填', desc: "{ key, label, tone?: 'good' | 'bad' | 'warn' | 'neutral', hotkey?, disabled? }" },
+  { name: 'modelValue', type: 'Record<string, number>', def: '{}', desc: '各分類次數（v-model）' },
+  { name: 'target', type: 'number', def: '—', desc: '目標數量（合計）；顯示進度條' },
+  { name: 'hotkeys', type: 'boolean', def: 'true', desc: '數字鍵計數、Ctrl+Z / Backspace 復原（焦點在輸入框時不作用）' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '按下時的提示音（useBeep，受全站靜音控制）' },
+  { name: 'columns', type: 'number', def: '自動', desc: '每列幾個按鈕；不給時依寬度自動排' },
+  { name: 'size', type: "'md' | 'lg'", def: "'lg'", desc: '按鈕大小' },
+  { name: 'undoLimit', type: 'number', def: '50', desc: '可以復原的步數' },
+  { name: 'label', type: 'string', def: "'計數器'", desc: '群組名稱（螢幕閱讀器）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+  { name: '@count', type: 'event (key, delta, counts)', def: '—', desc: '某一類 +1（按下）或 -1（復原）' },
+  { name: '@reset', type: 'event (previous)', def: '—', desc: '確認歸零，帶歸零前的次數' },
+  { name: '@target', type: 'event (counts)', def: '—', desc: '合計第一次達到 target' },
 ]
 
 // ---- ChptToolbar ----

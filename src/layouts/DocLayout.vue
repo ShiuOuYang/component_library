@@ -495,6 +495,7 @@ const navSections = [
           { label: '按鈕', code: 'ChptButton', id: 'chpt-button' },
           { label: '分割按鈕', code: 'ChptSplitButton', id: 'chpt-split-button' },
           { label: '長按確認', code: 'ChptHoldButton', id: 'chpt-hold-button' },
+          { label: '計數器', code: 'ChptTallyCounter', id: 'chpt-tally-counter' },
           { label: '響應式工具列', code: 'ChptToolbar', id: 'chpt-toolbar' },
           { label: '批次操作列', code: 'ChptBulkActionBar', id: 'chpt-bulk-action-bar' },
           { label: '範圍選取', code: 'useSelection', id: 'use-selection' },
