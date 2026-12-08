@@ -93,6 +93,7 @@ export {
   ChptNumberRange,
   ChptDurationInput,
   ChptFullscreenToggle,
+  ChptSoundToggle,
 } from './ui/index.js'
 
 // ===== charts =====
@@ -198,6 +199,8 @@ export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement
 export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
 export { useSpeech, pickVoice } from './shared/useSpeech'
 export type { UseSpeechOptions, UseSpeechReturn, SpeakOptions } from './shared/useSpeech'
+export { useBeep, BEEP_PRESETS, BEEP_STORAGE_KEY } from './shared/useBeep'
+export type { UseBeepOptions, UseBeepReturn, BeepPreset, BeepTone } from './shared/useBeep'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'
 export type { UseMediaQueryOptions, UseBreakpointsReturn, BreakpointMap } from './shared/useMediaQuery'
 export { useSavedViews } from './shared/useSavedViews'

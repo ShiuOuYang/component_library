@@ -66,6 +66,10 @@
   用 `applyColumnSettings(columns, state)` 套到 ChptTable、ChptFixedTable 或任何表格；設定裡沒有的欄（勾選、操作欄）保持原位。
   `persistKey` 記在瀏覽器；欄位定義增減時 `normalizeColumnSettings` 自動補齊（新欄插在預設順序的前一欄後面）。
   鎖定欄一定顯示、不能拖；至少留 `minVisible` 欄。可用按鈕彈出（與 ChptTable 工具列同高）或 `inline` 直接顯示。
+- **useBeep 提示音 / ChptSoundToggle**：用 Web Audio 產生的提示音，不需要音檔。內建 `ok`、`ng`、`warn`、`done`、`tap`，也可以給自訂的音
+  （頻率、長度、延遲、波形）。全站共用一個 AudioContext，第一次點擊或按鍵時自動解鎖，解鎖前的提示音直接略過。靜音與音量是全站共用設定
+  並存在 localStorage；`ChptSoundToggle` 放在頁首一鍵靜音（可加音量滑桿，打開時試播一聲）。`ChptScanInput` 的 `sound` 改用 useBeep，
+  音色不變，但現在也受全站靜音控制。
 - **ChptTextDiff 文字比對**：作業指導書、規格書、設定檔改版前後比對。逐行比對（Myers 演算法），修改的行再逐字標出改了哪裡（中文逐字、英數字逐單字，差太多時整行標示）；
   並排 / 合併檢視（`mode="auto"` 窄時自動合併）、只顯示變更與前後 `context` 行、上一處 / 下一處變更、忽略空白；`<del>` / `<ins>` 加上螢幕閱讀器狀態文字。
   `diffText` / `diffStats` / `diffSequence` 也可單獨使用。

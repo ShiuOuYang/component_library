@@ -286,6 +286,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useBeep ============ -->
+    <section id="use-beep" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useBeep / ChptSoundToggle 提示音</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>掃描成功「嗶」、錯誤「嘟嘟」、作業完成：現場的人眼睛在工件上，聽聲音就知道結果。用 Web Audio 產生，不需要音檔。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>內建 <code>ok</code>、<code>ng</code>、<code>warn</code>、<code>done</code>、<code>tap</code> 五種；也可以給自己的音（頻率、長度、延遲、波形）</li>
+          <li>全站共用一個 AudioContext，第一次點擊或按鍵時自動解鎖；解鎖前的提示音直接略過，不會在解鎖時一次響出來</li>
+          <li>靜音與音量是<strong>全站共用</strong>的設定並會記住；<code>ChptSoundToggle</code> 放在頁首就能一鍵靜音，打開時嗶一聲確認</li>
+          <li><code>ChptScanInput</code> 的 <code>sound</code> 也用這個，同樣受全站靜音控制</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useBeep, ChptSoundToggle } from '@/components/library'</code>
+          —— 打開喇叭按下面的按鈕。
+        </p>
+        <BeepDemo />
+        <ChptCodeBlock class="mt-6" :code="beepSample" />
+        <ApiTable of="ChptSoundToggle" title="ChptSoundToggle Props / Events" :rows="soundToggleProps" />
+        <ApiTable of="-" title="useBeep(options)" :rows="beepApi" />
+        <p class="text-sm text-content-secondary mt-4">元件 ref 另外提供 <code>toggle()</code>、<code>muted</code> 與 <code>volume</code>。</p>
+        <p class="text-sm text-content-secondary mt-2"><strong>注意：</strong>聲音只是輔助，結果仍要顯示在畫面上（聽障者、吵雜的現場聽不到）。
+          看板頁面若沒有任何點擊，瀏覽器不會允許出聲：在頁面上放 <code>ChptSoundToggle</code> 讓人開機後按一次。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptHeaderLogoutButton ============ -->
     <section id="chpt-headerlogout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -457,6 +484,7 @@ import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
+import BeepDemo from './_BeepDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
   { label: '全部', value: 'all' },
@@ -853,6 +881,35 @@ const { speak, isSupported } = useSpeech({ lang: 'zh-TW', dedupeMs: 10_000, mute
 onCall((c) => speak(\`\${c.line} \${c.station} 號站，呼叫\${c.role}\`, { repeat: 2 }))
 // 緊急警報插隊
 onAlarm((a) => speak(a.message, { interrupt: true }))`
+// ---- useBeep ----
+const beepSample = `import { useBeep, ChptSoundToggle } from '@/components/library'
+
+const { play } = useBeep()
+// 掃描結果
+onScan((r) => play(r.ok ? 'ok' : 'ng'))
+// 自訂：連續三聲高音
+play([0, 150, 300].map((delay) => ({ frequency: 1760, duration: 80, delay })))
+
+// 頁首：全站靜音與音量
+<ChptSoundToggle show-volume />`
+const soundToggleProps = [
+  { name: 'label', type: 'boolean', def: 'false', desc: '顯示文字「提示音」；預設只有圖示' },
+  { name: 'showVolume', type: 'boolean', def: 'false', desc: '旁邊顯示音量滑桿（放開時試播一聲）' },
+  { name: 'previewSound', type: "BeepPreset | 'none'", def: "'ok'", desc: '打開聲音或調整音量時試播哪一種' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+  { name: '@change', type: 'event (muted: boolean)', def: '—', desc: '切換靜音（true 表示靜音）' },
+]
+const beepApi = [
+  { name: 'muted', type: 'boolean | Ref | getter', def: 'false', desc: '這個呼叫者自己的靜音（例如元件的 sound=false），和全站靜音任一為真就不出聲' },
+  { name: 'volume', type: 'number | Ref | getter', def: '1', desc: '這個呼叫者的音量倍率 0–1，再乘上全站音量' },
+  { name: 'play(sound)', type: "(BeepPreset | BeepTone[]) => boolean", def: '—', desc: "播放 'ok' | 'ng' | 'warn' | 'done' | 'tap' 或自訂的音；回傳是否真的出聲" },
+  { name: 'BeepTone', type: '{ frequency, duration, delay?, type?, gain? }', def: '—', desc: '頻率（Hz）、長度與延遲（ms）、波形（sine / square / triangle / sawtooth）、音量倍率' },
+  { name: 'muted / volume', type: 'Ref（可寫）', def: '—', desc: '全站靜音與音量，存在 localStorage（BEEP_STORAGE_KEY）' },
+  { name: 'toggleMute()', type: '() => boolean', def: '—', desc: '切換全站靜音，回傳切換後是否靜音' },
+  { name: 'unlock()', type: '() => Promise<boolean>', def: '—', desc: '在點擊事件裡呼叫，立刻解鎖音效（通常不需要，第一次操作會自動解鎖）' },
+  { name: 'unlocked / isSupported', type: 'Ref / boolean', def: '—', desc: '已可出聲；瀏覽器支援 Web Audio' },
+  { name: 'BEEP_PRESETS', type: 'Record<BeepPreset, BeepTone[]>', def: '—', desc: '內建提示音的定義（可拿來組合）' },
+]
 const speechApi = [
   { name: 'lang', type: 'string | Ref | getter', def: '<html lang>', desc: '預設語言（BCP 47）；依此自動挑語音' },
   { name: 'voice', type: 'string | Ref | getter', def: '—', desc: '語音名稱或 voiceURI；找不到時依 lang 挑' },
