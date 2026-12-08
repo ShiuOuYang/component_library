@@ -152,6 +152,7 @@ export const enUS: ChptLocale = {
   fullscreen: { enter: 'Full screen', exit: 'Exit full screen' },
   soundToggle: { label: 'Sounds', on: 'Sounds on', off: 'Sounds muted', volume: 'Sound volume' },
   sevenSegment: { noValue: 'No data', overflow: 'Out of range' },
+  verdict: { ok: 'OK', ng: 'NG', warn: 'CHECK', pending: 'Judging', idle: 'Ready', okName: 'Pass', ngName: 'Fail', warnName: 'Needs attention', acknowledge: 'Acknowledge' },
   countdown: {
     finished: "Time's up",
     days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,

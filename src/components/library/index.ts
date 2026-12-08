@@ -94,6 +94,7 @@ export {
   ChptShiftClock,
   ChptTaktTimer,
   ChptSevenSegment,
+  ChptVerdict,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -349,6 +350,7 @@ export type {
   BadgeLoginError,
   DropOverlayRejected,
   StopwatchStatus,
+  VerdictValue,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
