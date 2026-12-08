@@ -90,6 +90,7 @@ export {
   ChptStopwatch,
   ChptTowerLight,
   ChptShiftClock,
+  ChptTaktTimer,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -186,6 +187,8 @@ export { resolveShift, productionDate, parseShiftTime, formatShiftDuration } fro
 export type { ShiftSpec, ShiftOptions, ShiftInfo, ShiftState } from './shared/shift'
 export { useShift } from './shared/useShift'
 export type { UseShiftOptions, UseShiftReturn } from './shared/useShift'
+export { taktTime, taktStatus, taktPace, formatTaktTime } from './shared/takt'
+export type { TaktStatus } from './shared/takt'
 export type { UseTitleBadgeOptions, UseTitleBadgeReturn, TitleBadgeFaviconOptions } from './shared/useTitleBadge'
 export { useSelection } from './shared/useSelection'
 export type { UseSelectionOptions, UseSelectionReturn, SelectionKey, SelectionModifiers } from './shared/useSelection'

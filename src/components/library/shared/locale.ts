@@ -183,6 +183,28 @@ export interface ChptLocale {
     remaining: (parts: string) => string
     titled: (title: string, spoken: string) => string
   }
+  taktTimer: {
+    region: string
+    takt: string
+    start: string
+    complete: string
+    completeAria: (n: number) => string
+    pause: string
+    resume: string
+    reset: string
+    done: string
+    pace: string
+    ahead: (n: number) => string
+    behind: (n: number) => string
+    onPace: string
+    last: string
+    average: string
+    over: string
+    paused: string
+    overAnnounce: (n: number) => string
+    completed: (n: number, time: string) => string
+    targetReached: (n: number) => string
+  }
   shiftClock: {
     region: string
     productionDate: string
@@ -2476,6 +2498,28 @@ export const zhTW: ChptLocale = {
     seconds: (n) => `${n} 秒`,
     remaining: (parts) => `剩餘 ${parts}`,
     titled: (title, spoken) => `${title}：${spoken}`,
+  },
+  taktTimer: {
+    region: '節拍計時',
+    takt: '節拍',
+    start: '開始',
+    complete: '完成一件',
+    completeAria: (n) => `完成一件（第 ${n} 件）`,
+    pause: '暫停',
+    resume: '繼續',
+    reset: '重設',
+    done: '完成',
+    pace: '進度',
+    ahead: (n) => `超前 ${n} 件`,
+    behind: (n) => `落後 ${n} 件`,
+    onPace: '準時',
+    last: '上一件',
+    average: '平均',
+    over: '超過節拍',
+    paused: '暫停中',
+    overAnnounce: (n) => `第 ${n} 件超過節拍`,
+    completed: (n, time) => `第 ${n} 件，${time}`,
+    targetReached: (n) => `已完成計畫 ${n} 件`,
   },
   shiftClock: {
     region: '班別',
