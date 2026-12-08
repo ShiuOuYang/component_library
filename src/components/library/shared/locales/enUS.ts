@@ -150,6 +150,7 @@ export const enUS: ChptLocale = {
   },
   copy: { copy: 'Copy', copied: 'Copied', copySubject: (s) => `Copy: ${s}`, copiedSubject: (s) => `Copied: ${s}`, failed: 'Copy failed' },
   fullscreen: { enter: 'Full screen', exit: 'Exit full screen' },
+  soundToggle: { label: 'Sounds', on: 'Sounds on', off: 'Sounds muted', volume: 'Sound volume' },
   countdown: {
     finished: "Time's up",
     days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,

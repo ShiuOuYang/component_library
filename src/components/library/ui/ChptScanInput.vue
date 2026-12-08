@@ -88,13 +88,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import { classifyKeystrokes, isCharacterKey, type ScanSource } from '../shared/scanDetector'
 import { useScanListener } from '../shared/useScanListener'
+import { useBeep } from '../shared/useBeep'
 import type { ComponentSize } from '../shared/types/ui.types'
 
 /**
@@ -166,7 +167,7 @@ export interface ChptScanInputProps {
   /** 顯示最近的掃描紀錄 */
   showHistory?: boolean
   maxHistory?: number
-  /** 嗶聲回饋（成功一聲高音、失敗兩聲低音） */
+  /** 嗶聲回饋（成功一聲高音、重複一聲中音、失敗兩聲低音；受全站靜音 ChptSoundToggle 控制） */
   sound?: boolean
   /** 震動回饋（手持裝置） */
   vibrate?: boolean
@@ -353,36 +354,11 @@ function process(raw: string, source: ScanSource): ScanResult | null {
   return result
 }
 
-// 嗶聲：WebAudio（不需要音檔）。AudioContext 在第一次使用時才建立（瀏覽器要求在使用者操作之後）
-let audio: AudioContext | null = null
-function beep(frequency: number, duration: number, delay = 0): void {
-  const Ctx = typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined
-  if (!Ctx) return
-  try {
-    audio ??= new Ctx()
-    const start = audio.currentTime + delay
-    const osc = audio.createOscillator()
-    const gain = audio.createGain()
-    osc.frequency.value = frequency
-    gain.gain.setValueAtTime(0.15, start)
-    gain.gain.exponentialRampToValueAtTime(0.001, start + duration)
-    osc.connect(gain).connect(audio.destination)
-    osc.start(start)
-    osc.stop(start + duration)
-  } catch {
-    /* 音效失敗不影響掃描 */
-  }
-}
+// 嗶聲：useBeep（全站共用的 AudioContext 與靜音設定）
+const beep = useBeep({ muted: () => !props.sound })
 
 function feedback(status: ScanStatus): void {
-  if (props.sound) {
-    if (status === 'rejected') {
-      beep(220, 0.18)
-      beep(220, 0.18, 0.22)
-    } else {
-      beep(status === 'duplicate' ? 660 : 1320, 0.09)
-    }
-  }
+  beep.play(status === 'rejected' ? 'ng' : status === 'duplicate' ? 'warn' : 'ok')
   if (props.vibrate && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     navigator.vibrate(status === 'rejected' ? [120, 80, 120] : 40)
   }
@@ -431,11 +407,6 @@ useScanListener({
 
 onMounted(() => {
   if (props.autofocus && !props.disabled) inputRef.value?.focus()
-})
-
-onBeforeUnmount(() => {
-  audio?.close().catch(() => {})
-  audio = null
 })
 
 defineExpose({
