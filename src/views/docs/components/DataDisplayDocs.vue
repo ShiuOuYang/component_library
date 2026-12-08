@@ -450,6 +450,31 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptSevenSegment ============ -->
+    <section id="chpt-seven-segment" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSevenSegment 七段顯示器</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>看板、儀表畫面上要遠遠就看得清楚的數字：爐溫、壓力、計數、倒數、節拍、時鐘，
+          讓畫面像現場的 LED 儀表。一般報表、卡片上的數字用 <code>ChptStatistic</code>。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>digits</code> 固定位數、靠右對齊：數字跳動時寬度不變；超出位數顯示 <code>----</code>，<code>null</code> / NaN 顯示 <code>-</code></li>
+          <li><code>decimals</code> 小數位數、<code>pad="zero"</code> 左邊補 0；小數點畫在前一格右下，<code>:</code> 是冒號（<code>colon-blink</code> 每秒閃，當時鐘用）</li>
+          <li>可顯示 0–9 與畫得出來的字母（A b C d E F H L n o P r t U y…），用來顯示錯誤碼 <code>E-01</code>、狀態 <code>OFF</code></li>
+          <li>未點亮的段位淡淡顯示（<code>dim</code>）；<code>tone</code> 跟著主題變色，<code>panel</code> 是黑底 LED 面板，<code>blink</code> 整個閃爍（減少動態效果時不閃）</li>
+          <li>元件是 <code>role="img"</code>，名稱是 <code>label</code> + 數值 + <code>unit</code>，不唸補齊用的空白</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSevenSegment } from '@/components/library'</code>
+        </p>
+        <SevenSegmentDemo />
+        <ChptCodeBlock class="mt-6" :code="sevenSegmentSample" />
+        <ApiTable of="ChptSevenSegment" title="ChptSevenSegment Props" :rows="sevenSegmentProps" />
+        <ApiTable of="-" title="formatSegmentValue / parseSegmentText / segmentsFor" :rows="sevenSegmentApi" />
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptLotTrace ============ -->
     <section id="chpt-lot-trace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -885,6 +910,7 @@ import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, 
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
 import TowerLightDemo from './_TowerLightDemo.vue'
+import SevenSegmentDemo from './_SevenSegmentDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
@@ -1465,6 +1491,38 @@ const towerLightProps = [
   { name: 'orientation', type: "'vertical' | 'horizontal'", def: "'vertical'", desc: 'vertical 塔燈；horizontal 一排圓點（表格、清單）' },
   { name: 'label', type: 'string', def: "'燈號'", desc: '設備名稱，放進無障礙名稱' },
   { name: 'announce', type: 'boolean', def: 'false', desc: '狀態改變時報讀' },
+]
+
+// ---- ChptSevenSegment ----
+const sevenSegmentSample = `<!-- 爐溫：固定 4 位、1 位小數，超過上限時變紅閃爍 -->
+<ChptSevenSegment :value="temp" :digits="4" :decimals="1" unit="°C" label="爐溫"
+  :tone="temp > 250 ? 'danger' : 'success'" :blink="temp > 250" panel />
+
+<!-- 時鐘 -->
+<ChptSevenSegment :value="hhmm" colon-blink :size="64" />
+
+<!-- 錯誤碼 -->
+<ChptSevenSegment value="E-01" tone="danger" />`
+const sevenSegmentProps = [
+  { name: 'value', type: 'number | string | null', def: 'null', desc: "數值或文字（'12:34'、'E-01'）；null / NaN 顯示 '-'" },
+  { name: 'digits', type: 'number', def: '—', desc: '固定位數（不含小數點、冒號），靠右對齊；超出時顯示全部 -' },
+  { name: 'decimals', type: 'number', def: '—', desc: '數字的小數位數' },
+  { name: 'pad', type: "'blank' | 'zero'", def: "'blank'", desc: '位數不足時左邊補空白或 0' },
+  { name: 'size', type: 'number', def: '48', desc: '高度（px）' },
+  { name: 'tone', type: "'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'", def: "'neutral'", desc: '顏色（跟著主題）' },
+  { name: 'color', type: 'string', def: "''", desc: '自訂 CSS 顏色，優先於 tone' },
+  { name: 'dim', type: 'boolean', def: 'true', desc: '顯示未點亮的段位' },
+  { name: 'italic', type: 'boolean', def: 'true', desc: '斜體（實體 LED 的樣子）' },
+  { name: 'panel', type: 'boolean', def: 'false', desc: '黑底面板（不跟主題變）' },
+  { name: 'blink', type: 'boolean', def: 'false', desc: '整個閃爍（1 Hz）；減少動態效果時不閃' },
+  { name: 'colonBlink', type: 'boolean', def: 'false', desc: '冒號每秒閃一次' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位，顯示在右下並放進無障礙名稱' },
+  { name: 'label', type: 'string', def: "''", desc: '無障礙名稱的前綴（例如「爐溫」）' },
+]
+const sevenSegmentApi = [
+  { name: 'formatSegmentValue(value, { digits, decimals, pad })', type: 'string', def: '—', desc: '元件實際顯示的文字（對齊、補位、超出時 ----）' },
+  { name: 'parseSegmentText(text)', type: 'SegmentCell[]', def: '—', desc: "文字 → 顯示格；'.' 併到前一格、':' 是冒號格" },
+  { name: 'segmentsFor(char) / SEGMENT_FONT', type: 'number / Record', def: '—', desc: '字元的段位遮罩（bit 0 = a … bit 6 = g）；畫不出來的字為 0' },
 ]
 
 const barcodeMethods = [{ name: 'toSVG()', type: '() => string', desc: '目前條碼的 SVG 原始碼（列印、下載用）；無法編碼時為空字串' }]
