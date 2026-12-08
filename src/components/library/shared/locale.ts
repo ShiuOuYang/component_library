@@ -865,6 +865,16 @@ export interface ChptLocale {
   history: { undo: string; redo: string; group: string }
   /** 頁首：返回鈕、操作列名稱 */
   pageHeader: { back: string; actions: string }
+  /** 三色燈號（ChptTowerLight） */
+  towerLight: {
+    colors: { red: string; yellow: string; green: string; blue: string; white: string }
+    modes: { on: string; blink: string; fast: string; off: string }
+    lamp: (color: string, mode: string, meaning?: string) => string
+    summary: (label: string, parts: string[]) => string
+    allOff: string
+    buzzer: string
+    region: string
+  }
   /** 已套用的篩選：群組名稱、移除鈕名稱、報讀、清除全部、展開 / 收合 */
   activeFilters: {
     label: string
@@ -3116,6 +3126,15 @@ export const zhTW: ChptLocale = {
   toolbar: { label: '工具列', more: '更多' },
   history: { undo: '復原', redo: '重做', group: '編輯' },
   pageHeader: { back: '返回', actions: '頁面操作' },
+  towerLight: {
+    colors: { red: '紅燈', yellow: '黃燈', green: '綠燈', blue: '藍燈', white: '白燈' },
+    modes: { on: '亮', blink: '閃爍', fast: '快閃', off: '熄滅' },
+    lamp: (color, mode, meaning) => `${color}${mode}${meaning ? `（${meaning}）` : ''}`,
+    summary: (label, parts) => (label ? `${label}：${parts.join('、')}` : parts.join('、')),
+    allOff: '燈號全部熄滅',
+    buzzer: '蜂鳴器響',
+    region: '燈號',
+  },
   activeFilters: {
     label: '篩選',
     remove: (f) => `移除篩選：${f}`,

@@ -108,6 +108,9 @@
 - **ChptNotificationBell 通知中心**：頁首鈴鐺，徽章顯示未讀數（超過 `max` 顯示 99+），點開是通知清單（全部 / 未讀頁籤、相對時間、語氣圖示）。
   逐則或全部標示已讀（`read` / `read-all`，已讀狀態由父層維護）、點通知送 `select`；`item` / `empty` / `footer` 插槽。
   鈴鐺名稱含未讀數、徽章對報讀器隱藏；標示已讀後焦點移到同一則或下一則；新通知禮貌報讀（載入時既有的不報讀）。
+- **ChptTowerLight 三色燈號 / towerLightPreset**：照現場塔燈顯示紅黃綠（可加藍、白），每盞可亮、閃爍（1 Hz）、快閃（2.5 Hz），頂端可顯示蜂鳴器；
+  `orientation="horizontal"` 是放在清單裡的一排圓點。全頁閃爍對齊文件時間軸（Web Animations），設備牆上的燈同步閃；減少動態效果時改用虛線外框表示閃爍。
+  元件是 `role="img"`，名稱為狀態文字（「SMT-1：紅燈閃爍（異常停機）、蜂鳴器響」）；`meanings` + `legend` 顯示圖例，`announce` 狀態改變時報讀。
 - **ChptStopwatch 碼表 / formatStopwatch / lapStats**：現場量測作業週期時間。「開始」後主按鈕變成「分段」，焦點留著用空白鍵連按打點；
   即時算出次數、平均、標準差、最快、最慢，`target`（標準時間）超過的分段標紅；`maxLaps` 量到指定次數自動暫停並送 `complete`。
   量錯的一段可刪除，「複製結果」為 TSV 貼到 Excel；`v-model:laps` 可接回先前的紀錄。時間以 `performance.now()` 計算，分段與完成時報讀。

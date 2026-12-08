@@ -424,6 +424,32 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptTowerLight ============ -->
+    <section id="chpt-tower-light" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTowerLight 三色燈號</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>設備牆、產線看板、機台清單要讓人一眼對到現場的塔燈：紅黃綠（可加藍、白），每一盞可亮、閃爍、快閃，頂端可顯示蜂鳴器。
+          只是一般的狀態點，用 <code>ChptBadge</code> 的 dot 就好。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>燈色照實體硬體，不跟主題變；熄滅的燈仍看得到外框，深色模式一樣清楚</li>
+          <li>全頁的閃爍對齊同一條時間軸：一面牆幾十台、不同時間變成閃爍的也會同時亮同時暗</li>
+          <li>閃爍 1 Hz、快閃 2.5 Hz（低於 WCAG 每秒三次的上限）；「減少動態效果」時不閃，改用虛線外框表示閃爍</li>
+          <li>整個元件是一張圖（<code>role="img"</code>），名稱是狀態文字：「SMT-1：紅燈閃爍（異常停機）、蜂鳴器響」</li>
+          <li><code>towerLightPreset('alarm')</code> 取得常用狀態（生產、待機、換線、異常、停機、保養、關機）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTowerLight, towerLightPreset } from '@/components/library'</code>
+        </p>
+        <TowerLightDemo />
+        <ChptCodeBlock class="mt-6" :code="towerLightSample" />
+        <ApiTable of="ChptTowerLight" title="ChptTowerLight Props" :rows="towerLightProps" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>燈號只是輔助，顏色不能是唯一的資訊 —— 清單裡請另外寫出狀態文字，
+          或開 <code>legend</code>。<code>announce</code> 會在狀態改變時報讀（紅燈與蜂鳴器用 assertive），整面牆很多台時只對重要的設備開。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptLotTrace ============ -->
     <section id="chpt-lot-trace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -858,6 +884,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { ChptStatistic, ChptDescriptions, ChptTimeline, ChptTag, ChptCodeBlock, ChptInput, ChptImage, ChptBarcode, ChptSegmented, ChptButton, ChptSwitch, orgFromFlat, matchesHighlight, countHighlight } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
+import TowerLightDemo from './_TowerLightDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
@@ -1416,6 +1443,29 @@ const traceEvents = [
   { name: 'node-click', params: '(node: TraceNode)', desc: '點選（或 Enter）一個批號' },
 ]
 const traceMethods = [{ name: 'select(id)', type: '(id: string | null) => void', desc: '選取某個批號；null 取消選取' }]
+
+// ---- ChptTowerLight ----
+const towerLightSample = `<ChptTowerLight
+  :state="{ red: 'blink' }"
+  :meanings="{ red: '異常停機', yellow: '待料 / 換線', green: '生產中' }"
+  buzzer
+  legend="active"
+  label="SMT-1"
+/>
+
+<!-- 清單裡：一排圓點 -->
+<ChptTowerLight :state="towerLightPreset(m.status)" orientation="horizontal" size="sm" :label="m.name" />`
+const towerLightProps = [
+  { name: 'state', type: "{ red?, yellow?, green?, blue?, white? }: 'off' | 'on' | 'blink' | 'fast' | boolean", def: '{}', desc: '各燈狀態；true 等同 on，沒寫的熄滅' },
+  { name: 'lamps', type: "TowerLightColor[]", def: "['red', 'yellow', 'green']", desc: '由上而下有哪些燈' },
+  { name: 'meanings', type: 'Partial<Record<TowerLightColor, string>>', def: '{}', desc: '每盞燈代表什麼（圖例與報讀用）' },
+  { name: 'buzzer', type: 'boolean', def: 'false', desc: '蜂鳴器響（頂蓋變紅並閃動）' },
+  { name: 'legend', type: "'none' | 'active' | 'all'", def: "'none'", desc: '圖例：不顯示／只列亮著的／全部' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '尺寸' },
+  { name: 'orientation', type: "'vertical' | 'horizontal'", def: "'vertical'", desc: 'vertical 塔燈；horizontal 一排圓點（表格、清單）' },
+  { name: 'label', type: 'string', def: "'燈號'", desc: '設備名稱，放進無障礙名稱' },
+  { name: 'announce', type: 'boolean', def: 'false', desc: '狀態改變時報讀' },
+]
 
 const barcodeMethods = [{ name: 'toSVG()', type: '() => string', desc: '目前條碼的 SVG 原始碼（列印、下載用）；無法編碼時為空字串' }]
 
