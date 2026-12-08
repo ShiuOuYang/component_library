@@ -85,6 +85,7 @@ export {
   ChptBulkActionBar,
   ChptDropOverlay,
   ChptStopwatch,
+  ChptTowerLight,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -165,6 +166,8 @@ export { useHistory } from './shared/useHistory'
 export type { UseHistoryOptions, UseHistoryReturn, HistoryEntry } from './shared/useHistory'
 export { useTitleBadge, badgeLabel, drawFaviconBadge } from './shared/useTitleBadge'
 export { formatStopwatch, lapStats } from './shared/stopwatch'
+export { towerLightPreset, towerLightMode, TOWER_LIGHT_PERIOD } from './shared/towerLight'
+export type { TowerLightColor, TowerLightMode, TowerLightState, TowerLightPreset } from './shared/towerLight'
 export type { LapStats } from './shared/stopwatch'
 export type { UseTitleBadgeOptions, UseTitleBadgeReturn, TitleBadgeFaviconOptions } from './shared/useTitleBadge'
 export { useSelection } from './shared/useSelection'

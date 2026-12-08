@@ -819,6 +819,15 @@ export const enUS: ChptLocale = {
   toolbar: { label: 'Toolbar', more: 'More' },
   history: { undo: 'Undo', redo: 'Redo', group: 'Edit' },
   pageHeader: { back: 'Back', actions: 'Page actions' },
+  towerLight: {
+    colors: { red: 'Red', yellow: 'Amber', green: 'Green', blue: 'Blue', white: 'White' },
+    modes: { on: 'on', blink: 'blinking', fast: 'fast blinking', off: 'off' },
+    lamp: (color, mode, meaning) => `${color} ${mode}${meaning ? ` (${meaning})` : ''}`,
+    summary: (label, parts) => (label ? `${label}: ${parts.join(', ')}` : parts.join(', ')),
+    allOff: 'All lights off',
+    buzzer: 'buzzer sounding',
+    region: 'Tower light',
+  },
   activeFilters: {
     label: 'Filters',
     remove: (f) => `Remove filter: ${f}`,
