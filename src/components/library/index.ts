@@ -68,6 +68,7 @@ export {
   ChptRefreshControl,
   ChptAppShell,
   ChptNetworkStatus,
+  ChptSyncQueue,
   ChptFloatButton,
   ChptSavedViews,
   ChptPasswordStrength,
@@ -150,6 +151,14 @@ export { usePrint, pageCss as printPageCss } from './shared/usePrint'
 export type { PrintOptions, PrintTarget, UsePrintReturn } from './shared/usePrint'
 export { useOnline } from './shared/useOnline'
 export type { UseOnlineOptions, UseOnlineReturn } from './shared/useOnline'
+export { useOfflineQueue, isClientError, offlineRetryDelay } from './shared/useOfflineQueue'
+export type {
+  UseOfflineQueueOptions,
+  UseOfflineQueueReturn,
+  OfflineQueueItem,
+  OfflineQueueStatus,
+  OfflineQueueEnqueueOptions,
+} from './shared/useOfflineQueue'
 export { formatRelativeTime, formatAbsoluteTime, relativeParts as relativeTimeParts, useNow, DEFAULT_MAX_RELATIVE } from './shared/relativeTime'
 export type { TimeInput, RelativeTimeUnit, RelativeTimeParts, FormatRelativeOptions } from './shared/relativeTime'
 export { parseCsv, detectDelimiter, decodeText, toImportTable, autoMapColumns, validateImport, normalizeDate, cellText } from './shared/importWizard'
@@ -297,7 +306,7 @@ export type {
   ContextMenuItem, ContextMenuContext, ChptContextMenuProps,
   ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps, ScanSource, ChptAuditTrailProps, ChptFormListProps, ChptFishboneProps, ChptOrgChartProps, ChptMaskedInputProps, MaskedValue, ChptCommentThreadProps, ChptMentionInputProps, MentionTrigger, MentionValue, ChptSortableListProps, SortChange, ChptImageCropperProps, CropState, CropOutputOptions, ChptSchedulerProps, SchedulerView, ChptCronInputProps, ChptJsonViewerProps, ChptQueryBuilderProps, ChptSwimlaneProps,
   SchemaFormField, SchemaFieldType, SchemaFieldOption, CommandItem, DashboardItem, KanbanColumn, KanbanMoveEvent, RichTextTool,
-  ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, AsyncStateSource,
+  ToolbarItem, HighlightTone, AvatarGroupItem, FloatButtonItem, NotificationBellItem, SyncQueueSource, AsyncStateSource,
   NumberRangeValue, TagListItem, PageHeaderBreadcrumb, ActiveFilterItem,
   DurationModelUnit,
   TextDiffMode,

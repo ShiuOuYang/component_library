@@ -470,6 +470,7 @@ const navSections = [
           { label: '背景作業', code: 'ChptJobCenter', id: 'chpt-job-center' },
           { label: '角落通知', code: 'useNotification', id: 'use-notification' },
           { label: '連線狀態', code: 'ChptNetworkStatus', id: 'chpt-network-status' },
+          { label: '離線佇列', code: 'useOfflineQueue / ChptSyncQueue', id: 'use-offline-queue' },
           { label: '自動更新', code: 'ChptRefreshControl', id: 'chpt-refresh-control' },
           { label: '即時連線', code: 'useWebSocket', id: 'use-websocket' },
           { label: '伺服器推播', code: 'useEventSource', id: 'use-event-source' },

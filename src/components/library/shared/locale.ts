@@ -833,6 +833,31 @@ export interface ChptLocale {
   /** 列印：@page 頁尾頁碼（page / total 會換成 CSS 計數器） */
   print: { pageNumber: (page: string, total: string) => string }
   networkStatus: { offline: string; offlineHint: string; restored: string; retry: string; checking: string; stillOffline: string }
+  /** 離線佇列（ChptSyncQueue） */
+  offlineQueue: {
+    title: string
+    trigger: (pending: number, failed: number, offline: boolean) => string
+    offline: string
+    empty: string
+    pending: string
+    sending: string
+    failed: string
+    retryIn: (seconds: number) => string
+    attempts: (n: number) => string
+    flush: string
+    retry: string
+    retryItem: (label: string) => string
+    retryAll: string
+    remove: string
+    removeItem: (label: string) => string
+    confirmRemove: (label: string) => string
+    confirmClear: (n: number) => string
+    cancel: string
+    clearFailed: string
+    allSent: string
+    failedAnnounce: (n: number) => string
+    untitled: (n: number) => string
+  }
   editableText: { edit: (label: string) => string; sep: string; save: string; cancel: string; required: string; empty: string }
   saveStatus: { pending: string; saving: string; saved: string; sep: string; error: string; errorWith: (message: string) => string; retry: string; offline: string }
   toolbar: { label: string; more: string }
@@ -3046,6 +3071,36 @@ export const zhTW: ChptLocale = {
     retry: '重新檢查',
     checking: '檢查中…',
     stillOffline: '仍然無法連線',
+  },
+  offlineQueue: {
+    title: '待上傳資料',
+    trigger: (pending, failed, offline) => {
+      const parts = [offline ? '離線中' : '上傳佇列']
+      if (pending) parts.push(`${pending} 筆待上傳`)
+      if (failed) parts.push(`${failed} 筆失敗`)
+      if (!pending && !failed) parts.push('全部已上傳')
+      return parts.join('，')
+    },
+    offline: '目前離線，恢復連線後會自動上傳',
+    empty: '沒有待上傳的資料',
+    pending: '等待上傳',
+    sending: '上傳中',
+    failed: '上傳失敗',
+    retryIn: (s) => `${s} 秒後重試`,
+    attempts: (n) => `已嘗試 ${n} 次`,
+    flush: '立即上傳',
+    retry: '重試',
+    retryItem: (label) => `重試：${label}`,
+    retryAll: '全部重試',
+    remove: '移除',
+    removeItem: (label) => `移除：${label}`,
+    confirmRemove: (label) => `確定移除「${label}」？這筆資料不會送出。`,
+    confirmClear: (n) => `確定清除 ${n} 筆失敗的資料？這些資料不會送出。`,
+    cancel: '取消',
+    clearFailed: '清除失敗項目',
+    allSent: '待上傳資料已全部送出',
+    failedAnnounce: (n) => `${n} 筆資料上傳失敗`,
+    untitled: (n) => `第 ${n} 筆`,
   },
   editableText: { edit: (label) => (label ? `編輯${label}` : '編輯'), sep: '，', save: '儲存', cancel: '取消', required: '不可空白', empty: '（未填寫）' },
   saveStatus: {
