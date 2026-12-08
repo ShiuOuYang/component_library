@@ -70,6 +70,9 @@
   （頻率、長度、延遲、波形）。全站共用一個 AudioContext，第一次點擊或按鍵時自動解鎖，解鎖前的提示音直接略過。靜音與音量是全站共用設定
   並存在 localStorage；`ChptSoundToggle` 放在頁首一鍵靜音（可加音量滑桿，打開時試播一聲）。`ChptScanInput` 的 `sound` 改用 useBeep，
   音色不變，但現在也受全站靜音控制。
+- **ChptTallyCounter 計數器 / tallySummary**：目檢、抽檢、點數用的分類計數。大按鈕、數字鍵 1–9 對應分類（可自訂 `hotkey`），
+  復原（按鈕、Ctrl+Z、Backspace，顯示退的是哪一類）、`tone: 'good'` 計入良率、`target` 進度與達成事件、歸零二次確認（`reset` 帶歸零前的次數）、
+  `sound` 提示音（useBeep）。`v-model` 為 `{ [key]: 次數 }`。
 - **ChptTextDiff 文字比對**：作業指導書、規格書、設定檔改版前後比對。逐行比對（Myers 演算法），修改的行再逐字標出改了哪裡（中文逐字、英數字逐單字，差太多時整行標示）；
   並排 / 合併檢視（`mode="auto"` 窄時自動合併）、只顯示變更與前後 `context` 行、上一處 / 下一處變更、忽略空白；`<del>` / `<ins>` 加上螢幕閱讀器狀態文字。
   `diffText` / `diffStats` / `diffSequence` 也可單獨使用。
