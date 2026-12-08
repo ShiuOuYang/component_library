@@ -148,6 +148,32 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptHoldButton ============ -->
+    <section id="chpt-hold-button" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHoldButton 長按確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>危險或不可復原的操作（報廢、清除設備計數、解除安全鎖、強制結單），用「按住不放」代替「確定要…嗎？」對話框：
+          戴手套、在觸控螢幕上比對話框好按，也不會因為誤觸就送出。需要輸入原因或顯示影響範圍時，還是用 <code>ChptPopconfirm</code> 或對話框。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>按住時由左往右填滿，放開就退回並送 <code>cancel(progress)</code>；填滿才送 <code>confirm</code></li>
+          <li>滑鼠、觸控、筆都能按住；手指滑出、系統取消觸控、按鈕失去焦點時取消；觸控長按不會叫出系統選單</li>
+          <li>鍵盤：按住空白鍵或 Enter（連發的按鍵不重算）；確認後要放開才能再按一次</li>
+          <li>螢幕閱讀器沒辦法「按住」：輔助科技送出的點擊改成兩段式，第一次變成「再按一次確認」，5 秒內再按一次才送出</li>
+          <li>按鈕說明是「按住 1.5 秒確認」；確認時報讀並在支援的裝置上短震動</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHoldButton } from '@/components/library'</code>
+        </p>
+        <HoldButtonDemo />
+        <ChptCodeBlock class="mt-6" :code="holdSample" />
+        <ApiTable of="ChptHoldButton" title="Props / Events" :rows="holdProps" />
+        <p class="text-sm text-content-secondary mt-4">透過 ref 可呼叫 <code>reset()</code> 回到初始狀態，並讀取 <code>state</code>（idle / holding / done / armed）與 <code>progress</code>（0–1）。
+          <code>duration</code> 建議 1–3 秒：太短會誤觸，太長現場會不耐煩。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1209,6 +1235,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
+import HoldButtonDemo from './_HoldButtonDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
@@ -1219,6 +1246,28 @@ import { ChptShortcutHelp } from '@/components/library'
 import SelectionDemo from './_SelectionDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
+// ---- ChptHoldButton ----
+const holdSample = `<ChptHoldButton
+  label="報廢這批"
+  icon="delete_forever"
+  :duration="1500"
+  done-label="已報廢"
+  @confirm="scrapLot(lot.id)"
+/>`
+const holdProps = [
+  { name: 'label', type: 'string', def: "''", desc: '按鈕文字；也可用預設插槽' },
+  { name: 'duration', type: 'number', def: '1500', desc: '要按住多久（毫秒）' },
+  { name: 'color', type: "'danger' | 'warning' | 'primary' | 'success'", def: "'danger'", desc: '顏色' },
+  { name: 'size', type: "'sm' | 'md' | 'lg'", def: "'md'", desc: '尺寸' },
+  { name: 'icon', type: 'string', def: "''", desc: 'Material Symbols 圖示；確認後換成勾勾' },
+  { name: 'doneLabel', type: 'string', def: "''", desc: '確認後短暫顯示的文字（也可用 #done 插槽）；同時是報讀內容' },
+  { name: 'resetAfter', type: 'number', def: '1500', desc: '確認後的狀態維持多久（毫秒）' },
+  { name: 'block', type: 'boolean', def: 'false', desc: '撐滿寬度' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用；按住途中停用會取消' },
+  { name: '@confirm', type: 'event', def: '—', desc: '按滿了（或輔助科技的兩段式確認）' },
+  { name: '@start / @cancel', type: 'event — / (progress: number)', def: '—', desc: '開始按住；沒按滿就放開（0–1）' },
+]
+
 // ---- ChptSplitButton ----
 const splitLast = ref('')
 const splitSaving = ref(false)
