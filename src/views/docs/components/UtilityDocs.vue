@@ -283,6 +283,32 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useSerialPort ============ -->
+    <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>電子秤、量規、PLC、條碼機這類 RS-232 / USB 轉序列的設備，直接在瀏覽器讀數值，不用另外裝橋接程式。
+          使用 Web Serial（Chrome / Edge 的 https 頁面）；不支援的瀏覽器 <code>isSupported</code> 為 false，畫面改成手動輸入即可。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>connect()</code> 要在按鈕點擊裡呼叫（瀏覽器會跳出選擇序列埠的視窗）；使用者取消時回傳 false，不算錯誤</li>
+          <li>收到的資料依 <code>delimiter</code>（預設 CR / LF / CRLF）切成行，送給 <code>onLine</code>，最後一行在 <code>lastLine</code></li>
+          <li><code>remember</code> 記得授權過的序列埠，重新整理後 <code>open()</code> 不用再選；拔掉再插回時自動接回（<code>autoReconnect</code>，預設開啟）</li>
+          <li><code>write('Z\r\n')</code> 送指令（歸零、要求讀值）；元件卸載時自動關閉</li>
+          <li><code>parseScaleReading(line)</code> 解析常見電子秤格式（<code>ST,GS,+0012.345 kg</code>），回傳數值、單位、是否穩定、毛重 / 淨重；超載（OL）回傳 null</li>
+          <li><code>createSimulatedSerial(next)</code> 產生假的序列埠，開發、展示、測試時不用接設備（下面的示範就是）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useSerialPort, parseScaleReading } from '@/components/library'</code>
+        </p>
+        <SerialPortDemo />
+        <ChptCodeBlock class="mt-6" :code="serialSample" />
+        <ApiTable of="-" title="useSerialPort 選項" :rows="serialOptions" />
+        <ApiTable of="-" title="useSerialPort 回傳 / 工具函式" :rows="serialApi" />
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -427,6 +453,7 @@ import ClipboardDemo from './_ClipboardDemo.vue'
 import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
+import SerialPortDemo from './_SerialPortDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
@@ -768,6 +795,45 @@ const taktApi = [
   { name: 'taktStatus(elapsedMs, taktMs, warnAt)', type: "'ok' | 'warn' | 'over'", def: '—', desc: '這一件做到目前的狀態' },
   { name: 'taktPace(done, activeMs, taktMs)', type: '{ expected, delta }', def: '—', desc: '應完成件數與差距（正數為超前）' },
   { name: 'formatTaktTime(ms, { signed, ceil })', type: 'string', def: '—', desc: "'m:ss'；signed 時負數顯示 '+m:ss'（超過）" },
+]
+
+// ---- useSerialPort ----
+const serialSample = `import { ref } from 'vue'
+import { useSerialPort, parseScaleReading } from '@/components/library'
+
+const weight = ref(null)
+const scale = useSerialPort({
+  baudRate: 9600,
+  remember: true,       // 重新整理後 open() 直接接回
+  onLine(line) {
+    const r = parseScaleReading(line)   // 'ST,GS,+0012.345 kg'
+    if (r && r.stable) weight.value = r.value
+  },
+})
+
+// 按鈕：<ChptButton @click="scale.connect()">連接電子秤</ChptButton>
+// 歸零：scale.write('Z\\r\\n')`
+const serialOptions = [
+  { name: 'baudRate', type: 'number', def: '9600', desc: '傳輸速率，依設備設定；dataBits / stopBits / parity / flowControl 也可以傳' },
+  { name: 'delimiter', type: 'string | RegExp', def: '/\\r\\n|\\r|\\n/', desc: '切行的分隔' },
+  { name: 'onLine', type: '(line: string) => void', def: '—', desc: '收到完整一行時呼叫' },
+  { name: 'onData', type: '(chunk: Uint8Array) => void', def: '—', desc: '收到原始位元組就呼叫（二進位、不切行的協定）' },
+  { name: 'filters', type: 'SerialPortFilter[]', def: '—', desc: '選擇視窗只列出這些 USB 廠商 / 產品 ID' },
+  { name: 'remember', type: 'boolean', def: 'false', desc: '掛載時自動開啟先前授權過的序列埠（符合 filters 的第一個）' },
+  { name: 'autoReconnect', type: 'boolean', def: 'true', desc: '同一個序列埠重新插上時自動開啟（呼叫過 close() 就不會）' },
+  { name: 'encoding', type: 'string', def: "'utf-8'", desc: 'TextDecoder / 寫入時的編碼' },
+  { name: 'serial', type: 'SerialLike', def: 'navigator.serial', desc: '替換序列埠來源（createSimulatedSerial、測試）' },
+]
+const serialApi = [
+  { name: 'isSupported', type: 'boolean', def: '—', desc: '瀏覽器是否支援 Web Serial' },
+  { name: 'status', type: "Ref<'idle' | 'connecting' | 'open' | 'closed' | 'error'>", def: '—', desc: '連線狀態' },
+  { name: 'error / lastLine / port', type: 'Ref', def: '—', desc: '最後的錯誤、最後一行、目前的序列埠' },
+  { name: 'connect()', type: 'Promise<boolean>', def: '—', desc: '請使用者選擇並開啟；取消時為 false' },
+  { name: 'open(port) / close()', type: 'Promise', def: '—', desc: '開啟指定的（已授權的）序列埠 / 關閉' },
+  { name: 'write(data)', type: 'Promise<void>', def: '—', desc: '送出字串或位元組' },
+  { name: 'parseScaleReading(line)', type: 'ScaleReading | null', def: '—', desc: '{ value, unit, stable, kind, raw }；超載或沒有數字時為 null' },
+  { name: 'splitSerialLines(buffer, delimiter)', type: '[string[], string]', def: '—', desc: '切出完整的行與剩下的片段' },
+  { name: 'createSimulatedSerial(next, { interval, onWrite })', type: 'SerialLike', def: '—', desc: '模擬設備：每 interval 毫秒送出 next() 的一行' },
 ]
 
 // ---- useClipboard ----
