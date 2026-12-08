@@ -564,6 +564,7 @@ const navSections = [
           { label: '碼表（工時量測）', code: 'ChptStopwatch', id: 'chpt-stopwatch' },
           { label: '班別時鐘', code: 'ChptShiftClock / useShift', id: 'chpt-shift-clock' },
           { label: '節拍計時', code: 'ChptTaktTimer', id: 'chpt-takt-timer' },
+          { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '剪貼簿', code: 'useClipboard', id: 'use-clipboard' },
           { label: '列印區塊', code: 'ChptPrintArea / usePrint', id: 'chpt-print-area' },
           { label: '間距', code: 'ChptSpace', id: 'chpt-space' },

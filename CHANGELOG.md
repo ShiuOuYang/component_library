@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **useSerialPort 序列埠 / parseScaleReading**：電子秤、量規、PLC 這類序列設備直接在瀏覽器讀數值（Web Serial，Chrome / Edge）。`connect()` 讓使用者選擇並開啟，
+  資料依 CR / LF 切行送給 `onLine`；`write()` 送指令；`remember` 重新整理後自動接回已授權的序列埠，`autoReconnect` 拔插後自動接回；使用者取消選擇不算錯誤，卸載時自動關閉。
+  `parseScaleReading` 解析常見電子秤格式（數值、單位、穩定 / 不穩定、毛重 / 淨重，超載為 null）；`createSimulatedSerial` 產生模擬設備，開發與測試不用接實體設備。
 - **useScanListener 全頁掃描監聽**：沒有輸入框的頁面（看板、領料站、出貨檢查）也能直接接收掃描槍輸入。依按鍵速度判斷，人手按鍵與輸入框內的輸入不受影響；
   判定為掃描時攔下結尾的 Enter / Tab。`endTimeout` 支援不送 Enter 的掃描槍，`prefix` / `suffix` / `requirePrefix` / `pattern` 過濾，`enabled` 可隨時開關。
   ChptScanInput 的 `captureGlobal` 改用它（行為不變）；另匯出 `normalizeScan`、`classifyKeystrokes`。
