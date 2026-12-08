@@ -445,6 +445,7 @@ const navSections = [
           { label: 'QR 碼', code: 'ChptQRCode', id: 'chpt-qrcode' },
           { label: '一維條碼', code: 'ChptBarcode', id: 'chpt-barcode' },
           { label: '三色燈號', code: 'ChptTowerLight', id: 'chpt-tower-light' },
+          { label: '七段顯示器', code: 'ChptSevenSegment', id: 'chpt-seven-segment' },
           { label: '批號追溯圖（範例）', code: 'ChptLotTrace', id: 'chpt-lot-trace' },
           { label: '序號區間管理（範例）', code: 'ChptSerialRange', id: 'chpt-serial-range' },
           { label: '參數比對', code: 'ChptDiffViewer', id: 'chpt-diff-viewer' },

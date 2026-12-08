@@ -91,6 +91,7 @@ export {
   ChptTowerLight,
   ChptShiftClock,
   ChptTaktTimer,
+  ChptSevenSegment,
   ChptExportMenu,
   ChptPeriodPicker,
   ChptNumberRange,
@@ -189,6 +190,8 @@ export { useShift } from './shared/useShift'
 export type { UseShiftOptions, UseShiftReturn } from './shared/useShift'
 export { taktTime, taktStatus, taktPace, formatTaktTime } from './shared/takt'
 export type { TaktStatus } from './shared/takt'
+export { SEGMENT_FONT, SEGMENT_NAMES, segmentsFor, parseSegmentText, formatSegmentValue } from './shared/sevenSegment'
+export type { SegmentName, SegmentCell, FormatSegmentOptions } from './shared/sevenSegment'
 export type { UseTitleBadgeOptions, UseTitleBadgeReturn, TitleBadgeFaviconOptions } from './shared/useTitleBadge'
 export { useSelection } from './shared/useSelection'
 export type { UseSelectionOptions, UseSelectionReturn, SelectionKey, SelectionModifiers } from './shared/useSelection'
