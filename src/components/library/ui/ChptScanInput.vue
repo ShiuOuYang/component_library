@@ -88,12 +88,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
-import { classifyKeystrokes, isCharacterKey, isEditableTarget, ScanBuffer, type ScanSource } from '../shared/scanDetector'
+import { classifyKeystrokes, isCharacterKey, type ScanSource } from '../shared/scanDetector'
+import { useScanListener } from '../shared/useScanListener'
 import type { ComponentSize } from '../shared/types/ui.types'
 
 /**
@@ -419,39 +420,20 @@ function onBlur(): void {
   }, 0)
 }
 
-const buffer = new ScanBuffer(500)
-
-function onGlobalKeydown(event: KeyboardEvent): void {
-  if (props.disabled || event.target === inputRef.value || isEditableTarget(event.target)) return
-  if (props.submitKeys.includes(event.key)) {
-    const value = buffer.value
-    if (value && classifyKeystrokes(buffer.timestamps, { maxInterval: props.scanSpeed }) === 'scanner') {
-      event.preventDefault()
-      event.stopPropagation()
-      process(value, 'scanner')
-    }
-    buffer.clear()
-    return
-  }
-  if (isCharacterKey(event)) buffer.push(event.key, now())
-}
-
-watch(
-  () => props.captureGlobal,
-  (on) => {
-    if (typeof document === 'undefined') return
-    if (on) document.addEventListener('keydown', onGlobalKeydown, true)
-    else document.removeEventListener('keydown', onGlobalKeydown, true)
-  },
-  { immediate: true }
-)
+// 全頁接收：焦點不在任何輸入框時，掃描槍的輸入也收得到
+useScanListener({
+  enabled: () => props.captureGlobal && !props.disabled,
+  maxInterval: () => props.scanSpeed,
+  submitKeys: () => props.submitKeys,
+  ignore: (event) => event.target === inputRef.value,
+  onScan: (_code, result) => process(result.raw, 'scanner'),
+})
 
 onMounted(() => {
   if (props.autofocus && !props.disabled) inputRef.value?.focus()
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onGlobalKeydown, true)
   audio?.close().catch(() => {})
   audio = null
 })

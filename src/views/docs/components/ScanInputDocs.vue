@@ -74,6 +74,30 @@
       </DocLazy>
     </section>
 
+    <section id="use-scan-listener" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useScanListener 沒有輸入框的頁面</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>看板、領料站、出貨檢查這類頁面沒有放輸入框，作業員拿起槍就掃，頁面要直接切到那張工單、那個棧板。
+          需要欄位、驗證與掃描紀錄時用上面的 <code>ChptScanInput</code>（它的 <code>capture-global</code> 就是用這個做的）。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依按鍵速度判斷：人在頁面上按鍵、或焦點在其他輸入框時都不受影響；判定為掃描時結尾的 Enter / Tab 會被攔下</li>
+          <li>不送 Enter 的掃描槍：給 <code>endTimeout</code>（例如 80），停頓這麼久就結算</li>
+          <li><code>prefix</code> / <code>suffix</code> 去掉掃描槍設定的前後綴；<code>requirePrefix</code> 只接受有前綴的（最可靠的辨識方式）</li>
+          <li><code>pattern</code> 過濾格式，<code>enabled</code> 可以隨時開關（例如對話框開著時暫停）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useScanListener } from '@/components/library'</code>
+        </p>
+        <ScanListenerDemo />
+        <ChptCodeBlock class="mt-6" :code="scanListenerSample" />
+        <ApiTable of="-" title="useScanListener(options)" :rows="scanListenerRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>掃描槍的第一個字送到時還不知道是掃描，所以頁面上的單鍵快捷鍵（例如按 W 開工單）
+          可能被條碼的第一個字觸發；有單鍵快捷鍵的頁面請把掃描槍設定成加前綴，並用 <code>requirePrefix</code>。收到掃描後請用 <code>announce()</code> 或畫面變化讓使用者知道。</p>
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -143,9 +167,35 @@ import { ref } from 'vue'
 import { ChptButton, ChptCodeBlock, ChptScanInput, ChptSegmented, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
+import ScanListenerDemo from './_ScanListenerDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
+
+// ---- useScanListener ----
+const scanListenerSample = `// 看板頁：掃工單就切換
+useScanListener({
+  pattern: /^WO-\\d{4}-\\d{4}$/,
+  enabled: () => !dialogOpen.value,
+  onScan: (code) => router.push(\`/work-orders/\${code}\`),
+})
+
+// 掃描槍不送 Enter、前綴設成 #
+useScanListener({ prefix: '#', requirePrefix: true, endTimeout: 80, onScan: receive })`
+const scanListenerRows = [
+  { name: 'onScan', type: '(code, { code, raw, at }) => void', def: '—', desc: '收到一筆掃描（必填）；code 已去掉前後綴' },
+  { name: 'enabled', type: 'MaybeRefOrGetter<boolean>', def: 'true', desc: '是否接收' },
+  { name: 'target', type: 'MaybeRefOrGetter<EventTarget>', def: 'document', desc: '監聽的對象' },
+  { name: 'maxInterval', type: 'number', def: '40', desc: '平均按鍵間隔不超過幾毫秒才算掃描槍（藍牙槍可調高）' },
+  { name: 'minLength', type: 'number', def: '3', desc: '最短長度' },
+  { name: 'submitKeys', type: 'string[]', def: "['Enter', 'Tab']", desc: '結尾鍵' },
+  { name: 'endTimeout', type: 'number', def: '0', desc: '不送結尾鍵的掃描槍：停頓多久（毫秒）就結算；0 只看結尾鍵' },
+  { name: 'prefix / suffix / requirePrefix', type: 'string / string / boolean', def: '—', desc: '前後綴；requirePrefix 只收有前綴的' },
+  { name: 'pattern', type: 'RegExp', def: '—', desc: '去掉前後綴後要符合的格式' },
+  { name: 'includeEditable', type: 'boolean', def: 'false', desc: '焦點在輸入框時也收（只觀察，不攔結尾鍵）' },
+  { name: 'ignore', type: '(event) => boolean', def: '—', desc: '排除某些按鍵事件' },
+  { name: '回傳 last / stop()', type: 'Ref<ScanListenerResult | null> / () => void', def: '—', desc: '最近一筆；停止監聽（scope 結束時自動）' },
+]
 
 // ---- ChptCameraScanner ----
 // 一進頁面不自動開相機（會跳權限詢問）：按「開啟相機」才開
