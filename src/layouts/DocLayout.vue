@@ -436,6 +436,7 @@ const navSections = [
         to: '/docs/components/data-display', icon: '🗂️', label: '資料展示元件',
         anchors: [
           { label: '統計數值', code: 'ChptStatistic', id: 'chpt-statistic' },
+          { label: '規格量表', code: 'ChptSpecGauge', id: 'chpt-spec-gauge' },
           { label: '描述清單', code: 'ChptDescriptions', id: 'chpt-descriptions' },
           { label: '時間軸', code: 'ChptTimeline', id: 'chpt-timeline' },
           { label: '相對時間', code: 'ChptRelativeTime', id: 'chpt-relative-time' },

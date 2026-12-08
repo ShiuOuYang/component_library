@@ -44,6 +44,7 @@ export {
   ChptSplitButton,
   ChptHoldButton,
   ChptTallyCounter,
+  ChptSpecGauge,
   ChptBadgeLogin,
   ChptCheckCard,
   ChptCommentThread,
@@ -202,6 +203,8 @@ export { useBackgroundJobs, createJobCenter, provideJobCenter, isJobFinished } f
 export type { BackgroundJob, BackgroundJobStatus, BackgroundJobContext, BackgroundJobOptions, JobCenter, JobCenterOptions } from './shared/useBackgroundJobs'
 export { useIdle, IDLE_DEFAULT_EVENTS } from './shared/useIdle'
 export type { UseIdleOptions, UseIdleReturn } from './shared/useIdle'
+export { specStatus, specDomain, specTolerance, normalizeSpec, isSpecNg } from './shared/spec'
+export type { SpecLimits, SpecStatus, SpecStatusOptions } from './shared/spec'
 export { useOperator, OPERATOR_STORAGE_KEY } from './shared/useOperator'
 export type { Operator, OperatorSession, OperatorLogoutReason, UseOperatorOptions, UseOperatorReturn } from './shared/useOperator'
 export { usePermission, providePermission, createPermission, matchPermission } from './shared/usePermission'

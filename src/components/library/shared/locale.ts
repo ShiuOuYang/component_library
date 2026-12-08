@@ -902,6 +902,20 @@ export interface ChptLocale {
   toolbar: { label: string; more: string }
   /** 復原 / 重做：快捷鍵說明的文字與分組 */
   history: { undo: string; redo: string; group: string }
+  /** 規格量表（ChptSpecGauge） */
+  specGauge: {
+    ok: string
+    warn: string
+    low: string
+    high: string
+    none: string
+    lsl: string
+    usl: string
+    target: string
+    range: (lsl: string, usl: string) => string
+    atLeast: (lsl: string) => string
+    atMost: (usl: string) => string
+  }
   /** 頁首：返回鈕、操作列名稱 */
   pageHeader: { back: string; actions: string }
   /** 刷卡登入（ChptBadgeLogin） */
@@ -3249,6 +3263,19 @@ export const zhTW: ChptLocale = {
   },
   toolbar: { label: '工具列', more: '更多' },
   history: { undo: '復原', redo: '重做', group: '編輯' },
+  specGauge: {
+    ok: '合格',
+    warn: '接近界限',
+    low: '低於下限',
+    high: '超出上限',
+    none: '未量測',
+    lsl: 'LSL',
+    usl: 'USL',
+    target: '目標',
+    range: (lsl, usl) => `規格 ${lsl} ~ ${usl}`,
+    atLeast: (lsl) => `規格 ≥ ${lsl}`,
+    atMost: (usl) => `規格 ≤ ${usl}`,
+  },
   pageHeader: { back: '返回', actions: '頁面操作' },
   badgeLogin: {
     region: '作業員登入',
