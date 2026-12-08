@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **useScanListener 全頁掃描監聽**：沒有輸入框的頁面（看板、領料站、出貨檢查）也能直接接收掃描槍輸入。依按鍵速度判斷，人手按鍵與輸入框內的輸入不受影響；
+  判定為掃描時攔下結尾的 Enter / Tab。`endTimeout` 支援不送 Enter 的掃描槍，`prefix` / `suffix` / `requirePrefix` / `pattern` 過濾，`enabled` 可隨時開關。
+  ChptScanInput 的 `captureGlobal` 改用它（行為不變）；另匯出 `normalizeScan`、`classifyKeystrokes`。
 - **ChptImportWizard 匯入精靈**：CSV / Excel 批次匯入的四個步驟：上傳（拖放或選檔，可下載範本）→ 對應欄位（依 key / label / `aliases` 自動對應，必填沒對應不能下一步，Excel 可切換工作表）
   → 檢查（`type` 轉型、`required`、`options`、`unique`、`validate`，錯誤標在儲存格上、列號和原始檔案對得上，可只看有問題的、下載錯誤清單、略過有問題的列）→ 完成。
   `submit` 回傳 Promise 時等它完成，丟出錯誤會顯示並可重試。CSV 自動判斷 UTF-8 / Big5 與 , ; Tab；解析邏輯（`parseCsv`、`autoMapColumns`、`validateImport`…）也可單獨使用。
