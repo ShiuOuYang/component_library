@@ -256,6 +256,33 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptTaktTimer ============ -->
+    <section id="chpt-takt-timer" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTaktTimer / taktTime 節拍計時</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產線工站的「這一件還剩多久」：節拍時間 = 可用生產時間 ÷ 需求數量，每隔這麼久就要完成一件才趕得上出貨。
+          作業員一眼看到倒數、快超過時變黃、超過變紅，班長看完成數與超前 / 落後幾件。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>takt</code> 為秒數；用 <code>taktTime(可用秒數, 需求數)</code> 算（450 分鐘做 300 件 → 90 秒）</li>
+          <li>「開始」後主按鈕變成「完成一件」，焦點留在上面，空白鍵連按；腳踏開關、感測器可透過 ref 呼叫 <code>complete()</code></li>
+          <li>用掉 <code>warnAt</code>（預設 80%）的節拍時變黃，超過時變紅並顯示 <code>+0:12</code>；每件超過時報讀一次、送 <code>@over</code></li>
+          <li>超前 / 落後件數 = 完成數 − 已生產時間 ÷ 節拍；暫停（休息、換線）的時間不算</li>
+          <li><code>v-model</code> 為完成數；<code>target</code> 計畫數量，達到時送 <code>@target</code>；<code>sound</code> 加上提示音（useBeep）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTaktTimer, taktTime } from '@/components/library'</code>
+        </p>
+        <TaktTimerDemo />
+        <ChptCodeBlock class="mt-6" :code="taktSample" />
+        <ApiTable of="ChptTaktTimer" title="ChptTaktTimer Props / Events" :rows="taktProps" />
+        <ApiTable of="-" title="taktTime / taktStatus / taktPace / formatTaktTime" :rows="taktApi" />
+        <p class="text-sm text-content-secondary mt-4">ref 提供 <code>start()</code>、<code>complete()</code>、<code>pause()</code>、<code>resume()</code>、<code>reset()</code>，
+          以及 <code>state</code>、<code>count</code>、<code>cycles</code>（每件的週期時間 ms）。要量測多次作業時間做工時研究，用 ChptStopwatch。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -399,6 +426,7 @@ import ApiTable from './_ApiTable.vue'
 import ClipboardDemo from './_ClipboardDemo.vue'
 import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
+import TaktTimerDemo from './_TaktTimerDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
 
@@ -708,6 +736,38 @@ const shiftApi = [
   { name: 'resolveShift(now, shifts, options)', type: '函式', def: '—', desc: '任一時刻的 { current, next, previous, untilNext }' },
   { name: 'productionDate(now, shifts, options)', type: '函式', def: '—', desc: '某個時刻的生產日（非上班時間算下一班的）' },
   { name: 'parseShiftTime / formatShiftDuration', type: '函式', def: '—', desc: "'HH:mm' → 分鐘；毫秒 → 'H:MM'" },
+]
+
+// ---- ChptTaktTimer ----
+const taktSample = `import { ChptTaktTimer, taktTime } from '@/components/library'
+
+// 一班可用 450 分鐘（扣掉休息）、今天要做 300 件 → 每 90 秒一件
+const takt = taktTime(450 * 60, 300)
+const done = ref(0)
+
+<ChptTaktTimer v-model="done" :takt="takt" :target="300" sound
+  @complete="(ms, n) => report({ seq: n, cycleMs: ms })"
+  @over="(n) => notifyLeader(n)" />`
+const taktProps = [
+  { name: 'takt', type: 'number', def: '必填', desc: '節拍時間（秒）' },
+  { name: 'target', type: 'number', def: '—', desc: '計畫數量；顯示「完成數 / 計畫數」，達到時送 target' },
+  { name: 'modelValue', type: 'number', def: '0', desc: '完成數（v-model）；給了會從這個數接著數' },
+  { name: 'warnAt', type: 'number', def: '0.8', desc: '用掉節拍的這個比例時變黃' },
+  { name: 'sound', type: 'boolean', def: 'false', desc: '超過節拍、完成一件與達到計畫數時的提示音' },
+  { name: 'size', type: "'md' | 'lg'", def: "'lg'", desc: '倒數字的大小' },
+  { name: 'label', type: 'string', def: "''", desc: '無障礙名稱（例如工站名稱）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用按鈕' },
+  { name: '@complete', type: 'event (cycleMs, count)', def: '—', desc: '完成一件：這一件的時間與累計件數' },
+  { name: '@over', type: 'event (count)', def: '—', desc: '這一件超過節拍（每件一次）；count 為正在做的第幾件' },
+  { name: '@target', type: 'event (count)', def: '—', desc: '達到計畫數量' },
+  { name: '@start / @pause / @reset', type: 'event', def: '—', desc: '開始、暫停、重設' },
+  { name: '@update:modelValue', type: 'event (count)', def: '—', desc: '完成數改變' },
+]
+const taktApi = [
+  { name: 'taktTime(availableSeconds, demand)', type: 'number', def: '—', desc: '節拍時間（秒）；參數不合理時為 0' },
+  { name: 'taktStatus(elapsedMs, taktMs, warnAt)', type: "'ok' | 'warn' | 'over'", def: '—', desc: '這一件做到目前的狀態' },
+  { name: 'taktPace(done, activeMs, taktMs)', type: '{ expected, delta }', def: '—', desc: '應完成件數與差距（正數為超前）' },
+  { name: 'formatTaktTime(ms, { signed, ceil })', type: 'string', def: '—', desc: "'m:ss'；signed 時負數顯示 '+m:ss'（超過）" },
 ]
 
 // ---- useClipboard ----
