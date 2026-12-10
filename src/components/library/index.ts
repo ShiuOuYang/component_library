@@ -228,6 +228,8 @@ export { useClipboard, copyToClipboard, readClipboard, clipboardText, isClipboar
 export type { ClipboardContent, CopyToClipboardOptions, UseClipboardOptions, UseClipboardReturn } from './shared/useClipboard'
 export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement } from './shared/useFullscreen'
 export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
+export { useNfcReader, isNfcSupported, normalizeNfcSerial, nfcSerialToDecimal, decodeNfcRecord, toNfcResult, createSimulatedNfcReader } from './shared/useNfcReader'
+export type { NfcRecord, NfcReadResult, NfcStatus, NfcErrorKind, NdefReaderLike, NdefRecordLike, NdefReadingEventLike, UseNfcReaderOptions, UseNfcReaderReturn, SimulatedNfcReader } from './shared/useNfcReader'
 export { useKioskMode } from './shared/useKioskMode'
 export type { KioskBlock, UseKioskModeOptions, UseKioskModeReturn } from './shared/useKioskMode'
 export { useSpeech, pickVoice } from './shared/useSpeech'
