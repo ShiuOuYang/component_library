@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptPhotoCapture 拍照存證 / compressImage**：巡檢異常、不良品、出貨裝箱「拍幾張照片附在單據上」。相機預覽加快門（預設後鏡頭，可切換），
+  拍下或從相簿選的照片先縮小壓縮（預設最長邊 1600、JPEG 0.85），右下角印上拍攝時間與 `stamp-text`；`max` 張數上限，到上限自動關閉相機；
+  縮圖可放大、刪除。`v-model` 為 PhotoItem[]（blob、url、檔名、尺寸、時間），上傳用 blob、完成後 `releasePhotos` 釋放網址。
+  另匯出 `compressImage`、`fitWithin`、`photoStampText`、`photoFileName`。
 - **useSerialPort 序列埠 / parseScaleReading**：電子秤、量規、PLC 這類序列設備直接在瀏覽器讀數值（Web Serial，Chrome / Edge）。`connect()` 讓使用者選擇並開啟，
   資料依 CR / LF 切行送給 `onLine`；`write()` 送指令；`remember` 重新整理後自動接回已授權的序列埠，`autoReconnect` 拔插後自動接回；使用者取消選擇不算錯誤，卸載時自動關閉。
   `parseScaleReading` 解析常見電子秤格式（數值、單位、穩定 / 不穩定、毛重 / 淨重，超載為 null）；`createSimulatedSerial` 產生模擬設備，開發與測試不用接實體設備。

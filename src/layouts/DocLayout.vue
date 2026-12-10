@@ -404,6 +404,7 @@ const navSections = [
           { label: '檔案上傳', code: 'ChptUpload', id: 'chpt-upload' },
           { label: '拖放檔案', code: 'ChptDropOverlay / useDropZone', id: 'chpt-drop-overlay' },
           { label: '附件清單', code: 'ChptFileList', id: 'chpt-file-list' },
+          { label: '拍照存證', code: 'ChptPhotoCapture', id: 'chpt-photo-capture' },
         ],
       },
       {
