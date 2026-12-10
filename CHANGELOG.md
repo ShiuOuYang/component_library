@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **useNfcReader 刷 NFC 卡 / nfcSerialToDecimal**：Android Chrome 的 Web NFC 讀卡。卡號整理成十六進位（可轉門禁常用的十進位）、NDEF 文字解碼，
+  同一張卡短時間內重複感應只算一次，可寫入文字標籤；附 `createSimulatedNfcReader()` 模擬讀卡機。
 - **ChptWeighStation 秤重站 / isStableSeries**：電子秤讀值大字顯示，穩定判斷（秤的 ST / US 或讀值變動）、軟體扣重、歸零事件，
   依規格判定過輕 / 合格 / 過重；穩定時記錄（可自動，拿走物品後才記下一筆），紀錄含淨重、毛重、扣重與判定。
 - **ChptSerialCollector 序號收集 / checkSerial / serialsToCsv**：裝箱、出貨時逐一掃描序號。檢查格式、這一批重複、自訂規則與後端是否已用過（`exists`，可非同步），
