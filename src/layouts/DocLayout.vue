@@ -420,6 +420,7 @@ const navSections = [
           { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },
           { label: '裝箱', code: 'ChptCartonPack', id: 'chpt-carton-pack' },
           { label: '盤點', code: 'ChptStockCount', id: 'chpt-stock-count' },
+          { label: '先進先出檢查', code: 'ChptFifoCheck', id: 'chpt-fifo-check' },
           { label: '相機掃碼', id: 'camera' },
           { label: '常見問題', id: 'tips' },
           { label: 'API', id: 'api' },
