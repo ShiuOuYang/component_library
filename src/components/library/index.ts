@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptWeighStation,
   ChptSerialCollector,
   ChptHelpRequest,
   ChptKioskMode,
@@ -277,6 +278,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { isStableSeries, pushWeightSample, roundWeight, netWeight } from './shared/weigh'
+export type { WeightSample, StableOptions } from './shared/weigh'
 export { normalizeSerial, checkSerial, findDuplicateSerials, serialsToCsv, serialsToText } from './shared/serials'
 export type { SerialRejectReason, SerialCheck, CheckSerialOptions, NormalizeSerialOptions, SerialsCsvOptions } from './shared/serials'
 export { orderProgress, productionRate, estimateFinish, orderStatus, pushRateSample } from './shared/productionRate'
@@ -373,6 +376,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  WeighRecord,
   HelpCategory,
   HelpCall,
   HelpCallStatus,

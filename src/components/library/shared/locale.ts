@@ -1041,6 +1041,33 @@ export interface ChptLocale {
     cancelled: (label: string) => string
     resolved: (label: string) => string
   }
+  /** 秤重站（ChptWeighStation） */
+  weighStation: {
+    region: string
+    net: string
+    stable: string
+    unstable: string
+    noReading: string
+    verdict: { ok: string; warn: string; low: string; high: string }
+    spec: (text: string) => string
+    tareValue: (value: string, unit: string) => string
+    capture: string
+    tare: string
+    clearTare: string
+    zero: string
+    count: (n: number) => string
+    total: (value: string, unit: string) => string
+    remove: (value: string, unit: string) => string
+    rejected: (verdict: string, value: string, unit: string) => string
+    captured: (n: number, value: string, unit: string) => string
+    tared: (value: string, unit: string) => string
+    noReadingHint: string
+    placeLoad: string
+    waitStable: string
+    removeLoad: string
+    outOfSpec: (verdict: string) => string
+    ready: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3564,6 +3591,32 @@ export const zhTW: ChptLocale = {
     escalateAnnounce: (label, minutes) => `${label}已等待超過 ${minutes} 分鐘`,
     cancelled: (label) => `已取消${label}呼叫`,
     resolved: (label) => `${label}呼叫已結束`,
+  },
+  weighStation: {
+    region: '重量',
+    net: '淨重',
+    stable: '穩定',
+    unstable: '晃動中',
+    noReading: '無讀值',
+    verdict: { ok: '合格', warn: '接近界限', low: '過輕', high: '過重' },
+    spec: (text) => `規格 ${text}`,
+    tareValue: (value, unit) => `扣重 ${value} ${unit}`.trim(),
+    capture: '記錄',
+    tare: '扣重',
+    clearTare: '清除扣重',
+    zero: '歸零',
+    count: (n) => `已記錄 ${n} 筆`,
+    total: (value, unit) => `合計 ${value} ${unit}`.trim(),
+    remove: (value, unit) => `刪除 ${value} ${unit}`.trim(),
+    rejected: (verdict, value, unit) => `${verdict}，${value} ${unit}，不能記錄`,
+    captured: (n, value, unit) => `第 ${n} 筆，${value} ${unit}`.trim(),
+    tared: (value, unit) => `已扣重 ${value} ${unit}`.trim(),
+    noReadingHint: '沒有讀到電子秤（過載或未連線）',
+    placeLoad: '請放上物品',
+    waitStable: '等待穩定…',
+    removeLoad: '已記錄，請拿走物品',
+    outOfSpec: (verdict) => `${verdict}，請調整`,
+    ready: '已穩定，可以記錄',
   },
   badgeLogin: {
     region: '作業員登入',
