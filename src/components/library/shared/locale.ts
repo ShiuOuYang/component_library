@@ -980,6 +980,24 @@ export interface ChptLocale {
     entered: string
     exited: string
   }
+  orderProgress: {
+    progress: string
+    status: { done: string; late: string; behind: string; onTrack: string; unknown: string }
+    valueText: (good: string, target: string, percent: string) => string
+    ng: string
+    yield: (percent: string) => string
+    remaining: string
+    rate: string
+    perHour: (n: string, unit: string) => string
+    plan: (n: string) => string
+    eta: string
+    finishedAt: string
+    left: (duration: string) => string
+    lateBy: (duration: string) => string
+    overdue: (duration: string) => string
+    expectedNow: string
+    completeAnnounce: (title: string, good: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3437,6 +3455,24 @@ export const zhTW: ChptLocale = {
     blocked: '平板模式中：長按角落並輸入 PIN 碼才能離開',
     entered: '已進入平板模式',
     exited: '已離開平板模式',
+  },
+  orderProgress: {
+    progress: '進度',
+    status: { done: '已完成', late: '將逾期', behind: '落後', onTrack: '正常', unknown: '計算中' },
+    valueText: (good, target, percent) => `${good} / ${target}，${percent}`,
+    ng: '不良',
+    yield: (percent) => `良率 ${percent}`,
+    remaining: '剩餘',
+    rate: '速率',
+    perHour: (n, unit) => `${n} ${unit || '個'}/時`,
+    plan: (n) => `計畫 ${n}/時`,
+    eta: '預計完成',
+    finishedAt: '完成時間',
+    left: (duration) => `還要 ${duration}`,
+    lateBy: (duration) => `超過交期 ${duration}`,
+    overdue: (duration) => `已逾期 ${duration}`,
+    expectedNow: '依計畫速率，現在應該做到的位置',
+    completeAnnounce: (title, good) => `${title ? `${title} ` : ''}已完成，良品 ${good}`,
   },
   badgeLogin: {
     region: '作業員登入',

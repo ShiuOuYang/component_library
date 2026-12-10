@@ -524,6 +524,27 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-order-progress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptOrderProgress 工單進度</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產線看板、工站頁面上的「這張工單做到哪了、什麼時候做得完」。大數字顯示良品 / 目標，進度條上不良另外一段，
+          下方是良率、剩餘、速率與預計完成時間。速率由元件記下數量變化、算最近 15 分鐘的每小時產出（停機時會往下掉），也可以由後端直接給 <code>rate</code>。
+          給交期（<code>due-at</code>）時判斷會不會逾期，給計畫速率（<code>plan-rate</code>）時判斷是否落後，並在進度條上標出「現在應該做到哪」。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptOrderProgress } from '@/components/library'</code>
+        </p>
+        <OrderProgressDemo />
+        <ChptCodeBlock class="mt-6" :code="orderProgressSample" />
+        <ApiTable of="ChptOrderProgress" title="Props" :rows="orderProgressProps" />
+        <ApiTable of="ChptOrderProgress" title="Events / 方法（ref）" :rows="orderProgressEvents" />
+        <ApiTable of="-" title="計算函式" :rows="orderProgressHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>自動計算的速率只記在這個畫面（重新整理後從頭算，前一分鐘顯示「計算中」）；
+          要跨裝置一致或歷史速率，請由後端算好傳 <code>rate</code>。狀態的判斷順序：已完成 → 將逾期 → 落後（低於計畫 90%）→ 正常。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptLotTrace ============ -->
     <section id="chpt-lot-trace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -962,6 +983,7 @@ import SpecGaugeDemo from './_SpecGaugeDemo.vue'
 import TowerLightDemo from './_TowerLightDemo.vue'
 import SevenSegmentDemo from './_SevenSegmentDemo.vue'
 import VerdictDemo from './_VerdictDemo.vue'
+import OrderProgressDemo from './_OrderProgressDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptTree = lazyDemo(() => import('@/components/library/ui/ChptTree.vue'))
@@ -1603,6 +1625,43 @@ const sevenSegmentApi = [
   { name: 'segmentsFor(char) / SEGMENT_FONT', type: 'number / Record', def: '—', desc: '字元的段位遮罩（bit 0 = a … bit 6 = g）；畫不出來的字為 0' },
 ]
 
+const orderProgressSample = `<ChptOrderProgress
+  title="WO-2612-0451"
+  subtitle="外殼 A 款 · IM-03"
+  unit="pcs"
+  :target="order.qty"
+  :good="counts.good"
+  :ng="counts.ng"
+  :plan-rate="120"
+  :started-at="order.startedAt"
+  :due-at="order.dueAt"
+  @complete="onOrderDone"
+/>`
+const orderProgressProps = [
+  { name: 'target / good / ng', type: 'number', def: '— / — / 0', desc: '目標 / 良品 / 不良數量' },
+  { name: 'title / subtitle', type: 'string', def: "''", desc: '標題（工單號）/ 副標（品名、機台）' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位' },
+  { name: 'rate', type: 'number | null', def: 'null', desc: '每小時產出；不給時由數量變化自動計算' },
+  { name: 'windowMinutes', type: 'number', def: '15', desc: '自動計算速率時看最近幾分鐘' },
+  { name: 'planRate', type: 'number | null', def: 'null', desc: '計畫速率（每小時）：低於 90% 顯示落後' },
+  { name: 'startedAt', type: 'number | string | Date', def: 'null', desc: '開工時間；與 planRate 一起在進度條上標出應有的位置' },
+  { name: 'dueAt', type: 'number | string | Date', def: 'null', desc: '交期：預計完成超過時顯示「將逾期」' },
+  { name: 'showNg', type: 'boolean', def: 'true', desc: '顯示不良數、良率與進度條上的不良段' },
+  { name: 'size', type: "'md' | 'lg'", def: "'md'", desc: '大小（lg 給看板）' },
+  { name: 'announce', type: 'boolean', def: 'true', desc: '達到目標時報讀' },
+  { name: 'numberLocale', type: 'string', def: '目前語系', desc: '數字千分位格式' },
+]
+const orderProgressEvents = [
+  { name: 'complete', type: '()', def: '—', desc: '良品達到目標（從未達到變成達到時送一次）' },
+  { name: 'status', type: "(status: 'done' | 'late' | 'behind' | 'onTrack' | 'unknown')", def: '—', desc: '狀態改變' },
+  { name: 'resetRate()', type: '() => void', def: '—', desc: '清除速率紀錄（換工單、數量重設時）' },
+]
+const orderProgressHelpers = [
+  { name: 'productionRate(samples, windowMs)', type: 'number | null', def: '—', desc: '由累計數量的取樣點算每小時產出' },
+  { name: 'estimateFinish(remaining, rate, now)', type: 'number | null', def: '—', desc: '預計完成時間（epoch 毫秒）' },
+  { name: 'orderStatus({ remaining, rate, eta, dueAt, planRate })', type: 'OrderStatus', def: '—', desc: '已完成 / 將逾期 / 落後 / 正常 / 計算中' },
+  { name: 'orderProgress({ target, good, ng })', type: '{ done, remaining, ratio, yield }', def: '—', desc: '數量摘要' },
+]
 const verdictSample = `<ChptVerdict
   v-model="verdict"
   :label="'SN ' + serial"

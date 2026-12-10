@@ -57,6 +57,9 @@
 
 - **ChptKioskMode / useKioskMode 現場平板模式**：全螢幕、螢幕常亮，擋掉上一頁、長按 / 右鍵選單、縮放、重新整理與長按選取文字；
   離開全螢幕時蓋上「回到全螢幕」。長按角落後輸入 PIN 碼離開（可交給後端驗證），連續錯誤會鎖定。
+- **ChptOrderProgress 工單進度 / productionRate**：良品 / 目標的大數字與進度條（不良另一段）、良率、剩餘、速率與預計完成時間。
+  速率由數量變化自動計算最近 `window-minutes` 分鐘的每小時產出（停機時會下降），也可由 `rate` 直接給；`due-at` 判斷是否將逾期、
+  `plan-rate` 判斷是否落後並標出應有進度。達到目標時報讀並送出 `complete`。另匯出 `productionRate`、`estimateFinish`、`orderStatus`。
 - **ChptReasonPicker 原因代碼選擇 / filterReasons**：停機、不良、報廢、延遲原因用大按鈕點選，存統一的代碼。依 `category` 分頁籤，
   原因多時有搜尋（代碼、名稱、關鍵字，全形半形視同），最近選過的排在「常用」（`storage-key` 記在這台電腦）；`multiple` 複選、
   `hotkeys` 數字鍵 1 ~ 9 直接選；`tone` 色條、圖示與勾選標記輔助辨識，停用的代碼仍顯示但不能選。
