@@ -223,6 +223,30 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptHelpRequest ============ -->
+    <section id="chpt-help-request" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHelpRequest 呼叫支援</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工站端的「呼叫」按鈕：設備怪怪的找維修、品質有疑問找品保、快缺料找物料、其他找班長。
+          按下去之後變成呼叫卡，顯示已等多久；超過 <code>escalate-after</code> 的分鐘數變紅並送出 <code>escalate</code>（可多級，例如 5 分鐘通知主管、10 分鐘通知課長）。
+          主管端回應時，後端把該筆的 <code>status</code> 改成 <code>'acknowledged'</code> 並帶上 <code>responder</code>，作業員就看到「誰正在前往」；
+          到場處理完由作業員按「已處理完成」，事件帶回應時間與全程時間，可以直接存成紀錄。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHelpRequest } from '@/components/library'</code>
+        </p>
+        <HelpRequestDemo />
+        <ChptCodeBlock class="mt-6" :code="helpRequestSample" />
+        <ApiTable of="ChptHelpRequest" title="Props" :rows="helpRequestProps" />
+        <ApiTable of="ChptHelpRequest" title="Events / 方法（ref）" :rows="helpRequestEvents" />
+        <ApiTable of="-" title="HelpCategory / HelpCall" :rows="helpRequestTypes" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>元件只管工站這一端的畫面與時間；呼叫要送到哪裡（看板、主管手機、廣播）、
+          升級要通知誰，請在 <code>call</code> / <code>escalate</code> 事件裡打 API，並用 WebSocket 把主管端的回應更新回 <code>v-model</code>。
+          同一類同時只會有一筆進行中的呼叫；掛上元件時已經超過門檻的呼叫不會補送 <code>escalate</code>（避免重新整理後重複通知）。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1287,6 +1311,7 @@ import { lazyDemo } from './docLazy.js'
 import HoldButtonDemo from './_HoldButtonDemo.vue'
 import TallyCounterDemo from './_TallyCounterDemo.vue'
 import ReasonPickerDemo from './_ReasonPickerDemo.vue'
+import HelpRequestDemo from './_HelpRequestDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
@@ -1294,6 +1319,49 @@ import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 import { ChptSavedViews, useSavedViews } from '@/components/library'
 
+const helpRequestSample = `<ChptHelpRequest
+  v-model="calls"
+  :categories="[
+    { value: 'maint', label: '維修', icon: 'build', tone: 'danger' },
+    { value: 'quality', label: '品質', icon: 'fact_check', tone: 'warning' },
+    { value: 'material', label: '物料', icon: 'inventory_2', tone: 'info' },
+  ]"
+  station="A-03"
+  :escalate-after="[5, 10]"
+  @call="(c) => api.post('/andon/calls', c)"
+  @escalate="(c, level) => api.post(\`/andon/calls/\${c.id}/escalate\`, { level })"
+  @resolve="(c) => api.post(\`/andon/calls/\${c.id}/close\`, c)"
+/>
+
+// 主管端回應（WebSocket 推送）
+ws.on('andon:ack', ({ id, responder }) => {
+  calls.value = calls.value.map((c) => (c.id === id ? { ...c, status: 'acknowledged', acknowledgedAt: Date.now(), responder } : c))
+})`
+const helpRequestProps = [
+  { name: 'categories', type: 'HelpCategory[]', def: '—', desc: '可以呼叫的類別（大按鈕）' },
+  { name: 'v-model', type: 'HelpCall[]', def: '[]', desc: '進行中的呼叫；結束 / 取消的會從清單移除' },
+  { name: 'title', type: 'string', def: "'呼叫支援'", desc: '標題' },
+  { name: 'station', type: 'string', def: "''", desc: '工站：顯示在標題旁，並帶進呼叫資料' },
+  { name: 'escalateAfter', type: 'number[]', def: '[5, 10]', desc: '等待多久升級（分鐘），每個數字一級' },
+  { name: 'confirm', type: 'boolean', def: 'false', desc: '要按兩下才送出（避免誤觸）' },
+  { name: 'allowCancel', type: 'boolean', def: 'true', desc: '還沒回應時可以取消' },
+  { name: 'allowResolve', type: 'boolean', def: 'true', desc: '顯示「已處理完成」' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '呼叫、回應、升級時發出提示音' },
+  { name: 'size', type: "'md' | 'lg'", def: "'md'", desc: '大小' },
+  { name: 'tileWidth', type: 'number', def: '220', desc: '按鈕最小寬度（px）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const helpRequestEvents = [
+  { name: 'call', type: '(call: HelpCall)', def: '—', desc: '送出呼叫' },
+  { name: 'cancel / resolve', type: '(call: HelpCallResult)', def: '—', desc: '取消 / 處理完成；多了 closedAt、responseMs（呼叫到回應）、totalMs（呼叫到結束）' },
+  { name: 'escalate', type: '(call: HelpCall, level: number)', def: '—', desc: '等待超過門檻（level 從 1 開始，每級送一次）' },
+  { name: 'call(category)', type: '(category: string) => HelpCall | null', def: '—', desc: '用程式送出呼叫（例如實體按鈕）' },
+  { name: 'acknowledge(id, responder?)', type: '(id: string, responder?: string) => void', def: '—', desc: '標記已回應（單機或示範用；有後端時直接更新 v-model）' },
+]
+const helpRequestTypes = [
+  { name: 'HelpCategory', type: '{ value, label, icon?, tone?, description?, disabled? }', def: '—', desc: "tone：'danger' | 'warning' | 'info' | 'accent' | 'success'" },
+  { name: 'HelpCall', type: '{ id, category, status, createdAt, acknowledgedAt?, responder?, station? }', def: '—', desc: "status：'waiting' 等待中、'acknowledged' 已回應" },
+]
 const reasonPickerSample = `<ChptReasonPicker v-model="reason" :reasons="downtimeReasons" storage-key="downtime-reasons" hotkeys />
 
 const downtimeReasons = [

@@ -57,6 +57,8 @@
 
 - **ChptSerialCollector 序號收集 / checkSerial / serialsToCsv**：裝箱、出貨時逐一掃描序號。檢查格式、這一批重複、自訂規則與後端是否已用過（`exists`，可非同步），
   重複時標出原本那一筆；`target` 數量到了送出 `complete`。每筆可刪除，可複製、匯出 CSV（Excel 不會吃掉 0 開頭）、清空。
+- **ChptHelpRequest 呼叫支援**：工站端的維修 / 品質 / 物料 / 班長呼叫大按鈕。呼叫後顯示等待時間，超過 `escalate-after`（可多級）變紅並送出 `escalate`；
+  後端把狀態改成已回應時顯示誰正在前往，作業員按「已處理完成」結束，事件帶回應與全程時間。`confirm` 可要求按兩下才送出。
 - **ChptKioskMode / useKioskMode 現場平板模式**：全螢幕、螢幕常亮，擋掉上一頁、長按 / 右鍵選單、縮放、重新整理與長按選取文字；
   離開全螢幕時蓋上「回到全螢幕」。長按角落後輸入 PIN 碼離開（可交給後端驗證），連續錯誤會鎖定。
 - **ChptOrderProgress 工單進度 / productionRate**：良品 / 目標的大數字與進度條（不良另一段）、良率、剩餘、速率與預計完成時間。
