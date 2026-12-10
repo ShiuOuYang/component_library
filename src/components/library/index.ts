@@ -50,6 +50,7 @@ export {
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptQualificationGate,
+  ChptCartonPack,
   ChptFifoCheck,
   ChptCountingScale,
   ChptFloorLife,
@@ -306,6 +307,8 @@ export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { checkQualification, checkRequirement } from './shared/qualification'
 export type { QualificationRequirement, OperatorSkill, OperatorSkills, QualificationItem, QualificationItemStatus, QualificationResult, QualificationStatus, QualificationOptions } from './shared/qualification'
+export { findUnitCarton, openCarton, packUnit, packedCount } from './shared/cartonPack'
+export type { Carton, PackResult } from './shared/cartonPack'
 export { checkFifo, fifoQueue, isLotAvailable, isLotExpired } from './shared/fifo'
 export type { FifoLot, FifoRule, FifoStatus, FifoResult } from './shared/fifo'
 export { countPieces, unitWeightFromSample, sampleQuality, enhanceUnitWeight } from './shared/countingScale'
@@ -415,6 +418,7 @@ export type {
   ShortcutHelpItem,
   BadgeLoginError,
   ChptQualificationGateProps,
+  CartonRejectReason,
   CountingRecord,
   LotSplitRow,
   LotSplitChange,

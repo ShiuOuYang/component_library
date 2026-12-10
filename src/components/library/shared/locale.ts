@@ -1180,6 +1180,33 @@ export interface ChptLocale {
     actionAnnounce: Record<'open' | 'store' | 'reset', (id: string) => string>
     removed: (id: string) => string
   }
+  /** 裝箱（ChptCartonPack） */
+  cartonPack: {
+    region: string
+    packed: string
+    cartonCount: (n: number, closed: number) => string
+    nextCarton: string
+    unitsIn: (id: string) => string
+    removeUnit: (code: string) => string
+    closeNow: string
+    manualPlaceholder: string
+    add: string
+    listLabel: (n: number) => string
+    partial: string
+    reprint: (id: string) => string
+    reopen: (id: string) => string
+    duplicate: (code: string, carton: string) => string
+    badPattern: (code: string) => string
+    full: string
+    empty: string
+    closed: (id: string, n: number) => string
+    added: (code: string, carton: string, n: number) => string
+    addedShort: (n: number) => string
+    completeAnnounce: (units: number, cartons: number) => string
+    reopenBlocked: (id: string) => string
+    reopened: (id: string) => string
+    removed: (code: string) => string
+  }
   /** 先進先出檢查（ChptFifoCheck） */
   fifoCheck: {
     region: string
@@ -3892,6 +3919,32 @@ export const zhTW: ChptLocale = {
       reset: (id) => `${id} 已烘烤，暴露時間歸零`,
     },
     removed: (id) => `已移除 ${id}`,
+  },
+  cartonPack: {
+    region: '裝箱',
+    packed: '已裝',
+    cartonCount: (n, closed) => `${n} 箱（已封 ${closed}）`,
+    nextCarton: '下一箱（掃描後開箱）',
+    unitsIn: (id) => `${id} 箱內序號`,
+    removeUnit: (code) => `從箱子移除 ${code}`,
+    closeNow: '封箱',
+    manualPlaceholder: '掃描或輸入序號',
+    add: '裝入',
+    listLabel: (n) => `已封的箱子，共 ${n} 箱`,
+    partial: '尾箱',
+    reprint: (id) => `補印 ${id} 標籤`,
+    reopen: (id) => `重開 ${id}`,
+    duplicate: (code, carton) => `${code} 重複：已經裝在 ${carton}`,
+    badPattern: (code) => `${code} 格式不符`,
+    full: '這張單的數量已經裝完',
+    empty: '沒有讀到序號',
+    closed: (id, n) => `${id} 已封箱，共 ${n} 個`,
+    added: (code, carton, n) => `${code} 裝入 ${carton}（第 ${n} 個）`,
+    addedShort: (n) => `第 ${n} 個`,
+    completeAnnounce: (units, cartons) => `全部裝完：${units} 個，${cartons} 箱`,
+    reopenBlocked: (id) => `${id} 還沒裝完，請先封箱再重開別的箱子`,
+    reopened: (id) => `已重開 ${id}`,
+    removed: (code) => `已移除 ${code}`,
   },
   fifoCheck: {
     region: '先進先出檢查',
