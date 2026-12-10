@@ -309,6 +309,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-weigh-station" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWeighStation 秤重站</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>秤重包裝、配料、出貨檢重。電子秤的讀值（上面的 <code>useSerialPort</code> + <code>parseScaleReading</code>，或任何來源）傳進 <code>reading</code>，元件負責：
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>七段顯示器大字顯示重量；「穩定 / 晃動中」：秤有送 ST / US 就用秤的判斷，沒有時看最近 <code>stable-ms</code> 內的變動是否在 <code>stable-delta</code> 以內</li>
+          <li>扣重（軟體扣重，<code>v-model:tare</code>，顯示「淨重」）；歸零送出 <code>zero</code> 事件，由父層把指令寫給秤</li>
+          <li><code>spec</code>（lsl / usl / target）判定過輕 / 合格 / 過重，數字跟著變色；不合格預設不能記錄（<code>allow-ng</code> 可放行）</li>
+          <li>穩定時按「記錄」，或 <code>auto-capture</code> 穩定就自動記錄；記錄後要拿走物品（淨重回到 <code>min-weight</code> 以下）才會記下一筆，不會重複記</li>
+          <li>紀錄在 <code>v-model</code>（淨重、毛重、扣重、判定、時間），下方顯示筆數與合計</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptWeighStation, useSerialPort, parseScaleReading } from '@/components/library'</code>
+        </p>
+        <WeighStationDemo />
+        <ChptCodeBlock class="mt-6" :code="weighSample" />
+        <ApiTable of="ChptWeighStation" title="Props" :rows="weighProps" />
+        <ApiTable of="ChptWeighStation" title="Events / 方法（ref）" :rows="weighEvents" />
+        <ApiTable of="-" title="WeighRecord / 工具函式" :rows="weighHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>扣重是元件自己減的（秤的顯示不變）；如果要用秤本身的扣重，把扣重指令寫給秤、<code>tare</code> 保持 0 即可，
+          秤送來的淨重（NT）會直接顯示。重量的精度以秤為準，<code>decimals</code> 只影響顯示與判定時的四捨五入。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -477,6 +503,7 @@ import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
+import WeighStationDemo from './_WeighStationDemo.vue'
 import LabelSheetDemo from './_LabelSheetDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
@@ -867,6 +894,53 @@ const taktApi = [
 ]
 
 // ---- useSerialPort ----
+const weighSample = `<ChptWeighStation
+  v-model="records"
+  v-model:tare="tare"
+  :reading="reading"
+  unit="kg"
+  :spec="{ lsl: 0.49, usl: 0.51, target: 0.5 }"
+  :min-weight="0.02"
+  auto-capture
+  @zero="scale.write('Z\\r\\n')"
+  @capture="(r) => api.post('/pack/weights', r)"
+/>
+
+const reading = ref(null)
+const scale = useSerialPort({ baudRate: 9600, remember: true, onLine: (line) => (reading.value = parseScaleReading(line)) })`
+const weighProps = [
+  { name: 'reading', type: 'ScaleReading | number | null', def: 'null', desc: '電子秤讀值（parseScaleReading 的結果或數字）；null 表示沒有讀值' },
+  { name: 'v-model', type: 'WeighRecord[]', def: '[]', desc: '已記錄的重量' },
+  { name: 'v-model:tare', type: 'number', def: '0', desc: '扣重（軟體扣重）' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位；不給用讀值帶的單位' },
+  { name: 'decimals / digits', type: 'number', def: '3 / 7', desc: '小數位數 / 顯示位數' },
+  { name: 'spec', type: '{ lsl?, usl?, target? } | null', def: 'null', desc: '規格：過輕 / 合格 / 過重（以淨重判定）' },
+  { name: 'minWeight', type: 'number', def: '0', desc: '淨重大於這個值才算有放東西' },
+  { name: 'autoCapture', type: 'boolean', def: 'false', desc: '穩定就自動記錄（拿走物品後才記下一筆）' },
+  { name: 'stableMs / stableDelta', type: 'number', def: '800 / 最小位數 × 2', desc: '秤沒有送穩定旗標時：要穩定多久、容許多少變動' },
+  { name: 'allowNg', type: 'boolean', def: 'false', desc: '不合格也可以記錄' },
+  { name: 'removable', type: 'boolean', def: 'true', desc: '紀錄可刪除' },
+  { name: 'maxRecords', type: 'number', def: '20', desc: '顯示最近幾筆' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'size', type: "'md' | 'lg'", def: "'md'", desc: '大小' },
+  { name: 'label', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const weighEvents = [
+  { name: 'capture', type: '(record: WeighRecord)', def: '—', desc: '記錄一筆' },
+  { name: 'reject', type: "(net: number, status: 'low' | 'high')", def: '—', desc: '想記錄但不合格（allow-ng 為 false）' },
+  { name: 'zero', type: '()', def: '—', desc: '按下歸零：請把歸零指令寫給秤' },
+  { name: 'capture()', type: '() => WeighRecord | null', def: '—', desc: '用程式記錄（腳踏開關等）；不穩定、沒放東西或不合格時回傳 null' },
+  { name: 'tareNow() / clearTare()', type: '() => void', def: '—', desc: '扣重 / 清除扣重' },
+  { name: 'stable / net', type: 'ComputedRef', def: '—', desc: '目前是否穩定 / 淨重' },
+]
+const weighHelpers = [
+  { name: 'WeighRecord', type: '{ id, net, gross, tare, unit, status, at, source }', def: '—', desc: "status 為 'ok' | 'low' | 'high' | 'none'；source 為 'auto' | 'manual'" },
+  { name: 'isStableSeries(samples, { windowMs, delta, now })', type: 'boolean', def: '—', desc: '最近 windowMs 的讀值變動是否在 delta 以內' },
+  { name: 'pushWeightSample(samples, sample, keepMs)', type: 'WeightSample[]', def: '—', desc: '加入讀值並丟掉太舊的' },
+  { name: 'netWeight(gross, tare, decimals) / roundWeight(value, decimals)', type: 'number', def: '—', desc: '淨重 / 依小數位數四捨五入（避免浮點誤差）' },
+]
+
 const serialSample = `import { ref } from 'vue'
 import { useSerialPort, parseScaleReading } from '@/components/library'
 
