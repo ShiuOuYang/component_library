@@ -1123,6 +1123,34 @@ export interface ChptLocale {
     removed: (lot: string) => string
     cleared: string
   }
+  /** 暴露時間管理（ChptFloorLife） */
+  floorLife: {
+    region: string
+    openCount: (n: number) => string
+    warningCount: (n: number) => string
+    expiredCount: (n: number) => string
+    listLabel: (n: number) => string
+    open: string
+    stored: string
+    unlimited: string
+    left: (duration: string) => string
+    overBy: (duration: string) => string
+    expired: string
+    usedLabel: (id: string) => string
+    exposed: string
+    expiresAt: string
+    openAction: string
+    store: string
+    reset: string
+    resetConfirm: string
+    remove: (id: string) => string
+    empty: string
+    blocked: (id: string) => string
+    expiredAnnounce: (id: string) => string
+    warnAnnounce: (id: string, left: string) => string
+    actionAnnounce: Record<'open' | 'store' | 'reset', (id: string) => string>
+    removed: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3730,6 +3758,37 @@ export const zhTW: ChptLocale = {
     added: (lot) => `已新增 ${lot}`,
     removed: (lot) => `已刪除 ${lot}`,
     cleared: '已清除子批',
+  },
+  floorLife: {
+    region: '暴露時間管理',
+    openCount: (n) => `開封中 ${n}`,
+    warningCount: (n) => `快到期 ${n}`,
+    expiredCount: (n) => `已到期 ${n}`,
+    listLabel: (n) => `暴露時間，共 ${n} 項`,
+    open: '開封中',
+    stored: '存放中',
+    unlimited: '不限時間',
+    left: (d) => `剩 ${d}`,
+    overBy: (d) => `已超過 ${d}`,
+    expired: '已到期，需烘烤',
+    usedLabel: (id) => `${id} 已用的暴露時間`,
+    exposed: '累計暴露',
+    expiresAt: '到期時間',
+    openAction: '取出使用',
+    store: '收回乾燥櫃',
+    reset: '烘烤歸零',
+    resetConfirm: '再按一次確認',
+    remove: (id) => `移除 ${id}`,
+    empty: '沒有需要管控暴露時間的料',
+    blocked: (id) => `${id} 已到期，請先烘烤再使用`,
+    expiredAnnounce: (id) => `${id} 暴露時間已到期，請停止使用並烘烤`,
+    warnAnnounce: (id, left) => `${id} 暴露時間快到期，剩 ${left}`,
+    actionAnnounce: {
+      open: (id) => `${id} 已取出，開始計時`,
+      store: (id) => `${id} 已收回，暫停計時`,
+      reset: (id) => `${id} 已烘烤，暴露時間歸零`,
+    },
+    removed: (id) => `已移除 ${id}`,
   },
   badgeLogin: {
     region: '作業員登入',
