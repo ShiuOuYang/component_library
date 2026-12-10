@@ -1248,6 +1248,55 @@ export interface ChptLocale {
     full: (total: number) => string
     defaults: { good: string; ng: string; skip: string }
   }
+  /** 製程計時（ChptProcessTimers） */
+  processTimers: {
+    region: string
+    countRunning: (n: number) => string
+    countDone: (n: number) => string
+    countIdle: (n: number) => string
+    state: { idle: string; running: string; paused: string; done: string }
+    ending: string
+    of: (total: string) => string
+    clockIdle: (clock: string) => string
+    clockRemaining: (clock: string) => string
+    clockOverdue: (clock: string) => string
+    start: string
+    startWith: (slot: string, preset: string) => string
+    pause: string
+    resume: string
+    stop: string
+    stopConfirm: string
+    take: string
+    mute: string
+    started: (slot: string, clock: string) => string
+    paused: (slot: string) => string
+    resumed: (slot: string) => string
+    stopped: (slot: string) => string
+    due: (slot: string) => string
+    taken: (slot: string, overdue: string) => string
+  }
+  /** 上崗資格（ChptQualificationGate） */
+  qualificationGate: {
+    region: string
+    noOperator: string
+    station: (name: string) => string
+    requirements: (n: number) => string
+    ok: string
+    warn: (names: string) => string
+    blocked: (names: string) => string
+    separator: string
+    statusLabel: { ok: string; expiring: string; missing: string; low: string; expired: string }
+    level: (have: number, need: number) => string
+    expiredOn: (date: string) => string
+    expiresIn: (days: number, date: string) => string
+    validUntil: (date: string) => string
+    optional: string
+    confirm: string
+    override: string
+    announceOk: (name: string) => string
+    announceWarn: (name: string, names: string) => string
+    announceBlocked: (name: string, names: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3980,6 +4029,55 @@ export const zhTW: ChptLocale = {
     markedMany: (n) => `已標記 ${n} 格`,
     full: (total) => `${total} 格都標記完了`,
     defaults: { good: '良品', ng: '不良', skip: '跳過' },
+  },
+  /** 製程計時（ChptProcessTimers） */
+  processTimers: {
+    region: '製程計時',
+    countRunning: (n) => `計時中 ${n}`,
+    countDone: (n) => `時間到 ${n}`,
+    countIdle: (n) => `閒置 ${n}`,
+    state: { idle: '閒置', running: '計時中', paused: '暫停', done: '時間到' },
+    ending: '快到了',
+    of: (total) => `共 ${total}`,
+    clockIdle: (clock) => `預設 ${clock}`,
+    clockRemaining: (clock) => `剩下 ${clock}`,
+    clockOverdue: (clock) => `已超過 ${clock}`,
+    start: '開始',
+    startWith: (slot, preset) => `${slot} 開始 ${preset}`,
+    pause: '暫停',
+    resume: '繼續',
+    stop: '停止',
+    stopConfirm: '確定停止？',
+    take: '取出',
+    mute: '靜音',
+    started: (slot, clock) => `${slot} 開始計時 ${clock}`,
+    paused: (slot) => `${slot} 暫停`,
+    resumed: (slot) => `${slot} 繼續計時`,
+    stopped: (slot) => `${slot} 已停止`,
+    due: (slot) => `${slot} 時間到`,
+    taken: (slot, overdue) => `${slot} 已取出，超過 ${overdue}`,
+  },
+  /** 上崗資格（ChptQualificationGate） */
+  qualificationGate: {
+    region: '上崗資格',
+    noOperator: '請先刷卡登入',
+    station: (name) => `工站 ${name}`,
+    requirements: (n) => `工站要求 ${n} 項`,
+    ok: '資格符合，可以上崗',
+    warn: (names) => `可以上崗，請注意：${names}`,
+    blocked: (names) => `不可上崗：${names}`,
+    separator: '、',
+    statusLabel: { ok: '符合', expiring: '快到期', missing: '未取得', low: '等級不足', expired: '已過期' },
+    level: (have, need) => `等級 ${have} / 需要 ${need}`,
+    expiredOn: (date) => `${date} 已過期`,
+    expiresIn: (days, date) => (days === 0 ? `今天到期（${date}）` : `${days} 天後到期（${date}）`),
+    validUntil: (date) => `有效至 ${date}`,
+    optional: '建議',
+    confirm: '開始作業',
+    override: '主管放行',
+    announceOk: (name) => `${name}，資格符合`,
+    announceWarn: (name, names) => `${name}，可以上崗，請注意 ${names}`,
+    announceBlocked: (name, names) => `${name} 不可上崗：${names}`,
   },
   badgeLogin: {
     region: '作業員登入',
