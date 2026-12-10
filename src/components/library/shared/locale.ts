@@ -998,6 +998,32 @@ export interface ChptLocale {
     expectedNow: string
     completeAnnounce: (title: string, good: string) => string
   }
+  /** 序號收集（ChptSerialCollector） */
+  serialCollector: {
+    region: string
+    progress: (done: number, total: number) => string
+    count: (n: number) => string
+    prompt: string
+    added: (n: number) => string
+    full: string
+    completeAnnounce: (n: number) => string
+    manualLabel: string
+    manualPlaceholder: string
+    add: string
+    listLabel: (n: number) => string
+    remove: (code: string) => string
+    removed: (code: string) => string
+    copy: string
+    copied: string
+    export: string
+    clear: string
+    clearConfirm: string
+    cleared: string
+    empty: string
+    no: string
+    serial: string
+    reasons: Record<'empty' | 'pattern' | 'duplicate' | 'invalid' | 'exists' | 'full', (code: string) => string>
+  }
   /** 呼叫支援（ChptHelpRequest） */
   helpRequest: {
     region: string
@@ -3490,6 +3516,38 @@ export const zhTW: ChptLocale = {
     overdue: (duration) => `已逾期 ${duration}`,
     expectedNow: '依計畫速率，現在應該做到的位置',
     completeAnnounce: (title, good) => `${title ? `${title} ` : ''}已完成，良品 ${good}`,
+  },
+  serialCollector: {
+    region: '序號收集',
+    progress: (done, total) => `${done} / ${total}`,
+    count: (n) => `已收 ${n} 筆`,
+    prompt: '請掃描序號',
+    added: (n) => `已加入，共 ${n} 筆`,
+    full: '數量已到，完成',
+    completeAnnounce: (n) => `已收齊 ${n} 筆序號`,
+    manualLabel: '序號',
+    manualPlaceholder: '掃描或輸入序號',
+    add: '加入',
+    listLabel: (n) => `已收集的序號，共 ${n} 筆`,
+    remove: (code) => `刪除 ${code}`,
+    removed: (code) => `已刪除 ${code}`,
+    copy: '複製',
+    copied: '已複製',
+    export: '匯出 CSV',
+    clear: '清空',
+    clearConfirm: '再按一次清空',
+    cleared: '已清空',
+    empty: '還沒有序號',
+    no: '項次',
+    serial: '序號',
+    reasons: {
+      empty: () => '序號是空的',
+      pattern: (code) => `格式不符：${code}`,
+      duplicate: (code) => `重複：${code} 已經掃過`,
+      invalid: (code) => `不接受：${code}`,
+      exists: (code) => `已使用：${code} 已在其他單據`,
+      full: () => '數量已到，不能再加',
+    },
   },
   helpRequest: {
     region: '呼叫支援',
