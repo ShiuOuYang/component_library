@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptReasonPicker 原因代碼選擇 / filterReasons**：停機、不良、報廢、延遲原因用大按鈕點選，存統一的代碼。依 `category` 分頁籤，
+  原因多時有搜尋（代碼、名稱、關鍵字，全形半形視同），最近選過的排在「常用」（`storage-key` 記在這台電腦）；`multiple` 複選、
+  `hotkeys` 數字鍵 1 ~ 9 直接選；`tone` 色條、圖示與勾選標記輔助辨識，停用的代碼仍顯示但不能選。
 - **ChptAuthorize 主管授權**：放行 NG 品、跳過防錯、修改鎖定參數這類要第二人確認的操作。視窗開著時主管可直接刷識別證或輸入授權碼，
   可選原因（`reasons`）與說明（`note`），`verify` 交給後端驗證並回傳授權人；發起人不能授權自己（`requester`），連續失敗 `max-attempts` 次鎖定。
   `v-model` 或 ref 的 `request({ action })` 開啟（Promise 得到結果或 null），結果帶授權人、原因、說明、方式與時間。

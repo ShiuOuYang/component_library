@@ -201,6 +201,28 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-reason-picker" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptReasonPicker 原因代碼選擇</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>停機原因、不良原因、報廢原因、延遲原因 —— 現場要「快、準、一致」：大按鈕點一下就好，
+          存的是統一的代碼（之後才能做柏拉圖分析），不是每個人打的字都不一樣。依分類分頁籤，原因多時有搜尋（代碼、名稱、關鍵字），
+          最近選過的排在「常用」；可複選、可開數字鍵 1 ~ 9 直接選。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptReasonPicker } from '@/components/library'</code>
+        </p>
+        <ReasonPickerDemo />
+        <ChptCodeBlock class="mt-6" :code="reasonPickerSample" />
+        <ApiTable of="ChptReasonPicker" title="Props" :rows="reasonPickerProps" />
+        <ApiTable of="ChptReasonPicker" title="Events / 方法（ref）" :rows="reasonPickerEvents" />
+        <ApiTable of="-" title="ReasonCode" :rows="reasonCodeRows" />
+        <ApiTable of="-" title="工具函式" :rows="reasonHelperRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>代碼停用請設 <code>disabled</code> 而不是從清單拿掉，舊資料的代碼才查得到名稱。
+          常用清單記在這台電腦（<code>storage-key</code>），不同用途（停機、不良）請用不同的 key；同一頁有多個開 <code>hotkeys</code> 的元件時，數字鍵會同時作用，只開一個。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1264,12 +1286,57 @@ import DocLazy from './_DocLazy.vue'
 import { lazyDemo } from './docLazy.js'
 import HoldButtonDemo from './_HoldButtonDemo.vue'
 import TallyCounterDemo from './_TallyCounterDemo.vue'
+import ReasonPickerDemo from './_ReasonPickerDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
 import { downtimeToOeeLosses, labelToZpl } from '@/examples'
 import ApiTable from './_ApiTable.vue'
 import { ChptSavedViews, useSavedViews } from '@/components/library'
+
+const reasonPickerSample = `<ChptReasonPicker v-model="reason" :reasons="downtimeReasons" storage-key="downtime-reasons" hotkeys />
+
+const downtimeReasons = [
+  { code: 'DT-01', label: '換模換線', category: '計畫停機', icon: 'swap_horiz', tone: 'info', keywords: ['setup'] },
+  { code: 'DT-11', label: '設備故障', category: '設備', icon: 'warning', tone: 'danger' },
+  { code: 'DT-21', label: '待料', category: '物料', icon: 'inventory_2', tone: 'warning', keywords: ['缺料'] },
+  { code: 'DT-99', label: '其他（停用）', disabled: true },
+]
+
+<!-- 複選 -->
+<ChptReasonPicker v-model="defects" :reasons="defectReasons" multiple :storage-key="false" />`
+const reasonPickerProps = [
+  { name: 'reasons', type: 'ReasonCode[]', def: '必填', desc: '原因清單' },
+  { name: 'v-model', type: 'string | string[] | null', def: 'null', desc: '選取的代碼（multiple 時為陣列）' },
+  { name: 'multiple', type: 'boolean', def: 'false', desc: '複選' },
+  { name: 'deselectable', type: 'boolean', def: 'false', desc: '單選時再點一次已選的取消選取' },
+  { name: 'search', type: "boolean | 'auto'", def: "'auto'", desc: '顯示搜尋框；auto 原因超過 12 個時顯示' },
+  { name: 'storageKey', type: 'string | false', def: "'chpt-reason-recent'", desc: '常用清單記在 localStorage 的 key；false 只記在記憶體' },
+  { name: 'recentMax', type: 'number', def: '6', desc: '常用最多幾個；0 不顯示' },
+  { name: 'showCode / showCategory', type: 'boolean', def: 'true / true', desc: '按鈕上顯示代碼 /「全部」頁籤時顯示分類' },
+  { name: 'hotkeys', type: 'boolean', def: 'false', desc: '數字鍵 1 ~ 9 選目前畫面的前 9 個（焦點不在輸入框時）' },
+  { name: 'size', type: "'md' | 'lg'", def: "'md'", desc: '按鈕大小（lg 給戴手套 / 觸控螢幕）' },
+  { name: 'tileWidth', type: 'number', def: '180', desc: '按鈕最小寬度（px），決定一列幾個' },
+  { name: 'label', type: 'string', def: "'原因'", desc: '區塊名稱（報讀用）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const reasonPickerEvents = [
+  { name: 'select', type: '(reason: ReasonCode)', def: '—', desc: '點選一個原因（取消選取不會送出）' },
+  { name: 'resetFilter()', type: '() => void', def: '—', desc: '清除搜尋與分類' },
+]
+const reasonCodeRows = [
+  { name: 'code / label', type: 'string', def: '—', desc: '代碼（存進資料庫的值）/ 顯示名稱' },
+  { name: 'category', type: 'string', def: '—', desc: '分類（依出現順序成為頁籤）' },
+  { name: 'keywords', type: 'string[]', def: '—', desc: '額外的搜尋關鍵字（別名、英文、簡稱）' },
+  { name: 'icon / tone', type: "string / 'danger' | 'warning' | 'info' | 'success' | 'neutral'", def: '—', desc: '圖示 / 左側色條顏色' },
+  { name: 'disabled', type: 'boolean', def: '—', desc: '停用：仍顯示但不能選' },
+]
+const reasonHelperRows = [
+  { name: 'filterReasons(reasons, query, category)', type: 'ReasonCode[]', def: '—', desc: '依分類與關鍵字篩選（多個詞都要符合，全形半形視同）' },
+  { name: 'reasonCategories(reasons)', type: 'string[]', def: '—', desc: '依出現順序列出分類' },
+  { name: 'pushRecentReason(recent, code, max)', type: 'string[]', def: '—', desc: '把剛用過的放到最前面' },
+  { name: 'recentReasons(reasons, recent)', type: 'ReasonCode[]', def: '—', desc: '依常用順序取出存在、未停用的原因' },
+]
 import { ChptShortcutHelp } from '@/components/library'
 import SelectionDemo from './_SelectionDemo.vue'
 

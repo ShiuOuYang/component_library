@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptReasonPicker,
   ChptAuthorize,
   ChptCheckCard,
   ChptCommentThread,
@@ -266,6 +267,8 @@ export { fitWithin, photoStampText, photoFileName, compressImage, renderPhoto, r
 export type { PhotoItem, CompressOptions } from './shared/photoCapture'
 export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLabelSheet, labelPosition, paginateLabels } from './shared/labelSheet'
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
+export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
+export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'
 export type { Gs1Result, Gs1Element, Gs1Error, Gs1ErrorCode, Gs1Format, Gs1AiDefinition, ParseGs1Options } from './shared/gs1'
 export { classifyKeystrokes, DEFAULT_SCAN_TIMING } from './shared/scanDetector'
