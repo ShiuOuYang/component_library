@@ -243,6 +243,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-carton-pack" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCartonPack 裝箱</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>包裝站逐一掃描產品序號裝箱：一箱裝滿就封箱、印箱標籤、開下一箱，出貨時知道每一台在哪一箱。
+          只是收一批序號、不分箱時用上面的 ChptSerialCollector。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>裝滿 <code>capacity</code> 個自動封箱並送出 <code>close</code>（在這裡列印箱標籤），下一個序號開新箱</li>
+          <li>箱號依 <code>id-pattern</code> 自動編：<code>{parent}</code> 為 <code>order-no</code>，<code>{nn}</code> / <code>{nnn}</code> 為第幾箱</li>
+          <li>檢查格式（<code>pattern</code>）與重複（標出在哪一箱）；<code>total</code> 裝完不再收並送出 <code>complete</code></li>
+          <li>尾箱不滿按「封箱」；已封的箱可以補印標籤、重開（換一台時）；目前的箱子可以移除序號</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCartonPack } from '@/components/library'</code>
+        </p>
+        <CartonPackDemo />
+        <ChptCodeBlock class="mt-6" :code="cartonSample" />
+        <ApiTable of="ChptCartonPack" title="Props" :rows="cartonProps" />
+        <ApiTable of="ChptCartonPack" title="Events / 方法（ref）" :rows="cartonEvents" />
+        <ApiTable of="-" title="Carton / 工具函式" :rows="cartonHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>重複只檢查這張單裡的箱子；跨單（序號已經出過貨）請在 <code>add</code> 事件裡問後端，
+          有問題時呼叫 ref 的 <code>removeUnit</code> 拿掉。<code>v-model</code> 請邊裝邊存，平板重開後可以接著裝。重開已封的箱子後原本的箱標籤要作廢重印。</p>
+      </DocLazy>
+    </section>
+
     <section id="chpt-stock-count" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStockCount 盤點</h2>
@@ -357,6 +383,7 @@ import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
+import CartonPackDemo from './_CartonPackDemo.vue'
 import FifoCheckDemo from './_FifoCheckDemo.vue'
 import StockCountDemo from './_StockCountDemo.vue'
 
@@ -518,6 +545,45 @@ const fifoHelpers = [
   { name: 'checkFifo(lots, lotId, { rule, toleranceDays, now })', type: '=> FifoResult', def: '—', desc: '{ status, lot, older, next }' },
   { name: 'fifoQueue(lots, rule, now)', type: '=> FifoLot[]', def: '—', desc: '可用批依使用順序排好' },
   { name: 'isLotAvailable / isLotExpired', type: '(lot, now?) => boolean', def: '—', desc: '有數量、沒凍結、沒過期 / 已過期' },
+]
+const cartonSample = `<ChptCartonPack
+  v-model="cartons"
+  :capacity="model.perCarton"
+  :total="order.qty"
+  :order-no="order.no"
+  id-pattern="{parent}-C{nn}"
+  :pattern="/SN\\d{6}/"
+  @close="(c) => printer.print(cartonLabel(c))"
+  @complete="(all) => api.shipReady(order.no, all)"
+/>`
+const cartonProps = [
+  { name: 'v-model', type: 'Carton[]', def: '[]', desc: '箱子：{ id, units, closed, closedAt? }' },
+  { name: 'capacity', type: 'number', def: '—', desc: '每箱幾個（必填）' },
+  { name: 'total', type: 'number | null', def: 'null', desc: '這張單要裝的總數；到了不再收' },
+  { name: 'orderNo', type: 'string', def: "''", desc: '工單 / 出貨單號（箱號的 {parent}）' },
+  { name: 'idPattern', type: 'string', def: "'C{nnn}'", desc: '箱號格式：{parent}、{n} / {nn} / {nnn}' },
+  { name: 'pattern', type: 'RegExp | null', def: 'null', desc: '序號格式（整串要符合）' },
+  { name: 'uppercase', type: 'boolean', def: 'true', desc: '轉大寫' },
+  { name: 'autoClose', type: 'boolean', def: 'true', desc: '裝滿自動封箱' },
+  { name: 'unitLabel', type: 'string', def: "'pcs'", desc: '數量單位（顯示用）' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const cartonEvents = [
+  { name: 'add', type: '(code: string, carton: Carton)', def: '—', desc: '裝進一個序號' },
+  { name: 'reject', type: "(code, reason: 'empty' | 'pattern' | 'duplicate' | 'complete', carton: Carton | null)", def: '—', desc: '拒收；重複時 carton 為原本那一箱' },
+  { name: 'close', type: '(carton: Carton)', def: '—', desc: '封箱（裝滿或手動）；在這裡列印箱標籤' },
+  { name: 'print / reopen', type: '(carton: Carton)', def: '—', desc: '補印標籤；重開已封的箱' },
+  { name: 'remove', type: '(code: string, carton: Carton)', def: '—', desc: '從目前的箱子移除' },
+  { name: 'complete', type: '(cartons: Carton[])', def: '—', desc: '總數到了' },
+  { name: 'add(code) / closeCurrent() / reopen(id) / removeUnit(code)', type: 'function', def: '—', desc: '用程式操作' },
+]
+const cartonHelpers = [
+  { name: 'Carton', type: '{ id, units: string[], closed, closedAt? }', def: '—', desc: '同一時間只有一個開著的箱子（最後一個沒封的）' },
+  { name: 'packUnit(cartons, code, { capacity, newId, autoClose, now })', type: '=> { cartons, carton, closed, opened }', def: '—', desc: '裝一個（回傳新的清單）' },
+  { name: 'findUnitCarton(cartons, code) / openCarton(cartons) / packedCount(cartons)', type: 'function', def: '—', desc: '序號在哪一箱；目前開著的箱；總件數' },
 ]
 const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
 
