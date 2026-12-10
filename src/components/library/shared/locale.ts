@@ -1068,6 +1068,27 @@ export interface ChptLocale {
     outOfSpec: (verdict: string) => string
     ready: string
   }
+  /** 盤點（ChptStockCount） */
+  stockCount: {
+    region: string
+    progressLabel: string
+    progress: (done: number, total: number) => string
+    filterLabel: string
+    filters: Record<'all' | 'pending' | 'exceptions' | 'counted', (n: number) => string>
+    searchPlaceholder: string
+    export: string
+    listLabel: (n: number) => string
+    system: string
+    countedLabel: (code: string) => string
+    status: Record<'pending' | 'match' | 'within' | 'over' | 'short', string>
+    noMatch: string
+    empty: string
+    notFound: (code: string) => string
+    located: (name: string, location: string) => string
+    incremented: (name: string, qty: string) => string
+    completeAnnounce: (total: number, exceptions: number) => string
+    cols: Record<'location' | 'code' | 'name' | 'unit' | 'system' | 'counted' | 'diff' | 'status', string>
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3617,6 +3638,31 @@ export const zhTW: ChptLocale = {
     removeLoad: '已記錄，請拿走物品',
     outOfSpec: (verdict) => `${verdict}，請調整`,
     ready: '已穩定，可以記錄',
+  },
+  stockCount: {
+    region: '盤點',
+    progressLabel: '已盤',
+    progress: (done, total) => `已盤 ${done} / ${total} 項`,
+    filterLabel: '篩選',
+    filters: {
+      all: (n) => `全部 ${n}`,
+      pending: (n) => `未盤 ${n}`,
+      exceptions: (n) => `異常 ${n}`,
+      counted: (n) => `已盤 ${n}`,
+    },
+    searchPlaceholder: '搜尋或輸入料號、品名、儲位',
+    export: '匯出',
+    listLabel: (n) => `盤點清單，${n} 項`,
+    system: '帳面',
+    countedLabel: (code) => `${code} 實盤數量`,
+    status: { pending: '未盤', match: '相符', within: '容差內', over: '盤盈', short: '盤虧' },
+    noMatch: '沒有符合的項目',
+    empty: '沒有盤點項目',
+    notFound: (code) => `${code} 不在盤點清單`,
+    located: (name, location) => (location ? `${name}，儲位 ${location}` : name),
+    incremented: (name, qty) => `${name} ${qty}`,
+    completeAnnounce: (total, exceptions) => (exceptions ? `${total} 項已全部盤完，${exceptions} 項異常` : `${total} 項已全部盤完，沒有異常`),
+    cols: { location: '儲位', code: '料號', name: '品名', unit: '單位', system: '帳面數量', counted: '實盤數量', diff: '差異', status: '結果' },
   },
   badgeLogin: {
     region: '作業員登入',

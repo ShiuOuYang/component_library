@@ -418,6 +418,7 @@ const navSections = [
           { label: '刷 NFC 卡', code: 'useNfcReader', id: 'use-nfc-reader' },
           { label: '防錯掃描序列', code: 'ChptScanSequence', id: 'chpt-scan-sequence' },
           { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },
+          { label: '盤點', code: 'ChptStockCount', id: 'chpt-stock-count' },
           { label: '相機掃碼', id: 'camera' },
           { label: '常見問題', id: 'tips' },
           { label: 'API', id: 'api' },
