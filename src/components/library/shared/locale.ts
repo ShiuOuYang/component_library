@@ -2416,6 +2416,17 @@ export interface ChptLocale {
     stopped: string
     errors: { denied: string; notFound: string; inUse: string; insecure: string; unsupported: string; unknown: string }
   }
+  labelSheet: {
+    region: string
+    summary: (labels: number, pages: number, perPage: number, start: number) => string
+    pickHint: string
+    startHere: (n: number) => string
+    used: string
+    print: string
+    resetStart: string
+    page: (n: number, total: number) => string
+    problems: { invalid: string; overflowX: string; overflowY: string }
+  }
 }
 
 /** 時間單位（vue-datepicker 傳 'hours' / 'minutes' / 'seconds'） */
@@ -4865,6 +4876,21 @@ export const zhTW: ChptLocale = {
       insecure: '相機只能在 HTTPS（或 localhost）的網頁使用',
       unsupported: '這個瀏覽器不支援相機掃碼',
       unknown: '無法開啟相機',
+    },
+  },
+  labelSheet: {
+    region: '標籤排版',
+    summary: (labels, pages, perPage, start) => `共 ${labels} 張標籤，${pages} 頁（每頁 ${perPage} 格）${start > 1 ? `，從第 ${start} 格開始` : ''}`,
+    pickHint: '用過的標籤紙：點選第一頁的格子，改從那一格開始印',
+    startHere: (n) => `從第 ${n} 格開始印`,
+    used: '已用',
+    print: '列印',
+    resetStart: '從第 1 格開始',
+    page: (n, total) => `第 ${n} 頁，共 ${total} 頁`,
+    problems: {
+      invalid: '標籤紙規格有誤：尺寸、格數要大於 0，邊界與間距不能是負數。',
+      overflowX: '標籤橫向超出紙張寬度，請檢查標籤寬、左邊界與間距。',
+      overflowY: '標籤直向超出紙張高度，請檢查標籤高、上邊界與間距。',
     },
   },
 }

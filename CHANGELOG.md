@@ -55,6 +55,10 @@
 
 ### 新增
 
+- **ChptLabelSheet 標籤排版列印 / paginateLabels**：料號標籤、箱貼、資產標籤用一般印表機印在整張標籤紙上。依規格（mm）排版，畫面等比例預覽，
+  列印時以實際尺寸、邊界 0 輸出；內容由插槽決定，`copies` 每筆印幾份。用過的標籤紙點第一頁的格子改起始格（`v-model:start-at`），
+  `offset-x` / `offset-y` 校正印表機偏移，`print-outline` 印格線對位，規格超出紙張時警告。內建 A4 3x8、2x7、3x11、2x4、4x10 與 Letter 3x10，
+  另匯出 `paginateLabels`、`validateLabelSheet`、`labelPosition`、`LABEL_SHEET_PRESETS`。
 - **useSerialPort 序列埠 / parseScaleReading**：電子秤、量規、PLC 這類序列設備直接在瀏覽器讀數值（Web Serial，Chrome / Edge）。`connect()` 讓使用者選擇並開啟，
   資料依 CR / LF 切行送給 `onLine`；`write()` 送指令；`remember` 重新整理後自動接回已授權的序列埠，`autoReconnect` 拔插後自動接回；使用者取消選擇不算錯誤，卸載時自動關閉。
   `parseScaleReading` 解析常見電子秤格式（數值、單位、穩定 / 不穩定、毛重 / 淨重，超載為 null）；`createSimulatedSerial` 產生模擬設備，開發與測試不用接實體設備。
