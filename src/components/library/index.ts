@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptKioskMode,
   ChptReasonPicker,
   ChptAuthorize,
   ChptCheckCard,
@@ -223,6 +224,8 @@ export { useClipboard, copyToClipboard, readClipboard, clipboardText, isClipboar
 export type { ClipboardContent, CopyToClipboardOptions, UseClipboardOptions, UseClipboardReturn } from './shared/useClipboard'
 export { useFullscreen, useWakeLock, isFullscreenSupported, getFullscreenElement } from './shared/useFullscreen'
 export type { UseFullscreenOptions, UseFullscreenReturn, UseWakeLockReturn } from './shared/useFullscreen'
+export { useKioskMode } from './shared/useKioskMode'
+export type { KioskBlock, UseKioskModeOptions, UseKioskModeReturn } from './shared/useKioskMode'
 export { useSpeech, pickVoice } from './shared/useSpeech'
 export type { UseSpeechOptions, UseSpeechReturn, SpeakOptions } from './shared/useSpeech'
 export { useBeep, BEEP_PRESETS, BEEP_STORAGE_KEY } from './shared/useBeep'

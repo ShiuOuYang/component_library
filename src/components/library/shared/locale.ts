@@ -965,6 +965,21 @@ export interface ChptLocale {
     selected: (label: string) => string
     deselected: (label: string) => string
   }
+  /** 現場平板模式（ChptKioskMode） */
+  kioskMode: {
+    corner: string
+    exitTitle: string
+    exitPrompt: string
+    pinLabel: string
+    wrongPin: (left: number) => string
+    locked: (seconds: number) => string
+    cancel: string
+    resumeTitle: string
+    resume: string
+    blocked: string
+    entered: string
+    exited: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3408,6 +3423,20 @@ export const zhTW: ChptLocale = {
     noMatch: (query) => `找不到「${query}」`,
     selected: (label) => `已選 ${label}`,
     deselected: (label) => `取消 ${label}`,
+  },
+  kioskMode: {
+    corner: '離開平板模式（長按）',
+    exitTitle: '離開平板模式',
+    exitPrompt: '請輸入管理 PIN 碼',
+    pinLabel: 'PIN 碼',
+    wrongPin: (left) => (left > 0 ? `PIN 碼錯誤，還可以再試 ${left} 次` : 'PIN 碼錯誤'),
+    locked: (seconds) => `錯誤次數過多，請 ${seconds} 秒後再試`,
+    cancel: '取消',
+    resumeTitle: '已離開全螢幕',
+    resume: '回到全螢幕',
+    blocked: '平板模式中：長按角落並輸入 PIN 碼才能離開',
+    entered: '已進入平板模式',
+    exited: '已離開平板模式',
   },
   badgeLogin: {
     region: '作業員登入',

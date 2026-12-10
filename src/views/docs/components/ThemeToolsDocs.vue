@@ -259,6 +259,37 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptKioskMode ============ -->
+    <section id="chpt-kiosk-mode" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKioskMode / useKioskMode 現場平板模式</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工站平板、報工機、看板電視一直停在同一個畫面，作業員不該（也不小心）跳出去。
+          進入後全螢幕、螢幕常亮，並擋掉這些操作：
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>上一頁（返回手勢、實體返回鍵、Alt + ←）：留在原頁，下方提示怎麼離開</li>
+          <li>長按 / 右鍵選單、長按選取文字（輸入框不受影響）</li>
+          <li>雙指縮放、Ctrl + 滾輪、Ctrl + +/-</li>
+          <li>F5 / Ctrl + R 重新整理；關分頁時跳出瀏覽器確認</li>
+          <li>使用者按 Esc 離開全螢幕時，蓋上「回到全螢幕」，點一下回去</li>
+          <li>離開：長按畫面角落（<code>corner</code>）<code>hold-ms</code> 毫秒後輸入 PIN 碼；連續錯太多次鎖定一段時間</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKioskMode, useKioskMode } from '@/components/library'</code>
+        </p>
+        <KioskModeDemo />
+        <ChptCodeBlock class="mt-6" :code="kioskSample" />
+        <ApiTable of="ChptKioskMode" title="Props" :rows="kioskProps" />
+        <ApiTable of="ChptKioskMode" title="Events / 方法（ref）" :rows="kioskEvents" />
+        <ApiTable of="-" title="useKioskMode(options)" :rows="kioskApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>瀏覽器只允許在使用者點擊當下全螢幕，所以從按鈕進入時請呼叫 ref 的 <code>enter()</code>；
+          只把 <code>v-model</code> 設成 true（例如頁面一載入）時會先顯示「回到全螢幕」讓使用者點一下。
+          網頁擋不掉 Home 鍵、切換 App、通知列與 Ctrl + W；要完全鎖住請搭配 iPad 的「引導式存取」、Android 的「螢幕固定」或 Chrome 的 <code>--kiosk</code> 啟動參數。
+          角落感應區會蓋住底下的按鈕，畫面設計時那一角請留空。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useSpeech ============ -->
     <section id="use-speech" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -483,6 +514,7 @@ import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
+import KioskModeDemo from './_KioskModeDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
 import BeepDemo from './_BeepDemo.vue'
 import { useRoute } from 'vue-router'
@@ -869,6 +901,52 @@ const fullscreenApi = [
   { name: 'enter / exit / toggle', type: '() => Promise<boolean>', def: '—', desc: '成功回傳 true；被拒時原因在 error' },
   { name: 'isSupported', type: 'boolean', def: '—', desc: '能不能讓元素全螢幕（iPhone 為 false）' },
   { name: 'useWakeLock()', type: '{ isSupported, active, wanted, error, request, release }', def: '—', desc: 'request() 要求常亮、release() 不再需要；分頁隱藏後回來會自動再要一次' },
+]
+
+// ---- ChptKioskMode ----
+const kioskSample = `<ChptButton icon="tablet" @click="kiosk.enter()">進入平板模式</ChptButton>
+
+<ChptKioskMode
+  ref="kiosk"
+  v-model="locked"
+  :pin="verifyPin"
+  corner="top-right"
+  :hold-ms="3000"
+  @blocked="(kind) => log('kiosk-blocked', kind)"
+/>
+
+// PIN 由後端驗證
+async function verifyPin(pin) {
+  const { ok } = await api.post('/station/unlock', { pin })
+  return ok
+}`
+const kioskProps = [
+  { name: 'v-model', type: 'boolean', def: 'false', desc: '平板模式開著' },
+  { name: 'pin', type: 'string | (pin) => boolean | Promise<boolean>', def: '—', desc: '離開用的 PIN 碼；或驗證函式（例如打 API）' },
+  { name: 'pinLength', type: 'number', def: '4', desc: 'PIN 碼長度（pin 是函式時使用；字串時取字串長度）' },
+  { name: 'corner', type: "'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'", def: "'top-right'", desc: '長按哪個角落離開' },
+  { name: 'holdMs', type: 'number', def: '3000', desc: '要按住多久（毫秒）' },
+  { name: 'cornerSize', type: 'number', def: '64', desc: '角落感應區大小（px）' },
+  { name: 'fullscreen / keepAwake', type: 'boolean', def: 'true / true', desc: '全螢幕；螢幕常亮' },
+  { name: 'blockBack / blockContextMenu / blockZoom', type: 'boolean', def: 'true', desc: '擋上一頁；擋長按 / 右鍵選單；擋縮放' },
+  { name: 'blockReload / blockSelection', type: 'boolean', def: 'true', desc: '擋重新整理並在關閉時確認；不能長按選取文字' },
+  { name: 'showHint', type: 'boolean', def: 'true', desc: '擋下上一頁 / 重新整理時提示怎麼離開' },
+  { name: 'maxAttempts / lockout', type: 'number', def: '5 / 60000', desc: '連續錯幾次鎖定（0 不鎖）/ 鎖定多久（毫秒）' },
+]
+const kioskEvents = [
+  { name: 'enter / exit', type: '()', def: '—', desc: '進入 / 離開平板模式' },
+  { name: 'blocked', type: "(kind: 'back' | 'contextMenu' | 'zoom' | 'reload')", def: '—', desc: '擋下了某個操作' },
+  { name: 'error', type: "(kind: 'pin' | 'locked')", def: '—', desc: 'PIN 碼錯誤 / 錯太多次被鎖定' },
+  { name: 'enter()', type: '() => Promise<boolean>', def: '—', desc: '進入（在點擊當下呼叫才能全螢幕）；回傳是否全螢幕成功' },
+  { name: 'exit()', type: '() => Promise<void>', def: '—', desc: '不用 PIN 直接離開（例如後台遠端解除）' },
+  { name: 'openExit() / resumeFullscreen()', type: '() => void', def: '—', desc: '打開輸入 PIN 的視窗 / 回到全螢幕' },
+]
+const kioskApi = [
+  { name: 'fullscreen / keepAwake / blockBack / blockContextMenu / blockZoom / blockReload / blockSelection', type: 'boolean | Ref | getter', def: 'true', desc: '同元件 props' },
+  { name: 'onBlocked', type: '(kind: KioskBlock) => void', def: '—', desc: '擋下了某個操作' },
+  { name: 'active / isFullscreen / awake', type: 'Ref<boolean>', def: '—', desc: '模式開著；全螢幕中；螢幕常亮中' },
+  { name: 'fullscreenLost', type: 'Ref<boolean>', def: '—', desc: '應該全螢幕卻不是（使用者按了 Esc）：要給「回到全螢幕」按鈕' },
+  { name: 'enter() / resumeFullscreen() / exit()', type: '() => Promise', def: '—', desc: '進入 / 回到全螢幕（都要在點擊當下呼叫）/ 離開' },
 ]
 
 // ---- useSpeech ----
