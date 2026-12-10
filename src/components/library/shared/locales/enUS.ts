@@ -2476,4 +2476,20 @@ export const enUS: ChptLocale = {
     preview: (n, time) => `Enlarge photo ${n}, ${time}`,
     decodeFailed: "Couldn't read this image file",
   },
+  labelSheet: {
+    region: 'Label sheet',
+    summary: (labels, pages, perPage, start) =>
+      `${labels} ${labels === 1 ? 'label' : 'labels'}, ${pages} ${pages === 1 ? 'page' : 'pages'} (${perPage} per page)${start > 1 ? `, starting at position ${start}` : ''}`,
+    pickHint: 'Partly used sheet: click a position on the first page to start printing there',
+    startHere: (n) => `Start printing at position ${n}`,
+    used: 'Used',
+    print: 'Print',
+    resetStart: 'Start at position 1',
+    page: (n, total) => `Page ${n} of ${total}`,
+    problems: {
+      invalid: 'Invalid sheet layout: sizes and counts must be above 0, margins and gaps cannot be negative.',
+      overflowX: 'Labels are wider than the page. Check the label width, left margin and gaps.',
+      overflowY: 'Labels are taller than the page. Check the label height, top margin and gaps.',
+    },
+  },
 }

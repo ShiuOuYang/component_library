@@ -570,6 +570,7 @@ const navSections = [
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '剪貼簿', code: 'useClipboard', id: 'use-clipboard' },
           { label: '列印區塊', code: 'ChptPrintArea / usePrint', id: 'chpt-print-area' },
+          { label: '標籤排版列印', code: 'ChptLabelSheet', id: 'chpt-label-sheet' },
           { label: '間距', code: 'ChptSpace', id: 'chpt-space' },
         ],
       },

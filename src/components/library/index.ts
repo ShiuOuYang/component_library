@@ -46,6 +46,7 @@ export {
   ChptTallyCounter,
   ChptScanSequence,
   ChptPhotoCapture,
+  ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptCheckCard,
@@ -262,6 +263,8 @@ export { applyScan, matchScanItem, nextScanItem, isScanItemDone, scannedCount, s
 export type { ScanSequenceItem, ScanSequenceRecord, ScanSequenceResult, ScanSequenceOptions, ScanSequenceRejectReason } from './shared/scanSequence'
 export { fitWithin, photoStampText, photoFileName, compressImage, renderPhoto, releasePhotos } from './shared/photoCapture'
 export type { PhotoItem, CompressOptions } from './shared/photoCapture'
+export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLabelSheet, labelPosition, paginateLabels } from './shared/labelSheet'
+export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'
 export type { Gs1Result, Gs1Element, Gs1Error, Gs1ErrorCode, Gs1Format, Gs1AiDefinition, ParseGs1Options } from './shared/gs1'
 export { classifyKeystrokes, DEFAULT_SCAN_TIMING } from './shared/scanDetector'
