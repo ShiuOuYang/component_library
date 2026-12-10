@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **useNfcReader 刷 NFC 卡 / nfcSerialToDecimal**：Android Chrome 的 Web NFC 讀卡。卡號整理成十六進位（可轉門禁常用的十進位）、NDEF 文字解碼，
+  同一張卡短時間內重複感應只算一次，可寫入文字標籤；附 `createSimulatedNfcReader()` 模擬讀卡機。
 - **ChptSerialCollector 序號收集 / checkSerial / serialsToCsv**：裝箱、出貨時逐一掃描序號。檢查格式、這一批重複、自訂規則與後端是否已用過（`exists`，可非同步），
   重複時標出原本那一筆；`target` 數量到了送出 `complete`。每筆可刪除，可複製、匯出 CSV（Excel 不會吃掉 0 開頭）、清空。
 - **ChptHelpRequest 呼叫支援**：工站端的維修 / 品質 / 物料 / 班長呼叫大按鈕。呼叫後顯示等待時間，超過 `escalate-after`（可多級）變紅並送出 `escalate`；

@@ -163,6 +163,32 @@
       </DocLazy>
     </section>
 
+    <section id="use-nfc-reader" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useNfcReader 刷 NFC 卡</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>Android 平板的 Chrome 可以直接讀 NFC —— 員工證刷卡登入、物料卡、設備標籤（NTAG 貼紙），不必另接讀卡機。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>卡號（UID）整理成大寫十六進位的 <code>id</code>；門禁、考勤系統印在卡上的十進位號碼用 <code>nfcSerialToDecimal(serial, { reverse, bytes })</code> 轉</li>
+          <li>標籤裡寫的 NDEF 文字、網址解碼成 <code>text</code>（例如工號、設備編號、料號）</li>
+          <li>同一張卡停在讀卡區會一直送，<code>dedupeMs</code>（預設 1.5 秒）內重複的只算一次</li>
+          <li><code>write(text)</code> 把文字寫進下一張靠近的卡（製作設備標籤）</li>
+          <li><code>createSimulatedNfcReader()</code> 模擬讀卡機（<code>tap(uid, text)</code>），沒有實體卡片時開發、測試、展示用</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useNfcReader, nfcSerialToDecimal } from '@/components/library'</code>
+        </p>
+        <NfcReaderDemo />
+        <ChptCodeBlock class="mt-6" :code="nfcSample" />
+        <ApiTable of="-" title="useNfcReader(options)" :rows="nfcApi" />
+        <ApiTable of="-" title="NfcReadResult / 工具函式" :rows="nfcHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>Web NFC 只有 Android 的 Chrome 在 https 頁面支援（iPhone、桌機都不行），<code>isSupported</code> 為 false 時請保留掃描槍或手動輸入。
+          第一次 <code>start()</code> 要在使用者點擊時呼叫（瀏覽器會問權限），之後授權會記住；螢幕關閉或切到別的 App 時瀏覽器會暫停讀卡。
+          卡號（UID）可以被複製，只拿來辨識「是誰」，簽核等敏感操作請再搭配密碼或主管確認。</p>
+      </DocLazy>
+    </section>
+
     <section id="chpt-scan-sequence" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScanSequence 防錯掃描序列</h2>
@@ -276,6 +302,7 @@ import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
+import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
 
@@ -329,6 +356,40 @@ const gs1Rows = [
 ]
 
 // ---- ChptBadgeLogin ----
+// ---- useNfcReader ----
+const nfcSample = `import { useNfcReader, nfcSerialToDecimal } from '@/components/library'
+
+const badge = ref() // ChptBadgeLogin
+const nfc = useNfcReader({
+  // 員工證裡有寫工號就用工號，沒有就用卡號查
+  onRead: (card) => badge.value.lookup(card.text || nfcSerialToDecimal(card.serialNumber, { reverse: true, bytes: 4 })),
+  onError: (kind) => kind === 'denied' && toast.warning('請允許網站使用 NFC'),
+})
+
+// 第一次要在點擊時開始（之後授權記住）
+<ChptButton v-if="nfc.isSupported" icon="nfc" @click="nfc.start()">啟用 NFC 刷卡</ChptButton>
+
+// 製作設備標籤
+await nfc.write('EQ-IM-03')`
+const nfcApi = [
+  { name: 'onRead', type: '(result: NfcReadResult) => void', def: '—', desc: '讀到一張卡' },
+  { name: 'onError', type: "(kind: 'unsupported' | 'denied' | 'unavailable' | 'failed' | 'read', error) => void", def: '—', desc: '啟動或讀取失敗：不支援、沒有權限、NFC 關閉、其他、卡片讀取失敗' },
+  { name: 'dedupeMs', type: 'number', def: '1500', desc: '同一張卡在這段時間內重複感應只算一次；0 不過濾' },
+  { name: 'reader', type: 'NdefReaderLike', def: 'NDEFReader', desc: '替代瀏覽器的讀卡機（測試、模擬）' },
+  { name: 'isSupported', type: 'boolean', def: '—', desc: '能不能用 Web NFC' },
+  { name: 'status / scanning / error / last', type: 'Ref', def: '—', desc: "'idle' | 'scanning' | 'error'；正在等卡；錯誤種類；最近讀到的卡" },
+  { name: 'start() / stop()', type: '() => Promise<boolean> / () => void', def: '—', desc: '開始讀卡（第一次要在點擊時呼叫）/ 停止' },
+  { name: 'write(text, { lang, overwrite })', type: '() => Promise<boolean>', def: '—', desc: '寫入文字紀錄到下一張靠近的卡' },
+]
+const nfcHelpers = [
+  { name: 'NfcReadResult', type: '{ id, serialNumber, records, text, at }', def: '—', desc: 'id 為大寫十六進位卡號；text 為第一筆文字 / 網址紀錄' },
+  { name: 'normalizeNfcSerial(serial)', type: 'string', def: '—', desc: "'04:a2:3b' → '04A23B'" },
+  { name: 'nfcSerialToDecimal(serial, { reverse, bytes })', type: 'string', def: '—', desc: '轉十進位卡號；reverse 反轉位元組（little-endian），bytes 只取前幾個' },
+  { name: 'decodeNfcRecord(record) / toNfcResult(event)', type: 'NfcRecord / NfcReadResult', def: '—', desc: '解碼 NDEF 紀錄 / 整理讀取事件' },
+  { name: 'isNfcSupported()', type: 'boolean', def: '—', desc: '這個瀏覽器能不能用 Web NFC' },
+  { name: 'createSimulatedNfcReader()', type: '{ tap(uid, text?), fail(), scanning, written }', def: '—', desc: '模擬讀卡機' },
+]
+
 const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
 
 // 依識別證號碼查作業員；找不到回傳 null
