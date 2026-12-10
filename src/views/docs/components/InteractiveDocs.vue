@@ -247,6 +247,34 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptLotSplit ============ -->
+    <section id="chpt-lot-split" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLotSplit 拆批數量</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>一個棧板、一卷料、一張工單要拆成幾個子批：裝箱、部分移轉、分給不同產線。
+          依包裝量拆（餘數放最後、放第一批或每批平均），或平均分成幾批；每批數量都可以手動改。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>合計對不上時顯示「還差」或「超過」，一鍵把差額補到（或扣掉）最後一批</li>
+          <li>新增一批時帶入還沒分配的數量（有 <code>max-qty</code> 時不超過上限）</li>
+          <li>子批號依 <code>id-pattern</code> 自動編（<code>{parent}-{nn}</code>、<code>{parent}{a}</code>…），刪掉中間一批會重新編號</li>
+          <li>有小數的物料（kg、m）設 <code>decimals</code>，用整數計算，不會有 0.1 + 0.2 的誤差</li>
+          <li><code>allow-partial</code>：只拆一部分，剩下留在母批</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLotSplit } from '@/components/library'</code>
+        </p>
+        <LotSplitDemo />
+        <ChptCodeBlock class="mt-6" :code="lotSplitSample" />
+        <ApiTable of="ChptLotSplit" title="Props" :rows="lotSplitProps" />
+        <ApiTable of="ChptLotSplit" title="Events / 方法（ref）" :rows="lotSplitEvents" />
+        <ApiTable of="-" title="計算工具" :rows="lotSplitHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>元件只負責數量與子批號；送出前請用 <code>check.ok</code>（或 <code>change</code> 事件的
+          <code>ok</code>）擋住數量不對的情況，實際建立子批、列印標籤由後端處理。子批號是依順序算的暫時編號，正式批號若由後端產生，送出後以後端回傳為準。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1312,6 +1340,7 @@ import HoldButtonDemo from './_HoldButtonDemo.vue'
 import TallyCounterDemo from './_TallyCounterDemo.vue'
 import ReasonPickerDemo from './_ReasonPickerDemo.vue'
 import HelpRequestDemo from './_HelpRequestDemo.vue'
+import LotSplitDemo from './_LotSplitDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { ChptTabs, useToast, ChptButton, ChptSplitButton, ChptToolbar, ChptBulkActionBar, ChptTable, ChptAvatarGroup, ChptKbd, useHotkey, useHotkeyList, ChptProgress, ChptAlert, ChptAvatar, ChptTooltip, ChptCodeBlock, ChptTag, useChartSync, ChptSwitch, fishboneOutline, ChptSegmented } from '@/components/library'
@@ -1361,6 +1390,49 @@ const helpRequestEvents = [
 const helpRequestTypes = [
   { name: 'HelpCategory', type: '{ value, label, icon?, tone?, description?, disabled? }', def: '—', desc: "tone：'danger' | 'warning' | 'info' | 'accent' | 'success'" },
   { name: 'HelpCall', type: '{ id, category, status, createdAt, acknowledgedAt?, responder?, station? }', def: '—', desc: "status：'waiting' 等待中、'acknowledged' 已回應" },
+]
+const lotSplitSample = `<ChptLotSplit
+  v-model="lots"
+  :total="pallet.qty"
+  :parent-lot="pallet.lot"
+  unit="pcs"
+  :pack-size="300"
+  :max-qty="boxCapacity"
+  @change="valid = $event.ok"
+/>
+<ChptButton :disabled="!valid" @click="api.splitLot(pallet.lot, lots.map((l) => ({ lot: l.lotId, qty: l.qty })))">確認拆批</ChptButton>
+
+// 不用元件也可以直接算
+splitByPack(1250, 300) // [300, 300, 300, 300, 50]
+splitByPack(1250, 300, { mode: 'even' }) // [250, 250, 250, 250, 250]`
+const lotSplitProps = [
+  { name: 'v-model', type: 'LotSplitRow[]', def: '[]', desc: '子批：{ key, qty, lotId }（qty 空白時 null）' },
+  { name: 'total', type: 'number', def: '—', desc: '母批總量（必填）' },
+  { name: 'parentLot', type: 'string', def: "''", desc: '母批號' },
+  { name: 'idPattern', type: 'string', def: "'{parent}-{nn}'", desc: '子批號格式：{parent} 母批號、{n} / {nn} / {nnn} 序號、{a} 字母（A…Z、AA）' },
+  { name: 'unit', type: 'string', def: "''", desc: '單位' },
+  { name: 'decimals', type: 'number', def: '0', desc: '小數位數（kg、m 等）' },
+  { name: 'packSize', type: 'number | null', def: 'null', desc: '快速拆批的預設包裝量' },
+  { name: 'mode', type: "'remainder-last' | 'remainder-first' | 'even'", def: "'remainder-last'", desc: '依包裝量拆時餘數放哪裡；even 批數相同但每批平均' },
+  { name: 'maxQty', type: 'number | null', def: 'null', desc: '單批上限（箱子、料架容量）；超過時標示錯誤' },
+  { name: 'maxLots', type: 'number', def: '99', desc: '最多幾批' },
+  { name: 'allowPartial', type: 'boolean', def: 'false', desc: '合計可以小於總量（剩下留在母批）' },
+  { name: 'label', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '只顯示，不能改' },
+]
+const lotSplitEvents = [
+  { name: 'update:modelValue', type: '(rows: LotSplitRow[])', def: '—', desc: '子批改變（子批號已依順序重新編）' },
+  { name: 'change', type: '(value: LotSplitChange)', def: '—', desc: '同上，多帶檢查結果：sum、remaining、invalid、overMax、ok' },
+  { name: 'check', type: 'ComputedRef<LotSplitCheck>', def: '—', desc: '目前的檢查結果（ok 為 true 才送出）' },
+  { name: 'byPack(size?, mode?) / byCount(n?)', type: '=> boolean', def: '—', desc: '用程式拆批；數量不對或超過批數上限時 false' },
+  { name: 'addLot(qty?) / fillRemaining() / clear()', type: 'function', def: '—', desc: '新增一批；差額補到最後一批；清除' },
+]
+const lotSplitHelpers = [
+  { name: 'splitByPack(total, pack, { mode, decimals, maxLots })', type: '=> number[]', def: '—', desc: '依包裝量拆；超過 maxLots 或數量不正確時空陣列' },
+  { name: 'splitByCount(total, count, { decimals })', type: '=> number[]', def: '—', desc: '平均分成幾批（除不盡時前面幾批多一個最小單位）' },
+  { name: 'childLotId(parent, index, pattern?)', type: '=> string', def: '—', desc: '子批號（index 從 1 開始）' },
+  { name: 'checkLotSplit(total, qtys, { decimals, allowPartial, maxQty })', type: '=> LotSplitCheck', def: '—', desc: '{ sum, remaining, invalid, overMax, ok }' },
+  { name: 'roundQty(n, decimals)', type: '=> number', def: '—', desc: '依小數位數四捨五入' },
 ]
 const reasonPickerSample = `<ChptReasonPicker v-model="reason" :reasons="downtimeReasons" storage-key="downtime-reasons" hotkeys />
 

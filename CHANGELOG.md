@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptLotSplit 拆批數量 / splitByPack / checkLotSplit**：一批拆成幾個子批。依包裝量拆（餘數放最後 / 第一批 / 平均）或平均分幾批，
+  每批可手動改；合計對不上時標示並可一鍵補到最後一批，單批上限、只拆一部分、小數數量；子批號依格式自動編號。
 - **useVoiceCommand 語音指令 / parseSpokenNumber**：用說的操作工站（開始、暫停、完成十二件、下一個）。指令可有多種說法，忽略空白標點與全半形，
   長的說法優先；可抓說法後的數字（含中文數字）或文字；依序比對瀏覽器的候選結果，安靜後自動接著聽。附 `createSimulatedSpeechRecognition()` 模擬。
 - **useNfcReader 刷 NFC 卡 / nfcSerialToDecimal**：Android Chrome 的 Web NFC 讀卡。卡號整理成十六進位（可轉門禁常用的十進位）、NDEF 文字解碼，

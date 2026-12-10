@@ -1068,6 +1068,40 @@ export interface ChptLocale {
     outOfSpec: (verdict: string) => string
     ready: string
   }
+  /** 拆批數量（ChptLotSplit） */
+  lotSplit: {
+    region: string
+    parent: (lot: string) => string
+    total: (qty: string, unit: string) => string
+    packSize: string
+    modeLabel: string
+    modes: Record<'remainder-last' | 'remainder-first' | 'even', string>
+    byPack: string
+    count: string
+    byCount: string
+    allocated: string
+    notSplit: string
+    balanced: string
+    short: (qty: string, unit: string) => string
+    over: (qty: string, unit: string) => string
+    keep: (qty: string, unit: string) => string
+    listLabel: (n: number) => string
+    qtyLabel: (lot: string) => string
+    remove: (lot: string) => string
+    invalidQty: string
+    overMax: (qty: string, unit: string) => string
+    empty: string
+    add: string
+    fillLast: string
+    trimLast: string
+    clear: string
+    splitDone: (n: number) => string
+    cannotSplit: (max: number) => string
+    cannotFill: string
+    added: (lot: string) => string
+    removed: (lot: string) => string
+    cleared: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3617,6 +3651,39 @@ export const zhTW: ChptLocale = {
     removeLoad: '已記錄，請拿走物品',
     outOfSpec: (verdict) => `${verdict}，請調整`,
     ready: '已穩定，可以記錄',
+  },
+  lotSplit: {
+    region: '拆批',
+    parent: (lot) => `母批 ${lot}`,
+    total: (qty, unit) => `總量 ${qty} ${unit}`.trim(),
+    packSize: '包裝量',
+    modeLabel: '餘數放哪裡',
+    modes: { 'remainder-last': '餘數最後', 'remainder-first': '餘數最前', even: '平均' },
+    byPack: '依包裝量拆',
+    count: '批數',
+    byCount: '平均分',
+    allocated: '已分配',
+    notSplit: '還沒拆批',
+    balanced: '數量正確',
+    short: (qty, unit) => `還差 ${qty} ${unit}`.trim(),
+    over: (qty, unit) => `超過 ${qty} ${unit}`.trim(),
+    keep: (qty, unit) => `母批留 ${qty} ${unit}`.trim(),
+    listLabel: (n) => `子批，共 ${n} 批`,
+    qtyLabel: (lot) => `${lot} 數量`,
+    remove: (lot) => `刪除 ${lot}`,
+    invalidQty: '數量要大於 0',
+    overMax: (qty, unit) => `超過單批上限 ${qty} ${unit}`.trim(),
+    empty: '用上面的包裝量或批數拆批，或新增一批手動輸入',
+    add: '新增一批',
+    fillLast: '剩餘補到最後一批',
+    trimLast: '從最後一批扣掉多的',
+    clear: '清除',
+    splitDone: (n) => `已拆成 ${n} 批`,
+    cannotSplit: (max) => `無法拆批：數量不正確或超過 ${max} 批`,
+    cannotFill: '最後一批不夠扣，請手動調整',
+    added: (lot) => `已新增 ${lot}`,
+    removed: (lot) => `已刪除 ${lot}`,
+    cleared: '已清除子批',
   },
   badgeLogin: {
     region: '作業員登入',
