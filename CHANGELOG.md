@@ -58,6 +58,10 @@
 - **ChptAuthorize 主管授權**：放行 NG 品、跳過防錯、修改鎖定參數這類要第二人確認的操作。視窗開著時主管可直接刷識別證或輸入授權碼，
   可選原因（`reasons`）與說明（`note`），`verify` 交給後端驗證並回傳授權人；發起人不能授權自己（`requester`），連續失敗 `max-attempts` 次鎖定。
   `v-model` 或 ref 的 `request({ action })` 開啟（Promise 得到結果或 null），結果帶授權人、原因、說明、方式與時間。
+- **ChptLabelSheet 標籤排版列印 / paginateLabels**：料號標籤、箱貼、資產標籤用一般印表機印在整張標籤紙上。依規格（mm）排版，畫面等比例預覽，
+  列印時以實際尺寸、邊界 0 輸出；內容由插槽決定，`copies` 每筆印幾份。用過的標籤紙點第一頁的格子改起始格（`v-model:start-at`），
+  `offset-x` / `offset-y` 校正印表機偏移，`print-outline` 印格線對位，規格超出紙張時警告。內建 A4 3x8、2x7、3x11、2x4、4x10 與 Letter 3x10，
+  另匯出 `paginateLabels`、`validateLabelSheet`、`labelPosition`、`LABEL_SHEET_PRESETS`。
 - **ChptPhotoCapture 拍照存證 / compressImage**：巡檢異常、不良品、出貨裝箱「拍幾張照片附在單據上」。相機預覽加快門（預設後鏡頭，可切換），
   拍下或從相簿選的照片先縮小壓縮（預設最長邊 1600、JPEG 0.85），右下角印上拍攝時間與 `stamp-text`；`max` 張數上限，到上限自動關閉相機；
   縮圖可放大、刪除。`v-model` 為 PhotoItem[]（blob、url、檔名、尺寸、時間），上傳用 blob、完成後 `releasePhotos` 釋放網址。

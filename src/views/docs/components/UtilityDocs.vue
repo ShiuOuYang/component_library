@@ -411,6 +411,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-label-sheet" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelSheet 標籤排版列印</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>料號標籤、箱貼、資產標籤、樣品標籤，用一般印表機印在整張標籤紙上（A4 3 x 8、2 x 7…），不必另外買標籤機。
+          依標籤紙規格（mm）排版，畫面上等比例縮小預覽，列印時以實際尺寸輸出；每張標籤的內容由插槽決定（可放條碼、QR Code）。
+          用過一部分的標籤紙，點第一頁的格子改從那一格開始印；印表機有偏移時用 <code>offset-x</code> / <code>offset-y</code> 校正。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLabelSheet, LABEL_SHEET_PRESETS } from '@/components/library'</code>
+        </p>
+        <LabelSheetDemo />
+        <ChptCodeBlock class="mt-6" :code="labelSheetSample" />
+        <ApiTable of="ChptLabelSheet" title="Props" :rows="labelSheetProps" />
+        <ApiTable of="ChptLabelSheet" title="Events / Slots" :rows="labelSheetEvents" />
+        <ApiTable of="ChptLabelSheet" title="方法（ref）" :rows="labelSheetMethods" />
+        <ApiTable of="-" title="LabelSheetLayout（單位 mm）" :rows="labelLayoutRows" />
+        <ApiTable of="-" title="內建規格與工具函式" :rows="labelHelperRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>列印對話框的「縮放」要選 100%（實際大小）、邊界選「無」，否則標籤會整體偏移或縮小。
+          第一次用新的標籤紙時，先開「印出格線」印在白紙上，疊在標籤紙上對光檢查，再用偏移校正。內容的字級請用 mm（例如 <code>text-[2.6mm]</code>），預覽與紙上的比例才會一致。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptSpace ============ -->
     <section id="chpt-space" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -454,8 +477,54 @@ import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
+import LabelSheetDemo from './_LabelSheetDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
+
+const labelSheetSample = `<ChptLabelSheet v-model:start-at="startAt" :items="parts" layout="a4-3x8" :copies="2" title="料號標籤">
+  <template #default="{ item }">
+    <div class="text-[2.6mm] font-semibold">{{ item.name }}</div>
+    <ChptBarcode :value="item.pn" :module-width="1" :height="28" />
+  </template>
+</ChptLabelSheet>
+
+<!-- 自訂規格（mm） -->
+<ChptLabelSheet :items="assets" :layout="{ pageWidth: 210, pageHeight: 297, columns: 4, rows: 12,
+  labelWidth: 45.7, labelHeight: 21.2, marginTop: 21.6, marginLeft: 9.7, gapX: 2.5, gapY: 0 }" />`
+const labelSheetProps = [
+  { name: 'items', type: 'unknown[]', def: '[]', desc: '要印的資料，每筆一張（乘上 copies）' },
+  { name: 'layout', type: "LabelSheetLayout | 'a4-3x8' | 'a4-2x7' | 'a4-3x11' | 'a4-2x4' | 'a4-4x10' | 'letter-3x10'", def: "'a4-3x8'", desc: '標籤紙規格：內建名稱或自訂 mm 數值' },
+  { name: 'v-model:startAt', type: 'number', def: '1', desc: '第一頁從第幾格開始（1 起），用過的標籤紙前面留空' },
+  { name: 'copies', type: 'number', def: '1', desc: '每筆印幾份（相鄰排列）' },
+  { name: 'pickStart', type: 'boolean', def: 'true', desc: '點第一頁的格子設定起始格' },
+  { name: 'outline / printOutline', type: 'boolean', def: 'true / false', desc: '畫面上顯示格線 / 列印時也印格線（對位測試）' },
+  { name: 'offsetX / offsetY', type: 'number', def: '0', desc: '印表機偏移校正（mm，正值往右 / 往下）' },
+  { name: 'padding', type: 'number', def: '2', desc: '標籤內距（mm）' },
+  { name: 'toolbar', type: 'boolean', def: 'true', desc: '上方的摘要與列印鈕' },
+  { name: 'title', type: 'string', def: "''", desc: '列印時的文件標題（另存 PDF 的檔名）' },
+  { name: 'label', type: 'string', def: "'標籤排版'", desc: '區塊名稱（報讀用）' },
+]
+const labelSheetEvents = [
+  { name: 'print', type: '() => void', def: '—', desc: '開始列印（對話框打開前）' },
+  { name: '#default', type: 'slot { item, index, copy }', def: '—', desc: '一張標籤的內容' },
+]
+const labelSheetMethods = [
+  { name: 'print()', type: '() => Promise<boolean>', def: '—', desc: '以紙張實際尺寸、邊界 0 列印；false 代表沒有印' },
+  { name: 'pages', type: 'LabelSheetPage[]', def: '—', desc: '排好的每一頁（每格的位置、資料、是否跳過）' },
+]
+const labelLayoutRows = [
+  { name: 'pageWidth / pageHeight', type: 'number', def: '—', desc: '紙張寬 / 高' },
+  { name: 'columns / rows', type: 'number', def: '—', desc: '每列幾張 / 幾列' },
+  { name: 'labelWidth / labelHeight', type: 'number', def: '—', desc: '單張標籤寬 / 高' },
+  { name: 'marginTop / marginLeft', type: 'number', def: '—', desc: '第一張標籤左上角離紙張邊緣' },
+  { name: 'gapX / gapY', type: 'number', def: '—', desc: '標籤之間的橫向 / 直向間距' },
+]
+const labelHelperRows = [
+  { name: 'LABEL_SHEET_PRESETS', type: 'Record<LabelSheetPreset, LabelSheetLayout>', def: '—', desc: '內建規格：A4 3x8、2x7、3x11、2x4、4x10，Letter 3x10' },
+  { name: 'paginateLabels(items, layout, { startAt, copies })', type: 'LabelSheetPage[]', def: '—', desc: '排版計算（startAt 0 起）；可用來產生 PDF 或標籤機資料' },
+  { name: 'validateLabelSheet(layout)', type: "('invalid' | 'overflowX' | 'overflowY')[]", def: '—', desc: '檢查規格是否合理、有沒有超出紙張' },
+  { name: 'labelPosition(layout, slot) / labelSheetCapacity(layout)', type: '{ row, column, x, y } / number', def: '—', desc: '第幾格的位置（mm）/ 一張幾格' },
+]
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptAppShell = lazyDemo(() => import('@/components/library/ui/ChptAppShell.vue'))

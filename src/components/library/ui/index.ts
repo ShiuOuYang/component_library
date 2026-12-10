@@ -194,6 +194,7 @@ export type { AuthorizeReason, AuthorizeContext, AuthorizeResult, AuthorizeError
 export { default as ChptScanSequence } from './ChptScanSequence.vue'
 export { default as ChptPhotoCapture } from './ChptPhotoCapture.vue'
 export type { PhotoCaptureError } from './ChptPhotoCapture.vue'
+export { default as ChptLabelSheet } from './ChptLabelSheet.vue'
 export { default as ChptCheckCard } from './ChptCheckCard.vue'
 export type { CheckCardOption, CheckCardValue } from './ChptCheckCard.vue'
 export { default as ChptStatistic } from './ChptStatistic.vue'
