@@ -55,6 +55,9 @@
 
 ### 新增
 
+- **ChptReasonPicker 原因代碼選擇 / filterReasons**：停機、不良、報廢、延遲原因用大按鈕點選，存統一的代碼。依 `category` 分頁籤，
+  原因多時有搜尋（代碼、名稱、關鍵字，全形半形視同），最近選過的排在「常用」（`storage-key` 記在這台電腦）；`multiple` 複選、
+  `hotkeys` 數字鍵 1 ~ 9 直接選；`tone` 色條、圖示與勾選標記輔助辨識，停用的代碼仍顯示但不能選。
 - **ChptLabelSheet 標籤排版列印 / paginateLabels**：料號標籤、箱貼、資產標籤用一般印表機印在整張標籤紙上。依規格（mm）排版，畫面等比例預覽，
   列印時以實際尺寸、邊界 0 輸出；內容由插槽決定，`copies` 每筆印幾份。用過的標籤紙點第一頁的格子改起始格（`v-model:start-at`），
   `offset-x` / `offset-y` 校正印表機偏移，`print-outline` 印格線對位，規格超出紙張時警告。內建 A4 3x8、2x7、3x11、2x4、4x10 與 Letter 3x10，

@@ -953,6 +953,18 @@ export interface ChptLocale {
     done: (label: string) => string
   }
   /** 刷卡登入（ChptBadgeLogin） */
+  reasonPicker: {
+    region: string
+    categories: string
+    all: string
+    search: string
+    searchPlaceholder: string
+    recent: string
+    empty: string
+    noMatch: (query: string) => string
+    selected: (label: string) => string
+    deselected: (label: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3363,6 +3375,18 @@ export const zhTW: ChptLocale = {
     order: (code, expected) => `順序錯誤：${code}，現在應掃 ${expected}`,
     duplicate: (code) => `重複掃描：${code}`,
     done: (label) => `${label} 已經掃完了`,
+  },
+  reasonPicker: {
+    region: '原因',
+    categories: '分類',
+    all: '全部',
+    search: '搜尋原因',
+    searchPlaceholder: '代碼、名稱或關鍵字',
+    recent: '常用',
+    empty: '沒有原因可以選',
+    noMatch: (query) => `找不到「${query}」`,
+    selected: (label) => `已選 ${label}`,
+    deselected: (label) => `取消 ${label}`,
   },
   badgeLogin: {
     region: '作業員登入',

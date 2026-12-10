@@ -922,6 +922,18 @@ export const enUS: ChptLocale = {
     duplicate: (code) => `Already scanned: ${code}`,
     done: (label) => `${label} is already complete`,
   },
+  reasonPicker: {
+    region: 'Reasons',
+    categories: 'Categories',
+    all: 'All',
+    search: 'Search reasons',
+    searchPlaceholder: 'Code, name or keyword',
+    recent: 'Recent',
+    empty: 'No reasons to choose from',
+    noMatch: (query) => `No match for "${query}"`,
+    selected: (label) => `${label} selected`,
+    deselected: (label) => `${label} cleared`,
+  },
   badgeLogin: {
     region: 'Operator sign-in',
     prompt: 'Scan your badge',
