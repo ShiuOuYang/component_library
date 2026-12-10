@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptCountingScale,
   ChptFloorLife,
   ChptStockCount,
   ChptLotSplit,
@@ -301,6 +302,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { countPieces, unitWeightFromSample, sampleQuality, enhanceUnitWeight } from './shared/countingScale'
+export type { PieceCount, SampleQuality } from './shared/countingScale'
 export { MSL_FLOOR_LIFE, exposure, floorLifeState, canFloorLifeAction, applyFloorLifeAction } from './shared/floorLife'
 export type { FloorLifeAction, FloorLifeEvent, FloorLifeItem, FloorLifeState, FloorLifeStatus } from './shared/floorLife'
 export { stockVariance, summarizeStockCount, findStockItem } from './shared/stockCount'
@@ -405,6 +408,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  CountingRecord,
   LotSplitRow,
   LotSplitChange,
   WeighRecord,
