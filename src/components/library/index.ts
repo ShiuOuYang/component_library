@@ -50,6 +50,7 @@ export {
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptWeighStation,
+  ChptSerialCollector,
   ChptHelpRequest,
   ChptKioskMode,
   ChptOrderProgress,
@@ -277,6 +278,8 @@ export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { isStableSeries, pushWeightSample, roundWeight, netWeight } from './shared/weigh'
 export type { WeightSample, StableOptions } from './shared/weigh'
+export { normalizeSerial, checkSerial, findDuplicateSerials, serialsToCsv, serialsToText } from './shared/serials'
+export type { SerialRejectReason, SerialCheck, CheckSerialOptions, NormalizeSerialOptions, SerialsCsvOptions } from './shared/serials'
 export { orderProgress, productionRate, estimateFinish, orderStatus, pushRateSample } from './shared/productionRate'
 export type { RateSample, OrderStatus, OrderProgressInput, OrderProgressSummary } from './shared/productionRate'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'

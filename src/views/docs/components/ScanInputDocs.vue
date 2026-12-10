@@ -190,6 +190,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-serial-collector" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSerialCollector 序號收集</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>裝箱、出貨、維修入庫時逐一掃描每台產品的序號，存成清單（箱號 ↔ 序號）。
+          和防錯掃描序列不同，這裡不比對料號，而是收集「一批不重複的號碼」：
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>檢查格式（<code>pattern</code>）、這一批重複、自訂規則（<code>validate</code>），以及後端查詢是否已用過（<code>exists</code>，可非同步，例如已裝在別箱）</li>
+          <li>重複時標出原本那一筆並捲過去；錯誤時大字提示、assertive 報讀、播放錯誤音</li>
+          <li><code>target</code> 數量到了就不再收，送出 <code>complete</code></li>
+          <li>每筆可刪除；複製（每行一個）、匯出 CSV（Excel 打開不會吃掉 0 開頭、不會變科學記號）、清空（要按兩下）</li>
+          <li>掃描槍整頁都收得到（<code>listen</code>），也可以手動輸入；預設轉大寫、去掉掃描槍多送的控制字元</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSerialCollector, checkSerial, serialsToCsv } from '@/components/library'</code>
+        </p>
+        <SerialCollectorDemo />
+        <ChptCodeBlock class="mt-6" :code="serialSample" />
+        <ApiTable of="ChptSerialCollector" title="Props" :rows="serialProps" />
+        <ApiTable of="ChptSerialCollector" title="Events / 方法（ref）" :rows="serialEvents" />
+        <ApiTable of="-" title="工具函式" :rows="serialHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>這一批內的重複由元件檢查；跨批（別箱、別張單據）要用 <code>exists</code> 問後端，
+          而且存檔時後端仍要再檢查一次（兩台平板可能同時掃到同一台）。同一頁有其他監聽掃描的元件時，用 <code>pattern</code> 分開或把其中一個設 <code>:listen="false"</code>。</p>
+      </DocLazy>
+    </section>
+
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
@@ -250,6 +277,7 @@ import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
+import SerialCollectorDemo from './_SerialCollectorDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
@@ -387,6 +415,53 @@ const cameraLog = ref([])
 function onCameraScan(code) {
   cameraLog.value = [code, ...cameraLog.value].slice(0, 8)
 }
+// ---- ChptSerialCollector ----
+const serialSample = `<ChptSerialCollector
+  v-model="carton.serials"
+  :label="\`外箱 \${carton.no}\`"
+  :target="carton.qty"
+  :pattern="/^SN\\d{8}$/"
+  :exists="(sn) => api.get(\`/serials/\${sn}/used\`).then((r) => r.used)"
+  :filename="carton.no"
+  :export-extra="{ 箱號: carton.no }"
+  @complete="saveCarton"
+/>`
+const serialProps = [
+  { name: 'v-model', type: 'string[]', def: '[]', desc: '已收集的序號（依掃描順序）' },
+  { name: 'target', type: 'number | null', def: 'null', desc: '目標數量；到了就不再收並送出 complete' },
+  { name: 'pattern', type: 'RegExp | null', def: 'null', desc: '格式（整串要符合，轉大寫後比對）' },
+  { name: 'validate', type: '(code, list) => true | string', def: 'null', desc: '自訂規則；回傳字串為錯誤訊息' },
+  { name: 'exists', type: '(code) => boolean | Promise<boolean>', def: 'null', desc: '後端檢查是否已用過（例如已裝在別箱），true 表示已存在' },
+  { name: 'uppercase', type: 'boolean', def: 'true', desc: '轉大寫' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'removable', type: 'boolean', def: 'true', desc: '每筆可刪除' },
+  { name: 'toolbar', type: 'boolean', def: 'true', desc: '顯示複製、匯出 CSV、清空' },
+  { name: 'newestFirst', type: 'boolean', def: 'true', desc: '最新的排在最前面' },
+  { name: 'filename', type: 'string', def: "'serials'", desc: '匯出檔名（不含副檔名）' },
+  { name: 'exportExtra', type: 'Record<string, string>', def: '—', desc: '匯出時每列多加的欄位（例如箱號、工單）' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'label / placeholder', type: 'string', def: "''", desc: '標題 / 輸入框提示' },
+  { name: 'itemWidth', type: 'number', def: '200', desc: '每筆最小寬度（px）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const serialEvents = [
+  { name: 'add', type: '(code: string)', def: '—', desc: '加入一筆' },
+  { name: 'remove', type: '(code: string, index: number)', def: '—', desc: '刪除一筆' },
+  { name: 'reject', type: "(code, reason: 'empty' | 'pattern' | 'duplicate' | 'invalid' | 'exists' | 'full', message?)", def: '—', desc: '被擋下' },
+  { name: 'complete', type: '(list: string[])', def: '—', desc: '達到目標數量' },
+  { name: 'clear', type: '()', def: '—', desc: '清空' },
+  { name: 'add(code)', type: '(code: string) => Promise<boolean>', def: '—', desc: '用程式加入（RFID、相機掃碼、測試）；回傳是否成功' },
+  { name: 'remove(index) / clear() / focus()', type: '() => void', def: '—', desc: '刪除 / 清空 / 聚焦手動輸入' },
+]
+const serialHelpers = [
+  { name: 'normalizeSerial(code, { uppercase })', type: 'string', def: '—', desc: '去掉前後空白與控制字元，預設轉大寫' },
+  { name: 'checkSerial(code, list, { pattern, validate })', type: '{ ok, reason?, message?, index? }', def: '—', desc: '格式、重複、自訂規則；重複時 index 為已存在的位置' },
+  { name: 'findDuplicateSerials(list)', type: 'string[]', def: '—', desc: '清單中重複的序號（匯入檢查用）' },
+  { name: 'serialsToCsv(list, { header, extra, excelText })', type: 'string', def: '—', desc: 'CSV（含 BOM）；excelText 預設 true，用 ="…" 包住避免 Excel 改掉號碼' },
+  { name: 'serialsToText(list)', type: 'string', def: '—', desc: '每行一個' },
+]
+
 const cameraSample = `<ChptCameraScanner v-model:active="open" @scan="({ text, format }) => receive(text)" />
 
 <!-- 只掃一次就關（例如掃儲位後跳到下一步） -->

@@ -57,6 +57,8 @@
 
 - **ChptWeighStation 秤重站 / isStableSeries**：電子秤讀值大字顯示，穩定判斷（秤的 ST / US 或讀值變動）、軟體扣重、歸零事件，
   依規格判定過輕 / 合格 / 過重；穩定時記錄（可自動，拿走物品後才記下一筆），紀錄含淨重、毛重、扣重與判定。
+- **ChptSerialCollector 序號收集 / checkSerial / serialsToCsv**：裝箱、出貨時逐一掃描序號。檢查格式、這一批重複、自訂規則與後端是否已用過（`exists`，可非同步），
+  重複時標出原本那一筆；`target` 數量到了送出 `complete`。每筆可刪除，可複製、匯出 CSV（Excel 不會吃掉 0 開頭）、清空。
 - **ChptHelpRequest 呼叫支援**：工站端的維修 / 品質 / 物料 / 班長呼叫大按鈕。呼叫後顯示等待時間，超過 `escalate-after`（可多級）變紅並送出 `escalate`；
   後端把狀態改成已回應時顯示誰正在前往，作業員按「已處理完成」結束，事件帶回應與全程時間。`confirm` 可要求按兩下才送出。
 - **ChptKioskMode / useKioskMode 現場平板模式**：全螢幕、螢幕常亮，擋掉上一頁、長按 / 右鍵選單、縮放、重新整理與長按選取文字；

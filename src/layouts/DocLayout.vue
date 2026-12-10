@@ -416,6 +416,7 @@ const navSections = [
           { label: 'GS1 條碼解析', code: 'parseGs1', id: 'parse-gs1' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '防錯掃描序列', code: 'ChptScanSequence', id: 'chpt-scan-sequence' },
+          { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },
           { label: '相機掃碼', id: 'camera' },
           { label: '常見問題', id: 'tips' },
           { label: 'API', id: 'api' },
