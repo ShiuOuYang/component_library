@@ -998,6 +998,23 @@ export interface ChptLocale {
     expectedNow: string
     completeAnnounce: (title: string, good: string) => string
   }
+  /** 呼叫支援（ChptHelpRequest） */
+  helpRequest: {
+    region: string
+    confirm: string
+    waiting: string
+    acknowledged: string
+    responder: (name: string) => string
+    elapsed: (time: string) => string
+    escalated: (level: number) => string
+    cancel: string
+    resolve: string
+    called: (label: string) => string
+    ackAnnounce: (label: string, name: string) => string
+    escalateAnnounce: (label: string, minutes: number) => string
+    cancelled: (label: string) => string
+    resolved: (label: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3473,6 +3490,22 @@ export const zhTW: ChptLocale = {
     overdue: (duration) => `已逾期 ${duration}`,
     expectedNow: '依計畫速率，現在應該做到的位置',
     completeAnnounce: (title, good) => `${title ? `${title} ` : ''}已完成，良品 ${good}`,
+  },
+  helpRequest: {
+    region: '呼叫支援',
+    confirm: '再按一次送出呼叫',
+    waiting: '等待回應',
+    acknowledged: '已回應，人員前往中',
+    responder: (name) => `${name} 前往中`,
+    elapsed: (time) => `已過 ${time}`,
+    escalated: (level) => `等太久，已通知上一級（第 ${level} 級）`,
+    cancel: '取消呼叫',
+    resolve: '已處理完成',
+    called: (label) => `已呼叫${label}，等待回應`,
+    ackAnnounce: (label, name) => `${label}已回應${name ? `，${name} 前往中` : ''}`,
+    escalateAnnounce: (label, minutes) => `${label}已等待超過 ${minutes} 分鐘`,
+    cancelled: (label) => `已取消${label}呼叫`,
+    resolved: (label) => `${label}呼叫已結束`,
   },
   badgeLogin: {
     region: '作業員登入',
