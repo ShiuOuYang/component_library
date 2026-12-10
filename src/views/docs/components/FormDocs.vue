@@ -1009,6 +1009,30 @@
           網址只接受 http(s)、站內路徑與 <code>blob:</code>，<code>javascript:</code> 這類網址不會變成連結；沒有 <code>url</code> 的檔案不顯示預覽與下載。</p>
       </DocLazy>
     </section>
+
+    <section id="chpt-photo-capture" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPhotoCapture 拍照存證</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>巡檢異常、不良品、出貨裝箱、設備故障「拍幾張照片附在單據上」。平板 / 手機直接開後鏡頭拍，
+          拍下的照片先縮小壓縮（預設最長邊 1600、JPEG 0.85，一張約 300 KB），右下角印上拍攝時間（可加工單號），上傳快也不怕事後被調包。
+          沒有相機、或權限被拒時，仍可從相簿 / 檔案選。到張數上限自動關閉相機；縮圖點開放大、可刪除。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPhotoCapture, releasePhotos } from '@/components/library'</code>
+        </p>
+        <PhotoCaptureDemo />
+        <ChptCodeBlock class="mt-6" :code="photoCaptureSample" />
+        <ApiTable of="ChptPhotoCapture" title="Props" :rows="photoCaptureProps" />
+        <ApiTable of="ChptPhotoCapture" title="Events" :rows="photoCaptureEvents" />
+        <ApiTable of="ChptPhotoCapture" title="方法（ref）" :rows="photoCaptureMethods" />
+        <ApiTable of="-" title="PhotoItem" :rows="photoItemRows" />
+        <ApiTable of="-" title="工具函式" :rows="photoHelperRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>相機只能在 HTTPS（或 localhost）的網頁使用；分頁切到背景、元件卸載時會關閉相機。
+          照片的 <code>url</code> 是 blob 網址，元件刪除照片時會釋放；整批上傳完、不再顯示時請呼叫 <code>releasePhotos(items)</code>。
+          從相簿選的照片依 EXIF 轉正，拍攝時間取檔案的修改時間。</p>
+      </DocLazy>
+    </section>
   </div>
 </template>
 
@@ -1020,6 +1044,7 @@ import { computed, defineAsyncComponent, h, reactive, ref, useTemplateRef } from
 import { ChptForm, ChptFormItem, evaluateQuery, useToast, ChptInput, ChptSelect, ChptInputNumber, ChptRadio, ChptDatePicker, ChptTextarea, ChptUpload, MASK_PRESETS, validIPv4, parseMentions, ChptSwitch, ChptButton, ChptSegmented, ChptCodeBlock } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import DropOverlayDemo from './_DropOverlayDemo.vue'
+import PhotoCaptureDemo from './_PhotoCaptureDemo.vue'
 import { toKeyValueObject } from '@/components/library'
 import { useUnsavedChanges, ChptConfirmHost } from '@/components/library'
 
@@ -2536,6 +2561,54 @@ const fileListProps = [
   { name: 'label / emptyText', type: 'string', def: "'附件' / '沒有附件'", desc: '清單名稱 / 沒有檔案時的文字' },
   { name: 'remove / preview / download', type: 'event (item, index)', def: '—', desc: '確認刪除後 / 按預覽 / 按下載' },
   { name: '#actions', type: 'slot { item, index }', def: '—', desc: '每個檔案額外的操作按鈕（放在預覽之前）' },
+]
+const photoCaptureSample = `<ChptPhotoCapture v-model="photos" :max="6" stamp-text="NCR-2612-007" />
+
+// 送出時用 blob 上傳，完成後釋放網址
+const form = new FormData()
+photos.value.forEach((p) => form.append('files', p.blob, p.name))
+await api.post('/ncr/2612-007/photos', form)
+releasePhotos(photos.value)
+photos.value = []`
+const photoCaptureProps = [
+  { name: 'v-model', type: 'PhotoItem[]', def: '[]', desc: '照片（已壓縮）' },
+  { name: 'v-model:active', type: 'boolean', def: 'false', desc: '開啟相機；畫面上的開啟 / 關閉鈕會同步更新' },
+  { name: 'max', type: 'number', def: '6', desc: '張數上限，0 不限；到上限自動關閉相機' },
+  { name: 'facingMode', type: "'environment' | 'user'", def: "'environment'", desc: '優先用後鏡頭 / 前鏡頭；有多顆鏡頭時畫面右上角可切換' },
+  { name: 'maxSize', type: 'number', def: '1600', desc: '最長邊（px），超過才縮小；0 不縮' },
+  { name: 'quality', type: 'number', def: '0.85', desc: '壓縮品質 0 ~ 1' },
+  { name: 'type', type: "'image/jpeg' | 'image/webp' | 'image/png'", def: "'image/jpeg'", desc: '輸出格式' },
+  { name: 'stamp', type: 'boolean', def: 'true', desc: '右下角印上拍攝時間' },
+  { name: 'stampText', type: 'string', def: "''", desc: '接在時間後面的文字（工單號、站別）' },
+  { name: 'namePrefix', type: 'string', def: "'photo'", desc: '檔名開頭：photo-20261210-143005-1.jpg' },
+  { name: 'fileInput', type: 'boolean', def: 'true', desc: '可以從相簿 / 檔案選擇' },
+  { name: 'aspectRatio', type: 'string', def: "'4 / 3'", desc: '相機畫面比例' },
+  { name: 'label', type: 'string', def: "'拍照'", desc: '區塊名稱（報讀用）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用：不能拍照、選檔或刪除，相機會關閉' },
+]
+const photoCaptureEvents = [
+  { name: 'capture', type: '(item: PhotoItem)', def: '—', desc: '拍下或選取了一張（已壓縮）' },
+  { name: 'remove', type: '(item: PhotoItem)', def: '—', desc: '從清單刪除一張（元件已釋放它的網址）' },
+  { name: 'error', type: "(kind: 'denied' | 'notFound' | 'inUse' | 'insecure' | 'unsupported' | 'unknown' | 'decode')", def: '—', desc: '相機開不起來 / 圖片解不開' },
+]
+const photoCaptureMethods = [
+  { name: 'start() / stop()', type: '() => void', def: '—', desc: '開啟 / 關閉相機' },
+  { name: 'capture()', type: '() => Promise<PhotoItem | null>', def: '—', desc: '拍一張（相機開著時）' },
+  { name: 'addFiles(files)', type: '(files: File[]) => Promise<PhotoItem[]>', def: '—', desc: '加入圖片檔（同樣壓縮、加浮水印）' },
+  { name: 'clear()', type: '() => void', def: '—', desc: '清空並釋放元件產生的網址' },
+]
+const photoItemRows = [
+  { name: 'id / name', type: 'string', def: '—', desc: '唯一識別 / 檔名' },
+  { name: 'blob / url', type: 'Blob / string', def: '—', desc: '壓縮後的圖片 / 顯示用的 blob 網址' },
+  { name: 'width / height / size', type: 'number', def: '—', desc: '尺寸（px）/ 位元組' },
+  { name: 'takenAt', type: 'Date', def: '—', desc: '拍攝時間（選檔時為檔案修改時間）' },
+  { name: 'source', type: "'camera' | 'file'", def: '—', desc: '相機拍攝 / 檔案選取' },
+]
+const photoHelperRows = [
+  { name: 'compressImage(file, options)', type: 'Promise<{ blob, width, height }>', def: '—', desc: '圖片檔縮放、壓縮、加浮水印（依 EXIF 轉正）' },
+  { name: 'fitWithin(w, h, maxSize)', type: '{ width, height }', def: '—', desc: '等比例縮到最長邊不超過 maxSize（不放大）' },
+  { name: 'photoStampText(date, extra?)', type: 'string', def: '—', desc: '浮水印文字：2026-12-10 14:30:05  NCR-2612-007' },
+  { name: 'releasePhotos(items)', type: 'void', def: '—', desc: '釋放照片的 blob 網址' },
 ]
 const fileListItemRows = [
   { name: 'name', type: 'string', def: '—', desc: '檔名（含副檔名，決定類型與圖示）' },

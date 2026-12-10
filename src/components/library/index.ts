@@ -45,6 +45,7 @@ export {
   ChptHoldButton,
   ChptTallyCounter,
   ChptScanSequence,
+  ChptPhotoCapture,
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptCheckCard,
@@ -259,6 +260,8 @@ export { useScanListener, normalizeScan } from './shared/useScanListener'
 export type { UseScanListenerOptions, UseScanListenerReturn, ScanListenerResult } from './shared/useScanListener'
 export { applyScan, matchScanItem, nextScanItem, isScanItemDone, scannedCount, scanSequenceProgress } from './shared/scanSequence'
 export type { ScanSequenceItem, ScanSequenceRecord, ScanSequenceResult, ScanSequenceOptions, ScanSequenceRejectReason } from './shared/scanSequence'
+export { fitWithin, photoStampText, photoFileName, compressImage, renderPhoto, releasePhotos } from './shared/photoCapture'
+export type { PhotoItem, CompressOptions } from './shared/photoCapture'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'
 export type { Gs1Result, Gs1Element, Gs1Error, Gs1ErrorCode, Gs1Format, Gs1AiDefinition, ParseGs1Options } from './shared/gs1'
 export { classifyKeystrokes, DEFAULT_SCAN_TIMING } from './shared/scanDetector'
@@ -354,6 +357,7 @@ export type {
   DropOverlayRejected,
   StopwatchStatus,
   VerdictValue,
+  PhotoCaptureError,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {
