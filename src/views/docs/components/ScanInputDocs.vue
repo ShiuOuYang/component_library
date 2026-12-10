@@ -269,6 +269,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-fifo-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFifoCheck 先進先出檢查</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>發料、上料、出貨時掃描批號，確認拿的是該先用的那一批：舊料不會一直被壓在後面放到過期。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>rule="fifo"</code> 依入庫日期，<code>"fefo"</code> 依有效期限（先到期先出，化學品、食品、膠材常用）</li>
+          <li>上方顯示建議先用的批與儲位，下方列出可用批的順序</li>
+          <li>掃到較新的批：警示並列出應先用的批；<code>allow-override</code> 時填原因可強制使用（送出 <code>override</code> 留下紀錄）</li>
+          <li><code>tolerance-days</code>：和最早那批相差幾天內算同一梯（同一週入庫的可以混用）</li>
+          <li>過期、品質凍結（<code>hold</code>）、沒有數量、不在清單的批直接擋下</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFifoCheck } from '@/components/library'</code>
+        </p>
+        <FifoCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="fifoSample" />
+        <ApiTable of="ChptFifoCheck" title="Props" :rows="fifoProps" />
+        <ApiTable of="ChptFifoCheck" title="Events / 方法（ref）" :rows="fifoEvents" />
+        <ApiTable of="-" title="FifoLot / 工具函式" :rows="fifoHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong><code>lots</code> 是同一個料號的庫存批（掃描料號後向後端查）。
+          發料後記得更新數量，用完的批才會從順序中消失；強制使用的原因請存到後端，稽核時查得到。過期判斷用使用者電腦的時間。</p>
+      </DocLazy>
+    </section>
+
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
@@ -331,6 +357,7 @@ import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
+import FifoCheckDemo from './_FifoCheckDemo.vue'
 import StockCountDemo from './_StockCountDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
@@ -455,6 +482,42 @@ const stockCountHelpers = [
   { name: 'stockVariance(system, counted, tolerance?)', type: '=> { status, diff, percent }', def: '—', desc: "status：'pending' | 'match' | 'within' | 'over' | 'short'" },
   { name: 'summarizeStockCount(items, counts, tolerance?)', type: '=> StockCountSummary', def: '—', desc: '各狀態項數與已盤、異常項數' },
   { name: 'findStockItem(items, code)', type: '=> StockItem | undefined', def: '—', desc: '依料號或 barcodes 找（不分大小寫）' },
+]
+const fifoSample = `<ChptFifoCheck
+  :lots="lots"
+  rule="fefo"
+  :tolerance-days="7"
+  :override-reasons="['舊批在別的倉庫', '客戶指定批號']"
+  @accept="(lot) => api.issue(order.no, lot.lotId, qty)"
+  @override="(lot, reason, r) => api.issue(order.no, lot.lotId, qty, { fifoOverride: reason, skipped: r.older.map((l) => l.lotId) })"
+/>
+
+// 掃描料號後取得這個料號的庫存批
+const lots = await api.lots(partNo) // [{ lotId, date, expiry?, qty, location?, unit?, hold? }]`
+const fifoProps = [
+  { name: 'lots', type: 'FifoLot[]', def: '—', desc: '同一料號的庫存批（必填）' },
+  { name: 'rule', type: "'fifo' | 'fefo'", def: "'fifo'", desc: '依入庫日期或依有效期限（沒有期限的排最後）' },
+  { name: 'toleranceDays', type: 'number', def: '0', desc: '和應先用的批相差幾天內不算跳批' },
+  { name: 'allowOverride', type: 'boolean', def: 'true', desc: '跳批時可以填原因強制使用' },
+  { name: 'overrideReasons', type: 'string[]', def: '[]', desc: '強制使用原因的選項；空陣列為自由輸入' },
+  { name: 'showQueue / maxQueue', type: 'boolean / number', def: 'true / 5', desc: '顯示可用批順序；最多幾批' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const fifoEvents = [
+  { name: 'accept', type: '(lot: FifoLot, result: FifoResult)', def: '—', desc: '這一批可以用' },
+  { name: 'skip', type: '(lot: FifoLot, result: FifoResult)', def: '—', desc: '掃到較新的批；result.older 為應先用的批' },
+  { name: 'override', type: '(lot: FifoLot, reason: string, result: FifoResult)', def: '—', desc: '填原因強制使用' },
+  { name: 'reject', type: '(code: string, result: FifoResult)', def: '—', desc: "過期、凍結、沒有數量、不在清單（result.status：'expired' | 'hold' | 'empty' | 'unknown'）" },
+  { name: 'check(code) / reset() / queue', type: '—', def: '—', desc: '用程式檢查；清掉結果；目前可用批順序' },
+]
+const fifoHelpers = [
+  { name: 'FifoLot', type: '{ lotId, date, expiry?, qty, location?, unit?, hold? }', def: '—', desc: 'date / expiry 可以是日期字串、epoch 毫秒或 Date' },
+  { name: 'checkFifo(lots, lotId, { rule, toleranceDays, now })', type: '=> FifoResult', def: '—', desc: '{ status, lot, older, next }' },
+  { name: 'fifoQueue(lots, rule, now)', type: '=> FifoLot[]', def: '—', desc: '可用批依使用順序排好' },
+  { name: 'isLotAvailable / isLotExpired', type: '(lot, now?) => boolean', def: '—', desc: '有數量、沒凍結、沒過期 / 已過期' },
 ]
 const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
 
