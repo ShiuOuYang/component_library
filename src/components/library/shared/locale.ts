@@ -1151,6 +1151,30 @@ export interface ChptLocale {
     actionAnnounce: Record<'open' | 'store' | 'reset', (id: string) => string>
     removed: (id: string) => string
   }
+  /** 先進先出檢查（ChptFifoCheck） */
+  fifoCheck: {
+    region: string
+    nextFifo: string
+    nextFefo: string
+    noneAvailable: string
+    location: (loc: string) => string
+    date: (d: string) => string
+    expiry: (d: string) => string
+    more: (n: number) => string
+    ok: (lot: string) => string
+    skip: (lot: string, first: string, n: number) => string
+    expired: (lot: string) => string
+    hold: (lot: string) => string
+    empty: (lot: string) => string
+    unknown: (lot: string) => string
+    reason: string
+    reasonPlaceholder: string
+    override: string
+    overridden: (lot: string) => string
+    manualPlaceholder: string
+    check: string
+    queueLabel: (n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3789,6 +3813,29 @@ export const zhTW: ChptLocale = {
       reset: (id) => `${id} 已烘烤，暴露時間歸零`,
     },
     removed: (id) => `已移除 ${id}`,
+  },
+  fifoCheck: {
+    region: '先進先出檢查',
+    nextFifo: '請先用（最早入庫）',
+    nextFefo: '請先用（最先到期）',
+    noneAvailable: '沒有可用的批',
+    location: (loc) => `儲位 ${loc}`,
+    date: (d) => `入庫 ${d}`,
+    expiry: (d) => `效期 ${d}`,
+    more: (n) => `還有 ${n} 批`,
+    ok: (lot) => `${lot} 可以使用`,
+    skip: (lot, first, n) => (n > 1 ? `${lot} 不是最早的：還有 ${n} 批要先用，請先用 ${first}` : `${lot} 不是最早的：請先用 ${first}`),
+    expired: (lot) => `${lot} 已過期，不能使用`,
+    hold: (lot) => `${lot} 品質凍結中，不能使用`,
+    empty: (lot) => `${lot} 帳上沒有數量`,
+    unknown: (lot) => `${lot} 不在這個料號的庫存`,
+    reason: '強制使用原因',
+    reasonPlaceholder: '例如：舊批在別的倉庫、客戶指定批號',
+    override: '強制使用',
+    overridden: (lot) => `已記錄，強制使用 ${lot}`,
+    manualPlaceholder: '掃描或輸入批號',
+    check: '檢查',
+    queueLabel: (n) => `可用 ${n} 批（依使用順序）`,
   },
   badgeLogin: {
     region: '作業員登入',
