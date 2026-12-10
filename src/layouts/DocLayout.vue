@@ -577,6 +577,7 @@ const navSections = [
           { label: '節拍計時', code: 'ChptTaktTimer', id: 'chpt-takt-timer' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
+          { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },
           { label: '剪貼簿', code: 'useClipboard', id: 'use-clipboard' },
           { label: '列印區塊', code: 'ChptPrintArea / usePrint', id: 'chpt-print-area' },
           { label: '標籤排版列印', code: 'ChptLabelSheet', id: 'chpt-label-sheet' },
