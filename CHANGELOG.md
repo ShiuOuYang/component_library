@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptLabelVerify 標籤比對 / verifyLabel**：掃描標籤上的條碼（GS1、資料識別碼前綴或正規表示式取值），
+  逐欄和應有的料號、批號、數量、效期比對，全部相符 PASS、不符 FAIL 並列出差異；PASS 後可自動換下一張。
 - **ChptProcessTimers 製程計時 / timerRemaining**：烤箱、固化、回溫等多個槽位同時計時；預設時間開始、暫停 / 繼續，
   快到時變色，時間到大聲提示並重複提醒直到靜音或取出，超時累計顯示；只存開始時間，重新整理後接回仍然正確。
 - **ChptQualificationGate 上崗資格 / checkQualification**：作業員刷卡後對照工站要求的技能與證照，沒受過訓、等級不夠、
