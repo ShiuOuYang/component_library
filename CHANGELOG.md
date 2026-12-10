@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptKioskMode / useKioskMode 現場平板模式**：全螢幕、螢幕常亮，擋掉上一頁、長按 / 右鍵選單、縮放、重新整理與長按選取文字；
+  離開全螢幕時蓋上「回到全螢幕」。長按角落後輸入 PIN 碼離開（可交給後端驗證），連續錯誤會鎖定。
 - **ChptOrderProgress 工單進度 / productionRate**：良品 / 目標的大數字與進度條（不良另一段）、良率、剩餘、速率與預計完成時間。
   速率由數量變化自動計算最近 `window-minutes` 分鐘的每小時產出（停機時會下降），也可由 `rate` 直接給；`due-at` 判斷是否將逾期、
   `plan-rate` 判斷是否落後並標出應有進度。達到目標時報讀並送出 `complete`。另匯出 `productionRate`、`estimateFinish`、`orderStatus`。
