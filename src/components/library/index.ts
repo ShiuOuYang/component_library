@@ -50,6 +50,7 @@ export {
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptFifoCheck,
+  ChptCountingScale,
   ChptFloorLife,
   ChptStockCount,
   ChptLotSplit,
@@ -304,6 +305,8 @@ export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { checkFifo, fifoQueue, isLotAvailable, isLotExpired } from './shared/fifo'
 export type { FifoLot, FifoRule, FifoStatus, FifoResult } from './shared/fifo'
+export { countPieces, unitWeightFromSample, sampleQuality, enhanceUnitWeight } from './shared/countingScale'
+export type { PieceCount, SampleQuality } from './shared/countingScale'
 export { MSL_FLOOR_LIFE, exposure, floorLifeState, canFloorLifeAction, applyFloorLifeAction } from './shared/floorLife'
 export type { FloorLifeAction, FloorLifeEvent, FloorLifeItem, FloorLifeState, FloorLifeStatus } from './shared/floorLife'
 export { stockVariance, summarizeStockCount, findStockItem } from './shared/stockCount'
@@ -408,6 +411,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  CountingRecord,
   LotSplitRow,
   LotSplitChange,
   WeighRecord,

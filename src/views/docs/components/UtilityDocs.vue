@@ -335,6 +335,36 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptCountingScale ============ -->
+    <section id="chpt-counting-scale" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCountingScale 點數秤</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>螺絲、墊片、端子、小零件用重量算數量：發料、包裝、盤點時不用一顆一顆數。
+          接法和 ChptWeighStation 一樣，把 <code>useSerialPort</code> 解析出來的讀值傳進 <code>reading</code>。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>先放 <code>sample-size</code> 個樣品按「取樣」得到單重（<code>v-model:unit-weight</code>，同一個料號可以存起來下次直接用）</li>
+          <li>數量 = 淨重 ÷ 單重，大字顯示；<code>target</code> 顯示還差幾個 / 多幾個，剛好時提示並送出 <code>reach</code></li>
+          <li>單重修正（<code>enhance</code>）：數量還不到樣品的 2 倍且讀值很接近整數時，用更多個數重算單重，越點越準</li>
+          <li>樣品太輕（相對秤的刻度）、重量落在兩個整數中間（混料或單重不準）時警示</li>
+          <li>扣重放容器；「確認數量」送出 <code>confirm</code>（數量、淨重、單重、時間）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCountingScale } from '@/components/library'</code>
+          —— 先放空盒按「扣重」，再放 10 顆按「取樣」，之後隨意加減。
+        </p>
+        <CountingScaleDemo />
+        <ChptCodeBlock class="mt-6" :code="countingSample" />
+        <ApiTable of="ChptCountingScale" title="Props" :rows="countingProps" />
+        <ApiTable of="ChptCountingScale" title="Events / 方法（ref）" :rows="countingEvents" />
+        <ApiTable of="-" title="工具函式" :rows="countingHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>點數的準確度取決於零件重量的一致性與秤的精度：
+          單重差 1% 時算 1,000 個就可能差 10 個。單重差異大的零件（鑄件、有毛邊的）不適合點數；精度要求高時用更多樣品、精度更高的秤，
+          或在每次取樣後用 <code>sample</code> 事件把單重存回後端，同一批料共用。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useClipboard ============ -->
     <section id="use-clipboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -504,6 +534,7 @@ import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
+import CountingScaleDemo from './_CountingScaleDemo.vue'
 import LabelSheetDemo from './_LabelSheetDemo.vue'
 import { ChptMenu } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
@@ -939,6 +970,53 @@ const weighHelpers = [
   { name: 'isStableSeries(samples, { windowMs, delta, now })', type: 'boolean', def: '—', desc: '最近 windowMs 的讀值變動是否在 delta 以內' },
   { name: 'pushWeightSample(samples, sample, keepMs)', type: 'WeightSample[]', def: '—', desc: '加入讀值並丟掉太舊的' },
   { name: 'netWeight(gross, tare, decimals) / roundWeight(value, decimals)', type: 'number', def: '—', desc: '淨重 / 依小數位數四捨五入（避免浮點誤差）' },
+]
+
+const countingSample = `<ChptCountingScale
+  v-model:unit-weight="part.unitWeight"
+  v-model:tare="tare"
+  :reading="weight"
+  :target="order.qty"
+  piece-unit="pcs"
+  @sample="(uw) => api.savePieceWeight(part.no, uw)"
+  @confirm="(r) => api.issue(order.no, part.no, r.count)"
+/>
+
+const weight = ref(null)
+useSerialPort({ baudRate: 9600, onLine: (line) => (weight.value = parseScaleReading(line)) })`
+const countingProps = [
+  { name: 'reading', type: 'ScaleReading | number | null', def: 'null', desc: '秤的讀值；有 ST/US 時用秤的穩定判斷，否則看讀值變動' },
+  { name: 'v-model:unitWeight', type: 'number | null', def: 'null', desc: '單重（與重量同單位）；取樣或單重修正時更新' },
+  { name: 'v-model:tare', type: 'number', def: '0', desc: '扣重（容器）' },
+  { name: 'v-model:sampleSize', type: 'number', def: '10', desc: '樣品數' },
+  { name: 'sampleSizes', type: 'number[]', def: '[5, 10, 20, 50]', desc: '樣品數選項' },
+  { name: 'unit / pieceUnit', type: 'string', def: "'' / 'pcs'", desc: '重量單位（預設用讀值的）；數量單位' },
+  { name: 'decimals', type: 'number', def: '3', desc: '重量小數位數' },
+  { name: 'resolution', type: 'number | null', def: '10^-decimals', desc: '秤的最小刻度；樣品淨重不到 100 個刻度時警示' },
+  { name: 'target', type: 'number | null', def: 'null', desc: '目標數量' },
+  { name: 'enhance', type: 'boolean', def: 'true', desc: '單重修正' },
+  { name: 'offsetWarn', type: 'number', def: '0.3', desc: '重量離整數個數超過多少時警示（0–0.5）' },
+  { name: 'stableMs / stableDelta', type: 'number', def: '800 / 2 個刻度', desc: '秤沒送穩定旗標時，多久內變動不超過多少算穩定' },
+  { name: 'confirmable', type: 'boolean', def: 'true', desc: '顯示確認數量按鈕' },
+  { name: 'digits', type: 'number', def: '6', desc: '數字位數' },
+  { name: 'label', type: 'string', def: "''", desc: '標題（料號、品名）' },
+  { name: 'size', type: "'md' | 'lg'", def: "'md'", desc: '大小' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '只顯示' },
+]
+const countingEvents = [
+  { name: 'update:unitWeight / update:tare / update:sampleSize', type: '—', def: '—', desc: 'v-model' },
+  { name: 'sample', type: '(unitWeight: number, pieces: number)', def: '—', desc: '取樣完成' },
+  { name: 'reach', type: '(count: number)', def: '—', desc: '穩定時剛好達到目標數量（離開後再回來會再送）' },
+  { name: 'confirm', type: '(record: CountingRecord)', def: '—', desc: '{ count, net, unitWeight, at }' },
+  { name: 'takeSample(pieces?) / tareNow() / clearUnitWeight() / confirm()', type: 'function', def: '—', desc: '用程式操作（例如腳踏開關）' },
+  { name: 'count / stable', type: 'ComputedRef', def: '—', desc: '目前數量 { count, raw, offset }；是否穩定' },
+]
+const countingHelpers = [
+  { name: 'countPieces(net, unitWeight)', type: '=> { count, raw, offset } | null', def: '—', desc: 'offset 為離最近整數多遠（0–0.5）' },
+  { name: 'unitWeightFromSample(net, pieces)', type: '=> number | null', def: '—', desc: '單重' },
+  { name: 'sampleQuality(sampleNet, resolution)', type: "=> 'good' | 'fair' | 'poor'", def: '—', desc: '樣品淨重是刻度的 ≥1000 / ≥100 / 更少倍' },
+  { name: 'enhanceUnitWeight(net, unitWeight, basis, { maxFactor, maxOffset })', type: '=> { unitWeight, basis } | null', def: '—', desc: '單重修正' },
 ]
 
 const serialSample = `import { ref } from 'vue'

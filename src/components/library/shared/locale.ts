@@ -1123,6 +1123,35 @@ export interface ChptLocale {
     removed: (lot: string) => string
     cleared: string
   }
+  /** 點數秤（ChptCountingScale） */
+  countingScale: {
+    region: string
+    stable: string
+    unstable: string
+    noReading: string
+    count: string
+    net: string
+    unitWeight: string
+    tare: string
+    target: (n: number, unit: string) => string
+    reached: string
+    short: (n: number, unit: string) => string
+    over: (n: number, unit: string) => string
+    sampleHint: (n: number, unit: string) => string
+    sampleSize: string
+    sample: (n: number) => string
+    resample: (n: number) => string
+    tareAction: string
+    clear: string
+    confirm: string
+    cannotSample: string
+    sampled: (weight: string, unit: string) => string
+    tared: string
+    confirmed: (n: number, unit: string) => string
+    reachedAnnounce: (n: number, unit: string) => string
+    lightSample: string
+    offInteger: string
+  }
   /** 暴露時間管理（ChptFloorLife） */
   floorLife: {
     region: string
@@ -3782,6 +3811,34 @@ export const zhTW: ChptLocale = {
     added: (lot) => `已新增 ${lot}`,
     removed: (lot) => `已刪除 ${lot}`,
     cleared: '已清除子批',
+  },
+  countingScale: {
+    region: '點數秤',
+    stable: '穩定',
+    unstable: '晃動中',
+    noReading: '沒有讀值',
+    count: '數量',
+    net: '淨重',
+    unitWeight: '單重',
+    tare: '扣重',
+    target: (n, unit) => `目標 ${n} ${unit}`.trim(),
+    reached: '數量正確',
+    short: (n, unit) => `還差 ${n} ${unit}`.trim(),
+    over: (n, unit) => `多了 ${n} ${unit}`.trim(),
+    sampleHint: (n, unit) => `放 ${n} ${unit} 樣品到秤上，穩定後按「取樣」`,
+    sampleSize: '樣品數',
+    sample: (n) => `取樣（${n} 個）`,
+    resample: (n) => `重新取樣（${n} 個）`,
+    tareAction: '扣重',
+    clear: '清除單重',
+    confirm: '確認數量',
+    cannotSample: '讀值還沒穩定或沒有重量，無法取樣',
+    sampled: (w, unit) => `單重 ${w} ${unit}`.trim(),
+    tared: '已扣重',
+    confirmed: (n, unit) => `已確認 ${n} ${unit}`.trim(),
+    reachedAnnounce: (n, unit) => `數量正確，${n} ${unit}`.trim(),
+    lightSample: '樣品太輕，單重誤差大，算大量時可能差好幾個；請增加樣品數',
+    offInteger: '重量介於兩個整數之間：可能混到別的料或單重不準，請檢查或重新取樣',
   },
   floorLife: {
     region: '暴露時間管理',
