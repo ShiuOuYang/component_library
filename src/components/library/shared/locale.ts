@@ -1204,6 +1204,28 @@ export interface ChptLocale {
     check: string
     queueLabel: (n: number) => string
   }
+  /** 上崗資格（ChptQualificationGate） */
+  qualificationGate: {
+    region: string
+    noOperator: string
+    station: (name: string) => string
+    requirements: (n: number) => string
+    ok: string
+    warn: (names: string) => string
+    blocked: (names: string) => string
+    separator: string
+    statusLabel: { ok: string; expiring: string; missing: string; low: string; expired: string }
+    level: (have: number, need: number) => string
+    expiredOn: (date: string) => string
+    expiresIn: (days: number, date: string) => string
+    validUntil: (date: string) => string
+    optional: string
+    confirm: string
+    override: string
+    announceOk: (name: string) => string
+    announceWarn: (name: string, names: string) => string
+    announceBlocked: (name: string, names: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -3893,6 +3915,28 @@ export const zhTW: ChptLocale = {
     manualPlaceholder: '掃描或輸入批號',
     check: '檢查',
     queueLabel: (n) => `可用 ${n} 批（依使用順序）`,
+  },
+  /** 上崗資格（ChptQualificationGate） */
+  qualificationGate: {
+    region: '上崗資格',
+    noOperator: '請先刷卡登入',
+    station: (name) => `工站 ${name}`,
+    requirements: (n) => `工站要求 ${n} 項`,
+    ok: '資格符合，可以上崗',
+    warn: (names) => `可以上崗，請注意：${names}`,
+    blocked: (names) => `不可上崗：${names}`,
+    separator: '、',
+    statusLabel: { ok: '符合', expiring: '快到期', missing: '未取得', low: '等級不足', expired: '已過期' },
+    level: (have, need) => `等級 ${have} / 需要 ${need}`,
+    expiredOn: (date) => `${date} 已過期`,
+    expiresIn: (days, date) => (days === 0 ? `今天到期（${date}）` : `${days} 天後到期（${date}）`),
+    validUntil: (date) => `有效至 ${date}`,
+    optional: '建議',
+    confirm: '開始作業',
+    override: '主管放行',
+    announceOk: (name) => `${name}，資格符合`,
+    announceWarn: (name, names) => `${name}，可以上崗，請注意 ${names}`,
+    announceBlocked: (name, names) => `${name} 不可上崗：${names}`,
   },
   badgeLogin: {
     region: '作業員登入',

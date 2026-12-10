@@ -163,6 +163,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-qualification-gate" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptQualificationGate 上崗資格</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>作業員刷卡登入工站後，對照這個工站要求的技能與證照：沒受過訓、等級不夠、證照過期就不能開始作業；證照快到期先提醒。
+          要看整個單位的人 × 技能總表用範例裡的 ChptSkillMatrix。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>requirements</code> 每一項寫技能代碼與要幾級（沒寫用 <code>default-level</code>，預設 3：ILUO 的可獨立作業）；<code>required: false</code> 只提醒不擋</li>
+          <li><code>skills</code> 是這個人的技能：<code>{ 代碼: { level, expiresAt? } }</code>，沒有效期的可以直接寫等級數字</li>
+          <li>結果分三種：符合、可以上崗但要注意（<code>warn-days</code> 天內到期）、不可上崗；換人時出聲並朗讀原因</li>
+          <li>「開始作業」只在沒有擋下的項目時可以按（<code>confirm</code>）；<code>allow-override</code> 顯示「主管放行」，接 ChptAuthorize 留下紀錄</li>
+          <li>畫面開著時每分鐘重算，證照在班中到期也會反映並送出 <code>change</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptQualificationGate, checkQualification } from '@/components/library'</code>
+        </p>
+        <QualificationGateDemo />
+        <ChptCodeBlock class="mt-6" :code="qualSample" />
+        <ApiTable of="ChptQualificationGate" title="Props" :rows="qualProps" />
+        <ApiTable of="ChptQualificationGate" title="Events / 方法（ref）" :rows="qualEvents" />
+        <ApiTable of="-" title="checkQualification / 型別" :rows="qualHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>這裡的檢查是給現場看的提醒與第一道關卡；真正不能讓不合格的人報工，後端在收報工時也要用同一份資料再檢查一次
+          （<code>checkQualification</code> 可以在 Node 端直接用）。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-nfc-reader" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useNfcReader 刷 NFC 卡</h2>
@@ -354,6 +381,7 @@ import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
+import QualificationGateDemo from './_QualificationGateDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
@@ -518,6 +546,51 @@ const fifoHelpers = [
   { name: 'checkFifo(lots, lotId, { rule, toleranceDays, now })', type: '=> FifoResult', def: '—', desc: '{ status, lot, older, next }' },
   { name: 'fifoQueue(lots, rule, now)', type: '=> FifoLot[]', def: '—', desc: '可用批依使用順序排好' },
   { name: 'isLotAvailable / isLotExpired', type: '(lot, now?) => boolean', def: '—', desc: '有數量、沒凍結、沒過期 / 已過期' },
+]
+const qualSample = `<ChptBadgeLogin :resolve="api.findOperator" />
+<ChptQualificationGate
+  :operator="operator"
+  :skills="skills"
+  :requirements="station.requirements"
+  :station="station.name"
+  allow-override
+  @confirm="startJob"
+  @override="(r) => authorize.open({ reason: r.blocking })"
+/>
+
+// 換人時查這個人的技能
+watch(operator, async (op) => (skills.value = op ? await api.skills(op.id) : {}))
+
+// 工站要求
+const requirements = [
+  { skill: 'reflow', name: '回焊爐操作', level: 3 },
+  { skill: 'esd', name: 'ESD 防護證照', level: 1 },
+  { skill: 'aoi', name: 'AOI 判讀', level: 2, required: false },
+]`
+const qualProps = [
+  { name: 'operator', type: '{ id, name } | null', def: 'null', desc: '目前作業員（例如 useOperator 的 operator）' },
+  { name: 'skills', type: 'OperatorSkills', def: '{}', desc: '技能代碼 → { level, expiresAt? } 或等級數字' },
+  { name: 'requirements', type: 'QualificationRequirement[]', def: '—', desc: '工站要求（必填）' },
+  { name: 'station', type: 'string', def: "''", desc: '工站名稱' },
+  { name: 'warnDays', type: 'number', def: '30', desc: '幾天內到期提醒' },
+  { name: 'defaultLevel', type: 'number', def: '3', desc: '要求沒寫等級時要幾級' },
+  { name: 'maxLevel', type: 'number', def: '4', desc: '等級最高幾級（顯示用）' },
+  { name: 'now', type: 'number | Date | null', def: 'null', desc: '現在時間（測試、回放用）' },
+  { name: 'confirmable', type: 'boolean', def: 'true', desc: '顯示「開始作業」按鈕' },
+  { name: 'allowOverride', type: 'boolean', def: 'false', desc: '不合格時顯示「主管放行」' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（隱藏按鈕）' },
+]
+const qualEvents = [
+  { name: 'change', type: '(result: QualificationResult)', def: '—', desc: '換人或結果改變' },
+  { name: 'confirm', type: '(result: QualificationResult)', def: '—', desc: '按「開始作業」' },
+  { name: 'override', type: '(result: QualificationResult)', def: '—', desc: '按「主管放行」；result.blocking 為不符的項目' },
+  { name: 'result / confirm()', type: 'ComputedRef / function', def: '—', desc: '目前結果；用程式按開始作業' },
+]
+const qualHelpers = [
+  { name: 'QualificationRequirement', type: '{ skill, name?, level?, required? }', def: '—', desc: 'required: false 為建議項目' },
+  { name: 'checkQualification(skills, requirements, { now, warnDays, defaultLevel })', type: '=> QualificationResult', def: '—', desc: "{ status: 'ok' | 'warn' | 'blocked', items, blocking, warnings }" },
+  { name: 'checkRequirement(skills, requirement, options)', type: '=> QualificationItem', def: '—', desc: "status：'ok' | 'expiring' | 'missing' | 'low' | 'expired'；level、needed、expiresAt、daysLeft" },
 ]
 const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
 
