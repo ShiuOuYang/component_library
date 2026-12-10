@@ -50,6 +50,7 @@ export {
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptFloorLife,
+  ChptStockCount,
   ChptLotSplit,
   ChptWeighStation,
   ChptSerialCollector,
@@ -302,6 +303,8 @@ export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { MSL_FLOOR_LIFE, exposure, floorLifeState, canFloorLifeAction, applyFloorLifeAction } from './shared/floorLife'
 export type { FloorLifeAction, FloorLifeEvent, FloorLifeItem, FloorLifeState, FloorLifeStatus } from './shared/floorLife'
+export { stockVariance, summarizeStockCount, findStockItem } from './shared/stockCount'
+export type { StockItem, StockCounts, StockTolerance, StockCountStatus, StockVariance, StockCountSummary } from './shared/stockCount'
 export { splitByPack, splitByCount, childLotId, checkLotSplit, roundQty } from './shared/lotSplit'
 export type { LotSplitMode, LotSplitCheck } from './shared/lotSplit'
 export { isStableSeries, pushWeightSample, roundWeight, netWeight } from './shared/weigh'

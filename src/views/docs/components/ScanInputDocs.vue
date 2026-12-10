@@ -243,6 +243,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-stock-count" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStockCount 盤點</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>月底盤點、循環盤點、線邊倉清點：依儲位清單逐項輸入實盤數量，即時和帳面比對。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>相符 / 容差內 / 盤盈 / 盤虧 / 未盤，進度與統計即時更新；<code>tolerance</code> 可給絕對數量或百分比</li>
+          <li>掃描槍掃料號或箱碼（<code>barcodes</code>）：跳到該項並把游標放進數量欄（<code>scan-mode="locate"</code>），或每掃一次 +1（<code>increment</code>，逐件點數）</li>
+          <li><code>blind</code> 盲盤：不顯示帳面數量與差異，避免照抄帳面；匯出時也不含帳面</li>
+          <li>篩選未盤、異常；搜尋料號、品名、儲位，輸入完整料號按 Enter 直接跳過去</li>
+          <li>全部盤完送出 <code>complete</code>（含異常項數），匯出 CSV 給主管覆核</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStockCount } from '@/components/library'</code>
+        </p>
+        <StockCountDemo />
+        <ChptCodeBlock class="mt-6" :code="stockCountSample" />
+        <ApiTable of="ChptStockCount" title="Props" :rows="stockCountProps" />
+        <ApiTable of="ChptStockCount" title="Events / 方法（ref）" :rows="stockCountEvents" />
+        <ApiTable of="-" title="StockItem / 工具函式" :rows="stockCountHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong><code>v-model</code> 只存實盤數量，請邊盤邊存（例如 ChptSyncQueue 或 localStorage），
+          平板沒電或斷線時才不會重來。盲盤時帳面數量仍在 <code>items</code> 裡（瀏覽器看得到），真的要保密請讓後端只送料號與儲位，比對在後端做。</p>
+      </DocLazy>
+    </section>
+
     <section id="camera" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCameraScanner 相機掃碼</h2>
@@ -305,6 +331,7 @@ import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
+import StockCountDemo from './_StockCountDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptCameraScanner = lazyDemo(() => import('@/components/library/ui/ChptCameraScanner.vue'))
@@ -390,6 +417,45 @@ const nfcHelpers = [
   { name: 'createSimulatedNfcReader()', type: '{ tap(uid, text?), fail(), scanning, written }', def: '—', desc: '模擬讀卡機' },
 ]
 
+const stockCountSample = `<ChptStockCount
+  v-model="counts"
+  :items="countList"
+  :tolerance="{ abs: 2, percent: 1 }"
+  scan-mode="locate"
+  @count="(item, qty) => api.saveCount(sheetId, item.code, qty)"
+  @complete="(s) => s.exceptions ? openRecount() : submitSheet()"
+/>
+
+// items：{ code, name?, location?, systemQty, unit?, barcodes? }
+const countList = await api.countSheet(sheetId)`
+const stockCountProps = [
+  { name: 'items', type: 'StockItem[]', def: '—', desc: '盤點清單（必填）' },
+  { name: 'v-model', type: 'Record<string, number | null>', def: '{}', desc: '料號 → 實盤數量；沒有或 null 為未盤' },
+  { name: 'tolerance', type: '{ abs?, percent? } | null', def: 'null', desc: '容差：差異絕對值或百分比在範圍內算「容差內」（任一符合即可）' },
+  { name: 'blind', type: 'boolean', def: 'false', desc: '盲盤：不顯示帳面數量、差異與統計' },
+  { name: 'scanMode', type: "'locate' | 'increment'", def: "'locate'", desc: '掃描時跳到該項並聚焦數量欄；或每掃一次 +1' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'decimals', type: 'number', def: '0', desc: '數量小數位數' },
+  { name: 'maxHeight', type: 'string', def: "'28rem'", desc: '清單最大高度（超過時捲動）' },
+  { name: 'exportable', type: 'boolean', def: 'true', desc: '顯示匯出 CSV 按鈕' },
+  { name: 'filename', type: 'string', def: "'stock-count'", desc: '匯出檔名' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能改、不收掃描）' },
+]
+const stockCountEvents = [
+  { name: 'update:modelValue', type: '(counts: StockCounts)', def: '—', desc: '實盤數量改變' },
+  { name: 'count', type: '(item: StockItem, qty: number | null)', def: '—', desc: '某一項改了數量（可以逐筆存到後端）' },
+  { name: 'scan', type: '(code: string, item: StockItem | undefined)', def: '—', desc: '掃到條碼；清單外為 undefined' },
+  { name: 'complete', type: '(summary: StockCountSummary)', def: '—', desc: '全部盤完：total、match、within、over、short、exceptions' },
+  { name: 'locate(code)', type: '=> StockItem | undefined', def: '—', desc: '用程式模擬掃描' },
+  { name: 'setCount(code, qty) / exportFile() / summary', type: '—', def: '—', desc: '設定數量；匯出；目前統計' },
+]
+const stockCountHelpers = [
+  { name: 'StockItem', type: '{ code, name?, location?, systemQty, unit?, barcodes? }', def: '—', desc: 'barcodes：其他掃得到這個料的條碼（箱碼、供應商料號）' },
+  { name: 'stockVariance(system, counted, tolerance?)', type: '=> { status, diff, percent }', def: '—', desc: "status：'pending' | 'match' | 'within' | 'over' | 'short'" },
+  { name: 'summarizeStockCount(items, counts, tolerance?)', type: '=> StockCountSummary', def: '—', desc: '各狀態項數與已盤、異常項數' },
+  { name: 'findStockItem(items, code)', type: '=> StockItem | undefined', def: '—', desc: '依料號或 barcodes 找（不分大小寫）' },
+]
 const badgeSample = `import { ChptBadgeLogin, useOperator } from '@/components/library'
 
 // 依識別證號碼查作業員；找不到回傳 null
