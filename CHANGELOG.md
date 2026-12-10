@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **useVoiceCommand 語音指令 / parseSpokenNumber**：用說的操作工站（開始、暫停、完成十二件、下一個）。指令可有多種說法，忽略空白標點與全半形，
+  長的說法優先；可抓說法後的數字（含中文數字）或文字；依序比對瀏覽器的候選結果，安靜後自動接著聽。附 `createSimulatedSpeechRecognition()` 模擬。
 - **ChptWeighStation 秤重站 / isStableSeries**：電子秤讀值大字顯示，穩定判斷（秤的 ST / US 或讀值變動）、軟體扣重、歸零事件，
   依規格判定過輕 / 合格 / 過重；穩定時記錄（可自動，拿走物品後才記下一筆），紀錄含淨重、毛重、扣重與判定。
 - **ChptSerialCollector 序號收集 / checkSerial / serialsToCsv**：裝箱、出貨時逐一掃描序號。檢查格式、這一批重複、自訂規則與後端是否已用過（`exists`，可非同步），
