@@ -234,6 +234,26 @@ export { useKioskMode } from './shared/useKioskMode'
 export type { KioskBlock, UseKioskModeOptions, UseKioskModeReturn } from './shared/useKioskMode'
 export { useSpeech, pickVoice } from './shared/useSpeech'
 export type { UseSpeechOptions, UseSpeechReturn, SpeakOptions } from './shared/useSpeech'
+export {
+  useVoiceCommand,
+  matchVoiceCommand,
+  normalizeSpeech,
+  parseSpokenNumber,
+  isVoiceSupported,
+  createSimulatedSpeechRecognition,
+} from './shared/useVoiceCommand'
+export type {
+  VoiceCommand,
+  VoiceMatch,
+  VoiceErrorKind,
+  UseVoiceCommandOptions,
+  UseVoiceCommandReturn,
+  SpeechRecognitionLike,
+  SpeechResultEventLike,
+  SpeechResultLike,
+  SpeechAlternativeLike,
+  SimulatedSpeechRecognition,
+} from './shared/useVoiceCommand'
 export { useBeep, BEEP_PRESETS, BEEP_STORAGE_KEY } from './shared/useBeep'
 export type { UseBeepOptions, UseBeepReturn, BeepPreset, BeepTone } from './shared/useBeep'
 export { useMediaQuery, useBreakpoints, usePrefersReducedMotion, usePrefersDark, evaluateWidthQuery, TAILWIND_BREAKPOINTS } from './shared/useMediaQuery'

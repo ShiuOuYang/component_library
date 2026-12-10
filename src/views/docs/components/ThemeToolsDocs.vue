@@ -317,6 +317,36 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useVoiceCommand ============ -->
+    <section id="use-voice-command" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useVoiceCommand 語音指令</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>戴手套、手上拿著零件、雙手在治具上時，用說的操作：「開始」「暫停」「完成十二件」「下一個」。
+          用瀏覽器內建的語音辨識，不需要自己架伺服器。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每個指令可以有多種說法；比對時忽略空白、標點、全形半形與大小寫</li>
+          <li>完全相同 &gt; 以說法開頭 &gt; 句子裡有；同等級時長的說法優先（「下一個批次」不會被當成「下一個」）</li>
+          <li><code>args: 'number'</code> 抓說法後面的數字，中文數字也可以（十二、兩百零五、三點五、逐字念的一二三）；沒說數字就不算</li>
+          <li>瀏覽器給的幾個候選結果依序比對，同音字辨識錯時常常第二個就對了</li>
+          <li>一直聽：瀏覽器安靜一陣子會自己停，這裡會自動接著聽，直到 <code>stop()</code>；沒有麥克風權限時停止並回報</li>
+          <li><code>handle(text)</code> 讓打字或其他來源走同一套比對；<code>createSimulatedSpeechRecognition()</code> 沒有麥克風也能開發、測試</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useVoiceCommand } from '@/components/library'</code>
+          —— 預設用模擬語音，按「開始聆聽」後點下面的句子；關掉模擬就用麥克風。
+        </p>
+        <VoiceCommandDemo />
+        <ChptCodeBlock class="mt-6" :code="voiceSample" />
+        <ApiTable of="-" title="useVoiceCommand(options)" :rows="voiceApi" />
+        <ApiTable of="-" title="比對工具" :rows="voiceHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>Chrome、Edge 會把聲音送到雲端辨識，工廠網路要能連外（<code>error</code> 為
+          <code>'network'</code> 就是連不到）；Firefox 不支援。現場吵雜時辨識率會下降，指令用短而不同的詞（避免「開始」「開機」這種相近的），
+          重要動作（報廢、放行）仍要按按鈕確認，語音只做輔助。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useBeep ============ -->
     <section id="use-beep" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -516,6 +546,7 @@ import AnnouncerDemo from './_AnnouncerDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
 import KioskModeDemo from './_KioskModeDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
+import VoiceCommandDemo from './_VoiceCommandDemo.vue'
 import BeepDemo from './_BeepDemo.vue'
 import { useRoute } from 'vue-router'
 const urlLineOptions = [
@@ -959,6 +990,46 @@ const { speak, isSupported } = useSpeech({ lang: 'zh-TW', dedupeMs: 10_000, mute
 onCall((c) => speak(\`\${c.line} \${c.station} 號站，呼叫\${c.role}\`, { repeat: 2 }))
 // 緊急警報插隊
 onAlarm((a) => speak(a.message, { interrupt: true }))`
+// ---- useVoiceCommand ----
+const voiceSample = `import { useVoiceCommand } from '@/components/library'
+
+const { listening, toggle, transcript, error } = useVoiceCommand({
+  lang: 'zh-TW',
+  commands: [
+    { id: 'start', phrases: ['開始', '開工'] },
+    { id: 'pause', phrases: ['暫停', '停一下'] },
+    { id: 'done', phrases: ['完成'], args: 'number' }, // 「完成十二件」→ value 12
+    { id: 'next', phrases: ['下一個', '下一件'] },
+  ],
+  onCommand(m) {
+    if (m.id === 'done') report(m.value)
+    else run(m.id)
+    play('ok')
+  },
+  onNoMatch: () => play('warn'),
+})`
+const voiceApi = [
+  { name: 'commands', type: 'VoiceCommand[] | Ref | getter', def: '—', desc: '指令：{ id, phrases, args?, label? }；args 為 number 或 text 時抓說法後面的內容' },
+  { name: 'lang', type: 'string | Ref | getter', def: "'zh-TW'", desc: '辨識語言（每次開始時讀取）' },
+  { name: 'continuous', type: 'boolean', def: 'true', desc: '一直聽（安靜後自動重新開始）；false 時聽到一句就停' },
+  { name: 'maxAlternatives', type: 'number', def: '3', desc: '瀏覽器給幾個候選，依序比對' },
+  { name: 'restartDelay', type: 'number', def: '300', desc: '自動重新開始前等幾毫秒' },
+  { name: 'recognition', type: 'SpeechRecognitionLike | () => …', def: '瀏覽器的', desc: '替代辨識器（模擬、測試）；getter 每次開始時重新取得，回傳 undefined 用瀏覽器的' },
+  { name: 'onCommand(match)', type: '(VoiceMatch) => void', def: '—', desc: '對上指令：{ id, command, phrase, transcript, value?, kind, confidence }' },
+  { name: 'onNoMatch(text) / onError(kind, detail)', type: 'function', def: '—', desc: "聽到但對不上；失敗（'unsupported' | 'denied' | 'no-microphone' | 'network' | 'failed'）" },
+  { name: 'start() / stop() / toggle()', type: '() => boolean | void', def: '—', desc: '第一次 start 要在點擊裡呼叫（瀏覽器會問麥克風權限）' },
+  { name: 'handle(text, confidence?)', type: '=> VoiceMatch | null', def: '—', desc: '用一段文字跑比對並觸發 onCommand / onNoMatch' },
+  { name: 'listening / enabled', type: 'Ref<boolean>', def: '—', desc: '麥克風正在收音；使用者要聽（含自動重新開始的空檔）' },
+  { name: 'transcript / interim / last / error', type: 'Ref', def: '—', desc: '最近一句；正在說的；最近對上的指令；錯誤種類' },
+  { name: 'isSupported', type: 'boolean', def: '—', desc: '瀏覽器支援語音辨識（或有給 recognition）' },
+]
+const voiceHelpers = [
+  { name: 'matchVoiceCommand(text, commands, confidence?)', type: '=> VoiceMatch | null', def: '—', desc: '找出最符合的指令（完全相同 > 開頭 > 包含，同等級長的優先）' },
+  { name: 'parseSpokenNumber(text)', type: '=> number | null', def: '—', desc: '從開頭讀數字：12、12.5、十二、兩百零五、三點五、一二三、負三；後面的字忽略' },
+  { name: 'normalizeSpeech(text)', type: '=> string', def: '—', desc: 'NFKC、小寫、去掉空白與標點' },
+  { name: 'isVoiceSupported()', type: '=> boolean', def: '—', desc: '瀏覽器有沒有 SpeechRecognition' },
+  { name: 'createSimulatedSpeechRecognition({ deny })', type: '=> SimulatedSpeechRecognition', def: '—', desc: 'say(text, { alternatives })、partial(text)、silence()、error(code) 模擬說話與狀況' },
+]
 // ---- useBeep ----
 const beepSample = `import { useBeep, ChptSoundToggle } from '@/components/library'
 
