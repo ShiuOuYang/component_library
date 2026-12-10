@@ -415,6 +415,7 @@ const navSections = [
           { label: '沒有輸入框的頁面', code: 'useScanListener', id: 'use-scan-listener' },
           { label: 'GS1 條碼解析', code: 'parseGs1', id: 'parse-gs1' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
+          { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '刷 NFC 卡', code: 'useNfcReader', id: 'use-nfc-reader' },
           { label: '防錯掃描序列', code: 'ChptScanSequence', id: 'chpt-scan-sequence' },
           { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },
