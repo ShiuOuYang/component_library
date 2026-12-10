@@ -275,6 +275,36 @@
       </DocLazy>
     </section>
 
+    <!-- ============ ChptFloorLife ============ -->
+    <section id="chpt-floor-life" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFloorLife 暴露時間管理</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>濕度敏感元件（MSL）料盤、錫膏、膠水、乾膜開封後只能在空氣中放一段時間，超過要烘烤或報廢。
+          每盤 / 罐一張卡，取出開始計時、收回乾燥櫃暫停，累計到上限前提醒。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>顯示開封中或存放中、剩多久、累計暴露 / 上限，開封中的顯示「照現在放著何時到期」</li>
+          <li>用掉 <code>warn-ratio</code>（預設 80%）變黃並送出 <code>warn</code>；到期變紅、警示音並送出 <code>expire</code>（掛上時已經過期的不補送）</li>
+          <li>操作記成事件（<code>open</code> / <code>store</code> / <code>reset</code>，含時間與 <code>operator</code>），存到後端就是完整履歷</li>
+          <li>到期的不能再取出（<code>block-expired</code>），烘烤歸零要按兩下確認；依急迫程度排序</li>
+          <li><code>MSL_FLOOR_LIFE</code> 提供 J-STD-033 各等級的時數（MSL 3 = 168 小時）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFloorLife, MSL_FLOOR_LIFE } from '@/components/library'</code>
+          —— 用「時間快轉」看快到期與到期的樣子。
+        </p>
+        <FloorLifeDemo />
+        <ChptCodeBlock class="mt-6" :code="floorLifeSample" />
+        <ApiTable of="ChptFloorLife" title="Props" :rows="floorLifeProps" />
+        <ApiTable of="ChptFloorLife" title="Events / 方法（ref）" :rows="floorLifeEvents" />
+        <ApiTable of="-" title="FloorLifeItem / 工具函式" :rows="floorLifeHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>時間用使用者電腦的時鐘，事件時間最好由後端蓋（或送出後以後端時間為準），
+          避免平板時間不準。J-STD-033 的時數是 30°C / 60%RH 以下的條件，環境更濕熱時要縮短（直接改 <code>limit-hours</code>）；
+          乾燥櫃濕度不夠低時暫停並不成立，請依廠內規範決定 <code>store</code> 是否真的暫停。MSL 6 每次使用前都要烘烤，所以永遠顯示到期。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptToolbar ============ -->
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -1340,6 +1370,7 @@ import HoldButtonDemo from './_HoldButtonDemo.vue'
 import TallyCounterDemo from './_TallyCounterDemo.vue'
 import ReasonPickerDemo from './_ReasonPickerDemo.vue'
 import HelpRequestDemo from './_HelpRequestDemo.vue'
+import FloorLifeDemo from './_FloorLifeDemo.vue'
 import LotSplitDemo from './_LotSplitDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
@@ -1433,6 +1464,42 @@ const lotSplitHelpers = [
   { name: 'childLotId(parent, index, pattern?)', type: '=> string', def: '—', desc: '子批號（index 從 1 開始）' },
   { name: 'checkLotSplit(total, qtys, { decimals, allowPartial, maxQty })', type: '=> LotSplitCheck', def: '—', desc: '{ sum, remaining, invalid, overMax, ok }' },
   { name: 'roundQty(n, decimals)', type: '=> number', def: '—', desc: '依小數位數四捨五入' },
+]
+const floorLifeSample = `<ChptFloorLife
+  v-model="reels"
+  :operator="user.name"
+  @action="(item, action) => api.floorLifeEvent(item.id, action)"
+  @expire="(item) => notifyLeader(item)"
+/>
+
+// 掃到料盤時加入管控
+reels.value.push({ id: reelId, label: partNo, msl: '3', limitHours: MSL_FLOOR_LIFE['3'], events: [] })`
+const floorLifeProps = [
+  { name: 'v-model', type: 'FloorLifeItem[]', def: '[]', desc: '料盤 / 罐；事件記在 events' },
+  { name: 'warnRatio', type: 'number', def: '0.8', desc: '用掉多少比例算快到期' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人員（記在事件的 by）' },
+  { name: 'sortByUrgency', type: 'boolean', def: 'true', desc: '到期 → 快到期 → 開封中剩最少的在前；false 照原本順序' },
+  { name: 'resettable', type: 'boolean', def: 'true', desc: '顯示烘烤歸零按鈕（按兩下確認）' },
+  { name: 'blockExpired', type: 'boolean', def: 'true', desc: '到期的不能取出' },
+  { name: 'removable', type: 'boolean', def: 'false', desc: '顯示移除按鈕（用完、退庫）' },
+  { name: 'tickMs', type: 'number', def: '15000', desc: '多久更新一次畫面' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '只顯示，不能操作' },
+]
+const floorLifeEvents = [
+  { name: 'update:modelValue', type: '(items: FloorLifeItem[])', def: '—', desc: '加了事件或移除' },
+  { name: 'action', type: "(item, action: 'open' | 'store' | 'reset')", def: '—', desc: '取出、收回或烘烤（item 已含新事件）' },
+  { name: 'warn / expire', type: '(item: FloorLifeItem)', def: '—', desc: '畫面開著時跨過快到期 / 到期門檻' },
+  { name: 'remove', type: '(item: FloorLifeItem)', def: '—', desc: '移除' },
+  { name: 'act(id, action)', type: '=> boolean', def: '—', desc: '用程式操作（例如掃描料盤後自動取出）；不能做時 false' },
+  { name: 'remove(id) / refresh()', type: 'function', def: '—', desc: '移除；立刻重算時間' },
+]
+const floorLifeHelpers = [
+  { name: 'FloorLifeItem', type: '{ id, label?, msl?, location?, limitHours, events }', def: '—', desc: 'limitHours 為 Infinity 表示不限；events：{ type, at, by? }' },
+  { name: 'MSL_FLOOR_LIFE', type: 'Record<string, number>', def: '—', desc: "J-STD-033 時數：'1' 不限、'2' 1 年、'2a' 4 週、'3' 168、'4' 72、'5' 48、'5a' 24、'6' 0" },
+  { name: 'floorLifeState(item, now?, warnRatio?)', type: '=> FloorLifeState', def: '—', desc: '{ open, exposedMs, remainingMs, ratio, status, expiresAt, openedAt }' },
+  { name: 'exposure(events, now?)', type: '=> { exposedMs, open, openedAt }', def: '—', desc: '累計暴露時間' },
+  { name: 'canFloorLifeAction / applyFloorLifeAction', type: 'function', def: '—', desc: '檢查動作能不能做；加事件（回傳新物件）' },
 ]
 const reasonPickerSample = `<ChptReasonPicker v-model="reason" :reasons="downtimeReasons" storage-key="downtime-reasons" hotkeys />
 

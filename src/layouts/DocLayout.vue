@@ -510,6 +510,7 @@ const navSections = [
           { label: '原因代碼選擇', code: 'ChptReasonPicker', id: 'chpt-reason-picker' },
           { label: '呼叫支援', code: 'ChptHelpRequest', id: 'chpt-help-request' },
           { label: '拆批數量', code: 'ChptLotSplit', id: 'chpt-lot-split' },
+          { label: '暴露時間管理', code: 'ChptFloorLife', id: 'chpt-floor-life' },
           { label: '響應式工具列', code: 'ChptToolbar', id: 'chpt-toolbar' },
           { label: '批次操作列', code: 'ChptBulkActionBar', id: 'chpt-bulk-action-bar' },
           { label: '範圍選取', code: 'useSelection', id: 'use-selection' },
