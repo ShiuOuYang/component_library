@@ -410,6 +410,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-authorize" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAuthorize 主管授權</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>放行 NG 品、跳過防錯、修改已鎖定的參數、作廢單據 —— 作業員自己不能決定，要主管刷卡或輸入授權碼（第二人確認）。
+          視窗開著時主管可以直接刷識別證，不必點輸入框；選原因、填說明後送出，<code>verify</code> 由後端驗證權限。
+          發起人不能授權自己（<code>requester</code>），連續失敗會鎖定。結果帶授權人、原因、說明、方式與時間，可直接寫進稽核紀錄。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAuthorize } from '@/components/library'</code>
+        </p>
+        <AuthorizeDemo />
+        <ChptCodeBlock class="mt-6" :code="authorizeSample" />
+        <ApiTable of="ChptAuthorize" title="Props" :rows="authorizeProps" />
+        <ApiTable of="ChptAuthorize" title="Events / Slots" :rows="authorizeEvents" />
+        <ApiTable of="ChptAuthorize" title="方法（ref）" :rows="authorizeMethods" />
+        <ApiTable of="-" title="AuthorizeResult" :rows="authorizeResultRows" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>這個元件只負責「問」與「收」，權限判斷一定要在後端做（<code>verify</code> 呼叫 API），
+          前端的結果只用來顯示與帶進後續的請求。同一頁有 ChptBadgeLogin 時，授權視窗開著期間請把它的 <code>listen</code> 設為 false，
+          否則主管刷卡也會被當成換人登入。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ ChptIdleTimeout / useIdle ============ -->
     <section id="chpt-idle-timeout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -533,6 +556,7 @@ import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
 import { lazyDemo } from './docLazy.js'
+import AuthorizeDemo from './_AuthorizeDemo.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptDrawer = lazyDemo(() => import('@/components/library/ui/ChptDrawer.vue'))
@@ -540,6 +564,49 @@ const ChptDropdown = lazyDemo(() => import('@/components/library/ui/ChptDropdown
 const ChptContextMenu = lazyDemo(() => import('@/components/library/ui/ChptContextMenu.vue'))
 const ChptPopover = lazyDemo(() => import('@/components/library/ui/ChptPopover.vue'))
 const ChptTour = lazyDemo(() => import('@/components/library/ui/ChptTour.vue'))
+
+const authorizeSample = `<ChptAuthorize ref="auth" :verify="verifyApprover" :reasons="['客戶特採', '量具誤差，已複測合格', '其他']"
+  note :requester="operator.id" />
+
+// 放行 NG 品：授權成功才繼續
+const result = await auth.value.request({ action: \`放行 NG 品 SN \${sn}\` })
+if (!result) return
+await api.post('/ng/release', { sn, approver: result.approver.id, reason: result.reason, note: result.note, at: result.at })
+
+// 驗證交給後端：回傳授權人，或 null（號碼錯誤 / 沒有權限）
+async function verifyApprover(code, { action }) {
+  const res = await api.post('/auth/approve', { code, action })
+  return res.ok ? res.data.approver : null
+}`
+const authorizeProps = [
+  { name: 'v-model', type: 'boolean', def: 'false', desc: '開關（也可以用 request() 開啟）' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '必填', desc: '驗證卡號 / 授權碼，回傳授權人；null 為號碼錯誤或沒有權限，丟錯算驗證失敗' },
+  { name: 'action / title', type: 'string', def: "'' / '需要主管授權'", desc: '要授權的操作 / 標題（request() 可每次給不同的）' },
+  { name: 'reasons', type: 'Array<string | { value, label }>', def: '[]', desc: '原因選項（大按鈕）' },
+  { name: 'requireReason', type: 'boolean', def: 'true', desc: '有原因選項時必須選' },
+  { name: 'note / requireNote', type: 'boolean', def: 'false / false', desc: '顯示補充說明 / 必填' },
+  { name: 'requester', type: 'string', def: "''", desc: '發起人工號：授權人是同一人時拒絕' },
+  { name: 'pattern', type: 'RegExp', def: '—', desc: '刷卡的格式；不符合的掃描不理會' },
+  { name: 'submitOnScan', type: 'boolean', def: 'true', desc: '刷卡後直接送出（原因、說明已填好時）' },
+  { name: 'maxAttempts / lockout', type: 'number', def: '3 / 30000', desc: '連續失敗幾次鎖定（0 不鎖）/ 鎖定多久（毫秒）' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '成功、失敗的提示音' },
+]
+const authorizeEvents = [
+  { name: 'authorized', type: '(result: AuthorizeResult)', def: '—', desc: '授權成功（視窗自動關閉）' },
+  { name: 'cancel', type: '()', def: '—', desc: '按取消或 Escape' },
+  { name: 'error', type: "(reason: 'denied' | 'self' | 'failed' | 'locked')", def: '—', desc: '號碼錯誤或沒有權限 / 授權自己 / verify 丟錯 / 失敗太多次被鎖定' },
+  { name: '#default', type: 'slot', def: '—', desc: '標題下方的補充內容（NG 明細、目前的參數值）' },
+]
+const authorizeMethods = [
+  { name: 'request(info?)', type: '({ action?, title? }) => Promise<AuthorizeResult | null>', def: '—', desc: '開啟授權視窗；授權成功得到結果，取消得到 null' },
+  { name: 'cancel()', type: '() => void', def: '—', desc: '關閉（等於按取消）' },
+]
+const authorizeResultRows = [
+  { name: 'approver', type: 'Operator', def: '—', desc: 'verify 回傳的授權人（id、name、role…）' },
+  { name: 'action / reason / note', type: 'string / string | null / string', def: '—', desc: '授權的操作、選的原因、補充說明' },
+  { name: 'method', type: "'scan' | 'manual'", def: '—', desc: '刷卡 / 輸入授權碼' },
+  { name: 'at', type: 'Date', def: '—', desc: '授權時間' },
+]
 
 /** 文件示範的事件回饋（DocLayout 掛了全域 ChptToast） */
 const toast = useToast()
