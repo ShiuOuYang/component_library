@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptTrayMap,
   ChptCartonPack,
   ChptFifoCheck,
   ChptCountingScale,
@@ -304,6 +305,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { rowLetter, trayPosition, parseTrayPosition, trayOrder, nextEmptyPosition, summarizeTray, setTrayMark } from './shared/trayMap'
+export type { TrayStatus, TrayTone, TrayMarks, TrayRowLabels, TrayOrder, TrayLayout, TraySummary } from './shared/trayMap'
 export { findUnitCarton, openCarton, packUnit, packedCount } from './shared/cartonPack'
 export type { Carton, PackResult } from './shared/cartonPack'
 export { checkFifo, fifoQueue, isLotAvailable, isLotExpired } from './shared/fifo'
