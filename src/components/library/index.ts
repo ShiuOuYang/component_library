@@ -45,6 +45,7 @@ export {
   ChptHoldButton,
   ChptTallyCounter,
   ChptScanSequence,
+  ChptPhotoCapture,
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
@@ -260,6 +261,8 @@ export { useScanListener, normalizeScan } from './shared/useScanListener'
 export type { UseScanListenerOptions, UseScanListenerReturn, ScanListenerResult } from './shared/useScanListener'
 export { applyScan, matchScanItem, nextScanItem, isScanItemDone, scannedCount, scanSequenceProgress } from './shared/scanSequence'
 export type { ScanSequenceItem, ScanSequenceRecord, ScanSequenceResult, ScanSequenceOptions, ScanSequenceRejectReason } from './shared/scanSequence'
+export { fitWithin, photoStampText, photoFileName, compressImage, renderPhoto, releasePhotos } from './shared/photoCapture'
+export type { PhotoItem, CompressOptions } from './shared/photoCapture'
 export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLabelSheet, labelPosition, paginateLabels } from './shared/labelSheet'
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { parseGs1, formatGs1, buildGs1, parseGs1Date, lookupGs1Ai, gs1CheckDigit, isValidGtin, isValidGs1Number, GS1_GS } from './shared/gs1'
@@ -357,6 +360,7 @@ export type {
   DropOverlayRejected,
   StopwatchStatus,
   VerdictValue,
+  PhotoCaptureError,
   CheckCardOption, CheckCardValue, MarqueeItem, MarqueeLevel, TreeNode, UploadFile, UploadRequest, UploadStatus,
 } from './ui/index.js'
 export type {

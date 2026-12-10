@@ -2416,6 +2416,26 @@ export interface ChptLocale {
     stopped: string
     errors: { denied: string; notFound: string; inUse: string; insecure: string; unsupported: string; unknown: string }
   }
+  photoCapture: {
+    title: string
+    start: string
+    stop: string
+    retry: string
+    starting: string
+    shutter: string
+    switchCamera: string
+    pickFile: string
+    list: string
+    empty: string
+    count: (n: number, max: number) => string
+    full: (max: number) => string
+    captured: (n: number, max: number) => string
+    removed: (n: number) => string
+    remove: (n: number) => string
+    photo: (n: number, time: string) => string
+    preview: (n: number, time: string) => string
+    decodeFailed: string
+  },
   labelSheet: {
     region: string
     summary: (labels: number, pages: number, perPage: number, start: number) => string
@@ -4877,6 +4897,26 @@ export const zhTW: ChptLocale = {
       unsupported: '這個瀏覽器不支援相機掃碼',
       unknown: '無法開啟相機',
     },
+  },
+  photoCapture: {
+    title: '拍照',
+    start: '開啟相機',
+    stop: '關閉相機',
+    retry: '重試',
+    starting: '正在開啟相機…',
+    shutter: '拍照',
+    switchCamera: '切換鏡頭',
+    pickFile: '從相簿選擇',
+    list: '已拍的照片',
+    empty: '還沒有照片',
+    count: (n, max) => (max > 0 ? `${n} / ${max} 張` : `${n} 張`),
+    full: (max) => `已達 ${max} 張上限`,
+    captured: (n, max) => (max > 0 ? `已拍第 ${n} 張，共可拍 ${max} 張` : `已拍第 ${n} 張`),
+    removed: (n) => `已刪除第 ${n} 張`,
+    remove: (n) => `刪除第 ${n} 張`,
+    photo: (n, time) => `照片 ${n}，${time}`,
+    preview: (n, time) => `放大第 ${n} 張，${time}`,
+    decodeFailed: '無法讀取這個圖片檔',
   },
   labelSheet: {
     region: '標籤排版',
