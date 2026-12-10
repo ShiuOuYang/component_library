@@ -987,6 +987,27 @@ export interface ChptLocale {
     logoutAnnounce: (name: string) => string
     idleAnnounce: (name: string) => string
   }
+  authorize: {
+    title: string
+    reason: string
+    reasonRequired: string
+    note: string
+    notePlaceholder: string
+    noteRequired: string
+    credential: string
+    credentialPlaceholder: string
+    credentialRequired: string
+    scanHint: string
+    submit: string
+    verifying: string
+    cancel: string
+    denied: string
+    self: string
+    failed: string
+    attemptsLeft: (n: number) => string
+    locked: (seconds: number) => string
+    authorized: (name: string) => string
+  }
   /** 三色燈號（ChptTowerLight） */
   towerLight: {
     colors: { red: string; yellow: string; green: string; blue: string; white: string }
@@ -3409,6 +3430,27 @@ export const zhTW: ChptLocale = {
     loginAnnounce: (name) => `${name} 已登入`,
     logoutAnnounce: (name) => `${name} 已登出`,
     idleAnnounce: (name) => `閒置過久，${name} 已自動登出`,
+  },
+  authorize: {
+    title: '需要主管授權',
+    reason: '原因',
+    reasonRequired: '請選擇原因',
+    note: '說明',
+    notePlaceholder: '補充說明（選填）',
+    noteRequired: '請填寫說明',
+    credential: '主管識別證或授權碼',
+    credentialPlaceholder: '刷卡或輸入授權碼',
+    credentialRequired: '請刷主管識別證或輸入授權碼',
+    scanHint: '視窗開著時可以直接刷卡，不必點這個欄位',
+    submit: '授權',
+    verifying: '驗證中…',
+    cancel: '取消',
+    denied: '授權失敗：號碼錯誤或沒有授權權限。',
+    self: '不能授權自己發起的操作，請由其他主管授權。',
+    failed: '驗證時發生錯誤，請再試一次。',
+    attemptsLeft: (n) => `還可以再試 ${n} 次。`,
+    locked: (seconds) => `失敗次數過多，${seconds} 秒後再試`,
+    authorized: (name) => `已由 ${name} 授權`,
   },
   towerLight: {
     colors: { red: '紅燈', yellow: '黃燈', green: '綠燈', blue: '藍燈', white: '白燈' },
