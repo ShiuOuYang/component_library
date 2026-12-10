@@ -284,6 +284,33 @@
     </section>
 
     <!-- ============ useSerialPort ============ -->
+    <section id="chpt-process-timers" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptProcessTimers 製程計時</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>好幾個槽位同時計時：烤箱烘烤、膠水固化、錫膏回溫、靜置、浸泡。時間到要有人去取出，超過太久會影響品質。
+          只倒數到一個固定時間點用 ChptCountdown；量測作業時間用 ChptStopwatch。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>閒置的槽位按預設時間（<code>presets</code>）開始；沒給時用各槽位自己的 <code>duration</code></li>
+          <li>剩下 <code>warn-before</code> 內變成警示色；時間到大聲提示並送出 <code>due</code>，之後每 <code>alarm-interval</code> 再響一次，直到「靜音」或「取出」</li>
+          <li>超時以「+分:秒」累計顯示；「取出」送出 <code>take</code> 並帶超過多久，可以記進批號履歷</li>
+          <li>暫停 / 繼續不會少算時間；「停止」要按兩次，避免誤觸把計時清掉</li>
+          <li>只存開始時間：平板休眠、分頁降頻、重新整理後把 <code>v-model</code> 接回來，剩餘時間仍然正確（已經到點的不會重複送 <code>due</code>）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptProcessTimers } from '@/components/library'</code>
+        </p>
+        <ProcessTimersDemo />
+        <ChptCodeBlock class="mt-6" :code="timersSample" />
+        <ApiTable of="ChptProcessTimers" title="Props" :rows="timersProps" />
+        <ApiTable of="ChptProcessTimers" title="Events / 方法（ref）" :rows="timersEvents" />
+        <ApiTable of="-" title="ProcessTimer / 工具函式" :rows="timersHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>瀏覽器分頁關掉就不會響。真正會出事的製程（例如烘烤超時要報廢）請由後端依同一份開始時間發通知，
+          這個元件是現場看板與操作介面。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -532,6 +559,7 @@ import ClipboardDemo from './_ClipboardDemo.vue'
 import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
+import ProcessTimersDemo from './_ProcessTimersDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -893,6 +921,42 @@ const shiftApi = [
 ]
 
 // ---- ChptTaktTimer ----
+const timersSample = `<ChptProcessTimers
+  v-model="slots"
+  :presets="[
+    { label: '烘烤 4 小時', duration: 4 * 3600_000 },
+    { label: '固化 30 分', duration: 30 * 60_000 },
+  ]"
+  @start="(slot) => api.saveSlot(slot)"
+  @due="(slot) => api.notify(slot)"
+  @take="(slot, overdue) => api.logBake(slot.note, { overdue })"
+/>
+
+// 槽位存在後端，重新整理後接回來繼續計時
+const slots = ref(await api.slots(line.id)) // [{ id, label, duration?, startedAt?, target?, note? }]`
+const timersProps = [
+  { name: 'v-model', type: 'ProcessTimer[]', def: '—', desc: '槽位（必填）' },
+  { name: 'presets', type: '{ label, duration }[]', def: '[]', desc: '開始時可選的時間（毫秒）；沒給用槽位的 duration' },
+  { name: 'warnBefore', type: 'number', def: '60000', desc: '剩下多少毫秒時變警示色' },
+  { name: 'alarmInterval', type: 'number', def: '15000', desc: '到點後每隔多久再響（毫秒）；0 不重複' },
+  { name: 'allowPause', type: 'boolean', def: 'true', desc: '可以暫停' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（隱藏按鈕）' },
+]
+const timersEvents = [
+  { name: 'start / pause / resume', type: '(timer: ProcessTimer)', def: '—', desc: '開始、暫停、繼續' },
+  { name: 'stop', type: '(timer, elapsed: number)', def: '—', desc: '到點前停止（按兩次）；elapsed 為已計毫秒' },
+  { name: 'due', type: '(timer: ProcessTimer)', def: '—', desc: '時間到（每次計時只送一次）' },
+  { name: 'acknowledge', type: '(timer: ProcessTimer)', def: '—', desc: '到點後靜音' },
+  { name: 'take', type: '(timer, overdue: number)', def: '—', desc: '到點後取出；overdue 為超過的毫秒' },
+  { name: 'start(id, { duration?, note? }) / pause(id) / resume(id) / stop(id) / acknowledge(id) / take(id)', type: 'function', def: '—', desc: '用程式操作（例如掃描批號後開始；stop 不用確認）' },
+]
+const timersHelpers = [
+  { name: 'ProcessTimer', type: '{ id, label, duration?, target?, startedAt?, pausedAt?, pausedTotal?, acknowledged?, note? }', def: '—', desc: 'startedAt 為 null 表示閒置' },
+  { name: 'timerState(t, now) / timerRemaining(t, now) / timerElapsed(t, now)', type: 'function', def: '—', desc: "'idle' | 'running' | 'paused' | 'done'；剩餘（逾時為負）；已計時間" },
+  { name: 'startTimer / pauseTimer / resumeTimer / resetTimer / acknowledgeTimer', type: '(t, …) => ProcessTimer', def: '—', desc: '回傳新的物件（後端也能用同一套算法）' },
+  { name: 'formatTimerClock(ms)', type: '=> string', def: '—', desc: "'05:09'、'1:05:09'" },
+]
 const taktSample = `import { ChptTaktTimer, taktTime } from '@/components/library'
 
 // 一班可用 450 分鐘（扣掉休息）、今天要做 300 件 → 每 90 秒一件
