@@ -1351,6 +1351,27 @@ export interface ChptLocale {
     warnAnnounce: (sensor: string) => string
     recovered: (sensor: string) => string
   }
+  /** 連續不良鎖機（ChptNgLock） */
+  ngLock: {
+    region: string
+    running: string
+    nearLock: string
+    locked: string
+    streak: string
+    windowLabel: (n: number) => string
+    run: string
+    recent: string
+    ok: string
+    ng: string
+    lockedConsecutive: (n: number) => string
+    lockedRate: (window: number, ng: number) => string
+    lockedHint: string
+    unlock: string
+    unlockTitle: string
+    blocked: string
+    ngRecorded: string
+    unlocked: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4186,6 +4207,27 @@ export const zhTW: ChptLocale = {
     staleAnnounce: (sensor) => `${sensor} 沒有更新，請檢查感測器`,
     warnAnnounce: (sensor) => `${sensor} 接近界限`,
     recovered: (sensor) => `${sensor} 已恢復`,
+  },
+  /** 連續不良鎖機（ChptNgLock） */
+  ngLock: {
+    region: '連續不良鎖機',
+    running: '生產中',
+    nearLock: '注意：再一件不良就鎖機',
+    locked: '已鎖機',
+    streak: '連續不良',
+    windowLabel: (n) => `最近 ${n} 件不良`,
+    run: '本輪良品',
+    recent: '最近判定',
+    ok: 'OK',
+    ng: 'NG',
+    lockedConsecutive: (n) => `連續 ${n} 件不良`,
+    lockedRate: (window, ng) => `最近 ${window} 件有 ${ng} 件不良`,
+    lockedHint: '請先停機檢查設備與來料，找主管確認原因後再解鎖。',
+    unlock: '主管解鎖',
+    unlockTitle: '解除鎖機',
+    blocked: '已鎖機，不能繼續記錄',
+    ngRecorded: '已記錄不良',
+    unlocked: '已解鎖，可以繼續生產',
   },
   badgeLogin: {
     region: '作業員登入',
