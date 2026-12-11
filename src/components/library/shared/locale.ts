@@ -1911,6 +1911,34 @@ export interface ChptLocale {
     submit: string
     recentTitle: string
   }
+  /** ChptLineClearance 清線確認 */
+  lineClearance: {
+    done: string
+    inProgress: string
+    leftovers: (n: number) => string
+    progress: (done: number, total: number) => string
+    areas: string
+    areaLeftovers: (n: number) => string
+    confirmedAt: (time: string, by: string) => string
+    notChecked: string
+    scanHere: string
+    confirm: string
+    scanHint: string
+    scanInto: (area: string) => string
+    belongs: (code: string) => string
+    found: (code: string) => string
+    foundIn: (code: string, area: string) => string
+    removeFirst: (area: string) => string
+    confirmed: (area: string) => string
+    removedMsg: (code: string) => string
+    manual: string
+    submit: string
+    findingsTitle: string
+    noArea: string
+    removed: string
+    remove: string
+    removeLabel: (code: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5305,6 +5333,34 @@ export const zhTW: ChptLocale = {
     manual: '手動輸入序號',
     submit: '確認',
     recentTitle: '本站最近紀錄',
+  },
+  /** ChptLineClearance 清線確認 */
+  lineClearance: {
+    done: '清線完成，可以換線',
+    inProgress: '清線中',
+    leftovers: (n) => `還有 ${n} 件殘留沒移除`,
+    progress: (done, total) => `${done} / ${total} 區確認清空`,
+    areas: '檢查區域',
+    areaLeftovers: (n) => `${n} 件殘留`,
+    confirmedAt: (time, by) => (by ? `${time} 由 ${by} 確認` : `${time} 確認`),
+    notChecked: '尚未確認',
+    scanHere: '掃到的殘留會記在這一區',
+    confirm: '確認已清空',
+    scanHint: '點選區域後掃描找到的殘留物',
+    scanInto: (area) => `正在檢查 ${area}：掃描找到的殘留物`,
+    belongs: (code) => `${code} 屬於新工單，不是殘留`,
+    found: (code) => `找到殘留：${code}，請移除`,
+    foundIn: (code, area) => `${area} 找到殘留：${code}，請移除`,
+    removeFirst: (area) => `${area} 還有殘留，移除後才能確認`,
+    confirmed: (area) => `${area} 已確認清空`,
+    removedMsg: (code) => `${code} 已移除`,
+    manual: '手動輸入條碼',
+    submit: '確認',
+    findingsTitle: '找到的殘留',
+    noArea: '未指定區域',
+    removed: '已移除',
+    remove: '標記移除',
+    removeLabel: (code) => `標記 ${code} 已移除`,
   },
   badgeLogin: {
     region: '作業員登入',

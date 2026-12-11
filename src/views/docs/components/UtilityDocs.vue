@@ -519,6 +519,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-line-clearance" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLineClearance 清線確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>換線、換工單前確認上一張工單的物料、半成品、標籤都清走了，避免混料。
+          清完要組長覆核簽名時接 ChptDualVerify；換線後的首件確認用 ChptFirstArticle。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>逐區確認清空；點選正在檢查的區域後，掃到的殘留會記在那一區</li>
+          <li>有未移除殘留的區域不能確認；確認之後又掃到殘留，該區確認失效，要移除後重新確認</li>
+          <li><code>belongs</code> 判斷掃到的條碼屬於新工單（例如新工單的料盤），不算殘留</li>
+          <li>每區都確認清空且殘留都處理完時送出一次 <code>cleared</code>；狀態由 v-model 紀錄推導</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLineClearance } from '@/components/library'</code>
+        </p>
+        <LineClearanceDemo />
+        <ChptCodeBlock class="mt-6" :code="lineClearanceSample" />
+        <ApiTable of="ChptLineClearance" title="Props" :rows="lineClearanceProps" />
+        <ApiTable of="ChptLineClearance" title="Events / 方法（ref）" :rows="lineClearanceEvents" />
+        <ApiTable of="-" title="ClearanceEntry / 工具函式" :rows="lineClearanceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -776,6 +800,7 @@ import BatchWeighingDemo from './_BatchWeighingDemo.vue'
 import DualVerifyDemo from './_DualVerifyDemo.vue'
 import ErrorProofDemo from './_ErrorProofDemo.vue'
 import FirstArticleDemo from './_FirstArticleDemo.vue'
+import LineClearanceDemo from './_LineClearanceDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1472,6 +1497,43 @@ const firstArticleEvents = [
 const firstArticleHelpers = [
   { name: 'FirstArticleRecord', type: "{ id, key, kind: 'submit' | 'approve' | 'reject', at, attempt, by?, reason?, note? }", def: '—', desc: '一筆紀錄' },
   { name: 'firstArticleState / firstArticleHistory / canFirstArticle', type: 'function', def: '—', desc: "{ status: 'waiting' | 'submitted' | 'approved' | 'rejected', attempts, rejects, last, waitMs }；某對象的紀錄；能不能送檢／判定" },
+]
+// ---- ChptLineClearance ----
+const lineClearanceSample = `<ChptLineClearance
+  v-model="clearance"
+  :areas="line.clearanceAreas"
+  :belongs="(code) => nextOrder.materials.has(code)"
+  :title="\`\${current.id} → \${nextOrder.id}\`"
+  :operator="operator.id"
+  @found="(f) => api.logLeftover(f)"
+  @cleared="needSignOff = true"
+/>
+
+<!-- 清完請組長覆核 -->
+<ChptDualVerify v-if="needSignOff" ... />`
+const lineClearanceProps = [
+  { name: 'v-model', type: 'ClearanceEntry[]', def: '—', desc: '清線紀錄（必填）' },
+  { name: 'areas', type: 'ClearanceArea[]', def: '—', desc: '要檢查的區域（必填）' },
+  { name: 'belongs', type: '(code) => boolean', def: '—', desc: '掃到的條碼屬於新工單時回傳 true（不算殘留）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如換線的兩張工單' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄的人' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const lineClearanceEvents = [
+  { name: 'confirm', type: '(entry: ClearanceConfirm)', def: '—', desc: '確認一區清空' },
+  { name: 'found', type: '(entry: ClearanceFinding)', def: '—', desc: '找到殘留' },
+  { name: 'removed', type: '(entry: ClearanceFinding)', def: '—', desc: '殘留已移除' },
+  { name: 'cleared', type: '()', def: '—', desc: '全部區域確認清空且殘留處理完' },
+  { name: 'scan() / confirm() / remove() / selectArea()', type: 'scan(code) / confirm(areaId) / remove(findingId) / selectArea(id | null)', def: '—', desc: '用程式登記殘留、確認區域、標記移除、選擇區域' },
+  { name: 'summary / states', type: 'ClearanceSummary / ClearanceAreaState[]', def: '—', desc: '整體統計；每區狀態' },
+]
+const lineClearanceHelpers = [
+  { name: 'ClearanceArea', type: '{ id, name, hint? }', def: '—', desc: '檢查區域' },
+  { name: 'ClearanceEntry', type: "{ type: 'confirm', area, at, by? } | { type: 'found', code, area, at, by?, removedAt? }", def: '—', desc: '確認紀錄或殘留紀錄（都有 id）' },
+  { name: 'clearanceAreas / summarizeClearance / canConfirmArea / openFindings', type: 'function', def: '—', desc: "每區 { status: 'pending' | 'leftover' | 'clear', open, confirm }；{ areas, clearAreas, openFindings, findings, done }；能否確認；未移除的殘留" },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
