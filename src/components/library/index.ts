@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptNgLock,
   ChptEnvMonitor,
   ChptPutaway,
   ChptLabelVerify,
@@ -310,6 +311,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { evaluateNgLock, ngStreak, windowStats, runYield } from './shared/ngLock'
+export type { NgRecord, NgLockRule, NgLockReason, NgLockState } from './shared/ngLock'
 export { envLevel, valueLevel, isEnvAlarm, envDeviation, formatEnvValue, summarizeEnv, envTrend, pushEnvReading, ENV_LEVEL_RANK } from './shared/envMonitor'
 export type { EnvSensor, EnvLevel, EnvSummary, EnvTrendGeometry } from './shared/envMonitor'
 export { normalizeCode, sameCode, findTaskByItem, openTasksAt, completeTask, reopenTask, sortByLocation } from './shared/putaway'
@@ -432,6 +435,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  NgUnlockInfo,
   PutawayRejectReason,
   ProcessTimerPreset,
   ChptQualificationGateProps,

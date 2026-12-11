@@ -338,6 +338,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-ng-lock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNgLock 連續不良鎖機</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>檢查站、測試站、AOI 每判定一件就記一筆；連續出現不良代表設備、治具或來料可能出了問題，
+          要先停下來找原因，不能一路做出整批不良。只需要主管授權單一操作（放行一件 NG）用 ChptAuthorize。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>兩種規則可以並用：連續 <code>consecutive</code> 件不良，或最近 <code>window</code> 件裡不良達 <code>max-ng</code> 件</li>
+          <li>再一件不良就鎖機時變黃色提醒；鎖機後 OK / NG 按鈕消失，<code>ok()</code> / <code>ng()</code> 也會被擋下並送出 <code>blocked</code></li>
+          <li>給了 <code>verify</code> 就用內建的主管授權視窗（刷卡或輸入授權碼、選原因）解鎖；沒給時送出 <code>request-unlock</code>，由外部驗證後呼叫 <code>unlock()</code></li>
+          <li><code>v-model</code> 是「上次解鎖之後」的紀錄，鎖機狀態由它算出來：重新整理或換平板後把紀錄接回去，仍然是鎖住的；解鎖時清空並在 <code>unlock</code> 帶出這一輪的紀錄與授權人</li>
+          <li>判定來自設備時把 <code>show-buttons</code> 關掉，收到結果呼叫 <code>ok(code)</code> / <code>ng(code, reason)</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNgLock } from '@/components/library'</code>
+        </p>
+        <NgLockDemo />
+        <ChptCodeBlock class="mt-6" :code="ngLockSample" />
+        <ApiTable of="ChptNgLock" title="Props" :rows="ngLockProps" />
+        <ApiTable of="ChptNgLock" title="Events / 方法（ref）" :rows="ngLockEvents" />
+        <ApiTable of="-" title="NgRecord / 工具函式" :rows="ngLockHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>畫面上的鎖只擋這個頁面。要真的讓機台停下來，請在 <code>lock</code> 時通知後端或 PLC，
+          並由後端拒絕鎖機期間送來的過站資料。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -588,6 +615,7 @@ import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import ProcessTimersDemo from './_ProcessTimersDemo.vue'
 import EnvMonitorDemo from './_EnvMonitorDemo.vue'
+import NgLockDemo from './_NgLockDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -983,6 +1011,52 @@ const envHelpers = [
   { name: 'envLevel(sensor, now, staleAfter) / valueLevel(sensor, value)', type: '=> EnvLevel', def: '—', desc: "'ok' | 'warn' | 'alarm' | 'stale' | 'nodata'；邊界值本身算在範圍內" },
   { name: 'envDeviation(sensor) / summarizeEnv(sensors, now, staleAfter)', type: 'function', def: '—', desc: '超出多少（高於上限為正、低於下限為負）；各狀態的數量' },
   { name: 'pushEnvReading(sensor, value, at, keep = 60)', type: '=> EnvSensor', def: '—', desc: '加一筆讀值並保留最近 keep 筆走勢' },
+]
+// ---- ChptNgLock ----
+const ngLockSample = `<ChptNgLock
+  v-model="run"
+  :label="station.name"
+  :consecutive="3"
+  :window="20"
+  :max-ng="4"
+  :verify="(code) => api.verifySupervisor(code)"
+  :reasons="['治具鬆動', '來料不良', '程式參數錯誤']"
+  :requester="operator.id"
+  :show-buttons="false"
+  ref="lock"
+  @lock="(state, records) => api.stopStation(station.id, state.reason, records)"
+  @unlock="(info) => api.resumeStation(station.id, info.authorization)"
+/>
+
+// 判定來自設備：收到結果就記一筆；紀錄存在後端，重新整理後仍然鎖住
+const run = ref(await api.currentRun(station.id))
+device.onResult(({ sn, pass, defect }) => (pass ? lock.value.ok(sn) : lock.value.ng(sn, defect)))`
+const ngLockProps = [
+  { name: 'v-model', type: 'NgRecord[]', def: '—', desc: '上次解鎖之後的判定紀錄（必填）；解鎖時清空' },
+  { name: 'consecutive', type: 'number', def: '3', desc: '連續幾件不良鎖機；0 不用這條' },
+  { name: 'window', type: 'number', def: '0', desc: '看最近幾件；0 不用這條' },
+  { name: 'maxNg', type: 'number', def: '0', desc: '最近 window 件裡不良達幾件鎖機' },
+  { name: 'label', type: 'string', def: "''", desc: '站別或機台名稱' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '—', desc: '主管驗證；給了就用內建授權視窗解鎖' },
+  { name: 'reasons', type: 'Array<string | AuthorizeReason>', def: '[]', desc: '解鎖原因選項' },
+  { name: 'requester', type: 'string', def: "''", desc: '目前作業員工號（不能自己解鎖）' },
+  { name: 'showButtons', type: 'boolean', def: 'true', desc: '顯示 OK / NG 按鈕' },
+  { name: 'recentCount', type: 'number', def: '20', desc: '顯示最近幾件的結果' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const ngLockEvents = [
+  { name: 'record', type: '(record: NgRecord)', def: '—', desc: '記了一筆' },
+  { name: 'lock', type: '(state: NgLockState, records)', def: '—', desc: "鎖機；state.reason 為 'consecutive' 或 'rate'" },
+  { name: 'blocked', type: '(record)', def: '—', desc: '鎖機中還想記錄（沒有記進去）' },
+  { name: 'request-unlock', type: '(state)', def: '—', desc: '沒給 verify 時按下解鎖' },
+  { name: 'unlock', type: '({ state, records, authorization })', def: '—', desc: '解鎖；authorization 為授權結果（unlock() 直接解鎖時為 null）' },
+  { name: 'ok(code?) / ng(code?, reason?) / unlock() / requestUnlock() / state', type: 'function / NgLockState', def: '—', desc: '用程式記錄、解鎖；鎖機中 ok / ng 回傳 false' },
+]
+const ngLockHelpers = [
+  { name: 'NgRecord', type: '{ ok, at, code?, reason? }', def: '—', desc: '一件的判定結果' },
+  { name: 'evaluateNgLock(records, { consecutive?, window?, maxNg? })', type: '=> NgLockState', def: '—', desc: '{ locked, reason, streak, windowNg, windowSize, remaining }；後端可以用同一套規則' },
+  { name: 'ngStreak(records) / windowStats(records, size) / runYield(records)', type: 'function', def: '—', desc: '結尾連續不良數；最近 size 件的不良數；本輪良率' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
