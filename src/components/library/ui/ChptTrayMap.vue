@@ -26,7 +26,7 @@
         data-tray-brush=""
         @click="brush = ''"
       >
-        <ChptIcon name="ink_eraser" :size="18" />
+        <ChptIcon :size="18" color="current">ink_eraser</ChptIcon>
         {{ t.eraser }}
       </button>
       <ChptButton class="ml-auto" size="sm" is-outline color="danger" icon="restart_alt" :disabled="!summary.marked" data-tray-clear @click="clearAll">
