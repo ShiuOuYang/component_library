@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptCarrierBind,
   ChptReelSplice,
   ChptPartReplace,
   ChptToolCheckout,
@@ -324,6 +325,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { carrierContents, carrierOfSerial, checkBind, summarizeCarriers, unbindWhere } from './shared/carrierBind'
+export type { BindRejectKind, Carrier, CarrierBinding, CarrierSummary } from './shared/carrierBind'
 export { checkSplice, currentReel, parseReelLabel, reelUsed, splicesOf } from './shared/reelSplice'
 export type { FeedPoint, ReelLabel, SpliceRecord, SpliceRejectKind } from './shared/reelSplice'
 export { checkNewPart, checkOldPart, currentPart, matchPartPattern, partUsed, replacementsOf } from './shared/partReplace'
