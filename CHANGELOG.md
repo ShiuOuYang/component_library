@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptAsnReceive 進料收貨 / asnLineStatus**：依出貨通知逐箱掃標籤點收，擋下不在通知上的料號與超收，標示短收、多收、破損並送出差異清單。
 - **ChptSignInSheet 訓練簽到 / signInStatus**：依應到名單刷卡簽到，標示遲到與名單外人員，未到的人可以代簽，出席率即時更新。
 - **ChptContainerLedger 周轉箱收發 / containerBalances**：周轉箱、棧板等可回收容器對客戶或供應商的發出與收回，列出各往來對象的在外結餘，收回超過結餘時擋下。
 - **ChptTimeStudy 要素工時量測 / standardTime**：依作業要素連續量測多個循環，剔除異常值，依評比與寬放算出標準工時與建議循環數。

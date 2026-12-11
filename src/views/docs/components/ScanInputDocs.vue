@@ -607,6 +607,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-asn-receive" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAsnReceive 進料收貨</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>供應商送貨到廠，依出貨通知（ASN）逐箱掃標籤點收，收完列出短收、多收、破損差異。點數盤點用 ChptStockCount，上架用 ChptPutaway。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>標籤有數量就直接收；只有料號時輸入這一箱的數量（預帶剩餘數量）與破損數</li>
+          <li>擋下不在 ASN 上的料號，以及超過 <code>tolerance.over</code> 多收容許的數量</li>
+          <li>每一行顯示待收、還差、收齊、多收；短收在 <code>tolerance.under</code> 以內也算收齊</li>
+          <li>全部收齊時送出 <code>complete</code>；按完成收貨送出 <code>finish</code> 與差異清單（可以帶短收結案）；可撤銷上一箱</li>
+          <li>標籤格式預設「料號|數量|批號」，可用 <code>parse</code> 換成自己的解析</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAsnReceive } from '@/components/library'</code>
+        </p>
+        <AsnReceiveDemo />
+        <ChptCodeBlock class="mt-6" :code="asnReceiveSample" />
+        <ApiTable of="ChptAsnReceive" title="Props" :rows="asnReceiveProps" />
+        <ApiTable of="ChptAsnReceive" title="Events / 方法（ref）" :rows="asnReceiveEvents" />
+        <ApiTable of="-" title="Asn / 工具函式" :rows="asnReceiveHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -960,6 +984,7 @@ import ConsumableIssueDemo from './_ConsumableIssueDemo.vue'
 import RmaReceiveDemo from './_RmaReceiveDemo.vue'
 import ContainerLedgerDemo from './_ContainerLedgerDemo.vue'
 import SignInSheetDemo from './_SignInSheetDemo.vue'
+import AsnReceiveDemo from './_AsnReceiveDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1767,6 +1792,43 @@ const signInSheetHelpers = [
   { name: 'SignInRecord', type: '{ id, name, at, late?, walkIn?, manual? }', def: '—', desc: '一筆簽到' },
   { name: 'SignInStatus', type: '{ present, late, walkIns, absent, expected, rate }', def: '—', desc: '出席統計' },
   { name: 'signInStatus / checkSignIn / isLate / findAttendee', type: 'function', def: '—', desc: '出席統計；簽到前檢查；是否遲到；找人' },
+]
+// ---- ChptAsnReceive ----
+const asnReceiveSample = `<ChptAsnReceive
+  v-model="receipts"
+  :asn="asn"
+  :tolerance="{ over: 5, under: 2 }"
+  :parse="parseSupplierLabel"
+  :operator="user.id"
+  @receive="(r) => api.receiveBox(asn.asn, r)"
+  @undo="(r) => api.cancelBox(asn.asn, r.id)"
+  @finish="({ discrepancies }) => api.closeAsn(asn.asn, discrepancies)"
+/>`
+const asnReceiveProps = [
+  { name: 'v-model', type: 'AsnReceipt[]', def: '—', desc: '收貨紀錄（必填），每一箱一筆' },
+  { name: 'asn', type: 'Asn', def: '—', desc: '出貨通知（必填）：{ asn, supplier?, po?, lines: [{ part, qty, name?, unit? }] }' },
+  { name: 'tolerance', type: '{ over?, under? }', def: '{}', desc: '可多收 / 短收的百分比' },
+  { name: 'parse', type: '(code) => { part, qty?, lot? } | null', def: 'parseAsnLabel', desc: '標籤解析；有 qty 時直接收，否則輸入數量' },
+  { name: 'operator', type: 'string', def: "''", desc: '收貨人，記在每一箱上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const asnReceiveEvents = [
+  { name: 'receive', type: '(receipt: AsnReceipt)', def: '—', desc: '收下一箱' },
+  { name: 'undo', type: '(receipt: AsnReceipt)', def: '—', desc: '撤銷最後一箱' },
+  { name: 'reject', type: "('notOnAsn' | 'overLimit', code)", def: '—', desc: '被擋下' },
+  { name: 'complete', type: '(receipts: AsnReceipt[])', def: '—', desc: '全部行都在容許範圍內' },
+  { name: 'finish', type: '({ receipts, discrepancies })', def: '—', desc: '按完成收貨，附差異清單' },
+  { name: 'scan() / confirmQty() / cancel() / undo() / finish() / statuses', type: 'function / AsnLineStatus[]', def: '—', desc: '用程式掃描、確認數量、取消、撤銷、完成；每一行的狀態' },
+]
+const asnReceiveHelpers = [
+  { name: 'AsnReceipt', type: '{ id, part, qty, damaged?, lot?, at, by? }', def: '—', desc: '一箱的收貨紀錄' },
+  { name: 'AsnLineStatus', type: "{ line, received, damaged, diff, state: 'pending' | 'short' | 'ok' | 'over', room }", def: '—', desc: '一行的收貨狀態；room 是還能收多少' },
+  { name: 'asnLineStatus / checkAsnReceive / asnComplete / asnDiscrepancies', type: 'function', def: '—', desc: '每行狀態；收貨前檢查；是否收齊；差異清單' },
+  { name: 'findAsnLine / parseAsnLabel', type: 'function', def: '—', desc: '依料號找行；預設的標籤解析' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

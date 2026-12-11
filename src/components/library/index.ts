@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptAsnReceive,
   ChptSignInSheet,
   ChptContainerLedger,
   ChptTimeStudy,
@@ -341,6 +342,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { asnComplete, asnDiscrepancies, asnLineStatus, checkAsnReceive, findAsnLine, parseAsnLabel } from './shared/asnReceive'
+export type { Asn, AsnLine, AsnLineState, AsnLineStatus, AsnReceipt, AsnRejectKind, AsnTolerance } from './shared/asnReceive'
 export { checkSignIn, findAttendee, isLate, signInStatus } from './shared/signInSheet'
 export type { Attendee, SignInRecord, SignInRejectKind, SignInStatus } from './shared/signInSheet'
 export { checkContainerReturn, containerBalances, findContainerType, partnerBalance, totalOutstanding } from './shared/containerLedger'
