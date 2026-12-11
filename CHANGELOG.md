@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptShipmentCheck 出貨點交 / summarizeShipment**：依出貨單掃箱標籤累加數量，擋下不在單上的料號、重複的箱與超量，
+  全部剛好到齊時送出 complete；掃錯可以移除。
 - **ChptProgramCheck 程式版本確認 / compareProgram**：開工前掃機台與程式條碼，比對程式名稱與版本是否符合工單要求；
   要求改變時舊確認自動失效，全部通過時送出 ready。
 - **ChptFirstArticle 首件放行 / firstArticleState**：作業員勾完自主檢查後送檢，品保刷卡核准放行或選原因退回；

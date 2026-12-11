@@ -1867,6 +1867,29 @@ export interface ChptLocale {
     manualPlaceholder: string
     submit: string
   }
+  /** ChptShipmentCheck 出貨點交 */
+  shipmentCheck: {
+    region: string
+    summary: (done: number, total: number) => string
+    complete: string
+    cartons: (n: number) => string
+    pending: string
+    partial: string
+    done: string
+    over: string
+    scanCarton: string
+    allDone: string
+    scanned: (part: string, scanned: string, required: string) => string
+    unreadable: (code: string) => string
+    wrongPart: (part: string) => string
+    duplicate: (carton: string) => string
+    overQty: (part: string, left: string) => string
+    removed: (carton: string) => string
+    remove: (carton: string) => string
+    cartonsTitle: string
+    manualPlaceholder: string
+    submit: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5216,6 +5239,29 @@ export const zhTW: ChptLocale = {
     needMachine: '請先掃機台',
     unreadable: (code) => `讀不到程式條碼：${code}`,
     manualPlaceholder: '手動輸入機台或程式',
+    submit: '確認',
+  },
+  /** ChptShipmentCheck 出貨點交 */
+  shipmentCheck: {
+    region: '出貨點交',
+    summary: (done, total) => `${done} / ${total} 項到齊`,
+    complete: '全部到齊，可以出貨',
+    cartons: (n) => `${n} 箱`,
+    pending: '未點交',
+    partial: '點交中',
+    done: '到齊',
+    over: '超量',
+    scanCarton: '請掃箱標籤',
+    allDone: '全部到齊',
+    scanned: (part, scanned, required) => `${part} 已點交 ${scanned} / ${required}`,
+    unreadable: (code) => `讀不到箱標籤：${code}`,
+    wrongPart: (part) => `${part} 不在這張出貨單上`,
+    duplicate: (carton) => `${carton} 已經點交過`,
+    overQty: (part, left) => `${part} 會超過出貨數量（還可點交 ${left}）`,
+    removed: (carton) => `已移除 ${carton}`,
+    remove: (carton) => `移除 ${carton}`,
+    cartonsTitle: '已點交的箱',
+    manualPlaceholder: '手動輸入箱標籤',
     submit: '確認',
   },
   badgeLogin: {

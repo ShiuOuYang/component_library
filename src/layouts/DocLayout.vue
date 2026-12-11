@@ -425,6 +425,7 @@ const navSections = [
           { label: '載具綁定', code: 'ChptCarrierBind', id: 'chpt-carrier-bind' },
           { label: '退料', code: 'ChptMaterialReturn', id: 'chpt-material-return' },
           { label: '程式版本確認', code: 'ChptProgramCheck', id: 'chpt-program-check' },
+          { label: '出貨點交', code: 'ChptShipmentCheck', id: 'chpt-shipment-check' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

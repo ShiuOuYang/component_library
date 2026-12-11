@@ -394,6 +394,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-shipment-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShipmentCheck 出貨點交</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>出貨前依出貨單逐項點交：掃每一箱的標籤，依料號累加數量，全部剛好到齊才放行出貨。
+          裝箱時收集序號用 ChptCartonPack；依順序逐一掃描用 ChptScanSequence。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每一項顯示已點交數量、箱數與狀態（未點交、點交中、到齊、超量）；上方顯示總數與進度</li>
+          <li>料號不在出貨單上、同一箱掃兩次、會超過出貨數量都會擋下；<code>allow-over</code> 時允許超量並標示</li>
+          <li>掃錯可以在已點交清單移除；全部剛好到齊時送出一次 <code>complete</code></li>
+          <li>預設箱標籤格式 <code>箱號|料號|數量</code>，其他格式用 <code>parse</code>（例如搭配 parseGs1 讀 SSCC 與數量）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptShipmentCheck } from '@/components/library'</code>
+        </p>
+        <ShipmentCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="shipmentCheckSample" />
+        <ApiTable of="ChptShipmentCheck" title="Props" :rows="shipmentCheckProps" />
+        <ApiTable of="ChptShipmentCheck" title="Events / 方法（ref）" :rows="shipmentCheckEvents" />
+        <ApiTable of="-" title="ShipmentLine / 工具函式" :rows="shipmentCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -738,6 +762,7 @@ import ReelSpliceDemo from './_ReelSpliceDemo.vue'
 import CarrierBindDemo from './_CarrierBindDemo.vue'
 import MaterialReturnDemo from './_MaterialReturnDemo.vue'
 import ProgramCheckDemo from './_ProgramCheckDemo.vue'
+import ShipmentCheckDemo from './_ShipmentCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1194,6 +1219,48 @@ const programCheckHelpers = [
   { name: 'ProgramRequirement', type: '{ machine, label?, program, rev? }', def: '—', desc: '機台要求的程式' },
   { name: 'ProgramCheckRecord', type: "{ id, machine, program, rev?, loadedProgram, loadedRev?, result: 'pass' | 'fail', mismatch?, at, by? }", def: '—', desc: '一筆確認紀錄' },
   { name: 'parseProgramCode / compareProgram / programStatus / lastProgramCheck / allProgramsPass', type: 'function', def: '—', desc: "解析預設條碼；比對（program / rev / null）；'unchecked' | 'pass' | 'fail' | 'stale'；最近一次確認；是否全部通過" },
+]
+// ---- ChptShipmentCheck ----
+const shipmentCheckSample = `<ChptShipmentCheck
+  v-model="scans"
+  :lines="deliveryNote.lines"
+  :title="deliveryNote.id"
+  :parse="parseSsccLabel"
+  :operator="operator.id"
+  @scan="(s) => api.saveShipmentScan(deliveryNote.id, s)"
+  @complete="canShip = true"
+/>
+
+// GS1 物流標籤：SSCC 當箱號、GTIN 當料號、AI 37 當數量
+function parseSsccLabel(code) {
+  const gs1 = parseGs1(code)
+  if (!gs1.ok || !gs1.sscc || !gs1.gtin || !gs1.quantity) return null
+  return { carton: gs1.sscc, part: gs1.gtin, qty: gs1.quantity }
+}`
+const shipmentCheckProps = [
+  { name: 'v-model', type: 'ShipmentScan[]', def: '—', desc: '已點交的箱（必填）' },
+  { name: 'lines', type: 'ShipmentLine[]', def: '—', desc: '出貨單明細（必填）' },
+  { name: 'parse', type: '(code) => CartonLabel | null', def: 'parseCartonLabel', desc: '箱標籤解析；回傳 null 為讀不到' },
+  { name: 'allowOver', type: 'boolean', def: 'false', desc: '允許超過出貨數量' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如出貨單號' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄的 by）' },
+  { name: 'showCartons', type: 'boolean', def: 'true', desc: '顯示已點交的箱' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const shipmentCheckEvents = [
+  { name: 'scan', type: '(scan, line)', def: '—', desc: '點交一箱' },
+  { name: 'reject', type: "('unreadable' | 'part' | 'duplicate' | 'over', code)", def: '—', desc: '被擋下：讀不到、料號不在單上、箱號重複、超量' },
+  { name: 'remove', type: '(scan)', def: '—', desc: '移除一箱' },
+  { name: 'complete', type: '()', def: '—', desc: '全部剛好到齊' },
+  { name: 'scan() / remove() / progress / summary', type: 'scan(code) / remove(id) / value', def: '—', desc: '用程式掃描、移除一箱；每一項的進度；統計' },
+]
+const shipmentCheckHelpers = [
+  { name: 'ShipmentLine', type: '{ part, name?, qty, unit? }', def: '—', desc: '出貨單的一項' },
+  { name: 'ShipmentScan', type: '{ id, carton, part, qty, at, by? }', def: '—', desc: '點交的一箱' },
+  { name: 'parseCartonLabel / shipmentProgress / summarizeShipment / checkCarton', type: 'function', def: '—', desc: "解析預設箱標籤；每一項 { scanned, cartons, status }；{ lines, doneLines, required, scanned, complete }；掃描前檢查" },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
