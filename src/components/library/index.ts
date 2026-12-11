@@ -50,6 +50,7 @@ export {
   ChptSpecGauge,
   ChptBadgeLogin,
   ChptPutaway,
+  ChptLabelVerify,
   ChptTrayMap,
   ChptProcessTimers,
   ChptQualificationGate,
@@ -310,6 +311,8 @@ export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
 export { normalizeCode, sameCode, findTaskByItem, openTasksAt, completeTask, reopenTask, sortByLocation } from './shared/putaway'
 export type { PutawayTask } from './shared/putaway'
+export { extractLabelValues, compareLabelValue, verifyLabel } from './shared/labelVerify'
+export type { LabelField, LabelExpected, LabelFieldStatus, LabelVerifyStatus, LabelFieldResult, LabelVerifyResult, LabelExtractOptions } from './shared/labelVerify'
 export { rowLetter, trayPosition, parseTrayPosition, trayOrder, nextEmptyPosition, summarizeTray, setTrayMark } from './shared/trayMap'
 export type { TrayStatus, TrayTone, TrayMarks, TrayRowLabels, TrayOrder, TrayLayout, TraySummary } from './shared/trayMap'
 export { timerElapsed, timerRemaining, timerState, startTimer, pauseTimer, resumeTimer, resetTimer, acknowledgeTimer, formatTimerClock } from './shared/processTimers'
