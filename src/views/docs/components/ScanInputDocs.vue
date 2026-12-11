@@ -322,6 +322,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-putaway" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPutaway 上架 / 揀貨確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>倉庫、線邊料架、備料區：物品要放對儲位、拿對東西。兩次掃描（物品 + 儲位）對上了才算完成，
+          放錯、拿錯當場擋下並大字提示該去哪裡。只檢查批號先後用 ChptFifoCheck；盤點用 ChptStockCount。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>mode="putaway"</code>：先掃物品 → 顯示該放的儲位 → 掃儲位確認；<code>mode="pick"</code>：先掃儲位 → 列出這裡要拿的 → 逐一掃物品</li>
+          <li>揀貨時清單依儲位自然排序（A-02 在 A-10 前），照順序走最省路</li>
+          <li><code>allow-redirect</code>：儲位滿了按「改放別處」再掃實際儲位，<code>confirm</code> 會帶 <code>redirected = true</code>，清單顯示原儲位 → 實際儲位</li>
+          <li>儲位比對不分大小寫、忽略空白；完成的可以按復原重來</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPutaway } from '@/components/library'</code>
+        </p>
+        <PutawayDemo />
+        <ChptCodeBlock class="mt-6" :code="putawaySample" />
+        <ApiTable of="ChptPutaway" title="Props" :rows="putawayProps" />
+        <ApiTable of="ChptPutaway" title="Events / 方法（ref）" :rows="putawayEvents" />
+        <ApiTable of="-" title="PutawayTask / 工具函式" :rows="putawayHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物品條碼和儲位條碼要能分辨（例如儲位用 R- 開頭）：
+          上架時掃到的條碼如果是清單上的物品，會當成換一個物品，而不是儲位。</p>
+      </DocLazy>
+    </section>
+
     <section id="chpt-stock-count" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStockCount 盤點</h2>
@@ -439,6 +465,7 @@ import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
 import CartonPackDemo from './_CartonPackDemo.vue'
+import PutawayDemo from './_PutawayDemo.vue'
 import FifoCheckDemo from './_FifoCheckDemo.vue'
 import StockCountDemo from './_StockCountDemo.vue'
 
@@ -678,6 +705,39 @@ const qualHelpers = [
   { name: 'QualificationRequirement', type: '{ skill, name?, level?, required? }', def: '—', desc: 'required: false 為建議項目' },
   { name: 'checkQualification(skills, requirements, { now, warnDays, defaultLevel })', type: '=> QualificationResult', def: '—', desc: "{ status: 'ok' | 'warn' | 'blocked', items, blocking, warnings }" },
   { name: 'checkRequirement(skills, requirement, options)', type: '=> QualificationItem', def: '—', desc: "status：'ok' | 'expiring' | 'missing' | 'low' | 'expired'；level、needed、expiresAt、daysLeft" },
+]
+const putawaySample = `<ChptPutaway
+  v-model="tasks"
+  mode="putaway"
+  allow-redirect
+  @confirm="(task, location, redirected) => api.putaway(task.id, location, { redirected })"
+  @complete="() => api.closeReceipt(receipt.no)"
+/>
+
+// 收料單的上架任務
+const tasks = ref(await api.putawayTasks(receipt.no)) // [{ id, item, location, name?, qty?, unit? }]`
+const putawayProps = [
+  { name: 'v-model', type: 'PutawayTask[]', def: '—', desc: '任務清單（必填）；完成的會寫回 done、doneAt、actualLocation' },
+  { name: 'mode', type: "'putaway' | 'pick'", def: "'putaway'", desc: '先掃物品再掃儲位 / 先掃儲位再掃物品' },
+  { name: 'allowRedirect', type: 'boolean', def: 'false', desc: '上架時儲位滿了可以改放別處' },
+  { name: 'showList', type: 'boolean', def: 'true', desc: '顯示任務清單' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const putawayEvents = [
+  { name: 'select', type: '(tasks: PutawayTask[])', def: '—', desc: '上架掃到物品（一筆）或揀貨掃到儲位（這裡的任務）' },
+  { name: 'confirm', type: '(task, location: string, redirected: boolean)', def: '—', desc: '完成一個任務' },
+  { name: 'reject', type: "(code, reason: 'unknown' | 'done' | 'wrong-location' | 'wrong-item' | 'empty-location', expected: string | null)", def: '—', desc: 'expected 為該去的儲位或該拿的物品' },
+  { name: 'undo / complete', type: '(task) / (tasks)', def: '—', desc: '取消完成；全部完成' },
+  { name: 'scan(code) / cancel() / undo(id) / active / activeLocation', type: '—', def: '—', desc: '用程式掃描；取消目前步驟；取消完成；目前的任務 / 儲位' },
+]
+const putawayHelpers = [
+  { name: 'PutawayTask', type: '{ id, item, location, name?, qty?, unit?, done?, doneAt?, actualLocation? }', def: '—', desc: 'actualLocation 與 location 不同表示改放別處' },
+  { name: 'findTaskByItem / openTasksAt / sortByLocation', type: 'function', def: '—', desc: '依物品找任務（未完成優先）；某儲位未完成的任務；依儲位自然排序' },
+  { name: 'completeTask / reopenTask', type: '(tasks, id, …) => PutawayTask[]', def: '—', desc: '回傳新的清單' },
+  { name: 'normalizeCode / sameCode', type: 'function', def: '—', desc: '轉大寫、去空白後比對' },
 ]
 const cartonSample = `<ChptCartonPack
   v-model="cartons"

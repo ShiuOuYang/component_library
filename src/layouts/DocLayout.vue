@@ -421,6 +421,7 @@ const navSections = [
           { label: '防錯掃描序列', code: 'ChptScanSequence', id: 'chpt-scan-sequence' },
           { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },
           { label: '裝箱', code: 'ChptCartonPack', id: 'chpt-carton-pack' },
+          { label: '上架 / 揀貨確認', code: 'ChptPutaway', id: 'chpt-putaway' },
           { label: '盤點', code: 'ChptStockCount', id: 'chpt-stock-count' },
           { label: '先進先出檢查', code: 'ChptFifoCheck', id: 'chpt-fifo-check' },
           { label: '相機掃碼', id: 'camera' },

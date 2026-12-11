@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptPutaway,
   ChptLabelVerify,
   ChptTrayMap,
   ChptProcessTimers,
@@ -308,6 +309,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { normalizeCode, sameCode, findTaskByItem, openTasksAt, completeTask, reopenTask, sortByLocation } from './shared/putaway'
+export type { PutawayTask } from './shared/putaway'
 export { extractLabelValues, compareLabelValue, verifyLabel } from './shared/labelVerify'
 export type { LabelField, LabelExpected, LabelFieldStatus, LabelVerifyStatus, LabelFieldResult, LabelVerifyResult, LabelExtractOptions } from './shared/labelVerify'
 export { rowLetter, trayPosition, parseTrayPosition, trayOrder, nextEmptyPosition, summarizeTray, setTrayMark } from './shared/trayMap'
@@ -426,6 +429,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  PutawayRejectReason,
   ProcessTimerPreset,
   ChptQualificationGateProps,
   CartonRejectReason,
