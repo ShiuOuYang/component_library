@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptEsdCheck 靜電點檢 / esdStatus**：刷識別證後記錄手環、靜電鞋測試結果，通過後一段時間內有效，
+  未通過或過期不能進站；列出今天測過的人，期限到了送出 expired。
 - **ChptLotHold 批次凍結 / isLotHeld**：掃批號選原因凍結，選判定結果並經授權解除；列出凍結中的批，
   其他站用 isLotHeld 檢查同一份紀錄。
 - **ChptErrorProofCheck 防呆驗證 / errorProofState**：每班開工前用 OK 與 NG 樣品驗證每個防呆裝置，

@@ -420,6 +420,7 @@ const navSections = [
           { label: '批次凍結', code: 'ChptLotHold', id: 'chpt-lot-hold' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
+          { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
           { label: '刷 NFC 卡', code: 'useNfcReader', id: 'use-nfc-reader' },
           { label: '防錯掃描序列', code: 'ChptScanSequence', id: 'chpt-scan-sequence' },
           { label: '序號收集', code: 'ChptSerialCollector', id: 'chpt-serial-collector' },

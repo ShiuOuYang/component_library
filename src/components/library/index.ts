@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptEsdCheck,
   ChptLotHold,
   ChptErrorProofCheck,
   ChptLabelReprint,
@@ -319,6 +320,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { esdAllowed, esdPass, esdRoster, esdStatus } from './shared/esdCheck'
+export type { EsdRecord, EsdRule, EsdState, EsdStatus, EsdTestKind } from './shared/esdCheck'
 export { activeHolds, isLotHeld, lotHoldEntries, lotHoldState } from './shared/lotHold'
 export type { LotHoldEntry, LotHoldState } from './shared/lotHold'
 export { deviceSamples, errorProofState, startOfDay, summarizeErrorProof } from './shared/errorProof'

@@ -293,6 +293,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-esd-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEsdCheck 靜電點檢</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>進入 ESD 管制區前，人員刷識別證、在測試器上測靜電手環與靜電鞋，通過後一段時間內有效；
+          沒通過或過期就不能進站。檢查人員有沒有上崗資格用 ChptQualificationGate；只要刷卡登入用 ChptBadgeLogin。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>刷卡後：本來就有效的人顯示「有效到幾點」（可以重測）；其他人進入測試，照測試器燈號按 PASS / FAIL</li>
+          <li><code>kinds</code> 預設測手環與靜電鞋；通過後 <code>valid-for</code>（預設 8 小時）內有效，剩下 <code>soon-ms</code> 時顯示快到期</li>
+          <li>測試器能回報結果時，刷卡後直接呼叫 <code>submit({ wrist: true, foot: false })</code></li>
+          <li>下方列出今天測過的人與目前狀態；有人的有效期限到了送出 <code>expired</code>，其他站可以用 <code>esdStatus</code> / <code>esdAllowed</code> 檢查同一份紀錄</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEsdCheck } from '@/components/library'</code>
+        </p>
+        <EsdCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="esdCheckSample" />
+        <ApiTable of="ChptEsdCheck" title="Props" :rows="esdCheckProps" />
+        <ApiTable of="ChptEsdCheck" title="Events / 方法（ref）" :rows="esdCheckEvents" />
+        <ApiTable of="-" title="EsdRecord / 工具函式" :rows="esdCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-nfc-reader" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useNfcReader 刷 NFC 卡</h2>
@@ -541,6 +565,7 @@ import LabelReprintDemo from './_LabelReprintDemo.vue'
 import LotHoldDemo from './_LotHoldDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
+import EsdCheckDemo from './_EsdCheckDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
 import ScanSequenceDemo from './_ScanSequenceDemo.vue'
 import SerialCollectorDemo from './_SerialCollectorDemo.vue'
@@ -759,6 +784,46 @@ const gs1Rows = [
 ]
 
 // ---- ChptBadgeLogin ----
+// ---- ChptEsdCheck ----
+const esdCheckSample = `<ChptEsdCheck
+  v-model="esdRecords"
+  :lookup="(badge) => api.findByBadge(badge)"
+  :valid-for="8 * 3600_000"
+  title="SMT 二線 ESD 管制區"
+  @pass="(record) => api.saveEsd(record)"
+  @fail="(record) => api.saveEsd(record)"
+/>
+
+// 其他站：同一份紀錄判斷能不能作業
+import { esdAllowed, esdStatus } from '@/components/library'
+const canWork = computed(() => esdAllowed(esdStatus(esdRecords.value, operator.value.id, Date.now())))`
+const esdCheckProps = [
+  { name: 'v-model', type: 'EsdRecord[]', def: '—', desc: '點檢紀錄（必填）；可以只放今天的' },
+  { name: 'kinds', type: "Array<'wrist' | 'foot'>", def: "['wrist', 'foot']", desc: '要測的項目' },
+  { name: 'validFor', type: 'number', def: '28800000', desc: '通過後有效多久（毫秒，預設 8 小時）' },
+  { name: 'soonMs', type: 'number', def: '1800000', desc: '剩下多久算快到期（毫秒，預設 30 分鐘）' },
+  { name: 'lookup', type: '(badge) => Operator | null | Promise', def: '—', desc: '識別證查人員；沒給時識別證號碼就是工號' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如管制區名稱' },
+  { name: 'showRoster', type: 'boolean', def: 'true', desc: '顯示今天測過的人' },
+  { name: 'resetAfter', type: 'number', def: '5000', desc: '通過後停留多久回到待刷卡（毫秒）；0 不自動' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽刷卡（掃描槍 / 讀卡機）' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const esdCheckEvents = [
+  { name: 'scan', type: '(operator, status: EsdStatus)', def: '—', desc: '刷卡（目前狀態）' },
+  { name: 'unknown', type: '(badge)', def: '—', desc: '查無此人' },
+  { name: 'pass', type: '(record: EsdRecord)', def: '—', desc: '測試通過' },
+  { name: 'fail', type: '(record: EsdRecord)', def: '—', desc: '測試沒通過' },
+  { name: 'expired', type: '(status: EsdStatus)', def: '—', desc: '有人的有效期限到了' },
+  { name: 'scan() / submit() / retry() / cancel() / statusOf() / roster', type: 'function / value', def: '—', desc: '用程式刷卡、送出結果（測試器回報）、重測、回到待刷卡、查某人狀態；今天測過的人' },
+]
+const esdCheckHelpers = [
+  { name: 'EsdRecord', type: '{ operator, name?, at, results: { wrist?, foot? }, pass }', def: '—', desc: '一次點檢紀錄' },
+  { name: 'esdStatus(records, operator, now, { validFor?, soonMs? })', type: '=> EsdStatus', def: '—', desc: "{ state: 'none' | 'valid' | 'expiring' | 'expired' | 'failed', last, expiresAt, remainingMs }" },
+  { name: 'esdAllowed / esdPass / esdRoster', type: 'function', def: '—', desc: '能不能進站；這次是否通過；每個人最後的狀態' },
+]
 // ---- useNfcReader ----
 const nfcSample = `import { useNfcReader, nfcSerialToDecimal } from '@/components/library'
 

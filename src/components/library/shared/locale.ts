@@ -1614,6 +1614,36 @@ export interface ChptLocale {
     heldDone: (lot: string) => string
     releasedDone: (lot: string) => string
   }
+  /** ChptEsdCheck 靜電點檢 */
+  esdCheck: {
+    region: string
+    /** 列舉分隔符 */
+    sep: string
+    idle: string
+    unknown: (badge: string) => string
+    testHint: string
+    wrist: string
+    foot: string
+    submit: string
+    cancel: string
+    done: string
+    retest: string
+    retry: string
+    next: string
+    allowed: (time: string) => string
+    passed: (time: string) => string
+    failed: (items: string) => string
+    failedHint: string
+    validUntil: (time: string) => string
+    expiringAt: (time: string) => string
+    expired: string
+    stateFailed: string
+    none: string
+    roster: string
+    rosterEmpty: string
+    manualPlaceholder: string
+    confirm: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4712,6 +4742,35 @@ export const zhTW: ChptLocale = {
     authAction: (lot, reason) => `解除凍結 ${lot}${reason ? `：${reason}` : ''}`,
     heldDone: (lot) => `${lot} 已凍結`,
     releasedDone: (lot) => `${lot} 已解除凍結`,
+  },
+  /** ChptEsdCheck 靜電點檢 */
+  esdCheck: {
+    region: '靜電點檢',
+    sep: '、',
+    idle: '請刷識別證開始靜電點檢',
+    unknown: (badge) => `查無識別證 ${badge}`,
+    testHint: '請在測試器上測試，依燈號按 PASS 或 FAIL',
+    wrist: '靜電手環',
+    foot: '靜電鞋',
+    submit: '記錄結果',
+    cancel: '取消',
+    done: '完成',
+    retest: '重新測試',
+    retry: '重新測試',
+    next: '下一位',
+    allowed: (time) => `點檢有效到 ${time}，可以進站`,
+    passed: (time) => `通過，有效到 ${time}`,
+    failed: (items) => `${items}未通過，不能進站`,
+    failedHint: '請調整或更換手環、清潔鞋底後重新測試；仍不通過請通知主管。',
+    validUntil: (time) => `有效到 ${time}`,
+    expiringAt: (time) => `${time} 到期`,
+    expired: '已過期',
+    stateFailed: '未通過',
+    none: '未點檢',
+    roster: '今日點檢',
+    rosterEmpty: '今天還沒有人點檢',
+    manualPlaceholder: '手動輸入工號',
+    confirm: '確認',
   },
   badgeLogin: {
     region: '作業員登入',
