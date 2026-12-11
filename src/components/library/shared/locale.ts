@@ -1327,6 +1327,30 @@ export interface ChptLocale {
     scanLocationOf: (item: string, location: string) => string
     nothingHere: (code: string) => string
   }
+  /** 溫溼度監控（ChptEnvMonitor） */
+  envMonitor: {
+    region: string
+    countAlarm: (n: number) => string
+    countStale: (n: number) => string
+    countWarn: (n: number) => string
+    countOk: (n: number) => string
+    countNoData: (n: number) => string
+    level: { ok: string; warn: string; alarm: string; stale: string; nodata: string }
+    range: (min: string, max: string, unit: string) => string
+    atMost: (max: string, unit: string) => string
+    atLeast: (min: string, unit: string) => string
+    above: (amount: string) => string
+    below: (amount: string) => string
+    ago: (seconds: number) => string
+    updated: (ago: string) => string
+    mute: string
+    muteOne: (sensor: string) => string
+    muteAll: string
+    alarmAnnounce: (sensor: string, value: string) => string
+    staleAnnounce: (sensor: string) => string
+    warnAnnounce: (sensor: string) => string
+    recovered: (sensor: string) => string
+  }
   /** 標籤比對（ChptLabelVerify） */
   labelVerify: {
     region: string
@@ -4161,6 +4185,30 @@ export const zhTW: ChptLocale = {
     wrongItem: (code, location) => `${code} 不是 ${location} 要拿的東西`,
     scanLocationOf: (item, location) => `請先掃描儲位 ${location}（${item}）`,
     nothingHere: (code) => `${code} 沒有要拿的東西`,
+  },
+  /** 溫溼度監控（ChptEnvMonitor） */
+  envMonitor: {
+    region: '溫溼度監控',
+    countAlarm: (n) => `超限 ${n}`,
+    countStale: (n) => `斷線 ${n}`,
+    countWarn: (n) => `預警 ${n}`,
+    countOk: (n) => `正常 ${n}`,
+    countNoData: (n) => `無資料 ${n}`,
+    level: { ok: '正常', warn: '預警', alarm: '超限', stale: '斷線', nodata: '無資料' },
+    range: (min, max, unit) => `範圍 ${min}–${max}${unit}`,
+    atMost: (max, unit) => `上限 ${max}${unit}`,
+    atLeast: (min, unit) => `下限 ${min}${unit}`,
+    above: (amount) => `高 ${amount}`,
+    below: (amount) => `低 ${amount}`,
+    ago: (s) => (s < 60 ? `${s} 秒前` : s < 3600 ? `${Math.floor(s / 60)} 分鐘前` : `${Math.floor(s / 3600)} 小時前`),
+    updated: (ago) => `更新於 ${ago}`,
+    mute: '靜音',
+    muteOne: (sensor) => `${sensor} 靜音`,
+    muteAll: '全部靜音',
+    alarmAnnounce: (sensor, value) => `${sensor} 超限：${value}`,
+    staleAnnounce: (sensor) => `${sensor} 沒有更新，請檢查感測器`,
+    warnAnnounce: (sensor) => `${sensor} 接近界限`,
+    recovered: (sensor) => `${sensor} 已恢復`,
   },
   /** 標籤比對（ChptLabelVerify） */
   labelVerify: {

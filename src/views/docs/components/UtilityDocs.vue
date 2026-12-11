@@ -311,6 +311,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-env-monitor" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEnvMonitor 溫溼度監控</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>無塵室溫溼度、錫膏冷藏庫、乾燥箱、氮氣壓力這類「要一直盯著、超出範圍就要處理」的感測點，放在產線看板或品保的監控頁。
+          要看長期趨勢與管制界限用 ControlChart；單一數值對規格的位置用 ChptSpecGauge。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每個感測點：大字讀值與單位、上下限（<code>min</code> / <code>max</code>）、預警範圍（<code>warnMin</code> / <code>warnMax</code>）、最近走勢（<code>history</code>）</li>
+          <li>走勢圖的縱軸一定包含上下限，綠色帶是正常範圍，一眼看出離界線還多遠</li>
+          <li>超出上下限：紅框、顯示「高 / 低多少」、大聲提示並送出 <code>alarm</code>，之後每 <code>alarm-interval</code> 再響一次，直到按「靜音」</li>
+          <li>超過 <code>stale-after</code> 沒有新讀值視為「斷線」，和超限一樣警報：感測器掛了比讀值異常更危險，畫面不能停在最後一個正常的數字</li>
+          <li>回到範圍內自動解除並送出 <code>recover</code>；下一次再超限要重新靜音</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEnvMonitor } from '@/components/library'</code>
+        </p>
+        <EnvMonitorDemo />
+        <ChptCodeBlock class="mt-6" :code="envSample" />
+        <ApiTable of="ChptEnvMonitor" title="Props" :rows="envProps" />
+        <ApiTable of="ChptEnvMonitor" title="Events / 方法（ref）" :rows="envEvents" />
+        <ApiTable of="-" title="EnvSensor / 工具函式" :rows="envHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>這是看板；真正的超限通知與紀錄（例如寫進批號履歷、發簡訊給值班人員）請由收資料的後端處理，
+          瀏覽器關掉就不會響。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -560,6 +587,7 @@ import StopwatchDemo from './_StopwatchDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import ProcessTimersDemo from './_ProcessTimersDemo.vue'
+import EnvMonitorDemo from './_EnvMonitorDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -920,6 +948,42 @@ const shiftApi = [
   { name: 'parseShiftTime / formatShiftDuration', type: '函式', def: '—', desc: "'HH:mm' → 分鐘；毫秒 → 'H:MM'" },
 ]
 
+// ---- ChptEnvMonitor ----
+const envSample = `<ChptEnvMonitor
+  :sensors="sensors"
+  :stale-after="5 * 60_000"
+  sort-by-severity
+  @alarm="(s, level) => api.raiseAlarm(s.id, level)"
+  @recover="(s) => api.clearAlarm(s.id)"
+/>
+
+// 用 WebSocket 收讀值，pushEnvReading 會更新 value / updatedAt 並保留最近 60 筆走勢
+const sensors = ref(await api.sensors(area.id)) // [{ id, label, unit, value, updatedAt, min, max, warnMin?, warnMax? }]
+ws.onmessage = ({ data }) => {
+  const r = JSON.parse(data) // { id, value, at }
+  sensors.value = sensors.value.map((s) => (s.id === r.id ? pushEnvReading(s, r.value, r.at) : s))
+}`
+const envProps = [
+  { name: 'sensors', type: 'EnvSensor[]', def: '—', desc: '感測點（必填）' },
+  { name: 'staleAfter', type: 'number', def: '300000', desc: '多久沒更新視為斷線（毫秒）；0 不判斷' },
+  { name: 'alarmInterval', type: 'number', def: '30000', desc: '警報中每隔多久再響（毫秒）；0 不重複' },
+  { name: 'sortBySeverity', type: 'boolean', def: 'false', desc: '超限、斷線、預警排在前面' },
+  { name: 'showTrend', type: 'boolean', def: 'true', desc: '顯示走勢（history 至少 2 筆）' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+]
+const envEvents = [
+  { name: 'alarm', type: "(sensor, level: 'alarm' | 'stale')", def: '—', desc: '進入超限或斷線（每次進入送一次）' },
+  { name: 'warn', type: '(sensor)', def: '—', desc: '進入預警範圍' },
+  { name: 'recover', type: '(sensor, from: EnvLevel)', def: '—', desc: '從超限或斷線恢復' },
+  { name: 'acknowledge', type: '(sensor)', def: '—', desc: '按下靜音' },
+  { name: 'acknowledge(id) / acknowledgeAll() / levels', type: 'function / Map', def: '—', desc: '用程式靜音；levels 為每個感測點目前的狀態' },
+]
+const envHelpers = [
+  { name: 'EnvSensor', type: '{ id, label, value, unit?, updatedAt?, min?, max?, warnMin?, warnMax?, history?, decimals?, group? }', def: '—', desc: 'value 為 null 表示還沒有資料' },
+  { name: 'envLevel(sensor, now, staleAfter) / valueLevel(sensor, value)', type: '=> EnvLevel', def: '—', desc: "'ok' | 'warn' | 'alarm' | 'stale' | 'nodata'；邊界值本身算在範圍內" },
+  { name: 'envDeviation(sensor) / summarizeEnv(sensors, now, staleAfter)', type: 'function', def: '—', desc: '超出多少（高於上限為正、低於下限為負）；各狀態的數量' },
+  { name: 'pushEnvReading(sensor, value, at, keep = 60)', type: '=> EnvSensor', def: '—', desc: '加一筆讀值並保留最近 keep 筆走勢' },
+]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
   v-model="slots"
