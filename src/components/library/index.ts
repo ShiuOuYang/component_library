@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptReelSplice,
   ChptPartReplace,
   ChptToolCheckout,
   ChptKanbanReplenish,
@@ -323,6 +324,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkSplice, currentReel, parseReelLabel, reelUsed, splicesOf } from './shared/reelSplice'
+export type { FeedPoint, ReelLabel, SpliceRecord, SpliceRejectKind } from './shared/reelSplice'
 export { checkNewPart, checkOldPart, currentPart, matchPartPattern, partUsed, replacementsOf } from './shared/partReplace'
 export type { PartPosition, PartRejectKind, PartReplacement } from './shared/partReplace'
 export { activeLoan as activeToolLoan, findTool, loanState as toolLoanState, loansOf as toolLoansOf, outstandingLoans as outstandingToolLoans, summarizeTools } from './shared/toolCheckout'

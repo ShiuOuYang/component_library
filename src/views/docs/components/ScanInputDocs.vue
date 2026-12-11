@@ -298,6 +298,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-reel-splice" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptReelSplice 接料確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>上料點（SMT 站位、料斗、線軸架）快用完要接新料時，確認新料的料號正確並留下接料紀錄。
+          整台機的上料核對看範例元件 ChptFeederMap；先進先出用 ChptFifoCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>點選或掃上料點代號，再掃新料標籤；沒選上料點時，若只有一個上料點用這個料號就自動對應，多個時請先選</li>
+          <li>新料的料號要和上料點一致、不能是目前裝著或用過的料捲、不能過期（<code>parse</code> 回傳 <code>expiresAt</code> 時檢查）</li>
+          <li>預設標籤格式 <code>料捲|料號|批號|數量</code>（也接受 ; 或逗號）；其他格式用 <code>parse</code> 自訂，回傳 null 為讀不到</li>
+          <li>紀錄記下接料前後的料捲（<code>fromReel</code> → <code>toReel</code>），可以追溯每一捲料用在哪個站位</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptReelSplice } from '@/components/library'</code>
+        </p>
+        <ReelSpliceDemo />
+        <ChptCodeBlock class="mt-6" :code="reelSpliceSample" />
+        <ApiTable of="ChptReelSplice" title="Props" :rows="reelSpliceProps" />
+        <ApiTable of="ChptReelSplice" title="Events / 方法（ref）" :rows="reelSpliceEvents" />
+        <ApiTable of="-" title="FeedPoint / 工具函式" :rows="reelSpliceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -638,6 +662,7 @@ import LotHoldDemo from './_LotHoldDemo.vue'
 import KanbanReplenishDemo from './_KanbanReplenishDemo.vue'
 import ToolCheckoutDemo from './_ToolCheckoutDemo.vue'
 import PartReplaceDemo from './_PartReplaceDemo.vue'
+import ReelSpliceDemo from './_ReelSpliceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -934,6 +959,52 @@ const partReplaceHelpers = [
   { name: 'PartPosition', type: '{ id, label?, pattern? }', def: '—', desc: '位置與新零件序號規則' },
   { name: 'PartReplacement', type: '{ id, serial, position, oldPart, newPart, at, reason?, by? }', def: '—', desc: '一筆換件紀錄' },
   { name: 'matchPartPattern / replacementsOf / currentPart / partUsed / checkOldPart / checkNewPart', type: 'function', def: '—', desc: '序號規則比對；某台的換件紀錄；位置上目前的零件；序號是否用過；舊零件是否和紀錄一致；新零件檢查（same / pattern / used）' },
+]
+// ---- ChptReelSplice ----
+const reelSpliceSample = `<ChptReelSplice
+  v-model="splices"
+  :points="machine.slots"
+  :parse="parseVendorLabel"
+  :operator="operator.id"
+  @splice="(record) => api.saveSplice(record)"
+  @reject="(kind, code, point) => andon.warn(\`\${point?.id ?? ''} 接料錯誤：\${kind}\`)"
+/>
+
+// 供應商標籤是 GS1 時，可以搭配 parseGs1
+function parseVendorLabel(code) {
+  const gs1 = parseGs1(code)
+  if (!gs1.ok || !gs1.serial || !gs1.gtin) return null
+  return {
+    reel: gs1.serial,
+    part: gs1.gtin,
+    lot: gs1.lot,
+    qty: gs1.quantity,
+    expiresAt: gs1.expiry ? new Date(\`\${gs1.expiry}T23:59:59\`).getTime() : undefined,
+  }
+}`
+const reelSpliceProps = [
+  { name: 'v-model', type: 'SpliceRecord[]', def: '—', desc: '接料紀錄（必填）' },
+  { name: 'points', type: 'FeedPoint[]', def: '—', desc: '上料點（必填）' },
+  { name: 'parse', type: '(code) => ReelLabel | null', def: 'parseReelLabel', desc: '料捲標籤解析；回傳 null 為讀不到' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄的 by）' },
+  { name: 'showLog', type: 'boolean', def: 'true', desc: '顯示接料紀錄' },
+  { name: 'logLimit', type: 'number', def: '10', desc: '紀錄最多顯示幾筆' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const reelSpliceEvents = [
+  { name: 'splice', type: '(record, point)', def: '—', desc: '接料完成' },
+  { name: 'reject', type: "('unreadable' | 'part' | 'same' | 'used' | 'expired' | 'point', code, point | null)", def: '—', desc: '被擋下：讀不到標籤、料號不符、就是目前的料捲、用過、過期、找不到（或有多個）上料點' },
+  { name: 'select', type: '(point | null)', def: '—', desc: '選取或取消上料點' },
+  { name: 'scan() / select() / clear() / selected', type: 'scan(code) / select(pointId) / value', def: '—', desc: '用程式掃描、選上料點、取消選取；目前選取的上料點' },
+]
+const reelSpliceHelpers = [
+  { name: 'FeedPoint', type: '{ id, label?, part, reel? }', def: '—', desc: '上料點與它要用的料號；reel 為目前裝著的料捲' },
+  { name: 'SpliceRecord', type: '{ id, point, fromReel, toReel, part, lot?, at, by? }', def: '—', desc: '一筆接料紀錄' },
+  { name: 'parseReelLabel / currentReel / reelUsed / checkSplice / splicesOf', type: 'function', def: '—', desc: '解析預設標籤；上料點目前的料捲；料捲是否用過；接料檢查；某上料點的紀錄（新到舊）' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

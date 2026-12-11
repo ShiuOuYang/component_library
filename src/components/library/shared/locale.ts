@@ -1731,6 +1731,28 @@ export interface ChptLocale {
     rejectUsed: (code: string) => string
     replaced: (position: string, oldPart: string, newPart: string) => string
   }
+  /** ChptReelSplice 接料確認 */
+  reelSplice: {
+    region: string
+    summary: (points: number, today: number) => string
+    choose: string
+    scanReel: string
+    partLabel: string
+    currentLabel: string
+    cancel: string
+    ok: (point: string, reel: string) => string
+    rejectUnreadable: (code: string) => string
+    rejectPart: (part: string, expected: string) => string
+    rejectSame: (reel: string) => string
+    rejectUsed: (reel: string) => string
+    rejectExpired: (reel: string) => string
+    rejectPoint: (part: string) => string
+    ambiguous: (part: string) => string
+    manualPlaceholder: string
+    submit: string
+    logTitle: string
+    logEmpty: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4945,6 +4967,28 @@ export const zhTW: ChptLocale = {
     rejectPattern: (code, pattern) => `${code} 不符合這個位置的料號規則 ${pattern}`,
     rejectUsed: (code) => `${code} 已經用過，不能再裝`,
     replaced: (position, oldPart, newPart) => `${position}：${oldPart} 換成 ${newPart}`,
+  },
+  /** ChptReelSplice 接料確認 */
+  reelSplice: {
+    region: '接料確認',
+    summary: (points, today) => `${points} 個上料點 · 今天接料 ${today} 次`,
+    choose: '請掃上料點，或直接掃新料標籤',
+    scanReel: '請掃新料標籤',
+    partLabel: '料號',
+    currentLabel: '目前料捲',
+    cancel: '取消',
+    ok: (point, reel) => `${point} 已接上 ${reel}`,
+    rejectUnreadable: (code) => `讀不到料捲標籤：${code}`,
+    rejectPart: (part, expected) => `料號不符：新料是 ${part}，這個上料點要 ${expected}`,
+    rejectSame: (reel) => `${reel} 就是目前裝著的料捲`,
+    rejectUsed: (reel) => `${reel} 已經用過，請換一捲新料`,
+    rejectExpired: (reel) => `${reel} 已過期，不能使用`,
+    rejectPoint: (part) => `沒有上料點使用料號 ${part}`,
+    ambiguous: (part) => `有多個上料點使用 ${part}，請先選上料點`,
+    manualPlaceholder: '手動輸入上料點或料捲標籤',
+    submit: '確認',
+    logTitle: '接料紀錄',
+    logEmpty: '還沒有接料紀錄',
   },
   badgeLogin: {
     region: '作業員登入',
