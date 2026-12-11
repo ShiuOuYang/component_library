@@ -568,6 +568,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-sample-retain" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSampleRetain 留樣登記</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>每批留存樣品，記錄放在哪個儲位、保存到哪一天；客訴或追溯時依批號找到樣品，過期的列為待銷毀。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>登記：掃批號、再掃儲位；保存期限 = 今天 + <code>retain-days</code>。給 <code>locations</code> 時只接受清單內的儲位</li>
+          <li>同一批已有保存中的留樣會擋下；要留多份設 <code>allow-multiple</code></li>
+          <li>查詢：掃批號，大字顯示儲位與剩餘天數（<code>due-soon-days</code> 內到期顯示黃色）</li>
+          <li>待銷毀：列出過了保存期限的留樣；掃批號或按按鈕記錄銷毀，還沒到期的不能銷毀</li>
+          <li>日期都是 YYYY-MM-DD；保存期限當天仍要保存，隔天起才能銷毀</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSampleRetain } from '@/components/library'</code>
+        </p>
+        <SampleRetainDemo />
+        <ChptCodeBlock class="mt-6" :code="sampleRetainSample" />
+        <ApiTable of="ChptSampleRetain" title="Props" :rows="sampleRetainProps" />
+        <ApiTable of="ChptSampleRetain" title="Events / 方法（ref）" :rows="sampleRetainEvents" />
+        <ApiTable of="-" title="RetainSample / 工具函式" :rows="sampleRetainHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -827,6 +851,7 @@ import ErrorProofDemo from './_ErrorProofDemo.vue'
 import FirstArticleDemo from './_FirstArticleDemo.vue'
 import LineClearanceDemo from './_LineClearanceDemo.vue'
 import LockoutDemo from './_LockoutDemo.vue'
+import SampleRetainDemo from './_SampleRetainDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1597,6 +1622,46 @@ const lockoutHelpers = [
   { name: 'LockoutEntry', type: "{ type: 'lock' | 'unlock', point, person, lock, at } | { type: 'verify', person, at }", def: '—', desc: '上鎖、解鎖或零能量確認紀錄（都有 id）' },
   { name: 'lockoutState', type: '(points, entries, perPerson?) => LockoutState', def: '—', desc: "{ phase: 'idle' | 'locking' | 'locked' | 'safe' | 'unlocking', active, persons, byPoint, missing, verify }" },
   { name: 'activeLocks / currentSession / checkLock / checkUnlock', type: 'function', def: '—', desc: '目前掛著的鎖；這一輪的紀錄；上鎖、解鎖前的檢查' },
+]
+// ---- ChptSampleRetain ----
+const sampleRetainSample = `<ChptSampleRetain
+  v-model="samples"
+  :retain-days="730"
+  :locations="['RS-A1', 'RS-A2', 'RS-B1']"
+  :operator="user.name"
+  @register="(s) => api.addSample(s)"
+  @dispose="(s) => api.disposeSample(s)"
+/>
+
+// 夜間排程用同一套函式產生待銷毀清單
+const due = dueForDisposal(samples, toDateString(new Date()))`
+const sampleRetainProps = [
+  { name: 'v-model', type: 'RetainSample[]', def: '—', desc: '留樣紀錄（必填）' },
+  { name: 'retainDays', type: 'number', def: '365', desc: '保存天數' },
+  { name: 'locations', type: 'string[] | null', def: 'null', desc: '限定儲位；null 時任何儲位條碼都接受' },
+  { name: 'allowMultiple', type: 'boolean', def: 'false', desc: '同一批可以留多份' },
+  { name: 'dueSoonDays', type: 'number', def: '30', desc: '幾天內到期算快到期' },
+  { name: 'today', type: 'string', def: "''", desc: '今天（YYYY-MM-DD）；沒給用裝置日期' },
+  { name: 'operator', type: 'string', def: "''", desc: '登記人、銷毀人' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'recentMax', type: 'number', def: '5', desc: '最近登記顯示幾筆' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const sampleRetainEvents = [
+  { name: 'register', type: '(sample: RetainSample)', def: '—', desc: '登記一份留樣' },
+  { name: 'dispose', type: '(sample: RetainSample)', def: '—', desc: '銷毀一份留樣（含 disposedAt）' },
+  { name: 'lookup', type: '(lot: string, samples: RetainSample[])', def: '—', desc: '查詢批號' },
+  { name: 'reject', type: "('duplicate' | 'location' | 'notFound' | 'notDue', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / register() / dispose() / disposeAll() / cancel() / setMode()', type: 'scan(code) / register(lot, location) / dispose(id) / disposeAll() / cancel() / setMode(mode)', def: '—', desc: '用程式掃描、登記、銷毀、取消待掃儲位、切換模式' },
+]
+const sampleRetainHelpers = [
+  { name: 'RetainSample', type: '{ id, lot, part?, location, retainedAt, until, qty?, by?, disposedAt?, disposedBy? }', def: '—', desc: '一份留樣' },
+  { name: 'retainStatus', type: "(sample, today, dueSoonDays?) => 'kept' | 'dueSoon' | 'due' | 'disposed'", def: '—', desc: '留樣狀態' },
+  { name: 'findRetained / dueForDisposal / summarizeRetain / checkRetain', type: 'function', def: '—', desc: '依批號找；待銷毀清單；統計；登記前檢查' },
+  { name: 'addDays / daysLeft / toDateString', type: 'function', def: '—', desc: '日期工具' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
