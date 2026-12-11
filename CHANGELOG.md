@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptWasteLog 廢棄物登錄 / wasteTotals**：廢棄物分類秤重登錄，有害廢棄物必填聯單並擋下重複，依月份統計各類重量並在超過上限時提醒。
 - **ChptAsnReceive 進料收貨 / asnLineStatus**：依出貨通知逐箱掃標籤點收，擋下不在通知上的料號與超收，標示短收、多收、破損並送出差異清單。
 - **ChptSignInSheet 訓練簽到 / signInStatus**：依應到名單刷卡簽到，標示遲到與名單外人員，未到的人可以代簽，出席率即時更新。
 - **ChptContainerLedger 周轉箱收發 / containerBalances**：周轉箱、棧板等可回收容器對客戶或供應商的發出與收回，列出各往來對象的在外結餘，收回超過結餘時擋下。
