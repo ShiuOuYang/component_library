@@ -365,6 +365,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-torque-sequence" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTorqueSequence 鎖附順序與扭力</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>組裝站一個工件要鎖好幾顆螺絲，規定順序（例如對角鎖）、每顆扭力與角度都要在規格內，
+          而且要留下每一顆的實際數值。只是依序掃描條碼用 ChptScanSequence；單一數值對規格用 ChptSpecGauge。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>工件圖（<code>image</code>）上用 <code>x</code> / <code>y</code>（0–1）標出每顆螺絲；沒給座標時排成格子。目前這顆放大並閃爍</li>
+          <li>電動起子或扭力扳手送來結果時呼叫 <code>submit({ torque, angle? })</code>，自動算給目前這一顆；沒有連線的工具打開 <code>manual</code> 手動輸入</li>
+          <li>規格用整體的 <code>spec</code>，個別位置可以覆寫（例如 M5 比 M4 大）；邊界值本身算合格</li>
+          <li>不合格送出 <code>retry</code> 並提示重鎖；同一顆鎖了 <code>max-attempts</code> 次還不合格就整件 NG（<code>fail</code>）</li>
+          <li>全部合格送出 <code>pass</code>，帶著每一次的數值可以存進序號履歷；<code>auto-reset</code> 讓它自動清空換下一件</li>
+          <li><code>ordered</code> 為 false 時作業員可以點選要鎖哪一顆（沒有規定順序的工件）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTorqueSequence } from '@/components/library'</code>
+        </p>
+        <TorqueSequenceDemo />
+        <ChptCodeBlock class="mt-6" :code="torqueSample" />
+        <ApiTable of="ChptTorqueSequence" title="Props" :rows="torqueProps" />
+        <ApiTable of="ChptTorqueSequence" title="Events / 方法（ref）" :rows="torqueEvents" />
+        <ApiTable of="-" title="TorquePoint / 工具函式" :rows="torqueHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -616,6 +642,7 @@ import TaktTimerDemo from './_TaktTimerDemo.vue'
 import ProcessTimersDemo from './_ProcessTimersDemo.vue'
 import EnvMonitorDemo from './_EnvMonitorDemo.vue'
 import NgLockDemo from './_NgLockDemo.vue'
+import TorqueSequenceDemo from './_TorqueSequenceDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1057,6 +1084,50 @@ const ngLockHelpers = [
   { name: 'NgRecord', type: '{ ok, at, code?, reason? }', def: '—', desc: '一件的判定結果' },
   { name: 'evaluateNgLock(records, { consecutive?, window?, maxNg? })', type: '=> NgLockState', def: '—', desc: '{ locked, reason, streak, windowNg, windowSize, remaining }；後端可以用同一套規則' },
   { name: 'ngStreak(records) / windowStats(records, size) / runYield(records)', type: 'function', def: '—', desc: '結尾連續不良數；最近 size 件的不良數；本輪良率' },
+]
+// ---- ChptTorqueSequence ----
+const torqueSample = `<ChptTorqueSequence
+  ref="seq"
+  v-model="attempts"
+  :image="product.photo"
+  :points="product.screws"
+  :spec="{ min: 1.8, max: 2.2, angleMin: 20, angleMax: 120 }"
+  :max-attempts="3"
+  :auto-reset="2000"
+  @pass="(list) => api.saveTorque(serial.value, list)"
+  @fail="(point, list) => api.markNg(serial.value, { point: point.id, attempts: list })"
+/>
+
+// 電動起子的控制器每鎖完一顆送一筆結果
+const product = await api.product(model) // screws: [{ id, label, x, y, min?, max? }]
+tool.onResult(({ torque, angle }) => seq.value.submit({ torque, angle }))`
+const torqueProps = [
+  { name: 'v-model', type: 'TorqueAttempt[]', def: '—', desc: '這一件的每一次結果（必填）；換下一件時清空' },
+  { name: 'points', type: 'TorquePoint[]', def: '—', desc: '鎖附位置，依順序（必填）' },
+  { name: 'spec', type: '{ min, max, angleMin?, angleMax? }', def: '—', desc: '整體規格（必填）；位置可以覆寫' },
+  { name: 'ordered', type: 'boolean', def: 'true', desc: '必須照順序；false 時可以點選位置' },
+  { name: 'maxAttempts', type: 'number', def: '3', desc: '每顆最多鎖幾次（含第一次）；0 不限' },
+  { name: 'image', type: 'string', def: "''", desc: '工件圖' },
+  { name: 'aspect', type: 'string', def: "'4 / 3'", desc: '圖的長寬比（CSS aspect-ratio）' },
+  { name: 'unit', type: 'string', def: "'N·m'", desc: '扭力單位' },
+  { name: 'manual', type: 'boolean', def: 'false', desc: '顯示手動輸入' },
+  { name: 'autoReset', type: 'number', def: '0', desc: '全部合格後多久自動清空（毫秒）；0 不自動' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const torqueEvents = [
+  { name: 'attempt', type: '(attempt, point)', def: '—', desc: '每一筆結果' },
+  { name: 'retry', type: '(point, attempt)', def: '—', desc: '不合格，還可以重鎖' },
+  { name: 'pass', type: '(attempts)', def: '—', desc: '全部合格' },
+  { name: 'fail', type: '(point, attempts)', def: '—', desc: '某一顆重鎖超過次數，整件 NG' },
+  { name: 'reset', type: '()', def: '—', desc: '清空（換下一件）' },
+  { name: 'submit({ torque, angle? }) / select(id) / reset() / progress', type: 'function / TorqueProgress', def: '—', desc: 'submit 回傳判定結果，沒有可鎖的位置時回傳 null' },
+]
+const torqueHelpers = [
+  { name: 'TorquePoint', type: '{ id, label?, x?, y?, min?, max?, angleMin?, angleMax? }', def: '—', desc: '座標為 0–1 的相對位置' },
+  { name: 'checkTorque(reading, spec)', type: "=> 'ok' | 'low' | 'high' | 'angle-low' | 'angle-high'", def: '—', desc: '判定一筆結果' },
+  { name: 'torqueProgress(points, attempts, maxAttempts)', type: '=> TorqueProgress', def: '—', desc: "{ states, current, done, result: 'running' | 'pass' | 'fail', attempts }" },
+  { name: 'pointSpec(point, spec) / gridLayout(count)', type: 'function', def: '—', desc: '位置實際用的規格；沒有座標時的格子位置' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
