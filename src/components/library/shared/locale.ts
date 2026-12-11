@@ -1444,6 +1444,29 @@ export interface ChptLocale {
     recordedPass: string
     recordedFail: string
   }
+  /** 重工次數管控（ChptReworkLimit） */
+  reworkLimit: {
+    region: string
+    idle: string
+    count: (count: number, max: number) => string
+    countNoLimit: (count: number) => string
+    ok: (remaining: number) => string
+    okNoLimit: string
+    last: string
+    exceeded: (max: number) => string
+    history: string
+    overridden: (approver: string) => string
+    reason: string
+    record: string
+    scrap: string
+    override: string
+    overrideAction: (serial: string, count: number) => string
+    cancel: string
+    manualPlaceholder: string
+    submit: string
+    recorded: (serial: string) => string
+    scrapped: (serial: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4372,6 +4395,29 @@ export const zhTW: ChptLocale = {
     fail: '檢驗不合格',
     recordedPass: '已記錄檢驗合格，重新起算',
     recordedFail: '已記錄檢驗不合格',
+  },
+  /** 重工次數管控（ChptReworkLimit） */
+  reworkLimit: {
+    region: '重工次數管控',
+    idle: '請掃描要重工的序號',
+    count: (count, max) => `已重工 ${count} / ${max} 次`,
+    countNoLimit: (count) => `已重工 ${count} 次`,
+    ok: (remaining) => `可以重工（還剩 ${remaining} 次）`,
+    okNoLimit: '可以重工',
+    last: '這是最後一次可以重工',
+    exceeded: (max) => `已達重工上限 ${max} 次，不能再重工`,
+    history: '重工紀錄',
+    overridden: (approver) => (approver ? `主管放行（${approver}）` : '主管放行'),
+    reason: '重工原因',
+    record: '記錄重工',
+    scrap: '判報廢',
+    override: '主管放行',
+    overrideAction: (serial, count) => `${serial} 已重工 ${count} 次，再重工一次`,
+    cancel: '取消',
+    manualPlaceholder: '輸入序號',
+    submit: '查詢',
+    recorded: (serial) => `${serial} 已記錄重工`,
+    scrapped: (serial) => `${serial} 判報廢`,
   },
   badgeLogin: {
     region: '作業員登入',

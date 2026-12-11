@@ -149,6 +149,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-rework-limit" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptReworkLimit 重工次數管控</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>重工站掃描序號，確認這一片還能不能再修。同一片反覆重工（焊點反覆加熱、板材分層）可靠度會出問題，
+          所以每個序號有重工上限，超過就只能報廢或由主管放行。單一操作要主管授權用 ChptAuthorize。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃描（或手動輸入）序號後顯示已重工幾次、每次的時間、原因與站別；最後一次可以重工時黃色提醒</li>
+          <li>還可以重工：選原因（<code>reasons</code>）後「記錄重工」，紀錄帶站別與作業員，送出 <code>rework</code></li>
+          <li>達到 <code>max</code>：擋下並大聲提示（<code>exceeded</code>），只能「判報廢」（<code>scrap</code>）；給了 <code>verify</code> 才有「主管放行」，放行會記下主管名稱</li>
+          <li><code>v-model</code> 是重工紀錄；序號很多時可以只放目前查到的那一片（在 <code>scan</code> 時向後端查詢後補進去）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptReworkLimit } from '@/components/library'</code>
+        </p>
+        <ReworkLimitDemo />
+        <ChptCodeBlock class="mt-6" :code="reworkSample" />
+        <ApiTable of="ChptReworkLimit" title="Props" :rows="reworkProps" />
+        <ApiTable of="ChptReworkLimit" title="Events / 方法（ref）" :rows="reworkEvents" />
+        <ApiTable of="-" title="ReworkEntry / 工具函式" :rows="reworkHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -459,6 +483,7 @@ import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import LabelVerifyDemo from './_LabelVerifyDemo.vue'
+import ReworkLimitDemo from './_ReworkLimitDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
@@ -497,6 +522,48 @@ const scanListenerRows = [
   { name: '回傳 last / stop()', type: 'Ref<ScanListenerResult | null> / () => void', def: '—', desc: '最近一筆；停止監聽（scope 結束時自動）' },
 ]
 
+// ---- ChptReworkLimit ----
+const reworkSample = `<ChptReworkLimit
+  v-model="history"
+  :max="2"
+  :reasons="defectCodes"
+  :station="station.name"
+  :operator="operator.id"
+  :verify="(code) => api.verifySupervisor(code)"
+  @rework="(entry) => api.addRework(entry)"
+  @scrap="(check) => api.scrap(check.serial, { reworks: check.count })"
+/>
+
+// 重工紀錄很多時只放目前這一片：掃描時先查後端
+const history = ref([])
+async function onScanSerial(serial) {
+  history.value = await api.reworkHistory(serial)
+}`
+const reworkProps = [
+  { name: 'v-model', type: 'ReworkEntry[]', def: '—', desc: '重工紀錄（必填）' },
+  { name: 'max', type: 'number', def: '2', desc: '每個序號最多重工幾次；0 不限' },
+  { name: 'reasons', type: 'string[]', def: '[]', desc: '重工原因選項' },
+  { name: 'requireReason', type: 'boolean', def: 'true', desc: '有原因選項時必須選' },
+  { name: 'station', type: 'string', def: "''", desc: '站別（記在紀錄裡）' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄裡，也不能自己放行）' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '—', desc: '主管驗證；給了才有「主管放行」' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const reworkEvents = [
+  { name: 'scan', type: '(serial, check: ReworkCheck)', def: '—', desc: '掃到序號（可以在這裡向後端查紀錄）' },
+  { name: 'rework', type: '(entry, check)', def: '—', desc: '記了一筆重工（含主管放行；entry.override 為 true）' },
+  { name: 'exceeded', type: '(check)', def: '—', desc: '掃到已達上限的序號' },
+  { name: 'scrap', type: '(check)', def: '—', desc: '判報廢' },
+  { name: 'scan(serial) / record(reason?) / cancel() / check', type: 'function / ReworkCheck', def: '—', desc: '用程式查詢、記錄；已達上限時 record 回傳 null' },
+]
+const reworkHelpers = [
+  { name: 'ReworkEntry', type: '{ serial, at, reason?, station?, operator?, override?, approver? }', def: '—', desc: '一次重工' },
+  { name: 'checkRework(history, serial, max)', type: '=> ReworkCheck', def: '—', desc: "{ serial, count, remaining, state: 'ok' | 'last' | 'exceeded', entries }" },
+  { name: 'reworkEntries(history, serial) / reworkByReason(history) / sameSerial(a, b)', type: 'function', def: '—', desc: '這個序號的紀錄；依原因統計；序號比對（不分大小寫、去空白）' },
+]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
   :fields="[
