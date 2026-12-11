@@ -582,6 +582,7 @@ const navSections = [
           { label: '班別時鐘', code: 'ChptShiftClock / useShift', id: 'chpt-shift-clock' },
           { label: '節拍計時', code: 'ChptTaktTimer', id: 'chpt-takt-timer' },
           { label: '製程計時', code: 'ChptProcessTimers', id: 'chpt-process-timers' },
+          { label: '溫溼度監控', code: 'ChptEnvMonitor', id: 'chpt-env-monitor' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
           { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },
