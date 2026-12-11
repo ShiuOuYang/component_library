@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptKitCheck 配件齊套確認 / checkKitScan**：封箱前每台依機種的配件清單逐一掃描，擋下清單外、超量與重複序號，
+  齊套後換下一台；可要求先掃主機序號。
 - **ChptLineClearance 清線確認 / summarizeClearance**：換線前逐區確認清空，掃到的殘留要移除後才能確認該區，
   確認後又找到殘留會讓確認失效；全部清空時送出 cleared。
 - **ChptRouteInterlock 過站檢查 / checkRoute**：工站掃序號時依途程檢查，擋下跳站、前站不良與重複過站並說明原因，
