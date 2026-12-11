@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptKanbanReplenish 看板補料 / summarizeReplenish**：線邊掃看板卡叫料、物料員掃卡結案，同一張卡不重複叫料；
+  列出等待中的需求，超過補料時限標示逾期並統計平均補料時間。
 - **ChptEsdCheck 靜電點檢 / esdStatus**：刷識別證後記錄手環、靜電鞋測試結果，通過後一段時間內有效，
   未通過或過期不能進站；列出今天測過的人，期限到了送出 expired。
 - **ChptLotHold 批次凍結 / isLotHeld**：掃批號選原因凍結，選判定結果並經授權解除；列出凍結中的批，

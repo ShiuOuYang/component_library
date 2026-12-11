@@ -418,6 +418,7 @@ const navSections = [
           { label: '重工次數管控', code: 'ChptReworkLimit', id: 'chpt-rework-limit' },
           { label: '補印管控', code: 'ChptLabelReprint', id: 'chpt-label-reprint' },
           { label: '批次凍結', code: 'ChptLotHold', id: 'chpt-lot-hold' },
+          { label: '看板補料', code: 'ChptKanbanReplenish', id: 'chpt-kanban-replenish' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
