@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptLineClearance 清線確認 / summarizeClearance**：換線前逐區確認清空，掃到的殘留要移除後才能確認該區，
+  確認後又找到殘留會讓確認失效；全部清空時送出 cleared。
 - **ChptRouteInterlock 過站檢查 / checkRoute**：工站掃序號時依途程檢查，擋下跳站、前站不良與重複過站並說明原因，
   通過後判定良品或不良；顯示本站一次良率。
 - **ChptShipmentCheck 出貨點交 / summarizeShipment**：依出貨單掃箱標籤累加數量，擋下不在單上的料號、重複的箱與超量，

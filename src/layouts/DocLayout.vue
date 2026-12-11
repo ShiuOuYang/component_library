@@ -604,6 +604,7 @@ const navSections = [
           { label: '雙人覆核', code: 'ChptDualVerify', id: 'chpt-dual-verify' },
           { label: '防呆驗證', code: 'ChptErrorProofCheck', id: 'chpt-error-proof-check' },
           { label: '首件放行', code: 'ChptFirstArticle', id: 'chpt-first-article' },
+          { label: '清線確認', code: 'ChptLineClearance', id: 'chpt-line-clearance' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
           { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },
