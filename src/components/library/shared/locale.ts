@@ -1566,6 +1566,28 @@ export interface ChptLocale {
     returnPlaceholder: string
     submit: string
   }
+  /** ChptErrorProofCheck 防呆驗證 */
+  errorProof: {
+    region: string
+    devices: string
+    headlineReady: string
+    headlinePending: (n: number) => string
+    headlineFailed: (n: number) => string
+    pending: string
+    partial: string
+    verified: string
+    failed: string
+    failedHint: string
+    okSample: string
+    ngSample: string
+    okPassed: string
+    okRejected: string
+    ngCaught: string
+    ngMissed: string
+    empty: string
+    failedSpeak: (name: string) => string
+    verifiedSpeak: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4616,6 +4638,28 @@ export const zhTW: ChptLocale = {
     manualPlaceholder: '手動輸入序號',
     returnPlaceholder: '手動輸入舊標籤序號',
     submit: '確認',
+  },
+  /** ChptErrorProofCheck 防呆驗證 */
+  errorProof: {
+    region: '防呆驗證',
+    devices: '防呆裝置',
+    headlineReady: '防呆裝置全部驗證通過，可以開工',
+    headlinePending: (n) => `還有 ${n} 個防呆裝置未驗證，請先完成再開工`,
+    headlineFailed: (n) => `${n} 個防呆裝置失效，不能開工`,
+    pending: '未驗證',
+    partial: '驗證中',
+    verified: '已驗證',
+    failed: '失效',
+    failedHint: '防呆失效：停用設備、隔離本班產品並通知設備課，修好後重新驗證。',
+    okSample: 'OK 樣品',
+    ngSample: 'NG 樣品',
+    okPassed: '有通過',
+    okRejected: '被誤擋',
+    ngCaught: '有擋下',
+    ngMissed: '沒擋下',
+    empty: '沒有防呆裝置',
+    failedSpeak: (name) => `${name} 防呆失效`,
+    verifiedSpeak: (name) => `${name} 驗證通過`,
   },
   badgeLogin: {
     region: '作業員登入',

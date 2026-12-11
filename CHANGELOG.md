@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptErrorProofCheck 防呆驗證 / errorProofState**：每班開工前用 OK 與 NG 樣品驗證每個防呆裝置，
+  全部通過才 ready，判錯即標示失效；狀態由紀錄與本班開始時間算出。
 - **ChptLabelReprint 補印管控 / checkReprint**：補印要選原因、留紀錄；破損或印錯先掃回舊標籤作廢，
   免授權次數用完要主管授權，到上限就擋下，並帶出這一張是第幾張。
 - **ChptDualVerify 雙人覆核 / compareEntries**：作業員簽名後由另一個人盲核重填、刷卡簽名，兩邊一致才完成；
