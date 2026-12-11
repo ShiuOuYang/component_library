@@ -1588,6 +1588,32 @@ export interface ChptLocale {
     failedSpeak: (name: string) => string
     verifiedSpeak: (name: string) => string
   }
+  /** ChptLotHold 批次凍結 */
+  lotHold: {
+    region: string
+    idle: string
+    held: string
+    free: string
+    heldSince: (time: string, reason: string, by: string) => string
+    history: string
+    actionHold: string
+    actionRelease: string
+    approvedBy: (name: string) => string
+    holdReason: string
+    releaseReason: string
+    notePlaceholder: string
+    hold: string
+    release: string
+    releaseAuth: string
+    cancel: string
+    manualPlaceholder: string
+    submit: string
+    listTitle: string
+    listEmpty: string
+    authAction: (lot: string, reason: string) => string
+    heldDone: (lot: string) => string
+    releasedDone: (lot: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4660,6 +4686,32 @@ export const zhTW: ChptLocale = {
     empty: '沒有防呆裝置',
     failedSpeak: (name) => `${name} 防呆失效`,
     verifiedSpeak: (name) => `${name} 驗證通過`,
+  },
+  /** ChptLotHold 批次凍結 */
+  lotHold: {
+    region: '批次凍結',
+    idle: '請掃描批號',
+    held: '凍結中，不能使用',
+    free: '未凍結',
+    heldSince: (time, reason, by) => `${time} 凍結：${reason}${by ? `（${by}）` : ''}`,
+    history: '凍結紀錄',
+    actionHold: '凍結',
+    actionRelease: '解除',
+    approvedBy: (name) => `授權：${name}`,
+    holdReason: '凍結原因',
+    releaseReason: '判定結果',
+    notePlaceholder: '補充說明（選填）',
+    hold: '凍結',
+    release: '解除凍結',
+    releaseAuth: '申請授權解除',
+    cancel: '取消',
+    manualPlaceholder: '手動輸入批號',
+    submit: '確認',
+    listTitle: '凍結中的批',
+    listEmpty: '目前沒有凍結的批',
+    authAction: (lot, reason) => `解除凍結 ${lot}${reason ? `：${reason}` : ''}`,
+    heldDone: (lot) => `${lot} 已凍結`,
+    releasedDone: (lot) => `${lot} 已解除凍結`,
   },
   badgeLogin: {
     region: '作業員登入',

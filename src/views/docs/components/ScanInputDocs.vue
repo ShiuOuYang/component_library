@@ -200,6 +200,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-lot-hold" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLotHold 批次凍結</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>品質異常、客訴追溯時把批號凍結，凍結中的批不能投料、出貨；判定後選結果解除（通常要品保或主管授權）。
+          投料時檢查先進先出用 ChptFifoCheck（它的 <code>hold</code> 欄位可以直接用 <code>isLotHeld</code> 算）；不良品的處置流程用範例的 ChptNcrDisposition。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃批號：沒凍結的選 <code>reasons</code> 凍結；凍結中的顯示凍結時間、原因、操作人，選 <code>release-reasons</code> 解除</li>
+          <li>給了 <code>verify</code> 解除要授權（內建 ChptAuthorize，操作人不能自己授權），紀錄會記下授權人</li>
+          <li>紀錄只增不改，每次凍結、解除各一筆，狀態看最後一筆；下方列出目前凍結中的批，點一下就載入</li>
+          <li>其他站（投料、出貨、上架）用 <code>isLotHeld(history, lot)</code> 檢查同一份紀錄，後端也可以用同一套函式</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLotHold } from '@/components/library'</code>
+        </p>
+        <LotHoldDemo />
+        <ChptCodeBlock class="mt-6" :code="lotHoldSample" />
+        <ApiTable of="ChptLotHold" title="Props" :rows="lotHoldProps" />
+        <ApiTable of="ChptLotHold" title="Events / 方法（ref）" :rows="lotHoldEvents" />
+        <ApiTable of="-" title="LotHoldEntry / 工具函式" :rows="lotHoldHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>凍結要真的有效，必須由後端在投料、出貨的 API 擋下凍結中的批；
+          畫面上的狀態只是讓現場即時看到。</p>
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -512,6 +538,7 @@ import Gs1Demo from './_Gs1Demo.vue'
 import LabelVerifyDemo from './_LabelVerifyDemo.vue'
 import ReworkLimitDemo from './_ReworkLimitDemo.vue'
 import LabelReprintDemo from './_LabelReprintDemo.vue'
+import LotHoldDemo from './_LotHoldDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
@@ -636,6 +663,46 @@ const labelReprintHelpers = [
   { name: 'ReprintEntry', type: '{ serial, at, reason, copy, operator?, approver?, returned? }', def: '—', desc: '一次補印紀錄；copy 為印出來的第幾張' },
   { name: 'checkReprint(history, serial, { free?, max? })', type: '=> ReprintCheck', def: '—', desc: "{ count, copy, state: 'free' | 'authorize' | 'blocked', remainingFree, entries }；後端可以用同一套規則" },
   { name: 'reprintNeedsAuthorization / reprintEntries / reprintByReason / normalizeReprintReasons', type: 'function', def: '—', desc: '這次要不要授權；這個序號的紀錄；依原因統計；原因正規化' },
+]
+// ---- ChptLotHold ----
+const lotHoldSample = `<ChptLotHold
+  v-model="holdHistory"
+  :reasons="['來料異常', '製程參數偏移', '客訴追溯']"
+  :release-reasons="['特採放行', '全檢後合格', '判報廢']"
+  note
+  :operator="operator.id"
+  :verify="(code) => api.verifyQa(code)"
+  @hold="(entry) => api.holdLot(entry)"
+  @release="(entry) => api.releaseLot(entry)"
+/>
+
+// 投料站：同一份紀錄判斷能不能用
+import { isLotHeld } from '@/components/library'
+const lots = computed(() => stock.value.map((l) => ({ ...l, hold: isLotHeld(holdHistory.value, l.lot) })))`
+const lotHoldProps = [
+  { name: 'v-model', type: 'LotHoldEntry[]', def: '—', desc: '凍結 / 解除紀錄（必填）' },
+  { name: 'reasons', type: 'string[]', def: '[]', desc: '凍結原因選項' },
+  { name: 'releaseReasons', type: 'string[]', def: '[]', desc: '解除的判定結果選項' },
+  { name: 'requireReason', type: 'boolean', def: 'true', desc: '有選項時必須選' },
+  { name: 'note', type: 'boolean', def: 'false', desc: '顯示補充說明欄' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '—', desc: '品保 / 主管驗證；給了解除要授權' },
+  { name: 'operator', type: 'string', def: "''", desc: '目前操作人（記在紀錄裡，也不能自己授權）' },
+  { name: 'showList', type: 'boolean', def: 'true', desc: '顯示凍結中清單' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const lotHoldEvents = [
+  { name: 'scan', type: '(lot, state: LotHoldState)', def: '—', desc: '掃到批號（查詢結果）' },
+  { name: 'hold', type: '(entry: LotHoldEntry)', def: '—', desc: '凍結' },
+  { name: 'release', type: '(entry: LotHoldEntry)', def: '—', desc: '解除（有授權時含 approver）' },
+  { name: 'scan() / hold() / release() / cancel() / state / holds', type: 'function / value', def: '—', desc: '用程式掃描、凍結、解除（要授權時開視窗並回傳 null）、取消；目前批號的狀態；凍結中清單' },
+]
+const lotHoldHelpers = [
+  { name: 'LotHoldEntry', type: "{ lot, action: 'hold' | 'release', at, reason?, note?, by?, approver? }", def: '—', desc: '一筆凍結或解除紀錄' },
+  { name: 'isLotHeld(history, lot)', type: '=> boolean', def: '—', desc: '這個批號目前是否凍結（看最後一筆；批號不分大小寫）' },
+  { name: 'lotHoldState / activeHolds / lotHoldEntries', type: 'function', def: '—', desc: '{ held, hold, entries }；凍結中的批（最新在前）；這個批號的紀錄' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

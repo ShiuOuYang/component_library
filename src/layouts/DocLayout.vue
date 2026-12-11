@@ -417,6 +417,7 @@ const navSections = [
           { label: '標籤比對', code: 'ChptLabelVerify', id: 'chpt-label-verify' },
           { label: '重工次數管控', code: 'ChptReworkLimit', id: 'chpt-rework-limit' },
           { label: '補印管控', code: 'ChptLabelReprint', id: 'chpt-label-reprint' },
+          { label: '批次凍結', code: 'ChptLotHold', id: 'chpt-lot-hold' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '刷 NFC 卡', code: 'useNfcReader', id: 'use-nfc-reader' },
