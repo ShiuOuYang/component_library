@@ -1844,6 +1844,29 @@ export interface ChptLocale {
     approvedNow: (key: string) => string
     rejectedNow: (reason: string) => string
   }
+  /** ChptProgramCheck 程式版本確認 */
+  programCheck: {
+    region: string
+    summary: (pass: number, total: number) => string
+    allPass: string
+    unchecked: string
+    pass: string
+    fail: string
+    stale: string
+    programRev: (program: string, rev: string) => string
+    required: string
+    scanMachine: string
+    scanProgram: string
+    cancel: string
+    passed: (machine: string) => string
+    wrongProgram: (machine: string) => string
+    wrongRev: (machine: string) => string
+    detail: (required: string, loaded: string) => string
+    needMachine: string
+    unreadable: (code: string) => string
+    manualPlaceholder: string
+    submit: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5171,6 +5194,29 @@ export const zhTW: ChptLocale = {
     submittedNow: (n) => `已送檢（第 ${n} 次），請品保判定`,
     approvedNow: (key) => `${key} 首件核准，可以量產`,
     rejectedNow: (reason) => `首件退回：${reason}`,
+  },
+  /** ChptProgramCheck 程式版本確認 */
+  programCheck: {
+    region: '程式版本確認',
+    summary: (pass, total) => `${pass} / ${total} 台通過`,
+    allPass: '全部機台程式正確，可以開工',
+    unchecked: '未確認',
+    pass: '通過',
+    fail: '不符',
+    stale: '需重新確認',
+    programRev: (program, rev) => `${program} 版本 ${rev}`,
+    required: '要求程式',
+    scanMachine: '請掃機台條碼，或點選機台',
+    scanProgram: '請掃機台載入的程式條碼',
+    cancel: '取消',
+    passed: (machine) => `${machine} 程式正確`,
+    wrongProgram: (machine) => `${machine} 載入的程式不對`,
+    wrongRev: (machine) => `${machine} 程式版本不對`,
+    detail: (required, loaded) => `要求 ${required}，載入 ${loaded}`,
+    needMachine: '請先掃機台',
+    unreadable: (code) => `讀不到程式條碼：${code}`,
+    manualPlaceholder: '手動輸入機台或程式',
+    submit: '確認',
   },
   badgeLogin: {
     region: '作業員登入',

@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptProgramCheck 程式版本確認 / compareProgram**：開工前掃機台與程式條碼，比對程式名稱與版本是否符合工單要求；
+  要求改變時舊確認自動失效，全部通過時送出 ready。
 - **ChptFirstArticle 首件放行 / firstArticleState**：作業員勾完自主檢查後送檢，品保刷卡核准放行或選原因退回；
   狀態由紀錄推算，線邊與品保畫面可共用，退回多次時提示升級處理。
 - **ChptMaterialReturn 退料 / checkReturnQty**：掃料捲標籤、輸入剩餘數量並選退料原因，不可超過發料數量、同一捲不重複退料；
