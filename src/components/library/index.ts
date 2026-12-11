@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptRouteInterlock,
   ChptShipmentCheck,
   ChptProgramCheck,
   ChptFirstArticle,
@@ -329,6 +330,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkRoute, lastAtStation, nextStation, routeProgress, serialHistory, summarizeStation } from './shared/routeInterlock'
+export type { RouteBlockKind, RouteCheck, RoutePass, RouteResult, RouteStation, RouteStationStatus, RouteStationSummary } from './shared/routeInterlock'
 export { checkCarton, parseCartonLabel, shipmentProgress, summarizeShipment } from './shared/shipmentCheck'
 export type { CartonLabel, ShipmentLine, ShipmentLineProgress, ShipmentLineStatus, ShipmentRejectKind, ShipmentScan, ShipmentSummary } from './shared/shipmentCheck'
 export { allProgramsPass, compareProgram, lastProgramCheck, parseProgramCode, programStatus } from './shared/programCheck'

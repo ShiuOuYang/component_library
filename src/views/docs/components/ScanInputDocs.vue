@@ -418,6 +418,31 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-route-interlock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRouteInterlock 過站檢查</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>每個工站掃序號時先檢查途程：前面的站都做完且是良品才能在這一站作業，避免跳站、不良品流到下一站。
+          看整張工單各站的投入與良率用範例 ChptRouteCard；連續不良要鎖機用 ChptNgLock。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>擋下四種情況：工站不在途程、跳站（列出沒做的站）、前面某站最後一次是不良、這一站已經過了</li>
+          <li>不良品修理後可以在原站重測；選配站（<code>optional</code>）沒做不算跳站；<code>allow-repeat</code> 允許重複過站</li>
+          <li><code>result-mode="ask"</code> 通過後選良品或不良；<code>"pass"</code> 掃描通過直接記良品（只負責檢查的站）</li>
+          <li>上方顯示本站良品、不良與一次良率（<code>since</code> 之後）；途程列出序號在每一站的狀態</li>
+          <li>前端檢查是給作業員即時回饋，後端收到過站資料時要用 <code>checkRoute</code> 再檢查一次</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRouteInterlock } from '@/components/library'</code>
+        </p>
+        <RouteInterlockDemo />
+        <ChptCodeBlock class="mt-6" :code="routeInterlockSample" />
+        <ApiTable of="ChptRouteInterlock" title="Props" :rows="routeInterlockProps" />
+        <ApiTable of="ChptRouteInterlock" title="Events / 方法（ref）" :rows="routeInterlockEvents" />
+        <ApiTable of="-" title="RouteStation / 工具函式" :rows="routeInterlockHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -763,6 +788,7 @@ import CarrierBindDemo from './_CarrierBindDemo.vue'
 import MaterialReturnDemo from './_MaterialReturnDemo.vue'
 import ProgramCheckDemo from './_ProgramCheckDemo.vue'
 import ShipmentCheckDemo from './_ShipmentCheckDemo.vue'
+import RouteInterlockDemo from './_RouteInterlockDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1261,6 +1287,50 @@ const shipmentCheckHelpers = [
   { name: 'ShipmentLine', type: '{ part, name?, qty, unit? }', def: '—', desc: '出貨單的一項' },
   { name: 'ShipmentScan', type: '{ id, carton, part, qty, at, by? }', def: '—', desc: '點交的一箱' },
   { name: 'parseCartonLabel / shipmentProgress / summarizeShipment / checkCarton', type: 'function', def: '—', desc: "解析預設箱標籤；每一項 { scanned, cartons, status }；{ lines, doneLines, required, scanned, complete }；掃描前檢查" },
+]
+// ---- ChptRouteInterlock ----
+const routeInterlockSample = `<ChptRouteInterlock
+  v-model="passes"
+  :route="order.route"
+  :station="station.id"
+  :since="shift.start"
+  :operator="operator.id"
+  @check="(serial) => loadHistory(serial)"
+  @record="(p) => api.savePass(p)"
+/>
+
+// 掃到序號時，把這個序號的過站歷史合併進 passes
+// （元件依 passes 檢查；後端存檔時也要用 checkRoute 再檢查一次）
+import { checkRoute } from '@/components/library'
+const result = checkRoute(route, history, serial, 'ICT')
+if (!result.ok) throw new Error(result.kind)`
+const routeInterlockProps = [
+  { name: 'v-model', type: 'RoutePass[]', def: '—', desc: '過站紀錄（必填，要包含掃描序號的歷史）' },
+  { name: 'route', type: 'RouteStation[]', def: '—', desc: '途程，工站依序（必填）' },
+  { name: 'station', type: 'string', def: '—', desc: '目前這一站的 id（必填）' },
+  { name: 'resultMode', type: "'ask' | 'pass'", def: "'ask'", desc: '通過後選良品 / 不良，或直接記良品' },
+  { name: 'allowRepeat', type: 'boolean', def: 'false', desc: '允許同一站重複過站' },
+  { name: 'since', type: 'number | null', def: 'null', desc: '統計起點（epoch ms）' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄的人' },
+  { name: 'showRecent', type: 'boolean', def: 'true', desc: '顯示本站最近紀錄' },
+  { name: 'recentMax', type: 'number', def: '6', desc: '最近紀錄最多幾筆' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const routeInterlockEvents = [
+  { name: 'check', type: '(serial, check: RouteCheck)', def: '—', desc: '掃描後的檢查結果' },
+  { name: 'block', type: "('station' | 'skipped' | 'failed' | 'repeat', serial, check)", def: '—', desc: '被擋下：不在途程、跳站、前面不良、重複過站' },
+  { name: 'record', type: '(pass: RoutePass)', def: '—', desc: '記錄本站結果' },
+  { name: 'scan() / record() / cancel()', type: "scan(serial) / record('pass' | 'fail') / cancel()", def: '—', desc: '用程式掃描、判定、取消' },
+  { name: 'serial / check / phase', type: "string / RouteCheck | null / 'idle' | 'result' | 'blocked' | 'recorded'", def: '—', desc: '目前的序號、檢查結果與階段' },
+]
+const routeInterlockHelpers = [
+  { name: 'RouteStation', type: '{ id, name?, optional? }', def: '—', desc: '途程的一站；optional 為選配站' },
+  { name: 'RoutePass', type: "{ id, serial, station, result: 'pass' | 'fail', at, by? }", def: '—', desc: '一筆過站紀錄' },
+  { name: 'checkRoute', type: '(route, passes, serial, station, allowRepeat?) => RouteCheck', def: '—', desc: '{ ok, kind?, missing?, last? }' },
+  { name: 'routeProgress / nextStation / serialHistory / lastAtStation / summarizeStation', type: 'function', def: '—', desc: '每站狀態；下一個該過的站；序號歷史；某站最後一筆；本站良品、不良與一次良率' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
