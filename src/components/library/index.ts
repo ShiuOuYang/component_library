@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLotMerge,
   ChptLockout,
   ChptKitCheck,
   ChptLineClearance,
@@ -333,6 +334,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkMergeLot, dateSpanDays, mergeLots, totalQty } from './shared/lotMerge'
+export type { LotMergeRejectKind, LotMergeRules, MergedLot, MergeLot } from './shared/lotMerge'
 export { activeLocks, checkLock, checkUnlock, currentSession, lockoutState } from './shared/lockout'
 export type { ActiveLock, EnergyPoint, EnergyType, LockoutEntry, LockoutLock, LockoutPhase, LockoutRejectKind, LockoutState, LockoutVerify } from './shared/lockout'
 export { checkKitScan, kitComplete, kitProgress, matchKitItem, summarizeKits } from './shared/kitCheck'

@@ -1990,6 +1990,38 @@ export interface ChptLocale {
     notOwner: (point: string) => string
     notReady: string
   }
+  /** ChptLotMerge 併批 */
+  lotMerge: {
+    title: string
+    total: (n: number, qty: string, unit: string) => string
+    span: (days: number) => string
+    capacity: string
+    looking: string
+    scanFirst: string
+    scanMore: string
+    manual: string
+    submit: string
+    sources: string
+    removeLabel: (lot: string) => string
+    result: string
+    newLot: string
+    qty: string
+    date: string
+    expiry: string
+    earliestNote: string
+    confirm: (n: number) => string
+    clear: string
+    notFound: (code: string) => string
+    duplicate: (lot: string) => string
+    held: (lot: string) => string
+    wrongPart: (lot: string, part: string, expected: string) => string
+    tooFar: (lot: string, days: number) => string
+    overQty: (lot: string, left: string) => string
+    tooMany: (n: number) => string
+    added: (lot: string, qty: string) => string
+    removed: (lot: string) => string
+    merged: (lot: string, n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5463,6 +5495,38 @@ export const zhTW: ChptLocale = {
     notLocked: (point) => `${point} 沒有上鎖`,
     notOwner: (point) => `${point} 的鎖不是你的，只能解自己的鎖`,
     notReady: '現在不能這樣做',
+  },
+  /** ChptLotMerge 併批 */
+  lotMerge: {
+    title: '併批',
+    total: (n, qty, unit) => `${n} 批，共 ${qty}${unit ? ` ${unit}` : ''}`,
+    span: (days) => `日期相差 ${days} 天`,
+    capacity: '總量',
+    looking: '查詢批號中…',
+    scanFirst: '請掃描第一個批號',
+    scanMore: '繼續掃描要合併的批號',
+    manual: '手動輸入批號',
+    submit: '確認',
+    sources: '來源批',
+    removeLabel: (lot) => `移除 ${lot}`,
+    result: '合併結果',
+    newLot: '新批號',
+    qty: '數量',
+    date: '日期',
+    expiry: '有效期限',
+    earliestNote: '日期與有效期限取來源批中最早的',
+    confirm: (n) => `確認合併 ${n} 批`,
+    clear: '清空',
+    notFound: (code) => `查無批號 ${code}`,
+    duplicate: (lot) => `${lot} 已經加入`,
+    held: (lot) => `${lot} 凍結中，不能併批`,
+    wrongPart: (lot, part, expected) => `${lot} 是 ${part}，不是 ${expected}`,
+    tooFar: (lot, days) => `${lot} 的日期相差超過 ${days} 天`,
+    overQty: (lot, left) => `加入 ${lot} 會超過總量上限（還可加 ${left}）`,
+    tooMany: (n) => `最多合併 ${n} 批`,
+    added: (lot, qty) => `已加入 ${lot}（${qty}）`,
+    removed: (lot) => `已移除 ${lot}`,
+    merged: (lot, n) => `已合併 ${n} 批為 ${lot}`,
   },
   badgeLogin: {
     region: '作業員登入',

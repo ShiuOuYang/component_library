@@ -467,6 +467,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-lot-merge" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLotMerge 併批</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>把同料號的零星批合成一批，例如尾數合箱、散料合盤，並保留來源批追溯。
+          反過來把一批拆成幾批用 ChptLotSplit；凍結的批由 ChptLotHold 管理。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每掃一批由 <code>lookup</code> 查批號資料（可以是 async），檢查料號相同、沒有凍結</li>
+          <li><code>max-span-days</code> 限制日期差距、<code>max-qty</code> 限制合併後總量（容器容量）、<code>max-lots</code> 限制批數</li>
+          <li>預覽合併結果：日期與有效期限取來源批中最早的，先進先出與過期管控才不會出錯</li>
+          <li>確認後送出 <code>merge</code>（含來源批與數量），新批號由 <code>merge-id</code> 產生</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLotMerge } from '@/components/library'</code>
+        </p>
+        <LotMergeDemo />
+        <ChptCodeBlock class="mt-6" :code="lotMergeSample" />
+        <ApiTable of="ChptLotMerge" title="Props" :rows="lotMergeProps" />
+        <ApiTable of="ChptLotMerge" title="Events / 方法（ref）" :rows="lotMergeEvents" />
+        <ApiTable of="-" title="MergeLot / 工具函式" :rows="lotMergeHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -814,6 +838,7 @@ import ProgramCheckDemo from './_ProgramCheckDemo.vue'
 import ShipmentCheckDemo from './_ShipmentCheckDemo.vue'
 import RouteInterlockDemo from './_RouteInterlockDemo.vue'
 import KitCheckDemo from './_KitCheckDemo.vue'
+import LotMergeDemo from './_LotMergeDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1402,6 +1427,46 @@ const kitCheckHelpers = [
   { name: 'KitItem', type: '{ code, name?, qty?, pattern? }', def: '—', desc: '一項配件；qty 預設 1；pattern 比對有序號的條碼' },
   { name: 'KitUnit', type: '{ id, serial, scans: { code, item, at }[], at, by? }', def: '—', desc: '齊套的一台' },
   { name: 'matchKitItem / kitProgress / kitComplete / checkKitScan / summarizeKits', type: 'function', def: '—', desc: '條碼對應的配件；每項 { need, got, done }；是否齊套；掃描前檢查；台數與配件總數' },
+]
+// ---- ChptLotMerge ----
+const lotMergeSample = `<ChptLotMerge
+  v-model="sources"
+  :lookup="(code) => api.getLot(code)"
+  :max-span-days="14"
+  :max-qty="reel.capacity"
+  :merge-id="() => api.nextLotId()"
+  unit="pcs"
+  @merge="(result) => api.mergeLots(result)"
+/>
+
+// result = { lot, part, qty, date, expiry, sources: [{ lot, qty }] }
+// 後端也用 checkMergeLot 逐批檢查一次`
+const lotMergeProps = [
+  { name: 'v-model', type: 'MergeLot[]', def: '—', desc: '要合併的批（必填）' },
+  { name: 'lookup', type: '(code) => MergeLot | null | Promise<MergeLot | null>', def: '—', desc: '查批號資料（必填）；找不到回傳 null' },
+  { name: 'part', type: 'string', def: '—', desc: '指定料號；沒給時以第一批為準' },
+  { name: 'maxSpanDays', type: 'number | null', def: 'null', desc: '日期最多相差幾天' },
+  { name: 'maxQty', type: 'number | null', def: 'null', desc: '合併後總量上限' },
+  { name: 'maxLots', type: 'number | null', def: 'null', desc: '最多幾批' },
+  { name: 'minLots', type: 'number', def: '2', desc: '至少幾批才能合併' },
+  { name: 'mergeId', type: '(lots) => string', def: "第一批 + '-M'", desc: '新批號' },
+  { name: 'unit', type: 'string', def: "''", desc: '數量單位' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const lotMergeEvents = [
+  { name: 'add / remove', type: '(lot: MergeLot)', def: '—', desc: '加入、移除一批' },
+  { name: 'reject', type: "('notFound' | 'duplicate' | 'held' | 'part' | 'span' | 'qty' | 'count', code)", def: '—', desc: '被擋下' },
+  { name: 'merge', type: '(result: MergedLot)', def: '—', desc: '確認合併' },
+  { name: 'scan() / remove() / clear() / merge() / merged', type: 'scan(code): Promise / remove(lot) / clear() / merge() / MergedLot', def: '—', desc: '用程式掃描、移除、清空、合併；合併預覽' },
+]
+const lotMergeHelpers = [
+  { name: 'MergeLot', type: '{ lot, part, qty, date?, expiry?, held? }', def: '—', desc: '一批（日期為 YYYY-MM-DD）' },
+  { name: 'MergedLot', type: '{ lot, part, qty, date?, expiry?, sources: { lot, qty }[] }', def: '—', desc: '合併結果' },
+  { name: 'checkMergeLot / mergeLots / dateSpanDays / totalQty', type: 'function', def: '—', desc: '加入前檢查；合併；日期差距；總量' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
