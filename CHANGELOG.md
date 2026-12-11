@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptTimeStudy 要素工時量測 / standardTime**：依作業要素連續量測多個循環，剔除異常值，依評比與寬放算出標準工時與建議循環數。
 - **ChptRmaReceive 客退品收貨 / checkRmaReceive**：依 RMA 單掃序號或料號收貨，判斷保固、選故障現象，RMA 單上沒有的品項確認後記為非預期品。
 - **ChptConsumableIssue 耗材領用 / checkIssue**：刷卡後掃描或點選耗材領用，依每人每期間配額擋下超領，可要求以舊換新。
 - **ChptPalletBuild 棧板堆疊 / checkPalletCarton**：箱子逐一掃上棧板，畫出每層堆疊；擋下別張訂單、別的目的地、混料號與超重，滿板提示封板。

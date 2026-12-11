@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptTimeStudy,
   ChptRmaReceive,
   ChptConsumableIssue,
   ChptPalletBuild,
@@ -338,6 +339,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { completedCycles, cyclesNeeded, elementStats, standardTime, stats as timeStudyStats, suggestOutliers } from './shared/timeStudy'
+export type { ElementStats, StudyElement, StudyReading, StudyResult } from './shared/timeStudy'
 export { checkRmaReceive, matchRmaLine, rmaProgress, warrantyStatus } from './shared/rmaReceive'
 export type { RmaLine, RmaMatch, RmaOrder, RmaProgress, RmaReceipt, RmaRejectKind, WarrantyStatus } from './shared/rmaReceive'
 export { checkIssue, findConsumable, issuedQty, quotaLeft, summarizeIssues } from './shared/consumableIssue'

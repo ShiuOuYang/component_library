@@ -598,6 +598,7 @@ const navSections = [
           { label: '輪播', code: 'ChptCarousel', id: 'chpt-carousel' },
           { label: '複製按鈕 / 省略文字 / 倒數計時 / 浮水印', code: 'CopyButton / Ellipsis / Countdown / Watermark', id: 'chpt-small-utils' },
           { label: '碼表（工時量測）', code: 'ChptStopwatch', id: 'chpt-stopwatch' },
+          { label: '要素工時量測', code: 'ChptTimeStudy', id: 'chpt-time-study' },
           { label: '班別時鐘', code: 'ChptShiftClock / useShift', id: 'chpt-shift-clock' },
           { label: '節拍計時', code: 'ChptTaktTimer', id: 'chpt-takt-timer' },
           { label: '製程計時', code: 'ChptProcessTimers', id: 'chpt-process-timers' },
