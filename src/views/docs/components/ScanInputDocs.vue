@@ -537,6 +537,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-rma-receive" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRmaReceive 客退品收貨</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>依 RMA 單收客戶退回的產品，記錄保固狀態與故障現象，交給後續的維修或分析。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>有序號的品項逐台比對；沒有序號的依料號點數量（<code>qty</code>），收滿就擋下</li>
+          <li>依出貨日（<code>shippedAt</code>）加保固天數判斷保固內或已過保，出貨日不明顯示保固未知</li>
+          <li>給 <code>symptoms</code> 時每件都要選故障現象（使用 ChptReasonPicker，常用的排前面）</li>
+          <li>不在 RMA 單上的品項（客戶寄錯）要按「仍要收下」才記錄為非預期品；<code>allow-unexpected</code> 為 false 時直接擋下</li>
+          <li>RMA 單上的品項全部收齊時送出 <code>complete</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRmaReceive } from '@/components/library'</code>
+        </p>
+        <RmaReceiveDemo />
+        <ChptCodeBlock class="mt-6" :code="rmaReceiveSample" />
+        <ApiTable of="ChptRmaReceive" title="Props" :rows="rmaReceiveProps" />
+        <ApiTable of="ChptRmaReceive" title="Events / 方法（ref）" :rows="rmaReceiveEvents" />
+        <ApiTable of="-" title="RmaOrder / 工具函式" :rows="rmaReceiveHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -887,6 +911,7 @@ import KitCheckDemo from './_KitCheckDemo.vue'
 import LotMergeDemo from './_LotMergeDemo.vue'
 import PalletBuildDemo from './_PalletBuildDemo.vue'
 import ConsumableIssueDemo from './_ConsumableIssueDemo.vue'
+import RmaReceiveDemo from './_RmaReceiveDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1591,6 +1616,43 @@ const consumableIssueHelpers = [
   { name: 'Consumable', type: '{ code, name, unit?, quota?, exchange? }', def: '—', desc: '一種耗材' },
   { name: 'IssueRecord', type: '{ id, code, person, qty, at, returnedOld? }', def: '—', desc: '一筆領用' },
   { name: 'checkIssue / quotaLeft / issuedQty / summarizeIssues / findConsumable', type: 'function', def: '—', desc: '領用前檢查；剩餘配額；已領數量；期間統計；找耗材' },
+]
+// ---- ChptRmaReceive ----
+const rmaReceiveSample = `<ChptRmaReceive
+  v-model="receipts"
+  :order="rma"
+  :symptoms="symptomCodes"
+  :operator="user.name"
+  @receive="(r) => api.receiveRma(rma.rma, r)"
+  @complete="() => api.closeRmaReceiving(rma.rma)"
+/>
+
+// rma = { rma: 'RMA-2612-0042', warrantyDays: 365, lines: [{ serial: 'PS65-24A0918', part: 'PSU-650W', shippedAt: '2026-04-02' }, { part: 'FAN-80MM', qty: 2 }] }`
+const rmaReceiveProps = [
+  { name: 'v-model', type: 'RmaReceipt[]', def: '—', desc: '收貨紀錄（必填）' },
+  { name: 'order', type: 'RmaOrder', def: '—', desc: 'RMA 單（必填）' },
+  { name: 'symptoms', type: 'ReasonCode[]', def: '[]', desc: '故障現象；空陣列時不詢問' },
+  { name: 'symptomStorageKey', type: 'string | false', def: "'chpt-rma-symptom'", desc: '故障現象常用清單的 localStorage key；false 不記' },
+  { name: 'warrantyDays', type: 'number', def: '365', desc: '保固天數（RMA 單沒有給時）' },
+  { name: 'today', type: 'string', def: "''", desc: '今天（YYYY-MM-DD）；沒給用裝置日期' },
+  { name: 'operator', type: 'string', def: "''", desc: '收貨人' },
+  { name: 'allowUnexpected', type: 'boolean', def: 'true', desc: 'RMA 單上沒有的品項可以確認後收下' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const rmaReceiveEvents = [
+  { name: 'receive', type: '(receipt: RmaReceipt)', def: '—', desc: '收下一件' },
+  { name: 'reject', type: "('duplicate' | 'over' | 'notOnRma', code)", def: '—', desc: '被擋下' },
+  { name: 'complete', type: '(receipts: RmaReceipt[])', def: '—', desc: 'RMA 單上的品項全部收齊' },
+  { name: 'scan() / chooseSymptom() / acceptUnexpected() / cancel() / progress', type: 'scan(code) / chooseSymptom(code) / acceptUnexpected() / cancel() / RmaProgress', def: '—', desc: '用程式掃描、選現象、收下非預期品、取消；收貨進度' },
+]
+const rmaReceiveHelpers = [
+  { name: 'RmaOrder', type: '{ rma, customer?, warrantyDays?, lines: { serial?, part, qty?, shippedAt? }[] }', def: '—', desc: 'RMA 單' },
+  { name: 'RmaReceipt', type: "{ id, code, serial?, part, at, symptom?, warranty: 'in' | 'out' | 'unknown', unexpected?, by? }", def: '—', desc: '一筆收貨' },
+  { name: 'checkRmaReceive / matchRmaLine / rmaProgress / warrantyStatus', type: 'function', def: '—', desc: '收貨前檢查；比對 RMA 行；進度；保固狀態' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

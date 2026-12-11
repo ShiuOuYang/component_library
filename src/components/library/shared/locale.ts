@@ -2117,6 +2117,31 @@ export interface ChptLocale {
     issuedLeft: (name: string, left: number, unit: string) => string
     undone: (name: string) => string
   }
+  /** ChptRmaReceive 客退品收貨 */
+  rmaReceive: {
+    title: string
+    count: (n: number, total: number) => string
+    unexpectedCount: (n: number) => string
+    progressLabel: string
+    warranty: { in: string; out: string; unknown: string }
+    accept: string
+    cancel: string
+    symptom: string
+    manual: string
+    submit: string
+    lines: string
+    received: string
+    unexpected: string
+    notOnRma: (code: string) => string
+    chooseSymptom: string
+    allReceived: string
+    scan: string
+    completed: (n: number) => string
+    receivedUnexpected: (code: string) => string
+    receivedOne: (code: string, n: number, total: number) => string
+    duplicate: (code: string) => string
+    over: (code: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5717,6 +5742,31 @@ export const zhTW: ChptLocale = {
     issued: (name) => `已領用 ${name}`,
     issuedLeft: (name, left, unit) => `已領用 ${name}，還可領 ${left}${unit ? ` ${unit}` : ''}`,
     undone: (name) => `已撤銷 ${name}`,
+  },
+  /** ChptRmaReceive 客退品收貨 */
+  rmaReceive: {
+    title: '客退品收貨',
+    count: (n, total) => `已收 ${n} / ${total}`,
+    unexpectedCount: (n) => `非預期 ${n}`,
+    progressLabel: '收貨進度',
+    warranty: { in: '保固內', out: '已過保', unknown: '保固未知' },
+    accept: '仍要收下',
+    cancel: '取消',
+    symptom: '故障現象',
+    manual: '手動輸入序號或料號',
+    submit: '確認',
+    lines: 'RMA 單品項',
+    received: '已收貨',
+    unexpected: '非預期',
+    notOnRma: (code) => `${code} 不在這張 RMA 單上`,
+    chooseSymptom: '請選擇故障現象',
+    allReceived: 'RMA 單上的品項都已收齊',
+    scan: '請掃描退回品的序號（沒有序號時掃料號）',
+    completed: (n) => `已收齊 ${n} 件`,
+    receivedUnexpected: (code) => `已收下非預期品 ${code}`,
+    receivedOne: (code, n, total) => `已收 ${code}（${n} / ${total}）`,
+    duplicate: (code) => `${code} 已經收過`,
+    over: (code) => `${code} 已收滿 RMA 單上的數量`,
   },
   badgeLogin: {
     region: '作業員登入',
