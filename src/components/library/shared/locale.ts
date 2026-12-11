@@ -1467,6 +1467,31 @@ export interface ChptLocale {
     recorded: (serial: string) => string
     scrapped: (serial: string) => string
   }
+  /** ChptBatchWeighing 配料秤重 */
+  batchWeighing: {
+    region: string
+    progress: (done: number, total: number) => string
+    total: (weighed: string, target: string, unit: string) => string
+    step: (n: number, total: number) => string
+    spec: (target: string, min: string, max: string, unit: string) => string
+    scanMaterial: (name: string) => string
+    statusEmpty: string
+    statusUnder: (diff: string, unit: string) => string
+    statusOver: (diff: string, unit: string) => string
+    statusOk: string
+    unstable: string
+    capture: string
+    rescan: string
+    complete: string
+    next: string
+    empty: string
+    list: string
+    manualPlaceholder: string
+    submit: string
+    wrongMaterial: (code: string, name: string) => string
+    materialOk: (name: string, target: string, unit: string) => string
+    captured: (name: string, net: string, unit: string, next: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4418,6 +4443,31 @@ export const zhTW: ChptLocale = {
     submit: '查詢',
     recorded: (serial) => `${serial} 已記錄重工`,
     scrapped: (serial) => `${serial} 判報廢`,
+  },
+  /** ChptBatchWeighing 配料秤重 */
+  batchWeighing: {
+    region: '配料秤重',
+    progress: (done, total) => `已完成 ${done} / ${total} 種原料`,
+    total: (weighed, target, unit) => `總重 ${weighed} / ${target} ${unit}`,
+    step: (n, total) => `第 ${n} / ${total} 種`,
+    spec: (target, min, max, unit) => `目標 ${target} ${unit}（${min} ~ ${max}）`,
+    scanMaterial: (name) => `請掃描「${name}」的原料條碼`,
+    statusEmpty: '請放料',
+    statusUnder: (diff, unit) => `不足 ${diff} ${unit}`,
+    statusOver: (diff, unit) => `超重 ${diff} ${unit}，請取出`,
+    statusOk: '重量合格',
+    unstable: '等待讀值穩定…',
+    capture: '確認重量',
+    rescan: '重新掃描',
+    complete: '這一批配料完成',
+    next: '下一批',
+    empty: '沒有配方原料',
+    list: '配方原料',
+    manualPlaceholder: '手動輸入原料條碼',
+    submit: '確認',
+    wrongMaterial: (code, name) => `原料不對：${code} 不是「${name}」`,
+    materialOk: (name, target, unit) => `${name} 確認，請秤 ${target} ${unit}`,
+    captured: (name, net, unit, next) => `${name} ${net} ${unit} 已記錄，下一種：${next}`,
   },
   badgeLogin: {
     region: '作業員登入',
