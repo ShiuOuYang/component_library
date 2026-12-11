@@ -346,6 +346,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-material-return" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMaterialReturn 退料</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工單結束或換線時，把線邊剩下的料退回倉庫：掃料捲標籤、輸入剩餘數量、選退料原因。
+          秤重算數量用 ChptCountingScale 再把結果帶進來；拆批分包用 ChptLotSplit。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>剩餘數量必須大於 0 且不超過發料數量；畫面同時顯示用掉的數量（紀錄的 <code>usedQty</code>）</li>
+          <li>原因設定 <code>quarantine</code> 時退到隔離區（預設的「不良」「錯料」），<code>needsNote</code> 時要填備註</li>
+          <li>同一捲料不能重複退料；有 <code>lookup</code> 時依條碼查發料資料，沒給時解析標籤 <code>料捲|料號|批號|數量</code></li>
+          <li>清單列出今天的退料；<code>return</code> 事件可以用來列印退料標籤或更新庫存</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMaterialReturn } from '@/components/library'</code>
+        </p>
+        <MaterialReturnDemo />
+        <ChptCodeBlock class="mt-6" :code="materialReturnSample" />
+        <ApiTable of="ChptMaterialReturn" title="Props" :rows="materialReturnProps" />
+        <ApiTable of="ChptMaterialReturn" title="Events / 方法（ref）" :rows="materialReturnEvents" />
+        <ApiTable of="-" title="MaterialItem / 工具函式" :rows="materialReturnHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -688,6 +712,7 @@ import ToolCheckoutDemo from './_ToolCheckoutDemo.vue'
 import PartReplaceDemo from './_PartReplaceDemo.vue'
 import ReelSpliceDemo from './_ReelSpliceDemo.vue'
 import CarrierBindDemo from './_CarrierBindDemo.vue'
+import MaterialReturnDemo from './_MaterialReturnDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1073,6 +1098,43 @@ const carrierBindHelpers = [
   { name: 'Carrier', type: '{ id, label?, capacity? }', def: '—', desc: '載具' },
   { name: 'CarrierBinding', type: '{ id, carrier, serial, at, unboundAt?, by? }', def: '—', desc: '一筆綁定' },
   { name: 'carrierContents / carrierOfSerial / checkBind / unbindWhere / summarizeCarriers', type: 'function', def: '—', desc: '載具上的序號；序號綁在哪個載具；綁定檢查（full / duplicate / elsewhere）；解綁；{ carriers, serials }' },
+]
+// ---- ChptMaterialReturn ----
+const materialReturnSample = `<ChptMaterialReturn
+  v-model="returns"
+  :lookup="(code) => api.issuedMaterial(order.id, code)"
+  :reasons="[
+    { id: 'excess', label: '剩料' },
+    { id: 'defective', label: '不良', quarantine: true, needsNote: true },
+    { id: 'expired', label: '過期', quarantine: true },
+  ]"
+  :operator="operator.id"
+  @return="(record) => { api.saveReturn(record); printer.print(returnLabel(record)) }"
+/>
+
+const returns = ref(await api.returnsToday(line.id))`
+const materialReturnProps = [
+  { name: 'v-model', type: 'MaterialReturn[]', def: '—', desc: '退料紀錄（必填）' },
+  { name: 'lookup', type: '(code) => MaterialItem | null | Promise', def: '—', desc: '依條碼查發料資料；回傳 null 為查無。沒給時解析標籤 料捲|料號|批號|數量' },
+  { name: 'reasons', type: 'ReturnReason[]', def: '剩料 / 不良 / 錯料 / 工單結案', desc: '退料原因' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄的 by）' },
+  { name: 'showList', type: 'boolean', def: 'true', desc: '顯示今天的退料清單' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const materialReturnEvents = [
+  { name: 'return', type: '(record, item)', def: '—', desc: '退料完成' },
+  { name: 'reject', type: "('unknown' | 'returned', code)", def: '—', desc: '查無此料，或這捲料已經退過' },
+  { name: 'scan() / submit() / cancel() / item / phase', type: 'scan(code) / submit({ qty?, reason?, note? }) / value', def: '—', desc: '用程式掃描、確認退料（可直接帶入數量與原因）、取消；目前的料與步驟' },
+]
+const materialReturnHelpers = [
+  { name: 'MaterialItem', type: '{ id, part, name?, lot?, issuedQty, unit? }', def: '—', desc: '發出去的料' },
+  { name: 'ReturnReason', type: '{ id, label, quarantine?, needsNote? }', def: '—', desc: '退料原因；quarantine 退到隔離區' },
+  { name: 'MaterialReturn', type: "{ id, item, part, lot?, issuedQty, returnQty, usedQty, unit?, reason, destination: 'stock' | 'quarantine', note?, at, by? }", def: '—', desc: '一筆退料' },
+  { name: 'checkReturnQty / findMaterialReturn / summarizeMaterialReturns', type: 'function', def: '—', desc: '數量檢查（invalid / zero / over）；這捲料的退料紀錄；{ count, stock, quarantine }' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
