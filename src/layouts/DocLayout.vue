@@ -422,6 +422,7 @@ const navSections = [
           { label: '工具借還', code: 'ChptToolCheckout', id: 'chpt-tool-checkout' },
           { label: '維修換件', code: 'ChptPartReplace', id: 'chpt-part-replace' },
           { label: '接料確認', code: 'ChptReelSplice', id: 'chpt-reel-splice' },
+          { label: '載具綁定', code: 'ChptCarrierBind', id: 'chpt-carrier-bind' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

@@ -322,6 +322,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-carrier-bind" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCarrierBind 載具綁定</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產品放上治具、托盤或周轉箱時，把序號綁到載具上；後段站別掃載具就知道上面有哪些產品，下線時解綁、載具回收再用。
+          有固定穴位的托盤用 ChptTrayMap；出貨裝箱用 ChptCartonPack。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>mode="bind"</code>：掃載具 → 連續掃序號綁上去，到容量時送出 <code>full</code>；再掃另一個載具就換過去</li>
+          <li><code>mode="unbind"</code>：掃載具後確認整個解綁，或直接掃序號只解綁那一件</li>
+          <li>一個序號同時只能綁在一個載具；已綁在別處時擋下，<code>allow-move</code> 時直接移過來（先送出舊載具的 <code>unbind</code>）</li>
+          <li>載具條碼由 <code>carriers</code> 清單或 <code>carrier-pattern</code>（例如 <code>TOTE-*</code>）判斷；都沒給時，沒有目前載具時掃到的就當作載具</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCarrierBind } from '@/components/library'</code>
+        </p>
+        <CarrierBindDemo />
+        <ChptCodeBlock class="mt-6" :code="carrierBindSample" />
+        <ApiTable of="ChptCarrierBind" title="Props" :rows="carrierBindProps" />
+        <ApiTable of="ChptCarrierBind" title="Events / 方法（ref）" :rows="carrierBindEvents" />
+        <ApiTable of="-" title="Carrier / 工具函式" :rows="carrierBindHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -663,6 +687,7 @@ import KanbanReplenishDemo from './_KanbanReplenishDemo.vue'
 import ToolCheckoutDemo from './_ToolCheckoutDemo.vue'
 import PartReplaceDemo from './_PartReplaceDemo.vue'
 import ReelSpliceDemo from './_ReelSpliceDemo.vue'
+import CarrierBindDemo from './_CarrierBindDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1005,6 +1030,49 @@ const reelSpliceHelpers = [
   { name: 'FeedPoint', type: '{ id, label?, part, reel? }', def: '—', desc: '上料點與它要用的料號；reel 為目前裝著的料捲' },
   { name: 'SpliceRecord', type: '{ id, point, fromReel, toReel, part, lot?, at, by? }', def: '—', desc: '一筆接料紀錄' },
   { name: 'parseReelLabel / currentReel / reelUsed / checkSplice / splicesOf', type: 'function', def: '—', desc: '解析預設標籤；上料點目前的料捲；料捲是否用過；接料檢查；某上料點的紀錄（新到舊）' },
+]
+// ---- ChptCarrierBind ----
+const carrierBindSample = `<!-- 上板站：綁定 -->
+<ChptCarrierBind
+  v-model="bindings"
+  carrier-pattern="FX-*"
+  :capacity="4"
+  :operator="operator.id"
+  @bind="(b) => api.bind(b)"
+  @full="(carrier) => conveyor.release(carrier)"
+/>
+
+<!-- 下板站：解綁 -->
+<ChptCarrierBind v-model="bindings" mode="unbind" carrier-pattern="FX-*" @unbind="(removed) => api.unbind(removed)" />
+
+// 綁定紀錄由後端同步，兩個站看到的載具內容一致
+const bindings = ref(await api.activeBindings(line.id))`
+const carrierBindProps = [
+  { name: 'v-model', type: 'CarrierBinding[]', def: '—', desc: '綁定紀錄（必填）；解綁的紀錄加上 unboundAt' },
+  { name: 'mode', type: "'bind' | 'unbind'", def: "'bind'", desc: '綁定或解綁；切換時結束目前的載具' },
+  { name: 'carriers', type: 'Carrier[]', def: '[]', desc: '已知的載具（可以各自設定 capacity）' },
+  { name: 'carrierPattern', type: 'string', def: "''", desc: '載具條碼規則，* 為萬用字元' },
+  { name: 'capacity', type: 'number', def: '0', desc: '預設容量；0 不限' },
+  { name: 'allowMove', type: 'boolean', def: 'false', desc: '序號已綁在別的載具時直接移過來' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄的 by）' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const carrierBindEvents = [
+  { name: 'carrier', type: '(carrierId)', def: '—', desc: '開始處理一個載具' },
+  { name: 'bind', type: '(binding, carrierId)', def: '—', desc: '綁上一件' },
+  { name: 'unbind', type: '(removed[], carrierId | null)', def: '—', desc: '解綁（整個載具或一件）' },
+  { name: 'full', type: '(carrierId)', def: '—', desc: '載具裝滿' },
+  { name: 'reject', type: "('full' | 'duplicate' | 'elsewhere', serial, carrierId)", def: '—', desc: '被擋下：已滿、已在這個載具、已綁在別的載具' },
+  { name: 'scan() / close() / unbindSerial() / unbindCarrier() / current / contents / summary', type: 'scan(code) / unbindSerial(serial) / unbindCarrier(carrierId) / value', def: '—', desc: '用程式掃描、結束目前載具、解綁一件或整個載具；目前載具與內容；統計' },
+]
+const carrierBindHelpers = [
+  { name: 'Carrier', type: '{ id, label?, capacity? }', def: '—', desc: '載具' },
+  { name: 'CarrierBinding', type: '{ id, carrier, serial, at, unboundAt?, by? }', def: '—', desc: '一筆綁定' },
+  { name: 'carrierContents / carrierOfSerial / checkBind / unbindWhere / summarizeCarriers', type: 'function', def: '—', desc: '載具上的序號；序號綁在哪個載具；綁定檢查（full / duplicate / elsewhere）；解綁；{ carriers, serials }' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

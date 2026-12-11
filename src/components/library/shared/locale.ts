@@ -1753,6 +1753,33 @@ export interface ChptLocale {
     logTitle: string
     logEmpty: string
   }
+  /** ChptCarrierBind 載具綁定 */
+  carrierBind: {
+    region: string
+    modeBind: string
+    modeUnbind: string
+    summary: (carriers: number, serials: number) => string
+    scanCarrier: string
+    scanUnbind: string
+    scanSerial: string
+    full: string
+    confirmUnbind: (n: number) => string
+    empty: string
+    remove: (serial: string) => string
+    unbindAll: string
+    cancel: string
+    done: string
+    rejectFull: (carrier: string) => string
+    rejectDuplicate: (serial: string) => string
+    rejectElsewhere: (serial: string, carrier: string) => string
+    fullNow: (carrier: string) => string
+    unboundOne: (serial: string, carrier: string) => string
+    unboundAll: (carrier: string, n: number) => string
+    notBound: (serial: string) => string
+    needCarrier: string
+    manualPlaceholder: string
+    submit: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4989,6 +5016,33 @@ export const zhTW: ChptLocale = {
     submit: '確認',
     logTitle: '接料紀錄',
     logEmpty: '還沒有接料紀錄',
+  },
+  /** ChptCarrierBind 載具綁定 */
+  carrierBind: {
+    region: '載具綁定',
+    modeBind: '綁定',
+    modeUnbind: '解綁',
+    summary: (carriers, serials) => `使用中載具 ${carriers} 個 · 綁著 ${serials} 件`,
+    scanCarrier: '請掃載具條碼',
+    scanUnbind: '掃載具整個解綁，或掃序號解綁一件',
+    scanSerial: '請掃要放上去的序號',
+    full: '載具已滿，請換下一個載具',
+    confirmUnbind: (n) => (n ? `確定要解綁這個載具上的 ${n} 件？` : '這個載具是空的'),
+    empty: '載具上沒有東西',
+    remove: (serial) => `解綁 ${serial}`,
+    unbindAll: '整個解綁',
+    cancel: '取消',
+    done: '完成',
+    rejectFull: (carrier) => `${carrier} 已滿`,
+    rejectDuplicate: (serial) => `${serial} 已經在這個載具上`,
+    rejectElsewhere: (serial, carrier) => `${serial} 已綁在 ${carrier}，請先解綁`,
+    fullNow: (carrier) => `${carrier} 已裝滿`,
+    unboundOne: (serial, carrier) => `${serial} 已從 ${carrier} 解綁`,
+    unboundAll: (carrier, n) => `${carrier} 已解綁 ${n} 件`,
+    notBound: (serial) => `${serial} 沒有綁在任何載具上`,
+    needCarrier: '請先掃載具',
+    manualPlaceholder: '手動輸入載具或序號',
+    submit: '確認',
   },
   badgeLogin: {
     region: '作業員登入',
