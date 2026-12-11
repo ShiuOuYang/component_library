@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptPalletBuild,
   ChptSampleRetain,
   ChptLotMerge,
   ChptLockout,
@@ -335,6 +336,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkPalletCarton, palletCapacity, palletLayers, palletSummary, palletWeight } from './shared/palletBuild'
+export type { PalletCarton, PalletRejectKind, PalletRules, PalletSummary } from './shared/palletBuild'
 export { addDays, checkRetain, daysLeft, dueForDisposal, findRetained, retainStatus, summarizeRetain, toDateString } from './shared/sampleRetain'
 export type { RetainMode, RetainRejectKind, RetainSample, RetainStatus, RetainSummary } from './shared/sampleRetain'
 export { checkMergeLot, dateSpanDays, mergeLots, totalQty } from './shared/lotMerge'
