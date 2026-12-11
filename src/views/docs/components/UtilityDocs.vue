@@ -543,6 +543,31 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-lockout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLockout 上鎖掛牌</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>設備維修、清潔、排除卡料前的上鎖掛牌（LOTO）：隔離每個能源點，確認零能量才作業，避免有人誤啟動。
+          現場刷卡用 ChptBadgeLogin 取得 <code>person</code>；要主管核准用 ChptAuthorize。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每位作業人員在每個能源點掛自己的鎖（<code>per-person</code>）；<code>require-lock-id</code> 時掃鎖具編號，同一把鎖不能掛兩個地方</li>
+          <li>全部上鎖後按「已確認零能量」（試啟動不動作）才進入「可以作業」；之後又有人上鎖，要重新確認</li>
+          <li>每人只能解自己的鎖；開始解鎖後不能再上鎖，全部解鎖時送出 <code>released</code></li>
+          <li>狀態由 v-model 紀錄推導（<code>lockoutState</code>），換平板、重新整理都一樣；後端可用同一套函式檢查</li>
+          <li>這是作業紀錄與提醒，不取代實體的鎖具與公司的 LOTO 程序</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLockout } from '@/components/library'</code>
+        </p>
+        <LockoutDemo />
+        <ChptCodeBlock class="mt-6" :code="lockoutSample" />
+        <ApiTable of="ChptLockout" title="Props" :rows="lockoutProps" />
+        <ApiTable of="ChptLockout" title="Events / 方法（ref）" :rows="lockoutEvents" />
+        <ApiTable of="-" title="EnergyPoint / 工具函式" :rows="lockoutHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -801,6 +826,7 @@ import DualVerifyDemo from './_DualVerifyDemo.vue'
 import ErrorProofDemo from './_ErrorProofDemo.vue'
 import FirstArticleDemo from './_FirstArticleDemo.vue'
 import LineClearanceDemo from './_LineClearanceDemo.vue'
+import LockoutDemo from './_LockoutDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1534,6 +1560,43 @@ const lineClearanceHelpers = [
   { name: 'ClearanceArea', type: '{ id, name, hint? }', def: '—', desc: '檢查區域' },
   { name: 'ClearanceEntry', type: "{ type: 'confirm', area, at, by? } | { type: 'found', code, area, at, by?, removedAt? }", def: '—', desc: '確認紀錄或殘留紀錄（都有 id）' },
   { name: 'clearanceAreas / summarizeClearance / canConfirmArea / openFindings', type: 'function', def: '—', desc: "每區 { status: 'pending' | 'leftover' | 'clear', open, confirm }；{ areas, clearAreas, openFindings, findings, done }；能否確認；未移除的殘留" },
+]
+// ---- ChptLockout ----
+const lockoutSample = `<ChptBadgeLogin ... @login="(op) => (person = op.name)" @logout="person = ''" />
+<ChptLockout
+  v-model="loto"
+  :points="machine.energyPoints"
+  :person="person"
+  require-lock-id
+  :title="machine.name"
+  @safe="api.setMachineState(machine.id, 'locked-out')"
+  @released="api.setMachineState(machine.id, 'available')"
+  @update:model-value="(entries) => api.saveLoto(machine.id, entries)"
+/>`
+const lockoutProps = [
+  { name: 'v-model', type: 'LockoutEntry[]', def: '—', desc: '上鎖紀錄（必填）' },
+  { name: 'points', type: 'EnergyPoint[]', def: '—', desc: '能源點（必填）' },
+  { name: 'person', type: 'string', def: "''", desc: '目前操作的人；空的時候只能看' },
+  { name: 'perPerson', type: 'boolean', def: 'true', desc: '每個人都要鎖住每個能源點；false 時每個點至少一把鎖' },
+  { name: 'requireLockId', type: 'boolean', def: 'false', desc: '上鎖時要掃鎖具編號（否則以人名當編號）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如設備名稱' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '等待鎖具編號時監聽掃描槍' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const lockoutEvents = [
+  { name: 'lock / unlock', type: '(entry: LockoutLock)', def: '—', desc: '上鎖、解鎖' },
+  { name: 'verify', type: '(entry: LockoutVerify)', def: '—', desc: '確認零能量' },
+  { name: 'safe', type: '()', def: '—', desc: '進入可以作業' },
+  { name: 'released', type: '()', def: '—', desc: '全部解鎖，可以復機' },
+  { name: 'reject', type: "('point' | 'already' | 'lockInUse' | 'notLocked' | 'notOwner' | 'notReady', point)", def: '—', desc: '被擋下' },
+  { name: 'lock() / unlock() / verify() / state', type: 'lock(pointId, lockId?) / unlock(pointId) / verify() / LockoutState', def: '—', desc: '以目前的人操作；目前狀態' },
+]
+const lockoutHelpers = [
+  { name: 'EnergyPoint', type: "{ id, name, type?: 'electrical' | 'pneumatic' | 'hydraulic' | 'mechanical' | 'thermal' | 'chemical' | 'other', hint? }", def: '—', desc: '能源點' },
+  { name: 'LockoutEntry', type: "{ type: 'lock' | 'unlock', point, person, lock, at } | { type: 'verify', person, at }", def: '—', desc: '上鎖、解鎖或零能量確認紀錄（都有 id）' },
+  { name: 'lockoutState', type: '(points, entries, perPerson?) => LockoutState', def: '—', desc: "{ phase: 'idle' | 'locking' | 'locked' | 'safe' | 'unlocking', active, persons, byPoint, missing, verify }" },
+  { name: 'activeLocks / currentSession / checkLock / checkUnlock', type: 'function', def: '—', desc: '目前掛著的鎖；這一輪的紀錄；上鎖、解鎖前的檢查' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers

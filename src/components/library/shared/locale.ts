@@ -1960,6 +1960,36 @@ export interface ChptLocale {
     duplicate: (code: string) => string
     got: (name: string, got: number, need: number) => string
   }
+  /** ChptLockout 上鎖掛牌 */
+  lockout: {
+    phase: { idle: string; locking: string; locked: string; safe: string; unlocking: string }
+    types: { electrical: string; pneumatic: string; hydraulic: string; mechanical: string; thermal: string; chemical: string; other: string }
+    idleDetail: string
+    pointsLocked: (done: number, total: number) => string
+    personMissing: (person: string, n: number) => string
+    lockedDetail: (n: number) => string
+    safeDetail: (persons: string) => string
+    unlockingDetail: (n: number, persons: string) => string
+    verify: string
+    noPerson: string
+    points: string
+    unlocked: string
+    youMissing: string
+    lock: string
+    scanLock: string
+    scanLockFor: (point: string) => string
+    unlock: string
+    safe: string
+    released: string
+    locked: (point: string) => string
+    unlockedMsg: (point: string) => string
+    badPoint: (point: string) => string
+    already: (point: string) => string
+    lockInUse: string
+    notLocked: (point: string) => string
+    notOwner: (point: string) => string
+    notReady: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5403,6 +5433,36 @@ export const zhTW: ChptLocale = {
     over: (name) => `${name} 已經夠了，不要多放`,
     duplicate: (code) => `${code} 已經掃過`,
     got: (name, got, need) => `${name} ${got} / ${need}`,
+  },
+  /** ChptLockout 上鎖掛牌 */
+  lockout: {
+    phase: { idle: '未上鎖', locking: '上鎖中，不可作業', locked: '已全部上鎖，請確認零能量', safe: '已隔離，可以作業', unlocking: '解鎖中，不可復機' },
+    types: { electrical: '電力', pneumatic: '氣壓', hydraulic: '油壓', mechanical: '機械', thermal: '熱能', chemical: '化學', other: '其他' },
+    idleDetail: '設備可以運轉；維修前每個能源點都要上鎖',
+    pointsLocked: (done, total) => `${done} / ${total} 個能源點已上鎖`,
+    personMissing: (person, n) => `${person} 還有 ${n} 個點沒上鎖`,
+    lockedDetail: (n) => `${n} 人已上鎖；按下啟動鈕確認設備不動作後按「已確認零能量」`,
+    safeDetail: (persons) => `作業人員：${persons}`,
+    unlockingDetail: (n, persons) => `還有 ${n} 把鎖（${persons}）`,
+    verify: '已確認零能量',
+    noPerson: '請先刷卡登入，才能上鎖或解鎖',
+    points: '能源點',
+    unlocked: '未上鎖',
+    youMissing: '你還沒在這裡上鎖',
+    lock: '上鎖',
+    scanLock: '請掃描鎖具',
+    scanLockFor: (point) => `請掃描要掛在 ${point} 的鎖具`,
+    unlock: '解鎖',
+    safe: '已隔離，可以作業',
+    released: '全部解鎖，可以復機',
+    locked: (point) => `${point} 已上鎖`,
+    unlockedMsg: (point) => `${point} 已解鎖`,
+    badPoint: (point) => `沒有能源點 ${point}`,
+    already: (point) => `你已經在 ${point} 上鎖`,
+    lockInUse: '這把鎖已經掛在別的地方',
+    notLocked: (point) => `${point} 沒有上鎖`,
+    notOwner: (point) => `${point} 的鎖不是你的，只能解自己的鎖`,
+    notReady: '現在不能這樣做',
   },
   badgeLogin: {
     region: '作業員登入',
