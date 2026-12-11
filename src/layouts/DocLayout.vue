@@ -586,6 +586,7 @@ const navSections = [
           { label: '溫溼度監控', code: 'ChptEnvMonitor', id: 'chpt-env-monitor' },
           { label: '連續不良鎖機', code: 'ChptNgLock', id: 'chpt-ng-lock' },
           { label: '鎖附順序與扭力', code: 'ChptTorqueSequence', id: 'chpt-torque-sequence' },
+          { label: '巡檢時機', code: 'ChptInspectionDue', id: 'chpt-inspection-due' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
           { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },

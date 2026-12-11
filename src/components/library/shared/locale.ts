@@ -1419,6 +1419,31 @@ export interface ChptLocale {
     okNext: (point: string, next: string) => string
     retryAnnounce: (point: string, check: string) => string
   }
+  /** 巡檢時機（ChptInspectionDue） */
+  inspectionDue: {
+    region: string
+    state: { ok: string; soon: string; due: string; overdue: string }
+    last: (time: string) => string
+    byQty: (n: number) => string
+    byTime: (time: string) => string
+    minutes: (n: number) => string
+    hours: (n: number) => string
+    qtyLeft: (n: number) => string
+    qtyOver: (n: number) => string
+    timeLeft: (time: string) => string
+    timeOver: (time: string) => string
+    next: (parts: string) => string
+    nextQty: (n: number) => string
+    nextTime: (time: string) => string
+    or: string
+    noRule: string
+    due: string
+    dueSample: (n: number) => string
+    pass: string
+    fail: string
+    recordedPass: string
+    recordedFail: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4322,6 +4347,31 @@ export const zhTW: ChptLocale = {
     check: { ok: '合格', low: '扭力不足', high: '扭力過大', 'angle-low': '角度不足', 'angle-high': '角度過大' },
     okNext: (point, next) => (next ? `${point} 合格，下一顆 ${next}` : `${point} 合格`),
     retryAnnounce: (point, check) => `${point} ${check}，請重鎖`,
+  },
+  /** 巡檢時機（ChptInspectionDue） */
+  inspectionDue: {
+    region: '巡檢',
+    state: { ok: '正常', soon: '快到了', due: '該檢驗了', overdue: '逾期' },
+    last: (time) => `上次檢驗 ${time}`,
+    byQty: (n) => `每 ${n} 件`,
+    byTime: (time) => `每 ${time}`,
+    minutes: (n) => `${n} 分鐘`,
+    hours: (n) => `${n} 小時`,
+    qtyLeft: (n) => `還剩 ${n} 件`,
+    qtyOver: (n) => (n > 0 ? `已超過 ${n} 件` : '已到件數'),
+    timeLeft: (time) => `還剩 ${time}`,
+    timeOver: (time) => `已超過 ${time}`,
+    next: (parts) => `下次檢驗：${parts}（先到者）`,
+    nextQty: (n) => `再 ${n} 件`,
+    nextTime: (time) => `${time} 後`,
+    or: '或 ',
+    noRule: '沒有設定檢驗頻率',
+    due: '該巡檢了',
+    dueSample: (n) => `該巡檢了：抽 ${n} 件`,
+    pass: '檢驗合格',
+    fail: '檢驗不合格',
+    recordedPass: '已記錄檢驗合格，重新起算',
+    recordedFail: '已記錄檢驗不合格',
   },
   badgeLogin: {
     region: '作業員登入',

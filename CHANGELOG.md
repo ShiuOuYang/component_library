@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptInspectionDue 巡檢時機 / inspectionStatus**：每 N 件或每 T 分鐘（先到者）抽檢一次；顯示離下一次還有多少，
+  快到了、到期、逾期分級提醒並重複警報，記錄合格 / 不合格後重新起算，重新整理不會重算。
 - **ChptTorqueSequence 鎖附順序與扭力 / checkTorque / torqueProgress**：工件圖上標出螺絲位置與順序，依起子送來的扭力與角度逐顆判定，
   不合格提示重鎖、超過次數整件 NG，全部合格可自動換下一件；支援個別位置規格、手動輸入與不限順序。
 - **ChptNgLock 連續不良鎖機 / evaluateNgLock**：連續 N 件不良、或最近 W 件不良達 M 件就鎖機，鎖機中擋下後續判定，

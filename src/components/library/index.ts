@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptInspectionDue,
   ChptTorqueSequence,
   ChptNgLock,
   ChptEnvMonitor,
@@ -312,6 +313,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { inspectionStatus, markInspected } from './shared/inspectionDue'
+export type { InspectionRule, InspectionAnchor, InspectionState, InspectionStatus } from './shared/inspectionDue'
 export { checkTorque, pointSpec, torqueProgress, gridLayout } from './shared/torqueSequence'
 export type { TorquePoint, TorqueSpec, TorqueReading, TorqueCheck, TorqueAttempt, TorquePointState, TorqueProgress } from './shared/torqueSequence'
 export { evaluateNgLock, ngStreak, windowStats, runYield } from './shared/ngLock'
@@ -438,6 +441,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  InspectionResult,
   NgUnlockInfo,
   PutawayRejectReason,
   ProcessTimerPreset,

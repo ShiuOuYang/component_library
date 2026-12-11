@@ -391,6 +391,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-inspection-due" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptInspectionDue 巡檢時機</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>IPQC 巡檢、製程中抽檢、換刀後首件這類「每做 N 件或每隔 T 分鐘（先到者）要抽檢一次」的規則，
+          放在站別畫面旁邊提醒作業員。要檢驗的項目與量測值用 ChptChecklist / ChptMeasurementSheet（範例）記錄；單純倒數用 ChptCountdown。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>every-qty</code> 與 <code>every-ms</code> 可以只用一條或兩條並用，先到的那一條觸發；進度到 <code>soon-ratio</code> 時變黃色「快到了」</li>
+          <li>到期時提示並送出 <code>due</code>；再超過 <code>grace-qty</code> 件或 <code>grace-ms</code> 仍未檢驗就算逾期（<code>overdue</code>），紅框閃爍並每 <code>alarm-interval</code> 再響一次</li>
+          <li>按「檢驗合格 / 不合格」送出 <code>inspect</code> 並以目前的產量與時間重新起算；不合格的後續處置（隔離、通知品保）由外部處理</li>
+          <li><code>v-model</code> 只存上次檢驗的時間與當時的累計產量，<code>qty</code> 是產線的累計產量：重新整理後接回來仍然正確，已經逾期會馬上提示</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptInspectionDue } from '@/components/library'</code>
+        </p>
+        <InspectionDueDemo />
+        <ChptCodeBlock class="mt-6" :code="inspectionSample" />
+        <ApiTable of="ChptInspectionDue" title="Props" :rows="inspectionProps" />
+        <ApiTable of="ChptInspectionDue" title="Events / 方法（ref）" :rows="inspectionEvents" />
+        <ApiTable of="-" title="inspectionStatus / 工具函式" :rows="inspectionHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -643,6 +667,7 @@ import ProcessTimersDemo from './_ProcessTimersDemo.vue'
 import EnvMonitorDemo from './_EnvMonitorDemo.vue'
 import NgLockDemo from './_NgLockDemo.vue'
 import TorqueSequenceDemo from './_TorqueSequenceDemo.vue'
+import InspectionDueDemo from './_InspectionDueDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1128,6 +1153,46 @@ const torqueHelpers = [
   { name: 'checkTorque(reading, spec)', type: "=> 'ok' | 'low' | 'high' | 'angle-low' | 'angle-high'", def: '—', desc: '判定一筆結果' },
   { name: 'torqueProgress(points, attempts, maxAttempts)', type: '=> TorqueProgress', def: '—', desc: "{ states, current, done, result: 'running' | 'pass' | 'fail', attempts }" },
   { name: 'pointSpec(point, spec) / gridLayout(count)', type: 'function', def: '—', desc: '位置實際用的規格；沒有座標時的格子位置' },
+]
+// ---- ChptInspectionDue ----
+const inspectionSample = `<ChptInspectionDue
+  v-model="lastInspection"
+  :qty="counter.total"
+  label="IPQC 巡檢"
+  :every-qty="50"
+  :every-ms="2 * 3600_000"
+  :grace-ms="10 * 60_000"
+  :sample-size="5"
+  @overdue="(status) => api.notifyQa(line.id, status)"
+  @inspect="(result) => router.push({ name: 'ipqc-form', query: { line: line.id, result } })"
+/>
+
+// 上次檢驗存在後端：{ at, qty }
+const lastInspection = ref(await api.lastInspection(line.id))
+watch(lastInspection, (v) => api.saveInspection(line.id, v))`
+const inspectionProps = [
+  { name: 'v-model', type: '{ at, qty }', def: '—', desc: '上次檢驗的時間（epoch 毫秒）與當時的累計產量（必填）' },
+  { name: 'qty', type: 'number', def: '—', desc: '目前的累計產量（必填）' },
+  { name: 'everyQty', type: 'number', def: '0', desc: '每做幾件檢驗一次；0 不用這條' },
+  { name: 'everyMs', type: 'number', def: '0', desc: '每隔幾毫秒檢驗一次；0 不用這條' },
+  { name: 'graceQty', type: 'number', def: '0', desc: '到期後再超過幾件算逾期' },
+  { name: 'graceMs', type: 'number', def: '0', desc: '到期後再超過多久（毫秒）算逾期' },
+  { name: 'soonRatio', type: 'number', def: '0.8', desc: '進度超過這個比例顯示「快到了」' },
+  { name: 'label', type: 'string', def: "''", desc: '名稱' },
+  { name: 'sampleSize', type: 'number', def: '0', desc: '每次抽幾件（顯示在提示裡）' },
+  { name: 'alarmInterval', type: 'number', def: '60000', desc: '逾期時每隔多久再響（毫秒）；0 不重複' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（隱藏按鈕）' },
+]
+const inspectionEvents = [
+  { name: 'due', type: '(status: InspectionStatus)', def: '—', desc: '到期（每一輪一次）；status.trigger 為先到的那一條' },
+  { name: 'overdue', type: '(status)', def: '—', desc: '逾期（每一輪一次）' },
+  { name: 'inspect', type: "(result: 'pass' | 'fail', status)", def: '—', desc: '記錄檢驗結果；status 為記錄前的狀態' },
+  { name: 'inspect(result) / status', type: 'function / InspectionStatus', def: '—', desc: '用程式記錄（例如檢驗表單送出後）' },
+]
+const inspectionHelpers = [
+  { name: 'inspectionStatus(rule, anchor, qty, now, soonRatio?)', type: '=> InspectionStatus', def: '—', desc: "{ state: 'ok' | 'soon' | 'due' | 'overdue', sinceQty, sinceMs, qtyLeft, msLeft, trigger, ratio }" },
+  { name: 'markInspected(qty, now)', type: '=> { at, qty }', def: '—', desc: '新的基準點' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
