@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptLabelReprint 補印管控 / checkReprint**：補印要選原因、留紀錄；破損或印錯先掃回舊標籤作廢，
+  免授權次數用完要主管授權，到上限就擋下，並帶出這一張是第幾張。
 - **ChptDualVerify 雙人覆核 / compareEntries**：作業員簽名後由另一個人盲核重填、刷卡簽名，兩邊一致才完成；
   覆核人不能是本人、可限定職稱，不一致時列出兩人的值。
 - **ChptBatchWeighing 配料秤重 / batchWeightStatus**：配方原料依序掃條碼確認拿對料，再秤到目標 ± 容差、讀值穩定後確認；
