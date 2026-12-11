@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptReworkLimit,
   ChptInspectionDue,
   ChptTorqueSequence,
   ChptNgLock,
@@ -313,6 +314,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkRework, reworkEntries, reworkByReason, sameSerial } from './shared/reworkLimit'
+export type { ReworkEntry, ReworkState, ReworkCheck } from './shared/reworkLimit'
 export { inspectionStatus, markInspected } from './shared/inspectionDue'
 export type { InspectionRule, InspectionAnchor, InspectionState, InspectionStatus } from './shared/inspectionDue'
 export { checkTorque, pointSpec, torqueProgress, gridLayout } from './shared/torqueSequence'
