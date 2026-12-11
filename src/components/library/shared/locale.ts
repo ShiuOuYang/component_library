@@ -1231,6 +1231,23 @@ export interface ChptLocale {
     check: string
     queueLabel: (n: number) => string
   }
+  /** 穴位盤（ChptTrayMap） */
+  trayMap: {
+    region: string
+    brush: string
+    eraser: string
+    clearAll: string
+    clearConfirm: string
+    gridLabel: (rows: number, cols: number) => string
+    missing: (pos: string) => string
+    cellLabel: (pos: string, status: string) => string
+    empty: string
+    emptyCount: (empty: number, total: number) => string
+    next: (pos: string) => string
+    markedMany: (n: number) => string
+    full: (total: number) => string
+    defaults: { good: string; ng: string; skip: string }
+  }
   /** 製程計時（ChptProcessTimers） */
   processTimers: {
     region: string
@@ -3995,6 +4012,23 @@ export const zhTW: ChptLocale = {
     manualPlaceholder: '掃描或輸入批號',
     check: '檢查',
     queueLabel: (n) => `可用 ${n} 批（依使用順序）`,
+  },
+  /** 穴位盤（ChptTrayMap） */
+  trayMap: {
+    region: '穴位盤',
+    brush: '標記狀態',
+    eraser: '清除',
+    clearAll: '全部清除',
+    clearConfirm: '確定全部清除？',
+    gridLabel: (rows, cols) => `${rows} 列 × ${cols} 欄`,
+    missing: (pos) => `${pos} 沒有穴位`,
+    cellLabel: (pos, status) => `${pos}：${status}`,
+    empty: '空',
+    emptyCount: (empty, total) => `空位 ${empty} / ${total}`,
+    next: (pos) => `下一個：${pos}`,
+    markedMany: (n) => `已標記 ${n} 格`,
+    full: (total) => `${total} 格都標記完了`,
+    defaults: { good: '良品', ng: '不良', skip: '跳過' },
   },
   /** 製程計時（ChptProcessTimers） */
   processTimers: {

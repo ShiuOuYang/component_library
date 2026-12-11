@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptTrayMap 穴位盤 / nextEmptyPosition**：托盤、治具、拼板、測試座的列 × 欄位置；點擊、Shift 框選、鍵盤標記狀態，
+  缺穴略過，依逐列 / 逐欄 / 蛇行放到下一個空位，即時統計各狀態數量。
 - **ChptProcessTimers 製程計時 / timerRemaining**：烤箱、固化、回溫等多個槽位同時計時；預設時間開始、暫停 / 繼續，
   快到時變色，時間到大聲提示並重複提醒直到靜音或取出，超時累計顯示；只存開始時間，重新整理後接回仍然正確。
 - **ChptQualificationGate 上崗資格 / checkQualification**：作業員刷卡後對照工站要求的技能與證照，沒受過訓、等級不夠、
