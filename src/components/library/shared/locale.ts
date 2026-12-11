@@ -2169,6 +2169,31 @@ export interface ChptLocale {
     outlierHint: (n: number) => string
     reached: (n: number) => string
   }
+  /** ChptContainerLedger 周轉箱收發 */
+  containerLedger: {
+    title: string
+    kindLabel: string
+    out: string
+    in: string
+    partner: string
+    choosePartner: string
+    doc: string
+    docPlaceholder: string
+    scan: (out: boolean) => string
+    choosePartnerFirst: string
+    draft: string
+    minus: (name: string) => string
+    plus: (name: string) => string
+    held: (n: number) => string
+    postOut: (n: number) => string
+    postIn: (n: number) => string
+    clear: string
+    balances: string
+    unknown: (code: string) => string
+    over: (name: string, partner: string, held: number) => string
+    postedOut: (partner: string, summary: string) => string
+    postedIn: (partner: string, summary: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5821,6 +5846,31 @@ export const zhTW: ChptLocale = {
     perHour: '每小時產能',
     outlierHint: (n) => `黃色的 ${n} 筆明顯偏離其他循環，確認是異常後點一下剔除`,
     reached: (n) => `已完成 ${n} 個循環`,
+  },
+  /** ChptContainerLedger 周轉箱收發 */
+  containerLedger: {
+    title: '周轉箱收發',
+    kindLabel: '發出或收回',
+    out: '發出',
+    in: '收回',
+    partner: '往來對象',
+    choosePartner: '選擇客戶或供應商',
+    doc: '單號',
+    docPlaceholder: '出貨單、收貨單（選填）',
+    scan: (out) => (out ? '掃描要發出的容器，或按 + 點數量' : '掃描收回的容器，或按 + 點數量'),
+    choosePartnerFirst: '請先選擇往來對象',
+    draft: '這次的數量',
+    minus: (name) => `${name} 減 1`,
+    plus: (name) => `${name} 加 1`,
+    held: (n) => `對方手上 ${n}`,
+    postOut: (n) => `確認發出 ${n} 個`,
+    postIn: (n) => `確認收回 ${n} 個`,
+    clear: '清除',
+    balances: '在外結餘',
+    unknown: (code) => `${code} 不是登記的容器`,
+    over: (name, partner, held) => `${partner} 手上只有 ${held} 個${name}，收回數量太多`,
+    postedOut: (partner, summary) => `已發出給 ${partner}：${summary}`,
+    postedIn: (partner, summary) => `已從 ${partner} 收回：${summary}`,
   },
   badgeLogin: {
     region: '作業員登入',

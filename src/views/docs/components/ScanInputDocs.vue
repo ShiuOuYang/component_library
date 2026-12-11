@@ -561,6 +561,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-container-ledger" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptContainerLedger 周轉箱收發</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>周轉箱、塑膠棧板、料架等可回收容器跟著貨送到客戶或供應商，之後要收回；記錄每一筆發出、收回，隨時知道誰手上還有幾個。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>選往來對象（<code>v-model:partner</code>）與發出／收回，掃容器條碼數量 +1，也可以按 +／− 調整</li>
+          <li>確認後每種容器記一筆（可填單號），下方表格列出每個往來對象的在外結餘</li>
+          <li>收回超過對方手上的結餘時擋下；<code>allow-over-return</code> 時允許（例如期初沒有登記），結餘會變成負數並以紅字顯示</li>
+          <li>紀錄由 v-model 保存，後端可用 <code>containerBalances</code> 做對帳或押金計算</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptContainerLedger } from '@/components/library'</code>
+        </p>
+        <ContainerLedgerDemo />
+        <ChptCodeBlock class="mt-6" :code="containerLedgerSample" />
+        <ApiTable of="ChptContainerLedger" title="Props" :rows="containerLedgerProps" />
+        <ApiTable of="ChptContainerLedger" title="Events / 方法（ref）" :rows="containerLedgerEvents" />
+        <ApiTable of="-" title="ContainerMove / 工具函式" :rows="containerLedgerHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -912,6 +935,7 @@ import LotMergeDemo from './_LotMergeDemo.vue'
 import PalletBuildDemo from './_PalletBuildDemo.vue'
 import ConsumableIssueDemo from './_ConsumableIssueDemo.vue'
 import RmaReceiveDemo from './_RmaReceiveDemo.vue'
+import ContainerLedgerDemo from './_ContainerLedgerDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1653,6 +1677,36 @@ const rmaReceiveHelpers = [
   { name: 'RmaOrder', type: '{ rma, customer?, warrantyDays?, lines: { serial?, part, qty?, shippedAt? }[] }', def: '—', desc: 'RMA 單' },
   { name: 'RmaReceipt', type: "{ id, code, serial?, part, at, symptom?, warranty: 'in' | 'out' | 'unknown', unexpected?, by? }", def: '—', desc: '一筆收貨' },
   { name: 'checkRmaReceive / matchRmaLine / rmaProgress / warrantyStatus', type: 'function', def: '—', desc: '收貨前檢查；比對 RMA 行；進度；保固狀態' },
+]
+// ---- ChptContainerLedger ----
+const containerLedgerSample = `<ChptContainerLedger
+  v-model="moves"
+  v-model:partner="partnerId"
+  :types="[{ code: 'TOTE-B60', name: '藍色周轉箱' }, { code: 'PLT-1210', name: '塑膠棧板' }]"
+  :partners="customers"
+  :operator="user.name"
+  @post="(list) => api.saveContainerMoves(list)"
+/>`
+const containerLedgerProps = [
+  { name: 'v-model', type: 'ContainerMove[]', def: '—', desc: '收發紀錄（必填）' },
+  { name: 'types', type: 'ContainerType[]', def: '—', desc: '容器種類（必填）：{ code, name }' },
+  { name: 'partners', type: 'ContainerPartner[]', def: '—', desc: '往來對象（必填）：{ id, name }' },
+  { name: 'v-model:partner', type: 'string', def: "''", desc: '目前的往來對象 id' },
+  { name: 'allowOverReturn', type: 'boolean', def: 'false', desc: '收回可以超過對方手上的結餘' },
+  { name: 'operator', type: 'string', def: "''", desc: '經手人' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const containerLedgerEvents = [
+  { name: 'post', type: '(moves: ContainerMove[])', def: '—', desc: '確認發出或收回（一種容器一筆）' },
+  { name: 'reject', type: "('unknown' | 'partner' | 'over', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / add() / post() / clear() / kind', type: "scan(code) / add(code, n) / post() / clear() / 'out' | 'in'", def: '—', desc: '用程式掃描、加減數量、確認、清除；目前是發出或收回' },
+]
+const containerLedgerHelpers = [
+  { name: 'ContainerMove', type: "{ id, type, partner, kind: 'out' | 'in', qty, at, doc?, by? }", def: '—', desc: '一筆收發' },
+  { name: 'containerBalances / partnerBalance / totalOutstanding / checkContainerReturn / findContainerType', type: 'function', def: '—', desc: '各對象結餘；單一結餘；各容器在外總數；收回檢查；找容器' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
