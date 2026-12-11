@@ -1695,6 +1695,42 @@ export interface ChptLocale {
     listTitle: string
     listEmpty: string
   }
+  /** ChptPartReplace 維修換件 */
+  partReplace: {
+    region: string
+    stepSerial: string
+    stepPosition: string
+    stepOld: string
+    stepNew: string
+    stepReason: string
+    serialLabel: string
+    positionLabel: string
+    oldLabel: string
+    newLabel: string
+    scanSerial: string
+    choosePosition: string
+    scanOld: string
+    scanNew: string
+    pickReason: string
+    current: (part: string) => string
+    patternHint: (pattern: string) => string
+    replacedTimes: (n: number) => string
+    done: (position: string) => string
+    again: string
+    next: string
+    back: string
+    submit: string
+    historyTitle: string
+    historyEmpty: string
+    rejectSerial: (code: string) => string
+    unknownPosition: (code: string) => string
+    rejectOld: (code: string, expected: string) => string
+    oldWarn: (expected: string) => string
+    rejectSame: string
+    rejectPattern: (code: string, pattern: string) => string
+    rejectUsed: (code: string) => string
+    replaced: (position: string, oldPart: string, newPart: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4873,6 +4909,42 @@ export const zhTW: ChptLocale = {
     submit: '確認',
     listTitle: '借出中',
     listEmpty: '所有工具都在',
+  },
+  /** ChptPartReplace 維修換件 */
+  partReplace: {
+    region: '維修換件',
+    stepSerial: '產品序號',
+    stepPosition: '位置',
+    stepOld: '舊零件',
+    stepNew: '新零件',
+    stepReason: '原因',
+    serialLabel: '產品',
+    positionLabel: '位置',
+    oldLabel: '拆下',
+    newLabel: '換上',
+    scanSerial: '請掃產品序號',
+    choosePosition: '請選要換件的位置',
+    scanOld: '請掃拆下的舊零件序號',
+    scanNew: '請掃換上的新零件序號',
+    pickReason: '請選維修原因',
+    current: (part) => `紀錄上裝的是 ${part}`,
+    patternHint: (pattern) => `新零件序號規則：${pattern}`,
+    replacedTimes: (n) => `已換過 ${n} 次`,
+    done: (position) => `${position} 換件完成`,
+    again: '同一台換其他位置',
+    next: '下一台',
+    back: '上一步',
+    submit: '確認',
+    historyTitle: '這台的換件紀錄',
+    historyEmpty: '還沒有換件紀錄',
+    rejectSerial: (code) => `${code} 不是這條線的產品序號`,
+    unknownPosition: (code) => `查無位置 ${code}`,
+    rejectOld: (code, expected) => `拆下的 ${code} 和紀錄不符，紀錄上裝的是 ${expected}`,
+    oldWarn: (expected) => `拆下的零件和紀錄不符（紀錄上是 ${expected}），請確認`,
+    rejectSame: '新零件和拆下的是同一個序號',
+    rejectPattern: (code, pattern) => `${code} 不符合這個位置的料號規則 ${pattern}`,
+    rejectUsed: (code) => `${code} 已經用過，不能再裝`,
+    replaced: (position, oldPart, newPart) => `${position}：${oldPart} 換成 ${newPart}`,
   },
   badgeLogin: {
     region: '作業員登入',

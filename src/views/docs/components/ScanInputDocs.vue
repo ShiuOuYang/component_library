@@ -274,6 +274,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-part-replace" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPartReplace 維修換件</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>維修站換零件時留下追溯紀錄：掃產品序號、選位置、掃拆下的舊零件與換上的新零件。
+          只記重工次數用 ChptReworkLimit；組裝時收集零件序號用 ChptSerialCollector。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>新零件要符合位置的 <code>pattern</code>（<code>*</code> 為萬用字元，不分大小寫），不能和拆下的相同，也不能是用過的序號（裝過或拆下過）</li>
+          <li>這個位置換過時，舊零件要和紀錄上裝的一致；<code>:strict-old="false"</code> 改成只提醒</li>
+          <li>有給 <code>reasons</code> 時，掃完新零件要選維修原因才記錄；只有一個位置時跳過選位置</li>
+          <li>完成後可以「同一台換其他位置」或掃下一台的序號；下方列出這台產品的換件紀錄</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPartReplace } from '@/components/library'</code>
+        </p>
+        <PartReplaceDemo />
+        <ChptCodeBlock class="mt-6" :code="partReplaceSample" />
+        <ApiTable of="ChptPartReplace" title="Props" :rows="partReplaceProps" />
+        <ApiTable of="ChptPartReplace" title="Events / 方法（ref）" :rows="partReplaceEvents" />
+        <ApiTable of="-" title="PartPosition / 工具函式" :rows="partReplaceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -613,6 +637,7 @@ import LabelReprintDemo from './_LabelReprintDemo.vue'
 import LotHoldDemo from './_LotHoldDemo.vue'
 import KanbanReplenishDemo from './_KanbanReplenishDemo.vue'
 import ToolCheckoutDemo from './_ToolCheckoutDemo.vue'
+import PartReplaceDemo from './_PartReplaceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -868,6 +893,47 @@ const toolCheckoutHelpers = [
   { name: 'ToolItem', type: '{ id, name, category?, loanMs? }', def: '—', desc: '工具' },
   { name: 'ToolLoan', type: "{ id, toolId, borrower, borrowerName?, at, dueAt, returnedAt?, condition?: 'ok' | 'damaged', by? }", def: '—', desc: '一筆借用' },
   { name: 'activeToolLoan / toolLoansOf / toolLoanState / outstandingToolLoans / summarizeTools / findTool', type: 'function', def: '—', desc: '這件工具借出中的紀錄；某人借著的工具；out / overdue / returned；借出中清單（逾期在前）；{ total, out, overdue, available }；查工具' },
+]
+// ---- ChptPartReplace ----
+const partReplaceSample = `<ChptPartReplace
+  v-model="history"
+  :positions="[
+    { id: 'BAT', label: '電池', pattern: 'BAT-*' },
+    { id: 'U12', label: '主控 IC', pattern: 'IC-*' },
+  ]"
+  :reasons="['功能不良', '外觀損傷', '燒毀']"
+  serial-pattern="SN-*"
+  :operator="operator.id"
+  @replace="(record) => api.saveReplacement(record)"
+  @reject="(kind, code) => log.warn('換件被擋下', kind, code)"
+/>
+
+// 用過的零件序號要從後端整份帶進來，才能擋下重複使用
+const history = ref(await api.replacements({ line: 'R1' }))`
+const partReplaceProps = [
+  { name: 'v-model', type: 'PartReplacement[]', def: '—', desc: '換件紀錄（必填）' },
+  { name: 'positions', type: 'PartPosition[]', def: '—', desc: '可以換的位置（必填）' },
+  { name: 'reasons', type: 'string[]', def: '[]', desc: '維修原因；有給時換件前要選一個' },
+  { name: 'serialPattern', type: 'string', def: "''", desc: '產品序號規則（* 為萬用字元）；沒給不檢查' },
+  { name: 'strictOld', type: 'boolean', def: 'true', desc: '舊零件和紀錄不一致時擋下；false 只提醒' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '維修人員（記在紀錄的 by）' },
+  { name: 'showHistory', type: 'boolean', def: 'true', desc: '顯示這台產品的換件紀錄' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const partReplaceEvents = [
+  { name: 'serial', type: '(serial)', def: '—', desc: '掃到產品序號' },
+  { name: 'replace', type: '(record)', def: '—', desc: '完成一次換件' },
+  { name: 'reject', type: "('pattern' | 'used' | 'same' | 'oldMismatch' | 'serial' | 'position', code, position | null)", def: '—', desc: '被擋下：新零件不符規則、用過、和舊零件相同、舊零件和紀錄不符、產品序號不符、查無位置' },
+  { name: 'scan() / choose() / pickReason() / back() / again() / reset() / step / serial / position', type: 'scan(code) / choose(positionId) / pickReason(reason) / value', def: '—', desc: '用程式掃描、選位置、選原因、上一步、同一台換其他位置、下一台；目前步驟與資料' },
+]
+const partReplaceHelpers = [
+  { name: 'PartPosition', type: '{ id, label?, pattern? }', def: '—', desc: '位置與新零件序號規則' },
+  { name: 'PartReplacement', type: '{ id, serial, position, oldPart, newPart, at, reason?, by? }', def: '—', desc: '一筆換件紀錄' },
+  { name: 'matchPartPattern / replacementsOf / currentPart / partUsed / checkOldPart / checkNewPart', type: 'function', def: '—', desc: '序號規則比對；某台的換件紀錄；位置上目前的零件；序號是否用過；舊零件是否和紀錄一致；新零件檢查（same / pattern / used）' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
