@@ -469,6 +469,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-error-proof-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptErrorProofCheck 防呆驗證</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>每班開工前驗證防呆裝置（感測器、治具、視覺檢知）還有效：放 OK 樣品要通過、放 NG 樣品（紅兔子）要被擋下。
+          全部通過才開工；任何一個判錯就是防呆失效，要停用設備、隔離這段時間的產品。作業員資格檢查用 ChptQualificationGate；一般點檢表用範例的 ChptChecklist。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每個裝置預設要測 OK 與 NG 兩種樣品；只能測其中一種的裝置給 <code>samples: ['ng']</code></li>
+          <li>只看 <code>since</code>（本班開始時間，可以用 ChptShiftClock 算）之後的紀錄；同一種樣品以最後一次為準，修好後可以重測</li>
+          <li>全部通過時送出 <code>ready</code>，可以拿來開放產線（例如解除 ChptKioskMode 的鎖定、通知 MES）；判錯時送出 <code>fail</code></li>
+          <li><code>v-model</code> 是驗證紀錄，狀態由它算出：重新整理或換平板都一樣</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptErrorProofCheck } from '@/components/library'</code>
+        </p>
+        <ErrorProofDemo />
+        <ChptCodeBlock class="mt-6" :code="errorProofSample" />
+        <ApiTable of="ChptErrorProofCheck" title="Props" :rows="errorProofProps" />
+        <ApiTable of="ChptErrorProofCheck" title="Events / 方法（ref）" :rows="errorProofEvents" />
+        <ApiTable of="-" title="ErrorProofDevice / 工具函式" :rows="errorProofHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>畫面只記錄作業員看到的結果；能讓設備自己回報判定結果時（PLC 訊號），
+          直接呼叫 <code>record(deviceId, sample, correct)</code> 比人工按更可靠。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -724,6 +750,7 @@ import TorqueSequenceDemo from './_TorqueSequenceDemo.vue'
 import InspectionDueDemo from './_InspectionDueDemo.vue'
 import BatchWeighingDemo from './_BatchWeighingDemo.vue'
 import DualVerifyDemo from './_DualVerifyDemo.vue'
+import ErrorProofDemo from './_ErrorProofDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1337,6 +1364,40 @@ const dualVerifyHelpers = [
   { name: 'DualVerifyField', type: "{ id, label, type?: 'number' | 'text', unit?, tolerance? }", def: '—', desc: '要比對的欄位；數字欄位相差不超過 tolerance 算一致' },
   { name: 'compareEntries(fields, a, b) / sameEntry(field, a, b)', type: '=> string[] / boolean', def: '—', desc: '不一致的欄位 id；單一欄位是否一致（後端可以用同一套規則）' },
   { name: 'missingEntries / checkerAllowed / normalizeEntry', type: 'function', def: '—', desc: '沒填或格式錯的欄位；覆核人是否可以覆核（ok / self / role）；文字正規化' },
+]
+// ---- ChptErrorProofCheck ----
+const errorProofSample = `<ChptErrorProofCheck
+  v-model="records"
+  :devices="line.errorProofDevices"
+  :since="shift.startedAt"
+  :title="\`\${line.name} · \${shift.name}開工點檢\`"
+  :operator="operator.id"
+  @fail="(device, record) => api.reportFailure(line.id, device.id, record)"
+  @ready="() => api.releaseLine(line.id)"
+/>
+
+// 裝置：{ id, name, station?, samples?: ['ok', 'ng'] }
+const records = ref(await api.errorProofRecords(line.id, shift.startedAt))`
+const errorProofProps = [
+  { name: 'v-model', type: 'ErrorProofRecord[]', def: '—', desc: '驗證紀錄（必填）；可以只放本班的' },
+  { name: 'devices', type: 'ErrorProofDevice[]', def: '—', desc: '要驗證的防呆裝置（必填）' },
+  { name: 'since', type: 'number', def: '今天 0 點', desc: '本班開始時間（epoch 毫秒）；之前的紀錄不算' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如線別與班別' },
+  { name: 'operator', type: 'string', def: "''", desc: '目前作業員（記在紀錄裡）' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只看結果）' },
+]
+const errorProofEvents = [
+  { name: 'record', type: '(record, state)', def: '—', desc: '記了一筆樣品測試' },
+  { name: 'fail', type: '(device, record)', def: '—', desc: '樣品判錯：防呆失效' },
+  { name: 'verified', type: '(device)', def: '—', desc: '一個裝置驗證通過' },
+  { name: 'ready', type: '()', def: '—', desc: '全部裝置驗證通過' },
+  { name: 'record() / states / summary', type: '(deviceId, sample, correct) => record / value', def: '—', desc: '用程式記錄（設備回報結果）；每個裝置的狀態；總計' },
+]
+const errorProofHelpers = [
+  { name: 'ErrorProofRecord', type: "{ deviceId, sample: 'ok' | 'ng', correct, at, operator? }", def: '—', desc: 'correct：OK 樣品通過、NG 樣品被擋下為 true' },
+  { name: 'errorProofState(device, records, since)', type: '=> { status, last }', def: '—', desc: "status 為 'pending' | 'partial' | 'verified' | 'failed'；last 為每種樣品最後一次紀錄" },
+  { name: 'summarizeErrorProof / deviceSamples / startOfDay', type: 'function', def: '—', desc: '{ total, verified, failed, pending, ready }；裝置要測的樣品；今天 0 點' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
