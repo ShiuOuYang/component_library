@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptDualVerify,
   ChptBatchWeighing,
   ChptReworkLimit,
   ChptInspectionDue,
@@ -315,6 +316,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkerAllowed, compareEntries, missingEntries, normalizeEntry, sameEntry } from './shared/dualVerify'
+export type { DualVerifyField, DualVerifyItem, DualVerifySignError, DualVerifyValues } from './shared/dualVerify'
 export { batchProgress, batchTotal, batchWeightStatus, currentNet, ingredientLimits, matchesMaterial } from './shared/batchWeighing'
 export type { BatchIngredient, BatchLine, BatchMode, BatchProgress, BatchWeightStatus } from './shared/batchWeighing'
 export { checkRework, reworkEntries, reworkByReason, sameSerial } from './shared/reworkLimit'
@@ -447,6 +450,9 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  DualVerifyContext,
+  DualVerifyResult,
+  DualVerifyPerformed,
   InspectionResult,
   NgUnlockInfo,
   PutawayRejectReason,

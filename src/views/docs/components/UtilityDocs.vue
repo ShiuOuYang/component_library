@@ -442,6 +442,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-dual-verify" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDualVerify 雙人覆核</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>投料、配方或參數變更、清線、管制品發放這類「一個人做、另一個人覆核」的關鍵作業（四眼原則）。
+          只需要主管對單一操作授權（放行、破例）用 ChptAuthorize；需要主管解鎖產線用 ChptNgLock。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>流程：作業員勾選 <code>items</code>、填 <code>fields</code>、刷卡簽名 → 另一個人自己勾選、重新填一次、刷卡簽名 → 兩邊一致就完成</li>
+          <li><code>blind</code>（預設開）盲核：覆核人看不到作業員填的值，要自己重新讀；數字欄位可以給 <code>tolerance</code>，文字欄位忽略空白與大小寫</li>
+          <li>覆核人不能是作業員本人；給了 <code>checker-roles</code> 時覆核人的 <code>role</code> 要在清單內</li>
+          <li>值不一致時列出兩人的值，可以「重新覆核」（保留作業員簽名）或「重新作業」</li>
+          <li>作業員已經登入（useOperator）時傳 <code>performer</code>，第一步不必再簽名；覆核結果帶兩人、時間與每個欄位的兩個值，可直接寫進稽核紀錄</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDualVerify } from '@/components/library'</code>
+        </p>
+        <DualVerifyDemo />
+        <ChptCodeBlock class="mt-6" :code="dualVerifySample" />
+        <ApiTable of="ChptDualVerify" title="Props" :rows="dualVerifyProps" />
+        <ApiTable of="ChptDualVerify" title="Events / 方法（ref）" :rows="dualVerifyEvents" />
+        <ApiTable of="-" title="DualVerifyField / 工具函式" :rows="dualVerifyHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>畫面上的比對是給現場即時回饋；簽名的有效性（工號、職稱、權限）要由
+          <code>verify</code> 向後端確認，後端寫入紀錄時也應該再檢查兩人不同、欄位一致。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -696,6 +723,7 @@ import NgLockDemo from './_NgLockDemo.vue'
 import TorqueSequenceDemo from './_TorqueSequenceDemo.vue'
 import InspectionDueDemo from './_InspectionDueDemo.vue'
 import BatchWeighingDemo from './_BatchWeighingDemo.vue'
+import DualVerifyDemo from './_DualVerifyDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1268,6 +1296,47 @@ const batchWeighingHelpers = [
   { name: 'BatchLine', type: '{ ingredientId, lot?, net, at }', def: '—', desc: '一種原料的秤重紀錄' },
   { name: 'batchWeightStatus(net, ingredient)', type: "=> 'empty' | 'under' | 'ok' | 'over'", def: '—', desc: '判定重量；低於目標 1% 視為還沒放料，上下限都算合格' },
   { name: 'ingredientLimits / batchProgress / currentNet / batchTotal / matchesMaterial', type: 'function', def: '—', desc: '上下限；目前進度；從總重算淨重；已秤總重；預設料號比對' },
+]
+// ---- ChptDualVerify ----
+const dualVerifySample = `<ChptDualVerify
+  title="投料雙人覆核"
+  :action="\`工單 \${wo.no} · 第 \${tank} 槽\`"
+  :items="['槽內已清空', '原料標籤與工單一致']"
+  :fields="[
+    { id: 'lot', label: '原料批號', type: 'text' },
+    { id: 'weight', label: '投料重量', unit: 'kg', tolerance: 0.1 },
+  ]"
+  :checker-roles="['leader', 'qa']"
+  :performer="session.operator"
+  :verify="(code, ctx) => api.lookupBadge(code, ctx.step)"
+  @verified="(r) => api.saveCharge(wo.id, r)"
+  @mismatch="(ids, values) => api.logMismatch(wo.id, ids, values)"
+/>`
+const dualVerifyProps = [
+  { name: 'verify', type: '(credential, { step, action, method }) => Operator | null | Promise', def: '—', desc: '驗證工號或識別證（必填）；step 為 performer 或 checker' },
+  { name: 'title', type: 'string', def: "'雙人覆核'", desc: '標題' },
+  { name: 'action', type: 'string', def: "''", desc: '要覆核的作業（顯示並寫進結果）' },
+  { name: 'items', type: 'Array<string | { id, label }>', def: '[]', desc: '兩人都要勾選的檢查項目' },
+  { name: 'fields', type: 'DualVerifyField[]', def: '[]', desc: '兩人都要填、而且要一致的欄位' },
+  { name: 'blind', type: 'boolean', def: 'true', desc: '盲核：覆核時看不到作業員填的值' },
+  { name: 'checkerRoles', type: 'string[]', def: '[]', desc: '覆核人的職稱限定（Operator.role）；空陣列不限' },
+  { name: 'performer', type: 'Operator | null', def: 'null', desc: '作業員已登入時帶入，第一步不必簽名' },
+  { name: 'pattern', type: 'RegExp', def: '—', desc: '識別證格式；不符合的掃描不理會' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const dualVerifyEvents = [
+  { name: 'performed', type: '({ action, performer, at, values })', def: '—', desc: '作業員簽名完成，等待覆核' },
+  { name: 'verified', type: '(result: DualVerifyResult)', def: '—', desc: '覆核通過；含兩人、兩個時間、勾選項目與每個欄位的兩個值' },
+  { name: 'mismatch', type: '(fieldIds, values)', def: '—', desc: '兩人填的值不一致' },
+  { name: 'error', type: "(kind: 'denied' | 'self' | 'role' | 'failed', step)", def: '—', desc: '簽名失敗：號碼錯誤、覆核自己、職稱不符、verify 丟錯' },
+  { name: 'reset', type: '()', def: '—', desc: '重新作業或下一筆' },
+  { name: 'submit(method?) / recheck() / reset() / step / result', type: 'function / value', def: '—', desc: '用程式簽名目前這一步、不一致後重新覆核、清空；目前步驟與結果' },
+]
+const dualVerifyHelpers = [
+  { name: 'DualVerifyField', type: "{ id, label, type?: 'number' | 'text', unit?, tolerance? }", def: '—', desc: '要比對的欄位；數字欄位相差不超過 tolerance 算一致' },
+  { name: 'compareEntries(fields, a, b) / sameEntry(field, a, b)', type: '=> string[] / boolean', def: '—', desc: '不一致的欄位 id；單一欄位是否一致（後端可以用同一套規則）' },
+  { name: 'missingEntries / checkerAllowed / normalizeEntry', type: 'function', def: '—', desc: '沒填或格式錯的欄位；覆核人是否可以覆核（ok / self / role）；文字正規化' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
