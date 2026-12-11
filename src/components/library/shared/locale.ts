@@ -1280,6 +1280,36 @@ export interface ChptLocale {
     announceWarn: (name: string, names: string) => string
     announceBlocked: (name: string, names: string) => string
   }
+  /** 上架 / 揀貨確認（ChptPutaway） */
+  putaway: {
+    regionPutaway: string
+    regionPick: string
+    progress: (done: number, total: number) => string
+    allDone: string
+    scanItemFirst: string
+    scanLocationFirst: string
+    scanLocation: string
+    scanAnyLocation: string
+    scanItemAt: (location: string) => string
+    redirect: string
+    cancel: string
+    manualPlaceholder: string
+    submit: string
+    listLabel: string
+    undo: (item: string) => string
+    undone: (item: string) => string
+    goTo: (location: string) => string
+    pickHere: (n: number) => string
+    confirmed: (item: string, location: string) => string
+    redirected: (item: string, location: string) => string
+    wrongLocation: (code: string, expected: string) => string
+    unknownItem: (code: string) => string
+    alreadyDone: (item: string, location: string) => string
+    itemElsewhere: (code: string, location: string) => string
+    wrongItem: (code: string, location: string) => string
+    scanLocationOf: (item: string, location: string) => string
+    nothingHere: (code: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4044,6 +4074,36 @@ export const zhTW: ChptLocale = {
     announceOk: (name) => `${name}，資格符合`,
     announceWarn: (name, names) => `${name}，可以上崗，請注意 ${names}`,
     announceBlocked: (name, names) => `${name} 不可上崗：${names}`,
+  },
+  /** 上架 / 揀貨確認（ChptPutaway） */
+  putaway: {
+    regionPutaway: '上架確認',
+    regionPick: '揀貨確認',
+    progress: (done, total) => `已完成 ${done} / ${total}`,
+    allDone: '全部完成',
+    scanItemFirst: '請掃描要上架的物品',
+    scanLocationFirst: '請掃描儲位',
+    scanLocation: '請放到這個儲位，並掃描儲位條碼',
+    scanAnyLocation: '改放別處：請掃描實際放的儲位',
+    scanItemAt: (location) => `在 ${location} 拿以下物品並掃描`,
+    redirect: '儲位已滿，改放別處',
+    cancel: '取消',
+    manualPlaceholder: '掃描或輸入條碼',
+    submit: '確認',
+    listLabel: '任務清單',
+    undo: (item) => `取消 ${item} 的完成`,
+    undone: (item) => `已取消 ${item} 的完成`,
+    goTo: (location) => `請放到 ${location}`,
+    pickHere: (n) => `這裡要拿 ${n} 項`,
+    confirmed: (item, location) => `${item} 已確認在 ${location}`,
+    redirected: (item, location) => `${item} 改放在 ${location}`,
+    wrongLocation: (code, expected) => `儲位錯誤：掃到 ${code}，應放 ${expected}`,
+    unknownItem: (code) => `${code} 不在這次的清單裡`,
+    alreadyDone: (item, location) => `${item} 已經完成（${location}）`,
+    itemElsewhere: (code, location) => `拿錯了：${code} 應在 ${location}`,
+    wrongItem: (code, location) => `${code} 不是 ${location} 要拿的東西`,
+    scanLocationOf: (item, location) => `請先掃描儲位 ${location}（${item}）`,
+    nothingHere: (code) => `${code} 沒有要拿的東西`,
   },
   badgeLogin: {
     region: '作業員登入',
