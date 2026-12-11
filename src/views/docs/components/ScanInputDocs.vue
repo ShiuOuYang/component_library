@@ -370,6 +370,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-program-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptProgramCheck 程式版本確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>開工或換線前，確認每台機台載入的程式與版本和工單要求的一致，避免用錯程式整批報廢。
+          比對整份參數內容用 ChptDiffViewer；防呆治具的驗證用 ChptErrorProofCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃機台條碼（或點選）→ 掃機台畫面或程式單上的程式條碼；程式名稱或版本不符時擋下並列出要求與實際載入的內容</li>
+          <li><code>requirements</code> 沒給 <code>rev</code> 時只比對程式名稱；預設條碼格式 <code>程式@版本</code>，其他格式用 <code>parse</code></li>
+          <li>每台的狀態由紀錄推算（未確認、通過、不符）；換工單讓要求改變時，舊的確認變成「需重新確認」</li>
+          <li>全部機台都通過時送出一次 <code>ready</code>，可以用來解鎖開工按鈕</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptProgramCheck } from '@/components/library'</code>
+        </p>
+        <ProgramCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="programCheckSample" />
+        <ApiTable of="ChptProgramCheck" title="Props" :rows="programCheckProps" />
+        <ApiTable of="ChptProgramCheck" title="Events / 方法（ref）" :rows="programCheckEvents" />
+        <ApiTable of="-" title="ProgramRequirement / 工具函式" :rows="programCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -713,6 +737,7 @@ import PartReplaceDemo from './_PartReplaceDemo.vue'
 import ReelSpliceDemo from './_ReelSpliceDemo.vue'
 import CarrierBindDemo from './_CarrierBindDemo.vue'
 import MaterialReturnDemo from './_MaterialReturnDemo.vue'
+import ProgramCheckDemo from './_ProgramCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1135,6 +1160,40 @@ const materialReturnHelpers = [
   { name: 'ReturnReason', type: '{ id, label, quarantine?, needsNote? }', def: '—', desc: '退料原因；quarantine 退到隔離區' },
   { name: 'MaterialReturn', type: "{ id, item, part, lot?, issuedQty, returnQty, usedQty, unit?, reason, destination: 'stock' | 'quarantine', note?, at, by? }", def: '—', desc: '一筆退料' },
   { name: 'checkReturnQty / findMaterialReturn / summarizeMaterialReturns', type: 'function', def: '—', desc: '數量檢查（invalid / zero / over）；這捲料的退料紀錄；{ count, stock, quarantine }' },
+]
+// ---- ChptProgramCheck ----
+const programCheckSample = `<ChptProgramCheck
+  v-model="checks"
+  :requirements="order.programs"
+  :operator="operator.id"
+  @check="(record) => api.saveProgramCheck(record)"
+  @fail="(record) => andon.warn(\`\${record.machine} 程式不符\`)"
+  @ready="canStart = true"
+/>
+
+// order.programs：[{ machine: 'PRN-01', label: '印刷機', program: 'MB-2412-PRN', rev: 'C' }, …]`
+const programCheckProps = [
+  { name: 'v-model', type: 'ProgramCheckRecord[]', def: '—', desc: '確認紀錄（必填）' },
+  { name: 'requirements', type: 'ProgramRequirement[]', def: '—', desc: '每台機台要求的程式與版本（必填）' },
+  { name: 'parse', type: '(code) => LoadedProgram | null', def: 'parseProgramCode', desc: '程式條碼解析；回傳 null 為讀不到' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（記在紀錄的 by）' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const programCheckEvents = [
+  { name: 'check', type: '(record, requirement)', def: '—', desc: '確認一台（通過或不符）' },
+  { name: 'fail', type: '(record, requirement)', def: '—', desc: '程式或版本不符（record.mismatch 為 program 或 rev）' },
+  { name: 'ready', type: '()', def: '—', desc: '全部機台都通過' },
+  { name: 'unknown', type: '(code)', def: '—', desc: '讀不到程式條碼' },
+  { name: 'scan() / select() / clear() / selected / ready', type: 'scan(code) / select(machine) / value', def: '—', desc: '用程式掃描、選機台、取消選取；目前選取的機台；是否全部通過' },
+]
+const programCheckHelpers = [
+  { name: 'ProgramRequirement', type: '{ machine, label?, program, rev? }', def: '—', desc: '機台要求的程式' },
+  { name: 'ProgramCheckRecord', type: "{ id, machine, program, rev?, loadedProgram, loadedRev?, result: 'pass' | 'fail', mismatch?, at, by? }", def: '—', desc: '一筆確認紀錄' },
+  { name: 'parseProgramCode / compareProgram / programStatus / lastProgramCheck / allProgramsPass', type: 'function', def: '—', desc: "解析預設條碼；比對（program / rev / null）；'unchecked' | 'pass' | 'fail' | 'stale'；最近一次確認；是否全部通過" },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
