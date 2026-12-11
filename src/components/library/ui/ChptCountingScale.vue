@@ -46,7 +46,7 @@
     <!-- 提示 -->
     <p v-if="!unitWeight" class="text-sm text-content-secondary" data-counting-hint>{{ t.sampleHint(sampleSize, pieceUnit) }}</p>
     <p v-if="warning" class="flex items-start gap-1.5 rounded-md bg-warning-subtle px-2.5 py-1.5 text-sm text-warning-on-subtle" data-counting-warning>
-      <ChptIcon name="warning" :size="16" class="mt-0.5 shrink-0" />{{ warning }}
+      <ChptIcon :size="16" color="current" class="mt-0.5 shrink-0">warning</ChptIcon>{{ warning }}
     </p>
 
     <!-- 操作 -->

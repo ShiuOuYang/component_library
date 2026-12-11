@@ -31,13 +31,13 @@
             :class="card.state.open ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'"
             data-floor-life-state
           >
-            <ChptIcon :name="card.state.open ? 'lock_open' : 'inventory_2'" :size="14" />
+            <ChptIcon :size="14" color="current">{{ card.state.open ? 'lock_open' : 'inventory_2' }}</ChptIcon>
             {{ card.state.open ? t.open : t.stored }}
           </span>
         </div>
 
         <div class="flex items-baseline gap-2" :class="textClass[card.state.status]">
-          <ChptIcon v-if="card.state.status !== 'ok'" :name="card.state.status === 'expired' ? 'error' : 'schedule'" :size="18" class="self-center" />
+          <ChptIcon v-if="card.state.status !== 'ok'" :size="18" color="current" class="self-center">{{ card.state.status === 'expired' ? 'error' : 'schedule' }}</ChptIcon>
           <span class="text-xl font-bold tabular-nums" data-floor-life-remaining>{{ remainingText(card.state) }}</span>
         </div>
 

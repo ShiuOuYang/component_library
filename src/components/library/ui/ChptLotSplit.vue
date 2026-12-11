@@ -56,7 +56,7 @@
           {{ t.allocated }} <strong class="tabular-nums text-content-primary">{{ fmt(check.sum) }}</strong> / {{ fmt(total) }} {{ unit }}
         </span>
         <span class="inline-flex items-center gap-1 font-medium" :class="statusClass" data-lot-split-status>
-          <ChptIcon :name="statusIcon" :size="16" />
+          <ChptIcon :size="16" color="current">{{ statusIcon }}</ChptIcon>
           {{ statusText }}
         </span>
       </div>

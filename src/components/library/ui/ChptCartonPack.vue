@@ -16,7 +16,7 @@
     <div class="flex flex-col gap-2 rounded-lg border-2 p-3" :class="current ? 'border-primary bg-surface-primary' : 'border-dashed border-stroke-default bg-surface-secondary'" data-carton-current>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <ChptIcon name="package_2" :size="24" class="text-primary" />
+          <ChptIcon :size="24" color="accent">package_2</ChptIcon>
           <span class="font-mono text-lg font-bold text-content-primary" data-carton-current-id>{{ current ? current.id : nextId }}</span>
           <span v-if="!current" class="text-xs text-content-secondary">{{ t.nextCarton }}</span>
         </div>
@@ -65,7 +65,7 @@
             data-carton-toggle
             @click="expanded = expanded === c.id ? null : c.id"
           >
-            <ChptIcon :name="expanded === c.id ? 'expand_more' : 'chevron_right'" :size="18" class="text-content-tertiary" />
+            <ChptIcon :size="18" color="content-tertiary">{{ expanded === c.id ? 'expand_more' : 'chevron_right' }}</ChptIcon>
             <span class="break-all font-mono font-medium text-content-primary">{{ c.id }}</span>
             <span class="whitespace-nowrap text-sm tabular-nums" :class="c.units.length < capacity ? 'text-warning' : 'text-content-secondary'">
               {{ c.units.length }} / {{ capacity }}<template v-if="c.units.length < capacity"> {{ t.partial }}</template>

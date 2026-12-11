@@ -306,6 +306,33 @@
     </section>
 
     <!-- ============ ChptToolbar ============ -->
+    <section id="chpt-tray-map" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTrayMap 穴位盤</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>托盤、治具、拼板、測試座這種「幾列 × 幾欄」的位置：測試分 BIN、拼板打叉（X-out）、外觀檢驗逐穴判定、治具哪幾穴壞了。
+          整片晶圓的圓形分布圖不在這裡；一般的表格資料用 ChptTable。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>選畫筆（狀態）後點格子標記，同一個狀態再點一次清掉；Shift + 點擊把上一格到這一格的矩形一起標</li>
+          <li>鍵盤：方向鍵移動、Enter / 空白鍵標記、數字鍵 1–9 直接選狀態、Delete 清掉、Home / End 到列頭尾</li>
+          <li>位置代號 <code>A1</code>（<code>row-labels="number"</code> 時為 <code>R1C1</code>）；<code>missing</code> 為沒有穴位的位置</li>
+          <li>ref 的 <code>markNext(value)</code> 依 <code>order</code>（逐列、逐欄、蛇行）放到下一個空位，給測試機或掃描用；最後一格放完送出 <code>full</code></li>
+          <li>下方即時統計各狀態數量與空位；<code>show-next</code> 用虛線框標出下一個空位</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTrayMap } from '@/components/library'</code>
+        </p>
+        <TrayMapDemo />
+        <ChptCodeBlock class="mt-6" :code="traySample" />
+        <ApiTable of="ChptTrayMap" title="Props" :rows="trayProps" />
+        <ApiTable of="ChptTrayMap" title="Events / 方法（ref）" :rows="trayEvents" />
+        <ApiTable of="-" title="TrayStatus / 工具函式" :rows="trayHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>格子邊長預設 36px，欄數多時（例如 20 欄）在手機上會橫向捲動；
+          需要一眼看完整盤時把 <code>cell-size</code> 調小（文字仍至少要看得清楚，建議不小於 24）。</p>
+      </DocLazy>
+    </section>
+
     <section id="chpt-toolbar" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToolbar 響應式工具列</h2>
@@ -1371,6 +1398,7 @@ import TallyCounterDemo from './_TallyCounterDemo.vue'
 import ReasonPickerDemo from './_ReasonPickerDemo.vue'
 import HelpRequestDemo from './_HelpRequestDemo.vue'
 import FloorLifeDemo from './_FloorLifeDemo.vue'
+import TrayMapDemo from './_TrayMapDemo.vue'
 import LotSplitDemo from './_LotSplitDemo.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
@@ -1464,6 +1492,48 @@ const lotSplitHelpers = [
   { name: 'childLotId(parent, index, pattern?)', type: '=> string', def: '—', desc: '子批號（index 從 1 開始）' },
   { name: 'checkLotSplit(total, qtys, { decimals, allowPartial, maxQty })', type: '=> LotSplitCheck', def: '—', desc: '{ sum, remaining, invalid, overMax, ok }' },
   { name: 'roundQty(n, decimals)', type: '=> number', def: '—', desc: '依小數位數四捨五入' },
+]
+const traySample = `<ChptTrayMap
+  ref="tray"
+  v-model="bins"
+  :rows="5"
+  :cols="10"
+  :statuses="[
+    { value: 'pass', label: 'PASS', short: 'P', tone: 'success' },
+    { value: 'fail', label: 'FAIL', short: 'F', tone: 'danger' },
+  ]"
+  :missing="['E9', 'E10']"
+  order="serpentine"
+  show-next
+  @full="(bins) => api.closeTray(trayId, bins)"
+/>
+
+// 測試機每測完一顆
+tester.on('result', (r) => tray.value.markNext(r.pass ? 'pass' : 'fail'))`
+const trayProps = [
+  { name: 'v-model', type: 'Record<string, string>', def: '{}', desc: '位置代號 → 狀態值；沒有的為空' },
+  { name: 'rows / cols', type: 'number', def: '—', desc: '列數、欄數（必填）' },
+  { name: 'statuses', type: 'TrayStatus[] | null', def: 'null', desc: '可用的狀態；null 為良品 / 不良 / 跳過' },
+  { name: 'rowLabels', type: "'alpha' | 'number'", def: "'alpha'", desc: '位置代號 A1 或 R1C1' },
+  { name: 'missing', type: 'string[]', def: '[]', desc: '沒有穴位的位置' },
+  { name: 'order', type: "'row' | 'column' | 'serpentine'", def: "'row'", desc: 'markNext 的順序' },
+  { name: 'showNext', type: 'boolean', def: 'false', desc: '標出下一個空位' },
+  { name: 'cellSize', type: 'number', def: '36', desc: '格子邊長（px）' },
+  { name: 'showSummary', type: 'boolean', def: 'true', desc: '顯示統計' },
+  { name: 'readonly', type: 'boolean', def: 'false', desc: '唯讀（只看）' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const trayEvents = [
+  { name: 'mark', type: '(position: string, value: string, previous: string)', def: '—', desc: '標記一格（value 為空字串表示清掉）；Shift + 點擊時每格各送一次' },
+  { name: 'full', type: '(marks)', def: '—', desc: '最後一個空位也標了' },
+  { name: 'mark(id, value?) / markNext(value?) / fill(value) / clear()', type: 'function', def: '—', desc: '用程式標記；放到下一個空位（回傳位置，滿了回傳 null）；全部標成同一個；全部清掉' },
+  { name: 'brush / next / summary', type: 'Ref', def: '—', desc: '目前畫筆；下一個空位；統計' },
+]
+const trayHelpers = [
+  { name: 'TrayStatus', type: "{ value, label, short?, tone?: 'success' | 'danger' | 'warning' | 'info' | 'primary' | 'neutral' }", def: '—', desc: 'short 為格子裡顯示的字（預設 label 第一個字）' },
+  { name: 'trayPosition(row, col, rowLabels) / parseTrayPosition(id) / rowLetter(i)', type: 'function', def: '—', desc: "0 起算；'C12' ↔ { row: 2, col: 11 }" },
+  { name: 'trayOrder(layout, order) / nextEmptyPosition(marks, layout, order)', type: 'function', def: '—', desc: '依順序列出位置（略過 missing）；下一個空位' },
+  { name: 'summarizeTray(marks, layout) / setTrayMark(marks, id, value)', type: 'function', def: '—', desc: '{ total, marked, empty, counts }；回傳新的 marks' },
 ]
 const floorLifeSample = `<ChptFloorLife
   v-model="reels"
