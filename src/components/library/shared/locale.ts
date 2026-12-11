@@ -1395,6 +1395,30 @@ export interface ChptLocale {
     manualPlaceholder: string
     check: string
   }
+  /** 鎖附順序與扭力（ChptTorqueSequence） */
+  torqueSequence: {
+    region: string
+    running: string
+    pass: string
+    fail: (point: string) => string
+    count: (done: number, total: number) => string
+    reset: string
+    point: (n: number) => string
+    current: (n: number, name: string) => string
+    spec: (min: string, max: string, unit: string) => string
+    angleSpec: (min: string, max: string) => string
+    separator: string
+    waiting: string
+    attemptsLeft: (n: number) => string
+    tries: (n: number) => string
+    torqueLabel: (unit: string) => string
+    angleLabel: string
+    submit: string
+    state: { pending: string; current: string; ok: string; retry: string; ng: string }
+    check: { ok: string; low: string; high: string; 'angle-low': string; 'angle-high': string }
+    okNext: (point: string, next: string) => string
+    retryAnnounce: (point: string, check: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4274,6 +4298,30 @@ export const zhTW: ChptLocale = {
     custom: '（自訂規則）',
     manualPlaceholder: '掃描或輸入條碼',
     check: '比對',
+  },
+  /** 鎖附順序與扭力（ChptTorqueSequence） */
+  torqueSequence: {
+    region: '鎖附順序與扭力',
+    running: '依序鎖附',
+    pass: '全部合格',
+    fail: (point) => `${point} 重鎖次數用完，整件 NG`,
+    count: (done, total) => `已完成 ${done} / ${total}`,
+    reset: '下一件',
+    point: (n) => `第 ${n} 顆`,
+    current: (n, name) => `${n}. ${name}`,
+    spec: (min, max, unit) => `扭力 ${min}–${max} ${unit}`,
+    angleSpec: (min, max) => (min && max ? `角度 ${min}–${max}°` : min ? `角度 ≥ ${min}°` : `角度 ≤ ${max}°`),
+    separator: '、',
+    waiting: '等待鎖附結果…',
+    attemptsLeft: (n) => (n === Infinity ? '可以重鎖' : `還可以重鎖 ${n} 次`),
+    tries: (n) => `${n} 次`,
+    torqueLabel: (unit) => `扭力（${unit}）`,
+    angleLabel: '角度（°）',
+    submit: '送出',
+    state: { pending: '未鎖', current: '目前', ok: '合格', retry: '重鎖', ng: 'NG' },
+    check: { ok: '合格', low: '扭力不足', high: '扭力過大', 'angle-low': '角度不足', 'angle-high': '角度過大' },
+    okNext: (point, next) => (next ? `${point} 合格，下一顆 ${next}` : `${point} 合格`),
+    retryAnnounce: (point, check) => `${point} ${check}，請重鎖`,
   },
   badgeLogin: {
     region: '作業員登入',

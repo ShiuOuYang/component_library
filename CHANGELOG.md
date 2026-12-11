@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptTorqueSequence 鎖附順序與扭力 / checkTorque / torqueProgress**：工件圖上標出螺絲位置與順序，依起子送來的扭力與角度逐顆判定，
+  不合格提示重鎖、超過次數整件 NG，全部合格可自動換下一件；支援個別位置規格、手動輸入與不限順序。
 - **ChptNgLock 連續不良鎖機 / evaluateNgLock**：連續 N 件不良、或最近 W 件不良達 M 件就鎖機，鎖機中擋下後續判定，
   主管刷卡選原因後才解鎖；鎖機狀態由紀錄算出，重新整理不會跳過。
 - **ChptEnvMonitor 溫溼度監控 / envLevel / pushEnvReading**：無塵室、冷藏庫、乾燥箱等多個感測點的大字讀值、上下限、預警範圍與走勢；
