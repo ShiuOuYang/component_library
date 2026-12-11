@@ -495,6 +495,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-first-article" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFirstArticle 首件放行</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>開線、換線或換班時先做一件，作業員自主檢查後送檢，品保核准才放行量產；退回時重做再送。
+          量測數值用範例元件 ChptMeasurementSheet，巡檢時機用 ChptInspectionDue。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>狀態由紀錄推算：等待首件 → 首件待檢 → 已放行，或退回後重新送檢；同一份 <code>v-model</code> 可以給線邊與品保兩個畫面共用</li>
+          <li><code>checks</code> 為送檢前要勾的自主檢查項目；<code>:judge="false"</code> 隱藏核准／退回（線邊畫面），<code>:submitter="false"</code> 隱藏送檢（品保畫面）</li>
+          <li>有 <code>verify</code> 時核准與退回要品保刷卡（ChptAuthorize，退回時選原因並可填備註）；沒給時直接判定，判定人記為 <code>inspector</code></li>
+          <li>退回次數達到 <code>escalate-after</code>（預設 2）時提示升級處理並送出 <code>escalate</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFirstArticle } from '@/components/library'</code>
+        </p>
+        <FirstArticleDemo />
+        <ChptCodeBlock class="mt-6" :code="firstArticleSample" />
+        <ApiTable of="ChptFirstArticle" title="Props" :rows="firstArticleProps" />
+        <ApiTable of="ChptFirstArticle" title="Events / 方法（ref）" :rows="firstArticleEvents" />
+        <ApiTable of="-" title="FirstArticleRecord / 工具函式" :rows="firstArticleHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -751,6 +775,7 @@ import InspectionDueDemo from './_InspectionDueDemo.vue'
 import BatchWeighingDemo from './_BatchWeighingDemo.vue'
 import DualVerifyDemo from './_DualVerifyDemo.vue'
 import ErrorProofDemo from './_ErrorProofDemo.vue'
+import FirstArticleDemo from './_FirstArticleDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1398,6 +1423,55 @@ const errorProofHelpers = [
   { name: 'ErrorProofRecord', type: "{ deviceId, sample: 'ok' | 'ng', correct, at, operator? }", def: '—', desc: 'correct：OK 樣品通過、NG 樣品被擋下為 true' },
   { name: 'errorProofState(device, records, since)', type: '=> { status, last }', def: '—', desc: "status 為 'pending' | 'partial' | 'verified' | 'failed'；last 為每種樣品最後一次紀錄" },
   { name: 'summarizeErrorProof / deviceSamples / startOfDay', type: 'function', def: '—', desc: '{ total, verified, failed, pending, ready }；裝置要測的樣品；今天 0 點' },
+]
+// ---- ChptFirstArticle ----
+const firstArticleSample = `<!-- 線邊 -->
+<ChptFirstArticle
+  v-model="records"
+  :order-key="order.id"
+  :checks="['尺寸量測在公差內', '外觀無刮傷、毛邊', '標籤內容與工單一致']"
+  :judge="false"
+  :operator="operator.name"
+  @submit="(r) => api.saveFirstArticle(r)"
+/>
+
+<!-- 品保 -->
+<ChptFirstArticle
+  v-model="records"
+  :order-key="order.id"
+  :submitter="false"
+  :reject-reasons="['尺寸超差', '外觀不良', '標籤錯誤']"
+  :verify="(badge) => api.verifyInspector(badge)"
+  @approve="(r) => { api.saveFirstArticle(r); line.release(order.id) }"
+  @reject="(r) => api.saveFirstArticle(r)"
+  @escalate="(key) => notify.engineer(\`\${key} 首件退回多次\`)"
+/>`
+const firstArticleProps = [
+  { name: 'v-model', type: 'FirstArticleRecord[]', def: '—', desc: '首件紀錄（必填）' },
+  { name: 'orderKey', type: 'string', def: '—', desc: '放行對象（必填），例如工單號或「線別-班別」' },
+  { name: 'checks', type: 'string[]', def: '[]', desc: '送檢前要勾的自主檢查項目' },
+  { name: 'rejectReasons', type: 'string[]', def: '[]', desc: '退回原因' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '—', desc: '品保刷卡驗證；有給時核准與退回走 ChptAuthorize' },
+  { name: 'submitter', type: 'boolean', def: 'true', desc: '顯示自主檢查與送檢（線邊端）' },
+  { name: 'judge', type: 'boolean', def: 'true', desc: '顯示核准／退回按鈕（品保端）' },
+  { name: 'inspector', type: 'string', def: "''", desc: '沒有 verify 時的判定人' },
+  { name: 'escalateAfter', type: 'number', def: '2', desc: '退回幾次後提示升級處理；0 不提示' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業員（送檢人）' },
+  { name: 'showHistory', type: 'boolean', def: 'true', desc: '顯示紀錄' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const firstArticleEvents = [
+  { name: 'submit', type: '(record)', def: '—', desc: '送檢' },
+  { name: 'approve', type: '(record)', def: '—', desc: '核准放行' },
+  { name: 'reject', type: '(record)', def: '—', desc: '退回（含 reason、note）' },
+  { name: 'escalate', type: '(orderKey, rejects)', def: '—', desc: '退回次數達到 escalate-after' },
+  { name: 'submit() / approve() / reject() / state', type: 'submit(note?) / approve(by?) / reject(reason, by?, note?) / value', def: '—', desc: '用程式送檢、核准、退回；目前狀態' },
+]
+const firstArticleHelpers = [
+  { name: 'FirstArticleRecord', type: "{ id, key, kind: 'submit' | 'approve' | 'reject', at, attempt, by?, reason?, note? }", def: '—', desc: '一筆紀錄' },
+  { name: 'firstArticleState / firstArticleHistory / canFirstArticle', type: 'function', def: '—', desc: "{ status: 'waiting' | 'submitted' | 'approved' | 'rejected', attempts, rejects, last, waitMs }；某對象的紀錄；能不能送檢／判定" },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
