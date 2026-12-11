@@ -1644,6 +1644,31 @@ export interface ChptLocale {
     manualPlaceholder: string
     confirm: string
   }
+  /** ChptKanbanReplenish 看板補料 */
+  kanbanReplenish: {
+    region: string
+    titleRequest: string
+    titleDeliver: string
+    openCount: (n: number) => string
+    lateCount: (n: number) => string
+    avgLead: (min: number) => string
+    idleRequest: string
+    idleDeliver: string
+    perBin: (qty: number) => string
+    unknownCard: (code: string) => string
+    noRequest: (name: string) => string
+    duplicate: (name: string, min: number) => string
+    duplicateNow: (name: string) => string
+    requested: (name: string) => string
+    delivered: (name: string, min: number) => string
+    manualPlaceholder: string
+    submit: string
+    listTitle: string
+    listEmpty: string
+    elapsed: (min: number) => string
+    deliver: string
+    cancelRequest: (card: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4771,6 +4796,31 @@ export const zhTW: ChptLocale = {
     rosterEmpty: '今天還沒有人點檢',
     manualPlaceholder: '手動輸入工號',
     confirm: '確認',
+  },
+  /** ChptKanbanReplenish 看板補料 */
+  kanbanReplenish: {
+    region: '看板補料',
+    titleRequest: '線邊叫料',
+    titleDeliver: '送料結案',
+    openCount: (n) => `等待中 ${n} 筆`,
+    lateCount: (n) => `逾期 ${n} 筆`,
+    avgLead: (min) => `平均補料 ${min} 分鐘`,
+    idleRequest: '料箱空了請掃看板卡叫料',
+    idleDeliver: '送到後掃看板卡結案',
+    perBin: (qty) => `每箱 ${qty}`,
+    unknownCard: (code) => `查無看板卡 ${code}`,
+    noRequest: (name) => `${name} 沒有待補的需求`,
+    duplicate: (name, min) => `${name} 已在 ${min} 分鐘前叫料，等待送達中`,
+    duplicateNow: (name) => `${name} 剛剛已叫料，等待送達中`,
+    requested: (name) => `已叫料：${name}`,
+    delivered: (name, min) => `已送達：${name}（${min} 分鐘）`,
+    manualPlaceholder: '手動輸入看板卡號',
+    submit: '確認',
+    listTitle: '等待補料',
+    listEmpty: '目前沒有待補的料',
+    elapsed: (min) => (min ? `已等 ${min} 分` : '剛剛'),
+    deliver: '送達',
+    cancelRequest: (card) => `取消 ${card} 的叫料`,
   },
   badgeLogin: {
     region: '作業員登入',

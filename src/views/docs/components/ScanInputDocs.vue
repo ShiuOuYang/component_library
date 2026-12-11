@@ -226,6 +226,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-kanban-replenish" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKanbanReplenish 看板補料</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>線邊料箱空了，掃箱上的看板卡叫料；物料員送到時掃同一張卡結案。超過補料時限還沒送到就標示逾期。
+          呼叫技術員、品保支援用 ChptHelpRequest；照揀料單揀貨用 ChptPutaway。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>mode="request"</code>（預設）掃卡發出需求；同一張卡已在等待中不會重複叫料（送出 <code>duplicate</code>，顯示已等多久）</li>
+          <li><code>mode="deliver"</code> 掃卡結案；這張卡沒有需求時提示錯誤。線邊也想直接按送達時加 <code>allow-deliver</code></li>
+          <li>清單列出等待中的需求與已等時間，超過 <code>lead-time</code>（預設 30 分鐘）變紅並送出一次 <code>late</code>；上方顯示平均補料時間</li>
+          <li>線邊與倉庫的畫面共用同一份 <code>v-model</code>（由後端同步），兩邊看到的狀態就一致</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKanbanReplenish } from '@/components/library'</code>
+        </p>
+        <KanbanReplenishDemo />
+        <ChptCodeBlock class="mt-6" :code="kanbanReplenishSample" />
+        <ApiTable of="ChptKanbanReplenish" title="Props" :rows="kanbanReplenishProps" />
+        <ApiTable of="ChptKanbanReplenish" title="Events / 方法（ref）" :rows="kanbanReplenishEvents" />
+        <ApiTable of="-" title="KanbanCard / 工具函式" :rows="kanbanReplenishHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -563,6 +587,7 @@ import LabelVerifyDemo from './_LabelVerifyDemo.vue'
 import ReworkLimitDemo from './_ReworkLimitDemo.vue'
 import LabelReprintDemo from './_LabelReprintDemo.vue'
 import LotHoldDemo from './_LotHoldDemo.vue'
+import KanbanReplenishDemo from './_KanbanReplenishDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -728,6 +753,55 @@ const lotHoldHelpers = [
   { name: 'LotHoldEntry', type: "{ lot, action: 'hold' | 'release', at, reason?, note?, by?, approver? }", def: '—', desc: '一筆凍結或解除紀錄' },
   { name: 'isLotHeld(history, lot)', type: '=> boolean', def: '—', desc: '這個批號目前是否凍結（看最後一筆；批號不分大小寫）' },
   { name: 'lotHoldState / activeHolds / lotHoldEntries', type: 'function', def: '—', desc: '{ held, hold, entries }；凍結中的批（最新在前）；這個批號的紀錄' },
+]
+// ---- ChptKanbanReplenish ----
+const kanbanReplenishSample = `<!-- 線邊 -->
+<ChptKanbanReplenish
+  v-model="requests"
+  :cards="line.kanbanCards"
+  :lead-time="30 * 60_000"
+  :operator="operator.id"
+  @request="(req) => api.createRequest(req)"
+  @cancel="(req) => api.updateRequest(req)"
+/>
+
+<!-- 倉庫 / 物料員 -->
+<ChptKanbanReplenish
+  v-model="requests"
+  :cards="allCards"
+  mode="deliver"
+  @deliver="(req) => api.updateRequest(req)"
+  @late="(req, card) => notify.warn(\`\${card?.location} 補料逾期\`)"
+/>
+
+// 需求由後端同步（WebSocket / 輪詢），兩邊的畫面就一致
+const requests = ref(await api.openRequests(line.id))`
+const kanbanReplenishProps = [
+  { name: 'v-model', type: 'ReplenishRequest[]', def: '—', desc: '補料需求（必填）' },
+  { name: 'cards', type: 'KanbanCard[]', def: '—', desc: '看板卡（必填）；卡號不分大小寫' },
+  { name: 'mode', type: "'request' | 'deliver'", def: "'request'", desc: '線邊叫料，或送料結案' },
+  { name: 'leadTime', type: 'number', def: '1800000', desc: '補料時限（毫秒），超過算逾期' },
+  { name: 'allowDeliver', type: 'boolean', def: 'false', desc: 'request 模式也可以在清單按送達' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '目前操作人（記在紀錄裡）' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const kanbanReplenishEvents = [
+  { name: 'request', type: '(request, card)', def: '—', desc: '發出補料需求' },
+  { name: 'duplicate', type: '(request, card)', def: '—', desc: '這張卡已在等待中，沒有重複叫料' },
+  { name: 'deliver', type: '(request, card)', def: '—', desc: '送達結案（含 deliveredAt）' },
+  { name: 'cancel', type: '(request)', def: '—', desc: '取消需求' },
+  { name: 'unknown', type: '(code)', def: '—', desc: '查無看板卡，或送料時這張卡沒有需求' },
+  { name: 'late', type: '(request, card)', def: '—', desc: '需求逾期（每筆一次）' },
+  { name: 'scan() / deliver(id) / cancel(id) / open / summary', type: 'function / value', def: '—', desc: '用程式掃卡、結案、取消；等待中的需求；統計' },
+]
+const kanbanReplenishHelpers = [
+  { name: 'KanbanCard', type: '{ id, part, name?, qty?, location? }', def: '—', desc: '看板卡' },
+  { name: 'ReplenishRequest', type: "{ id, cardId, at, status: 'open' | 'delivered' | 'cancelled', deliveredAt?, by?, deliveredBy? }", def: '—', desc: '一筆補料需求' },
+  { name: 'openReplenishRequest / openReplenishRequests / replenishState / summarizeReplenish / findKanbanCard', type: 'function', def: '—', desc: '這張卡未結案的需求；等待中清單；waiting / late；{ open, late, delivered, avgLeadMs }；查卡' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptKanbanReplenish,
   ChptEsdCheck,
   ChptLotHold,
   ChptErrorProofCheck,
@@ -320,6 +321,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { findCard as findKanbanCard, openRequest as openReplenishRequest, openRequests as openReplenishRequests, replenishState, summarizeReplenish } from './shared/kanbanReplenish'
+export type { KanbanCard, ReplenishRequest, ReplenishState, ReplenishSummary } from './shared/kanbanReplenish'
 export { esdAllowed, esdPass, esdRoster, esdStatus } from './shared/esdCheck'
 export type { EsdRecord, EsdRule, EsdState, EsdStatus, EsdTestKind } from './shared/esdCheck'
 export { activeHolds, isLotHeld, lotHoldEntries, lotHoldState } from './shared/lotHold'
