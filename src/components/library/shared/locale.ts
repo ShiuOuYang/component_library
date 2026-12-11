@@ -1531,6 +1531,41 @@ export interface ChptLocale {
     self: string
     role: (roles: string) => string
   }
+  /** ChptLabelReprint 補印管控 */
+  labelReprint: {
+    region: string
+    idle: string
+    looking: string
+    unknown: (serial: string) => string
+    count: (count: number, max: number) => string
+    countNoLimit: (count: number) => string
+    blocked: string
+    stateFree: (copy: number) => string
+    stateAuthorize: string
+    stateBlocked: string
+    history: string
+    copyNo: (copy: number) => string
+    approvedBy: (name: string) => string
+    reason: string
+    reasonDamaged: string
+    reasonMisprint: string
+    reasonLost: string
+    reasonFellOff: string
+    returnHint: string
+    authHint: string
+    confirm: string
+    confirmAuth: string
+    cancel: string
+    scanOld: (serial: string) => string
+    wrongOld: (code: string, serial: string) => string
+    noAuthorizer: string
+    authTitle: string
+    authAction: (serial: string, copy: number, reason: string) => string
+    sent: (serial: string, copy: number) => string
+    manualPlaceholder: string
+    returnPlaceholder: string
+    submit: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4546,6 +4581,41 @@ export const zhTW: ChptLocale = {
     failed: '驗證失敗，請再試一次',
     self: '不能覆核自己的作業，請找另一位人員',
     role: (roles) => `覆核人須為：${roles}`,
+  },
+  /** ChptLabelReprint 補印管控 */
+  labelReprint: {
+    region: '補印管控',
+    idle: '請掃描要補印的序號',
+    looking: '查詢標籤中…',
+    unknown: (serial) => `查無 ${serial} 的列印紀錄，不能補印`,
+    count: (count, max) => `已補印 ${count} 次（上限 ${max} 次）`,
+    countNoLimit: (count) => `已補印 ${count} 次`,
+    blocked: '已達補印上限，請洽品保',
+    stateFree: (copy) => `可以補印（第 ${copy} 張）`,
+    stateAuthorize: '需要主管授權',
+    stateBlocked: '不能補印',
+    history: '補印紀錄',
+    copyNo: (copy) => `第 ${copy} 張`,
+    approvedBy: (name) => `授權：${name}`,
+    reason: '補印原因',
+    reasonDamaged: '標籤破損',
+    reasonMisprint: '印錯或模糊',
+    reasonLost: '標籤遺失',
+    reasonFellOff: '標籤脫落',
+    returnHint: '要先掃回舊標籤作廢。',
+    authHint: '需要主管授權。',
+    confirm: '補印',
+    confirmAuth: '申請主管授權補印',
+    cancel: '取消',
+    scanOld: (serial) => `請掃描舊標籤 ${serial} 作廢`,
+    wrongOld: (code, serial) => `掃到 ${code}，不是要補印的 ${serial}`,
+    noAuthorizer: '這次補印需要主管授權，請洽主管',
+    authTitle: '補印授權',
+    authAction: (serial, copy, reason) => `補印 ${serial}（第 ${copy} 張）：${reason}`,
+    sent: (serial, copy) => `已送出補印：${serial}（第 ${copy} 張）`,
+    manualPlaceholder: '手動輸入序號',
+    returnPlaceholder: '手動輸入舊標籤序號',
+    submit: '確認',
   },
   badgeLogin: {
     region: '作業員登入',

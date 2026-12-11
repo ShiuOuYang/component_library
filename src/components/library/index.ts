@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLabelReprint,
   ChptDualVerify,
   ChptBatchWeighing,
   ChptReworkLimit,
@@ -316,6 +317,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkReprint, normalizeReprintReasons, reprintByReason, reprintEntries, reprintNeedsAuthorization } from './shared/labelReprint'
+export type { ReprintCheck, ReprintEntry, ReprintReason, ReprintRule, ReprintState } from './shared/labelReprint'
 export { checkerAllowed, compareEntries, missingEntries, normalizeEntry, sameEntry } from './shared/dualVerify'
 export type { DualVerifyField, DualVerifyItem, DualVerifySignError, DualVerifyValues } from './shared/dualVerify'
 export { batchProgress, batchTotal, batchWeightStatus, currentNet, ingredientLimits, matchesMaterial } from './shared/batchWeighing'
@@ -450,6 +453,7 @@ export type {
   TextDiffMode,
   ShortcutHelpItem,
   BadgeLoginError,
+  ReprintLabelInfo,
   DualVerifyContext,
   DualVerifyResult,
   DualVerifyPerformed,

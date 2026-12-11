@@ -173,6 +173,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-label-reprint" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelReprint 補印管控</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>序號、箱號、出貨標籤要補印時：每次補印都要有原因、留紀錄，破損或印錯的舊標籤要掃回作廢，
+          次數多了要主管授權，到上限就不能再印，避免同一個序號有好幾張標籤在外面流通。只是排版列印用 ChptLabelSheet；貼完核對內容用 ChptLabelVerify。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>給了 <code>lookup</code> 就先查這個序號有沒有印過（查不到送出 <code>unknown</code>，不能補印），查到的 <code>title</code>、<code>detail</code> 會顯示出來</li>
+          <li><code>free</code> 次以內免授權；之後要主管授權（內建 ChptAuthorize）；到 <code>max</code> 次送出 <code>blocked</code>，不能再補印</li>
+          <li>原因的 <code>returnLabel</code> 要先掃回舊標籤（同一個序號）；<code>authorize</code> 一律要授權。沒給 <code>reasons</code> 時用內建的破損、印錯（要掃回）、遺失（要授權）、脫落</li>
+          <li><code>reprint</code> 帶出這一張是第幾張（<code>copy</code>，原始標籤為 1），列印時在標籤上印「補印 #2」，掃到時就知道是哪一張</li>
+          <li><code>v-model</code> 是補印紀錄，次數由它算出；可以只放目前查到的序號（從後端查回來）</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLabelReprint } from '@/components/library'</code>
+        </p>
+        <LabelReprintDemo />
+        <ChptCodeBlock class="mt-6" :code="labelReprintSample" />
+        <ApiTable of="ChptLabelReprint" title="Props" :rows="labelReprintProps" />
+        <ApiTable of="ChptLabelReprint" title="Events / 方法（ref）" :rows="labelReprintEvents" />
+        <ApiTable of="-" title="ReprintEntry / 工具函式" :rows="labelReprintHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>畫面上的次數限制方便現場操作；真正送印前，後端要用 <code>checkReprint</code>
+          同一套規則再檢查一次，並把舊標籤標記作廢（之後掃到舊的 copy 要擋下）。</p>
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -484,6 +511,7 @@ import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
 import LabelVerifyDemo from './_LabelVerifyDemo.vue'
 import ReworkLimitDemo from './_ReworkLimitDemo.vue'
+import LabelReprintDemo from './_LabelReprintDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
@@ -563,6 +591,51 @@ const reworkHelpers = [
   { name: 'ReworkEntry', type: '{ serial, at, reason?, station?, operator?, override?, approver? }', def: '—', desc: '一次重工' },
   { name: 'checkRework(history, serial, max)', type: '=> ReworkCheck', def: '—', desc: "{ serial, count, remaining, state: 'ok' | 'last' | 'exceeded', entries }" },
   { name: 'reworkEntries(history, serial) / reworkByReason(history) / sameSerial(a, b)', type: 'function', def: '—', desc: '這個序號的紀錄；依原因統計；序號比對（不分大小寫、去空白）' },
+]
+// ---- ChptLabelReprint ----
+const labelReprintSample = `<ChptLabelReprint
+  v-model="history"
+  :lookup="(sn) => api.findLabel(sn)"
+  :free="1"
+  :max="3"
+  :operator="operator.id"
+  :verify="(code) => api.verifySupervisor(code)"
+  @scan="async (sn) => (history.value = await api.reprintHistory(sn))"
+  @reprint="(entry, info) => printer.print(labelTemplate({ ...info, serial: entry.serial, copy: entry.copy }))"
+  @returned="(sn) => api.voidLabel(sn)"
+/>
+
+// 自訂原因：returnLabel 要掃回舊標籤，authorize 一律要主管授權
+const reasons = [
+  { value: 'damaged', label: '破損', returnLabel: true },
+  { value: 'lost', label: '遺失', authorize: true },
+  '客戶要求',
+]`
+const labelReprintProps = [
+  { name: 'v-model', type: 'ReprintEntry[]', def: '—', desc: '補印紀錄（必填）；可以只放目前查到的序號' },
+  { name: 'lookup', type: '(serial) => ReprintLabelInfo | null | Promise', def: '—', desc: '查標籤；null 為沒有印過（不能補印）。沒給時任何序號都可以' },
+  { name: 'reasons', type: 'Array<string | ReprintReason>', def: '內建 4 種', desc: '補印原因；returnLabel 要掃回舊標籤、authorize 一律授權' },
+  { name: 'free', type: 'number', def: '1', desc: '免授權可以補印幾次' },
+  { name: 'max', type: 'number', def: '3', desc: '最多補印幾次；0 不限' },
+  { name: 'verify', type: '(credential, context) => Operator | null | Promise', def: '—', desc: '主管驗證；沒給時需要授權的補印會被擋下' },
+  { name: 'operator', type: 'string', def: "''", desc: '目前作業員（記在紀錄裡，也不能自己授權）' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const labelReprintEvents = [
+  { name: 'scan', type: '(serial, check, info)', def: '—', desc: '查到序號（可以在這裡向後端載入這個序號的補印紀錄）' },
+  { name: 'unknown', type: '(serial)', def: '—', desc: 'lookup 查不到' },
+  { name: 'blocked', type: '(check: ReprintCheck)', def: '—', desc: '不能補印：已達上限，或需要授權但沒有 verify' },
+  { name: 'returned', type: '(serial)', def: '—', desc: '舊標籤已掃回（請在後端作廢）' },
+  { name: 'reprint', type: '(entry: ReprintEntry, info)', def: '—', desc: '確定補印；依 entry.copy 印出第幾張' },
+  { name: 'scan(code) / confirm(reason?) / cancel() / check', type: 'function / ReprintCheck', def: '—', desc: '用程式掃描、送出（還要掃回或授權時回傳 null）、取消；目前查到的狀態' },
+]
+const labelReprintHelpers = [
+  { name: 'ReprintEntry', type: '{ serial, at, reason, copy, operator?, approver?, returned? }', def: '—', desc: '一次補印紀錄；copy 為印出來的第幾張' },
+  { name: 'checkReprint(history, serial, { free?, max? })', type: '=> ReprintCheck', def: '—', desc: "{ count, copy, state: 'free' | 'authorize' | 'blocked', remainingFree, entries }；後端可以用同一套規則" },
+  { name: 'reprintNeedsAuthorization / reprintEntries / reprintByReason / normalizeReprintReasons', type: 'function', def: '—', desc: '這次要不要授權；這個序號的紀錄；依原因統計；原因正規化' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

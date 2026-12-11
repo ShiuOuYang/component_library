@@ -416,6 +416,7 @@ const navSections = [
           { label: 'GS1 條碼解析', code: 'parseGs1', id: 'parse-gs1' },
           { label: '標籤比對', code: 'ChptLabelVerify', id: 'chpt-label-verify' },
           { label: '重工次數管控', code: 'ChptReworkLimit', id: 'chpt-rework-limit' },
+          { label: '補印管控', code: 'ChptLabelReprint', id: 'chpt-label-reprint' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '刷 NFC 卡', code: 'useNfcReader', id: 'use-nfc-reader' },
