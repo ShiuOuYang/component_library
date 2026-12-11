@@ -1814,6 +1814,36 @@ export interface ChptLocale {
     listTitle: string
     listEmpty: string
   }
+  /** ChptFirstArticle 首件放行 */
+  firstArticle: {
+    region: string
+    waiting: string
+    submitted: string
+    approved: string
+    rejected: string
+    attempts: (n: number) => string
+    rejectedFor: (reason: string) => string
+    escalated: (n: number) => string
+    selfCheck: string
+    notePlaceholder: string
+    submit: string
+    resubmit: string
+    waitingFor: (time: string) => string
+    minutes: (n: number) => string
+    approve: string
+    reject: string
+    rejectReason: string
+    rejectDefault: string
+    authApprove: (key: string) => string
+    authReject: (key: string) => string
+    historyTitle: string
+    rowSubmit: (n: number) => string
+    rowApprove: string
+    rowReject: string
+    submittedNow: (n: number) => string
+    approvedNow: (key: string) => string
+    rejectedNow: (reason: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5111,6 +5141,36 @@ export const zhTW: ChptLocale = {
     submit: '確認',
     listTitle: '今天的退料',
     listEmpty: '今天還沒有退料',
+  },
+  /** ChptFirstArticle 首件放行 */
+  firstArticle: {
+    region: '首件放行',
+    waiting: '等待首件',
+    submitted: '首件待檢',
+    approved: '已放行，可以量產',
+    rejected: '首件退回，請修正後重送',
+    attempts: (n) => `第 ${n} 次送檢`,
+    rejectedFor: (reason) => `退回原因：${reason}`,
+    escalated: (n) => `已退回 ${n} 次，請通知製程工程師`,
+    selfCheck: '自主檢查',
+    notePlaceholder: '備註（選填）',
+    submit: '送檢',
+    resubmit: '重新送檢',
+    waitingFor: (time) => `已等待 ${time}`,
+    minutes: (n) => (n < 1 ? '不到 1 分鐘' : `${n} 分鐘`),
+    approve: '核准放行',
+    reject: '退回',
+    rejectReason: '退回原因',
+    rejectDefault: '不符合規格',
+    authApprove: (key) => `核准 ${key} 首件放行`,
+    authReject: (key) => `退回 ${key} 首件`,
+    historyTitle: '首件紀錄',
+    rowSubmit: (n) => `第 ${n} 次送檢`,
+    rowApprove: '核准放行',
+    rowReject: '退回',
+    submittedNow: (n) => `已送檢（第 ${n} 次），請品保判定`,
+    approvedNow: (key) => `${key} 首件核准，可以量產`,
+    rejectedNow: (reason) => `首件退回：${reason}`,
   },
   badgeLogin: {
     region: '作業員登入',
