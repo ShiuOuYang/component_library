@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptSignInSheet,
   ChptContainerLedger,
   ChptTimeStudy,
   ChptRmaReceive,
@@ -340,6 +341,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkSignIn, findAttendee, isLate, signInStatus } from './shared/signInSheet'
+export type { Attendee, SignInRecord, SignInRejectKind, SignInStatus } from './shared/signInSheet'
 export { checkContainerReturn, containerBalances, findContainerType, partnerBalance, totalOutstanding } from './shared/containerLedger'
 export type { ContainerBalance, ContainerMove, ContainerMoveKind, ContainerPartner, ContainerType } from './shared/containerLedger'
 export { completedCycles, cyclesNeeded, elementStats, standardTime, stats as timeStudyStats, suggestOutliers } from './shared/timeStudy'
