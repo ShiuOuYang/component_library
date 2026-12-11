@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptSampleRetain 留樣登記 / retainStatus**：掃批號與儲位登記留樣與保存期限，依批號查樣品位置，過期列為待銷毀並記錄銷毀。
 - **ChptLotMerge 併批 / checkMergeLot**：掃同料號的零星批合成一批，擋下凍結批、不同料號、日期差太多與超過容量；
   合併後日期與有效期限取最早的，保留來源批追溯。
 - **ChptLockout 上鎖掛牌 / lockoutState**：維修前每位作業人員在每個能源點上鎖，確認零能量才可作業；

@@ -608,6 +608,7 @@ const navSections = [
           { label: '首件放行', code: 'ChptFirstArticle', id: 'chpt-first-article' },
           { label: '清線確認', code: 'ChptLineClearance', id: 'chpt-line-clearance' },
           { label: '上鎖掛牌', code: 'ChptLockout', id: 'chpt-lockout' },
+          { label: '留樣登記', code: 'ChptSampleRetain', id: 'chpt-sample-retain' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
           { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },

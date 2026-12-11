@@ -2022,6 +2022,44 @@ export interface ChptLocale {
     removed: (lot: string) => string
     merged: (lot: string, n: number) => string
   }
+  /** ChptSampleRetain 留樣登記 */
+  sampleRetain: {
+    title: string
+    summary: (kept: number, soon: number) => string
+    modeLabel: string
+    modeRegister: string
+    modeLookup: string
+    modeDue: string
+    scanLot: string
+    scanLocation: string
+    scanLookup: string
+    scanDispose: string
+    cancel: string
+    manualLot: string
+    manualLocation: string
+    submit: string
+    recent: string
+    until: (date: string) => string
+    results: (lot: string) => string
+    none: string
+    dueList: string
+    noneDue: string
+    disposeAll: (n: number) => string
+    dispose: string
+    disposeLabel: (lot: string) => string
+    daysLeft: (n: number) => string
+    overdue: (n: number) => string
+    disposedOn: (date: string) => string
+    duplicate: (lot: string) => string
+    wrongLocation: (loc: string) => string
+    registered: (lot: string, loc: string, until: string) => string
+    notFound: (lot: string) => string
+    foundAt: (lot: string, loc: string) => string
+    onlyDisposed: (lot: string) => string
+    notDue: (lot: string, until: string) => string
+    disposed: (lot: string, loc: string) => string
+    disposedAll: (n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5527,6 +5565,44 @@ export const zhTW: ChptLocale = {
     added: (lot, qty) => `已加入 ${lot}（${qty}）`,
     removed: (lot) => `已移除 ${lot}`,
     merged: (lot, n) => `已合併 ${n} 批為 ${lot}`,
+  },
+  /** ChptSampleRetain 留樣登記 */
+  sampleRetain: {
+    title: '留樣登記',
+    summary: (kept, soon) => `保存中 ${kept} 份${soon ? `，${soon} 份快到期` : ''}`,
+    modeLabel: '模式',
+    modeRegister: '登記',
+    modeLookup: '查詢',
+    modeDue: '待銷毀',
+    scanLot: '請掃描留樣的批號',
+    scanLocation: '請掃描存放儲位',
+    scanLookup: '掃描要查詢的批號',
+    scanDispose: '掃描要銷毀的留樣批號，或按銷毀',
+    cancel: '取消',
+    manualLot: '手動輸入批號',
+    manualLocation: '手動輸入儲位',
+    submit: '確認',
+    recent: '最近登記',
+    until: (date) => `保存到 ${date}`,
+    results: (lot) => `${lot} 的留樣`,
+    none: '沒有留樣紀錄',
+    dueList: '已過保存期限',
+    noneDue: '沒有待銷毀的留樣',
+    disposeAll: (n) => `全部銷毀 ${n} 份`,
+    dispose: '銷毀',
+    disposeLabel: (lot) => `銷毀 ${lot}`,
+    daysLeft: (n) => (n === 0 ? '今天到期' : `還有 ${n} 天`),
+    overdue: (n) => `過期 ${n} 天`,
+    disposedOn: (date) => `${date} 已銷毀`,
+    duplicate: (lot) => `${lot} 已經有留樣`,
+    wrongLocation: (loc) => `${loc} 不是留樣儲位`,
+    registered: (lot, loc, until) => `已登記 ${lot}，放 ${loc}，保存到 ${until}`,
+    notFound: (lot) => `${lot} 沒有留樣`,
+    foundAt: (lot, loc) => `${lot} 的留樣在 ${loc}`,
+    onlyDisposed: (lot) => `${lot} 的留樣已銷毀`,
+    notDue: (lot, until) => `${lot} 要保存到 ${until}，還不能銷毀`,
+    disposed: (lot, loc) => `已銷毀 ${lot}（${loc}）`,
+    disposedAll: (n) => `已銷毀 ${n} 份留樣`,
   },
   badgeLogin: {
     region: '作業員登入',
