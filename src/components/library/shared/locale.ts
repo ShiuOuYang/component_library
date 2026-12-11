@@ -1492,6 +1492,45 @@ export interface ChptLocale {
     materialOk: (name: string, target: string, unit: string) => string
     captured: (name: string, net: string, unit: string, next: string) => string
   }
+  /** ChptDualVerify 雙人覆核 */
+  dualVerify: {
+    title: string
+    steps: string
+    stepPerform: string
+    stepCheck: string
+    stepDone: string
+    items: string
+    checkItems: string
+    performer: string
+    checker: string
+    field: string
+    performerCredential: string
+    checkerCredential: string
+    credentialPlaceholder: string
+    scanHint: string
+    checkerHint: string
+    signPerform: string
+    signCheck: string
+    verifying: string
+    blindHint: string
+    performerValue: (value: string) => string
+    performedBy: (name: string, time: string) => string
+    waitingCheck: (name: string) => string
+    verifiedBy: (name: string) => string
+    done: string
+    next: string
+    mismatch: string
+    mismatchHint: string
+    recheck: string
+    restart: string
+    itemsRequired: (n: number) => string
+    fieldsRequired: (labels: string) => string
+    credentialRequired: string
+    denied: string
+    failed: string
+    self: string
+    role: (roles: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4468,6 +4507,45 @@ export const zhTW: ChptLocale = {
     wrongMaterial: (code, name) => `原料不對：${code} 不是「${name}」`,
     materialOk: (name, target, unit) => `${name} 確認，請秤 ${target} ${unit}`,
     captured: (name, net, unit, next) => `${name} ${net} ${unit} 已記錄，下一種：${next}`,
+  },
+  /** ChptDualVerify 雙人覆核 */
+  dualVerify: {
+    title: '雙人覆核',
+    steps: '覆核步驟',
+    stepPerform: '作業',
+    stepCheck: '覆核',
+    stepDone: '完成',
+    items: '檢查項目',
+    checkItems: '覆核人自行確認',
+    performer: '作業員',
+    checker: '覆核人',
+    field: '欄位',
+    performerCredential: '作業員簽名（刷識別證或輸入工號）',
+    checkerCredential: '覆核人簽名（刷識別證或輸入工號）',
+    credentialPlaceholder: '刷卡或輸入',
+    scanHint: '可以直接刷識別證，不必點輸入框',
+    checkerHint: '覆核人須為另一位人員',
+    signPerform: '簽名送覆核',
+    signCheck: '覆核簽名',
+    verifying: '驗證中…',
+    blindHint: '請自行重新讀取數值，看不到作業員填的值',
+    performerValue: (value) => `作業員填寫：${value}`,
+    performedBy: (name, time) => `${name} 已於 ${time} 完成作業，等待覆核`,
+    waitingCheck: (name) => `${name} 已簽名，請另一位人員覆核`,
+    verifiedBy: (name) => `${name} 覆核通過`,
+    done: '覆核完成',
+    next: '下一筆',
+    mismatch: '兩人填的值不一致',
+    mismatchHint: '請重新量測或確認後再覆核；若是作業錯誤請重新作業。',
+    recheck: '重新覆核',
+    restart: '重新作業',
+    itemsRequired: (n) => `還有 ${n} 個檢查項目沒有勾選`,
+    fieldsRequired: (labels) => `請填寫：${labels}`,
+    credentialRequired: '請刷識別證或輸入工號',
+    denied: '工號錯誤或沒有權限',
+    failed: '驗證失敗，請再試一次',
+    self: '不能覆核自己的作業，請找另一位人員',
+    role: (roles) => `覆核人須為：${roles}`,
   },
   badgeLogin: {
     region: '作業員登入',

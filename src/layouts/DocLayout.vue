@@ -589,6 +589,7 @@ const navSections = [
           { label: '鎖附順序與扭力', code: 'ChptTorqueSequence', id: 'chpt-torque-sequence' },
           { label: '巡檢時機', code: 'ChptInspectionDue', id: 'chpt-inspection-due' },
           { label: '配料秤重', code: 'ChptBatchWeighing', id: 'chpt-batch-weighing' },
+          { label: '雙人覆核', code: 'ChptDualVerify', id: 'chpt-dual-verify' },
           { label: '序列埠', code: 'useSerialPort', id: 'use-serial-port' },
           { label: '秤重站', code: 'ChptWeighStation', id: 'chpt-weigh-station' },
           { label: '點數秤', code: 'ChptCountingScale', id: 'chpt-counting-scale' },
