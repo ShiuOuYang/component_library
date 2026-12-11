@@ -1372,6 +1372,29 @@ export interface ChptLocale {
     ngRecorded: string
     unlocked: string
   }
+  /** 標籤比對（ChptLabelVerify） */
+  labelVerify: {
+    region: string
+    idle: string
+    waiting: (missing: string) => string
+    progress: (done: number, total: number) => string
+    pass: string
+    fail: (n: number) => string
+    mismatchLine: (label: string, value: string, expected: string) => string
+    separator: string
+    unknown: (code: string) => string
+    unknownShort: string
+    reset: string
+    field: string
+    expected: string
+    scanned: string
+    status: string
+    statusLabel: { pending: string; match: string; mismatch: string }
+    optional: string
+    custom: string
+    manualPlaceholder: string
+    check: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4228,6 +4251,29 @@ export const zhTW: ChptLocale = {
     blocked: '已鎖機，不能繼續記錄',
     ngRecorded: '已記錄不良',
     unlocked: '已解鎖，可以繼續生產',
+  },
+  /** 標籤比對（ChptLabelVerify） */
+  labelVerify: {
+    region: '標籤比對',
+    idle: '請掃描標籤上的條碼',
+    waiting: (missing) => `還要掃：${missing}`,
+    progress: (done, total) => `已掃 ${done} / ${total} 欄`,
+    pass: 'PASS 標籤正確',
+    fail: (n) => `FAIL ${n} 欄不符`,
+    mismatchLine: (label, value, expected) => `${label}：掃到 ${value}，應為 ${expected}`,
+    separator: '、',
+    unknown: (code) => `條碼 ${code} 對不上任何欄位`,
+    unknownShort: '條碼對不上任何欄位',
+    reset: '下一張',
+    field: '欄位',
+    expected: '應為',
+    scanned: '掃到',
+    status: '結果',
+    statusLabel: { pending: '未掃', match: '相符', mismatch: '不符' },
+    optional: '選填',
+    custom: '（自訂規則）',
+    manualPlaceholder: '掃描或輸入條碼',
+    check: '比對',
   },
   badgeLogin: {
     region: '作業員登入',

@@ -123,6 +123,32 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-label-verify" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelVerify 標籤比對</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>出貨、入庫、包裝完成時確認標籤印對了：掃描標籤上的條碼，逐欄和這張單應有的料號、批號、數量、效期比對，
+          全部相符大字 PASS，任何一欄不符 FAIL 並列出哪裡不對。依固定清單逐一掃料件用 ChptScanSequence。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>一張標籤可以有好幾個條碼，掃到哪個填哪幾欄；GS1 條碼一次可以填好幾欄</li>
+          <li>每欄從哪裡取值：<code>ai</code>（GS1 應用識別碼）、<code>prefix</code>（資料識別碼，例如 <code>P</code> 料號、<code>1T</code> 批號、<code>Q</code> 數量）或 <code>match</code>（正規表示式）</li>
+          <li><code>expected</code> 可以是字串（不分大小寫）、數字（<code>0100</code> 等於 100）、正規表示式（整串要符合）或判斷函式；<code>optional</code> 的欄位沒掃到也算通過</li>
+          <li>對不上任何欄位的條碼會提示；<code>auto-reset</code> 讓 PASS 後自動換下一張，下一張提早掃也會自動清空</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLabelVerify } from '@/components/library'</code>
+        </p>
+        <LabelVerifyDemo />
+        <ChptCodeBlock class="mt-6" :code="labelVerifySample" />
+        <ApiTable of="ChptLabelVerify" title="Props" :rows="labelVerifyProps" />
+        <ApiTable of="ChptLabelVerify" title="Events / 方法（ref）" :rows="labelVerifyEvents" />
+        <ApiTable of="-" title="LabelField / 工具函式" :rows="labelVerifyHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>前綴比正規表示式先比對，而且較長的前綴先比：
+          有 <code>P</code> 料號欄位時，以 P 開頭的其他條碼（例如 <code>PO12345</code>）會被當成料號，請讓前綴不要互相包含，或改用 <code>match</code>。</p>
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -432,6 +458,7 @@ import ApiTable from './_ApiTable.vue'
 import { lazyDemo } from './docLazy.js'
 import ScanListenerDemo from './_ScanListenerDemo.vue'
 import Gs1Demo from './_Gs1Demo.vue'
+import LabelVerifyDemo from './_LabelVerifyDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import NfcReaderDemo from './_NfcReaderDemo.vue'
@@ -471,6 +498,39 @@ const scanListenerRows = [
 ]
 
 // ---- parseGs1 ----
+const labelVerifySample = `<ChptLabelVerify
+  :fields="[
+    { key: 'part', label: '料號', expected: order.partNo, prefix: 'P' },
+    { key: 'lot', label: '批號', expected: order.lot, prefix: '1T', ai: '10' },
+    { key: 'qty', label: '數量', expected: order.qtyPerBox, prefix: 'Q', ai: '30' },
+    { key: 'exp', label: '效期', expected: order.expiry, ai: '17', optional: true },
+  ]"
+  separator="~"
+  :auto-reset="1500"
+  @pass="(values) => api.labelChecked(boxId, values)"
+  @fail="(r) => api.labelRejected(boxId, r.mismatched)"
+/>`
+const labelVerifyProps = [
+  { name: 'fields', type: 'LabelField[]', def: '—', desc: '要比對的欄位（必填）' },
+  { name: 'separator', type: 'string', def: 'undefined', desc: '掃描槍用來代替 GS1 分隔字元的字元（例如 ~）' },
+  { name: 'autoReset', type: 'number', def: '0', desc: 'PASS 後幾毫秒自動清空；0 不自動' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '整頁監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const labelVerifyEvents = [
+  { name: 'scan', type: '(code: string, keys: string[])', def: '—', desc: '每次掃描；keys 為填入的欄位，空陣列表示對不上' },
+  { name: 'pass', type: '(values: Record<string, string>, result)', def: '—', desc: '全部相符' },
+  { name: 'fail', type: '(result: LabelVerifyResult, values)', def: '—', desc: '有欄位不符；result.mismatched 為不符的欄位' },
+  { name: 'scan(code) / reset() / result / values', type: '—', def: '—', desc: '用程式掃描；清空；目前結果與值' },
+]
+const labelVerifyHelpers = [
+  { name: 'LabelField', type: '{ key, label, expected, display?, ai?, prefix?, match?, optional? }', def: '—', desc: 'expected：字串、數字、RegExp 或 (value) => boolean' },
+  { name: 'extractLabelValues(code, fields, { separator })', type: '=> { key, value }[]', def: '—', desc: '一個條碼填入哪些欄位' },
+  { name: 'verifyLabel(fields, values)', type: '=> LabelVerifyResult', def: '—', desc: "{ status: 'pending' | 'pass' | 'fail', items, mismatched, missing }" },
+  { name: 'compareLabelValue(expected, value)', type: '=> boolean', def: '—', desc: '單欄比對' },
+]
 const gs1Sample = `import { parseGs1 } from '@/components/library'
 
 // 掃描槍設定成把 GS 送成 ~
