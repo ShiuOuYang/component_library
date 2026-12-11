@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptBatchWeighing 配料秤重 / batchWeightStatus**：配方原料依序掃條碼確認拿對料，再秤到目標 ± 容差、讀值穩定後確認；
+  支援同一容器累加秤重，進度由紀錄算出，重新整理會從下一種原料繼續。
 - **ChptReworkLimit 重工次數管控 / checkRework**：掃序號顯示重工次數與每次原因，選原因記錄重工；達到上限就擋下，
   只能判報廢或由主管放行（放行人記在紀錄裡）。
 - **ChptInspectionDue 巡檢時機 / inspectionStatus**：每 N 件或每 T 分鐘（先到者）抽檢一次；顯示離下一次還有多少，

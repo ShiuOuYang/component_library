@@ -415,6 +415,33 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-batch-weighing" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBatchWeighing 配料秤重</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>調膠、調漆、混料、食品配方這類「一個配方好幾種原料」的秤重：依序掃原料條碼確認拿對料，
+          再秤到目標 ± 容差、讀值穩定後確認，換下一種。只秤一種規格（出貨重量檢查）用 ChptWeighStation；用重量算數量用 ChptCountingScale。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>原料的 <code>code</code> 是料號，掃到的條碼要以它開頭（不分大小寫）；料號規則不同時用 <code>match-material</code> 自訂</li>
+          <li>容差可以給絕對值 <code>tolerance</code> 或百分比 <code>tolerance-pct</code>，兩個都給取比較嚴的；範圍條的綠色區段就是合格範圍</li>
+          <li><code>mode="cumulative"</code>（預設）所有原料倒進同一個容器，自動扣掉前面已秤的重量；<code>mode="tare"</code> 每種各自秤，讀值就是這一種的重量</li>
+          <li>讀值有秤的穩定旗標（<code>parseScaleReading</code> 的 <code>stable</code>）就用它；沒有時要連續 <code>stable-ms</code> 毫秒變動不超過 <code>stable-delta</code> 才能確認</li>
+          <li><code>v-model</code> 是這一批已秤的紀錄，進度由它算出：重新整理後把紀錄接回去會從下一種原料繼續</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBatchWeighing } from '@/components/library'</code>
+        </p>
+        <BatchWeighingDemo />
+        <ChptCodeBlock class="mt-6" :code="batchWeighingSample" />
+        <ApiTable of="ChptBatchWeighing" title="Props" :rows="batchWeighingProps" />
+        <ApiTable of="ChptBatchWeighing" title="Events / 方法（ref）" :rows="batchWeighingEvents" />
+        <ApiTable of="-" title="BatchIngredient / 工具函式" :rows="batchWeighingHelpers" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>畫面上的判定方便作業員操作；配料紀錄（原料批號、重量、時間）請在 <code>capture</code>
+          或 <code>complete</code> 時送到後端保存，後端也應該用 <code>batchWeightStatus</code> 再檢查一次重量。</p>
+      </DocLazy>
+    </section>
+
     <section id="use-serial-port" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">useSerialPort / parseScaleReading 序列埠</h2>
@@ -668,6 +695,7 @@ import EnvMonitorDemo from './_EnvMonitorDemo.vue'
 import NgLockDemo from './_NgLockDemo.vue'
 import TorqueSequenceDemo from './_TorqueSequenceDemo.vue'
 import InspectionDueDemo from './_InspectionDueDemo.vue'
+import BatchWeighingDemo from './_BatchWeighingDemo.vue'
 import SerialPortDemo from './_SerialPortDemo.vue'
 import WeighStationDemo from './_WeighStationDemo.vue'
 import CountingScaleDemo from './_CountingScaleDemo.vue'
@@ -1193,6 +1221,53 @@ const inspectionEvents = [
 const inspectionHelpers = [
   { name: 'inspectionStatus(rule, anchor, qty, now, soonRatio?)', type: '=> InspectionStatus', def: '—', desc: "{ state: 'ok' | 'soon' | 'due' | 'overdue', sinceQty, sinceMs, qtyLeft, msLeft, trigger, ratio }" },
   { name: 'markInspected(qty, now)', type: '=> { at, qty }', def: '—', desc: '新的基準點' },
+]
+// ---- ChptBatchWeighing ----
+const batchWeighingSample = `<ChptBatchWeighing
+  v-model="lines"
+  :ingredients="recipe.items"
+  :reading="scale.reading"
+  mode="cumulative"
+  unit="g"
+  :decimals="1"
+  @capture="(line, ing) => api.saveLine(batch.id, ing.id, line)"
+  @wrong-material="(code, ing) => api.logError(batch.id, code, ing.id)"
+  @complete="(lines) => api.finishBatch(batch.id, lines)"
+/>
+
+// 電子秤透過 useSerialPort 讀進來，每一行用 parseScaleReading 解析
+const scale = useSerialPort({ baudRate: 9600, onLine: (line) => (reading.value = parseScaleReading(line)) })
+// 配方：{ id, name, code: 'RM-100', target: 500, tolerance: 5 } 或 tolerancePct: 1
+const lines = ref(await api.batchLines(batch.id))`
+const batchWeighingProps = [
+  { name: 'v-model', type: 'BatchLine[]', def: '—', desc: '這一批已秤的原料（必填）；按「下一批」時清空' },
+  { name: 'ingredients', type: 'BatchIngredient[]', def: '—', desc: '配方原料，依順序秤（必填）' },
+  { name: 'reading', type: 'ScaleReading | number | null', def: 'null', desc: '電子秤讀值；null 為沒有讀值' },
+  { name: 'mode', type: "'cumulative' | 'tare'", def: "'cumulative'", desc: '累加（同一容器，自動扣前面已秤的）或每種各自扣重' },
+  { name: 'requireLot', type: 'boolean', def: 'true', desc: '秤之前要先掃原料條碼' },
+  { name: 'matchMaterial', type: '(code, ingredient) => boolean', def: '—', desc: '自訂料號比對；預設條碼以 code 開頭' },
+  { name: 'unit', type: 'string', def: "'g'", desc: '重量單位' },
+  { name: 'decimals', type: 'number', def: '1', desc: '小數位數（記錄的重量也會四捨五入）' },
+  { name: 'stableMs', type: 'number', def: '800', desc: '秤沒有穩定旗標時，要穩定多久（毫秒）' },
+  { name: 'stableDelta', type: 'number', def: '0', desc: '秤沒有穩定旗標時，容許的變動' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入原料條碼' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const batchWeighingEvents = [
+  { name: 'scan', type: '(code, ingredient)', def: '—', desc: '掃到正確的原料' },
+  { name: 'wrong-material', type: '(code, expected)', def: '—', desc: '掃到的不是目前這一種原料' },
+  { name: 'capture', type: '(line: BatchLine, ingredient)', def: '—', desc: '確認一種原料的重量' },
+  { name: 'complete', type: '(lines: BatchLine[])', def: '—', desc: '全部原料秤完' },
+  { name: 'reset', type: '()', def: '—', desc: '按「下一批」清空' },
+  { name: 'scan(code) / capture(force?) / reset() / progress / net / status / stable', type: 'function / value', def: '—', desc: '用程式掃描、確認（force 不檢查穩定，重量仍須合格）、清空；目前進度與讀值狀態' },
+]
+const batchWeighingHelpers = [
+  { name: 'BatchIngredient', type: '{ id, name, code?, target, tolerance?, tolerancePct? }', def: '—', desc: '配方的一種原料' },
+  { name: 'BatchLine', type: '{ ingredientId, lot?, net, at }', def: '—', desc: '一種原料的秤重紀錄' },
+  { name: 'batchWeightStatus(net, ingredient)', type: "=> 'empty' | 'under' | 'ok' | 'over'", def: '—', desc: '判定重量；低於目標 1% 視為還沒放料，上下限都算合格' },
+  { name: 'ingredientLimits / batchProgress / currentNet / batchTotal / matchesMaterial', type: 'function', def: '—', desc: '上下限；目前進度；從總重算淨重；已秤總重；預設料號比對' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
