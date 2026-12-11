@@ -514,6 +514,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-consumable-issue" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptConsumableIssue 耗材領用</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>手套、刀片、烙鐵頭、擦拭布等耗材依人員限量領用。要歸還的工具用 ChptToolCheckout；刷卡取得領用人用 ChptBadgeLogin。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>沒有 <code>person</code> 時不能領；掃耗材條碼或點卡片，每次領 1 個單位</li>
+          <li><code>quota</code> 是每人每期間的上限，期間從 <code>period-start</code> 開始（預設當天 0 點，可傳班別開始時間）</li>
+          <li><code>exchange</code> 的耗材要以舊換新：再掃一次舊品條碼，或按「已繳回舊品」才發放</li>
+          <li>可撤銷這位領用人最後一筆；領用紀錄由 v-model 保存，後端可用 <code>checkIssue</code> 再檢查一次</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptConsumableIssue } from '@/components/library'</code>
+        </p>
+        <ConsumableIssueDemo />
+        <ChptCodeBlock class="mt-6" :code="consumableIssueSample" />
+        <ApiTable of="ChptConsumableIssue" title="Props" :rows="consumableIssueProps" />
+        <ApiTable of="ChptConsumableIssue" title="Events / 方法（ref）" :rows="consumableIssueEvents" />
+        <ApiTable of="-" title="Consumable / 工具函式" :rows="consumableIssueHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -863,6 +886,7 @@ import RouteInterlockDemo from './_RouteInterlockDemo.vue'
 import KitCheckDemo from './_KitCheckDemo.vue'
 import LotMergeDemo from './_LotMergeDemo.vue'
 import PalletBuildDemo from './_PalletBuildDemo.vue'
+import ConsumableIssueDemo from './_ConsumableIssueDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1532,6 +1556,41 @@ const palletBuildHelpers = [
   { name: 'PalletCarton', type: '{ carton, order?, dest?, part?, qty?, weight? }', def: '—', desc: '一箱' },
   { name: 'PalletSummary', type: '{ count, capacity, layer, inLayer, full, weight, qty, parts }', def: '—', desc: '統計' },
   { name: 'checkPalletCarton / palletSummary / palletLayers / palletWeight / palletCapacity', type: 'function', def: '—', desc: '放上前檢查；統計；分層；總重；容量' },
+]
+// ---- ChptConsumableIssue ----
+const consumableIssueSample = `<ChptBadgeLogin @login="(op) => (person = op.name)" @logout="person = ''" />
+<ChptConsumableIssue
+  v-model="records"
+  :items="consumables"
+  :person="person"
+  :period-start="shift.startAt"
+  @issue="(record) => api.issueConsumable(record)"
+  @undo="(record) => api.cancelIssue(record.id)"
+/>
+
+// consumables = [{ code: 'GLV-M', name: '手套 M', unit: '雙', quota: 2 }, { code: 'BLADE', name: '刀片', quota: 1, exchange: true }]`
+const consumableIssueProps = [
+  { name: 'v-model', type: 'IssueRecord[]', def: '—', desc: '領用紀錄（必填）' },
+  { name: 'items', type: 'Consumable[]', def: '—', desc: '可領用的耗材（必填）' },
+  { name: 'person', type: 'string', def: "''", desc: '領用人；空字串時不能領' },
+  { name: 'periodStart', type: 'number | null', def: 'null', desc: '配額期間的開始（epoch 毫秒）；null 為當天 0 點' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'recentMax', type: 'number', def: '5', desc: '最近領用顯示幾筆' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const consumableIssueEvents = [
+  { name: 'issue', type: '(record: IssueRecord, item: Consumable)', def: '—', desc: '領用一件' },
+  { name: 'undo', type: '(record: IssueRecord)', def: '—', desc: '撤銷最後一筆' },
+  { name: 'reject', type: "('unknown' | 'person' | 'quota', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / issue() / confirmReturn() / cancel() / undo()', type: 'scan(code) / issue(code) / confirmReturn() / cancel() / undo()', def: '—', desc: '用程式掃描、領用、確認繳回、取消、撤銷' },
+]
+const consumableIssueHelpers = [
+  { name: 'Consumable', type: '{ code, name, unit?, quota?, exchange? }', def: '—', desc: '一種耗材' },
+  { name: 'IssueRecord', type: '{ id, code, person, qty, at, returnedOld? }', def: '—', desc: '一筆領用' },
+  { name: 'checkIssue / quotaLeft / issuedQty / summarizeIssues / findConsumable', type: 'function', def: '—', desc: '領用前檢查；剩餘配額；已領數量；期間統計；找耗材' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
