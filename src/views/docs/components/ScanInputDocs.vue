@@ -443,6 +443,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-kit-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKitCheck 配件齊套確認</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>封箱前確認每一台的配件都放齊了（說明書、線材、變壓器、保固卡），避免客訴少配件。
+          把多台主機裝進外箱用 ChptCartonPack；出貨依出貨單點交外箱用 ChptShipmentCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依機種的配件清單逐一掃描，每項顯示 已掃 / 需要；全部到齊送出 <code>complete</code> 並換下一台</li>
+          <li>擋下清單外的配件、超過數量；有序號的配件用 <code>pattern</code>（例如 <code>ADP65-*</code>），同一個序號不能掃兩次</li>
+          <li><code>require-serial</code> 每台先掃主機序號（可用 <code>serial-pattern</code> 限制機種），已齊套過的序號會擋下</li>
+          <li>v-model 是已齊套的台，每台記下主機序號與掃到的配件條碼，可追溯</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKitCheck } from '@/components/library'</code>
+        </p>
+        <KitCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="kitCheckSample" />
+        <ApiTable of="ChptKitCheck" title="Props" :rows="kitCheckProps" />
+        <ApiTable of="ChptKitCheck" title="Events / 方法（ref）" :rows="kitCheckEvents" />
+        <ApiTable of="-" title="KitItem / 工具函式" :rows="kitCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -789,6 +813,7 @@ import MaterialReturnDemo from './_MaterialReturnDemo.vue'
 import ProgramCheckDemo from './_ProgramCheckDemo.vue'
 import ShipmentCheckDemo from './_ShipmentCheckDemo.vue'
 import RouteInterlockDemo from './_RouteInterlockDemo.vue'
+import KitCheckDemo from './_KitCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1331,6 +1356,52 @@ const routeInterlockHelpers = [
   { name: 'RoutePass', type: "{ id, serial, station, result: 'pass' | 'fail', at, by? }", def: '—', desc: '一筆過站紀錄' },
   { name: 'checkRoute', type: '(route, passes, serial, station, allowRepeat?) => RouteCheck', def: '—', desc: '{ ok, kind?, missing?, last? }' },
   { name: 'routeProgress / nextStation / serialHistory / lastAtStation / summarizeStation', type: 'function', def: '—', desc: '每站狀態；下一個該過的站；序號歷史；某站最後一筆；本站良品、不良與一次良率' },
+]
+// ---- ChptKitCheck ----
+const kitCheckSample = `<ChptKitCheck
+  v-model="kitted"
+  :items="model.accessories"
+  require-serial
+  :serial-pattern="model.serialPattern"
+  :target="order.qty"
+  :title="model.name"
+  :operator="operator.id"
+  @complete="(unit) => api.saveKit(order.id, unit)"
+/>
+
+// 配件清單（依機種）
+const accessories = [
+  { code: 'MAN-NB14', name: '說明書' },
+  { code: 'CBL-USBC-1M', name: 'USB-C 線', qty: 2 },
+  { code: 'ADP-65W', name: '65W 變壓器', pattern: 'ADP65-*' }, // 有序號的配件
+]`
+const kitCheckProps = [
+  { name: 'v-model', type: 'KitUnit[]', def: '—', desc: '已齊套的台（必填）' },
+  { name: 'items', type: 'KitItem[]', def: '—', desc: '這個機種的配件清單（必填；變更時目前這台重來）' },
+  { name: 'requireSerial', type: 'boolean', def: 'false', desc: '每台先掃主機序號' },
+  { name: 'serialPattern', type: 'string', def: '—', desc: '主機序號規則（* 為萬用字元）' },
+  { name: 'target', type: 'number | null', def: 'null', desc: '目標台數（顯示用）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題，例如機種' },
+  { name: 'since', type: 'number | null', def: 'null', desc: '統計起點（epoch ms）' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄的人' },
+  { name: 'showRecent', type: 'boolean', def: 'true', desc: '顯示最近齊套的台' },
+  { name: 'recentMax', type: 'number', def: '5', desc: '最近齊套最多幾筆' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const kitCheckEvents = [
+  { name: 'item', type: '(scan: KitScan, item: KitItem)', def: '—', desc: '掃到一個配件' },
+  { name: 'reject', type: "('serial' | 'unknown' | 'over' | 'duplicate', code)", def: '—', desc: '被擋下：主機序號不符或已齊套、清單外、超量、序號重複' },
+  { name: 'complete', type: '(unit: KitUnit)', def: '—', desc: '一台齊套' },
+  { name: 'scan() / reset()', type: 'scan(code) / reset()', def: '—', desc: '用程式掃描；放棄目前這台重來' },
+  { name: 'serial / scans / progress / phase', type: "string / KitScan[] / KitItemProgress[] / 'serial' | 'items'", def: '—', desc: '目前這台的主機序號、已掃配件、每項進度與階段' },
+]
+const kitCheckHelpers = [
+  { name: 'KitItem', type: '{ code, name?, qty?, pattern? }', def: '—', desc: '一項配件；qty 預設 1；pattern 比對有序號的條碼' },
+  { name: 'KitUnit', type: '{ id, serial, scans: { code, item, at }[], at, by? }', def: '—', desc: '齊套的一台' },
+  { name: 'matchKitItem / kitProgress / kitComplete / checkKitScan / summarizeKits', type: 'function', def: '—', desc: '條碼對應的配件；每項 { need, got, done }；是否齊套；掃描前檢查；台數與配件總數' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

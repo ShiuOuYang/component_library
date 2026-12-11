@@ -1939,6 +1939,27 @@ export interface ChptLocale {
     remove: string
     removeLabel: (code: string) => string
   }
+  /** ChptKitCheck 配件齊套確認 */
+  kitCheck: {
+    packed: (n: number) => string
+    scanSerial: string
+    scanItems: (n: number) => string
+    progressLabel: string
+    items: string
+    manual: string
+    submit: string
+    restart: string
+    recentTitle: string
+    noSerial: string
+    itemCount: (n: number) => string
+    complete: (unit: string) => string
+    badSerial: (code: string) => string
+    packedSerial: (code: string) => string
+    unknown: (code: string) => string
+    over: (name: string) => string
+    duplicate: (code: string) => string
+    got: (name: string, got: number, need: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5361,6 +5382,27 @@ export const zhTW: ChptLocale = {
     removed: '已移除',
     remove: '標記移除',
     removeLabel: (code) => `標記 ${code} 已移除`,
+  },
+  /** ChptKitCheck 配件齊套確認 */
+  kitCheck: {
+    packed: (n) => `已齊套 ${n} 台`,
+    scanSerial: '請掃描主機序號',
+    scanItems: (n) => `請掃描配件，還差 ${n} 件`,
+    progressLabel: '配件進度',
+    items: '配件清單',
+    manual: '手動輸入條碼',
+    submit: '確認',
+    restart: '這台重來',
+    recentTitle: '最近齊套',
+    noSerial: '（無序號）',
+    itemCount: (n) => `${n} 件配件`,
+    complete: (unit) => `${unit} 配件齊套，可以封箱`,
+    badSerial: (code) => `${code} 不是這個機種的主機序號`,
+    packedSerial: (code) => `${code} 已經齊套過`,
+    unknown: (code) => `${code} 不在這個機種的配件清單`,
+    over: (name) => `${name} 已經夠了，不要多放`,
+    duplicate: (code) => `${code} 已經掃過`,
+    got: (name, got, need) => `${name} ${got} / ${need}`,
   },
   badgeLogin: {
     region: '作業員登入',
