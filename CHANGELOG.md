@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptToolCheckout 工具借還 / summarizeTools**：刷識別證、掃工具借出，掃借出中的工具歸還並記錄良好或損壞；
+  每件工具同時只借一人，可限制每人借用件數，列出借出中與逾期未還的工具。
 - **ChptKanbanReplenish 看板補料 / summarizeReplenish**：線邊掃看板卡叫料、物料員掃卡結案，同一張卡不重複叫料；
   列出等待中的需求，超過補料時限標示逾期並統計平均補料時間。
 - **ChptEsdCheck 靜電點檢 / esdStatus**：刷識別證後記錄手環、靜電鞋測試結果，通過後一段時間內有效，

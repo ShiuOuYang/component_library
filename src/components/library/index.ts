@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptToolCheckout,
   ChptKanbanReplenish,
   ChptEsdCheck,
   ChptLotHold,
@@ -321,6 +322,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { activeLoan as activeToolLoan, findTool, loanState as toolLoanState, loansOf as toolLoansOf, outstandingLoans as outstandingToolLoans, summarizeTools } from './shared/toolCheckout'
+export type { ToolItem, ToolLoan, ToolLoanState, ToolSummary } from './shared/toolCheckout'
 export { findCard as findKanbanCard, openRequest as openReplenishRequest, openRequests as openReplenishRequests, replenishState, summarizeReplenish } from './shared/kanbanReplenish'
 export type { KanbanCard, ReplenishRequest, ReplenishState, ReplenishSummary } from './shared/kanbanReplenish'
 export { esdAllowed, esdPass, esdRoster, esdStatus } from './shared/esdCheck'

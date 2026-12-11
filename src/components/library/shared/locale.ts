@@ -1669,6 +1669,32 @@ export interface ChptLocale {
     deliver: string
     cancelRequest: (card: string) => string
   }
+  /** ChptToolCheckout 工具借還 */
+  toolCheckout: {
+    region: string
+    summary: (available: number, out: number) => string
+    overdueCount: (n: number) => string
+    idle: string
+    scanTool: string
+    scanBadge: string
+    holding: (n: number) => string
+    due: (time: string) => string
+    overdueSince: (time: string) => string
+    borrowedBy: (name: string, time: string) => string
+    returnOk: string
+    returnDamaged: string
+    cancel: string
+    done: string
+    checkedOut: (name: string, due: string) => string
+    returned: (name: string) => string
+    returnedDamaged: (name: string) => string
+    limit: (n: number) => string
+    unknown: (code: string) => string
+    manualPlaceholder: string
+    submit: string
+    listTitle: string
+    listEmpty: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -4821,6 +4847,32 @@ export const zhTW: ChptLocale = {
     elapsed: (min) => (min ? `已等 ${min} 分` : '剛剛'),
     deliver: '送達',
     cancelRequest: (card) => `取消 ${card} 的叫料`,
+  },
+  /** ChptToolCheckout 工具借還 */
+  toolCheckout: {
+    region: '工具借還',
+    summary: (available, out) => `可借 ${available} 件 · 借出 ${out} 件`,
+    overdueCount: (n) => `逾期 ${n} 件`,
+    idle: '借用請刷識別證或掃工具；歸還請掃工具',
+    scanTool: '請掃要借的工具（可以連續掃多件）',
+    scanBadge: '請刷借用人識別證',
+    holding: (n) => `目前借著 ${n} 件`,
+    due: (time) => `應還 ${time}`,
+    overdueSince: (time) => `逾期（應還 ${time}）`,
+    borrowedBy: (name, time) => `${name} 於 ${time} 借出`,
+    returnOk: '歸還（良好）',
+    returnDamaged: '歸還（損壞）',
+    cancel: '取消',
+    done: '完成',
+    checkedOut: (name, due) => `已借出 ${name}，應還 ${due}`,
+    returned: (name) => `已歸還 ${name}`,
+    returnedDamaged: (name) => `${name} 已歸還（損壞），請送修`,
+    limit: (n) => `每人最多同時借 ${n} 件，請先歸還`,
+    unknown: (code) => `查無 ${code}`,
+    manualPlaceholder: '手動輸入工具或工號',
+    submit: '確認',
+    listTitle: '借出中',
+    listEmpty: '所有工具都在',
   },
   badgeLogin: {
     region: '作業員登入',

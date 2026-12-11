@@ -250,6 +250,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-tool-checkout" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptToolCheckout 工具借還</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工具室或線邊工具櫃，刷借用人識別證、掃工具借出；歸還時掃工具、選歸還狀況。清單列出借出中與逾期未還的工具。
+          工具的使用壽命請看範例元件 ChptToolLife；上崗前的資格檢查用 ChptQualificationGate。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>借：刷識別證後可以連續掃多件工具；也可以先掃工具再刷卡。條碼不是工具時就當作識別證（有 <code>lookup</code> 時查人員，查無此人送出 <code>unknown</code>）</li>
+          <li>還：直接掃借出中的工具，選「良好」或「損壞」；損壞會用警示提示並記在紀錄的 <code>condition</code></li>
+          <li>每件工具同時只能借給一個人；借用期限用工具的 <code>loanMs</code>，沒給時用 <code>loan-ms</code>（預設 8 小時），超過就變紅並送出一次 <code>overdue</code></li>
+          <li><code>max-per-person</code> 限制每人同時借幾件，超過送出 <code>blocked</code>；借用人刷卡後 <code>reset-after</code> 沒動作自動結束</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptToolCheckout } from '@/components/library'</code>
+        </p>
+        <ToolCheckoutDemo />
+        <ChptCodeBlock class="mt-6" :code="toolCheckoutSample" />
+        <ApiTable of="ChptToolCheckout" title="Props" :rows="toolCheckoutProps" />
+        <ApiTable of="ChptToolCheckout" title="Events / 方法（ref）" :rows="toolCheckoutEvents" />
+        <ApiTable of="-" title="ToolItem / 工具函式" :rows="toolCheckoutHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -588,6 +612,7 @@ import ReworkLimitDemo from './_ReworkLimitDemo.vue'
 import LabelReprintDemo from './_LabelReprintDemo.vue'
 import LotHoldDemo from './_LotHoldDemo.vue'
 import KanbanReplenishDemo from './_KanbanReplenishDemo.vue'
+import ToolCheckoutDemo from './_ToolCheckoutDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -802,6 +827,47 @@ const kanbanReplenishHelpers = [
   { name: 'KanbanCard', type: '{ id, part, name?, qty?, location? }', def: '—', desc: '看板卡' },
   { name: 'ReplenishRequest', type: "{ id, cardId, at, status: 'open' | 'delivered' | 'cancelled', deliveredAt?, by?, deliveredBy? }", def: '—', desc: '一筆補料需求' },
   { name: 'openReplenishRequest / openReplenishRequests / replenishState / summarizeReplenish / findKanbanCard', type: 'function', def: '—', desc: '這張卡未結案的需求；等待中清單；waiting / late；{ open, late, delivered, avgLeadMs }；查卡' },
+]
+// ---- ChptToolCheckout ----
+const toolCheckoutSample = `<ChptToolCheckout
+  v-model="loans"
+  :tools="crib.tools"
+  :lookup="(badge) => api.employee(badge)"
+  :max-per-person="3"
+  :operator="operator.id"
+  @checkout="(loan) => api.saveLoan(loan)"
+  @return="(loan, tool) => { api.saveLoan(loan); if (loan.condition === 'damaged') api.sendToRepair(tool) }"
+  @overdue="(loan) => notify.warn(\`\${loan.borrowerName} 的工具逾期未還\`)"
+/>
+
+const loans = ref(await api.openLoans(crib.id))`
+const toolCheckoutProps = [
+  { name: 'v-model', type: 'ToolLoan[]', def: '—', desc: '借還紀錄（必填）' },
+  { name: 'tools', type: 'ToolItem[]', def: '—', desc: '工具清單（必填）；條碼不分大小寫' },
+  { name: 'lookup', type: '(badge) => Operator | null | Promise', def: '—', desc: '識別證查人員；回傳 null 為查無此人。沒給時不是工具的條碼就當作工號' },
+  { name: 'loanMs', type: 'number', def: '28800000', desc: '預設借用期限（毫秒）；工具自己的 loanMs 優先' },
+  { name: 'maxPerPerson', type: 'number', def: '0', desc: '每人最多同時借幾件；0 不限' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'operator', type: 'string', def: "''", desc: '經手人（工具室管理員，記在紀錄的 by）' },
+  { name: 'resetAfter', type: 'number', def: '30000', desc: '借用人刷卡後多久沒動作就結束（毫秒）；0 不自動' },
+  { name: 'showList', type: 'boolean', def: 'true', desc: '顯示借出中清單' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const toolCheckoutEvents = [
+  { name: 'checkout', type: '(loan, tool)', def: '—', desc: '借出' },
+  { name: 'return', type: '(loan, tool | null)', def: '—', desc: '歸還（含 returnedAt、condition）' },
+  { name: 'blocked', type: "('limit', tool, borrower)", def: '—', desc: '已達每人上限，沒有借出' },
+  { name: 'unknown', type: '(code)', def: '—', desc: '查無此人員' },
+  { name: 'overdue', type: '(loan)', def: '—', desc: '借出的工具逾期（每筆一次）' },
+  { name: 'scan() / giveBack() / done() / outstanding / summary', type: "scan(code) / giveBack(toolId, 'ok' | 'damaged') / value", def: '—', desc: '用程式掃描、歸還、結束借用；借出中的清單；統計' },
+]
+const toolCheckoutHelpers = [
+  { name: 'ToolItem', type: '{ id, name, category?, loanMs? }', def: '—', desc: '工具' },
+  { name: 'ToolLoan', type: "{ id, toolId, borrower, borrowerName?, at, dueAt, returnedAt?, condition?: 'ok' | 'damaged', by? }", def: '—', desc: '一筆借用' },
+  { name: 'activeToolLoan / toolLoansOf / toolLoanState / outstandingToolLoans / summarizeTools / findTool', type: 'function', def: '—', desc: '這件工具借出中的紀錄；某人借著的工具；out / overdue / returned；借出中清單（逾期在前）；{ total, out, overdue, available }；查工具' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
