@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLabelVerify,
   ChptTrayMap,
   ChptProcessTimers,
   ChptQualificationGate,
@@ -307,6 +308,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { extractLabelValues, compareLabelValue, verifyLabel } from './shared/labelVerify'
+export type { LabelField, LabelExpected, LabelFieldStatus, LabelVerifyStatus, LabelFieldResult, LabelVerifyResult, LabelExtractOptions } from './shared/labelVerify'
 export { rowLetter, trayPosition, parseTrayPosition, trayOrder, nextEmptyPosition, summarizeTray, setTrayMark } from './shared/trayMap'
 export type { TrayStatus, TrayTone, TrayMarks, TrayRowLabels, TrayOrder, TrayLayout, TraySummary } from './shared/trayMap'
 export { timerElapsed, timerRemaining, timerState, startTimer, pauseTimer, resumeTimer, resetTimer, acknowledgeTimer, formatTimerClock } from './shared/processTimers'

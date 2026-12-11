@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptLabelVerify 標籤比對 / verifyLabel**：掃描標籤上的條碼（GS1、資料識別碼前綴或正規表示式取值），
+  逐欄和應有的料號、批號、數量、效期比對，全部相符 PASS、不符 FAIL 並列出差異；PASS 後可自動換下一張。
 - **ChptTrayMap 穴位盤 / nextEmptyPosition**：托盤、治具、拼板、測試座的列 × 欄位置；點擊、Shift 框選、鍵盤標記狀態，
   缺穴略過，依逐列 / 逐欄 / 蛇行放到下一個空位，即時統計各狀態數量。
 - **ChptProcessTimers 製程計時 / timerRemaining**：烤箱、固化、回溫等多個槽位同時計時；預設時間開始、暫停 / 繼續，
