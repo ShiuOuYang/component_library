@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptPartReplace 維修換件 / checkNewPart**：掃產品序號、選位置、掃拆下與換上的零件序號並留下追溯紀錄；
+  新零件要符合料號規則且不能是用過的序號，舊零件要和紀錄一致，可要求選維修原因。
 - **ChptToolCheckout 工具借還 / summarizeTools**：刷識別證、掃工具借出，掃借出中的工具歸還並記錄良好或損壞；
   每件工具同時只借一人，可限制每人借用件數，列出借出中與逾期未還的工具。
 - **ChptKanbanReplenish 看板補料 / summarizeReplenish**：線邊掃看板卡叫料、物料員掃卡結案，同一張卡不重複叫料；
