@@ -1890,6 +1890,27 @@ export interface ChptLocale {
     manualPlaceholder: string
     submit: string
   }
+  /** ChptRouteInterlock 過站檢查 */
+  routeInterlock: {
+    route: string
+    optional: string
+    counts: (pass: number, fail: number) => string
+    fpy: (pct: string) => string
+    scan: string
+    chooseResult: string
+    pass: string
+    fail: string
+    cancel: string
+    recordedPass: string
+    recordedFail: string
+    notOnRoute: (station: string) => string
+    skipped: (stations: string) => string
+    failedAt: (station: string) => string
+    repeat: (time: string) => string
+    manual: string
+    submit: string
+    recentTitle: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5263,6 +5284,27 @@ export const zhTW: ChptLocale = {
     cartonsTitle: '已點交的箱',
     manualPlaceholder: '手動輸入箱標籤',
     submit: '確認',
+  },
+  /** ChptRouteInterlock 過站檢查 */
+  routeInterlock: {
+    route: '途程',
+    optional: '（選配）',
+    counts: (pass, fail) => `良品 ${pass} · 不良 ${fail}`,
+    fpy: (pct) => `一次良率 ${pct}`,
+    scan: '請掃描序號',
+    chooseResult: '可以過站，請判定良品或不良',
+    pass: '良品',
+    fail: '不良',
+    cancel: '取消',
+    recordedPass: '已記錄良品，可以送下一站',
+    recordedFail: '已記錄不良，請送修',
+    notOnRoute: (station) => `工站 ${station} 不在這個途程`,
+    skipped: (stations) => `跳站：還沒完成 ${stations}`,
+    failedAt: (station) => `${station} 判定不良，請先修理並在該站重測`,
+    repeat: (time) => `這一站已經在 ${time} 過站`,
+    manual: '手動輸入序號',
+    submit: '確認',
+    recentTitle: '本站最近紀錄',
   },
   badgeLogin: {
     region: '作業員登入',

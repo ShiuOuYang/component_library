@@ -55,6 +55,8 @@
 
 ### 新增
 
+- **ChptRouteInterlock 過站檢查 / checkRoute**：工站掃序號時依途程檢查，擋下跳站、前站不良與重複過站並說明原因，
+  通過後判定良品或不良；顯示本站一次良率。
 - **ChptShipmentCheck 出貨點交 / summarizeShipment**：依出貨單掃箱標籤累加數量，擋下不在單上的料號、重複的箱與超量，
   全部剛好到齊時送出 complete；掃錯可以移除。
 - **ChptProgramCheck 程式版本確認 / compareProgram**：開工前掃機台與程式條碼，比對程式名稱與版本是否符合工單要求；
