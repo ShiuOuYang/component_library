@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3" role="group" :aria-label="t.region" :data-state="operator ? result.status : 'idle'" data-chpt-qualification-gate>
     <!-- 作業員 / 工站 -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <ChptIcon name="badge" :size="28" class="shrink-0 text-primary" />
+      <ChptIcon :size="28" color="accent" class="shrink-0">badge</ChptIcon>
       <div class="min-w-0 flex-1">
         <template v-if="operator">
           <div class="truncate text-lg font-bold text-content-primary" data-qual-operator>{{ operator.name }}</div>
@@ -15,7 +15,7 @@
 
     <!-- 結果 -->
     <div v-if="operator" class="flex items-start gap-2 rounded-lg border-2 p-3" :class="bannerClass" role="status" data-qual-banner>
-      <ChptIcon :name="result.status === 'ok' ? 'verified_user' : result.status === 'warn' ? 'warning' : 'gpp_bad'" :size="24" class="shrink-0" />
+      <ChptIcon :size="24" color="current" class="shrink-0">{{ result.status === 'ok' ? 'verified_user' : result.status === 'warn' ? 'warning' : 'gpp_bad' }}</ChptIcon>
       <div class="min-w-0 text-base font-bold" data-qual-message>{{ message }}</div>
     </div>
 
@@ -28,7 +28,7 @@
         :data-qual-item="item.requirement.skill"
         :data-status="operator ? item.status : undefined"
       >
-        <ChptIcon :name="operator ? statusIcon[item.status] : 'radio_button_unchecked'" :size="20" class="shrink-0" :class="operator ? statusColor(item) : 'text-content-tertiary'" />
+        <ChptIcon :size="20" class="shrink-0" :color="operator ? statusRole(item) : 'content-tertiary'">{{ operator ? statusIcon[item.status] : 'radio_button_unchecked' }}</ChptIcon>
         <div class="min-w-0 flex-1 basis-40">
           <div class="text-sm font-medium text-content-primary">
             {{ item.requirement.name || item.requirement.skill }}
@@ -159,6 +159,10 @@ const statusIcon: Record<QualificationItemStatus, string> = {
   missing: 'cancel',
   low: 'trending_down',
   expired: 'event_busy',
+}
+function statusRole(item: QualificationItem): 'success' | 'warning' | 'danger' {
+  if (item.status === 'ok') return 'success'
+  return item.status === 'expiring' || !item.blocking ? 'warning' : 'danger'
 }
 function statusColor(item: QualificationItem): string {
   if (item.status === 'ok') return 'text-success'
