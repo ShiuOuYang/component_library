@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3" role="group" :aria-label="t.region" :data-state="result?.status ?? 'idle'" data-chpt-fifo-check>
     <!-- 建議 -->
     <div class="flex items-start gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-fifo-next>
-      <ChptIcon name="inventory_2" :size="28" class="shrink-0 text-primary" />
+      <ChptIcon :size="28" color="accent" class="shrink-0">inventory_2</ChptIcon>
       <div class="min-w-0">
         <div class="text-xs text-content-secondary">{{ rule === 'fefo' ? t.nextFefo : t.nextFifo }}</div>
         <template v-if="queue[0]">
@@ -25,7 +25,7 @@
       data-fifo-result
     >
       <div class="flex items-start gap-2">
-        <ChptIcon :name="result.status === 'ok' ? 'check_circle' : result.status === 'skip' ? 'warning' : 'block'" :size="24" class="shrink-0" />
+        <ChptIcon :size="24" color="current" class="shrink-0">{{ result.status === 'ok' ? 'check_circle' : result.status === 'skip' ? 'warning' : 'block' }}</ChptIcon>
         <div class="min-w-0">
           <div class="text-base font-bold" data-fifo-message>{{ message }}</div>
           <div v-if="result.lot" class="text-xs opacity-80">{{ lotMeta(result.lot) }}</div>

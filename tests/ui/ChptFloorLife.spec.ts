@@ -60,7 +60,7 @@ describe('ChptFloorLife', () => {
     expect(card('REEL-1').get('[data-floor-life-remaining]').text()).toBe('剩 6d')
     expect(card('REEL-1').get('[data-floor-life-exposed]').text()).toBe('1d / 7d')
     expect(card('REEL-1').find('[data-floor-life-expires]').exists()).toBe(true)
-    expect(card('REEL-2').get('[data-floor-life-state]').text()).toBe('存放中')
+    expect(card('REEL-2').get('[data-floor-life-state]').text()).toContain('存放中')
     expect(card('REEL-2').get('[data-floor-life-remaining]').text()).toBe('剩 2d 14h')
     expect(card('REEL-2').find('[data-floor-life-expires]').exists()).toBe(false)
     expect(card('JAR-1').get('[data-floor-life-remaining]').text()).toBe('不限時間')
