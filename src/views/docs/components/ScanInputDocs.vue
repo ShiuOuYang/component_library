@@ -655,6 +655,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-dock-queue" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDockQueue 月台排隊</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>收貨 / 出貨月台管理：貨車到廠報到排隊，月台空出時叫號，記錄等候與裝卸時間。進料點收用 ChptAsnReceive，出貨點交用 ChptShipmentCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>報到時選收貨或出貨，可以附單號；同一台車還在廠內時不能重複報到</li>
+          <li>月台用 <code>kinds</code> 限定車種、<code>closed</code> 暫停；「叫下一台」叫排最久、車種相符的車</li>
+          <li>叫號後按到位開始作業，完成後離開；叫號沒來可以退回隊伍（保留原報到時間），排隊中的車可以取消</li>
+          <li>掃描車牌一次完成目前這一步：報到 → 到位 → 離開</li>
+          <li>等候超過 <code>long-wait</code> 分鐘的車標成紅色；上方顯示平均等候與平均作業時間</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDockQueue } from '@/components/library'</code>
+        </p>
+        <DockQueueDemo />
+        <ChptCodeBlock class="mt-6" :code="dockQueueSample" />
+        <ApiTable of="ChptDockQueue" title="Props" :rows="dockQueueProps" />
+        <ApiTable of="ChptDockQueue" title="Events / 方法（ref）" :rows="dockQueueEvents" />
+        <ApiTable of="-" title="DockVisit / 工具函式" :rows="dockQueueHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1010,6 +1034,7 @@ import ContainerLedgerDemo from './_ContainerLedgerDemo.vue'
 import SignInSheetDemo from './_SignInSheetDemo.vue'
 import AsnReceiveDemo from './_AsnReceiveDemo.vue'
 import WasteLogDemo from './_WasteLogDemo.vue'
+import DockQueueDemo from './_DockQueueDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1895,6 +1920,42 @@ const wasteLogHelpers = [
   { name: 'WasteTotal', type: '{ category, weight, count, ratio, over }', def: '—', desc: '一類的統計；沒有上限時 ratio 為 null' },
   { name: 'wasteTotals / wasteGrandTotal / wasteMonth', type: 'function', def: '—', desc: '依月份統計各類；合計；時間所在月份' },
   { name: 'checkWasteEntry / findWasteCategory', type: 'function', def: '—', desc: '登錄前檢查；依代碼找分類' },
+]
+// ---- ChptDockQueue ----
+const dockQueueSample = `<ChptDockQueue
+  v-model="visits"
+  :docks="docks"
+  :long-wait="30"
+  @check-in="(v) => api.checkIn(v)"
+  @call="(v, dock) => display.announce(v.plate, dock.name)"
+  @arrive="(v) => api.update(v)"
+  @release="(v) => api.update(v)"
+  @cancel="(v) => api.update(v)"
+/>`
+const dockQueueProps = [
+  { name: 'v-model', type: 'DockVisit[]', def: '—', desc: '車輛紀錄（必填）' },
+  { name: 'docks', type: 'Dock[]', def: '—', desc: '月台（必填）：{ id, name, kinds?, closed? }' },
+  { name: 'defaultKind', type: "'inbound' | 'outbound'", def: "'inbound'", desc: '報到時預設的車種（掃描報到也用這個）' },
+  { name: 'longWait', type: 'number', def: '30', desc: '等候超過幾分鐘標為過久；0 不標' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const dockQueueEvents = [
+  { name: 'check-in', type: '(visit: DockVisit)', def: '—', desc: '報到' },
+  { name: 'call', type: '(visit: DockVisit, dock: Dock)', def: '—', desc: '叫號到月台' },
+  { name: 'arrive', type: '(visit: DockVisit)', def: '—', desc: '車到位，開始裝卸' },
+  { name: 'release', type: '(visit: DockVisit)', def: '—', desc: '作業完成離開' },
+  { name: 'cancel', type: '(visit: DockVisit)', def: '—', desc: "取消排隊（status 為 'cancelled'），或叫號沒來退回隊伍（status 為 'called'）" },
+  { name: 'reject', type: "('noPlate' | 'duplicate' | 'noTruck' | 'dockBusy', plate)", def: '—', desc: '被擋下' },
+  { name: 'scan() / checkIn() / callNext() / arrive() / release() / requeue() / cancel() / stats', type: 'function / DockStats', def: '—', desc: '用程式操作；等候與作業統計' },
+]
+const dockQueueHelpers = [
+  { name: 'DockVisit', type: "{ id, plate, kind, ref?, carrier?, status, dock?, arrivedAt, calledAt?, dockedAt?, doneAt? }", def: '—', desc: "一台車；status 為 'waiting' | 'called' | 'docked' | 'done' | 'cancelled'" },
+  { name: 'DockStats', type: '{ waiting, atDock, done, avgWait, avgService, longestWait }', def: '—', desc: '分鐘；沒有資料時為 null' },
+  { name: 'waitingQueue / nextForDock / dockSlots / dockStats', type: 'function', def: '—', desc: '等候隊伍；月台下一台；每個月台的車；統計' },
+  { name: 'checkCheckIn / findActiveVisit / dockAccepts / activeVisits / normPlate', type: 'function', def: '—', desc: '報到前檢查；依車牌找廠內的車；月台可停車種；廠內的車；車牌正規化' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

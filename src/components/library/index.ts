@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptDockQueue,
   ChptWasteLog,
   ChptAsnReceive,
   ChptSignInSheet,
@@ -343,6 +344,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { activeVisits, checkCheckIn, dockAccepts, dockSlots, dockStats, findActiveVisit, nextForDock, normPlate, waitingQueue } from './shared/dockQueue'
+export type { Dock, DockKind, DockRejectKind, DockSlot, DockStats, DockVisit, DockVisitStatus } from './shared/dockQueue'
 export { checkWasteEntry, DEFAULT_MANIFEST_PATTERN, findWasteCategory, wasteGrandTotal, wasteMonth, wasteTotals } from './shared/wasteLog'
 export type { WasteCategory, WasteEntry, WasteRejectKind, WasteTotal } from './shared/wasteLog'
 export { asnComplete, asnDiscrepancies, asnLineStatus, checkAsnReceive, findAsnLine, parseAsnLabel } from './shared/asnReceive'
