@@ -2105,7 +2105,7 @@ export const enUS: ChptLocale = {
     allowance: 'Allowance',
     standardTime: 'Standard time',
     perHour: 'Units per hour',
-    outlierHint: (n) => `${n} highlighted ${n === 1 ? 'reading is' : 'readings are'} far from the other cycles; click to exclude if abnormal`,
+    outlierHint: (n) => `${n} highlighted ${n === 1 ? 'reading is' : 'readings are'} well off the other cycles; click to exclude if abnormal`,
     reached: (n) => `${n} cycles completed`,
   },
   badgeLogin: {
