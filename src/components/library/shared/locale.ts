@@ -1780,6 +1780,40 @@ export interface ChptLocale {
     manualPlaceholder: string
     submit: string
   }
+  /** ChptMaterialReturn 退料 */
+  materialReturn: {
+    region: string
+    summary: (count: number, quarantine: number) => string
+    idle: string
+    looking: string
+    lot: (lot: string) => string
+    issued: (qty: string, unit: string) => string
+    qtyLabel: string
+    all: string
+    used: (qty: string, unit: string) => string
+    qtyInvalid: string
+    qtyZero: string
+    qtyOver: (max: string) => string
+    reason: string
+    note: string
+    notePlaceholder: string
+    toStock: string
+    toQuarantine: string
+    confirm: string
+    cancel: string
+    done: (item: string, qty: string, unit: string) => string
+    next: string
+    unknown: (code: string) => string
+    alreadyReturned: (item: string, time: string) => string
+    reasonExcess: string
+    reasonDefective: string
+    reasonWrong: string
+    reasonClosed: string
+    manualPlaceholder: string
+    submit: string
+    listTitle: string
+    listEmpty: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5043,6 +5077,40 @@ export const zhTW: ChptLocale = {
     needCarrier: '請先掃載具',
     manualPlaceholder: '手動輸入載具或序號',
     submit: '確認',
+  },
+  /** ChptMaterialReturn 退料 */
+  materialReturn: {
+    region: '退料',
+    summary: (count, quarantine) => `今天退料 ${count} 筆` + (quarantine ? ` · 隔離 ${quarantine} 筆` : ''),
+    idle: '請掃要退的料捲或包裝標籤',
+    looking: '查詢中…',
+    lot: (lot) => `批號 ${lot}`,
+    issued: (qty, unit) => `發料 ${qty}${unit ? ' ' + unit : ''}`,
+    qtyLabel: '剩餘數量',
+    all: '全數未用',
+    used: (qty, unit) => `用掉 ${qty}${unit ? ' ' + unit : ''}`,
+    qtyInvalid: '請輸入剩餘數量',
+    qtyZero: '剩餘 0 表示已用完，不需要退料',
+    qtyOver: (max) => `不能超過發料數量 ${max}`,
+    reason: '退料原因',
+    note: '備註',
+    notePlaceholder: '請說明不良狀況',
+    toStock: '退回庫存',
+    toQuarantine: '退到隔離區，待品保判定',
+    confirm: '確認退料',
+    cancel: '取消',
+    done: (item, qty, unit) => `${item} 已退料 ${qty}${unit ? ' ' + unit : ''}`,
+    next: '請掃下一捲',
+    unknown: (code) => `查無 ${code}`,
+    alreadyReturned: (item, time) => `${item} 已在 ${time} 退過料`,
+    reasonExcess: '剩料',
+    reasonDefective: '不良',
+    reasonWrong: '錯料',
+    reasonClosed: '工單結案',
+    manualPlaceholder: '手動輸入料捲標籤',
+    submit: '確認',
+    listTitle: '今天的退料',
+    listEmpty: '今天還沒有退料',
   },
   badgeLogin: {
     region: '作業員登入',
