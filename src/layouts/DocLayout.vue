@@ -432,6 +432,7 @@ const navSections = [
           { label: '棧板堆疊', code: 'ChptPalletBuild', id: 'chpt-pallet-build' },
           { label: '耗材領用', code: 'ChptConsumableIssue', id: 'chpt-consumable-issue' },
           { label: '客退品收貨', code: 'ChptRmaReceive', id: 'chpt-rma-receive' },
+          { label: '周轉箱收發', code: 'ChptContainerLedger', id: 'chpt-container-ledger' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
