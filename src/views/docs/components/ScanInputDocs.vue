@@ -491,6 +491,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-pallet-build" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPalletBuild 棧板堆疊</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>出貨前把封好的箱子掃上棧板。產品裝箱用 ChptCartonPack；出貨時對照出貨單點交用 ChptShipmentCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><code>per-layer</code> × <code>layers</code> 決定一板幾箱，畫出每層的堆疊情形；一層放滿送出 <code>layer</code></li>
+          <li>以第一箱為準：<code>same-order</code>、<code>same-dest</code> 擋下別張訂單或別的目的地，<code>mixed-parts</code> 為 false 時不能混料號</li>
+          <li><code>max-weight</code> 含棧板重（<code>tare</code>），接近上限時重量轉為警示色</li>
+          <li>滿板時提示封板；<code>allow-partial</code> 可以未滿封板（尾板）。封板送出 <code>close</code> 後清空，換下一板</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPalletBuild } from '@/components/library'</code>
+        </p>
+        <PalletBuildDemo />
+        <ChptCodeBlock class="mt-6" :code="palletBuildSample" />
+        <ApiTable of="ChptPalletBuild" title="Props" :rows="palletBuildProps" />
+        <ApiTable of="ChptPalletBuild" title="Events / 方法（ref）" :rows="palletBuildEvents" />
+        <ApiTable of="-" title="PalletCarton / 工具函式" :rows="palletBuildHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -839,6 +862,7 @@ import ShipmentCheckDemo from './_ShipmentCheckDemo.vue'
 import RouteInterlockDemo from './_RouteInterlockDemo.vue'
 import KitCheckDemo from './_KitCheckDemo.vue'
 import LotMergeDemo from './_LotMergeDemo.vue'
+import PalletBuildDemo from './_PalletBuildDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1467,6 +1491,47 @@ const lotMergeHelpers = [
   { name: 'MergeLot', type: '{ lot, part, qty, date?, expiry?, held? }', def: '—', desc: '一批（日期為 YYYY-MM-DD）' },
   { name: 'MergedLot', type: '{ lot, part, qty, date?, expiry?, sources: { lot, qty }[] }', def: '—', desc: '合併結果' },
   { name: 'checkMergeLot / mergeLots / dateSpanDays / totalQty', type: 'function', def: '—', desc: '加入前檢查；合併；日期差距；總量' },
+]
+// ---- ChptPalletBuild ----
+const palletBuildSample = `<ChptPalletBuild
+  v-model="cartons"
+  :lookup="(code) => api.getCarton(code)"
+  :per-layer="8"
+  :layers="5"
+  :max-weight="1000"
+  :tare="25"
+  :pallet-id="palletId"
+  @close="({ cartons }) => api.closePallet(palletId, cartons)"
+/>`
+const palletBuildProps = [
+  { name: 'v-model', type: 'PalletCarton[]', def: '—', desc: '目前板上的箱子（必填，依放上去的順序）' },
+  { name: 'lookup', type: '(code) => PalletCarton | null | Promise<PalletCarton | null>', def: '—', desc: '查箱子資料（必填）；找不到回傳 null' },
+  { name: 'perLayer', type: 'number', def: '—', desc: '每層幾箱（必填）' },
+  { name: 'layers', type: 'number', def: '—', desc: '疊幾層（必填）' },
+  { name: 'sameOrder', type: 'boolean', def: 'true', desc: '同一板要同訂單' },
+  { name: 'sameDest', type: 'boolean', def: 'true', desc: '同一板要同目的地' },
+  { name: 'mixedParts', type: 'boolean', def: 'true', desc: '可以混料號' },
+  { name: 'maxWeight', type: 'number | null', def: 'null', desc: '總重上限（kg，含棧板重）' },
+  { name: 'tare', type: 'number', def: '0', desc: '棧板本身重量（kg）' },
+  { name: 'allowPartial', type: 'boolean', def: 'true', desc: '未滿板也可以封板' },
+  { name: 'palletId', type: 'string', def: "''", desc: '棧板號' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const palletBuildEvents = [
+  { name: 'add / remove', type: '(carton: PalletCarton)', def: '—', desc: '放上、拿下一箱' },
+  { name: 'layer', type: '(layer: number)', def: '—', desc: '一層放滿' },
+  { name: 'reject', type: "('notFound' | 'duplicate' | 'full' | 'order' | 'dest' | 'part' | 'weight', code)", def: '—', desc: '被擋下' },
+  { name: 'close', type: '({ palletId, cartons, summary })', def: '—', desc: '封板' },
+  { name: 'scan() / remove() / close() / summary', type: 'scan(code): Promise / remove(carton) / close() / PalletSummary', def: '—', desc: '用程式掃描、拿下、封板；目前統計' },
+]
+const palletBuildHelpers = [
+  { name: 'PalletCarton', type: '{ carton, order?, dest?, part?, qty?, weight? }', def: '—', desc: '一箱' },
+  { name: 'PalletSummary', type: '{ count, capacity, layer, inLayer, full, weight, qty, parts }', def: '—', desc: '統計' },
+  { name: 'checkPalletCarton / palletSummary / palletLayers / palletWeight / palletCapacity', type: 'function', def: '—', desc: '放上前檢查；統計；分層；總重；容量' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

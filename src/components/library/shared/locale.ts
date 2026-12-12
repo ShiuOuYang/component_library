@@ -2060,6 +2060,37 @@ export interface ChptLocale {
     disposed: (lot: string, loc: string) => string
     disposedAll: (n: number) => string
   }
+  /** ChptPalletBuild 棧板堆疊 */
+  palletBuild: {
+    title: string
+    count: (n: number, cap: number) => string
+    layer: (layer: number, layers: number, inLayer: number, per: number) => string
+    weight: (kg: string) => string
+    qty: (qty: string) => string
+    stackLabel: (n: number, cap: number) => string
+    looking: string
+    scan: string
+    fullPrompt: string
+    manual: string
+    submit: string
+    close: string
+    closePartial: (n: number) => string
+    undo: string
+    cartons: string
+    removeLabel: (carton: string) => string
+    notFound: (code: string) => string
+    duplicate: (carton: string) => string
+    full: string
+    wrongOrder: (carton: string, order: string, expected: string) => string
+    wrongDest: (carton: string, dest: string, expected: string) => string
+    wrongPart: (carton: string, part: string, expected: string) => string
+    overWeight: (carton: string, left: string) => string
+    added: (carton: string, n: number, cap: number) => string
+    layerDone: (layer: number) => string
+    nowFull: (n: number) => string
+    removed: (carton: string) => string
+    closed: (id: string, n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5603,6 +5634,37 @@ export const zhTW: ChptLocale = {
     notDue: (lot, until) => `${lot} 要保存到 ${until}，還不能銷毀`,
     disposed: (lot, loc) => `已銷毀 ${lot}（${loc}）`,
     disposedAll: (n) => `已銷毀 ${n} 份留樣`,
+  },
+  /** ChptPalletBuild 棧板堆疊 */
+  palletBuild: {
+    title: '棧板堆疊',
+    count: (n, cap) => `${n} / ${cap} 箱`,
+    layer: (layer, layers, inLayer, per) => `第 ${layer} / ${layers} 層（本層 ${inLayer} / ${per}）`,
+    weight: (kg) => `${kg} kg`,
+    qty: (qty) => `共 ${qty} pcs`,
+    stackLabel: (n, cap) => `棧板已放 ${n} 箱，可放 ${cap} 箱`,
+    looking: '查詢箱號中…',
+    scan: '請掃描箱號',
+    fullPrompt: '已滿板，請封板',
+    manual: '手動輸入箱號',
+    submit: '確認',
+    close: '封板',
+    closePartial: (n) => `未滿封板（${n} 箱）`,
+    undo: '拿下最後一箱',
+    cartons: '板上箱子',
+    removeLabel: (carton) => `拿下 ${carton}`,
+    notFound: (code) => `查無箱號 ${code}`,
+    duplicate: (carton) => `${carton} 已經在板上`,
+    full: '已滿板，不能再放',
+    wrongOrder: (carton, order, expected) => `${carton} 是訂單 ${order}，這板是 ${expected}`,
+    wrongDest: (carton, dest, expected) => `${carton} 要送 ${dest}，這板送 ${expected}`,
+    wrongPart: (carton, part, expected) => `${carton} 是 ${part}，這板只放 ${expected}`,
+    overWeight: (carton, left) => `放上 ${carton} 會超重（還可放 ${left} kg）`,
+    added: (carton, n, cap) => `已放上 ${carton}（${n} / ${cap}）`,
+    layerDone: (layer) => `第 ${layer} 層放滿，開始下一層`,
+    nowFull: (n) => `已滿板（${n} 箱），請封板`,
+    removed: (carton) => `已拿下 ${carton}`,
+    closed: (id, n) => `已封板 ${id}（${n} 箱）`,
   },
   badgeLogin: {
     region: '作業員登入',
