@@ -2142,6 +2142,33 @@ export interface ChptLocale {
     duplicate: (code: string) => string
     over: (code: string) => string
   }
+  /** ChptTimeStudy 工時量測 */
+  timeStudy: {
+    title: string
+    cycles: (n: number, target: number) => string
+    needed: (n: number) => string
+    current: (cycle: number, element: string) => string
+    done: string
+    ready: string
+    start: string
+    resume: string
+    next: string
+    nextCycle: string
+    stop: string
+    hotkeyHint: string
+    tableCaption: string
+    element: string
+    mean: string
+    rating: string
+    normal: string
+    cellLabel: (element: string, cycle: number, sec: string, excluded: boolean) => string
+    normalTime: string
+    allowance: string
+    standardTime: string
+    perHour: string
+    outlierHint: (n: number) => string
+    reached: (n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5767,6 +5794,33 @@ export const zhTW: ChptLocale = {
     receivedOne: (code, n, total) => `已收 ${code}（${n} / ${total}）`,
     duplicate: (code) => `${code} 已經收過`,
     over: (code) => `${code} 已收滿 RMA 單上的數量`,
+  },
+  /** ChptTimeStudy 工時量測 */
+  timeStudy: {
+    title: '工時量測',
+    cycles: (n, target) => `已量 ${n} / ${target} 循環`,
+    needed: (n) => `建議至少 ${n} 循環（±5%、95%）`,
+    current: (cycle, element) => `第 ${cycle} 循環：${element}`,
+    done: '已達目標循環數',
+    ready: '按開始後計時第一個要素',
+    start: '開始',
+    resume: '開始下一循環',
+    next: '下一要素',
+    nextCycle: '完成這一循環',
+    stop: '停止',
+    hotkeyHint: '空白鍵：開始／下一要素',
+    tableCaption: '各要素每個循環的時間（秒），點一格可剔除',
+    element: '要素',
+    mean: '平均',
+    rating: '評比',
+    normal: '正常',
+    cellLabel: (element, cycle, sec, excluded) => `${element} 第 ${cycle} 循環 ${sec} 秒${excluded ? '，已剔除' : ''}`,
+    normalTime: '正常時間',
+    allowance: '寬放',
+    standardTime: '標準工時',
+    perHour: '每小時產能',
+    outlierHint: (n) => `黃色的 ${n} 筆明顯偏離其他循環，確認是異常後點一下剔除`,
+    reached: (n) => `已完成 ${n} 個循環`,
   },
   badgeLogin: {
     region: '作業員登入',

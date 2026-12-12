@@ -229,6 +229,29 @@
     </section>
 
     <!-- ============ ChptShiftClock / useShift ============ -->
+    <section id="chpt-time-study" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTimeStudy 要素工時量測</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>IE 制定標準工時：把作業拆成要素，連續量測多個循環。只要量整段時間、分圈記錄用 ChptStopwatch。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>按「下一要素」（或空白鍵）記錄目前要素並換下一個；最後一個要素結束自動進入下一循環，計時不中斷</li>
+          <li>明顯偏離其他循環的時間（跟其餘各筆比超過 2 個標準差且差 10% 以上）以黃色提示，點一下剔除（不列入平均），再點一次恢復</li>
+          <li>正常時間 = Σ 要素平均 × 評比；標準工時 = 正常時間 × (1 + 寬放%)，並換算每小時產能</li>
+          <li>依變異算出建議循環數（誤差 ±5%、信賴水準 95%），不足時以警示色顯示</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTimeStudy } from '@/components/library'</code>
+        </p>
+        <TimeStudyDemo />
+        <ChptCodeBlock class="mt-6" :code="timeStudySample" />
+        <ApiTable of="ChptTimeStudy" title="Props" :rows="timeStudyProps" />
+        <ApiTable of="ChptTimeStudy" title="Events / 方法（ref）" :rows="timeStudyEvents" />
+        <ApiTable of="-" title="StudyReading / 工具函式" :rows="timeStudyHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="chpt-shift-clock" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftClock / useShift 班別時鐘</h2>
@@ -838,6 +861,7 @@ import { ChptPrintArea, ChptSwitch } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import ClipboardDemo from './_ClipboardDemo.vue'
 import StopwatchDemo from './_StopwatchDemo.vue'
+import TimeStudyDemo from './_TimeStudyDemo.vue'
 import ShiftClockDemo from './_ShiftClockDemo.vue'
 import TaktTimerDemo from './_TaktTimerDemo.vue'
 import ProcessTimersDemo from './_ProcessTimersDemo.vue'
@@ -1662,6 +1686,37 @@ const sampleRetainHelpers = [
   { name: 'retainStatus', type: "(sample, today, dueSoonDays?) => 'kept' | 'dueSoon' | 'due' | 'disposed'", def: '—', desc: '留樣狀態' },
   { name: 'findRetained / dueForDisposal / summarizeRetain / checkRetain', type: 'function', def: '—', desc: '依批號找；待銷毀清單；統計；登記前檢查' },
   { name: 'addDays / daysLeft / toDateString', type: 'function', def: '—', desc: '日期工具' },
+]
+// ---- ChptTimeStudy ----
+const timeStudySample = `<ChptTimeStudy
+  v-model="readings"
+  :elements="[
+    { id: 'pick', name: '取上蓋' },
+    { id: 'screw', name: '鎖螺絲', rating: 95 },
+  ]"
+  :allowance="12"
+  :target-cycles="10"
+  @complete="(result) => api.saveStandardTime(stationId, result.standard)"
+/>`
+const timeStudyProps = [
+  { name: 'v-model', type: 'StudyReading[]', def: '—', desc: '量測紀錄（必填）' },
+  { name: 'elements', type: 'StudyElement[]', def: '—', desc: '作業要素（必填，依順序；rating 為評比 %）' },
+  { name: 'allowance', type: 'number', def: '10', desc: '寬放（%）' },
+  { name: 'targetCycles', type: 'number', def: '10', desc: '目標循環數' },
+  { name: 'hotkey', type: 'boolean', def: 'true', desc: '空白鍵開始／下一要素（焦點不在輸入框或按鈕時）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const timeStudyEvents = [
+  { name: 'reading', type: '(reading: StudyReading)', def: '—', desc: '記錄一個要素的時間' },
+  { name: 'exclude', type: '(reading: StudyReading)', def: '—', desc: '剔除或恢復一筆' },
+  { name: 'complete', type: '(result: StudyResult)', def: '—', desc: '達到目標循環數' },
+  { name: 'start() / next() / stop() / reset() / toggleExclude() / result', type: 'start() / next() / stop() / reset() / toggleExclude(cycle, element) / StudyResult', def: '—', desc: '用程式開始、下一要素、停止、清除、剔除；目前結果' },
+]
+const timeStudyHelpers = [
+  { name: 'StudyReading', type: '{ cycle, element, ms, excluded? }', def: '—', desc: '一筆量測' },
+  { name: 'StudyResult', type: '{ elements, normal, standard, cycles }', def: '—', desc: '結果（毫秒）' },
+  { name: 'standardTime / elementStats / suggestOutliers / cyclesNeeded / completedCycles / timeStudyStats', type: 'function', def: '—', desc: '標準工時；要素統計；建議剔除；建議循環數；完成循環數；基本統計' },
 ]
 // ---- ChptTaktTimer ----
 const timersSample = `<ChptProcessTimers
