@@ -886,6 +886,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-five-s-audit" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFiveSAudit 5S 稽核</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>定期到各區域做 5S 稽核，逐項打分、記錄缺失並追蹤進步。是非題式的班前點檢用 ChptForkliftCheck 或 ChptEsdCheck，巡邏打點用 ChptPatrolRoute。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>稽核項目（<code>items</code>）依整理、整頓、清掃、清潔、素養分組，每項打 0 到 <code>maxScore</code> 分</li>
+          <li>分數小於等於 <code>noteBelow</code> 的項目要寫缺失說明才能送出</li>
+          <li>即時算出各類與總分百分比，依 <code>grades</code> 門檻給等級，並和同區域上次稽核比較</li>
+          <li>稽核單號為 5S-年月日-流水號；下方列出最近 <code>recentCount</code> 筆稽核與缺失數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFiveSAudit } from '@/components/library'</code>
+        </p>
+        <FiveSAuditDemo />
+        <ChptCodeBlock class="mt-6" :code="fiveSAuditSample" />
+        <ApiTable of="ChptFiveSAudit" title="Props" :rows="fiveSAuditProps" />
+        <ApiTable of="ChptFiveSAudit" title="Events / 方法（ref）" :rows="fiveSAuditEvents" />
+        <ApiTable of="-" title="FiveSItem / 工具函式" :rows="fiveSAuditHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1251,6 +1274,7 @@ import NearMissDemo from './_NearMissDemo.vue'
 import DimWeightDemo from './_DimWeightDemo.vue'
 import ScrapLogDemo from './_ScrapLogDemo.vue'
 import WorkPermitDemo from './_WorkPermitDemo.vue'
+import FiveSAuditDemo from './_FiveSAuditDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2494,6 +2518,43 @@ const workPermitHelpers = [
   { name: 'checkPermitIssue / gasFailures / gasInRange / gasRangeText', type: 'function', def: '—', desc: '開立前檢查；不合格的氣體；是否在範圍內；範圍文字' },
   { name: 'permitState / permitMinutesLeft / permitCounts', type: 'function', def: '—', desc: '狀態（active、expiring、expired、closed）；剩餘分鐘（逾時為負）；各狀態張數' },
   { name: 'permitExpiresAt / nextPermitId', type: 'function', def: '—', desc: '到期時間；下一個許可單號' },
+]
+// ---- ChptFiveSAudit ----
+const fiveSAuditSample = `<ChptFiveSAudit
+  v-model="audits"
+  v-model:area="area"
+  :items="[
+    { id: 'unneeded', category: 'sort', label: '現場沒有不要物' },
+    { id: 'location', category: 'setInOrder', label: '物品有定位線與名稱' },
+    { id: 'floor', category: 'shine', label: '地面無油污' },
+  ]"
+  :areas="plant.areas"
+  :auditor="user.name"
+  @submit="(a) => api.postAudit(a)"
+/>`
+const fiveSAuditProps = [
+  { name: 'v-model', type: 'FiveSAuditRecord[]', def: '—', desc: '稽核紀錄（必填）' },
+  { name: 'items', type: 'FiveSItem[]', def: '—', desc: "稽核項目（必填）：{ id, category, label, hint? }；category 為 'sort' | 'setInOrder' | 'shine' | 'standardize' | 'sustain'" },
+  { name: 'areas', type: 'string[]', def: '—', desc: '區域選項（必填）' },
+  { name: 'v-model:area', type: 'string', def: "''", desc: '目前區域' },
+  { name: 'maxScore', type: 'number', def: '4', desc: '每項滿分' },
+  { name: 'noteBelow', type: 'number', def: '1', desc: '分數小於等於這個值要寫缺失說明；-1 表示都不用' },
+  { name: 'grades', type: 'FiveSGrade[]', def: 'A 90 / B 80 / C 70 / D', desc: '等級門檻：{ min, grade }，min 為百分比' },
+  { name: 'auditor', type: 'string', def: "''", desc: '稽核人，記在每筆紀錄上' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆稽核' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示分數與紀錄）' },
+]
+const fiveSAuditEvents = [
+  { name: 'submit', type: '(audit: FiveSAuditRecord)', def: '—', desc: '送出一筆稽核' },
+  { name: 'reject', type: "('noArea' | 'incomplete' | 'noteRequired')", def: '—', desc: '被擋下' },
+  { name: 'setScore() / setNote() / submit() / reset() / total', type: 'function / FiveSScoreSum', def: '—', desc: 'setScore(id, score) 打分；setNote(id, note) 寫缺失說明；total 目前總分' },
+]
+const fiveSAuditHelpers = [
+  { name: 'FiveSAuditRecord', type: '{ id, area, at, auditor?, scores, notes, score, max, pct, grade }', def: '—', desc: '一筆稽核紀錄' },
+  { name: 'fiveSCategoryScores / fiveSTotal / fiveSGrade', type: 'function', def: '—', desc: '各類小計；總分；依百分比取等級' },
+  { name: 'checkFiveSAudit / fiveSMissingNotes', type: 'function', def: '—', desc: '送出前檢查；需要缺失說明的項目' },
+  { name: 'lastFiveSAudit / nextFiveSId', type: 'function', def: '—', desc: '同區域上次稽核；下一個稽核單號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
