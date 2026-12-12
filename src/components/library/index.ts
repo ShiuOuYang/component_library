@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptScrapLog,
   ChptDimWeight,
   ChptNearMiss,
   ChptForkliftCheck,
@@ -351,6 +352,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkScrapEntry, findScrapPart, formatScrapMoney, needsScrapApproval, nextScrapId, scrapCost, scrapTotals } from './shared/scrapLog'
+export type { ScrapDraft, ScrapEntry, ScrapPart, ScrapReason, ScrapReasonTotal, ScrapRejectKind, ScrapTotals } from './shared/scrapLog'
 export { checkDimEntry, dimGirth, dimSummary, dimWeight, roundUpTo, sortDims, volumetricWeight } from './shared/dimWeight'
 export type { DimCarrier, DimFlag, DimPackage, DimRejectKind, DimResult, DimSize, DimSummary } from './shared/dimWeight'
 export { checkNearMiss, checkNearMissStatus, DEFAULT_NEAR_MISS_DUE_DAYS, nearMissDaysLeft, nearMissDueAt, nearMissOverdue, nearMissSummary, nextNearMissId } from './shared/nearMiss'

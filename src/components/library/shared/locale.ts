@@ -2564,6 +2564,36 @@ export interface ChptLocale {
     recordedOversize: (id: string, flags: string) => string
     undone: (id: string) => string
   }
+  /** ChptScrapLog 報廢登錄 */
+  scrapLog: {
+    title: string
+    summary: (count: number, cost: string) => string
+    scan: string
+    enter: (name: string, id: string) => string
+    qty: string
+    station: string
+    unitCost: (cost: string) => string
+    reason: string
+    remark: string
+    cost: (cost: string) => string
+    needApprovalHint: (threshold: string) => string
+    approver: string
+    submit: string
+    cancel: string
+    manual: string
+    start: string
+    pareto: string
+    list: string
+    approvedBy: (who: string) => string
+    undo: string
+    unknownPart: (code: string) => string
+    noQty: string
+    noReason: string
+    needApproval: (threshold: string) => string
+    notApprover: (who: string) => string
+    recorded: (id: string, cost: string) => string
+    undone: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6610,6 +6640,36 @@ export const zhTW: ChptLocale = {
     noWeight: '請輸入重量',
     recorded: (id, kg) => `${id} 已記錄，計費重 ${kg} kg`,
     recordedOversize: (id, flags) => `${id} 已記錄，超規：${flags}`,
+    undone: (id) => `已撤銷 ${id}`,
+  },
+  /** ChptScrapLog 報廢登錄 */
+  scrapLog: {
+    title: '報廢登錄',
+    summary: (count, cost) => `${count} 筆 · ${cost}`,
+    scan: '請掃描要報廢的料號',
+    enter: (name, id) => `${name}（${id}）：填數量與原因`,
+    qty: '數量',
+    station: '站別',
+    unitCost: (cost) => `單位成本 ${cost}`,
+    reason: '報廢原因',
+    remark: '備註（選填）',
+    cost: (cost) => `報廢金額 ${cost}`,
+    needApprovalHint: (threshold) => `達 ${threshold} 需主管核准`,
+    approver: '主管工號',
+    submit: '登錄報廢',
+    cancel: '取消',
+    manual: '輸入料號',
+    start: '開始',
+    pareto: '報廢原因（依金額）',
+    list: '最近的報廢',
+    approvedBy: (who) => `核准：${who}`,
+    undo: '撤銷上一筆',
+    unknownPart: (code) => `${code} 不是已知料號`,
+    noQty: '請輸入數量',
+    noReason: '請選擇報廢原因',
+    needApproval: (threshold) => `金額達 ${threshold}，請輸入主管工號`,
+    notApprover: (who) => `${who} 沒有核准權限`,
+    recorded: (id, cost) => `已登錄 ${id}，金額 ${cost}`,
     undone: (id) => `已撤銷 ${id}`,
   },
   badgeLogin: {
