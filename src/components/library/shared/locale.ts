@@ -2667,6 +2667,35 @@ export interface ChptLocale {
     noteRequired: (n: number) => string
     submitted: (area: string, grade: string, pct: number) => string
   }
+  /** ChptHeatStress 熱危害作息 */
+  heatStress: {
+    title: string
+    stopCount: (n: number) => string
+    form: string
+    area: string
+    pick: string
+    workload: string
+    workloads: Record<'light' | 'moderate' | 'heavy', string>
+    sun: string
+    dry: string
+    wet: string
+    globe: string
+    enter: string
+    record: string
+    ok: string
+    regime: (work: number, rest: number) => string
+    stop: string
+    table: string
+    regimeCol: string
+    continuous: string
+    workRest: (work: number, rest: number) => string
+    latest: string
+    noArea: string
+    noValue: string
+    wetAboveDry: string
+    recorded: (area: string, wbgt: number, regime: string) => string
+    stopNow: (area: string, wbgt: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6817,6 +6846,35 @@ export const zhTW: ChptLocale = {
     incomplete: (n) => `還有 ${n} 項沒評分`,
     noteRequired: (n) => `有 ${n} 項分數偏低，請寫缺失說明`,
     submitted: (area, grade, pct) => `已送出 ${area} 稽核：${grade}（${pct}%）`,
+  },
+  /** ChptHeatStress 熱危害作息 */
+  heatStress: {
+    title: '熱危害作息',
+    stopCount: (n) => `${n} 區要停止作業`,
+    form: 'WBGT 量測',
+    area: '區域',
+    pick: '請選擇',
+    workload: '工作負荷',
+    workloads: { light: '輕', moderate: '中', heavy: '重' },
+    sun: '戶外日曬',
+    dry: '乾球溫度',
+    wet: '自然濕球溫度',
+    globe: '黑球溫度',
+    enter: '輸入三個溫度後算出 WBGT',
+    record: '記錄',
+    ok: '可連續作業',
+    regime: (work, rest) => `每小時作業 ${work} 分、休息 ${rest} 分`,
+    stop: '停止作業',
+    table: 'WBGT 作息標準（°C）',
+    regimeCol: '每小時作息',
+    continuous: '連續作業',
+    workRest: (work, rest) => `作業 ${work} 分 / 休息 ${rest} 分`,
+    latest: '各區域最新量測',
+    noArea: '請選擇區域',
+    noValue: '請輸入乾球、濕球、黑球溫度',
+    wetAboveDry: '濕球溫度不會高於乾球溫度，請重新量測',
+    recorded: (area, wbgt, regime) => `${area} WBGT ${wbgt}：${regime}`,
+    stopNow: (area, wbgt) => `${area} WBGT ${wbgt} 超過標準，請立即停止作業`,
   },
   badgeLogin: {
     region: '作業員登入',

@@ -909,6 +909,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-heat-stress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHeatStress 熱危害作息</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>高溫作業場所量測 WBGT，依工作負荷決定每小時作業與休息時間，超標時停止作業。一般溫溼度監控用 ChptEnvMonitor。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>輸入乾球、自然濕球、黑球溫度即時算出 WBGT；戶外日曬用 0.7 濕球 + 0.2 黑球 + 0.1 乾球，室內用 0.7 濕球 + 0.3 黑球</li>
+          <li>依工作負荷（輕、中、重）與 <code>limits</code> 門檻表查出連續作業、75%、50%、25% 作息，超過最嚴的上限要停止作業（送出 <code>stop</code>）</li>
+          <li>預設門檻為高溫作業勞工作息時間標準的 WBGT 值；下方表格標出目前所在的列</li>
+          <li>記錄後列出各區域最新一筆量測，濕球高於乾球時視為量測錯誤</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHeatStress } from '@/components/library'</code>
+        </p>
+        <HeatStressDemo />
+        <ChptCodeBlock class="mt-6" :code="heatStressSample" />
+        <ApiTable of="ChptHeatStress" title="Props" :rows="heatStressProps" />
+        <ApiTable of="ChptHeatStress" title="Events / 方法（ref）" :rows="heatStressEvents" />
+        <ApiTable of="-" title="HeatReading / 工具函式" :rows="heatStressHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1275,6 +1298,7 @@ import DimWeightDemo from './_DimWeightDemo.vue'
 import ScrapLogDemo from './_ScrapLogDemo.vue'
 import WorkPermitDemo from './_WorkPermitDemo.vue'
 import FiveSAuditDemo from './_FiveSAuditDemo.vue'
+import HeatStressDemo from './_HeatStressDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2555,6 +2579,35 @@ const fiveSAuditHelpers = [
   { name: 'fiveSCategoryScores / fiveSTotal / fiveSGrade', type: 'function', def: '—', desc: '各類小計；總分；依百分比取等級' },
   { name: 'checkFiveSAudit / fiveSMissingNotes', type: 'function', def: '—', desc: '送出前檢查；需要缺失說明的項目' },
   { name: 'lastFiveSAudit / nextFiveSId', type: 'function', def: '—', desc: '同區域上次稽核；下一個稽核單號' },
+]
+// ---- ChptHeatStress ----
+const heatStressSample = `<ChptHeatStress
+  v-model="readings"
+  :areas="plant.hotAreas"
+  workload="moderate"
+  :operator="user.name"
+  @stop="(r) => notifySupervisor(r)"
+/>`
+const heatStressProps = [
+  { name: 'v-model', type: 'HeatReading[]', def: '—', desc: '量測紀錄（必填）' },
+  { name: 'areas', type: 'string[]', def: '—', desc: '區域選項（必填）' },
+  { name: 'workload', type: "'light' | 'moderate' | 'heavy'", def: "'moderate'", desc: '預設工作負荷' },
+  { name: 'limits', type: 'HeatLimitRow[]', def: 'DEFAULT_HEAT_LIMITS', desc: '作息門檻表：{ work, limits: { light, moderate, heavy } }，work 為每小時作業比例（%）' },
+  { name: 'operator', type: 'string', def: "''", desc: '量測人，記在每筆紀錄上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示門檻表與紀錄）' },
+]
+const heatStressEvents = [
+  { name: 'record', type: '(reading: HeatReading)', def: '—', desc: '記錄一筆量測' },
+  { name: 'stop', type: '(reading: HeatReading)', def: '—', desc: '量測結果要停止作業' },
+  { name: 'reject', type: "('noArea' | 'noValue' | 'wetAboveDry')", def: '—', desc: '被擋下' },
+  { name: 'record() / wbgt / regime', type: 'function / number / HeatRegime', def: '—', desc: 'record({ area?, workload?, sun?, dry?, wet?, globe? }) 可由程式帶入讀值；wbgt、regime 為目前輸入的結果' },
+]
+const heatStressHelpers = [
+  { name: 'HeatReading', type: '{ id, at, area, workload, dry, wet, globe, sun, wbgt, level, workMinutes, by? }', def: '—', desc: "一筆量測；level 為 'ok' | 'regime' | 'stop'" },
+  { name: 'wbgt / heatRegime', type: 'function', def: '—', desc: 'WBGT 計算（缺值回傳 null）；依 WBGT 與工作負荷查作息' },
+  { name: 'checkHeatReading / latestHeatByArea / nextHeatId', type: 'function', def: '—', desc: '記錄前檢查；各區域最新一筆；下一個量測編號' },
+  { name: 'DEFAULT_HEAT_LIMITS / HEAT_WORKLOADS', type: 'const', def: '—', desc: '預設門檻表；工作負荷清單' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
