@@ -771,6 +771,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-forklift-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptForkliftCheck 堆高機點檢</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>堆高機、拖板車等廠內車輛的班前點檢：掃車號、抄小時表、逐項點檢，關鍵項目不合格就停用。一般設備的上鎖掛牌用 ChptLockout。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每個 <code>items</code> 項目都要選合格或不合格，可一鍵全部合格；有不合格要寫說明</li>
+          <li><code>critical</code> 項目不合格就停用（<code>v-model:fleet</code> 的 <code>lockedOut</code>），送出 <code>lockout</code>；停用中的車掃描時會擋下，維修後按放行</li>
+          <li>一般項目不合格仍可使用，清單標示待修；小時表不能比上次小，到 <code>serviceAt</code> 送出 <code>service-due</code></li>
+          <li>清單顯示每台車今天的點檢結果、時間與點檢人</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptForkliftCheck } from '@/components/library'</code>
+        </p>
+        <ForkliftCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="forkliftCheckSample" />
+        <ApiTable of="ChptForkliftCheck" title="Props" :rows="forkliftCheckProps" />
+        <ApiTable of="ChptForkliftCheck" title="Events / 方法（ref）" :rows="forkliftCheckEvents" />
+        <ApiTable of="-" title="ForkliftInspection / 工具函式" :rows="forkliftCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1131,6 +1154,7 @@ import VisitorLogDemo from './_VisitorLogDemo.vue'
 import MoldLifeDemo from './_MoldLifeDemo.vue'
 import PatrolRouteDemo from './_PatrolRouteDemo.vue'
 import MeterReadingDemo from './_MeterReadingDemo.vue'
+import ForkliftCheckDemo from './_ForkliftCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2186,6 +2210,41 @@ const meterReadingHelpers = [
   { name: 'meterUsage', type: '(meter, value) => { kind, usage, rolled }', def: '—', desc: "算用量；kind 為 'ok' | 'first' | 'rolled' | 'high' | 'backward'" },
   { name: 'meterProgress / meterUsageTotals', type: 'function', def: '—', desc: '進度 { done, total, high, pending, complete }；各單位用量合計' },
   { name: 'checkMeterReading / findMeter / findMeterReading', type: 'function', def: '—', desc: '抄表前檢查；依代碼找錶；這一輪某個錶的讀數' },
+]
+// ---- ChptForkliftCheck ----
+const forkliftCheckSample = `<ChptForkliftCheck
+  v-model="todayLog"
+  v-model:fleet="forklifts"
+  :items="checkItems"
+  :operator="driver.id"
+  @inspect="(x) => api.saveInspection(x)"
+  @lockout="(f, x) => api.openRepairTicket(f.id, x)"
+  @service-due="(f) => api.schedulePm(f.id)"
+/>`
+const forkliftCheckProps = [
+  { name: 'v-model', type: 'ForkliftInspection[]', def: '—', desc: '點檢紀錄（必填）；清單依今天最後一次點檢顯示狀態' },
+  { name: 'v-model:fleet', type: 'Forklift[]', def: '—', desc: '堆高機清單（必填）：{ id, name, model?, hours?, serviceAt?, lockedOut?, lockReason? }；點檢後更新小時表與停用狀態' },
+  { name: 'items', type: 'ForkliftCheckItem[]', def: '—', desc: '點檢項目（必填）：{ id, label, critical?, hint? }' },
+  { name: 'operator', type: 'string', def: "''", desc: '點檢人，記在每一筆上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入車號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const forkliftCheckEvents = [
+  { name: 'inspect', type: '(inspection: ForkliftInspection)', def: '—', desc: '送出一次點檢' },
+  { name: 'lockout', type: '(forklift, inspection)', def: '—', desc: '關鍵項目不合格，這台車停用' },
+  { name: 'release', type: '(forklift: Forklift)', def: '—', desc: '維修後放行' },
+  { name: 'service-due', type: '(forklift, hours)', def: '—', desc: '小時表到了 serviceAt' },
+  { name: 'reject', type: "('unknown' | 'lockedOut' | 'noHours' | 'hoursBackward' | 'incomplete' | 'needRemark', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / answer(id, ok|ng) / allOk() / submit(hours?, note?) / cancel() / release(id)', type: 'function', def: '—', desc: '用程式掃車號、回答項目、全部合格、送出、取消、放行' },
+]
+const forkliftCheckHelpers = [
+  { name: 'ForkliftInspection', type: '{ forklift, at, hours, answers, failed, critical, pass, remark?, by? }', def: '—', desc: '一次點檢' },
+  { name: 'forkliftVerdict', type: '(items, answers) => { answered, total, failed, critical, complete, pass }', def: '—', desc: '點檢結果' },
+  { name: 'checkForkliftStart / checkForkliftSubmit', type: 'function', def: '—', desc: '開始前、送出前的檢查' },
+  { name: 'forkliftServiceDue / lastForkliftInspection / findForklift', type: 'function', def: '—', desc: '是否到保養點；今天最後一次點檢；依車號找車' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

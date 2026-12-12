@@ -2444,6 +2444,47 @@ export interface ChptLocale {
     recordedHigh: (name: string, usage: string) => string
     undone: (name: string) => string
   }
+  /** ChptForkliftCheck 堆高機點檢 */
+  forkliftCheck: {
+    title: string
+    progress: (done: number, total: number) => string
+    lockedCount: (n: number) => string
+    scan: string
+    checkPrompt: (name: string, done: number, total: number) => string
+    hours: string
+    lastHours: (h: number) => string
+    noHours: string
+    serviceDue: (at: number) => string
+    items: string
+    critical: string
+    ok: string
+    ng: string
+    remark: string
+    submit: string
+    submitLock: string
+    allOk: string
+    cancel: string
+    manual: string
+    start: string
+    fleet: string
+    release: string
+    locked: string
+    checking: string
+    unchecked: string
+    passed: string
+    defects: (n: number) => string
+    lockReason: (items: string) => string
+    unknown: (code: string) => string
+    lockedOut: (name: string, reason: string) => string
+    hoursBackward: (last: number) => string
+    incomplete: (left: number) => string
+    needRemark: string
+    lockedNow: (name: string, items: string) => string
+    passWithDefects: (name: string, n: number) => string
+    pass: (name: string) => string
+    passServiceDue: (name: string) => string
+    released: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6371,6 +6412,47 @@ export const zhTW: ChptLocale = {
     recorded: (name, usage) => `${name} 已記錄，用量 ${usage}`,
     recordedHigh: (name, usage) => `${name} 用量偏高（${usage}），已記錄原因`,
     undone: (name) => `已撤銷 ${name}`,
+  },
+  /** ChptForkliftCheck 堆高機點檢 */
+  forkliftCheck: {
+    title: '堆高機點檢',
+    progress: (done, total) => `今日已點檢 ${done} / ${total} 台`,
+    lockedCount: (n) => `停用 ${n} 台`,
+    scan: '請掃描車號開始班前點檢',
+    checkPrompt: (name, done, total) => `${name}：點檢 ${done} / ${total} 項`,
+    hours: '小時表',
+    lastHours: (h) => `上次 ${h} h`,
+    noHours: '請輸入小時表',
+    serviceDue: (at) => `已到 ${at} h 保養點`,
+    items: '點檢項目',
+    critical: '關鍵',
+    ok: '合格',
+    ng: '不合格',
+    remark: '不合格說明',
+    submit: '送出點檢',
+    submitLock: '送出並停用',
+    allOk: '全部合格',
+    cancel: '取消',
+    manual: '輸入車號',
+    start: '開始',
+    fleet: '堆高機清單',
+    release: '放行',
+    locked: '停用中',
+    checking: '點檢中',
+    unchecked: '今日未點檢',
+    passed: '合格',
+    defects: (n) => `待修 ${n} 項`,
+    lockReason: (items) => `點檢不合格：${items}`,
+    unknown: (code) => `${code} 不在堆高機清單裡`,
+    lockedOut: (name, reason) => (reason ? `${name} 停用中（${reason}），維修放行後才能使用` : `${name} 停用中，維修放行後才能使用`),
+    hoursBackward: (last) => `小時表比上次 ${last} h 小，請再確認`,
+    incomplete: (left) => `還有 ${left} 項沒有點檢`,
+    needRemark: '有不合格項目，請寫說明',
+    lockedNow: (name, items) => `${name} 停用：${items} 不合格，請通知維修`,
+    passWithDefects: (name, n) => `${name} 可以使用，已回報 ${n} 項待修`,
+    pass: (name) => `${name} 點檢合格，可以使用`,
+    passServiceDue: (name) => `${name} 點檢合格，但已到保養時數，請安排保養`,
+    released: (name) => `${name} 已放行`,
   },
   badgeLogin: {
     region: '作業員登入',
