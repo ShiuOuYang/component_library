@@ -631,6 +631,30 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-waste-log" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWasteLog 廢棄物登錄</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場把廢棄物分類秤重登錄，有害廢棄物附清運聯單，月底統計各類重量。單純秤重站用 ChptWeighStation。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>點選或掃描分類代碼開始登錄；有 <code>reading</code> 時可以一鍵帶入秤的讀值</li>
+          <li>有害廢棄物（<code>hazardous</code>）必須填聯單編號；選了有害分類時掃到的其他條碼會填進聯單欄位</li>
+          <li>擋下格式不對（<code>manifest-pattern</code>）或已經登錄過的聯單</li>
+          <li>每一類顯示本月重量與上限進度；某一類第一次超過上限時送出 <code>over-limit</code></li>
+          <li>最近登錄可以逐筆刪除；產出單位用 <code>v-model:source</code> 記住</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptWasteLog } from '@/components/library'</code>
+        </p>
+        <WasteLogDemo />
+        <ChptCodeBlock class="mt-6" :code="wasteLogSample" />
+        <ApiTable of="ChptWasteLog" title="Props" :rows="wasteLogProps" />
+        <ApiTable of="ChptWasteLog" title="Events / 方法（ref）" :rows="wasteLogEvents" />
+        <ApiTable of="-" title="WasteEntry / 工具函式" :rows="wasteLogHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -985,6 +1009,7 @@ import RmaReceiveDemo from './_RmaReceiveDemo.vue'
 import ContainerLedgerDemo from './_ContainerLedgerDemo.vue'
 import SignInSheetDemo from './_SignInSheetDemo.vue'
 import AsnReceiveDemo from './_AsnReceiveDemo.vue'
+import WasteLogDemo from './_WasteLogDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1829,6 +1854,47 @@ const asnReceiveHelpers = [
   { name: 'AsnLineStatus', type: "{ line, received, damaged, diff, state: 'pending' | 'short' | 'ok' | 'over', room }", def: '—', desc: '一行的收貨狀態；room 是還能收多少' },
   { name: 'asnLineStatus / checkAsnReceive / asnComplete / asnDiscrepancies', type: 'function', def: '—', desc: '每行狀態；收貨前檢查；是否收齊；差異清單' },
   { name: 'findAsnLine / parseAsnLabel', type: 'function', def: '—', desc: '依料號找行；預設的標籤解析' },
+]
+// ---- ChptWasteLog ----
+const wasteLogSample = `<ChptWasteLog
+  v-model="entries"
+  v-model:source="dept"
+  :categories="wasteCategories"
+  :reading="scale.weight"
+  :sources="departments"
+  :operator="user.id"
+  @add="(e) => api.logWaste(e)"
+  @remove="(e) => api.deleteWaste(e.id)"
+  @over-limit="(t) => notify(\`\${t.category.name} 本月已超過上限\`)"
+/>`
+const wasteLogProps = [
+  { name: 'v-model', type: 'WasteEntry[]', def: '—', desc: '登錄紀錄（必填）' },
+  { name: 'categories', type: 'WasteCategory[]', def: '—', desc: '分類（必填）：{ code, name, hazardous?, limit? }' },
+  { name: 'unit', type: 'string', def: "'kg'", desc: '重量單位' },
+  { name: 'reading', type: 'number | null', def: 'null', desc: '秤的即時讀值；有值時顯示帶入按鈕' },
+  { name: 'sources', type: 'string[]', def: '[]', desc: '產出單位選項；空陣列時不顯示' },
+  { name: 'v-model:source', type: 'string', def: "''", desc: '目前的產出單位，記在每一筆上' },
+  { name: 'manifestPattern', type: 'RegExp', def: 'DEFAULT_MANIFEST_PATTERN', desc: '聯單編號格式；預設英數與連字號至少 6 碼' },
+  { name: 'month', type: 'string', def: "''", desc: '統計的月份 YYYY-MM；空字串為本月' },
+  { name: 'operator', type: 'string', def: "''", desc: '登錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '最近登錄顯示幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const wasteLogEvents = [
+  { name: 'add', type: '(entry: WasteEntry)', def: '—', desc: '登錄一筆' },
+  { name: 'remove', type: '(entry: WasteEntry)', def: '—', desc: '刪除一筆' },
+  { name: 'reject', type: "(kind: WasteRejectKind, detail)", def: '—', desc: "被擋下：'noCategory' | 'noWeight' | 'needManifest' | 'badManifest' | 'duplicateManifest'" },
+  { name: 'over-limit', type: '(total: WasteTotal)', def: '—', desc: '這一筆讓該分類本月第一次超過上限' },
+  { name: 'select() / scan() / submit() / cancel() / remove() / totals', type: 'function / WasteTotal[]', def: '—', desc: '用程式選分類、掃描、登錄、取消、刪除；每一類的統計' },
+]
+const wasteLogHelpers = [
+  { name: 'WasteEntry', type: '{ id, category, weight, manifest?, source?, at, by? }', def: '—', desc: '一筆登錄' },
+  { name: 'WasteTotal', type: '{ category, weight, count, ratio, over }', def: '—', desc: '一類的統計；沒有上限時 ratio 為 null' },
+  { name: 'wasteTotals / wasteGrandTotal / wasteMonth', type: 'function', def: '—', desc: '依月份統計各類；合計；時間所在月份' },
+  { name: 'checkWasteEntry / findWasteCategory', type: 'function', def: '—', desc: '登錄前檢查；依代碼找分類' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

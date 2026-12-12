@@ -2251,6 +2251,34 @@ export interface ChptLocale {
     finishedWithDiff: (n: number) => string
     finished: string
   }
+  /** ChptWasteLog 廢棄物登錄 */
+  wasteLog: {
+    title: string
+    monthTotal: (month: string, total: string, unit: string) => string
+    categories: string
+    hazardous: string
+    ofLimit: (weight: string, limit: string, unit: string) => string
+    weight: string
+    useReading: (value: string, unit: string) => string
+    source: string
+    manifest: string
+    manifestHint: string
+    submit: string
+    cancel: string
+    recent: string
+    removeLabel: (name: string, weight: string) => string
+    pick: string
+    enterWeight: (name: string) => string
+    enterHazardous: (name: string) => string
+    unknown: (code: string) => string
+    noWeight: string
+    needManifest: string
+    badManifest: (no: string) => string
+    duplicateManifest: (no: string) => string
+    added: (name: string, weight: string, unit: string) => string
+    overLimit: (name: string, total: string, limit: string, unit: string) => string
+    removed: (name: string, weight: string, unit: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5985,6 +6013,34 @@ export const zhTW: ChptLocale = {
     undone: (part, qty) => `已撤銷 ${part} ${qty}`,
     finishedWithDiff: (n) => `收貨完成，有 ${n} 行差異`,
     finished: '收貨完成，數量全部相符',
+  },
+  /** ChptWasteLog 廢棄物登錄 */
+  wasteLog: {
+    title: '廢棄物登錄',
+    monthTotal: (month, total, unit) => `${month} 合計 ${total} ${unit}`,
+    categories: '廢棄物分類',
+    hazardous: '有害廢棄物',
+    ofLimit: (weight, limit, unit) => `${weight} / ${limit} ${unit}`,
+    weight: '重量',
+    useReading: (value, unit) => `帶入秤重 ${value} ${unit}`,
+    source: '產出單位',
+    manifest: '聯單編號',
+    manifestHint: '掃描或輸入聯單編號',
+    submit: '登錄',
+    cancel: '取消',
+    recent: '最近登錄',
+    removeLabel: (name, weight) => `刪除 ${name} ${weight}`,
+    pick: '請選擇或掃描廢棄物分類',
+    enterWeight: (name) => `${name}：請輸入重量`,
+    enterHazardous: (name) => `${name}：請輸入重量與聯單編號`,
+    unknown: (code) => (code ? `找不到分類 ${code}` : '請先選擇分類'),
+    noWeight: '請輸入重量',
+    needManifest: '有害廢棄物需要聯單編號',
+    badManifest: (no) => `聯單編號 ${no} 格式不對`,
+    duplicateManifest: (no) => `聯單編號 ${no} 已經登錄過了`,
+    added: (name, weight, unit) => `已登錄 ${name} ${weight} ${unit}`,
+    overLimit: (name, total, limit, unit) => `已登錄，${name} 本月 ${total} ${unit} 超過上限 ${limit} ${unit}`,
+    removed: (name, weight, unit) => `已刪除 ${name} ${weight} ${unit}`,
   },
   badgeLogin: {
     region: '作業員登入',
