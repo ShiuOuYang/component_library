@@ -2298,7 +2298,7 @@ const nearMissEvents = [
   { name: 'action', type: '(report: NearMissReport)', def: '—', desc: '填寫改善對策（狀態變為 actioned）' },
   { name: 'close', type: '(report: NearMissReport)', def: '—', desc: '結案' },
   { name: 'reject', type: "('noLocation' | 'noCategory' | 'noDescription' | 'noAction' | 'notActioned' | 'unknown')", def: '—', desc: '被擋下' },
-  { name: 'submit(values?) / setStatus(id, status, note?) / summary', type: 'function / NearMissSummary', def: '—', desc: '用程式送出（可帶欄位）、改狀態（actioned 時 note 為對策）；統計' },
+  { name: 'submit() / setStatus() / summary', type: 'function / NearMissSummary', def: '—', desc: "submit(values?) 用程式送出（可帶欄位）；setStatus(id, 'actioned' | 'closed', note?) 改狀態，actioned 時 note 為改善對策；summary 統計" },
 ]
 const nearMissHelpers = [
   { name: 'NearMissReport', type: '{ id, at, location, category, severity, description, immediate?, anonymous?, reporter?, status, dueAt, action?, actionAt?, closedAt?, closedBy? }', def: '—', desc: '一筆回報' },
