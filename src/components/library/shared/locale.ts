@@ -2318,6 +2318,36 @@ export interface ChptLocale {
     requeued: (plate: string) => string
     cancelled: (plate: string) => string
   }
+  /** ChptVisitorLog 訪客登記 */
+  visitorLog: {
+    title: string
+    summary: (onSite: number, left: number) => string
+    overstayCount: (n: number) => string
+    prompt: string
+    name: string
+    company: string
+    host: string
+    badge: string
+    purpose: string
+    briefed: string
+    checkIn: string
+    clear: string
+    onSite: string
+    onSiteCount: (n: number) => string
+    nobody: string
+    visiting: (host: string) => string
+    since: (time: string, min: number) => string
+    checkOut: string
+    checkOutLabel: (name: string) => string
+    noName: string
+    noHost: string
+    noBadge: string
+    badgeInUse: (badge: string) => string
+    notBriefed: string
+    unknownBadge: (badge: string) => string
+    checkedIn: (name: string, badge: string) => string
+    checkedOut: (name: string, min: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6119,6 +6149,36 @@ export const zhTW: ChptLocale = {
     released: (plate, min) => `${plate} 完成離開（作業 ${min} 分鐘）`,
     requeued: (plate) => `${plate} 沒來，退回隊伍`,
     cancelled: (plate) => `已取消 ${plate} 的報到`,
+  },
+  /** ChptVisitorLog 訪客登記 */
+  visitorLog: {
+    title: '訪客登記',
+    summary: (onSite, left) => `在廠 ${onSite} 人 · 已離廠 ${left} 人`,
+    overstayCount: (n) => `逾時 ${n} 人`,
+    prompt: '填寫訪客資料後入廠登記；離廠請刷訪客證',
+    name: '姓名',
+    company: '公司',
+    host: '受訪人',
+    badge: '訪客證號',
+    purpose: '事由',
+    briefed: '訪客已閱讀並同意遵守安全須知',
+    checkIn: '入廠登記',
+    clear: '清除',
+    onSite: '在廠訪客',
+    onSiteCount: (n) => `在廠訪客（${n}）`,
+    nobody: '目前沒有訪客在廠內',
+    visiting: (host) => `拜訪 ${host}`,
+    since: (time, min) => `${time} 入廠 · ${min} 分`,
+    checkOut: '離廠',
+    checkOutLabel: (name) => `${name} 離廠`,
+    noName: '請填寫訪客姓名',
+    noHost: '請填寫受訪人',
+    noBadge: '請填寫或掃描訪客證號',
+    badgeInUse: (badge) => `訪客證 ${badge} 還在使用中`,
+    notBriefed: '請先確認訪客已閱讀安全須知',
+    unknownBadge: (badge) => `訪客證 ${badge} 沒有在廠紀錄`,
+    checkedIn: (name, badge) => `${name} 入廠，訪客證 ${badge}`,
+    checkedOut: (name, min) => `${name} 離廠（停留 ${min} 分鐘），請收回訪客證`,
   },
   badgeLogin: {
     region: '作業員登入',

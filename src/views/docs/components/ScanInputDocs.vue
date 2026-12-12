@@ -679,6 +679,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-visitor-log" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptVisitorLog 訪客登記</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>警衛室或櫃台登記入廠訪客、發放訪客證，離廠時收回，隨時知道誰還在廠內。員工訓練簽到用 ChptSignInSheet；貨車報到用 ChptDockQueue。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>填姓名、公司、受訪人、訪客證號（可掃描帶入）與事由後入廠登記</li>
+          <li><code>require-briefing</code> 時要勾選已閱讀安全須知才能入廠；<code>briefing</code> 列出須知內容</li>
+          <li>擋下還在使用中的訪客證號；離廠時刷訪客證或按「離廠」</li>
+          <li>在廠名單顯示入廠時間與停留分鐘，超過 <code>max-stay</code> 的標紅並計入逾時人數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptVisitorLog } from '@/components/library'</code>
+        </p>
+        <VisitorLogDemo />
+        <ChptCodeBlock class="mt-6" :code="visitorLogSample" />
+        <ApiTable of="ChptVisitorLog" title="Props" :rows="visitorLogProps" />
+        <ApiTable of="ChptVisitorLog" title="Events / 方法（ref）" :rows="visitorLogEvents" />
+        <ApiTable of="-" title="VisitorVisit / 工具函式" :rows="visitorLogHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1035,6 +1058,7 @@ import SignInSheetDemo from './_SignInSheetDemo.vue'
 import AsnReceiveDemo from './_AsnReceiveDemo.vue'
 import WasteLogDemo from './_WasteLogDemo.vue'
 import DockQueueDemo from './_DockQueueDemo.vue'
+import VisitorLogDemo from './_VisitorLogDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1956,6 +1980,36 @@ const dockQueueHelpers = [
   { name: 'DockStats', type: '{ waiting, atDock, done, avgWait, avgService, longestWait }', def: '—', desc: '分鐘；沒有資料時為 null' },
   { name: 'waitingQueue / nextForDock / dockSlots / dockStats', type: 'function', def: '—', desc: '等候隊伍；月台下一台；每個月台的車；統計' },
   { name: 'checkCheckIn / findActiveVisit / dockAccepts / activeVisits / normPlate', type: 'function', def: '—', desc: '報到前檢查；依車牌找廠內的車；月台可停車種；廠內的車；車牌正規化' },
+]
+// ---- ChptVisitorLog ----
+const visitorLogSample = `<ChptVisitorLog
+  v-model="visits"
+  :briefing="safetyRules"
+  :max-stay="240"
+  @check-in="(v) => api.visitorIn(v)"
+  @check-out="(v) => api.visitorOut(v.id, v.outAt)"
+/>`
+const visitorLogProps = [
+  { name: 'v-model', type: 'VisitorVisit[]', def: '—', desc: '訪客紀錄（必填）' },
+  { name: 'briefing', type: 'string[]', def: '[]', desc: '安全須知，每行一條' },
+  { name: 'requireBriefing', type: 'boolean', def: 'true', desc: '入廠前必須勾選已閱讀安全須知' },
+  { name: 'maxStay', type: 'number', def: '480', desc: '停留超過幾分鐘標為逾時；0 不標' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍（刷訪客證）' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const visitorLogEvents = [
+  { name: 'check-in', type: '(visit: VisitorVisit)', def: '—', desc: '入廠登記' },
+  { name: 'check-out', type: '(visit: VisitorVisit)', def: '—', desc: '離廠（outAt 已填）' },
+  { name: 'reject', type: '(kind: VisitorRejectKind, detail)', def: '—', desc: "被擋下：'noName' | 'noHost' | 'noBadge' | 'badgeInUse' | 'notBriefed' | 'unknownBadge'" },
+  { name: 'checkIn() / checkOut() / scan() / clear() / summary', type: 'function / VisitorSummary', def: '—', desc: '用程式登記、離廠、刷證、清除表單；在廠統計' },
+]
+const visitorLogHelpers = [
+  { name: 'VisitorVisit', type: '{ id, name, company?, host, badge, purpose?, briefed, inAt, outAt? }', def: '—', desc: '一位訪客的來訪紀錄' },
+  { name: 'VisitorSummary', type: '{ onSite, left, overstay }', def: '—', desc: '在廠、已離廠、逾時人數' },
+  { name: 'checkVisitorIn / findVisitorByBadge / onSiteVisitors', type: 'function', def: '—', desc: '入廠前檢查；依證號找在廠訪客；在廠名單' },
+  { name: 'stayMinutes / isOverstay / visitorSummary', type: 'function', def: '—', desc: '停留分鐘；是否逾時；統計' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
