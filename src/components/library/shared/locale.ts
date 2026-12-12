@@ -2485,6 +2485,50 @@ export interface ChptLocale {
     passServiceDue: (name: string) => string
     released: (name: string) => string
   }
+  /** ChptNearMiss 虛驚事件回報 */
+  nearMiss: {
+    title: string
+    openCount: (n: number) => string
+    overdueCount: (n: number) => string
+    highCount: (n: number) => string
+    form: string
+    location: string
+    category: string
+    pick: string
+    severity: string
+    severities: Record<'low' | 'medium' | 'high', string>
+    statuses: Record<'open' | 'actioned' | 'closed', string>
+    dueHint: (date: string, days: number) => string
+    description: string
+    descriptionHint: string
+    immediate: string
+    anonymous: string
+    submit: string
+    list: string
+    filterOpen: string
+    filterAll: string
+    empty: string
+    anonymousName: string
+    immediateLabel: string
+    actionLabel: string
+    actionHint: string
+    addAction: string
+    saveAction: string
+    cancel: string
+    close: string
+    dueOn: (date: string) => string
+    overdueBy: (days: number) => string
+    closedOn: (date: string) => string
+    noLocation: string
+    noCategory: string
+    noDescription: (min: number) => string
+    noAction: string
+    notActioned: string
+    unknown: string
+    reported: (id: string, due: string) => string
+    actioned: (id: string) => string
+    closed: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6453,6 +6497,50 @@ export const zhTW: ChptLocale = {
     pass: (name) => `${name} 點檢合格，可以使用`,
     passServiceDue: (name) => `${name} 點檢合格，但已到保養時數，請安排保養`,
     released: (name) => `${name} 已放行`,
+  },
+  /** ChptNearMiss 虛驚事件回報 */
+  nearMiss: {
+    title: '虛驚事件回報',
+    openCount: (n) => `待改善 ${n}`,
+    overdueCount: (n) => `逾期 ${n}`,
+    highCount: (n) => `嚴重未結 ${n}`,
+    form: '回報虛驚事件',
+    location: '地點',
+    category: '類別',
+    pick: '請選擇',
+    severity: '嚴重度',
+    severities: { low: '輕微', medium: '中等', high: '嚴重' },
+    statuses: { open: '待改善', actioned: '已改善待結案', closed: '已結案' },
+    dueHint: (date, days) => `改善期限 ${date}（${days} 天）`,
+    description: '經過',
+    descriptionHint: '發生什麼事、差點造成什麼傷害',
+    immediate: '當下處置（選填）',
+    anonymous: '匿名回報',
+    submit: '送出回報',
+    list: '回報清單',
+    filterOpen: '未結案',
+    filterAll: '全部',
+    empty: '沒有回報',
+    anonymousName: '匿名',
+    immediateLabel: '當下處置：',
+    actionLabel: '改善對策：',
+    actionHint: '改善對策',
+    addAction: '填寫改善',
+    saveAction: '送出改善',
+    cancel: '取消',
+    close: '結案',
+    dueOn: (date) => `期限 ${date}`,
+    overdueBy: (days) => `逾期 ${days} 天`,
+    closedOn: (date) => `${date} 結案`,
+    noLocation: '請選擇地點',
+    noCategory: '請選擇類別',
+    noDescription: (min) => `請描述經過（至少 ${min} 個字）`,
+    noAction: '請填寫改善對策',
+    notActioned: '還沒有改善對策，不能結案',
+    unknown: '找不到這筆回報',
+    reported: (id, due) => `已送出 ${id}，改善期限 ${due}`,
+    actioned: (id) => `${id} 已記錄改善對策`,
+    closed: (id) => `${id} 已結案`,
   },
   badgeLogin: {
     region: '作業員登入',
