@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptChemStorage,
   ChptNoiseDose,
   ChptKaizenIdea,
   ChptHeatStress,
@@ -357,6 +358,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { CHEM_CLASSES, checkChemPlacement, checkChemRemoval, chemCabinetLoad, chemConflicts, chemOnHand, DEFAULT_CHEM_INCOMPATIBLE, findChemical, nextChemStockId, suggestChemCabinets } from './shared/chemStorage'
+export type { ChemCabinet, ChemClass, ChemConflict, Chemical, ChemRejectKind, ChemStock } from './shared/chemStorage'
 export { checkNoiseSegment, nextNoiseId, noiseAllowedHours, noiseDose, noiseMinutesLeft } from './shared/noiseDose'
 export type { NoiseLevel, NoiseOptions, NoiseRecord, NoiseRejectKind, NoiseResult, NoiseSegment } from './shared/noiseDose'
 export { canKaizenMove, checkKaizenDraft, DEFAULT_KAIZEN_TIERS, KAIZEN_BENEFITS, kaizenScore, kaizenSummary, kaizenTier, nextKaizenId } from './shared/kaizenIdea'
