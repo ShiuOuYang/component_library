@@ -441,6 +441,7 @@ const navSections = [
           { label: '模具壽命', code: 'ChptMoldLife', id: 'chpt-mold-life' },
           { label: '巡邏打點', code: 'ChptPatrolRoute', id: 'chpt-patrol-route' },
           { label: '抄表', code: 'ChptMeterReading', id: 'chpt-meter-reading' },
+          { label: '堆高機點檢', code: 'ChptForkliftCheck', id: 'chpt-forklift-check' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

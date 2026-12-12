@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptForkliftCheck,
   ChptMeterReading,
   ChptPatrolRoute,
   ChptMoldLife,
@@ -348,6 +349,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkForkliftStart, checkForkliftSubmit, findForklift, forkliftServiceDue, forkliftVerdict, lastForkliftInspection } from './shared/forkliftCheck'
+export type { Forklift, ForkliftAnswer, ForkliftCheckItem, ForkliftInspection, ForkliftRejectKind, ForkliftVerdict } from './shared/forkliftCheck'
 export { checkMeterReading, findMeter, findMeterReading, meterProgress, meterUsage, meterUsageTotals } from './shared/meterReading'
 export type { Meter, MeterProgress, MeterReadingEntry, MeterRejectKind, MeterUsage, MeterUsageKind } from './shared/meterReading'
 export { checkPatrolHit, findCheckpoint, patrolPointStates, patrolProgress, patrolResult } from './shared/patrolRoute'

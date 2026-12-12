@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptForkliftCheck 堆高機點檢 / forkliftVerdict**：掃車號、抄小時表、逐項點檢，關鍵項目不合格就停用車輛直到放行，一般項目列為待修，並提醒保養時數。
 - **ChptMeterReading 抄表 / meterUsage**：掃錶頭標籤輸入讀數，依倍率與錶頭歸零算出用量，擋下讀數倒退，用量偏高要寫原因，並列出各單位合計。
 - **ChptPatrolRoute 巡邏打點 / patrolProgress**：依路線順序掃描檢查點，記錄正常或異常說明，擋下跳點或標出漏掃，結束時送出漏點與異常清單。
 - **ChptMoldLife 模具壽命 / moldStatus**：模具上機累計打數，接近時提醒，到保養打數或壽命上限擋下上機，完成保養後歸零。
