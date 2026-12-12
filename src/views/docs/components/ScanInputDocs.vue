@@ -702,6 +702,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-mold-life" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMoldLife 模具壽命</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>射出、沖壓等以打數計算壽命的模具：累計打數、到保養打數要保養、到壽命上限停用。一般工具借還用 ChptToolCheckout；設備保養排程用 ChptPmSchedule 範例。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃模具代碼上機（換模時原本的模具自動下機），目前上機的模具用 <code>v-model:mounted</code> 保存</li>
+          <li>按「+1 打」或輸入打數累計；接上設備計數器時直接呼叫 <code>count(n)</code></li>
+          <li>到 <code>warn</code> 比例時先提醒；到保養打數送出 <code>pm-due</code>，完成保養（保養打數歸零）前不能再上機</li>
+          <li>到壽命上限送出 <code>end-of-life</code>，之後不能上機也不能保養；<code>pmInterval</code>、<code>life</code> 為 0 時不管控</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMoldLife } from '@/components/library'</code>
+        </p>
+        <MoldLifeDemo />
+        <ChptCodeBlock class="mt-6" :code="moldLifeSample" />
+        <ApiTable of="ChptMoldLife" title="Props" :rows="moldLifeProps" />
+        <ApiTable of="ChptMoldLife" title="Events / 方法（ref）" :rows="moldLifeEvents" />
+        <ApiTable of="-" title="Mold / 工具函式" :rows="moldLifeHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1059,6 +1082,7 @@ import AsnReceiveDemo from './_AsnReceiveDemo.vue'
 import WasteLogDemo from './_WasteLogDemo.vue'
 import DockQueueDemo from './_DockQueueDemo.vue'
 import VisitorLogDemo from './_VisitorLogDemo.vue'
+import MoldLifeDemo from './_MoldLifeDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2010,6 +2034,44 @@ const visitorLogHelpers = [
   { name: 'VisitorSummary', type: '{ onSite, left, overstay }', def: '—', desc: '在廠、已離廠、逾時人數' },
   { name: 'checkVisitorIn / findVisitorByBadge / onSiteVisitors', type: 'function', def: '—', desc: '入廠前檢查；依證號找在廠訪客；在廠名單' },
   { name: 'stayMinutes / isOverstay / visitorSummary', type: 'function', def: '—', desc: '停留分鐘；是否逾時；統計' },
+]
+// ---- ChptMoldLife ----
+const moldLifeSample = `<ChptMoldLife
+  ref="moldLife"
+  v-model="molds"
+  v-model:mounted="machine.moldId"
+  @shots="(m, n) => api.addShots(m.id, n)"
+  @pm-due="(m) => machine.interlock('PM', m.id)"
+  @end-of-life="(m) => machine.interlock('EOL', m.id)"
+  @pm="(m) => api.pmDone(m.id, m.lastPmAt)"
+/>
+
+// 設備計數器每打一次
+plc.on('cycle', () => moldLife.value?.count(1))`
+const moldLifeProps = [
+  { name: 'v-model', type: 'Mold[]', def: '—', desc: '模具清單與打數（必填）：{ id, name, cavities?, shots, sincePm, pmInterval, life, lastPmAt? }' },
+  { name: 'v-model:mounted', type: 'string', def: "''", desc: '目前上機的模具代碼' },
+  { name: 'warn', type: 'number', def: '0.9', desc: '保養或壽命到這個比例時提早提醒' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const moldLifeEvents = [
+  { name: 'mount', type: '(mold: Mold)', def: '—', desc: '上機' },
+  { name: 'unmount', type: '(mold: Mold)', def: '—', desc: '下機（包含換模時自動下機）' },
+  { name: 'shots', type: '(mold: Mold, n: number)', def: '—', desc: '加打數（mold 是加完的）' },
+  { name: 'pm-due', type: '(mold: Mold)', def: '—', desc: '這次加打數後到了保養打數' },
+  { name: 'end-of-life', type: '(mold: Mold)', def: '—', desc: '這次加打數後到了壽命上限' },
+  { name: 'pm', type: '(mold: Mold)', def: '—', desc: '完成保養' },
+  { name: 'reject', type: "('unknown' | 'pmDue' | 'endOfLife' | 'notMounted', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / mount() / unmount() / count() / completePm()', type: 'function', def: '—', desc: '用程式掃描、上下機、加打數、完成保養' },
+]
+const moldLifeHelpers = [
+  { name: 'MoldStatus', type: "{ state, pmLeft, lifeLeft, pmRatio, lifeRatio }", def: '—', desc: "state 為 'ok' | 'pmSoon' | 'nearEnd' | 'pmDue' | 'endOfLife'；不管控的項目為 null" },
+  { name: 'moldStatus / checkMoldMount / findMold', type: 'function', def: '—', desc: '模具狀態；上機前檢查；依代碼找模具' },
+  { name: 'addMoldShots / completeMoldPm / moldOutput', type: 'function', def: '—', desc: '加打數；完成保養；打數 × 穴數換算產出' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptMoldLife,
   ChptVisitorLog,
   ChptDockQueue,
   ChptWasteLog,
@@ -345,6 +346,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { addMoldShots, checkMoldMount, completeMoldPm, findMold, moldOutput, moldStatus } from './shared/moldLife'
+export type { Mold, MoldRejectKind, MoldState, MoldStatus } from './shared/moldLife'
 export { checkVisitorIn, findVisitorByBadge, isOverstay, onSiteVisitors, stayMinutes, visitorSummary } from './shared/visitorLog'
 export type { VisitorForm, VisitorRejectKind, VisitorSummary, VisitorVisit } from './shared/visitorLog'
 export { activeVisits, checkCheckIn, dockAccepts, dockSlots, dockStats, findActiveVisit, nextForDock, normPlate, waitingQueue } from './shared/dockQueue'

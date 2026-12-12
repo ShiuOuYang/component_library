@@ -2348,6 +2348,37 @@ export interface ChptLocale {
     checkedIn: (name: string, badge: string) => string
     checkedOut: (name: string, min: number) => string
   }
+  /** ChptMoldLife 模具壽命 */
+  moldLife: {
+    title: string
+    summary: (ok: number, warn: number, blocked: number) => string
+    shotsUnit: string
+    pmLeft: (n: string) => string
+    lifeLeft: (n: string) => string
+    addOne: string
+    shotsLabel: string
+    addShots: string
+    unmount: string
+    manual: string
+    mount: string
+    molds: string
+    cavities: (n: number) => string
+    pm: string
+    life: string
+    pmDone: string
+    states: Record<'ok' | 'pmSoon' | 'nearEnd' | 'pmDue' | 'endOfLife', string>
+    scan: string
+    running: (name: string) => string
+    stateMessage: (name: string, state: string) => string
+    unknown: (code: string) => string
+    notMounted: string
+    blocked: (name: string, state: string) => string
+    mounted: (name: string) => string
+    unmounted: (name: string) => string
+    reachedPm: (name: string) => string
+    reachedEnd: (name: string) => string
+    pmCompleted: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6179,6 +6210,37 @@ export const zhTW: ChptLocale = {
     unknownBadge: (badge) => `訪客證 ${badge} 沒有在廠紀錄`,
     checkedIn: (name, badge) => `${name} 入廠，訪客證 ${badge}`,
     checkedOut: (name, min) => `${name} 離廠（停留 ${min} 分鐘），請收回訪客證`,
+  },
+  /** ChptMoldLife 模具壽命 */
+  moldLife: {
+    title: '模具壽命',
+    summary: (ok, warn, blocked) => `正常 ${ok} · 將到期 ${warn} · 停用 ${blocked}`,
+    shotsUnit: '打',
+    pmLeft: (n) => `距保養 ${n} 打`,
+    lifeLeft: (n) => `剩餘壽命 ${n} 打`,
+    addOne: '+1 打',
+    shotsLabel: '打數',
+    addShots: '加入打數',
+    unmount: '下機',
+    manual: '掃描或輸入模具代碼',
+    mount: '上機',
+    molds: '模具',
+    cavities: (n) => `${n} 穴`,
+    pm: '保養',
+    life: '壽命',
+    pmDone: '完成保養',
+    states: { ok: '正常', pmSoon: '即將保養', nearEnd: '壽命將到', pmDue: '需要保養', endOfLife: '壽命已到' },
+    scan: '請掃描要上機的模具',
+    running: (name) => `${name} 生產中`,
+    stateMessage: (name, state) => `${name}：${state}`,
+    unknown: (code) => `找不到模具 ${code}`,
+    notMounted: '沒有上機中的模具',
+    blocked: (name, state) => `${name} ${state}，不能上機`,
+    mounted: (name) => `${name} 上機`,
+    unmounted: (name) => `${name} 下機`,
+    reachedPm: (name) => `${name} 已到保養打數，請停機保養`,
+    reachedEnd: (name) => `${name} 已到壽命上限，請停機換模`,
+    pmCompleted: (name) => `${name} 保養完成，保養打數歸零`,
   },
   badgeLogin: {
     region: '作業員登入',
