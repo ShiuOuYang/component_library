@@ -437,6 +437,7 @@ const navSections = [
           { label: '進料收貨', code: 'ChptAsnReceive', id: 'chpt-asn-receive' },
           { label: '廢棄物登錄', code: 'ChptWasteLog', id: 'chpt-waste-log' },
           { label: '月台排隊', code: 'ChptDockQueue', id: 'chpt-dock-queue' },
+          { label: '訪客登記', code: 'ChptVisitorLog', id: 'chpt-visitor-log' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
