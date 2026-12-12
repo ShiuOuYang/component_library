@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptRmaReceive,
   ChptConsumableIssue,
   ChptPalletBuild,
   ChptSampleRetain,
@@ -337,6 +338,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkRmaReceive, matchRmaLine, rmaProgress, warrantyStatus } from './shared/rmaReceive'
+export type { RmaLine, RmaMatch, RmaOrder, RmaProgress, RmaReceipt, RmaRejectKind, WarrantyStatus } from './shared/rmaReceive'
 export { checkIssue, findConsumable, issuedQty, quotaLeft, summarizeIssues } from './shared/consumableIssue'
 export type { Consumable, IssueRecord, IssueRejectKind } from './shared/consumableIssue'
 export { checkPalletCarton, palletCapacity, palletLayers, palletSummary, palletWeight } from './shared/palletBuild'
