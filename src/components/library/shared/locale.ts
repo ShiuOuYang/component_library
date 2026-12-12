@@ -2641,6 +2641,32 @@ export interface ChptLocale {
     closed: (id: string) => string
     expiredNow: (id: string, location: string) => string
   }
+  /** ChptFiveSAudit 5S 稽核 */
+  fiveSAudit: {
+    title: string
+    progress: (done: number, total: number) => string
+    area: string
+    pick: string
+    delta: (grade: string, pct: number, delta: string) => string
+    last: (grade: string, pct: number) => string
+    firstAudit: string
+    categories: string
+    categoryNames: Record<'sort' | 'setInOrder' | 'shine' | 'standardize' | 'sustain', string>
+    form: string
+    scoreOf: (label: string) => string
+    noteOf: (label: string) => string
+    notePlaceholder: string
+    noteNeeded: string
+    notesNeeded: (n: number) => string
+    submit: string
+    reset: string
+    history: string
+    findings: (n: number) => string
+    noArea: string
+    incomplete: (n: number) => string
+    noteRequired: (n: number) => string
+    submitted: (area: string, grade: string, pct: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6765,6 +6791,32 @@ export const zhTW: ChptLocale = {
     issued: (id, until) => `已開立 ${id}，有效到 ${until}`,
     closed: (id) => `已關閉 ${id}`,
     expiredNow: (id, location) => `${id}（${location}）已逾時，請確認現場`,
+  },
+  /** ChptFiveSAudit 5S 稽核 */
+  fiveSAudit: {
+    title: '5S 稽核',
+    progress: (done, total) => `已評 ${done}/${total} 項`,
+    area: '區域',
+    pick: '請選擇',
+    delta: (grade, pct, delta) => `上次 ${grade} ${pct}%（${delta}）`,
+    last: (grade, pct) => `上次 ${grade} ${pct}%`,
+    firstAudit: '這個區域第一次稽核',
+    categories: '各類分數',
+    categoryNames: { sort: '整理', setInOrder: '整頓', shine: '清掃', standardize: '清潔', sustain: '素養' },
+    form: '稽核項目',
+    scoreOf: (label) => `${label} 分數`,
+    noteOf: (label) => `${label} 缺失說明`,
+    notePlaceholder: '缺失說明（必填）',
+    noteNeeded: '分數偏低，請寫缺失說明',
+    notesNeeded: (n) => `還有 ${n} 項要寫缺失說明`,
+    submit: '送出稽核',
+    reset: '重新評分',
+    history: '最近的稽核',
+    findings: (n) => `${n} 項缺失`,
+    noArea: '請選擇區域',
+    incomplete: (n) => `還有 ${n} 項沒評分`,
+    noteRequired: (n) => `有 ${n} 項分數偏低，請寫缺失說明`,
+    submitted: (area, grade, pct) => `已送出 ${area} 稽核：${grade}（${pct}%）`,
   },
   badgeLogin: {
     region: '作業員登入',
