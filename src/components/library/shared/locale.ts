@@ -2379,6 +2379,37 @@ export interface ChptLocale {
     reachedEnd: (name: string) => string
     pmCompleted: (name: string) => string
   }
+  /** ChptPatrolRoute 巡邏打點 */
+  patrolRoute: {
+    title: string
+    progress: (done: number, total: number) => string
+    abnormalCount: (n: number) => string
+    skippedCount: (n: number) => string
+    ok: string
+    abnormal: string
+    cancel: string
+    remark: string
+    recordAbnormal: string
+    manual: string
+    submit: string
+    route: string
+    skipped: string
+    finish: string
+    finishEarly: string
+    undo: string
+    confirm: (name: string) => string
+    allDone: string
+    goTo: (name: string) => string
+    scan: string
+    unknown: (code: string) => string
+    duplicate: (name: string) => string
+    outOfOrder: (name: string, next: string) => string
+    recorded: (name: string) => string
+    recordedAbnormal: (name: string) => string
+    undone: (name: string) => string
+    finished: (min: number) => string
+    finishedWithIssues: (missing: number, abnormal: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6241,6 +6272,37 @@ export const zhTW: ChptLocale = {
     reachedPm: (name) => `${name} 已到保養打數，請停機保養`,
     reachedEnd: (name) => `${name} 已到壽命上限，請停機換模`,
     pmCompleted: (name) => `${name} 保養完成，保養打數歸零`,
+  },
+  /** ChptPatrolRoute 巡邏打點 */
+  patrolRoute: {
+    title: '巡邏打點',
+    progress: (done, total) => `已打點 ${done} / ${total}`,
+    abnormalCount: (n) => `異常 ${n}`,
+    skippedCount: (n) => `漏掃 ${n}`,
+    ok: '正常',
+    abnormal: '異常',
+    cancel: '取消',
+    remark: '異常說明',
+    recordAbnormal: '記錄異常',
+    manual: '輸入檢查點代碼',
+    submit: '打點',
+    route: '巡邏路線',
+    skipped: '漏掃',
+    finish: '結束巡邏',
+    finishEarly: '提前結束',
+    undo: '撤銷上一點',
+    confirm: (name) => `${name}：正常還是異常？`,
+    allDone: '所有檢查點都已打點',
+    goTo: (name) => `請前往 ${name} 掃描`,
+    scan: '請掃描檢查點標籤',
+    unknown: (code) => `${code} 不是這條路線的檢查點`,
+    duplicate: (name) => `${name} 已經打過點了`,
+    outOfOrder: (name, next) => `順序不對：請先到 ${next}，再到 ${name}`,
+    recorded: (name) => `${name} 正常`,
+    recordedAbnormal: (name) => `${name} 已記錄異常`,
+    undone: (name) => `已撤銷 ${name}`,
+    finished: (min) => `巡邏完成，共 ${min} 分鐘`,
+    finishedWithIssues: (missing, abnormal) => `巡邏結束：漏掃 ${missing} 點、異常 ${abnormal} 點`,
   },
   badgeLogin: {
     region: '作業員登入',
