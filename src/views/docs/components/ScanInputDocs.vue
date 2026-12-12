@@ -863,6 +863,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-work-permit" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWorkPermit 作業許可</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>動火、侷限空間、高處等危險作業開工前開立許可，確認安全措施與氣體偵測，並盯住有效時間。設備檢修的能源隔離用 ChptLockout，人員上崗資格用 ChptQualificationGate。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>選許可種類（<code>templates</code>）、地點與作業內容，逐項勾選安全措施；種類有 <code>gases</code> 時要輸入每種氣體讀值，超出範圍就不能開立</li>
+          <li><code>needWatcher</code> 的種類要填監視人；許可單號為 PTW-年月日-流水號，有效時間依 <code>validHours</code></li>
+          <li>清單依逾時、快到期、有效排序並顯示倒數；到期前 <code>warnMinutes</code> 分標示快到期，逾時還沒關閉會送出 <code>expire</code> 並提醒</li>
+          <li>完工時關閉許可，可寫完工說明；已關閉的許可保留最近 <code>closedCount</code> 張</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptWorkPermit } from '@/components/library'</code>
+        </p>
+        <WorkPermitDemo />
+        <ChptCodeBlock class="mt-6" :code="workPermitSample" />
+        <ApiTable of="ChptWorkPermit" title="Props" :rows="workPermitProps" />
+        <ApiTable of="ChptWorkPermit" title="Events / 方法（ref）" :rows="workPermitEvents" />
+        <ApiTable of="-" title="PermitTemplate / 工具函式" :rows="workPermitHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1227,6 +1250,7 @@ import ForkliftCheckDemo from './_ForkliftCheckDemo.vue'
 import NearMissDemo from './_NearMissDemo.vue'
 import DimWeightDemo from './_DimWeightDemo.vue'
 import ScrapLogDemo from './_ScrapLogDemo.vue'
+import WorkPermitDemo from './_WorkPermitDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2433,6 +2457,43 @@ const scrapLogHelpers = [
   { name: 'scrapTotals', type: '(entries) => { count, qty, cost, byReason }', def: '—', desc: 'byReason 依金額由大到小，含 pct、cumPct（柏拉圖）' },
   { name: 'checkScrapEntry / needsScrapApproval / scrapCost', type: 'function', def: '—', desc: '登錄前檢查；是否要核准；金額' },
   { name: 'findScrapPart / nextScrapId / formatScrapMoney', type: 'function', def: '—', desc: '依料號找料；下一個報廢單號；千分位金額' },
+]
+// ---- ChptWorkPermit ----
+const workPermitSample = `<ChptWorkPermit
+  v-model="permits"
+  :templates="[
+    { id: 'hot', name: '動火', validHours: 8, needWatcher: true,
+      checks: [{ id: 'ext', label: '滅火器就位' }, { id: 'clear', label: '清除可燃物', hint: '半徑 10 m' }],
+      gases: [{ id: 'O2', label: 'O2', unit: '%', min: 19.5, max: 23.5 }, { id: 'LEL', label: 'LEL', unit: '%', max: 10 }] },
+  ]"
+  :locations="plant.areas"
+  :applicant="user.name"
+  @issue="(p) => api.postPermit(p)"
+  @expire="(p) => notifySafety(p)"
+/>`
+const workPermitProps = [
+  { name: 'v-model', type: 'WorkPermit[]', def: '—', desc: '許可清單（必填）' },
+  { name: 'templates', type: 'PermitTemplate[]', def: '—', desc: '許可種類（必填）：{ id, name, checks, gases?, validHours, needWatcher? }' },
+  { name: 'locations', type: 'string[]', def: '—', desc: '地點選項（必填）' },
+  { name: 'applicant', type: 'string', def: "''", desc: '申請人，記在每張許可上' },
+  { name: 'warnMinutes', type: 'number', def: '30', desc: '到期前幾分鐘標示快到期' },
+  { name: 'closedCount', type: 'number', def: '3', desc: '清單顯示最近幾張已關閉的許可' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示清單）' },
+]
+const workPermitEvents = [
+  { name: 'issue', type: '(permit: WorkPermit)', def: '—', desc: '開立許可' },
+  { name: 'close', type: '(permit: WorkPermit)', def: '—', desc: '關閉許可' },
+  { name: 'expire', type: '(permit: WorkPermit)', def: '—', desc: '許可逾時還沒關閉（每張只送一次）' },
+  { name: 'reject', type: "('noTemplate' | 'noLocation' | 'noWork' | 'checksIncomplete' | 'noGas' | 'gasOut' | 'noWatcher' | 'unknown')", def: '—', desc: '被擋下' },
+  { name: 'issue() / close() / tick() / counts', type: 'function / Record', def: '—', desc: 'issue(values?) 可由程式帶入欄位（type 為種類 id）；close(id, note?) 關閉；tick 立即檢查逾時；counts 各狀態張數' },
+]
+const workPermitHelpers = [
+  { name: 'WorkPermit', type: '{ id, type, location, work, checks, gas, watcher?, applicant?, issuedAt, expiresAt, status, closedAt?, closeNote? }', def: '—', desc: '一張作業許可' },
+  { name: 'GasLimit', type: '{ id, label, unit, min?, max? }', def: '—', desc: '氣體偵測合格範圍' },
+  { name: 'checkPermitIssue / gasFailures / gasInRange / gasRangeText', type: 'function', def: '—', desc: '開立前檢查；不合格的氣體；是否在範圍內；範圍文字' },
+  { name: 'permitState / permitMinutesLeft / permitCounts', type: 'function', def: '—', desc: '狀態（active、expiring、expired、closed）；剩餘分鐘（逾時為負）；各狀態張數' },
+  { name: 'permitExpiresAt / nextPermitId', type: 'function', def: '—', desc: '到期時間；下一個許可單號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

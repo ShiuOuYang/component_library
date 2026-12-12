@@ -2594,6 +2594,53 @@ export interface ChptLocale {
     recorded: (id: string, cost: string) => string
     undone: (id: string) => string
   }
+  /** ChptWorkPermit 作業許可 */
+  workPermit: {
+    title: string
+    activeCount: (n: number) => string
+    expiringCount: (n: number) => string
+    expiredCount: (n: number) => string
+    form: string
+    type: string
+    location: string
+    pick: string
+    work: string
+    workHint: string
+    checks: (done: number, total: number) => string
+    checksLabel: string
+    checkHint: (label: string, hint: string) => string
+    gas: string
+    range: (range: string) => string
+    watcher: string
+    validHint: (hours: number, until: string) => string
+    issue: string
+    empty: string
+    list: string
+    states: Record<'active' | 'expiring' | 'expired' | 'closed', string>
+    minutes: (m: number) => string
+    hoursMinutes: (h: number, m: number) => string
+    left: (time: string) => string
+    overdue: (time: string) => string
+    closedAt: (time: string) => string
+    applicant: (who: string) => string
+    watcherName: (who: string) => string
+    close: string
+    closeNote: string
+    confirmClose: string
+    cancel: string
+    sep: string
+    noTemplate: string
+    noLocation: string
+    noWork: string
+    checksIncomplete: (n: number) => string
+    noGas: string
+    gasOut: (names: string) => string
+    noWatcher: string
+    unknown: string
+    issued: (id: string, until: string) => string
+    closed: (id: string) => string
+    expiredNow: (id: string, location: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6671,6 +6718,53 @@ export const zhTW: ChptLocale = {
     notApprover: (who) => `${who} 沒有核准權限`,
     recorded: (id, cost) => `已登錄 ${id}，金額 ${cost}`,
     undone: (id) => `已撤銷 ${id}`,
+  },
+  /** ChptWorkPermit 作業許可 */
+  workPermit: {
+    title: '作業許可',
+    activeCount: (n) => `${n} 張有效`,
+    expiringCount: (n) => `${n} 張快到期`,
+    expiredCount: (n) => `${n} 張逾時`,
+    form: '開立作業許可',
+    type: '許可種類',
+    location: '地點',
+    pick: '請選擇',
+    work: '作業內容',
+    workHint: '例如：更換管線閥門',
+    checks: (done, total) => `安全措施 ${done}/${total}`,
+    checksLabel: '安全措施',
+    checkHint: (label, hint) => `${label}（${hint}）`,
+    gas: '氣體偵測',
+    range: (range) => `合格：${range}`,
+    watcher: '監視人',
+    validHint: (hours, until) => `有效 ${hours} 小時，現在開立到 ${until}`,
+    issue: '開立許可',
+    empty: '目前沒有作業許可',
+    list: '作業許可清單',
+    states: { active: '有效', expiring: '快到期', expired: '逾時', closed: '已關閉' },
+    minutes: (m) => `${m} 分`,
+    hoursMinutes: (h, m) => `${h} 小時 ${m} 分`,
+    left: (time) => `剩 ${time}`,
+    overdue: (time) => `逾時 ${time}`,
+    closedAt: (time) => `${time} 關閉`,
+    applicant: (who) => `申請：${who}`,
+    watcherName: (who) => `監視：${who}`,
+    close: '完工關閉',
+    closeNote: '完工說明（選填）',
+    confirmClose: '確認關閉',
+    cancel: '取消',
+    sep: '、',
+    noTemplate: '請選擇許可種類',
+    noLocation: '請選擇地點',
+    noWork: '請填寫作業內容',
+    checksIncomplete: (n) => `還有 ${n} 項安全措施沒確認`,
+    noGas: '請輸入所有氣體偵測讀值',
+    gasOut: (names) => `氣體偵測不合格：${names}，不能開立`,
+    noWatcher: '這種許可需要監視人',
+    unknown: '找不到這張有效的許可',
+    issued: (id, until) => `已開立 ${id}，有效到 ${until}`,
+    closed: (id) => `已關閉 ${id}`,
+    expiredNow: (id, location) => `${id}（${location}）已逾時，請確認現場`,
   },
   badgeLogin: {
     region: '作業員登入',
