@@ -443,6 +443,7 @@ const navSections = [
           { label: '抄表', code: 'ChptMeterReading', id: 'chpt-meter-reading' },
           { label: '堆高機點檢', code: 'ChptForkliftCheck', id: 'chpt-forklift-check' },
           { label: '虛驚事件回報', code: 'ChptNearMiss', id: 'chpt-near-miss' },
+          { label: '材積重量測', code: 'ChptDimWeight', id: 'chpt-dim-weight' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

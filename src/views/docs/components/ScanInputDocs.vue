@@ -817,6 +817,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-dim-weight" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDimWeight 材積重量測</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>出貨前量箱子的長寬高與實重，算出運費依據的計費重並抓出超規件。單純秤重用 ChptWeighStation，裝箱用 ChptCartonPack。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>材積重 = 長 × 寬 × 高 ÷ 承運商的 <code>divisor</code>；計費重取實重與材積重較大者，再依 <code>roundTo</code> 進位</li>
+          <li>可一鍵帶入量測器（<code>measured</code>）與磅秤（<code>reading</code>）讀數；輸入時即時預覽，標示依材積或依實重</li>
+          <li>超過 <code>maxLength</code>、<code>maxGirth</code>（長 + 2 × (寬 + 高)）或 <code>maxWeight</code> 標示超規並送出 <code>oversize</code></li>
+          <li>多個承運商時可切換（<code>v-model:carrier</code>）；清單列出最近幾箱與合計計費重，可撤銷上一箱</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDimWeight } from '@/components/library'</code>
+        </p>
+        <DimWeightDemo />
+        <ChptCodeBlock class="mt-6" :code="dimWeightSample" />
+        <ApiTable of="ChptDimWeight" title="Props" :rows="dimWeightProps" />
+        <ApiTable of="ChptDimWeight" title="Events / 方法（ref）" :rows="dimWeightEvents" />
+        <ApiTable of="-" title="DimCarrier / 工具函式" :rows="dimWeightHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1179,6 +1202,7 @@ import PatrolRouteDemo from './_PatrolRouteDemo.vue'
 import MeterReadingDemo from './_MeterReadingDemo.vue'
 import ForkliftCheckDemo from './_ForkliftCheckDemo.vue'
 import NearMissDemo from './_NearMissDemo.vue'
+import DimWeightDemo from './_DimWeightDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2305,6 +2329,44 @@ const nearMissHelpers = [
   { name: 'nearMissDueAt / nearMissDaysLeft / nearMissOverdue', type: 'function', def: '—', desc: '改善期限；剩幾天；是否逾期（已改善待結案不算）' },
   { name: 'nearMissSummary', type: '(reports, now?) => { open, actioned, closed, overdue, high }', def: '—', desc: '統計' },
   { name: 'checkNearMiss / checkNearMissStatus / nextNearMissId', type: 'function', def: '—', desc: '送出前檢查；改狀態前檢查；下一個編號' },
+]
+// ---- ChptDimWeight ----
+const dimWeightSample = `<ChptDimWeight
+  v-model="packages"
+  v-model:carrier="carrierId"
+  :carriers="carriers"
+  :reading="scale.kg"
+  :measured="dimensioner.size"
+  :operator="user.id"
+  @measure="(p) => api.saveParcel(shipment.id, p)"
+  @oversize="(p, flags) => api.flagSurcharge(p.id, flags)"
+/>`
+const dimWeightProps = [
+  { name: 'v-model', type: 'DimPackage[]', def: '—', desc: '量過的箱子（必填）' },
+  { name: 'carriers', type: 'DimCarrier[]', def: '—', desc: '承運商（必填）：{ id, name, divisor, roundTo?, maxLength?, maxGirth?, maxWeight? }，長度 cm、重量 kg' },
+  { name: 'v-model:carrier', type: 'string', def: "''", desc: '目前的承運商 id，沒給時用第一個' },
+  { name: 'reading', type: 'number | null', def: 'null', desc: '磅秤讀數（kg），有值時顯示「帶入秤重」' },
+  { name: 'measured', type: 'DimSize | null', def: 'null', desc: '量測器讀數 { length, width, height }，有值時顯示「帶入量測」' },
+  { name: 'operator', type: 'string', def: "''", desc: '量測人，記在每一箱上' },
+  { name: 'recentCount', type: 'number', def: '10', desc: '清單顯示最近幾箱' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入箱號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const dimWeightEvents = [
+  { name: 'measure', type: '(pkg: DimPackage)', def: '—', desc: '記錄一箱' },
+  { name: 'oversize', type: '(pkg, flags: DimFlag[])', def: '—', desc: "超規：'overLength' | 'overGirth' | 'overWeight'" },
+  { name: 'undo', type: '(pkg: DimPackage)', def: '—', desc: '撤銷最後一箱' },
+  { name: 'reject', type: "('noId' | 'duplicate' | 'noCarrier' | 'noDims' | 'noWeight', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / record() / cancel() / undo() / useMeasured() / summary', type: 'function / DimSummary', def: '—', desc: 'record(dims?, weight?) 可由程式帶入尺寸與重量；useMeasured 帶入量測器讀數；summary 合計' },
+]
+const dimWeightHelpers = [
+  { name: 'DimPackage', type: '{ id, at, carrier, length, width, height, weight, volumetric, chargeable, flags?, by? }', def: '—', desc: '一箱的量測結果' },
+  { name: 'dimWeight', type: '(carrier, size, weight) => { volumetric, chargeable, byVolume, girth, flags }', def: '—', desc: '算材積重、計費重與超規' },
+  { name: 'volumetricWeight / dimGirth / sortDims / roundUpTo', type: 'function', def: '—', desc: '材積重；周長；三邊由長到短；進位' },
+  { name: 'checkDimEntry / dimSummary', type: 'function', def: '—', desc: '記錄前檢查；合計 { count, weight, volumetric, chargeable, oversize }' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

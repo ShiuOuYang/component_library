@@ -2529,6 +2529,41 @@ export interface ChptLocale {
     actioned: (id: string) => string
     closed: (id: string) => string
   }
+  /** ChptDimWeight 材積重量測 */
+  dimWeight: {
+    title: string
+    summary: (count: number, chargeable: number) => string
+    oversizeCount: (n: number) => string
+    carrier: string
+    divisor: (n: number) => string
+    scan: string
+    enter: (id: string) => string
+    length: string
+    width: string
+    height: string
+    weight: string
+    useMeasured: (size: string) => string
+    useReading: (kg: number) => string
+    volumetric: string
+    chargeable: string
+    byVolume: string
+    byWeight: string
+    flags: Record<'overLength' | 'overGirth' | 'overWeight', string>
+    record: string
+    cancel: string
+    manual: string
+    start: string
+    list: string
+    undo: string
+    noId: string
+    duplicate: (id: string) => string
+    noCarrier: string
+    noDims: string
+    noWeight: string
+    recorded: (id: string, kg: number) => string
+    recordedOversize: (id: string, flags: string) => string
+    undone: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6541,6 +6576,41 @@ export const zhTW: ChptLocale = {
     reported: (id, due) => `已送出 ${id}，改善期限 ${due}`,
     actioned: (id) => `${id} 已記錄改善對策`,
     closed: (id) => `${id} 已結案`,
+  },
+  /** ChptDimWeight 材積重量測 */
+  dimWeight: {
+    title: '材積重量測',
+    summary: (count, chargeable) => `${count} 箱 · 計費重 ${chargeable} kg`,
+    oversizeCount: (n) => `超規 ${n}`,
+    carrier: '承運商',
+    divisor: (n) => `材積除數 ${n}`,
+    scan: '請掃描箱號',
+    enter: (id) => `${id}：請量長寬高與重量`,
+    length: '長',
+    width: '寬',
+    height: '高',
+    weight: '實重',
+    useMeasured: (size) => `帶入量測 ${size}`,
+    useReading: (kg) => `帶入秤重 ${kg} kg`,
+    volumetric: '材積重',
+    chargeable: '計費重',
+    byVolume: '依材積',
+    byWeight: '依實重',
+    flags: { overLength: '超過最長邊', overGirth: '超過周長', overWeight: '超過重量上限' },
+    record: '記錄',
+    cancel: '取消',
+    manual: '輸入箱號',
+    start: '開始',
+    list: '量測紀錄',
+    undo: '撤銷上一箱',
+    noId: '請輸入箱號',
+    duplicate: (id) => `${id} 已經量過了`,
+    noCarrier: '請先選承運商',
+    noDims: '請輸入長、寬、高',
+    noWeight: '請輸入重量',
+    recorded: (id, kg) => `${id} 已記錄，計費重 ${kg} kg`,
+    recordedOversize: (id, flags) => `${id} 已記錄，超規：${flags}`,
+    undone: (id) => `已撤銷 ${id}`,
   },
   badgeLogin: {
     region: '作業員登入',
