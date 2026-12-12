@@ -2279,6 +2279,45 @@ export interface ChptLocale {
     overLimit: (name: string, total: string, limit: string, unit: string) => string
     removed: (name: string, weight: string, unit: string) => string
   }
+  /** ChptDockQueue 月台排隊 */
+  dockQueue: {
+    title: string
+    statsLine: (waiting: number, atDock: number, done: number) => string
+    avgWait: (min: number) => string
+    avgService: (min: number) => string
+    scan: string
+    kind: string
+    plate: string
+    ref: string
+    checkIn: string
+    docks: string
+    anyKind: string
+    inbound: string
+    outbound: string
+    calledFor: (min: number) => string
+    dockedFor: (min: number) => string
+    arrive: string
+    release: string
+    requeue: string
+    nextIs: (plate: string) => string
+    noneWaiting: string
+    callNext: string
+    closed: string
+    queue: string
+    queueCount: (n: number) => string
+    waited: (min: number) => string
+    cancelLabel: (plate: string) => string
+    noPlate: string
+    duplicate: (plate: string) => string
+    noTruck: string
+    dockBusy: string
+    checkedIn: (plate: string, pos: number) => string
+    called: (plate: string, dock: string) => string
+    arrived: (plate: string) => string
+    released: (plate: string, min: number) => string
+    requeued: (plate: string) => string
+    cancelled: (plate: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6041,6 +6080,45 @@ export const zhTW: ChptLocale = {
     added: (name, weight, unit) => `已登錄 ${name} ${weight} ${unit}`,
     overLimit: (name, total, limit, unit) => `已登錄，${name} 本月 ${total} ${unit} 超過上限 ${limit} ${unit}`,
     removed: (name, weight, unit) => `已刪除 ${name} ${weight} ${unit}`,
+  },
+  /** ChptDockQueue 月台排隊 */
+  dockQueue: {
+    title: '月台排隊',
+    statsLine: (waiting, atDock, done) => `等候 ${waiting} · 月台 ${atDock} · 完成 ${done}`,
+    avgWait: (min) => `平均等候 ${min} 分`,
+    avgService: (min) => `平均作業 ${min} 分`,
+    scan: '掃描車牌或輸入報到',
+    kind: '車種',
+    plate: '車牌',
+    ref: '單號（選填）',
+    checkIn: '報到',
+    docks: '月台',
+    anyKind: '收貨 / 出貨',
+    inbound: '收貨',
+    outbound: '出貨',
+    calledFor: (min) => `已叫號 ${min} 分鐘`,
+    dockedFor: (min) => `作業中 ${min} 分鐘`,
+    arrive: '到位',
+    release: '完成離開',
+    requeue: '沒來，退回',
+    nextIs: (plate) => `下一台：${plate}`,
+    noneWaiting: '沒有等候中的車',
+    callNext: '叫下一台',
+    closed: '暫停使用',
+    queue: '等候隊伍',
+    queueCount: (n) => `等候隊伍（${n}）`,
+    waited: (min) => `${min} 分`,
+    cancelLabel: (plate) => `取消 ${plate} 的報到`,
+    noPlate: '請輸入車牌',
+    duplicate: (plate) => `${plate} 已經報到過了`,
+    noTruck: '沒有可以停這個月台的車',
+    dockBusy: '這個月台還有車',
+    checkedIn: (plate, pos) => `${plate} 報到，排第 ${pos} 位`,
+    called: (plate, dock) => `請 ${plate} 到 ${dock} 月台`,
+    arrived: (plate) => `${plate} 到位，開始作業`,
+    released: (plate, min) => `${plate} 完成離開（作業 ${min} 分鐘）`,
+    requeued: (plate) => `${plate} 沒來，退回隊伍`,
+    cancelled: (plate) => `已取消 ${plate} 的報到`,
   },
   badgeLogin: {
     region: '作業員登入',
