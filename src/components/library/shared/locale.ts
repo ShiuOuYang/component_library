@@ -2410,6 +2410,40 @@ export interface ChptLocale {
     finished: (min: number) => string
     finishedWithIssues: (missing: number, abnormal: number) => string
   }
+  /** ChptMeterReading 抄表 */
+  meterReading: {
+    title: string
+    progress: (done: number, total: number) => string
+    highCount: (n: number) => string
+    scan: string
+    goTo: (name: string) => string
+    allDone: string
+    enter: (name: string) => string
+    last: string
+    noLast: string
+    reading: string
+    usage: string
+    usagePreview: (usage: string) => string
+    rolledHint: string
+    highHint: (max: string) => string
+    remark: string
+    record: string
+    cancel: string
+    manual: string
+    submit: string
+    undo: string
+    list: string
+    high: string
+    rolled: string
+    totals: string
+    unknown: (code: string) => string
+    duplicate: (name: string) => string
+    noValue: string
+    backward: (name: string, last: string) => string
+    recorded: (name: string, usage: string) => string
+    recordedHigh: (name: string, usage: string) => string
+    undone: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6303,6 +6337,40 @@ export const zhTW: ChptLocale = {
     undone: (name) => `已撤銷 ${name}`,
     finished: (min) => `巡邏完成，共 ${min} 分鐘`,
     finishedWithIssues: (missing, abnormal) => `巡邏結束：漏掃 ${missing} 點、異常 ${abnormal} 點`,
+  },
+  /** ChptMeterReading 抄表 */
+  meterReading: {
+    title: '抄表',
+    progress: (done, total) => `已抄 ${done} / ${total}`,
+    highCount: (n) => `用量偏高 ${n}`,
+    scan: '請掃描錶頭標籤',
+    goTo: (name) => `下一個：${name}`,
+    allDone: '所有錶都抄完了',
+    enter: (name) => `${name}：請輸入讀數`,
+    last: '上次',
+    noLast: '第一次抄表',
+    reading: '讀數',
+    usage: '用量',
+    usagePreview: (usage) => `用量 ${usage}`,
+    rolledHint: '錶頭歸零重來',
+    highHint: (max) => `用量超過上限 ${max}，請寫原因`,
+    remark: '偏高原因',
+    record: '記錄',
+    cancel: '取消',
+    manual: '輸入錶號',
+    submit: '抄表',
+    undo: '撤銷上一筆',
+    list: '錶頭清單',
+    high: '偏高',
+    rolled: '歸零',
+    totals: '用量合計',
+    unknown: (code) => `${code} 不在抄表清單裡`,
+    duplicate: (name) => `${name} 這一輪已經抄過了`,
+    noValue: '請輸入讀數',
+    backward: (name, last) => `${name} 讀數比上次 ${last} 小，請再確認`,
+    recorded: (name, usage) => `${name} 已記錄，用量 ${usage}`,
+    recordedHigh: (name, usage) => `${name} 用量偏高（${usage}），已記錄原因`,
+    undone: (name) => `已撤銷 ${name}`,
   },
   badgeLogin: {
     region: '作業員登入',

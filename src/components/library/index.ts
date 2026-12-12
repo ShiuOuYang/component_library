@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptMeterReading,
   ChptPatrolRoute,
   ChptMoldLife,
   ChptVisitorLog,
@@ -347,6 +348,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkMeterReading, findMeter, findMeterReading, meterProgress, meterUsage, meterUsageTotals } from './shared/meterReading'
+export type { Meter, MeterProgress, MeterReadingEntry, MeterRejectKind, MeterUsage, MeterUsageKind } from './shared/meterReading'
 export { checkPatrolHit, findCheckpoint, patrolPointStates, patrolProgress, patrolResult } from './shared/patrolRoute'
 export type { PatrolCheckpoint, PatrolHit, PatrolPointState, PatrolProgress, PatrolRejectKind, PatrolResult } from './shared/patrolRoute'
 export { addMoldShots, checkMoldMount, completeMoldPm, findMold, moldOutput, moldStatus } from './shared/moldLife'
