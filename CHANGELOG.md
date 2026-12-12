@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptPatrolRoute 巡邏打點 / patrolProgress**：依路線順序掃描檢查點，記錄正常或異常說明，擋下跳點或標出漏掃，結束時送出漏點與異常清單。
 - **ChptMoldLife 模具壽命 / moldStatus**：模具上機累計打數，接近時提醒，到保養打數或壽命上限擋下上機，完成保養後歸零。
 - **ChptVisitorLog 訪客登記 / visitorSummary**：訪客入廠登記並確認安全須知，擋下重複使用的訪客證，刷證離廠，列出在廠訪客與逾時停留。
 - **ChptDockQueue 月台排隊 / dockStats**：貨車報到排隊，月台空出時叫車種相符的下一台，掃車牌完成到位與離開，統計等候與裝卸時間。

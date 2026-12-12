@@ -725,6 +725,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-patrol-route" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPatrolRoute 巡邏打點</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>警衛夜巡、設備巡檢等「依路線到各點掃描」的工作，留下到點時間與異常紀錄。定時巡檢提醒用 ChptInspectionDue。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依 <code>points</code> 的順序巡邏；<code>ordered</code> 時擋下跳點，關掉時跳過的點標為漏掃</li>
+          <li>掃到檢查點後顯示這一點要看什麼（<code>hint</code>），選正常或異常；異常必須寫說明</li>
+          <li>路線上每一點顯示到點時間、異常說明；全部掃完送出 <code>complete</code></li>
+          <li>按結束巡邏送出 <code>finish</code>：漏掃的點、異常清單與花費分鐘；可以撤銷上一點</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPatrolRoute } from '@/components/library'</code>
+        </p>
+        <PatrolRouteDemo />
+        <ChptCodeBlock class="mt-6" :code="patrolRouteSample" />
+        <ApiTable of="ChptPatrolRoute" title="Props" :rows="patrolRouteProps" />
+        <ApiTable of="ChptPatrolRoute" title="Events / 方法（ref）" :rows="patrolRouteEvents" />
+        <ApiTable of="-" title="PatrolHit / 工具函式" :rows="patrolRouteHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1083,6 +1106,7 @@ import WasteLogDemo from './_WasteLogDemo.vue'
 import DockQueueDemo from './_DockQueueDemo.vue'
 import VisitorLogDemo from './_VisitorLogDemo.vue'
 import MoldLifeDemo from './_MoldLifeDemo.vue'
+import PatrolRouteDemo from './_PatrolRouteDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2072,6 +2096,40 @@ const moldLifeHelpers = [
   { name: 'MoldStatus', type: "{ state, pmLeft, lifeLeft, pmRatio, lifeRatio }", def: '—', desc: "state 為 'ok' | 'pmSoon' | 'nearEnd' | 'pmDue' | 'endOfLife'；不管控的項目為 null" },
   { name: 'moldStatus / checkMoldMount / findMold', type: 'function', def: '—', desc: '模具狀態；上機前檢查；依代碼找模具' },
   { name: 'addMoldShots / completeMoldPm / moldOutput', type: 'function', def: '—', desc: '加打數；完成保養；打數 × 穴數換算產出' },
+]
+// ---- ChptPatrolRoute ----
+const patrolRouteSample = `<ChptPatrolRoute
+  v-model="hits"
+  :points="route.checkpoints"
+  :operator="guard.id"
+  :title="route.name"
+  @hit="(h) => api.patrolHit(round.id, h)"
+  @finish="(r) => api.closeRound(round.id, r)"
+/>`
+const patrolRouteProps = [
+  { name: 'v-model', type: 'PatrolHit[]', def: '—', desc: '這一趟的打點紀錄（必填）' },
+  { name: 'points', type: 'PatrolCheckpoint[]', def: '—', desc: '路線上的檢查點，依順序（必填）：{ id, name, area?, hint? }' },
+  { name: 'ordered', type: 'boolean', def: 'true', desc: '必須依順序掃描；false 時可以跳點，跳過的標為漏掃' },
+  { name: 'operator', type: 'string', def: "''", desc: '巡邏人，記在每一點上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍（或 NFC 讀卡機）' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const patrolRouteEvents = [
+  { name: 'hit', type: '(hit: PatrolHit)', def: '—', desc: '打一點' },
+  { name: 'undo', type: '(hit: PatrolHit)', def: '—', desc: '撤銷最後一點' },
+  { name: 'reject', type: "('unknown' | 'duplicate' | 'outOfOrder', code)", def: '—', desc: '被擋下' },
+  { name: 'complete', type: '(hits: PatrolHit[])', def: '—', desc: '全部檢查點都掃完' },
+  { name: 'finish', type: '(result: PatrolResult)', def: '—', desc: '按結束巡邏：{ hits, missing, abnormal, minutes }' },
+  { name: 'scan() / record() / cancel() / undo() / finish() / progress', type: 'function / PatrolProgress', def: '—', desc: '用程式掃描、記錄正常或異常（record(false, note)）、取消、撤銷、結束；進度' },
+]
+const patrolRouteHelpers = [
+  { name: 'PatrolHit', type: '{ checkpoint, at, ok, remark?, by? }', def: '—', desc: '一點的紀錄' },
+  { name: 'PatrolProgress', type: '{ done, total, abnormal, next, skipped, complete }', def: '—', desc: '巡邏進度' },
+  { name: 'patrolProgress / patrolPointStates / patrolResult', type: 'function', def: '—', desc: "進度；每一點的狀態（'done' | 'abnormal' | 'next' | 'pending' | 'skipped'）；結果" },
+  { name: 'checkPatrolHit / findCheckpoint', type: 'function', def: '—', desc: '掃描前檢查；依代碼找檢查點' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
