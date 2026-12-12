@@ -840,6 +840,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-scrap-log" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScrapLog 報廢登錄</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場報廢料件時登錄數量、原因與金額，大額報廢要主管核准。依重量登錄廢棄物用 ChptWasteLog，序號件的重工上限用 ChptReworkLimit。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃料號後填數量、選原因（<code>reasons</code>），可選站別（<code>stations</code>、<code>v-model:station</code>）與寫備註</li>
+          <li>依 <code>parts</code> 的單位成本即時算出報廢金額；達 <code>approvalThreshold</code> 要輸入主管工號，<code>approvers</code> 有給時要在名單內</li>
+          <li>報廢單號為 SC-年月日-流水號；下方依金額排出原因柏拉圖，列出最近的報廢單</li>
+          <li>可撤銷上一筆；<code>currency</code> 設定金額前綴</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptScrapLog } from '@/components/library'</code>
+        </p>
+        <ScrapLogDemo />
+        <ChptCodeBlock class="mt-6" :code="scrapLogSample" />
+        <ApiTable of="ChptScrapLog" title="Props" :rows="scrapLogProps" />
+        <ApiTable of="ChptScrapLog" title="Events / 方法（ref）" :rows="scrapLogEvents" />
+        <ApiTable of="-" title="ScrapEntry / 工具函式" :rows="scrapLogHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1203,6 +1226,7 @@ import MeterReadingDemo from './_MeterReadingDemo.vue'
 import ForkliftCheckDemo from './_ForkliftCheckDemo.vue'
 import NearMissDemo from './_NearMissDemo.vue'
 import DimWeightDemo from './_DimWeightDemo.vue'
+import ScrapLogDemo from './_ScrapLogDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2367,6 +2391,48 @@ const dimWeightHelpers = [
   { name: 'dimWeight', type: '(carrier, size, weight) => { volumetric, chargeable, byVolume, girth, flags }', def: '—', desc: '算材積重、計費重與超規' },
   { name: 'volumetricWeight / dimGirth / sortDims / roundUpTo', type: 'function', def: '—', desc: '材積重；周長；三邊由長到短；進位' },
   { name: 'checkDimEntry / dimSummary', type: 'function', def: '—', desc: '記錄前檢查；合計 { count, weight, volumetric, chargeable, oversize }' },
+]
+// ---- ChptScrapLog ----
+const scrapLogSample = `<ChptScrapLog
+  v-model="todayScrap"
+  v-model:station="station"
+  :parts="partCosts"
+  :reasons="scrapReasons"
+  :stations="line.stations"
+  :approval-threshold="5000"
+  :approvers="supervisors"
+  currency="NT$"
+  :operator="user.id"
+  @scrap="(e) => api.postScrap(e)"
+/>`
+const scrapLogProps = [
+  { name: 'v-model', type: 'ScrapEntry[]', def: '—', desc: '報廢紀錄（必填）' },
+  { name: 'parts', type: 'ScrapPart[]', def: '—', desc: '料號與單位成本（必填）：{ id, name, unitCost, unit? }' },
+  { name: 'reasons', type: 'ScrapReason[]', def: '—', desc: '報廢原因（必填）：{ code, label }' },
+  { name: 'stations', type: 'string[]', def: '[]', desc: '站別選項；有給時顯示站別下拉' },
+  { name: 'v-model:station', type: 'string', def: "''", desc: '目前站別，沒給時用第一個' },
+  { name: 'approvalThreshold', type: 'number', def: '0', desc: '金額達這個數字要主管核准；0 表示不用' },
+  { name: 'approvers', type: 'string[]', def: '[]', desc: '可以核准的工號；空陣列表示任何工號都可以' },
+  { name: 'currency', type: 'string', def: "'$'", desc: '金額前綴，例如 NT$' },
+  { name: 'operator', type: 'string', def: "''", desc: '登錄人，記在每一筆上' },
+  { name: 'recentCount', type: 'number', def: '8', desc: '清單顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入料號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const scrapLogEvents = [
+  { name: 'scrap', type: '(entry: ScrapEntry)', def: '—', desc: '登錄一筆報廢' },
+  { name: 'undo', type: '(entry: ScrapEntry)', def: '—', desc: '撤銷最後一筆' },
+  { name: 'reject', type: "('unknownPart' | 'noQty' | 'noReason' | 'needApproval' | 'notApprover', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / submit() / cancel() / undo() / totals', type: 'function / ScrapTotals', def: '—', desc: 'submit({ qty?, reason?, approver?, remark? }) 可由程式帶入欄位；totals 合計與柏拉圖' },
+]
+const scrapLogHelpers = [
+  { name: 'ScrapEntry', type: '{ id, at, part, qty, reason, cost, station?, remark?, by?, approvedBy? }', def: '—', desc: '一筆報廢' },
+  { name: 'scrapTotals', type: '(entries) => { count, qty, cost, byReason }', def: '—', desc: 'byReason 依金額由大到小，含 pct、cumPct（柏拉圖）' },
+  { name: 'checkScrapEntry / needsScrapApproval / scrapCost', type: 'function', def: '—', desc: '登錄前檢查；是否要核准；金額' },
+  { name: 'findScrapPart / nextScrapId / formatScrapMoney', type: 'function', def: '—', desc: '依料號找料；下一個報廢單號；千分位金額' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
