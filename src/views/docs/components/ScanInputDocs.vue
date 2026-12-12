@@ -1000,6 +1000,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-ppe-issue" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPpeIssue 防護具發放</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>安衛室發放安全帽、手套、耳塞等防護具時，依崗位應配項目與更換週期判斷該不該發。一般耗材領用用 ChptConsumableIssue，上崗資格檢查用 ChptQualificationGate。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>刷員工證後列出崗位應配的每項防護具：未領、有效、快到期（<code>warnDays</code> 天內）、已到期，並顯示到期日</li>
+          <li>有尺寸的項目要選尺寸，預設帶入人員的慣用尺寸 <code>person.sizes</code></li>
+          <li>原因預設依狀態決定（未領為首次、到期為到期更換）；還在有效期內要改選損壞或遺失才能補發</li>
+          <li>待發超過一項時可一次全部發放；發放紀錄記下尺寸、原因與發放人</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPpeIssue } from '@/components/library'</code>
+        </p>
+        <PpeIssueDemo />
+        <ChptCodeBlock class="mt-6" :code="ppeIssueSample" />
+        <ApiTable of="ChptPpeIssue" title="Props" :rows="ppeIssueProps" />
+        <ApiTable of="ChptPpeIssue" title="Events / 方法（ref）" :rows="ppeIssueEvents" />
+        <ApiTable of="-" title="PpeItem / 工具函式" :rows="ppeIssueHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1370,6 +1393,7 @@ import HeatStressDemo from './_HeatStressDemo.vue'
 import KaizenIdeaDemo from './_KaizenIdeaDemo.vue'
 import NoiseDoseDemo from './_NoiseDoseDemo.vue'
 import ChemStorageDemo from './_ChemStorageDemo.vue'
+import PpeIssueDemo from './_PpeIssueDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2786,6 +2810,42 @@ const chemStorageHelpers = [
   { name: 'checkChemPlacement / checkChemRemoval / chemConflicts', type: 'function', def: '—', desc: '放入前檢查；取出前檢查；跟櫃內哪些化學品衝突' },
   { name: 'suggestChemCabinets / chemCabinetLoad / chemOnHand', type: 'function', def: '—', desc: '可以放的櫃子；櫃子已用公升數；櫃內各化學品數量' },
   { name: 'findChemical / nextChemStockId / DEFAULT_CHEM_INCOMPATIBLE', type: 'function / const', def: '—', desc: '依料號找化學品；下一個紀錄編號；預設不相容組合' },
+]
+// ---- ChptPpeIssue ----
+const ppeIssueSample = `<ChptPpeIssue
+  v-model="ppeRecords"
+  :items="[
+    { id: 'HELMET', name: '安全帽', lifeDays: 730 },
+    { id: 'GLOVE', name: '防切手套', lifeDays: 30, sizes: ['S', 'M', 'L'] },
+  ]"
+  :roles="[{ id: 'PRESS', name: '沖壓操作員', items: ['HELMET', 'GLOVE'] }]"
+  :people="employees"
+  :operator="user.id"
+  @issue="(r) => api.postPpeIssue(r)"
+/>`
+const ppeIssueProps = [
+  { name: 'v-model', type: 'PpeIssueRecord[]', def: '—', desc: '發放紀錄（必填）' },
+  { name: 'items', type: 'PpeItem[]', def: '—', desc: '防護具（必填）：{ id, name, lifeDays, sizes? }' },
+  { name: 'roles', type: 'PpeRole[]', def: '—', desc: '崗位（必填）：{ id, name, items }，items 為應配的防護具 id' },
+  { name: 'people', type: 'PpePerson[]', def: '—', desc: '人員（必填）：{ id, name, role, sizes? }，sizes 為各防護具的慣用尺寸' },
+  { name: 'warnDays', type: 'number', def: '7', desc: '到期前幾天標示快到期' },
+  { name: 'operator', type: 'string', def: "''", desc: '發放人，記在每筆紀錄上' },
+  { name: 'recentCount', type: 'number', def: '6', desc: '顯示最近幾筆發放' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const ppeIssueEvents = [
+  { name: 'issue', type: '(record: PpeIssueRecord)', def: '—', desc: '發放一項' },
+  { name: 'reject', type: "('unknownPerson' | 'unknownItem' | 'notRequired' | 'noSize' | 'tooEarly', code)", def: '—', desc: '被擋下；code 為工號或防護具 id' },
+  { name: 'scan() / issue() / issueAllDue() / cancel()', type: 'function', def: '—', desc: "issue(itemId, { size?, reason? }) 可由程式帶入尺寸與 'new' | 'due' | 'damaged' | 'lost'" },
+]
+const ppeIssueHelpers = [
+  { name: 'PpeIssueRecord', type: '{ id, at, person, item, size?, reason, by? }', def: '—', desc: '一筆發放紀錄' },
+  { name: 'ppeStatus / checkPpeIssue / suggestPpeReason', type: 'function', def: '—', desc: '各項狀態與到期日；發放前檢查；依狀態建議原因' },
+  { name: 'findPpePerson / lastPpeIssue / nextPpeIssueId', type: 'function', def: '—', desc: '依工號找人；最近一次發放；下一個發放編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
