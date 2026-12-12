@@ -2091,6 +2091,32 @@ export interface ChptLocale {
     removed: (carton: string) => string
     closed: (id: string, n: number) => string
   }
+  /** ChptConsumableIssue 耗材領用 */
+  consumableIssue: {
+    title: string
+    person: (name: string) => string
+    noPerson: string
+    badgeFirst: string
+    scan: string
+    scanOld: (name: string) => string
+    returned: string
+    cancel: string
+    manual: string
+    submit: string
+    items: string
+    issueLabel: (name: string, left: string) => string
+    exchangeHint: string
+    unlimited: string
+    left: (left: number, quota: number, unit: string) => string
+    recent: string
+    exchanged: string
+    undo: string
+    unknown: (code: string) => string
+    overQuota: (name: string, quota: number, unit: string) => string
+    issued: (name: string) => string
+    issuedLeft: (name: string, left: number, unit: string) => string
+    undone: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5665,6 +5691,32 @@ export const zhTW: ChptLocale = {
     nowFull: (n) => `已滿板（${n} 箱），請封板`,
     removed: (carton) => `已拿下 ${carton}`,
     closed: (id, n) => `已封板 ${id}（${n} 箱）`,
+  },
+  /** ChptConsumableIssue 耗材領用 */
+  consumableIssue: {
+    title: '耗材領用',
+    person: (name) => `領用人：${name}`,
+    noPerson: '尚未刷卡',
+    badgeFirst: '請先刷卡確認領用人',
+    scan: '掃描耗材條碼，或點選下方耗材',
+    scanOld: (name) => `${name} 要以舊換新：請掃描繳回的舊品`,
+    returned: '已繳回舊品',
+    cancel: '取消',
+    manual: '手動輸入耗材條碼',
+    submit: '確認',
+    items: '耗材',
+    issueLabel: (name, left) => `領用 ${name}，${left}`,
+    exchangeHint: '以舊換新',
+    unlimited: '不限量',
+    left: (left, quota, unit) => `還可領 ${left} / ${quota}${unit ? ` ${unit}` : ''}`,
+    recent: '這段期間的領用',
+    exchanged: '以舊換新',
+    undo: '撤銷最後一筆',
+    unknown: (code) => `${code} 不是可領用的耗材`,
+    overQuota: (name, quota, unit) => `${name} 已領滿這段期間的 ${quota}${unit ? ` ${unit}` : ''}`,
+    issued: (name) => `已領用 ${name}`,
+    issuedLeft: (name, left, unit) => `已領用 ${name}，還可領 ${left}${unit ? ` ${unit}` : ''}`,
+    undone: (name) => `已撤銷 ${name}`,
   },
   badgeLogin: {
     region: '作業員登入',

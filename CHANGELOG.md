@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptConsumableIssue 耗材領用 / checkIssue**：刷卡後掃描或點選耗材領用，依每人每期間配額擋下超領，可要求以舊換新。
 - **ChptPalletBuild 棧板堆疊 / checkPalletCarton**：箱子逐一掃上棧板，畫出每層堆疊；擋下別張訂單、別的目的地、混料號與超重，滿板提示封板。
 - **ChptSampleRetain 留樣登記 / retainStatus**：掃批號與儲位登記留樣與保存期限，依批號查樣品位置，過期列為待銷毀並記錄銷毀。
 - **ChptLotMerge 併批 / checkMergeLot**：掃同料號的零星批合成一批，擋下凍結批、不同料號、日期差太多與超過容量；
