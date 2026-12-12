@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLiftingIndex,
   ChptPpeIssue,
   ChptChemStorage,
   ChptNoiseDose,
@@ -359,6 +360,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkLiftTask, LIFT_FACTORS, LIFT_LOAD_CONSTANT, liftAm, liftCm, liftDm, liftFm, liftHm, liftingIndex, liftRisk, liftVm, nextLiftId } from './shared/liftingIndex'
+export type { LiftAssessment, LiftCoupling, LiftDuration, LiftFactor, LiftMultipliers, LiftPoint, LiftPointResult, LiftRejectKind, LiftResult, LiftRisk, LiftTask } from './shared/liftingIndex'
 export { checkPpeIssue, findPpePerson, lastPpeIssue, nextPpeIssueId, ppeStatus, suggestPpeReason } from './shared/ppeIssue'
 export type { PpeIssueRecord, PpeItem, PpeItemStatus, PpePerson, PpeReason, PpeRejectKind, PpeRole, PpeState } from './shared/ppeIssue'
 export { CHEM_CLASSES, checkChemPlacement, checkChemRemoval, chemCabinetLoad, chemConflicts, chemOnHand, DEFAULT_CHEM_INCOMPATIBLE, findChemical, nextChemStockId, suggestChemCabinets } from './shared/chemStorage'

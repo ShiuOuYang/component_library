@@ -1023,6 +1023,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-lifting-index" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLiftingIndex NIOSH 抬舉指數</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>評估人工搬運作業的腰部負荷，找出要優先改善的項目。熱環境用 ChptHeatStress，噪音用 ChptNoiseDose。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依 NIOSH 修訂抬舉公式：RWL = 23 kg × HM × VM × DM × AM × FM × CM，LI = 負重 ÷ RWL，輸入時即時計算</li>
+          <li>起點一定評估；終點需要精準放置時打開開關，取兩者較大的 LI</li>
+          <li>LI 超過 <code>limits.moderate</code>（預設 1）為需改善、超過 <code>limits.high</code>（預設 3）為高風險，並指出係數最小的項目與改善方向</li>
+          <li>水平距離超過 63 cm、高度超過 175 cm、扭轉超過 135° 等超出公式範圍時係數為 0，提示不建議人工抬舉</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLiftingIndex } from '@/components/library'</code>
+        </p>
+        <LiftingIndexDemo />
+        <ChptCodeBlock class="mt-6" :code="liftingIndexSample" />
+        <ApiTable of="ChptLiftingIndex" title="Props" :rows="liftingIndexProps" />
+        <ApiTable of="ChptLiftingIndex" title="Events / 方法（ref）" :rows="liftingIndexEvents" />
+        <ApiTable of="-" title="LiftTask / 工具函式" :rows="liftingIndexHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1394,6 +1417,7 @@ import KaizenIdeaDemo from './_KaizenIdeaDemo.vue'
 import NoiseDoseDemo from './_NoiseDoseDemo.vue'
 import ChemStorageDemo from './_ChemStorageDemo.vue'
 import PpeIssueDemo from './_PpeIssueDemo.vue'
+import LiftingIndexDemo from './_LiftingIndexDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2846,6 +2870,41 @@ const ppeIssueHelpers = [
   { name: 'PpeIssueRecord', type: '{ id, at, person, item, size?, reason, by? }', def: '—', desc: '一筆發放紀錄' },
   { name: 'ppeStatus / checkPpeIssue / suggestPpeReason', type: 'function', def: '—', desc: '各項狀態與到期日；發放前檢查；依狀態建議原因' },
   { name: 'findPpePerson / lastPpeIssue / nextPpeIssueId', type: 'function', def: '—', desc: '依工號找人；最近一次發放；下一個發放編號' },
+]
+// ---- ChptLiftingIndex ----
+const liftingIndexSample = `<ChptLiftingIndex
+  v-model="assessments"
+  :task="{
+    load: 12,
+    origin: { h: 45, v: 15, a: 0 },
+    dest: { h: 40, v: 90, a: 45 },
+    freq: 3,
+    duration: 'moderate',
+    coupling: 'fair',
+  }"
+  :assessor="user.name"
+  @record="(e) => api.saveLiftAssessment(e)"
+/>`
+const liftingIndexProps = [
+  { name: 'v-model', type: 'LiftAssessment[]', def: '[]', desc: '評估紀錄' },
+  { name: 'task', type: 'Partial<LiftTask>', def: '{}', desc: '初始作業條件；重設時回到這組' },
+  { name: 'limits', type: '{ moderate, high }', def: '{ moderate: 1, high: 3 }', desc: 'LI 超過 moderate 為需改善、超過 high 為高風險' },
+  { name: 'assessor', type: 'string', def: "''", desc: '評估人，記在每筆紀錄上' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆評估' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只看結果）' },
+]
+const liftingIndexEvents = [
+  { name: 'record', type: '(entry: LiftAssessment)', def: '—', desc: '存成一筆評估' },
+  { name: 'reject', type: "('noName' | 'noLoad' | 'noFreq')", def: '—', desc: '欄位不完整' },
+  { name: 'setTask() / record() / reset()', type: 'function', def: '—', desc: 'setTask(partial) 帶入條件；record(name?) 存成評估；reset() 回到初始條件' },
+  { name: 'result', type: 'LiftResult | null', def: '—', desc: '目前的計算結果（ref 上的唯讀值）' },
+]
+const liftingIndexHelpers = [
+  { name: 'LiftTask', type: '{ load, origin, dest, freq, duration, coupling, destControl? }', def: '—', desc: "origin / dest 為 { h, v, a }（cm、cm、度）；duration 為 'short' | 'moderate' | 'long'；coupling 為 'good' | 'fair' | 'poor'" },
+  { name: 'liftingIndex / liftRisk / checkLiftTask', type: 'function', def: '—', desc: '計算 RWL 與 LI；依 LI 分級；存檔前檢查' },
+  { name: 'liftHm / liftVm / liftDm / liftAm / liftFm / liftCm', type: 'function', def: '—', desc: '各係數；超出適用範圍為 0' },
+  { name: 'nextLiftId / LIFT_FACTORS / LIFT_LOAD_CONSTANT', type: 'function / const', def: '—', desc: '下一個評估編號；係數順序；負重常數 23 kg' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -2854,6 +2854,44 @@ export interface ChptLocale {
     issued: (name: string, item: string, reason: string) => string
     issuedMany: (name: string, n: number) => string
   }
+  /** ChptLiftingIndex NIOSH 抬舉指數 */
+  liftingIndex: {
+    title: string
+    highCount: (n: number) => string
+    name: string
+    namePh: string
+    load: string
+    freq: string
+    freqUnit: string
+    duration: string
+    durations: Record<'short' | 'moderate' | 'long', string>
+    coupling: string
+    couplings: Record<'good' | 'fair' | 'poor', string>
+    origin: string
+    dest: string
+    h: string
+    v: string
+    a: string
+    destControl: string
+    li: string
+    liShort: (li: string) => string
+    rwl: string
+    none: string
+    risks: Record<'low' | 'moderate' | 'high', string>
+    factor: string
+    factors: Record<'hm' | 'vm' | 'dm' | 'am' | 'fm' | 'cm', string>
+    tips: Record<'hm' | 'vm' | 'dm' | 'am' | 'fm' | 'cm', string>
+    advice: (factor: string, tip: string) => string
+    outside: (factors: string) => string
+    sep: string
+    record: string
+    reset: string
+    history: string
+    noName: string
+    noLoad: string
+    noFreq: string
+    recorded: (name: string, li: string, risk: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7191,6 +7229,44 @@ export const zhTW: ChptLocale = {
     tooEarly: (item, state) => `${item} 還沒到期（${state}），損壞或遺失請改選原因`,
     issued: (name, item, reason) => `已發 ${item} 給 ${name}（${reason}）`,
     issuedMany: (name, n) => `已發 ${n} 項給 ${name}`,
+  },
+  /** ChptLiftingIndex NIOSH 抬舉指數 */
+  liftingIndex: {
+    title: '抬舉指數評估',
+    highCount: (n) => `${n} 項高風險`,
+    name: '作業名稱',
+    namePh: '例如：紙箱上棧板',
+    load: '負重',
+    freq: '頻率',
+    freqUnit: '次/分',
+    duration: '連續作業',
+    durations: { short: '1 小時內', moderate: '2 小時內', long: '8 小時內' },
+    coupling: '握持',
+    couplings: { good: '良好', fair: '普通', poor: '不良' },
+    origin: '起點',
+    dest: '終點',
+    h: '水平距離',
+    v: '離地高度',
+    a: '扭轉角度',
+    destControl: '終點需精準放置',
+    li: '抬舉指數 LI',
+    liShort: (li) => `LI ${li}`,
+    rwl: '建議重量上限 RWL',
+    none: '—',
+    risks: { low: '可接受', moderate: '需改善', high: '高風險' },
+    factor: '係數',
+    factors: { hm: '水平 HM', vm: '垂直 VM', dm: '距離 DM', am: '扭轉 AM', fm: '頻率 FM', cm: '握持 CM' },
+    tips: { hm: '讓物品更靠近身體', vm: '把取放高度調到腰部附近', dm: '縮短上下搬移的距離', am: '調整動線減少轉身', fm: '降低頻率或縮短連續作業時間', cm: '加裝把手或改用好握的容器' },
+    advice: (factor, tip) => `優先改善${factor}：${tip}`,
+    outside: (factors) => `超出公式適用範圍：${factors}，這個姿勢不建議人工抬舉`,
+    sep: '、',
+    record: '存成評估',
+    reset: '重設',
+    history: '最近評估',
+    noName: '請輸入作業名稱',
+    noLoad: '請輸入負重',
+    noFreq: '請輸入每分鐘抬舉次數',
+    recorded: (name, li, risk) => `已存 ${name}：LI ${li}，${risk}`,
   },
   badgeLogin: {
     region: '作業員登入',
