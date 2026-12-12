@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptSignInSheet 訓練簽到 / signInStatus**：依應到名單刷卡簽到，標示遲到與名單外人員，未到的人可以代簽，出席率即時更新。
 - **ChptContainerLedger 周轉箱收發 / containerBalances**：周轉箱、棧板等可回收容器對客戶或供應商的發出與收回，列出各往來對象的在外結餘，收回超過結餘時擋下。
 - **ChptTimeStudy 要素工時量測 / standardTime**：依作業要素連續量測多個循環，剔除異常值，依評比與寬放算出標準工時與建議循環數。
 - **ChptRmaReceive 客退品收貨 / checkRmaReceive**：依 RMA 單掃序號或料號收貨，判斷保固、選故障現象，RMA 單上沒有的品項確認後記為非預期品。

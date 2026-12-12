@@ -2194,6 +2194,32 @@ export interface ChptLocale {
     postedOut: (partner: string, summary: string) => string
     postedIn: (partner: string, summary: string) => string
   }
+  /** ChptSignInSheet 訓練簽到 */
+  signInSheet: {
+    title: string
+    startAt: (time: string, grace: number) => string
+    rate: (pct: number) => string
+    lateCount: (n: number) => string
+    walkInCount: (n: number) => string
+    progressLabel: string
+    scan: string
+    allPresent: string
+    manual: string
+    submit: string
+    absent: string
+    signFor: (name: string) => string
+    present: string
+    late: string
+    walkIn: string
+    manualMark: string
+    removeLabel: (name: string) => string
+    duplicate: (name: string) => string
+    notOnRoster: (id: string) => string
+    signed: (name: string) => string
+    signedLate: (name: string, min: number) => string
+    signedWalkIn: (name: string) => string
+    removed: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5871,6 +5897,32 @@ export const zhTW: ChptLocale = {
     over: (name, partner, held) => `${partner} 手上只有 ${held} 個${name}，收回數量太多`,
     postedOut: (partner, summary) => `已發出給 ${partner}：${summary}`,
     postedIn: (partner, summary) => `已從 ${partner} 收回：${summary}`,
+  },
+  /** ChptSignInSheet 訓練簽到 */
+  signInSheet: {
+    title: '簽到',
+    startAt: (time, grace) => `${time} 開始${grace ? `，${grace} 分鐘後算遲到` : ''}`,
+    rate: (pct) => `出席率 ${pct}%`,
+    lateCount: (n) => `遲到 ${n}`,
+    walkInCount: (n) => `名單外 ${n}`,
+    progressLabel: '出席人數',
+    scan: '請刷卡或輸入工號簽到',
+    allPresent: '應到人員都已簽到',
+    manual: '輸入工號',
+    submit: '簽到',
+    absent: '未到',
+    signFor: (name) => `代 ${name} 簽到`,
+    present: '已簽到',
+    late: '遲到',
+    walkIn: '名單外',
+    manualMark: '代簽',
+    removeLabel: (name) => `取消 ${name} 的簽到`,
+    duplicate: (name) => `${name} 已經簽到過了`,
+    notOnRoster: (id) => `${id} 不在應到名單上`,
+    signed: (name) => `${name} 簽到成功`,
+    signedLate: (name, min) => `${name} 簽到（遲到 ${min} 分鐘）`,
+    signedWalkIn: (name) => `${name} 簽到（名單外）`,
+    removed: (name) => `已取消 ${name} 的簽到`,
   },
   badgeLogin: {
     region: '作業員登入',

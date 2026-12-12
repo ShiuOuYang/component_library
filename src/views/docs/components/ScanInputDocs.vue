@@ -584,6 +584,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-sign-in-sheet" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSignInSheet 訓練簽到</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>教育訓練、早會、安全宣導依應到名單刷卡簽到，留下出席紀錄。上崗前檢查證照用 ChptQualificationGate。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>刷卡或輸入工號簽到；超過 <code>start-at</code> 加 <code>grace-minutes</code> 才到的標為遲到</li>
+          <li>不在名單上的人列為名單外（<code>resolve-name</code> 可以查姓名）；<code>allow-walk-in</code> 為 false 時擋下</li>
+          <li>未到的人列成按鈕，主持人可以點一下代簽（標示「代簽」）；簽錯可以取消</li>
+          <li>出席率只算名單內的人，即時更新</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSignInSheet } from '@/components/library'</code>
+        </p>
+        <SignInSheetDemo />
+        <ChptCodeBlock class="mt-6" :code="signInSheetSample" />
+        <ApiTable of="ChptSignInSheet" title="Props" :rows="signInSheetProps" />
+        <ApiTable of="ChptSignInSheet" title="Events / 方法（ref）" :rows="signInSheetEvents" />
+        <ApiTable of="-" title="SignInRecord / 工具函式" :rows="signInSheetHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -936,6 +959,7 @@ import PalletBuildDemo from './_PalletBuildDemo.vue'
 import ConsumableIssueDemo from './_ConsumableIssueDemo.vue'
 import RmaReceiveDemo from './_RmaReceiveDemo.vue'
 import ContainerLedgerDemo from './_ContainerLedgerDemo.vue'
+import SignInSheetDemo from './_SignInSheetDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -1707,6 +1731,42 @@ const containerLedgerEvents = [
 const containerLedgerHelpers = [
   { name: 'ContainerMove', type: "{ id, type, partner, kind: 'out' | 'in', qty, at, doc?, by? }", def: '—', desc: '一筆收發' },
   { name: 'containerBalances / partnerBalance / totalOutstanding / checkContainerReturn / findContainerType', type: 'function', def: '—', desc: '各對象結餘；單一結餘；各容器在外總數；收回檢查；找容器' },
+]
+// ---- ChptSignInSheet ----
+const signInSheetSample = `<ChptSignInSheet
+  v-model="records"
+  :roster="course.trainees"
+  :start-at="course.startAt"
+  :grace-minutes="5"
+  :resolve-name="(id) => employees[id]?.name"
+  :title="course.name"
+  @sign-in="(r) => api.signIn(course.id, r)"
+  @remove="(r) => api.cancelSignIn(course.id, r.id)"
+/>`
+const signInSheetProps = [
+  { name: 'v-model', type: 'SignInRecord[]', def: '—', desc: '簽到紀錄（必填）' },
+  { name: 'roster', type: 'Attendee[]', def: '—', desc: '應到名單（必填）：{ id, name, dept? }' },
+  { name: 'startAt', type: 'number', def: '—', desc: '開始時間（epoch 毫秒，必填）' },
+  { name: 'graceMinutes', type: 'number', def: '5', desc: '寬限分鐘，超過算遲到' },
+  { name: 'allowWalkIn', type: 'boolean', def: 'true', desc: '名單外的人也可以簽到' },
+  { name: 'resolveName', type: '(id) => string | null | undefined', def: '—', desc: '名單外的人的姓名；沒給時顯示工號' },
+  { name: 'allowManualSign', type: 'boolean', def: 'true', desc: '可以點未到的人代簽' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽刷卡（掃描槍或讀卡機）' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示工號輸入' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const signInSheetEvents = [
+  { name: 'sign-in', type: '(record: SignInRecord)', def: '—', desc: '簽到一人' },
+  { name: 'remove', type: '(record: SignInRecord)', def: '—', desc: '取消一人的簽到' },
+  { name: 'reject', type: "('duplicate' | 'notOnRoster', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / signIn() / remove() / status', type: 'scan(code) / signIn(id, manual?) / remove(id) / SignInStatus', def: '—', desc: '用程式簽到、代簽、取消；出席統計' },
+]
+const signInSheetHelpers = [
+  { name: 'SignInRecord', type: '{ id, name, at, late?, walkIn?, manual? }', def: '—', desc: '一筆簽到' },
+  { name: 'SignInStatus', type: '{ present, late, walkIns, absent, expected, rate }', def: '—', desc: '出席統計' },
+  { name: 'signInStatus / checkSignIn / isLate / findAttendee', type: 'function', def: '—', desc: '出席統計；簽到前檢查；是否遲到；找人' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
