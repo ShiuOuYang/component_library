@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptNearMiss,
   ChptForkliftCheck,
   ChptMeterReading,
   ChptPatrolRoute,
@@ -349,6 +350,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkNearMiss, checkNearMissStatus, DEFAULT_NEAR_MISS_DUE_DAYS, nearMissDaysLeft, nearMissDueAt, nearMissOverdue, nearMissSummary, nextNearMissId } from './shared/nearMiss'
+export type { NearMissCategory, NearMissDraft, NearMissRejectKind, NearMissReport, NearMissSeverity, NearMissStatus, NearMissSummary } from './shared/nearMiss'
 export { checkForkliftStart, checkForkliftSubmit, findForklift, forkliftServiceDue, forkliftVerdict, lastForkliftInspection } from './shared/forkliftCheck'
 export type { Forklift, ForkliftAnswer, ForkliftCheckItem, ForkliftInspection, ForkliftRejectKind, ForkliftVerdict } from './shared/forkliftCheck'
 export { checkMeterReading, findMeter, findMeterReading, meterProgress, meterUsage, meterUsageTotals } from './shared/meterReading'

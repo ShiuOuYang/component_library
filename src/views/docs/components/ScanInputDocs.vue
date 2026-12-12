@@ -794,6 +794,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-near-miss" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNearMiss 虛驚事件回報</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場人員回報「差點出事」的虛驚事件，並追蹤改善到結案。需要即時呼叫支援用 ChptHelpRequest。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>填地點、類別、嚴重度、經過與當下處置後送出（<code>allowAnonymous</code> 時可匿名）；經過至少 <code>minLength</code> 個字</li>
+          <li>依嚴重度給改善期限（<code>dueDays</code>，預設輕微 14、中等 7、嚴重 3 天），編號為 NM-年月日-流水號</li>
+          <li>清單追蹤 待改善 → 已改善（填改善對策）→ 結案；<code>canClose</code> 決定能不能結案，逾期的標紅</li>
+          <li>標題列顯示待改善、逾期與嚴重未結的件數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNearMiss } from '@/components/library'</code>
+        </p>
+        <NearMissDemo />
+        <ChptCodeBlock class="mt-6" :code="nearMissSample" />
+        <ApiTable of="ChptNearMiss" title="Props" :rows="nearMissProps" />
+        <ApiTable of="ChptNearMiss" title="Events / 方法（ref）" :rows="nearMissEvents" />
+        <ApiTable of="-" title="NearMissReport / 工具函式" :rows="nearMissHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1155,6 +1178,7 @@ import MoldLifeDemo from './_MoldLifeDemo.vue'
 import PatrolRouteDemo from './_PatrolRouteDemo.vue'
 import MeterReadingDemo from './_MeterReadingDemo.vue'
 import ForkliftCheckDemo from './_ForkliftCheckDemo.vue'
+import NearMissDemo from './_NearMissDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2245,6 +2269,42 @@ const forkliftCheckHelpers = [
   { name: 'forkliftVerdict', type: '(items, answers) => { answered, total, failed, critical, complete, pass }', def: '—', desc: '點檢結果' },
   { name: 'checkForkliftStart / checkForkliftSubmit', type: 'function', def: '—', desc: '開始前、送出前的檢查' },
   { name: 'forkliftServiceDue / lastForkliftInspection / findForklift', type: 'function', def: '—', desc: '是否到保養點；今天最後一次點檢；依車號找車' },
+]
+// ---- ChptNearMiss ----
+const nearMissSample = `<ChptNearMiss
+  v-model="reports"
+  :locations="site.areas"
+  :categories="nearMissCategories"
+  :reporter="user.name"
+  :can-close="user.isSafetyOfficer"
+  @report="(r) => api.createNearMiss(r)"
+  @action="(r) => api.updateNearMiss(r)"
+  @close="(r) => api.updateNearMiss(r)"
+/>`
+const nearMissProps = [
+  { name: 'v-model', type: 'NearMissReport[]', def: '—', desc: '回報清單（必填）' },
+  { name: 'locations', type: 'string[]', def: '—', desc: '地點選項（必填）' },
+  { name: 'categories', type: 'NearMissCategory[]', def: '—', desc: '類別選項（必填）：{ id, label }' },
+  { name: 'reporter', type: 'string', def: "''", desc: '回報人（匿名時不記），也記為結案人' },
+  { name: 'allowAnonymous', type: 'boolean', def: 'true', desc: '可以匿名回報' },
+  { name: 'dueDays', type: "Record<'low' | 'medium' | 'high', number>", def: '{ low: 14, medium: 7, high: 3 }', desc: '各嚴重度的改善天數' },
+  { name: 'canClose', type: 'boolean', def: 'true', desc: '可以結案（主管／安衛人員）' },
+  { name: 'minLength', type: 'number', def: '5', desc: '經過至少幾個字' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只看清單）' },
+]
+const nearMissEvents = [
+  { name: 'report', type: '(report: NearMissReport)', def: '—', desc: '送出一筆回報' },
+  { name: 'action', type: '(report: NearMissReport)', def: '—', desc: '填寫改善對策（狀態變為 actioned）' },
+  { name: 'close', type: '(report: NearMissReport)', def: '—', desc: '結案' },
+  { name: 'reject', type: "('noLocation' | 'noCategory' | 'noDescription' | 'noAction' | 'notActioned' | 'unknown')", def: '—', desc: '被擋下' },
+  { name: 'submit() / setStatus() / summary', type: 'function / NearMissSummary', def: '—', desc: "submit(values?) 用程式送出（可帶欄位）；setStatus(id, 'actioned' | 'closed', note?) 改狀態，actioned 時 note 為改善對策；summary 統計" },
+]
+const nearMissHelpers = [
+  { name: 'NearMissReport', type: '{ id, at, location, category, severity, description, immediate?, anonymous?, reporter?, status, dueAt, action?, actionAt?, closedAt?, closedBy? }', def: '—', desc: '一筆回報' },
+  { name: 'nearMissDueAt / nearMissDaysLeft / nearMissOverdue', type: 'function', def: '—', desc: '改善期限；剩幾天；是否逾期（已改善待結案不算）' },
+  { name: 'nearMissSummary', type: '(reports, now?) => { open, actioned, closed, overdue, high }', def: '—', desc: '統計' },
+  { name: 'checkNearMiss / checkNearMissStatus / nextNearMissId', type: 'function', def: '—', desc: '送出前檢查；改狀態前檢查；下一個編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
