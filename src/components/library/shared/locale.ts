@@ -2220,6 +2220,37 @@ export interface ChptLocale {
     signedWalkIn: (name: string) => string
     removed: (name: string) => string
   }
+  /** ChptAsnReceive 進料收貨 */
+  asnReceive: {
+    title: string
+    linesDone: (done: number, total: number) => string
+    tolerance: (over: number, under: number) => string
+    qty: string
+    damaged: string
+    confirm: string
+    cancel: string
+    manual: string
+    submit: string
+    lines: string
+    damagedCount: (n: string) => string
+    finish: string
+    finishShort: string
+    undo: string
+    statePending: string
+    stateShortOk: (n: string) => string
+    stateOk: string
+    stateOver: (n: string) => string
+    stateShort: (n: string) => string
+    enterQty: (part: string) => string
+    allReceived: string
+    scan: string
+    notOnAsn: (part: string) => string
+    overLimit: (part: string, room: string) => string
+    received: (part: string, qty: string, total: string, expected: string) => string
+    undone: (part: string, qty: string) => string
+    finishedWithDiff: (n: number) => string
+    finished: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -5923,6 +5954,37 @@ export const zhTW: ChptLocale = {
     signedLate: (name, min) => `${name} 簽到（遲到 ${min} 分鐘）`,
     signedWalkIn: (name) => `${name} 簽到（名單外）`,
     removed: (name) => `已取消 ${name} 的簽到`,
+  },
+  /** ChptAsnReceive 進料收貨 */
+  asnReceive: {
+    title: '進料收貨',
+    linesDone: (done, total) => `已收齊 ${done} / ${total} 行`,
+    tolerance: (over, under) => `容許多收 ${over}%、短收 ${under}%`,
+    qty: '數量',
+    damaged: '破損',
+    confirm: '確認',
+    cancel: '取消',
+    manual: '輸入標籤內容',
+    submit: '收貨',
+    lines: '通知明細',
+    damagedCount: (n) => `破損 ${n}`,
+    finish: '完成收貨',
+    finishShort: '結案（有短收）',
+    undo: '撤銷上一箱',
+    statePending: '待收',
+    stateShortOk: (n) => `收齊（少 ${n}）`,
+    stateOk: '收齊',
+    stateOver: (n) => `多收 ${n}`,
+    stateShort: (n) => `還差 ${n}`,
+    enterQty: (part) => `請輸入 ${part} 這一箱的數量`,
+    allReceived: '所有料號都已收齊',
+    scan: '請掃描箱上的標籤',
+    notOnAsn: (part) => `${part} 不在這張出貨通知上`,
+    overLimit: (part, room) => `${part} 超過可收數量，最多還能收 ${room}`,
+    received: (part, qty, total, expected) => `${part} 收 ${qty}（累計 ${total} / ${expected}）`,
+    undone: (part, qty) => `已撤銷 ${part} ${qty}`,
+    finishedWithDiff: (n) => `收貨完成，有 ${n} 行差異`,
+    finished: '收貨完成，數量全部相符',
   },
   badgeLogin: {
     region: '作業員登入',
