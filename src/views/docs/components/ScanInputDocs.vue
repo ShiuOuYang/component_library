@@ -748,6 +748,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-meter-reading" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMeterReading 抄表</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>每月或每班抄水、電、氣、壓縮空氣等錶頭，現場掃錶頭標籤後直接輸入讀數，算出用量回報能源管理。即時電力曲線用 EnergyLoadChart。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>用量 = (這次讀數 − 上次讀數) × <code>multiplier</code>；錶頭到 <code>rollover</code> 會歸零重來，照樣算出正確用量</li>
+          <li>讀數比上次小（又沒有設 <code>rollover</code>）會擋下；用量超過 <code>maxUsage</code> 要寫原因，並送出 <code>high-usage</code></li>
+          <li>輸入讀數時即時顯示用量；清單列出每個錶這次的讀數、用量與歸零／偏高標記，下方是各單位合計</li>
+          <li>同一輪每個錶只抄一次，全部抄完送出 <code>complete</code>；可以撤銷上一筆</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMeterReading } from '@/components/library'</code>
+        </p>
+        <MeterReadingDemo />
+        <ChptCodeBlock class="mt-6" :code="meterReadingSample" />
+        <ApiTable of="ChptMeterReading" title="Props" :rows="meterReadingProps" />
+        <ApiTable of="ChptMeterReading" title="Events / 方法（ref）" :rows="meterReadingEvents" />
+        <ApiTable of="-" title="Meter / 工具函式" :rows="meterReadingHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1107,6 +1130,7 @@ import DockQueueDemo from './_DockQueueDemo.vue'
 import VisitorLogDemo from './_VisitorLogDemo.vue'
 import MoldLifeDemo from './_MoldLifeDemo.vue'
 import PatrolRouteDemo from './_PatrolRouteDemo.vue'
+import MeterReadingDemo from './_MeterReadingDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2130,6 +2154,38 @@ const patrolRouteHelpers = [
   { name: 'PatrolProgress', type: '{ done, total, abnormal, next, skipped, complete }', def: '—', desc: '巡邏進度' },
   { name: 'patrolProgress / patrolPointStates / patrolResult', type: 'function', def: '—', desc: "進度；每一點的狀態（'done' | 'abnormal' | 'next' | 'pending' | 'skipped'）；結果" },
   { name: 'checkPatrolHit / findCheckpoint', type: 'function', def: '—', desc: '掃描前檢查；依代碼找檢查點' },
+]
+// ---- ChptMeterReading ----
+const meterReadingSample = `<ChptMeterReading
+  v-model="readings"
+  :meters="round.meters"
+  :operator="user.id"
+  @read="(r) => api.saveReading(round.id, r)"
+  @high-usage="(r) => api.notifyEnergy(r)"
+/>`
+const meterReadingProps = [
+  { name: 'v-model', type: 'MeterReadingEntry[]', def: '—', desc: '這一輪的抄表紀錄（必填）' },
+  { name: 'meters', type: 'Meter[]', def: '—', desc: '要抄的錶（必填）：{ id, name, unit?, location?, last?, lastAt?, rollover?, multiplier?, maxUsage? }' },
+  { name: 'operator', type: 'string', def: "''", desc: '抄表人，記在每一筆上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入錶號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const meterReadingEvents = [
+  { name: 'read', type: '(entry: MeterReadingEntry)', def: '—', desc: '記錄一筆讀數' },
+  { name: 'high-usage', type: '(entry: MeterReadingEntry)', def: '—', desc: '用量超過 maxUsage（已寫原因）' },
+  { name: 'undo', type: '(entry: MeterReadingEntry)', def: '—', desc: '撤銷最後一筆' },
+  { name: 'reject', type: "('unknown' | 'duplicate' | 'noValue' | 'backward', code)", def: '—', desc: '被擋下' },
+  { name: 'complete', type: '(readings: MeterReadingEntry[])', def: '—', desc: '所有錶都抄完' },
+  { name: 'scan() / submit(value?, note?) / cancel() / undo() / progress', type: 'function / MeterProgress', def: '—', desc: '用程式掃描、送出讀數（偏高時 note 為原因）、取消、撤銷；進度' },
+]
+const meterReadingHelpers = [
+  { name: 'MeterReadingEntry', type: '{ meter, at, value, usage, rolled?, high?, remark?, by? }', def: '—', desc: '一筆讀數' },
+  { name: 'meterUsage', type: '(meter, value) => { kind, usage, rolled }', def: '—', desc: "算用量；kind 為 'ok' | 'first' | 'rolled' | 'high' | 'backward'" },
+  { name: 'meterProgress / meterUsageTotals', type: 'function', def: '—', desc: '進度 { done, total, high, pending, complete }；各單位用量合計' },
+  { name: 'checkMeterReading / findMeter / findMeterReading', type: 'function', def: '—', desc: '抄表前檢查；依代碼找錶；這一輪某個錶的讀數' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

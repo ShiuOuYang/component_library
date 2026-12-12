@@ -440,6 +440,7 @@ const navSections = [
           { label: '訪客登記', code: 'ChptVisitorLog', id: 'chpt-visitor-log' },
           { label: '模具壽命', code: 'ChptMoldLife', id: 'chpt-mold-life' },
           { label: '巡邏打點', code: 'ChptPatrolRoute', id: 'chpt-patrol-route' },
+          { label: '抄表', code: 'ChptMeterReading', id: 'chpt-meter-reading' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
