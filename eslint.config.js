@@ -30,7 +30,7 @@ export default defineConfigWithVueTs(
       'src/d3-learning/**',
       'public/**',
       // 技能封裝的樣板與說明資產（含刻意留白的 placeholder），不是應用程式碼
-      'skill/**',
+      '.agents/**',
     ],
   },
 

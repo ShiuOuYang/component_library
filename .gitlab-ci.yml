@@ -1,0 +1,29 @@
+# GitLab 的自動檢查，內容與 GitHub Actions（.github/workflows/ci.yml）相同。
+#
+# 這個專案會以 ZIP 匯入公司內部的 GitLab，GitHub Actions 在那邊不會執行，所以另外放這一份；
+# 在 GitHub 上這個檔案沒有作用。
+#
+# Runner 連不到外網時，在 GitLab 的 Settings → CI/CD → Variables 設定：
+#   NODE_IMAGE            內部映像檔倉庫裡的 Node 22 映像
+#   NPM_CONFIG_REGISTRY   內部 npm 來源的網址（npm 會自動讀取，不必改 package-lock.json）
+
+variables:
+  NODE_IMAGE: node:22
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+verify:
+  image: $NODE_IMAGE
+  interruptible: true
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm run verify

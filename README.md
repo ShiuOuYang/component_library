@@ -41,6 +41,7 @@ npm run check:doc-api    # 文件 API 表（<ApiTable of="元件">）與元件�
 npm run test             # Vitest 單元測試
 npm run test:watch       # 監看模式
 npm run test:coverage    # 覆蓋率報告（含門檻檢查）
+npm run check:inventory  # AI 用的元件清單與原始碼一致（過期時跑 npm run inventory）
 npm run lint             # ESLint，errors 必須為 0
 npm run format           # Prettier 排版
 npm run verify           # 以上全部 + build，CI 跑的就是這串
@@ -104,7 +105,10 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 新增元件時請一併補上：實作（`library/ui/` 或 `library/charts/`，計算邏輯放 `shared/` 或 `charts/utils/`）、
 `index.ts` 的匯出、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
-`DocLayout.vue` 的側欄項目、測試，以及 CHANGELOG。
+`DocLayout.vue` 的側欄項目、測試，以及 CHANGELOG；最後跑 `npm run inventory` 更新 AI 用的元件清單。
+
+用 AI 工具（ZooCode、Claude Code…）開發時，專案規則在 [AGENTS.md](./AGENTS.md)，
+新增元件與圖表的詳細步驟在 `.agents/skills/component-library/`。
 
 ### 範例元件（`src/examples`）
 
