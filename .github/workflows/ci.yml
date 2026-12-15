@@ -76,6 +76,10 @@ jobs:
       - name: i18n
         run: npm run check:i18n
 
+      # AI 技能用的元件清單由原始碼產生；過期時 AI 會查不到現有元件而重做一個
+      - name: Component inventory
+        run: npm run check:inventory
+
       - name: Lint
         run: npm run lint
 

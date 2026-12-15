@@ -1,0 +1,318 @@
+# 元件清單
+
+<!-- 由 npm run inventory 產生，不要手動修改 -->
+
+共 297 個元件，檔案在 `src/components/library/<群別>/<元件名>.vue`，從 `@/components/library` 引入。
+
+- 用關鍵字搜尋這份清單，不必整份讀完。
+- props / events / 方法：搜尋該元件檔案裡的 `defineProps`、`defineEmits`、`defineExpose`。
+- 使用範例：在 `src/views/docs` 搜尋 `<元件名`。
+
+## 通用 UI 與製造現場（`ui/`，237 個）
+
+- `ChptActiveFilters`：已套用的篩選
+- `ChptAffix`：捲動時固定
+- `ChptAlert`：提示條 / 警告元件
+- `ChptAnchor`：頁內目錄（錨點導覽）
+- `ChptAppShell`：應用程式版面骨架
+- `ChptAsnReceive`：進料收貨
+- `ChptAsyncState`：非同步區塊的四種狀態
+- `ChptAuditTrail`：變更紀錄 —— MES 參數、配方、主檔的稽核軌跡。
+- `ChptAuthorize`：主管授權（第二人確認）
+- `ChptAutocomplete`：自動完成輸入框
+- `ChptAvatar`：大頭貼 / 頭像元件
+- `ChptAvatarGroup`：頭像群組
+- `ChptBackTop`：回到頂端
+- `ChptBadge`：徽章 / 角標元件
+- `ChptBadgeLogin`：刷卡登入
+- `ChptBarcode`：一維條碼（Code 128 / Code 39）
+- `ChptBatchWeighing`：配料秤重
+- `ChptBreadcrumb`：麵包屑導覽元件
+- `ChptBulkActionBar`：批次操作列
+- `ChptButton`：通用按鈕元件
+- `ChptCalendar`：月曆
+- `ChptCameraScanner`：用相機掃 QR Code / 條碼
+- `ChptCan`：依權限決定要不要渲染
+- `ChptCard`：卡片容器元件
+- `ChptCarousel`：輪播
+- `ChptCarrierBind`：載具綁定
+- `ChptCartonPack`：裝箱
+- `ChptCascader`：級聯選擇
+- `ChptCheckCard`：選擇卡片
+- `ChptCheckbox`：多選核取方塊元件
+- `ChptCodeBlock`：程式碼展示區塊
+- `ChptCollapse`：摺疊面板元件
+- `ChptColorPicker`：顏色選擇
+- `ChptColumnSettings`：表格欄位設定
+- `ChptCommandPalette`：指令面板（Ctrl / ⌘ + K）
+- `ChptCommentThread`：留言串 —— 異常處理紀錄、審查意見、工單討論。
+- `ChptConfigProvider`：一個區塊內的元件統一尺寸與內建文字
+- `ChptConfirmHost`：useConfirm() 的顯示端
+- `ChptConsumableIssue`：耗材領用
+- `ChptContainerLedger`：周轉箱收發
+- `ChptContextMenu`：右鍵選單
+- `ChptCopyButton`：複製到剪貼簿
+- `ChptCountdown`：倒數計時
+- `ChptCountingScale`：點數秤
+- `ChptCronInput`：排程設定 —— 不用手寫 cron 也能設排程。
+- `ChptDarkModeToggle`：深色模式切換元件
+- `ChptDashboardGrid`：可拖曳排列的儀表板格線
+- `ChptDataTooltip`：受控的資料型提示框
+- `ChptDatePicker`：日期選擇元件
+- `ChptDescriptions`：描述清單
+- `ChptDiffViewer`：參數比對
+- `ChptDimWeight`：材積重量測
+- `ChptDivider`：分隔線元件
+- `ChptDockQueue`：月台排隊
+- `ChptDrawer`：抽屜 / 側滑面板
+- `ChptDropOverlay`：拖放檔案覆蓋層
+- `ChptDropdown`：動作選單（下拉選單按鈕）
+- `ChptDualVerify`：雙人覆核
+- `ChptDurationInput`：時長輸入
+- `ChptEditableText`：行內文字編輯
+- `ChptEllipsis`：文字過長時截斷
+- `ChptEmpty`：空狀態元件
+- `ChptEnvMonitor`：溫溼度監控
+- `ChptErrorBoundary`：錯誤邊界
+- `ChptErrorProofCheck`：防呆驗證
+- `ChptEsdCheck`：靜電點檢
+- `ChptExportMenu`：匯出選單
+- `ChptFifoCheck`：先進先出檢查
+- `ChptFileList`：附件清單
+- `ChptFilter`：過濾選擇元件
+- `ChptFilterBar`：多欄位過濾橫列
+- `ChptFirstArticle`：首件放行
+- `ChptFishbone`：魚骨圖（特性要因圖）
+- `ChptFiveSAudit`：5S 稽核
+- `ChptFixedTable`：固定欄位資料表格元件
+- `ChptFloatButton`：懸浮按鈕（快捷動作）
+- `ChptFloorLife`：暴露時間管理
+- `ChptForkliftCheck`：堆高機班前點檢
+- `ChptForm`：表單
+- `ChptFormFooter`：表單底部操作列
+- `ChptFormItem`：表單欄位
+- `ChptFormList`：動態增減的表單列
+- `ChptFullscreenToggle`：全螢幕切換按鈕
+- `ChptHeaderLogoutButton`：登出按鈕
+- `ChptHeatStress`：熱危害作息
+- `ChptHelpRequest`：呼叫支援（工站端）
+- `ChptHighlight`：關鍵字標示
+- `ChptHoldButton`：長按確認按鈕
+- `ChptIcon`：通用圖示元件
+- `ChptIdleTimeout`：閒置自動登出提醒
+- `ChptImage`：圖片
+- `ChptImageCompare`：影像比對
+- `ChptImageCropper`：圖片裁切 —— 大頭照、缺陷照片、銘牌照片上傳前先裁好。
+- `ChptImageViewer`：全螢幕圖片檢視
+- `ChptInput`：通用輸入框元件
+- `ChptInputNumber`：數字輸入框
+- `ChptInputTag`：輸入多個值成為標籤（序號、Email、關鍵字）
+- `ChptInspectionDue`：巡檢時機
+- `ChptJobCenter`：背景作業中心
+- `ChptJsonViewer`：JSON 檢視器 —— 看 API 回應、設定檔、記錄內容。
+- `ChptKanban`：看板
+- `ChptKanbanReplenish`：看板補料
+- `ChptKbd`：鍵盤按鍵 / 快捷鍵
+- `ChptKeyValueEditor`：鍵值編輯器
+- `ChptKioskMode`：現場平板模式
+- `ChptKitCheck`：配件齊套確認
+- `ChptLabelReprint`：補印管控
+- `ChptLabelSheet`：標籤排版列印
+- `ChptLabelVerify`：標籤比對
+- `ChptLineClearance`：清線確認
+- `ChptList`：通知、待辦、最近活動這類「一筆一行」的清單
+- `ChptLoading`：區塊載入遮罩
+- `ChptLockout`：上鎖掛牌（LOTO）
+- `ChptLogViewer`：設備日誌檢視器
+- `ChptLotHold`：批次凍結
+- `ChptLotMerge`：併批
+- `ChptLotSplit`：拆批數量
+- `ChptMarquee`：公告跑馬燈
+- `ChptMaskedInput`：格式化輸入
+- `ChptMasterDetail`：清單＋明細
+- `ChptMaterialReturn`：退料
+- `ChptMentionInput`：提及輸入 —— 留言、交接紀錄、異常回報裡 @人員、#工單 / #設備。
+- `ChptMenu`：導覽選單
+- `ChptMeterReading`：抄表
+- `ChptModal`：通用模態框 / 多視窗
+- `ChptModalDock`：視窗口袋列
+- `ChptMoldLife`：模具壽命
+- `ChptNearMiss`：虛驚事件回報
+- `ChptNetworkStatus`：連線狀態橫幅
+- `ChptNgLock`：連續不良鎖機
+- `ChptNotificationBell`：通知中心
+- `ChptNotificationHost`：useNotification() 的顯示端
+- `ChptNumberRange`：數值區間輸入
+- `ChptNumpad`：螢幕數字鍵盤
+- `ChptOrderProgress`：工單進度
+- `ChptOrgChart`：組織圖
+- `ChptPageHeader`：頁首
+- `ChptPageSwitcher`：側邊頁面切換器
+- `ChptPagination`：分頁元件
+- `ChptPalletBuild`：棧板堆疊
+- `ChptPartReplace`：維修換件
+- `ChptPasswordStrength`：密碼強度
+- `ChptPatrolRoute`：巡邏打點
+- `ChptPeriodPicker`：期間切換
+- `ChptPhotoCapture`：拍照存證
+- `ChptPinInput`：驗證碼 / PIN 輸入
+- `ChptPivotTable`：樞紐分析表
+- `ChptPopconfirm`：彈出式確認元件
+- `ChptPopover`：氣泡卡片
+- `ChptPrintArea`：列印區塊
+- `ChptProcessTimers`：製程計時（多槽位）
+- `ChptProgramCheck`：程式版本確認
+- `ChptProgress`：進度條元件
+- `ChptPutaway`：上架 / 揀貨確認
+- `ChptQRCode`：產生 QR Code（工單、序號標籤、登入連結）
+- `ChptQualificationGate`：上崗資格檢查
+- `ChptQueryBuilder`：條件建構器 —— 讓使用者自己組查詢條件：AND / OR 群組可巢狀，欄位依型別給運算子與輸入。
+- `ChptRadio`：單選群組元件
+- `ChptRate`：評分
+- `ChptReasonPicker`：原因代碼選擇
+- `ChptReelSplice`：接料確認
+- `ChptRefreshControl`：自動更新控制
+- `ChptRelativeTime`：相對時間
+- `ChptResult`：結果頁
+- `ChptReworkLimit`：重工次數管控
+- `ChptRichTextEditor`：富文字編輯器（Tiptap）
+- `ChptRmaReceive`：客退品收貨
+- `ChptRouteInterlock`：過站檢查
+- `ChptSampleRetain`：留樣登記
+- `ChptSaveStatus`：自動儲存狀態
+- `ChptSavedViews`：已存檢視
+- `ChptScanInput`：條碼掃描輸入
+- `ChptScanSequence`：防錯掃描序列
+- `ChptScheduler`：週 / 日行事曆 —— 設備預約、會議室、保養排程。
+- `ChptSchemaForm`：依設定檔產生表單
+- `ChptScrapLog`：報廢登錄
+- `ChptSearchInput`：搜尋框
+- `ChptSegmented`：分段控制器
+- `ChptSelect`：下拉選單
+- `ChptSerialCollector`：序號收集
+- `ChptSevenSegment`：七段顯示器
+- `ChptShiftClock`：班別時鐘
+- `ChptShipmentCheck`：出貨點交
+- `ChptShortcutHelp`：快捷鍵說明
+- `ChptSignInSheet`：訓練／會議簽到
+- `ChptSignaturePad`：簽名板
+- `ChptSkeleton`：骨架屏 / 載入佔位元件
+- `ChptSlider`：滑桿
+- `ChptSortableList`：拖曳排序清單 —— 製程步驟順序、點檢項目、選單設定。
+- `ChptSoundToggle`：提示音開關
+- `ChptSpace`：一排（或一欄）元件之間留固定間距
+- `ChptSpecGauge`：規格量表
+- `ChptSpinner`：載入指示器
+- `ChptSplitButton`：分割按鈕
+- `ChptSplitter`：可拖曳調整的分割面板
+- `ChptStatistic`：統計數值（KPI）
+- `ChptStepForm`：分步表單
+- `ChptSteps`：步驟條元件
+- `ChptStockCount`：盤點
+- `ChptStopwatch`：碼表／工時量測
+- `ChptSwimlane`：泳道流程圖 —— 跨部門 / 角色的作業流程（SOP、異常處理、簽核流程）。
+- `ChptSwitch`：開關切換元件
+- `ChptSyncQueue`：離線佇列狀態
+- `ChptTabNavigation`：頁籤導航
+- `ChptTable`：資料表格（排序、搜尋、分頁、勾選、欄位設定）
+- `ChptTabs`：選項卡元件
+- `ChptTag`：標籤 / 膠囊元件
+- `ChptTagList`：標籤清單（放不下時收成「+N」）
+- `ChptTaktTimer`：節拍計時
+- `ChptTallyCounter`：計數器
+- `ChptTextDiff`：文字比對
+- `ChptTextarea`：通用文字區域元件
+- `ChptTimePicker`：時間選擇
+- `ChptTimeRangePicker`：時間區間
+- `ChptTimeScrubber`：時間軸回放
+- `ChptTimeStudy`：工時量測
+- `ChptTimeline`：時間軸
+- `ChptToast`：全域輕提示容器
+- `ChptToolCheckout`：工具借還
+- `ChptToolbar`：響應式工具列
+- `ChptTooltip`：通用提示框
+- `ChptTorqueSequence`：鎖附順序與扭力
+- `ChptTour`：新功能導覽（一步一步指出畫面上的元素）
+- `ChptTowerLight`：三色燈號（塔燈 / 安東燈）
+- `ChptTransfer`：穿梭框
+- `ChptTrayMap`：穴位盤
+- `ChptTree`：樹狀清單
+- `ChptTreeSelect`：樹狀下拉選擇
+- `ChptUnitInput`：數值＋單位
+- `ChptUpload`：檔案上傳
+- `ChptVerdict`：判定大字
+- `ChptVirtualList`：虛擬捲動清單
+- `ChptVisitorLog`：訪客登記
+- `ChptWasteLog`：廢棄物登錄
+- `ChptWatermark`：浮水印
+- `ChptWeighStation`：秤重站
+- `ChptWorkPermit`：作業許可
+
+## 圖表（`charts/`，54 個）
+
+- `AbcXyzChart`：ABC / XYZ 庫存分析
+- `AttributeAgreementChart`：屬性一致性分析（目視檢查、良 / 不良判定的量測系統分析）
+- `BoxPlotChart`：箱型圖（可加小提琴圖）
+- `BulletChart`：子彈圖（實際值 vs 目標 vs 區間）
+- `BumpChart`：排名變化圖
+- `CalendarHeatmap`：日曆熱圖（每天一格，顏色深淺代表數值）
+- `CapabilityHistogram`：直方圖 + 製程能力（Cp、Cpk、Pp、Ppk）
+- `CapabilitySummaryChart`：多特性製程能力總覽
+- `ChptChartFrame`：圖表外框
+- `ChptKpiCard`：KPI 卡片
+- `ContourPlot`：回應曲面等高線圖
+- `ControlChart`：SPC 管制圖
+- `CorrelationMatrix`：相關矩陣
+- `CumulativeFlowChart`：累積流量圖（CFD）
+- `DoeEffectsChart`：實驗設計（2^k 因子實驗）效果圖
+- `DualAxisComboChart`：雙軸組合圖
+- `DumbbellChart`：啞鈴圖 / 斜率圖
+- `EnterpriseHeatmap`：熱力圖（X × Y 兩個類別軸，顏色代表數值）
+- `EnterprisePareto`：柏拉圖（完整版：80% 參考線、小項併入「其他」、樣式可細調）
+- `EwmaCusumChart`：小偏移管制圖
+- `FacetedChart`：垂直分面圖（多張圖上下排列，共用 X 軸）
+- `GageRRChart`：量測系統分析圖（Gage R&R，交叉設計、ANOVA 法）
+- `GanttChart`：甘特圖
+- `GaugeChart`：儀表（單一數值對照目標或區間）
+- `GridFacetChart`：網格分面圖（依兩個變數排成列 × 欄）
+- `HistogramChart`：直方圖
+- `HorizonChart`：地平線圖（大量時間序列）
+- `HorizontalBarChart`：水平長條圖（排行榜）
+- `LineBalanceChart`：線平衡圖（山積圖 / Yamazumi）
+- `MarimekkoChart`：馬賽克圖
+- `MetricTreeChart`：指標樹（KPI 拆解）
+- `MultiVariChart`：多變異圖
+- `NetworkGraph`：關係圖（力導向網路圖）
+- `OeeChart`：OEE（設備綜合效率）損失瀑布
+- `ParallelCoordinatesChart`：平行座標圖
+- `ParetoChart`：柏拉圖（簡單版：附統計資訊）
+- `PieChart`：圓餅圖／環圈圖（佔比）
+- `ProbabilityPlot`：機率圖（常態 / 對數常態 / Weibull）
+- `RadarChart`：雷達圖
+- `ReliabilityGrowthChart`：可靠度成長圖（Crow-AMSAA）
+- `ReliabilityQuadrantChart`：設備可靠度象限圖
+- `RidgelineChart`：山脊圖（多組分佈）
+- `SankeyChart`：流向圖（桑基圖）
+- `ScatterChart`：散佈圖與迴歸
+- `SpaghettiDiagram`：動線圖（人員 / 物料在廠區內的移動路線）
+- `SparklineChart`：迷你趨勢線（放在 KPI 數字旁邊）
+- `StateTimeline`：機台狀態時間軸
+- `StatusScatterMap`：依狀態著色的座標散佈圖（探針點／量測點分佈）
+- `SunburstChart`：旭日圖
+- `TreemapChart`：矩形樹圖
+- `UpSetChart`：集合交集圖
+- `WaferMap`：晶圓圖／面板圖
+- `WaterfallChart`：瀑布圖
+- `YieldFunnel`：良率漏斗（各站剩下多少）
+
+## Excel（`excel/`，4 個）
+
+- `ChptExcelEditor`：仿原生 Excel 試算表元件
+- `ChptExcelExporter`：匯出 Excel
+- `ChptExcelUploader`：匯入 Excel
+- `ChptImportWizard`：匯入精靈（CSV / Excel → 對應欄位 → 檢查 → 匯入）
+
+## 檢視器（`viewer/`，2 個）
+
+- `GerberViewer`：Gerber 檔檢視器（多圖層）
+- `PcbLayout`：PCB 佈局檢視器（吃結構化 JSON）
