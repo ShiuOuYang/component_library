@@ -1246,6 +1246,13 @@ function handleHeaderClick(column: Column): void {
   emitChange('sort')
 }
 
+// 自動判斷需要完整數值；已指定數值排序時，沿用既有的數字前綴（例如 98.5%）。
+function numericSortValue(value: unknown): number {
+  const number = toNumber(value)
+  if (number !== null) return number
+  return Number.parseFloat(String(value)) || 0
+}
+
 // 比較單一欄位的值
 function compareValues(a: unknown, b: unknown, sortType: 'string' | 'number' | 'date', direction: 'asc' | 'desc'): number {
   let valueA = a
@@ -1259,8 +1266,8 @@ function compareValues(a: unknown, b: unknown, sortType: 'string' | 'number' | '
   // 根據檢測到的類型進行排序
   switch (sortType) {
     case 'number':
-      valueA = toNumber(valueA) ?? 0
-      valueB = toNumber(valueB) ?? 0
+      valueA = numericSortValue(valueA)
+      valueB = numericSortValue(valueB)
       break
     case 'date':
       valueA = new Date(valueA as string)

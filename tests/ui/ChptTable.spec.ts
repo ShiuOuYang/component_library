@@ -171,7 +171,14 @@ describe('ChptTable：伺服器端模式', () => {
   })
 })
 
-describe('ChptTable：自動判斷排序型別', () => {
+describe('ChptTable：排序型別', () => {
+  it('指定數字排序時仍支援百分比字串', async () => {
+    const data = ['98.5%', '9.2%', '93.1%'].map((name, id) => ({ id, name }))
+    const w = mountTable({ columns: [{ key: 'name', title: '良率', sortType: 'number' }], data })
+    await w.find('thead th[data-leaf]').trigger('click')
+    expect(bodyRows(w).map((row) => row.find('td').text())).toEqual(['9.2%', '93.1%', '98.5%'])
+  })
+
   it('同年日期和有時區的時間戳依時間排序', async () => {
     const data = ['2026-12-15', '2026-01-03', '2026-01-03T01:00:00+08:00'].map((name, id) => ({ id, name }))
     const w = mountTable({ columns: [columns[0]], data })
