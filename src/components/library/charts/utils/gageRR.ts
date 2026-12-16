@@ -39,7 +39,7 @@ export interface GageComponent {
   pctTolerance: number | null
 }
 
-export type GageVerdict = 'acceptable' | 'marginal' | 'unacceptable'
+export type GageVerdict = 'acceptable' | 'marginal' | 'unacceptable' | 'indeterminate'
 
 export interface GageCell {
   part: string
@@ -65,10 +65,10 @@ export interface GageResult {
   interactionP: number | null
   interactionPooled: boolean
   components: GageComponent[]
-  /** 可分辨的類別數（≥ 5 為佳） */
-  ndc: number
-  /** 判定用的百分比（%Tolerance 或 %StudyVar） */
-  grrPercent: number
+  /** 可分辨的類別數（≥ 5 為佳）。總變異為零時無法判定。 */
+  ndc: number | null
+  /** 判定用的百分比。總變異為零時保留各成分與 ANOVA，略過判定。 */
+  grrPercent: number | null
   basis: 'studyVar' | 'tolerance'
   verdict: GageVerdict
   /** R 管制圖（每格的全距） */
@@ -101,12 +101,18 @@ export function fPValue(f: number, df1: number, df2: number): number | null {
 }
 
 /** 判定：< 10% 可接受、10～30% 視用途而定、> 30% 不可接受 */
-export function gageVerdict(pct: number): GageVerdict {
+export function gageVerdict(pct: number | null): GageVerdict {
+  if (pct === null) return 'indeterminate'
   return pct < 10 ? 'acceptable' : pct <= 30 ? 'marginal' : 'unacceptable'
 }
 
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0)
-const avg = (a: number[]) => (a.length ? sum(a) / a.length : 0)
+function avg(values: number[]): number {
+  if (!values.length) return 0
+  // 以首筆為基準，避免重複累加相同小數（例如 0.1）造成虛假的變異。
+  const base = values[0]
+  return base + values.reduce((total, value) => total + (value - base), 0) / values.length
+}
 
 function order<T>(values: T[]): string[] {
   const seen = new Set<string>()
@@ -246,8 +252,13 @@ export function analyzeGage(rows: readonly GageRow[], o: GageOptions = {}): { re
   ]
   const grr = components[0]
   const basis: 'studyVar' | 'tolerance' = o.basis === 'tolerance' && tol ? 'tolerance' : o.basis === 'studyVar' || !tol ? 'studyVar' : 'tolerance'
-  const grrPercent = basis === 'tolerance' ? grr.pctTolerance! : grr.pctStudyVar
-  const ndc = grr.sd > 0 ? Math.max(1, Math.floor((Math.SQRT2 * Math.sqrt(vPart)) / grr.sd)) : Infinity
+  // 所有讀值相同時，0/0 既不能當作 0% 合格，也不能當作可分辨無限多類。
+  // 若零件確實有差異、僅量測誤差為零，則仍保留 ndc = Infinity。
+  const percent = basis === 'tolerance' ? grr.pctTolerance : grr.pctStudyVar
+  const grrPercent = vTotal > 0 ? percent : null
+  let ndc: number | null = null
+  if (grr.sd > 0) ndc = Math.max(1, Math.floor((Math.SQRT2 * Math.sqrt(vPart)) / grr.sd))
+  else if (vPart > 0) ndc = Infinity
 
   const rBar = avg(cells.map((c) => c.range))
   const cc = controlConstants(r)

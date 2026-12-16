@@ -50,7 +50,8 @@
           <p class="text-sm text-content-secondary mt-4">
             <strong>計算方式：</strong>二因子交叉 ANOVA（零件 × 作業員，含交互作用）；交互作用 p 值大於 <code>interactionAlpha</code>（預設 0.05）時併入誤差項重算，
             與 Minitab 的「交叉 Gage R&amp;R（ANOVA）」相同。負的變異數估計值以 0 計。ndc = ⌊√2 × σ<sub>零件</sub> ÷ σ<sub>GRR</sub>⌋。
-            判定：%GRR &lt; 10% 可接受、10～30% 視用途與成本而定、&gt; 30% 不可接受（AIAG MSA）。
+            %GRR &lt; 10% 可接受、10～30% 視用途與成本而定、&gt; 30% 不可接受（AIAG MSA）。
+            總變異為零時顯示「無法判定」，保留變異成分與 ANOVA 表。若不同零件的讀值有差異、量測誤差為零，ndc 為 ∞。
           </p>
           <p class="text-sm text-content-secondary mt-2">
             <strong>注意：</strong>需要完整的交叉設計（每位作業員都量過每個零件，每格至少 2 次）；各格次數不同時只取每格最少的次數。
@@ -137,9 +138,9 @@ const poorCode = `<GageRRChart :data="rows" :panels="['components', 'range', 'in
 // 只要數字：
 import { analyzeGage } from '@/components/library'
 const { result, error } = analyzeGage(rows, { tolerance: 0.2 })
-result.grrPercent // %GRR
-result.ndc        // 可分辨類別數
-result.verdict    // 'acceptable' | 'marginal' | 'unacceptable'`
+result?.grrPercent // 判定用的 %GRR，總變異為零時為 null
+result?.ndc        // 可分辨類別數，總變異為零時為 null
+result?.verdict    // 'acceptable' | 'marginal' | 'unacceptable' | 'indeterminate'`
 
 const props = [
   { name: 'data', type: 'GageRow[]', def: '—', desc: '{ part, operator, value }；每位作業員對每個零件量 2 次以上' },

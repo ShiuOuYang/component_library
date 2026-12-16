@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, markRaw, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTable from '@/components/library/ui/ChptTable.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -136,6 +136,19 @@ describe('ChptTable 合計列', () => {
     const label = w.find('tfoot tr.summary-row > th')
     expect(label.attributes('scope')).toBe('row')
     expect(label.text()).toBe('合計')
+  })
+
+  it('20 萬列的 min / max 不受函式參數數量上限影響', async () => {
+    const data = markRaw(Array.from({ length: 200_000 }, (_, id) => ({ id, low: id + 1, high: id - 200_000 })))
+    const w = await mountTable({
+      data,
+      columns: [
+        { key: 'id', title: 'ID' },
+        { key: 'low', title: 'Low', summary: 'min' },
+        { key: 'high', title: 'High', summary: 'max' },
+      ],
+    })
+    expect(summaryCells(w)).toEqual(['合計', '1', '-1'])
   })
 
   it('min / max；沒有數值時顯示 —', async () => {

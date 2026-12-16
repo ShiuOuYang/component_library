@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTable from '@/components/library/ui/ChptTable.vue'
 
@@ -171,6 +171,26 @@ describe('ChptTable：伺服器端模式', () => {
   })
 })
 
+describe('ChptTable：自動判斷排序型別', () => {
+  it('同年日期和有時區的時間戳依時間排序', async () => {
+    const data = ['2026-12-15', '2026-01-03', '2026-01-03T01:00:00+08:00'].map((name, id) => ({ id, name }))
+    const w = mountTable({ columns: [columns[0]], data })
+    const header = w.find('thead th[data-leaf]')
+    const names = () => bodyRows(w).map((row) => row.find('td').text())
+    await header.trigger('click')
+    expect(names()).toEqual([data[2].name, data[1].name, data[0].name])
+    await header.trigger('click')
+    expect(names()).toEqual([data[0].name, data[1].name, data[2].name])
+  })
+
+  it('數字字串含千分位、負值和小數時按數值排序', async () => {
+    const data = ['1,000', '23', '-1.5', '4'].map((name, id) => ({ id, name }))
+    const w = mountTable({ columns: [columns[0]], data })
+    await w.find('thead th[data-leaf]').trigger('click')
+    expect(bodyRows(w).map((row) => row.find('td').text())).toEqual(['-1.5', '4', '23', '1,000'])
+  })
+})
+
 describe('ChptTable：資料更新時的頁碼', () => {
   const goTo = async (w: VueWrapper, page: number) => {
     w.findComponent({ name: 'ChptPagination' }).vm.$emit('update:current-page', page)
@@ -265,6 +285,31 @@ describe('ChptTable：跨頁勾選的列快取', () => {
 })
 
 describe('ChptTable：勾選列的資料跟著父層更新', () => {
+  it('在原陣列追加與替換列，勾選事件、已選列都使用最新資料', async () => {
+    const data = reactive(rows.slice(0, 2))
+    const w = mountTable({ data, selectable: true })
+    data.push(rows[2])
+    await nextTick()
+    await rowChecks(w)[2].setValue(true)
+    expect(w.emitted('selection-change')!.at(-1)).toEqual([[3], [rows[2]]])
+
+    const revised = { ...rows[2], name: 'WO-003-改' }
+    data.splice(2, 1, revised)
+    await nextTick()
+    expect(w.vm.selectedRows).toEqual([revised])
+    await rowChecks(w)[0].setValue(true)
+    expect(w.emitted('selection-change')!.at(-1)).toEqual([[3, 1], [revised, rows[0]]])
+  })
+
+  it('樹狀資料在原 children 追加子列後也能選取', async () => {
+    const data = reactive([{ ...rows[0], children: [rows[1]] }])
+    const w = mountTable({ data, selectable: true, tree: true, defaultExpandAll: true })
+    data[0].children.push(rows[2])
+    await nextTick()
+    await rowChecks(w)[2].setValue(true)
+    expect(w.emitted('selection-change')!.at(-1)).toEqual([[3], [rows[2]]])
+  })
+
   /**
    * 回歸：seenRows 原本是一般的 Map，selectedRows 只依賴勾選的鍵 ——
    * 父層更新了已勾選那列的內容（同一個鍵、新的資料），鍵沒變，

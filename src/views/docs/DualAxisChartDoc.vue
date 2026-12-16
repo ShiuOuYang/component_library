@@ -288,11 +288,11 @@ const baseProps = [
 
 const axisProps = [
   { name: 'xScaleType', type: "'band' | 'linear' | 'log' | 'sqrt' | 'time' | 'symlog'", def: "'band'", desc: 'X 軸比例尺；band 為類別，time 為時間序列' },
-  { name: 'xDomain', type: 'XDomain | null', def: 'null', desc: 'X 軸範圍；null 依資料決定。這是預設視窗，縮放仍可超出' },
+  { name: 'xDomain', type: 'XDomain | null', def: 'null', desc: 'X 軸範圍。null 時依各圖層自己的 xValue 合併範圍，縮放仍可超出預設視窗' },
   { name: 'xAxisLabel / xAxisFormat', type: 'string / (v) => string', def: "'' / null", desc: 'X 軸標題與刻度格式' },
   { name: 'xAxisLabelRotate', type: 'number', def: '0', desc: 'X 軸刻度文字旋轉角度（度），類別名稱長時使用' },
   { name: 'yLeftScaleType / yRightScaleType', type: "'linear' | 'log' | 'sqrt' | 'time' | 'symlog'", def: "'linear'", desc: '左／右 Y 軸比例尺' },
-  { name: 'yLeftDomain / yRightDomain', type: '[number, number] | null', def: 'null', desc: '左／右 Y 軸範圍；null 依資料決定（並取整）。縮放仍可超出' },
+  { name: 'yLeftDomain / yRightDomain', type: '[number, number] | null', def: 'null', desc: '左／右 Y 軸範圍。null 時依各側資料的最小與最大值取整，線性軸包含零，對數軸自動取正值' },
   { name: 'yLeftAxisLabel / yRightAxisLabel', type: 'string', def: "''", desc: '左／右 Y 軸標題' },
   { name: 'yLeftAxisFormat / yRightAxisFormat', type: '(v: number) => string', def: 'null', desc: '左／右 Y 軸刻度格式' },
 ]

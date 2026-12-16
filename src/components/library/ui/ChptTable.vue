@@ -506,7 +506,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, shallowReactive, useSlots, onMounted, onBeforeUnmount, getCurrentInstance, useId, nextTick } from 'vue'
+import { ref, computed, watch, shallowReactive, shallowRef, useSlots, onMounted, onBeforeUnmount, getCurrentInstance, useId, nextTick } from 'vue'
 import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
@@ -1183,11 +1183,8 @@ function detectSortType(column: Column, data: DataRow[]): 'string' | 'number' | 
     return 'string'
   }
   
-  // 檢查是否為數字
-  const isAllNumbers = sampleValues.every(val => {
-    const num = parseFloat(String(val))
-    return !isNaN(num) && isFinite(num)
-  })
+  // 必須整個值都是數字。parseFloat 會把同一年的 ISO 日期全讀成相同年份。
+  const isAllNumbers = sampleValues.every((val) => toNumber(val) !== null)
   
   if (isAllNumbers) {
     return 'number'
@@ -1262,8 +1259,8 @@ function compareValues(a: unknown, b: unknown, sortType: 'string' | 'number' | '
   // 根據檢測到的類型進行排序
   switch (sortType) {
     case 'number':
-      valueA = parseFloat(valueA as string) || 0
-      valueB = parseFloat(valueB as string) || 0
+      valueA = toNumber(valueA) ?? 0
+      valueB = toNumber(valueB) ?? 0
       break
     case 'date':
       valueA = new Date(valueA as string)
@@ -1571,35 +1568,31 @@ const innerSelected = ref<RowKey[]>(props.selectedKeys ?? [])
 watch(() => props.selectedKeys, (keys) => { if (keys) innerSelected.value = [...keys] })
 const selectedKeySet = computed(() => new Set(innerSelected.value))
 
-/**
- * 看過的列（鍵 → 列）：remote 模式下其他頁的資料不在 props.data 裡，
- * selection-change 仍要能回傳跨頁勾選的完整列。
- *
- * ⚠️ 必須是響應式的 Map：原本是一般的 Map，selectedRows 只依賴勾選的鍵，
- *    父層更新了已勾選那列的內容（同一個鍵、新的資料）時不會重算，
- *    selection-actions 插槽與 ref 的 selectedRows 停在舊資料。
- *    用 shallowReactive：只追蹤 Map 的增刪改，不把每一列包成深層 Proxy。
- */
-const seenRows = shallowReactive(new Map<RowKey, DataRow>())
-watch(() => props.data, (rows) => {
-  const current = new Set<RowKey>()
-  // 樹狀時連子列一起記（勾選的子列也要拿得回原本的物件）
-  const record = (list: DataRow[]) => list.forEach((row, i) => {
-    const key = keyOf(row, i)
-    current.add(key)
-    seenRows.set(key, row)
-    if (props.tree) record(childrenOf(row))
-  })
-  record(rows)
-  // 只留這次的資料與勾選中的列：remote 長時間翻頁時快取才不會一直長大
-  const selected = selectedKeySet.value
-  for (const key of seenRows.keys()) {
-    if (!current.has(key) && !selected.has(key)) seenRows.delete(key)
+// 在 watch 的來源內走訪列與列鍵，追蹤 push、同長度替換及樹狀子列。
+// 其他欄位更新不必重建索引。跨頁只保留仍被勾選的舊列。
+const seenRows = shallowRef(new Map<RowKey, DataRow>())
+watch(() => {
+  const rows = new Map<RowKey, DataRow>()
+  if (!selectionEnabled.value && props.selectedKeys === undefined) return rows
+
+  function record(list: DataRow[]): void {
+    list.forEach((row, index) => {
+      rows.set(keyOf(row, index), row)
+      if (props.tree) record(childrenOf(row))
+    })
   }
+  record(props.data)
+  return rows
+}, (rows) => {
+  for (const key of innerSelected.value) {
+    const previous = seenRows.value.get(key)
+    if (previous && !rows.has(key)) rows.set(key, previous)
+  }
+  seenRows.value = rows
 }, { immediate: true })
 
 const selectedRows = computed(() =>
-  innerSelected.value.map((k) => seenRows.get(k)).filter((r): r is DataRow => !!r)
+  innerSelected.value.map((k) => seenRows.value.get(k)).filter((r): r is DataRow => !!r)
 )
 
 function canSelectRow(row: DataRow): boolean {
@@ -2007,21 +2000,29 @@ function toNumber(v: unknown): number | null {
 function summarize(column: Column, rows: DataRow[]): unknown {
   const kind = column.summary
   if (!kind) return undefined
-  const values = rows.map((r) => (column.key ? r[column.key] : undefined))
-  if (typeof kind === 'function') return kind(values, rows)
-  if (kind === 'count') return values.filter((v) => v !== null && v !== undefined && v !== '').length
-  const nums = values.map(toNumber).filter((n): n is number => n !== null)
-  if (!nums.length) return null
-  switch (kind) {
-    case 'sum':
-      return nums.reduce((a, b) => a + b, 0)
-    case 'avg':
-      return nums.reduce((a, b) => a + b, 0) / nums.length
-    case 'min':
-      return Math.min(...nums)
-    case 'max':
-      return Math.max(...nums)
+  const field = column.key
+  if (typeof kind === 'function') return kind(rows.map((row) => (field ? row[field] : undefined)), rows)
+
+  // 逐列累計，避免將整欄展開成函式參數，或為每個合計欄建立多份陣列。
+  let count = 0
+  let result = 0
+  for (const row of rows) {
+    const value = field ? row[field] : undefined
+    if (kind === 'count') {
+      if (value != null && value !== '') count++
+      continue
+    }
+    const n = toNumber(value)
+    if (n === null) continue
+    if (kind === 'min') result = count ? Math.min(result, n) : n
+    else if (kind === 'max') result = count ? Math.max(result, n) : n
+    else result += n
+    count++
   }
+
+  if (kind === 'count') return count
+  if (!count) return null
+  return kind === 'avg' ? result / count : result
 }
 
 /** 合計值（依葉欄順序；沒有設定 summary 的欄位為 undefined） */

@@ -14,8 +14,7 @@
  * - `prefix`：同一頁有兩張清單時用來分開參數（`wo.page`、`ng.page`）
  */
 import { computed, getCurrentInstance, getCurrentScope, onScopeDispose, reactive, toRaw, watch, type ComputedRef, type WritableComputedRef } from 'vue'
-import type { LocationQuery, LocationQueryRaw, RouteLocationNormalizedLoaded, Router } from 'vue-router'
-import { useOptionalRouter } from './useOptionalRouter'
+import { useOptionalRouter, type Router } from './useOptionalRouter'
 
 /** 一個網址參數怎麼讀寫；raw 是同名參數的所有值（?line=A&line=B → ['A', 'B']） */
 export interface UrlField<T> {
@@ -115,7 +114,7 @@ function sameList(a: string[], b: string[]): boolean {
 
 type Patch = Map<string, string[] | null>
 
-function normalizeQuery(q: LocationQuery): Record<string, string[]> {
+function normalizeQuery(q: Router['currentRoute']['value']['query']): Record<string, string[]> {
   const out: Record<string, string[]> = {}
   for (const [k, v] of Object.entries(q)) {
     const list = Array.isArray(v) ? v : [v]
@@ -168,7 +167,7 @@ function flush(target: Router | 'history'): void {
   }
   const cur = target.currentRoute.value
   const before = normalizeQuery(cur.query)
-  const query: LocationQueryRaw = { ...cur.query }
+  const query = { ...cur.query }
   let changed = false
   for (const [k, v] of entry.patch) {
     const old = before[k]
@@ -210,11 +209,7 @@ export interface UseUrlStateReturn<V> {
 }
 
 export function useUrlState<D extends Record<string, unknown>>(defaults: D, options: UseUrlStateOptions = {}): UseUrlStateReturn<UrlStateValues<D>> {
-  const injected = getCurrentInstance() ? useOptionalRouter() : { router: null, route: null }
-  const router = options.router ?? injected.router
-  /** 目前路由（給了 options.router 時從它讀，保持反應性） */
-  const currentRoute = (): RouteLocationNormalizedLoaded | null => (options.router ? options.router.currentRoute.value : injected.route)
-  const route = currentRoute()
+  const router = options.router ?? (getCurrentInstance() ? useOptionalRouter().router : null)
   const prefix = options.prefix ?? ''
   const keys = Object.keys(defaults) as (keyof D & string)[]
   const fields = Object.fromEntries(keys.map((k) => [k, toField((defaults as Record<string, FieldSpec<unknown>>)[k])])) as Record<string, UrlField<unknown>>
@@ -227,7 +222,7 @@ export function useUrlState<D extends Record<string, unknown>>(defaults: D, opti
   }
 
   function readUrl(): Record<string, string[]> {
-    const r = currentRoute()
+    const r = router?.currentRoute.value
     return r ? normalizeQuery(r.query) : readHistoryQuery()
   }
   function valueFrom(urlQuery: Record<string, string[]>, k: string): unknown {
@@ -290,9 +285,9 @@ export function useUrlState<D extends Record<string, unknown>>(defaults: D, opti
   )
 
   let stopUrl: (() => void) | null = null
-  if (route) {
+  if (router) {
     stopUrl = watch(
-      () => currentRoute()?.query ?? {},
+      () => router.currentRoute.value.query,
       (q) => {
         // 自己還沒寫出去的變更優先（debounce 中不要被舊網址拉回來）
         if (timer) return

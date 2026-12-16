@@ -55,6 +55,15 @@ for (const file of await collectFiles(LIBRARY_ROOT)) {
 
   for (const match of code.matchAll(IMPORT_RE)) {
     const spec = match[1]
+    if (spec === 'vue-router' || spec.startsWith('vue-router/')) {
+      violations.push({
+        file: relative('.', file),
+        line: code.slice(0, match.index).split('\n').length,
+        spec,
+        reason: 'vue-router 是選用依賴。請透過 useOptionalRouter 取得實例與型別。',
+      })
+      continue
+    }
     if (!spec.startsWith('@/')) continue
     if (ALLOWED_ALIAS_PREFIXES.some((p) => spec === p || spec.startsWith(p + '/'))) continue
 

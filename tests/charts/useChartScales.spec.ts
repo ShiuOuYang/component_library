@@ -99,6 +99,30 @@ describe('useChartScales', () => {
       expect(api.xScale.value?.domain()).toEqual(['Q1', 'Q2', 'Q3'])
     })
 
+    it('連續軸合併每個圖層自己的 X 欄位，與圖層順序無關', () => {
+      const layers: ChartScalesProps<Row>['layers'] = [
+        { type: 'line', data: ROWS.slice(0, 2), xValue: (d) => d.a, yValue: (d) => d.value },
+        { type: 'line', yAxis: 'right', data: ROWS, xValue: (d) => d.value, yValue: (d) => d.b },
+      ]
+      for (const order of [layers, [...layers].reverse()]) {
+        const { api } = setup({ layers: order, xScaleType: 'linear' })
+        expect(api.xScale.value!.domain()).toEqual([3, 30])
+        expect(api.xZoomBounds.value).toEqual([3, 30])
+      }
+    })
+
+    it('類別軸依各層取值，數字類別在繪圖和框選時都視為字串', () => {
+      const { api, currentXDomain } = setup({
+        layers: [
+          { type: 'line', data: ROWS, xValue: (d) => d.category, yValue: (d) => d.a },
+          { type: 'scatter', data: ROWS, xValue: (d) => d.a, yValue: (d) => d.value },
+        ],
+      })
+      expect(api.xScale.value!.domain()).toEqual(['Q1', 'Q2', 'Q3', '3', '5', '1'])
+      currentXDomain.value = ['5']
+      expect(api.processedLeftLayers.value[1].data).toEqual([ROWS[1]])
+    })
+
     it('明確傳入的 xDomain 優先於資料推算', () => {
       const { api } = setup({ xDomain: ['Q3', 'Q1'] })
       expect(api.xScale.value?.domain()).toEqual(['Q3', 'Q1'])
@@ -147,6 +171,36 @@ describe('useChartScales', () => {
       const [min, max] = api.yLeftScale.value!.domain()
       expect(min).toBe(0)
       expect(max).toBeGreaterThanOrEqual(33)
+    })
+
+    it('混合正負的資料框選到全負值，左、右軸都保留可辨識的範圍', () => {
+      const data = ROWS.map((row, i) => ({ ...row, value: [-5, -2, 20][i] }))
+      const { api, currentXDomain } = setup({
+        brushMode: 'x',
+        layers: [
+          { type: 'bar', data, xValue: (d) => d.category, yValue: (d) => d.value },
+          { type: 'line', data, yAxis: 'right', xValue: (d) => d.category, yValue: (d) => d.value },
+        ],
+      })
+      expect(api.yLeftScale.value!.domain()[0]).toBeLessThanOrEqual(-5)
+      expect(api.yLeftScale.value!.domain()[1]).toBeGreaterThanOrEqual(20)
+      currentXDomain.value = ['Q1', 'Q2']
+      for (const scale of [api.yLeftScale.value!, api.yRightScale.value!]) {
+        expect(scale(-5)).toBeGreaterThan(scale(-2))
+        expect(scale.domain()[1]).toBe(0)
+      }
+      expect(api.yLeftZoomBounds.value![1]).toBeGreaterThanOrEqual(20)
+    })
+
+    it('對數軸自動範圍、長條留白與縮放邊界都避開零', () => {
+      const { api } = setup({
+        xScaleType: 'log', yLeftScaleType: 'log',
+        layers: [{ type: 'bar', data: ROWS, xValue: (d) => d.a, yValue: (d) => d.value - 10 }],
+      })
+      expect(Number(api.xScale.value!.domain()[0])).toBeGreaterThan(0)
+      expect(api.yLeftScale.value!.domain()[0]).toBeGreaterThan(0)
+      expect(api.yLeftZoomBounds.value![0]).toBeGreaterThan(0)
+      expect(api.yLeftScale.value!(10)).toBeGreaterThan(api.yLeftScale.value!(20))
     })
 
     it('明確傳入的 yLeftDomain 優先', () => {
