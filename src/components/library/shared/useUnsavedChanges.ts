@@ -1,6 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toRaw, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
-import type { Router } from 'vue-router'
-import { useOptionalRouter } from './useOptionalRouter'
+import { useOptionalRouter, type Router } from './useOptionalRouter'
 import { hasConfirmHost, useConfirm } from './useConfirm'
 import { useLocale } from './config'
 

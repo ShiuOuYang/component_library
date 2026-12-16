@@ -248,7 +248,7 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | 項目 | 必要性 | 說明 |
 |---|---|---|
 | `vue` ^3.5 | 必要 | peer dependency |
-| `vue-router` ^4 | **選用** | 只有 `ChptTabNavigation` / `ChptPageSwitcher` 會用；沒有時它們退回受控模式 |
+| `vue-router` ^4 | **選用** | 用 `app.use(router)` 啟用路由整合。未安裝時，導覽元件可用 `activePath` 和 `@select`，`useUrlState` 使用 History API，`useUnsavedChanges` 仍可在離開網頁時提醒 |
 | Material Symbols CSS | 必要（用到 `ChptIcon` 時） | `import 'material-symbols/outlined.css'` |
 | `<ChptToast />` | 用到 `useToast()` 時 | 需在應用根部掛一次 |
 | `<ChptModalDock />` | 用到 modal 最小化時 | 需在應用根部掛一次 |

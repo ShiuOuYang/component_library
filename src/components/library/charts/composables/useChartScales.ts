@@ -32,7 +32,6 @@ const SCALE_CONSTRUCTORS: Record<ContinuousScaleType, () => YScale> = {
   symlog: () => d3.scaleSymlog(),
 }
 
-/** 依名稱取得建構子，未知名稱退回 linear */
 /**
  * 連續 X 軸上有 type:'bar' 圖層時，把 domain 兩端各往外推半個點距。
  * 長條以資料點為中心畫，不推的話第一根與最後一根會有一半畫到座標軸外面。
@@ -74,6 +73,7 @@ export function layerData<T>(layer: { data?: T[] }): T[] {
   return toRaw(data)
 }
 
+/** 依名稱取得建構子，未知名稱退回 linear */
 function resolveScale(type: string | undefined): () => YScale {
   return SCALE_CONSTRUCTORS[(type ?? 'linear') as ContinuousScaleType] ?? SCALE_CONSTRUCTORS.linear
 }
@@ -145,7 +145,7 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
 
     if (props.xScaleType === 'band') {
       const currentDomain = new Set(currentXDomain.value as string[])
-      return data.filter((d) => currentDomain.has(xValue(d) as string))
+      return data.filter((d) => currentDomain.has(String(xValue(d))))
     }
 
     if (Array.isArray(currentXDomain.value)) {
@@ -159,80 +159,53 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     return data
   }
 
-  /**
-   * 計算一組圖層的最大 Y 值。
-   * 堆疊圖要先把每列的 stackKeys 加總；brushMode='x' 時只算選取範圍內的資料。
-   */
-  const calculateMaxYValue = (layers: ChartLayer<T>[]): number => {
-    let maxValue = 0
-
-    layers.forEach((layer) => {
-      let dataToCalculate = layerData(layer)
-
-      // ✅ brushMode='x' 且有選取範圍時，只計算範圍內的資料，Y 軸才會跟著縮放
-      if (props.brushMode === 'x' && currentXDomain.value && layer.xValue) {
-        dataToCalculate = filterDataByXDomain(dataToCalculate, layer.xValue)
-      }
-
-      if (layer.type === 'stacked-bar') {
-        const stackKeys = layer.stackKeys ?? []
-        const sums = dataToCalculate.map((d) =>
-          stackKeys.reduce((sum, key) => sum + (Number(d[key]) || 0), 0)
-        )
-        maxValue = Math.max(maxValue, d3.max(sums) ?? 0)
-      } else if (layer.yValue) {
-        const yValue = layer.yValue
-        maxValue = Math.max(maxValue, d3.max(dataToCalculate, (d) => yValue(d)) ?? 0)
-      }
-    })
-
-    return maxValue
-  }
-
-  /** 第一個有 xValue 的圖層的取值函式（決定 X 軸取哪個欄位） */
-  const primaryXValue = (): XAccessor<T> =>
-    props.layers[0]?.xValue ?? ((d) => d.category as string)
+  /** 取值與自動範圍共用堆疊、選取及缺值處理。 */
+  const calculateMaxYValue = (layers: ChartLayer<T>[]): number =>
+    calculateYExtent(layers, props.brushMode === 'x')?.[1] ?? 0
 
   /**
    * 資料本身的 X 範圍：連續型為 [min, max]（有 bar 圖層時兩端各推半個點距），
    * band 為依出現順序的不重複類別。不受縮放影響，資料不變就不重算。
    */
   const dataXDomain = computed<XDomain | null>(() => {
-    const xValue = primaryXValue()
     if (props.xScaleType === 'band') {
       const seen = new Set<string>()
       for (const layer of props.layers) {
-        for (const d of layerData(layer)) seen.add(xValue(d) as string)
+        const xValue = layer.xValue ?? ((d: T) => d.category)
+        for (const d of layerData(layer)) {
+          const value = xValue(d)
+          if (value != null) seen.add(String(value))
+        }
       }
       return seen.size ? [...seen] : null
     }
     let min = Infinity
     let max = -Infinity
-    let any = false
+    const log = props.xScaleType === 'log'
     for (const layer of props.layers) {
+      const xValue = layer.xValue ?? ((d: T) => d.category)
       for (const d of layerData(layer)) {
-        const v = +(xValue(d) as number)
-        if (!Number.isFinite(v)) continue
-        any = true
+        const raw = xValue(d)
+        if (raw == null) continue
+        const v = Number(raw)
+        if (!Number.isFinite(v) || (log && v <= 0)) continue
         if (v < min) min = v
         if (v > max) max = v
       }
     }
-    if (!any) return null
-    // 連續型 X 軸的取值必為 number 或 Date；時間軸要轉回 Date，d3.scaleTime 的刻度才正確
-    const isTime = props.xScaleType === 'time'
-    const domain = (isTime ? [new Date(min), new Date(max)] : [min, max]) as [number, number]
-    return padDomainForBars<number, T>(
-      domain,
-      props.layers.map((layer) => ({ ...layer, data: layerData(layer) }))
-    )
+    if (min > max) return null
+    const layers = props.layers.map((layer) => ({ ...layer, data: layerData(layer) }))
+    if (props.xScaleType === 'time') return padDomainForBars([new Date(min), new Date(max)], layers)
+    const [lo, hi] = padDomainForBars([min, max], layers)
+    // 長條外推半個點距時，下界可能跨過對數軸的零點。
+    return log && lo <= 0 ? [min / 2, hi] : [lo, hi]
   })
 
   /** 沒有縮放時的 X domain */
   const baseXDomain = computed<XDomain | null>(() => {
     const hasData = props.layers.some((layer) => layerData(layer).length > 0)
     if (!hasData) return null
-    return props.xDomain ?? dataXDomain.value ?? (props.xScaleType === 'band' ? [] : [0, 0])
+    return props.xDomain ?? dataXDomain.value
   })
 
   /** 滾輪縮放的邊界（見回傳型別說明） */
@@ -255,28 +228,26 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     return (props.xScaleType === 'time' ? [new Date(lo), new Date(hi)] : [lo, hi]) as XDomain
   })
 
-  /**
-   * 一組圖層的 Y 值實際範圍（不受縮放影響）。堆疊圖用每列 stackKeys 的總和，並含 0（從 0 往上疊）。
-   */
-  const calculateYExtent = (layers: ChartLayer<T>[]): YDomain | null => {
+  /** 全覽與縮放共用同一套取值規則。只有 X 框選改變基準範圍，縮放邊界一律使用完整資料。 */
+  function calculateYExtent(layers: ChartLayer<T>[], visibleOnly: boolean, log = false): YDomain | null {
     let min = Infinity
     let max = -Infinity
     for (const layer of layers) {
-      const data = layerData(layer)
-      if (layer.type === 'stacked-bar') {
-        const keys = layer.stackKeys ?? []
-        for (const d of data) {
-          const sum = keys.reduce((acc, key) => acc + (Number(d[key]) || 0), 0)
-          min = Math.min(min, 0, sum)
-          max = Math.max(max, sum)
-        }
-      } else if (layer.yValue) {
-        for (const d of data) {
-          const v = Number(layer.yValue(d))
-          if (!Number.isFinite(v)) continue
-          if (v < min) min = v
-          if (v > max) max = v
-        }
+      const raw = layerData(layer)
+      const data = visibleOnly ? filterDataByXDomain(raw, layer.xValue) : raw
+      const stacked = layer.type === 'stacked-bar'
+      const keys = layer.stackKeys ?? []
+      for (const d of data) {
+        const value = stacked
+          ? keys.reduce((sum, key) => sum + (Number(d[key]) || 0), 0)
+          : Number(layer.yValue?.(d))
+        if (!Number.isFinite(value) || (log && value <= 0)) continue
+        min = Math.min(min, value)
+        max = Math.max(max, value)
+      }
+      if (stacked && data.length && !log) {
+        min = Math.min(min, 0)
+        max = Math.max(max, 0)
       }
     }
     return min <= max ? [min, max] : null
@@ -317,16 +288,25 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
    */
   function buildBaseYDomain(
     layers: ChartLayer<T>[],
-    explicitDomain: YDomain | null | undefined
+    explicitDomain: YDomain | null | undefined,
+    scaleType: ContinuousScaleType | undefined
   ): YDomain | null {
     if (!layers.length) return null
-    const maxValue = calculateMaxYValue(layers)
-    // 上方留 10% 空白，折線或標籤才不會貼到頂
-    return explicitDomain ?? [0, maxValue * 1.1]
+    if (explicitDomain) return explicitDomain
+
+    const log = scaleType === 'log'
+    const extent = calculateYExtent(layers, props.brushMode === 'x', log)
+    if (!extent) return log ? [1, 10] : [0, 1]
+    const [min, max] = extent
+    if (log) return [min / 1.1, max * 1.1]
+
+    // 單側資料以零為基準，正負兩端各留 10% 空間。全零也要有可用的刻度。
+    if (min === 0 && max === 0) return [0, 1]
+    return [Math.min(0, min) * 1.1, Math.max(0, max) * 1.1]
   }
 
-  const yLeftBaseDomain = computed(() => buildBaseYDomain(leftLayers.value, props.yLeftDomain))
-  const yRightBaseDomain = computed(() => buildBaseYDomain(rightLayers.value, props.yRightDomain))
+  const yLeftBaseDomain = computed(() => buildBaseYDomain(leftLayers.value, props.yLeftDomain, props.yLeftScaleType))
+  const yRightBaseDomain = computed(() => buildBaseYDomain(rightLayers.value, props.yRightDomain, props.yRightScaleType))
 
   function buildYScale(
     baseDomain: YDomain | null,
@@ -363,8 +343,11 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     const [b0, b1] = resolveScale(scaleType).call(null).domain(baseDomain).nice().domain() as YDomain
     let lo = Math.min(b0, b1)
     let hi = Math.max(b0, b1)
-    const extent = calculateYExtent(layers)
+    const log = scaleType === 'log'
+    if (log && hi < 0) return [lo, hi]
+    const extent = calculateYExtent(layers, false, log)
     if (!extent) return [lo, hi]
+    if (log) return [Math.min(lo, extent[0]), Math.max(hi, extent[1])]
     const pad = (Math.max(hi, extent[1]) - Math.min(lo, extent[0])) * 0.05
     if (extent[0] < lo) lo = extent[0] - pad
     if (extent[1] > hi) hi = extent[1] + pad

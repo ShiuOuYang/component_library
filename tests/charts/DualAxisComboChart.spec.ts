@@ -110,6 +110,18 @@ describe('DualAxisComboChart', () => {
       wrapper.unmount()
     })
 
+    it('對數軸只繪出座標有效的長條和散點', async () => {
+      const layer = { ...lineLayer, yValue: (d: Row) => d.value - 10 }
+      const wrapper = await mountChart({
+        layers: [{ ...layer, type: 'bar' }, { ...layer, type: 'scatter' }],
+        yRightScaleType: 'log',
+      })
+      expect(wrapper.findAll('circle.scatter-dot')).toHaveLength(2)
+      expect(wrapper.findAll('rect.bar')).toHaveLength(2)
+      expect(wrapper.find('svg').html()).not.toMatch(/NaN|Infinity/)
+      wrapper.unmount()
+    })
+
     it('散點圖畫出圓點', async () => {
       const wrapper = await mountChart({
         layers: [{ ...lineLayer, type: 'scatter', showDots: false }],

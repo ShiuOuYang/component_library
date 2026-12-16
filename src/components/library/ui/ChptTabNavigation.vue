@@ -19,7 +19,7 @@
             ? 'bg-surface-primary dark:bg-neutral-900 text-content-primary dark:text-neutral-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.1)] ring-1 ring-black/5 dark:ring-surface-primary/10 transform scale-[1.02]'
             : 'text-content-tertiary hover:text-content-primary dark:hover:text-neutral-200 hover:bg-surface-primary/40 dark:hover:bg-neutral-900/40'
         ]"
-        @click="handleSelect(tab)"
+        @click="handleSelect(tab, $event)"
       >
         <span class="relative z-10">{{ tab.label }}</span>
       </component>
@@ -28,8 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { resolveComponent } from 'vue'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 
 /**
@@ -81,12 +80,8 @@ const emit = defineEmits<{
 
 const { hasRouter, currentPath } = useOptionalRouter()
 
-/**
- * 有 router 時用 RouterLink，否則退回一般 <a>。
- * 直接 import 元件而非 resolveComponent('RouterLink')：後者只能在 setup / render
- * 期間呼叫，放進 computed 會讓 Vue 在每次求值時發出警告。
- */
-const linkTag = computed(() => (hasRouter.value ? RouterLink : 'a'))
+// RouterLink 由 app.use(router) 全域註冊；在 setup 內解析一次。
+const linkTag = hasRouter.value ? resolveComponent('RouterLink') : 'a'
 
 function linkProps(path: string): Record<string, unknown> {
   return hasRouter.value ? { to: path } : { href: path }
@@ -97,7 +92,11 @@ function isActive(path: string): boolean {
   return props.activePath !== undefined ? props.activePath === path : currentPath.value === path
 }
 
-function handleSelect(tab: TabNavigationItem): void {
+function handleSelect(tab: TabNavigationItem, event: MouseEvent): void {
+  // 無 router 的受控頁籤交由父層處理；保留 Ctrl / ⌘ 等開啟新分頁的操作。
+  if (!hasRouter.value && props.activePath !== undefined && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+    event.preventDefault()
+  }
   emit('select', tab)
 }
 </script>

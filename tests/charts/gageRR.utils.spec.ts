@@ -124,13 +124,23 @@ describe('gageRR', () => {
     for (const part of ['a', 'b']) for (const operator of ['A', 'B']) for (let t = 0; t < 2; t++) exact.push({ part, operator, value: part === 'a' ? 1 : 2 })
     const x = analyzeGage(exact).result!
     expect(x.ndc).toBe(Infinity)
+    expect(x.grrPercent).toBe(0)
+    expect(x.verdict).toBe('acceptable')
     expect(x.anova[0].f).toBe(Infinity) // 零件 MS > 0、交互作用 MS = 0
     expect(x.anova[0].p).toBe(0)
     expect(x.components[0].pctStudyVar).toBe(0)
     // 全部一樣：總變異 0
     const flat = analyzeGage(exact.map((r) => ({ ...r, value: 5 }))).result!
+    expect(flat.verdict).toBe('indeterminate')
+    expect(flat.grrPercent).toBeNull()
+    expect(flat.ndc).toBeNull()
     expect(flat.components[0].contribution).toBe(0)
     expect(flat.anova[0].f).toBeNull() // 0 / 0
     expect(outsideFraction({ ...flat, cells: [] })).toBe(0)
+
+    const decimal = analyzeGage(gageNoInteraction.map((r) => ({ ...r, value: 0.1 })), { tolerance: 1 }).result!
+    expect(decimal.verdict).toBe('indeterminate')
+    expect(decimal.ndc).toBeNull()
+    expect(decimal.components[0].pctTolerance).toBe(0)
   })
 })

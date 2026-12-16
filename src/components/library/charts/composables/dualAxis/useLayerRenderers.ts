@@ -68,6 +68,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
           const v = Number(yValue(d));
           if (x === undefined || !Number.isFinite(v)) return;
           const y = ys(v);
+          if (!Number.isFinite(y)) return;
           marks.push({ kind: 'rect', x, y: Math.min(y, baseY), w: barW, h: Math.abs(baseY - y) });
         });
         return marks;
@@ -82,6 +83,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
           const v = Number(yValue(d));
           if (x === undefined || !Number.isFinite(v)) return;
           const y = ys(v);
+          if (!Number.isFinite(y)) return;
           batch.data[count] = d;
           batch.x0[count] = x;
           batch.x1[count] = x + barW;
@@ -101,6 +103,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         if (x === undefined || !Number.isFinite(v)) return;
 
         const y = ys(v);
+        if (!Number.isFinite(y)) return;
         const top = Math.min(y, baseY);
         const height = Math.abs(baseY - y);
         const key = datumKey(layer, d, i);
@@ -493,7 +496,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       // 缺少任一必要條件就畫不出這個圖層
       if (!data || !xValue || !yValue || !xs || !ys) return;
 
-      const { xPos, yPos } = makeAccessors(xs, ys, xValue, yValue);
+      const { xPos, yPos, isDefined } = makeAccessors(xs, ys, xValue, yValue);
       const color = dotColor || '#3b82f6';
       const size = dotSize || 4;
       const opacity = dotOpacity ?? 0.7;
@@ -512,7 +515,8 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       // 渲染散點
       animate(g.selectAll<SVGCircleElement, BoundDatum>(`circle.scatter-dot-${layerIndex}`)
         .data(
-          data.map((d, i) => ({ rawData: d, layer, key: datumKey(layer, d, i) })),
+          data.map((d, i) => ({ rawData: d, layer, key: datumKey(layer, d, i) }))
+            .filter((b) => isDefined(b.rawData)),
           makeKeyFn(layer)
         )
         .join(

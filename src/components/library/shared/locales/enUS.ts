@@ -3637,7 +3637,7 @@ export const enUS: ChptLocale = {
     compareRow: (name, oee, a, p, q) => `${name} ${oee} (OEE), availability ${a}, performance ${p}, quality ${q}`,
   },
   gageRR: {
-    verdict: { acceptable: 'Acceptable', marginal: 'Marginal', unacceptable: 'Unacceptable' },
+    verdict: { acceptable: 'Acceptable', marginal: 'Marginal', unacceptable: 'Unacceptable', indeterminate: 'Indeterminate (zero total variation)' },
     grrLabel: (basis) => (basis === 'tolerance' ? '%GRR (of tolerance)' : '%GRR (of study variation)'),
     ndc: 'Distinct categories (ndc)',
     ndcHint: '(5 or more is preferred)',

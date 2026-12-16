@@ -51,6 +51,18 @@ describe('GageRRChart', () => {
     expect(w.find('[data-panel="components"] svg').attributes('aria-label')).toContain('量測系統')
   })
 
+  it('總變異為零時保留 ANOVA，標明無法判定並略過未定義的百分比', () => {
+    const data = gageNoInteraction.map((row) => ({ ...row, value: 5 }))
+    const { w } = mountIt({ data })
+    expect(w.find('[data-verdict]').attributes('data-value')).toBe('indeterminate')
+    expect(w.find('[data-verdict]').text()).toContain('無法判定')
+    expect(w.find('[data-summary]').text()).not.toMatch(/0\.00%|∞/)
+    expect(w.find('[data-table="components"] tbody td').text()).toBe('—')
+    expect(w.find('[data-table="anova"]').exists()).toBe(true)
+    const english = mountIt({ data }, (node) => h(ChptConfigProvider, { locale: enUS }, () => node))
+    expect(english.w.find('[data-verdict]').text()).toContain('Indeterminate')
+  })
+
   it('交互作用顯著、沒有公差、只顯示部分圖、不顯示表、窄版一欄', () => {
     const { w } = mountIt({ data: gageInteraction, panels: ['interaction', 'components', 'nope'], showTables: false, width: 500, multiplier: 5.15 })
     expect(w.find('[data-notes]').text()).toContain('顯著，保留在模型中')

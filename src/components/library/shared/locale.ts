@@ -3687,7 +3687,7 @@ export interface ChptLocale {
     compareRow: (name: string, oee: string, a: string, p: string, q: string) => string
   }
   gageRR: {
-    verdict: { acceptable: string; marginal: string; unacceptable: string }
+    verdict: { acceptable: string; marginal: string; unacceptable: string; indeterminate: string }
     grrLabel: (basis: 'studyVar' | 'tolerance') => string
     ndc: string
     ndcHint: string
@@ -7894,7 +7894,7 @@ export const zhTW: ChptLocale = {
     compareRow: (name, oee, a, p, q) => `${name} ${oee}（OEE），稼動率 ${a}，性能 ${p}，良率 ${q}`,
   },
   gageRR: {
-    verdict: { acceptable: '可接受', marginal: '有條件接受', unacceptable: '不可接受' },
+    verdict: { acceptable: '可接受', marginal: '有條件接受', unacceptable: '不可接受', indeterminate: '無法判定（總變異為零）' },
     grrLabel: (basis) => (basis === 'tolerance' ? '%GRR（對公差）' : '%GRR（對研究變異）'),
     ndc: '可分辨類別數 ndc',
     ndcHint: '（≥ 5 為佳）',

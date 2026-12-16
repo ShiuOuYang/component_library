@@ -16,8 +16,8 @@
         <span class="text-xs text-content-secondary" data-summary>
           {{ t.grrLabel(res.basis) }} <strong class="text-content-primary tabular-nums">{{ fmtPct(res.grrPercent) }}</strong>
           <span class="mx-1 text-content-tertiary">·</span>
-          {{ t.ndc }} <strong class="tabular-nums" :class="res.ndc >= 5 ? 'text-content-primary' : 'text-danger'">{{ fmtNdc(res.ndc) }}</strong>
-          <span class="text-content-tertiary">{{ t.ndcHint }}</span>
+          {{ t.ndc }} <strong class="tabular-nums" :class="res.ndc !== null && res.ndc < 5 ? 'text-danger' : 'text-content-primary'">{{ fmtNdc(res.ndc) }}</strong>
+          <span v-if="res.ndc !== null" class="text-content-tertiary">{{ t.ndcHint }}</span>
         </span>
         <span class="text-xs text-content-tertiary">{{ t.study(res.parts.length, res.operators.length, res.trials) }}</span>
       </template>
@@ -221,10 +221,10 @@
             <tbody>
               <tr v-for="c in res.components" :key="c.source" class="border-b border-stroke-light" :class="c.source === 'grr' ? 'font-semibold text-content-primary' : 'text-content-secondary'">
                 <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-[inherit]" :class="['operator', 'interaction'].includes(c.source) ? 'pl-6' : ['repeatability', 'reproducibility'].includes(c.source) ? 'pl-3' : ''">{{ t.sources[c.source] }}</th>
-                <td class="px-2 py-1 text-right">{{ fmtPct(c.contribution) }}</td>
+                <td class="px-2 py-1 text-right">{{ fmtStudyPct(c.contribution) }}</td>
                 <td class="px-2 py-1 text-right">{{ fmt(c.sd) }}</td>
                 <td class="px-2 py-1 text-right">{{ fmt(c.studyVar) }}</td>
-                <td class="px-2 py-1 text-right">{{ fmtPct(c.pctStudyVar) }}</td>
+                <td class="px-2 py-1 text-right">{{ fmtStudyPct(c.pctStudyVar) }}</td>
                 <td v-if="hasTol" class="py-1 pl-2 text-right">{{ c.pctTolerance === null ? '' : fmtPct(c.pctTolerance) }}</td>
               </tr>
             </tbody>
@@ -410,7 +410,7 @@ const compGroups = computed(() => {
 })
 const compSeries = computed(() => {
   const cat = chartPalette.categorical
-  const list = [
+  const list = res.value?.verdict === 'indeterminate' ? [] : [
     { key: 'contribution', label: t.value.series.contribution, color: cat[0], value: (g: GageComponent) => g.contribution },
     { key: 'studyVar', label: t.value.series.studyVar, color: cat[1], value: (g: GageComponent) => g.pctStudyVar },
   ]
@@ -418,7 +418,7 @@ const compSeries = computed(() => {
   return list
 })
 const compGroupW = computed(() => innerW.value / Math.max(1, compGroups.value.length))
-const compBarW = computed(() => Math.max(4, Math.min(22, (compGroupW.value * 0.7) / compSeries.value.length)))
+const compBarW = computed(() => Math.max(4, Math.min(22, (compGroupW.value * 0.7) / Math.max(1, compSeries.value.length))))
 const compX = (gi: number, si: number) => bandX(gi, compGroups.value.length) - (compBarW.value * compSeries.value.length) / 2 + si * compBarW.value
 
 // ---- 管制界限 ----
@@ -472,22 +472,24 @@ const opStats = computed(() =>
 // ---- 顏色 / 文字 ----
 const opColor = (j: number) => chartPalette.categorical[j % 8]
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.4~g')(v))
-const fmtPct = (v: number) => `${d3.format('.2f')(v)}%`
+const fmtPct = (v: number | null) => (v === null ? '—' : `${d3.format('.2f')(v)}%`)
+const fmtStudyPct = (v: number) => fmtPct(res.value?.verdict === 'indeterminate' ? null : v)
 const fmtF = (v: number) => (Number.isFinite(v) ? d3.format('.4~g')(v) : '∞')
 const fmtP = (p: number) => (p < 0.001 ? '< 0.001' : d3.format('.3f')(p))
-const fmtNdc = (n: number) => (Number.isFinite(n) ? String(n) : '∞')
+const fmtNdc = (n: number | null) => (n === null ? '—' : Number.isFinite(n) ? String(n) : '∞')
 // 留一格給「…」；中文零件名算兩格（原本按字數算，中文名稱會超出）
 const shortPart = (pt: string) => clipText(pt, partStep.value - 6, { unit: 6, min: 1 })
 const verdictClass = computed(() => {
   const v = res.value?.verdict
+  if (v === 'indeterminate') return 'bg-surface-secondary text-content-secondary'
   return v === 'acceptable' ? 'bg-success-subtle text-success-on-subtle' : v === 'marginal' ? 'bg-warning-subtle text-warning-on-subtle' : 'bg-danger-subtle text-danger-on-subtle'
 })
-const verdictIcon = computed(() => ({ acceptable: 'check_circle', marginal: 'error', unacceptable: 'cancel' })[res.value?.verdict ?? 'unacceptable'])
+const verdictIcon = computed(() => ({ acceptable: 'check_circle', marginal: 'error', unacceptable: 'cancel', indeterminate: 'help' })[res.value?.verdict ?? 'unacceptable'])
 
 function panelAria(pk: GagePanel): string {
   const r = res.value!
   const s = t.value
-  if (pk === 'components') return s.labeled(s.panels.components, s.list(compGroups.value.map((g) => `${s.sources[g.source]} ${fmtPct(g.pctStudyVar)}`)))
+  if (pk === 'components') return s.labeled(s.panels.components, s.list(compGroups.value.map((g) => `${s.sources[g.source]} ${fmtStudyPct(g.pctStudyVar)}`)))
   if (pk === 'range') return s.labeled(s.panels.range, s.clauses([`R̄ ${fmt(r.rBar)}`, `UCL ${fmt(r.rLimits.ucl)}`, s.overUcl(r.cells.filter((c) => c.range > r.rLimits.ucl).length)]))
   if (pk === 'mean') return s.labeled(s.panels.mean, s.outside(fmtPct(outsidePct.value)))
   if (pk === 'byOperator') return s.labeled(s.panels.byOperator, s.list(r.operators.map((op) => `${op} ${fmt(r.operatorMeans.get(op)!)}`)))
