@@ -486,6 +486,7 @@ const navSections = [
           { label: '化學品洩漏應變', code: 'ChptSpillResponse', id: 'chpt-spill-response' },
           { label: '設備故障間隔', code: 'ChptMtbfTracker', id: 'chpt-mtbf-tracker' },
           { label: '滅火器檢查', code: 'ChptExtinguisherCheck', id: 'chpt-extinguisher-check' },
+          { label: '安全十字', code: 'ChptSafetyCross', id: 'chpt-safety-cross' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

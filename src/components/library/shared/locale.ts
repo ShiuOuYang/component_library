@@ -4032,6 +4032,32 @@ export interface ChptLocale {
     outOfService: (location: string) => string
     noNote: string
   }
+  /** ChptSafetyCross 安全十字 */
+  safetyCross: {
+    title: string
+    prev: string
+    next: string
+    monthLabel: (year: number, month: number) => string
+    counters: { lostFree: string; recordableFree: string }
+    daysUnit: string
+    goal: (goal: number, pct: number) => string
+    levels: { safe: string; nearMiss: string; firstAid: string; recordable: string; lostTime: string }
+    unrecorded: string
+    future: string
+    dayLabel: (day: number, state: string) => string
+    editTitle: (date: string) => string
+    levelOf: (date: string) => string
+    note: string
+    notePh: string
+    save: string
+    monthLost: (n: number) => string
+    monthRecordable: (n: number) => string
+    unrecordedLeft: (n: number) => string
+    monthSafe: string
+    marked: (date: string, level: string) => string
+    futureDay: string
+    badDate: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9547,6 +9573,32 @@ export const zhTW: ChptLocale = {
     notFound: '找不到這具滅火器',
     outOfService: (location) => `${location} 停用中，請先更換`,
     noNote: '不合格請填寫說明',
+  },
+  /** ChptSafetyCross 安全十字 */
+  safetyCross: {
+    title: '安全十字',
+    prev: '上個月',
+    next: '下個月',
+    monthLabel: (year, month) => `${year} 年 ${month} 月`,
+    counters: { lostFree: '無失能傷害', recordableFree: '無需通報事件' },
+    daysUnit: '天',
+    goal: (goal, pct) => `目標 ${goal} 天（${pct}%）`,
+    levels: { safe: '無事件', nearMiss: '虛驚', firstAid: '急救處理', recordable: '需通報', lostTime: '失能傷害' },
+    unrecorded: '未記錄',
+    future: '尚未到',
+    dayLabel: (day, state) => `${day} 日：${state}`,
+    editTitle: (date) => `${date} 的安全狀態`,
+    levelOf: (date) => `${date} 事件等級`,
+    note: '說明',
+    notePh: '例：B 線搬運時手指夾傷，已包紮',
+    save: '儲存',
+    monthLost: (n) => `本月有 ${n} 天發生失能傷害`,
+    monthRecordable: (n) => `本月有 ${n} 天發生需通報事件`,
+    unrecordedLeft: (n) => `本月還有 ${n} 天未記錄`,
+    monthSafe: '本月沒有需通報事件',
+    marked: (date, level) => `${date} 已記錄：${level}`,
+    futureDay: '不能記錄未來的日期',
+    badDate: '日期或等級不正確',
   },
   badgeLogin: {
     region: '作業員登入',
