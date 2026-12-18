@@ -3277,6 +3277,42 @@ export interface ChptLocale {
     exited: (person: string, warmup: number) => string
     overdue: (person: string) => string
   }
+  /** ChptRespiratorFit 呼吸防護具密合度測試 */
+  respiratorFit: {
+    title: string
+    person: string
+    personPh: string
+    mask: string
+    pick: string
+    size: string
+    maskTypes: Record<'halfMask' | 'fullFace', string>
+    maskOption: (name: string, type: string) => string
+    exercises: string
+    defaultExercises: Record<'normal1' | 'deep' | 'sideToSide' | 'upDown' | 'talking' | 'grimace' | 'bending' | 'normal2', string>
+    excluded: string
+    factorOf: (exercise: string) => string
+    overall: string
+    threshold: (type: string, level: number) => string
+    pickMask: string
+    start: string
+    progress: (n: number, total: number) => string
+    pass: string
+    fail: (level: number) => string
+    record: string
+    reset: string
+    history: string
+    validUntil: (date: string) => string
+    statusNone: string
+    statusFailed: string
+    statusValid: (date: string) => string
+    statusDueSoon: (date: string) => string
+    statusExpired: (date: string) => string
+    noPerson: string
+    noMask: string
+    incomplete: string
+    recorded: (person: string, overall: number, due: string) => string
+    recordedFail: (person: string, overall: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8037,6 +8073,42 @@ export const zhTW: ChptLocale = {
     enteredLimit: (person, max) => `${person} 進入冷區，${max} 分鐘內要出來暖身`,
     exited: (person, warmup) => `${person} 出冷區，請暖身 ${warmup} 分鐘`,
     overdue: (person) => `${person} 超過最長作業時間，請立即出冷區暖身`,
+  },
+  /** ChptRespiratorFit 呼吸防護具密合度測試 */
+  respiratorFit: {
+    title: '呼吸防護具密合度測試',
+    person: '受測者',
+    personPh: '姓名或工號',
+    mask: '面體',
+    pick: '請選擇',
+    size: '尺寸',
+    maskTypes: { halfMask: '半面體', fullFace: '全面體' },
+    maskOption: (name, type) => `${name}（${type}）`,
+    exercises: '測試動作',
+    defaultExercises: { normal1: '正常呼吸', deep: '深呼吸', sideToSide: '左右轉頭', upDown: '上下點頭', talking: '大聲說話', grimace: '做鬼臉', bending: '彎腰', normal2: '正常呼吸（第二次）' },
+    excluded: '不列入計算',
+    factorOf: (exercise) => `${exercise}的密合係數`,
+    overall: '整體密合係數',
+    threshold: (type, level) => `${type}需達 ${level}`,
+    pickMask: '請先選擇面體',
+    start: '選好面體後逐一填入各動作的密合係數',
+    progress: (n, total) => `已填 ${n} / ${total} 個動作`,
+    pass: '密合度合格',
+    fail: (level) => `密合度不足 ${level}，請調整或換尺寸重測`,
+    record: '記錄結果',
+    reset: '清除數值',
+    history: '最近測試',
+    validUntil: (date) => `有效至 ${date}`,
+    statusNone: '尚無測試紀錄',
+    statusFailed: '最近一次不合格',
+    statusValid: (date) => `有效至 ${date}`,
+    statusDueSoon: (date) => `即將到期：${date}`,
+    statusExpired: (date) => `已於 ${date} 到期`,
+    noPerson: '請輸入受測者',
+    noMask: '請選擇面體',
+    incomplete: '還有動作沒有填密合係數',
+    recorded: (person, overall, due) => `${person} 密合度 ${overall} 合格，${due} 前要重測`,
+    recordedFail: (person, overall) => `${person} 密合度 ${overall} 不合格，不可使用此面體`,
   },
   badgeLogin: {
     region: '作業員登入',

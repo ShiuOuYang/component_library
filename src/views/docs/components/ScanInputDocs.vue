@@ -1296,6 +1296,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-respirator-fit" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRespiratorFit 呼吸防護具密合度測試</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>年度呼吸防護具定量密合度測試的結果登錄與到期追蹤。防護具發放用 ChptPpeIssue。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>預設 8 個測試動作（正常呼吸、深呼吸、轉頭、點頭、說話、做鬼臉、彎腰、正常呼吸），做鬼臉不列入計算；也可用 <code>exercises</code> 自訂</li>
+          <li>整體密合係數 = 列入計算的動作數 ÷ Σ(1 ÷ 各動作密合係數)，低於門檻的動作標紅</li>
+          <li>門檻依面體類型：半面體 100、全面體 500，可用 <code>passLevels</code> 覆寫</li>
+          <li>合格時記錄 <code>retestMonths</code>（預設 12 個月）後的重測期限；輸入人員時顯示有效、即將到期、已到期或上次不合格</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRespiratorFit } from '@/components/library'</code>
+        </p>
+        <RespiratorFitDemo />
+        <ChptCodeBlock class="mt-6" :code="respiratorFitSample" />
+        <ApiTable of="ChptRespiratorFit" title="Props" :rows="respiratorFitProps" />
+        <ApiTable of="ChptRespiratorFit" title="Events / 方法（ref）" :rows="respiratorFitEvents" />
+        <ApiTable of="-" title="FitRecord / 工具函式" :rows="respiratorFitHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1679,6 +1702,7 @@ import FireWatchDemo from './_FireWatchDemo.vue'
 import ForkliftCapacityDemo from './_ForkliftCapacityDemo.vue'
 import IlluminanceSurveyDemo from './_IlluminanceSurveyDemo.vue'
 import ColdStressDemo from './_ColdStressDemo.vue'
+import RespiratorFitDemo from './_RespiratorFitDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3548,6 +3572,39 @@ const coldStressHelpers = [
   { name: 'windChill / coldRisk', type: 'function', def: '—', desc: "風寒溫度；'low' | 'moderate' | 'high' | 'veryHigh' | 'severe' | 'extreme'" },
   { name: 'coldSchedule', type: '(temp, windKmh) => ColdSchedule', def: '—', desc: '{ step, maxWork, breaks, cease }' },
   { name: 'checkColdEnter / coldInside / coldWarmupLeft / nextColdId', type: 'function', def: '—', desc: '進入前檢查；冷區內的人；暖身剩餘毫秒；下一個編號 CW-年月日-流水號' },
+]
+// ---- ChptRespiratorFit ----
+const respiratorFitSample = `<ChptRespiratorFit
+  v-model="fitTests"
+  :masks="respirators"
+  :retest-months="12"
+  operator="工安 李"
+  @fail="(r) => notify.supervisor(r.person)"
+/>`
+const respiratorFitProps = [
+  { name: 'v-model', type: 'FitRecord[]', def: '[]', desc: '測試紀錄' },
+  { name: 'masks', type: 'FitMask[]', def: '—', desc: "面體型號 { id, name, type: 'halfMask' | 'fullFace', sizes? }" },
+  { name: 'exercises', type: 'FitExercise[]', def: '預設 8 個動作', desc: '{ id, label, excluded? }；excluded 不列入整體計算' },
+  { name: 'passLevels', type: 'Partial<Record<FitMaskType, number>>', def: '{}', desc: '覆寫通過門檻（預設半面體 100、全面體 500）' },
+  { name: 'retestMonths', type: 'number', def: '12', desc: '合格後幾個月要重測' },
+  { name: 'operator', type: 'string', def: "''", desc: '測試人員' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示紀錄）' },
+]
+const respiratorFitEvents = [
+  { name: 'record', type: '(record: FitRecord)', def: '—', desc: '記錄一次測試（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: FitRecord)', def: '—', desc: '測試不合格' },
+  { name: 'reject', type: "('noPerson' | 'noMask' | 'incomplete')", def: '—', desc: '欄位不完整' },
+  { name: 'setFactor() / record() / reset()', type: 'function', def: '—', desc: 'setFactor(exerciseId, value)；record() 回傳紀錄或 null；reset() 清除數值' },
+  { name: 'overall', type: 'number | null', def: '—', desc: '目前的整體密合係數（ref 上的唯讀值）' },
+]
+const respiratorFitHelpers = [
+  { name: 'FitRecord', type: '{ id, at, person, mask, maskName, maskType, size?, factors, overall, pass, nextDue?, by? }', def: '—', desc: '一筆測試紀錄' },
+  { name: 'fitOverall', type: '(exercises, factors) => number | null', def: '—', desc: '整體密合係數（調和平均），有動作沒填時為 null' },
+  { name: 'fitStatus', type: '(records, person, now, soonDays = 30)', def: '—', desc: "{ status: 'none' | 'valid' | 'dueSoon' | 'expired' | 'failed', latest? }" },
+  { name: 'checkFitTest / fitAddMonths / nextFitId', type: 'function', def: '—', desc: '記錄前檢查；加月份（月底對齊）；下一個編號 FT-年月日-流水號' },
+  { name: 'DEFAULT_FIT_EXERCISES / DEFAULT_FIT_PASS', type: 'const', def: '—', desc: '預設動作 id 與門檻' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
