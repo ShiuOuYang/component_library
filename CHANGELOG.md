@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptFallClearance 墜落淨空距離 / fallClearance**：由掛點高度、繫索長度或自動捲揚式與水平偏移算出墜落所需淨空，比對實際淨空，自由落下過長或淨空不足即不合格。
 - **ChptSafetyDistance 光柵安全距離 / safetyDistance**：依 ISO 13855 由反應時間、停止時間與解析度算出最小安全距離，比對實際安裝距離並反推可接受的最長停止時間。
 - **ChptChemExposure 化學品暴露評估 / chemResult**：逐段登錄採樣濃度與時間，換算 8 小時時量平均並對照 PEL、STEL 與 Ceiling，可計算多種化學品的相加效應。
 - **ChptRespiratorFit 呼吸防護具密合度測試 / fitOverall**：逐一填入各動作密合係數，即時算出整體密合係數並依面體類型判定，合格時記錄重測期限，輸入人員可看到有效或到期狀態。
