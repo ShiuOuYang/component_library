@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptGowningCheck 無塵室著裝 / checkGownStep**：刷證後依序完成著裝步驟，跳步驟會被擋下，洗手、風淋等計時步驟未滿時間不能完成，完成後記錄全程時間。
 - **ChptGasBumpTest 氣體偵測器功能測試 / gbEvaluate**：掃偵測器序號輸入標準氣體讀值，依容許偏差與警報作動判定，列出所有偵測器的可用、待測、不合格與校正逾期狀態。
 - **ChptConfinedSpace 局限空間進出管制 / checkCsEntry**：刷證進出局限空間，進入前檢查作業資格、監視人、氣體測定時效與人數上限；測定不合格且有人在內時發出撤離警示。
 - **ChptLiftingIndex NIOSH 抬舉指數 / liftingIndex**：依 NIOSH 修訂抬舉公式即時算出建議重量上限與抬舉指數，列出各係數並指出最該改善的項目，可存成評估紀錄。
