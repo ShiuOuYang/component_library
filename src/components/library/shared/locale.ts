@@ -3490,6 +3490,53 @@ export interface ChptLocale {
     recorded: (hood: string, min: string) => string
     recordedFail: (hood: string, min: string, required: string) => string
   }
+  /** ChptStackStrength 紙箱堆疊強度 */
+  stackStrength: {
+    title: string
+    sku: string
+    skuPh: string
+    source: string
+    formula: string
+    measuredShort: string
+    measured: string
+    length: string
+    width: string
+    caliper: string
+    ect: string
+    weight: string
+    layers: string
+    layerUnit: string
+    days: string
+    dayUnit: string
+    humidity: string
+    pattern: string
+    patterns: Record<'column' | 'interlock', string>
+    overhang: string
+    no: string
+    yes: string
+    maxLayers: string
+    ratio: (ratio: string, safety: number) => string
+    singleLayer: string
+    diagram: (layers: number, max: string) => string
+    bct: string
+    effective: string
+    load: string
+    factors: string
+    factorNames: Record<'days' | 'humidity' | 'pattern' | 'overhang', string>
+    start: string
+    ok: (layers: number) => string
+    tooHigh: (layers: number, max: string) => string
+    record: string
+    history: string
+    compare: (layers: number, max: string) => string
+    noSku: string
+    noBox: string
+    noBoard: string
+    noWeight: string
+    noLayers: string
+    recorded: (sku: string) => string
+    recordedFail: (sku: string, max: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8463,6 +8510,53 @@ export const zhTW: ChptLocale = {
     incomplete: '還有點位沒有填風速',
     recorded: (hood, min) => `${hood} 最低 ${min} m/s，符合`,
     recordedFail: (hood, min, required) => `${hood} 最低 ${min} m/s 未達 ${required} m/s，請檢修風機與管路`,
+  },
+  /** ChptStackStrength 紙箱堆疊強度 */
+  stackStrength: {
+    title: '紙箱堆疊強度',
+    sku: '品項',
+    skuPh: '料號或包裝名稱',
+    source: '抗壓強度來源',
+    formula: '公式估算',
+    measuredShort: '實測值',
+    measured: '實測抗壓強度',
+    length: '箱長',
+    width: '箱寬',
+    caliper: '紙板厚度',
+    ect: '邊壓強度',
+    weight: '每箱毛重',
+    layers: '預計堆疊層數',
+    layerUnit: '層',
+    days: '存放天數',
+    dayUnit: '天',
+    humidity: '相對溼度',
+    pattern: '堆疊方式',
+    patterns: { column: '對齊堆疊', interlock: '交錯堆疊' },
+    overhang: '懸空超出棧板',
+    no: '無',
+    yes: '有',
+    maxLayers: '最多可堆層數',
+    ratio: (ratio, safety) => `強度為承重的 ${ratio} 倍（需 ${safety} 倍）`,
+    singleLayer: '只有一層，底箱不承重',
+    diagram: (layers, max) => `堆疊 ${layers} 層，最多 ${max} 層`,
+    bct: '估算抗壓強度',
+    effective: '有效強度',
+    load: '底箱承重',
+    factors: '環境係數',
+    factorNames: { days: '存放', humidity: '溼度', pattern: '堆疊', overhang: '懸空' },
+    start: '輸入紙箱與紙板資料、毛重與層數',
+    ok: (layers) => `堆 ${layers} 層強度足夠`,
+    tooHigh: (layers, max) => `堆 ${layers} 層會壓垮底箱，最多 ${max} 層`,
+    record: '記錄評估',
+    history: '最近評估',
+    compare: (layers, max) => `${layers} / ${max} 層`,
+    noSku: '請輸入品項',
+    noBox: '請輸入箱長與箱寬',
+    noBoard: '請輸入紙板厚度與邊壓強度',
+    noWeight: '請輸入每箱毛重',
+    noLayers: '請輸入堆疊層數',
+    recorded: (sku) => `已記錄 ${sku}：堆疊強度足夠`,
+    recordedFail: (sku, max) => `已記錄 ${sku}：超過強度，最多堆 ${max} 層`,
   },
   badgeLogin: {
     region: '作業員登入',

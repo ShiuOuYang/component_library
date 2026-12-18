@@ -1434,6 +1434,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-stack-strength" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptStackStrength 紙箱堆疊強度</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>包裝設計或倉儲堆疊前，確認紙箱能堆幾層而不被壓垮。棧板裝載用 ChptPalletBuild。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>以 McKee 簡化公式估算抗壓強度 BCT = 5.87 × ECT × √(紙板厚度 × 周長)，也可直接輸入實測值</li>
+          <li>乘上存放天數、相對溼度、交錯堆疊、懸空等經驗係數得有效強度</li>
+          <li>最多可堆層數 = ⌊有效強度 ÷ (每箱重量 × 安全係數)⌋ + 1，與預計層數比較並以示意圖標出超出的層</li>
+          <li>記錄後超出時發出 <code>fail</code>；係數為常用經驗值，實際以試驗為準</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptStackStrength } from '@/components/library'</code>
+        </p>
+        <StackStrengthDemo />
+        <ChptCodeBlock class="mt-6" :code="stackStrengthSample" />
+        <ApiTable of="ChptStackStrength" title="Props" :rows="stackStrengthProps" />
+        <ApiTable of="ChptStackStrength" title="Events / 方法（ref）" :rows="stackStrengthEvents" />
+        <ApiTable of="-" title="StackResult / 工具函式" :rows="stackStrengthHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1823,6 +1846,7 @@ import SafetyDistanceDemo from './_SafetyDistanceDemo.vue'
 import FallClearanceDemo from './_FallClearanceDemo.vue'
 import EyewashCheckDemo from './_EyewashCheckDemo.vue'
 import HoodVelocityDemo from './_HoodVelocityDemo.vue'
+import StackStrengthDemo from './_StackStrengthDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3875,6 +3899,35 @@ const hoodVelocityHelpers = [
   { name: 'HOOD_REQUIRED', type: 'Record<HoodStandard, Record<HoodType, number>>', def: '—', desc: "預設控制風速；standard 為 'organic' | 'specificGas' | 'particulate'" },
   { name: 'hoodStats / hoodPass / hoodLowPoints', type: 'function', def: '—', desc: '統計；最低風速是否達標；低於門檻的點位' },
   { name: 'checkHoodRecord / nextHoodId', type: 'function', def: '—', desc: '記錄前檢查；下一個編號 HV-年月日-流水號' },
+]
+// ---- ChptStackStrength ----
+const stackStrengthSample = `<ChptStackStrength
+  v-model="assessments"
+  :initial="{ sku: 'CTN-4030', length: 400, width: 300, caliper: 4, ect: 7, weight: 12, layers: 6 }"
+  :safety="1.5"
+  @fail="(r) => notify.packaging(r.sku)"
+/>`
+const stackStrengthProps = [
+  { name: 'v-model', type: 'StackRecord[]', def: '[]', desc: '評估紀錄' },
+  { name: 'initial', type: 'Partial<StackInput> & { sku? }', def: '{}', desc: '初始輸入值；有 measuredBct 時預設用實測值' },
+  { name: 'safety', type: 'number', def: '1.5', desc: '安全係數：有效強度至少要是底箱承重的幾倍' },
+  { name: 'operator', type: 'string', def: "''", desc: '評估人員' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const stackStrengthEvents = [
+  { name: 'record', type: '(record: StackRecord)', def: '—', desc: '記錄一次評估（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: StackRecord)', def: '—', desc: '預計層數超過可堆層數' },
+  { name: 'reject', type: "('noSku' | 'noBox' | 'noBoard' | 'noWeight' | 'noLayers')", def: '—', desc: '欄位不完整' },
+  { name: 'record()', type: 'function', def: '—', desc: '記錄並回傳紀錄或 null' },
+  { name: 'result', type: 'StackResult | null', def: '—', desc: '目前計算結果（ref 上的唯讀值）' },
+]
+const stackStrengthHelpers = [
+  { name: 'StackInput', type: '{ length, width, caliper, ect, measuredBct?, weight, layers, days?, humidity?, pattern?, overhang?, safety? }', def: '—', desc: "pattern 為 'column' | 'interlock'" },
+  { name: 'StackResult', type: '{ bct, factors, effective, load, ratio, maxLayers, pass }', def: '—', desc: '強度單位 N' },
+  { name: 'stackStrength / mckeeBct / stackFactors', type: 'function', def: '—', desc: '計算結果；McKee 抗壓強度；環境係數' },
+  { name: 'checkStackInput / nextStackId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 SS-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptStackStrength,
   ChptHoodVelocity,
   ChptEyewashCheck,
   ChptFallClearance,
@@ -377,6 +378,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkStackInput, mckeeBct, nextStackId, stackFactors, stackStrength } from './shared/stackStrength'
+export type { StackFactors, StackInput, StackPattern, StackRecord, StackRejectKind, StackResult } from './shared/stackStrength'
 export { checkHoodRecord, HOOD_REQUIRED, hoodLowPoints, hoodPass, hoodStats, nextHoodId } from './shared/hoodVelocity'
 export type { HoodRecord, HoodRejectKind, HoodStandard, HoodStats, HoodType } from './shared/hoodVelocity'
 export { checkEwRecord, EW_ITEMS, EW_MIN_FLOW, EW_TEMP, ewLatest, ewMeasureIssues, ewStatus, nextEwId } from './shared/eyewashCheck'
