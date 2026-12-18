@@ -3423,6 +3423,40 @@ export interface ChptLocale {
     recorded: (location: string) => string
     recordedFail: (location: string) => string
   }
+  /** ChptEyewashCheck 洗眼器／沖淋設備檢查 */
+  eyewashCheck: {
+    title: string
+    summary: (due: number, failed: number) => string
+    stations: string
+    kinds: Record<'eyewash' | 'shower' | 'combo', string>
+    statusNever: string
+    statusFailed: string
+    statusOk: (due: string) => string
+    statusDueSoon: (due: string) => string
+    statusOverdue: (due: string) => string
+    pick: string
+    checking: (name: string) => string
+    items: string
+    itemLabels: Record<'activated' | 'clearWater' | 'unobstructed' | 'signage' | 'covers' | 'noLeak', string>
+    pass: string
+    fail: string
+    temp: string
+    flow: string
+    note: string
+    optional: string
+    criteria: (min: number, max: number, flow: number) => string
+    measureIssues: Record<'tooCold' | 'tooHot' | 'lowFlow', string>
+    sep: string
+    left: (n: number) => string
+    allOk: string
+    willFail: (issues: string) => string
+    record: string
+    history: string
+    noStation: string
+    unchecked: string
+    recorded: (name: string) => string
+    recordedFail: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8329,6 +8363,40 @@ export const zhTW: ChptLocale = {
     noAvailable: '請輸入下方實際淨空',
     recorded: (location) => `已記錄 ${location}：淨空符合`,
     recordedFail: (location) => `已記錄 ${location}：不符合，不可作業`,
+  },
+  /** ChptEyewashCheck 洗眼器／沖淋設備檢查 */
+  eyewashCheck: {
+    title: '洗眼器／沖淋設備檢查',
+    summary: (due, failed) => `待檢查 ${due} 站 · 不合格 ${failed} 站`,
+    stations: '設備清單',
+    kinds: { eyewash: '洗眼器', shower: '緊急沖淋', combo: '沖淋洗眼複合' },
+    statusNever: '尚未檢查',
+    statusFailed: '上次不合格',
+    statusOk: (due) => `正常，${due} 前再檢查`,
+    statusDueSoon: (due) => `即將到期：${due}`,
+    statusOverdue: (due) => `已逾期（${due}）`,
+    pick: '選擇一站開始檢查',
+    checking: (name) => `檢查：${name}`,
+    items: '檢查項目',
+    itemLabels: { activated: '啟動後立即出水', clearWater: '水流至清澈無雜質', unobstructed: '10 秒內可到達、通道無阻擋', signage: '標示清楚可見', covers: '防塵蓋在位且可自動脫落', noLeak: '管路閥門無滲漏' },
+    pass: '通過',
+    fail: '不通過',
+    temp: '水溫',
+    flow: '流量',
+    note: '備註',
+    optional: '選填',
+    criteria: (min, max, flow) => `水溫 ${min}–${max} °C；流量至少 ${flow} L/min`,
+    measureIssues: { tooCold: '水溫過低', tooHot: '水溫過高', lowFlow: '流量不足' },
+    sep: '、',
+    left: (n) => `還有 ${n} 個項目未勾選`,
+    allOk: '所有項目通過',
+    willFail: (issues) => `將判定不合格：${issues}`,
+    record: '記錄檢查',
+    history: '此站最近檢查',
+    noStation: '請先選擇一站',
+    unchecked: '還有項目未勾選通過或不通過',
+    recorded: (name) => `${name} 檢查合格`,
+    recordedFail: (name) => `${name} 檢查不合格，請立即報修並標示停用`,
   },
   badgeLogin: {
     region: '作業員登入',
