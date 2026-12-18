@@ -1365,6 +1365,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-fall-clearance" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFallClearance 墜落淨空距離</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>高處作業前確認掛點與防墜器材下方淨空是否足夠，避免墜落時撞到下層地面或障礙物。作業許可用 ChptWorkPermit。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>緩衝繫索：自由落下 = 繫索長度 + D 環高度 − 掛點離作業面高度；自動捲揚式用鎖止距離（預設 0.6 m），掛點低於 D 環時再加上差距</li>
+          <li>所需淨空 = 自由落下 + 緩衝伸長 + 背帶伸長 + 安全餘裕 + 擺盪下降，以堆疊條顯示組成並與實際淨空比對</li>
+          <li>自由落下超過 1.8 m 或淨空不足即不合格；掛點低於 D 環、水平偏移造成擺盪則列為警示</li>
+          <li>D 環高度、背帶伸長、安全餘裕、緩衝伸長都可用 props 調整</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFallClearance } from '@/components/library'</code>
+        </p>
+        <FallClearanceDemo />
+        <ChptCodeBlock class="mt-6" :code="fallClearanceSample" />
+        <ApiTable of="ChptFallClearance" title="Props" :rows="fallClearanceProps" />
+        <ApiTable of="ChptFallClearance" title="Events / 方法（ref）" :rows="fallClearanceEvents" />
+        <ApiTable of="-" title="FallResult / 工具函式" :rows="fallClearanceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1751,6 +1774,7 @@ import ColdStressDemo from './_ColdStressDemo.vue'
 import RespiratorFitDemo from './_RespiratorFitDemo.vue'
 import ChemExposureDemo from './_ChemExposureDemo.vue'
 import SafetyDistanceDemo from './_SafetyDistanceDemo.vue'
+import FallClearanceDemo from './_FallClearanceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3714,6 +3738,37 @@ const safetyDistanceHelpers = [
   { name: 'safetyDistance', type: '(input) => SdResult', def: '—', desc: '{ totalMs, k, c, distance, maxResolution?, clamped? }' },
   { name: 'sdIssues', type: '(input, result, actual?) => SdIssue[]', def: '—', desc: "'tooClose' | 'resolutionTooCoarse' | 'heightOutOfRange'" },
   { name: 'sdMaxStopMs / checkSdInput / nextSdId', type: 'function', def: '—', desc: '給定距離可接受的最長停止時間；輸入檢查；下一個編號 SD-年月日-流水號' },
+]
+// ---- ChptFallClearance ----
+const fallClearanceSample = `<ChptFallClearance
+  v-model="assessments"
+  :initial="{ location: 'M2 東側', anchorHeight: 1, lanyard: 1.8, available: 4.5 }"
+  @fail="(r) => permit.block(r.location)"
+/>`
+const fallClearanceProps = [
+  { name: 'v-model', type: 'FallRecord[]', def: '[]', desc: '評估紀錄' },
+  { name: 'initial', type: 'Partial<FallInput> & { location?, worker?, available? }', def: '{}', desc: '初始輸入值' },
+  { name: 'dRing', type: 'number', def: '1.5', desc: 'D 環離腳底高度 m' },
+  { name: 'stretch', type: 'number', def: '0.3', desc: '背帶伸長 m' },
+  { name: 'margin', type: 'number', def: '1', desc: '安全餘裕 m' },
+  { name: 'deceleration', type: 'number', def: '—', desc: '緩衝伸長 m；不給時緩衝繫索 1.07、自動捲揚式 0.6' },
+  { name: 'operator', type: 'string', def: "''", desc: '評估人員' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const fallClearanceEvents = [
+  { name: 'record', type: '(record: FallRecord)', def: '—', desc: '記錄一次評估（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: FallRecord)', def: '—', desc: '自由落下過長或淨空不足' },
+  { name: 'reject', type: "('noLocation' | 'noAnchor' | 'noLanyard' | 'noAvailable')", def: '—', desc: '欄位不完整' },
+  { name: 'record()', type: 'function', def: '—', desc: '記錄並回傳紀錄或 null' },
+  { name: 'result / issues', type: 'FallResult | null / FallIssue[]', def: '—', desc: '目前計算結果與問題（ref 上的唯讀值）' },
+]
+const fallClearanceHelpers = [
+  { name: 'FallInput', type: '{ device, anchorHeight, lanyard?, deceleration?, srlFreeFall?, dRing?, stretch?, margin?, offset? }', def: '—', desc: "device 為 'lanyard' | 'srl'" },
+  { name: 'fallClearance', type: '(input) => FallResult', def: '—', desc: '{ freeFall, deceleration, stretch, margin, swing, required }' },
+  { name: 'fallIssues', type: '(input, result, available?) => FallIssue[]', def: '—', desc: "'freeFallOver' | 'insufficient' 為不合格；'anchorBelowDRing' | 'swing' 為警示" },
+  { name: 'checkFallInput / nextFallId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 FC-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

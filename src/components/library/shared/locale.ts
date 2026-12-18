@@ -3387,6 +3387,42 @@ export interface ChptLocale {
     recorded: (machine: string) => string
     recordedFail: (machine: string) => string
   }
+  /** ChptFallClearance 墜落淨空距離 */
+  fallClearance: {
+    title: string
+    location: string
+    locationPh: string
+    worker: string
+    optional: string
+    device: string
+    devices: Record<'lanyard' | 'srl', string>
+    anchorHeight: string
+    lanyard: string
+    offset: string
+    available: string
+    assume: (dRing: string, stretch: string, margin: string) => string
+    required: string
+    compare: (available: string, spare: string) => string
+    parts: Record<'freeFall' | 'deceleration' | 'stretch' | 'margin' | 'swing', string>
+    start: string
+    enterAvailable: string
+    ok: string
+    okWithWarnings: string
+    notOk: string
+    freeFallOver: (value: string, max: string) => string
+    insufficient: (required: string) => string
+    anchorBelowDRing: string
+    swing: (drop: string) => string
+    record: string
+    history: string
+    recordCompare: (available: string, required: string) => string
+    noLocation: string
+    noAnchor: string
+    noLanyard: string
+    noAvailable: string
+    recorded: (location: string) => string
+    recordedFail: (location: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8257,6 +8293,42 @@ export const zhTW: ChptLocale = {
     noActual: '請輸入實際安裝距離',
     recorded: (machine) => `已記錄 ${machine}：安全距離符合`,
     recordedFail: (machine) => `已記錄 ${machine}：不符合，請調整安裝或停機時間`,
+  },
+  /** ChptFallClearance 墜落淨空距離 */
+  fallClearance: {
+    title: '墜落淨空距離',
+    location: '作業位置',
+    locationPh: '例如：B 棟屋頂東側',
+    worker: '作業人員',
+    optional: '選填',
+    device: '防墜器材',
+    devices: { lanyard: '緩衝繫索', srl: '自動捲揚式' },
+    anchorHeight: '掛點高度',
+    lanyard: '繫索長度',
+    offset: '水平偏移',
+    available: '下方實際淨空',
+    assume: (dRing, stretch, margin) => `假設 D 環離腳底 ${dRing} m、背帶伸長 ${stretch} m、安全餘裕 ${margin} m`,
+    required: '所需淨空（作業面以下）',
+    compare: (available, spare) => `實際 ${available} m，差 ${spare} m`,
+    parts: { freeFall: '自由落下', deceleration: '緩衝伸長', stretch: '背帶伸長', margin: '安全餘裕', swing: '擺盪下降' },
+    start: '輸入掛點高度與繫索長度',
+    enterAvailable: '輸入下方實際淨空以比對',
+    ok: '淨空足夠，可以作業',
+    okWithWarnings: '淨空足夠，但請注意下列事項',
+    notOk: '不符合，請提高掛點或改用較短的繫索',
+    freeFallOver: (value, max) => `自由落下 ${value} m 超過 ${max} m`,
+    insufficient: (required) => `淨空不足，至少要 ${required} m`,
+    anchorBelowDRing: '掛點低於 D 環，自由落下會增加',
+    swing: (drop) => `水平偏移會造成擺盪並多下降 ${drop} m，注意側面撞擊`,
+    record: '記錄評估',
+    history: '最近評估',
+    recordCompare: (available, required) => `${available} / ${required} m`,
+    noLocation: '請輸入作業位置',
+    noAnchor: '請輸入掛點高度',
+    noLanyard: '請輸入繫索長度',
+    noAvailable: '請輸入下方實際淨空',
+    recorded: (location) => `已記錄 ${location}：淨空符合`,
+    recordedFail: (location) => `已記錄 ${location}：不符合，不可作業`,
   },
   badgeLogin: {
     region: '作業員登入',

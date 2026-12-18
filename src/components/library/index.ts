@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptFallClearance,
   ChptSafetyDistance,
   ChptChemExposure,
   ChptRespiratorFit,
@@ -374,6 +375,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkFallInput, FALL_BLOCKING, FALL_DEFAULTS, FALL_MAX_FREE_FALL, fallClearance, fallIssues, nextFallId } from './shared/fallClearance'
+export type { FallDevice, FallInput, FallIssue, FallRecord, FallRejectKind, FallResult } from './shared/fallClearance'
 export { checkSdInput, nextSdId, safetyDistance, sdIssues, sdMaxStopMs } from './shared/safetyDistance'
 export type { SdApproach, SdInput, SdIssue, SdRecord, SdRejectKind, SdResult } from './shared/safetyDistance'
 export { CHEM_ACTION_RATIO, CHEM_STEL_MINUTES, chemLevel, chemMixture, chemResult, checkChemSample, nextChemId } from './shared/chemExposure'
