@@ -1115,6 +1115,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-break-relief" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptBreakRelief 輪休頂班</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產線不停線，作業員輪流休息、由頂班員頂站時，組長用來安排與追蹤。上崗資格檢查用 ChptQualificationGate，排班表見 ChptShiftRoster 範例。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每站顯示作業員與狀態：待休、休息中（誰頂班、剩幾分）、逾時、已休</li>
+          <li>送去休息時只列出會做那一站（<code>canCover</code>）、目前沒在頂班的頂班員並預選第一位；有固定站別的作業員不頂班，免得自己那一站沒人</li>
+          <li>休息超過 <code>breakMinutes</code> 標紅並發出一次 <code>overdue</code>；同一班（<code>shiftStart</code> 之後）每人只能休一次</li>
+          <li>刷證直接切換：上班中就送去休息（自動選頂班員），休息中就回崗</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBreakRelief } from '@/components/library'</code>
+        </p>
+        <BreakReliefDemo />
+        <ChptCodeBlock class="mt-6" :code="breakReliefSample" />
+        <ApiTable of="ChptBreakRelief" title="Props" :rows="breakReliefProps" />
+        <ApiTable of="ChptBreakRelief" title="Events / 方法（ref）" :rows="breakReliefEvents" />
+        <ApiTable of="-" title="BrPerson / 工具函式" :rows="breakReliefHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1490,6 +1513,7 @@ import LiftingIndexDemo from './_LiftingIndexDemo.vue'
 import ConfinedSpaceDemo from './_ConfinedSpaceDemo.vue'
 import GasBumpTestDemo from './_GasBumpTestDemo.vue'
 import GowningCheckDemo from './_GowningCheckDemo.vue'
+import BreakReliefDemo from './_BreakReliefDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3097,6 +3121,45 @@ const gowningCheckHelpers = [
   { name: 'GownRecord', type: '{ id, person, startedAt, at, seconds, steps, by? }', def: '—', desc: '一筆著裝紀錄' },
   { name: 'checkGownStep / nextGownStep / gownSecondsLeft', type: 'function', def: '—', desc: '完成步驟前檢查；下一個步驟；計時步驟剩餘秒數' },
   { name: 'findGownPerson / gownAverageSeconds / nextGownId / DEFAULT_GOWN_STEPS', type: 'function / const', def: '—', desc: '依工號找人；平均秒數；下一個紀錄編號；預設步驟' },
+]
+// ---- ChptBreakRelief ----
+const breakReliefSample = `<ChptBreakRelief
+  v-model="breakLog"
+  :stations="lineStations"
+  :people="[
+    { id: 'E101', name: '王小美', station: 'A1' },
+    { id: 'R201', name: '頂班一', canCover: ['A1', 'A2'] },
+  ]"
+  :break-minutes="30"
+  :shift-start="shift.startAt"
+  @overdue="(id) => notify.leader(id)"
+/>`
+const breakReliefProps = [
+  { name: 'v-model', type: 'BrEntry[]', def: '—', desc: '休息紀錄（必填）' },
+  { name: 'stations', type: 'BrStation[]', def: '—', desc: '站別（必填）：{ id, name }' },
+  { name: 'people', type: 'BrPerson[]', def: '—', desc: '人員（必填）：{ id, name, station?, canCover? }；有 station 的是作業員，沒有的是頂班員，canCover 為頂班員會做的站別' },
+  { name: 'breakMinutes', type: 'number', def: '30', desc: '休息分鐘數，超過標示逾時' },
+  { name: 'shiftStart', type: 'number', def: '今天 0 點', desc: '這一班開始時間（毫秒）；之前的紀錄不算' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人，記在每筆紀錄上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const breakReliefEvents = [
+  { name: 'break', type: '(entry: BrEntry)', def: '—', desc: '去休息（entry.reliever 為頂班員）' },
+  { name: 'back', type: '(entry: BrEntry)', def: '—', desc: '回崗' },
+  { name: 'overdue', type: '(person: string)', def: '—', desc: '休息逾時，每次休息只發一次' },
+  { name: 'reject', type: "('unknownPerson' | 'noStation' | 'onBreak' | 'hadBreak' | 'notOnBreak' | 'noReliever' | 'relieverBusy' | 'relieverNotQualified', code)", def: '—', desc: '被擋下；code 為有問題的那個人' },
+  { name: 'scan() / sendBreak() / back()', type: 'function', def: '—', desc: 'sendBreak(person, reliever?) 不指定頂班員時用第一位可用的' },
+  { name: 'onBreak', type: 'BrBreak[]', def: '—', desc: '目前休息中的人（ref 上的唯讀值）' },
+]
+const breakReliefHelpers = [
+  { name: 'BrEntry', type: "{ id, at, kind: 'out' | 'back', person, reliever?, by? }", def: '—', desc: '一筆紀錄' },
+  { name: 'checkBrOut / brAvailableRelievers', type: 'function', def: '—', desc: '送去休息前檢查；可以頂某一站的頂班員' },
+  { name: 'brOnBreak / brTaken / brStationState', type: 'function', def: '—', desc: "休息中的人；已休完的人；'working' | 'onBreak' | 'overdue' | 'done'" },
+  { name: 'findBrPerson / nextBrId', type: 'function', def: '—', desc: '依工號找人；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -2989,6 +2989,38 @@ export interface ChptLocale {
     tooShort: (step: string, sec: number) => string
     complete: (name: string, time: string) => string
   }
+  /** ChptBreakRelief 輪休頂班 */
+  breakRelief: {
+    title: string
+    summary: (onBreak: number, taken: number, total: number) => string
+    stations: string
+    vacant: string
+    states: Record<'working' | 'onBreak' | 'overdue' | 'done', string>
+    covering: (reliever: string, left: number) => string
+    overdue: (reliever: string, over: number) => string
+    reliever: string
+    pick: string
+    confirm: string
+    cancel: string
+    sendBreak: string
+    back: string
+    relievers: string
+    coveringAt: (name: string, station: string) => string
+    standby: (name: string) => string
+    manual: string
+    go: string
+    overdueAlert: (name: string, station: string) => string
+    unknownPerson: (code: string) => string
+    noStation: (name: string) => string
+    onBreak: (name: string) => string
+    hadBreak: (name: string) => string
+    notOnBreak: (name: string) => string
+    noReliever: (station: string) => string
+    relieverBusy: (name: string) => string
+    relieverNotQualified: (name: string) => string
+    sent: (name: string, reliever: string, station: string) => string
+    backed: (name: string, min: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7461,6 +7493,38 @@ export const zhTW: ChptLocale = {
     notStarted: (step) => `${step} 要先點一下開始計時`,
     tooShort: (step, sec) => `${step} 時間不足，還要 ${sec} 秒`,
     complete: (name, time) => `${name} 著裝完成（${time}），可以進入`,
+  },
+  /** ChptBreakRelief 輪休頂班 */
+  breakRelief: {
+    title: '輪休頂班',
+    summary: (onBreak, taken, total) => `休息中 ${onBreak} 人，已休 ${taken} / ${total}`,
+    stations: '各站狀態',
+    vacant: '無人',
+    states: { working: '待休', onBreak: '休息中', overdue: '逾時', done: '已休' },
+    covering: (reliever, left) => `${reliever} 頂班中，剩 ${left} 分`,
+    overdue: (reliever, over) => `${reliever} 頂班中，已逾時 ${over} 分`,
+    reliever: '頂班員',
+    pick: '請選擇',
+    confirm: '確認',
+    cancel: '取消',
+    sendBreak: '去休息',
+    back: '回崗',
+    relievers: '頂班員',
+    coveringAt: (name, station) => `${name}：頂 ${station}`,
+    standby: (name) => `${name}：待命`,
+    manual: '輸入工號切換休息／回崗',
+    go: '確定',
+    overdueAlert: (name, station) => `${name} 休息逾時，${station} 請確認`,
+    unknownPerson: (code) => `查無工號 ${code}`,
+    noStation: (name) => `${name} 是頂班員，沒有固定站別`,
+    onBreak: (name) => `${name} 已經在休息`,
+    hadBreak: (name) => `${name} 這一班已經休過了`,
+    notOnBreak: (name) => `${name} 沒有在休息`,
+    noReliever: (station) => `沒有可以頂 ${station} 的人`,
+    relieverBusy: (name) => `${name} 正在頂班或休息中`,
+    relieverNotQualified: (name) => `${name} 不會做這一站`,
+    sent: (name, reliever, station) => `${name} 去休息，${reliever} 頂 ${station}`,
+    backed: (name, min) => `${name} 已回崗，休息 ${min} 分`,
   },
   badgeLogin: {
     region: '作業員登入',
