@@ -3085,6 +3085,45 @@ export interface ChptLocale {
     recorded: (worker: string, a8: string) => string
     recordedOver: (worker: string, a8: string) => string
   }
+  /** ChptRiggingCheck 吊掛計算 */
+  riggingCheck: {
+    title: string
+    rule: string
+    ruleAll: string
+    load: string
+    riggingWeight: string
+    legs: string
+    legN: (n: number) => string
+    angle: string
+    angleHint: string
+    sling: string
+    pick: string
+    slingOption: (name: string, wll: string, expired: boolean) => string
+    note: string
+    notePh: string
+    diagram: string
+    tension: string
+    factor: (f: string) => string
+    bearing: (bearing: number, legs: number) => string
+    utilization: string
+    wllOf: (wll: string) => string
+    hook: string
+    hookOnly: (load: string) => string
+    hookOf: (load: string, wll: string) => string
+    angleStates: Record<'good' | 'caution' | 'poor' | 'invalid', string>
+    start: string
+    ready: string
+    confirm: string
+    reset: string
+    history: string
+    noLoad: string
+    noSling: string
+    angleTooLow: string
+    slingExpired: (name: string) => string
+    slingOverload: (name: string, tension: string, wll: string) => string
+    craneOverload: (load: string, wll: string) => string
+    recorded: (id: string, tension: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7653,6 +7692,45 @@ export const zhTW: ChptLocale = {
     noUse: '請至少填一項工具的扳機時間',
     recorded: (worker, a8) => `已記錄 ${worker}：A(8) ${a8} m/s²`,
     recordedOver: (worker, a8) => `${worker} 的 A(8) ${a8} m/s² 超過限值`,
+  },
+  /** ChptRiggingCheck 吊掛計算 */
+  riggingCheck: {
+    title: '吊掛計算',
+    rule: '吊角 60° 以上良好、30° 以下不可吊；三支以上吊索以兩支受力計算',
+    ruleAll: '吊角 60° 以上良好、30° 以下不可吊；所有吊索平均受力',
+    load: '吊物重量',
+    riggingWeight: '吊具重量',
+    legs: '吊索支數',
+    legN: (n) => `${n} 支`,
+    angle: '吊角',
+    angleHint: '吊索與水平面的夾角；單支垂直吊掛為 90°',
+    sling: '吊索',
+    pick: '請選擇',
+    slingOption: (name, wll, expired) => `${name}（WLL ${wll} kg）${expired ? '・檢查過期' : ''}`,
+    note: '備註',
+    notePh: '吊點、指揮手等',
+    diagram: '吊掛示意圖',
+    tension: '每支吊索受力',
+    factor: (f) => `角度係數 ×${f}`,
+    bearing: (bearing, legs) => (bearing < legs ? `${legs} 支吊索，以 ${bearing} 支受力計算` : `${bearing} 支吊索受力`),
+    utilization: '吊索使用率',
+    wllOf: (wll) => `額定 ${wll} kg`,
+    hook: '吊車荷重',
+    hookOnly: (load) => `${load} kg`,
+    hookOf: (load, wll) => `${load} / ${wll} kg`,
+    angleStates: { good: '吊角良好', caution: '吊角偏小，吊索受力增加，請留意', poor: '吊角過小，吊索受力大幅增加，建議加長吊索', invalid: '吊角小於 30°，不可吊掛' },
+    start: '輸入吊物重量並選擇吊索',
+    ready: '計算結果在允許範圍內，可以吊掛',
+    confirm: '確認吊掛',
+    reset: '清空',
+    history: '最近吊掛',
+    noLoad: '請輸入吊物重量',
+    noSling: '請選擇吊索',
+    angleTooLow: '吊角小於 30°，不可吊掛',
+    slingExpired: (name) => `${name} 檢查已過期，不可使用`,
+    slingOverload: (name, tension, wll) => `${name} 每支受力 ${tension} kg，超過額定 ${wll} kg`,
+    craneOverload: (load, wll) => `吊車荷重 ${load} kg 超過額定 ${wll} kg`,
+    recorded: (id, tension) => `已記錄 ${id}，每支吊索受力 ${tension} kg`,
   },
   badgeLogin: {
     region: '作業員登入',
