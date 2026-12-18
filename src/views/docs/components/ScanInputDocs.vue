@@ -1228,6 +1228,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-forklift-capacity" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptForkliftCapacity 堆高機負載換算</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>搬運長、大或偏心的貨物前，確認這台堆高機在這個荷重中心與揚升高度下還能吊得動。每日點檢用 ChptForkliftCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>標牌額定荷重是在額定荷重中心（預設 500 mm）量得；貨物重心更遠時，可用荷重 = Q × (c + d) ÷ (實際中心 + d)，d 為前輪軸到貨叉面距離（<code>axleToFace</code>），不給時用 Q × c ÷ 實際中心</li>
+          <li>揚升高度依標牌減額表（<code>derate</code>）取額定荷重，超過最高一級不可揚升</li>
+          <li>附屬具會扣掉重量並把荷重中心往前推</li>
+          <li>附目前高度的荷重曲線；使用率超過 <code>nearLimit</code>（預設 90%）提醒接近上限</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptForkliftCapacity } from '@/components/library'</code>
+        </p>
+        <ForkliftCapacityDemo />
+        <ChptCodeBlock class="mt-6" :code="forkliftCapacitySample" />
+        <ApiTable of="ChptForkliftCapacity" title="Props" :rows="forkliftCapacityProps" />
+        <ApiTable of="ChptForkliftCapacity" title="Events / 方法（ref）" :rows="forkliftCapacityEvents" />
+        <ApiTable of="-" title="FlTruck / 工具函式" :rows="forkliftCapacityHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1608,6 +1631,7 @@ import SafetyObservationDemo from './_SafetyObservationDemo.vue'
 import VibrationExposureDemo from './_VibrationExposureDemo.vue'
 import RiggingCheckDemo from './_RiggingCheckDemo.vue'
 import FireWatchDemo from './_FireWatchDemo.vue'
+import ForkliftCapacityDemo from './_ForkliftCapacityDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3383,6 +3407,37 @@ const fireWatchHelpers = [
   { name: 'fwWindows / fwWindowCount', type: 'function', def: '—', desc: "各間隔狀態 'done' | 'open' | 'missed' | 'pending'；間隔數" },
   { name: 'fwState / fwNextDue', type: '(watch, now, opts?)', def: '—', desc: "'watching' | 'checkDue' | 'canClose' | 'alarm' | 'closed'；下次巡查截止時間" },
   { name: 'checkFwStart / checkFwClose / nextFwId', type: 'function', def: '—', desc: '開始與結案前檢查；下一個編號 FW-年月日-流水號' },
+]
+// ---- ChptForkliftCapacity ----
+const forkliftCapacitySample = `<ChptForkliftCapacity
+  v-model="lifts"
+  :trucks="[
+    {
+      id: 'FD25-01', name: 'FD25', ratedLoad: 2500, ratedCenter: 500, axleToFace: 420,
+      derate: [{ height: 3000, load: 2500 }, { height: 4500, load: 2000 }],
+      attachments: [{ id: 'ss', name: '側移器', weight: 160, centerShift: 80 }],
+    },
+  ]"
+/>`
+const forkliftCapacityProps = [
+  { name: 'v-model', type: 'FlRecord[]', def: '[]', desc: '搬運紀錄' },
+  { name: 'trucks', type: 'FlTruck[]', def: '—', desc: '堆高機與標牌資料（必填）；只有一台時自動選取' },
+  { name: 'nearLimit', type: 'number', def: '0.9', desc: '使用率超過這個比例時提醒接近上限' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const forkliftCapacityEvents = [
+  { name: 'record', type: '(record: FlRecord)', def: '—', desc: '確認搬運' },
+  { name: 'reject', type: "('noTruck' | 'noWeight' | 'noCenter' | 'tooHigh' | 'overload')", def: '—', desc: '檢查不通過' },
+  { name: 'record() / reset()', type: 'function', def: '—', desc: '確認搬運（通過回傳紀錄，否則 null）；清空輸入（保留堆高機）' },
+  { name: 'result', type: 'FlResult | null', def: '—', desc: '{ base, center, capacity, utilization, tooHigh }（ref 上的唯讀值）' },
+]
+const forkliftCapacityHelpers = [
+  { name: 'FlTruck', type: '{ id, name, ratedLoad, ratedCenter?, axleToFace?, derate?, attachments? }', def: '—', desc: 'derate：{ height, load }[]；attachments：{ id, name, weight, centerShift }[]' },
+  { name: 'flCapacity', type: '(truck, { weight, center, height?, attachment? }) => FlResult', def: '—', desc: '換算可用荷重' },
+  { name: 'flBaseLoad / checkFlLift / nextFlId', type: 'function', def: '—', desc: '依高度取額定荷重；搬運前檢查；下一個紀錄編號 FL-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
