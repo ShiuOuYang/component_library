@@ -1457,6 +1457,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-wind-stop" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptWindStop 強風停工管制</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>起重吊掛、高處作業或屋頂施工時，依現場風速判斷能否繼續作業。吊掛前的負荷計算用 ChptRiggingCheck。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>以最近 10 分鐘平均風速判斷：達 7 m/s 注意、達 10 m/s 停工；任一筆瞬間風速達 15 m/s 也停工（皆可用 <code>limits</code> 覆寫）</li>
+          <li>停工後需連續 10 分鐘未再觸發才可復工，面板顯示最快復工時間；超過 15 分鐘沒有讀值時提醒重新量測</li>
+          <li>最近 60 分鐘的平均與瞬間風速畫成折線圖，並標出注意值、停工值與陣風停工值</li>
+          <li>狀態進入停工時發出 <code>stop</code>，解除時發出 <code>resume</code>，可串接廣播或通知</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptWindStop } from '@/components/library'</code>
+        </p>
+        <WindStopDemo />
+        <ChptCodeBlock class="mt-6" :code="windStopSample" />
+        <ApiTable of="ChptWindStop" title="Props" :rows="windStopProps" />
+        <ApiTable of="ChptWindStop" title="Events / 方法（ref）" :rows="windStopEvents" />
+        <ApiTable of="-" title="WindStatus / 工具函式" :rows="windStopHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1847,6 +1870,7 @@ import FallClearanceDemo from './_FallClearanceDemo.vue'
 import EyewashCheckDemo from './_EyewashCheckDemo.vue'
 import HoodVelocityDemo from './_HoodVelocityDemo.vue'
 import StackStrengthDemo from './_StackStrengthDemo.vue'
+import WindStopDemo from './_WindStopDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3928,6 +3952,38 @@ const stackStrengthHelpers = [
   { name: 'StackResult', type: '{ bct, factors, effective, load, ratio, maxLayers, pass }', def: '—', desc: '強度單位 N' },
   { name: 'stackStrength / mckeeBct / stackFactors', type: 'function', def: '—', desc: '計算結果；McKee 抗壓強度；環境係數' },
   { name: 'checkStackInput / nextStackId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 SS-年月日-流水號' },
+]
+// ---- ChptWindStop ----
+const windStopSample = `<ChptWindStop
+  v-model="readings"
+  :limits="{ stop: 10, gust: 15 }"
+  operator="吊掛 林"
+  @stop="(s) => broadcast.stopLifting(s.trigger)"
+  @resume="broadcast.resume()"
+/>`
+const windStopProps = [
+  { name: 'v-model', type: 'WindReading[]', def: '[]', desc: '風速讀值' },
+  { name: 'limits', type: 'Partial<WindLimits>', def: '{}', desc: '覆寫管制值：caution / stop / gust（m/s）、window / hold / stale（分鐘）' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人員，寫入 by' },
+  { name: 'recentCount', type: 'number', def: '6', desc: '顯示最近幾筆' },
+  { name: 'tick', type: 'number', def: '30000', desc: '重新判斷狀態的間隔（毫秒）' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（隱藏輸入表單）' },
+]
+const windStopEvents = [
+  { name: 'add', type: '(reading: WindReading)', def: '—', desc: '新增一筆讀值' },
+  { name: 'stop', type: '(status: WindStatus)', def: '—', desc: '狀態進入停工；status.trigger 為 gust 或 average' },
+  { name: 'resume', type: '(status: WindStatus)', def: '—', desc: '停工解除' },
+  { name: 'reject', type: "('noSpeed' | 'gustBelowSpeed')", def: '—', desc: '沒有風速或瞬間風速小於平均' },
+  { name: 'add(speed?, gust?)', type: 'function', def: '—', desc: '新增讀值並回傳；不帶參數時用表單欄位' },
+  { name: 'status', type: 'WindStatus', def: '—', desc: '目前狀態（ref 上的唯讀值）' },
+]
+const windStopHelpers = [
+  { name: 'WindReading', type: '{ id, at, speed, gust?, by? }', def: '—', desc: '風速單位 m/s' },
+  { name: 'WindStatus', type: '{ state, avg, peak, latest?, lastTrigger?, trigger?, resumeAt? }', def: '—', desc: "state 為 'noData' | 'normal' | 'caution' | 'stop'" },
+  { name: 'WIND_LIMITS', type: 'WindLimits', def: '{ caution: 7, stop: 10, gust: 15, window: 10, hold: 10, stale: 15 }', desc: '預設管制值' },
+  { name: 'windStatus / windAverage', type: 'function', def: '—', desc: '某時間點的狀態；時間窗平均風速' },
+  { name: 'checkWindReading / nextWindId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 WD-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

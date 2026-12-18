@@ -3537,6 +3537,36 @@ export interface ChptLocale {
     recorded: (sku: string) => string
     recordedFail: (sku: string, max: string) => string
   }
+  /** ChptWindStop 強風停工管制 */
+  windStop: {
+    title: string
+    limitsText: (window: number, caution: number, stop: number, gust: number) => string
+    states: Record<'noData' | 'normal' | 'caution' | 'stop', string>
+    avg: (minutes: number) => string
+    peak: string
+    latest: string
+    chart: (count: number) => string
+    minutesAgo: (minutes: number) => string
+    now: string
+    speed: string
+    gust: string
+    gustOptional: string
+    cautionLine: string
+    stopLine: string
+    add: string
+    history: string
+    gustShort: (value: string) => string
+    start: string
+    noData: (minutes: number) => string
+    normal: string
+    caution: string
+    triggers: Record<'gust' | 'average', string>
+    stopMsg: (reason: string, time: string) => string
+    resumed: (minutes: number) => string
+    added: (speed: string) => string
+    noSpeed: string
+    gustBelowSpeed: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8557,6 +8587,36 @@ export const zhTW: ChptLocale = {
     noLayers: '請輸入堆疊層數',
     recorded: (sku) => `已記錄 ${sku}：堆疊強度足夠`,
     recordedFail: (sku, max) => `已記錄 ${sku}：超過強度，最多堆 ${max} 層`,
+  },
+  /** ChptWindStop 強風停工管制 */
+  windStop: {
+    title: '強風停工管制',
+    limitsText: (window, caution, stop, gust) => `${window} 分鐘平均 ${caution} m/s 注意、${stop} m/s 停工；瞬間 ${gust} m/s 停工`,
+    states: { noData: '無讀值', normal: '可作業', caution: '注意', stop: '停工' },
+    avg: (minutes) => `${minutes} 分鐘平均`,
+    peak: '最大瞬間',
+    latest: '最新讀值',
+    chart: (count) => `最近 60 分鐘風速，共 ${count} 筆`,
+    minutesAgo: (minutes) => `${minutes} 分前`,
+    now: '現在',
+    speed: '平均風速',
+    gust: '瞬間風速',
+    gustOptional: '瞬間風速（選填）',
+    cautionLine: '注意值',
+    stopLine: '停工值',
+    add: '記錄風速',
+    history: '最近讀值',
+    gustShort: (value) => `陣風 ${value}`,
+    start: '量測並記錄目前風速',
+    noData: (minutes) => `超過 ${minutes} 分鐘沒有讀值，請重新量測`,
+    normal: '風速在管制值內，可正常作業',
+    caution: '平均風速達注意值，吊掛時留意擺動並準備停工',
+    triggers: { gust: '瞬間風速達停工值', average: '平均風速達停工值' },
+    stopMsg: (reason, time) => `${reason}，停止吊掛及高處作業，最快 ${time} 可復工`,
+    resumed: (minutes) => `已連續 ${minutes} 分鐘未達停工值，可恢復作業`,
+    added: (speed) => `已記錄 ${speed} m/s`,
+    noSpeed: '請輸入平均風速',
+    gustBelowSpeed: '瞬間風速不可小於平均風速',
   },
   badgeLogin: {
     region: '作業員登入',
