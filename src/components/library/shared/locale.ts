@@ -3805,6 +3805,40 @@ export interface ChptLocale {
     unknownItem: string
     noShelfLife: string
   }
+  /** ChptLoneWorker 單獨作業定時回報 */
+  loneWorker: {
+    title: string
+    summary: (active: number, alarms: number) => string
+    name: string
+    namePh: string
+    location: string
+    locationPh: string
+    interval: string
+    minutes: (n: number) => string
+    start: string
+    empty: string
+    active: string
+    states: { ok: string; due: string; overdue: string; panic: string; ended: string }
+    nextIn: string
+    lateBy: string
+    every: (n: number) => string
+    checks: (n: number) => string
+    checkIn: string
+    panic: string
+    end: string
+    history: string
+    alarms: (n: number) => string
+    started: (name: string, min: number) => string
+    checkedIn: (name: string) => string
+    panicMsg: (name: string, where: string) => string
+    overdueMsg: (name: string, where: string) => string
+    endedMsg: (name: string) => string
+    noName: string
+    noLocation: string
+    notFound: string
+    ended: string
+    duplicate: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9093,6 +9127,40 @@ export const zhTW: ChptLocale = {
     badQty: '數量不能小於 0',
     unknownItem: '找不到這個品項',
     noShelfLife: '這個品項沒有設定保存天數',
+  },
+  /** ChptLoneWorker 單獨作業定時回報 */
+  loneWorker: {
+    title: '單獨作業定時回報',
+    summary: (active, alarms) => alarms ? `${active} 人作業中，${alarms} 人需處理` : `${active} 人作業中`,
+    name: '作業人員',
+    namePh: '姓名',
+    location: '作業地點',
+    locationPh: '例：屋頂水塔、B2 機房',
+    interval: '回報間隔',
+    minutes: (n) => `${n} 分鐘`,
+    start: '開始單獨作業',
+    empty: '目前沒有人單獨作業',
+    active: '作業中人員',
+    states: { ok: '正常', due: '該回報了', overdue: '逾時未回報', panic: '求救', ended: '已結束' },
+    nextIn: '距下次回報',
+    lateBy: '已逾時',
+    every: (n) => `每 ${n} 分鐘`,
+    checks: (n) => `已回報 ${n} 次`,
+    checkIn: '報平安',
+    panic: '求救',
+    end: '結束',
+    history: '已結束的作業',
+    alarms: (n) => `警報 ${n} 次`,
+    started: (name, min) => `${name} 開始單獨作業，每 ${min} 分鐘回報`,
+    checkedIn: (name) => `${name} 已報平安`,
+    panicMsg: (name, where) => `${name} 在 ${where} 求救，立即前往`,
+    overdueMsg: (name, where) => `${name}（${where}）逾時未回報，請立即聯繫或前往`,
+    endedMsg: (name) => `${name} 的單獨作業已結束`,
+    noName: '請輸入作業人員',
+    noLocation: '請輸入作業地點',
+    notFound: '找不到這段作業',
+    ended: '這段作業已結束',
+    duplicate: '這個人已經在單獨作業中',
   },
   badgeLogin: {
     region: '作業員登入',

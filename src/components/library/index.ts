@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLoneWorker,
   ChptFirstAidKit,
   ChptLadderSetup,
   ChptMusterRoll,
@@ -386,6 +387,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { loneClock, loneLastCheck, loneNextDue, loneRemaining, loneState, nextLoneId } from './shared/loneWorker'
+export type { LoneAlarm, LoneRejectKind, LoneSession, LoneState } from './shared/loneWorker'
 export { firstAidDaysLeft, firstAidState, firstAidSummary, nextFirstAidLogId } from './shared/firstAidKit'
 export type { FirstAidItem, FirstAidKit, FirstAidLog, FirstAidRejectKind, FirstAidState, FirstAidSummary } from './shared/firstAidKit'
 export { LADDER_IDEAL_ANGLE, LADDER_ITEMS, LADDER_LIMITS, ladderBaseRange, ladderGeometry, ladderIssues, nextLadderId } from './shared/ladderSetup'
