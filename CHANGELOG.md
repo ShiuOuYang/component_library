@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptGroundResistance 接地電阻量測 / groundResistance**：三點電位降法 52%／62%／72% 量測，讀值穩定才有效，依接地種類上限判定，並追蹤各接地點年度到期。
 - **ChptWindStop 強風停工管制 / windStop**：記錄現場風速，以 10 分鐘平均與瞬間風速判斷可作業、注意或停工，停工後需連續 10 分鐘未觸發才可復工，附最近 60 分鐘風速圖。
 - **ChptStackStrength 紙箱堆疊強度 / stackStrength**：以 McKee 公式或實測值估算紙箱抗壓強度，乘上存放、溼度、堆疊方式等係數，求最多可堆層數並與計畫比較。
 - **ChptHoodVelocity 局部排氣控制風速 / hoodStats**：依氣罩型式輸入多點風速，以最低值對照法規控制風速並估算排氣量，不合格點位標紅。

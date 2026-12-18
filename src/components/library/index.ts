@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptGroundResistance,
   ChptWindStop,
   ChptStackStrength,
   ChptHoodVelocity,
@@ -379,6 +380,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkGroundReadings, groundDue, groundEvaluate, groundLimit, groundSpread, latestGroundTests, nextGroundTestId, GROUND_LIMITS } from './shared/groundResistance'
+export type { GroundDue, GroundDueState, GroundEvaluation, GroundKind, GroundPoint, GroundReadings, GroundRejectKind, GroundTest } from './shared/groundResistance'
 export { checkWindReading, nextWindId, windAverage, windStatus, WIND_LIMITS } from './shared/windStop'
 export type { WindLimits, WindReading, WindRejectKind, WindState, WindStatus, WindTrigger } from './shared/windStop'
 export { checkStackInput, mckeeBct, nextStackId, stackFactors, stackStrength } from './shared/stackStrength'

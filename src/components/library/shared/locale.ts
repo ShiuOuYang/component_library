@@ -3567,6 +3567,33 @@ export interface ChptLocale {
     noSpeed: string
     gustBelowSpeed: string
   }
+  /** ChptGroundResistance 接地電阻量測 */
+  groundResistance: {
+    title: string
+    point: string
+    pointPh: string
+    kinds: Record<'special' | 'type1' | 'type2' | 'type3' | 'lightning', string>
+    limitText: (kind: string, limit: number) => string
+    readings: string
+    at: (percent: number) => string
+    resistance: string
+    spreadText: (spread: string, tolerance: number) => string
+    chart: (r52: string, r62: string, r72: string) => string
+    start: string
+    unstable: (spread: string, tolerance: number) => string
+    ok: (value: string, limit: number) => string
+    over: (value: string, limit: number) => string
+    record: string
+    points: string
+    lastResult: (value: string, limit: number) => string
+    dueStates: Record<'never' | 'ok' | 'soon' | 'overdue', string>
+    dueText: (date: string) => string
+    history: string
+    noPoint: string
+    noReadings: string
+    recorded: (name: string, value: string) => string
+    recordedFail: (name: string, value: string, limit: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8617,6 +8644,33 @@ export const zhTW: ChptLocale = {
     added: (speed) => `已記錄 ${speed} m/s`,
     noSpeed: '請輸入平均風速',
     gustBelowSpeed: '瞬間風速不可小於平均風速',
+  },
+  /** ChptGroundResistance 接地電阻量測 */
+  groundResistance: {
+    title: '接地電阻量測',
+    point: '接地點',
+    pointPh: '選擇接地點',
+    kinds: { special: '特種接地', type1: '第一種接地', type2: '第二種接地', type3: '第三種接地', lightning: '避雷接地' },
+    limitText: (kind, limit) => `${kind}，上限 ${limit} Ω`,
+    readings: '電位極位置讀值',
+    at: (percent) => `${percent}% 處`,
+    resistance: '接地電阻（62% 讀值）',
+    spreadText: (spread, tolerance) => `讀值差異 ±${spread}%（容許 ±${tolerance}%）`,
+    chart: (r52, r62, r72) => `三點讀值 ${r52}、${r62}、${r72} Ω`,
+    start: '選擇接地點並輸入三個位置的讀值',
+    unstable: (spread, tolerance) => `讀值差異 ${spread}% 超過 ±${tolerance}%，請把輔助電極拉遠後重測`,
+    ok: (value, limit) => `接地電阻 ${value} Ω，在上限 ${limit} Ω 以內`,
+    over: (value, limit) => `接地電阻 ${value} Ω 超過上限 ${limit} Ω，需改善接地`,
+    record: '記錄量測',
+    points: '接地點',
+    lastResult: (value, limit) => `${value} / ${limit} Ω`,
+    dueStates: { never: '未量測', ok: '正常', soon: '即將到期', overdue: '逾期' },
+    dueText: (date) => `下次 ${date}`,
+    history: '最近量測',
+    noPoint: '請選擇接地點',
+    noReadings: '請輸入三個位置的讀值',
+    recorded: (name, value) => `已記錄 ${name}：${value} Ω 合格`,
+    recordedFail: (name, value, limit) => `已記錄 ${name}：${value} Ω 超過上限 ${limit} Ω`,
   },
   badgeLogin: {
     region: '作業員登入',
