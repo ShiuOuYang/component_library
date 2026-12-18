@@ -1138,6 +1138,28 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-safety-observation" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSafetyObservation 安全行為觀察</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>工安或主管到現場做行為觀察（BBS），記下各類行為的安全與不安全次數並當場溝通。虛驚事件用 ChptNearMiss。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>預設五類：防護具、姿勢與位置、工具設備、作業程序、環境整理；可用 <code>categories</code> 換成自己的類別</li>
+          <li>填次數時即時顯示安全行為比例；有不安全行為時一定要寫說明才能送出</li>
+          <li>下方彙總 <code>since</code> 之後的觀察卡：各類別安全比例、回饋率，並標出不安全次數最多的類別</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSafetyObservation } from '@/components/library'</code>
+        </p>
+        <SafetyObservationDemo />
+        <ChptCodeBlock class="mt-6" :code="safetyObservationSample" />
+        <ApiTable of="ChptSafetyObservation" title="Props" :rows="safetyObservationProps" />
+        <ApiTable of="ChptSafetyObservation" title="Events / 方法（ref）" :rows="safetyObservationEvents" />
+        <ApiTable of="-" title="SoRecord / 工具函式" :rows="safetyObservationHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1514,6 +1536,7 @@ import ConfinedSpaceDemo from './_ConfinedSpaceDemo.vue'
 import GasBumpTestDemo from './_GasBumpTestDemo.vue'
 import GowningCheckDemo from './_GowningCheckDemo.vue'
 import BreakReliefDemo from './_BreakReliefDemo.vue'
+import SafetyObservationDemo from './_SafetyObservationDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3160,6 +3183,36 @@ const breakReliefHelpers = [
   { name: 'checkBrOut / brAvailableRelievers', type: 'function', def: '—', desc: '送去休息前檢查；可以頂某一站的頂班員' },
   { name: 'brOnBreak / brTaken / brStationState', type: 'function', def: '—', desc: "休息中的人；已休完的人；'working' | 'onBreak' | 'overdue' | 'done'" },
   { name: 'findBrPerson / nextBrId', type: 'function', def: '—', desc: '依工號找人；下一個紀錄編號' },
+]
+// ---- ChptSafetyObservation ----
+const safetyObservationSample = `<ChptSafetyObservation
+  v-model="cards"
+  :areas="['沖壓區', '倉庫']"
+  :since="weekStart"
+  observer="工安 吳"
+  @submit="(card) => api.saveCard(card)"
+/>`
+const safetyObservationProps = [
+  { name: 'v-model', type: 'SoRecord[]', def: '[]', desc: '觀察卡紀錄' },
+  { name: 'areas', type: 'string[]', def: '—', desc: '區域選項（必填）' },
+  { name: 'categories', type: 'SoCategory[]', def: '預設五類', desc: '行為類別：{ id, label }' },
+  { name: 'since', type: 'number', def: '0', desc: '只彙總這個時間（毫秒）之後的觀察卡' },
+  { name: 'observer', type: 'string', def: "''", desc: '觀察人，記在每張卡上' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示彙總）' },
+]
+const safetyObservationEvents = [
+  { name: 'submit', type: '(record: SoRecord)', def: '—', desc: '送出一張觀察卡' },
+  { name: 'reject', type: "('noArea' | 'noObservation' | 'noNote')", def: '—', desc: '沒選區域、沒有任何次數、有不安全行為卻沒寫說明' },
+  { name: 'submit() / reset()', type: 'function', def: '—', desc: '送出（成功回傳紀錄，否則 null）；清空表單' },
+  { name: 'summary', type: 'SoSummary', def: '—', desc: '彙總（ref 上的唯讀值）' },
+]
+const safetyObservationHelpers = [
+  { name: 'SoRecord', type: '{ id, at, area, task, counts: Record<string, { safe, atRisk }>, feedback, note, by? }', def: '—', desc: '一張觀察卡' },
+  { name: 'soTotals / checkSoCard', type: 'function', def: '—', desc: '合計與安全比例；送出前檢查' },
+  { name: 'soSummary', type: '(records, categories, since?) => SoSummary', def: '—', desc: '{ cards, safe, atRisk, pct, byCategory, worst, feedbackPct }' },
+  { name: 'DEFAULT_SO_CATEGORIES / nextSoId', type: '—', def: '—', desc: '預設類別 id；下一個卡號 SO-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

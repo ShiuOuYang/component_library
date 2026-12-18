@@ -3021,6 +3021,38 @@ export interface ChptLocale {
     sent: (name: string, reliever: string, station: string) => string
     backed: (name: string, min: number) => string
   }
+  /** ChptSafetyObservation 安全行為觀察 */
+  safetyObservation: {
+    title: string
+    summary: (cards: number, pct: string) => string
+    none: string
+    area: string
+    pick: string
+    task: string
+    taskPh: string
+    category: string
+    safe: string
+    atRisk: string
+    countOf: (category: string, kind: string) => string
+    defaultCategories: Record<'ppe' | 'position' | 'tools' | 'procedure' | 'housekeeping', string>
+    liveNone: string
+    live: (safe: number, atRisk: number, pct: string) => string
+    note: string
+    noteRequired: string
+    notePh: string
+    feedback: string
+    submit: string
+    reset: string
+    stats: string
+    stat: (pct: string, atRisk: number) => string
+    feedbackPct: (pct: string) => string
+    worst: (category: string) => string
+    history: string
+    noArea: string
+    noObservation: string
+    noNote: string
+    submitted: (area: string, pct: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7525,6 +7557,38 @@ export const zhTW: ChptLocale = {
     relieverNotQualified: (name) => `${name} 不會做這一站`,
     sent: (name, reliever, station) => `${name} 去休息，${reliever} 頂 ${station}`,
     backed: (name, min) => `${name} 已回崗，休息 ${min} 分`,
+  },
+  /** ChptSafetyObservation 安全行為觀察 */
+  safetyObservation: {
+    title: '安全行為觀察',
+    summary: (cards, pct) => `${cards} 張觀察卡，安全行為 ${pct}`,
+    none: '—',
+    area: '區域',
+    pick: '請選擇',
+    task: '作業',
+    taskPh: '例如：換模',
+    category: '類別',
+    safe: '安全',
+    atRisk: '不安全',
+    countOf: (category, kind) => `${category} ${kind}次數`,
+    defaultCategories: { ppe: '防護具', position: '姿勢與位置', tools: '工具設備', procedure: '作業程序', housekeeping: '環境整理' },
+    liveNone: '還沒有觀察紀錄',
+    live: (safe, atRisk, pct) => `安全 ${safe}、不安全 ${atRisk}，安全行為 ${pct}`,
+    note: '說明',
+    noteRequired: '說明（有不安全行為時必填）',
+    notePh: '觀察到什麼、當場怎麼溝通',
+    feedback: '已當場給予回饋',
+    submit: '送出觀察卡',
+    reset: '清空',
+    stats: '各類別安全行為比例',
+    stat: (pct, atRisk) => `${pct}（不安全 ${atRisk}）`,
+    feedbackPct: (pct) => `回饋率 ${pct}`,
+    worst: (category) => `最需要加強：${category}`,
+    history: '最近觀察',
+    noArea: '請選擇區域',
+    noObservation: '請至少記錄一次觀察',
+    noNote: '有不安全行為，請寫下說明',
+    submitted: (area, pct) => `已送出 ${area} 的觀察卡，安全行為 ${pct}`,
   },
   badgeLogin: {
     region: '作業員登入',
