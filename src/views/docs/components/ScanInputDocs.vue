@@ -1182,6 +1182,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-rigging-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRiggingCheck 吊掛計算</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>天車或吊車吊掛前，由吊掛手確認吊索受力在額定荷重內。人工搬運的負荷評估用 ChptLiftingIndex。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每支吊索受力 = 吊物重量 ÷ 受力支數 ÷ sin(吊角)；吊角是吊索與水平面的夾角</li>
+          <li>吊角 60° 以上良好、45–60° 注意、30–45° 不佳、30° 以下不可吊；三支以上吊索預設只算兩支受力（<code>conservative</code>）</li>
+          <li>與所選吊索的額定荷重、檢查有效期（<code>inspectedUntil</code>）以及吊車額定荷重（<code>craneWll</code>，含吊具重量）比對，全部通過才能確認吊掛</li>
+          <li>示意圖依吊角畫出吊索張開程度，顏色跟著判定結果變化</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRiggingCheck } from '@/components/library'</code>
+        </p>
+        <RiggingCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="riggingCheckSample" />
+        <ApiTable of="ChptRiggingCheck" title="Props" :rows="riggingCheckProps" />
+        <ApiTable of="ChptRiggingCheck" title="Events / 方法（ref）" :rows="riggingCheckEvents" />
+        <ApiTable of="-" title="RigSling / 工具函式" :rows="riggingCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1560,6 +1583,7 @@ import GowningCheckDemo from './_GowningCheckDemo.vue'
 import BreakReliefDemo from './_BreakReliefDemo.vue'
 import SafetyObservationDemo from './_SafetyObservationDemo.vue'
 import VibrationExposureDemo from './_VibrationExposureDemo.vue'
+import RiggingCheckDemo from './_RiggingCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3270,6 +3294,37 @@ const vibrationExposureHelpers = [
   { name: 'vibExposure / vibPoints', type: 'function', def: '—', desc: 'vibExposure(uses, eav?, elv?) 合計 A(8) 與點數；單一工具的點數' },
   { name: 'vibMinutesLeft', type: '(magnitude, currentA8, limit) => number', def: '—', desc: '再用這項工具幾分鐘會到 limit' },
   { name: 'checkVibRecord / nextVibId', type: 'function', def: '—', desc: '記錄前檢查；下一個紀錄編號 HAV-年月日-流水號' },
+]
+// ---- ChptRiggingCheck ----
+const riggingCheckSample = `<ChptRiggingCheck
+  v-model="lifts"
+  :slings="[
+    { id: 'CH-2T-01', name: '鏈條吊索 2t', wll: 2000, inspectedUntil: tag.validUntil },
+  ]"
+  :crane-wll="5000"
+  @record="(lift) => api.saveLift(lift)"
+/>`
+const riggingCheckProps = [
+  { name: 'v-model', type: 'RigRecord[]', def: '[]', desc: '吊掛紀錄' },
+  { name: 'slings', type: 'RigSling[]', def: '—', desc: '可用的吊索（必填）：{ id, name, wll, inspectedUntil? }，wll 為單支垂直吊掛的額定荷重 kg' },
+  { name: 'craneWll', type: 'number', def: '—', desc: '吊車額定荷重（kg）；不給時不檢查' },
+  { name: 'conservative', type: 'boolean', def: 'true', desc: '三支以上吊索只算兩支受力' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const riggingCheckEvents = [
+  { name: 'record', type: '(record: RigRecord)', def: '—', desc: '確認吊掛' },
+  { name: 'reject', type: "('noLoad' | 'noSling' | 'angleTooLow' | 'slingExpired' | 'slingOverload' | 'craneOverload')", def: '—', desc: '檢查不通過' },
+  { name: 'record() / reset()', type: 'function', def: '—', desc: '確認吊掛（通過回傳紀錄，否則 null）；清空輸入' },
+  { name: 'result', type: 'RigResult', def: '—', desc: '{ bearingLegs, factor, tension, hookLoad, angleState }（ref 上的唯讀值）' },
+]
+const riggingCheckHelpers = [
+  { name: 'RigRecord', type: '{ id, at, load, riggingWeight, legs, angle, sling, slingName, tension, utilization, hookLoad, note?, by? }', def: '—', desc: '一筆吊掛紀錄' },
+  { name: 'rigCalc', type: '(plan, conservative?) => RigResult', def: '—', desc: 'plan 為 { load, riggingWeight?, legs, angle }' },
+  { name: 'checkRig', type: '(plan, sling, { craneWll?, now?, conservative? }) => RigRejectKind | null', def: '—', desc: '吊掛前檢查' },
+  { name: 'rigAngleState / rigBearingLegs / nextRigId', type: 'function', def: '—', desc: "'good' | 'caution' | 'poor' | 'invalid'；受力支數；下一個紀錄編號 RG-年月日-流水號" },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

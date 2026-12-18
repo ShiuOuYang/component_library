@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptRiggingCheck,
   ChptVibrationExposure,
   ChptSafetyObservation,
   ChptBreakRelief,
@@ -366,6 +367,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkRig, nextRigId, rigAngleState, rigBearingLegs, rigCalc } from './shared/riggingCheck'
+export type { RigAngleState, RigPlan, RigRecord, RigRejectKind, RigResult, RigSling } from './shared/riggingCheck'
 export { checkVibRecord, nextVibId, vibExposure, vibMinutesLeft, vibPoints } from './shared/vibrationExposure'
 export type { VibLevel, VibRecord, VibRejectKind, VibResult, VibTool, VibUse } from './shared/vibrationExposure'
 export { checkSoCard, DEFAULT_SO_CATEGORIES, nextSoId, soSummary, soTotals } from './shared/safetyObservation'
