@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptHoodVelocity 局部排氣控制風速 / hoodStats**：依氣罩型式輸入多點風速，以最低值對照法規控制風速並估算排氣量，不合格點位標紅。
 - **ChptEyewashCheck 洗眼器／沖淋設備檢查 / ewStatus**：列出各站檢查狀態，逐項勾選並量測水溫與流量，不合格即發出通知，逾期未檢查時提醒。
 - **ChptFallClearance 墜落淨空距離 / fallClearance**：由掛點高度、繫索長度或自動捲揚式與水平偏移算出墜落所需淨空，比對實際淨空，自由落下過長或淨空不足即不合格。
 - **ChptSafetyDistance 光柵安全距離 / safetyDistance**：依 ISO 13855 由反應時間、停止時間與解析度算出最小安全距離，比對實際安裝距離並反推可接受的最長停止時間。

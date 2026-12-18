@@ -1411,6 +1411,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-hood-velocity" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHoodVelocity 局部排氣控制風速</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>局部排氣裝置定期自動檢查、改善後確認氣罩風速。採樣濃度評估用 ChptChemExposure。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>包圍式量開口面各格中心風速；外裝式量距罩口最遠作業位置的捕捉風速；可選 1、4、6、9 點</li>
+          <li>以最低風速與控制風速比較：有機溶劑包圍式 0.4、側方／下方外裝式 0.5、上方外裝式 1.0 m/s；特定化學物質氣態與粒狀另有門檻，可用 <code>required</code> 覆寫</li>
+          <li>填入開口寬高時以平均風速 × 面積估算排氣量（m³/min）</li>
+          <li>低於門檻的點位標紅；記錄後不合格發出 <code>fail</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHoodVelocity } from '@/components/library'</code>
+        </p>
+        <HoodVelocityDemo />
+        <ChptCodeBlock class="mt-6" :code="hoodVelocitySample" />
+        <ApiTable of="ChptHoodVelocity" title="Props" :rows="hoodVelocityProps" />
+        <ApiTable of="ChptHoodVelocity" title="Events / 方法（ref）" :rows="hoodVelocityEvents" />
+        <ApiTable of="-" title="HoodRecord / 工具函式" :rows="hoodVelocityHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1799,6 +1822,7 @@ import ChemExposureDemo from './_ChemExposureDemo.vue'
 import SafetyDistanceDemo from './_SafetyDistanceDemo.vue'
 import FallClearanceDemo from './_FallClearanceDemo.vue'
 import EyewashCheckDemo from './_EyewashCheckDemo.vue'
+import HoodVelocityDemo from './_HoodVelocityDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3823,6 +3847,34 @@ const eyewashCheckHelpers = [
   { name: 'ewStatus', type: '(records, station, now, intervalDays = 7)', def: '—', desc: "{ status: 'never' | 'ok' | 'dueSoon' | 'overdue' | 'failed', latest?, due? }" },
   { name: 'ewMeasureIssues / checkEwRecord / nextEwId', type: 'function', def: '—', desc: '水溫與流量問題；記錄前檢查；下一個編號 EW-年月日-流水號' },
   { name: 'EW_TEMP / EW_MIN_FLOW', type: 'const', def: '—', desc: '水溫範圍；各類型最低流量 L/min' },
+]
+// ---- ChptHoodVelocity ----
+const hoodVelocitySample = `<ChptHoodVelocity
+  v-model="measurements"
+  :initial="{ hood: '調漆台 1 號', type: 'enclosing', standard: 'organic', width: 1.2, height: 0.6 }"
+  @fail="(r) => maintenance.open(r.hood)"
+/>`
+const hoodVelocityProps = [
+  { name: 'v-model', type: 'HoodRecord[]', def: '[]', desc: '量測紀錄' },
+  { name: 'required', type: 'Partial<Record<HoodStandard, Partial<Record<HoodType, number>>>>', def: '{}', desc: '覆寫控制風速 m/s' },
+  { name: 'initial', type: '{ hood?, type?, standard?, width?, height?, points? }', def: '{}', desc: '初始值；points 為 1、4、6 或 9' },
+  { name: 'operator', type: 'string', def: "''", desc: '量測人員' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示紀錄）' },
+]
+const hoodVelocityEvents = [
+  { name: 'record', type: '(record: HoodRecord)', def: '—', desc: '記錄一次量測（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: HoodRecord)', def: '—', desc: '最低風速未達控制風速' },
+  { name: 'reject', type: "('noHood' | 'incomplete')", def: '—', desc: '欄位不完整' },
+  { name: 'setPoint(i, v) / record() / reset()', type: 'function', def: '—', desc: '填某一點風速；記錄並回傳紀錄或 null；清空數值' },
+  { name: 'stats', type: 'HoodStats | null', def: '—', desc: '{ n, avg, min, max, flow }（ref 上的唯讀值）' },
+]
+const hoodVelocityHelpers = [
+  { name: 'HoodRecord', type: '{ id, at, hood, type, standard, required, points, width?, height?, avg, min, flow, pass, by? }', def: '—', desc: "type 為 'enclosing' | 'side' | 'down' | 'up'" },
+  { name: 'HOOD_REQUIRED', type: 'Record<HoodStandard, Record<HoodType, number>>', def: '—', desc: "預設控制風速；standard 為 'organic' | 'specificGas' | 'particulate'" },
+  { name: 'hoodStats / hoodPass / hoodLowPoints', type: 'function', def: '—', desc: '統計；最低風速是否達標；低於門檻的點位' },
+  { name: 'checkHoodRecord / nextHoodId', type: 'function', def: '—', desc: '記錄前檢查；下一個編號 HV-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

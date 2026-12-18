@@ -469,6 +469,7 @@ const navSections = [
           { label: '光柵安全距離', code: 'ChptSafetyDistance', id: 'chpt-safety-distance' },
           { label: '墜落淨空距離', code: 'ChptFallClearance', id: 'chpt-fall-clearance' },
           { label: '洗眼器檢查', code: 'ChptEyewashCheck', id: 'chpt-eyewash-check' },
+          { label: '局部排氣風速', code: 'ChptHoodVelocity', id: 'chpt-hood-velocity' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
