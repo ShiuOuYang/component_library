@@ -2790,6 +2790,41 @@ export interface ChptLocale {
     recorded: (worker: string, pct: number) => string
     recordedOver: (worker: string, pct: number) => string
   }
+  /** ChptChemStorage 化學品相容存放 */
+  chemStorage: {
+    title: string
+    scan: string
+    place: (name: string, id: string) => string
+    classNames: Record<'flammable' | 'oxidizer' | 'acid' | 'base' | 'toxic' | 'waterReactive' | 'general', string>
+    perContainer: (volume: number) => string
+    mode: string
+    modeStore: string
+    modeTake: string
+    cabinet: string
+    pick: string
+    qty: string
+    suggest: string
+    store: string
+    take: string
+    cancel: string
+    manual: string
+    start: string
+    cabinets: string
+    allowOnly: (classes: string) => string
+    load: (used: number, capacity: number) => string
+    emptyCabinet: string
+    sep: string
+    unknownChem: (code: string) => string
+    noCabinet: string
+    noQty: string
+    notAllowed: (cabinet: string, classes: string) => string
+    incompatible: (cabinet: string, detail: string) => string
+    conflictWith: (name: string, mine: string, theirs: string) => string
+    overCapacity: (cabinet: string, left: number) => string
+    notStored: (cabinet: string, have: number) => string
+    stored: (name: string, qty: number, cabinet: string) => string
+    taken: (name: string, qty: number, cabinet: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7063,6 +7098,41 @@ export const zhTW: ChptLocale = {
     noSegments: '請先加入作業段落',
     recorded: (worker, pct) => `已記錄 ${worker}：劑量 ${pct}%`,
     recordedOver: (worker, pct) => `${worker} 劑量 ${pct}%，超過容許暴露`,
+  },
+  /** ChptChemStorage 化學品相容存放 */
+  chemStorage: {
+    title: '化學品存放',
+    scan: '請掃描化學品條碼',
+    place: (name, id) => `${name}（${id}）：選擇儲櫃與數量`,
+    classNames: { flammable: '易燃', oxidizer: '氧化性', acid: '酸', base: '鹼', toxic: '毒性', waterReactive: '禁水性', general: '一般' },
+    perContainer: (volume) => `每瓶 ${volume} L`,
+    mode: '動作',
+    modeStore: '放入',
+    modeTake: '取出',
+    cabinet: '儲櫃',
+    pick: '請選擇',
+    qty: '容器數',
+    suggest: '可以放：',
+    store: '確認放入',
+    take: '確認取出',
+    cancel: '取消',
+    manual: '輸入化學品料號',
+    start: '開始',
+    cabinets: '儲櫃',
+    allowOnly: (classes) => `限 ${classes}`,
+    load: (used, capacity) => `${used} / ${capacity} L`,
+    emptyCabinet: '空櫃',
+    sep: '、',
+    unknownChem: (code) => `${code} 不是已登記的化學品`,
+    noCabinet: '請選擇儲櫃',
+    noQty: '請輸入容器數',
+    notAllowed: (cabinet, classes) => `${cabinet} 只能放 ${classes}`,
+    incompatible: (cabinet, detail) => `不可放入 ${cabinet}：${detail}`,
+    conflictWith: (name, mine, theirs) => `${mine}與${name}（${theirs}）不相容`,
+    overCapacity: (cabinet, left) => `${cabinet} 只剩 ${left} L 容量`,
+    notStored: (cabinet, have) => `${cabinet} 只有 ${have} 瓶`,
+    stored: (name, qty, cabinet) => `已放入 ${name} × ${qty} 到 ${cabinet}`,
+    taken: (name, qty, cabinet) => `已從 ${cabinet} 取出 ${name} × ${qty}`,
   },
   badgeLogin: {
     region: '作業員登入',

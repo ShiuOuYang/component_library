@@ -977,6 +977,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-chem-storage" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptChemStorage 化學品相容存放</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>化學品放入或取出儲櫃時，依危害類別檢查能不能同櫃，並管控櫃子容量。一般耗材領用用 ChptConsumableIssue，廢液登錄用 ChptWasteLog。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃化學品條碼後選儲櫃與容器數放入或取出；放入時列出所有可以放的櫃子，並預選第一個</li>
+          <li>依 <code>incompatible</code> 檢查不可同櫃的類別（預設易燃與氧化性、酸與鹼、酸鹼與禁水性、氧化性與禁水性），衝突時說明是跟哪一瓶衝突</li>
+          <li>櫃子可用 <code>allow</code> 限定類別、用 <code>capacity</code>（公升）限制容量；取出不能超過櫃內數量</li>
+          <li>存放紀錄取出記為負數，各櫃顯示目前存放與已用容量</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptChemStorage } from '@/components/library'</code>
+        </p>
+        <ChemStorageDemo />
+        <ChptCodeBlock class="mt-6" :code="chemStorageSample" />
+        <ApiTable of="ChptChemStorage" title="Props" :rows="chemStorageProps" />
+        <ApiTable of="ChptChemStorage" title="Events / 方法（ref）" :rows="chemStorageEvents" />
+        <ApiTable of="-" title="Chemical / 工具函式" :rows="chemStorageHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1346,6 +1369,7 @@ import FiveSAuditDemo from './_FiveSAuditDemo.vue'
 import HeatStressDemo from './_HeatStressDemo.vue'
 import KaizenIdeaDemo from './_KaizenIdeaDemo.vue'
 import NoiseDoseDemo from './_NoiseDoseDemo.vue'
+import ChemStorageDemo from './_ChemStorageDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2724,6 +2748,44 @@ const noiseDoseHelpers = [
   { name: 'NoiseRecord', type: '{ id, at, worker, segments, dose, pct, twa, level, by? }', def: '—', desc: "一筆紀錄；level 為 'ok' | 'action' | 'over' | 'ceiling'" },
   { name: 'noiseDose / noiseAllowedHours', type: 'function', def: '—', desc: '累計劑量、TWA 與等級；某音壓級的容許小時數' },
   { name: 'noiseMinutesLeft / checkNoiseSegment / nextNoiseId', type: 'function', def: '—', desc: '在某音壓級還能停留的分鐘；段落檢查；下一個紀錄編號' },
+]
+// ---- ChptChemStorage ----
+const chemStorageSample = `<ChptChemStorage
+  v-model="chemStock"
+  :catalog="[
+    { id: 'IPA-4L', name: '異丙醇', classes: ['flammable'], volume: 4 },
+    { id: 'HCL-2.5L', name: '鹽酸', classes: ['acid', 'toxic'], volume: 2.5 },
+  ]"
+  :cabinets="[
+    { id: 'FL-01', name: '易燃品櫃', allow: ['flammable'], capacity: 40 },
+    { id: 'AC-01', name: '酸櫃', capacity: 20 },
+  ]"
+  :operator="user.id"
+  @store="(e) => api.postChemMove(e)"
+/>`
+const chemStorageProps = [
+  { name: 'v-model', type: 'ChemStock[]', def: '—', desc: '存放紀錄（必填）；取出記為負數' },
+  { name: 'catalog', type: 'Chemical[]', def: '—', desc: "化學品清單（必填）：{ id, name, classes, volume }；classes 為 'flammable' | 'oxidizer' | 'acid' | 'base' | 'toxic' | 'waterReactive' | 'general'" },
+  { name: 'cabinets', type: 'ChemCabinet[]', def: '—', desc: '儲櫃（必填）：{ id, name, allow?, capacity }' },
+  { name: 'incompatible', type: '[ChemClass, ChemClass][]', def: 'DEFAULT_CHEM_INCOMPATIBLE', desc: '不可同櫃的類別組合' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人，記在每筆紀錄上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入料號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示各櫃存放）' },
+]
+const chemStorageEvents = [
+  { name: 'store', type: '(entry: ChemStock)', def: '—', desc: '放入' },
+  { name: 'take', type: '(entry: ChemStock)', def: '—', desc: '取出（qty 為負數）' },
+  { name: 'reject', type: "('unknownChem' | 'noCabinet' | 'noQty' | 'notAllowed' | 'incompatible' | 'overCapacity' | 'notStored', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / confirm() / cancel()', type: 'function', def: '—', desc: "confirm({ cabinet?, qty?, mode? }) 可由程式帶入櫃子、數量與 'store' | 'take'" },
+]
+const chemStorageHelpers = [
+  { name: 'ChemStock', type: '{ id, chemical, cabinet, qty, at, by? }', def: '—', desc: '一筆存放紀錄' },
+  { name: 'checkChemPlacement / checkChemRemoval / chemConflicts', type: 'function', def: '—', desc: '放入前檢查；取出前檢查；跟櫃內哪些化學品衝突' },
+  { name: 'suggestChemCabinets / chemCabinetLoad / chemOnHand', type: 'function', def: '—', desc: '可以放的櫃子；櫃子已用公升數；櫃內各化學品數量' },
+  { name: 'findChemical / nextChemStockId / DEFAULT_CHEM_INCOMPATIBLE', type: 'function / const', def: '—', desc: '依料號找化學品；下一個紀錄編號；預設不相容組合' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

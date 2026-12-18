@@ -450,6 +450,7 @@ const navSections = [
           { label: '熱危害作息', code: 'ChptHeatStress', id: 'chpt-heat-stress' },
           { label: '改善提案', code: 'ChptKaizenIdea', id: 'chpt-kaizen-idea' },
           { label: '噪音暴露劑量', code: 'ChptNoiseDose', id: 'chpt-noise-dose' },
+          { label: '化學品相容存放', code: 'ChptChemStorage', id: 'chpt-chem-storage' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
