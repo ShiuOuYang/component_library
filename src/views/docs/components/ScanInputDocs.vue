@@ -1618,6 +1618,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-first-aid-kit" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFirstAidKit 急救箱藥品效期</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>各區急救箱的月檢與補充：哪些品項不夠、哪些快過期，補完後留下紀錄。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每項有應備數量與效期；狀態依序判定為已過期、缺少、即將到期（<code>soonDays</code> 天內）、正常</li>
+          <li>自動產生補充清單；「全部補齊」補到應備數量，過期且有 <code>shelfDays</code> 的品項換新並重算效期</li>
+          <li>以 −／＋ 記錄取用或補充，儲存前可取消；儲存後更新 <code>checkedAt</code> 並寫入 <code>v-model:logs</code></li>
+          <li>儲存後仍有缺少或過期時發出 <code>alert</code>，可串接採購或通知</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFirstAidKit } from '@/components/library'</code>
+        </p>
+        <FirstAidKitDemo />
+        <ChptCodeBlock class="mt-6" :code="firstAidKitSample" />
+        <ApiTable of="ChptFirstAidKit" title="Props" :rows="firstAidKitProps" />
+        <ApiTable of="ChptFirstAidKit" title="Events / 方法（ref）" :rows="firstAidKitEvents" />
+        <ApiTable of="-" title="FirstAidKit / 工具函式" :rows="firstAidKitHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2015,6 +2038,7 @@ import AirLeakCostDemo from './_AirLeakCostDemo.vue'
 import HearingShiftDemo from './_HearingShiftDemo.vue'
 import MusterRollDemo from './_MusterRollDemo.vue'
 import LadderSetupDemo from './_LadderSetupDemo.vue'
+import FirstAidKitDemo from './_FirstAidKitDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4325,6 +4349,39 @@ const ladderSetupHelpers = [
   { name: 'LADDER_ITEMS / LADDER_LIMITS / LADDER_IDEAL_ANGLE', type: 'const', def: '—', desc: '五項現場確認；預設標準；4:1 理想角度' },
   { name: 'ladderGeometry()', type: '(length, base, landing?) => LadderGeometry | null', def: '—', desc: '{ angle, height, extension }；底距不小於梯長時為 null' },
   { name: 'ladderBaseRange / ladderIssues / nextLadderId', type: 'function', def: '—', desc: '建議底距範圍；不合格原因；下一個點檢編號' },
+]
+// ---- ChptFirstAidKit ----
+const firstAidKitSample = `<ChptFirstAidKit
+  v-model="kit"
+  v-model:logs="logs"
+  :soon-days="30"
+  operator="護理師"
+  @alert="(list) => purchase.request(list)"
+/>`
+const firstAidKitProps = [
+  { name: 'v-model', type: 'FirstAidKit', def: '—', desc: '急救箱 { id, location, items, checkedAt?, checkedBy? }（必填）' },
+  { name: 'v-model:logs', type: 'FirstAidLog[]', def: '[]', desc: '檢查與補充紀錄（只顯示 kit 相符的）' },
+  { name: 'soonDays', type: 'number', def: '30', desc: '幾天內到期算即將到期' },
+  { name: 'operator', type: 'string', def: "''", desc: '檢查人員，寫入 checkedBy 與紀錄 by' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '檢查紀錄顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const firstAidKitEvents = [
+  { name: 'save', type: '(log: FirstAidLog, kit: FirstAidKit)', def: '—', desc: '儲存一次檢查（含補充、取用、換新）' },
+  { name: 'alert', type: '(shopping: { item, qty }[])', def: '—', desc: '儲存後仍有缺少或過期的品項' },
+  { name: 'reject', type: "('badQty' | 'unknownItem' | 'noShelfLife')", def: '—', desc: '數量小於 0、找不到品項或沒有保存天數' },
+  { name: 'adjust()', type: '(id, n) => boolean', def: '—', desc: '調整數量（正數補充、負數取用），儲存前生效' },
+  { name: 'renew()', type: '(id) => boolean', def: '—', desc: '補到應備數量並依 shelfDays 重算效期' },
+  { name: 'fillAll() / reset()', type: 'function', def: '—', desc: '全部補齊；取消尚未儲存的變更' },
+  { name: 'save(note?)', type: 'function', def: '—', desc: '儲存並回傳紀錄' },
+  { name: 'summary', type: 'FirstAidSummary', def: '—', desc: '目前（含未儲存變更）的統計（ref 上的唯讀值）' },
+]
+const firstAidKitHelpers = [
+  { name: 'FirstAidItem', type: '{ id, name, required, qty, unit?, expires?, shelfDays? }', def: '—', desc: 'expires 為時間戳；無效期耗材不填' },
+  { name: 'FirstAidLog', type: '{ id, kit, at, changes, renewed?, by?, note? }', def: '—', desc: 'changes 為品項 id → 數量變化' },
+  { name: 'firstAidState()', type: '(item, now?, soonDays?) => FirstAidState', def: '—', desc: "'ok' | 'low' | 'soon' | 'expired'" },
+  { name: 'firstAidSummary / firstAidDaysLeft / nextFirstAidLogId', type: 'function', def: '—', desc: '各狀態數量、最早到期日與補充清單；剩餘天數；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -478,6 +478,7 @@ const navSections = [
           { label: '聽力閾值偏移', code: 'ChptHearingShift', id: 'chpt-hearing-shift' },
           { label: '緊急疏散點名', code: 'ChptMusterRoll', id: 'chpt-muster-roll' },
           { label: '梯子架設角度', code: 'ChptLadderSetup', id: 'chpt-ladder-setup' },
+          { label: '急救箱藥品效期', code: 'ChptFirstAidKit', id: 'chpt-first-aid-kit' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

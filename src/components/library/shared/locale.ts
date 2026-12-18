@@ -3769,6 +3769,42 @@ export interface ChptLocale {
     recordedOk: (where: string) => string
     recordedFail: (where: string, n: number) => string
   }
+  /** ChptFirstAidKit 急救箱藥品效期 */
+  firstAidKit: {
+    title: string
+    lastChecked: (date: string, by: string) => string
+    neverChecked: string
+    states: { ok: string; low: string; soon: string; expired: string }
+    items: string
+    qty: (qty: number, required: number, unit: string) => string
+    expiry: (date: string, days: number) => string
+    noExpiry: string
+    renewedTag: string
+    useOne: (name: string) => string
+    addOne: (name: string) => string
+    renew: string
+    shopping: string
+    nothingToBuy: string
+    fillAll: string
+    note: string
+    notePh: string
+    saveCheck: string
+    saveChanges: string
+    reset: string
+    history: string
+    sep: string
+    renewedLog: (name: string) => string
+    checkedOnly: string
+    needRestock: (n: number) => string
+    soonMsg: (n: number) => string
+    allOk: string
+    allOkUntil: (date: string) => string
+    saved: string
+    savedNeed: (n: number) => string
+    badQty: string
+    unknownItem: string
+    noShelfLife: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9021,6 +9057,42 @@ export const zhTW: ChptLocale = {
     noGeometry: '請輸入正確的梯長與底距',
     recordedOk: (where) => `已記錄 ${where}：合格`,
     recordedFail: (where, n) => `已記錄 ${where}：不合格（${n} 項）`,
+  },
+  /** ChptFirstAidKit 急救箱藥品效期 */
+  firstAidKit: {
+    title: '急救箱',
+    lastChecked: (date, by) => `上次檢查 ${date}${by ? `（${by}）` : ''}`,
+    neverChecked: '尚未檢查',
+    states: { ok: '正常', low: '缺少', soon: '即將到期', expired: '已過期' },
+    items: '品項',
+    qty: (qty, required, unit) => `${qty}／${required} ${unit}`,
+    expiry: (date, days) => days > 0 ? `效期 ${date}（剩 ${days} 天）` : `效期 ${date}（已過期）`,
+    noExpiry: '無效期',
+    renewedTag: ' · 換新',
+    useOne: (name) => `${name} 取用 1`,
+    addOne: (name) => `${name} 補充 1`,
+    renew: '換新',
+    shopping: '補充清單',
+    nothingToBuy: '不需補充',
+    fillAll: '全部補齊',
+    note: '備註',
+    notePh: '例：處理割傷用掉 2 片紗布',
+    saveCheck: '確認檢查',
+    saveChanges: '儲存變更',
+    reset: '取消變更',
+    history: '檢查紀錄',
+    sep: '、',
+    renewedLog: (name) => `${name} 換新`,
+    checkedOnly: '例行檢查，無變更',
+    needRestock: (n) => `${n} 項缺少或過期，請補充`,
+    soonMsg: (n) => `${n} 項即將到期`,
+    allOk: '品項齊全',
+    allOkUntil: (date) => `品項齊全，最近到期 ${date}`,
+    saved: '已儲存檢查',
+    savedNeed: (n) => `已儲存，仍有 ${n} 項需補充`,
+    badQty: '數量不能小於 0',
+    unknownItem: '找不到這個品項',
+    noShelfLife: '這個品項沒有設定保存天數',
   },
   badgeLogin: {
     region: '作業員登入',
