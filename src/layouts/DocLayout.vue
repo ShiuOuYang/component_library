@@ -490,6 +490,7 @@ const navSections = [
           { label: '氣瓶管理', code: 'ChptCylinderStore', id: 'chpt-cylinder-store' },
           { label: '絕緣電阻量測', code: 'ChptInsulationTest', id: 'chpt-insulation-test' },
           { label: '紅外線熱影像巡檢', code: 'ChptThermography', id: 'chpt-thermography' },
+          { label: '貨櫃封條核對', code: 'ChptTrailerSeal', id: 'chpt-trailer-seal' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptTrailerSeal 貨櫃封條核對 / trailerSeal**：出貨上封登錄櫃號與一次性封條，到貨時比對櫃號、缺少或多出的封條與破損痕跡。
 - **ChptThermography 紅外線熱影像巡檢 / thermography**：依 NETA 溫差表把熱點分成 4 個優先等級，可做負載換算，並追蹤修復期限。
 - **ChptInsulationTest 絕緣電阻量測 / insulation**：依 IEEE 43 修正到 40°C、計算 PI 與 DAR，並與最低絕緣電阻及上次紀錄比較。
 - **ChptCylinderStore 氣瓶管理 / gasCylinder**：依存放區登錄氣瓶入庫、狀態、固定與保護蓋，即時檢查不相容類別同區、超量與空瓶逾期未退。
