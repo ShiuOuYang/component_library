@@ -1572,6 +1572,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-muster-roll" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMusterRoll 緊急疏散點名</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>火警、氣體外洩或演練時，在集合點清點人數，盡快找出還沒出來的人與他最後所在的區域。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>開始時把 <code>roster</code>（門禁或簽到的在場名單）鎖定到這次紀錄，之後名單變動不影響點名</li>
+          <li>以工號完全相符優先，否則比對姓名或工號片段；符合多人時列出候選按鈕，避免點錯人</li>
+          <li>未到人員依區域分組、人多的區域在前；外出或請假可標記「不在場」，誤按可復原</li>
+          <li>超過 <code>targetMinutes</code> 仍有人未到時轉為紅色並以 assertive 播報；結束後保留完成時間供演練檢討</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMusterRoll } from '@/components/library'</code>
+        </p>
+        <MusterRollDemo />
+        <ChptCodeBlock class="mt-6" :code="musterRollSample" />
+        <ApiTable of="ChptMusterRoll" title="Props" :rows="musterRollProps" />
+        <ApiTable of="ChptMusterRoll" title="Events / 方法（ref）" :rows="musterRollEvents" />
+        <ApiTable of="-" title="MusterDrill / 工具函式" :rows="musterRollHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1967,6 +1990,7 @@ import GroundResistanceDemo from './_GroundResistanceDemo.vue'
 import LeakTestDemo from './_LeakTestDemo.vue'
 import AirLeakCostDemo from './_AirLeakCostDemo.vue'
 import HearingShiftDemo from './_HearingShiftDemo.vue'
+import MusterRollDemo from './_MusterRollDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4212,6 +4236,42 @@ const hearingShiftHelpers = [
   { name: 'HEARING_FREQS / STS_FREQS / EARS', type: 'const', def: '—', desc: '500 ~ 8000 Hz；判斷用 2000、3000、4000 Hz；右耳、左耳' },
   { name: 'hearingShift(baseline, current, { sts, recordable })', type: 'function', def: '—', desc: '兩耳的基準平均、本次平均、升高值與是否偏移／需記錄' },
   { name: 'stsAverage / hearingBaseline / checkAudiogram / nextHearingId', type: 'function', def: '—', desc: '2k／3k／4k 平均；某人目前的基準；輸入檢查；下一個檢查編號' },
+]
+// ---- ChptMusterRoll ----
+const musterRollSample = `<ChptMusterRoll
+  v-model="drills"
+  :roster="accessControl.onSite"
+  :points="['東側停車場', '南門廣場']"
+  :target-minutes="5"
+  @end="(d, s) => s.missing && rescue.dispatch(d)"
+/>`
+const musterRollProps = [
+  { name: 'v-model', type: 'MusterDrill[]', def: '[]', desc: '疏散紀錄；最後一筆沒有 endedAt 的即進行中' },
+  { name: 'roster', type: 'MusterPerson[]', def: '[]', desc: '目前在場名單 { id, name, area? }，開始時複製到紀錄' },
+  { name: 'points', type: 'string[]', def: '[]', desc: '集合點選項；有值時顯示選單並寫入確認紀錄' },
+  { name: 'targetMinutes', type: 'number', def: '5', desc: '目標完成分鐘數，超過仍有人未到時轉為紅色' },
+  { name: 'operator', type: 'string', def: "''", desc: '點名人員，寫入每筆確認的 by' },
+  { name: 'tick', type: 'number', def: '1000', desc: '計時更新間隔 ms' },
+  { name: 'historyCount', type: 'number', def: '5', desc: '疏散紀錄顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const musterRollEvents = [
+  { name: 'start', type: '(drill: MusterDrill)', def: '—', desc: '開始疏散點名' },
+  { name: 'mark', type: '(person, mark, drill)', def: '—', desc: '確認一人到達（safe）或不在場（away）' },
+  { name: 'undo', type: '(person, drill)', def: '—', desc: '復原一筆確認' },
+  { name: 'end', type: '(drill, summary: MusterSummary)', def: '—', desc: '結束點名；summary.missing 為仍未確認的人數' },
+  { name: 'reject', type: "('noRoster' | 'notStarted' | 'notFound' | 'ambiguous' | 'already')", def: '—', desc: '沒有名單、未開始、找不到、符合多人或重複確認' },
+  { name: 'start(reason?)', type: 'function', def: '—', desc: '開始並回傳紀錄；已在進行中時回傳該筆' },
+  { name: 'mark()', type: '(query, status?) => MusterMark | null', def: '—', desc: "以工號或姓名確認，status 預設 'safe'" },
+  { name: 'undo(id) / end()', type: 'function', def: '—', desc: '復原確認；結束點名並回傳統計' },
+  { name: 'summary', type: 'MusterSummary', def: '—', desc: '進行中的統計（ref 上的唯讀值）' },
+]
+const musterRollHelpers = [
+  { name: 'MusterDrill', type: '{ id, startedAt, endedAt?, roster, marks, drill?, reason? }', def: '—', desc: 'marks 以人員 id 對應 { status, at, point?, by? }' },
+  { name: 'musterSummary(drill)', type: 'function', def: '—', desc: '{ total, safe, away, missing, ratio, done, clearMs }' },
+  { name: 'findMusterPerson / missingByArea', type: 'function', def: '—', desc: '依工號或姓名找人；未到人員依區域分組' },
+  { name: 'musterStatus / musterElapsed / nextMusterId', type: 'function', def: '—', desc: '某人狀態；經過時間 mm:ss；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
