@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptRadiationDose 輻射劑量累積 / radiationDose**：登錄人員劑量計月讀值，累計年度、五年與皮膚劑量並對照限值與調查基準。
 - **ChptLoneWorker 單獨作業定時回報 / loneWorker**：單獨作業人員定時報平安，逾時寬限期後升級警報，並可一鍵求救。
 - **ChptFirstAidKit 急救箱藥品效期 / firstAidKit**：標示急救箱品項缺少、即將到期與過期，產生補充清單，補充或換新後留下檢查紀錄。
 - **ChptLadderSetup 梯子架設角度 / ladderSetup**：由梯長與底距算出架設角度與梯頂高出量，搭配五項現場確認判定合格並留下點檢紀錄。

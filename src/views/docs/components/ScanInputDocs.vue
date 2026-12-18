@@ -1664,6 +1664,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-radiation-dose" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptRadiationDose 輻射劑量累積</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>非破壞檢測、X 光設備或放射性物質作業人員的劑量管理：每月登錄劑量計讀值，追蹤年度與五年累計。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>登錄深部劑量 Hp(10) 與淺部劑量 Hp(0.07)，累計當年、連續五年（含當年）與皮膚劑量</li>
+          <li>預設限值：年 50 mSv、五年 100 mSv、皮膚 500 mSv；年累計達 20 mSv 或五年達 80% 時警示，單月達 2 mSv 需調查，皆可用 <code>limits</code> 調整</li>
+          <li>每月劑量長條圖標出超過調查基準的月份，並顯示今年剩餘可接受劑量</li>
+          <li>右側全員排行依狀態與劑量排序，點選即可切換人員</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptRadiationDose } from '@/components/library'</code>
+        </p>
+        <RadiationDoseDemo />
+        <ChptCodeBlock class="mt-6" :code="radiationDoseSample" />
+        <ApiTable of="ChptRadiationDose" title="Props" :rows="radiationDoseProps" />
+        <ApiTable of="ChptRadiationDose" title="Events / 方法（ref）" :rows="radiationDoseEvents" />
+        <ApiTable of="-" title="DoseReading / 工具函式" :rows="radiationDoseHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2063,6 +2086,7 @@ import MusterRollDemo from './_MusterRollDemo.vue'
 import LadderSetupDemo from './_LadderSetupDemo.vue'
 import FirstAidKitDemo from './_FirstAidKitDemo.vue'
 import LoneWorkerDemo from './_LoneWorkerDemo.vue'
+import RadiationDoseDemo from './_RadiationDoseDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4440,6 +4464,35 @@ const loneWorkerHelpers = [
   { name: 'loneState()', type: '(s, now?, graceMin?) => LoneState', def: '—', desc: "'ok' | 'due' | 'overdue' | 'panic' | 'ended'" },
   { name: 'loneNextDue / loneRemaining / loneLastCheck', type: 'function', def: '—', desc: '下次應回報時間；剩餘毫秒（逾時為負）；最後一次回報時間' },
   { name: 'loneClock / nextLoneId', type: 'function', def: '—', desc: '倒數顯示 m:ss（逾時加 +）；下一個紀錄編號' },
+]
+// ---- ChptRadiationDose ----
+const radiationDoseSample = `<ChptRadiationDose
+  v-model="readings"
+  :people="radiationWorkers"
+  :limits="{ annualWarn: 20, investigate: 2 }"
+  @alert="(r, status) => hp.notify(r.person, status)"
+/>`
+const radiationDoseProps = [
+  { name: 'v-model', type: 'DoseReading[]', def: '[]', desc: '劑量讀值' },
+  { name: 'people', type: 'string[]', def: '[]', desc: '輻射工作人員名單；有值時以下拉選擇，否則自由輸入' },
+  { name: 'limits', type: 'Partial<DoseLimits>', def: '{}', desc: '{ annual, fiveYear, skin, annualWarn, investigate }；未給的用 DOSE_LIMITS' },
+  { name: 'year', type: 'number', def: '今年', desc: '統計年度' },
+  { name: 'operator', type: 'string', def: "''", desc: '登錄人員，寫入 by' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const radiationDoseEvents = [
+  { name: 'record', type: '(reading, status: DoseStatus)', def: '—', desc: '登錄一筆讀值，附登錄後該人狀態' },
+  { name: 'alert', type: '(reading, status: DoseStatus)', def: '—', desc: '登錄後狀態為需調查、接近限值或超過限值' },
+  { name: 'reject', type: "('noPerson' | 'badPeriod' | 'badValue' | 'duplicate')", def: '—', desc: '缺人員、月份格式錯、劑量不合理或同月重複' },
+  { name: 'record(input?)', type: 'function', def: '—', desc: '以 { person, period, hp10, hp007? } 或表單欄位登錄並回傳' },
+  { name: 'totals / status', type: 'DoseTotals | null / DoseStatus', def: '—', desc: '目前選取人員的累計與狀態（ref 上的唯讀值）' },
+]
+const radiationDoseHelpers = [
+  { name: 'DoseReading', type: "{ id, person, period: 'YYYY-MM', hp10, hp007?, at, by? }", def: '—', desc: '劑量單位 mSv' },
+  { name: 'DOSE_LIMITS', type: 'DoseLimits', def: '{ annual: 50, fiveYear: 100, skin: 500, annualWarn: 20, investigate: 2 }', desc: '預設限值' },
+  { name: 'doseTotals()', type: '(readings, person, year, limits?) => DoseTotals', def: '—', desc: '{ ytd, fiveYear, skin, months, flagged }' },
+  { name: 'doseStatus / doseHeadroom / checkDoseReading / parsePeriod / nextDoseId', type: 'function', def: '—', desc: '狀態；今年剩餘可接受劑量；輸入檢查；解析月份；下一個編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
