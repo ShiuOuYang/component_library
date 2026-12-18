@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptWindStop,
   ChptStackStrength,
   ChptHoodVelocity,
   ChptEyewashCheck,
@@ -378,6 +379,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkWindReading, nextWindId, windAverage, windStatus, WIND_LIMITS } from './shared/windStop'
+export type { WindLimits, WindReading, WindRejectKind, WindState, WindStatus, WindTrigger } from './shared/windStop'
 export { checkStackInput, mckeeBct, nextStackId, stackFactors, stackStrength } from './shared/stackStrength'
 export type { StackFactors, StackInput, StackPattern, StackRecord, StackRejectKind, StackResult } from './shared/stackStrength'
 export { checkHoodRecord, HOOD_REQUIRED, hoodLowPoints, hoodPass, hoodStats, nextHoodId } from './shared/hoodVelocity'
