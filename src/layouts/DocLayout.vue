@@ -458,6 +458,7 @@ const navSections = [
           { label: '無塵室著裝', code: 'ChptGowningCheck', id: 'chpt-gowning-check' },
           { label: '輪休頂班', code: 'ChptBreakRelief', id: 'chpt-break-relief' },
           { label: '安全行為觀察', code: 'ChptSafetyObservation', id: 'chpt-safety-observation' },
+          { label: '手臂振動暴露', code: 'ChptVibrationExposure', id: 'chpt-vibration-exposure' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
