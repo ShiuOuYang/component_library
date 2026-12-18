@@ -460,6 +460,7 @@ const navSections = [
           { label: '安全行為觀察', code: 'ChptSafetyObservation', id: 'chpt-safety-observation' },
           { label: '手臂振動暴露', code: 'ChptVibrationExposure', id: 'chpt-vibration-exposure' },
           { label: '吊掛計算', code: 'ChptRiggingCheck', id: 'chpt-rigging-check' },
+          { label: '動火後火警監視', code: 'ChptFireWatch', id: 'chpt-fire-watch' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
