@@ -1160,6 +1160,28 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-vibration-exposure" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptVibrationExposure 手臂振動暴露</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>使用砂輪機、電鑽、破碎機等手持振動工具的人員，記錄每天的扳機時間並換算 A(8)。噪音暴露用 ChptNoiseDose。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>A(8) = √(Σ a² × T ÷ 8 小時)；暴露點數 = 2 × a² × 小時，行動值（預設 2.5 m/s²）為 100 點、限值（預設 5 m/s²）為 400 點</li>
+          <li>每項工具依目前的累計暴露，顯示到行動值與限值還能用多久；已達限值的工具標示不可再使用</li>
+          <li>記錄時 A(8) 超過限值會發出 <code>over</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptVibrationExposure } from '@/components/library'</code>
+        </p>
+        <VibrationExposureDemo />
+        <ChptCodeBlock class="mt-6" :code="vibrationExposureSample" />
+        <ApiTable of="ChptVibrationExposure" title="Props" :rows="vibrationExposureProps" />
+        <ApiTable of="ChptVibrationExposure" title="Events / 方法（ref）" :rows="vibrationExposureEvents" />
+        <ApiTable of="-" title="VibRecord / 工具函式" :rows="vibrationExposureHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1537,6 +1559,7 @@ import GasBumpTestDemo from './_GasBumpTestDemo.vue'
 import GowningCheckDemo from './_GowningCheckDemo.vue'
 import BreakReliefDemo from './_BreakReliefDemo.vue'
 import SafetyObservationDemo from './_SafetyObservationDemo.vue'
+import VibrationExposureDemo from './_VibrationExposureDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3213,6 +3236,40 @@ const safetyObservationHelpers = [
   { name: 'soTotals / checkSoCard', type: 'function', def: '—', desc: '合計與安全比例；送出前檢查' },
   { name: 'soSummary', type: '(records, categories, since?) => SoSummary', def: '—', desc: '{ cards, safe, atRisk, pct, byCategory, worst, feedbackPct }' },
   { name: 'DEFAULT_SO_CATEGORIES / nextSoId', type: '—', def: '—', desc: '預設類別 id；下一個卡號 SO-年月日-流水號' },
+]
+// ---- ChptVibrationExposure ----
+const vibrationExposureSample = `<ChptVibrationExposure
+  v-model="havRecords"
+  v-model:worker="worker"
+  :tools="[
+    { id: 'grinder', name: '手提砂輪機', magnitude: 4 },
+    { id: 'breaker', name: '電動破碎機', magnitude: 12 },
+  ]"
+  @over="(r) => notify.ehs(r)"
+/>`
+const vibrationExposureProps = [
+  { name: 'v-model', type: 'VibRecord[]', def: '—', desc: '暴露紀錄（必填）' },
+  { name: 'tools', type: 'VibTool[]', def: '—', desc: '振動工具（必填）：{ id, name, magnitude }，magnitude 為三軸合成振動值 m/s²' },
+  { name: 'v-model:worker', type: 'string', def: '—', desc: '人員' },
+  { name: 'eav', type: 'number', def: '2.5', desc: '行動值 A(8)（m/s²）' },
+  { name: 'elv', type: 'number', def: '5', desc: '限值 A(8)（m/s²）' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆紀錄' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const vibrationExposureEvents = [
+  { name: 'record', type: '(record: VibRecord)', def: '—', desc: '記錄一筆' },
+  { name: 'over', type: '(record: VibRecord)', def: '—', desc: 'A(8) 超過限值' },
+  { name: 'reject', type: "('noWorker' | 'noUse')", def: '—', desc: '沒填人員或沒有任何扳機時間' },
+  { name: 'setMinutes() / record() / clear()', type: 'function', def: '—', desc: 'setMinutes(toolId, minutes) 設定扳機時間；record() 成功回傳紀錄，否則 null' },
+  { name: 'result', type: 'VibResult', def: '—', desc: '{ a8, points, totalMinutes, level }（ref 上的唯讀值）' },
+]
+const vibrationExposureHelpers = [
+  { name: 'VibRecord', type: '{ id, at, worker, uses, a8, points, level, by? }', def: '—', desc: "一筆紀錄；level 為 'ok' | 'action' | 'over'" },
+  { name: 'vibExposure / vibPoints', type: 'function', def: '—', desc: 'vibExposure(uses, eav?, elv?) 合計 A(8) 與點數；單一工具的點數' },
+  { name: 'vibMinutesLeft', type: '(magnitude, currentA8, limit) => number', def: '—', desc: '再用這項工具幾分鐘會到 limit' },
+  { name: 'checkVibRecord / nextVibId', type: 'function', def: '—', desc: '記錄前檢查；下一個紀錄編號 HAV-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

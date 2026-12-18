@@ -3053,6 +3053,38 @@ export interface ChptLocale {
     noNote: string
     submitted: (area: string, pct: string) => string
   }
+  /** ChptVibrationExposure 手臂振動暴露 */
+  vibrationExposure: {
+    title: string
+    rule: (eav: number, elv: number) => string
+    points: string
+    total: (duration: string) => string
+    worker: string
+    workerHint: string
+    tool: string
+    magnitude: string
+    minutes: string
+    minuteUnit: string
+    minutesOf: (tool: string) => string
+    left: string
+    leftBoth: (toAction: string, toLimit: string) => string
+    leftElv: (toLimit: string) => string
+    leftNone: string
+    start: string
+    ok: string
+    action: string
+    over: string
+    hoursMinutes: (h: number, m: number) => string
+    minutesText: (m: number) => string
+    record: string
+    clear: string
+    history: string
+    toolCount: (n: number) => string
+    noWorker: string
+    noUse: string
+    recorded: (worker: string, a8: string) => string
+    recordedOver: (worker: string, a8: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7589,6 +7621,38 @@ export const zhTW: ChptLocale = {
     noObservation: '請至少記錄一次觀察',
     noNote: '有不安全行為，請寫下說明',
     submitted: (area, pct) => `已送出 ${area} 的觀察卡，安全行為 ${pct}`,
+  },
+  /** ChptVibrationExposure 手臂振動暴露 */
+  vibrationExposure: {
+    title: '手臂振動暴露',
+    rule: (eav, elv) => `A(8) 行動值 ${eav}、限值 ${elv} m/s²`,
+    points: '點數',
+    total: (duration) => `扳機時間 ${duration}`,
+    worker: '人員',
+    workerHint: '姓名或工號',
+    tool: '工具',
+    magnitude: '振動值',
+    minutes: '扳機時間',
+    minuteUnit: '分',
+    minutesOf: (tool) => `${tool} 扳機時間（分）`,
+    left: '還能使用',
+    leftBoth: (toAction, toLimit) => `到行動值 ${toAction}，到限值 ${toLimit}`,
+    leftElv: (toLimit) => `已達行動值，到限值 ${toLimit}`,
+    leftNone: '已達限值，不可再使用',
+    start: '填入每項工具今天的扳機時間（實際握持且在振動的時間）',
+    ok: '低於行動值',
+    action: '已達行動值：應採取降低振動措施並安排健康監測',
+    over: '超過限值：今天必須停止使用振動工具',
+    hoursMinutes: (h, m) => (m ? `${h} 小時 ${m} 分` : `${h} 小時`),
+    minutesText: (m) => `${m} 分`,
+    record: '記錄',
+    clear: '清空',
+    history: '最近紀錄',
+    toolCount: (n) => `${n} 項工具`,
+    noWorker: '請輸入人員',
+    noUse: '請至少填一項工具的扳機時間',
+    recorded: (worker, a8) => `已記錄 ${worker}：A(8) ${a8} m/s²`,
+    recordedOver: (worker, a8) => `${worker} 的 A(8) ${a8} m/s² 超過限值`,
   },
   badgeLogin: {
     region: '作業員登入',

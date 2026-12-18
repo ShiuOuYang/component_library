@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptVibrationExposure 手臂振動暴露 / vibExposure**：依工具振動值與扳機時間換算 A(8) 與暴露點數，顯示每項工具到行動值與限值還能用多久，超過限值時發出 over。
 - **ChptSafetyObservation 安全行為觀察 / soSummary**：行為觀察卡，依類別記錄安全與不安全行為次數，有不安全行為必須寫說明，彙總各類別安全比例、回饋率與最需要加強的類別。
 - **ChptBreakRelief 輪休頂班 / checkBrOut**：各站作業員輪流休息，只列出會做那一站且有空的頂班員，休息逾時提醒，同一班每人休一次，刷證可直接切換休息與回崗。
 - **ChptGowningCheck 無塵室著裝 / checkGownStep**：刷證後依序完成著裝步驟，跳步驟會被擋下，洗手、風淋等計時步驟未滿時間不能完成，完成後記錄全程時間。
