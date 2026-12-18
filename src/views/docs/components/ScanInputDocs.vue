@@ -1595,6 +1595,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-ladder-setup" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLadderSetup 梯子架設角度</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>登高作業前確認直梯或延伸梯的架設角度、梯頂高出量與現場條件，留下點檢紀錄。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>由梯長與底距算出角度（4:1 原則約 75.5°），預設 70°–80° 合格，並提示該梯長的建議底距範圍</li>
+          <li>填上方平台高度時檢查梯頂需高出至少 1 m；角度與高出量可用 <code>limits</code> 調整</li>
+          <li>五項現場確認（防滑、綁固、梯身、地面、周邊）全部打勾才算合格；示意圖依實際比例畫出</li>
+          <li>不合格仍可記錄（留下原因 <code>issues</code>）並發出 <code>unsafe</code>，方便追蹤改善</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLadderSetup } from '@/components/library'</code>
+        </p>
+        <LadderSetupDemo />
+        <ChptCodeBlock class="mt-6" :code="ladderSetupSample" />
+        <ApiTable of="ChptLadderSetup" title="Props" :rows="ladderSetupProps" />
+        <ApiTable of="ChptLadderSetup" title="Events / 方法（ref）" :rows="ladderSetupEvents" />
+        <ApiTable of="-" title="MusterDrill / 工具函式" :rows="ladderSetupHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1991,6 +2014,7 @@ import LeakTestDemo from './_LeakTestDemo.vue'
 import AirLeakCostDemo from './_AirLeakCostDemo.vue'
 import HearingShiftDemo from './_HearingShiftDemo.vue'
 import MusterRollDemo from './_MusterRollDemo.vue'
+import LadderSetupDemo from './_LadderSetupDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4272,6 +4296,35 @@ const musterRollHelpers = [
   { name: 'musterSummary(drill)', type: 'function', def: '—', desc: '{ total, safe, away, missing, ratio, done, clearMs }' },
   { name: 'findMusterPerson / missingByArea', type: 'function', def: '—', desc: '依工號或姓名找人；未到人員依區域分組' },
   { name: 'musterStatus / musterElapsed / nextMusterId', type: 'function', def: '—', desc: '某人狀態；經過時間 mm:ss；下一個紀錄編號' },
+]
+// ---- ChptLadderSetup ----
+const ladderSetupSample = `<ChptLadderSetup
+  v-model="checks"
+  :limits="{ minAngle: 70, maxAngle: 80, extension: 1 }"
+  operator="工務"
+  @unsafe="(c) => notify.supervisor(c.location, c.issues)"
+/>`
+const ladderSetupProps = [
+  { name: 'v-model', type: 'LadderCheck[]', def: '[]', desc: '點檢紀錄' },
+  { name: 'limits', type: 'Partial<LadderLimits>', def: '{}', desc: '{ minAngle, maxAngle, extension }；未給的用 LADDER_LIMITS（70°、80°、1 m）' },
+  { name: 'operator', type: 'string', def: "''", desc: '點檢人員，寫入 by' },
+  { name: 'recentCount', type: 'number', def: '6', desc: '最近點檢顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const ladderSetupEvents = [
+  { name: 'record', type: '(check: LadderCheck)', def: '—', desc: '記錄一次點檢（合格或不合格）' },
+  { name: 'unsafe', type: '(check: LadderCheck)', def: '—', desc: '本次不合格（緊接在 record 之後）' },
+  { name: 'reject', type: "('noLocation' | 'noGeometry')", def: '—', desc: '未填位置，或梯長、底距不合理' },
+  { name: 'record()', type: 'function', def: '—', desc: '以目前欄位記錄並回傳，失敗回傳 null' },
+  { name: 'setMeasure()', type: '({ length?, base?, landing? }) => void', def: '—', desc: '直接填入量測值（例如雷射測距）' },
+  { name: 'issues', type: 'LadderIssue[]', def: '—', desc: '目前輸入的不合格原因（ref 上的唯讀值）' },
+]
+const ladderSetupHelpers = [
+  { name: 'LadderCheck', type: '{ id, location, at, length, base, landing?, angle, extension?, items, pass, issues, by? }', def: '—', desc: '長度單位 m、角度單位度' },
+  { name: 'LADDER_ITEMS / LADDER_LIMITS / LADDER_IDEAL_ANGLE', type: 'const', def: '—', desc: '五項現場確認；預設標準；4:1 理想角度' },
+  { name: 'ladderGeometry()', type: '(length, base, landing?) => LadderGeometry | null', def: '—', desc: '{ angle, height, extension }；底距不小於梯長時為 null' },
+  { name: 'ladderBaseRange / ladderIssues / nextLadderId', type: 'function', def: '—', desc: '建議底距範圍；不合格原因；下一個點檢編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
