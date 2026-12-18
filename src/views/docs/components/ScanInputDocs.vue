@@ -1046,6 +1046,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-confined-space" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptConfinedSpace 局限空間進出管制</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>儲槽、人孔、管道等局限空間作業時，在入口刷證管控進出。開立作業許可用 ChptWorkPermit，訪客進出廠用 ChptVisitorLog。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>進出模式下刷證：不在裡面就進入、在裡面就離開；監視人模式下刷證指派或交接監視人</li>
+          <li>進入前依序檢查：有作業資格、外面有監視人（監視人本人不能進入）、氣體測定合格且未超過 <code>gasMinutes</code>、人數未達 <code>maxEntrants</code></li>
+          <li>測定到期前 <code>warnMinutes</code> 分鐘提醒重測；測定不合格而裡面有人時顯示撤離警示並發出 <code>evacuate</code></li>
+          <li>裡面還有人時監視人不能離開；在內人員列出進入時間與停留分鐘數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptConfinedSpace } from '@/components/library'</code>
+        </p>
+        <ConfinedSpaceDemo />
+        <ChptCodeBlock class="mt-6" :code="confinedSpaceSample" />
+        <ApiTable of="ChptConfinedSpace" title="Props" :rows="confinedSpaceProps" />
+        <ApiTable of="ChptConfinedSpace" title="Events / 方法（ref）" :rows="confinedSpaceEvents" />
+        <ApiTable of="-" title="CsSpace / 工具函式" :rows="confinedSpaceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1418,6 +1441,7 @@ import NoiseDoseDemo from './_NoiseDoseDemo.vue'
 import ChemStorageDemo from './_ChemStorageDemo.vue'
 import PpeIssueDemo from './_PpeIssueDemo.vue'
 import LiftingIndexDemo from './_LiftingIndexDemo.vue'
+import ConfinedSpaceDemo from './_ConfinedSpaceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2905,6 +2929,49 @@ const liftingIndexHelpers = [
   { name: 'liftingIndex / liftRisk / checkLiftTask', type: 'function', def: '—', desc: '計算 RWL 與 LI；依 LI 分級；存檔前檢查' },
   { name: 'liftHm / liftVm / liftDm / liftAm / liftFm / liftCm', type: 'function', def: '—', desc: '各係數；超出適用範圍為 0' },
   { name: 'nextLiftId / LIFT_FACTORS / LIFT_LOAD_CONSTANT', type: 'function / const', def: '—', desc: '下一個評估編號；係數順序；負重常數 23 kg' },
+]
+// ---- ChptConfinedSpace ----
+const confinedSpaceSample = `<ChptConfinedSpace
+  v-model="spaceLog"
+  :space="{
+    id: 'T-101',
+    name: '原料儲槽 T-101',
+    maxEntrants: 2,
+    gasMinutes: 60,
+    gases: [
+      { id: 'O2', label: 'O₂', unit: '%', min: 19.5, max: 23.5 },
+      { id: 'LEL', label: 'LEL', unit: '%LEL', max: 10 },
+    ],
+  }"
+  :people="crew"
+  @evacuate="(ids) => alarm.trigger(ids)"
+/>`
+const confinedSpaceProps = [
+  { name: 'v-model', type: 'CsEntry[]', def: '—', desc: '進出、測定與監視人紀錄（必填）' },
+  { name: 'space', type: 'CsSpace', def: '—', desc: '局限空間（必填）：{ id, name, maxEntrants, gasMinutes, gases }，gases 與 ChptWorkPermit 的 GasLimit 相同' },
+  { name: 'people', type: 'CsPerson[]', def: '—', desc: '人員（必填）：{ id, name, canEnter?, canAttend? }；canEnter 預設 true' },
+  { name: 'warnMinutes', type: 'number', def: '10', desc: '測定到期前幾分鐘提醒' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人，記在每筆紀錄上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題；預設用 space.name' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const confinedSpaceEvents = [
+  { name: 'enter / exit', type: '(entry: CsEntry)', def: '—', desc: '進入、離開' },
+  { name: 'gas', type: '(entry: CsEntry)', def: '—', desc: '氣體測定（entry.values）' },
+  { name: 'attendant', type: '(entry: CsEntry)', def: '—', desc: '監視人交接；person 為空字串表示離開' },
+  { name: 'evacuate', type: '(persons: string[])', def: '—', desc: '測定不合格且裡面有人' },
+  { name: 'reject', type: '(kind: CsRejectKind, code)', def: '—', desc: "被擋下：'unknownPerson' | 'notQualified' | 'alreadyInside' | 'notInside' | 'noAttendant' | 'isAttendant' | 'notAttendant' | 'full' | 'noGas' | 'gasStale' | 'gasBad' | 'gasIncomplete' | 'peopleInside'" },
+  { name: 'scan() / enter() / exit() / setAttendant() / recordGas()', type: 'function', def: '—', desc: 'setAttendant(null) 為監視人離開；recordGas(values?) 不帶參數時用表單數值' },
+  { name: 'inside', type: '{ person, since }[]', def: '—', desc: '目前在內人員（ref 上的唯讀值）' },
+]
+const confinedSpaceHelpers = [
+  { name: 'CsEntry', type: "{ id, at, kind: 'in' | 'out' | 'gas' | 'attendant', person?, values?, by? }", def: '—', desc: '一筆紀錄' },
+  { name: 'checkCsEntry / checkCsAttendant', type: 'function', def: '—', desc: '進入前檢查；監視人交接檢查' },
+  { name: 'csInside / csAttendant / csLastGas / csGasState / csGasFailures', type: 'function', def: '—', desc: "在內人員；目前監視人；最近一次測定；'none' | 'ok' | 'stale' | 'bad'；不合格的氣體" },
+  { name: 'findCsPerson / nextCsEntryId', type: 'function', def: '—', desc: '依工號找人；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

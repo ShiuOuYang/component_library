@@ -2892,6 +2892,53 @@ export interface ChptLocale {
     noFreq: string
     recorded: (name: string, li: string, risk: string) => string
   }
+  /** ChptConfinedSpace 局限空間進出管制 */
+  confinedSpace: {
+    count: (n: number, max: number) => string
+    evacuate: (names: string) => string
+    sep: string
+    attendant: string
+    noAttendantShort: string
+    leave: string
+    gas: string
+    gasNone: string
+    gasBad: (time: string, gases: string) => string
+    gasStale: (time: string) => string
+    gasSoon: (time: string, left: number) => string
+    gasOk: (time: string, due: string) => string
+    scanEntry: string
+    scanAttendant: string
+    mode: string
+    modeEntry: string
+    modeAttendant: string
+    manual: string
+    go: string
+    gasTest: string
+    recordGas: string
+    inside: string
+    since: (time: string, min: number) => string
+    exit: string
+    empty: string
+    unknownPerson: (name: string) => string
+    notQualified: (name: string) => string
+    alreadyInside: (name: string) => string
+    notInside: (name: string) => string
+    isAttendant: (name: string) => string
+    notAttendant: (name: string) => string
+    noAttendant: string
+    full: (max: number) => string
+    noGas: string
+    gasStaleReject: (min: number) => string
+    gasBadReject: string
+    gasIncomplete: string
+    peopleInside: string
+    entered: (name: string, n: number, max: number) => string
+    exited: (name: string, min: number) => string
+    attendantSet: (name: string) => string
+    attendantLeft: string
+    gasFailed: (gases: string) => string
+    gasPassed: (min: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7267,6 +7314,53 @@ export const zhTW: ChptLocale = {
     noLoad: '請輸入負重',
     noFreq: '請輸入每分鐘抬舉次數',
     recorded: (name, li, risk) => `已存 ${name}：LI ${li}，${risk}`,
+  },
+  /** ChptConfinedSpace 局限空間進出管制 */
+  confinedSpace: {
+    count: (n, max) => `在內 ${n} / ${max} 人`,
+    evacuate: (names) => `氣體不合格，立即撤離：${names}`,
+    sep: '、',
+    attendant: '監視人',
+    noAttendantShort: '尚未指派',
+    leave: '離開',
+    gas: '氣體測定',
+    gasNone: '尚未測定',
+    gasBad: (time, gases) => `${time} 測定不合格：${gases}`,
+    gasStale: (time) => `${time} 測定已逾時，請重測`,
+    gasSoon: (time, left) => `${time} 合格，${left} 分後要重測`,
+    gasOk: (time, due) => `${time} 合格，有效到 ${due}`,
+    scanEntry: '請刷證進出',
+    scanAttendant: '請刷監視人的證',
+    mode: '刷證用途',
+    modeEntry: '進出',
+    modeAttendant: '監視人',
+    manual: '輸入工號',
+    go: '確定',
+    gasTest: '記錄測定值',
+    recordGas: '記錄測定',
+    inside: '在內人員',
+    since: (time, min) => `${time} 進入，已 ${min} 分`,
+    exit: '離開',
+    empty: '目前沒有人在內',
+    unknownPerson: (code) => `查無工號 ${code}`,
+    notQualified: (name) => `${name} 沒有局限空間作業資格`,
+    alreadyInside: (name) => `${name} 已經在裡面`,
+    notInside: (name) => `${name} 不在裡面`,
+    isAttendant: (name) => `${name} 是監視人，不能進入`,
+    notAttendant: (name) => `${name} 不能擔任監視人`,
+    noAttendant: '外面沒有監視人，不能進入',
+    full: (max) => `已達人數上限 ${max} 人`,
+    noGas: '還沒有氣體測定，不能進入',
+    gasStaleReject: (min) => `氣體測定超過 ${min} 分鐘，請重測後再進入`,
+    gasBadReject: '氣體測定不合格，不能進入',
+    gasIncomplete: '請填完所有氣體的測定值',
+    peopleInside: '裡面還有人，監視人不能離開',
+    entered: (name, n, max) => `${name} 已進入（${n} / ${max}）`,
+    exited: (name, min) => `${name} 已離開，停留 ${min} 分`,
+    attendantSet: (name) => `監視人：${name}`,
+    attendantLeft: '監視人已離開',
+    gasFailed: (gases) => `測定不合格：${gases}`,
+    gasPassed: (min) => `測定合格，${min} 分鐘內有效`,
   },
   badgeLogin: {
     region: '作業員登入',

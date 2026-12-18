@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptConfinedSpace 局限空間進出管制 / checkCsEntry**：刷證進出局限空間，進入前檢查作業資格、監視人、氣體測定時效與人數上限；測定不合格且有人在內時發出撤離警示。
 - **ChptLiftingIndex NIOSH 抬舉指數 / liftingIndex**：依 NIOSH 修訂抬舉公式即時算出建議重量上限與抬舉指數，列出各係數並指出最該改善的項目，可存成評估紀錄。
 - **ChptPpeIssue 防護具發放 / ppeStatus**：刷員工證列出崗位應配的防護具與到期狀態，選尺寸發放；到期更換不能提早，損壞或遺失可隨時補發。
 - **ChptChemStorage 化學品相容存放 / checkChemPlacement**：掃化學品條碼放入或取出儲櫃，依危害類別檢查不可同櫃的組合、櫃子允許類別與容量，並列出可以放的櫃子。
