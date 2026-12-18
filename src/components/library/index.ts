@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLadderSetup,
   ChptMusterRoll,
   ChptHearingShift,
   ChptAirLeakCost,
@@ -384,6 +385,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { LADDER_IDEAL_ANGLE, LADDER_ITEMS, LADDER_LIMITS, ladderBaseRange, ladderGeometry, ladderIssues, nextLadderId } from './shared/ladderSetup'
+export type { LadderCheck, LadderGeometry, LadderIssue, LadderItem, LadderLimits, LadderRejectKind } from './shared/ladderSetup'
 export { findMusterPerson, missingByArea, musterElapsed, musterStatus, musterSummary, nextMusterId } from './shared/musterRoll'
 export type { MusterDrill, MusterMark, MusterPerson, MusterRejectKind, MusterStatus, MusterSummary } from './shared/musterRoll'
 export { checkAudiogram, EARS, HEARING_FREQS, hearingBaseline, hearingShift, nextHearingId, stsAverage, STS_FREQS } from './shared/hearingShift'

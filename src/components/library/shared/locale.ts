@@ -3736,6 +3736,39 @@ export interface ChptLocale {
     notFound: string
     already: string
   }
+  /** ChptLadderSetup 梯子架設角度 */
+  ladderSetup: {
+    title: string
+    location: string
+    locationPh: string
+    length: string
+    base: string
+    landing: string
+    baseRange: (min: string, ideal: string, max: string) => string
+    checklist: string
+    items: { feet: string; secured: string; condition: string; ground: string; clear: string }
+    diagram: string
+    angle: string
+    height: string
+    extension: string
+    tooSteep: (max: number) => string
+    tooShallow: (min: number) => string
+    shortTop: (m: string) => string
+    unchecked: (item: string) => string
+    start: string
+    badGeometry: string
+    unsafeMsg: string
+    pending: (n: number) => string
+    okMsg: string
+    record: string
+    history: string
+    pass: string
+    fail: string
+    noLocation: string
+    noGeometry: string
+    recordedOk: (where: string) => string
+    recordedFail: (where: string, n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8955,6 +8988,39 @@ export const zhTW: ChptLocale = {
     notStarted: '尚未開始點名',
     notFound: '名單裡找不到這個人',
     already: '已經確認過了',
+  },
+  /** ChptLadderSetup 梯子架設角度 */
+  ladderSetup: {
+    title: '梯子架設角度',
+    location: '作業位置',
+    locationPh: '例：B 棟 2F 夾層',
+    length: '梯長',
+    base: '底距（梯腳到牆）',
+    landing: '上方平台高度（選填）',
+    baseRange: (min, ideal, max) => `底距應在 ${min}–${max} m，理想 ${ideal} m（4:1）`,
+    checklist: '現場確認',
+    items: { feet: '梯腳防滑墊完好', secured: '頂端已綁固或有人扶梯', condition: '梯身、橫檔無損傷變形', ground: '地面平整、不濕滑', clear: '周邊無門、車道或電線' },
+    diagram: '架設示意圖',
+    angle: '角度',
+    height: '梯頂高度',
+    extension: '高出平台',
+    tooSteep: (max) => `角度超過 ${max}°，太陡容易後翻，請把梯腳往外移`,
+    tooShallow: (min) => `角度小於 ${min}°，太平容易滑脫，請把梯腳往牆移`,
+    shortTop: (m) => `梯頂需高出平台至少 ${m} m`,
+    unchecked: (item) => `尚未確認：${item}`,
+    start: '輸入梯長與底距',
+    badGeometry: '底距需小於梯長',
+    unsafeMsg: '架設不合格，請調整後再使用',
+    pending: (n) => `角度合格，還有 ${n} 項現場確認`,
+    okMsg: '架設合格，可以使用',
+    record: '記錄點檢',
+    history: '最近點檢',
+    pass: '合格',
+    fail: '不合格',
+    noLocation: '請輸入作業位置',
+    noGeometry: '請輸入正確的梯長與底距',
+    recordedOk: (where) => `已記錄 ${where}：合格`,
+    recordedFail: (where, n) => `已記錄 ${where}：不合格（${n} 項）`,
   },
   badgeLogin: {
     region: '作業員登入',
