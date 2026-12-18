@@ -1480,6 +1480,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-ground-resistance" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptGroundResistance 接地電阻量測</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>定期量測設備接地、避雷針、變壓器中性點等接地電阻，並追蹤每個接地點的下次量測日。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>三點電位降法：電位極放在電流極距離的 52%、62%、72% 量測，52% 與 72% 讀值都在 62% 讀值的 ±5% 內才算有效（<code>tolerance</code> 可調）</li>
+          <li>讀值差異過大代表電極距離不足，不能記錄，提示拉遠輔助電極重測</li>
+          <li>有效時以 62% 讀值與接地種類上限比較：特種 10 Ω、第一種 25 Ω、第二種 50 Ω、第三種 100 Ω、避雷 10 Ω（接地點可用 <code>limit</code> 覆寫）</li>
+          <li>右側列出每個接地點最近結果與到期狀態（預設每年一次、到期前 30 天提示）；超過上限時發出 <code>fail</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptGroundResistance } from '@/components/library'</code>
+        </p>
+        <GroundResistanceDemo />
+        <ChptCodeBlock class="mt-6" :code="groundResistanceSample" />
+        <ApiTable of="ChptGroundResistance" title="Props" :rows="groundResistanceProps" />
+        <ApiTable of="ChptGroundResistance" title="Events / 方法（ref）" :rows="groundResistanceEvents" />
+        <ApiTable of="-" title="GroundTest / 工具函式" :rows="groundResistanceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1871,6 +1894,7 @@ import EyewashCheckDemo from './_EyewashCheckDemo.vue'
 import HoodVelocityDemo from './_HoodVelocityDemo.vue'
 import StackStrengthDemo from './_StackStrengthDemo.vue'
 import WindStopDemo from './_WindStopDemo.vue'
+import GroundResistanceDemo from './_GroundResistanceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3984,6 +4008,42 @@ const windStopHelpers = [
   { name: 'WIND_LIMITS', type: 'WindLimits', def: '{ caution: 7, stop: 10, gust: 15, window: 10, hold: 10, stale: 15 }', desc: '預設管制值' },
   { name: 'windStatus / windAverage', type: 'function', def: '—', desc: '某時間點的狀態；時間窗平均風速' },
   { name: 'checkWindReading / nextWindId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 WD-年月日-流水號' },
+]
+// ---- ChptGroundResistance ----
+const groundResistanceSample = `<ChptGroundResistance
+  v-model="tests"
+  :points="[
+    { id: 'P1', name: '配電盤 A', kind: 'type3' },
+    { id: 'P2', name: '屋頂避雷針', kind: 'lightning' },
+  ]"
+  :interval-days="365"
+  @fail="(t) => openWorkOrder(t.pointId)"
+/>`
+const groundResistanceProps = [
+  { name: 'points', type: 'GroundPoint[]', def: '—', desc: "接地點 { id, name, kind, limit? }；kind 為 'special' | 'type1' | 'type2' | 'type3' | 'lightning'" },
+  { name: 'v-model', type: 'GroundTest[]', def: '[]', desc: '量測紀錄' },
+  { name: 'tolerance', type: 'number', def: '5', desc: '52% / 72% 讀值容許偏離 62% 讀值的百分比' },
+  { name: 'intervalDays', type: 'number', def: '365', desc: '定期量測間隔（天）' },
+  { name: 'soonDays', type: 'number', def: '30', desc: '到期前幾天標示即將到期' },
+  { name: 'operator', type: 'string', def: "''", desc: '量測人員，寫入 by' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能選擇與記錄）' },
+]
+const groundResistanceEvents = [
+  { name: 'record', type: '(test: GroundTest)', def: '—', desc: '記錄一次有效量測（合格或不合格都會發出）' },
+  { name: 'fail', type: '(test: GroundTest)', def: '—', desc: '接地電阻超過上限' },
+  { name: 'reject', type: "('noPoint' | 'noReadings' | 'unstable')", def: '—', desc: '未選接地點、讀值不齊或三點讀值差異過大' },
+  { name: 'record()', type: 'function', def: '—', desc: '記錄並回傳紀錄或 null' },
+  { name: 'select(id) / setReadings(r)', type: 'function', def: '—', desc: '切換接地點；直接填入讀值（可串接量測儀器）' },
+  { name: 'evaluation', type: 'GroundEvaluation | null', def: '—', desc: '目前判定結果（ref 上的唯讀值）' },
+]
+const groundResistanceHelpers = [
+  { name: 'GroundTest', type: '{ id, pointId, at, readings, limit, resistance, spread, valid, pass, by? }', def: '—', desc: 'readings 為 { r52, r62, r72 }，單位 Ω' },
+  { name: 'GROUND_LIMITS', type: 'Record<GroundKind, number>', def: '{ special: 10, type1: 25, type2: 50, type3: 100, lightning: 10 }', desc: '各接地種類上限' },
+  { name: 'groundEvaluate / groundSpread / groundLimit', type: 'function', def: '—', desc: '判定結果；讀值差異百分比；接地點上限' },
+  { name: 'groundDue / latestGroundTests', type: 'function', def: '—', desc: '到期狀態 never / ok / soon / overdue；每個接地點最近一次紀錄' },
+  { name: 'checkGroundReadings / nextGroundTestId', type: 'function', def: '—', desc: '讀值檢查；下一個編號 GR-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
