@@ -44,9 +44,16 @@ function mountIt(props: Record<string, unknown> = {}, initial: ColdEntry[] = [])
     },
     { attachTo: document.body },
   )
-  const api = wrapper.findComponent(ChptColdStress).vm as unknown as Api
-  const root = () => wrapper!.find('[data-chpt-cold-stress]')
+  const w = wrapper
+  const api = w.findComponent(ChptColdStress).vm as unknown as Api
+  const root = () => w.find('[data-chpt-cold-stress]')
   return { entries, events, api, root }
+}
+
+// 組件每秒更新一次；直接把系統時間跳到目標前 1 秒再推進 1 秒，不必逐秒重算畫面
+async function jump(ms: number): Promise<void> {
+  vi.setSystemTime(Date.now() + ms - 1000)
+  await vi.advanceTimersByTimeAsync(1000)
 }
 
 describe('ChptColdStress', () => {
@@ -65,9 +72,9 @@ describe('ChptColdStress', () => {
     const { root, events } = mountIt()
     await root().find('[data-cw-person] input').setValue('E101')
     await root().find('[data-cw-form]').trigger('submit')
-    await vi.advanceTimersByTimeAsync(5 * M)
+    await jump(5 * M)
     expect(root().find('[data-cw-entry="E101"] [data-cw-time]').text()).toBe('剩 50:00')
-    await vi.advanceTimersByTimeAsync(50 * M + 1000)
+    await jump(50 * M + 1000)
     expect(root().find('[data-cw-entry="E101"]').attributes('data-over')).toBe('true')
     await vi.advanceTimersByTimeAsync(200)
     expect(assertive()).toContain('E101 超過最長作業時間，請立即出冷區暖身')
@@ -78,15 +85,15 @@ describe('ChptColdStress', () => {
   it('requires a full warm-up before re-entering', async () => {
     const { root, api, events, entries } = mountIt({ operator: 'L1' })
     api.enter('E202')
-    await vi.advanceTimersByTimeAsync(30 * M)
+    await jump(30 * M)
     await root().find('[data-cw-exit="E202"]').trigger('click')
     expect(entries.value[0]).toMatchObject({ person: 'E202', at: T0, out: T0 + 30 * M, by: 'L1' })
-    await vi.advanceTimersByTimeAsync(4 * M)
+    await jump(4 * M)
     expect(root().find('[data-cw-warm="E202"]').text()).toBe('local_cafeE202 剩 6:00')
     expect(api.enter('E202')).toBeNull()
     await vi.advanceTimersByTimeAsync(200)
     expect(assertive()).toContain('E202 還在暖身，6:00 後才能再進入')
-    await vi.advanceTimersByTimeAsync(6 * M)
+    await jump(6 * M)
     expect(api.enter('E202')).not.toBeNull()
     expect(events.map((e) => e[0])).toEqual(['enter', 'exit', 'reject', 'enter'])
     expect(root().find('[data-cw-record]').text()).toContain('停留 30 分')
@@ -104,7 +111,7 @@ describe('ChptColdStress', () => {
     expect(second.api.exit('Z')).toBeNull()
     expect(events).toEqual([['reject', 'cease', 'X']])
     expect(second.events).toEqual([['enter', 'Y', null], ['reject', 'inside', 'Y'], ['reject', 'notInside', 'Z']])
-    await vi.advanceTimersByTimeAsync(2 * M)
+    await jump(2 * M)
     expect(second.root().find('[data-cw-entry="Y"] [data-cw-time]').text()).toBe('已 2:00')
   })
 
