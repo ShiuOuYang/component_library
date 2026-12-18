@@ -1251,6 +1251,28 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-illuminance-survey" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptIlluminanceSurvey 照度量測</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>定期量測作業區照度，確認照明足夠且分布均勻。溫溼度等環境監控用 ChptEnvMonitor。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>以 2×2、3×3 或 4×4 網格逐點輸入照度（lux），即時算出平均、最低、最高與均勻度（最低 ÷ 平均）</li>
+          <li>依作業類別（<code>standards</code>）比對平均照度與均勻度要求；預設五類的數值僅供參考，請依適用法規或公司標準設定</li>
+          <li>低於要求的點標紅；不符合要求時記錄會發出 <code>fail</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptIlluminanceSurvey } from '@/components/library'</code>
+        </p>
+        <IlluminanceSurveyDemo />
+        <ChptCodeBlock class="mt-6" :code="illuminanceSurveySample" />
+        <ApiTable of="ChptIlluminanceSurvey" title="Props" :rows="illuminanceSurveyProps" />
+        <ApiTable of="ChptIlluminanceSurvey" title="Events / 方法（ref）" :rows="illuminanceSurveyEvents" />
+        <ApiTable of="-" title="IlSurvey / 工具函式" :rows="illuminanceSurveyHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1632,6 +1654,7 @@ import VibrationExposureDemo from './_VibrationExposureDemo.vue'
 import RiggingCheckDemo from './_RiggingCheckDemo.vue'
 import FireWatchDemo from './_FireWatchDemo.vue'
 import ForkliftCapacityDemo from './_ForkliftCapacityDemo.vue'
+import IlluminanceSurveyDemo from './_IlluminanceSurveyDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3438,6 +3461,38 @@ const forkliftCapacityHelpers = [
   { name: 'FlTruck', type: '{ id, name, ratedLoad, ratedCenter?, axleToFace?, derate?, attachments? }', def: '—', desc: 'derate：{ height, load }[]；attachments：{ id, name, weight, centerShift }[]' },
   { name: 'flCapacity', type: '(truck, { weight, center, height?, attachment? }) => FlResult', def: '—', desc: '換算可用荷重' },
   { name: 'flBaseLoad / checkFlLift / nextFlId', type: 'function', def: '—', desc: '依高度取額定荷重；搬運前檢查；下一個紀錄編號 FL-年月日-流水號' },
+]
+// ---- ChptIlluminanceSurvey ----
+const illuminanceSurveySample = `<ChptIlluminanceSurvey
+  v-model="surveys"
+  :areas="['組裝線 A', '外觀檢驗站']"
+  :standards="[
+    { id: 'assembly', label: '組裝作業', lux: 500, uniformity: 0.6 },
+    { id: 'inspection', label: '外觀檢驗', lux: 1000, uniformity: 0.7 },
+  ]"
+  @fail="(s) => api.openTicket(s)"
+/>`
+const illuminanceSurveyProps = [
+  { name: 'v-model', type: 'IlSurvey[]', def: '[]', desc: '量測紀錄' },
+  { name: 'areas', type: 'string[]', def: '—', desc: '區域選項；不給時改為自由輸入' },
+  { name: 'standards', type: 'IlStandard[]', def: '預設五類', desc: '作業類別：{ id, label, lux, uniformity }' },
+  { name: 'grid', type: '2 | 3 | 4', def: '3', desc: '預設網格（每邊點數），量測時可切換' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const illuminanceSurveyEvents = [
+  { name: 'record', type: '(survey: IlSurvey)', def: '—', desc: '記錄一筆量測' },
+  { name: 'fail', type: '(survey: IlSurvey)', def: '—', desc: '記錄的量測不符合要求' },
+  { name: 'reject', type: "('noArea' | 'noStandard' | 'incomplete')", def: '—', desc: '欄位不完整' },
+  { name: 'setValue() / record() / reset()', type: 'function', def: '—', desc: 'setValue(index, lux) 依左上往右、往下的順序填值；record() 成功回傳紀錄，否則 null' },
+  { name: 'result', type: 'IlResult', def: '—', desc: '{ avg, min, max, uniformity, avgOk, uniformityOk, pass, low }（ref 上的唯讀值）' },
+]
+const illuminanceSurveyHelpers = [
+  { name: 'IlSurvey', type: '{ id, at, area, standard, rows, cols, values, avg, min, uniformity, pass, note?, by? }', def: '—', desc: '一筆量測' },
+  { name: 'ilStats / ilEvaluate', type: 'function', def: '—', desc: '平均、最低、最高、均勻度；與要求比對並列出低於要求的點' },
+  { name: 'checkIlSurvey / DEFAULT_IL_STANDARDS / nextIlId', type: '—', def: '—', desc: '記錄前檢查；預設類別；下一個編號 IL-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
