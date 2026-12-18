@@ -3175,6 +3175,38 @@ export interface ChptLocale {
     closedMsg: (location: string) => string
     overdue: (location: string, watcher: string) => string
   }
+  /** ChptForkliftCapacity 堆高機負載換算 */
+  forkliftCapacity: {
+    title: string
+    truck: string
+    pick: string
+    truckOption: (name: string, load: string, center: number) => string
+    weight: string
+    height: string
+    depth: string
+    center: string
+    centerHint: string
+    attachment: string
+    noAttachment: string
+    capacity: string
+    baseAt: (load: string) => string
+    centerAt: (center: string) => string
+    attachmentNote: (name: string, weight: number, shift: number) => string
+    utilization: string
+    chart: string
+    start: string
+    ok: (pct: string) => string
+    near: (pct: string) => string
+    confirm: string
+    reset: string
+    history: string
+    noTruck: string
+    noWeight: string
+    noCenter: string
+    tooHigh: (height: string) => string
+    overload: (weight: string, capacity: string) => string
+    recorded: (id: string, pct: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7833,6 +7865,38 @@ export const zhTW: ChptLocale = {
     alarmRaised: (location) => `${location} 回報異常，請立即處理`,
     closedMsg: (location) => `${location} 火警監視已結案`,
     overdue: (location, watcher) => `${location} 漏了巡查（監火人 ${watcher}）`,
+  },
+  /** ChptForkliftCapacity 堆高機負載換算 */
+  forkliftCapacity: {
+    title: '堆高機負載換算',
+    truck: '堆高機',
+    pick: '請選擇',
+    truckOption: (name, load, center) => `${name}（${load} kg @ ${center} mm）`,
+    weight: '貨物重量',
+    height: '揚升高度',
+    depth: '貨物深度',
+    center: '荷重中心',
+    centerHint: '貨物重心到貨叉垂直面的距離；填貨物深度會自動取一半（重心在中央時）',
+    attachment: '附屬具',
+    noAttachment: '無',
+    capacity: '可用荷重',
+    baseAt: (load) => `此高度額定 ${load} kg`,
+    centerAt: (center) => `實際荷重中心 ${center} mm`,
+    attachmentNote: (name, weight, shift) => `${name}：扣 ${weight} kg、荷重中心前推 ${shift} mm`,
+    utilization: '使用率',
+    chart: '荷重曲線（此高度）',
+    start: '選擇堆高機並輸入貨物重量與荷重中心',
+    ok: (pct) => `在可用荷重內（使用率 ${pct}）`,
+    near: (pct) => `接近上限（使用率 ${pct}），請貨物放低、緩慢行駛`,
+    confirm: '確認搬運',
+    reset: '清空',
+    history: '最近搬運',
+    noTruck: '請選擇堆高機',
+    noWeight: '請輸入貨物重量',
+    noCenter: '請輸入荷重中心',
+    tooHigh: (height) => `揚升高度 ${height} mm 超過這台堆高機的上限`,
+    overload: (weight, capacity) => `貨物 ${weight} kg 超過可用荷重 ${capacity} kg`,
+    recorded: (id, pct) => `已記錄 ${id}（使用率 ${pct}）`,
   },
   badgeLogin: {
     region: '作業員登入',
