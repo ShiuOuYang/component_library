@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptRespiratorFit 呼吸防護具密合度測試 / fitOverall**：逐一填入各動作密合係數，即時算出整體密合係數並依面體類型判定，合格時記錄重測期限，輸入人員可看到有效或到期狀態。
 - **ChptColdStress 寒冷作業 / coldSchedule**：依氣溫與風速算風寒溫度與凍傷風險，對照寒冷作業作息表給出每段最長作業時間，登記進出冷區、超時提醒，暖身未滿不能再進入。
 - **ChptIlluminanceSurvey 照度量測 / ilEvaluate**：網格多點量測照度，算出平均、最低與均勻度並依作業類別判定，低於要求的點標紅，不符合時發出 fail。
 - **ChptForkliftCapacity 堆高機負載換算 / flCapacity**：依荷重中心、揚升高度減額表與附屬具換算可用荷重，附荷重曲線，超載或揚升過高時擋下。
