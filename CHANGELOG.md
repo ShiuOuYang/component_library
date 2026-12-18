@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptInsulationTest 絕緣電阻量測 / insulation**：依 IEEE 43 修正到 40°C、計算 PI 與 DAR，並與最低絕緣電阻及上次紀錄比較。
 - **ChptCylinderStore 氣瓶管理 / gasCylinder**：依存放區登錄氣瓶入庫、狀態、固定與保護蓋，即時檢查不相容類別同區、超量與空瓶逾期未退。
 - **ChptSafetyCross 安全十字 / safetyCross**：每天記錄當日最嚴重的安全事件，以十字形月曆呈現，並計算距上次失能傷害與需通報事件的天數。
 - **ChptExtinguisherCheck 滅火器檢查 / extinguisher**：追蹤滅火器月檢、年度保養與水壓測試到期，月檢逐項確認，不合格自動停用，更換後恢復使用。

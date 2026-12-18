@@ -4091,6 +4091,39 @@ export interface ChptLocale {
     notFound: string
     notEmpty: (id: string) => string
   }
+  /** ChptInsulationTest 絕緣電阻量測 */
+  insulationTest: {
+    title: string
+    equipment: string
+    equipmentPh: string
+    windings: { random: string; form: string; legacy: string }
+    spec: (rated: number, winding: string, min: number) => string
+    testVoltage: string
+    testVoltageHint: (lo: number, hi: number) => string
+    temp: string
+    r30: string
+    r1: string
+    r10: string
+    optional: string
+    corrected: string
+    pi: string
+    dar: string
+    drop: string
+    notApplicable: string
+    start: string
+    verdicts: { pass: string; caution: string; fail: string }
+    verdictText: { pass: (v: number) => string; caution: (v: number) => string; fail: (v: number) => string }
+    reasons: { lowIr: (v: number, min: number) => string; lowPi: (pi: number, min: number) => string; lowDar: (v: number) => string; questionableDar: (v: number) => string; drop: (pct: number) => string; noIndex: string }
+    record: string
+    list: string
+    history: string
+    never: string
+    lastText: (r1c: number, pi: number | null, date: string) => string
+    recorded: (name: string, verdict: string) => string
+    noEquipment: string
+    noReadings: string
+    badVoltage: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9665,6 +9698,39 @@ export const zhTW: ChptLocale = {
     notAllowedHere: (gas, zone) => `${gas} 不可存放在 ${zone}`,
     notFound: '找不到這支氣瓶',
     notEmpty: (id) => `${id} 不是空瓶，不能退回`,
+  },
+  /** ChptInsulationTest 絕緣電阻量測 */
+  insulationTest: {
+    title: '絕緣電阻量測',
+    equipment: '設備',
+    equipmentPh: '選擇設備',
+    windings: { random: '散繞／1 kV 以下', form: '成型線圈', legacy: '舊式繞組' },
+    spec: (rated, winding, min) => `額定 ${rated} V・${winding}・最低 ${min} MΩ（40°C）`,
+    testVoltage: '測試電壓',
+    testVoltageHint: (lo, hi) => (lo === hi ? `建議測試電壓 ${lo} V` : `建議測試電壓 ${lo}–${hi} V`),
+    temp: '繞組溫度',
+    r30: '30 秒',
+    r1: '1 分鐘',
+    r10: '10 分鐘',
+    optional: '（選填）',
+    corrected: '1 分鐘讀值（修正到 40°C）',
+    pi: '極化指數 PI',
+    dar: '吸收比 DAR',
+    drop: '較上次下降',
+    notApplicable: '不適用',
+    start: '選擇設備並輸入繞組溫度與 1 分鐘讀值',
+    verdicts: { pass: '合格', caution: '需注意', fail: '不合格' },
+    verdictText: { pass: (v) => `${v} MΩ，絕緣良好`, caution: (v) => `${v} MΩ，絕緣可能劣化，建議縮短量測間隔`, fail: (v) => `${v} MΩ，絕緣不合格，請勿送電` },
+    reasons: { lowIr: (v, min) => `40°C 讀值 ${v} MΩ 低於最低值 ${min} MΩ`, lowPi: (pi, min) => `極化指數 ${pi} 低於 ${min}`, lowDar: (v) => `吸收比 ${v} 低於 1`, questionableDar: (v) => `吸收比 ${v} 介於 1 與 1.25 之間`, drop: (pct) => `較上次下降 ${pct}%`, noIndex: '未量 30 秒或 10 分鐘讀值，無法評估吸收特性' },
+    record: '記錄量測',
+    list: '設備',
+    history: '最近紀錄',
+    never: '尚未量測',
+    lastText: (r1c, pi, date) => (pi === null ? `${r1c} MΩ・${date}` : `${r1c} MΩ・PI ${pi}・${date}`),
+    recorded: (name, verdict) => `已記錄 ${name}：${verdict}`,
+    noEquipment: '請先選擇設備',
+    noReadings: '請輸入繞組溫度與 1 分鐘讀值',
+    badVoltage: '請輸入測試電壓',
   },
   badgeLogin: {
     region: '作業員登入',
