@@ -3457,6 +3457,39 @@ export interface ChptLocale {
     recorded: (name: string) => string
     recordedFail: (name: string) => string
   }
+  /** ChptHoodVelocity 局部排氣控制風速 */
+  hoodVelocity: {
+    title: string
+    hood: string
+    hoodPh: string
+    standard: string
+    standards: Record<'organic' | 'specificGas' | 'particulate', string>
+    type: string
+    types: Record<'enclosing' | 'side' | 'down' | 'up', string>
+    width: string
+    height: string
+    points: string
+    hintFace: string
+    hintCapture: string
+    pointOf: (n: number) => string
+    min: string
+    required: (type: string, value: string) => string
+    avg: string
+    max: string
+    flow: string
+    start: string
+    progress: (n: number, total: number) => string
+    low: (n: number, required: string) => string
+    ok: string
+    record: string
+    reset: string
+    history: string
+    compare: (min: string, required: string) => string
+    noHood: string
+    incomplete: string
+    recorded: (hood: string, min: string) => string
+    recordedFail: (hood: string, min: string, required: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8397,6 +8430,39 @@ export const zhTW: ChptLocale = {
     unchecked: '還有項目未勾選通過或不通過',
     recorded: (name) => `${name} 檢查合格`,
     recordedFail: (name) => `${name} 檢查不合格，請立即報修並標示停用`,
+  },
+  /** ChptHoodVelocity 局部排氣控制風速 */
+  hoodVelocity: {
+    title: '局部排氣控制風速',
+    hood: '氣罩',
+    hoodPh: '例如：調漆台 1 號氣罩',
+    standard: '適用法規',
+    standards: { organic: '有機溶劑', specificGas: '特定化學物質（氣態）', particulate: '特定化學物質（粒狀）' },
+    type: '氣罩型式',
+    types: { enclosing: '包圍式', side: '側方外裝式', down: '下方外裝式', up: '上方外裝式' },
+    width: '開口寬',
+    height: '開口高',
+    points: '量測點數',
+    hintFace: '將開口面等分，量各格中心的風速',
+    hintCapture: '在距罩口最遠的作業位置量捕捉風速',
+    pointOf: (n) => `第 ${n} 點風速`,
+    min: '最低風速',
+    required: (type, value) => `${type}控制風速 ${value} m/s`,
+    avg: '平均',
+    max: '最高',
+    flow: '排氣量',
+    start: '輸入各點量到的風速',
+    progress: (n, total) => `已填 ${n} / ${total} 點`,
+    low: (n, required) => `${n} 點低於控制風速 ${required} m/s`,
+    ok: '所有點都達到控制風速',
+    record: '記錄量測',
+    reset: '清除數值',
+    history: '最近量測',
+    compare: (min, required) => `${min} / ${required} m/s`,
+    noHood: '請輸入氣罩',
+    incomplete: '還有點位沒有填風速',
+    recorded: (hood, min) => `${hood} 最低 ${min} m/s，符合`,
+    recordedFail: (hood, min, required) => `${hood} 最低 ${min} m/s 未達 ${required} m/s，請檢修風機與管路`,
   },
   badgeLogin: {
     region: '作業員登入',

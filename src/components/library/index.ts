@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptHoodVelocity,
   ChptEyewashCheck,
   ChptFallClearance,
   ChptSafetyDistance,
@@ -376,6 +377,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkHoodRecord, HOOD_REQUIRED, hoodLowPoints, hoodPass, hoodStats, nextHoodId } from './shared/hoodVelocity'
+export type { HoodRecord, HoodRejectKind, HoodStandard, HoodStats, HoodType } from './shared/hoodVelocity'
 export { checkEwRecord, EW_ITEMS, EW_MIN_FLOW, EW_TEMP, ewLatest, ewMeasureIssues, ewStatus, nextEwId } from './shared/eyewashCheck'
 export type { EwItem, EwKind, EwMeasureIssue, EwRecord, EwRejectKind, EwStation, EwStatus } from './shared/eyewashCheck'
 export { checkFallInput, FALL_BLOCKING, FALL_DEFAULTS, FALL_MAX_FREE_FALL, fallClearance, fallIssues, nextFallId } from './shared/fallClearance'
