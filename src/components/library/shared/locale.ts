@@ -2825,6 +2825,35 @@ export interface ChptLocale {
     stored: (name: string, qty: number, cabinet: string) => string
     taken: (name: string, qty: number, cabinet: string) => string
   }
+  /** ChptPpeIssue 防護具發放 */
+  ppeIssue: {
+    title: string
+    today: (n: number) => string
+    scan: string
+    needs: (name: string, role: string, n: number) => string
+    allGood: (name: string, role: string) => string
+    reason: string
+    reasonAuto: string
+    reasons: Record<'new' | 'due' | 'damaged' | 'lost', string>
+    items: string
+    size: string
+    missing: string
+    due: (day: string, overdue: number) => string
+    valid: (day: string, left: number) => string
+    issue: string
+    issueAll: (n: number) => string
+    done: string
+    manual: string
+    start: string
+    history: string
+    unknownPerson: (code: string) => string
+    unknownItem: (code: string) => string
+    notRequired: (item: string) => string
+    noSize: (item: string) => string
+    tooEarly: (item: string, state: string) => string
+    issued: (name: string, item: string, reason: string) => string
+    issuedMany: (name: string, n: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7133,6 +7162,35 @@ export const zhTW: ChptLocale = {
     notStored: (cabinet, have) => `${cabinet} 只有 ${have} 瓶`,
     stored: (name, qty, cabinet) => `已放入 ${name} × ${qty} 到 ${cabinet}`,
     taken: (name, qty, cabinet) => `已從 ${cabinet} 取出 ${name} × ${qty}`,
+  },
+  /** ChptPpeIssue 防護具發放 */
+  ppeIssue: {
+    title: '防護具發放',
+    today: (n) => `今日已發 ${n} 件`,
+    scan: '請刷員工證',
+    needs: (name, role, n) => `${name}（${role}）：${n} 項待發`,
+    allGood: (name, role) => `${name}（${role}）：防護具都在有效期內`,
+    reason: '原因',
+    reasonAuto: '依狀態',
+    reasons: { new: '首次', due: '到期', damaged: '損壞', lost: '遺失' },
+    items: '應配防護具',
+    size: '尺寸',
+    missing: '未領',
+    due: (day, overdue) => `${day} 到期，已過 ${overdue} 天`,
+    valid: (day, left) => `${day} 到期，剩 ${left} 天`,
+    issue: '發放',
+    issueAll: (n) => `全部發放（${n}）`,
+    done: '完成',
+    manual: '輸入工號',
+    start: '開始',
+    history: '最近發放',
+    unknownPerson: (code) => `查無工號 ${code}`,
+    unknownItem: (code) => `${code} 不是已登記的防護具`,
+    notRequired: (item) => `這個崗位不需要配 ${item}`,
+    noSize: (item) => `請選擇 ${item} 的尺寸`,
+    tooEarly: (item, state) => `${item} 還沒到期（${state}），損壞或遺失請改選原因`,
+    issued: (name, item, reason) => `已發 ${item} 給 ${name}（${reason}）`,
+    issuedMany: (name, n) => `已發 ${n} 項給 ${name}`,
   },
   badgeLogin: {
     region: '作業員登入',
