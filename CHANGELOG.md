@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptHearingShift 聽力閾值偏移 / hearingShift**：輸入兩耳聽力圖並與基準比較 2k／3k／4k 平均，判斷閾值偏移與需記錄的聽力損失，保存每次比較結果。
 - **ChptAirLeakCost 壓縮空氣洩漏成本 / airLeak**：由等效孔徑與壓力估算洩漏流量，換算空壓機耗電與每年成本，依成本排序並追蹤修復省下的金額。
 - **ChptLeakTest 壓降洩漏測試 / leakTest**：由測試容積、時間與起始／結束壓力換算洩漏率（sccm），判定合格、洩漏或大漏，並統計良率。
 - **ChptGroundResistance 接地電阻量測 / groundResistance**：三點電位降法 52%／62%／72% 量測，讀值穩定才有效，依接地種類上限判定，並追蹤各接地點年度到期。

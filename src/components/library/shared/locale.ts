@@ -3664,6 +3664,38 @@ export interface ChptLocale {
     added: (tag: string, cost: string) => string
     fixedMsg: (tag: string, cost: string) => string
   }
+  /** ChptHearingShift 聽力閾值偏移 */
+  hearingShift: {
+    title: string
+    person: string
+    personPh: string
+    baselineOf: (date: string, id: string) => string
+    noBaseline: string
+    ears: { right: string; left: string }
+    sep: string
+    unitHint: string
+    asBaseline: string
+    avgLabel: string
+    stsBadge: string
+    recordableBadge: string
+    baselineBadge: string
+    noShiftBadge: string
+    chart: string
+    start: string
+    fillHint: string
+    firstTest: string
+    recordableMsg: (ears: string, db: number) => string
+    stsMsg: (ears: string, db: number) => string
+    noShift: string
+    record: string
+    history: string
+    noPerson: string
+    incomplete: string
+    outOfRange: string
+    recorded: (person: string) => string
+    recordedBaseline: (person: string) => string
+    recordedSts: (person: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8811,6 +8843,38 @@ export const zhTW: ChptLocale = {
     alreadyFixed: '這處洩漏已經修復',
     added: (tag, cost) => `已登記 ${tag}，每年約 ${cost}`,
     fixedMsg: (tag, cost) => `${tag} 已修復，每年省下 ${cost}`,
+  },
+  /** ChptHearingShift 聽力閾值偏移 */
+  hearingShift: {
+    title: '聽力閾值偏移',
+    person: '受測人員',
+    personPh: '姓名或工號',
+    baselineOf: (date, id) => `基準：${date}（${id}）`,
+    noBaseline: '尚無基準，本次將作為基準聽力圖',
+    ears: { right: '右耳', left: '左耳' },
+    sep: '、',
+    unitHint: '單位 dB HL；2k／3k／4k 兩耳必填',
+    asBaseline: '設為新基準',
+    avgLabel: '2k／3k／4k 平均（基準 → 本次）',
+    stsBadge: '閾值偏移',
+    recordableBadge: '需記錄',
+    baselineBadge: '基準',
+    noShiftBadge: '無偏移',
+    chart: '聽力圖：虛線為基準，實線為本次',
+    start: '輸入受測人員開始',
+    fillHint: '請填入兩耳 2k、3k、4k 的聽閾',
+    firstTest: '第一次檢查，記錄後作為基準聽力圖',
+    recordableMsg: (ears, db) => `${ears}閾值偏移且平均達 ${db} dB，需列入職業聽力損失紀錄`,
+    stsMsg: (ears, db) => `${ears}平均升高達 ${db} dB，屬閾值偏移，30 天內複檢並通知本人`,
+    noShift: '與基準相比無閾值偏移',
+    record: '記錄檢查',
+    history: '最近檢查',
+    noPerson: '請輸入受測人員',
+    incomplete: '兩耳 2k、3k、4k 的聽閾都要填',
+    outOfRange: '聽閾需在 -10 到 120 dB 之間',
+    recorded: (person) => `已記錄 ${person} 的檢查`,
+    recordedBaseline: (person) => `已記錄 ${person} 的基準聽力圖`,
+    recordedSts: (person) => `已記錄 ${person} 的閾值偏移，請安排複檢`,
   },
   badgeLogin: {
     region: '作業員登入',

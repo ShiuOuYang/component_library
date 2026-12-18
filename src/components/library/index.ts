@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptHearingShift,
   ChptAirLeakCost,
   ChptLeakTest,
   ChptGroundResistance,
@@ -382,6 +383,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkAudiogram, EARS, HEARING_FREQS, hearingBaseline, hearingShift, nextHearingId, stsAverage, STS_FREQS } from './shared/hearingShift'
+export type { Audiogram, Ear, EarShift, HearingFreq, HearingRejectKind, HearingShiftResult, HearingTest } from './shared/hearingShift'
 export { airLeakCost, airLeakFlow, airLeakOf, airLeakTotals, checkAirLeak, nextAirLeakTag, AIR_LEAK_DEFAULTS } from './shared/airLeak'
 export type { AirLeak, AirLeakCost, AirLeakRejectKind, AirLeakSettings, AirLeakTotals } from './shared/airLeak'
 export { checkLeakInput, leakEvaluate, leakMaxDrop, leakRate, leakSummary, nextLeakId } from './shared/leakTest'

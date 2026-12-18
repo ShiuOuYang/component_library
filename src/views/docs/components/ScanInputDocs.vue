@@ -1549,6 +1549,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-hearing-shift" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptHearingShift 聽力閾值偏移</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>噪音作業人員年度聽力檢查，與基準聽力圖比較，找出需要複檢、通報或列入職業聽力損失紀錄的人。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>兩耳各輸入 500 Hz 到 8 kHz 的聽閾（dB HL），2k／3k／4k 為必填；聽力圖以虛線畫基準、實線畫本次</li>
+          <li>任一耳 2k／3k／4k 平均比基準升高達 <code>stsDb</code>（預設 10 dB）為閾值偏移，發出 <code>sts</code>；偏移且目前平均達 <code>recordableDb</code>（預設 25 dB）標示為需記錄</li>
+          <li>某人第一次檢查自動成為基準；之後可切換「設為新基準」改用本次（例如複檢確認為永久性偏移後）</li>
+          <li>每筆紀錄保存當下的比較結果 <code>shift</code>，歷史清單以徽章顯示基準、閾值偏移、需記錄</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptHearingShift } from '@/components/library'</code>
+        </p>
+        <HearingShiftDemo />
+        <ChptCodeBlock class="mt-6" :code="hearingShiftSample" />
+        <ApiTable of="ChptHearingShift" title="Props" :rows="hearingShiftProps" />
+        <ApiTable of="ChptHearingShift" title="Events / 方法（ref）" :rows="hearingShiftEvents" />
+        <ApiTable of="-" title="HearingTest / 工具函式" :rows="hearingShiftHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1943,6 +1966,7 @@ import WindStopDemo from './_WindStopDemo.vue'
 import GroundResistanceDemo from './_GroundResistanceDemo.vue'
 import LeakTestDemo from './_LeakTestDemo.vue'
 import AirLeakCostDemo from './_AirLeakCostDemo.vue'
+import HearingShiftDemo from './_HearingShiftDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4157,6 +4181,37 @@ const airLeakCostHelpers = [
   { name: 'AIR_LEAK_DEFAULTS', type: 'AirLeakSettings', def: '{ pressure: 7, specificPower: 6.5, hours: 8000, price: 3.5, cd: 0.65 }', desc: '預設設定' },
   { name: 'airLeakFlow / airLeakCost / airLeakOf', type: 'function', def: '—', desc: '孔口流量 L/min；由流量換算 kW、kWh、成本；單一洩漏的成本' },
   { name: 'airLeakTotals / checkAirLeak / nextAirLeakTag', type: 'function', def: '—', desc: '未修與已修合計；輸入檢查；下一個吊牌編號' },
+]
+// ---- ChptHearingShift ----
+const hearingShiftSample = `<ChptHearingShift
+  v-model="tests"
+  :sts-db="10"
+  :recordable-db="25"
+  operator="職護"
+  @sts="(t) => clinic.scheduleRetest(t.person, 30)"
+/>`
+const hearingShiftProps = [
+  { name: 'v-model', type: 'HearingTest[]', def: '[]', desc: '聽力檢查紀錄' },
+  { name: 'stsDb', type: 'number', def: '10', desc: '閾值偏移標準：2k／3k／4k 平均升高 dB' },
+  { name: 'recordableDb', type: 'number', def: '25', desc: '需記錄門檻：偏移且目前 2k／3k／4k 平均達此值' },
+  { name: 'operator', type: 'string', def: "''", desc: '檢查人員，寫入 by' },
+  { name: 'recentCount', type: 'number', def: '6', desc: '最近檢查顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const hearingShiftEvents = [
+  { name: 'record', type: '(test: HearingTest)', def: '—', desc: '記錄一次檢查' },
+  { name: 'sts', type: '(test: HearingTest)', def: '—', desc: '本次為閾值偏移（緊接在 record 之後）' },
+  { name: 'reject', type: "('noPerson' | 'incomplete' | 'outOfRange')", def: '—', desc: '未填人員、2k／3k／4k 不齊或超出 -10 ~ 120 dB' },
+  { name: 'record()', type: 'function', def: '—', desc: '以目前欄位記錄並回傳，失敗回傳 null' },
+  { name: 'setLevels()', type: '(ear, values, person?) => void', def: '—', desc: '填入某耳各頻率聽閾，可同時指定人員（串接聽力檢查儀）' },
+  { name: 'shift', type: 'HearingShiftResult | null', def: '—', desc: '目前輸入與基準的比較（ref 上的唯讀值）' },
+]
+const hearingShiftHelpers = [
+  { name: 'HearingTest', type: '{ id, person, at, audiogram, baseline?, shift?, by? }', def: '—', desc: 'audiogram 為 { right, left }，各為頻率 → dB HL' },
+  { name: 'HEARING_FREQS / STS_FREQS / EARS', type: 'const', def: '—', desc: '500 ~ 8000 Hz；判斷用 2000、3000、4000 Hz；右耳、左耳' },
+  { name: 'hearingShift(baseline, current, { sts, recordable })', type: 'function', def: '—', desc: '兩耳的基準平均、本次平均、升高值與是否偏移／需記錄' },
+  { name: 'stsAverage / hearingBaseline / checkAudiogram / nextHearingId', type: 'function', def: '—', desc: '2k／3k／4k 平均；某人目前的基準；輸入檢查；下一個檢查編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
