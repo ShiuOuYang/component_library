@@ -1205,6 +1205,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-fire-watch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFireWatch 動火後火警監視</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>焊接、切割等動火作業結束後，監火人留守現場並定時巡查，防止悶燒復燃。動火許可的核發用 ChptWorkPermit。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>監視時間（<code>duration</code>，預設 60 分）切成數個巡查間隔（<code>interval</code>，預設 15 分），每個間隔內都要按一次「巡查正常」</li>
+          <li>間隔結束加上寬限（<code>grace</code>）仍未巡查就標紅並發出一次 <code>overdue</code>；漏掉的間隔無法補，只能重新計時</li>
+          <li>發現冒煙、悶燒時回報異常，處理完畢後重新計時一整段</li>
+          <li>時間到且每個間隔都有巡查才能結案</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFireWatch } from '@/components/library'</code>
+        </p>
+        <FireWatchDemo />
+        <ChptCodeBlock class="mt-6" :code="fireWatchSample" />
+        <ApiTable of="ChptFireWatch" title="Props" :rows="fireWatchProps" />
+        <ApiTable of="ChptFireWatch" title="Events / 方法（ref）" :rows="fireWatchEvents" />
+        <ApiTable of="-" title="FwWatch / 工具函式" :rows="fireWatchHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1584,6 +1607,7 @@ import BreakReliefDemo from './_BreakReliefDemo.vue'
 import SafetyObservationDemo from './_SafetyObservationDemo.vue'
 import VibrationExposureDemo from './_VibrationExposureDemo.vue'
 import RiggingCheckDemo from './_RiggingCheckDemo.vue'
+import FireWatchDemo from './_FireWatchDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3325,6 +3349,40 @@ const riggingCheckHelpers = [
   { name: 'rigCalc', type: '(plan, conservative?) => RigResult', def: '—', desc: 'plan 為 { load, riggingWeight?, legs, angle }' },
   { name: 'checkRig', type: '(plan, sling, { craneWll?, now?, conservative? }) => RigRejectKind | null', def: '—', desc: '吊掛前檢查' },
   { name: 'rigAngleState / rigBearingLegs / nextRigId', type: 'function', def: '—', desc: "'good' | 'caution' | 'poor' | 'invalid'；受力支數；下一個紀錄編號 RG-年月日-流水號" },
+]
+// ---- ChptFireWatch ----
+const fireWatchSample = `<ChptFireWatch
+  v-model="fireWatches"
+  :duration="60"
+  :interval="15"
+  operator="工安 吳"
+  @overdue="(w) => notify.supervisor(w)"
+  @alarm="(w) => notify.emergency(w)"
+/>`
+const fireWatchProps = [
+  { name: 'v-model', type: 'FwWatch[]', def: '[]', desc: '監視紀錄' },
+  { name: 'duration', type: 'number', def: '60', desc: '監視分鐘數' },
+  { name: 'interval', type: 'number', def: '15', desc: '巡查間隔分鐘數' },
+  { name: 'grace', type: 'number', def: '2', desc: '每個間隔結束後的寬限分鐘數' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人，記在監視與巡查紀錄上' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆已結案' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const fireWatchEvents = [
+  { name: 'start', type: '(watch: FwWatch)', def: '—', desc: '開始監視' },
+  { name: 'check', type: '(watch: FwWatch)', def: '—', desc: '巡查一次' },
+  { name: 'overdue', type: '(watch: FwWatch)', def: '—', desc: '漏了巡查，每個間隔只發一次' },
+  { name: 'alarm', type: '(watch: FwWatch)', def: '—', desc: '回報異常（watch.alarm.note 為說明）' },
+  { name: 'close', type: '(watch: FwWatch)', def: '—', desc: '結案' },
+  { name: 'reject', type: "('noLocation' | 'noWatcher' | 'alarmOpen' | 'notElapsed' | 'checksMissing' | 'closed')", def: '—', desc: '被擋下' },
+  { name: 'start() / check() / restart() / raiseAlarm() / resolveAlarm() / close()', type: 'function', def: '—', desc: 'start({ location, watcher, permit? })；其餘以監視 id 操作' },
+]
+const fireWatchHelpers = [
+  { name: 'FwWatch', type: '{ id, location, permit?, watcher, startedAt, checks, restarts, alarm?, closedAt?, by? }', def: '—', desc: '一筆監視' },
+  { name: 'fwWindows / fwWindowCount', type: 'function', def: '—', desc: "各間隔狀態 'done' | 'open' | 'missed' | 'pending'；間隔數" },
+  { name: 'fwState / fwNextDue', type: '(watch, now, opts?)', def: '—', desc: "'watching' | 'checkDue' | 'canClose' | 'alarm' | 'closed'；下次巡查截止時間" },
+  { name: 'checkFwStart / checkFwClose / nextFwId', type: 'function', def: '—', desc: '開始與結案前檢查；下一個編號 FW-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

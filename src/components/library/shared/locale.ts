@@ -3124,6 +3124,57 @@ export interface ChptLocale {
     craneOverload: (load: string, wll: string) => string
     recorded: (id: string, tension: string) => string
   }
+  /** ChptFireWatch 動火後火警監視 */
+  fireWatch: {
+    title: string
+    rule: (duration: number, interval: number) => string
+    start: string
+    location: string
+    locationPh: string
+    permit: string
+    permitPh: string
+    watcher: string
+    watcherPh: string
+    none: string
+    active: string
+    watcherIs: (name: string) => string
+    restarted: (n: number) => string
+    states: Record<'watching' | 'checkDue' | 'canClose' | 'alarm' | 'closed', string>
+    remaining: (time: string) => string
+    elapsed: string
+    readyToClose: string
+    missed: string
+    allChecked: string
+    nextCheck: (at: string, left: string) => string
+    checkLate: (late: string) => string
+    windows: string
+    windowLabel: (n: number, state: string) => string
+    windowStates: Record<'done' | 'open' | 'missed' | 'pending', string>
+    alarmAt: (time: string, note: string) => string
+    alarmNote: string
+    alarmNotePh: string
+    alarmConfirm: string
+    cancel: string
+    resolve: string
+    check: string
+    close: string
+    restart: string
+    report: string
+    history: string
+    closedSummary: (watcher: string, checks: number, restarts: number) => string
+    noLocation: string
+    noWatcher: string
+    alarmOpen: string
+    notElapsed: string
+    checksMissing: string
+    closed: string
+    started: (location: string, minutes: number) => string
+    checked: (location: string, time: string) => string
+    restartedMsg: (location: string, minutes: number) => string
+    alarmRaised: (location: string) => string
+    closedMsg: (location: string) => string
+    overdue: (location: string, watcher: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7731,6 +7782,57 @@ export const zhTW: ChptLocale = {
     slingOverload: (name, tension, wll) => `${name} 每支受力 ${tension} kg，超過額定 ${wll} kg`,
     craneOverload: (load, wll) => `吊車荷重 ${load} kg 超過額定 ${wll} kg`,
     recorded: (id, tension) => `已記錄 ${id}，每支吊索受力 ${tension} kg`,
+  },
+  /** ChptFireWatch 動火後火警監視 */
+  fireWatch: {
+    title: '動火後火警監視',
+    rule: (duration, interval) => `動火結束後監視 ${duration} 分鐘，每 ${interval} 分鐘巡查一次`,
+    start: '動火結束，開始監視',
+    location: '動火地點',
+    locationPh: '例如：B 棟 2F 管架',
+    permit: '許可編號',
+    permitPh: '選填',
+    watcher: '監火人',
+    watcherPh: '姓名',
+    none: '目前沒有監視中的地點',
+    active: '監視中',
+    watcherIs: (name) => `監火人 ${name}`,
+    restarted: (n) => `重新計時 ${n} 次`,
+    states: { watching: '監視中', checkDue: '漏巡查', canClose: '可結案', alarm: '異常', closed: '已結案' },
+    remaining: (time) => `剩 ${time}`,
+    elapsed: '監視時間已到',
+    readyToClose: '每個間隔都已巡查，可以結案',
+    missed: '有間隔漏了巡查，必須重新計時',
+    allChecked: '巡查已完成，等監視時間到',
+    nextCheck: (at, left) => `下次巡查 ${at} 前（還有 ${left}）`,
+    checkLate: (late) => `巡查已逾時 ${late}`,
+    windows: '巡查間隔',
+    windowLabel: (n, state) => `第 ${n} 段：${state}`,
+    windowStates: { done: '已巡查', open: '進行中', missed: '漏巡查', pending: '未開始' },
+    alarmAt: (time, note) => `${time} 回報異常：${note || '未說明'}`,
+    alarmNote: '異常狀況',
+    alarmNotePh: '例如：保溫棉悶燒、冒煙',
+    alarmConfirm: '回報異常',
+    cancel: '取消',
+    resolve: '已處理，重新計時',
+    check: '巡查正常',
+    close: '結案',
+    restart: '重新計時',
+    report: '發現異常',
+    history: '最近結案',
+    closedSummary: (watcher, checks, restarts) => `${watcher}・巡查 ${checks} 次${restarts ? `・重新計時 ${restarts} 次` : ''}`,
+    noLocation: '請輸入動火地點',
+    noWatcher: '請輸入監火人',
+    alarmOpen: '有未處理的異常',
+    notElapsed: '監視時間還沒到，不能結案',
+    checksMissing: '有間隔沒有巡查，不能結案',
+    closed: '這筆監視已結案',
+    started: (location, minutes) => `${location} 開始監視 ${minutes} 分鐘`,
+    checked: (location, time) => `${location} ${time} 巡查正常`,
+    restartedMsg: (location, minutes) => `${location} 重新計時 ${minutes} 分鐘`,
+    alarmRaised: (location) => `${location} 回報異常，請立即處理`,
+    closedMsg: (location) => `${location} 火警監視已結案`,
+    overdue: (location, watcher) => `${location} 漏了巡查（監火人 ${watcher}）`,
   },
   badgeLogin: {
     region: '作業員登入',
