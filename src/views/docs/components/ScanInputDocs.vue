@@ -1388,6 +1388,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-eyewash-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptEyewashCheck 洗眼器／沖淋設備檢查</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>化學品作業區的緊急洗眼器、沖淋設備每週啟動檢查。一般巡檢路線用 ChptPatrolRoute。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>列出各站狀態：尚未檢查、正常、即將到期（一天內）、逾期、上次不合格；逾期時每站發出一次 <code>overdue</code></li>
+          <li>6 個檢查項目逐項選通過或不通過，全部勾選才能記錄</li>
+          <li>水溫應為 16–38 °C；流量洗眼器至少 1.5 L/min、沖淋與複合式至少 75.7 L/min（參考 ANSI Z358.1）</li>
+          <li>任一項不通過或量測不符即判定不合格並發出 <code>fail</code>；檢查週期可用 <code>intervalDays</code> 調整</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptEyewashCheck } from '@/components/library'</code>
+        </p>
+        <EyewashCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="eyewashCheckSample" />
+        <ApiTable of="ChptEyewashCheck" title="Props" :rows="eyewashCheckProps" />
+        <ApiTable of="ChptEyewashCheck" title="Events / 方法（ref）" :rows="eyewashCheckEvents" />
+        <ApiTable of="-" title="EwRecord / 工具函式" :rows="eyewashCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1775,6 +1798,7 @@ import RespiratorFitDemo from './_RespiratorFitDemo.vue'
 import ChemExposureDemo from './_ChemExposureDemo.vue'
 import SafetyDistanceDemo from './_SafetyDistanceDemo.vue'
 import FallClearanceDemo from './_FallClearanceDemo.vue'
+import EyewashCheckDemo from './_EyewashCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3769,6 +3793,36 @@ const fallClearanceHelpers = [
   { name: 'fallClearance', type: '(input) => FallResult', def: '—', desc: '{ freeFall, deceleration, stretch, margin, swing, required }' },
   { name: 'fallIssues', type: '(input, result, available?) => FallIssue[]', def: '—', desc: "'freeFallOver' | 'insufficient' 為不合格；'anchorBelowDRing' | 'swing' 為警示" },
   { name: 'checkFallInput / nextFallId', type: 'function', def: '—', desc: '輸入檢查；下一個編號 FC-年月日-流水號' },
+]
+// ---- ChptEyewashCheck ----
+const eyewashCheckSample = `<ChptEyewashCheck
+  v-model="checks"
+  :stations="[{ id: 'EW-01', name: '洗眼器 EW-01', kind: 'eyewash' }]"
+  @fail="(r) => maintenance.open(r.station)"
+  @overdue="(s) => notify.ehs(s.name)"
+/>`
+const eyewashCheckProps = [
+  { name: 'v-model', type: 'EwRecord[]', def: '[]', desc: '檢查紀錄' },
+  { name: 'stations', type: 'EwStation[]', def: '—', desc: "{ id, name, kind: 'eyewash' | 'shower' | 'combo', location? }" },
+  { name: 'intervalDays', type: 'number', def: '7', desc: '檢查週期（天）' },
+  { name: 'operator', type: 'string', def: "''", desc: '檢查人員' },
+  { name: 'recentCount', type: 'number', def: '3', desc: '每站顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const eyewashCheckEvents = [
+  { name: 'record', type: '(record: EwRecord)', def: '—', desc: '記錄一次檢查（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: EwRecord)', def: '—', desc: '檢查不合格' },
+  { name: 'overdue', type: '(station: EwStation)', def: '—', desc: '某站逾期未檢查，每次逾期只發一次' },
+  { name: 'reject', type: "('noStation' | 'unchecked')", def: '—', desc: '沒選站或還有項目沒勾選' },
+  { name: 'pick(id) / record()', type: 'function', def: '—', desc: '選擇要檢查的站；記錄並回傳紀錄或 null' },
+]
+const eyewashCheckHelpers = [
+  { name: 'EwRecord', type: '{ id, at, station, failed, temp?, flow?, pass, note?, by? }', def: '—', desc: 'failed 為未通過的項目' },
+  { name: 'EW_ITEMS', type: 'const', def: '—', desc: "'activated' | 'clearWater' | 'unobstructed' | 'signage' | 'covers' | 'noLeak'" },
+  { name: 'ewStatus', type: '(records, station, now, intervalDays = 7)', def: '—', desc: "{ status: 'never' | 'ok' | 'dueSoon' | 'overdue' | 'failed', latest?, due? }" },
+  { name: 'ewMeasureIssues / checkEwRecord / nextEwId', type: 'function', def: '—', desc: '水溫與流量問題；記錄前檢查；下一個編號 EW-年月日-流水號' },
+  { name: 'EW_TEMP / EW_MIN_FLOW', type: 'const', def: '—', desc: '水溫範圍；各類型最低流量 L/min' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
