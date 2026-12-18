@@ -1733,6 +1733,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-spill-response" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSpillResponse 化學品洩漏應變</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>化學品倉庫、實驗室或產線發生洩漏時，現場人員用平板判斷能否自行處理，並依序完成應變步驟留下時間紀錄。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依危害類別取最嚴格的自行處理上限（<code>limits</code>，預設毒性／禁水性 1 L、易燃／氧化性 5 L、酸鹼 10 L、一般 20 L）判斷小量或大量</li>
+          <li>顯示隔離半徑（易燃、毒性加倍）、防護等級、吸附或中和材，禁水性物質與需撤離時以紅字警示</li>
+          <li>小量：警告、隔離、穿戴防護、圍堵、中和或吸附、收集、除污、報告；大量：撤離、通報並移交應變小組，發出 <code>escalate</code></li>
+          <li>步驟必須依序完成並記錄時間；完成後發出 <code>complete</code> 並加入 <code>v-model:history</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSpillResponse } from '@/components/library'</code>
+        </p>
+        <SpillResponseDemo />
+        <ChptCodeBlock class="mt-6" :code="spillResponseSample" />
+        <ApiTable of="ChptSpillResponse" title="Props" :rows="spillResponseProps" />
+        <ApiTable of="ChptSpillResponse" title="Events / 方法（ref）" :rows="spillResponseEvents" />
+        <ApiTable of="-" title="SpillRecord / 工具函式" :rows="spillResponseHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2135,6 +2158,7 @@ import LoneWorkerDemo from './_LoneWorkerDemo.vue'
 import RadiationDoseDemo from './_RadiationDoseDemo.vue'
 import PressureVesselDemo from './_PressureVesselDemo.vue'
 import SmedAnalysisDemo from './_SmedAnalysisDemo.vue'
+import SpillResponseDemo from './_SpillResponseDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4600,6 +4624,40 @@ const smedAnalysisHelpers = [
   { name: 'SmedSummary', type: '{ total, internal, external, convertible, after, reduction, count }', def: '—', desc: '秒數；after 為改善後停機，reduction 為縮短比例 0–1' },
   { name: 'smedSummary()', type: '(steps) => SmedSummary', def: '—', desc: '彙總步驟時間' },
   { name: 'smedTopInternal / smedClock / nextSmedId', type: 'function', def: '—', desc: '最長的內部作業；秒數轉 m:ss；下一個步驟編號' },
+]
+// ---- ChptSpillResponse ----
+const spillResponseSample = `<ChptSpillResponse
+  v-model="active"
+  v-model:history="incidents"
+  :chemicals="chemicals"
+  operator="安衛 王"
+  @escalate="(r) => pager.call('ERT', r)"
+/>`
+const spillResponseProps = [
+  { name: 'chemicals', type: 'SpillChemical[]', def: '[]', desc: '可選的化學品 { id, name, classes }' },
+  { name: 'v-model', type: 'SpillRecord | null', def: 'null', desc: '目前的應變紀錄，未開始為 null' },
+  { name: 'v-model:history', type: 'SpillRecord[]', def: '[]', desc: '已完成的應變紀錄' },
+  { name: 'limits', type: 'Record<ChemClass, number>', def: 'SPILL_SMALL_LIMITS', desc: '各類別可自行處理的上限（公升）' },
+  { name: 'operator', type: 'string', def: "''", desc: '應變人員，寫入紀錄 by' },
+  { name: 'tick', type: 'number', def: '1000', desc: '經過時間更新間隔 ms' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const spillResponseEvents = [
+  { name: 'start', type: '(record)', def: '—', desc: '開始應變' },
+  { name: 'escalate', type: '(record)', def: '—', desc: '大量洩漏，需通報應變小組（緊接在 start 之後）' },
+  { name: 'complete', type: '(record)', def: '—', desc: '所有步驟完成' },
+  { name: 'reject', type: "('noChemical' | 'badVolume' | 'notStarted' | 'order')", def: '—', desc: '未選化學品、洩漏量不大於 0、尚未開始，或未依序完成步驟' },
+  { name: 'start()', type: '(input?: { chemical; volume; indoor? }) => SpillRecord | null', def: '—', desc: '開始應變；不帶參數時使用表單值' },
+  { name: 'check()', type: '(key) => boolean', def: '—', desc: '完成下一個步驟' },
+  { name: 'reset()', type: '() => void', def: '—', desc: '清除目前紀錄回到評估表單' },
+  { name: 'plan', type: 'SpillPlan | null', def: '—', desc: '目前的應變計畫（ref 上的唯讀值）' },
+]
+const spillResponseHelpers = [
+  { name: 'SpillRecord', type: '{ id, chemical, name, classes, volume, indoor, size, startedAt, steps, doneAt?, by? }', def: '—', desc: 'steps 為 { key, at }[]' },
+  { name: 'SpillPlan', type: '{ size, limit, isolation, ppe, kit, noWater, evacuate, steps }', def: '—', desc: "size 為 'small' | 'large'；ppe 為 'basic' | 'chemical' | 'scba'" },
+  { name: 'spillPlan()', type: '({ classes, volume, indoor? }, limits?) => SpillPlan', def: '—', desc: '依危害類別與洩漏量算出應變計畫' },
+  { name: 'nextSpillId / SPILL_SMALL_LIMITS', type: 'function / const', def: '—', desc: '下一個應變編號 SP-YYMMDD-NNN；預設自行處理上限' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
