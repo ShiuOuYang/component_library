@@ -1526,6 +1526,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-air-leak-cost" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptAirLeakCost 壓縮空氣洩漏成本</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>節能巡檢登記壓縮空氣洩漏，算出每處每年浪費多少電費，排出修復優先順序。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>以理想氣體孔口公式由等效孔徑與管路壓力估算自由空氣洩漏量（流量係數預設 0.65，可在 <code>settings.cd</code> 調整）</li>
+          <li>耗電 = 流量 m³/min × 空壓機比功率 kW/(m³/min)；每年成本 = 耗電 × 年運轉時數 × 電價，設定可在畫面上修改</li>
+          <li>清單依成本由高到低排列並顯示占比；標記修復後移到最後，累計每年省下的金額</li>
+          <li>吊牌編號自動遞增（<code>tagPrefix</code> 可改）；金額符號用 <code>currency</code> 指定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptAirLeakCost } from '@/components/library'</code>
+        </p>
+        <AirLeakCostDemo />
+        <ChptCodeBlock class="mt-6" :code="airLeakCostSample" />
+        <ApiTable of="ChptAirLeakCost" title="Props" :rows="airLeakCostProps" />
+        <ApiTable of="ChptAirLeakCost" title="Events / 方法（ref）" :rows="airLeakCostEvents" />
+        <ApiTable of="-" title="AirLeak / 工具函式" :rows="airLeakCostHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1919,6 +1942,7 @@ import StackStrengthDemo from './_StackStrengthDemo.vue'
 import WindStopDemo from './_WindStopDemo.vue'
 import GroundResistanceDemo from './_GroundResistanceDemo.vue'
 import LeakTestDemo from './_LeakTestDemo.vue'
+import AirLeakCostDemo from './_AirLeakCostDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4103,6 +4127,36 @@ const leakTestHelpers = [
   { name: 'leakRate / leakMaxDrop', type: 'function', def: '—', desc: '洩漏率；上限對應的允許壓降' },
   { name: 'leakEvaluate / checkLeakInput', type: 'function', def: '—', desc: '判定結果；欄位檢查' },
   { name: 'leakSummary / nextLeakId', type: 'function', def: '—', desc: '統計良率；下一個編號 LK-年月日-流水號' },
+]
+// ---- ChptAirLeakCost ----
+const airLeakCostSample = `<ChptAirLeakCost
+  v-model="leaks"
+  :settings="{ pressure: 7, specificPower: 6.5, hours: 8000, price: 3.5 }"
+  currency="NT$"
+  @add="(l) => maintenance.createTicket(l.tag, l.location)"
+/>`
+const airLeakCostProps = [
+  { name: 'v-model', type: 'AirLeak[]', def: '[]', desc: '洩漏清單' },
+  { name: 'settings', type: 'Partial<AirLeakSettings>', def: '{}', desc: '初始設定 { pressure (bar), specificPower, hours, price, cd }；未給的用 AIR_LEAK_DEFAULTS' },
+  { name: 'currency', type: 'string', def: "'$'", desc: '金額前綴符號' },
+  { name: 'tagPrefix', type: 'string', def: "'AL-'", desc: '吊牌編號前綴' },
+  { name: 'operator', type: 'string', def: "''", desc: '登記人員，寫入 by' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（隱藏表單與修復按鈕）' },
+]
+const airLeakCostEvents = [
+  { name: 'add', type: '(leak: AirLeak)', def: '—', desc: '登記一處洩漏' },
+  { name: 'fix', type: '(leak: AirLeak)', def: '—', desc: '標記修復（寫入 fixedAt）' },
+  { name: 'reject', type: "('noLocation' | 'noSize' | 'notFound' | 'alreadyFixed')", def: '—', desc: '欄位不完整、找不到吊牌或已修復' },
+  { name: 'add(input?)', type: 'function', def: '—', desc: '登記 { location, diameter, pressure? } 並回傳；不帶參數時用表單欄位' },
+  { name: 'fix(tag)', type: 'function', def: '—', desc: '標記修復並回傳或 null' },
+  { name: 'totals', type: 'AirLeakTotals', def: '—', desc: '未修與已修合計（ref 上的唯讀值）' },
+]
+const airLeakCostHelpers = [
+  { name: 'AirLeak', type: '{ id, tag, location, diameter, pressure?, foundAt, fixedAt?, by? }', def: '—', desc: '孔徑 mm、壓力 bar（錶壓）' },
+  { name: 'AIR_LEAK_DEFAULTS', type: 'AirLeakSettings', def: '{ pressure: 7, specificPower: 6.5, hours: 8000, price: 3.5, cd: 0.65 }', desc: '預設設定' },
+  { name: 'airLeakFlow / airLeakCost / airLeakOf', type: 'function', def: '—', desc: '孔口流量 L/min；由流量換算 kW、kWh、成本；單一洩漏的成本' },
+  { name: 'airLeakTotals / checkAirLeak / nextAirLeakTag', type: 'function', def: '—', desc: '未修與已修合計；輸入檢查；下一個吊牌編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
