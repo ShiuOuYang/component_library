@@ -932,6 +932,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-kaizen-idea" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKaizenIdea 改善提案</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>現場人員提出改善提案，主管評分核准、追蹤實施與節省金額。安全上的虛驚事件用 ChptNearMiss，5S 現況稽核用 ChptFiveSAudit。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>提案填名稱、現況問題、改善做法、效益類別（安全、品質、成本、交期、士氣）與預估每年節省；問題加做法至少 <code>minLength</code> 個字</li>
+          <li><code>canReview</code> 時可依 <code>criteria</code> 評分表打分，依 <code>tiers</code> 給等級與獎金；不給評分表時用效益 10、創意 5、水平展開 5</li>
+          <li>狀態依序為待審核、已核准、已實施、已結案，待審核與已核准的提案可不採用；每次流轉都記在 <code>history</code></li>
+          <li>標題列合計已實施的節省金額與獎金，清單可篩選進行中、已實施、不採用</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptKaizenIdea } from '@/components/library'</code>
+        </p>
+        <KaizenIdeaDemo />
+        <ChptCodeBlock class="mt-6" :code="kaizenIdeaSample" />
+        <ApiTable of="ChptKaizenIdea" title="Props" :rows="kaizenIdeaProps" />
+        <ApiTable of="ChptKaizenIdea" title="Events / 方法（ref）" :rows="kaizenIdeaEvents" />
+        <ApiTable of="-" title="KaizenIdea / 工具函式" :rows="kaizenIdeaHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1299,6 +1322,7 @@ import ScrapLogDemo from './_ScrapLogDemo.vue'
 import WorkPermitDemo from './_WorkPermitDemo.vue'
 import FiveSAuditDemo from './_FiveSAuditDemo.vue'
 import HeatStressDemo from './_HeatStressDemo.vue'
+import KaizenIdeaDemo from './_KaizenIdeaDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2608,6 +2632,44 @@ const heatStressHelpers = [
   { name: 'wbgt / heatRegime', type: 'function', def: '—', desc: 'WBGT 計算（缺值回傳 null）；依 WBGT 與工作負荷查作息' },
   { name: 'checkHeatReading / latestHeatByArea / nextHeatId', type: 'function', def: '—', desc: '記錄前檢查；各區域最新一筆；下一個量測編號' },
   { name: 'DEFAULT_HEAT_LIMITS / HEAT_WORKLOADS', type: 'const', def: '—', desc: '預設門檻表；工作負荷清單' },
+]
+// ---- ChptKaizenIdea ----
+const kaizenIdeaSample = `<ChptKaizenIdea
+  v-model="ideas"
+  :areas="plant.lines"
+  :proposer="user.name"
+  :can-review="user.isSupervisor"
+  :reviewer="user.name"
+  currency="NT$"
+  @submit="(k) => api.postIdea(k)"
+  @approve="(k) => api.payReward(k)"
+/>`
+const kaizenIdeaProps = [
+  { name: 'v-model', type: 'KaizenIdea[]', def: '—', desc: '提案清單（必填）' },
+  { name: 'criteria', type: 'KaizenCriterion[]', def: '效益 10 / 創意 5 / 水平展開 5', desc: '評分表：{ id, label, max }' },
+  { name: 'tiers', type: 'KaizenTier[]', def: 'A 16 / B 12 / C 8 / D', desc: '獎勵等級：{ min, grade, reward }，min 為總分' },
+  { name: 'areas', type: 'string[]', def: '[]', desc: '區域選項；有給時提案可選區域' },
+  { name: 'proposer', type: 'string', def: "''", desc: '提案人' },
+  { name: 'canReview', type: 'boolean', def: 'false', desc: '可以評分核准、標記實施、結案或不採用' },
+  { name: 'reviewer', type: 'string', def: "''", desc: '審核人，記在流轉紀錄上' },
+  { name: 'minLength', type: 'number', def: '10', desc: '問題加做法至少幾個字' },
+  { name: 'currency', type: 'string', def: "'$'", desc: '金額前綴，例如 NT$' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示清單）' },
+]
+const kaizenIdeaEvents = [
+  { name: 'submit', type: '(idea: KaizenIdea)', def: '—', desc: '新提案' },
+  { name: 'approve', type: '(idea: KaizenIdea)', def: '—', desc: '評分核准，含 score、grade、reward' },
+  { name: 'decline', type: '(idea: KaizenIdea)', def: '—', desc: '不採用' },
+  { name: 'implement', type: '(idea: KaizenIdea)', def: '—', desc: '完成實施，可含 actualSaving' },
+  { name: 'close', type: '(idea: KaizenIdea)', def: '—', desc: '結案' },
+  { name: 'reject', type: "('noTitle' | 'noProblem' | 'noIdea' | 'tooShort' | 'noBenefit' | 'badScore' | 'badMove')", def: '—', desc: '被擋下' },
+  { name: 'submit() / approve() / decline() / implement() / close() / summary', type: 'function / KaizenSummary', def: '—', desc: 'submit(values?) 可帶入欄位；approve(id, scores?, note?)；decline(id, note?)；implement(id, saving?, note?)；close(id, note?)；summary 合計' },
+]
+const kaizenIdeaHelpers = [
+  { name: 'KaizenIdea', type: '{ id, title, problem, idea, benefits, saving?, area?, proposer?, at, status, scores?, score?, grade?, reward?, actualSaving?, history }', def: '—', desc: '一件提案' },
+  { name: 'checkKaizenDraft / kaizenScore / kaizenTier', type: 'function', def: '—', desc: '提案前檢查；評分合計（不完整回傳 null）；依總分取等級' },
+  { name: 'canKaizenMove / kaizenSummary / nextKaizenId', type: 'function', def: '—', desc: '狀態能否流轉；件數、節省與獎金合計；下一個提案編號（每月重算）' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

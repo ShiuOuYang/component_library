@@ -2696,6 +2696,56 @@ export interface ChptLocale {
     recorded: (area: string, wbgt: number, regime: string) => string
     stopNow: (area: string, wbgt: number) => string
   }
+  /** ChptKaizenIdea 改善提案 */
+  kaizenIdea: {
+    title: string
+    summary: (count: number, saving: string, reward: string) => string
+    form: string
+    ideaTitle: string
+    ideaTitleHint: string
+    area: string
+    pick: string
+    problem: string
+    problemHint: string
+    idea: string
+    ideaHint: string
+    benefits: string
+    benefitNames: Record<'safety' | 'quality' | 'cost' | 'delivery' | 'morale', string>
+    saving: string
+    submit: string
+    filter: string
+    filters: Record<'open' | 'done' | 'declined' | 'all', (n: number) => string>
+    empty: string
+    list: string
+    statuses: Record<'submitted' | 'approved' | 'implemented' | 'closed' | 'declined', string>
+    gradeReward: (grade: string, score: number, reward: string) => string
+    expectedSaving: (saving: string) => string
+    actualSaving: (saving: string) => string
+    actualSavingLabel: string
+    historyNote: (status: string, note: string, by: string) => string
+    defaultCriteria: Record<'effect' | 'creativity' | 'spread', string>
+    criterionMax: (label: string, max: number) => string
+    reviewTotal: (score: number, max: number, grade: string, reward: string) => string
+    scoreAll: string
+    approve: string
+    cancel: string
+    confirm: string
+    note: string
+    declineNote: string
+    actions: Record<'approve' | 'implement' | 'close' | 'decline', string>
+    noTitle: string
+    noProblem: string
+    noIdea: string
+    tooShort: (n: number) => string
+    noBenefit: string
+    badScore: string
+    badMove: string
+    submitted: (id: string) => string
+    approved: (id: string, grade: string, reward: string) => string
+    declined: (id: string) => string
+    implemented: (id: string) => string
+    closed: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6875,6 +6925,56 @@ export const zhTW: ChptLocale = {
     wetAboveDry: '濕球溫度不會高於乾球溫度，請重新量測',
     recorded: (area, wbgt, regime) => `${area} WBGT ${wbgt}：${regime}`,
     stopNow: (area, wbgt) => `${area} WBGT ${wbgt} 超過標準，請立即停止作業`,
+  },
+  /** ChptKaizenIdea 改善提案 */
+  kaizenIdea: {
+    title: '改善提案',
+    summary: (count, saving, reward) => `${count} 件 · 已實施節省 ${saving}/年 · 獎金 ${reward}`,
+    form: '新提案',
+    ideaTitle: '提案名稱',
+    ideaTitleHint: '例如：治具加裝定位銷',
+    area: '區域',
+    pick: '請選擇',
+    problem: '現況問題',
+    problemHint: '現在哪裡不方便、浪費或危險',
+    idea: '改善做法',
+    ideaHint: '打算怎麼改',
+    benefits: '效益類別',
+    benefitNames: { safety: '安全', quality: '品質', cost: '成本', delivery: '交期', morale: '士氣' },
+    saving: '預估每年節省',
+    submit: '送出提案',
+    filter: '篩選',
+    filters: { open: (n) => `進行中 ${n}`, done: (n) => `已實施 ${n}`, declined: (n) => `不採用 ${n}`, all: (n) => `全部 ${n}` },
+    empty: '沒有提案',
+    list: '提案清單',
+    statuses: { submitted: '待審核', approved: '已核准', implemented: '已實施', closed: '已結案', declined: '不採用' },
+    gradeReward: (grade, score, reward) => `${grade} 級 · ${score} 分 · ${reward}`,
+    expectedSaving: (saving) => `預估節省 ${saving}/年`,
+    actualSaving: (saving) => `實際節省 ${saving}/年`,
+    actualSavingLabel: '實際每年節省',
+    historyNote: (status, note, by) => `${status}：${note}${by ? `（${by}）` : ''}`,
+    defaultCriteria: { effect: '效益', creativity: '創意', spread: '水平展開' },
+    criterionMax: (label, max) => `${label}（0–${max}）`,
+    reviewTotal: (score, max, grade, reward) => `${score}/${max} 分 → ${grade} 級，獎金 ${reward}`,
+    scoreAll: '每一項都要評分',
+    approve: '核准',
+    cancel: '取消',
+    confirm: '確認',
+    note: '說明（選填）',
+    declineNote: '不採用的原因',
+    actions: { approve: '評分核准', implement: '完成實施', close: '結案', decline: '不採用' },
+    noTitle: '請填寫提案名稱',
+    noProblem: '請描述現況問題',
+    noIdea: '請描述改善做法',
+    tooShort: (n) => `問題與做法合計至少 ${n} 個字`,
+    noBenefit: '請至少選一個效益類別',
+    badScore: '評分不完整或超出範圍',
+    badMove: '這個提案目前不能這樣處理',
+    submitted: (id) => `已送出提案 ${id}`,
+    approved: (id, grade, reward) => `${id} 已核准：${grade} 級，獎金 ${reward}`,
+    declined: (id) => `${id} 不採用`,
+    implemented: (id) => `${id} 已實施`,
+    closed: (id) => `${id} 已結案`,
   },
   badgeLogin: {
     region: '作業員登入',

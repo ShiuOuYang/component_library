@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptKaizenIdea,
   ChptHeatStress,
   ChptFiveSAudit,
   ChptWorkPermit,
@@ -355,6 +356,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { canKaizenMove, checkKaizenDraft, DEFAULT_KAIZEN_TIERS, KAIZEN_BENEFITS, kaizenScore, kaizenSummary, kaizenTier, nextKaizenId } from './shared/kaizenIdea'
+export type { KaizenBenefit, KaizenCriterion, KaizenDraft, KaizenEvent, KaizenIdea, KaizenRejectKind, KaizenStatus, KaizenSummary, KaizenTier } from './shared/kaizenIdea'
 export { checkHeatReading, DEFAULT_HEAT_LIMITS, HEAT_WORKLOADS, heatRegime, latestHeatByArea, nextHeatId, wbgt } from './shared/heatStress'
 export type { HeatInput, HeatLevel, HeatLimitRow, HeatReading, HeatRegime, HeatRejectKind, HeatWorkload } from './shared/heatStress'
 export { checkFiveSAudit, DEFAULT_FIVE_S_GRADES, FIVE_S_CATEGORIES, fiveSCategoryScores, fiveSGrade, fiveSMissingNotes, fiveSTotal, lastFiveSAudit, nextFiveSId } from './shared/fiveSAudit'
