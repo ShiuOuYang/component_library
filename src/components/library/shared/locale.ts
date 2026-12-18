@@ -3629,6 +3629,41 @@ export interface ChptLocale {
     recorded: (serial: string, rate: string) => string
     recordedFail: (serial: string, verdict: string) => string
   }
+  /** ChptAirLeakCost 壓縮空氣洩漏成本 */
+  airLeakCost: {
+    title: string
+    settings: string
+    pressure: string
+    specificPower: string
+    hours: string
+    hourUnit: string
+    price: string
+    location: string
+    locationPh: string
+    diameter: string
+    leakPressure: string
+    preview: (flow: string, cost: string) => string
+    previewHint: string
+    add: string
+    hint: string
+    summary: string
+    openCount: (count: number) => string
+    perYear: (cost: string) => string
+    flowTotal: string
+    power: string
+    energy: string
+    saved: (count: number, cost: string) => string
+    list: string
+    empty: string
+    fix: string
+    fixedOn: (date: string) => string
+    noLocation: string
+    noSize: string
+    notFound: string
+    alreadyFixed: string
+    added: (tag: string, cost: string) => string
+    fixedMsg: (tag: string, cost: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8741,6 +8776,41 @@ export const zhTW: ChptLocale = {
     pressureRise: '結束壓力高於起始壓力，請等溫度穩定後重測',
     recorded: (serial, rate) => `已記錄 ${serial}：${rate} sccm 合格`,
     recordedFail: (serial, verdict) => `已記錄 ${serial}：${verdict}，請隔離不良品`,
+  },
+  /** ChptAirLeakCost 壓縮空氣洩漏成本 */
+  airLeakCost: {
+    title: '壓縮空氣洩漏成本',
+    settings: '空壓系統設定',
+    pressure: '管路壓力',
+    specificPower: '比功率（每 m³/min）',
+    hours: '年運轉時數',
+    hourUnit: '小時',
+    price: '電價（每 kWh）',
+    location: '洩漏位置',
+    locationPh: '例：A 線 3 號氣缸接頭',
+    diameter: '等效孔徑',
+    leakPressure: '該處壓力（選填）',
+    preview: (flow, cost) => `約 ${flow} L/min，每年 ${cost}`,
+    previewHint: '輸入孔徑即可估算流量與成本',
+    add: '登記洩漏',
+    hint: '用超音波檢漏後登記位置與孔徑，掛上吊牌',
+    summary: '未修洩漏每年成本',
+    openCount: (count) => `${count} 處未修`,
+    perYear: (cost) => `${cost}／年`,
+    flowTotal: '總洩漏量',
+    power: '空壓機耗電',
+    energy: '每年耗電',
+    saved: (count, cost) => `已修復 ${count} 處，每年省下 ${cost}`,
+    list: '洩漏清單（依成本排序）',
+    empty: '尚未登記洩漏',
+    fix: '已修復',
+    fixedOn: (date) => `${date} 修復`,
+    noLocation: '請輸入洩漏位置',
+    noSize: '請輸入等效孔徑',
+    notFound: '找不到這個吊牌',
+    alreadyFixed: '這處洩漏已經修復',
+    added: (tag, cost) => `已登記 ${tag}，每年約 ${cost}`,
+    fixedMsg: (tag, cost) => `${tag} 已修復，每年省下 ${cost}`,
   },
   badgeLogin: {
     region: '作業員登入',

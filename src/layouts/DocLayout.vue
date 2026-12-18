@@ -474,6 +474,7 @@ const navSections = [
           { label: '強風停工管制', code: 'ChptWindStop', id: 'chpt-wind-stop' },
           { label: '接地電阻量測', code: 'ChptGroundResistance', id: 'chpt-ground-resistance' },
           { label: '壓降洩漏測試', code: 'ChptLeakTest', id: 'chpt-leak-test' },
+          { label: '壓縮空氣洩漏成本', code: 'ChptAirLeakCost', id: 'chpt-air-leak-cost' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
