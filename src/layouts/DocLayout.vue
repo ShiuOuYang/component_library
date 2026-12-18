@@ -465,6 +465,7 @@ const navSections = [
           { label: '照度量測', code: 'ChptIlluminanceSurvey', id: 'chpt-illuminance-survey' },
           { label: '寒冷作業', code: 'ChptColdStress', id: 'chpt-cold-stress' },
           { label: '密合度測試', code: 'ChptRespiratorFit', id: 'chpt-respirator-fit' },
+          { label: '化學暴露評估', code: 'ChptChemExposure', id: 'chpt-chem-exposure' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

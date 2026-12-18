@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptChemExposure,
   ChptRespiratorFit,
   ChptColdStress,
   ChptIlluminanceSurvey,
@@ -372,6 +373,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { CHEM_ACTION_RATIO, CHEM_STEL_MINUTES, chemLevel, chemMixture, chemResult, checkChemSample, nextChemId } from './shared/chemExposure'
+export type { ChemLevel, ChemExposureRejectKind, ChemLimit, ChemResult, ChemSample } from './shared/chemExposure'
 export { checkFitTest, DEFAULT_FIT_EXERCISES, DEFAULT_FIT_PASS, fitAddMonths, fitOverall, fitStatus, nextFitId } from './shared/respiratorFit'
 export type { DefaultFitExerciseId, FitExercise, FitMask, FitMaskType, FitRecord, FitRejectKind, FitStatus } from './shared/respiratorFit'
 export { checkColdEnter, coldInside, coldLastExit, coldRisk, coldSchedule, coldWarmupLeft, nextColdId, windChill } from './shared/coldStress'

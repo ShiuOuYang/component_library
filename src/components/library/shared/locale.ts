@@ -3313,6 +3313,43 @@ export interface ChptLocale {
     recorded: (person: string, overall: number, due: string) => string
     recordedFail: (person: string, overall: number) => string
   }
+  /** ChptChemExposure 化學品暴露評估 */
+  chemExposure: {
+    title: string
+    chemical: string
+    pick: string
+    conc: string
+    minutes: string
+    minUnit: string
+    add: string
+    limits: (text: string) => string
+    hint: (minutes: number) => string
+    levels: Record<'ok' | 'action' | 'over', string>
+    twa: string
+    ofPel: (pel: string) => string
+    peak: string
+    sampled: string
+    minOf: (minutes: number, shift: number) => string
+    minLabel: (minutes: number) => string
+    short: string
+    stelOver: (stel: string) => string
+    ceilingOver: (ceiling: string) => string
+    samplesOf: (name: string) => string
+    remove: string
+    mixture: string
+    empty: string
+    ok: string
+    action: (names: string) => string
+    over: (names: string) => string
+    mixtureOver: (value: string) => string
+    sep: string
+    noChemical: string
+    noConc: string
+    noMinutes: string
+    overShift: string
+    added: (name: string, twa: string, unit: string) => string
+    addedOver: (name: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8109,6 +8146,43 @@ export const zhTW: ChptLocale = {
     incomplete: '還有動作沒有填密合係數',
     recorded: (person, overall, due) => `${person} 密合度 ${overall} 合格，${due} 前要重測`,
     recordedFail: (person, overall) => `${person} 密合度 ${overall} 不合格，不可使用此面體`,
+  },
+  /** ChptChemExposure 化學品暴露評估 */
+  chemExposure: {
+    title: '化學品暴露評估',
+    chemical: '化學品',
+    pick: '請選擇',
+    conc: '濃度',
+    minutes: '採樣時間',
+    minUnit: '分',
+    add: '新增採樣',
+    limits: (text) => `容許濃度：${text}`,
+    hint: (minutes) => `選擇化學品後輸入每段採樣的濃度與時間；${minutes} 分鐘以內的採樣也會對照 STEL`,
+    levels: { ok: '低於行動基準', action: '達行動基準', over: '超標' },
+    twa: '8 小時時量平均',
+    ofPel: (pel) => `佔容許濃度 ${pel}`,
+    peak: '短時間最高',
+    sampled: '已採樣',
+    minOf: (minutes, shift) => `${minutes} / ${shift} 分`,
+    minLabel: (minutes) => `${minutes} 分`,
+    short: '短時間',
+    stelOver: (stel) => `短時間採樣超過 STEL ${stel}`,
+    ceilingOver: (ceiling) => `有採樣超過最高容許濃度 ${ceiling}`,
+    samplesOf: (name) => `${name}的採樣`,
+    remove: '刪除採樣',
+    mixture: '相加效應 Σ(TWA ÷ PEL)，大於 1 即超標',
+    empty: '尚無採樣，未採樣的時間視為 0',
+    ok: '所有化學品都低於行動基準',
+    action: (names) => `${names}達行動基準，請改善並定期監測`,
+    over: (names) => `${names}超標，請立即改善並採取防護`,
+    mixtureOver: (value) => `相加效應 ${value} 超過 1，請立即改善`,
+    sep: '、',
+    noChemical: '請選擇化學品',
+    noConc: '請輸入濃度',
+    noMinutes: '請輸入採樣時間',
+    overShift: '累計採樣時間超過一個班',
+    added: (name, twa, unit) => `已新增${name}採樣，目前時量平均 ${twa} ${unit}`,
+    addedOver: (name) => `已新增${name}採樣，暴露超標`,
   },
   badgeLogin: {
     region: '作業員登入',
