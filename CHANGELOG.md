@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptMtbfTracker 設備故障間隔 / mtbf**：登錄設備故障停機與復機，依設備與期間計算 MTBF、MTTR 與可用率，對照目標並列出主要故障原因。
 - **ChptSpillResponse 化學品洩漏應變 / spillResponse**：依危害類別與洩漏量判斷小量或大量洩漏，給出隔離半徑、防護等級與吸附材，依序完成應變步驟並記錄時間。
 - **ChptSmedAnalysis 快速換模分析 / smed**：記錄換模步驟（可分段計時），區分內部／外部作業並標記可外部化，估算改善後停機時間與目標差距。
 - **ChptPressureVessel 壓力容器定期檢查 / pressureVessel**：依檢查週期追蹤壓力容器、鍋爐、安全閥與壓力錶的到期與不合格停用，登錄結果後更新到期日。

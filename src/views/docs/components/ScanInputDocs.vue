@@ -1756,6 +1756,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-mtbf-tracker" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptMtbfTracker 設備故障間隔</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>保全或設備工程師登錄故障停機與復機，追蹤設備可靠度（MTBF）、維修效率（MTTR）與可用率。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>選設備與原因登錄停機（可用 <code>causes</code> 快速選擇），停機中的設備顯示已停時間並可一鍵復機</li>
+          <li>依設備（或全部設備合計）與期間（近 7／30／90 天）計算故障次數、MTBF、MTTR 與可用率；跨期間的停機只算重疊部分</li>
+          <li>可用率低於 <code>availabilityTarget</code> 時警示，並列出次數最多的故障原因</li>
+          <li>停機紀錄以 <code>v-model</code> 雙向綁定，發出 <code>down</code>／<code>up</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptMtbfTracker } from '@/components/library'</code>
+        </p>
+        <MtbfTrackerDemo />
+        <ChptCodeBlock class="mt-6" :code="mtbfTrackerSample" />
+        <ApiTable of="ChptMtbfTracker" title="Props" :rows="mtbfTrackerProps" />
+        <ApiTable of="ChptMtbfTracker" title="Events / 方法（ref）" :rows="mtbfTrackerEvents" />
+        <ApiTable of="-" title="MtbfEvent / 工具函式" :rows="mtbfTrackerHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2159,6 +2182,7 @@ import RadiationDoseDemo from './_RadiationDoseDemo.vue'
 import PressureVesselDemo from './_PressureVesselDemo.vue'
 import SmedAnalysisDemo from './_SmedAnalysisDemo.vue'
 import SpillResponseDemo from './_SpillResponseDemo.vue'
+import MtbfTrackerDemo from './_MtbfTrackerDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4658,6 +4682,40 @@ const spillResponseHelpers = [
   { name: 'SpillPlan', type: '{ size, limit, isolation, ppe, kit, noWater, evacuate, steps }', def: '—', desc: "size 為 'small' | 'large'；ppe 為 'basic' | 'chemical' | 'scba'" },
   { name: 'spillPlan()', type: '({ classes, volume, indoor? }, limits?) => SpillPlan', def: '—', desc: '依危害類別與洩漏量算出應變計畫' },
   { name: 'nextSpillId / SPILL_SMALL_LIMITS', type: 'function / const', def: '—', desc: '下一個應變編號 SP-YYMMDD-NNN；預設自行處理上限' },
+]
+// ---- ChptMtbfTracker ----
+const mtbfTrackerSample = `<ChptMtbfTracker
+  v-model="breakdowns"
+  :assets="machines"
+  :causes="['卡料', '模具破損', '馬達過熱']"
+  :availability-target="0.95"
+  operator="保全 林"
+  @down="(e) => andon.call(e.asset)"
+/>`
+const mtbfTrackerProps = [
+  { name: 'assets', type: 'MtbfAsset[]', def: '[]', desc: '設備清單 { id, name }' },
+  { name: 'v-model', type: 'MtbfEvent[]', def: '[]', desc: '故障停機紀錄' },
+  { name: 'days', type: 'number', def: '30', desc: '預設統計期間（7、30 或 90 天）' },
+  { name: 'availabilityTarget', type: 'number', def: '0.95', desc: '可用率目標 0–1' },
+  { name: 'causes', type: 'string[]', def: '[]', desc: '常見故障原因快速選擇' },
+  { name: 'operator', type: 'string', def: "''", desc: '登錄人員，寫入紀錄 by' },
+  { name: 'tick', type: 'number', def: '60000', desc: '停機時間更新間隔 ms' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const mtbfTrackerEvents = [
+  { name: 'down', type: '(event)', def: '—', desc: '登錄停機' },
+  { name: 'up', type: '(event)', def: '—', desc: '復機，event 已帶 upAt' },
+  { name: 'reject', type: "('noAsset' | 'noCause' | 'alreadyDown' | 'notDown')", def: '—', desc: '沒選設備、沒填原因、設備已停機中，或該筆不在停機中' },
+  { name: 'down()', type: '(asset, cause) => MtbfEvent | null', def: '—', desc: '以程式登錄停機' },
+  { name: 'up()', type: '(id) => MtbfEvent | null', def: '—', desc: '以程式復機' },
+  { name: 'stats', type: 'MtbfStats', def: '—', desc: '目前篩選下的統計（ref 上的唯讀值）' },
+]
+const mtbfTrackerHelpers = [
+  { name: 'MtbfEvent', type: '{ id, asset, downAt, upAt?, cause, by? }', def: '—', desc: '時間為 ms；未復機不給 upAt' },
+  { name: 'MtbfStats', type: '{ failures, repairs, downtime, uptime, mtbf, mttr, availability, open }', def: '—', desc: '時間單位 ms；mtbf／mttr 無資料為 null' },
+  { name: 'mtbfStats()', type: '(events, from, to, assetCount?) => MtbfStats', def: '—', desc: '計算 [from, to) 期間的統計' },
+  { name: 'mtbfTopCauses / mtbfHours / nextFailureId', type: 'function', def: '—', desc: '主要故障原因；毫秒轉小時字串；下一個故障編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

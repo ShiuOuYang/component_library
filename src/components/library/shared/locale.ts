@@ -3969,6 +3969,40 @@ export interface ChptLocale {
     notStarted: string
     order: (step: string) => string
   }
+  /** ChptMtbfTracker 設備故障間隔 */
+  mtbfTracker: {
+    title: string
+    filter: string
+    allAssets: string
+    period: string
+    periods: (days: number) => string
+    kpi: { failures: string; mtbf: string; mttr: string; availability: string }
+    hours: string
+    asset: string
+    assetPh: string
+    cause: string
+    causePh: string
+    logDown: string
+    openTitle: (n: number) => string
+    downFor: (h: string) => string
+    up: string
+    topCauses: string
+    causeRow: (count: number, h: string) => string
+    recent: string
+    empty: string
+    ongoing: string
+    duration: (h: string) => string
+    meets: (pct: string, target: string) => string
+    below: (pct: string, target: string) => string
+    downNow: (n: number) => string
+    noFailure: (days: number) => string
+    wentDown: (name: string, cause: string) => string
+    wentUp: (name: string, h: string) => string
+    noAsset: string
+    noCause: string
+    alreadyDown: (name: string) => string
+    notDown: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9421,6 +9455,40 @@ export const zhTW: ChptLocale = {
     badVolume: '洩漏量需大於 0',
     notStarted: '尚未開始應變',
     order: (step) => `請依序完成，下一步是：${step}`,
+  },
+  /** ChptMtbfTracker 設備故障間隔 */
+  mtbfTracker: {
+    title: '設備故障間隔',
+    filter: '統計設備',
+    allAssets: '全部設備',
+    period: '統計期間',
+    periods: (days) => `近 ${days} 天`,
+    kpi: { failures: '故障次數', mtbf: '平均故障間隔 MTBF', mttr: '平均修復時間 MTTR', availability: '可用率' },
+    hours: '小時',
+    asset: '故障設備',
+    assetPh: '選擇設備',
+    cause: '故障原因',
+    causePh: '例：馬達過熱跳脫',
+    logDown: '登錄停機',
+    openTitle: (n) => `停機中（${n}）`,
+    downFor: (h) => `已停 ${h} 小時`,
+    up: '復機',
+    topCauses: '主要故障原因',
+    causeRow: (count, h) => `${count} 次・${h} 小時`,
+    recent: '最近停機紀錄',
+    empty: '期間內沒有停機紀錄',
+    ongoing: '停機中',
+    duration: (h) => `停機 ${h} 小時`,
+    meets: (pct, target) => `可用率 ${pct}%，達到 ${target}% 目標`,
+    below: (pct, target) => `可用率 ${pct}%，低於 ${target}% 目標`,
+    downNow: (n) => `${n} 台設備停機中`,
+    noFailure: (days) => `近 ${days} 天沒有故障停機`,
+    wentDown: (name, cause) => `${name} 停機：${cause}`,
+    wentUp: (name, h) => `${name} 已復機，停機 ${h} 小時`,
+    noAsset: '請選擇設備',
+    noCause: '請輸入故障原因',
+    alreadyDown: (name) => `${name} 已在停機中`,
+    notDown: '這筆紀錄不在停機中',
   },
   badgeLogin: {
     region: '作業員登入',
