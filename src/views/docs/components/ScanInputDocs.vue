@@ -1319,6 +1319,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-chem-exposure" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptChemExposure 化學品暴露評估</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>作業環境監測、個人採樣結果換算 8 小時時量平均並對照容許濃度。噪音用 ChptNoiseDose。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>逐段登錄採樣濃度與分鐘數，時量平均 = Σ(濃度 × 分鐘) ÷ 480，未採樣時間視為 0</li>
+          <li>對照容許濃度（PEL），達一半為行動基準，超過即超標；15 分鐘以內的採樣另對照 STEL，任何一筆超過 Ceiling 直接超標</li>
+          <li><code>additive</code> 時顯示相加效應 Σ(TWA ÷ PEL)，大於 1 即超標</li>
+          <li>某化學品由未超標轉為超標時發出一次 <code>exceed</code>；單一化學品累計採樣不可超過 <code>shiftMinutes</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptChemExposure } from '@/components/library'</code>
+        </p>
+        <ChemExposureDemo />
+        <ChptCodeBlock class="mt-6" :code="chemExposureSample" />
+        <ApiTable of="ChptChemExposure" title="Props" :rows="chemExposureProps" />
+        <ApiTable of="ChptChemExposure" title="Events / 方法（ref）" :rows="chemExposureEvents" />
+        <ApiTable of="-" title="ChemResult / 工具函式" :rows="chemExposureHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1703,6 +1726,7 @@ import ForkliftCapacityDemo from './_ForkliftCapacityDemo.vue'
 import IlluminanceSurveyDemo from './_IlluminanceSurveyDemo.vue'
 import ColdStressDemo from './_ColdStressDemo.vue'
 import RespiratorFitDemo from './_RespiratorFitDemo.vue'
+import ChemExposureDemo from './_ChemExposureDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3605,6 +3629,38 @@ const respiratorFitHelpers = [
   { name: 'fitStatus', type: '(records, person, now, soonDays = 30)', def: '—', desc: "{ status: 'none' | 'valid' | 'dueSoon' | 'expired' | 'failed', latest? }" },
   { name: 'checkFitTest / fitAddMonths / nextFitId', type: 'function', def: '—', desc: '記錄前檢查；加月份（月底對齊）；下一個編號 FT-年月日-流水號' },
   { name: 'DEFAULT_FIT_EXERCISES / DEFAULT_FIT_PASS', type: 'const', def: '—', desc: '預設動作 id 與門檻' },
+]
+// ---- ChptChemExposure ----
+const chemExposureSample = `<ChptChemExposure
+  v-model="samples"
+  :chemicals="[{ id: 'toluene', name: '甲苯', pel: 100, stel: 125 }]"
+  additive
+  @exceed="(r) => notify.ehs(r.chemical.name)"
+/>`
+const chemExposureProps = [
+  { name: 'v-model', type: 'ChemSample[]', def: '[]', desc: '採樣紀錄' },
+  { name: 'chemicals', type: 'ChemLimit[]', def: '—', desc: '化學品 { id, name, pel, stel?, ceiling?, unit? }，unit 預設 ppm' },
+  { name: 'additive', type: 'boolean', def: 'false', desc: '各化學品有相加效應，顯示 Σ(TWA ÷ PEL)' },
+  { name: 'averagingMinutes', type: 'number', def: '480', desc: '時量平均的分母（分鐘）' },
+  { name: 'shiftMinutes', type: 'number', def: '480', desc: '單一化學品累計採樣上限' },
+  { name: 'actionRatio', type: 'number', def: '0.5', desc: '行動基準（TWA ÷ PEL）' },
+  { name: 'operator', type: 'string', def: "''", desc: '採樣人員' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示結果）' },
+]
+const chemExposureEvents = [
+  { name: 'add', type: '(sample: ChemSample)', def: '—', desc: '新增一筆採樣' },
+  { name: 'remove', type: '(sample: ChemSample)', def: '—', desc: '刪除一筆採樣' },
+  { name: 'exceed', type: '(result: ChemResult)', def: '—', desc: '某化學品由未超標轉為超標' },
+  { name: 'reject', type: "('noChemical' | 'noConc' | 'noMinutes' | 'overShift')", def: '—', desc: '欄位不完整或累計超過一個班' },
+  { name: 'add() / remove(id)', type: 'function', def: '—', desc: '新增（用表單的值）或刪除採樣' },
+  { name: 'results / mixture', type: 'ChemResult[] / number', def: '—', desc: '各化學品結果與相加效應指數（ref 上的唯讀值）' },
+]
+const chemExposureHelpers = [
+  { name: 'ChemSample', type: '{ id, chemical, conc, minutes, at, by? }', def: '—', desc: '一筆採樣' },
+  { name: 'ChemResult', type: '{ chemical, minutes, twa, ratio, peak, stelOver, ceilingOver, level }', def: '—', desc: "level 為 'ok' | 'action' | 'over'" },
+  { name: 'chemResult / chemMixture / chemLevel', type: 'function', def: '—', desc: '單一化學品結果；相加效應指數；判斷等級' },
+  { name: 'checkChemSample / nextChemId', type: 'function', def: '—', desc: '新增前檢查；下一個編號 CE-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
