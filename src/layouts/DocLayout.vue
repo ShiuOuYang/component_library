@@ -463,6 +463,7 @@ const navSections = [
           { label: '動火後火警監視', code: 'ChptFireWatch', id: 'chpt-fire-watch' },
           { label: '堆高機負載換算', code: 'ChptForkliftCapacity', id: 'chpt-forklift-capacity' },
           { label: '照度量測', code: 'ChptIlluminanceSurvey', id: 'chpt-illuminance-survey' },
+          { label: '寒冷作業', code: 'ChptColdStress', id: 'chpt-cold-stress' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },

@@ -3244,6 +3244,39 @@ export interface ChptLocale {
     recorded: (area: string, avg: string) => string
     recordedFail: (area: string) => string
   }
+  /** ChptColdStress 寒冷作業 */
+  coldStress: {
+    title: string
+    temperature: string
+    wind: string
+    windChill: string
+    risks: Record<'low' | 'moderate' | 'high' | 'veryHigh' | 'severe' | 'extreme', string>
+    cease: string
+    normal: (warmup: number) => string
+    limited: (max: number, breaks: number, warmup: number) => string
+    enter: string
+    person: string
+    personPh: string
+    insideTitle: (n: number) => string
+    nobody: string
+    since: (time: string) => string
+    exit: string
+    elapsed: (time: string) => string
+    left: (time: string) => string
+    over: (time: string) => string
+    warmingTitle: string
+    warmingItem: (person: string, left: string) => string
+    history: string
+    stayed: (minutes: number) => string
+    noPerson: string
+    warmingUp: (person: string, left: string) => string
+    inside: (person: string) => string
+    notInside: (person: string) => string
+    entered: (person: string) => string
+    enteredLimit: (person: string, max: number) => string
+    exited: (person: string, warmup: number) => string
+    overdue: (person: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7971,6 +8004,39 @@ export const zhTW: ChptLocale = {
     incomplete: '還有量測點沒有填',
     recorded: (area, avg) => `已記錄 ${area}：平均 ${avg} lux`,
     recordedFail: (area) => `${area} 照度不符合要求，請安排改善`,
+  },
+  /** ChptColdStress 寒冷作業 */
+  coldStress: {
+    title: '寒冷作業',
+    temperature: '氣溫',
+    wind: '風速',
+    windChill: '風寒溫度',
+    risks: { low: '凍傷風險低', moderate: '凍傷風險中等', high: '高風險：10–30 分鐘可能凍傷', veryHigh: '很高風險：5–10 分鐘可能凍傷', severe: '嚴重風險：2–5 分鐘可能凍傷', extreme: '極度風險：2 分鐘內可能凍傷' },
+    cease: '停止非緊急作業',
+    normal: (warmup) => `一般休息即可（4 小時內暖身 1 次，每次 ${warmup} 分鐘）`,
+    limited: (max, breaks, warmup) => `每段最長 ${max} 分鐘；4 小時內暖身 ${breaks} 次，每次 ${warmup} 分鐘`,
+    enter: '進入冷區',
+    person: '人員',
+    personPh: '姓名或工號',
+    insideTitle: (n) => `冷區內 ${n} 人`,
+    nobody: '冷區內沒有人',
+    since: (time) => `${time} 進入`,
+    exit: '出冷區',
+    elapsed: (time) => `已 ${time}`,
+    left: (time) => `剩 ${time}`,
+    over: (time) => `超時 ${time}`,
+    warmingTitle: '暖身中',
+    warmingItem: (person, left) => `${person} 剩 ${left}`,
+    history: '最近出冷區',
+    stayed: (minutes) => `停留 ${minutes} 分`,
+    noPerson: '請輸入人員',
+    warmingUp: (person, left) => `${person} 還在暖身，${left} 後才能再進入`,
+    inside: (person) => `${person} 已經在冷區內`,
+    notInside: (person) => `${person} 不在冷區內`,
+    entered: (person) => `${person} 進入冷區`,
+    enteredLimit: (person, max) => `${person} 進入冷區，${max} 分鐘內要出來暖身`,
+    exited: (person, warmup) => `${person} 出冷區，請暖身 ${warmup} 分鐘`,
+    overdue: (person) => `${person} 超過最長作業時間，請立即出冷區暖身`,
   },
   badgeLogin: {
     region: '作業員登入',

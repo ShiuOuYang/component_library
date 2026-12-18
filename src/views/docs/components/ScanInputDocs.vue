@@ -1273,6 +1273,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-cold-stress" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptColdStress 寒冷作業</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>冷凍倉儲、冷藏作業區管理人員進出與暖身休息。高溫作業用 ChptHeatStress。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依氣溫與風速（含風扇、車輛造成的氣流）算出風寒溫度與凍傷風險</li>
+          <li>依 ACGIH 寒冷作業作息表（4 小時班）給出每段最長作業時間與暖身次數；最冷時要求停止非緊急作業，無法登記進入</li>
+          <li>登記進出冷區，倒數每段最長時間，超時標紅並發出一次 <code>overdue</code></li>
+          <li>出冷區後要暖身滿 <code>warmupMinutes</code>（預設 10 分）才能再進入</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptColdStress } from '@/components/library'</code>
+        </p>
+        <ColdStressDemo />
+        <ChptCodeBlock class="mt-6" :code="coldStressSample" />
+        <ApiTable of="ChptColdStress" title="Props" :rows="coldStressProps" />
+        <ApiTable of="ChptColdStress" title="Events / 方法（ref）" :rows="coldStressEvents" />
+        <ApiTable of="-" title="ColdEntry / 工具函式" :rows="coldStressHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1655,6 +1678,7 @@ import RiggingCheckDemo from './_RiggingCheckDemo.vue'
 import FireWatchDemo from './_FireWatchDemo.vue'
 import ForkliftCapacityDemo from './_ForkliftCapacityDemo.vue'
 import IlluminanceSurveyDemo from './_IlluminanceSurveyDemo.vue'
+import ColdStressDemo from './_ColdStressDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3493,6 +3517,37 @@ const illuminanceSurveyHelpers = [
   { name: 'IlSurvey', type: '{ id, at, area, standard, rows, cols, values, avg, min, uniformity, pass, note?, by? }', def: '—', desc: '一筆量測' },
   { name: 'ilStats / ilEvaluate', type: 'function', def: '—', desc: '平均、最低、最高、均勻度；與要求比對並列出低於要求的點' },
   { name: 'checkIlSurvey / DEFAULT_IL_STANDARDS / nextIlId', type: '—', def: '—', desc: '記錄前檢查；預設類別；下一個編號 IL-年月日-流水號' },
+]
+// ---- ChptColdStress ----
+const coldStressSample = `<ChptColdStress
+  v-model="coldLog"
+  v-model:temperature="freezer.temp"
+  v-model:wind="freezer.airflow"
+  @overdue="(e) => notify.leader(e.person)"
+/>`
+const coldStressProps = [
+  { name: 'v-model', type: 'ColdEntry[]', def: '[]', desc: '進出紀錄' },
+  { name: 'v-model:temperature', type: 'number', def: '-25', desc: '氣溫 °C' },
+  { name: 'v-model:wind', type: 'number', def: '0', desc: '風速 km/h，含風扇、車輛移動造成的氣流' },
+  { name: 'warmupMinutes', type: 'number', def: '10', desc: '出冷區後的暖身分鐘數' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const coldStressEvents = [
+  { name: 'enter', type: '(entry: ColdEntry)', def: '—', desc: '進入冷區' },
+  { name: 'exit', type: '(entry: ColdEntry)', def: '—', desc: '離開冷區' },
+  { name: 'overdue', type: '(entry: ColdEntry)', def: '—', desc: '超過每段最長作業時間，每次進入只發一次' },
+  { name: 'reject', type: "('noPerson' | 'cease' | 'inside' | 'warmingUp' | 'notInside', person)", def: '—', desc: '被擋下' },
+  { name: 'enter() / exit()', type: 'function', def: '—', desc: 'enter(person?) 不給時用輸入框；exit(person)' },
+  { name: 'schedule / windChill', type: 'ColdSchedule / number', def: '—', desc: '目前作息與風寒溫度（ref 上的唯讀值）' },
+]
+const coldStressHelpers = [
+  { name: 'ColdEntry', type: '{ id, person, at, out?, maxWork, by? }', def: '—', desc: '一筆進出紀錄；maxWork 為進入時的每段最長分鐘數' },
+  { name: 'windChill / coldRisk', type: 'function', def: '—', desc: "風寒溫度；'low' | 'moderate' | 'high' | 'veryHigh' | 'severe' | 'extreme'" },
+  { name: 'coldSchedule', type: '(temp, windKmh) => ColdSchedule', def: '—', desc: '{ step, maxWork, breaks, cease }' },
+  { name: 'checkColdEnter / coldInside / coldWarmupLeft / nextColdId', type: 'function', def: '—', desc: '進入前檢查；冷區內的人；暖身剩餘毫秒；下一個編號 CW-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
