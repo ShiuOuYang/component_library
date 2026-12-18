@@ -1342,6 +1342,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-safety-distance" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSafetyDistance 光柵安全距離</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>沖床、機械手臂等機台安裝光柵時，確認安裝距離是否足夠。上鎖掛牌用 ChptLockout。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依 ISO 13855：S = K × T + C，T 為光柵反應時間加機台停止時間（可乘上 <code>stopFactor</code> 餘裕係數）</li>
+          <li>垂直進入：解析度 ≤ 40 mm 時 C = 8 × (d − 14)，先用 K = 2000，超過 500 mm 改用 K = 1600 且不小於 500；解析度 > 40 mm 時 K = 1600、C = 850</li>
+          <li>水平進入：K = 1600、C = 1200 − 0.4H（不小於 850），並檢查解析度不大於 H ÷ 15 + 50</li>
+          <li>輸入實際安裝距離後比對，並反推這個距離下機台停止時間最多能多長</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSafetyDistance } from '@/components/library'</code>
+        </p>
+        <SafetyDistanceDemo />
+        <ChptCodeBlock class="mt-6" :code="safetyDistanceSample" />
+        <ApiTable of="ChptSafetyDistance" title="Props" :rows="safetyDistanceProps" />
+        <ApiTable of="ChptSafetyDistance" title="Events / 方法（ref）" :rows="safetyDistanceEvents" />
+        <ApiTable of="-" title="SdResult / 工具函式" :rows="safetyDistanceHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1727,6 +1750,7 @@ import IlluminanceSurveyDemo from './_IlluminanceSurveyDemo.vue'
 import ColdStressDemo from './_ColdStressDemo.vue'
 import RespiratorFitDemo from './_RespiratorFitDemo.vue'
 import ChemExposureDemo from './_ChemExposureDemo.vue'
+import SafetyDistanceDemo from './_SafetyDistanceDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3661,6 +3685,35 @@ const chemExposureHelpers = [
   { name: 'ChemResult', type: '{ chemical, minutes, twa, ratio, peak, stelOver, ceilingOver, level }', def: '—', desc: "level 為 'ok' | 'action' | 'over'" },
   { name: 'chemResult / chemMixture / chemLevel', type: 'function', def: '—', desc: '單一化學品結果；相加效應指數；判斷等級' },
   { name: 'checkChemSample / nextChemId', type: 'function', def: '—', desc: '新增前檢查；下一個編號 CE-年月日-流水號' },
+]
+// ---- ChptSafetyDistance ----
+const safetyDistanceSample = `<ChptSafetyDistance
+  v-model="checks"
+  :initial="{ machine: 'P-03', lightCurtainMs: 12, stopMs: 210, resolution: 30 }"
+  :stop-factor="1.1"
+  @fail="(r) => lockMachine(r.machine)"
+/>`
+const safetyDistanceProps = [
+  { name: 'v-model', type: 'SdRecord[]', def: '[]', desc: '確認紀錄' },
+  { name: 'initial', type: 'Partial<SdInput> & { machine?, actual? }', def: '{}', desc: '初始輸入值' },
+  { name: 'stopFactor', type: 'number', def: '1', desc: '停止時間餘裕係數' },
+  { name: 'operator', type: 'string', def: "''", desc: '確認人員' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const safetyDistanceEvents = [
+  { name: 'record', type: '(record: SdRecord)', def: '—', desc: '記錄一次確認（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: SdRecord)', def: '—', desc: '安裝距離不足或條件不符' },
+  { name: 'reject', type: "('noMachine' | 'noTime' | 'noResolution' | 'noHeight' | 'noActual')", def: '—', desc: '欄位不完整' },
+  { name: 'record()', type: 'function', def: '—', desc: '記錄並回傳紀錄或 null' },
+  { name: 'result / issues', type: 'SdResult | null / SdIssue[]', def: '—', desc: '目前計算結果與問題（ref 上的唯讀值）' },
+]
+const safetyDistanceHelpers = [
+  { name: 'SdInput', type: '{ approach, lightCurtainMs, stopMs, stopFactor?, resolution, height? }', def: '—', desc: "approach 為 'normal' | 'parallel'" },
+  { name: 'safetyDistance', type: '(input) => SdResult', def: '—', desc: '{ totalMs, k, c, distance, maxResolution?, clamped? }' },
+  { name: 'sdIssues', type: '(input, result, actual?) => SdIssue[]', def: '—', desc: "'tooClose' | 'resolutionTooCoarse' | 'heightOutOfRange'" },
+  { name: 'sdMaxStopMs / checkSdInput / nextSdId', type: 'function', def: '—', desc: '給定距離可接受的最長停止時間；輸入檢查；下一個編號 SD-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

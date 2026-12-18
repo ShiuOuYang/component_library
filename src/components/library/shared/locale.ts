@@ -3350,6 +3350,43 @@ export interface ChptLocale {
     added: (name: string, twa: string, unit: string) => string
     addedOver: (name: string) => string
   }
+  /** ChptSafetyDistance 光柵安全距離 */
+  safetyDistance: {
+    title: string
+    machine: string
+    machinePh: string
+    approach: string
+    approaches: Record<'normal' | 'parallel', string>
+    lightCurtainMs: string
+    stopMs: string
+    resolution: string
+    height: string
+    actual: string
+    factorNote: (factor: number) => string
+    minDistance: string
+    clamped: Record<'min100' | 'min500' | 'min850', string>
+    diagram: string
+    installed: string
+    start: string
+    enterActual: string
+    ok: (margin: number) => string
+    notOk: string
+    tooClose: (min: number) => string
+    resolutionTooCoarse: (max: number) => string
+    heightOutOfRange: string
+    maxStop: (ms: number) => string
+    noStopFits: string
+    record: string
+    history: string
+    compare: (actual: number, min: number) => string
+    noMachine: string
+    noTime: string
+    noResolution: string
+    noHeight: string
+    noActual: string
+    recorded: (machine: string) => string
+    recordedFail: (machine: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8183,6 +8220,43 @@ export const zhTW: ChptLocale = {
     overShift: '累計採樣時間超過一個班',
     added: (name, twa, unit) => `已新增${name}採樣，目前時量平均 ${twa} ${unit}`,
     addedOver: (name) => `已新增${name}採樣，暴露超標`,
+  },
+  /** ChptSafetyDistance 光柵安全距離 */
+  safetyDistance: {
+    title: '光柵安全距離',
+    machine: '機台',
+    machinePh: '機台編號或名稱',
+    approach: '進入方向',
+    approaches: { normal: '垂直進入', parallel: '水平進入' },
+    lightCurtainMs: '光柵反應時間',
+    stopMs: '機台停止時間',
+    resolution: '解析度',
+    height: '離地高度',
+    actual: '實際安裝距離',
+    factorNote: (factor) => `停止時間已乘上餘裕係數 ${factor}`,
+    minDistance: '最小安全距離',
+    clamped: { min100: '計算值小於 100 mm，取下限 100 mm', min500: '改用 K = 1600 後小於 500 mm，取 500 mm', min850: '侵入距離 C 不小於 850 mm' },
+    diagram: '危險點、最小安全距離與實際安裝位置',
+    installed: '實際',
+    start: '輸入反應時間、停止時間與解析度',
+    enterActual: '輸入實際安裝距離以比對',
+    ok: (margin) => `安裝距離足夠，餘裕 ${margin} mm`,
+    notOk: '安裝條件不符，不可使用',
+    tooClose: (min) => `安裝距離不足，至少要 ${min} mm`,
+    resolutionTooCoarse: (max) => `此高度的解析度不可大於 ${max} mm`,
+    heightOutOfRange: '偵測區離地高度需在 0–1000 mm',
+    maxStop: (ms) => `以此安裝距離，機台停止時間最多 ${ms} ms`,
+    noStopFits: '此安裝距離連停止時間 0 都不夠',
+    record: '記錄確認',
+    history: '最近確認',
+    compare: (actual, min) => `${actual} / ${min} mm`,
+    noMachine: '請輸入機台',
+    noTime: '請輸入反應時間與停止時間',
+    noResolution: '請輸入解析度',
+    noHeight: '請輸入離地高度',
+    noActual: '請輸入實際安裝距離',
+    recorded: (machine) => `已記錄 ${machine}：安全距離符合`,
+    recordedFail: (machine) => `已記錄 ${machine}：不符合，請調整安裝或停機時間`,
   },
   badgeLogin: {
     region: '作業員登入',
