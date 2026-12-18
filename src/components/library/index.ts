@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptBreakRelief,
   ChptGowningCheck,
   ChptGasBumpTest,
   ChptConfinedSpace,
@@ -363,6 +364,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { brAvailableRelievers, brOnBreak, brStationState, brTaken, checkBrOut, findBrPerson, nextBrId } from './shared/breakRelief'
+export type { BrBreak, BrEntry, BrPerson, BrRejectKind, BrStation, BrStationState } from './shared/breakRelief'
 export { checkGownStep, DEFAULT_GOWN_STEPS, findGownPerson, gownAverageSeconds, gownSecondsLeft, nextGownId, nextGownStep } from './shared/gowningCheck'
 export type { DefaultGownStepId, GownPerson, GownRecord, GownRejectKind, GownStep, GownStepDone } from './shared/gowningCheck'
 export { checkGbTest, findGbDetector, gbDeviation, gbEvaluate, gbState, gbSummary, lastGbTest, nextGbId } from './shared/gasBumpTest'
