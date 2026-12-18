@@ -1069,6 +1069,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-gas-bump-test" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptGasBumpTest 氣體偵測器功能測試</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>攜帶式氣體偵測器每天使用前通入標準氣體做功能測試（bump test），確認感測器與警報正常。量具校正到期管理用 ChptInspectionDue，局限空間現場測定用 ChptConfinedSpace。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>掃序號後逐感測器輸入讀值，即時顯示相對標準濃度的偏差；超過 <code>tolerance</code>（預設 ±10%）標紅</li>
+          <li>所有感測器都在容許範圍內、且聲光警報有作動才算通過；不合格時說明是哪個感測器、偏差多少</li>
+          <li>通過後 <code>intervalHours</code>（預設 24 小時）內可用；<code>calDueAt</code> 已過的偵測器不能測試</li>
+          <li>下方列出所有偵測器：不合格與校正逾期排最前面，接著是待測、可用</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptGasBumpTest } from '@/components/library'</code>
+        </p>
+        <GasBumpTestDemo />
+        <ChptCodeBlock class="mt-6" :code="gasBumpTestSample" />
+        <ApiTable of="ChptGasBumpTest" title="Props" :rows="gasBumpTestProps" />
+        <ApiTable of="ChptGasBumpTest" title="Events / 方法（ref）" :rows="gasBumpTestEvents" />
+        <ApiTable of="-" title="GbDetector / 工具函式" :rows="gasBumpTestHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1442,6 +1465,7 @@ import ChemStorageDemo from './_ChemStorageDemo.vue'
 import PpeIssueDemo from './_PpeIssueDemo.vue'
 import LiftingIndexDemo from './_LiftingIndexDemo.vue'
 import ConfinedSpaceDemo from './_ConfinedSpaceDemo.vue'
+import GasBumpTestDemo from './_GasBumpTestDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2972,6 +2996,48 @@ const confinedSpaceHelpers = [
   { name: 'checkCsEntry / checkCsAttendant', type: 'function', def: '—', desc: '進入前檢查；監視人交接檢查' },
   { name: 'csInside / csAttendant / csLastGas / csGasState / csGasFailures', type: 'function', def: '—', desc: "在內人員；目前監視人；最近一次測定；'none' | 'ok' | 'stale' | 'bad'；不合格的氣體" },
   { name: 'findCsPerson / nextCsEntryId', type: 'function', def: '—', desc: '依工號找人；下一個紀錄編號' },
+]
+// ---- ChptGasBumpTest ----
+const gasBumpTestSample = `<ChptGasBumpTest
+  v-model="bumpTests"
+  :detectors="[
+    {
+      id: 'MX-001',
+      name: '四用偵測器 A',
+      calDueAt: calDue,
+      sensors: [
+        { id: 'O2', label: 'O₂', unit: '%', span: 18 },
+        { id: 'H2S', label: 'H₂S', unit: 'ppm', span: 25 },
+      ],
+    },
+  ]"
+  :operator="user.id"
+  @fail="(r) => api.lockDetector(r.detector)"
+/>`
+const gasBumpTestProps = [
+  { name: 'v-model', type: 'GbRecord[]', def: '—', desc: '測試紀錄（必填）' },
+  { name: 'detectors', type: 'GbDetector[]', def: '—', desc: '偵測器（必填）：{ id, name, sensors, calDueAt? }；sensors 為 { id, label, unit, span }' },
+  { name: 'tolerance', type: 'number', def: '0.1', desc: '允許偏差比例（0.1 = ±10%）' },
+  { name: 'intervalHours', type: 'number', def: '24', desc: '通過後可使用的小時數' },
+  { name: 'operator', type: 'string', def: "''", desc: '測試人，記在每筆紀錄上' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入序號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示狀態）' },
+]
+const gasBumpTestEvents = [
+  { name: 'test', type: '(record: GbRecord)', def: '—', desc: '完成一次測試（通過或不合格）' },
+  { name: 'fail', type: '(record: GbRecord)', def: '—', desc: '測試不合格' },
+  { name: 'reject', type: "('unknownDetector' | 'calDue' | 'incomplete', code)", def: '—', desc: '被擋下' },
+  { name: 'scan() / submit() / cancel()', type: 'function', def: '—', desc: 'submit(readings?, alarm?) 可由程式帶入讀值與警報結果' },
+  { name: 'summary', type: 'Record<GbState, number>', def: '—', desc: '各狀態台數（ref 上的唯讀值）' },
+]
+const gasBumpTestHelpers = [
+  { name: 'GbRecord', type: '{ id, at, detector, readings, alarm, pass, failed, by? }', def: '—', desc: '一筆測試紀錄' },
+  { name: 'gbEvaluate / gbDeviation / checkGbTest', type: 'function', def: '—', desc: '判定一次測試；讀值偏差比例；測試前檢查' },
+  { name: 'gbState / gbSummary / lastGbTest', type: 'function', def: '—', desc: "偵測器狀態 'ok' | 'due' | 'failed' | 'calDue'；各狀態台數；最近一次測試" },
+  { name: 'findGbDetector / nextGbId', type: 'function', def: '—', desc: '依序號找偵測器；下一個測試編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

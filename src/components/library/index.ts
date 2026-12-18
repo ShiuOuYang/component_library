@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptGasBumpTest,
   ChptConfinedSpace,
   ChptLiftingIndex,
   ChptPpeIssue,
@@ -361,6 +362,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkGbTest, findGbDetector, gbDeviation, gbEvaluate, gbState, gbSummary, lastGbTest, nextGbId } from './shared/gasBumpTest'
+export type { GbDetector, GbRecord, GbRejectKind, GbSensor, GbState } from './shared/gasBumpTest'
 export { checkCsAttendant, checkCsEntry, csAttendant, csGasFailures, csGasState, csInside, csLastGas, findCsPerson, nextCsEntryId } from './shared/confinedSpace'
 export type { CsEntry, CsEntryKind, CsGasState, CsPerson, CsRejectKind, CsSpace } from './shared/confinedSpace'
 export { checkLiftTask, LIFT_FACTORS, LIFT_LOAD_CONSTANT, liftAm, liftCm, liftDm, liftFm, liftHm, liftingIndex, liftRisk, liftVm, nextLiftId } from './shared/liftingIndex'

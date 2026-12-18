@@ -2939,6 +2939,33 @@ export interface ChptLocale {
     gasFailed: (gases: string) => string
     gasPassed: (min: number) => string
   }
+  /** ChptGasBumpTest 氣體偵測器功能測試 */
+  gasBumpTest: {
+    title: string
+    summary: (ok: number, total: number) => string
+    scan: string
+    testing: (name: string, id: string) => string
+    span: (span: number, unit: string) => string
+    deviation: (pct: string) => string
+    alarm: string
+    submit: string
+    cancel: string
+    manual: string
+    start: string
+    fleet: string
+    lastTest: (time: string) => string
+    never: string
+    states: Record<'ok' | 'due' | 'failed' | 'calDue', string>
+    test: string
+    unknownDetector: (code: string) => string
+    calDue: (name: string, day: string) => string
+    incomplete: string
+    passed: (name: string, until: string) => string
+    sensorOff: (label: string, pct: string) => string
+    noAlarm: string
+    failed: (name: string, why: string) => string
+    sep: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7361,6 +7388,33 @@ export const zhTW: ChptLocale = {
     attendantLeft: '監視人已離開',
     gasFailed: (gases) => `測定不合格：${gases}`,
     gasPassed: (min) => `測定合格，${min} 分鐘內有效`,
+  },
+  /** ChptGasBumpTest 氣體偵測器功能測試 */
+  gasBumpTest: {
+    title: '氣體偵測器功能測試',
+    summary: (ok, total) => `可用 ${ok} / ${total} 台`,
+    scan: '請掃描偵測器序號',
+    testing: (name, id) => `${name}（${id}）：通入標準氣體後輸入讀值`,
+    span: (span, unit) => `標準 ${span} ${unit}`,
+    deviation: (pct) => `偏差 ${pct}`,
+    alarm: '聲光警報有作動',
+    submit: '判定',
+    cancel: '取消',
+    manual: '輸入偵測器序號',
+    start: '開始',
+    fleet: '偵測器狀態',
+    lastTest: (time) => `上次 ${time}`,
+    never: '未測試',
+    states: { ok: '可用', due: '待測', failed: '不合格', calDue: '校正逾期' },
+    test: '測試',
+    unknownDetector: (code) => `${code} 不是已登記的偵測器`,
+    calDue: (name, day) => `${name} 校正已於 ${day} 到期，請送校正`,
+    incomplete: '請輸入所有感測器的讀值',
+    passed: (name, until) => `${name} 通過，可使用到 ${until}`,
+    sensorOff: (label, pct) => `${label} 偏差 ${pct}`,
+    noAlarm: '警報未作動',
+    failed: (name, why) => `${name} 不合格：${why}，請校正後再用`,
+    sep: '、',
   },
   badgeLogin: {
     region: '作業員登入',
