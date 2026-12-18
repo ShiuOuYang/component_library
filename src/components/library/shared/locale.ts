@@ -3594,6 +3594,41 @@ export interface ChptLocale {
     recorded: (name: string, value: string) => string
     recordedFail: (name: string, value: string, limit: number) => string
   }
+  /** ChptLeakTest 壓降洩漏測試 */
+  leakTest: {
+    title: string
+    conditions: string
+    volume: string
+    seconds: string
+    secUnit: string
+    limit: string
+    fill: string
+    serial: string
+    serialPh: string
+    p1: string
+    p2: string
+    verdicts: Record<'pass' | 'fail' | 'gross', string>
+    rate: string
+    dp: string
+    maxDpText: (value: string) => string
+    limitText: (value: number) => string
+    chart: (dp: string, max: string) => string
+    start: string
+    msgPass: (rate: string, limit: number) => string
+    msgFail: (rate: string, limit: number) => string
+    msgGross: (p1: string, fill: number) => string
+    record: string
+    summary: string
+    stats: Record<'total' | 'pass' | 'fail' | 'gross', string>
+    yieldText: (value: string) => string
+    history: string
+    noSerial: string
+    noConditions: string
+    noReadings: string
+    pressureRise: string
+    recorded: (serial: string, rate: string) => string
+    recordedFail: (serial: string, verdict: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8671,6 +8706,41 @@ export const zhTW: ChptLocale = {
     noReadings: '請輸入三個位置的讀值',
     recorded: (name, value) => `已記錄 ${name}：${value} Ω 合格`,
     recordedFail: (name, value, limit) => `已記錄 ${name}：${value} Ω 超過上限 ${limit} Ω`,
+  },
+  /** ChptLeakTest 壓降洩漏測試 */
+  leakTest: {
+    title: '壓降洩漏測試',
+    conditions: '測試條件',
+    volume: '測試容積',
+    seconds: '測試時間',
+    secUnit: '秒',
+    limit: '洩漏上限',
+    fill: '填充壓力',
+    serial: '工件序號',
+    serialPh: '掃描或輸入序號',
+    p1: '起始壓力',
+    p2: '結束壓力',
+    verdicts: { pass: '合格', fail: '洩漏', gross: '大漏' },
+    rate: '洩漏率',
+    dp: '壓降',
+    maxDpText: (value) => `允許 ${value} kPa`,
+    limitText: (value) => `上限 ${value} sccm`,
+    chart: (dp, max) => `壓降 ${dp} kPa，允許 ${max} kPa`,
+    start: '輸入序號與起始、結束壓力',
+    msgPass: (rate, limit) => `洩漏率 ${rate} sccm，在上限 ${limit} sccm 以內`,
+    msgFail: (rate, limit) => `洩漏率 ${rate} sccm 超過上限 ${limit} sccm`,
+    msgGross: (p1, fill) => `起始壓力 ${p1} kPa 遠低於填充壓力 ${fill} kPa，可能大漏或未密封`,
+    record: '記錄結果',
+    summary: '本批統計',
+    stats: { total: '測試', pass: '合格', fail: '洩漏', gross: '大漏' },
+    yieldText: (value) => `良率 ${value}%`,
+    history: '最近測試',
+    noSerial: '請輸入工件序號',
+    noConditions: '請設定測試容積、時間與上限',
+    noReadings: '請輸入起始與結束壓力',
+    pressureRise: '結束壓力高於起始壓力，請等溫度穩定後重測',
+    recorded: (serial, rate) => `已記錄 ${serial}：${rate} sccm 合格`,
+    recordedFail: (serial, verdict) => `已記錄 ${serial}：${verdict}，請隔離不良品`,
   },
   badgeLogin: {
     region: '作業員登入',

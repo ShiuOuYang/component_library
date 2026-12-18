@@ -1503,6 +1503,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-leak-test" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLeakTest 壓降洩漏測試</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>閥體、殼體、管件等以壓降法做氣密測試，逐件記錄並即時統計良率。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>洩漏率（sccm）= 測試容積 mL × (壓降 kPa ÷ 101.325) ÷ (測試秒數 ÷ 60)，並反算上限對應的允許壓降</li>
+          <li>設定填充壓力時，起始壓力低於填充壓力 10% 以上判為大漏（<code>grossPct</code> 可調）；結束壓力高於起始時提示溫度未穩定</li>
+          <li>小圖比較實際與允許的壓降斜率，右側統計測試數、合格、洩漏、大漏與良率</li>
+          <li>洩漏或大漏時發出 <code>fail</code>；<code>setReadings()</code> 可串接測漏儀直接帶入序號與壓力</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLeakTest } from '@/components/library'</code>
+        </p>
+        <LeakTestDemo />
+        <ChptCodeBlock class="mt-6" :code="leakTestSample" />
+        <ApiTable of="ChptLeakTest" title="Props" :rows="leakTestProps" />
+        <ApiTable of="ChptLeakTest" title="Events / 方法（ref）" :rows="leakTestEvents" />
+        <ApiTable of="-" title="LeakRecord / 工具函式" :rows="leakTestHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1895,6 +1918,7 @@ import HoodVelocityDemo from './_HoodVelocityDemo.vue'
 import StackStrengthDemo from './_StackStrengthDemo.vue'
 import WindStopDemo from './_WindStopDemo.vue'
 import GroundResistanceDemo from './_GroundResistanceDemo.vue'
+import LeakTestDemo from './_LeakTestDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4044,6 +4068,41 @@ const groundResistanceHelpers = [
   { name: 'groundEvaluate / groundSpread / groundLimit', type: 'function', def: '—', desc: '判定結果；讀值差異百分比；接地點上限' },
   { name: 'groundDue / latestGroundTests', type: 'function', def: '—', desc: '到期狀態 never / ok / soon / overdue；每個接地點最近一次紀錄' },
   { name: 'checkGroundReadings / nextGroundTestId', type: 'function', def: '—', desc: '讀值檢查；下一個編號 GR-年月日-流水號' },
+]
+// ---- ChptLeakTest ----
+const leakTestSample = `<ChptLeakTest
+  v-model="records"
+  :volume="250"
+  :seconds="10"
+  :limit="5"
+  :fill="300"
+  @fail="(r) => ngBin.open(r.serial)"
+/>`
+const leakTestProps = [
+  { name: 'v-model', type: 'LeakRecord[]', def: '[]', desc: '測試紀錄' },
+  { name: 'volume', type: 'number', def: '—', desc: '測試容積 mL（工件內部 + 治具管路），畫面上可修改' },
+  { name: 'seconds', type: 'number', def: '10', desc: '測試時間（秒）' },
+  { name: 'limit', type: 'number', def: '5', desc: '洩漏率上限 sccm' },
+  { name: 'fill', type: 'number', def: '—', desc: '填充壓力 kPa；設定後才判斷大漏' },
+  { name: 'grossPct', type: 'number', def: '10', desc: '起始壓力低於填充壓力多少百分比判為大漏' },
+  { name: 'operator', type: 'string', def: "''", desc: '測試站或人員，寫入 by' },
+  { name: 'recentCount', type: 'number', def: '6', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（不能記錄）' },
+]
+const leakTestEvents = [
+  { name: 'record', type: '(record: LeakRecord)', def: '—', desc: '記錄一次測試（合格或不合格都會發出）' },
+  { name: 'fail', type: '(record: LeakRecord)', def: '—', desc: '洩漏或大漏' },
+  { name: 'reject', type: "('noSerial' | 'noConditions' | 'noReadings' | 'pressureRise')", def: '—', desc: '欄位不完整或結束壓力高於起始壓力' },
+  { name: 'record()', type: 'function', def: '—', desc: '記錄並回傳紀錄或 null' },
+  { name: 'setReadings(r)', type: 'function', def: '—', desc: '帶入 { serial?, p1?, p2? }，可串接測漏儀' },
+  { name: 'result', type: 'LeakResult | null', def: '—', desc: '目前判定結果（ref 上的唯讀值）' },
+]
+const leakTestHelpers = [
+  { name: 'LeakResult', type: '{ dp, rate, maxDp, verdict }', def: '—', desc: "verdict 為 'pass' | 'fail' | 'gross'；壓力 kPa、洩漏率 sccm" },
+  { name: 'leakRate / leakMaxDrop', type: 'function', def: '—', desc: '洩漏率；上限對應的允許壓降' },
+  { name: 'leakEvaluate / checkLeakInput', type: 'function', def: '—', desc: '判定結果；欄位檢查' },
+  { name: 'leakSummary / nextLeakId', type: 'function', def: '—', desc: '統計良率；下一個編號 LK-年月日-流水號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

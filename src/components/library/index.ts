@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptLeakTest,
   ChptGroundResistance,
   ChptWindStop,
   ChptStackStrength,
@@ -380,6 +381,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkLeakInput, leakEvaluate, leakMaxDrop, leakRate, leakSummary, nextLeakId } from './shared/leakTest'
+export type { LeakConditions, LeakReadings, LeakRecord, LeakRejectKind, LeakResult, LeakVerdict } from './shared/leakTest'
 export { checkGroundReadings, groundDue, groundEvaluate, groundLimit, groundSpread, latestGroundTests, nextGroundTestId, GROUND_LIMITS } from './shared/groundResistance'
 export type { GroundDue, GroundDueState, GroundEvaluation, GroundKind, GroundPoint, GroundReadings, GroundRejectKind, GroundTest } from './shared/groundResistance'
 export { checkWindReading, nextWindId, windAverage, windStatus, WIND_LIMITS } from './shared/windStop'
