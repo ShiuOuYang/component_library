@@ -4058,6 +4058,39 @@ export interface ChptLocale {
     futureDay: string
     badDate: string
   }
+  /** ChptCylinderStore 氣瓶管理 */
+  cylinderStore: {
+    title: string
+    classes: { flammable: string; oxidizer: string; toxic: string; corrosive: string; inert: string }
+    statuses: { full: string; inUse: string; empty: string }
+    totals: (full: number, inUse: number, empty: number) => string
+    cylId: string
+    cylIdPh: string
+    gas: string
+    gasPh: string
+    zone: string
+    zonePh: string
+    receiveBtn: string
+    load: (n: number, capacity: number | null) => string
+    emptyZone: string
+    statusOf: (id: string) => string
+    secured: string
+    cap: string
+    returnBtn: string
+    issues: { unsecured: (id: string) => string; noCap: (id: string) => string; returnDue: (id: string) => string; notAllowed: (id: string) => string; mixed: (a: string, b: string) => string; overCapacity: (n: number, capacity: number) => string }
+    summaryBad: (severe: number, total: number) => string
+    summaryWarn: (n: number) => string
+    summaryOk: (n: number) => string
+    received: (id: string, zone: string) => string
+    returned: (id: string, zone: string) => string
+    noId: string
+    duplicate: (id: string) => string
+    noGas: string
+    noZone: string
+    notAllowedHere: (gas: string, zone: string) => string
+    notFound: string
+    notEmpty: (id: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9599,6 +9632,39 @@ export const zhTW: ChptLocale = {
     marked: (date, level) => `${date} 已記錄：${level}`,
     futureDay: '不能記錄未來的日期',
     badDate: '日期或等級不正確',
+  },
+  /** ChptCylinderStore 氣瓶管理 */
+  cylinderStore: {
+    title: '氣瓶管理',
+    classes: { flammable: '可燃', oxidizer: '助燃', toxic: '毒性', corrosive: '腐蝕性', inert: '惰性' },
+    statuses: { full: '滿瓶', inUse: '使用中', empty: '空瓶' },
+    totals: (full, inUse, empty) => `滿瓶 ${full}・使用中 ${inUse}・空瓶 ${empty}`,
+    cylId: '瓶號',
+    cylIdPh: '掃描或輸入瓶號',
+    gas: '氣體',
+    gasPh: '選擇氣體',
+    zone: '存放區',
+    zonePh: '選擇存放區',
+    receiveBtn: '入庫',
+    load: (n, capacity) => (capacity === null ? `${n} 支` : `${n}／${capacity} 支`),
+    emptyZone: '沒有氣瓶',
+    statusOf: (id) => `${id} 狀態`,
+    secured: '已固定',
+    cap: '保護蓋',
+    returnBtn: '退回供應商',
+    issues: { unsecured: (id) => `${id} 未固定，請立即用鏈條或支架固定`, noCap: (id) => `${id} 存放中未戴保護蓋`, returnDue: (id) => `${id} 空瓶逾期未退`, notAllowed: (id) => `${id} 的類別不可存放在此區`, mixed: (a, b) => `${a}與${b}氣瓶同區存放，需分區或以防火牆隔開`, overCapacity: (n, capacity) => `存放 ${n} 支，超過上限 ${capacity} 支` },
+    summaryBad: (severe, total) => `${total} 項問題，其中 ${severe} 項需立即處理`,
+    summaryWarn: (n) => `${n} 項待改善`,
+    summaryOk: (n) => `${n} 支氣瓶存放正常`,
+    received: (id, zone) => `${id} 已入庫至 ${zone}`,
+    returned: (id, zone) => `${id} 已從 ${zone} 退回供應商`,
+    noId: '請輸入瓶號',
+    duplicate: (id) => `瓶號 ${id} 已在庫`,
+    noGas: '請選擇氣體',
+    noZone: '請選擇存放區',
+    notAllowedHere: (gas, zone) => `${gas} 不可存放在 ${zone}`,
+    notFound: '找不到這支氣瓶',
+    notEmpty: (id) => `${id} 不是空瓶，不能退回`,
   },
   badgeLogin: {
     region: '作業員登入',

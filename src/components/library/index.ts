@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptCylinderStore,
   ChptSafetyCross,
   ChptExtinguisherCheck,
   ChptMtbfTracker,
@@ -394,6 +395,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { cylinderIssues, DEFAULT_GAS_INCOMPATIBLE, GAS_CLASSES } from './shared/gasCylinder'
+export type { CylinderIssue, CylinderIssueKind, CylinderRejectKind, CylinderStatus, GasClass, GasCylinder, GasType, GasZone } from './shared/gasCylinder'
 export { SAFETY_LEVELS, safetyCrossCells, safetyDateOf, safetyDaysBetween, safetyDaysWithout, safetyMonthSummary } from './shared/safetyCross'
 export type { SafetyCrossRejectKind, SafetyDay, SafetyLevel } from './shared/safetyCross'
 export { EXT_CHECK_ITEMS, EXT_HYDRO_YEARS, EXT_TYPES, extDue, extState, nextExtRecordId, sortExtinguishers } from './shared/extinguisher'

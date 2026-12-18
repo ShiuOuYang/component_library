@@ -1825,6 +1825,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-cylinder-store" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCylinderStore 氣瓶管理</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>廠務或倉管巡檢氣瓶存放區時，登錄入庫、使用狀態與固定情形，並即時看出哪些存放方式不安全。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依存放區列出氣瓶，可設定區域容量 <code>capacity</code>、允許類別 <code>allow</code>，以及是否有防火牆隔開 <code>separated</code></li>
+          <li>即時檢查：未固定、存放中未戴保護蓋、不相容類別同區（預設可燃與助燃、可燃與毒性）、超過容量、類別不允許，以及空瓶超過 <code>returnDays</code> 天未退</li>
+          <li>入庫時檢查瓶號重複、氣體與存放區；狀態改為空瓶時記錄時間，空瓶才能退回供應商；未固定以 assertive 播報</li>
+          <li>氣瓶清單以 <code>v-model</code> 雙向綁定，發出 <code>receive</code>、<code>change</code>、<code>return</code>、<code>reject</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptCylinderStore } from '@/components/library'</code>
+        </p>
+        <CylinderStoreDemo />
+        <ChptCodeBlock class="mt-6" :code="cylinderStoreSample" />
+        <ApiTable of="ChptCylinderStore" title="Props" :rows="cylinderStoreProps" />
+        <ApiTable of="ChptCylinderStore" title="Events / 方法（ref）" :rows="cylinderStoreEvents" />
+        <ApiTable of="-" title="GasCylinder / 工具函式" :rows="cylinderStoreHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2231,6 +2254,7 @@ import SpillResponseDemo from './_SpillResponseDemo.vue'
 import MtbfTrackerDemo from './_MtbfTrackerDemo.vue'
 import ExtinguisherCheckDemo from './_ExtinguisherCheckDemo.vue'
 import SafetyCrossDemo from './_SafetyCrossDemo.vue'
+import CylinderStoreDemo from './_CylinderStoreDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4828,6 +4852,45 @@ const safetyCrossHelpers = [
   { name: 'safetyCrossCells()', type: '(year, month) => (number | null)[]', def: '—', desc: '7×7 十字形格子的日期排列' },
   { name: 'safetyMonthSummary / safetyDateOf / safetyDaysBetween', type: 'function', def: '—', desc: '當月各等級天數；毫秒轉日期；日期相差天數' },
   { name: 'SAFETY_LEVELS', type: 'const', def: '—', desc: '由輕到重的等級' },
+]
+// ---- ChptCylinderStore ----
+const cylinderStoreSample = `<ChptCylinderStore
+  v-model="cylinders"
+  :zones="[
+    { id: 'ox', name: 'A 區・助燃', capacity: 6 },
+    { id: 'fl', name: 'B 區・可燃', allow: ['flammable', 'inert'] },
+  ]"
+  :gases="[
+    { id: 'O2', name: '氧氣', gasClass: 'oxidizer' },
+    { id: 'C2H2', name: '乙炔', gasClass: 'flammable' },
+  ]"
+  :return-days="30"
+  @receive="(c) => api.saveCylinder(c)"
+/>`
+const cylinderStoreProps = [
+  { name: 'v-model', type: 'GasCylinder[]', def: '[]', desc: '氣瓶清單' },
+  { name: 'zones', type: 'GasZone[]', def: '[]', desc: '存放區 { id, name, capacity?, allow?, separated? }' },
+  { name: 'gases', type: 'GasType[]', def: '[]', desc: '可入庫的氣體 { id, name, gasClass }' },
+  { name: 'incompatible', type: '[GasClass, GasClass][]', def: '可燃＋助燃、可燃＋毒性', desc: '不可同區存放的類別組合' },
+  { name: 'returnDays', type: 'number', def: '30', desc: '空瓶超過幾天未退要提醒' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const cylinderStoreEvents = [
+  { name: 'receive', type: '(cylinder)', def: '—', desc: '入庫一支滿瓶' },
+  { name: 'change', type: '(cylinder)', def: '—', desc: '狀態、固定或保護蓋變更' },
+  { name: 'return', type: '(cylinder)', def: '—', desc: '空瓶退回供應商並從清單移除' },
+  { name: 'reject', type: '(CylinderRejectKind)', def: '—', desc: "'noId' | 'duplicate' | 'noGas' | 'noZone' | 'notAllowed' | 'notFound' | 'notEmpty'" },
+  { name: 'receive()', type: '({ id, gas, zone }) => GasCylinder | null', def: '—', desc: '以程式入庫（預設已固定、已戴保護蓋）' },
+  { name: 'setStatus()', type: '(id, status) => GasCylinder | null', def: '—', desc: "改為 'full' | 'inUse' | 'empty'；改為空瓶時記錄 emptyAt" },
+  { name: 'setSecured() / setCap()', type: '(id, on) => GasCylinder | null', def: '—', desc: '設定固定與保護蓋' },
+  { name: 'returnCylinder()', type: '(id) => GasCylinder | null', def: '—', desc: '退回空瓶' },
+  { name: 'issues', type: 'CylinderIssue[]', def: '—', desc: '目前所有問題（ref 上的唯讀值）' },
+]
+const cylinderStoreHelpers = [
+  { name: 'GasCylinder', type: '{ id, gas, gasClass, status, zone, secured, capOn, receivedAt, emptyAt? }', def: '—', desc: '一支氣瓶；時間為毫秒' },
+  { name: 'cylinderIssues()', type: '(cylinders, zones, now?, opts?) => CylinderIssue[]', def: '—', desc: "依區域列出問題；kind 為 'unsecured' | 'noCap' | 'returnDue' | 'mixed' | 'overCapacity' | 'notAllowed'" },
+  { name: 'GAS_CLASSES / DEFAULT_GAS_INCOMPATIBLE', type: 'const', def: '—', desc: '五種類別與預設不相容組合' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
