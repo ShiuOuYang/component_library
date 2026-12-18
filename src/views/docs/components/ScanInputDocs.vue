@@ -1092,6 +1092,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-gowning-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptGowningCheck 無塵室著裝</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>進無塵室前在更衣室依序著裝，確保順序正確、洗手與風淋時間足夠。靜電點檢用 ChptEsdCheck，防護具發放用 ChptPpeIssue。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>刷證後依序點選步驟；跳步驟會被擋下並提示下一步是什麼</li>
+          <li>有 <code>minSeconds</code> 的步驟先點一下開始計時，倒數結束後再點完成；時間不足會被擋下</li>
+          <li>不給 <code>steps</code> 時用預設十個步驟：換鞋、洗手（20 秒）、髮帽、口罩、頭套、無塵衣、鞋套、手套、照鏡、風淋（15 秒）</li>
+          <li>全部完成後記錄全程秒數；標題列顯示今日人數與平均著裝時間；<code>trained: false</code> 的人員不能開始</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptGowningCheck } from '@/components/library'</code>
+        </p>
+        <GowningCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="gowningCheckSample" />
+        <ApiTable of="ChptGowningCheck" title="Props" :rows="gowningCheckProps" />
+        <ApiTable of="ChptGowningCheck" title="Events / 方法（ref）" :rows="gowningCheckEvents" />
+        <ApiTable of="-" title="GownStep / 工具函式" :rows="gowningCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1466,6 +1489,7 @@ import PpeIssueDemo from './_PpeIssueDemo.vue'
 import LiftingIndexDemo from './_LiftingIndexDemo.vue'
 import ConfinedSpaceDemo from './_ConfinedSpaceDemo.vue'
 import GasBumpTestDemo from './_GasBumpTestDemo.vue'
+import GowningCheckDemo from './_GowningCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -3038,6 +3062,41 @@ const gasBumpTestHelpers = [
   { name: 'gbEvaluate / gbDeviation / checkGbTest', type: 'function', def: '—', desc: '判定一次測試；讀值偏差比例；測試前檢查' },
   { name: 'gbState / gbSummary / lastGbTest', type: 'function', def: '—', desc: "偵測器狀態 'ok' | 'due' | 'failed' | 'calDue'；各狀態台數；最近一次測試" },
   { name: 'findGbDetector / nextGbId', type: 'function', def: '—', desc: '依序號找偵測器；下一個測試編號' },
+]
+// ---- ChptGowningCheck ----
+const gowningCheckSample = `<ChptGowningCheck
+  v-model="gownRecords"
+  :people="cleanroomStaff"
+  :steps="[
+    { id: 'cap', label: '戴髮帽' },
+    { id: 'wash', label: '洗手', minSeconds: 20 },
+    { id: 'suit', label: '穿無塵衣' },
+    { id: 'shower', label: '風淋', minSeconds: 15 },
+  ]"
+  @complete="(r) => door.unlock(r.person)"
+/>`
+const gowningCheckProps = [
+  { name: 'v-model', type: 'GownRecord[]', def: '—', desc: '著裝紀錄（必填）' },
+  { name: 'people', type: 'GownPerson[]', def: '—', desc: '人員（必填）：{ id, name, trained? }；trained 預設 true' },
+  { name: 'steps', type: 'GownStep[]', def: 'DEFAULT_GOWN_STEPS', desc: '著裝步驟：{ id, label, minSeconds?, icon? }' },
+  { name: 'operator', type: 'string', def: "''", desc: '操作人，記在每筆紀錄上' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'listen', type: 'boolean', def: 'true', desc: '監聽掃描槍（著裝中不接受新的刷證）' },
+  { name: 'manual', type: 'boolean', def: 'true', desc: '顯示手動輸入工號' },
+  { name: 'sound', type: 'boolean', def: 'true', desc: '提示音' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
+]
+const gowningCheckEvents = [
+  { name: 'step', type: '(step: GownStepDone)', def: '—', desc: '完成一個步驟：{ step, at }' },
+  { name: 'complete', type: '(record: GownRecord)', def: '—', desc: '全部完成' },
+  { name: 'reject', type: "('unknownPerson' | 'notTrained' | 'outOfOrder' | 'notStarted' | 'tooShort', code)", def: '—', desc: '被擋下；code 為工號或步驟 id' },
+  { name: 'scan() / tap() / cancel()', type: 'function', def: '—', desc: 'tap(stepId) 等同點選步驟：計時步驟第一次開始計時，第二次完成' },
+]
+const gowningCheckHelpers = [
+  { name: 'GownRecord', type: '{ id, person, startedAt, at, seconds, steps, by? }', def: '—', desc: '一筆著裝紀錄' },
+  { name: 'checkGownStep / nextGownStep / gownSecondsLeft', type: 'function', def: '—', desc: '完成步驟前檢查；下一個步驟；計時步驟剩餘秒數' },
+  { name: 'findGownPerson / gownAverageSeconds / nextGownId / DEFAULT_GOWN_STEPS', type: 'function / const', def: '—', desc: '依工號找人；平均秒數；下一個紀錄編號；預設步驟' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

@@ -2966,6 +2966,29 @@ export interface ChptLocale {
     failed: (name: string, why: string) => string
     sep: string
   }
+  /** ChptGowningCheck 無塵室著裝 */
+  gowningCheck: {
+    title: string
+    today: (n: number, avg: string) => string
+    none: string
+    scan: string
+    next: (name: string, n: number, total: number, step: string) => string
+    steps: string
+    defaultSteps: Record<'shoes' | 'wash' | 'hairnet' | 'mask' | 'hood' | 'coverall' | 'boots' | 'gloves' | 'mirror' | 'airShower', string>
+    atLeast: (sec: number) => string
+    wait: (sec: number) => string
+    tapDone: string
+    cancel: string
+    manual: string
+    start: string
+    history: string
+    unknownPerson: (code: string) => string
+    notTrained: (name: string) => string
+    outOfOrder: (step: string) => string
+    notStarted: (step: string) => string
+    tooShort: (step: string, sec: number) => string
+    complete: (name: string, time: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7415,6 +7438,29 @@ export const zhTW: ChptLocale = {
     noAlarm: '警報未作動',
     failed: (name, why) => `${name} 不合格：${why}，請校正後再用`,
     sep: '、',
+  },
+  /** ChptGowningCheck 無塵室著裝 */
+  gowningCheck: {
+    title: '無塵室著裝',
+    today: (n, avg) => `今日 ${n} 人，平均 ${avg}`,
+    none: '—',
+    scan: '請刷證開始著裝',
+    next: (name, n, total, step) => `${name}：第 ${n} / ${total} 步 ${step}`,
+    steps: '著裝步驟',
+    defaultSteps: { shoes: '換無塵室鞋', wash: '洗手烘乾', hairnet: '戴髮帽', mask: '戴口罩', hood: '戴頭套', coverall: '穿無塵衣', boots: '穿無塵鞋套', gloves: '戴手套', mirror: '照鏡檢查', airShower: '風淋' },
+    atLeast: (sec) => `至少 ${sec} 秒，點一下開始計時`,
+    wait: (sec) => `還要 ${sec} 秒`,
+    tapDone: '時間到，點一下完成',
+    cancel: '中止',
+    manual: '輸入工號',
+    start: '開始',
+    history: '最近完成',
+    unknownPerson: (code) => `查無工號 ${code}`,
+    notTrained: (name) => `${name} 還沒受過著裝訓練`,
+    outOfOrder: (step) => `順序不對，下一步是 ${step}`,
+    notStarted: (step) => `${step} 要先點一下開始計時`,
+    tooShort: (step, sec) => `${step} 時間不足，還要 ${sec} 秒`,
+    complete: (name, time) => `${name} 著裝完成（${time}），可以進入`,
   },
   badgeLogin: {
     region: '作業員登入',
