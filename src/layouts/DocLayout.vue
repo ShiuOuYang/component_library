@@ -454,6 +454,7 @@ const navSections = [
           { label: '防護具發放', code: 'ChptPpeIssue', id: 'chpt-ppe-issue' },
           { label: 'NIOSH 抬舉指數', code: 'ChptLiftingIndex', id: 'chpt-lifting-index' },
           { label: '局限空間進出管制', code: 'ChptConfinedSpace', id: 'chpt-confined-space' },
+          { label: '氣體偵測器功能測試', code: 'ChptGasBumpTest', id: 'chpt-gas-bump-test' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
