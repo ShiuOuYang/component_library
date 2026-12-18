@@ -3696,6 +3696,46 @@ export interface ChptLocale {
     recordedBaseline: (person: string) => string
     recordedSts: (person: string) => string
   }
+  /** ChptMusterRoll 緊急疏散點名 */
+  musterRoll: {
+    title: string
+    rosterCount: (n: number) => string
+    start: string
+    drillLabel: string
+    drillBadge: string
+    realBadge: string
+    target: (n: number) => string
+    counts: { safe: string; away: string; missing: string }
+    search: string
+    searchPh: string
+    confirm: string
+    point: string
+    pick: string
+    missingList: string
+    noneMissing: string
+    noArea: string
+    markSafe: string
+    markAway: string
+    recent: string
+    undo: string
+    end: string
+    history: string
+    historyRow: (done: number, total: number, time: string) => string
+    started: (n: number) => string
+    progress: (n: number) => string
+    overdue: (n: number, min: number) => string
+    allSafe: (time: string) => string
+    marked: (name: string, n: number) => string
+    markedAway: (name: string, n: number) => string
+    undone: (name: string) => string
+    endedMissing: (n: number) => string
+    ambiguous: (n: number) => string
+    alreadyMsg: (name: string) => string
+    noRoster: string
+    notStarted: string
+    notFound: string
+    already: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -8875,6 +8915,46 @@ export const zhTW: ChptLocale = {
     recorded: (person) => `已記錄 ${person} 的檢查`,
     recordedBaseline: (person) => `已記錄 ${person} 的基準聽力圖`,
     recordedSts: (person) => `已記錄 ${person} 的閾值偏移，請安排複檢`,
+  },
+  /** ChptMusterRoll 緊急疏散點名 */
+  musterRoll: {
+    title: '緊急疏散點名',
+    rosterCount: (n) => `目前在場 ${n} 人`,
+    start: '開始疏散點名',
+    drillLabel: '演練',
+    drillBadge: '演練',
+    realBadge: '實際疏散',
+    target: (n) => `目標 ${n} 分鐘內全員確認`,
+    counts: { safe: '已到', away: '不在場', missing: '未到' },
+    search: '工號或姓名',
+    searchPh: '刷卡或輸入',
+    confirm: '確認到達',
+    point: '集合點',
+    pick: '符合多人，請選擇：',
+    missingList: '未到人員（依區域）',
+    noneMissing: '所有人都已確認',
+    noArea: '未註明區域',
+    markSafe: '已到',
+    markAway: '不在場',
+    recent: '剛確認',
+    undo: '復原',
+    end: '結束點名',
+    history: '疏散紀錄',
+    historyRow: (done, total, time) => `${done}／${total} 人 · ${time}`,
+    started: (n) => `疏散開始，共 ${n} 人待確認`,
+    progress: (n) => `尚有 ${n} 人未確認`,
+    overdue: (n, min) => `已超過 ${min} 分鐘仍有 ${n} 人未確認，請通知搜救`,
+    allSafe: (time) => `全員確認完畢，用時 ${time}`,
+    marked: (name, n) => `${name} 已到，尚有 ${n} 人`,
+    markedAway: (name, n) => `${name} 不在場，尚有 ${n} 人`,
+    undone: (name) => `已復原 ${name} 的確認`,
+    endedMissing: (n) => `點名結束，仍有 ${n} 人未確認`,
+    ambiguous: (n) => `符合 ${n} 人，請選擇`,
+    alreadyMsg: (name) => `${name} 已經確認過了`,
+    noRoster: '沒有在場名單，無法開始',
+    notStarted: '尚未開始點名',
+    notFound: '名單裡找不到這個人',
+    already: '已經確認過了',
   },
   badgeLogin: {
     region: '作業員登入',

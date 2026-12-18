@@ -476,6 +476,7 @@ const navSections = [
           { label: '壓降洩漏測試', code: 'ChptLeakTest', id: 'chpt-leak-test' },
           { label: '壓縮空氣洩漏成本', code: 'ChptAirLeakCost', id: 'chpt-air-leak-cost' },
           { label: '聽力閾值偏移', code: 'ChptHearingShift', id: 'chpt-hearing-shift' },
+          { label: '緊急疏散點名', code: 'ChptMusterRoll', id: 'chpt-muster-roll' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
