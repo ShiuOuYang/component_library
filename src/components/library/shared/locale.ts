@@ -4124,6 +4124,45 @@ export interface ChptLocale {
     noReadings: string
     badVoltage: string
   }
+  /** ChptThermography 紅外線熱影像巡檢 */
+  thermography: {
+    title: string
+    point: string
+    pointPh: string
+    components: { breaker: string; busbar: string; cable: string; connection: string; motor: string; transformer: string; other: string }
+    maxTempText: (v: number) => string
+    refKind: string
+    refKinds: { similar: string; ambient: string }
+    hot: string
+    refSimilar: string
+    refAmbient: string
+    load: string
+    note: string
+    notePh: string
+    delta: string
+    corrected: string
+    priorities: { p0: string; p1: string; p2: string; p3: string; p4: string }
+    actions: { p0: string; p1: string; p2: string; p3: string; p4: string }
+    start: string
+    overMax: (v: number) => string
+    lowLoad: (v: number) => string
+    record: string
+    open: (n: number) => string
+    openEmpty: string
+    findingText: (delta: number, due: string) => string
+    dueText: (date: string) => string
+    dueNow: string
+    resolveBtn: string
+    points: string
+    never: string
+    lastText: (delta: number, date: string) => string
+    recorded: (name: string, label: string) => string
+    resolved: (name: string) => string
+    noPoint: string
+    noReadings: string
+    notFound: string
+    alreadyResolved: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9731,6 +9770,45 @@ export const zhTW: ChptLocale = {
     noEquipment: '請先選擇設備',
     noReadings: '請輸入繞組溫度與 1 分鐘讀值',
     badVoltage: '請輸入測試電壓',
+  },
+  /** ChptThermography 紅外線熱影像巡檢 */
+  thermography: {
+    title: '紅外線熱影像巡檢',
+    point: '巡檢點',
+    pointPh: '選擇巡檢點',
+    components: { breaker: '斷路器', busbar: '匯流排', cable: '電纜', connection: '接點／端子', motor: '馬達', transformer: '變壓器', other: '其他' },
+    maxTempText: (v) => `最高容許 ${v}°C`,
+    refKind: '參考溫度來源',
+    refKinds: { similar: '同類元件', ambient: '環境溫度' },
+    hot: '熱點溫度',
+    refSimilar: '同類元件溫度',
+    refAmbient: '環境溫度',
+    load: '負載率',
+    note: '說明',
+    notePh: '例如：R 相端子螺絲鬆動',
+    delta: '溫差 ΔT',
+    corrected: '換算滿載',
+    priorities: { p0: '正常', p1: '1 級・重大', p2: '2 級', p3: '3 級', p4: '4 級' },
+    actions: { p0: '溫差在正常範圍內', p1: '重大異常，請立即停電修復', p2: '持續監視，儘速安排修復', p3: '可能有缺陷，排定時間修復', p4: '可能有缺陷，需進一步調查' },
+    start: '選擇巡檢點並輸入熱點與參考溫度',
+    overMax: (v) => `熱點溫度已達最高容許 ${v}°C`,
+    lowLoad: (v) => `負載低於 ${v}%，換算到滿載的溫差僅供參考`,
+    record: '記錄',
+    open: (n) => `待處理（${n}）`,
+    openEmpty: '沒有待處理的熱點',
+    findingText: (delta, due) => (due ? `ΔT ${delta}°C・${due}` : `ΔT ${delta}°C`),
+    dueText: (date) => `${date} 前修復`,
+    dueNow: '立即修復',
+    resolveBtn: '已修復',
+    points: '巡檢點',
+    never: '尚未量測',
+    lastText: (delta, date) => `ΔT ${delta}°C・${date}`,
+    recorded: (name, label) => `已記錄 ${name}：${label}`,
+    resolved: (name) => `${name} 已標記修復`,
+    noPoint: '請先選擇巡檢點',
+    noReadings: '請輸入熱點與參考溫度',
+    notFound: '找不到這筆紀錄',
+    alreadyResolved: '這筆已經修復',
   },
   badgeLogin: {
     region: '作業員登入',
