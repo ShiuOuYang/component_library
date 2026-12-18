@@ -3900,6 +3900,37 @@ export interface ChptLocale {
     notFound: string
     noNote: string
   }
+  /** ChptSmedAnalysis 快速換模分析 */
+  smedAnalysis: {
+    title: string
+    sums: { total: string; internal: string; external: string; after: string }
+    types: { internal: string; external: string }
+    convertibleShort: string
+    nowBar: string
+    afterBar: string
+    steps: (n: number) => string
+    empty: string
+    typeOf: (name: string) => string
+    remove: (name: string) => string
+    name: string
+    namePh: string
+    seconds: string
+    secUnit: string
+    add: string
+    lapHint: string
+    lapStart: string
+    lap: string
+    lapStop: string
+    stepN: (n: number) => string
+    focus: string
+    start: string
+    meets: (after: string, target: number, pct: string) => string
+    short: (after: string, gap: string, pct: string) => string
+    added: (name: string) => string
+    noName: string
+    badTime: string
+    notFound: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9283,6 +9314,37 @@ export const zhTW: ChptLocale = {
     failedMsg: (tag) => `${tag} 檢查不合格，停止使用直到複檢合格`,
     notFound: '找不到這台設備',
     noNote: '有條件合格或不合格時請填寫說明',
+  },
+  /** ChptSmedAnalysis 快速換模分析 */
+  smedAnalysis: {
+    title: '快速換模分析',
+    sums: { total: '總作業時間', internal: '停機（內部）', external: '外部作業', after: '改善後停機' },
+    types: { internal: '內部', external: '外部' },
+    convertibleShort: '可外部化',
+    nowBar: '目前',
+    afterBar: '改善後',
+    steps: (n) => `換模步驟（${n}）`,
+    empty: '尚未記錄步驟',
+    typeOf: (name) => `${name} 作業類型`,
+    remove: (name) => `刪除 ${name}`,
+    name: '步驟名稱',
+    namePh: '例：拆下舊模具',
+    seconds: '時間',
+    secUnit: '秒',
+    add: '加入步驟',
+    lapHint: '現場分段計時：',
+    lapStart: '開始計時',
+    lap: '記錄步驟',
+    lapStop: '停止',
+    stepN: (n) => `步驟 ${n}`,
+    focus: '最該改善的內部作業',
+    start: '加入換模步驟開始分析',
+    meets: (after, target, pct) => `改善後停機 ${after}，達成 ${target} 分鐘目標（縮短 ${pct}%）`,
+    short: (after, gap, pct) => `改善後停機 ${after}，還差 ${gap}（已縮短 ${pct}%）`,
+    added: (name) => `已加入「${name}」`,
+    noName: '請輸入步驟名稱',
+    badTime: '時間需大於 0 秒',
+    notFound: '找不到這個步驟',
   },
   badgeLogin: {
     region: '作業員登入',

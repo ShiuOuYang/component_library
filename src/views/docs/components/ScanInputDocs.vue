@@ -1710,6 +1710,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-smed-analysis" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSmedAnalysis 快速換模分析</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>生技或產線主管做快速換模（SMED）改善，把換模步驟拆成內部／外部作業，估算改善後停機時間。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>手動輸入步驟與秒數，或在現場按「開始計時」後每完成一步按「記錄步驟」分段計時</li>
+          <li>每步可切換內部（必須停機）／外部（機台運轉中可做），內部作業可標記「可外部化」</li>
+          <li>即時顯示總作業、目前停機、外部作業與改善後停機，並用長條圖對照，判斷是否達到 <code>targetMinutes</code></li>
+          <li>列出最長的內部作業作為下一步改善重點；步驟以 <code>v-model</code> 雙向綁定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSmedAnalysis } from '@/components/library'</code>
+        </p>
+        <SmedAnalysisDemo />
+        <ChptCodeBlock class="mt-6" :code="smedAnalysisSample" />
+        <ApiTable of="ChptSmedAnalysis" title="Props" :rows="smedAnalysisProps" />
+        <ApiTable of="ChptSmedAnalysis" title="Events / 方法（ref）" :rows="smedAnalysisEvents" />
+        <ApiTable of="-" title="SmedStep / 工具函式" :rows="smedAnalysisHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2111,6 +2134,7 @@ import FirstAidKitDemo from './_FirstAidKitDemo.vue'
 import LoneWorkerDemo from './_LoneWorkerDemo.vue'
 import RadiationDoseDemo from './_RadiationDoseDemo.vue'
 import PressureVesselDemo from './_PressureVesselDemo.vue'
+import SmedAnalysisDemo from './_SmedAnalysisDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4548,6 +4572,34 @@ const pressureVesselHelpers = [
   { name: 'pressureState()', type: '(item, now?, soonDays?) => PressureState', def: '—', desc: "'failed' | 'overdue' | 'new' | 'soon' | 'ok'" },
   { name: 'pressureDue / pressureDaysLeft / sortPressureItems / nextPressureId', type: 'function', def: '—', desc: '到期日；剩餘天數；依急迫程度排序；下一個紀錄編號' },
   { name: 'PRESSURE_KINDS', type: 'const', def: '—', desc: '設備類別' },
+]
+// ---- ChptSmedAnalysis ----
+const smedAnalysisSample = `<ChptSmedAnalysis
+  v-model="steps"
+  :target-minutes="10"
+  title="沖壓 2 號線換模"
+/>`
+const smedAnalysisProps = [
+  { name: 'v-model', type: 'SmedStep[]', def: '[]', desc: '換模步驟，依作業順序' },
+  { name: 'targetMinutes', type: 'number', def: '10', desc: '目標停機分鐘數（單分鐘換模）' },
+  { name: 'tick', type: 'number', def: '1000', desc: '分段計時更新間隔 ms' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const smedAnalysisEvents = [
+  { name: 'reject', type: "('noName' | 'badTime' | 'notFound')", def: '—', desc: '未填名稱、時間不大於 0，或找不到步驟' },
+  { name: 'add()', type: '({ name, seconds, type?, convertible? }) => SmedStep | null', def: '—', desc: "新增步驟，type 預設 'internal'" },
+  { name: 'setType()', type: "(id, 'internal' | 'external') => boolean", def: '—', desc: '切換作業類型；改為外部時清除可外部化標記' },
+  { name: 'setConvertible()', type: '(id, on) => boolean', def: '—', desc: '標記內部作業可否外部化' },
+  { name: 'remove()', type: '(id) => boolean', def: '—', desc: '刪除步驟' },
+  { name: 'startLap / lap', type: '() => void / () => SmedStep | null', def: '—', desc: '開始分段計時；把經過時間記成一步' },
+  { name: 'summary', type: 'SmedSummary', def: '—', desc: '目前統計（ref 上的唯讀值）' },
+]
+const smedAnalysisHelpers = [
+  { name: 'SmedStep', type: "{ id, name, seconds, type, convertible? }", def: '—', desc: "type 為 'internal' | 'external'" },
+  { name: 'SmedSummary', type: '{ total, internal, external, convertible, after, reduction, count }', def: '—', desc: '秒數；after 為改善後停機，reduction 為縮短比例 0–1' },
+  { name: 'smedSummary()', type: '(steps) => SmedSummary', def: '—', desc: '彙總步驟時間' },
+  { name: 'smedTopInternal / smedClock / nextSmedId', type: 'function', def: '—', desc: '最長的內部作業；秒數轉 m:ss；下一個步驟編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
