@@ -2746,6 +2746,50 @@ export interface ChptLocale {
     implemented: (id: string) => string
     closed: (id: string) => string
   }
+  /** ChptNoiseDose 噪音暴露劑量 */
+  noiseDose: {
+    title: string
+    rule: (criterion: number, exchange: number, ceiling: number) => string
+    dose: string
+    total: (time: string) => string
+    hoursMinutes: (h: number, m: number) => string
+    minutesText: (m: number) => string
+    start: string
+    ok: string
+    action: (pct: number) => string
+    over: string
+    ceiling: (ceiling: number) => string
+    worker: string
+    workerHint: string
+    segments: string
+    task: string
+    taskHint: string
+    level: string
+    minutes: string
+    minuteUnit: string
+    remove: string
+    removeN: (label: string) => string
+    segmentN: (n: number) => string
+    segmentCount: (n: number) => string
+    empty: string
+    addSegment: string
+    add: string
+    leftAt: string
+    leftHint: string
+    left: (time: string) => string
+    noTimeLeft: string
+    notCounted: (cutoff: number) => string
+    never: (ceiling: number) => string
+    record: string
+    clear: string
+    history: string
+    noLevel: string
+    noMinutes: string
+    noWorker: string
+    noSegments: string
+    recorded: (worker: string, pct: number) => string
+    recordedOver: (worker: string, pct: number) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -6975,6 +7019,50 @@ export const zhTW: ChptLocale = {
     declined: (id) => `${id} 不採用`,
     implemented: (id) => `${id} 已實施`,
     closed: (id) => `${id} 已結案`,
+  },
+  /** ChptNoiseDose 噪音暴露劑量 */
+  noiseDose: {
+    title: '噪音暴露劑量',
+    rule: (criterion, exchange, ceiling) => `八小時 ${criterion} dBA、交換率 ${exchange} dB，任何時間不得超過 ${ceiling} dBA`,
+    dose: '劑量',
+    total: (time) => `合計 ${time}`,
+    hoursMinutes: (h, m) => `${h} 小時 ${m} 分`,
+    minutesText: (m) => `${m} 分`,
+    start: '加入作業段落後計算劑量',
+    ok: '低於行動值',
+    action: (pct) => `達行動值 ${pct}%：應實施聽力保護`,
+    over: '劑量超過 100%：超過容許暴露，請調整作業或縮短時間',
+    ceiling: (ceiling) => `有作業超過 ${ceiling} dBA，任何時間都不得暴露`,
+    worker: '人員',
+    workerHint: '工號或姓名',
+    segments: '作業段落',
+    task: '作業',
+    taskHint: '例如：沖床旁',
+    level: '音壓級',
+    minutes: '分鐘',
+    minuteUnit: '分',
+    remove: '移除',
+    removeN: (label) => `移除 ${label}`,
+    segmentN: (n) => `第 ${n} 段`,
+    segmentCount: (n) => `${n} 段`,
+    empty: '還沒有作業段落',
+    addSegment: '新增作業段落',
+    add: '加入',
+    leftAt: '在這個音壓級還能停留',
+    leftHint: '輸入 dBA 查詢',
+    left: (time) => `${time}`,
+    noTimeLeft: '已沒有剩餘時間',
+    notCounted: (cutoff) => `低於 ${cutoff} dBA 不列入劑量`,
+    never: (ceiling) => `超過 ${ceiling} dBA 不得暴露`,
+    record: '記錄',
+    clear: '清除段落',
+    history: '最近的紀錄',
+    noLevel: '請輸入音壓級',
+    noMinutes: '請輸入暴露分鐘',
+    noWorker: '請輸入人員',
+    noSegments: '請先加入作業段落',
+    recorded: (worker, pct) => `已記錄 ${worker}：劑量 ${pct}%`,
+    recordedOver: (worker, pct) => `${worker} 劑量 ${pct}%，超過容許暴露`,
   },
   badgeLogin: {
     region: '作業員登入',

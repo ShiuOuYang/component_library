@@ -955,6 +955,28 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-noise-dose" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptNoiseDose 噪音暴露劑量</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>評估人員一班的噪音暴露：依各作業段落的音壓級與時間算出劑量與八小時 TWA。高溫作業的作息用 ChptHeatStress。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>容許時間依 <code>criterion</code>（預設 90 dBA 八小時）與 <code>exchange</code>（預設 5 dB）計算，每高 5 dB 容許時間減半；低於 <code>cutoff</code> 不列入劑量</li>
+          <li>劑量達 <code>actionDose</code>（預設 50%）標示應實施聽力保護；超過 100% 或有段落超過 <code>ceiling</code>（預設 115 dBA）時送出 <code>over</code></li>
+          <li>可查在某個音壓級下還能停留多久；記錄後保留每段明細與劑量、TWA</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptNoiseDose } from '@/components/library'</code>
+        </p>
+        <NoiseDoseDemo />
+        <ChptCodeBlock class="mt-6" :code="noiseDoseSample" />
+        <ApiTable of="ChptNoiseDose" title="Props" :rows="noiseDoseProps" />
+        <ApiTable of="ChptNoiseDose" title="Events / 方法（ref）" :rows="noiseDoseEvents" />
+        <ApiTable of="-" title="NoiseRecord / 工具函式" :rows="noiseDoseHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -1323,6 +1345,7 @@ import WorkPermitDemo from './_WorkPermitDemo.vue'
 import FiveSAuditDemo from './_FiveSAuditDemo.vue'
 import HeatStressDemo from './_HeatStressDemo.vue'
 import KaizenIdeaDemo from './_KaizenIdeaDemo.vue'
+import NoiseDoseDemo from './_NoiseDoseDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -2670,6 +2693,37 @@ const kaizenIdeaHelpers = [
   { name: 'KaizenIdea', type: '{ id, title, problem, idea, benefits, saving?, area?, proposer?, at, status, scores?, score?, grade?, reward?, actualSaving?, history }', def: '—', desc: '一件提案' },
   { name: 'checkKaizenDraft / kaizenScore / kaizenTier', type: 'function', def: '—', desc: '提案前檢查；評分合計（不完整回傳 null）；依總分取等級' },
   { name: 'canKaizenMove / kaizenSummary / nextKaizenId', type: 'function', def: '—', desc: '狀態能否流轉；件數、節省與獎金合計；下一個提案編號（每月重算）' },
+]
+// ---- ChptNoiseDose ----
+const noiseDoseSample = `<ChptNoiseDose
+  v-model="noiseRecords"
+  v-model:worker="worker"
+  :operator="user.name"
+  @over="(r) => notifySafety(r)"
+/>`
+const noiseDoseProps = [
+  { name: 'v-model', type: 'NoiseRecord[]', def: '—', desc: '量測紀錄（必填）' },
+  { name: 'v-model:worker', type: 'string', def: "''", desc: '人員' },
+  { name: 'criterion', type: 'number', def: '90', desc: '八小時容許音壓級（dBA）' },
+  { name: 'exchange', type: 'number', def: '5', desc: '交換率（dB），每高這麼多容許時間減半' },
+  { name: 'cutoff', type: 'number', def: '80', desc: '低於這個音壓級不列入劑量' },
+  { name: 'ceiling', type: 'number', def: '115', desc: '任何時間不得超過的音壓級' },
+  { name: 'actionDose', type: 'number', def: '0.5', desc: '行動值（劑量比例），達到時應實施聽力保護' },
+  { name: 'operator', type: 'string', def: "''", desc: '記錄人' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '顯示最近幾筆紀錄' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（只顯示結果與紀錄）' },
+]
+const noiseDoseEvents = [
+  { name: 'record', type: '(record: NoiseRecord)', def: '—', desc: '記錄一筆' },
+  { name: 'over', type: '(record: NoiseRecord)', def: '—', desc: '劑量超過 100% 或有段落超過 ceiling' },
+  { name: 'reject', type: "('noLevel' | 'noMinutes' | 'noWorker' | 'noSegments')", def: '—', desc: '被擋下' },
+  { name: 'addSegment() / removeSegment() / clear() / record() / result', type: 'function / NoiseResult', def: '—', desc: 'addSegment({ label?, level, minutes }) 由程式加入段落；removeSegment(index)；result 目前的劑量結果' },
+]
+const noiseDoseHelpers = [
+  { name: 'NoiseRecord', type: '{ id, at, worker, segments, dose, pct, twa, level, by? }', def: '—', desc: "一筆紀錄；level 為 'ok' | 'action' | 'over' | 'ceiling'" },
+  { name: 'noiseDose / noiseAllowedHours', type: 'function', def: '—', desc: '累計劑量、TWA 與等級；某音壓級的容許小時數' },
+  { name: 'noiseMinutesLeft / checkNoiseSegment / nextNoiseId', type: 'function', def: '—', desc: '在某音壓級還能停留的分鐘；段落檢查；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
