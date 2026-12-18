@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptPressureVessel 壓力容器定期檢查 / pressureVessel**：依檢查週期追蹤壓力容器、鍋爐、安全閥與壓力錶的到期與不合格停用，登錄結果後更新到期日。
 - **ChptRadiationDose 輻射劑量累積 / radiationDose**：登錄人員劑量計月讀值，累計年度、五年與皮膚劑量並對照限值與調查基準。
 - **ChptLoneWorker 單獨作業定時回報 / loneWorker**：單獨作業人員定時報平安，逾時寬限期後升級警報，並可一鍵求救。
 - **ChptFirstAidKit 急救箱藥品效期 / firstAidKit**：標示急救箱品項缺少、即將到期與過期，產生補充清單，補充或換新後留下檢查紀錄。

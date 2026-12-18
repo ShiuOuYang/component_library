@@ -3872,6 +3872,34 @@ export interface ChptLocale {
     badValue: string
     duplicate: string
   }
+  /** ChptPressureVessel 壓力容器定期檢查 */
+  pressureVessel: {
+    title: string
+    filter: string
+    allKinds: string
+    kinds: { vessel: string; boiler: string; valve: string; gauge: string }
+    states: { ok: string; soon: string; overdue: string; failed: string; new: string }
+    results: { pass: string; conditional: string; fail: string }
+    every: (days: number) => string
+    never: string
+    dueIn: (date: string, days: number) => string
+    overdueBy: (date: string, days: number) => string
+    list: string
+    empty: string
+    inspect: string
+    result: string
+    noteOptional: string
+    noteRequired: string
+    notePh: string
+    save: string
+    cancel: string
+    history: string
+    passedMsg: (tag: string, date: string) => string
+    conditionalMsg: (tag: string, date: string) => string
+    failedMsg: (tag: string) => string
+    notFound: string
+    noNote: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9227,6 +9255,34 @@ export const zhTW: ChptLocale = {
     badPeriod: '月份格式需為 YYYY-MM',
     badValue: '劑量需為 0 以上的數值',
     duplicate: '這個人這個月已經登錄過',
+  },
+  /** ChptPressureVessel 壓力容器定期檢查 */
+  pressureVessel: {
+    title: '壓力容器定期檢查',
+    filter: '設備類別',
+    allKinds: '全部類別',
+    kinds: { vessel: '壓力容器', boiler: '鍋爐', valve: '安全閥', gauge: '壓力錶' },
+    states: { ok: '正常', soon: '即將到期', overdue: '逾期', failed: '不合格停用', new: '未檢查' },
+    results: { pass: '合格', conditional: '有條件合格', fail: '不合格' },
+    every: (days) => `每 ${days} 天`,
+    never: '尚未檢查',
+    dueIn: (date, days) => `${date} 到期（剩 ${days} 天）`,
+    overdueBy: (date, days) => `${date} 到期（逾期 ${days} 天）`,
+    list: '設備清單',
+    empty: '沒有符合的設備',
+    inspect: '登錄檢查',
+    result: '檢查結果',
+    noteOptional: '說明（選填）',
+    noteRequired: '說明（必填）',
+    notePh: '例：安全閥起跳壓力 9.8 bar',
+    save: '儲存',
+    cancel: '取消',
+    history: '最近檢查紀錄',
+    passedMsg: (tag, date) => `${tag} 檢查合格，下次 ${date}`,
+    conditionalMsg: (tag, date) => `${tag} 有條件合格，請追蹤改善，下次 ${date}`,
+    failedMsg: (tag) => `${tag} 檢查不合格，停止使用直到複檢合格`,
+    notFound: '找不到這台設備',
+    noNote: '有條件合格或不合格時請填寫說明',
   },
   badgeLogin: {
     region: '作業員登入',
