@@ -3207,6 +3207,43 @@ export interface ChptLocale {
     overload: (weight: string, capacity: string) => string
     recorded: (id: string, pct: string) => string
   }
+  /** ChptIlluminanceSurvey 照度量測 */
+  illuminanceSurvey: {
+    title: string
+    area: string
+    areaPh: string
+    pick: string
+    standard: string
+    standardOption: (label: string, lux: number, uniformity: string) => string
+    defaultStandards: Record<'storage' | 'general' | 'fine' | 'precision' | 'inspection', string>
+    grid: string
+    gridN: (rows: number, cols: number) => string
+    unitNote: string
+    point: (row: number, col: number) => string
+    note: string
+    notePh: string
+    avg: string
+    need: (lux: number) => string
+    uniformity: string
+    needU: (u: string) => string
+    min: string
+    max: string
+    start: string
+    progress: (n: number, total: number) => string
+    pass: string
+    failAvg: (avg: string, lux: string) => string
+    failUni: (u: string, need: string) => string
+    lowPoints: (n: number) => string
+    sep: string
+    record: string
+    reset: string
+    history: string
+    noArea: string
+    noStandard: string
+    incomplete: string
+    recorded: (area: string, avg: string) => string
+    recordedFail: (area: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -7897,6 +7934,43 @@ export const zhTW: ChptLocale = {
     tooHigh: (height) => `揚升高度 ${height} mm 超過這台堆高機的上限`,
     overload: (weight, capacity) => `貨物 ${weight} kg 超過可用荷重 ${capacity} kg`,
     recorded: (id, pct) => `已記錄 ${id}（使用率 ${pct}）`,
+  },
+  /** ChptIlluminanceSurvey 照度量測 */
+  illuminanceSurvey: {
+    title: '照度量測',
+    area: '區域',
+    areaPh: '例如：組裝線 A',
+    pick: '請選擇',
+    standard: '作業類別',
+    standardOption: (label, lux, uniformity) => `${label}（平均 ${lux} lux、均勻度 ${uniformity}）`,
+    defaultStandards: { storage: '倉儲、通道', general: '一般作業', fine: '精細作業', precision: '精密作業', inspection: '檢驗、目視檢查' },
+    grid: '量測點',
+    gridN: (rows, cols) => `${rows}×${cols}`,
+    unitNote: '單位 lux；量測點平均分布在區域內，照度計放在作業面高度',
+    point: (row, col) => `第 ${row} 列第 ${col} 點照度`,
+    note: '備註',
+    notePh: '例如：燈管故障、有遮蔽',
+    avg: '平均照度',
+    need: (lux) => `要求 ${lux} lux`,
+    uniformity: '均勻度',
+    needU: (u) => `要求 ${u}`,
+    min: '最低',
+    max: '最高',
+    start: '選區域與作業類別後逐點輸入照度',
+    progress: (n, total) => `已量測 ${n}/${total} 點`,
+    pass: '平均照度與均勻度都符合要求',
+    failAvg: (avg, lux) => `平均照度 ${avg} lux 低於要求 ${lux} lux`,
+    failUni: (u, need) => `均勻度 ${u} 低於要求 ${need}`,
+    lowPoints: (n) => `${n} 個點低於要求`,
+    sep: '；',
+    record: '記錄量測',
+    reset: '清空',
+    history: '最近量測',
+    noArea: '請輸入區域',
+    noStandard: '請選擇作業類別',
+    incomplete: '還有量測點沒有填',
+    recorded: (area, avg) => `已記錄 ${area}：平均 ${avg} lux`,
+    recordedFail: (area) => `${area} 照度不符合要求，請安排改善`,
   },
   badgeLogin: {
     region: '作業員登入',

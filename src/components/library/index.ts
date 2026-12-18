@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptIlluminanceSurvey,
   ChptForkliftCapacity,
   ChptFireWatch,
   ChptRiggingCheck,
@@ -369,6 +370,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkIlSurvey, DEFAULT_IL_STANDARDS, ilEvaluate, ilStats, nextIlId } from './shared/illuminanceSurvey'
+export type { DefaultIlStandardId, IlRejectKind, IlResult, IlStandard, IlStats, IlSurvey } from './shared/illuminanceSurvey'
 export { checkFlLift, flBaseLoad, flCapacity, nextFlId } from './shared/forkliftCapacity'
 export type { FlAttachment, FlDerate, FlLift, FlRecord, FlRejectKind, FlResult, FlTruck } from './shared/forkliftCapacity'
 export { checkFwClose, checkFwStart, fwNextDue, fwState, fwWindowCount, fwWindows, nextFwId } from './shared/fireWatch'
