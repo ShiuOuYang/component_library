@@ -1641,6 +1641,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-lone-worker" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLoneWorker 單獨作業定時回報</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>夜間、偏遠區域或局限場所的單獨作業，由中控或主管監看每個人是否按時回報平安。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>登記人員、地點與回報間隔（<code>intervals</code> 可選）後開始倒數；按「報平安」重新計時</li>
+          <li>過了回報時間進入寬限期（<code>graceMinutes</code>，預設 5 分鐘），寬限期後仍未回報即發出 <code>overdue</code> 並以 assertive 播報；每次逾時只發一次</li>
+          <li>「求救」立即發出 <code>panic</code>；求救與逾時的卡片排在最前面</li>
+          <li>結束後移到紀錄並保留回報次數與警報次數</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptLoneWorker } from '@/components/library'</code>
+        </p>
+        <LoneWorkerDemo />
+        <ChptCodeBlock class="mt-6" :code="loneWorkerSample" />
+        <ApiTable of="ChptLoneWorker" title="Props" :rows="loneWorkerProps" />
+        <ApiTable of="ChptLoneWorker" title="Events / 方法（ref）" :rows="loneWorkerEvents" />
+        <ApiTable of="-" title="LoneSession / 工具函式" :rows="loneWorkerHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2039,6 +2062,7 @@ import HearingShiftDemo from './_HearingShiftDemo.vue'
 import MusterRollDemo from './_MusterRollDemo.vue'
 import LadderSetupDemo from './_LadderSetupDemo.vue'
 import FirstAidKitDemo from './_FirstAidKitDemo.vue'
+import LoneWorkerDemo from './_LoneWorkerDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4382,6 +4406,40 @@ const firstAidKitHelpers = [
   { name: 'FirstAidLog', type: '{ id, kit, at, changes, renewed?, by?, note? }', def: '—', desc: 'changes 為品項 id → 數量變化' },
   { name: 'firstAidState()', type: '(item, now?, soonDays?) => FirstAidState', def: '—', desc: "'ok' | 'low' | 'soon' | 'expired'" },
   { name: 'firstAidSummary / firstAidDaysLeft / nextFirstAidLogId', type: 'function', def: '—', desc: '各狀態數量、最早到期日與補充清單；剩餘天數；下一個紀錄編號' },
+]
+// ---- ChptLoneWorker ----
+const loneWorkerSample = `<ChptLoneWorker
+  v-model="sessions"
+  :intervals="[15, 30, 60]"
+  :grace-minutes="5"
+  @overdue="(s) => radio.call(s.name, s.location)"
+  @panic="(s) => alarm.trigger(s.location)"
+/>`
+const loneWorkerProps = [
+  { name: 'v-model', type: 'LoneSession[]', def: '[]', desc: '作業紀錄；沒有 endedAt 的為作業中' },
+  { name: 'intervals', type: 'number[]', def: '[15, 30, 60]', desc: '可選的回報間隔（分鐘）；預設選第二個' },
+  { name: 'graceMinutes', type: 'number', def: '5', desc: '逾時後的寬限分鐘數，之後發出 overdue' },
+  { name: 'operator', type: 'string', def: "''", desc: '登記人員，寫入 by' },
+  { name: 'tick', type: 'number', def: '1000', desc: '倒數更新與逾時檢查間隔 ms' },
+  { name: 'historyCount', type: 'number', def: '5', desc: '已結束作業顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀監看，不發出 overdue）' },
+]
+const loneWorkerEvents = [
+  { name: 'start', type: '(session: LoneSession)', def: '—', desc: '開始一段單獨作業' },
+  { name: 'check-in', type: '(session: LoneSession)', def: '—', desc: '報平安' },
+  { name: 'overdue', type: '(session: LoneSession)', def: '—', desc: '寬限期後仍未回報（每次逾時一次）' },
+  { name: 'panic', type: '(session: LoneSession)', def: '—', desc: '主動求救' },
+  { name: 'end', type: '(session: LoneSession)', def: '—', desc: '結束作業' },
+  { name: 'reject', type: "('noName' | 'noLocation' | 'notFound' | 'ended' | 'duplicate')", def: '—', desc: '缺欄位、找不到、已結束或同一人重複登記' },
+  { name: 'start(input?)', type: 'function', def: '—', desc: '以 { name, location, interval? } 或表單欄位開始並回傳' },
+  { name: 'checkIn(id) / panic(id) / end(id)', type: 'function', def: '—', desc: '報平安、求救、結束；回傳更新後的紀錄或 null' },
+]
+const loneWorkerHelpers = [
+  { name: 'LoneSession', type: '{ id, name, location, startedAt, interval, checks, alarms, endedAt?, by? }', def: '—', desc: 'checks 為每次報平安的時間；alarms 為 { kind, at }' },
+  { name: 'loneState()', type: '(s, now?, graceMin?) => LoneState', def: '—', desc: "'ok' | 'due' | 'overdue' | 'panic' | 'ended'" },
+  { name: 'loneNextDue / loneRemaining / loneLastCheck', type: 'function', def: '—', desc: '下次應回報時間；剩餘毫秒（逾時為負）；最後一次回報時間' },
+  { name: 'loneClock / nextLoneId', type: 'function', def: '—', desc: '倒數顯示 m:ss（逾時加 +）；下一個紀錄編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

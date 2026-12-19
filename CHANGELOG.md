@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptLoneWorker 單獨作業定時回報 / loneWorker**：單獨作業人員定時報平安，逾時寬限期後升級警報，並可一鍵求救。
 - **ChptFirstAidKit 急救箱藥品效期 / firstAidKit**：標示急救箱品項缺少、即將到期與過期，產生補充清單，補充或換新後留下檢查紀錄。
 - **ChptLadderSetup 梯子架設角度 / ladderSetup**：由梯長與底距算出架設角度與梯頂高出量，搭配五項現場確認判定合格並留下點檢紀錄。
 - **ChptMusterRoll 緊急疏散點名 / musterRoll**：鎖定在場名單後在集合點以工號或姓名確認，未到人員依區域列出，計時並在超過目標時間時警示。
