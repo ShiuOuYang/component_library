@@ -182,6 +182,22 @@ const routes = [
         },
       },
       {
+        path: "components/polar-area-chart",
+        name: "PolarAreaChartDoc",
+        component: () => import("../views/docs/PolarAreaChartDoc.vue"),
+        meta: {
+          title: "玫瑰圖",
+        },
+      },
+      {
+        path: "components/diverging-bar-chart",
+        name: "DivergingBarChartDoc",
+        component: () => import("../views/docs/DivergingBarChartDoc.vue"),
+        meta: {
+          title: "發散長條圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

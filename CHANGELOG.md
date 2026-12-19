@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **PolarAreaChart 玫瑰圖 / polarArea**（charts）：有循環的類別（24 小時、星期、月份）每段等角度、依數值往外伸，
+  半徑預設平方根刻度（面積與數值成正比）；可依組堆疊，圖例切換組別（`v-model:hidden-groups`）、平均線。
+  滑過看 tooltip、方向鍵逐段（循環）、Enter 發 `sector-click`。工具函式 `polarAreaSectors`、`polarRadius`。
+- **DivergingBarChart 發散長條圖 / divergingBar**（charts）：李克特量表問卷，負面往左、正面往右，中立可跨中線或另欄，比例或數量模式。
+  點圖例依該級比例排序（列平移動畫，`sort-change`），滑過圖例只亮那一級；↑ ↓ 換列、← → 換級、Enter 發 `segment-click`。
+  工具函式 `divergingRows`、`sortDivergingRows`。
 - **BeeswarmChart 蜂群圖 / beeswarm**（charts）：每一筆量測畫成一個點、依組別排開不重疊，畫出中位數、平均與規格線，
   超出規格的點用警示色加外框；點太多時自動縮小。滑過看 tooltip、方向鍵逐點移動（← → 組內、↑ ↓ 換組）、Enter 點選，附隱藏統計表。
   工具函式 `beeswarmGroups`、`swarmOffsets`、`fitSwarm`。
@@ -1126,6 +1132,9 @@
 
 ### 變更
 
+- **RadarChart**：新增 `target`（每一軸的目標畫成虛線多邊形，未達標的值標示）、`v-model:hidden-series`、`enableTooltip` 與 tooltip 插槽；
+  滑過軸附近或軸名稱時比較所有系列在這一軸的值並發 `axis-hover` / `axis-click`，點系列上的點發 `point-click`；
+  圖表可用鍵盤操作（← → 逐軸、↑ ↓ 切換系列、Enter 選取），目前的值會念出。
 - **HistogramChart 互動強化**：滑過整欄顯示 tooltip（同時列出各組筆數與百分比）、其他欄淡化；
   圖表可用 Tab 進入後 ← → 逐組查看、Enter 選取，目前的組會念給螢幕閱讀器。新增 `bin-click`、`bin-hover` 事件與 `tooltip` 插槽；
   多組時圖例改成切換按鈕，可隱藏某一組（`v-model:hidden-series`，至少留一組）。原本長條上的原生 `<title>` 提示移除。

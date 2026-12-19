@@ -5367,6 +5367,34 @@ export interface ChptLocale {
     summary: (title: string, items: string) => string
     overflow: (total: string) => string
   }
+  polarArea: {
+    title: string
+    empty: string
+    sector: string
+    total: string
+    average: string
+    keyHint: string
+    ofAll: (pct: string) => string
+    sectorText: (label: string, value: string, pct: string) => string
+    summary: (title: string, n: number, peak: string, value: string) => string
+  }
+  divergingBar: {
+    title: string
+    empty: string
+    legend: string
+    item: string
+    negative: string
+    positive: string
+    sortReset: string
+    separator: string
+    keyHint: string
+    sortBy: (level: string) => string
+    sides: (negative: string, neutral: string | null, positive: string) => string
+    n: (count: string) => string
+    rowText: (label: string, negative: string, positive: string) => string
+    segText: (label: string, level: string, count: string, pct: string) => string
+    summary: (title: string, low: string, high: string, rows: string) => string
+  }
   sankey: {
     title: string
     empty: string
@@ -5626,6 +5654,11 @@ export interface ChptLocale {
     lowerIsBetterLabel: (label: string) => string
     point: (axis: string, value: string) => string
     ariaLabel: (title: string, axes: string[], series: string[]) => string
+    target: string
+    belowTarget: string
+    keyHint: string
+    listSep: string
+    axisValues: (axis: string, parts: string) => string
   }
   calendarHeatmap: {
     legend: string
@@ -11173,6 +11206,34 @@ export const zhTW: ChptLocale = {
     summary: (title, items) => `${title}：${items}`,
     overflow: (total) => `資料加總超過目標，比例以加總 ${total} 計算`,
   },
+  polarArea: {
+    title: '玫瑰圖',
+    empty: '沒有資料',
+    sector: '區段',
+    total: '合計',
+    average: '平均',
+    keyHint: '。可用方向鍵逐段查看，Enter 選取',
+    ofAll: (pct) => `佔全部 ${pct}`,
+    sectorText: (label, value, pct) => `${label}：${value}，佔全部 ${pct}`,
+    summary: (title, n, peak, value) => (peak ? `${title}：共 ${n} 個區段，最高為 ${peak}（${value}）` : `${title}：共 ${n} 個區段`),
+  },
+  divergingBar: {
+    title: '發散長條圖',
+    empty: '沒有資料',
+    legend: '各級（點擊依該級排序）',
+    item: '項目',
+    negative: '負面合計',
+    positive: '正面合計',
+    sortReset: '取消排序',
+    separator: '；',
+    keyHint: '。可用上下鍵換列、左右鍵換級，Enter 選取',
+    sortBy: (level) => `依「${level}」比例排序`,
+    sides: (negative, neutral, positive) => (neutral === null ? `負面 ${negative} · 正面 ${positive}` : `負面 ${negative} · 中立 ${neutral} · 正面 ${positive}`),
+    n: (count) => `共 ${count}`,
+    rowText: (label, negative, positive) => `${label} 負面 ${negative}、正面 ${positive}`,
+    segText: (label, level, count, pct) => `${label}，${level}：${count}（${pct}）`,
+    summary: (title, low, high, rows) => `${title}：左側為${low}、右側為${high}。${rows}`,
+  },
   sankey: {
     title: '流向圖',
     empty: '沒有資料',
@@ -11433,6 +11494,11 @@ export const zhTW: ChptLocale = {
     lowerIsBetterLabel: (label) => `${label}（越小越好）`,
     point: (axis, value) => `${axis}：${value}`,
     ariaLabel: (title, axes, series) => `${title}：比較 ${series.join('、')} 的 ${axes.join('、')}。數值見下方資料表`,
+    target: '目標',
+    belowTarget: '未達目標',
+    keyHint: '。可用左右鍵逐項查看、上下鍵切換系列，Enter 選取',
+    listSep: '，',
+    axisValues: (axis, parts) => `${axis}：${parts}`,
   },
   calendarHeatmap: {
     legend: '圖例',
