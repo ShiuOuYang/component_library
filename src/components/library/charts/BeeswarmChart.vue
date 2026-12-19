@@ -1,0 +1,506 @@
+<template>
+  <div ref="containerRef" class="beeswarm-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+      <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="totalN" data-total>{{ i18n.chart.records(totalN) }}</span>
+      <span v-if="hasSpec && totalN" class="inline-flex items-center gap-1" :style="{ color: outTotal ? chartTheme.danger : chartTheme.success }" data-out-total>
+        <span aria-hidden="true">{{ outTotal ? '▲' : '✓' }}</span>{{ t.outCount(outTotal) }}
+      </span>
+      <span v-if="layout.overflow" class="inline-flex items-center gap-1" :style="{ color: chartTheme.warning }" data-overflow>
+        <span aria-hidden="true">⚠</span>{{ t.overflow }}
+      </span>
+    </div>
+
+    <p v-if="!totalN" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="relative">
+      <svg
+        :width="svgWidth"
+        :height="svgHeight"
+        class="bs-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
+        <!-- 數值軸格線與刻度 -->
+        <g aria-hidden="true">
+          <template v-for="tk in ticks" :key="`t${tk}`">
+            <line v-if="horizontal" :x1="vs(tk)" :x2="vs(tk)" :y1="M.t" :y2="svgHeight - M.b" :style="{ stroke: chartTheme.grid }" />
+            <line v-else :x1="M.l" :x2="svgWidth - M.r" :y1="vs(tk)" :y2="vs(tk)" :style="{ stroke: chartTheme.grid }" />
+            <text
+              v-if="horizontal"
+              :x="vs(tk)"
+              :y="svgHeight - M.b + 14"
+              text-anchor="middle"
+              font-size="10"
+              :style="{ fill: chartTheme.textMuted }"
+            >{{ fmt(tk) }}</text>
+            <text v-else :x="M.l - 6" :y="vs(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+          </template>
+          <text
+            v-if="axisTitle"
+            :x="horizontal ? svgWidth - M.r : 0"
+            :y="horizontal ? svgHeight - 2 : M.t - 8"
+            :text-anchor="horizontal ? 'end' : 'start'"
+            font-size="10"
+            :style="{ fill: chartTheme.textMuted }"
+          >{{ axisTitle }}</text>
+        </g>
+
+        <!-- 每組：底色帶、名稱、中位數 / 平均 -->
+        <g v-for="(g, gi) in groupViews" :key="`g${gi}`" :data-group="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
+          <rect
+            v-if="gi % 2 === 1"
+            :x="horizontal ? M.l : g.center - band / 2"
+            :y="horizontal ? g.center - band / 2 : M.t"
+            :width="horizontal ? svgWidth - M.l - M.r : band"
+            :height="horizontal ? band : svgHeight - M.t - M.b"
+            :style="{ fill: chartTheme.surfaceMuted }"
+            fill-opacity="0.6"
+            aria-hidden="true"
+          />
+          <text
+            v-if="horizontal"
+            :x="M.l - 8"
+            :y="g.center"
+            dy="0.35em"
+            text-anchor="end"
+            font-size="12"
+            class="cursor-pointer"
+            :style="{ fill: chartTheme.text }"
+            :data-group-label="gi"
+            @mouseenter="hoverGroup = gi"
+            @mouseleave="hoverGroup = null"
+            @click="emitGroup(gi)"
+          >{{ shortName(g.label) }}</text>
+          <text
+            v-else
+            :x="g.center"
+            :y="svgHeight - M.b + 16"
+            text-anchor="middle"
+            font-size="12"
+            class="cursor-pointer"
+            :style="{ fill: chartTheme.text }"
+            :data-group-label="gi"
+            @mouseenter="hoverGroup = gi"
+            @mouseleave="hoverGroup = null"
+            @click="emitGroup(gi)"
+          >{{ shortName(g.label) }}</text>
+          <g v-if="g.stats" aria-hidden="true">
+            <line
+              v-if="props.showMedian"
+              v-bind="crossLine(g.center, vs(g.stats.median))"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              :style="{ stroke: chartTheme.text }"
+              data-median
+            />
+            <path v-if="props.showMean" :d="diamond(g.center, vs(g.stats.mean))" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" stroke-width="1.5" data-mean />
+          </g>
+        </g>
+
+        <!-- 規格線與目標 -->
+        <g aria-hidden="true">
+          <g v-for="s in specLines" :key="s.key" :data-spec="s.key">
+            <line v-bind="fullLine(vs(s.value))" stroke-width="1.5" :stroke-dasharray="s.key === 'target' ? '5 3' : undefined" :style="{ stroke: s.key === 'target' ? chartTheme.success : chartTheme.danger }" />
+            <text
+              :x="horizontal ? vs(s.value) : svgWidth - M.r"
+              :y="horizontal ? M.t - 5 : vs(s.value) - 4"
+              :text-anchor="horizontal ? 'middle' : 'end'"
+              font-size="10"
+              font-weight="600"
+              :style="{ fill: s.key === 'target' ? chartTheme.success : chartTheme.danger }"
+            >{{ s.text }}</text>
+          </g>
+        </g>
+
+        <!-- 點 -->
+        <g>
+          <g v-for="(g, gi) in groupViews" :key="`p${gi}`" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
+            <circle
+              v-for="(p, pi) in g.points"
+              :key="p.point.index"
+              :cx="p.x"
+              :cy="p.y"
+              :r="isActive(gi, pi) ? layout.radius + 2 : layout.radius"
+              :style="{
+                fill: p.point.status === 'ok' ? pointColor(p.point, gi) : chartPalette.critical,
+                stroke: isActive(gi, pi) ? chartTheme.text : p.point.status === 'ok' ? chartTheme.surface : chartTheme.danger,
+              }"
+              :stroke-width="isActive(gi, pi) ? 2 : p.point.status === 'ok' ? 0.75 : 1.5"
+              :fill-opacity="p.point.status === 'ok' ? 0.85 : 1"
+              class="cursor-pointer"
+              :data-point="p.point.index"
+              :data-status="p.point.status"
+              aria-hidden="true"
+              @mouseenter="show(gi, pi)"
+              @click="emitPoint(gi, pi)"
+            />
+          </g>
+        </g>
+      </svg>
+
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="font-medium text-content-primary">{{ tooltipData.label || groupLabel(tooltipData.group) }}</div>
+          <div v-if="tooltipData.label && hasGroups" class="text-content-secondary">{{ groupLabel(tooltipData.group) }}</div>
+          <div class="tabular-nums text-content-primary">{{ withUnit(fmt(tooltipData.value)) }}</div>
+          <div v-if="tooltipData.status !== 'ok'" class="font-medium" :style="{ color: chartTheme.danger }">
+            <span aria-hidden="true">▲ </span>{{ statusText(tooltipData.status) }}
+          </div>
+        </div>
+      </slot>
+    </div>
+
+    <div class="sr-only">
+      <table>
+        <caption>{{ props.title || t.title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.group }}</th>
+            <th scope="col">{{ t.n }}</th>
+            <th scope="col">{{ t.mean }}</th>
+            <th scope="col">{{ t.median }}</th>
+            <th scope="col">{{ t.min }}</th>
+            <th scope="col">{{ t.max }}</th>
+            <th v-if="hasSpec" scope="col">{{ t.outOfSpec }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="g in groupViews" :key="g.name">
+            <th scope="row">{{ g.label }}</th>
+            <td>{{ g.stats ? g.stats.n : 0 }}</td>
+            <td>{{ g.stats ? fmt(g.stats.mean) : '—' }}</td>
+            <td>{{ g.stats ? fmt(g.stats.median) : '—' }}</td>
+            <td>{{ g.stats ? fmt(g.stats.min) : '—' }}</td>
+            <td>{{ g.stats ? fmt(g.stats.max) : '—' }}</td>
+            <td v-if="hasSpec">{{ g.stats ? g.stats.below + g.stats.above : 0 }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import { beeswarmDomain, beeswarmGroups, fitSwarm, type BeeswarmDatum, type BeeswarmGroup, type BeeswarmPoint, type BeeswarmStatus } from './utils/beeswarm'
+import { useLocale } from '../shared/config'
+import { clipText } from '../shared/textClip'
+
+/**
+ * BeeswarmChart —— 蜂群圖
+ *
+ * 每一筆量測畫成一個點：沿數值軸放在真正的位置，太近的點往兩側推開、不重疊。
+ * 和直方圖、箱型圖不同的是每一筆都看得到 —— 適合幾十到幾百筆、需要追到個別樣本的資料
+ * （各作業員的週期時間、各模穴的尺寸、各批的抽樣結果）。
+ *
+ * - 依 group 分成多列（或多欄）；每組畫中位數（粗線）與平均（菱形）
+ * - lsl / usl / target 規格線；超出規格的點改用警示色並加外框，tooltip、統計表也寫出「低於下限 / 高於上限」
+ * - 點太多放不下時自動把點縮小，仍放不下會提示改用直方圖或箱型圖
+ * - 滑過點看 tooltip；滑過組名淡化其他組。鍵盤：Tab 進入後 ← → 在組內依數值移動、↑ ↓ 換組（停在數值最接近的點）、
+ *   Home / End、Enter 等同點擊、Esc 關閉；附隱藏的統計表給螢幕閱讀器
+ */
+
+export interface BeeswarmChartProps {
+  data: BeeswarmDatum[]
+  /** 組的順序；不給時依資料第一次出現的順序 */
+  groups?: string[]
+  /** horizontal：組是列、數值軸在下方；vertical：組是欄、數值軸在左側 */
+  orientation?: 'horizontal' | 'vertical'
+  /** 點的半徑；點太多放不下時會自動縮小 */
+  radius?: number
+  lsl?: number | null
+  usl?: number | null
+  target?: number | null
+  /** 每組畫中位數線 */
+  showMedian?: boolean
+  /** 每組畫平均（菱形） */
+  showMean?: boolean
+  /** 數值範圍；不給時依資料與規格線 */
+  domain?: [number, number] | null
+  /** 每組帶子的寬度（horizontal 時是每列高度） */
+  bandSize?: number
+  width?: number
+  /** 高度；0 = horizontal 依組數自動、vertical 為 320 */
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  /** 數值軸名稱 */
+  valueLabel?: string
+  unit?: string
+  valueFormat?: ((value: number) => string) | null
+  enableTooltip?: boolean
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.beeswarm)
+
+const props = withDefaults(defineProps<BeeswarmChartProps>(), {
+  groups: () => [],
+  orientation: 'horizontal',
+  radius: 4,
+  lsl: null,
+  usl: null,
+  target: null,
+  showMedian: true,
+  showMean: false,
+  domain: null,
+  bandSize: 56,
+  width: 720,
+  height: 0,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  valueLabel: '',
+  unit: '',
+  valueFormat: null,
+  enableTooltip: true,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'point-click', point: BeeswarmPoint): void
+  (e: 'point-hover', point: BeeswarmPoint | null): void
+  (e: 'group-click', group: BeeswarmGroup): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// === 資料 ===
+const spec = computed(() => ({ lsl: props.lsl, usl: props.usl }))
+const groups = computed(() => beeswarmGroups(props.data, { order: props.groups, spec: spec.value }))
+const totalN = computed(() => groups.value.reduce((a, g) => a + g.points.length, 0))
+const hasGroups = computed(() => groups.value.length > 1 || (groups.value.length === 1 && groups.value[0].name !== ''))
+const hasSpec = computed(() => props.lsl !== null || props.usl !== null)
+const outTotal = computed(() => groups.value.reduce((a, g) => a + (g.stats ? g.stats.below + g.stats.above : 0), 0))
+const groupLabel = (name: string) => name || t.value.all
+
+// === 版面 ===
+const horizontal = computed(() => props.orientation === 'horizontal')
+const labelUnits = (s: string) => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)
+const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const labelW = computed(() => {
+  if (!horizontal.value) return 0
+  const longest = d3.max(groups.value, (g) => labelUnits(groupLabel(g.name))) ?? 4
+  return Math.min(svgWidth.value * 0.3, Math.max(40, longest * 6.5 + 12))
+})
+const M = computed(() =>
+  horizontal.value ? { l: labelW.value + 14, r: 16, t: 22, b: 30 } : { l: 48, r: 16, t: 22, b: 28 },
+)
+const svgHeight = computed(() => {
+  if (props.height > 0) return props.height
+  return horizontal.value ? M.value.t + M.value.b + Math.max(1, groups.value.length) * props.bandSize : 320
+})
+const bandScale = computed(() => {
+  const range: [number, number] = horizontal.value ? [M.value.t, svgHeight.value - M.value.b] : [M.value.l, svgWidth.value - M.value.r]
+  return d3.scaleBand<number>().domain(groups.value.map((_, i) => i)).range(range).paddingInner(0.08)
+})
+const band = computed(() => bandScale.value.bandwidth())
+const dom = computed<[number, number]>(() => props.domain ?? beeswarmDomain(groups.value, [props.lsl, props.usl, props.target]))
+const valueScale = computed(() => {
+  const range: [number, number] = horizontal.value ? [M.value.l, svgWidth.value - M.value.r] : [svgHeight.value - M.value.b, M.value.t]
+  return d3.scaleLinear().domain(dom.value).range(range).nice()
+})
+const vs = (v: number) => valueScale.value(v)
+const ticks = computed(() => {
+  const len = horizontal.value ? svgWidth.value - M.value.l - M.value.r : svgHeight.value - M.value.t - M.value.b
+  return valueScale.value.ticks(Math.max(2, Math.floor(len / (horizontal.value ? 80 : 45))))
+})
+
+/** 每組的點位：放不下時把點縮小 */
+const layout = computed(() =>
+  fitSwarm(
+    groups.value.map((g) => g.points.map((p) => vs(p.value))),
+    props.radius,
+    Math.max(2, band.value / 2 - 2),
+  ),
+)
+const groupViews = computed(() =>
+  groups.value.map((g, gi) => {
+    const center = (bandScale.value(gi) ?? 0) + band.value / 2
+    const offs = layout.value.offsets[gi] ?? []
+    return {
+      name: g.name,
+      label: groupLabel(g.name),
+      stats: g.stats,
+      center,
+      points: g.points.map((point, pi) => {
+        const pos = vs(point.value)
+        const off = offs[pi] ?? 0
+        // horizontal：偏移往上為正（螢幕 y 向下，所以減）
+        return horizontal.value ? { point, x: pos, y: center - off } : { point, x: center + off, y: pos }
+      }),
+    }
+  }),
+)
+
+const specLines = computed(() => {
+  const out: { key: 'lsl' | 'usl' | 'target'; value: number; text: string }[] = []
+  const inDom = (v: number) => v >= valueScale.value.domain()[0] && v <= valueScale.value.domain()[1]
+  if (props.lsl !== null && inDom(props.lsl)) out.push({ key: 'lsl', value: props.lsl, text: `${t.value.lsl} ${fmt(props.lsl)}` })
+  if (props.usl !== null && inDom(props.usl)) out.push({ key: 'usl', value: props.usl, text: `${t.value.usl} ${fmt(props.usl)}` })
+  if (props.target !== null && inDom(props.target)) out.push({ key: 'target', value: props.target, text: `${t.value.target} ${fmt(props.target)}` })
+  return out
+})
+/** 跨過整個繪圖區、垂直於數值軸的線 */
+const fullLine = (pos: number) =>
+  horizontal.value
+    ? { x1: pos, x2: pos, y1: M.value.t, y2: svgHeight.value - M.value.b }
+    : { x1: M.value.l, x2: svgWidth.value - M.value.r, y1: pos, y2: pos }
+/** 帶子內、垂直於數值軸的短線（中位數） */
+const crossLine = (center: number, pos: number) => {
+  const h = band.value * 0.42
+  return horizontal.value ? { x1: pos, x2: pos, y1: center - h, y2: center + h } : { x1: center - h, x2: center + h, y1: pos, y2: pos }
+}
+const diamond = (center: number, pos: number) => {
+  const [x, y] = horizontal.value ? [pos, center] : [center, pos]
+  const s = 5
+  return `M${x},${y - s}L${x + s},${y}L${x},${y + s}L${x - s},${y}Z`
+}
+
+// === 文字與顏色 ===
+const defaultFormat = d3.format(',~f')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const axisTitle = computed(() => (props.valueLabel && props.unit ? t.value.axisWithUnit(props.valueLabel, props.unit) : props.valueLabel || props.unit))
+const statusText = (s: BeeswarmStatus) => (s === 'low' ? t.value.low : s === 'high' ? t.value.high : '')
+const pointColor = (p: BeeswarmPoint, gi: number) => p.color ?? (hasGroups.value ? chartPalette.categorical[gi % chartPalette.categorical.length] : chartPalette.primary)
+const shortName = (s: string) => (horizontal.value ? clipText(s, labelW.value - 4, { min: 3 }) : clipText(s, Math.max(24, band.value - 4), { min: 3 }))
+function pointText(p: BeeswarmPoint): string {
+  const parts = [p.label, hasGroups.value ? groupLabel(p.group) : '', withUnit(fmt(p.value)), statusText(p.status)].filter(Boolean)
+  return parts.join(t.value.separator)
+}
+const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, groups.value.length, totalN.value, hasSpec.value ? outTotal.value : null)}${t.value.keyHint}`)
+
+// === 互動 ===
+const active = ref<{ g: number; p: number } | null>(null)
+const hoverGroup = ref<number | null>(null)
+const tooltipVisible = ref(false)
+const liveText = ref('')
+const isActive = (gi: number, pi: number) => active.value?.g === gi && active.value?.p === pi
+const dimGroup = (gi: number) => hoverGroup.value !== null && hoverGroup.value !== gi
+const activeView = computed(() => (active.value ? groupViews.value[active.value.g]?.points[active.value.p] : undefined))
+const tooltipData = computed<BeeswarmPoint | null>(() => (tooltipVisible.value ? activeView.value?.point ?? null : null))
+const tooltipStyle = computed(() => {
+  const v = activeView.value
+  return v ? tooltipPlacement(v.x, v.y, svgWidth.value, svgHeight.value, 170, 80) : {}
+})
+
+function show(gi: number, pi: number): void {
+  const p = groupViews.value[gi]?.points[pi]?.point
+  if (!p) return
+  if (isActive(gi, pi) && tooltipVisible.value) return
+  active.value = { g: gi, p: pi }
+  tooltipVisible.value = true
+  liveText.value = pointText(p)
+  emit('point-hover', p)
+}
+function clearHover(): void {
+  hoverGroup.value = null
+  if (!tooltipVisible.value) return
+  tooltipVisible.value = false
+  emit('point-hover', null)
+}
+// 🔧 資料改變時索引可能失效
+watch(groups, () => {
+  if (active.value && !groupViews.value[active.value.g]?.points[active.value.p]) {
+    active.value = null
+    clearHover()
+  }
+})
+
+function emitPoint(gi: number, pi: number): void {
+  const p = groupViews.value[gi]?.points[pi]?.point
+  if (p) emit('point-click', p)
+}
+function emitGroup(gi: number): void {
+  const g = groups.value[gi]
+  if (g) emit('group-click', g)
+}
+
+/** 換組時停在數值最接近的點 */
+function nearestIn(gi: number, value: number): number {
+  const pts = groups.value[gi].points
+  let best = 0
+  for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i].value - value) < Math.abs(pts[best].value - value)) best = i
+  return best
+}
+/** 往 dir 方向找下一個有點的組 */
+function nextGroup(from: number, dir: 1 | -1): number | null {
+  for (let gi = from + dir; gi >= 0 && gi < groups.value.length; gi += dir) if (groups.value[gi].points.length) return gi
+  return null
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const gs = groups.value
+  const first = gs.findIndex((g) => g.points.length)
+  if (first < 0) return
+  const cur = active.value && tooltipVisible.value ? active.value : null
+  // horizontal：← → 沿數值、↑ ↓ 換組；vertical 反過來
+  const alongPrev = horizontal.value ? 'ArrowLeft' : 'ArrowDown'
+  const alongNext = horizontal.value ? 'ArrowRight' : 'ArrowUp'
+  const groupPrev = horizontal.value ? 'ArrowUp' : 'ArrowLeft'
+  const groupNext = horizontal.value ? 'ArrowDown' : 'ArrowRight'
+  let next: { g: number; p: number } | null = null
+  const k = event.key
+  if (!cur && [alongPrev, alongNext, groupPrev, groupNext, 'Home', 'End'].includes(k)) next = { g: first, p: 0 }
+  else if (!cur) return
+  else if (k === alongNext) next = { g: cur.g, p: Math.min(gs[cur.g].points.length - 1, cur.p + 1) }
+  else if (k === alongPrev) next = { g: cur.g, p: Math.max(0, cur.p - 1) }
+  else if (k === groupNext || k === groupPrev) {
+    const gi = nextGroup(cur.g, k === groupNext ? 1 : -1)
+    next = gi === null ? cur : { g: gi, p: nearestIn(gi, gs[cur.g].points[cur.p].value) }
+  } else if (k === 'Home') next = { g: cur.g, p: 0 }
+  else if (k === 'End') next = { g: cur.g, p: gs[cur.g].points.length - 1 }
+  else if (k === 'Enter' || k === ' ') {
+    event.preventDefault()
+    emitPoint(cur.g, cur.p)
+    return
+  } else if (k === 'Escape') {
+    clearHover()
+    return
+  } else return
+  event.preventDefault()
+  if (!isActive(next.g, next.p) || !tooltipVisible.value) show(next.g, next.p)
+}
+
+defineExpose({
+  /** 分組後的資料（依數值排序，含統計） */
+  groups: () => groups.value,
+  /** 點的實際半徑與是否放不下 */
+  layoutInfo: () => ({ radius: layout.value.radius, overflow: layout.value.overflow }),
+})
+</script>
+
+<style scoped>
+.bs-svg {
+  overflow: visible;
+  outline: none;
+}
+
+.bs-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>

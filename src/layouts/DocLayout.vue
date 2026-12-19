@@ -793,6 +793,14 @@ const navSections = [
         anchors: [{ label: '週期時間分布', id: 'cycle' }, { label: '兩班比較', id: 'compare' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/beeswarm-chart', icon: '🐝', label: '蜂群圖',
+        anchors: [{ label: '各作業員週期時間', id: 'operators' }, { label: '模穴尺寸（直式）', id: 'cavities' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/waffle-chart', icon: '🧇', label: '格子圖',
+        anchors: [{ label: '良品與不良', id: 'quality' }, { label: '產量達成率', id: 'progress' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },

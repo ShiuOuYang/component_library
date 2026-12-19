@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { beeswarmDomain, beeswarmGroups, beeswarmStats, beeswarmStatus, fitSwarm, swarmOffsets } from '@/components/library/charts/utils/beeswarm'
+
+describe('beeswarm utils', () => {
+  it('beeswarmStatus：低於下限、高於上限、沒有規格', () => {
+    expect(beeswarmStatus(1, { lsl: 2 })).toBe('low')
+    expect(beeswarmStatus(5, { usl: 4 })).toBe('high')
+    expect(beeswarmStatus(3, { lsl: 2, usl: 4 })).toBe('ok')
+    expect(beeswarmStatus(3)).toBe('ok')
+  })
+
+  it('beeswarmGroups：依 order、非數值略過、沒有組別歸到 fallback、組內依數值排序', () => {
+    const gs = beeswarmGroups(
+      [
+        { value: 5, group: 'B', label: 'b1' },
+        { value: 2, group: 'A', id: 7, color: 'red' },
+        { value: null, group: 'A' },
+        { value: Number.NaN, group: 'A' },
+        { value: 1, group: 'A' },
+        { value: 9 },
+      ],
+      { order: ['C', 'A'], spec: { usl: 4 }, fallbackGroup: '?' },
+    )
+    expect(gs.map((g) => g.name)).toEqual(['C', 'A', 'B', '?'])
+    expect(gs[0].points).toEqual([])
+    expect(gs[0].stats).toBeNull()
+    expect(gs[1].points.map((p) => p.value)).toEqual([1, 2])
+    expect(gs[1].points[1]).toMatchObject({ index: 1, id: 7, color: 'red', label: '', status: 'ok' })
+    expect(gs[2].points[0]).toMatchObject({ label: 'b1', status: 'high' })
+    expect(gs[3].points[0].group).toBe('?')
+    // 預設 fallback 是空字串
+    expect(beeswarmGroups([{ value: 1 }])[0].name).toBe('')
+  })
+
+  it('beeswarmStats：平均、中位數（奇偶）、範圍、超規筆數', () => {
+    const g = beeswarmGroups([{ value: 4 }, { value: 1 }, { value: 3 }, { value: 10 }], { spec: { lsl: 2, usl: 8 } })[0]
+    expect(g.stats).toEqual({ n: 4, mean: 4.5, median: 3.5, min: 1, max: 10, below: 1, above: 1 })
+    const odd = beeswarmGroups([{ value: 4 }, { value: 1 }, { value: 3 }])[0]
+    expect(beeswarmStats(odd.points)!.median).toBe(3)
+    expect(beeswarmStats([])).toBeNull()
+  })
+
+  it('beeswarmDomain：含規格線、只有一個值時撐開、沒有資料', () => {
+    const gs = beeswarmGroups([{ value: 2 }, { value: 6 }])
+    expect(beeswarmDomain(gs, [1, null, undefined, 9])).toEqual([1, 9])
+    expect(beeswarmDomain(beeswarmGroups([{ value: 5 }]))).toEqual([4.5, 5.5])
+    expect(beeswarmDomain(beeswarmGroups([{ value: 0 }]))).toEqual([-1, 1])
+    expect(beeswarmDomain([])).toEqual([0, 1])
+  })
+
+  it('swarmOffsets：分開的點留在中線、重疊的點往兩側推且互不重疊', () => {
+    expect(swarmOffsets([0, 100, 200], 4)).toEqual([0, 0, 0])
+    const pos = [10, 10, 10, 11, 12, 30]
+    const r = 4
+    const offs = swarmOffsets(pos, r, 1)
+    expect(offs[5]).toBe(0)
+    expect(offs[0]).toBe(0)
+    // 同一位置的三點：0、+d、−d
+    expect(offs.slice(0, 3).sort((a, b) => a - b)).toEqual([-9, 0, 9])
+    for (let i = 0; i < pos.length; i++) {
+      for (let j = i + 1; j < pos.length; j++) {
+        const dist = Math.hypot(pos[i] - pos[j], offs[i] - offs[j])
+        expect(dist).toBeGreaterThanOrEqual(2 * r + 1 - 1e-6)
+      }
+    }
+  })
+
+  it('fitSwarm：放得下不縮、放不下縮小、縮到最小仍放不下回報 overflow 並夾在邊緣', () => {
+    const ok = fitSwarm([[0, 50], [0]], 4, 20)
+    expect(ok).toMatchObject({ radius: 4, overflow: false })
+    const crowd = Array.from({ length: 12 }, () => 10)
+    const shrunk = fitSwarm([crowd], 4, 30)
+    expect(shrunk.radius).toBeLessThan(4)
+    expect(shrunk.overflow).toBe(false)
+    const tooMany = fitSwarm([Array.from({ length: 60 }, () => 10)], 4, 10, 2)
+    expect(tooMany.radius).toBe(2)
+    expect(tooMany.overflow).toBe(true)
+    expect(Math.max(...tooMany.offsets[0].map(Math.abs))).toBeLessThanOrEqual(8)
+  })
+})
