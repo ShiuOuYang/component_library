@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptExtinguisherCheck,
   ChptMtbfTracker,
   ChptSpillResponse,
   ChptSmedAnalysis,
@@ -392,6 +393,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { EXT_CHECK_ITEMS, EXT_HYDRO_YEARS, EXT_TYPES, extDue, extState, nextExtRecordId, sortExtinguishers } from './shared/extinguisher'
+export type { ExtCheckItem, ExtDue, ExtRecord, ExtRejectKind, ExtState, ExtType, ExtUnit } from './shared/extinguisher'
 export { mtbfHours, mtbfStats, mtbfTopCauses, nextFailureId } from './shared/mtbf'
 export type { MtbfEvent, MtbfRejectKind, MtbfStats } from './shared/mtbf'
 export { nextSpillId, SPILL_SMALL_LIMITS, spillPlan } from './shared/spillResponse'

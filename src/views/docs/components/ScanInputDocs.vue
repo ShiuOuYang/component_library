@@ -1779,6 +1779,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-extinguisher-check" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptExtinguisherCheck 滅火器檢查</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>安衛或總務巡檢滅火器，追蹤每月檢查、年度保養與水壓測試，不合格的立即停用更換。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>月檢每 30 天、年度保養每 365 天；水壓測試依類型年限（預設參考 NFPA 10：乾粉 12 年，CO2／水／泡沫 5 年，可用 <code>hydroYears</code> 依法規調整），從未做過以製造日期起算</li>
+          <li>依急迫程度排序：停用、逾期、即將到期（<code>soonDays</code>）、正常，每具顯示三項到期天數</li>
+          <li>月檢逐項確認（CO2 以秤重取代壓力錶），任一項不合格需說明，自動停用並發出 <code>fail</code>；更換後恢復使用並重新起算</li>
+          <li>滅火器與紀錄分別以 <code>v-model</code> 與 <code>v-model:records</code> 雙向綁定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptExtinguisherCheck } from '@/components/library'</code>
+        </p>
+        <ExtinguisherCheckDemo />
+        <ChptCodeBlock class="mt-6" :code="extinguisherCheckSample" />
+        <ApiTable of="ChptExtinguisherCheck" title="Props" :rows="extinguisherCheckProps" />
+        <ApiTable of="ChptExtinguisherCheck" title="Events / 方法（ref）" :rows="extinguisherCheckEvents" />
+        <ApiTable of="-" title="ExtUnit / 工具函式" :rows="extinguisherCheckHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2183,6 +2206,7 @@ import PressureVesselDemo from './_PressureVesselDemo.vue'
 import SmedAnalysisDemo from './_SmedAnalysisDemo.vue'
 import SpillResponseDemo from './_SpillResponseDemo.vue'
 import MtbfTrackerDemo from './_MtbfTrackerDemo.vue'
+import ExtinguisherCheckDemo from './_ExtinguisherCheckDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4716,6 +4740,39 @@ const mtbfTrackerHelpers = [
   { name: 'MtbfStats', type: '{ failures, repairs, downtime, uptime, mtbf, mttr, availability, open }', def: '—', desc: '時間單位 ms；mtbf／mttr 無資料為 null' },
   { name: 'mtbfStats()', type: '(events, from, to, assetCount?) => MtbfStats', def: '—', desc: '計算 [from, to) 期間的統計' },
   { name: 'mtbfTopCauses / mtbfHours / nextFailureId', type: 'function', def: '—', desc: '主要故障原因；毫秒轉小時字串；下一個故障編號' },
+]
+// ---- ChptExtinguisherCheck ----
+const extinguisherCheckSample = `<ChptExtinguisherCheck
+  v-model="extinguishers"
+  v-model:records="inspections"
+  :soon-days="5"
+  operator="安衛 王"
+  @fail="(r, unit) => facility.requestReplacement(unit.id, r.note)"
+/>`
+const extinguisherCheckProps = [
+  { name: 'v-model', type: 'ExtUnit[]', def: '[]', desc: '滅火器清單' },
+  { name: 'v-model:records', type: 'ExtRecord[]', def: '[]', desc: '檢查與保養紀錄' },
+  { name: 'soonDays', type: 'number', def: '5', desc: '幾天內到期算即將到期' },
+  { name: 'hydroYears', type: 'Record<ExtType, number>', def: 'EXT_HYDRO_YEARS', desc: '各類型水壓測試間隔（年）' },
+  { name: 'operator', type: 'string', def: "''", desc: '檢查人員，寫入紀錄 by' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const extinguisherCheckEvents = [
+  { name: 'check', type: '(record, unit)', def: '—', desc: '完成月檢、保養、水壓測試或更換；unit 為更新後的資料' },
+  { name: 'fail', type: '(record, unit)', def: '—', desc: '月檢不合格並已停用（緊接在 check 之後）' },
+  { name: 'reject', type: "('notFound' | 'outOfService' | 'noNote')", def: '—', desc: '找不到、停用中不能檢查，或不合格未填說明' },
+  { name: 'monthly()', type: '(id, items?, note?) => ExtRecord | null', def: '—', desc: '月檢；items 未給的項目視為合格' },
+  { name: 'service()', type: "(id, 'annual' | 'hydro') => ExtRecord | null", def: '—', desc: '完成年度保養或水壓測試' },
+  { name: 'replace()', type: '(id) => ExtRecord | null', def: '—', desc: '已更換，恢復使用並重新起算' },
+  { name: 'counts', type: 'Record<ExtState, number>', def: '—', desc: '各狀態數量（ref 上的唯讀值）' },
+]
+const extinguisherCheckHelpers = [
+  { name: 'ExtUnit', type: '{ id, location, type, size?, madeAt, lastMonthly?, lastAnnual?, lastHydro?, outOfService? }', def: '—', desc: "type 為 'abc' | 'co2' | 'water' | 'foam'" },
+  { name: 'ExtRecord', type: '{ id, unit, at, kind, items?, pass, note?, by? }', def: '—', desc: "kind 為 'monthly' | 'annual' | 'hydro' | 'replace'" },
+  { name: 'extDue()', type: '(unit, now?, hydroYears?) => { monthly, annual, hydro }', def: '—', desc: '各項距到期天數，負數為逾期' },
+  { name: 'extState / sortExtinguishers / nextExtRecordId', type: 'function', def: '—', desc: "狀態 'out' | 'overdue' | 'soon' | 'ok'；依急迫程度排序；下一個紀錄編號" },
+  { name: 'EXT_HYDRO_YEARS / EXT_CHECK_ITEMS / EXT_TYPES', type: 'const', def: '—', desc: '水壓測試年限；月檢項目；類型' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
