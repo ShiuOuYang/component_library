@@ -1687,6 +1687,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-pressure-vessel" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptPressureVessel 壓力容器定期檢查</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>廠務管理壓力容器、鍋爐、安全閥與壓力錶的定期檢查，避免逾期使用或不合格設備繼續運轉。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每台設備有自己的檢查週期（天），依最近一次檢查算出到期日與剩餘天數</li>
+          <li>依急迫程度排序：不合格停用、逾期、未檢查、即將到期（<code>soonDays</code>）、正常；可依類別篩選</li>
+          <li>登錄合格、有條件合格或不合格；後兩者必須填寫說明，不合格時發出 <code>fail</code> 並以 assertive 播報</li>
+          <li>設備與紀錄分別以 <code>v-model</code> 與 <code>v-model:records</code> 雙向綁定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptPressureVessel } from '@/components/library'</code>
+        </p>
+        <PressureVesselDemo />
+        <ChptCodeBlock class="mt-6" :code="pressureVesselSample" />
+        <ApiTable of="ChptPressureVessel" title="Props" :rows="pressureVesselProps" />
+        <ApiTable of="ChptPressureVessel" title="Events / 方法（ref）" :rows="pressureVesselEvents" />
+        <ApiTable of="-" title="PressureItem / 工具函式" :rows="pressureVesselHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2087,6 +2110,7 @@ import LadderSetupDemo from './_LadderSetupDemo.vue'
 import FirstAidKitDemo from './_FirstAidKitDemo.vue'
 import LoneWorkerDemo from './_LoneWorkerDemo.vue'
 import RadiationDoseDemo from './_RadiationDoseDemo.vue'
+import PressureVesselDemo from './_PressureVesselDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4493,6 +4517,37 @@ const radiationDoseHelpers = [
   { name: 'DOSE_LIMITS', type: 'DoseLimits', def: '{ annual: 50, fiveYear: 100, skin: 500, annualWarn: 20, investigate: 2 }', desc: '預設限值' },
   { name: 'doseTotals()', type: '(readings, person, year, limits?) => DoseTotals', def: '—', desc: '{ ytd, fiveYear, skin, months, flagged }' },
   { name: 'doseStatus / doseHeadroom / checkDoseReading / parsePeriod / nextDoseId', type: 'function', def: '—', desc: '狀態；今年剩餘可接受劑量；輸入檢查；解析月份；下一個編號' },
+]
+// ---- ChptPressureVessel ----
+const pressureVesselSample = `<ChptPressureVessel
+  v-model="equipment"
+  v-model:records="inspections"
+  :soon-days="30"
+  operator="檢查員"
+  @fail="(r, item) => maintenance.lockout(item.tag, r.note)"
+/>`
+const pressureVesselProps = [
+  { name: 'v-model', type: 'PressureItem[]', def: '[]', desc: '設備清單' },
+  { name: 'v-model:records', type: 'PressureInspection[]', def: '[]', desc: '檢查紀錄' },
+  { name: 'soonDays', type: 'number', def: '30', desc: '幾天內到期算即將到期' },
+  { name: 'operator', type: 'string', def: "''", desc: '檢查人員，寫入紀錄 by' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '最近紀錄顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const pressureVesselEvents = [
+  { name: 'inspect', type: '(record, item)', def: '—', desc: '登錄一次檢查；item 已更新 lastAt 與 lastResult' },
+  { name: 'fail', type: '(record, item)', def: '—', desc: '檢查不合格（緊接在 inspect 之後）' },
+  { name: 'reject', type: "('notFound' | 'noNote')", def: '—', desc: '找不到設備，或有條件合格／不合格未填說明' },
+  { name: 'inspect()', type: '(id, result?, note?) => PressureInspection | null', def: '—', desc: "以程式登錄檢查，result 預設 'pass'" },
+  { name: 'counts', type: 'Record<PressureState, number>', def: '—', desc: '目前篩選下各狀態數量（ref 上的唯讀值）' },
+]
+const pressureVesselHelpers = [
+  { name: 'PressureItem', type: '{ id, tag, name, kind, location?, interval, lastAt?, lastResult? }', def: '—', desc: "kind 為 'vessel' | 'boiler' | 'valve' | 'gauge'；interval 單位天" },
+  { name: 'PressureInspection', type: '{ id, item, at, result, note?, by? }', def: '—', desc: "result 為 'pass' | 'conditional' | 'fail'" },
+  { name: 'pressureState()', type: '(item, now?, soonDays?) => PressureState', def: '—', desc: "'failed' | 'overdue' | 'new' | 'soon' | 'ok'" },
+  { name: 'pressureDue / pressureDaysLeft / sortPressureItems / nextPressureId', type: 'function', def: '—', desc: '到期日；剩餘天數；依急迫程度排序；下一個紀錄編號' },
+  { name: 'PRESSURE_KINDS', type: 'const', def: '—', desc: '設備類別' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
