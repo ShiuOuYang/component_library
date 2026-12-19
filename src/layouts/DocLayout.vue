@@ -484,6 +484,7 @@ const navSections = [
           { label: '壓力容器定期檢查', code: 'ChptPressureVessel', id: 'chpt-pressure-vessel' },
           { label: '快速換模分析', code: 'ChptSmedAnalysis', id: 'chpt-smed-analysis' },
           { label: '化學品洩漏應變', code: 'ChptSpillResponse', id: 'chpt-spill-response' },
+          { label: '設備故障間隔', code: 'ChptMtbfTracker', id: 'chpt-mtbf-tracker' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
