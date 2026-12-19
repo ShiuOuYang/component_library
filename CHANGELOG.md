@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptSpillResponse 化學品洩漏應變 / spillResponse**：依危害類別與洩漏量判斷小量或大量洩漏，給出隔離半徑、防護等級與吸附材，依序完成應變步驟並記錄時間。
 - **ChptSmedAnalysis 快速換模分析 / smed**：記錄換模步驟（可分段計時），區分內部／外部作業並標記可外部化，估算改善後停機時間與目標差距。
 - **ChptPressureVessel 壓力容器定期檢查 / pressureVessel**：依檢查週期追蹤壓力容器、鍋爐、安全閥與壓力錶的到期與不合格停用，登錄結果後更新到期日。
 - **ChptRadiationDose 輻射劑量累積 / radiationDose**：登錄人員劑量計月讀值，累計年度、五年與皮膚劑量並對照限值與調查基準。

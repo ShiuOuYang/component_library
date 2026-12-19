@@ -3931,6 +3931,44 @@ export interface ChptLocale {
     badTime: string
     notFound: string
   }
+  /** ChptSpillResponse 化學品洩漏應變 */
+  spillResponse: {
+    title: string
+    chemical: string
+    chemicalPh: string
+    volume: string
+    unitL: string
+    indoor: string
+    sizes: { small: string; large: string }
+    smallHint: (limit: number) => string
+    largeHint: (limit: number) => string
+    isolation: string
+    isolationVal: (m: number) => string
+    ppe: string
+    ppes: { basic: string; chemical: string; scba: string }
+    kit: string
+    kits: { universal: string; acid: string; base: string; solvent: string; dry: string }
+    noWater: string
+    evacuate: string
+    start: string
+    steps: Record<'alert' | 'evacuate' | 'isolate' | 'ignition' | 'notify' | 'ppe' | 'contain' | 'neutralize' | 'absorb' | 'collect' | 'decon' | 'handover' | 'report', string>
+    done: string
+    doneAt: (time: string) => string
+    elapsed: string
+    progress: (done: number, total: number) => string
+    next: (step: string) => string
+    completed: (time: string) => string
+    escalated: string
+    started: (name: string) => string
+    checked: (step: string) => string
+    reset: string
+    cancel: string
+    pick: string
+    noChemical: string
+    badVolume: string
+    notStarted: string
+    order: (step: string) => string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9345,6 +9383,44 @@ export const zhTW: ChptLocale = {
     noName: '請輸入步驟名稱',
     badTime: '時間需大於 0 秒',
     notFound: '找不到這個步驟',
+  },
+  /** ChptSpillResponse 化學品洩漏應變 */
+  spillResponse: {
+    title: '化學品洩漏應變',
+    chemical: '洩漏化學品',
+    chemicalPh: '選擇化學品',
+    volume: '估計洩漏量',
+    unitL: 'L',
+    indoor: '室內',
+    sizes: { small: '小量洩漏', large: '大量洩漏' },
+    smallHint: (limit) => `未超過 ${limit} L，可由受過訓練的現場人員依步驟處理`,
+    largeHint: (limit) => `超過 ${limit} L，請撤離並通報緊急應變小組，勿自行處理`,
+    isolation: '隔離範圍',
+    isolationVal: (m) => `半徑 ${m} 公尺`,
+    ppe: '防護等級',
+    ppes: { basic: '手套、護目鏡', chemical: '防化衣、防化手套、面罩', scba: '全身防護＋自攜式呼吸器' },
+    kit: '吸附／中和材',
+    kits: { universal: '通用吸附棉', acid: '酸中和劑', base: '鹼中和劑', solvent: '有機溶劑吸附棉', dry: '乾砂（禁水）' },
+    noWater: '禁水性物質：不可用水沖洗或滅火',
+    evacuate: '撤離該區域人員',
+    start: '開始應變',
+    steps: { alert: '大聲警告周圍人員', evacuate: '撤離區域人員至上風處', isolate: '圍起隔離範圍、禁止進入', ignition: '移除火源、關閉電源與熱源', notify: '通報緊急應變小組與主管', ppe: '穿戴防護具', contain: '用吸附圍堵條圍住洩漏，防止流入排水孔', neutralize: '撒中和劑並確認酸鹼值', absorb: '以吸附材吸附', collect: '收集至廢棄物桶並標示', decon: '清潔地面與除污', handover: '向應變小組說明狀況並移交現場', report: '填寫事故報告、補充應變物資' },
+    done: '完成',
+    doneAt: (time) => `${time} 完成`,
+    elapsed: '經過',
+    progress: (done, total) => `應變步驟 ${done}/${total}`,
+    next: (step) => `下一步：${step}`,
+    completed: (time) => `應變完成，歷時 ${time}`,
+    escalated: '大量洩漏：已通報，請立即撤離並等待應變小組',
+    started: (name) => `開始處理 ${name} 洩漏`,
+    checked: (step) => `已完成：${step}`,
+    reset: '新事件',
+    cancel: '取消應變',
+    pick: '選擇洩漏的化學品並輸入估計洩漏量',
+    noChemical: '請選擇化學品',
+    badVolume: '洩漏量需大於 0',
+    notStarted: '尚未開始應變',
+    order: (step) => `請依序完成，下一步是：${step}`,
   },
   badgeLogin: {
     region: '作業員登入',
