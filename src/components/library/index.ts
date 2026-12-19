@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptFilterDp,
   ChptTrailerSeal,
   ChptThermography,
   ChptInsulationTest,
@@ -398,6 +399,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { filterDpStatus, filterForecast, filterLoadPct, nextDpReadingId } from './shared/filterDp'
+export type { DpReading, FilterDpRejectKind, FilterDpState, FilterDpStatus, FilterUnit } from './shared/filterDp'
 export { nextSealRecordId, sealCompare, sealInUse, sealNormalize, sealVerify } from './shared/trailerSeal'
 export type { SealIssue, SealIssueKind, SealRecord, SealRejectKind, SealStatus } from './shared/trailerSeal'
 export { checkThermoReading, nextThermoId, THERMO_BANDS, THERMO_COMPONENTS, THERMO_DUE_DAYS, thermoClassify, thermoEvaluate, thermoLoadCorrect, thermoOpenFindings } from './shared/thermography'

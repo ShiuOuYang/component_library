@@ -4202,6 +4202,35 @@ export interface ChptLocale {
     notFound: string
     notSealed: string
   }
+  /** ChptFilterDp 濾網壓差 */
+  filterDp: {
+    title: string
+    filter: string
+    filterPh: string
+    dp: string
+    recordBtn: string
+    states: { none: string; ok: string; watch: string; change: string; drop: string }
+    loadText: (n: number) => string
+    meter: (name: string) => string
+    trend: (name: string) => string
+    noReadings: string
+    changeNow: string
+    needMore: string
+    stable: string
+    dueText: (date: string, days: number, slope: number) => string
+    dropText: string
+    replaceBtn: string
+    start: string
+    summaryOk: string
+    summaryWarn: (n: number) => string
+    summaryBad: (n: number) => string
+    recorded: (name: string, dp: number, load: number) => string
+    changeMsg: (name: string, dp: number) => string
+    droppedMsg: (name: string) => string
+    replaced: (name: string, dp: number) => string
+    noFilter: string
+    noReading: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9887,6 +9916,35 @@ export const zhTW: ChptLocale = {
     trailerBusy: (trailer, id) => `${trailer} 還有未核對的出貨單 ${id}`,
     notFound: '請先選擇出貨單',
     notSealed: '這張出貨單已經核對過',
+  },
+  /** ChptFilterDp 濾網壓差 */
+  filterDp: {
+    title: '濾網壓差',
+    filter: '濾網',
+    filterPh: '選擇濾網',
+    dp: '壓差',
+    recordBtn: '記錄',
+    states: { none: '尚無讀值', ok: '正常', watch: '注意', change: '需更換', drop: '壓差驟降' },
+    loadText: (n) => `負載 ${n}%`,
+    meter: (name) => `${name} 負載`,
+    trend: (name) => `${name} 換新後的壓差趨勢`,
+    noReadings: '還沒有讀值',
+    changeNow: '已達更換壓差，請安排更換',
+    needMore: '需要兩筆以上讀值才能推估更換日',
+    stable: '壓差沒有上升，暫無法推估更換日',
+    dueText: (date, days, slope) => `預計 ${date} 達到更換壓差（約 ${days} 天，每天 +${slope} Pa）`,
+    dropText: '壓差突然大幅下降，濾網可能破損或旁通，請立即檢查',
+    replaceBtn: '已更換濾網',
+    start: '選擇濾網並輸入壓差錶讀值',
+    summaryOk: '所有濾網壓差正常',
+    summaryWarn: (n) => `${n} 組濾網接近更換壓差`,
+    summaryBad: (n) => `${n} 組濾網需要立即處理`,
+    recorded: (name, dp, load) => `已記錄 ${name}：${dp} Pa（負載 ${load}%）`,
+    changeMsg: (name, dp) => `${name} 壓差 ${dp} Pa 已達更換值，請更換濾網`,
+    droppedMsg: (name) => `${name} 壓差驟降，請檢查濾網是否破損`,
+    replaced: (name, dp) => `${name} 已更換濾網，初始壓差 ${dp} Pa`,
+    noFilter: '請先選擇濾網',
+    noReading: '請輸入壓差讀值',
   },
   badgeLogin: {
     region: '作業員登入',
