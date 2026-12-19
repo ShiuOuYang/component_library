@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **HexbinChart 六角密度圖 / hexbin**（charts）：上萬筆量測把平面切成六角格、數每格點數，顏色深淺表示密度（sqrt / linear / log 色階，
+  或用 `colorRange` 自訂）。滑過看點數、佔比與範圍，色階上標出位置；點一格選取（`v-model:selected-bin`）並畫出格子裡的點，
+  `bin-click` 帶出原始資料。方向鍵移到相鄰格、Home 跳到最密的一格。工具函式 `hexbinPixels`、`hexBinOf`。
+- **CirclePackChart 圓堆積圖 / circlePack**（charts）：階層資料每個節點一個圓、子節點裝在父節點裡；點圓放大進去
+  （`v-model:focus-path`，平滑縮放，減少動態時直接跳），麵包屑回上層，點最內層發 `node-click`。
+  ← → 同層切換、Enter 放大、Esc 回上一層。工具函式 `packLayout`、`findPackNode`。
 - **ChordDiagram 和弦圖 / chord**（charts）：一群對象彼此之間的流量（站別間不良品轉送、部門互相支援），外圈弧長是總量、
   弦的寬度是兩者之間的量；`directed` 時弦帶箭頭並分流出／流入。點一段弧鎖定（`v-model:selected`）只亮它的弦，
   tooltip 列出前幾大往來對象；← → 換對象、↓ ↑ 逐條弦、Enter 選取、Esc 取消。工具函式 `chordMatrix`、`chordGroupStats`。
@@ -1139,6 +1145,9 @@
 
 ### 變更
 
+- **ParetoChart**：新增 tooltip（數量、佔比、累積百分比）與 tooltip 插槽、`enableTooltip`；整欄都是感應區（很矮的長條也點得到），
+  滑過時其他長條變淡，累積點拉一條虛線到右側軸。點擊選取（`v-model:selected`、`bar-click`、`bar-hover`）；
+  圖可用鍵盤操作：← → 逐項、Enter 選取、Esc 取消。
 - **ScatterChart**：滑過的點畫十字線並在兩軸標出數值（`showCrosshair`）；新增 tooltip 插槽、`enableTooltip`、`v-model:hidden-categories`、
   `point-hover` 事件；滑過或 Tab 到圖例只亮該分類。圖可用鍵盤操作：方向鍵移到那個方向最近的點、Home / End、Enter 點選、Esc 取消。
 - **RadarChart**：新增 `target`（每一軸的目標畫成虛線多邊形，未達標的值標示）、`v-model:hidden-series`、`enableTooltip` 與 tooltip 插槽；

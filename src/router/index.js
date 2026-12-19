@@ -214,6 +214,22 @@ const routes = [
         },
       },
       {
+        path: "components/hexbin-chart",
+        name: "HexbinChartDoc",
+        component: () => import("../views/docs/HexbinChartDoc.vue"),
+        meta: {
+          title: "六角密度圖",
+        },
+      },
+      {
+        path: "components/circle-pack-chart",
+        name: "CirclePackChartDoc",
+        component: () => import("../views/docs/CirclePackChartDoc.vue"),
+        meta: {
+          title: "圓堆積圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

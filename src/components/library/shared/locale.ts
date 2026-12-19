@@ -4693,6 +4693,11 @@ export interface ChptLocale {
     threshold: string
     thresholdSetting: string
     top3: string
+    colon: string
+    keyHint: string
+    share: (pct: string) => string
+    barText: (name: string, count: string, pct: string, cumulative: string) => string
+    summary: (n: number, first: string, top3: string) => string
   }
   horizontalBar: {
     title: string
@@ -5420,6 +5425,41 @@ export interface ChptLocale {
     valueText: (series: string, value: string) => string
     axisTitle: (label: string, unit: string) => string
     summary: (title: string, series: string, from: string, to: string) => string
+  }
+  hexbin: {
+    title: string
+    empty: string
+    legend: string
+    count: string
+    colon: string
+    separator: string
+    clear: string
+    keyHint: string
+    points: (n: string) => string
+    share: (pct: string) => string
+    selected: (n: number) => string
+    range: (from: string, to: string) => string
+    axisTitle: (label: string, unit: string) => string
+    binText: (count: string, pct: string, x: string, y: string) => string
+    summary: (title: string, n: string, bins: number, densest: string, count: string) => string
+    tableCaption: (title: string) => string
+  }
+  circlePack: {
+    title: string
+    empty: string
+    breadcrumb: string
+    item: string
+    value: string
+    share: string
+    separator: string
+    keyHint: string
+    ofParent: (pct: string) => string
+    ofAll: (pct: string) => string
+    drillHint: (n: number) => string
+    nodeText: (name: string, value: string, pct: string) => string
+    focusText: (name: string, n: number) => string
+    summary: (title: string, n: number, top: string, value: string, total: string) => string
+    tableCaption: (name: string) => string
   }
   sankey: {
     title: string
@@ -10466,6 +10506,11 @@ export const zhTW: ChptLocale = {
     threshold: '閾值',
     thresholdSetting: '閾值設定',
     top3: 'Top3佔比',
+    colon: '：',
+    keyHint: '。可用左右鍵逐項查看，Enter 選取，Esc 取消',
+    share: (pct) => `（佔 ${pct}）`,
+    barText: (name, count, pct, cumulative) => `${name}：${count}，佔 ${pct}，累積 ${cumulative}`,
+    summary: (n, first, top3) => `柏拉圖：共 ${n} 項，最多為 ${first}，前 3 項佔 ${top3}`,
   },
   horizontalBar: {
     title: '水平長條圖',
@@ -11287,6 +11332,41 @@ export const zhTW: ChptLocale = {
     valueText: (series, value) => `${series} ${value}`,
     axisTitle: (label, unit) => (label && unit ? `${label}（${unit}）` : label || unit),
     summary: (title, series, from, to) => `${title}：${series}，從 ${from} 到 ${to}。數值見下方資料表`,
+  },
+  hexbin: {
+    title: '六角密度圖',
+    empty: '沒有資料',
+    legend: '每格點數',
+    count: '點數',
+    colon: '：',
+    separator: '，',
+    clear: '取消選取',
+    keyHint: '。可用方向鍵移到相鄰的格子、Home 跳到最密的一格，Enter 選取',
+    points: (n) => `${n} 點`,
+    share: (pct) => `（佔 ${pct}）`,
+    selected: (n) => `已選取一格，${n} 點`,
+    range: (from, to) => `${from}～${to}`,
+    axisTitle: (label, unit) => (label && unit ? `${label}（${unit}）` : label || unit),
+    binText: (count, pct, x, y) => `${count} 點，佔 ${pct}；${x}；${y}`,
+    summary: (title, n, bins, densest, count) => (densest ? `${title}：共 ${n} 點分在 ${bins} 格，最密的一格在 ${densest}（${count} 點）` : `${title}：共 ${n} 點`),
+    tableCaption: (title) => `${title}：點數最多的格子`,
+  },
+  circlePack: {
+    title: '圓堆積圖',
+    empty: '沒有資料',
+    breadcrumb: '目前層級',
+    item: '項目',
+    value: '數值',
+    share: '佔比',
+    separator: '，',
+    keyHint: '。可用左右鍵在同層切換，Enter 放大或選取，Esc 回上一層',
+    ofParent: (pct) => `佔上一層 ${pct}`,
+    ofAll: (pct) => `佔全部 ${pct}`,
+    drillHint: (n) => `含 ${n} 項，點擊放大`,
+    nodeText: (name, value, pct) => `${name}：${value}，佔上一層 ${pct}`,
+    focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
+    summary: (title, n, top, value, total) => (top ? `${title}：合計 ${total}，分為 ${n} 類，最大為 ${top}（${value}）` : `${title}：合計 ${total}`),
+    tableCaption: (name) => `${name} 的組成`,
   },
   sankey: {
     title: '流向圖',

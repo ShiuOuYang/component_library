@@ -51,7 +51,17 @@
           較早期的柏拉圖，內建統計資訊卡與載入／空狀態，輸入格式是 <code>{ name, count }</code>。
           新程式建議用上面的 EnterprisePareto。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          滑過任一欄看數量、佔比與累積百分比（累積點會拉一條虛線到右側軸）；<strong>點一下</strong>選取（<code>v-model:selected</code>），
+          其他長條變淡。Tab 進圖後 ← → 逐項、Enter 選取、Esc 取消。
+        </p>
+        <div class="mb-4">
+          <ParetoChart v-model:selected="paretoSel" :pareto-input-data="simpleData" :cumulative-threshold="90" :chart-height="320" :show-statistics="false" />
+          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ paretoSel ? `選取：${paretoSel}` : '（點一根長條）' }}</p>
+        </div>
         <ApiTable of="ParetoChart" title="ParetoChart Props / Events" :rows="simpleParetoProps" />
+        <ApiTable of="ParetoChart" title="Slots" :rows="simpleParetoSlots" />
+        <ApiTable of="ParetoChart" title="方法（ref）" :rows="simpleParetoMethods" />
       </section>
     </div>
   </div>
@@ -59,7 +69,8 @@
 
 <script setup>
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
-import { EnterprisePareto } from '@/components/library/charts'
+import { EnterprisePareto, ParetoChart } from '@/components/library/charts'
+import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
@@ -121,6 +132,30 @@ const simpleParetoProps = [
   { name: 'loadingText / emptyText', type: 'string', def: "'載入 Pareto 數據...' / '暫無數據'", desc: '載入中與沒有資料時的文字' },
   { name: '@update:paretoData', type: 'event (data)', def: '—', desc: '處理後（排序、累積、歸併 Other）的資料' },
   { name: '@chart-rendered', type: 'event (data)', def: '—', desc: '每次畫完' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）；選取的長條加框、其他變淡' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: '@error', type: 'event (error)', def: '—', desc: '計算或繪製失敗' },
+  { name: '@bar-click', type: 'event (bar: ParetoBarEvent)', def: '—', desc: '點一欄或鍵盤 Enter（同時切換選取）；bar = { name, count, percentage, cumulative, index }' },
+  { name: '@bar-hover', type: 'event (bar | null)', def: '—', desc: '滑過或鍵盤移到的項目；離開時為 null' },
+  { name: '@update:selected', type: 'event (name | null)', def: '—', desc: '選取改變（v-model）' },
+]
+const simpleParetoSlots = [
+  { name: 'tooltip', params: '{ tooltipData: ParetoBarEvent | null, tooltipVisible: boolean }', desc: '自訂提示' },
+]
+const simpleParetoMethods = [
+  { name: 'forceRerender()', type: '() => Promise<void>', desc: '重畫（Modal 打開後容器才有尺寸時用）' },
+  { name: 'updateParetoData()', type: '() => Promise<void>', desc: '重新計算資料並重畫' },
+  { name: 'paretoData', type: 'ComputedRef<ParetoChartDatum[]>', desc: '處理後的資料' },
+  { name: 'selected()', type: '() => string | null', desc: '目前選取的項目' },
+]
+const paretoSel = ref(null)
+const simpleData = [
+  { name: '空焊', count: 128 },
+  { name: '短路', count: 74 },
+  { name: '偏移', count: 51 },
+  { name: '少件', count: 33 },
+  { name: '異物', count: 19 },
+  { name: '極性反', count: 11 },
+  { name: '其他', count: 6 },
 ]
 </script>
