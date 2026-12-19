@@ -3839,6 +3839,39 @@ export interface ChptLocale {
     ended: string
     duplicate: string
   }
+  /** ChptRadiationDose 輻射劑量累積 */
+  radiationDose: {
+    title: string
+    person: string
+    pickPerson: string
+    personPh: string
+    period: string
+    hp10: string
+    hp007: string
+    record: string
+    yearOf: (n: number) => string
+    states: { ok: string; investigate: string; warn: string; over: string }
+    ytd: string
+    fiveYear: string
+    skin: string
+    chart: string
+    headroom: (mSv: string) => string
+    roster: (n: number) => string
+    row: (ytd: string, five: string) => string
+    empty: string
+    start: string
+    sep: string
+    okMsg: string
+    investigateMsg: (months: string, mSv: number) => string
+    warnMsg: (n: number) => string
+    overMsg: string
+    recorded: (name: string, period: string) => string
+    recordedAlert: (name: string, state: string) => string
+    noPerson: string
+    badPeriod: string
+    badValue: string
+    duplicate: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9161,6 +9194,39 @@ export const zhTW: ChptLocale = {
     notFound: '找不到這段作業',
     ended: '這段作業已結束',
     duplicate: '這個人已經在單獨作業中',
+  },
+  /** ChptRadiationDose 輻射劑量累積 */
+  radiationDose: {
+    title: '輻射劑量累積',
+    person: '輻射工作人員',
+    pickPerson: '選擇人員',
+    personPh: '姓名或工號',
+    period: '劑量計月份',
+    hp10: '深部劑量 Hp(10)',
+    hp007: '淺部劑量 Hp(0.07)',
+    record: '登錄讀值',
+    yearOf: (y) => `${y} 年`,
+    states: { ok: '正常', investigate: '需調查', warn: '接近限值', over: '超過限值' },
+    ytd: '今年有效劑量',
+    fiveYear: '連續五年累計',
+    skin: '今年皮膚劑量',
+    chart: '今年每月深部劑量；虛線為調查基準',
+    headroom: (mSv) => `今年剩餘可接受劑量 ${mSv} mSv`,
+    roster: (y) => `${y} 年全員劑量`,
+    row: (ytd, five) => `今年 ${ytd}／五年 ${five} mSv`,
+    empty: '尚無劑量紀錄',
+    start: '選擇人員查看劑量累積',
+    sep: '、',
+    okMsg: '劑量在限值內',
+    investigateMsg: (months, mSv) => `${months} 月單月超過 ${mSv} mSv 調查基準，請調查作業原因`,
+    warnMsg: (mSv) => `今年已達 ${mSv} mSv，請調整排班降低暴露`,
+    overMsg: '已超過劑量限值，立即停止輻射作業並通報',
+    recorded: (name, period) => `已登錄 ${name} ${period} 讀值`,
+    recordedAlert: (name, state) => `已登錄 ${name}：${state}`,
+    noPerson: '請選擇或輸入人員',
+    badPeriod: '月份格式需為 YYYY-MM',
+    badValue: '劑量需為 0 以上的數值',
+    duplicate: '這個人這個月已經登錄過',
   },
   badgeLogin: {
     region: '作業員登入',

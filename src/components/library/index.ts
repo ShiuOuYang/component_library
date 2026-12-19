@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptRadiationDose,
   ChptLoneWorker,
   ChptFirstAidKit,
   ChptLadderSetup,
@@ -387,6 +388,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkDoseReading, DOSE_LIMITS, doseHeadroom, doseStatus, doseTotals, nextDoseId, parsePeriod } from './shared/radiationDose'
+export type { DoseLimits, DoseReading, DoseRejectKind, DoseStatus, DoseTotals } from './shared/radiationDose'
 export { loneClock, loneLastCheck, loneNextDue, loneRemaining, loneState, nextLoneId } from './shared/loneWorker'
 export type { LoneAlarm, LoneRejectKind, LoneSession, LoneState } from './shared/loneWorker'
 export { firstAidDaysLeft, firstAidState, firstAidSummary, nextFirstAidLogId } from './shared/firstAidKit'
