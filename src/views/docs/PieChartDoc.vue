@@ -75,6 +75,40 @@
         </DocLazy>
       </section>
 
+      <section id="interact" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">選取、展開「其他」與鍵盤</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable="multiple"</code> 點扇形選取（<code>v-model:selected-keys</code>），選取的扇形突出、其他變淡，
+            環圈中央顯示選取的合計與佔比。<code>drill-others</code> 時點灰色的「其他」展開它包含的產線，上方出現「返回」。
+            Tab 進圖後方向鍵順著圓周切換扇形、Enter 等同點擊、Esc 關閉提示或返回上一層。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <div style="height: 300px">
+                <PieChart
+                  v-model:selected-keys="pickedLines"
+                  :data="lineOutput"
+                  label-field="line"
+                  value-field="qty"
+                  key-field="line"
+                  title="各產線產量"
+                  center-label="件"
+                  selectable="multiple"
+                  :drill-others="true"
+                  :auto-resize="true"
+                  @drill-change="(d) => (drillLog = d.path.length ? `展開：${d.path.join(' › ')}` : '已回到全部')"
+                />
+              </div>
+              <p class="mt-2 text-xs text-content-tertiary">
+                已選：{{ pickedLines.length ? pickedLines.join('、') : '無' }}<template v-if="drillLog">；{{ drillLog }}</template>
+              </p>
+            </div>
+            <ChptCodeBlock :code="interactCode" />
+          </div>
+        </DocLazy>
+      </section>
+
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
@@ -112,6 +146,16 @@ const yieldSplit = [
   { id: 'fail', label: '不良', value: 138 },
 ]
 
+const pickedLines = ref([])
+const drillLog = ref('')
+const interactCode = `<PieChart
+  v-model:selected-keys="picked"   // 點扇形選取；中央顯示選取合計
+  :data="lineOutput" label-field="line" value-field="qty" key-field="line"
+  selectable="multiple"            // 'none' | 'single' | 'multiple'
+  :drill-others="true"             // 點「其他」展開它包含的項目
+  @drill-change="({ path }) => …"
+/>`
+
 const basicCode = `<PieChart
   v-model:hidden-keys="hidden"
   :data="orders"            // [{ status: '生產中', count: 42 }, …]
@@ -132,14 +176,17 @@ const propsRows = [
   { name: 'innerRadiusRatio', type: 'number', def: '0.6', desc: '內半徑比例：0 為圓餅，0.6 為環圈' },
   { name: 'gap', type: 'number', def: '2', desc: '扇形之間的縫（px，內外圈一樣寬）' },
   { name: 'sliceLabel', type: "'percent' | 'value' | 'none'", def: "'percent'", desc: '扇形上的文字；只在放得下的扇形上標，文字色依底色自動選白或深色' },
-  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度' },
+  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；right 放不下（圓會小於 120px，例如手機）時自動改放下方' },
   { name: 'showLegendValues', type: 'boolean', def: 'true', desc: '圖例顯示數值與百分比' },
   { name: 'showCenter / centerLabel', type: 'boolean / string', def: "true / '總計'", desc: '環圈中央顯示總數與說明文字' },
   { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '數值格式' },
   { name: 'hiddenKeys', type: 'string[]', def: '[]', desc: '隱藏的項目，可 v-model:hidden-keys；點圖例也會切換' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調某一塊（突出、其他塊變淡）' },
+  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點扇形（或鍵盤 Enter）選取：單選或複選；選取的扇形突出、其他變淡，中央顯示選取合計' },
+  { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的項目鍵，可 v-model:selected-keys' },
+  { name: 'drillOthers', type: 'boolean', def: 'false', desc: '點「其他」展開它包含的項目（可再展開下一層的「其他」），上方出現返回按鈕' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
-  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到扇形時顯示提示框' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到扇形時顯示提示框；關閉且沒有 selectable / drillOthers 時扇形不能聚焦' },
   { name: 'customRenderers', type: '{ sliceColor?, tooltip? }', def: '{}', desc: 'sliceColor(datum, slice) 自訂顏色；tooltip(datum, slice) 回傳每行文字' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '480 / 280 / false', desc: 'autoResize 時容器需有高度' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 8, 8, 8, 8 } / 150', desc: '四周留白、autoResize 的重畫延遲（ms）' },
@@ -149,6 +196,8 @@ const eventRows = [
   { name: 'slice-hover / slice-click', type: 'PieSliceEvent', desc: '{ datum, key, label, value, share, isOthers, members }' },
   { name: 'legend-toggle', type: '{ key, hidden }', desc: '點圖例切換' },
   { name: 'update:hiddenKeys', type: 'string[]', desc: 'v-model:hidden-keys' },
+  { name: 'update:selectedKeys', type: 'string[]', desc: 'v-model:selected-keys' },
+  { name: 'drill-change', type: '{ path, slice }', desc: '展開或返回「其他」；path 是展開中的名稱（由外而內），返回時 slice 為 null' },
   { name: 'tooltip-show / tooltip-hide', type: 'PieTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]

@@ -230,6 +230,22 @@ const routes = [
         },
       },
       {
+        path: "components/slope-chart",
+        name: "SlopeChartDoc",
+        component: () => import("../views/docs/SlopeChartDoc.vue"),
+        meta: {
+          title: "斜率圖",
+        },
+      },
+      {
+        path: "components/icicle-chart",
+        name: "IcicleChartDoc",
+        component: () => import("../views/docs/IcicleChartDoc.vue"),
+        meta: {
+          title: "冰柱圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

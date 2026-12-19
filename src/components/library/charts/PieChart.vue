@@ -2,20 +2,34 @@
   <div ref="containerRef" class="pie-chart" :style="containerStyle">
     <p v-if="title" class="pie-title text-sm font-semibold text-content-primary">{{ title }}</p>
 
-    <div class="pie-body" :class="legendPosition === 'bottom' ? 'flex-col' : 'flex-row'">
+    <!-- 展開「其他」後：返回上一層 -->
+    <div v-if="drillStack.length" class="pie-drill" data-drill>
+      <button
+        type="button"
+        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-drill-back
+        @click="drillUp"
+      >
+        <span aria-hidden="true">‹ </span>{{ i18n.pie.back }}
+      </button>
+      <span class="truncate text-content-secondary">{{ drillPath }}</span>
+    </div>
+
+    <div class="pie-body" :class="legendPos === 'bottom' ? 'flex-col' : 'flex-row'">
       <div class="pie-figure" :style="{ width: `${diameter}px`, height: `${diameter}px` }">
-        <svg :width="diameter" :height="diameter" role="list" :aria-label="ariaSummary">
+        <svg :width="diameter" :height="diameter" role="list" :aria-label="ariaSummary" @keydown="onKeydown">
           <g :transform="`translate(${diameter / 2}, ${diameter / 2})`">
             <g
               v-for="arc in arcs"
               :key="arc.slice.key"
               class="pie-slice"
-              :class="{ 'is-active': activeKey === arc.slice.key, 'is-dimmed': arc.dimmed }"
-              :transform="activeKey === arc.slice.key ? arc.lift : undefined"
+              :class="{ 'is-active': activeKey === arc.slice.key, 'is-dimmed': arc.dimmed, 'is-selected': arc.selected }"
+              :transform="activeKey === arc.slice.key || arc.selected ? arc.lift : undefined"
               role="listitem"
-              :tabindex="enableTooltip ? 0 : undefined"
+              :tabindex="focusable ? (arc.slice.key === tabKey ? 0 : -1) : undefined"
               :aria-label="arc.ariaLabel"
               :data-key="arc.slice.key"
+              :data-selected="arc.selected ? '' : undefined"
               @mouseenter="onSliceEnter(arc, $event)"
               @mousemove="onSliceMove(arc, $event)"
               @mouseleave="clearHover"
@@ -52,10 +66,10 @@
 
       <!-- 圖例：顏色之外一定有名稱與數值（不能只靠顏色辨認） -->
       <ul
-        v-if="legendPosition !== 'none' && legendItems.length"
+        v-if="legendPos !== 'none' && legendItems.length"
         class="pie-legend"
-        :class="legendPosition === 'bottom' ? 'is-bottom' : 'is-right'"
-        :style="legendPosition === 'right' ? { width: `${legendWidth}px` } : undefined"
+        :class="legendPos === 'bottom' ? 'is-bottom' : 'is-right'"
+        :style="legendPos === 'right' ? { width: `${legendWidth}px` } : undefined"
         :aria-label="i18n.chart.legend"
       >
         <li v-for="item in legendItems" :key="item.key">
@@ -96,11 +110,12 @@
         <div v-for="line in tooltipLines" :key="line" class="text-content-tertiary">{{ line }}</div>
       </div>
     </slot>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -118,6 +133,9 @@ import { useLocale } from '../shared/config'
  * - 顏色跟著項目走（依資料順序），不跟大小排名：隱藏某一塊、數值變動，其他塊不會換色
  * - 圖例一定有名稱、數值與百分比；點圖例隱藏／顯示（可 v-model:hidden-keys）
  * - 只在夠大的扇形上標百分比；值要比較接近時，請改用水平長條圖
+ * - 鍵盤：Tab 進入後方向鍵順著圓周切換扇形、Home / End 跳到第一塊 / 最後一塊、Enter 等同點擊、Esc 關閉或返回
+ * - selectable 可點選扇形（單選或複選，v-model:selected-keys），選取的扇形突出、其他變淡，中央顯示選取合計
+ * - drillOthers 時點「其他」展開它包含的項目，上方出現返回按鈕
  */
 
 /** 扇形事件的 payload */
@@ -183,6 +201,7 @@ interface PieChartProps {
   title?: string
   /** 扇形上的文字：百分比、數值或不顯示（只在夠大的扇形上標） */
   sliceLabel?: 'percent' | 'value' | 'none'
+  /** 圖例位置；right 放不下（圓會小於 120px）時自動改放下方 */
   legendPosition?: 'right' | 'bottom' | 'none'
   /** 右側圖例的寬度 */
   legendWidth?: number
@@ -201,6 +220,12 @@ interface PieChartProps {
   hiddenKeys?: string[]
   /** 強調某一塊（突出並讓其他塊變淡） */
   highlightKey?: string | number | null
+  /** 點選扇形：none 不選取、single 單選、multiple 複選 */
+  selectable?: 'none' | 'single' | 'multiple'
+  /** 選取的項目鍵（可 v-model:selected-keys） */
+  selectedKeys?: string[]
+  /** 點「其他」時展開它包含的項目 */
+  drillOthers?: boolean
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -242,6 +267,9 @@ const props = withDefaults(defineProps<PieChartProps>(), {
   enableTooltip: true,
   hiddenKeys: () => [],
   highlightKey: null,
+  selectable: 'none',
+  selectedKeys: () => [],
+  drillOthers: false,
   customRenderers: () => ({}),
 })
 
@@ -254,6 +282,8 @@ const emit = defineEmits<{
   'tooltip-hide': []
   'legend-toggle': [payload: { key: string; hidden: boolean }]
   'update:hiddenKeys': [value: string[]]
+  'update:selectedKeys': [value: string[]]
+  'drill-change': [payload: { path: string[]; slice: PieSliceEvent | null }]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -261,8 +291,21 @@ const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (
 
 // === 資料 ===
 
+/** 展開中的「其他」（由外而內） */
+const drillStack = ref<PieSlice[]>([])
+watch(
+  () => props.data,
+  () => {
+    drillStack.value = []
+  }
+)
+const sourceRows = computed<Row[]>(() => {
+  const top = drillStack.value[drillStack.value.length - 1]
+  return top ? top.members : (props.data ?? [])
+})
+
 const prepared = computed(() =>
-  preparePie(props.data ?? [], {
+  preparePie(sourceRows.value, {
     labelField: props.labelField,
     valueField: props.valueField,
     keyField: props.keyField,
@@ -284,6 +327,15 @@ watch(
 
 const visibleSlices = computed(() => slices.value.filter((s) => !hidden.value.has(s.key)))
 const visibleTotal = computed(() => visibleSlices.value.reduce((sum, s) => sum + s.value, 0))
+
+const selected = ref(new Set(props.selectedKeys))
+watch(
+  () => props.selectedKeys,
+  (keys) => {
+    selected.value = new Set(keys)
+  }
+)
+const selectedVisible = computed(() => visibleSlices.value.filter((s) => selected.value.has(s.key)))
 
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
@@ -317,12 +369,20 @@ function colorOf(s: PieSlice): string {
 // === 版面 ===
 
 const TITLE_H = 24
+const DRILL_H = 24
 const isDonut = computed(() => props.innerRadiusRatio > 0)
 const centerShown = computed(() => isDonut.value && props.showCenter && visibleSlices.value.length > 0)
 
+/** 🔧 右側圖例放不下（圓會小於 120px）時改放下方，窄螢幕也看得到圓 */
+const legendPos = computed(() => {
+  if (props.legendPosition !== 'right') return props.legendPosition
+  const innerW = effectiveWidth.value - props.margin.left - props.margin.right
+  return innerW - props.legendWidth - 16 < 120 ? 'bottom' : 'right'
+})
+
 /** 下方圖例的估計高度（一行約 24px，依寬度換行） */
 const bottomLegendHeight = computed(() => {
-  if (props.legendPosition !== 'bottom' || !slices.value.length) return 0
+  if (legendPos.value !== 'bottom' || !slices.value.length) return 0
   const innerW = effectiveWidth.value - props.margin.left - props.margin.right
   const perRow = Math.max(1, Math.floor(innerW / 170))
   return Math.ceil(slices.value.length / perRow) * 24 + 8
@@ -330,8 +390,8 @@ const bottomLegendHeight = computed(() => {
 
 const diameter = computed(() => {
   const innerW = effectiveWidth.value - props.margin.left - props.margin.right
-  const innerH = effectiveHeight.value - props.margin.top - props.margin.bottom - (props.title ? TITLE_H : 0)
-  const legendW = props.legendPosition === 'right' ? props.legendWidth + 16 : 0
+  const innerH = effectiveHeight.value - props.margin.top - props.margin.bottom - (props.title ? TITLE_H : 0) - (drillStack.value.length ? DRILL_H : 0)
+  const legendW = legendPos.value === 'right' ? props.legendWidth + 16 : 0
   return Math.max(0, Math.floor(Math.min(innerW - legendW, innerH - bottomLegendHeight.value)))
 })
 
@@ -369,6 +429,7 @@ interface ArcView {
   /** 突出時的位移 */
   lift: string
   dimmed: boolean
+  selected: boolean
   ariaLabel: string
   centroid: [number, number]
 }
@@ -389,6 +450,8 @@ const arcs = computed<ArcView[]>(() => {
   const labelArc = d3.arc<d3.PieArcDatum<PieSlice>>().innerRadius(inner === 0 ? outer * 0.6 : (inner + outer) / 2).outerRadius(inner === 0 ? outer * 0.6 : (inner + outer) / 2)
   const thickness = outer - inner
   const target = activeKey.value
+  const anySelected = selectedVisible.value.length > 0
+  const l = i18n.value.pie
   return pie(visibleSlices.value).map((p) => {
     const s = p.data
     const ev = eventOf(s)
@@ -412,8 +475,9 @@ const arcs = computed<ArcView[]>(() => {
       labelX: lx,
       labelY: ly,
       lift: `translate(${Math.sin(mid) * 4}, ${-Math.cos(mid) * 4})`,
-      dimmed: target !== null && target !== s.key,
-      ariaLabel: `${s.label}：${fmt(s.value)}（${fmtPercent(ev.share)}）`,
+      dimmed: target !== null ? target !== s.key : anySelected && !selected.value.has(s.key),
+      selected: selected.value.has(s.key),
+      ariaLabel: `${l.sliceText(s.label, fmt(s.value), fmtPercent(ev.share))}${selected.value.has(s.key) ? l.separator + l.selectedMark : ''}`,
       centroid: arc.centroid(p) as [number, number],
     }
   })
@@ -459,16 +523,27 @@ const activeEvent = computed<PieSliceEvent | null>(() => {
   return s ? eventOf(s) : null
 })
 
-const centerValue = computed(() => (activeEvent.value ? fmt(activeEvent.value.value) : fmt(visibleTotal.value)))
-const centerText = computed(() =>
-  activeEvent.value ? `${activeEvent.value.label} · ${fmtPercent(activeEvent.value.share)}` : (props.centerLabel ?? i18n.value.chart.total)
-)
+const selectedSum = computed(() => selectedVisible.value.reduce((sum, s) => sum + s.value, 0))
+const centerValue = computed(() => {
+  if (activeEvent.value) return fmt(activeEvent.value.value)
+  if (selectedVisible.value.length) return fmt(selectedSum.value)
+  return fmt(visibleTotal.value)
+})
+const centerText = computed(() => {
+  if (activeEvent.value) return `${activeEvent.value.label} · ${fmtPercent(activeEvent.value.share)}`
+  if (selectedVisible.value.length) {
+    const share = visibleTotal.value > 0 ? selectedSum.value / visibleTotal.value : 0
+    return `${i18n.value.pie.selectedCount(selectedVisible.value.length)} · ${fmtPercent(share)}`
+  }
+  return props.centerLabel ?? i18n.value.chart.total
+})
 
 const ariaSummary = computed(() => {
   const l = i18n.value
   const name = props.title || l.pie.title
   const parts = visibleSlices.value.map((s) => `${s.label} ${fmtPercent(eventOf(s).share)}`)
-  return parts.length ? l.chart.titled(name, parts.join(l.chart.listSeparator)) : l.chart.empty(name)
+  if (!parts.length) return l.chart.empty(name)
+  return `${l.chart.titled(name, parts.join(l.chart.listSeparator))}${focusable.value ? l.pie.keyHint : ''}`
 })
 
 // === 提示框 ===
@@ -519,8 +594,9 @@ function onSliceMove(a: ArcView, event: MouseEvent): void {
 
 /** 鍵盤聚焦：提示框放在扇形中心（與滑鼠看到的一樣） */
 function onSliceFocus(a: ArcView): void {
+  rovingKey.value = a.slice.key
   const offset = props.margin.left + diameter.value / 2
-  const top = props.margin.top + (props.title ? TITLE_H : 0) + diameter.value / 2
+  const top = props.margin.top + (props.title ? TITLE_H : 0) + (drillStack.value.length ? DRILL_H : 0) + diameter.value / 2
   enter(a, offset + a.centroid[0], top + a.centroid[1])
 }
 
@@ -531,8 +607,115 @@ function clearHover(): void {
   emit('tooltip-hide')
 }
 
+// === 鍵盤、選取、展開「其他」 ===
+
+const focusable = computed(() => props.enableTooltip || props.selectable !== 'none' || props.drillOthers)
+const liveText = ref('')
+/** 可 Tab 進入的那一塊（roving tabindex）：最後聚焦的，不在了就用第一塊 */
+const rovingKey = ref<string | null>(null)
+const tabKey = computed(() => {
+  const keys = arcs.value.map((a) => a.slice.key)
+  return rovingKey.value !== null && keys.includes(rovingKey.value) ? rovingKey.value : (keys[0] ?? null)
+})
+
+function setSelection(next: Set<string>): void {
+  selected.value = next
+  emit('update:selectedKeys', [...next])
+}
+
+function toggleSelected(s: PieSlice): void {
+  const l = i18n.value.pie
+  const was = selected.value.has(s.key)
+  if (props.selectable === 'single') setSelection(was ? new Set() : new Set([s.key]))
+  else {
+    const next = new Set(selected.value)
+    if (was) next.delete(s.key)
+    else next.add(s.key)
+    setSelection(next)
+  }
+  liveText.value = `${s.label}${l.separator}${was ? l.unselectedMark : l.selectedMark}`
+}
+
+const drillPath = computed(() => drillStack.value.map((s) => s.label).join(' › '))
+
+function drillInto(s: PieSlice): void {
+  clearHover()
+  drillStack.value = [...drillStack.value, s]
+  rovingKey.value = null
+  liveText.value = i18n.value.pie.drillText(s.label, s.members.length)
+  emit('drill-change', { path: drillStack.value.map((x) => x.label), slice: eventOf(s) })
+  void nextTick(() => focusSlice(tabKey.value))
+}
+
+function drillUp(): void {
+  if (!drillStack.value.length) return
+  clearHover()
+  const left = drillStack.value[drillStack.value.length - 1]
+  drillStack.value = drillStack.value.slice(0, -1)
+  rovingKey.value = left.key
+  const label = drillStack.value.length ? drillPath.value : props.title || i18n.value.pie.title
+  liveText.value = i18n.value.pie.backText(label)
+  emit('drill-change', { path: drillStack.value.map((x) => x.label), slice: null })
+  void nextTick(() => focusSlice(tabKey.value))
+}
+
 function onSliceClick(a: ArcView): void {
   emit('slice-click', eventOf(a.slice))
+  if (props.drillOthers && a.slice.isOthers && a.slice.members.length) drillInto(a.slice)
+  else if (props.selectable !== 'none') toggleSelected(a.slice)
+}
+
+/** 把焦點移到某一塊（focus 事件會顯示它的數值） */
+function focusSlice(key: string | null): void {
+  if (key === null) return
+  rovingKey.value = key
+  const el = [...(containerRef.value?.querySelectorAll<SVGGElement>('.pie-slice') ?? [])].find((g) => g.dataset.key === key)
+  el?.focus()
+  // 🔧 有些環境（或元素還沒掛上）focus 不會觸發事件：直接顯示
+  if (!el || document.activeElement !== el) {
+    const a = arcs.value.find((x) => x.slice.key === key)
+    if (a) onSliceFocus(a)
+  }
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const list = arcs.value
+  if (!list.length || !focusable.value) return
+  const cur = list.findIndex((a) => a.slice.key === hoverKey.value)
+  let next: number
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      next = cur < 0 ? 0 : (cur + 1) % list.length
+      break
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      next = cur < 0 ? list.length - 1 : (cur - 1 + list.length) % list.length
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = list.length - 1
+      break
+    case 'Enter':
+    case ' ':
+      if (cur >= 0) {
+        event.preventDefault()
+        onSliceClick(list[cur])
+      }
+      return
+    case 'Escape':
+      if (drillStack.value.length) {
+        event.preventDefault()
+        drillUp()
+      } else clearHover()
+      return
+    default:
+      return
+  }
+  event.preventDefault()
+  focusSlice(list[next].slice.key)
 }
 
 onMounted(() => {
@@ -588,6 +771,19 @@ defineExpose({ containerRef })
 .pie-slice:focus-visible .pie-arc {
   stroke: rgb(var(--t-stroke-focus));
   stroke-width: 2;
+}
+
+.pie-slice.is-selected .pie-arc {
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1.5;
+}
+
+.pie-drill {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
 }
 
 .pie-slice-label {

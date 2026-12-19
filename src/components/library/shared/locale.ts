@@ -4707,6 +4707,15 @@ export interface ChptLocale {
   }
   pie: {
     title: string
+    back: string
+    separator: string
+    selectedMark: string
+    unselectedMark: string
+    keyHint: string
+    sliceText: (label: string, value: string, pct: string) => string
+    selectedCount: (n: number) => string
+    drillText: (label: string, n: number) => string
+    backText: (label: string) => string
   }
   sparkline: {
     title: string
@@ -5459,6 +5468,52 @@ export interface ChptLocale {
     nodeText: (name: string, value: string, pct: string) => string
     focusText: (name: string, n: number) => string
     summary: (title: string, n: number, top: string, value: string, total: string) => string
+    tableCaption: (name: string) => string
+  }
+  slope: {
+    title: string
+    empty: string
+    from: string
+    to: string
+    up: string
+    down: string
+    flat: string
+    better: string
+    worse: string
+    item: string
+    change: string
+    legend: string
+    separator: string
+    clear: string
+    cleared: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    paren: (s: string) => string
+    withPct: (abs: string, pct: string) => string
+    toggle: (label: string) => string
+    selected: (n: number) => string
+    itemText: (name: string, from: string, to: string, change: string, tone: string) => string
+    summary: (title: string, n: number, up: number, down: number, flat: number) => string
+    tableCaption: (title: string) => string
+  }
+  icicle: {
+    title: string
+    empty: string
+    all: string
+    breadcrumb: string
+    item: string
+    value: string
+    share: string
+    separator: string
+    upHint: string
+    keyHint: string
+    ofParent: (pct: string) => string
+    ofAll: (pct: string) => string
+    drillHint: (n: number) => string
+    nodeText: (name: string, value: string, pct: string) => string
+    focusText: (name: string, n: number) => string
+    summary: (title: string, focus: string, total: string, n: number, top: string, pct: string) => string
     tableCaption: (name: string) => string
   }
   sankey: {
@@ -10520,6 +10575,15 @@ export const zhTW: ChptLocale = {
   },
   pie: {
     title: '圓餅圖',
+    back: '返回',
+    separator: '，',
+    selectedMark: '已選取',
+    unselectedMark: '已取消選取',
+    keyHint: '。可用方向鍵切換扇形，Enter 等同點擊',
+    sliceText: (label, value, pct) => `${label}：${value}（${pct}）`,
+    selectedCount: (n) => `已選 ${n} 項`,
+    drillText: (label, n) => `已展開「${label}」的 ${n} 項`,
+    backText: (label) => `已回到${label}`,
   },
   sparkline: {
     title: '趨勢',
@@ -11366,6 +11430,52 @@ export const zhTW: ChptLocale = {
     nodeText: (name, value, pct) => `${name}：${value}，佔上一層 ${pct}`,
     focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
     summary: (title, n, top, value, total) => (top ? `${title}：合計 ${total}，分為 ${n} 類，最大為 ${top}（${value}）` : `${title}：合計 ${total}`),
+    tableCaption: (name) => `${name} 的組成`,
+  },
+  slope: {
+    title: '斜率圖',
+    empty: '沒有資料',
+    from: '前期',
+    to: '本期',
+    up: '上升',
+    down: '下降',
+    flat: '持平',
+    better: '改善',
+    worse: '惡化',
+    item: '項目',
+    change: '變化',
+    legend: '依變化方向篩選',
+    separator: '，',
+    clear: '清除',
+    cleared: '已清除選取',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用上下鍵逐項查看，Enter 選取，Esc 關閉',
+    paren: (s) => `（${s}）`,
+    withPct: (abs, pct) => `${abs}（${pct}）`,
+    toggle: (label) => `顯示或隱藏「${label}」`,
+    selected: (n) => `已選 ${n} 項`,
+    itemText: (name, from, to, change, tone) => `${name}：${from} → ${to}，${change}${tone ? `，${tone}` : ''}`,
+    summary: (title, n, up, down, flat) => `${title}：${n} 個項目，上升 ${up}、下降 ${down}、持平 ${flat}`,
+    tableCaption: (title) => `${title}：前後比較`,
+  },
+  icicle: {
+    title: '冰柱圖',
+    empty: '沒有資料',
+    all: '全部',
+    breadcrumb: '目前層級',
+    item: '項目',
+    value: '數值',
+    share: '佔比',
+    separator: '，',
+    upHint: '點擊回上一層',
+    keyHint: '。可用左右鍵換層、上下鍵在同一欄移動，Enter 放大，Esc 回上一層',
+    ofParent: (pct) => `佔上一層 ${pct}`,
+    ofAll: (pct) => `佔全部 ${pct}`,
+    drillHint: (n) => `含 ${n} 項，點擊放大`,
+    nodeText: (name, value, pct) => (pct ? `${name}：${value}，佔上一層 ${pct}` : `${name}：${value}`),
+    focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
+    summary: (title, focus, total, n, top, pct) => (top ? `${title}：${focus} 合計 ${total}，分為 ${n} 項，最大為 ${top}（${pct}）` : `${title}：${focus} 合計 ${total}`),
     tableCaption: (name) => `${name} 的組成`,
   },
   sankey: {
