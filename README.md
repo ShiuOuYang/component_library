@@ -368,6 +368,44 @@ const toast = useToast()
 </template>
 ```
 
+## Claude Code 與 MCP
+
+倉庫根目錄的 [`.mcp.json`](.mcp.json) 是**專案範圍**的 MCP 設定，會 commit 進 git，
+所有在這個 repo 用 Claude Code 的人共用。目前只放了 Figma（遠端 HTTP server），
+用來對照設計稿與元件、讀取設計 token、把元件推回 Figma。
+
+```json
+{
+  "mcpServers": {
+    "figma": { "type": "http", "url": "https://mcp.figma.com/mcp" }
+  }
+}
+```
+
+第一次使用：
+
+1. 在 repo 內開 Claude Code，會詢問是否信任 `.mcp.json` 裡的 server，選擇信任。
+2. 在對話中輸入 `/mcp`，選 `figma` 完成 OAuth 登入。
+3. `claude mcp list` 確認狀態為已連線。
+
+新增其他 server：
+
+```bash
+# 團隊共用（寫進 .mcp.json）
+claude mcp add --scope project --transport http <名稱> <URL>
+
+# 只有自己用（不進 git）
+claude mcp add --scope local <名稱> -- npx -y <套件>
+```
+
+規則：
+
+- **不要把金鑰寫進 `.mcp.json`**。需要時用 `${VAR}` 從環境變數帶入，例如 `"env": { "API_KEY": "${MY_API_KEY}" }`。
+- 只放對整個團隊都有用的 server；個人工具用 `local` 或 `user` 範圍。
+- 在 Claude Code 雲端 session 中，server 的主機必須在環境的網路允許清單內，否則會連線失敗（proxy 403）。
+
+---
+
 ## 備註
 
 - 需在 `index.html` 載入字型（Noto Sans TC / IBM Plex Mono），或改用 `@fontsource/*`。
