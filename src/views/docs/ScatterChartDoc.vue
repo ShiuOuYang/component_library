@@ -14,7 +14,8 @@
         <p class="text-sm text-content-secondary mb-4">
           回焊峰溫與空焊率，三條線各一個分類。<code>regression="category"</code> 每條線各一條迴歸線（看得出二線的斜率特別陡），
           <code>"all"</code> 全部一條虛線。陰影是迴歸線的 95% 信賴帶：資料越少、越靠兩端越寬 —— 不是個別點的範圍。
-          拖曳框出一群點 → <code>select</code> 事件；點一下空白處取消。點圖例可隱藏分類，迴歸會跟著重算。
+          拖曳框出一群點 → <code>select</code> 事件；點一下空白處取消。點圖例可隱藏分類（<code>v-model:hidden-categories</code>），迴歸會跟著重算；滑過圖例只亮那一類。
+          滑過的點畫十字線、兩軸標出數值。Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右，Enter 等同點擊。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="regression" :options="regressionOptions" aria-label="迴歸線" size="xs" />
@@ -89,6 +90,7 @@
           <ApiTable of="ScatterChart" title="Props" :rows="props" />
           <ApiTable of="-" title="ScatterPoint（data 的每一筆）" :rows="dataRows" />
           <ApiTable of="ScatterChart" title="Events" :rows="events" />
+          <ApiTable of="ScatterChart" title="Slots" :rows="slots" />
           <ApiTable of="ScatterChart" title="方法（ref）" :rows="methods" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>R² 只說明「直線」解釋了多少變異：曲線關係、或被一兩個離群點拉動的直線都可能誤導，請一定搭配圖看。
@@ -174,6 +176,9 @@ const props = [
   { name: 'canvasThreshold', type: 'number', def: '3000', desc: '點數超過時改用 Canvas' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '分類圖例（點了顯示 / 隱藏）' },
   { name: 'valueFormat', type: "(v, axis: 'x' | 'y') => string", def: 'null', desc: '刻度與提示的數字格式' },
+  { name: 'hiddenCategories', type: 'string[]', def: '[]', desc: '隱藏的分類（v-model:hidden-categories）' },
+  { name: 'showCrosshair', type: 'boolean', def: 'true', desc: '滑過的點畫十字線、軸上標數值' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const dataRows = [
@@ -185,13 +190,19 @@ const dataRows = [
 const events = [
   { name: 'select', params: '(points: ScatterPoint[])', desc: '框選完成；取消選取時為空陣列' },
   { name: 'point-click', params: '(point: ScatterPoint)', desc: '點一個點（沒拖動）' },
+  { name: 'point-hover', params: '(point: ScatterPoint | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'visibility-change', params: '(visible: string[])', desc: '圖例切換後顯示中的分類' },
+  { name: 'update:hiddenCategories', params: '(hidden: string[])', desc: '圖例切換後隱藏的分類（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
+]
+const slots = [
+  { name: 'tooltip', params: '{ tooltipData: { point, index } | null, tooltipVisible: boolean }', desc: '自訂提示' },
 ]
 const methods = [
   { name: 'clearSelection()', type: '() => void', desc: '取消框選' },
   { name: 'selected', type: 'ScatterPoint[]', desc: '目前框選的點' },
   { name: 'regressions', type: 'Array<Regression & { group: string | null }>', desc: '各組的迴歸結果（slope、intercept、r2、n、se…）' },
+  { name: 'hiddenCategories()', type: '() => string[]', desc: '隱藏的分類' },
 ]
 // ---- CorrelationMatrix ----
 const corrData = (() => {

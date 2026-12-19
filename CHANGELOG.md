@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **ChordDiagram 和弦圖 / chord**（charts）：一群對象彼此之間的流量（站別間不良品轉送、部門互相支援），外圈弧長是總量、
+  弦的寬度是兩者之間的量；`directed` 時弦帶箭頭並分流出／流入。點一段弧鎖定（`v-model:selected`）只亮它的弦，
+  tooltip 列出前幾大往來對象；← → 換對象、↓ ↑ 逐條弦、Enter 選取、Esc 取消。工具函式 `chordMatrix`、`chordGroupStats`。
+- **TimeSeriesChart 時間序列圖 / timeSeries**（charts）：多條線隨時間變化，折線、面積、堆疊、百分比四種模式與直線、平滑、階梯線形；
+  十字線對齊時間點、tooltip 列出所有線（堆疊時含合計），拖曳框選放大（`zoom-change`、`resetZoom()`），
+  圖例切換（`v-model:hidden-series`）、參考線與事件標記，缺值處線斷開。← → 逐點、↑ ↓ 換線、Enter 發 `point-click`。
+  工具函式 `normalizeSeries`、`stackBands`、`zoomSlice`。
 - **PolarAreaChart 玫瑰圖 / polarArea**（charts）：有循環的類別（24 小時、星期、月份）每段等角度、依數值往外伸，
   半徑預設平方根刻度（面積與數值成正比）；可依組堆疊，圖例切換組別（`v-model:hidden-groups`）、平均線。
   滑過看 tooltip、方向鍵逐段（循環）、Enter 發 `sector-click`。工具函式 `polarAreaSectors`、`polarRadius`。
@@ -1132,6 +1139,8 @@
 
 ### 變更
 
+- **ScatterChart**：滑過的點畫十字線並在兩軸標出數值（`showCrosshair`）；新增 tooltip 插槽、`enableTooltip`、`v-model:hidden-categories`、
+  `point-hover` 事件；滑過或 Tab 到圖例只亮該分類。圖可用鍵盤操作：方向鍵移到那個方向最近的點、Home / End、Enter 點選、Esc 取消。
 - **RadarChart**：新增 `target`（每一軸的目標畫成虛線多邊形，未達標的值標示）、`v-model:hidden-series`、`enableTooltip` 與 tooltip 插槽；
   滑過軸附近或軸名稱時比較所有系列在這一軸的值並發 `axis-hover` / `axis-click`，點系列上的點發 `point-click`；
   圖表可用鍵盤操作（← → 逐軸、↑ ↓ 切換系列、Enter 選取），目前的值會念出。
