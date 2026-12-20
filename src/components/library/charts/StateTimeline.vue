@@ -5,12 +5,24 @@
       <!-- 圖例：顏色一定配文字 -->
       <ul v-if="showLegend" class="stl-legend" :aria-label="i18n.chart.statusLegend">
         <li v-for="s in legendItems" :key="s.value">
-          <span class="stl-swatch" :style="{ background: s.color }" aria-hidden="true"></span>{{ s.label }}
+          <button
+            v-if="highlightable"
+            type="button"
+            class="stl-filter"
+            :class="{ 'is-active': highlightLocal === s.value, 'is-muted': highlightLocal !== null && highlightLocal !== s.value }"
+            :aria-pressed="highlightLocal === s.value"
+            :data-state-filter="s.value"
+            @click="toggleHighlight(s.value)"
+          >
+            <span class="stl-swatch" :style="{ background: s.color }" aria-hidden="true"></span>{{ s.label }}
+          </button>
+          <template v-else><span class="stl-swatch" :style="{ background: s.color }" aria-hidden="true"></span>{{ s.label }}</template>
         </li>
       </ul>
       <button
-      data-export-ignore
         v-if="isZoomed"
+        data-export-ignore
+        data-reset-zoom
         type="button"
         class="ml-auto rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         @click="resetZoom"
@@ -53,7 +65,14 @@
         <text :x="effectiveWidth - margin.right" :y="AXIS_H - 8" text-anchor="end">{{ i18n.stateTimeline.downtime }}</text>
       </g>
 
-      <g v-for="row in rowViews" :key="row.key" class="stl-row" :class="{ 'is-hovered': hover?.row === row.index }">
+      <g
+        v-for="row in rowViews"
+        :key="row.key"
+        class="stl-row"
+        :class="{ 'is-hovered': hover?.row === row.index, 'is-selected': selectedRowLocal === row.key }"
+        :data-row="row.key"
+        :data-selected="selectedRowLocal === row.key ? '' : undefined"
+      >
         <rect class="stl-row-bg" :x="0" :y="row.y" :width="effectiveWidth" :height="rowHeight" />
         <text class="stl-label" :x="labelRight" :y="row.cy" text-anchor="end" dominant-baseline="central">
           <title>{{ row.label }}</title>{{ row.labelText }}
@@ -64,6 +83,7 @@
             v-for="(r, i) in row.runs"
             :key="i"
             class="stl-run"
+            :class="{ 'is-dimmed': highlightLocal !== null && r.state !== highlightLocal }"
             :x="r.x0"
             :y="0"
             :width="r.x1 - r.x0"
@@ -103,6 +123,45 @@
     </svg>
 
     <p v-if="!rowViews.length" class="stl-empty text-sm text-content-tertiary">{{ emptyText ?? i18n.chart.noData }}</p>
+
+    <!-- 只看某個狀態：各機台累計時間 -->
+    <div v-if="highlightLocal !== null && rowViews.length" class="stl-panel" data-state-panel>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold text-content-primary" data-state-panel-title>{{ i18n.stateTimeline.statePanelTitle(labelOf(highlightLocal)) }}</span>
+        <button type="button" class="stl-link ml-auto" data-clear-highlight @click="setHighlight(null)">{{ i18n.stateTimeline.showAll }}</button>
+      </div>
+      <p v-if="!ranking.length" class="text-content-tertiary">{{ i18n.stateTimeline.noneOfState(labelOf(highlightLocal)) }}</p>
+      <ul v-else class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <li v-for="r in ranking" :key="r.row">
+          <button type="button" class="stl-link tabular-nums" :data-state-row="r.row" :aria-pressed="selectedRowLocal === r.row" @click="setSelectedRow(r.row)">
+            {{ rowLabelOf(r.row) }} {{ i18n.stateTimeline.shareOf(compactDuration(r.duration), fmtPercent(r.share)) }}
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 選取的機台：狀態分布 -->
+    <div v-if="selectedSummary" class="stl-panel" data-row-detail>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold text-content-primary" data-row-detail-title>{{ i18n.stateTimeline.rowDetailTitle(rowLabelOf(selectedSummary.row)) }}</span>
+        <span class="tabular-nums text-content-secondary" data-row-util>
+          {{ i18n.stateTimeline.utilization }} {{ selectedSummary.utilization === null ? '—' : fmtPercent(selectedSummary.utilization) }}
+        </span>
+        <button type="button" class="stl-link ml-auto" data-close-row @click="setSelectedRow(null)">{{ i18n.stateTimeline.close }}</button>
+      </div>
+      <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <li v-for="b in breakdown" :key="b.state" class="inline-flex items-center gap-1 tabular-nums" :data-row-state="b.state">
+          <span class="stl-swatch" :style="{ background: colorOf(b.state) }" aria-hidden="true"></span>
+          <span class="text-content-secondary">{{ labelOf(b.state) }}</span>
+          <span class="text-content-primary">{{ i18n.stateTimeline.shareOf(compactDuration(b.duration), fmtPercent(b.share)) }}</span>
+        </li>
+      </ul>
+      <p v-if="selectedSummary.downCount" class="mt-1 tabular-nums text-content-secondary" data-row-reliability>
+        <span>{{ i18n.stateTimeline.downtime }} {{ i18n.stateTimeline.downCount(compactDuration(selectedSummary.downTime), selectedSummary.downCount) }}</span>
+        <span class="ml-3">{{ reliabilityText }}</span>
+      </p>
+    </div>
+    <p v-if="(highlightable || rowSelectable) && rowViews.length" class="stl-hint text-content-tertiary">{{ i18n.stateTimeline.selectHint }}</p>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -129,6 +188,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
+import { rowStateBreakdown, stateRanking } from './utils/stateTimeline'
 import { useAutoResize } from './composables/useAutoResize'
 import { estimateTextWidth } from './utils/chartText'
 import { formatDuration, parseTime, timeTiers, upperSegments } from './utils/gantt'
@@ -257,6 +317,15 @@ interface StateTimelineProps {
   minVisibleSpan?: number
 
   // === 企業級擴展點 ===
+  // === 互動：只看某個狀態、選取機台 ===
+  /** v-model:highlightState：只看這個狀態（其他狀態淡化，並列出各機台累計時間） */
+  highlightState?: string | null
+  /** v-model:selectedRow：選取的機台（列出狀態分布、稼動率、MTTR／MTBF） */
+  selectedRow?: string | null
+  /** 圖例可點選只看某個狀態 */
+  highlightable?: boolean
+  /** 點段落或 Enter 選取機台 */
+  rowSelectable?: boolean
   customRenderers?: {
     /** 自訂提示框內容（每行一個字串，加在時間範圍之下） */
     tooltip?: (event: StateTimelineEvent) => string[]
@@ -302,6 +371,10 @@ const props = withDefaults(defineProps<StateTimelineProps>(), {
   wheelZoomModifier: 'ctrl',
   minVisibleSpan: 10 * 60_000,
   customRenderers: () => ({}),
+  highlightState: null,
+  selectedRow: null,
+  highlightable: true,
+  rowSelectable: true,
 })
 
 /** 狀態定義：沒傳 states 時用預設四種；名稱取語系 */
@@ -326,6 +399,10 @@ const emit = defineEmits<{
   'zoom-reset': []
   'tooltip-show': [payload: StateTimelineTooltip]
   'tooltip-hide': []
+  /** 只看的狀態改變（null 為全部） */
+  'update:highlightState': [state: string | null]
+  /** 選取的機台改變 */
+  'update:selectedRow': [row: string | null]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -823,8 +900,46 @@ function onMouseMove(event: MouseEvent): void {
 function onClick(event: MouseEvent): void {
   if (drag?.moved) return
   const hit = hitTest(event)
-  if (hit) emit('segment-click', eventOf(hit.row, hit.segment))
+  if (hit) {
+    emit('segment-click', eventOf(hit.row, hit.segment))
+    if (props.rowSelectable) setSelectedRow(normalized.value.rows[hit.row])
+  }
 }
+
+// === 只看某個狀態、選取機台 ===
+const highlightLocal = ref<string | null>(props.highlightState ?? null)
+watch(
+  () => props.highlightState,
+  (v) => (highlightLocal.value = v ?? null),
+)
+const selectedRowLocal = ref<string | null>(props.selectedRow ?? null)
+watch(
+  () => props.selectedRow,
+  (v) => (selectedRowLocal.value = v ?? null),
+)
+function setHighlight(state: string | null): void {
+  if (highlightLocal.value === state) return
+  highlightLocal.value = state
+  emit('update:highlightState', state)
+  liveText.value = state === null ? i18n.value.stateTimeline.highlightCleared : i18n.value.stateTimeline.highlighted(labelOf(state))
+}
+function toggleHighlight(state: string): void {
+  setHighlight(highlightLocal.value === state ? null : state)
+}
+function setSelectedRow(row: string | null): void {
+  if (selectedRowLocal.value === row) return
+  selectedRowLocal.value = row
+  emit('update:selectedRow', row)
+  liveText.value = row === null ? i18n.value.stateTimeline.rowCleared : i18n.value.stateTimeline.rowSelected(rowLabelOf(row))
+}
+const ranking = computed(() => (highlightLocal.value === null ? [] : stateRanking(summaries.value, highlightLocal.value)))
+const selectedSummary = computed(() => (selectedRowLocal.value === null ? null : (summaries.value.find((s) => s.row === selectedRowLocal.value) ?? null)))
+const reliabilityText = computed(() => {
+  const s = selectedSummary.value
+  if (!s) return ''
+  return i18n.value.stateTimeline.mttrMtbf(s.mttr === null ? '—' : compactDuration(s.mttr), s.mtbf === null ? '—' : compactDuration(s.mtbf))
+})
+const breakdown = computed(() => (selectedSummary.value ? rowStateBreakdown(selectedSummary.value) : []))
 
 /** 鍵盤：上下切換機台、左右逐段、Home／End 第一段與最後一段、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
@@ -863,11 +978,17 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      if (cur) emit('segment-click', eventOf(cur.row, cur.segment))
+      if (cur) {
+        emit('segment-click', eventOf(cur.row, cur.segment))
+        if (props.rowSelectable) setSelectedRow(normalized.value.rows[cur.row])
+      }
       event.preventDefault()
       return
     case 'Escape':
-      clearHover()
+      // 🔧 Esc 分層：提示框 → 選取的機台 → 只看的狀態
+      if (cur) clearHover()
+      else if (selectedRowLocal.value !== null) setSelectedRow(null)
+      else if (highlightLocal.value !== null) setHighlight(null)
       return
     default:
       return
@@ -913,7 +1034,18 @@ onUnmounted(() => {
   if (nowTimer) clearInterval(nowTimer)
 })
 
-defineExpose({ containerRef, getSummary, resetZoom, zoomTo })
+defineExpose({
+  containerRef,
+  getSummary,
+  resetZoom,
+  zoomTo,
+  /** 只看某個狀態；null 顯示全部 */
+  highlight: (state: string | null) => setHighlight(state),
+  /** 選取機台；null 取消 */
+  selectRow: (row: string | null) => setSelectedRow(row),
+  /** 某個狀態在各機台的累計時間（由多到少） */
+  stateRanking: (state: string) => stateRanking(summaries.value, state),
+})
 </script>
 
 <style scoped>
@@ -973,6 +1105,69 @@ defineExpose({ containerRef, getSummary, resetZoom, zoomTo })
 
 .stl-row.is-hovered .stl-row-bg {
   fill: rgb(var(--t-surface-secondary));
+}
+
+.stl-row.is-selected .stl-row-bg {
+  fill: rgb(var(--t-accent) / 0.1);
+}
+
+.stl-row.is-selected .stl-label {
+  font-weight: 600;
+}
+
+.stl-run.is-dimmed {
+  opacity: 0.15;
+}
+
+.stl-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+}
+
+.stl-filter:hover {
+  background: rgb(var(--t-surface-secondary));
+}
+
+.stl-filter.is-active {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
+}
+
+.stl-filter.is-muted {
+  opacity: 0.55;
+}
+
+.stl-filter:focus-visible,
+.stl-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.stl-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.stl-link:hover {
+  text-decoration: underline;
+}
+
+.stl-panel {
+  margin-top: 8px;
+  border: 1px solid rgb(var(--t-stroke-light));
+  border-radius: 0.375rem;
+  background: rgb(var(--t-surface-secondary));
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.stl-hint {
+  margin-top: 4px;
+  font-size: 11px;
 }
 
 .stl-label {

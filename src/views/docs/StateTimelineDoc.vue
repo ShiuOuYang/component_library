@@ -44,6 +44,8 @@
             稼動率 = 運轉時間 ÷（有紀錄的時間 − <code>exclude-states</code>），預設不計入計畫保養；門檻見 <code>utilization-thresholds</code>，
             低於門檻有 ✕ 與「偏低」文字，不只靠顏色。
             一個像素裡只要有故障就畫成紅色（<code>priority</code> 高的狀態優先），全覽時 30 秒的停機也看得到。
+            <strong>點圖例</strong>只看某個狀態（<code>v-model:highlight-state</code>），下方依累計時間列出各機台；
+            <strong>點時間軸上的段落</strong>（或鍵盤 Enter）選取機台（<code>v-model:selected-row</code>），列出它的狀態分布、稼動率、MTTR 與 MTBF。Esc 依序收提示、取消選取、取消篩選。
           </p>
           <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
             <label class="flex items-center gap-2">排序
@@ -53,6 +55,7 @@
                 <option value="utilization">稼動率低到高</option>
               </select>
             </label>
+            <span class="text-xs">highlight-state = {{ stlHighlight ?? 'null' }}；selected-row = {{ stlSelected ?? 'null' }}</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <StateTimeline
@@ -61,8 +64,9 @@
               :rows="dayRows"
               :open-end-time="dayEnd"
               :time-domain="[dayStart, dayEnd]"
+              v-model:highlight-state="stlHighlight"
+              v-model:selected-row="stlSelected"
               :sort-rows="sortRows"
-              :show-legend="false"
               :auto-resize="true"
               @summary-change="(s) => (summary = s)"
             />
@@ -229,6 +233,8 @@ const basicCode = `<StateTimeline
 // [{ machine: 'SMT-01', state: 'run', start: '2026-10-23 08:00' }, …]
 // 預設狀態：run 運轉、idle 待機、maintenance 保養、down 故障（可用 states 自訂）`
 
+const stlHighlight = ref(null)
+const stlSelected = ref(null)
 const summaryCode = `<StateTimeline
   :data="records"
   sort-rows="downTime"
@@ -237,6 +243,8 @@ const summaryCode = `<StateTimeline
   :exclude-states="['maintenance']"
   :utilization-thresholds="[0.6, 0.85]"
   @summary-change="(list) => …"
+  v-model:highlight-state="state"   // 點圖例只看某個狀態，列出各機台累計時間
+  v-model:selected-row="machine"    // 點段落或 Enter 選取機台，列出狀態分布
 />
 
 // StateSummary：{ row, durations, covered, planned, utilization, downTime, downCount,
@@ -276,6 +284,10 @@ const propsRows = [
   { name: 'enableZoom / wheelZoomModifier', type: "boolean / 'none' | 'ctrl' | 'alt'", def: "true / 'ctrl'", desc: '滾輪縮放（按住修飾鍵）；縮放後可拖曳或左右滑平移' },
   { name: 'minVisibleSpan', type: 'number', def: '600000', desc: '最多放大到畫面只剩這麼長的時間（毫秒）' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(event) 回傳每行文字，加在時間範圍之下' },
+  { name: 'highlightState', type: 'string | null', def: 'null', desc: 'v-model:highlightState：只看這個狀態，其他狀態淡化，下方依累計時間列出各機台' },
+  { name: 'selectedRow', type: 'string | null', def: 'null', desc: 'v-model:selectedRow：選取的機台，列出狀態分布、稼動率、停機次數、MTTR 與 MTBF' },
+  { name: 'highlightable', type: 'boolean', def: 'true', desc: '圖例可點選只看某個狀態（需 showLegend）' },
+  { name: 'rowSelectable', type: 'boolean', def: 'true', desc: '點段落或 Enter 選取機台' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '800 / 320 / false', desc: 'autoResize 時寬度跟著容器；高度由列數決定' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 4, 12, 8, 8 } / 150', desc: '四周留白；autoResize 的重畫延遲（ms）' },
 ]
@@ -283,6 +295,8 @@ const propsRows = [
 const eventRows = [
   { name: 'segment-hover / segment-click', type: 'StateTimelineEvent', desc: '{ datum, row, rowLabel, state, stateLabel, start, end, duration, openEnded }；鍵盤 Enter 也算點擊' },
   { name: 'summary-change', type: 'StateSummary[]', desc: '統計改變時（掛載、換資料、縮放且 summaryScope 為 view）' },
+  { name: 'update:highlightState', type: 'string | null', desc: '只看的狀態改變（圖例、Esc、「顯示全部」）' },
+  { name: 'update:selectedRow', type: 'string | null', desc: '選取的機台改變（點段落、Enter、排行按鈕、Esc、「關閉」）' },
   { name: 'zoom-change / zoom-reset', type: '{ timeDomain: [Date, Date] } / —', desc: '縮放或平移、回到全覽' },
   { name: 'tooltip-show / tooltip-hide', type: 'StateTimelineTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
@@ -292,5 +306,7 @@ const slotRows = [
   { name: '#tooltip', type: '{ tooltipData, tooltipVisible }', desc: '完全自訂提示框' },
   { name: 'ref: getSummary()', type: 'StateSummary[]', desc: '目前統計範圍內每台的統計' },
   { name: 'ref: zoomTo(start, end) / resetZoom()', type: '—', desc: '縮放到某個時間範圍、回到全覽' },
+  { name: 'ref: highlight(state) / selectRow(row)', type: '(string | null) => void', desc: '只看某個狀態、選取機台；null 取消' },
+  { name: 'ref: stateRanking(state)', type: 'StateRankRow[]', desc: '某個狀態在各機台的累計時間 { row, duration, share }（由多到少）' },
 ]
 </script>

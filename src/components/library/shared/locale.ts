@@ -4642,6 +4642,10 @@ export interface ChptLocale {
     faceted: string
     gridFaceted: string
     facet: (n: number) => string
+    showAllSeries: string
+    hiddenSeriesCount: (n: number) => string
+    seriesShown: (label: string) => string
+    seriesHidden: (label: string) => string
   }
   boxPlot: {
     title: string
@@ -4725,6 +4729,12 @@ export interface ChptLocale {
     share: (pct: string) => string
     barText: (name: string, count: string, pct: string, cumulative: string) => string
     summary: (n: number, first: string, top3: string) => string
+    selectionSummary: (n: number, total: string, pct: string) => string
+    clearSelection: string
+    selectedItem: (name: string) => string
+    deselectedItem: (name: string) => string
+    selectionCleared: string
+    barLabel: (name: string, value: string) => string
   }
   horizontalBar: {
     title: string
@@ -4799,6 +4809,18 @@ export interface ChptLocale {
     worst: (row: string, pct: string) => string
     ongoing: string
     segment: (row: string, state: string, range: string, duration: string) => string
+    statePanelTitle: (state: string) => string
+    shareOf: (duration: string, pct: string) => string
+    rowDetailTitle: (row: string) => string
+    mttrMtbf: (mttr: string, mtbf: string) => string
+    close: string
+    showAll: string
+    highlighted: (state: string) => string
+    highlightCleared: string
+    rowSelected: (row: string) => string
+    rowCleared: string
+    noneOfState: (state: string) => string
+    selectHint: string
   }
   statusScatter: {
     title: string
@@ -11262,6 +11284,10 @@ export const zhTW: ChptLocale = {
     faceted: '分面圖',
     gridFaceted: '網格分面圖',
     facet: (n) => `分面 ${n}`,
+    showAllSeries: '顯示全部',
+    hiddenSeriesCount: (n) => `已隱藏 ${n} 個圖層`,
+    seriesShown: (l) => `已顯示 ${l}`,
+    seriesHidden: (l) => `已隱藏 ${l}`,
   },
   boxPlot: {
     title: '箱型圖',
@@ -11361,6 +11387,12 @@ export const zhTW: ChptLocale = {
     share: (pct) => `（佔 ${pct}）`,
     barText: (name, count, pct, cumulative) => `${name}：${count}，佔 ${pct}，累積 ${cumulative}`,
     summary: (n, first, top3) => `柏拉圖：共 ${n} 項，最多為 ${first}，前 3 項佔 ${top3}`,
+    selectionSummary: (n, total, pct) => `已選 ${n} 項：合計 ${total}，占 ${pct}`,
+    clearSelection: '清除',
+    selectedItem: (name) => `已選取 ${name}`,
+    deselectedItem: (name) => `取消選取 ${name}`,
+    selectionCleared: '已清除選取',
+    barLabel: (name, value) => `${name}，${value}`,
   },
   horizontalBar: {
     title: '水平長條圖',
@@ -11435,6 +11467,18 @@ export const zhTW: ChptLocale = {
     worst: (row, pct) => `，稼動率最低的是 ${row}（${pct}）`,
     ongoing: '（仍在進行中）',
     segment: (row, state, range, d) => `${row}，${state}，${range}，共 ${d}`,
+    statePanelTitle: (state) => `${state}：各機台累計時間`,
+    shareOf: (d, pct) => `${d}（${pct}）`,
+    rowDetailTitle: (row) => `${row} 狀態分布`,
+    mttrMtbf: (mttr, mtbf) => `MTTR ${mttr}、MTBF ${mtbf}`,
+    close: '關閉',
+    showAll: '顯示全部',
+    highlighted: (state) => `只看 ${state}`,
+    highlightCleared: '顯示全部狀態',
+    rowSelected: (row) => `已選取 ${row}`,
+    rowCleared: '已取消選取機台',
+    noneOfState: (state) => `沒有機台出現 ${state}`,
+    selectHint: '點圖例只看某個狀態；點時間軸上的段落或按 Enter 選取機台，Esc 依序取消',
   },
   statusScatter: {
     title: '狀態散佈圖',

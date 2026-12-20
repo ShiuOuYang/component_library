@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **DualAxisComboChart**：圖例可點選（或用鍵盤 Enter／空白鍵）隱藏／顯示圖層，新增 `v-model:hidden-layers` 與 `layerToggle`；隱藏只影響繪製、座標軸範圍不變，左上角顯示隱藏數量並可一鍵顯示全部；expose `toggleLayer`、`showAllLayers`、`hiddenLayers`。
+- **EnterprisePareto**：新增 `v-model:selected` 多選長條（點擊或鍵盤 Enter／空白鍵，Esc 清除），選到的長條加外框、其他淡化，右上角顯示合計與占比並可一鍵清除；匯出 `summarizeParetoSelection`；expose `select`、`clearSelection`、`selection`。
+- **StateTimeline**：圖例改為狀態篩選按鈕（`v-model:highlightState`），其他狀態淡化並依累計時間列出各機台；點段落或 Enter 選取機台（`v-model:selectedRow`），列出狀態分布、稼動率、停機次數、MTTR 與 MTBF；Esc 依序收提示、取消選取、取消篩選；新增 `stateRanking`、`rowStateBreakdown`、型別 `StateRankRow`／`StateShare` 與 ref 方法 `highlight`／`selectRow`／`stateRanking`。
 - **ContourPlot**：點擊或 Enter 釘選比較點（`v-model:pins`，`maxPins` 預設 2），下方列出各點預測值、是否在規格內與和 A 點的差；「釘選最佳點」捷徑；Esc 先收游標再清除釘選點，Delete 移除最後一點；新增 `evaluateContourPins`、型別 `ContourPinRow` 與 ref 方法 `pin`／`pins`／`clearPins`。
 - **GaugeChart**：目標刻度可拖曳或用方向鍵調整（`draggableTarget`、`targetStep`，送出 `update:target`）；`previous` 在弧外畫前次標記並顯示「較前次」；`showGap` 顯示與目標的差；新增 ref 方法 `target`／`setTarget`。
 - **MetricTreeChart**：選取節點打開明細（`v-model:selected`，Esc 關閉）；明細可輸入模擬值或按 ±5%（`v-model:overrides`），上層依運算子重算並標「模擬」，上方列出對根指標的影響；新增 `simulateMetricTree` 與 ref 方法 `select`／`simulate`／`clearSimulation`。

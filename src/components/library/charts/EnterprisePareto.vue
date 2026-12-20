@@ -45,6 +45,12 @@
       :tooltip-data="tooltipData" 
       :tooltip-visible="tooltipVisible"
     />
+    <!-- 選取的項目合計 -->
+    <div v-if="selectionSummary" class="ep-selection" data-selection-summary>
+      <span class="tabular-nums">{{ i18n.pareto.selectionSummary(selectionSummary.count, valueFormat(selectionSummary.total), pctFmt(selectionSummary.share)) }}</span>
+      <button type="button" class="ep-link" data-clear-selection @click="clearSelection">{{ i18n.pareto.clearSelection }}</button>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
@@ -54,7 +60,7 @@ import { chartTheme } from './chartTheme';
 import { ref, computed, watch, onMounted, onUnmounted, useId } from 'vue';
 import * as d3 from 'd3';
 import type { ChartDatum, ChartMargin } from './types/chart.types';
-import { buildParetoData } from './composables/useParetoData';
+import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData';
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData';
 
 // === 型別 ===
@@ -138,6 +144,10 @@ interface EnterpriseParetoProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** v-model:selected：選取的項目（點長條或 Enter／空白鍵切換） */
+  selected?: string[] | null
+  /** 長條可選取 */
+  selectable?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -195,6 +205,8 @@ const props = withDefaults(defineProps<EnterpriseParetoProps>(), {
   animationDuration: 500,
 
   enableTooltip: true,
+  selected: null,
+  selectable: true,
 });
 
 const emit = defineEmits<{
@@ -212,6 +224,8 @@ const emit = defineEmits<{
   'tooltip-hide': []
   'chart-ready': []
   'chart-resize': [size: { width: number; height: number }]
+  /** 選取的項目改變 */
+  'update:selected': [categories: string[]]
 }>();
 
 // === Refs ===
@@ -350,6 +364,7 @@ const renderBars = (): void => {
         .on('mouseenter', handleBarHover)
         .on('mouseleave', handleBarLeave)
         .on('click', handleBarClick)
+        .on('keydown', handleBarKey)
         .call(enter => enter.transition()
           .duration(props.animationDuration)
           .attr('y', barTopY)
@@ -800,7 +815,69 @@ function handleBarLeave(this: SVGRectElement): void {
  */
 const handleBarClick = (event: MouseEvent, d: ParetoDatum): void => {
   emit('bar-click', { event, data: d });
+  toggleCategory(categoryOf(d));
 };
+
+// === 選取 ===
+const selectedLocal = ref<string[]>(props.selected ? [...props.selected] : []);
+const liveText = ref('');
+const pctFmt = d3.format('.1%');
+watch(
+  () => props.selected,
+  (v) => {
+    selectedLocal.value = v ? [...v] : [];
+    applySelection();
+  }
+);
+function setSelected(next: string[], msg: string): void {
+  selectedLocal.value = next;
+  emit('update:selected', [...next]);
+  liveText.value = msg;
+  applySelection();
+}
+function toggleCategory(category: string): void {
+  if (!props.selectable) return;
+  const has = selectedLocal.value.includes(category);
+  setSelected(
+    has ? selectedLocal.value.filter((c) => c !== category) : [...selectedLocal.value, category],
+    has ? i18n.value.pareto.deselectedItem(category) : i18n.value.pareto.selectedItem(category)
+  );
+}
+function clearSelection(): void {
+  if (!selectedLocal.value.length) return;
+  setSelected([], i18n.value.pareto.selectionCleared);
+}
+/** 鍵盤：Enter／空白鍵切換選取，Esc 清除 */
+const handleBarKey = (event: KeyboardEvent, d: ParetoDatum): void => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    toggleCategory(categoryOf(d));
+  } else if (event.key === 'Escape') {
+    clearSelection();
+  }
+};
+const selectionSummary = computed(() =>
+  selectedLocal.value.length
+    ? summarizeParetoSelection(cumulativeData.value.map((d) => ({ category: categoryOf(d), value: valueOf(d) })), selectedLocal.value)
+    : null
+);
+/** 把選取狀態套到長條：選到的加外框，其他淡化；可聚焦、有名稱 */
+function applySelection(): void {
+  if (!barsLayerRef.value) return;
+  const set = new Set(selectedLocal.value);
+  const any = set.size > 0;
+  d3.select(barsLayerRef.value)
+    .selectAll<SVGRectElement, ParetoDatum>('.pareto-bar')
+    .attr('data-category', (d) => categoryOf(d))
+    .attr('data-selected', (d) => (set.has(categoryOf(d)) ? '' : null))
+    .attr('tabindex', props.selectable ? 0 : null)
+    .attr('role', props.selectable ? 'button' : null)
+    .attr('aria-pressed', (d) => (props.selectable ? String(set.has(categoryOf(d))) : null))
+    .attr('aria-label', (d) => i18n.value.pareto.barLabel(categoryOf(d), props.valueFormat(valueOf(d))))
+    .style('opacity', (d) => (any && !set.has(categoryOf(d)) ? 0.35 : 1))
+    .style('stroke', (d) => (set.has(categoryOf(d)) ? chartTheme.text : null))
+    .style('stroke-width', (d) => (set.has(categoryOf(d)) ? 2 : null));
+}
 
 /**
  * 主渲染函數
@@ -809,6 +886,7 @@ const render = (): void => {
   if (!svgRef.value) return;
   
   renderBars();
+  applySelection();
   renderLine();
   renderReferenceLine();
   renderXAxis();
@@ -835,7 +913,13 @@ const forceRerender = (): void => {
 // 暴露方法供父組件調用
 defineExpose({
   forceRerender,
-  render
+  render,
+  /** 用程式選取項目 */
+  select: (categories: string[]) => setSelected([...categories], ''),
+  /** 清除選取 */
+  clearSelection,
+  /** 選取項目的合計與占比 */
+  selection: () => selectionSummary.value
 });
 
 // === 響應式渲染 ===
@@ -927,6 +1011,41 @@ onUnmounted(() => {
 <style scoped>
 .enterprise-pareto {
   position: relative;
+}
+
+.ep-selection {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgb(var(--t-stroke-light));
+  border-radius: 0.375rem;
+  background: rgb(var(--t-surface-primary));
+  padding: 4px 8px;
+  font-size: 12px;
+  color: rgb(var(--t-content-primary));
+}
+
+.ep-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.ep-link:hover {
+  text-decoration: underline;
+}
+
+.ep-link:focus-visible,
+.enterprise-pareto :deep(.pareto-bar:focus-visible) {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.enterprise-pareto {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
 }
 

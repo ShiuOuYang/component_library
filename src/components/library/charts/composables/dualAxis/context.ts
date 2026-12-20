@@ -51,6 +51,10 @@ export interface DualAxisContext
   > {
   props: DualAxisResolvedProps
   emit: DualAxisEmit
+  /** 目前隱藏的圖層識別鍵 */
+  hiddenLayerSet: ComputedRef<Set<string>>
+  /** 切換某個圖層的顯示 */
+  toggleLayer: (key: string, label: string) => void
   i18n: ComputedRef<ChptLocale>
 
   // 每個圖層是一個 <g>；D3 直接操作這些節點

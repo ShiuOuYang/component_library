@@ -76,6 +76,19 @@
       <span v-if="crosshairView.label" class="chart-crosshair-label">{{ crosshairView.label }}</span>
     </div>
 
+    <!-- 有圖層被隱藏時，繪圖區左上角提示並可一鍵顯示全部（放在繪圖區內，不壓到標題） -->
+    <div
+      v-if="hiddenLayerCount > 0"
+      class="dac-hidden"
+      data-hidden-layers
+      data-export-ignore
+      :style="{ left: `${margin.left + 4}px`, top: `${margin.top + 4}px`, maxWidth: `${Math.max(120, chartWidth - 8)}px` }"
+    >
+      <span>{{ i18n.chart.hiddenSeriesCount(hiddenLayerCount) }}</span>
+      <button type="button" class="dac-link" data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
+    </div>
+    <span class="sr-only" aria-live="polite" data-layer-announce>{{ layerLive }}</span>
+
     <!-- Vue 插槽：允許外部注入自定義 Tooltip -->
     <slot 
       name="tooltip" 
@@ -117,6 +130,7 @@ import { useCrosshair } from './composables/dualAxis/useCrosshair'
 import { useFrameRenderers } from './composables/dualAxis/useFrameRenderers'
 import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
 import { useLocale } from '../shared/config'
+import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/helpers'
 
 /**
  * DualAxisComboChart —— 雙軸組合圖
@@ -218,6 +232,13 @@ export interface DualAxisComboChartProps {
    * 滑鼠在本圖的繪圖區時以滑鼠位置為準；搭配 useChartSync() 不必自己接線
    */
   crosshairValue?: number | string | Date | null
+  /**
+   * 隱藏的圖層（v-model:hidden-layers）；值是圖層的 name，沒有 name 時用圖例文字或 layer-索引。
+   * 隱藏只影響繪製，座標軸範圍不變，切換時不會跳動
+   */
+  hiddenLayers?: string[]
+  /** 點圖例（或鍵盤 Enter／空白鍵）可切換圖層顯示 */
+  layerToggle?: boolean
 }
 
 /**
@@ -242,6 +263,8 @@ export interface DualAxisComboChartEmits {
   'wheel-zoom': [payload: ChartAxisDomainEvent]
   /** 十字線移動（crosshair 開啟時）：滑鼠所在的 X 值；離開繪圖區時為 null */
   'crosshair-move': [value: number | string | Date | null]
+  /** 隱藏的圖層變更（v-model:hidden-layers） */
+  'update:hiddenLayers': [keys: string[]]
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -282,6 +305,8 @@ const props = withDefaults(defineProps<DualAxisComboChartProps>(), {
   triggerLines: () => [],
   crosshair: false,
   crosshairValue: null,
+  hiddenLayers: () => [],
+  layerToggle: true,
 })
 
 const emit = defineEmits<DualAxisComboChartEmits>();
@@ -370,6 +395,44 @@ const {
   currentYRightDomain
 );
 
+// === 圖層顯示切換 ===
+const hiddenLocal = ref<string[]>([...props.hiddenLayers]);
+const layerLive = ref('');
+watch(
+  () => props.hiddenLayers,
+  (v) => { hiddenLocal.value = [...(v ?? [])]; }
+);
+const hiddenLayerSet = computed(() => new Set(hiddenLocal.value));
+/** 每個圖層的識別鍵，分左右兩側（順序與 processedLeft/RightLayers 一致） */
+const sideLayerKeys = computed(() => {
+  const left: string[] = [];
+  const right: string[] = [];
+  props.layers.forEach((l, i) => (l.yAxis === 'right' ? right : left).push(dualAxisLayerKey(l, i)));
+  return { left, right };
+});
+const visibleLeftLayers = computed(() => filterVisibleLayers(processedLeftLayers.value, sideLayerKeys.value.left, hiddenLayerSet.value));
+const visibleRightLayers = computed(() => filterVisibleLayers(processedRightLayers.value, sideLayerKeys.value.right, hiddenLayerSet.value));
+function setHiddenLayers(next: string[], msg: string): void {
+  hiddenLocal.value = next;
+  emit('update:hiddenLayers', [...next]);
+  layerLive.value = msg;
+}
+function toggleLayer(key: string, label: string): void {
+  const hidden = hiddenLocal.value.includes(key);
+  setHiddenLayers(
+    hidden ? hiddenLocal.value.filter((k) => k !== key) : [...hiddenLocal.value, key],
+    hidden ? i18n.value.chart.seriesShown(label) : i18n.value.chart.seriesHidden(label)
+  );
+}
+function showAllLayers(): void {
+  if (!hiddenLocal.value.length) return;
+  setHiddenLayers([], i18n.value.chart.showAllSeries);
+}
+/** 目前真的有對到圖層的隱藏數（傳進不存在的鍵不算） */
+const hiddenLayerCount = computed(() =>
+  [...sideLayerKeys.value.left, ...sideLayerKeys.value.right].filter((k) => hiddenLayerSet.value.has(k)).length
+);
+
 // === 計算屬性：動態動畫時長 ===
 const effectiveAnimationDuration = computed(() => {
   // Brush 操作時禁用動畫以提升性能
@@ -400,6 +463,8 @@ function animate<E extends d3.BaseType, D, P extends d3.BaseType, PD>(
 const ctx: DualAxisContext = {
   props,
   emit,
+  hiddenLayerSet,
+  toggleLayer,
   i18n,
   containerRef,
   svgRef,
@@ -424,8 +489,8 @@ const ctx: DualAxisContext = {
   xScale,
   yLeftScale,
   yRightScale,
-  processedLeftLayers,
-  processedRightLayers,
+  processedLeftLayers: visibleLeftLayers,
+  processedRightLayers: visibleRightLayers,
   originalXDomain,
   originalYLeftDomain,
   originalYRightDomain,
@@ -472,7 +537,13 @@ const { renderStackedBars, renderLines, renderScatter, renderTriggerLines } = us
 const { onSvgMouseMove, onSvgMouseLeave } = large;
 
 // === 主渲染循環 ===
+let lastHiddenSig = '';
 watchEffect(() => {
+  const hiddenSig = hiddenLocal.value.join('\u0000');
+  if (hiddenSig !== lastHiddenSig) {
+    lastHiddenSig = hiddenSig;
+    if (lineLayerRef.value) d3.select(lineLayerRef.value).selectAll('*').remove();
+  }
   resetHighlightSources(); // 各圖層渲染時重新登記高亮來源
   large.beginCanvasFrame(); // ✅ 大量資料模式的 Canvas 與命中測試資料每輪重建
   renderGrid();
@@ -613,7 +684,16 @@ onUnmounted(() => {
 });
 
 // SVG 與容器對外開放，方便呼叫端截圖或量測
-defineExpose({ containerRef, svgRef })
+defineExpose({
+  containerRef,
+  svgRef,
+  /** 切換圖層顯示（key 為圖層 name，或圖例文字、layer-索引） */
+  toggleLayer: (key: string) => toggleLayer(key, key),
+  /** 顯示全部圖層 */
+  showAllLayers,
+  /** 目前隱藏的圖層鍵 */
+  hiddenLayers: () => [...hiddenLocal.value],
+})
 </script>
 
 <style scoped>
@@ -703,6 +783,41 @@ svg.is-panning * {
 
 .legend-item:hover {
   opacity: 0.7;
+}
+
+:deep(.legend-item.is-toggleable:focus-visible) {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+}
+
+.dac-hidden {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(var(--t-stroke-light));
+  background: rgb(var(--t-surface-primary) / 0.85);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  color: rgb(var(--t-content-secondary));
+}
+
+.dac-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.dac-link:hover {
+  text-decoration: underline;
+}
+
+.dac-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 /* ✅ Brush 樣式 - 支援雙模式 */

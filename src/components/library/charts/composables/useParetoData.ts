@@ -132,3 +132,24 @@ export function buildParetoData(
 
   return result
 }
+
+/** 選取項目的合計 */
+export interface ParetoSelectionSummary {
+  /** 選取的項目數（只算資料裡有的） */
+  count: number
+  /** 選取項目的數值合計 */
+  total: number
+  /** 占全部的比例（0～1） */
+  share: number
+  /** 選取的項目，依柏拉圖順序 */
+  categories: string[]
+}
+
+/** 算出選取項目的合計與占比 */
+export function summarizeParetoSelection(rows: readonly { category: string; value: number }[], selected: readonly string[]): ParetoSelectionSummary {
+  const set = new Set(selected)
+  const all = rows.reduce((a, r) => a + r.value, 0)
+  const picked = rows.filter((r) => set.has(r.category))
+  const total = picked.reduce((a, r) => a + r.value, 0)
+  return { count: picked.length, total, share: all ? total / all : 0, categories: picked.map((r) => r.category) }
+}

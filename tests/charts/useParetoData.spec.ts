@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildParetoData,
   sortParetoData,
+  summarizeParetoSelection,
 } from '@/components/library/charts/composables/useParetoData'
 import type { ChartDatum } from '@/components/library/charts/types/chart.types'
 
@@ -201,5 +202,20 @@ describe('buildParetoData', () => {
       const result = buildParetoData([{ category: 'A', value: 42 }], OPTS)
       expect(result[0].cumulativePercent).toBe(100)
     })
+  })
+})
+
+describe('summarizeParetoSelection', () => {
+  const rows = [
+    { category: 'A', value: 50 },
+    { category: 'B', value: 30 },
+    { category: 'C', value: 20 },
+  ]
+  it('加總選取項目並算占比', () => {
+    expect(summarizeParetoSelection(rows, ['A', 'C'])).toEqual({ count: 2, total: 70, share: 0.7, categories: ['A', 'C'] })
+  })
+  it('忽略不存在的項目，總和為 0 時占比為 0', () => {
+    expect(summarizeParetoSelection(rows, ['Z'])).toEqual({ count: 0, total: 0, share: 0, categories: [] })
+    expect(summarizeParetoSelection([{ category: 'A', value: 0 }], ['A']).share).toBe(0)
   })
 })

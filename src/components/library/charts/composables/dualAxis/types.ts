@@ -19,6 +19,8 @@ export interface LegendItem {
   dotSize?: number
   /** trigger-line 用的虛線樣式 */
   strokeDasharray?: string | null
+  /** 可切換顯示的圖層識別鍵（堆疊長條的各段與 trigger 線沒有） */
+  layerKey?: string
 }
 
 // === D3 事件與綁定資料的型別 ===
