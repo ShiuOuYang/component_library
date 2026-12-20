@@ -15,8 +15,23 @@
     </div>
 
     <!-- Pareto 圖表 -->
-    <div v-else class="pareto-container">
+    <div v-else class="pareto-container relative">
       <div ref="chartContainer" class="w-full border border-stroke-light rounded bg-surface-primary" :style="chartStyle"></div>
+      <div
+        v-if="tooltipVisible && tooltipData"
+        class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        :style="tooltipStyle"
+        data-export-ignore
+      >
+        <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+          <div v-if="enableTooltip" role="tooltip" data-tooltip>
+            <p class="font-semibold text-content-primary">{{ tooltipData.name }}</p>
+            <p class="tabular-nums text-content-primary" data-tooltip-count>{{ text.yLeft }}{{ i18n.pareto.colon }}{{ fmtCount(tooltipData.count) }} <span class="text-content-secondary">{{ i18n.pareto.share(pctText(tooltipData.percentage)) }}</span></p>
+            <p class="tabular-nums text-content-secondary" data-tooltip-cumulative>{{ text.yRight }}{{ i18n.pareto.colon }}{{ pctText(tooltipData.cumulative) }}</p>
+          </div>
+        </slot>
+      </div>
+      <p class="sr-only" aria-live="polite">{{ liveText }}</p>
     </div>
 
     <!-- 統計資訊 -->
@@ -53,6 +68,7 @@ import { chartTheme } from './chartTheme'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import * as d3 from 'd3'
 import { buildParetoData } from './composables/useParetoData'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 
 // ===== 型別 =====
@@ -78,6 +94,11 @@ export interface ParetoChartDatum {
   percentage: number
   /** 累積百分比（0–100） */
   cumulative: number
+}
+
+/** 長條事件：資料加上它在圖上的位置（0 起算） */
+export interface ParetoBarEvent extends ParetoChartDatum {
+  index: number
 }
 
 interface ParetoChartProps {
@@ -111,6 +132,10 @@ interface ParetoChartProps {
   thresholdLabel?: string
   /** 顏色方案 */
   colorScheme?: string[]
+  /** 選取的項目名稱（v-model:selected）；選取的長條加框、其他變淡 */
+  selected?: string | null
+  /** 內建 tooltip（tooltip 插槽不受影響） */
+  enableTooltip?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -130,6 +155,8 @@ const props = withDefaults(defineProps<ParetoChartProps>(), {
   yAxisLeftLabel: undefined,
   yAxisRightLabel: undefined,
   thresholdLabel: undefined,
+  selected: null,
+  enableTooltip: true,
   colorScheme: () => [
     '#ef4444',
     '#f97316',
@@ -164,6 +191,11 @@ const emit = defineEmits<{
   /** 繪製完成；`@chart-rendered` 與舊的 `@chartRendered` 寫法都接得到 */
   'chart-rendered': [data: ParetoChartDatum[]]
   error: [error: unknown]
+  /** 點長條（或鍵盤 Enter）；同時切換選取 */
+  'bar-click': [bar: ParetoBarEvent]
+  /** 滑過或鍵盤移到的長條；離開時為 null */
+  'bar-hover': [bar: ParetoBarEvent | null]
+  'update:selected': [name: string | null]
 }>()
 
 // ===== 響應式數據 =====
@@ -192,6 +224,112 @@ function clearPendingTimers(): void {
   for (const id of pendingTimers) clearTimeout(id)
   pendingTimers.clear()
 }
+
+// ===== 互動：滑過、選取、鍵盤 =====
+const active = ref(-1)
+const selectedName = ref<string | null>(props.selected)
+const tooltipVisible = ref(false)
+const tipPos = ref({ x: 0, y: 0 })
+const liveText = ref('')
+/** 畫好之後記下的位置資訊，給鍵盤移動與高亮用 */
+let geo: { left: number; top: number; width: number; height: number; innerWidth: number; center: (i: number) => number; barTop: (i: number) => number; cumY: (i: number) => number } | null = null
+let barsSel: d3.Selection<SVGRectElement, ParetoChartDatum, SVGGElement, unknown> | null = null
+let dotsSel: d3.Selection<SVGCircleElement, ParetoChartDatum, SVGGElement, unknown> | null = null
+let guideSel: d3.Selection<SVGLineElement, unknown, null, undefined> | null = null
+
+const fmtCount = (v: number) => d3.format(',')(v)
+const pctText = (v: number) => `${Number(v.toFixed(1))}%`
+
+function barEvent(i: number): ParetoBarEvent | null {
+  const d = paretoData.value[i]
+  return d ? { ...d, index: i } : null
+}
+const tooltipData = computed(() => (tooltipVisible.value ? barEvent(active.value) : null))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, geo?.width ?? 600, geo?.height ?? props.chartHeight, 180, 80))
+
+const ariaLabel = computed(() => {
+  const first = paretoData.value[0]
+  return `${i18n.value.pareto.summary(paretoData.value.length, first?.name ?? '', `${top3Percentage.value.toFixed(1)}%`)}${i18n.value.pareto.keyHint}`
+})
+
+/** 依目前的滑過與選取，更新長條透明度、選取框、累積點與導引線 */
+function applyHighlight(): void {
+  if (!barsSel || !dotsSel || !guideSel || !geo) return
+  const sel = selectedName.value
+  const focus = active.value >= 0 ? active.value : paretoData.value.findIndex((d) => d.name === sel)
+  const anyFocus = active.value >= 0 || (sel !== null && focus >= 0)
+  barsSel
+    .attr('opacity', (d, i) => (!anyFocus ? 0.8 : i === active.value || d.name === sel ? 1 : 0.3))
+    .style('stroke', (d) => (d.name === sel ? chartTheme.text : 'none'))
+    .attr('stroke-width', (d) => (d.name === sel ? 2 : 0))
+  dotsSel.attr('r', (_, i) => (i === focus ? 5 : 3))
+  if (focus >= 0) {
+    const y = geo.cumY(focus)
+    guideSel.attr('x1', geo.center(focus)).attr('x2', geo.innerWidth).attr('y1', y).attr('y2', y).attr('opacity', 0.8)
+  } else guideSel.attr('opacity', 0)
+}
+
+function showBar(i: number, x: number, y: number): void {
+  const changed = i !== active.value
+  active.value = i
+  tooltipVisible.value = true
+  tipPos.value = { x, y }
+  if (!changed) return
+  applyHighlight()
+  const ev = barEvent(i)
+  if (ev) liveText.value = i18n.value.pareto.barText(ev.name, fmtCount(ev.count), pctText(ev.percentage), pctText(ev.cumulative))
+  emit('bar-hover', ev)
+}
+function clearHover(): void {
+  if (active.value < 0 && !tooltipVisible.value) return
+  active.value = -1
+  tooltipVisible.value = false
+  applyHighlight()
+  emit('bar-hover', null)
+}
+function setSelected(name: string | null): void {
+  if (name === selectedName.value) return
+  selectedName.value = name
+  applyHighlight()
+  emit('update:selected', name)
+}
+function clickBar(i: number): void {
+  const ev = barEvent(i)
+  if (!ev) return
+  setSelected(selectedName.value === ev.name ? null : ev.name)
+  emit('bar-click', ev)
+}
+function showBarAt(i: number): void {
+  if (!geo) return
+  showBar(i, geo.left + geo.center(i), geo.top + geo.barTop(i))
+}
+function onKeydown(event: KeyboardEvent): void {
+  const n = paretoData.value.length
+  if (!n) return
+  let i = active.value
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') i = i < 0 ? 0 : Math.min(n - 1, i + 1)
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') i = i < 0 ? 0 : Math.max(0, i - 1)
+  else if (event.key === 'Home') i = 0
+  else if (event.key === 'End') i = n - 1
+  else if ((event.key === 'Enter' || event.key === ' ') && i >= 0) {
+    event.preventDefault()
+    clickBar(i)
+    return
+  } else if (event.key === 'Escape') {
+    if (active.value >= 0) clearHover()
+    else setSelected(null)
+    return
+  } else return
+  event.preventDefault()
+  showBarAt(i)
+}
+watch(
+  () => props.selected,
+  (v) => {
+    selectedName.value = v
+    applyHighlight()
+  },
+)
 
 // ===== 計算屬性 =====
 const chartStyle = computed(() => ({
@@ -322,6 +460,14 @@ const drawParetoChart = async (): Promise<void> => {
       .attr('height', height)
       .style('background-color', chartTheme.surfaceMuted)
       .style('border', `1px solid ${chartTheme.grid}`)
+      .attr('class', 'pc-svg')
+      .attr('role', 'img')
+      .attr('tabindex', 0)
+      .attr('aria-label', ariaLabel.value)
+      .attr('data-plot', '')
+      .on('keydown', (event: KeyboardEvent) => onKeydown(event))
+      .on('blur', () => clearHover())
+      .on('mouseleave', () => clearHover())
       
     // console.log('ParetoChart - SVG 已創建')
 
@@ -359,7 +505,7 @@ const drawParetoChart = async (): Promise<void> => {
       .range(props.colorScheme)
 
     // 繪製柱狀圖
-    g.selectAll<SVGRectElement, ParetoChartDatum>('.bar')
+    barsSel = g.selectAll<SVGRectElement, ParetoChartDatum>('.bar')
       .data(paretoData.value)
       .enter()
       .append('rect')
@@ -370,13 +516,8 @@ const drawParetoChart = async (): Promise<void> => {
       .attr('height', (d) => innerHeight - yScale(d.count))
       .attr('fill', (d) => colorScale(d.name))
       .attr('opacity', 0.8)
+      .attr('data-bar', (_, i) => i)
       .style('cursor', 'pointer')
-      .on('mouseover', function (this: SVGRectElement) {
-        d3.select(this).attr('opacity', 1)
-      })
-      .on('mouseout', function (this: SVGRectElement) {
-        d3.select(this).attr('opacity', 0.8)
-      })
       
     // console.log('ParetoChart - 柱狀圖繪製:', {
     //   barsCount: bars.size()
@@ -411,7 +552,7 @@ const drawParetoChart = async (): Promise<void> => {
       .attr('d', line)
 
     // 添加累積百分比點
-    g.selectAll<SVGCircleElement, ParetoChartDatum>('.cumulative-dot')
+    dotsSel = g.selectAll<SVGCircleElement, ParetoChartDatum>('.cumulative-dot')
       .data(paretoData.value)
       .enter()
       .append('circle')
@@ -497,6 +638,56 @@ const drawParetoChart = async (): Promise<void> => {
       .style('font-size', '12px')
       .text(text.value.yRight)
 
+    // 累積導引線：從滑過（或選取）項目的累積點拉到右側百分比軸
+    guideSel = g.append('line')
+      .attr('class', 'cumulative-guide')
+      .style('stroke', chartTheme.danger)
+      .attr('stroke-dasharray', '3,3')
+      .attr('opacity', 0)
+      .attr('pointer-events', 'none') as unknown as d3.Selection<SVGLineElement, unknown, null, undefined>
+
+    // 感應區：整欄都能滑過、點擊（數量很少的長條也點得到）
+    const svgNode = svg.node()
+    g.selectAll<SVGRectElement, ParetoChartDatum>('.bar-hit')
+      .data(paretoData.value)
+      .enter()
+      .append('rect')
+      .attr('class', 'bar-hit')
+      .attr('x', (d) => barCenterX(d) - xScale.step() / 2)
+      .attr('y', 0)
+      .attr('width', xScale.step())
+      .attr('height', innerHeight)
+      .attr('fill', 'transparent')
+      .attr('data-hit', (_, i) => i)
+      .style('cursor', 'pointer')
+      .on('mousemove', (event: MouseEvent, d) => {
+        const [mx, my] = d3.pointer(event, svgNode)
+        showBar(paretoData.value.indexOf(d), mx, my)
+      })
+      .on('click', (event: MouseEvent, d) => {
+        const i = paretoData.value.indexOf(d)
+        const [mx, my] = d3.pointer(event, svgNode)
+        // 觸控沒有 hover：點一下也顯示提示
+        showBar(i, mx, my)
+        clickBar(i)
+      })
+
+    geo = {
+      left: margin.left,
+      top: margin.top,
+      width,
+      height,
+      innerWidth,
+      center: (i) => barCenterX(paretoData.value[i]),
+      barTop: (i) => yScale(paretoData.value[i]?.count ?? 0),
+      cumY: (i) => yScalePercent(paretoData.value[i]?.cumulative ?? 0),
+    }
+    if (active.value >= paretoData.value.length) {
+      active.value = -1
+      tooltipVisible.value = false
+    }
+    applyHighlight()
+
     // 發送渲染完成事件
     emit('chart-rendered', paretoData.value)
   } catch (error) {
@@ -579,7 +770,9 @@ const forceRerender = async (): Promise<void> => {
 defineExpose({
   forceRerender,
   updateParetoData,
-  paretoData: computed(() => paretoData.value)
+  paretoData: computed(() => paretoData.value),
+  /** 目前選取的項目名稱 */
+  selected: () => selectedName.value,
 })
 
 // 監聽視窗大小變化
@@ -637,6 +830,15 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.pareto-container :deep(.pc-svg) {
+  outline: none;
+}
+
+.pareto-container :deep(.pc-svg:focus-visible) {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+}
+
 /*
  * 軸線與刻度文字沿用 d3-axis 預設的 currentColor，跟著外層文字色（主題）走；
  * 其餘顏色見 chartTheme.ts。原本這裡是整段註解掉的寫死色值，已移除。

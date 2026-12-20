@@ -90,7 +90,7 @@ export type {
   HeatmapCell, GradientStop, HeatmapCustomRenderers,
 } from './EnterpriseHeatmap.vue'
 export type { VerticalFacet } from './FacetedChart.vue'
-export type { ParetoInputItem, ParetoChartDatum } from './ParetoChart.vue'
+export type { ParetoInputItem, ParetoChartDatum, ParetoBarEvent } from './ParetoChart.vue'
 export type { StatusDef, StatusScatterTooltip } from './StatusScatterMap.vue'
 export type {
   GanttStatusDef, GanttRowInput, GanttTaskEvent, GanttTooltip, GanttTaskChange, GanttChangeType, GanttDependency,
@@ -202,6 +202,14 @@ export { default as TimeSeriesChart } from './TimeSeriesChart.vue'
 export type { TimeSeriesChartProps, TimeSeriesReference, TimeSeriesMarker, TimeSeriesHover, TimeSeriesPointEvent } from './TimeSeriesChart.vue'
 export { isTimeX, toXNumber, normalizeSeries, xUnion, stackBands, xTotals, yExtent, nearestIndex, zoomSlice } from './utils/timeSeries'
 export type { TimeSeriesX, TimeSeriesPointInput, TimeSeriesInput, TimeSeriesPoint, TimeSeriesNormalized, TimeSeriesMode, TimeSeriesBand } from './utils/timeSeries'
+export { default as HexbinChart } from './HexbinChart.vue'
+export type { HexbinChartProps, HexbinBinEvent, HexbinReference, HexbinCountScale } from './HexbinChart.vue'
+export { hexbinPixels, hexBinOf, hexCenter, hexGeometry, hexPath, hexStep, hexCountExtent, hexbinSummary } from './utils/hexbin'
+export type { HexBin, HexbinPixel, HexDirection } from './utils/hexbin'
+export { default as CirclePackChart } from './CirclePackChart.vue'
+export type { CirclePackChartProps, CirclePackNodeEvent } from './CirclePackChart.vue'
+export { packLayout, packView, findPackNode, packLabelFit, packNodeId } from './utils/circlePack'
+export type { CirclePackDatum, PackNode } from './utils/circlePack'
 export { histogramBins, binHeight, histogramStats, densityCurve, niceBinWidth, rawBinWidth } from './utils/histogram'
 export type { BinMethod, HistogramNormalize, HistogramSeries, HistogramBucket, HistogramOptions, HistogramResult, HistogramStats } from './utils/histogram'
 export type { WaterfallEvent, WaterfallTooltip } from './WaterfallChart.vue'

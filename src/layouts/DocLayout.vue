@@ -817,6 +817,14 @@ const navSections = [
         anchors: [{ label: '各線日產量', id: 'output' }, { label: '溫溼度', id: 'sensor' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/hexbin-chart', icon: '⬡', label: '六角密度圖',
+        anchors: [{ label: 'SPI 錫膏', id: 'spi' }, { label: '晶圓參數', id: 'wafer' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/circle-pack-chart', icon: '🫧', label: '圓堆積圖',
+        anchors: [{ label: '本月不良', id: 'defects' }, { label: '庫存金額', id: 'stock' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },

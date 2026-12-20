@@ -209,15 +209,69 @@ describe('ParetoChart', () => {
       wrapper.unmount()
     })
 
-    it('hover 長條會改變不透明度', async () => {
+    it('hover 長條會改變不透明度（感應區是整欄，滑過時其他長條變淡）', async () => {
       const wrapper = await mountPareto({ cumulativeThreshold: 100 })
       const bar = wrapper.find('rect.bar')
+      const other = wrapper.findAll('rect.bar')[1]
 
       expect(bar.attributes('opacity')).toBe('0.8')
-      await bar.trigger('mouseover')
+      await wrapper.findAll('rect.bar-hit')[0].trigger('mousemove')
       expect(bar.attributes('opacity')).toBe('1')
-      await bar.trigger('mouseout')
+      expect(other.attributes('opacity')).toBe('0.3')
+      await wrapper.find('svg.pc-svg').trigger('mouseleave')
       expect(bar.attributes('opacity')).toBe('0.8')
+      expect(other.attributes('opacity')).toBe('0.8')
+      wrapper.unmount()
+    })
+  })
+
+  describe('互動', () => {
+    it('滑過顯示 tooltip（數量、佔比、累積），發 bar-hover；點擊切換選取並發 bar-click', async () => {
+      const wrapper = await mountPareto({ cumulativeThreshold: 100 })
+      await wrapper.findAll('rect.bar-hit')[1].trigger('mousemove')
+      const tip = wrapper.find('[data-tooltip]')
+      expect(tip.text()).toContain('B類')
+      expect(wrapper.find('[data-tooltip-count]').text()).toBe('數量：30 （佔 30%）')
+      expect(wrapper.find('[data-tooltip-cumulative]').text()).toBe('累積百分比：80%')
+      expect(wrapper.emitted('bar-hover')!.at(-1)![0]).toMatchObject({ name: 'B類', index: 1, count: 30 })
+      expect(wrapper.find('line.cumulative-guide').attributes('opacity')).toBe('0.8')
+
+      await wrapper.findAll('rect.bar-hit')[1].trigger('click')
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual(['B類'])
+      expect(wrapper.emitted('bar-click')!.at(-1)![0]).toMatchObject({ name: 'B類', cumulative: 80 })
+      await wrapper.find('svg.pc-svg').trigger('mouseleave')
+      expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+      expect(wrapper.emitted('bar-hover')!.at(-1)).toEqual([null])
+      // 選取的長條保持亮、加框，其他變淡
+      const bars = wrapper.findAll('rect.bar')
+      expect(bars[1].attributes('opacity')).toBe('1')
+      expect(bars[1].attributes('stroke-width')).toBe('2')
+      expect(bars[0].attributes('opacity')).toBe('0.3')
+      // 再點一次取消
+      await wrapper.findAll('rect.bar-hit')[1].trigger('click')
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([null])
+      wrapper.unmount()
+    })
+
+    it('鍵盤：可聚焦、方向鍵逐項、Enter 選取、Esc 先關提示再取消選取；selected prop 同步', async () => {
+      const wrapper = await mountPareto({ cumulativeThreshold: 100 })
+      const svg = wrapper.find('svg.pc-svg')
+      expect(svg.attributes('tabindex')).toBe('0')
+      expect(svg.attributes('aria-label')).toBe('柏拉圖：共 4 項，最多為 A類，前 3 項佔 95.0%。可用左右鍵逐項查看，Enter 選取，Esc 取消')
+      await svg.trigger('keydown', { key: 'ArrowRight' })
+      expect(wrapper.find('p[aria-live]').text()).toBe('A類：50，佔 50%，累積 50%')
+      await svg.trigger('keydown', { key: 'End' })
+      expect(wrapper.find('p[aria-live]').text()).toBe('D類：5，佔 5%，累積 100%')
+      await svg.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual(['D類'])
+      await svg.trigger('keydown', { key: 'Escape' })
+      expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+      await svg.trigger('keydown', { key: 'Escape' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([null])
+
+      await wrapper.setProps({ selected: 'C類' })
+      expect(wrapper.findAll('rect.bar')[2].attributes('stroke-width')).toBe('2')
+      expect((wrapper.vm as unknown as { selected: () => string | null }).selected()).toBe('C類')
       wrapper.unmount()
     })
   })
