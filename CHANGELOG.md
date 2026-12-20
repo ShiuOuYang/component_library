@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **RadialBarChart 環形長條圖 / radialBar**（charts）：每個項目一圈、沿圓周畫到「數值 / 最大值」，目標畫成刻度；
+  有目標時依達成率上色（達標 / 接近 / 未達，附 ✓ ! ✕ 與文字），中央顯示達標項目數、滑過換成那一圈。
+  名稱放在 270° 的缺口裡，整圈或起點不在 12 點鐘時改用下方圖例；半圓自動裁掉用不到的高度。
+  掛載時每圈長出來（減少動態時不播）。點擊選取（`v-model:selected`），↑ ↓ 逐圈。
+- **PunchCardChart 打卡圖 / punchCard**（charts）：兩個類別軸交叉成格子，每格一個圓、面積和數值成正比
+  （星期 × 小時、機台 × 不良類別），右側與下方附每列、每欄合計長條。欄是數字時自動排序、欄名太密時隔幾個寫一個；
+  滑過時整列整欄打底、合計長條跟著強調。點格子選取（`v-model:selected`），方向鍵在格子間移動。
 - **SlopeChart 斜率圖 / slope**（charts）：每個項目在「前期」「本期」兩條直軸上各一點、連成一條線，一眼看出誰進步誰退步。
   `higherIsBetter` 決定改善 / 惡化的顏色（也可設 `false` 給不良率、工時，或 `null` 不分好壞），`flatThreshold` 以內算持平。
   兩側標籤擠在一起時自動推開並畫引線；圖例可隱藏上升 / 下降 / 持平；點線選取（`v-model:selected`，可複選）。
@@ -1152,6 +1159,10 @@
 
 ### 變更
 
+- **HorizontalBarChart**：列可用鍵盤操作 —— 只有一個 Tab 停點，↑ ↓ 逐列、Home / End、Enter 等同點擊、Esc 關閉；
+  新增 `selectable`（single / multiple）與 `v-model:selected-keys`，選取的列加框、其他轉灰；
+  新增 `expandOthers`：點「其他」展開成完整排名（原本在「其他」裡的列顏色較淡），上方出現「只看前 N 名」收合按鈕
+  （`others-toggle` 事件）。操作結果會唸給螢幕閱讀器。
 - **PieChart**：扇形可用鍵盤操作 —— 只有一個 Tab 停點，方向鍵順著圓周切換、Home / End、Enter 等同點擊、Esc 關閉；
   新增 `selectable`（single / multiple）與 `v-model:selected-keys`，選取的扇形突出、其他變淡，環圈中央顯示選取合計與佔比；
   新增 `drillOthers`：點「其他」展開它包含的項目，上方出現返回按鈕（`drill-change` 事件）。操作結果會唸給螢幕閱讀器。右側圖例放不下（圓小於 120px，例如手機）時自動改放下方。

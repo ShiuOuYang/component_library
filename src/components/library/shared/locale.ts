@@ -4704,6 +4704,14 @@ export interface ChptLocale {
     summary: (n: number, first: string, value: string) => string
     rank: (n: number) => string
     share: (pct: string) => string
+    separator: string
+    selectedMark: string
+    unselectedMark: string
+    keyHint: string
+    rowText: (label: string, value: string) => string
+    collapse: (n: number) => string
+    expandedText: (n: number) => string
+    collapsedText: (n: number) => string
   }
   pie: {
     title: string
@@ -5515,6 +5523,50 @@ export interface ChptLocale {
     focusText: (name: string, n: number) => string
     summary: (title: string, focus: string, total: string, n: number, top: string, pct: string) => string
     tableCaption: (name: string) => string
+  }
+  radialBar: {
+    title: string
+    empty: string
+    item: string
+    value: string
+    target: string
+    status: string
+    met: string
+    near: string
+    below: string
+    metLabel: string
+    total: string
+    average: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    metCount: (met: number, n: number) => string
+    ofTarget: (pct: string) => string
+    itemText: (name: string, value: string, target: string, pct: string, status: string) => string
+    summary: (title: string, n: number, met: number, withTarget: number) => string
+    tableCaption: (title: string) => string
+  }
+  punchCard: {
+    title: string
+    empty: string
+    row: string
+    rowTotal: string
+    colTotal: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    total: (v: string) => string
+    peak: (row: string, col: string, v: string) => string
+    selected: (row: string, col: string) => string
+    ofRow: (pct: string) => string
+    ofAll: (pct: string) => string
+    cellText: (row: string, col: string, v: string, pct: string) => string
+    summary: (title: string, rows: number, cols: number, total: string, peak: string, peakValue: string) => string
+    tableCaption: (title: string) => string
   }
   sankey: {
     title: string
@@ -10572,6 +10624,14 @@ export const zhTW: ChptLocale = {
     summary: (n, first, v) => `共 ${n} 項，第一名 ${first} ${v}`,
     rank: (n) => `第 ${n} 名`,
     share: (p) => `佔總數 ${p}`,
+    separator: '，',
+    selectedMark: '已選取',
+    unselectedMark: '已取消選取',
+    keyHint: '。可用上下鍵逐列查看，Enter 等同點擊',
+    rowText: (label, value) => `${label}：${value}`,
+    collapse: (n) => `只看前 ${n} 名`,
+    expandedText: (n) => `已展開「其他」的 ${n} 項`,
+    collapsedText: (n) => `已收合，只看前 ${n} 名`,
   },
   pie: {
     title: '圓餅圖',
@@ -11477,6 +11537,50 @@ export const zhTW: ChptLocale = {
     focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
     summary: (title, focus, total, n, top, pct) => (top ? `${title}：${focus} 合計 ${total}，分為 ${n} 項，最大為 ${top}（${pct}）` : `${title}：${focus} 合計 ${total}`),
     tableCaption: (name) => `${name} 的組成`,
+  },
+  radialBar: {
+    title: '環形長條圖',
+    empty: '沒有資料',
+    item: '項目',
+    value: '數值',
+    target: '目標',
+    status: '達成',
+    met: '達標',
+    near: '接近目標',
+    below: '未達標',
+    metLabel: '達標項目',
+    total: '合計',
+    average: '平均',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用上下鍵逐圈查看，Enter 選取，Esc 關閉',
+    metCount: (met, n) => `達標 ${met} / ${n}`,
+    ofTarget: (pct) => `達成 ${pct}`,
+    itemText: (name, value, target, pct, status) => `${name}：${value}${target ? `，目標 ${target}，達成 ${pct}，${status}` : ''}`,
+    summary: (title, n, met, withTarget) => (withTarget ? `${title}：${n} 個項目，${withTarget} 個有目標，${met} 個達標` : `${title}：${n} 個項目`),
+    tableCaption: (title) => `${title}：各項目數值`,
+  },
+  punchCard: {
+    title: '打卡圖',
+    empty: '沒有資料',
+    row: '列',
+    rowTotal: '合計',
+    colTotal: '合計',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用方向鍵移動格子，Home / End 到列首列尾，Enter 選取，Esc 關閉',
+    total: (v) => `合計 ${v}`,
+    peak: (row, col, v) => `最高：${row} · ${col}（${v}）`,
+    selected: (row, col) => `已選 ${row} · ${col}`,
+    ofRow: (pct) => `佔該列 ${pct}`,
+    ofAll: (pct) => `佔全部 ${pct}`,
+    cellText: (row, col, v, pct) => `${row} · ${col}：${v}，佔該列 ${pct}`,
+    summary: (title, rows, cols, total, peak, peakValue) => (peak ? `${title}：${rows} 列 × ${cols} 欄，合計 ${total}，最高為 ${peak}（${peakValue}）` : `${title}：合計 ${total}`),
+    tableCaption: (title) => `${title}：完整資料`,
   },
   sankey: {
     title: '流向圖',

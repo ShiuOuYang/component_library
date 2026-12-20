@@ -167,7 +167,7 @@ describe('HorizontalBarChart：強調、參考線、數值軸', () => {
   it('有標題時列往下移', async () => {
     const w = await mountChart({ title: '不良 Top 5' })
     expect(w.find('.hbc-title').text()).toBe('不良 Top 5')
-    expect(w.find('svg').attributes('aria-label')).toBe('不良 Top 5：共 5 項，第一名 錫橋 132')
+    expect(w.find('svg').attributes('aria-label')).toBe('不良 Top 5：共 5 項，第一名 錫橋 132。可用上下鍵逐列查看，Enter 等同點擊')
   })
 })
 
@@ -253,6 +253,65 @@ describe('HorizontalBarChart：互動', () => {
     )
     await row(w, 'd').trigger('mouseenter')
     expect(w.find('.tip').text()).toBe('立碑')
+  })
+})
+
+describe('HorizontalBarChart：選取、展開「其他」與鍵盤', () => {
+  it("selectable='multiple'：點列切換選取，其他列淡化；enableTooltip 關閉仍可聚焦", async () => {
+    const w = await mountChart({ selectable: 'multiple', enableTooltip: false })
+    expect(row(w, 'a').attributes('tabindex')).toBe('0')
+    expect(row(w, 'b').attributes('tabindex')).toBe('-1')
+    await row(w, 'a').trigger('click')
+    await row(w, 'c').trigger('click')
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([['a', 'c']])
+    expect(row(w, 'a').attributes('data-selected')).toBe('')
+    expect(row(w, 'a').classes()).toContain('is-selected')
+    expect(row(w, 'b').classes()).toContain('is-dimmed')
+    await row(w, 'a').trigger('click')
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([['c']])
+    expect(w.find('p[aria-live]').text()).toContain('錫橋')
+  })
+
+  it("selectable='single'：只留一個；selectedKeys 由外部控制", async () => {
+    const w = await mountChart({ selectable: 'single', selectedKeys: ['b'] })
+    expect(row(w, 'b').attributes('data-selected')).toBe('')
+    await row(w, 'd').trigger('click')
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([['d']])
+    await w.setProps({ selectedKeys: [] })
+    expect(w.findAll('[data-selected]')).toHaveLength(0)
+  })
+
+  it('expandOthers：點「其他」展開完整排名，收合按鈕回到前 N 名', async () => {
+    const w = await mountChart({ topN: 2, showOthers: true, expandOthers: true, autoHeight: true })
+    expect(rows(w)).toHaveLength(3)
+    await row(w, '__others__').trigger('click')
+    expect(rows(w)).toHaveLength(5)
+    expect(row(w, '__others__').exists()).toBe(false)
+    expect(row(w, 'c').classes()).toContain('is-extra')
+    expect(row(w, 'a').classes()).not.toContain('is-extra')
+    const ev = w.emitted('others-toggle')![0][0] as { expanded: boolean; members: unknown[] }
+    expect(ev.expanded).toBe(true)
+    expect(ev.members).toHaveLength(3)
+    expect(w.find('[data-collapse-others]').text()).toContain('2')
+    await w.find('[data-collapse-others]').trigger('click')
+    expect(rows(w)).toHaveLength(3)
+    expect((w.emitted('others-toggle')![1][0] as { expanded: boolean }).expanded).toBe(false)
+  })
+
+  it('鍵盤：↓ / End 移到下一列並顯示提示框，Enter 選取，Esc 收合「其他」', async () => {
+    const w = await mountChart({ selectable: 'multiple', topN: 2, showOthers: true, expandOthers: true })
+    const svg = w.find('svg')
+    await svg.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.find('[role="tooltip"]').text()).toContain('錫橋')
+    await svg.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.find('[role="tooltip"]').text()).toContain('空焊')
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([['b']])
+    await svg.trigger('keydown', { key: 'End' })
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(w.find('[data-others-open]').exists()).toBe(true)
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-others-open]').exists()).toBe(false)
   })
 })
 

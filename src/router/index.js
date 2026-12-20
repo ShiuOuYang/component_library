@@ -246,6 +246,22 @@ const routes = [
         },
       },
       {
+        path: "components/radial-bar-chart",
+        name: "RadialBarChartDoc",
+        component: () => import("../views/docs/RadialBarChartDoc.vue"),
+        meta: {
+          title: "環形長條圖",
+        },
+      },
+      {
+        path: "components/punch-card-chart",
+        name: "PunchCardChartDoc",
+        component: () => import("../views/docs/PunchCardChartDoc.vue"),
+        meta: {
+          title: "打卡圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

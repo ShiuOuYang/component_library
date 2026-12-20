@@ -1,0 +1,480 @@
+<template>
+  <div ref="containerRef" class="radial-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+      <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="summary.withTarget" class="inline-flex items-center gap-1" :style="{ color: summary.met === summary.withTarget ? chartTheme.success : chartTheme.textMuted }" data-met>
+        <span aria-hidden="true">{{ summary.met === summary.withTarget ? '✓' : '◎' }}</span>{{ t.metCount(summary.met, summary.withTarget) }}
+      </span>
+    </div>
+
+    <p v-if="!items.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="relative self-center" :style="{ width: `${diameter}px` }">
+      <svg
+        :width="diameter"
+        :height="svgH"
+        class="rb-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
+        <g :transform="`translate(${diameter / 2},${cy})`">
+          <g
+            v-for="r in rings"
+            :key="r.item.index"
+            class="cursor-pointer"
+            :style="{ opacity: r.dim ? 0.35 : 1 }"
+            :data-ring="r.item.name"
+            :data-status="r.item.status"
+            :data-selected="r.selected ? '' : undefined"
+            @mouseenter="show(r.item.index)"
+            @click="toggleSelect(r.item.index)"
+          >
+            <path :d="r.track" :style="{ fill: chartTheme.surfaceMuted }" data-track />
+            <path v-if="r.bar" :d="r.bar" :style="{ fill: r.color, stroke: r.strong ? chartTheme.text : 'none' }" :stroke-width="r.strong ? 1.5 : 0" data-bar />
+            <line
+              v-if="r.tick"
+              :x1="r.tick.x1"
+              :y1="r.tick.y1"
+              :x2="r.tick.x2"
+              :y2="r.tick.y2"
+              stroke-width="2"
+              stroke-linecap="round"
+              :style="{ stroke: chartTheme.text }"
+              data-target
+            />
+            <text
+              v-if="r.label"
+              :x="-8"
+              :y="r.labelY"
+              dy="0.35em"
+              text-anchor="end"
+              font-size="11"
+              :font-weight="r.strong ? 600 : 400"
+              class="rb-label"
+              :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
+              data-label
+            >{{ r.label }}</text>
+          </g>
+        </g>
+      </svg>
+
+      <!-- 中央：滑過時顯示那一圈，否則顯示總結 -->
+      <div class="pointer-events-none absolute inset-x-0 flex flex-col items-center text-center" :style="centerStyle" aria-hidden="true" data-center>
+        <span class="text-lg font-semibold leading-tight text-content-primary tabular-nums">{{ center.value }}</span>
+        <span class="max-w-full truncate text-xs text-content-secondary">{{ center.label }}</span>
+      </div>
+
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="font-medium text-content-primary">{{ tooltipData.name }}</div>
+          <div class="tabular-nums text-content-primary">
+            {{ withUnit(fmt(tooltipData.value)) }}<template v-if="tooltipData.target !== null"> / {{ withUnit(fmt(tooltipData.target)) }}</template>
+          </div>
+          <div v-if="tooltipData.ratio !== null" class="font-medium" :style="{ color: statusTextColor(tooltipData) }">
+            <span aria-hidden="true">{{ statusIcon(tooltipData) }} </span>{{ t.ofTarget(pct(tooltipData.ratio)) }}{{ t.separator }}{{ statusText(tooltipData) }}
+          </div>
+        </div>
+      </slot>
+    </div>
+
+    <!-- 名稱沒放在圈上（整圈或起點不在 12 點鐘）時改用圖例 -->
+    <ul v-if="items.length && !showLabels" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" data-legend>
+      <li v-for="r in rings" :key="r.item.index">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :class="{ 'font-semibold text-content-primary': r.strong }"
+          :style="{ opacity: r.dim ? 0.5 : 1 }"
+          :aria-pressed="r.selected"
+          :data-legend-item="r.item.name"
+          @mouseenter="show(r.item.index)"
+          @mouseleave="clearHover"
+          @focus="show(r.item.index)"
+          @blur="clearHover"
+          @click="toggleSelect(r.item.index)"
+        >
+          <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: r.color }" aria-hidden="true" />{{ r.item.name }}
+          <span class="tabular-nums text-content-tertiary">{{ r.item.ratio !== null ? pct(r.item.ratio) : withUnit(fmt(r.item.value)) }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="sr-only">
+      <table>
+        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.item }}</th>
+            <th scope="col">{{ t.value }}</th>
+            <th scope="col">{{ t.target }}</th>
+            <th scope="col">{{ t.status }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="it in items" :key="it.index">
+            <th scope="row">{{ it.name }}</th>
+            <td>{{ withUnit(fmt(it.value)) }}</td>
+            <td>{{ it.target === null ? '—' : withUnit(fmt(it.target)) }}</td>
+            <td>{{ it.ratio === null ? '—' : `${pct(it.ratio)}${t.separator}${statusText(it)}` }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import { radialItems, radialMax, radialSummary, ringLayout, valueAngle, type RadialBarDatum, type RadialBarItem } from './utils/radialBar'
+import { usePrefersReducedMotion } from '../shared/useMediaQuery'
+import { useLocale } from '../shared/config'
+import { clipText } from '../shared/textClip'
+
+/**
+ * RadialBarChart —— 環形長條圖（達成率圈）
+ *
+ * 每個項目一圈，沿圓周畫到「數值 / 最大值」的位置，目標畫成刻度。
+ * 看板上「各線今日產量達成」「各課本月訓練完成率」這種 3～8 項、要一眼看出誰達標的情境。
+ * 項目多或要精確比較時請改用水平長條圖或子彈圖。
+ *
+ * - 有目標時依達成率上色：達標（綠）、接近（≥ warnRatio，黃）、未達（紅），並附符號與文字，不只靠顏色
+ * - 預設畫 270°，名稱與數值放在左上的缺口裡；中央顯示達標項目數，滑過時換成那一圈
+ * - 滑過看 tooltip（數值 / 目標、達成率），點擊選取（v-model:selected）
+ * - 鍵盤：Tab 進入後 ↑ ↓ 由外而內逐圈、Home / End、Enter 選取、Esc 關閉；附隱藏的資料表給螢幕閱讀器
+ * - 掛載時每圈從 0 長出來（使用者設定減少動態時不播放）
+ */
+
+export interface RadialBarChartProps {
+  data: RadialBarDatum[]
+  /** 一整圈代表的數值；不給時取數值與目標的最大值（百分比請給 100） */
+  max?: number | null
+  /** 起始角度（度，0 = 12 點鐘、順時針） */
+  startAngle?: number
+  /** 一整圈畫幾度；起點在 12 點鐘且小於等於 300 時，名稱放在左上的缺口裡 */
+  sweep?: number
+  /** 最內圈的內半徑佔外半徑的比例（中央留給總結文字） */
+  innerRatio?: number
+  /** 圈與圈之間的間隔（px） */
+  ringGap?: number
+  /** desc：最大的在最外圈；none：照資料順序 */
+  sort?: 'desc' | 'none'
+  /** 達成率低於這個值算未達、介於這個值與 1 之間算接近 */
+  warnRatio?: number
+  /** status：依達成狀態上色（有目標時）；category：每圈一個類別色 */
+  colorMode?: 'status' | 'category'
+  /** 選取的項目名稱（可 v-model:selected） */
+  selected?: string | null
+  /** 直徑上限（px） */
+  size?: number
+  width?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  /** 長出來的動畫（毫秒） */
+  duration?: number
+  title?: string
+  unit?: string
+  valueFormat?: ((value: number) => string) | null
+  enableTooltip?: boolean
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.radialBar)
+
+const props = withDefaults(defineProps<RadialBarChartProps>(), {
+  max: null,
+  startAngle: 0,
+  sweep: 270,
+  innerRatio: 0.35,
+  ringGap: 4,
+  sort: 'none',
+  warnRatio: 0.9,
+  colorMode: 'status',
+  selected: null,
+  size: 320,
+  width: 360,
+  autoResize: false,
+  debounceDelay: 100,
+  duration: 600,
+  title: '',
+  unit: '',
+  valueFormat: null,
+  enableTooltip: true,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'item-click', item: RadialBarItem): void
+  (e: 'item-hover', item: RadialBarItem | null): void
+  (e: 'update:selected', name: string | null): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const reduceMotion = usePrefersReducedMotion()
+
+// === 資料 ===
+const items = computed(() => radialItems(props.data, { warnRatio: props.warnRatio, sort: props.sort }))
+const maxValue = computed(() => radialMax(items.value, props.max))
+const summary = computed(() => radialSummary(items.value))
+
+// === 文字 ===
+const defaultFormat = d3.format(',~f')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const pctFormat = d3.format('.0%')
+const pct = (v: number) => pctFormat(v)
+const statusText = (it: RadialBarItem) => (it.status === 'good' ? t.value.met : it.status === 'warning' ? t.value.near : it.status === 'critical' ? t.value.below : '')
+const statusIcon = (it: RadialBarItem) => (it.status === 'good' ? '✓' : it.status === 'warning' ? '!' : it.status === 'critical' ? '✕' : '')
+function statusTextColor(it: RadialBarItem): string {
+  if (it.status === 'good') return chartTheme.success
+  if (it.status === 'warning') return chartTheme.warning
+  if (it.status === 'critical') return chartTheme.danger
+  return chartTheme.textMuted
+}
+
+// === 顏色 ===
+function ringColor(it: RadialBarItem, i: number): string {
+  if (it.color) return it.color
+  if (props.colorMode === 'status' && it.status !== 'none') {
+    return it.status === 'good' ? chartPalette.good : it.status === 'warning' ? chartPalette.warning : chartPalette.critical
+  }
+  return props.colorMode === 'category' ? chartPalette.categorical[i % chartPalette.categorical.length] : chartPalette.primary
+}
+
+// === 版面 ===
+const diameter = computed(() => Math.max(160, Math.min(props.size, effectiveWidth.value)))
+const rad = (deg: number) => (deg * Math.PI) / 180
+const start = computed(() => rad(props.startAngle))
+const sweepRad = computed(() => rad(Math.min(360, Math.max(30, props.sweep))))
+/** 名稱放在 12 點鐘左側的缺口：起點要在 12 點鐘、而且留了缺口 */
+const showLabels = computed(() => props.sweep <= 300 && ((props.startAngle % 360) + 360) % 360 === 0)
+/** 圈的外半徑（四周留 4px） */
+const R = computed(() => diameter.value / 2 - 4)
+const geometry = computed(() => ringLayout(items.value.length, R.value, props.innerRatio, props.ringGap))
+/**
+ * 依圈實際涵蓋的角度裁掉用不到的上下空白（例如半圓只要上半部）
+ * @description 取起訖角度與中間經過的 0°／90°／180°／270°，算出外框在圓心上下的範圍（圓心本身一定包含，中央文字要用）
+ */
+const vExtent = computed(() => {
+  const a0 = start.value
+  const a1 = a0 + sweepRad.value
+  const angles = [a0, a1]
+  for (let k = Math.ceil(a0 / (Math.PI / 2)); k * (Math.PI / 2) <= a1; k++) angles.push(k * (Math.PI / 2))
+  let top = 0
+  let bottom = 0
+  for (const a of angles) {
+    const y = -Math.cos(a)
+    top = Math.min(top, y)
+    bottom = Math.max(bottom, y)
+  }
+  return { top, bottom }
+})
+/** 下方幾乎沒有圈（例如上半圓）時，中央文字放在圓心上方 */
+const centerAbove = computed(() => vExtent.value.bottom * R.value < 24)
+const PAD = 4
+const cy = computed(() => -vExtent.value.top * R.value + PAD)
+const svgH = computed(() => Math.ceil(cy.value + Math.max(vExtent.value.bottom * R.value, centerAbove.value ? 2 : 0) + PAD))
+const centerStyle = computed(() => ({
+  top: `${cy.value}px`,
+  transform: centerAbove.value ? 'translateY(-100%)' : 'translateY(-50%)',
+  padding: `0 ${diameter.value * 0.32}px`,
+}))
+
+/** 長出來的動畫進度（0～1） */
+const grow = ref(1)
+let raf = 0
+function playGrow(): void {
+  if (raf) cancelAnimationFrame(raf)
+  raf = 0
+  if (reduceMotion.value || props.duration <= 0 || typeof requestAnimationFrame === 'undefined') {
+    grow.value = 1
+    return
+  }
+  grow.value = 0
+  const t0 = performance.now()
+  const step = (now: number) => {
+    const p = Math.min(1, (now - t0) / props.duration)
+    grow.value = d3.easeCubicOut(p)
+    raf = p < 1 ? requestAnimationFrame(step) : 0
+  }
+  raf = requestAnimationFrame(step)
+}
+onMounted(playGrow)
+onUnmounted(() => {
+  if (raf) cancelAnimationFrame(raf)
+})
+
+const selectedName = computed(() => props.selected)
+const active = ref<number | null>(null)
+const tooltipVisible = ref(false)
+const liveText = ref('')
+
+const rings = computed(() => {
+  const arc = d3.arc<{ innerRadius: number; outerRadius: number; startAngle: number; endAngle: number }>().cornerRadius(3)
+  const act = tooltipVisible.value ? active.value : null
+  const sel = selectedName.value
+  return items.value.map((it, i) => {
+    const g = geometry.value[i]
+    const a0 = start.value
+    const a1 = valueAngle(it.value, maxValue.value, a0, sweepRad.value)
+    const end = a0 + (a1 - a0) * grow.value
+    const isAct = act === it.index
+    const isSel = sel !== null && sel === it.name
+    const track = arc({ innerRadius: g.inner, outerRadius: g.outer, startAngle: a0, endAngle: a0 + sweepRad.value }) ?? ''
+    const bar = end > a0 + 1e-4 ? arc({ innerRadius: g.inner, outerRadius: g.outer, startAngle: a0, endAngle: end }) ?? '' : ''
+    let tick: { x1: number; y1: number; x2: number; y2: number } | null = null
+    if (it.target !== null && it.target <= maxValue.value) {
+      const ta = valueAngle(it.target, maxValue.value, a0, sweepRad.value)
+      const sx = Math.sin(ta)
+      const cy = -Math.cos(ta)
+      tick = { x1: sx * (g.inner - 2), y1: cy * (g.inner - 2), x2: sx * (g.outer + 2), y2: cy * (g.outer + 2) }
+    }
+    const mid = (g.inner + g.outer) / 2
+    const labelText = `${it.name} ${it.ratio !== null ? pct(it.ratio) : fmt(it.value)}`
+    return {
+      item: it,
+      track,
+      bar,
+      tick,
+      color: ringColor(it, i),
+      labelY: -mid,
+      // 名稱在左上缺口往左排，可用到外圈邊緣
+      label: showLabels.value && g.outer - g.inner >= 9 ? clipText(labelText, Math.max(24, R.value - 14), { min: 3 }) : '',
+      strong: isAct || isSel,
+      selected: isSel,
+      dim: act !== null ? !isAct : sel !== null && !isSel,
+      mid,
+      a1,
+    }
+  })
+})
+
+// === 中央 ===
+const activeRing = computed(() => (active.value === null ? undefined : rings.value.find((r) => r.item.index === active.value)))
+const center = computed(() => {
+  const r = tooltipVisible.value ? activeRing.value : undefined
+  const it = r?.item ?? items.value.find((x) => x.name === selectedName.value)
+  if (it) return { value: it.ratio !== null ? pct(it.ratio) : withUnit(fmt(it.value)), label: it.name }
+  const s = summary.value
+  if (s.withTarget) return { value: `${s.met} / ${s.withTarget}`, label: t.value.metLabel }
+  const total = items.value.reduce((a, x) => a + x.value, 0)
+  // 🔧 指定了滿圈數值（例如百分比）時加總沒有意義，改顯示平均
+  if (props.max !== null && props.max > 0) return { value: withUnit(fmt(total / Math.max(1, items.value.length))), label: t.value.average }
+  return { value: withUnit(fmt(total)), label: t.value.total }
+})
+
+// === 互動 ===
+const tooltipData = computed<RadialBarItem | null>(() => (tooltipVisible.value ? activeRing.value?.item ?? null : null))
+const tooltipStyle = computed(() => {
+  const r = activeRing.value
+  if (!r) return {}
+  // 提示框放在這一圈數值末端附近
+  const x = diameter.value / 2 + Math.sin(r.a1) * r.mid
+  const y = cy.value - Math.cos(r.a1) * r.mid
+  return tooltipPlacement(x, y, diameter.value, svgH.value, 170, 70)
+})
+
+function itemText(it: RadialBarItem): string {
+  return t.value.itemText(it.name, withUnit(fmt(it.value)), it.target === null ? '' : withUnit(fmt(it.target)), it.ratio === null ? '' : pct(it.ratio), statusText(it))
+}
+function show(index: number): void {
+  const it = items.value.find((x) => x.index === index)
+  if (!it) return
+  if (active.value === index && tooltipVisible.value) return
+  active.value = index
+  tooltipVisible.value = true
+  liveText.value = itemText(it)
+  emit('item-hover', it)
+}
+function clearHover(): void {
+  if (!tooltipVisible.value) return
+  tooltipVisible.value = false
+  emit('item-hover', null)
+}
+watch(items, () => {
+  if (active.value !== null && !items.value.some((x) => x.index === active.value)) {
+    clearHover()
+    active.value = null
+  }
+})
+function toggleSelect(index: number): void {
+  const it = items.value.find((x) => x.index === index)
+  if (!it) return
+  emit('item-click', it)
+  const was = props.selected === it.name
+  emit('update:selected', was ? null : it.name)
+  liveText.value = `${it.name}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const list = items.value
+  if (!list.length) return
+  const cur = tooltipVisible.value && active.value !== null ? list.findIndex((x) => x.index === active.value) : -1
+  const k = event.key
+  let next: number
+  if (k === 'ArrowDown' || k === 'ArrowRight') next = cur < 0 ? 0 : Math.min(list.length - 1, cur + 1)
+  else if (k === 'ArrowUp' || k === 'ArrowLeft') next = cur < 0 ? 0 : Math.max(0, cur - 1)
+  else if (k === 'Home') next = 0
+  else if (k === 'End') next = list.length - 1
+  else if ((k === 'Enter' || k === ' ') && cur >= 0) {
+    event.preventDefault()
+    toggleSelect(list[cur].index)
+    return
+  } else if (k === 'Escape') {
+    clearHover()
+    return
+  } else return
+  event.preventDefault()
+  show(list[next].index)
+}
+
+const ariaLabel = computed(() => {
+  const s = summary.value
+  return `${t.value.summary(props.title || t.value.title, items.value.length, s.met, s.withTarget)}${t.value.keyHint}`
+})
+
+defineExpose({
+  /** 整理後的項目（含達成率與狀態） */
+  items: () => items.value,
+  /** 重新播放長出來的動畫 */
+  replay: playGrow,
+})
+</script>
+
+<style scoped>
+.rb-svg {
+  overflow: visible;
+  outline: none;
+}
+
+.rb-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.rb-label {
+  paint-order: stroke;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+</style>

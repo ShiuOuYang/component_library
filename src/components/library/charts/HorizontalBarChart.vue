@@ -2,12 +2,25 @@
   <div ref="containerRef" class="horizontal-bar-chart" :style="containerStyle">
     <p v-if="title" class="hbc-title text-sm font-semibold text-content-primary">{{ title }}</p>
 
+    <!-- 展開「其他」後：收合回前 N 名 -->
+    <div v-if="othersOpen" class="hbc-expand" data-others-open>
+      <button
+        type="button"
+        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-collapse-others
+        @click="setOthersOpen(false)"
+      >
+        <span aria-hidden="true">‹ </span>{{ i18n.horizontalBar.collapse(topNCount) }}
+      </button>
+    </div>
+
     <svg
       class="hbc-svg"
       :width="effectiveWidth"
       :height="svgHeight"
       role="list"
       :aria-label="ariaSummary"
+      @keydown="onKeydown"
     >
       <!-- 數值軸（選用）與格線：髮絲線、實線、退到背景 -->
       <g v-if="showAxis" class="hbc-axis" :transform="`translate(0, ${rowsTop + rowsHeight})`" aria-hidden="true">
@@ -35,11 +48,12 @@
         v-for="row in rows"
         :key="row.item.key"
         class="hbc-row"
-        :class="{ 'is-hovered': hoverKey === row.item.key, 'is-dimmed': row.dimmed }"
+        :class="{ 'is-hovered': hoverKey === row.item.key, 'is-dimmed': row.dimmed, 'is-selected': row.selected, 'is-extra': row.extra }"
         role="listitem"
-        :tabindex="enableTooltip ? 0 : undefined"
+        :tabindex="focusable ? (row.item.key === tabKey ? 0 : -1) : undefined"
         :aria-label="row.ariaLabel"
         :data-key="row.item.key"
+        :data-selected="row.selected ? '' : undefined"
         @mouseenter="onRowEnter(row, $event)"
         @mousemove="onRowMove(row, $event)"
         @mouseleave="clearHover"
@@ -58,7 +72,7 @@
         >
           <title>{{ row.item.label }}</title>{{ row.labelText }}
         </text>
-        <path class="hbc-bar" :d="row.path" :style="{ fill: row.color }" />
+        <path class="hbc-bar" :d="row.path" :style="{ fill: row.color }" :fill-opacity="row.extra ? 0.6 : undefined" />
         <text
           v-if="showValues"
           class="hbc-value"
@@ -91,11 +105,12 @@
         <div v-for="line in tooltipLines" :key="line" class="text-content-tertiary">{{ line }}</div>
       </div>
     </slot>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw } from 'vue'
+import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -112,6 +127,9 @@ import { useLocale } from '../shared/config'
  * - 數值標在長條末端（預留了空間，不會被裁掉）；也可以改用數值軸
  * - highlightKey：強調一列，其餘轉灰（「這一項」才是重點時用）
  * - 負值從基線往左長
+ * - 鍵盤：Tab 進入後 ↑ ↓ 逐列、Home / End 第一列 / 最後一列、Enter 等同點擊、Esc 關閉提示或收合「其他」
+ * - selectable 可點選列（單選或複選，v-model:selected-keys），選取的列加框、其他轉灰
+ * - expandOthers 時點「其他」展開成完整排名（原本併進「其他」的列顏色較淡），上方出現收合按鈕
  */
 
 /** 列的事件 payload */
@@ -212,6 +230,12 @@ interface HorizontalBarChartProps {
   enableTooltip?: boolean
   /** 強調這一列，其餘轉灰 */
   highlightKey?: string | number | null
+  /** 點選列：none 不選取、single 單選、multiple 複選 */
+  selectable?: 'none' | 'single' | 'multiple'
+  /** 選取的項目鍵（可 v-model:selected-keys） */
+  selectedKeys?: string[]
+  /** 點「其他」時展開成完整排名 */
+  expandOthers?: boolean
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -257,6 +281,9 @@ const props = withDefaults(defineProps<HorizontalBarChartProps>(), {
   emptyText: undefined,
   enableTooltip: true,
   highlightKey: null,
+  selectable: 'none',
+  selectedKeys: () => [],
+  expandOthers: false,
   customRenderers: () => ({}),
 })
 
@@ -267,6 +294,8 @@ const emit = defineEmits<{
   'bar-click': [payload: HorizontalBarEvent]
   'tooltip-show': [payload: HorizontalBarTooltip]
   'tooltip-hide': []
+  'update:selectedKeys': [value: string[]]
+  'others-toggle': [payload: { expanded: boolean; members: Record<string, unknown>[] }]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -275,6 +304,16 @@ const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (
 
 // === 資料 ===
 
+/** 「其他」展開中 */
+const othersOpen = ref(false)
+watch(
+  () => props.data,
+  () => {
+    othersOpen.value = false
+  }
+)
+const topNCount = computed(() => (props.topN !== null && props.topN > 0 ? Math.floor(props.topN) : 0))
+
 const prepared = computed(() =>
   prepareRanking(props.data ?? [], {
     labelField: props.labelField,
@@ -282,7 +321,7 @@ const prepared = computed(() =>
     keyField: props.keyField,
     keyFn: props.keyFn,
     sort: props.sort,
-    topN: props.topN,
+    topN: othersOpen.value ? null : props.topN,
     showOthers: props.showOthers,
     othersLabel: props.othersLabel ?? i18n.value.chart.others,
     othersCountLabel: i18n.value.chart.othersCount,
@@ -330,6 +369,7 @@ function valueTextOf(item: RankItem, ev: HorizontalBarEvent): string {
 
 const TITLE_H = 24
 const AXIS_H = 24
+const EXPAND_H = 24
 /** 有參考線時，上方留一行放參考線的文字 */
 const referenceTop = computed(() => (props.referenceLines.length ? 18 : 0))
 
@@ -337,7 +377,7 @@ const rowsTop = computed(() => props.margin.top + referenceTop.value)
 
 const rowsHeight = computed(() => {
   if (props.autoHeight) return items.value.length * props.rowHeight
-  const chrome = props.margin.top + props.margin.bottom + referenceTop.value + (props.title ? TITLE_H : 0) + (props.showAxis ? AXIS_H : 0)
+  const chrome = props.margin.top + props.margin.bottom + referenceTop.value + (props.title ? TITLE_H : 0) + (props.showAxis ? AXIS_H : 0) + (othersOpen.value ? EXPAND_H : 0)
   return Math.max(0, effectiveHeight.value - chrome)
 })
 
@@ -410,6 +450,9 @@ interface RowView {
   path: string
   color: string
   dimmed: boolean
+  selected: boolean
+  /** 展開「其他」後、原本在「其他」裡的列 */
+  extra: boolean
   labelText: string
   valueText: string
   valueX: number
@@ -425,6 +468,8 @@ const rows = computed<RowView[]>(() => {
   const xs = xScale.value
   const x0 = baselineX.value
   const hasHighlight = highlightTarget.value !== null && items.value.some((it) => it.key === highlightTarget.value)
+  const anySelected = !hasHighlight && items.value.some((it) => selected.value.has(it.key))
+  const l = i18n.value.horizontalBar
   const labelMax = labelColumn.value - 12
   return items.value.map((item, i) => {
     const ev = eventOf(item, i)
@@ -433,7 +478,8 @@ const rows = computed<RowView[]>(() => {
     const x1 = xs(Math.min(Math.max(item.value, domain.value[0]), domain.value[1]))
     const custom = props.customRenderers.barColor?.(item.datum, ev)
     const base = custom || (item.isOthers ? chartPalette.other : props.color || chartPalette.primary)
-    const dimmed = hasHighlight && item.key !== highlightTarget.value
+    const isSel = selected.value.has(item.key)
+    const dimmed = hasHighlight ? item.key !== highlightTarget.value : anySelected && !isSel
     const valueText = valueTextOf(item, ev)
     const label = labelPrefix(i, item) + item.label
     return {
@@ -445,10 +491,12 @@ const rows = computed<RowView[]>(() => {
       path: barPath(x0, x1, cy - thickness / 2, thickness),
       color: dimmed ? chartPalette.muted : base,
       dimmed,
+      selected: isSel,
+      extra: othersOpen.value && topNCount.value > 0 && i >= topNCount.value,
       labelText: truncateText(label, labelMax, (s) => estimateTextWidth(s, 12)),
       valueText,
       valueX: item.value < 0 ? x1 - 6 : x1 + 6,
-      ariaLabel: `${label}：${valueText}`,
+      ariaLabel: `${l.rowText(label, valueText)}${isSel ? l.separator + l.selectedMark : ''}`,
     }
   })
 })
@@ -476,7 +524,8 @@ const ariaSummary = computed(() => {
   const l = i18n.value
   const name = props.title || l.horizontalBar.title
   const first = items.value[0]
-  return first ? l.chart.titled(name, l.horizontalBar.summary(items.value.length, first.label, fmt(first.value))) : l.chart.empty(name)
+  if (!first) return l.chart.empty(name)
+  return `${l.chart.titled(name, l.horizontalBar.summary(items.value.length, first.label, fmt(first.value)))}${focusable.value ? l.horizontalBar.keyHint : ''}`
 })
 
 // === 提示框 ===
@@ -534,6 +583,7 @@ function onRowMove(row: RowView, event: MouseEvent): void {
 
 /** 鍵盤聚焦：提示框放在長條末端（與滑鼠看到的一樣） */
 function onRowFocus(row: RowView): void {
+  rovingKey.value = row.item.key
   enter(row, row.valueX, row.cy)
 }
 
@@ -544,8 +594,109 @@ function clearHover(): void {
   emit('tooltip-hide')
 }
 
+// === 鍵盤、選取、展開「其他」 ===
+
+const focusable = computed(() => props.enableTooltip || props.selectable !== 'none' || props.expandOthers)
+const liveText = ref('')
+const selected = ref(new Set(props.selectedKeys))
+watch(
+  () => props.selectedKeys,
+  (keys) => {
+    selected.value = new Set(keys)
+  }
+)
+/** 可 Tab 進入的那一列（roving tabindex）：最後聚焦的，不在了就用第一列 */
+const rovingKey = ref<string | null>(null)
+const tabKey = computed(() => {
+  const keys = items.value.map((it) => it.key)
+  return rovingKey.value !== null && keys.includes(rovingKey.value) ? rovingKey.value : (keys[0] ?? null)
+})
+
+function toggleSelected(item: RankItem): void {
+  const l = i18n.value.horizontalBar
+  const was = selected.value.has(item.key)
+  let next: Set<string>
+  if (props.selectable === 'single') next = was ? new Set() : new Set([item.key])
+  else {
+    next = new Set(selected.value)
+    if (was) next.delete(item.key)
+    else next.add(item.key)
+  }
+  selected.value = next
+  emit('update:selectedKeys', [...next])
+  liveText.value = `${item.label}${l.separator}${was ? l.unselectedMark : l.selectedMark}`
+}
+
+function setOthersOpen(open: boolean): void {
+  if (othersOpen.value === open) return
+  const members = open ? (items.value.find((it) => it.isOthers)?.members ?? []) : []
+  clearHover()
+  othersOpen.value = open
+  const l = i18n.value.horizontalBar
+  liveText.value = open ? l.expandedText(members.length) : l.collapsedText(topNCount.value)
+  emit('others-toggle', { expanded: open, members: members.map((m) => toRaw(m)) })
+  // 展開：焦點留在第一個原本在「其他」裡的列；收合：回到「其他」
+  rovingKey.value = open ? (items.value[topNCount.value]?.key ?? null) : '__others__'
+  void nextTick(() => focusRow(tabKey.value, true))
+}
+
 function onRowClick(row: RowView): void {
   emit('bar-click', eventOf(row.item, row.index))
+  if (props.expandOthers && row.item.isOthers && row.item.members.length) setOthersOpen(true)
+  else if (props.selectable !== 'none' && !row.item.isOthers) toggleSelected(row.item)
+}
+
+/** 把焦點移到某一列（focus 事件會顯示提示框） */
+function focusRow(key: string | null, onlyIfInside = false): void {
+  if (key === null) return
+  rovingKey.value = key
+  // 展開 / 收合後：焦點原本就在圖內（鍵盤操作）才跟著搬
+  if (onlyIfInside && !containerRef.value?.contains(document.activeElement)) return
+  const el = [...(containerRef.value?.querySelectorAll<SVGGElement>('.hbc-row') ?? [])].find((g) => g.dataset.key === key)
+  el?.focus()
+  // 🔧 有些環境 focus 不會觸發事件：直接顯示
+  if (!el || document.activeElement !== el) {
+    const r = rows.value.find((x) => x.item.key === key)
+    if (r) onRowFocus(r)
+  }
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const list = rows.value
+  if (!list.length || !focusable.value) return
+  const cur = list.findIndex((r) => r.item.key === hoverKey.value)
+  let next: number
+  switch (event.key) {
+    case 'ArrowDown':
+      next = cur < 0 ? 0 : Math.min(list.length - 1, cur + 1)
+      break
+    case 'ArrowUp':
+      next = cur < 0 ? 0 : Math.max(0, cur - 1)
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = list.length - 1
+      break
+    case 'Enter':
+    case ' ':
+      if (cur >= 0) {
+        event.preventDefault()
+        onRowClick(list[cur])
+      }
+      return
+    case 'Escape':
+      if (othersOpen.value) {
+        event.preventDefault()
+        setOthersOpen(false)
+      } else clearHover()
+      return
+    default:
+      return
+  }
+  event.preventDefault()
+  focusRow(list[next].item.key)
 }
 
 onMounted(() => {
@@ -584,6 +735,23 @@ defineExpose({ containerRef })
 .hbc-row.is-hovered .hbc-hit,
 .hbc-row:focus-visible .hbc-hit {
   fill: rgb(var(--t-surface-secondary));
+}
+
+.hbc-row.is-selected .hbc-bar {
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1.5;
+}
+
+.hbc-row.is-selected .hbc-label {
+  font-weight: 600;
+}
+
+.hbc-expand {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 12px;
 }
 
 .hbc-row:focus-visible .hbc-bar {
