@@ -4656,6 +4656,13 @@ export interface ChptLocale {
     outlierCount: (n: number) => string
     outlierMark: string
     group: (n: number, median: string, q1: string, q3: string, outliers: number) => string
+    clear: string
+    cleared: string
+    selectHint: string
+    selectedOne: (label: string, median: string, iqr: string) => string
+    compare: (b: string, a: string, median: string, mean: string, iqrRatio: string | null, overlap: boolean) => string
+    probe: (value: string) => string
+    probeLive: (value: string, label: string, share: string) => string
   }
   capability: {
     title: string
@@ -5777,6 +5784,65 @@ export interface ChptLocale {
     selected: (period: string) => string
     candleText: (period: string, open: string, high: string, low: string, close: string) => string
     summary: (title: string, n: number, upper: number, lower: number) => string
+    tableCaption: (title: string) => string
+  }
+  dendrogram: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    distance: string
+    fewer: string
+    more: string
+    itemHeader: string
+    clusterHeader: string
+    nearestHeader: string
+    clusters: (k: number) => string
+    cutAt: (h: string) => string
+    cluster: (k: number) => string
+    selected: (label: string, cluster: number, size: number) => string
+    nearest: (label: string, distance: string) => string
+    mergeHeight: (h: string) => string
+    members: (n: number) => string
+    moreMembers: (n: number) => string
+    leafText: (label: string, cluster: number) => string
+    clustersLive: (k: number, h: string) => string
+    summary: (title: string, n: number, k: number, h: string) => string
+    summaryNoCut: (title: string, n: number) => string
+    tableCaption: (title: string) => string
+  }
+  fanChart: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    median: string
+    actual: string
+    forecast: string
+    above: string
+    below: string
+    inside: string
+    periodHeader: string
+    medianHeader: string
+    actualHeader: string
+    band: (lo: number, hi: number) => string
+    n: (n: number) => string
+    selected: (label: string) => string
+    outside: (band: string, n: number, above: number, below: number) => string
+    allInside: (band: string) => string
+    periodText: (label: string, median: string) => string
+    summary: (title: string, n: number, band: string, outside: number) => string
+    summaryWidest: (title: string, n: number, widest: string) => string
+    summaryPlain: (title: string, n: number) => string
     tableCaption: (title: string) => string
   }
   sankey: {
@@ -10785,6 +10851,14 @@ export const zhTW: ChptLocale = {
     outlierCount: (n) => `${n} 個`,
     outlierMark: '・離群值',
     group: (n, m, q1, q3, o) => `${n} 筆，中位數 ${m}，Q1 ${q1}，Q3 ${q3}${o ? `，離群值 ${o} 個` : ''}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    selectHint: '點一組選取，再點一組比較',
+    selectedOne: (label, m, iqr) => `${label}：中位數 ${m}，四分位距 ${iqr}。再點一組比較`,
+    compare: (b, a, m, mean, r, o) =>
+      `${b} 對 ${a}：中位數 ${m}，平均 ${mean}，四分位距 ${r === null ? '—' : `${r} 倍`}，箱子${o ? '重疊' : '不重疊'}`,
+    probe: (v) => `≥ ${v}`,
+    probeLive: (v, label, s) => `門檻 ${v}：比例最高的是 ${label}（${s}）`,
   },
   capability: {
     title: '製程能力直方圖',
@@ -12018,6 +12092,65 @@ export const zhTW: ChptLocale = {
     candleText: (period, open, high, low, close) => `${period}：開 ${open}、高 ${high}、低 ${low}、收 ${close}`,
     summary: (title, n, upper, lower) => (upper || lower ? `${title}：${n} 期，超出上限 ${upper} 期、低於下限 ${lower} 期` : `${title}：${n} 期`),
     tableCaption: (title) => `${title}：每期開高低收`,
+  },
+  dendrogram: {
+    title: '樹狀分群圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    listSeparator: '、',
+    isSelected: '已選取',
+    unselected: '取消選取',
+    keyHint: '。上下鍵逐項查看、Enter 選取、＋／− 調整群數、左右鍵移動切線',
+    distance: '距離',
+    fewer: '減少一群',
+    more: '增加一群',
+    itemHeader: '項目',
+    clusterHeader: '群',
+    nearestHeader: '最相近',
+    clusters: (k) => `${k} 群`,
+    cutAt: (h) => `切在距離 ${h}`,
+    cluster: (k) => `第 ${k} 群`,
+    selected: (label, c, size) => `已選 ${label}：第 ${c} 群（同群 ${size} 個）`,
+    nearest: (label, d) => `最相近：${label}（距離 ${d}）`,
+    mergeHeight: (h) => `合併距離 ${h}`,
+    members: (n) => `${n} 個項目`,
+    moreMembers: (n) => `…等 ${n} 個`,
+    leafText: (label, c) => `${label}，第 ${c} 群`,
+    clustersLive: (k, h) => `${k} 群，切在距離 ${h}`,
+    summary: (name, n, k, h) => `${name}：${n} 個項目分成 ${k} 群（切在距離 ${h}）`,
+    summaryNoCut: (name, n) => `${name}：${n} 個項目`,
+    tableCaption: (name) => `${name}：各項目的分群`,
+  },
+  fanChart: {
+    title: '分位數帶狀圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '取消選取',
+    keyHint: '。左右鍵逐期查看、Enter 選取、Esc 關閉',
+    median: '中位數',
+    actual: '實際值',
+    forecast: '預測',
+    above: '高於範圍',
+    below: '低於範圍',
+    inside: '在範圍內',
+    periodHeader: '期別',
+    medianHeader: '中位數',
+    actualHeader: '實際值',
+    band: (lo, hi) => `P${lo}–P${hi}`,
+    n: (n) => `樣本 ${n}`,
+    selected: (label) => `已選 ${label}`,
+    outside: (band, n, a, b) => `實際值跑出 ${band}：${n} 期（偏高 ${a}、偏低 ${b}）`,
+    allInside: (band) => `實際值都在 ${band} 內`,
+    periodText: (label, m) => `${label}：中位數 ${m}`,
+    summary: (name, n, band, k) => `${name}：${n} 期，實際值有 ${k} 期跑出 ${band}`,
+    summaryWidest: (name, n, w) => `${name}：${n} 期，分布最寬的是 ${w}`,
+    summaryPlain: (name, n) => `${name}：${n} 期`,
+    tableCaption: (name) => `${name}：各期分位數`,
   },
   sankey: {
     title: '流向圖',

@@ -1,0 +1,180 @@
+/**
+ * 階層分群（樹狀分群圖）計算
+ *
+ * 每個項目一組數值（例如每台機台的溫度、壓力、Cycle Time、不良率），兩兩算距離，
+ * 由下而上把最近的兩群合併，直到剩一群：得到一棵樹。切在某個高度就分成幾群，
+ * 用來找「行為相似的機台」「參數相近的批次」。
+ */
+
+export type DendroLinkage = 'average' | 'complete' | 'single'
+export type DendroMetric = 'euclidean' | 'correlation'
+
+export interface DendroNode {
+  /** 葉節點是項目的 key；合併節點是 `n0`、`n1`… */
+  id: string
+  /** 合併時的距離；葉節點為 0 */
+  height: number
+  children: DendroNode[]
+  /** 底下所有葉節點的 key（依畫面順序） */
+  members: string[]
+  /** 葉節點在 items 裡的位置；合併節點為 -1 */
+  index: number
+}
+
+export interface DendroItem {
+  key: string
+  values: Array<number | null>
+}
+
+const num = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+  return Number.isFinite(n) ? n : null
+}
+
+/** 由資料列取出項目（每列一個項目，fields 為數值欄位） */
+export function dendroItems(data: readonly Record<string, unknown>[], labelField: string, fields: readonly string[]): DendroItem[] {
+  return data
+    .filter((d) => d && typeof d === 'object')
+    .map((d, i) => ({ key: String(d[labelField] ?? i), values: fields.map((f) => num(d[f])) }))
+}
+
+/** 每個欄位標準化成平均 0、標準差 1（單位不同的參數才能一起比）；標準差為 0 的欄位全設 0 */
+export function standardize(items: readonly DendroItem[]): DendroItem[] {
+  const m = items[0]?.values.length ?? 0
+  const stats = Array.from({ length: m }, (_, j) => {
+    const xs = items.map((it) => it.values[j]).filter((v): v is number => v !== null)
+    const mean = xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 0
+    const sd = xs.length > 1 ? Math.sqrt(xs.reduce((s, v) => s + (v - mean) ** 2, 0) / (xs.length - 1)) : 0
+    return { mean, sd }
+  })
+  return items.map((it) => ({ key: it.key, values: it.values.map((v, j) => (v === null ? null : stats[j].sd > 0 ? (v - stats[j].mean) / stats[j].sd : 0)) }))
+}
+
+/** 兩個項目的距離；只用兩邊都有值的欄位（歐氏距離依欄位數比例放大）；沒有共同欄位時為 NaN */
+export function itemDistance(a: readonly (number | null)[], b: readonly (number | null)[], metric: DendroMetric = 'euclidean'): number {
+  const xs: number[] = []
+  const ys: number[] = []
+  a.forEach((v, i) => {
+    const w = b[i]
+    if (v !== null && w !== null && w !== undefined) {
+      xs.push(v)
+      ys.push(w)
+    }
+  })
+  if (!xs.length) return NaN
+  if (metric === 'correlation') {
+    if (xs.length < 2) return NaN
+    const mx = xs.reduce((s, v) => s + v, 0) / xs.length
+    const my = ys.reduce((s, v) => s + v, 0) / ys.length
+    let sxy = 0
+    let sxx = 0
+    let syy = 0
+    xs.forEach((x, i) => {
+      sxy += (x - mx) * (ys[i] - my)
+      sxx += (x - mx) ** 2
+      syy += (ys[i] - my) ** 2
+    })
+    if (sxx === 0 || syy === 0) return 1
+    return 1 - sxy / Math.sqrt(sxx * syy)
+  }
+  const ss = xs.reduce((s, x, i) => s + (x - ys[i]) ** 2, 0)
+  return Math.sqrt((ss * a.length) / xs.length)
+}
+
+/**
+ * 階層分群（由下而上合併）
+ * - average：兩群所有成員距離的平均；complete：最遠的一對；single：最近的一對
+ * - 無法算距離（沒有共同欄位）的一對當作最遠
+ * @returns 樹根；沒有項目時為 null
+ */
+export function clusterTree(items: readonly DendroItem[], opts: { linkage?: DendroLinkage; metric?: DendroMetric } = {}): DendroNode | null {
+  const linkage = opts.linkage ?? 'average'
+  const n = items.length
+  if (!n) return null
+  const raw: number[][] = items.map((a) => items.map((b) => itemDistance(a.values, b.values, opts.metric)))
+  let maxD = 0
+  for (const row of raw) for (const d of row) if (Number.isFinite(d)) maxD = Math.max(maxD, d)
+  const dist = raw.map((row) => row.map((d) => (Number.isFinite(d) ? d : maxD * 1.5 || 1)))
+  // 每一群：節點與成員位置
+  let clusters: Array<{ node: DendroNode; idx: number[] }> = items.map((it, i) => ({ node: { id: it.key, height: 0, children: [], members: [it.key], index: i }, idx: [i] }))
+  const between = (a: number[], b: number[]): number => {
+    let s = 0
+    let mn = Infinity
+    let mx = -Infinity
+    for (const i of a) {
+      for (const j of b) {
+        const d = dist[i][j]
+        s += d
+        if (d < mn) mn = d
+        if (d > mx) mx = d
+      }
+    }
+    return linkage === 'single' ? mn : linkage === 'complete' ? mx : s / (a.length * b.length)
+  }
+  let seq = 0
+  while (clusters.length > 1) {
+    let bi = 0
+    let bj = 1
+    let best = Infinity
+    for (let i = 0; i < clusters.length; i++) {
+      for (let j = i + 1; j < clusters.length; j++) {
+        const d = between(clusters[i].idx, clusters[j].idx)
+        if (d < best - 1e-12) {
+          best = d
+          bi = i
+          bj = j
+        }
+      }
+    }
+    const a = clusters[bi]
+    const b = clusters[bj]
+    // 🔧 高度不可低於子節點（single / average 偶爾會因數值誤差倒退）
+    const height = Math.max(best, a.node.height, b.node.height)
+    const node: DendroNode = { id: `n${seq++}`, height, children: [a.node, b.node], members: [...a.node.members, ...b.node.members], index: -1 }
+    clusters = clusters.filter((_, k) => k !== bi && k !== bj)
+    clusters.push({ node, idx: [...a.idx, ...b.idx] })
+  }
+  return clusters[0].node
+}
+
+/** 切在某個高度：每個高度不超過 cut 的最大子樹是一群（依畫面順序） */
+export function cutTree(root: DendroNode | null, cut: number): string[][] {
+  if (!root) return []
+  const out: string[][] = []
+  const walk = (n: DendroNode) => {
+    if (n.height <= cut || !n.children.length) out.push(n.members)
+    else n.children.forEach(walk)
+  }
+  walk(root)
+  return out
+}
+
+/** 分成 k 群要切在哪個高度（剛好在第 k−1 次合併之下）；k ≤ 1 時回樹高 */
+export function cutHeightForK(root: DendroNode | null, k: number): number {
+  if (!root) return 0
+  const hs: number[] = []
+  const walk = (n: DendroNode) => {
+    if (n.children.length) {
+      hs.push(n.height)
+      n.children.forEach(walk)
+    }
+  }
+  walk(root)
+  hs.sort((a, b) => b - a)
+  const kk = Math.max(1, Math.min(Math.floor(k), hs.length + 1))
+  if (kk === 1) return root.height
+  const upper = hs[kk - 2]
+  const lower = kk - 1 < hs.length ? hs[kk - 1] : 0
+  return (upper + lower) / 2
+}
+
+/** 所有節點（先根後子） */
+export function dendroNodes(root: DendroNode | null): DendroNode[] {
+  const out: DendroNode[] = []
+  const walk = (n: DendroNode) => {
+    out.push(n)
+    n.children.forEach(walk)
+  }
+  if (root) walk(root)
+  return out
+}

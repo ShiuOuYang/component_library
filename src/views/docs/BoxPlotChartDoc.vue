@@ -79,6 +79,39 @@
         </DocLazy>
       </section>
 
+      <section id="compare" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">選取比較與門檻線</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable</code> 時點一組選取、再點一組比較：上方列出第二組相對第一組的中位數差、平均差、四分位距倍數，以及兩個箱子有沒有重疊；
+            第三次點會取代最早選的那組，再點已選的組取消。<code>probeable</code> 時點或拖曳左側數值軸拉出一條門檻線，
+            每組上方標出 ≥ 門檻的比例（例如超過管制上限的比例），提示框也會多一列。
+            鍵盤：Enter 選取目前的組、Shift + 上下移動門檻線、Esc 依序關提示框、清選取、清門檻線。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 400px">
+              <BoxPlotChart
+                v-model:selected="compareKeys"
+                v-model:probe="probe"
+                :data="pasteData"
+                group-field="machine"
+                value-field="thickness"
+                name-field="panel"
+                :groups="machineGroups"
+                selectable
+                probeable
+                y-label="錫膏厚度（µm）"
+                :auto-resize="true"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-secondary tabular-nums" aria-live="polite">
+              v-model:selected：{{ compareKeys.length ? compareKeys.join('、') : '（沒有）' }}；v-model:probe：{{ probe ?? '（沒有）' }}
+            </p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="compareCode" />
+        </DocLazy>
+      </section>
+
       <section id="minitab" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">四分位數算法</h2>
@@ -156,6 +189,8 @@ const shiftData = (() => {
 const clicked = ref(null)
 const mode = ref('violin')
 const showPoints = ref('all')
+const compareKeys = ref(['A', 'B'])
+const probe = ref(125)
 
 const basicCode = `<BoxPlotChart
   :data="rows"                 // [{ machine: 'A', thickness: 120.3, panel: 'A-001' }, …]
@@ -173,6 +208,16 @@ const violinCode = `<BoxPlotChart
   group-field="shift"
   mode="violin"                // 密度形狀；中間是窄的箱子
   show-points="all"            // 'outliers'（預設）| 'all' | 'none'
+/>`
+
+const compareCode = `<BoxPlotChart
+  v-model:selected="keys"      // 最多兩組，例如 ['A', 'B']：B 與 A 比較
+  v-model:probe="threshold"    // 門檻值；null 時不畫
+  :data="rows"
+  group-field="machine"
+  value-field="thickness"
+  selectable
+  probeable
 />`
 
 const quartileRows = [
@@ -197,6 +242,10 @@ const propsRows = [
   { name: 'color', type: 'string | null', def: 'null', desc: '箱子顏色；未指定時用類別色第 1 號' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調這一組，其餘轉灰' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或用鍵盤選到組時顯示統計' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點組選取（最多兩組），上方列出統計或兩組的比較；選取摘要固定佔一列' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '選取的組 key（v-model:selected）；第二組與第一組比較' },
+  { name: 'probeable', type: 'boolean', def: 'false', desc: '可點或拖曳左側數值軸拉出門檻線，各組上方標出 ≥ 門檻的比例；Shift + 上下移動' },
+  { name: 'probe', type: 'number | null', def: 'null', desc: '門檻值（v-model:probe），會對齊到數值範圍約 1/50 的刻度' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(event) 回傳 [名稱, 值][]，取代預設的統計列表' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時容器需有高度' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 16, 16, 8, 8 } / 150', desc: '四周留白（左邊另外依刻度文字加寬）；autoResize 的重畫延遲（ms）' },
@@ -206,6 +255,8 @@ const eventRows = [
   { name: 'group-hover / group-click', type: 'BoxPlotGroupEvent', desc: '{ key, label, stats, rows }；stats 為 { n, min, max, q1, median, q3, iqr, mean, sd, lowerFence, upperFence, whiskerLow, whiskerHigh, outliers }。鍵盤 Enter 也算點擊' },
   { name: 'point-hover / point-click', type: 'BoxPlotPointEvent', desc: '{ group, groupLabel, value, outlier, datum }' },
   { name: 'stats-change', type: 'BoxPlotGroupEvent[]', desc: '統計改變時（掛載時也送一次）' },
+  { name: 'update:selected', type: 'string[]', desc: '選取改變（點組、Enter、清除按鈕、Esc）' },
+  { name: 'update:probe', type: 'number | null', desc: '門檻線移動或清除' },
   { name: 'tooltip-show / tooltip-hide', type: 'BoxPlotTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]

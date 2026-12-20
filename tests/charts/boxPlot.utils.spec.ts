@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  boxCompare,
   boxStats,
   groupValues,
   jitter,
   kernelDensity,
   quantileSorted,
+  shareAtLeast,
   silvermanBandwidth,
 } from '@/components/library/charts/utils/boxPlot'
 
@@ -144,5 +146,26 @@ describe('jitter', () => {
       expect(jitter(i)).toBeLessThan(0.5)
     }
     expect(jitter(7)).toBe(jitter(7))
+  })
+})
+
+describe('boxCompare / shareAtLeast', () => {
+  it('中位數、平均差與四分位距倍數；箱子重疊判斷', () => {
+    const a = boxStats([1, 2, 3, 4, 5, 6, 7, 8])!
+    const b = boxStats([3, 4, 5, 6, 7, 8, 9, 10])!
+    const r = boxCompare(a, b)
+    expect(r.medianDiff).toBe(2)
+    expect(r.meanDiff).toBe(2)
+    expect(r.iqrRatio).toBe(1)
+    expect(r.overlap).toBe(true)
+    const far = boxCompare(a, boxStats([20, 21, 22, 23])!)
+    expect(far.overlap).toBe(false)
+    expect(boxCompare(boxStats([5, 5, 5])!, a).iqrRatio).toBeNull()
+  })
+
+  it('≥ 門檻的比例；沒有資料時為 null', () => {
+    expect(shareAtLeast([1, 2, 3, 4], 3)).toBe(0.5)
+    expect(shareAtLeast([1, 2], 9)).toBe(0)
+    expect(shareAtLeast([], 1)).toBeNull()
   })
 })

@@ -326,6 +326,22 @@ const routes = [
         },
       },
       {
+        path: "components/dendrogram-chart",
+        name: "DendrogramChartDoc",
+        component: () => import("../views/docs/DendrogramChartDoc.vue"),
+        meta: {
+          title: "樹狀分群圖",
+        },
+      },
+      {
+        path: "components/fan-chart",
+        name: "FanChartDoc",
+        component: () => import("../views/docs/FanChartDoc.vue"),
+        meta: {
+          title: "分位數帶狀圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),
