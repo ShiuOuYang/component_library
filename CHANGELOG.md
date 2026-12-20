@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptCylinderStore 氣瓶管理 / gasCylinder**：依存放區登錄氣瓶入庫、狀態、固定與保護蓋，即時檢查不相容類別同區、超量與空瓶逾期未退。
 - **ChptSafetyCross 安全十字 / safetyCross**：每天記錄當日最嚴重的安全事件，以十字形月曆呈現，並計算距上次失能傷害與需通報事件的天數。
 - **ChptExtinguisherCheck 滅火器檢查 / extinguisher**：追蹤滅火器月檢、年度保養與水壓測試到期，月檢逐項確認，不合格自動停用，更換後恢復使用。
 - **ChptMtbfTracker 設備故障間隔 / mtbf**：登錄設備故障停機與復機，依設備與期間計算 MTBF、MTTR 與可用率，對照目標並列出主要故障原因。
