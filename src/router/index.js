@@ -374,6 +374,22 @@ const routes = [
         },
       },
       {
+        path: "components/ecdf-chart",
+        name: "EcdfChartDoc",
+        component: () => import("../views/docs/EcdfChartDoc.vue"),
+        meta: {
+          title: "累積分布圖",
+        },
+      },
+      {
+        path: "components/marginal-scatter-chart",
+        name: "MarginalScatterChartDoc",
+        component: () => import("../views/docs/MarginalScatterChartDoc.vue"),
+        meta: {
+          title: "邊際分布散佈圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

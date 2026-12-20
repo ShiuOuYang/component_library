@@ -5221,6 +5221,18 @@ export interface ChptLocale {
     hint: string
     added: (at: string) => string
     removed: (at: string) => string
+    clear: string
+    cleared: string
+    keyHint: string
+    keyHintReadonly: string
+    failureN: (n: number) => string
+    atTime: (time: string) => string
+    cumMtbfAt: (v: string) => string
+    instMtbfAt: (v: string) => string
+    inSegment: (n: number) => string
+    selected: (n: number, time: string) => string
+    segmentFocus: (n: number) => string
+    pointText: (n: number, time: string, cum: string) => string
     chartLabel: (title: string, n: string, time: string, beta: string, changes: string) => string
   }
   upset: {
@@ -5951,6 +5963,54 @@ export interface ChptLocale {
     sectorFocus: (sector: string, total: string, share: string) => string
     selected: (ring: string, sector: string, value: string) => string
     summary: (name: string, rings: number, sectors: number, total: string) => string
+    tableCaption: (name: string) => string
+  }
+  ecdf: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    keyHint: string
+    groupDefault: string
+    yAxis: string
+    others: string
+    groupHeader: string
+    ks: (pair: string, d: string, p: string, significant: boolean) => string
+    ksPair: (a: string, b: string) => string
+    probe: (value: string, parts: string) => string
+    part: (name: string, pct: string) => string
+    beyond: (name: string, parts: string) => string
+    below: (limit: string, pct: string) => string
+    above: (limit: string, pct: string) => string
+    legendItem: (name: string, n: number, median: string) => string
+    selected: (name: string) => string
+    atMost: (value: string) => string
+    count: (count: number, n: number) => string
+    summary: (name: string, groups: number, total: number) => string
+    tableCaption: (name: string) => string
+  }
+  marginalScatter: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    keyHint: string
+    brushEmpty: string
+    variable: string
+    mean: string
+    sd: string
+    min: string
+    max: string
+    axisUnit: (name: string, unit: string) => string
+    r: (r: string, p: string, n: number) => string
+    brush: (count: number, share: string, mx: string, my: string, r: string) => string
+    selected: (label: string, x: string, y: string) => string
+    pointText: (label: string, x: string, y: string) => string
+    bin: (axis: string, from: string, to: string, n: number) => string
+    binSelected: (n: number) => string
+    summary: (name: string, n: number, r: string) => string
     tableCaption: (name: string) => string
   }
   sankey: {
@@ -11617,6 +11677,18 @@ export const zhTW: ChptLocale = {
     hint: '也可以直接點圖面加入',
     added: (at) => `已在 ${at} 加入改善點`,
     removed: (at) => `已移除 ${at} 的改善點`,
+    clear: '清除',
+    cleared: '已清除',
+    keyHint: '。左右鍵逐次故障查看、Enter 選取、C 在這次故障設或取消改善點、Esc 關閉',
+    keyHintReadonly: '。左右鍵逐次故障查看、Enter 選取、Esc 關閉',
+    failureN: (n) => `第 ${n} 次故障`,
+    atTime: (time) => `累積運轉 ${time}`,
+    cumMtbfAt: (v) => `累計 MTBF ${v}`,
+    instMtbfAt: (v) => `擬合的瞬時 MTBF ${v}`,
+    inSegment: (n) => `第 ${n} 段`,
+    selected: (n, time) => `已選第 ${n} 次故障（${time}）`,
+    segmentFocus: (n) => `強調第 ${n} 段`,
+    pointText: (n, time, cum) => `第 ${n} 次故障：${time}，累計 MTBF ${cum}`,
     chartLabel: (title, n, time, beta, changes) => `${title}：${n} 次故障，累積 ${time}，目前 β ${beta}，${changes} 個改善點`,
   },
   upset: {
@@ -12376,6 +12448,54 @@ export const zhTW: ChptLocale = {
     selected: (ring, sector, value) => `已選 ${ring} ${sector}：${value}`,
     summary: (name, rings, sectors, total) => `${name}：${rings} 圈 × ${sectors} 個扇區，合計 ${total}`,
     tableCaption: (name) => `${name}：各圈各扇區的數值`,
+  },
+  ecdf: {
+    title: '累積分布圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除',
+    separator: '，',
+    listSeparator: '、',
+    keyHint: '。左右鍵沿數值移動、上下鍵換強調的組、Enter 固定數值線、Esc 關閉',
+    groupDefault: '資料',
+    yAxis: '累積比例',
+    others: '其餘',
+    groupHeader: '組',
+    ks: (pair, d, p, significant) => `KS 檢定（${pair}）D = ${d}，p ${p}${significant ? '，分布不同' : '，看不出差異'}`,
+    ksPair: (a, b) => `${a} 對 ${b}`,
+    probe: (value, parts) => `≤ ${value}：${parts}`,
+    part: (name, pct) => (name ? `${name} ${pct}` : pct),
+    beyond: (name, parts) => (name ? `${name}：${parts}` : parts),
+    below: (limit, pct) => `低於 ${limit} ${pct}`,
+    above: (limit, pct) => `超出 ${limit} ${pct}`,
+    legendItem: (name, n, median) => `${name}（n ${n}，中位數 ${median}）`,
+    selected: (name) => `強調 ${name}`,
+    atMost: (value) => `≤ ${value}`,
+    count: (count, n) => `${count} / ${n} 筆`,
+    summary: (name, groups, total) => `${name}：${groups} 組，共 ${total} 筆`,
+    tableCaption: (name) => `${name}：各組的分位數`,
+  },
+  marginalScatter: {
+    title: '邊際分布散佈圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除',
+    keyHint: '。左右鍵依 X 逐點、上下鍵依 Y 逐點、Enter 選取、Esc 關閉；在圖上拖曳可框選範圍',
+    brushEmpty: '框選範圍內沒有點',
+    variable: '變數',
+    mean: '平均',
+    sd: '標準差',
+    min: '最小',
+    max: '最大',
+    axisUnit: (name, unit) => `${name}（${unit}）`,
+    r: (r, p, n) => `r = ${r}（p ${p}，n ${n}）`,
+    brush: (count, share, mx, my, r) => `框選 ${count} 點（${share}）：X 平均 ${mx}、Y 平均 ${my}${r ? `、r = ${r}` : ''}`,
+    selected: (label, x, y) => `已選 ${label}：X ${x}、Y ${y}`,
+    pointText: (label, x, y) => `${label}：X ${x}、Y ${y}`,
+    bin: (axis, from, to, n) => `${axis} ${from}～${to}：${n} 點`,
+    binSelected: (n) => `其中框選 ${n} 點`,
+    summary: (name, n, r) => `${name}：${n} 點${r ? `，r = ${r}` : ''}`,
+    tableCaption: (name) => `${name}：兩個變數的摘要`,
   },
   sankey: {
     title: '流向圖',
