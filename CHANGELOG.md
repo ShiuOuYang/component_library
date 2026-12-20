@@ -55,6 +55,11 @@
 
 ### 新增
 
+- **SurvivalChart 存活曲線 / survival**（charts）：Kaplan–Meier 存活曲線，正確處理還沒故障就結束觀察（設限）的個體；
+  階梯曲線加信賴帶（Greenwood、log-log 轉換），設限畫成短直線，50% 虛線標出中位壽命；兩組以上時標題列寫出 log-rank 檢定的 p 值。
+  滑過顯示各組在該時間的存活比例與仍在觀察的數量，點一下固定時間線（`v-model:probe-time`）；點圖例強調一組（`v-model:selected`）。
+- **StackedAreaChart 堆疊面積圖 / stackedArea**（charts）：`mode` 可選數量、佔比、流線圖；點圖例顯示或隱藏系列（`v-model:hidden`），
+  點一塊面積強調該系列（`v-model:selected`）並寫出平均佔比與佔比最高的期；滑過顯示十字線與各系列數值、佔比與合計。
 - **DendrogramChart 樹狀分群圖 / dendrogram**（charts）：每個項目一組數值，階層分群成一棵樹，找出行為相似的機台、參數相近的批次。
   預設先標準化各欄位；距離可選歐氏距離或 1 − 相關係數，合併方式可選平均、最遠、最近。`clusters` 指定群數或 `v-model:cut-height` 指定切的距離，
   點或拖曳距離軸移動切線、標題列 − ＋ 調整群數；滑過樹枝看合併距離與成員，滑過一列看所屬群、最相近的項目與原始數值；點一列選取（`v-model:selected`）並加粗到樹根的路徑。
@@ -1191,6 +1196,8 @@
 
 ### 變更
 
+- **ControlChart**：新增 `selectable` 與 `v-model:selected`，點一點選取並在工具列寫出數值與觸發的規則；工具列可在異常點之間跳轉（鍵盤 n / p）。
+  新增 `zoomable` 與 `v-model:range`，在圖上左右拖曳放大一段（界限仍以全部資料計算），工具列顯示範圍並可還原；Esc 依序關提示框、清選取、還原縮放。
 - **BoxPlotChart**：新增 `selectable` 與 `v-model:selected`，點兩組比較中位數差、平均差、四分位距倍數與箱子是否重疊（第三次點取代最早選的組）；
   新增 `probeable` 與 `v-model:probe`，點或拖曳數值軸拉出門檻線，各組上方標出 ≥ 門檻的比例，提示框也多一列；Shift + 上下移動門檻線，Esc 依序關提示框、清選取、清門檻線。
 - **SankeyChart**：新增 `selectable` 與 `v-model:selected`，點節點固定追蹤它的上下游流向，標題列寫出源頭 / 終點數、流入流出與未流出的損失；

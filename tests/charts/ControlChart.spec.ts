@@ -277,3 +277,96 @@ describe('ControlChart：生命週期', () => {
     expect(w.emitted('chart-resize')).toEqual([[{ width: 900, height: 500 }]])
   })
 })
+
+describe('ControlChart：選取、縮放、異常點跳轉', () => {
+  const lastOf = <T>(w: VueWrapper, name: string) => w.emitted(name)!.at(-1)![0] as T
+  const mouse = (target: EventTarget, type: string, x: number, y = 100) =>
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }))
+
+  it('沒開 selectable / zoomable 時沒有工具列', async () => {
+    const w = await mountChart()
+    expect(w.find('[data-cc-toolbar]').exists()).toBe(false)
+  })
+
+  it('selectable：點一點選取、標記與工具列文字；再點同一點取消；清除按鈕', async () => {
+    const w = await mountChart({ selectable: true })
+    await move(w, xOf(5))
+    await svg(w).trigger('click')
+    expect(lastOf<number>(w, 'update:selected')).toBe(5)
+    expect(w.findAll('[data-selected-mark]').length).toBeGreaterThan(0)
+    expect(w.find('[data-selected-text]').text()).toContain('已選 S6：13')
+    expect(w.find('[data-selected-text]').text()).toContain('異常（規則 1')
+    await svg(w).trigger('click')
+    expect(lastOf<number | null>(w, 'update:selected')).toBeNull()
+    await w.setProps({ selected: 2 })
+    expect(w.find('[data-selected-text]').text()).toContain('已選 S3：9.9')
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(lastOf<number | null>(w, 'update:selected')).toBeNull()
+    expect(w.find('[data-selected-mark]').exists()).toBe(false)
+  })
+
+  it('異常點跳轉：計數、下一個／上一個按鈕與 n / p 鍵，選取並顯示提示框', async () => {
+    const w = await mountChart({ selectable: true })
+    const count = w.find('[data-violation-nav]').text()
+    expect(count).toMatch(/異常 \d+ 點/)
+    await w.find('[data-next-violation]').trigger('click')
+    await nextTick()
+    expect(lastOf<number>(w, 'update:selected')).toBe(5)
+    expect(w.find('.cc-tooltip, [data-tooltip]').exists()).toBe(true)
+    await svg(w).trigger('keydown', { key: 'p' })
+    const back = lastOf<number>(w, 'update:selected')
+    expect(back).not.toBe(5)
+    await svg(w).trigger('keydown', { key: 'n' })
+    expect(lastOf<number>(w, 'update:selected')).toBe(5)
+  })
+
+  it('沒有異常點時顯示提示文字', async () => {
+    const w = await mountChart({ selectable: true, data: [10, 10.1, 9.9, 10, 10.05, 9.95].map((value) => ({ value })) })
+    expect(w.find('[data-violation-nav]').exists()).toBe(false)
+    expect(w.find('[data-cc-toolbar]').text()).toContain('沒有異常點')
+  })
+
+  it('zoomable：拖曳放大一段（拖曳後不觸發點擊）、工具列顯示範圍、還原按鈕', async () => {
+    const w = await mountChart({ zoomable: true })
+    expect(w.find('[data-cc-toolbar]').text()).toContain('左右拖曳可放大一段')
+    mouse(svg(w).element, 'mousedown', xOf(1))
+    mouse(window, 'mousemove', xOf(4))
+    await nextTick()
+    expect(w.find('[data-brush]').exists()).toBe(true)
+    mouse(window, 'mouseup', xOf(4))
+    await nextTick()
+    expect(lastOf<[number, number]>(w, 'update:range')).toEqual([1, 4])
+    expect(w.find('[data-brush]').exists()).toBe(false)
+    await svg(w).trigger('click')
+    expect(w.emitted('point-click')).toBeUndefined()
+    expect(w.find('[data-zoom-text]').text()).toContain('顯示第 2～5 點（共 10 點）')
+    // 縮放後 x 軸只剩 4 點
+    expect(w.findAll('.cc-x-axis text').length).toBeLessThanOrEqual(4)
+    await w.find('[data-reset-zoom]').trigger('click')
+    expect(lastOf<[number, number] | null>(w, 'update:range')).toBeNull()
+  })
+
+  it('縮放中方向鍵只在範圍內移動；Esc 依序關提示框、清選取、還原縮放', async () => {
+    const w = await mountChart({ zoomable: true, selectable: true, range: [2, 6], selected: 3 })
+    await svg(w).trigger('keydown', { key: 'End' })
+    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(6)
+    await svg(w).trigger('keydown', { key: 'ArrowRight' })
+    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(6)
+    await svg(w).trigger('keydown', { key: 'Home' })
+    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(2)
+    await svg(w).trigger('keydown', { key: 'Escape' })
+    expect(w.emitted('update:selected')).toBeUndefined()
+    await svg(w).trigger('keydown', { key: 'Escape' })
+    expect(lastOf<number | null>(w, 'update:selected')).toBeNull()
+    await svg(w).trigger('keydown', { key: 'Escape' })
+    expect(lastOf<[number, number] | null>(w, 'update:range')).toBeNull()
+  })
+
+  it('縮放中跳到範圍外的異常點：平移範圍讓它在畫面內', async () => {
+    const w = await mountChart({ zoomable: true, selectable: true, range: [0, 2] })
+    await w.find('[data-next-violation]').trigger('click')
+    const r = lastOf<[number, number]>(w, 'update:range')
+    expect(r[1] - r[0]).toBe(2)
+    expect(r[0] <= 5 && r[1] >= 5).toBe(true)
+  })
+})
