@@ -786,7 +786,7 @@ const navSections = [
       },
       {
         to: '/docs/components/probability-plot', icon: '📐', label: '機率圖（常態檢定）',
-        anchors: [{ label: '常態檢定', id: 'normal' }, { label: '比較分配', id: 'compare' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '常態檢定', id: 'normal' }, { label: '比較分配', id: 'compare' }, { label: '百分位與規格', id: 'explore' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/histogram-chart', icon: '📶', label: '直方圖',
@@ -887,6 +887,14 @@ const navSections = [
       {
         to: '/docs/components/stacked-area-chart', icon: '🏔️', label: '堆疊面積圖',
         anchors: [{ label: '不良類別組成', id: 'defects' }, { label: '產量與流線圖', id: 'modes' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/bland-altman-chart', icon: '⚖️', label: '一致性分析圖',
+        anchors: [{ label: '新舊量具比較', id: 'gauges' }, { label: '百分比與分組', id: 'percent' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/radial-heatmap-chart', icon: '🕓', label: '環狀熱度圖',
+        anchors: [{ label: '警報時段', id: 'alarms' }, { label: '月份與產線', id: 'months' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',

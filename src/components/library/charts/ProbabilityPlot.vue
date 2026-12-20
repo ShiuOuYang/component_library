@@ -17,9 +17,33 @@
       </div>
     </div>
 
+    <div v-if="fits.length && (specTexts.length || probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+      <span v-for="(st, i) in specTexts" :key="i" data-spec-text>{{ st }}</span>
+      <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
+        {{ probeText }}
+        <button type="button" class="pp-link" data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
+      </span>
+      <span v-if="selectedInfo" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
+        {{ selectedInfo.text }}
+        <button type="button" class="pp-link" data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
+      </span>
+    </div>
+
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!fits.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.probability.empty }}</p>
-      <svg v-else :width="effectiveWidth" :height="effectiveHeight" class="block select-none" role="img" :aria-label="ariaLabel" @mouseleave="hover = null">
+      <svg
+        v-else
+        :width="effectiveWidth"
+        :height="effectiveHeight"
+        class="pp-svg block select-none"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
         <!-- 格線與刻度 -->
         <g>
           <g v-for="t in yTickList" :key="`y${t}`">
@@ -37,6 +61,12 @@
         <defs>
           <clipPath :id="clipId"><rect :x="M.left" :y="M.top" :width="Math.max(0, effectiveWidth - M.left - M.right)" :height="plotH" /></clipPath>
         </defs>
+        <rect :x="M.left" :y="M.top" :width="Math.max(0, effectiveWidth - M.left - M.right)" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @click="onPlotClick" />
+        <!-- 規格界限 -->
+        <g v-for="sl in specLines" :key="sl.key" pointer-events="none" :data-spec="sl.key">
+          <line :x1="sl.x" :x2="sl.x" :y1="M.top" :y2="M.top + plotH" :style="{ stroke: chartPalette.critical }" stroke-width="1.25" stroke-dasharray="5 3" />
+          <text :x="sl.x" :y="M.top - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.danger }">{{ sl.label }}</text>
+        </g>
         <g v-for="(f, si) in fits" :key="f.name">
           <!-- 信賴帶 -->
           <path v-if="props.showBand && f.fit.ad === f.fit.ad" :clip-path="`url(#${clipId})`" :d="bandPath(f.fit)" :style="{ fill: 'none', stroke: f.color }" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
@@ -47,14 +77,21 @@
             <circle
               :cx="x(valueToX(pt.value, dist))"
               :cy="y(probToY(pt.p, dist))"
-              :r="hover && hover.si === si && hover.index === pt.index ? 5.5 : 3.5"
-              :style="{ fill: outside(f.fit, pt) ? chartPalette.critical : f.color, stroke: chartTheme.surface }"
-              stroke-width="1"
+              :r="isSelected(si, pt.index) ? 6 : hover && hover.si === si && hover.index === pt.index ? 5.5 : 3.5"
+              :style="{ fill: outside(f.fit, pt) ? chartPalette.critical : f.color, stroke: isSelected(si, pt.index) ? chartTheme.text : chartTheme.surface }"
+              :stroke-width="isSelected(si, pt.index) ? 2 : 1"
               class="cursor-pointer"
+              :data-point="`${si}-${pt.index}`"
               @mouseenter="hover = { si, index: pt.index }"
-              @click="emit('point-click', { series: f.name, value: pt.value, index: pt.index, rank: pt.rank, p: pt.p })"
+              @click="activate(si, pt)"
             />
           </g>
+        </g>
+        <!-- 百分位線：每組配適線在這個累積機率的值 -->
+        <g v-if="probeView" pointer-events="none" data-probe-line>
+          <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="probeView.y" :y2="probeView.y" :style="{ stroke: chartTheme.text }" stroke-width="1.25" />
+          <text :x="effectiveWidth - M.right - 2" :y="probeView.y - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.text }">P{{ pctTick(probeView.p) }}</text>
+          <circle v-for="d in probeView.dots" :key="d.name" :cx="d.x" :cy="probeView.y" r="4" :style="{ fill: d.color, stroke: chartTheme.surface }" stroke-width="1.5" />
         </g>
       </svg>
       <div
@@ -99,7 +136,8 @@
         </tbody>
       </table>
     </div>
-    <p v-if="fits.length" class="text-xs text-content-tertiary">{{ i18n.probability.hint(String(props.alpha)) }}</p>
+    <p v-if="fits.length" class="text-xs text-content-tertiary">{{ i18n.probability.hint(String(props.alpha)) }}{{ i18n.probability.probeHint }}</p>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
@@ -112,12 +150,15 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { vScrollRegion } from '../shared/scrollRegion'
 import {
   bandHalfWidth,
+  fitCdf,
+  fitQuantile,
   fitProbability,
   fitX,
   probToY,
   probabilityTicks,
   valueToX,
   xToValue,
+  yToProb,
   type ProbabilityDistribution,
   type ProbabilityFit,
   type ProbabilityPoint,
@@ -165,6 +206,12 @@ interface ProbabilityPlotProps {
   debounceDelay?: number
   valueFormat?: ((value: number) => string) | null
   emptyText?: string
+  /** 選取的點（v-model:selected）：{ series, index }，index 是原始資料的位置 */
+  selected?: { series: string; index: number } | null
+  /** 百分位線的累積機率（0～1，v-model:probe），例如 0.1 = B10 壽命 */
+  probe?: number | null
+  /** 規格界限：畫成直線，並依配適的分配估計超出的比例 */
+  specLimits?: { lsl?: number | null; usl?: number | null } | null
 }
 
 const i18n = useLocale()
@@ -184,12 +231,18 @@ const props = withDefaults(defineProps<ProbabilityPlotProps>(), {
   debounceDelay: 100,
   valueFormat: null,
   emptyText: undefined,
+  selected: null,
+  probe: null,
+  specLimits: null,
 })
 
 const emit = defineEmits<{
   (e: 'update:distribution', d: ProbabilityDistribution): void
   (e: 'point-click', detail: { series: string; value: number; index: number; rank: number; p: number }): void
   (e: 'chart-resize', size: { width: number; height: number }): void
+  (e: 'point-hover', detail: { series: string; value: number; index: number; rank: number; p: number } | null): void
+  (e: 'update:selected', value: { series: string; index: number } | null): void
+  (e: 'update:probe', p: number | null): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -228,10 +281,22 @@ const yDomain = computed(() => {
   return [Math.min(...ys), Math.max(...ys)] as [number, number]
 })
 const y = computed(() => d3.scaleLinear().domain(yDomain.value).range([M.top + plotH.value, M.top]))
+/** 有效的規格界限（對數座標下 ≤ 0 的略過） */
+const specValues = computed(() => {
+  const sl = props.specLimits
+  if (!sl) return []
+  const out: { key: 'lsl' | 'usl'; value: number }[] = []
+  for (const key of ['lsl', 'usl'] as const) {
+    const v = sl[key]
+    if (typeof v === 'number' && Number.isFinite(v) && (dist.value === 'normal' || v > 0)) out.push({ key, value: v })
+  }
+  return out
+})
 const xDomain = computed<[number, number]>(() => {
   const xs = fits.value.flatMap((f) => f.fit.points.map((p) => valueToX(p.value, dist.value)))
   // 配適線在縱軸兩端的位置也要放得下
   for (const f of fits.value) if (f.fit.ad === f.fit.ad) xs.push(fitX(f.fit, yDomain.value[0]), fitX(f.fit, yDomain.value[1]))
+  for (const v of specValues.value) xs.push(valueToX(v.value, dist.value))
   const finite = xs.filter(Number.isFinite)
   let [lo, hi] = d3.extent(finite) as [number, number]
   if (lo === hi) {
@@ -295,14 +360,218 @@ const tip = computed(() => {
   return { lines, style: tooltipPlacement(x.value(valueToX(pt.value, dist.value)), y.value(probToY(pt.p, dist.value)), effectiveWidth.value, effectiveHeight.value, 180, 18 * lines.length + 8) }
 })
 
+// ---- 選取、百分位線、規格 ----
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const liveText = ref('')
+const multi = computed(() => fits.value.length > 1)
+const detailOf = (si: number, pt: ProbabilityPoint) => ({ series: fits.value[si].name, value: pt.value, index: pt.index, rank: pt.rank, p: pt.p })
+/** 每組依大小排好的點（鍵盤逐點用） */
+const sortedPoints = computed(() => fits.value.map((f) => [...f.fit.points].sort((a, b) => a.rank - b.rank)))
+function pointText(si: number, pt: ProbabilityPoint): string {
+  const f = fits.value[si]
+  return `${multi.value ? `${f.name} ` : ''}${withUnit(fmt(pt.value))}${i18n.value.probability.listSeparator}${i18n.value.probability.rank(pt.rank, f.fit.n, pct(pt.p))}`
+}
+watch(hover, (h, old) => {
+  if (h && old && h.si === old.si && h.index === old.index) return
+  const f = h ? fits.value[h.si] : null
+  const pt = f?.fit.points.find((q) => q.index === h!.index)
+  emit('point-hover', h && pt ? detailOf(h.si, pt) : null)
+  if (h && pt) liveText.value = pointText(h.si, pt)
+})
+function clearHover(): void {
+  hover.value = null
+}
+
+const selState = ref(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    selState.value = v
+  }
+)
+const selectedInfo = computed(() => {
+  const s = selState.value
+  if (!s) return null
+  const si = fits.value.findIndex((f) => f.name === s.series)
+  const pt = si < 0 ? undefined : fits.value[si].fit.points.find((q) => q.index === s.index)
+  if (!pt) return null
+  const f = fits.value[si]
+  return { si, pt, text: i18n.value.probability.selected(multi.value ? f.name : '', withUnit(fmt(pt.value)), i18n.value.probability.rank(pt.rank, f.fit.n, pct(pt.p))) }
+})
+const isSelected = (si: number, index: number) => selectedInfo.value?.si === si && selectedInfo.value.pt.index === index
+function setSelected(v: { series: string; index: number } | null): void {
+  selState.value = v
+  emit('update:selected', v)
+  liveText.value = v === null ? i18n.value.probability.cleared : (selectedInfo.value?.text ?? '')
+}
+function activate(si: number, pt: ProbabilityPoint): void {
+  emit('point-click', detailOf(si, pt))
+  setSelected(isSelected(si, pt.index) ? null : { series: fits.value[si].name, index: pt.index })
+}
+
+const probeState = ref(props.probe)
+watch(
+  () => props.probe,
+  (v) => {
+    probeState.value = v
+  }
+)
+const probeP = computed(() => {
+  const p = probeState.value
+  return typeof p === 'number' && p > 0 && p < 1 ? p : null
+})
+const fitted = computed(() => fits.value.filter((f) => f.fit.ad === f.fit.ad))
+const probeView = computed(() => {
+  const p = probeP.value
+  if (p === null) return null
+  const yy = probToY(p, dist.value)
+  const [d0, d1] = yDomain.value
+  if (yy < d0 || yy > d1) return null
+  const [x0, x1] = x.value.range()
+  const dots = fitted.value
+    .map((f) => ({ name: f.name, color: f.color, x: x.value(fitX(f.fit, yy)) }))
+    .filter((d) => d.x >= x0 && d.x <= x1)
+  return { p, y: y.value(yy), dots }
+})
+const probeText = computed(() => {
+  const p = probeP.value
+  if (p === null || !fitted.value.length) return ''
+  const values = fitted.value.map((f) => `${multi.value ? `${f.name} ` : ''}${withUnit(fmt(fitQuantile(f.fit, p)))}`)
+  return i18n.value.probability.probe(pct(p), values.join(i18n.value.probability.listSeparator))
+})
+function setProbe(p: number | null): void {
+  probeState.value = p
+  emit('update:probe', p)
+  liveText.value = p === null ? i18n.value.probability.cleared : probeText.value
+}
+function onPlotClick(event: MouseEvent): void {
+  const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
+  const rect = svg?.getBoundingClientRect()
+  const py = event.clientY - (rect?.top ?? 0)
+  const p = yToProb(y.value.invert(py), dist.value)
+  setProbe(Math.min(0.999, Math.max(0.001, Math.round(p * 1000) / 1000)))
+}
+
+const specLines = computed(() => {
+  const [x0, x1] = x.value.range()
+  return specValues.value
+    .map((v) => ({ key: v.key, x: x.value(valueToX(v.value, dist.value)), label: `${v.key.toUpperCase()} ${fmt(v.value)}` }))
+    .filter((l) => l.x >= x0 - 0.5 && l.x <= x1 + 0.5)
+})
+/** 超出比例：小於 0.01% 時寫成 < 0.01% */
+const sharePct = (v: number) => (v < 0.0001 ? '< 0.01%' : `${Number((v * 100).toPrecision(2))}%`)
+const specTexts = computed(() => {
+  if (!specValues.value.length) return []
+  return fitted.value.map((f) => {
+    const parts = specValues.value.map((sv) =>
+      i18n.value.probability.beyondPart(sv.key.toUpperCase(), sharePct(sv.key === 'lsl' ? fitCdf(f.fit, sv.value) : 1 - fitCdf(f.fit, sv.value)), sv.key === 'lsl')
+    )
+    return i18n.value.probability.beyond(multi.value ? f.name : '', parts.join(i18n.value.probability.listSeparator))
+  })
+})
+
+/** 鍵盤：← → 逐點、↑ ↓ 換組、Shift + ↑ ↓ 移動百分位線、Enter 選取、Esc 依序關提示、清選取、清百分位線 */
+const PROBE_LADDER = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
+function onKeydown(event: KeyboardEvent): void {
+  if (!fits.value.length) return
+  const k = event.key
+  if (event.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
+    event.preventDefault()
+    const cur = probeP.value
+    const next =
+      cur === null
+        ? 0.5
+        : k === 'ArrowUp'
+          ? (PROBE_LADDER.find((v) => v > cur + 1e-9) ?? PROBE_LADDER[PROBE_LADDER.length - 1])
+          : ([...PROBE_LADDER].reverse().find((v) => v < cur - 1e-9) ?? PROBE_LADDER[0])
+    setProbe(next)
+    return
+  }
+  const h = hover.value
+  const si = h ? h.si : (selectedInfo.value?.si ?? 0)
+  const list = sortedPoints.value[si] ?? []
+  const pos = h ? list.findIndex((q) => q.index === h.index) : selectedInfo.value ? list.findIndex((q) => q.index === selectedInfo.value!.pt.index) : -1
+  if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End') {
+    event.preventDefault()
+    if (!list.length) return
+    let i: number
+    if (k === 'Home') i = 0
+    else if (k === 'End') i = list.length - 1
+    else if (pos < 0) i = k === 'ArrowRight' ? 0 : list.length - 1
+    else i = Math.max(0, Math.min(list.length - 1, pos + (k === 'ArrowRight' ? 1 : -1)))
+    hover.value = { si, index: list[i].index }
+    return
+  }
+  if (k === 'ArrowUp' || k === 'ArrowDown') {
+    event.preventDefault()
+    const n = fits.value.length
+    if (n < 2) return
+    const ni = (si + (k === 'ArrowDown' ? 1 : -1) + n) % n
+    const other = sortedPoints.value[ni]
+    if (!other.length) return
+    // 換組時停在相同的累積位置
+    const ratio = pos < 0 || list.length < 2 ? 0 : pos / (list.length - 1)
+    hover.value = { si: ni, index: other[Math.round(ratio * (other.length - 1))].index }
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && h) {
+    const pt = fits.value[h.si]?.fit.points.find((q) => q.index === h.index)
+    if (!pt) return
+    event.preventDefault()
+    activate(h.si, pt)
+    return
+  }
+  if (k === 'Escape') {
+    if (hover.value) clearHover()
+    else if (selectedInfo.value) setSelected(null)
+    else if (probeP.value !== null) setProbe(null)
+  }
+}
+
 const ariaLabel = computed(() => {
   const d = i18n.value.probability.dists[dist.value]
   const parts = fits.value.map((f) => i18n.value.probability.seriesLabel(f.name, f.fit.n, pText(f.fit), verdictOk(f.fit) ? i18n.value.probability.fits : i18n.value.probability.notFits))
-  return i18n.value.probability.ariaLabel(props.title || i18n.value.probability.title, d, parts)
+  return i18n.value.probability.ariaLabel(props.title || i18n.value.probability.title, d, parts) + i18n.value.probability.keyHint
 })
 
 defineExpose({
   /** 各組的配適結果 */
   fits: computed(() => fits.value.map((f) => ({ name: f.name, ...f.fit }))),
+  /** 各組配適分配在累積機率 p 的值（例如 p = 0.1 為 B10 壽命） */
+  quantile: (p: number) => fitted.value.map((f) => ({ name: f.name, value: fitQuantile(f.fit, p) })),
+  /** 各組依配適分配估計低於 LSL、高於 USL 的比例 */
+  beyond: () =>
+    fitted.value.map((f) => {
+      const sl = props.specLimits
+      const lsl = typeof sl?.lsl === 'number' ? fitCdf(f.fit, sl.lsl) : null
+      const usl = typeof sl?.usl === 'number' ? 1 - fitCdf(f.fit, sl.usl) : null
+      return { name: f.name, belowLsl: lsl, aboveUsl: usl }
+    }),
 })
 </script>
+
+<style scoped>
+.pp-svg {
+  outline: none;
+}
+
+.pp-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pp-link {
+  border-radius: 4px;
+  padding: 0 4px;
+  color: rgb(var(--t-accent));
+}
+
+.pp-link:hover {
+  text-decoration: underline;
+}
+
+.pp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+}
+</style>

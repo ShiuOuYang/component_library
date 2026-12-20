@@ -358,6 +358,22 @@ const routes = [
         },
       },
       {
+        path: "components/bland-altman-chart",
+        name: "BlandAltmanChartDoc",
+        component: () => import("../views/docs/BlandAltmanChartDoc.vue"),
+        meta: {
+          title: "一致性分析圖",
+        },
+      },
+      {
+        path: "components/radial-heatmap-chart",
+        name: "RadialHeatmapChartDoc",
+        component: () => import("../views/docs/RadialHeatmapChartDoc.vue"),
+        meta: {
+          title: "環狀熱度圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),
