@@ -771,7 +771,7 @@ const navSections = [
       },
       {
         to: '/docs/components/horizontal-bar-chart', icon: '📶', label: '水平長條圖',
-        anchors: [{ label: '排行榜', id: 'basic' }, { label: '強調與目標', id: 'emphasis' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '排行榜', id: 'basic' }, { label: '強調與目標', id: 'emphasis' }, { label: '選取與展開', id: 'interact' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/pie-chart', icon: '🥧', label: '圓餅圖',
@@ -831,6 +831,14 @@ const navSections = [
       {
         to: '/docs/components/icicle-chart', icon: '🧊', label: '冰柱圖',
         anchors: [{ label: '停機分解', id: 'downtime' }, { label: '營收結構', id: 'revenue' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/radial-bar-chart', icon: '◎', label: '環形長條圖',
+        anchors: [{ label: '各線達成率', id: 'attain' }, { label: '訓練完成率', id: 'training' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/punch-card-chart', icon: '⁘', label: '打卡圖',
+        anchors: [{ label: '停機時段', id: 'downtime' }, { label: '機台 × 不良', id: 'defects' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',

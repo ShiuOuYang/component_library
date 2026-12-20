@@ -81,6 +81,40 @@
         </DocLazy>
       </section>
 
+      <section id="interact" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">選取、展開「其他」與鍵盤</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable="multiple"</code> 點列選取（<code>v-model:selected-keys</code>），選取的列加框、其他轉灰，
+            例如勾出這週要處理的不良原因。<code>expand-others</code> 時點「其他」展開成完整排名（原本在「其他」裡的列顏色較淡），
+            上方的「只看前 N 名」收合。Tab 進圖後 ↑ ↓ 逐列、Enter 等同點擊、Esc 關閉提示或收合。
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="min-w-0 bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+              <HorizontalBarChart
+                v-model:selected-keys="picked"
+                :data="defects"
+                label-field="reason"
+                value-field="count"
+                key-field="reason"
+                title="本週不良原因"
+                :top-n="5"
+                :show-others="true"
+                selectable="multiple"
+                :expand-others="true"
+                :auto-height="true"
+                :auto-resize="true"
+                @others-toggle="(e) => (othersLog = e.expanded ? `已展開 ${e.members.length} 項` : '已收合')"
+              />
+              <p class="mt-2 text-xs text-content-tertiary">
+                要處理：{{ picked.length ? picked.join('、') : '（點列選取）' }}<template v-if="othersLog">；{{ othersLog }}</template>
+              </p>
+            </div>
+            <ChptCodeBlock :code="interactCode" />
+          </div>
+        </DocLazy>
+      </section>
+
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
@@ -129,6 +163,17 @@ const variance = [
   { line: 'E 線', diff: 0.2 },
 ]
 
+const picked = ref([])
+const othersLog = ref('')
+const interactCode = `<HorizontalBarChart
+  v-model:selected-keys="picked"   // 點列選取，可複選
+  :data="defects" label-field="reason" value-field="count" key-field="reason"
+  :top-n="5" :show-others="true"
+  selectable="multiple"            // 'none' | 'single' | 'multiple'
+  :expand-others="true"            // 點「其他」展開成完整排名
+  @others-toggle="({ expanded, members }) => …"
+/>`
+
 const basicCode = `<HorizontalBarChart
   :data="defects"            // [{ reason: '錫橋', count: 132 }, …]
   label-field="reason"
@@ -154,9 +199,12 @@ const propsRows = [
   { name: 'barThickness / rowHeight', type: 'number', def: '20 / 32', desc: '長條粗細（最多 24px）、autoHeight 時每列高度' },
   { name: 'color', type: 'string | null', def: 'null', desc: '長條顏色；未指定時用類別色第 1 號；「其他」固定灰色' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調這一列，其餘轉灰' },
+  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點列（或鍵盤 Enter）選取：單選或複選；選取的列加框、其他轉灰（有 highlightKey 時以它為準）' },
+  { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的項目鍵，可 v-model:selected-keys' },
+  { name: 'expandOthers', type: 'boolean', def: 'false', desc: '點「其他」展開成完整排名，上方出現「只看前 N 名」收合按鈕；建議搭配 autoHeight' },
   { name: 'referenceLines', type: 'HorizontalBarReferenceLine[]', def: '[]', desc: '參考線 { value, label?, color? }，例如目標值' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
-  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到列時顯示提示框（數值、名次、佔比）' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到列時顯示提示框（數值、名次、佔比）；關閉且沒有 selectable / expandOthers 時列不能聚焦' },
   { name: 'customRenderers', type: '{ barColor?, valueLabel?, tooltip? }', def: '{}', desc: 'barColor(datum, item) 自訂顏色；valueLabel(datum, item) 自訂末端文字；tooltip(datum, item) 回傳每行文字' },
   { name: 'width / height / autoResize / autoHeight', type: 'number / boolean', def: '560 / 320 / false / false', desc: 'autoResize 時跟著容器寬度；autoHeight 時高度依列數撐開' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 8, 16, 8, 8 } / 150', desc: '四周留白、autoResize 的重畫延遲（ms）' },
@@ -165,6 +213,8 @@ const propsRows = [
 const eventRows = [
   { name: 'bar-hover / bar-click', type: 'HorizontalBarEvent', desc: '{ datum, key, label, value, rank, share, isOthers, members }；「其他」的 datum 為 null、members 是併進去的資料' },
   { name: 'tooltip-show / tooltip-hide', type: 'HorizontalBarTooltip / —', desc: '提示框顯示與隱藏' },
+  { name: 'update:selectedKeys', type: 'string[]', desc: 'v-model:selected-keys' },
+  { name: 'others-toggle', type: '{ expanded, members }', desc: '展開或收合「其他」；members 是原本併進「其他」的資料（收合時為空陣列）' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]
 
