@@ -5,6 +5,7 @@ import BumpChart from '@/components/library/charts/BumpChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { BumpRow } from '@/components/library/charts/utils/bump'
+import { bumpRows, compareBumpPeriods } from '@/components/library/charts/utils/bump'
 
 const periods = ['1 月', '2 月', '3 月']
 const series = [
@@ -152,5 +153,96 @@ describe('BumpChart', () => {
     const en = mountIt({ unit: '' }, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(en.w.find('svg').attributes('aria-label')).toBe('Bump chart: 4 items, 3 periods')
     expect(en.s('一線').attributes('aria-label')).toBe('一線, #3 in 1 月 → #1 in 3 月, up 2, best #1')
+  })
+  describe('比較兩期', () => {
+    function mountCompare(props: Record<string, unknown> = {}) {
+      const compare = ref<[number, number] | null>((props.compare as [number, number] | null) ?? null)
+      const ranges: Array<[number, number] | null> = []
+      const r = mountIt({
+        comparable: true,
+        ...props,
+        get compare() {
+          return compare.value
+        },
+        'onUpdate:compare': (v: [number, number] | null) => (ranges.push(v), (compare.value = v)),
+      })
+      return { ...r, compare, ranges }
+    }
+
+    it('comparable=false（預設）不顯示選單；選起始期時補上最後一期，同一期時推到相鄰的期', async () => {
+      expect(mountIt().w.find('[data-compare-bar]').exists()).toBe(false)
+      const { w, ranges } = mountCompare()
+      expect(w.find('[data-movers]').exists()).toBe(false)
+      await w.find('[data-compare-from]').setValue('1')
+      expect(ranges.at(-1)).toEqual([1, 2])
+      await w.find('[data-compare-to]').setValue('1')
+      expect(ranges.at(-1)).toEqual([0, 1])
+      await w.find('[data-compare-to]').setValue('')
+      expect(ranges.at(-1)).toBeNull()
+    })
+
+    it('比較 1 月 → 3 月：期間底色、右側變化改成兩期之間、進步與退步最多', async () => {
+      const { w, lb, ranges } = mountCompare({ compare: [2, 0] })
+      // 兩端自動排序
+      expect((w.find('[data-compare-from]').element as HTMLSelectElement).value).toBe('0')
+      expect((w.find('[data-compare-to]').element as HTMLSelectElement).value).toBe('2')
+      expect(w.find('[data-compare-band]').exists()).toBe(true)
+      expect(w.find('[data-compare-summary]').text()).toBe('1 月 → 3 月：1 個進步、1 個退步')
+      expect(w.find('[data-mover-group="up"]').findAll('[data-mover]').map((b) => b.attributes('data-mover'))).toEqual(['一線'])
+      expect(w.find('[data-mover-group="down"]').findAll('[data-mover]').map((b) => b.attributes('data-mover'))).toEqual(['二線'])
+      expect(w.find('[data-mover="一線"]').text()).toBe('一線▲2（3 → 1）')
+      expect(w.find('[data-mover="二線"]').attributes('aria-label')).toBe('二線，第 1 名到第 3 名，退步 2 名，點一下高亮')
+      expect(lb('一線').find('[data-change]').text()).toBe('▲2')
+      expect(lb('四線').find('[data-change]').exists()).toBe(false)
+      // 改比較 1 月 → 2 月：只有一線進步
+      await w.find('[data-compare-to]').setValue('1')
+      expect(ranges.at(-1)).toEqual([0, 1])
+      expect(w.find('[data-compare-summary]').text()).toBe('1 月 → 2 月：1 個進步、0 個退步')
+      expect(w.find('[data-mover-group="down"]').exists()).toBe(false)
+      expect(lb('一線').find('[data-change]').text()).toBe('▲1')
+      expect(lb('二線').find('[data-change]').text()).toBe('=')
+    })
+
+    it('點進步／退步的項目高亮該序列；Esc 先取消高亮再清除比較；清除比較', async () => {
+      const { w, s, selected, ranges } = mountCompare({ compare: [0, 2] })
+      await w.find('[data-mover="二線"]').trigger('click')
+      expect(selected.value).toBe('二線')
+      expect(w.find('[data-mover="二線"]').attributes('aria-pressed')).toBe('true')
+      await s('一線').trigger('keydown', { key: 'Escape' })
+      expect(selected.value).toBeNull()
+      expect(ranges).toEqual([])
+      await s('一線').trigger('keydown', { key: 'Escape' })
+      expect(ranges.at(-1)).toBeNull()
+      expect(w.find('[data-movers]').exists()).toBe(false)
+      expect(w.find('[data-series-labels="一線"] [data-change]').text()).toBe('▲2')
+      await w.find('[data-compare-from]').setValue('1')
+      await w.find('[data-clear-compare]').trigger('click')
+      expect(ranges.at(-1)).toBeNull()
+    })
+
+    it('名次都沒變時的訊息；不合法的 compare 視為不比較；expose；英文語系', async () => {
+      const flat = [{ name: 'A', values: [1, 1] }, { name: 'B', values: [2, 2] }]
+      const { w } = mountCompare({ series: flat, periods: ['W1', 'W2'], compare: [0, 1] })
+      expect(w.find('[data-no-movers]').text()).toBe('這段期間名次沒有變化')
+      expect(mountCompare({ compare: [1, 1] }).w.find('[data-movers]').exists()).toBe(false)
+      expect(mountCompare({ compare: [0, 9] }).w.find('[data-movers]').exists()).toBe(false)
+      const { w: w2 } = mountCompare()
+      const vm = w2.findComponent(BumpChart).vm as unknown as { setCompare: (c: [number, number] | null) => void; movers: () => { name: string; change: number }[] }
+      vm.setCompare([1, 2])
+      await nextTick()
+      expect(vm.movers().map((m) => [m.name, m.change])).toEqual([['一線', 1], ['三線', 0], ['四線', 0], ['二線', -2]])
+      const { w: w3 } = mountIt({ comparable: true, compare: [0, 2] }, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
+      expect(w3.find('[data-compare-summary]').text()).toBe('1 月 → 3 月: 1 up, 1 down')
+      expect(w3.find('[data-mover-group="up"]').text()).toContain('Biggest gains')
+    })
+
+    it('compareBumpPeriods', () => {
+      const rows = bumpRows(series, { periods: 3, order: 'desc', valueType: 'value' })
+      expect(compareBumpPeriods(rows, 0, 2).map((m) => [m.name, m.from, m.to, m.change])).toEqual([
+        ['一線', 3, 1, 2],
+        ['三線', 2, 2, 0],
+        ['二線', 1, 3, -2],
+      ])
+    })
   })
 })

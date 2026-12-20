@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **UpSetChart**：新增集合篩選（`filterable`、`v-model:setFilter`）。點上方的集合標籤或左側的集合列，依序切換「必須包含 → 排除 → 不限」，只留符合的組合，並列出符合的項目數與比例；選取的組合被篩掉時一併取消選取。Esc 先取消選取再清除篩選。新增 `setSetFilter()`、`filteredItems()` 方法與 `matchesSetFilter()`、`filterCombosBySets()`、`upsetFilterItems()`、`cycleSetFilter()`、`UpsetSetFilter`。
+- **BumpChart**：新增「比較兩期」（`comparable`、`v-model:compare`）。挑兩期後畫出比較區間、兩端期別加粗，線尾的名次變化改成這兩期之差，下方列出進步與退步最多的序列（點一筆高亮該線）。Esc 先取消高亮再清除比較。新增 `setCompare()`、`movers()` 方法與 `compareBumpPeriods()`、`BumpMover`。
+- **NetworkGraph**：新增搜尋（`v-model:highlight`、`searchable`）。依名稱或 id 找節點，符合的節點加框並顯示名稱、其他淡化，下方列出結果（依連線數排序，隱藏的群組不列入）；點一筆（或在搜尋框按 Enter 跳到第一筆）選取它並把畫面移到中央。Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()`、`focusNode()` 方法與 `searchNetwork()`。
 - **WaferMap**：新增 `regionSelect` 與 `v-model:region`。在圖上拖曳框出一塊區域（或聚焦後按住 Shift 用方向鍵），下方顯示區域內的顆數、良率與全片差幾個百分點；數值模式改顯示平均、最小、最大。拖曳中顯示預覽框，拖出範圍時夾在邊上；Esc 先清除區域再收掉游標。新增 `setRegion()`、`clearRegion()`、`regionSummary()` 方法與 `summarizeWaferRegion()`。
 - **EnterpriseHeatmap**：新增 `selectable` 與 `v-model:selected`。點格子（或 Enter）選取／取消，可複選，左上角顯示選取格子的合計、平均、最小、最大（縮放後看不到的格子仍算在內）。格子改為可用鍵盤操作：Tab 進入、方向鍵移動、Home／End 到列頭列尾、Enter 點擊，Esc 先清除選取再重設縮放。修正開著 Brush（預設）時滑鼠點格子不會發出 `cell-click`：點一下沒拖現在等於點那一格。新增 `selectCells()`、`clearSelection()`、`selection()`、`selectionStats()`、`resetZoom()` 方法與 `summarizeHeatmapCells()`。
 - **TreemapChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的方塊加框、其他淡化（符合節點的祖先與子孫維持不透明），下方列出每個符合節點的路徑、數量與占比，點一筆跳到它所在的那一層並聚焦；Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()` 方法。搜尋邏輯抽成共用的 `searchTreemap()`（`searchSunburst` 改為它的別名）。

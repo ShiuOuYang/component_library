@@ -5,8 +5,35 @@
       <span>{{ props.mode === 'exclusive' ? i18n.upset.modeExclusive : i18n.upset.modeInclusive }}</span>
       <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
     </div>
+    <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs" role="group" :aria-label="i18n.upset.filter" data-set-filter-bar>
+      <span class="text-content-secondary">{{ i18n.upset.filter }}</span>
+      <button
+        v-for="s in setList"
+        :key="`f${s.name}`"
+        type="button"
+        class="rounded-full border px-2 py-0.5 transition-colors"
+        :class="
+          filterState(s.name) === 'include'
+            ? 'border-accent bg-accent-subtle text-accent-on-subtle font-medium'
+            : filterState(s.name) === 'exclude'
+              ? 'border-stroke-light text-content-tertiary line-through'
+              : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'
+        "
+        :aria-label="i18n.upset.filterChipAria(s.name, filterStateLabel(s.name))"
+        :data-set-chip="s.name"
+        :data-state="filterState(s.name) ?? 'any'"
+        @click="cycleFilter(s.name)"
+      >
+        <span aria-hidden="true">{{ filterState(s.name) === 'include' ? '+ ' : filterState(s.name) === 'exclude' ? '\u2212 ' : '' }}</span>{{ s.name }}
+      </button>
+      <template v-if="filterActive">
+        <span class="text-content-secondary" data-filter-summary>{{ filterSummaryText }}</span>
+        <button type="button" class="up-link" data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
+      </template>
+      <span v-else class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
+    </div>
     <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${chartHeight + 2}px` }">
-      <p v-if="!cols.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
+      <p v-if="!cols.length && !filterActive" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
       <svg v-else :width="svgWidth" :height="chartHeight" class="block" role="group" :aria-label="ariaLabel" @mouseleave="onLeave">
         <!-- 交集長條 -->
         <g aria-hidden="true">
@@ -16,7 +43,7 @@
         </g>
 
         <!-- 集合列的底色與名稱、集合大小 -->
-        <g v-for="(s, r) in setList" :key="`s${s.name}`" class="cursor-pointer" :data-set="s.name" @mouseenter="onSetEnter(r)" @click="emit('set-click', s)">
+        <g v-for="(s, r) in setList" :key="`s${s.name}`" class="cursor-pointer" :data-set="s.name" :data-filter="filterState(s.name) ?? undefined" @mouseenter="onSetEnter(r)" @click="onSetClick(s)">
           <rect :x="0" :y="rowY(r) - ROW / 2" :width="matrixX + cols.length * cellW" :height="ROW" :style="{ fill: r % 2 === 0 ? chartTheme.surfaceMuted : 'transparent', opacity: hoverSet === r ? 1 : 0.7 }" />
           <rect
             :x="SETBAR - setBarLen(s.size)"
@@ -28,7 +55,19 @@
             data-setbar
           />
           <text :x="SETBAR - setBarLen(s.size) - 4" :y="rowY(r)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(s.size) }}</text>
-          <text :x="SETBAR + 8" :y="rowY(r)" dy="0.35em" font-size="12" :style="{ fill: chartTheme.text, fontWeight: hoverSet === r ? 600 : 400 }">{{ shortLabel(s.name) }}</text>
+          <text
+            :x="SETBAR + 8"
+            :y="rowY(r)"
+            dy="0.35em"
+            font-size="12"
+            :text-decoration="filterState(s.name) === 'exclude' ? 'line-through' : undefined"
+            :style="{
+              fill: filterState(s.name) === 'include' ? chartTheme.accent : filterState(s.name) === 'exclude' ? chartTheme.textMuted : chartTheme.text,
+              fontWeight: hoverSet === r || filterState(s.name) === 'include' ? 600 : 400,
+            }"
+          >
+            {{ shortLabel(s.name) }}
+          </text>
         </g>
 
         <!-- 每個組合：長條 + 矩陣的點 -->
@@ -105,7 +144,21 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildUpset, filterCombos, sortCombos, upsetCombos, type UpsetCombo, type UpsetItemInput, type UpsetSet, type UpsetSetInput, type UpsetSort } from './utils/upset'
+import {
+  buildUpset,
+  cycleSetFilter,
+  filterCombos,
+  filterCombosBySets,
+  sortCombos,
+  upsetCombos,
+  upsetFilterItems,
+  type UpsetCombo,
+  type UpsetItemInput,
+  type UpsetSet,
+  type UpsetSetFilter,
+  type UpsetSetInput,
+  type UpsetSort,
+} from './utils/upset'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -119,6 +172,7 @@ import { clipText } from '../shared/textClip'
  * - sort 依數量 / 組合大小 / 集合順序；minCount、degree 範圍、limit 篩選
  * - 滑過組合看數量與比例、滑過集合高亮包含它的組合；點一欄選取（v-model:selected），送出該組合的項目
  * - 鍵盤：Tab 進入後 ←→ 移動、Enter 選取、Esc 取消；附隱藏的資料表
+ * - filterable：集合篩選（v-model:setFilter），每個集合切換必須包含 / 排除 / 不限，只留符合的組合並算出符合的項目數
  */
 
 interface UpSetChartProps {
@@ -140,6 +194,10 @@ interface UpSetChartProps {
   includeEmpty?: boolean
   /** 選取的組合鍵（v-model:selected） */
   selected?: string | null
+  /** 顯示集合篩選列（點集合切換必須包含 / 排除 / 不限） */
+  filterable?: boolean
+  /** 集合篩選（v-model:setFilter）：{ 集合名稱: 'include' | 'exclude' } */
+  setFilter?: UpsetSetFilter
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -166,6 +224,8 @@ const props = withDefaults(defineProps<UpSetChartProps>(), {
   limit: 30,
   includeEmpty: false,
   selected: null,
+  filterable: false,
+  setFilter: () => ({}),
   width: 720,
   autoResize: false,
   debounceDelay: 100,
@@ -179,6 +239,7 @@ const props = withDefaults(defineProps<UpSetChartProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:selected', key: string | null): void
+  (e: 'update:setFilter', filter: UpsetSetFilter): void
   (e: 'combo-click', combo: UpsetCombo): void
   (e: 'set-click', set: UpsetSet): void
   (e: 'chart-resize', size: { width: number; height: number }): void
@@ -190,8 +251,21 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 // ---- 資料 ----
 const data = computed(() => buildUpset({ items: props.items, sets: props.sets }, props.setOrder))
 const setList = computed(() => data.value.sets)
+// ✅ 集合篩選：只保留資料裡有的集合
+const filterLocal = ref<UpsetSetFilter>({ ...props.setFilter })
+watch(
+  () => props.setFilter,
+  (v) => (filterLocal.value = { ...(v ?? {}) })
+)
+const activeFilter = computed<UpsetSetFilter>(() => {
+  const names = new Set(setList.value.map((s) => s.name))
+  const out: UpsetSetFilter = {}
+  for (const [k, v] of Object.entries(filterLocal.value)) if (names.has(k) && (v === 'include' || v === 'exclude')) out[k] = v
+  return out
+})
+const filterActive = computed(() => Object.keys(activeFilter.value).length > 0)
 const filtered = computed(() =>
-  filterCombos(sortCombos(upsetCombos(data.value, props.mode), props.sort, setList.value), {
+  filterCombos(sortCombos(filterCombosBySets(upsetCombos(data.value, props.mode), activeFilter.value), props.sort, setList.value), {
     minCount: props.minCount,
     minDegree: props.minDegree,
     maxDegree: props.maxDegree,
@@ -245,6 +319,16 @@ const comboAria = (c: UpsetCombo) =>
 function shortLabel(s: string): string {
   return clipText(s, labelW.value - 4, { min: 3 })
 }
+const filterState = (name: string) => activeFilter.value[name] ?? null
+const filterStateLabel = (name: string) => {
+  const st = filterState(name)
+  const s = i18n.value.upset
+  return st === 'include' ? s.filterInclude : st === 'exclude' ? s.filterExclude : s.filterAny
+}
+const filterItems = computed(() => (filterActive.value ? upsetFilterItems(data.value, activeFilter.value) : []))
+const filterSummaryText = computed(() =>
+  i18n.value.upset.filterSummary(cols.value.length, fmtCount(filterItems.value.length), pct(filterItems.value.length) || '0%')
+)
 const ariaLabel = computed(() => i18n.value.upset.ariaLabel(props.title || i18n.value.upset.title, setList.value.length, cols.value.length))
 
 // ---- 互動 ----
@@ -280,6 +364,25 @@ function toggle(c: UpsetCombo): void {
   selectedKey.value = selectedKey.value === c.key ? null : c.key
   emit('update:selected', selectedKey.value)
   emit('combo-click', c)
+}
+/** 設定集合篩選；選取的組合不在畫面上時一併取消選取 */
+function setSetFilter(f: UpsetSetFilter | null): void {
+  filterLocal.value = { ...(f ?? {}) }
+  emit('update:setFilter', { ...filterLocal.value })
+  void nextTick(() => {
+    if (selectedKey.value !== null && !cols.value.some((c) => c.key === selectedKey.value)) {
+      selectedKey.value = null
+      emit('update:selected', null)
+    }
+    announcement.value = filterActive.value ? filterSummaryText.value : i18n.value.upset.clearFilter
+  })
+}
+function cycleFilter(name: string): void {
+  setSetFilter(cycleSetFilter(activeFilter.value, name))
+}
+function onSetClick(s: UpsetSet): void {
+  emit('set-click', s)
+  if (props.filterable) cycleFilter(s.name)
 }
 const tip = computed(() => {
   const s = i18n.value.upset
@@ -328,10 +431,11 @@ function onKey(e: KeyboardEvent, i: number): void {
     toggle(cols.value[i])
     return
   } else if (e.key === 'Escape') {
+    // 🔧 分層：先取消選取，再清除集合篩選
     if (selectedKey.value !== null) {
       selectedKey.value = null
       emit('update:selected', null)
-    }
+    } else if (filterActive.value) setSetFilter({})
     return
   } else return
   e.preventDefault()
@@ -346,5 +450,24 @@ defineExpose({
   sets: () => setList.value,
   /** 選取組合的項目 */
   selectedItems: () => cols.value.find((c) => c.key === selectedKey.value)?.items ?? [],
+  /** 設定或清除集合篩選 */
+  setSetFilter,
+  /** 符合集合篩選的項目（沒有篩選時為空陣列） */
+  filteredItems: () => filterItems.value,
 })
 </script>
+
+<style scoped>
+.up-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.up-link:hover {
+  text-decoration: underline;
+}
+.up-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

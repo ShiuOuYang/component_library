@@ -15,12 +15,14 @@
           箭頭表示「依賴」（<code>directed</code>）：空壓機停了會影響哪些設備？滑過或點一個節點，高亮它與相鄰的節點；
           點選一個節點後 <strong>Shift + 點</strong>另一個，顯示兩者之間的最短路徑。拖曳節點會釘住（鄰居跟著調整，雙擊放開）；
           拖曳空白處平移、Ctrl + 滾輪縮放；點上方圖例隱藏某個群組。鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Escape 取消。
+          右上的搜尋框找節點名稱（<code>v-model:highlight</code>）：符合的節點加框、其他淡化，下方列出結果；點一筆（或在搜尋框按 Enter 跳到第一筆）選取它並移到畫面中央。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 460px">
             <NetworkGraph
               ref="depRef"
               v-model:selected="depSelected"
+              v-model:highlight="depQuery"
               :nodes="depNodes"
               :links="depLinks"
               title="SMT 二廠設備相依"
@@ -33,6 +35,7 @@
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
             <span aria-live="polite">{{ depLog || '（點選節點）' }}</span>
             <span>選取：<code>{{ depSelected ?? 'null' }}</code></span>
+            <span>highlight：<code>{{ JSON.stringify(depQuery) }}</code></span>
             <ChptButton size="xs" color="secondary" is-outline @click="depRef?.showPath('air', 'mes')">空壓機 → MES 的路徑</ChptButton>
           </div>
         </div>
@@ -85,6 +88,7 @@ import ApiTable from './components/_ApiTable.vue'
 // ---- 設備相依 ----
 const depRef = ref(null)
 const depSelected = ref(null)
+const depQuery = ref('')
 const depLog = ref('')
 const depNodes = [
   { id: 'power', label: '主電力 / UPS', group: '公用設施', value: 9 },
@@ -118,12 +122,13 @@ const depLinks = [
 ].map(([source, target, value]) => ({ source, target, value: value ?? 1 }))
 const depCode = `<NetworkGraph
   v-model:selected="selected"
+  v-model:highlight="query"
   :nodes="[{ id: 'air', label: '空壓機', group: '公用設施', value: 7 }, …]"
   :links="[{ source: 'pp1', target: 'air' }, { source: 'pp1', target: 'tower', value: 3 }, …]"
   title="SMT 二廠設備相依" directed auto-resize
   @path="(ids) => …" @node-click="(n) => …"
 />
-// ref：fit()、zoomBy(1.3)、showPath('air', 'mes')、relayout()`
+// ref：fit()、zoomBy(1.3)、showPath('air', 'mes')、relayout()、search('貼片')、focusNode('air')`
 
 // ---- 警報關聯（決定性的假資料） ----
 const alarmCount = ref(120)
@@ -173,6 +178,8 @@ const props = [
   { name: 'iterations', type: 'number', def: '300', desc: '版面計算次數' },
   { name: 'canvasThreshold', type: 'number', def: '400', desc: '節點數超過時改用 Canvas' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的節點（v-model:selected）' },
+  { name: 'highlight', type: 'string', def: "''", desc: '搜尋關鍵字（v-model:highlight）；名稱或 id 包含它的節點加框、其他淡化，下方列出結果（隱藏的群組不列入）' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
   { name: 'wheelZoomModifier', type: "'none' | 'ctrl' | 'alt'", def: "'ctrl'", desc: '滾輪縮放要按住的鍵（避免捲動頁面時誤縮放）' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有節點時的文字' },
@@ -184,6 +191,7 @@ const dataRows = [
 const events = [
   { name: 'node-click', params: '({ id, label, group, value, degree })', desc: '點擊或 Enter 一個節點' },
   { name: 'update:selected', params: '(id: string | null)', desc: '選取改變（再點一次或 Escape 取消）' },
+  { name: 'update:highlight', params: '(query: string)', desc: '搜尋關鍵字改變（輸入、清除、Esc）' },
   { name: 'path', params: '(ids: string[] | null)', desc: 'Shift + 點選找到的最短路徑；不連通為 null' },
   { name: 'dropped-links', params: '(links: NetworkLinkInput[])', desc: '端點不存在或自己連自己而略過的連線' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
@@ -194,5 +202,9 @@ const methods = [
   { name: 'showPath(from, to)', type: '(from: string, to: string) => string[] | null', desc: '高亮兩個節點間的最短路徑' },
   { name: 'relayout()', type: '() => void', desc: '重新排版（清掉釘住的位置）' },
   { name: 'graph()', type: '() => NetworkGraphData', desc: '目前的節點與連線（含位置、度數、鄰居）' },
+  { name: 'search(query)', type: '(query: string) => void', desc: '搜尋名稱（同 v-model:highlight）' },
+  { name: 'clearSearch()', type: '() => void', desc: '清除搜尋' },
+  { name: 'matches()', type: '() => NetworkNode[]', desc: '目前的搜尋結果（依連線數排序）' },
+  { name: 'focusNode(id)', type: '(id: string) => void', desc: '選取某個節點並移到畫面中央（縮放倍率不變）' },
 ]
 </script>
