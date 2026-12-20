@@ -149,6 +149,7 @@
           <p class="text-sm text-content-secondary mb-4">
             依製程順序列出每一站通過後的數量：兩站之間標出站良率與損失，標題列是直通率（RTY = 最後一站 / 投入）。
             損失最多的那一站以紅字與「最大損失」標出 —— 改善先從那一站下手。<code>align="center"</code> 是漏斗外觀。
+            <strong>滑過一站</strong>看站良率、累計、損失佔總損失多少，以及「這站做到 100% 時直通率會到多少」。
           </p>
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
@@ -159,6 +160,27 @@
             </div>
           </div>
           <ChptCodeBlock class="mt-4" :code="funnelCode" />
+          <h3 class="text-lg font-semibold text-content-primary mt-6 mb-2">選站試算：改善哪幾站最划算</h3>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable="multiple"</code> 後點站選取（<code>v-model:selected-keys</code>），標題列即時算出「選取的站都改善到 100%」後的直通率。
+            整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐站、Enter 選取、Esc 關閉。
+          </p>
+          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
+            <YieldFunnel
+              v-model:selected-keys="funnelPicked"
+              :steps="pcbaSteps"
+              selectable="multiple"
+              unit="pcs"
+              title="改善試算"
+              auto-resize
+              @step-hover="(step, row) => (funnelHover = step && row ? `${step.label}：損失 ${row.loss} pcs，佔總損失 ${Math.round(row.lossShare * 100)}%` : funnelHover)"
+            />
+          </div>
+          <p class="mt-2 text-sm text-content-secondary">
+            已選：<strong class="text-content-primary">{{ funnelPicked.length ? funnelPicked.map((k) => pcbaSteps[Number(k)].label).join('、') : '（無）' }}</strong>
+            <span class="ml-2" aria-live="polite">{{ funnelHover }}</span>
+          </p>
+          <ChptCodeBlock class="mt-4" :code="funnelSelectCode" />
         </DocLazy>
       </section>
 
@@ -268,6 +290,7 @@
           <h3 class="text-lg font-semibold text-content-primary mt-6">YieldFunnel</h3>
           <ApiTable of="YieldFunnel" title="Props" :rows="funnelProps" />
           <ApiTable of="YieldFunnel" title="Events" :rows="funnelEvents" />
+          <ApiTable of="YieldFunnel" title="Slots" :rows="funnelSlots" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">CalendarHeatmap</h3>
           <ApiTable of="CalendarHeatmap" title="Props" :rows="calendarProps" />
           <ApiTable of="CalendarHeatmap" title="Events" :rows="calendarEvents" />
@@ -736,8 +759,25 @@ const funnelProps = [
   { name: 'percentDigits', type: 'number', def: '1', desc: '百分比小數位數' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數量格式' },
   { name: 'emptyText', type: 'string', def: '語系（繁中「沒有資料」）', desc: '沒有資料時的文字' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或聚焦一站時顯示提示框（tooltip 插槽不受影響）' },
+  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點站選取；標題列顯示選取的站都改善到 100% 後的直通率' },
+  { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的站（step.key，沒給時是位置；v-model:selected-keys）' },
 ]
-const funnelEvents = [{ name: 'step-click', params: '(step: FunnelStep, row: FunnelRow)', desc: '點擊一站（有綁才會變成按鈕）；row 帶 stepYield、cumulative、loss' }]
+const funnelEvents = [
+  { name: 'step-click', params: '(step: FunnelStep, row: FunnelRow)', desc: '點擊一站（有綁或可選取時變成按鈕）；row 帶 stepYield、cumulative、loss、lossShare' },
+  { name: 'step-hover', params: '(step: FunnelStep | null, row: FunnelRow | null)', desc: '滑過或鍵盤移到的站；離開時為 null' },
+  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）' },
+]
+const funnelSlots = [{ name: 'tooltip', params: '{ tooltipData: YieldFunnelTooltip | null, tooltipVisible: boolean }', desc: '自訂提示：{ step, row, index, rtyIfFixed }' }]
+const funnelPicked = ref([])
+const funnelHover = ref('')
+const funnelSelectCode = `<YieldFunnel
+  v-model:selected-keys="picked"     // 選取的站
+  :steps="steps"
+  selectable="multiple"              // 'none' | 'single' | 'multiple'
+  @step-hover="(step, row) => …"
+/>
+// 另有 funnelWhatIf(computeFunnel(steps), [2, 4]) 可直接算試算結果`
 // ---- OeeChart ----
 const oeeSelected = ref('smt2')
 const oeeItems = [
