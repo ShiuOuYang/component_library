@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import AttributeAgreementChart from '@/components/library/charts/AttributeAgreementChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -117,5 +117,88 @@ describe('AttributeAgreementChart', () => {
     expect(wrapper!.find('[data-row="A"] [data-within]').text()).toBe('100.0% (4 / 4)  39.8%–100.0%')
     expect(wrapper!.find('[data-details]').text()).toContain('2 parts have disagreement or misclassification')
     expect(wrapper!.find('[data-panel="within"]').attributes('aria-label')).toBe('Within appraisers: A 100% (40%–100%), B 75% (19%–99%)')
+  })
+
+  describe('互動', () => {
+    it('滑過一欄：tooltip、底色、事件；離開清掉', async () => {
+      const inner = mountIt()
+      const within = () => wrapper!.find('[data-panel="within"]')
+      await within().find('[data-band="B"]').trigger('mouseenter')
+      expect(within().find('[data-hover-band]').exists()).toBe(true)
+      const tip = wrapper!.find('[data-tooltip]')
+      expect(tip.text()).toContain('B')
+      expect(tip.text()).toContain('評估者內 75.0%（3 / 4）')
+      expect(tip.text()).toContain('評估者 vs 標準 50.0%（2 / 4）')
+      expect(tip.text()).toContain('誤判 3 次、1 個零件前後不一')
+      expect(wrapper!.find('[data-tooltip-below]').text()).toBe('低於目標 90%')
+      expect((inner().emitted('appraiser-hover')![0][0] as { appraiser: string }).appraiser).toBe('B')
+      expect(wrapper!.find('p.sr-only[aria-live]').text()).toContain('B：評估者內')
+      // 另一張圖不顯示 tooltip
+      expect(wrapper!.find('[data-panel="standard"]').element.parentElement!.querySelector('[data-tooltip]')).toBeNull()
+      await within().trigger('mouseleave')
+      expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+      expect(inner().emitted('appraiser-hover')!.at(-1)![0]).toBeNull()
+      wrapper!.unmount()
+      mountIt({ enableTooltip: false })
+      await wrapper!.find('[data-band="A"]').trigger('mouseenter')
+      expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+    })
+
+    it('點一下選取：兩張圖與表格同步標示、只看有問題的零件、清除', async () => {
+      const inner = mountIt()
+      await wrapper!.find('[data-panel="standard"] [data-band="B"]').trigger('click')
+      expect(inner().emitted('update:selected')![0]).toEqual(['B'])
+      expect((inner().emitted('appraiser-click')![0][0] as { appraiser: string }).appraiser).toBe('B')
+      expect(wrapper!.findAll('[data-selected-band]')).toHaveLength(2)
+      expect(wrapper!.find('[data-panel="within"] [data-item="A"]').attributes('opacity')).toBe('0.35')
+      expect(wrapper!.find('[data-selected-text]').text()).toContain('已選：B')
+      expect(wrapper!.find('[data-row="B"]').attributes('data-selected')).toBe('true')
+      expect(wrapper!.find('[data-mis-row="B"]').attributes('data-selected')).toBe('true')
+      expect(wrapper!.find('[data-col-selected]').text()).toBe('B')
+      expect(wrapper!.find('[data-problem-count]').text()).toBe('共 2 個')
+      expect(wrapper!.findAll('[data-part]')).toHaveLength(4)
+      await wrapper!.find('[data-only-problems]').setValue(true)
+      expect(wrapper!.findAll('[data-part]').map((r) => r.attributes('data-part'))).toEqual(['p1', 'p4'])
+      expect((wrapper!.find('[data-details]').element as HTMLDetailsElement).open).toBe(true)
+      // 摘要表的名字也能切換
+      await wrapper!.find('[data-pick="A"]').trigger('click')
+      expect(inner().emitted('update:selected')!.at(-1)).toEqual(['A'])
+      expect(wrapper!.findAll('[data-part]')).toHaveLength(0)
+      await wrapper!.find('[data-clear-selection]').trigger('click')
+      expect(inner().emitted('update:selected')!.at(-1)).toEqual([null])
+      expect(wrapper!.find('[data-selected-band]').exists()).toBe(false)
+      expect(wrapper!.findAll('[data-part]')).toHaveLength(4)
+      expect(wrapper!.find('[data-only-problems]').exists()).toBe(false)
+    })
+
+    it('鍵盤：←→ 切換、Enter 選取、Esc 分層清除；selected prop；expose appraiser', async () => {
+      const inner = mountIt({ selected: 'A' })
+      expect(wrapper!.find('[data-row="A"]').attributes('data-selected')).toBe('true')
+      const svg = wrapper!.find('[data-panel="within"]')
+      await svg.trigger('keydown', { key: 'ArrowRight' })
+      expect(wrapper!.find('[data-tooltip]').text()).toContain('B')
+      await svg.trigger('keydown', { key: 'ArrowRight' })
+      expect(wrapper!.find('[data-tooltip]').text()).toContain('B')
+      await svg.trigger('keydown', { key: 'Home' })
+      expect(wrapper!.find('[data-tooltip]').text()).toContain('A')
+      await svg.trigger('keydown', { key: 'End' })
+      await svg.trigger('keydown', { key: 'Enter' })
+      expect(inner().emitted('update:selected')!.at(-1)).toEqual(['B'])
+      await svg.trigger('keydown', { key: 'Escape' })
+      expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+      expect(wrapper!.find('[data-selected-text]').exists()).toBe(true)
+      await svg.trigger('keydown', { key: 'Escape' })
+      expect(inner().emitted('update:selected')!.at(-1)).toEqual([null])
+      expect(wrapper!.find('p.sr-only[aria-live]').text()).toBe('已清除選取')
+      await nextTick()
+      const api = inner().vm as unknown as { appraiser: (n: string) => { mixed: number } | null }
+      expect(api.appraiser('B')!.mixed).toBe(1)
+      expect(api.appraiser('Z')).toBeNull()
+      // 沒有這個人時不標示
+      wrapper!.unmount()
+      mountIt({ selected: 'Z' })
+      expect(wrapper!.find('[data-selected-band]').exists()).toBe(false)
+      expect(wrapper!.find('[data-selected-text]').exists()).toBe(false)
+    })
   })
 })

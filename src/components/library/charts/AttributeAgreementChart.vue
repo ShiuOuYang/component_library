@@ -3,22 +3,53 @@
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="ready" class="text-xs text-content-secondary" data-overview>{{ t.overview(a.parts.length, a.appraisers.length, a.trials) }}</span>
+      <span v-if="selRow" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
+        {{ t.selectedAppraiser(selRow.appraiser) }}
+        <button type="button" class="aa-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      </span>
     </div>
 
     <div ref="containerRef" class="relative">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <div v-else class="flex flex-wrap gap-4">
+        <div v-for="panel in panels" :key="panel.key" class="relative">
         <svg
-          v-for="panel in panels"
-          :key="panel.key"
           :width="panelW"
           :height="props.height"
-          class="block"
+          class="aa-svg block"
           role="img"
+          tabindex="0"
           :aria-label="panel.aria"
+          :aria-description="t.keyHint"
           :data-panel="panel.key"
+          @keydown="onKeydown($event, panel.key)"
+          @blur="clearHover"
+          @mouseleave="clearHover"
         >
           <text :x="M.l" :y="12" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ panel.title }}</text>
+          <!-- 已選與滑過的評估者底色 -->
+          <rect
+            v-if="selIndex !== null"
+            :x="bx(selIndex) - bandW / 2"
+            :y="M.t"
+            :width="bandW"
+            :height="props.height - M.t"
+            :style="{ fill: chartPalette.primary }"
+            fill-opacity="0.1"
+            pointer-events="none"
+            data-selected-band
+          />
+          <rect
+            v-if="hover && hover.index !== selIndex"
+            :x="bx(hover.index) - bandW / 2"
+            :y="M.t"
+            :width="bandW"
+            :height="props.height - M.t"
+            :style="{ fill: chartTheme.text }"
+            fill-opacity="0.05"
+            pointer-events="none"
+            data-hover-band
+          />
           <g aria-hidden="true">
             <template v-for="tk in yTicks" :key="tk">
               <line :x1="M.l" :x2="panelW - M.r" :y1="ys(tk)" :y2="ys(tk)" :style="{ stroke: chartTheme.grid }" />
@@ -27,7 +58,7 @@
             <line v-if="props.target > yDomain[0]" :x1="M.l" :x2="panelW - M.r" :y1="ys(props.target)" :y2="ys(props.target)" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-target />
             <text v-if="props.target > yDomain[0]" :x="panelW - M.r + 4" :y="ys(props.target)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.danger }">{{ t.target(pct0(props.target)) }}</text>
           </g>
-          <g v-for="(it, i) in panel.items" :key="it.appraiser" :data-item="it.appraiser">
+          <g v-for="(it, i) in panel.items" :key="it.appraiser" :data-item="it.appraiser" :opacity="selIndex !== null && selIndex !== i ? 0.35 : 1">
             <template v-if="it.rate">
               <line :x1="bx(i)" :x2="bx(i)" :y1="ys(it.rate.lo)" :y2="ys(it.rate.hi)" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
               <line :x1="bx(i) - 6" :x2="bx(i) + 6" :y1="ys(it.rate.lo)" :y2="ys(it.rate.lo)" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
@@ -35,16 +66,54 @@
               <circle
                 :cx="bx(i)"
                 :cy="ys(it.rate.rate)"
-                r="5.5"
-                :style="{ fill: it.rate.rate >= props.target ? chartPalette.primary : chartPalette.critical, stroke: chartTheme.surface }"
-                stroke-width="1.5"
+                :r="hover && hover.index === i ? 7 : 5.5"
+                :style="{ fill: it.rate.rate >= props.target ? chartPalette.primary : chartPalette.critical, stroke: selIndex === i ? chartTheme.text : chartTheme.surface }"
+                :stroke-width="selIndex === i ? 2 : 1.5"
                 :data-below="it.rate.rate < props.target || undefined"
               />
               <text :x="bx(i) + 9" :y="ys(it.rate.rate)" dy="0.35em" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ pct0(it.rate.rate) }}</text>
             </template>
-            <text :x="bx(i)" :y="props.height - M.b + 16" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(it.appraiser, bandW - 4) }}</text>
+            <text
+              :x="bx(i)"
+              :y="props.height - M.b + 16"
+              text-anchor="middle"
+              font-size="11"
+              :font-weight="selIndex === i || (hover && hover.index === i) ? 600 : 400"
+              :style="{ fill: chartTheme.text }"
+              aria-hidden="true"
+            >{{ clipText(it.appraiser, bandW - 4) }}</text>
+            <!-- 滑鼠感應區：整欄 -->
+            <rect
+              :x="bx(i) - bandW / 2"
+              :y="M.t"
+              :width="bandW"
+              :height="props.height - M.t"
+              fill="transparent"
+              class="cursor-pointer"
+              :data-band="it.appraiser"
+              @mouseenter="setHover(panel.key, i)"
+              @click="toggleSelected(i)"
+            />
           </g>
         </svg>
+        <slot v-if="hover && hover.panel === panel.key" name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
+          <div
+            v-if="tooltipData && props.enableTooltip"
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+            role="tooltip"
+            :style="tooltipStyle"
+            data-tooltip
+            data-export-ignore
+          >
+            <div class="font-semibold text-content-primary">{{ tooltipData.row.appraiser }}</div>
+            <div class="tabular-nums text-content-secondary">{{ t.within }} {{ rateText(tooltipData.row.within) }}</div>
+            <div v-if="a.hasStandard" class="tabular-nums text-content-secondary">{{ t.vsStandard }} {{ rateText(tooltipData.row.vsStandard) }}</div>
+            <div class="tabular-nums text-content-secondary">{{ t.kappa }} {{ kappaText(tooltipData.panel === 'standard' ? tooltipData.row.vsStandardKappa : tooltipData.row.withinKappa) }}</div>
+            <div v-if="tooltipData.misTotal || tooltipData.row.mixed" class="text-content-tertiary">{{ issueText(tooltipData.row) }}</div>
+            <div v-if="tooltipData.rate && tooltipData.rate.rate < props.target" class="text-danger" data-tooltip-below>{{ t.belowTarget(pct0(props.target)) }}</div>
+          </div>
+        </slot>
+        </div>
       </div>
     </div>
 
@@ -65,8 +134,17 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in a.byAppraiser" :key="r.appraiser" class="border-b border-stroke-light" :data-row="r.appraiser">
-              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">{{ r.appraiser }}</th>
+            <tr
+              v-for="r in a.byAppraiser"
+              :key="r.appraiser"
+              class="border-b border-stroke-light"
+              :class="selRow === r ? 'bg-accent-subtle' : ''"
+              :data-row="r.appraiser"
+              :data-selected="selRow === r || undefined"
+            >
+              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">
+                <button type="button" class="aa-link aa-row-pick" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
+              </th>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary" data-within>{{ rateText(r.within) }}</td>
               <td class="whitespace-nowrap px-2 py-1 text-right tabular-nums" data-within-kappa><KappaCell :k="r.withinKappa" /></td>
               <template v-if="a.hasStandard">
@@ -102,7 +180,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in a.byAppraiser" :key="r.appraiser" class="border-b border-stroke-light">
+            <tr v-for="r in a.byAppraiser" :key="r.appraiser" class="border-b border-stroke-light" :class="selRow === r ? 'bg-accent-subtle' : ''" :data-mis-row="r.appraiser" :data-selected="selRow === r || undefined">
               <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">{{ r.appraiser }}</th>
               <td v-for="p in misPairs" :key="p.key" class="px-2 py-1 text-right tabular-nums" :class="count(r, p) ? 'font-semibold text-danger' : 'text-content-tertiary'" :data-mis="`${r.appraiser}:${p.key}`">
                 {{ count(r, p) }}
@@ -114,22 +192,36 @@
       </div>
 
       <!-- 零件明細 -->
-      <details v-if="props.showDetails" class="rounded-md border border-stroke-light" data-details>
+      <details v-if="props.showDetails" class="rounded-md border border-stroke-light" :open="detailsOpen" data-details @toggle="onDetailsToggle">
         <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           {{ t.details }} <span class="ml-1 text-xs font-normal text-content-secondary">{{ t.detailsHint(problemParts) }}</span>
         </summary>
+        <div v-if="selRow" class="flex flex-wrap items-center gap-2 border-t border-stroke-light px-3 py-1.5 text-xs text-content-secondary">
+          <label class="inline-flex cursor-pointer items-center gap-1.5">
+            <input v-model="onlyProblems" type="checkbox" data-only-problems />
+            {{ t.onlyProblems(selRow.appraiser) }}
+          </label>
+          <span class="tabular-nums" data-problem-count>{{ t.problemCount(problemPartsOf(selRow.appraiser).length) }}</span>
+        </div>
         <div v-scroll-region="t.details" class="relative overflow-x-auto border-t border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           <table class="w-full border-collapse text-xs">
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
                 <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.part }}</th>
                 <th v-if="a.hasStandard" scope="col" class="px-2 py-1 text-left font-medium">{{ t.standard }}</th>
-                <th v-for="ap in a.appraisers" :key="ap" scope="col" class="px-2 py-1 text-left font-medium">{{ ap }}</th>
+                <th
+                  v-for="ap in a.appraisers"
+                  :key="ap"
+                  scope="col"
+                  class="px-2 py-1 text-left font-medium"
+                  :class="selRow?.appraiser === ap ? 'text-content-primary underline decoration-2 underline-offset-4' : ''"
+                  :data-col-selected="selRow?.appraiser === ap || undefined"
+                >{{ ap }}</th>
                 <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.result }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="d in a.details" :key="d.part" class="border-b border-stroke-light" :data-part="d.part">
+              <tr v-for="d in shownDetails" :key="d.part" class="border-b border-stroke-light" :data-part="d.part">
                 <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">{{ d.part }}</th>
                 <td v-if="a.hasStandard" class="px-2 py-1 text-content-primary">{{ d.standard ?? t.na }}</td>
                 <td v-for="ap in a.appraisers" :key="ap" class="px-2 py-1" :class="cellClass(d, ap)">{{ d.ratings[ap].join(' / ') || t.na }}</td>
@@ -142,14 +234,16 @@
         </div>
       </details>
     </template>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -160,7 +254,21 @@ import { vScrollRegion } from '../shared/scrollRegion'
  *
  * 兩張圖：評估者內（自己前後一致嗎）與評估者 vs 標準（判得對嗎），每位評估者一個點與 95% 信賴區間，虛線是目標；
  * 下方是摘要表（含評估者之間、所有評估者 vs 標準與 Kappa）、誤判明細與零件明細。
+ *
+ * 互動：滑過一欄顯示該評估者的一致率、Kappa 與誤判次數；點一下（或摘要表的名字）選取該評估者，
+ * 兩張圖與表格同步標示，零件明細可只看他有問題的零件。鍵盤 ←→ 切換、Enter 選取、Esc 清除。
  */
+
+/** tooltip slot 的資料 */
+export interface AttributeAgreementTooltip {
+  /** 滑過的圖：within 評估者內、standard 評估者 vs 標準 */
+  panel: string
+  row: AppraiserAgreement
+  /** 這張圖上的一致率 */
+  rate: AgreementRate | null
+  /** 誤判總次數（有標準時） */
+  misTotal: number
+}
 export interface AttributeAgreementChartProps {
   /** 每一列是一次判定 */
   data: Record<string, unknown>[]
@@ -177,6 +285,9 @@ export interface AttributeAgreementChartProps {
   /** 一致率目標（0 ~ 1），低於目標的點以紅色標示 */
   target?: number
   showDetails?: boolean
+  /** 已選的評估者（v-model:selected） */
+  selected?: string | null
+  enableTooltip?: boolean
   width?: number
   height?: number
   autoResize?: boolean
@@ -196,6 +307,8 @@ const props = withDefaults(defineProps<AttributeAgreementChartProps>(), {
   categories: undefined,
   target: 0.9,
   showDetails: true,
+  selected: null,
+  enableTooltip: true,
   width: 760,
   height: 260,
   autoResize: false,
@@ -205,6 +318,11 @@ const props = withDefaults(defineProps<AttributeAgreementChartProps>(), {
 })
 
 const emit = defineEmits<{
+  /** 滑過某位評估者（離開時為 null） */
+  (e: 'appraiser-hover', row: AppraiserAgreement | null): void
+  /** 點某位評估者 */
+  (e: 'appraiser-click', row: AppraiserAgreement): void
+  (e: 'update:selected', appraiser: string | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -290,8 +408,164 @@ function cellClass(d: PartAgreement, ap: string): string {
   return 'text-content-primary'
 }
 
+// ---- 互動：滑過、選取、鍵盤 ----
+const hover = shallowRef<{ panel: string; index: number } | null>(null)
+const sel = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (sel.value = v),
+)
+const selIndex = computed(() => {
+  const i = sel.value === null ? -1 : a.value.appraisers.indexOf(sel.value)
+  return i < 0 ? null : i
+})
+const selRow = computed(() => (selIndex.value === null ? null : a.value.byAppraiser[selIndex.value]))
+const lastAction = ref('')
+
+function setHover(panel: string, index: number): void {
+  const prev = hover.value
+  if (prev && prev.panel === panel && prev.index === index) return
+  hover.value = { panel, index }
+  emit('appraiser-hover', a.value.byAppraiser[index])
+}
+function clearHover(): void {
+  if (!hover.value) return
+  hover.value = null
+  emit('appraiser-hover', null)
+}
+function setSelected(name: string | null): void {
+  sel.value = name
+  emit('update:selected', name)
+  lastAction.value = name === null ? t.value.cleared : t.value.selectedAppraiser(name)
+  if (name === null) onlyProblems.value = false
+}
+function toggleSelected(index: number): void {
+  const row = a.value.byAppraiser[index]
+  if (!row) return
+  emit('appraiser-click', row)
+  setSelected(selIndex.value === index ? null : row.appraiser)
+}
+function toggleSelectedName(name: string): void {
+  toggleSelected(a.value.appraisers.indexOf(name))
+}
+function onKeydown(e: KeyboardEvent, panel: string): void {
+  const n = a.value.appraisers.length
+  if (!n) return
+  const cur = hover.value?.panel === panel ? hover.value.index : selIndex.value
+  let next: number | null = null
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = cur === null ? 0 : Math.min(n - 1, cur + 1)
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = cur === null ? 0 : Math.max(0, cur - 1)
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = n - 1
+  else if (e.key === 'Enter' || e.key === ' ') {
+    if (cur === null) return
+    e.preventDefault()
+    toggleSelected(cur)
+    return
+  } else if (e.key === 'Escape') {
+    if (hover.value) clearHover()
+    else if (sel.value !== null) setSelected(null)
+    else return
+    e.preventDefault()
+    return
+  } else return
+  e.preventDefault()
+  setHover(panel, next)
+  lastAction.value = ''
+}
+// 換資料後已選的人不在了：不顯示（保留 sel 讓資料回來時恢復）；滑過的位置超出時清掉
+watch(a, () => {
+  if (hover.value && hover.value.index >= a.value.appraisers.length) hover.value = null
+})
+
+const misTotalOf = (r: AppraiserAgreement) => Object.values(r.misclassified).reduce((s, m) => s + Object.values(m).reduce((x, y) => x + y, 0), 0)
+const tooltipData = computed<AttributeAgreementTooltip | null>(() => {
+  const h0 = hover.value
+  const row = h0 ? a.value.byAppraiser[h0.index] : null
+  if (!h0 || !row) return null
+  return { panel: h0.panel, row, rate: h0.panel === 'standard' ? row.vsStandard : row.within, misTotal: misTotalOf(row) }
+})
+const tooltipStyle = computed(() => {
+  const d = tooltipData.value
+  if (!d || !hover.value) return {}
+  const y = d.rate ? ys(d.rate.rate) : props.height / 2
+  return tooltipPlacement(bx(hover.value.index), y, panelW.value, props.height, 220, 110)
+})
+const kappaText = (k: number) => {
+  const level = kappaLevel(k)
+  return level ? `${d3.format('.3f')(k)} ${t.value.levels[level]}` : t.value.na
+}
+function issueText(r: AppraiserAgreement): string {
+  const parts: string[] = []
+  const mis = misTotalOf(r)
+  if (mis) parts.push(t.value.misTotal(mis))
+  if (r.mixed) parts.push(t.value.mixedCount(r.mixed))
+  return parts.join(t.value.listSep)
+}
+const liveText = computed(() => {
+  const d = tooltipData.value
+  if (d) {
+    const bits = [`${t.value.within} ${rateText(d.row.within)}`]
+    if (a.value.hasStandard) bits.push(`${t.value.vsStandard} ${rateText(d.row.vsStandard)}`)
+    const issue = issueText(d.row)
+    if (issue) bits.push(issue)
+    return t.value.panelLabel(d.row.appraiser, bits.join(t.value.listSep))
+  }
+  return lastAction.value
+})
+
+// ---- 零件明細：只看已選評估者有問題的零件 ----
+const onlyProblems = ref(false)
+const detailsOpen = ref(false)
+function onDetailsToggle(e: Event): void {
+  detailsOpen.value = (e.target as HTMLDetailsElement).open
+}
+function partHasProblem(d: PartAgreement, ap: string): boolean {
+  const list = d.ratings[ap] ?? []
+  if (!list.length) return false
+  if (d.standard !== null && list.some((v) => v !== d.standard)) return true
+  return list.some((v) => v !== list[0])
+}
+const problemPartsOf = (ap: string) => a.value.details.filter((d) => partHasProblem(d, ap))
+const shownDetails = computed(() => (onlyProblems.value && selRow.value ? problemPartsOf(selRow.value.appraiser) : a.value.details))
+watch(onlyProblems, (v) => {
+  if (v) detailsOpen.value = true
+})
+
 defineExpose({
   /** 完整的分析結果 */
   analysis: () => a.value,
+  /** 某位評估者的結果；沒有這個人時為 null */
+  appraiser: (name: string) => a.value.byAppraiser.find((r) => r.appraiser === name) ?? null,
 })
 </script>
+
+<style scoped>
+.aa-svg:focus {
+  outline: none;
+}
+.aa-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.aa-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.aa-link:hover {
+  text-decoration: underline;
+}
+.aa-row-pick {
+  padding: 0;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+.aa-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+</style>

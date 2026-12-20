@@ -18,8 +18,18 @@
           王小明幾乎都對；李大同在幾片邊界樣品上前後不一；陳志豪的判定很穩定，但有兩片不良品一直判成良品——
           這種「穩定的誤判」在評估者內看不出來，要看 vs 標準與誤判明細。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          互動：滑過一欄看該評估者的一致率、Kappa 與誤判次數；點一下（或摘要表裡的名字）選取，兩張圖與三張表會同步標示，
+          零件明細可勾選「只看他有問題的零件」。鍵盤 Tab 進圖後 ←→ 切換評估者、Enter 選取、Esc 先關提示再清除選取。
+          選取以 <code>v-model:selected</code> 同步。
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+          試試：
+          <ChptButton v-for="n in ['王小明', '李大同', '陳志豪']" :key="n" size="sm" :class="picked === n ? '' : 'is-outline'" @click="picked = picked === n ? null : n">{{ n }}</ChptButton>
+          <span data-doc-picked>目前選取：{{ picked ?? '無' }}</span>
+        </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <AttributeAgreementChart :data="visual" :categories="['OK', 'NG']" title="焊點外觀檢查" :auto-resize="true" />
+          <AttributeAgreementChart v-model:selected="picked" :data="visual" :categories="['OK', 'NG']" title="焊點外觀檢查" :auto-resize="true" />
         </div>
         <ChptCodeBlock class="mt-4" :code="visualCode" />
       </section>
@@ -42,6 +52,7 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
           <ApiTable of="AttributeAgreementChart" title="Props" :rows="aaProps" />
           <ApiTable of="AttributeAgreementChart" title="Events" :rows="aaEvents" />
+          <ApiTable of="AttributeAgreementChart" title="Slots" :rows="aaSlots" />
           <ApiTable of="AttributeAgreementChart" title="方法（ref）" :rows="aaMethods" />
           <ApiTable of="-" title="計算函式" :rows="aaFns" />
           <p class="text-sm text-content-secondary mt-4">
@@ -57,7 +68,8 @@
 
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
-import { ChptCodeBlock, AttributeAgreementChart } from '@/components/library'
+import { ref } from 'vue'
+import { ChptButton, ChptCodeBlock, AttributeAgreementChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 // 標準答案：20 片，8 片不良
@@ -74,6 +86,7 @@ const flips = {
   '陳志豪|12|0': 'OK',
   '陳志豪|12|1': 'OK',
 }
+const picked = ref('陳志豪')
 const visual = []
 for (const appraiser of ['王小明', '李大同', '陳志豪'])
   for (let trial = 0; trial < 2; trial++)
@@ -104,6 +117,8 @@ const aaProps = [
   { name: 'categories', type: 'string[]', def: '出現順序', desc: '類別順序（例如 OK、NG）' },
   { name: 'target', type: 'number', def: '0.9', desc: '一致率目標（0 ~ 1）' },
   { name: 'showDetails', type: 'boolean', def: 'true', desc: '顯示零件明細（可收合）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '已選的評估者（v-model:selected）；兩張圖與表格同步標示' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過時顯示提示' },
   { name: 'width', type: 'number', def: '760', desc: '寬度（autoResize 時忽略）' },
   { name: 'height', type: 'number', def: '260', desc: '圖的高度' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
@@ -111,8 +126,17 @@ const aaProps = [
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
-const aaEvents = [{ name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' }]
-const aaMethods = [{ name: 'analysis()', type: '() => AgreementAnalysis', desc: '完整的分析結果（各評估者、之間、vs 標準、Kappa、零件明細）' }]
+const aaEvents = [
+  { name: 'appraiser-hover', params: '(row: AppraiserAgreement | null)', desc: '滑過（或鍵盤移到）某位評估者；離開時為 null' },
+  { name: 'appraiser-click', params: '(row: AppraiserAgreement)', desc: '點某位評估者（圖上整欄或摘要表的名字）' },
+  { name: 'update:selected', params: '(appraiser: string | null)', desc: '選取改變（再點一次或清除時為 null）' },
+  { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
+]
+const aaSlots = [{ name: 'tooltip', params: '{ tooltipData: AttributeAgreementTooltip | null, tooltipVisible: boolean }', desc: '自訂提示；tooltipData 有 panel、row、rate、misTotal' }]
+const aaMethods = [
+  { name: 'analysis()', type: '() => AgreementAnalysis', desc: '完整的分析結果（各評估者、之間、vs 標準、Kappa、零件明細）' },
+  { name: 'appraiser(name)', type: '(name: string) => AppraiserAgreement | null', desc: '某位評估者的結果' },
+]
 const aaFns = [
   { name: 'analyzeAgreement(records, categories?)', type: '({ part, appraiser, rating, standard? }[]) => AgreementAnalysis', def: '—', desc: '四種一致率、Kappa、誤判次數與零件明細' },
   { name: 'clopperPearson(x, n, confidence?)', type: '→ [lo, hi]', def: '—', desc: '比例的精確信賴區間' },

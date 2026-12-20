@@ -110,3 +110,52 @@ export function levelOf(value: number, thresholds: number[]): number {
 export function levelRange(i: number, thresholds: number[]): { from: number | null; to: number | null } {
   return { from: i === 0 ? null : thresholds[i - 1], to: i >= thresholds.length ? null : thresholds[i] }
 }
+
+/** 一段日期的摘要（CalendarHeatmap 的區間選取） */
+export interface CalendarRangeSummary {
+  /** 'YYYY-MM-DD'（含） */
+  start: string
+  end: string
+  /** 天數（含沒有資料的日子） */
+  days: number
+  /** 有資料的天數 */
+  dataDays: number
+  total: number
+  /** 有資料日子的平均；都沒有資料時為 null */
+  mean: number | null
+  max: { date: string; value: number } | null
+  min: { date: string; value: number } | null
+}
+
+/** 區間 [start, end]（'YYYY-MM-DD'，順序不拘）內格子的天數、合計、平均與最高 / 最低 */
+export function summarizeRange(cells: CalendarCell[], start: string, end: string): CalendarRangeSummary {
+  const [a, b] = start <= end ? [start, end] : [end, start]
+  let days = 0
+  let dataDays = 0
+  let total = 0
+  let max: CalendarRangeSummary['max'] = null
+  let min: CalendarRangeSummary['min'] = null
+  for (const c of cells) {
+    if (c.key < a || c.key > b) continue
+    days++
+    if (c.value === null) continue
+    dataDays++
+    total += c.value
+    if (!max || c.value > max.value) max = { date: c.key, value: c.value }
+    if (!min || c.value < min.value) min = { date: c.key, value: c.value }
+  }
+  return { start: a, end: b, days, dataDays, total, mean: dataDays ? total / dataDays : null, max, min }
+}
+
+/** 第 index 格之前 n 天（不含當天）有資料日子的平均；都沒有資料時為 null */
+export function trailingMean(cells: CalendarCell[], index: number, n = 7): number | null {
+  let sum = 0
+  let count = 0
+  for (let i = Math.max(0, index - n); i < index; i++) {
+    const v = cells[i]?.value
+    if (v === null || v === undefined) continue
+    sum += v
+    count++
+  }
+  return count ? sum / count : null
+}

@@ -5329,6 +5329,15 @@ export interface ChptLocale {
     tableAnova: string
     tableAnovaReduced: string
     cols: { source: string; contribution: string; sd: string; studyVar: (k: number) => string; pctStudyVar: string; pctTolerance: string; df: string }
+    clearSelection: string
+    cleared: string
+    oocNext: (n: number) => string
+    oocHint: string
+    partDetail: (part: string) => string
+    closeDetail: string
+    values: string
+    deviation: string
+    worstOperator: (operator: string, diff: string) => string
   }
   ewmaCusum: {
     title: string
@@ -6215,6 +6224,15 @@ export interface ChptLocale {
     rate: (pct: string, matched: string, lo: string, hi: string) => string
     listSep: string
     na: string
+    selectedAppraiser: (name: string) => string
+    clear: string
+    cleared: string
+    keyHint: string
+    belowTarget: (target: string) => string
+    misTotal: (n: number) => string
+    mixedCount: (n: number) => string
+    onlyProblems: (name: string) => string
+    problemCount: (n: number) => string
   }
   metricTree: {
     title: string
@@ -6372,6 +6390,19 @@ export interface ChptLocale {
     range: (from: string | null, to: string | null) => string
     cell: (date: string, value: string) => string
     ariaLabel: (title: string, start: string, end: string, days: number) => string
+    shortDate: (month: number, day: number) => string
+    dateRange: (start: string, end: string) => string
+    summaryDays: (days: number, dataDays: number) => string
+    summaryTotal: (total: string) => string
+    summaryMean: (mean: string) => string
+    summaryMax: (date: string, value: string) => string
+    selectedRange: (range: string, days: string) => string
+    clear: string
+    cleared: string
+    vsPrev: (change: string) => string
+    filterLevel: (range: string) => string
+    levelDays: (n: number) => string
+    filterCleared: string
   }
   abcXyz: {
     title: string
@@ -11880,6 +11911,15 @@ export const zhTW: ChptLocale = {
       pctTolerance: '% 公差',
       df: '自由度',
     },
+    clearSelection: '清除選取',
+    cleared: '已清除選取',
+    oocNext: (n) => `R 超出 UCL ${n} 點：下一個`,
+    oocHint: '依序選取全距超出 UCL 的零件 × 作業員',
+    partDetail: (part) => `零件 ${part} 明細`,
+    closeDetail: '關閉',
+    values: '量測值',
+    deviation: '與零件平均差',
+    worstOperator: (operator, diff) => `偏差最大：${operator}（${diff}）`,
   },
   ewmaCusum: {
     title: 'EWMA / CUSUM 管制圖',
@@ -12768,6 +12808,15 @@ export const zhTW: ChptLocale = {
     rate: (pct, matched, lo, hi) => `${pct}（${matched}） ${lo} ~ ${hi}`,
     listSep: '、',
     na: '—',
+    selectedAppraiser: (name) => `已選：${name}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    keyHint: '←→ 切換評估者、Enter 選取、Esc 清除',
+    belowTarget: (target) => `低於目標 ${target}`,
+    misTotal: (n) => `誤判 ${n} 次`,
+    mixedCount: (n) => `${n} 個零件前後不一`,
+    onlyProblems: (name) => `只看 ${name} 有問題的零件`,
+    problemCount: (n) => `共 ${n} 個`,
   },
   metricTree: {
     title: '指標樹',
@@ -12926,6 +12975,19 @@ export const zhTW: ChptLocale = {
     range: (from, to) => (from === null && to === null ? '全部' : from === null ? `小於 ${to}` : to === null ? `${from} 以上` : `${from} – ${to}`),
     cell: (date, value) => `${date}：${value}`,
     ariaLabel: (title, start, end, days) => `${title || '日曆熱圖'}：${start} 至 ${end}，${days} 天有資料。方向鍵逐日移動`,
+    shortDate: (month, day) => `${month}/${day}`,
+    dateRange: (start, end) => `${start} ～ ${end}`,
+    summaryDays: (days, dataDays) => (days === dataDays ? `${days} 天` : `${days} 天（${dataDays} 天有資料）`),
+    summaryTotal: (total) => `合計 ${total}`,
+    summaryMean: (mean) => `日均 ${mean}`,
+    summaryMax: (date, value) => `最高 ${date} ${value}`,
+    selectedRange: (range, days) => `已選 ${range}，${days}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    vsPrev: (change) => `比前 7 天平均 ${change}`,
+    filterLevel: (range) => `只看 ${range} 的日子`,
+    levelDays: (n) => `${n} 天在此級距`,
+    filterCleared: '已顯示全部級距',
   },
   abcXyz: {
     title: 'ABC / XYZ 分析',
