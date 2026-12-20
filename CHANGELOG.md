@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **EcdfChart 累積分布圖 / ecdf**（charts）：每組一條階梯線，縱軸是 ≤ 該數值的比例，不用分箱也能直接讀出中位數、幾成低於規格；
+  附 DKW 信賴帶，兩組時做 Kolmogorov–Smirnov 檢定並標出差距最大的位置（三組以上時拿強調的組對其餘）。`spec-limits` 寫出各組實際低於、超出規格的比例；
+  滑過顯示各組在游標位置的累積比例，點圖面固定一條數值線（`v-model:probe`），點圖例強調一組（`v-model:selected`）；鍵盤 ← → 沿數值移動、↑ ↓ 換組。
+- **MarginalScatterChart 邊際分布散佈圖 / marginalScatter**（charts）：散佈圖加上方與右側的直方圖。在圖上拖曳框選（`v-model:brush`），
+  兩側直方圖標出框選點的分布，標題列寫出框選點數、平均與相關係數；滑過直方圖的一箱會強調那一箱的點，點一下把那一箱設成框選範圍。
+  附整體的相關係數與 p 值、迴歸線；點一點選取（`v-model:selected`），分組上色可點圖例強調；鍵盤 ← → 依 X、↑ ↓ 依 Y 逐點。
 - **BlandAltmanChart 一致性分析圖 / blandAltman**（charts）：比較兩種量測方法（新舊量具、兩台設備、兩位檢驗員）是否可互換；
   橫軸是兩者平均、縱軸是差值，畫出偏差與一致性界限（偏差 ± 1.96 SD）及各自的信賴區間；偏差顯著不為 0 時標示系統性偏差，
   差值隨量測大小變化時標示比例偏差（可畫迴歸線）。`acceptable-limit` 畫出可接受誤差帶並算出落在裡面的比例；`mode="percent"` 以百分比表示差值。
@@ -1203,6 +1209,9 @@
 
 ### 變更
 
+- **ReliabilityGrowthChart**：滑過故障點顯示第幾次故障、累積時間、累計 MTBF 與擬合的瞬時 MTBF；點故障點選取（`v-model:selected`），
+  點圖面空白處仍是加改善點；區段表可滑過或點按鈕強調某一段（其他段變淡）。圖面可 Tab 進入：← → 逐次故障、Enter 選取、
+  C 在這次故障設或取消改善點、Esc 依序關閉。新增 `point-hover`、`point-click`、`segment-click` 事件與 `point()` 方法。
 - **ProbabilityPlot**：可用鍵盤操作（← → 逐點、↑ ↓ 換組、Enter 選取），點一點選取（`v-model:selected`）並在標題列寫出數值與累積機率；
   點圖面固定一條百分位線（`v-model:probe`），寫出各組配適分配在該累積機率的值（例如 Weibull 的 B10 壽命），Shift + 上下在常用百分位之間移動；
   新增 `spec-limits`，畫出規格界限並依配適分配估計低於 LSL、高於 USL 的比例；新增 `point-hover` 事件與 `quantile()`、`beyond()` 方法。

@@ -17,10 +17,22 @@
           測試到 3,000 小時共 21 次故障。900 小時更換了散熱設計，之後的斜率明顯變緩（β 從約 0.75 降到約 0.4）。
           目標 MTBF 500 小時：用改善後的趨勢推估，虛線延伸到達成的時間點。點一下圖面或用下方輸入框可以加入改善點，表格裡可以移除；
           試著把改善點移除，看看只用一條線估計時 β 與推估時間差多少。
+          <strong>滑過故障點</strong>看第幾次故障、累計與瞬時 MTBF，<strong>點故障點</strong>選取（<code>v-model:selected</code>），滑過或點表格的區段可強調那一段。
+          Tab 進圖後 ← → 逐次故障、Enter 選取、C 在這次故障設或取消改善點、Esc 依序關閉提示、清選取、清強調。
         </p>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <ReliabilityGrowthChart v-model:change-points="changes" :failures="proto" :end-time="3000" :mtbf-target="500" title="樣機 B2 可靠度測試" :auto-resize="true" />
-          <p class="mt-2 text-xs text-content-secondary">改善點：{{ changes.length ? changes.join('、') : '無' }}</p>
+          <ReliabilityGrowthChart
+            v-model:change-points="changes"
+            v-model:selected="picked"
+            :failures="proto"
+            :end-time="3000"
+            :mtbf-target="500"
+            title="樣機 B2 可靠度測試"
+            :auto-resize="true"
+          />
+          <p class="mt-2 text-xs text-content-secondary">
+            改善點：{{ changes.length ? changes.join('、') : '無' }}<span class="ml-3">選取：{{ picked === null ? '無' : `第 ${picked + 1} 次故障` }}</span>
+          </p>
         </div>
         <ChptCodeBlock class="mt-4" :code="sample" />
       </section>
@@ -68,6 +80,7 @@ const before = Array.from({ length: 13 }, (_, i) => Math.round(((i + 0.5 + jitte
 const after = Array.from({ length: 8 }, (_, k) => Math.round(((k + 0.5 + jitter(k + 20) * 0.6) / 0.85 + 900 ** 0.4) ** (1 / 0.4)))
 const proto = [...before, ...after]
 const changes = ref([900])
+const picked = ref(null)
 // 現場：N(t) = 0.0002 t^1.15，β > 1
 const field = Array.from({ length: 17 }, (_, i) => Math.round(((i + 0.5 + jitter(i + 40) * 0.6) / 0.0002) ** (1 / 1.15)))
 
@@ -75,6 +88,7 @@ const sample = `<ReliabilityGrowthChart
   :failures="[18, 45, 96, …]"         // 各次故障的累積運轉時間
   :end-time="3000"                     // 測試結束時間（定時截尾）
   v-model:change-points="changes"      // 改善點，例如 [900]
+  v-model:selected="picked"            // 選取的故障（從 0 起算）
   :mtbf-target="500"
 />`
 const props = [
@@ -84,6 +98,7 @@ const props = [
   { name: 'mtbfTarget', type: 'number | null', def: 'null', desc: '目標 MTBF；用最後一段推估達成時間' },
   { name: 'unit', type: 'string', def: '語系（小時）', desc: '時間單位' },
   { name: 'readonly', type: 'boolean', def: 'false', desc: '不能新增或移除改善點' },
+  { name: 'selected', type: 'number | null', def: 'null', desc: '選取的故障（依時間排序後的序號，從 0 起算，v-model:selected）' },
   { name: 'width', type: 'number', def: '760', desc: '寬度（autoResize 時忽略）' },
   { name: 'height', type: 'number', def: '360', desc: '圖的高度' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
@@ -93,11 +108,16 @@ const props = [
 ]
 const events = [
   { name: 'update:changePoints', params: '(points)', desc: '新增或移除改善點（已排序）' },
+  { name: 'point-hover', params: '(point: ReliabilityGrowthPoint | null)', desc: '滑過或鍵盤移到的故障；離開時為 null' },
+  { name: 'point-click', params: '(point: ReliabilityGrowthPoint)', desc: '點故障點或 Enter' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'segment-click', params: '(index: number)', desc: '點表格的區段按鈕' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'segments()', type: '() => GrowthSegment[]', desc: '各區段：起訖、故障時間、之前的累積故障數、估計結果' },
   { name: 'current()', type: '() => CrowFit | null', desc: '最後一段的估計結果' },
+  { name: 'point(k)', type: '(k: number) => ReliabilityGrowthPoint | null', desc: '第 k 個故障（從 0 起算）：{ index, count, time, cumMtbf, segment, instMtbf }' },
 ]
 const fns = [
   { name: 'crowAmsaa(times, end?, start?)', type: '→ CrowFit | null', def: '—', desc: '區段 (start, end] 的 β、λ 最大概似估計' },

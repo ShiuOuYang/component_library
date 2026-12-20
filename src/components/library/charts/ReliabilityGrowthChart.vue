@@ -14,9 +14,31 @@
       </dl>
     </div>
     <p v-if="times.length && props.mtbfTarget" class="text-xs" :style="{ color: targetInfo.color }" data-target>{{ targetInfo.text }}</p>
+    <div v-if="selectedInfo || focusSeg !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-primary">
+      <span v-if="selectedInfo" class="inline-flex items-center gap-1" data-selected-text>
+        {{ selectedInfo }}
+        <button type="button" class="rg-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      </span>
+      <span v-if="focusSeg !== null" class="inline-flex items-center gap-1" data-focus-text>
+        {{ t.segmentFocus(focusSeg + 1) }}
+        <button type="button" class="rg-link" data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
+      </span>
+    </div>
 
     <p v-if="!times.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <svg v-else :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="ariaLabel" data-plot>
+    <div v-else class="relative">
+    <svg
+      :width="svgWidth"
+      :height="props.height"
+      class="rg-svg block select-none"
+      role="img"
+      tabindex="0"
+      :aria-label="ariaLabel"
+      data-plot
+      @keydown="onKeydown"
+      @blur="clearHover"
+      @mouseleave="clearHover"
+    >
       <g aria-hidden="true">
         <line v-for="tk in xTicks" :key="`gx${tk}`" :x1="sx(tk)" :x2="sx(tk)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" />
         <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
@@ -36,7 +58,7 @@
       <!-- 擬合線 -->
       <g aria-hidden="true">
         <template v-for="(s, i) in segments" :key="`f${i}`">
-          <path v-if="s.fit" :d="fitPath(s, s.start || lo, s.end)" fill="none" stroke-width="2" :style="{ stroke: segColor(i) }" data-fit />
+          <path v-if="s.fit" :d="fitPath(s, s.start || lo, s.end)" fill="none" :stroke-width="emphSeg === i ? 3 : 2" :stroke-opacity="segDim(i) ? 0.2 : 1" :style="{ stroke: segColor(i) }" data-fit />
         </template>
         <path v-if="projection" :d="projection" fill="none" stroke-width="1.5" stroke-dasharray="4 4" :style="{ stroke: segColor(segments.length - 1) }" data-projection />
         <g v-if="targetT !== null && targetT > endT && targetT <= hi">
@@ -45,13 +67,47 @@
         </g>
       </g>
 
-      <!-- 故障點 -->
-      <g aria-hidden="true">
-        <circle v-for="(tm, k) in times" :key="`p${k}`" :cx="sx(tm)" :cy="sy(k + 1)" r="3.5" :style="{ fill: segColor(segIndexOf(tm)), stroke: chartTheme.surface }" stroke-width="1" data-point />
-      </g>
+      <rect
+        :x="M.l"
+        :y="M.t"
+        :width="plotW"
+        :height="plotH"
+        fill="transparent"
+        class="cursor-crosshair"
+        aria-hidden="true"
+        data-hover-area
+        :data-hit="props.readonly ? undefined : ''"
+        @mousemove="onMove"
+        @click="onPlotClick"
+      />
 
-      <rect v-if="!props.readonly" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" aria-hidden="true" data-hit @click="onPlotClick" />
+      <!-- 故障點 -->
+      <g aria-hidden="true" pointer-events="none">
+        <circle
+          v-for="(tm, k) in times"
+          :key="`p${k}`"
+          :cx="sx(tm)"
+          :cy="sy(k + 1)"
+          :r="selIndex === k ? 6 : hoverIndex === k ? 5.5 : 3.5"
+          :style="{ fill: segColor(segIndexOf(tm)), stroke: selIndex === k ? chartTheme.text : chartTheme.surface }"
+          :stroke-width="selIndex === k ? 2 : 1"
+          :fill-opacity="segDim(segIndexOf(tm)) ? 0.25 : 1"
+          :data-point="k"
+        />
+      </g>
     </svg>
+      <div
+        v-if="tip"
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        role="tooltip"
+        :style="tip.style"
+        data-tooltip
+        data-export-ignore
+      >
+        <div class="font-semibold text-content-primary">{{ tip.title }}</div>
+        <div v-for="(line, i) in tip.lines" :key="i" class="tabular-nums text-content-secondary">{{ line }}</div>
+      </div>
+    </div>
 
     <!-- 區段 -->
     <div v-if="times.length" class="relative overflow-x-auto">
@@ -68,9 +124,26 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(s, i) in segments" :key="`s${i}`" class="border-t border-stroke-light text-content-primary" :data-segment="i">
+          <tr
+            v-for="(s, i) in segments"
+            :key="`s${i}`"
+            class="border-t border-stroke-light text-content-primary"
+            :class="emphSeg === i ? 'bg-surface-secondary' : ''"
+            :data-segment="i"
+            @mouseenter="hoverSeg = i"
+            @mouseleave="hoverSeg = null"
+          >
             <th scope="row" class="py-1 pr-3 text-left font-normal">
-              <span class="mr-1.5 inline-block size-2.5 rounded-full align-middle" :style="{ background: segColor(i) }" aria-hidden="true"></span>{{ t.segmentRange(hours(s.start), hours(s.end)) }}
+              <button
+                type="button"
+                class="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                :class="focusSeg === i ? 'font-semibold' : ''"
+                :aria-pressed="focusSeg === i"
+                :data-segment-focus="i"
+                @click="toggleFocus(i)"
+              >
+                <span class="mr-1.5 inline-block size-2.5 rounded-full align-middle" :style="{ background: segColor(i) }" aria-hidden="true"></span>{{ t.segmentRange(hours(s.start), hours(s.end)) }}
+              </button>
             </th>
             <td class="py-1 pr-3 text-right">{{ num(s.times.length) }}</td>
             <td class="py-1 pr-3 text-right">{{ s.fit ? fix(s.fit.beta) : '—' }}</td>
@@ -95,12 +168,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
 import { useLocale } from '../shared/config'
 
@@ -110,6 +184,19 @@ import { useLocale } from '../shared/config'
  * log-log 座標：橫軸累積運轉時間、縱軸累積故障數，每個故障一個點，擬合線 N(t) = λt^β 的斜率就是 β（< 1 表示可靠度在成長）。
  * 標上改善點（設計變更、對策導入）後，前後分段各自估計 β。給了目標 MTBF 時，用最後一段推估還要多久才能達到。
  */
+export interface ReliabilityGrowthPoint {
+  /** 依時間排序後的序號（從 0 起算） */
+  index: number
+  /** 第幾次故障（從 1 起算） */
+  count: number
+  time: number
+  /** 到這次故障為止的累計 MTBF（time ÷ count） */
+  cumMtbf: number
+  /** 所屬區段 */
+  segment: number
+  /** 所屬區段擬合模型在這個時間的瞬時 MTBF；該段故障太少時為 null */
+  instMtbf: number | null
+}
 export interface ReliabilityGrowthChartProps {
   /** 各次故障發生時的累積運轉時間 */
   failures: number[]
@@ -123,6 +210,8 @@ export interface ReliabilityGrowthChartProps {
   unit?: string
   /** 不能新增或移除改善點 */
   readonly?: boolean
+  /** 選取的故障（依時間排序後的序號，從 0 起算，v-model:selected） */
+  selected?: number | null
   width?: number
   height?: number
   autoResize?: boolean
@@ -140,6 +229,7 @@ const props = withDefaults(defineProps<ReliabilityGrowthChartProps>(), {
   mtbfTarget: null,
   unit: undefined,
   readonly: false,
+  selected: null,
   width: 760,
   height: 360,
   autoResize: false,
@@ -150,6 +240,10 @@ const props = withDefaults(defineProps<ReliabilityGrowthChartProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:changePoints', points: number[]): void
+  (e: 'point-hover', detail: ReliabilityGrowthPoint | null): void
+  (e: 'point-click', detail: ReliabilityGrowthPoint): void
+  (e: 'update:selected', index: number | null): void
+  (e: 'segment-click', index: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -182,8 +276,10 @@ const targetInfo = computed(() => {
   if (targetT.value === null) return { text: t.value.targetNever(hours(target)), color: chartTheme.danger }
   return { text: t.value.targetAt(hours(target), hours(targetT.value), hours(targetT.value - endT.value)), color: chartTheme.text }
 })
-const ariaLabel = computed(() =>
-  t.value.chartLabel(props.title || t.value.title, num(times.value.length), hours(endT.value), current.value ? fix(current.value.beta) : '—', num(cuts.value.length)),
+const ariaLabel = computed(
+  () =>
+    t.value.chartLabel(props.title || t.value.title, num(times.value.length), hours(endT.value), current.value ? fix(current.value.beta) : '—', num(cuts.value.length)) +
+    (props.readonly ? t.value.keyHintReadonly : t.value.keyHint),
 )
 
 // ---- 版面 ----
@@ -253,10 +349,142 @@ function removeCut(v: number) {
   announcement.value = t.value.removed(hours(v))
 }
 function onPlotClick(e: MouseEvent) {
+  const near = nearestIndex(e, 10)
+  if (near !== null) {
+    activate(near)
+    return
+  }
+  if (props.readonly) return
   const rect = (e.currentTarget as SVGRectElement).getBoundingClientRect()
   const v = xScale.value.invert(M.l + (e.clientX - rect.left))
   // 取 2 位有效數字，方便閱讀
   addCut(Number(v.toPrecision(2)))
+}
+
+// ---- 互動：滑過、選取、強調區段 ----
+const hoverIndex = ref<number | null>(null)
+const selState = ref<number | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    selState.value = v
+  },
+)
+const selIndex = computed(() => (selState.value !== null && selState.value >= 0 && selState.value < times.value.length ? selState.value : null))
+const hoverSeg = ref<number | null>(null)
+const focusSeg = ref<number | null>(null)
+watch(segments, (ss) => {
+  if (focusSeg.value !== null && focusSeg.value >= ss.length) focusSeg.value = null
+})
+/** 強調的區段：滑過表格那一列優先，其次是固定的 */
+const emphSeg = computed(() => hoverSeg.value ?? focusSeg.value)
+const segDim = (i: number) => emphSeg.value !== null && emphSeg.value !== i
+
+function pointOf(k: number): ReliabilityGrowthPoint {
+  const tm = times.value[k]
+  const segment = segIndexOf(tm)
+  const fit = segments.value[segment]?.fit ?? null
+  return { index: k, count: k + 1, time: tm, cumMtbf: tm / (k + 1), segment, instMtbf: fit ? instantMtbf(fit, tm) : null }
+}
+function pointText(d: ReliabilityGrowthPoint): string {
+  return t.value.pointText(d.count, hours(d.time), hours(d.cumMtbf))
+}
+const tip = computed(() => {
+  const k = hoverIndex.value
+  if (k === null || k >= times.value.length) return null
+  const d = pointOf(k)
+  const lines = [t.value.atTime(hours(d.time)), t.value.cumMtbfAt(hours(d.cumMtbf))]
+  if (d.instMtbf !== null) lines.push(t.value.instMtbfAt(hours(d.instMtbf)))
+  if (segments.value.length > 1) lines.push(t.value.inSegment(d.segment + 1))
+  return { title: t.value.failureN(d.count), lines, style: tooltipPlacement(sx(d.time), sy(d.count), svgWidth.value, props.height, 190, 24 + 18 * lines.length) }
+})
+const selectedInfo = computed(() => {
+  const k = selIndex.value
+  if (k === null) return ''
+  const d = pointOf(k)
+  return t.value.selected(d.count, hours(d.time))
+})
+function show(k: number): void {
+  if (hoverIndex.value === k) return
+  hoverIndex.value = k
+  const d = pointOf(k)
+  announcement.value = pointText(d)
+  emit('point-hover', d)
+}
+function clearHover(): void {
+  if (hoverIndex.value === null) return
+  hoverIndex.value = null
+  emit('point-hover', null)
+}
+function setSelected(k: number | null): void {
+  selState.value = k
+  emit('update:selected', k)
+  announcement.value = k === null ? t.value.cleared : selectedInfo.value
+}
+function activate(k: number): void {
+  emit('point-click', pointOf(k))
+  setSelected(selIndex.value === k ? null : k)
+}
+function toggleFocus(i: number): void {
+  emit('segment-click', i)
+  focusSeg.value = focusSeg.value === i ? null : i
+  announcement.value = focusSeg.value === null ? t.value.cleared : t.value.segmentFocus(i + 1)
+}
+/** 游標最近的故障點（像素距離 maxPx 以內） */
+function nearestIndex(e: MouseEvent, maxPx: number): number | null {
+  const svg = (e.currentTarget as SVGElement | null)?.ownerSVGElement
+  const rect = svg?.getBoundingClientRect()
+  const mx = e.clientX - (rect?.left ?? 0)
+  const my = e.clientY - (rect?.top ?? 0)
+  let best: number | null = null
+  let bd = maxPx * maxPx
+  times.value.forEach((tm, k) => {
+    const d = (sx(tm) - mx) ** 2 + (sy(k + 1) - my) ** 2
+    if (d < bd) {
+      bd = d
+      best = k
+    }
+  })
+  return best
+}
+function onMove(e: MouseEvent) {
+  const k = nearestIndex(e, 24)
+  if (k === null) clearHover()
+  else show(k)
+}
+/** 鍵盤：← → 逐次故障、Enter 選取、C 在這次故障後設／取消改善點、Esc 依序關提示、清選取、清強調 */
+function onKeydown(e: KeyboardEvent) {
+  const n = times.value.length
+  if (!n) return
+  const k = e.key
+  const cur = hoverIndex.value ?? selIndex.value
+  if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End') {
+    e.preventDefault()
+    let i: number
+    if (k === 'Home') i = 0
+    else if (k === 'End') i = n - 1
+    else if (cur === null) i = k === 'ArrowRight' ? 0 : n - 1
+    else i = Math.max(0, Math.min(n - 1, cur + (k === 'ArrowRight' ? 1 : -1)))
+    show(i)
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && hoverIndex.value !== null) {
+    e.preventDefault()
+    activate(hoverIndex.value)
+    return
+  }
+  if ((k === 'c' || k === 'C') && hoverIndex.value !== null && !props.readonly) {
+    e.preventDefault()
+    const tm = times.value[hoverIndex.value]
+    if (cuts.value.includes(tm)) removeCut(tm)
+    else addCut(tm)
+    return
+  }
+  if (k === 'Escape') {
+    if (hoverIndex.value !== null) clearHover()
+    else if (selIndex.value !== null) setSelected(null)
+    else if (focusSeg.value !== null) toggleFocus(focusSeg.value)
+  }
 }
 
 defineExpose({
@@ -264,5 +492,33 @@ defineExpose({
   segments: () => segments.value,
   /** 最後一段的估計結果 */
   current: () => current.value,
+  /** 第 k 個故障（從 0 起算）的資訊 */
+  point: (k: number) => (k >= 0 && k < times.value.length ? pointOf(k) : null),
 })
 </script>
+
+<style scoped>
+.rg-svg {
+  outline: none;
+}
+
+.rg-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rg-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.rg-link:hover {
+  text-decoration: underline;
+}
+
+.rg-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+}
+</style>
