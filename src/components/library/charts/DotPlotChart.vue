@@ -1,0 +1,465 @@
+<template>
+  <div ref="containerRef" class="dot-plot-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+      <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="widest" data-widest>{{ t.widest(catText(widest.key), withUnit(fmt(widest.range))) }}</span>
+      <span v-if="selRow" class="inline-flex items-center gap-1" data-selected-text>
+        {{ t.selected(catText(selRow.key)) }}
+        <button
+          type="button"
+          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear-selection
+          @click="setSelected(null)"
+        >{{ t.clear }}</button>
+      </span>
+    </div>
+
+    <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
+    <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+      <li v-for="s in legend" :key="s.key">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
+          :aria-pressed="!s.hidden"
+          :data-series="s.key"
+          @click="toggleSeries(s.key)"
+          @mouseenter="legendHover = s.hidden ? null : s.key"
+          @mouseleave="legendHover = null"
+          @focus="legendHover = s.hidden ? null : s.key"
+          @blur="legendHover = null"
+        >
+          <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: s.hidden ? 'transparent' : s.color, border: `1.5px solid ${s.color}` }" aria-hidden="true" />{{ s.label }}
+        </button>
+      </li>
+    </ul>
+
+    <p v-if="empty" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="relative">
+      <svg
+        :width="svgWidth"
+        :height="svgHeight"
+        class="dp-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
+        <!-- 數值軸（上方）與格線 -->
+        <g aria-hidden="true">
+          <g v-for="tk in xTicks" :key="tk.v">
+            <line :x1="tk.x" :x2="tk.x" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" stroke-width="1" shape-rendering="crispEdges" />
+            <text :x="tk.x" :y="M.t - 6" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" data-x-tick>{{ tk.label }}</text>
+          </g>
+        </g>
+
+        <!-- 參考線（目標、規格） -->
+        <g v-if="refX !== null" aria-hidden="true" data-reference>
+          <line :x1="refX" :x2="refX" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.danger }" stroke-width="1.5" stroke-dasharray="4 3" />
+          <text :x="refX" :y="M.t + plotH + 12" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.danger }">{{ refText }}</text>
+        </g>
+
+        <g
+          v-for="(row, ri) in rowViews"
+          :key="row.row.key"
+          :data-row="row.row.key"
+          :data-selected="row.selected ? '' : undefined"
+          :style="{ opacity: row.dim ? 0.4 : 1 }"
+          class="cursor-pointer"
+          @click="toggleSelect(ri)"
+        >
+          <rect
+            :x="0"
+            :y="row.y - rowH / 2"
+            :width="svgWidth"
+            :height="rowH"
+            :style="{ fill: (cur && cur.r === ri) || row.selected ? chartTheme.surfaceMuted : 'transparent' }"
+            data-row-hit
+            @mouseenter="onRowEnter(ri)"
+          />
+          <text
+            :x="M.l - 8"
+            :y="row.y"
+            dy="0.35em"
+            text-anchor="end"
+            font-size="11"
+            :font-weight="(cur && cur.r === ri) || row.selected ? 600 : 400"
+            :style="{ fill: chartTheme.text }"
+            data-row-label
+          >{{ row.label }}</text>
+          <line
+            v-if="props.showRange && row.x0 !== null && row.x1 !== null && row.x1 - row.x0 > 0.5"
+            :x1="row.x0"
+            :x2="row.x1"
+            :y1="row.y"
+            :y2="row.y"
+            stroke-width="3"
+            stroke-linecap="round"
+            :style="{ stroke: chartPalette.other }"
+            stroke-opacity="0.6"
+            data-range
+          />
+          <circle
+            v-for="(dot, di) in row.dots"
+            :key="dot.v.series"
+            :cx="dot.x"
+            :cy="row.y"
+            :r="dot.strong ? 7 : 5.5"
+            :style="{ fill: dot.color, stroke: dot.strong ? chartTheme.text : chartTheme.surface, opacity: dot.dim ? 0.2 : 1 }"
+            :stroke-width="dot.strong ? 2 : 1.5"
+            :data-dot="dot.v.series"
+            :data-value="dot.v.value"
+            @mouseenter="show(ri, di)"
+          />
+        </g>
+      </svg>
+
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="mb-0.5 font-medium text-content-primary">{{ catText(tooltipData.category) }}</div>
+          <div
+            v-for="v in tooltipRows"
+            :key="v.series"
+            class="flex items-center gap-1.5 tabular-nums"
+            :class="v.series === tooltipData.series ? 'font-semibold text-content-primary' : 'text-content-secondary'"
+          >
+            <span class="inline-block h-2 w-2 rounded-full" :style="{ background: v.color }" aria-hidden="true" />
+            <span>{{ v.label }}</span>
+            <span class="ml-auto pl-3">{{ withUnit(fmt(v.value)) }}</span>
+          </div>
+          <div v-if="tooltipRows.length > 1" class="mt-0.5 border-t border-stroke-light pt-0.5 tabular-nums text-content-primary">{{ t.range(withUnit(fmt(tooltipData.range))) }}</div>
+        </div>
+      </slot>
+    </div>
+
+    <div class="sr-only">
+      <table>
+        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ props.categoryLabel || t.category }}</th>
+            <th v-for="s in visibleSeries" :key="s.key" scope="col">{{ s.label }}</th>
+            <th scope="col">{{ t.rangeHeader }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in rows" :key="r.key">
+            <th scope="row">{{ catText(r.key) }}</th>
+            <td v-for="s in visibleSeries" :key="s.key">{{ cellText(r, s.key) }}</td>
+            <td>{{ r.values.length > 1 ? withUnit(fmt(r.range)) : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import { estimateTextWidth } from './utils/chartText'
+import { dotDomain, dotPlotRows, dotStep, inferDotSeries, widestRow, type DotMove, type DotPlotRow, type DotPlotSort, type DotSeries } from './utils/dotPlot'
+import { useLocale } from '../shared/config'
+import { clipText } from '../shared/textClip'
+
+/**
+ * DotPlotChart —— 點圖（Cleveland dot plot）
+ *
+ * 一列一個類別，每個系列一個點畫在同一條數值軸上，點之間連線表示差距：各線三班的不良率、
+ * 各機台早中晚的 Cycle Time、各廠今年與去年的能耗。比並排長條省空間，系列多也不擠，差距一眼看得出來。
+ *
+ * - 可依差距、最大值、最小值或某個系列排序；可畫參考線（目標、規格上限）
+ * - 圖例點擊隱藏 / 顯示系列（v-model:hidden-series），滑過圖例強調該系列
+ * - 滑過一列：整列打底，tooltip 列出所有系列（由大到小）與差距；點一列選取（v-model:selected）
+ * - 鍵盤：Tab 進入後 ↑ ↓ 換列、← → 在點之間移動、Home / End、Enter 選取、Esc 關閉
+ * - 附隱藏的完整資料表給螢幕閱讀器
+ */
+
+export interface DotPlotDotEvent {
+  category: string
+  series: string
+  label: string
+  value: number
+  /** 該列的差距（max − min） */
+  range: number
+  datum: Record<string, unknown>
+}
+
+export interface DotPlotChartProps {
+  /** 一列一個類別，例如 { line: 'SMT-1', 早班: 1.2, 中班: 1.5, 晚班: 2.1 } */
+  data: Record<string, unknown>[]
+  categoryField?: string
+  /** 系列（欄位、名稱、顏色）；不給時取類別欄位以外的數值欄位 */
+  series?: DotSeries[]
+  /** 隱藏的系列（可 v-model:hidden-series） */
+  hiddenSeries?: string[]
+  sort?: DotPlotSort
+  /** 參考線（目標、規格） */
+  reference?: number | null
+  referenceLabel?: string
+  /** 數值軸範圍；不給時依資料 */
+  domain?: [number, number] | null
+  /** 點之間畫線表示差距 */
+  showRange?: boolean
+  /** 每列高度（px） */
+  rowHeight?: number
+  /** 選取的類別（可 v-model:selected） */
+  selected?: string | null
+  width?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  categoryLabel?: string
+  unit?: string
+  valueFormat?: ((value: number) => string) | null
+  categoryFormat?: ((category: string) => string) | null
+  enableTooltip?: boolean
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.dotPlot)
+
+const props = withDefaults(defineProps<DotPlotChartProps>(), {
+  categoryField: 'category',
+  series: () => [],
+  hiddenSeries: () => [],
+  sort: 'none',
+  reference: null,
+  referenceLabel: '',
+  domain: null,
+  showRange: true,
+  rowHeight: 28,
+  selected: null,
+  width: 640,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  categoryLabel: '',
+  unit: '',
+  valueFormat: null,
+  categoryFormat: null,
+  enableTooltip: true,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'row-click', row: DotPlotRow): void
+  (e: 'dot-hover', dot: DotPlotDotEvent | null): void
+  (e: 'update:selected', category: string | null): void
+  (e: 'update:hiddenSeries', keys: string[]): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// === 資料 ===
+const allSeries = computed<DotSeries[]>(() => (props.series.length ? props.series : inferDotSeries(props.data, props.categoryField)))
+const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categorical[i % chartPalette.categorical.length]
+const hidden = computed(() => new Set(props.hiddenSeries))
+const visibleSeries = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)))
+const legend = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i), hidden: hidden.value.has(s.key) })))
+const rows = computed(() => dotPlotRows(props.data, { categoryField: props.categoryField, series: allSeries.value, hidden: props.hiddenSeries, sort: props.sort }))
+const widest = computed(() => widestRow(rows.value))
+const empty = computed(() => !rows.value.length || rows.value.every((r) => !r.values.length))
+
+// === 文字 ===
+const defaultFormat = d3.format(',~f')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const catText = (c: string) => (props.categoryFormat ? props.categoryFormat(c) : c)
+const cellText = (r: DotPlotRow, key: string) => {
+  const v = r.values.find((x) => x.series === key)
+  return v ? withUnit(fmt(v.value)) : '—'
+}
+
+// === 版面 ===
+const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const rowH = computed(() => Math.max(18, props.rowHeight))
+const labelW = computed(() => {
+  const longest = d3.max(rows.value, (r) => estimateTextWidth(catText(r.key), 11)) ?? 20
+  return Math.min(svgWidth.value * 0.3, longest + 6)
+})
+const M = computed(() => ({ l: labelW.value + 14, r: 16, t: 22, b: props.reference !== null ? 18 : 6 }))
+const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
+const plotH = computed(() => rowH.value * Math.max(1, rows.value.length))
+const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
+const xDomain = computed<[number, number]>(() => props.domain ?? dotDomain(rows.value, props.reference))
+const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
+const xTicks = computed(() => {
+  const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 70)))
+  return xScale.value.ticks(n).map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: fmt(v) }))
+})
+const refX = computed(() => (props.reference !== null && Number.isFinite(props.reference) ? xScale.value(props.reference) : null))
+const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} ${fmt(props.reference ?? 0)}` : fmt(props.reference ?? 0)))
+const rowY = (r: number) => M.value.t + (r + 0.5) * rowH.value
+
+// === 互動狀態 ===
+const active = ref<{ r: number; d: number } | null>(null)
+const tooltipVisible = ref(false)
+const legendHover = ref<string | null>(null)
+const liveText = ref('')
+const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const selRow = computed(() => (props.selected === null ? null : (rows.value.find((r) => r.key === String(props.selected)) ?? null)))
+
+const rowViews = computed(() => {
+  const x = xScale.value
+  const focusSeries = cur.value ? rows.value[cur.value.r]?.values[cur.value.d]?.series : null
+  return rows.value.map((row, ri) => {
+    const isCur = !!cur.value && cur.value.r === ri
+    const selected = !!selRow.value && selRow.value.key === row.key
+    return {
+      row,
+      y: rowY(ri),
+      label: clipText(catText(row.key), labelW.value, { min: 3 }),
+      x0: row.min === null ? null : x(row.min),
+      x1: row.max === null ? null : x(row.max),
+      selected,
+      dim: !!selRow.value && !selected && !isCur,
+      dots: row.values.map((v, di) => ({
+        v,
+        x: x(v.value),
+        color: colorOf(v.seriesIndex),
+        strong: isCur && cur.value!.d === di,
+        dim: legendHover.value ? v.series !== legendHover.value : !!focusSeries && !isCur && v.series !== focusSeries,
+      })),
+    }
+  })
+})
+
+function dotEvent(r: number, d: number): DotPlotDotEvent | null {
+  const row = rows.value[r]
+  const v = row?.values[d]
+  if (!row || !v) return null
+  return { category: row.key, series: v.series, label: v.label, value: v.value, range: row.range, datum: row.datum }
+}
+const tooltipData = computed(() => (cur.value ? dotEvent(cur.value.r, cur.value.d) : null))
+const tooltipRows = computed(() => {
+  if (!cur.value) return []
+  return [...(rows.value[cur.value.r]?.values ?? [])].reverse().map((v) => ({ ...v, color: colorOf(v.seriesIndex) }))
+})
+const tooltipStyle = computed(() => {
+  if (!cur.value) return {}
+  const rv = rowViews.value[cur.value.r]
+  const dot = rv?.dots[cur.value.d]
+  if (!rv || !dot) return {}
+  return tooltipPlacement(dot.x, rv.y, svgWidth.value, svgHeight.value, 170, 40 + 18 * (tooltipRows.value.length + 1))
+})
+
+function show(r: number, d: number): void {
+  const e = dotEvent(r, d)
+  if (!e) return
+  if (active.value?.r === r && active.value?.d === d && tooltipVisible.value) return
+  active.value = { r, d }
+  tooltipVisible.value = true
+  liveText.value = t.value.dotText(catText(e.category), e.label, withUnit(fmt(e.value)))
+  emit('dot-hover', e)
+}
+/** 滑到列的空白處：顯示最大的那個點 */
+function onRowEnter(r: number): void {
+  const n = rows.value[r]?.values.length ?? 0
+  if (!n || (active.value?.r === r && tooltipVisible.value)) return
+  show(r, n - 1)
+}
+function clearHover(): void {
+  if (!tooltipVisible.value) return
+  tooltipVisible.value = false
+  emit('dot-hover', null)
+}
+watch(rows, (l) => {
+  if (active.value && !l[active.value.r]?.values[active.value.d]) {
+    clearHover()
+    active.value = null
+  }
+})
+
+function setSelected(c: string | null): void {
+  emit('update:selected', c)
+  if (c === null) liveText.value = t.value.cleared
+}
+function toggleSelect(r: number): void {
+  const row = rows.value[r]
+  if (!row) return
+  emit('row-click', row)
+  const was = selRow.value?.key === row.key
+  emit('update:selected', was ? null : row.key)
+  liveText.value = `${catText(row.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
+}
+function toggleSeries(key: string): void {
+  const next = new Set(hidden.value)
+  const label = allSeries.value.find((s) => s.key === key)?.label ?? key
+  if (next.has(key)) next.delete(key)
+  else {
+    if (allSeries.value.length - next.size <= 1) return
+    next.add(key)
+  }
+  legendHover.value = null
+  emit('update:hiddenSeries', allSeries.value.map((s) => s.key).filter((k) => next.has(k)))
+  liveText.value = next.has(key) ? t.value.hiddenText(label) : t.value.shownText(label)
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const l = rows.value
+  if (!l.length) return
+  const moves: Record<string, DotMove> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'first', End: 'last' }
+  const k = event.key
+  if (k in moves) {
+    event.preventDefault()
+    if (!cur.value) {
+      const r = Math.max(0, l.findIndex((x) => x.values.length))
+      show(r, Math.max(0, l[r].values.length - 1))
+      return
+    }
+    const n = dotStep(l, cur.value.r, cur.value.d, moves[k])
+    show(n.r, n.d)
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && cur.value) {
+    event.preventDefault()
+    toggleSelect(cur.value.r)
+    return
+  }
+  if (k === 'Escape') clearHover()
+}
+
+const ariaLabel = computed(() => {
+  const name = props.title || t.value.title
+  const w = widest.value
+  return `${t.value.summary(name, rows.value.length, visibleSeries.value.length, w ? catText(w.key) : '', w ? withUnit(fmt(w.range)) : '')}${t.value.keyHint}`
+})
+
+defineExpose({
+  /** 整理後的列（含最小、最大、差距） */
+  rows: () => rows.value,
+  /** 數值軸範圍 */
+  domain: () => xDomain.value,
+})
+</script>
+
+<style scoped>
+.dp-svg {
+  overflow: visible;
+  outline: none;
+}
+
+.dp-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>

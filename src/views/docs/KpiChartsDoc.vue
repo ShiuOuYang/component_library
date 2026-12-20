@@ -118,11 +118,26 @@
           <p class="text-sm text-content-secondary mb-4">
             一列一個指標：底色是區間（差 / 普通 / 好）、中間細長條是實際值、直線是目標、淡色細線是前期值。
             比儀表省空間，好幾個指標上下排在一起就能比較。區間格式與 GaugeChart 相同；有 <code>label</code> 時右側顯示狀態（圖示 + 文字）。
-            綁 <code>@item-click</code> 後每一列可以點（也能用 Tab + Enter）。
+            綁 <code>@item-click</code> 後每一列可以點。滑過或用 Tab 進入後 ↑ ↓ 逐列，提示框顯示數值、目標、達成率、狀態與前期差。
           </p>
-          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <BulletChart :items="lineOee" :bands="oeeBands" :max="100" title="各線 OEE（今日）" auto-resize @item-click="(i) => (pickedLine = i.label)" />
-            <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ pickedLine ? `已選取：${pickedLine}` : '點一列查看明細' }}</p>
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="min-w-0 rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <BulletChart :items="lineOee" :bands="oeeBands" :max="100" title="各線 OEE（今日）" auto-resize @item-click="(i) => (pickedLine = i.label)" />
+              <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ pickedLine ? `已選取：${pickedLine}` : '點一列查看明細' }}</p>
+            </div>
+            <div class="min-w-0 rounded-xl border border-stroke-light bg-surface-secondary p-4">
+              <BulletChart
+                v-model:selected-keys="followLines"
+                :items="lineOee"
+                :bands="oeeBands"
+                :max="100"
+                title="依達成率排序（最差在上）、可複選"
+                sort="ratio-asc"
+                selectable="multiple"
+                auto-resize
+              />
+              <p class="mt-2 text-xs text-content-tertiary">追蹤：{{ followLines.length ? followLines.map((k) => lineOee.find((l) => l.key === k)?.label ?? k).join('、') : '（點列選取）' }}</p>
+            </div>
           </div>
           <ChptCodeBlock class="mt-4" :code="bulletCode" />
         </DocLazy>
@@ -249,6 +264,7 @@
           <ApiTable of="BulletChart" title="Props" :rows="bulletProps" />
           <ApiTable of="-" title="BulletItem（items 的每一筆）" :rows="bulletItemRows" />
           <ApiTable of="BulletChart" title="Events" :rows="bulletEvents" />
+          <ApiTable of="BulletChart" title="Slots" :rows="bulletSlots" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">YieldFunnel</h3>
           <ApiTable of="YieldFunnel" title="Props" :rows="funnelProps" />
           <ApiTable of="YieldFunnel" title="Events" :rows="funnelEvents" />
@@ -643,6 +659,7 @@ const gaugeEvents = [{ name: 'chart-ready', type: '{ width, height }', desc: '�
 
 // ---- BulletChart ----
 const pickedLine = ref('')
+const followLines = ref([])
 const lineOee = [
   { key: 'smt1', label: 'SMT-1', value: 91.2, target: 85, previous: 88.4, unit: '%' },
   { key: 'smt2', label: 'SMT-2', value: 83.5, target: 85, previous: 86.1, unit: '%' },
@@ -651,6 +668,8 @@ const lineOee = [
   { key: 'assy', label: '組裝', value: 94.6, target: 90, previous: 93.8, unit: '%' },
 ]
 const bulletCode = `<BulletChart :items="lines" :bands="bands" :max="100" title="各線 OEE（今日）" @item-click="open" />
+<BulletChart v-model:selected-keys="follow" :items="lines" :bands="bands" :max="100"
+  sort="ratio-asc" selectable="multiple" />   // 最差的排最上面，點列選取
 
 const bands = [
   { to: 60, label: '未達標', status: 'critical' },
@@ -669,6 +688,10 @@ const bulletProps = [
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'labelWidth / barHeight / rowGap', type: 'number', def: '112 / 22 / 12', desc: '左側名稱欄寬、長條高度、列距（px）' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或聚焦一列時顯示提示框（tooltip 插槽不受影響）；整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐列' },
+  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點列選取：選取的列加框、其他變淡；列會變成按鈕' },
+  { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的列（key，沒給 key 時是位置），可 v-model:selected-keys' },
+  { name: 'sort', type: "'none' | 'ratio-asc' | 'ratio-desc'", def: "'none'", desc: '依達成率（實際 / 目標）排序；沒有目標的排最後' },
 ]
 const bulletItemRows = [
   { name: 'label / sublabel', type: 'string', def: '—', desc: '名稱；第二行小字' },
@@ -677,7 +700,12 @@ const bulletItemRows = [
   { name: 'min / max', type: 'number', def: '0 / 自動', desc: '軌道範圍' },
   { name: 'bands / unit / key', type: 'GaugeBand[] / string / string | number', def: '—', desc: '這一列的區間；單位；鍵' },
 ]
-const bulletEvents = [{ name: 'item-click', params: '(item: BulletItem)', desc: '點擊一列（有綁才會變成按鈕）' }]
+const bulletEvents = [
+  { name: 'item-click', params: '(item: BulletItem)', desc: '點擊一列（有綁才會變成按鈕）' },
+  { name: 'item-hover', params: '(item: BulletItem | null)', desc: '滑過或聚焦的列；離開時為 null' },
+  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）' },
+]
+const bulletSlots = [{ name: 'tooltip', params: '{ tooltipData: BulletTooltip | null, tooltipVisible: boolean }', desc: '自訂提示：{ item, ofTarget, delta, band }' }]
 
 // ---- YieldFunnel ----
 const pcbaSteps = [

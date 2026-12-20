@@ -262,6 +262,22 @@ const routes = [
         },
       },
       {
+        path: "components/stacked-bar-chart",
+        name: "StackedBarChartDoc",
+        component: () => import("../views/docs/StackedBarChartDoc.vue"),
+        meta: {
+          title: "堆疊長條圖",
+        },
+      },
+      {
+        path: "components/dot-plot-chart",
+        name: "DotPlotChartDoc",
+        component: () => import("../views/docs/DotPlotChartDoc.vue"),
+        meta: {
+          title: "點圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

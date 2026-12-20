@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **StackedBarChart 堆疊長條圖 / stackedBar**（charts）：一個類別一根長條、系列往上疊（負值往下），
+  同一份資料可切換 stacked（合計與組成）、percent（組成比例）、grouped（並排比較）。圖例點擊隱藏 / 顯示系列
+  （`v-model:hidden-series`）、滑過圖例強調該系列；滑過任一段整欄打底，提示框列出該類別所有系列與合計。
+  點一段選取（`v-model:selected`），← → 換類別、↑ ↓ 換系列。
+- **DotPlotChart 點圖 / dotPlot**（charts）：一列一個類別、每個系列一個點畫在同一條數值軸上，點之間連線表示差距
+  （各線三班不良率、今年 vs 去年）。可依差距、最大值、最小值或某系列排序，可畫參考線；標題旁列出差距最大的列。
+  圖例隱藏系列、點一列選取（`v-model:selected`），↑ ↓ 換列、← → 在點之間移動。
 - **RadialBarChart 環形長條圖 / radialBar**（charts）：每個項目一圈、沿圓周畫到「數值 / 最大值」，目標畫成刻度；
   有目標時依達成率上色（達標 / 接近 / 未達，附 ✓ ! ✕ 與文字），中央顯示達標項目數、滑過換成那一圈。
   名稱放在 270° 的缺口裡，整圈或起點不在 12 點鐘時改用下方圖例；半圓自動裁掉用不到的高度。
@@ -1159,6 +1166,9 @@
 
 ### 變更
 
+- **BulletChart**：滑過或聚焦一列顯示提示框（數值、目標、達成率、狀態、與前期的差；`tooltip` 插槽、`item-hover` 事件）；
+  整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐列、Esc 關閉；新增 `selectable`（single / multiple）與
+  `v-model:selected-keys`，選取的列加框、其他變淡；新增 `sort`（依達成率排序，最差排最上面）。
 - **HorizontalBarChart**：列可用鍵盤操作 —— 只有一個 Tab 停點，↑ ↓ 逐列、Home / End、Enter 等同點擊、Esc 關閉；
   新增 `selectable`（single / multiple）與 `v-model:selected-keys`，選取的列加框、其他轉灰；
   新增 `expandOthers`：點「其他」展開成完整排名（原本在「其他」裡的列顏色較淡），上方出現「只看前 N 名」收合按鈕
