@@ -35,6 +35,7 @@
         :aria-valuemax="points.length - 1"
         :aria-valuenow="cursor"
         :aria-valuetext="pointAria(points[cursor])"
+        :aria-description="t.keyHint"
         @keydown="onKey"
         @focus="focused = true"
         @blur="focused = false"
@@ -57,6 +58,20 @@
           :data-band="s.stage"
           aria-hidden="true"
         />
+        <!-- 選取的區間（拖曳中為虛線框） -->
+        <rect
+          v-if="rangeView"
+          class="cfd-range"
+          :class="{ 'is-dragging': rangeView.dragging }"
+          :x="rangeView.x"
+          :y="M.t"
+          :width="rangeView.w"
+          :height="plotH"
+          data-range-band
+          aria-hidden="true"
+        />
+        <!-- 選定的那一天 -->
+        <line v-if="selectedT !== null" :x1="sx(selectedT)" :x2="sx(selectedT)" :y1="M.t" :y2="M.t + plotH" stroke-width="2" :style="{ stroke: chartPalette.primary }" data-selected-day aria-hidden="true" />
         <!-- 游標：WIP（垂直）與交期（水平） -->
         <g v-if="cur" aria-hidden="true" data-cursor>
           <line :x1="sx(cur.t)" :x2="sx(cur.t)" :y1="M.t" :y2="M.t + plotH" stroke-width="1" :style="{ stroke: chartTheme.textMuted }" stroke-dasharray="2 2" />
@@ -72,13 +87,14 @@
             </text>
           </template>
         </g>
-        <rect class="cfd-focus" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" rx="2" @pointermove="onMove" @pointerleave="hovering = false" @click="select(cursor)" />
+        <rect class="cfd-focus" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" rx="2" @pointermove="onMove" @pointerdown="onDown" @pointerleave="hovering = false" @click="onClick" />
       </svg>
       <!-- 提示 -->
       <div v-if="cur && (hovering || focused)" class="pointer-events-none absolute z-10 min-w-40 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
         <p class="font-semibold text-content-primary">{{ cur.date }}</p>
         <p v-for="k in order" :key="k" class="flex items-center gap-1.5 tabular-nums text-content-secondary">
           <span class="inline-block size-2 rounded-sm" :style="{ background: colorOf(k) }"></span>{{ props.stages[k] }}<span class="ml-auto pl-3 text-content-primary">{{ fmt(cur.counts[k]) }}</span>
+          <span v-if="curPrev" class="w-10 text-right text-content-tertiary" data-stage-delta>{{ signed(cur.counts[k] - curPrev.counts[k]) }}</span>
         </p>
         <p class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums text-content-primary">{{ t.wip }}<span class="ml-auto pl-3">{{ fmt(cur.wip) }}</span></p>
         <p class="flex tabular-nums text-content-primary">
@@ -87,24 +103,39 @@
       </div>
     </div>
 
+    <!-- 區間摘要：拖曳（或 Shift + ←→）選取一段期間 -->
+    <div v-if="rangeSummary" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-range-summary>
+      <span class="font-semibold text-content-primary" data-range-dates>{{ t.rangeTitle(rangeSummary.from, rangeSummary.to, fmt(rangeSummary.days)) }}</span>
+      <span class="text-content-secondary">{{ t.arrived }} <strong class="tabular-nums text-content-primary" data-range-arrived>{{ qty(rangeSummary.arrived) }}</strong></span>
+      <span class="text-content-secondary">{{ t.completed }} <strong class="tabular-nums text-content-primary" data-range-completed>{{ qty(rangeSummary.completed) }}</strong></span>
+      <span class="text-content-secondary">{{ t.wipChange }} <strong class="tabular-nums" :style="{ color: rangeSummary.wipChange > 0 ? chartTheme.danger : chartTheme.text }" data-range-wip>{{ signed(rangeSummary.wipChange) }}</strong></span>
+      <span class="text-content-secondary">{{ t.avgWip }} <strong class="tabular-nums text-content-primary">{{ qty(rangeSummary.avgWip) }}</strong></span>
+      <span class="text-content-secondary">{{ t.throughput }} <strong class="tabular-nums text-content-primary" data-range-throughput>{{ rangeSummary.throughput === null ? '—' : t.perDay(fmt(rangeSummary.throughput), unitText) }}</strong></span>
+      <span class="text-content-secondary">{{ t.bottleneck }} <strong :style="{ color: rangeSummary.bottleneck ? chartTheme.danger : chartTheme.text }" data-range-bottleneck>{{ rangeSummary.bottleneck ? t.bottleneckDetail(rangeSummary.bottleneck.stage, fmt(rangeSummary.bottleneck.from), fmt(rangeSummary.bottleneck.to)) : t.noBottleneck }}</strong></span>
+      <button type="button" class="cfd-link ml-auto" data-clear-range @click="setRange(null)">{{ t.clear }}</button>
+    </div>
+
     <ul v-if="points.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
-      <li v-for="k in order" :key="k" class="inline-flex items-center gap-1" :data-stage="props.stages[k]" @mouseenter="highlight = k" @mouseleave="highlight = null">
-        <span class="inline-block size-2.5 rounded-sm" :style="{ background: colorOf(k) }" aria-hidden="true"></span>{{ props.stages[k] }}
+      <li v-for="k in order" :key="k" class="inline-flex items-center gap-1" :data-stage="props.stages[k]" @mouseenter="hoverStage = k" @mouseleave="hoverStage = null">
+        <button type="button" class="cfd-legend inline-flex items-center gap-1 rounded px-1" :class="pinned === k ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="pinned === k" :data-pin-stage="props.stages[k]" @click="pinned = pinned === k ? null : k">
+          <span class="inline-block size-2.5 rounded-sm" :style="{ background: colorOf(k) }" aria-hidden="true"></span>{{ props.stages[k] }}
+        </button>
         <span v-if="summary.bottleneck?.stage === props.stages[k]" class="rounded bg-danger-subtle px-1 text-danger-on-subtle" data-bottleneck-tag>{{ t.legendBottleneck }}</span>
       </li>
     </ul>
     <p v-if="points.length && summary.observedLeadTime !== null" class="text-xs text-content-tertiary" data-note>
       {{ t.note(t.days(fmt(summary.observedLeadTime)), summary.arrivalRate === null ? '—' : t.perDay(fmt(summary.arrivalRate), unitText)) }}
     </p>
+    <p class="sr-only" aria-live="polite">{{ live }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
-import { cfdPoints, summarizeFlow, type CfdPoint, type CfdSnapshot } from './utils/cumulativeFlow'
+import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
 import { useLocale } from '../shared/config'
 
 /**
@@ -112,6 +143,9 @@ import { useLocale } from '../shared/config'
  *
  * 每天各階段的件數疊成帶狀，完成在最下面。兩條邊界的垂直距離是在製（WIP），水平距離是交期；
  * 某條帶狀越來越寬，代表那一站的進來比出去快——就是瓶頸。上方摘要是平均 WIP、產出率、利特爾法則估算的交期與瓶頸階段。
+ *
+ * 互動：拖曳（或 Shift + ←→）選取一段期間，下方列出那段期間的新進、完成、WIP 變化、產出率與瓶頸（v-model:range）；
+ * 點一下（或 Enter）選定某一天（v-model:selected）；點圖例釘選一個階段；提示框附上各階段與前一天的差異。
  */
 export interface CumulativeFlowChartProps {
   /** 每天的快照：{ date, counts: { 階段: 件數 } }；完成階段是累計數 */
@@ -130,6 +164,10 @@ export interface CumulativeFlowChartProps {
   debounceDelay?: number
   title?: string
   emptyText?: string
+  /** 選取的期間 [起, 迄]（日期字串，與 data 的 date 相同；v-model:range） */
+  range?: [string, string] | null
+  /** 選定的日期（v-model:selected） */
+  selected?: string | null
 }
 
 const i18n = useLocale()
@@ -145,11 +183,17 @@ const props = withDefaults(defineProps<CumulativeFlowChartProps>(), {
   debounceDelay: 100,
   title: '',
   emptyText: undefined,
+  range: null,
+  selected: null,
 })
 
 const emit = defineEmits<{
   /** 點選或按 Enter 選定某一天 */
   (e: 'select', point: CfdPoint): void
+  /** 選取一段期間後：那段期間的摘要 */
+  (e: 'range-select', summary: CfdRangeSummary): void
+  (e: 'update:range', range: [string, string] | null): void
+  (e: 'update:selected', date: string | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -214,7 +258,11 @@ const pointAria = (p: CfdPoint | undefined) => {
 const cursor = ref(0)
 const hovering = ref(false)
 const focused = ref(false)
-const highlight = ref<number | null>(null)
+const hoverStage = ref<number | null>(null)
+/** 點圖例釘選的階段 */
+const pinned = ref<number | null>(null)
+const highlight = computed(() => hoverStage.value ?? pinned.value)
+const live = ref('')
 const cur = computed(() => (hovering.value || focused.value ? points.value[Math.min(cursor.value, points.value.length - 1)] : undefined))
 /** WIP 標籤原則上放在游標右邊（水平的交期線也往右），太靠右邊界時改放左邊 */
 const labelLeft = computed(() => (cur.value ? sx(cur.value.t) > M.l + plotW.value - 70 : false))
@@ -238,13 +286,119 @@ function onMove(e: PointerEvent) {
   cursor.value = nearest(e.clientX - (box?.left ?? 0))
   hovering.value = true
 }
+const curPrev = computed(() => {
+  const c = cur.value
+  if (!c) return null
+  const i = points.value.indexOf(c)
+  return i > 0 ? points.value[i - 1] : null
+})
+const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `\u2212${fmt(-v)}` : '\u00b10')
+
+// ---- 選定某一天 ----
+const idxOf = (d: string | null) => (d === null ? -1 : points.value.findIndex((p) => p.date === d))
+const selDay = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (selDay.value = v),
+)
+const selectedT = computed(() => {
+  const i = idxOf(selDay.value)
+  return i < 0 ? null : points.value[i].t
+})
 function select(i: number) {
   const p = points.value[i]
-  if (p) emit('select', p)
+  if (!p) return
+  emit('select', p)
+  const next = selDay.value === p.date ? null : p.date
+  selDay.value = next
+  emit('update:selected', next)
+  live.value = next === null ? t.value.cleared : t.value.selectedDay(p.date)
 }
+
+// ---- 區間 ----
+const rangeSel = ref<[string, string] | null>(props.range)
+watch(
+  () => props.range,
+  (v) => (rangeSel.value = v),
+)
+const rangeIdx = computed<[number, number] | null>(() => {
+  const r = rangeSel.value
+  if (!r) return null
+  const a = idxOf(r[0])
+  const b = idxOf(r[1])
+  return a < 0 || b < 0 ? null : [Math.min(a, b), Math.max(a, b)]
+})
+const rangeSummary = computed(() => (rangeIdx.value ? summarizeCfdRange(points.value, props.stages, rangeIdx.value[0], rangeIdx.value[1], props.startStage) : null))
+function setRange(a: number | null, b = a): void {
+  if (a === null || b === null) {
+    if (!rangeSel.value) return
+    rangeSel.value = null
+    emit('update:range', null)
+    live.value = t.value.cleared
+    return
+  }
+  const lo = points.value[Math.min(a, b)]
+  const hi = points.value[Math.max(a, b)]
+  if (!lo || !hi) return
+  rangeSel.value = [lo.date, hi.date]
+  emit('update:range', rangeSel.value)
+  const s = rangeSummary.value
+  if (s) {
+    emit('range-select', s)
+    live.value = t.value.rangeTitle(s.from, s.to, fmt(s.days))
+  }
+}
+
+// ---- 拖曳選取 ----
+const dragStart = ref<number | null>(null)
+/** 剛拖曳完：緊接著的 click 不算選定某一天 */
+let suppressClick = false
+function onDown(e: PointerEvent) {
+  if (e.button) return
+  suppressClick = false
+  onMove(e)
+  dragStart.value = cursor.value
+  window.addEventListener('pointerup', onUp)
+}
+function onUp() {
+  window.removeEventListener('pointerup', onUp)
+  const s = dragStart.value
+  dragStart.value = null
+  if (s === null || s === cursor.value) return
+  setRange(s, cursor.value)
+  suppressClick = true
+}
+function onClick() {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  select(cursor.value)
+}
+onUnmounted(() => window.removeEventListener('pointerup', onUp))
+const rangeView = computed(() => {
+  const d = dragStart.value
+  const dragging = d !== null && d !== cursor.value
+  const r = dragging ? [Math.min(d, cursor.value), Math.max(d, cursor.value)] : rangeIdx.value
+  if (!r || !points.value[r[0]] || !points.value[r[1]]) return null
+  const x0 = sx(points.value[r[0]].t)
+  const x1 = sx(points.value[r[1]].t)
+  return { x: x0, w: Math.max(2, x1 - x0), dragging }
+})
+/** Shift + ←→ 延伸區間的起點 */
+let anchor: number | null = null
 function onKey(e: KeyboardEvent) {
   const n = points.value.length
   let j = cursor.value
+  if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    e.preventDefault()
+    if (anchor === null) anchor = cursor.value
+    cursor.value = Math.max(0, Math.min(n - 1, j + (e.key === 'ArrowRight' ? 1 : -1)))
+    focused.value = true
+    setRange(anchor, cursor.value)
+    return
+  }
+  if (e.key !== 'Shift') anchor = null
   if (e.key === 'ArrowRight' || e.key === 'ArrowUp') j = j + 1
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') j = j - 1
   else if (e.key === 'PageUp') j = j + 7
@@ -256,7 +410,14 @@ function onKey(e: KeyboardEvent) {
     select(cursor.value)
     return
   } else if (e.key === 'Escape') {
-    focused.value = false
+    // 依序：收起提示 → 清除區間 → 清除選定的日期
+    if (focused.value) focused.value = false
+    else if (rangeSel.value) setRange(null)
+    else if (selDay.value !== null) {
+      selDay.value = null
+      emit('update:selected', null)
+      live.value = t.value.cleared
+    }
     return
   } else return
   e.preventDefault()
@@ -269,10 +430,41 @@ defineExpose({
   points: () => points.value,
   /** 平均 WIP、產出率、交期與瓶頸 */
   summary: () => summary.value,
+  /** 選取期間的摘要（沒有選取時為 null） */
+  range: () => rangeSummary.value,
+  /** 依日期選取期間；from 為 null 時清除 */
+  selectRange: (from: string | null, to?: string) => (from === null ? setRange(null) : setRange(idxOf(from), idxOf(to ?? from))),
 })
 </script>
 
 <style scoped>
+.cfd-range {
+  fill: rgb(var(--t-accent) / 0.1);
+  stroke: rgb(var(--t-accent));
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.cfd-range.is-dragging {
+  stroke-dasharray: 4 3;
+}
+
+.cfd-legend:focus-visible,
+.cfd-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.cfd-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cfd-link:hover {
+  text-decoration: underline;
+}
+
 .cfd-svg:focus-visible .cfd-focus {
   stroke: rgb(var(--t-stroke-focus));
   stroke-width: 2;

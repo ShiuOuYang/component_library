@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cfdPoints, cfdStartIndex, summarizeFlow, type CfdSnapshot } from '@/components/library/charts/utils/cumulativeFlow'
+import { cfdPoints, cfdStartIndex, summarizeCfdRange, summarizeFlow, type CfdSnapshot } from '@/components/library/charts/utils/cumulativeFlow'
 
 const STAGES = ['待辦', '加工', '完成']
 const DATA: CfdSnapshot[] = [
@@ -68,5 +68,24 @@ describe('cumulativeFlow', () => {
     )
     expect(summarizeFlow(g, two).bottleneck?.stage).toBe('B')
     expect(summarizeFlow([], STAGES)).toMatchObject({ days: 0, avgWip: 0, bottleneck: null })
+  })
+})
+
+describe('summarizeCfdRange', () => {
+  it('期間摘要：新進、完成、WIP 變化與期間內的產出率；順序不拘、超出範圍夾住', () => {
+    const stages = ['待辦', '加工', '完成']
+    const pts = cfdPoints(
+      [
+        { date: '2026-01-01', counts: { 待辦: 5, 加工: 4, 完成: 0 } },
+        { date: '2026-01-02', counts: { 待辦: 5, 加工: 6, 完成: 2 } },
+        { date: '2026-01-03', counts: { 待辦: 5, 加工: 6, 完成: 6 } },
+      ],
+      stages,
+    )
+    const r = summarizeCfdRange(pts, stages, 2, 0)!
+    expect(r).toMatchObject({ from: '2026-01-01', to: '2026-01-03', arrived: 8, completed: 6, wipChange: 2, days: 2, throughput: 3 })
+    expect(r.bottleneck).toMatchObject({ stage: '加工', from: 4, to: 6 })
+    expect(summarizeCfdRange(pts, stages, -5, 99)!.to).toBe('2026-01-03')
+    expect(summarizeCfdRange([], stages, 0, 1)).toBeNull()
   })
 })
