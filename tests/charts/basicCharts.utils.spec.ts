@@ -122,6 +122,9 @@ describe('共用工具', () => {
   it('提示框靠近右緣、下緣時翻到另一側', () => {
     expect(tooltipPlacement(10, 10, 400, 300)).toEqual({ left: '22px', right: undefined, top: '22px', bottom: undefined })
     expect(tooltipPlacement(390, 290, 400, 300)).toEqual({ left: undefined, right: '22px', top: undefined, bottom: '22px' })
+    // 窄容器兩側都放不下：靠容器內對齊，不跑出左緣
+    expect(tooltipPlacement(100, 10, 300, 300, 220)).toEqual({ left: '80px', right: undefined, top: '22px', bottom: undefined })
+    expect(tooltipPlacement(100, 10, 150, 300, 220)).toEqual({ left: '0px', right: undefined, top: '22px', bottom: undefined })
   })
 
   it('類別色 4 號（黃）上用深色字，1 號（藍）上用白字', () => {

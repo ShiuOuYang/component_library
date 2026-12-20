@@ -5714,6 +5714,71 @@ export interface ChptLocale {
     summary: (title: string, fields: number, rows: number, pair: string, r: string) => string
     tableCaption: (title: string) => string
   }
+  forestPlot: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    label: string
+    meanHeader: string
+    lowerHeader: string
+    upperHeader: string
+    nHeader: string
+    statusHeader: string
+    above: string
+    below: string
+    overlap: string
+    confidence: (pct: string) => string
+    mean: (v: string) => string
+    interval: (pct: string, lower: string, upper: string) => string
+    halfWidth: (v: string) => string
+    n: (n: number) => string
+    vsReference: (d: string) => string
+    countAbove: (n: number) => string
+    countBelow: (n: number) => string
+    countOverlap: (n: number) => string
+    selected: (label: string) => string
+    rowText: (label: string, mean: string, lower: string, upper: string) => string
+    summary: (title: string, n: number, pct: string, reference: string, above: number, below: number) => string
+    tableCaption: (title: string, pct: string) => string
+  }
+  candlestick: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    period: string
+    open: string
+    high: string
+    low: string
+    close: string
+    up: string
+    down: string
+    breachUpper: string
+    breachLower: string
+    breachBoth: string
+    breachUpperCount: (n: number) => string
+    breachLowerCount: (n: number) => string
+    movingAverage: (n: number) => string
+    range: (v: string) => string
+    change: (d: string) => string
+    count: (n: number) => string
+    last: (period: string, close: string, change: string) => string
+    selected: (period: string) => string
+    candleText: (period: string, open: string, high: string, low: string, close: string) => string
+    summary: (title: string, n: number, upper: number, lower: number) => string
+    tableCaption: (title: string) => string
+  }
   sankey: {
     title: string
     empty: string
@@ -5723,6 +5788,12 @@ export interface ChptLocale {
     inflow: (v: string) => string
     outflow: (v: string) => string
     share: (source: string, pct: string) => string
+    loss: (v: string, pct: string) => string
+    targetShare: (target: string, pct: string) => string
+    trace: (label: string, sources: number, sinks: number) => string
+    separator: string
+    clear: string
+    cleared: string
   }
   scatter: {
     title: string
@@ -11882,6 +11953,72 @@ export const zhTW: ChptLocale = {
     summary: (title, fields, rows, pair, r) => (pair ? `${title}：${fields} 個參數、${rows} 筆，相關最強的是 ${pair}（r = ${r}）` : `${title}：${fields} 個參數、${rows} 筆`),
     tableCaption: (title) => `${title}：相關係數`,
   },
+  forestPlot: {
+    title: '信賴區間圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    listSeparator: '、',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用上下鍵換列，Enter 選取，Esc 關閉',
+    label: '組別',
+    meanHeader: '平均',
+    lowerHeader: '下限',
+    upperHeader: '上限',
+    nHeader: '樣本數',
+    statusHeader: '與目標比較',
+    above: '顯著高於目標',
+    below: '顯著低於目標',
+    overlap: '與目標無顯著差異',
+    confidence: (pct) => `${pct} 信賴區間`,
+    mean: (v) => `平均 ${v}`,
+    interval: (pct, lower, upper) => `${pct} 區間 ${lower} ～ ${upper}`,
+    halfWidth: (v) => `半寬 ± ${v}`,
+    n: (n) => `n = ${n}`,
+    vsReference: (d) => `比目標 ${d}`,
+    countAbove: (n) => `高於目標 ${n} 組`,
+    countBelow: (n) => `低於目標 ${n} 組`,
+    countOverlap: (n) => `無顯著差異 ${n} 組`,
+    selected: (label) => `已選 ${label}`,
+    rowText: (label, mean, lower, upper) => `${label}：平均 ${mean}，區間 ${lower} 至 ${upper}`,
+    summary: (title, n, pct, reference, above, below) =>
+      reference ? `${title}：${n} 組的 ${pct} 信賴區間，目標 ${reference}；${above} 組顯著高於、${below} 組顯著低於目標` : `${title}：${n} 組的 ${pct} 信賴區間`,
+    tableCaption: (title, pct) => `${title}：${pct} 信賴區間`,
+  },
+  candlestick: {
+    title: '高低圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    listSeparator: '、',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用左右鍵換期，Enter 選取，Esc 關閉',
+    period: '期別',
+    open: '開',
+    high: '高',
+    low: '低',
+    close: '收',
+    up: '收高於開',
+    down: '收低於開',
+    breachUpper: '最高點超出上限',
+    breachLower: '最低點低於下限',
+    breachBoth: '同時超出上下限',
+    breachUpperCount: (n) => `超出上限 ${n} 期`,
+    breachLowerCount: (n) => `低於下限 ${n} 期`,
+    movingAverage: (n) => `${n} 期移動平均`,
+    range: (v) => `振幅 ${v}`,
+    change: (d) => `較前期 ${d}`,
+    count: (n) => `${n} 筆`,
+    last: (period, close, change) => (change ? `最新 ${period}：收 ${close}（較前期 ${change}）` : `最新 ${period}：收 ${close}`),
+    selected: (period) => `已選 ${period}`,
+    candleText: (period, open, high, low, close) => `${period}：開 ${open}、高 ${high}、低 ${low}、收 ${close}`,
+    summary: (title, n, upper, lower) => (upper || lower ? `${title}：${n} 期，超出上限 ${upper} 期、低於下限 ${lower} 期` : `${title}：${n} 期`),
+    tableCaption: (title) => `${title}：每期開高低收`,
+  },
   sankey: {
     title: '流向圖',
     empty: '沒有資料',
@@ -11891,6 +12028,12 @@ export const zhTW: ChptLocale = {
     inflow: (v) => `流入 ${v}`,
     outflow: (v) => `流出 ${v}`,
     share: (source, pct) => `佔 ${source} 流出的 ${pct}`,
+    loss: (v, pct) => `未流出 ${v}（佔流入 ${pct}）`,
+    targetShare: (target, pct) => `佔 ${target} 流入的 ${pct}`,
+    trace: (label, sources, sinks) => `追蹤 ${label}：上游 ${sources} 個源頭、下游 ${sinks} 個終點`,
+    separator: '，',
+    clear: '取消追蹤',
+    cleared: '已取消追蹤',
   },
   scatter: {
     title: '散佈圖',

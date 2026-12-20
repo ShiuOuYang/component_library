@@ -163,3 +163,83 @@ describe('SankeyChart', () => {
     expect(w.find('g[role="button"]').attributes('aria-label')).toContain('Out 300')
   })
 })
+
+describe('SankeyChart：追蹤上下游', () => {
+  // 各站的損失沒有畫成連線：dip 流入 975、流出 962 → 未流出 13
+  const yNodes = [
+    { id: 'in', label: '投入' },
+    { id: 'dip', label: 'DIP' },
+    { id: 'aoi', label: 'AOI' },
+    { id: 'rw', label: '重工' },
+    { id: 'fct', label: 'FCT' },
+  ]
+  const yLinks = [
+    { source: 'in', target: 'dip', value: 975 },
+    { source: 'dip', target: 'aoi', value: 962 },
+    { source: 'aoi', target: 'fct', value: 900 },
+    { source: 'aoi', target: 'rw', value: 55 },
+    { source: 'rw', target: 'fct', value: 48 },
+  ]
+  const mountY = (props: Record<string, unknown> = {}) => mountIt({ nodes: yNodes, links: yLinks, ...props })
+
+  it('tooltip 列出中間站未流出的量；連線列出佔目標流入的比例', async () => {
+    const { w, node } = mountY()
+    await node('DIP').trigger('mouseenter')
+    expect(w.find('[data-tooltip]').text()).toContain('未流出 13 片（佔流入 1.3%）')
+    await node('投入').trigger('mouseenter')
+    expect(w.find('[data-tooltip]').text()).not.toContain('未流出')
+    await w.find('[data-link="rw->fct"]').trigger('mouseenter')
+    expect(w.find('[data-tooltip]').text()).toContain('佔 FCT 流入的 5.1%')
+    await w.find('[data-link="in->dip"]').trigger('mouseenter')
+    expect(w.find('[data-tooltip]').text()).not.toContain('流入的')
+  })
+
+  it('selectable：點節點追蹤上下游、標題列摘要、再點取消；沒開 selectable 時點擊不追蹤', async () => {
+    const { w, node } = mountY({ selectable: true })
+    await node('重工').trigger('click')
+    expect(w.emitted('update:selected')!.at(-1)).toEqual(['rw'])
+    expect(node('重工').attributes('data-selected')).toBe('')
+    expect(node('重工').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-trace-summary]').text()).toContain('追蹤 重工：上游 1 個源頭、下游 1 個終點，流入 55 片，流出 48 片，未流出 7 片（佔流入 12.7%）')
+    // 滑鼠離開後仍高亮追蹤中的路徑（aoi→fct 不在路徑上）
+    await w.find('svg').trigger('mouseleave')
+    expect(w.find('[data-link="aoi->fct"]').attributes('data-highlighted')).toBeUndefined()
+    expect(w.find('[data-link="in->dip"]').attributes('data-highlighted')).toBe('')
+    await node('重工').trigger('click')
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
+    expect(w.find('[data-trace-summary]').exists()).toBe(false)
+    const plain = mountY()
+    await plain.node('重工').trigger('click')
+    expect(plain.w.emitted('update:selected')).toBeUndefined()
+    expect(plain.node('重工').attributes('aria-pressed')).toBeUndefined()
+  })
+
+  it('v-model:selected 由外部帶入；清除按鈕；鍵盤 Enter 切換、Esc 先關提示再取消', async () => {
+    const { w, node } = mountY({ selectable: true, selected: 'aoi' })
+    expect(w.find('[data-trace-summary]').text()).toContain('追蹤 AOI')
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
+    expect(w.find('[aria-live="polite"]').text()).toBe('已取消追蹤')
+    ;(node('DIP').element as unknown as HTMLElement).focus()
+    await nextTick()
+    await node('DIP').trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:selected')!.at(-1)).toEqual(['dip'])
+    await node('DIP').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-tooltip]').exists()).toBe(false)
+    expect(w.find('[data-trace-summary]').exists()).toBe(true)
+    await node('DIP').trigger('keydown', { key: 'Escape' })
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
+  })
+
+  it('tooltip 插槽拿到節點 / 連線的資料', async () => {
+    const w = mount(SankeyChart, {
+      props: { nodes: yNodes, links: yLinks, width: 800, height: 300 } as never,
+      slots: { tooltip: (p: { tooltipData: { kind: string; id: string; loss: number | null } | null }) => h('div', { class: 'custom-tip' }, p.tooltipData ? `${p.tooltipData.kind}:${p.tooltipData.id}:${p.tooltipData.loss}` : '') },
+      attachTo: document.body,
+    })
+    mounted.push(w)
+    await w.findAll('g[role="button"]').find((g) => g.attributes('aria-label')!.startsWith('DIP'))!.trigger('mouseenter')
+    expect(w.find('.custom-tip').text()).toBe('node:dip:13')
+    expect(w.find('[data-tooltip]').exists()).toBe(false)
+  })
+})
