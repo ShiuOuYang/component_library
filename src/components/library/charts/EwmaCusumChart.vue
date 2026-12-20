@@ -25,6 +25,13 @@
       >
         {{ cs.shift ? t.cusumSignal(labelAt(cs.shift.signalAt), labelAt(cs.shift.onset), t.directions[cs.shift.direction], fmt(cs.shift.newMean)) : t.cusumOk }}
       </span>
+      <!-- 訊號導覽：在訊號點之間跳 -->
+      <span v-if="signals.length" class="inline-flex items-center gap-1 text-content-secondary" data-signal-nav>
+        <span class="tabular-nums" data-signal-count>{{ t.signals(signals.length) }}</span>
+        <span v-if="signalRank > 0" class="tabular-nums" data-signal-pos>{{ t.signalPos(signalRank, signals.length) }}</span>
+        <button type="button" class="ec-link" :title="t.prevSignal" :aria-label="t.prevSignal" data-signal-prev @click="jumpSignal(-1)">‹</button>
+        <button type="button" class="ec-link" :title="t.nextSignal" :aria-label="t.nextSignal" data-signal-next @click="jumpSignal(1)">›</button>
+      </span>
     </div>
 
     <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${props.height + 2}px` }">
@@ -115,6 +122,30 @@
           <text v-for="i in xTicks" :key="`xt${i}`" :x="x(i)" :y="props.height - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ shortLabel(series.labels[i]) }}</text>
         </g>
         <!-- 游標 -->
+        <!-- 偏移區間：估計的偏移開始點到第一個 CUSUM 訊號 -->
+        <rect
+          v-if="shiftRegion"
+          :x="shiftRegion.x"
+          :y="M.t"
+          :width="shiftRegion.w"
+          :height="props.height - M.b - M.t"
+          :style="{ fill: chartTheme.danger, fillOpacity: 0.07 }"
+          pointer-events="none"
+          aria-hidden="true"
+          data-shift-region
+        />
+        <line
+          v-if="selLocal !== null && selLocal < n"
+          :x1="x(selLocal)"
+          :x2="x(selLocal)"
+          :y1="M.t"
+          :y2="props.height - M.b"
+          stroke-width="2"
+          :style="{ stroke: chartTheme.accent }"
+          pointer-events="none"
+          aria-hidden="true"
+          data-selected-line
+        />
         <g v-if="active !== null" aria-hidden="true">
           <line :x1="x(active)" :x2="x(active)" :y1="M.t" :y2="props.height - M.b" :style="{ stroke: chartTheme.accent, opacity: 0.5 }" data-cursor />
           <rect v-if="kbFocus" :x="x(active) - 6" :y="M.t" width="12" :height="props.height - M.b - M.t" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
@@ -129,6 +160,20 @@
       >
         <div v-for="(line, li) in tip.lines" :key="li" :class="li === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
+    </div>
+
+    <!-- 選取的樣本：數值、EWMA、C⁺ / C⁻ -->
+    <div
+      v-if="selLocal !== null && selLocal < n"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-selected-detail
+    >
+      <span class="font-semibold text-content-primary" data-selected-title>{{ t.selectedTitle(labelAt(selLocal)) }}</span>
+      <span v-for="(line, li) in pointLines(selLocal).slice(1)" :key="li" class="tabular-nums" :data-selected-line-text="li">{{ line }}</span>
+      <span v-if="shiftRegion && selLocal >= shiftRegion.onset && selLocal <= shiftRegion.signalAt" :style="{ color: chartTheme.danger }" data-selected-in-shift>
+        {{ t.shiftRegion(labelAt(shiftRegion.onset), labelAt(shiftRegion.signalAt)) }}
+      </span>
+      <button type="button" class="ec-link ml-auto" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </div>
 
     <div class="sr-only">
@@ -161,12 +206,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { cusum, ewma, extractSeries, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
+import { computed, ref, watch } from 'vue'
+import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -208,6 +253,10 @@ export interface EwmaCusumChartProps {
   unit?: string
   valueFormat?: ((v: number) => string) | null
   emptyText?: string
+  /** 選取的樣本位置（第幾點，從 0 起；v-model:selected）；點擊或 Enter 切換 */
+  selected?: number | null
+  /** 標出估計的偏移區間（偏移開始點到第一個 CUSUM 訊號） */
+  showShiftRegion?: boolean
 }
 
 const i18n = useLocale()
@@ -232,6 +281,8 @@ const props = withDefaults(defineProps<EwmaCusumChartProps>(), {
   unit: '',
   valueFormat: null,
   emptyText: undefined,
+  selected: null,
+  showShiftRegion: true,
 })
 
 export interface EwmaCusumPointEvent {
@@ -245,6 +296,7 @@ export interface EwmaCusumPointEvent {
 const emit = defineEmits<{
   (e: 'chart-resize', size: { width: number; height: number }): void
   (e: 'point-click', point: EwmaCusumPointEvent): void
+  (e: 'update:selected', position: number | null): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -353,8 +405,51 @@ function eventOf(i: number): EwmaCusumPointEvent {
 }
 function onClick(e: MouseEvent) {
   onMove(e)
-  if (hoverIndex.value !== null) emit('point-click', eventOf(hoverIndex.value))
+  if (hoverIndex.value === null) return
+  emit('point-click', eventOf(hoverIndex.value))
+  toggleSelected(hoverIndex.value)
 }
+
+// ---- 選取、訊號導覽、偏移區間 ----
+const selLocal = ref<number | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = v)
+)
+function setSelected(i: number | null): void {
+  const had = selLocal.value !== null
+  selLocal.value = i
+  emit('update:selected', i)
+  if (i === null && had) announcement.value = t.value.cleared
+}
+function toggleSelected(i: number): void {
+  setSelected(selLocal.value === i ? null : i)
+  if (selLocal.value !== null) announcement.value = `${t.value.selectedTitle(labelAt(i))}, ${pointText(i)}`
+}
+const signals = computed(() => signalPositions(showEwma.value ? ew.value : null, showCusum.value ? cs.value : null))
+/** 目前選取（或鍵盤所在）的是第幾個訊號；不是訊號點為 0 */
+const signalRank = computed(() => {
+  const at = selLocal.value
+  return at === null ? 0 : signals.value.indexOf(at) + 1
+})
+function jumpSignal(dir: 1 | -1): void {
+  const from = selLocal.value ?? (kbFocus.value ? kbIndex.value : null)
+  const next = nextSignal(signals.value, from, dir)
+  if (next === null) {
+    announcement.value = t.value.noMoreSignal
+    return
+  }
+  kbIndex.value = next
+  setSelected(next)
+  announcement.value = `${t.value.signalPos(signals.value.indexOf(next) + 1, signals.value.length)}, ${pointText(next)}`
+}
+const shiftRegion = computed(() => {
+  const s = cs.value.shift
+  if (!props.showShiftRegion || !showCusum.value || !s) return null
+  const x0 = x(s.onset)
+  const x1 = x(s.signalAt)
+  return { x: Math.min(x0, x1) - 4, w: Math.abs(x1 - x0) + 8, onset: s.onset, signalAt: s.signalAt }
+})
 function onKey(e: KeyboardEvent) {
   const map: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
   let next = kbIndex.value
@@ -364,6 +459,15 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     emit('point-click', eventOf(kbIndex.value))
+    toggleSelected(kbIndex.value)
+    return
+  } else if (e.key === 'n' || e.key === 'N' || e.key === 'p' || e.key === 'P') {
+    e.preventDefault()
+    jumpSignal(e.key.toLowerCase() === 'n' ? 1 : -1)
+    kbFocus.value = true
+    return
+  } else if (e.key === 'Escape') {
+    if (selLocal.value !== null) setSelected(null)
     return
   } else return
   e.preventDefault()
@@ -392,6 +496,7 @@ const ariaLabel = computed(() => {
   if (showEwma.value) parts.push(ew.value.firstSignal !== null ? t.value.ewmaSignal(labelAt(ew.value.firstSignal)) : t.value.ewmaOk)
   if (showCusum.value) parts.push(cs.value.shift ? t.value.cusumSignal(labelAt(cs.value.shift.signalAt), labelAt(cs.value.shift.onset), t.value.directions[cs.value.shift.direction], fmt(cs.value.shift.newMean)) : t.value.cusumOk)
   parts.push(t.value.keyHint)
+  if (signals.value.length) parts.push(t.value.navHint)
   return parts.join('. ')
 })
 
@@ -400,5 +505,26 @@ defineExpose({
   ewma: () => ew.value,
   /** CUSUM 計算結果（含偏移估計） */
   cusum: () => cs.value,
+  /** 訊號點的位置（由小到大） */
+  signals: () => signals.value,
+  /** 跳到下一個（dir = 1）或上一個（dir = −1）訊號並選取 */
+  jumpSignal: (dir: 1 | -1 = 1) => jumpSignal(dir),
+  /** 用程式選取第幾點；null 取消 */
+  select: (i: number | null) => setSelected(i === null ? null : Math.max(0, Math.min(n.value - 1, Math.round(i)))),
 })
 </script>
+
+<style scoped>
+.ec-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.ec-link:hover {
+  text-decoration: underline;
+}
+.ec-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

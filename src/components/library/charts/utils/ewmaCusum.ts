@@ -166,3 +166,20 @@ export function extractSeries(data: (number | Record<string, unknown>)[], value 
   })
   return { values, labels, rows }
 }
+
+/** EWMA 或 CUSUM 發出訊號的點（位置由小到大、不重複）；只看其中一種時傳 null */
+export function signalPositions(ew: Pick<EwmaResult, 'points'> | null, cs: Pick<CusumResult, 'points'> | null): number[] {
+  const set = new Set<number>()
+  ew?.points.forEach((p, i) => p.signal && set.add(i))
+  cs?.points.forEach((p, i) => p.signal && set.add(i))
+  return [...set].sort((a, b) => a - b)
+}
+
+/** 從 from 往 dir 方向的下一個訊號點；沒有時為 null（from 為 null 時從頭 / 尾開始） */
+export function nextSignal(signals: readonly number[], from: number | null, dir: 1 | -1): number | null {
+  if (!signals.length) return null
+  if (from === null) return dir > 0 ? signals[0] : signals[signals.length - 1]
+  if (dir > 0) return signals.find((s) => s > from) ?? null
+  for (let k = signals.length - 1; k >= 0; k--) if (signals[k] < from) return signals[k]
+  return null
+}

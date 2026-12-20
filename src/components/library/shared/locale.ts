@@ -5403,6 +5403,16 @@ export interface ChptLocale {
     cusumLine: (cPlus: string, cMinus: string) => string
     pointsCount: (n: number) => string
     keyHint: string
+    navHint: string
+    signals: (n: number) => string
+    signalPos: (k: number, n: number) => string
+    prevSignal: string
+    nextSignal: string
+    noMoreSignal: string
+    shiftRegion: (onset: string, signal: string) => string
+    selectedTitle: (label: string) => string
+    clear: string
+    cleared: string
   }
   multiVari: {
     title: string
@@ -5419,6 +5429,16 @@ export interface ChptLocale {
     stats: (n: number, mean: string, range: string) => string
     innerLine: (level: string, mean: string, n: number) => string
     sep: string
+    selectHint: string
+    widest: (position: string, range: string) => string
+    compareTitle: (a: string, b: string) => string
+    meanDiff: (diff: string) => string
+    rangeShift: (a: string, b: string) => string
+    innerDiff: (level: string, diff: string) => string
+    pickAnother: (position: string) => string
+    clear: string
+    cleared: string
+    selectedText: (position: string) => string
   }
   marimekko: {
     title: string
@@ -5534,6 +5554,13 @@ export interface ChptLocale {
     rowText: (label: string, negative: string, positive: string) => string
     segText: (label: string, level: string, count: string, pct: string) => string
     summary: (title: string, low: string, high: string, rows: string) => string
+    net: (v: string) => string
+    pp: (v: string) => string
+    compareTitle: (b: string, a: string) => string
+    pickAnother: (label: string, net: string) => string
+    clear: string
+    cleared: string
+    selectedText: (label: string, on: boolean) => string
   }
   chord: {
     title: string
@@ -12057,6 +12084,16 @@ export const zhTW: ChptLocale = {
     cusumLine: (cPlus, cMinus) => `C⁺ ${cPlus}，C⁻ ${cMinus}`,
     pointsCount: (n) => `${n} 點`,
     keyHint: '左右方向鍵逐點移動，Enter 選取',
+    navHint: 'N / P 跳到下一個 / 上一個訊號，Esc 取消選取',
+    signals: (n) => `訊號 ${n} 點`,
+    signalPos: (k, n) => `（第 ${k} / ${n} 個）`,
+    prevSignal: '上一個訊號',
+    nextSignal: '下一個訊號',
+    noMoreSignal: '沒有更多訊號',
+    shiftRegion: (onset, signal) => `偏移區間 ${onset} – ${signal}`,
+    selectedTitle: (label) => `已選樣本 ${label}`,
+    clear: '清除',
+    cleared: '已取消選取',
   },
   multiVari: {
     title: '多變異圖',
@@ -12073,6 +12110,16 @@ export const zhTW: ChptLocale = {
     stats: (n, mean, range) => `n = ${n}，平均 ${mean}，全距 ${range}`,
     innerLine: (level, mean, n) => `${level}：${mean}（n = ${n}）`,
     sep: '；',
+    selectHint: '；Enter 選取位置來比較、Esc 清除',
+    widest: (position, range) => `全距最大：${position}（${range}）`,
+    compareTitle: (a, b) => `比較 ${a} → ${b}`,
+    meanDiff: (diff) => `平均差 ${diff}`,
+    rangeShift: (a, b) => `全距 ${a} → ${b}`,
+    innerDiff: (level, diff) => `${level} ${diff}`,
+    pickAnother: (position) => `已選 ${position}，再選一個位置來比較`,
+    clear: '清除選取',
+    cleared: '已清除選取',
+    selectedText: (position) => `已選取 ${position}`,
   },
   marimekko: {
     title: '馬賽克圖',
@@ -12188,6 +12235,13 @@ export const zhTW: ChptLocale = {
     rowText: (label, negative, positive) => `${label} 負面 ${negative}、正面 ${positive}`,
     segText: (label, level, count, pct) => `${label}，${level}：${count}（${pct}）`,
     summary: (title, low, high, rows) => `${title}：左側為${low}、右側為${high}。${rows}`,
+    net: (v) => `淨分 ${v}`,
+    pp: (v) => `${v} 個百分點`,
+    compareTitle: (b, a) => `${b} 相對 ${a}`,
+    pickAnother: (label, net) => `已選 ${label}（淨分 ${net}），再選一列就能比較`,
+    clear: '清除',
+    cleared: '已清除選取',
+    selectedText: (label, on) => (on ? `已選 ${label}` : `取消選取 ${label}`),
   },
   chord: {
     title: '和弦圖',

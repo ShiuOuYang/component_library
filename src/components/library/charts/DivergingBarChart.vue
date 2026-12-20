@@ -58,17 +58,22 @@
           :key="r.index"
           class="db-row"
           :style="{ transform: `translate(0px, ${rowY(ri)}px)` }"
-          :opacity="activeRow >= 0 && activeRow !== ri ? 0.4 : 1"
+          :opacity="rowDim(ri) ? 0.4 : 1"
           :data-row="r.index"
+          :data-selected="isSel(r) || undefined"
           aria-hidden="true"
         >
+          <rect v-if="isSel(r)" :x="0" :y="barPad" width="3" :height="Math.max(1, bandH - barPad * 2)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
           <text
             :x="M.l - 8"
             :y="bandH / 2"
             text-anchor="end"
             dominant-baseline="central"
             class="text-xs"
-            :style="{ fill: activeRow === ri ? chartTheme.text : chartTheme.textMuted, fontWeight: activeRow === ri ? 600 : 400 }"
+            :class="props.selectable ? 'cursor-pointer' : ''"
+            :style="{ fill: activeRow === ri || isSel(r) ? chartTheme.text : chartTheme.textMuted, fontWeight: activeRow === ri || isSel(r) ? 600 : 400 }"
+            data-row-label
+            @click="toggleRow(r)"
           >{{ clip(r.label) }}<title>{{ r.label }}</title></text>
           <rect
             v-for="s in r.segments"
@@ -119,9 +124,26 @@
           <div class="mt-0.5 border-t border-stroke-light pt-0.5 tabular-nums text-content-secondary" data-tooltip-summary>
             {{ t.sides(pct(tooltipData.negative), nl >= 0 ? pct(tooltipData.neutral) : null, pct(tooltipData.positive)) }}
           </div>
+          <div class="tabular-nums text-content-secondary" data-tooltip-net>{{ t.net(signedPct(tooltipData.positive - tooltipData.negative)) }}</div>
           <div class="tabular-nums text-content-tertiary">{{ t.n(fmt(tooltipData.total)) }}</div>
         </div>
       </slot>
+    </div>
+    <!-- 選兩列：後選的相對先選的差異（百分點） -->
+    <div
+      v-if="comparison"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-compare
+    >
+      <span class="font-semibold text-content-primary" data-compare-title>{{ t.compareTitle(comparison.b, comparison.a) }}</span>
+      <span data-compare-positive>{{ t.positive }} <strong :style="{ color: diffColor(comparison.positiveDiff) }">{{ t.pp(signedPp(comparison.positiveDiff)) }}</strong></span>
+      <span data-compare-negative>{{ t.negative }} <strong :style="{ color: diffColor(-comparison.negativeDiff) }">{{ t.pp(signedPp(comparison.negativeDiff)) }}</strong></span>
+      <span data-compare-net>{{ t.net('') }}<strong :style="{ color: diffColor(comparison.netDiff) }">{{ t.pp(signedPp(comparison.netDiff)) }}</strong></span>
+      <button type="button" class="dv-link ml-auto" data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
+    </div>
+    <div v-else-if="selRows.length === 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare-hint>
+      <span>{{ t.pickAnother(selRows[0].label, signedPct(selRows[0].positive - selRows[0].negative)) }}</span>
+      <button type="button" class="dv-link" data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
@@ -159,6 +181,7 @@ import {
   divergingExtent,
   divergingRows,
   divergingSideMax,
+  compareDivergingRows,
   levelSide,
   neutralLevel,
   sortDivergingRows,
@@ -220,6 +243,10 @@ export interface DivergingBarChartProps {
   valueFormat?: ((value: number) => string) | null
   enableTooltip?: boolean
   emptyText?: string
+  /** 已選的列（label；v-model:selected，最多兩列，選兩列時列出差異） */
+  selected?: string[]
+  /** 點列名或色段（或 Enter）時切換選取 */
+  selectable?: boolean
 }
 
 const i18n = useLocale()
@@ -240,12 +267,15 @@ const props = withDefaults(defineProps<DivergingBarChartProps>(), {
   valueFormat: null,
   enableTooltip: true,
   emptyText: undefined,
+  selected: () => [],
+  selectable: true,
 })
 
 const emit = defineEmits<{
   (e: 'segment-click', segment: DivergingSegmentEvent): void
   (e: 'segment-hover', segment: DivergingSegmentEvent | null): void
   (e: 'sort-change', level: number | null): void
+  (e: 'update:selected', labels: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -374,8 +404,44 @@ function onSegPointer(ri: number, level: number, event: MouseEvent): void {
 }
 function emitSegment(ri: number, level: number): void {
   const ev = segEvent(ri, level)
-  if (ev) emit('segment-click', ev)
+  if (!ev) return
+  emit('segment-click', ev)
+  const r = sortedRows.value[ri]
+  if (r) toggleRow(r)
 }
+
+// === 選取與比較 ===
+const selLocal = ref<string[]>(props.selected.slice(-2))
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = v.slice(-2))
+)
+const isSel = (r: DivergingRow) => selLocal.value.includes(r.label)
+/** 依選取順序的列 */
+const selRows = computed(() => selLocal.value.map((l) => rows.value.find((r) => r.label === l)).filter((r): r is DivergingRow => !!r))
+const comparison = computed(() => (selRows.value.length === 2 ? compareDivergingRows(selRows.value[0], selRows.value[1]) : null))
+/** 滑過時只亮那一列；否則有選取時淡化沒選的列 */
+const rowDim = (ri: number) => (activeRow.value >= 0 ? activeRow.value !== ri : selLocal.value.length > 0 && !isSel(sortedRows.value[ri]))
+function setSelected(labels: string[]): void {
+  const had = selLocal.value.length
+  selLocal.value = labels.slice(-2)
+  emit('update:selected', [...selLocal.value])
+  if (had && !labels.length) liveText.value = t.value.cleared
+}
+/** 第三列會換掉最早選的 */
+function toggleRow(r: DivergingRow): void {
+  if (!props.selectable) return
+  const on = !isSel(r)
+  setSelected(on ? [...selLocal.value, r.label] : selLocal.value.filter((l) => l !== r.label))
+  liveText.value = t.value.selectedText(r.label, on)
+}
+const signedPct = (v: number) => (v > 0 ? `+${pct(v)}` : pct(v))
+const signedPp = (v: number) => {
+  const s = d3.format('.1f')(v * 100)
+  return v > 0 ? `+${s}` : s
+}
+/** 正向（正面變多、淨分變高）用成功色，反向用危險色 */
+const diffColor = (v: number) => (v > 0 ? chartTheme.success : v < 0 ? chartTheme.danger : chartTheme.text)
 function clearHover(): void {
   if (activeRow.value < 0) return
   activeRow.value = -1
@@ -422,7 +488,9 @@ function onKeydown(event: KeyboardEvent): void {
     emitSegment(ri, lv)
     return
   } else if (k === 'Escape') {
-    clearHover()
+    // 分層：先收 tooltip，再清除選取
+    if (activeRow.value >= 0) clearHover()
+    else if (selLocal.value.length) setSelected([])
     return
   } else return
   event.preventDefault()
@@ -439,6 +507,12 @@ defineExpose({
   rows: () => sortedRows.value,
   /** 依哪一級排序（null = 沒有） */
   sortLevel: () => sortLevel.value,
+  /** 用程式設定選取（最多兩列，略過不存在的列） */
+  select: (labels: string[]) => setSelected(labels.filter((l) => rows.value.some((r) => r.label === l))),
+  /** 目前選取的列（依選取順序） */
+  selection: () => selRows.value,
+  /** 選兩列時的差異（b 為後選） */
+  comparison: () => comparison.value,
   /** 取消圖例排序 */
   resetSort: () => {
     if (sortLevel.value === null) return
@@ -451,6 +525,19 @@ defineExpose({
 <style scoped>
 .db-svg {
   outline: none;
+}
+
+.dv-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.dv-link:hover {
+  text-decoration: underline;
+}
+.dv-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .db-svg:focus-visible {

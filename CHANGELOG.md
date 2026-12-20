@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **DivergingBarChart**：點列名或色段切換選取（`v-model:selected`，最多兩列），選兩列時列出正面、負面與淨分的差（百分點），沒選的列淡化；tooltip 加上淨分；Esc 先收 tooltip 再清除選取；新增 `divergingNet`、`compareDivergingRows` 與 ref 方法 `select`／`selection`／`comparison`。
+- **EwmaCusumChart**：新增訊號導覽（‹ › 或 N / P 在訊號點之間跳）、估計偏移區間的底色（`showShiftRegion`）、點擊或 Enter 選取樣本並列出明細（`v-model:selected`，Esc 取消）；新增 `signalPositions`、`nextSignal` 與 ref 方法 `signals`／`jumpSignal`／`select`。
+- **MultiVariChart**：點位置或 Enter 選取（`v-model:selected`，最多兩個），列出兩位置的平均差、全距與各最內層水準的差；圖例標示改為 `v-model:innerLevel`；上方「全距最大」捷徑；Esc 依序收 tooltip、清除選取、取消標示；新增 `multiVariPositionId`、`compareMultiVariPositions`、`widestMultiVariPosition` 與 ref 方法 `select`／`selection`／`comparison`／`pinInner`。
 - **DumbbellChart**：新增 `v-model:selected`（可複選），下方列出所選項目的前後合計、變化與平均變化；摘要的「▲改善／▼變差／持平」改成按鈕，點一下只看那一類（`v-model:statusFilter`）；Esc 分層清除；新增 `select()`、`selection()`、`selectionSummary()` 與 `dumbbellSelectionSummary()`。
 - **HorizonChart**：拖曳（或 Shift + ← →）框選一段時間（`v-model:range`、`range-select`），列出偏高、偏低最多的序列，右側數值改為期間平均；點一列或 Enter 釘選到最上面（`v-model:selected`、`pinSelected`）；Esc 分層清除；新增 `range()`、`selectRange()`、`select()`、`selection()` 與 `horizonRangeStats()`、`summarizeHorizonRange()`。
 - **BeeswarmChart**：點擊切換選取（`v-model:selected`），列出所選的筆數、平均與範圍；沿數值軸拖曳框選範圍（`v-model:valueRange`、`range-select`），範圍外淡化並列出各組筆數；Esc 分層清除；新增 `select()`、`selection()`、`range()`、`selectRange()` 與 `beeswarmRangeSummary()`、`beeswarmSelectionStats()`。
