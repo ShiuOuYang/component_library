@@ -1848,6 +1848,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-insulation-test" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptInsulationTest 絕緣電阻量測</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>保養人員以絕緣電阻計量測馬達、發電機或電纜，現場判定能否送電並留下趨勢紀錄。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依 IEEE 43 將 1 分鐘讀值修正到 40°C（每 10°C 電阻減半），並依繞組型式比較最低絕緣電阻：散繞或 1 kV 以下 5 MΩ、成型線圈 100 MΩ、舊式繞組 kV + 1</li>
+          <li>有 10 分鐘讀值時計算極化指數 PI（低於 <code>piMin</code> 不合格；40°C 讀值超過 5000 MΩ 時不判定）；沒有時以 30 秒讀值計算吸收比 DAR</li>
+          <li>與同設備上次紀錄比較，下降超過 <code>dropLimit</code>% 標示需注意；依額定電壓提示建議測試電壓</li>
+          <li>紀錄以 <code>v-model</code> 雙向綁定，不合格時發出 <code>fail</code> 並以 assertive 播報</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptInsulationTest } from '@/components/library'</code>
+        </p>
+        <InsulationTestDemo />
+        <ChptCodeBlock class="mt-6" :code="insulationTestSample" />
+        <ApiTable of="ChptInsulationTest" title="Props" :rows="insulationTestProps" />
+        <ApiTable of="ChptInsulationTest" title="Events / 方法（ref）" :rows="insulationTestEvents" />
+        <ApiTable of="-" title="InsulationRecord / 工具函式" :rows="insulationTestHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2255,6 +2278,7 @@ import MtbfTrackerDemo from './_MtbfTrackerDemo.vue'
 import ExtinguisherCheckDemo from './_ExtinguisherCheckDemo.vue'
 import SafetyCrossDemo from './_SafetyCrossDemo.vue'
 import CylinderStoreDemo from './_CylinderStoreDemo.vue'
+import InsulationTestDemo from './_InsulationTestDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4891,6 +4915,43 @@ const cylinderStoreHelpers = [
   { name: 'GasCylinder', type: '{ id, gas, gasClass, status, zone, secured, capOn, receivedAt, emptyAt? }', def: '—', desc: '一支氣瓶；時間為毫秒' },
   { name: 'cylinderIssues()', type: '(cylinders, zones, now?, opts?) => CylinderIssue[]', def: '—', desc: "依區域列出問題；kind 為 'unsecured' | 'noCap' | 'returnDue' | 'mixed' | 'overCapacity' | 'notAllowed'" },
   { name: 'GAS_CLASSES / DEFAULT_GAS_INCOMPATIBLE', type: 'const', def: '—', desc: '五種類別與預設不相容組合' },
+]
+// ---- ChptInsulationTest ----
+const insulationTestSample = `<ChptInsulationTest
+  v-model="records"
+  :equipment="[
+    { id: 'c1', name: '空壓機 C-1', ratedVoltage: 6600, winding: 'form' },
+    { id: 'p101', name: '冷卻水泵 P-101', ratedVoltage: 380, winding: 'random' },
+  ]"
+  :pi-min="2"
+  operator="王電工"
+  @fail="(r) => api.openWorkOrder(r.equipmentId)"
+/>`
+const insulationTestProps = [
+  { name: 'equipment', type: 'InsulationEquipment[]', def: '—', desc: '設備 { id, name, ratedVoltage, winding, minIr? }' },
+  { name: 'v-model', type: 'InsulationRecord[]', def: '[]', desc: '量測紀錄' },
+  { name: 'piMin', type: 'number', def: '2', desc: '極化指數下限' },
+  { name: 'dropLimit', type: 'number', def: '50', desc: '與上次相比下降超過幾 % 需注意' },
+  { name: 'operator', type: 'string', def: "''", desc: '量測人員，寫入紀錄的 by' },
+  { name: 'recentCount', type: 'number', def: '5', desc: '最近紀錄顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const insulationTestEvents = [
+  { name: 'record', type: '(record)', def: '—', desc: '記錄一次量測' },
+  { name: 'fail', type: '(record)', def: '—', desc: '判定不合格' },
+  { name: 'reject', type: "('noEquipment' | 'noReadings' | 'badVoltage')", def: '—', desc: '未選設備、讀值不齊或未填測試電壓' },
+  { name: 'record()', type: '() => InsulationRecord | null', def: '—', desc: '以程式記錄目前讀值' },
+  { name: 'select()', type: '(id) => void', def: '—', desc: '選擇設備（會清空讀值並帶入建議測試電壓）' },
+  { name: 'setReadings()', type: '({ temp?, r30?, r1?, r10?, voltage? }) => void', def: '—', desc: '直接設定讀值，可與絕緣電阻計串接' },
+  { name: 'evaluation', type: 'InsulationEvaluation | null', def: '—', desc: '目前讀值的判定（ref 上的唯讀值）' },
+]
+const insulationTestHelpers = [
+  { name: 'InsulationRecord', type: '{ id, equipmentId, at, testVoltage, readings, r1c, minIr, pi, dar, drop, verdict, reasons, by? }', def: '—', desc: "verdict 為 'pass' | 'caution' | 'fail'；讀值單位 MΩ" },
+  { name: 'insulationEvaluate()', type: '(readings, equipment, { piMin?, dropLimit?, previous? }) => InsulationEvaluation', def: '—', desc: '溫度修正、PI／DAR 與判定' },
+  { name: 'insulationTempFactor / insulationMinIr / insulationTestVoltage', type: 'function', def: '—', desc: '溫度修正係數；最低絕緣電阻；建議測試電壓範圍' },
+  { name: 'checkInsulationReadings / latestInsulationRecords / nextInsulationId', type: 'function', def: '—', desc: '讀值檢查；各設備最新紀錄；紀錄編號' },
+  { name: 'WINDING_TYPES', type: 'const', def: '—', desc: "'random' | 'form' | 'legacy'" },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

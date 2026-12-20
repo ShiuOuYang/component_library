@@ -488,6 +488,7 @@ const navSections = [
           { label: '滅火器檢查', code: 'ChptExtinguisherCheck', id: 'chpt-extinguisher-check' },
           { label: '安全十字', code: 'ChptSafetyCross', id: 'chpt-safety-cross' },
           { label: '氣瓶管理', code: 'ChptCylinderStore', id: 'chpt-cylinder-store' },
+          { label: '絕緣電阻量測', code: 'ChptInsulationTest', id: 'chpt-insulation-test' },
           { label: '刷卡登入', code: 'ChptBadgeLogin', id: 'chpt-badge-login' },
           { label: '上崗資格', code: 'ChptQualificationGate', id: 'chpt-qualification-gate' },
           { label: '靜電點檢', code: 'ChptEsdCheck', id: 'chpt-esd-check' },
