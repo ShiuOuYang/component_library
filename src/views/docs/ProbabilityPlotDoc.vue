@@ -55,6 +55,42 @@
         </DocLazy>
       </section>
 
+      <section id="explore" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">百分位線與規格界限</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            兩家供應商的彈簧拉力，給 <code>spec-limits</code> 畫出 LSL / USL，標題列依配適的分配估計各組超出規格的比例。
+            <strong>點圖面</strong>固定一條百分位線（<code>v-model:probe</code>），讀出每組在該累積機率的值，例如 B10 壽命就是 10% 那條；
+            <strong>點一個點</strong>選取（<code>v-model:selected</code>）。
+            Tab 進圖後 ← → 逐點、↑ ↓ 換組、Shift + ↑ ↓ 依 1 / 5 / 10 / 25 / 50 / 75 / 90 / 95 / 99% 移動百分位線、Enter 選取、Esc 依序關閉提示、清選取、清百分位線。
+          </p>
+          <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-content-secondary">百分位：</span>
+            <ChptButton v-for="p in [0.01, 0.1, 0.5, 0.9]" :key="p" size="sm" :class="probe === p ? '' : 'is-outline'" @click="probe = p">{{ p * 100 }}%</ChptButton>
+            <ChptButton size="sm" class="is-outline" @click="probe = null">清除</ChptButton>
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 420px">
+              <ProbabilityPlot
+                v-model:probe="probe"
+                v-model:selected="picked"
+                :series="springs"
+                :spec-limits="{ lsl: 46, usl: 54 }"
+                title="彈簧拉力"
+                unit="N"
+                :show-picker="false"
+                :value-format="(v) => v.toFixed(1)"
+                :auto-resize="true"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-secondary" aria-live="polite">
+              probe：<code>{{ probe === null ? 'null' : probe }}</code><span class="ml-3">selected：<code>{{ picked ? `${picked.series} #${picked.index}` : 'null' }}</code></span>
+            </p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="exploreCode" />
+        </DocLazy>
+      </section>
+
       <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
@@ -76,7 +112,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ProbabilityPlot } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ProbabilityPlot } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 /** 固定種子的亂數與常態亂數（每次開頁面都一樣） */
@@ -104,6 +140,19 @@ const normalCode = `<ProbabilityPlot
   unit="N·m"
   :show-picker="false"
 />`
+const springs = [
+  { name: 'A 廠', values: Array.from({ length: 30 }, () => r2(50.6 + 1.1 * gauss())) },
+  { name: 'B 廠', values: Array.from({ length: 30 }, () => r2(49.2 + 1.9 * gauss())) },
+]
+const probe = ref(0.1)
+const picked = ref(null)
+const exploreCode = `<ProbabilityPlot
+  v-model:probe="probe"                // 百分位線的累積機率（0～1）
+  v-model:selected="picked"            // { series, index }
+  :series="[{ name: 'A 廠', values: [...] }, { name: 'B 廠', values: [...] }]"
+  :spec-limits="{ lsl: 46, usl: 54 }"  // 估計超出規格的比例
+  unit="N"
+/>`
 const compareCode = `<ProbabilityPlot
   v-model:distribution="dist"
   :values="repairMinutes"
@@ -124,11 +173,21 @@ const props = [
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小' },
   { name: 'valueFormat', type: '(v) => string', def: 'null', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '少於 3 個有效值時的文字' },
+  { name: 'selected', type: '{ series, index } | null', def: 'null', desc: '選取的點（v-model:selected）；index 是原始資料的索引' },
+  { name: 'probe', type: 'number | null', def: 'null', desc: '百分位線的累積機率（0～1，v-model:probe），例如 0.1 = B10' },
+  { name: 'specLimits', type: '{ lsl?, usl? } | null', def: 'null', desc: '規格界限：畫線並依配適的分配估計超出比例' },
 ]
 const events = [
   { name: 'update:distribution', params: '(distribution)', desc: '切換分配' },
   { name: 'point-click', params: '({ series, value, index, rank, p })', desc: '點一個點（index 是原始資料的索引）' },
+  { name: 'point-hover', params: '({ series, value, index, rank, p } | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
+  { name: 'update:selected', params: '({ series, index } | null)', desc: '選取改變（v-model）' },
+  { name: 'update:probe', params: '(p: number | null)', desc: '百分位線改變（v-model:probe）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
-const methods = [{ name: 'fits', type: 'ProbabilityFit[]', desc: '各組的配適結果：參數、AD、p 值、點的繪圖位置' }]
+const methods = [
+  { name: 'fits', type: 'ProbabilityFit[]', desc: '各組的配適結果：參數、AD、p 值、點的繪圖位置' },
+  { name: 'quantile(p)', type: '(p: number) => { name, value }[]', desc: '各組配適的分配在累積機率 p 的值' },
+  { name: 'beyond()', type: '() => { name, belowLsl, aboveUsl }[]', desc: '各組估計低於 LSL、高於 USL 的比例（沒給該界限時為 null）' },
+]
 </script>

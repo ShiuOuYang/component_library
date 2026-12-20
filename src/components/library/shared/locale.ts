@@ -5902,6 +5902,57 @@ export interface ChptLocale {
     summary: (title: string, periods: number, series: number, mode: string) => string
     tableCaption: (title: string) => string
   }
+  blandAltman: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    keyHint: string
+    needTwo: string
+    mean: string
+    diff: string
+    bias: string
+    upper: string
+    lower: string
+    statusInside: string
+    statusAbove: string
+    statusBelow: string
+    proportional: string
+    sampleHeader: string
+    statusHeader: string
+    meanAxis: (a: string, b: string) => string
+    diffAxis: (a: string, b: string, percent: boolean) => string
+    biasText: (bias: string, lo: string, hi: string, significant: boolean) => string
+    loaText: (lo: string, hi: string) => string
+    outside: (n: number) => string
+    within: (limit: string, share: string) => string
+    selected: (label: string, diff: string, status: string) => string
+    pointText: (label: string, a: string, b: string, diff: string, status: string) => string
+    summary: (name: string, n: number, bias: string, lo: string, hi: string) => string
+    summaryShort: (name: string, n: number) => string
+    tableCaption: (name: string) => string
+  }
+  radialHeatmap: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    keyHint: string
+    ringsHint: string
+    total: string
+    noData: string
+    ringHeader: string
+    peak: (ring: string, sector: string, value: string) => string
+    ofRing: (share: string) => string
+    rows: (n: number) => string
+    ringFocus: (ring: string, total: string, peakSector: string) => string
+    sectorFocus: (sector: string, total: string, share: string) => string
+    selected: (ring: string, sector: string, value: string) => string
+    summary: (name: string, rings: number, sectors: number, total: string) => string
+    tableCaption: (name: string) => string
+  }
   sankey: {
     title: string
     empty: string
@@ -5956,6 +6007,15 @@ export interface ChptLocale {
     rank: (rank: number, n: number, pct: string) => string
     outside: string
     seriesLabel: (name: string, n: number, p: string, verdict: string) => string
+    clear: string
+    cleared: string
+    listSeparator: string
+    keyHint: string
+    probeHint: string
+    probe: (pct: string, values: string) => string
+    selected: (name: string, value: string, rank: string) => string
+    beyond: (name: string, parts: string) => string
+    beyondPart: (limit: string, pct: string, below: boolean) => string
     ariaLabel: (title: string, dist: string, parts: string[]) => string
   }
   contour: {
@@ -12266,6 +12326,57 @@ export const zhTW: ChptLocale = {
     summary: (name, n, k, mode) => `${name}：${n} 期、${k} 個系列（${mode}）`,
     tableCaption: (name) => `${name}：各期各系列的數值`,
   },
+  blandAltman: {
+    title: '一致性分析',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    keyHint: '。左右鍵依平均逐點查看、n / p 跳到界限外的點、Enter 選取、Esc 關閉',
+    needTwo: '至少需要 2 個樣品才能計算偏差與界限',
+    mean: '平均',
+    diff: '差值',
+    bias: '偏差',
+    upper: '上限',
+    lower: '下限',
+    statusInside: '在界限內',
+    statusAbove: '高於上限',
+    statusBelow: '低於下限',
+    proportional: '差值隨量測大小變化（比例偏差）',
+    sampleHeader: '樣品',
+    statusHeader: '狀態',
+    meanAxis: (a, b) => `${a} 與 ${b} 的平均`,
+    diffAxis: (a, b, percent) => (percent ? `（${a} − ${b}）÷ 平均` : `${a} − ${b}`),
+    biasText: (bias, lo, hi, significant) => `偏差 ${bias}（信賴區間 ${lo}～${hi}${significant ? '，有系統性偏差' : ''}）`,
+    loaText: (lo, hi) => `一致性界限 ${lo}～${hi}`,
+    outside: (n) => `界限外 ${n} 點`,
+    within: (limit, share) => `差值在 ±${limit} 內：${share}`,
+    selected: (label, diff, status) => `已選 ${label}：差值 ${diff}（${status}）`,
+    pointText: (label, a, b, diff, status) => `${label}：${a}、${b}，差值 ${diff}，${status}`,
+    summary: (name, n, bias, lo, hi) => `${name}：${n} 個樣品，偏差 ${bias}，一致性界限 ${lo}～${hi}`,
+    summaryShort: (name, n) => `${name}：${n} 個樣品`,
+    tableCaption: (name) => `${name}：每個樣品的兩個量測值與差值`,
+  },
+  radialHeatmap: {
+    title: '環狀熱度圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除',
+    separator: '，',
+    keyHint: '。左右鍵換扇區、上下鍵換圈（上往外）、Enter 選取、Esc 關閉',
+    ringsHint: '圈（內到外）：',
+    total: '合計',
+    noData: '沒有資料',
+    ringHeader: '圈',
+    peak: (ring, sector, value) => `最高：${ring} ${sector}（${value}）`,
+    ofRing: (share) => `佔該圈 ${share}`,
+    rows: (n) => `${n} 筆`,
+    ringFocus: (ring, total, peakSector) => `${ring}：合計 ${total}，最高在 ${peakSector}`,
+    sectorFocus: (sector, total, share) => `${sector}：合計 ${total}，佔全部 ${share}`,
+    selected: (ring, sector, value) => `已選 ${ring} ${sector}：${value}`,
+    summary: (name, rings, sectors, total) => `${name}：${rings} 圈 × ${sectors} 個扇區，合計 ${total}`,
+    tableCaption: (name) => `${name}：各圈各扇區的數值`,
+  },
   sankey: {
     title: '流向圖',
     empty: '沒有資料',
@@ -12320,6 +12431,15 @@ export const zhTW: ChptLocale = {
     rank: (rank, n, pct) => `第 ${rank} / ${n} 小，累積 ${pct}`,
     outside: '在信賴帶外',
     seriesLabel: (name, n, p, verdict) => `${name}：N ${n}，p ${p}，${verdict}`,
+    clear: '清除',
+    cleared: '已清除',
+    listSeparator: '、',
+    keyHint: '。左右鍵逐點查看、上下鍵換組、Enter 選取、Shift 加上下鍵移動百分位線、Esc 關閉',
+    probeHint: '點圖面固定一條百分位線',
+    probe: (pct, values) => `累積 ${pct}：${values}`,
+    selected: (name, value, rank) => `已選 ${name ? `${name} ` : ''}${value}（${rank}）`,
+    beyond: (name, parts) => (name ? `${name}：預估${parts}` : `預估${parts}`),
+    beyondPart: (limit, pct, below) => `${below ? '低於' : '超出'} ${limit} ${pct}`,
     ariaLabel: (title, dist, parts) => `${title}（${dist}）：${parts.join('；')}`,
   },
   contour: {

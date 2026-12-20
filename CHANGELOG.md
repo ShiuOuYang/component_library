@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **BlandAltmanChart 一致性分析圖 / blandAltman**（charts）：比較兩種量測方法（新舊量具、兩台設備、兩位檢驗員）是否可互換；
+  橫軸是兩者平均、縱軸是差值，畫出偏差與一致性界限（偏差 ± 1.96 SD）及各自的信賴區間；偏差顯著不為 0 時標示系統性偏差，
+  差值隨量測大小變化時標示比例偏差（可畫迴歸線）。`acceptable-limit` 畫出可接受誤差帶並算出落在裡面的比例；`mode="percent"` 以百分比表示差值。
+  點一點選取（`v-model:selected`），`group-field` 依分組上色並可點圖例強調；鍵盤 ← → 依平均逐點、n / p 跳到界限外的點。
+- **RadialHeatmapChart 環狀熱度圖 / radialHeatmap**（charts）：圈 × 扇區（例如星期 × 24 小時）的熱度圖，看警報、停機集中的時段；
+  資料可給明細（計算筆數）或彙總值（sum / mean / max）。標題列寫出最高的一格，中心顯示滑過的格子或合計；
+  點一格選取（`v-model:selected`），點圈按鈕或扇區標籤強調整圈或整個時段並寫出合計，色階圖例點一級只看那一級；鍵盤 ← → 換扇區、↑ ↓ 換圈。
 - **SurvivalChart 存活曲線 / survival**（charts）：Kaplan–Meier 存活曲線，正確處理還沒故障就結束觀察（設限）的個體；
   階梯曲線加信賴帶（Greenwood、log-log 轉換），設限畫成短直線，50% 虛線標出中位壽命；兩組以上時標題列寫出 log-rank 檢定的 p 值。
   滑過顯示各組在該時間的存活比例與仍在觀察的數量，點一下固定時間線（`v-model:probe-time`）；點圖例強調一組（`v-model:selected`）。
@@ -1196,6 +1203,9 @@
 
 ### 變更
 
+- **ProbabilityPlot**：可用鍵盤操作（← → 逐點、↑ ↓ 換組、Enter 選取），點一點選取（`v-model:selected`）並在標題列寫出數值與累積機率；
+  點圖面固定一條百分位線（`v-model:probe`），寫出各組配適分配在該累積機率的值（例如 Weibull 的 B10 壽命），Shift + 上下在常用百分位之間移動；
+  新增 `spec-limits`，畫出規格界限並依配適分配估計低於 LSL、高於 USL 的比例；新增 `point-hover` 事件與 `quantile()`、`beyond()` 方法。
 - **ControlChart**：新增 `selectable` 與 `v-model:selected`，點一點選取並在工具列寫出數值與觸發的規則；工具列可在異常點之間跳轉（鍵盤 n / p）。
   新增 `zoomable` 與 `v-model:range`，在圖上左右拖曳放大一段（界限仍以全部資料計算），工具列顯示範圍並可還原；Esc 依序關提示框、清選取、還原縮放。
 - **BoxPlotChart**：新增 `selectable` 與 `v-model:selected`，點兩組比較中位數差、平均差、四分位距倍數與箱子是否重疊（第三次點取代最早選的組）；
