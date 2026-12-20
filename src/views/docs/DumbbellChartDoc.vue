@@ -15,6 +15,8 @@
         <p class="text-sm text-content-secondary mb-4">
           各工站導入防錯治具前後的不良率（ppm，<code>direction="lower"</code>：越小越好）。依變化量排序時改善最多的在最上面；
           虛線是目標 500 ppm。右側變化欄可切換數值或百分比。滑過一列看前、後、變化量；鍵盤 Tab 進入後 ↑↓ 移動。
+          點列（或 Enter）可複選（<code>v-model:selected</code>），下方列出所選工站的前後合計、變化與平均變化；
+          點標題旁的「▲改善／▼變差」只看那一類（<code>v-model:status-filter</code>），再點一次恢復。Esc 依序收起 tooltip、清除選取、取消篩選。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="kSort" :options="sortOptions" aria-label="排序" size="xs" />
@@ -33,10 +35,16 @@
             :reference="500"
             reference-label="目標 500"
             :include-zero="true"
+            v-model:selected="kSel"
+            v-model:status-filter="kFilter"
             :auto-resize="true"
             @item-click="(r) => (kLog = `${r.label}：${r.before} → ${r.after} ppm`)"
           />
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ kLog || '（點一列）' }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+            <ChptButton size="xs" class="is-outline" @click="kSel = ['錫膏印刷', '貼片（細間距）', '迴焊']">選 SMT 三站</ChptButton>
+            <ChptButton size="xs" class="is-outline" @click="kFilter = kFilter === 'worse' ? null : 'worse'">只看變差</ChptButton>
+            <span aria-live="polite">{{ kLog || '（點一列）' }}</span>
+          </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="kaizenCode" />
       </section>
@@ -89,7 +97,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, DumbbellChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, DumbbellChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const kaizen = [
@@ -106,6 +114,8 @@ const kaizen = [
 const kSort = ref('change')
 const kChange = ref('value')
 const kLog = ref('')
+const kSel = ref([])
+const kFilter = ref(null)
 const sortOptions = [
   { label: '原順序', value: 'none' },
   { label: '改善量', value: 'change' },
@@ -122,6 +132,8 @@ const kaizenCode = `<DumbbellChart
   before-label="導入前" after-label="導入後"
   direction="lower" unit="ppm" sort="change" show-change="value"
   :reference="500" reference-label="目標 500" include-zero auto-resize
+  v-model:selected="picked"          // ['錫膏印刷', '迴焊'] → 下方列出前後合計
+  v-model:status-filter="onlyStatus" // 'better' | 'worse' | 'same' | null
 />`
 
 const oee = [
@@ -161,17 +173,26 @@ const props = [
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值範圍；不給時依資料與參考線' },
   { name: 'includeZero', type: 'boolean', def: 'false', desc: '範圍包含 0' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '已選的項目名稱（v-model:selected，可複選）；有選取時下方列出前後合計與變化' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '點擊或 Enter 時切換選取；false 時只觸發 item-click' },
+  { name: 'statusFilter', type: "'better' | 'worse' | 'same' | null", def: 'null', desc: '只強調某一類（v-model:status-filter）；點摘要的按鈕切換' },
 ]
 const dataRows = [
   { name: 'DumbbellDatum', type: '{ label, before, after, color? }', def: '—', desc: 'before / after 為數字、null 或 undefined；color 覆蓋後值的顏色' },
+  { name: 'DumbbellSelectionSummary', type: '{ count, compared, beforeSum, afterSum, delta, pct, meanDelta, better, worse }', def: '—', desc: '選取列的合計；只把前後都有值的列（compared）加進合計' },
   { name: 'DumbbellRow', type: '{ label, before, after, delta, pct, status, index }', def: '—', desc: "status：'better' | 'worse' | 'same' | 'neutral'" },
 ]
 const events = [
-  { name: 'item-click', params: '(row: DumbbellRow)', desc: '點擊或 Enter 一列' },
+  { name: 'item-click', params: '(row: DumbbellRow)', desc: '點擊或 Enter 一列（同時切換選取）' },
+  { name: 'update:selected', params: '(labels: string[])', desc: '選取改變' },
+  { name: 'update:statusFilter', params: "(status: 'better' | 'worse' | 'same' | null)", desc: '類別篩選改變' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'rows()', type: '() => DumbbellRow[]', desc: '排序後的列（含變化量與好壞）' },
   { name: 'summary()', type: '() => DumbbellSummary', desc: '{ better, worse, same, compared, meanDelta }' },
+  { name: 'select(labels)', type: '(labels: string[]) => void', desc: '用程式設定選取（略過不存在的項目）' },
+  { name: 'selection()', type: '() => DumbbellRow[]', desc: '目前選取的列（依顯示順序）' },
+  { name: 'selectionSummary()', type: '() => DumbbellSelectionSummary | null', desc: '選取列的前後合計與變化' },
 ]
 </script>

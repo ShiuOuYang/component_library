@@ -5149,6 +5149,15 @@ export interface ChptLocale {
     pair: (name: string, value: string) => string
     summary: (better: number, worse: number, same: number) => string
     ariaLabel: (title: string, rows: number, summary: string) => string
+    selectedCount: (n: number) => string
+    sum: (name: string, value: string) => string
+    meanChange: string
+    clear: string
+    cleared: string
+    filterOn: (status: string) => string
+    filterOff: string
+    filterHint: string
+    selectedText: (label: string, on: boolean) => string
   }
   ridgeline: {
     title: string
@@ -5222,6 +5231,14 @@ export interface ChptLocale {
     colLast: string
     separator: string
     hint: string
+    rangeTitle: (from: string, to: string) => string
+    highest: (name: string, dev: string) => string
+    lowest: (name: string, dev: string) => string
+    rangeMean: (v: string) => string
+    clear: string
+    clearedRange: string
+    cleared: string
+    selectedText: (name: string, on: boolean) => string
   }
   reliabilityGrowth: {
     title: string
@@ -5462,6 +5479,14 @@ export interface ChptLocale {
     axisWithUnit: (label: string, unit: string) => string
     outCount: (n: number) => string
     summary: (title: string, groups: number, n: number, out: number | null) => string
+    rangeTitle: (lo: string, hi: string) => string
+    rangeCount: (n: number, total: number, pct: string) => string
+    selectedCount: (n: number) => string
+    span: (min: string, max: string) => string
+    clear: string
+    clearedRange: string
+    cleared: string
+    selectedText: (point: string, on: boolean) => string
   }
   waffle: {
     title: string
@@ -11752,6 +11777,15 @@ export const zhTW: ChptLocale = {
     pair: (name, value) => `${name}：${value}`,
     summary: (better, worse, same) => `改善 ${better}、變差 ${worse}、持平 ${same}`,
     ariaLabel: (title, rows, summary) => `${title}：${rows} 個項目${summary ? `，${summary}` : ''}`,
+    selectedCount: (n) => `已選 ${n} 項`,
+    sum: (name, value) => `${name}合計 ${value}`,
+    meanChange: '平均變化',
+    clear: '清除',
+    cleared: '已清除選取',
+    filterOn: (status) => `只看「${status}」`,
+    filterOff: '顯示全部',
+    filterHint: '點一下只看這一類',
+    selectedText: (label, on) => (on ? `已選 ${label}` : `取消選取 ${label}`),
   },
   ridgeline: {
     title: '山脊圖',
@@ -11824,7 +11858,15 @@ export const zhTW: ChptLocale = {
     colMean: '平均',
     colLast: '最新',
     separator: '，',
-    hint: '左右方向鍵移動時間、上下方向鍵換列、Home / End 到頭尾、Esc 離開。',
+    hint: '左右方向鍵移動時間、上下方向鍵換列、Home / End 到頭尾；Shift + 左右框選期間，Enter 釘選這一列；Esc 依序離開、清除期間、取消釘選。',
+    rangeTitle: (from, to) => `${from} – ${to}`,
+    highest: (name, dev) => `偏高最多：${name}（平均偏離 ${dev}）`,
+    lowest: (name, dev) => `偏低最多：${name}（平均偏離 ${dev}）`,
+    rangeMean: (v) => `均 ${v}`,
+    clear: '清除',
+    clearedRange: '已清除期間',
+    cleared: '已取消釘選',
+    selectedText: (name, on) => (on ? `已釘選 ${name}` : `取消釘選 ${name}`),
   },
   reliabilityGrowth: {
     title: '可靠度成長',
@@ -12091,6 +12133,14 @@ export const zhTW: ChptLocale = {
     axisWithUnit: (label, unit) => `${label}（${unit}）`,
     outCount: (n) => `超出規格 ${n} 筆`,
     summary: (title, groups, n, out) => `${title}：${groups} 組共 ${n} 筆${out === null ? '' : `，超出規格 ${out} 筆`}`,
+    rangeTitle: (lo, hi) => `範圍 ${lo} – ${hi}`,
+    rangeCount: (n, total, pct) => `${n} / ${total} 筆（${pct}）`,
+    selectedCount: (n) => `已選 ${n} 筆`,
+    span: (min, max) => `${min} – ${max}`,
+    clear: '清除',
+    clearedRange: '已清除範圍',
+    cleared: '已清除選取',
+    selectedText: (point, on) => (on ? `已選 ${point}` : `取消選取 ${point}`),
   },
   waffle: {
     title: '格子圖',

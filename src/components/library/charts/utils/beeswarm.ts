@@ -181,3 +181,47 @@ export function fitSwarm(
     r = Math.max(minRadius, r * 0.85)
   }
 }
+
+export interface BeeswarmRangeSummary {
+  lo: number
+  hi: number
+  /** 落在 [lo, hi] 的點數與全部點數 */
+  count: number
+  total: number
+  /** count / total（沒有點時為 0） */
+  share: number
+  /** 每組落在範圍內的點數 */
+  groups: { name: string; count: number; n: number }[]
+}
+
+/** 數值範圍 [lo, hi]（含端點）內有幾個點，整體與各組 */
+export function beeswarmRangeSummary(groups: readonly BeeswarmGroup[], lo: number, hi: number): BeeswarmRangeSummary {
+  const a = Math.min(lo, hi)
+  const b = Math.max(lo, hi)
+  const per = groups.map((g) => ({ name: g.name, count: g.points.filter((p) => p.value >= a && p.value <= b).length, n: g.points.length }))
+  const count = per.reduce((s, g) => s + g.count, 0)
+  const total = per.reduce((s, g) => s + g.n, 0)
+  return { lo: a, hi: b, count, total, share: total ? count / total : 0, groups: per }
+}
+
+export interface BeeswarmSelectionStats {
+  count: number
+  mean: number
+  min: number
+  max: number
+  /** 超出規格的點數 */
+  out: number
+}
+
+/** 選取的點的統計；沒有點時為 null */
+export function beeswarmSelectionStats(points: readonly BeeswarmPoint[]): BeeswarmSelectionStats | null {
+  if (!points.length) return null
+  const vals = points.map((p) => p.value)
+  return {
+    count: points.length,
+    mean: vals.reduce((s, v) => s + v, 0) / vals.length,
+    min: Math.min(...vals),
+    max: Math.max(...vals),
+    out: points.filter((p) => p.status !== 'ok').length,
+  }
+}

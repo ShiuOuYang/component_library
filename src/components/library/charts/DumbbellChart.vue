@@ -10,10 +10,22 @@
         <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" :style="{ fill: props.direction === 'none' ? chartPalette.primary : chartTheme.textMuted }" /></svg>
         {{ afterName }}
       </span>
-      <span v-if="props.direction !== 'none' && rows.length" class="inline-flex flex-wrap items-center gap-2" data-summary>
-        <span class="inline-flex items-center gap-0.5" :style="{ color: chartTheme.success }"><span aria-hidden="true">▲</span>{{ i18n.dumbbell.better }} {{ summary.better }}</span>
-        <span class="inline-flex items-center gap-0.5" :style="{ color: chartTheme.danger }"><span aria-hidden="true">▼</span>{{ i18n.dumbbell.worse }} {{ summary.worse }}</span>
-        <span v-if="summary.same" class="inline-flex items-center gap-0.5"><span aria-hidden="true">=</span>{{ i18n.dumbbell.same }} {{ summary.same }}</span>
+      <span v-if="props.direction !== 'none' && rows.length" class="inline-flex flex-wrap items-center gap-1" data-summary>
+        <!-- 點一下只看這一類（v-model:statusFilter），再點一次恢復 -->
+        <button
+          v-for="c in statusChips"
+          :key="c.status"
+          type="button"
+          class="db-chip inline-flex items-center gap-0.5 rounded px-1"
+          :class="statusSel === c.status ? 'bg-accent-subtle' : ''"
+          :style="{ color: c.color }"
+          :aria-pressed="statusSel === c.status"
+          :title="i18n.dumbbell.filterHint"
+          :data-status-filter="c.status"
+          @click="setStatusFilter(statusSel === c.status ? null : c.status)"
+        >
+          <span aria-hidden="true">{{ c.icon }}</span>{{ c.label }} {{ c.count }}
+        </button>
       </span>
     </div>
 
@@ -39,8 +51,10 @@
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
             :aria-label="rowAria(r)"
+            :aria-pressed="props.selectable ? isSel(r) : undefined"
             class="cursor-pointer outline-none"
             :data-row="r.label"
+            :data-selected="isSel(r) || undefined"
             :style="{ opacity: dim(i) ? 0.35 : 1 }"
             @mouseenter="hover = i"
             @focus="onFocus($event, i)"
@@ -48,7 +62,8 @@
             @keydown="onKey($event, i)"
             @click="emitClick(r)"
           >
-            <rect :x="0" :y="rowY(i) - rowH / 2" :width="chartWidth" :height="rowH" :style="{ fill: hover === i ? chartTheme.surfaceMuted : 'transparent' }" />
+            <rect :x="0" :y="rowY(i) - rowH / 2" :width="chartWidth" :height="rowH" :style="{ fill: hover === i || isSel(r) ? chartTheme.surfaceMuted : 'transparent' }" />
+            <rect v-if="isSel(r)" :x="0" :y="rowY(i) - rowH / 2 + 3" width="3" :height="Math.max(2, rowH - 6)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
             <rect v-if="kbFocus === i" :x="1" :y="rowY(i) - rowH / 2 + 1" :width="chartWidth - 2" :height="rowH - 2" rx="3" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
             <text :x="M.left - 10" :y="rowY(i)" dy="0.35em" text-anchor="end" font-size="12" :style="{ fill: chartTheme.text }">{{ shortLabel(r.label) }}</text>
             <line
@@ -105,8 +120,10 @@
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
             :aria-label="rowAria(r)"
+            :aria-pressed="props.selectable ? isSel(r) : undefined"
             class="cursor-pointer outline-none"
             :data-row="r.label"
+            :data-selected="isSel(r) || undefined"
             :style="{ opacity: dim(i) ? 0.2 : 1 }"
             @mouseenter="hover = i"
             @focus="onFocus($event, i)"
@@ -120,7 +137,7 @@
               :x2="slopeX1"
               :y1="y(r.before)"
               :y2="y(r.after)"
-              :stroke-width="hover === i || kbFocus === i ? 3.5 : 2"
+              :stroke-width="hover === i || kbFocus === i || isSel(r) ? 3.5 : 2"
               :style="{ stroke: lineColor(r) }"
               data-bar
             />
@@ -151,6 +168,28 @@
       </div>
     </div>
 
+    <!-- 選取列的合計：前後合計、變化與平均變化 -->
+    <div
+      v-if="selRows.length && selSummary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-selection-summary
+    >
+      <span class="font-semibold text-content-primary" data-selection-count>{{ i18n.dumbbell.selectedCount(selRows.length) }}</span>
+      <template v-if="selSummary.compared">
+        <span data-selection-before>{{ i18n.dumbbell.sum(beforeName, withUnit(fmt(selSummary.beforeSum))) }}</span>
+        <span data-selection-after>{{ i18n.dumbbell.sum(afterName, withUnit(fmt(selSummary.afterSum))) }}</span>
+        <span data-selection-delta>
+          {{ i18n.dumbbell.change }}
+          <strong :style="{ color: deltaColor(selSummary.delta) }">{{ withUnit(signedNum(selSummary.delta)) }}</strong>
+          <template v-if="selSummary.pct !== null">（{{ signed(d3.format('.1f')(selSummary.pct * 100), selSummary.pct) }}%）</template>
+        </span>
+        <span v-if="selSummary.compared > 1 && selSummary.meanDelta !== null" data-selection-mean>
+          {{ i18n.dumbbell.meanChange }} <strong class="text-content-primary">{{ withUnit(signedNum(selSummary.meanDelta)) }}</strong>
+        </span>
+      </template>
+      <button type="button" class="db-link ml-auto" data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ props.title || i18n.dumbbell.title }}</caption>
@@ -177,7 +216,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -186,6 +225,7 @@ import {
   dodgeLabels,
   dumbbellDomain,
   dumbbellRows,
+  dumbbellSelectionSummary,
   dumbbellSummary,
   sortDumbbellRows,
   type DumbbellDatum,
@@ -242,6 +282,12 @@ interface DumbbellChartProps {
   /** 範圍包含 0 */
   includeZero?: boolean
   emptyText?: string
+  /** 已選的項目名稱（v-model:selected，可複選） */
+  selected?: string[]
+  /** 點擊或 Enter 時切換選取；false 時只觸發 item-click */
+  selectable?: boolean
+  /** 只強調某一類（v-model:statusFilter）：改善 / 變差 / 持平 */
+  statusFilter?: 'better' | 'worse' | 'same' | null
 }
 
 const i18n = useLocale()
@@ -268,10 +314,15 @@ const props = withDefaults(defineProps<DumbbellChartProps>(), {
   domain: null,
   includeZero: false,
   emptyText: undefined,
+  selected: () => [],
+  selectable: true,
+  statusFilter: null,
 })
 
 const emit = defineEmits<{
   (e: 'item-click', row: DumbbellRow): void
+  (e: 'update:selected', labels: string[]): void
+  (e: 'update:statusFilter', status: 'better' | 'worse' | 'same' | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -398,7 +449,60 @@ const hover = ref<number | null>(null)
 const kbFocus = ref<number | null>(null)
 const focusIndex = ref(0)
 const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, sorted.value.length - 1)))
-const dim = (i: number) => hover.value !== null && hover.value !== i
+// ---- 選取與篩選 ----
+const selLocal = ref<string[]>([...props.selected])
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = [...v])
+)
+const statusSel = ref(props.statusFilter)
+watch(
+  () => props.statusFilter,
+  (v) => (statusSel.value = v)
+)
+const selSet = computed(() => new Set(selLocal.value))
+const isSel = (r: DumbbellRow) => selSet.value.has(r.label)
+const selRows = computed(() => sorted.value.filter(isSel))
+const selSummary = computed(() => (selRows.value.length ? dumbbellSelectionSummary(selRows.value) : null))
+function setSelected(labels: string[]): void {
+  selLocal.value = labels
+  emit('update:selected', [...labels])
+}
+function clearSelection(): void {
+  if (!selLocal.value.length) return
+  setSelected([])
+  announcement.value = i18n.value.dumbbell.cleared
+}
+function setStatusFilter(s: 'better' | 'worse' | 'same' | null): void {
+  statusSel.value = s
+  emit('update:statusFilter', s)
+  const d = i18n.value.dumbbell
+  announcement.value = s ? d.filterOn(d[s]) : d.filterOff
+}
+const statusChips = computed(() => {
+  const d = i18n.value.dumbbell
+  const sum = summary.value
+  const chips = [
+    { status: 'better' as const, icon: '▲', label: d.better, count: sum.better, color: chartTheme.success },
+    { status: 'worse' as const, icon: '▼', label: d.worse, count: sum.worse, color: chartTheme.danger },
+    { status: 'same' as const, icon: '=', label: d.same, count: sum.same, color: undefined as string | undefined },
+  ]
+  return chips.filter((c) => c.status !== 'same' || c.count)
+})
+/** 淡化：滑過時只亮那一列；否則依篩選的類別；再否則依選取 */
+function dim(i: number): boolean {
+  if (hover.value !== null) return hover.value !== i
+  const r = sorted.value[i]
+  if (!r) return false
+  if (statusSel.value) return r.status !== statusSel.value
+  if (selLocal.value.length) return !isSel(r)
+  return false
+}
+const signedNum = (v: number) => signed(fmt(v), v)
+function deltaColor(v: number): string {
+  if (props.direction === 'none' || v === 0) return chartTheme.text
+  return (v > 0) === (props.direction === 'higher') ? chartPalette.good : chartPalette.critical
+}
 const tip = computed(() => {
   const i = hover.value
   const r = i === null ? undefined : sorted.value[i]
@@ -442,7 +546,10 @@ function onKey(e: KeyboardEvent, i: number): void {
     emitClick(sorted.value[i])
     return
   } else if (e.key === 'Escape') {
-    hover.value = null
+    // 分層：先收 tooltip，再清除選取，最後取消類別篩選
+    if (hover.value !== null) hover.value = null
+    else if (selLocal.value.length) clearSelection()
+    else if (statusSel.value) setStatusFilter(null)
     return
   } else return
   e.preventDefault()
@@ -451,6 +558,10 @@ function onKey(e: KeyboardEvent, i: number): void {
 }
 function emitClick(r: DumbbellRow): void {
   emit('item-click', r)
+  if (!props.selectable) return
+  const on = !isSel(r)
+  setSelected(on ? [...selLocal.value, r.label] : selLocal.value.filter((l) => l !== r.label))
+  announcement.value = i18n.value.dumbbell.selectedText(r.label, on)
 }
 
 defineExpose({
@@ -458,5 +569,30 @@ defineExpose({
   rows: () => sorted.value,
   /** 改善 / 變差 / 持平的數量與平均變化 */
   summary: () => summary.value,
+  /** 用程式設定選取（略過不存在的項目） */
+  select: (labels: string[]) => setSelected(labels.filter((l) => rows.value.some((r) => r.label === l))),
+  /** 目前選取的列（依顯示順序） */
+  selection: () => selRows.value,
+  /** 選取列的前後合計與變化（沒有選取時為 null） */
+  selectionSummary: () => selSummary.value,
 })
 </script>
+
+<style scoped>
+.db-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.db-link:hover {
+  text-decoration: underline;
+}
+.db-chip:hover {
+  text-decoration: underline;
+}
+.db-link:focus-visible,
+.db-chip:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

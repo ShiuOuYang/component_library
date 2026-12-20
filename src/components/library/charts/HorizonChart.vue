@@ -19,12 +19,13 @@
         v-else
         :width="chartWidth"
         :height="chartHeight"
-        class="block overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="block select-none overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="group"
         tabindex="0"
         :aria-label="ariaLabel"
         :aria-describedby="`${uid}-hint`"
         @pointermove="onPointer"
+        @pointerdown="onDown"
         @pointerleave="onLeave"
         @keydown="onKey"
         @blur="kbActive = false"
@@ -45,10 +46,11 @@
           :key="r.index"
           :transform="`translate(0, ${rowTop(i)})`"
           :data-row="r.name"
+          :data-selected="isSel(r) || undefined"
           :style="{ opacity: activeRow !== null && activeRow !== i ? 0.45 : 1 }"
           class="cursor-pointer"
           @pointerenter="activeRow = i"
-          @click="emit('row-click', r)"
+          @click="onRowClick(r)"
         >
           <rect :x="plotLeft" :y="0" :width="plotWidth" :height="props.rowHeight" :style="{ fill: chartTheme.surfaceMuted }" />
           <g :clip-path="`url(#${uid}-clip)`">
@@ -56,7 +58,8 @@
               <path v-for="b in props.bands" :key="b" :d="bandPath(r, side, b - 1)" :style="{ fill: bandColor(side, b - 1) }" :data-band="`${side > 0 ? 'p' : 'n'}${b - 1}`" />
             </template>
           </g>
-          <text :x="plotLeft - 8" :y="props.rowHeight / 2" dy="0.35em" text-anchor="end" font-size="12" :style="{ fill: chartTheme.text }">{{ shortLabel(r.name) }}</text>
+          <rect v-if="isSel(r)" :x="0" :y="2" width="3" :height="Math.max(2, props.rowHeight - 4)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
+          <text :x="plotLeft - 8" :y="props.rowHeight / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }">{{ shortLabel(r.name) }}</text>
           <text
             v-if="props.showValues && readout(r)"
             :x="chartWidth - 4"
@@ -66,6 +69,7 @@
             font-size="11"
             font-weight="600"
             :style="{ fill: readout(r)!.color }"
+            :data-range-mean="readout(r)!.range || undefined"
             data-readout
           >
             {{ readout(r)!.text }}
@@ -73,6 +77,18 @@
           <rect v-if="kbActive && activeRow === i" :x="plotLeft - 1" :y="-1" :width="plotWidth + 2" :height="props.rowHeight + 2" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
         </g>
 
+        <!-- 框選的期間（拖曳中也顯示） -->
+        <rect
+          v-if="rangeView"
+          :x="rangeView.x"
+          :y="M.top - 2"
+          :width="rangeView.w"
+          :height="axisY - M.top + 2"
+          :class="{ 'is-dragging': rangeView.dragging }"
+          :style="{ fill: chartTheme.accent, fillOpacity: 0.1, stroke: chartTheme.accent, strokeOpacity: 0.6 }"
+          pointer-events="none"
+          data-range-band
+        />
         <!-- 十字線 -->
         <line v-if="crossT !== null && inDomain(crossT)" :x1="x(crossT)" :x2="x(crossT)" :y1="M.top - 2" :y2="axisY" :style="{ stroke: chartTheme.text }" stroke-width="1" pointer-events="none" data-crosshair />
       </svg>
@@ -85,6 +101,22 @@
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
+    </div>
+
+    <!-- 框選期間的摘要：偏高、偏低最多的序列 -->
+    <div
+      v-if="rangeSummary"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-range-summary
+    >
+      <span class="font-semibold text-content-primary" data-range-title>{{ i18n.horizon.rangeTitle(fmtTime(rangeSummary.from), fmtTime(rangeSummary.to)) }}</span>
+      <span v-if="rangeSummary.highest" :style="{ color: chartTheme.danger }" data-range-highest>
+        {{ i18n.horizon.highest(rangeSummary.highest.name, signed(rangeSummary.highest.meanDev, rangeSummary.highest.unit)) }}
+      </span>
+      <span v-if="rangeSummary.lowest" :style="{ color: chartTheme.accent }" data-range-lowest>
+        {{ i18n.horizon.lowest(rangeSummary.lowest.name, signed(rangeSummary.lowest.meanDev, rangeSummary.lowest.unit)) }}
+      </span>
+      <button type="button" class="hz-link ml-auto" data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
     </div>
 
     <div class="sr-only">
@@ -121,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, onUnmounted, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -134,9 +166,11 @@ import {
   horizonTimes,
   pointAt,
   sortHorizonRows,
+  summarizeHorizonRange,
   toTime,
   typicalStep,
   type HorizonPoint,
+  type HorizonRangeSummary,
   type HorizonRow,
   type HorizonSeriesInput,
   type HorizonSort,
@@ -188,6 +222,14 @@ interface HorizonChartProps {
   valueFormat?: ((value: number) => string) | null
   timeFormat?: ((t: Date) => string) | null
   emptyText?: string
+  /** 框選的期間（v-model:range）；拖曳或 Shift + ←→ 設定 */
+  range?: [HorizonTime, HorizonTime] | null
+  /** 拖曳框選期間 */
+  enableRangeSelect?: boolean
+  /** 釘選的序列名稱（v-model:selected）；點一列或 Enter 切換 */
+  selected?: string[]
+  /** 釘選的列移到最上面 */
+  pinSelected?: boolean
 }
 
 const i18n = useLocale()
@@ -211,12 +253,19 @@ const props = withDefaults(defineProps<HorizonChartProps>(), {
   valueFormat: null,
   timeFormat: null,
   emptyText: undefined,
+  range: null,
+  enableRangeSelect: true,
+  selected: () => [],
+  pinSelected: true,
 })
 
 const emit = defineEmits<{
   /** 十字線移動（離開時為 null）；給 useChartSync 用 */
   (e: 'crosshair-move', value: Date | null): void
   (e: 'row-click', row: HorizonRow): void
+  (e: 'range-select', summary: HorizonRangeSummary): void
+  (e: 'update:range', range: [Date, Date] | null): void
+  (e: 'update:selected', names: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -227,7 +276,17 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 
 // ---- 資料 ----
 const rows = computed(() => horizonRows(props.series, props.baseline))
-const ordered = computed(() => sortHorizonRows(rows.value, props.sort))
+const baseOrdered = computed(() => sortHorizonRows(rows.value, props.sort))
+// ---- 釘選 ----
+const selLocal = ref<string[]>([...props.selected])
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = [...v])
+)
+const selSet = computed(() => new Set(selLocal.value))
+const isSel = (r: HorizonRow) => selSet.value.has(r.name)
+/** 顯示順序：釘選的列（依原本排序）在最上面 */
+const ordered = computed(() => (props.pinSelected && selLocal.value.length ? [...baseOrdered.value.filter(isSel), ...baseOrdered.value.filter((r) => !isSel(r))] : baseOrdered.value))
 const sharedMax = computed(() => Math.max(0, ...rows.value.map((r) => r.stats?.maxAbs ?? 0)))
 const sharedBand = computed(() => bandSize(sharedMax.value, props.bands))
 const bandOf = (r: HorizonRow) => (props.scale === 'shared' ? sharedBand.value : bandSize(r.stats?.maxAbs ?? 0, props.bands))
@@ -326,8 +385,14 @@ function valueAt(r: HorizonRow, t: number): HorizonPoint | null {
   const p = pointAt(r.points, t, typicalStep(r.points) * 1.5)
   return p && p.v !== null ? p : null
 }
-function readout(r: HorizonRow): { text: string; color: string } | null {
+function readout(r: HorizonRow): { text: string; color: string; range?: boolean } | null {
   const t = crossT.value
+  // 有框選期間、沒有十字線時：顯示期間平均
+  if (t === null && rangeSummary.value) {
+    const st = rangeSummary.value.rows.find((s) => s.name === r.name)
+    if (!st) return null
+    return { text: i18n.value.horizon.rangeMean(fmtValue(st.mean, r.unit)), color: st.meanDev > 0 ? chartTheme.danger : st.meanDev < 0 ? chartTheme.accent : chartTheme.textMuted, range: true }
+  }
   const p = t === null ? (r.stats?.last != null ? { v: r.stats.last, d: r.stats.last - r.baseline } : null) : valueAt(r, t)
   if (!p || p.v === null) return null
   return { text: fmtValue(p.v, r.unit), color: p.d! > 0 ? chartTheme.danger : p.d! < 0 ? chartTheme.accent : chartTheme.textMuted }
@@ -379,6 +444,16 @@ function onKey(e: KeyboardEvent): void {
   let t = crossT.value
   let row = activeRow.value ?? 0
   const idx = t === null ? -1 : d3.bisectLeft(ts, t)
+  const extending = e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
+  if (!extending) anchor = null
+  else anchor ??= t ?? ts[ts.length - 1]
+  if (e.key === 'Enter' || e.key === ' ') {
+    const r = ordered.value[row]
+    if (!r) return
+    e.preventDefault()
+    onRowClick(r)
+    return
+  }
   if (e.key === 'ArrowRight') t = ts[Math.min(ts.length - 1, t === null ? 0 : ts[idx] === t ? idx + 1 : idx)]
   else if (e.key === 'ArrowLeft') t = ts[Math.max(0, t === null ? ts.length - 1 : idx - 1)]
   else if (e.key === 'Home') t = ts[0]
@@ -386,8 +461,15 @@ function onKey(e: KeyboardEvent): void {
   else if (e.key === 'ArrowDown') row = Math.min(n - 1, row + 1)
   else if (e.key === 'ArrowUp') row = Math.max(0, row - 1)
   else if (e.key === 'Escape') {
-    kbActive.value = false
-    onLeave()
+    // 分層：先收十字線與 tooltip，再清除期間，最後取消釘選
+    if (hoverT.value !== null || kbActive.value) {
+      kbActive.value = false
+      onLeave()
+    } else if (rangeLocal.value) clearRange()
+    else if (selLocal.value.length) {
+      setSelected([])
+      announcement.value = i18n.value.horizon.cleared
+    }
     return
   } else return
   e.preventDefault()
@@ -396,7 +478,96 @@ function onKey(e: KeyboardEvent): void {
   hoverT.value = t
   activeRow.value = row
   emit('crosshair-move', new Date(t))
+  if (extending && anchor !== null && anchor !== t) {
+    setRange(anchor, t)
+    return
+  }
   announcement.value = lines(ordered.value[row], t).join(i18n.value.horizon.separator)
+}
+
+// ---- 框選期間 ----
+const rangeLocal = ref<[number, number] | null>(null)
+function syncRange(v: [HorizonTime, HorizonTime] | null | undefined): void {
+  if (!v) {
+    rangeLocal.value = null
+    return
+  }
+  const a = toTime(v[0])
+  const b = toTime(v[1])
+  rangeLocal.value = Number.isFinite(a) && Number.isFinite(b) && a !== b ? [Math.min(a, b), Math.max(a, b)] : null
+}
+syncRange(props.range)
+watch(
+  () => props.range,
+  (v) => syncRange(v)
+)
+const rangeSummary = computed(() => (rangeLocal.value ? summarizeHorizonRange(rows.value, rangeLocal.value[0], rangeLocal.value[1]) : null))
+function setRange(a: number, b: number): void {
+  rangeLocal.value = [Math.min(a, b), Math.max(a, b)]
+  emit('update:range', [new Date(rangeLocal.value[0]), new Date(rangeLocal.value[1])])
+  const s = rangeSummary.value!
+  emit('range-select', s)
+  announcement.value = [i18n.value.horizon.rangeTitle(fmtTime(s.from), fmtTime(s.to)), s.highest && i18n.value.horizon.highest(s.highest.name, signed(s.highest.meanDev, s.highest.unit)), s.lowest && i18n.value.horizon.lowest(s.lowest.name, signed(s.lowest.meanDev, s.lowest.unit))]
+    .filter(Boolean)
+    .join(i18n.value.horizon.separator)
+}
+function clearRange(): void {
+  if (!rangeLocal.value) return
+  rangeLocal.value = null
+  emit('update:range', null)
+  announcement.value = i18n.value.horizon.clearedRange
+}
+/** Shift + ←→ 延伸期間的起點 */
+let anchor: number | null = null
+const dragStartT = ref<number | null>(null)
+/** 剛拖曳完：緊接著的 click 不算點選列 */
+let suppressClick = false
+function onDown(e: PointerEvent): void {
+  if (!props.enableRangeSelect || e.button) return
+  suppressClick = false
+  const box = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+  const px = e.clientX - box.left
+  if (px < plotLeft.value || px > plotLeft.value + plotWidth.value) return
+  dragStartT.value = xScale.value.invert(px)
+  window.addEventListener('pointerup', onUp)
+}
+function onUp(): void {
+  window.removeEventListener('pointerup', onUp)
+  const s = dragStartT.value
+  dragStartT.value = null
+  const t = hoverT.value
+  // 移動不到 4px 視為點擊
+  if (s === null || t === null || Math.abs(x(t) - x(s)) < 4) return
+  setRange(s, t)
+  suppressClick = true
+}
+onUnmounted(() => window.removeEventListener('pointerup', onUp))
+const rangeView = computed(() => {
+  const s = dragStartT.value
+  const t = hoverT.value
+  const dragging = s !== null && t !== null && Math.abs(x(t) - x(s)) >= 4
+  const r = dragging ? [Math.min(s!, t!), Math.max(s!, t!)] : rangeLocal.value
+  if (!r) return null
+  const x0 = Math.max(plotLeft.value, x(r[0]))
+  const x1 = Math.min(plotLeft.value + plotWidth.value, x(r[1]))
+  if (x1 <= x0) return null
+  return { x: x0, w: Math.max(2, x1 - x0), dragging }
+})
+
+// ---- 點選列（釘選） ----
+function setSelected(names: string[]): void {
+  selLocal.value = names
+  emit('update:selected', [...names])
+}
+function onRowClick(r: HorizonRow): void {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  emit('row-click', r)
+  const on = !isSel(r)
+  setSelected(on ? [...selLocal.value, r.name] : selLocal.value.filter((n) => n !== r.name))
+  announcement.value = i18n.value.horizon.selectedText(r.name, on)
 }
 
 const ariaLabel = computed(() => i18n.value.horizon.ariaLabel(props.title || i18n.value.horizon.title, rows.value.length))
@@ -404,5 +575,33 @@ const ariaLabel = computed(() => i18n.value.horizon.ariaLabel(props.title || i18
 defineExpose({
   /** 排序後的列（含基準線與統計） */
   rows: () => ordered.value,
+  /** 框選期間的摘要（沒有時為 null） */
+  range: () => rangeSummary.value,
+  /** 用程式框選期間；from 為 null 時清除 */
+  selectRange: (from: HorizonTime | null, to?: HorizonTime) => {
+    if (from === null) return clearRange()
+    const a = toTime(from)
+    const b = toTime(to ?? from)
+    if (Number.isFinite(a) && Number.isFinite(b) && a !== b) setRange(a, b)
+  },
+  /** 用程式設定釘選的列 */
+  select: (names: string[]) => setSelected(names.filter((n) => rows.value.some((r) => r.name === n))),
+  /** 目前釘選的序列名稱 */
+  selection: () => [...selLocal.value],
 })
 </script>
+
+<style scoped>
+.hz-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.hz-link:hover {
+  text-decoration: underline;
+}
+.hz-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

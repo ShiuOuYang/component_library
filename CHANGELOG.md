@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **DumbbellChart**：新增 `v-model:selected`（可複選），下方列出所選項目的前後合計、變化與平均變化；摘要的「▲改善／▼變差／持平」改成按鈕，點一下只看那一類（`v-model:statusFilter`）；Esc 分層清除；新增 `select()`、`selection()`、`selectionSummary()` 與 `dumbbellSelectionSummary()`。
+- **HorizonChart**：拖曳（或 Shift + ← →）框選一段時間（`v-model:range`、`range-select`），列出偏高、偏低最多的序列，右側數值改為期間平均；點一列或 Enter 釘選到最上面（`v-model:selected`、`pinSelected`）；Esc 分層清除；新增 `range()`、`selectRange()`、`select()`、`selection()` 與 `horizonRangeStats()`、`summarizeHorizonRange()`。
+- **BeeswarmChart**：點擊切換選取（`v-model:selected`），列出所選的筆數、平均與範圍；沿數值軸拖曳框選範圍（`v-model:valueRange`、`range-select`），範圍外淡化並列出各組筆數；Esc 分層清除；新增 `select()`、`selection()`、`range()`、`selectRange()` 與 `beeswarmRangeSummary()`、`beeswarmSelectionStats()`。
 - **WaffleChart**：新增 `v-model:selected`（可複選，`selectable` 可關閉）；點圖例或格子切換選取，選取後列出合計與比例並淡化其他類；tooltip 加上排名；格子區可用鍵盤逐格移動（←→↑↓、Home／End、Enter 選取、Esc 分層清除）；新增 `select()`、`selection()`。
 - **CumulativeFlowChart**：拖曳（或 Shift + ← →）框選期間，列出新進、完成、WIP 變化、產出率與瓶頸（`v-model:range`、`range-select`）；`v-model:selected` 選定某天；圖例可固定強調某一階段；tooltip 顯示各階段比前一天的變化；新增 `range()`、`selectRange()` 與 `summarizeCfdRange()`。
 - **RidgelineChart**：新增數值游標（`showValueCursor`），各組顯示 ≤ 該值的比例；`v-model:selected` 選兩組比較平均差、中位數差、標準差比與規格外差；Esc 分層清除；新增 `comparison()`、`shareAtOrBelow()`、`compareRidgelineGroups()`。

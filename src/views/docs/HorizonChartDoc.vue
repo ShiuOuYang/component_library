@@ -16,6 +16,8 @@
           兩台迴焊爐共 20 個溫區一天的溫度（每 5 分鐘），每條的 <code>baseline</code> 是該區的設定值。紅色是高於設定、藍色是低於設定，顏色越深偏離越多。
           可以看出 A 爐第 7 區下午開始偏高、B 爐第 3 區 14 點左右掉溫。滑過時所有列對齊同一時間、右側列出該時間的溫度；
           <code>scale="shared"</code> 讓每一層代表同樣的度數，才能比較誰偏離最多。
+          在圖上<strong>拖曳</strong>（或聚焦後 Shift + ←→）框出一段時間（<code>v-model:range</code>），下方列出這段時間偏高、偏低最多的溫區，右側數值改成期間平均；
+          點一列把它釘選到最上面（<code>v-model:selected</code>），方便對照。Esc 依序收起十字線、清除期間、取消釘選。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="scale" :options="scaleOptions" aria-label="比例" size="xs" />
@@ -32,9 +34,16 @@
             :sort="sort"
             :auto-resize="true"
             :row-height="22"
+            v-model:range="zRange"
+            v-model:selected="pinned"
             @row-click="(r) => (log = `${r.name}：最大偏離 ${r.stats?.maxAbs.toFixed(1)} °C`)"
+            @range-select="(s) => (log = s.highest ? `偏高最多：${s.highest.name}` : '這段時間沒有偏高的溫區')"
           />
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ log || '（點一列）' }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+            <ChptButton size="xs" class="is-outline" @click="zRange = [day0 + 13 * 3600_000, day0 + 17 * 3600_000]">框選 13:00 – 17:00</ChptButton>
+            <ChptButton size="xs" class="is-outline" @click="pinned = ['A 爐 第 7 區', 'B 爐 第 3 區']">釘選 A7、B3</ChptButton>
+            <span aria-live="polite">{{ log || '（點一列或拖曳框選）' }}</span>
+          </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="zonesCode" />
       </section>
@@ -72,6 +81,7 @@
           <ApiTable of="-" title="資料格式" :rows="dataRows" />
           <ApiTable of="HorizonChart" title="Events" :rows="events" />
           <ApiTable of="HorizonChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>地平線圖適合看「什麼時候偏離、偏多少」，不適合讀精確數值 —— 數值請看右側讀數或 tooltip。
             層數 2–4 比較好讀；層數越多同樣高度能看的範圍越大，但顏色越難分辨。缺值（<code>v: null</code>）的地方會斷開。
@@ -86,7 +96,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, HorizonChart, useChartSync } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, HorizonChart, useChartSync } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 import { lazyDemo } from './components/docLazy.js'
 
@@ -126,6 +136,8 @@ const scale = ref('shared')
 const bands = ref(3)
 const sort = ref('none')
 const log = ref('')
+const zRange = ref(null)
+const pinned = ref([])
 const scaleOptions = [
   { label: '每列各自比例', value: 'row' },
   { label: '共用比例', value: 'shared' },
@@ -144,6 +156,9 @@ const zonesCode = `<HorizonChart
   :series="[{ name: 'A 爐 第 1 區', baseline: 150, data: [{ t: '2026-11-25T00:00', v: 150.4 }, …] }, …]"
   unit="°C" scale="shared" :bands="3" sort="maxAbs" auto-resize
   @row-click="(row) => openZone(row.name)"
+  v-model:range="range"        // [Date, Date] 或 null；拖曳或 Shift + ←→ 設定
+  v-model:selected="pinned"    // 釘選到最上面的列
+  @range-select="(s) => console.log(s.highest?.name, s.lowest?.name)"
 />`
 
 // ---- 同步 ----
@@ -191,15 +206,34 @@ const props = [
   { name: 'showValues', type: 'boolean', def: 'true', desc: '右側列出十字線時間（沒有時為最新）的值' },
   { name: 'valueFormat / timeFormat', type: '(v) => string / (d: Date) => string', def: '—', desc: '數值／時間格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'range', type: '[time, time] | null', def: 'null', desc: '框選的期間（v-model:range，回傳 [Date, Date]）；拖曳或 Shift + ←→ 設定' },
+  { name: 'enableRangeSelect', type: 'boolean', def: 'true', desc: '拖曳框選期間' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '釘選的序列名稱（v-model:selected）；點一列或 Enter 切換' },
+  { name: 'pinSelected', type: 'boolean', def: 'true', desc: '釘選的列移到最上面；false 時只加標記' },
 ]
 const dataRows = [
   { name: 'HorizonSeriesInput', type: '{ name, data, baseline?, unit? }', def: '—', desc: 'data 為 { t, v }[]，v 為 null 時斷開' },
   { name: 'HorizonRow', type: '{ name, baseline, points, stats }', def: '—', desc: 'stats：min、max、mean、last、maxAbs（最大偏離）、n' },
+  { name: 'HorizonRangeStats', type: '{ name, n, mean, meanDev, peakDev, above, below }', def: '—', desc: '一條序列在期間內的統計；above / below 是高於 / 低於基準的點佔比' },
+  { name: 'HorizonRangeSummary', type: '{ from, to, rows, highest, lowest }', def: '—', desc: 'rows 依平均偏離的絕對值排序；highest / lowest 是平均偏高 / 偏低最多的序列' },
+]
+const fns = [
+  { name: 'horizonRangeStats(row, t0, t1)', type: '→ HorizonRangeStats | null', def: '—', desc: '期間內沒有有效值時為 null' },
+  { name: 'summarizeHorizonRange(rows, t0, t1)', type: '→ HorizonRangeSummary', def: '—', desc: '所有序列在期間內的摘要' },
 ]
 const events = [
   { name: 'crosshair-move', params: '(t: Date | null)', desc: '十字線移動（離開時 null）；給 useChartSync' },
-  { name: 'row-click', params: '(row: HorizonRow)', desc: '點一列' },
+  { name: 'row-click', params: '(row: HorizonRow)', desc: '點一列（或 Enter；同時切換釘選）' },
+  { name: 'range-select', params: '(summary: HorizonRangeSummary)', desc: '拖曳或 Shift + ←→ 框出期間；清除不觸發' },
+  { name: 'update:range', params: '(range: [Date, Date] | null)', desc: 'v-model:range' },
+  { name: 'update:selected', params: '(names: string[])', desc: 'v-model:selected' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
-const methods = [{ name: 'rows()', type: '() => HorizonRow[]', desc: '排序後的列（含基準與統計）' }]
+const methods = [
+  { name: 'rows()', type: '() => HorizonRow[]', desc: '顯示順序的列（含基準與統計；釘選的在前）' },
+  { name: 'range()', type: '() => HorizonRangeSummary | null', desc: '框選期間的摘要' },
+  { name: 'selectRange(from, to)', type: '(from: time | null, to?: time) => void', desc: '用程式框選期間；from 為 null 時清除' },
+  { name: 'select(names)', type: '(names: string[]) => void', desc: '用程式設定釘選的列' },
+  { name: 'selection()', type: '() => string[]', desc: '目前釘選的序列名稱' },
+]
 </script>
