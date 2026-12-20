@@ -195,3 +195,30 @@ export function findOptimum(
   const clampD = (v: number, d: [number, number]): number => Math.min(d[1], Math.max(d[0], v))
   return search([clampD(coarse.x - dx, xDomain), clampD(coarse.x + dx, xDomain)], [clampD(coarse.y - dy, yDomain), clampD(coarse.y + dy, yDomain)], 21)
 }
+
+/** 釘選點的預測值 */
+export interface ContourPinRow {
+  x: number
+  y: number
+  /** 預測值 */
+  z: number
+  /** 是否在規格內；沒有規格時為 null */
+  inSpec: boolean | null
+}
+
+/** 算出各釘選點的預測值與是否在規格內 */
+export function evaluateContourPins(
+  model: { predict: (x: number, y: number) => number },
+  pins: readonly { x: number; y: number }[],
+  spec?: { lower?: number | null; upper?: number | null } | null,
+): ContourPinRow[] {
+  const lo = spec?.lower
+  const hi = spec?.upper
+  const hasLo = lo !== null && lo !== undefined && Number.isFinite(lo)
+  const hasHi = hi !== null && hi !== undefined && Number.isFinite(hi)
+  return pins.map((p) => {
+    const z = model.predict(p.x, p.y)
+    const inSpec = (hasLo || hasHi) && Number.isFinite(z) ? !(hasLo && z < (lo as number)) && !(hasHi && z > (hi as number)) : null
+    return { x: p.x, y: p.y, z, inSpec }
+  })
+}

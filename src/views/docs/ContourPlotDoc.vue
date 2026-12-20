@@ -17,14 +17,18 @@
           超音波功率 50 ~ 70 mW、焊接時間 10 ~ 20 ms，加上軸點（±1.414）與 5 次中心點，共 13 次實驗，量金線拉力（g）。
           曲面有最大值（駐點在範圍內），規格是拉力 ≥ 8 g：左下角功率與時間都不足、右上角過焊的區域都在規格外。
           最佳點附近的等高線很疏，代表製程在那裡最穩健——設定稍微偏移，拉力也不太會變。
+          <strong>點圖上任一點</strong>（或用方向鍵移到那裡再按 Enter）釘選比較點（<code>v-model:pins</code>），下方列出各點的預測拉力和與 A 點的差；
+          「釘選最佳點」直接把最佳點釘上去。Esc 先收游標、再清除釘選點，Delete 移除最後一點。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="bondGoal" :options="goalOptions" size="sm" aria-label="最佳點的目標" />
           <ChptSwitch v-model="bondSpec" label="規格（≥ 8 g）" />
           <span class="text-xs text-content-secondary" aria-live="polite">{{ bondHover }}</span>
+          <span class="text-xs text-content-secondary">v-model:pins = {{ bondPins.length }} 點</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ContourPlot
+            v-model:pins="bondPins"
             :data="bond"
             x="power"
             y="time"
@@ -115,6 +119,7 @@ const bond = ccd.map(([P, T]) => ({
 const bondGoal = ref('max')
 const bondSpec = ref(true)
 const bondHover = ref('')
+const bondPins = ref([])
 const goalOptions = [
   { label: '最大', value: 'max' },
   { label: '最小', value: 'min' },
@@ -140,6 +145,7 @@ const bondCode = `<ContourPlot
   title="金線拉力（g）"
   :auto-resize="true"
   @hover="(h) => h && console.log(h.x, h.y, h.z)"
+  v-model:pins="pins"          // 點一下或 Enter 釘選比較點，最多 max-pins 個
 />`
 
 const contourProps = [
@@ -158,6 +164,9 @@ const contourProps = [
   { name: 'xDomain', type: '[min, max] | null', def: '資料範圍', desc: '橫軸顯示範圍' },
   { name: 'yDomain', type: '[min, max] | null', def: '資料範圍', desc: '縱軸顯示範圍' },
   { name: 'showPoints', type: 'boolean', def: 'true', desc: '畫出實驗點' },
+  { name: 'pins', type: '{ x, y }[] | null', def: 'null', desc: 'v-model:pins：釘選的比較點；下方列出預測值、是否在規格內，以及和 A 點的差' },
+  { name: 'maxPins', type: 'number', def: '2', desc: '最多幾個釘選點；超過時移除最早的' },
+  { name: 'pinnable', type: 'boolean', def: 'true', desc: '點擊或 Enter 釘選；也顯示「釘選最佳點」' },
   { name: 'width', type: 'number', def: '640', desc: '寬度（autoResize 時忽略）' },
   { name: 'height', type: 'number', def: '420', desc: '高度' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
@@ -168,10 +177,14 @@ const contourProps = [
 ]
 const contourEvents = [
   { name: 'hover', params: '({ x, y, z } | null)', desc: '游標移動（滑鼠或方向鍵）；離開時為 null' },
+  { name: 'update:pins', params: '({ x, y }[])', desc: '釘選點改變（新增、移除或清除）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const contourMethods = [
   { name: 'predict(x, y)', type: '(number, number) => number', desc: '原始單位的預測值' },
+  { name: 'pin(x, y)', type: '(number, number) => void', desc: '釘選一個比較點' },
+  { name: 'pins()', type: '() => ContourPinRow[]', desc: '各釘選點 { x, y, z, inSpec }' },
+  { name: 'clearPins()', type: '() => void', desc: '清除釘選點' },
   { name: 'model()', type: '() => ContourModel | null', desc: '擬合結果（模型、係數、R²、調整後 R²、RMSE）' },
   { name: 'optimum()', type: '() => { x, y, z } | null', desc: '範圍內的最佳點' },
   { name: 'stationary()', type: "() => { kind: 'maximum' | 'minimum' | 'saddle' | 'none', x, y, z }", desc: '駐點' },
@@ -181,5 +194,6 @@ const contourFns = [
   { name: 'stationaryPoint(model)', type: '→ { kind, x, y, z }', def: '—', desc: '梯度為 0 的點與型態（最大、最小、鞍點）' },
   { name: 'findContourOptimum(model, xDomain, yDomain, goal, target?)', type: '→ { x, y, z }', def: '—', desc: '範圍內格點搜尋再細搜' },
   { name: 'predictContourGrid(model, xDomain, yDomain, nx?, ny?)', type: '→ ContourGrid', def: '—', desc: '格點預測值（可自己畫或匯出）' },
+  { name: 'evaluateContourPins(model, pins, spec?)', type: '→ ContourPinRow[]', def: '—', desc: '各點的預測值與是否在規格內（沒有規格時 inSpec 為 null）' },
 ]
 </script>

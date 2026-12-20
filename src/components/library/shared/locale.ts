@@ -4763,6 +4763,9 @@ export interface ChptLocale {
   }
   gauge: {
     title: string
+    gap: (d: string) => string
+    vsPrevious: (d: string) => string
+    targetHandle: string
   }
   gantt: {
     title: string
@@ -6281,6 +6284,15 @@ export interface ChptLocale {
     hint: string
     cursor: (xName: string, x: string, yName: string, y: string, z: string) => string
     legend: string
+    hintPinnable: string
+    pinsTitle: string
+    pinRow: (name: string, xName: string, x: string, yName: string, y: string, z: string) => string
+    pinDelta: (name: string, base: string, d: string) => string
+    removePin: (name: string) => string
+    clearPins: string
+    pinOptimum: string
+    pinned: (name: string, z: string) => string
+    pinsCleared: string
   }
   treemap: {
     title: string
@@ -6357,6 +6369,14 @@ export interface ChptLocale {
     collapsed: (label: string) => string
     expandedAll: string
     collapsedAll: string
+    closeDetail: string
+    simLabel: string
+    simReset: string
+    simTag: string
+    simBanner: (n: number, label: string, from: string, to: string, pct: string) => string
+    simClear: string
+    simulated: (label: string, v: string) => string
+    simCleared: string
   }
   sunburst: {
     title: string
@@ -11379,6 +11399,9 @@ export const zhTW: ChptLocale = {
   },
   gauge: {
     title: '儀表',
+    gap: (d: string) => `（差 ${d}）`,
+    vsPrevious: (d: string) => `較前次 ${d}`,
+    targetHandle: '調整目標',
   },
   gantt: {
     title: '甘特圖',
@@ -12993,6 +13016,15 @@ export const zhTW: ChptLocale = {
     hint: '滑過或用方向鍵移動游標查看預測值',
     cursor: (xName, x, yName, y, z) => `${xName} ${x}、${yName} ${y}：預測 ${z}`,
     legend: '預測值色階',
+    hintPinnable: '滑過或用方向鍵移動游標查看預測值；點一下或按 Enter 釘選比較，Esc 清除',
+    pinsTitle: '釘選點',
+    pinRow: (name, xName, x, yName, y, z) => `${name}：${xName} ${x}、${yName} ${y} → 預測 ${z}`,
+    pinDelta: (name, base, d) => `${name} − ${base}：${d}`,
+    removePin: (name) => `移除釘選點 ${name}`,
+    clearPins: '清除',
+    pinOptimum: '釘選最佳點',
+    pinned: (name, z) => `已釘選 ${name}，預測 ${z}`,
+    pinsCleared: '已清除釘選點',
   },
   treemap: {
     title: '矩形樹圖',
@@ -13070,6 +13102,14 @@ export const zhTW: ChptLocale = {
     collapsed: (label) => `已收合 ${label}`,
     expandedAll: '已全部展開',
     collapsedAll: '已全部收合',
+    closeDetail: '關閉',
+    simLabel: '模擬值',
+    simReset: '還原',
+    simTag: '模擬',
+    simBanner: (n, label, from, to, pct) => `模擬：調整 ${n} 個指標，${label} ${from} → ${to}（${pct}）`,
+    simClear: '全部還原',
+    simulated: (label, v) => `${label} 模擬為 ${v}`,
+    simCleared: '已還原為實績',
   },
   sunburst: {
     title: '旭日圖',

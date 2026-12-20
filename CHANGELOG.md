@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **ContourPlot**：點擊或 Enter 釘選比較點（`v-model:pins`，`maxPins` 預設 2），下方列出各點預測值、是否在規格內與和 A 點的差；「釘選最佳點」捷徑；Esc 先收游標再清除釘選點，Delete 移除最後一點；新增 `evaluateContourPins`、型別 `ContourPinRow` 與 ref 方法 `pin`／`pins`／`clearPins`。
+- **GaugeChart**：目標刻度可拖曳或用方向鍵調整（`draggableTarget`、`targetStep`，送出 `update:target`）；`previous` 在弧外畫前次標記並顯示「較前次」；`showGap` 顯示與目標的差；新增 ref 方法 `target`／`setTarget`。
+- **MetricTreeChart**：選取節點打開明細（`v-model:selected`，Esc 關閉）；明細可輸入模擬值或按 ±5%（`v-model:overrides`），上層依運算子重算並標「模擬」，上方列出對根指標的影響；新增 `simulateMetricTree` 與 ref 方法 `select`／`simulate`／`clearSimulation`。
 - **MarimekkoChart**：點欄標籤或按 C 選取欄（`v-model:columns`，最多兩欄），選一欄列出各段占比，選兩欄列出占比差（百分點），其他欄淡化；殘差模式上方列出偏離最大的格子捷徑（`topResiduals`）；Esc 先清除欄選取再取消段落；新增 `mekkoColumnProfile`、`compareMekkoColumns`、`topMekkoResiduals` 與 ref 方法 `selectColumns`／`columnSelection`／`columnComparison`。
 - **ReliabilityQuadrantChart**：圖例改為象限篩選按鈕（`v-model:quadrant`），列出該象限設備（依停機時間排序，點名稱選取）；目標線可拖曳或用方向鍵調整（`draggableTargets`，送出 `update:targetMtbf`／`update:targetMttr`）；Esc 依序收提示、取消選取、取消篩選；新增 `quadrantMembers`、`niceTarget` 與 ref 方法 `filterQuadrant`／`members`。
 - **CapabilityHistogram**：點組選取、Shift + 點或 Shift + 方向鍵延伸範圍（`v-model:range`），統計面板列出範圍內筆數、平均與規格外筆數；LSL／USL 可拖曳或用方向鍵調整（`draggableSpecs`），指標即時重算並送出 `update:lsl`／`update:usl`；新增型別 `CapabilityRangeStats` 與 ref 方法 `range`／`selectRange`／`rangeStats`。

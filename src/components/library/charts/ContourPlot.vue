@@ -7,6 +7,7 @@
         <span class="font-medium" :style="{ color: chartTheme.text }" data-optimum>{{ optimumText }}</span>
         <span v-if="stationaryText" class="text-content-secondary" data-stationary>{{ stationaryText }}</span>
         <span v-if="specShare !== null" class="text-content-secondary" data-spec-share>{{ t.inSpecShare(pct(specShare)) }}</span>
+        <button v-if="props.pinnable && optimum" type="button" class="ct-link" data-pin-optimum @click="addPin(optimum)">{{ t.pinOptimum }}</button>
       </p>
     </template>
 
@@ -106,7 +107,38 @@
             <line v-if="cursorZ !== null" :x1="legendX - 4" :x2="legendX + 16" :y1="ly(cursorZ)" :y2="ly(cursorZ)" stroke-width="2.5" :style="{ stroke: chartTheme.text }" />
           </g>
 
-          <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" @pointermove="onPointer" @pointerleave="setCursor(null)" />
+          <!-- 釘選點 -->
+          <g v-if="pinRows.length" aria-hidden="true" data-pins>
+            <line
+              v-for="(p, i) in pinRows.slice(1)"
+              :key="`pl${i}`"
+              :x1="sx(pinRows[0].x)"
+              :y1="sy(pinRows[0].y)"
+              :x2="sx(p.x)"
+              :y2="sy(p.y)"
+              stroke-width="1.5"
+              stroke-dasharray="4 3"
+              :style="{ stroke: chartTheme.text }"
+              stroke-opacity="0.7"
+            />
+            <g v-for="(p, i) in pinRows" :key="`p${i}`" :data-pin="pinName(i)">
+              <circle :cx="sx(p.x)" :cy="sy(p.y)" r="8" stroke-width="1.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" />
+              <text :x="sx(p.x)" :y="sy(p.y)" dy="0.35em" text-anchor="middle" font-size="10" font-weight="700" :style="{ fill: chartTheme.surface }">{{ pinName(i) }}</text>
+            </g>
+          </g>
+
+          <rect
+            :x="M.l"
+            :y="M.t"
+            :width="plotW"
+            :height="plotH"
+            fill="transparent"
+            class="cursor-crosshair"
+            data-plot-area
+            @pointermove="onPointer"
+            @pointerleave="setCursor(null)"
+            @click="onPlotClick"
+          />
         </svg>
 
         <div
@@ -123,7 +155,24 @@
           </div>
         </div>
         <span class="sr-only" aria-live="polite">{{ cursorAnnounce }}</span>
+        <span class="sr-only" aria-live="polite" data-pin-announce>{{ pinAnnounce }}</span>
       </template>
+    </div>
+    <div v-if="model && pinRows.length" class="rounded-md border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-pin-panel>
+      <div class="mb-1 flex items-center gap-2">
+        <span class="font-semibold text-content-primary">{{ t.pinsTitle }}</span>
+        <button type="button" class="ct-link ml-auto" data-clear-pins @click="clearPins">{{ t.clearPins }}</button>
+      </div>
+      <ul class="flex flex-col gap-0.5">
+        <li v-for="(p, i) in pinRows" :key="i" class="flex flex-wrap items-center gap-x-2 tabular-nums" data-pin-row>
+          <span class="text-content-primary">{{ t.pinRow(pinName(i), xName, fmtAxis(p.x), yName, fmtAxis(p.y), fmt(p.z)) }}</span>
+          <span v-if="p.inSpec === false" class="font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
+          <button type="button" class="ct-link" :aria-label="t.removePin(pinName(i))" data-pin-remove @click="removePin(i)">×</button>
+        </li>
+      </ul>
+      <p v-for="(p, i) in pinRows.slice(1)" :key="`d${i}`" class="mt-1 font-semibold tabular-nums text-content-primary" data-pin-delta>
+        {{ t.pinDelta(pinName(i + 1), pinName(0), signed(p.z - pinRows[0].z)) }}
+      </p>
     </div>
     <div v-if="model" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-secondary">
       <span v-if="props.showPoints" class="inline-flex items-center gap-1"><span class="inline-block size-2.5 rounded-full border border-content-primary bg-surface-primary" aria-hidden="true"></span>{{ t.observed }}</span>
@@ -131,17 +180,17 @@
       <span v-if="specValues.length" class="inline-flex items-center gap-1">
         <svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" :fill="`url(#${uid}-hatch)`" :style="{ stroke: chartTheme.axis }" /></svg>{{ t.outOfSpec }}
       </span>
-      <span class="ml-auto text-content-tertiary">{{ t.hint }}</span>
+      <span class="ml-auto text-content-tertiary">{{ props.pinnable ? t.hintPinnable : t.hint }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
-import { findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
+import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
 import { useLocale } from '../shared/config'
 
 /**
@@ -182,6 +231,12 @@ export interface ContourPlotProps {
   title?: string
   valueFormat?: ((v: number) => string) | null
   emptyText?: string
+  /** v-model:pins：釘選的比較點（點一下或 Enter 釘選） */
+  pins?: { x: number; y: number }[] | null
+  /** 最多幾個釘選點（超過時移除最早的） */
+  maxPins?: number
+  /** 可以釘選比較點 */
+  pinnable?: boolean
 }
 
 const i18n = useLocale()
@@ -207,11 +262,16 @@ const props = withDefaults(defineProps<ContourPlotProps>(), {
   title: '',
   valueFormat: null,
   emptyText: undefined,
+  pins: null,
+  maxPins: 2,
+  pinnable: true,
 })
 
 const emit = defineEmits<{
   /** 游標移動（離開時為 null） */
   (e: 'hover', payload: { x: number; y: number; z: number } | null): void
+  /** 釘選點改變 */
+  (e: 'update:pins', pins: { x: number; y: number }[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -389,16 +449,35 @@ function setCursor(c: { x: number; y: number } | null) {
   cursor.value = c
   emit('hover', c && model.value ? { ...c, z: model.value.predict(c.x, c.y) } : null)
 }
-function onPointer(e: PointerEvent) {
+function pointFromEvent(e: MouseEvent) {
   const rect = (e.currentTarget as SVGRectElement).getBoundingClientRect()
   const fx = rect.width ? (e.clientX - rect.left) / rect.width : 0
   const fy = rect.height ? (e.clientY - rect.top) / rect.height : 0
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
-  setCursor({ x: xDom.value[0] + clamp(fx) * (xDom.value[1] - xDom.value[0]), y: yDom.value[1] - clamp(fy) * (yDom.value[1] - yDom.value[0]) })
+  return { x: xDom.value[0] + clamp(fx) * (xDom.value[1] - xDom.value[0]), y: yDom.value[1] - clamp(fy) * (yDom.value[1] - yDom.value[0]) }
+}
+function onPointer(e: PointerEvent) {
+  setCursor(pointFromEvent(e))
+}
+function onPlotClick(e: MouseEvent) {
+  addPin(pointFromEvent(e))
 }
 function onKey(e: KeyboardEvent) {
   const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
-  if (e.key === 'Escape') return setCursor(null)
+  // 🔧 Esc 分層：先收游標，再清除釘選點
+  if (e.key === 'Escape') {
+    if (cursor.value) return setCursor(null)
+    if (pinsLocal.value.length) return clearPins()
+    return
+  }
+  if (e.key === 'Enter' && cursor.value) {
+    e.preventDefault()
+    return addPin(cursor.value)
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && pinsLocal.value.length) {
+    e.preventDefault()
+    return removePin(pinsLocal.value.length - 1)
+  }
   if (e.key === 'Home' && optimum.value) {
     e.preventDefault()
     return setCursor({ x: optimum.value.x, y: optimum.value.y })
@@ -424,7 +503,43 @@ const tooltipStyle = computed(() => {
   }
 })
 
+// ---- 釘選點 ----
+const pinsLocal = ref<{ x: number; y: number }[]>(props.pins ? props.pins.map((p) => ({ ...p })) : [])
+watch(
+  () => props.pins,
+  (p) => (pinsLocal.value = p ? p.map((q) => ({ ...q })) : []),
+)
+const pinAnnounce = ref('')
+const pinRows = computed(() => (model.value ? evaluateContourPins(model.value, pinsLocal.value, props.spec) : []))
+const pinName = (i: number) => String.fromCharCode(65 + i)
+const signed = (d: number) => (Number.isFinite(d) ? `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d))}` : '—')
+function setPins(next: { x: number; y: number }[], msg: string) {
+  pinsLocal.value = next
+  pinAnnounce.value = msg
+  emit('update:pins', next.map((p) => ({ ...p })))
+}
+function addPin(p: { x: number; y: number }) {
+  if (!props.pinnable || !model.value) return
+  const next = [...pinsLocal.value, { x: p.x, y: p.y }].slice(-Math.max(1, props.maxPins))
+  setPins(next, t.value.pinned(pinName(next.length - 1), fmt(model.value.predict(p.x, p.y))))
+}
+function removePin(i: number) {
+  setPins(
+    pinsLocal.value.filter((_, j) => j !== i),
+    pinsLocal.value.length > 1 ? '' : t.value.pinsCleared,
+  )
+}
+function clearPins() {
+  setPins([], t.value.pinsCleared)
+}
+
 defineExpose({
+  /** 釘選一個比較點 */
+  pin: (x: number, y: number) => addPin({ x, y }),
+  /** 各釘選點的預測值 */
+  pins: () => pinRows.value,
+  /** 清除釘選點 */
+  clearPins,
   /** 原始單位的預測值（沒有模型時為 NaN） */
   predict: (x: number, y: number) => (model.value ? model.value.predict(x, y) : NaN),
   /** 擬合結果 */
@@ -435,3 +550,18 @@ defineExpose({
   stationary: () => stationary.value,
 })
 </script>
+
+<style scoped>
+.ct-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.ct-link:hover {
+  text-decoration: underline;
+}
+.ct-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

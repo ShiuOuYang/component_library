@@ -11,6 +11,11 @@
       </div>
     </div>
 
+    <div v-if="simActive && simSummary" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-sim-banner>
+      <span class="font-medium text-content-primary tabular-nums">{{ simSummary }}</span>
+      <button type="button" class="mt-link ml-auto" data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
+    </div>
+
     <p v-if="!resolved" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
       <div class="relative" :style="{ width: `${size.w}px`, height: `${size.h}px` }" role="tree" :aria-labelledby="props.title ? `${uid}-title` : undefined" :aria-label="props.title ? undefined : t.title" @keydown="onKeydown">
@@ -55,12 +60,35 @@
           <span class="flex items-baseline gap-1">
             <span class="text-base font-semibold tabular-nums text-content-primary" data-value>{{ p.node.value === null ? '—' : fmt(p.node.value, p.node) }}</span>
             <span v-if="p.node.computedValue" class="text-[10px] text-content-tertiary">{{ t.computed }}</span>
+            <span v-if="isSimulated(p.node)" class="mt-sim-tag text-[10px] font-semibold" data-simulated>{{ t.simTag }}</span>
           </span>{{ ' ' }}
           <span class="flex w-full items-center gap-1 text-[11px] tabular-nums">
             <span class="min-w-0 truncate text-content-tertiary">{{ p.node.target === null ? t.noTarget : t.target(fmt(p.node.target, p.node)) }}</span>{{ ' ' }}
             <span v-if="p.node.variancePct !== null" class="ml-auto shrink-0 font-semibold" :style="{ color: statusText(p.node.status) }" data-variance>{{ pct(p.node.variancePct) }}</span>
           </span>
         </button>
+      </div>
+    </div>
+
+    <div v-if="selectedNode" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-metric-detail>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="font-semibold text-content-primary" data-detail-title>{{ selectedNode.label }}</span>
+        <span class="tabular-nums text-content-secondary" data-detail-text>{{ detailText }}</span>
+        <button type="button" class="mt-link ml-auto" data-close-detail @click="setSelected(null)">{{ t.closeDetail }}</button>
+      </div>
+      <div v-if="props.simulatable && selectedNode.value !== null" class="mt-2 flex flex-wrap items-center gap-2" data-sim-controls>
+        <label :for="`${uid}-sim`" class="text-content-secondary">{{ t.simLabel }}</label>
+        <input
+          :id="`${uid}-sim`"
+          type="number"
+          step="any"
+          :value="simInputValue"
+          class="w-28 rounded border border-stroke-medium bg-surface-primary px-2 py-0.5 tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-sim-input
+          @change="onSimInput"
+        />
+        <ChptButton v-for="s in SIM_STEPS" :key="s" size="xs" color="secondary" is-outline :data-sim-step="s" @click="stepSim(s)">{{ pct(s) }}</ChptButton>
+        <button v-if="selectedOverridden" type="button" class="mt-link" data-sim-reset @click="setOverride(selectedNode.id, null)">{{ t.simReset }}</button>
       </div>
     </div>
 
@@ -80,7 +108,7 @@ import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import { chartPalette, chartTheme } from './chartTheme'
-import { resolveMetricTree, visibleMetrics, worstMetric, type MetricNode, type MetricStatus, type ResolvedMetric } from './utils/metricTree'
+import { resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, type MetricNode, type MetricStatus, type ResolvedMetric } from './utils/metricTree'
 import { useLocale } from '../shared/config'
 
 /**
@@ -103,6 +131,12 @@ export interface MetricTreeChartProps {
   valueFormat?: (v: number, node: ResolvedMetric) => string
   title?: string
   emptyText?: string
+  /** v-model:selected：選取的節點 id */
+  selected?: string | null
+  /** v-model:overrides：模擬值（節點 id → 值）；上層依運算子重算 */
+  overrides?: Record<string, number> | null
+  /** 選取節點時可輸入模擬值（what-if） */
+  simulatable?: boolean
 }
 
 const props = withDefaults(defineProps<MetricTreeChartProps>(), {
@@ -112,6 +146,9 @@ const props = withDefaults(defineProps<MetricTreeChartProps>(), {
   valueFormat: undefined,
   title: '',
   emptyText: undefined,
+  selected: null,
+  overrides: null,
+  simulatable: true,
 })
 
 const emit = defineEmits<{
@@ -119,6 +156,10 @@ const emit = defineEmits<{
   (e: 'select', node: ResolvedMetric): void
   /** 展開 / 收合 */
   (e: 'toggle', id: string, expanded: boolean): void
+  /** 選取改變（null 為取消） */
+  (e: 'update:selected', id: string | null): void
+  /** 模擬值改變 */
+  (e: 'update:overrides', overrides: Record<string, number>): void
 }>()
 
 const i18n = useLocale()
@@ -126,7 +167,26 @@ const t = computed(() => i18n.value.metricTree)
 const uid = useId()
 const LEGEND: MetricStatus[] = ['good', 'neutral', 'bad']
 
-const resolved = computed(() => (props.data ? resolveMetricTree(props.data, props.tolerance) : null))
+// ---- 模擬值（what-if） ----
+const overridesLocal = ref<Record<string, number>>({ ...(props.overrides ?? {}) })
+watch(
+  () => props.overrides,
+  (o) => (overridesLocal.value = { ...(o ?? {}) }),
+)
+const simActive = computed(() => Object.keys(overridesLocal.value).length > 0)
+/** 實績（沒有模擬） */
+const baseResolved = computed(() => (props.data ? resolveMetricTree(props.data, props.tolerance) : null))
+/** 畫面上的樹：有模擬值時套用 */
+const resolved = computed(() => (baseResolved.value && simActive.value ? simulateMetricTree(baseResolved.value, overridesLocal.value, props.tolerance) : baseResolved.value))
+const baseValues = computed(() => {
+  const m = new Map<string, number | null>()
+  const walk = (n: ResolvedMetric) => {
+    m.set(n.id, n.value)
+    n.children.forEach(walk)
+  }
+  if (baseResolved.value) walk(baseResolved.value)
+  return m
+})
 const worst = computed(() => (props.highlightWorst && resolved.value ? worstMetric(resolved.value) : null))
 const hasChildren = computed(() => !!resolved.value?.children.length)
 
@@ -260,7 +320,16 @@ const nodeAria = (n: ResolvedMetric) =>
   )
 
 // ---- 選取與鍵盤 ----
-const selectedId = ref<string | null>(null)
+const selectedId = ref<string | null>(props.selected ?? null)
+watch(
+  () => props.selected,
+  (id) => (selectedId.value = id ?? null),
+)
+function setSelected(id: string | null) {
+  if (selectedId.value === id) return
+  selectedId.value = id
+  emit('update:selected', id)
+}
 const focusId = ref<string | null>(null)
 watch(
   resolved,
@@ -274,7 +343,7 @@ const nodeEls = new Map<string, HTMLElement>()
 const setNodeEl = (id: string, el: HTMLElement | null) => (el ? nodeEls.set(id, el) : nodeEls.delete(id))
 
 function onNodeClick(n: ResolvedMetric) {
-  selectedId.value = n.id
+  setSelected(n.id)
   focusId.value = n.id
   emit('select', n)
   if (n.children.length) {
@@ -300,6 +369,13 @@ function onKeydown(e: KeyboardEvent) {
   const cur = list[i]
   if (!cur) return
   switch (e.key) {
+    case 'Escape':
+      // 🔧 Esc 先關閉明細（取消選取）
+      if (selectedId.value) {
+        e.preventDefault()
+        setSelected(null)
+      }
+      return
     case 'ArrowDown':
       e.preventDefault()
       if (i < list.length - 1) focusNode(list[i + 1].id)
@@ -332,10 +408,86 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+// ---- 明細與模擬 ----
+const SIM_STEPS = [-0.05, 0.05]
+const selectedNode = computed(() => (selectedId.value && resolved.value ? (all().find((n) => n.id === selectedId.value) ?? null) : null))
+const selectedOverridden = computed(() => !!selectedId.value && selectedId.value in overridesLocal.value)
+const detailText = computed(() => {
+  const n = selectedNode.value
+  if (!n) return ''
+  const parts = [n.value === null ? '—' : fmt(n.value, n), n.target === null ? t.value.noTarget : t.value.target(fmt(n.target, n))]
+  if (n.variancePct !== null) parts.push(pct(n.variancePct))
+  parts.push(t.value.status[n.status])
+  return parts.join(' · ')
+})
+const simInputValue = computed(() => (selectedNode.value?.value == null ? '' : String(Number(selectedNode.value.value.toPrecision(6)))))
+function isSimulated(n: ResolvedMetric): boolean {
+  if (!simActive.value) return false
+  const base = baseValues.value.get(n.id) ?? null
+  if (base === null || n.value === null) return base !== n.value
+  return Math.abs(n.value - base) > 1e-9 * Math.max(1, Math.abs(base))
+}
+const simSummary = computed(() => {
+  const root = resolved.value
+  const base = baseResolved.value
+  if (!root || !base || root.value === null || base.value === null) return ''
+  const d = base.value ? (root.value - base.value) / Math.abs(base.value) : 0
+  return t.value.simBanner(Object.keys(overridesLocal.value).length, root.label, fmt(base.value, base), fmt(root.value, root), pct(d))
+})
+function setOverride(id: string, v: number | null) {
+  const next = { ...overridesLocal.value }
+  const node = all().find((n) => n.id === id)
+  if (v === null || !Number.isFinite(v)) delete next[id]
+  else next[id] = v
+  overridesLocal.value = next
+  emit('update:overrides', { ...next })
+  if (node) announcement.value = v === null ? t.value.simCleared : t.value.simulated(node.label, fmt(v, node))
+}
+function clearOverrides() {
+  overridesLocal.value = {}
+  emit('update:overrides', {})
+  announcement.value = t.value.simCleared
+}
+function onSimInput(e: Event) {
+  const raw = (e.target as HTMLInputElement).value
+  if (!selectedNode.value || raw === '') return
+  const v = Number(raw)
+  if (Number.isFinite(v)) setOverride(selectedNode.value.id, v)
+}
+function stepSim(s: number) {
+  const n = selectedNode.value
+  if (!n || n.value === null) return
+  setOverride(n.id, Number((n.value * (1 + s)).toPrecision(6)))
+}
+
 defineExpose({
   expandAll,
   collapseAll,
-  /** 計算後的整棵樹 */
+  /** 計算後的整棵樹（有模擬值時已套用） */
   resolved: () => resolved.value,
+  /** 選取節點；null 取消 */
+  select: (id: string | null) => setSelected(id),
+  /** 設定或清除（null）某個節點的模擬值 */
+  simulate: (id: string, v: number | null) => setOverride(id, v),
+  /** 清除全部模擬值 */
+  clearSimulation: clearOverrides,
 })
 </script>
+
+<style scoped>
+.mt-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.mt-link:hover {
+  text-decoration: underline;
+}
+.mt-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+.mt-sim-tag {
+  color: rgb(var(--t-accent));
+}
+</style>
