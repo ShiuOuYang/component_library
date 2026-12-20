@@ -32,6 +32,26 @@
         <ChptCodeBlock class="mt-4" :code="defectCode" />
       </section>
 
+      <section id="trace" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <h2 class="text-2xl font-semibold text-content-primary mb-2">追蹤上下游：投入到出貨的損失</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <code>selectable</code> 時<strong>點一個節點</strong>固定追蹤它的上下游（<code>v-model:selected</code>），標題列寫出上游源頭與下游終點數、流入流出，
+          以及中間站「未流出」的量（流入大於流出的差，例如這裡沒畫成連線的報廢）。再點一次或按「取消追蹤」結束；鍵盤 Enter 切換、Esc 先關提示再取消。
+          滑過連線時，目標有多個來源的話會多列「佔目標流入」的比例。
+        </p>
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-content-secondary">快速追蹤：</span>
+          <ChptButton v-for="q in traceQuick" :key="q.id" size="sm" :class="traced === q.id ? '' : 'is-outline'" @click="traced = traced === q.id ? null : q.id">{{ q.label }}</ChptButton>
+        </div>
+        <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+          <div style="height: 340px">
+            <SankeyChart v-model:selected="traced" :nodes="yieldNodes" :links="yieldLinks" :selectable="true" unit="片" :auto-resize="true" />
+          </div>
+          <p class="mt-2 text-xs text-content-secondary">追蹤中：<strong class="text-content-primary">{{ traced ?? '（無）' }}</strong></p>
+        </div>
+        <ChptCodeBlock class="mt-4" :code="traceCode" />
+      </section>
+
       <section id="material" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">物料流向與連線顏色</h2>
@@ -58,6 +78,7 @@
           <ApiTable of="SankeyChart" title="Props" :rows="props" />
           <ApiTable of="-" title="資料格式" :rows="dataRows" />
           <ApiTable of="SankeyChart" title="Events" :rows="events" />
+          <ApiTable of="SankeyChart" title="Slots" :rows="slots" />
           <ApiTable of="SankeyChart" title="方法（ref）" :rows="methods" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>流向圖只能由左往右，有循環的連線（A → B → A）會被略過並以 <code>cycle</code> 事件回報。
@@ -73,7 +94,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, SankeyChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, SankeyChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const clicked = ref('')
@@ -105,6 +126,39 @@ const defectCode = `<SankeyChart
   :links="[{ source: 'smt', target: 'mrb', value: 260 }, { source: 'mrb', target: 'rework', value: 330 }, …]"
   title="11 月不良品去向（片）" unit="片" auto-resize
   @node-click="openNode" @link-click="openFlow"
+/>`
+
+// 各站的損失沒有畫成連線：流入大於流出的差就是「未流出」
+const yieldNodes = [
+  { id: 'in', label: '投入' },
+  { id: 'smt', label: 'SMT' },
+  { id: 'dip', label: 'DIP' },
+  { id: 'aoi', label: 'AOI' },
+  { id: 'fct', label: 'FCT' },
+  { id: 'rework', label: '重工' },
+  { id: 'ship', label: '出貨' },
+]
+const yieldLinks = [
+  { source: 'in', target: 'smt', value: 1000 },
+  { source: 'smt', target: 'dip', value: 975 },
+  { source: 'dip', target: 'aoi', value: 962 },
+  { source: 'aoi', target: 'fct', value: 900 },
+  { source: 'aoi', target: 'rework', value: 55 },
+  { source: 'rework', target: 'fct', value: 48 },
+  { source: 'fct', target: 'ship', value: 931 },
+]
+const traceQuick = [
+  { id: 'aoi', label: 'AOI' },
+  { id: 'rework', label: '重工' },
+  { id: 'fct', label: 'FCT' },
+]
+const traced = ref('aoi')
+const traceCode = `<SankeyChart
+  v-model:selected="traced"          // 追蹤中的節點 id
+  :selectable="true"
+  :nodes="[{ id: 'in', label: '投入' }, { id: 'smt', label: 'SMT' }, …]"
+  :links="[{ source: 'in', target: 'smt', value: 1000 }, { source: 'smt', target: 'dip', value: 975 }, …]"
+  unit="片"
 />`
 
 const materialNodes = [
@@ -153,17 +207,22 @@ const props = [
   { name: 'align', type: "'justify' | 'left'", def: "'justify'", desc: '終點都放最後一欄／每個節點放最早能放的欄' },
   { name: 'linkColor', type: "'source' | 'target' | 'neutral'", def: "'source'", desc: '連線顏色跟來源、跟去向，或一律中性灰' },
   { name: 'showValues', type: 'boolean', def: 'true', desc: '節點名稱後面顯示數量' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點節點固定追蹤它的上下游，標題列顯示追蹤摘要' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '追蹤中的節點 id（v-model:selected）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有連線時的文字' },
 ]
 const dataRows = [
   { name: 'SankeyNodeInput', type: '{ id, label?, color? }', def: '—', desc: '沒有 color 時依序用圖表色' },
   { name: 'SankeyLinkInput', type: '{ source, target, value }', def: '—', desc: 'source / target 為節點 id' },
+  { name: 'SankeyTooltip', type: '{ kind, id, lines, value, loss }', def: '—', desc: "kind：'node' / 'link'；連線的 id 是「來源->目標」；loss 是中間站流入大於流出的差" },
 ]
 const events = [
   { name: 'node-click', params: '({ id, label, value })', desc: '點擊或 Enter 一個節點' },
   { name: 'link-click', params: '({ source, target, value })', desc: '點擊一條連線' },
   { name: 'cycle', params: '(links: SankeyLinkInput[])', desc: '有連線因為形成循環而沒有畫出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
+  { name: 'update:selected', params: '(id: string | null)', desc: '追蹤的節點改變（v-model）' },
 ]
+const slots = [{ name: 'tooltip', params: '{ tooltipData: SankeyTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [{ name: 'layout()', type: '() => SankeyLayout', desc: '目前的版面（節點與連線的位置）' }]
 </script>

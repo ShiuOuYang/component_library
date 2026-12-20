@@ -310,6 +310,22 @@ const routes = [
         },
       },
       {
+        path: "components/forest-plot-chart",
+        name: "ForestPlotChartDoc",
+        component: () => import("../views/docs/ForestPlotChartDoc.vue"),
+        meta: {
+          title: "信賴區間圖",
+        },
+      },
+      {
+        path: "components/candlestick-chart",
+        name: "CandlestickChartDoc",
+        component: () => import("../views/docs/CandlestickChartDoc.vue"),
+        meta: {
+          title: "高低圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

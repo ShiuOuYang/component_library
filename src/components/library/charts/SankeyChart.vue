@@ -1,6 +1,16 @@
 <template>
   <div class="sankey-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+    <!-- 追蹤中的節點：上下游摘要 -->
+    <p v-if="pinnedNode" class="text-xs leading-5 tabular-nums text-content-secondary" data-trace-summary>
+      <span>{{ traceText }}</span>
+      <button
+        type="button"
+        class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ i18n.sankey.clear }}</button>
+    </p>
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!layout.links.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.sankey.empty }}
@@ -24,6 +34,8 @@
               :style="{ stroke: linkStroke(l), strokeWidth: Math.max(1, l.width), strokeOpacity: linkOpacity(l) }"
               class="sankey-link"
               :class="clickable ? 'cursor-pointer' : ''"
+              :data-link="`${l.source.id}->${l.target.id}`"
+              :data-highlighted="highlighted && highlighted.links.has(l) ? '' : undefined"
               @mouseenter="active = { kind: 'link', link: l }"
               @click="emitLink(l)"
             />
@@ -36,13 +48,16 @@
             role="button"
             :tabindex="n.id === tabStop ? 0 : -1"
             :aria-label="nodeLabel(n)"
+            :aria-pressed="props.selectable ? pinnedId === n.id : undefined"
             class="outline-none"
-            :class="clickable ? 'cursor-pointer' : ''"
+            :class="clickable || props.selectable ? 'cursor-pointer' : ''"
+            :data-node="n.id"
+            :data-selected="pinnedId === n.id ? '' : undefined"
             @mouseenter="active = { kind: 'node', node: n }"
             @focus="onNodeFocus($event, n)"
             @blur="onNodeBlur"
             @keydown="onNodeKeydown($event, n)"
-            @click="emitNode(n)"
+            @click="onNodeClick(n)"
           >
             <rect
               :x="n.x0"
@@ -51,6 +66,18 @@
               :height="Math.max(1, n.y1 - n.y0)"
               rx="2"
               :style="{ fill: nodeColor(n), opacity: nodeOpacity(n) }"
+            />
+            <rect
+              v-if="pinnedId === n.id"
+              :x="n.x0 - 2"
+              :y="n.y0 - 2"
+              :width="n.x1 - n.x0 + 4"
+              :height="Math.max(1, n.y1 - n.y0) + 4"
+              rx="3"
+              fill="none"
+              :style="{ stroke: chartTheme.text }"
+              stroke-width="1.5"
+              data-pinned-ring
             />
             <rect
               v-if="keyboardFocus === n.id"
@@ -78,14 +105,18 @@
         </g>
       </svg>
 
-      <div
-        v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
-        data-export-ignore
-      >
-        <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
-      </div>
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tip">
+        <div
+          v-if="tip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
+          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          role="tooltip"
+          data-tooltip
+          data-export-ignore
+        >
+          <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+        </div>
+      </slot>
     </div>
 
     <!-- 給螢幕閱讀器的資料表：每一條流向 -->
@@ -105,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, ref, shallowRef } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -123,7 +154,9 @@ import { clipText } from '../shared/textClip'
  * - 欄依流向自動排（最長路徑），垂直位置來回調整減少交叉；有循環的連線會被略過（cycle 事件回報）
  * - 滑過節點：高亮經過它的所有上下游流向；滑過連線：高亮它與它的上下游
  * - tooltip 顯示數量與佔來源流出的比例
- * - 鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量到上下游，Enter 等同點擊；目前的節點以 aria-live 念出
+ * - selectable：點節點「追蹤」它的上下游（v-model:selected），標題列寫出源頭與終點數、流入流出與未流出的損失；再點一次或按清除取消
+ * - tooltip 另列「未流出」（流入大於流出的差，例如報廢）與連線佔目標流入的比例；可用 tooltip 插槽自訂
+ * - 鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量到上下游，Enter 等同點擊（selectable 時切換追蹤），Esc 先關提示再取消追蹤；目前的節點以 aria-live 念出
  * - 附一份隱藏的資料表給螢幕閱讀器（每一條流向）
  */
 
@@ -146,7 +179,22 @@ interface SankeyChartProps {
   linkColor?: 'source' | 'target' | 'neutral'
   /** 節點名稱後面顯示數量 */
   showValues?: boolean
+  /** 點節點追蹤上下游（固定高亮） */
+  selectable?: boolean
+  /** 追蹤中的節點 id（v-model:selected） */
+  selected?: string | null
   emptyText?: string
+}
+
+/** tooltip 插槽的資料 */
+export interface SankeyTooltip {
+  kind: 'node' | 'link'
+  /** 節點 id，或連線的「來源 id->目標 id」 */
+  id: string
+  lines: string[]
+  value: number
+  /** 節點：流入大於流出的差；連線：null */
+  loss: number | null
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -164,6 +212,8 @@ const props = withDefaults(defineProps<SankeyChartProps>(), {
   align: 'justify',
   linkColor: 'source',
   showValues: true,
+  selectable: false,
+  selected: null,
   emptyText: undefined,
 })
 
@@ -173,6 +223,7 @@ const emit = defineEmits<{
   /** 因為形成循環而無法畫出的連線 */
   (e: 'cycle', links: SankeyLinkInput[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
+  (e: 'update:selected', id: string | null): void
 }>()
 
 const instance = getCurrentInstance()
@@ -206,8 +257,26 @@ function linkStroke(l: SankeyLink): string {
 type Active = { kind: 'node'; node: SankeyNode } | { kind: 'link'; link: SankeyLink } | null
 // shallowRef：節點與連線物件要原樣放進來 —— ref 會包成 Proxy，之後 Set.has(原物件) 永遠找不到
 const active = shallowRef<Active>(null)
+// 追蹤中的節點：跟著 v-model:selected，沒綁 v-model 時也能自己切換
+const pinnedId = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    pinnedId.value = v
+  }
+)
+const pinnedNode = computed(() => (props.selectable && pinnedId.value !== null ? (layout.value.nodes.find((n) => n.id === pinnedId.value) ?? null) : null))
+/** 從節點往上 / 往下走過的所有節點與連線 */
+function trace(start: SankeyNode, dir: 'up' | 'down', links: Set<SankeyLink>, nodes: Set<SankeyNode>): void {
+  nodes.add(start)
+  for (const l of dir === 'up' ? start.incoming : start.outgoing) {
+    if (links.has(l)) continue
+    links.add(l)
+    trace(dir === 'up' ? l.source : l.target, dir, links, nodes)
+  }
+}
 const highlighted = computed(() => {
-  const a = active.value
+  const a: Active = active.value ?? (pinnedNode.value ? { kind: 'node', node: pinnedNode.value } : null)
   if (!a) return null
   const links = new Set<SankeyLink>()
   const nodes = new Set<SankeyNode>()
@@ -268,13 +337,28 @@ const share = (l: SankeyLink) => {
   const total = outTotal(l.source)
   return total ? `${((l.value / total) * 100).toFixed(1)}%` : ''
 }
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`
+/** 流入大於流出的差（中間站的損失，例如報廢）；不是中間站或沒有損失時為 null */
+function lossOf(n: SankeyNode): number | null {
+  if (!n.incoming.length || !n.outgoing.length) return null
+  const d = inTotal(n) - outTotal(n)
+  return d > inTotal(n) * 1e-9 ? d : null
+}
 function nodeLines(n: SankeyNode): string[] {
   const lines = [n.label]
   if (n.incoming.length) lines.push(i18n.value.sankey.inflow(fmtValue(inTotal(n))))
   if (n.outgoing.length) lines.push(i18n.value.sankey.outflow(fmtValue(outTotal(n))))
+  const loss = lossOf(n)
+  if (loss !== null) lines.push(i18n.value.sankey.loss(fmtValue(loss), pct(loss / inTotal(n))))
   return lines
 }
-const linkLines = (l: SankeyLink) => [`${l.source.label} → ${l.target.label}`, fmtValue(l.value), i18n.value.sankey.share(l.source.label, share(l))]
+function linkLines(l: SankeyLink): string[] {
+  const lines = [`${l.source.label} → ${l.target.label}`, fmtValue(l.value), i18n.value.sankey.share(l.source.label, share(l))]
+  const into = inTotal(l.target)
+  // 目標不只一個來源時才有意義
+  if (l.target.incoming.length > 1 && into > 0) lines.push(i18n.value.sankey.targetShare(l.target.label, pct(l.value / into)))
+  return lines
+}
 // 節點旁有顯示數量時，名稱照畫面的順序以「名稱 數量」開頭（WCAG 2.5.3：語音操作照著念才點得到），再接流入 / 流出
 const nodeLabel = (n: SankeyNode) => {
   const [first, ...rest] = nodeLines(n)
@@ -297,6 +381,40 @@ const tip = computed(() => {
   const y = MARGIN.top + (l.y0 + l.y1) / 2
   return { lines: linkLines(l), style: tooltipPlacement(x, y, w, h, 220, 70) }
 })
+
+const tooltipData = computed<SankeyTooltip | null>(() => {
+  const a = active.value
+  if (!a) return null
+  if (a.kind === 'node') return { kind: 'node', id: a.node.id, lines: nodeLines(a.node), value: a.node.value, loss: lossOf(a.node) }
+  return { kind: 'link', id: `${a.link.source.id}->${a.link.target.id}`, lines: linkLines(a.link), value: a.link.value, loss: null }
+})
+
+// ---- 追蹤 ----
+const traceText = computed(() => {
+  const n = pinnedNode.value
+  if (!n) return ''
+  const upNodes = new Set<SankeyNode>()
+  const downNodes = new Set<SankeyNode>()
+  trace(n, 'up', new Set(), upNodes)
+  trace(n, 'down', new Set(), downNodes)
+  const sources = [...upNodes].filter((x) => x !== n && !x.incoming.length).length
+  const sinks = [...downNodes].filter((x) => x !== n && !x.outgoing.length).length
+  const sep = i18n.value.sankey.separator
+  return [i18n.value.sankey.trace(n.label, sources, sinks), ...nodeLines(n).slice(1)].join(sep)
+})
+function setSelected(id: string | null): void {
+  pinnedId.value = id
+  emit('update:selected', id)
+  announcement.value = id === null ? i18n.value.sankey.cleared : traceText.value
+}
+function toggleTrace(n: SankeyNode): void {
+  if (!props.selectable) return
+  setSelected(pinnedId.value === n.id ? null : n.id)
+}
+function onNodeClick(n: SankeyNode): void {
+  emitNode(n)
+  toggleTrace(n)
+}
 
 function emitNode(n: SankeyNode): void {
   emit('node-click', { id: n.id, label: n.label, value: n.value })
@@ -339,10 +457,12 @@ function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
   else if (event.key === 'ArrowLeft') next = [...n.incoming].sort((a, b) => b.value - a.value)[0]?.source
   else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
-    emitNode(n)
+    onNodeClick(n)
     return
   } else if (event.key === 'Escape') {
-    active.value = null
+    // 先關提示框，再按一次取消追蹤
+    if (active.value) active.value = null
+    else if (pinnedNode.value) setSelected(null)
     return
   } else return
   event.preventDefault()

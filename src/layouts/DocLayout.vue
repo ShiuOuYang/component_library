@@ -865,6 +865,14 @@ const navSections = [
         anchors: [{ label: '製程參數', id: 'process' }, { label: '依機台上色', id: 'groups' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/forest-plot-chart', icon: '⊢', label: '信賴區間圖',
+        anchors: [{ label: '各機台平均尺寸', id: 'machines' }, { label: '由樣本計算', id: 'samples' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/candlestick-chart', icon: '┃', label: '高低圖',
+        anchors: [{ label: '烘箱每日溫度', id: 'oven' }, { label: '由量測彙總', id: 'series' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },
@@ -978,7 +986,7 @@ const navSections = [
       },
       {
         to: '/docs/components/sankey-chart', icon: '🔀', label: '流向圖',
-        anchors: [{ label: '不良品去向', id: 'defects' }, { label: '物料流向', id: 'material' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '不良品去向', id: 'defects' }, { label: '追蹤上下游', id: 'trace' }, { label: '物料流向', id: 'material' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/network-graph', icon: '🕸️', label: '關係圖',
