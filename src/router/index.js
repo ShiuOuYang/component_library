@@ -166,6 +166,22 @@ const routes = [
         },
       },
       {
+        path: "components/beeswarm-chart",
+        name: "BeeswarmChartDoc",
+        component: () => import("../views/docs/BeeswarmChartDoc.vue"),
+        meta: {
+          title: "蜂群圖",
+        },
+      },
+      {
+        path: "components/waffle-chart",
+        name: "WaffleChartDoc",
+        component: () => import("../views/docs/WaffleChartDoc.vue"),
+        meta: {
+          title: "格子圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

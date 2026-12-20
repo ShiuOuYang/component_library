@@ -15,7 +15,19 @@
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
-      <svg :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="ariaLabel" data-plot>
+      <div ref="plotRef" class="relative">
+      <svg
+        :width="svgWidth"
+        :height="props.height"
+        class="hc-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
         <g aria-hidden="true">
           <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
           <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yFmt(tk) }}</text>
@@ -29,6 +41,18 @@
           </text>
         </g>
 
+        <!-- 滑過 / 鍵盤選到的那一格：整欄底色 -->
+        <rect
+          v-if="hoverBox"
+          :x="hoverBox.x"
+          :y="M.t"
+          :width="hoverBox.w"
+          :height="plotH"
+          :style="{ fill: chartTheme.surfaceMuted }"
+          aria-hidden="true"
+          data-hover-band
+        />
+
         <!-- 長條 -->
         <g aria-hidden="true">
           <template v-for="(b, bi) in result.bins" :key="bi">
@@ -41,12 +65,11 @@
               :height="Math.max(0, seg.h)"
               :style="{ fill: colorOf(seg.si), stroke: chartTheme.surface }"
               stroke-width="0.5"
-              :fill-opacity="layout === 'overlay' && props.series.length > 1 ? 0.45 : 0.85"
+              :fill-opacity="layout === 'overlay' && visibleCount > 1 ? 0.45 : 0.85"
+              :opacity="hoverIndex >= 0 && hoverIndex !== bi ? 0.45 : 1"
               :data-bin="bi"
               :data-series="seg.si"
-            >
-              <title>{{ barTitle(b, seg.si) }}</title>
-            </rect>
+            />
           </template>
         </g>
 
@@ -59,7 +82,7 @@
         <g aria-hidden="true">
           <template v-if="props.showMean">
             <g v-for="(s, si) in stats" :key="`m${si}`">
-              <template v-if="s && inX(s.mean)">
+              <template v-if="s && inX(s.mean) && !isHidden(si)">
                 <line :x1="sx(s.mean)" :x2="sx(s.mean)" :y1="M.t" :y2="M.t + plotH" stroke-width="1.5" stroke-dasharray="4 3" :style="{ stroke: colorOf(si) }" data-mean />
                 <text :x="sx(s.mean) + 4" :y="M.t + 10 + si * 12" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.mean(num(s.mean)) }}</text>
               </template>
@@ -73,13 +96,62 @@
           </g>
           <line :x1="M.l" :x2="svgWidth - M.r" :y1="M.t + plotH" :y2="M.t + plotH" :style="{ stroke: chartTheme.axis }" />
         </g>
+
+        <!-- 滑鼠目標：整欄（矮的長條也指得到） -->
+        <g aria-hidden="true" data-hits>
+          <rect
+            v-for="(b, bi) in result.bins"
+            :key="`h${bi}`"
+            :x="sx(b.x0)"
+            :y="M.t"
+            :width="Math.max(0, sx(b.x1) - sx(b.x0))"
+            :height="plotH"
+            fill="transparent"
+            class="cursor-pointer"
+            :data-hit="bi"
+            @mouseenter="onBinPointer(bi, $event)"
+            @mousemove="onBinPointer(bi, $event)"
+            @click="onBinClick(bi)"
+          />
+        </g>
       </svg>
 
-      <ul v-if="props.series.length > 1" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
-        <li v-for="(s, si) in props.series" :key="s.name" class="inline-flex items-center gap-1">
-          <span class="inline-block size-2.5 rounded-sm" :style="{ background: colorOf(si) }" aria-hidden="true"></span>{{ s.name }}
-        </li>
-      </ul>
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 min-w-32 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="font-medium text-content-primary">{{ i18n.chart.range(num(tooltipData.x0), num(tooltipData.x1)) }}{{ unitSuffix }}</div>
+          <div v-for="item in tooltipData.series" :key="item.name" class="flex items-center gap-1.5 text-content-secondary" data-tooltip-row>
+            <span class="inline-block size-2 rounded-sm" :style="{ background: item.color }" aria-hidden="true"></span>
+            <span>{{ item.name }}</span>
+            <span class="ml-auto pl-2 tabular-nums text-content-primary">{{ i18n.chart.records(item.count) }}</span>
+            <span class="tabular-nums">{{ pctText(item.share) }}</span>
+          </div>
+        </div>
+      </slot>
+      </div>
+      <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+
+      <div v-if="props.series.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
+        <button
+          v-for="(s, si) in props.series"
+          :key="s.name"
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+          :class="isHidden(si) ? 'line-through opacity-60' : ''"
+          :aria-pressed="!isHidden(si)"
+          :title="isHidden(si) ? i18n.chart.show(s.name) : i18n.chart.hide(s.name)"
+          :data-legend-item="si"
+          @click="toggleSeries(si)"
+        >
+          <span class="inline-block size-2.5 rounded-sm" :style="{ background: isHidden(si) ? 'transparent' : colorOf(si), boxShadow: `inset 0 0 0 1.5px ${colorOf(si)}` }" aria-hidden="true"></span>{{ s.name }}
+        </button>
+      </div>
 
       <!-- 統計表：精確數字，也給螢幕閱讀器 -->
       <div v-if="props.showStats" class="relative overflow-x-auto">
@@ -91,7 +163,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(s, si) in stats" :key="si" class="border-t border-stroke-light text-content-primary" :data-stat-row="si">
+            <tr v-for="(s, si) in stats" :key="si" class="border-t border-stroke-light text-content-primary" :class="isHidden(si) ? 'opacity-50' : ''" :data-stat-row="si">
               <th scope="row" class="py-1 pr-3 text-left font-normal">
                 <span class="mr-1.5 inline-block size-2.5 rounded-sm align-middle" :style="{ background: colorOf(si) }" aria-hidden="true"></span>{{ props.series[si].name }}
               </th>
@@ -110,6 +182,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   binHeight,
   densityCurve,
@@ -129,6 +202,11 @@ import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
  *
  * 看一組數值的分布：集中在哪、散多開、有沒有雙峰或長尾。多組資料共用同一組 bins，可以疊在一起或堆疊比較。
  * y 軸可切換筆數 / 百分比 / 密度；可加核密度曲線、平均線與參考線（例如規格上下限）。下方統計表列出精確數字。
+ *
+ * 互動：
+ * - 滑過任一欄（整欄都是目標）：該欄底色加深、其他欄淡化，tooltip 一次列出各組的筆數與百分比
+ * - 鍵盤：Tab 進入圖表後 ← → 逐組、Home / End、Enter 等同點擊、Esc 關閉；目前的組會念給螢幕閱讀器
+ * - 多組資料時圖例是切換按鈕：點一下隱藏 / 顯示該組（v-model:hidden-series），至少留一組
  */
 export type HistogramLayout = 'overlay' | 'stack'
 
@@ -136,6 +214,24 @@ export interface HistogramRefLine {
   value: number
   label?: string
   color?: string
+}
+
+/** 一格裡某組資料的筆數（tooltip 與事件用） */
+export interface HistogramBinSeries {
+  name: string
+  color: string
+  count: number
+  /** 佔該組有效筆數的比例（0 ~ 1）；該組沒有資料時為 null */
+  share: number | null
+}
+
+/** bin-click / bin-hover / tooltip slot 的內容 */
+export interface HistogramBinEvent {
+  index: number
+  x0: number
+  x1: number
+  /** 只含顯示中的組 */
+  series: HistogramBinSeries[]
 }
 
 export interface HistogramChartProps {
@@ -159,6 +255,10 @@ export interface HistogramChartProps {
   /** 顯示 y 軸與排法的切換按鈕 */
   controls?: boolean
   refLines?: HistogramRefLine[]
+  /** 隱藏的組（依名稱；v-model:hidden-series） */
+  hiddenSeries?: string[]
+  /** 滑過或鍵盤選到時顯示 tooltip（關掉時仍可用 tooltip slot） */
+  enableTooltip?: boolean
   xLabel?: string
   unit?: string
   width?: number
@@ -184,6 +284,8 @@ const props = withDefaults(defineProps<HistogramChartProps>(), {
   showStats: true,
   controls: true,
   refLines: () => [],
+  hiddenSeries: () => [],
+  enableTooltip: true,
   xLabel: '',
   unit: '',
   width: 760,
@@ -197,6 +299,9 @@ const props = withDefaults(defineProps<HistogramChartProps>(), {
 const emit = defineEmits<{
   (e: 'update:normalize', v: HistogramNormalize): void
   (e: 'update:layout', v: HistogramLayout): void
+  (e: 'update:hiddenSeries', names: string[]): void
+  (e: 'bin-click', bin: HistogramBinEvent): void
+  (e: 'bin-hover', bin: HistogramBinEvent | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -206,6 +311,7 @@ const STAT_COLS = ['n', 'mean', 'sd', 'median', 'min', 'max'] as const
 type StatCol = (typeof STAT_COLS)[number]
 
 const containerRef = ref<HTMLElement | null>(null)
+const plotRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 const normalize = ref<HistogramNormalize>(props.normalize)
@@ -227,11 +333,30 @@ function setLayout(v: HistogramLayout) {
   emit('update:layout', v)
 }
 
+// ---- 顯示 / 隱藏的組 ----
+const hidden = ref<string[]>([...props.hiddenSeries])
+watch(
+  () => props.hiddenSeries,
+  (v) => (hidden.value = [...v]),
+)
+const isHidden = (si: number) => hidden.value.includes(props.series[si]?.name)
+// 🔧 外部改 hiddenSeries 時，開著的 tooltip 也要跟著去掉隱藏的組
+watch(hidden, () => refreshTooltip())
+const visibleCount = computed(() => props.series.filter((_, si) => !isHidden(si)).length)
+function toggleSeries(si: number) {
+  const name = props.series[si].name
+  if (isHidden(si)) hidden.value = hidden.value.filter((n) => n !== name)
+  // 🔧 至少留一組，不然圖會整個空掉
+  else if (visibleCount.value > 1) hidden.value = [...hidden.value, name]
+  else return
+  emit('update:hiddenSeries', [...hidden.value])
+}
+
 const result = computed(() => histogramBins(props.series, { method: props.binMethod, width: props.binWidth, count: props.binCount, range: props.range }))
 const stats = computed(() => histogramStats(props.series))
 const hasData = computed(() => result.value.bins.length > 0)
 const outsideTotal = computed(() => result.value.outside.reduce((a, b) => a + b, 0))
-const stacked = computed(() => layout.value === 'stack' && props.series.length > 1)
+const stacked = computed(() => layout.value === 'stack' && visibleCount.value > 1)
 
 const heightOf = (count: number, si: number) => binHeight(count, result.value.totals[si], result.value.width, normalize.value)
 
@@ -240,6 +365,8 @@ const num = (v: number) => d3.format(',.4~g')(v)
 const yFmt = (v: number) => (normalize.value === 'percent' ? `${d3.format('~g')(v)}%` : normalize.value === 'density' ? d3.format('.2~g')(v) : d3.format('~s')(v))
 const unitText = computed(() => props.unit)
 const colorOf = (si: number) => props.series[si]?.color ?? chartPalette.categorical[si % chartPalette.categorical.length]
+const unitSuffix = computed(() => (props.unit ? ` ${props.unit}` : ''))
+const pctText = (share: number | null) => (share === null ? '—' : d3.format('.1%')(share))
 const barTitle = (b: HistogramBucket, si: number) => {
   const c = b.counts[si]
   const total = result.value.totals[si]
@@ -248,7 +375,7 @@ const barTitle = (b: HistogramBucket, si: number) => {
 const statText = (s: HistogramStats, c: StatCol, si: number) => (c === 'n' ? num(result.value.totals[si]) : num(s[c]))
 const ariaLabel = computed(() => {
   const parts = stats.value.map((s, si) => (s ? t.value.seriesSummary(props.series[si].name, num(s.n), num(s.mean), num(s.sd)) : props.series[si].name))
-  return t.value.chartLabel(props.title || t.value.title, parts.join(t.value.listSep))
+  return `${t.value.chartLabel(props.title || t.value.title, parts.join(t.value.listSep))}${t.value.keyHint}`
 })
 
 // ---- 版面 ----
@@ -268,7 +395,9 @@ const xTicks = computed(() => xScale.value.ticks(Math.max(3, Math.floor((svgWidt
 const inRangeValues = (s: HistogramSeries) => (props.range ? s.values.filter((v) => v >= props.range![0] && v <= props.range![1]) : s.values)
 const densities = computed(() =>
   props.showDensity
-    ? props.series.map((s) => {
+    ? props.series.map((s, si) => {
+        if (isHidden(si)) return ''
+
         const pts = densityCurve(inRangeValues(s), result.value.width, normalize.value)
         return pts.length ? (d3.line<{ x: number; y: number }>().x((p) => sx(p.x)).y((p) => sy(p.y))(pts) ?? '') : ''
       })
@@ -277,11 +406,12 @@ const densities = computed(() =>
 const yMax = computed(() => {
   let m = 0
   for (const b of result.value.bins) {
-    const hs = b.counts.map((c, si) => heightOf(c, si))
+    const hs = b.counts.map((c, si) => (isHidden(si) ? 0 : heightOf(c, si)))
     m = Math.max(m, stacked.value ? hs.reduce((a, h) => a + h, 0) : Math.max(...hs))
   }
   if (props.showDensity) {
-    for (const s of props.series) {
+    for (const [si, s] of props.series.entries()) {
+      if (isHidden(si)) continue
       for (const p of densityCurve(inRangeValues(s), result.value.width, normalize.value)) m = Math.max(m, p.y)
     }
   }
@@ -303,7 +433,7 @@ function segments(b: HistogramBucket) {
   const w = sx(b.x1) - sx(b.x0)
   let base = 0
   return b.counts.flatMap((c, si) => {
-    if (!c) return []
+    if (!c || isHidden(si)) return []
     const h = heightOf(c, si)
     const y0 = stacked.value ? base : 0
     base += h
@@ -311,10 +441,119 @@ function segments(b: HistogramBucket) {
   })
 }
 
+/** 一格的堆疊（或最高）頂端，鍵盤時 tooltip 對準這裡 */
+function binTop(b: HistogramBucket): number {
+  const hs = b.counts.map((c, si) => (isHidden(si) ? 0 : heightOf(c, si)))
+  return sy(stacked.value ? hs.reduce((a, h) => a + h, 0) : Math.max(0, ...hs))
+}
+
+// ---- 互動：滑過、鍵盤、點擊 ----
+const hoverIndex = ref(-1)
+const tooltipData = ref<HistogramBinEvent | null>(null)
+const tooltipVisible = ref(false)
+const tipPos = ref({ x: 0, y: 0 })
+const liveText = ref('')
+
+const hoverBox = computed(() => {
+  const b = result.value.bins[hoverIndex.value]
+  return b ? { x: sx(b.x0), w: Math.max(0, sx(b.x1) - sx(b.x0)) } : null
+})
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, props.height, 200, 40 + visibleCount.value * 18))
+
+function binEvent(i: number): HistogramBinEvent | null {
+  const b = result.value.bins[i]
+  if (!b) return null
+  const series = props.series.flatMap((s, si) => {
+    if (isHidden(si)) return []
+    const total = result.value.totals[si]
+    return [{ name: s.name, color: colorOf(si), count: b.counts[si], share: total ? b.counts[si] / total : null }]
+  })
+  return { index: i, x0: b.x0, x1: b.x1, series }
+}
+
+function show(i: number, x: number, y: number): void {
+  const ev = binEvent(i)
+  if (!ev) return
+  const changed = i !== hoverIndex.value
+  hoverIndex.value = i
+  tipPos.value = { x, y }
+  tooltipData.value = ev
+  tooltipVisible.value = true
+  if (changed) {
+    emit('bin-hover', ev)
+    const b = result.value.bins[i]
+    liveText.value = props.series
+      .flatMap((_, si) => (isHidden(si) ? [] : [barTitle(b, si)]))
+      .join(t.value.listSep)
+  }
+}
+
+/** 隱藏 / 顯示某組或資料改變時，開著的 tooltip 跟著更新 */
+function refreshTooltip(): void {
+  if (hoverIndex.value < 0) return
+  const ev = binEvent(hoverIndex.value)
+  if (ev) tooltipData.value = ev
+  else clearHover()
+}
+watch(result, () => refreshTooltip())
+
+function onBinPointer(i: number, event: MouseEvent): void {
+  const rect = plotRef.value?.getBoundingClientRect()
+  show(i, event.clientX - (rect?.left ?? 0), event.clientY - (rect?.top ?? 0))
+}
+
+function onBinClick(i: number): void {
+  const ev = binEvent(i)
+  if (ev) emit('bin-click', ev)
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const n = result.value.bins.length
+  if (!n) return
+  let i = hoverIndex.value
+  if (event.key === 'ArrowRight') i = i < 0 ? 0 : Math.min(n - 1, i + 1)
+  else if (event.key === 'ArrowLeft') i = i < 0 ? n - 1 : Math.max(0, i - 1)
+  else if (event.key === 'Home') i = 0
+  else if (event.key === 'End') i = n - 1
+  else if ((event.key === 'Enter' || event.key === ' ') && i >= 0) {
+    event.preventDefault()
+    onBinClick(i)
+    return
+  } else if (event.key === 'Escape') {
+    clearHover()
+    return
+  } else return
+  event.preventDefault()
+  const b = result.value.bins[i]
+  show(i, (sx(b.x0) + sx(b.x1)) / 2, binTop(b))
+}
+
+function clearHover(): void {
+  if (hoverIndex.value < 0) return
+  hoverIndex.value = -1
+  tooltipVisible.value = false
+  tooltipData.value = null
+  emit('bin-hover', null)
+}
+
 defineExpose({
   /** 分組結果 */
   bins: () => result.value,
   /** 每組資料的統計 */
   stats: () => stats.value,
+  /** 隱藏的組名 */
+  hiddenSeries: () => [...hidden.value],
 })
 </script>
+
+<style scoped>
+.hc-svg {
+  outline: none;
+}
+
+.hc-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>

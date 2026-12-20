@@ -55,6 +55,11 @@
 
 ### 新增
 
+- **BeeswarmChart 蜂群圖 / beeswarm**（charts）：每一筆量測畫成一個點、依組別排開不重疊，畫出中位數、平均與規格線，
+  超出規格的點用警示色加外框；點太多時自動縮小。滑過看 tooltip、方向鍵逐點移動（← → 組內、↑ ↓ 換組）、Enter 點選，附隱藏統計表。
+  工具函式 `beeswarmGroups`、`swarmOffsets`、`fitSwarm`。
+- **WaffleChart 格子圖 / waffle**（charts）：10 × 10 格子表示組成或達成率（給 `total` 時未塗滿的格子是剩餘），
+  最大餘數法分配格數。圖例按鈕滑過或 Tab 時只亮那一類並念出比例，點擊發 `item-click`。工具函式 `allocateCells`、`waffleItems`。
 - **ChptFilterDp 濾網壓差 / filterDp**：依初始與更換壓差換算濾網負載，以線性趨勢推估更換日，並警示壓差驟降。
 - **ChptTrailerSeal 貨櫃封條核對 / trailerSeal**：出貨上封登錄櫃號與一次性封條，到貨時比對櫃號、缺少或多出的封條與破損痕跡。
 - **ChptThermography 紅外線熱影像巡檢 / thermography**：依 NETA 溫差表把熱點分成 4 個優先等級，可做負載換算，並追蹤修復期限。
@@ -1121,6 +1126,9 @@
 
 ### 變更
 
+- **HistogramChart 互動強化**：滑過整欄顯示 tooltip（同時列出各組筆數與百分比）、其他欄淡化；
+  圖表可用 Tab 進入後 ← → 逐組查看、Enter 選取，目前的組會念給螢幕閱讀器。新增 `bin-click`、`bin-hover` 事件與 `tooltip` 插槽；
+  多組時圖例改成切換按鈕，可隱藏某一組（`v-model:hidden-series`，至少留一組）。原本長條上的原生 `<title>` 提示移除。
 - **ChptInput**：`inputAttrs` 裡的 `aria-describedby` 會和內部的值（錯誤訊息、字數）合併，不再被蓋掉；
   可用來讓密碼欄位指向 ChptPasswordStrength。
 - **快捷鍵比對（`parseHotkey` / `matchHotkey`，ChptCommandPalette 也受惠）**：支援別名（esc、up、space、del、plus、pgup…）與 `'mod++'`；

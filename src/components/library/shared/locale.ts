@@ -5328,6 +5328,44 @@ export interface ChptLocale {
     seriesSummary: (name: string, n: string, mean: string, sd: string) => string
     chartLabel: (title: string, parts: string) => string
     listSep: string
+    keyHint: string
+  }
+  beeswarm: {
+    title: string
+    empty: string
+    all: string
+    group: string
+    n: string
+    mean: string
+    median: string
+    min: string
+    max: string
+    outOfSpec: string
+    low: string
+    high: string
+    lsl: string
+    usl: string
+    target: string
+    overflow: string
+    separator: string
+    keyHint: string
+    axisWithUnit: (label: string, unit: string) => string
+    outCount: (n: number) => string
+    summary: (title: string, groups: number, n: number, out: number | null) => string
+  }
+  waffle: {
+    title: string
+    empty: string
+    legend: string
+    remainder: string
+    item: string
+    value: string
+    share: string
+    separator: string
+    cells: (n: number, total: number) => string
+    itemText: (label: string, value: string, pct: string) => string
+    summary: (title: string, items: string) => string
+    overflow: (total: string) => string
   }
   sankey: {
     title: string
@@ -11096,6 +11134,44 @@ export const zhTW: ChptLocale = {
     seriesSummary: (name, n, mean, sd) => `${name} ${n} 筆，平均 ${mean}，標準差 ${sd}`,
     chartLabel: (title, parts) => `${title}：${parts}。數值見下方統計表`,
     listSep: '；',
+    keyHint: '。可用左右鍵逐組查看，Enter 選取',
+  },
+  beeswarm: {
+    title: '蜂群圖',
+    empty: '沒有資料',
+    all: '全部',
+    group: '組別',
+    n: '筆數',
+    mean: '平均',
+    median: '中位數',
+    min: '最小',
+    max: '最大',
+    outOfSpec: '超出規格',
+    low: '低於下限',
+    high: '高於上限',
+    lsl: 'LSL',
+    usl: 'USL',
+    target: '目標',
+    overflow: '點太多放不下，部分點壓在邊緣；建議改用直方圖或箱型圖',
+    separator: '，',
+    keyHint: '。可用方向鍵逐點查看，Enter 選取',
+    axisWithUnit: (label, unit) => `${label}（${unit}）`,
+    outCount: (n) => `超出規格 ${n} 筆`,
+    summary: (title, groups, n, out) => `${title}：${groups} 組共 ${n} 筆${out === null ? '' : `，超出規格 ${out} 筆`}`,
+  },
+  waffle: {
+    title: '格子圖',
+    empty: '沒有資料',
+    legend: '圖例',
+    remainder: '其餘',
+    item: '項目',
+    value: '數值',
+    share: '比例',
+    separator: '；',
+    cells: (n, total) => `${n} / ${total} 格`,
+    itemText: (label, value, pct) => `${label} ${value}（${pct}）`,
+    summary: (title, items) => `${title}：${items}`,
+    overflow: (total) => `資料加總超過目標，比例以加總 ${total} 計算`,
   },
   sankey: {
     title: '流向圖',
