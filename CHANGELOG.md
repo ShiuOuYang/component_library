@@ -55,6 +55,7 @@
 
 ### 新增
 
+- **ChptThermography 紅外線熱影像巡檢 / thermography**：依 NETA 溫差表把熱點分成 4 個優先等級，可做負載換算，並追蹤修復期限。
 - **ChptInsulationTest 絕緣電阻量測 / insulation**：依 IEEE 43 修正到 40°C、計算 PI 與 DAR，並與最低絕緣電阻及上次紀錄比較。
 - **ChptCylinderStore 氣瓶管理 / gasCylinder**：依存放區登錄氣瓶入庫、狀態、固定與保護蓋，即時檢查不相容類別同區、超量與空瓶逾期未退。
 - **ChptSafetyCross 安全十字 / safetyCross**：每天記錄當日最嚴重的安全事件，以十字形月曆呈現，並計算距上次失能傷害與需通報事件的天數。

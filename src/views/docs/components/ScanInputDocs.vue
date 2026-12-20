@@ -1871,6 +1871,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-thermography" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptThermography 紅外線熱影像巡檢</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>以熱像儀定期巡檢配電盤、變壓器、馬達與接點，現場判定熱點等級並追蹤修復進度。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>依 NETA 溫差表分成 4 個優先等級：與同類元件比較 1–3 / 4–15 / &gt;15°C；與環境溫度比較 1–10 / 11–20 / 21–40 / &gt;40°C</li>
+          <li>可輸入負載率，以 I² 換算到滿載溫升（負載低於 <code>lowLoad</code>% 時提示僅供參考）；熱點達到巡檢點的 <code>maxTemp</code> 直接列為 1 級</li>
+          <li>依等級以 <code>dueDays</code> 排定修復期限，右側列出待處理的熱點（逾期標紅），可標記已修復</li>
+          <li>紀錄以 <code>v-model</code> 雙向綁定；1 級發出 <code>critical</code> 並以 assertive 播報</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptThermography } from '@/components/library'</code>
+        </p>
+        <ThermographyDemo />
+        <ChptCodeBlock class="mt-6" :code="thermographySample" />
+        <ApiTable of="ChptThermography" title="Props" :rows="thermographyProps" />
+        <ApiTable of="ChptThermography" title="Events / 方法（ref）" :rows="thermographyEvents" />
+        <ApiTable of="-" title="ThermoFinding / 工具函式" :rows="thermographyHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2279,6 +2302,7 @@ import ExtinguisherCheckDemo from './_ExtinguisherCheckDemo.vue'
 import SafetyCrossDemo from './_SafetyCrossDemo.vue'
 import CylinderStoreDemo from './_CylinderStoreDemo.vue'
 import InsulationTestDemo from './_InsulationTestDemo.vue'
+import ThermographyDemo from './_ThermographyDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4952,6 +4976,45 @@ const insulationTestHelpers = [
   { name: 'insulationTempFactor / insulationMinIr / insulationTestVoltage', type: 'function', def: '—', desc: '溫度修正係數；最低絕緣電阻；建議測試電壓範圍' },
   { name: 'checkInsulationReadings / latestInsulationRecords / nextInsulationId', type: 'function', def: '—', desc: '讀值檢查；各設備最新紀錄；紀錄編號' },
   { name: 'WINDING_TYPES', type: 'const', def: '—', desc: "'random' | 'form' | 'legacy'" },
+]
+// ---- ChptThermography ----
+const thermographySample = `<ChptThermography
+  v-model="findings"
+  :points="[
+    { id: 'mcc1', name: 'MCC-1 進線斷路器', component: 'breaker', maxTemp: 90 },
+    { id: 'bus2', name: '低壓盤 B 匯流排', component: 'busbar' },
+  ]"
+  :due-days="{ 1: 0, 2: 7, 3: 30, 4: 90 }"
+  operator="林工程師"
+  @critical="(f) => api.openWorkOrder(f)"
+/>`
+const thermographyProps = [
+  { name: 'points', type: 'ThermoPoint[]', def: '—', desc: '巡檢點 { id, name, component, location?, maxTemp? }' },
+  { name: 'v-model', type: 'ThermoFinding[]', def: '[]', desc: '量測與發現紀錄' },
+  { name: 'dueDays', type: 'Record<1 | 2 | 3 | 4, number>', def: '{ 1: 0, 2: 7, 3: 30, 4: 90 }', desc: '各等級修復期限（天）' },
+  { name: 'lowLoad', type: 'number', def: '40', desc: '負載低於幾 % 提示換算僅供參考' },
+  { name: 'operator', type: 'string', def: "''", desc: '巡檢人員，寫入紀錄的 by' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const thermographyEvents = [
+  { name: 'record', type: '(finding)', def: '—', desc: '記錄一筆量測' },
+  { name: 'critical', type: '(finding)', def: '—', desc: '1 級：需立即處理' },
+  { name: 'resolve', type: '(finding)', def: '—', desc: '標記已修復' },
+  { name: 'reject', type: "('noPoint' | 'noReadings' | 'notFound' | 'resolved')", def: '—', desc: '未選巡檢點、讀值不齊、找不到或已修復' },
+  { name: 'record()', type: '() => ThermoFinding | null', def: '—', desc: '以程式記錄目前讀值' },
+  { name: 'resolve()', type: '(id) => ThermoFinding | null', def: '—', desc: '標記已修復' },
+  { name: 'select()', type: '(id) => void', def: '—', desc: '選擇巡檢點（會清空讀值）' },
+  { name: 'setReading()', type: '({ hot?, ref?, refKind?, load?, note? }) => void', def: '—', desc: '直接設定讀值，可與熱像儀串接' },
+  { name: 'evaluation', type: 'ThermoEvaluation | null', def: '—', desc: '目前讀值的判定（ref 上的唯讀值）' },
+  { name: 'open', type: 'ThermoFinding[]', def: '—', desc: '待處理的發現（ref 上的唯讀值）' },
+]
+const thermographyHelpers = [
+  { name: 'ThermoFinding', type: '{ id, pointId, at, reading, delta, corrected, priority, overMax, lowLoad, dueAt?, resolvedAt?, note?, by? }', def: '—', desc: 'priority 0 為正常、1 最嚴重；時間為毫秒' },
+  { name: 'thermoEvaluate()', type: '(reading, point?, { lowLoad? }) => ThermoEvaluation', def: '—', desc: '溫差、負載換算與分級' },
+  { name: 'thermoClassify / thermoLoadCorrect', type: 'function', def: '—', desc: '依溫差分級；依負載以 I² 換算' },
+  { name: 'thermoOpenFindings / checkThermoReading / nextThermoId', type: 'function', def: '—', desc: '待處理清單；讀值檢查；紀錄編號' },
+  { name: 'THERMO_BANDS / THERMO_DUE_DAYS / THERMO_COMPONENTS', type: 'const', def: '—', desc: '分級級距；預設修復期限；元件種類' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

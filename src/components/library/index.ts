@@ -49,6 +49,7 @@ export {
   ChptLabelSheet,
   ChptSpecGauge,
   ChptBadgeLogin,
+  ChptThermography,
   ChptInsulationTest,
   ChptCylinderStore,
   ChptSafetyCross,
@@ -396,6 +397,8 @@ export { LABEL_SHEET_PRESETS, resolveLabelLayout, labelSheetCapacity, validateLa
 export type { LabelSheetLayout, LabelSheetPreset, LabelSheetProblem, LabelCell, LabelSheetPage, PaginateOptions as LabelPaginateOptions } from './shared/labelSheet'
 export { reasonCategories, filterReasons, pushRecentReason, recentReasons } from './shared/reasonCodes'
 export type { ReasonCode, ReasonTone } from './shared/reasonCodes'
+export { checkThermoReading, nextThermoId, THERMO_BANDS, THERMO_COMPONENTS, THERMO_DUE_DAYS, thermoClassify, thermoEvaluate, thermoLoadCorrect, thermoOpenFindings } from './shared/thermography'
+export type { ThermoComponent, ThermoEvaluation, ThermoFinding, ThermoPoint, ThermoPriority, ThermoReading, ThermoRefKind, ThermoRejectKind } from './shared/thermography'
 export { checkInsulationReadings, insulationEvaluate, insulationMinIr, insulationTempFactor, insulationTestVoltage, latestInsulationRecords, nextInsulationId, WINDING_TYPES } from './shared/insulation'
 export type { InsulationEquipment, InsulationEvaluation, InsulationReadings, InsulationReason, InsulationRecord, InsulationRejectKind, InsulationVerdict, WindingType } from './shared/insulation'
 export { cylinderIssues, DEFAULT_GAS_INCOMPATIBLE, GAS_CLASSES } from './shared/gasCylinder'
