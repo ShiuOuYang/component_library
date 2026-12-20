@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import EnterpriseHeatmap from '@/components/library/charts/EnterpriseHeatmap.vue'
 import type { HeatmapDatum } from '@/components/library/charts/EnterpriseHeatmap.vue'
 import { chartTheme } from '@/components/library/charts/chartTheme'
+import { summarizeHeatmapCells, heatmapCellKey } from '@/components/library/charts/utils/heatmapSelection'
 
 /**
  * jsdom 沒有排版引擎，但 D3 仍會建立 SVG 節點與屬性，
@@ -608,6 +609,173 @@ describe('EnterpriseHeatmap', () => {
       // 預設渲染被跳過
       expect(wrapper.findAll('rect.heatmap-cell')).toHaveLength(0)
       wrapper.unmount()
+    })
+  })
+  describe('選取與鍵盤', () => {
+    const cell = (w: ReturnType<typeof mount>, x: string, y: string) =>
+      w.findAll('rect.heatmap-cell').find((r) => r.attributes('aria-label')!.startsWith(`${x}，${y}：`))!
+
+    it('格子是可聚焦的按鈕：roving tabindex、aria-label 帶數值、svg 是 group', async () => {
+      const wrapper = await mountHeatmap({ title: '良率' })
+      expect(wrapper.find('svg').attributes('role')).toBe('group')
+      expect(wrapper.find('svg').attributes('aria-label')).toContain('良率：2 欄 × 2 列')
+      const rects = wrapper.findAll('rect.heatmap-cell')
+      expect(rects.every((r) => r.attributes('role') === 'button')).toBe(true)
+      expect(rects.filter((r) => r.attributes('tabindex') === '0')).toHaveLength(1)
+      expect(cell(wrapper, 'B', 'P2').attributes('aria-label')).toBe('B，P2：40.0')
+      // 沒開 selectable：沒有 aria-pressed
+      expect(rects[0]!.attributes('aria-pressed')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('方向鍵移動焦點、Home / End 到列頭列尾、邊界不動；Enter 發 cell-click', async () => {
+      const wrapper = await mountHeatmap()
+      const a1 = cell(wrapper, 'A', 'P1')
+      ;(a1.element as SVGRectElement).focus()
+      await a1.trigger('keydown', { key: 'ArrowRight' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'B', 'P1').element)
+      expect(cell(wrapper, 'B', 'P1').attributes('tabindex')).toBe('0')
+      expect(cell(wrapper, 'A', 'P1').attributes('tabindex')).toBe('-1')
+      await cell(wrapper, 'B', 'P1').trigger('keydown', { key: 'ArrowRight' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'B', 'P1').element)
+      await cell(wrapper, 'B', 'P1').trigger('keydown', { key: 'ArrowDown' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'B', 'P2').element)
+      await cell(wrapper, 'B', 'P2').trigger('keydown', { key: 'Home' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'A', 'P2').element)
+      await cell(wrapper, 'A', 'P2').trigger('keydown', { key: 'Enter' })
+      const payload = wrapper.emitted('cell-click')!.at(-1)![0] as { data: HeatmapDatum }
+      expect(payload.data).toEqual({ x: 'A', y: 'P2', value: 30 })
+      wrapper.unmount()
+    })
+
+    it('showMissingValues=false：方向鍵跳過沒畫出來的格子', async () => {
+      const wrapper = await mountHeatmap({
+        showMissingValues: false,
+        data: [{ x: 'A', y: 'P1', value: 1 }, { x: 'C', y: 'P1', value: 3 }, { x: 'B', y: 'P2', value: 2 }],
+      })
+      const a1 = cell(wrapper, 'A', 'P1')
+      ;(a1.element as SVGRectElement).focus()
+      await a1.trigger('keydown', { key: 'ArrowRight' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'C', 'P1').element)
+      await cell(wrapper, 'C', 'P1').trigger('keydown', { key: 'ArrowDown' })
+      await nextTick()
+      expect(document.activeElement).toBe(cell(wrapper, 'C', 'P1').element)
+      wrapper.unmount()
+    })
+
+    it('selectable：點格子選取／取消，粗框、aria-pressed、統計與 update:selected', async () => {
+      const wrapper = await mountHeatmap({ selectable: true })
+      expect(wrapper.find('[data-heatmap-selection]').exists()).toBe(false)
+      await cell(wrapper, 'A', 'P1').trigger('click')
+      await cell(wrapper, 'B', 'P2').trigger('click')
+      await nextTick()
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[{ x: 'A', y: 'P1' }, { x: 'B', y: 'P2' }]])
+      expect(cell(wrapper, 'A', 'P1').attributes('aria-pressed')).toBe('true')
+      expect(cell(wrapper, 'A', 'P2').attributes('aria-pressed')).toBe('false')
+      expect((cell(wrapper, 'A', 'P1').element as SVGRectElement).style.strokeWidth).toBe('3')
+      expect(wrapper.find('[data-selection-count]').text()).toBe('已選 2 格')
+      expect(wrapper.find('[data-selection-stats]').text()).toBe('合計 50.0・平均 25.0・最小 10.0・最大 40.0')
+      expect(wrapper.find('[data-selection-announce]').text()).toBe('已選 2 格 合計 50.0・平均 25.0・最小 10.0・最大 40.0')
+      // hover 後離開：選取的格子維持粗框
+      await cell(wrapper, 'A', 'P1').trigger('mouseenter')
+      await cell(wrapper, 'A', 'P1').trigger('mouseleave')
+      expect((cell(wrapper, 'A', 'P1').element as SVGRectElement).style.strokeWidth).toBe('3')
+      expect((cell(wrapper, 'A', 'P2').element as SVGRectElement).style.strokeWidth).toBe('1')
+      await cell(wrapper, 'A', 'P1').trigger('click')
+      await nextTick()
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[{ x: 'B', y: 'P2' }]])
+      await wrapper.find('[data-clear-selection]').trigger('click')
+      await nextTick()
+      expect(wrapper.find('[data-heatmap-selection]').exists()).toBe(false)
+      expect(wrapper.find('[data-selection-announce]').text()).toBe('已清除選取')
+      wrapper.unmount()
+    })
+
+    it('Esc：先清除選取，再重設縮放', async () => {
+      const wrapper = await mountHeatmap({ selectable: true, enableBrush: true, selected: [{ x: 'A', y: 'P1' }] })
+      await flushTransitions()
+      const overlay = wrapper.find('.brush-layer .overlay').element
+      const fire = (target: EventTarget, type: string, [x, y]: [number, number]) => {
+        const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })
+        Object.defineProperty(event, 'view', { value: window })
+        target.dispatchEvent(event)
+      }
+      fire(overlay, 'mousedown', [0, 0])
+      fire(window, 'mousemove', [100, 100])
+      fire(window, 'mouseup', [100, 100])
+      await nextTick()
+      expect(wrapper.find('button').text()).toBeTruthy()
+      await wrapper.find('svg').trigger('keydown', { key: 'Escape' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[]])
+      expect(wrapper.emitted('zoom-reset')).toBeFalsy()
+      await wrapper.find('svg').trigger('keydown', { key: 'Escape' })
+      expect(wrapper.emitted('zoom-reset')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('開 brush 時點一下沒拖 = 點那一格（cell-click 與選取）', async () => {
+      const wrapper = await mountHeatmap({ selectable: true, enableBrush: true })
+      await flushTransitions()
+      const overlay = wrapper.find('.brush-layer .overlay').element
+      const click = ([x, y]: [number, number]) => {
+        for (const [target, type] of [[overlay, 'mousedown'], [window, 'mouseup']] as const) {
+          const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })
+          Object.defineProperty(event, 'view', { value: window })
+          target.dispatchEvent(event)
+        }
+      }
+      // 繪圖區 380 × 280：A/B 各 190 寬、P1/P2 各 140 高
+      click([50, 50])
+      click([250, 200])
+      await nextTick()
+      expect(wrapper.emitted('selection-change')).toBeFalsy()
+      expect(wrapper.emitted('cell-click')).toHaveLength(2)
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[{ x: 'A', y: 'P1' }, { x: 'B', y: 'P2' }]])
+      wrapper.unmount()
+    })
+
+    it('v-model:selected：外部更新、選取縮放範圍外的格子仍算進統計、expose', async () => {
+      const sel = ref<{ x: string; y: string }[]>([{ x: 'A', y: 'P2' }])
+      const w = mount(
+        { render: () => h(EnterpriseHeatmap, { data: ROWS, width: 400, height: 300, margin: MARGIN, animationDuration: 0, enableBrush: false, selectable: true, selected: sel.value, 'onUpdate:selected': (v: { x: string; y: string }[]) => (sel.value = v) }) },
+        { attachTo: document.body },
+      )
+      await nextTick()
+      await nextTick()
+      expect(w.find('[data-selection-stats]').text()).toBe('合計 30.0・平均 30.0・最小 30.0・最大 30.0')
+      sel.value = [{ x: 'B', y: 'P1' }, { x: 'Z', y: 'P9' }]
+      await nextTick()
+      expect(w.find('[data-selection-count]').text()).toBe('已選 2 格')
+      expect(w.find('[data-selection-stats]').text()).toBe('合計 20.0・平均 20.0・最小 20.0・最大 20.0')
+      const vm = w.findComponent(EnterpriseHeatmap).vm as unknown as {
+        selectCells: (c: { x: string; y: string }[]) => void
+        clearSelection: () => void
+        selection: () => { x: string; y: string }[]
+        selectionStats: () => { count: number; valued: number }
+      }
+      vm.selectCells([{ x: 'Z', y: 'P9' }])
+      await nextTick()
+      expect(sel.value).toEqual([{ x: 'Z', y: 'P9' }])
+      expect(w.find('[data-selection-stats]').text()).toBe('選取的格子都沒有資料')
+      expect(vm.selectionStats()).toMatchObject({ count: 1, valued: 0 })
+      vm.clearSelection()
+      await nextTick()
+      expect(vm.selection()).toEqual([])
+      w.unmount()
+    })
+
+    it('summarizeHeatmapCells / heatmapCellKey', () => {
+      expect(summarizeHeatmapCells([1, null, 5, Number.NaN])).toEqual({ count: 4, valued: 2, sum: 6, mean: 3, min: 1, max: 5 })
+      const empty = summarizeHeatmapCells([null])
+      expect(empty.count).toBe(1)
+      expect(empty.valued).toBe(0)
+      expect(Number.isNaN(empty.mean)).toBe(true)
+      expect(heatmapCellKey('a_b', 'c')).not.toBe(heatmapCellKey('a', 'b_c'))
     })
   })
 })

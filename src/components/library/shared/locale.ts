@@ -5071,6 +5071,13 @@ export interface ChptLocale {
     empty: string
     legend: string
     ariaLabel: (total: number, yieldText: string) => string
+    regionHint: string
+    regionLabel: (x0: number, x1: number, y0: number, y1: number) => string
+    regionYield: (n: number, yieldText: string, overall: string, diff: number) => string
+    regionValue: (n: number, mean: string, min: string, max: string) => string
+    regionEmpty: string
+    clearRegion: string
+    regionCleared: string
   }
   doe: {
     title: string
@@ -6343,6 +6350,13 @@ export interface ChptLocale {
     valueShare: (value: string, share: string) => string
     metricLine: (label: string, value: string) => string
     ariaLabel: (title: string, path: string, n: number, total: string) => string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: number) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    matchLabel: (path: string, value: string, share: string) => string
+    moreMatches: (n: number) => string
   }
   attrAgreement: {
     title: string
@@ -6576,6 +6590,17 @@ export interface ChptLocale {
     keyHint: string
     listSep: string
     axisValues: (axis: string, parts: string) => string
+  }
+  heatmap: {
+    title: string
+    ariaLabel: (title: string, cols: number, rows: number) => string
+    cellLabel: (x: string, y: string, value: string) => string
+    noValue: string
+    selectedCount: (n: number) => string
+    stats: (sum: string, mean: string, min: string, max: string) => string
+    noValueSelected: string
+    clearSelection: string
+    cleared: string
   }
   calendarHeatmap: {
     legend: string
@@ -11822,6 +11847,13 @@ export const zhTW: ChptLocale = {
     empty: '沒有晶粒資料',
     legend: 'Bin 圖例（點一下淡化 / 恢復）',
     ariaLabel: (total, yieldText) => `晶圓圖，${total.toLocaleString()} 顆晶粒${yieldText ? `，良率 ${yieldText}` : ''}。方向鍵逐顆移動，Enter 選取`,
+    regionHint: '拖曳框選一塊區域看良率（或聚焦後按 Shift + 方向鍵）',
+    regionLabel: (x0, x1, y0, y1) => `選取區域 X ${x0}–${x1}、Y ${y0}–${y1}`,
+    regionYield: (n, y, all, d) => `${n.toLocaleString()} 顆，良率 ${y}（全片 ${all}，${d > 0 ? '高' : d < 0 ? '低' : '差'} ${Math.abs(d).toFixed(1)} 個百分點）`,
+    regionValue: (n, mean, min, max) => `${n.toLocaleString()} 顆，平均 ${mean}、最小 ${min}、最大 ${max}`,
+    regionEmpty: '這塊區域沒有晶粒',
+    clearRegion: '清除區域',
+    regionCleared: '已清除選取區域',
   },
   doe: {
     title: '實驗設計效果圖',
@@ -13122,6 +13154,13 @@ export const zhTW: ChptLocale = {
     valueShare: (v, share) => `${v}（${share}）`,
     metricLine: (label, v) => `${label}：${v}`,
     ariaLabel: (title, path, n, total) => `${title}：${path}，${n} 項，合計 ${total}。數值見下方資料表`,
+    search: '搜尋節點',
+    searchPlaceholder: '搜尋名稱…',
+    matchCount: (n) => `找到 ${n} 個符合的節點`,
+    noMatch: (q) => `沒有名稱包含「${q}」的節點`,
+    clearSearch: '清除搜尋',
+    matchLabel: (p, v, s) => `${p}，${v}，佔全部 ${s}，跳到這裡`,
+    moreMatches: (n) => `還有 ${n} 個`,
   },
   attrAgreement: {
     title: '屬性一致性分析',
@@ -13356,6 +13395,17 @@ export const zhTW: ChptLocale = {
     keyHint: '。可用左右鍵逐項查看、上下鍵切換系列，Enter 選取',
     listSep: '，',
     axisValues: (axis, parts) => `${axis}：${parts}`,
+  },
+  heatmap: {
+    title: '熱力圖',
+    ariaLabel: (t, c, r) => `${t}：${c} 欄 × ${r} 列。方向鍵移動格子，Enter 選取或點擊，Esc 清除選取或重設縮放`,
+    cellLabel: (x, y, v) => `${x}，${y}：${v}`,
+    noValue: '無資料',
+    selectedCount: (n) => `已選 ${n} 格`,
+    stats: (sum, mean, min, max) => `合計 ${sum}・平均 ${mean}・最小 ${min}・最大 ${max}`,
+    noValueSelected: '選取的格子都沒有資料',
+    clearSelection: '清除選取',
+    cleared: '已清除選取',
   },
   calendarHeatmap: {
     legend: '圖例',

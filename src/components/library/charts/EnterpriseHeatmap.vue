@@ -5,7 +5,7 @@
     :class="{ 'is-auto-resize': autoResize }"
     :style="autoResize ? { width: '100%', height: '100%' } : { width: width + 'px', height: height + 'px' }"
   >
-    <svg ref="svgRef" :width="effectiveWidth" :height="svgHeight">
+    <svg ref="svgRef" :width="effectiveWidth" :height="svgHeight" role="group" :aria-label="svgAriaLabel" @keydown="onKeydown">
       <defs>
         <!-- Clip Path -->
         <clipPath :id="`clip-${chartId}`">
@@ -64,6 +64,19 @@
       {{ i18n.chart.resetZoom }}
     </button>
 
+    <!-- 選取統計：與重設縮放按鈕同一種浮在左上角的樣式 -->
+    <div
+      v-if="props.selectable && selectedLocal.length"
+      data-export-ignore
+      data-heatmap-selection
+      class="absolute left-2 top-2 z-20 flex max-w-[calc(100%-8rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs shadow-sm backdrop-blur"
+    >
+      <span class="font-medium text-content-primary" data-selection-count>{{ i18n.heatmap.selectedCount(selectedLocal.length) }}</span>
+      <span class="tabular-nums text-content-secondary" data-selection-stats>{{ statsText }}</span>
+      <button type="button" class="hm-link" data-clear-selection @click="clearSelection">{{ i18n.heatmap.clearSelection }}</button>
+    </div>
+    <span class="sr-only" aria-live="polite" data-selection-announce>{{ liveText }}</span>
+
     <!-- Vue 插槽：允許外部注入自定義 Tooltip -->
     <slot 
       name="tooltip" 
@@ -76,10 +89,11 @@
 <script setup lang="ts">
 import { useLocale } from '../shared/config'
 import { chartTheme } from './chartTheme';
-import { ref, computed, watchEffect, onMounted, onUnmounted, useId } from 'vue';
+import { ref, computed, watch, watchEffect, onMounted, onUnmounted, useId, nextTick } from 'vue';
 import * as d3 from 'd3';
 import type { ChartMargin } from './types/chart.types';
 import { sortCategoryLabels } from './utils/sortCategories';
+import { heatmapCellKey, summarizeHeatmapCells, type HeatmapCellRef, type HeatmapSelectionStats } from './utils/heatmapSelection';
 
 // === 型別 ===
 
@@ -191,6 +205,10 @@ interface EnterpriseHeatmapProps {
   enableBrush?: boolean
   enableTooltip?: boolean
   highlightMode?: HighlightMode
+  /** 點格子（或 Enter）選取／取消，可複選，左上角顯示選取格子的合計、平均、最小、最大 */
+  selectable?: boolean
+  /** v-model:selected：選取的格子（x、y 類別） */
+  selected?: HeatmapCellRef[]
 
   // === 遺漏值處理 ===
   /** 無數據單元格的顏色 */
@@ -246,6 +264,8 @@ const props = withDefaults(defineProps<EnterpriseHeatmapProps>(), {
   enableBrush: true,
   enableTooltip: true,
   highlightMode: 'cell',
+  selectable: false,
+  selected: () => [],
 
   missingValueColor: chartTheme.surfaceMuted,
   showMissingValues: true,
@@ -255,7 +275,9 @@ const props = withDefaults(defineProps<EnterpriseHeatmapProps>(), {
 
 const emit = defineEmits<{
   /** 單元格點擊 */
-  'cell-click': [payload: { event: MouseEvent; data: HeatmapDatum | HeatmapCell }]
+  'cell-click': [payload: { event: MouseEvent | KeyboardEvent; data: HeatmapDatum | HeatmapCell }]
+  /** 選取的格子改變（selectable 時；點擊、Enter、Esc、清除選取） */
+  'update:selected': [cells: HeatmapCellRef[]]
   /** 單元格懸停 */
   'cell-hover': [payload: {
     event: MouseEvent
@@ -496,6 +518,153 @@ const dataMap = computed(() => {
 /** 單元格的 join key */
 const cellKey = (d: HeatmapCell): string => `${d.x}_${d.y}`;
 
+// === 選取與鍵盤 ===
+
+/** 整份資料的查表（選取的格子在縮放後看不到也要算得出統計） */
+const allDataMap = computed(() => {
+  const map = new Map<string, HeatmapDatum>();
+  props.data.forEach((d) => map.set(heatmapCellKey(readCategory(d, props.xField), readCategory(d, props.yField)), d));
+  return map;
+});
+const normalizeCells = (cells: HeatmapCellRef[] | undefined): HeatmapCellRef[] =>
+  (cells ?? []).map((c) => ({ x: String(c.x), y: String(c.y) }));
+const selectedLocal = ref<HeatmapCellRef[]>(normalizeCells(props.selected));
+watch(
+  () => props.selected,
+  (v) => (selectedLocal.value = normalizeCells(v)),
+  { deep: true }
+);
+const selectedKeys = computed(() => new Set(selectedLocal.value.map((c) => heatmapCellKey(c.x, c.y))));
+const isSelected = (d: HeatmapCell): boolean => props.selectable && selectedKeys.value.has(heatmapCellKey(d.x, d.y));
+const liveText = ref('');
+
+/** 選取格子的統計 */
+const selectionStats = computed<HeatmapSelectionStats>(() =>
+  summarizeHeatmapCells(
+    selectedLocal.value.map((c) => {
+      const datum = allDataMap.value.get(heatmapCellKey(c.x, c.y));
+      return datum ? readValue(datum, props.valueField) : null;
+    })
+  )
+);
+const statsText = computed(() => {
+  const s = selectionStats.value;
+  if (!s.valued) return i18n.value.heatmap.noValueSelected;
+  const f = props.cellValueFormat;
+  return i18n.value.heatmap.stats(f(s.sum), f(s.mean), f(s.min), f(s.max));
+});
+
+function setSelected(cells: HeatmapCellRef[]): void {
+  selectedLocal.value = cells;
+  emit('update:selected', cells.map((c) => ({ ...c })));
+  void nextTick(() => {
+    liveText.value = cells.length ? `${i18n.value.heatmap.selectedCount(cells.length)} ${statsText.value}` : i18n.value.heatmap.cleared;
+  });
+}
+function toggleCell(d: HeatmapCell): void {
+  if (!props.selectable) return;
+  const key = heatmapCellKey(d.x, d.y);
+  setSelected(
+    selectedKeys.value.has(key)
+      ? selectedLocal.value.filter((c) => heatmapCellKey(c.x, c.y) !== key)
+      : [...selectedLocal.value, { x: d.x, y: d.y }]
+  );
+}
+function clearSelection(): void {
+  if (selectedLocal.value.length) setSelected([]);
+}
+
+/** 鍵盤游標所在的格子（roving tabindex：只有它可以 Tab 進來） */
+const activeCell = ref<{ x: string; y: string } | null>(null);
+const svgAriaLabel = computed(() =>
+  i18n.value.heatmap.ariaLabel(props.title || i18n.value.heatmap.title, effectiveXDomain.value.length, effectiveYDomain.value.length)
+);
+/** 格子的邊框：選取的加粗 */
+const strokeOf = (d: HeatmapCell): string => (isSelected(d) ? chartTheme.text : props.cellBorderColor);
+const strokeWidthOf = (d: HeatmapCell): number => (isSelected(d) ? 3 : props.cellBorderWidth);
+const valueLabel = (d: HeatmapCell): string => (d.value == null ? i18n.value.heatmap.noValue : props.cellValueFormat(d.value));
+
+/** 套用選取、鍵盤游標與無障礙屬性（不重畫、不走動畫） */
+function applyCellState(): void {
+  if (!cellLayerRef.value) return;
+  const cells = d3.select(cellLayerRef.value).selectAll<SVGRectElement, HeatmapCell>('.heatmap-cell');
+  const nodes = cells.data();
+  const active = activeCell.value;
+  const hasActive = !!active && nodes.some((d) => d.x === active.x && d.y === active.y);
+  const first = nodes[0];
+  cells
+    .attr('role', 'button')
+    .attr('tabindex', (d) => {
+      if (hasActive) return d.x === active!.x && d.y === active!.y ? 0 : -1;
+      return d === first ? 0 : -1;
+    })
+    .attr('aria-label', (d) => i18n.value.heatmap.cellLabel(d.x, d.y, valueLabel(d)))
+    .attr('aria-pressed', (d) => (props.selectable ? String(isSelected(d)) : null))
+    .attr('data-selected', (d) => (isSelected(d) ? '' : null))
+    .style('stroke', strokeOf)
+    .style('stroke-width', strokeWidthOf);
+}
+watch([selectedKeys, () => props.selectable, activeCell, i18n], applyCellState);
+
+/** 找出某個 x、y 的格子元素 */
+function cellElement(x: string, y: string): SVGRectElement | null {
+  if (!cellLayerRef.value) return null;
+  const cells = d3.select(cellLayerRef.value).selectAll<SVGRectElement, HeatmapCell>('.heatmap-cell');
+  const data = cells.data();
+  return cells.nodes().find((_node, i) => data[i]?.x === x && data[i]?.y === y) ?? null;
+}
+function focusCell(x: string, y: string): void {
+  activeCell.value = { x, y };
+  void nextTick(() => cellElement(x, y)?.focus());
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    if (props.selectable && selectedLocal.value.length) {
+      clearSelection();
+    } else if (resetBtnShow.value) {
+      handleResetZoom();
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  const target = event.target as Element | null;
+  if (!target?.classList?.contains('heatmap-cell')) return;
+  const d = d3.select(target).datum() as HeatmapCell | undefined;
+  if (!d) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    handleCellClick(event, d);
+    return;
+  }
+  const xs = effectiveXDomain.value;
+  const ys = effectiveYDomain.value;
+  let xi = xs.indexOf(d.x);
+  let yi = ys.indexOf(d.y);
+  if (event.key === 'ArrowRight') xi += 1;
+  else if (event.key === 'ArrowLeft') xi -= 1;
+  else if (event.key === 'ArrowDown') yi += 1;
+  else if (event.key === 'ArrowUp') yi -= 1;
+  else if (event.key === 'Home') xi = 0;
+  else if (event.key === 'End') xi = xs.length - 1;
+  else return;
+  event.preventDefault();
+  xi = Math.max(0, Math.min(xs.length - 1, xi));
+  yi = Math.max(0, Math.min(ys.length - 1, yi));
+  // 沒畫出來的格子（showMissingValues=false）就沿著同方向找下一個畫出來的
+  const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'End' ? -1 : 1;
+  const horizontal = event.key !== 'ArrowUp' && event.key !== 'ArrowDown';
+  while (!cellElement(xs[xi]!, ys[yi]!)) {
+    if (horizontal) xi += step;
+    else yi += step;
+    if (xi < 0 || yi < 0 || xi >= xs.length || yi >= ys.length) return;
+  }
+  focusCell(xs[xi]!, ys[yi]!);
+}
+
 // === 渲染函數 ===
 
 /**
@@ -553,13 +722,14 @@ const renderCells = (): void => {
         .attr('height', cellHeight)
         .attr('rx', props.cellBorderRadius)
         .attr('ry', props.cellBorderRadius)
-        .style('stroke', props.cellBorderColor)
-        .style('stroke-width', props.cellBorderWidth)
+        .style('stroke', strokeOf)
+        .style('stroke-width', strokeWidthOf)
         .style('cursor', 'pointer')
         .style('opacity', 0)
         .on('mouseenter', handleCellHover)
         .on('mouseleave', handleCellLeave)
         .on('click', handleCellClick)
+        .on('focus', (_event: FocusEvent, d: HeatmapCell) => (activeCell.value = { x: d.x, y: d.y }))
         .call(enter => enter.transition()
           .duration(props.animationDuration)
           .style('opacity', 1)
@@ -583,6 +753,8 @@ const renderCells = (): void => {
     .attr('ry', props.cellBorderRadius)
     .style('fill', d => d.value != null ? colorScale.value(d.value) : props.missingValueColor)
     .style('opacity', 1);
+
+  applyCellState();
 
   // 渲染單元格內數值（無論 showCellValues 為何都要調用，以處理移除）
   renderCellValues(renderData, cellWidth, cellHeight);
@@ -660,10 +832,10 @@ const getContrastColor = (hexColor: string): string => {
 const clearCellHighlight = (): void => {
   if (!cellLayerRef.value) return;
   d3.select(cellLayerRef.value)
-    .selectAll('.heatmap-cell')
+    .selectAll<SVGRectElement, HeatmapCell>('.heatmap-cell')
     .style('opacity', 1)
-    .style('stroke', props.cellBorderColor)
-    .style('stroke-width', props.cellBorderWidth);
+    .style('stroke', strokeOf)
+    .style('stroke-width', strokeWidthOf);
 };
 
 /**
@@ -677,7 +849,7 @@ function handleCellHover(this: SVGRectElement, event: MouseEvent, d: HeatmapCell
   // 高亮效果
   const cell = d3.select(this);
   cell.style('stroke', chartTheme.text)
-    .style('stroke-width', 2);
+    .style('stroke-width', isSelected(d) ? 3 : 2);
 
   // 根據高亮模式設置效果
   if (!cellLayerRef.value) return;
@@ -727,11 +899,11 @@ function handleCellHover(this: SVGRectElement, event: MouseEvent, d: HeatmapCell
 /**
  * 處理單元格離開事件
  */
-function handleCellLeave(this: SVGRectElement): void {
-  // 恢復樣式
+function handleCellLeave(this: SVGRectElement, _event: MouseEvent, d: HeatmapCell): void {
+  // 恢復樣式（選取的格子維持粗框）
   d3.select(this)
-    .style('stroke', props.cellBorderColor)
-    .style('stroke-width', props.cellBorderWidth);
+    .style('stroke', strokeOf(d))
+    .style('stroke-width', strokeWidthOf(d));
 
   clearCellHighlight();
 
@@ -742,8 +914,10 @@ function handleCellLeave(this: SVGRectElement): void {
 /**
  * 處理單元格點擊事件
  */
-const handleCellClick = (event: MouseEvent, d: HeatmapCell): void => {
+const handleCellClick = (event: MouseEvent | KeyboardEvent, d: HeatmapCell): void => {
+  activeCell.value = { x: d.x, y: d.y };
   emit('cell-click', { event, data: d.rawData || d });
+  toggleCell(d);
 };
 
 /** 座標軸的刻度格式化；沒給就原樣輸出 */
@@ -1018,7 +1192,16 @@ const setupTooltipDetection = (
  * 用保存的 brushInstance.move(null) 清除選取框
  */
 const handleBrushSelection = (event: d3.D3BrushEvent<unknown>): void => {
-  if (!event.selection) return;
+  if (!event.selection) {
+    // 🔧 brush 的 overlay 蓋在格子上，格子本身收不到 click：點一下沒拖時換算成點了哪一格
+    const source = event.sourceEvent as MouseEvent | undefined;
+    if (source && brushLayerRef.value) {
+      const [px, py] = d3.pointer(source, brushLayerRef.value);
+      const cell = cellAtPoint(px, py);
+      if (cell) handleCellClick(source, cell);
+    }
+    return;
+  }
 
   const [[x0, y0], [x1, y1]] = event.selection as [[number, number], [number, number]];
 
@@ -1053,6 +1236,20 @@ const handleBrushSelection = (event: d3.D3BrushEvent<unknown>): void => {
     d3.select(brushLayerRef.value).call(brushInstance.value.move, null);
   }
 };
+
+/** 繪圖區座標 → 那一格（沒畫出來的格子回傳 null） */
+function cellAtPoint(px: number, py: number): HeatmapCell | null {
+  const inBand = (scale: d3.ScaleBand<string>, p: number) =>
+    scale.domain().find((v) => {
+      const start = scale(v);
+      return start !== undefined && p >= start && p < start + scale.bandwidth();
+    });
+  const x = inBand(xScale.value, px);
+  const y = inBand(yScale.value, py);
+  if (x === undefined || y === undefined) return null;
+  const el = cellElement(x, y);
+  return el ? ((d3.select(el).datum() as HeatmapCell | undefined) ?? null) : null;
+}
 
 /**
  * 重置圖表縮放狀態
@@ -1171,7 +1368,20 @@ onUnmounted(() => {
   }
 });
 
-defineExpose({ containerRef, svgRef });
+defineExpose({
+  containerRef,
+  svgRef,
+  /** 選取格子（同 v-model:selected） */
+  selectCells: (cells: HeatmapCellRef[]) => setSelected(normalizeCells(cells)),
+  /** 清除選取 */
+  clearSelection,
+  /** 目前選取的格子 */
+  selection: () => selectedLocal.value.map((c) => ({ ...c })),
+  /** 選取格子的統計 */
+  selectionStats: () => selectionStats.value,
+  /** 重設縮放 */
+  resetZoom: () => handleResetZoom(),
+});
 </script>
 
 <style scoped>
@@ -1212,6 +1422,28 @@ defineExpose({ containerRef, svgRef });
 :deep(.color-legend) path,
 :deep(.color-legend) line {
   stroke: rgb(var(--t-stroke-medium));
+}
+
+/* 鍵盤焦點：d3 用 inline style 畫邊框，這裡要 !important 才蓋得過 */
+:deep(.heatmap-cell:focus) {
+  outline: none;
+}
+:deep(.heatmap-cell:focus-visible) {
+  stroke: rgb(var(--t-stroke-focus)) !important;
+  stroke-width: 3px !important;
+}
+
+.hm-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.hm-link:hover {
+  text-decoration: underline;
+}
+.hm-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 /* ✅ Brush 樣式 */

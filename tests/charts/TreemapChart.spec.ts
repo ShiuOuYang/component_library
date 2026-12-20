@@ -46,6 +46,8 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
   return { w, chart, buttons, labels, tile, path, paths }
 }
 
+const opacityOf = (g: { find: (s: string) => { element: Element } }) => (g.find('rect').element as SVGRectElement).style.opacity
+
 describe('TreemapChart', () => {
   it('第一層的方塊：依數量排序、aria-label（數量、佔比、可往下）、資料表', () => {
     const { w, labels } = mountIt({ title: '不良' })
@@ -192,5 +194,75 @@ describe('TreemapChart', () => {
   it('英文語系', () => {
     const { labels } = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(labels()[0]).toBe('一廠, 600 片, 60.0%, 2 items inside, can drill down')
+  })
+  it('搜尋：輸入關鍵字 → update:highlight、符合的方塊加框、其他淡化、列出位置', async () => {
+    const { w, tile } = mountIt()
+    const input = w.find('[data-treemap-search]')
+    expect(w.find('[data-match-panel]').exists()).toBe(false)
+    await input.setValue('L')
+    expect(w.findComponent(TreemapChart).emitted('update:highlight')!.at(-1)).toEqual(['L'])
+    expect(w.find('[data-match-count]').text()).toBe('找到 3 個符合的節點')
+    expect(w.find('[data-search-announce]').text()).toBe('找到 3 個符合的節點')
+    // 第一層沒有名稱含 L 的，但一廠、二廠是符合節點的祖先 → 不淡化；三廠淡化
+    expect(opacityOf(tile('一廠'))).toBe('1')
+    expect(opacityOf(tile('三廠'))).toBe('0.3')
+    expect(w.findAll('svg g[data-match]')).toHaveLength(0)
+    const rows = w.findAll('[data-match-row]')
+    expect(rows.map((r) => r.attributes('data-match-row'))).toEqual(['一廠/L1', '二廠/L5', '一廠/L2'])
+    expect(rows[0]!.attributes('aria-label')).toBe('一廠 / L1，400 片，佔全部 40.0%，跳到這裡')
+  })
+
+  it('搜尋：點結果跳到那一層並聚焦方塊；Esc 與「清除搜尋」清空', async () => {
+    const { w, tile, paths } = mountIt()
+    const input = w.find('[data-treemap-search]')
+    await input.setValue('短路')
+    await w.find('[data-match-row="一廠/L1/短路"]').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(paths.at(-1)).toEqual(['一廠', 'L1'])
+    expect(tile('短路').attributes('data-match')).toBe('')
+    expect(opacityOf(tile('空焊'))).toBe('0.3')
+    expect(document.activeElement).toBe(tile('短路').element)
+    await w.find('[data-clear-search]').trigger('click')
+    expect(w.find('[data-match-panel]').exists()).toBe(false)
+    expect(opacityOf(tile('空焊'))).toBe('1')
+    await input.setValue('xyz')
+    expect(w.find('[data-match-count]').text()).toBe('沒有名稱包含「xyz」的節點')
+    expect(w.find('[data-match-row]').exists()).toBe(false)
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(w.findComponent(TreemapChart).emitted('update:highlight')!.at(-1)).toEqual([''])
+    expect(w.find('[data-match-panel]').exists()).toBe(false)
+  })
+
+  it('搜尋：v-model:highlight 初始值與外部更新、群組符合時子方塊不淡化', async () => {
+    const q = ref('一廠')
+    const w = mount(
+      { render: () => h(TreemapChart, { data, width: 600, height: 300, highlight: q.value, path: ['一廠'] }) },
+      { attachTo: document.body },
+    )
+    mounted.push(w)
+    expect(w.find('[data-match-count]').text()).toBe('找到 1 個符合的節點')
+    const rects = w.findAll('svg rect')
+    expect(rects.length).toBeGreaterThanOrEqual(2)
+    expect(rects.every((r) => (r.element as SVGRectElement).style.opacity === '1')).toBe(true)
+    q.value = 'L5'
+    await nextTick()
+    expect(w.find('[data-match-row]').attributes('data-match-row')).toBe('二廠/L5')
+    expect(w.find('[data-treemap-search]').element).toHaveProperty('value', 'L5')
+  })
+
+  it('搜尋：超過 8 筆顯示還有幾個；expose search / clearSearch / matches；searchable=false 不顯示搜尋框', async () => {
+    const many: TreemapNode = { name: 'r', children: Array.from({ length: 10 }, (_, i) => ({ name: `站${i}`, value: i + 1 })) }
+    const { w, chart } = mountIt({ data: many })
+    const vm = chart().vm as unknown as { search: (q: string) => void; clearSearch: () => void; matches: () => { name: string }[] }
+    vm.search('站')
+    await nextTick()
+    expect(w.findAll('[data-match-row]')).toHaveLength(8)
+    expect(w.find('[data-more-matches]').text()).toBe('還有 2 個')
+    expect(vm.matches()[0]!.name).toBe('站9')
+    vm.clearSearch()
+    await nextTick()
+    expect(vm.matches()).toEqual([])
+    expect(mountIt({ searchable: false }).w.find('[data-treemap-search]').exists()).toBe(false)
   })
 })

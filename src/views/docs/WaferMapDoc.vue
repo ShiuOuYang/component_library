@@ -16,19 +16,23 @@
         <p class="text-sm text-content-secondary mb-4">
           <code>rings</code> 把晶圓分成幾圈同心環，各圈分別算良率 —— 這片的不良集中在外圈與一道刮痕。
           點圖例淡化某個 bin（不移除，位置分佈本身就是資訊）；Tab 進入圖後可用方向鍵逐顆移動、Enter 選取。
+          <code>region-select</code> 後在圖上拖曳框出一塊區域（或按住 Shift 用方向鍵），下方顯示這塊區域的良率與全片差幾個百分點，<code>v-model:region</code> 綁定框選範圍；Esc 清除。
         </p>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
               <span aria-hidden="true">分圈</span>
               <ChptSegmented v-model="rings" :options="[{ label: '不分', value: 0 }, { label: '3 圈', value: 3 }, { label: '5 圈', value: 5 }]" aria-label="分圈" size="xs" />
+              <span class="text-xs">region：<code>{{ JSON.stringify(region) }}</code></span>
             </div>
             <div style="height: 460px">
               <WaferMap
                 v-model:hidden-bins="hiddenBins"
+                v-model:region="region"
                 :data="wafer"
                 :bins="bins"
                 :rings="rings"
+                region-select
                 title="LOT N2611-07 · Wafer #12"
                 auto-resize
                 @die-click="(d) => (picked = d)"
@@ -161,6 +165,7 @@ const wafer = makeWafer(12)
 const rings = ref(3)
 const hiddenBins = ref([])
 const picked = ref(null)
+const region = ref(null)
 
 const lot = Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1).padStart(2, '0'), dies: makeWafer(100 + i, 16, { scratch: i === 3, edgeLoss: 0.1 + i * 0.06 }) }))
 const lotGrid = { minX: 0, maxX: 32, minY: 0, maxY: 32 }
@@ -184,9 +189,11 @@ const panelBins = [
 const binCode = `<!-- dies：[{ x: 12, y: 3, bin: 1 }, …] -->
 <WaferMap
   v-model:hidden-bins="hiddenBins"
+  v-model:region="region"
   :data="dies"
   :bins="bins"
   :rings="3"
+  region-select
   title="LOT N2611-07 · Wafer #12"
   auto-resize
   @die-click="(d) => (picked = d)"
@@ -241,15 +248,21 @@ const propsRows = [
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑鼠提示框' },
   { name: 'tooltipFormatter', type: '(info: WaferDieInfo) => string[]', def: '—', desc: '自訂提示框內容（每行一個字串；也是鍵盤移動時念出的內容）' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '框出某顆晶粒（對應 keyField）' },
+  { name: 'regionSelect', type: 'boolean', def: 'false', desc: '拖曳（或 Shift + 方向鍵）框選一塊區域，下方顯示區域良率與全片的差距；數值模式顯示平均、最小、最大' },
+  { name: 'region', type: 'WaferRegion | null', def: 'null', desc: '框選的區域 { x0, y0, x1, y1 }（格座標，含兩端；v-model:region）' },
   { name: 'emptyText', type: 'string', def: '語系（繁中「沒有晶粒資料」）', desc: '沒有資料時的文字' },
 ]
 const eventRows = [
   { name: 'die-click', params: '(info: WaferDieInfo)', desc: '點擊（或鍵盤 Enter）一顆晶粒：{ x, y, bin, binLabel, value, pass, datum, index }' },
   { name: 'die-hover', params: '(info: WaferDieInfo | null)', desc: '滑鼠移到晶粒上；離開時為 null' },
   { name: 'update:hiddenBins', params: '(bins: string[])', desc: '點圖例淡化 / 恢復' },
+  { name: 'update:region', params: '(region: WaferRegion | null)', desc: '框選完成（放開滑鼠、Shift + 方向鍵）或清除（Esc、「清除區域」）' },
 ]
 const methodRows = [
   { name: 'summary()', type: '() => YieldSummary', desc: '{ total, pass, yield, counts }' },
   { name: 'redraw()', type: '() => void', desc: '重新繪製' },
+  { name: 'setRegion(region)', type: '(region: WaferRegion | null) => void', desc: '框選區域（同 v-model:region；null 清除）' },
+  { name: 'clearRegion()', type: '() => void', desc: '清除框選' },
+  { name: 'regionSummary()', type: '() => WaferRegionSummary | null', desc: '框選區域的 { total, pass, yield, valued, mean, min, max }' },
 ]
 </script>

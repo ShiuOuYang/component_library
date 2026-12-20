@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **WaferMap**：新增 `regionSelect` 與 `v-model:region`。在圖上拖曳框出一塊區域（或聚焦後按住 Shift 用方向鍵），下方顯示區域內的顆數、良率與全片差幾個百分點；數值模式改顯示平均、最小、最大。拖曳中顯示預覽框，拖出範圍時夾在邊上；Esc 先清除區域再收掉游標。新增 `setRegion()`、`clearRegion()`、`regionSummary()` 方法與 `summarizeWaferRegion()`。
+- **EnterpriseHeatmap**：新增 `selectable` 與 `v-model:selected`。點格子（或 Enter）選取／取消，可複選，左上角顯示選取格子的合計、平均、最小、最大（縮放後看不到的格子仍算在內）。格子改為可用鍵盤操作：Tab 進入、方向鍵移動、Home／End 到列頭列尾、Enter 點擊，Esc 先清除選取再重設縮放。修正開著 Brush（預設）時滑鼠點格子不會發出 `cell-click`：點一下沒拖現在等於點那一格。新增 `selectCells()`、`clearSelection()`、`selection()`、`selectionStats()`、`resetZoom()` 方法與 `summarizeHeatmapCells()`。
+- **TreemapChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的方塊加框、其他淡化（符合節點的祖先與子孫維持不透明），下方列出每個符合節點的路徑、數量與占比，點一筆跳到它所在的那一層並聚焦；Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()` 方法。搜尋邏輯抽成共用的 `searchTreemap()`（`searchSunburst` 改為它的別名）。
 - **LineBalanceChart**：新增 `draggableTakt`、`taktStep` 與 `v-model:takt`。節拍線可上下拖曳（或聚焦握把用方向鍵，Shift 一次 10 倍）試算換節拍後哪些站會超過、理論最少人數；拖曳中 y 軸不動，放開才送出，上方顯示原本的節拍並可還原；expose `setTakt`、`takt`。
 - **SunburstChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的弧加框、其他淡化，下方列出每個符合節點的位置、數量與占比，點一筆跳到它所在的那一層，Esc 清除；匯出 `searchSunburst`；expose `search`、`clearSearch`、`matches`。
 - **OeeChart**：新增改善模擬。點損失長條（或鍵盤 Enter）選擇減少 10%／25%／50%／100%，顯示模擬後的 OEE、增加的百分點與多出的有效時間，瀑布圖標出會減少的那一截與模擬後的有效時間；`v-model:improvements`、`simulatable`，Esc 先關面板再清除；匯出 `simulateOeeImprovement`；expose `simulate`、`clearImprovements`、`simulation`。
