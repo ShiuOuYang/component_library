@@ -204,3 +204,33 @@ export function jitter(index: number): number {
   const x = Math.sin(index * 12.9898 + 78.233) * 43758.5453
   return x - Math.floor(x) - 0.5
 }
+
+/** 兩組的比較（b 相對於 a） */
+export interface BoxCompare {
+  /** 中位數差：b − a */
+  medianDiff: number
+  /** 平均差：b − a */
+  meanDiff: number
+  /** 四分位距倍數：b ÷ a；a 的四分位距為 0 時為 null */
+  iqrRatio: number | null
+  /** 兩個箱子（Q1～Q3）有沒有重疊 */
+  overlap: boolean
+}
+
+/** 比較兩組的位置與離散程度 */
+export function boxCompare(a: BoxStats, b: BoxStats): BoxCompare {
+  return {
+    medianDiff: b.median - a.median,
+    meanDiff: b.mean - a.mean,
+    iqrRatio: a.iqr > 0 ? b.iqr / a.iqr : null,
+    overlap: a.q1 <= b.q3 && b.q1 <= a.q3,
+  }
+}
+
+/** 大於或等於門檻的比例（0～1）；沒有資料時為 null */
+export function shareAtLeast(values: readonly number[], threshold: number): number | null {
+  if (!values.length) return null
+  let k = 0
+  for (const v of values) if (v >= threshold) k++
+  return k / values.length
+}

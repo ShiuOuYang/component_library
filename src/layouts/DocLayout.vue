@@ -873,8 +873,16 @@ const navSections = [
         anchors: [{ label: '烘箱每日溫度', id: 'oven' }, { label: '由量測彙總', id: 'series' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/dendrogram-chart', icon: '🌿', label: '樹狀分群圖',
+        anchors: [{ label: '相似的機台', id: 'machines' }, { label: '距離與合併方式', id: 'options' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/fan-chart', icon: '🪭', label: '分位數帶狀圖',
+        anchors: [{ label: '每週尺寸分布', id: 'weekly' }, { label: '預測範圍', id: 'forecast' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
-        anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '選取比較與門檻線', id: 'compare' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/waterfall-chart', icon: '🪜', label: '瀑布圖',

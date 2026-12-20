@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **DendrogramChart 樹狀分群圖 / dendrogram**（charts）：每個項目一組數值，階層分群成一棵樹，找出行為相似的機台、參數相近的批次。
+  預設先標準化各欄位；距離可選歐氏距離或 1 − 相關係數，合併方式可選平均、最遠、最近。`clusters` 指定群數或 `v-model:cut-height` 指定切的距離，
+  點或拖曳距離軸移動切線、標題列 − ＋ 調整群數；滑過樹枝看合併距離與成員，滑過一列看所屬群、最相近的項目與原始數值；點一列選取（`v-model:selected`）並加粗到樹根的路徑。
+- **FanChart 分位數帶狀圖 / fanChart**（charts）：每期中位數一條線，外面一層層分位數帶（預設 P5–P95、P25–P75）；
+  可由每期原始樣本計算或直接給分位數欄位。疊上實際值，跑出最外層帶的期以紅點標出並計數；`forecast-start` 之後打底標成預測；
+  滑過顯示十字線與該期各層範圍，點一期選取（`v-model:selected`），← → 換期。
 - **ForestPlotChart 信賴區間圖 / forestPlot**（charts）：每組一列，平均值（方塊，大小依樣本數）與信賴區間，跟目標比較；
   區間整段在目標之上或之下才算顯著不同。可直接給平均與上下限，或給原始樣本（`samples-field`）用 t 分配計算。
   依「越高越好 / 越低越好」為顯著的組上色，標題列寫出各狀態的組數；點一列選取（`v-model:selected`），↑ ↓ 換列。
@@ -1185,6 +1191,8 @@
 
 ### 變更
 
+- **BoxPlotChart**：新增 `selectable` 與 `v-model:selected`，點兩組比較中位數差、平均差、四分位距倍數與箱子是否重疊（第三次點取代最早選的組）；
+  新增 `probeable` 與 `v-model:probe`，點或拖曳數值軸拉出門檻線，各組上方標出 ≥ 門檻的比例，提示框也多一列；Shift + 上下移動門檻線，Esc 依序關提示框、清選取、清門檻線。
 - **SankeyChart**：新增 `selectable` 與 `v-model:selected`，點節點固定追蹤它的上下游流向，標題列寫出源頭 / 終點數、流入流出與未流出的損失；
   提示框另列中間站「未流出」的量與比例、連線佔目標流入的比例；新增 `tooltip` 插槽；Esc 先關提示框再取消追蹤。
 - **WaterfallChart**：新增 `selectable` 與 `v-model:selected-range`。點長條選取、Shift＋點擊（或 Shift＋左右鍵）擴大成一段，

@@ -222,3 +222,80 @@ describe('BoxPlotChart：事件與提示框', () => {
     expect(w.emitted('chart-ready')?.[0][0]).toEqual({ width: 400, height: 300 })
   })
 })
+
+describe('BoxPlotChart：選取比較與門檻線', () => {
+  it('selectable：點兩組比較，第三次點取代最早選的組，再點取消', async () => {
+    const w = await mountChart({ selectable: true, groups: ['A', 'B', 'C'], data: [...DATA, { g: 'C', v: 20 }, { g: 'C', v: 22 }] })
+    expect(w.find('[data-compare-summary]').text()).toContain('點一組選取')
+    await groupsOf(w)[0].trigger('click')
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual(['A'])
+    expect(w.find('[data-compare-summary]').text()).toContain('A：中位數 5，四分位距 4')
+    await groupsOf(w)[1].trigger('click')
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual(['A', 'B'])
+    // B 中位數 13.5 − A 5 = +8.5；箱子不重疊
+    const text = w.find('[data-compare-summary]').text()
+    expect(text).toContain('B 對 A')
+    expect(text).toContain('中位數 +8.5')
+    expect(text).toContain('不重疊')
+    expect(groupsOf(w)[0].attributes('data-selected')).toBe('')
+    expect(groupsOf(w)[0].find('[data-selected-ring]').exists()).toBe(true)
+    await groupsOf(w)[2].trigger('click')
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual(['B', 'C'])
+    await groupsOf(w)[1].trigger('click')
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual(['C'])
+    // group-click 照常送出
+    expect(w.emitted('group-click')).toHaveLength(4)
+  })
+
+  it('清除按鈕與 Esc 清掉選取；受控的 selected 會同步', async () => {
+    const w = await mountChart({ selectable: true, selected: ['B', 'A'] })
+    expect(w.find('[data-compare-summary]').text()).toContain('A 對 B')
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual([])
+    await w.setProps({ selected: ['A'] })
+    expect(groupsOf(w)[0].attributes('data-selected')).toBe('')
+    await w.find('svg').trigger('keydown', { key: 'Escape' })
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual([])
+  })
+
+  it('鍵盤 Enter 選取目前的組', async () => {
+    const w = await mountChart({ selectable: true })
+    const svg = w.find('svg')
+    await svg.trigger('keydown', { key: 'ArrowRight' })
+    await svg.trigger('keydown', { key: 'ArrowRight' })
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(lastEvent<string[]>(w, 'update:selected')).toEqual(['B'])
+  })
+
+  it('probe：各組上方標出 ≥ 門檻的比例，提示框多一列', async () => {
+    const w = await mountChart({ probeable: true, probe: 7 })
+    expect(w.find('[data-probe]').exists()).toBe(true)
+    // A：7、8、30 → 3/9 = 33%；B 全部 → 100%
+    expect(w.findAll('[data-share]').map((t) => t.text())).toEqual(['33%', '100%'])
+    await groupsOf(w)[0].trigger('mouseenter', { clientX: 50, clientY: 50 })
+    expect(w.find('[data-tooltip]').text()).toContain('≥ 7')
+    expect(w.find('[data-tooltip]').text()).toContain('33%')
+  })
+
+  it('點左側數值軸設定門檻，拖曳移動；Shift + 上下逐格移動', async () => {
+    const w = await mountChart({ probeable: true })
+    expect(w.find('[data-probe]').exists()).toBe(false)
+    const axis = w.find('[data-probe-axis]').element
+    axis.dispatchEvent(new MouseEvent('pointerdown', { clientX: 5, clientY: 60, button: 0, bubbles: true }))
+    await nextTick()
+    const first = lastEvent<number>(w, 'update:probe')
+    expect(typeof first).toBe('number')
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 5, clientY: 160, bubbles: true }))
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+    await nextTick()
+    const dragged = lastEvent<number>(w, 'update:probe')
+    // 往下拖，數值變小
+    expect(dragged).toBeLessThan(first)
+    await w.find('svg').trigger('keydown', { key: 'ArrowUp', shiftKey: true })
+    expect(lastEvent<number>(w, 'update:probe')).toBeGreaterThan(dragged)
+    // Esc：沒有提示框、沒有選取時清掉門檻線
+    await w.find('svg').trigger('keydown', { key: 'Escape' })
+    expect(lastEvent<number | null>(w, 'update:probe')).toBeNull()
+    expect(w.find('[data-probe]').exists()).toBe(false)
+  })
+})

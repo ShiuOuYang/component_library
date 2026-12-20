@@ -1,8 +1,22 @@
 <template>
   <div ref="containerRef" class="box-plot-chart" :style="containerStyle">
     <p v-if="title" class="bpc-title text-sm font-semibold text-content-primary">{{ title }}</p>
+    <!-- 選取摘要：一組時列出統計，兩組時比較；固定佔一列，選取時圖不會跳動 -->
+    <div v-if="selectable" ref="compareRowRef" class="bpc-compare-row text-xs leading-5 tabular-nums text-content-secondary" data-compare-summary>
+      <template v-if="selectedGroups.length">
+        <span>{{ compareText }}</span>
+        <button
+          type="button"
+          class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear-selection
+          @click="setSelected([])"
+        >{{ i18n.boxPlot.clear }}</button>
+      </template>
+      <span v-else class="text-content-tertiary">{{ i18n.boxPlot.selectHint }}</span>
+    </div>
 
     <svg
+      ref="svgRef"
       class="bpc-svg"
       :width="effectiveWidth"
       :height="svgHeight"
@@ -29,19 +43,53 @@
           <text :x="plotWidth" :y="r.y - 4" text-anchor="end">{{ r.label }}</text>
         </g>
 
+        <!-- 門檻線：點或拖曳左側數值軸 -->
+        <rect
+          v-if="probeable && groupViews.length"
+          class="bpc-probe-hit"
+          :x="-plotLeft + margin.left"
+          :y="0"
+          :width="Math.max(0, plotLeft - margin.left)"
+          :height="plotHeight"
+          data-probe-axis
+          @pointerdown="onProbeDown"
+        />
+
         <g
           v-for="g in groupViews"
           :key="g.key"
           class="bpc-group"
-          :class="{ 'is-hovered': hoverIndex === g.index && hoverPoint === null, 'is-dimmed': g.dimmed }"
+          :class="{ 'is-hovered': hoverIndex === g.index && hoverPoint === null, 'is-dimmed': g.dimmed, 'is-selected': g.selected }"
           :data-key="g.key"
+          :data-selected="g.selected ? '' : undefined"
           @mouseenter="onGroupEnter(g.index, $event)"
           @mousemove="onGroupMove(g.index, $event)"
           @mouseleave="clearHover"
-          @click="emit('group-click', eventOf(g.index))"
+          @click="onGroupClick(g.index)"
         >
           <!-- 整欄都是滑鼠目標 -->
           <rect class="bpc-hit" :x="g.x0" :y="0" :width="g.bandW" :height="plotHeight" />
+          <!-- 選取外框 -->
+          <rect
+            v-if="g.selected"
+            class="bpc-selected-ring"
+            :x="g.x0 + 2"
+            :y="-2"
+            :width="Math.max(0, g.bandW - 4)"
+            :height="plotHeight + 4"
+            rx="4"
+            :style="{ stroke: chartTheme.text }"
+            data-selected-ring
+          />
+          <!-- 門檻線以上的比例 -->
+          <text
+            v-if="probeView && probeView.shares[g.index] !== null"
+            class="bpc-share"
+            :x="g.cx"
+            :y="-4"
+            text-anchor="middle"
+            data-share
+          >{{ pct(probeView.shares[g.index] as number) }}</text>
           <text class="bpc-label" :x="g.cx" :y="plotHeight + 16" text-anchor="middle">
             <title>{{ g.label }}</title>{{ g.labelText }}
           </text>
@@ -90,6 +138,13 @@
             <path v-if="showMean && g.box" class="bpc-mean" :d="diamond(g.cx, g.box.mean, 4)" />
           </template>
         </g>
+
+        <g v-if="probeView" class="bpc-probe" data-probe>
+          <line :x1="0" :x2="plotWidth" :y1="probeView.y" :y2="probeView.y" :style="{ stroke: chartTheme.accent }" />
+          <!-- 粗的透明線：拖曳範圍 -->
+          <line class="bpc-probe-grab" :x1="0" :x2="plotWidth" :y1="probeView.y" :y2="probeView.y" @pointerdown="onProbeDown" />
+          <text :x="4" :y="probeView.y - 4">{{ probeView.label }}</text>
+        </g>
       </g>
     </svg>
 
@@ -101,6 +156,7 @@
         v-if="tooltipVisible && tooltipData && enableTooltip"
         class="pointer-events-none absolute z-30 min-w-36 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
+        data-tooltip
         :style="tooltipStyle"
       >
         <template v-if="tooltipData.point">
@@ -123,17 +179,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { estimateTextWidth } from './utils/chartText'
 import { truncateText } from './utils/horizontalBar'
 import {
+  boxCompare,
   boxStats,
   groupValues,
   jitter,
   kernelDensity,
+  shareAtLeast,
   silvermanBandwidth,
   type BoxStats,
   type QuartileMethod,
@@ -148,6 +206,7 @@ import { useLocale } from '../shared/config'
  * - mode="violin" 畫出密度形狀，看得出雙峰或偏態（箱型圖看不出來）
  * - quartileMethod="exclusive" 與 Minitab 的四分位數一致
  * - referenceLines 畫規格上下限，和 SPC、Cpk 一起看
+ * - selectable：點兩組比較中位數、平均、四分位距；probeable：拖一條門檻線看各組超過的比例
  */
 
 /** 組的事件 payload */
@@ -238,6 +297,14 @@ interface BoxPlotChartProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** 點組選取（最多兩組；選兩組時第二組與第一組比較） */
+  selectable?: boolean
+  /** 選取的組（v-model:selected，組的 key） */
+  selected?: string[]
+  /** 可在左側數值軸點或拖曳一條門檻線，各組上方標出 ≥ 門檻的比例 */
+  probeable?: boolean
+  /** 門檻值（v-model:probe） */
+  probe?: number | null
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -274,6 +341,10 @@ const props = withDefaults(defineProps<BoxPlotChartProps>(), {
   highlightKey: null,
   emptyText: undefined,
   enableTooltip: true,
+  selectable: false,
+  selected: () => [],
+  probeable: false,
+  probe: null,
   customRenderers: () => ({}),
 })
 
@@ -287,9 +358,13 @@ const emit = defineEmits<{
   'stats-change': [payload: BoxPlotGroupEvent[]]
   'tooltip-show': [payload: BoxPlotTooltip]
   'tooltip-hide': []
+  'update:selected': [keys: string[]]
+  'update:probe': [value: number | null]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
+const svgRef = ref<SVGSVGElement | null>(null)
+const compareRowRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 
@@ -341,7 +416,14 @@ const containerStyle = computed(() => ({
   height: props.autoResize ? '100%' : `${props.height}px`,
 }))
 
-const svgHeight = computed(() => Math.max(0, effectiveHeight.value - (props.title ? TITLE_H : 0)))
+/** 選取摘要列：至少一列高；文字換行時量實際高度 */
+const COMPARE_MIN_H = 22
+const compareRowMeasured = ref(0)
+const compareRowH = computed(() => (props.selectable ? Math.max(COMPARE_MIN_H, compareRowMeasured.value) : 0))
+/** svg 上方的高度（標題＋摘要列） */
+const topH = computed(() => (props.title ? TITLE_H : 0) + compareRowH.value)
+
+const svgHeight = computed(() => Math.max(0, effectiveHeight.value - topH.value))
 
 const domain = computed<[number, number]>(() => {
   if (props.valueDomain) return props.valueDomain
@@ -386,6 +468,32 @@ const plotLeft = computed(() => {
 
 const plotWidth = computed(() => Math.max(0, effectiveWidth.value - plotLeft.value - props.margin.right))
 
+// === 選取與門檻 ===
+
+const selectedKeys = ref<string[]>([...(props.selected ?? [])])
+watch(
+  () => props.selected,
+  (v) => {
+    selectedKeys.value = [...(v ?? [])]
+  }
+)
+/** 選取的組（依選取順序；不存在的 key 略過） */
+const selectedGroups = computed(() => {
+  if (!props.selectable) return []
+  return selectedKeys.value.flatMap((k) => {
+    const g = groups.value.find((x) => x.key === k)
+    return g ? [g] : []
+  })
+})
+
+const probeValue = ref<number | null>(props.probe ?? null)
+watch(
+  () => props.probe,
+  (v) => {
+    probeValue.value = v ?? null
+  }
+)
+
 const highlightTarget = computed(() => {
   const k = props.highlightKey
   return k === null || k === undefined || k === '' ? null : String(k)
@@ -412,6 +520,7 @@ interface GroupView {
   capW: number
   color: string
   dimmed: boolean
+  selected: boolean
   stats: BoxStats | null
   box: { q1: number; median: number; q3: number; whiskerLow: number; whiskerHigh: number; mean: number } | null
   violinPath: string | null
@@ -468,6 +577,7 @@ const groupViews = computed<GroupView[]>(() => {
       capW: Math.max(4, boxW * 0.5),
       color,
       dimmed,
+      selected: selectedKeys.value.includes(g.key),
       stats: s,
       box: s
         ? { q1: ys(s.q1), median: ys(s.median), q3: ys(s.q3), whiskerLow: ys(s.whiskerLow), whiskerHigh: ys(s.whiskerHigh), mean: ys(s.mean) }
@@ -520,6 +630,11 @@ const tooltipRows = computed<[string, string][]>(() => {
     [b.iqr, fmt(s.iqr)],
   ]
   if (s.outliers.length) rows.push([b.outliers, b.outlierCount(s.outliers.length)])
+  const view = probeView.value
+  if (view) {
+    const share = shareAtLeast(groups.value.find((g) => g.key === t.key)?.values ?? [], view.value)
+    if (share !== null) rows.push([view.label, pct(share)])
+  }
   return rows
 })
 
@@ -590,6 +705,16 @@ function onKeydown(event: KeyboardEvent): void {
   const n = groups.value.length
   if (!n) return
   const cur = hoverIndex.value
+  // Shift + 上下：移動門檻線
+  if (props.probeable && event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    event.preventDefault()
+    const [lo, hi] = yScale.value.domain()
+    const base = probeValue.value ?? (cur !== null ? groups.value[cur].stats?.median : null) ?? (lo + hi) / 2
+    const step = d3.tickStep(lo, hi, 20) || 1
+    setProbe(probeValue.value === null ? base : base + (event.key === 'ArrowUp' ? step : -step))
+    announceProbe()
+    return
+  }
   let next: number
   switch (event.key) {
     case 'ArrowRight':
@@ -608,24 +733,158 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      if (cur !== null) emit('group-click', eventOf(cur))
+      if (cur !== null) onGroupClick(cur)
       event.preventDefault()
       return
     case 'Escape':
-      clearHover()
+      // 先關提示框，再清選取，最後清門檻線
+      if (hoverIndex.value !== null || tooltipVisible.value) clearHover()
+      else if (selectedGroups.value.length) setSelected([])
+      else if (probeValue.value !== null) setProbe(null)
       return
     default:
       return
   }
   event.preventDefault()
   const g = groupViews.value[next]
-  const svgTop = props.title ? TITLE_H : 0
+  const svgTop = topH.value
   showGroup(next, plotLeft.value + g.cx + g.boxW, svgTop + props.margin.top + (g.box?.median ?? plotHeight.value / 2))
   const s = g.stats
   liveText.value = s
     ? i18n.value.chart.titled(g.label, i18n.value.boxPlot.group(s.n, fmt(s.median), fmt(s.q1), fmt(s.q3), s.outliers.length))
     : i18n.value.chart.empty(g.label)
 }
+
+/** 資料的小數位數（最多 6 位）：比較的差值多顯示一位，不會出現一長串小數 */
+const dataDecimals = computed(() => {
+  let d = 0
+  for (const g of groups.value) {
+    for (const v of g.values) {
+      const str = String(v)
+      const i = str.indexOf('.')
+      if (i >= 0 && !str.includes('e')) d = Math.max(d, str.length - i - 1)
+    }
+  }
+  return Math.min(d, 6)
+})
+const diffFormat = computed(() => props.valueFormat ?? d3.format(`,.${dataDecimals.value + 1}~f`))
+
+/** 差值加正負號；四捨五入後是 0 就不加 */
+function signed(v: number): string {
+  const f = diffFormat.value
+  const s = f(Math.abs(v))
+  if (s === f(0)) return s
+  return `${v > 0 ? '+' : '\u2212'}${s}`
+}
+const ratioFormat = d3.format('.2~f')
+const pct = (v: number) => `${Math.round(v * 100)}%`
+
+const compareText = computed(() => {
+  const list = selectedGroups.value
+  const b = i18n.value.boxPlot
+  if (!list.length) return ''
+  if (list.length === 1 || !list[0].stats || !list[1].stats) {
+    const g = list[list.length - 1]
+    return g.stats ? b.selectedOne(g.label, fmt(g.stats.median), fmt(g.stats.iqr)) : i18n.value.chart.empty(g.label)
+  }
+  const [a, c] = list
+  const r = boxCompare(a.stats!, c.stats!)
+  return b.compare(c.label, a.label, signed(r.medianDiff), signed(r.meanDiff), r.iqrRatio === null ? null : ratioFormat(r.iqrRatio), r.overlap)
+})
+
+function setSelected(keys: string[]): void {
+  selectedKeys.value = keys
+  emit('update:selected', [...keys])
+  liveText.value = keys.length ? compareText.value : i18n.value.boxPlot.cleared
+}
+
+/** 點組：送出 group-click；可選取時切換（第三組取代最早選的那組） */
+function onGroupClick(index: number): void {
+  emit('group-click', eventOf(index))
+  if (!props.selectable) return
+  const key = groups.value[index].key
+  const cur = selectedKeys.value.filter((k) => groups.value.some((g) => g.key === k))
+  if (cur.includes(key)) setSelected(cur.filter((k) => k !== key))
+  else setSelected(cur.length < 2 ? [...cur, key] : [cur[1], key])
+}
+
+/** 門檻的最小單位：數值範圍的約 1/50 */
+const probeStep = computed(() => {
+  const [lo, hi] = yScale.value.domain()
+  return d3.tickStep(lo, hi, 50) || 1
+})
+
+const probeView = computed(() => {
+  const v = probeValue.value
+  if (!props.probeable || v === null || !Number.isFinite(v) || !groups.value.length) return null
+  const y = Math.max(0, Math.min(plotHeight.value, yScale.value(v)))
+  return { y, value: v, label: i18n.value.boxPlot.probe(fmt(v)), shares: groups.value.map((g) => shareAtLeast(g.values, v)) }
+})
+
+function setProbe(v: number | null): void {
+  let next = v
+  if (next !== null) {
+    const [lo, hi] = yScale.value.domain()
+    const step = probeStep.value
+    next = Number((Math.round(Math.max(lo, Math.min(hi, next)) / step) * step).toPrecision(12))
+  }
+  if (next === probeValue.value) return
+  probeValue.value = next
+  emit('update:probe', next)
+}
+
+/** 門檻比例最高的組（給螢幕閱讀器） */
+function announceProbe(): void {
+  const view = probeView.value
+  if (!view) return
+  let best = -1
+  view.shares.forEach((s, i) => {
+    if (s !== null && (best < 0 || s > (view.shares[best] as number))) best = i
+  })
+  if (best >= 0) liveText.value = i18n.value.boxPlot.probeLive(fmt(view.value), groups.value[best].label, pct(view.shares[best] as number))
+}
+
+function probeFromEvent(event: MouseEvent): number {
+  const rect = svgRef.value?.getBoundingClientRect()
+  const y = event.clientY - (rect?.top ?? 0) - props.margin.top
+  return yScale.value.invert(Math.max(0, Math.min(plotHeight.value, y)))
+}
+
+let probeDragging = false
+function onProbeMove(event: MouseEvent): void {
+  if (!probeDragging) return
+  setProbe(probeFromEvent(event))
+}
+function stopProbeDrag(): void {
+  probeDragging = false
+  window.removeEventListener('pointermove', onProbeMove)
+  window.removeEventListener('pointerup', onProbeUp)
+}
+function onProbeUp(): void {
+  stopProbeDrag()
+  announceProbe()
+}
+function onProbeDown(event: MouseEvent): void {
+  if (event.button !== 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  setProbe(probeFromEvent(event))
+  probeDragging = true
+  window.addEventListener('pointermove', onProbeMove)
+  window.addEventListener('pointerup', onProbeUp)
+}
+
+// 摘要列換行時量實際高度
+watch(
+  [compareText, effectiveWidth, () => props.selectable],
+  async () => {
+    await nextTick()
+    compareRowMeasured.value = compareRowRef.value?.offsetHeight ?? 0
+  },
+  { flush: 'post', immediate: true }
+)
+
+onUnmounted(stopProbeDrag)
 
 // === 對外方法 ===
 
@@ -760,6 +1019,51 @@ defineExpose({ containerRef, getStats })
   stroke-width: 3px;
   stroke-linejoin: round;
   fill: rgb(var(--t-content-secondary));
+}
+
+.bpc-compare-row {
+  min-height: 22px;
+  padding: 0 8px;
+}
+
+.bpc-selected-ring {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.bpc-share {
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: rgb(var(--t-content-secondary));
+  pointer-events: none;
+}
+
+.bpc-probe-hit {
+  fill: transparent;
+  cursor: ns-resize;
+}
+
+.bpc-probe line {
+  stroke-width: 1.5;
+}
+
+.bpc-probe .bpc-probe-grab {
+  stroke: transparent;
+  stroke-width: 10px;
+  cursor: ns-resize;
+}
+
+.bpc-probe text {
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  fill: rgb(var(--t-content-primary));
+  pointer-events: none;
 }
 
 .bpc-tip-stats {
