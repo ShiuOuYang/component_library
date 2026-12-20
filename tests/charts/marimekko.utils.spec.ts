@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMekko, mekkoChiSquare, mekkoLayout } from '@/components/library/charts/utils/marimekko'
+import { buildMekko, compareMekkoColumns, mekkoChiSquare, mekkoColumnProfile, mekkoLayout, topMekkoResiduals } from '@/components/library/charts/utils/marimekko'
 
 const rows = [
   { x: 'L1', y: 'A', value: 30 },
@@ -75,5 +75,25 @@ describe('marimekko', () => {
     expect(z.columns[0].cells[0].residual).toBe(0)
     // 空的列（null）會略過
     expect(buildMekko([null as unknown as { x: string; y: string; value: number }, { x: 'a', y: 'p', value: 2 }]).total).toBe(2)
+  })
+
+  it('一欄的組成與全部的差、兩欄比較、殘差最大的格子', () => {
+    const d = buildMekko(rows)
+    const p = mekkoColumnProfile(d, 'L1')!
+    expect(p.map((r) => r.segment)).toEqual(['A', 'B'])
+    expect(p[0]).toMatchObject({ value: 30, share: 0.75, overall: 0.4 })
+    expect(p[0].diff).toBeCloseTo(0.35, 9)
+    expect(mekkoColumnProfile(d, 'nope')).toBeNull()
+    const c = compareMekkoColumns(d, 'L1', 'L2')!
+    expect(c).toMatchObject({ a: 'L1', b: 'L2', totalA: 40, totalB: 60 })
+    expect(c.rows[1].shareB).toBeCloseTo(5 / 6, 9)
+    expect(c.rows[1].diff).toBeCloseTo(5 / 6 - 0.25, 9)
+    expect(compareMekkoColumns(d, 'L1', 'nope')).toBeNull()
+    const top = topMekkoResiduals(d)
+    expect(top[0]).toMatchObject({ x: 'L1', y: 'A' })
+    expect(top.every((x) => Math.abs(x.residual) >= 2)).toBe(true)
+    expect(topMekkoResiduals(d, 1)).toHaveLength(1)
+    expect(topMekkoResiduals(d, 3, 99)).toEqual([])
+    expect(topMekkoResiduals(d, -1)).toEqual([])
   })
 })

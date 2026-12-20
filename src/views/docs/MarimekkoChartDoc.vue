@@ -15,15 +15,19 @@
         <p class="text-sm text-content-secondary mb-4">
           本月 6 條 SMT 線的 AOI 不良。SMT 3 的不良數最多（欄最寬），而且錫橋占了快一半；切到「殘差」可以看到 SMT 3 錫橋、SMT 5 偏移是紅色（比預期多）。
           點圖例標示一種不良；點格子會送出 <code>cell-click</code>（例如帶出那幾片的 AOI 影像）。
+          <strong>點下方的線名</strong>（或聚焦後按 C）選取那條線：選一條看它的組成和全部相比多了／少了幾個百分點，選兩條直接比較組成（<code>v-model:columns</code>）；
+          殘差模式上方會列出殘差最大的格子，點一下就跳過去。Esc 先清除選取的線、再取消標示。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="mode" :options="modeOptions" aria-label="上色" size="xs" />
           <ChptSegmented v-model="sortColumns" :options="sortOptions" aria-label="欄排序" size="xs" />
-          <span class="text-xs text-content-secondary">標示：{{ selected ?? '（無）' }}；點選：{{ clicked || '（無）' }}</span>
+          <ChptButton size="xs" class="is-outline" @click="columns = ['SMT 3', 'SMT 5']">比較 SMT 3 與 SMT 5</ChptButton>
+          <span class="text-xs text-content-secondary">標示：{{ selected ?? '（無）' }}；點選：{{ clicked || '（無）' }}；v-model:columns = {{ JSON.stringify(columns) }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <MarimekkoChart
             v-model:selected="selected"
+            v-model:columns="columns"
             :data="defects"
             :mode="mode"
             :sort-columns="sortColumns"
@@ -75,7 +79,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
-import { MarimekkoChart, ChptCodeBlock, ChptSegmented, buildMekko, mekkoChiSquare } from '@/components/library'
+import { MarimekkoChart, ChptButton, ChptCodeBlock, ChptSegmented, buildMekko, mekkoChiSquare } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const lines = ['SMT 1', 'SMT 2', 'SMT 3', 'SMT 4', 'SMT 5', 'SMT 6']
@@ -105,6 +109,7 @@ const sortOptions = [
   { label: '依總量', value: 'total' },
 ]
 const selected = ref(null)
+const columns = ref([])
 const clicked = ref('')
 
 const defectCode = `<MarimekkoChart
@@ -115,7 +120,10 @@ const defectCode = `<MarimekkoChart
   unit="件"
   auto-resize
   @cell-click="({ x, y, value }) => openAoiImages(x, y)"
-/>`
+  v-model:columns="lines"  // 點欄名選取，最多兩欄，例如 ['SMT 3', 'SMT 5']
+/>
+
+// 只要數字：mekkoColumnProfile(data, 'SMT 3')、compareMekkoColumns(data, 'SMT 3', 'SMT 5')、topMekkoResiduals(data, 3)`
 const returnCode = `<MarimekkoChart :data="returns" :max-segments="6" sort-segments="total" sort-columns="total" />`
 
 const props = [
@@ -131,15 +139,26 @@ const props = [
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／數量單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數量格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'columns', type: 'string[] | null', def: 'null', desc: 'v-model:columns：選取的欄（最多兩欄）；一欄列出組成與全部的差，兩欄比較組成' },
+  { name: 'columnSelectable', type: 'boolean', def: 'true', desc: '點欄名或按 C 可選取欄' },
+  { name: 'topResiduals', type: 'number', def: '3', desc: '殘差模式列出 |殘差| ≥ 2 最大的幾格（0 不顯示）' },
 ]
 const dataRows = [
   { name: 'MekkoCell', type: '{ x, y, value, share, shareTotal, expected, residual }', def: '—', desc: 'share = 欄內比例、shareTotal = 占全部比例' },
+  { name: 'MekkoProfileRow', type: '{ segment, value, share, overall, diff }', def: '—', desc: 'mekkoColumnProfile() 的每一列；diff = 欄內比例 − 占全部比例' },
+  { name: 'MekkoColumnComparison', type: '{ a, b, totalA, totalB, rows: { segment, shareA, shareB, diff }[] }', def: '—', desc: 'compareMekkoColumns() 與 ref.columnComparison() 的回傳值；diff = b − a' },
   { name: 'MekkoData', type: '{ columns, segments, segmentTotals, total, folded }', def: '—', desc: 'buildMekko() 與 ref.result() 的回傳值；folded 為被併成「其他」的類別' },
 ]
 const events = [
   { name: 'update:selected', params: '(segment: string | null)', desc: '點圖例標示／取消（Esc 取消）' },
   { name: 'cell-click', params: '(cell: MekkoCell)', desc: '點一格（或鍵盤 Enter）' },
+  { name: 'update:columns', params: '(columns: string[])', desc: '選取的欄改變' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
-const methods = [{ name: 'result()', type: '() => MekkoData', desc: '欄、類別、各格的值、比例與殘差' }]
+const methods = [
+  { name: 'result()', type: '() => MekkoData', desc: '欄、類別、各格的值、比例與殘差' },
+  { name: 'selectColumns(keys)', type: '(keys: string[]) => void', desc: '用程式選取欄（略過不存在的欄）' },
+  { name: 'columnSelection()', type: '() => MekkoColumn[]', desc: '目前選取的欄' },
+  { name: 'columnComparison()', type: '() => MekkoColumnComparison | null', desc: '選兩欄時的組成比較' },
+]
 </script>

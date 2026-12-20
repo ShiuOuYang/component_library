@@ -4,6 +4,20 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="data.total" data-total>{{ t.total(fmtValue(data.total), data.columns.length) }}</span>
       <span v-if="props.mode === 'residual'" class="text-content-tertiary" data-mode>{{ t.residualHint }}</span>
+      <!-- 殘差最大的格子：點一下顯示 tooltip -->
+      <span v-if="props.mode === 'residual' && topRes.length" class="inline-flex flex-wrap items-center gap-1" data-top-residuals>
+        {{ t.topResiduals }}
+        <button
+          v-for="c in topRes"
+          :key="`${c.x}|${c.y}`"
+          type="button"
+          class="mk-link tabular-nums"
+          :data-top-residual="`${c.x}|${c.y}`"
+          @click="focusCell(c)"
+        >
+          {{ c.x }} · {{ c.y }} {{ fmtRes(c.residual) }}
+        </button>
+      </span>
     </div>
 
     <!-- 圖例：段（點選標示）或殘差色階 -->
@@ -62,7 +76,7 @@
             :key="`${r.col}-${r.seg}`"
             :data-cell="`${r.cell.x}|${r.cell.y}`"
             class="cursor-pointer"
-            :style="{ opacity: dimCell(r) ? 0.25 : 1 }"
+            :style="{ opacity: dimCell(r) || dimCol(r) ? 0.25 : 1 }"
             @mouseenter="active = { col: r.col, seg: r.seg }"
             @click="onCellClick(r)"
           >
@@ -97,12 +111,39 @@
             :style="{ stroke: chartTheme.text, pointerEvents: 'none' }"
             data-active
           />
-          <!-- 欄標題：名稱與占比 -->
+          <!-- 選取的欄：外框 -->
+          <rect
+            v-for="i in selColIdx"
+            :key="`sel-${i}`"
+            :x="layout.columns[i].x - 1"
+            :y="-1"
+            :width="Math.max(0, layout.columns[i].w + 2)"
+            :height="plotH + 2"
+            fill="none"
+            stroke-width="2"
+            :style="{ stroke: chartTheme.accent, pointerEvents: 'none' }"
+            data-col-selected
+          />
+          <!-- 欄標題：名稱與占比（點一下選取該欄） -->
           <g aria-hidden="true">
-            <template v-for="(c, i) in data.columns" :key="c.key">
-              <text v-if="layout.columns[i].w >= 24" :x="layout.columns[i].x + layout.columns[i].w / 2" :y="plotH + 14" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ shortText(c.key, layout.columns[i].w) }}</text>
+            <g
+              v-for="(c, i) in data.columns"
+              :key="c.key"
+              :data-col-label="c.key"
+              :class="props.columnSelectable ? 'cursor-pointer' : ''"
+              @click="toggleColumn(c.key)"
+            >
+              <rect :x="layout.columns[i].x" :y="plotH + 2" :width="Math.max(0, layout.columns[i].w)" :height="M.b - 2" fill="transparent" />
+              <text
+                v-if="layout.columns[i].w >= 24"
+                :x="layout.columns[i].x + layout.columns[i].w / 2"
+                :y="plotH + 14"
+                text-anchor="middle"
+                font-size="11"
+                :style="{ fill: isColSel(c.key) ? chartTheme.accent : chartTheme.text, fontWeight: isColSel(c.key) ? 700 : 400 }"
+              >{{ shortText(c.key, layout.columns[i].w) }}</text>
               <text v-if="layout.columns[i].w >= 24" :x="layout.columns[i].x + layout.columns[i].w / 2" :y="plotH + 27" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtPct(c.share) }}</text>
-            </template>
+            </g>
           </g>
         </g>
       </svg>
@@ -115,6 +156,36 @@
         data-tip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+      </div>
+    </div>
+
+    <!-- 選取的欄：一欄看組成與全部的差，兩欄比較組成 -->
+    <div
+      v-if="selCols.length"
+      class="flex flex-col gap-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-2 text-xs text-content-secondary"
+      data-column-panel
+    >
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="font-semibold text-content-primary" data-column-title>
+          {{ colCompare ? t.compareTitle(colCompare.b, colCompare.a) : t.columnTitle(selCols[0].key, fmtValue(selCols[0].total), fmtPct(selCols[0].share)) }}
+        </span>
+        <span v-if="colCompare" class="tabular-nums" data-column-total>{{ t.totalShift(fmtValue(colCompare.totalA), fmtValue(colCompare.totalB)) }}</span>
+        <span v-else class="text-content-tertiary" data-column-hint>{{ t.pickAnother }}</span>
+        <button type="button" class="mk-link ml-auto" data-clear-columns @click="clearColumns">{{ t.clear }}</button>
+      </div>
+      <div class="flex flex-wrap gap-x-3 gap-y-1">
+        <template v-if="colCompare">
+          <span v-for="r in colCompare.rows" :key="r.segment" class="inline-flex items-center gap-1 tabular-nums" :data-compare-row="r.segment">
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: segColor(data.segments.indexOf(r.segment)) }" aria-hidden="true" />
+            {{ t.compareRow(r.segment, fmtPct(r.shareA), fmtPct(r.shareB), t.pp(signedPp(r.diff))) }}
+          </span>
+        </template>
+        <template v-else>
+          <span v-for="r in profile" :key="r.segment" class="inline-flex items-center gap-1 tabular-nums" :data-profile-row="r.segment">
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: segColor(data.segments.indexOf(r.segment)) }" aria-hidden="true" />
+            {{ t.vsOverall(r.segment, fmtPct(r.share), fmtPct(r.overall), t.pp(signedPp(r.diff))) }}
+          </span>
+        </template>
       </div>
     </div>
 
@@ -137,7 +208,7 @@
         </tbody>
       </table>
     </div>
-    <p :id="hintId" class="sr-only">{{ t.hint }}</p>
+    <p :id="hintId" class="sr-only">{{ t.hint }}{{ props.columnSelectable ? t.columnHint : '' }}</p>
     <span class="sr-only" aria-live="polite" data-live>{{ announcement }}</span>
   </div>
 </template>
@@ -148,7 +219,16 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildMekko, mekkoLayout, type MekkoCell, type MekkoInput, type MekkoRect } from './utils/marimekko'
+import {
+  buildMekko,
+  compareMekkoColumns,
+  mekkoColumnProfile,
+  mekkoLayout,
+  topMekkoResiduals,
+  type MekkoCell,
+  type MekkoInput,
+  type MekkoRect,
+} from './utils/marimekko'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -180,6 +260,12 @@ export interface MarimekkoChartProps {
   unit?: string
   valueFormat?: ((v: number) => string) | null
   emptyText?: string
+  /** 選取的欄（v-model:columns；最多兩欄，選兩欄時比較組成） */
+  columns?: string[] | null
+  /** 點欄名或按 C 可選取欄 */
+  columnSelectable?: boolean
+  /** 殘差模式列出 |殘差| 最大的幾格（0 不顯示） */
+  topResiduals?: number
 }
 
 const i18n = useLocale()
@@ -200,10 +286,14 @@ const props = withDefaults(defineProps<MarimekkoChartProps>(), {
   unit: '',
   valueFormat: null,
   emptyText: undefined,
+  columns: null,
+  columnSelectable: true,
+  topResiduals: 3,
 })
 
 const emit = defineEmits<{
   (e: 'update:selected', segment: string | null): void
+  (e: 'update:columns', columns: string[]): void
   (e: 'cell-click', cell: MekkoCell): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -245,6 +335,11 @@ const fmtValue = (v: number) => {
   return props.unit ? `${s} ${props.unit}` : s
 }
 const fmtPct = (v: number) => `${d3.format('.1f')(v * 100)}%`
+const fmtRes = (v: number) => d3.format('+.1f')(v)
+const signedPp = (v: number) => {
+  const s = d3.format('.1f')(v * 100)
+  return v > 0 ? `+${s}` : s
+}
 function shortText(s: string, room: number): string {
   return clipText(s, room - 2)
 }
@@ -268,7 +363,49 @@ watch(
 )
 watch(data, (d) => {
   if (selectedSeg.value && !d.segments.includes(selectedSeg.value)) selectedSeg.value = null
+  const kept = colSel.value.filter((k) => d.columns.some((c) => c.key === k))
+  if (kept.length !== colSel.value.length) setColumns(kept)
 })
+
+// ---- 選取欄 ----
+const colSel = ref<string[]>(props.columns ? props.columns.slice(-2) : [])
+watch(
+  () => props.columns,
+  (v) => (colSel.value = v ? v.slice(-2) : [])
+)
+function setColumns(keys: string[]): void {
+  colSel.value = keys.slice(-2)
+  emit('update:columns', [...colSel.value])
+}
+const isColSel = (k: string) => colSel.value.includes(k)
+/** 依選取順序的欄 */
+const selCols = computed(() => colSel.value.map((k) => data.value.columns.find((c) => c.key === k)).filter((c): c is NonNullable<typeof c> => !!c))
+const selColIdx = computed(() => selCols.value.map((c) => data.value.columns.indexOf(c)))
+const dimCol = (r: MekkoRect) => selCols.value.length > 0 && !isColSel(r.cell.x)
+const profile = computed(() => (selCols.value.length === 1 ? (mekkoColumnProfile(data.value, selCols.value[0].key) ?? []) : []))
+const colCompare = computed(() => (selCols.value.length === 2 ? compareMekkoColumns(data.value, selCols.value[0].key, selCols.value[1].key) : null))
+/** 第三欄會換掉最早選的 */
+function toggleColumn(k: string): void {
+  if (!props.columnSelectable) return
+  // 🔧 以實際存在的欄為準（v-model 帶進來不存在的欄不佔名額）
+  const cur = selCols.value.map((c) => c.key)
+  const on = !cur.includes(k)
+  setColumns(on ? [...cur, k] : cur.filter((x) => x !== k))
+  announcement.value = t.value.columnSelected(k, on)
+}
+function clearColumns(): void {
+  setColumns([])
+  announcement.value = t.value.cleared
+}
+const topRes = computed(() => (props.mode === 'residual' ? topMekkoResiduals(data.value, props.topResiduals) : []))
+/** 把格子設成目前格子（顯示 tooltip 並念出） */
+function focusCell(c: MekkoCell): void {
+  const col = data.value.columns.findIndex((x) => x.key === c.x)
+  const seg = data.value.segments.indexOf(c.y)
+  if (col < 0 || seg < 0) return
+  active.value = { col, seg }
+  announce()
+}
 const focusSeg = computed(() => hoverSeg.value ?? selectedSeg.value)
 // 殘差模式沒有類別圖例，不淡化（避免看不出顏色、也無從取消）
 const dimCell = (r: MekkoRect) => props.mode === 'share' && focusSeg.value !== null && r.cell.y !== focusSeg.value
@@ -323,8 +460,18 @@ function onKey(e: KeyboardEvent): void {
     if (r) emit('cell-click', r.cell)
     return
   }
+  if (e.key === 'c' || e.key === 'C') {
+    const col = data.value.columns[a.col]
+    if (col && props.columnSelectable) {
+      e.preventDefault()
+      toggleColumn(col.key)
+    }
+    return
+  }
   if (e.key === 'Escape') {
-    if (selectedSeg.value !== null) toggleSeg(selectedSeg.value)
+    // 分層：先清除欄的選取，再取消標示的類別
+    if (colSel.value.length) clearColumns()
+    else if (selectedSeg.value !== null) toggleSeg(selectedSeg.value)
     return
   }
   if (!next[e.key]) return
@@ -336,5 +483,26 @@ function onKey(e: KeyboardEvent): void {
 defineExpose({
   /** 欄、段、各格的值、比例與殘差 */
   result: () => data.value,
+  /** 用程式選取欄（最多兩欄，略過不存在的欄） */
+  selectColumns: (keys: string[]) => setColumns(keys.filter((k) => data.value.columns.some((c) => c.key === k))),
+  /** 目前選取的欄（依選取順序） */
+  columnSelection: () => selCols.value,
+  /** 選兩欄時的組成比較（b 為後選） */
+  columnComparison: () => colCompare.value,
 })
 </script>
+
+<style scoped>
+.mk-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.mk-link:hover {
+  text-decoration: underline;
+}
+.mk-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

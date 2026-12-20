@@ -154,3 +154,57 @@ export function mekkoChiSquare(data: MekkoData): { chi2: number; df: number } {
   for (const c of data.columns) for (const cell of c.cells) chi2 += cell.residual ** 2
   return { chi2, df: Math.max(0, data.columns.length - 1) * Math.max(0, data.segments.length - 1) }
 }
+
+export interface MekkoProfileRow {
+  segment: string
+  value: number
+  /** 欄內比例 */
+  share: number
+  /** 該類別占全部的比例 */
+  overall: number
+  /** share − overall */
+  diff: number
+}
+
+/** 一欄的組成與全部的比較；找不到欄時為 null */
+export function mekkoColumnProfile(data: MekkoData, column: string): MekkoProfileRow[] | null {
+  const col = data.columns.find((c) => c.key === column)
+  if (!col) return null
+  return col.cells.map((c) => {
+    const overall = (data.segmentTotals.get(c.y) ?? 0) / data.total
+    return { segment: c.y, value: c.value, share: c.share, overall, diff: c.share - overall }
+  })
+}
+
+export interface MekkoColumnComparison {
+  /** 先選的欄 */
+  a: string
+  /** 後選的欄；差 = b − a */
+  b: string
+  totalA: number
+  totalB: number
+  rows: { segment: string; shareA: number; shareB: number; diff: number }[]
+}
+
+/** 兩欄的組成比較（各類別欄內比例的差）；任一欄不存在時為 null */
+export function compareMekkoColumns(data: MekkoData, a: string, b: string): MekkoColumnComparison | null {
+  const ca = data.columns.find((c) => c.key === a)
+  const cb = data.columns.find((c) => c.key === b)
+  if (!ca || !cb) return null
+  return {
+    a,
+    b,
+    totalA: ca.total,
+    totalB: cb.total,
+    rows: data.segments.map((s, k) => ({ segment: s, shareA: ca.cells[k].share, shareB: cb.cells[k].share, diff: cb.cells[k].share - ca.cells[k].share })),
+  }
+}
+
+/** |殘差| 最大的幾格（至少 minAbs，由大到小；同值保留原順序） */
+export function topMekkoResiduals(data: MekkoData, n = 3, minAbs = 2): MekkoCell[] {
+  return data.columns
+    .flatMap((c) => c.cells)
+    .filter((c) => Number.isFinite(c.residual) && Math.abs(c.residual) >= minAbs)
+    .sort((p, q) => Math.abs(q.residual) - Math.abs(p.residual))
+    .slice(0, Math.max(0, n))
+}

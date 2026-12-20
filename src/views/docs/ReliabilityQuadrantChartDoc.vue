@@ -16,10 +16,17 @@
         <p class="text-sm text-content-secondary mb-4">
           象限界線用中位數。點選設備（或聚焦後按 Enter）畫出它 9、10、11 月的移動軌跡——SMT-2 換了吸嘴與保養週期之後，
           從左上一路往右下移動。空壓機這三個月沒有故障，列在圖下方。
+          <strong>點下方圖例</strong>只看某個象限（<code>v-model:quadrant</code>），會依停機時間列出該象限的設備，點名稱就能選取。
+          Esc 依序收起提示、取消選取、取消篩選。
         </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <ChptButton size="xs" class="is-outline" @click="quadrant = 'critical'">只看優先處理</ChptButton>
+          <span class="text-xs text-content-secondary">v-model:quadrant = {{ quadrant ?? 'null' }}</span>
+        </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ReliabilityQuadrantChart
             v-model:selected="selected"
+            v-model:quadrant="quadrant"
             :events="events"
             start="2026-09-01T00:00:00Z"
             end="2026-12-01T00:00:00Z"
@@ -38,9 +45,14 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">用目標值當界線</h2>
           <p class="text-sm text-content-secondary mb-4">
             中位數只能看出「相對」好壞；用公司的目標值（MTBF ≥ 150 小時、MTTR ≤ 2 小時）當界線，就能看出哪些設備真的沒達標。
+            <strong>拖曳虛線</strong>（或 Tab 到界線後用方向鍵）調整目標，看看門檻放寬或收緊時哪些設備會換象限；放開時送出 <code>update:targetMtbf</code>／<code>update:targetMttr</code>。
           </p>
+          <div class="flex flex-wrap items-center gap-3 mb-3">
+            <ChptButton size="xs" class="is-outline" @click="(tMtbf = 150), (tMttr = 2)">重設為 150 h／2 h</ChptButton>
+            <span class="text-xs text-content-secondary">MTBF 界線 {{ tMtbf }} h；MTTR 界線 {{ tMttr }} h</span>
+          </div>
           <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-            <ReliabilityQuadrantChart :events="events" start="2026-09-01T00:00:00Z" end="2026-12-01T00:00:00Z" :target-mtbf="150" :target-mttr="2" title="對照目標（MTBF 150 h、MTTR 2 h）" :height="320" :auto-resize="true" />
+            <ReliabilityQuadrantChart :events="events" start="2026-09-01T00:00:00Z" end="2026-12-01T00:00:00Z" v-model:target-mtbf="tMtbf" v-model:target-mttr="tMttr" title="對照目標（MTBF 150 h、MTTR 2 h）" :height="320" :auto-resize="true" />
           </div>
         </DocLazy>
       </section>
@@ -65,7 +77,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ReliabilityQuadrantChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ReliabilityQuadrantChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const HOUR = 3600_000
@@ -98,6 +110,9 @@ const months = [
   { label: '11 月', start: '2026-11-01T00:00:00Z', end: '2026-12-01T00:00:00Z' },
 ]
 const selected = ref('SMT-2')
+const quadrant = ref(null)
+const tMtbf = ref(150)
+const tMttr = ref(2)
 
 const sample = `<ReliabilityQuadrantChart
   v-model:selected="selected"
@@ -106,6 +121,9 @@ const sample = `<ReliabilityQuadrantChart
   end="2026-12-01T00:00:00Z"
   :equipments="allMachines" // 沒有故障的也列出來
   :periods="months"         // 選取時畫出軌跡
+  v-model:quadrant="quadrant"           // 'critical' | 'reliability' | 'maintainability' | 'good' | null
+  v-model:target-mtbf="targetMtbf"      // 拖曳虛線調整界線，放開時更新
+  v-model:target-mttr="targetMttr"
 />`
 const props = [
   { name: 'events', type: 'FailureEvent[]', def: '—', desc: '故障紀錄 { equipment, start, end }（ISO 字串或毫秒）' },
@@ -121,20 +139,29 @@ const props = [
   { name: 'debounceDelay', type: 'number', def: '100', desc: 'autoResize 的防抖（毫秒）' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'quadrant', type: 'ReliabilityQuadrant | null', def: 'null', desc: 'v-model:quadrant：只看某個象限，其他點淡化，並依停機時間列出該象限的設備' },
+  { name: 'draggableTargets', type: 'boolean', def: 'true', desc: '可拖曳（或用方向鍵）調整象限界線' },
 ]
 const events_ = [
   { name: 'update:selected', params: '(equipment | null)', desc: '選取或取消選取設備' },
+  { name: 'update:quadrant', params: '(quadrant | null)', desc: '象限篩選改變' },
+  { name: 'update:targetMtbf', params: '(hours: number)', desc: '拖曳放開或方向鍵調整 MTBF 界線（兩位有效數字）' },
+  { name: 'update:targetMttr', params: '(hours: number)', desc: '拖曳放開或方向鍵調整 MTTR 界線' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'stats()', type: '() => ReliabilityStat[]', desc: '各設備的故障次數、停機、運轉、MTBF、MTTR、可用度' },
   { name: 'targets()', type: '() => { mtbf, mttr }', desc: '目前的象限界線' },
   { name: 'quadrant(equipment)', type: '(string) => ReliabilityQuadrant | null', desc: '某台設備的象限' },
+  { name: 'filterQuadrant(q)', type: '(q: ReliabilityQuadrant | null) => void', desc: '只看某個象限；null 顯示全部' },
+  { name: 'members(q)', type: '(q: ReliabilityQuadrant) => ReliabilityStat[]', desc: '某個象限的設備（依停機時間由多到少）' },
 ]
 const fns = [
   { name: 'reliabilityStats(events, start, end, equipments?)', type: '→ ReliabilityStat[]', def: '—', desc: '可靠度統計' },
   { name: 'quadrantTargets(stats, { mtbf?, mttr? })', type: '→ { mtbf, mttr }', def: '—', desc: '界線：給了目標值就用，否則用中位數' },
   { name: 'reliabilityQuadrant(stat, targets)', type: "→ 'good' | 'reliability' | 'maintainability' | 'critical' | null", def: '—', desc: '象限' },
   { name: 'reliabilityTrail(events, equipment, periods)', type: '→ ReliabilityStat[]', def: '—', desc: '某台設備各期間的統計' },
+  { name: 'quadrantMembers(stats, targets, quadrant)', type: '→ ReliabilityStat[]', def: '—', desc: '某個象限的設備，依停機時間由多到少' },
+  { name: 'niceTarget(v)', type: '→ number', def: '—', desc: '取兩位有效數字（拖曳界線時使用）' },
 ]
 </script>

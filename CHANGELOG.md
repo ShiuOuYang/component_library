@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **MarimekkoChart**：點欄標籤或按 C 選取欄（`v-model:columns`，最多兩欄），選一欄列出各段占比，選兩欄列出占比差（百分點），其他欄淡化；殘差模式上方列出偏離最大的格子捷徑（`topResiduals`）；Esc 先清除欄選取再取消段落；新增 `mekkoColumnProfile`、`compareMekkoColumns`、`topMekkoResiduals` 與 ref 方法 `selectColumns`／`columnSelection`／`columnComparison`。
+- **ReliabilityQuadrantChart**：圖例改為象限篩選按鈕（`v-model:quadrant`），列出該象限設備（依停機時間排序，點名稱選取）；目標線可拖曳或用方向鍵調整（`draggableTargets`，送出 `update:targetMtbf`／`update:targetMttr`）；Esc 依序收提示、取消選取、取消篩選；新增 `quadrantMembers`、`niceTarget` 與 ref 方法 `filterQuadrant`／`members`。
+- **CapabilityHistogram**：點組選取、Shift + 點或 Shift + 方向鍵延伸範圍（`v-model:range`），統計面板列出範圍內筆數、平均與規格外筆數；LSL／USL 可拖曳或用方向鍵調整（`draggableSpecs`），指標即時重算並送出 `update:lsl`／`update:usl`；新增型別 `CapabilityRangeStats` 與 ref 方法 `range`／`selectRange`／`rangeStats`。
 - **DivergingBarChart**：點列名或色段切換選取（`v-model:selected`，最多兩列），選兩列時列出正面、負面與淨分的差（百分點），沒選的列淡化；tooltip 加上淨分；Esc 先收 tooltip 再清除選取；新增 `divergingNet`、`compareDivergingRows` 與 ref 方法 `select`／`selection`／`comparison`。
 - **EwmaCusumChart**：新增訊號導覽（‹ › 或 N / P 在訊號點之間跳）、估計偏移區間的底色（`showShiftRegion`）、點擊或 Enter 選取樣本並列出明細（`v-model:selected`，Esc 取消）；新增 `signalPositions`、`nextSignal` 與 ref 方法 `signals`／`jumpSignal`／`select`。
 - **MultiVariChart**：點位置或 Enter 選取（`v-model:selected`，最多兩個），列出兩位置的平均差、全距與各最內層水準的差；圖例標示改為 `v-model:innerLevel`；上方「全距最大」捷徑；Esc 依序收 tooltip、清除選取、取消標示；新增 `multiVariPositionId`、`compareMultiVariPositions`、`widestMultiVariPosition` 與 ref 方法 `select`／`selection`／`comparison`／`pinInner`。

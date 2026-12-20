@@ -4676,6 +4676,15 @@ export interface ChptLocale {
     ppmExpected: string
     summary: (n: number, mean: string, cpk: string, status: string, ppk: string) => string
     bin: (from: string, to: string, count: number, outOfSpec: boolean) => string
+    rangeTitle: string
+    rangeSpan: (lo: string, hi: string) => string
+    rangeCount: (n: number, pct: string) => string
+    rangeMean: (mean: string) => string
+    rangeOut: (n: number) => string
+    clearRange: string
+    rangeCleared: string
+    dragSpec: (label: string) => string
+    specSet: (label: string, value: string, cpk: string) => string
   }
   controlChart: {
     title: (type: string) => string
@@ -5456,6 +5465,18 @@ export interface ChptLocale {
     residualLine: (residual: string, expected: string) => string
     sep: string
     hint: string
+    columnHint: string
+    columnTitle: (column: string, total: string, pct: string) => string
+    vsOverall: (segment: string, pct: string, overall: string, diff: string) => string
+    compareTitle: (b: string, a: string) => string
+    totalShift: (a: string, b: string) => string
+    compareRow: (segment: string, a: string, b: string, diff: string) => string
+    pp: (v: string) => string
+    pickAnother: string
+    clear: string
+    cleared: string
+    columnSelected: (column: string, on: boolean) => string
+    topResiduals: string
   }
   histogram: {
     title: string
@@ -6373,6 +6394,14 @@ export interface ChptLocale {
     selected: (eq: string) => string
     cleared: string
     listSep: string
+    quadrantList: (quadrant: string, n: number) => string
+    memberItem: (eq: string, downtime: string) => string
+    clearFilter: string
+    filtered: (quadrant: string) => string
+    filterCleared: string
+    dragMtbf: string
+    dragMttr: string
+    targetSet: (label: string, value: string) => string
   }
   parallel: {
     title: string
@@ -11248,6 +11277,15 @@ export const zhTW: ChptLocale = {
     ppmExpected: '規格外 PPM（預估）',
     summary: (n, mean, cpk, status, ppk) => `${n} 筆，平均 ${mean}，Cpk ${cpk}${status ? `（${status}）` : ''}，Ppk ${ppk}。可用方向鍵逐組查看`,
     bin: (a, b, n, out) => `${a} 到 ${b}：${n} 筆${out ? '，超出規格' : ''}`,
+    rangeTitle: '選取範圍',
+    rangeSpan: (lo, hi) => `${lo} ～ ${hi}`,
+    rangeCount: (n, pct) => `${n} 筆（${pct}%）`,
+    rangeMean: (mean) => `平均 ${mean}`,
+    rangeOut: (n) => `規格外 ${n} 筆`,
+    clearRange: '清除',
+    rangeCleared: '已清除選取範圍',
+    dragSpec: (label) => `${label}：拖曳或用左右方向鍵調整，按住 Shift 一次移 10 格`,
+    specSet: (label, value, cpk) => `${label} 設為 ${value}，Cpk ${cpk}`,
   },
   controlChart: {
     title: (type) => `管制圖（${type}）`,
@@ -12137,6 +12175,18 @@ export const zhTW: ChptLocale = {
     residualLine: (residual, expected) => `殘差 ${residual}（預期 ${expected}）`,
     sep: '；',
     hint: '左右方向鍵換欄、上下方向鍵換類別，Enter 選取格子；點圖例標示一個類別',
+    columnHint: '；點欄名或按 C 選取欄（最多兩欄比較組成），Esc 清除',
+    columnTitle: (column, total, pct) => `${column}：合計 ${total}，占全部 ${pct}`,
+    vsOverall: (segment, pct, overall, diff) => `${segment} ${pct}（全部 ${overall}，${diff}）`,
+    compareTitle: (b, a) => `${b} 相對 ${a}`,
+    totalShift: (a, b) => `合計 ${a} → ${b}`,
+    compareRow: (segment, a, b, diff) => `${segment} ${a} → ${b}（${diff}）`,
+    pp: (v) => `${v} 個百分點`,
+    pickAnother: '再選一欄可以比較組成',
+    clear: '清除',
+    cleared: '已清除欄的選取',
+    columnSelected: (column, on) => (on ? `已選 ${column}` : `取消選取 ${column}`),
+    topResiduals: '殘差最大：',
   },
   histogram: {
     title: '直方圖',
@@ -13057,6 +13107,14 @@ export const zhTW: ChptLocale = {
     selected: (eq) => `已選取 ${eq}`,
     cleared: '已取消選取',
     listSep: '、',
+    quadrantList: (quadrant, n) => `${quadrant}：${n} 台，依停機時間`,
+    memberItem: (eq, downtime) => `${eq}（停機 ${downtime}）`,
+    clearFilter: '顯示全部',
+    filtered: (quadrant) => `只看${quadrant}`,
+    filterCleared: '顯示全部象限',
+    dragMtbf: 'MTBF 界線：拖曳或用方向鍵調整',
+    dragMttr: 'MTTR 界線：拖曳或用方向鍵調整',
+    targetSet: (label, value) => `${label}設為 ${value}`,
   },
   parallel: {
     title: '平行座標圖',

@@ -14,7 +14,7 @@
 
     <div ref="containerRef" class="relative">
       <p v-if="!plotted.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? (stats.length ? t.noFailures : t.empty) }}</p>
-      <svg v-else :width="svgWidth" :height="props.height" class="block" role="group" :aria-label="props.title || t.title">
+      <svg v-else ref="svgRef" :width="svgWidth" :height="props.height" class="block select-none" role="group" :aria-label="props.title || t.title">
         <g aria-hidden="true">
           <!-- 象限底色 -->
           <rect :x="M.l" :y="M.t" :width="tx - M.l" :height="ty - M.t" :style="{ fill: QCOLOR.critical }" fill-opacity="0.08" />
@@ -36,6 +36,43 @@
           </template>
           <text :x="M.l + plotW / 2" :y="props.height - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.xAxis(props.unit) }}</text>
           <text :x="12" :y="M.t + plotH / 2" :transform="`rotate(-90, 12, ${M.t + plotH / 2})`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.yAxis(props.unit) }}</text>
+        </g>
+        <!-- 可拖曳的象限界線（點畫在後面，點擊點仍優先） -->
+        <g v-if="props.draggableTargets && targets.mtbf !== null && targets.mttr !== null" data-target-handles>
+          <line
+            class="rq-handle cursor-ew-resize"
+            :x1="tx"
+            :x2="tx"
+            :y1="M.t"
+            :y2="M.t + plotH"
+            stroke="transparent"
+            stroke-width="12"
+            tabindex="0"
+            role="slider"
+            :aria-label="t.dragMtbf"
+            :aria-valuenow="targets.mtbf"
+            :aria-valuetext="hours(targets.mtbf)"
+            data-target-handle="mtbf"
+            @pointerdown="startDrag('mtbf', $event)"
+            @keydown="onHandleKey('mtbf', $event)"
+          />
+          <line
+            class="rq-handle cursor-ns-resize"
+            :x1="M.l"
+            :x2="svgWidth - M.r"
+            :y1="ty"
+            :y2="ty"
+            stroke="transparent"
+            stroke-width="12"
+            tabindex="0"
+            role="slider"
+            :aria-label="t.dragMttr"
+            :aria-valuenow="targets.mttr"
+            :aria-valuetext="hours(targets.mttr)"
+            data-target-handle="mttr"
+            @pointerdown="startDrag('mttr', $event)"
+            @keydown="onHandleKey('mttr', $event)"
+          />
         </g>
         <!-- 選取設備的軌跡 -->
         <g v-if="trailPoints.length > 1" aria-hidden="true" data-trail>
@@ -61,7 +98,10 @@
           :aria-label="pointAria(s)"
           :data-eq="s.equipment"
           :data-quadrant="quadrantOf(s)"
+          :data-dimmed="dimByQuad(s) || undefined"
+          :opacity="dimByQuad(s) ? 0.3 : undefined"
           @click="select(s.equipment)"
+          @keydown.esc="onEsc"
           @keydown.enter.prevent="select(s.equipment)"
           @keydown.space.prevent="select(s.equipment)"
           @mouseenter="tip = s.equipment"
@@ -100,12 +140,39 @@
       </div>
     </div>
 
-    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
-      <li v-for="q in QUADRANTS" :key="q" class="inline-flex items-center gap-1">
-        <span class="inline-block size-2.5 rounded-full" :style="{ background: QCOLOR[q] }" aria-hidden="true"></span>{{ t.quadrantHint[q] }}
+    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-legend>
+      <li v-for="q in QUADRANTS" :key="q">
+        <!-- 點一下只看這個象限 -->
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5"
+          :class="quadLocal === q ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-transparent hover:bg-surface-secondary'"
+          :aria-pressed="quadLocal === q"
+          :data-quadrant-filter="q"
+          @click="setQuadrant(quadLocal === q ? null : q)"
+        >
+          <span class="inline-block size-2.5 rounded-full" :style="{ background: QCOLOR[q] }" aria-hidden="true"></span>{{ t.quadrantHint[q] }}
+          <span class="tabular-nums text-content-tertiary">{{ counts[q] }}</span>
+        </button>
       </li>
       <li class="text-content-tertiary">{{ t.sizeHint }}</li>
     </ul>
+    <div v-if="quadLocal && plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-quadrant-list>
+      <span class="font-semibold text-content-primary" data-quadrant-title>{{ t.quadrantList(t.quadrants[quadLocal], members.length) }}</span>
+      <button
+        v-for="s in members"
+        :key="s.equipment"
+        type="button"
+        class="rq-link tabular-nums"
+        :class="selectedEq === s.equipment ? 'font-semibold' : ''"
+        :aria-pressed="selectedEq === s.equipment"
+        :data-list-eq="s.equipment"
+        @click="select(s.equipment)"
+      >
+        {{ t.memberItem(s.equipment, hours(s.downtime)) }}
+      </button>
+      <button type="button" class="rq-link" data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
+    </div>
     <p v-if="noFailure.length && plotted.length" class="text-xs text-content-secondary" data-no-failure>{{ t.noFailureList(noFailure.map((s) => s.equipment).join(t.listSep)) }}</p>
     <p v-if="selectedEq && props.periods.length && trailPoints.length < 2" class="text-xs text-content-tertiary" data-no-trail>{{ t.noTrail }}</p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
@@ -113,11 +180,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import {
+  niceTarget,
+  quadrantMembers,
   quadrantTargets,
   reliabilityQuadrant,
   reliabilityStats,
@@ -158,6 +227,10 @@ export interface ReliabilityQuadrantChartProps {
   debounceDelay?: number
   title?: string
   emptyText?: string
+  /** 只看某個象限（v-model:quadrant），其他點淡化並列出該象限的設備 */
+  quadrant?: ReliabilityQuadrant | null
+  /** 可拖曳（或用方向鍵調整）象限界線，送出 update:targetMtbf / update:targetMttr */
+  draggableTargets?: boolean
 }
 
 const i18n = useLocale()
@@ -177,10 +250,15 @@ const props = withDefaults(defineProps<ReliabilityQuadrantChartProps>(), {
   debounceDelay: 100,
   title: '',
   emptyText: undefined,
+  quadrant: null,
+  draggableTargets: true,
 })
 
 const emit = defineEmits<{
   (e: 'update:selected', equipment: string | null): void
+  (e: 'update:quadrant', quadrant: ReliabilityQuadrant | null): void
+  (e: 'update:targetMtbf', hours: number): void
+  (e: 'update:targetMttr', hours: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -198,7 +276,18 @@ const QCOLOR: Record<ReliabilityQuadrant, string> = {
 const stats = computed(() => reliabilityStats(props.events, props.start, props.end, props.equipments))
 const plotted = computed(() => stats.value.filter((s) => s.mtbf !== null && s.mttr !== null))
 const noFailure = computed(() => stats.value.filter((s) => s.mtbf === null))
-const targets = computed(() => quadrantTargets(stats.value, { mtbf: props.targetMtbf, mttr: props.targetMttr }))
+// 界線：拖曳時先改本地值，放開才送出
+const tMtbf = ref<number | undefined>(props.targetMtbf)
+const tMttr = ref<number | undefined>(props.targetMttr)
+watch(
+  () => props.targetMtbf,
+  (v) => (tMtbf.value = v),
+)
+watch(
+  () => props.targetMttr,
+  (v) => (tMttr.value = v),
+)
+const targets = computed(() => quadrantTargets(stats.value, { mtbf: tMtbf.value, mttr: tMttr.value }))
 const quadrantOf = (s: ReliabilityStat) => reliabilityQuadrant(s, targets.value)
 const counts = computed(() => {
   const c: Record<ReliabilityQuadrant, number> = { critical: 0, reliability: 0, maintainability: 0, good: 0 }
@@ -225,8 +314,10 @@ const yScale = computed(() => {
     .range([M.t + plotH.value, M.t])
     .nice()
 })
-const sx = (v: number) => xScale.value(v)
-const sy = (v: number) => yScale.value(v)
+// 拖曳中凍結比例尺，避免界線改變時軸跟著跳
+const frozen = shallowRef<{ x: d3.ScaleLogarithmic<number, number>; y: d3.ScaleLinear<number, number> } | null>(null)
+const sx = (v: number) => (frozen.value?.x ?? xScale.value)(v)
+const sy = (v: number) => (frozen.value?.y ?? yScale.value)(v)
 const tx = computed(() => sx(targets.value.mtbf ?? 1))
 const ty = computed(() => sy(targets.value.mttr ?? 0))
 /** 對數軸：只留 1、2、5 開頭的刻度，避免 1～9 每個都標 */
@@ -260,6 +351,82 @@ const trailPoints = computed(() =>
 )
 const trailPath = computed(() => trailPoints.value.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' '))
 
+// ---- 象限篩選 ----
+const quadLocal = ref<ReliabilityQuadrant | null>(props.quadrant)
+watch(
+  () => props.quadrant,
+  (v) => (quadLocal.value = v),
+)
+function setQuadrant(q: ReliabilityQuadrant | null): void {
+  quadLocal.value = q
+  emit('update:quadrant', q)
+  announcement.value = q ? t.value.filtered(t.value.quadrantHint[q]) : t.value.filterCleared
+}
+const members = computed(() => (quadLocal.value ? quadrantMembers(plotted.value, targets.value, quadLocal.value) : []))
+const dimByQuad = (s: ReliabilityStat) => quadLocal.value !== null && quadrantOf(s) !== quadLocal.value
+/** Esc 分層：先收提示，再取消選取，最後取消象限篩選 */
+function onEsc(): void {
+  if (tip.value !== null) tip.value = null
+  else if (selectedEq.value) select(selectedEq.value)
+  else if (quadLocal.value) setQuadrant(null)
+}
+
+// ---- 拖曳界線 ----
+const svgRef = ref<SVGSVGElement | null>(null)
+let dragKind: 'mtbf' | 'mttr' | null = null
+function startDrag(kind: 'mtbf' | 'mttr', e: PointerEvent): void {
+  if (!props.draggableTargets) return
+  e.preventDefault()
+  dragKind = kind
+  frozen.value = { x: xScale.value, y: yScale.value }
+  window.addEventListener('pointermove', onDragMove)
+  window.addEventListener('pointerup', endDrag)
+}
+function onDragMove(e: PointerEvent): void {
+  if (!dragKind || !frozen.value || !svgRef.value) return
+  const r = svgRef.value.getBoundingClientRect()
+  if (dragKind === 'mtbf') {
+    const x = Math.max(M.l, Math.min(M.l + plotW.value, e.clientX - r.left))
+    tMtbf.value = niceTarget(frozen.value.x.invert(x))
+  } else {
+    const y = Math.max(M.t, Math.min(M.t + plotH.value, e.clientY - r.top))
+    tMttr.value = niceTarget(frozen.value.y.invert(y))
+  }
+}
+function stopDrag(): void {
+  dragKind = null
+  frozen.value = null
+  window.removeEventListener('pointermove', onDragMove)
+  window.removeEventListener('pointerup', endDrag)
+}
+function endDrag(): void {
+  const kind = dragKind
+  stopDrag()
+  if (kind) commitTarget(kind)
+}
+onUnmounted(stopDrag)
+function commitTarget(kind: 'mtbf' | 'mttr'): void {
+  const v = kind === 'mtbf' ? targets.value.mtbf : targets.value.mttr
+  if (v === null) return
+  if (kind === 'mtbf') emit('update:targetMtbf', v)
+  else emit('update:targetMttr', v)
+  announcement.value = t.value.targetSet(kind === 'mtbf' ? t.value.targetMtbf : t.value.targetMttr, hours(v))
+}
+/** 方向鍵：每次乘或除 1.1（取兩位有效數字） */
+function onHandleKey(kind: 'mtbf' | 'mttr', e: KeyboardEvent): void {
+  const cur = kind === 'mtbf' ? targets.value.mtbf : targets.value.mttr
+  if (cur === null) return
+  const up = e.key === 'ArrowRight' || e.key === 'ArrowUp'
+  const down = e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+  if (!up && !down) return
+  e.preventDefault()
+  const base = Math.max(cur, 0.1)
+  const next = niceTarget(up ? base * 1.1 : base / 1.1)
+  if (kind === 'mtbf') tMtbf.value = next
+  else tMttr.value = next
+  commitTarget(kind)
+}
+
 // ---- 提示 ----
 const tip = ref<string | null>(null)
 const tipStat = computed(() => plotted.value.find((s) => s.equipment === tip.value) ?? null)
@@ -281,6 +448,10 @@ defineExpose({
     const s = stats.value.find((x) => x.equipment === equipment)
     return s ? quadrantOf(s) : null
   },
+  /** 只看某個象限；null 顯示全部 */
+  filterQuadrant: (q: ReliabilityQuadrant | null) => setQuadrant(q),
+  /** 某個象限的設備（依停機時間由多到少） */
+  members: (q: ReliabilityQuadrant) => quadrantMembers(plotted.value, targets.value, q),
 })
 </script>
 
@@ -291,5 +462,25 @@ defineExpose({
 .rq-point:focus-visible .rq-ring {
   stroke: rgb(var(--t-stroke-focus));
   stroke-width: 2;
+}
+.rq-handle {
+  outline: none;
+}
+.rq-handle:hover,
+.rq-handle:focus-visible {
+  stroke: rgb(var(--t-stroke-focus));
+  stroke-opacity: 0.35;
+}
+.rq-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.rq-link:hover {
+  text-decoration: underline;
+}
+.rq-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>
