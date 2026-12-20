@@ -390,6 +390,22 @@ const routes = [
         },
       },
       {
+        path: "components/tornado-chart",
+        name: "TornadoChartDoc",
+        component: () => import("../views/docs/TornadoChartDoc.vue"),
+        meta: {
+          title: "龍捲風圖",
+        },
+      },
+      {
+        path: "components/event-drop-chart",
+        name: "EventDropChartDoc",
+        component: () => import("../views/docs/EventDropChartDoc.vue"),
+        meta: {
+          title: "事件時間軸",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

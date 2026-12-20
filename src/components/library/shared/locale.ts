@@ -5050,6 +5050,15 @@ export interface ChptLocale {
     significantCol: string
     yes: string
     no: string
+    selectedTerm: (name: string) => string
+    clear: string
+    cleared: string
+    keyHint: string
+    effectLine: (effect: string, coef: string) => string
+    tLine: (t: string, significant: string) => string
+    levelMean: (level: string, mean: string) => string
+    cellMean: (a: string, b: string, mean: string) => string
+    termItem: (name: string, effect: string, significant: string) => string
     mainItem: (name: string, low: string, high: string) => string
   }
   bullet: {
@@ -6012,6 +6021,66 @@ export interface ChptLocale {
     binSelected: (n: number) => string
     summary: (name: string, n: number, r: string) => string
     tableCaption: (name: string) => string
+  }
+  tornado: {
+    title: string
+    empty: string
+    baseline: (value: string) => string
+    target: (value: string) => string
+    topShare: (k: number, share: string) => string
+    crosses: (n: number, target: string) => string
+    crossesRow: string
+    topItem: (name: string, share: string) => string
+    lowLabel: string
+    highLabel: string
+    inputAt: (side: string, input: string) => string
+    sideText: (side: string, result: string, delta: string) => string
+    swing: (value: string, share: string) => string
+    swingHeader: string
+    more: (n: number, share: string) => string
+    collapse: string
+    selected: (name: string) => string
+    clear: string
+    cleared: string
+    keyHint: string
+    summary: (name: string, n: number, baseline: string) => string
+    rowText: (name: string, low: string, high: string, swing: string) => string
+    tableCaption: (name: string) => string
+    variable: string
+    separator: string
+  }
+  eventDrop: {
+    title: string
+    empty: string
+    overview: string
+    inRange: (n: number) => string
+    busiestSource: (name: string, n: number) => string
+    busiestBucket: (range: string, n: number) => string
+    range: (from: string, to: string) => string
+    showAll: string
+    showAllDone: string
+    zoomed: (range: string) => string
+    selected: (text: string) => string
+    clear: string
+    cleared: string
+    itemTitle: (name: string, source: string, time: string) => string
+    gapBefore: (gap: string) => string
+    seconds: (n: number) => string
+    minutes: (n: number) => string
+    hours: (n: number) => string
+    days: (n: number) => string
+    sourceDefault: string
+    typeDefault: string
+    typeHidden: (name: string) => string
+    typeShown: (name: string) => string
+    keyHint: string
+    summary: (name: string, n: number, sources: number) => string
+    tableCaption: (name: string) => string
+    sourceHeader: string
+    countHeader: string
+    firstHeader: string
+    lastHeader: string
+    separator: string
   }
   sankey: {
     title: string
@@ -11506,6 +11575,15 @@ export const zhTW: ChptLocale = {
     significantCol: '顯著',
     yes: '是',
     no: '否',
+    selectedTerm: (name) => `已選 ${name}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    keyHint: '。方向鍵逐項查看，Enter 選取，Esc 清除',
+    effectLine: (effect, coef) => `效果 ${effect}，係數 ${coef}`,
+    tLine: (t, significant) => `標準化效果 ${t}，顯著：${significant}`,
+    levelMean: (level, mean) => `${level}：平均 ${mean}`,
+    cellMean: (a, b, mean) => `${a} ${b}：平均 ${mean}`,
+    termItem: (name, effect, significant) => `${name}：效果 ${effect}，顯著：${significant}`,
     mainItem: (name, low, high) => `${name} 低水準平均 ${low}，高水準平均 ${high}`,
   },
   bullet: {
@@ -12496,6 +12574,66 @@ export const zhTW: ChptLocale = {
     binSelected: (n) => `其中框選 ${n} 點`,
     summary: (name, n, r) => `${name}：${n} 點${r ? `，r = ${r}` : ''}`,
     tableCaption: (name) => `${name}：兩個變數的摘要`,
+  },
+  tornado: {
+    title: '龍捲風圖',
+    empty: '沒有資料',
+    baseline: (value) => `基準 ${value}`,
+    target: (value) => `目標 ${value}`,
+    topShare: (k, share) => `前 ${k} 項占總擺幅 ${share}`,
+    crosses: (n, target) => (n ? `${n} 項單獨變動就可能越過目標 ${target}` : `沒有項目會越過目標 ${target}`),
+    crossesRow: '單獨變動就可能越過目標',
+    topItem: (name, share) => `影響最大：${name}（占 ${share}）`,
+    lowLabel: '輸入偏低',
+    highLabel: '輸入偏高',
+    inputAt: (side, input) => `${side}（${input}）`,
+    sideText: (side, result, delta) => `${side} → ${result}（${delta}）`,
+    swing: (value, share) => `擺幅 ${value}，占 ${share}`,
+    swingHeader: '擺幅',
+    more: (n, share) => `顯示其餘 ${n} 項（占 ${share}）`,
+    collapse: '收合',
+    selected: (name) => `已選 ${name}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    keyHint: '。上下鍵逐項查看，Enter 選取，Esc 清除',
+    summary: (name, n, baseline) => `${name}：${n} 個變數，基準 ${baseline}`,
+    rowText: (name, low, high, swing) => `${name}：${low}；${high}；${swing}`,
+    tableCaption: (name) => `${name}資料表`,
+    variable: '變數',
+    separator: '，',
+  },
+  eventDrop: {
+    title: '事件時間軸',
+    empty: '沒有事件',
+    overview: '事件密度（拖曳框選放大）',
+    inRange: (n) => `範圍內 ${n} 筆事件`,
+    busiestSource: (name, n) => `最多：${name}（${n} 筆）`,
+    busiestBucket: (range, n) => `最密集：${range}（${n} 筆）`,
+    range: (from, to) => `${from} ～ ${to}`,
+    showAll: '顯示全部',
+    showAllDone: '已顯示全部時間',
+    zoomed: (range) => `已放大到 ${range}`,
+    selected: (text) => `已選 ${text}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    itemTitle: (name, source, time) => `${source} ${name}（${time}）`,
+    gapBefore: (gap) => `距上一筆 ${gap}`,
+    seconds: (n) => `${n} 秒`,
+    minutes: (n) => `${n} 分鐘`,
+    hours: (n) => `${n} 小時`,
+    days: (n) => `${n} 天`,
+    sourceDefault: '（未分類）',
+    typeDefault: '事件',
+    typeHidden: (name) => `已隱藏 ${name}`,
+    typeShown: (name) => `已顯示 ${name}`,
+    keyHint: '。左右鍵逐筆、上下鍵換列、Enter 選取、+ − 縮放、0 顯示全部、Esc 清除',
+    summary: (name, n, sources) => `${name}：${n} 筆事件，${sources} 個來源`,
+    tableCaption: (name) => `${name}各來源事件數`,
+    sourceHeader: '來源',
+    countHeader: '筆數',
+    firstHeader: '第一筆',
+    lastHeader: '最後一筆',
+    separator: '，',
   },
   sankey: {
     title: '流向圖',

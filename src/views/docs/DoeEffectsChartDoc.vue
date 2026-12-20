@@ -17,9 +17,15 @@
           有重複，所以用同一組合兩次之間的差異估計誤差。溫度與時間的效果顯著，溫度 × 時間也有交互作用——
           溫度高的時候，拉長時間的改善更明顯；速度沒有影響，可以選產能較高的 80。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>滑過</strong>任何一張圖的項目，看效果、係數、是否顯著，以及各水準（交互作用是四種組合）的平均；
+          <strong>點一下</strong>選取（<code>v-model:selected</code>），切換到別張圖時選取會保留，相關的小圖加外框、無關的變淡。
+          Tab 進圖後，柏拉圖用 ↑ ↓、主效果與交互作用用 ← → 逐項，Enter 選取，Esc 依序關閉提示、清選取。
+        </p>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <DoeEffectsChart
             v-model:view="reflowView"
+            v-model:selected="reflowTerm"
             :data="reflow"
             :factors="['temp', 'time', 'speed']"
             response="voids"
@@ -29,6 +35,11 @@
             :auto-resize="true"
           />
         </div>
+        <p class="mt-2 text-sm text-content-secondary">
+          選取：<strong class="text-content-primary">{{ reflowTerm ?? '（無）' }}</strong>
+          <span class="ml-2">試試：</span>
+          <button v-for="k in ['A', 'B', 'AB', 'C']" :key="k" type="button" class="ml-1 rounded px-1.5 text-accent hover:underline" @click="reflowTerm = k">{{ k }}</button>
+        </p>
         <ChptCodeBlock class="mt-4" :code="reflowCode" />
       </section>
 
@@ -50,6 +61,7 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
           <ApiTable of="DoeEffectsChart" title="Props" :rows="doeProps" />
           <ApiTable of="DoeEffectsChart" title="Events" :rows="doeEvents" />
+          <ApiTable of="DoeEffectsChart" title="Slots" :rows="doeSlots" />
           <ApiTable of="DoeEffectsChart" title="方法（ref）" :rows="doeMethods" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>每個因子要剛好兩個水準（中心點等其他值的列會略過）；部分因子設計會有別名（例如 2⁴⁻¹ 中 AB 與 CD 無法分開），
@@ -86,6 +98,7 @@ for (const temp of [240, 250]) for (const time of [60, 90]) for (const speed of 
   for (let rep = 0; rep < 2; rep++) reflow.push({ temp, time, speed, voids: +(12 - 2.4 * T - 1.2 * t - 0.9 * T * t + n1(0.35)).toFixed(2) })
 }
 const reflowView = ref('pareto')
+const reflowTerm = ref(null)
 
 // 篩選：y = 50 + 4·A + 0.2·B + 3·C − 0.1·D + 2.5·A·C（已編碼）
 const n2 = noiseGen(23)
@@ -96,6 +109,7 @@ for (const A of [-1, 1]) for (const B of [-1, 1]) for (const C of [-1, 1]) for (
 
 const reflowCode = `<DoeEffectsChart
   v-model:view="view"          // 'pareto' | 'main' | 'interaction'
+  v-model:selected="term"      // 選取的項目：'A'、'AB'…（三張圖同步）
   :data="runs"                 // 每一列一次實驗
   :factors="['temp', 'time', 'speed']"
   response="voids"
@@ -124,13 +138,20 @@ const doeProps = [
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器寬度調整' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題 / 反應值單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: 'null', desc: '反應值格式' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: "選取的項目（'A'、'AB'…，v-model:selected）；三張圖同步強調" },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '「沒有可分析的資料」', desc: '沒有資料時的文字' },
 ]
 const doeEvents = [
   { name: 'update:view', params: "(view: 'pareto' | 'main' | 'interaction')", desc: '切換圖表' },
+  { name: 'term-hover', params: '(effect: DoeEffect | null)', desc: '滑過或鍵盤移到的項目；離開時為 null' },
+  { name: 'term-click', params: '(effect: DoeEffect)', desc: '點擊或 Enter' },
+  { name: 'update:selected', params: '(key: string | null)', desc: '選取改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const doeMethods = [
   { name: 'analysis()', type: '() => DoeAnalysis', desc: '效果、係數、t 值、是否顯著、分析方法與 t 臨界值' },
+  { name: 'effect(key)', type: '(key: string) => DoeEffect | null', desc: "指定項目（'A'、'AB'…）的效果；沒有時為 null" },
 ]
+const doeSlots = [{ name: 'tooltip', params: '{ tooltipData: DoeTooltip | null, tooltipVisible: boolean }', desc: '自訂提示；DoeTooltip = { effect, means: string[] }' }]
 </script>
