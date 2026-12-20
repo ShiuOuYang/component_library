@@ -1917,6 +1917,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-filter-dp" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptFilterDp 濾網壓差</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>巡檢抄錄集塵機、空調箱等濾網的壓差錶，掌握濾網負載並在到達更換壓差前安排更換。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>以濾網的初始壓差到更換壓差換算 0～100% 負載，達 <code>watchPct</code> 列為注意、達 100% 列為需更換</li>
+          <li>以這組濾網換新後的讀值做最小平方法線性迴歸，推估每天上升多少 Pa 與預計更換日，並畫出趨勢小圖</li>
+          <li>兩次讀值間壓差下降超過量程的 <code>dropPct</code>% 視為驟降（可能破損或旁通）</li>
+          <li>讀值以 <code>v-model</code> 雙向綁定；更換濾網時記錄 <code>replaced: true</code> 的讀值作為新起點；達到更換或驟降時發出 <code>alert</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFilterDp } from '@/components/library'</code>
+        </p>
+        <FilterDpDemo />
+        <ChptCodeBlock class="mt-6" :code="filterDpSample" />
+        <ApiTable of="ChptFilterDp" title="Props" :rows="filterDpProps" />
+        <ApiTable of="ChptFilterDp" title="Events / 方法（ref）" :rows="filterDpEvents" />
+        <ApiTable of="-" title="DpReading / 工具函式" :rows="filterDpHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2327,6 +2350,7 @@ import CylinderStoreDemo from './_CylinderStoreDemo.vue'
 import InsulationTestDemo from './_InsulationTestDemo.vue'
 import ThermographyDemo from './_ThermographyDemo.vue'
 import TrailerSealDemo from './_TrailerSealDemo.vue'
+import FilterDpDemo from './_FilterDpDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -5070,6 +5094,41 @@ const trailerSealHelpers = [
   { name: 'SealRecord', type: '{ id, trailer, seals, sealedAt, status, destination?, sealedBy?, checkedAt?, checkedBy?, found?, issues? }', def: '—', desc: "status 為 'sealed' | 'verified' | 'exception'" },
   { name: 'sealVerify()', type: '(record, { trailer, found, intact }) => SealIssue[]', def: '—', desc: "問題 kind 為 'trailer' | 'missing' | 'unexpected' | 'damaged'" },
   { name: 'sealCompare / sealInUse / sealNormalize / nextSealRecordId', type: 'function', def: '—', desc: '比對封條；查封條是否用過；正規化號碼；出貨單號' },
+]
+// ---- ChptFilterDp ----
+const filterDpSample = `<ChptFilterDp
+  v-model="readings"
+  :filters="[
+    { id: 'dc1', name: '集塵機 DC-1', initialDp: 500, finalDp: 1500 },
+    { id: 'ahu2', name: '空調箱 AHU-2', initialDp: 100, finalDp: 300 },
+  ]"
+  :watch-pct="75"
+  operator="陳技師"
+  @alert="(s) => api.notifyMaintenance(s.filter.id, s.state)"
+/>`
+const filterDpProps = [
+  { name: 'filters', type: 'FilterUnit[]', def: '—', desc: '濾網 { id, name, location?, initialDp, finalDp, installedAt? }，壓差單位 Pa' },
+  { name: 'v-model', type: 'DpReading[]', def: '[]', desc: '壓差讀值' },
+  { name: 'watchPct', type: 'number', def: '75', desc: '負載達幾 % 列為注意' },
+  { name: 'dropPct', type: 'number', def: '30', desc: '兩次讀值下降超過量程的幾 % 視為驟降' },
+  { name: 'operator', type: 'string', def: "''", desc: '巡檢人員，寫入讀值的 by' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const filterDpEvents = [
+  { name: 'record', type: '(reading)', def: '—', desc: '記錄一筆讀值' },
+  { name: 'replace', type: '(reading)', def: '—', desc: '更換濾網（reading.replaced 為 true）' },
+  { name: 'alert', type: '(FilterDpStatus)', def: '—', desc: '記錄後達到更換壓差或壓差驟降' },
+  { name: 'reject', type: "('noFilter' | 'noReading')", def: '—', desc: '找不到濾網或讀值不正確' },
+  { name: 'record()', type: '(filterId, dp) => DpReading | null', def: '—', desc: '以程式記錄讀值' },
+  { name: 'replace()', type: '(filterId, dp?) => DpReading | null', def: '—', desc: '更換濾網；未給壓差時用初始壓差' },
+  { name: 'statuses', type: 'FilterDpStatus[]', def: '—', desc: '各濾網目前狀態（ref 上的唯讀值）' },
+]
+const filterDpHelpers = [
+  { name: 'DpReading', type: '{ id, filterId, at, dp, replaced?, by? }', def: '—', desc: '壓差讀值；時間為毫秒' },
+  { name: 'filterDpStatus()', type: '(filters, readings, { watchPct?, dropPct? }) => FilterDpStatus[]', def: '—', desc: "負載、斜率、預計更換日與狀態 'none' | 'ok' | 'watch' | 'change' | 'drop'" },
+  { name: 'filterForecast()', type: '(filter, readings) => { slope, dueAt }', def: '—', desc: '線性迴歸推估' },
+  { name: 'filterLoadPct / nextDpReadingId', type: 'function', def: '—', desc: '負載百分比；讀值編號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
