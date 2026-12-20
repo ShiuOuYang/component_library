@@ -278,6 +278,22 @@ const routes = [
         },
       },
       {
+        path: "components/ternary-chart",
+        name: "TernaryChartDoc",
+        component: () => import("../views/docs/TernaryChartDoc.vue"),
+        meta: {
+          title: "三元圖",
+        },
+      },
+      {
+        path: "components/variwide-chart",
+        name: "VariwideChartDoc",
+        component: () => import("../views/docs/VariwideChartDoc.vue"),
+        meta: {
+          title: "寬度可變長條圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

@@ -109,3 +109,21 @@ export function computeFunnel(steps: FunnelStep[]): FunnelResult {
   const last = clean[clean.length - 1]?.count
   return { rows, rty: first > 0 && last !== undefined ? last / first : null, totalLoss, worstIndex }
 }
+
+/**
+ * 假設指定的站良率改善到 100%，重新計算直通率
+ * @description 其他站維持原良率；投入為 0 時回傳 null，結果不超過 1
+ */
+export function funnelWhatIf(result: FunnelResult, indices: number[]): number | null {
+  if (result.rty === null) return null
+  const fixed = new Set(indices)
+  let r = 1
+  for (let i = 1; i < result.rows.length; i++) {
+    if (fixed.has(i)) continue
+    const y = result.rows[i].stepYield
+    // 🔧 上一站為 0 時無法拆解，退回原直通率
+    if (y === null) return result.rty
+    r *= y
+  }
+  return Math.min(1, r)
+}

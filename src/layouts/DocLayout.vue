@@ -849,6 +849,14 @@ const navSections = [
         anchors: [{ label: '三班不良率', id: 'shifts' }, { label: '今年 vs 去年', id: 'yoy' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/ternary-chart', icon: '△', label: '三元圖',
+        anchors: [{ label: '機台時間組成', id: 'machines' }, { label: '不良原因組成', id: 'defects' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/variwide-chart', icon: '▙', label: '寬度可變長條圖',
+        anchors: [{ label: '不良率 × 產量', id: 'defects' }, { label: '停機率 × 台數', id: 'downtime' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },

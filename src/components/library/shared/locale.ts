@@ -5615,6 +5615,55 @@ export interface ChptLocale {
     summary: (title: string, n: number, series: number, widest: string, range: string) => string
     tableCaption: (title: string) => string
   }
+  ternary: {
+    title: string
+    empty: string
+    legend: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    total: string
+    item: string
+    group: string
+    selected: (label: string) => string
+    hiddenText: (group: string) => string
+    shownText: (group: string) => string
+    pointText: (label: string, parts: string) => string
+    summary: (title: string, n: number, axes: string) => string
+    tableCaption: (title: string) => string
+    zoneCount: (label: string, n: number, total: number) => string
+    zoneDefault: (axis: string, pct: string) => string
+    inZone: (label: string) => string
+  }
+  variwide: {
+    title: string
+    empty: string
+    category: string
+    value: string
+    weight: string
+    area: string
+    reference: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    selected: (category: string) => string
+    largest: (area: string, category: string, pct: string) => string
+    aboveCount: (n: number, pct: string) => string
+    widthNote: (weight: string) => string
+    withShare: (v: string, pct: string) => string
+    mean: (v: string) => string
+    vsReference: (label: string, diff: string) => string
+    barText: (category: string, value: string, weight: string, pct: string) => string
+    summary: (title: string, n: number, value: string, weight: string, largest: string, pct: string) => string
+    tableCaption: (title: string) => string
+  }
   sankey: {
     title: string
     empty: string
@@ -5936,6 +5985,13 @@ export interface ChptLocale {
     loss: (n: string) => string
     worst: string
     empty: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    whatIf: (pct: string) => string
+    lossShare: (n: string, pct: string) => string
+    ifFixed: (pct: string) => string
   }
   commandPalette: {
     title: string
@@ -11676,6 +11732,56 @@ export const zhTW: ChptLocale = {
     summary: (title, n, series, widest, range) => (widest ? `${title}：${n} 列、${series} 個系列，差距最大的是 ${widest}（${range}）` : `${title}：${n} 列`),
     tableCaption: (title) => `${title}：完整資料`,
   },
+  ternary: {
+    title: '三元圖',
+    empty: '沒有資料',
+    legend: '群組（點一下隱藏 / 顯示）',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    listSeparator: '、',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用方向鍵往該方向移到最近的點，Enter 選取，Esc 關閉',
+    total: '合計',
+    item: '項目',
+    group: '群組',
+    selected: (label) => `已選 ${label}`,
+    hiddenText: (group) => `已隱藏 ${group}`,
+    shownText: (group) => `已顯示 ${group}`,
+    pointText: (label, parts) => `${label}：${parts}`,
+    summary: (title, n, axes) => `${title}：${n} 個點，三個成分為 ${axes}`,
+    tableCaption: (title) => `${title}：完整資料`,
+    zoneCount: (label, n, total) => `${label}：${n} / ${total}`,
+    zoneDefault: (axis, pct) => `${axis} ≥ ${pct}`,
+    inZone: (label) => `落在「${label}」`,
+  },
+  variwide: {
+    title: '寬度可變長條圖',
+    empty: '沒有資料',
+    category: '類別',
+    value: '數值',
+    weight: '寬度',
+    area: '面積',
+    reference: '目標',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用左右鍵逐條查看，Enter 選取，Esc 關閉',
+    selected: (category) => `已選 ${category}`,
+    largest: (area, category, pct) => `${area}最大：${category}（佔 ${pct}）`,
+    aboveCount: (n, pct) => `超過目標 ${n} 項，佔總量 ${pct}`,
+    widthNote: (weight) => `寬度 ＝ ${weight}`,
+    withShare: (v, pct) => `${v}（${pct}）`,
+    mean: (v) => `加權平均 ${v}`,
+    vsReference: (label, diff) => `與${label}差 ${diff}`,
+    barText: (category, value, weight, pct) => `${category}：${value}，${weight}，佔面積 ${pct}`,
+    summary: (title, n, value, weight, largest, pct) =>
+      largest ? `${title}：${n} 項，高度是${value}、寬度是${weight}，面積最大的是 ${largest}（${pct}）` : `${title}：${n} 項`,
+    tableCaption: (title) => `${title}：完整資料`,
+  },
   sankey: {
     title: '流向圖',
     empty: '沒有資料',
@@ -12008,6 +12114,13 @@ export const zhTW: ChptLocale = {
     loss: (n) => `損失 ${n}`,
     worst: '最大損失',
     empty: '沒有資料',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '可用上下鍵逐站查看，Enter 選取',
+    whatIf: (pct) => `改善後直通率 ${pct}`,
+    lossShare: (n, pct) => `損失 ${n}（佔總損失 ${pct}）`,
+    ifFixed: (pct) => `這站做到 100% 時直通率 ${pct}`,
   },
   commandPalette: {
     title: '指令面板',

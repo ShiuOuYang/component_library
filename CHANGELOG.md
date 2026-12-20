@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **TernaryChart 三元圖 / ternary**（charts）：三個成分加起來是 100% 時，一筆資料畫成三角形裡的一點，
+  越靠近哪個頂點那個成分越多（各機台運轉 / 待機 / 停機、三種不良原因佔比）。可畫區域（某成分 ≥ 門檻）並在標題列統計落點數、
+  可畫各群組平均；滑過一點畫出三條讀數輔助線。圖例隱藏群組（`v-model:hidden-groups`）、點一下選取（`v-model:selected`），
+  方向鍵往該方向移到最近的點。
+- **VariwideChart 寬度可變長條圖 / variwide**（charts）：高度是比率、寬度是量，面積就是實際影響
+  （不良率 × 產量 ＝ 不良數）。可畫目標線（超標的長條改警示色，標題列顯示超標項目佔總量多少）與加權平均線，
+  可依比率、量或面積排序；提示框列出比率、量與佔比、面積與佔比。點一下選取（`v-model:selected`），← → 逐條查看。
 - **StackedBarChart 堆疊長條圖 / stackedBar**（charts）：一個類別一根長條、系列往上疊（負值往下），
   同一份資料可切換 stacked（合計與組成）、percent（組成比例）、grouped（並排比較）。圖例點擊隱藏 / 顯示系列
   （`v-model:hidden-series`）、滑過圖例強調該系列；滑過任一段整欄打底，提示框列出該類別所有系列與合計。
@@ -1166,6 +1173,9 @@
 
 ### 變更
 
+- **YieldFunnel**：滑過或聚焦一站顯示提示框（站良率、累計、損失佔總損失、這站做到 100% 時的直通率；`tooltip` 插槽、
+  `step-hover` 事件）；整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐站、Esc 關閉；新增 `selectable`（single / multiple）
+  與 `v-model:selected-keys`，標題列即時算出「選取的站都改善到 100%」後的直通率；並匯出 `computeFunnel`、`funnelWhatIf`。
 - **BulletChart**：滑過或聚焦一列顯示提示框（數值、目標、達成率、狀態、與前期的差；`tooltip` 插槽、`item-hover` 事件）；
   整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐列、Esc 關閉；新增 `selectable`（single / multiple）與
   `v-model:selected-keys`，選取的列加框、其他變淡；新增 `sort`（依達成率排序，最差排最上面）。

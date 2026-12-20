@@ -5,7 +5,7 @@ import BulletChart from '@/components/library/charts/BulletChart.vue'
 import YieldFunnel from '@/components/library/charts/YieldFunnel.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
-import { bandOf, bandSegments, computeFunnel, niceMax, ratioOf } from '@/components/library/charts/utils/bullet'
+import { bandOf, bandSegments, computeFunnel, funnelWhatIf, niceMax, ratioOf } from '@/components/library/charts/utils/bullet'
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
@@ -285,5 +285,98 @@ describe('YieldFunnel', () => {
     expect(wrapper.find('.funnel-rty').text()).toContain('Rolled throughput yield')
     expect(wrapper.text()).toContain('20 lost')
     expect(wrapper.text()).toContain('Largest loss')
+  })
+})
+
+describe('YieldFunnel：提示框、鍵盤、選站試算', () => {
+  const steps = [
+    { label: '投入', count: 1000 },
+    { label: 'SMT', count: 980 },
+    { label: 'AOI', count: 930 },
+    { label: 'FCT', count: 900 },
+  ]
+  const tip = () => wrapper!.find('[data-tooltip]')
+  const rows = () => wrapper!.findAll('.funnel-row')
+  const live = () => wrapper!.find('p[aria-live]').text()
+
+  it('funnelWhatIf：選取的站改善到 100% 後的直通率', () => {
+    const r = computeFunnel(steps)
+    expect(funnelWhatIf(r, [2])).toBeCloseTo(0.98 * (900 / 930))
+    expect(funnelWhatIf(r, [1, 2, 3])).toBe(1)
+    expect(funnelWhatIf(r, [])).toBeCloseTo(0.9)
+    expect(funnelWhatIf(r, [0])).toBeCloseTo(0.9)
+    expect(funnelWhatIf(computeFunnel([{ label: 'a', count: 0 }, { label: 'b', count: 0 }]), [1])).toBeNull()
+    expect(r.rows[2].lossShare).toBeCloseTo(0.5)
+  })
+
+  it('滑過一站：提示框列出站良率、損失佔比、改善試算與 step-hover', async () => {
+    const hovers: unknown[] = []
+    wrapper = mount(YieldFunnel, { props: { steps, unit: 'pcs', 'onStepHover': (s: unknown) => hovers.push(s) }, attachTo: document.body })
+    expect(tip().exists()).toBe(false)
+    await wrapper.findAll('.funnel-step')[2].find('.relative').trigger('mouseenter')
+    const text = tip().text().replace(/\s+/g, ' ')
+    expect(text).toContain('AOI')
+    expect(text).toContain('930pcs')
+    expect(text).toContain('站良率 94.9%')
+    expect(text).toContain('損失 50（佔總損失 50.0%）')
+    expect(text).toContain('這站做到 100% 時直通率 94.8%')
+    expect(hovers).toEqual([steps[2]])
+    await wrapper.find('ol').trigger('mouseleave')
+    expect(tip().exists()).toBe(false)
+    expect(hovers.at(-1)).toBeNull()
+    // 第一站沒有站良率與試算
+    await wrapper.findAll('.funnel-step')[0].find('.relative').trigger('mouseenter')
+    expect(tip().text()).not.toContain('站良率')
+  })
+
+  it('單一 Tab 停點、上下鍵逐站、Esc 關閉；清單有操作說明', async () => {
+    wrapper = mount(YieldFunnel, { props: { steps, title: '良率' }, attachTo: document.body })
+    expect(rows().map((r) => r.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1'])
+    expect(wrapper.find('ol').attributes('aria-label')).toBe('良率，可用上下鍵逐站查看，Enter 選取')
+    const ol = wrapper.find('ol')
+    await ol.trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(rows()[0].element)
+    expect(tip().text()).toContain('投入')
+    await ol.trigger('keydown', { key: 'End' })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(rows()[3].element)
+    expect(rows().map((r) => r.attributes('tabindex'))).toEqual(['-1', '-1', '-1', '0'])
+    expect(tip().text()).toContain('FCT')
+    await ol.trigger('keydown', { key: 'Escape' })
+    expect(tip().exists()).toBe(false)
+  })
+
+  it('選站試算：複選、v-model、標題列直通率、播報；單選會取代', async () => {
+    wrapper = mount(YieldFunnel, { props: { steps, selectable: 'multiple' }, attachTo: document.body })
+    expect(wrapper.find('button.funnel-row').exists()).toBe(true)
+    expect(rows()[2].attributes('aria-pressed')).toBe('false')
+    await rows()[2].trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['2']])
+    expect(rows()[2].attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('.funnel-step')[2].attributes('data-selected')).toBe('')
+    expect(wrapper.find('.funnel-what-if').text()).toBe('改善後直通率 94.8%')
+    await nextTick()
+    expect(live()).toContain('AOI，已選取')
+    expect(live()).toContain('改善後直通率 94.8%')
+    await rows()[1].trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['2', '1']])
+    expect(wrapper.find('.funnel-what-if').text()).toBe('改善後直通率 96.8%')
+    await rows()[2].trigger('click')
+    expect(live()).toContain('AOI，已取消選取')
+    await wrapper.setProps({ selectable: 'single', selectedKeys: ['3'] })
+    expect(wrapper.find('.funnel-what-if').text()).toBe('改善後直通率 93.0%')
+    await rows()[1].trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['1']])
+  })
+
+  it('enUS：提示框與試算文字', async () => {
+    wrapper = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, () => h(YieldFunnel, { steps, selectable: 'single', selectedKeys: ['2'] })) }, { attachTo: document.body })
+    expect(wrapper.find('.funnel-what-if').text()).toBe('RTY if fixed 94.8%')
+    await wrapper.findAll('.funnel-step')[2].find('.relative').trigger('mouseenter')
+    expect(tip().text()).toContain('50 lost (50.0% of all loss)')
+    expect(tip().text()).toContain('RTY 94.8% if this step reached 100%')
   })
 })
