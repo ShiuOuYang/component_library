@@ -40,6 +40,39 @@
         <ChptCodeBlock class="mt-4" :code="yieldCode" />
       </section>
 
+      <section id="range" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">區間選取：一段製程共損失多少</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable</code> 後點長條選取，<strong>Shift＋點擊</strong>從上次點的那根擴大成一段（例如「壓合～電鍍」），
+            標題下方顯示這一段的增減合計與佔起點比例，區間外的長條變淡（<code>v-model:selected-range</code>，值是 [第一項, 最後一項] 的位置）。
+            鍵盤：Enter 選取、<strong>Shift＋左右鍵</strong>擴大，Esc 先關提示框、再按一次清除選取。
+          </p>
+          <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="快速選取">
+            <ChptButton size="sm" is-outline @click="range = [1, 4]">前段（內層 AOI～電鍍）</ChptButton>
+            <ChptButton size="sm" is-outline @click="range = [5, 8]">後段（外層線路～電測）</ChptButton>
+            <ChptButton size="sm" is-outline @click="range = null">清除</ChptButton>
+          </div>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 400px">
+              <WaterfallChart
+                v-model:selected-range="range"
+                :data="yieldData"
+                label-field="station"
+                value-field="qty"
+                total-label="良品"
+                :zero-baseline="false"
+                selectable
+                title="選一段看合計"
+                :auto-resize="true"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-secondary">selected-range：{{ range ? `[${range[0]}, ${range[1]}]` : 'null' }}</p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="rangeCode" />
+        </DocLazy>
+      </section>
+
       <section id="subtotal" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">小計與成本增減</h2>
@@ -77,7 +110,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, WaterfallChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, WaterfallChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const yieldData = [
@@ -91,6 +124,15 @@ const yieldData = [
   { station: '成型', qty: -35 },
   { station: '電測', qty: -312 },
 ]
+
+const range = ref(null)
+const rangeCode = `<WaterfallChart
+  v-model:selected-range="range"     // [第一項, 最後一項]（位置，含）；null 為沒有選取
+  :data="yieldData" label-field="station" value-field="qty" total-label="良品"
+  selectable                         // 點選取、Shift＋點擊擴大成一段
+/>
+
+// 也可以直接算：waterfallRange(items, 1, 4) → { count, sum, increase, decrease, shareOfStart, … }`
 
 const costData = [
   { label: '上月成本', value: 842.6, type: 'start' },
@@ -147,6 +189,8 @@ const propsRows = [
   { name: 'valueFormat', type: '(v) => string', def: "',~f'", desc: '數值格式（增減會自動加上 + 或 −）' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或用鍵盤選到長條時顯示提示框（增減的起訖、佔起點的比例）' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點長條選取，Shift＋點擊（或 Shift＋左右鍵）擴大成一段；顯示這一段的增減合計' },
+  { name: 'selectedRange', type: '[number, number] | null', def: 'null', desc: '選取的區間 [第一項, 最後一項]（位置，含；v-model:selected-range）' },
   { name: 'customRenderers', type: '{ barColor?, tooltip? }', def: '{}', desc: 'barColor(event) 自訂顏色（回傳 null 用預設）；tooltip(event) 回傳每行文字' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時容器需有高度' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 20, 16, 8, 8 } / 150', desc: '四周留白（左邊另外依刻度文字加寬）；autoResize 的重畫延遲（ms）' },
@@ -156,6 +200,7 @@ const eventRows = [
   { name: 'bar-hover / bar-click', type: 'WaterfallEvent', desc: '{ key, label, kind, value, from, to, shareOfStart, datum }；自動加上的總計 datum 為 null。鍵盤 Enter 也算點擊' },
   { name: 'tooltip-show / tooltip-hide', type: 'WaterfallTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
+  { name: 'update:selectedRange', type: '[number, number] | null', desc: '選取的區間改變（v-model）' },
 ]
 
 const slotRows = [

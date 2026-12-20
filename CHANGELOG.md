@@ -55,6 +55,12 @@
 
 ### 新增
 
+- **CyclePlotChart 週期子序列圖 / cyclePlot**（charts）：時間序列依週期內的位置分組（一月～十二月、週一～週日），
+  每組一小段折線（跨年的變化）加一條平均線，同時看出季節性與各月自己的趨勢。標題列寫出平均最高 / 最低的組，最新一期實心強調；
+  滑過一點，同一期在所有組一起放大。點一組選取（`v-model:selected`），← → 逐點、↑ ↓ 跳到相鄰組的同一期。
+- **ScatterMatrixChart 散佈圖矩陣 / scatterMatrix**（charts）：多個參數兩兩比較，下三角散佈圖、上三角相關係數、對角線分布；
+  標題列寫出相關最強的一對。在任一張散佈圖上拖曳框選（`v-model:brush`），選到的列在所有格子與分布同時強調（連動篩選）；
+  滑過一點，同一列在所有格子一起放大。點上三角或鍵盤 Enter 送出 `pair-click`。
 - **TernaryChart 三元圖 / ternary**（charts）：三個成分加起來是 100% 時，一筆資料畫成三角形裡的一點，
   越靠近哪個頂點那個成分越多（各機台運轉 / 待機 / 停機、三種不良原因佔比）。可畫區域（某成分 ≥ 門檻）並在標題列統計落點數、
   可畫各群組平均；滑過一點畫出三條讀數輔助線。圖例隱藏群組（`v-model:hidden-groups`）、點一下選取（`v-model:selected`），
@@ -1173,6 +1179,8 @@
 
 ### 變更
 
+- **WaterfallChart**：新增 `selectable` 與 `v-model:selected-range`。點長條選取、Shift＋點擊（或 Shift＋左右鍵）擴大成一段，
+  標題下方顯示這一段的增減合計與佔起點比例，區間外的長條變淡；Esc 先關提示框、再按一次清除選取。並匯出 `waterfallRange`。
 - **YieldFunnel**：滑過或聚焦一站顯示提示框（站良率、累計、損失佔總損失、這站做到 100% 時的直通率；`tooltip` 插槽、
   `step-hover` 事件）；整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐站、Esc 關閉；新增 `selectable`（single / multiple）
   與 `v-model:selected-keys`，標題列即時算出「選取的站都改善到 100%」後的直通率；並匯出 `computeFunnel`、`funnelWhatIf`。

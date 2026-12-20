@@ -111,3 +111,53 @@ export function shareOfStart(items: WaterfallItem[], index: number): number | nu
   if (start === null || start === 0) return null
   return items[index].value / start
 }
+
+/** 區間合計（瀑布圖選取一段時用） */
+export interface WaterfallRange {
+  /** 區間第一、最後一項的位置（含） */
+  first: number
+  last: number
+  /** 區間開始前的累計值與結束時的累計值 */
+  from: number
+  to: number
+  /** 區間內增減項目數 */
+  count: number
+  /** 區間內增減的合計（= to − from，不含起點、小計、總計） */
+  sum: number
+  increase: number
+  decrease: number
+  /** 合計佔起點的比例；沒有起點時為 null */
+  shareOfStart: number | null
+}
+
+/** 算出第 a 項到第 b 項（含，順序不拘）的增減合計 */
+export function waterfallRange(items: WaterfallItem[], a: number, b: number): WaterfallRange | null {
+  if (!items.length) return null
+  const first = Math.max(0, Math.min(a, b))
+  const last = Math.min(items.length - 1, Math.max(a, b))
+  if (first > last) return null
+  let count = 0
+  let increase = 0
+  let decrease = 0
+  for (let i = first; i <= last; i++) {
+    const it = items[i]
+    if (it.kind !== 'delta') continue
+    count++
+    if (it.value >= 0) increase += it.value
+    else decrease += it.value
+  }
+  const sum = increase + decrease
+  let start: number | null = null
+  for (let i = 0; i <= last; i++) if (items[i].kind === 'start') start = items[i].value
+  return {
+    first,
+    last,
+    from: items[first].kind === 'delta' ? items[first].from : items[first].to,
+    to: items[last].to,
+    count,
+    sum,
+    increase,
+    decrease,
+    shareOfStart: start === null || start === 0 ? null : sum / start,
+  }
+}

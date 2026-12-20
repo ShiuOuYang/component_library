@@ -294,6 +294,22 @@ const routes = [
         },
       },
       {
+        path: "components/cycle-plot-chart",
+        name: "CyclePlotChartDoc",
+        component: () => import("../views/docs/CyclePlotChartDoc.vue"),
+        meta: {
+          title: "週期子序列圖",
+        },
+      },
+      {
+        path: "components/scatter-matrix-chart",
+        name: "ScatterMatrixChartDoc",
+        component: () => import("../views/docs/ScatterMatrixChartDoc.vue"),
+        meta: {
+          title: "散佈圖矩陣",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

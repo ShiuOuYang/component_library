@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildWaterfall, shareOfStart, waterfallExtent } from '@/components/library/charts/utils/waterfall'
+import { buildWaterfall, shareOfStart, waterfallExtent, waterfallRange } from '@/components/library/charts/utils/waterfall'
 
 describe('buildWaterfall', () => {
   const opts = { labelField: 'label', valueField: 'value', kindField: 'type', keyField: 'id' }
@@ -120,5 +120,40 @@ describe('waterfallExtent / shareOfStart', () => {
     expect(shareOfStart(noStart, 0)).toBeNull()
     const zero = buildWaterfall([{ label: 's', value: 0 }, { label: 'a', value: 1 }], opts)
     expect(shareOfStart(zero, 1)).toBeNull()
+  })
+})
+
+describe('waterfallRange', () => {
+  const items = buildWaterfall(
+    [
+      { label: '投入', value: 1000 },
+      { label: 'AOI', value: -60 },
+      { label: '重工回收', value: 10 },
+      { label: '電測', value: -50 },
+    ],
+    { labelField: 'label', valueField: 'value', kindField: 'type', keyField: 'id', totalLabel: '良品' }
+  )
+
+  it('一段的增減合計、起訖值、佔起點比例；反向也可', () => {
+    expect(waterfallRange(items, 3, 1)).toEqual({
+      first: 1,
+      last: 3,
+      from: 1000,
+      to: 900,
+      count: 3,
+      sum: -100,
+      increase: 10,
+      decrease: -110,
+      shareOfStart: -0.1,
+    })
+  })
+
+  it('只算增減項；起點、總計本身不算；超出範圍會夾住；沒有項目回 null', () => {
+    const all = waterfallRange(items, -5, 99)!
+    expect([all.first, all.last, all.count, all.sum]).toEqual([0, 4, 3, -100])
+    expect(all.from).toBe(1000)
+    const one = waterfallRange(items, 4, 4)!
+    expect([one.count, one.sum, one.from, one.to]).toEqual([0, 0, 900, 900])
+    expect(waterfallRange([], 0, 1)).toBeNull()
   })
 })
