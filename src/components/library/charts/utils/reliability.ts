@@ -121,3 +121,14 @@ export interface ReliabilityPeriod {
 export function reliabilityTrail(events: FailureEvent[], equipment: string, periods: ReliabilityPeriod[]): (ReliabilityStat & { label: string })[] {
   return periods.map((p) => ({ ...reliabilityStats(events, p.start, p.end, [equipment]).find((s) => s.equipment === equipment)!, label: p.label }))
 }
+
+/** 某個象限的設備，依停機時間由多到少 */
+export function quadrantMembers(stats: readonly ReliabilityStat[], targets: { mtbf: number | null; mttr: number | null }, quadrant: ReliabilityQuadrant): ReliabilityStat[] {
+  return stats.filter((s) => reliabilityQuadrant(s, targets) === quadrant).sort((a, b) => b.downtime - a.downtime)
+}
+
+/** 拖曳界線時取兩位有效數字（非正數或非有限值為 0） */
+export function niceTarget(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0
+  return Number(v.toPrecision(2))
+}

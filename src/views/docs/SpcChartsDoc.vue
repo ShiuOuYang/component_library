@@ -124,13 +124,25 @@
             <label class="ml-4 inline-flex items-center gap-1.5 text-content-secondary">
               <input v-model="showWithin" type="checkbox" /> 組內曲線
             </label>
+            <label class="ml-4 inline-flex items-center gap-1.5 text-content-secondary">
+              <input v-model="capDrag" type="checkbox" /> 可拖曳規格線
+            </label>
           </div>
+          <p class="mb-3 text-sm text-content-secondary">
+            點一組看該組的筆數；<strong>Shift + 點</strong>（或 Shift + 方向鍵）延伸成連續範圍（<code>v-model:range</code>），統計面板會列出範圍內的筆數、平均和規格外筆數。
+            勾選「可拖曳規格線」後拖曳 LSL／USL（或 Tab 到規格線用方向鍵），Cp、Cpk 會即時重算，放開時送出 <code>update:lsl</code>／<code>update:usl</code>。
+          </p>
+          <p class="mb-3 text-xs text-content-secondary tabular-nums">
+            v-model:range = {{ capRange ? capRange.map((v) => v.toFixed(3)).join(' ～ ') : 'null' }}；LSL {{ capLsl }}、USL {{ capUsl }}
+          </p>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 340px">
               <CapabilityHistogram
+                v-model:range="capRange"
+                v-model:lsl="capLsl"
+                v-model:usl="capUsl"
+                :draggable-specs="capDrag"
                 :data="capData"
-                :lsl="9.75"
-                :usl="10.25"
                 :target="10"
                 title="銅厚（µm）"
                 :show-within-curve="showWithin"
@@ -264,6 +276,10 @@ const g4 = normalGen(41)
 const capBase = Array.from({ length: 200 }, () => g4(10.02, 0.07))
 const shift = ref(0)
 const showWithin = ref(false)
+const capRange = ref(null)
+const capLsl = ref(9.75)
+const capUsl = ref(10.25)
+const capDrag = ref(true)
 const capData = computed(() => capBase.map((v) => +(v + shift.value).toFixed(4)))
 
 // EWMA / CUSUM：前 30 點穩定（μ = 10、σ = 0.08），第 31 點起往上偏 1σ
@@ -339,6 +355,8 @@ const capCode = `<CapabilityHistogram
   :lsl="9.75" :usl="10.25" :target="10"
   :subgroup-size="1"      // 組內 σ：1 用移動全距，2～10 用全距
   @capability-change="(c) => …"  // { cp, cpk, pp, ppk, ppmObserved, … }
+  v-model:range="range"   // [起, 迄]；點一組、Shift + 點延伸
+  draggable-specs v-model:lsl="lsl" v-model:usl="usl"  // 拖曳規格線
 />`
 
 const ruleRows = [
@@ -414,6 +432,9 @@ const chProps = [
   { name: 'customRenderers', type: '{ barColor?, tooltip? }', def: '{}', desc: 'barColor(bin) 自訂顏色；tooltip(bin) 回傳每行文字' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '760 / 340 / false', desc: 'autoResize 時容器需有高度' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 30, 16, 28, 44 } / 150', desc: '四周留白、autoResize 的重畫延遲（ms）' },
+  { name: 'range', type: '[number, number] | null', def: 'null', desc: 'v-model:range：選取的數值範圍（對齊組界）；統計面板列出範圍內筆數、平均與規格外筆數' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'true', desc: '點組選取、Shift + 點或 Shift + 方向鍵延伸範圍' },
+  { name: 'draggableSpecs', type: 'boolean', def: 'false', desc: '可拖曳（或用方向鍵）調整 LSL／USL，指標即時重算；搭配 v-model:lsl／v-model:usl' },
 ]
 
 const chEvents = [
@@ -421,10 +442,15 @@ const chEvents = [
   { name: 'bin-hover / bin-click', type: 'HistogramBin', desc: '{ index, x0, x1, count, share, outOfSpec, values }' },
   { name: 'tooltip-show / tooltip-hide', type: 'HistogramTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
+  { name: 'update:range', type: '[number, number] | null', desc: '選取範圍改變' },
+  { name: 'update:lsl / update:usl', type: 'number', desc: '拖曳規格線放開或方向鍵調整時送出（LSL 不會超過 USL）' },
 ]
 
 const chSlots = [
   { name: '#tooltip', type: '{ tooltipData, tooltipVisible }', desc: '完全自訂提示框' },
   { name: 'ref: getCapability()', type: 'CapabilityResult', desc: '目前的製程能力指標' },
+  { name: 'ref: range()', type: '[number, number] | null', desc: '目前選取的範圍' },
+  { name: 'ref: selectRange(r)', type: '(r: [number, number] | null) => void', desc: '程式選取範圍；null 清除' },
+  { name: 'ref: rangeStats()', type: 'CapabilityRangeStats | null', desc: '範圍內統計：{ n, share, mean, outOfSpec }' },
 ]
 </script>

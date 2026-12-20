@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildSamples,
+  capabilityRangeStats,
+  snapToStep,
   c4,
   checkRules,
   computeCapability,
@@ -311,5 +313,19 @@ describe('製程能力', () => {
     expect(withinSigma(v, 4)).toBeCloseTo(mean(groups4.map((g) => Math.max(...g) - Math.min(...g))) / d2(4), 6)
     const groups12 = [v.slice(0, 12), v.slice(12, 24)]
     expect(withinSigma(v, 12)).toBeCloseTo(mean(groups12.map((g) => stdev(g))) / c4(12), 6)
+  })
+
+  it('範圍內統計與對齊格點', () => {
+    const vs = [1, 2, 3, 4, 5]
+    expect(capabilityRangeStats(vs, 2, 4, 2.5, null)).toEqual({ n: 3, share: 0.6, mean: 3, outOfSpec: 1 })
+    expect(capabilityRangeStats(vs, 4, 2, null, 3.5)).toMatchObject({ n: 3, outOfSpec: 1 })
+    const empty = capabilityRangeStats(vs, 10, 20, null, null)
+    expect(empty.n).toBe(0)
+    expect(empty.mean).toBeNaN()
+    expect(capabilityRangeStats([], 0, 1, null, null).share).toBe(0)
+    expect(snapToStep(10.4949, 0.01)).toBe(10.49)
+    expect(snapToStep(0.1 + 0.2, 0.1)).toBe(0.3)
+    expect(snapToStep(1234, 50)).toBe(1250)
+    expect(snapToStep(7, 0)).toBe(7)
   })
 })

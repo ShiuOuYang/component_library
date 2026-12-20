@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { median, quadrantTargets, reliabilityQuadrant, reliabilityStats, reliabilityTrail, type FailureEvent } from '@/components/library/charts/utils/reliability'
+import {
+  median,
+  niceTarget,
+  quadrantMembers,
+  quadrantTargets,
+  reliabilityQuadrant,
+  reliabilityStats,
+  reliabilityTrail,
+  type FailureEvent,
+} from '@/components/library/charts/utils/reliability'
 
 const H = 3_600_000
 const T0 = Date.parse('2026-01-01T00:00:00Z')
@@ -57,5 +66,17 @@ describe('reliability', () => {
       ['前半', 2],
       ['後半', 1],
     ])
+  })
+
+  it('象限成員依停機排序、界線取兩位有效數字', () => {
+    const stats = reliabilityStats(EV, at(0), at(100), ['A', 'B'])
+    const t = quadrantTargets(stats, { mtbf: 1000, mttr: 0.1 })
+    expect(quadrantMembers(stats, t, 'critical').map((s) => s.equipment)).toEqual(['B', 'A'])
+    expect(quadrantMembers(stats, t, 'good')).toEqual([])
+    expect(niceTarget(45.67)).toBe(46)
+    expect(niceTarget(0.01234)).toBe(0.012)
+    expect(niceTarget(0)).toBe(0)
+    expect(niceTarget(-3)).toBe(0)
+    expect(niceTarget(Number.NaN)).toBe(0)
   })
 })

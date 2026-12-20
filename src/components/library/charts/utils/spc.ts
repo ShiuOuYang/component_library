@@ -493,3 +493,36 @@ export function computeCapability(input: CapabilityInput): CapabilityResult {
     ppmExpected: { below: expBelow, above: expAbove, total: expBelow + expAbove },
   }
 }
+
+export interface CapabilityRangeStats {
+  /** 範圍內（lo ≤ v ≤ hi）的筆數 */
+  n: number
+  /** 占全部的比例 */
+  share: number
+  /** 範圍內的平均；沒有資料為 NaN */
+  mean: number
+  /** 範圍內超出規格的筆數 */
+  outOfSpec: number
+}
+
+/** 一段數值範圍內的筆數、平均與規格外筆數 */
+export function capabilityRangeStats(values: readonly number[], lo: number, hi: number, lsl: number | null, usl: number | null): CapabilityRangeStats {
+  const [a, b] = lo <= hi ? [lo, hi] : [hi, lo]
+  let n = 0
+  let sum = 0
+  let out = 0
+  for (const v of values) {
+    if (v < a || v > b) continue
+    n++
+    sum += v
+    if ((lsl !== null && v < lsl) || (usl !== null && v > usl)) out++
+  }
+  return { n, share: values.length ? n / values.length : 0, mean: n ? sum / n : NaN, outOfSpec: out }
+}
+
+/** 對齊到 step 的倍數，並去掉浮點尾數 */
+export function snapToStep(v: number, step: number): number {
+  if (!(step > 0) || !Number.isFinite(v)) return v
+  const decimals = Math.max(0, Math.ceil(-Math.log10(step)))
+  return Number((Math.round(v / step) * step).toFixed(decimals))
+}

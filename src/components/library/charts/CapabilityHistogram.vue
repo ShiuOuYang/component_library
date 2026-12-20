@@ -4,6 +4,7 @@
 
     <div class="ch-body" :class="showStats && statsPosition === 'bottom' ? 'flex-col' : 'flex-row'">
       <svg
+        ref="svgRef"
         class="ch-svg"
         :width="chartWidth"
         :height="chartHeight"
@@ -29,11 +30,13 @@
             v-for="(b, i) in barViews"
             :key="i"
             class="ch-bin"
-            :class="{ 'is-hovered': hoverIndex === i, 'is-out': b.out }"
+            :class="{ 'is-hovered': hoverIndex === i, 'is-out': b.out, 'is-selected': b.selected, 'is-dimmed': rangeLocal && !b.selected }"
+            :data-bin="i"
+            :data-selected="b.selected || undefined"
             @mouseenter="onBinEnter(i, $event)"
             @mousemove="onBinMove(i, $event)"
             @mouseleave="clearHover"
-            @click="onBinClick(i)"
+            @click="onBinClick(i, $event)"
           >
             <!-- 整欄都是滑鼠目標（矮的長條也指得到） -->
             <rect class="ch-hit" :x="b.x" :y="0" :width="b.slotW" :height="plotHeight" />
@@ -49,6 +52,27 @@
             <line :x1="m.x" :x2="m.x" :y1="-4" :y2="plotHeight" />
             <text :x="m.x" :y="m.labelY" text-anchor="middle">{{ m.text }}</text>
           </g>
+
+          <!-- 可拖曳的規格線（也可用方向鍵調整） -->
+          <template v-if="draggableSpecs">
+            <line
+              v-for="h in specHandles"
+              :key="`h-${h.key}`"
+              class="ch-handle"
+              :x1="h.x"
+              :x2="h.x"
+              :y1="-4"
+              :y2="plotHeight"
+              tabindex="0"
+              role="slider"
+              :aria-label="i18n.capability.dragSpec(h.label)"
+              :aria-valuenow="h.value"
+              :aria-valuetext="fmt(h.value)"
+              :data-spec-handle="h.key"
+              @pointerdown.stop="startSpecDrag(h.key, $event)"
+              @keydown.stop="onSpecKey(h.key, $event)"
+            />
+          </template>
         </g>
       </svg>
 
@@ -67,6 +91,17 @@
               <span class="ch-status-icon" aria-hidden="true">{{ cpkStatus.icon }}</span>{{ cpkStatus.label }}
             </span>
           </dd>
+        </div>
+        <!-- 選取範圍：點長條（Shift 延伸）或 Shift + 方向鍵 -->
+        <div v-if="rangeLocal && rangeStats" class="ch-range" data-range-summary>
+          <dt class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-content-primary">{{ i18n.capability.rangeTitle }}</span>
+            <button type="button" class="ch-link" data-clear-range @click="clearRange">{{ i18n.capability.clearRange }}</button>
+          </dt>
+          <dd data-range-span>{{ i18n.capability.rangeSpan(fmt(rangeLocal[0]), fmt(rangeLocal[1])) }}</dd>
+          <dd data-range-count>{{ i18n.capability.rangeCount(rangeStats.n, (rangeStats.share * 100).toFixed(1)) }}</dd>
+          <dd v-if="rangeStats.n" data-range-mean>{{ i18n.capability.rangeMean(fmt(rangeStats.mean)) }}</dd>
+          <dd v-if="rangeStats.outOfSpec" class="ch-range-out" data-range-out>{{ i18n.capability.rangeOut(rangeStats.outOfSpec) }}</dd>
         </div>
       </dl>
     </div>
@@ -93,12 +128,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { estimateTextWidth } from './utils/chartText'
-import { computeCapability, normalPdf, type CapabilityResult } from './utils/spc'
+import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type CapabilityResult } from './utils/spc'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 
@@ -175,6 +210,12 @@ interface CapabilityHistogramProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** 選取的數值範圍（v-model:range）；點長條選一組、Shift 點擊延伸 */
+  range?: [number, number] | null
+  /** 點長條可選取範圍 */
+  rangeSelectable?: boolean
+  /** 規格線可拖曳（或用方向鍵調整），送出 update:lsl / update:usl，指標即時重算 */
+  draggableSpecs?: boolean
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -209,6 +250,9 @@ const props = withDefaults(defineProps<CapabilityHistogramProps>(), {
   statsWidth: 210,
   emptyText: undefined,
   enableTooltip: true,
+  range: null,
+  rangeSelectable: true,
+  draggableSpecs: false,
   customRenderers: () => ({}),
 })
 
@@ -220,6 +264,9 @@ const emit = defineEmits<{
   'tooltip-show': [payload: HistogramTooltip]
   'tooltip-hide': []
   'capability-change': [payload: CapabilityResult]
+  'update:range': [range: [number, number] | null]
+  'update:lsl': [value: number]
+  'update:usl': [value: number]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -239,8 +286,20 @@ const values = computed<number[]>(() =>
 
 const spec = (v: number | null | undefined) => (v !== null && v !== undefined && Number.isFinite(v) ? v : null)
 
+// 規格線：拖曳時先改本地值、指標即時重算，放開才送出
+const lslLocal = ref<number | null>(spec(props.lsl))
+const uslLocal = ref<number | null>(spec(props.usl))
+watch(
+  () => props.lsl,
+  (v) => (lslLocal.value = spec(v))
+)
+watch(
+  () => props.usl,
+  (v) => (uslLocal.value = spec(v))
+)
+
 const capability = computed<CapabilityResult>(() =>
-  computeCapability({ values: values.value, lsl: spec(props.lsl), usl: spec(props.usl), subgroupSize: props.subgroupSize })
+  computeCapability({ values: values.value, lsl: lslLocal.value, usl: uslLocal.value, subgroupSize: props.subgroupSize })
 )
 
 watch(capability, (c) => emit('capability-change', c))
@@ -317,8 +376,8 @@ const bins = computed<HistogramBin[]>(() => {
   const width = (b - a) / count
   const thresholds = d3.range(1, count).map((i) => a + i * width)
   const groups = d3.bin().domain([a, b]).thresholds(thresholds)(vs)
-  const l = spec(props.lsl)
-  const u = spec(props.usl)
+  const l = lslLocal.value
+  const u = uslLocal.value
   return groups.map((g, index) => {
     const x0 = g.x0 ?? a
     const x1 = g.x1 ?? b
@@ -338,7 +397,7 @@ const bins = computed<HistogramBin[]>(() => {
 const xDomain = computed<[number, number]>(() => {
   const c = capability.value
   const pts = [...values.value]
-  for (const v of [spec(props.lsl), spec(props.usl), spec(props.target)]) if (v !== null) pts.push(v)
+  for (const v of [lslLocal.value, uslLocal.value, spec(props.target)]) if (v !== null) pts.push(v)
   if (Number.isFinite(c.mean) && Number.isFinite(c.sigmaOverall)) pts.push(c.mean - 3 * c.sigmaOverall, c.mean + 3 * c.sigmaOverall)
   if (!pts.length) return [0, 1]
   let lo = Math.min(...pts)
@@ -351,7 +410,9 @@ const xDomain = computed<[number, number]>(() => {
   return [lo - pad, hi + pad]
 })
 
-const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([0, plotWidth.value]))
+// 拖曳規格線時凍結 x 範圍，避免軸跟著跳
+const frozenDomain = ref<[number, number] | null>(null)
+const xScale = computed(() => d3.scaleLinear().domain(frozenDomain.value ?? xDomain.value).range([0, plotWidth.value]))
 
 /** 曲線（期望筆數）與長條同一個尺度：n × 組寬 × 機率密度 */
 function curve(sigma: number): string {
@@ -410,7 +471,7 @@ const barViews = computed(() => {
         ? `M${x},${plotHeight.value} V${top + r} A${r},${r} 0 0 1 ${x + r},${top} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${top + r} V${plotHeight.value} Z`
         : ''
     const custom = props.customRenderers.barColor?.(b)
-    return { x: x0, slotW, path, out: b.outOfSpec, color: custom || (b.outOfSpec ? chartPalette.critical : chartPalette.primary) }
+    return { x: x0, slotW, path, out: b.outOfSpec, selected: inRange(b), color: custom || (b.outOfSpec ? chartPalette.critical : chartPalette.primary) }
   })
 })
 
@@ -418,8 +479,8 @@ const barViews = computed(() => {
 const markerViews = computed(() => {
   const c = capability.value
   const items = [
-    { key: 'lsl', kind: 'is-spec', value: spec(props.lsl), text: 'LSL' },
-    { key: 'usl', kind: 'is-spec', value: spec(props.usl), text: 'USL' },
+    { key: 'lsl', kind: 'is-spec', value: lslLocal.value, text: 'LSL' },
+    { key: 'usl', kind: 'is-spec', value: uslLocal.value, text: 'USL' },
     { key: 'target', kind: 'is-target', value: spec(props.target), text: i18n.value.chart.target },
     { key: 'mean', kind: 'is-mean', value: c.n ? c.mean : null, text: i18n.value.chart.mean },
   ]
@@ -496,15 +557,136 @@ function onBinMove(i: number, event: MouseEvent): void {
   show(i, p.x, p.y)
 }
 
-function onBinClick(i: number): void {
+function onBinClick(i: number, event?: MouseEvent): void {
   const b = bins.value[i]
-  if (b) emit('bin-click', b)
+  if (!b) return
+  emit('bin-click', b)
+  pickBin(i, !!event?.shiftKey)
+}
+
+// === 選取範圍 ===
+
+const rangeLocal = ref<[number, number] | null>(props.range ? [props.range[0], props.range[1]] : null)
+watch(
+  () => props.range,
+  (v) => (rangeLocal.value = v ? [v[0], v[1]] : null)
+)
+/** 組的中點落在範圍內就算選到 */
+function inRange(b: HistogramBin): boolean {
+  const r = rangeLocal.value
+  if (!r) return false
+  const mid = (b.x0 + b.x1) / 2
+  return mid >= Math.min(r[0], r[1]) && mid <= Math.max(r[0], r[1])
+}
+const rangeStats = computed(() => (rangeLocal.value ? capabilityRangeStats(values.value, rangeLocal.value[0], rangeLocal.value[1], lslLocal.value, uslLocal.value) : null))
+let anchor = -1
+/** announce：念出範圍與筆數（選單一組時已念過該組，不重複） */
+function setRange(r: [number, number] | null, announce = true): void {
+  rangeLocal.value = r
+  emit('update:range', r ? [r[0], r[1]] : null)
+  if (announce && r && rangeStats.value) liveText.value = `${i18n.value.capability.rangeSpan(fmt(r[0]), fmt(r[1]))}, ${i18n.value.capability.rangeCount(rangeStats.value.n, (rangeStats.value.share * 100).toFixed(1))}`
+}
+/** 點一組：選這一組（再點一次取消）；extend 時從錨點延伸到這一組 */
+function pickBin(i: number, extend: boolean): void {
+  if (!props.rangeSelectable) return
+  const b = bins.value[i]
+  if (!b) return
+  const a = bins.value[anchor]
+  if (extend && a) {
+    setRange([Math.min(a.x0, b.x0), Math.max(a.x1, b.x1)])
+    return
+  }
+  const only = barViews.value.filter((v) => v.selected).length === 1
+  if (only && inRange(b)) {
+    clearRange()
+    return
+  }
+  anchor = i
+  setRange([b.x0, b.x1], false)
+}
+function clearRange(): void {
+  anchor = -1
+  rangeLocal.value = null
+  emit('update:range', null)
+  liveText.value = i18n.value.capability.rangeCleared
+}
+
+// === 拖曳規格線 ===
+
+const svgRef = ref<SVGSVGElement | null>(null)
+const specHandles = computed(() =>
+  (['lsl', 'usl'] as const)
+    .map((key) => ({ key, label: key === 'lsl' ? 'LSL' : 'USL', value: key === 'lsl' ? lslLocal.value : uslLocal.value }))
+    .filter((h): h is { key: 'lsl' | 'usl'; label: string; value: number } => h.value !== null)
+    .map((h) => ({ ...h, x: xScale.value(h.value) }))
+)
+/** 調整的最小單位：x 軸刻度間距的 1/10 */
+const specStep = computed(() => {
+  const ticks = xScale.value.ticks(8)
+  const [lo, hi] = xScale.value.domain()
+  return (ticks.length > 1 ? ticks[1] - ticks[0] : (hi - lo) / 10) / 10
+})
+/** 保持 LSL < USL */
+function clampSpec(key: 'lsl' | 'usl', v: number): number {
+  const s = specStep.value
+  if (key === 'lsl' && uslLocal.value !== null) return Math.min(v, uslLocal.value - s)
+  if (key === 'usl' && lslLocal.value !== null) return Math.max(v, lslLocal.value + s)
+  return v
+}
+function setSpecLocal(key: 'lsl' | 'usl', v: number): void {
+  const next = snapToStep(clampSpec(key, v), specStep.value)
+  if (key === 'lsl') lslLocal.value = next
+  else uslLocal.value = next
+}
+let dragKey: 'lsl' | 'usl' | null = null
+function startSpecDrag(key: 'lsl' | 'usl', e: PointerEvent): void {
+  if (!props.draggableSpecs) return
+  e.preventDefault()
+  dragKey = key
+  frozenDomain.value = [...xScale.value.domain()] as [number, number]
+  window.addEventListener('pointermove', onSpecMove)
+  window.addEventListener('pointerup', endSpecDrag)
+}
+function onSpecMove(e: PointerEvent): void {
+  if (!dragKey || !svgRef.value) return
+  const r = svgRef.value.getBoundingClientRect()
+  const x = Math.max(0, Math.min(plotWidth.value, e.clientX - r.left - props.margin.left))
+  setSpecLocal(dragKey, xScale.value.invert(x))
+}
+function stopSpecDrag(): void {
+  dragKey = null
+  frozenDomain.value = null
+  window.removeEventListener('pointermove', onSpecMove)
+  window.removeEventListener('pointerup', endSpecDrag)
+}
+function endSpecDrag(): void {
+  const key = dragKey
+  stopSpecDrag()
+  if (key) commitSpec(key)
+}
+onUnmounted(stopSpecDrag)
+function commitSpec(key: 'lsl' | 'usl'): void {
+  const v = key === 'lsl' ? lslLocal.value : uslLocal.value
+  if (v === null) return
+  if (key === 'lsl') emit('update:lsl', v)
+  else emit('update:usl', v)
+  liveText.value = i18n.value.capability.specSet(key === 'lsl' ? 'LSL' : 'USL', fmt(v), fmtIndex(capability.value.cpk))
+}
+function onSpecKey(key: 'lsl' | 'usl', e: KeyboardEvent): void {
+  const cur = key === 'lsl' ? lslLocal.value : uslLocal.value
+  if (cur === null || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+  e.preventDefault()
+  const d = specStep.value * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowRight' ? 1 : -1)
+  setSpecLocal(key, cur + d)
+  commitSpec(key)
 }
 
 function onKeydown(event: KeyboardEvent): void {
   const n = bins.value.length
   if (!n) return
   let i = hoverIndex.value
+  const extend = event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+  if (extend && anchor < 0) anchor = hoverIndex.value >= 0 ? hoverIndex.value : 0
   if (event.key === 'ArrowRight') i = i < 0 ? 0 : Math.min(n - 1, i + 1)
   else if (event.key === 'ArrowLeft') i = i < 0 ? n - 1 : Math.max(0, i - 1)
   else if (event.key === 'Home') i = 0
@@ -513,12 +695,15 @@ function onKeydown(event: KeyboardEvent): void {
     onBinClick(i)
     return
   } else if (event.key === 'Escape') {
-    clearHover()
+    // 分層：先收提示，再清除選取範圍
+    if (hoverIndex.value >= 0) clearHover()
+    else if (rangeLocal.value) clearRange()
     return
   } else return
   event.preventDefault()
   const v = barViews.value[i]
   show(i, props.margin.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + props.margin.top + yScale.value(bins.value[i].count))
+  if (extend) pickBin(i, true)
 }
 
 function clearHover(): void {
@@ -538,7 +723,16 @@ onMounted(() => {
   emit('chart-ready', { width: effectiveWidth.value, height: effectiveHeight.value })
 })
 
-defineExpose({ getCapability, containerRef })
+defineExpose({
+  getCapability,
+  containerRef,
+  /** 目前選取的數值範圍 */
+  range: () => rangeLocal.value,
+  /** 用程式選取範圍；null 清除 */
+  selectRange: (r: [number, number] | null) => (r ? setRange([Math.min(r[0], r[1]), Math.max(r[0], r[1])]) : clearRange()),
+  /** 選取範圍內的筆數、平均與規格外筆數 */
+  rangeStats: () => rangeStats.value,
+})
 </script>
 
 <style scoped>
@@ -600,6 +794,62 @@ defineExpose({ getCapability, containerRef })
 
 .ch-bin.is-hovered .ch-hit {
   fill: rgb(var(--t-surface-secondary));
+}
+
+.ch-bin.is-selected .ch-hit {
+  fill: rgb(var(--t-accent) / 0.12);
+}
+
+.ch-bin.is-dimmed .ch-bar {
+  opacity: 0.35;
+}
+
+.ch-handle {
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: ew-resize;
+  outline: none;
+}
+
+.ch-handle:hover,
+.ch-handle:focus-visible {
+  stroke: rgb(var(--t-stroke-focus) / 0.35);
+}
+
+.ch-range {
+  display: grid;
+  gap: 1px;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid rgb(var(--t-stroke-light));
+  border-radius: 6px;
+  background: rgb(var(--t-surface-secondary));
+}
+
+.ch-range dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--t-content-secondary));
+}
+
+.ch-range .ch-range-out {
+  color: rgb(var(--t-danger));
+}
+
+.ch-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  font-weight: 400;
+  color: rgb(var(--t-accent));
+}
+
+.ch-link:hover {
+  text-decoration: underline;
+}
+
+.ch-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .ch-curve {
