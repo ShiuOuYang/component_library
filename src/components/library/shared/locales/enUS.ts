@@ -5586,7 +5586,7 @@ export const enUS: ChptLocale = {
     unselected: 'deselected',
     keyHint: '. Use left and right arrows to step through bars, Enter to select, Esc to close',
     selected: (category) => `Selected ${category}`,
-    largest: (area, category, pct) => `Largest ${area.toLowerCase()}: ${category} (${pct})`,
+    largest: (area, category, pct) => `Largest ${String(area).toLowerCase()}: ${category} (${pct})`,
     aboveCount: (n, pct) => `${n} above target, ${pct} of volume`,
     widthNote: (weight) => `Width = ${weight}`,
     withShare: (v, pct) => `${v} (${pct})`,
