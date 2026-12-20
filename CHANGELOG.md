@@ -1215,6 +1215,16 @@
 
 ### 變更
 
+- **SpaghettiDiagram**：可選取路線與站點（`v-model:selected-route`、`v-model:selected-station`）。滑過路段顯示方向、趟數與距離，滑過站點顯示進出趟數，
+  滑過紅圈顯示是哪兩條路線交叉；點路段（或圖例、路線表的名稱）選取路線，點站點只留與它相連的路段並在下方列出進出路段與趟數。
+  圖面可 Tab 進入：← → 逐站、↑ ↓ 切換路線、Enter 選取站點、Esc 依序清除。新增 `route-click`、`station-click` 事件、`enableTooltip`、`tooltip` slot、
+  `stationFlows()` 方法與 `stationFlows(summary, id)` 計算函式（型別 `SpaghettiTooltip`、`SpaghettiStationFlows`）。
+- **StatusScatterMap**：Shift + 拖曳框選一塊區域，左上角列出框內各狀態的筆數與比例，框外的點淡化（`dimOpacity`）；框選範圍是資料座標，
+  縮放、平移後仍對得上（`v-model:selection`、`selection-change` 事件、`getSelection()` / `setSelection()` / `clearSelection()` 方法）。
+  圖可 Tab 聚焦：方向鍵平移、+ − 縮放、0 重設、Esc 清除框選。新增 `StatusScatterSelection`、`StatusScatterSelectionInfo` 型別。
+- **SparklineChart**：提示框附上與前一點的差異（`higherIsBetter` 決定紅綠）；開啟 `selectable` 後點一下選取某一點（`v-model:selected`），
+  再滑過其他點就顯示與它的差異並標出兩點之間的區間。`keyboard` 開啟時可 Tab 聚焦，← → 逐點、Home / End、Enter 選取、Esc 清除。
+  新增 `point-click` 事件與 `select()` 方法；`SparklineTooltip` 新增 `delta`、`deltaPct`、`compare`。
 - **AttributeAgreementChart**：兩張圖可滑過、點選與鍵盤操作。滑過一欄顯示該評估者的評估者內 / vs 標準一致率、Kappa、誤判次數與前後不一的零件數；
   點一下（或摘要表裡的名字）選取評估者（`v-model:selected`），兩張圖與摘要、誤判表同步標示，零件明細可勾選「只看他有問題的零件」。
   圖面可 Tab 進入：← → 切換、Enter 選取、Esc 依序關閉。新增 `appraiser-hover`、`appraiser-click` 事件、`tooltip` slot 與 `appraiser()` 方法。

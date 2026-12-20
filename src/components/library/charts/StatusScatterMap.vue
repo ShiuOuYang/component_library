@@ -27,11 +27,14 @@
 
     <!-- 底層：格線與座標軸 -->
     <svg
-      class="ssm-layer"
+      class="ssm-layer ssm-focus"
       :width="effectiveWidth"
       :height="effectiveHeight"
       role="img"
+      tabindex="0"
       :aria-label="ariaSummary"
+      :aria-describedby="`${clipId}-hint`"
+      @keydown="onKeydown"
     >
       <g :transform="`translate(${plot.left}, ${plot.top})`">
         <g ref="gridRef" class="ssm-grid"></g>
@@ -70,13 +73,14 @@
       </defs>
       <g :transform="`translate(${plot.left}, ${plot.top})`">
         <g :clip-path="`url(#${clipId})`">
+          <g ref="selectRef" class="ssm-select"></g>
           <g ref="highlightRef" class="ssm-highlight"></g>
           <g ref="hoverRef" class="ssm-hover"></g>
         </g>
         <rect
           ref="surfaceRef"
           class="ssm-surface"
-          :class="{ 'is-zoomed': isZoomed }"
+          :class="{ 'is-zoomed': isZoomed, 'is-selecting': !!dragRect }"
           :width="Math.max(0, plot.width)"
           :height="Math.max(0, plot.height)"
         />
@@ -92,6 +96,31 @@
     >
       {{ i18n.chart.resetZoom }}
     </button>
+
+    <!-- 框選統計：各狀態筆數與比例 -->
+    <div
+      v-if="sel"
+      data-selection-summary
+      class="absolute z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs text-content-secondary shadow-sm backdrop-blur"
+      :style="{ left: `${plot.left + 4}px`, top: `${plot.top + 4}px` }"
+      role="group"
+      :aria-label="i18n.statusScatter.summary"
+    >
+      <span class="font-medium text-content-primary" data-selection-total>{{ i18n.statusScatter.selected(selectionInfo.total) }}</span>
+      <span
+        v-for="c in selectionInfo.counts"
+        :key="c.status"
+        class="inline-flex items-center gap-1"
+        data-selection-status
+        :data-status="c.status"
+      >
+        <span class="h-2 w-2 rounded-full" :style="{ background: c.color }" aria-hidden="true"></span>
+        {{ c.label }} {{ c.count.toLocaleString() }}<template v-if="selectionInfo.total"> ({{ pct(c.count / selectionInfo.total) }})</template>
+      </span>
+      <button type="button" class="ssm-link" data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
+    </div>
+    <p :id="`${clipId}-hint`" class="sr-only">{{ i18n.statusScatter.keyHint }}</p>
+    <p class="sr-only" aria-live="polite">{{ announce }}</p>
 
     <!-- Tooltip：插槽可完全自訂；沒給插槽時用預設樣式 -->
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -163,6 +192,20 @@ export interface StatusScatterTooltip {
   position: { containerX: number; containerY: number; pageX: number; pageY: number }
 }
 
+/** 框選範圍（資料座標，兩端已排序） */
+export interface StatusScatterSelection {
+  x: [number, number]
+  y: [number, number]
+}
+
+/** 框選結果：範圍、框內可見點的鍵與各狀態筆數 */
+export interface StatusScatterSelectionInfo {
+  box: StatusScatterSelection | null
+  keys: string[]
+  counts: { status: string; label: string; color: string; count: number }[]
+  total: number
+}
+
 type Row = Record<string, unknown>
 
 interface StatusScatterMapProps {
@@ -231,6 +274,12 @@ interface StatusScatterMapProps {
   showResetButton?: boolean
   /** 要標出的資料鍵（對應 keyFn / keyField） */
   highlightKey?: string | number | null
+  /** Shift + 拖曳框選一塊區域，統計框內各狀態筆數 */
+  enableBoxSelect?: boolean
+  /** 框選範圍（資料座標；可用 v-model:selection 雙向綁定） */
+  selection?: StatusScatterSelection | null
+  /** 框選時框外的點淡化到原本不透明度的幾成 */
+  dimOpacity?: number
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -283,6 +332,9 @@ const props = withDefaults(defineProps<StatusScatterMapProps>(), {
   maxZoomScale: 50,
   showResetButton: true,
   highlightKey: null,
+  enableBoxSelect: true,
+  selection: null,
+  dimOpacity: 0.2,
   customRenderers: () => ({}),
 })
 
@@ -297,6 +349,8 @@ const emit = defineEmits<{
   'zoom-reset': []
   'legend-toggle': [payload: { status: string; hidden: boolean }]
   'update:hiddenStatuses': [value: string[]]
+  'selection-change': [payload: StatusScatterSelectionInfo]
+  'update:selection': [value: StatusScatterSelection | null]
 }>()
 
 // === Refs ===
@@ -306,6 +360,7 @@ const gridRef = ref<SVGGElement | null>(null)
 const xAxisRef = ref<SVGGElement | null>(null)
 const yAxisRef = ref<SVGGElement | null>(null)
 const highlightRef = ref<SVGGElement | null>(null)
+const selectRef = ref<SVGGElement | null>(null)
 const hoverRef = ref<SVGGElement | null>(null)
 const surfaceRef = ref<SVGRectElement | null>(null)
 
@@ -458,6 +513,98 @@ function statusInfo(i: number): { value: string; label: string; color: string } 
     : { value, label: value || i18n.value.chart.others, color: props.otherColor }
 }
 
+// === 框選（Shift + 拖曳） ===
+
+/** 整理外部傳入的範圍：兩端排序；有非數值就當作沒有選取 */
+function normBox(b: StatusScatterSelection | null | undefined): StatusScatterSelection | null {
+  if (!b) return null
+  const [x0, x1] = b.x
+  const [y0, y1] = b.y
+  if (![x0, x1, y0, y1].every(Number.isFinite)) return null
+  return { x: [Math.min(x0, x1), Math.max(x0, x1)], y: [Math.min(y0, y1), Math.max(y0, y1)] }
+}
+
+const sel = shallowRef<StatusScatterSelection | null>(normBox(props.selection))
+const sameBox = (a: StatusScatterSelection | null, b: StatusScatterSelection | null) =>
+  a === b || (!!a && !!b && a.x[0] === b.x[0] && a.x[1] === b.x[1] && a.y[0] === b.y[0] && a.y[1] === b.y[1])
+// 外部改了範圍（例如按鈕設定）：同步並送出 selection-change，讓呼叫端拿到新的統計；v-model 回填同一個範圍時不重複送
+watch(
+  () => props.selection,
+  (b) => {
+    const next = normBox(b)
+    if (sameBox(next, sel.value)) return
+    sel.value = next
+    emit('selection-change', selectionInfo.value)
+  }
+)
+
+/** 拖曳中的框（繪圖區像素） */
+const dragRect = shallowRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
+
+const knownStatuses = computed(() => new Set(props.statuses.map((st) => st.value)))
+/** 資料點所屬的圖例 key（未知狀態歸為「其他」） */
+function groupKey(i: number): string {
+  const v = parsed.value.status[i]
+  return knownStatuses.value.has(v) ? v : OTHER
+}
+
+/** 框內、且狀態沒被隱藏的點 */
+const selectedIndices = computed<number[]>(() => {
+  const b = sel.value
+  if (!b) return []
+  const { xs, ys } = parsed.value
+  const hid = hidden.value
+  const out: number[] = []
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i]
+    const y = ys[i]
+    if (!(x >= b.x[0] && x <= b.x[1] && y >= b.y[0] && y <= b.y[1])) continue
+    if (hid.size && hid.has(groupKey(i))) continue
+    out.push(i)
+  }
+  return out
+})
+
+/** 框內遮罩（繪製時判斷點在不在框內）；沒有選取時為 null */
+const selectionMask = computed<Uint8Array | null>(() => {
+  if (!sel.value) return null
+  const mask = new Uint8Array(parsed.value.xs.length)
+  for (const i of selectedIndices.value) mask[i] = 1
+  return mask
+})
+
+const selectionInfo = computed<StatusScatterSelectionInfo>(() => {
+  const idx = selectedIndices.value
+  const counts = legendItems.value
+    .filter((it) => !it.hidden)
+    .map((it) => ({ status: it.value, label: it.label, color: it.color, count: 0 }))
+  const pos = new Map(counts.map((c, j) => [c.status, j]))
+  for (const i of idx) {
+    const j = pos.get(groupKey(i))
+    if (j !== undefined) counts[j].count++
+  }
+  return { box: sel.value, keys: idx.map(keyOf), counts, total: idx.length }
+})
+
+const pct = d3.format('.0%')
+/** 讀螢幕報讀的狀態訊息 */
+const announce = ref('')
+
+/** 設定框選範圍（null 清除） */
+function setSelection(box: StatusScatterSelection | null): void {
+  sel.value = normBox(box)
+  emit('update:selection', sel.value)
+  const info = selectionInfo.value
+  emit('selection-change', info)
+  const l = i18n.value.statusScatter
+  announce.value = sel.value ? l.selected(info.total) : l.cleared
+}
+
+function clearSelection(): void {
+  if (!sel.value) return
+  setSelection(null)
+}
+
 // === 渲染 ===
 
 /** 這一輪的像素座標（命中測試用）；被隱藏的狀態為 NaN */
@@ -541,6 +688,14 @@ function renderPoints(): void {
     if (!hidden.value.has(s.value)) visibleGroups.push({ indices: grouping.value.groups[i], color: s.color })
   })
   drawOrder = visibleGroups.map((g) => g.indices)
+  // 框選中：框外的點先畫且淡化，框內的點畫在上面
+  const mask = selectionMask.value
+  const layers: { indices: number[]; color: string; alpha: number }[] = mask
+    ? [
+        ...visibleGroups.map((g) => ({ indices: g.indices.filter((i) => !mask[i]), color: g.color, alpha: props.pointOpacity * props.dimOpacity })),
+        ...visibleGroups.map((g) => ({ indices: g.indices.filter((i) => mask[i]), color: g.color, alpha: props.pointOpacity })),
+      ]
+    : visibleGroups.map((g) => ({ indices: g.indices, color: g.color, alpha: props.pointOpacity }))
 
   px = new Float32Array(n).fill(NaN)
   py = new Float32Array(n).fill(NaN)
@@ -583,16 +738,16 @@ function renderPoints(): void {
       dotStamp = makeDotStamp(r * dpr)
       dotStampRadius = r * dpr
     }
-    for (const group of visibleGroups) {
-      const rgb = d3.color(resolveCanvasColor(group.color, containerRef.value))?.rgb() ?? { r: 0, g: 0, b: 0 }
-      stampDots(pixelBuffer.data, pw, ph, group.indices, px, py, dpr, dotStamp, rgb, props.pointOpacity)
+    for (const layer of layers) {
+      const rgb = d3.color(resolveCanvasColor(layer.color, containerRef.value))?.rgb() ?? { r: 0, g: 0, b: 0 }
+      stampDots(pixelBuffer.data, pw, ph, layer.indices, px, py, dpr, dotStamp, rgb, layer.alpha)
     }
     ctx.putImageData(pixelBuffer, 0, 0)
     return
   }
 
-  ctx.globalAlpha = props.pointOpacity
-  for (const group of visibleGroups) {
+  for (const group of layers) {
+    ctx.globalAlpha = group.alpha
     const color = resolveCanvasColor(group.color, containerRef.value)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     if (custom) {
@@ -662,6 +817,37 @@ watch(
   },
   { immediate: true }
 )
+
+/** 畫框選範圍與拖曳中的框 */
+function renderSelection(): void {
+  if (!selectRef.value) return
+  const boxes: { x: number; y: number; w: number; h: number; kind: string }[] = []
+  const b = sel.value
+  if (b) {
+    const sx = xScale.value
+    const sy = yScale.value
+    const x0 = sx(b.x[0])
+    const x1 = sx(b.x[1])
+    const y0 = sy(b.y[1])
+    const y1 = sy(b.y[0])
+    boxes.push({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), kind: 'box' })
+  }
+  const d = dragRect.value
+  if (d) {
+    boxes.push({ x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0), kind: 'drag' })
+  }
+  d3.select(selectRef.value)
+    .selectAll('rect')
+    .data(boxes)
+    .join('rect')
+    .attr('class', (m) => `ssm-select-${m.kind}`)
+    .attr('x', (m) => m.x)
+    .attr('y', (m) => m.y)
+    .attr('width', (m) => m.w)
+    .attr('height', (m) => m.h)
+}
+
+watchEffect(() => renderSelection())
 
 // === 滑鼠提示與點擊 ===
 
@@ -755,6 +941,10 @@ function drawHover(i: number, color: string): void {
 }
 
 function onSurfaceClick(event: MouseEvent): void {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
   const i = hitAt(event)
   if (i >= 0) emit('point-click', pointPayload(i))
 }
@@ -798,6 +988,8 @@ function setupZoom(): void {
       if (!props.enableZoom) return false
       if (event.type === 'wheel') return wheelModifierPressed(event as WheelEvent, props.wheelZoomModifier)
       if (event.type === 'dblclick') return false // 雙擊改為重設縮放
+      // Shift + 拖曳交給框選
+      if (props.enableBoxSelect && (event as MouseEvent).shiftKey && event.type === 'mousedown') return false
       return !(event as MouseEvent).button
     })
     .on('zoom', (event: d3.D3ZoomEvent<SVGRectElement, unknown>) => {
@@ -818,6 +1010,92 @@ function resetZoom(): void {
   }
   zoomTransform.value = d3.zoomIdentity
   emit('zoom-reset')
+}
+
+// === 框選拖曳 ===
+
+let dragStart: [number, number] | null = null
+/** 剛完成一次框選：緊接著的 click 不算點擊資料點 */
+let suppressClick = false
+
+/** 指標位置（繪圖區像素，夾在繪圖區內） */
+function plotPointer(event: MouseEvent): [number, number] {
+  const el = surfaceEl ?? surfaceRef.value
+  const [mx, my] = el ? d3.pointer(event, el) : [0, 0]
+  const { width: w, height: h } = plot.value
+  return [Math.max(0, Math.min(w, mx)), Math.max(0, Math.min(h, my))]
+}
+
+function onSurfaceDown(event: MouseEvent): void {
+  suppressClick = false
+  if (!props.enableBoxSelect || !event.shiftKey || event.button) return
+  event.preventDefault()
+  dragStart = plotPointer(event)
+  dragRect.value = { x0: dragStart[0], y0: dragStart[1], x1: dragStart[0], y1: dragStart[1] }
+  clearHover()
+  window.addEventListener('mousemove', onDragMove)
+  window.addEventListener('mouseup', onDragEnd)
+}
+
+function onDragMove(event: MouseEvent): void {
+  if (!dragStart) return
+  const [x, y] = plotPointer(event)
+  dragRect.value = { x0: dragStart[0], y0: dragStart[1], x1: x, y1: y }
+}
+
+function stopDrag(): void {
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+  dragStart = null
+  dragRect.value = null
+}
+
+function onDragEnd(event: MouseEvent): void {
+  if (!dragStart) return stopDrag()
+  const [x0, y0] = dragStart
+  const [x1, y1] = plotPointer(event)
+  stopDrag()
+  // 太小的框當作一般點擊
+  if (Math.abs(x1 - x0) < 3 || Math.abs(y1 - y0) < 3) return
+  suppressClick = event.target === surfaceEl
+  const sx = xScale.value
+  const sy = yScale.value
+  setSelection({ x: [sx.invert(x0), sx.invert(x1)], y: [sy.invert(y0), sy.invert(y1)] })
+}
+
+/** 鍵盤：方向鍵平移、+ − 縮放、0 重設、Esc 清除選取 */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    if (sel.value) {
+      event.preventDefault()
+      clearSelection()
+    }
+    return
+  }
+  const el = surfaceEl ?? surfaceRef.value
+  if (!props.enableZoom || !el || !zoomBehavior) return
+  const k = zoomTransform.value.k
+  const step = Math.max(20, Math.min(plot.value.width, plot.value.height) * 0.1)
+  const pan: Record<string, [number, number]> = {
+    ArrowLeft: [step, 0],
+    ArrowRight: [-step, 0],
+    ArrowUp: [0, step],
+    ArrowDown: [0, -step],
+  }
+  const sel3 = d3.select(el)
+  if (pan[event.key]) {
+    const [dx, dy] = pan[event.key]
+    zoomBehavior.translateBy(sel3, dx / k, dy / k)
+  } else if (event.key === '+' || event.key === '=') {
+    zoomBehavior.scaleBy(sel3, 1.5)
+  } else if (event.key === '-' || event.key === '_') {
+    zoomBehavior.scaleBy(sel3, 1 / 1.5)
+  } else if (event.key === '0') {
+    resetZoom()
+  } else {
+    return
+  }
+  event.preventDefault()
 }
 
 // 繪圖區大小或範圍改變：舊的 transform 是像素位移，已經對不上 —— 回到全覽並重設邊界
@@ -862,6 +1140,8 @@ onMounted(() => {
   surfaceEl?.addEventListener('mouseleave', clearHover)
   surfaceEl?.addEventListener('click', onSurfaceClick)
   surfaceEl?.addEventListener('dblclick', resetZoom)
+  // ✅ 先於 d3.zoom 註冊：Shift + 按下時由框選處理
+  surfaceEl?.addEventListener('mousedown', onSurfaceDown)
   setupZoom()
 
   emit('chart-ready', { width: effectiveWidth.value, height: effectiveHeight.value })
@@ -883,10 +1163,19 @@ onUnmounted(() => {
   surfaceEl?.removeEventListener('mouseleave', clearHover)
   surfaceEl?.removeEventListener('click', onSurfaceClick)
   surfaceEl?.removeEventListener('dblclick', resetZoom)
+  surfaceEl?.removeEventListener('mousedown', onSurfaceDown)
+  stopDrag()
   surfaceEl = null
 })
 
-defineExpose({ resetZoom, containerRef })
+defineExpose({
+  resetZoom,
+  containerRef,
+  /** 目前的框選結果 */
+  getSelection: () => selectionInfo.value,
+  setSelection,
+  clearSelection,
+})
 </script>
 
 <style scoped>
@@ -921,6 +1210,49 @@ defineExpose({ resetZoom, containerRef })
 
 .ssm-surface.is-zoomed:active {
   cursor: grabbing;
+}
+
+.ssm-surface.is-selecting {
+  cursor: crosshair;
+}
+
+.ssm-focus:focus {
+  outline: none;
+}
+
+.ssm-focus:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: -2px;
+}
+
+:deep(.ssm-select) {
+  pointer-events: none;
+}
+
+:deep(.ssm-select-box),
+:deep(.ssm-select-drag) {
+  fill: rgb(var(--t-accent) / 0.08);
+  stroke: rgb(var(--t-accent));
+  stroke-width: 1.5;
+}
+
+:deep(.ssm-select-drag) {
+  stroke-dasharray: 4 3;
+}
+
+.ssm-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.ssm-link:hover {
+  text-decoration: underline;
+}
+
+.ssm-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 :deep(.ssm-x-axis) text,

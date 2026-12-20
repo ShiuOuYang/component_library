@@ -232,3 +232,22 @@ export function compareSpaghetti(
     tripsDelta: a.trips - b.trips,
   }
 }
+
+/** 一個站點的進出：與它相連的每一段（依趟數多到少）、合計趟數與經過的路線 */
+export interface SpaghettiStationFlows {
+  station: string
+  /** 進出合計趟數（相連各段趟數的和） */
+  visits: number
+  edges: { other: string; trips: number; length: number; routes: string[] }[]
+  routes: string[]
+}
+
+export function stationFlows(summary: SpaghettiSummary, station: string): SpaghettiStationFlows {
+  const edges = summary.edges
+    .filter((e) => e.a === station || e.b === station)
+    .map((e) => ({ other: e.a === station ? e.b : e.a, trips: e.trips, length: e.length, routes: [...e.routes] }))
+    .sort((x, y) => y.trips - x.trips || x.other.localeCompare(y.other))
+  const routes: string[] = []
+  for (const e of edges) for (const r of e.routes) if (!routes.includes(r)) routes.push(r)
+  return { station, visits: edges.reduce((sum, e) => sum + e.trips, 0), edges, routes }
+}

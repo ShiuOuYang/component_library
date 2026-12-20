@@ -78,8 +78,20 @@
             資料點畫在 Canvas 上，數萬點也能順暢縮放；滑鼠提示用座標命中測試，仍可指到每一筆。
             資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
           </p>
+          <p class="text-sm text-content-secondary mb-4">
+            <strong>框選統計：</strong>按住 Shift 拖曳框出一塊區域，左上角列出框內各狀態的筆數與比例，框外的點淡化——
+            例如框住晶圓邊緣，就能看出邊緣的 FAIL 比例比中心高。框選範圍是資料座標，縮放、平移後仍對得上；
+            <code>v-model:selection</code> 可從外部設定。圖可用 Tab 聚焦：方向鍵平移、+ − 縮放、0 重設、Esc 清除框選。
+          </p>
+          <div class="mb-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-doc-selection>
+            <ChptButton size="sm" class="is-outline" @click="waferBox = { x: [60000, 100000], y: [-20000, 20000] }">框選右側邊緣</ChptButton>
+            <ChptButton size="sm" class="is-outline" @click="waferBox = { x: [-20000, 20000], y: [-20000, 20000] }">框選中心</ChptButton>
+            <span v-if="waferInfo && waferInfo.total">{{ waferInfo.total.toLocaleString() }} 點，FAIL 比例 {{ waferFailRate }}</span>
+          </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 560px">
             <StatusScatterMap
+              v-model:selection="waferBox"
+              @selection-change="(info) => (waferInfo = info)"
               :data="waferPoints"
               :auto-resize="true"
               :show-counts="true"
@@ -98,6 +110,7 @@
           <ApiTable of="StatusScatterMap" title="Props" :rows="propsRows" />
           <ApiTable of="StatusScatterMap" title="Events" :rows="eventRows" />
           <ApiTable of="StatusScatterMap" title="Slots" :rows="slotRows" />
+          <ApiTable of="StatusScatterMap" title="方法（ref）" :rows="methodRows" />
         </DocLazy>
       </section>
     </div>
@@ -107,9 +120,9 @@
 <script setup>
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import DocLazy from './components/_DocLazy.vue'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { StatusScatterMap } from '@/components/library/charts'
-import { ChptCodeBlock } from '@/components/library'
+import { ChptButton, ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 /** 可重現的亂數 */
@@ -170,6 +183,14 @@ function makeWaferPoints() {
 const boardPoints = shallowRef(makeBoardPoints())
 const waferPoints = shallowRef(makeWaferPoints())
 const selectedKey = ref('')
+const waferBox = ref(null)
+const waferInfo = ref(null)
+const waferFailRate = computed(() => {
+  const info = waferInfo.value
+  if (!info || !info.total) return ''
+  const fail = info.counts.find((c) => c.status === 'FAIL')?.count ?? 0
+  return `${((fail / info.total) * 100).toFixed(2)}%`
+})
 
 const basicCode = `<StatusScatterMap
   :data="points"            // [{ id, x, y, status }]
@@ -205,6 +226,9 @@ const propsRows = [
   { name: 'enableZoom', type: 'boolean', def: 'true', desc: '滾輪縮放、拖曳平移、雙擊重設；已在全覽時往外滾會交還給頁面捲動' },
   { name: 'wheelZoomModifier', type: "'none' | 'ctrl' | 'alt'", def: "'none'", desc: "按住哪個鍵才用滾輪縮放（'ctrl' 也接受 ⌘）" },
   { name: 'maxZoomScale', type: 'number', def: '50', desc: '最大放大倍率' },
+  { name: 'enableBoxSelect', type: 'boolean', def: 'true', desc: 'Shift + 拖曳框選一塊區域，統計框內各狀態筆數（被隱藏的狀態不計）' },
+  { name: 'selection', type: '{ x: [min, max], y: [min, max] } | null', def: 'null', desc: '框選範圍（資料座標；v-model:selection）；縮放、平移後仍對得上' },
+  { name: 'dimOpacity', type: 'number', def: '0.2', desc: '有框選時，框外的點淡化到原本不透明度的幾成' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '在圖上標出這個鍵的點（例如表格選取的那一列）' },
   { name: 'customRenderers', type: '{ point?, tooltip? }', def: '{}', desc: 'point(ctx, x, y, r, color, datum) 自訂點形狀；tooltip(datum, info) 回傳每行文字' },
   { name: 'width / height / autoResize / margin / title', type: '…', def: '640 / 560 / false / … / ""', desc: '尺寸與標題；autoResize 時容器需有高度' },
@@ -222,10 +246,19 @@ const eventRows = [
   { name: 'zoom-change / zoom-reset', type: '{ xDomain, yDomain, scale } / —', desc: '縮放或平移後、回到全覽時' },
   { name: 'legend-toggle', type: '{ status, hidden }', desc: '點圖例切換狀態' },
   { name: 'update:hiddenStatuses', type: 'string[]', desc: 'v-model:hidden-statuses' },
+  { name: 'selection-change', type: 'StatusScatterSelectionInfo', desc: '框選、清除或從外部改了 selection 後：{ box, keys（框內點的鍵）, counts: { status, label, color, count }[], total }' },
+  { name: 'update:selection', type: 'StatusScatterSelection | null', desc: 'v-model:selection' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]
 
 const slotRows = [
   { name: 'tooltip', type: '{ tooltipData, tooltipVisible }', desc: '完全自訂提示框；tooltipData 含 datum、key、status、x、y、color、position' },
+]
+const methodRows = [
+  { name: 'resetZoom()', type: '() => void', desc: '回到全覽' },
+  { name: 'getSelection()', type: '() => StatusScatterSelectionInfo', desc: '目前的框選結果' },
+  { name: 'setSelection(box)', type: '(box | null) => void', desc: '設定框選範圍（資料座標），會送出 selection-change' },
+  { name: 'clearSelection()', type: '() => void', desc: '清除框選' },
+  { name: 'containerRef', type: 'Ref<HTMLDivElement>', desc: '外層容器（匯出圖片等用途）' },
 ]
 </script>

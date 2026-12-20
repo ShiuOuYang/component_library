@@ -44,8 +44,8 @@ describe('SpaghettiDiagram', () => {
     expect(feed.attributes('data-trips')).toBe('8')
     expect(Number(feed.find('path').attributes('stroke-width'))).toBeGreaterThan(Number(wrapper!.find('[data-line="qc:C-D"] path').attributes('stroke-width')))
     // 補料來回兩個方向：不畫箭頭；巡檢單向：有箭頭
-    expect(feed.findAll('path')).toHaveLength(1)
-    expect(wrapper!.find('[data-line="qc:C-D"]').findAll('path')).toHaveLength(2)
+    expect(feed.findAll('path:not([data-line-hit])')).toHaveLength(1)
+    expect(wrapper!.find('[data-line="qc:C-D"]').findAll('path:not([data-line-hit])')).toHaveLength(2)
     expect(wrapper!.find('[data-line="qc:C-D"] path').attributes('stroke')).toBe('rgb(1, 2, 3)')
     expect(wrapper!.findAll('[data-station]')).toHaveLength(4)
     expect(wrapper!.find('svg').attributes('aria-label')).toBe('動線：2 條路線，總移動距離 90 m，0 處交叉')
@@ -117,5 +117,110 @@ describe('SpaghettiDiagram', () => {
     expect(wrapper!.find('[data-total]').text()).toBe('90 ft')
     expect(wrapper!.find('[data-view="compare"]').text()).toBe('Compare')
     expect(wrapper!.find('[data-route="feed"]').attributes('aria-label')).toBe('Highlight "補料"')
+  })
+})
+
+describe('SpaghettiDiagram：選取、提示與站點進出', () => {
+  it('滑過路段顯示趟數與距離；點路段選取路線（再點取消）', async () => {
+    const get = mountIt()
+    const hit = wrapper!.find('[data-line="feed:A-B"] [data-line-hit]')
+    await hit.trigger('mouseenter')
+    const tip = wrapper!.find('[data-tooltip]')
+    expect(tip.text()).toContain('補料')
+    expect(tip.text()).toContain('倉庫 ↔ 線一（來回）')
+    expect(tip.text()).toContain('8 趟 × 10 m = 80 m')
+    await hit.trigger('click')
+    expect(get().emitted('route-click')![0][0]).toMatchObject({ id: 'feed' })
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual(['feed'])
+    expect(wrapper!.find('[data-selected-text]').text()).toContain('已選：補料')
+    expect(wrapper!.find('[data-line="qc:C-D"]').attributes('opacity')).toBe('0.12')
+    await hit.trigger('click')
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual([null])
+    await wrapper!.find('svg').trigger('mouseleave')
+    expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+  })
+
+  it('點站點：列出進出路段，其他路段淡化；關閉按鈕清除', async () => {
+    const get = mountIt()
+    await wrapper!.find('[data-station="A"]').trigger('click')
+    expect(get().emitted('station-click')![0][0]).toMatchObject({ id: 'A' })
+    expect(get().emitted('update:selectedStation')!.at(-1)).toEqual(['A'])
+    expect(wrapper!.find('[data-station="A"]').attributes('data-selected')).toBe('true')
+    expect(wrapper!.find('[data-station-visits]').text()).toBe('進出 8 趟，連到 1 個站點')
+    expect(wrapper!.find('[data-flow="B"]').text()).toBe('↔ 線一：8 趟 × 10 m（補料）')
+    expect(wrapper!.find('[data-line="qc:C-D"]').attributes('opacity')).toBe('0.12')
+    expect(wrapper!.find('[data-line="feed:A-B"]').attributes('opacity')).toBe('0.9')
+    await wrapper!.find('[data-close-station]').trigger('click')
+    expect(get().emitted('update:selectedStation')!.at(-1)).toEqual([null])
+    expect(wrapper!.find('[data-station-panel]').exists()).toBe(false)
+  })
+
+  it('受控的 selectedRoute / selectedStation；清除按鈕一次清掉兩者', async () => {
+    const get = mountIt({ selectedRoute: 'qc', selectedStation: 'D' })
+    expect(wrapper!.find('[data-selected-text]').text()).toContain('巡檢、品保')
+    expect(wrapper!.find('[data-route-row="qc"]').attributes('data-selected')).toBe('true')
+    expect(wrapper!.find('[data-flow="C"]').exists()).toBe(true)
+    await wrapper!.find('[data-clear-selection]').trigger('click')
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual([null])
+    expect(get().emitted('update:selectedStation')!.at(-1)).toEqual([null])
+    expect(wrapper!.find('p[aria-live]').text()).toBe('已清除選取')
+  })
+
+  it('路線表的名稱按鈕可選取路線', async () => {
+    const get = mountIt()
+    await wrapper!.find('[data-pick-route="qc"]').trigger('click')
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual(['qc'])
+    expect(wrapper!.find('[data-pick-route="qc"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('鍵盤：←→ 逐站、Enter 選取、↑↓ 切換路線、Esc 依序清除', async () => {
+    const get = mountIt()
+    const svg = wrapper!.find('svg')
+    await svg.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper!.find('[data-tooltip]').text()).toContain('倉庫')
+    await svg.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper!.find('[data-tooltip]').text()).toContain('線一')
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(get().emitted('update:selectedStation')!.at(-1)).toEqual(['B'])
+    await svg.trigger('keydown', { key: 'ArrowDown' })
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual(['feed'])
+    await svg.trigger('keydown', { key: 'ArrowDown' })
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual(['qc'])
+    await svg.trigger('keydown', { key: 'Escape' }) // 先收起提示
+    expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+    await svg.trigger('keydown', { key: 'Escape' }) // 再清站點
+    expect(get().emitted('update:selectedStation')!.at(-1)).toEqual([null])
+    await svg.trigger('keydown', { key: 'Escape' }) // 最後清路線
+    expect(get().emitted('update:selectedRoute')!.at(-1)).toEqual([null])
+  })
+
+  it('滑過交叉點顯示是哪兩條路線；tooltip 插槽可自訂', async () => {
+    const cross: SpaghettiRoute[] = [
+      { id: 'h', label: '橫', stops: ['A', 'C'], count: 1 },
+      { id: 'v', label: '縱', stops: ['B', 'D'], count: 1 },
+    ]
+    mountIt({ routes: cross })
+    await wrapper!.find('[data-crossing]').trigger('mouseenter')
+    const tip = wrapper!.find('[data-tooltip]').text()
+    expect(tip).toContain('動線交叉')
+    expect(tip).toContain('橫：倉庫 → 線二')
+    expect(tip).toContain('縱：線一 → 品保')
+
+    wrapper!.unmount()
+    wrapper = mount(SpaghettiDiagram, {
+      props: { stations: S, routes: AFTER, width: 700, height: 400 },
+      slots: { tooltip: '<template #tooltip="{ tooltipData }"><div data-custom>{{ tooltipData?.kind }}</div></template>' },
+      attachTo: document.body,
+    })
+    await wrapper.find('[data-station="C"]').trigger('mouseenter')
+    expect(wrapper.find('[data-custom]').text()).toBe('station')
+  })
+
+  it('expose stationFlows；enableTooltip=false 不顯示預設提示', async () => {
+    const get = mountIt({ enableTooltip: false })
+    const vm = get().vm as unknown as { stationFlows: (id: string) => { visits: number; routes: string[] } }
+    expect(vm.stationFlows('A')).toMatchObject({ visits: 8, routes: ['feed'] })
+    await wrapper!.find('[data-station="A"]').trigger('mouseenter')
+    expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
   })
 })

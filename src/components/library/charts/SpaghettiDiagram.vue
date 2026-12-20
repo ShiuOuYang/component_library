@@ -2,6 +2,10 @@
   <div class="spaghetti-diagram flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="selRouteLabel || selStationLabel" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
+        {{ t.selectedText([selRouteLabel, selStationLabel].filter(Boolean).join(t.sep)) }}
+        <button type="button" class="sd-link" data-clear-selection @click="clearAll">{{ t.clear }}</button>
+      </span>
       <div v-if="hasBaseline" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
         <button
           v-for="v in VIEWS"
@@ -31,7 +35,7 @@
     <div ref="containerRef" class="relative">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <div v-else class="flex flex-wrap gap-4">
-        <figure v-for="scene in shownScenes" :key="scene.key" class="m-0 flex flex-col gap-1.5" :style="{ width: `${panelW}px` }" :data-scene="scene.key">
+        <figure v-for="scene in shownScenes" :key="scene.key" class="relative m-0 flex flex-col gap-1.5" :style="{ width: `${panelW}px` }" :data-scene="scene.key">
           <figcaption class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-content-secondary" data-stats>
             <span v-if="hasBaseline" class="font-semibold text-content-primary">{{ t.views[scene.key] }}</span>
             <span>{{ t.totalDistance }} <strong class="tabular-nums text-content-primary" data-total>{{ dist(scene.summary.totalDistance) }}</strong></span>
@@ -40,7 +44,20 @@
             <span>{{ t.crossings }} <strong class="tabular-nums" :style="{ color: scene.summary.crossings.length ? chartTheme.danger : chartTheme.text }" data-crossings>{{ scene.summary.crossings.length }}</strong></span>
             <span>{{ t.repeated }} <strong class="tabular-nums text-content-primary">{{ scene.summary.repeated.length }}</strong></span>
           </figcaption>
-          <svg :width="panelW" :height="plotH" class="block rounded-md border border-stroke-light" role="img" :aria-label="scene.aria" :style="{ background: chartTheme.surface }">
+          <div class="relative">
+          <svg
+            :width="panelW"
+            :height="plotH"
+            class="sd-svg block rounded-md border border-stroke-light"
+            role="img"
+            tabindex="0"
+            :aria-label="scene.aria"
+            :aria-description="t.keyHint"
+            :style="{ background: chartTheme.surface }"
+            @keydown="onKeydown($event, scene)"
+            @blur="clearHover"
+            @mouseleave="clearHover"
+          >
             <!-- 區域 -->
             <g aria-hidden="true">
               <g v-for="(z, i) in props.zones" :key="`z${i}`">
@@ -53,29 +70,59 @@
               <g
                 v-for="l in scene.lines"
                 :key="l.key"
-                :opacity="focusRoute && focusRoute !== l.routeId ? 0.12 : 0.9"
+                :opacity="lineDim(l) ? 0.12 : 0.9"
                 :data-line="l.key"
                 :data-trips="l.trips"
               >
-                <path :d="l.d" :stroke="l.color" :stroke-width="l.width" />
+                <path :d="l.d" :stroke="l.color" :stroke-width="isHoverLine(scene, l) ? l.width + 2 : l.width" />
                 <path v-if="l.arrow" :d="l.arrow" :fill="l.color" stroke="none" />
+                <!-- 滑鼠感應：比線寬一些 -->
+                <path
+                  :d="l.d"
+                  stroke="transparent"
+                  :stroke-width="Math.max(12, l.width + 8)"
+                  pointer-events="stroke"
+                  class="cursor-pointer"
+                  data-line-hit
+                  @mouseenter="setHover({ scene: scene.key, kind: 'line', key: l.key })"
+                  @click="toggleRoute(l.routeId)"
+                />
               </g>
             </g>
             <!-- 交叉 -->
-            <g v-if="props.showCrossings" aria-hidden="true">
-              <circle v-for="(c, i) in scene.summary.crossings" :key="`c${i}`" :cx="px(c.x)" :cy="py(c.y)" r="6" fill="none" stroke-width="2" :style="{ stroke: chartPalette.critical }" data-crossing />
+            <g v-if="props.showCrossings" aria-hidden="true" class="cursor-help">
+              <circle
+                v-for="(c, i) in scene.summary.crossings"
+                :key="`c${i}`"
+                :cx="px(c.x)"
+                :cy="py(c.y)"
+                r="6"
+                fill="transparent"
+                stroke-width="2"
+                :style="{ stroke: chartPalette.critical }"
+                data-crossing
+                @mouseenter="setHover({ scene: scene.key, kind: 'crossing', key: String(i) })"
+              />
             </g>
             <!-- 站點 -->
             <g aria-hidden="true">
-              <g v-for="s in scene.stations" :key="s.id" :data-station="s.id">
+              <g
+                v-for="s in scene.stations"
+                :key="s.id"
+                :data-station="s.id"
+                :data-selected="selStation === s.id || undefined"
+                class="cursor-pointer"
+                @mouseenter="setHover({ scene: scene.key, kind: 'station', key: s.id })"
+                @click="toggleStation(s.id)"
+              >
                 <rect
                   :x="px(s.x - (s.w ?? 2) / 2)"
                   :y="py(s.y - (s.h ?? 1.4) / 2)"
                   :width="(s.w ?? 2) * k"
                   :height="(s.h ?? 1.4) * k"
                   rx="3"
-                  :style="{ fill: chartTheme.surface, stroke: chartTheme.text }"
-                  stroke-width="1.25"
+                  :style="{ fill: chartTheme.surface, stroke: selStation === s.id || isHoverStation(scene, s.id) ? chartPalette.primary : chartTheme.text }"
+                  :stroke-width="selStation === s.id ? 2.5 : isHoverStation(scene, s.id) ? 2 : 1.25"
                 />
                 <!-- 名稱完整顯示（小方框放不下時會超出框外），加底色描邊避免被路線干擾 -->
                 <text :x="px(s.x)" :y="py(s.y)" dy="0.35em" text-anchor="middle" font-size="11" font-weight="600" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }">{{ clipText(s.label, 120) }}</text>
@@ -89,6 +136,19 @@
               <text :x="scaleBar.m * k + 6" y="0" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.distance(String(scaleBar.m), props.unit) }}</text>
             </g>
           </svg>
+          <slot v-if="hover && hover.scene === scene.key" name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
+            <div
+              v-if="tooltipData && props.enableTooltip"
+              class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+              role="tooltip"
+              :style="tooltipStyle"
+              data-tooltip
+              data-export-ignore
+            >
+              <div v-for="(line, i) in tooltipData.lines" :key="i" :class="i === 0 ? 'font-semibold text-content-primary' : 'tabular-nums text-content-secondary'">{{ line }}</div>
+            </div>
+          </slot>
+          </div>
         </figure>
       </div>
     </div>
@@ -104,13 +164,28 @@
             :aria-pressed="focusRoute === r.id"
             :aria-label="t.highlight(r.label)"
             :data-route="r.id"
-            @click="focusRoute = focusRoute === r.id ? null : r.id"
+            @click="toggleRoute(r.id)"
           >
             <span class="inline-block h-1 w-4 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>
             {{ r.label }}
           </button>
         </li>
       </ul>
+
+      <!-- 已選站點：進出的路段 -->
+      <div v-if="stationPanel" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-station-panel>
+        <div class="mb-1 flex flex-wrap items-baseline gap-x-3">
+          <span class="font-semibold text-content-primary">{{ stationPanel.label }}</span>
+          <span class="tabular-nums text-content-secondary" data-station-visits>{{ t.visits(stationPanel.flows.visits, stationPanel.flows.edges.length) }}</span>
+          <button type="button" class="sd-link ml-auto" data-close-station @click="setStation(null)">{{ t.close }}</button>
+        </div>
+        <p v-if="!stationPanel.flows.edges.length" class="text-content-tertiary">{{ t.noFlows }}</p>
+        <ol v-else class="flex flex-col gap-0.5 text-content-secondary">
+          <li v-for="e in stationPanel.flows.edges" :key="e.other" class="tabular-nums" :data-flow="e.other">
+            {{ t.flowLine(labelOf(mainScene, e.other), e.trips, dist(e.length), e.routes.map(routeLabel).join(t.sep)) }}
+          </li>
+        </ol>
+      </div>
 
       <div v-if="view !== 'compare'" class="grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div class="relative overflow-x-auto">
@@ -125,9 +200,17 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in mainScene.summary.routes" :key="r.id" class="border-b border-stroke-light" :data-route-row="r.id">
+              <tr
+                v-for="r in mainScene.summary.routes"
+                :key="r.id"
+                class="border-b border-stroke-light"
+                :class="focusRoute === r.id ? 'bg-accent-subtle' : ''"
+                :data-route-row="r.id"
+                :data-selected="focusRoute === r.id || undefined"
+              >
                 <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">
-                  <span class="mr-1.5 inline-block h-1 w-3 rounded-full align-middle" :style="{ background: colorOf(r.id) }" aria-hidden="true"></span>{{ r.label }}
+                  <span class="mr-1.5 inline-block h-1 w-3 rounded-full align-middle" :style="{ background: colorOf(r.id) }" aria-hidden="true"></span>
+                  <button type="button" class="sd-row-pick" :aria-pressed="focusRoute === r.id" :data-pick-route="r.id" @click="toggleRoute(r.id)">{{ r.label }}</button>
                 </th>
                 <td class="px-2 py-1 text-right tabular-nums text-content-primary">{{ dist(r.length) }}</td>
                 <td class="px-2 py-1 text-right tabular-nums text-content-primary">{{ r.count }}</td>
@@ -144,22 +227,39 @@
         <div v-if="mainScene.summary.repeated.length" data-busiest>
           <h4 class="mb-1 text-xs font-semibold text-content-primary">{{ t.busiest }}</h4>
           <ol class="flex flex-col gap-0.5 text-xs text-content-secondary">
-            <li v-for="e in mainScene.summary.repeated.slice(0, 5)" :key="`${e.a}-${e.b}`" class="tabular-nums">
+            <li
+              v-for="e in mainScene.summary.repeated.slice(0, 5)"
+              :key="`${e.a}-${e.b}`"
+              class="tabular-nums"
+              :class="selStation && (e.a === selStation || e.b === selStation) ? 'font-semibold text-content-primary' : ''"
+            >
               {{ t.edgeLine(labelOf(mainScene, e.a), labelOf(mainScene, e.b), e.trips, dist(e.length)) }}
             </li>
           </ol>
         </div>
       </div>
     </template>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
-import { compareSpaghetti, obstaclesFor, segmentPath, summarizeSpaghetti, type SpaghettiMetric, type SpaghettiRoute, type SpaghettiStation, type SpaghettiSummary } from './utils/spaghetti'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import {
+  compareSpaghetti,
+  obstaclesFor,
+  segmentPath,
+  stationFlows,
+  summarizeSpaghetti,
+  type SpaghettiMetric,
+  type SpaghettiRoute,
+  type SpaghettiStation,
+  type SpaghettiSummary,
+} from './utils/spaghetti'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -168,7 +268,20 @@ import { clipText } from '../shared/textClip'
  *
  * 站點畫在平面圖上，每條路線依序連起來；同一段走越多趟線越粗，箭頭標方向，紅圈是動線交叉。
  * 上方是總移動距離、趟數、平均每趟、交叉與重複路段；給了改善前的路線（baseline）就能切換改善前 / 後並排比較。
+ *
+ * 互動：滑過路段看趟數與距離、滑過站點看進出趟數、滑過紅圈看是哪兩條路線交叉；
+ * 點路段（或圖例、路線表）選取路線，點站點列出它的進出路段。鍵盤 ←→ 逐站、↑↓ 切換路線、Enter 選取站點、Esc 清除。
  */
+
+/** tooltip slot 的資料 */
+export interface SpaghettiTooltip {
+  kind: 'line' | 'station' | 'crossing'
+  /** 改善後（after）或改善前（before）的圖 */
+  scene: 'after' | 'before'
+  /** 顯示用的幾行文字 */
+  lines: string[]
+}
+
 export interface SpaghettiZone {
   label: string
   /** 左上角與大小（公尺） */
@@ -196,6 +309,11 @@ export interface SpaghettiDiagramProps {
   view?: 'after' | 'before' | 'compare'
   unit?: string
   showCrossings?: boolean
+  /** 已選的路線 id（v-model:selectedRoute） */
+  selectedRoute?: string | null
+  /** 已選的站點 id（v-model:selectedStation）：只亮出進出它的路段並列出明細 */
+  selectedStation?: string | null
+  enableTooltip?: boolean
   width?: number
   /** 圖的最大高度 */
   height?: number
@@ -217,6 +335,9 @@ const props = withDefaults(defineProps<SpaghettiDiagramProps>(), {
   view: undefined,
   unit: 'm',
   showCrossings: true,
+  selectedRoute: null,
+  selectedStation: null,
+  enableTooltip: true,
   width: 760,
   height: 420,
   autoResize: false,
@@ -227,6 +348,12 @@ const props = withDefaults(defineProps<SpaghettiDiagramProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:view', view: 'after' | 'before' | 'compare'): void
+  (e: 'update:selectedRoute', id: string | null): void
+  (e: 'update:selectedStation', id: string | null): void
+  /** 點路段（或圖例、路線表）時的路線 */
+  (e: 'route-click', route: SpaghettiRoute): void
+  /** 點站點 */
+  (e: 'station-click', station: SpaghettiStation): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -257,7 +384,11 @@ const colorOf = (id: string) => {
   return r?.color ?? chartPalette.categorical[routeOrder.value.indexOf(id) % chartPalette.categorical.length]
 }
 const legend = computed(() => routeOrder.value.map((id) => ({ id, label: (props.routes.find((r) => r.id === id) ?? props.baseline!.find((r) => r.id === id))!.label, color: colorOf(id) })))
-const focusRoute = ref<string | null>(null)
+const focusRoute = ref<string | null>(props.selectedRoute)
+watch(
+  () => props.selectedRoute,
+  (v) => (focusRoute.value = v),
+)
 
 // ---- 版面：前後共用同一個比例 ----
 const bounds = computed(() => {
@@ -289,7 +420,7 @@ interface Scene {
   key: 'after' | 'before'
   stations: SpaghettiStation[]
   summary: SpaghettiSummary
-  lines: { key: string; routeId: string; d: string; color: string; width: number; trips: number; arrow: string }[]
+  lines: { key: string; routeId: string; a: string; b: string; length: number; d: string; color: string; width: number; trips: number; arrow: string; forward: boolean; backward: boolean; mid: { x: number; y: number } }[]
   aria: string
 }
 function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], routes: SpaghettiRoute[]): Scene {
@@ -342,9 +473,18 @@ function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], route
         const sz = 5
         arrow = `M${mx + Math.cos(ang) * sz},${my + Math.sin(ang) * sz} L${mx + Math.cos(ang + 2.5) * sz},${my + Math.sin(ang + 2.5) * sz} L${mx + Math.cos(ang - 2.5) * sz},${my + Math.sin(ang - 2.5) * sz} Z`
       }
+      const midIdx = Math.floor((shifted.length - 1) / 2)
+      const m0 = shifted[midIdx]
+      const m1 = shifted[midIdx + 1] ?? m0
       lines.push({
         key: `${rid}:${e.a}-${e.b}`,
         routeId: rid,
+        a: e.a,
+        b: e.b,
+        length: e.length,
+        forward,
+        backward,
+        mid: { x: (m0.x + m1.x) / 2, y: (m0.y + m1.y) / 2 },
         d: `M${shifted.map((p) => `${p.x},${p.y}`).join(' L')}`,
         color: colorOf(rid),
         width: 1.5 + Math.min(5, Math.log2(Math.max(1, trips)) * 1.2),
@@ -376,10 +516,180 @@ const reductionText = computed(() => {
   return c.distanceSaved >= 0 ? t.value.reduction(pct, dist(c.distanceSaved)) : t.value.increase(pct, dist(-c.distanceSaved))
 })
 
+// ---- 互動：滑過、選取、鍵盤 ----
+interface HoverTarget {
+  scene: 'after' | 'before'
+  kind: 'line' | 'station' | 'crossing'
+  key: string
+}
+const hover = shallowRef<HoverTarget | null>(null)
+const selStation = ref<string | null>(props.selectedStation)
+watch(
+  () => props.selectedStation,
+  (v) => (selStation.value = v),
+)
+const lastAction = ref('')
+const routeById = (id: string) => props.routes.find((r) => r.id === id) ?? props.baseline?.find((r) => r.id === id) ?? null
+const routeLabel = (id: string) => routeById(id)?.label ?? id
+const selRouteLabel = computed(() => (focusRoute.value && routeOrder.value.includes(focusRoute.value) ? routeLabel(focusRoute.value) : ''))
+const sceneStations = computed(() => [...props.stations, ...(hasBaseline.value ? beforeStations.value : [])])
+const selStationLabel = computed(() => (selStation.value ? (sceneStations.value.find((s) => s.id === selStation.value)?.label ?? '') : ''))
+
+function setHover(h: HoverTarget | null): void {
+  const prev = hover.value
+  if (prev && h && prev.scene === h.scene && prev.kind === h.kind && prev.key === h.key) return
+  hover.value = h
+}
+function clearHover(): void {
+  hover.value = null
+}
+function setRoute(id: string | null): void {
+  if (focusRoute.value === id) return
+  focusRoute.value = id
+  emit('update:selectedRoute', id)
+  lastAction.value = id === null ? t.value.cleared : t.value.selectedText(routeLabel(id))
+}
+function toggleRoute(id: string): void {
+  const r = routeById(id)
+  if (r) emit('route-click', r)
+  setRoute(focusRoute.value === id ? null : id)
+}
+function setStation(id: string | null): void {
+  if (selStation.value === id) return
+  selStation.value = id
+  emit('update:selectedStation', id)
+  lastAction.value = id === null ? t.value.cleared : t.value.selectedText(selStationLabel.value)
+}
+function toggleStation(id: string): void {
+  const s = sceneStations.value.find((x) => x.id === id)
+  if (s) emit('station-click', s)
+  setStation(selStation.value === id ? null : id)
+}
+function clearAll(): void {
+  setRoute(null)
+  setStation(null)
+}
+const lineDim = (l: Scene['lines'][number]) => (!!focusRoute.value && focusRoute.value !== l.routeId) || (!!selStation.value && l.a !== selStation.value && l.b !== selStation.value)
+const isHoverLine = (scene: Scene, l: Scene['lines'][number]) => !!hover.value && hover.value.scene === scene.key && hover.value.kind === 'line' && hover.value.key === l.key
+const isHoverStation = (scene: Scene, id: string) => !!hover.value && hover.value.scene === scene.key && hover.value.kind === 'station' && hover.value.key === id
+
+const sceneOf = (key: 'after' | 'before') => (key === 'before' ? beforeScene.value : afterScene.value)
+const tooltipInfo = computed<{ data: SpaghettiTooltip; x: number; y: number } | null>(() => {
+  const h = hover.value
+  const scene = h ? sceneOf(h.scene) : null
+  if (!h || !scene) return null
+  const s = t.value
+  if (h.kind === 'line') {
+    const l = scene.lines.find((x) => x.key === h.key)
+    if (!l) return null
+    const from = labelOf(scene, l.forward || !l.backward ? l.a : l.b)
+    const to = labelOf(scene, l.forward || !l.backward ? l.b : l.a)
+    const lines = [routeLabel(l.routeId), l.forward && l.backward ? s.bothWays(from, to) : s.oneWay(from, to), s.segmentStats(l.trips, dist(l.length), dist(l.trips * l.length))]
+    return { data: { kind: 'line', scene: h.scene, lines }, x: l.mid.x, y: l.mid.y }
+  }
+  if (h.kind === 'station') {
+    const st = scene.stations.find((x) => x.id === h.key)
+    if (!st) return null
+    const f = stationFlows(scene.summary, st.id)
+    const lines = [st.label, s.visits(f.visits, f.edges.length)]
+    if (f.routes.length) lines.push(f.routes.map(routeLabel).join(s.sep))
+    return { data: { kind: 'station', scene: h.scene, lines }, x: px(st.x), y: py(st.y) }
+  }
+  const c = scene.summary.crossings[Number(h.key)]
+  if (!c) return null
+  const seg = (x: [string, string, string]) => s.crossingSegment(routeLabel(x[0]), labelOf(scene, x[1]), labelOf(scene, x[2]))
+  return { data: { kind: 'crossing', scene: h.scene, lines: [s.crossingTitle, seg(c.segments[0]), seg(c.segments[1])] }, x: px(c.x), y: py(c.y) }
+})
+const tooltipData = computed(() => tooltipInfo.value?.data ?? null)
+const tooltipStyle = computed(() => {
+  const i = tooltipInfo.value
+  if (!i) return {}
+  return tooltipPlacement(i.x, i.y, panelW.value, plotH.value, 220, 18 * i.data.lines.length + 12)
+})
+const liveText = computed(() => (tooltipData.value ? tooltipData.value.lines.join(t.value.sep) : lastAction.value))
+
+const stationPanel = computed(() => {
+  const id = selStation.value
+  if (!id || view.value === 'compare') return null
+  const st = mainScene.value.stations.find((x) => x.id === id)
+  if (!st) return null
+  return { label: st.label, flows: stationFlows(mainScene.value.summary, id) }
+})
+
+function onKeydown(e: KeyboardEvent, scene: Scene): void {
+  const list = scene.stations
+  if (!list.length) return
+  const curIdx = hover.value?.scene === scene.key && hover.value.kind === 'station' ? list.findIndex((x) => x.id === hover.value!.key) : list.findIndex((x) => x.id === selStation.value)
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    const n = list.length
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : curIdx < 0 ? 0 : (curIdx + (e.key === 'ArrowRight' ? 1 : -1) + n) % n
+    setHover({ scene: scene.key, kind: 'station', key: list[next].id })
+    return
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const ids = legend.value.map((r) => r.id)
+    if (!ids.length) return
+    const cur = focusRoute.value ? ids.indexOf(focusRoute.value) : -1
+    const next = cur < 0 ? (e.key === 'ArrowDown' ? 0 : ids.length - 1) : (cur + (e.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length
+    setRoute(ids[next])
+    return
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    if (curIdx < 0 || hover.value?.kind !== 'station') return
+    e.preventDefault()
+    toggleStation(list[curIdx].id)
+    return
+  }
+  if (e.key === 'Escape') {
+    if (hover.value) clearHover()
+    else if (selStation.value) setStation(null)
+    else if (focusRoute.value) setRoute(null)
+    else return
+    e.preventDefault()
+  }
+}
+watch([afterScene, beforeScene], () => {
+  if (hover.value && !tooltipInfo.value) hover.value = null
+})
+
 defineExpose({
+  /** 某個站點（改善後）的進出路段與趟數 */
+  stationFlows: (id: string) => stationFlows(afterScene.value.summary, id),
   /** 目前（改善後）的統計 */
   summary: () => afterScene.value.summary,
   /** 改善前後比較（沒有 baseline 時為 null） */
   comparison: () => comparison.value,
 })
 </script>
+
+<style scoped>
+.sd-svg:focus {
+  outline: none;
+}
+.sd-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+}
+.sd-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.sd-link:hover,
+.sd-row-pick:hover {
+  text-decoration: underline;
+}
+.sd-row-pick {
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+.sd-link:focus-visible,
+.sd-row-pick:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+</style>
