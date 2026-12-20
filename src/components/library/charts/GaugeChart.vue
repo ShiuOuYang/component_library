@@ -1,6 +1,7 @@
 <template>
   <div class="gauge-chart" :style="containerStyle">
     <svg
+      ref="svgRef"
       :viewBox="`0 0 ${VB_W} ${geometry.height}`"
       :width="autoResize ? '100%' : width"
       :height="autoResize ? undefined : (width * geometry.height) / VB_W"
@@ -19,12 +20,34 @@
         <!-- 軌道：同色系的淡色，整條都看得出是哪個狀態 -->
         <path class="gauge-track" :d="trackPath" :style="{ fill: fillColor }" />
         <path v-if="valuePath" class="gauge-value" :d="valuePath" :style="{ fill: fillColor }" />
+        <!-- 前一次的數值：弧外的小三角 -->
+        <path v-if="previousMark" class="gauge-previous" :d="previousMark" aria-hidden="true" data-previous />
 
         <!-- 目標：弧上的刻度；文字放在中央（放弧外面在窄卡片裡會被切掉） -->
-        <g v-if="targetView" class="gauge-target" aria-hidden="true">
-          <line :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" />
-          <text x="0" :y="geometry.targetY" text-anchor="middle" dominant-baseline="central">{{ targetView.label }}</text>
+        <g v-if="targetView" class="gauge-target">
+          <line :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" aria-hidden="true" />
+          <text x="0" :y="geometry.targetY" text-anchor="middle" dominant-baseline="central" aria-hidden="true" data-target-label>{{ targetView.label }}</text>
+          <template v-if="draggableTarget">
+            <line class="gauge-target-hit" :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" aria-hidden="true" @pointerdown="onTargetDown" />
+            <circle
+              class="gauge-target-handle"
+              :cx="targetView.x2"
+              :cy="targetView.y2"
+              r="5"
+              role="slider"
+              tabindex="0"
+              :aria-label="i18n.gauge.targetHandle"
+              :aria-valuemin="domainMin"
+              :aria-valuemax="domainMax"
+              :aria-valuenow="targetLocal ?? undefined"
+              :aria-valuetext="targetLocal === null ? undefined : fmt(targetLocal)"
+              data-target-handle
+              @pointerdown="onTargetDown"
+              @keydown="onTargetKey"
+            />
+          </template>
         </g>
+        <text v-if="deltaText" class="gauge-delta" x="0" :y="geometry.deltaY" text-anchor="middle" dominant-baseline="central" data-delta>{{ deltaText }}</text>
 
         <!-- 中央數值 -->
         <text class="gauge-value-text" x="0" :y="geometry.valueY" text-anchor="middle" dominant-baseline="central">
@@ -55,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { estimateTextWidth } from './utils/chartText'
@@ -116,6 +139,16 @@ interface GaugeChartProps {
   showMinMax?: boolean
   /** 外圈顯示各區間 */
   showBands?: boolean
+
+  // === 互動配置 ===
+  /** 可拖曳目標刻度或用方向鍵調整（搭配 v-model:target） */
+  draggableTarget?: boolean
+  /** 調整目標的步距；不給時為範圍的 1% */
+  targetStep?: number | null
+  /** 前一次的數值：弧外畫小三角，數值下方顯示變化 */
+  previous?: number | null
+  /** 目標文字後面加上與目標的差 */
+  showGap?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -135,11 +168,29 @@ const props = withDefaults(defineProps<GaugeChartProps>(), {
   valueFormat: null,
   showMinMax: true,
   showBands: true,
+  draggableTarget: false,
+  targetStep: null,
+  previous: null,
+  showGap: false,
 })
 
 const emit = defineEmits<{
   'chart-ready': [payload: { width: number; height: number }]
+  /** 拖曳放開或方向鍵調整目標 */
+  'update:target': [value: number]
 }>()
+
+// === 目標（本地副本：拖曳中即時更新，放開才送出） ===
+const targetLocal = ref<number | null>(props.target ?? null)
+let dragging = false
+watch(
+  () => props.target,
+  (v) => {
+    if (!dragging) targetLocal.value = v ?? null
+  },
+)
+const hasTarget = computed(() => targetLocal.value !== null && Number.isFinite(targetLocal.value))
+const hasPrevious = computed(() => props.previous !== null && props.previous !== undefined && Number.isFinite(props.previous))
 
 /** viewBox 的寬度與圓心 x */
 const VB_W = 200
@@ -155,16 +206,17 @@ const half = computed(() => (Math.min(300, Math.max(90, props.sweep)) / 2) * (Ma
 
 /** 依掃描角度算圓心與高度：中央的幾行文字、兩端標籤都要放得下 */
 const geometry = computed(() => {
-  const cy = R + 10 // 上方留給外圈區間
+  const cy = R + (hasPrevious.value ? 16 : 10) // 上方留給外圈區間（有前次標記時多留一點）
   const endY = -R * Math.cos(half.value) // 弧端點相對圓心的 y（> 0 在圓心下方）
   const valueY = half.value > Math.PI / 2 ? 0 : -16 // 半圓時數值往上放
   // 數值下方依序：名稱、狀態、目標（有才佔一行）
   let y = valueY + 4
   const titleY = (y += props.title ? 18 : 0)
   const statusY = (y += props.bands?.some((b) => b.label) ? 18 : 0)
-  const targetY = (y += props.target !== null && props.target !== undefined ? 16 : 0)
-  const bottom = Math.max(targetY + 12, endY + 22)
-  return { cy, endY, valueY, titleY, statusY, targetY, startX: R * Math.sin(-half.value), height: Math.ceil(cy + bottom) }
+  const targetY = (y += hasTarget.value ? 16 : 0)
+  const deltaY = (y += hasPrevious.value && hasValue.value ? 14 : 0)
+  const bottom = Math.max(y + 12, endY + 22)
+  return { cy, endY, valueY, titleY, statusY, targetY, deltaY, startX: R * Math.sin(-half.value), height: Math.ceil(cy + bottom) }
 })
 
 const domainMin = computed(() => Math.min(props.min, props.max))
@@ -220,8 +272,9 @@ const bandArcs = computed(() => {
 })
 
 const targetView = computed(() => {
-  if (props.target === null || props.target === undefined || !Number.isFinite(props.target)) return null
-  const a = angle.value(props.target)
+  if (!hasTarget.value) return null
+  const tv = targetLocal.value as number
+  const a = angle.value(tv)
   const sin = Math.sin(a)
   const cos = Math.cos(a)
   const r0 = innerR.value - 3
@@ -231,8 +284,98 @@ const targetView = computed(() => {
     y1: -r0 * cos,
     x2: r1 * sin,
     y2: -r1 * cos,
-    label: `${props.targetLabel ?? i18n.value.chart.target} ${fmt(props.target)}`,
+    label: `${props.targetLabel ?? i18n.value.chart.target} ${fmt(tv)}${props.showGap && hasValue.value ? i18n.value.gauge.gap(signed((props.value as number) - tv)) : ''}`,
   }
+})
+
+/** 前一次數值的小三角（尖端朝內） */
+const previousMark = computed(() => {
+  if (!hasPrevious.value) return ''
+  const a = angle.value(props.previous as number)
+  const sin = Math.sin(a)
+  const cos = Math.cos(a)
+  const tip = R + 7
+  const base = R + 13
+  const w = 3.5
+  const bx = base * sin
+  const by = -base * cos
+  return `M${tip * sin},${-tip * cos}L${bx + w * cos},${by + w * sin}L${bx - w * cos},${by - w * sin}Z`
+})
+
+const deltaText = computed(() =>
+  hasPrevious.value && hasValue.value ? i18n.value.gauge.vsPrevious(signed((props.value as number) - (props.previous as number))) : ''
+)
+
+// === 拖曳與鍵盤調整目標 ===
+const svgRef = ref<SVGSVGElement | null>(null)
+const step = computed(() => (props.targetStep && props.targetStep > 0 ? props.targetStep : (domainMax.value - domainMin.value) / 100))
+/** 對齊步距並夾在範圍內 */
+function snap(v: number): number {
+  const s = step.value
+  const snapped = domainMin.value + Math.round((v - domainMin.value) / s) * s
+  return Number(Math.min(domainMax.value, Math.max(domainMin.value, snapped)).toPrecision(12))
+}
+function valueFromPointer(e: PointerEvent): number | null {
+  const svg = svgRef.value
+  if (!svg) return null
+  const rect = svg.getBoundingClientRect()
+  if (!rect.width) return null
+  const k = VB_W / rect.width
+  const px = (e.clientX - rect.left) * k - CX
+  const py = (e.clientY - rect.top) * k - geometry.value.cy
+  const a = Math.max(-half.value, Math.min(half.value, Math.atan2(px, -py)))
+  return snap(angle.value.invert(a))
+}
+function onMove(e: PointerEvent) {
+  const v = valueFromPointer(e)
+  if (v !== null) targetLocal.value = v
+}
+function onUp() {
+  dragging = false
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+  if (targetLocal.value !== null && targetLocal.value !== props.target) emit('update:target', targetLocal.value)
+}
+function onTargetDown(e: PointerEvent) {
+  if (!props.draggableTarget) return
+  e.preventDefault()
+  dragging = true
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+}
+function setTarget(v: number) {
+  const next = snap(v)
+  targetLocal.value = next
+  if (next !== props.target) emit('update:target', next)
+}
+function onTargetKey(e: KeyboardEvent) {
+  if (targetLocal.value === null) return
+  const big = e.shiftKey ? 10 : 1
+  const cur = targetLocal.value
+  const map: Record<string, number> = {
+    ArrowRight: cur + step.value * big,
+    ArrowUp: cur + step.value * big,
+    ArrowLeft: cur - step.value * big,
+    ArrowDown: cur - step.value * big,
+    PageUp: cur + step.value * 10,
+    PageDown: cur - step.value * 10,
+    Home: domainMin.value,
+    End: domainMax.value,
+  }
+  if (!(e.key in map)) return
+  e.preventDefault()
+  setTarget(map[e.key])
+}
+onUnmounted(() => {
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+})
+
+defineExpose({
+  /** 目前的目標值（拖曳中為即時值） */
+  target: () => targetLocal.value,
+  /** 用程式調整目標（對齊步距並送出 update:target） */
+  setTarget,
 })
 
 // === 文字 ===
@@ -241,6 +384,10 @@ const defaultFormat = d3.format(',~f')
 function fmt(v: number): string {
   return (props.valueFormat ?? defaultFormat)(v)
 }
+/** 帶正負號的差（負號用 U+2212） */
+function signed(d: number): string {
+  return `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d))}`
+}
 
 const valueText = computed(() => (hasValue.value ? fmt(props.value as number) : '—'))
 
@@ -248,8 +395,10 @@ const statusWidth = computed(() => (currentBand.value?.label ? 17 + estimateText
 
 const ariaValueText = computed(() => {
   if (!hasValue.value) return i18n.value.chart.noData
+  const sep = i18n.value.chart.clauseSeparator
   const base = `${fmt(props.value as number)}${props.unit}`
-  return currentBand.value?.label ? `${base}${i18n.value.chart.clauseSeparator}${currentBand.value.label}` : base
+  const withBand = currentBand.value?.label ? `${base}${sep}${currentBand.value.label}` : base
+  return deltaText.value ? `${withBand}${sep}${deltaText.value}` : withBand
 })
 
 onMounted(() => {
@@ -312,6 +461,35 @@ onMounted(() => {
   stroke: rgb(var(--t-content-primary));
   stroke-width: 2;
   stroke-linecap: round;
+}
+
+.gauge-target-hit {
+  stroke: transparent !important;
+  stroke-width: 14 !important;
+  cursor: grab;
+  pointer-events: stroke;
+}
+
+.gauge-target-handle {
+  fill: rgb(var(--t-surface-primary));
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 2;
+  cursor: grab;
+  outline: none;
+}
+
+.gauge-target-handle:focus-visible {
+  stroke: rgb(var(--t-stroke-focus));
+  stroke-width: 3;
+}
+
+.gauge-previous {
+  fill: rgb(var(--t-content-tertiary));
+}
+
+.gauge-delta {
+  font-size: 10px;
+  fill: rgb(var(--t-content-secondary));
 }
 
 .gauge-target text,

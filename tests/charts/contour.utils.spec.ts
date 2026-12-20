@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findOptimum, fitResponseSurface, predictGrid, solveLinear, stationaryPoint, type ContourPoint } from '@/components/library/charts/utils/contour'
+import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, solveLinear, stationaryPoint, type ContourPoint } from '@/components/library/charts/utils/contour'
 
 // z = 10 + 2u − v − 3u² − 2v² + uv，u = (x − 50) / 10、v = (y − 20) / 5
 const f = (x: number, y: number) => {
@@ -137,5 +137,17 @@ describe('contour 回應曲面', () => {
     expect(g.values[1 * 3 + 2]).toBeCloseTo(f(60, 25), 9)
     expect(g.max).toBeCloseTo(Math.max(...g.values), 9)
     expect(g.min).toBeCloseTo(Math.min(...g.values), 9)
+  })
+})
+
+describe('evaluateContourPins', () => {
+  it('預測值與規格判定', () => {
+    const model = { predict: (x: number, y: number) => x + y }
+    expect(evaluateContourPins(model, [{ x: 1, y: 2 }, { x: 5, y: 5 }], { upper: 5 })).toEqual([
+      { x: 1, y: 2, z: 3, inSpec: true },
+      { x: 5, y: 5, z: 10, inSpec: false },
+    ])
+    expect(evaluateContourPins(model, [{ x: 1, y: 2 }], null)[0].inSpec).toBeNull()
+    expect(evaluateContourPins(model, [{ x: 1, y: 2 }], { lower: 4, upper: null })[0].inSpec).toBe(false)
   })
 })

@@ -106,6 +106,8 @@
           <p class="text-sm text-content-secondary mb-4">
             <code>bands</code> 定義區間（例如未達標／注意／達標）：填色代表目前落在哪一區，軌道是同色的淡色，
             狀態一定同時有圖示與文字。<code>target</code> 畫目標刻度；<code>sweep</code> 調整角度（180 是半圓）。
+            右邊的產量儀表開了 <code>draggable-target</code>：<strong>拖曳目標刻度</strong>（或 Tab 到刻度後用方向鍵）調整目標（<code>v-model:target</code>），
+            <code>show-gap</code> 顯示與目標的差；<code>previous</code> 在弧外畫小三角，數值下方顯示「較前次」。
           </p>
           <div class="mb-4 flex items-center gap-3 text-sm">
             <label for="gauge-value" class="text-content-secondary">良率</label>
@@ -130,9 +132,21 @@
               <GaugeChart :value="oee" :bands="oeeBands" unit="%" title="OEE" :sweep="180" :auto-resize="true" />
             </div>
             <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-              <GaugeChart :value="1840" :min="0" :max="2400" :target="2000" title="今日產量（pcs）" :auto-resize="true" />
+              <GaugeChart
+                v-model:target="prodTarget"
+                :value="1840"
+                :min="0"
+                :max="2400"
+                :previous="1720"
+                :target-step="50"
+                draggable-target
+                show-gap
+                title="今日產量（pcs）"
+                :auto-resize="true"
+              />
             </div>
           </div>
+          <p class="mt-2 text-xs text-content-secondary">v-model:target = {{ prodTarget }}</p>
           <ChptCodeBlock class="mt-4" :code="gaugeCode" />
         </DocLazy>
       </section>
@@ -321,6 +335,7 @@
           <h3 class="text-lg font-semibold text-content-primary mt-6">GaugeChart</h3>
           <ApiTable of="GaugeChart" title="Props" :rows="gaugeProps" />
           <ApiTable of="GaugeChart" title="Events" :rows="gaugeEvents" />
+          <ApiTable of="GaugeChart" title="方法（ref）" :rows="gaugeMethods" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">BulletChart</h3>
           <ApiTable of="BulletChart" title="Props" :rows="bulletProps" />
           <ApiTable of="-" title="BulletItem（items 的每一筆）" :rows="bulletItemRows" />
@@ -624,6 +639,7 @@ const sparkDemos = [
 ]
 
 const yieldValue = ref(96.4)
+const prodTarget = ref(2000)
 const yieldBands = [
   { to: 95, status: 'critical', label: '未達標' },
   { to: 97, status: 'warning', label: '注意' },
@@ -668,7 +684,10 @@ const gaugeCode = `<GaugeChart
   :target="97"
   unit="%"
   title="今日良率"
-/>`
+/>
+
+<!-- 可拖曳目標、顯示差距與前次 -->
+<GaugeChart :value="1840" :max="2400" v-model:target="target" draggable-target :target-step="50" show-gap :previous="1720" />`
 
 const sparkProps = [
   { name: 'data', type: '(number | null | object)[]', def: '—', desc: '數字陣列，或物件陣列（用 valueField / labelField 取值）；null 斷開線段' },
@@ -707,6 +726,10 @@ const gaugeProps = [
   { name: 'value', type: 'number | null', def: '—', desc: '數值；null 顯示「—」' },
   { name: 'min / max', type: 'number', def: '0 / 100', desc: '範圍；超出範圍的值畫在端點，但中央顯示實際數值' },
   { name: 'bands', type: 'GaugeBand[] | null', def: 'null', desc: '由小到大的區間 { to, color?, label?, status? }；status 為 good / warning / critical 時用狀態色與對應圖示' },
+  { name: 'draggableTarget', type: 'boolean', def: 'false', desc: '目標刻度可拖曳，或 Tab 聚焦後用方向鍵（Shift ×10）、Home／End 調整；搭配 v-model:target' },
+  { name: 'targetStep', type: 'number | null', def: 'null', desc: '調整目標的步距；不給時為範圍的 1%' },
+  { name: 'previous', type: 'number | null', def: 'null', desc: '前一次的數值：弧外畫小三角，數值下方顯示「較前次 ±…」' },
+  { name: 'showGap', type: 'boolean', def: 'false', desc: '目標文字後面加上數值與目標的差' },
   { name: 'target / targetLabel', type: 'number | null / string', def: "null / '目標'", desc: '目標刻度' },
   { name: 'sweep', type: 'number', def: '240', desc: '掃描角度（度，90～300）；180 是半圓' },
   { name: 'thickness', type: 'number', def: '14', desc: '弧的粗細（以 200 寬為基準）' },
@@ -743,7 +766,14 @@ const kpiCardExpose = [
   { name: 'delta', type: 'Ref<number | null>', desc: '實際顯示的變化量' },
 ]
 
-const gaugeEvents = [{ name: 'chart-ready', type: '{ width, height }', desc: '掛載完成' }]
+const gaugeEvents = [
+  { name: 'chart-ready', type: '{ width, height }', desc: '掛載完成' },
+  { name: 'update:target', type: 'number', desc: '拖曳目標刻度放開，或方向鍵、Home／End 調整時送出（已對齊步距）' },
+]
+const gaugeMethods = [
+  { name: 'target()', type: '() => number | null', desc: '目前的目標（拖曳中為即時值）' },
+  { name: 'setTarget(v)', type: '(v: number) => void', desc: '用程式調整目標（對齊步距並送出 update:target）' },
+]
 
 // ---- BulletChart ----
 const pickedLine = ref('')

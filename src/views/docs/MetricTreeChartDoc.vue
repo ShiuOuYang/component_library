@@ -16,9 +16,20 @@
         <p class="text-sm text-content-secondary mb-4">
           營收比目標高 2.4%，看起來沒事；拆開後發現是單價撐住的 —— 出貨量其實落後，問題在產品線 B（−13%）。
           營收與出貨量都沒有直接給值，由下層算出來（標「計算」）。
+          <strong>點節點</strong>打開明細（<code>v-model:selected</code>），輸入模擬值或按 ±5%（<code>v-model:overrides</code>）：
+          上層依運算子重算，標「模擬」，上方列出對營收的影響——例如把產品線 B 拉回目標，營收會多多少。Esc 關閉明細。
         </p>
-        <MetricTreeChart :data="revenue" :value-format="moneyFmt" title="11 月營收" @select="(n) => (picked = n.label)" />
-        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">選取：{{ picked || '（點一個節點）' }}</p>
+        <MetricTreeChart
+          v-model:selected="revSelected"
+          v-model:overrides="revOverrides"
+          :data="revenue"
+          :value-format="moneyFmt"
+          title="11 月營收"
+          @select="(n) => (picked = n.label)"
+        />
+        <p class="mt-2 text-xs text-content-secondary" aria-live="polite">
+          選取：{{ picked || '（點一個節點）' }}；v-model:overrides = {{ JSON.stringify(revOverrides) }}
+        </p>
         <ChptCodeBlock class="mt-4" :code="sample" />
       </section>
 
@@ -77,6 +88,8 @@ const revenue = {
 }
 const moneyFmt = (v, n) => (n.id === 'rev' ? `${(v / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 0 })} 萬元` : `${v.toLocaleString('zh-TW')}${n.unit ? ` ${n.unit}` : ''}`)
 const picked = ref('')
+const revSelected = ref(null)
+const revOverrides = ref({})
 
 const oee = {
   id: 'oee',
@@ -117,7 +130,11 @@ const oee = {
 const RATIO = new Set(['oee', 'avail', 'perf', 'quality'])
 const oeeFmt = (v, n) => (RATIO.has(n.id) ? `${(v * 100).toFixed(1)}%` : `${v.toLocaleString('zh-TW')}${n.unit ? ` ${n.unit}` : ''}`)
 
-const sample = `<MetricTreeChart :data="tree" :value-format="fmt" @select="onSelect" />
+const sample = `<MetricTreeChart
+  :data="tree" :value-format="fmt" @select="onSelect"
+  v-model:selected="selected"     // 選取的節點 id，打開明細
+  v-model:overrides="overrides"   // 模擬值 { b: 4500 }；上層依運算子重算
+/>
 
 const tree = {
   id: 'rev', label: '營收', op: '×',          // 上層沒給 value：由下層相乘
@@ -138,15 +155,23 @@ const props = [
   { name: 'valueFormat', type: '(v, node) => string', def: '4 位有效數字（千分位，不用科學記號）+ 單位', desc: '數值格式（實績與目標）' },
   { name: 'title', type: 'string', def: "''", desc: '標題（也是樹的無障礙名稱）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: 'v-model:selected：選取的節點 id；下方顯示明細' },
+  { name: 'overrides', type: 'Record<string, number> | null', def: 'null', desc: 'v-model:overrides：模擬值（節點 id → 值）；上層依運算子重算（乘除按比例、加減按差額）' },
+  { name: 'simulatable', type: 'boolean', def: 'true', desc: '明細裡可輸入模擬值或按 ±5%' },
 ]
 const events = [
   { name: 'select', params: '(node: ResolvedMetric)', desc: '點選節點（含計算後的值、差異、狀態）' },
   { name: 'toggle', params: '(id, expanded)', desc: '展開或收合一個節點' },
+  { name: 'update:selected', params: '(id | null)', desc: '選取改變；Esc 或「關閉」為 null' },
+  { name: 'update:overrides', params: '(overrides)', desc: '模擬值改變（輸入、±5%、還原、全部還原）' },
 ]
 const methods = [
   { name: 'expandAll()', type: '() => void', desc: '全部展開' },
   { name: 'collapseAll()', type: '() => void', desc: '全部收合' },
-  { name: 'resolved()', type: '() => ResolvedMetric | null', desc: '計算後的整棵樹' },
+  { name: 'resolved()', type: '() => ResolvedMetric | null', desc: '計算後的整棵樹（有模擬值時已套用）' },
+  { name: 'select(id)', type: '(id: string | null) => void', desc: '選取節點；null 取消' },
+  { name: 'simulate(id, v)', type: '(id: string, v: number | null) => void', desc: '設定某個節點的模擬值；null 還原' },
+  { name: 'clearSimulation()', type: '() => void', desc: '清除全部模擬值' },
 ]
 const fns = [
   { name: 'MetricNode', type: "{ id, label, value?, target?, unit?, op?: '+' | '-' | '×' | '÷', higherIsBetter?, note?, children? }", def: '—', desc: 'op 決定上層怎麼由下層組成' },
@@ -155,5 +180,6 @@ const fns = [
   { name: 'metricStatus(pct, higherIsBetter, tolerance)', type: "→ 'good' | 'bad' | 'neutral' | 'none'", def: '—', desc: '差異率 → 狀態' },
   { name: 'worstMetric(root)', type: '→ ResolvedMetric | null', def: '—', desc: '差異最不利的落後葉節點' },
   { name: 'visibleMetrics(root, expanded)', type: '→ ResolvedMetric[]', def: '—', desc: '依展開狀態列出看得到的節點' },
+  { name: 'simulateMetricTree(root, overrides, tolerance?)', type: '→ ResolvedMetric', def: '—', desc: '套用模擬值並把變化往上傳，重算差異與狀態' },
 ]
 </script>

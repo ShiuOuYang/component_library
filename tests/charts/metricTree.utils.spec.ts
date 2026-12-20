@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combineMetric, metricStatus, resolveMetricTree, visibleMetrics, worstMetric, type MetricNode } from '@/components/library/charts/utils/metricTree'
+import { combineMetric, metricStatus, resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, type MetricNode } from '@/components/library/charts/utils/metricTree'
 
 const TREE: MetricNode = {
   id: 'rev',
@@ -68,5 +68,23 @@ describe('metricTree utils', () => {
     const r2 = resolveMetricTree({ id: 'r', label: 'r', children: [{ id: 'c', label: 'c', value: 150, target: 100, higherIsBetter: false }, { id: 'd', label: 'd', value: 80, target: 100 }] })
     expect(worstMetric(r2)!.id).toBe('c')
     expect(worstMetric(resolveMetricTree({ id: 'ok', label: 'ok', value: 1, target: 1 }))).toBeNull()
+  })
+})
+
+describe('simulateMetricTree', () => {
+  it('乘除按比例、加減按差額、算出來的直接重算', () => {
+    const mul = resolveMetricTree({ id: 'r', label: 'R', op: '×', value: 110, target: 100, children: [{ id: 'x', label: 'X', value: 10 }, { id: 'y', label: 'Y', value: 10 }] })
+    const s1 = simulateMetricTree(mul, { x: 12 })
+    expect(s1.value).toBeCloseTo(132)
+    expect(s1.variancePct).toBeCloseTo(0.32)
+    expect(s1.status).toBe('good')
+    const add = resolveMetricTree({ id: 'r', label: 'R', op: '+', value: 50, children: [{ id: 'x', label: 'X', value: 20 }, { id: 'y', label: 'Y', value: 20 }] })
+    expect(simulateMetricTree(add, { x: 25 }).value).toBe(55)
+    const calc = resolveMetricTree({ id: 'r', label: 'R', op: '-', target: 10, children: [{ id: 'x', label: 'X', value: 20 }, { id: 'y', label: 'Y', value: 8 }] })
+    const s3 = simulateMetricTree(calc, { y: 12 })
+    expect(s3.value).toBe(8)
+    expect(s3.status).toBe('bad')
+    expect(simulateMetricTree(calc, { r: 15 }).value).toBe(15)
+    expect(simulateMetricTree(calc, {})).toEqual(calc)
   })
 })

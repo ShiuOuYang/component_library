@@ -367,3 +367,44 @@ describe('SparklineChart：差異、選取比較與鍵盤', () => {
     expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
   })
 })
+
+describe('GaugeChart 目標調整與前次', () => {
+  it('previous 畫三角並顯示變化；showGap 顯示與目標的差', async () => {
+    wrapper = mount(GaugeChart, { props: { value: 96.4, min: 85, max: 100, target: 97, previous: 95.1, showGap: true }, attachTo: document.body })
+    await nextTick()
+    expect(wrapper.find('[data-previous]').exists()).toBe(true)
+    expect(wrapper.find('[data-delta]').text()).toBe('較前次 +1.3')
+    expect(wrapper.find('[data-target-label]').text()).toBe('目標 97（差 −0.6）')
+    expect(wrapper.find('svg').attributes('aria-valuetext')).toBe('96.4，較前次 +1.3')
+    expect(wrapper.find('[data-target-handle]').exists()).toBe(false)
+  })
+
+  it('方向鍵與拖曳調整目標，放開才送出', async () => {
+    wrapper = mount(GaugeChart, { props: { value: 50, target: 80, draggableTarget: true }, attachTo: document.body })
+    await nextTick()
+    const h = wrapper.find('[data-target-handle]')
+    expect(h.attributes('role')).toBe('slider')
+    await h.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.emitted('update:target')!.slice(-1)[0]).toEqual([81])
+    await h.trigger('keydown', { key: 'ArrowLeft', shiftKey: true })
+    expect(wrapper.emitted('update:target')!.slice(-1)[0]).toEqual([71])
+    await h.trigger('keydown', { key: 'End' })
+    expect(wrapper.emitted('update:target')!.slice(-1)[0]).toEqual([100])
+    const svg = wrapper.find('svg').element
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    const n = wrapper.emitted('update:target')!.length
+    wrapper.find('[data-target-handle]').element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    const ev = (type: string, x: number, y: number) => {
+      const e = new Event(type)
+      Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y } })
+      window.dispatchEvent(e)
+    }
+    // 圓心 (100, 82)：正上方 = 中間值 50
+    ev('pointermove', 100, 32)
+    await nextTick()
+    expect(wrapper.find('[data-target-handle]').attributes('aria-valuenow')).toBe('50')
+    expect(wrapper.emitted('update:target')!.length).toBe(n)
+    ev('pointerup', 100, 32)
+    expect(wrapper.emitted('update:target')!.slice(-1)[0]).toEqual([50])
+  })
+})

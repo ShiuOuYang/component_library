@@ -122,3 +122,29 @@ export function worstMetric(root: ResolvedMetric): ResolvedMetric | null {
   walk(root)
   return worst
 }
+
+/**
+ * 套用模擬值（what-if）
+ * @description 被覆寫的節點改用新值；上層依運算子把變化往上傳（乘除按比例、加減按差額，原本由子節點算出的直接重算），再重算差異率與狀態。
+ */
+export function simulateMetricTree(root: ResolvedMetric, overrides: Readonly<Record<string, number>>, tolerance = 0.02): ResolvedMetric {
+  const walk = (n: ResolvedMetric): ResolvedMetric => {
+    const children = n.children.map(walk)
+    let value = n.value
+    const o = overrides[n.id]
+    if (num(o)) value = o
+    else if (n.op && children.length) {
+      const before = combineMetric(n.op, n.children.map((c) => c.value))
+      const after = combineMetric(n.op, children.map((c) => c.value))
+      if (before !== null && after !== null && after !== before) {
+        if (n.computedValue || value === null) value = after
+        else if (n.op === '+' || n.op === '-') value = value + (after - before)
+        else value = before !== 0 ? value * (after / before) : after
+      }
+    }
+    const variance = value !== null && n.target !== null ? value - n.target : null
+    const variancePct = variance !== null && n.target ? variance / Math.abs(n.target) : null
+    return { ...n, value, variance, variancePct, status: metricStatus(variancePct, n.higherIsBetter, tolerance), children }
+  }
+  return walk(root)
+}
