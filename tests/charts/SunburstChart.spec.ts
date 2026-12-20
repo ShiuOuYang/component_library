@@ -167,3 +167,51 @@ describe('SunburstChart', () => {
     expect(w.find('svg').attributes('aria-label')).toBe('Sunburst chart: 全部, 3 items, total 700 片')
   })
 })
+
+describe('SunburstChart 搜尋', () => {
+  it('輸入關鍵字：符合的弧加框、其他淡化，列出位置並可跳過去', async () => {
+    const { w, paths } = mountIt()
+    const input = w.find('[data-sunburst-search]')
+    expect(input.exists()).toBe(true)
+    await input.setValue('焊')
+    const chart = w.findComponent(SunburstChart)
+    expect(chart.emitted('update:highlight')?.at(-1)).toEqual(['焊'])
+    expect(w.find('[data-match-count]').text()).toBe('找到 4 個符合的節點')
+    expect(w.findAll('g[data-match]')).toHaveLength(4)
+    const rows = w.findAll('[data-match-row]')
+    expect(rows.map((r) => r.attributes('data-match-row'))).toEqual(['焊接', '焊接/空焊', '焊接/空焊/回焊', '焊接/空焊/波焊'])
+    expect(rows[0].text()).toContain('57.1%')
+    const other = w.findAll('g[role="button"]').find((g) => g.attributes('aria-label')!.startsWith('零件,'))!
+    expect((other.find('path').element as SVGPathElement).style.opacity).toBe('0.25')
+    expect(w.find('[data-search-announce]').text()).toBe('找到 4 個符合的節點')
+    await rows[2].trigger('click')
+    expect(paths.at(-1)).toEqual(['焊接', '空焊'])
+  })
+
+  it('沒有符合時顯示提示；Esc 與清除按鈕清空搜尋', async () => {
+    const { w } = mountIt()
+    const input = w.find('[data-sunburst-search]')
+    await input.setValue('xyz')
+    expect(w.find('[data-match-count]').text()).toBe('沒有名稱包含「xyz」的節點')
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-match-panel]').exists()).toBe(false)
+    await input.setValue('零')
+    await w.find('[data-clear-search]').trigger('click')
+    expect(w.findComponent(SunburstChart).emitted('update:highlight')?.at(-1)).toEqual([''])
+  })
+
+  it('highlight 初始值、expose 與 searchable=false', async () => {
+    const { w } = mountIt({ highlight: '偏移' })
+    await nextTick()
+    expect(w.findAll('g[data-match]')).toHaveLength(1)
+    const vm = w.findComponent(SunburstChart).vm as unknown as { search: (q: string) => void; clearSearch: () => void; matches: () => { name: string }[] }
+    vm.search('缺')
+    await nextTick()
+    expect(vm.matches().map((m) => m.name)).toEqual(['缺件'])
+    vm.clearSearch()
+    await nextTick()
+    expect(w.find('[data-match-panel]').exists()).toBe(false)
+    const off = mountIt({ searchable: false })
+    expect(off.w.find('[data-sunburst-search]').exists()).toBe(false)
+  })
+})

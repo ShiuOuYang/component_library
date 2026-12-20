@@ -312,9 +312,12 @@
             剩下的就是<strong>有效時間</strong>。上方列出 OEE = 稼動率 × 性能稼動率 × 良率，與世界級水準（OEE 85%、稼動 90%、性能 95%、良率 99.9%）比較，
             並指出最大的單項損失。多台設備時下方並排比較（綠色是有效時間），點一台看它的瀑布圖。
             現場資料若是「停機分鐘 + 理想週期時間 + 生產數 + 良品數」，用 <code>oeeFromCounts</code> 換算成六大損失。
+            <strong>改善模擬</strong>：點損失長條（或聚焦後按 Enter）選擇要減少 10%／25%／50%／100%，上方顯示模擬後的 OEE 與多出的有效時間，
+            瀑布圖用綠色標出會減少的那一截與模擬後的有效時間（<code>v-model:improvements</code>，切換設備時沿用）；Esc 先關面板、再清除模擬。
           </p>
           <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-            <OeeChart v-model:selected="oeeSelected" :items="oeeItems" title="SMT 線 OEE（11/26 早班，480 分）" auto-resize />
+            <OeeChart v-model:selected="oeeSelected" v-model:improvements="oeeImprovements" :items="oeeItems" title="SMT 線 OEE（11/26 早班，480 分）" auto-resize />
+            <p class="mt-2 text-xs text-content-secondary" data-oee-improvements>improvements = {{ JSON.stringify(oeeImprovements) }}</p>
           </div>
           <ChptCodeBlock class="mt-4" :code="oeeCode" />
         </DocLazy>
@@ -875,6 +878,7 @@ const funnelSelectCode = `<YieldFunnel
 // 另有 funnelWhatIf(computeFunnel(steps), [2, 4]) 可直接算試算結果`
 // ---- OeeChart ----
 const oeeSelected = ref('smt2')
+const oeeImprovements = ref({ setup: 0.5 })
 const oeeItems = [
   { id: 'smt1', name: 'SMT-1', plannedTime: 480, losses: { breakdown: 12, setup: 35, minorStops: 18, reducedSpeed: 14, startupRejects: 2, productionRejects: 4 } },
   { id: 'smt2', name: 'SMT-2', plannedTime: 480, losses: { breakdown: 46, setup: 52, minorStops: 22, reducedSpeed: 25, startupRejects: 5, productionRejects: 9 } },
@@ -882,7 +886,10 @@ const oeeItems = [
   // 用生產數量換算：理想週期 24 秒、生產 1000 片、良品 985 片
   { id: 'smt4', name: 'SMT-4（數量換算）', ...oeeFromCounts({ plannedTime: 480, breakdown: 30, setup: 25, minorStops: 15, idealCycleTime: 24, totalCount: 1000, goodCount: 985, startupRejects: 5 }) },
 ]
-const oeeCode = `<OeeChart v-model:selected="selected" :items="items" title="SMT 線 OEE" auto-resize />
+const oeeCode = `<OeeChart v-model:selected="selected" v-model:improvements="improvements" :items="items" title="SMT 線 OEE" auto-resize />
+
+// 改善模擬：{ setup: 0.5 } = 換線調整減少 50%
+const improvements = ref({ setup: 0.5 })
 
 const items = [
   { id: 'smt1', name: 'SMT-1', plannedTime: 480,   // 分鐘（已扣休息、計畫保養）
@@ -904,17 +911,24 @@ const oeeProps = [
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'valueFormat', type: '(v: number) => string', def: 'null', desc: '時間的數字格式' },
   { name: 'emptyText', type: 'string', def: '「沒有資料」', desc: '沒有資料時的文字' },
+  { name: 'improvements', type: 'Partial<Record<OeeLossKey, number>>', def: '{}', desc: '改善模擬：各項損失減少的比例 0～1（v-model:improvements）；切換設備時沿用' },
+  { name: 'simulatable', type: 'boolean', def: 'true', desc: '點損失長條或用鍵盤（Enter／空白鍵）打開改善模擬面板' },
 ]
 const oeeDataRows = [
   { name: 'OeeInput', type: '{ id, name, plannedTime, losses }', def: '—', desc: 'losses：{ breakdown, setup, minorStops, reducedSpeed, startupRejects, productionRejects }（與 plannedTime 同單位）' },
+  { name: 'simulateOeeImprovement(input, improvements)', type: '(OeeInput, OeeImprovements) => OeeSimulation', def: '—', desc: '回傳 { base, simulated, deltaOee, recovered }：改善前後的結果、OEE 增加的比例與多出的有效時間' },
   { name: 'oeeFromCounts(c)', type: '{ plannedTime, breakdown?, setup?, minorStops?, idealCycleTime, totalCount, goodCount, startupRejects? }', def: '—', desc: 'idealCycleTime 秒 / 件；回傳 { plannedTime, losses }（分鐘）' },
 ]
 const oeeEvents = [
   { name: 'update:selected', params: '(id: string)', desc: '在比較清單點選設備' },
   { name: 'select', params: '(item: OeeInput)', desc: '同上，帶完整資料' },
+  { name: 'update:improvements', params: '(improvements: OeeImprovements)', desc: '改善模擬變更（v-model:improvements）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const oeeMethods = [
   { name: 'result()', type: '() => OeeResult | null', desc: '目前設備的計算結果' },
+  { name: 'simulate(key, fraction)', type: '(OeeLossKey, number) => void', desc: '設定某項損失減少的比例（0 = 不改善）' },
+  { name: 'clearImprovements()', type: '() => void', desc: '清除所有改善模擬' },
+  { name: 'simulation()', type: '() => OeeSimulation | null', desc: '目前設備的模擬結果' },
 ]
 </script>

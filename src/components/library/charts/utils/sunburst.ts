@@ -83,3 +83,39 @@ export function siblingArc(arcs: readonly SunburstArc[], cur: SunburstArc, dir: 
   return ring[(i + dir + ring.length) % ring.length]
 }
 
+
+/** 搜尋結果的一筆 */
+export interface SunburstMatch {
+  /** 節點路徑（nodeKey；可直接給 v-model:path） */
+  path: string[]
+  /** 從最上層到這個節點的名稱 */
+  names: string[]
+  name: string
+  value: number
+  /** 佔整棵樹的比例 */
+  share: number
+  /** 有沒有子節點 */
+  hasChildren: boolean
+}
+
+/**
+ * 找出名稱包含關鍵字的節點（不分大小寫），依數值由大到小
+ * @description 搜尋整棵樹，不限目前畫出來的幾圈；根節點本身不算
+ */
+export function searchSunburst(root: d3.HierarchyNode<TreemapNode>, query: string): SunburstMatch[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const total = root.value ?? 0
+  return root
+    .descendants()
+    .filter((n) => n.depth > 0 && n.data.name.toLowerCase().includes(q))
+    .map((n) => ({
+      path: pathOf(n),
+      names: n.ancestors().reverse().slice(1).map((a) => a.data.name),
+      name: n.data.name,
+      value: n.value ?? 0,
+      share: total > 0 ? (n.value ?? 0) / total : 0,
+      hasChildren: !!n.children?.length,
+    }))
+    .sort((a, b) => b.value - a.value)
+}

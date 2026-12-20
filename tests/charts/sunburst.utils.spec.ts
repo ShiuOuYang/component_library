@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, findByPath, type TreemapNode } from '@/components/library/charts/utils/treemap'
-import { arcCentroid, arcLabel, layoutSunburst, siblingArc } from '@/components/library/charts/utils/sunburst'
+import { arcCentroid, arcLabel, layoutSunburst, searchSunburst, siblingArc } from '@/components/library/charts/utils/sunburst'
 
 const data: TreemapNode = {
   name: 'root',
@@ -65,5 +65,21 @@ describe('sunburst', () => {
     expect(siblingArc(arcs, b, 1)).toBe(a)
     expect(siblingArc(arcs, a, 1)).toBe(b)
     expect(siblingArc(arcs, b, -1)).toBe(a)
+  })
+})
+
+describe('searchSunburst', () => {
+  const root = buildHierarchy(data)
+  it('不分大小寫找出名稱包含關鍵字的節點，依數值排序並帶路徑與占比', () => {
+    const r = searchSunburst(root, ' a ')
+    expect(r.map((m) => m.name)).toEqual(['A', 'a1', 'a2'])
+    expect(r[0]).toMatchObject({ path: ['A'], names: ['A'], value: 40, hasChildren: true })
+    expect(r[0].share).toBeCloseTo(0.4, 10)
+    expect(r[2]).toMatchObject({ path: ['A', 'a2'], names: ['A', 'a2'], value: 10 })
+  })
+  it('空字串或找不到時回傳空陣列，根節點不算', () => {
+    expect(searchSunburst(root, '  ')).toEqual([])
+    expect(searchSunburst(root, 'root')).toEqual([])
+    expect(searchSunburst(root, 'x').map((m) => m.path)).toEqual([['A', 'a2', 'x']])
   })
 })

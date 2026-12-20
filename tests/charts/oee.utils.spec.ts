@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OEE_LOSSES, computeOee, oeeFromCounts } from '@/components/library/charts/utils/oee'
+import { OEE_LOSSES, computeOee, oeeFromCounts, simulateOeeImprovement } from '@/components/library/charts/utils/oee'
 
 describe('oee', () => {
   it('六大損失 → 稼動、淨稼動、有效時間與 A × P × Q', () => {
@@ -48,5 +48,24 @@ describe('oee', () => {
     const odd = oeeFromCounts({ plannedTime: 100, idealCycleTime: 60, totalCount: 200, goodCount: 300, minorStops: 50, startupRejects: 9 })
     expect(odd.losses).toMatchObject({ minorStops: 0, reducedSpeed: 0, startupRejects: 0, productionRejects: 0 })
     expect(computeOee(odd).oee).toBe(1)
+  })
+})
+
+describe('simulateOeeImprovement', () => {
+  const input = { plannedTime: 480, losses: { breakdown: 30, setup: 18, minorStops: 20, reducedSpeed: 12.8, startupRejects: 2, productionRejects: 6 } }
+  it('依比例減少損失並重算 OEE', () => {
+    const s = simulateOeeImprovement(input, { breakdown: 0.5, productionRejects: 1 })
+    expect(s.simulated.losses.breakdown).toBe(15)
+    expect(s.simulated.losses.productionRejects).toBe(0)
+    expect(s.recovered).toBeCloseTo(21, 10)
+    expect(s.deltaOee).toBeCloseTo(21 / 480, 10)
+    expect(s.base.oee).toBeCloseTo(391.2 / 480, 10)
+  })
+  it('比例夾在 0～1，無效值當 0', () => {
+    const s = simulateOeeImprovement(input, { breakdown: 2, setup: -1, minorStops: Number.NaN })
+    expect(s.simulated.losses.breakdown).toBe(0)
+    expect(s.simulated.losses.setup).toBe(18)
+    expect(s.simulated.losses.minorStops).toBe(20)
+    expect(simulateOeeImprovement(input, {}).deltaOee).toBe(0)
   })
 })

@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **LineBalanceChart**：新增 `draggableTakt`、`taktStep` 與 `v-model:takt`。節拍線可上下拖曳（或聚焦握把用方向鍵，Shift 一次 10 倍）試算換節拍後哪些站會超過、理論最少人數；拖曳中 y 軸不動，放開才送出，上方顯示原本的節拍並可還原；expose `setTakt`、`takt`。
+- **SunburstChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的弧加框、其他淡化，下方列出每個符合節點的位置、數量與占比，點一筆跳到它所在的那一層，Esc 清除；匯出 `searchSunburst`；expose `search`、`clearSearch`、`matches`。
+- **OeeChart**：新增改善模擬。點損失長條（或鍵盤 Enter）選擇減少 10%／25%／50%／100%，顯示模擬後的 OEE、增加的百分點與多出的有效時間，瀑布圖標出會減少的那一截與模擬後的有效時間；`v-model:improvements`、`simulatable`，Esc 先關面板再清除；匯出 `simulateOeeImprovement`；expose `simulate`、`clearImprovements`、`simulation`。
 - **DualAxisComboChart**：圖例可點選（或用鍵盤 Enter／空白鍵）隱藏／顯示圖層，新增 `v-model:hidden-layers` 與 `layerToggle`；隱藏只影響繪製、座標軸範圍不變，左上角顯示隱藏數量並可一鍵顯示全部；expose `toggleLayer`、`showAllLayers`、`hiddenLayers`。
 - **EnterprisePareto**：新增 `v-model:selected` 多選長條（點擊或鍵盤 Enter／空白鍵，Esc 清除），選到的長條加外框、其他淡化，右上角顯示合計與占比並可一鍵清除；匯出 `summarizeParetoSelection`；expose `select`、`clearSelection`、`selection`。
 - **StateTimeline**：圖例改為狀態篩選按鈕（`v-model:highlightState`），其他狀態淡化並依累計時間列出各機台；點段落或 Enter 選取機台（`v-model:selectedRow`），列出狀態分布、稼動率、停機次數、MTTR 與 MTBF；Esc 依序收提示、取消選取、取消篩選；新增 `stateRanking`、`rowStateBreakdown`、型別 `StateRankRow`／`StateShare` 與 ref 方法 `highlight`／`selectRow`／`stateRanking`。

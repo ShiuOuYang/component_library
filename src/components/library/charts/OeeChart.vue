@@ -1,5 +1,5 @@
 <template>
-  <div class="oee-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="oee-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }" @keydown.esc="onEscape">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="current" class="text-sm text-content-secondary" data-current>{{ current.name }}</span>
@@ -20,6 +20,13 @@
       <p v-if="result!.biggestLoss" class="text-xs text-content-secondary" data-biggest>
         {{ t.biggestLoss(t.losses[result!.biggestLoss], num(result!.losses[result!.biggestLoss]), unitText, pct(result!.losses[result!.biggestLoss] / (result!.planned || 1))) }}
       </p>
+      <!-- 改善模擬的結果 -->
+      <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-sim-result>
+        <span class="font-semibold tabular-nums text-content-primary">{{ t.simResult(pct(sim.base.oee), pct(sim.simulated.oee), t.simPoints(signedPoints(sim.deltaOee))) }}</span>
+        <span class="tabular-nums text-content-secondary">{{ t.simRecovered(num(sim.recovered), unitText) }}</span>
+        <button type="button" class="oee-link" data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
+      </div>
+      <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-sim-hint>{{ t.simHint }}</p>
 
       <!-- 圖例 -->
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" aria-hidden="true">
@@ -29,7 +36,7 @@
 
       <!-- 瀑布圖 -->
       <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-        <svg :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
+        <svg :width="svgWidth" :height="props.height" class="block" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
           <g aria-hidden="true">
             <template v-for="tk in yTicks" :key="tk">
               <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
@@ -37,7 +44,21 @@
             </template>
             <text :x="M.l - 6" :y="M.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ unitText }}</text>
           </g>
-          <g v-for="(s, i) in result!.steps" :key="s.key" :data-step="s.key" @mouseenter="hover = i">
+          <g
+            v-for="(s, i) in result!.steps"
+            :key="s.key"
+            :data-step="s.key"
+            :data-active="activeLoss === s.key ? '' : undefined"
+            :class="{ 'oee-loss': isSimLoss(s) }"
+            :tabindex="isSimLoss(s) ? 0 : undefined"
+            :role="isSimLoss(s) ? 'button' : undefined"
+            :aria-pressed="isSimLoss(s) ? activeLoss === s.key : undefined"
+            :aria-label="isSimLoss(s) ? t.lossBarLabel(stepName(s), num(s.value), unitText) : undefined"
+            @mouseenter="hover = i"
+            @click="isSimLoss(s) && openLoss(s.key as OeeLossKey)"
+            @keydown.enter.prevent="isSimLoss(s) && openLoss(s.key as OeeLossKey)"
+            @keydown.space.prevent="isSimLoss(s) && openLoss(s.key as OeeLossKey)"
+          >
             <!-- 連接線：上一段的結束高度 -->
             <line v-if="i > 0" :x1="barX(i - 1) + bandW * 0.8" :x2="barX(i)" :y1="y(levelBefore(i))" :y2="y(levelBefore(i))" stroke-dasharray="2 2" :style="{ stroke: chartTheme.axis }" aria-hidden="true" />
             <rect
@@ -46,7 +67,33 @@
               :width="bandW * 0.8"
               :height="Math.max(s.value > 0 ? 1 : 0, y(s.from) - y(s.to))"
               rx="2"
-              :style="{ fill: stepColor(s), opacity: hover === null || hover === i ? 1 : 0.55 }"
+              :style="{ fill: stepColor(s), opacity: hover === null || hover === i ? 1 : 0.55, stroke: activeLoss === s.key ? chartTheme.text : undefined, strokeWidth: activeLoss === s.key ? 2 : undefined }"
+            />
+            <!-- 模擬會減少的那一截：畫在損失長條頂端 -->
+            <rect
+              v-if="s.kind === 'loss' && cutOf(s.key) > 0"
+              :x="barX(i)"
+              :y="y(s.to)"
+              :width="bandW * 0.8"
+              :height="Math.max(1, y(s.to - s.value * cutOf(s.key)) - y(s.to))"
+              rx="2"
+              stroke-dasharray="3 2"
+              :style="{ fill: chartPalette.good, fillOpacity: 0.35, stroke: chartPalette.good }"
+              data-sim-recovered
+              aria-hidden="true"
+            />
+            <!-- 有效時間的模擬值：虛線框 -->
+            <rect
+              v-if="s.key === 'valuable' && sim && hasImprovements && sim.recovered > 0"
+              :x="barX(i)"
+              :y="y(sim.simulated.valuable)"
+              :width="bandW * 0.8"
+              :height="Math.max(1, y(s.to) - y(sim.simulated.valuable))"
+              rx="2"
+              stroke-dasharray="4 3"
+              :style="{ fill: 'none', stroke: chartPalette.good, strokeWidth: 1.5 }"
+              data-sim-ghost
+              aria-hidden="true"
             />
             <text :x="barX(i) + bandW * 0.4" :y="y(s.to) - 5" text-anchor="middle" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">
               {{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}
@@ -68,6 +115,28 @@
           <div v-if="result!.steps[hover].group" class="text-content-secondary">{{ t.groups[result!.steps[hover].group!] }}</div>
         </div>
       </div>
+
+      <!-- 改善模擬面板 -->
+      <div v-if="activeLoss && sim" class="oee-sim flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-sim-panel>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-content-primary" data-sim-title>{{ t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText) }}</span>
+          <button type="button" class="oee-link" data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText)">
+          <button
+            v-for="r in CUTS"
+            :key="r"
+            type="button"
+            class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle"
+            :aria-pressed="Math.abs(cutOf(activeLoss) - r) < 1e-9"
+            :aria-label="t.simCutLabel(t.losses[activeLoss], pct(r))"
+            :data-sim-cut="r"
+            @click="simulate(activeLoss, r)"
+          >{{ t.simCut(pct(r)) }}</button>
+          <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle" :aria-pressed="cutOf(activeLoss) === 0" data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
+        </div>
+      </div>
+      <span class="sr-only" aria-live="polite" data-sim-announce>{{ simLive }}</span>
 
       <div class="sr-only">
         <table>
@@ -115,13 +184,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { OEE_WORLD_CLASS, computeOee, type OeeInput, type OeeLossGroup, type OeeStep } from './utils/oee'
+import { OEE_LOSSES, OEE_WORLD_CLASS, computeOee, simulateOeeImprovement, type OeeImprovements, type OeeInput, type OeeLossGroup, type OeeLossKey, type OeeStep } from './utils/oee'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -149,6 +218,10 @@ export interface OeeChartProps {
   title?: string
   valueFormat?: ((v: number) => string) | null
   emptyText?: string
+  /** 改善模擬：各項損失減少的比例（v-model:improvements；0.25 = 減少 25%），切換設備時沿用 */
+  improvements?: OeeImprovements
+  /** 點損失長條（或鍵盤 Enter）打開改善模擬面板 */
+  simulatable?: boolean
 }
 
 const i18n = useLocale()
@@ -165,10 +238,13 @@ const props = withDefaults(defineProps<OeeChartProps>(), {
   title: '',
   valueFormat: null,
   emptyText: undefined,
+  improvements: undefined,
+  simulatable: true,
 })
 
 const emit = defineEmits<{
   (e: 'update:selected', id: string | null): void
+  (e: 'update:improvements', improvements: OeeImprovements): void
   (e: 'select', item: OeeInput): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -241,8 +317,83 @@ const tipStyle = computed(() => {
   return tooltipPlacement(barX(hover.value) + bandW.value * 0.4, y(s.to), svgWidth.value, props.height, 200, 70)
 })
 
+// ---- 改善模擬 ----
+const CUTS = [0.1, 0.25, 0.5, 1] as const
+const impLocal = ref<OeeImprovements>({ ...(props.improvements ?? {}) })
+watch(
+  () => props.improvements,
+  (v) => {
+    impLocal.value = { ...(v ?? {}) }
+  },
+)
+const activeLoss = ref<OeeLossKey | null>(null)
+const simLive = ref('')
+const cutOf = (k: string): number => impLocal.value[k as OeeLossKey] ?? 0
+const hasImprovements = computed(() => OEE_LOSSES.some((k) => (impLocal.value[k] ?? 0) > 0))
+const sim = computed(() => (current.value ? simulateOeeImprovement(current.value, impLocal.value) : null))
+const isSimLoss = (s: OeeStep) => props.simulatable && s.kind === 'loss'
+const signedPoints = (r: number) => d3.format('+.1f')(r * 100)
+function openLoss(k: OeeLossKey) {
+  activeLoss.value = activeLoss.value === k ? null : k
+}
+/** 設定某項損失要減少的比例；0 代表不改善 */
+function simulate(k: OeeLossKey, fraction: number) {
+  const next: OeeImprovements = { ...impLocal.value }
+  const r = Math.min(1, Math.max(0, Number(fraction) || 0))
+  if (r > 0) next[k] = r
+  else delete next[k]
+  impLocal.value = next
+  emit('update:improvements', { ...next })
+  const after = current.value ? simulateOeeImprovement(current.value, next) : null
+  simLive.value = after ? t.value.simApplied(t.value.losses[k], pct(r), pct(after.simulated.oee)) : ''
+}
+function clearImprovements() {
+  if (!hasImprovements.value) return
+  impLocal.value = {}
+  emit('update:improvements', {})
+  simLive.value = t.value.simCleared
+}
+/** Esc：先關面板，再清除模擬 */
+function onEscape() {
+  if (activeLoss.value) activeLoss.value = null
+  else clearImprovements()
+}
+
 defineExpose({
   /** 目前設備的計算結果 */
   result: () => result.value,
+  /** 模擬某項損失減少的比例（0～1） */
+  simulate,
+  /** 清除所有改善模擬 */
+  clearImprovements,
+  /** 目前設備的模擬結果（含改善前後與差值） */
+  simulation: () => sim.value,
 })
 </script>
+
+<style scoped>
+.oee-loss {
+  cursor: pointer;
+}
+
+.oee-loss:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+}
+
+.oee-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.oee-link:hover {
+  text-decoration: underline;
+}
+
+.oee-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+</style>

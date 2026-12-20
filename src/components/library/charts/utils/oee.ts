@@ -178,3 +178,33 @@ export function oeeFromCounts(c: OeeCountsInput): Pick<OeeInput, 'plannedTime' |
 
 /** 世界級水準（Nakajima）：OEE 85%，稼動率 90%、性能 95%、良率 99.9% */
 export const OEE_WORLD_CLASS = { oee: 0.85, availability: 0.9, performance: 0.95, quality: 0.999 }
+
+/** 各項損失要減少的比例（0～1；例如 0.25 = 減少 25%） */
+export type OeeImprovements = Partial<Record<OeeLossKey, number>>
+
+export interface OeeSimulation {
+  /** 目前的結果 */
+  base: OeeResult
+  /** 套用改善後的結果 */
+  simulated: OeeResult
+  /** OEE 增加多少（比例，0.05 = 5 個百分點） */
+  deltaOee: number
+  /** 多出的有效時間 */
+  recovered: number
+}
+
+/**
+ * 模擬改善：把指定的損失依比例減少，重算 OEE
+ * @description 減少的時間依序回到下一個階段（例如故障減少 → 稼動時間變長），比例會夾在 0～1 之間
+ */
+export function simulateOeeImprovement(input: Pick<OeeInput, 'plannedTime' | 'losses'>, improvements: OeeImprovements): OeeSimulation {
+  const base = computeOee(input)
+  const losses = {} as Record<OeeLossKey, number>
+  for (const k of OEE_LOSSES) {
+    const r = Number(improvements?.[k] ?? 0)
+    const cut = Number.isFinite(r) ? Math.min(1, Math.max(0, r)) : 0
+    losses[k] = base.losses[k] * (1 - cut)
+  }
+  const simulated = computeOee({ plannedTime: base.planned, losses })
+  return { base, simulated, deltaOee: simulated.oee - base.oee, recovered: simulated.valuable - base.valuable }
+}

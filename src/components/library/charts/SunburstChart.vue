@@ -2,6 +2,17 @@
   <div class="sunburst-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <input
+        v-if="props.searchable && layout.arcs.length"
+        :value="query"
+        type="search"
+        class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :aria-label="i18n.sunburst.search"
+        :placeholder="i18n.sunburst.searchPlaceholder"
+        data-sunburst-search
+        @input="setQuery(($event.target as HTMLInputElement).value)"
+        @keydown.esc.stop.prevent="setQuery('')"
+      />
       <nav v-if="crumbs.length > 1" :aria-label="i18n.sunburst.breadcrumb" class="min-w-0">
         <ol class="flex flex-wrap items-center gap-1 text-xs">
           <li v-for="(c, i) in crumbs" :key="c.path.join('/')" class="flex items-center gap-1">
@@ -45,6 +56,7 @@
             role="button"
             :tabindex="a.key === activeKey ? 0 : -1"
             :aria-label="arcLabelText(a)"
+            :data-match="matchKeys.has(a.key) ? '' : undefined"
             class="cursor-pointer outline-none"
             @click.stop="onArcClick(a)"
             @mouseenter="hoverKey = a.key"
@@ -56,10 +68,10 @@
               :d="arcPath(a)"
               :style="{
                 fill: fillOf(a),
-                stroke: hotKey === a.key ? chartTheme.text : chartTheme.surface,
-                opacity: hotPath && !hotPath.has(a.key) ? 0.4 : 1,
+                stroke: hotKey === a.key || matchKeys.has(a.key) ? chartTheme.text : chartTheme.surface,
+                opacity: arcOpacity(a),
               }"
-              :stroke-width="hotKey === a.key ? 2 : 1"
+              :stroke-width="hotKey === a.key || matchKeys.has(a.key) ? 2 : 1"
             />
             <text
               v-if="labelOf(a)"
@@ -71,7 +83,7 @@
               paint-order="stroke"
               stroke-width="3"
               stroke-linejoin="round"
-              :style="{ fill: chartTheme.text, stroke: chartTheme.surface, opacity: hotPath && !hotPath.has(a.key) ? 0.4 : 1 }"
+              :style="{ fill: chartTheme.text, stroke: chartTheme.surface, opacity: arcOpacity(a) }"
             >{{ a.node.data.name }}</text>
           </g>
         </g>
@@ -85,7 +97,30 @@
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
     </div>
-    <p v-if="layout.arcs.length" class="text-xs text-content-tertiary">{{ i18n.sunburst.hint }}</p>
+    <p v-if="layout.arcs.length && !query.trim()" class="text-xs text-content-tertiary">{{ i18n.sunburst.hint }}</p>
+    <!-- 搜尋結果：點一筆跳到它所在的那一層 -->
+    <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.sunburst.matchCount(matches.length) : i18n.sunburst.noMatch(query.trim()) }}</span>
+        <button type="button" class="sb-link" data-clear-search @click="setQuery('')">{{ i18n.sunburst.clearSearch }}</button>
+      </div>
+      <ul v-if="matches.length" class="flex flex-col gap-0.5">
+        <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.path.join('/')">
+          <button
+            type="button"
+            class="flex w-full items-baseline justify-between gap-3 rounded px-1.5 py-0.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :aria-label="i18n.sunburst.matchLabel(m.names.join(' / '), valueText(m.value), pctText(m.share))"
+            :data-match-row="m.path.join('/')"
+            @click="goToMatch(m)"
+          >
+            <span class="min-w-0 truncate text-content-primary">{{ m.names.join(' / ') }}</span>
+            <span class="shrink-0 tabular-nums text-content-secondary">{{ valueText(m.value) }} · {{ pctText(m.share) }}</span>
+          </button>
+        </li>
+      </ul>
+      <span v-if="matches.length > MAX_MATCHES" class="text-content-tertiary" data-more-matches>{{ i18n.sunburst.moreMatches(matches.length - MAX_MATCHES) }}</span>
+    </div>
+    <span class="sr-only" aria-live="polite" data-search-announce>{{ searchLive }}</span>
 
     <div class="sr-only">
       <table>
@@ -117,7 +152,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { buildHierarchy, findByPath, nodeKey, pathOf, type TreemapNode } from './utils/treemap'
-import { arcCentroid, arcLabel, layoutSunburst, siblingArc, type SunburstArc } from './utils/sunburst'
+import { arcCentroid, arcLabel, layoutSunburst, searchSunburst, siblingArc, type SunburstArc, type SunburstMatch } from './utils/sunburst'
 import { useLocale } from '../shared/config'
 
 /**
@@ -146,6 +181,10 @@ interface SunburstChartProps {
   autoResize?: boolean
   debounceDelay?: number
   emptyText?: string
+  /** v-model:highlight：搜尋關鍵字；名稱包含它的節點加框，其他淡化，並列出所在位置 */
+  highlight?: string
+  /** 顯示搜尋框 */
+  searchable?: boolean
 }
 
 const i18n = useLocale()
@@ -160,10 +199,13 @@ const props = withDefaults(defineProps<SunburstChartProps>(), {
   autoResize: false,
   debounceDelay: 100,
   emptyText: undefined,
+  highlight: '',
+  searchable: true,
 })
 
 const emit = defineEmits<{
   (e: 'update:path', path: string[]): void
+  (e: 'update:highlight', query: string): void
   /** 點一個沒有子節點的弧（或 Enter） */
   (e: 'node-click', node: TreemapNode, path: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
@@ -325,6 +367,44 @@ const tip = computed(() => {
   return { lines, style: tooltipPlacement(cx.value + x, cy.value + y, effectiveWidth.value, effectiveHeight.value, 200, 18 * lines.length + 8) }
 })
 
+// ---- 搜尋 ----
+const MAX_MATCHES = 8
+const query = ref(props.highlight ?? '')
+const searchLive = ref('')
+watch(
+  () => props.highlight,
+  (q) => (query.value = q ?? '')
+)
+const matches = computed(() => searchSunburst(root.value, query.value))
+/** 符合的節點（目前畫出來的弧的 key） */
+const matchKeys = computed(() => new Set(matches.value.map((m) => m.path.join('/'))))
+/** 符合的節點與它們的祖先：搜尋時這些弧維持不透明 */
+const matchTrail = computed(() => {
+  const set = new Set<string>()
+  for (const m of matches.value) for (let i = 1; i <= m.path.length; i++) set.add(m.path.slice(0, i).join('/'))
+  return set
+})
+function arcOpacity(a: SunburstArc): number {
+  if (hotPath.value) return hotPath.value.has(a.key) ? 1 : 0.4
+  if (query.value.trim()) return matchTrail.value.has(a.key) ? 1 : 0.25
+  return 1
+}
+const pctText = (r: number) => `${d3.format('.1f')(r * 100)}%`
+function setQuery(q: string): void {
+  query.value = q
+  emit('update:highlight', q)
+  const n = searchSunburst(root.value, q).length
+  searchLive.value = q.trim() ? (n ? i18n.value.sunburst.matchCount(n) : i18n.value.sunburst.noMatch(q.trim())) : ''
+}
+/** 跳到符合節點所在的那一層（它的上一層放中央，讓它和兄弟節點一起畫出來） */
+function goToMatch(m: SunburstMatch): void {
+  setPath(m.path.slice(0, -1))
+  void nextTick(() => {
+    const key = m.path.join('/')
+    if (arcEls.has(key)) focusArc(key)
+  })
+}
+
 const ariaLabel = computed(() =>
   i18n.value.sunburst.ariaLabel(props.title || i18n.value.sunburst.title, crumbs.value.map((c) => c.name).join(' / '), focus.value.children?.length ?? 0, valueText(focus.value.value ?? 0))
 )
@@ -333,5 +413,28 @@ defineExpose({
   up,
   reset: () => setPath([]),
   drillTo: (path: string[]) => setPath(path),
+  /** 搜尋名稱（同 v-model:highlight） */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 目前的搜尋結果 */
+  matches: () => matches.value,
 })
 </script>
+
+<style scoped>
+.sb-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.sb-link:hover {
+  text-decoration: underline;
+}
+
+.sb-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>
