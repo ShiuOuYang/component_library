@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **WaffleChart**：新增 `v-model:selected`（可複選，`selectable` 可關閉）；點圖例或格子切換選取，選取後列出合計與比例並淡化其他類；tooltip 加上排名；格子區可用鍵盤逐格移動（←→↑↓、Home／End、Enter 選取、Esc 分層清除）；新增 `select()`、`selection()`。
+- **CumulativeFlowChart**：拖曳（或 Shift + ← →）框選期間，列出新進、完成、WIP 變化、產出率與瓶頸（`v-model:range`、`range-select`）；`v-model:selected` 選定某天；圖例可固定強調某一階段；tooltip 顯示各階段比前一天的變化；新增 `range()`、`selectRange()` 與 `summarizeCfdRange()`。
+- **RidgelineChart**：新增數值游標（`showValueCursor`），各組顯示 ≤ 該值的比例；`v-model:selected` 選兩組比較平均差、中位數差、標準差比與規格外差；Esc 分層清除；新增 `comparison()`、`shareAtOrBelow()`、`compareRidgelineGroups()`。
 - **SpaghettiDiagram**：可選取路線與站點（`v-model:selected-route`、`v-model:selected-station`）。滑過路段顯示方向、趟數與距離，滑過站點顯示進出趟數，
   滑過紅圈顯示是哪兩條路線交叉；點路段（或圖例、路線表的名稱）選取路線，點站點只留與它相連的路段並在下方列出進出路段與趟數。
   圖面可 Tab 進入：← → 逐站、↑ ↓ 切換路線、Enter 選取站點、Esc 依序清除。新增 `route-click`、`station-click` 事件、`enableTooltip`、`tooltip` slot、

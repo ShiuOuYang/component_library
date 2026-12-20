@@ -146,3 +146,66 @@ describe('RidgelineChart', () => {
     expect(one.svg().attributes('aria-label')).toBe('Ridgeline chart: 1 distribution')
   })
 })
+
+describe('RidgelineChart：選兩組比較與數值游標', () => {
+  it('點兩組列出差異（後選 相對 先選）；第三組換掉最早選的；Esc 依序清除', async () => {
+    const { w, grp } = mountIt()
+    await grp('機台 B').trigger('click')
+    expect(grp('機台 B').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-compare-hint]').text()).toContain('已選 機台 B，再選一組就能比較')
+    await w.find('svg[role="group"]').trigger('mouseleave')
+    expect(grp('機台 C').attributes('style')).toContain('opacity: 0.35')
+    expect(grp('機台 B').find('[data-selected-mark]').exists()).toBe(true)
+    await grp('機台 A').trigger('click')
+    const inner = w.findComponent(RidgelineChart)
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['機台 B', '機台 A']])
+    expect(w.find('[data-compare-title]').text()).toBe('機台 A 相對 機台 B')
+    expect(w.find('[data-compare-mean]').text()).toBe('−24.875 μm')
+    expect(w.find('[data-compare-median]').text()).toBe('−23.5 μm')
+    expect(w.find('[data-compare-sd]').text()).toMatch(/^× \d/)
+    expect(w.find('[data-compare-out]').exists()).toBe(false)
+    await grp('機台 C').trigger('click')
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['機台 A', '機台 C']])
+    await grp('機台 C').trigger('focus')
+    await grp('機台 C').trigger('keydown', { key: 'Escape' }) // 先收起提示
+    expect(w.find('[data-compare]').exists()).toBe(true)
+    await grp('機台 C').trigger('keydown', { key: 'Escape' }) // 再清除選取
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([[]])
+    expect(w.find('[data-compare]').exists()).toBe(false)
+    expect(w.find('[aria-live="polite"]').text()).toBe('已清除選取')
+  })
+
+  it('有規格時比較規格外比例；受控 selected；清除按鈕', async () => {
+    const { w } = mountIt({ spec: { lsl: 100, usl: 155 }, selected: ['機台 A', '機台 B'] })
+    expect(w.find('[data-compare-out]').text()).toMatch(/^\+\d/)
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(w.findComponent(RidgelineChart).emitted('update:selected')!.at(-1)).toEqual([[]])
+  })
+
+  it('數值游標：各組在該值以下的比例；移出繪圖區消失；showValueCursor=false 不顯示', async () => {
+    const { w, svg } = mountIt()
+    svg().element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 600 }))
+    await nextTick()
+    expect(w.find('[data-value-cursor]').exists()).toBe(true)
+    expect(w.find('[data-cursor-value]').text()).toMatch(/μm 以下的比例$/)
+    expect(w.find('[data-share="機台 A"]').text()).toBe('≤ 100.0%')
+    expect(w.find('[data-share="機台 C"]').text()).toBe('≤ 100.0%')
+    expect(w.find('[data-share="空的"]').exists()).toBe(false)
+    svg().element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 2 }))
+    await nextTick()
+    expect(w.find('[data-value-cursor]').exists()).toBe(false)
+    svg().element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 600 }))
+    await svg().trigger('mouseleave')
+    expect(w.find('[data-value-cursor]').exists()).toBe(false)
+    const off = mountIt({ showValueCursor: false })
+    off.svg().element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 600 }))
+    await nextTick()
+    expect(off.w.find('[data-value-cursor]').exists()).toBe(false)
+  })
+
+  it('expose comparison', async () => {
+    const { w } = mountIt({ selected: ['機台 C', '機台 A'] })
+    const vm = w.findComponent(RidgelineChart).vm as unknown as { comparison: () => { a: string; b: string } | null }
+    expect(vm.comparison()).toMatchObject({ a: '機台 C', b: '機台 A' })
+  })
+})

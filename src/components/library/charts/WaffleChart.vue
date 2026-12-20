@@ -8,11 +8,15 @@
         <svg
           :width="gridW"
           :height="gridH"
-          class="block"
+          class="wf-plot block"
           role="img"
           :aria-label="ariaLabel"
+          :aria-description="t.keyHint"
+          tabindex="0"
           data-plot
           @mouseleave="clearHover"
+          @blur="clearHover"
+          @keydown="onKeydown"
         >
           <rect
             v-for="c in cellViews"
@@ -24,13 +28,13 @@
             :rx="props.cellRadius"
             :style="{ fill: c.fill, stroke: c.stroke }"
             :stroke-width="c.stroke === 'none' ? 0 : 1"
-            :opacity="highlight !== null && c.owner !== highlight ? 0.22 : 1"
+            :opacity="cellOpacity(c.owner)"
             :class="c.owner >= 0 ? 'cursor-pointer' : ''"
             :data-cell="c.k"
             :data-owner="c.owner"
             aria-hidden="true"
             @mouseenter="onCellEnter(c.owner, c.x + cell / 2, c.y + cell / 2)"
-            @click="c.owner >= 0 && emitItem(c.owner)"
+            @click="c.owner >= 0 && onItemClick(c.owner)"
           />
         </svg>
 
@@ -46,6 +50,7 @@
             <div class="font-medium text-content-primary">{{ itemLabel(tooltipData) }}</div>
             <div class="tabular-nums text-content-primary">{{ valueText(tooltipData) }}<span class="ml-1.5 text-content-secondary">{{ pct(tooltipData.share) }}</span></div>
             <div class="text-content-tertiary">{{ t.cells(tooltipData.cells, cellCount) }}</div>
+            <div v-if="tooltipRank" class="text-content-tertiary" data-tooltip-rank>{{ tooltipRank }}</div>
           </div>
         </slot>
       </div>
@@ -60,13 +65,15 @@
             <button
               type="button"
               class="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
-              :class="highlight === i ? 'bg-surface-secondary' : ''"
+              :class="[highlight === i ? 'bg-surface-secondary' : '', isSel(i) ? 'bg-accent-subtle' : '']"
+              :aria-pressed="props.selectable && !it.remainder ? isSel(i) : undefined"
+              :data-selected="isSel(i) || undefined"
               :data-legend-item="i"
               @mouseenter="setHighlight(i)"
               @mouseleave="setHighlight(null)"
               @focus="setHighlight(i)"
               @blur="setHighlight(null)"
-              @click="emitItem(i)"
+              @click="onItemClick(i)"
             >
               <span class="inline-block size-3 shrink-0 rounded-sm" :style="{ background: colorOf(i), boxShadow: it.remainder ? `inset 0 0 0 1px ${chartTheme.border}` : undefined }" aria-hidden="true"></span>
               <span class="min-w-0 flex-1 truncate text-content-primary">{{ itemLabel(it) }}</span>
@@ -75,6 +82,11 @@
             </button>
           </li>
         </ul>
+        <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary px-2 py-1 text-xs" data-selection-summary>
+          <span class="font-medium tabular-nums text-content-primary" data-selection-total>{{ t.selectedTotal(selectionSummary.items.length, valueOf(selectionSummary.value), pct(selectionSummary.share)) }}</span>
+          <span class="text-content-tertiary">{{ t.cells(selectionSummary.cells, cellCount) }}</span>
+          <button type="button" class="wf-link ml-auto" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+        </div>
         <p v-if="result.overflow" class="text-xs" :style="{ color: chartTheme.warning }" data-overflow>
           <span aria-hidden="true">⚠ </span>{{ t.overflow(fmt(result.total)) }}
         </p>
@@ -122,6 +134,8 @@ import { useLocale } from '../shared/config'
  * - 格數用最大餘數法分配，總和剛好等於格數；有值但不到半格的類別至少給 1 格
  * - 圖例是按鈕：滑過或鍵盤 Tab 到一類時，格子裡只亮那一類、念出數值與比例；點擊（或 Enter）發 item-click
  * - 滑過格子顯示 tooltip；附隱藏的資料表給螢幕閱讀器
+ * - 點格子或圖例選取類別（可複選，v-model:selected），顯示選取類別的合計與比例（例如報廢 + 重工共佔多少）
+ * - 格子區可 Tab 聚焦：← → 逐類、Home / End、Enter 選取、Esc 依序清除
  */
 
 export interface WaffleChartProps {
@@ -150,6 +164,10 @@ export interface WaffleChartProps {
   valueFormat?: ((value: number) => string) | null
   enableTooltip?: boolean
   emptyText?: string
+  /** 選取的類別名稱（可複選；v-model:selected）；剩餘那一類不能選 */
+  selected?: string[] | null
+  /** 點格子或圖例時切換選取；關閉後只發 item-click */
+  selectable?: boolean
 }
 
 const i18n = useLocale()
@@ -174,11 +192,14 @@ const props = withDefaults(defineProps<WaffleChartProps>(), {
   valueFormat: null,
   enableTooltip: true,
   emptyText: undefined,
+  selected: null,
+  selectable: true,
 })
 
 const emit = defineEmits<{
   (e: 'item-click', item: WaffleItem): void
   (e: 'item-hover', item: WaffleItem | null): void
+  (e: 'update:selected', labels: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -234,7 +255,8 @@ const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
 const pct = (share: number) => d3.format('.1~%')(share)
 const itemLabel = (it: WaffleItem) => (it.remainder ? it.label || t.value.remainder : it.label)
-const valueText = (it: WaffleItem) => (props.unit ? `${fmt(it.value)} ${props.unit}` : fmt(it.value))
+const valueOf = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
+const valueText = (it: WaffleItem) => valueOf(it.value)
 const itemText = (it: WaffleItem) => t.value.itemText(itemLabel(it), valueText(it), pct(it.share))
 const ariaLabel = computed(() => t.value.summary(props.title || t.value.title, result.value.items.map(itemText).join(t.value.separator)))
 
@@ -270,15 +292,139 @@ function emitItem(i: number): void {
   const it = result.value.items[i]
   if (it) emit('item-click', it)
 }
+
+// === 選取（可複選） ===
+const sel = ref<string[]>([...(props.selected ?? [])])
+watch(
+  () => props.selected,
+  (v) => {
+    sel.value = [...(v ?? [])]
+  },
+)
+const selSet = computed(() => new Set(sel.value))
+function isSel(i: number): boolean {
+  const it = result.value.items[i]
+  return !!it && !it.remainder && selSet.value.has(it.label)
+}
+/** 選取類別的合計 */
+const selectionSummary = computed(() => {
+  const its = result.value.items.filter((it) => !it.remainder && selSet.value.has(it.label))
+  if (!its.length) return null
+  return {
+    items: its,
+    value: its.reduce((a, it) => a + it.value, 0),
+    share: its.reduce((a, it) => a + it.share, 0),
+    cells: its.reduce((a, it) => a + it.cells, 0),
+  }
+})
+function setSelected(labels: string[]): void {
+  const next = [...new Set(labels)]
+  sel.value = next
+  emit('update:selected', next)
+  const sum = selectionSummary.value
+  liveText.value = sum ? t.value.selectedTotal(sum.items.length, valueOf(sum.value), pct(sum.share)) : t.value.cleared
+}
+function toggleSelect(i: number): void {
+  const it = result.value.items[i]
+  if (!it || it.remainder || !props.selectable) return
+  setSelected(selSet.value.has(it.label) ? sel.value.filter((l) => l !== it.label) : [...sel.value, it.label])
+}
+function clearSelection(): void {
+  if (!sel.value.length) return
+  setSelected([])
+}
+function onItemClick(i: number): void {
+  emitItem(i)
+  toggleSelect(i)
+}
+/** 滑過時只亮那一類；有選取時其他類淡化 */
+function cellOpacity(owner: number): number {
+  if (highlight.value !== null) return owner === highlight.value ? 1 : 0.22
+  if (selectionSummary.value) return isSel(owner) ? 1 : 0.3
+  return 1
+}
+
+/** 提示框：比例排第幾（剩餘不排） */
+const tooltipRank = computed(() => {
+  const it = tooltipData.value
+  if (!it || it.remainder) return ''
+  const ranked = result.value.items.filter((x) => !x.remainder).sort((a, b) => b.value - a.value)
+  if (ranked.length < 2) return ''
+  return t.value.rank(ranked.indexOf(it) + 1, ranked.length)
+})
+
+// === 鍵盤 ===
+function cellCenterOf(i: number): { x: number; y: number } {
+  const k = owners.value.indexOf(i)
+  if (k < 0) return { x: gridW.value / 2, y: gridH.value / 2 }
+  const { row, col } = waffleCellPosition(k, rowsN.value, colsN.value, props.direction)
+  return { x: col * (cell.value + props.cellGap) + cell.value / 2, y: row * (cell.value + props.cellGap) + cell.value / 2 }
+}
+function onKeydown(e: KeyboardEvent): void {
+  const n = result.value.items.length
+  if (!n) return
+  const cur = highlight.value
+  let next: number | null = null
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = cur === null ? 0 : Math.min(n - 1, cur + 1)
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = cur === null ? 0 : Math.max(0, cur - 1)
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = n - 1
+  else if (e.key === 'Enter' || e.key === ' ') {
+    if (cur === null) return
+    e.preventDefault()
+    onItemClick(cur)
+    return
+  } else if (e.key === 'Escape') {
+    if (cur !== null) clearHover()
+    else if (sel.value.length) clearSelection()
+    else return
+    e.preventDefault()
+    return
+  } else return
+  e.preventDefault()
+  tipPos.value = cellCenterOf(next)
+  setHighlight(next, true)
+}
 // 🔧 資料變少時索引可能超出
 watch(result, (r) => {
   if (highlight.value !== null && !r.items[highlight.value]) setHighlight(null)
 })
 
 defineExpose({
+  /** 選取類別（名稱陣列；空陣列清除） */
+  select: (labels: string[]) => setSelected(labels),
+  /** 選取類別的合計（沒有選取時為 null） */
+  selection: () => selectionSummary.value,
   /** 各類的格數與比例（含剩餘） */
   items: () => result.value.items,
   /** 計算比例用的總數 */
   total: () => result.value.total,
 })
 </script>
+
+<style scoped>
+.wf-plot:focus {
+  outline: none;
+}
+
+.wf-plot:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wf-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.wf-link:hover {
+  text-decoration: underline;
+}
+
+.wf-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   cleanValues,
+  compareRidgelineGroups,
   densityOnGrid,
   linearGrid,
   outOfSpec,
   ridgeBandwidth,
   ridgelineDomain,
   ridgelineGroups,
+  shareAtOrBelow,
   sortRidgelineGroups,
 } from '@/components/library/charts/utils/ridgeline'
 import { boxStats } from '@/components/library/charts/utils/boxPlot'
@@ -91,5 +93,34 @@ describe('ridgeline', () => {
     expect(names(sortRidgelineGroups(groups, 'name'))).toBe('abcd')
     expect(names(sortRidgelineGroups(groups, 'name', false))).toBe('dcba')
     expect(names(sortRidgelineGroups([groups[2], { ...groups[2], name: 'e', index: 9 }], 'median'))).toBe('ce')
+  })
+})
+
+describe('shareAtOrBelow / compareRidgelineGroups', () => {
+  it('≤ v 的比例（含等於）', () => {
+    expect(shareAtOrBelow([1, 2, 2, 3], 2)).toBe(0.75)
+    expect(shareAtOrBelow([1, 2, 2, 3], 0)).toBe(0)
+    expect(shareAtOrBelow([1, 2, 2, 3], 9)).toBe(1)
+    expect(shareAtOrBelow([], 1)).toBe(0)
+  })
+
+  it('b 相對 a 的差異；沒有規格時 outDiff 為 null；任一組沒資料為 null', () => {
+    const { groups } = ridgelineGroups(
+      [
+        { name: 'a', values: [1, 2, 3, 4] },
+        { name: 'b', values: [3, 4, 5, 6, 7] },
+        { name: 'z', values: [] },
+      ],
+      { spec: { usl: 5 } },
+    )
+    const c = compareRidgelineGroups(groups[0], groups[1])!
+    expect(c).toMatchObject({ a: 'a', b: 'b', meanDiff: 2.5, medianDiff: 2.5 })
+    expect(c.sdRatio).toBeCloseTo(groups[1].stats!.sd / groups[0].stats!.sd)
+    expect(c.outDiff).toBeCloseTo(0.4)
+    expect(compareRidgelineGroups(groups[0], groups[2])).toBeNull()
+    const noSpec = ridgelineGroups([{ name: 'a', values: [1, 1] }, { name: 'b', values: [2, 3] }]).groups
+    const d = compareRidgelineGroups(noSpec[0], noSpec[1])!
+    expect(d.outDiff).toBeNull()
+    expect(d.sdRatio).toBeNull()
   })
 })

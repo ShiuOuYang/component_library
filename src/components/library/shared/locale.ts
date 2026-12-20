@@ -5125,6 +5125,14 @@ export interface ChptLocale {
     pointLabel: (date: string, stages: string, wip: string, lead: string) => string
     note: (observed: string, arrival: string) => string
     listSep: string
+    keyHint: string
+    rangeTitle: (from: string, to: string, days: string) => string
+    arrived: string
+    completed: string
+    wipChange: string
+    clear: string
+    cleared: string
+    selectedDay: (date: string) => string
   }
   dumbbell: {
     title: string
@@ -5167,6 +5175,16 @@ export interface ChptLocale {
     colMin: string
     colMax: string
     colOut: string
+    cursorLabel: (v: string) => string
+    compareTitle: (b: string, a: string) => string
+    meanDiff: string
+    medianDiff: string
+    sdRatio: string
+    outDiff: string
+    clear: string
+    cleared: string
+    selectedText: (names: string) => string
+    pickAnother: (name: string) => string
   }
   capSummary: {
     title: string
@@ -5458,6 +5476,11 @@ export interface ChptLocale {
     itemText: (label: string, value: string, pct: string) => string
     summary: (title: string, items: string) => string
     overflow: (total: string) => string
+    keyHint: string
+    selectedTotal: (n: number, value: string, pct: string) => string
+    clear: string
+    cleared: string
+    rank: (n: number, total: number) => string
   }
   polarArea: {
     title: string
@@ -11705,6 +11728,14 @@ export const zhTW: ChptLocale = {
     pointLabel: (date, stages, wip, lead) => `${date}：${stages}。WIP ${wip}，這天到達的完成需要 ${lead}`,
     note: (observed, arrival) => `圖上量到的平均交期 ${observed}；到達率 ${arrival}。到達率長期高於產出率時，WIP 與交期會一直變大。`,
     listSep: '、',
+    keyHint: '←→ 逐日、Shift + ←→ 選取期間、Enter 選定這一天、Esc 依序清除',
+    rangeTitle: (from, to, days) => `${from} – ${to}（${days} 天）`,
+    arrived: '新進',
+    completed: '完成',
+    wipChange: 'WIP 變化',
+    clear: '清除',
+    cleared: '已清除',
+    selectedDay: (date) => `已選定 ${date}`,
   },
   dumbbell: {
     title: '啞鈴圖',
@@ -11747,6 +11778,16 @@ export const zhTW: ChptLocale = {
     colMin: '最小',
     colMax: '最大',
     colOut: '規格外',
+    cursorLabel: (v) => `${v} 以下的比例`,
+    compareTitle: (b, a) => `${b} 相對 ${a}`,
+    meanDiff: '平均差',
+    medianDiff: '中位數差',
+    sdRatio: '標準差比',
+    outDiff: '規格外差',
+    clear: '清除',
+    cleared: '已清除選取',
+    selectedText: (names) => `已選：${names}`,
+    pickAnother: (name) => `已選 ${name}，再選一組就能比較`,
   },
   capSummary: {
     title: '製程能力總覽',
@@ -12064,6 +12105,11 @@ export const zhTW: ChptLocale = {
     itemText: (label, value, pct) => `${label} ${value}（${pct}）`,
     summary: (title, items) => `${title}：${items}`,
     overflow: (total) => `資料加總超過目標，比例以加總 ${total} 計算`,
+    keyHint: '←→ 逐類、Home / End 跳到頭尾、Enter 選取（可複選）、Esc 清除',
+    selectedTotal: (n, value, pct) => `已選 ${n} 類，合計 ${value}（${pct}）`,
+    clear: '清除',
+    cleared: '已清除選取',
+    rank: (n, total) => `第 ${n} 大（共 ${total} 類）`,
   },
   polarArea: {
     title: '玫瑰圖',

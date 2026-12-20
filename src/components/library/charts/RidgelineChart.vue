@@ -3,7 +3,7 @@
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div ref="containerRef" class="relative" :style="{ height: `${chartHeight}px` }">
       <p v-if="!series.groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.ridgeline.empty }}</p>
-      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" role="group" :aria-label="ariaLabel" @mouseleave="hover = null">
+      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" role="group" :aria-label="ariaLabel" @mousemove="onSvgMove" @mouseleave="onSvgLeave">
         <!-- 刻度 -->
         <g aria-hidden="true">
           <g v-for="t in ticks" :key="`t${t}`">
@@ -19,14 +19,16 @@
           role="button"
           :tabindex="i === tabStop ? 0 : -1"
           :aria-label="groupAria(g)"
+          :aria-pressed="isSel(g)"
           class="cursor-pointer outline-none"
           :data-group="g.name"
-          :style="{ opacity: hover !== null && hover !== i ? 0.3 : 1 }"
+          :data-selected="isSel(g) || undefined"
+          :style="{ opacity: rowOpacity(i, g) }"
           @mouseenter="hover = i"
           @focus="onFocus($event, i)"
           @blur="onBlur"
           @keydown="onKey($event, i)"
-          @click="emitClick(g)"
+          @click="onGroupClick(g)"
         >
           <line :x1="M.left" :x2="chartWidth - M.right" :y1="baseline(i)" :y2="baseline(i)" :style="{ stroke: chartTheme.axis }" />
           <path v-if="g.stats" :d="ridgePath(g, i)" :style="{ fill: colorOf(g), fillOpacity: props.fillOpacity, stroke: chartTheme.surface, strokeWidth: 1.5 }" data-ridge />
@@ -48,6 +50,7 @@
           <!-- 名稱（擋住刻度線） -->
           <text :x="M.left - 8" :y="baseline(i) - 4" text-anchor="end" font-size="12" :style="{ fill: chartTheme.text }">{{ shortLabel(g.name) }}</text>
           <text v-if="!g.stats" :x="M.left + 6" :y="baseline(i) - 4" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ i18n.ridgeline.noData }}</text>
+          <rect v-if="isSel(g)" :x="2" :y="baseline(i) - rowH + 2" width="3" :height="Math.max(0, rowH - 4)" rx="1.5" :style="{ fill: colorOf(g) }" data-selected-mark />
           <rect v-if="kbFocus === i" :x="1" :y="baseline(i) - rowH" :width="chartWidth - 2" :height="rowH" rx="3" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
           <!-- 滑過的感應區：這一列的高度 -->
           <rect :x="0" :y="baseline(i) - rowH" :width="chartWidth" :height="rowH" fill="transparent" />
@@ -65,7 +68,7 @@
           font-weight="600"
           aria-hidden="true"
           pointer-events="none"
-          :style="{ fill: chartTheme.danger, opacity: hover !== null && hover !== i ? 0.3 : 1 }"
+          :style="{ fill: chartTheme.danger, opacity: rowOpacity(i, g) }"
           :data-out="g.name"
         >
           {{ specOut(g) }}
@@ -79,6 +82,28 @@
             <text :x="x(s.value)" :y="M.top - overlapH - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: s.color }">{{ s.label }}</text>
           </g>
         </g>
+
+        <!-- 數值游標：每一組在這個值以下的比例 -->
+        <g v-if="cursorView" aria-hidden="true" pointer-events="none" data-value-cursor>
+          <line :x1="cursorView.x" :x2="cursorView.x" :y1="M.top - overlapH" :y2="plotBottom" stroke-width="1" stroke-dasharray="3 2" :style="{ stroke: chartTheme.text }" />
+          <text :x="cursorView.x" :y="plotBottom + 15" text-anchor="middle" font-size="11" font-weight="600" paint-order="stroke" stroke-width="4" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-cursor-value>
+            {{ i18n.ridgeline.cursorLabel(withUnit(fmt(cursorView.v))) }}
+          </text>
+          <text
+            v-for="r in cursorView.rows"
+            :key="r.i"
+            :x="cursorView.x + (cursorView.left ? -4 : 4)"
+            :y="baseline(r.i) - 4"
+            :text-anchor="cursorView.left ? 'end' : 'start'"
+            font-size="10"
+            font-weight="600"
+            paint-order="stroke"
+            stroke-width="3"
+            stroke-linejoin="round"
+            :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
+            :data-share="r.name"
+          >{{ r.text }}</text>
+        </g>
       </svg>
 
       <div
@@ -90,6 +115,20 @@
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
     </div>
+
+    <!-- 選兩組比較 -->
+    <div v-if="comparison" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-compare>
+      <span class="font-semibold text-content-primary" data-compare-title>{{ i18n.ridgeline.compareTitle(comparison.b, comparison.a) }}</span>
+      <span class="text-content-secondary">{{ i18n.ridgeline.meanDiff }} <strong class="tabular-nums text-content-primary" data-compare-mean>{{ withUnit(signed(comparison.meanDiff)) }}</strong></span>
+      <span class="text-content-secondary">{{ i18n.ridgeline.medianDiff }} <strong class="tabular-nums text-content-primary" data-compare-median>{{ withUnit(signed(comparison.medianDiff)) }}</strong></span>
+      <span class="text-content-secondary">{{ i18n.ridgeline.sdRatio }} <strong class="tabular-nums text-content-primary" data-compare-sd>{{ comparison.sdRatio === null ? '—' : `× ${d3.format('.2f')(comparison.sdRatio)}` }}</strong></span>
+      <span v-if="comparison.outDiff !== null" class="text-content-secondary">{{ i18n.ridgeline.outDiff }} <strong class="tabular-nums" :style="{ color: comparison.outDiff > 0 ? chartTheme.danger : chartTheme.text }" data-compare-out>{{ signedPct(comparison.outDiff) }}</strong></span>
+      <button type="button" class="rl-link ml-auto" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
+    </div>
+    <p v-else-if="selList.length === 1" class="flex flex-wrap items-baseline gap-x-2 text-xs text-content-tertiary" data-compare-hint>
+      {{ i18n.ridgeline.pickAnother(selList[0]) }}
+      <button type="button" class="rl-link" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -113,12 +152,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { ridgelineGroups, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
+import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -133,6 +172,8 @@ import { clipText } from '../shared/textClip'
  * - sort 依中位數、平均、標準差或名稱排序；normalize 決定每組各自放大到同高（看形狀）或共用比例（看集中程度）
  * - 滑過 / 鍵盤焦點：tooltip 顯示 n、平均 ± 標準差、中位數、Q1–Q3、範圍、規格外比例
  * - 鍵盤：Tab 進入後 ↑↓ 移動、Home / End、Enter 等同點擊；附隱藏的統計表給螢幕閱讀器
+ * - 點擊（或 Enter）選取組，選兩組時列出平均、中位數、標準差與規格外比例的差異（v-model:selected）
+ * - 滑過時有數值游標：每一組標出在該值以下的比例（像讀累積分布）
  */
 
 interface RidgelineChartProps {
@@ -168,6 +209,10 @@ interface RidgelineChartProps {
   /** 四分位數算法 */
   quartileMethod?: QuartileMethod
   emptyText?: string
+  /** 選取的組（名稱；最多兩組，選兩組時列出差異；v-model:selected） */
+  selected?: string[] | null
+  /** 滑過時顯示數值游標與各組在該值以下的比例 */
+  showValueCursor?: boolean
 }
 
 const i18n = useLocale()
@@ -193,10 +238,13 @@ const props = withDefaults(defineProps<RidgelineChartProps>(), {
   fillOpacity: 0.75,
   quartileMethod: 'inclusive',
   emptyText: undefined,
+  selected: null,
+  showValueCursor: true,
 })
 
 const emit = defineEmits<{
   (e: 'group-click', group: RidgelineGroup): void
+  (e: 'update:selected', names: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -352,7 +400,9 @@ function onKey(e: KeyboardEvent, i: number): void {
     emitClick(ordered.value[i])
     return
   } else if (e.key === 'Escape') {
-    hover.value = null
+    // 先收起提示，再清除選取
+    if (hover.value !== null) hover.value = null
+    else if (selList.value.length) setSelected([])
     return
   } else return
   e.preventDefault()
@@ -361,12 +411,94 @@ function onKey(e: KeyboardEvent, i: number): void {
 }
 function emitClick(g: RidgelineGroup): void {
   emit('group-click', g)
+  toggleSelect(g)
 }
+function onGroupClick(g: RidgelineGroup): void {
+  emitClick(g)
+}
+
+// ---- 選取與比較 ----
+const selList = ref<string[]>([...(props.selected ?? [])].slice(-2))
+watch(
+  () => props.selected,
+  (v) => (selList.value = [...(v ?? [])].slice(-2)),
+)
+const isSel = (g: RidgelineGroup) => selList.value.includes(g.name)
+function setSelected(names: string[]): void {
+  const next = [...new Set(names)].slice(-2)
+  selList.value = next
+  emit('update:selected', next)
+  const t = i18n.value.ridgeline
+  announcement.value = next.length ? t.selectedText(next.join(t.separator)) : t.cleared
+}
+/** 點一組：已選就取消；否則加入（最多兩組，超過時換掉最早選的） */
+function toggleSelect(g: RidgelineGroup): void {
+  setSelected(isSel(g) ? selList.value.filter((n) => n !== g.name) : [...selList.value, g.name])
+}
+const comparison = computed(() => {
+  if (selList.value.length < 2) return null
+  const a = ordered.value.find((g) => g.name === selList.value[0])
+  const b = ordered.value.find((g) => g.name === selList.value[1])
+  return a && b ? compareRidgelineGroups(a, b) : null
+})
+/** 滑過時只亮那一組；有選取時沒選的淡化 */
+function rowOpacity(i: number, g: RidgelineGroup): number {
+  if (hover.value !== null) return hover.value === i ? 1 : 0.3
+  if (selList.value.length) return isSel(g) ? 1 : 0.35
+  return 1
+}
+const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `\u2212${fmt(-v)}` : '\u00b10')
+const signedPct = (v: number) => (v > 0 ? `+${pct(v)}` : v < 0 ? `\u2212${pct(-v)}` : '\u00b10%')
+
+// ---- 數值游標 ----
+const cursorV = ref<number | null>(null)
+function onSvgMove(e: MouseEvent): void {
+  if (!props.showValueCursor) return
+  const svg = e.currentTarget as SVGSVGElement
+  const box = svg.getBoundingClientRect()
+  const mx = e.clientX - box.left
+  const [x0, x1] = xScale.value.range()
+  cursorV.value = mx < x0 || mx > x1 ? null : xScale.value.invert(mx)
+}
+function onSvgLeave(): void {
+  hover.value = null
+  cursorV.value = null
+}
+const cursorView = computed(() => {
+  const v = cursorV.value
+  if (v === null) return null
+  const cx = x(v)
+  return {
+    v,
+    x: cx,
+    left: cx > (M.value.left + chartWidth.value - M.value.right) / 2,
+    rows: ordered.value.flatMap((g, i) => (g.stats ? [{ i, name: g.name, text: `\u2264 ${pct(shareAtOrBelow(g.sorted, v))}` }] : [])),
+  }
+})
 
 defineExpose({
   /** 排序後的各組（統計、頻寬、密度、規格外比例） */
   groups: () => ordered.value,
   /** 密度的取樣格點 */
   grid: () => series.value.grid,
+  /** 選取兩組時的比較（否則為 null） */
+  comparison: () => comparison.value,
 })
 </script>
+
+<style scoped>
+.rl-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.rl-link:hover {
+  text-decoration: underline;
+}
+
+.rl-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

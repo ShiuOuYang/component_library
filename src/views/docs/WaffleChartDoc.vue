@@ -14,7 +14,8 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">良品與不良</h2>
         <p class="text-sm text-content-secondary mb-4">
           今天 1,240 件的判定結果。格數用最大餘數法分配，加起來剛好 100 格；「報廢」不到 1% 也至少給 1 格，圖例仍是真實比例。
-          滑過圖例或用 Tab 移到圖例時，格子裡只亮那一類；滑過格子看 tooltip；點圖例或格子會觸發 <code>item-click</code>。
+          滑過圖例或用 Tab 移到圖例時，格子裡只亮那一類；滑過格子看 tooltip（含排名）；點圖例或格子會觸發 <code>item-click</code>，並切換選取（<code>v-model:selected</code>，可複選），
+          選取後圖例下方列出合計與比例。鍵盤：先 Tab 到格子區，←→↑↓ 逐格移動、Home／End 跳到頭尾、Enter 選取那一類、Esc 先收 tooltip 再清除選取。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="qDir" :options="dirOptions" aria-label="填格順序" size="xs" />
@@ -25,10 +26,12 @@
             title="今日判定結果（1,240 件）"
             unit="件"
             :direction="qDir"
+            v-model:selected="qSel"
             :auto-resize="true"
             @item-click="(it) => (qLog = `${it.label}：${it.value} 件，佔 ${(it.share * 100).toFixed(1)}%`)"
           />
           <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ qLog || '（點一類）' }}</p>
+          <p class="mt-1 text-xs text-content-secondary">已選：{{ qSel.length ? qSel.join('、') : '（無）' }}</p>
         </div>
         <ChptCodeBlock class="mt-4" :code="qCode" />
       </section>
@@ -98,9 +101,11 @@ const dirOptions = [
   { label: '逐欄', value: 'column' },
 ]
 const qLog = ref('')
+const qSel = ref(['待判', '報廢'])
 const qCode = `<WaffleChart
   :data="[{ label: '良品', value: 1148 }, { label: '重工後良品', value: 61 }, { label: '待判', value: 22 }, { label: '報廢', value: 9 }]"
   unit="件" direction="row" auto-resize
+  v-model:selected="picked"
   @item-click="(item) => …"
 />`
 
@@ -126,6 +131,8 @@ const props = [
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '已選的類別名稱（v-model:selected，可複選）；剩餘那一類不能選' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '點圖例／格子或按 Enter 時切換選取；false 時只觸發 item-click' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過格子時的內建 tooltip（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
@@ -136,6 +143,7 @@ const dataRows = [
 const events = [
   { name: 'item-click', params: '(item: WaffleItem)', desc: '點圖例（或 Enter）或點格子' },
   { name: 'item-hover', params: '(item: WaffleItem | null)', desc: '滑過或 Tab 到圖例、滑過格子；離開時為 null' },
+  { name: 'update:selected', params: '(labels: string[])', desc: '選取改變（點擊、Enter、Esc 或清除按鈕）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [
@@ -144,6 +152,8 @@ const slots = [
 const methods = [
   { name: 'items()', type: '() => WaffleItem[]', desc: '各類的格數與比例（含剩餘）' },
   { name: 'total()', type: '() => number', desc: '計算比例用的總數' },
+  { name: 'select(labels)', type: '(labels: string[]) => void', desc: '用程式設定選取（略過剩餘與不存在的類別）' },
+  { name: 'selection()', type: '() => WaffleItem[]', desc: '目前選取的類別' },
 ]
 const fns = [
   { name: 'allocateCells(values, cells, minOne?)', type: '→ number[]', def: '—', desc: '最大餘數法分配格數；minOne（預設 true）讓有值的類別至少 1 格' },

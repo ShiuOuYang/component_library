@@ -150,3 +150,46 @@ export function sortRidgelineGroups(groups: readonly RidgelineGroup[], sort: Rid
     return (descending ? kb - ka : ka - kb) || a.index - b.index
   })
 }
+
+/** 數值 ≤ v 的比例（sorted 由小到大）；沒有資料時為 0 */
+export function shareAtOrBelow(sorted: readonly number[], v: number): number {
+  if (!sorted.length) return 0
+  let lo = 0
+  let hi = sorted.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (sorted[mid] <= v) lo = mid + 1
+    else hi = mid
+  }
+  return lo / sorted.length
+}
+
+/** 兩組的比較：b 相對 a */
+export interface RidgelineComparison {
+  a: string
+  b: string
+  /** 平均差（b − a） */
+  meanDiff: number
+  /** 中位數差（b − a） */
+  medianDiff: number
+  /** 標準差比（b ÷ a）；a 的標準差為 0 時為 null */
+  sdRatio: number | null
+  /** 規格外比例差（b − a）；沒有規格時為 null */
+  outDiff: number | null
+}
+
+/** 比較兩組（任一組沒有資料時為 null） */
+export function compareRidgelineGroups(a: RidgelineGroup, b: RidgelineGroup): RidgelineComparison | null {
+  if (!a.stats || !b.stats) return null
+  const out = (g: RidgelineGroup) => (g.belowLsl === null && g.aboveUsl === null ? null : (g.belowLsl ?? 0) + (g.aboveUsl ?? 0))
+  const oa = out(a)
+  const ob = out(b)
+  return {
+    a: a.name,
+    b: b.name,
+    meanDiff: b.stats.mean - a.stats.mean,
+    medianDiff: b.stats.median - a.stats.median,
+    sdRatio: a.stats.sd > 0 ? b.stats.sd / a.stats.sd : null,
+    outDiff: oa === null || ob === null ? null : ob - oa,
+  }
+}

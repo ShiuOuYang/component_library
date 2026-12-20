@@ -16,6 +16,8 @@
           10 台印刷機的錫膏厚度（μm），規格 100 – 160、目標 130。曲線內的白色實線是中位數、虛線是 Q1 / Q3；
           右側紅字是規格外比例。可以看出 P-07 整體偏高、P-04 有兩個峰（兩種刮刀壓力混用）、P-09 變異大。
           <code>normalize="shared"</code> 時各組共用高度比例，集中的組會比較高。
+          滑鼠在圖上移動時有一條數值游標，每組右側顯示「≤ 該值的比例」；點兩組（<code>v-model:selected</code>，最多兩組，第三組換掉最早選的）
+          下方列出後選的相對先選的平均差、中位數差、標準差比與規格外差。Esc 先收 tooltip 再清除選取。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="sort" :options="sortOptions" aria-label="排序" size="xs" />
@@ -31,10 +33,15 @@
             :sort="sort"
             :normalize="normalize"
             :overlap="overlap"
+            v-model:selected="picked"
             :auto-resize="true"
             @group-click="(g) => (log = `${g.name}：平均 ${g.stats?.mean.toFixed(1)} μm`)"
           />
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ log || '（點一組）' }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+            <ChptButton size="xs" class="is-outline" @click="picked = ['P-01', 'P-07']">比較 P-01 與 P-07</ChptButton>
+            <ChptButton size="xs" class="is-outline" @click="picked = ['P-08', 'P-09']">比較 P-08 與 P-09</ChptButton>
+            <span aria-live="polite">{{ log || '（點一組）' }}</span>
+          </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="specCode" />
       </section>
@@ -60,6 +67,7 @@
           <ApiTable of="-" title="資料格式" :rows="dataRows" />
           <ApiTable of="RidgelineChart" title="Events" :rows="events" />
           <ApiTable of="RidgelineChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>密度曲線是用高斯核估計的平滑曲線，資料很少（例如 &lt; 10 筆）時形狀參考價值有限，tooltip 會列出 n。
             頻寬預設用 Silverman 經驗法則；多峰的資料可以改小一點（<code>bandwidth</code> 給數字）讓峰分開。
@@ -74,7 +82,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, RidgelineChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, RidgelineChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 // 決定性的常態亂數
@@ -99,6 +107,7 @@ const sort = ref('none')
 const normalize = ref('each')
 const overlap = ref(1)
 const log = ref('')
+const picked = ref([])
 const sortOptions = [
   { label: '原順序', value: 'none' },
   { label: '中位數', value: 'median' },
@@ -119,6 +128,7 @@ const specCode = `<RidgelineChart
   unit="μm"
   :spec="{ lsl: 100, usl: 160, target: 130 }"
   sort="median" normalize="each" :overlap="1" auto-resize
+  v-model:selected="picked"   // 最多兩組：['P-01', 'P-07'] → 比較 P-07 相對 P-01
   @group-click="(g) => openMachine(g.name)"
 />`
 
@@ -147,18 +157,29 @@ const props = [
   { name: 'color', type: 'string | null', def: 'null', desc: '所有組用同一個顏色（不給時依序用類別色）' },
   { name: 'fillOpacity', type: 'number', def: '0.75', desc: '曲線填色的不透明度' },
   { name: 'quartileMethod', type: "'inclusive' | 'exclusive'", def: "'inclusive'", desc: '四分位數算法（與箱型圖相同）' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '已選的組（v-model:selected，最多兩組）；選兩組時下方列出比較' },
+  { name: 'showValueCursor', type: 'boolean', def: 'true', desc: '滑鼠在繪圖區移動時顯示數值游標與各組 ≤ 該值的比例' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有任何組時的文字' },
 ]
 const dataRows = [
   { name: 'RidgelineSeries', type: '{ name, values, color? }', def: '—', desc: '一組資料' },
+  { name: 'RidgelineComparison', type: '{ a, b, meanDiff, medianDiff, sdRatio, outDiff }', def: '—', desc: 'b 相對 a：差 = b − a；sdRatio = b / a（a 的標準差為 0 時 null）；outDiff 是規格外比例差（沒有規格時 null）' },
   { name: 'RidgelineGroup', type: '{ name, stats, bandwidth, density, peak, belowLsl, aboveUsl, … }', def: '—', desc: 'stats：n、mean、sd、min、q1、median、q3、max…（與箱型圖相同）' },
 ]
 const events = [
-  { name: 'group-click', params: '(group: RidgelineGroup)', desc: '點擊或 Enter 一組' },
+  { name: 'group-click', params: '(group: RidgelineGroup)', desc: '點擊或 Enter 一組（同時切換選取）' },
+  { name: 'update:selected', params: '(names: string[])', desc: '選取改變（點擊、Enter、Esc 或清除按鈕）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'groups()', type: '() => RidgelineGroup[]', desc: '排序後的各組（統計、密度、規格外比例）' },
   { name: 'grid()', type: '() => number[]', desc: '密度的取樣格點' },
+  { name: 'comparison()', type: '() => RidgelineComparison | null', desc: '選了兩組時的比較（b 為後選、a 為先選）' },
+]
+const fns = [
+  { name: 'ridgelineGroups(series, options?)', type: '→ { groups, grid, domain }', def: '—', desc: '各組統計與核密度' },
+  { name: 'sortRidgelineGroups(groups, sort, descending?)', type: '→ RidgelineGroup[]', def: '—', desc: '排序（沒有資料的組在最後）' },
+  { name: 'shareAtOrBelow(sorted, v)', type: '→ number', def: '—', desc: '排序好的數列中 ≤ v 的比例（0～1）' },
+  { name: 'compareRidgelineGroups(a, b)', type: '→ RidgelineComparison | null', def: '—', desc: 'b 相對 a 的差異；任一組沒有資料時為 null' },
 ]
 </script>

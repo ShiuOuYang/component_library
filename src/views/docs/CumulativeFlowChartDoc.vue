@@ -16,11 +16,29 @@
         <p class="text-sm text-content-secondary mb-4">
           每天約 10 張工單進來，前幾站都消化得掉；10/23 起新機種的測試時間變長，測試站每天只能放行 8 張——
           「測試」的帶狀開始變寬，WIP 與交期跟著上升。把滑鼠移到圖上（或聚焦後用 ← →、PageUp / PageDown 一次一週）看當天的
-          WIP（垂直粗線）與這天進來的工單要幾天才會全部完成（水平虛線）。
+          WIP（垂直粗線）與這天進來的工單要幾天才會全部完成（水平虛線），tooltip 也列出各階段比前一天多或少幾張。
+          在圖上<strong>拖曳</strong>（或 Shift + ← →）框出一段期間，下方列出新進、完成、WIP 變化、產出率與瓶頸（<code>v-model:range</code>）；
+          點一下選定某天（<code>v-model:selected</code>，再點一次取消）；點圖例的階段名稱可固定強調那一帶。Esc 依序清除期間、選定的那天。
         </p>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <CumulativeFlowChart :data="factory" :stages="factoryStages" title="工單累積流量（張）" unit="張" :height="340" :auto-resize="true" @select="(p) => (picked = `${p.date}：WIP ${p.wip} 張`)" />
-          <p v-if="picked" class="mt-2 text-xs text-content-secondary" aria-live="polite">已選：{{ picked }}</p>
+          <CumulativeFlowChart
+            ref="cfRef"
+            v-model:range="fRange"
+            v-model:selected="fDay"
+            :data="factory"
+            :stages="factoryStages"
+            title="工單累積流量（張）"
+            unit="張"
+            :height="340"
+            :auto-resize="true"
+            @select="(p) => (picked = `${p.date}：WIP ${p.wip} 張`)"
+          />
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+            <ChptButton size="xs" class="is-outline" @click="fRange = ['2026-10-23', '2026-11-15']">框選塞車期間</ChptButton>
+            <ChptButton size="xs" class="is-outline" @click="fRange = null">清除期間</ChptButton>
+            <span aria-live="polite">{{ rangeLog || '（拖曳框出一段期間）' }}</span>
+          </div>
+          <p v-if="picked" class="mt-1 text-xs text-content-secondary" aria-live="polite">已選：{{ picked }}（選定 {{ fDay ?? '—' }}）</p>
         </div>
         <ChptCodeBlock class="mt-4" :code="factoryCode" />
       </section>
@@ -62,7 +80,7 @@
 
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { ChptButton, ChptCodeBlock, CumulativeFlowChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
@@ -104,6 +122,16 @@ const factory = simulate({
   caps: (d) => [11 + Math.floor(r1() * 2), 12, 12, 11, d >= 18 ? 8 : 11],
 })
 const picked = ref('')
+const fRange = ref(null)
+const fDay = ref(null)
+const cfRef = ref(null)
+const rangeLog = ref('')
+// 期間改變（拖曳或按鈕）後，用 ref 的 range() 讀摘要
+watch(fRange, async () => {
+  await nextTick()
+  const r = cfRef.value?.range()
+  rangeLog.value = r ? `${r.from} – ${r.to}：新進 ${r.arrived} 張、完成 ${r.completed} 張，瓶頸 ${r.bottleneck?.stage ?? '—'}` : ''
+})
 
 const ecnStages = ['申請', '審核', '執行', '驗證', '結案']
 const r2 = rng(3)
@@ -122,7 +150,10 @@ const factoryCode = `<CumulativeFlowChart
   :data="snapshots"   // [{ date: '2026-10-05', counts: { 待投入: 14, 備料: 10, …, 完成: 0 } }, …]
   :stages="['待投入', '備料', 'SMT', '組裝', '測試', '完成']"   // 依流程順序，最後一個是完成（累計）
   unit="張"
+  v-model:range="range"        // ['2026-10-23', '2026-11-15'] 或 null
+  v-model:selected="day"       // '2026-10-30' 或 null
   @select="(p) => openDay(p.date)"
+  @range-select="(r) => console.log(r.arrived, r.completed, r.bottleneck)"
 />`
 
 const cfProps = [
@@ -137,19 +168,27 @@ const cfProps = [
   { name: 'debounceDelay', type: 'number', def: '100', desc: 'autoResize 的防抖（毫秒）' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'range', type: '[string, string] | null', def: 'null', desc: '框選的期間（v-model:range）；拖曳或 Shift + ← → 設定' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選定的日期（v-model:selected）；點同一天再點一次取消' },
 ]
 const cfEvents = [
   { name: 'select', params: '(point: CfdPoint)', desc: '點選或按 Enter 選定某一天' },
+  { name: 'range-select', params: '(summary: CfdRangeSummary)', desc: '拖曳或 Shift + ← → 框出期間時；清除不觸發（看 update:range 的 null）' },
+  { name: 'update:range', params: '(range: [string, string] | null)', desc: 'v-model:range' },
+  { name: 'update:selected', params: '(date: string | null)', desc: 'v-model:selected' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const cfMethods = [
   { name: 'points()', type: '() => CfdPoint[]', desc: '每個時間點的件數、累計、WIP 與交期' },
   { name: 'summary()', type: '() => CfdSummary', desc: '平均 WIP、產出率、到達率、交期（利特爾法則 / 圖上量到的）與瓶頸' },
+  { name: 'range()', type: '() => CfdRangeSummary | null', desc: '目前框選期間的摘要' },
+  { name: 'selectRange(from, to)', type: '(from: string | null, to?: string) => void', desc: '用程式框選期間；from 為 null 時清除' },
 ]
 const cfFns = [
   { name: 'CfdPoint', type: '{ date, t, counts, cum, arrivals, departures, wip, leadTime }', def: '—', desc: 'cum[k] 是到達第 k 階段的累計；leadTime 是這天到達的件數要幾天才全部完成（之後的資料追不上時為 null）' },
   { name: 'cfdPoints(data, stages, startStage?)', type: '→ CfdPoint[]', def: '—', desc: '依日期排序後計算每個時間點' },
   { name: 'summarizeFlow(points, stages, startStage?)', type: '→ CfdSummary', def: '—', desc: '摘要；瓶頸是期間內件數增加最多的階段' },
+  { name: 'summarizeCfdRange(points, stages, i0, i1, startStage?)', type: '→ CfdRangeSummary | null', def: '—', desc: '第 i0～i1 個時間點的摘要：CfdSummary 再加 from、to、arrived（新進）、completed（完成）、wipChange' },
   { name: 'cfdStartIndex(stages, startStage?)', type: '→ number', def: '—', desc: '起算階段的位置' },
 ]
 </script>

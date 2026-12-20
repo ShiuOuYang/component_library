@@ -135,3 +135,33 @@ export function summarizeFlow(points: CfdPoint[], stages: string[], startStage?:
     bottleneck,
   }
 }
+
+/** 一段期間的摘要：期間內的平均 WIP、產出率、瓶頸，加上新進、完成件數與 WIP 變化 */
+export interface CfdRangeSummary extends CfdSummary {
+  from: string
+  to: string
+  /** 期間內新到達起算階段的件數 */
+  arrived: number
+  /** 期間內完成的件數 */
+  completed: number
+  /** 期末 WIP − 期初 WIP */
+  wipChange: number
+}
+
+/** 第 i0 到 i1 個時間點（含兩端，順序不拘）的摘要；沒有資料時為 null */
+export function summarizeCfdRange(points: CfdPoint[], stages: string[], i0: number, i1: number, startStage?: string | null): CfdRangeSummary | null {
+  if (!points.length) return null
+  const clamp = (i: number) => Math.max(0, Math.min(points.length - 1, Math.round(i)))
+  const a = clamp(Math.min(i0, i1))
+  const b = clamp(Math.max(i0, i1))
+  const first = points[a]
+  const end = points[b]
+  return {
+    ...summarizeFlow(points.slice(a, b + 1), stages, startStage),
+    from: first.date,
+    to: end.date,
+    arrived: end.arrivals - first.arrivals,
+    completed: end.departures - first.departures,
+    wipChange: end.wip - first.wip,
+  }
+}
