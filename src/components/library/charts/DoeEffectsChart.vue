@@ -2,6 +2,10 @@
   <div class="doe-effects-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="selectedEffect" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
+        {{ t.selectedTerm(termText(selectedEffect)) }}
+        <button type="button" class="doe-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      </span>
       <div class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
         <button
           v-for="v in VIEWS"
@@ -37,7 +41,19 @@
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
 
       <!-- 標準化效果柏拉圖 -->
-      <svg v-else-if="view === 'pareto'" :width="svgWidth" :height="paretoHeight" class="block" role="img" :aria-label="paretoLabel" data-chart="pareto">
+      <svg
+        v-else-if="view === 'pareto'"
+        :width="svgWidth"
+        :height="paretoHeight"
+        class="doe-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="paretoLabel + t.keyHint"
+        data-chart="pareto"
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
         <g aria-hidden="true">
           <template v-for="tk in paretoTicks" :key="tk">
             <line :x1="px(tk)" :x2="px(tk)" :y1="PM.t" :y2="paretoHeight - PM.b" :style="{ stroke: chartTheme.grid }" />
@@ -45,7 +61,26 @@
           </template>
           <text :x="(PM.l + svgWidth - PM.r) / 2" :y="paretoHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ hasT ? t.axisT : t.axisEffect }}</text>
         </g>
-        <g v-for="(e, i) in sortedEffects" :key="e.term.key" :data-term="e.term.key" :data-significant="e.significant || undefined">
+        <g
+          v-for="(e, i) in sortedEffects"
+          :key="e.term.key"
+          class="cursor-pointer"
+          :data-term="e.term.key"
+          :data-significant="e.significant || undefined"
+          :data-selected="e.term.key === selKey || undefined"
+          :opacity="dimTerm(e.term.key) ? 0.4 : 1"
+          @mouseenter="showTerm(e.term.key)"
+          @click="clickTerm(e.term.key)"
+        >
+          <rect
+            :x="0"
+            :y="rowY(i)"
+            :width="svgWidth"
+            :height="ROW"
+            :style="{ fill: e.term.key === selKey ? chartPalette.primary : chartTheme.text }"
+            :fill-opacity="e.term.key === selKey ? 0.1 : hoverKey === e.term.key ? 0.05 : 0"
+            data-row-bg
+          />
           <text :x="PM.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ clipText(termText(e), PM.l - 12) }}</text>
           <rect :x="PM.l" :y="rowY(i) + 4" :width="Math.max(1, px(barValue(e)) - PM.l)" :height="ROW - 8" rx="2" :style="{ fill: e.significant ? chartPalette.primary : chartPalette.deemphasis }" />
           <text :x="px(barValue(e)) + 4" :y="rowY(i) + ROW / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
@@ -57,7 +92,19 @@
       </svg>
 
       <!-- 主效果圖 -->
-      <svg v-else-if="view === 'main'" :width="svgWidth" :height="props.height" class="block" role="img" :aria-label="mainLabel" data-chart="main">
+      <svg
+        v-else-if="view === 'main'"
+        :width="svgWidth"
+        :height="props.height"
+        class="doe-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="mainLabel + t.keyHint"
+        data-chart="main"
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
         <g aria-hidden="true">
           <template v-for="tk in meanTicks" :key="tk">
             <line :x1="MM.l" :x2="svgWidth - MM.r" :y1="my(tk)" :y2="my(tk)" :style="{ stroke: chartTheme.grid }" />
@@ -66,8 +113,30 @@
           <text v-if="props.unit" :x="MM.l - 6" :y="MM.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
           <line :x1="MM.l" :x2="svgWidth - MM.r" :y1="my(analysis.mean)" :y2="my(analysis.mean)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
         </g>
-        <g v-for="(m, i) in mains" :key="i" :data-factor="i" aria-hidden="true">
-          <rect v-if="i % 2 === 0" :x="panelX(i)" :y="MM.t" :width="panelW" :height="props.height - MM.t - MM.b" :style="{ fill: chartTheme.surfaceMuted }" />
+        <g
+          v-for="(m, i) in mains"
+          :key="i"
+          class="cursor-pointer"
+          :data-factor="i"
+          :data-selected="mainKey(i) === selKey || undefined"
+          :opacity="dimTerm(mainKey(i)) ? 0.4 : 1"
+          aria-hidden="true"
+          @mouseenter="showTerm(mainKey(i))"
+          @click="clickTerm(mainKey(i))"
+        >
+          <rect :x="panelX(i)" :y="MM.t" :width="panelW" :height="props.height - MM.t - MM.b" :style="{ fill: chartTheme.surfaceMuted }" :fill-opacity="i % 2 === 0 ? 1 : 0" />
+          <rect
+            v-if="panelMark(mainKey(i))"
+            :x="panelX(i) + 1"
+            :y="MM.t + 1"
+            :width="panelW - 2"
+            :height="props.height - MM.t - MM.b - 2"
+            fill="none"
+            :style="{ stroke: chartPalette.primary }"
+            :stroke-width="panelMark(mainKey(i)) === 'selected' ? 2 : 1"
+            :stroke-dasharray="panelMark(mainKey(i)) === 'related' ? '4 3' : undefined"
+            data-panel-mark
+          />
           <text :x="panelX(i) + panelW / 2" :y="MM.t - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">{{ factorLetter(i) }} {{ clipText(nameOf(props.factors[i]), panelW - 20) }}</text>
           <line :x1="lowX(i)" :x2="highX(i)" :y1="my(m.low)" :y2="my(m.high)" stroke-width="2" :style="{ stroke: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="lowX(i)" :cy="my(m.low)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
@@ -78,9 +147,43 @@
       </svg>
 
       <!-- 交互作用圖 -->
-      <svg v-else :width="svgWidth" :height="interHeight" class="block" role="img" :aria-label="interLabel" data-chart="interaction">
-        <g v-for="(p, pi) in pairs" :key="`${p.a}-${p.b}`" :data-pair="`${factorLetter(p.a)}${factorLetter(p.b)}`" aria-hidden="true">
+      <svg
+        v-else
+        :width="svgWidth"
+        :height="interHeight"
+        class="doe-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="interLabel + t.keyHint"
+        data-chart="interaction"
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
+        <g
+          v-for="(p, pi) in pairs"
+          :key="`${p.a}-${p.b}`"
+          class="cursor-pointer"
+          :data-pair="pairKey(p)"
+          :data-selected="pairKey(p) === selKey || undefined"
+          :opacity="dimTerm(pairKey(p)) ? 0.4 : 1"
+          aria-hidden="true"
+          @mouseenter="showTerm(pairKey(p))"
+          @click="clickTerm(pairKey(p))"
+        >
           <rect :x="ipx(pi)" :y="ipy(pi)" :width="iW" :height="iH" :style="{ fill: chartTheme.surfaceMuted }" />
+          <rect
+            v-if="panelMark(pairKey(p))"
+            :x="ipx(pi) + 1"
+            :y="ipy(pi) + 1"
+            :width="iW - 2"
+            :height="iH - 2"
+            fill="none"
+            :style="{ stroke: chartPalette.primary }"
+            :stroke-width="panelMark(pairKey(p)) === 'selected' ? 2 : 1"
+            :stroke-dasharray="panelMark(pairKey(p)) === 'related' ? '4 3' : undefined"
+            data-panel-mark
+          />
           <text :x="ipx(pi) + iW / 2" :y="ipy(pi) + 14" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">
             {{ factorLetter(p.a) }}{{ factorLetter(p.b) }}{{ isInterSignificant(p.a, p.b) ? ' *' : '' }}
           </text>
@@ -103,9 +206,28 @@
           <text :x="ipx(pi) + iW - 6" :y="ipy(pi) + 26" text-anchor="end" font-size="9" :style="{ fill: chartPalette.categorical[1] }">{{ factorLetter(p.b) }}+ —</text>
         </g>
       </svg>
+
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="font-semibold text-content-primary">{{ termText(tooltipData.effect) }}</div>
+          <div class="tabular-nums text-content-secondary">{{ t.effectLine(signed(tooltipData.effect.effect), signed(tooltipData.effect.coef)) }}</div>
+          <div v-if="Number.isFinite(tooltipData.effect.t)" class="tabular-nums" :style="{ color: tooltipData.effect.significant ? chartTheme.text : chartTheme.textMuted }">
+            {{ t.tLine(fmtNum(Math.abs(tooltipData.effect.t)), tooltipData.effect.significant ? t.yes : t.no) }}
+          </div>
+          <div v-for="(line, li) in tooltipData.means" :key="li" class="tabular-nums text-content-secondary">{{ line }}</div>
+        </div>
+      </slot>
     </div>
     <p v-if="ready && view === 'interaction'" class="text-xs text-content-tertiary">{{ t.interactionHint }}</p>
 
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
     <div v-if="ready" class="sr-only">
       <table>
         <caption>{{ props.title || t.title }}</caption>
@@ -127,11 +249,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -165,7 +288,16 @@ export interface DoeEffectsChartProps {
   title?: string
   unit?: string
   valueFormat?: ((v: number) => string) | null
+  /** 選取的項目（'A'、'AB'…，v-model:selected）；三張圖同步強調 */
+  selected?: string | null
+  enableTooltip?: boolean
   emptyText?: string
+}
+
+export interface DoeTooltip {
+  effect: DoeEffect
+  /** 主效果：低、高水準平均；交互作用：四種組合的平均 */
+  means: string[]
 }
 
 const i18n = useLocale()
@@ -183,11 +315,16 @@ const props = withDefaults(defineProps<DoeEffectsChartProps>(), {
   title: '',
   unit: '',
   valueFormat: null,
+  selected: null,
+  enableTooltip: true,
   emptyText: undefined,
 })
 
 const emit = defineEmits<{
   (e: 'update:view', view: 'pareto' | 'main' | 'interaction'): void
+  (e: 'term-hover', effect: DoeEffect | null): void
+  (e: 'term-click', effect: DoeEffect): void
+  (e: 'update:selected', key: string | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -201,6 +338,7 @@ const view = computed<View>(() => props.view ?? innerView.value)
 function setView(v: View) {
   innerView.value = v
   emit('update:view', v)
+  clearHover()
 }
 
 // ---- 分析 ----
@@ -292,8 +430,163 @@ const mainLabel = computed(() =>
 )
 const interLabel = computed(() => `${t.value.views.interaction}. ${t.value.interactionHint}`)
 
+// ---- 選取與游標 ----
+const effectByKey = computed(() => new Map(analysis.value.effects.map((e) => [e.term.key, e])))
+const mainKey = (i: number) => factorLetter(i)
+const pairKey = (p: { a: number; b: number }) => `${factorLetter(p.a)}${factorLetter(p.b)}`
+const selState = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    selState.value = v
+  },
+)
+const selKey = computed(() => (selState.value !== null && effectByKey.value.has(selState.value) ? selState.value : null))
+const selectedEffect = computed(() => (selKey.value ? effectByKey.value.get(selKey.value) ?? null : null))
+/** 有選取時，其他項目變淡；選主效果時相關的交互作用（含該因子）不變淡 */
+function related(key: string): boolean {
+  const sel = selectedEffect.value
+  const e = effectByKey.value.get(key)
+  if (!sel || !e) return false
+  return e.term.factors.some((f) => sel.term.factors.includes(f))
+}
+const dimTerm = (key: string) => selKey.value !== null && key !== selKey.value && !related(key)
+/** 主效果、交互作用小圖的外框：選取的實線，相關的虛線 */
+function panelMark(key: string): 'selected' | 'related' | null {
+  if (selKey.value === null) return hoverKey.value === key ? 'related' : null
+  if (key === selKey.value) return 'selected'
+  return related(key) ? 'related' : null
+}
+const liveText = ref('')
+function setSelected(key: string | null): void {
+  selState.value = key
+  emit('update:selected', key)
+  const e = key ? effectByKey.value.get(key) : undefined
+  liveText.value = e ? t.value.selectedTerm(termText(e)) : t.value.cleared
+}
+function clickTerm(key: string): void {
+  const e = effectByKey.value.get(key)
+  if (!e) return
+  emit('term-click', e)
+  setSelected(selKey.value === key ? null : key)
+}
+
+const hoverKey = ref<string | null>(null)
+const hoverEffect = computed(() => (hoverKey.value ? effectByKey.value.get(hoverKey.value) ?? null : null))
+const tooltipVisible = computed(() => hoverEffect.value !== null)
+function meanLines(e: DoeEffect): string[] {
+  const fs = e.term.factors
+  if (fs.length === 1) {
+    const m = mains.value[fs[0]]
+    if (!m) return []
+    return [t.value.levelMean(levelText(fs[0], 0), fmt(m.low)), t.value.levelMean(levelText(fs[0], 1), fmt(m.high))]
+  }
+  if (fs.length === 2) {
+    const p = pairs.value.find((x) => x.a === fs[0] && x.b === fs[1])
+    if (!p) return []
+    const [la, lb] = [factorLetter(fs[0]), factorLetter(fs[1])]
+    // means[bSide][aSide]
+    return [0, 1].flatMap((bs) => [0, 1].map((as) => t.value.cellMean(`${la}${as ? '+' : '−'}`, `${lb}${bs ? '+' : '−'}`, fmt(p.means[bs][as]))))
+  }
+  return []
+}
+const tooltipData = computed<DoeTooltip | null>(() => (hoverEffect.value ? { effect: hoverEffect.value, means: meanLines(hoverEffect.value) } : null))
+/** 提示框的錨點：柏拉圖是長條末端，主效果與交互作用是小圖的右上角 */
+const tooltipStyle = computed(() => {
+  const e = hoverEffect.value
+  if (!e) return {}
+  const lines = 3 + meanLines(e).length
+  const boxH = 10 + 17 * lines
+  if (view.value === 'pareto') {
+    const i = sortedEffects.value.indexOf(e)
+    return tooltipPlacement(px(barValue(e)), rowY(i) + ROW / 2, svgWidth.value, paretoHeight.value, 210, boxH)
+  }
+  if (view.value === 'main') {
+    const i = e.term.factors[0]
+    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, props.height, 210, boxH)
+  }
+  const pi = pairs.value.findIndex((p) => pairKey(p) === e.term.key)
+  return tooltipPlacement(ipx(Math.max(0, pi)) + iW.value - 20, ipy(Math.max(0, pi)) + 30, svgWidth.value, interHeight.value, 210, boxH)
+})
+function showTerm(key: string): void {
+  if (hoverKey.value === key) return
+  const e = effectByKey.value.get(key)
+  if (!e) return
+  hoverKey.value = key
+  liveText.value = t.value.termItem(termText(e), signed(e.effect), e.significant ? t.value.yes : t.value.no)
+  emit('term-hover', e)
+}
+function clearHover(): void {
+  if (hoverKey.value === null) return
+  hoverKey.value = null
+  emit('term-hover', null)
+}
+
+// ---- 鍵盤：柏拉圖上下、主效果與交互作用左右，Enter 選取，Esc 分層清除 ----
+const navKeys = computed(() => {
+  if (view.value === 'pareto') return sortedEffects.value.map((e) => e.term.key)
+  if (view.value === 'main') return mains.value.map((_, i) => mainKey(i))
+  return pairs.value.map(pairKey)
+})
+function onKeydown(event: KeyboardEvent): void {
+  const keys = navKeys.value.filter((k) => effectByKey.value.has(k))
+  if (!keys.length) return
+  const k = event.key
+  const vertical = view.value === 'pareto'
+  const next = vertical ? 'ArrowDown' : 'ArrowRight'
+  const prev = vertical ? 'ArrowUp' : 'ArrowLeft'
+  if (k === next || k === prev || k === 'Home' || k === 'End') {
+    event.preventDefault()
+    const pos = hoverKey.value ? keys.indexOf(hoverKey.value) : selKey.value ? keys.indexOf(selKey.value) : -1
+    let i: number
+    if (k === 'Home') i = 0
+    else if (k === 'End') i = keys.length - 1
+    else if (pos < 0) i = k === next ? 0 : keys.length - 1
+    else i = Math.min(keys.length - 1, Math.max(0, pos + (k === next ? 1 : -1)))
+    showTerm(keys[i])
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && hoverKey.value) {
+    event.preventDefault()
+    clickTerm(hoverKey.value)
+    return
+  }
+  if (k === 'Escape') {
+    if (hoverKey.value) clearHover()
+    else if (selKey.value) setSelected(null)
+  }
+}
+
 defineExpose({
   /** 分析結果（效果、t 值、顯著性、方法） */
   analysis: () => analysis.value,
+  /** 指定項目的效果（'A'、'AB'…）；沒有時為 null */
+  effect: (key: string) => effectByKey.value.get(key) ?? null,
 })
 </script>
+
+<style scoped>
+.doe-svg {
+  outline: none;
+}
+
+.doe-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.doe-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.doe-link:hover {
+  text-decoration: underline;
+}
+
+.doe-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+}
+</style>

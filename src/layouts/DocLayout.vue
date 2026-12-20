@@ -898,11 +898,19 @@ const navSections = [
       },
       {
         to: '/docs/components/ecdf-chart', icon: '📈', label: '累積分布圖',
-        anchors: [{ label: '兩家供應商比較', id: 'suppliers' }, { label: '單組與規格', id: 'single' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '供應商比較', id: 'suppliers' }, { label: '單組與信賴帶', id: 'single' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/marginal-scatter-chart', icon: '🎯', label: '邊際分布散佈圖',
-        anchors: [{ label: '製程參數與厚度', id: 'process' }, { label: '分組與直方圖', id: 'groups' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '製程參數與板厚', id: 'process' }, { label: '分組與箱數', id: 'groups' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/tornado-chart', icon: '🌪️', label: '龍捲風圖',
+        anchors: [{ label: '利潤敏感度', id: 'profit' }, { label: '收合與目標', id: 'yield' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/event-drop-chart', icon: '📍', label: '事件時間軸',
+        anchors: [{ label: '機台警報', id: 'alarms' }, { label: '依類型篩選', id: 'shifts' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
