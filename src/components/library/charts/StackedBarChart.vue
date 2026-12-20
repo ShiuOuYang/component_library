@@ -1,0 +1,520 @@
+<template>
+  <div ref="containerRef" class="stacked-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+      <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="selSeg" class="inline-flex items-center gap-1" data-selected-text>
+        {{ t.selected(catText(selSeg.category), selSeg.label) }}
+        <button
+          type="button"
+          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear-selection
+          @click="setSelected(null)"
+        >{{ t.clear }}</button>
+      </span>
+    </div>
+
+    <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
+    <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+      <li v-for="s in legend" :key="s.key">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
+          :aria-pressed="!s.hidden"
+          :data-series="s.key"
+          @click="toggleSeries(s.key)"
+          @mouseenter="legendHover = s.hidden ? null : s.key"
+          @mouseleave="legendHover = null"
+          @focus="legendHover = s.hidden ? null : s.key"
+          @blur="legendHover = null"
+        >
+          <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: s.hidden ? 'transparent' : s.color, border: `1.5px solid ${s.color}` }" aria-hidden="true" />{{ s.label }}
+          <span v-if="!s.hidden && props.mode !== 'percent'" class="tabular-nums text-content-tertiary">{{ fmt(s.total) }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <p v-if="empty" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="relative">
+      <svg
+        :width="svgWidth"
+        :height="svgHeight"
+        class="sb-svg block"
+        role="img"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        data-plot
+        @keydown="onKeydown"
+        @blur="clearHover"
+        @mouseleave="clearHover"
+      >
+        <!-- 數值軸與格線 -->
+        <g aria-hidden="true">
+          <g v-for="tk in yTicks" :key="tk.v">
+            <line :x1="M.l" :x2="M.l + plotW" :y1="tk.y" :y2="tk.y" :style="{ stroke: tk.v === 0 ? chartTheme.axis : chartTheme.grid }" stroke-width="1" shape-rendering="crispEdges" />
+            <text :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }" data-y-tick>{{ tk.label }}</text>
+          </g>
+          <text v-if="props.yLabel" :x="M.l" :y="10" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.yLabel }}</text>
+        </g>
+
+        <!-- 類別：滑過整欄打底 -->
+        <g v-for="(c, ci) in cols" :key="c.cat.key" :data-category="c.cat.key">
+          <rect
+            :x="c.x - bandPad / 2"
+            :y="M.t"
+            :width="c.w + bandPad"
+            :height="plotH"
+            :style="{ fill: cur && cur.c === ci ? chartTheme.surfaceMuted : 'transparent' }"
+            data-col-hit
+            @mouseenter="onColEnter(ci)"
+          />
+          <rect
+            v-for="(sg, si) in c.segs"
+            :key="sg.seg.series"
+            :x="sg.x"
+            :y="sg.y"
+            :width="sg.w"
+            :height="sg.h"
+            :rx="sg.round ? 2 : 0"
+            class="cursor-pointer"
+            :style="{ fill: sg.color, opacity: sg.dim ? 0.25 : 1, stroke: sg.strong ? chartTheme.text : chartTheme.surface }"
+            :stroke-width="sg.strong ? 1.5 : props.mode === 'grouped' ? 0 : 0.75"
+            :data-segment="sg.seg.series"
+            :data-value="sg.seg.value"
+            :data-selected="sg.selected ? '' : undefined"
+            @mouseenter="show(ci, si)"
+            @click="toggleSelect(ci, si)"
+          />
+          <text
+            v-if="c.totalLabel"
+            :x="c.x + c.w / 2"
+            :y="c.totalY - 4"
+            text-anchor="middle"
+            font-size="10"
+            :font-weight="cur && cur.c === ci ? 600 : 400"
+            :style="{ fill: chartTheme.text }"
+            aria-hidden="true"
+            data-total-label
+          >{{ c.totalLabel }}</text>
+          <text
+            v-if="ci % xEvery === 0 || (cur && cur.c === ci)"
+            :x="c.x + c.w / 2"
+            :y="M.t + plotH + 14"
+            text-anchor="middle"
+            font-size="10"
+            :font-weight="cur && cur.c === ci ? 600 : 400"
+            :style="{ fill: cur && cur.c === ci ? chartTheme.text : chartTheme.textMuted }"
+            aria-hidden="true"
+            data-x-label
+          >{{ xLabelText(c.cat.key) }}</text>
+        </g>
+      </svg>
+
+      <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+        <div
+          v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          role="tooltip"
+          :style="tooltipStyle"
+          data-tooltip
+          data-export-ignore
+        >
+          <div class="mb-0.5 font-medium text-content-primary">{{ catText(tooltipData.category) }}</div>
+          <div
+            v-for="row in tooltipRows"
+            :key="row.series"
+            class="flex items-center gap-1.5 tabular-nums"
+            :class="row.series === tooltipData.series ? 'font-semibold text-content-primary' : 'text-content-secondary'"
+          >
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: row.color }" aria-hidden="true" />
+            <span>{{ row.label }}</span>
+            <span class="ml-auto pl-3">{{ withUnit(fmt(row.value)) }}<template v-if="props.mode !== 'grouped'">{{ t.share(pct(row.share)) }}</template></span>
+          </div>
+          <div v-if="tooltipRows.length > 1" class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums text-content-primary">
+            <span>{{ t.total }}</span><span class="ml-auto pl-3">{{ withUnit(fmt(tooltipData.total)) }}</span>
+          </div>
+        </div>
+      </slot>
+    </div>
+
+    <div class="sr-only">
+      <table>
+        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ props.categoryLabel || t.category }}</th>
+            <th v-for="s in visibleSeries" :key="s.key" scope="col">{{ s.label }}</th>
+            <th scope="col">{{ t.total }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in layout" :key="c.key">
+            <th scope="row">{{ catText(c.key) }}</th>
+            <td v-for="sg in c.segments" :key="sg.series">{{ withUnit(fmt(sg.value)) }}</td>
+            <td>{{ withUnit(fmt(c.total)) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import { estimateTextWidth } from './utils/chartText'
+import {
+  inferSeries,
+  seriesTotals,
+  stackDomain,
+  stackLayout,
+  stackStep,
+  type StackedBarMode,
+  type StackedSeries,
+  type StackMove,
+} from './utils/stackedBar'
+import { useLocale } from '../shared/config'
+import { clipText } from '../shared/textClip'
+
+/**
+ * StackedBarChart —— 堆疊長條圖（直立）
+ *
+ * 一個類別一根長條，系列往上疊：每天各不良類別的件數、各線各班的產量、各月各成本項目。
+ * 同一份資料可切換三種模式：stacked（看合計與組成）、percent（看組成比例）、grouped（並排比較各系列）。
+ *
+ * - 圖例點擊隱藏 / 顯示系列（v-model:hidden-series），滑過圖例強調該系列
+ * - 滑過任一段：整欄打底，tooltip 列出該類別所有系列（滑到的那段加粗）與合計
+ * - 點一段選取（v-model:selected）；鍵盤：Tab 進入後 ← → 換類別、↑ ↓ 換系列、Home / End、Enter 選取、Esc 關閉
+ * - 類別太多時 x 軸標籤隔幾個寫一個；合計標籤放得下才畫
+ * - 附隱藏的完整資料表給螢幕閱讀器
+ */
+
+export interface StackedBarSelection {
+  category: string
+  series: string
+}
+
+export interface StackedBarSegmentEvent extends StackedBarSelection {
+  label: string
+  value: number
+  /** 占該類別（可見系列）正值合計的比例 */
+  share: number
+  total: number
+  datum: Record<string, unknown>
+}
+
+export interface StackedBarChartProps {
+  /** 一列一個類別，例如 { day: '12/1', 空焊: 12, 短路: 4 } */
+  data: Record<string, unknown>[]
+  /** 類別欄位 */
+  categoryField?: string
+  /** 系列（欄位、名稱、顏色）；不給時取類別欄位以外的數值欄位 */
+  series?: StackedSeries[]
+  mode?: StackedBarMode
+  /** 隱藏的系列（可 v-model:hidden-series） */
+  hiddenSeries?: string[]
+  sort?: 'none' | 'total-desc'
+  /** stacked 模式在長條上方標合計 */
+  showTotals?: boolean
+  /** 選取的一段（可 v-model:selected） */
+  selected?: StackedBarSelection | null
+  width?: number
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  /** 類別的名稱（資料表表頭用） */
+  categoryLabel?: string
+  /** 數值軸名稱（畫在左上角） */
+  yLabel?: string
+  unit?: string
+  valueFormat?: ((value: number) => string) | null
+  categoryFormat?: ((category: string) => string) | null
+  enableTooltip?: boolean
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.stackedBar)
+
+const props = withDefaults(defineProps<StackedBarChartProps>(), {
+  categoryField: 'category',
+  series: () => [],
+  mode: 'stacked',
+  hiddenSeries: () => [],
+  sort: 'none',
+  showTotals: true,
+  selected: null,
+  width: 640,
+  height: 320,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  categoryLabel: '',
+  yLabel: '',
+  unit: '',
+  valueFormat: null,
+  categoryFormat: null,
+  enableTooltip: true,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'segment-click', seg: StackedBarSegmentEvent): void
+  (e: 'segment-hover', seg: StackedBarSegmentEvent | null): void
+  (e: 'update:selected', sel: StackedBarSelection | null): void
+  (e: 'update:hiddenSeries', keys: string[]): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// === 資料 ===
+const allSeries = computed<StackedSeries[]>(() => (props.series.length ? props.series : inferSeries(props.data, props.categoryField)))
+const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categorical[i % chartPalette.categorical.length]
+const hidden = computed(() => new Set(props.hiddenSeries))
+const visibleSeries = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)))
+const layout = computed(() =>
+  stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: props.mode, hidden: props.hiddenSeries, sort: props.sort }),
+)
+const totalsBySeries = computed(() => seriesTotals(stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: 'grouped' })))
+const legend = computed(() =>
+  allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i), hidden: hidden.value.has(s.key), total: totalsBySeries.value.get(s.key) ?? 0 })),
+)
+const empty = computed(() => !layout.value.length || !allSeries.value.length)
+
+// === 文字 ===
+const defaultFormat = d3.format(',~f')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const pctFormat = d3.format('.1%')
+const pct = (v: number) => pctFormat(v)
+const catText = (c: string) => (props.categoryFormat ? props.categoryFormat(c) : c)
+
+// === 版面 ===
+const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgHeight = computed(() => Math.max(160, props.height))
+const domain = computed(() => stackDomain(layout.value, props.mode))
+const yScaleRaw = computed(() => {
+  const s = d3.scaleLinear().domain(domain.value)
+  return props.mode === 'percent' ? s : s.nice(5)
+})
+const tickFormat = (v: number) => (props.mode === 'percent' ? d3.format('.0%')(v) : d3.format('~s')(v).replace('G', 'B'))
+const M = computed(() => {
+  const ticks = yScaleRaw.value.ticks(5)
+  const w = d3.max(ticks, (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
+  return { l: Math.ceil(w) + 10, r: 8, t: props.showTotals && props.mode === 'stacked' ? 22 : 16, b: 22 }
+})
+const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
+const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
+const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
+const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
+const xScale = computed(() =>
+  d3
+    .scaleBand<string>()
+    .domain(layout.value.map((c) => String(c.index)))
+    .range([M.value.l, M.value.l + plotW.value])
+    .paddingInner(props.mode === 'grouped' ? 0.2 : 0.3)
+    .paddingOuter(0.15),
+)
+const bandPad = computed(() => xScale.value.step() - xScale.value.bandwidth())
+/** x 軸標籤隔幾個寫一個 */
+const xEvery = computed(() => {
+  const widest = d3.max(layout.value, (c) => estimateTextWidth(catText(c.key), 10)) ?? 10
+  return Math.max(1, Math.ceil((widest + 6) / Math.max(1, xScale.value.step())))
+})
+const xLabelText = (c: string) => clipText(catText(c), Math.max(24, xScale.value.step() * xEvery.value - 4), { min: 2 })
+
+// === 互動狀態 ===
+const active = ref<{ c: number; s: number } | null>(null)
+const tooltipVisible = ref(false)
+const legendHover = ref<string | null>(null)
+const liveText = ref('')
+const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const selSeg = computed(() => {
+  const s = props.selected
+  if (!s) return null
+  const c = layout.value.find((x) => x.key === String(s.category))
+  const seg = c?.segments.find((x) => x.series === String(s.series))
+  return c && seg ? { category: c.key, series: seg.series, label: seg.label } : null
+})
+
+const cols = computed(() => {
+  const x = xScale.value
+  const y = yScale.value
+  const bw = x.bandwidth()
+  const vis = visibleSeries.value
+  const inner = d3
+    .scaleBand<string>()
+    .domain(vis.map((s) => s.key))
+    .range([0, bw])
+    .paddingInner(vis.length > 1 ? 0.08 : 0)
+  const focusSeries = cur.value ? layout.value[cur.value.c]?.segments[cur.value.s]?.series : null
+  return layout.value.map((cat, ci) => {
+    const cx = x(String(cat.index)) ?? 0
+    const segs = cat.segments.map((seg, si) => {
+      const top = y(Math.max(seg.y0, seg.y1))
+      const bottom = y(Math.min(seg.y0, seg.y1))
+      const grouped = props.mode === 'grouped'
+      const isCur = !!cur.value && cur.value.c === ci && cur.value.s === si
+      const isSel = !!selSeg.value && selSeg.value.category === cat.key && selSeg.value.series === seg.series
+      let dim = false
+      if (legendHover.value) dim = seg.series !== legendHover.value
+      else if (cur.value) dim = seg.series !== focusSeries
+      else if (selSeg.value) dim = !isSel
+      return {
+        seg,
+        x: grouped ? cx + (inner(seg.series) ?? 0) : cx,
+        w: grouped ? inner.bandwidth() : bw,
+        y: top,
+        h: Math.max(seg.value === 0 ? 0 : 1, bottom - top),
+        color: colorOf(seg.seriesIndex),
+        round: grouped,
+        strong: isCur || isSel,
+        selected: isSel,
+        // 🔧 同一欄的其他段不淡化太多：滑過時只淡化其他欄的不同系列
+        dim: dim && !(cur.value && cur.value.c === ci && !legendHover.value),
+      }
+    })
+    const positive = cat.segments.reduce((a, s) => a + Math.max(0, s.value), 0)
+    const label = props.mode === 'stacked' && props.showTotals && cat.segments.length ? fmt(cat.total) : ''
+    const fits = label && estimateTextWidth(label, 10) <= x.step() - 2
+    return { cat, x: cx, w: bw, segs, totalY: y(positive), totalLabel: fits ? label : '' }
+  })
+})
+
+function segEvent(c: number, s: number): StackedBarSegmentEvent | null {
+  const cat = layout.value[c]
+  const seg = cat?.segments[s]
+  if (!cat || !seg) return null
+  return { category: cat.key, series: seg.series, label: seg.label, value: seg.value, share: seg.share, total: cat.total, datum: cat.datum }
+}
+const tooltipData = computed(() => (cur.value ? segEvent(cur.value.c, cur.value.s) : null))
+const tooltipRows = computed(() => {
+  if (!cur.value) return []
+  const cat = layout.value[cur.value.c]
+  // 由上往下列（和堆疊順序一致）
+  return [...(cat?.segments ?? [])].reverse().map((s) => ({ series: s.series, label: s.label, value: s.value, share: s.share, color: colorOf(s.seriesIndex) }))
+})
+const tooltipStyle = computed(() => {
+  if (!cur.value) return {}
+  const c = cols.value[cur.value.c]
+  const sg = c?.segs[cur.value.s]
+  if (!c || !sg) return {}
+  return tooltipPlacement(sg.x + sg.w / 2, sg.y + Math.min(sg.h, 12) / 2, svgWidth.value, svgHeight.value, 190, 40 + 18 * (tooltipRows.value.length + 1))
+})
+
+function segText(e: StackedBarSegmentEvent): string {
+  return t.value.segmentText(catText(e.category), e.label, withUnit(fmt(e.value)), props.mode === 'grouped' ? '' : pct(e.share))
+}
+function show(c: number, s: number): void {
+  const e = segEvent(c, s)
+  if (!e) return
+  if (active.value?.c === c && active.value?.s === s && tooltipVisible.value) return
+  active.value = { c, s }
+  tooltipVisible.value = true
+  liveText.value = segText(e)
+  emit('segment-hover', e)
+}
+/** 滑到欄的空白處：顯示該欄最上面一段（grouped 時取最大的一段） */
+function onColEnter(c: number): void {
+  const segs = layout.value[c]?.segments ?? []
+  if (!segs.length) return
+  if (active.value?.c === c && tooltipVisible.value) return
+  let s = segs.length - 1
+  if (props.mode === 'grouped') s = segs.reduce((b, x, i) => (x.value > segs[b].value ? i : b), 0)
+  show(c, s)
+}
+function clearHover(): void {
+  if (!tooltipVisible.value) return
+  tooltipVisible.value = false
+  emit('segment-hover', null)
+}
+// 🔧 資料或隱藏的系列改變時位置可能失效
+watch(layout, (l) => {
+  if (active.value && !l[active.value.c]?.segments[active.value.s]) {
+    clearHover()
+    active.value = null
+  }
+})
+
+function setSelected(s: StackedBarSelection | null): void {
+  emit('update:selected', s)
+  if (!s) liveText.value = t.value.cleared
+}
+function toggleSelect(c: number, s: number): void {
+  const e = segEvent(c, s)
+  if (!e) return
+  emit('segment-click', e)
+  const was = selSeg.value?.category === e.category && selSeg.value?.series === e.series
+  emit('update:selected', was ? null : { category: e.category, series: e.series })
+  liveText.value = `${catText(e.category)} · ${e.label}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
+}
+function toggleSeries(key: string): void {
+  const next = new Set(hidden.value)
+  const label = allSeries.value.find((s) => s.key === key)?.label ?? key
+  if (next.has(key)) next.delete(key)
+  else {
+    // 至少留一個系列
+    if (allSeries.value.length - next.size <= 1) return
+    next.add(key)
+  }
+  legendHover.value = null
+  emit('update:hiddenSeries', allSeries.value.map((s) => s.key).filter((k) => next.has(k)))
+  liveText.value = next.has(key) ? t.value.hiddenText(label) : t.value.shownText(label)
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const l = layout.value
+  if (!l.length) return
+  const moves: Record<string, StackMove> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' }
+  const k = event.key
+  if (k in moves) {
+    event.preventDefault()
+    if (!cur.value) {
+      show(0, 0)
+      return
+    }
+    const n = stackStep(l, cur.value.c, cur.value.s, moves[k])
+    show(n.c, n.s)
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && cur.value) {
+    event.preventDefault()
+    toggleSelect(cur.value.c, cur.value.s)
+    return
+  }
+  if (k === 'Escape') clearHover()
+}
+
+const ariaLabel = computed(() => {
+  const name = props.title || t.value.title
+  const top = [...layout.value].sort((a, b) => b.total - a.total)[0]
+  return `${t.value.summary(name, layout.value.length, visibleSeries.value.length, top ? catText(top.key) : '', top ? withUnit(fmt(top.total)) : '')}${t.value.keyHint}`
+})
+
+defineExpose({
+  /** 整理後的類別與每一段的起訖 */
+  layout: () => layout.value,
+  /** 數值軸範圍 */
+  domain: () => domain.value,
+})
+</script>
+
+<style scoped>
+.sb-svg {
+  overflow: visible;
+  outline: none;
+}
+
+.sb-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>

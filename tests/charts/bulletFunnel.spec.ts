@@ -163,6 +163,81 @@ describe('BulletChart', () => {
   })
 })
 
+describe('BulletChart：提示框、鍵盤、選取、排序', () => {
+  const items = [
+    { key: 'L1', label: 'SMT-1', value: 92, target: 90, previous: 88, unit: '%' },
+    { key: 'L2', label: 'SMT-2', value: 74, target: 90, unit: '%' },
+    { key: 'L3', label: 'DIP', value: 60, target: 50 },
+    { key: 'L4', label: '組裝', value: 70 },
+  ]
+  const track = (w: ReturnType<typeof mount>, k: string) => w.find(`.bullet-row[data-key="${k}"] .bullet-track`)
+
+  it('滑過一列：提示框顯示數值、目標、達成率、前期差；離開隱藏', async () => {
+    wrapper = mount(BulletChart, { props: { items, bands, max: 100 }, attachTo: document.body })
+    await wrapper.find('.bullet-row[data-key="L1"]').trigger('mouseenter')
+    const tip = wrapper.find('[data-tooltip]')
+    expect(tip.text()).toContain('92% / 90%')
+    expect(tip.text()).toContain('達成 102.2%')
+    expect(tip.text()).toContain('達標')
+    expect(tip.text()).toContain('前期 88%（+4）')
+    expect(wrapper.emitted('item-hover')!.at(-1)).toEqual([items[0]])
+    await wrapper.find('ul').trigger('mouseleave')
+    expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+    expect(wrapper.emitted('item-hover')!.at(-1)).toEqual([null])
+  })
+
+  it('roving tabindex：只有一列可 Tab，↑ ↓ / End 移動焦點並顯示提示框', async () => {
+    wrapper = mount(BulletChart, { props: { items, max: 100 }, attachTo: document.body })
+    expect(track(wrapper, 'L1').attributes('tabindex')).toBe('0')
+    expect(track(wrapper, 'L2').attributes('tabindex')).toBe('-1')
+    expect(wrapper.find('ul').attributes('aria-label')).toBe('子彈圖，可用上下鍵逐列查看')
+    await track(wrapper, 'L1').trigger('focus')
+    await wrapper.find('ul').trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(track(wrapper, 'L2').element)
+    expect(wrapper.find('[data-tooltip]').text()).toContain('SMT-2')
+    await wrapper.find('ul').trigger('keydown', { key: 'End' })
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('[data-tooltip]').text()).toContain('組裝')
+    await wrapper.find('ul').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+  })
+
+  it('enableTooltip=false 且不可點：列不能聚焦', async () => {
+    wrapper = mount(BulletChart, { props: { items, enableTooltip: false }, attachTo: document.body })
+    expect(track(wrapper, 'L1').attributes('tabindex')).toBeUndefined()
+    await wrapper.find('.bullet-row[data-key="L1"]').trigger('mouseenter')
+    expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+  })
+
+  it("selectable='multiple'：列是按鈕、點擊切換選取、其他變淡", async () => {
+    wrapper = mount(BulletChart, { props: { items, selectable: 'multiple' }, attachTo: document.body })
+    expect(track(wrapper, 'L1').element.tagName).toBe('BUTTON')
+    await track(wrapper, 'L2').trigger('click')
+    await track(wrapper, 'L3').trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['L2', 'L3']])
+    expect(track(wrapper, 'L2').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.bullet-row[data-key="L2"]').attributes('data-selected')).toBe('')
+    expect((wrapper.find('.bullet-row[data-key="L1"]').element as HTMLElement).style.opacity).toBe('0.45')
+    await track(wrapper, 'L2').trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['L3']])
+    expect(wrapper.find('p[aria-live]').text()).toBe('SMT-2，已取消選取')
+    await wrapper.setProps({ selectable: 'single', selectedKeys: ['L1'] })
+    await track(wrapper, 'L4').trigger('click')
+    expect(wrapper.emitted('update:selectedKeys')!.at(-1)).toEqual([['L4']])
+  })
+
+  it('sort：依達成率排序，沒有目標的排最後', async () => {
+    wrapper = mount(BulletChart, { props: { items, sort: 'ratio-asc' }, attachTo: document.body })
+    const order = () => wrapper!.findAll('.bullet-row').map((r) => r.attributes('data-key'))
+    expect(order()).toEqual(['L2', 'L1', 'L3', 'L4'])
+    await wrapper.setProps({ sort: 'ratio-desc' })
+    expect(order()).toEqual(['L3', 'L1', 'L2', 'L4'])
+  })
+})
+
 describe('YieldFunnel', () => {
   const steps = [
     { label: '投入', count: 1000 },

@@ -5031,6 +5031,12 @@ export interface ChptLocale {
   bullet: {
     title: string
     target: (value: string) => string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    ofTarget: (pct: string) => string
+    previous: (value: string, delta: string) => string
   }
   network: {
     title: string
@@ -5566,6 +5572,47 @@ export interface ChptLocale {
     ofAll: (pct: string) => string
     cellText: (row: string, col: string, v: string, pct: string) => string
     summary: (title: string, rows: number, cols: number, total: string, peak: string, peakValue: string) => string
+    tableCaption: (title: string) => string
+  }
+  stackedBar: {
+    title: string
+    empty: string
+    category: string
+    legend: string
+    total: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    share: (pct: string) => string
+    selected: (category: string, series: string) => string
+    hiddenText: (series: string) => string
+    shownText: (series: string) => string
+    segmentText: (category: string, series: string, value: string, pct: string) => string
+    summary: (title: string, n: number, series: number, top: string, topValue: string) => string
+    tableCaption: (title: string) => string
+  }
+  dotPlot: {
+    title: string
+    empty: string
+    category: string
+    legend: string
+    rangeHeader: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    range: (v: string) => string
+    widest: (category: string, v: string) => string
+    selected: (category: string) => string
+    hiddenText: (series: string) => string
+    shownText: (series: string) => string
+    dotText: (category: string, series: string, value: string) => string
+    summary: (title: string, n: number, series: number, widest: string, range: string) => string
     tableCaption: (title: string) => string
   }
   sankey: {
@@ -11019,6 +11066,12 @@ export const zhTW: ChptLocale = {
   bullet: {
     title: '子彈圖',
     target: (value) => `目標 ${value}`,
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '可用上下鍵逐列查看',
+    ofTarget: (pct) => `達成 ${pct}`,
+    previous: (value, delta) => `前期 ${value}（${delta}）`,
   },
   network: {
     title: '關係圖',
@@ -11580,6 +11633,47 @@ export const zhTW: ChptLocale = {
     ofAll: (pct) => `佔全部 ${pct}`,
     cellText: (row, col, v, pct) => `${row} · ${col}：${v}，佔該列 ${pct}`,
     summary: (title, rows, cols, total, peak, peakValue) => (peak ? `${title}：${rows} 列 × ${cols} 欄，合計 ${total}，最高為 ${peak}（${peakValue}）` : `${title}：合計 ${total}`),
+    tableCaption: (title) => `${title}：完整資料`,
+  },
+  stackedBar: {
+    title: '堆疊長條圖',
+    empty: '沒有資料',
+    category: '類別',
+    legend: '系列（點一下隱藏 / 顯示）',
+    total: '合計',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用左右鍵換類別、上下鍵換系列，Enter 選取，Esc 關閉',
+    share: (pct) => `（${pct}）`,
+    selected: (category, series) => `已選 ${category} · ${series}`,
+    hiddenText: (series) => `已隱藏 ${series}`,
+    shownText: (series) => `已顯示 ${series}`,
+    segmentText: (category, series, value, pct) => (pct ? `${category} · ${series}：${value}（${pct}）` : `${category} · ${series}：${value}`),
+    summary: (title, n, series, top, topValue) => (top ? `${title}：${n} 個類別、${series} 個系列，合計最高為 ${top}（${topValue}）` : `${title}：${n} 個類別`),
+    tableCaption: (title) => `${title}：完整資料`,
+  },
+  dotPlot: {
+    title: '點圖',
+    empty: '沒有資料',
+    category: '類別',
+    legend: '系列（點一下隱藏 / 顯示）',
+    rangeHeader: '差距',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用上下鍵換列、左右鍵在點之間移動，Enter 選取，Esc 關閉',
+    range: (v) => `差距 ${v}`,
+    widest: (category, v) => `差距最大：${category}（${v}）`,
+    selected: (category) => `已選 ${category}`,
+    hiddenText: (series) => `已隱藏 ${series}`,
+    shownText: (series) => `已顯示 ${series}`,
+    dotText: (category, series, value) => `${category} · ${series}：${value}`,
+    summary: (title, n, series, widest, range) => (widest ? `${title}：${n} 列、${series} 個系列，差距最大的是 ${widest}（${range}）` : `${title}：${n} 列`),
     tableCaption: (title) => `${title}：完整資料`,
   },
   sankey: {
