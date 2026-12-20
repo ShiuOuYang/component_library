@@ -23,8 +23,8 @@
           role="application"
           :aria-label="ariaLabel"
           @keydown="onKey"
-          @blur="cursor = null"
-          @mouseleave="cursor = null"
+          @blur="onBlur"
+          @mouseleave="onLeave"
         >
           <!-- 月份 -->
           <g v-if="props.showMonths">
@@ -34,7 +34,10 @@
               :x="layout.left + m.col * pitch"
               :y="10"
               font-size="11"
+              class="cursor-pointer"
               :style="{ fill: chartTheme.textMuted }"
+              :data-month="dateKey(m.date).slice(0, 7)"
+              @click="selectMonth(m.date)"
             >{{ monthLabel(m.date) }}</text>
           </g>
           <!-- 每天一格 -->
@@ -48,10 +51,15 @@
             :rx="Math.min(3, props.cellSize / 4)"
             :style="cellStyle(c)"
             :class="clickable ? 'cursor-pointer' : ''"
+            :opacity="dimmed(c, i) ? 0.25 : 1"
             :data-date="c.key"
-            @mouseenter="cursor = i"
-            @click="clickCell(i)"
+            :data-in-range="inRange(i) || undefined"
+            @mouseenter="onEnter(i)"
+            @mousedown="onDown(i, $event)"
+            @click="onCellClick(i, $event)"
           />
+          <!-- 已選（或拖曳中）區間的外框 -->
+          <path v-if="rangePath" :d="rangePath" fill="none" :style="{ stroke: chartPalette.primary }" stroke-width="2" stroke-linejoin="round" pointer-events="none" data-range-outline />
           <!-- 目前的格子（滑鼠或鍵盤） -->
           <rect
             v-if="cursorCell"
@@ -66,42 +74,67 @@
             pointer-events="none"
           />
         </svg>
-        <div
-          v-if="cursorCell"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tooltipStyle, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
-          data-export-ignore
-        >
-          <div class="font-medium">{{ fullDate(cursorCell.date) }}</div>
-          <div class="text-content-secondary">{{ valueText(cursorCell.value) }}</div>
-        </div>
+        <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
+          <div
+            v-if="tooltipData && props.enableTooltip"
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
+            :style="{ ...tooltipStyle, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+            data-export-ignore
+            data-tooltip
+          >
+            <div class="font-medium">{{ fullDate(tooltipData.cell.date) }}</div>
+            <div class="text-content-secondary">{{ valueText(tooltipData.cell.value) }}</div>
+            <div v-if="tooltipData.change !== null" class="tabular-nums text-content-secondary" data-tooltip-trend>
+              {{ t.vsPrev(trendText(tooltipData.change)) }}
+            </div>
+          </div>
+        </slot>
       </div>
     </div>
 
+    <!-- 已選區間的摘要 -->
+    <div v-if="selSummary" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary" data-range-summary>
+      <span class="font-medium text-content-primary" data-range-dates>{{ rangeLabel(selSummary) }}</span>
+      <span>{{ t.summaryDays(selSummary.days, selSummary.dataDays) }}</span>
+      <span v-if="selSummary.dataDays" data-range-total>{{ t.summaryTotal(fmtValue(selSummary.total)) }}</span>
+      <span v-if="selSummary.mean !== null" data-range-mean>{{ t.summaryMean(fmtValue(selSummary.mean)) }}</span>
+      <span v-if="selSummary.max && selSummary.dataDays > 1" data-range-max>{{ t.summaryMax(shortDate(selSummary.max.date), fmtValue(selSummary.max.value)) }}</span>
+      <button type="button" class="ch-link" data-clear-range @click="setSelected(null)">{{ t.clear }}</button>
+    </div>
     <!-- 圖例：少 → 多，每一格滑過顯示範圍 -->
     <div v-if="props.showLegend" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.calendarHeatmap.legend">
       <span class="mr-0.5">{{ i18n.calendarHeatmap.less }}</span>
-      <span
+      <button
         v-for="(color, i) in palette"
         :key="i"
-        class="inline-block rounded-sm"
-        :style="{ width: `${props.cellSize}px`, height: `${props.cellSize}px`, background: color }"
-        role="img"
-        :aria-label="rangeText(i)"
-        :title="rangeText(i)"
-      ></span>
+        type="button"
+        class="ch-swatch inline-flex rounded-sm"
+        :style="{ opacity: levelFilter !== null && levelFilter !== i ? 0.35 : 1 }"
+        :aria-pressed="levelFilter === i"
+        :title="t.filterLevel(rangeText(i))"
+        :data-level-filter="i"
+        @click="toggleLevel(i)"
+      >
+        <span
+          class="inline-block rounded-sm"
+          :style="{ width: `${props.cellSize}px`, height: `${props.cellSize}px`, background: color }"
+          role="img"
+          :aria-label="rangeText(i)"
+        ></span>
+      </button>
       <span class="ml-0.5">{{ i18n.calendarHeatmap.more }}</span>
       <span class="ml-3 inline-block rounded-sm border" :style="{ width: `${props.cellSize}px`, height: `${props.cellSize}px`, borderColor: chartTheme.border }" aria-hidden="true"></span>
       <span>{{ i18n.calendarHeatmap.noData }}</span>
+      <span v-if="levelFilter !== null" class="ml-3 tabular-nums" data-level-count>{{ t.levelDays(levelCount) }}</span>
     </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
-import { chartTheme } from './chartTheme'
+import { chartPalette, chartTheme } from './chartTheme'
 import { useLocale } from '../shared/config'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -111,9 +144,12 @@ import {
   evenThresholds,
   levelOf,
   levelRange,
+  summarizeRange,
+  trailingMean,
   valuesByDay,
   type CalendarCell,
   type CalendarDatum,
+  type CalendarRangeSummary,
 } from './utils/calendarHeatmap'
 
 /**
@@ -127,7 +163,18 @@ import {
  * - 範圍比容器寬時可水平捲動，一開始捲到最右邊（最近的日子）
  * - 同一天有多筆時加總
  * - 鍵盤：Tab 進入後 ↑↓ 前後一天、←→ 前後一週、Home / End 第一天 / 最後一天、Enter 等同點擊；目前的格子以 aria-live 念出
+ * - 區間選取：拖曳、Shift + 點擊或 Shift + 方向鍵選一段日子，點月份選整個月；圖下方顯示天數、合計、日均與最高（v-model:selected）
+ * - 圖例的色塊可點：只亮出該級距的日子；tooltip 附「比前 7 天平均」的變化
  */
+
+/** tooltip slot 的資料 */
+export interface CalendarHeatmapTooltip {
+  cell: CalendarCell
+  /** 前 7 天（不含當天）有資料日子的平均 */
+  prevMean: number | null
+  /** 與前 7 天平均的變化比例（0.12 = +12%）；無法比較時為 null */
+  change: number | null
+}
 
 interface CalendarHeatmapProps {
   data: CalendarDatum[]
@@ -158,6 +205,9 @@ interface CalendarHeatmapProps {
   showWeekdays?: boolean
   /** 今天加外框 */
   markToday?: boolean
+  /** 已選的日期區間 ['YYYY-MM-DD', 'YYYY-MM-DD']（v-model:selected） */
+  selected?: [string, string] | null
+  enableTooltip?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -179,12 +229,22 @@ const props = withDefaults(defineProps<CalendarHeatmapProps>(), {
   showMonths: true,
   showWeekdays: true,
   markToday: true,
+  selected: null,
+  enableTooltip: true,
 })
 
 const emit = defineEmits<{
   /** 點擊（或按 Enter）某一天；date 為 'YYYY-MM-DD' */
   (e: 'cell-click', cell: { date: string; value: number | null }): void
+  /** 滑過（或鍵盤移到）某一天；離開時為 null */
+  (e: 'cell-hover', cell: { date: string; value: number | null } | null): void
+  /** 選取的區間改變（清除時為 null） */
+  (e: 'update:selected', range: [string, string] | null): void
+  /** 選取區間後的摘要（清除時為 null） */
+  (e: 'range-select', summary: CalendarRangeSummary | null): void
 }>()
+
+const t = computed(() => i18n.value.calendarHeatmap)
 
 /** 有綁 @cell-click 時格子顯示手形游標 */
 const instance = getCurrentInstance()
@@ -249,7 +309,7 @@ const ariaLabel = computed(() => {
 const svg = ref<SVGSVGElement | null>(null)
 const cursor = ref<number | null>(null)
 const cursorCell = computed(() => (cursor.value === null ? null : calendar.value.cells[cursor.value] ?? null))
-const announcement = computed(() => (cursorCell.value ? i18n.value.calendarHeatmap.cell(fullDate(cursorCell.value.date), valueText(cursorCell.value.value)) : ''))
+const announcement = computed(() => (cursorCell.value ? i18n.value.calendarHeatmap.cell(fullDate(cursorCell.value.date), valueText(cursorCell.value.value)) : lastAction.value))
 const tooltipStyle = computed(() => {
   const c = cursorCell.value!
   const x = layout.value.left + c.col * pitch.value + props.cellSize
@@ -262,10 +322,172 @@ function clickCell(i: number): void {
   if (c) emit('cell-click', { date: c.key, value: c.value })
 }
 
+// ---- tooltip：與前 7 天平均比較 ----
+const tooltipData = computed<CalendarHeatmapTooltip | null>(() => {
+  const i = cursor.value
+  const cell = i === null ? null : calendar.value.cells[i]
+  if (i === null || !cell) return null
+  const prevMean = trailingMean(calendar.value.cells, i, 7)
+  const change = cell.value !== null && prevMean !== null && prevMean !== 0 ? (cell.value - prevMean) / Math.abs(prevMean) : null
+  return { cell, prevMean, change }
+})
+const trendText = (r: number) => `${r >= 0 ? '+' : '\u2212'}${d3.format('.0%')(Math.abs(r))}`
+watch(cursor, (i) => {
+  const c = i === null ? null : calendar.value.cells[i]
+  emit('cell-hover', c ? { date: c.key, value: c.value } : null)
+})
+
+// ---- 區間選取：拖曳、Shift + 點擊 / 方向鍵、點月份 ----
+const sel = ref<[string, string] | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (sel.value = v),
+)
+/** 拖曳中的區間（格子索引） */
+const drag = ref<{ from: number; to: number } | null>(null)
+let dragMoved = false
+/** Shift 延伸的起點 */
+const anchor = ref<number | null>(null)
+/** 目前顯示的區間（索引、含） */
+const rangeIdx = computed<[number, number] | null>(() => {
+  if (drag.value && drag.value.from !== drag.value.to) return [Math.min(drag.value.from, drag.value.to), Math.max(drag.value.from, drag.value.to)]
+  if (!sel.value) return null
+  const cells = calendar.value.cells
+  if (!cells.length) return null
+  const [a, b] = sel.value[0] <= sel.value[1] ? sel.value : [sel.value[1], sel.value[0]]
+  if (b < cells[0].key || a > cells[cells.length - 1].key) return null
+  const lo = cells.findIndex((c) => c.key >= a)
+  let hi = cells.length - 1
+  while (hi > 0 && cells[hi].key > b) hi--
+  return lo <= hi ? [lo, hi] : null
+})
+const inRange = (i: number) => !!rangeIdx.value && i >= rangeIdx.value[0] && i <= rangeIdx.value[1]
+const selSummary = computed(() => {
+  const r = rangeIdx.value
+  if (!r || drag.value) return null
+  const cells = calendar.value.cells
+  return summarizeRange(cells, cells[r[0]].key, cells[r[1]].key)
+})
+function setSelected(range: [string, string] | null): void {
+  if (range && range[0] > range[1]) range = [range[1], range[0]]
+  sel.value = range
+  emit('update:selected', range)
+  const summary = range ? summarizeRange(calendar.value.cells, range[0], range[1]) : null
+  emit('range-select', summary)
+  lastAction.value = summary ? t.value.selectedRange(rangeLabel(summary), t.value.summaryDays(summary.days, summary.dataDays)) : t.value.cleared
+}
+function selectIdx(a: number, b: number): void {
+  const cells = calendar.value.cells
+  const [lo, hi] = a <= b ? [a, b] : [b, a]
+  if (!cells[lo] || !cells[hi]) return
+  setSelected([cells[lo].key, cells[hi].key])
+}
+function onDown(i: number, e: MouseEvent): void {
+  if (e.button !== 0 || e.shiftKey) return
+  drag.value = { from: i, to: i }
+  dragMoved = false
+  window.addEventListener('mouseup', onUp)
+}
+function onEnter(i: number): void {
+  cursor.value = i
+  if (drag.value && drag.value.to !== i) {
+    drag.value = { ...drag.value, to: i }
+    dragMoved = true
+  }
+}
+function onUp(): void {
+  window.removeEventListener('mouseup', onUp)
+  const d = drag.value
+  drag.value = null
+  if (d && dragMoved && d.from !== d.to) {
+    anchor.value = d.from
+    selectIdx(d.from, d.to)
+  }
+}
+function onCellClick(i: number, e: MouseEvent): void {
+  if (dragMoved) {
+    dragMoved = false
+    return
+  }
+  if (e.shiftKey) {
+    const from = anchor.value ?? rangeIdx.value?.[0] ?? i
+    selectIdx(from, i)
+    return
+  }
+  anchor.value = i
+  clickCell(i)
+}
+function selectMonth(d: Date): void {
+  const prefix = dateKey(d).slice(0, 7)
+  const keys = calendar.value.cells.filter((c) => c.key.startsWith(prefix)).map((c) => c.key)
+  if (keys.length) setSelected([keys[0], keys[keys.length - 1]])
+}
+function onLeave(): void {
+  cursor.value = null
+}
+function onBlur(): void {
+  cursor.value = null
+}
+onUnmounted(() => window.removeEventListener('mouseup', onUp))
+
+/** 區間外框：逐格外緣（只畫和區間外相鄰的邊） */
+const rangePath = computed(() => {
+  const r = rangeIdx.value
+  if (!r) return ''
+  const cells = calendar.value.cells
+  const set = new Set<string>()
+  for (let i = r[0]; i <= r[1]; i++) set.add(`${cells[i].col},${cells[i].row}`)
+  const p = pitch.value
+  const half = props.cellGap / 2
+  const out: string[] = []
+  for (let i = r[0]; i <= r[1]; i++) {
+    const { col, row } = cells[i]
+    const x0 = layout.value.left + col * p - half
+    const y0 = layout.value.top + row * p - half
+    const x1 = x0 + p
+    const y1 = y0 + p
+    if (!set.has(`${col},${row - 1}`)) out.push(`M${x0},${y0}H${x1}`)
+    if (!set.has(`${col},${row + 1}`)) out.push(`M${x0},${y1}H${x1}`)
+    if (!set.has(`${col - 1},${row}`)) out.push(`M${x0},${y0}V${y1}`)
+    if (!set.has(`${col + 1},${row}`)) out.push(`M${x1},${y0}V${y1}`)
+  }
+  return out.join('')
+})
+
+// ---- 圖例篩選：只亮出某一級距的日子 ----
+const levelFilter = ref<number | null>(null)
+function toggleLevel(i: number): void {
+  levelFilter.value = levelFilter.value === i ? null : i
+  lastAction.value = levelFilter.value === null ? t.value.filterCleared : t.value.levelDays(levelCount.value)
+}
+const levelCount = computed(() => (levelFilter.value === null ? 0 : calendar.value.cells.filter((c) => c.value !== null && levelOf(c.value, thresholds.value) === levelFilter.value).length))
+watch(palette, (p) => {
+  if (levelFilter.value !== null && levelFilter.value >= p.length) levelFilter.value = null
+})
+function dimmed(c: CalendarCell, i: number): boolean {
+  if (levelFilter.value !== null && (c.value === null || levelOf(c.value, thresholds.value) !== levelFilter.value)) return true
+  return !!rangeIdx.value && !drag.value && !inRange(i)
+}
+
+// ---- 摘要文字 ----
+const lastAction = ref('')
+const fmtValue = (v: number) => `${fmt(v)}${props.unit ? ` ${props.unit}` : ''}`
+const shortDate = (key: string) => {
+  const [, m, d] = key.split('-').map(Number)
+  return i18n.value.calendarHeatmap.shortDate(m, d)
+}
+const rangeLabel = (s: CalendarRangeSummary) => (s.start === s.end ? shortDate(s.start) : t.value.dateRange(shortDate(s.start), shortDate(s.end)))
+
 function onKey(event: KeyboardEvent): void {
   const cells = calendar.value.cells
   if (!cells.length) return
   const cur = cursor.value
+  if (event.key === 'Escape') {
+    if (cur !== null) cursor.value = null
+    else if (sel.value) setSelected(null)
+    else if (levelFilter.value !== null) toggleLevel(levelFilter.value)
+    return
+  }
   const move = (days: number) => {
     const base = cur === null ? 0 : cur
     return Math.min(cells.length - 1, Math.max(0, base + days))
@@ -297,13 +519,19 @@ function onKey(event: KeyboardEvent): void {
         clickCell(cur)
       }
       return
-    case 'Escape':
-      cursor.value = null
-      return
     default:
       return
   }
   event.preventDefault()
+  if (event.shiftKey && next !== null) {
+    const from = anchor.value ?? cur ?? next
+    anchor.value = from
+    cursor.value = next
+    selectIdx(from, next)
+    revealCursor()
+    return
+  }
+  anchor.value = next
   cursor.value = next
   revealCursor()
 }
@@ -325,6 +553,12 @@ onMounted(scrollToEnd)
 watch(range, () => void nextTick(scrollToEnd))
 
 defineExpose({
+  /** 選取區間（'YYYY-MM-DD'；null 清除） */
+  selectRange(start: string | null, end?: string): void {
+    setSelected(start === null ? null : [start, end ?? start])
+  },
+  /** 目前選取區間的摘要；沒有選取時為 null */
+  rangeSummary: () => selSummary.value,
   /** 把游標移到某一天（'YYYY-MM-DD'）；不在範圍內時不動，回傳是否成功 */
   focusDate(date: string): boolean {
     const i = calendar.value.cells.findIndex((c) => c.key === date)
@@ -336,3 +570,19 @@ defineExpose({
 })
 
 </script>
+
+<style scoped>
+.ch-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.ch-link:hover {
+  text-decoration: underline;
+}
+.ch-link:focus-visible,
+.ch-swatch:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

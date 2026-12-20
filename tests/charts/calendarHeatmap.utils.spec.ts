@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  summarizeRange,
+  trailingMean,
   addDays,
   buildCalendar,
   calendarRange,
@@ -93,5 +95,29 @@ describe('calendarHeatmap utils', () => {
     expect(levelRange(0, th)).toEqual({ from: null, to: 2 })
     expect(levelRange(2, th)).toEqual({ from: 4, to: 6 })
     expect(levelRange(4, th)).toEqual({ from: 8, to: null })
+  })
+
+  it('summarizeRange / trailingMean：區間摘要（含空白日、順序不拘）與前 n 天平均', () => {
+    const vals = new Map([
+      ['2026-11-02', 4],
+      ['2026-11-03', 8],
+      ['2026-11-05', 2],
+    ])
+    const cal = buildCalendar(new Date(2026, 10, 2), new Date(2026, 10, 8), 1, vals)
+    expect(summarizeRange(cal.cells, '2026-11-05', '2026-11-02')).toEqual({
+      start: '2026-11-02',
+      end: '2026-11-05',
+      days: 4,
+      dataDays: 3,
+      total: 14,
+      mean: 14 / 3,
+      max: { date: '2026-11-03', value: 8 },
+      min: { date: '2026-11-05', value: 2 },
+    })
+    expect(summarizeRange(cal.cells, '2026-11-06', '2026-11-08')).toMatchObject({ days: 3, dataDays: 0, total: 0, mean: null, max: null })
+    expect(trailingMean(cal.cells, 0)).toBeNull()
+    expect(trailingMean(cal.cells, 3)).toBe((4 + 8) / 2)
+    expect(trailingMean(cal.cells, 5, 2)).toBe(2)
+    expect(trailingMean(cal.cells, 6, 2)).toBeNull()
   })
 })

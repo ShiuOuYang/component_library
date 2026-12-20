@@ -192,9 +192,22 @@
             預設把最小～最大值等分成 5 級；<code>thresholds</code> + <code>colors</code> 可以改成門檻分級（例如良率紅黃綠）。
             沒有資料的日子只畫外框（和 0 不同），今天加粗外框；範圍比容器寬時可水平捲動，一開始捲到最近的日子。鍵盤：Tab 進入後 ↑↓ 前後一天、←→ 前後一週、Enter 等同點擊。
           </p>
+          <p class="text-sm text-content-secondary mb-4">
+            區間選取：在格子上拖曳、Shift + 點擊，或 Shift + 方向鍵選一段日子；點月份選整個月。圖下方顯示天數、合計、日均與最高的一天，
+            區間外的日子淡化（<code>v-model:selected</code>、<code>range-select</code> 事件）。圖例的色塊可以點：只亮出該級距的日子並顯示天數。
+            Tooltip 附「比前 7 天平均」的變化。Esc 依序關閉提示、清除區間、取消級距篩選。
+          </p>
           <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
-              <CalendarHeatmap :data="defectDays" title="SMT 每日異常件數（週日停線）" unit="件" end="2026-11-20" @cell-click="(c) => (pickedDay = c)" />
+              <CalendarHeatmap
+                v-model:selected="defectRange"
+                :data="defectDays"
+                title="SMT 每日異常件數（週日停線）"
+                unit="件"
+                end="2026-11-20"
+                @cell-click="(c) => (pickedDay = c)"
+              />
+              <p class="mt-2 text-sm text-content-secondary" data-doc-range>選取區間：{{ defectRange ? defectRange.join(' ～ ') : '無（拖曳或點月份）' }}</p>
               <p class="mt-2 text-sm text-content-secondary" aria-live="polite">
                 {{ pickedDay ? `${pickedDay.date}：${pickedDay.value ?? '無資料'}${pickedDay.value === null ? '' : ' 件'}` : '點一下某一天' }}
               </p>
@@ -294,6 +307,7 @@
           <h3 class="text-lg font-semibold text-content-primary mt-6">CalendarHeatmap</h3>
           <ApiTable of="CalendarHeatmap" title="Props" :rows="calendarProps" />
           <ApiTable of="CalendarHeatmap" title="Events" :rows="calendarEvents" />
+          <ApiTable of="CalendarHeatmap" title="Slots" :rows="calendarSlots" />
           <ApiTable of="CalendarHeatmap" title="方法（ref）" :rows="calendarMethods" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">RadarChart</h3>
           <ApiTable of="RadarChart" title="Props" :rows="radarProps" />
@@ -344,6 +358,7 @@ const defectDays = dayList('2026-11-20', 182)
 const rnd2 = seeded(42)
 const yieldDays = dayList('2026-11-20', 120).map((dt) => ({ date: keyOf(dt), value: Math.round((99.2 - rnd2() ** 3 * 7) * 10) / 10 }))
 const pickedDay = ref(null)
+const defectRange = ref(null)
 
 // ---- RadarChart ----
 const supplierAxes = [
@@ -438,9 +453,21 @@ const calendarProps = [
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
   { name: 'showLegend / showMonths / showWeekdays', type: 'boolean', def: 'true', desc: '圖例／月份／星期標籤' },
   { name: 'markToday', type: 'boolean', def: 'true', desc: '今天加外框' },
+  { name: 'selected', type: "['YYYY-MM-DD', 'YYYY-MM-DD'] | null", def: 'null', desc: '已選的日期區間（v-model:selected）；上方顯示摘要、區間外淡化' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過時顯示提示（含比前 7 天平均）' },
 ]
-const calendarEvents = [{ name: 'cell-click', params: "({ date: 'YYYY-MM-DD', value: number | null })", desc: '點擊或按 Enter 某一天' }]
-const calendarMethods = [{ name: 'focusDate(date)', type: "(date: 'YYYY-MM-DD') => boolean", desc: '把游標移到某一天並聚焦；不在範圍內時回傳 false' }]
+const calendarEvents = [
+  { name: 'cell-click', params: "({ date: 'YYYY-MM-DD', value: number | null })", desc: '點擊或按 Enter 某一天（拖曳選取結束時不送）' },
+  { name: 'cell-hover', params: "({ date, value } | null)", desc: '滑過或鍵盤移到某一天；離開時為 null' },
+  { name: 'update:selected', params: "(range: ['YYYY-MM-DD', 'YYYY-MM-DD'] | null)", desc: '選取區間改變' },
+  { name: 'range-select', params: '(summary: CalendarRangeSummary | null)', desc: '選取後的摘要：{ start, end, days, dataDays, total, mean, max, min }' },
+]
+const calendarSlots = [{ name: 'tooltip', params: '{ tooltipData: CalendarHeatmapTooltip | null, tooltipVisible: boolean }', desc: '自訂提示：{ cell, prevMean, change }' }]
+const calendarMethods = [
+  { name: 'focusDate(date)', type: "(date: 'YYYY-MM-DD') => boolean", desc: '把游標移到某一天並聚焦；不在範圍內時回傳 false' },
+  { name: 'selectRange(start, end?)', type: "(start: string | null, end?: string) => void", desc: '選取區間（只給 start 時選一天；null 清除）' },
+  { name: 'rangeSummary()', type: '() => CalendarRangeSummary | null', desc: '目前選取區間的摘要' },
+]
 
 const kpis = [
   {

@@ -1215,6 +1215,16 @@
 
 ### 變更
 
+- **AttributeAgreementChart**：兩張圖可滑過、點選與鍵盤操作。滑過一欄顯示該評估者的評估者內 / vs 標準一致率、Kappa、誤判次數與前後不一的零件數；
+  點一下（或摘要表裡的名字）選取評估者（`v-model:selected`），兩張圖與摘要、誤判表同步標示，零件明細可勾選「只看他有問題的零件」。
+  圖面可 Tab 進入：← → 切換、Enter 選取、Esc 依序關閉。新增 `appraiser-hover`、`appraiser-click` 事件、`tooltip` slot 與 `appraiser()` 方法。
+- **GageRRChart**：可選取零件與作業員（`v-model:selected-part`、`v-model:selected-operator`）。點依零件圖的零件（或 Enter）後六張圖都標示它，
+  上方列出每位作業員的量測值、全距與「與零件平均差」並標出偏差最大的人；點 R / X̄ / 交互作用圖上的點同時選取零件與作業員；
+  有 R 超出 UCL 時可用按鈕依序跳到每一格。新增 `cell-click`、`part-click` 事件與 `selectPart()`、`selectOperator()` 方法。
+- **CalendarHeatmap**：區間選取——拖曳、Shift + 點擊或 Shift + 方向鍵選一段日子，點月份選整月（`v-model:selected`），圖下方顯示天數、合計、日均與最高，
+  區間外淡化；圖例色塊可點選只看某一級距；tooltip 附「比前 7 天平均」的變化。新增 `cell-hover`、`range-select` 事件、`tooltip` slot、
+  `selectRange()`、`rangeSummary()` 方法，以及 `summarizeRange`、`trailingMean` 函式。
+
 - **DoeEffectsChart**：三張圖都可以滑過與選取。滑過顯示效果、係數、標準化效果與是否顯著，主效果附兩個水準的平均、交互作用附四種組合的平均；
   點一個項目選取（`v-model:selected`），切換圖時保留選取，相關的主效果與交互作用小圖加上外框、無關的變淡。
   圖面可 Tab 進入：柏拉圖 ↑ ↓、主效果與交互作用 ← → 逐項，Enter 選取，Esc 依序關閉。新增 `term-hover`、`term-click` 事件與 `effect()` 方法。

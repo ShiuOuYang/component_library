@@ -43,13 +43,65 @@
           :class="pinnedOp === op ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="pinnedOp === op"
           :data-op="op"
-          @click="pinnedOp = pinnedOp === op ? null : op"
+          @click="setOp(pinnedOp === op ? null : op)"
           @mouseenter="hoverOp = op"
           @mouseleave="hoverOp = null"
         >
           <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: opColor(j) }" aria-hidden="true" />
           {{ op }}
         </button>
+        <button
+          v-if="oocCells.length"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border border-danger px-2 py-0.5 text-danger hover:bg-danger-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :title="t.oocHint"
+          data-next-ooc
+          @click="nextOoc"
+        >
+          <span class="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">skip_next</span>
+          {{ t.oocNext(oocCells.length) }}
+        </button>
+        <button v-if="pinnedOp !== null || pinnedPart !== null" type="button" class="grr-link" data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
+      </div>
+
+      <!-- 已選零件：各作業員的量測值與偏差 -->
+      <div v-if="partDetail" class="rounded-md border border-stroke-light bg-surface-primary p-2 text-xs" data-part-detail>
+        <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
+          <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>
+          <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
+          <button type="button" class="grr-link ml-auto" data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
+        </div>
+        <div v-scroll-region="t.partDetail(partDetail.part)" class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+          <table class="w-full tabular-nums">
+            <thead>
+              <tr class="border-b border-stroke-default text-content-secondary">
+                <th scope="col" class="whitespace-nowrap py-1 pr-2 text-left font-medium">{{ t.operator }}</th>
+                <th scope="col" class="whitespace-nowrap px-2 py-1 text-left font-medium">{{ t.values }}</th>
+                <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.mean }}</th>
+                <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.range }}</th>
+                <th scope="col" class="whitespace-nowrap py-1 pl-2 text-right font-medium">{{ t.deviation }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in partDetail.rows"
+                :key="r.operator"
+                class="border-b border-stroke-light"
+                :class="pinnedOp === r.operator ? 'bg-accent-subtle' : ''"
+                :data-detail-op="r.operator"
+              >
+                <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-medium text-content-primary">
+                  <span class="mr-1 inline-block h-2 w-2 rounded-full" :style="{ background: opColor(r.index) }" aria-hidden="true" />{{ r.operator }}
+                </th>
+                <td class="whitespace-nowrap px-2 py-1 text-content-secondary">{{ r.values.map(fmtFine).join(' / ') }}</td>
+                <td class="px-2 py-1 text-right text-content-primary">{{ fmtFine(r.mean) }}</td>
+                <td class="px-2 py-1 text-right" :class="r.overUcl ? 'font-semibold text-danger' : 'text-content-primary'" :data-over-ucl="r.overUcl || undefined">{{ fmtFine(r.range) }}</td>
+                <td class="py-1 pl-2 text-right" :class="partDetail.worst?.operator === r.operator ? 'font-semibold text-content-primary' : 'text-content-secondary'">{{ fmtSigned(r.diff) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="grid gap-4" :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }">
@@ -128,7 +180,10 @@
                   :style="{ fill: pk === 'range' && c.range > res.rLimits.ucl ? chartTheme.danger : opColor(j), stroke: chartTheme.surface, opacity: dimPart(c.part) ? 0.35 : 1 }"
                   stroke-width="1"
                   :data-cell="`${c.part}|${op}`"
+                  :data-pinned="pinnedPart === c.part && (pinnedOp === null || pinnedOp === op) ? '' : undefined"
+                  class="cursor-pointer"
                   @mouseenter="onCell(pk, c, j * res.parts.length + i)"
+                  @click="clickCell(c)"
                 />
                 <text :x="(cellX(j * res.parts.length) + cellX((j + 1) * res.parts.length - 1)) / 2" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
               </g>
@@ -136,8 +191,9 @@
 
             <!-- ④ 依零件 -->
             <g v-else-if="pk === 'byPart'">
-              <rect v-if="activePart !== null" :x="partX(partIdx(activePart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartTheme.accent, opacity: 0.08 }" aria-hidden="true" />
-              <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" @mouseenter="onPart(pk, pt)">
+              <rect v-if="pinnedPart !== null" :x="partX(partIdx(pinnedPart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartPalette.primary, opacity: 0.12 }" aria-hidden="true" data-pinned-band />
+              <rect v-if="activePart !== null && activePart !== pinnedPart" :x="partX(partIdx(activePart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartTheme.accent, opacity: 0.08 }" aria-hidden="true" />
+              <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" class="cursor-pointer" @mouseenter="onPart(pk, pt)" @click="clickPart(pt)">
                 <rect :x="partX(i) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
                 <circle
                   v-for="(v, k) in partValues(pt)"
@@ -149,13 +205,13 @@
                 />
                 <text :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted, fontWeight: activePart === pt ? 600 : 400 }" aria-hidden="true">{{ shortPart(pt) }}</text>
               </g>
-              <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, res!.partMeans.get(pt)!)]))" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
-              <circle v-for="(pt, i) in res.parts" :key="`m${pt}`" :cx="partX(i)" :cy="yOf(pk, res.partMeans.get(pt)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" aria-hidden="true" />
+              <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, res!.partMeans.get(pt)!)]))" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
+              <circle v-for="(pt, i) in res.parts" :key="`m${pt}`" :cx="partX(i)" :cy="yOf(pk, res.partMeans.get(pt)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
             </g>
 
             <!-- ⑤ 依作業員：盒鬚 + 平均 -->
             <g v-else-if="pk === 'byOperator'">
-              <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op, j)">
+              <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op, j)" @click="setOp(pinnedOp === op ? null : op)">
                 <rect :x="opX(j) - opStep / 2" :y="M.t" :width="opStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
                 <line :x1="opX(j)" :x2="opX(j)" :y1="yOf(pk, opStats[j].min)" :y2="yOf(pk, opStats[j].max)" :style="{ stroke: chartTheme.axis }" />
                 <rect
@@ -169,8 +225,8 @@
                 <line :x1="opX(j) - boxW / 2" :x2="opX(j) + boxW / 2" :y1="yOf(pk, opStats[j].median)" :y2="yOf(pk, opStats[j].median)" stroke-width="2" :style="{ stroke: opColor(j) }" />
                 <text :x="opX(j)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
               </g>
-              <path :d="meanPath(res.operators.map((op, j) => [opX(j), yOf(pk, res!.operatorMeans.get(op)!)]))" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
-              <circle v-for="(op, j) in res.operators" :key="`m${op}`" :cx="opX(j)" :cy="yOf(pk, res.operatorMeans.get(op)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" aria-hidden="true" />
+              <path :d="meanPath(res.operators.map((op, j) => [opX(j), yOf(pk, res!.operatorMeans.get(op)!)]))" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
+              <circle v-for="(op, j) in res.operators" :key="`m${op}`" :cx="opX(j)" :cy="yOf(pk, res.operatorMeans.get(op)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
             </g>
 
             <!-- ⑥ 交互作用 -->
@@ -184,7 +240,9 @@
                   :cy="yOf(pk, cell(pt, op).mean)"
                   :r="activePart === pt ? 4.5 : 3"
                   :style="{ fill: opColor(j), stroke: chartTheme.surface }"
+                  class="cursor-pointer"
                   @mouseenter="onCell(pk, cell(pt, op), null, i)"
+                  @click="clickCell(cell(pt, op))"
                 />
               </g>
               <text v-for="(pt, i) in res.parts" :key="`x${pt}`" :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted }" aria-hidden="true">{{ shortPart(pt) }}</text>
@@ -303,6 +361,10 @@ export interface GageRRChartProps {
   panels?: GagePanel[]
   /** 顯示變異成分與 ANOVA 表 */
   showTables?: boolean
+  /** 已選（標示）的作業員（v-model:selectedOperator） */
+  selectedOperator?: string | null
+  /** 已選的零件（v-model:selectedPart）：各圖標示並顯示該零件的明細 */
+  selectedPart?: string | null
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -324,6 +386,8 @@ const props = withDefaults(defineProps<GageRRChartProps>(), {
   basis: 'auto',
   panels: () => ['components', 'range', 'mean', 'byPart', 'byOperator', 'interaction'],
   showTables: true,
+  selectedOperator: null,
+  selectedPart: null,
   width: 900,
   autoResize: false,
   debounceDelay: 100,
@@ -334,6 +398,12 @@ const props = withDefaults(defineProps<GageRRChartProps>(), {
 })
 
 const emit = defineEmits<{
+  /** 點 R / X̄ / 交互作用圖上的一點（某零件 × 某作業員） */
+  (e: 'cell-click', cell: GageCell): void
+  /** 點依零件圖的某個零件（或按 Enter） */
+  (e: 'part-click', part: string): void
+  (e: 'update:selectedOperator', operator: string | null): void
+  (e: 'update:selectedPart', part: string | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -476,6 +546,10 @@ const fmtPct = (v: number) => `${d3.format('.2f')(v)}%`
 const fmtF = (v: number) => (Number.isFinite(v) ? d3.format('.4~g')(v) : '∞')
 const fmtP = (p: number) => (p < 0.001 ? '< 0.001' : d3.format('.3f')(p))
 const fmtNdc = (n: number) => (Number.isFinite(n) ? String(n) : '∞')
+/** 零件明細：量測值之間的差異常在第 4 位有效數字之後，用 6 位；偏差用 3 位 */
+const fmtFine = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.6~g')(v))
+const fmtDiff = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.3~g')(v))
+const fmtSigned = (v: number) => (Math.abs(v) < 1e-12 ? fmtDiff(0) : v > 0 ? `+${fmtDiff(v)}` : `−${fmtDiff(-v)}`)
 // 留一格給「…」；中文零件名算兩格（原本按字數算，中文名稱會超出）
 const shortPart = (pt: string) => clipText(pt, partStep.value - 6, { unit: 6, min: 1 })
 const verdictClass = computed(() => {
@@ -497,14 +571,82 @@ function panelAria(pk: GagePanel): string {
 
 // ---- 互動 ----
 const hoverOp = ref<string | null>(null)
-const pinnedOp = ref<string | null>(null)
+const pinnedOp = ref<string | null>(props.selectedOperator)
 const hoverPart = ref<string | null>(null)
-const activePart = computed(() => hoverPart.value)
+const pinnedPart = ref<string | null>(props.selectedPart)
+watch(
+  () => props.selectedOperator,
+  (v) => (pinnedOp.value = v),
+)
+watch(
+  () => props.selectedPart,
+  (v) => (pinnedPart.value = v),
+)
+const activePart = computed(() => hoverPart.value ?? pinnedPart.value)
 const activeOp = computed(() => hoverOp.value ?? pinnedOp.value)
 const dimOp = (op: string) => activeOp.value !== null && activeOp.value !== op
 const dimPart = (pt: string) => activePart.value !== null && activePart.value !== pt
 watch(res, (r) => {
-  if (pinnedOp.value && !r?.operators.includes(pinnedOp.value)) pinnedOp.value = null
+  if (pinnedOp.value && !r?.operators.includes(pinnedOp.value)) setOp(null)
+  if (pinnedPart.value && !r?.parts.includes(pinnedPart.value)) setPart(null)
+})
+function setOp(op: string | null): void {
+  if (pinnedOp.value === op) return
+  pinnedOp.value = op
+  emit('update:selectedOperator', op)
+  announcement.value = op === null ? t.value.cleared : t.value.labeled(t.value.operator, op)
+}
+function setPart(pt: string | null): void {
+  if (pinnedPart.value === pt) return
+  pinnedPart.value = pt
+  emit('update:selectedPart', pt)
+  if (pt !== null && res.value) kbPart.value = Math.max(0, res.value.parts.indexOf(pt))
+  announcement.value = pt === null ? t.value.cleared : t.value.clauses(partLines(pt))
+}
+function clearAll(): void {
+  setOp(null)
+  setPart(null)
+}
+function clickPart(pt: string): void {
+  emit('part-click', pt)
+  setPart(pinnedPart.value === pt ? null : pt)
+}
+function clickCell(c: GageCell): void {
+  emit('cell-click', c)
+  const same = pinnedPart.value === c.part && pinnedOp.value === c.operator
+  setPart(same ? null : c.part)
+  setOp(same ? null : c.operator)
+}
+
+// ---- R 超出 UCL 的點：依序跳到下一個 ----
+const oocCells = computed(() => {
+  const r = res.value
+  if (!r) return []
+  return r.operators.flatMap((op) => cellsOf(op).filter((c) => c.range > r.rLimits.ucl))
+})
+function nextOoc(): void {
+  const list = oocCells.value
+  if (!list.length) return
+  const cur = list.findIndex((c) => c.part === pinnedPart.value && c.operator === pinnedOp.value)
+  const c = list[(cur + 1) % list.length]
+  setPart(c.part)
+  setOp(c.operator)
+  announcement.value = t.value.clauses([`${t.value.part} ${c.part} · ${t.value.operator} ${c.operator}`, `${t.value.range} ${fmt(c.range)}`, `UCL ${fmt(res.value!.rLimits.ucl)}`])
+}
+
+// ---- 已選零件的明細 ----
+const partDetail = computed(() => {
+  const r = res.value
+  const pt = pinnedPart.value
+  if (!r || pt === null || !r.parts.includes(pt)) return null
+  const mean = r.partMeans.get(pt)!
+  const rows = r.operators.map((op, index) => {
+    const c = cell(pt, op)
+    return { operator: op, index, values: c.values, mean: c.mean, range: c.range, diff: c.mean - mean, overUcl: c.range > r.rLimits.ucl }
+  })
+  const all = rows.flatMap((x) => x.values)
+  const worst = r.operators.length > 1 ? rows.reduce((a, b) => (Math.abs(b.diff) > Math.abs(a.diff) ? b : a)) : null
+  return { part: pt, mean, min: Math.min(...all), max: Math.max(...all), rows, worst }
 })
 
 const tip = ref<{ panel: GagePanel; style: Record<string, string | undefined>; lines: string[] } | null>(null)
@@ -556,6 +698,17 @@ function onPartFocus(): void {
 }
 function onPartKey(e: KeyboardEvent): void {
   const n = res.value!.parts.length
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    clickPart(res.value!.parts[kbPart.value])
+    return
+  }
+  if (e.key === 'Escape') {
+    if (pinnedPart.value === null && pinnedOp.value === null) return
+    e.preventDefault()
+    clearAll()
+    return
+  }
   const map: Record<string, number> = { ArrowRight: kbPart.value + 1, ArrowLeft: kbPart.value - 1, Home: 0, End: n - 1 }
   if (!(e.key in map)) return
   e.preventDefault()
@@ -567,5 +720,24 @@ defineExpose({
   result: () => res.value,
   /** 資料問題：empty / parts / operators / trials / missing */
   error: () => error.value,
+  /** 選取零件（null 清除） */
+  selectPart: (pt: string | null) => setPart(pt),
+  /** 標示作業員（null 清除） */
+  selectOperator: (op: string | null) => setOp(op),
 })
 </script>
+
+<style scoped>
+.grr-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.grr-link:hover {
+  text-decoration: underline;
+}
+.grr-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>
