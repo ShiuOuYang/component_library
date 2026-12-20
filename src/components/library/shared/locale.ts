@@ -4746,6 +4746,11 @@ export interface ChptLocale {
   sparkline: {
     title: string
     summary: (n: number, first: string, last: string, max: string, min: string) => string
+    vsPrev: (delta: string) => string
+    vsSelected: (label: string, delta: string) => string
+    selectedPoint: (label: string, value: string) => string
+    cleared: string
+    keyHint: string
   }
   gauge: {
     title: string
@@ -4785,6 +4790,11 @@ export interface ChptLocale {
   }
   statusScatter: {
     title: string
+    selected: (n: number) => string
+    summary: string
+    clearSelection: string
+    cleared: string
+    keyHint: string
   }
   waterfall: {
     title: string
@@ -6325,6 +6335,20 @@ export interface ChptLocale {
     ariaLabel: (title: string, routes: number, total: string, crossings: number) => string
     missing: (label: string, stops: string) => string
     noRoutes: string
+    selectedText: (label: string) => string
+    clear: string
+    cleared: string
+    close: string
+    sep: string
+    keyHint: string
+    oneWay: (from: string, to: string) => string
+    bothWays: (from: string, to: string) => string
+    segmentStats: (trips: number, length: string, total: string) => string
+    visits: (trips: number, links: number) => string
+    noFlows: string
+    flowLine: (other: string, trips: number, length: string, routes: string) => string
+    crossingTitle: string
+    crossingSegment: (route: string, from: string, to: string) => string
   }
   correlation: {
     title: string
@@ -11234,6 +11258,11 @@ export const zhTW: ChptLocale = {
   sparkline: {
     title: '趨勢',
     summary: (n, a, b, max, min) => `${n} 筆，從 ${a} 到 ${b}，最高 ${max}，最低 ${min}`,
+    vsPrev: (d) => `較前一點 ${d}`,
+    vsSelected: (label, d) => `與 ${label} 相比 ${d}`,
+    selectedPoint: (label, v) => `已選取 ${label}：${v}`,
+    cleared: '已清除選取',
+    keyHint: '←→ 逐點、Home / End 跳到頭尾、Enter 選取比較、Esc 清除',
   },
   gauge: {
     title: '儀表',
@@ -11273,6 +11302,11 @@ export const zhTW: ChptLocale = {
   },
   statusScatter: {
     title: '狀態散佈圖',
+    selected: (n) => `已框選 ${n.toLocaleString()} 點`,
+    summary: '框選統計',
+    clearSelection: '清除框選',
+    cleared: '已清除框選',
+    keyHint: 'Shift + 拖曳框選；方向鍵平移、+ − 縮放、0 重設、Esc 清除框選',
   },
   waterfall: {
     title: '瀑布圖',
@@ -12910,6 +12944,20 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, routes, total, crossings) => `${title}：${routes} 條路線，總移動距離 ${total}，${crossings} 處交叉`,
     missing: (label, stops) => `「${label}」有不存在的站點：${stops}`,
     noRoutes: '沒有路線',
+    selectedText: (label) => `已選：${label}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    close: '關閉',
+    sep: '、',
+    keyHint: '←→ 逐站、↑↓ 切換路線、Enter 選取站點、Esc 清除',
+    oneWay: (from, to) => `${from} → ${to}`,
+    bothWays: (from, to) => `${from} ↔ ${to}（來回）`,
+    segmentStats: (trips, length, total) => `${trips} 趟 × ${length} = ${total}`,
+    visits: (trips, links) => `進出 ${trips} 趟，連到 ${links} 個站點`,
+    noFlows: '沒有路線經過這個站點',
+    flowLine: (other, trips, length, routes) => `↔ ${other}：${trips} 趟 × ${length}（${routes}）`,
+    crossingTitle: '動線交叉',
+    crossingSegment: (route, from, to) => `${route}：${from} → ${to}`,
   },
   correlation: {
     title: '相關矩陣',

@@ -104,7 +104,7 @@ describe('SparklineChart', () => {
     const p = w.emitted('point-hover')![0][0] as SparklinePoint
     expect(p).toMatchObject({ index: 1, value: 5, label: 'W2' })
     expect(p.datum).toBe(data[1])
-    expect(w.find('[role="tooltip"]').text()).toBe('5%W2')
+    expect(w.find('[role="tooltip"]').text()).toBe('5%W2較前一點 +2% (+66.7%)')
     expect(w.find('.spark-hover line').attributes('x1')).toBe('26.5')
     // 同一點不重複送
     await move(w, 28)
@@ -272,5 +272,98 @@ describe('GaugeChart', () => {
     const [payload] = w.emitted('chart-ready')![0] as [{ width: number; height: number }]
     expect(payload.width).toBe(300)
     expect(payload.height).toBeGreaterThan(150)
+  })
+})
+
+describe('SparklineChart：差異、選取比較與鍵盤', () => {
+  const click = (w: VueWrapper, x: number) => {
+    w.find('svg').element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: 5 }))
+    return nextTick()
+  }
+
+  it('提示框附上與前一點的差異；第一點沒有差異；前一點為 0 時只顯示差值', async () => {
+    const w = await mountSpark({ data: [0, 5, 4, 8, 6] })
+    await move(w, 0)
+    expect(w.find('[data-tooltip-delta]').exists()).toBe(false)
+    expect(w.emitted('tooltip-show')![0][0]).toMatchObject({ delta: null, deltaPct: null, compare: null })
+    await move(w, 26.5)
+    expect(w.find('[data-tooltip-delta]').text()).toBe('較前一點 +5')
+    await move(w, 53)
+    expect(w.find('[data-tooltip-delta]').text()).toBe('較前一點 −1 (−20.0%)')
+  })
+
+  it('跳過 null 找前一點；higherIsBetter 決定紅綠', async () => {
+    const w = await mountSpark({ data: [3, null, 6, 4, 4], higherIsBetter: false })
+    await move(w, 53)
+    const d = w.find('[data-tooltip-delta]')
+    expect(d.text()).toBe('較前一點 +3 (+100.0%)')
+    expect((d.element as HTMLElement).style.color).toContain('danger')
+    await move(w, 106)
+    expect(w.find('[data-tooltip-delta]').text()).toBe('較前一點 ±0 (+0.0%)')
+    expect((w.find('[data-tooltip-delta]').element as HTMLElement).style.color).toBe('')
+  })
+
+  it('點擊選取一點，再滑過其他點就和它比較；再點一次取消', async () => {
+    const w = await mountSpark({ data: ['W1', 'W2', 'W3', 'W4', 'W5'].map((label, i) => ({ label, value: [3, 5, 4, 8, 6][i] })), selectable: true })
+    await move(w, 26.5)
+    await click(w, 26.5)
+    expect(w.emitted('point-click')![0][0]).toMatchObject({ index: 1, label: 'W2' })
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([1])
+    expect(w.find('[data-selected-point]').attributes('cx')).toBe('26.5')
+    expect(w.find('p[aria-live]').text()).toBe('已選取 W2：5')
+    await move(w, 79.5)
+    expect(w.find('[data-tooltip-compare]').text()).toBe('與 W2 相比 +3 (+60.0%)')
+    const band = w.find('[data-compare-band]')
+    expect(band.attributes('x')).toBe('26.5')
+    expect(band.attributes('width')).toBe('53')
+    await click(w, 26.5)
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
+    expect(w.find('[data-selected-point]').exists()).toBe(false)
+  })
+
+  it('受控 selected；預設不可選取，點擊只送出 point-click', async () => {
+    const w = await mountSpark({ selected: 3 })
+    expect(w.find('[data-selected-point]').attributes('cx')).toBe('79.5')
+    await click(w, 0)
+    expect(w.emitted('point-click')).toHaveLength(1)
+    expect(w.emitted('update:selected')).toBeUndefined()
+    expect(w.find('svg').classes()).not.toContain('is-clickable')
+    await w.setProps({ selected: null })
+    expect(w.find('[data-selected-point]').exists()).toBe(false)
+  })
+
+  it('keyboard：可聚焦；←→ 逐點、Home / End、Enter 選取、Esc 依序清除', async () => {
+    const w = await mountSpark({ keyboard: true, selectable: true })
+    const svg = w.find('svg')
+    expect(svg.attributes('tabindex')).toBe('0')
+    await svg.trigger('keydown', { key: 'ArrowRight' }) // 沒有位置：從最新一點開始
+    expect((w.emitted('point-hover')!.at(-1)![0] as SparklinePoint).index).toBe(4)
+    await svg.trigger('keydown', { key: 'ArrowLeft' })
+    expect((w.emitted('point-hover')!.at(-1)![0] as SparklinePoint).index).toBe(3)
+    expect(w.find('p[aria-live]').text()).toBe('8、較前一點 +4 (+100.0%)')
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([3])
+    await svg.trigger('keydown', { key: 'Home' })
+    expect(w.find('[data-tooltip-compare]').text()).toBe('與 #4 相比 −5 (−62.5%)')
+    await svg.trigger('keydown', { key: 'End' })
+    expect((w.emitted('point-hover')!.at(-1)![0] as SparklinePoint).index).toBe(4)
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
+  })
+
+  it('沒開 keyboard 時不可聚焦、按鍵不處理；expose select', async () => {
+    const w = await mountSpark()
+    expect(w.find('svg').attributes('tabindex')).toBeUndefined()
+    await w.find('svg').trigger('keydown', { key: 'ArrowRight' })
+    expect(w.emitted('point-hover')).toBeUndefined()
+    const vm = w.vm as unknown as { select: (i: number | null) => void }
+    vm.select(2)
+    await nextTick()
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([2])
+    vm.select(99)
+    await nextTick()
+    expect(w.emitted('update:selected')!.at(-1)).toEqual([null])
   })
 })

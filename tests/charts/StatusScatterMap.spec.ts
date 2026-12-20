@@ -399,3 +399,131 @@ describe('StatusScatterMap：設定範圍後仍能縮放到範圍外的資料', 
     expect(ys.at(-1)).toBe('60.0')
   })
 })
+
+describe('StatusScatterMap：Shift 框選與鍵盤', () => {
+  function mouse(target: EventTarget, type: string, x: number, y: number, init: MouseEventInit = {}) {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: toPx(x), clientY: toPy(y), ...init }))
+  }
+  /** 從資料座標 (x0, y0) 拖到 (x1, y1) */
+  async function boxDrag(w: VueWrapper, x0: number, y0: number, x1: number, y1: number, shift = true) {
+    const surface = w.find('.ssm-surface').element
+    mouse(surface, 'mousedown', x0, y0, { shiftKey: shift })
+    mouse(window, 'mousemove', (x0 + x1) / 2, (y0 + y1) / 2, { shiftKey: shift })
+    await nextTick()
+    mouse(window, 'mousemove', x1, y1, { shiftKey: shift })
+    mouse(surface, 'mouseup', x1, y1, { shiftKey: shift })
+    mouse(surface, 'click', x1, y1, { shiftKey: shift })
+    await nextTick()
+    await nextTick()
+  }
+  const key = (w: VueWrapper, k: string) => w.find('svg[tabindex="0"]').trigger('keydown', { key: k })
+
+  it('Shift + 拖曳框選：送出範圍與各狀態筆數，框外的點淡化，不縮放也不算點擊', async () => {
+    const w = await mountMap()
+    await boxDrag(w, 10, 90, 60, 40)
+    const box = w.emitted('update:selection')!.at(-1)![0] as { x: [number, number]; y: [number, number] }
+    expect(box.x[0]).toBeCloseTo(10, 0)
+    expect(box.x[1]).toBeCloseTo(60, 0)
+    expect(box.y[0]).toBeCloseTo(40, 0)
+    expect(box.y[1]).toBeCloseTo(90, 0)
+    const info = w.emitted('selection-change')!.at(-1)![0] as { keys: string[]; total: number; counts: { status: string; count: number }[] }
+    expect(info.keys.sort()).toEqual(['A', 'B', 'C'])
+    expect(info.total).toBe(3)
+    expect(Object.fromEntries(info.counts.map((c) => [c.status, c.count]))).toEqual({ PASS: 2, NEARFAIL: 0, FAIL: 1 })
+    expect(w.find('[data-selection-total]').text()).toBe('已框選 3 點')
+    expect(w.find('[data-status="FAIL"]').text()).toContain('FAIL 1 (33%)')
+    // 框內原色、框外淡化
+    expect(pixelAt(20, 80)[3]).toBe(255)
+    expect(pixelAt(80, 20)[3]).toBeGreaterThan(0)
+    expect(pixelAt(80, 20)[3]).toBeLessThan(255)
+    expect(w.find('.ssm-select-box').exists()).toBe(true)
+    expect(w.emitted('zoom-change')).toBeUndefined()
+    expect(w.emitted('point-click')).toBeUndefined()
+  })
+
+  it('拖曳中畫出虛線框；太小的框當作一般點擊', async () => {
+    const w = await mountMap()
+    const surface = w.find('.ssm-surface').element
+    mouse(surface, 'mousedown', 10, 90, { shiftKey: true })
+    mouse(window, 'mousemove', 40, 60)
+    await nextTick()
+    expect(w.find('.ssm-select-drag').exists()).toBe(true)
+    expect(w.find('.ssm-surface').classes()).toContain('is-selecting')
+    mouse(surface, 'mouseup', 40, 60)
+    mouse(surface, 'click', 40, 60)
+    await nextTick()
+    expect(w.find('.ssm-select-drag').exists()).toBe(false)
+
+    await boxDrag(w, 50, 50, 50.2, 50.2)
+    const picks = w.emitted('update:selection') ?? []
+    expect(picks).toHaveLength(1)
+    expect(w.emitted('point-click')![0][0]).toMatchObject({ key: 'B' })
+  })
+
+  it('受控的 selection；被隱藏的狀態不計入；Esc 與清除按鈕都能清除', async () => {
+    const w = await mountMap({ selection: { x: [40, 60], y: [60, 40] }, hiddenStatuses: ['FAIL'] })
+    expect(w.find('[data-selection-total]').text()).toBe('已框選 1 點')
+    expect(w.find('[data-status="FAIL"]').exists()).toBe(false)
+
+    await key(w, 'Escape')
+    expect(w.emitted('update:selection')!.at(-1)![0]).toBeNull()
+    expect(w.find('[data-selection-summary]').exists()).toBe(false)
+    expect(w.find('p[aria-live]').text()).toBe('已清除框選')
+
+    await w.setProps({ selection: { x: [70, 90], y: [10, 30] } })
+    expect(w.find('[data-selection-total]').text()).toBe('已框選 1 點')
+    // 外部設定範圍也送出統計；回填同一個範圍不重複送
+    const n = w.emitted('selection-change')!.length
+    expect(w.emitted('selection-change')!.at(-1)![0]).toMatchObject({ keys: ['D'], total: 1 })
+    await w.setProps({ selection: { x: [90, 70], y: [30, 10] } })
+    expect(w.emitted('selection-change')).toHaveLength(n)
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(w.emitted('update:selection')!.at(-1)![0]).toBeNull()
+  })
+
+  it('非數值的範圍當作沒有選取；enableBoxSelect=false 時 Shift 拖曳不框選', async () => {
+    const w = await mountMap({ selection: { x: [NaN, 10], y: [0, 10] }, enableBoxSelect: false, enableZoom: false })
+    expect(w.find('[data-selection-summary]').exists()).toBe(false)
+    await boxDrag(w, 10, 90, 60, 40)
+    expect(w.emitted('update:selection')).toBeUndefined()
+  })
+
+  it('鍵盤：+ 放大、方向鍵平移、0 回到全覽', async () => {
+    const w = await mountMap()
+    await key(w, '+')
+    const z1 = w.emitted('zoom-change')!.at(-1)![0] as { scale: number; xDomain: [number, number] }
+    expect(z1.scale).toBeCloseTo(1.5)
+    await key(w, 'ArrowRight')
+    const z2 = w.emitted('zoom-change')!.at(-1)![0] as { xDomain: [number, number] }
+    expect(z2.xDomain[0]).toBeGreaterThan(z1.xDomain[0])
+    await key(w, '-')
+    expect((w.emitted('zoom-change')!.at(-1)![0] as { scale: number }).scale).toBeCloseTo(1)
+    await key(w, '+')
+    await key(w, '0')
+    expect(w.emitted('zoom-reset')).toHaveLength(1)
+  })
+
+  it('expose：setSelection / getSelection / clearSelection', async () => {
+    const w = await mountMap()
+    const vm = w.vm as unknown as {
+      setSelection: (b: { x: [number, number]; y: [number, number] } | null) => void
+      getSelection: () => { total: number; keys: string[] }
+      clearSelection: () => void
+    }
+    vm.setSelection({ x: [70, 90], y: [10, 30] })
+    await nextTick()
+    expect(vm.getSelection()).toMatchObject({ total: 1, keys: ['D'] })
+    vm.clearSelection()
+    await nextTick()
+    expect(vm.getSelection().total).toBe(0)
+    expect(w.emitted('selection-change')).toHaveLength(2)
+  })
+
+  it('卸載時移除框選的監聽', async () => {
+    const w = await mountMap()
+    const remove = vi.spyOn(w.find('.ssm-surface').element, 'removeEventListener')
+    w.unmount()
+    wrapper = null
+    expect(remove).toHaveBeenCalledWith('mousedown', expect.any(Function))
+  })
+})

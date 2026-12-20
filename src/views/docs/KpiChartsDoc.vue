@@ -72,6 +72,31 @@
               <SparklineChart v-bind="s.props" :width="200" :height="48" />
             </div>
           </div>
+          <h3 class="text-lg font-semibold text-content-primary mt-6 mb-2">差異、選取比較與鍵盤</h3>
+          <p class="text-sm text-content-secondary mb-4">
+            提示框附上與前一點的差異（<code>higher-is-better</code> 決定紅綠）。開啟 <code>selectable</code> 後點一下選取某一週（<code>v-model:selected</code>），
+            再滑過其他週就顯示與選取週的差異，兩點之間淡淡標出區間。<code>keyboard</code> 開啟後可用 Tab 聚焦：←→ 逐點、Home / End、Enter 選取、Esc 清除。
+          </p>
+          <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4" data-doc-spark-select>
+            <p class="mb-2 text-xs text-content-secondary">每週不良率（%，越低越好）</p>
+            <SparklineChart
+              v-model:selected="sparkPicked"
+              :data="sparkWeeks"
+              value-field="rate"
+              label-field="week"
+              :value-format="(v) => `${v.toFixed(2)}%`"
+              :higher-is-better="false"
+              :selectable="true"
+              :keyboard="true"
+              :show-min-max="true"
+              :width="320"
+              :height="56"
+            />
+            <p class="mt-2 text-xs text-content-secondary">
+              selected：<code>{{ sparkPicked ?? 'null' }}</code>
+              <template v-if="sparkPicked !== null">（{{ sparkWeeks[sparkPicked].week }}：{{ sparkWeeks[sparkPicked].rate.toFixed(2) }}%）</template>
+            </p>
+          </div>
         </DocLazy>
       </section>
 
@@ -292,6 +317,7 @@
           <ApiTable of="SparklineChart" title="Props" :rows="sparkProps" />
           <ApiTable of="SparklineChart" title="Events" :rows="sparkEvents" />
           <ApiTable of="SparklineChart" title="Slots" :rows="sparkSlots" />
+          <ApiTable of="SparklineChart" title="方法（ref）" :rows="sparkMethods" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">GaugeChart</h3>
           <ApiTable of="GaugeChart" title="Props" :rows="gaugeProps" />
           <ApiTable of="GaugeChart" title="Events" :rows="gaugeEvents" />
@@ -573,6 +599,8 @@ const kpiCards = [
 const lastClicked = ref('')
 
 const weekly = ['W31', 'W32', 'W33', 'W34', 'W35', 'W36', 'W37', 'W38', 'W39', 'W40', 'W41', 'W42']
+const sparkPicked = ref(null)
+const sparkWeeks = [1.82, 1.65, 1.9, 1.48, 1.52, 1.21, 1.35, 1.08, 0.96, 1.12, 0.88, 0.92].map((rate, i) => ({ week: `W${i + 1}`, rate }))
 const sparkDemos = [
   {
     label: '線 + 最高最低點（物件資料，滑過顯示週次）',
@@ -652,18 +680,28 @@ const sparkProps = [
   { name: 'referenceValue', type: 'number | null', def: 'null', desc: '參考線（例如目標值）' },
   { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '提示框與摘要的數值格式' },
   { name: 'title', type: 'string', def: "''", desc: '讀螢幕的摘要名稱（畫面上不顯示）；摘要會念出筆數、首尾、最高最低' },
-  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑鼠移動時，垂直線對到最近的一點並顯示數值' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑鼠移動時，垂直線對到最近的一點並顯示數值、與前一點的差異' },
+  { name: 'selected', type: 'number | null', def: 'null', desc: '選取的點（索引；v-model:selected）；有選取時滑過其他點顯示與它的差異' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點擊（或 keyboard 時按 Enter）選取點；關閉時點擊只送出 point-click' },
+  { name: 'keyboard', type: 'boolean', def: 'false', desc: '可用 Tab 聚焦，←→ 逐點、Home / End、Enter 選取、Esc 清除（KPI 卡片裡一排迷你圖時預設關閉，避免一堆停駐點）' },
+  { name: 'higherIsBetter', type: 'boolean | null', def: 'null', desc: '差異的紅綠：true 增加為綠、false 增加為紅；null 不上色' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '120 / 32 / false', desc: 'autoResize 時跟著容器寬高（容器需有高度）' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 6, 6, 6, 2 } / 150', desc: '預留給端點圓點的空間、autoResize 的重畫延遲（ms）' },
 ]
 
 const sparkEvents = [
   { name: 'point-hover', type: 'SparklinePoint', desc: '{ index, value, label, datum }' },
+  { name: 'point-click', type: 'SparklinePoint', desc: '點擊（或 keyboard 時按 Enter）某一點' },
+  { name: 'update:selected', type: 'number | null', desc: 'v-model:selected' },
   { name: 'tooltip-show / tooltip-hide', type: 'SparklineTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]
 
-const sparkSlots = [{ name: 'tooltip', type: '{ tooltipData, tooltipVisible }', desc: '完全自訂提示框' }]
+const sparkSlots = [{ name: 'tooltip', type: '{ tooltipData, tooltipVisible }', desc: '完全自訂提示框；tooltipData 含 valueText、delta / deltaPct（與前一點）、compare（與選取點）' }]
+const sparkMethods = [
+  { name: 'select(index)', type: '(index: number | null) => void', desc: '選取某一點（沒有值的點視為清除）' },
+  { name: 'containerRef', type: 'Ref<HTMLDivElement>', desc: '外層容器' },
+]
 
 const gaugeProps = [
   { name: 'value', type: 'number | null', def: '—', desc: '數值；null 顯示「—」' },

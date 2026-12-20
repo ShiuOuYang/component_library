@@ -30,9 +30,9 @@ export type { AttributeAgreementChartProps, AttributeAgreementTooltip } from './
 export { analyzeAgreement, fleissKappa, cohenKappa, clopperPearson, kappaLevel } from './utils/attributeAgreement'
 export type { AgreementRecord, AgreementRate, AppraiserAgreement, PartAgreement, AgreementAnalysis, KappaLevel } from './utils/attributeAgreement'
 export { default as SpaghettiDiagram } from './SpaghettiDiagram.vue'
-export type { SpaghettiDiagramProps, SpaghettiZone } from './SpaghettiDiagram.vue'
-export { summarizeSpaghetti, compareSpaghetti, stationDistance } from './utils/spaghetti'
-export type { SpaghettiStation, SpaghettiRoute, SpaghettiMetric, SpaghettiSegment, SpaghettiEdge, SpaghettiCrossing, SpaghettiRouteSummary, SpaghettiSummary, SpaghettiComparison } from './utils/spaghetti'
+export type { SpaghettiDiagramProps, SpaghettiZone, SpaghettiTooltip } from './SpaghettiDiagram.vue'
+export { summarizeSpaghetti, compareSpaghetti, stationDistance, stationFlows } from './utils/spaghetti'
+export type { SpaghettiStation, SpaghettiRoute, SpaghettiMetric, SpaghettiSegment, SpaghettiEdge, SpaghettiCrossing, SpaghettiRouteSummary, SpaghettiSummary, SpaghettiComparison, SpaghettiStationFlows } from './utils/spaghetti'
 export { default as CapabilitySummaryChart } from './CapabilitySummaryChart.vue'
 export type { CapabilitySummaryChartProps } from './CapabilitySummaryChart.vue'
 export { summarizeCapability, capabilityInterval, capabilityLevel, capabilityCounts } from './utils/capabilitySummary'
@@ -91,7 +91,7 @@ export type {
 } from './EnterpriseHeatmap.vue'
 export type { VerticalFacet } from './FacetedChart.vue'
 export type { ParetoInputItem, ParetoChartDatum, ParetoBarEvent } from './ParetoChart.vue'
-export type { StatusDef, StatusScatterTooltip } from './StatusScatterMap.vue'
+export type { StatusDef, StatusScatterTooltip, StatusScatterSelection, StatusScatterSelectionInfo } from './StatusScatterMap.vue'
 export type {
   GanttStatusDef, GanttRowInput, GanttTaskEvent, GanttTooltip, GanttTaskChange, GanttChangeType, GanttDependency,
 } from './GanttChart.vue'

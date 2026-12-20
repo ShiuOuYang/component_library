@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareSpaghetti, obstaclesFor, segmentIntersection, segmentPath, stationDistance, summarizeSpaghetti, type SpaghettiStation } from '@/components/library/charts/utils/spaghetti'
+import { compareSpaghetti, obstaclesFor, segmentIntersection, segmentPath, stationDistance, stationFlows, summarizeSpaghetti, type SpaghettiStation } from '@/components/library/charts/utils/spaghetti'
 
 // 正方形四角 + 中心：A(0,0) B(10,0) C(10,10) D(0,10) E(5,5)
 const S: SpaghettiStation[] = [
@@ -87,5 +87,25 @@ describe('spaghetti 動線', () => {
     const moved = S.map((s) => (s.id === 'C' ? { ...s, x: 3, y: 4 } : s))
     expect(compareSpaghetti(S, before, before, 'euclidean', moved).distanceSaved).toBeGreaterThan(0)
     expect(compareSpaghetti(S, [], after).distanceReduction).toBeNull()
+  })
+})
+
+describe('stationFlows 站點進出', () => {
+  it('列出相連路段（趟數多到少）、合計趟數與經過的路線', () => {
+    const sum = summarizeSpaghetti(S, [
+      { id: 'r1', label: 'r1', stops: ['A', 'B', 'A'], count: 3 },
+      { id: 'r2', label: 'r2', stops: ['E', 'A'], count: 2 },
+      { id: 'r3', label: 'r3', stops: ['A', 'B'], count: 1 },
+    ])
+    const f = stationFlows(sum, 'A')
+    expect(f.visits).toBe(9)
+    expect(f.edges.map((e) => [e.other, e.trips])).toEqual([['B', 7], ['E', 2]])
+    expect(f.edges[0].routes.sort()).toEqual(['r1', 'r3'])
+    expect(f.routes).toHaveLength(3)
+  })
+
+  it('沒有路線經過：空清單', () => {
+    const f = stationFlows(summarizeSpaghetti(S, []), 'C')
+    expect(f).toEqual({ station: 'C', visits: 0, edges: [], routes: [] })
   })
 })

@@ -6,8 +6,14 @@
       :height="effectiveHeight"
       role="img"
       :aria-label="ariaSummary"
+      :tabindex="keyboard ? 0 : undefined"
+      :aria-description="keyboard ? i18n.sparkline.keyHint : undefined"
+      :class="{ 'is-clickable': clickable }"
       @mousemove="onMove"
       @mouseleave="clearHover"
+      @click="onClick"
+      @keydown="onKeydown"
+      @blur="clearHover"
     >
       <!-- 參考線（例如目標值）：髮絲線 -->
       <line
@@ -46,6 +52,25 @@
         />
       </template>
 
+      <!-- 與選取點比較：兩點之間的區間 -->
+      <rect
+        v-if="compareBand"
+        class="spark-compare"
+        data-compare-band
+        :x="compareBand.x" :width="compareBand.w"
+        :y="margin.top" :height="Math.max(0, effectiveHeight - margin.top - margin.bottom)"
+        aria-hidden="true"
+      />
+
+      <!-- 選取點：外圈 -->
+      <circle
+        v-if="selectedPoint"
+        class="spark-selected"
+        data-selected-point
+        :cx="selectedPoint.x" :cy="selectedPoint.y" r="5"
+        aria-hidden="true"
+      />
+
       <!-- 滑鼠：垂直髮絲線對到最近的一點 -->
       <g v-if="hoverPoint" class="spark-hover" aria-hidden="true">
         <line :x1="hoverPoint.x" :x2="hoverPoint.x" :y1="margin.top" :y2="effectiveHeight - margin.bottom" />
@@ -62,15 +87,22 @@
       >
         <span class="font-semibold text-content-primary">{{ tooltipData.valueText }}</span>
         <span v-if="tooltipData.label" class="ml-1.5 text-content-secondary">{{ tooltipData.label }}</span>
+        <div v-if="tooltipData.compare" class="tabular-nums" data-tooltip-compare :style="{ color: deltaColor(tooltipData.compare.delta) }">
+          {{ i18n.sparkline.vsSelected(tooltipData.compare.label || `#${tooltipData.compare.index + 1}`, deltaText(tooltipData.compare.delta, tooltipData.compare.deltaPct)) }}
+        </div>
+        <div v-else-if="tooltipData.delta !== null" class="tabular-nums" data-tooltip-delta :style="{ color: deltaColor(tooltipData.delta) }">
+          {{ i18n.sparkline.vsPrev(deltaText(tooltipData.delta, tooltipData.deltaPct)) }}
+        </div>
       </div>
     </slot>
+    <p v-if="keyboard || clickable" class="sr-only" aria-live="polite">{{ announce }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw } from 'vue'
+import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
-import { chartPalette } from './chartTheme'
+import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useLocale } from '../shared/config'
 
@@ -82,6 +114,8 @@ import { useLocale } from '../shared/config'
  * - 可標出最高／最低點、目標參考線
  * - 滑鼠移動時，垂直線對到最近的一點並顯示數值
  * - 資料可以是數字陣列，或物件陣列（valueField / labelField）；null 會斷開線段
+ * - 提示框附上與前一點的差異；點一下選取某一點（v-model:selected），再滑過其他點就和它比較
+ * - keyboard 開啟時可用 ←→ 逐點、Home / End、Enter 選取、Esc 清除
  */
 
 /** 一個點的事件 payload */
@@ -95,6 +129,12 @@ export interface SparklinePoint {
 
 export interface SparklineTooltip extends SparklinePoint {
   valueText: string
+  /** 與前一個有值的點相差多少（沒有前一點時為 null） */
+  delta: number | null
+  /** 相對前一點的變化比例（前一點為 0 時為 null） */
+  deltaPct: number | null
+  /** 有選取點、且滑過的是另一點時：與選取點的比較 */
+  compare: { index: number; label: string; delta: number; deltaPct: number | null } | null
 }
 
 interface SparklineChartProps {
@@ -139,6 +179,14 @@ interface SparklineChartProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** 可用 Tab 聚焦並用方向鍵逐點查看（KPI 卡片裡一排迷你圖時預設關閉，避免一堆停駐點） */
+  keyboard?: boolean
+  /** 選取的點（索引；可用 v-model:selected） */
+  selected?: number | null
+  /** 點擊（或 Enter）選取點；預設關閉，KPI 卡片裡的迷你圖不會突然變成可點 */
+  selectable?: boolean
+  /** 數值越大越好（決定差異的紅綠）；null 時不上色 */
+  higherIsBetter?: boolean | null
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -161,6 +209,10 @@ const props = withDefaults(defineProps<SparklineChartProps>(), {
   referenceValue: null,
   valueFormat: null,
   enableTooltip: true,
+  keyboard: false,
+  selected: null,
+  selectable: false,
+  higherIsBetter: null,
 })
 
 const emit = defineEmits<{
@@ -169,6 +221,8 @@ const emit = defineEmits<{
   'point-hover': [payload: SparklinePoint]
   'tooltip-show': [payload: SparklineTooltip]
   'tooltip-hide': []
+  'point-click': [payload: SparklinePoint]
+  'update:selected': [index: number | null]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -314,6 +368,54 @@ const ariaSummary = computed(() => {
   return l.chart.titled(name, l.sparkline.summary(vs.length, fmt(first), fmt(last), fmt(Math.max(...vs)), fmt(Math.min(...vs))))
 })
 
+// === 差異 ===
+
+/** 前一個有值的點 */
+function prevValued(i: number): SparklinePoint | null {
+  for (let j = i - 1; j >= 0; j--) if (points.value[j].value !== null) return points.value[j]
+  return null
+}
+
+const pctFormat = d3.format('+.1%')
+function deltaText(delta: number, pct: number | null): string {
+  const sign = delta > 0 ? '+' : delta < 0 ? '\u2212' : '\u00b1'
+  const base = `${sign}${fmt(Math.abs(delta))}`
+  if (pct === null) return base
+  return `${base} (${pctFormat(pct).replace('-', '\u2212')})`
+}
+function deltaColor(delta: number): string | undefined {
+  if (props.higherIsBetter === null || delta === 0) return undefined
+  return (delta > 0) === props.higherIsBetter ? chartTheme.success : chartTheme.danger
+}
+const ratio = (delta: number, base: number) => (base === 0 ? null : delta / Math.abs(base))
+
+// === 選取 ===
+
+const sel = ref<number | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    sel.value = v
+  }
+)
+const clickable = computed(() => props.selectable)
+const selectedPoint = computed(() => {
+  const i = sel.value
+  const p = i === null ? null : points.value[i]
+  if (!p || p.value === null) return null
+  return { x: xOf(p.index), y: yScale.value(p.value) }
+})
+const announce = ref('')
+
+function setSelected(i: number | null): void {
+  if (sel.value === i) return
+  sel.value = i
+  emit('update:selected', i)
+  const l = i18n.value.sparkline
+  const p = i === null ? null : points.value[i]
+  announce.value = p && p.value !== null ? l.selectedPoint(p.label || `#${p.index + 1}`, fmt(p.value)) : l.cleared
+}
+
 // === 滑鼠 ===
 
 const hoverIndex = ref(-1)
@@ -324,6 +426,14 @@ const hoverPoint = computed(() => {
   const p = points.value[hoverIndex.value]
   if (!p || p.value === null) return null
   return { x: xOf(p.index), y: yScale.value(p.value) }
+})
+
+/** 選取點與滑過點之間的區間 */
+const compareBand = computed(() => {
+  const a = selectedPoint.value
+  const b = hoverPoint.value
+  if (!a || !b || sel.value === hoverIndex.value) return null
+  return { x: Math.min(a.x, b.x), w: Math.abs(a.x - b.x) }
 })
 
 const tooltipStyle = computed(() => {
@@ -353,17 +463,96 @@ function nearestIndex(x: number): number {
   return best
 }
 
-function onMove(event: MouseEvent): void {
-  if (!props.enableTooltip || !svgRef.value) return
-  const [x] = d3.pointer(event, svgRef.value)
-  const i = nearestIndex(x)
+/** 組出提示框資料（含與前一點、與選取點的差異） */
+function tooltipFor(i: number): SparklineTooltip {
+  const p = points.value[i]
+  const v = p.value as number
+  const prev = prevValued(i)
+  const delta = prev ? v - (prev.value as number) : null
+  const s = sel.value === null ? null : points.value[sel.value]
+  const compare =
+    s && s.value !== null && s.index !== i
+      ? { index: s.index, label: s.label, delta: v - s.value, deltaPct: ratio(v - s.value, s.value) }
+      : null
+  return {
+    ...p,
+    valueText: fmt(v),
+    delta,
+    deltaPct: prev && delta !== null ? ratio(delta, prev.value as number) : null,
+    compare,
+  }
+}
+
+function showAt(i: number): void {
   if (i < 0 || i === hoverIndex.value) return
   hoverIndex.value = i
   const p = points.value[i]
-  tooltipData.value = { ...p, valueText: fmt(p.value as number) }
+  tooltipData.value = tooltipFor(i)
   tooltipVisible.value = true
   emit('point-hover', p)
   emit('tooltip-show', tooltipData.value)
+}
+
+function onMove(event: MouseEvent): void {
+  if (!props.enableTooltip || !svgRef.value) return
+  const [x] = d3.pointer(event, svgRef.value)
+  showAt(nearestIndex(x))
+}
+
+function onClick(event: MouseEvent): void {
+  if (!svgRef.value) return
+  const [x] = d3.pointer(event, svgRef.value)
+  const i = nearestIndex(x)
+  if (i < 0) return
+  emit('point-click', points.value[i])
+  if (props.selectable) setSelected(sel.value === i ? null : i)
+  refreshTooltip()
+}
+
+/** 選取改變後重算目前提示框的比較 */
+function refreshTooltip(): void {
+  if (hoverIndex.value >= 0 && points.value[hoverIndex.value]?.value != null) tooltipData.value = tooltipFor(hoverIndex.value)
+}
+
+/** 有值的點的索引 */
+const valuedIndices = computed(() => points.value.filter((p) => p.value !== null).map((p) => p.index))
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!props.keyboard) return
+  const list = valuedIndices.value
+  if (!list.length) return
+  const pos = list.indexOf(hoverIndex.value >= 0 ? hoverIndex.value : (sel.value ?? -1))
+  let next = -1
+  if (event.key === 'ArrowRight') next = pos < 0 ? list[list.length - 1] : list[Math.min(list.length - 1, pos + 1)]
+  else if (event.key === 'ArrowLeft') next = pos < 0 ? list[list.length - 1] : list[Math.max(0, pos - 1)]
+  else if (event.key === 'Home') next = list[0]
+  else if (event.key === 'End') next = list[list.length - 1]
+  else if (event.key === 'Enter' || event.key === ' ') {
+    if (hoverIndex.value < 0) return
+    event.preventDefault()
+    emit('point-click', points.value[hoverIndex.value])
+    if (props.selectable) setSelected(sel.value === hoverIndex.value ? null : hoverIndex.value)
+    refreshTooltip()
+    return
+  } else if (event.key === 'Escape') {
+    if (hoverIndex.value >= 0) clearHover()
+    else if (sel.value !== null) setSelected(null)
+    else return
+    event.preventDefault()
+    return
+  } else return
+  event.preventDefault()
+  // 鍵盤移動不受 enableTooltip 影響：讀螢幕靠 aria-live 報出數值
+  const was = hoverIndex.value
+  showAt(next)
+  if (next !== was || !announce.value) {
+    const t = tooltipFor(next)
+    const l = i18n.value.sparkline
+    const parts = [t.label, t.valueText]
+    if (t.compare) parts.push(l.vsSelected(t.compare.label || `#${t.compare.index + 1}`, deltaText(t.compare.delta, t.compare.deltaPct)))
+    else if (t.delta !== null) parts.push(l.vsPrev(deltaText(t.delta, t.deltaPct)))
+    announce.value = parts.filter(Boolean).join(i18n.value.chart.listSeparator)
+  }
 }
 
 function clearHover(): void {
@@ -377,7 +566,11 @@ onMounted(() => {
   emit('chart-ready', { width: effectiveWidth.value, height: effectiveHeight.value })
 })
 
-defineExpose({ containerRef })
+defineExpose({
+  containerRef,
+  /** 選取某一點（null 清除） */
+  select: (i: number | null) => setSelected(i === null || points.value[i]?.value == null ? null : i),
+})
 </script>
 
 <style scoped>
@@ -425,6 +618,32 @@ defineExpose({ containerRef })
   stroke: rgb(var(--t-stroke-medium));
   stroke-width: 1;
   shape-rendering: crispEdges;
+}
+
+.sparkline-chart svg.is-clickable {
+  cursor: pointer;
+}
+
+.sparkline-chart svg:focus {
+  outline: none;
+}
+
+.sparkline-chart svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.spark-compare {
+  fill: rgb(var(--t-accent) / 0.1);
+  pointer-events: none;
+}
+
+.spark-selected {
+  fill: none;
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1.5;
+  pointer-events: none;
 }
 
 .spark-hover circle {
