@@ -1802,6 +1802,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-safety-cross" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSafetyCross 安全十字</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>產線看板或早會平板上，每天記錄當日最嚴重的安全事件，讓全員一眼看到本月安全狀況與無災害天數。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>每天一格排成十字形月曆，依等級上色：無事件、虛驚、急救處理、需通報、失能傷害；未記錄與未來日期分別以虛框與灰底顯示</li>
+          <li>計算距上次失能傷害與需通報事件的天數；還沒有任何事件時從 <code>since</code> 起算，可設定 <code>goal</code> 顯示達成率</li>
+          <li>點選過去的某一天選擇等級並填說明（同一天會覆蓋）；不能記錄未來日期，失能傷害以 assertive 播報</li>
+          <li>紀錄以 <code>v-model</code>、顯示月份以 <code>v-model:month</code> 雙向綁定</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptSafetyCross } from '@/components/library'</code>
+        </p>
+        <SafetyCrossDemo />
+        <ChptCodeBlock class="mt-6" :code="safetyCrossSample" />
+        <ApiTable of="ChptSafetyCross" title="Props" :rows="safetyCrossProps" />
+        <ApiTable of="ChptSafetyCross" title="Events / 方法（ref）" :rows="safetyCrossEvents" />
+        <ApiTable of="-" title="SafetyDay / 工具函式" :rows="safetyCrossHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2207,6 +2230,7 @@ import SmedAnalysisDemo from './_SmedAnalysisDemo.vue'
 import SpillResponseDemo from './_SpillResponseDemo.vue'
 import MtbfTrackerDemo from './_MtbfTrackerDemo.vue'
 import ExtinguisherCheckDemo from './_ExtinguisherCheckDemo.vue'
+import SafetyCrossDemo from './_SafetyCrossDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -4773,6 +4797,37 @@ const extinguisherCheckHelpers = [
   { name: 'extDue()', type: '(unit, now?, hydroYears?) => { monthly, annual, hydro }', def: '—', desc: '各項距到期天數，負數為逾期' },
   { name: 'extState / sortExtinguishers / nextExtRecordId', type: 'function', def: '—', desc: "狀態 'out' | 'overdue' | 'soon' | 'ok'；依急迫程度排序；下一個紀錄編號" },
   { name: 'EXT_HYDRO_YEARS / EXT_CHECK_ITEMS / EXT_TYPES', type: 'const', def: '—', desc: '水壓測試年限；月檢項目；類型' },
+]
+// ---- ChptSafetyCross ----
+const safetyCrossSample = `<ChptSafetyCross
+  v-model="safetyDays"
+  v-model:month="month"
+  :goal="365"
+  since="2025-06-01"
+  @mark="(d) => api.saveSafetyDay(d)"
+/>`
+const safetyCrossProps = [
+  { name: 'v-model', type: 'SafetyDay[]', def: '[]', desc: '每日紀錄，每天一筆' },
+  { name: 'v-model:month', type: 'string', def: "''", desc: '顯示月份 YYYY-MM；不給為本月' },
+  { name: 'since', type: 'string', def: '—', desc: '開始計算日期 YYYY-MM-DD（還沒有事件時從此起算）' },
+  { name: 'goal', type: 'number', def: '0', desc: '無失能傷害天數目標；0 不顯示' },
+  { name: 'tick', type: 'number', def: '60000', desc: '今天的更新間隔 ms' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const safetyCrossEvents = [
+  { name: 'mark', type: '(day)', def: '—', desc: '記錄一天的安全狀態' },
+  { name: 'reject', type: "('future' | 'badDate')", def: '—', desc: '日期在未來，或日期／等級不正確' },
+  { name: 'mark()', type: '(date, level, note?) => SafetyDay | null', def: '—', desc: '以程式記錄；同一天會覆蓋' },
+  { name: 'lostFree', type: 'number | null', def: '—', desc: '距上次失能傷害天數（ref 上的唯讀值）' },
+  { name: 'recordableFree', type: 'number | null', def: '—', desc: '距上次需通報事件天數（ref 上的唯讀值）' },
+]
+const safetyCrossHelpers = [
+  { name: 'SafetyDay', type: '{ date, level, note? }', def: '—', desc: "date 為 YYYY-MM-DD；level 為 'safe' | 'nearMiss' | 'firstAid' | 'recordable' | 'lostTime'" },
+  { name: 'safetyDaysWithout()', type: '(days, levels, today, since?) => number | null', def: '—', desc: '距上次指定等級事件的天數' },
+  { name: 'safetyCrossCells()', type: '(year, month) => (number | null)[]', def: '—', desc: '7×7 十字形格子的日期排列' },
+  { name: 'safetyMonthSummary / safetyDateOf / safetyDaysBetween', type: 'function', def: '—', desc: '當月各等級天數；毫秒轉日期；日期相差天數' },
+  { name: 'SAFETY_LEVELS', type: 'const', def: '—', desc: '由輕到重的等級' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify
