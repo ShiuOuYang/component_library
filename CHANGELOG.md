@@ -1215,6 +1215,9 @@
 
 ### 變更
 
+- **SlopeChart**：圖例隱藏的方向改為可雙向綁定（`v-model:hiddenDirections`）；新增 `showMovers`、`moverCount`，在圖下方列出改善與惡化（不分好壞時為上升與下降）最多的項目，點一筆選取；選取兩項以上時顯示前後平均與變化。Esc 改為先關閉 tooltip 再清除選取。新增 `movers()`、`selectionStats()` 方法與 `slopeMovers()`、`slopeSelectionStats()`、`SlopeSelectionStats`。
+- **IcicleChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的方塊加框、其他淡化（符合節點的祖先與子孫保留），圖下方列出結果（最多 8 筆）；點一筆（或在搜尋框按 Enter 跳到第一筆）會放大到它的上一層並顯示它的 tooltip。Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()` 方法與 `searchIcicle()`。
+- **ChordDiagram**：新增明細面板（`detailPanel`，預設開啟）與最小流量門檻（`v-model:minValue`、`thresholdControl`）。選取對象後圖下方列出流出、流入、淨流量與往來對象，點往來對象固定高亮兩者之間的帶子並送出 `link-click`；滑桿隱藏小於門檻的帶子（外圈的弧不變），顯示隱藏了幾條、佔多少。Esc 依序收掉鍵盤所在、固定的往來、選取。新增 `setMinValue()`、`hiddenLinks()`、`clearSelection()` 方法與 `chordLinksBelow()`、`chordMaxLink()`、`ChordHiddenLinks`。
 - **UpSetChart**：新增集合篩選（`filterable`、`v-model:setFilter`）。點上方的集合標籤或左側的集合列，依序切換「必須包含 → 排除 → 不限」，只留符合的組合，並列出符合的項目數與比例；選取的組合被篩掉時一併取消選取。Esc 先取消選取再清除篩選。新增 `setSetFilter()`、`filteredItems()` 方法與 `matchesSetFilter()`、`filterCombosBySets()`、`upsetFilterItems()`、`cycleSetFilter()`、`UpsetSetFilter`。
 - **BumpChart**：新增「比較兩期」（`comparable`、`v-model:compare`）。挑兩期後畫出比較區間、兩端期別加粗，線尾的名次變化改成這兩期之差，下方列出進步與退步最多的序列（點一筆高亮該線）。Esc 先取消高亮再清除比較。新增 `setCompare()`、`movers()` 方法與 `compareBumpPeriods()`、`BumpMover`。
 - **NetworkGraph**：新增搜尋（`v-model:highlight`、`searchable`）。依名稱或 id 找節點，符合的節點加框並顯示名稱、其他淡化，下方列出結果（依連線數排序，隱藏的群組不列入）；點一筆（或在搜尋框按 Enter 跳到第一筆）選取它並把畫面移到中央。Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()`、`focusNode()` 方法與 `searchNetwork()`。

@@ -137,3 +137,12 @@ export function icicleStep(nodes: readonly IcicleNode[], cur: IcicleNode, move: 
   const j = move === 'next' ? i + 1 : i - 1
   return column[j] ?? cur
 }
+
+/** 搜尋節點：名稱包含關鍵字（不分大小寫，不含根），依數值由大到小 */
+export function searchIcicle(nodes: readonly IcicleNode[], query: string): IcicleNode[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return nodes
+    .filter((n) => n.depth > 0 && n.name.toLowerCase().includes(q))
+    .sort((a, b) => b.value - a.value || a.depth - b.depth || a.path.join('/').localeCompare(b.path.join('/')))
+}

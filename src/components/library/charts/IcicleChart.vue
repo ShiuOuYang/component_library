@@ -5,6 +5,19 @@
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
       <!-- 麵包屑：目前所在的層級，點擊回到那一層 -->
+      <div class="flex flex-wrap items-center gap-2">
+      <input
+        v-if="props.searchable"
+        type="search"
+        :value="query"
+        class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :aria-label="t.search"
+        :placeholder="t.searchPlaceholder"
+        data-icicle-search
+        @input="setQuery(($event.target as HTMLInputElement).value)"
+        @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
+        @keydown.esc.stop.prevent="setQuery('')"
+      />
       <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
           <span v-if="ci > 0" aria-hidden="true" class="text-content-tertiary">›</span>
@@ -18,9 +31,11 @@
           <span v-else class="px-1 py-0.5 font-semibold text-content-primary" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
         </template>
       </nav>
+      </div>
 
       <div class="relative">
         <svg
+          ref="svgRef"
           :width="svgWidth"
           :height="svgHeight"
           class="ic-svg block"
@@ -41,6 +56,7 @@
               :data-node="c.node.id"
               :data-depth="c.node.depth"
               :data-focus="c.node.id === focusNode?.id ? '' : undefined"
+              :data-match="c.match ? '' : undefined"
               @pointerenter="onEnter(c.node, $event)"
               @pointermove="onEnter(c.node, $event)"
               @click="onNodeClick(c.node)"
@@ -51,9 +67,9 @@
                 :width="c.w"
                 :height="c.h"
                 rx="2"
-                :style="{ fill: c.fill, stroke: c.active ? chartTheme.text : 'none' }"
+                :style="{ fill: c.fill, stroke: c.active ? chartTheme.text : c.match ? chartTheme.accent : 'none' }"
                 :fill-opacity="c.opacity"
-                :stroke-width="c.active ? 2 : 0"
+                :stroke-width="c.active || c.match ? 2 : 0"
                 data-cell
               />
               <text v-if="c.label" :x="c.x + 5" :y="c.y + 13" font-size="11" font-weight="600" class="ic-label pointer-events-none" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-label>{{ c.label }}</text>
@@ -81,6 +97,29 @@
             <div v-else-if="tooltipData.id === focusNode?.id && tooltipData.parentId" class="text-content-tertiary">{{ t.upHint }}</div>
           </div>
         </slot>
+      </div>
+
+      <div v-if="query.trim()" class="flex flex-col gap-1.5 text-xs" data-match-panel>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(matches.length) : t.noMatch(query.trim()) }}</span>
+          <button type="button" class="ic-link" data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+        </div>
+        <div v-if="matches.length" class="flex flex-wrap gap-1.5">
+          <button
+            v-for="m in matches.slice(0, MAX_MATCHES)"
+            :key="m.id"
+            type="button"
+            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary"
+            :aria-label="t.matchLabel(pathText(m), withUnit(fmt(m.value)), pct(m.rootShare))"
+            :data-match-row="m.id"
+            @click="goToMatch(m)"
+          >
+            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
+            <span class="font-medium text-content-primary">{{ m.name }}</span>
+            <span class="tabular-nums" aria-hidden="true">{{ withUnit(fmt(m.value)) }}</span>
+          </button>
+          <span v-if="matches.length > MAX_MATCHES" class="self-center text-content-tertiary" data-more-matches>{{ t.moreMatches(matches.length - MAX_MATCHES) }}</span>
+        </div>
       </div>
     </template>
 
@@ -114,7 +153,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
+import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchIcicle, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -131,6 +170,7 @@ import { clipText } from '../shared/textClip'
  * - 滑過矩形強調它的祖先與子孫、看 tooltip（上層路徑、數值、佔上一層 / 佔全部）
  * - 鍵盤：Tab 進入後 ← → 往上一層 / 往下一層、↑ ↓ 同一欄上下移動、Enter 放大、Esc 回上一層；
  *   附隱藏的資料表（目前焦點的組成）給螢幕閱讀器
+ * - searchable：搜尋整棵樹的名稱（v-model:highlight），符合的加框、其他淡化，點結果跳到它所在的那一層
  */
 
 export interface IcicleChartProps {
@@ -143,6 +183,10 @@ export interface IcicleChartProps {
   colors?: string[] | null
   /** 放大動畫長度（毫秒）；使用者設定減少動態時不播放 */
   duration?: number
+  /** 搜尋關鍵字（v-model:highlight） */
+  highlight?: string
+  /** 顯示搜尋框 */
+  searchable?: boolean
   width?: number
   height?: number
   autoResize?: boolean
@@ -162,6 +206,8 @@ const props = withDefaults(defineProps<IcicleChartProps>(), {
   levels: 3,
   colors: null,
   duration: 450,
+  highlight: '',
+  searchable: true,
   width: 640,
   height: 360,
   autoResize: false,
@@ -177,6 +223,7 @@ const emit = defineEmits<{
   (e: 'node-click', node: IcicleNode): void
   (e: 'node-hover', node: IcicleNode | null): void
   (e: 'update:focusPath', path: string[]): void
+  (e: 'update:highlight', query: string): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -314,6 +361,39 @@ function related(n: IcicleNode, a: IcicleNode): boolean {
   return n.v0 >= a.v0 - 1e-12 && n.v1 <= a.v1 + 1e-12
 }
 
+// === 搜尋 ===
+const MAX_MATCHES = 8
+const svgRef = ref<SVGSVGElement | null>(null)
+const query = ref(props.highlight ?? '')
+watch(
+  () => props.highlight,
+  (v) => (query.value = v ?? ''),
+)
+const matches = computed(() => searchIcicle(nodes.value, query.value))
+const matchIds = computed(() => new Set(matches.value.map((m) => m.id)))
+/** 符合的節點與它們的祖先、子孫：搜尋時不淡化 */
+const matchRelated = computed(() => {
+  const out = new Set<string>()
+  if (!matches.value.length) return out
+  for (const n of nodes.value) if (matches.value.some((m) => related(n, m))) out.add(n.id)
+  return out
+})
+const pathText = (n: IcicleNode) => n.path.join(' › ')
+function setQuery(q: string): void {
+  if (q === query.value) return
+  query.value = q
+  emit('update:highlight', q)
+  const s = q.trim()
+  if (s) liveText.value = matches.value.length ? t.value.matchCount(matches.value.length) : t.value.noMatch(s)
+}
+/** 跳到符合的節點：放大到它的上一層（它就在第二欄），並顯示它的 tooltip */
+function goToMatch(n: IcicleNode): void {
+  const parent = n.parentId ? byId.value.get(n.parentId) : undefined
+  setFocus(levelCount.value >= 2 && parent ? parent : n)
+  svgRef.value?.focus()
+  activate(n, null)
+}
+
 const cells = computed(() => {
   const v = view.value
   const span = Math.max(1e-9, v.v1 - v.v0)
@@ -346,7 +426,8 @@ const cells = computed(() => {
       h,
       fill: colorOf(n),
       opacity: depthOpacity(n.depth),
-      dim: !!act && !related(n, act),
+      dim: act ? !related(n, act) : matches.value.length > 0 && !matchRelated.value.has(n.id),
+      match: matchIds.value.has(n.id),
       active: !!act && act.id === n.id,
       label,
       sub,
@@ -449,6 +530,12 @@ defineExpose({
   focusPath: () => [...(focusNode.value?.path ?? [])],
   /** 所有節點（含版面位置） */
   nodes: () => nodes.value,
+  /** 搜尋節點名稱 */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 符合搜尋的節點（依數值由大到小） */
+  matches: () => matches.value,
 })
 </script>
 
@@ -461,6 +548,21 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.ic-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.ic-link:hover {
+  text-decoration: underline;
+}
+
+.ic-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .ic-label {

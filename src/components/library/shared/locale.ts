@@ -5666,6 +5666,14 @@ export interface ChptLocale {
     linkText: (source: string, target: string, value: string) => string
     groupText: (name: string, out: string, inbound: string) => string
     summary: (title: string, n: number, total: string) => string
+    net: string
+    partners: string
+    partnerAria: (name: string, out: string, inbound: string) => string
+    morePartners: (n: number) => string
+    clearSelection: string
+    minValue: string
+    thresholdNone: string
+    thresholdInfo: (n: number, value: string, pct: string) => string
   }
   timeSeries: {
     title: string
@@ -5741,6 +5749,14 @@ export interface ChptLocale {
     itemText: (name: string, from: string, to: string, change: string, tone: string) => string
     summary: (title: string, n: number, up: number, down: number, flat: number) => string
     tableCaption: (title: string) => string
+    movers: string
+    gainers: string
+    decliners: string
+    upMost: string
+    downMost: string
+    noMovers: string
+    moverAria: (name: string, change: string) => string
+    selectionMean: (from: string, to: string, change: string) => string
   }
   icicle: {
     title: string
@@ -5760,6 +5776,13 @@ export interface ChptLocale {
     focusText: (name: string, n: number) => string
     summary: (title: string, focus: string, total: string, n: number, top: string, pct: string) => string
     tableCaption: (name: string) => string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: number) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    matchLabel: (path: string, value: string, pct: string) => string
+    moreMatches: (n: number) => string
   }
   radialBar: {
     title: string
@@ -12494,6 +12517,14 @@ export const zhTW: ChptLocale = {
     linkText: (source, target, value) => `${source} → ${target}：${value}`,
     groupText: (name, out, inbound) => `${name}：流出 ${out}，流入 ${inbound}`,
     summary: (title, n, total) => `${title}：${n} 個對象之間的往來，合計 ${total}`,
+    net: '淨流量',
+    partners: '往來對象',
+    partnerAria: (name, out, inbound) => `${name}：送出 ${out}，收到 ${inbound}`,
+    morePartners: (n) => `還有 ${n} 個`,
+    clearSelection: '取消選取',
+    minValue: '最小流量',
+    thresholdNone: '全部顯示',
+    thresholdInfo: (n, value, pct) => `隱藏 ${n} 條較小的往來（合計 ${value}，佔 ${pct}）`,
   },
   timeSeries: {
     title: '時間序列圖',
@@ -12569,6 +12600,14 @@ export const zhTW: ChptLocale = {
     itemText: (name, from, to, change, tone) => `${name}：${from} → ${to}，${change}${tone ? `，${tone}` : ''}`,
     summary: (title, n, up, down, flat) => `${title}：${n} 個項目，上升 ${up}、下降 ${down}、持平 ${flat}`,
     tableCaption: (title) => `${title}：前後比較`,
+    movers: '變化最大',
+    gainers: '改善最多',
+    decliners: '惡化最多',
+    upMost: '上升最多',
+    downMost: '下降最多',
+    noMovers: '沒有明顯的變化',
+    moverAria: (name, change) => `${name}：${change}，按一下選取`,
+    selectionMean: (from, to, change) => `平均 ${from} → ${to}，${change}`,
   },
   icicle: {
     title: '冰柱圖',
@@ -12588,6 +12627,13 @@ export const zhTW: ChptLocale = {
     focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
     summary: (title, focus, total, n, top, pct) => (top ? `${title}：${focus} 合計 ${total}，分為 ${n} 項，最大為 ${top}（${pct}）` : `${title}：${focus} 合計 ${total}`),
     tableCaption: (name) => `${name} 的組成`,
+    search: '搜尋節點',
+    searchPlaceholder: '搜尋名稱…',
+    matchCount: (n) => `找到 ${n} 個符合的節點`,
+    noMatch: (q) => `沒有名稱包含「${q}」的節點`,
+    clearSearch: '清除搜尋',
+    matchLabel: (path, value, pct) => `${path}，${value}，佔全部 ${pct}，跳到這裡`,
+    moreMatches: (n) => `還有 ${n} 個`,
   },
   radialBar: {
     title: '環形長條圖',

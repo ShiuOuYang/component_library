@@ -27,6 +27,9 @@
           @click="setSelected([])"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="selStats && selStats.count > 1" class="tabular-nums" data-selection-stats>
+        {{ t.selectionMean(withUnit(fmt(selStats.fromMean)), withUnit(fmt(selStats.toMean)), statsChange) }}
+      </span>
     </div>
 
     <p v-if="!items.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -117,6 +120,28 @@
       </slot>
     </div>
 
+    <div v-if="props.showMovers && items.length" class="flex flex-col gap-1 text-xs" data-movers>
+      <span v-if="!movers.gains.length && !movers.losses.length" class="text-content-tertiary" data-no-movers>{{ t.noMovers }}</span>
+      <template v-for="g in moverGroups" :key="g.key">
+        <div v-if="g.items.length" class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="g.label" :data-mover-group="g.key">
+          <span class="w-20 shrink-0 text-content-secondary">{{ g.label }}</span>
+          <button
+            v-for="it in g.items"
+            :key="it.index"
+            type="button"
+            class="flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="selectedSet.has(it.name)"
+            :aria-label="t.moverAria(it.name, changeText(it))"
+            :data-mover="it.name"
+            @click="toggleSelect(it.index)"
+          >
+            <span class="font-medium text-content-primary">{{ it.name }}</span>
+            <span :style="{ color: toneColor(it) }" aria-hidden="true">{{ dirIcon(it.direction) }} {{ withUnit(signed(it.delta)) }}</span>
+          </button>
+        </div>
+      </template>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
@@ -149,7 +174,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { slopeDomain, slopeItems, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
+import { slopeDomain, slopeItems, slopeMovers, slopeSelectionStats, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -163,7 +188,8 @@ import { clipText } from '../shared/textClip'
  * - 兩側標籤擠在一起時自動上下推開，並畫引線指回原本的點
  * - 上方圖例可隱藏「上升 / 下降 / 持平」其中幾類，剩下的標籤會重新排開
  * - 滑過線看 tooltip（前後值、變化量、變化比例），點擊選取（可複選，v-model:selected）
- * - 鍵盤：Tab 進入後 ↑ ↓ 依本期位置逐項移動、Home / End、Enter 選取、Esc 關閉；附隱藏的資料表給螢幕閱讀器
+ * - 鍵盤：Tab 進入後 ↑ ↓ 依本期位置逐項移動、Home / End、Enter 選取、Esc 先關閉 tooltip 再清除選取；附隱藏的資料表給螢幕閱讀器
+ * - 隱藏的方向可 v-model:hiddenDirections；showMovers 列出改善 / 惡化最多的項目；選取兩項以上時顯示前後平均
  */
 
 export interface SlopeChartProps {
@@ -184,6 +210,12 @@ export interface SlopeChartProps {
   labelGap?: number
   /** 選取的項目名稱（可 v-model:selected） */
   selected?: string[]
+  /** 隱藏的變化方向（可 v-model:hiddenDirections） */
+  hiddenDirections?: SlopeDirection[]
+  /** 圖下方列出改善 / 惡化（不分好壞時為上升 / 下降）最多的項目 */
+  showMovers?: boolean
+  /** 每一組列出幾項 */
+  moverCount?: number
   width?: number
   /** 高度；0 = 依項目數自動 */
   height?: number
@@ -208,6 +240,9 @@ const props = withDefaults(defineProps<SlopeChartProps>(), {
   domain: null,
   labelGap: 16,
   selected: () => [],
+  hiddenDirections: () => [],
+  showMovers: false,
+  moverCount: 3,
   width: 560,
   height: 0,
   autoResize: false,
@@ -223,6 +258,7 @@ const emit = defineEmits<{
   (e: 'item-click', item: SlopeItem): void
   (e: 'item-hover', item: SlopeItem | null): void
   (e: 'update:selected', names: string[]): void
+  (e: 'update:hiddenDirections', directions: SlopeDirection[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -232,7 +268,11 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 // === 資料 ===
 const items = computed(() => slopeItems(props.data, { higherIsBetter: props.higherIsBetter, flatThreshold: props.flatThreshold }))
 const summary = computed(() => slopeSummary(items.value))
-const hiddenDirs = ref(new Set<SlopeDirection>())
+const hiddenDirs = ref(new Set<SlopeDirection>(props.hiddenDirections))
+watch(
+  () => props.hiddenDirections,
+  (v) => (hiddenDirs.value = new Set(v ?? [])),
+)
 const shown = computed(() => items.value.filter((it) => !hiddenDirs.value.has(it.direction)))
 const fromText = computed(() => props.fromLabel || t.value.from)
 const toText = computed(() => props.toLabel || t.value.to)
@@ -291,7 +331,25 @@ function toggleDir(d: SlopeDirection): void {
   else next.add(d)
   hiddenDirs.value = next
   clearHover()
+  emit('update:hiddenDirections', (['up', 'down', 'flat'] as SlopeDirection[]).filter((x) => next.has(x)))
 }
+
+// === 變化最大與選取平均 ===
+const movers = computed(() => slopeMovers(shown.value, props.moverCount))
+const moverGroups = computed(() => {
+  const neutral = props.higherIsBetter === null
+  return [
+    { key: 'gains', label: neutral ? t.value.upMost : t.value.gainers, items: movers.value.gains },
+    { key: 'losses', label: neutral ? t.value.downMost : t.value.decliners, items: movers.value.losses },
+  ]
+})
+const selStats = computed(() => slopeSelectionStats(items.value, props.selected))
+const statsChange = computed(() => {
+  const s = selStats.value
+  if (!s) return ''
+  const abs = withUnit(signed(Number(s.delta.toPrecision(6))))
+  return s.pct === null ? abs : t.value.withPct(abs, pctFormat(s.pct))
+})
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(280, effectiveWidth.value))
@@ -428,7 +486,9 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(order[cur])
     return
   } else if (k === 'Escape') {
-    clearHover()
+    // 🔧 分層：先關閉 tooltip，再清除選取
+    if (tooltipVisible.value) clearHover()
+    else if (props.selected.length) setSelected([])
     return
   } else return
   event.preventDefault()
@@ -445,6 +505,10 @@ defineExpose({
   items: () => items.value,
   /** 上升 / 下降 / 持平的數量與變化最大的項目 */
   summary: () => summary.value,
+  /** 改善 / 惡化（或上升 / 下降）最多的項目（依目前顯示的方向） */
+  movers: () => movers.value,
+  /** 選取項目的前後平均（沒有選取時為 null） */
+  selectionStats: () => selStats.value,
 })
 </script>
 

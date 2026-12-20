@@ -148,3 +148,33 @@ export function slopeSummary(items: readonly SlopeItem[]): SlopeSummary {
   }
   return s
 }
+
+/** 變化最大的項目：gains 改善（不分好壞時為上升）、losses 惡化（或下降），各依變化量絕對值由大到小 */
+export function slopeMovers(items: readonly SlopeItem[], n = 3): { gains: SlopeItem[]; losses: SlopeItem[] } {
+  const byAbs = (a: SlopeItem, b: SlopeItem) => Math.abs(b.delta) - Math.abs(a.delta) || a.index - b.index
+  const gains = items.filter((it) => it.tone === 'better' || (it.tone === 'neutral' && it.direction === 'up'))
+  const losses = items.filter((it) => it.tone === 'worse' || (it.tone === 'neutral' && it.direction === 'down'))
+  const k = Math.max(0, Math.floor(n))
+  return { gains: gains.sort(byAbs).slice(0, k), losses: losses.sort(byAbs).slice(0, k) }
+}
+
+export interface SlopeSelectionStats {
+  count: number
+  fromMean: number
+  toMean: number
+  /** toMean − fromMean */
+  delta: number
+  /** 變化比例（fromMean 為 0 時 null） */
+  pct: number | null
+}
+
+/** 選取項目的前後平均 */
+export function slopeSelectionStats(items: readonly SlopeItem[], names: readonly string[]): SlopeSelectionStats | null {
+  const set = new Set(names)
+  const sel = items.filter((it) => set.has(it.name))
+  if (!sel.length) return null
+  const fromMean = sel.reduce((a, it) => a + it.from, 0) / sel.length
+  const toMean = sel.reduce((a, it) => a + it.to, 0) / sel.length
+  const delta = toMean - fromMean
+  return { count: sel.length, fromMean, toMean, delta, pct: fromMean !== 0 ? delta / Math.abs(fromMean) : null }
+}

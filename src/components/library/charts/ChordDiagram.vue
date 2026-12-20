@@ -4,6 +4,14 @@
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
+      <div v-if="props.thresholdControl" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-threshold-bar>
+        <label class="flex items-center gap-2">
+          {{ t.minValue }}
+          <input type="range" min="0" :max="maxLink" :step="rangeStep" :value="Math.min(minLocal, maxLink)" class="w-32" data-min-value @input="onRange" />
+        </label>
+        <span class="tabular-nums text-content-primary" data-min-value-text>{{ valueText(minLocal) }}</span>
+        <span data-threshold-info>{{ hidden.count ? t.thresholdInfo(hidden.count, valueText(hidden.value), pctText(hidden.value)) : t.thresholdNone }}</span>
+      </div>
       <div class="relative self-center" :style="{ width: `${diameter}px` }">
         <svg
           :width="diameter"
@@ -100,6 +108,35 @@
           </div>
         </slot>
       </div>
+      <div v-if="props.detailPanel && detail" class="flex flex-col gap-1.5 text-xs" data-chord-detail>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="flex items-center gap-1.5 font-medium text-content-primary">
+            <span class="inline-block size-2 rounded-sm" :style="{ background: colorOf(detail.index) }" aria-hidden="true"></span>{{ detail.name }}
+          </span>
+          <span class="tabular-nums text-content-secondary" data-detail-totals>
+            {{ t.out }} {{ valueText(detail.out) }} · {{ t.in }} {{ valueText(detail.in) }} · {{ t.net }} {{ signedText(detail.in - detail.out) }}
+          </span>
+          <button type="button" class="cd-link" data-clear-selection @click="clearSelection">{{ t.clearSelection }}</button>
+        </div>
+        <div v-if="detail.partners.length" class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="t.partners">
+          <span class="text-content-secondary">{{ t.partners }}</span>
+          <button
+            v-for="p in detail.partners.slice(0, MAX_PARTNERS)"
+            :key="p.index"
+            type="button"
+            class="flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="pinned === p.index"
+            :aria-label="t.partnerAria(p.name, valueText(p.out), valueText(p.in))"
+            :data-partner="p.name"
+            @click="togglePin(p.index)"
+          >
+            <span class="inline-block size-2 rounded-sm" :style="{ background: colorOf(p.index) }" aria-hidden="true"></span>
+            <span>{{ p.name }}</span>
+            <span aria-hidden="true">→ {{ fmt(p.out) }} ← {{ fmt(p.in) }}</span>
+          </button>
+          <span v-if="detail.partners.length > MAX_PARTNERS" class="text-content-tertiary" data-more-partners>{{ t.morePartners(detail.partners.length - MAX_PARTNERS) }}</span>
+        </div>
+      </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
       <div class="sr-only">
@@ -129,7 +166,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { chordGroupStats, chordMatrix, chordTotal, type ChordGroupStats, type ChordLink } from './utils/chord'
+import { chordGroupStats, chordLinksBelow, chordMatrix, chordMaxLink, chordTotal, type ChordGroupStats, type ChordHiddenLinks, type ChordLink } from './utils/chord'
 import { useLocale } from '../shared/config'
 
 /**
@@ -143,6 +180,8 @@ import { useLocale } from '../shared/config'
  * - 滑過弧：只亮跟它有往來的帶子，tooltip 列出流出、流入與主要往來對象；滑過帶子看兩個方向的量
  * - 點弧固定聚焦（v-model:selected，再點一次取消）；點帶子發 link-click
  * - 鍵盤 Tab 進圖後：← → 換對象、↑ ↓ 逐條看該對象的帶子，Enter 選取，Esc 取消
+ * - detailPanel：選取對象後列出流出、流入、淨流量與往來對象；點往來對象固定高亮兩者之間的帶子
+ * - minValue（v-model:minValue）隱藏較小的往來，thresholdControl 顯示滑桿與隱藏了多少
  */
 
 export interface ChordLinkEvent {
@@ -176,6 +215,12 @@ export interface ChordDiagramProps {
   arcWidth?: number
   /** tooltip 列出幾個往來對象 */
   tooltipPartners?: number
+  /** 選取對象後在圖下方顯示明細與往來對象 */
+  detailPanel?: boolean
+  /** 隱藏量小於它的往來（v-model:minValue）；外圈的弧不變 */
+  minValue?: number
+  /** 顯示最小流量滑桿 */
+  thresholdControl?: boolean
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -199,6 +244,9 @@ const props = withDefaults(defineProps<ChordDiagramProps>(), {
   size: 420,
   arcWidth: 14,
   tooltipPartners: 4,
+  detailPanel: true,
+  minValue: 0,
+  thresholdControl: false,
   width: 480,
   autoResize: false,
   debounceDelay: 100,
@@ -215,6 +263,7 @@ const emit = defineEmits<{
   (e: 'link-click', link: ChordLinkEvent): void
   (e: 'link-hover', link: ChordLinkEvent | null): void
   (e: 'update:selected', name: string | null): void
+  (e: 'update:minValue', value: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -230,8 +279,19 @@ const layout = computed(() => {
   const gen = props.directed ? d3.chordDirected() : d3.chord()
   return gen.padAngle(Math.max(0, props.padAngle)).sortSubgroups(d3.descending)(data.value.matrix)
 })
-/** 量為 0 的帶子不畫 */
-const chords = computed<Chord[]>(() => layout.value.filter((c) => c.source.value > 0 || c.target.value > 0))
+// === 最小流量門檻 ===
+const minLocal = ref(Math.max(0, props.minValue || 0))
+watch(
+  () => props.minValue,
+  (v) => (minLocal.value = Math.max(0, v || 0)),
+)
+const maxLink = computed(() => chordMaxLink(data.value, props.directed))
+const rangeStep = computed(() => (maxLink.value > 0 ? d3.tickStep(0, maxLink.value, 50) : 1))
+const hidden = computed<ChordHiddenLinks>(() => chordLinksBelow(data.value, minLocal.value, props.directed))
+/** 量為 0 的帶子不畫；小於門檻的也不畫 */
+const chords = computed<Chord[]>(() =>
+  layout.value.filter((c) => (c.source.value > 0 || c.target.value > 0) && Math.max(c.source.value, c.target.value) >= minLocal.value),
+)
 const groups = computed(() => layout.value.groups)
 
 // === 版面 ===
@@ -279,6 +339,8 @@ const ribbonColor = (c: Chord) => colorOf(props.directed || c.source.value >= c.
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
 const valueText = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
+const pctText = (v: number) => (total.value ? `${d3.format('.1f')((v / total.value) * 100)}%` : '0%')
+const signedText = (v: number) => (v > 0 ? `+${valueText(v)}` : v < 0 ? `\u2212${valueText(-v)}` : valueText(0))
 const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, data.value.names.length, valueText(total.value))}${t.value.keyHint}`)
 
 // === 聚焦（點弧固定） ===
@@ -302,6 +364,11 @@ const touches = (c: Chord, i: number) => c.source.index === i || c.target.index 
 const related = (i: number) => i === focusGroup.value || chords.value.some((c) => touches(c, focusGroup.value) && touches(c, i))
 function ribbonOpacity(ci: number): number {
   if (activeChord.value >= 0) return ci === activeChord.value ? 0.9 : 0.08
+  // ✅ 固定的往來：只亮選取對象與該對象之間的帶子（滑過其他對象時讓位）
+  if (pinned.value !== null && activeGroup.value < 0 && selectedIndex.value >= 0) {
+    const c = chords.value[ci]
+    return touches(c, selectedIndex.value) && touches(c, pinned.value) ? 0.9 : 0.08
+  }
   if (focusGroup.value >= 0) return touches(chords.value[ci], focusGroup.value) ? 0.85 : 0.08
   return 0.62
 }
@@ -374,6 +441,40 @@ function onGroupClick(i: number): void {
   emit('update:selected', selectedLocal.value)
   emit('group-click', groupStats(i))
 }
+function clearSelection(): void {
+  if (selectedLocal.value === null) return
+  selectedLocal.value = null
+  emit('update:selected', null)
+}
+
+// === 明細面板與固定的往來 ===
+const MAX_PARTNERS = 8
+const detail = computed(() => (selectedIndex.value >= 0 ? groupStats(selectedIndex.value) : null))
+const pinned = ref<number | null>(null)
+watch(selectedIndex, () => (pinned.value = null))
+function togglePin(j: number): void {
+  const i = selectedIndex.value
+  if (i < 0) return
+  pinned.value = pinned.value === j ? null : j
+  if (pinned.value === null) return
+  const m = data.value.matrix
+  const name = (k: number) => data.value.names[k]
+  const l: ChordLinkEvent = { source: name(i), target: name(j), value: m[i][j], reverse: m[j][i] }
+  liveText.value = `${t.value.linkText(l.source, l.target, valueText(l.value))}${t.value.separator}${t.value.linkText(l.target, l.source, valueText(l.reverse))}`
+  emit('link-click', l)
+}
+function setMinValue(v: number): void {
+  const next = Math.max(0, Number.isFinite(v) ? v : 0)
+  if (next === minLocal.value) return
+  minLocal.value = next
+  emit('update:minValue', next)
+  const h = chordLinksBelow(data.value, next, props.directed)
+  liveText.value = h.count ? t.value.thresholdInfo(h.count, valueText(h.value), pctText(h.value)) : t.value.thresholdNone
+}
+const onRange = (e: Event) => setMinValue(Number((e.target as HTMLInputElement).value))
+// 🔧 門檻改變時帶子的索引會變
+watch(minLocal, () => clearHover())
+
 function emitLink(ci: number): void {
   const l = linkEvent(ci)
   if (l) emit('link-click', l)
@@ -432,7 +533,10 @@ function onKeydown(event: KeyboardEvent): void {
     else if (gi >= 0) onGroupClick(gi)
     return
   } else if (k === 'Escape') {
-    clearHover()
+    // 🔧 分層：先收掉滑過／鍵盤所在，再取消固定的往來，最後取消選取
+    if (activeGroup.value >= 0 || activeChord.value >= 0 || kbGroup.value >= 0) clearHover()
+    else if (pinned.value !== null) pinned.value = null
+    else clearSelection()
     return
   } else return
   event.preventDefault()
@@ -448,10 +552,31 @@ defineExpose({
     const i = data.value.names.indexOf(name)
     return i < 0 ? null : groupStats(i)
   },
+  /** 設定最小流量門檻 */
+  setMinValue,
+  /** 門檻隱藏的往來（條數、合計量） */
+  hiddenLinks: () => hidden.value,
+  /** 取消選取 */
+  clearSelection,
 })
 </script>
 
 <style scoped>
+.cd-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cd-link:hover {
+  text-decoration: underline;
+}
+
+.cd-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
 .cd-svg {
   outline: none;
 }
