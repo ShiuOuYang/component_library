@@ -6,12 +6,13 @@ import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
 import { isBandScale } from '../../types/chart.types'
 import { layerLabel as layerLabelOf } from '../faceChart/facetHelpers'
+import { dualAxisLayerKey } from './helpers'
 import { resolveSeriesColor } from './helpers'
 import type { LegendItem } from './types'
 import type { DualAxisContext } from './context'
 
 export function useFrameRenderers(ctx: DualAxisContext) {
-  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, effectiveAnimationDuration, animate } = ctx
+  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, effectiveAnimationDuration, animate, hiddenLayerSet, toggleLayer } = ctx
 
   /**
    * 渲染圖表背景網格線
@@ -179,7 +180,8 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     const legendItems: LegendItem[] = [];
 
     // 收集所有需要圖例的項目
-    props.layers.forEach(layer => {
+    props.layers.forEach((layer, layerIndex) => {
+      const layerKey = dualAxisLayerKey(layer, layerIndex);
       if (layer.legend?.show !== false) {
         if (layer.type === 'stacked-bar' && layer.stackKeys) {
           layer.stackKeys.forEach((key, i) => {
@@ -187,19 +189,21 @@ export function useFrameRenderers(ctx: DualAxisContext) {
             legendItems.push({ label: key, color, type: 'rect' });
           });
         } else if (layer.type === 'bar') {
-          legendItems.push({ label: layerLabelOf(layer, i18n.value), color: layer.color || '#3b82f6', type: 'rect' });
+          legendItems.push({ label: layerLabelOf(layer, i18n.value), color: layer.color || '#3b82f6', type: 'rect', layerKey });
         } else if (layer.type === 'line' || layer.type === 'area') {
           legendItems.push({
             label: layer.legend?.label || layer.name || 'Line',
             color: layer.lineColor || layer.color || '#ef4444',
-            type: 'line'
+            type: 'line',
+            layerKey
           });
         } else if (layer.type === 'scatter') {
           legendItems.push({
             label: layer.legend?.label || 'Scatter',
             color: layer.dotColor || '#3b82f6',
             type: 'scatter',
-            dotSize: layer.dotSize || 4
+            dotSize: layer.dotSize || 4,
+            layerKey
           });
         }
       }
@@ -300,6 +304,27 @@ export function useFrameRenderers(ctx: DualAxisContext) {
           .attr('y', 12)
           .attr('class', 'legend-text text-sm text-content-primary')
           .text(d.label);
+
+        // ✅ 點圖例（或聚焦後按 Enter／空白鍵）切換圖層顯示；隱藏的項目淡化
+        const toggleable = props.layerToggle && !!d.layerKey;
+        const hidden = !!d.layerKey && hiddenLayerSet.value.has(d.layerKey);
+        item
+          .attr('data-layer-key', () => d.layerKey ?? null)
+          .attr('data-hidden', () => hidden ? '' : null)
+          .attr('tabindex', () => toggleable ? 0 : null)
+          .attr('role', () => toggleable ? 'button' : null)
+          .attr('aria-pressed', () => toggleable ? String(!hidden) : null)
+          .attr('aria-label', () => toggleable ? (hidden ? i18n.value.chart.show(d.label) : i18n.value.chart.hide(d.label)) : null)
+          .style('opacity', () => hidden ? 0.4 : null)
+          .classed('is-toggleable', toggleable)
+          .on('click', () => {
+            if (toggleable) toggleLayer(d.layerKey as string, d.label);
+          })
+          .on('keydown', (event: KeyboardEvent) => {
+            if (!toggleable || (event.key !== 'Enter' && event.key !== ' ')) return;
+            event.preventDefault();
+            toggleLayer(d.layerKey as string, d.label);
+          });
       });
   };
 

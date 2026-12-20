@@ -357,3 +357,35 @@ export function summarizeRow(
     mtbf: downCount > 0 ? runTime / downCount : null,
   }
 }
+
+/** 某個狀態在各列的累計時間 */
+export interface StateRankRow {
+  row: string
+  /** 累計時間（毫秒） */
+  duration: number
+  /** 占該列有紀錄時間的比例 */
+  share: number
+}
+
+/** 依某個狀態的累計時間由多到少排列各列（沒有出現的列不列出） */
+export function stateRanking(summaries: readonly StateSummary[], state: string): StateRankRow[] {
+  return summaries
+    .map((s) => ({ row: s.row, duration: s.durations[state] ?? 0, share: s.covered ? (s.durations[state] ?? 0) / s.covered : 0 }))
+    .filter((r) => r.duration > 0)
+    .sort((a, b) => b.duration - a.duration)
+}
+
+/** 一列的各狀態時間與比例 */
+export interface StateShare {
+  state: string
+  duration: number
+  share: number
+}
+
+/** 一列的狀態分布，依時間由多到少 */
+export function rowStateBreakdown(summary: StateSummary): StateShare[] {
+  return Object.entries(summary.durations)
+    .filter(([, d]) => d > 0)
+    .map(([state, duration]) => ({ state, duration, share: summary.covered ? duration / summary.covered : 0 }))
+    .sort((a, b) => b.duration - a.duration)
+}

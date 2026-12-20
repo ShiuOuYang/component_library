@@ -537,3 +537,79 @@ describe('DualAxisComboChart：bar / area 圖層與刻度', () => {
     expect(shortTicks).toBeLessThanOrEqual(4)
   })
 })
+
+describe('DualAxisComboChart 圖層顯示切換', () => {
+  const namedLine: ChartLayer<Row> = { ...lineLayer, name: '良率' }
+  const valueBar: ChartLayer<Row> = {
+    type: 'bar',
+    yAxis: 'left',
+    name: '產量',
+    data: ROWS,
+    xValue: (d) => d.category,
+    yValue: (d) => d.value,
+  }
+
+  it('點圖例隱藏圖層並 emit update:hiddenLayers，再點恢復', async () => {
+    const wrapper = await mountChart({ layers: [valueBar, namedLine] })
+    expect(wrapper.findAll('.line-layer path.line-0')).toHaveLength(1)
+    const item = wrapper.find('.legend-item[data-layer-key="良率"]')
+    expect(item.attributes('role')).toBe('button')
+    expect(item.attributes('aria-pressed')).toBe('true')
+    await item.trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('update:hiddenLayers')?.[0]).toEqual([['良率']])
+    expect(wrapper.findAll('.line-layer path.line-0')).toHaveLength(0)
+    const hiddenItem = wrapper.find('.legend-item[data-layer-key="良率"]')
+    expect(hiddenItem.attributes('data-hidden')).toBe('')
+    expect(hiddenItem.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('[data-hidden-layers]').text()).toContain('1')
+    expect(wrapper.find('[data-layer-announce]').text()).toContain('良率')
+    await hiddenItem.trigger('keydown', { key: 'Enter' })
+    await nextTick()
+    expect(wrapper.emitted('update:hiddenLayers')?.[1]).toEqual([[]])
+    expect(wrapper.findAll('.line-layer path.line-0')).toHaveLength(1)
+    expect(wrapper.find('[data-hidden-layers]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('hiddenLayers 初始值隱藏長條，顯示全部按鈕可還原；座標軸範圍不變', async () => {
+    const wrapper = await mountChart({ layers: [valueBar, namedLine], hiddenLayers: ['產量'] })
+    await flushTransitions()
+    expect(wrapper.findAll('.stacked-bar-layer rect')).toHaveLength(0)
+    const ticksHidden = wrapper.findAll('.y-axis-left .tick text').map((t) => t.text())
+    await wrapper.find('[data-show-all-layers]').trigger('click')
+    await nextTick()
+    await flushTransitions()
+    expect(wrapper.emitted('update:hiddenLayers')?.[0]).toEqual([[]])
+    expect(wrapper.findAll('.stacked-bar-layer rect').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.y-axis-left .tick text').map((t) => t.text())).toEqual(ticksHidden)
+    wrapper.unmount()
+  })
+
+  it('沒有 name 的圖層用 layer-索引；expose 的 toggleLayer／showAllLayers／hiddenLayers', async () => {
+    const wrapper = await mountChart({ layers: [valueBar, lineLayer] })
+    expect(wrapper.find('.legend-item[data-layer-key="layer-1"]').exists()).toBe(true)
+    const vm = wrapper.vm as unknown as { toggleLayer: (k: string) => void; showAllLayers: () => void; hiddenLayers: () => string[] }
+    vm.toggleLayer('layer-1')
+    await nextTick()
+    expect(vm.hiddenLayers()).toEqual(['layer-1'])
+    vm.showAllLayers()
+    await nextTick()
+    expect(vm.hiddenLayers()).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('layerToggle=false 時圖例不可切換；堆疊長條的各段不可切換', async () => {
+    const off = await mountChart({ layers: [valueBar, namedLine], layerToggle: false })
+    const item = off.find('.legend-item[data-layer-key="良率"]')
+    expect(item.attributes('tabindex')).toBeUndefined()
+    await item.trigger('click')
+    expect(off.emitted('update:hiddenLayers')).toBeUndefined()
+    off.unmount()
+    const stacked = await mountChart({ layers: [barLayer] })
+    const items = stacked.findAll('.legend-item')
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.every((i) => i.attributes('role') === undefined)).toBe(true)
+    stacked.unmount()
+  })
+})

@@ -26,12 +26,16 @@
             :reference-line-color="'#dc2626'"
             :reference-line-percent="80"
             :show-values-on-bars="true"
+            v-model:selected="paretoSelected"
           />
         </div>
+        <p class="text-sm text-content-secondary mt-2">
+          點長條（或聚焦後按 Enter／空白鍵）可多選要一起處理的缺陷，右上角顯示合計與占比，Esc 清除。目前選取：{{ paretoSelected.length ? paretoSelected.join('、') : '無' }}
+        </p>
         <div class="mt-4">
           <ChptCodeBlock
             language="html"
-            code='<EnterprisePareto :data="rows" title="缺陷分析" />'
+            code='<EnterprisePareto :data="rows" title="缺陷分析" v-model:selected="picked" />'
           />
         </div>
       </section>
@@ -43,6 +47,7 @@
         <ApiTable of="EnterprisePareto" title="長條、累積線與參考線 Props" :rows="seriesProps" />
         <ApiTable of="EnterprisePareto" title="其他 Props" :rows="otherProps" />
         <ApiTable of="EnterprisePareto" title="Events / Slots" :rows="eventRows" />
+        <ApiTable of="EnterprisePareto" title="方法（ref）" :rows="enterpriseMethods" />
       </section>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
@@ -113,14 +118,24 @@ const seriesProps = [
 const otherProps = [
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過長條顯示提示框（也可用 #tooltip 插槽自訂）' },
   { name: 'animationDuration', type: 'number', def: '500', desc: '轉場動畫時間（ms）' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '選取的類別（v-model:selected）；選到的長條加外框，其他淡化，並顯示合計與占比' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '可點長條或用鍵盤（Enter／空白鍵選取、Esc 清除）選取' },
 ]
 const eventRows = [
   { name: '@bar-click / @bar-hover', type: '{ event, data, … }', def: '—', desc: '點擊／滑過長條' },
   { name: '@tooltip-show / @tooltip-hide', type: '{ data, position } / —', def: '—', desc: '提示框顯示與隱藏' },
+  { name: '@update:selected', type: 'string[]', def: '—', desc: '選取變更（v-model:selected）' },
   { name: '@chart-ready', type: '—', def: '—', desc: '第一次畫完（只發一次）' },
   { name: '@chart-resize', type: '{ width, height }', def: '—', desc: 'autoResize 量到新尺寸' },
   { name: '#tooltip', type: 'slot { tooltipData, tooltipVisible }', def: '—', desc: '完全自訂提示框' },
 ]
+const enterpriseMethods = [
+  { name: 'select(categories)', type: '(string[]) => void', def: '—', desc: '用程式選取類別' },
+  { name: 'clearSelection()', type: '() => void', def: '—', desc: '清除選取' },
+  { name: 'selection()', type: '() => ParetoSelectionSummary | null', def: '—', desc: '選取項目的數量、合計、占比與類別' },
+  { name: 'render() / forceRerender()', type: '() => void', def: '—', desc: '重畫圖表' },
+]
+const paretoSelected = ref(['刮傷', '異色'])
 const simpleParetoProps = [
   { name: 'paretoInputData', type: '{ name, count }[]', def: '[]', desc: '輸入資料' },
   { name: 'cumulativeThreshold', type: 'number', def: '80', desc: '累積百分比門檻（%）；超過的項目歸為 Other' },

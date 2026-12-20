@@ -82,7 +82,8 @@ export type {
   GridFacetCell,
 } from './types/chart.types'
 export type { TriggerLine, FacetConfig, GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
-export type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
+export type { ParetoDatum, ParetoSortOrder, ParetoSelectionSummary } from './composables/useParetoData'
+export { summarizeParetoSelection } from './composables/useParetoData'
 export { useChartSync } from './composables/useChartSync'
 export type { ChartSync, ChartSyncOptions, CrosshairValue } from './composables/useChartSync'
 export type {
@@ -106,7 +107,8 @@ export type {
   ControlChartType, FixedLimits as ControlChartLimits, Violation as ControlChartViolation, CapabilityResult, CapabilityRangeStats,
 } from './utils/spc'
 export type { StateTimelineEvent, StateTimelineTooltip, StateTimelineRowInput } from './StateTimeline.vue'
-export type { StateDef, StateSummary } from './utils/stateTimeline'
+export type { StateDef, StateSummary, StateRankRow, StateShare } from './utils/stateTimeline'
+export { stateRanking, rowStateBreakdown } from './utils/stateTimeline'
 export type { DualAxisComboChartProps } from './DualAxisComboChart.vue'
 export type { WaferBin, WaferDieInfo } from './WaferMap.vue'
 export type { BulletItem, BulletTooltip } from './BulletChart.vue'

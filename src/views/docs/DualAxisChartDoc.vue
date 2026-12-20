@@ -25,8 +25,12 @@
                 title="月度銷售與利潤率"
                 :show-grid="true"
                 :enable-brush="true"
+                v-model:hidden-layers="demoHidden"
               />
             </div>
+            <p class="text-sm text-content-secondary mt-2">
+              點圖例「利潤率 (%)」（或聚焦後按 Enter）可隱藏這條線，座標軸範圍不變；隱藏時左上角可一鍵顯示全部。目前隱藏：{{ demoHidden.length ? demoHidden.join('、') : '無' }}
+            </p>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <ChptCodeBlock :code="demoCode" />
@@ -159,6 +163,7 @@
             payload 的型別都可從 <code>@/components/library</code> 以 <code>import type</code> 取得。
           </p>
           <ApiTable of="DualAxisComboChart" title="Events" :rows="allEvents" />
+          <ApiTable of="DualAxisComboChart" title="方法（ref）" :rows="methodRows" />
         </DocLazy>
       </section>
     </div>
@@ -303,6 +308,8 @@ const interactionProps = [
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'xy'", desc: '框選縮放；x 只選 X 範圍、xy 同時選左右 Y 軸' },
   { name: 'enableAxisDrag', type: 'boolean', def: 'true', desc: '拖曳座標軸平移' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放後在右上角顯示「重設縮放」' },
+  { name: 'hiddenLayers', type: 'string[]', def: '[]', desc: '隱藏的圖層（v-model:hidden-layers）；值為圖層 name，沒有時用圖例文字或 layer-索引。只影響繪製，座標軸範圍不變' },
+  { name: 'layerToggle', type: 'boolean', def: 'true', desc: '點圖例或用鍵盤（Enter／空白鍵）切換圖層顯示；堆疊長條的各段與參考線不可切換' },
 ]
 
 const allEvents = [
@@ -311,6 +318,7 @@ const allEvents = [
   { name: 'selection-change', type: 'ChartSelectionEvent', desc: 'Brush 框選結束：{ xDomain, yLeftDomain, yRightDomain, mode }；x 模式時 Y 軸為 null' },
   { name: 'axis-drag / wheel-zoom', type: 'ChartAxisDomainEvent', desc: '拖曳座標軸或中鍵拖曳平移（axis-drag）、滾輪縮放（wheel-zoom）後：{ axis, domain }；繪圖區的滾輪會依序送 X、左 Y、右 Y 各一次；wheel-zoom 的 domain 為 null 代表回到全覽' },
   { name: 'zoom-reset', type: '—', desc: '按「重設縮放」' },
+  { name: 'update:hiddenLayers', type: 'string[]', desc: '隱藏的圖層變更（v-model:hidden-layers）' },
   { name: 'chart-ready', type: 'ChartReadyEvent', desc: '首次掛載完成：{ scales, dimensions }' },
   { name: 'chart-resize', type: 'ChartResizeEvent', desc: 'autoResize 量到新尺寸：{ width, height, chartWidth, chartHeight }' },
 ]
@@ -318,6 +326,14 @@ const allEvents = [
 const largeDataEvents = [
   { name: 'wheel-zoom', type: "{ axis: 'x' | 'yLeft' | 'yRight', domain }", desc: '滾輪縮放或平移後送出（繪圖區的滾輪依序送 X、左 Y、右 Y）；domain 為 null 代表回到全覽' },
 ]
+
+const methodRows = [
+  { name: 'toggleLayer(key)', type: '(string) => void', desc: '切換圖層顯示' },
+  { name: 'showAllLayers()', type: '() => void', desc: '顯示全部圖層' },
+  { name: 'hiddenLayers()', type: '() => string[]', desc: '目前隱藏的圖層鍵' },
+  { name: 'containerRef / svgRef', type: 'Ref<HTMLElement | null>', desc: '容器與 SVG 元素，方便截圖或量測' },
+]
+const demoHidden = ref([])
 
 const demoLayers = [
   {

@@ -135,3 +135,18 @@ export function minPositiveGap(positions: number[]): number {
   for (let i = 1; i < xs.length; i++) gap = Math.min(gap, xs[i] - xs[i - 1]);
   return gap;
 }
+
+/**
+ * 圖層的識別鍵（hiddenLayers 用）：優先用 name，其次圖例文字，都沒有時用在 layers 裡的位置
+ */
+export function dualAxisLayerKey(layer: { name?: string; legend?: { label?: string } }, index: number): string {
+  return layer.name || layer.legend?.label || `layer-${index}`
+}
+
+/**
+ * 依 hiddenLayers 過濾某一側的圖層。sideKeys 是這一側每個圖層（照順序）的識別鍵
+ */
+export function filterVisibleLayers<L>(layers: readonly L[], sideKeys: readonly string[], hidden: ReadonlySet<string>): L[] {
+  if (!hidden.size) return layers as L[]
+  return layers.filter((_l, i) => !hidden.has(sideKeys[i] ?? ''))
+}

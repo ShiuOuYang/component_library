@@ -4,7 +4,9 @@ import {
   firstEndingAfter,
   normalizeStates,
   rasterizeRow,
+  rowStateBreakdown,
   segmentAt,
+  stateRanking,
   summarizeRow,
   type StateSegment,
 } from '@/components/library/charts/utils/stateTimeline'
@@ -207,5 +209,28 @@ describe('summarizeRow', () => {
   it('沒有資料時稼動率與 MTTR 為 null', () => {
     const s = summarizeRow('A', [], [0, MIN], o)
     expect(s).toMatchObject({ covered: 0, utilization: null, downCount: 0, longestDown: null, mttr: null, mtbf: null })
+  })
+})
+
+describe('stateRanking / rowStateBreakdown', () => {
+  const base = { planned: 0, utilization: null, downTime: 0, downCount: 0, longestDown: null, mttr: null, mtbf: null }
+  const S = [
+    { ...base, row: 'A', durations: { run: 60, down: 40 }, covered: 100 },
+    { ...base, row: 'B', durations: { run: 90, down: 10 }, covered: 100 },
+    { ...base, row: 'C', durations: { run: 100 }, covered: 100 },
+  ]
+  it('依狀態排序各列，沒出現的不列', () => {
+    expect(stateRanking(S, 'down')).toEqual([
+      { row: 'A', duration: 40, share: 0.4 },
+      { row: 'B', duration: 10, share: 0.1 },
+    ])
+    expect(stateRanking(S, 'idle')).toEqual([])
+  })
+  it('一列的狀態分布由多到少', () => {
+    expect(rowStateBreakdown(S[0])).toEqual([
+      { state: 'run', duration: 60, share: 0.6 },
+      { state: 'down', duration: 40, share: 0.4 },
+    ])
+    expect(rowStateBreakdown({ ...S[2], covered: 0 })[0].share).toBe(0)
   })
 })
