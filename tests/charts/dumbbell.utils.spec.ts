@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dodgeLabels, dumbbellDomain, dumbbellRows, dumbbellSummary, sortDumbbellRows } from '@/components/library/charts/utils/dumbbell'
+import { dodgeLabels, dumbbellDomain, dumbbellRows, dumbbellSelectionSummary, dumbbellSummary, sortDumbbellRows } from '@/components/library/charts/utils/dumbbell'
 
 const data = [
   { label: 'A', before: 10, after: 15 },
@@ -73,5 +73,23 @@ describe('dumbbell', () => {
     // 輸入順序不影響
     expect(dodgeLabels([52, 50], 10)).toEqual([56, 46])
     expect(dodgeLabels([], 10)).toEqual([])
+  })
+})
+
+describe('dumbbellSelectionSummary', () => {
+  it('只把前後都有值的列加進合計', () => {
+    const rows = dumbbellRows(
+      [
+        { label: 'a', before: 100, after: 80 },
+        { label: 'b', before: 50, after: 70 },
+        { label: 'c', before: 30, after: null },
+      ],
+      'lower'
+    )
+    expect(dumbbellSelectionSummary(rows)).toEqual({ count: 3, compared: 2, beforeSum: 150, afterSum: 150, delta: 0, pct: 0, meanDelta: 0, better: 1, worse: 1 })
+    const one = dumbbellSelectionSummary(rows.slice(0, 1))
+    expect(one.pct).toBeCloseTo(-0.2)
+    expect(dumbbellSelectionSummary(rows.slice(2))).toMatchObject({ count: 1, compared: 0, pct: null, meanDelta: null })
+    expect(dumbbellSelectionSummary(dumbbellRows([{ label: 'z', before: 0, after: 5 }])).pct).toBeNull()
   })
 })

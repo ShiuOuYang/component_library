@@ -161,3 +161,93 @@ describe('DumbbellChart', () => {
     expect(one.w.find('svg[role="group"]').attributes('aria-label')).toBe('Dumbbell chart: 1 item')
   })
 })
+
+describe('DumbbellChart：選取合計、類別篩選、Esc 分層', () => {
+  it('點兩列：v-model:selected、前後合計與變化、其他列淡化；再點一次取消', async () => {
+    const { w, row, clicks } = mountIt()
+    const inner = w.findComponent(DumbbellChart)
+    await row('印刷').trigger('click')
+    await row('手焊').trigger('click')
+    expect(clicks.map((c) => c.label)).toEqual(['印刷', '手焊'])
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['印刷', '手焊']])
+    expect(row('印刷').attributes('aria-pressed')).toBe('true')
+    expect(row('包裝').attributes('aria-pressed')).toBe('false')
+    expect(row('印刷').find('[data-selected-mark]').exists()).toBe(true)
+    expect(row('包裝').attributes('style')).toContain('opacity: 0.35')
+    const panel = w.find('[data-selection-summary]')
+    expect(panel.find('[data-selection-count]').text()).toBe('已選 2 項')
+    expect(panel.find('[data-selection-before]').text()).toBe('前合計 2,830 ppm')
+    expect(panel.find('[data-selection-after]').text()).toBe('後合計 1,660 ppm')
+    expect(panel.find('[data-selection-delta]').text()).toBe('變化 −1,170 ppm（−41.3%）')
+    expect(panel.find('[data-selection-mean]').text()).toBe('平均變化 −585 ppm')
+    await row('手焊').trigger('click')
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['印刷']])
+    expect(w.find('[data-selection-mean]').exists()).toBe(false)
+    expect(w.find('[aria-live="polite"]').text()).toBe('取消選取 手焊')
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([[]])
+    expect(w.find('[data-selection-summary]').exists()).toBe(false)
+  })
+
+  it('只選缺值的列：只列筆數，不算合計', async () => {
+    const { w, row } = mountIt({ selected: ['燒錄'] })
+    expect(row('燒錄').attributes('data-selected')).toBe('true')
+    expect(w.find('[data-selection-count]').text()).toBe('已選 1 項')
+    expect(w.find('[data-selection-before]').exists()).toBe(false)
+  })
+
+  it('點摘要的「變差」只看變差的列；再點恢復', async () => {
+    const { w, row } = mountIt()
+    const inner = w.findComponent(DumbbellChart)
+    const chip = w.find('[data-status-filter="worse"]')
+    expect(chip.attributes('type')).toBe('button')
+    await chip.trigger('click')
+    expect(inner.emitted('update:statusFilter')!.at(-1)).toEqual(['worse'])
+    expect(chip.attributes('aria-pressed')).toBe('true')
+    expect(row('手焊').attributes('style')).toContain('opacity: 1')
+    expect(row('印刷').attributes('style')).toContain('opacity: 0.35')
+    expect(w.find('[aria-live="polite"]').text()).toBe('只看「變差」')
+    await chip.trigger('click')
+    expect(inner.emitted('update:statusFilter')!.at(-1)).toEqual([null])
+    expect(row('印刷').attributes('style')).toContain('opacity: 1')
+    // 持平為 0 時不顯示該按鈕
+    const none = mountIt({ data: [{ label: 'a', before: 1, after: 2 }] })
+    expect(none.w.find('[data-status-filter="same"]').exists()).toBe(false)
+  })
+
+  it('Esc 分層：先收 tooltip、再清除選取、最後取消篩選；Enter 切換選取；selectable=false', async () => {
+    const { w, row } = mountIt({ selected: ['印刷'], statusFilter: 'better' })
+    const inner = w.findComponent(DumbbellChart)
+    await row('手焊').trigger('focus')
+    expect(w.find('.pointer-events-none.absolute').exists()).toBe(true)
+    await row('手焊').trigger('keydown', { key: 'Escape' })
+    expect(w.find('.pointer-events-none.absolute').exists()).toBe(false)
+    expect(inner.emitted('update:selected')).toBeUndefined()
+    await row('手焊').trigger('keydown', { key: 'Escape' })
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([[]])
+    expect(w.find('[aria-live="polite"]').text()).toBe('已清除選取')
+    await row('手焊').trigger('keydown', { key: 'Escape' })
+    expect(inner.emitted('update:statusFilter')!.at(-1)).toEqual([null])
+    await row('手焊').trigger('keydown', { key: 'Enter' })
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['手焊']])
+    const off = mountIt({ selectable: false })
+    await off.row('印刷').trigger('click')
+    expect(off.clicks).toHaveLength(1)
+    expect(off.w.findComponent(DumbbellChart).emitted('update:selected')).toBeUndefined()
+    expect(off.row('印刷').attributes('aria-pressed')).toBeUndefined()
+  })
+
+  it('expose select / selection / selectionSummary', async () => {
+    const { w } = mountIt()
+    const vm = w.findComponent(DumbbellChart).vm as unknown as {
+      select: (l: string[]) => void
+      selection: () => DumbbellRow[]
+      selectionSummary: () => Record<string, unknown> | null
+    }
+    expect(vm.selectionSummary()).toBeNull()
+    vm.select(['手焊', '不存在', '包裝'])
+    await nextTick()
+    expect(vm.selection().map((r) => r.label)).toEqual(['手焊', '包裝'])
+    expect(vm.selectionSummary()).toMatchObject({ count: 2, compared: 2, beforeSum: 1100, afterSum: 1160, delta: 60, worse: 1 })
+  })
+})

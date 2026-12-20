@@ -158,3 +158,65 @@ export function sortHorizonRows(rows: readonly HorizonRow[], sort: HorizonSort):
     return kb - ka || a.index - b.index
   })
 }
+
+export interface HorizonRangeStats {
+  name: string
+  unit?: string
+  /** 期間內的有效筆數 */
+  n: number
+  mean: number
+  /** 平均偏離（mean − baseline） */
+  meanDev: number
+  /** 偏離最大的那一點（保留正負號） */
+  peakDev: number
+  /** 高於 / 低於基準的點佔比（0～1） */
+  above: number
+  below: number
+}
+
+/** 一條序列在 [t0, t1] 期間的統計；期間內沒有有效值時為 null */
+export function horizonRangeStats(row: HorizonRow, t0: number, t1: number): HorizonRangeStats | null {
+  const a = Math.min(t0, t1)
+  const b = Math.max(t0, t1)
+  const pts = row.points.filter((p) => p.t >= a && p.t <= b && p.v !== null && p.d !== null)
+  if (!pts.length) return null
+  const mean = pts.reduce((s, p) => s + p.v!, 0) / pts.length
+  let peakDev = 0
+  for (const p of pts) if (Math.abs(p.d!) > Math.abs(peakDev)) peakDev = p.d!
+  return {
+    name: row.name,
+    unit: row.unit,
+    n: pts.length,
+    mean,
+    meanDev: mean - row.baseline,
+    peakDev,
+    above: pts.filter((p) => p.d! > 0).length / pts.length,
+    below: pts.filter((p) => p.d! < 0).length / pts.length,
+  }
+}
+
+export interface HorizonRangeSummary {
+  from: number
+  to: number
+  /** 有資料的列，依平均偏離的絕對值由大到小 */
+  rows: HorizonRangeStats[]
+  /** 平均偏高最多（沒有偏高的列時 null） */
+  highest: HorizonRangeStats | null
+  /** 平均偏低最多 */
+  lowest: HorizonRangeStats | null
+}
+
+/** 所有序列在 [t0, t1] 期間的統計摘要 */
+export function summarizeHorizonRange(rows: readonly HorizonRow[], t0: number, t1: number): HorizonRangeSummary {
+  const from = Math.min(t0, t1)
+  const to = Math.max(t0, t1)
+  const stats = rows.map((r) => horizonRangeStats(r, from, to)).filter((s): s is HorizonRangeStats => s !== null)
+  stats.sort((p, q) => Math.abs(q.meanDev) - Math.abs(p.meanDev))
+  let highest: HorizonRangeStats | null = null
+  let lowest: HorizonRangeStats | null = null
+  for (const s of stats) {
+    if (s.meanDev > 0 && (!highest || s.meanDev > highest.meanDev)) highest = s
+    if (s.meanDev < 0 && (!lowest || s.meanDev < lowest.meanDev)) lowest = s
+  }
+  return { from, to, rows: stats, highest, lowest }
+}

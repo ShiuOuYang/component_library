@@ -112,6 +112,42 @@ export function dumbbellSummary(rows: readonly DumbbellRow[]): DumbbellSummary {
   }
 }
 
+export interface DumbbellSelectionSummary {
+  /** 選取的列數 */
+  count: number
+  /** 有前後兩個值、計入合計的列數 */
+  compared: number
+  beforeSum: number
+  afterSum: number
+  /** afterSum − beforeSum */
+  delta: number
+  /** 變化百分比（beforeSum 為 0 時 null） */
+  pct: number | null
+  /** 平均變化量（沒有可比較的列時 null） */
+  meanDelta: number | null
+  better: number
+  worse: number
+}
+
+/** 選取列的合計：只把前後都有值的列加進合計，避免缺值造成假的變化 */
+export function dumbbellSelectionSummary(rows: readonly DumbbellRow[]): DumbbellSelectionSummary {
+  const done = rows.filter((r) => r.delta !== null)
+  const beforeSum = done.reduce((s, r) => s + r.before!, 0)
+  const afterSum = done.reduce((s, r) => s + r.after!, 0)
+  const delta = afterSum - beforeSum
+  return {
+    count: rows.length,
+    compared: done.length,
+    beforeSum,
+    afterSum,
+    delta,
+    pct: done.length && beforeSum !== 0 ? delta / Math.abs(beforeSum) : null,
+    meanDelta: done.length ? delta / done.length : null,
+    better: rows.filter((r) => r.status === 'better').length,
+    worse: rows.filter((r) => r.status === 'worse').length,
+  }
+}
+
 /**
  * 標籤避讓（斜率圖兩側）：輸入每個標籤想放的位置，輸出不重疊（間距 ≥ gap）、盡量靠近原位、
  * 且在 [min, max] 範圍內的位置；順序與輸入相同。

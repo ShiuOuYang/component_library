@@ -171,3 +171,114 @@ describe('BeeswarmChart', () => {
     expect(w.find('[data-plot]').attributes('aria-label')).toBe('Beeswarm chart: 6 records in 2 groups, 1 out of spec. Use arrow keys to step through points, Enter to select')
   })
 })
+
+describe('BeeswarmChart：選取點、框選數值範圍', () => {
+  function pointerAt(el: Element, type: string, x: number) {
+    const e = new Event(type, { bubbles: true })
+    Object.defineProperties(e, { clientX: { value: x }, clientY: { value: 30 } })
+    el.dispatchEvent(e)
+  }
+  const cx = (i: number) => Number(w!.find(`circle[data-point="${i}"]`).attributes('cx'))
+
+  it('點擊切換選取（v-model:selected）：統計、其他點淡化；清除', async () => {
+    mountIt({ lsl: 40, usl: 60 })
+    await w!.find('circle[data-point="4"]').trigger('click')
+    await w!.find('circle[data-point="2"]').trigger('click')
+    expect(w!.emitted('update:selected')!.at(-1)).toEqual([[4, 2]])
+    expect(w!.find('circle[data-point="4"]').attributes('data-selected')).toBe('true')
+    expect(w!.find('circle[data-point="0"]').attributes('opacity')).toBe('0.2')
+    expect(w!.find('circle[data-point="4"]').attributes('opacity')).toBe('1')
+    const s = w!.find('[data-selection-summary]')
+    expect(s.find('[data-selection-count]').text()).toBe('已選 2 筆')
+    expect(s.find('[data-selection-mean]').text()).toBe('平均 55.5')
+    expect(s.find('[data-selection-span]').text()).toBe('50 – 61')
+    expect(s.find('[data-selection-out]').text()).toBe('超出規格 1 筆')
+    await w!.find('circle[data-point="2"]').trigger('click')
+    expect(w!.emitted('update:selected')!.at(-1)).toEqual([[4]])
+    expect(w!.find('[data-selection-span]').exists()).toBe(false)
+    await w!.find('[data-clear-selection]').trigger('click')
+    expect(w!.emitted('update:selected')!.at(-1)).toEqual([[]])
+    expect(w!.find('[data-selection-summary]').exists()).toBe(false)
+  })
+
+  it('受控 valueRange：範圍內筆數、各組筆數、範圍外淡化；清除', async () => {
+    mountIt({ valueRange: [52, 45], unit: '秒' })
+    const s = w!.find('[data-range-summary]')
+    expect(s.find('[data-range-title]').text()).toBe('範圍 45 秒 – 52 秒')
+    expect(s.find('[data-range-count]').text()).toBe('4 / 6 筆（66.7%）')
+    expect(s.findAll('[data-range-group]').map((g) => g.text())).toEqual(['王 2', '李 2'])
+    expect(w!.find('circle[data-point="0"]').attributes('data-in-range')).toBe('true')
+    expect(w!.find('circle[data-point="2"]').attributes('opacity')).toBe('0.2')
+    expect(w!.find('[data-range-band]').exists()).toBe(true)
+    await s.find('[data-clear-range]').trigger('click')
+    expect(w!.emitted('update:valueRange')!.at(-1)).toEqual([null])
+    expect(w!.find('[data-range-band]').exists()).toBe(false)
+  })
+
+  it('沿數值軸拖曳框選：update:valueRange、range-select；放開後的 click 不算點選', async () => {
+    mountIt()
+    const el = svg().element
+    pointerAt(el, 'pointerdown', cx(5) - 1)
+    pointerAt(el, 'pointermove', cx(1) + 1)
+    await w!.vm.$nextTick()
+    expect(w!.find('[data-range-band]').classes()).toContain('is-dragging')
+    window.dispatchEvent(new Event('pointerup'))
+    await w!.vm.$nextTick()
+    const r = w!.emitted('update:valueRange')!.at(-1)![0] as [number, number]
+    expect(r[0]).toBeLessThanOrEqual(39)
+    expect(r[1]).toBeGreaterThanOrEqual(52)
+    // 對齊到刻度間距的 1/10
+    expect(Number.isInteger(Math.round(r[0] * 1e6) / 1e5)).toBe(true)
+    expect(w!.emitted('range-select')!.at(-1)![0]).toMatchObject({ count: 5, total: 6 })
+    await w!.find('circle[data-point="0"]').trigger('click')
+    expect(w!.emitted('point-click')).toBeUndefined()
+    await w!.find('circle[data-point="0"]').trigger('click')
+    expect(w!.emitted('point-click')).toHaveLength(1)
+    // 移動不到 4px：不算框選
+    pointerAt(el, 'pointerdown', cx(5))
+    pointerAt(el, 'pointermove', cx(5) + 2)
+    window.dispatchEvent(new Event('pointerup'))
+    expect(w!.emitted('update:valueRange')).toHaveLength(1)
+  })
+
+  it('Esc 分層：tooltip → 選取 → 範圍；Enter 切換選取', async () => {
+    mountIt({ selected: [0], valueRange: [40, 50] })
+    await w!.find('circle[data-point="4"]').trigger('mouseenter')
+    expect(tip().exists()).toBe(true)
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(tip().exists()).toBe(false)
+    expect(w!.emitted('update:selected')).toBeUndefined()
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(w!.emitted('update:selected')!.at(-1)).toEqual([[]])
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(w!.emitted('update:valueRange')!.at(-1)).toEqual([null])
+    expect(w!.find('[aria-live="polite"]').text()).toBe('已清除範圍')
+    await svg().trigger('keydown', { key: 'ArrowRight' })
+    await svg().trigger('keydown', { key: 'Enter' })
+    expect(w!.emitted('update:selected')!.at(-1)).toEqual([[0]])
+  })
+
+  it('expose select / selection / range / selectRange；selectable=false、enableRangeSelect=false', async () => {
+    mountIt({ selectable: false, enableRangeSelect: false })
+    const vm = w!.vm as unknown as {
+      select: (i: number[]) => void
+      selection: () => { index: number }[]
+      range: () => { count: number } | null
+      selectRange: (lo: number | null, hi?: number) => void
+    }
+    await w!.find('circle[data-point="1"]').trigger('click')
+    expect(w!.emitted('point-click')).toHaveLength(1)
+    expect(w!.emitted('update:selected')).toBeUndefined()
+    pointerAt(svg().element, 'pointerdown', cx(5) - 1)
+    pointerAt(svg().element, 'pointermove', cx(1) + 1)
+    window.dispatchEvent(new Event('pointerup'))
+    expect(vm.range()).toBeNull()
+    vm.select([3, 99, 1])
+    await w!.vm.$nextTick()
+    expect(vm.selection().map((p) => p.index)).toEqual([1, 3])
+    vm.selectRange(50, 61)
+    expect(vm.range()).toMatchObject({ count: 3 })
+    vm.selectRange(null)
+    expect(vm.range()).toBeNull()
+  })
+})

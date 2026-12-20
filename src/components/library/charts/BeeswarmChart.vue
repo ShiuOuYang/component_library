@@ -24,6 +24,8 @@
         @keydown="onKeydown"
         @blur="clearHover"
         @mouseleave="clearHover"
+        @pointerdown="onDown"
+        @pointermove="onDragMove"
       >
         <!-- 數值軸格線與刻度 -->
         <g aria-hidden="true">
@@ -117,6 +119,17 @@
           </g>
         </g>
 
+        <!-- 框選的數值範圍（拖曳中也顯示） -->
+        <rect
+          v-if="rangeRect"
+          v-bind="rangeRect.attrs"
+          :class="{ 'is-dragging': rangeRect.dragging }"
+          :style="{ fill: chartTheme.accent, fillOpacity: 0.1, stroke: chartTheme.accent, strokeOpacity: 0.6 }"
+          pointer-events="none"
+          aria-hidden="true"
+          data-range-band
+        />
+
         <!-- 點 -->
         <g>
           <g v-for="(g, gi) in groupViews" :key="`p${gi}`" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
@@ -125,16 +138,19 @@
               :key="p.point.index"
               :cx="p.x"
               :cy="p.y"
-              :r="isActive(gi, pi) ? layout.radius + 2 : layout.radius"
+              :r="isActive(gi, pi) || isSel(p.point) ? layout.radius + (isActive(gi, pi) ? 2 : 1) : layout.radius"
               :style="{
                 fill: p.point.status === 'ok' ? pointColor(p.point, gi) : chartPalette.critical,
-                stroke: isActive(gi, pi) ? chartTheme.text : p.point.status === 'ok' ? chartTheme.surface : chartTheme.danger,
+                stroke: isActive(gi, pi) ? chartTheme.text : isSel(p.point) ? chartTheme.accent : p.point.status === 'ok' ? chartTheme.surface : chartTheme.danger,
               }"
-              :stroke-width="isActive(gi, pi) ? 2 : p.point.status === 'ok' ? 0.75 : 1.5"
+              :opacity="pointDim(p.point) ? 0.2 : 1"
+              :stroke-width="isActive(gi, pi) || isSel(p.point) ? 2 : p.point.status === 'ok' ? 0.75 : 1.5"
               :fill-opacity="p.point.status === 'ok' ? 0.85 : 1"
               class="cursor-pointer"
               :data-point="p.point.index"
               :data-status="p.point.status"
+              :data-selected="isSel(p.point) || undefined"
+              :data-in-range="inRange(p.point) || undefined"
               aria-hidden="true"
               @mouseenter="show(gi, pi)"
               @click="emitPoint(gi, pi)"
@@ -160,6 +176,32 @@
           </div>
         </div>
       </slot>
+    </div>
+
+    <!-- 數值範圍：範圍內幾筆、各組幾筆 -->
+    <div
+      v-if="rangeSummary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-range-summary
+    >
+      <span class="font-semibold text-content-primary" data-range-title>{{ t.rangeTitle(withUnit(fmt(rangeSummary.lo)), withUnit(fmt(rangeSummary.hi))) }}</span>
+      <span data-range-count>{{ t.rangeCount(rangeSummary.count, rangeSummary.total, pctFmt(rangeSummary.share)) }}</span>
+      <template v-if="hasGroups">
+        <span v-for="g in rangeSummary.groups" :key="g.name" :data-range-group="g.name">{{ groupLabel(g.name) }} {{ g.count }}</span>
+      </template>
+      <button type="button" class="bs-link ml-auto" data-clear-range @click="clearRange">{{ t.clear }}</button>
+    </div>
+    <!-- 選取的點：筆數、平均、範圍 -->
+    <div
+      v-if="selStats"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      data-selection-summary
+    >
+      <span class="font-semibold text-content-primary" data-selection-count>{{ t.selectedCount(selStats.count) }}</span>
+      <span data-selection-mean>{{ t.mean }} {{ withUnit(fmt(selStats.mean)) }}</span>
+      <span v-if="selStats.count > 1" data-selection-span>{{ t.span(fmt(selStats.min), withUnit(fmt(selStats.max))) }}</span>
+      <span v-if="hasSpec && selStats.out" :style="{ color: chartTheme.danger }" data-selection-out>{{ t.outCount(selStats.out) }}</span>
+      <button type="button" class="bs-link ml-auto" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
     <div class="sr-only">
@@ -194,12 +236,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { beeswarmDomain, beeswarmGroups, fitSwarm, type BeeswarmDatum, type BeeswarmGroup, type BeeswarmPoint, type BeeswarmStatus } from './utils/beeswarm'
+import {
+  beeswarmDomain,
+  beeswarmGroups,
+  beeswarmRangeSummary,
+  beeswarmSelectionStats,
+  fitSwarm,
+  type BeeswarmDatum,
+  type BeeswarmGroup,
+  type BeeswarmPoint,
+  type BeeswarmRangeSummary,
+  type BeeswarmStatus,
+} from './utils/beeswarm'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -248,6 +301,14 @@ export interface BeeswarmChartProps {
   valueFormat?: ((value: number) => string) | null
   enableTooltip?: boolean
   emptyText?: string
+  /** 已選的點（原始 data 的索引；v-model:selected）；點擊或 Enter 切換 */
+  selected?: number[]
+  /** 點擊時切換選取；false 時只觸發 point-click */
+  selectable?: boolean
+  /** 框選的數值範圍（v-model:valueRange）；沿數值軸拖曳設定 */
+  valueRange?: [number, number] | null
+  /** 沿數值軸拖曳框選範圍 */
+  enableRangeSelect?: boolean
 }
 
 const i18n = useLocale()
@@ -274,12 +335,19 @@ const props = withDefaults(defineProps<BeeswarmChartProps>(), {
   valueFormat: null,
   enableTooltip: true,
   emptyText: undefined,
+  selected: () => [],
+  selectable: true,
+  valueRange: null,
+  enableRangeSelect: true,
 })
 
 const emit = defineEmits<{
   (e: 'point-click', point: BeeswarmPoint): void
   (e: 'point-hover', point: BeeswarmPoint | null): void
   (e: 'group-click', group: BeeswarmGroup): void
+  (e: 'update:selected', indices: number[]): void
+  (e: 'update:valueRange', range: [number, number] | null): void
+  (e: 'range-select', summary: BeeswarmRangeSummary): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -430,9 +498,126 @@ watch(groups, () => {
 })
 
 function emitPoint(gi: number, pi: number): void {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
   const p = groupViews.value[gi]?.points[pi]?.point
-  if (p) emit('point-click', p)
+  if (!p) return
+  emit('point-click', p)
+  if (!props.selectable) return
+  const on = !isSel(p)
+  setSelected(on ? [...selLocal.value, p.index] : selLocal.value.filter((i) => i !== p.index))
+  liveText.value = t.value.selectedText(pointText(p), on)
 }
+
+// === 選取 ===
+const selLocal = ref<number[]>([...props.selected])
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = [...v])
+)
+const selSet = computed(() => new Set(selLocal.value))
+const isSel = (p: BeeswarmPoint) => selSet.value.has(p.index)
+const selPoints = computed(() => groups.value.flatMap((g) => g.points.filter(isSel)))
+const selStats = computed(() => beeswarmSelectionStats(selPoints.value))
+function setSelected(indices: number[]): void {
+  selLocal.value = indices
+  emit('update:selected', [...indices])
+}
+function clearSelection(): void {
+  if (!selLocal.value.length) return
+  setSelected([])
+  liveText.value = t.value.cleared
+}
+
+// === 框選數值範圍 ===
+const rangeLocal = ref<[number, number] | null>(normRange(props.valueRange))
+function normRange(v: [number, number] | null | undefined): [number, number] | null {
+  return v && Number.isFinite(v[0]) && Number.isFinite(v[1]) && v[0] !== v[1] ? [Math.min(v[0], v[1]), Math.max(v[0], v[1])] : null
+}
+watch(
+  () => props.valueRange,
+  (v) => (rangeLocal.value = normRange(v))
+)
+const rangeSummary = computed(() => (rangeLocal.value ? beeswarmRangeSummary(groups.value, rangeLocal.value[0], rangeLocal.value[1]) : null))
+const inRange = (p: BeeswarmPoint) => !!rangeLocal.value && p.value >= rangeLocal.value[0] && p.value <= rangeLocal.value[1]
+/** 有範圍時淡化範圍外的點；否則有選取時淡化沒選的點 */
+const pointDim = (p: BeeswarmPoint) => (rangeLocal.value ? !inRange(p) : selLocal.value.length ? !isSel(p) : false)
+const pctFmt = (v: number) => `${d3.format('.1f')(v * 100)}%`
+function setRange(a: number, b: number): void {
+  rangeLocal.value = [Math.min(a, b), Math.max(a, b)]
+  emit('update:valueRange', [...rangeLocal.value])
+  const s = rangeSummary.value!
+  emit('range-select', s)
+  liveText.value = `${t.value.rangeTitle(withUnit(fmt(s.lo)), withUnit(fmt(s.hi)))}${t.value.separator}${t.value.rangeCount(s.count, s.total, pctFmt(s.share))}`
+}
+function clearRange(): void {
+  if (!rangeLocal.value) return
+  rangeLocal.value = null
+  emit('update:valueRange', null)
+  liveText.value = t.value.clearedRange
+}
+/** 拖曳中：起點與目前位置（px，沿數值軸） */
+const drag = ref<{ from: number; to: number } | null>(null)
+/** 剛拖曳完：緊接著的 click 不算點選 */
+let suppressClick = false
+function axisPos(e: PointerEvent): number {
+  const box = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+  return horizontal.value ? e.clientX - box.left : e.clientY - box.top
+}
+const plotSpan = computed<[number, number]>(() => {
+  const r = valueScale.value.range()
+  return [Math.min(r[0], r[1]), Math.max(r[0], r[1])]
+})
+const clampPos = (v: number) => Math.max(plotSpan.value[0], Math.min(plotSpan.value[1], v))
+function onDown(e: PointerEvent): void {
+  if (!props.enableRangeSelect || e.button) return
+  suppressClick = false
+  const pos = axisPos(e)
+  if (pos < plotSpan.value[0] || pos > plotSpan.value[1]) return
+  drag.value = { from: pos, to: pos }
+  window.addEventListener('pointerup', onUp)
+}
+function onDragMove(e: PointerEvent): void {
+  if (drag.value) drag.value = { from: drag.value.from, to: clampPos(axisPos(e)) }
+}
+function onUp(): void {
+  window.removeEventListener('pointerup', onUp)
+  const d = drag.value
+  drag.value = null
+  // 移動不到 4px 視為點擊
+  if (!d || Math.abs(d.to - d.from) < 4) return
+  setRange(snap(valueScale.value.invert(d.from)), snap(valueScale.value.invert(d.to)))
+  suppressClick = true
+}
+/** 拖曳得到的值對齊到刻度間距的 1/10，避免 58.0325 這種數字 */
+function snap(v: number): number {
+  const tk = ticks.value
+  const q = (tk.length > 1 ? Math.abs(tk[1] - tk[0]) : 1) / 10
+  return Number((Math.round(v / q) * q).toPrecision(12))
+}
+onUnmounted(() => window.removeEventListener('pointerup', onUp))
+const rangeRect = computed(() => {
+  const d = drag.value
+  const dragging = !!d && Math.abs(d.to - d.from) >= 4
+  let a: number
+  let b: number
+  if (dragging) {
+    a = Math.min(d!.from, d!.to)
+    b = Math.max(d!.from, d!.to)
+  } else if (rangeLocal.value) {
+    const p0 = clampPos(vs(rangeLocal.value[0]))
+    const p1 = clampPos(vs(rangeLocal.value[1]))
+    a = Math.min(p0, p1)
+    b = Math.max(p0, p1)
+  } else return null
+  const w = Math.max(2, b - a)
+  const attrs = horizontal.value
+    ? { x: a, y: M.value.t, width: w, height: svgHeight.value - M.value.t - M.value.b }
+    : { x: M.value.l, y: a, width: svgWidth.value - M.value.l - M.value.r, height: w }
+  return { attrs, dragging }
+})
 function emitGroup(gi: number): void {
   const g = groups.value[gi]
   if (g) emit('group-click', g)
@@ -464,7 +649,14 @@ function onKeydown(event: KeyboardEvent): void {
   let next: { g: number; p: number } | null = null
   const k = event.key
   if (!cur && [alongPrev, alongNext, groupPrev, groupNext, 'Home', 'End'].includes(k)) next = { g: first, p: 0 }
-  else if (!cur) return
+  else if (!cur) {
+    // 沒有焦點點時 Esc 仍可清除選取與範圍
+    if (k === 'Escape') {
+      if (selLocal.value.length) clearSelection()
+      else clearRange()
+    }
+    return
+  }
   else if (k === alongNext) next = { g: cur.g, p: Math.min(gs[cur.g].points.length - 1, cur.p + 1) }
   else if (k === alongPrev) next = { g: cur.g, p: Math.max(0, cur.p - 1) }
   else if (k === groupNext || k === groupPrev) {
@@ -477,7 +669,10 @@ function onKeydown(event: KeyboardEvent): void {
     emitPoint(cur.g, cur.p)
     return
   } else if (k === 'Escape') {
-    clearHover()
+    // 分層：先收 tooltip，再清除選取，最後清除範圍
+    if (tooltipVisible.value) clearHover()
+    else if (selLocal.value.length) clearSelection()
+    else clearRange()
     return
   } else return
   event.preventDefault()
@@ -489,6 +684,14 @@ defineExpose({
   groups: () => groups.value,
   /** 點的實際半徑與是否放不下 */
   layoutInfo: () => ({ radius: layout.value.radius, overflow: layout.value.overflow }),
+  /** 用程式設定選取（原始 data 的索引） */
+  select: (indices: number[]) => setSelected(indices.filter((i) => groups.value.some((g) => g.points.some((p) => p.index === i)))),
+  /** 目前選取的點 */
+  selection: () => selPoints.value,
+  /** 框選範圍的摘要（沒有時為 null） */
+  range: () => rangeSummary.value,
+  /** 用程式框選數值範圍；lo 為 null 時清除 */
+  selectRange: (lo: number | null, hi?: number) => (lo === null || hi === undefined ? clearRange() : lo !== hi && setRange(lo, hi)),
 })
 </script>
 
@@ -496,6 +699,21 @@ defineExpose({
 .bs-svg {
   overflow: visible;
   outline: none;
+  /* 拖曳框選時不要選到文字 */
+  user-select: none;
+}
+
+.bs-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.bs-link:hover {
+  text-decoration: underline;
+}
+.bs-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .bs-svg:focus-visible {

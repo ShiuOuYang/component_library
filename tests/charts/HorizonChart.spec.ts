@@ -171,3 +171,107 @@ describe('HorizonChart', () => {
     expect(en.w.text()).toContain('per band')
   })
 })
+
+describe('HorizonChart：框選期間、釘選列', () => {
+  const H = (h: number, m: number) => new Date(2026, 10, 25, h, m).getTime()
+
+  it('拖曳框選期間：期間帶、update:range、range-select、摘要；放開後的 click 不算點選', async () => {
+    const { w, svg, row } = mountIt()
+    const inner = w.findComponent(HorizonChart)
+    const { left, width } = plotBounds(w)
+    pointer(svg().element, 'pointermove', left + width * 0.6, 10)
+    pointer(svg().element, 'pointerdown', left + width * 0.6, 10)
+    pointer(svg().element, 'pointermove', left + width * 0.8, 10)
+    await nextTick()
+    expect(w.find('[data-range-band]').classes()).toContain('is-dragging')
+    window.dispatchEvent(new Event('pointerup'))
+    await nextTick()
+    const r = inner.emitted('update:range')!.at(-1)![0] as [Date, Date]
+    expect(Math.abs(r[0].getTime() - H(9, 0))).toBeLessThan(1000)
+    expect(Math.abs(r[1].getTime() - H(9, 20))).toBeLessThan(1000)
+    const sum = inner.emitted('range-select')!.at(-1)![0] as { rows: unknown[]; highest: { name: string } }
+    expect(sum.highest.name).toBe('一區')
+    expect(w.find('[data-range-band]').classes()).not.toContain('is-dragging')
+    await row('一區').trigger('click')
+    expect(inner.emitted('row-click')).toBeUndefined()
+    await row('一區').trigger('click')
+    expect(inner.emitted('row-click')).toHaveLength(1)
+  })
+
+  it('受控 range：摘要列出偏高 / 偏低最多；沒有十字線時數值欄顯示期間平均；清除', async () => {
+    const { w, row } = mountIt({ range: [H(9, 0), H(9, 40)] })
+    const s = w.find('[data-range-summary]')
+    expect(s.find('[data-range-title]').text()).toBe('11/25 09:00 – 11/25 09:40')
+    expect(s.find('[data-range-highest]').text()).toBe('偏高最多：一區（平均偏離 +3 °C）')
+    expect(s.find('[data-range-lowest]').text()).toBe('偏低最多：二區（平均偏離 −16）')
+    expect(row('一區').find('[data-readout]').text()).toBe('均 208 °C')
+    expect(row('一區').find('[data-readout]').attributes('data-range-mean')).toBe('true')
+    expect(row('空的').find('[data-readout]').exists()).toBe(false)
+    await s.find('[data-clear-range]').trigger('click')
+    expect(w.findComponent(HorizonChart).emitted('update:range')!.at(-1)).toEqual([null])
+    expect(w.find('[data-range-summary]').exists()).toBe(false)
+    expect(row('一區').find('[data-readout]').text()).toBe('210 °C')
+  })
+
+  it('點列釘選到最上面（v-model:selected）；pinSelected=false 不移動；Enter 釘選', async () => {
+    const { w, row, svg } = mountIt()
+    const inner = w.findComponent(HorizonChart)
+    const order = () => w.findAll('[data-row]').map((r) => r.attributes('data-row'))
+    await row('二區').trigger('click')
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['二區']])
+    expect(order()).toEqual(['二區', '一區', '空的'])
+    expect(row('二區').find('[data-selected-mark]').exists()).toBe(true)
+    expect(w.find('[aria-live="polite"]').text()).toBe('已釘選 二區')
+    await row('二區').trigger('click')
+    expect(order()).toEqual(['一區', '二區', '空的'])
+    const keep = mountIt({ selected: ['空的'], pinSelected: false })
+    expect(keep.w.findAll('[data-row]').map((r) => r.attributes('data-row'))).toEqual(['一區', '二區', '空的'])
+    expect(keep.row('空的').attributes('data-selected')).toBe('true')
+    await svg().trigger('keydown', { key: 'ArrowDown' })
+    await svg().trigger('keydown', { key: 'Enter' })
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([['二區']])
+  })
+
+  it('Shift + ←→ 框選；Esc 分層：十字線 → 期間 → 釘選', async () => {
+    const { w, svg } = mountIt({ selected: ['一區'] })
+    const inner = w.findComponent(HorizonChart)
+    await svg().trigger('keydown', { key: 'Home' })
+    await svg().trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    await svg().trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    const r = inner.emitted('update:range')!.at(-1)![0] as [Date, Date]
+    expect([r[0].getTime(), r[1].getTime()]).toEqual([H(8, 0), H(8, 20)])
+    expect(w.find('[aria-live="polite"]').text()).toContain('08:00 – 11/25 08:20')
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-crosshair]').exists()).toBe(false)
+    expect(w.find('[data-range-summary]').exists()).toBe(true)
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-range-summary]').exists()).toBe(false)
+    expect(w.find('[aria-live="polite"]').text()).toBe('已清除期間')
+    await svg().trigger('keydown', { key: 'Escape' })
+    expect(inner.emitted('update:selected')!.at(-1)).toEqual([[]])
+    expect(w.find('[aria-live="polite"]').text()).toBe('已取消釘選')
+  })
+
+  it('expose range / selectRange / select / selection；enableRangeSelect=false 不能拖曳', async () => {
+    const { w, svg } = mountIt({ enableRangeSelect: false })
+    const vm = w.findComponent(HorizonChart).vm as unknown as {
+      range: () => { highest: { name: string } | null; lowest: { name: string } | null } | null
+      selectRange: (a: number | null, b?: number) => void
+      select: (n: string[]) => void
+      selection: () => string[]
+    }
+    const { left, width } = plotBounds(w)
+    pointer(svg().element, 'pointermove', left + width * 0.2, 10)
+    pointer(svg().element, 'pointerdown', left + width * 0.2, 10)
+    pointer(svg().element, 'pointermove', left + width * 0.6, 10)
+    window.dispatchEvent(new Event('pointerup'))
+    expect(vm.range()).toBeNull()
+    vm.selectRange(H(8, 0), H(8, 40))
+    await nextTick()
+    expect(vm.range()).toMatchObject({ highest: null, lowest: { name: '二區' } })
+    vm.selectRange(null)
+    expect(vm.range()).toBeNull()
+    vm.select(['空的', 'x'])
+    expect(vm.selection()).toEqual(['空的'])
+  })
+})

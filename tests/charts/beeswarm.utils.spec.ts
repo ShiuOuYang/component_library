@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beeswarmDomain, beeswarmGroups, beeswarmStats, beeswarmStatus, fitSwarm, swarmOffsets } from '@/components/library/charts/utils/beeswarm'
+import { beeswarmDomain, beeswarmGroups, beeswarmRangeSummary, beeswarmSelectionStats, beeswarmStats, beeswarmStatus, fitSwarm, swarmOffsets } from '@/components/library/charts/utils/beeswarm'
 
 describe('beeswarm utils', () => {
   it('beeswarmStatus：低於下限、高於上限、沒有規格', () => {
@@ -76,5 +76,36 @@ describe('beeswarm utils', () => {
     expect(tooMany.radius).toBe(2)
     expect(tooMany.overflow).toBe(true)
     expect(Math.max(...tooMany.offsets[0].map(Math.abs))).toBeLessThanOrEqual(8)
+  })
+})
+
+describe('beeswarmRangeSummary / beeswarmSelectionStats', () => {
+  const gs = beeswarmGroups(
+    [
+      { group: 'a', value: 1 },
+      { group: 'a', value: 5 },
+      { group: 'b', value: 3 },
+      { group: 'b', value: 9 },
+    ],
+    { spec: { usl: 8 } }
+  )
+  it('範圍內（含端點）的筆數，整體與各組', () => {
+    expect(beeswarmRangeSummary(gs, 5, 1)).toEqual({
+      lo: 1,
+      hi: 5,
+      count: 3,
+      total: 4,
+      share: 0.75,
+      groups: [
+        { name: 'a', count: 2, n: 2 },
+        { name: 'b', count: 1, n: 2 },
+      ],
+    })
+    expect(beeswarmRangeSummary([], 0, 1).share).toBe(0)
+  })
+  it('選取點的平均、最小、最大與超規筆數', () => {
+    const pts = gs.flatMap((g) => g.points)
+    expect(beeswarmSelectionStats(pts)).toEqual({ count: 4, mean: 4.5, min: 1, max: 9, out: 1 })
+    expect(beeswarmSelectionStats([])).toBeNull()
   })
 })

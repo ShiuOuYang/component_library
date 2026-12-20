@@ -15,6 +15,9 @@
         <p class="text-sm text-content-secondary mb-4">
           組裝站 5 位作業員各 30 筆週期時間。粗線是中位數、菱形是平均；紅線是 40 / 60 秒的上下限，超出的點改用警示色並加外框。
           新人「陳」明顯偏慢又分散，「林」有兩筆異常長的停頓。滑過一點看序號與數值；Tab 進入圖表後 ← → 在組內依數值移動、↑ ↓ 換人，Enter 選取。
+          點點（或 Enter）可複選（<code>v-model:selected</code>），下方列出所選的筆數、平均與範圍；
+          沿數值軸<strong>拖曳</strong>框出一段數值（<code>v-model:value-range</code>），範圍外的點淡化，下方列出範圍內共幾筆、每人幾筆。
+          Esc 依序收起 tooltip、清除選取、清除範圍。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="opMean" :options="meanOptions" aria-label="平均" size="xs" />
@@ -30,10 +33,16 @@
             :target="50"
             :show-mean="opMean === 'on'"
             :auto-resize="true"
+            v-model:selected="opSel"
+            v-model:value-range="opRange"
             @point-click="(p) => (opLog = `${p.group} ${p.label}：${p.value} 秒`)"
             @group-click="(g) => (opLog = `${g.name}：中位數 ${g.stats.median} 秒，超規 ${g.stats.below + g.stats.above} 筆`)"
           />
-          <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ opLog || '（點一個點或作業員名稱）' }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+            <ChptButton size="xs" class="is-outline" @click="opRange = [55, 80]">框選 55 秒以上</ChptButton>
+            <ChptButton size="xs" class="is-outline" @click="opRange = null">清除範圍</ChptButton>
+            <span aria-live="polite">{{ opLog || '（點一個點或作業員名稱）' }}</span>
+          </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="opCode" />
       </section>
@@ -86,7 +95,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { BeeswarmChart, ChptCodeBlock, ChptSegmented } from '@/components/library'
+import { BeeswarmChart, ChptButton, ChptCodeBlock, ChptSegmented } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 // 固定亂數種子，讓範例資料每次都一樣
@@ -125,11 +134,15 @@ const meanOptions = [
   { label: '加上平均', value: 'on' },
 ]
 const opLog = ref('')
+const opSel = ref([])
+const opRange = ref(null)
 const opCode = `<BeeswarmChart
   :data="[{ group: '王', label: '#001', value: 48.2 }, …]"
   value-label="週期時間" unit="秒"
   :lsl="40" :usl="60" :target="50" show-mean auto-resize
   @point-click="(p) => …" @group-click="(g) => …"
+  v-model:selected="picked"         // 選取的點（data 的索引）
+  v-model:value-range="range"       // [55, 80] 或 null；沿數值軸拖曳設定
 />`
 
 const cavities = Array.from({ length: 8 }, (_, c) =>
@@ -159,14 +172,23 @@ const props = [
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式（刻度、tooltip、統計表）' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建 tooltip（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'selected', type: 'number[]', def: '[]', desc: '已選的點（data 的索引；v-model:selected）；點擊或 Enter 切換' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '點擊時切換選取；false 時只觸發 point-click' },
+  { name: 'valueRange', type: '[number, number] | null', def: 'null', desc: '框選的數值範圍（v-model:value-range）；沿數值軸拖曳設定' },
+  { name: 'enableRangeSelect', type: 'boolean', def: 'true', desc: '沿數值軸拖曳框選範圍' },
 ]
 const dataRows = [
   { name: 'BeeswarmDatum', type: '{ value, group?, label?, id?, color? }', def: '—', desc: 'label 是這一筆的名稱（序號、批號）；color 覆蓋這一點的顏色' },
   { name: 'BeeswarmPoint', type: '{ index, group, value, label, id?, color?, status }', def: '—', desc: "index 是在 data 的位置；status：'ok' | 'low' | 'high'" },
+  { name: 'BeeswarmRangeSummary', type: '{ lo, hi, count, total, share, groups }', def: '—', desc: 'groups：每組 { name, count, n }' },
+  { name: 'BeeswarmSelectionStats', type: '{ count, mean, min, max, out }', def: '—', desc: 'out 是超出規格的筆數' },
   { name: 'BeeswarmGroup', type: '{ name, points, stats }', def: '—', desc: 'stats：{ n, mean, median, min, max, below, above }；沒有資料時為 null' },
 ]
 const events = [
-  { name: 'point-click', params: '(point: BeeswarmPoint)', desc: '點一個點，或鍵盤選到後按 Enter / 空白鍵' },
+  { name: 'point-click', params: '(point: BeeswarmPoint)', desc: '點一個點，或鍵盤選到後按 Enter / 空白鍵（同時切換選取）' },
+  { name: 'update:selected', params: '(indices: number[])', desc: '選取改變' },
+  { name: 'update:valueRange', params: '(range: [number, number] | null)', desc: '框選範圍改變' },
+  { name: 'range-select', params: '(summary: BeeswarmRangeSummary)', desc: '拖曳框出範圍時；清除不觸發' },
   { name: 'point-hover', params: '(point: BeeswarmPoint | null)', desc: '滑過或鍵盤移到一點；離開時為 null' },
   { name: 'group-click', params: '(group: BeeswarmGroup)', desc: '點組名' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
@@ -177,6 +199,10 @@ const slots = [
 const methods = [
   { name: 'groups()', type: '() => BeeswarmGroup[]', desc: '分組後的資料（組內依數值排序，含統計）' },
   { name: 'layoutInfo()', type: '() => { radius, overflow }', desc: '點的實際半徑與是否放不下' },
+  { name: 'select(indices)', type: '(indices: number[]) => void', desc: '用程式設定選取（略過不存在的索引）' },
+  { name: 'selection()', type: '() => BeeswarmPoint[]', desc: '目前選取的點' },
+  { name: 'range()', type: '() => BeeswarmRangeSummary | null', desc: '框選範圍的摘要' },
+  { name: 'selectRange(lo, hi)', type: '(lo: number | null, hi?: number) => void', desc: '用程式框選範圍；lo 為 null 時清除' },
 ]
 const fns = [
   { name: 'beeswarmGroups(data, { order?, spec?, fallbackGroup? })', type: '→ BeeswarmGroup[]', def: '—', desc: '分組、判斷超規、算統計' },
@@ -184,6 +210,8 @@ const fns = [
   { name: 'beeswarmStatus(value, spec)', type: "→ 'ok' | 'low' | 'high'", def: '—', desc: '和規格比較' },
   { name: 'beeswarmDomain(groups, extra?)', type: '→ [number, number]', def: '—', desc: '含規格線的數值範圍；只有一個值時往兩側撐開' },
   { name: 'swarmOffsets(positions, radius, gap?)', type: '→ number[]', def: '—', desc: '每一點離中線的偏移（像素），互不重疊' },
+  { name: 'beeswarmRangeSummary(groups, lo, hi)', type: '→ BeeswarmRangeSummary', def: '—', desc: '範圍內（含端點）的筆數，整體與各組' },
+  { name: 'beeswarmSelectionStats(points)', type: '→ BeeswarmSelectionStats | null', def: '—', desc: '選取點的平均、範圍與超規筆數' },
   { name: 'fitSwarm(groupPositions, radius, maxOffset, minRadius?)', type: '→ { radius, offsets, overflow }', def: '—', desc: '放不下時縮小點；仍放不下回報 overflow' },
 ]
 </script>

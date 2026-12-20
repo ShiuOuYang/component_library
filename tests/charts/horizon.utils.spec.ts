@@ -3,10 +3,12 @@ import {
   bandFraction,
   bandSize,
   horizonExtent,
+  horizonRangeStats,
   horizonRows,
   horizonTimes,
   pointAt,
   sortHorizonRows,
+  summarizeHorizonRange,
   toTime,
   typicalStep,
 } from '@/components/library/charts/utils/horizon'
@@ -84,5 +86,30 @@ describe('horizon', () => {
     expect(names(sortHorizonRows(rows, 'last'))).toBe('BAC') // 最新偏離都是 +2：同分依原順序
     const tie = horizonRows([{ name: 'x', data: [{ t: 1, v: 1 }] }, { name: 'y', data: [{ t: 1, v: 1 }] }, { name: 'z', data: [] }, { name: 'w', data: [] }])
     expect(names(sortHorizonRows(tie, 'maxAbs'))).toBe('xyzw')
+  })
+})
+
+describe('horizonRangeStats / summarizeHorizonRange', () => {
+  const rows = horizonRows(
+    [
+      { name: 'a', data: [0, 1, 2, 3].map((i) => ({ t: i, v: 10 + i })), baseline: 11 },
+      { name: 'b', data: [0, 1, 2, 3].map((i) => ({ t: i, v: i === 1 ? null : 5 - i })), baseline: 5 },
+      { name: 'c', data: [] },
+    ],
+    0
+  )
+  it('期間內的平均、平均偏離、最大偏離與高低占比', () => {
+    expect(horizonRangeStats(rows[0], 3, 1)).toEqual({ name: 'a', unit: undefined, n: 3, mean: 12, meanDev: 1, peakDev: 2, above: 2 / 3, below: 0 })
+    expect(horizonRangeStats(rows[1], 0, 2)).toMatchObject({ n: 2, mean: 4, meanDev: -1, peakDev: -2, above: 0, below: 0.5 })
+    expect(horizonRangeStats(rows[2], 0, 3)).toBeNull()
+  })
+  it('摘要依平均偏離絕對值排序，挑出偏高 / 偏低最多', () => {
+    const s = summarizeHorizonRange(rows, 3, 0)
+    expect(s.from).toBe(0)
+    expect(s.to).toBe(3)
+    expect(s.rows.map((r) => r.name)).toEqual(['b', 'a'])
+    expect(s.highest?.name).toBe('a')
+    expect(s.lowest?.name).toBe('b')
+    expect(summarizeHorizonRange(rows, 9, 10)).toEqual({ from: 9, to: 10, rows: [], highest: null, lowest: null })
   })
 })
