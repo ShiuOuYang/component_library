@@ -40,19 +40,22 @@
           <p class="text-sm text-content-secondary mb-4">
             <code>draggable</code> 後可以把作業元素拖到別站，長條即時重新堆疊，放開後送出 <code>v-model:elements</code> 與 <code>move</code>。
             試著把「鎖螺絲」的部分動作移到空閒的站，讓所有站都在節拍內。鍵盤：Tab 到作業元素，Enter 拿起、← → 換站、Enter 放下。
+            這裡也開了 <code>draggable-takt</code>：上下拖曳紅色節拍線（或聚焦左端握把後按 ↑ ↓，Shift 一次 10），試算訂單量改變時哪些站會超過、理論上要幾個人；放開後送出 <code>v-model:takt</code>，上方可「還原節拍」。
           </p>
           <div class="flex flex-wrap items-center gap-2 mb-3">
             <ChptButton size="xs" is-outline icon="restart_alt" @click="reset()">還原</ChptButton>
             <span class="text-xs text-content-secondary">{{ moveLog || '尚未移動' }}</span>
+            <span class="text-xs text-content-secondary">takt = {{ takt }}</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 380px">
               <LineBalanceChart
                 v-model:elements="elements"
+                v-model:takt="takt"
                 :stations="stations"
-                :takt="45"
                 :kinds="kinds"
                 draggable
+                draggable-takt
                 :auto-resize="true"
                 @move="(m) => (moveLog = `${m.element.name}：${name(m.from)} → ${name(m.to)}`)"
               />
@@ -123,9 +126,11 @@ const baseElements = [
 const clicked = ref('')
 const elements = ref(baseElements.map((e) => ({ ...e })))
 const moveLog = ref('')
+const takt = ref(45)
 function reset() {
   elements.value = baseElements.map((e) => ({ ...e }))
   moveLog.value = ''
+  takt.value = 45
 }
 
 const basicCode = `<LineBalanceChart
@@ -138,15 +143,18 @@ const basicCode = `<LineBalanceChart
 const dragCode = `<LineBalanceChart
   v-model:elements="elements"
   :stations="stations"
-  :takt="45"
+  v-model:takt="takt"
   draggable
+  draggable-takt
   @move="({ element, from, to }) => log(element, from, to)"
 />`
 
 const props = [
   { name: 'stations', type: 'LbStation[]', def: '—', desc: '工站（依順序）；operators 多人時週期 = 工時 ÷ 人數' },
   { name: 'v-model:elements', type: 'LbElement[]', def: '—', desc: '作業元素；同一站依陣列順序由下往上疊' },
-  { name: 'takt', type: 'number | null', def: 'null', desc: '節拍時間；超過的站標紅' },
+  { name: 'takt', type: 'number | null', def: 'null', desc: '節拍時間；超過的站標紅（v-model:takt）' },
+  { name: 'draggableTakt', type: 'boolean', def: 'false', desc: '節拍線可上下拖曳（或聚焦握把用方向鍵）試算；拖曳中 y 軸不動，放開送出 update:takt' },
+  { name: 'taktStep', type: 'number', def: '1', desc: '拖曳與方向鍵的步進；Shift／PageUp／PageDown 為 10 倍' },
   { name: 'kinds', type: 'LineBalanceKind[]', def: '[]', desc: '作業分類（顏色與圖例）；不給時全部同色' },
   { name: 'unit', type: 'string', def: "'s'", desc: '時間單位' },
   { name: 'draggable', type: 'boolean', def: 'false', desc: '可以把作業元素拖到別站' },
@@ -165,11 +173,14 @@ const dataRows = [
 const events = [
   { name: 'update:elements', params: '(elements)', desc: '拖曳換站後的作業元素' },
   { name: 'move', params: '({ element, from, to, elements })', desc: '作業元素換站' },
+  { name: 'update:takt', params: '(takt: number)', desc: '拖曳或用鍵盤調整節拍線（v-model:takt）' },
   { name: 'element-click', params: '(element, station)', desc: '點作業元素（draggable 時拖曳不算點擊）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'summary', type: 'LbSummary', desc: '瓶頸、平衡率、總工時、理論最少人數、超過節拍的站' },
   { name: 'loads', type: 'LbStationLoad[]', desc: '各站的作業元素、工時、人數、週期' },
+  { name: 'setTakt(v)', type: '(v: number) => void', desc: '設定節拍（依 taktStep 取整，並送出 update:takt）' },
+  { name: 'takt()', type: '() => number | null', desc: '目前的節拍（拖曳中為預覽值）' },
 ]
 </script>

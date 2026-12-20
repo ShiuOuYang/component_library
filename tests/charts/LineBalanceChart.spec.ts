@@ -245,3 +245,83 @@ describe('LineBalanceChart', () => {
     expect(w.findAll('svg text').map((t) => t.text())).toContain('×2')
   })
 })
+
+describe('LineBalanceChart 可拖曳節拍', () => {
+  const mountTakt = (props: Record<string, unknown> = {}) => {
+    const w = mount(LineBalanceChart, { props: { stations, kinds, elements: base(), takt: 45, width: 600, height: 300, draggableTakt: true, ...props }, attachTo: document.body })
+    mounted.push(w)
+    return w
+  }
+  const pointer = (type: string, clientY: number) => {
+    const ev = new Event(type)
+    Object.defineProperties(ev, { clientX: { value: 300 }, clientY: { value: clientY } })
+    window.dispatchEvent(ev)
+  }
+
+  it('方向鍵調整節拍並 emit update:takt；超過的站與最少人數跟著變；可還原', async () => {
+    const w = mountTakt()
+    const handle = w.find('[data-takt-handle]')
+    expect(handle.attributes('role')).toBe('slider')
+    expect(handle.attributes('aria-valuenow')).toBe('45')
+    expect(handle.attributes('aria-valuetext')).toBe('45 s，1 站超過')
+    await handle.trigger('keydown', { key: 'ArrowUp', shiftKey: true })
+    expect(w.emitted('update:takt')?.[0]).toEqual([55])
+    expect(handle.attributes('aria-valuetext')).toBe('55 s，0 站超過')
+    expect(w.find('[data-takt-announce]').text()).toBe('節拍 55 s：0 站超過，理論最少 3 人')
+    expect(w.find('[data-takt-from]').text()).toBe('原本 45 s')
+    await handle.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.emitted('update:takt')?.[1]).toEqual([54])
+    await handle.trigger('keydown', { key: 'Home' })
+    expect(w.emitted('update:takt')?.[2]).toEqual([1])
+    await w.find('[data-takt-reset]').trigger('click')
+    expect(w.emitted('update:takt')?.[3]).toEqual([45])
+    expect(w.find('[data-takt-reset]').exists()).toBe(false)
+  })
+
+  it('拖曳節拍線：移動時預覽，放開才 emit；拖曳中 y 軸不變', async () => {
+    const w = mountTakt()
+    const svg = w.find('svg').element as SVGSVGElement
+    svg.getBoundingClientRect = () => ({ top: 0, left: 0, right: 600, bottom: 300, width: 600, height: 300, x: 0, y: 0, toJSON: () => ({}) })
+    const ticks = () => w.findAll('svg text').length
+    const before = ticks()
+    await w.find('[data-takt-handle]').trigger('pointerdown')
+    pointer('pointermove', 141)
+    await nextTick()
+    expect(w.find('[data-takt-label]').text()).toContain('30')
+    expect(w.emitted('update:takt')).toBeUndefined()
+    expect(ticks()).toBe(before)
+    pointer('pointerup', 141)
+    await nextTick()
+    expect(w.emitted('update:takt')?.[0]).toEqual([30])
+  })
+
+  it('沒開 draggableTakt 時沒有把手；taktStep 決定步進', async () => {
+    const off = mountTakt({ draggableTakt: false })
+    expect(off.find('[data-takt-handle]').exists()).toBe(false)
+    const w = mountTakt({ taktStep: 0.5 })
+    await w.find('[data-takt-handle]').trigger('keydown', { key: 'ArrowRight' })
+    expect(w.emitted('update:takt')?.[0]).toEqual([45.5])
+    const vm = w.vm as unknown as { setTakt: (v: number) => void; takt: () => number | null }
+    vm.setTakt(40.2)
+    expect(vm.takt()).toBe(40)
+  })
+})
+
+describe('LineBalanceChart 節拍 v-model', () => {
+  it('v-model 回寫後仍記得原本的節拍並可還原；外部換節拍時更新原本值', async () => {
+    const takt = ref(45)
+    const w = mount({ render: () => h(LineBalanceChart, { stations, kinds, elements: base(), width: 600, height: 300, draggableTakt: true, takt: takt.value, 'onUpdate:takt': (v: number) => (takt.value = v) }) }, { attachTo: document.body })
+    mounted.push(w)
+    await w.find('[data-takt-handle]').trigger('keydown', { key: 'PageUp' })
+    await nextTick()
+    expect(takt.value).toBe(55)
+    expect(w.find('[data-takt-from]').text()).toBe('原本 45 s')
+    await w.find('[data-takt-reset]').trigger('click')
+    await nextTick()
+    expect(takt.value).toBe(45)
+    expect(w.find('[data-takt-from]').exists()).toBe(false)
+    takt.value = 50
+    await nextTick()
+    expect(w.find('[data-takt-from]').exists()).toBe(false)
+  })
+})

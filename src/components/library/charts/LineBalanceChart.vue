@@ -4,7 +4,11 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <template v-if="loads.length">
-        <span v-if="props.takt" class="tabular-nums text-content-secondary">{{ i18n.lineBalance.takt(fmt(props.takt)) }}</span>
+        <span v-if="taktValue" class="tabular-nums text-content-secondary" data-takt-label>{{ i18n.lineBalance.takt(fmt(taktValue)) }}</span>
+        <template v-if="taktChanged">
+          <span class="tabular-nums text-content-tertiary" data-takt-from>{{ i18n.lineBalance.taktFrom(withUnit(originTakt as number)) }}</span>
+          <button type="button" class="lb-link" data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
+        </template>
         <span class="tabular-nums" :style="{ color: overTaktSet.size ? chartTheme.danger : chartTheme.text }">
           {{ i18n.lineBalance.bottleneck(bottleneckName, fmt(summary.bottleneck)) }}
         </span>
@@ -136,11 +140,11 @@
           <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(summary.average)" :y2="y(summary.average)" stroke-dasharray="2 3" :style="{ stroke: chartTheme.textMuted }" />
         </g>
         <!-- 節拍 -->
-        <g v-if="props.takt">
-          <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(props.takt)" :y2="y(props.takt)" stroke-width="2" stroke-dasharray="6 4" :style="{ stroke: chartPalette.critical }" />
+        <g v-if="taktValue">
+          <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(taktValue)" :y2="y(taktValue)" stroke-width="2" stroke-dasharray="6 4" :style="{ stroke: chartPalette.critical }" />
           <text
             :x="effectiveWidth - M.right"
-            :y="y(props.takt) - 5"
+            :y="y(taktValue) - 5"
             text-anchor="end"
             font-size="11"
             font-weight="600"
@@ -148,7 +152,26 @@
             stroke-width="3"
             stroke-linejoin="round"
             :style="{ fill: chartPalette.critical, stroke: chartTheme.surface }"
-          >{{ i18n.lineBalance.takt(fmt(props.takt)) }}</text>
+          >{{ i18n.lineBalance.takt(fmt(taktValue)) }}</text>
+          <!-- 可拖曳的節拍線：透明的粗線好抓，右端一個握把；鍵盤用方向鍵 -->
+          <g
+            v-if="props.draggableTakt"
+            class="lb-takt-handle"
+            :class="{ 'is-dragging': taktDrag }"
+            role="slider"
+            tabindex="0"
+            :aria-label="i18n.lineBalance.taktHandle"
+            :aria-valuemin="taktMin"
+            :aria-valuemax="taktMax"
+            :aria-valuenow="taktValue"
+            :aria-valuetext="i18n.lineBalance.taktValue(withUnit(taktValue), summary.overTakt.length)"
+            data-takt-handle
+            @pointerdown.stop.prevent="onTaktPointerDown"
+            @keydown="onTaktKeydown"
+          >
+            <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(taktValue)" :y2="y(taktValue)" stroke="transparent" stroke-width="12" />
+            <circle :cx="M.left + 6" :cy="y(taktValue)" r="6" stroke-width="2" :style="{ fill: chartTheme.surface, stroke: chartPalette.critical }" />
+          </g>
         </g>
       </svg>
 
@@ -174,6 +197,7 @@
     <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary">{{ i18n.lineBalance.hint }}</p>
 
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+    <span class="sr-only" aria-live="polite" data-takt-announce>{{ taktLive }}</span>
     <div class="sr-only">
       <table>
         <caption>{{ props.title || i18n.lineBalance.title }}</caption>
@@ -183,7 +207,7 @@
             <th scope="col">{{ i18n.lineBalance.operatorsCol }}</th>
             <th scope="col">{{ i18n.lineBalance.load }}</th>
             <th scope="col">{{ i18n.lineBalance.cycle }}</th>
-            <th v-if="props.takt" scope="col">{{ i18n.lineBalance.status }}</th>
+            <th v-if="taktValue" scope="col">{{ i18n.lineBalance.status }}</th>
           </tr>
         </thead>
         <tbody>
@@ -192,7 +216,7 @@
             <td>{{ l.operators }}</td>
             <td>{{ fmt(l.load) }}</td>
             <td>{{ fmt(l.cycle) }}</td>
-            <td v-if="props.takt">{{ overTaktSet.has(l.station.id) ? i18n.lineBalance.over : i18n.lineBalance.ok }}</td>
+            <td v-if="taktValue">{{ overTaktSet.has(l.station.id) ? i18n.lineBalance.over : i18n.lineBalance.ok }}</td>
           </tr>
         </tbody>
       </table>
@@ -201,7 +225,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -234,6 +258,10 @@ interface LineBalanceChartProps {
   elements: LbElement[]
   /** 節拍時間；null 不畫 */
   takt?: number | null
+  /** 節拍線可拖曳（或鍵盤方向鍵）調整，v-model:takt；用來試算換節拍後哪些站會超過、要幾個人 */
+  draggableTakt?: boolean
+  /** 拖曳或方向鍵的最小調整量（Shift／PageUp／PageDown 為 10 倍） */
+  taktStep?: number
   /** 作業分類（顏色與圖例），例如加工 / 搬運 / 等待 */
   kinds?: LineBalanceKind[]
   /** 時間單位（軸與提示） */
@@ -254,6 +282,8 @@ interface LineBalanceChartProps {
 const i18n = useLocale()
 const props = withDefaults(defineProps<LineBalanceChartProps>(), {
   takt: null,
+  draggableTakt: false,
+  taktStep: 1,
   kinds: () => [],
   unit: 's',
   draggable: false,
@@ -269,6 +299,8 @@ const props = withDefaults(defineProps<LineBalanceChartProps>(), {
 
 const emit = defineEmits<{
   (e: 'update:elements', elements: LbElement[]): void
+  /** 拖曳或用鍵盤調整節拍線（v-model:takt） */
+  (e: 'update:takt', takt: number): void
   /** 作業元素換站 */
   (e: 'move', detail: { element: LbElement; from: string; to: string; elements: LbElement[] }): void
   (e: 'element-click', element: LbElement, station: LbStation): void
@@ -278,6 +310,26 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+
+// ---- 節拍（可拖曳時本地先改，放開才 emit） ----
+const taktLocal = ref<number | null>(props.takt)
+/** 使用者調整前的節拍（v-model 時父層的值會跟著變，所以另外記住，「還原」用） */
+const originTakt = ref<number | null>(props.takt)
+/** 最後一次 emit 的值：prop 變成它代表是 v-model 回寫，不是外部換了節拍 */
+let lastEmittedTakt: number | null = null
+watch(
+  () => props.takt,
+  (v) => {
+    taktLocal.value = v
+    if (v !== lastEmittedTakt) originTakt.value = v
+  }
+)
+const taktValue = computed(() => taktLocal.value)
+const taktChanged = computed(() => props.draggableTakt && originTakt.value !== null && taktLocal.value !== null && Math.abs(taktLocal.value - originTakt.value) > 1e-9)
+const taktLive = ref('')
+/** 拖曳中把 y 軸上限凍住，避免軸跟著節拍線一起跑 */
+const frozenYMax = ref<number | null>(null)
+const taktDrag = ref(false)
 
 // ---- 資料（拖曳中用預覽的排列） ----
 const drag = ref<{ id: string; from: string; startX: number; startY: number; moved: boolean; pointerId: number } | null>(null)
@@ -292,7 +344,7 @@ const previewElements = computed(() => {
   return cur && cur.station !== to ? moveElement(props.elements, id, to) : props.elements
 })
 const loads = computed(() => stationLoads(props.stations, previewElements.value))
-const summary = computed(() => lineBalanceSummary(loads.value, props.takt))
+const summary = computed(() => lineBalanceSummary(loads.value, taktValue.value))
 const overTaktSet = computed(() => new Set(summary.value.overTakt))
 const bottleneckName = computed(() => props.stations.find((s) => s.id === summary.value.bottleneckId)?.name ?? '')
 
@@ -307,7 +359,7 @@ const x = computed(() =>
     .paddingInner(0.3)
     .paddingOuter(0.2)
 )
-const yMax = computed(() => lineBalanceMax(loads.value, props.takt))
+const yMax = computed(() => frozenYMax.value ?? lineBalanceMax(loads.value, taktValue.value))
 const y = computed(() => d3.scaleLinear().domain([0, yMax.value]).nice().range([M.top + plotH.value, M.top]))
 const yTicks = computed(() => y.value.ticks(Math.max(2, Math.floor(plotH.value / 50))))
 
@@ -508,9 +560,119 @@ function onKeydown(e: KeyboardEvent, el: LbElement): void {
   if (target) focusSeg(target.id)
 }
 
+// ---- 節拍拖曳 ----
+const taktMin = computed(() => Math.max(1e-9, props.taktStep))
+const taktMax = computed(() => Math.max(taktMin.value, y.value.domain()[1]))
+const snapTakt = (v: number) => {
+  const step = props.taktStep > 0 ? props.taktStep : 1
+  const snapped = Math.round(v / step) * step
+  return Math.min(taktMax.value, Math.max(taktMin.value, Number(snapped.toPrecision(12))))
+}
+function announceTakt(v: number): void {
+  const sum = lineBalanceSummary(loads.value, v)
+  taktLive.value = i18n.value.lineBalance.taktChanged(withUnit(v), sum.overTakt.length, sum.minOperators ?? 0)
+}
+/** 設定節拍並 emit update:takt */
+function setTakt(v: number): void {
+  if (!Number.isFinite(v)) return
+  const next = snapTakt(v)
+  taktLocal.value = next
+  lastEmittedTakt = next
+  emit('update:takt', next)
+  announceTakt(next)
+}
+function resetTakt(): void {
+  const v = originTakt.value
+  if (v === null) return
+  taktLocal.value = v
+  lastEmittedTakt = v
+  emit('update:takt', v)
+  announceTakt(v)
+}
+function taktFromClientY(clientY: number): number {
+  const rect = svgRef.value?.getBoundingClientRect()
+  return snapTakt(y.value.invert(clientY - (rect?.top ?? 0)))
+}
+function onTaktMove(e: PointerEvent): void {
+  if (!taktDrag.value) return
+  taktLocal.value = taktFromClientY(e.clientY)
+}
+function onTaktUp(e: PointerEvent): void {
+  if (!taktDrag.value) return
+  taktDrag.value = false
+  const v = taktFromClientY(e.clientY)
+  frozenYMax.value = null
+  removeTaktListeners()
+  setTakt(v)
+}
+function removeTaktListeners(): void {
+  window.removeEventListener('pointermove', onTaktMove)
+  window.removeEventListener('pointerup', onTaktUp)
+}
+function onTaktPointerDown(): void {
+  if (taktValue.value === null) return
+  frozenYMax.value = yMax.value
+  taktDrag.value = true
+  window.addEventListener('pointermove', onTaktMove)
+  window.addEventListener('pointerup', onTaktUp)
+}
+function onTaktKeydown(e: KeyboardEvent): void {
+  const cur = taktValue.value
+  if (cur === null) return
+  const big = props.taktStep * 10
+  const step = e.shiftKey ? big : props.taktStep
+  let next: number | null = null
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') next = cur + step
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') next = cur - step
+  else if (e.key === 'PageUp') next = cur + big
+  else if (e.key === 'PageDown') next = cur - big
+  else if (e.key === 'Home') next = taktMin.value
+  else if (e.key === 'End') next = taktMax.value
+  if (next === null) return
+  e.preventDefault()
+  setTakt(next)
+}
+onUnmounted(removeTaktListeners)
+
 defineExpose({
+  /** 用程式設定節拍（同 v-model:takt） */
+  setTakt,
+  /** 目前的節拍（拖曳中為預覽值） */
+  takt: () => taktLocal.value,
   /** 目前的各站工時與摘要 */
   summary,
   loads,
 })
 </script>
+
+<style scoped>
+.lb-takt-handle {
+  cursor: ns-resize;
+  outline: none;
+}
+
+.lb-takt-handle:focus-visible circle {
+  stroke-width: 3;
+  outline: 2px solid rgb(var(--t-stroke-focus));
+}
+
+.lb-takt-handle.is-dragging circle,
+.lb-takt-handle:hover circle {
+  stroke-width: 3;
+}
+
+.lb-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.lb-link:hover {
+  text-decoration: underline;
+}
+
+.lb-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

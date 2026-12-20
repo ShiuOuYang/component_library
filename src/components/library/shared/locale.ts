@@ -5372,6 +5372,19 @@ export interface ChptLocale {
     share: string
     compareTitle: string
     compareRow: (name: string, oee: string, a: string, p: string, q: string) => string
+    simHint: string
+    simTitle: (loss: string, value: string, unit: string) => string
+    simCut: (pct: string) => string
+    simCutLabel: (loss: string, pct: string) => string
+    simReset: string
+    simClose: string
+    simResult: (from: string, to: string, delta: string) => string
+    simPoints: (value: string) => string
+    simRecovered: (value: string, unit: string) => string
+    simClear: string
+    simCleared: string
+    simApplied: (loss: string, pct: string, oee: string) => string
+    lossBarLabel: (loss: string, value: string, unit: string) => string
   }
   gageRR: {
     verdict: { acceptable: string; marginal: string; unacceptable: string }
@@ -6414,6 +6427,13 @@ export interface ChptLocale {
     valueShare: (value: string, share: string) => string
     parentShare: (share: string, parent: string) => string
     ariaLabel: (title: string, path: string, n: number, total: string) => string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: number) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    matchLabel: (path: string, value: string, share: string) => string
+    moreMatches: (n: number) => string
   }
   reliability: {
     title: string
@@ -6537,6 +6557,11 @@ export interface ChptLocale {
     status: string
     over: string
     ok: string
+    taktHandle: string
+    taktValue: (v: string, over: number) => string
+    taktChanged: (v: string, over: number, minOps: number) => string
+    taktFrom: (from: string) => string
+    taktReset: string
   }
   radar: {
     title: string
@@ -12098,6 +12123,19 @@ export const zhTW: ChptLocale = {
     share: '占計畫時間',
     compareTitle: '設備比較（點選查看）',
     compareRow: (name, oee, a, p, q) => `${name} ${oee}（OEE），稼動率 ${a}，性能 ${p}，良率 ${q}`,
+    simHint: '點損失長條（或聚焦後按 Enter）可模擬改善',
+    simTitle: (l, v, u) => `模擬改善：${l}（目前 ${v} ${u}）`,
+    simCut: (p) => `減 ${p}`,
+    simCutLabel: (l, p) => `${l} 減少 ${p}`,
+    simReset: '不改善',
+    simClose: '關閉',
+    simResult: (f, t, d) => `模擬 OEE ${f} → ${t}（${d}）`,
+    simPoints: (v) => `${v} 個百分點`,
+    simRecovered: (v, u) => `多出有效時間 ${v} ${u}`,
+    simClear: '清除模擬',
+    simCleared: '已清除模擬',
+    simApplied: (l, p, o) => `${l} 減少 ${p}，模擬 OEE ${o}`,
+    lossBarLabel: (l, v, u) => `${l} ${v} ${u}，按 Enter 模擬改善`,
   },
   gageRR: {
     verdict: { acceptable: '可接受', marginal: '有條件接受', unacceptable: '不可接受' },
@@ -13169,6 +13207,13 @@ export const zhTW: ChptLocale = {
     valueShare: (value, share) => `${value}（佔 ${share}）`,
     parentShare: (share, parent) => `佔 ${parent} 的 ${share}`,
     ariaLabel: (title, path, n, total) => `${title}：${path}，${n} 項，合計 ${total}`,
+    search: '搜尋節點',
+    searchPlaceholder: '搜尋名稱…',
+    matchCount: (n) => `找到 ${n} 個符合的節點`,
+    noMatch: (q) => `沒有名稱包含「${q}」的節點`,
+    clearSearch: '清除搜尋',
+    matchLabel: (p, v, s) => `${p}，${v}，佔全部 ${s}，跳到這裡`,
+    moreMatches: (n) => `還有 ${n} 個`,
   },
   reliability: {
     title: '設備可靠度象限圖',
@@ -13292,6 +13337,11 @@ export const zhTW: ChptLocale = {
     status: '狀態',
     over: '超過節拍',
     ok: '正常',
+    taktHandle: '節拍時間（拖曳或用方向鍵調整）',
+    taktValue: (v, over) => `${v}，${over} 站超過`,
+    taktChanged: (v, over, min) => `節拍 ${v}：${over} 站超過，理論最少 ${min} 人`,
+    taktFrom: (from) => `原本 ${from}`,
+    taktReset: '還原節拍',
   },
   radar: {
     title: '雷達圖',

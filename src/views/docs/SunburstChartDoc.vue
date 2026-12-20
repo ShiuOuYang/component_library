@@ -15,15 +15,18 @@
         <p class="text-sm text-content-secondary mb-4">
           11 月的不良數：類別 → 原因 → 站別，三圈。滑過一塊會標出它的路徑，提示顯示佔全部與佔上一層的比例。
           點有子項的弧往下鑽，點中央或上方的路徑回上層；目前位置用 <code>v-model:path</code> 綁定，最外圈的弧送出 <code>node-click</code>。
+          右上角的搜尋框（<code>v-model:highlight</code>）在整棵樹裡找名稱，例如輸入「焊」：符合的弧加框、其他淡化，下方列出每個符合節點的位置與占比，點一筆就跳到它所在的那一層；Esc 清除。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="levels" :options="levelOptions" aria-label="一次顯示幾圈" size="xs" />
           <span class="text-xs text-content-secondary">path：<code>{{ JSON.stringify(path) }}</code></span>
+          <span class="text-xs text-content-secondary">highlight：<code>{{ JSON.stringify(highlight) }}</code></span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 460px">
             <SunburstChart
               v-model:path="path"
+              v-model:highlight="highlight"
               :data="defects"
               title="11 月不良數"
               unit="片"
@@ -113,6 +116,7 @@ const levelOptions = [
 ]
 const path = ref([])
 const clicked = ref('')
+const highlight = ref('')
 const defectCode = `<SunburstChart
   v-model:path="path"
   :data="{ name: '全部', children: [
@@ -143,6 +147,8 @@ const props = [
   { name: 'width / height', type: 'number', def: '480 / 420', desc: '尺寸（autoResize 時跟著容器）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'highlight', type: 'string', def: "''", desc: '搜尋關鍵字（v-model:highlight）；名稱包含它的節點加框、其他淡化，並列出位置' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
 ]
 const dataRows = [
   { name: 'id / name', type: 'string', def: '—', desc: 'id 不給時用 name（同一層要不重複）' },
@@ -153,11 +159,14 @@ const dataRows = [
 const events = [
   { name: 'update:path', params: '(path: string[])', desc: '往下鑽或回上層' },
   { name: 'node-click', params: '(node, path)', desc: '點沒有子節點的弧（或 Enter）' },
+  { name: 'update:highlight', params: '(query: string)', desc: '搜尋關鍵字變更（v-model:highlight）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'up()', type: '() => void', desc: '回上一層' },
   { name: 'reset()', type: '() => void', desc: '回到最上層' },
   { name: 'drillTo(path)', type: '(path: string[]) => void', desc: '前往某個節點' },
+  { name: 'search(query) / clearSearch()', type: '(query: string) => void / () => void', desc: '搜尋名稱 / 清除搜尋' },
+  { name: 'matches()', type: '() => SunburstMatch[]', desc: '目前的搜尋結果（路徑、名稱、數值、占全部比例），依數值由大到小' },
 ]
 </script>

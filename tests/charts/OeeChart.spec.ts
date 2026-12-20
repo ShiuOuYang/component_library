@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { h, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import OeeChart from '@/components/library/charts/OeeChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -82,5 +82,66 @@ describe('OeeChart', () => {
     wrapper = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, () => h(OeeChart, { items: ITEMS })) })
     expect(wrapper.text()).toContain('Availability')
     expect(wrapper.text()).toContain('Biggest loss: Breakdowns 30 min')
+  })
+})
+
+describe('OeeChart 改善模擬', () => {
+  it('點損失長條打開面板，選減少比例後顯示模擬 OEE 並 emit update:improvements', async () => {
+    const w = mountIt()
+    expect(w.find('[data-sim-hint]').exists()).toBe(true)
+    const bar = w.find('[data-step="breakdown"]')
+    expect(bar.attributes('role')).toBe('button')
+    expect(w.find('[data-step="planned"]').attributes('role')).toBeUndefined()
+    await bar.trigger('click')
+    expect(w.find('[data-sim-title]').text()).toBe('模擬改善：設備故障（目前 30 分）')
+    expect(bar.attributes('aria-pressed')).toBe('true')
+    await w.find('[data-sim-cut="0.5"]').trigger('click')
+    expect(w.emitted('update:improvements')?.[0]).toEqual([{ breakdown: 0.5 }])
+    expect(w.find('[data-sim-result]').text()).toContain('模擬 OEE 81.5% → 84.6%（+3.1 個百分點）')
+    expect(w.find('[data-sim-result]').text()).toContain('多出有效時間 15 分')
+    expect(w.find('[data-sim-recovered]').exists()).toBe(true)
+    expect(w.find('[data-sim-ghost]').exists()).toBe(true)
+    expect(w.find('[data-sim-cut="0.5"]').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-sim-announce]').text()).toBe('設備故障 減少 50%，模擬 OEE 84.6%')
+    await w.find('[data-sim-reset]').trigger('click')
+    expect(w.emitted('update:improvements')?.[1]).toEqual([{}])
+    expect(w.find('[data-sim-result]').exists()).toBe(false)
+  })
+
+  it('鍵盤 Enter 打開；Esc 先關面板再清除模擬；清除按鈕', async () => {
+    const w = mountIt({ improvements: { setup: 1, minorStops: 0.25 } })
+    expect(w.find('[data-sim-result]').text()).toContain('→')
+    await w.find('[data-step="setup"]').trigger('keydown', { key: 'Enter' })
+    expect(w.find('[data-sim-panel]').exists()).toBe(true)
+    await w.find('.oee-chart').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-sim-panel]').exists()).toBe(false)
+    expect(w.emitted('update:improvements')).toBeUndefined()
+    await w.find('.oee-chart').trigger('keydown', { key: 'Escape' })
+    expect(w.emitted('update:improvements')?.[0]).toEqual([{}])
+    await w.setProps({ improvements: { setup: 0.1 } })
+    await w.find('[data-sim-clear]').trigger('click')
+    expect(w.emitted('update:improvements')?.[1]).toEqual([{}])
+  })
+
+  it('切換設備時沿用模擬比例；expose simulate／simulation／clearImprovements', async () => {
+    const w = mountIt()
+    const vm = w.vm as unknown as { simulate: (k: string, r: number) => void; clearImprovements: () => void; simulation: () => { deltaOee: number; simulated: { oee: number } } | null }
+    vm.simulate('breakdown', 1)
+    await nextTick()
+    expect(vm.simulation()!.simulated.oee).toBeCloseTo(421.2 / 480, 10)
+    await w.find('[data-item="b"]').trigger('click')
+    expect(vm.simulation()!.deltaOee).toBeCloseTo(5 / 480, 10)
+    vm.clearImprovements()
+    await nextTick()
+    expect(w.find('[data-sim-result]').exists()).toBe(false)
+  })
+
+  it('simulatable=false 時損失長條不可點也沒有提示', async () => {
+    const w = mountIt({ simulatable: false })
+    const bar = w.find('[data-step="breakdown"]')
+    expect(bar.attributes('tabindex')).toBeUndefined()
+    await bar.trigger('click')
+    expect(w.find('[data-sim-panel]').exists()).toBe(false)
+    expect(w.find('[data-sim-hint]').exists()).toBe(false)
   })
 })
