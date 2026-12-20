@@ -4003,6 +4003,35 @@ export interface ChptLocale {
     alreadyDown: (name: string) => string
     notDown: string
   }
+  /** ChptExtinguisherCheck 滅火器檢查 */
+  extinguisherCheck: {
+    title: string
+    types: { abc: string; co2: string; water: string; foam: string }
+    states: { out: string; overdue: string; soon: string; ok: string }
+    kinds: { monthly: string; annual: string; hydro: string }
+    items: { gauge: string; weight: string; pin: string; hose: string; access: string; label: string; body: string }
+    dueText: (kind: string, days: number) => string
+    doMonthly: string
+    doService: (kind: string) => string
+    replaced: string
+    formHint: string
+    note: string
+    notePh: string
+    savePass: string
+    saveFail: string
+    cancel: string
+    empty: string
+    summaryBad: (out: number, overdue: number) => string
+    summarySoon: (n: number) => string
+    summaryOk: (n: number) => string
+    passed: (location: string) => string
+    failed: (location: string, note: string) => string
+    serviced: (location: string, kind: string) => string
+    restored: (location: string) => string
+    notFound: string
+    outOfService: (location: string) => string
+    noNote: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9489,6 +9518,35 @@ export const zhTW: ChptLocale = {
     noCause: '請輸入故障原因',
     alreadyDown: (name) => `${name} 已在停機中`,
     notDown: '這筆紀錄不在停機中',
+  },
+  /** ChptExtinguisherCheck 滅火器檢查 */
+  extinguisherCheck: {
+    title: '滅火器檢查',
+    types: { abc: 'ABC 乾粉', co2: '二氧化碳', water: '水', foam: '泡沫' },
+    states: { out: '停用', overdue: '逾期', soon: '即將到期', ok: '正常' },
+    kinds: { monthly: '月檢', annual: '年度保養', hydro: '水壓測試' },
+    items: { gauge: '壓力錶在綠色區', weight: '秤重在標示範圍內', pin: '安全插梢與封條完整', hose: '皮管與噴嘴無破損阻塞', access: '位置明顯、前方無阻擋', label: '標示與操作說明清楚', body: '瓶身無鏽蝕、凹陷' },
+    dueText: (kind, days) => (days < 0 ? `${kind} 逾期 ${-days} 天` : days === 0 ? `${kind} 今天到期` : `${kind} 剩 ${days} 天`),
+    doMonthly: '月檢',
+    doService: (kind) => `完成${kind}`,
+    replaced: '已更換，恢復使用',
+    formHint: '逐項確認，不合格的項目請關閉',
+    note: '不合格說明',
+    notePh: '例：壓力錶指針在紅區',
+    savePass: '合格',
+    saveFail: '不合格，停用',
+    cancel: '取消',
+    empty: '沒有滅火器',
+    summaryBad: (out, overdue) => [out && `${out} 具停用待更換`, overdue && `${overdue} 具檢查逾期`].filter(Boolean).join('、'),
+    summarySoon: (n) => `${n} 具即將到期`,
+    summaryOk: (n) => `${n} 具滅火器檢查都在期限內`,
+    passed: (location) => `${location} 月檢合格`,
+    failed: (location, note) => `${location} 不合格已停用：${note}，請立即更換`,
+    serviced: (location, kind) => `${location} 已完成${kind}`,
+    restored: (location) => `${location} 已更換，恢復使用`,
+    notFound: '找不到這具滅火器',
+    outOfService: (location) => `${location} 停用中，請先更換`,
+    noNote: '不合格請填寫說明',
   },
   badgeLogin: {
     region: '作業員登入',
