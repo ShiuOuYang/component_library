@@ -198,6 +198,22 @@ const routes = [
         },
       },
       {
+        path: "components/chord-diagram",
+        name: "ChordDiagramDoc",
+        component: () => import("../views/docs/ChordDiagramDoc.vue"),
+        meta: {
+          title: "和弦圖",
+        },
+      },
+      {
+        path: "components/time-series-chart",
+        name: "TimeSeriesChartDoc",
+        component: () => import("../views/docs/TimeSeriesChartDoc.vue"),
+        meta: {
+          title: "時間序列圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

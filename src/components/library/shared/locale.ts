@@ -5395,6 +5395,32 @@ export interface ChptLocale {
     segText: (label: string, level: string, count: string, pct: string) => string
     summary: (title: string, low: string, high: string, rows: string) => string
   }
+  chord: {
+    title: string
+    empty: string
+    out: string
+    in: string
+    self: string
+    fromTo: string
+    separator: string
+    keyHint: string
+    linkText: (source: string, target: string, value: string) => string
+    groupText: (name: string, out: string, inbound: string) => string
+    summary: (title: string, n: number, total: string) => string
+  }
+  timeSeries: {
+    title: string
+    empty: string
+    resetZoom: string
+    total: string
+    x: string
+    separator: string
+    colon: string
+    keyHint: string
+    valueText: (series: string, value: string) => string
+    axisTitle: (label: string, unit: string) => string
+    summary: (title: string, series: string, from: string, to: string) => string
+  }
   sankey: {
     title: string
     empty: string
@@ -5420,6 +5446,8 @@ export interface ChptLocale {
     tipLine: (name: string, value: string) => string
     statsCaption: (title: string) => string
     ariaLabel: (title: string, n: number, x: string, y: string, fits: string[]) => string
+    keyHint: string
+    listSep: string
   }
   probability: {
     title: string
@@ -11234,6 +11262,32 @@ export const zhTW: ChptLocale = {
     segText: (label, level, count, pct) => `${label}，${level}：${count}（${pct}）`,
     summary: (title, low, high, rows) => `${title}：左側為${low}、右側為${high}。${rows}`,
   },
+  chord: {
+    title: '和弦圖',
+    empty: '沒有資料',
+    out: '流出',
+    in: '流入',
+    self: '自身',
+    fromTo: '來源 ＼ 去向',
+    separator: '；',
+    keyHint: '。可用左右鍵切換對象、上下鍵逐條查看往來，Enter 選取',
+    linkText: (source, target, value) => `${source} → ${target}：${value}`,
+    groupText: (name, out, inbound) => `${name}：流出 ${out}，流入 ${inbound}`,
+    summary: (title, n, total) => `${title}：${n} 個對象之間的往來，合計 ${total}`,
+  },
+  timeSeries: {
+    title: '時間序列圖',
+    empty: '沒有資料',
+    resetZoom: '重設縮放',
+    total: '合計',
+    x: '時間',
+    separator: '，',
+    colon: '：',
+    keyHint: '。可用左右鍵逐點查看、上下鍵切換線條，Enter 選取',
+    valueText: (series, value) => `${series} ${value}`,
+    axisTitle: (label, unit) => (label && unit ? `${label}（${unit}）` : label || unit),
+    summary: (title, series, from, to) => `${title}：${series}，從 ${from} 到 ${to}。數值見下方資料表`,
+  },
   sankey: {
     title: '流向圖',
     empty: '沒有資料',
@@ -11259,6 +11313,8 @@ export const zhTW: ChptLocale = {
     tipLine: (name, value) => `${name}：${value}`,
     statsCaption: (title) => `${title}的迴歸統計`,
     ariaLabel: (title, n, x, y, fits) => `${title}：${n} 個點，X 軸 ${x}、Y 軸 ${y}${fits.length ? `；${fits.join('、')}` : ''}`,
+    keyHint: '。可用方向鍵移到該方向最近的點，Enter 選取',
+    listSep: '，',
   },
   probability: {
     title: '機率圖',

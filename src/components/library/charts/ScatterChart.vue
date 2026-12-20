@@ -17,7 +17,17 @@
       </p>
       <template v-else>
         <!-- 底層：格線、軸、信賴帶 -->
-        <svg :width="effectiveWidth" :height="effectiveHeight" class="absolute left-0 top-0 block" role="img" :aria-label="ariaLabel">
+        <svg
+          :width="effectiveWidth"
+          :height="effectiveHeight"
+          class="sc-svg absolute left-0 top-0 block"
+          role="img"
+          tabindex="0"
+          :aria-label="ariaLabel"
+          data-plot
+          @keydown="onKeydown"
+          @blur="onBlur"
+        >
           <g :transform="`translate(${M.left},${M.top})`">
             <g :style="{ stroke: chartTheme.grid }">
               <line v-for="t in xTicks" :key="`gx${t}`" :x1="xScale(t)" :x2="xScale(t)" y1="0" :y2="plotH" />
@@ -62,6 +72,7 @@
                 :cy="py[i]"
                 :r="props.pointRadius"
                 :style="{ fill: colorOfIndex(i), fillOpacity: dimPoint(i) ? 0.15 : 0.75, stroke: chartTheme.surface }"
+                :data-point="i"
                 stroke-width="0.75"
               />
             </g>
@@ -82,7 +93,20 @@
             <g v-if="useCanvas && selection.length <= 2000">
               <circle v-for="i in selection" :key="`s${i}`" :cx="px[i]" :cy="py[i]" :r="props.pointRadius + 1.5" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1" />
             </g>
-            <circle v-if="hoverIndex >= 0" :cx="px[hoverIndex]" :cy="py[hoverIndex]" :r="props.pointRadius + 3" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" />
+            <!-- 十字線：從滑過的點畫到兩軸，軸上標出數值 -->
+            <g v-if="hoverIndex >= 0 && props.showCrosshair" pointer-events="none" data-crosshair>
+              <line :x1="px[hoverIndex]" :x2="px[hoverIndex]" :y1="py[hoverIndex]" :y2="plotH" stroke-dasharray="3 3" :style="{ stroke: chartTheme.textMuted }" />
+              <line x1="0" :x2="px[hoverIndex]" :y1="py[hoverIndex]" :y2="py[hoverIndex]" stroke-dasharray="3 3" :style="{ stroke: chartTheme.textMuted }" />
+              <g :transform="`translate(${px[hoverIndex]},${plotH + 2})`" data-crosshair-x>
+                <rect :x="-crossW(crossX) / 2" y="0" :width="crossW(crossX)" height="16" rx="3" :style="{ fill: chartTheme.text }" />
+                <text x="0" y="8" dy="0.35em" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.surface }">{{ crossX }}</text>
+              </g>
+              <g :transform="`translate(-2,${py[hoverIndex]})`" data-crosshair-y>
+                <rect :x="-crossW(crossY)" y="-8" :width="crossW(crossY)" height="16" rx="3" :style="{ fill: chartTheme.text }" />
+                <text :x="-crossW(crossY) / 2" y="0" dy="0.35em" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.surface }">{{ crossY }}</text>
+              </g>
+            </g>
+            <circle v-if="hoverIndex >= 0" :cx="px[hoverIndex]" :cy="py[hoverIndex]" :r="props.pointRadius + 3" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" data-hover-ring />
             <rect
               v-if="brush"
               :x="Math.min(brush.x0, brush.x1)"
@@ -107,14 +131,19 @@
             />
           </g>
         </svg>
-        <div
-          v-if="tip"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
-          data-export-ignore
-        >
-          <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
-        </div>
+        <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
+          <div
+            v-if="tip && props.enableTooltip"
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
+            :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+            role="tooltip"
+            data-tooltip
+            data-export-ignore
+          >
+            <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+          </div>
+        </slot>
+        <p class="sr-only" aria-live="polite">{{ liveText }}</p>
       </template>
     </div>
 
@@ -128,7 +157,12 @@
           class="inline-flex items-center gap-1.5 rounded-full border border-stroke-default px-2.5 py-0.5 transition-colors hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="hidden.has(c) ? 'text-content-tertiary line-through' : 'text-content-primary'"
           :aria-pressed="!hidden.has(c)"
+          :data-legend-item="c"
           @click="toggle(c)"
+          @mouseenter="legendFocus = c"
+          @mouseleave="legendFocus = null"
+          @focus="legendFocus = c"
+          @blur="legendFocus = null"
         >
           <span class="h-2.5 w-2.5 rounded-full" :style="{ background: colorOf(c) }" aria-hidden="true"></span>{{ c }}
         </button>
@@ -186,6 +220,9 @@ import { useLocale } from '../shared/config'
  *   - 框選（brushable）：拖曳框出一群點 → select 事件；沒選到的變淡；點一下空白處取消
  *     （觸控時上下滑動仍是捲動頁面，左右拖曳才框選）
  *   - 點多於 canvasThreshold 時改畫在 Canvas（10 萬點也順），滑過仍可看單點
+ *   - 滑過的點畫十字線、兩軸標出數值（showCrosshair）；tooltip 可用插槽自訂
+ *   - 鍵盤：Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右、Enter 等同點擊、Esc 取消；目前的點會念出
+ *   - 滑過圖例只亮那一類；點圖例顯示 / 隱藏（v-model:hidden-categories）
  *   - 隱藏的統計表給螢幕閱讀器（各組的 n、迴歸式、R²）
  */
 
@@ -216,6 +253,12 @@ interface ScatterChartProps {
   canvasThreshold?: number
   showLegend?: boolean
   valueFormat?: ((value: number, axis: 'x' | 'y') => string) | null
+  /** 隱藏的分類（v-model:hidden-categories） */
+  hiddenCategories?: string[]
+  /** 滑過的點畫十字線、軸上標數值 */
+  showCrosshair?: boolean
+  /** 內建 tooltip（關掉時仍可用 tooltip slot） */
+  enableTooltip?: boolean
   emptyText?: string
 }
 
@@ -241,6 +284,9 @@ const props = withDefaults(defineProps<ScatterChartProps>(), {
   canvasThreshold: 3000,
   showLegend: true,
   valueFormat: null,
+  hiddenCategories: () => [],
+  showCrosshair: true,
+  enableTooltip: true,
   emptyText: undefined,
 })
 
@@ -248,8 +294,11 @@ const emit = defineEmits<{
   /** 框選完成（取消時為空陣列） */
   (e: 'select', points: ScatterPoint[]): void
   (e: 'point-click', point: ScatterPoint): void
+  /** 滑過或鍵盤移到的點；離開時為 null */
+  (e: 'point-hover', point: ScatterPoint | null): void
   /** 圖例切換後目前顯示的分類 */
   (e: 'visibility-change', visible: string[]): void
+  (e: 'update:hiddenCategories', hidden: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -285,14 +334,21 @@ const colorOf = (c: string | undefined) => {
 }
 const colorOfIndex = (i: number) => colorOf(props.data[i].category)
 
-const hidden = ref(new Set<string>())
+const hidden = ref(new Set<string>(props.hiddenCategories))
+watch(
+  () => props.hiddenCategories,
+  (v) => (hidden.value = new Set(v)),
+)
 function toggle(c: string): void {
   const next = new Set(hidden.value)
   if (next.has(c)) next.delete(c)
   else next.add(c)
   hidden.value = next
   emit('visibility-change', categories.value.filter((x) => !next.has(x)))
+  emit('update:hiddenCategories', [...next])
 }
+/** 滑過或聚焦圖例時突顯的分類 */
+const legendFocus = ref<string | null>(null)
 const visible = computed(() => finite.value.filter((i) => props.data[i].category === undefined || !hidden.value.has(props.data[i].category!)))
 const useCanvas = computed(() => visible.value.length > props.canvasThreshold)
 
@@ -369,7 +425,8 @@ const equation = (reg: Regression) => formatEquation(reg, numFmt)
 // ---- 選取 ----
 const selection = shallowRef<number[]>([])
 const selectedSet = computed(() => new Set(selection.value))
-const dimPoint = (i: number) => selection.value.length > 0 && !selectedSet.value.has(i)
+const dimPoint = (i: number) =>
+  (selection.value.length > 0 && !selectedSet.value.has(i)) || (legendFocus.value !== null && props.data[i].category !== legendFocus.value)
 function clearSelection(): void {
   if (!selection.value.length) return
   selection.value = []
@@ -443,12 +500,87 @@ function onLeave(): void {
   if (!brush.value) hoverIndex.value = -1
 }
 
+// ---- 鍵盤：方向鍵移到那個方向最近的點 ----
+const liveText = ref('')
+/**
+ * 從 cur 往某個方向找最近的點：主方向的距離 + 2 倍的側向距離（偏離方向的點比較不優先）
+ * 同一個位置的點依索引前後排，才不會卡住
+ */
+function stepFrom(cur: number, key: string): number {
+  const vis = visible.value
+  if (!vis.length) return -1
+  if (cur < 0 || !vis.includes(cur)) {
+    // 從最左邊（同 x 時最上面）的點開始
+    return vis.reduce((best, i) => (px.value[i] < px.value[best] || (px.value[i] === px.value[best] && py.value[i] < py.value[best]) ? i : best), vis[0])
+  }
+  const x0 = px.value[cur]
+  const y0 = py.value[cur]
+  let best = -1
+  let bestScore = Infinity
+  for (const j of vis) {
+    if (j === cur) continue
+    const dx = px.value[j] - x0
+    const dy = py.value[j] - y0
+    let main: number
+    let side: number
+    if (key === 'ArrowRight') [main, side] = [dx, dy]
+    else if (key === 'ArrowLeft') [main, side] = [-dx, dy]
+    else if (key === 'ArrowDown') [main, side] = [dy, dx]
+    else [main, side] = [-dy, dx]
+    if (main < 0 || (main === 0 && (side !== 0 || (key === 'ArrowRight' || key === 'ArrowDown' ? j < cur : j > cur)))) continue
+    const score = main + 2 * Math.abs(side)
+    if (score < bestScore) [best, bestScore] = [j, score]
+  }
+  return best < 0 ? cur : best
+}
+function pointSpeech(i: number): string {
+  const d = props.data[i]
+  const s = i18n.value.scatter
+  const head = [d.label, d.category].filter(Boolean).join(' · ') || s.point
+  return [head, s.tipLine(props.xLabel || 'X', fmtValue(d.x, 'x')), s.tipLine(props.yLabel || 'Y', fmtValue(d.y, 'y'))].join(s.listSep)
+}
+function onKeydown(e: KeyboardEvent): void {
+  const vis = visible.value
+  if (!vis.length) return
+  let next = hoverIndex.value
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'ArrowDown') next = stepFrom(next, e.key)
+  else if (e.key === 'Home' || e.key === 'End') {
+    const byX = [...vis].sort((a, b) => px.value[a] - px.value[b] || a - b)
+    next = e.key === 'Home' ? byX[0] : byX[byX.length - 1]
+  } else if ((e.key === 'Enter' || e.key === ' ') && hoverIndex.value >= 0) {
+    e.preventDefault()
+    emit('point-click', props.data[hoverIndex.value])
+    return
+  } else if (e.key === 'Escape') {
+    hoverIndex.value = -1
+    clearSelection()
+    return
+  } else return
+  e.preventDefault()
+  hoverIndex.value = next
+  if (next >= 0) liveText.value = pointSpeech(next)
+}
+function onBlur(): void {
+  hoverIndex.value = -1
+}
+watch(hoverIndex, (i) => emit('point-hover', i >= 0 && props.data[i] ? props.data[i] : null))
+// 🔧 點被隱藏或資料改變時，滑過的點可能不在了
+watch(visible, (v) => {
+  if (hoverIndex.value >= 0 && !v.includes(hoverIndex.value)) hoverIndex.value = -1
+})
+
 /** 數值文字；digits 是有效位數（平均值用 4 位就夠） */
 const fmtValue = (v: number, axis: 'x' | 'y', digits = 6) => {
   const s = props.valueFormat ? props.valueFormat(v, axis) : d3.format(',~f')(Number(v.toPrecision(digits)))
   const u = axis === 'x' ? props.xUnit : props.yUnit
   return u ? `${s} ${u}` : s
 }
+/** tooltip slot 的內容 */
+const tooltipData = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? { point: props.data[hoverIndex.value], index: hoverIndex.value } : null))
+/** 十字線的軸上數值 */
+const crossX = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].x, 'x') : ''))
+const crossY = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].y, 'y') : ''))
+const crossW = (s: string) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 10 : 6), 8)
 const tip = computed(() => {
   const i = hoverIndex.value
   if (i < 0 || !props.data[i]) return null
@@ -518,7 +650,7 @@ const ariaLabel = computed(() =>
     props.xLabel || 'X',
     props.yLabel || 'Y',
     fits.value.map((f) => `${f.key === ALL ? '' : `${f.key} `}R² ${f.reg.r2.toFixed(2)}`)
-  )
+  ) + i18n.value.scatter.keyHint
 )
 
 defineExpose({
@@ -527,5 +659,19 @@ defineExpose({
   selected: computed(() => selection.value.map((i) => props.data[i])),
   /** 各組的迴歸結果 */
   regressions: computed(() => fits.value.map((f) => ({ group: f.key === ALL ? null : f.key, ...f.reg }))),
+  /** 隱藏的分類 */
+  hiddenCategories: () => [...hidden.value],
 })
 </script>
+
+<style scoped>
+.sc-svg {
+  outline: none;
+}
+
+.sc-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>
