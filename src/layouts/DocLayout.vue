@@ -857,12 +857,20 @@ const navSections = [
         anchors: [{ label: '不良率 × 產量', id: 'defects' }, { label: '停機率 × 台數', id: 'downtime' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/cycle-plot-chart', icon: '〰', label: '週期子序列圖',
+        anchors: [{ label: '每月不良數', id: 'monthly' }, { label: '星期 × 時段', id: 'weekday' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/scatter-matrix-chart', icon: '⊞', label: '散佈圖矩陣',
+        anchors: [{ label: '製程參數', id: 'process' }, { label: '依機台上色', id: 'groups' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/waterfall-chart', icon: '🪜', label: '瀑布圖',
-        anchors: [{ label: '良率損失', id: 'yield' }, { label: '小計與成本', id: 'subtotal' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '良率損失', id: 'yield' }, { label: '區間選取', id: 'range' }, { label: '小計與成本', id: 'subtotal' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/scatter-chart', icon: '⚬', label: '散佈圖、迴歸與相關',

@@ -4778,6 +4778,12 @@ export interface ChptLocale {
     biggest: (label: string, value: string) => string
     shareOfStart: (pct: string) => string
     change: (from: string, to: string) => string
+    clear: string
+    cleared: string
+    rangeHint: string
+    rangeLabel: (first: string, last: string) => string
+    rangeSummary: (range: string, n: number, sum: string, share: string) => string
+    shareParen: (pct: string) => string
   }
   viewer: {
     layers: (n: number) => string
@@ -5662,6 +5668,50 @@ export interface ChptLocale {
     vsReference: (label: string, diff: string) => string
     barText: (category: string, value: string, weight: string, pct: string) => string
     summary: (title: string, n: number, value: string, weight: string, largest: string, pct: string) => string
+    tableCaption: (title: string) => string
+  }
+  cyclePlot: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    cycle: string
+    meanHeader: string
+    meanLegend: string
+    mean: (v: string) => string
+    vsMean: (d: string) => string
+    change: (d: string) => string
+    highLow: (high: string, low: string) => string
+    latest: (order: string) => string
+    selected: (cycle: string) => string
+    pointText: (cycle: string, order: string, value: string) => string
+    summary: (title: string, n: number, orders: number, high: string, low: string) => string
+    tableCaption: (title: string) => string
+  }
+  scatterMatrix: {
+    title: string
+    empty: string
+    legend: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    keyHint: string
+    pair: string
+    noCorr: string
+    strong: string
+    moderate: string
+    weak: string
+    none: string
+    strongest: (a: string, b: string, r: string) => string
+    brushed: (n: number, total: number) => string
+    pairText: (a: string, b: string, r: string, strength: string, n: number) => string
+    fieldText: (min: string, mean: string, max: string) => string
+    summary: (title: string, fields: number, rows: number, pair: string, r: string) => string
     tableCaption: (title: string) => string
   }
   sankey: {
@@ -10801,6 +10851,12 @@ export const zhTW: ChptLocale = {
     biggest: (l, v) => `，變化最大的是 ${l}（${v}）`,
     shareOfStart: (p) => `佔起點 ${p}`,
     change: (a, b) => `，${a} 到 ${b}`,
+    clear: '清除',
+    cleared: '已清除選取',
+    rangeHint: '；Enter 選取，Shift＋左右鍵擴大選取範圍',
+    rangeLabel: (a, b) => (a === b ? a : `${a}～${b}`),
+    rangeSummary: (r, n, sum, share) => `已選 ${r}：${n} 項增減，合計 ${sum}${share}`,
+    shareParen: (p) => `（佔起點 ${p}）`,
   },
   viewer: {
     layers: (n) => `圖層 (${n})`,
@@ -11781,6 +11837,50 @@ export const zhTW: ChptLocale = {
     summary: (title, n, value, weight, largest, pct) =>
       largest ? `${title}：${n} 項，高度是${value}、寬度是${weight}，面積最大的是 ${largest}（${pct}）` : `${title}：${n} 項`,
     tableCaption: (title) => `${title}：完整資料`,
+  },
+  cyclePlot: {
+    title: '週期子序列圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    isSelected: '已選取',
+    unselected: '已取消選取',
+    keyHint: '。可用左右鍵逐點、上下鍵跳到相鄰組的同一期，Enter 選取，Esc 關閉',
+    cycle: '組別',
+    meanHeader: '平均',
+    meanLegend: '各組平均',
+    mean: (v) => `平均 ${v}`,
+    vsMean: (d) => `比平均 ${d}`,
+    change: (d) => `首尾變化 ${d}`,
+    highLow: (high, low) => `平均最高：${high}；最低：${low}`,
+    latest: (order) => `實心點為 ${order}`,
+    selected: (cycle) => `已選 ${cycle}`,
+    pointText: (cycle, order, value) => `${cycle} · ${order}：${value}`,
+    summary: (title, n, orders, high, low) => (high ? `${title}：${n} 組、各 ${orders} 期，平均最高的是 ${high}、最低的是 ${low}` : `${title}：${n} 組`),
+    tableCaption: (title) => `${title}：完整資料`,
+  },
+  scatterMatrix: {
+    title: '散佈圖矩陣',
+    empty: '至少需要兩個數值欄位',
+    legend: '群組',
+    clear: '清除框選',
+    cleared: '已清除框選',
+    separator: '，',
+    listSeparator: '、',
+    keyHint: '。可用方向鍵在格子之間移動，Enter 選這一對，Esc 清除框選；在下三角的散佈圖上拖曳可框選',
+    pair: '參數組合',
+    noCorr: '無法計算相關係數',
+    strong: '強相關',
+    moderate: '中度相關',
+    weak: '弱相關',
+    none: '幾乎無關',
+    strongest: (a, b, r) => `相關最強：${a} × ${b}（r = ${r}）`,
+    brushed: (n, total) => `框選 ${n} / ${total} 筆`,
+    pairText: (a, b, r, strength, n) => `${a} × ${b}：r = ${r}，${strength}（n = ${n}）`,
+    fieldText: (min, mean, max) => `最小 ${min}、平均 ${mean}、最大 ${max}`,
+    summary: (title, fields, rows, pair, r) => (pair ? `${title}：${fields} 個參數、${rows} 筆，相關最強的是 ${pair}（r = ${r}）` : `${title}：${fields} 個參數、${rows} 筆`),
+    tableCaption: (title) => `${title}：相關係數`,
   },
   sankey: {
     title: '流向圖',

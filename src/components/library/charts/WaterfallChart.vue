@@ -9,6 +9,18 @@
         </li>
       </ul>
     </div>
+    <!-- 區間選取：這一段的增減合計（開啟 selectable 時固定保留這一列的高度，選取時圖不跳動） -->
+    <div v-if="selectable" ref="rangeRowRef" class="wfc-range-row" :style="{ minHeight: `${RANGE_MIN_H}px` }">
+      <p v-if="rangeInfo" class="wfc-range-summary text-xs leading-4 tabular-nums text-content-secondary" data-range-summary>
+        <span>{{ rangeText }}</span>
+        <button
+          type="button"
+          class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear-range
+          @click="setRange(null)"
+        >{{ i18n.waterfall.clear }}</button>
+      </p>
+    </div>
 
     <svg
       class="wfc-svg"
@@ -29,6 +41,18 @@
           <line class="wfc-zero" :x1="0" :x2="plotWidth" :y1="zeroY" :y2="zeroY" />
         </g>
 
+        <!-- 選取的區間打底 -->
+        <rect
+          v-if="rangeBand"
+          class="wfc-range"
+          :x="rangeBand.x"
+          :y="0"
+          :width="rangeBand.w"
+          :height="plotHeight"
+          aria-hidden="true"
+          data-range-band
+        />
+
         <!-- 連接線：前一根的結束接到下一根的開始 -->
         <g v-if="showConnectors" class="wfc-connectors" aria-hidden="true">
           <line v-for="c in connectors" :key="c.key" :x1="c.x1" :x2="c.x2" :y1="c.y" :y2="c.y" />
@@ -38,12 +62,13 @@
           v-for="b in barViews"
           :key="b.item.key"
           class="wfc-bar-group"
-          :class="{ 'is-hovered': hoverIndex === b.index }"
+          :class="{ 'is-hovered': hoverIndex === b.index, 'is-dimmed': inRange(b.index) === false }"
           :data-key="b.item.key"
+          :data-selected="inRange(b.index) ? '' : undefined"
           @mouseenter="onEnter(b.index, $event)"
           @mousemove="onMove(b.index, $event)"
           @mouseleave="clearHover"
-          @click="emit('bar-click', eventOf(b.index))"
+          @click="onBarClick(b.index, $event)"
         >
           <rect class="wfc-hit" :x="b.x0" :y="0" :width="b.bandW" :height="plotHeight" />
           <!-- 懸空的長條沒有基線，兩端都是小圓角 -->
@@ -94,14 +119,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw } from 'vue'
+import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { estimateTextWidth } from './utils/chartText'
 import { truncateText } from './utils/horizontalBar'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind } from './utils/waterfall'
+import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
 import { useLocale } from '../shared/config'
 
 /**
@@ -180,6 +205,10 @@ interface WaterfallChartProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** 點長條選取（Shift＋點擊擴大成一段），顯示這一段的增減合計 */
+  selectable?: boolean
+  /** 選取的區間 [第一項, 最後一項]（位置，含；可 v-model:selected-range） */
+  selectedRange?: [number, number] | null
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -216,6 +245,8 @@ const props = withDefaults(defineProps<WaterfallChartProps>(), {
   title: '',
   emptyText: undefined,
   enableTooltip: true,
+  selectable: false,
+  selectedRange: null,
   customRenderers: () => ({}),
 })
 
@@ -226,6 +257,7 @@ const emit = defineEmits<{
   'bar-click': [payload: WaterfallEvent]
   'tooltip-show': [payload: WaterfallTooltip]
   'tooltip-hide': []
+  'update:selectedRange': [range: [number, number] | null]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
@@ -308,7 +340,14 @@ const containerStyle = computed(() => ({
   height: props.autoResize ? '100%' : `${props.height}px`,
 }))
 
-const svgHeight = computed(() => Math.max(0, effectiveHeight.value - (props.title || props.showLegend ? HEAD_H : 0)))
+/** 區間摘要列：至少保留兩行；文字換到第三行時依實際高度 */
+const RANGE_MIN_H = 36
+const rangeRowRef = ref<HTMLElement | null>(null)
+const rangeRowMeasured = ref(0)
+const rangeRowH = computed(() => (props.selectable ? Math.max(RANGE_MIN_H, rangeRowMeasured.value) : 0))
+/** svg 上方被標題列與摘要列佔掉的高度 */
+const topH = computed(() => (props.title || props.showLegend ? HEAD_H : 0) + rangeRowH.value)
+const svgHeight = computed(() => Math.max(0, effectiveHeight.value - topH.value))
 
 /** 組名最多兩行 */
 const LABEL_H = 16 + LABEL_LINE + 6
@@ -441,8 +480,67 @@ const ariaSummary = computed(() => {
   const biggest = [...deltas].sort((a, b) => Math.abs(b.it.value) - Math.abs(a.it.value))[0]
   const last = list[list.length - 1]
   const tail = biggest ? l.waterfall.biggest(biggest.it.label, signed(biggest.it.value)) : ''
-  return l.chart.titled(name, l.waterfall.summary(fmt(list[0].kind === 'delta' ? list[0].from : list[0].to), fmt(last.to), tail))
+  return l.chart.titled(name, l.waterfall.summary(fmt(list[0].kind === 'delta' ? list[0].from : list[0].to), fmt(last.to), tail)) + (props.selectable ? l.waterfall.rangeHint : '')
 })
+
+// === 區間選取 ===
+
+const range = ref<[number, number] | null>(props.selectedRange)
+watch(
+  () => props.selectedRange,
+  (r) => (range.value = r),
+)
+/** Shift 擴大時的起點 */
+const anchor = ref<number | null>(null)
+const rangeInfo = computed(() => (range.value ? waterfallRange(items.value, range.value[0], range.value[1]) : null))
+/** 在區間內：true / 不在：false / 沒有選取：null */
+const inRange = (i: number): boolean | null => (rangeInfo.value ? i >= rangeInfo.value.first && i <= rangeInfo.value.last : null)
+const rangeBand = computed(() => {
+  const r = rangeInfo.value
+  const bars = barViews.value
+  if (!r || !bars[r.first] || !bars[r.last]) return null
+  return { x: bars[r.first].x0, w: bars[r.last].x0 + bars[r.last].bandW - bars[r.first].x0 }
+})
+const rangeText = computed(() => {
+  const r = rangeInfo.value
+  if (!r) return ''
+  const l = i18n.value.waterfall
+  const share = r.shareOfStart === null ? '' : l.shareParen(fmtPercent(Math.abs(r.shareOfStart)))
+  return l.rangeSummary(l.rangeLabel(items.value[r.first].label, items.value[r.last].label), r.count, signed(r.sum), share)
+})
+
+watch(
+  [() => rangeInfo.value && rangeText.value, effectiveWidth],
+  () => {
+    rangeRowMeasured.value = rangeRowRef.value?.offsetHeight ?? 0
+  },
+  { flush: 'post' }
+)
+function setRange(r: [number, number] | null): void {
+  range.value = r
+  emit('update:selectedRange', r)
+  if (!r) anchor.value = null
+  liveText.value = r ? rangeText.value : i18n.value.waterfall.cleared
+}
+/** 點長條：一般點擊選這一項（再點一次取消）；Shift＋點擊從上次點的那項擴大成一段 */
+function selectAt(index: number, extend: boolean): void {
+  if (!props.selectable) return
+  if (extend && anchor.value !== null) {
+    setRange([Math.min(anchor.value, index), Math.max(anchor.value, index)])
+    return
+  }
+  const r = range.value
+  if (r && r[0] === index && r[1] === index) {
+    setRange(null)
+    return
+  }
+  anchor.value = index
+  setRange([index, index])
+}
+function onBarClick(index: number, event: MouseEvent): void {
+  emit('bar-click', eventOf(index))
+  selectAt(index, event.shiftKey)
+}
 
 // === 提示框 ===
 
@@ -524,21 +622,30 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      if (cur !== null) emit('bar-click', eventOf(cur))
+      if (cur !== null) {
+        emit('bar-click', eventOf(cur))
+        selectAt(cur, event.shiftKey)
+      }
       event.preventDefault()
       return
     case 'Escape':
-      clearHover()
+      // 先關提示框，再按一次清除選取
+      if (tooltipVisible.value) clearHover()
+      else if (range.value) setRange(null)
       return
     default:
       return
   }
   event.preventDefault()
+  // Shift＋方向鍵：從目前這項擴大選取
+  if (event.shiftKey && props.selectable && cur !== null) {
+    if (anchor.value === null) anchor.value = cur
+    selectAt(next, true)
+  }
   const b = barViews.value[next]
-  const headH = props.title || props.showLegend ? HEAD_H : 0
-  show(next, plotLeft.value + b.cx + 12, headH + props.margin.top + b.valueY)
+  show(next, plotLeft.value + b.cx + 12, topH.value + props.margin.top + b.valueY)
   const ev = eventOf(next)
-  liveText.value = i18n.value.chart.titled(ev.label, valueTextOf(next)) + (ev.kind === 'delta' ? i18n.value.waterfall.change(fmt(ev.from), fmt(ev.to)) : '')
+  if (!(event.shiftKey && props.selectable)) liveText.value = i18n.value.chart.titled(ev.label, valueTextOf(next)) + (ev.kind === 'delta' ? i18n.value.waterfall.change(fmt(ev.from), fmt(ev.to)) : '')
 }
 
 onMounted(() => {
@@ -655,5 +762,20 @@ defineExpose({ containerRef })
 
 .wfc-bar-group.is-hovered .wfc-value {
   fill: rgb(var(--t-content-primary));
+}
+
+/* 區間選取：打底、區間外的長條變淡 */
+.wfc-range {
+  fill: rgb(var(--t-surface-secondary));
+}
+
+.wfc-bar-group.is-dimmed .wfc-bar,
+.wfc-bar-group.is-dimmed .wfc-value {
+  opacity: 0.35;
+}
+
+.wfc-range-summary {
+  margin: 0;
+  padding-bottom: 4px;
 }
 </style>
