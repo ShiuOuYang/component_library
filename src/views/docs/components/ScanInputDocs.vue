@@ -1894,6 +1894,29 @@
       </DocLazy>
     </section>
 
+    <section id="chpt-trailer-seal" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">ChptTrailerSeal 貨櫃封條核對</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>出貨月台上封時登錄櫃號與封條號碼，到貨時比對封條，確保運送途中沒有被開啟或調包。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>出貨上封：輸入櫃號並逐一掃描封條；封條為一次性，用過的號碼不能再用，同一櫃號還有未核對的出貨單時不能再上封</li>
+          <li>到貨核對：選擇出貨單、確認櫃號並掃描實際封條；畫面只顯示應有數量，不顯示號碼，避免照抄</li>
+          <li>比對櫃號不符、缺少封條、多出不明封條與破損痕跡；有任何一項即判定異常並以 assertive 播報</li>
+          <li>紀錄以 <code>v-model</code>、模式以 <code>v-model:mode</code> 雙向綁定，發出 <code>seal</code>、<code>verify</code>、<code>exception</code>、<code>reject</code></li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptTrailerSeal } from '@/components/library'</code>
+        </p>
+        <TrailerSealDemo />
+        <ChptCodeBlock class="mt-6" :code="trailerSealSample" />
+        <ApiTable of="ChptTrailerSeal" title="Props" :rows="trailerSealProps" />
+        <ApiTable of="ChptTrailerSeal" title="Events / 方法（ref）" :rows="trailerSealEvents" />
+        <ApiTable of="-" title="SealRecord / 工具函式" :rows="trailerSealHelpers" />
+      </DocLazy>
+    </section>
+
     <section id="tips" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">掃描站常見問題</h2>
@@ -2303,6 +2326,7 @@ import SafetyCrossDemo from './_SafetyCrossDemo.vue'
 import CylinderStoreDemo from './_CylinderStoreDemo.vue'
 import InsulationTestDemo from './_InsulationTestDemo.vue'
 import ThermographyDemo from './_ThermographyDemo.vue'
+import TrailerSealDemo from './_TrailerSealDemo.vue'
 import BadgeLoginDemo from './_BadgeLoginDemo.vue'
 import QualificationGateDemo from './_QualificationGateDemo.vue'
 import EsdCheckDemo from './_EsdCheckDemo.vue'
@@ -5015,6 +5039,37 @@ const thermographyHelpers = [
   { name: 'thermoClassify / thermoLoadCorrect', type: 'function', def: '—', desc: '依溫差分級；依負載以 I² 換算' },
   { name: 'thermoOpenFindings / checkThermoReading / nextThermoId', type: 'function', def: '—', desc: '待處理清單；讀值檢查；紀錄編號' },
   { name: 'THERMO_BANDS / THERMO_DUE_DAYS / THERMO_COMPONENTS', type: 'const', def: '—', desc: '分級級距；預設修復期限；元件種類' },
+]
+// ---- ChptTrailerSeal ----
+const trailerSealSample = `<ChptTrailerSeal
+  v-model="shipments"
+  v-model:mode="mode"
+  operator="張組長"
+  @exception="(r) => api.raiseSecurityAlert(r)"
+/>`
+const trailerSealProps = [
+  { name: 'v-model', type: 'SealRecord[]', def: '[]', desc: '出貨封條紀錄' },
+  { name: 'v-model:mode', type: "'seal' | 'verify'", def: "'seal'", desc: '出貨上封或到貨核對' },
+  { name: 'operator', type: 'string', def: "''", desc: '作業人員，寫入 sealedBy／checkedBy' },
+  { name: 'recentCount', type: 'number', def: '8', desc: '最近紀錄顯示筆數' },
+  { name: 'title', type: 'string', def: "''", desc: '標題' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用（唯讀檢視）' },
+]
+const trailerSealEvents = [
+  { name: 'seal', type: '(record)', def: '—', desc: '完成上封' },
+  { name: 'verify', type: '(record)', def: '—', desc: '核對通過' },
+  { name: 'exception', type: '(record)', def: '—', desc: '核對發現異常（record.issues）' },
+  { name: 'reject', type: '(SealRejectKind)', def: '—', desc: "'noTrailer' | 'noSeal' | 'sealUsed' | 'sealDuplicate' | 'trailerBusy' | 'notFound' | 'notSealed'" },
+  { name: 'addSeal() / removeSeal()', type: '(code) => string | null', def: '—', desc: '加入或移除目前清單的封條號碼' },
+  { name: 'finishSeal()', type: '() => SealRecord | null', def: '—', desc: '完成上封' },
+  { name: 'verify()', type: '() => SealRecord | null', def: '—', desc: '核對目前選擇的出貨單' },
+  { name: 'select()', type: '(id) => void', def: '—', desc: '切到核對模式並選擇出貨單' },
+  { name: 'setTrailer() / setMode()', type: 'function', def: '—', desc: '設定櫃號；切換模式' },
+]
+const trailerSealHelpers = [
+  { name: 'SealRecord', type: '{ id, trailer, seals, sealedAt, status, destination?, sealedBy?, checkedAt?, checkedBy?, found?, issues? }', def: '—', desc: "status 為 'sealed' | 'verified' | 'exception'" },
+  { name: 'sealVerify()', type: '(record, { trailer, found, intact }) => SealIssue[]', def: '—', desc: "問題 kind 為 'trailer' | 'missing' | 'unexpected' | 'damaged'" },
+  { name: 'sealCompare / sealInUse / sealNormalize / nextSealRecordId', type: 'function', def: '—', desc: '比對封條；查封條是否用過；正規化號碼；出貨單號' },
 ]
 // ---- parseGs1 ----
 const labelVerifySample = `<ChptLabelVerify

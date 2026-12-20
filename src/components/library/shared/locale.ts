@@ -4163,6 +4163,45 @@ export interface ChptLocale {
     notFound: string
     alreadyResolved: string
   }
+  /** ChptTrailerSeal 貨櫃封條核對 */
+  trailerSeal: {
+    title: string
+    modes: { seal: string; verify: string }
+    trailer: string
+    trailerConfirm: string
+    trailerPh: string
+    destination: string
+    destinationPh: string
+    shipment: string
+    shipmentPh: string
+    expectedCount: (n: number) => string
+    sealNo: string
+    sealPh: string
+    addBtn: string
+    pendingSeals: (n: number) => string
+    sealCount: (n: number) => string
+    noPending: string
+    removeSeal: (s: string) => string
+    damaged: string
+    finishBtn: string
+    verifyBtn: string
+    statuses: { sealed: string; verified: string; exception: string }
+    records: string
+    noRecords: string
+    startSeal: string
+    startVerify: string
+    sealed: (trailer: string, n: number) => string
+    verified: (s: string) => string
+    exception: (trailer: string, n: number) => string
+    issues: { trailer: (found: string, expected: string) => string; missing: (s: string) => string; unexpected: (s: string) => string; damaged: string }
+    noTrailer: string
+    noSeal: string
+    sealUsed: (s: string, id: string) => string
+    sealDuplicate: (s: string) => string
+    trailerBusy: (trailer: string, id: string) => string
+    notFound: string
+    notSealed: string
+  }
   badgeLogin: {
     region: string
     prompt: string
@@ -9809,6 +9848,45 @@ export const zhTW: ChptLocale = {
     noReadings: '請輸入熱點與參考溫度',
     notFound: '找不到這筆紀錄',
     alreadyResolved: '這筆已經修復',
+  },
+  /** ChptTrailerSeal 貨櫃封條核對 */
+  trailerSeal: {
+    title: '貨櫃封條核對',
+    modes: { seal: '出貨上封', verify: '到貨核對' },
+    trailer: '櫃號／車號',
+    trailerConfirm: '實際櫃號／車號',
+    trailerPh: '例如：TGHU 123456 7',
+    destination: '目的地（選填）',
+    destinationPh: '例如：台中物流中心',
+    shipment: '出貨單',
+    shipmentPh: '選擇待核對的出貨單',
+    expectedCount: (n) => `應有 ${n} 個封條，請逐一掃描實際封條`,
+    sealNo: '封條號碼',
+    sealPh: '掃描或輸入',
+    addBtn: '加入',
+    pendingSeals: (n) => `已掃描 ${n} 個封條`,
+    sealCount: (n) => `${n} 個封條`,
+    noPending: '尚未掃描封條',
+    removeSeal: (s) => `移除封條 ${s}`,
+    damaged: '封條有破損或被拆過的痕跡',
+    finishBtn: '完成上封',
+    verifyBtn: '核對',
+    statuses: { sealed: '已上封', verified: '核對通過', exception: '異常' },
+    records: '最近紀錄',
+    noRecords: '還沒有出貨紀錄',
+    startSeal: '輸入櫃號並掃描封條後完成上封',
+    startVerify: '選擇出貨單，確認櫃號並掃描實際封條',
+    sealed: (trailer, n) => `${trailer} 已上封 ${n} 個封條`,
+    verified: (trailer) => `${trailer} 封條相符，可以放行卸貨`,
+    exception: (trailer, n) => `${trailer} 發現 ${n} 項異常，請勿卸貨並通報主管`,
+    issues: { trailer: (found, expected) => `櫃號不符：實際 ${found}，應為 ${expected}`, missing: (s) => `缺少封條 ${s}`, unexpected: (s) => `多出不明封條 ${s}`, damaged: '封條有破損或被拆過的痕跡' },
+    noTrailer: '請輸入櫃號',
+    noSeal: '請掃描封條號碼',
+    sealUsed: (s, id) => `封條 ${s} 已用於 ${id}，封條不可重複使用`,
+    sealDuplicate: (s) => `封條 ${s} 已經掃描過`,
+    trailerBusy: (trailer, id) => `${trailer} 還有未核對的出貨單 ${id}`,
+    notFound: '請先選擇出貨單',
+    notSealed: '這張出貨單已經核對過',
   },
   badgeLogin: {
     region: '作業員登入',
