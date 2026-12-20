@@ -801,6 +801,14 @@ const navSections = [
         anchors: [{ label: '良品與不良', id: 'quality' }, { label: '產量達成率', id: 'progress' }, { label: 'API', id: 'api' }],
       },
       {
+        to: '/docs/components/polar-area-chart', icon: '🌹', label: '玫瑰圖',
+        anchors: [{ label: '24 小時異常分布', id: 'hours' }, { label: '一週虛驚事件', id: 'weekday' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/diverging-bar-chart', icon: '↔️', label: '發散長條圖',
+        anchors: [{ label: '員工滿意度調查', id: 'survey' }, { label: '供應商稽核', id: 'audit' }, { label: 'API', id: 'api' }],
+      },
+      {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',
         anchors: [{ label: '箱型圖', id: 'basic' }, { label: '小提琴圖', id: 'violin' }, { label: '四分位數算法', id: 'minitab' }, { label: 'API', id: 'api' }],
       },

@@ -184,13 +184,26 @@
           <p class="text-sm text-content-secondary mb-4">
             同時比較幾個對象在多個指標上的表現：一個對象一個多邊形，「哪一項特別弱」一眼看出來。每一軸有自己的範圍；
             <code>lowerIsBetter</code> 的指標（不良率、交期天數）反轉方向 —— 越好越靠外圈，整張圖「越大越好」才一致，軸名稱標 ↓。
-            滑過點看數值、滑過圖例突顯、點圖例顯示 / 隱藏。指標超過 8 個或系列超過 4 個時建議改用長條圖。
+            <code>target</code> 把每一軸的目標畫成虛線多邊形，沒達標的值標「未達目標」。滑過點看該系列的值；滑過軸附近（或軸名稱）看所有系列在這一軸的比較、點擊發
+            <code>axis-click</code>。鍵盤 Tab 進圖後 ← → 逐軸、↑ ↓ 切換系列、Enter 選取。滑過圖例突顯、點圖例顯示 / 隱藏（<code>v-model:hidden-series</code>）。
+            指標超過 8 個或系列超過 4 個時建議改用長條圖。
           </p>
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
               <div style="height: 360px">
-                <RadarChart :axes="supplierAxes" :series="supplierSeries" title="供應商評分（2026 Q3）" auto-resize />
+                <RadarChart
+                  v-model:hidden-series="supplierHidden"
+                  :axes="supplierAxes"
+                  :series="supplierSeries"
+                  :target="supplierTarget"
+                  target-label="合格標準"
+                  title="供應商評分（2026 Q3）"
+                  auto-resize
+                  @axis-click="(ev) => (radarLog = `${ev.axis.label}：${ev.values.map((v) => `${v.series} ${v.value ?? '—'}${v.belowTarget ? '（未達）' : ''}`).join('、')}`)"
+                  @point-click="(ev) => (radarLog = `${ev.series} 的 ${ev.axis.label}：${ev.value ?? '—'}`)"
+                />
               </div>
+              <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ radarLog || '（點軸名稱、軸附近或點）' }}<span v-if="supplierHidden.length"> · 隱藏：{{ supplierHidden.join('、') }}</span></p>
             </div>
             <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
               <div style="height: 360px">
@@ -247,6 +260,7 @@
           <ApiTable of="RadarChart" title="Props" :rows="radarProps" />
           <ApiTable of="-" title="RadarAxis / RadarSeries" :rows="radarDataRows" />
           <ApiTable of="RadarChart" title="Events" :rows="radarEvents" />
+          <ApiTable of="RadarChart" title="Slots" :rows="radarSlots" />
           <h3 class="text-lg font-semibold text-content-primary mt-6">OeeChart</h3>
           <ApiTable of="OeeChart" title="Props" :rows="oeeProps" />
           <ApiTable of="-" title="OeeInput / oeeFromCounts" :rows="oeeDataRows" />
@@ -306,6 +320,9 @@ const supplierSeries = [
   { name: '板廠 B', values: { quality: 78, otd: 88, price: 92, service: 70, ppm: 900, lead: 9 } },
   { name: '板廠 C', values: { quality: 85, otd: 72, price: 80, service: 90, ppm: 540, lead: 21 } },
 ]
+const supplierTarget = { quality: 85, otd: 90, price: 75, service: 80, ppm: 600, lead: 14 }
+const supplierHidden = ref([])
+const radarLog = ref('')
 const oeeAxes = [
   { key: 'avail', label: '稼動率', unit: '%' },
   { key: 'perf', label: '性能稼動率', unit: '%' },
@@ -323,7 +340,10 @@ const radarCode = `<RadarChart
     …
   ]"
   :series="[{ name: '板廠 A', values: { quality: 92, ppm: 320, … } }, …]"
+  :target="{ quality: 85, ppm: 600, … }" target-label="合格標準"
+  v-model:hidden-series="hidden"
   title="供應商評分" auto-resize
+  @axis-click="(ev) => …"   // ev.values：每個系列在這一軸的值與是否未達標
 />
 
 <!-- 同一單位的指標：max 讓所有軸刻度一致 -->
@@ -339,6 +359,10 @@ const radarProps = [
   { name: 'fillOpacity', type: 'number', def: '0.18', desc: '填色透明度' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '圖例（點選顯示 / 隱藏、滑過突顯）' },
   { name: 'valueFormat', type: '(v, axis) => string', def: '千分位', desc: 'tooltip 與資料表的數值格式' },
+  { name: 'target', type: 'Record<key, number | null> | null', def: 'null', desc: '每一軸的目標值，畫成虛線多邊形；沒達標的值標「未達目標」（越小越好的軸也正確判斷）' },
+  { name: 'targetLabel', type: 'string', def: '語系（目標）', desc: '目標在圖例、tooltip 與資料表的名稱' },
+  { name: 'hiddenSeries', type: 'string[]', def: '[]', desc: '隱藏的系列（v-model:hidden-series）' },
+  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建 tooltip（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const radarDataRows = [
@@ -347,7 +371,14 @@ const radarDataRows = [
 ]
 const radarEvents = [
   { name: 'visibility-change', params: '(visible: string[])', desc: '點圖例後目前顯示的系列' },
+  { name: 'update:hiddenSeries', params: '(hidden: string[])', desc: '點圖例後隱藏的系列（v-model）' },
+  { name: 'axis-click', params: '(ev: RadarAxisEvent)', desc: '點軸名稱或軸附近的扇形、鍵盤 Enter（沒選系列時）；ev = { axis, index, values, target }' },
+  { name: 'axis-hover', params: '(ev: RadarAxisEvent | null)', desc: '滑過軸或鍵盤移動；離開時為 null' },
+  { name: 'point-click', params: '(ev: RadarPointEvent)', desc: '點系列上的點、鍵盤 Enter（選了系列時）；ev = { series, color, value, belowTarget, axis }' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
+]
+const radarSlots = [
+  { name: 'tooltip', params: '{ tooltipData: RadarAxisEvent | null, tooltipVisible: boolean }', desc: '自訂 tooltip；滑過單一點時 values 只有那個系列' },
 ]
 const calendarCode = `<CalendarHeatmap :data="rows" title="SMT 每日異常件數" unit="件" @cell-click="openDay" />
 <!-- rows：[{ date: '2026-11-20', value: 12 }, ...]（同一天多筆會加總） -->
