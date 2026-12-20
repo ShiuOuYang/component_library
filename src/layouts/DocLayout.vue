@@ -781,7 +781,7 @@ const navSections = [
         to: '/docs/components/spc-charts', icon: '📉', label: 'SPC 管制圖與 Cpk',
         anchors: [
           { label: 'I-MR', id: 'imr' }, { label: 'X̄-R', id: 'xbar' }, { label: 'p 圖', id: 'p' },
-          { label: '判異規則', id: 'rules' }, { label: '製程能力', id: 'capability' }, { label: 'EWMA / CUSUM', id: 'ewma' }, { label: 'API', id: 'api' },
+          { label: '選取與縮放', id: 'explore' }, { label: '判異規則', id: 'rules' }, { label: '製程能力', id: 'capability' }, { label: 'EWMA / CUSUM', id: 'ewma' }, { label: 'API', id: 'api' },
         ],
       },
       {
@@ -879,6 +879,14 @@ const navSections = [
       {
         to: '/docs/components/fan-chart', icon: '🪭', label: '分位數帶狀圖',
         anchors: [{ label: '每週尺寸分布', id: 'weekly' }, { label: '預測範圍', id: 'forecast' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/survival-chart', icon: '⏳', label: '存活曲線',
+        anchors: [{ label: '供應商壽命比較', id: 'suppliers' }, { label: '單一族群', id: 'single' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/stacked-area-chart', icon: '🏔️', label: '堆疊面積圖',
+        anchors: [{ label: '不良類別組成', id: 'defects' }, { label: '產量與流線圖', id: 'modes' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',

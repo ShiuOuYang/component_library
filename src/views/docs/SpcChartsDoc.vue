@@ -69,6 +69,37 @@
         </DocLazy>
       </section>
 
+      <section id="explore" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">選取、縮放與異常點跳轉</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>selectable</code>：點一點選取（<code>v-model:selected</code>），上方工具列顯示它的數值與觸發的規則，‹ › 在異常點之間跳轉（鍵盤 n / p）。
+            <code>zoomable</code>：在圖上<strong>左右拖曳</strong>放大一段（<code>v-model:range</code>），界限仍以全部資料計算；縮放中跳到範圍外的異常點，範圍會跟著平移。
+            Esc 依序關提示框、清選取、還原縮放。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <div style="height: 440px">
+              <ControlChart
+                v-model:selected="ccSelected"
+                v-model:range="ccRange"
+                :data="imrData"
+                value-field="thickness"
+                label-field="time"
+                title="銅厚（µm）"
+                :baseline-count="30"
+                :selectable="true"
+                :zoomable="true"
+                :auto-resize="true"
+              />
+            </div>
+            <p class="mt-2 text-xs text-content-secondary" aria-live="polite">
+              selected：{{ ccSelected === null ? 'null' : ccSelected }}；range：{{ ccRange ? `[${ccRange.join(', ')}]` : 'null' }}
+            </p>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="exploreCode" />
+        </DocLazy>
+      </section>
+
       <section id="rules" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">判異規則（Nelson）</h2>
@@ -320,14 +351,28 @@ const ccProps = [
   { name: 'valueFormat', type: '(v) => string', def: "p 圖 '.2%'，其他 ',.4~f'", desc: '數值格式' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或方向鍵選到點時顯示提示框（數值、副圖值、界限、觸發的規則）' },
+  { name: 'selectable / selected', type: 'boolean / number | null', def: 'false / null', desc: '點一點選取（v-model:selected，索引）；工具列顯示選取的點與異常點跳轉（‹ ›、鍵盤 n / p）' },
+  { name: 'zoomable / range', type: 'boolean / [number, number] | null', def: 'false / null', desc: '左右拖曳放大一段（v-model:range，索引範圍）；界限仍以全部資料計算' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(point) 回傳每行文字' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '800 / 440 / false', desc: 'autoResize 時容器需有高度' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 20, 84, 28, 56 } / 150', desc: '右邊留給界限數值；autoResize 的重畫延遲（ms）' },
 ]
 
+const ccSelected = ref(null)
+const ccRange = ref(null)
+const exploreCode = `<ControlChart
+  v-model:selected="selected"   // 選取的點（索引）
+  v-model:range="range"         // 縮放範圍 [起, 迄]（索引），null = 全部
+  :data="data"
+  :selectable="true"            // 點選、異常點跳轉（‹ › 或 n / p）
+  :zoomable="true"              // 左右拖曳放大
+/>`
+
 const ccEvents = [
   { name: 'analysis-change', type: 'ControlChartAnalysis', desc: '界限或異常點改變時（掛載時也送一次）：{ type, limits, secondaryLimits, sigma, violations, secondaryViolations }' },
   { name: 'point-hover / point-click', type: 'ControlChartPoint', desc: '{ index, label, value, secondary, n, rows, violations, ucl, cl, lcl }；鍵盤 Enter 也算點擊' },
+  { name: 'update:selected', type: 'number | null', desc: '選取的點改變（v-model:selected）' },
+  { name: 'update:range', type: '[number, number] | null', desc: '縮放範圍改變（v-model:range）' },
   { name: 'tooltip-show / tooltip-hide', type: 'ControlChartTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]

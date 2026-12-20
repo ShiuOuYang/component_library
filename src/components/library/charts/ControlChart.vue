@@ -1,6 +1,29 @@
 <template>
   <div ref="containerRef" class="control-chart" :style="containerStyle">
     <p v-if="title" class="cc-title text-sm font-semibold text-content-primary">{{ title }}</p>
+    <!-- 工具列：異常點跳轉、縮放範圍、選取的點；固定佔一列 -->
+    <div
+      v-if="selectable || zoomable"
+      ref="toolbarRef"
+      class="cc-toolbar flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary"
+      data-cc-toolbar
+    >
+      <span v-if="violationIndices.length" class="inline-flex items-center gap-1" data-violation-nav>
+        <button type="button" class="cc-nav" :aria-label="i18n.controlChart.prevViolation" data-prev-violation @click="jumpViolation(-1)">‹</button>
+        <span>{{ i18n.controlChart.violationCount(violationIndices.length) }}</span>
+        <button type="button" class="cc-nav" :aria-label="i18n.controlChart.nextViolation" data-next-violation @click="jumpViolation(1)">›</button>
+      </span>
+      <span v-else-if="samples.length" class="text-content-tertiary">{{ i18n.controlChart.noViolation }}</span>
+      <span v-if="zoomRange" class="inline-flex items-center gap-1" data-zoom-text>
+        {{ i18n.controlChart.showing(zoomRange[0] + 1, zoomRange[1] + 1, samples.length) }}
+        <button type="button" class="cc-link" data-reset-zoom @click="setRange(null)">{{ i18n.controlChart.resetZoom }}</button>
+      </span>
+      <span v-else-if="zoomable && samples.length > 2" class="text-content-tertiary">{{ i18n.controlChart.zoomHint }}</span>
+      <span v-if="selectedPoint" class="inline-flex items-center gap-1" data-selected-text>
+        {{ selectedText }}
+        <button type="button" class="cc-link" data-clear-selection @click="setSelected(null)">{{ i18n.controlChart.clear }}</button>
+      </span>
+    </div>
 
     <svg
       ref="svgRef"
@@ -12,6 +35,7 @@
       :aria-label="ariaSummary"
       @mousemove="onMove"
       @mouseleave="clearHover"
+      @mousedown="onDown"
       @click="onClick"
       @keydown="onKeydown"
       @blur="clearHover"
@@ -65,6 +89,12 @@
           <circle v-if="hoverMarks[pi]!.y !== null" :cx="hoverMarks[pi]!.x" :cy="hoverMarks[pi]!.y!" r="5" :style="{ fill: lineColor }" />
         </g>
 
+        <!-- 選取的點 -->
+        <g v-if="selectedMarks[pi]" class="cc-selected" aria-hidden="true" data-selected-mark>
+          <line :x1="selectedMarks[pi]!.x" :x2="selectedMarks[pi]!.x" :y1="0" :y2="panel.height" />
+          <circle v-if="selectedMarks[pi]!.y !== null" :cx="selectedMarks[pi]!.x" :cy="selectedMarks[pi]!.y!" r="7.5" />
+        </g>
+
         <!-- 右側的界限數值 -->
         <text
           v-for="lab in panel.labels"
@@ -76,6 +106,17 @@
           dominant-baseline="central"
         >{{ lab.text }}</text>
       </g>
+
+      <!-- 拖曳中的縮放範圍 -->
+      <rect
+        v-if="brush && brush.moved"
+        class="cc-brush"
+        :x="margin.left + Math.min(brush.x0, brush.x1)"
+        :y="margin.top"
+        :width="Math.abs(brush.x1 - brush.x0)"
+        :height="plotHeight"
+        data-brush
+      />
 
       <!-- X 軸（樣本） -->
       <g :transform="`translate(${margin.left}, ${xAxisTop})`" class="cc-x-axis" aria-hidden="true">
@@ -93,6 +134,7 @@
         v-if="tooltipVisible && tooltipData && enableTooltip"
         class="pointer-events-none absolute z-30 min-w-40 max-w-72 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
+        data-tooltip
         :style="tooltipStyle"
       >
         <div class="flex items-baseline gap-1.5">
@@ -110,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -136,6 +178,8 @@ import { useLocale } from '../shared/config'
  * - Nelson 判異規則（可選），異常點畫成紅色菱形並標上規則編號
  * - baselineCount：用前 N 點建立界限（第一階段），之後的點拿來監控
  * - limits：直接指定已核定的界限
+ * - selectable：點一點選取（v-model:selected）；工具列可在異常點之間跳轉
+ * - zoomable：在圖上左右拖曳放大一段（v-model:range），界限仍以全部資料計算
  */
 
 type Row = Record<string, unknown>
@@ -236,6 +280,14 @@ interface ControlChartProps {
 
   // === 互動配置 ===
   enableTooltip?: boolean
+  /** 點一點選取；顯示工具列（異常點跳轉、選取的點） */
+  selectable?: boolean
+  /** 選取的點（v-model:selected，樣本的索引，0 起算） */
+  selected?: number | null
+  /** 在圖上左右拖曳放大一段；顯示工具列 */
+  zoomable?: boolean
+  /** 顯示的範圍（v-model:range，[起, 迄] 樣本索引，含兩端）；null 時全部 */
+  range?: [number, number] | null
 
   // === 企業級擴展點 ===
   customRenderers?: {
@@ -272,6 +324,10 @@ const props = withDefaults(defineProps<ControlChartProps>(), {
   showPoints: null,
   emptyText: undefined,
   enableTooltip: true,
+  selectable: false,
+  selected: null,
+  zoomable: false,
+  range: null,
   customRenderers: () => ({}),
 })
 
@@ -283,10 +339,13 @@ const emit = defineEmits<{
   'tooltip-show': [payload: ControlChartTooltip]
   'tooltip-hide': []
   'analysis-change': [payload: ControlChartAnalysis]
+  'update:selected': [index: number | null]
+  'update:range': [range: [number, number] | null]
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
+const toolbarRef = ref<HTMLDivElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 
 const containerStyle = computed(() =>
@@ -369,19 +428,45 @@ function ruleText(rule: number): string {
 const TITLE_H = 24
 const PANEL_GAP = 30
 
-const svgHeight = computed(() => Math.max(0, effectiveHeight.value - (props.title ? TITLE_H : 0)))
+/** 工具列：至少一列高；換行時量實際高度 */
+const TOOLBAR_MIN_H = 24
+const toolbarMeasured = ref(0)
+const toolbarH = computed(() => (props.selectable || props.zoomable ? Math.max(TOOLBAR_MIN_H, toolbarMeasured.value) : 0))
+/** svg 上方的高度（標題＋工具列） */
+const topH = computed(() => (props.title ? TITLE_H : 0) + toolbarH.value)
+
+const svgHeight = computed(() => Math.max(0, effectiveHeight.value - topH.value))
+
+/** 縮放範圍（[起, 迄] 樣本索引）；沒縮放時為 null */
+const rangeState = ref<[number, number] | null>(props.range)
+watch(
+  () => props.range,
+  (v) => {
+    rangeState.value = v
+  }
+)
+const zoomRange = computed<[number, number] | null>(() => {
+  const r = rangeState.value
+  const n = samples.value.length
+  if (!props.zoomable || !r || n < 2) return null
+  const a = Math.max(0, Math.min(n - 1, Math.floor(Math.min(r[0], r[1]))))
+  const b = Math.max(0, Math.min(n - 1, Math.floor(Math.max(r[0], r[1]))))
+  return b > a && (a > 0 || b < n - 1) ? [a, b] : null
+})
+/** 畫面上的索引範圍 */
+const visible = computed<[number, number]>(() => zoomRange.value ?? [0, Math.max(0, samples.value.length - 1)])
 const plotWidth = computed(() => Math.max(0, effectiveWidth.value - props.margin.left - props.margin.right))
 const plotHeight = computed(() => Math.max(0, svgHeight.value - props.margin.top - props.margin.bottom))
 
 const xScale = computed(() =>
   d3
     .scalePoint<number>()
-    .domain(d3.range(samples.value.length))
+    .domain(d3.range(visible.value[0], visible.value[1] + 1))
     .range([0, plotWidth.value])
     .padding(0.5)
 )
 
-const pointsVisible = computed(() => props.showPoints ?? samples.value.length <= 80)
+const pointsVisible = computed(() => props.showPoints ?? visible.value[1] - visible.value[0] + 1 <= 80)
 
 const lineColor = computed(() => chartPalette.primary)
 
@@ -393,17 +478,17 @@ function diamond(x: number, y: number, r: number): string {
 /** 逐點的界限畫成折線；全部相同時就是一條直線（樣本數不同時是階梯） */
 function stepPath(values: number[], ys: d3.ScaleLinear<number, number>): string {
   const xs = xScale.value
-  const n = values.length
-  if (!n) return ''
-  const half = n > 1 ? xs.step() / 2 : plotWidth.value / 2
+  if (!values.length) return ''
+  const [s0, s1] = visible.value
+  const half = s1 > s0 ? xs.step() / 2 : plotWidth.value / 2
   let d = ''
-  for (let i = 0; i < n; i++) {
+  for (let i = s0; i <= s1 && i < values.length; i++) {
     const v = values[i]
     if (!Number.isFinite(v)) continue
     const x = xs(i) ?? 0
     const y = ys(v)
-    const x0 = i === 0 ? 0 : x - half
-    const x1 = i === n - 1 ? plotWidth.value : x + half
+    const x0 = i === s0 ? 0 : x - half
+    const x1 = i === s1 ? plotWidth.value : x + half
     d += `${d && Number.isFinite(values[i - 1]) ? 'L' : 'M'}${x0},${y} H${x1}`
   }
   return d
@@ -439,9 +524,13 @@ function buildPanel(
   specs: { kind: string; value: number; text: string }[]
 ): PanelView {
   // Y 範圍：資料、界限與規格線都要放得下，上下留一點
+  const [s0, s1] = visible.value
+  const inView = (i: number) => i >= s0 && i <= s1
   const all: number[] = []
-  for (const v of values) if (v !== null && Number.isFinite(v)) all.push(v)
-  for (const arr of [limits.ucl, limits.lcl, limits.cl]) for (const v of arr) if (Number.isFinite(v)) all.push(v)
+  values.forEach((v, i) => {
+    if (inView(i) && v !== null && Number.isFinite(v)) all.push(v)
+  })
+  for (const arr of [limits.ucl, limits.lcl, limits.cl]) arr.forEach((v, i) => inView(i) && Number.isFinite(v) && all.push(v))
   for (const s of specs) all.push(s.value)
   let lo = all.length ? Math.min(...all) : 0
   let hi = all.length ? Math.max(...all) : 1
@@ -456,7 +545,7 @@ function buildPanel(
 
   const line = d3
     .line<number | null>()
-    .defined((v) => v !== null && Number.isFinite(v))
+    .defined((v, i) => inView(i) && v !== null && Number.isFinite(v))
     .x((_, i) => xs(i) ?? 0)
     .y((v) => ys(v as number))
 
@@ -493,7 +582,7 @@ function buildPanel(
     specs: specs.map((s) => ({ key: s.kind, y: ys(s.value) })),
     points: values
       .map((v, i) => ({ v, i }))
-      .filter((p) => p.v !== null && Number.isFinite(p.v))
+      .filter((p) => inView(p.i) && p.v !== null && Number.isFinite(p.v))
       .map((p) => ({ index: p.i, x: xs(p.i) ?? 0, y: ys(p.v as number), violation: (vmap.get(p.i) ?? []).join(',') })),
     showPoints: pointsVisible.value,
     labels: raw.map(({ key: k, y, text, kind }) => ({ key: k, y, text, kind })),
@@ -533,7 +622,7 @@ const panels = computed<PanelView[]>(() => {
 const hoverMarks = computed(() =>
   panels.value.map((p) => {
     const i = hoverIndex.value
-    if (i < 0) return null
+    if (i < visible.value[0] || i > visible.value[1]) return null
     const v = p.values[i]
     return { x: xScale.value(i) ?? 0, y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
   })
@@ -548,7 +637,7 @@ const xTicks = computed(() => {
   const xs = xScale.value
   const every = Math.max(1, Math.ceil(56 / Math.max(1, xs.step())))
   const out: { index: number; x: number; label: string }[] = []
-  for (let i = 0; i < n; i += every) out.push({ index: i, x: xs(i) ?? 0, label: samples.value[i].label })
+  for (let i = visible.value[0]; i <= visible.value[1] && i < n; i += every) out.push({ index: i, x: xs(i) ?? 0, label: samples.value[i].label })
   return out
 })
 
@@ -623,8 +712,9 @@ function nearestIndex(mx: number): number {
   const n = samples.value.length
   if (!n) return -1
   const step = xScale.value.step()
-  const i = Math.round(mx / step - 0.5)
-  return Math.min(n - 1, Math.max(0, i))
+  const [s0, s1] = visible.value
+  const i = s0 + Math.round(mx / step - 0.5)
+  return Math.min(Math.min(n - 1, s1), Math.max(s0, i))
 }
 
 function onMove(event: MouseEvent): void {
@@ -640,31 +730,173 @@ function onMove(event: MouseEvent): void {
 }
 
 function onClick(): void {
-  if (hoverIndex.value >= 0) emit('point-click', pointOf(hoverIndex.value))
+  // 🔧 拖曳縮放結束時瀏覽器也會送 click：略過
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  if (hoverIndex.value >= 0) activate(hoverIndex.value)
+}
+
+/** 點擊或 Enter：送出 point-click；可選取時切換選取 */
+function activate(i: number): void {
+  emit('point-click', pointOf(i))
+  if (props.selectable) setSelected(selState.value === i ? null : i)
 }
 
 /** 方向鍵逐點移動（Home／End 跳到頭尾），Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
   const n = samples.value.length
   if (!n) return
+  const [s0, s1] = visible.value
   let i = hoverIndex.value
-  if (event.key === 'ArrowRight') i = i < 0 ? 0 : Math.min(n - 1, i + 1)
-  else if (event.key === 'ArrowLeft') i = i < 0 ? n - 1 : Math.max(0, i - 1)
-  else if (event.key === 'Home') i = 0
-  else if (event.key === 'End') i = n - 1
-  else if (event.key === 'Enter' && i >= 0) {
-    emit('point-click', pointOf(i))
+  if (event.key === 'ArrowRight') i = i < 0 ? s0 : Math.min(s1, i + 1)
+  else if (event.key === 'ArrowLeft') i = i < 0 ? s1 : Math.max(s0, i - 1)
+  else if (event.key === 'Home') i = s0
+  else if (event.key === 'End') i = s1
+  else if ((event.key === 'Enter' || event.key === ' ') && i >= 0) {
+    event.preventDefault()
+    activate(i)
+    return
+  } else if ((event.key === 'n' || event.key === 'p') && violationIndices.value.length) {
+    event.preventDefault()
+    jumpViolation(event.key === 'n' ? 1 : -1)
     return
   } else if (event.key === 'Escape') {
-    clearHover()
+    // 先關提示框，再清選取，最後還原縮放
+    if (hoverIndex.value >= 0) clearHover()
+    else if (selectedPoint.value) setSelected(null)
+    else if (zoomRange.value) setRange(null)
     return
   } else return
   event.preventDefault()
+  showAt(i)
+}
+
+/** 在第 i 點顯示提示框（鍵盤、異常點跳轉用） */
+function showAt(i: number): void {
   const x = props.margin.left + (xScale.value(i) ?? 0)
   const v = samples.value[i].value
-  const y = (props.title ? TITLE_H : 0) + props.margin.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0)
+  const y = topH.value + props.margin.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0)
   show(i, x, y)
 }
+
+// === 選取 ===
+
+const selState = ref<number | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => {
+    selState.value = v
+  }
+)
+const selectedPoint = computed(() => {
+  const i = selState.value
+  if (!props.selectable || i === null || !Number.isInteger(i) || i < 0 || i >= samples.value.length) return null
+  return pointOf(i)
+})
+const selectedMarks = computed(() =>
+  panels.value.map((p) => {
+    const sp = selectedPoint.value
+    if (!sp || sp.index < visible.value[0] || sp.index > visible.value[1]) return null
+    const v = p.values[sp.index]
+    return { x: xScale.value(sp.index) ?? 0, y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
+  })
+)
+const selectedText = computed(() => {
+  const sp = selectedPoint.value
+  if (!sp) return ''
+  return i18n.value.controlChart.selected(sp.label, sp.value === null ? '—' : fmt(sp.value), sp.violations)
+})
+function setSelected(i: number | null): void {
+  selState.value = i
+  emit('update:selected', i)
+  liveText.value = i === null ? i18n.value.controlChart.cleared : selectedText.value
+}
+
+// === 異常點跳轉 ===
+
+const violationIndices = computed(() => [...new Set([...violationMap.value.keys(), ...secondaryViolationMap.value.keys()])].sort((a, b) => a - b))
+function jumpViolation(dir: 1 | -1): void {
+  const list = violationIndices.value
+  if (!list.length) return
+  const base = selState.value ?? (hoverIndex.value >= 0 ? hoverIndex.value : dir > 0 ? -1 : samples.value.length)
+  const next = dir > 0 ? (list.find((i) => i > base) ?? list[0]) : ([...list].reverse().find((i) => i < base) ?? list[list.length - 1])
+  // 縮放中跳到範圍外：平移範圍讓它在中間
+  const z = zoomRange.value
+  if (z && (next < z[0] || next > z[1])) {
+    const w = z[1] - z[0]
+    const a = Math.max(0, Math.min(samples.value.length - 1 - w, next - Math.floor(w / 2)))
+    setRange([a, a + w])
+  }
+  if (props.selectable) setSelected(next)
+  nextTick(() => showAt(next))
+}
+
+// === 拖曳縮放 ===
+
+const brush = ref<{ x0: number; x1: number; moved: boolean } | null>(null)
+let suppressClick = false
+function plotX(event: MouseEvent): number | null {
+  if (!svgRef.value) return null
+  const [sx, sy] = d3.pointer(event, svgRef.value)
+  const mx = sx - props.margin.left
+  if (mx < 0 || mx > plotWidth.value || sy < props.margin.top || sy > props.margin.top + plotHeight.value) return null
+  return mx
+}
+function onDown(event: MouseEvent): void {
+  if (!props.zoomable || event.button !== 0 || samples.value.length < 3) return
+  const mx = plotX(event)
+  if (mx === null) return
+  // 🔧 避免拖曳時反白選取文字
+  event.preventDefault()
+  svgRef.value?.focus({ preventScroll: true })
+  brush.value = { x0: mx, x1: mx, moved: false }
+  window.addEventListener('mousemove', onDragMove)
+  window.addEventListener('mouseup', onDragEnd)
+}
+function onDragMove(event: MouseEvent): void {
+  const b = brush.value
+  if (!b || !svgRef.value) return
+  const [sx] = d3.pointer(event, svgRef.value)
+  const x1 = Math.max(0, Math.min(plotWidth.value, sx - props.margin.left))
+  brush.value = { x0: b.x0, x1, moved: b.moved || Math.abs(x1 - b.x0) > 8 }
+}
+function stopDrag(): void {
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+}
+function onDragEnd(): void {
+  stopDrag()
+  const b = brush.value
+  brush.value = null
+  if (!b || !b.moved) return
+  suppressClick = true
+  setTimeout(() => {
+    suppressClick = false
+  }, 0)
+  const a = nearestIndex(Math.min(b.x0, b.x1))
+  const z = nearestIndex(Math.max(b.x0, b.x1))
+  if (z > a) setRange([a, z])
+}
+function setRange(r: [number, number] | null): void {
+  rangeState.value = r
+  emit('update:range', r ? [r[0], r[1]] : null)
+  if (hoverIndex.value >= 0 && r && (hoverIndex.value < r[0] || hoverIndex.value > r[1])) clearHover()
+  liveText.value = r ? i18n.value.controlChart.showing(r[0] + 1, r[1] + 1, samples.value.length) : i18n.value.controlChart.zoomReset
+}
+
+// 工具列換行時量實際高度
+watch(
+  [selectedText, zoomRange, violationIndices, effectiveWidth],
+  async () => {
+    await nextTick()
+    toolbarMeasured.value = toolbarRef.value?.offsetHeight ?? 0
+  },
+  { flush: 'post', immediate: true }
+)
+
+onUnmounted(stopDrag)
 
 function clearHover(): void {
   if (hoverIndex.value < 0) return
@@ -775,6 +1007,60 @@ defineExpose({ getAnalysis, containerRef })
   font-size: 10px;
   font-weight: 600;
   fill: rgb(var(--t-content-primary));
+}
+
+.cc-toolbar {
+  min-height: 24px;
+  padding: 0 8px;
+}
+
+.cc-nav {
+  min-width: 20px;
+  border: 1px solid rgb(var(--t-stroke-default));
+  border-radius: 4px;
+  line-height: 16px;
+  color: rgb(var(--t-content-primary));
+}
+
+.cc-nav:hover {
+  background: rgb(var(--t-surface-secondary));
+}
+
+.cc-link {
+  border-radius: 4px;
+  padding: 0 4px;
+  color: rgb(var(--t-accent));
+}
+
+.cc-link:hover {
+  text-decoration: underline;
+}
+
+.cc-nav:focus-visible,
+.cc-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.cc-selected line {
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  shape-rendering: crispEdges;
+}
+
+.cc-selected circle {
+  fill: none;
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 2;
+}
+
+.cc-brush {
+  fill: rgb(var(--t-accent));
+  fill-opacity: 0.12;
+  stroke: rgb(var(--t-accent));
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 .cc-hover line {

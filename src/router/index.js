@@ -342,6 +342,22 @@ const routes = [
         },
       },
       {
+        path: "components/survival-chart",
+        name: "SurvivalChartDoc",
+        component: () => import("../views/docs/SurvivalChartDoc.vue"),
+        meta: {
+          title: "存活曲線",
+        },
+      },
+      {
+        path: "components/stacked-area-chart",
+        name: "StackedAreaChartDoc",
+        component: () => import("../views/docs/StackedAreaChartDoc.vue"),
+        meta: {
+          title: "堆疊面積圖",
+        },
+      },
+      {
         path: "components/box-plot-chart",
         name: "BoxPlotChartDoc",
         component: () => import("../views/docs/BoxPlotChartDoc.vue"),

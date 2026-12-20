@@ -4686,6 +4686,17 @@ export interface ChptLocale {
     sampleSize: (n: number) => string
     subgroupSize: (n: number) => string
     violations: (rules: number[]) => string
+    prevViolation: string
+    nextViolation: string
+    noViolation: string
+    violationCount: (n: number) => string
+    showing: (from: number, to: number, total: number) => string
+    resetZoom: string
+    zoomHint: string
+    zoomReset: string
+    clear: string
+    cleared: string
+    selected: (label: string, value: string, rules: number[]) => string
   }
   pareto: {
     loading: string
@@ -5843,6 +5854,52 @@ export interface ChptLocale {
     summary: (title: string, n: number, band: string, outside: number) => string
     summaryWidest: (title: string, n: number, widest: string) => string
     summaryPlain: (title: string, n: number) => string
+    tableCaption: (title: string) => string
+  }
+  survival: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    keyHint: string
+    time: string
+    all: string
+    notReached: string
+    groupHeader: string
+    nHeader: string
+    eventsHeader: string
+    censoredHeader: string
+    medianHeader: string
+    legend: (name: string, n: number, median: string) => string
+    logRank: (p: string, significant: boolean) => string
+    atTime: (time: string) => string
+    atRisk: (n: number) => string
+    probe: (time: string, values: string) => string
+    summary: (title: string, groups: number, medians: string) => string
+    tableCaption: (title: string) => string
+  }
+  stackedArea: {
+    title: string
+    empty: string
+    clear: string
+    cleared: string
+    separator: string
+    listSeparator: string
+    isSelected: string
+    unselected: string
+    keyHint: string
+    total: string
+    periodHeader: string
+    modeAbsolute: string
+    modePercent: string
+    modeStream: string
+    toggle: (label: string) => string
+    toggled: (label: string, visible: boolean) => string
+    selected: (label: string, avgShare: string, peak: string) => string
+    periodText: (label: string, total: string, shares: string) => string
+    summary: (title: string, periods: number, series: number, mode: string) => string
     tableCaption: (title: string) => string
   }
   sankey: {
@@ -10897,6 +10954,17 @@ export const zhTW: ChptLocale = {
     sampleSize: (n) => `樣本數：${n}`,
     subgroupSize: (n) => `子組大小：${n}`,
     violations: (rules) => `，異常（規則 ${rules.join('、')}）`,
+    prevViolation: '上一個異常點',
+    nextViolation: '下一個異常點',
+    noViolation: '沒有異常點',
+    violationCount: (n) => `異常 ${n} 點`,
+    showing: (a, b, n) => `顯示第 ${a}～${b} 點（共 ${n} 點）`,
+    resetZoom: '還原',
+    zoomHint: '左右拖曳可放大一段',
+    zoomReset: '已還原顯示全部',
+    clear: '清除',
+    cleared: '已清除選取',
+    selected: (label, v, rules) => `已選 ${label}：${v}${rules.length ? `，異常（規則 ${rules.join('、')}）` : ''}`,
   },
   pareto: {
     loading: '載入 Pareto 數據...',
@@ -12151,6 +12219,52 @@ export const zhTW: ChptLocale = {
     summaryWidest: (name, n, w) => `${name}：${n} 期，分布最寬的是 ${w}`,
     summaryPlain: (name, n) => `${name}：${n} 期`,
     tableCaption: (name) => `${name}：各期分位數`,
+  },
+  survival: {
+    title: '存活曲線',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除',
+    separator: '，',
+    listSeparator: '、',
+    keyHint: '。左右鍵逐個時間點查看、上下鍵換組、Enter 固定時間線、Esc 關閉',
+    time: '時間',
+    all: '全部',
+    notReached: '未達 50%',
+    groupHeader: '組別',
+    nHeader: '數量',
+    eventsHeader: '故障',
+    censoredHeader: '設限',
+    medianHeader: '中位壽命',
+    legend: (name, n, m) => `${name}（n = ${n}，中位 ${m}）`,
+    logRank: (p, sig) => `Log-rank p ${p}${sig ? '（差異顯著）' : '（差異不顯著）'}`,
+    atTime: (time) => `時間 ${time}`,
+    atRisk: (n) => `觀察中 ${n}`,
+    probe: (time, values) => `${time}：${values}`,
+    summary: (name, k, medians) => `${name}：${k} 組，中位壽命 ${medians}`,
+    tableCaption: (name) => `${name}：各組的故障與中位壽命`,
+  },
+  stackedArea: {
+    title: '堆疊面積圖',
+    empty: '沒有資料',
+    clear: '清除',
+    cleared: '已清除選取',
+    separator: '，',
+    listSeparator: '、',
+    isSelected: '已選取',
+    unselected: '取消選取',
+    keyHint: '。左右鍵逐期查看、上下鍵換系列、Esc 關閉',
+    total: '合計',
+    periodHeader: '期別',
+    modeAbsolute: '數量',
+    modePercent: '佔比',
+    modeStream: '流線圖',
+    toggle: (label) => `顯示或隱藏 ${label}`,
+    toggled: (label, v) => `${label}${v ? '已顯示' : '已隱藏'}`,
+    selected: (label, avg, peak) => `已選 ${label}：平均佔 ${avg}，佔比最高在 ${peak}`,
+    periodText: (label, total, shares) => `${label}：合計 ${total}，${shares}`,
+    summary: (name, n, k, mode) => `${name}：${n} 期、${k} 個系列（${mode}）`,
+    tableCaption: (name) => `${name}：各期各系列的數值`,
   },
   sankey: {
     title: '流向圖',
