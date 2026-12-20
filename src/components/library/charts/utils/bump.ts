@@ -107,3 +107,30 @@ export function tieOffsets(rows: readonly BumpRow[], period: number): Map<string
   for (const g of groups.values()) g.forEach((r, k) => out.set(r.name, { k, n: g.length }))
   return out
 }
+
+/** 兩期之間的名次變化 */
+export interface BumpMover {
+  name: string
+  index: number
+  /** 起始期與結束期的名次 */
+  from: number
+  to: number
+  /** from − to（正的 = 進步） */
+  change: number
+}
+
+/**
+ * 比較兩期的名次：只列兩期都有名次的序列，依進步多到退步多排序（同變化依結束期名次）
+ * @param from 起始期索引
+ * @param to 結束期索引
+ */
+export function compareBumpPeriods(rows: readonly BumpRow[], from: number, to: number): BumpMover[] {
+  const out: BumpMover[] = []
+  for (const r of rows) {
+    const a = r.ranks[from]
+    const b = r.ranks[to]
+    if (a === null || a === undefined || b === null || b === undefined) continue
+    out.push({ name: r.name, index: r.index, from: a, to: b, change: a - b })
+  }
+  return out.sort((x, y) => y.change - x.change || x.to - y.to)
+}

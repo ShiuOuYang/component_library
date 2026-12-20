@@ -16,6 +16,7 @@
           1,200 片板子的 AOI 結果（<code>items</code>：每片出現了哪些缺陷）。「偏移 + 立碑」一起出現得特別多，指向同一個原因（貼片壓力 / 錫膏量不均）。
           <code>mode="exclusive"</code> 每片只算在一欄（剛好是這幾種），加起來等於總數；<code>inclusive</code> 看「至少有這幾種」。
           滑過集合（左側）會標出包含它的組合；點一欄選取，列出那些板子。
+          開 <code>filterable</code> 後可以用集合篩選（<code>v-model:set-filter</code>）：點上方的標籤或左側的集合，依序切換「必須包含 → 排除 → 不限」，例如「有偏移、但沒有立碑」的板子有幾片。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="mode" :options="modeOptions" aria-label="交集算法" size="xs" />
@@ -25,6 +26,8 @@
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <UpSetChart
             v-model:selected="selected"
+            v-model:set-filter="setFilter"
+            filterable
             :items="boards"
             :mode="mode"
             :sort="sort"
@@ -100,6 +103,7 @@ const mode = ref('exclusive')
 const sort = ref('count')
 const includeEmpty = ref(false)
 const selected = ref(null)
+const setFilter = ref({})
 const picked = ref(null)
 const modeOptions = [
   { label: '剛好是這幾種', value: 'exclusive' },
@@ -111,10 +115,13 @@ const sortOptions = [
 ]
 const defectCode = `<UpSetChart
   v-model:selected="selected"
+  v-model:set-filter="setFilter"
+  filterable
   :items="[{ id: 'PCB-0001', sets: ['偏移', '立碑'] }, { id: 'PCB-0002', sets: [] }, …]"
   mode="exclusive" sort="count" :min-count="2" unit="片" auto-resize
   @combo-click="(combo) => showBoards(combo.items)"
-/>`
+/>
+// setFilter = { 偏移: 'include', 立碑: 'exclude' }：有偏移、沒有立碑`
 
 const alarms = (() => {
   const r = rng(5)
@@ -143,6 +150,8 @@ const props = [
   { name: 'limit', type: 'number', def: '30', desc: '最多顯示幾欄' },
   { name: 'includeEmpty', type: 'boolean', def: 'false', desc: '顯示「不屬於任何集合」的一欄' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組合鍵（v-model:selected）' },
+  { name: 'filterable', type: 'boolean', def: 'false', desc: '顯示集合篩選列；點集合（標籤或左側列）切換必須包含 / 排除 / 不限' },
+  { name: 'setFilter', type: "Record<string, 'include' | 'exclude'>", def: '{}', desc: '集合篩選，只留符合的組合並算出符合的項目數（v-model:setFilter）' },
   { name: 'width / autoResize / debounceDelay', type: 'number / boolean / number', def: '720 / false / 100', desc: '寬度（高度依集合數）' },
   { name: 'barHeight', type: 'number', def: '150', desc: '上方長條區高度' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／數量單位' },
@@ -156,13 +165,16 @@ const dataRows = [
 ]
 const events = [
   { name: 'update:selected', params: '(key: string | null)', desc: '選取 / 取消選取一欄' },
+  { name: 'update:setFilter', params: '(filter: UpsetSetFilter)', desc: '切換或清除集合篩選' },
   { name: 'combo-click', params: '(combo: UpsetCombo)', desc: '點一欄（或 Enter）' },
-  { name: 'set-click', params: '(set: UpsetSet)', desc: '點左側的集合' },
+  { name: 'set-click', params: '(set: UpsetSet)', desc: '點左側的集合（filterable 時同時切換篩選）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'combos()', type: '() => UpsetCombo[]', desc: '目前顯示的組合' },
   { name: 'sets()', type: '() => UpsetSet[]', desc: '集合與大小' },
   { name: 'selectedItems()', type: '() => string[]', desc: '選取組合的項目' },
+  { name: 'setSetFilter(filter)', type: '(filter: UpsetSetFilter | null) => void', desc: '設定或清除集合篩選' },
+  { name: 'filteredItems()', type: '() => string[]', desc: '符合集合篩選的項目（沒有篩選時為空陣列）' },
 ]
 </script>

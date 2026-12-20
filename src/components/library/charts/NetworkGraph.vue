@@ -17,7 +17,19 @@
           {{ g }}
         </button>
       </div>
-      <div class="ml-auto inline-flex gap-1">
+      <div class="ml-auto inline-flex items-center gap-1">
+        <input
+          v-if="props.searchable && graph.nodes.length"
+          :value="query"
+          type="search"
+          class="h-7 w-36 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :aria-label="i18n.network.search"
+          :placeholder="i18n.network.searchPlaceholder"
+          data-network-search
+          @input="setQuery(($event.target as HTMLInputElement).value)"
+          @keydown.enter.prevent="matches[0] && goToMatch(matches[0])"
+          @keydown.esc.stop.prevent="setQuery('')"
+        />
         <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" @click="b.run()">
           <span class="material-symbols-outlined text-base" aria-hidden="true">{{ b.icon }}</span>
         </button>
@@ -85,6 +97,7 @@
               :aria-pressed="selectedId === n.id"
               class="cursor-pointer outline-none"
               :data-node="n.id"
+              :data-match="matchIds.has(n.id) ? '' : undefined"
               :style="{ opacity: nodeOpacity(n) }"
               @pointerdown.stop="onNodeDown($event, n)"
               @mouseenter="hoverId = n.id"
@@ -96,7 +109,7 @@
               @dblclick="unpin(n)"
             >
               <circle
-                v-if="selectedId === n.id || keyboardFocus === n.id || pathSet?.has(n.id)"
+                v-if="selectedId === n.id || keyboardFocus === n.id || pathSet?.has(n.id) || matchIds.has(n.id)"
                 :r="radius(n) + 4 / view.k"
                 fill="none"
                 :style="{ stroke: chartTheme.accent, strokeWidth: 2 / view.k }"
@@ -129,6 +142,31 @@
     </div>
     <p v-if="pathInfo" class="text-xs text-content-secondary" data-path>{{ pathInfo }}</p>
 
+    <!-- 搜尋結果：點一筆選取並移到畫面中央 -->
+    <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.network.matchCount(matches.length) : i18n.network.noMatch(query.trim()) }}</span>
+        <button type="button" class="ng-link" data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
+      </div>
+      <ul v-if="matches.length" class="flex flex-wrap gap-1">
+        <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.id">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="selectedId === m.id"
+            :aria-label="i18n.network.matchLabel(m.label, matchDetail(m))"
+            :data-match-row="m.id"
+            @click="goToMatch(m)"
+          >
+            <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: groupColor(m.group ?? '') }" aria-hidden="true" />
+            <span class="text-content-primary">{{ m.label }}</span>
+            <span class="tabular-nums text-content-tertiary">{{ i18n.network.degree(m.degree) }}</span>
+          </button>
+        </li>
+      </ul>
+      <span v-if="matches.length > MAX_MATCHES" class="text-content-tertiary" data-more-matches>{{ i18n.network.moreMatches(matches.length - MAX_MATCHES) }}</span>
+    </div>
+
     <!-- 給螢幕閱讀器的資料表：每一條連線 -->
     <div class="sr-only">
       <table>
@@ -157,6 +195,7 @@ import {
   createNetworkSimulation,
   fitTransform,
   networkBounds,
+  searchNetwork,
   shortestPath,
   trimSegment,
   type NetworkLink,
@@ -210,6 +249,10 @@ interface NetworkGraphProps {
   selected?: string | null
   /** 滾輪縮放要按住的鍵 */
   wheelZoomModifier?: WheelZoomModifier
+  /** v-model:highlight：搜尋關鍵字；名稱（或 id）包含它的節點加框、其他淡化，下方列出結果 */
+  highlight?: string
+  /** 顯示搜尋框 */
+  searchable?: boolean
   /** 數值格式 */
   valueFormat?: ((value: number) => string) | null
   emptyText?: string
@@ -234,6 +277,8 @@ const props = withDefaults(defineProps<NetworkGraphProps>(), {
   canvasThreshold: 400,
   selected: null,
   wheelZoomModifier: 'ctrl',
+  highlight: '',
+  searchable: true,
   valueFormat: null,
   emptyText: undefined,
 })
@@ -241,6 +286,8 @@ const props = withDefaults(defineProps<NetworkGraphProps>(), {
 const emit = defineEmits<{
   (e: 'node-click', node: { id: string; label: string; group: string | null; value: number; degree: number }): void
   (e: 'update:selected', id: string | null): void
+  /** 搜尋關鍵字改變（輸入、清除、Esc） */
+  (e: 'update:highlight', query: string): void
   /** Shift + 點選找到的最短路徑（不連通時為 null） */
   (e: 'path', path: string[] | null): void
   /** 端點不存在、自己連自己而略過的連線 */
@@ -347,6 +394,39 @@ watch(
   () => props.selected,
   (v) => (selectedId.value = v)
 )
+// ---- 搜尋 ----
+const MAX_MATCHES = 12
+const query = ref(props.highlight ?? '')
+watch(
+  () => props.highlight,
+  (q) => (query.value = q ?? '')
+)
+const searching = computed(() => !!query.value.trim())
+const matches = computed(() => searchNetwork(shownNodes.value, query.value))
+const matchIds = computed(() => new Set(matches.value.map((n) => n.id)))
+const matchDetail = (n: NetworkNode) =>
+  [...(n.group !== null ? [i18n.value.network.group(n.group)] : []), i18n.value.network.degree(n.degree)].join(i18n.value.network.separator)
+function setQuery(q: string): void {
+  query.value = q
+  emit('update:highlight', q)
+  void nextTick(() => {
+    const t = q.trim()
+    announcement.value = t ? (matches.value.length ? i18n.value.network.matchCount(matches.value.length) : i18n.value.network.noMatch(t)) : ''
+  })
+}
+/** 選取節點並把畫面移到它（縮放倍率不變） */
+function centerOn(n: NetworkNode): void {
+  userView = true
+  const k = view.value.k
+  view.value = { k, x: viewW.value / 2 - n.x * k, y: viewH.value / 2 - n.y * k }
+}
+function goToMatch(n: NetworkNode): void {
+  if (selectedId.value !== n.id) select(n.id)
+  centerOn(n)
+  kbId.value = n.id
+  announcement.value = nodeAria(n)
+}
+
 const pathIds = ref<string[] | null>(null)
 const pathSet = computed(() => (pathIds.value ? new Set(pathIds.value) : null))
 const pathLinks = computed(() => {
@@ -370,17 +450,19 @@ function linkActive(l: NetworkLink): boolean {
 }
 function linkOpacity(l: NetworkLink): number {
   if (pathLinks.value) return pathLinks.value.has(linkKey(l)) ? 0.9 : 0.06
+  if (!focusSet.value && searching.value) return matchIds.value.has(l.source.id) || matchIds.value.has(l.target.id) ? 0.45 : 0.06
   if (!focusSet.value) return 0.45
   return linkActive(l) ? 0.85 : 0.06
 }
 function nodeOpacity(n: NetworkNode): number {
   if (pathSet.value) return pathSet.value.has(n.id) ? 1 : 0.2
+  if (!focusSet.value && searching.value) return matchIds.value.has(n.id) ? 1 : 0.2
   return !focusSet.value || focusSet.value.has(n.id) ? 1 : 0.2
 }
 function labelShown(n: NetworkNode): boolean {
   if (props.labels === 'never') return false
   if (props.labels === 'always') return true
-  if (focusSet.value?.has(n.id) || pathSet.value?.has(n.id)) return true
+  if (focusSet.value?.has(n.id) || pathSet.value?.has(n.id) || matchIds.value.has(n.id)) return true
   return radius(n) * view.value.k >= 9 || view.value.k >= 1.6
 }
 
@@ -592,7 +674,7 @@ function draw(): void {
     ctx.beginPath()
     ctx.arc(n.x, n.y, radius(n), 0, Math.PI * 2)
     ctx.fill()
-    if (selectedId.value === n.id || pathSet.value?.has(n.id)) {
+    if (selectedId.value === n.id || pathSet.value?.has(n.id) || matchIds.value.has(n.id)) {
       ctx.strokeStyle = resolve(chartTheme.accent)
       ctx.lineWidth = 2 / v.k
       ctx.beginPath()
@@ -606,7 +688,7 @@ function draw(): void {
   ctx.font = `${11 / v.k}px sans-serif`
   for (const n of shownNodes.value) if (labelShown(n)) ctx.fillText(n.label, n.x, n.y + radius(n) + 11 / v.k)
 }
-watch([useCanvas, shownNodes, shownLinks, view, hoverId, selectedId, pathIds, themeTick, viewW, viewH], () => nextTick(draw), { flush: 'post' })
+watch([useCanvas, shownNodes, shownLinks, view, hoverId, selectedId, pathIds, matchIds, themeTick, viewW, viewH], () => nextTick(draw), { flush: 'post' })
 onMounted(() => {
   nextTick(draw)
   if (typeof MutationObserver !== 'undefined') themeObserver = new MutationObserver(() => themeTick.value++)
@@ -683,5 +765,31 @@ defineExpose({
   graph: () => graph.value,
   /** 目前的縮放與位移（畫面座標 = 節點座標 × k + x / y） */
   view: () => view.value,
+  /** 搜尋名稱（同 v-model:highlight） */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 目前的搜尋結果 */
+  matches: () => matches.value,
+  /** 選取某個節點並移到畫面中央 */
+  focusNode: (id: string) => {
+    const n = graph.value.byId.get(id)
+    if (n) goToMatch(n)
+  },
 })
 </script>
+
+<style scoped>
+.ng-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.ng-link:hover {
+  text-decoration: underline;
+}
+.ng-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

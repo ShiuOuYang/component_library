@@ -5142,6 +5142,13 @@ export interface ChptLocale {
     ariaLabel: (title: string, nodes: number, links: number) => string
     pathText: (path: string, hops: number) => string
     noPath: string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: number) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    matchLabel: (label: string, detail: string) => string
+    moreMatches: (n: number) => string
   }
   cfd: {
     title: string
@@ -5346,6 +5353,14 @@ export interface ChptLocale {
     ariaLabel: (title: string, sets: number, combos: number) => string
     colCombo: string
     colDegree: string
+    filter: string
+    filterInclude: string
+    filterExclude: string
+    filterAny: string
+    filterChipAria: (name: string, state: string) => string
+    clearFilter: string
+    filterSummary: (combos: number, items: string, pct: string) => string
+    filterHint: string
   }
   bump: {
     title: string
@@ -5361,6 +5376,17 @@ export interface ChptLocale {
     colName: string
     colChange: string
     separator: string
+    compare: string
+    compareFrom: string
+    compareTo: string
+    compareNone: string
+    clearCompare: string
+    gainers: string
+    decliners: string
+    noMovers: string
+    moverRanks: (from: number, to: number) => string
+    moverLabel: (name: string, from: number, to: number, change: string) => string
+    compareSummary: (from: string, to: string, up: number, down: number) => string
   }
   oee: {
     title: string
@@ -11918,6 +11944,13 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, nodes, links) => `${title}：${nodes} 個節點、${links} 條連線`,
     pathText: (path, hops) => `最短路徑（${hops} 步）：${path}`,
     noPath: '兩者之間沒有路徑',
+    search: '搜尋節點',
+    searchPlaceholder: '搜尋名稱…',
+    matchCount: (n) => `找到 ${n} 個節點`,
+    noMatch: (q) => `沒有名稱包含「${q}」的節點`,
+    clearSearch: '清除搜尋',
+    matchLabel: (label, detail) => `${label}，${detail}，選取並移到畫面中央`,
+    moreMatches: (n) => `還有 ${n} 個`,
   },
   cfd: {
     title: '累積流量圖',
@@ -12122,6 +12155,14 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, sets, combos) => `${title}：${sets} 個集合、${combos} 種組合`,
     colCombo: '組合',
     colDegree: '項數',
+    filter: '集合篩選',
+    filterInclude: '必須包含',
+    filterExclude: '排除',
+    filterAny: '不限',
+    filterChipAria: (name, state) => `${name}：${state}（按一下切換）`,
+    clearFilter: '清除篩選',
+    filterSummary: (combos, items, pct) => `符合篩選：${combos} 種組合、${items}（佔 ${pct}）`,
+    filterHint: '點集合切換：必須包含 → 排除 → 不限',
   },
   bump: {
     title: '排名變化圖',
@@ -12137,6 +12178,17 @@ export const zhTW: ChptLocale = {
     colName: '名稱',
     colChange: '變化',
     separator: '，',
+    compare: '比較',
+    compareFrom: '比較的起始期',
+    compareTo: '比較的結束期',
+    compareNone: '—',
+    clearCompare: '清除比較',
+    gainers: '進步最多',
+    decliners: '退步最多',
+    noMovers: '這段期間名次沒有變化',
+    moverRanks: (from, to) => `（${from} → ${to}）`,
+    moverLabel: (name, from, to, change) => `${name}，第 ${from} 名到第 ${to} 名，${change}，點一下高亮`,
+    compareSummary: (from, to, up, down) => `${from} → ${to}：${up} 個進步、${down} 個退步`,
   },
   oee: {
     title: 'OEE 損失瀑布',

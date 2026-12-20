@@ -137,3 +137,37 @@ export function filterCombos(combos: readonly UpsetCombo[], f: UpsetFilter = {})
   const limited = f.limit && f.limit > 0 ? kept.slice(0, f.limit) : kept
   return { combos: limited, hidden: combos.length - limited.length }
 }
+
+/** 集合篩選：每個集合必須包含（include）或排除（exclude），沒列出的不限 */
+export type UpsetSetFilter = Record<string, 'include' | 'exclude'>
+
+/** 一組集合是否符合篩選：包含所有 include、不含任何 exclude */
+export function matchesSetFilter(sets: readonly string[] | ReadonlySet<string>, f: UpsetSetFilter): boolean {
+  const has = (n: string) => (Array.isArray(sets) ? (sets as readonly string[]).includes(n) : (sets as ReadonlySet<string>).has(n))
+  for (const [name, state] of Object.entries(f)) {
+    if (state === 'include' && !has(name)) return false
+    if (state === 'exclude' && has(name)) return false
+  }
+  return true
+}
+
+/** 依集合篩選組合（看組合鍵上的集合） */
+export function filterCombosBySets(combos: readonly UpsetCombo[], f: UpsetSetFilter): UpsetCombo[] {
+  return Object.keys(f).length ? combos.filter((c) => matchesSetFilter(c.sets, f)) : [...combos]
+}
+
+/** 符合篩選的項目：屬於所有 include 集合、不屬於任何 exclude 集合 */
+export function upsetFilterItems(data: UpsetData, f: UpsetSetFilter): string[] {
+  const out: string[] = []
+  for (const [id, m] of data.membership) if (matchesSetFilter(m, f)) out.push(id)
+  return out
+}
+
+/** 切換一個集合的篩選狀態：不限 → 必須包含 → 排除 → 不限 */
+export function cycleSetFilter(f: UpsetSetFilter, name: string): UpsetSetFilter {
+  const next: UpsetSetFilter = { ...f }
+  if (!f[name]) next[name] = 'include'
+  else if (f[name] === 'include') next[name] = 'exclude'
+  else delete next[name]
+  return next
+}

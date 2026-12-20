@@ -15,15 +15,19 @@
         <p class="text-sm text-content-secondary mb-4">
           8 條 SMT 線一年的直通良率（越高越好，<code>order="desc"</code>）。SMT 6 換了新的錫膏印刷機後從第 7 名爬到第 1 名；SMT 8 三月才開線（之前缺期）。
           點一條線高亮（<code>v-model:selected</code>），切到「實際值」會發現前幾名其實只差 0.1%。
+          開 <code>comparable</code> 後可以挑兩期比較（<code>v-model:compare</code>）：中間會畫出比較區間、線尾的名次變化改成兩期之差，下方列出進步與退步最多的線。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="display" :options="displayOptions" aria-label="顯示" size="xs" />
           <ChptSegmented v-model="curve" :options="curveOptions" aria-label="線條" size="xs" />
           <span class="text-xs text-content-secondary">高亮：{{ selected ?? '（無）' }}</span>
+          <span class="text-xs text-content-secondary">比較：{{ compare ? `${months[compare[0]]} → ${months[compare[1]]}` : '（無）' }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <BumpChart
             v-model:selected="selected"
+            v-model:compare="compare"
+            comparable
             :series="lines"
             :periods="months"
             :display="display"
@@ -95,6 +99,7 @@ const lines = (() => {
 const display = ref('rank')
 const curve = ref('bump')
 const selected = ref('SMT 6')
+const compare = ref([0, 11])
 const displayOptions = [
   { label: '名次', value: 'rank' },
   { label: '實際值', value: 'value' },
@@ -105,10 +110,13 @@ const curveOptions = [
 ]
 const yieldCode = `<BumpChart
   v-model:selected="selected"
+  v-model:compare="compare"
+  comparable
   :series="[{ name: 'SMT 1', values: [98.6, 98.7, …] }, { name: 'SMT 8', values: [null, null, 98.3, …] }, …]"
   :periods="['1 月', '2 月', …]"
   order="desc" display="rank" curve="bump" unit="%" auto-resize
-/>`
+/>
+// compare = [0, 11]：比較 1 月與 12 月；清除比較時為 null`
 
 const quarters = ['2025 Q3', '2025 Q4', '2026 Q1', '2026 Q2', '2026 Q3', '2026 Q4']
 const suppliers = [
@@ -128,6 +136,8 @@ const props = [
   { name: 'valueType', type: "'value' | 'rank'", def: "'value'", desc: 'values 是數值（自動排名）或已經是名次' },
   { name: 'display', type: "'rank' | 'value'", def: "'rank'", desc: 'y 軸：名次（等距）或實際值' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '高亮的序列（v-model:selected）' },
+  { name: 'comparable', type: 'boolean', def: 'false', desc: '顯示「比較兩期」選單、比較區間與進退步清單' },
+  { name: 'compare', type: '[number, number] | null', def: 'null', desc: '比較的兩期索引；線尾名次變化改成這兩期之差（v-model:compare）' },
   { name: 'curve', type: "'bump' | 'linear'", def: "'bump'", desc: '線條：平滑的 S 形或直線' },
   { name: 'width / height', type: 'number', def: '720 / 0', desc: '尺寸；height 0 = 依名次數自動' },
   { name: 'rowGap', type: 'number', def: '30', desc: '每個名次的間距（px）' },
@@ -139,8 +149,13 @@ const props = [
 const dataRows = [{ name: 'BumpRow', type: '{ name, values, ranks, first, last, best, worst, change }', def: '—', desc: 'change = 第一期名次 − 最後一期名次（正的是進步）' }]
 const events = [
   { name: 'update:selected', params: '(name: string | null)', desc: '點一條線（或 Enter）高亮／取消' },
+  { name: 'update:compare', params: '(range: [number, number] | null)', desc: '挑選或清除比較的兩期' },
   { name: 'series-click', params: '(row: BumpRow)', desc: '點一條線' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
-const methods = [{ name: 'rows()', type: '() => BumpRow[]', desc: '各序列的名次與變化' }]
+const methods = [
+  { name: 'rows()', type: '() => BumpRow[]', desc: '各序列的名次與變化' },
+  { name: 'setCompare(range)', type: '(range: [number, number] | null) => void', desc: '設定或清除比較的兩期（超出範圍或同一期會被忽略）' },
+  { name: 'movers()', type: '() => BumpMover[]', desc: '目前比較區間內各序列的名次變化（未比較時為空陣列）' },
+]
 </script>

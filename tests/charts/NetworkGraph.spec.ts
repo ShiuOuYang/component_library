@@ -5,6 +5,7 @@ import NetworkGraph from '@/components/library/charts/NetworkGraph.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { NetworkGraphData, NetworkLinkInput, NetworkNodeInput } from '@/components/library/charts/utils/network'
+import { buildNetwork, searchNetwork } from '@/components/library/charts/utils/network'
 
 const nodes: NetworkNodeInput[] = [
   { id: 'air', label: '空壓機', group: '公用', value: 8 },
@@ -361,5 +362,95 @@ describe('NetworkGraph', () => {
     await nextTick()
     document.documentElement.classList.remove('dark')
     expect(calls.some((c) => c.startsWith('clearRect'))).toBe(true)
+  })
+  describe('搜尋', () => {
+    it('輸入關鍵字：update:highlight、符合的節點加框並顯示名稱、其他淡化、列出結果（依連線數）', async () => {
+      const queries: string[] = []
+      const { w, g, opacity } = mountIt({ 'onUpdate:highlight': (q: string) => queries.push(q) })
+      await nextTick()
+      expect(w.find('[data-match-panel]').exists()).toBe(false)
+      await w.find('[data-network-search]').setValue('機')
+      expect(queries).toEqual(['機'])
+      expect(w.find('[data-match-count]').text()).toBe('找到 2 個節點')
+      expect(w.findAll('[data-match-row]').map((b) => b.attributes('data-match-row'))).toEqual(['air', 'pp'])
+      expect(w.find('[data-match-row="air"]').attributes('aria-label')).toBe('空壓機，群組：公用，連線 3 條，選取並移到畫面中央')
+      expect(g('air').attributes('data-match')).toBe('')
+      expect(g('n2').attributes('data-match')).toBeUndefined()
+      expect(opacity('air')).toBe(1)
+      expect(opacity('n2')).toBe(0.2)
+      expect(g('pp').find('text').exists()).toBe(true)
+      await nextTick()
+      expect(w.find('[aria-live="polite"]').text()).toBe('找到 2 個節點')
+      // id 也找得到；找不到時的訊息
+      await w.find('[data-network-search]').setValue('N2')
+      expect(w.findAll('[data-match-row]').map((b) => b.attributes('data-match-row'))).toEqual(['n2'])
+      await w.find('[data-network-search]').setValue('xyz')
+      expect(w.find('[data-match-count]').text()).toBe('沒有名稱包含「xyz」的節點')
+    })
+
+    it('點結果：選取並移到畫面中央；Enter 跳到第一筆；Esc 與「清除搜尋」清空', async () => {
+      const queries: string[] = []
+      const { w, vm, selected, screen } = mountIt({ 'onUpdate:highlight': (q: string) => queries.push(q) })
+      await nextTick()
+      const input = w.find('[data-network-search]')
+      await input.setValue('機')
+      await w.find('[data-match-row="pp"]').trigger('click')
+      expect(selected.value).toBe('pp')
+      const [x, y] = screen('pp')
+      expect(x).toBeCloseTo(300)
+      expect(y).toBeCloseTo(200)
+      expect(w.find('[data-match-row="pp"]').attributes('aria-pressed')).toBe('true')
+      await input.trigger('keydown', { key: 'Enter' })
+      expect(selected.value).toBe('air')
+      expect(screen('air')[0]).toBeCloseTo(300)
+      // 縮放倍率不變
+      expect(vm().view().k).toBeGreaterThan(0)
+      await input.trigger('keydown', { key: 'Escape' })
+      expect(queries.at(-1)).toBe('')
+      expect(w.find('[data-match-panel]').exists()).toBe(false)
+      await input.setValue('MES')
+      await w.find('[data-clear-search]').trigger('click')
+      expect(queries.at(-1)).toBe('')
+    })
+
+    it('v-model:highlight 初始值與外部更新；隱藏的群組不列入；expose；searchable=false', async () => {
+      const q = ref('公')
+      const chart = ref<{ search: (s: string) => void; clearSearch: () => void; matches: () => { id: string }[]; focusNode: (id: string) => void; view: () => { x: number; k: number }; graph: () => NetworkGraphData } | null>(null)
+      const w = mount({ render: () => h(NetworkGraph, { ref: chart, nodes, links, width: 602, height: 402, highlight: q.value }) }, { attachTo: document.body })
+      mounted.push(w)
+      await nextTick()
+      // 「公」只出現在群組名稱，不比對群組
+      expect(w.find('[data-match-count]').text()).toBe('沒有名稱包含「公」的節點')
+      q.value = '爐'
+      await nextTick()
+      expect(chart.value!.matches().map((n) => n.id)).toEqual(['reflow'])
+      await w.findAll('[role="group"] button').find((b) => b.text() === 'SMT')!.trigger('click')
+      expect(chart.value!.matches()).toEqual([])
+      chart.value!.search('MES')
+      await nextTick()
+      expect(chart.value!.matches().map((n) => n.id)).toEqual(['mes'])
+      chart.value!.focusNode('mes')
+      const n = chart.value!.graph().byId.get('mes')!
+      const v = chart.value!.view()
+      expect(v.x + n.x * v.k).toBeCloseTo(300)
+      chart.value!.clearSearch()
+      await nextTick()
+      expect(chart.value!.matches()).toEqual([])
+      const { w: w2 } = mountIt({ searchable: false })
+      expect(w2.find('[data-network-search]').exists()).toBe(false)
+    })
+
+    it('超過 12 筆顯示還有幾個；英文語系；searchNetwork', async () => {
+      const many = Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, label: `Station ${i}` }))
+      const { w } = mountIt({ nodes: many, links: [{ source: 's0', target: 's1' }], highlight: 'station' }, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
+      await nextTick()
+      expect(w.findAll('[data-match-row]')).toHaveLength(12)
+      expect(w.find('[data-more-matches]').text()).toBe('2 more')
+      expect(w.find('[data-match-count]').text()).toBe('14 nodes found')
+      const g = buildNetwork(nodes, links)
+      expect(searchNetwork(g.nodes, ' ')).toEqual([])
+      expect(searchNetwork(g.nodes, 'm').map((n) => n.id)).toEqual(['mes'])
+      expect(searchNetwork(g.nodes, '機').map((n) => n.id)).toEqual(['air', 'pp'])
+    })
   })
 })

@@ -241,3 +241,15 @@ export function trimSegment(x1: number, y1: number, x2: number, y2: number, r1: 
   const uy = dy / d
   return [x1 + ux * r1, y1 + uy * r1, x2 - ux * r2, y2 - uy * r2]
 }
+
+/**
+ * 依名稱（或 id）搜尋節點：不分大小寫的部分比對，依連線數多到少、再依名稱排序
+ * @returns 符合的節點；空白關鍵字回傳空陣列
+ */
+export function searchNetwork(nodes: readonly NetworkNode[], query: string): NetworkNode[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return nodes
+    .filter((n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q))
+    .sort((a, b) => b.degree - a.degree || a.label.localeCompare(b.label))
+}

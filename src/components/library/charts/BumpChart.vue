@@ -1,14 +1,41 @@
 <template>
   <div class="bump-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+    <!-- 比較兩期：選起訖期，右側變化改成這兩期之間，下方列出進步、退步最多的 -->
+    <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-compare-bar>
+      <span>{{ i18n.bump.compare }}</span>
+      <select :value="compareLocal ? compareLocal[0] : ''" :class="selectCls" :aria-label="i18n.bump.compareFrom" data-compare-from @change="pickPeriod(0, ($event.target as HTMLSelectElement).value)">
+        <option value="">{{ i18n.bump.compareNone }}</option>
+        <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
+      </select>
+      <span aria-hidden="true">→</span>
+      <select :value="compareLocal ? compareLocal[1] : ''" :class="selectCls" :aria-label="i18n.bump.compareTo" data-compare-to @change="pickPeriod(1, ($event.target as HTMLSelectElement).value)">
+        <option value="">{{ i18n.bump.compareNone }}</option>
+        <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
+      </select>
+      <button v-if="compareLocal" type="button" class="bp-link" data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
+    </div>
     <div ref="containerRef" class="relative overflow-x-auto overflow-y-hidden" :style="{ height: `${chartHeight + 2}px` }">
       <p v-if="!rows.length || !props.periods.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>
       <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" role="group" :aria-label="ariaLabel" @mouseleave="hoverName = null; hoverPoint = null">
+        <!-- 比較的期間 -->
+        <rect
+          v-if="compareLocal"
+          aria-hidden="true"
+          data-compare-band
+          :x="x(compareLocal[0]) - dotR - 6"
+          :y="M.top - 24"
+          :width="x(compareLocal[1]) - x(compareLocal[0]) + 2 * dotR + 12"
+          :height="plotBottom - M.top + dotR + 28"
+          rx="6"
+          :style="{ fill: chartTheme.accent }"
+          fill-opacity="0.08"
+        />
         <!-- 期別與格線 -->
         <g aria-hidden="true">
           <g v-for="(p, i) in props.periods" :key="`p${i}`">
             <line :x1="x(i)" :x2="x(i)" :y1="M.top - 4" :y2="plotBottom" :style="{ stroke: chartTheme.grid }" />
-            <text :x="x(i)" :y="M.top - 12" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ p }}</text>
+            <text :x="x(i)" :y="M.top - 12" text-anchor="middle" font-size="11" :font-weight="compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? 600 : 400" :style="{ fill: compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? chartTheme.text : chartTheme.textMuted }">{{ p }}</text>
           </g>
           <template v-if="props.display === 'value'">
             <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" text-anchor="start" font-size="10" :style="{ fill: chartTheme.textMuted }" data-tick>{{ fmt(tk) }}</text>
@@ -100,7 +127,7 @@
               data-label="end"
             >
               {{ shortLabel(r.name) }}
-              <tspan v-if="r.change !== null" :style="{ fill: changeColor(r.change) }" font-size="11">{{ changeText(r.change) }}</tspan>
+              <tspan v-if="changeOf(r) !== null" :style="{ fill: changeColor(changeOf(r)!) }" font-size="11" data-change>{{ changeText(changeOf(r)!) }}</tspan>
             </text>
           </g>
         </template>
@@ -123,6 +150,29 @@
         data-export-ignore
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+      </div>
+    </div>
+
+    <!-- 比較結果：進步、退步最多的各 3 個 -->
+    <div v-if="compareLocal" class="flex flex-col gap-1 text-xs" data-movers>
+      <span class="font-medium text-content-primary" data-compare-summary>{{ compareSummary }}</span>
+      <span v-if="!gainers.length && !decliners.length" class="text-content-tertiary" data-no-movers>{{ i18n.bump.noMovers }}</span>
+      <div v-for="grp in moverGroups" :key="grp.key" class="flex flex-wrap items-center gap-1" :data-mover-group="grp.key">
+        <span class="text-content-secondary">{{ grp.label }}</span>
+        <button
+          v-for="m in grp.items"
+          :key="m.name"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="selectedName === m.name"
+          :aria-label="i18n.bump.moverLabel(m.name, m.from, m.to, changeWords(m.change))"
+          :data-mover="m.name"
+          @click="toggleByName(m.name)"
+        >
+          <span class="text-content-primary">{{ m.name }}</span>
+          <span class="tabular-nums" :style="{ color: changeColor(m.change) }">{{ changeText(m.change).trim() }}</span>
+          <span class="tabular-nums text-content-tertiary">{{ i18n.bump.moverRanks(m.from, m.to) }}</span>
+        </button>
       </div>
     </div>
 
@@ -155,7 +205,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { bumpRows, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
+import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
 import { dodgeLabels } from './utils/dumbbell'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -184,6 +234,10 @@ interface BumpChartProps {
   /** 高亮的序列（v-model:selected） */
   selected?: string | null
   curve?: 'bump' | 'linear'
+  /** 顯示「比較兩期」的選單 */
+  comparable?: boolean
+  /** 比較的兩期（期別索引，v-model:compare）；右側變化改成這兩期之間，下方列出進步、退步最多的 */
+  compare?: [number, number] | null
   width?: number
   /** 高度；0 = 依名次數自動 */
   height?: number
@@ -204,6 +258,8 @@ const props = withDefaults(defineProps<BumpChartProps>(), {
   display: 'rank',
   selected: null,
   curve: 'bump',
+  comparable: false,
+  compare: null,
   width: 720,
   height: 0,
   rowGap: 30,
@@ -218,6 +274,8 @@ const props = withDefaults(defineProps<BumpChartProps>(), {
 const emit = defineEmits<{
   (e: 'update:selected', name: string | null): void
   (e: 'series-click', row: BumpRow): void
+  /** 比較的期間改變（選單、清除、Esc） */
+  (e: 'update:compare', range: [number, number] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -382,6 +440,80 @@ function toggle(r: BumpRow): void {
   emit('update:selected', selectedName.value)
   emit('series-click', r)
 }
+function toggleByName(name: string): void {
+  const r = rows.value.find((x) => x.name === name)
+  if (r) toggle(r)
+}
+
+// ---- 比較兩期 ----
+const selectCls =
+  'h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+/** 檢查並排好兩期（超出範圍或同一期時視為不比較） */
+function normalizeCompare(c: readonly [number, number] | null | undefined): [number, number] | null {
+  if (!c) return null
+  const n = props.periods.length
+  const a = Math.round(c[0])
+  const b = Math.round(c[1])
+  if (!(a >= 0 && b >= 0 && a < n && b < n) || a === b) return null
+  return a < b ? [a, b] : [b, a]
+}
+const compareLocal = ref<[number, number] | null>(normalizeCompare(props.compare))
+watch(
+  () => [props.compare?.[0], props.compare?.[1], props.periods.length],
+  () => (compareLocal.value = normalizeCompare(props.compare))
+)
+function setCompare(c: [number, number] | null): void {
+  compareLocal.value = normalizeCompare(c)
+  emit('update:compare', compareLocal.value ? [...compareLocal.value] : null)
+  announcement.value = compareLocal.value ? compareSummary.value : i18n.value.bump.clearCompare
+}
+/** 選單選一期：另一端還沒選時補上第一期或最後一期 */
+function pickPeriod(end: 0 | 1, raw: string): void {
+  if (raw === '') {
+    setCompare(null)
+    return
+  }
+  const v = Number(raw)
+  const n = props.periods.length
+  const cur = compareLocal.value ?? [0, n - 1]
+  const next: [number, number] = end === 0 ? [v, cur[1]] : [cur[0], v]
+  if (next[0] === next[1]) {
+    // 兩端同一期：把另一端推到相鄰的期
+    if (end === 0) next[1] = v < n - 1 ? v + 1 : v - 1
+    else next[0] = v > 0 ? v - 1 : v + 1
+  }
+  setCompare(next)
+}
+const movers = computed(() => (compareLocal.value ? compareBumpPeriods(rows.value, compareLocal.value[0], compareLocal.value[1]) : []))
+const gainers = computed(() => movers.value.filter((m) => m.change > 0).slice(0, 3))
+const decliners = computed(() =>
+  movers.value
+    .filter((m) => m.change < 0)
+    .reverse()
+    .slice(0, 3)
+)
+const moverGroups = computed(() =>
+  [
+    { key: 'up', label: i18n.value.bump.gainers, items: gainers.value },
+    { key: 'down', label: i18n.value.bump.decliners, items: decliners.value },
+  ].filter((g) => g.items.length)
+)
+const compareSummary = computed(() => {
+  const c = compareLocal.value
+  if (!c) return ''
+  const up = movers.value.filter((m) => m.change > 0).length
+  const down = movers.value.filter((m) => m.change < 0).length
+  return i18n.value.bump.compareSummary(props.periods[c[0]], props.periods[c[1]], up, down)
+})
+/** 右側標示的名次變化：比較時是兩期之間，否則是首末期 */
+function changeOf(r: BumpRow): number | null {
+  const c = compareLocal.value
+  if (!c) return r.change
+  const a = r.ranks[c[0]]
+  const b = r.ranks[c[1]]
+  return a === null || a === undefined || b === null || b === undefined ? null : a - b
+}
+
 const tip = computed(() => {
   const hp = hoverPoint.value
   if (!hp) return null
@@ -440,6 +572,9 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
     if (selectedName.value !== null) {
       selectedName.value = null
       emit('update:selected', null)
+    } else if (compareLocal.value) {
+      // 先取消高亮，再清除比較
+      setCompare(null)
     }
   }
 }
@@ -447,5 +582,24 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
 defineExpose({
   /** 各序列的名次與變化 */
   rows: () => rows.value,
+  /** 比較兩期（同 v-model:compare；null 清除） */
+  setCompare,
+  /** 目前比較期間的名次變化（進步多到退步多） */
+  movers: () => movers.value,
 })
 </script>
+
+<style scoped>
+.bp-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.bp-link:hover {
+  text-decoration: underline;
+}
+.bp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>
