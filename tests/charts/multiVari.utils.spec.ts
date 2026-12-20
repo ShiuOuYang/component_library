@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildMultiVari, multiVariPositions } from '@/components/library/charts/utils/multiVari'
+import {
+  buildMultiVari,
+  compareMultiVariPositions,
+  multiVariPositionId,
+  multiVariPositions,
+  widestMultiVariPosition,
+} from '@/components/library/charts/utils/multiVari'
 
 // 2 天 × 2 機台 × 2 模穴 × 2 件
 const rows: Record<string, unknown>[] = []
@@ -76,5 +82,42 @@ describe('multiVari', () => {
     const flat = buildMultiVari([{ a: 'x', v: 1 }, { a: 'y', v: 1 }], { value: 'v', factors: ['a'] })
     expect(flat.sources.every((s) => s.pct === 0)).toBe(true)
     expect(flat.dominant).toBeNull()
+  })
+
+  it('位置識別字串、兩個位置的比較（含缺少的內層水準）、全距最大的位置', () => {
+    const ps = multiVariPositions(buildMultiVari(rows, { value: 'v', factors: ['day', 'machine', 'cavity'] }))
+    expect(ps.map(multiVariPositionId)).toEqual(['D1/M1', 'D1/M2', 'D2/M1', 'D2/M2'])
+    expect(compareMultiVariPositions(ps[0], ps[3])).toEqual({
+      a: 'D1/M1',
+      b: 'D2/M2',
+      meanDiff: 3,
+      rangeA: 4.5,
+      rangeB: 4.5,
+      nA: 4,
+      nB: 4,
+      inner: [
+        { level: 'C1', a: 0.25, b: 3.25, diff: 3 },
+        { level: 'C2', a: 4.25, b: 7.25, diff: 3 },
+      ],
+    })
+    const odd = multiVariPositions(
+      buildMultiVari(
+        [
+          { m: 'A', c: 'x', v: 1 },
+          { m: 'A', c: 'x', v: 9 },
+          { m: 'B', c: 'y', v: 2 },
+          { m: 'B', c: 'y', v: 3 },
+          { m: 'C', c: 'x', v: 5 },
+        ],
+        { value: 'v', factors: ['m', 'c'] },
+      ),
+    )
+    expect(compareMultiVariPositions(odd[0], odd[1]).inner).toEqual([
+      { level: 'x', a: 5, b: null, diff: null },
+      { level: 'y', a: null, b: 2.5, diff: null },
+    ])
+    expect(widestMultiVariPosition(odd)?.level).toBe('A')
+    expect(widestMultiVariPosition([odd[2]])).toBeNull()
+    expect(widestMultiVariPosition([])).toBeNull()
   })
 })

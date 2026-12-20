@@ -159,3 +159,64 @@ export function buildMultiVari(rows: readonly Record<string, unknown>[], o: Mult
 export function multiVariPositions(data: MultiVariData): MVPosition[] {
   return data.panels.flatMap((p) => p.positions)
 }
+
+/** 位置的識別字串：由外到內的水準以 / 串接（與 data-pos 相同） */
+export function multiVariPositionId(p: MVPosition): string {
+  return p.cell.path.join('/')
+}
+
+export interface MultiVariInnerDiff {
+  level: string
+  /** 該水準在 a 位置的平均（沒有資料為 null） */
+  a: number | null
+  b: number | null
+  /** b − a；任一邊沒有資料為 null */
+  diff: number | null
+}
+
+export interface MultiVariComparison {
+  /** 先選的位置（水準以 / 串接） */
+  a: string
+  /** 後選的位置；差 = b − a */
+  b: string
+  meanDiff: number
+  rangeA: number
+  rangeB: number
+  nA: number
+  nB: number
+  /** 最內層各水準的平均差（依 a、b 出現順序合併） */
+  inner: MultiVariInnerDiff[]
+}
+
+/** 比較兩個位置：平均差、全距與最內層各水準的平均差 */
+export function compareMultiVariPositions(a: MVPosition, b: MVPosition): MultiVariComparison {
+  const last = (c: MVCell) => c.path[c.path.length - 1]
+  const ma = new Map(a.inner.map((c) => [last(c), c.mean]))
+  const mb = new Map(b.inner.map((c) => [last(c), c.mean]))
+  const levels: string[] = []
+  for (const k of [...ma.keys(), ...mb.keys()]) if (!levels.includes(k)) levels.push(k)
+  return {
+    a: multiVariPositionId(a),
+    b: multiVariPositionId(b),
+    meanDiff: b.cell.mean - a.cell.mean,
+    rangeA: a.cell.max - a.cell.min,
+    rangeB: b.cell.max - b.cell.min,
+    nA: a.cell.n,
+    nB: b.cell.n,
+    inner: levels.map((level) => {
+      const va = ma.get(level) ?? null
+      const vb = mb.get(level) ?? null
+      return { level, a: va, b: vb, diff: va !== null && vb !== null ? vb - va : null }
+    }),
+  }
+}
+
+/** 全距最大的位置（至少兩筆量測；沒有則為 null） */
+export function widestMultiVariPosition(positions: readonly MVPosition[]): MVPosition | null {
+  let best: MVPosition | null = null
+  for (const p of positions) {
+    if (p.cell.n < 2) continue
+    if (!best || p.cell.max - p.cell.min > best.cell.max - best.cell.min) best = p
+  }
+  return best
+}

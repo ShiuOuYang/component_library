@@ -136,3 +136,31 @@ export function divergingSideMax(rows: readonly DivergingRow[]): number {
   for (const r of rows) for (const s of r.segments) if (s.side) m = Math.max(m, s.x1)
   return m
 }
+
+/** 淨分：正面比例 − 負面比例（−1～1） */
+export function divergingNet(row: Pick<DivergingRow, 'positive' | 'negative'>): number {
+  return row.positive - row.negative
+}
+
+export interface DivergingComparison {
+  /** 先選的列 */
+  a: string
+  /** 後選的列；差 = b − a */
+  b: string
+  positiveDiff: number
+  negativeDiff: number
+  neutralDiff: number
+  netDiff: number
+}
+
+/** b 相對 a 的差異（比例的差，乘 100 就是百分點） */
+export function compareDivergingRows(a: DivergingRow, b: DivergingRow): DivergingComparison {
+  return {
+    a: a.label,
+    b: b.label,
+    positiveDiff: b.positive - a.positive,
+    negativeDiff: b.negative - a.negative,
+    neutralDiff: b.neutral - a.neutral,
+    netDiff: divergingNet(b) - divergingNet(a),
+  }
+}

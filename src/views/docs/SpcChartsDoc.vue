@@ -150,12 +150,16 @@
             上半部是 EWMA（λ 越小越能抓小偏移，但反應越慢）與隨點數展開的管制界限，下半部是表格式 CUSUM 的上下累積和與決策界限 ±H，
             發出訊號時往回估計<strong>偏移開始的位置與新平均</strong>。下面的資料從第 31 點起平均往上偏 1σ（+0.08 µm）：
             個別值都還在 ±3σ 之內，I-MR 圖看不出來。
+            淡紅色區塊是估計的偏移區間（偏移開始 → 第一個 CUSUM 訊號）；上方的 ‹ › 或聚焦後按 N / P 可以在訊號點之間跳，
+            點一下或按 Enter 會選取該點並在下方列出明細（v-model:selected），Esc 取消選取。
           </p>
           <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
             <span>λ</span>
             <ChptSegmented v-model="ewLambda" size="sm" :options="[{ label: '0.05', value: 0.05 }, { label: '0.1', value: 0.1 }, { label: '0.2', value: 0.2 }, { label: '0.4', value: 0.4 }]" />
             <span>顯示</span>
             <ChptSegmented v-model="ewMode" size="sm" :options="[{ label: '兩者', value: 'both' }, { label: 'EWMA', value: 'ewma' }, { label: 'CUSUM', value: 'cusum' }]" />
+            <ChptSwitch v-model="ewShift" size="sm" label="偏移區間" />
+            <ChptButton size="xs" class="is-outline" @click="ewSelected = 29">選取第 30 點</ChptButton>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <EwmaCusumChart
@@ -169,9 +173,13 @@
               :lambda="ewLambda"
               :mode="ewMode"
               :auto-resize="true"
+              :show-shift-region="ewShift"
+              v-model:selected="ewSelected"
               @point-click="(p) => (ewClicked = `樣本 ${p.label}：${p.value}`)"
             />
-            <p v-if="ewClicked" class="mt-2 text-xs text-content-secondary">point-click：{{ ewClicked }}</p>
+            <p class="mt-2 text-xs text-content-secondary">
+              v-model:selected = {{ ewSelected ?? 'null' }}<template v-if="ewClicked">；point-click：{{ ewClicked }}</template>
+            </p>
           </div>
           <ChptCodeBlock class="mt-4" :code="ewCode" />
           <p class="mt-3 text-sm text-content-secondary">
@@ -205,7 +213,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { computed, ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, ControlChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, ChptSwitch, ControlChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 import { lazyDemo } from './components/docLazy.js'
 
@@ -264,6 +272,8 @@ const ewData = Array.from({ length: 60 }, (_, i) => ({ sample: i + 1, thickness:
 const ewLambda = ref(0.2)
 const ewMode = ref('both')
 const ewClicked = ref('')
+const ewSelected = ref(null)
+const ewShift = ref(true)
 const ewCode = `<EwmaCusumChart
   :data="rows"            // 數字陣列，或 [{ sample: 1, thickness: 10.03 }, …]
   value="thickness"
@@ -273,6 +283,7 @@ const ewCode = `<EwmaCusumChart
   :lambda="0.2" :limit-width="3"   // EWMA：λ 與界限寬度 L
   :k="0.5" :h="5"         // CUSUM
   mode="both"             // 'both' | 'ewma' | 'cusum'
+  v-model:selected="selected"   // 選取的樣本位置（從 0 起）；N / P 在訊號點之間跳
   @point-click="(p) => …" // { index, label, value, ewma, cusum }
 />
 
@@ -295,13 +306,19 @@ const ewProps = [
   { name: 'title / unit', type: 'string', def: "''", desc: '標題 / 單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: 'null', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '「沒有資料」', desc: '沒有資料時的文字' },
+  { name: 'selected', type: 'number | null', def: 'null', desc: 'v-model:selected：選取的樣本位置（從 0 起）；點擊或 Enter 切換，下方列出明細' },
+  { name: 'showShiftRegion', type: 'boolean', def: 'true', desc: '標出估計的偏移區間（偏移開始點到第一個 CUSUM 訊號）' },
 ]
 const ewEvents = [
   { name: 'point-click', params: '(point: EwmaCusumPointEvent)', desc: '點擊或 Enter：{ index, label, value, ewma, cusum }' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
+  { name: 'update:selected', params: '(position: number | null)', desc: '選取的樣本改變' },
 ]
 const ewMethods = [
   { name: 'ewma() / cusum()', type: '() => EwmaResult / CusumResult', desc: '計算結果（含界限、訊號與偏移估計）' },
+  { name: 'signals()', type: '() => number[]', desc: '訊號點的位置（EWMA 或 CUSUM，由小到大）；工具函式 signalPositions(ewma, cusum) 相同' },
+  { name: 'jumpSignal(dir)', type: '(dir?: 1 | -1) => void', desc: '跳到下一個／上一個訊號並選取；工具函式 nextSignal(signals, from, dir)' },
+  { name: 'select(i)', type: '(i: number | null) => void', desc: '用程式選取第幾點；null 取消' },
 ]
 
 const imrCode = `<ControlChart

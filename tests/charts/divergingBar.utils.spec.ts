@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { divergingExtent, divergingRows, divergingSideMax, levelSide, neutralLevel, sortDivergingRows } from '@/components/library/charts/utils/divergingBar'
+import {
+  compareDivergingRows,
+  divergingExtent,
+  divergingNet,
+  divergingRows,
+  divergingSideMax,
+  levelSide,
+  neutralLevel,
+  sortDivergingRows,
+} from '@/components/library/charts/utils/divergingBar'
 
 const DATA = [
   { label: 'Q1', counts: [10, 20, 30, 25, 15] },
@@ -57,5 +66,19 @@ describe('divergingBar utils', () => {
     expect(sortDivergingRows(rs, 'negative').map((r) => r.label)).toEqual(['Q2', 'Q1', 'Q3'])
     expect(sortDivergingRows(rs, 'none', 4).map((r) => r.label)).toEqual(['Q1', 'Q2', 'Q3'])
     expect(sortDivergingRows(rs, 'positive', 0).map((r) => r.label)).toEqual(['Q2', 'Q1', 'Q3'])
+  })
+
+  it('淨分與兩列比較（b − a）', () => {
+    const [q1, q2] = divergingRows(DATA, 5)
+    expect(divergingNet(q1)).toBeCloseTo(0.1, 6)
+    expect(divergingNet(q2)).toBeCloseTo(-0.5, 6)
+    expect(divergingNet({ positive: 0, negative: 0 })).toBe(0)
+    const c = compareDivergingRows(q1, q2)
+    expect(c.a).toBe('Q1')
+    expect(c.b).toBe('Q2')
+    expect(c.positiveDiff).toBeCloseTo(-0.2, 6)
+    expect(c.negativeDiff).toBeCloseTo(0.4, 6)
+    expect(c.neutralDiff).toBeCloseTo(-0.2, 6)
+    expect(c.netDiff).toBeCloseTo(-0.6, 6)
   })
 })

@@ -15,9 +15,13 @@
         <p class="text-sm text-content-secondary mb-4">
           3 天 × 3 台成型機 × 4 個模穴，每穴量 3 件（規格 25.00 ± 0.15 mm）。模穴 4 每台都偏長 —— 同一位置內的線都往同一邊翹，主要變異來源是模穴，
           要修的是模具，不是調機台參數。點圖例可以標出某個模穴。
+          點兩個位置（或聚焦後按 Enter）會列出兩者的平均差、全距與每個模穴的差；上方「全距最大」可以直接跳到最分散的位置。
+          Esc 依序收起 tooltip、清除選取、取消標示的模穴。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSwitch v-model="showPoints" size="sm" label="顯示個別量測值" />
+          <ChptButton size="xs" class="is-outline" @click="selected = ['11/24/M01', '11/26/M03']">比較 11/24 M01 與 11/26 M03</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="innerLevel = innerLevel === 'C4' ? null : 'C4'">{{ innerLevel === 'C4' ? '取消標示模穴 4' : '標示模穴 4' }}</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <MultiVariChart
@@ -32,10 +36,14 @@
             unit="mm"
             title="卡扣長度"
             :auto-resize="true"
+            v-model:selected="selected"
+            v-model:inner-level="innerLevel"
             @position-click="(p) => (clicked = p.cell.path.join(' / '))"
           />
         </div>
-        <p class="mt-2 text-xs text-content-secondary">點選的位置：{{ clicked || '（無）' }}</p>
+        <p class="mt-2 text-xs text-content-secondary">
+          點選的位置：{{ clicked || '（無）' }}；v-model:selected = {{ JSON.stringify(selected) }}；v-model:inner-level = {{ innerLevel ?? 'null' }}
+        </p>
         <ChptCodeBlock class="mt-4" :code="moldingCode" />
       </section>
 
@@ -57,6 +65,7 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">API</h2>
           <ApiTable of="MultiVariChart" title="Props" :rows="props" />
           <ApiTable of="-" title="資料格式" :rows="dataRows" />
+          <ApiTable of="-" title="函式" :rows="fns" />
           <ApiTable of="MultiVariChart" title="Events" :rows="events" />
           <ApiTable of="MultiVariChart" title="方法（ref）" :rows="methods" />
           <p class="text-sm text-content-secondary mt-4">
@@ -73,7 +82,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { MultiVariChart, ChptCodeBlock, ChptSwitch } from '@/components/library'
+import { MultiVariChart, ChptButton, ChptCodeBlock, ChptSwitch } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 function rng(seed) {
@@ -113,6 +122,8 @@ const paste = (() => {
 })()
 const showPoints = ref(true)
 const clicked = ref('')
+const selected = ref([])
+const innerLevel = ref(null)
 
 const moldingCode = `<MultiVariChart
   :data="rows"                         // [{ day: '11/24', machine: 'M01', cavity: 'C1', length: 24.991 }, …]
@@ -122,6 +133,8 @@ const moldingCode = `<MultiVariChart
   :lsl="24.85" :usl="25.15" :target="25"
   unit="mm"
   auto-resize
+  v-model:selected="selected"           // ['11/24/M01', '11/26/M03']：位置的水準以 / 串接，最多兩個
+  v-model:inner-level="innerLevel"      // 標示的模穴，例如 'C4'
 />`
 const pasteCode = `<MultiVariChart :data="spi" value="um" :factors="['slot', 'site']" :usl="150" :lsl="100" unit="µm" />
 
@@ -143,14 +156,32 @@ const props = [
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '4 位有效數字', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
+  { name: 'selected', type: 'string[] | null', def: 'null', desc: 'v-model:selected：選取的位置（水準以 / 串接，例如 11/24/M01），最多兩個；選兩個時顯示比較' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '點位置或按 Enter 可選取比較' },
+  { name: 'innerLevel', type: 'string | null', def: 'null', desc: 'v-model:inner-level：標示的最內層水準（其他水準淡化）' },
+  { name: 'showWidest', type: 'boolean', def: 'true', desc: '上方顯示「全距最大」的位置捷徑' },
 ]
 const dataRows = [
   { name: 'MultiVariData', type: '{ factors, panels, innerLevels, all, sources, dominant }', def: '—', desc: 'buildMultiVari() 與 ref.result() 的回傳值' },
   { name: 'MVSource', type: '{ source, ss, pct }', def: '—', desc: "source 為因子欄位或 'within'（同一格內的重複量測）" },
+  { name: 'MultiVariComparison', type: '{ a, b, meanDiff, rangeA, rangeB, nA, nB, inner }', def: '—', desc: 'compareMultiVariPositions() 與 ref.comparison() 的回傳值；差 = b − a，inner 為各最內層水準的平均差' },
+]
+const fns = [
+  { name: 'multiVariPositionId(p)', type: '(p: MVPosition) => string', def: '—', desc: '位置的識別字串（水準以 / 串接），即 selected 用的值' },
+  { name: 'compareMultiVariPositions(a, b)', type: '(a: MVPosition, b: MVPosition) => MultiVariComparison', def: '—', desc: '比較兩個位置' },
+  { name: 'widestMultiVariPosition(positions)', type: '(positions: MVPosition[]) => MVPosition | null', def: '—', desc: '全距最大的位置（至少兩筆量測）' },
 ]
 const events = [
   { name: 'position-click', params: '(position: MVPosition)', desc: '點一個位置（或聚焦時按 Enter）' },
+  { name: 'update:selected', params: '(ids: string[])', desc: '選取的位置改變' },
+  { name: 'update:innerLevel', params: '(level: string | null)', desc: '標示的最內層水準改變' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
-const methods = [{ name: 'result()', type: '() => MultiVariData', desc: '分組結果與變異來源占比' }]
+const methods = [
+  { name: 'result()', type: '() => MultiVariData', desc: '分組結果與變異來源占比' },
+  { name: 'select(ids)', type: '(ids: string[]) => void', desc: '用程式設定選取的位置（略過不存在的）' },
+  { name: 'selection()', type: '() => MVPosition[]', desc: '目前選取的位置（依選取順序）' },
+  { name: 'comparison()', type: '() => MultiVariComparison | null', desc: '選兩個位置時的比較' },
+  { name: 'pinInner(level)', type: '(level: string | null) => void', desc: '標示某個最內層水準；null 取消' },
+]
 </script>

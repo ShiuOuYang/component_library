@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseline, cusum, ewma, extractSeries } from '@/components/library/charts/utils/ewmaCusum'
+import { baseline, cusum, ewma, extractSeries, nextSignal, signalPositions } from '@/components/library/charts/utils/ewmaCusum'
 
 describe('ewmaCusum', () => {
   it('基準：有給用給的，沒給用平均與移動全距', () => {
@@ -51,5 +51,21 @@ describe('ewmaCusum', () => {
     expect(extractSeries([1, 2, NaN, 3])).toEqual({ values: [1, 2, 3], labels: ['1', '2', '3'], rows: [0, 1, 3] })
     const rows = [{ v: 1, t: 'a' }, { v: null, t: 'b' }, { v: '2', t: 'c' }, { v: 3 }]
     expect(extractSeries(rows, 'v', 't')).toEqual({ values: [1, 2, 3], labels: ['a', 'c', '3'], rows: [0, 2, 3] })
+  })
+
+  it('訊號點合併排序與前後跳轉', () => {
+    const ew = { points: [{ signal: false }, { signal: true }, { signal: false }, { signal: true }] }
+    const cs = { points: [{ signal: false }, { signal: true }, { signal: true }, { signal: false }] }
+    type P = Parameters<typeof signalPositions>
+    expect(signalPositions(ew as unknown as P[0], cs as unknown as P[1])).toEqual([1, 2, 3])
+    expect(signalPositions(ew as unknown as P[0], null)).toEqual([1, 3])
+    expect(signalPositions(null, null)).toEqual([])
+    expect(nextSignal([1, 2, 3], null, 1)).toBe(1)
+    expect(nextSignal([1, 2, 3], null, -1)).toBe(3)
+    expect(nextSignal([1, 2, 3], 1, 1)).toBe(2)
+    expect(nextSignal([1, 2, 3], 0, -1)).toBeNull()
+    expect(nextSignal([1, 2, 3], 3, 1)).toBeNull()
+    expect(nextSignal([1, 2, 3], 2.5, -1)).toBe(2)
+    expect(nextSignal([], 0, 1)).toBeNull()
   })
 })

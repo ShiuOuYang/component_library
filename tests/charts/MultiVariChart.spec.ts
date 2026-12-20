@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import MultiVariChart from '@/components/library/charts/MultiVariChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
-import type { MultiVariData, MVPosition } from '@/components/library/charts/utils/multiVari'
+import type { MultiVariComparison, MultiVariData, MVPosition } from '@/components/library/charts/utils/multiVari'
 
 const rows: Record<string, unknown>[] = []
 for (const day of ['D1', 'D2'])
@@ -47,7 +47,7 @@ describe('MultiVariChart', () => {
     expect(w.findAll('[data-pos] circle[r="2"]')).toHaveLength(16)
     expect(w.findAll('tbody tr')).toHaveLength(8)
     expect(w.find('tbody tr').text()).toBe('D1M1C120.250.5')
-    expect(w.find('svg').attributes('aria-label')).toBe('長度：4 個位置，主要變異來源為模穴；← → 切換位置')
+    expect(w.find('svg').attributes('aria-label')).toBe('長度：4 個位置，主要變異來源為模穴；← → 切換位置；Enter 選取位置來比較、Esc 清除')
     expect(w.text()).toContain('mm')
     expect(vm().result().dominant).toBe('cavity')
   })
@@ -131,6 +131,134 @@ describe('MultiVariChart', () => {
     expect(f.w.find('tbody tr').text()).toContain('0.3!')
     const en = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(en.w.find('[data-dominant]').text()).toBe('Largest source of variation: 模穴 (75.3%)')
-    expect(en.w.find('svg').attributes('aria-label')).toBe('Multi-vari chart: 4 positions, largest source of variation is 模穴; use ← → to move')
+    expect(en.w.find('svg').attributes('aria-label')).toBe('Multi-vari chart: 4 positions, largest source of variation is 模穴; use ← → to move; Enter selects a position to compare, Esc clears')
+  })
+
+  it('選取比較：點位置切換選取、兩個位置出現比較、第三個換掉最早選的、清除', async () => {
+    const { w, emitted } = mountIt()
+    const chart = () => w.findComponent(MultiVariChart)
+    const lastSel = () => chart().emitted('update:selected')!.slice(-1)[0][0]
+    const pos = () => w.findAll('[data-pos]')
+    await pos()[0].trigger('click')
+    expect(emitted.click).toHaveLength(1)
+    expect(pos()[0].attributes('data-selected')).toBe('true')
+    expect(w.find('[data-selected-mark]').text()).toBe('A')
+    expect(w.find('[data-compare-hint]').text()).toBe('已選 D1 / M1，再選一個位置來比較')
+    expect(w.find('[aria-live]').text()).toBe('已選取 D1 / M1')
+    await pos()[3].trigger('click')
+    expect(lastSel()).toEqual(['D1/M1', 'D2/M2'])
+    expect(w.find('[data-compare-title]').text()).toBe('比較 D1 / M1 → D2 / M2')
+    expect(w.find('[data-compare-mean]').text()).toBe('平均差 +3')
+    expect(w.find('[data-compare-range]').text()).toBe('全距 4.5 → 4.5')
+    expect(w.findAll('[data-compare-inner]').map((x) => x.text())).toEqual(['C1 +3', 'C2 +3'])
+    expect(w.findAll('[data-selected-mark]').map((x) => x.text())).toEqual(['A', 'B'])
+    await pos()[1].trigger('click')
+    expect(lastSel()).toEqual(['D2/M2', 'D1/M2'])
+    expect(pos()[0].attributes('data-selected')).toBeUndefined()
+    expect(w.find('[data-compare-title]').text()).toBe('比較 D2 / M2 → D1 / M2')
+    expect(w.find('[data-compare-mean]').text()).toBe('平均差 \u22121')
+    await pos()[1].trigger('click')
+    expect(lastSel()).toEqual(['D2/M2'])
+    expect(w.find('[aria-live]').text()).toBe('已清除選取')
+    await w.find('[data-clear-selection]').trigger('click')
+    expect(lastSel()).toEqual([])
+    expect(w.find('[data-compare]').exists()).toBe(false)
+  })
+
+  it('v-model:selected 與 v-model:innerLevel、select／selection／comparison／pinInner、換資料移除不存在的位置', async () => {
+    const sel = ref<string[] | null>(['D1/M2', 'D2/M1'])
+    const lv = ref<string | null>('C2')
+    const data = ref(rows)
+    const w = mount(
+      {
+        render: () =>
+          h(MultiVariChart, {
+            data: data.value,
+            value: 'v',
+            factors: ['day', 'machine', 'cavity'],
+            width: 700,
+            selected: sel.value,
+            'onUpdate:selected': (v: string[]) => (sel.value = v),
+            innerLevel: lv.value,
+            'onUpdate:innerLevel': (v: string | null) => (lv.value = v),
+          }),
+      },
+      { attachTo: document.body },
+    )
+    mounted.push(w)
+    expect(w.find('[data-compare-title]').text()).toBe('比較 D1 / M2 → D2 / M1')
+    expect(w.find('[data-compare-mean]').text()).toBe('平均差 \u22121')
+    expect(w.find('[data-inner="C2"]').attributes('aria-pressed')).toBe('true')
+    await w.find('[data-inner="C2"]').trigger('click')
+    expect(lv.value).toBeNull()
+    lv.value = 'C1'
+    await nextTick()
+    expect(w.find('[data-inner="C1"]').attributes('aria-pressed')).toBe('true')
+    sel.value = ['D1/M1', 'D1/M2', 'D2/M2']
+    await nextTick()
+    expect(w.find('[data-compare-title]').text()).toBe('比較 D1 / M2 → D2 / M2')
+    const vm = w.findComponent(MultiVariChart).vm as unknown as {
+      select: (ids: string[]) => void
+      selection: () => MVPosition[]
+      comparison: () => MultiVariComparison | null
+      pinInner: (l: string | null) => void
+    }
+    expect(vm.comparison()).toMatchObject({ a: 'D1/M2', b: 'D2/M2', meanDiff: 1 })
+    vm.select(['D2/M2', 'nope'])
+    await nextTick()
+    expect(sel.value).toEqual(['D2/M2'])
+    expect(vm.selection().map((p) => p.level)).toEqual(['M2'])
+    expect(vm.comparison()).toBeNull()
+    vm.pinInner('nope')
+    expect(lv.value).toBeNull()
+    vm.pinInner('C2')
+    expect(lv.value).toBe('C2')
+    vm.select(['D1/M1', 'D2/M2'])
+    await nextTick()
+    data.value = rows.filter((r) => r.day === 'D1')
+    await nextTick()
+    await nextTick()
+    expect(sel.value).toEqual(['D1/M1'])
+    expect(w.find('[data-compare-hint]').exists()).toBe(true)
+  })
+
+  it('Esc 分層（tooltip → 選取 → 標示的水準）、Enter 選取、全距最大捷徑、selectable=false、英文', async () => {
+    const { w } = mountIt({ innerLevel: 'C1' })
+    const svg = w.find('svg')
+    expect(svg.attributes('aria-label')).toContain('Enter 選取位置來比較')
+    await svg.trigger('focus')
+    expect(w.find('[data-tip]').exists()).toBe(true)
+    await svg.trigger('keydown', { key: 'Enter' })
+    expect(w.find('[data-compare-hint]').exists()).toBe(true)
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-tip]').exists()).toBe(false)
+    expect(w.find('[data-compare-hint]').exists()).toBe(true)
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-compare]').exists()).toBe(false)
+    expect(w.find('[aria-live]').text()).toBe('已清除選取')
+    expect(w.find('[data-inner="C1"]').attributes('aria-pressed')).toBe('true')
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-inner="C1"]').attributes('aria-pressed')).toBe('false')
+    await svg.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-widest]').text()).toBe('全距最大：D1 / M1（4.5）')
+    await svg.trigger('keydown', { key: 'End' })
+    await w.find('[data-widest]').trigger('click')
+    expect(w.find('[data-pos="D1/M1"]').attributes('data-selected')).toBe('true')
+    expect(svg.attributes('aria-valuenow')).toBe('1')
+    expect(w.find('[aria-live]').text()).toMatch(/^D1 \/ M1；/)
+
+    const b = mountIt({ selectable: false, showWidest: false })
+    await b.w.findAll('[data-pos]')[0].trigger('click')
+    expect(b.emitted.click).toHaveLength(1)
+    expect(b.w.find('[data-selected]').exists()).toBe(false)
+    expect(b.w.find('[data-widest]').exists()).toBe(false)
+    expect(b.w.find('svg').attributes('aria-label')).not.toContain('Enter')
+
+    const en = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
+    await en.w.findAll('[data-pos]')[0].trigger('click')
+    expect(en.w.find('[data-compare-hint]').text()).toBe('Selected D1 / M1; pick another position to compare')
+    await en.w.findAll('[data-pos]')[3].trigger('click')
+    expect(en.w.find('[data-compare-mean]').text()).toBe('Mean diff +3')
+    expect(en.w.find('[data-widest]').text()).toBe('Widest range: D1 / M1 (4.5)')
   })
 })

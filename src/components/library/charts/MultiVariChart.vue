@@ -5,6 +5,9 @@
       <span v-if="data.dominant" data-dominant>
         {{ t.dominant(nameOf(data.dominant), fmtPct(data.sources.find((s) => s.source === data.dominant)!.pct)) }}
       </span>
+      <button v-if="widest" type="button" class="mv-link tabular-nums" data-widest @click="pickWidest">
+        {{ t.widest(posLabel(widest), fmt(widest.cell.max - widest.cell.min)) }}
+      </button>
     </div>
 
     <!-- 變異來源（平方和占比） -->
@@ -36,7 +39,7 @@
         :class="pinnedInner === lv ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'"
         :aria-pressed="pinnedInner === lv"
         :data-inner="lv"
-        @click="pinnedInner = pinnedInner === lv ? null : lv"
+        @click="setPinned(pinnedInner === lv ? null : lv)"
         @mouseenter="hoverInner = lv"
         @mouseleave="hoverInner = null"
       >
@@ -54,7 +57,7 @@
         class="block outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
         role="slider"
         tabindex="0"
-        :aria-label="ariaLabel"
+        :aria-label="ariaLabel + (props.selectable ? t.selectHint : '')"
         :aria-valuemin="1"
         :aria-valuemax="positions.length"
         :aria-valuenow="kbPos + 1"
@@ -105,11 +108,29 @@
             v-for="(ps, j) in pn.positions"
             :key="ps.cell.key"
             :data-pos="ps.cell.path.join('/')"
+            :data-selected="selIndex(ps) >= 0 || undefined"
             class="cursor-pointer"
             @mouseenter="onPos(flatIndex(i, j))"
-            @click="emit('position-click', ps)"
+            @click="onPosClick(ps)"
           >
-            <rect :x="posX(i, j) - bandW / 2" :y="M.t" :width="bandW" :height="plotBottom - M.t" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.accent : 'transparent', opacity: 0.08 }" />
+            <rect
+              :x="posX(i, j) - bandW / 2"
+              :y="M.t"
+              :width="bandW"
+              :height="plotBottom - M.t"
+              :style="{ fill: activePos === flatIndex(i, j) || selIndex(ps) >= 0 ? chartTheme.accent : 'transparent', opacity: selIndex(ps) >= 0 ? 0.16 : 0.08 }"
+            />
+            <text
+              v-if="selIndex(ps) >= 0"
+              :x="posX(i, j)"
+              :y="M.t + 12"
+              text-anchor="middle"
+              font-size="10"
+              font-weight="700"
+              :style="{ fill: chartTheme.accent }"
+              aria-hidden="true"
+              data-selected-mark
+            >{{ selIndex(ps) === 0 ? 'A' : 'B' }}</text>
             <rect v-if="kbFocus && activePos === flatIndex(i, j)" :x="posX(i, j) - bandW / 2 + 1" :y="M.t + 1" :width="bandW - 2" :height="plotBottom - M.t - 2" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
             <!-- 個別量測值 -->
             <template v-if="props.showPoints">
@@ -155,6 +176,30 @@
       </div>
     </div>
 
+    <!-- 選取比較 -->
+    <div
+      v-if="selPositions.length"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light px-3 py-2 text-xs text-content-secondary"
+      data-compare
+    >
+      <template v-if="comparison">
+        <span class="font-medium text-content-primary" data-compare-title>{{ t.compareTitle(posLabel(selPositions[0]), posLabel(selPositions[1])) }}</span>
+        <span class="tabular-nums" data-compare-mean>{{ t.meanDiff(fmtSigned(comparison.meanDiff)) }}</span>
+        <span class="tabular-nums" data-compare-range>{{ t.rangeShift(fmt(comparison.rangeA), fmt(comparison.rangeB)) }}</span>
+        <span
+          v-for="r in comparison.inner"
+          :key="r.level"
+          class="inline-flex items-center gap-1 tabular-nums"
+          :data-compare-inner="r.level"
+        >
+          <span class="inline-block h-2 w-2 rounded-full" :style="{ background: innerColor(innerIdx(r.level)) }" aria-hidden="true" />
+          {{ t.innerDiff(r.level, r.diff === null ? '—' : fmtSigned(r.diff)) }}
+        </span>
+      </template>
+      <span v-else data-compare-hint>{{ t.pickAnother(posLabel(selPositions[0])) }}</span>
+      <button type="button" class="mv-link" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ props.title || t.title }}</caption>
@@ -186,7 +231,15 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildMultiVari, multiVariPositions, type MVCell, type MVPosition } from './utils/multiVari'
+import {
+  buildMultiVari,
+  compareMultiVariPositions,
+  multiVariPositionId,
+  multiVariPositions,
+  widestMultiVariPosition,
+  type MVCell,
+  type MVPosition,
+} from './utils/multiVari'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -222,6 +275,14 @@ export interface MultiVariChartProps {
   unit?: string
   valueFormat?: ((v: number) => string) | null
   emptyText?: string
+  /** 選取的位置（v-model:selected；水準以 / 串接，最多兩個，保留最後選的兩個） */
+  selected?: string[] | null
+  /** 點位置或按 Enter 可選取比較 */
+  selectable?: boolean
+  /** 標示的最內層水準（v-model:innerLevel） */
+  innerLevel?: string | null
+  /** 顯示「全距最大」的位置捷徑 */
+  showWidest?: boolean
 }
 
 const i18n = useLocale()
@@ -243,11 +304,17 @@ const props = withDefaults(defineProps<MultiVariChartProps>(), {
   unit: '',
   valueFormat: null,
   emptyText: undefined,
+  selected: null,
+  selectable: true,
+  innerLevel: null,
+  showWidest: true,
 })
 
 const emit = defineEmits<{
   (e: 'chart-resize', size: { width: number; height: number }): void
   (e: 'position-click', position: MVPosition): void
+  (e: 'update:selected', ids: string[]): void
+  (e: 'update:innerLevel', level: string | null): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -343,6 +410,8 @@ function locate(ps: MVPosition): [number, number] {
 // ---- 文字 ----
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.4~g')(v))
 const fmtPct = (v: number) => `${d3.format('.1f')(v)}%`
+const fmtSigned = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
+const posLabel = (p: MVPosition) => p.cell.path.join(' / ')
 function shortText(s: string, room: number): string {
   return clipText(s, room - 4)
 }
@@ -362,11 +431,62 @@ const posText = (idx: number) => posLines(idx).join(t.value.sep)
 
 // ---- 互動 ----
 const hoverInner = ref<string | null>(null)
-const pinnedInner = ref<string | null>(null)
+const pinnedInner = ref<string | null>(props.innerLevel)
+watch(
+  () => props.innerLevel,
+  (v) => (pinnedInner.value = v),
+)
+function setPinned(lv: string | null): void {
+  pinnedInner.value = lv
+  emit('update:innerLevel', lv)
+}
 const activeInner = computed(() => hoverInner.value ?? pinnedInner.value)
 const dimInner = (lv: string | null) => activeInner.value !== null && lv !== null && lv !== activeInner.value
+
+// ---- 選取比較 ----
+const selLocal = ref<string[]>(props.selected ? [...props.selected] : [])
+watch(
+  () => props.selected,
+  (v) => (selLocal.value = v ? v.slice(-2) : []),
+)
+function setSelected(ids: string[]): void {
+  const next = ids.slice(-2)
+  selLocal.value = next
+  emit('update:selected', next)
+}
+const posById = computed(() => new Map(positions.value.map((p) => [multiVariPositionId(p), p])))
+const selPositions = computed(() => selLocal.value.map((id) => posById.value.get(id)).filter((p): p is MVPosition => !!p))
+const selIndex = (p: MVPosition) => selPositions.value.indexOf(p)
+const comparison = computed(() => (selPositions.value.length === 2 ? compareMultiVariPositions(selPositions.value[0], selPositions.value[1]) : null))
+function toggleSelect(p: MVPosition): void {
+  if (!props.selectable) return
+  const id = multiVariPositionId(p)
+  const had = selLocal.value.includes(id)
+  setSelected(had ? selLocal.value.filter((x) => x !== id) : [...selLocal.value, id])
+  announcement.value = had ? t.value.cleared : t.value.selectedText(posLabel(p))
+}
+function clearSelection(): void {
+  setSelected([])
+  announcement.value = t.value.cleared
+}
+function onPosClick(p: MVPosition): void {
+  emit('position-click', p)
+  toggleSelect(p)
+}
+const widest = computed(() => (props.showWidest && positions.value.length > 1 ? widestMultiVariPosition(positions.value) : null))
+function pickWidest(): void {
+  const p = widest.value
+  if (!p) return
+  kbPos.value = positions.value.indexOf(p)
+  const id = multiVariPositionId(p)
+  if (props.selectable && !selLocal.value.includes(id)) setSelected([...selLocal.value, id])
+  announcement.value = posText(kbPos.value)
+}
+
 watch(data, (d) => {
-  if (pinnedInner.value && !d.innerLevels.includes(pinnedInner.value)) pinnedInner.value = null
+  if (pinnedInner.value && !d.innerLevels.includes(pinnedInner.value)) setPinned(null)
+  const kept = selLocal.value.filter((id) => posById.value.has(id))
+  if (kept.length !== selLocal.value.length) setSelected(kept)
 })
 const activePos = ref<number | null>(null)
 const kbFocus = ref(false)
@@ -403,7 +523,16 @@ function onKey(e: KeyboardEvent): void {
   const map: Record<string, number> = { ArrowRight: kbPos.value + 1, ArrowLeft: kbPos.value - 1, Home: 0, End: n - 1 }
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
-    emit('position-click', positions.value[kbPos.value])
+    onPosClick(positions.value[kbPos.value])
+    return
+  }
+  if (e.key === 'Escape') {
+    // 分層：先收 tooltip，再清除選取，最後取消標示的水準
+    if (activePos.value !== null) activePos.value = null
+    else if (selLocal.value.length) clearSelection()
+    else if (pinnedInner.value !== null) setPinned(null)
+    else return
+    e.preventDefault()
     return
   }
   if (!(e.key in map)) return
@@ -415,5 +544,28 @@ function onKey(e: KeyboardEvent): void {
 defineExpose({
   /** 分組結果與各來源的平方和占比 */
   result: () => data.value,
+  /** 用程式設定選取的位置（最多兩個，略過不存在的位置） */
+  select: (ids: string[]) => setSelected(ids.filter((id) => posById.value.has(id))),
+  /** 目前選取的位置（依選取順序） */
+  selection: () => selPositions.value,
+  /** 選兩個位置時的比較（b 為後選） */
+  comparison: () => comparison.value,
+  /** 標示某個最內層水準（null 取消） */
+  pinInner: (level: string | null) => setPinned(level !== null && data.value.innerLevels.includes(level) ? level : null),
 })
 </script>
+
+<style scoped>
+.mv-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.mv-link:hover {
+  text-decoration: underline;
+}
+.mv-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>
