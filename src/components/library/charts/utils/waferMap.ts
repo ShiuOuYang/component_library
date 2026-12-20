@@ -269,3 +269,66 @@ export function ringYields(
   for (const o of out) o.yield = o.total ? o.pass / o.total : null
   return { maxRadius: maxR, rings: out }
 }
+
+/** 框選的區域（格座標，含兩端；x0 ≤ x1、y0 ≤ y1） */
+export interface WaferRegion {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+/** 區域內晶粒的統計；yield 在沒有晶粒時為 null，數值統計在沒有數值時為 NaN */
+export interface WaferRegionSummary {
+  total: number
+  pass: number
+  yield: number | null
+  valued: number
+  mean: number
+  min: number
+  max: number
+}
+
+/** 兩個角 → 區域（自動排好大小） */
+export function normalizeRegion(a: { x: number; y: number }, b: { x: number; y: number }): WaferRegion {
+  return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
+}
+
+/** 格子是否在區域內 */
+export function inRegion(region: WaferRegion, x: number, y: number): boolean {
+  return x >= region.x0 && x <= region.x1 && y >= region.y0 && y <= region.y1
+}
+
+/** 統計區域內的晶粒：顆數、良品數、良率，以及數值的平均、最小、最大 */
+export function summarizeRegion(
+  items: Array<{ x: number; y: number; pass: boolean; value?: number | null }>,
+  region: WaferRegion
+): WaferRegionSummary {
+  let total = 0
+  let pass = 0
+  let valued = 0
+  let sum = 0
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+  for (const d of items) {
+    if (!inRegion(region, d.x, d.y)) continue
+    total++
+    if (d.pass) pass++
+    const v = d.value
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      valued++
+      sum += v
+      if (v < min) min = v
+      if (v > max) max = v
+    }
+  }
+  return {
+    total,
+    pass,
+    yield: total ? pass / total : null,
+    valued,
+    mean: valued ? sum / valued : Number.NaN,
+    min: valued ? min : Number.NaN,
+    max: valued ? max : Number.NaN,
+  }
+}

@@ -147,3 +147,39 @@ export function labelFit(w: number, h: number, name: string, valueText: string, 
   if (nameFits && h >= fontSize * 2 + 12 && width(valueText) <= w - 8) return 'full'
   return nameFits ? 'name' : 'none'
 }
+
+/** 搜尋結果的一筆（TreemapChart／SunburstChart） */
+export interface TreemapMatch {
+  /** 節點路徑（nodeKey；可直接給 v-model:path） */
+  path: string[]
+  /** 從最上層到這個節點的名稱 */
+  names: string[]
+  name: string
+  value: number
+  /** 佔整棵樹的比例 */
+  share: number
+  /** 有沒有子節點 */
+  hasChildren: boolean
+}
+
+/**
+ * 找出名稱包含關鍵字的節點（不分大小寫），依數值由大到小
+ * @description 搜尋整棵樹，不限目前畫出來的層；根節點本身不算
+ */
+export function searchTreemap(root: d3.HierarchyNode<TreemapNode>, query: string): TreemapMatch[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const total = root.value ?? 0
+  return root
+    .descendants()
+    .filter((n) => n.depth > 0 && n.data.name.toLowerCase().includes(q))
+    .map((n) => ({
+      path: pathOf(n),
+      names: n.ancestors().reverse().slice(1).map((a) => a.data.name),
+      name: n.data.name,
+      value: n.value ?? 0,
+      share: total > 0 ? (n.value ?? 0) / total : 0,
+      hasChildren: !!n.children?.length,
+    }))
+    .sort((a, b) => b.value - a.value)
+}

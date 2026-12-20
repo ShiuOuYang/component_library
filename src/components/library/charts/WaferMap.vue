@@ -71,6 +71,20 @@
             :style="{ stroke: chartTheme.text }"
             stroke-width="2"
           />
+          <!-- 框選的區域（拖曳中顯示預覽） -->
+          <rect
+            v-if="regionRect"
+            class="wafer-region"
+            data-wafer-region
+            :x="regionRect.x"
+            :y="regionRect.y"
+            :width="regionRect.width"
+            :height="regionRect.height"
+            :style="{ stroke: chartTheme.accent, fill: chartTheme.accent }"
+            fill-opacity="0.12"
+            stroke-width="2"
+            stroke-dasharray="6 3"
+          />
           <rect
             v-if="cursorRect"
             class="wafer-cursor"
@@ -89,6 +103,7 @@
           tabindex="0"
           role="application"
           :aria-label="ariaLabel"
+          @mousedown="onDown"
           @mousemove="onMove"
           @mouseleave="onLeave"
           @click="onClick"
@@ -129,6 +144,16 @@
       <span>{{ formatValue(valueDomain[1]) }}</span>
     </div>
 
+    <!-- 框選區域的統計 -->
+    <div v-if="props.regionSelect && dies.length" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" data-region-panel>
+      <template v-if="regionLocal">
+        <span class="font-medium text-content-primary" data-region-label>{{ i18n.waferMap.regionLabel(regionLocal.x0, regionLocal.x1, regionLocal.y0, regionLocal.y1) }}</span>
+        <span class="tabular-nums text-content-secondary" data-region-stats>{{ regionText }}</span>
+        <button type="button" class="wm-link" data-clear-region @click="setRegion(null)">{{ i18n.waferMap.clearRegion }}</button>
+      </template>
+      <span v-else class="text-content-tertiary" data-region-hint>{{ i18n.waferMap.regionHint }}</span>
+    </div>
+
     <!-- 標題放在 dl 外面：dl 裡只能是 dt / dd 或包著它們的 div，不能兩種混用 -->
     <p v-if="ringStats.length" :id="ringTitleId" class="sr-only">{{ i18n.waferMap.ringYield }}</p>
     <dl v-if="ringStats.length" class="wafer-ring-yield flex flex-wrap gap-x-4 gap-y-1 text-xs text-content-secondary" :aria-labelledby="ringTitleId">
@@ -156,9 +181,13 @@ import {
   gridOf,
   layoutWafer,
   notchPath,
+  normalizeRegion,
   ringYields,
   stepCell,
   summarizeBins,
+  summarizeRegion,
+  type WaferRegion,
+  type WaferRegionSummary,
   type WaferGrid,
   type WaferNotch,
   type WaferShape,
@@ -251,6 +280,10 @@ interface WaferMapProps {
   tooltipFormatter?: ((info: WaferDieInfo) => string[]) | null
   /** 要框起來的晶粒（對應 keyField） */
   highlightKey?: string | number | null
+  /** 拖曳（或 Shift + 方向鍵）框選一塊區域，下方顯示區域良率與全片的差距（數值模式顯示平均、最小、最大） */
+  regionSelect?: boolean
+  /** v-model:region：框選的區域（格座標，含兩端） */
+  region?: WaferRegion | null
   emptyText?: string
 }
 
@@ -286,6 +319,8 @@ const props = withDefaults(defineProps<WaferMapProps>(), {
   enableTooltip: true,
   tooltipFormatter: null,
   highlightKey: null,
+  regionSelect: false,
+  region: null,
   emptyText: undefined,
 })
 
@@ -293,6 +328,7 @@ const emit = defineEmits<{
   (e: 'die-click', info: WaferDieInfo): void
   (e: 'die-hover', info: WaferDieInfo | null): void
   (e: 'update:hiddenBins', bins: string[]): void
+  (e: 'update:region', region: WaferRegion | null): void
 }>()
 
 const container = useTemplateRef<HTMLElement>('container')
@@ -610,6 +646,11 @@ function onLeave(): void {
 }
 
 function onClick(e: MouseEvent): void {
+  // 剛拖曳完的 mouseup 也會觸發 click：不當成點晶粒
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
   const d = dieAtEvent(e)
   if (d) emit('die-click', infoOf(d))
 }
@@ -627,6 +668,10 @@ function onKey(e: KeyboardEvent): void {
   if (!g) return
   if (e.key in KEYS) {
     e.preventDefault()
+    // Shift + 方向鍵：以按下 Shift 時的游標為一角框選
+    const extending = e.shiftKey && props.regionSelect && !!cursor.value
+    if (extending && !keyAnchor) keyAnchor = { x: cursor.value!.x, y: cursor.value!.y }
+    if (!e.shiftKey) keyAnchor = null
     if (!cursor.value) {
       const start = centerCell(dies.value, g)
       if (start) moveCursorTo(start)
@@ -636,14 +681,119 @@ function onKey(e: KeyboardEvent): void {
     const to = stepCell((x, y) => lookup.value.has(cellKey(x, y)), g, cursor.value, dx, dy, props.flipY)
     const d = lookup.value.get(cellKey(to.x, to.y))
     if (d && d !== cursor.value) moveCursorTo(d)
+    if (extending && keyAnchor && cursor.value) setRegion(normalizeRegion(keyAnchor, cursor.value))
   } else if ((e.key === 'Enter' || e.key === ' ') && cursor.value) {
     e.preventDefault()
     emit('die-click', infoOf(cursor.value))
+  } else if (e.key === 'Escape' && props.regionSelect && regionLocal.value) {
+    // 先清除框選，再收掉游標
+    e.preventDefault()
+    e.stopPropagation()
+    setRegion(null)
   } else if (e.key === 'Escape' && cursor.value) {
     cursor.value = null
     tooltip.value = null
   }
 }
+
+// === 框選區域 ===
+
+const regionLocal = ref<WaferRegion | null>(props.region ? normalizeRegion({ x: props.region.x0, y: props.region.y0 }, { x: props.region.x1, y: props.region.y1 }) : null)
+watch(
+  () => props.region,
+  (r) => (regionLocal.value = r ? normalizeRegion({ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y1 }) : null),
+  { deep: true }
+)
+/** 拖曳中的預覽區域（放開才送出） */
+const dragRegion = ref<WaferRegion | null>(null)
+let dragAnchor: { x: number; y: number } | null = null
+let keyAnchor: { x: number; y: number } | null = null
+let suppressClick = false
+
+const regionSummary = computed<WaferRegionSummary | null>(() => {
+  const r = regionLocal.value
+  if (!r) return null
+  return summarizeRegion(
+    dies.value.map((d) => ({ x: d.x, y: d.y, pass: !isValueMode.value && isPass(d.bin), value: d.value })),
+    r
+  )
+})
+const regionText = computed(() => {
+  const s = regionSummary.value
+  if (!s) return ''
+  if (!s.total) return i18n.value.waferMap.regionEmpty
+  if (isValueMode.value) {
+    return s.valued ? i18n.value.waferMap.regionValue(s.total, formatValue(s.mean), formatValue(s.min), formatValue(s.max)) : i18n.value.waferMap.regionEmpty
+  }
+  const all = summary.value.yield ?? 0
+  const y = s.yield ?? 0
+  return i18n.value.waferMap.regionYield(s.total, formatPct(y), formatPct(all), Math.round((y - all) * 1000) / 10)
+})
+
+function setRegion(r: WaferRegion | null): void {
+  regionLocal.value = r
+  emit('update:region', r ? { ...r } : null)
+  void nextTick(() => {
+    announcement.value = r
+      ? `${i18n.value.waferMap.regionLabel(r.x0, r.x1, r.y0, r.y1)} ${regionText.value}`
+      : i18n.value.waferMap.regionCleared
+  })
+}
+
+/** 像素 → 格座標；拖出格子範圍時夾在邊上 */
+function clampedCell(e: MouseEvent): { x: number; y: number } | null {
+  const l = layout.value
+  const box = plotBox.value
+  if (!l || !box) return null
+  const rect = box.getBoundingClientRect()
+  const { minX, maxX, minY, maxY } = l.grid
+  const col = Math.max(0, Math.min(maxX - minX, Math.floor((e.clientX - rect.left - l.originX) / l.pitchX)))
+  const row = Math.max(0, Math.min(maxY - minY, Math.floor((e.clientY - rect.top - l.originY) / l.pitchY)))
+  return { x: minX + col, y: l.flipY ? maxY - row : minY + row }
+}
+
+function onDown(e: MouseEvent): void {
+  if (!props.regionSelect || e.button !== 0) return
+  const cell = clampedCell(e)
+  if (!cell) return
+  dragAnchor = cell
+  dragRegion.value = null
+  window.addEventListener('mousemove', onDragMove)
+  window.addEventListener('mouseup', onDragEnd)
+}
+function onDragMove(e: MouseEvent): void {
+  if (!dragAnchor) return
+  const cell = clampedCell(e)
+  if (!cell) return
+  // 還在同一格不算拖曳（之後的 click 照常是點晶粒）
+  dragRegion.value = cell.x === dragAnchor.x && cell.y === dragAnchor.y && !dragRegion.value ? null : normalizeRegion(dragAnchor, cell)
+}
+function onDragEnd(): void {
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+  const r = dragRegion.value
+  dragAnchor = null
+  dragRegion.value = null
+  if (r) {
+    suppressClick = true
+    setRegion(r)
+  }
+}
+onUnmounted(() => {
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+})
+
+const regionRect = computed(() => {
+  const l = layout.value
+  const r = dragRegion.value ?? (props.regionSelect ? regionLocal.value : null)
+  if (!l || !r) return null
+  const a = dieRect(l, r.x0, r.y0)
+  const b = dieRect(l, r.x1, r.y1)
+  const x = Math.min(a.x, b.x)
+  const y = Math.min(a.y, b.y)
+  return { x, y, width: Math.max(a.x, b.x) + l.pitchX - x, height: Math.max(a.y, b.y) + l.pitchY - y }
+})
 
 const cursorRect = computed(() => (cursor.value && layout.value ? dieRect(layout.value, cursor.value.x, cursor.value.y) : null))
 
@@ -664,5 +814,26 @@ defineExpose({
   redraw: draw,
   /** 目前的良率統計 */
   summary: () => summary.value,
+  /** 框選區域（同 v-model:region；null 清除） */
+  setRegion: (r: WaferRegion | null) => setRegion(r ? normalizeRegion({ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y1 }) : null),
+  /** 清除框選 */
+  clearRegion: () => setRegion(null),
+  /** 框選區域的統計（沒有框選時為 null） */
+  regionSummary: () => regionSummary.value,
 })
 </script>
+
+<style scoped>
+.wm-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+.wm-link:hover {
+  text-decoration: underline;
+}
+.wm-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

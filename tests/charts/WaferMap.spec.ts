@@ -4,7 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import WaferMap from '@/components/library/charts/WaferMap.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
-import { dieRect, farthestCorner, layoutWafer } from '@/components/library/charts/utils/waferMap'
+import { dieRect, farthestCorner, layoutWafer, normalizeRegion, inRegion, summarizeRegion } from '@/components/library/charts/utils/waferMap'
 
 /**
  * 5 × 5 的晶圓，四個角沒有晶粒（21 顆）。
@@ -217,5 +217,116 @@ describe('WaferMap', () => {
     fills = []
     vm.redraw()
     expect(fills).toHaveLength(21)
+  })
+  describe('框選區域', () => {
+    const winMouse = (type: string, pt: { clientX: number; clientY: number }) =>
+      window.dispatchEvent(new MouseEvent(type, { clientX: pt.clientX, clientY: pt.clientY, button: 0 }))
+
+    it('拖曳框選：預覽框、放開送出 update:region、區域良率與全片差距；拖曳後的 click 不算點晶粒', async () => {
+      const w = await mountMap({ regionSelect: true })
+      expect(w.find('[data-region-hint]').text()).toBe('拖曳框選一塊區域看良率（或聚焦後按 Shift + 方向鍵）')
+      await hit(w).trigger('mousedown', { ...centerOf(2, 1), button: 0 })
+      winMouse('mousemove', centerOf(4, 3))
+      await nextTick()
+      const preview = w.find('[data-wafer-region]')
+      expect(preview.exists()).toBe(true)
+      const a = dieRect(LAYOUT, 2, 1)
+      const b = dieRect(LAYOUT, 4, 3)
+      expect(Number(preview.attributes('x'))).toBeCloseTo(a.x)
+      expect(Number(preview.attributes('width'))).toBeCloseTo(b.x + b.width - a.x)
+      expect(w.emitted('update:region')).toBeFalsy()
+      winMouse('mouseup', centerOf(4, 3))
+      await nextTick()
+      await hit(w).trigger('click', centerOf(4, 3))
+      expect(w.emitted('die-click')).toBeFalsy()
+      expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 2, y0: 1, x1: 4, y1: 3 }])
+      expect(w.find('[data-region-label]').text()).toBe('選取區域 X 2–4、Y 1–3')
+      expect(w.find('[data-region-stats]').text()).toBe('9 顆，良率 77.8%（全片 90.5%，低 12.7 個百分點）')
+      expect(w.find('.wafer-map > .sr-only[aria-live]').text()).toBe('選取區域 X 2–4、Y 1–3 9 顆，良率 77.8%（全片 90.5%，低 12.7 個百分點）')
+      // 之後一般的點擊照常是點晶粒
+      await hit(w).trigger('mousedown', { ...centerOf(1, 3), button: 0 })
+      winMouse('mouseup', centerOf(1, 3))
+      await hit(w).trigger('click', centerOf(1, 3))
+      expect(w.emitted('die-click')).toHaveLength(1)
+      expect(w.emitted('update:region')).toHaveLength(1)
+    })
+
+    it('拖出格子範圍時夾在邊上；清除區域；沒開 regionSelect 時拖曳沒有作用', async () => {
+      const w = await mountMap({ regionSelect: true })
+      await hit(w).trigger('mousedown', { ...centerOf(1, 1), button: 0 })
+      winMouse('mousemove', { clientX: 9999, clientY: -50 })
+      winMouse('mouseup', { clientX: 9999, clientY: -50 })
+      await nextTick()
+      expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 1, y0: 0, x1: 4, y1: 1 }])
+      await w.find('[data-clear-region]').trigger('click')
+      expect(w.emitted('update:region')!.at(-1)).toEqual([null])
+      expect(w.find('[data-wafer-region]').exists()).toBe(false)
+      wrapper!.unmount()
+      const w2 = await mountMap()
+      await hit(w2).trigger('mousedown', { ...centerOf(1, 1), button: 0 })
+      winMouse('mousemove', centerOf(3, 3))
+      winMouse('mouseup', centerOf(3, 3))
+      await nextTick()
+      expect(w2.emitted('update:region')).toBeFalsy()
+      expect(w2.find('[data-region-panel]').exists()).toBe(false)
+    })
+
+    it('鍵盤：Shift + 方向鍵從游標框選；Esc 先清除區域、再收掉游標', async () => {
+      const w = await mountMap({ regionSelect: true })
+      await hit(w).trigger('keydown', { key: 'ArrowRight' }) // 游標到中心 (2,2)
+      await hit(w).trigger('keydown', { key: 'ArrowRight', shiftKey: true }) // (3,2)
+      await hit(w).trigger('keydown', { key: 'ArrowDown', shiftKey: true }) // (3,3)
+      expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 2, y0: 2, x1: 3, y1: 3 }])
+      expect(w.find('[data-region-stats]').text()).toBe('4 顆，良率 75.0%（全片 90.5%，低 15.5 個百分點）')
+      // 放開 Shift 移動：不改區域；再按 Shift 以新位置為一角
+      await hit(w).trigger('keydown', { key: 'ArrowLeft' }) // (2,3)
+      expect(w.emitted('update:region')).toHaveLength(2)
+      await hit(w).trigger('keydown', { key: 'ArrowLeft', shiftKey: true }) // (1,3)
+      expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 1, y0: 3, x1: 2, y1: 3 }])
+      await hit(w).trigger('keydown', { key: 'Escape' })
+      expect(w.emitted('update:region')!.at(-1)).toEqual([null])
+      expect(w.find('.wafer-cursor').exists()).toBe(true)
+      await hit(w).trigger('keydown', { key: 'Escape' })
+      expect(w.find('.wafer-cursor').exists()).toBe(false)
+    })
+
+    it('v-model:region 初始值與外部更新（自動排序兩角）；數值模式顯示平均、最小、最大；expose', async () => {
+      const w = await mountMap({ regionSelect: true, valueField: 'v', region: { x0: 1, y0: 1, x1: 0, y1: 0 } })
+      expect(w.find('[data-region-label]').text()).toBe('選取區域 X 0–1、Y 0–1')
+      expect(w.find('[data-region-stats]').text()).toBe('3 顆，平均 1.333、最小 1、最大 2')
+      await w.setProps({ region: { x0: 0, y0: 0, x1: 0, y1: 0 } })
+      expect(w.find('[data-region-stats]').text()).toBe('這塊區域沒有晶粒')
+      const vm = w.vm as unknown as {
+        setRegion: (r: { x0: number; y0: number; x1: number; y1: number } | null) => void
+        clearRegion: () => void
+        regionSummary: () => { total: number; mean: number } | null
+      }
+      vm.setRegion({ x0: 4, y0: 3, x1: 3, y1: 1 })
+      await nextTick()
+      expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 3, y0: 1, x1: 4, y1: 3 }])
+      expect(vm.regionSummary()).toMatchObject({ total: 6, mean: 5.5 })
+      vm.clearRegion()
+      await nextTick()
+      expect(vm.regionSummary()).toBeNull()
+    })
+
+    it('英文語系', async () => {
+      wrapper = mount(() => h(ChptConfigProvider, { locale: enUS }, () => h(WaferMap, { data: DIES, width: 200, height: 200, regionSelect: true, region: { x0: 2, y0: 1, x1: 4, y1: 3 } })), { attachTo: document.body })
+      await nextTick()
+      expect(wrapper.find('[data-region-stats]').text()).toBe('9 dies, yield 77.8% (wafer 90.5%, −12.7 pts)')
+      expect(wrapper.find('[data-clear-region]').text()).toBe('Clear area')
+    })
+
+    it('utils：normalizeRegion / inRegion / summarizeRegion', () => {
+      expect(normalizeRegion({ x: 3, y: 0 }, { x: 1, y: 2 })).toEqual({ x0: 1, y0: 0, x1: 3, y1: 2 })
+      const r = { x0: 0, y0: 0, x1: 1, y1: 1 }
+      expect(inRegion(r, 1, 1)).toBe(true)
+      expect(inRegion(r, 2, 1)).toBe(false)
+      const s = summarizeRegion([{ x: 0, y: 0, pass: true, value: 2 }, { x: 1, y: 1, pass: false, value: null }, { x: 5, y: 5, pass: true, value: 9 }], r)
+      expect(s).toEqual({ total: 2, pass: 1, yield: 0.5, valued: 1, mean: 2, min: 2, max: 2 })
+      const e = summarizeRegion([], r)
+      expect(e.yield).toBeNull()
+      expect(Number.isNaN(e.mean)).toBe(true)
+    })
   })
 })

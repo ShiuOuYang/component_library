@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, type TreemapNode } from '@/components/library/charts/utils/treemap'
+import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapNode } from '@/components/library/charts/utils/treemap'
 
 const data: TreemapNode = {
   name: 'root',
@@ -111,5 +111,15 @@ describe('treemap utils', () => {
   it('nodeKey 與路徑：同名不同層不衝突', () => {
     const root = buildHierarchy({ name: 'r', children: [{ name: 'x', children: [{ name: 'x', value: 1 }] }] })
     expect(pathOf(findByPath(root, ['x', 'x']))).toEqual(['x', 'x'])
+  })
+  it('searchTreemap：不分大小寫、整棵樹都找、依數量排序、帶完整路徑與佔比；空白關鍵字回傳空陣列', () => {
+    const root = buildHierarchy(data)
+    expect(searchTreemap(root, '  ')).toEqual([])
+    const r = searchTreemap(root, 'A')
+    expect(r.map((m) => m.name)).toEqual(['A', 'a1', 'a2'])
+    expect(r[1]).toMatchObject({ names: ['A', 'a1'], value: 30, share: 0.3, hasChildren: false })
+    expect(r[0]!.hasChildren).toBe(true)
+    expect(searchTreemap(root, 'b1')[0]!.path).toEqual(pathOf(root.children!.find((c) => c.data.name === 'B')!.children![0]!))
+    expect(searchTreemap(buildHierarchy({ name: 'x', children: [{ name: 'y', value: 0 }] }), 'y')[0]!.share).toBe(0)
   })
 })

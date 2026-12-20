@@ -15,15 +15,19 @@
         <p class="text-sm text-content-secondary mb-4">
           11 月的不良數（片）。<code>levels="2"</code> 一次看兩層：第一層是標題列、第二層是裡面的方塊。點任何方塊往下一層，最底層的方塊送出 <code>node-click</code>。
           目前位置用 <code>v-model:path</code> 綁定（可以從網址或其他圖表帶入）。放不下的方塊不放文字，滑過看提示。
+          右上的搜尋框找整棵樹的名稱（<code>v-model:highlight</code>）：符合的方塊加框、其他淡化，下方列出每個符合節點的路徑與佔比，點一筆直接跳到那一層；Esc 清除。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="levels" :options="levelOptions" aria-label="一次顯示幾層" size="xs" />
           <span class="text-xs text-content-secondary">path：<code>{{ JSON.stringify(path) }}</code></span>
+          <span class="text-xs text-content-secondary">highlight：<code>{{ JSON.stringify(keyword) }}</code></span>
+          <button type="button" class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="keyword = '空焊'">搜尋「空焊」</button>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 440px">
             <TreemapChart
               v-model:path="path"
+              v-model:highlight="keyword"
               :data="defects"
               title="11 月不良數"
               unit="片"
@@ -118,8 +122,10 @@ const levelOptions = [
 ]
 const path = ref([])
 const clicked = ref('')
+const keyword = ref('')
 const groupCode = `<TreemapChart
   v-model:path="path"
+  v-model:highlight="keyword"
   :data="{ name: '全部', children: [
     { name: '一廠', children: [{ name: 'SMT 一線', children: [{ name: '回焊', children: [{ name: '空焊', value: 120 }, …] }] }] },
   ] }"
@@ -155,6 +161,8 @@ const props = [
   { name: 'metricColors', type: '{ low?, high? }', def: '圖表色 / 危險色', desc: '色階兩端的顏色；low 只用於發散色階' },
   { name: 'metricLabel / metricFormat', type: 'string / (v) => string', def: "'' / null", desc: '指標名稱與格式（色階、提示、資料表）' },
   { name: 'unit / valueFormat', type: 'string / (v) => string', def: "'' / null", desc: '數量的單位與格式' },
+  { name: 'highlight', type: 'string', def: "''", desc: '搜尋關鍵字（v-model:highlight）；名稱包含它的節點加框、其他淡化，並列出位置（整棵樹都會找，不分大小寫）' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const dataRows = [
@@ -166,6 +174,7 @@ const dataRows = [
 ]
 const events = [
   { name: 'update:path', params: '(path: string[])', desc: '鑽取或回上層' },
+  { name: 'update:highlight', params: '(query: string)', desc: '搜尋關鍵字改變（輸入、清除、Esc）' },
   { name: 'node-click', params: '(node: TreemapNode, path: string[])', desc: '點一個沒有子節點的方塊（或 Enter）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
@@ -173,5 +182,8 @@ const methods = [
   { name: 'up()', type: '() => void', desc: '回上一層' },
   { name: 'reset()', type: '() => void', desc: '回到最上層' },
   { name: 'drillTo(path)', type: '(path: string[]) => void', desc: '前往某個節點' },
+  { name: 'search(query)', type: '(query: string) => void', desc: '搜尋名稱（同 v-model:highlight）' },
+  { name: 'clearSearch()', type: '() => void', desc: '清除搜尋' },
+  { name: 'matches()', type: '() => TreemapMatch[]', desc: '目前的搜尋結果（path、names、value、share），依數量排序' },
 ]
 </script>

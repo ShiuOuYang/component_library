@@ -3,6 +3,17 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 麵包屑：目前在哪一層，點了回到那一層 -->
+      <input
+        v-if="props.searchable && tiles.length"
+        :value="query"
+        type="search"
+        class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :aria-label="i18n.treemap.search"
+        :placeholder="i18n.treemap.searchPlaceholder"
+        data-treemap-search
+        @input="setQuery(($event.target as HTMLInputElement).value)"
+        @keydown.esc.stop.prevent="setQuery('')"
+      />
       <nav v-if="crumbs.length > 1" :aria-label="i18n.treemap.breadcrumb" class="min-w-0">
         <ol class="flex flex-wrap items-center gap-1 text-xs">
           <li v-for="(c, i) in crumbs" :key="c.path.join('/')" class="flex items-center gap-1">
@@ -40,6 +51,7 @@
           :role="t.depth === 1 ? 'button' : undefined"
           :tabindex="t.depth === 1 ? (t.key === activeKey ? 0 : -1) : undefined"
           :aria-label="t.depth === 1 ? tileLabel(t) : undefined"
+          :data-match="matchKeys.has(t.key) ? '' : undefined"
           class="outline-none"
           :class="t.node.children?.length || t.depth === 1 ? 'cursor-pointer' : ''"
           @click.stop="onTileClick(t)"
@@ -52,8 +64,12 @@
             :y="t.y0"
             :width="Math.max(0, t.x1 - t.x0)"
             :height="Math.max(0, t.y1 - t.y0)"
-            :style="{ fill: fillOf(t), stroke: hoverKey === t.key || focusKey === t.key ? chartTheme.text : chartTheme.surface }"
-            :stroke-width="hoverKey === t.key || focusKey === t.key ? 2 : 1"
+            :style="{
+              fill: fillOf(t),
+              stroke: hoverKey === t.key || focusKey === t.key || matchKeys.has(t.key) ? chartTheme.text : chartTheme.surface,
+              opacity: tileOpacity(t),
+            }"
+            :stroke-width="hoverKey === t.key || focusKey === t.key || matchKeys.has(t.key) ? 2 : 1"
           />
           <!-- 兩層時第一層的標題列；一層（或第二層）時方塊左上角的名稱與數值 -->
           <template v-if="labelOf(t) !== 'none'">
@@ -104,7 +120,30 @@
       <span>{{ metricText(metricDomain[1]) }}</span>
       <span v-if="props.metricCenter !== null" class="text-content-tertiary">{{ i18n.treemap.center(metricText(props.metricCenter)) }}</span>
     </div>
-    <p class="text-xs text-content-tertiary">{{ i18n.treemap.hint }}</p>
+    <p v-if="!query.trim()" class="text-xs text-content-tertiary">{{ i18n.treemap.hint }}</p>
+    <!-- 搜尋結果：點一筆跳到它所在的那一層 -->
+    <div v-else class="flex flex-col gap-1 text-xs" data-match-panel>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.treemap.matchCount(matches.length) : i18n.treemap.noMatch(query.trim()) }}</span>
+        <button type="button" class="tm-link" data-clear-search @click="setQuery('')">{{ i18n.treemap.clearSearch }}</button>
+      </div>
+      <ul v-if="matches.length" class="flex flex-col gap-0.5">
+        <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.path.join('/')">
+          <button
+            type="button"
+            class="flex w-full items-baseline justify-between gap-3 rounded px-1.5 py-0.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :aria-label="i18n.treemap.matchLabel(m.names.join(' / '), valueText(m.value), pctText(m.share))"
+            :data-match-row="m.path.join('/')"
+            @click="goToMatch(m)"
+          >
+            <span class="min-w-0 truncate text-content-primary">{{ m.names.join(' / ') }}</span>
+            <span class="shrink-0 tabular-nums text-content-secondary">{{ valueText(m.value) }} · {{ pctText(m.share) }}</span>
+          </button>
+        </li>
+      </ul>
+      <span v-if="matches.length > MAX_MATCHES" class="text-content-tertiary" data-more-matches>{{ i18n.treemap.moreMatches(matches.length - MAX_MATCHES) }}</span>
+    </div>
+    <span class="sr-only" aria-live="polite" data-search-announce>{{ searchLive }}</span>
 
     <!-- 給螢幕閱讀器：目前這一層的資料 -->
     <div class="sr-only">
@@ -137,7 +176,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, type TreemapNode, type TreemapTile } from './utils/treemap'
+import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapMatch, type TreemapNode, type TreemapTile } from './utils/treemap'
 import { useLocale } from '../shared/config'
 
 /**
@@ -177,6 +216,10 @@ interface TreemapChartProps {
   unit?: string
   valueFormat?: ((value: number) => string) | null
   emptyText?: string
+  /** v-model:highlight：搜尋關鍵字；名稱包含它的方塊加框，其他淡化，並列出位置（整棵樹都會找） */
+  highlight?: string
+  /** 顯示搜尋框 */
+  searchable?: boolean
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -198,10 +241,13 @@ const props = withDefaults(defineProps<TreemapChartProps>(), {
   unit: '',
   valueFormat: null,
   emptyText: undefined,
+  highlight: '',
+  searchable: true,
 })
 
 const emit = defineEmits<{
   (e: 'update:path', path: string[]): void
+  (e: 'update:highlight', query: string): void
   /** 點一個沒有子節點的方塊（或 Enter） */
   (e: 'node-click', node: TreemapNode, path: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
@@ -396,6 +442,48 @@ const tip = computed(() => {
   return { lines, style: tooltipPlacement((t.x0 + t.x1) / 2, t.y0 + 12, effectiveWidth.value, effectiveHeight.value, 200, 18 * lines.length + 8) }
 })
 
+// ---- 搜尋 ----
+const MAX_MATCHES = 8
+const query = ref(props.highlight ?? '')
+const searchLive = ref('')
+watch(
+  () => props.highlight,
+  (q) => (query.value = q ?? '')
+)
+const matches = computed(() => searchTreemap(root.value, query.value))
+const matchKeys = computed(() => new Set(matches.value.map((m) => m.path.join('/'))))
+/** 符合的節點與它們的祖先、子孫：搜尋時這些方塊維持不透明 */
+const matchTrail = computed(() => {
+  const set = new Set<string>()
+  for (const m of matches.value) for (let i = 1; i <= m.path.length; i++) set.add(m.path.slice(0, i).join('/'))
+  return set
+})
+function tileOpacity(t: TreemapTile): number {
+  if (!query.value.trim()) return 1
+  if (matchTrail.value.has(t.key)) return 1
+  // 符合節點底下的方塊也算（整個群組都是搜尋結果，包含目前所在的那一層本身符合時）
+  for (const k of matchKeys.value) if (t.key.startsWith(`${k}/`)) return 1
+  return 0.3
+}
+const pctText = (r: number) => `${d3.format('.1f')(r * 100)}%`
+function setQuery(q: string): void {
+  query.value = q
+  emit('update:highlight', q)
+  const n = searchTreemap(root.value, q).length
+  searchLive.value = q.trim() ? (n ? i18n.value.treemap.matchCount(n) : i18n.value.treemap.noMatch(q.trim())) : ''
+}
+/** 跳到符合節點所在的那一層（它的上一層，讓它和兄弟節點一起畫出來） */
+function goToMatch(m: TreemapMatch): void {
+  setPath(m.path.slice(0, -1))
+  void nextTick(() => {
+    const key = m.path.join('/')
+    if (tileEls.has(key)) {
+      activeKey.value = key
+      tileEls.get(key)?.focus()
+    }
+  })
+}
+
 const ariaLabel = computed(() =>
   i18n.value.treemap.ariaLabel(props.title || i18n.value.treemap.title, crumbs.value.map((c) => c.name).join(' / '), focus.value.children?.length ?? 0, valueText(focus.value.value ?? 0))
 )
@@ -407,5 +495,28 @@ defineExpose({
   reset: () => setPath([]),
   /** 前往某個節點 */
   drillTo: (path: string[]) => setPath(path),
+  /** 搜尋名稱（同 v-model:highlight） */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 目前的搜尋結果 */
+  matches: () => matches.value,
 })
 </script>
+
+<style scoped>
+.tm-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.tm-link:hover {
+  text-decoration: underline;
+}
+
+.tm-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

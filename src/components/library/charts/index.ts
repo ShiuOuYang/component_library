@@ -84,6 +84,8 @@ export type {
 export type { TriggerLine, FacetConfig, GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
 export type { ParetoDatum, ParetoSortOrder, ParetoSelectionSummary } from './composables/useParetoData'
 export { summarizeParetoSelection } from './composables/useParetoData'
+export { summarizeHeatmapCells } from './utils/heatmapSelection'
+export type { HeatmapCellRef, HeatmapSelectionStats } from './utils/heatmapSelection'
 export { useChartSync } from './composables/useChartSync'
 export type { ChartSync, ChartSyncOptions, CrosshairValue } from './composables/useChartSync'
 export type {
@@ -125,8 +127,8 @@ export type { ParallelAxis, ParallelRow, Brushes as ParallelBrushes } from './ut
 export { passesBrushes } from './utils/parallel'
 export type { SunburstArc, SunburstMatch } from './utils/sunburst'
 export { layoutSunburst, searchSunburst } from './utils/sunburst'
-export type { TreemapNode, TreemapTile } from './utils/treemap'
-export { layoutTreemap, buildHierarchy as buildTreemapHierarchy } from './utils/treemap'
+export type { TreemapNode, TreemapTile, TreemapMatch } from './utils/treemap'
+export { layoutTreemap, buildHierarchy as buildTreemapHierarchy, searchTreemap } from './utils/treemap'
 export type { ProbabilityDistribution, ProbabilityFit, ProbabilityPoint } from './utils/probability'
 export { fitProbability, fitQuantile as probabilityQuantile, normCdf, normInv, andersonDarling } from './utils/probability'
 export type { ScatterPoint, Regression } from './utils/scatter'
@@ -159,7 +161,8 @@ export type { NetworkNodeInput, NetworkLinkInput, NetworkNode, NetworkLink, Netw
 export { buildNetwork, shortestPath as networkShortestPath } from './utils/network'
 export type { FunnelStep, FunnelRow, FunnelResult } from './utils/bullet'
 export type { YieldFunnelTooltip } from './YieldFunnel.vue'
-export type { WaferGrid, WaferShape, WaferNotch, YieldSummary, RingYield } from './utils/waferMap'
+export type { WaferGrid, WaferShape, WaferNotch, YieldSummary, RingYield, WaferRegion, WaferRegionSummary } from './utils/waferMap'
+export { summarizeRegion as summarizeWaferRegion } from './utils/waferMap'
 export type {
   BoxPlotGroupEvent, BoxPlotPointEvent, BoxPlotTooltip, BoxPlotReferenceLine, BoxPlotGroupInput,
 } from './BoxPlotChart.vue'

@@ -59,6 +59,34 @@
         </div>
       </section>
 
+      <!-- 選取格子 -->
+      <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-content-primary mb-2">選取格子與鍵盤操作</h2>
+        <p class="text-sm text-content-secondary mb-4">
+          <code>selectable</code> 後點格子（或 Enter）選取／取消，可複選；左上角即時顯示選取格子的合計、平均、最小、最大，<code>v-model:selected</code> 綁定選了哪些格子（框選縮放後看不到的格子仍算在內）。
+          開著 Brush 時點一下沒拖就是點那一格，拖曳才是框選。格子可以用 Tab 進入、方向鍵移動、Home／End 到列頭列尾；Esc 先清除選取，再重設縮放。
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-3 text-xs text-content-secondary">
+          <span>selected：<code>{{ JSON.stringify(picked) }}</code></span>
+          <button type="button" class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="picked = [{ x: 'W3', y: '曝光站' }, { x: 'W4', y: '曝光站' }, { x: 'W5', y: '曝光站' }]">選曝光站 W3–W5</button>
+        </div>
+        <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
+          <EnterpriseHeatmap
+            v-model:selected="picked"
+            :data="matrixData"
+            :width="860"
+            :height="460"
+            title="選取格子看統計"
+            :selectable="true"
+            :show-cell-values="true"
+            :value-domain="[80, 100]"
+          />
+        </div>
+        <div class="mt-4">
+          <ChptCodeBlock language="html" :code="selectSnippet" />
+        </div>
+      </section>
+
       <!-- Props -->
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">Props</h2>
@@ -72,6 +100,7 @@
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">事件</h2>
         <ApiTable of="EnterpriseHeatmap" title="Events" :rows="eventsList" />
+        <ApiTable of="EnterpriseHeatmap" title="方法（ref）" :rows="methods" />
       </section>
     </div>
   </div>
@@ -87,13 +116,18 @@ import { vScrollRegion } from '@/components/library/shared/scrollRegion'
  */
 const colorRangeSnippet =
   `<EnterpriseHeatmap :data="rows" :color-range="['#16a34a','#eab308','#dc2626']" highlight-mode="both" show-cell-values />`
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { EnterpriseHeatmap } from '@/components/library/charts'
 import { ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
+const selectSnippet = `<EnterpriseHeatmap v-model:selected="picked" :data="rows" selectable show-cell-values />
+<!-- picked：[{ x: 'W3', y: '曝光站' }, …] -->`
+const picked = ref([])
+
 const eventsList = [
-  { name: 'cell-click / cell-hover', params: '{ event, data, … }', desc: '點擊／滑過格子' },
+  { name: 'cell-click / cell-hover', params: '{ event, data, … }', desc: '點擊（或 Enter）／滑過格子' },
+  { name: 'update:selected', params: '(cells: HeatmapCellRef[])', desc: 'selectable 時選取的格子改變（點擊、Enter、Esc、清除選取）' },
   { name: 'tooltip-show / tooltip-hide', params: '{ data, position } / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready', params: '—', desc: '第一次畫完（只發一次）' },
   { name: 'chart-rendered', params: '—', desc: '每次畫完；資料、尺寸、範圍改變後的重畫都會發' },
@@ -144,7 +178,17 @@ const interactionProps = [
   { name: 'enableBrush', type: 'boolean', def: 'true', desc: '框選縮放；縮放後出現「重設縮放」' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過格子時顯示提示框（也可用 #tooltip 插槽自訂）' },
   { name: 'highlightMode', type: "'cell' | 'row' | 'column' | 'both'", def: "'cell'", desc: '滑過時高亮格子、整列、整欄或十字' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點格子（或 Enter）選取／取消，可複選，左上角顯示合計、平均、最小、最大' },
+  { name: 'selected', type: 'HeatmapCellRef[]', def: '[]', desc: '選取的格子 { x, y }（v-model:selected）' },
   { name: 'animationDuration', type: 'number', def: '500', desc: '轉場動畫時間（ms）' },
   { name: 'customRenderers', type: '{ cell?(selection, data, colorScale) }', def: '{}', desc: '自訂格子的繪製方式' },
+]
+const methods = [
+  { name: 'selectCells(cells)', type: '(cells: HeatmapCellRef[]) => void', desc: '選取格子（同 v-model:selected）' },
+  { name: 'clearSelection()', type: '() => void', desc: '清除選取' },
+  { name: 'selection()', type: '() => HeatmapCellRef[]', desc: '目前選取的格子' },
+  { name: 'selectionStats()', type: '() => HeatmapSelectionStats', desc: '選取格子的 count、valued、sum、mean、min、max' },
+  { name: 'resetZoom()', type: '() => void', desc: '重設縮放' },
+  { name: 'containerRef / svgRef', type: 'Ref<HTMLElement | null>', desc: '容器與 svg 元素' },
 ]
 </script>

@@ -2,7 +2,7 @@
  * 旭日圖（SunburstChart）的版面：從目前節點往外畫幾圈，角度依數值分配。資料格式與 TreemapChart 相同。
  */
 import type * as d3 from 'd3'
-import { pathOf, type TreemapNode } from './treemap'
+import { pathOf, searchTreemap, type TreemapMatch, type TreemapNode } from './treemap'
 
 export interface SunburstArc {
   node: d3.HierarchyNode<TreemapNode>
@@ -84,38 +84,11 @@ export function siblingArc(arcs: readonly SunburstArc[], cur: SunburstArc, dir: 
 }
 
 
-/** 搜尋結果的一筆 */
-export interface SunburstMatch {
-  /** 節點路徑（nodeKey；可直接給 v-model:path） */
-  path: string[]
-  /** 從最上層到這個節點的名稱 */
-  names: string[]
-  name: string
-  value: number
-  /** 佔整棵樹的比例 */
-  share: number
-  /** 有沒有子節點 */
-  hasChildren: boolean
-}
+/** 搜尋結果的一筆（與 TreemapChart 共用 searchTreemap） */
+export type SunburstMatch = TreemapMatch
 
 /**
  * 找出名稱包含關鍵字的節點（不分大小寫），依數值由大到小
- * @description 搜尋整棵樹，不限目前畫出來的幾圈；根節點本身不算
+ * @description 搜尋整棵樹，不限目前畫出來的幾圈；根節點本身不算（同 searchTreemap）
  */
-export function searchSunburst(root: d3.HierarchyNode<TreemapNode>, query: string): SunburstMatch[] {
-  const q = query.trim().toLowerCase()
-  if (!q) return []
-  const total = root.value ?? 0
-  return root
-    .descendants()
-    .filter((n) => n.depth > 0 && n.data.name.toLowerCase().includes(q))
-    .map((n) => ({
-      path: pathOf(n),
-      names: n.ancestors().reverse().slice(1).map((a) => a.data.name),
-      name: n.data.name,
-      value: n.value ?? 0,
-      share: total > 0 ? (n.value ?? 0) / total : 0,
-      hasChildren: !!n.children?.length,
-    }))
-    .sort((a, b) => b.value - a.value)
-}
+export const searchSunburst = searchTreemap
