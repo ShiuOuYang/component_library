@@ -775,7 +775,7 @@ const navSections = [
       },
       {
         to: '/docs/components/pie-chart', icon: '🥧', label: '圓餅圖',
-        anchors: [{ label: '環圈圖', id: 'basic' }, { label: '圓餅與其他', id: 'pie' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '環圈圖', id: 'basic' }, { label: '圓餅與其他', id: 'pie' }, { label: '選取與展開', id: 'interact' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/spc-charts', icon: '📉', label: 'SPC 管制圖與 Cpk',
@@ -823,6 +823,14 @@ const navSections = [
       {
         to: '/docs/components/circle-pack-chart', icon: '🫧', label: '圓堆積圖',
         anchors: [{ label: '本月不良', id: 'defects' }, { label: '庫存金額', id: 'stock' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/slope-chart', icon: '⟋', label: '斜率圖',
+        anchors: [{ label: '各線良率', id: 'yield' }, { label: '改善前後', id: 'kaizen' }, { label: 'API', id: 'api' }],
+      },
+      {
+        to: '/docs/components/icicle-chart', icon: '🧊', label: '冰柱圖',
+        anchors: [{ label: '停機分解', id: 'downtime' }, { label: '營收結構', id: 'revenue' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/box-plot-chart', icon: '📦', label: '箱型圖',

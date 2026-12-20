@@ -1,0 +1,471 @@
+<template>
+  <div ref="containerRef" class="icicle-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+
+    <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <template v-else>
+      <!-- 麵包屑：目前所在的層級，點擊回到那一層 -->
+      <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
+        <template v-for="(c, ci) in crumbs" :key="c.id">
+          <span v-if="ci > 0" aria-hidden="true" class="text-content-tertiary">›</span>
+          <button
+            v-if="ci < crumbs.length - 1"
+            type="button"
+            class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :data-crumb="ci"
+            @click="zoomToId(c.id)"
+          >{{ c.name }}</button>
+          <span v-else class="px-1 py-0.5 font-semibold text-content-primary" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
+        </template>
+      </nav>
+
+      <div class="relative">
+        <svg
+          :width="svgWidth"
+          :height="svgHeight"
+          class="ic-svg block"
+          role="img"
+          tabindex="0"
+          :aria-label="ariaLabel"
+          data-plot
+          @keydown="onKeydown"
+          @blur="clearHover"
+          @mouseleave="clearHover"
+        >
+          <g>
+            <g
+              v-for="c in cells"
+              :key="c.node.id"
+              class="cursor-pointer"
+              :style="{ opacity: c.dim ? 0.45 : 1 }"
+              :data-node="c.node.id"
+              :data-depth="c.node.depth"
+              :data-focus="c.node.id === focusNode?.id ? '' : undefined"
+              @pointerenter="onEnter(c.node, $event)"
+              @pointermove="onEnter(c.node, $event)"
+              @click="onNodeClick(c.node)"
+            >
+              <rect
+                :x="c.x"
+                :y="c.y"
+                :width="c.w"
+                :height="c.h"
+                rx="2"
+                :style="{ fill: c.fill, stroke: c.active ? chartTheme.text : 'none' }"
+                :fill-opacity="c.opacity"
+                :stroke-width="c.active ? 2 : 0"
+                data-cell
+              />
+              <text v-if="c.label" :x="c.x + 5" :y="c.y + 13" font-size="11" font-weight="600" class="ic-label pointer-events-none" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-label>{{ c.label }}</text>
+              <text v-if="c.sub" :x="c.x + 5" :y="c.y + 27" font-size="10" class="ic-label pointer-events-none tabular-nums" :style="{ fill: chartTheme.textMuted, stroke: chartTheme.surface }" data-sub>{{ c.sub }}</text>
+            </g>
+          </g>
+        </svg>
+
+        <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
+          <div
+            v-if="tooltipVisible && tooltipData && props.enableTooltip"
+            class="pointer-events-none absolute z-10 max-w-64 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+            role="tooltip"
+            :style="tooltipStyle"
+            data-tooltip
+            data-export-ignore
+          >
+            <div v-if="tooltipData.path.length > 1" class="truncate text-content-tertiary">{{ tooltipData.path.slice(0, -1).join(' › ') }}</div>
+            <div class="font-medium text-content-primary">{{ tooltipData.name || rootName }}</div>
+            <div class="tabular-nums text-content-primary">{{ withUnit(fmt(tooltipData.value)) }}</div>
+            <div v-if="tooltipData.depth > 0" class="tabular-nums text-content-secondary">
+              {{ t.ofParent(pct(tooltipData.share)) }}<template v-if="tooltipData.depth > 1">{{ t.separator }}{{ t.ofAll(pct(tooltipData.rootShare)) }}</template>
+            </div>
+            <div v-if="tooltipData.childIds.length && tooltipData.id !== focusNode?.id" class="text-content-tertiary">{{ t.drillHint(tooltipData.childIds.length) }}</div>
+            <div v-else-if="tooltipData.id === focusNode?.id && tooltipData.parentId" class="text-content-tertiary">{{ t.upHint }}</div>
+          </div>
+        </slot>
+      </div>
+    </template>
+
+    <div class="sr-only">
+      <table v-if="focusNode">
+        <caption>{{ t.tableCaption(focusNode.name || rootName) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.item }}</th>
+            <th scope="col">{{ t.value }}</th>
+            <th scope="col">{{ t.share }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="ch in focusChildren" :key="ch.id">
+            <th scope="row">{{ ch.name }}</th>
+            <td>{{ withUnit(fmt(ch.value)) }}</td>
+            <td>{{ pct(ch.share) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue'
+import * as d3 from 'd3'
+import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+import { estimateTextWidth } from './utils/chartText'
+import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
+import { usePrefersReducedMotion } from '../shared/useMediaQuery'
+import { useLocale } from '../shared/config'
+import { clipText } from '../shared/textClip'
+
+/**
+ * IcicleChart —— 冰柱圖（可點擊往下鑽的階層分解）
+ *
+ * 每一層是一欄、由左往右拆開，矩形高度和數值成正比：
+ * 廠 → 線 → 站的停機分鐘、事業部 → 產品 → 料號的營收、不良類別 → 原因 → 細項。
+ * 和旭日圖相比，長方形的長度比扇形角度好比較，名稱也比較放得下。
+ *
+ * - 點有子層的矩形放大到那一層（它佔滿整個高度、移到最左欄），點最左欄或麵包屑回上層；可 v-model:focus-path
+ * - 一次最多顯示 levels 欄，更深的層級放大後才出現；窄螢幕最多兩欄。最左的焦點欄只佔半欄寬
+ * - 滑過矩形強調它的祖先與子孫、看 tooltip（上層路徑、數值、佔上一層 / 佔全部）
+ * - 鍵盤：Tab 進入後 ← → 往上一層 / 往下一層、↑ ↓ 同一欄上下移動、Enter 放大、Esc 回上一層；
+ *   附隱藏的資料表（目前焦點的組成）給螢幕閱讀器
+ */
+
+export interface IcicleChartProps {
+  data: IcicleDatum | null
+  /** 目前放大的路徑（不含根），例如 ['A 廠', '2 線']；可 v-model:focus-path */
+  focusPath?: string[]
+  /** 一次最多顯示幾欄（含最左的焦點欄） */
+  levels?: number
+  /** 第一層的類別色；不給時用圖表預設色 */
+  colors?: string[] | null
+  /** 放大動畫長度（毫秒）；使用者設定減少動態時不播放 */
+  duration?: number
+  width?: number
+  height?: number
+  autoResize?: boolean
+  debounceDelay?: number
+  title?: string
+  unit?: string
+  valueFormat?: ((value: number) => string) | null
+  enableTooltip?: boolean
+  emptyText?: string
+}
+
+const i18n = useLocale()
+const t = computed(() => i18n.value.icicle)
+
+const props = withDefaults(defineProps<IcicleChartProps>(), {
+  focusPath: () => [],
+  levels: 3,
+  colors: null,
+  duration: 450,
+  width: 640,
+  height: 360,
+  autoResize: false,
+  debounceDelay: 100,
+  title: '',
+  unit: '',
+  valueFormat: null,
+  enableTooltip: true,
+  emptyText: undefined,
+})
+
+const emit = defineEmits<{
+  (e: 'node-click', node: IcicleNode): void
+  (e: 'node-hover', node: IcicleNode | null): void
+  (e: 'update:focusPath', path: string[]): void
+  (e: 'chart-resize', size: { width: number; height: number }): void
+}>()
+
+const containerRef = ref<HTMLElement | null>(null)
+const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const reduceMotion = usePrefersReducedMotion()
+
+// === 資料 ===
+const nodes = computed(() => icicleLayout(props.data))
+const byId = computed(() => new Map(nodes.value.map((n) => [n.id, n])))
+const root = computed(() => nodes.value[0])
+const hasData = computed(() => !!root.value)
+const rootName = computed(() => props.data?.name || t.value.all)
+const topIndex = computed(() => new Map((root.value?.childIds ?? []).map((id, i) => [byId.value.get(id)?.name ?? '', i])))
+
+// === 版面 ===
+const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgHeight = computed(() => Math.max(120, props.height))
+const narrow = computed(() => svgWidth.value < 420)
+const levelCount = computed(() => (narrow.value ? Math.min(2, props.levels) : props.levels))
+
+// === 焦點與視窗 ===
+const focusId = ref<string | null>(null)
+const focusNode = computed(() => (focusId.value ? byId.value.get(focusId.value) : undefined) ?? root.value)
+focusId.value = findIcicleNode(nodes.value, props.focusPath)?.id ?? null
+
+const fallbackView: IcicleView = { v0: 0, v1: 1, d0: 0, cols: 1 }
+const view = ref<IcicleView>(focusNode.value ? icicleView(focusNode.value, levelCount.value) : fallbackView)
+
+let raf = 0
+function animateTo(target: IcicleView): void {
+  if (raf) cancelAnimationFrame(raf)
+  raf = 0
+  const dur = reduceMotion.value || typeof requestAnimationFrame === 'undefined' ? 0 : props.duration
+  if (dur <= 0) {
+    view.value = target
+    return
+  }
+  const from = { ...view.value }
+  const start = performance.now()
+  const step = (now: number) => {
+    const p = Math.min(1, (now - start) / dur)
+    view.value = lerpView(from, target, d3.easeCubicInOut(p))
+    raf = p < 1 ? requestAnimationFrame(step) : 0
+  }
+  raf = requestAnimationFrame(step)
+}
+onUnmounted(() => {
+  if (raf) cancelAnimationFrame(raf)
+})
+
+function setFocus(n: IcicleNode): void {
+  const changed = n.id !== focusNode.value?.id
+  focusId.value = n.id
+  animateTo(icicleView(n, levelCount.value))
+  if (!changed) return
+  emit('update:focusPath', [...n.path])
+  liveText.value = t.value.focusText(n.name || rootName.value, n.childIds.length)
+}
+function zoomToId(id: string): void {
+  const n = byId.value.get(id)
+  if (n) setFocus(n)
+}
+function zoomOut(): boolean {
+  const f = focusNode.value
+  const p = f?.parentId ? byId.value.get(f.parentId) : undefined
+  if (!p) return false
+  setFocus(p)
+  return true
+}
+
+watch(
+  () => props.focusPath,
+  (path) => {
+    const n = findIcicleNode(nodes.value, path)
+    if (n && n.id !== focusNode.value?.id) {
+      focusId.value = n.id
+      animateTo(icicleView(n, levelCount.value))
+    }
+  },
+)
+// 資料更新：焦點退回仍存在的祖先，視窗直接跳過去
+watch(nodes, () => {
+  const n = findIcicleNode(nodes.value, focusNode.value?.path ?? props.focusPath)
+  focusId.value = n?.id ?? null
+  view.value = n ? icicleView(n, levelCount.value) : fallbackView
+  if (activeId.value && !byId.value.has(activeId.value)) {
+    clearHover()
+    activeId.value = null
+  }
+})
+// 寬度跨過窄螢幕門檻時欄數會變
+watch(levelCount, () => {
+  if (focusNode.value) view.value = icicleView(focusNode.value, levelCount.value)
+})
+
+const crumbs = computed(() => {
+  const f = focusNode.value
+  if (!f || !root.value) return []
+  const out = [{ id: root.value.id, name: rootName.value }]
+  f.path.forEach((_, i) => {
+    const n = findIcicleNode(nodes.value, f.path.slice(0, i + 1))
+    if (n && n.depth === i + 1) out.push({ id: n.id, name: n.name })
+  })
+  return out
+})
+const focusChildren = computed(() => (focusNode.value?.childIds ?? []).map((id) => byId.value.get(id)).filter((n): n is IcicleNode => !!n))
+
+// === 文字 ===
+const defaultFormat = d3.format(',~f')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const pctFormat = d3.format('.1%')
+const pct = (v: number) => pctFormat(v)
+
+// === 顏色 ===
+function colorOf(n: IcicleNode): string {
+  if (n.depth === 0) return chartPalette.other
+  const palette = props.colors?.length ? props.colors : chartPalette.categorical
+  const i = topIndex.value.get(n.top) ?? 0
+  return i < palette.length ? palette[i] : chartPalette.other
+}
+const depthOpacity = (d: number) => (d === 0 ? 0.35 : Math.max(0.4, 0.92 - (d - 1) * 0.18))
+
+// === 互動狀態 ===
+const activeId = ref<string | null>(null)
+const tooltipVisible = ref(false)
+const pointer = ref<{ x: number; y: number } | null>(null)
+const liveText = ref('')
+const activeNode = computed(() => (activeId.value ? byId.value.get(activeId.value) : undefined))
+
+/** 是否在 a 的祖先或子孫路徑上 */
+function related(n: IcicleNode, a: IcicleNode): boolean {
+  if (n.depth <= a.depth) return a.v0 >= n.v0 - 1e-12 && a.v1 <= n.v1 + 1e-12
+  return n.v0 >= a.v0 - 1e-12 && n.v1 <= a.v1 + 1e-12
+}
+
+const cells = computed(() => {
+  const v = view.value
+  const span = Math.max(1e-9, v.v1 - v.v0)
+  // 最左的焦點欄只是「目前在哪」的提示，寬度給一半，把空間留給往下拆的欄
+  const unit = svgWidth.value / Math.max(0.5, v.cols - 0.5)
+  const xAt = (c: number) => (c <= 1 ? c * 0.5 * unit : (c - 0.5) * unit)
+  const H = svgHeight.value
+  const act = tooltipVisible.value ? activeNode.value : undefined
+  const out = []
+  for (const n of nodes.value) {
+    const col = n.depth - v.d0
+    if (col <= -1 || col >= v.cols) continue
+    if (n.v1 <= v.v0 + 1e-12 || n.v0 >= v.v1 - 1e-12) continue
+    const x = xAt(col)
+    const y0 = ((n.v0 - v.v0) / span) * H
+    const y1 = ((n.v1 - v.v0) / span) * H
+    const h = Math.max(0, y1 - y0 - 1)
+    const w = Math.max(0, xAt(col + 1) - x - 2)
+    if (h < 0.5 || x + w <= 0) continue
+    const name = n.name || rootName.value
+    const fits = h >= 15 && w >= 34
+    const label = fits ? clipText(name, w - 10, { min: 2 }) : ''
+    const valueText = withUnit(fmt(n.value))
+    const sub = fits && h >= 32 && estimateTextWidth(valueText, 10) <= w - 10 ? valueText : ''
+    out.push({
+      node: n,
+      x,
+      y: y0,
+      w,
+      h,
+      fill: colorOf(n),
+      opacity: depthOpacity(n.depth),
+      dim: !!act && !related(n, act),
+      active: !!act && act.id === n.id,
+      label,
+      sub,
+    })
+  }
+  return out
+})
+
+const tooltipData = computed<IcicleNode | null>(() => (tooltipVisible.value ? activeNode.value ?? null : null))
+const tooltipStyle = computed(() => {
+  const p = pointer.value
+  if (p) return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value, 220, 96)
+  const c = cells.value.find((x) => x.node.id === activeId.value)
+  return c ? tooltipPlacement(c.x + c.w / 2, c.y + c.h / 2, svgWidth.value, svgHeight.value, 220, 96) : {}
+})
+
+function nodeText(n: IcicleNode): string {
+  return t.value.nodeText(n.name || rootName.value, withUnit(fmt(n.value)), n.depth ? pct(n.share) : '')
+}
+
+function activate(n: IcicleNode, at: { x: number; y: number } | null): void {
+  pointer.value = at
+  if (activeId.value === n.id && tooltipVisible.value) return
+  activeId.value = n.id
+  tooltipVisible.value = true
+  liveText.value = nodeText(n)
+  emit('node-hover', n)
+}
+function onEnter(n: IcicleNode, event: PointerEvent): void {
+  const svg = (event.currentTarget as Element | null)?.closest('svg')
+  const r = svg?.getBoundingClientRect()
+  activate(n, r ? { x: event.clientX - r.left, y: event.clientY - r.top } : null)
+}
+function clearHover(): void {
+  if (!tooltipVisible.value) return
+  tooltipVisible.value = false
+  emit('node-hover', null)
+}
+
+function onNodeClick(n: IcicleNode): void {
+  emit('node-click', n)
+  if (n.id === focusNode.value?.id) zoomOut()
+  else if (n.childIds.length) setFocus(n)
+}
+
+/** 鍵盤只在畫面上看得到的欄裡移動 */
+function visibleCol(n: IcicleNode): boolean {
+  const f = focusNode.value
+  return !!f && n.depth >= f.depth && n.depth < f.depth + levelCount.value
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const f = focusNode.value
+  if (!f) return
+  const cur = tooltipVisible.value && activeNode.value && visibleCol(activeNode.value) ? activeNode.value : null
+  const k = event.key
+  const moves: Record<string, IcicleMove> = { ArrowLeft: 'parent', ArrowRight: 'child', ArrowUp: 'prev', ArrowDown: 'next' }
+  if (k in moves || k === 'Home') {
+    event.preventDefault()
+    if (!cur || k === 'Home') {
+      activate(f, null)
+      return
+    }
+    if (k === 'ArrowLeft' && cur.id === f.id) {
+      if (zoomOut() && focusNode.value) activate(focusNode.value, null)
+      return
+    }
+    const next = icicleStep(nodes.value, cur, moves[k], f)
+    if (visibleCol(next)) activate(next, null)
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && cur) {
+    event.preventDefault()
+    onNodeClick(cur)
+    return
+  }
+  if (k === 'Escape' || k === 'Backspace') {
+    if (zoomOut()) event.preventDefault()
+    else clearHover()
+  }
+}
+
+const ariaLabel = computed(() => {
+  const f = focusNode.value
+  if (!f) return ''
+  const top = focusChildren.value[0]
+  const name = props.title || t.value.title
+  return `${t.value.summary(name, f.name || rootName.value, withUnit(fmt(f.value)), focusChildren.value.length, top?.name ?? '', top ? pct(top.share) : '')}${t.value.keyHint}`
+})
+
+defineExpose({
+  /** 放大到某個路徑（不含根）；找不到時停在最近的祖先 */
+  zoomTo: (path: string[]) => {
+    const n = findIcicleNode(nodes.value, path)
+    if (n) setFocus(n)
+  },
+  /** 回上一層；已在最上層時回傳 false */
+  zoomOut,
+  /** 目前焦點的路徑 */
+  focusPath: () => [...(focusNode.value?.path ?? [])],
+  /** 所有節點（含版面位置） */
+  nodes: () => nodes.value,
+})
+</script>
+
+<style scoped>
+.ic-svg {
+  outline: none;
+}
+
+.ic-svg:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ic-label {
+  paint-order: stroke;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+</style>

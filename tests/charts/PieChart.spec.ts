@@ -116,7 +116,7 @@ describe('PieChart：文字', () => {
 
   it('aria 摘要列出各塊佔比；扇形有 aria-label', async () => {
     const w = await mountPie({ title: '工單狀態' })
-    expect(w.find('svg').attributes('aria-label')).toBe('工單狀態：已完工 50.0%、生產中 40.0%、待料 10.0%')
+    expect(w.find('svg').attributes('aria-label')).toBe('工單狀態：已完工 50.0%、生產中 40.0%、待料 10.0%。可用方向鍵切換扇形，Enter 等同點擊')
     expect(slice(w, 'wait').attributes('aria-label')).toBe('待料：10（10.0%）')
     expect(w.find('.pie-title').text()).toBe('工單狀態')
   })
@@ -221,6 +221,13 @@ describe('PieChart：圖例與互動', () => {
     expect(slice(w, 'run').attributes('tabindex')).toBeUndefined()
   })
 
+  it('右側圖例放不下時自動改放下方', async () => {
+    const w = await mountPie({ width: 300, height: 260 })
+    // 300 − 200 − 16 = 84 < 120 → 下方；一行 1 項、3 行 → 80；直徑 min(300, 260 − 80) = 180
+    expect(w.find('.pie-legend').classes()).toContain('is-bottom')
+    expect(w.find('svg').attributes('width')).toBe('180')
+  })
+
   it("legendPosition='bottom'：直徑扣掉下方圖例；'none'：沒有圖例", async () => {
     const w = await mountPie({ legendPosition: 'bottom' })
     // 寬 400 一行放 2 項，3 項 → 2 行 × 24 + 8 = 56；直徑 min(400, 200 − 56) = 144
@@ -242,5 +249,80 @@ describe('PieChart：圖例與互動', () => {
   it('掛載時送出 chart-ready', async () => {
     const w = await mountPie()
     expect(w.emitted('chart-ready')).toEqual([[{ width: 400, height: 200 }]])
+  })
+})
+
+describe('PieChart：鍵盤、選取、展開「其他」', () => {
+  const key = (w: VueWrapper, k: string) => w.find('svg').trigger('keydown', { key: k })
+
+  it('只有一個 Tab 停點；方向鍵順著圓周移動焦點並循環，Home / End、Esc', async () => {
+    const w = await mountPie()
+    expect(slices(w).map((s) => s.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
+    await key(w, 'ArrowRight')
+    expect(document.activeElement).toBe(slice(w, 'done').element)
+    expect(w.find('.pie-center-value').text()).toBe('50')
+    await key(w, 'ArrowRight')
+    expect(document.activeElement).toBe(slice(w, 'run').element)
+    expect(slice(w, 'run').attributes('tabindex')).toBe('0')
+    expect(slice(w, 'done').attributes('tabindex')).toBe('-1')
+    await key(w, 'ArrowLeft')
+    await key(w, 'ArrowLeft')
+    expect(w.find('.pie-center-value').text()).toBe('10')
+    await key(w, 'Home')
+    expect(w.find('.pie-center-value').text()).toBe('50')
+    await key(w, 'End')
+    expect(w.find('.pie-center-value').text()).toBe('10')
+    await key(w, 'Enter')
+    expect((w.emitted('slice-click')![0][0] as PieSliceEvent).key).toBe('wait')
+    await key(w, 'Escape')
+    expect(w.find('.pie-center-value').text()).toBe('100')
+  })
+
+  it('selectable=multiple：點選切換、其他變淡、中央顯示選取合計、aria-label 標示', async () => {
+    const w = await mountPie({ selectable: 'multiple' })
+    await slice(w, 'run').trigger('click')
+    expect(w.emitted('update:selectedKeys')![0][0]).toEqual(['run'])
+    await slice(w, 'wait').trigger('click')
+    expect(w.emitted('update:selectedKeys')![1][0]).toEqual(['run', 'wait'])
+    await slice(w, 'wait').trigger('mouseleave')
+    expect(slice(w, 'run').classes()).toContain('is-selected')
+    expect(slice(w, 'done').classes()).toContain('is-dimmed')
+    expect(slice(w, 'run').attributes('aria-label')).toBe('生產中：40（40.0%），已選取')
+    expect(w.find('.pie-center-value').text()).toBe('50')
+    expect(w.find('.pie-center-label').text()).toBe('已選 2 項 · 50.0%')
+    expect(w.find('p[aria-live]').text()).toBe('待料，已選取')
+    await slice(w, 'run').trigger('click')
+    expect(w.emitted('update:selectedKeys')![2][0]).toEqual(['wait'])
+    expect(w.find('p[aria-live]').text()).toBe('生產中，已取消選取')
+  })
+
+  it('selectable=single 只留一塊；受控的 selectedKeys', async () => {
+    const w = await mountPie({ selectable: 'single', selectedKeys: ['run'] })
+    expect(slice(w, 'run').attributes('data-selected')).toBe('')
+    await slice(w, 'done').trigger('click')
+    expect(w.emitted('update:selectedKeys')![0][0]).toEqual(['done'])
+    await slice(w, 'done').trigger('click')
+    expect(w.emitted('update:selectedKeys')![1][0]).toEqual([])
+  })
+
+  it('drillOthers：點「其他」展開成員、返回按鈕與 Esc 回上一層', async () => {
+    const data = [5, 1, 9, 2, 3].map((v, i) => ({ id: `k${i}`, label: `L${i}`, value: v }))
+    const w = await mountPie({ data, maxSlices: 3, drillOthers: true })
+    expect(w.find('[data-drill]').exists()).toBe(false)
+    await slice(w, '__others__').trigger('click')
+    expect(slices(w).map((s) => s.attributes('data-key'))).toEqual(['k4', 'k3', 'k1'])
+    expect(w.find('[data-drill]').text()).toContain('其他')
+    const ev = w.emitted('drill-change')![0][0] as { path: string[]; slice: PieSliceEvent }
+    expect(ev.path).toEqual(['其他'])
+    expect(ev.slice.members).toHaveLength(3)
+    expect(w.find('p[aria-live]').text()).toBe('已展開「其他」的 3 項')
+    // 下方圖例高度 0、標題 0：直徑扣掉返回列 24px
+    expect(w.find('svg').attributes('width')).toBe('176')
+    await key(w, 'Escape')
+    expect(slices(w)).toHaveLength(3)
+    expect(w.emitted('drill-change')![1][0]).toEqual({ path: [], slice: null })
+    await slice(w, '__others__').trigger('click')
+    await w.find('[data-drill-back]').trigger('click')
+    expect(w.find('[data-drill]').exists()).toBe(false)
   })
 })

@@ -55,6 +55,13 @@
 
 ### 新增
 
+- **SlopeChart 斜率圖 / slope**（charts）：每個項目在「前期」「本期」兩條直軸上各一點、連成一條線，一眼看出誰進步誰退步。
+  `higherIsBetter` 決定改善 / 惡化的顏色（也可設 `false` 給不良率、工時，或 `null` 不分好壞），`flatThreshold` 以內算持平。
+  兩側標籤擠在一起時自動推開並畫引線；圖例可隱藏上升 / 下降 / 持平；點線選取（`v-model:selected`，可複選）。
+  ↑ ↓ 逐項、Enter 選取。工具函式 `slopeItems`、`spreadLabels`。
+- **IcicleChart 冰柱圖 / icicle**（charts）：階層資料一層一欄、由左往右拆開，矩形高度和數值成正比。點矩形放大到那一層
+  （`v-model:focus-path`，平滑動畫，減少動態時直接跳），點最左欄或麵包屑回上層；一次最多 `levels` 欄，窄螢幕兩欄。
+  滑過強調祖先與子孫。← → 換層、↑ ↓ 同欄移動、Enter 放大、Esc 回上一層。工具函式 `icicleLayout`、`icicleStep`。
 - **HexbinChart 六角密度圖 / hexbin**（charts）：上萬筆量測把平面切成六角格、數每格點數，顏色深淺表示密度（sqrt / linear / log 色階，
   或用 `colorRange` 自訂）。滑過看點數、佔比與範圍，色階上標出位置；點一格選取（`v-model:selected-bin`）並畫出格子裡的點，
   `bin-click` 帶出原始資料。方向鍵移到相鄰格、Home 跳到最密的一格。工具函式 `hexbinPixels`、`hexBinOf`。
@@ -1145,6 +1152,9 @@
 
 ### 變更
 
+- **PieChart**：扇形可用鍵盤操作 —— 只有一個 Tab 停點，方向鍵順著圓周切換、Home / End、Enter 等同點擊、Esc 關閉；
+  新增 `selectable`（single / multiple）與 `v-model:selected-keys`，選取的扇形突出、其他變淡，環圈中央顯示選取合計與佔比；
+  新增 `drillOthers`：點「其他」展開它包含的項目，上方出現返回按鈕（`drill-change` 事件）。操作結果會唸給螢幕閱讀器。右側圖例放不下（圓小於 120px，例如手機）時自動改放下方。
 - **ParetoChart**：新增 tooltip（數量、佔比、累積百分比）與 tooltip 插槽、`enableTooltip`；整欄都是感應區（很矮的長條也點得到），
   滑過時其他長條變淡，累積點拉一條虛線到右側軸。點擊選取（`v-model:selected`、`bar-click`、`bar-hover`）；
   圖可用鍵盤操作：← → 逐項、Enter 選取、Esc 取消。
