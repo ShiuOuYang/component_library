@@ -12,7 +12,7 @@
         :placeholder="i18n.treemap.searchPlaceholder"
         data-treemap-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
-        @keydown.esc.stop.prevent="setQuery('')"
+        @keydown.esc="onSearchEscape"
       />
       <nav v-if="crumbs.length > 1" :aria-label="i18n.treemap.breadcrumb" class="min-w-0">
         <ol class="flex flex-wrap items-center gap-1 text-xs">
@@ -466,6 +466,13 @@ function tileOpacity(t: TreemapTile): number {
   return 0.3
 }
 const pctText = (r: number) => `${d3.format('.1f')(r * 100)}%`
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!query.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
+}
 function setQuery(q: string): void {
   query.value = q
   emit('update:highlight', q)

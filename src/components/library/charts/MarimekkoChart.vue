@@ -472,6 +472,8 @@ function onKey(e: KeyboardEvent): void {
     // 分層：先清除欄的選取，再取消標示的類別
     if (colSel.value.length) clearColumns()
     else if (selectedSeg.value !== null) toggleSeg(selectedSeg.value)
+    else return
+    e.preventDefault()
     return
   }
   if (!next[e.key]) return

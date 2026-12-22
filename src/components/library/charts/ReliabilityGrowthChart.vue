@@ -484,6 +484,8 @@ function onKeydown(e: KeyboardEvent) {
     if (hoverIndex.value !== null) clearHover()
     else if (selIndex.value !== null) setSelected(null)
     else if (focusSeg.value !== null) toggleFocus(focusSeg.value)
+    else return
+    e.preventDefault()
   }
 }
 

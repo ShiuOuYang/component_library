@@ -575,6 +575,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
     else if (props.comparable && comparison.value) setCompare(null)
+    else return
+    event.preventDefault()
   }
 }
 

@@ -536,7 +536,9 @@ function onKeydown(event: KeyboardEvent): void {
     // 🔧 分層：先收掉滑過／鍵盤所在，再取消固定的往來，最後取消選取
     if (activeGroup.value >= 0 || activeChord.value >= 0 || kbGroup.value >= 0) clearHover()
     else if (pinned.value !== null) pinned.value = null
-    else clearSelection()
+    else if (selectedLocal.value !== null) clearSelection()
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

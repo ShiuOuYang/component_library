@@ -664,6 +664,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (tooltipVisible.value) clearHover()
     else if (zoneIndex.value !== null) setZone(null)
     else if (selPoint.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

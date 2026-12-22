@@ -520,6 +520,8 @@ function onKeydown(event: KeyboardEvent): void {
     onBinClick(i)
     return
   } else if (event.key === 'Escape') {
+    if (hoverIndex.value < 0) return
+    event.preventDefault()
     clearHover()
     return
   } else return

@@ -468,6 +468,9 @@ function onKey(e: KeyboardEvent) {
     return
   } else if (e.key === 'Escape') {
     if (selLocal.value !== null) setSelected(null)
+    else if (kbFocus.value) kbFocus.value = false
+    else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

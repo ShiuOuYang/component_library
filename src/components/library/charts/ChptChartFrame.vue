@@ -18,7 +18,6 @@
         :aria-label="open && !props.title ? props.ariaLabel || t.chartFrame.expand : undefined"
         :tabindex="open ? -1 : undefined"
         :data-expanded="open || undefined"
-        @keydown.esc="onEscape"
       >
         <header v-if="hasHeader" class="flex flex-wrap items-start justify-end gap-x-3 gap-y-1.5 px-4 pt-3">
           <div class="min-w-0 flex-1 basis-40">
@@ -288,7 +287,7 @@ function setExpanded(value: boolean): void {
   emit('update:expanded', value)
 }
 
-const { open, layer, zIndex, reserved, onEscape } = useExpandPanel(wantExpanded, {
+const { open, layer, zIndex, reserved } = useExpandPanel(wantExpanded, {
   root,
   panel,
   initialFocus: () => expandButton.value,

@@ -714,6 +714,7 @@ function onKey(e: KeyboardEvent): void {
     return
   }
   if (e.key === 'Escape') {
+    if (selection.value.length) e.preventDefault()
     setSelection([])
     return
   }

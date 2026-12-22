@@ -635,6 +635,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
     else if (span.value) setRange(null)
+    else return
+    event.preventDefault()
   }
 }
 

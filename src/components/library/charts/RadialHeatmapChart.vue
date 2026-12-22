@@ -641,6 +641,8 @@ function onKeydown(event: KeyboardEvent): void {
     else if (selIndex.value) setSelected(null)
     else if (focus.value) clearFocus()
     else if (levelFocus.value !== null) levelFocus.value = null
+    else return
+    event.preventDefault()
   }
 }
 

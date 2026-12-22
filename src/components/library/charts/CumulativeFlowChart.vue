@@ -417,7 +417,8 @@ function onKey(e: KeyboardEvent) {
       selDay.value = null
       emit('update:selected', null)
       live.value = t.value.cleared
-    }
+    } else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

@@ -63,6 +63,11 @@
         <div class="space-y-4">
           <ChptInput v-model="editName" label="名稱" placeholder="請輸入名稱" full-width />
           <ChptTextarea v-model="editDesc" label="說明" placeholder="請輸入說明" rows="3" full-width />
+          <div class="flex flex-wrap gap-4">
+            <ChptSelect v-model="editLine" label="線別" :options="editLines" clearable />
+            <ChptDatePicker v-model="editDate" label="上線日" />
+          </div>
+          <p class="text-xs text-content-secondary">打開線別或日期後按 Esc：先收起選單，再按一次才關閉對話框。</p>
         </div>
         <template #footer>
           <div class="flex justify-end gap-2">
@@ -115,7 +120,11 @@
       <p class="text-sm text-content-secondary mt-3">
         <strong>焦點：</strong>開啟時聚焦內容（或頁尾）裡第一個可操作的元素，不是標題列的關閉鈕；要指定別的元素就在它上面加 <code>autofocus</code>。
         dialog 與有遮罩的 window 會把 Tab 困在視窗內；遮罩為 0 的 window 是非模態，焦點移進去但可以 Tab 出來。關閉後焦點回到觸發鈕。
-        巢狀開啟時 Escape 只關最上層。
+      </p>
+      <p class="text-sm text-content-secondary mt-3">
+        <strong>Escape 一次只關一層：</strong>巢狀開啟時只關最上層；對話框裡展開的選單、日期面板、編輯中的格子、拖到一半的卡片、圖表的選取會先用掉這次按鍵，
+        沒有東西可收了才關對話框，填到一半的內容不會因為收選單而不見。注音、倉頡選字中的 Escape 只取消選字。
+        自己寫的控制項放進對話框時，用掉 Escape 就呼叫 <code>event.preventDefault()</code>，沒東西可收就不要攔（寫法見「最佳實踐」的浮層一節）。
       </p>
     </section>
 
@@ -136,7 +145,7 @@
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDrawer } from '@/components/library'</code>
         </p>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>注意：</strong>抽屜是對話框（role=dialog、aria-modal）：焦點困在面板內、Escape 關閉、關閉後焦點回到觸發鈕。
+          <strong>注意：</strong>抽屜是對話框（role=dialog、aria-modal）：焦點困在面板內、Escape 關閉（裡面展開的選單先收，與 ChptModal 相同）、關閉後焦點回到觸發鈕。
           開啟時聚焦內容裡第一個可操作的元素；要指定別的元素就在它上面加 <code>autofocus</code>。<code>size</code> 超過視窗時以視窗為上限。
         </p>
 
@@ -551,7 +560,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { ref, watch } from 'vue'
-import { ChptModal, ChptModalDock, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptProgress, ChptTag, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptIdleTimeout, ChptSwitch, useIdle } from '@/components/library'
+import { ChptModal, ChptModalDock, ChptPopconfirm, ChptButton, ChptInput, ChptTextarea, ChptSelect, ChptDatePicker, ChptProgress, ChptTag, ChptConfirmHost, useConfirm, ChptCodeBlock, ChptIdleTimeout, ChptSwitch, useIdle } from '@/components/library'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
@@ -890,6 +899,13 @@ const dropdownSlots = [
 const modalOpen = ref(false)
 const editName = ref('')
 const editDesc = ref('')
+const editLine = ref('')
+const editLines = [
+  { value: 'smt-1', label: 'SMT 1 線' },
+  { value: 'smt-2', label: 'SMT 2 線' },
+  { value: 'asm-1', label: '組裝 1 線' },
+]
+const editDate = ref(null)
 
 // window 多視窗示範
 const windowA = ref(false)

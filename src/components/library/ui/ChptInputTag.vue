@@ -230,6 +230,8 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (event.key === 'Escape') {
+    if (pendingRemove.value === null) return
+    event.preventDefault()
     pendingRemove.value = null
     return
   }

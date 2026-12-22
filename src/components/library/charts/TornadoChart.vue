@@ -568,6 +568,8 @@ function onKeydown(event: KeyboardEvent): void {
     else if (selIndex.value !== null) setSelected(null)
     else if (scenarioResult.value !== null) setScenario({})
     else if (expanded.value) toggleExpanded()
+    else return
+    event.preventDefault()
   }
 }
 

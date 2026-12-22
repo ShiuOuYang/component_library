@@ -737,6 +737,8 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (k === 'Escape') {
+    if (!cursor.value && !brushState.value && !focusPair.value) return
+    event.preventDefault()
     cursor.value = null
     if (brushState.value) setBrush(null)
     else focusPair.value = null

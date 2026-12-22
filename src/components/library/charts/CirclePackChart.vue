@@ -16,7 +16,7 @@
         data-pack-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
-        @keydown.esc.stop.prevent="setQuery('')"
+        @keydown.esc="onSearchEscape"
       />
       <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
@@ -520,6 +520,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else if (event.key === 'Escape' || event.key === 'Backspace') {
     if (!focusNode.value?.parentId) {
+      if (event.key === 'Escape' && (active.value || tooltipVisible.value)) event.preventDefault()
       clearHover()
       return
     }
@@ -576,6 +577,13 @@ const matchHolders = computed(() => {
   }
   return out
 })
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!query.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
+}
 function setQuery(q: string): void {
   if (q === query.value) return
   query.value = q

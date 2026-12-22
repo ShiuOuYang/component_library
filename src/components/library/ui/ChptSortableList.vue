@@ -361,6 +361,9 @@ function finish(): void {
 }
 function onCancelKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && drag) {
+    // 只取消拖曳，不要連外面的對話框一起關
+    e.preventDefault()
+    e.stopPropagation()
     finish()
     announcement.value = t.value.sortable.cancelled
   }
@@ -369,13 +372,13 @@ function listen(): void {
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', finish)
-  window.addEventListener('keydown', onCancelKey)
+  window.addEventListener('keydown', onCancelKey, true)
 }
 function unlisten(): void {
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', finish)
-  window.removeEventListener('keydown', onCancelKey)
+  window.removeEventListener('keydown', onCancelKey, true)
 }
 
 // ---- 鍵盤 ----

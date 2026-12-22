@@ -154,13 +154,14 @@ function isTextEntry(el: EventTarget | null): boolean {
 function onDocumentKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
   if (isTextEntry(event.target)) return
+  event.preventDefault() // 用掉了：同時開著的工作視窗不要一起關
   clear()
 }
 let listening = false
 function syncListener(): void {
   const want = visible.value && props.clearOnEscape && typeof document !== 'undefined'
   if (want === listening) return
-  // 冒泡階段：對話框（capture 並停止傳遞）、選單（preventDefault）先處理掉的 Esc 不會到這裡
+  // 冒泡階段：對話框（停止傳遞）、選單（preventDefault）先處理掉的 Esc 不會到這裡
   if (want) document.addEventListener('keydown', onDocumentKeydown)
   else document.removeEventListener('keydown', onDocumentKeydown)
   listening = want

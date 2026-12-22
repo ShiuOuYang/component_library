@@ -489,6 +489,8 @@ function onKeydown(event: KeyboardEvent): void {
     // 🔧 分層：先關閉 tooltip，再清除選取
     if (tooltipVisible.value) clearHover()
     else if (props.selected.length) setSelected([])
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

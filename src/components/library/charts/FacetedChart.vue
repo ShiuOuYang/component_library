@@ -959,7 +959,10 @@ function escape(): boolean {
 function onKeydown(event: KeyboardEvent): void {
   if (!cursorOn.value && !props.expandable) return;
   if (event.key === 'Escape') {
-    if (escape()) event.stopPropagation();
+    if (escape()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     return;
   }
   if (!cursorOn.value || event.ctrlKey || event.metaKey || event.altKey) return;

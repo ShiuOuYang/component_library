@@ -741,6 +741,8 @@ function onKeydown(event: KeyboardEvent): void {
       if (hoverIndex.value !== null || tooltipVisible.value) clearHover()
       else if (selectedGroups.value.length) setSelected([])
       else if (probeValue.value !== null) setProbe(null)
+      else return
+      event.preventDefault()
       return
     default:
       return

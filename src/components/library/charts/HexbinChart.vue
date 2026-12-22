@@ -828,7 +828,9 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (event.key === 'Escape') {
     if (active.value >= 0) clearHover()
     else if (brushed.value) setBrush(null)
-    else select(null)
+    else if (selectedKey.value !== null) select(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

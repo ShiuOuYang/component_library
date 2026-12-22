@@ -365,10 +365,12 @@ function setQuadrant(q: ReliabilityQuadrant | null): void {
 const members = computed(() => (quadLocal.value ? quadrantMembers(plotted.value, targets.value, quadLocal.value) : []))
 const dimByQuad = (s: ReliabilityStat) => quadLocal.value !== null && quadrantOf(s) !== quadLocal.value
 /** Esc 分層：先收提示，再取消選取，最後取消象限篩選 */
-function onEsc(): void {
+function onEsc(event: KeyboardEvent): void {
   if (tip.value !== null) tip.value = null
   else if (selectedEq.value) select(selectedEq.value)
   else if (quadLocal.value) setQuadrant(null)
+  else return
+  event.preventDefault()
 }
 
 // ---- 拖曳界線 ----

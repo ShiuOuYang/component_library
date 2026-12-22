@@ -354,9 +354,12 @@ function clearImprovements() {
   simLive.value = t.value.simCleared
 }
 /** Esc：先關面板，再清除模擬 */
-function onEscape() {
+function onEscape(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
   if (activeLoss.value) activeLoss.value = null
-  else clearImprovements()
+  else if (hasImprovements.value) clearImprovements()
+  else return
+  event.preventDefault()
 }
 
 defineExpose({

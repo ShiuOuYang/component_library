@@ -568,6 +568,7 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
     e.preventDefault()
     toggle(r)
   } else if (e.key === 'Escape') {
+    const hovered = hoverPoint.value !== null
     hoverPoint.value = null
     if (selectedName.value !== null) {
       selectedName.value = null
@@ -575,7 +576,8 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
     } else if (compareLocal.value) {
       // 先取消高亮，再清除比較
       setCompare(null)
-    }
+    } else if (!hovered) return
+    e.preventDefault()
   }
 }
 

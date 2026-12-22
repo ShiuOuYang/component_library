@@ -742,6 +742,8 @@ function onKeydown(event: KeyboardEvent): void {
     else if (brushState.value) setBrush(null)
     else if (selState.value !== null) setSelected(null)
     else if (activeGroup.value !== null) activeGroup.value = null
+    else return
+    event.preventDefault()
   }
 }
 

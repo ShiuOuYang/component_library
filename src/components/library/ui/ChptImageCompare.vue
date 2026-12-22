@@ -100,7 +100,7 @@
               :aria-valuetext="`${Math.round(position)}%`"
               class="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
               style="background: #fff; color: #1f2937"
-              @keydown.stop="onHandleKeydown"
+              @keydown="onHandleKeydown"
             >
               <span class="material-symbols-outlined text-lg" aria-hidden="true">code</span>
             </span>
@@ -402,6 +402,7 @@ function onHandleKeydown(e: KeyboardEvent): void {
     Home: 0,
     End: 100,
   }
+  if (e.key !== 'Escape') e.stopPropagation() // 方向鍵、+ − 不要連圖片一起移動縮放；Esc 放行給外面的對話框
   if (!(e.key in map)) return
   e.preventDefault()
   setPosition(map[e.key])

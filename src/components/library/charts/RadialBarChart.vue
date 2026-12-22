@@ -580,6 +580,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (tooltipVisible.value) clearHover()
     else if (filterActive.value) setStatusFilter(null)
     else if (selectedItem.value) setSelected(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

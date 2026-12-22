@@ -466,8 +466,10 @@ function onKey(e: KeyboardEvent) {
   const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
   // 🔧 Esc 分層：先收游標，再清除釘選點
   if (e.key === 'Escape') {
-    if (cursor.value) return setCursor(null)
-    if (pinsLocal.value.length) return clearPins()
+    if (cursor.value) setCursor(null)
+    else if (pinsLocal.value.length) clearPins()
+    else return
+    e.preventDefault()
     return
   }
   if (e.key === 'Enter' && cursor.value) {

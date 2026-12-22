@@ -615,6 +615,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (tooltipVisible.value) clearHover()
     else if (span.value) setRange(null)
     else if (selPeriod.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

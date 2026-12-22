@@ -391,6 +391,8 @@ function onKeydown(event: KeyboardEvent): void {
       next = n - 1
       break
     case 'Escape':
+      if (!tooltipVisible.value) return
+      event.preventDefault()
       clearHover()
       return
     default:

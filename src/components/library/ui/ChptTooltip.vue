@@ -191,14 +191,18 @@ function cancelHide(): void {
   }
 }
 
-/** Esc 在任何地方都能關（WCAG 1.4.13：可關閉）——原本只有焦點在觸發元素裡才有效，滑鼠停留時關不掉 */
+/**
+ * Esc 在任何地方都能關（WCAG 1.4.13：可關閉）——原本只有焦點在觸發元素裡才有效，滑鼠停留時關不掉。
+ * 提示也算一層：對話框裡的提示顯示中，這次按鍵只收提示，對話框要再按一次才關。
+ * 只標記「用掉了」、不擋傳遞：焦點所在的控制項仍會收到（展開的選單照常收起來）。
+ */
 function onGlobalKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && visible.value) {
-    cancelHide()
-    visible.value = false
-    linkDescription(false)
-    emit('hide')
-  }
+  if (event.key !== 'Escape' || !visible.value) return
+  event.preventDefault()
+  cancelHide()
+  visible.value = false
+  linkDescription(false)
+  emit('hide')
 }
 
 function show(): void {
@@ -207,7 +211,8 @@ function show(): void {
   if (!visible.value) {
     visible.value = true
     emit('show')
-    document.addEventListener('keydown', onGlobalKeydown)
+    // window 的 capture 階段：要比對話框的處理先執行
+    window.addEventListener('keydown', onGlobalKeydown, true)
   }
   nextTick(() => {
     linkDescription(true)
@@ -221,7 +226,7 @@ function hide(): void {
     hideTimer = null
     visible.value = false
     linkDescription(false)
-    document.removeEventListener('keydown', onGlobalKeydown)
+    window.removeEventListener('keydown', onGlobalKeydown, true)
     emit('hide')
   }, 100)
 }
@@ -250,7 +255,7 @@ function handleResize(): void {
 onMounted(() => window.addEventListener('resize', handleResize))
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
-  document.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('keydown', onGlobalKeydown, true)
   if (hideTimer) clearTimeout(hideTimer)
 })
 

@@ -317,7 +317,9 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else if (event.key === 'Escape') {
     if (active.value >= 0) clearHover()
-    else setSelected(null)
+    else if (selectedName.value !== null) setSelected(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

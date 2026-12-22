@@ -792,6 +792,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
     else if (selLeaf.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

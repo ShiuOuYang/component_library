@@ -219,7 +219,8 @@ function onFocusOut(event: FocusEvent): void {
 }
 
 function onEscape(event: KeyboardEvent): void {
-  if (!isOpen.value) return
+  if (!isOpen.value || event.defaultPrevented) return
+  event.preventDefault()
   event.stopPropagation()
   close(true)
 }

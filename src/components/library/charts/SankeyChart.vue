@@ -463,6 +463,8 @@ function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
     // 先關提示框，再按一次取消追蹤
     if (active.value) active.value = null
     else if (pinnedNode.value) setSelected(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

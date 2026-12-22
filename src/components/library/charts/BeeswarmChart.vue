@@ -653,7 +653,9 @@ function onKeydown(event: KeyboardEvent): void {
     // 沒有焦點點時 Esc 仍可清除選取與範圍
     if (k === 'Escape') {
       if (selLocal.value.length) clearSelection()
-      else clearRange()
+      else if (rangeLocal.value) clearRange()
+      else return
+      event.preventDefault()
     }
     return
   }
@@ -672,7 +674,9 @@ function onKeydown(event: KeyboardEvent): void {
     // 分層：先收 tooltip，再清除選取，最後清除範圍
     if (tooltipVisible.value) clearHover()
     else if (selLocal.value.length) clearSelection()
-    else clearRange()
+    else if (rangeLocal.value) clearRange()
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

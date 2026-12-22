@@ -554,6 +554,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (hoverKey.value) clearHover()
     else if (selKey.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

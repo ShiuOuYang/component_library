@@ -5,9 +5,11 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
  *
  * 集中處理四件原本各元件各自為政、或根本沒做的事：
  *
- * 1. **Escape 只關最上層**
+ * 1. **Escape 一次只關一層**
  *    原本每個 Modal 實例各自綁 document 的 keydown，開三個視窗按一次 Escape
- *    會三個一起關。改為全域一個監聽器 + 一個堆疊，只有堆疊頂端會收到。
+ *    會三個一起關。改為一個堆疊，只有最上層會關。
+ *    浮層裡的控制項先用：展開的下拉選單、編輯中的格子、圖表的選取，按 Escape 先收掉它們，
+ *    沒有人用掉才關浮層。控制項用 preventDefault() 或 stopPropagation() 表示「這次我用掉了」。
  *
  * 2. **焦點陷阱**
  *    Tab / Shift+Tab 只在浮層內循環，不會跑到背後的頁面。
@@ -34,7 +36,7 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
  */
 
 export interface UseOverlayOptions {
-  /** 按下 Escape 且本浮層位於最上層時呼叫 */
+  /** 按下 Escape、裡面沒有控制項用掉、且本浮層位於最上層時呼叫 */
   onEscape?: () => void
   /** 是否允許 Escape 關閉（每次按鍵即時求值） */
   closeOnEscape?: () => boolean
@@ -154,14 +156,46 @@ function unlockScroll(): void {
   document.body.style.paddingRight = previousBodyPaddingRight
 }
 
+/** 沒有人用掉的 Escape；輸入法選字中的 Escape 是取消選字，不算 */
+function isUnusedEscape(event: KeyboardEvent): boolean {
+  return event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229
+}
+
+/** 關掉一層；背景頁面的監聽器（例如清除勾選）不該再收到同一次按鍵 */
+function escapeFrom(entry: OverlayEntry | undefined, event: KeyboardEvent): void {
+  if (!entry) return
+  if (entry.options.closeOnEscape?.() === false) {
+    // 不能用 Escape 關的對話框：頁面被它蓋住，一樣不該有反應。沒有遮罩的視窗則讓頁面照常處理
+    if (entry.options.trapFocus !== false) event.stopPropagation()
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  entry.options.onEscape?.()
+}
+
+/** 焦點停在某個控制項上（不是掉到 body）：它可能要先用這次按鍵 */
+function onControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target !== document.body && target !== document.documentElement
+}
+
+/** 上面還有會困住焦點的浮層：焦點不該在這一層，按鍵歸最上層 */
+function isCovered(entry: OverlayEntry): boolean {
+  return stack.slice(stack.indexOf(entry) + 1).some((above) => above.options.trapFocus !== false)
+}
+
+/** 焦點在浮層外（傳送到別處的選單、背景頁面）的 Escape，一路沒有人用掉才會到這裡 */
+function handleOutsideEscape(event: KeyboardEvent): void {
+  if (isUnusedEscape(event)) escapeFrom(stack[stack.length - 1], event)
+}
+
 function handleGlobalKeydown(event: KeyboardEvent): void {
   const top = stack[stack.length - 1]
   if (!top) return
 
   if (event.key === 'Escape') {
-    if (top.options.closeOnEscape?.() === false) return
-    event.stopPropagation()
-    top.options.onEscape?.()
+    // 焦點在控制項上時先放行，等它處理完再由浮層的監聽器接手（見 useOverlay 裡的 onContainerKeydown）
+    if (isUnusedEscape(event) && !onControl(event.target)) escapeFrom(top, event)
     return
   }
 
@@ -194,8 +228,9 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 
 function ensureKeydownBound(): void {
   if (!isBrowser || keydownBound) return
-  // capture 階段：確保在元件自己的 handler 之前判斷是否為最上層
+  // capture 階段：Tab 要在瀏覽器移動焦點之前處理
   document.addEventListener('keydown', handleGlobalKeydown, true)
+  document.addEventListener('keydown', handleOutsideEscape)
   keydownBound = true
 }
 
@@ -203,6 +238,7 @@ function ensureKeydownBound(): void {
 function unbindKeydownIfIdle(): void {
   if (!isBrowser || !keydownBound || stack.length > 0) return
   document.removeEventListener('keydown', handleGlobalKeydown, true)
+  document.removeEventListener('keydown', handleOutsideEscape)
   keydownBound = false
 }
 
@@ -251,7 +287,23 @@ export function useOverlay(
     previouslyFocused = null
   }
 
+  /** 浮層裡的 Escape 冒泡到最外面：裡面的控制項都沒用掉，才輪到這一層 */
+  function onContainerKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || isCovered(entry)) return
+    if (isUnusedEscape(event)) escapeFrom(entry, event)
+    else event.stopPropagation() // 裡面用掉了：外層的浮層與背景頁面都不必再處理
+  }
+
   watch(isOpen, (open) => (open ? activate() : deactivate()), { immediate: true })
+  watch(
+    [isActive, container],
+    ([active, el], _, onCleanup) => {
+      if (!active || !el) return
+      el.addEventListener('keydown', onContainerKeydown)
+      onCleanup(() => el.removeEventListener('keydown', onContainerKeydown))
+    },
+    { immediate: true, flush: 'post' }
+  )
 
   onBeforeUnmount(deactivate)
 }

@@ -518,7 +518,10 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value)
     return
   }
-  if (k === 'Escape') clearHover()
+  if (k === 'Escape' && tooltipVisible.value) {
+    event.preventDefault()
+    clearHover()
+  }
 }
 
 const ariaLabel = computed(() => {

@@ -709,7 +709,10 @@ function onKeydown(event: KeyboardEvent): void {
       if (drillStack.value.length) {
         event.preventDefault()
         drillUp()
-      } else clearHover()
+      } else if (hoverKey.value !== null) {
+        event.preventDefault()
+        clearHover()
+      }
       return
     default:
       return

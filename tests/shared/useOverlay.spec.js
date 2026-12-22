@@ -1,5 +1,5 @@
 /* eslint-disable vue/one-component-per-file -- 測試裡就地定義多個浮層元件 */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, useTemplateRef } from 'vue'
 import { mount } from '@vue/test-utils'
 import { useOverlay } from '@/components/library/shared/useOverlay'
@@ -81,6 +81,142 @@ describe('useOverlay', () => {
       expect(onEscape).toHaveBeenCalledTimes(1)
 
       wrapper.unmount()
+    })
+  })
+
+  describe('Escape：裡面的控制項先用', () => {
+    /** 背景頁面的監聽器：浮層開著時不該收到 Escape */
+    const background = vi.fn()
+    beforeEach(() => {
+      background.mockClear()
+      document.addEventListener('keydown', background)
+    })
+    afterEach(() => {
+      document.removeEventListener('keydown', background)
+      document.body.innerHTML = ''
+    })
+
+    function pressOn(el, init = {}) {
+      const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })
+      el.dispatchEvent(e)
+      return e
+    }
+    const button = (o) => o.wrapper.element
+
+    it.each(['preventDefault', 'stopPropagation'])('控制項用 %s 表示用掉了：這次不關，下一次才關', async (signal) => {
+      const o = makeOverlay()
+      await nextTick()
+      const first = button(o).querySelector('.first')
+      let menuOpen = true
+      first.addEventListener('keydown', (e) => {
+        if (!menuOpen) return
+        menuOpen = false
+        e[signal]()
+      })
+
+      pressOn(first)
+      expect(menuOpen).toBe(false)
+      expect(o.onEscape).not.toHaveBeenCalled()
+      expect(background).not.toHaveBeenCalled()
+
+      const second = pressOn(first)
+      expect(o.onEscape).toHaveBeenCalledTimes(1)
+      expect(second.defaultPrevented).toBe(true)
+      expect(background).not.toHaveBeenCalled()
+      o.wrapper.unmount()
+    })
+
+    it('輸入法選字中的 Escape 只取消選字', async () => {
+      const o = makeOverlay()
+      await nextTick()
+      const first = button(o).querySelector('.first')
+      pressOn(first, { isComposing: true })
+      pressOn(first, { keyCode: 229 })
+      expect(o.onEscape).not.toHaveBeenCalled()
+      pressOn(first)
+      expect(o.onEscape).toHaveBeenCalledTimes(1)
+      o.wrapper.unmount()
+    })
+
+    it('巢狀：在上層按只關上層，不論上層的 DOM 在不在下層裡面', async () => {
+      const outer = makeOverlay()
+      const inner = makeOverlay()
+      await nextTick()
+      pressOn(button(inner).querySelector('.first'))
+      expect([outer, inner].map((o) => o.onEscape.mock.calls.length)).toEqual([0, 1])
+
+      button(outer).appendChild(button(inner))
+      pressOn(button(inner).querySelector('.first'))
+      expect([outer, inner].map((o) => o.onEscape.mock.calls.length)).toEqual([0, 2])
+
+      // 焦點被程式移回下層：一樣歸最上層
+      pressOn(button(outer).querySelector('.first'))
+      expect([outer, inner].map((o) => o.onEscape.mock.calls.length)).toEqual([0, 3])
+      inner.wrapper.unmount()
+      outer.wrapper.unmount()
+    })
+
+    it('焦點在傳送到別處的選單裡：選單用掉就不關，沒用掉才關最上層', async () => {
+      const o = makeOverlay()
+      await nextTick()
+      const popup = document.createElement('div')
+      popup.innerHTML = '<button type="button">選項</button>'
+      document.body.appendChild(popup)
+      const use = (e) => e.preventDefault()
+      popup.addEventListener('keydown', use)
+      pressOn(popup.firstElementChild)
+      expect(o.onEscape).not.toHaveBeenCalled()
+
+      popup.removeEventListener('keydown', use)
+      pressOn(popup.firstElementChild)
+      expect(o.onEscape).toHaveBeenCalledTimes(1)
+      o.wrapper.unmount()
+    })
+
+    it('沒有遮罩的多個視窗：關掉焦點所在的那一個', async () => {
+      const a = makeOverlay({ trapFocus: false })
+      const b = makeOverlay({ trapFocus: false })
+      await nextTick()
+      pressOn(button(a).querySelector('.first'))
+      expect([a, b].map((o) => o.onEscape.mock.calls.length)).toEqual([1, 0])
+      pressOn(button(b).querySelector('.first'))
+      expect([a, b].map((o) => o.onEscape.mock.calls.length)).toEqual([1, 1])
+      a.wrapper.unmount()
+      b.wrapper.unmount()
+    })
+
+    it('不能用 Escape 關的對話框：背景頁面也收不到；沒有遮罩的視窗則讓頁面照常處理', async () => {
+      const modal = makeOverlay({ closeOnEscape: () => false })
+      await nextTick()
+      pressOn(button(modal).querySelector('.first'))
+      expect(modal.onEscape).not.toHaveBeenCalled()
+      expect(background).not.toHaveBeenCalled()
+      modal.wrapper.unmount()
+
+      const tool = makeOverlay({ closeOnEscape: () => false, trapFocus: false })
+      await nextTick()
+      pressOn(button(tool).querySelector('.first'))
+      expect(tool.onEscape).not.toHaveBeenCalled()
+      expect(background).toHaveBeenCalledTimes(1)
+      tool.wrapper.unmount()
+    })
+
+    it('關閉後不再攔截；重新開啟時又有作用', async () => {
+      const o = makeOverlay()
+      await nextTick()
+      o.open.value = false
+      await nextTick()
+      const page = document.createElement('button')
+      document.body.appendChild(page)
+      expect(pressOn(page).defaultPrevented).toBe(false)
+      expect(background).toHaveBeenCalledTimes(1)
+
+      o.open.value = true
+      await nextTick()
+      await nextTick()
+      pressOn(button(o).querySelector('.first'))
+      expect(o.onEscape).toHaveBeenCalledTimes(1)
+      o.wrapper.unmount()
     })
   })
 

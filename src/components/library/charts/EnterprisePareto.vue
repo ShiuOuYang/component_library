@@ -852,7 +852,8 @@ const handleBarKey = (event: KeyboardEvent, d: ParetoDatum): void => {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     toggleCategory(categoryOf(d));
-  } else if (event.key === 'Escape') {
+  } else if (event.key === 'Escape' && selectedLocal.value.length) {
+    event.preventDefault();
     clearSelection();
   }
 };

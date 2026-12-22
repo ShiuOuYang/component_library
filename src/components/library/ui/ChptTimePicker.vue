@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'">
+  <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'" @keydown.esc="onEscape">
     <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</label>
 
     <!-- self-start：外框貼齊輸入框寬度（標籤比輸入框寬時，右側的 ✕ 與時鐘鈕才會在輸入框裡） -->
@@ -59,6 +59,7 @@
     <div
       v-if="isOpen"
       :id="panelId"
+      ref="panel"
       role="dialog"
       :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
       class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
@@ -183,6 +184,7 @@ const { id, errorId, invalid, describedBy, required } = useFormField(() => props
 const panelId = `${useId()}-panel`
 const root = useTemplateRef<HTMLElement>('root')
 const input = useTemplateRef<HTMLInputElement>('input')
+const panel = useTemplateRef<HTMLElement>('panel')
 
 /** 時鐘鈕與面板的名稱用：可見標籤優先 */
 const nameFor = computed(() => props.label || props.ariaLabel)
@@ -390,11 +392,16 @@ function onInputKeydown(event: KeyboardEvent): void {
     open(true).then(() => {
       if (isOpen.value) optionEl(0, focusValue(0))?.focus()
     })
-  } else if (event.key === 'Escape' && isOpen.value) {
-    event.preventDefault()
-    event.stopPropagation()
-    close()
   }
+}
+
+/** 展開中按 Esc 收起來，不論焦點在輸入框、時鐘鈕或面板裡（原本焦點停在時鐘鈕上時收不起來） */
+function onEscape(event: KeyboardEvent): void {
+  if (!isOpen.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  // 焦點在面板裡：面板會消失，把焦點還給輸入框
+  close(!!panel.value?.contains(event.target as Node))
 }
 
 async function moveFocus(ci: number, value: number): Promise<void> {
@@ -405,14 +412,7 @@ async function moveFocus(ci: number, value: number): Promise<void> {
 
 function onPanelKeydown(event: KeyboardEvent): void {
   const target = event.target as HTMLElement
-  if (target.getAttribute('role') !== 'option') {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      close(true)
-    }
-    return
-  }
+  if (target.getAttribute('role') !== 'option') return
   const ci = focusCol.value
   const col = columns.value[ci]
   const enabled = col.options.filter((o) => !o.disabled).map((o) => o.value)
@@ -454,7 +454,6 @@ function onPanelKeydown(event: KeyboardEvent): void {
       pick(ci, current)
       break
     case 'Enter':
-    case 'Escape':
       event.preventDefault()
       event.stopPropagation()
       close(true)

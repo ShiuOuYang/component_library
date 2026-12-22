@@ -5,7 +5,7 @@
     :class="props.variant === 'inline' ? 'chpt-badge-login inline-flex min-w-0 max-w-full items-center gap-2' : 'chpt-badge-login flex min-w-0 flex-col gap-3 rounded-lg border border-stroke-light bg-surface-primary p-4'"
     :data-state="state"
     data-badge-login
-    @keydown.esc="pending && cancelSwitch()"
+    @keydown.esc="onEscape"
   >
     <!-- 換人確認 -->
     <div
@@ -259,6 +259,11 @@ async function lookup(raw: string, source: 'scan' | 'manual' = 'manual'): Promis
 
 function acceptSwitch(): void {
   if (pending.value) login(pending.value)
+}
+function onEscape(event: KeyboardEvent): void {
+  if (!pending.value) return
+  event.preventDefault()
+  cancelSwitch()
 }
 function cancelSwitch(): void {
   pending.value = null

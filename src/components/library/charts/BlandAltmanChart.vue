@@ -676,6 +676,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (tooltipVisible.value) clearHover()
     else if (selState.value !== null) setSelected(null)
     else if (activeGroup.value !== null) activeGroup.value = null
+    else return
+    event.preventDefault()
   }
 }
 

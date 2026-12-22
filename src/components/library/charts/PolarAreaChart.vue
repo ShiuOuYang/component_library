@@ -496,6 +496,8 @@ function onKeydown(event: KeyboardEvent): void {
     // 分層：先收掉 tooltip，再清除選取
     if (active.value >= 0) clearHover()
     else if (rangeIndices.value.length) setRange(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()
