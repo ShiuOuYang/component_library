@@ -32,6 +32,32 @@
         >{{ t.clear }}</button>
       </span>
     </div>
+    <div v-if="props.methodSwitchable && root" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary" data-methods>
+      <span v-for="g in methodGroups" :key="g.key" class="inline-flex items-center gap-1.5">
+        {{ g.label }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="g.label">
+          <button
+            v-for="o in g.options"
+            :key="o.value"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="g.value === o.value"
+            :data-method="o.value"
+            @click="o.pick()"
+          >{{ o.label }}</button>
+        </span>
+      </span>
+    </div>
+    <p v-if="qualityText" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-quality>
+      <span>{{ qualityText }}</span>
+      <button v-if="suggestion" type="button" class="dg-link" data-suggest @click="setClusters(suggestion.k)">{{ t.suggest(suggestion.k, suggestion.score.toFixed(2)) }}</button>
+      <span v-if="misfitText" class="text-content-primary" data-misfit>{{ misfitText }}</span>
+    </p>
+    <ul v-if="profileViews.length" class="flex flex-wrap gap-1.5 text-xs" data-profiles>
+      <li v-for="p in profileViews" :key="p.cluster" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-profile="p.cluster">
+        <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: colorOf(p.cluster) }" aria-hidden="true" />{{ p.text }}
+      </li>
+    </ul>
 
     <p v-if="!root" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -183,6 +209,9 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
+  bestClusterCount,
+  clusterProfiles,
+  clusterQuality,
   clusterTree,
   cutHeightForK,
   cutTree,
@@ -207,6 +236,9 @@ import { clipText } from '../shared/textClip'
  * - clusters 指定群數，或 cutHeight（v-model）指定切的距離；點或拖曳下方距離軸移動切線，標題列的 − ＋ 調整群數
  * - 滑過樹枝看合併距離與成員，滑過一列看所屬群、最相近的項目與原始數值
  * - 點一列選取（v-model:selected），從它到樹根的路徑加粗；鍵盤：↑ ↓ 換列、Enter 選取、＋ − 調整群數、← → 移動切線、Esc 關閉
+ * - show-profile：列出每一群哪些欄位偏高或偏低（與全部平均差幾個標準差）
+ * - show-quality：分群清楚度（輪廓係數）、建議的群數、比較像別群的項目
+ * - method-switchable：切換合併方式與距離（v-model:linkage、v-model:metric），群數不變
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -235,6 +267,12 @@ export interface DendrogramChartProps {
   standardize?: boolean
   linkage?: DendroLinkage
   metric?: DendroMetric
+  /** 顯示合併方式與距離的切換（v-model:linkage、v-model:metric） */
+  methodSwitchable?: boolean
+  /** 列出每一群的特徵：哪些欄位偏高、偏低 */
+  showProfile?: boolean
+  /** 列出分群清楚度與建議的群數 */
+  showQuality?: boolean
   /** 群數（沒給 cutHeight 時用） */
   clusters?: number | null
   /** 切的距離（v-model:cutHeight）；優先於 clusters */
@@ -267,6 +305,9 @@ const props = withDefaults(defineProps<DendrogramChartProps>(), {
   standardize: true,
   linkage: 'average',
   metric: 'euclidean',
+  methodSwitchable: false,
+  showProfile: false,
+  showQuality: false,
   clusters: 3,
   cutHeight: null,
   selected: null,
@@ -289,6 +330,8 @@ const emit = defineEmits<{
   (e: 'node-hover', node: DendroNode | null): void
   (e: 'update:selected', key: string | null): void
   (e: 'update:cutHeight', value: number): void
+  (e: 'update:linkage', linkage: DendroLinkage): void
+  (e: 'update:metric', metric: DendroMetric): void
   (e: 'clusters-change', clusters: string[][]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -315,11 +358,23 @@ const rowsByKey = computed(() => {
   })
   return m
 })
-const items = computed(() => {
-  const raw = dendroItems([...rowsByKey.value.values()], props.labelField, fieldList.value)
-  return props.standardize ? standardizeItems(raw) : raw
-})
-const root = computed(() => (items.value.length ? clusterTree(items.value, { linkage: props.linkage, metric: props.metric }) : null))
+const rawItems = computed(() => dendroItems([...rowsByKey.value.values()], props.labelField, fieldList.value))
+const items = computed(() => (props.standardize ? standardizeItems(rawItems.value) : rawItems.value))
+const linkageState = ref<DendroLinkage>(props.linkage)
+const metricState = ref<DendroMetric>(props.metric)
+watch(
+  () => props.linkage,
+  (v) => {
+    linkageState.value = v
+  },
+)
+watch(
+  () => props.metric,
+  (v) => {
+    metricState.value = v
+  },
+)
+const root = computed(() => (items.value.length ? clusterTree(items.value, { linkage: linkageState.value, metric: metricState.value }) : null))
 
 /** 每個項目最相近的另一個 */
 const nearestOf = computed(() => {
@@ -329,7 +384,7 @@ const nearestOf = computed(() => {
     let best: { key: string; distance: number } | null = null
     list.forEach((b, j) => {
       if (i === j) return
-      const d = itemDistance(a.values, b.values, props.metric)
+      const d = itemDistance(a.values, b.values, metricState.value)
       if (Number.isFinite(d) && (!best || d < best.distance)) best = { key: b.key, distance: d }
     })
     if (best) out.set(a.key, best)
@@ -339,8 +394,11 @@ const nearestOf = computed(() => {
 
 // === 切線 ===
 const internalCut = ref<number | null>(null)
+/** 切換合併方式時要維持群數，不能回到預設 */
+let keepCut = false
 watch(root, () => {
-  internalCut.value = null
+  if (keepCut) keepCut = false
+  else internalCut.value = null
 })
 const cut = computed<number | null>(() => {
   const r = root.value
@@ -395,6 +453,70 @@ function memberText(members: string[]): string {
   const shown = members.slice(0, MAX).map(labelText).join(t.value.listSeparator)
   return members.length > MAX ? `${shown}${t.value.moreMembers(members.length - MAX)}` : shown
 }
+
+// === 合併方式、群的特徵與清楚度 ===
+/** 換了算法後距離的尺度不同：依原本的群數重新決定切線 */
+function changeMethod(apply: () => void): void {
+  const k = cut.value === null ? null : clusterList.value.length
+  const before = root.value
+  apply()
+  if (root.value === before) return
+  keepCut = k !== null
+  if (k !== null) setCut(cutHeightForK(root.value, k))
+}
+function setLinkage(v: DendroLinkage): void {
+  if (v === linkageState.value) return
+  changeMethod(() => (linkageState.value = v))
+  emit('update:linkage', v)
+  announceClusters()
+}
+function setMetric(v: DendroMetric): void {
+  if (v === metricState.value) return
+  changeMethod(() => (metricState.value = v))
+  emit('update:metric', v)
+  announceClusters()
+}
+const methodGroups = computed(() => {
+  const m = t.value
+  const link = (value: DendroLinkage, label: string) => ({ value: value as string, label, pick: () => setLinkage(value) })
+  const met = (value: DendroMetric, label: string) => ({ value: value as string, label, pick: () => setMetric(value) })
+  return [
+    { key: 'linkage', label: m.linkage, value: linkageState.value as string, options: [link('average', m.linkageAverage), link('complete', m.linkageComplete), link('single', m.linkageSingle)] },
+    { key: 'metric', label: m.metric, value: metricState.value as string, options: [met('euclidean', m.metricEuclidean), met('correlation', m.metricCorrelation)] },
+  ]
+})
+
+const quality = computed(() => (props.showQuality && cut.value !== null ? clusterQuality(items.value, clusterList.value, metricState.value) : null))
+const best = computed(() => (props.showQuality ? bestClusterCount(root.value, items.value, metricState.value) : null))
+const qualityText = computed(() => {
+  const q = quality.value
+  if (!q) return ''
+  const level = q.score >= 0.5 ? t.value.qualityClear : q.score >= 0.25 ? t.value.qualityFair : t.value.qualityPoor
+  return t.value.quality(q.score.toFixed(2).replace('-', '−'), level)
+})
+/** 有明顯更清楚的群數才建議 */
+const suggestion = computed(() => {
+  const b = best.value
+  return b && quality.value && b.k !== clusterList.value.length && b.score > quality.value.score + 0.005 ? b : null
+})
+const misfitText = computed(() => {
+  const l = [...(quality.value?.byItem ?? [])].filter(([, v]) => v < 0).map(([k]) => k)
+  return l.length ? t.value.misfit(memberText(l)) : ''
+})
+const profiles = computed(() => (props.showProfile && cut.value !== null ? clusterProfiles(rawItems.value, clusterList.value) : []))
+const profileViews = computed(() =>
+  profiles.value.map((p) => {
+    // 差半個標準差以上才算特徵，最多寫三個
+    const parts = p.fields
+      .filter((f) => Math.abs(f.z) >= 0.5)
+      .slice(0, 3)
+      .map((f) => {
+        const key = fieldList.value[f.index]
+        return `${props.fieldLabels[key] ?? key} ${f.z > 0 ? '+' : '−'}${Math.abs(f.z).toFixed(1)}σ`
+      })
+    return { cluster: p.cluster, text: t.value.profile(p.cluster, p.size, parts.length ? parts.join(t.value.listSeparator) : t.value.nearMean) }
+  }),
+)
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
@@ -592,12 +714,20 @@ function setCut(v: number): void {
 function announceClusters(): void {
   if (cut.value !== null) liveText.value = t.value.clustersLive(clusterList.value.length, fmt(cut.value))
 }
-function stepClusters(delta: number): void {
+function setClusters(k: number): void {
+  const r = root.value
+  if (!r || !Number.isFinite(k)) return
+  setCut(cutHeightForK(r, Math.max(1, Math.min(leaves.value.length, Math.round(k)))))
+  announceClusters()
+}
+function stepClusters(delta: 1 | -1): void {
   const r = root.value
   if (!r) return
-  const k = Math.max(1, Math.min(leaves.value.length, clusterList.value.length + delta))
-  setCut(cutHeightForK(r, k))
-  announceClusters()
+  const now = clusterList.value.length
+  let k = now + delta
+  // 🔧 合併距離一樣時切不出剛好 k 群，切線會停在原地：往下找到真的會變的群數
+  while (delta > 0 && k < leaves.value.length && cutTree(r, cutHeightForK(r, k)).length <= now) k++
+  setClusters(k)
 }
 
 function cutFromEvent(event: MouseEvent): number {
@@ -678,6 +808,15 @@ defineExpose({
   clusters: () => clusterList.value.map((m) => [...m]),
   /** 目前切的距離 */
   cutHeight: () => cut.value,
+  /** 改成幾群 */
+  setClusters,
+  /** 切換合併方式、距離（群數不變） */
+  setLinkage,
+  setMetric,
+  /** 每一群的特徵 */
+  profiles: () => (cut.value === null ? [] : clusterProfiles(rawItems.value, clusterList.value)),
+  /** 分群清楚度與每個項目的輪廓係數 */
+  quality: () => (cut.value === null ? null : clusterQuality(items.value, clusterList.value, metricState.value)),
 })
 </script>
 
@@ -724,5 +863,20 @@ defineExpose({
 .dg-tip-fields dd {
   text-align: right;
   color: rgb(var(--t-content-primary));
+}
+
+.dg-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.dg-link:hover {
+  text-decoration: underline;
+}
+
+.dg-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

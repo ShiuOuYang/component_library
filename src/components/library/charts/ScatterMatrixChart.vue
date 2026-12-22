@@ -12,6 +12,36 @@
           @click="setBrush(null)"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="props.methodSwitchable && columns.length > 1" class="ml-auto inline-flex items-center gap-1.5">
+        {{ t.method }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.method" data-method-switch>
+          <button
+            v-for="o in methodOptions"
+            :key="o.value"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="methodState === o.value"
+            :data-method="o.value"
+            @click="setMethod(o.value)"
+          >{{ o.label }}</button>
+        </span>
+      </span>
+    </div>
+    <div v-if="topPairList.length" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-top-pairs>
+      <span>{{ t.topPairs }}</span>
+      <button
+        v-for="p in topPairList"
+        :key="`${p.a}|${p.b}`"
+        type="button"
+        class="rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+        :aria-pressed="isFocusPair(p.a, p.b)"
+        :data-top-pair="`${p.a}|${p.b}`"
+        @click="toggleFocusPair(p)"
+      >{{ labelOf(p.a) }} × {{ labelOf(p.b) }} {{ rText(p.r) }}</button>
+    </div>
+    <div v-if="comparisonViews.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-comparison>
+      <span class="text-content-secondary">{{ t.compareTitle }}</span>
+      <span v-for="c in comparisonViews" :key="c.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare="c.key">{{ c.text }}</span>
     </div>
     <ul v-if="groups.length > 1" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-content-secondary" :aria-label="t.legend" data-legend>
       <li v-for="g in groups" :key="g" class="inline-flex items-center gap-1">
@@ -45,9 +75,10 @@
             :style="{
               fill: cell.kind === 'upper' && cell.r !== null ? (cell.r >= 0 ? chartPalette.primary : chartPalette.critical) : chartTheme.surface,
               fillOpacity: cell.kind === 'upper' && cell.r !== null ? Math.abs(cell.r) * 0.22 : 1,
-              stroke: isCursor(cell) ? chartTheme.text : chartTheme.border,
+              stroke: isCursor(cell) || isFocusCell(cell) ? chartTheme.text : chartTheme.border,
             }"
-            :stroke-width="isCursor(cell) ? 2 : 1"
+            :stroke-width="isCursor(cell) || isFocusCell(cell) ? 2 : 1"
+            :data-focus="isFocusCell(cell) ? '' : undefined"
             :class="cell.kind === 'lower' ? 'cursor-crosshair' : cell.kind === 'upper' ? 'cursor-pointer' : ''"
             data-cell-bg
             @pointerdown="cell.kind === 'lower' ? onPointerDown($event, cell) : undefined"
@@ -84,8 +115,8 @@
           </template>
 
           <!-- 上三角：相關係數 -->
+          <template v-else-if="cell.kind === 'upper'">
           <text
-            v-else-if="cell.kind === 'upper'"
             :x="cell.x + cellSize / 2"
             :y="cell.y + cellSize / 2"
             text-anchor="middle"
@@ -97,6 +128,18 @@
             pointer-events="none"
             data-r
           >{{ cell.r === null ? '—' : rText(cell.r) }}</text>
+          <text
+            v-if="cell.selR !== null && cellSize >= 56"
+            :x="cell.x + cellSize / 2"
+            :y="cell.y + cellSize - 8"
+            text-anchor="middle"
+            font-size="10"
+            class="tabular-nums"
+            :style="{ fill: chartTheme.textMuted }"
+            pointer-events="none"
+            data-selected-r
+          >{{ t.selectedR(rText(cell.selR)) }}</text>
+          </template>
 
           <!-- 下三角：散佈圖 -->
           <g v-else @pointerdown="onPointerDown($event, cell)">
@@ -114,6 +157,17 @@
               :stroke-width="pt.i === hoverRow ? 1.5 : 0"
               :data-point="pt.i"
               @mouseenter="onPointEnter(pt.i, cell)"
+            />
+            <line
+              v-if="cell.fit"
+              :x1="cell.fit.x1"
+              :y1="cell.fit.y1"
+              :x2="cell.fit.x2"
+              :y2="cell.fit.y2"
+              :style="{ stroke: chartTheme.text }"
+              stroke-width="1.25"
+              pointer-events="none"
+              data-fit
             />
             <rect
               v-if="liveBrush && liveBrush.row === cell.row && liveBrush.col === cell.col"
@@ -203,16 +257,20 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   brushIndices,
   columnBins,
+  compareSelection,
   inferMatrixFields,
   matrixColumns,
   matrixStep,
   pairCorrelation,
+  rankedPairs,
   strongestPair,
   type MatrixBrush,
   type MatrixColumn,
   type MatrixField,
   type MatrixMove,
 } from './utils/scatterMatrix'
+import { marginalFit } from './utils/marginalScatter'
+import type { CorrelationMethod } from './utils/correlation'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -226,6 +284,9 @@ import { clipText } from '../shared/textClip'
  * - 在任一張散佈圖上拖曳框選（v-model:brush）：選到的列在所有格子、對角線分布同時強調，其他變灰（連動篩選）
  * - 滑過一點：同一列在所有格子一起放大，提示框列出該列所有參數；滑過上三角看 r、n 與強弱
  * - 點上三角的格子或鍵盤 Enter 送出 pair-click（例如帶到 ScatterChart 細看）
+ * - method-switchable：線性（Pearson）或等級（Spearman）相關；show-regression 在每張散佈圖畫趨勢線（框選時只用選到的點）
+ * - show-comparison：框選後列出選到的與其他的在每個參數差幾個標準差，上三角另寫框選範圍內的相關係數
+ * - top-pairs：列出最相關的幾對，點一下標出那兩格
  * - 鍵盤：Tab 進入後方向鍵在格子之間移動、Home / End、Enter 選這一對、Esc 清除框選
  */
 
@@ -252,6 +313,16 @@ export interface ScatterMatrixChartProps {
   /** 群組欄位（依群組上色） */
   groupField?: string
   groupColors?: Record<string, string>
+  /** 相關係數的算法（v-model:method） */
+  method?: CorrelationMethod
+  /** 顯示算法的切換 */
+  methodSwitchable?: boolean
+  /** 每張散佈圖畫趨勢線 */
+  showRegression?: boolean
+  /** 框選後比較選到的與其他的 */
+  showComparison?: boolean
+  /** 列出最相關的幾對（0 不列） */
+  topPairs?: number
   /** 對角線分布的分箱數 */
   bins?: number
   /** 框選範圍（可 v-model:brush） */
@@ -274,6 +345,11 @@ const props = withDefaults(defineProps<ScatterMatrixChartProps>(), {
   labelField: 'label',
   groupField: '',
   groupColors: () => ({}),
+  method: 'pearson',
+  methodSwitchable: false,
+  showRegression: false,
+  showComparison: false,
+  topPairs: 0,
   bins: 10,
   brush: null,
   pointRadius: 2.5,
@@ -290,6 +366,7 @@ const emit = defineEmits<{
   (e: 'point-hover', row: ScatterMatrixRowEvent | null): void
   (e: 'pair-click', pair: ScatterMatrixPair): void
   (e: 'update:brush', brush: MatrixBrush | null): void
+  (e: 'update:method', method: CorrelationMethod): void
   (e: 'selection-change', indices: number[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -303,11 +380,46 @@ const fieldList = computed(() => (props.fields.length ? props.fields : inferMatr
 const columns = computed(() => matrixColumns(props.data, fieldList.value))
 const n = computed(() => columns.value.length)
 const rowCount = computed(() => props.data.length)
-const strongest = computed(() => strongestPair(columns.value))
+const methodState = ref<CorrelationMethod>(props.method)
+watch(
+  () => props.method,
+  (v) => {
+    methodState.value = v
+  },
+)
+const methodOptions = computed(() => [
+  { value: 'pearson' as const, label: t.value.pearson },
+  { value: 'spearman' as const, label: t.value.spearman },
+])
+function setMethod(v: CorrelationMethod): void {
+  if (v === methodState.value) return
+  methodState.value = v
+  emit('update:method', v)
+  liveText.value = t.value.methodSet(v === 'spearman' ? t.value.spearman : t.value.pearson)
+}
+const strongest = computed(() => strongestPair(columns.value, methodState.value))
+// 最相關的幾對；點一下標出那兩格
+const topPairList = computed(() => (props.topPairs > 0 ? rankedPairs(columns.value, methodState.value).slice(0, Math.floor(props.topPairs)) : []))
+const focusPair = ref<{ a: string; b: string } | null>(null)
+const isFocusPair = (a: string, b: string) => focusPair.value?.a === a && focusPair.value.b === b
+const isFocusCell = (c: { row: number; col: number }) => {
+  const a = columns.value[Math.min(c.row, c.col)]
+  const b = columns.value[Math.max(c.row, c.col)]
+  return c.row !== c.col && !!a && !!b && isFocusPair(a.key, b.key)
+}
+function toggleFocusPair(p: { a: string; b: string; r: number; n: number }): void {
+  if (isFocusPair(p.a, p.b)) {
+    focusPair.value = null
+    return
+  }
+  focusPair.value = { a: p.a, b: p.b }
+  liveText.value = t.value.pairText(labelOf(p.a), labelOf(p.b), rText(p.r), strengthText(p.r), p.n)
+  emit('pair-click', { x: p.a, y: p.b, r: p.r, n: p.n })
+}
 const pairList = computed(() => {
   const out: Array<{ a: string; b: string; r: number | null; n: number }> = []
   for (let i = 0; i < columns.value.length; i++)
-    for (let j = i + 1; j < columns.value.length; j++) out.push({ a: columns.value[i].key, b: columns.value[j].key, ...pairCorrelation(columns.value[i], columns.value[j]) })
+    for (let j = i + 1; j < columns.value.length; j++) out.push({ a: columns.value[i].key, b: columns.value[j].key, ...pairCorrelation(columns.value[i], columns.value[j], methodState.value) })
   return out
 })
 const groups = computed(() => {
@@ -324,6 +436,8 @@ const colorOfGroup = (g: string) => {
 // === 文字 ===
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(Number(v.toPrecision(4))).replace('G', 'B'))
 const fullFmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(6))))
+/** 平均值：四位有效數字就夠 */
+const meanFmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(4))))
 const rText = (r: number) => r.toFixed(2).replace('-', '−')
 const labelOf = (key: string) => columns.value.find((c) => c.key === key)?.label ?? key
 const valueText = (c: MatrixColumn, i: number) => {
@@ -370,6 +484,14 @@ watch(
   (b) => (brushState.value = b),
 )
 const selected = computed(() => new Set(brushState.value ? brushIndices(columns.value, brushState.value) : []))
+const comparison = computed(() => (props.showComparison && brushState.value ? compareSelection(columns.value, selected.value) : []))
+const comparisonViews = computed(() =>
+  comparison.value.map((c) => {
+    const col = columns.value.find((x) => x.key === c.key)
+    const u = (v: number) => (col?.unit ? `${meanFmt(v)} ${col.unit}` : meanFmt(v))
+    return { key: c.key, text: t.value.compareItem(labelOf(c.key), `${c.z < 0 ? '−' : '+'}${Math.abs(c.z).toFixed(1)}σ`, u(c.mean), meanFmt(c.rest)) }
+  }),
+)
 const liveBrush = ref<{ row: number; col: number; px0: number; py0: number; px1: number; py1: number } | null>(null)
 
 type Cell = {
@@ -380,10 +502,34 @@ type Cell = {
   y: number
   r: number | null
   pairN: number
+  /** 只算框選到的列 */
+  selR: number | null
+  fit: { x1: number; y1: number; x2: number; y2: number } | null
   label: string
   points: Array<{ i: number; x: number; y: number; dim: boolean }>
   bins: Array<{ x: number; y: number; w: number; h: number }>
   selBins: Array<{ x: number; y: number; w: number; h: number }>
+}
+
+/** 趨勢線（框選時只用選到的點），超出格子的部分截掉 */
+function fitLine(row: number, col: number, onlySelected: boolean): Cell['fit'] {
+  const cx = columns.value[col]
+  const cy = columns.value[row]
+  const pts: Array<{ x: number; y: number }> = []
+  cx.values.forEach((x, i) => {
+    const y = cy.values[i]
+    if (x !== null && y !== null && y !== undefined && (!onlySelected || selected.value.has(i))) pts.push({ x, y })
+  })
+  const f = pts.length >= 3 ? marginalFit(pts) : null
+  if (!f) return null
+  let [a, b] = cx.extent
+  if (f.slope !== 0) {
+    const at = cy.extent.map((v) => (v - f.intercept) / f.slope)
+    a = Math.max(a, Math.min(at[0], at[1]))
+    b = Math.min(b, Math.max(at[0], at[1]))
+  }
+  if (!(a < b)) return null
+  return { x1: xPx(col, a), y1: yPx(row, f.intercept + f.slope * a), x2: xPx(col, b), y2: yPx(row, f.intercept + f.slope * b) }
 }
 
 const cells = computed<Cell[]>(() => {
@@ -395,9 +541,10 @@ const cells = computed<Cell[]>(() => {
       const x = M.l + col * cs
       const y = M.t + row * cs
       const kind: Cell['kind'] = row === col ? 'diag' : row > col ? 'lower' : 'upper'
-      const cell: Cell = { row, col, kind, x, y, r: null, pairN: 0, label: '', points: [], bins: [], selBins: [] }
+      const cell: Cell = { row, col, kind, x, y, r: null, pairN: 0, selR: null, fit: null, label: '', points: [], bins: [], selBins: [] }
       if (kind === 'upper') {
-        const pc = pairCorrelation(columns.value[col], columns.value[row])
+        const pc = pairCorrelation(columns.value[col], columns.value[row], methodState.value)
+        if (hasSel && props.showComparison) cell.selR = pairCorrelation(columns.value[col], columns.value[row], methodState.value, selected.value).r
         cell.r = pc.r
         cell.pairN = pc.n
       } else if (kind === 'diag') {
@@ -421,6 +568,7 @@ const cells = computed<Cell[]>(() => {
           if (v === null || w === null || w === undefined) return
           cell.points.push({ i, x: xPx(col, v), y: yPx(row, w), dim: hasSel && !selected.value.has(i) })
         })
+        if (props.showRegression) cell.fit = fitLine(row, col, hasSel)
         // 🔧 選到的點畫在最上面
         if (hasSel) cell.points.sort((a, b) => Number(a.dim === false) - Number(b.dim === false))
       }
@@ -453,7 +601,7 @@ function tipOf(row: number, col: number): Tip | null {
   const b = columns.value[row]
   if (!a || !b) return null
   if (row === col) return { type: 'field', x: a.key, text: fieldSummary(a) }
-  const pc = pairCorrelation(a, b)
+  const pc = pairCorrelation(a, b, methodState.value)
   return { type: 'pair', x: a.key, y: b.key, r: pc.r, n: pc.n }
 }
 const tooltipData = computed<Tip | null>(() => {
@@ -564,7 +712,7 @@ function pairClick(cell: Cell): void {
   const a = columns.value[cell.col]
   const b = columns.value[cell.row]
   if (!a || !b || cell.row === cell.col) return
-  const pc = pairCorrelation(a, b)
+  const pc = pairCorrelation(a, b, methodState.value)
   emit('pair-click', { x: a.key, y: b.key, ...pc })
 }
 
@@ -591,6 +739,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     cursor.value = null
     if (brushState.value) setBrush(null)
+    else focusPair.value = null
   }
 }
 
@@ -604,6 +753,12 @@ defineExpose({
   columns: () => columns.value,
   /** 目前框選到的列位置 */
   selectedIndices: () => [...selected.value],
+  /** 切換相關係數的算法 */
+  setMethod,
+  /** 參數組合依 |r| 由大到小 */
+  pairs: () => rankedPairs(columns.value, methodState.value),
+  /** 框選到的與其他的比較（需要 showComparison） */
+  comparison: () => comparison.value,
 })
 </script>
 

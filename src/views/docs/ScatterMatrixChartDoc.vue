@@ -17,6 +17,11 @@
           立刻看出它們的溫度、壓力是不是也偏（<code>v-model:brush</code>）。<strong>滑過一點</strong>，同一批在所有格子一起放大。
           點上三角的格子送出 <code>pair-click</code>。Tab 進圖後方向鍵在格子之間移動、Enter 選這一對、Esc 清除框選。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <code>show-comparison</code>：框選後直接列出選到的與其他的在每個參數差幾個標準差，差最多的排前面；上三角另外寫框選範圍內的相關係數。
+          <code>top-pairs</code> 列出最相關的幾對，點一下標出那兩格；<code>show-regression</code> 畫趨勢線；
+          <code>method-switchable</code> 可改用等級相關，不怕離群值與彎曲的關係。
+        </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ScatterMatrixChart
             v-model:brush="brush"
@@ -24,9 +29,12 @@
             :fields="fields"
             label-field="lot"
             title="射出參數"
+            :top-pairs="3"
+            show-regression
+            show-comparison
+            method-switchable
             :width="560"
             :auto-resize="true"
-            @selection-change="(idx) => (brushed = idx.map((i) => lots[i].lot))"
             @pair-click="(p) => (pairLog = `${fieldLabel(p.x)} × ${fieldLabel(p.y)}：r = ${p.r === null ? '—' : p.r.toFixed(2)}（n = ${p.n}）`)"
           />
         </div>
@@ -70,8 +78,8 @@
 
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
-import { ref } from 'vue'
-import { ChptCodeBlock, ScatterMatrixChart } from '@/components/library'
+import { computed, ref } from 'vue'
+import { brushIndices, ChptCodeBlock, matrixColumns, ScatterMatrixChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 // 以固定的偽隨機產生資料，畫面每次一樣
@@ -93,8 +101,10 @@ const fields = [
   { key: 'thickness', label: '厚度', unit: 'mm' },
 ]
 const fieldLabel = (key) => fields.find((f) => f.key === key)?.label ?? key
-const brush = ref(null)
-const brushed = ref([])
+// 一開始先框厚度偏高的那幾批
+const brush = ref({ x: 'temp', y: 'thickness', x0: 215, x1: 235, y0: 1.32, y1: 1.45 })
+const lotColumns = matrixColumns(lots, fields)
+const brushed = computed(() => (brush.value ? brushIndices(lotColumns, brush.value).map((i) => lots[i].lot) : []))
 const pairLog = ref('')
 const pCode = `<ScatterMatrixChart
   v-model:brush="brush"              // { x, y, x0, x1, y0, y1 } | null
@@ -105,6 +115,10 @@ const pCode = `<ScatterMatrixChart
     { key: 'speed', label: '射速', unit: 'mm/s' },
     { key: 'thickness', label: '厚度', unit: 'mm' },
   ]"
+  :top-pairs="3"                     // 列出最相關的三對
+  show-regression                    // 趨勢線；框選時只用選到的點
+  show-comparison                    // 框選後與其他的比較
+  method-switchable                  // 線性 / 等級相關（v-model:method）
   @selection-change="(indices) => …"
   @pair-click="({ x, y, r, n }) => …"
 />`
@@ -122,6 +136,11 @@ const props = [
   { name: 'fields', type: 'MatrixField[]', def: '[]', desc: '{ key, label?, unit? }；不給時取數值欄位（2～6 個最好讀）' },
   { name: 'labelField', type: 'string', def: "'label'", desc: '每列的名稱（提示框）' },
   { name: 'groupField / groupColors', type: 'string / Record<string, string>', def: "'' / {}", desc: '群組欄位（依群組上色）與顏色' },
+  { name: 'method', type: "'pearson' | 'spearman'", def: "'pearson'", desc: '相關係數的算法：線性或等級（v-model:method）' },
+  { name: 'methodSwitchable', type: 'boolean', def: 'false', desc: '顯示算法的切換' },
+  { name: 'showRegression', type: 'boolean', def: 'false', desc: '每張散佈圖畫趨勢線（至少 3 點；框選時只用選到的點）' },
+  { name: 'showComparison', type: 'boolean', def: 'false', desc: '框選後列出選到的與其他的平均差幾個標準差，上三角另寫框選範圍內的 r' },
+  { name: 'topPairs', type: 'number', def: '0', desc: '列出最相關的幾對，點一下標出那兩格並送出 pair-click；0 不列' },
   { name: 'bins', type: 'number', def: '10', desc: '對角線分布的分箱數' },
   { name: 'brush', type: 'MatrixBrush | null', def: 'null', desc: '框選範圍（v-model:brush）' },
   { name: 'pointRadius', type: 'number', def: '2.5', desc: '點的半徑（px）' },
@@ -134,13 +153,14 @@ const props = [
 ]
 const dataRows = [
   { name: 'MatrixBrush', type: '{ x, y, x0, x1, y0, y1 }', def: '—', desc: '框選的兩個欄位與資料範圍' },
-  { name: 'ScatterMatrixPair', type: '{ x, y, r, n }', def: '—', desc: 'r 是 Pearson 相關係數（少於 3 筆為 null），n 是兩欄都有值的筆數' },
+  { name: 'ScatterMatrixPair', type: '{ x, y, r, n }', def: '—', desc: 'r 是相關係數（依 method；少於 3 筆為 null），n 是兩欄都有值的筆數' },
   { name: 'ScatterMatrixRowEvent', type: '{ index, label, datum }', def: '—', desc: '滑過的列' },
 ]
 const events = [
   { name: 'point-hover', params: '(row: ScatterMatrixRowEvent | null)', desc: '滑過的列；離開時為 null' },
-  { name: 'pair-click', params: '(pair: ScatterMatrixPair)', desc: '點上三角的格子或鍵盤 Enter' },
+  { name: 'pair-click', params: '(pair: ScatterMatrixPair)', desc: '點上三角的格子、最相關的那幾對，或鍵盤 Enter' },
   { name: 'update:brush', params: '(brush: MatrixBrush | null)', desc: '框選改變（v-model）；只點一下不拖曳會清除框選' },
+  { name: 'update:method', params: '(method: CorrelationMethod)', desc: '切換算法（v-model）' },
   { name: 'selection-change', params: '(indices: number[])', desc: '框選到的列位置' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
@@ -148,10 +168,15 @@ const slots = [{ name: 'tooltip', params: '{ tooltipData, tooltipVisible }', des
 const methods = [
   { name: 'columns()', type: '() => MatrixColumn[]', desc: '各欄位的值與範圍' },
   { name: 'selectedIndices()', type: '() => number[]', desc: '目前框選到的列位置' },
+  { name: 'setMethod(method)', type: "(method: 'pearson' | 'spearman') => void", desc: '切換算法' },
+  { name: 'pairs()', type: '() => { a, b, r, n }[]', desc: '參數組合依 |r| 由大到小' },
+  { name: 'comparison()', type: '() => MatrixComparison[]', desc: '選到的與其他的比較：{ key, mean, rest, z }（需要 showComparison 與框選）' },
 ]
 const fns = [
   { name: 'matrixColumns(data, fields)', type: '→ MatrixColumn[]', def: '—', desc: '每個欄位的值與範圍' },
-  { name: 'pairCorrelation(a, b) / strongestPair(columns)', type: '→ { r, n } / { a, b, r } | null', def: '—', desc: '兩欄的相關係數；相關最強的一對' },
+  { name: 'pairCorrelation(a, b, method?, only?) / strongestPair(columns, method?)', type: '→ { r, n } / { a, b, r } | null', def: '—', desc: '兩欄的相關係數；相關最強的一對' },
+  { name: 'rankedPairs(columns, method?)', type: '→ { a, b, r, n }[]', def: '—', desc: '所有組合依 |r| 由大到小' },
+  { name: 'compareSelection(columns, selected)', type: '→ MatrixComparison[]', def: '—', desc: '選到的列（Set）與其他列在每個欄位差幾個標準差' },
   { name: 'columnBins(column, bins?)', type: '→ MatrixBin[]', def: '—', desc: '等寬分箱' },
   { name: 'brushIndices(columns, brush)', type: '→ number[]', def: '—', desc: '框選範圍內的列位置' },
   { name: 'inferMatrixFields(data, exclude?) / matrixStep(n, row, col, move)', type: '→ MatrixField[] / { row, col }', def: '—', desc: '推測數值欄位；鍵盤在格子之間移動' },

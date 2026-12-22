@@ -12,6 +12,22 @@
         >{{ i18n.parallel.clear }}</button>
       </p>
     </div>
+    <div v-if="findText || outcomeView || brushChips.length" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-content-secondary">
+      <button
+        v-if="findText"
+        type="button"
+        class="rounded-md border border-stroke-default px-2 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-find-window
+        @click="findWindow"
+      >{{ findText }}</button>
+      <span v-if="notFound" data-find-none>{{ i18n.parallel.findNone }}</span>
+      <span v-if="outcomeView" class="font-medium tabular-nums" :style="{ color: outcomeView.color }" data-outcome>{{ outcomeView.text }}</span>
+      <span v-for="b in brushChips" :key="b.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-brush-chip="b.key">
+        {{ b.text }}
+        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" @click="clearAxis(b.key)">✕</button>
+      </span>
+    </div>
+    <p class="sr-only" aria-live="polite" data-live>{{ liveText }}</p>
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!props.data.length || props.axes.length < 2" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.parallel.empty }}
@@ -93,6 +109,7 @@
                 @pointerup="onTitleUp"
                 @pointercancel="onTitleUp"
                 @keydown="onTitleKeydown($event, a, i)"
+                @dblclick="props.reversible && toggleReverse(a)"
                 @focus="focusAxis = a.key"
                 @blur="focusAxis = null"
               >
@@ -130,7 +147,7 @@
         </span>
       </template>
     </div>
-    <p class="text-xs text-content-tertiary">{{ i18n.parallel.hint }}</p>
+    <p class="text-xs text-content-tertiary">{{ i18n.parallel.hint }}{{ props.reversible ? i18n.parallel.hintReverse : '' }}</p>
   </div>
 </template>
 
@@ -142,7 +159,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor } from './utils/largeData'
 import { estimateTextWidth } from './utils/chartText'
-import { axisDomains, axisRatio, indexAtX, moveAxis, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
+import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
 import { useLocale } from '../shared/config'
 
 /**
@@ -153,6 +170,8 @@ import { useLocale } from '../shared/config'
  *   - 拖動已框選的範圍可以平移；在軸上點一下（不拖）清除那條軸的框選
  *   - 拖曳軸名稱換位置（v-model:order）；相鄰的軸最好比較
  *   - colorBy：依某個欄位上色（數值用連續色階、文字用類別色）
+ *   - outcome 指定結果欄位（良率）：框選後列出選到的與其他的平均差；windowFinder 一鍵框出結果最好那群的參數範圍
+ *   - showBrushList 把每條軸的框選範圍列成標籤，可以單獨取消；reversible 連點兩下軸名稱（或 R 鍵）上下反轉
  *   - 線多於 canvasThreshold 時改畫在 Canvas
  *   - 鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選
  */
@@ -174,6 +193,22 @@ interface ParallelChartProps {
   brushes?: Brushes
   /** v-model:order：軸的順序（key） */
   order?: string[] | null
+  /** 結果欄位（良率、不良率）：框選後比較選到的與其他的平均 */
+  outcome?: string
+  /** 結果越高越好；false 時越低越好，null 不分好壞 */
+  higherIsBetter?: boolean | null
+  /** 顯示「框出結果最好的參數範圍」按鈕（需要 outcome） */
+  windowFinder?: boolean
+  /** 取結果最好的多少比例（0～1） */
+  windowShare?: number
+  /** 找範圍時只看這些軸（可以調整的參數）；空陣列時是結果以外的全部 */
+  windowFields?: string[]
+  /** 列出每條軸的框選範圍 */
+  showBrushList?: boolean
+  /** 可以上下反轉軸 */
+  reversible?: boolean
+  /** 反轉的軸（key，v-model:reversed）；null 時依 axes 的 reverse */
+  reversed?: string[] | null
   /** 提示裡的名稱欄位（批號） */
   labelKey?: string
   lineOpacity?: number
@@ -195,6 +230,14 @@ const props = withDefaults(defineProps<ParallelChartProps>(), {
   colorRange: () => ['rgb(var(--t-chart-1))', 'rgb(var(--t-danger-solid))'],
   brushes: () => ({}),
   order: null,
+  outcome: '',
+  higherIsBetter: true,
+  windowFinder: false,
+  windowShare: 0.2,
+  windowFields: () => [],
+  showBrushList: false,
+  reversible: false,
+  reversed: null,
   labelKey: '',
   lineOpacity: 0.55,
   canvasThreshold: 800,
@@ -205,6 +248,7 @@ const props = withDefaults(defineProps<ParallelChartProps>(), {
 const emit = defineEmits<{
   (e: 'update:brushes', value: Brushes): void
   (e: 'update:order', value: string[]): void
+  (e: 'update:reversed', keys: string[]): void
   /** 框選後符合條件的資料 */
   (e: 'select', rows: ParallelRow[]): void
   (e: 'line-click', row: ParallelRow): void
@@ -225,7 +269,20 @@ watch(
     order.value = [...base, ...keys.filter((k) => !base.includes(k))]
   }
 )
-const orderedAxes = computed(() => order.value.map((k) => props.axes.find((a) => a.key === k)!).filter(Boolean))
+const reversedState = ref<string[] | null>(props.reversed)
+watch(
+  () => JSON.stringify(props.reversed),
+  () => (reversedState.value = props.reversed),
+)
+/** 套用反轉後的軸 */
+const viewAxes = computed(() => (reversedState.value ? props.axes.map((a) => ({ ...a, reverse: reversedState.value!.includes(a.key) })) : props.axes))
+const orderedAxes = computed(() => order.value.map((k) => viewAxes.value.find((a) => a.key === k)!).filter(Boolean))
+function toggleReverse(a: ParallelAxis): void {
+  const next = viewAxes.value.filter((x) => (x.key === a.key ? !x.reverse : x.reverse)).map((x) => x.key)
+  reversedState.value = next
+  emit('update:reversed', next)
+  liveText.value = i18n.value.parallel.reverseLive(a.label, next.includes(a.key))
+}
 const domains = computed(() => axisDomains(props.data, props.axes))
 
 const titleWidth = (a: ParallelAxis) => estimateTextWidth(a.label, 12) + (a.reverse ? 12 : 0)
@@ -280,10 +337,62 @@ const selectedIdx = computed(() => finiteRows.value.filter((i) => passesBrushes(
 const selectedSet = computed(() => new Set(selectedIdx.value))
 /** 選到的畫在上面 */
 const drawOrder = computed(() => [...finiteRows.value.filter((i) => !selectedSet.value.has(i)), ...selectedIdx.value])
+const notFound = ref(false)
 function setBrushes(next: Brushes): void {
+  notFound.value = false
   brushes.value = next
   emit('update:brushes', next)
   emit('select', selectedIdx.value.map((i) => props.data[i]))
+}
+
+// ---- 結果比較、找範圍 ----
+const liveText = ref('')
+const axisOf = (key: string) => props.axes.find((a) => a.key === key)
+const withUnit = (text: string, unit?: string) => (unit ? `${text} ${unit}` : text)
+const outcomeName = computed(() => axisOf(props.outcome)?.label ?? (props.outcome === props.colorBy && props.colorLabel ? props.colorLabel : props.outcome))
+const outcomeResult = computed(() => (props.outcome && hasBrushes.value ? compareOutcome(props.data, brushes.value, props.outcome) : null))
+const outcomeView = computed(() => {
+  const r = outcomeResult.value
+  if (!r) return null
+  const diff = r.mean - r.restMean
+  const unit = axisOf(props.outcome)?.unit
+  const shown = fmt(Math.abs(diff))
+  const flat = Number(diff.toPrecision(4)) === 0
+  const good = props.higherIsBetter === null || flat ? null : diff > 0 === props.higherIsBetter
+  return {
+    text: i18n.value.parallel.outcome(outcomeName.value, withUnit(fmt(r.mean), unit), withUnit(fmt(r.restMean), unit), flat ? '±0' : `${diff > 0 ? '+' : '−'}${shown}`),
+    color: good === null ? chartTheme.text : good ? chartTheme.success : chartTheme.danger,
+  }
+})
+const findText = computed(() =>
+  props.windowFinder && props.outcome && props.data.length ? i18n.value.parallel.find(outcomeName.value, d3.format('.0%')(props.windowShare), props.higherIsBetter !== false) : '',
+)
+/** 框出結果最好那群的參數範圍；原本的框選會被取代 */
+function findWindow(): void {
+  const keys = props.windowFields.length ? props.windowFields : props.axes.map((a) => a.key)
+  const next = bestWindow(props.data, keys.filter((k) => axisOf(k)), props.outcome, { share: props.windowShare, higherIsBetter: props.higherIsBetter !== false })
+  if (!Object.keys(next).length) {
+    liveText.value = i18n.value.parallel.findNone
+    notFound.value = true
+    return
+  }
+  setBrushes(next)
+  liveText.value = i18n.value.parallel.findLive(orderedAxes.value.filter((a) => next[a.key]).map((a) => a.label).join(i18n.value.parallel.listSeparator))
+}
+const brushChips = computed(() =>
+  props.showBrushList
+    ? orderedAxes.value
+        .filter((a) => brushOf(a.key))
+        .map((a) => {
+          const [p, q] = brushOf(a.key)
+          return { key: a.key, text: `${a.label} ${withUnit(`${fmt(Math.min(p, q))}–${fmt(Math.max(p, q))}`, a.unit)}`, clear: i18n.value.parallel.clearAxis(a.label) }
+        })
+    : [],
+)
+function clearAxis(key: string): void {
+  const next = { ...brushes.value }
+  delete next[key]
+  setBrushes(next)
 }
 
 const lineGen = d3
@@ -431,6 +540,9 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
     setOrder(moveAxis(order.value, i, to))
     const target = e.currentTarget as SVGGElement
     void nextTick(() => target.focus())
+  } else if ((e.key === 'r' || e.key === 'R') && props.reversible && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    toggleReverse(a)
   } else if ((e.key === 'Delete' || e.key === 'Backspace') && brushOf(a.key)) {
     e.preventDefault()
     const next = { ...brushes.value }
@@ -511,6 +623,10 @@ defineExpose({
     else delete next[key]
     setBrushes(next)
   },
+  /** 框出結果最好那群的參數範圍（需要 outcome） */
+  findWindow,
+  /** 選到的與其他的結果比較（需要 outcome 與框選） */
+  outcomeSummary: () => outcomeResult.value,
   /** 目前符合框選的資料 */
   selected: computed(() => selectedIdx.value.map((i) => props.data[i])),
 })

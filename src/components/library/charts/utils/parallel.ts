@@ -81,3 +81,61 @@ export function indexAtX(x: number, positions: number[]): number {
   while (i < positions.length && x > positions[i]) i++
   return i
 }
+
+export interface OutcomeComparison {
+  /** 選到與其他各有幾筆（有結果值的） */
+  n: number
+  rest: number
+  mean: number
+  restMean: number
+}
+
+/** 框選到的與其他的在某個結果欄位（良率、不良率）差多少；任一邊沒有值時為 null */
+export function compareOutcome(rows: readonly ParallelRow[], brushes: Brushes, key: string): OutcomeComparison | null {
+  const a: number[] = []
+  const b: number[] = []
+  for (const r of rows) {
+    const v = toNum(r[key])
+    if (v !== null) (passesBrushes(r, brushes) ? a : b).push(v)
+  }
+  if (!a.length || !b.length) return null
+  return { n: a.length, rest: b.length, mean: d3.mean(a) as number, restMean: d3.mean(b) as number }
+}
+
+export interface BestWindowOptions {
+  /** 取結果最好的多少比例（0～1），預設 0.2，至少 3 筆 */
+  share?: number
+  higherIsBetter?: boolean
+  /** 框住這些資料中間的多少比例（0～1），預設 0.8 */
+  coverage?: number
+}
+
+/**
+ * 結果最好的那些資料，參數集中在哪裡
+ * @description 每個參數取最好那群的中間 80%；範圍不到全部資料的四分之三才算集中，散得和全部差不多的參數不框
+ * @returns 可以直接當作框選範圍；找不到集中的參數時是空物件
+ */
+export function bestWindow(rows: readonly ParallelRow[], keys: readonly string[], outcome: string, options: BestWindowOptions = {}): Brushes {
+  const { share = 0.2, higherIsBetter = true, coverage = 0.8 } = options
+  const sorted = rows
+    .map((row) => ({ row, v: toNum(row[outcome]) }))
+    .filter((r): r is { row: ParallelRow; v: number } => r.v !== null)
+    .sort((a, b) => (higherIsBetter ? b.v - a.v : a.v - b.v))
+  const top = sorted.slice(0, Math.max(3, Math.ceil(sorted.length * Math.min(1, Math.max(0, share)))))
+  const tail = (1 - Math.min(1, Math.max(0, coverage))) / 2
+  const span = (list: typeof sorted, key: string): [number, number] | null => {
+    const v = list
+      .map((r) => toNum(r.row[key]))
+      .filter((n): n is number => n !== null)
+      .sort(d3.ascending)
+    return v.length >= 3 ? [d3.quantileSorted(v, tail) as number, d3.quantileSorted(v, 1 - tail) as number] : null
+  }
+  const out: Brushes = {}
+  for (const key of keys) {
+    if (key === outcome) continue
+    const a = span(top, key)
+    const all = span(sorted, key)
+    if (a && all && all[1] > all[0] && (a[1] - a[0]) / (all[1] - all[0]) <= 0.75) out[key] = a
+  }
+  return out
+}

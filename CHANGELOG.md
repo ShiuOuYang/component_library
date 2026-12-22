@@ -1215,6 +1215,14 @@
 
 ### 變更
 
+- **DendrogramChart 說明每一群的特徵、建議群數、切換算法**：`showProfile` 寫出每群哪些欄位偏高、偏低；`showQuality` 列出分群清楚度、建議的群數（一鍵調整）與比較像別群的項目；
+  `methodSwitchable` 切換合併方式與距離（`v-model:linkage`、`v-model:metric`），群數不變。新增方法 `setClusters()`、`setLinkage()`、`setMetric()`、`profiles()`、`quality()`
+  與工具函式 `clusterProfiles`、`clusterQuality`、`bestClusterCount`。**修正**：有幾次合併的距離剛好相同時，按「＋」不再卡在同一個群數
+- **ScatterMatrixChart 框選後可比較，並可用等級相關、畫趨勢線**：`showComparison` 列出選到的與其他的在每個參數差幾個標準差，上三角另寫框選範圍內的相關係數；
+  `methodSwitchable` 與 `v-model:method` 切換線性、等級相關；`showRegression` 畫趨勢線；`topPairs` 列出最相關的幾對。新增方法 `setMethod()`、`pairs()`、`comparison()`
+  與工具函式 `rankedPairs`、`compareSelection`；`pairCorrelation`、`strongestPair` 多了選用的算法參數
+- **ParallelCoordinatesChart 可一鍵框出結果最好的參數範圍**：`outcome` 指定結果欄位，框選後列出選到的與其他的平均差；`windowFinder` 框出結果最好那群集中的參數範圍；
+  `showBrushList` 列出每條軸的範圍並可單獨取消；`reversible` 與 `v-model:reversed` 上下反轉軸。新增方法 `findWindow()`、`outcomeSummary()` 與工具函式 `bestWindow`、`compareOutcome`
 - **HexbinChart 可調格子大小、圈出涵蓋範圍、框選一塊、畫迴歸線**：`radiusAdjustable` 與 `v-model:radius`（− / + 鍵也可以）；`coreSwitchable` 與 `v-model:core` 圈出涵蓋 50% / 80% / 95% 點的最密格子；
   `brushable` 與 `v-model:brush` 拖曳（或 Shift + 方向鍵）框選，列出點數、平均與相關係數；`showRegression` 畫迴歸線。
   新增方法 `setRadius()`、`setCore()`、`coreArea()`、`setBrush()`、`brushedItems()` 與工具函式 `hexCore`、`hexOutline`。**修正**：改變 `radius` 後，選取會跟著換成原位置的新格子，不再跳到別的地方

@@ -4,7 +4,7 @@
  * 多個製程參數兩兩畫散佈圖：下三角是散佈圖、上三角是相關係數、對角線是分布。
  * 一次看出哪些參數彼此相關、哪些點在每一張圖都偏離。
  */
-import { pearson } from './correlation'
+import { pearson, ranks, type CorrelationMethod } from './correlation'
 
 export interface MatrixField {
   key: string
@@ -67,18 +67,23 @@ export function matrixColumns(data: readonly Record<string, unknown>[], fields: 
   })
 }
 
-/** 兩欄都有值的列才算相關係數；少於 3 筆為 null */
-export function pairCorrelation(a: MatrixColumn, b: MatrixColumn): { r: number | null; n: number } {
+/**
+ * 兩欄都有值的列才算相關係數；少於 3 筆為 null
+ * @param method pearson 線性相關；spearman 先換成排名，不怕離群值與彎曲的單調關係
+ * @param only 只算這些列（框選到的）
+ */
+export function pairCorrelation(a: MatrixColumn, b: MatrixColumn, method: CorrelationMethod = 'pearson', only?: ReadonlySet<number>): { r: number | null; n: number } {
   const xs: number[] = []
   const ys: number[] = []
   a.values.forEach((v, i) => {
     const w = b.values[i]
-    if (v !== null && w !== null && w !== undefined) {
+    if (v !== null && w !== null && w !== undefined && (!only || only.has(i))) {
       xs.push(v)
       ys.push(w)
     }
   })
-  return { r: xs.length >= 3 ? pearson(xs, ys) : null, n: xs.length }
+  if (xs.length < 3) return { r: null, n: xs.length }
+  return { r: method === 'spearman' ? pearson(ranks(xs), ranks(ys)) : pearson(xs, ys), n: xs.length }
 }
 
 /** 對角線的分布：等寬分箱 */
@@ -111,15 +116,51 @@ export function brushIndices(columns: readonly MatrixColumn[], brush: MatrixBrus
 }
 
 /** 相關最強的一對（|r| 最大） */
-export function strongestPair(columns: readonly MatrixColumn[]): { a: string; b: string; r: number } | null {
-  let best: { a: string; b: string; r: number } | null = null
+export function strongestPair(columns: readonly MatrixColumn[], method: CorrelationMethod = 'pearson'): { a: string; b: string; r: number } | null {
+  const p = rankedPairs(columns, method)[0]
+  return p ? { a: p.a, b: p.b, r: p.r } : null
+}
+
+/** 所有參數組合依 |r| 由大到小（算不出來的不列；一樣時維持欄位順序） */
+export function rankedPairs(columns: readonly MatrixColumn[], method: CorrelationMethod = 'pearson'): Array<{ a: string; b: string; r: number; n: number }> {
+  const out: Array<{ a: string; b: string; r: number; n: number }> = []
   for (let i = 0; i < columns.length; i++) {
     for (let j = i + 1; j < columns.length; j++) {
-      const { r } = pairCorrelation(columns[i], columns[j])
-      if (r !== null && (!best || Math.abs(r) > Math.abs(best.r))) best = { a: columns[i].key, b: columns[j].key, r }
+      const { r, n } = pairCorrelation(columns[i], columns[j], method)
+      if (r !== null) out.push({ a: columns[i].key, b: columns[j].key, r, n })
     }
   }
-  return best
+  return out.sort((x, y) => Math.abs(y.r) - Math.abs(x.r))
+}
+
+export interface MatrixComparison {
+  key: string
+  /** 選到的列與其他列的平均 */
+  mean: number
+  rest: number
+  /** 差幾個標準差（全部資料的標準差）；沒有變異時為 0 */
+  z: number
+}
+
+/** 選到的列與其他列在每個欄位差多少，依差距由大到小；任一邊沒有值的欄位略過 */
+export function compareSelection(columns: readonly MatrixColumn[], selected: ReadonlySet<number>): MatrixComparison[] {
+  const avg = (l: readonly number[]) => l.reduce((s, v) => s + v, 0) / l.length
+  const out: MatrixComparison[] = []
+  for (const c of columns) {
+    const a: number[] = []
+    const b: number[] = []
+    c.values.forEach((v, i) => {
+      if (v !== null) (selected.has(i) ? a : b).push(v)
+    })
+    if (!a.length || !b.length) continue
+    const all = [...a, ...b]
+    const mu = avg(all)
+    const sd = Math.sqrt(all.reduce((s, v) => s + (v - mu) ** 2, 0) / (all.length - 1))
+    const mean = avg(a)
+    const rest = avg(b)
+    out.push({ key: c.key, mean, rest, z: sd > 0 ? (mean - rest) / sd : 0 })
+  }
+  return out.sort((x, y) => Math.abs(y.z) - Math.abs(x.z))
 }
 
 export type MatrixMove = 'up' | 'down' | 'left' | 'right' | 'first' | 'last'
