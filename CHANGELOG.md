@@ -1215,6 +1215,16 @@
 
 ### 變更
 
+- **RadialBarChart 加上時間進度、狀態篩選與差距明細**：
+  - `pace`（0～1）：班中看板用。狀態改以「目標 × 進度」判定，圈上多一條虛線刻度表示此刻應有的數值，抬頭與中央改顯示跟上進度的項目數
+  - `filterable` 與 `v-model:status-filter`：依達標／接近／未達篩選，方向鍵只走符合的圈
+  - `detail`：圖下方列出選取項目距目標多少、此刻超前或落後多少、照目前速度結束時約多少
+  - `RadialBarItem` 多 `expected`、`forecast`（有 `pace` 才有）；新增 `radialPace`、方法 `setSelected()`、`setStatusFilter()`
+  - ⚠️ 沒有綁定 `selected` 時，點擊現在會由元件自己記住選取（原本只發事件、畫面沒有反應）；Esc 在提示關閉後會清除選取，與文件一致
+  - 圈的底色加上細框，放在淺灰背景上時也看得出整圈的範圍
+- **PolarAreaChart 可選取連續區段**：`selectable` 開啟後點一段選取，Shift + 點或 Shift + ← → 延伸，可跨過頭尾（20 時 → 7 時）；
+  圖下方顯示合計、佔比、平均與整體平均的差異。`v-model:range`、方法 `setRange()`、`rangeSummary()`，新增 `polarRangeIndices`、`summarizePolarRange`
+- **CirclePackChart**：新增搜尋（`v-model:highlight`、`searchable`），用法與 TreemapChart、SunburstChart、IcicleChart 一致。在整棵樹裡找名稱，符合的圓加粗框、其他淡化（符合節點的祖先與子孫保留），還在深層沒畫出來的用虛線框標出所在的圓，圖下方列出結果（最多 8 筆）；點一筆（或在搜尋框按 Enter 跳到第一筆）會放大到它的上一層並顯示它的 tooltip。Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()` 方法與 `searchPack()`。
 - **SlopeChart**：圖例隱藏的方向改為可雙向綁定（`v-model:hiddenDirections`）；新增 `showMovers`、`moverCount`，在圖下方列出改善與惡化（不分好壞時為上升與下降）最多的項目，點一筆選取；選取兩項以上時顯示前後平均與變化。Esc 改為先關閉 tooltip 再清除選取。新增 `movers()`、`selectionStats()` 方法與 `slopeMovers()`、`slopeSelectionStats()`、`SlopeSelectionStats`。
 - **IcicleChart**：新增搜尋（`v-model:highlight`、`searchable`）。在整棵樹裡找名稱，符合的方塊加框、其他淡化（符合節點的祖先與子孫保留），圖下方列出結果（最多 8 筆）；點一筆（或在搜尋框按 Enter 跳到第一筆）會放大到它的上一層並顯示它的 tooltip。Esc 或「清除搜尋」清空。新增 `search()`、`clearSearch()`、`matches()` 方法與 `searchIcicle()`。
 - **ChordDiagram**：新增明細面板（`detailPanel`，預設開啟）與最小流量門檻（`v-model:minValue`、`thresholdControl`）。選取對象後圖下方列出流出、流入、淨流量與往來對象，點往來對象固定高亮兩者之間的帶子並送出 `link-click`；滑桿隱藏小於門檻的帶子（外圈的弧不變），顯示隱藏了幾條、佔多少。Esc 依序收掉鍵盤所在、固定的往來、選取。新增 `setMinValue()`、`hiddenLinks()`、`clearSelection()` 方法與 `chordLinksBelow()`、`chordMaxLink()`、`ChordHiddenLinks`。

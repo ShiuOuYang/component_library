@@ -5629,6 +5629,13 @@ export interface ChptLocale {
     ofAll: (pct: string) => string
     sectorText: (label: string, value: string, pct: string) => string
     summary: (title: string, n: number, peak: string, value: string) => string
+    rangeHint: string
+    rangeLabel: (from: string, to: string, n: number) => string
+    rangeStats: (total: string, pct: string, mean: string) => string
+    aboveAverage: (pct: string) => string
+    belowAverage: (pct: string) => string
+    sameAverage: string
+    clearRange: string
   }
   divergingBar: {
     title: string
@@ -5722,6 +5729,13 @@ export interface ChptLocale {
     focusText: (name: string, n: number) => string
     summary: (title: string, n: number, top: string, value: string, total: string) => string
     tableCaption: (name: string) => string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: number) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    matchLabel: (path: string, value: string, pct: string) => string
+    moreMatches: (n: number) => string
   }
   slope: {
     title: string
@@ -5806,6 +5820,21 @@ export interface ChptLocale {
     itemText: (name: string, value: string, target: string, pct: string, status: string) => string
     summary: (title: string, n: number, met: number, withTarget: number) => string
     tableCaption: (title: string) => string
+    onPace: string
+    slightlyBehind: string
+    behind: string
+    paceNow: (pct: string) => string
+    paceCount: (n: number, total: number) => string
+    filterLabel: string
+    detailHint: string
+    shortBy: (value: string) => string
+    overBy: (value: string) => string
+    onTarget: string
+    expectedNow: (value: string) => string
+    behindBy: (value: string) => string
+    aheadBy: (value: string) => string
+    forecast: (value: string, pct: string) => string
+    clearSelected: string
   }
   punchCard: {
     title: string
@@ -12480,6 +12509,13 @@ export const zhTW: ChptLocale = {
     ofAll: (pct) => `佔全部 ${pct}`,
     sectorText: (label, value, pct) => `${label}：${value}，佔全部 ${pct}`,
     summary: (title, n, peak, value) => (peak ? `${title}：共 ${n} 個區段，最高為 ${peak}（${value}）` : `${title}：共 ${n} 個區段`),
+    rangeHint: '點一段選取，按住 Shift 點另一段選取連續區間',
+    rangeLabel: (from, to, n) => (n === 1 ? from : `${from} → ${to}（${n} 段）`),
+    rangeStats: (total, pct, mean) => `合計 ${total}，佔全部 ${pct}；平均 ${mean}`,
+    aboveAverage: (pct) => `比整體平均高 ${pct}`,
+    belowAverage: (pct) => `比整體平均低 ${pct}`,
+    sameAverage: '與整體平均相同',
+    clearRange: '清除選取',
   },
   divergingBar: {
     title: '發散長條圖',
@@ -12573,6 +12609,13 @@ export const zhTW: ChptLocale = {
     focusText: (name, n) => (n ? `已放大到 ${name}，含 ${n} 項` : `已放大到 ${name}`),
     summary: (title, n, top, value, total) => (top ? `${title}：合計 ${total}，分為 ${n} 類，最大為 ${top}（${value}）` : `${title}：合計 ${total}`),
     tableCaption: (name) => `${name} 的組成`,
+    search: '搜尋節點',
+    searchPlaceholder: '搜尋名稱…',
+    matchCount: (n) => `找到 ${n} 個符合的節點`,
+    noMatch: (q) => `沒有名稱包含「${q}」的節點`,
+    clearSearch: '清除搜尋',
+    matchLabel: (path, value, pct) => `${path}，${value}，佔全部 ${pct}，跳到這裡`,
+    moreMatches: (n) => `還有 ${n} 個`,
   },
   slope: {
     title: '斜率圖',
@@ -12657,6 +12700,21 @@ export const zhTW: ChptLocale = {
     itemText: (name, value, target, pct, status) => `${name}：${value}${target ? `，目標 ${target}，達成 ${pct}，${status}` : ''}`,
     summary: (title, n, met, withTarget) => (withTarget ? `${title}：${n} 個項目，${withTarget} 個有目標，${met} 個達標` : `${title}：${n} 個項目`),
     tableCaption: (title) => `${title}：各項目數值`,
+    onPace: '跟上進度',
+    slightlyBehind: '稍微落後',
+    behind: '落後',
+    paceNow: (pct) => `時間進度 ${pct}`,
+    paceCount: (n, total) => `跟上進度 ${n} / ${total}`,
+    filterLabel: '依狀態篩選',
+    detailHint: '點一圈看與目標的差距',
+    shortBy: (value) => `距目標還差 ${value}`,
+    overBy: (value) => `超過目標 ${value}`,
+    onTarget: '剛好達標',
+    expectedNow: (value) => `此刻應有 ${value}`,
+    behindBy: (value) => `落後 ${value}`,
+    aheadBy: (value) => `超前 ${value}`,
+    forecast: (value, pct) => `照目前速度，結束時約 ${value}（達成 ${pct}）`,
+    clearSelected: '清除選取',
   },
   punchCard: {
     title: '打卡圖',

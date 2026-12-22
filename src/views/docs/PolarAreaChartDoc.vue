@@ -16,14 +16,20 @@
           上個月 SMT 線的停機異常，依發生時段與類型堆疊。夜班交接（7–8 時、19–20 時）明顯比較多。
           半徑預設用平方根刻度，讓<strong>面積</strong>與數值成正比；切到線性時大的區段會被誇大。
           點圖例隱藏某一類（<code>v-model:hidden-groups</code>）；滑過區段看各類數量；Tab 進圖後用方向鍵逐段查看（循環），Enter 選取。
+          <code>selectable</code> 可以選一段連續時段：點起點，再按住 Shift 點終點（或 Shift + 方向鍵），
+          從起點順時針算，<strong>可以跨過午夜</strong>（20 時 → 7 時就是整個夜班），下方顯示合計、佔比、與整體平均的差異。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="scale" :options="scaleOptions" aria-label="半徑刻度" size="xs" />
           <ChptSwitch v-model="showAverage" label="平均線" size="sm" />
+          <ChptButton size="sm" is-outline @click="range = [8, 19]">日班</ChptButton>
+          <ChptButton size="sm" is-outline @click="range = [20, 7]">夜班</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <PolarAreaChart
             v-model:hidden-groups="hidden"
+            v-model:range="range"
+            selectable
             :data="hourly"
             :order="hours"
             :group-order="types"
@@ -83,7 +89,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, ChptSegmented, ChptSwitch, PolarAreaChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, ChptSwitch, PolarAreaChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const hours = Array.from({ length: 24 }, (_, h) => `${h}時`)
@@ -102,12 +108,14 @@ const scaleOptions = [
 ]
 const showAverage = ref(true)
 const hidden = ref([])
+const range = ref([20, 7])
 const log = ref('')
 const hCode = `<PolarAreaChart
   v-model:hidden-groups="hidden"
   :data="[{ label: '0時', value: 3, group: '設備' }, …]"   // 同一時段、同一類多筆會加總
   :order="['0時', '1時', …, '23時']" :group-order="['設備', '物料', '品質']"
   scale="sqrt" show-average unit="次" auto-resize
+  selectable v-model:range="range"   // [20, 7]：20 時順時針到 7 時（索引，含兩端）
   @sector-click="(s) => …"   // s = { label, index, total, share, parts }
 />`
 
@@ -130,6 +138,8 @@ const props = [
   { name: 'size', type: 'number', def: '360', desc: '直徑上限（px）；不超過容器寬度' },
   { name: 'showGrid', type: 'boolean', def: 'true', desc: '刻度圈、分隔線與刻度數字' },
   { name: 'showAverage', type: 'boolean', def: 'false', desc: '虛線圈：各區段合計的平均' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '可以選取連續區段：點一段選取（再點取消），Shift + 點或 Shift + ← → 延伸終點；Esc 先關提示、再清除選取' },
+  { name: 'range', type: '[number, number] | null', def: 'null', desc: '選取的區間 [起, 迄]（v-model:range）；區段索引、含兩端、順時針，迄小於起時跨過頭尾。索引超出範圍時當作沒選' },
   { name: 'width', type: 'number', def: '480', desc: '寬度（autoResize 時忽略）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
@@ -145,6 +155,7 @@ const events = [
   { name: 'sector-click', params: '(s: PolarAreaSectorEvent)', desc: '點區段或鍵盤 Enter' },
   { name: 'sector-hover', params: '(s: PolarAreaSectorEvent | null)', desc: '滑過區段或鍵盤移動；離開時為 null' },
   { name: 'update:hiddenGroups', params: '(names: string[])', desc: '點圖例後隱藏的組（v-model）' },
+  { name: 'update:range', params: '(range: [number, number] | null)', desc: '選取的區間改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [
@@ -153,11 +164,15 @@ const slots = [
 const methods = [
   { name: 'sectors()', type: '() => PolarAreaSector[]', desc: '各區段的合計與堆疊（只含顯示中的組）' },
   { name: 'hiddenGroups()', type: '() => string[]', desc: '隱藏的組名' },
+  { name: 'setRange(range)', type: '([number, number] | null) => void', desc: '設定或清除選取的區間' },
+  { name: 'rangeSummary()', type: '() => PolarAreaRangeSummary | null', desc: '選取區間的合計、佔比、平均與整體平均的差異' },
 ]
 const fns = [
   { name: 'polarAreaSectors(data, { order?, groupOrder?, hidden? })', type: '→ PolarAreaResult', def: '—', desc: '{ sectors, groups, max }' },
   { name: 'polarRadius(value, max, inner, outer, scale?)', type: '→ number', def: '—', desc: '數值換半徑；sqrt 時環的面積與數值成正比' },
   { name: 'polarAngles(i, n, startAngle?)', type: '→ { a0, a1, mid }', def: '—', desc: '第 i 個區段的角度（弧度）' },
   { name: 'polarTicks(max, count?)', type: '→ number[]', def: '—', desc: '好讀的刻度值' },
+  { name: 'polarRangeIndices(range, n)', type: '→ number[]', def: '—', desc: '區間內的索引（順時針，可跨過頭尾）' },
+  { name: 'summarizePolarRange(sectors, range)', type: '→ PolarAreaRangeSummary | null', def: '—', desc: '{ from, to, indices, count, total, share, mean, overallMean, vsAverage }' },
 ]
 </script>

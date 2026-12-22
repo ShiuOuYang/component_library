@@ -25,6 +25,10 @@ export interface RadialBarItem {
   ratio: number | null
   status: RadialBarStatus
   color?: string
+  /** 此刻應有的數值（target × pace）；只有給了 pace 且有目標時才有 */
+  expected?: number
+  /** 照目前速度到結束時的數值（value / pace）；同上 */
+  forecast?: number
 }
 
 export interface RadialBarOptions {
@@ -32,6 +36,14 @@ export interface RadialBarOptions {
   warnRatio?: number
   /** 排序：desc 由大到小（最大的在最外圈）、none 照資料順序 */
   sort?: 'desc' | 'none'
+  /** 時間進度（0～1，例如班次過了 60% 給 0.6）；給了就改用「此刻應有的數值」判定狀態 */
+  pace?: number | null
+}
+
+/** 時間進度整理成 0～1（不含 0）；沒給、不是數字或還沒開始時為 null（照原本的目標判定） */
+export function radialPace(pace: number | null | undefined): number | null {
+  if (pace === null || pace === undefined || !Number.isFinite(pace) || pace <= 0) return null
+  return Math.min(1, pace)
 }
 
 /** 達成狀態：沒有目標時為 none */
@@ -45,6 +57,7 @@ export function radialStatus(value: number, target: number | null, warnRatio = 0
 /** 整理資料：略過非數值；負值當 0 */
 export function radialItems(data: readonly RadialBarDatum[], o: RadialBarOptions = {}): RadialBarItem[] {
   const warn = o.warnRatio ?? 0.9
+  const pace = radialPace(o.pace)
   const out: RadialBarItem[] = []
   data.forEach((d, index) => {
     if (d.value === null || d.value === undefined) return
@@ -59,8 +72,9 @@ export function radialItems(data: readonly RadialBarDatum[], o: RadialBarOptions
       value,
       target,
       ratio: target === null ? null : value / target,
-      status: radialStatus(value, target, warn),
+      status: radialStatus(value, target === null || pace === null ? target : target * pace, warn),
       color: d.color,
+      ...(target !== null && pace !== null ? { expected: target * pace, forecast: value / pace } : {}),
     })
   })
   if (o.sort === 'desc') out.sort((a, b) => b.value - a.value || a.index - b.index)

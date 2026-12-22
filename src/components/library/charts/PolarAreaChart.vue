@@ -37,9 +37,10 @@
               <g
                 v-for="(s, i) in sectors"
                 :key="`s${i}`"
-                :opacity="active >= 0 && active !== i ? 0.35 : 1"
+                :opacity="sectorOpacity(i)"
                 class="transition-opacity"
                 :data-sector="i"
+                :data-in-range="rangeSet.has(i) ? '' : undefined"
               >
                 <path
                   v-for="p in s.parts"
@@ -52,6 +53,8 @@
               </g>
             </g>
 
+            <!-- 選取的連續區段：外緣一段弧 -->
+            <path v-if="rangeBand" :d="rangeBand" :style="{ fill: chartTheme.accent }" aria-hidden="true" data-range-band />
             <!-- 平均線 -->
             <g v-if="props.showAverage && average > 0" aria-hidden="true" data-average>
               <circle :r="rOf(average)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.25" stroke-dasharray="4 3" />
@@ -68,8 +71,8 @@
               <template v-for="(s, i) in sectors" :key="`l${i}`">
                 <text
                   v-if="i % labelStep === 0 || active === i"
-                  :x="pt(angles(i).mid, outer + 12).x"
-                  :y="pt(angles(i).mid, outer + 12).y"
+                  :x="pt(angles(i).mid, labelR).x"
+                  :y="pt(angles(i).mid, labelR).y"
                   text-anchor="middle"
                   dominant-baseline="central"
                   class="text-[11px]"
@@ -90,7 +93,7 @@
                 :data-hit="i"
                 @mouseenter="onPointer(i, $event)"
                 @mousemove="onPointer(i, $event)"
-                @click="emitClick(i)"
+                @click="onHitClick(i, $event)"
               />
             </g>
           </g>
@@ -120,6 +123,15 @@
         </slot>
       </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+
+      <div v-if="props.selectable" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range-panel>
+        <template v-if="rangeSummary">
+          <span class="font-medium text-content-primary" data-range-label>{{ t.rangeLabel(rangeSummary.from, rangeSummary.to, rangeSummary.count) }}</span>
+          <span class="tabular-nums" data-range-stats>{{ rangeStatsText }}</span>
+          <button type="button" class="pa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        </template>
+        <span v-else class="text-content-tertiary" data-range-hint>{{ t.rangeHint }}</span>
+      </div>
 
       <div v-if="grouped" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
         <button
@@ -166,7 +178,19 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { polarAngles, polarAreaSectors, polarLabelStep, polarRadius, polarTicks, type PolarAreaDatum, type PolarAreaPart, type PolarAreaScale } from './utils/polarArea'
+import {
+  polarAngles,
+  polarAreaSectors,
+  polarLabelStep,
+  polarRadius,
+  polarRangeIndices,
+  polarTicks,
+  summarizePolarRange,
+  type PolarAreaDatum,
+  type PolarAreaPart,
+  type PolarAreaRange,
+  type PolarAreaScale,
+} from './utils/polarArea'
 import { useLocale } from '../shared/config'
 
 /**
@@ -179,6 +203,8 @@ import { useLocale } from '../shared/config'
  * - 資料有 group 時同一區段依組往外堆疊；圖例是切換按鈕（v-model:hidden-groups），至少留一組
  * - 滑過區段顯示 tooltip；鍵盤 Tab 進圖後可用方向鍵逐段查看，Enter 發 sector-click
  * - show-average 畫一圈虛線：各區段合計的平均，看出哪些時段高於平常
+ * - selectable：點一段選取，Shift + 點（或 Shift + 方向鍵）選取連續區間，可以跨過頭尾（22 時 → 5 時）；
+ *   圖下方顯示這段的合計、佔比與平均（v-model:range）
  */
 
 export interface PolarAreaSectorEvent {
@@ -213,6 +239,10 @@ export interface PolarAreaChartProps {
   showGrid?: boolean
   /** 平均線（各區段合計的平均） */
   showAverage?: boolean
+  /** 可以選取連續的區段 */
+  selectable?: boolean
+  /** 選取的區間 [起, 迄]（索引，順時針，迄小於起時跨過頭尾）；v-model:range */
+  range?: PolarAreaRange | null
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -237,6 +267,8 @@ const props = withDefaults(defineProps<PolarAreaChartProps>(), {
   size: 360,
   showGrid: true,
   showAverage: false,
+  selectable: false,
+  range: null,
   width: 480,
   autoResize: false,
   debounceDelay: 100,
@@ -251,6 +283,7 @@ const emit = defineEmits<{
   (e: 'sector-click', sector: PolarAreaSectorEvent): void
   (e: 'sector-hover', sector: PolarAreaSectorEvent | null): void
   (e: 'update:hiddenGroups', names: string[]): void
+  (e: 'update:range', range: PolarAreaRange | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -290,6 +323,8 @@ const diameter = computed(() => Math.max(160, Math.min(props.size, effectiveWidt
 const center = computed(() => diameter.value / 2)
 /** 外圈留給標籤 */
 const outer = computed(() => Math.max(40, diameter.value / 2 - 30))
+/** 區段名稱離圓心多遠；可選取時往外讓出選取弧的位置 */
+const labelR = computed(() => outer.value + (props.selectable ? 18 : 12))
 const inner = computed(() => outer.value * Math.min(0.6, Math.max(0, props.innerRadius)))
 /** 刻度最大值：取「好讀」的上限，讓最外圈剛好是刻度 */
 const ticks = computed(() => polarTicks(result.value.max || 1, 3))
@@ -306,7 +341,7 @@ function arcPath(i: number, r0: number, r1: number): string {
   const pad = sectors.value.length > 1 ? Math.min(0.01, (a1 - a0) * 0.04) : 0
   return arcGen({ innerRadius: r0, outerRadius: Math.max(r0, r1), startAngle: a0 + pad, endAngle: a1 - pad }) ?? ''
 }
-const labelStep = computed(() => polarLabelStep(sectors.value.length, outer.value + 12))
+const labelStep = computed(() => polarLabelStep(sectors.value.length, labelR.value))
 
 const colorOfGroup = (g: string) => {
   if (props.colors[g]) return props.colors[g]
@@ -366,6 +401,59 @@ function emitClick(i: number): void {
   const ev = sectorEvent(i)
   if (ev) emit('sector-click', ev)
 }
+
+// === 連續區段選取 ===
+const rangeLocal = ref<PolarAreaRange | null>(props.range ? [...props.range] : null)
+watch(
+  () => props.range,
+  (v) => (rangeLocal.value = v ? [...v] : null),
+)
+/** 索引超出目前的區段時當作沒選 */
+const rangeIndices = computed(() => (props.selectable ? polarRangeIndices(rangeLocal.value, sectors.value.length) : []))
+const rangeSet = computed(() => new Set(rangeIndices.value))
+const rangeSummary = computed(() => (rangeIndices.value.length ? summarizePolarRange(sectors.value, rangeLocal.value) : null))
+const rangeStatsText = computed(() => {
+  const s = rangeSummary.value
+  if (!s) return ''
+  const base = t.value.rangeStats(valueText(s.total), pct(s.share), valueText(Number(s.mean.toPrecision(3))))
+  // 選了全部時就是整體平均，不用比
+  if (s.vsAverage === null || s.count === sectors.value.length) return base
+  const d = pct(Math.abs(s.vsAverage))
+  const vs = Math.abs(s.vsAverage) < 0.0005 ? t.value.sameAverage : s.vsAverage > 0 ? t.value.aboveAverage(d) : t.value.belowAverage(d)
+  return `${base} · ${vs}`
+})
+const rangeBand = computed(() => {
+  const idx = rangeIndices.value
+  if (!idx.length) return ''
+  const a0 = angles(idx[0]).a0
+  const step = (Math.PI * 2) / sectors.value.length
+  return arcGen({ innerRadius: outer.value + 1, outerRadius: outer.value + 4, startAngle: a0, endAngle: a0 + step * idx.length }) ?? ''
+})
+function sectorOpacity(i: number): number {
+  if (active.value >= 0) return active.value === i ? 1 : rangeSet.value.has(i) ? 0.6 : 0.35
+  return rangeSet.value.size && !rangeSet.value.has(i) ? 0.35 : 1
+}
+function setRange(range: PolarAreaRange | null): void {
+  const next = polarRangeIndices(range, sectors.value.length).length ? range : null
+  const cur = rangeLocal.value
+  if (next === cur || (next && cur && next[0] === cur[0] && next[1] === cur[1])) return
+  rangeLocal.value = next ? [...next] : null
+  emit('update:range', next ? [...next] : null)
+  const s = rangeSummary.value
+  liveText.value = s ? `${t.value.rangeLabel(s.from, s.to, s.count)} ${rangeStatsText.value}` : t.value.rangeHint
+}
+/** 點一段：選取或取消；extend 時從原本的起點順時針延伸到這一段 */
+function selectSector(i: number, extend: boolean): void {
+  if (!props.selectable) return
+  const cur = rangeIndices.value
+  if (extend && cur.length) setRange([cur[0], i])
+  else setRange(cur.length === 1 && cur[0] === i ? null : [i, i])
+}
+function onHitClick(i: number, event: MouseEvent): void {
+  emitClick(i)
+  selectSector(i, event.shiftKey)
+}
+
 function clearHover(): void {
   if (active.value < 0) return
   active.value = -1
@@ -376,6 +464,24 @@ function onKeydown(event: KeyboardEvent): void {
   const n = sectors.value.length
   if (!n) return
   let i = active.value
+  // Shift + ← →：延伸或縮短選取的終點（起點不動）
+  if (props.selectable && event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    event.preventDefault()
+    const cur = rangeIndices.value
+    if (!cur.length) {
+      const start = i < 0 ? 0 : i
+      setRange([start, start])
+      showAtSector(start)
+      return
+    }
+    const fwd = event.key === 'ArrowRight'
+    // 🔧 繞滿一圈或縮到剩一段就停，不然會跳成另一種長度
+    if (fwd ? cur.length === n : cur.length === 1) return
+    const end = (cur[cur.length - 1] + (fwd ? 1 : n - 1)) % n
+    showAtSector(end)
+    setRange([cur[0], end])
+    return
+  }
   // 循環：最後一段的下一段回到第一段（23 時 → 0 時）
   if (event.key === 'ArrowRight' || event.key === 'ArrowDown') i = i < 0 ? 0 : (i + 1) % n
   else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') i = i < 0 ? n - 1 : (i - 1 + n) % n
@@ -384,9 +490,12 @@ function onKeydown(event: KeyboardEvent): void {
   else if ((event.key === 'Enter' || event.key === ' ') && i >= 0) {
     event.preventDefault()
     emitClick(i)
+    selectSector(i, event.shiftKey)
     return
   } else if (event.key === 'Escape') {
-    clearHover()
+    // 分層：先收掉 tooltip，再清除選取
+    if (active.value >= 0) clearHover()
+    else if (rangeIndices.value.length) setRange(null)
     return
   } else return
   event.preventDefault()
@@ -402,10 +511,29 @@ defineExpose({
   sectors: () => sectors.value,
   /** 隱藏的組名 */
   hiddenGroups: () => [...hidden.value],
+  /** 設定或清除選取的區間（索引） */
+  setRange,
+  /** 選取區間的合計、佔比與平均（沒有選取時為 null） */
+  rangeSummary: () => rangeSummary.value,
 })
 </script>
 
 <style scoped>
+.pa-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.pa-link:hover {
+  text-decoration: underline;
+}
+
+.pa-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
 .pa-svg {
   outline: none;
 }
