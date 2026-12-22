@@ -92,3 +92,41 @@ export function chordTotal(data: ChordData): number {
 export function chordNet(stats: ChordGroupStats): number {
   return stats.in - stats.out
 }
+
+/** 門檻隱藏的往來：條數與合計量 */
+export interface ChordHiddenLinks {
+  count: number
+  value: number
+}
+
+/**
+ * 小於門檻的往來（跟畫面上的帶子一致）
+ * - directed：每個方向各算一條，量小於 minValue 的隱藏
+ * - 沒方向：每一對算一條，兩個方向都小於 minValue 才隱藏
+ */
+export function chordLinksBelow(data: ChordData, minValue: number, directed = true): ChordHiddenLinks {
+  const out = { count: 0, value: 0 }
+  if (!(minValue > 0)) return out
+  const m = data.matrix
+  const n = data.names.length
+  for (let i = 0; i < n; i++) {
+    for (let j = directed ? 0 : i; j < n; j++) {
+      const a = m[i][j]
+      const b = i === j ? 0 : m[j][i]
+      const v = directed ? a : a + b
+      if (v > 0 && (directed ? a : Math.max(a, b)) < minValue) {
+        out.count++
+        out.value += v
+      }
+    }
+  }
+  return out
+}
+
+/** 最大的一條往來（門檻滑桿的上限） */
+export function chordMaxLink(data: ChordData, directed = true): number {
+  let max = 0
+  const m = data.matrix
+  for (let i = 0; i < m.length; i++) for (let j = 0; j < m.length; j++) max = Math.max(max, directed || i === j ? m[i][j] : Math.max(m[i][j], m[j][i]))
+  return max
+}

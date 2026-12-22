@@ -17,14 +17,18 @@
           上個月各站發現、但責任在其他站的不良件數。帶子是箭頭，顏色跟著<strong>發現站</strong>；滑過弧只亮跟它有關的帶子，tooltip 列出流出、流入與主要往來站。
           <strong>點弧</strong>固定聚焦（<code>v-model:selected</code>，再點一次取消）；點帶子發 <code>link-click</code>。
           Tab 進圖後 ← → 換站、↑ ↓ 逐條看帶子，Enter 選取。
+          選取後圖下方列出流出、流入、淨流量與往來站，點一個往來站會固定高亮兩站之間的帶子；拉「最小流量」滑桿（<code>v-model:min-value</code>）可以藏掉零星的轉嫁，只看主要的幾條。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSwitch v-model="directed" label="有方向（箭頭）" size="sm" />
           <span v-if="selected" class="text-xs text-content-secondary">聚焦：{{ selected }}</span>
+          <span class="text-xs text-content-secondary">最小流量：{{ minValue }} 件</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ChordDiagram
             v-model:selected="selected"
+            v-model:min-value="minValue"
+            threshold-control
             :links="defects"
             :order="stations"
             :directed="directed"
@@ -94,9 +98,12 @@ const defects = [
 ]
 const directed = ref(true)
 const selected = ref(null)
+const minValue = ref(0)
 const log = ref('')
 const dCode = `<ChordDiagram
   v-model:selected="selected"
+  v-model:min-value="minValue"   // 隱藏小於它的往來
+  threshold-control              // 顯示最小流量滑桿
   :links="[{ source: 'AOI', target: 'SMT', value: 124 }, …]"   // 同一對多筆會加總
   :order="['SMT', 'AOI', 'DIP', …]" unit="件" auto-resize
   @link-click="(l) => …"   // l = { source, target, value, reverse }
@@ -127,6 +134,9 @@ const props = [
   { name: 'padAngle', type: 'number', def: '0.04', desc: '弧之間的間隔（弧度）' },
   { name: 'size', type: 'number', def: '420', desc: '直徑上限（px）；不超過容器寬度' },
   { name: 'arcWidth', type: 'number', def: '14', desc: '弧的厚度（px）' },
+  { name: 'detailPanel', type: 'boolean', def: 'true', desc: '選取對象後在圖下方列出流出、流入、淨流量與往來對象；點往來對象固定高亮兩者之間的帶子' },
+  { name: 'minValue', type: 'number', def: '0', desc: '隱藏量小於它的往來（沒方向時一對兩邊都小於才隱藏）；外圈的弧不變（v-model:minValue）' },
+  { name: 'thresholdControl', type: 'boolean', def: 'false', desc: '顯示最小流量滑桿與隱藏了幾條、佔多少' },
   { name: 'tooltipPartners', type: 'number', def: '4', desc: '滑過弧時 tooltip 列出幾個往來對象' },
   { name: 'width', type: 'number', def: '480', desc: '寬度（autoResize 時忽略）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
@@ -143,9 +153,10 @@ const dataRows = [
 const events = [
   { name: 'group-click', params: '(g: ChordGroupStats)', desc: '點弧或標籤、鍵盤 Enter（同時切換聚焦）' },
   { name: 'group-hover', params: '(g: ChordGroupStats | null)', desc: '滑過弧或鍵盤移動；離開時為 null' },
-  { name: 'link-click', params: '(l: ChordLinkEvent)', desc: '點帶子或鍵盤 Enter（選到帶子時）' },
+  { name: 'link-click', params: '(l: ChordLinkEvent)', desc: '點帶子、鍵盤 Enter（選到帶子時），或在明細面板點往來對象' },
   { name: 'link-hover', params: '(l: ChordLinkEvent | null)', desc: '滑過帶子；離開時為 null' },
   { name: 'update:selected', params: '(name: string | null)', desc: '點弧後聚焦的對象（v-model）' },
+  { name: 'update:minValue', params: '(value: number)', desc: '拉動最小流量滑桿' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [
@@ -154,10 +165,15 @@ const slots = [
 const methods = [
   { name: 'matrix()', type: '() => ChordData', desc: '{ names, matrix }，matrix[i][j] = i → j' },
   { name: 'groupStats(name)', type: '(name: string) => ChordGroupStats | null', desc: '某個對象的流入、流出與往來對象' },
+  { name: 'setMinValue(value)', type: '(value: number) => void', desc: '設定最小流量門檻' },
+  { name: 'hiddenLinks()', type: '() => ChordHiddenLinks', desc: '門檻隱藏的往來：{ count, value }' },
+  { name: 'clearSelection()', type: '() => void', desc: '取消選取' },
 ]
 const fns = [
   { name: 'chordMatrix(links, { order?, includeSelf? })', type: '→ ChordData', def: '—', desc: '連結清單轉矩陣' },
   { name: 'chordGroupStats(data, i)', type: '→ ChordGroupStats', def: '—', desc: '第 i 個對象的統計' },
   { name: 'chordTotal(data) / chordNet(stats)', type: '→ number', def: '—', desc: '全部流量／淨流量（流入 − 流出）' },
+  { name: 'chordLinksBelow(data, minValue, directed?)', type: '→ ChordHiddenLinks', def: '—', desc: '小於門檻的往來條數與合計量' },
+  { name: 'chordMaxLink(data, directed?)', type: '→ number', def: '—', desc: '最大的一條往來' },
 ]
 </script>
