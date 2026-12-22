@@ -132,3 +132,92 @@ export function widestFan(periods: readonly FanPeriod[]): FanPeriod | null {
   }
   return best
 }
+
+/** 從 from 往 dir 方向找下一個跑出最外層帶的期（索引），到底後從另一端繼續；沒有時為 −1 */
+export function nextFanOutside(periods: readonly FanPeriod[], from: number | null, dir: 1 | -1): number {
+  const hits = new Set(fanOutside(periods).map((o) => periods.indexOf(o.period)))
+  const n = periods.length
+  const start = from ?? (dir === 1 ? -1 : n)
+  for (let k = 1; k <= n; k++) {
+    const i = (((start + dir * k) % n) + n) % n
+    if (hits.has(i)) return i
+  }
+  return -1
+}
+
+export interface FanCoverage {
+  /** 這一層的分位數，例如 [5, 95] */
+  p: [number, number]
+  /** 有實際值也有這一層的期數 */
+  n: number
+  /** 其中落在帶內（含邊緣）的期數 */
+  inside: number
+  /** 實際比例、理論比例（0～1） */
+  share: number
+  expected: number
+  /** narrow：落在帶內的明顯太少；wide：明顯太多；ok：看不出不同 */
+  verdict: 'narrow' | 'wide' | 'ok'
+}
+
+/** 二項分配 P(X ≤ k)，n 次、每次成功機率 p */
+function binomialCdf(k: number, n: number, p: number): number {
+  if (k >= n) return 1
+  if (k < 0) return 0
+  if (p <= 0) return 1
+  if (p >= 1) return 0
+  let logC = 0
+  let sum = 0
+  for (let i = 0; i <= k; i++) {
+    if (i > 0) logC += Math.log((n - i + 1) / i)
+    sum += Math.exp(logC + i * Math.log(p) + (n - i) * Math.log(1 - p))
+  }
+  return Math.min(1, sum)
+}
+
+/**
+ * 帶子準不準：P5–P95 理論上應包住 90% 的實際值
+ * 用二項檢定（兩端各 2.5%）判斷是不是明顯太窄或太寬；期數少時多半是 ok
+ */
+export function fanCoverage(periods: readonly FanPeriod[]): FanCoverage[] {
+  const map = new Map<string, FanCoverage>()
+  for (const d of periods) {
+    if (d.actual === null) continue
+    for (const b of d.bands) {
+      const id = b.p.join('-')
+      const c = map.get(id) ?? { p: b.p, n: 0, inside: 0, share: 0, expected: (b.p[1] - b.p[0]) / 100, verdict: 'ok' as const }
+      c.n++
+      if (d.actual >= b.lo && d.actual <= b.hi) c.inside++
+      map.set(id, c)
+    }
+  }
+  return [...map.values()]
+    .map((c) => {
+      const low = binomialCdf(c.inside, c.n, c.expected) <= 0.025
+      const high = 1 - binomialCdf(c.inside - 1, c.n, c.expected) <= 0.025
+      return { ...c, share: c.inside / c.n, verdict: low ? ('narrow' as const) : high ? ('wide' as const) : ('ok' as const) }
+    })
+    .sort((a, b) => b.expected - a.expected)
+}
+
+export interface FanSpanSummary {
+  periods: number
+  /** 段內中位數的平均；其他期的平均（選到全部時為 null） */
+  median: number | null
+  restMedian: number | null
+  /** 最外層帶的平均寬度 */
+  width: number | null
+  restWidth: number | null
+  /** 段內實際值跑出最外層帶的期數 */
+  outside: number
+}
+
+/** 一段期間（索引，含頭尾）與其他期比較：中位數、最外層帶的寬度；範圍不合理時為 null */
+export function fanSpanSummary(periods: readonly FanPeriod[], from: number, to: number): FanSpanSummary | null {
+  if (from < 0 || to >= periods.length || from > to) return null
+  const inside = periods.slice(from, to + 1)
+  const rest = [...periods.slice(0, from), ...periods.slice(to + 1)]
+  const avg = (vs: number[]) => (vs.length ? vs.reduce((a, v) => a + v, 0) / vs.length : null)
+  const medians = (l: readonly FanPeriod[]) => avg(l.flatMap((p) => (p.median === null ? [] : [p.median])))
+  const widths = (l: readonly FanPeriod[]) => avg(l.flatMap((p) => (p.bands[0] ? [p.bands[0].hi - p.bands[0].lo] : [])))
+  return { periods: inside.length, median: medians(inside), restMedian: medians(rest), width: widths(inside), restWidth: widths(rest), outside: fanOutside(inside).length }
+}

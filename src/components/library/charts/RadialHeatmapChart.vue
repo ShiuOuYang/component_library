@@ -2,7 +2,7 @@
   <div class="radial-heatmap-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="peak" data-peak>{{ t.peak(peak.ring, sectorText(peak.sector), withUnit(fmt(peak.value as number))) }}</span>
+      <span v-if="peak" data-peak>{{ t.peak(peak.ring, sectorText(peak.sector), valueText(peak.value as number)) }}</span>
       <span v-if="focusText" class="inline-flex items-center gap-1 text-content-primary" data-focus-text>
         {{ focusText }}
         <button type="button" class="rh-link" data-clear-focus @click="clearFocus">{{ t.clear }}</button>
@@ -11,6 +11,33 @@
         {{ selectedText }}
         <button type="button" class="rh-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </span>
+      <span v-if="props.aggregateSwitchable && props.valueField" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.aggregate" data-aggregate-switch>
+        <button
+          v-for="a in aggOptions"
+          :key="a.value"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="result.aggregate === a.value"
+          :data-aggregate="a.value"
+          @click="setAggregate(a.value)"
+        >{{ a.label }}</button>
+      </span>
+    </div>
+    <!-- 選一段時段：可跨過起點（例如 22 時～5 時） -->
+    <div v-if="props.spanSelectable && result.sectors.length > 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-span>
+      <select :value="spanLocal[0]" :class="selectCls" :aria-label="t.spanFrom" data-span-from @change="pickSpan(0, ($event.target as HTMLSelectElement).value)">
+        <option value="">{{ t.spanNone }}</option>
+        <option v-for="s in result.sectors" :key="s" :value="s">{{ sectorText(s) }}</option>
+      </select>
+      <span aria-hidden="true">→</span>
+      <select :value="spanLocal[1]" :class="selectCls" :aria-label="t.spanTo" data-span-to @change="pickSpan(1, ($event.target as HTMLSelectElement).value)">
+        <option value="">{{ t.spanNone }}</option>
+        <option v-for="s in result.sectors" :key="s" :value="s">{{ sectorText(s) }}</option>
+      </select>
+      <template v-if="spanSummary">
+        <span class="tabular-nums text-content-primary" data-span-text>{{ spanText }}</span>
+        <button type="button" class="rh-link" data-clear-span @click="setSpan(null)">{{ t.clearSpan }}</button>
+      </template>
     </div>
     <!-- 圈（內到外）：點一下強調整圈 -->
     <div v-if="result.rings.length > 1" class="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-content-secondary">
@@ -57,6 +84,8 @@
             @mouseenter="show(cv.ri, cv.si)"
             @click="activate(cv.ri, cv.si)"
           />
+          <!-- 選取的時段外框 -->
+          <path v-if="spanPath" :d="spanPath" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" pointer-events="none" data-span-outline />
           <!-- 滑過的格子外框 -->
           <path v-if="hoverPath" :d="hoverPath" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" pointer-events="none" data-hover-cell />
           <!-- 扇區標籤：點一下強調整個時段 -->
@@ -92,8 +121,8 @@
           data-export-ignore
         >
           <div class="font-semibold text-content-primary">{{ tooltipData.ring }}{{ t.separator }}{{ sectorText(tooltipData.sector) }}</div>
-          <div class="tabular-nums text-content-primary">{{ tooltipData.value === null ? t.noData : withUnit(fmt(tooltipData.value)) }}</div>
-          <div v-if="tooltipData.value !== null" class="tabular-nums text-content-tertiary">{{ t.ofRing(pct(tooltipData.ringShare)) }}{{ t.separator }}{{ t.rows(tooltipData.count) }}</div>
+          <div class="tabular-nums text-content-primary">{{ tooltipData.value === null ? t.noData : valueText(tooltipData.value) }}</div>
+          <div v-if="tooltipData.value !== null" class="tabular-nums text-content-tertiary"><template v-if="additive">{{ t.ofRing(pct(tooltipData.ringShare)) }}{{ t.separator }}</template>{{ t.rows(tooltipData.count) }}</div>
         </div>
       </slot>
     </div>
@@ -121,7 +150,7 @@
           <tr>
             <th scope="col">{{ t.ringHeader }}</th>
             <th v-for="s in result.sectors" :key="s" scope="col">{{ sectorText(s) }}</th>
-            <th scope="col">{{ t.total }}</th>
+            <th scope="col">{{ totalLabel }}</th>
           </tr>
         </thead>
         <tbody>
@@ -145,7 +174,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { evenThresholds, levelOf, levelRange } from './utils/calendarHeatmap'
-import { peakCell, radialHeatmap, type RadialAggregate, type RadialCell } from './utils/radialHeatmap'
+import { peakCell, radialHeatmap, radialSpan, type RadialAggregate, type RadialCell } from './utils/radialHeatmap'
 import { useLocale } from '../shared/config'
 
 /**
@@ -158,6 +187,8 @@ import { useLocale } from '../shared/config'
  * - 標題列寫出最高的一格；中心顯示滑過的格子或全部合計
  * - 點一格選取（v-model:selected）；點圈按鈕或外圈的扇區標籤強調整圈 / 整個時段，標題列顯示合計
  * - 色階圖例點一級只看那一級
+ * - aggregate-switchable：標題列切換加總、平均、最大、筆數（v-model:aggregate）
+ * - span-selectable：用選單（或 Shift + ← →）選一段時段，可跨過起點（夜班 22 時～5 時），列出合計、佔比與平均分布時的比例（v-model:span）
  * - 鍵盤：Tab 進入後 ← → 換扇區、↑ ↓ 換圈（↑ 往外）、Enter 選取、Esc 依序關提示、清選取、清強調
  */
 
@@ -182,7 +213,14 @@ export interface RadialHeatmapChartProps {
   sectorField?: string
   /** 數值欄位；不給時計算筆數 */
   valueField?: string
+  /** 同一格多筆時的彙總（v-model:aggregate） */
   aggregate?: RadialAggregate | null
+  /** 標題列顯示彙總方式切換（需要 valueField） */
+  aggregateSwitchable?: boolean
+  /** 可選一段連續的扇區看彙總 */
+  spanSelectable?: boolean
+  /** 選取的一段 [起, 迄] 扇區，順時針、可跨過起點（v-model:span） */
+  span?: [string, string] | null
   /** 圈的順序（內到外） */
   rings?: string[]
   /** 扇區順序（從 12 點方向順時針） */
@@ -217,6 +255,9 @@ const props = withDefaults(defineProps<RadialHeatmapChartProps>(), {
   sectorField: 'sector',
   valueField: '',
   aggregate: null,
+  aggregateSwitchable: false,
+  spanSelectable: false,
+  span: null,
   rings: () => [],
   sectors: () => [],
   levels: 5,
@@ -242,11 +283,33 @@ const emit = defineEmits<{
   (e: 'ring-click', ring: string): void
   (e: 'sector-click', sector: string): void
   (e: 'update:selected', value: RadialHeatmapSelection | null): void
+  (e: 'update:aggregate', aggregate: RadialAggregate): void
+  (e: 'update:span', span: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// === 彙總方式 ===
+const aggLocal = ref<RadialAggregate | null>(props.aggregate)
+watch(
+  () => props.aggregate,
+  (v) => {
+    aggLocal.value = v
+  }
+)
+const aggOptions = computed<{ value: RadialAggregate; label: string }[]>(() => [
+  { value: 'sum', label: t.value.aggSum },
+  { value: 'mean', label: t.value.aggMean },
+  { value: 'max', label: t.value.aggMax },
+  { value: 'count', label: t.value.aggCount },
+])
+function setAggregate(a: RadialAggregate): void {
+  if (a === result.value.aggregate) return
+  aggLocal.value = a
+  emit('update:aggregate', a)
+}
 
 // === 資料 ===
 const result = computed(() =>
@@ -254,7 +317,7 @@ const result = computed(() =>
     ringField: props.ringField,
     sectorField: props.sectorField,
     valueField: props.valueField || undefined,
-    aggregate: props.aggregate ?? undefined,
+    aggregate: aggLocal.value ?? undefined,
     rings: props.rings,
     sectors: props.sectors,
   })
@@ -262,12 +325,18 @@ const result = computed(() =>
 const S = computed(() => result.value.sectors.length)
 const cellAt = (ri: number, si: number) => result.value.cells[ri * S.value + si]
 const peak = computed(() => peakCell(result.value))
-const grandTotal = computed(() => result.value.ringTotals.reduce((s, v) => s + v, 0))
+const grandTotal = computed(() => result.value.total)
+/** 可以相加的彙總（加總、筆數）；平均與最大不能算佔比 */
+const additive = computed(() => result.value.aggregate === 'sum' || result.value.aggregate === 'count')
+const totalLabel = computed(() => (additive.value ? t.value.total : result.value.aggregate === 'mean' ? t.value.aggMean : t.value.aggMax))
 
 // === 文字 ===
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+/** 有數值欄位但算筆數時，數字是筆數，不能接數值的單位 */
+const countsRows = computed(() => !!props.valueField && result.value.aggregate === 'count')
+const valueText = (v: number) => (countsRows.value ? t.value.rows(v) : withUnit(fmt(v)))
 const sectorText = (s: string) => (props.sectorFormat ? props.sectorFormat(s) : s)
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
@@ -295,7 +364,9 @@ const svgHeight = computed(() => Math.max(200, effectiveHeight.value))
 const cx = computed(() => svgWidth.value / 2)
 const cy = computed(() => svgHeight.value / 2)
 const LABEL_PAD = 18
-const outerR = computed(() => Math.max(40, Math.min(svgWidth.value, svgHeight.value) / 2 - LABEL_PAD))
+const widestLabel = computed(() => d3.max(result.value.sectors, (s) => estimateTextWidth(sectorText(s), 10)) ?? 10)
+// 🔧 左右兩側的標籤是橫的，要留整個字寬，不然會壓到最外圈
+const outerR = computed(() => Math.max(40, Math.min(svgWidth.value / 2 - Math.max(LABEL_PAD, widestLabel.value + 6), svgHeight.value / 2 - LABEL_PAD)))
 const innerR = computed(() => outerR.value * Math.max(0.1, Math.min(0.7, props.innerRadius)))
 const ringW = computed(() => (outerR.value - innerR.value) / Math.max(1, result.value.rings.length))
 const sectorAngle = computed(() => (2 * Math.PI) / Math.max(1, S.value))
@@ -318,13 +389,14 @@ function cellCenter(ri: number, si: number): { x: number; y: number } {
 }
 const sectorLabels = computed(() => {
   const r = outerR.value + 10
-  const widest = d3.max(result.value.sectors, (s) => estimateTextWidth(sectorText(s), 10)) ?? 10
   const arcLen = r * sectorAngle.value
-  const every = Math.max(1, Math.ceil((widest + 6) / Math.max(1, arcLen)))
+  const every = Math.max(1, Math.ceil((widestLabel.value + 6) / Math.max(1, arcLen)))
   return result.value.sectors
     .map((s, si) => {
       const a = (si + 0.5) * sectorAngle.value
-      return { si, x: r * Math.sin(a), y: -r * Math.cos(a), label: sectorText(s) }
+      const label = sectorText(s)
+      const push = Math.max(0, estimateTextWidth(label, 10) / 2 - 5) * Math.sin(a)
+      return { si, x: r * Math.sin(a) + push, y: -r * Math.cos(a), label }
     })
     .filter((l) => l.si % every === 0)
 })
@@ -336,8 +408,9 @@ const levelFocus = ref<number | null>(null)
 const hover = ref<{ ri: number; si: number } | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
-watch(result, () => {
-  focus.value = null
+watch(result, (r, old) => {
+  // 換彙總方式時圈與扇區不變，強調的圈或時段要留著
+  if (r.rings.join('\n') !== old.rings.join('\n') || r.sectors.join('\n') !== old.sectors.join('\n') || r.aggregate === old.aggregate) focus.value = null
   levelFocus.value = null
   hover.value = null
   tooltipVisible.value = false
@@ -360,6 +433,68 @@ const selIndex = computed(() => {
 })
 const selectedCell = computed(() => (selIndex.value ? cellAt(selIndex.value.ri, selIndex.value.si) : null))
 
+// === 選一段時段 ===
+const selectCls =
+  'h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+/** 選單目前的值；只選了一邊時還不算選取 */
+const spanLocal = ref<[string, string]>(props.span ? [...props.span] : ['', ''])
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.span),
+  () => {
+    spanLocal.value = props.span ? [...props.span] : ['', '']
+  }
+)
+const spanSummary = computed(() => {
+  if (!props.spanSelectable) return null
+  const [a, b] = spanLocal.value.map((v) => result.value.sectors.indexOf(String(v)))
+  return radialSpan(result.value, a, b)
+})
+const spanSet = computed(() => (spanSummary.value ? new Set(spanSummary.value.sectors) : null))
+const spanPath = computed(() => {
+  const s = spanSummary.value
+  if (!s) return ''
+  const start = s.sectors[0] * sectorAngle.value
+  return arc({ innerRadius: innerR.value - 1, outerRadius: outerR.value + 1, startAngle: start, endAngle: start + s.sectors.length * sectorAngle.value }) ?? ''
+})
+const spanText = computed(() => {
+  const s = spanSummary.value
+  if (!s) return ''
+  const v = (x: number | null) => (x === null ? t.value.noData : valueText(x))
+  return [
+    t.value.spanText(sectorText(spanLocal.value[0]), sectorText(spanLocal.value[1]), s.sectors.length),
+    s.share === null ? t.value.spanStat(totalLabel.value, v(s.value), s.rest === null ? '' : valueText(s.rest)) : t.value.spanTotal(v(s.value ?? 0), pct(s.share), pct(s.expected)),
+    ...(s.rings.length > 1 ? [t.value.spanPeak(s.rings[0].ring, valueText(s.rings[0].value))] : []),
+  ].join(t.value.separator)
+})
+function setSpan(v: [string, string] | null): void {
+  spanLocal.value = v ? [...v] : ['', '']
+  emit('update:span', v ? [...v] : null)
+  liveText.value = v ? spanText.value : t.value.spanCleared
+}
+function pickSpan(side: 0 | 1, sector: string): void {
+  const had = !!spanSummary.value
+  const next: [string, string] = [...spanLocal.value]
+  next[side] = sector
+  spanLocal.value = next
+  if (spanSummary.value) setSpan(next)
+  else if (had) {
+    emit('update:span', null)
+    liveText.value = t.value.spanCleared
+  }
+}
+/** Shift + ← → 的起點與走了幾格（往右為正）；沒按 Shift 移動後重新計算 */
+let anchor: { si: number; steps: number } | null = null
+function extendSpan(si: number, dir: 1 | -1): number {
+  const n = S.value
+  anchor ??= { si, steps: 0 }
+  anchor.steps = Math.max(1 - n, Math.min(n - 1, anchor.steps + dir))
+  const end = (anchor.si + anchor.steps + n) % n
+  const [a, b] = anchor.steps >= 0 ? [anchor.si, end] : [end, anchor.si]
+  setSpan(anchor.steps === 0 ? null : [result.value.sectors[a], result.value.sectors[b]])
+  return end
+}
+
 const cellViews = computed(() =>
   result.value.cells.map((c) => {
     const level = c.value === null ? -1 : levelOf(c.value, thresholds.value)
@@ -373,7 +508,7 @@ const cellViews = computed(() =>
       level,
       fill: c.value === null ? chartTheme.grid : levelColors.value[level],
       selected: selIndex.value?.ri === c.ri && selIndex.value?.si === c.si,
-      dim: !inFocus || !inLevel,
+      dim: !inFocus || !inLevel || (spanSet.value !== null && !spanSet.value.has(c.si)),
     }
   })
 )
@@ -382,7 +517,7 @@ const hoverPath = computed(() => (tooltipVisible.value && hover.value ? cellPath
 function tooltipAt(ri: number, si: number): RadialHeatmapTooltip {
   const c = cellAt(ri, si)
   const rt = result.value.ringTotals[ri]
-  return { ring: c.ring, sector: c.sector, value: c.value, count: c.count, ringShare: rt > 0 && c.value !== null ? c.value / rt : 0, cell: c }
+  return { ring: c.ring, sector: c.sector, value: c.value, count: c.count, ringShare: additive.value && rt > 0 && c.value !== null ? c.value / rt : 0, cell: c }
 }
 const tooltipData = computed(() => (tooltipVisible.value && hover.value ? tooltipAt(hover.value.ri, hover.value.si) : null))
 const tooltipStyle = computed(() => {
@@ -399,7 +534,7 @@ const center = computed(() => {
     const tot = f.kind === 'ring' ? result.value.ringTotals[f.index] : result.value.sectorTotals[f.index]
     return { value: fmt(tot), label: f.kind === 'ring' ? result.value.rings[f.index] : sectorText(result.value.sectors[f.index]) }
   }
-  return { value: fmt(grandTotal.value), label: t.value.total }
+  return { value: fmt(grandTotal.value), label: totalLabel.value }
 })
 
 const focusText = computed(() => {
@@ -412,20 +547,22 @@ const focusText = computed(() => {
       const v = cellAt(f.index, si).value
       if (v !== null && (best < 0 || v > (cellAt(f.index, best).value as number))) best = si
     })
-    return t.value.ringFocus(r.rings[f.index], withUnit(fmt(r.ringTotals[f.index])), best >= 0 ? sectorText(r.sectors[best]) : '—')
+    const at = best >= 0 ? sectorText(r.sectors[best]) : '—'
+    return additive.value ? t.value.ringFocus(r.rings[f.index], valueText(r.ringTotals[f.index]), at) : t.value.ringFocusOf(r.rings[f.index], totalLabel.value, valueText(r.ringTotals[f.index]), at)
   }
+  if (!additive.value) return t.value.sectorFocusOf(sectorText(r.sectors[f.index]), totalLabel.value, valueText(r.sectorTotals[f.index]))
   const share = grandTotal.value > 0 ? r.sectorTotals[f.index] / grandTotal.value : 0
-  return t.value.sectorFocus(sectorText(r.sectors[f.index]), withUnit(fmt(r.sectorTotals[f.index])), pct(share))
+  return t.value.sectorFocus(sectorText(r.sectors[f.index]), valueText(r.sectorTotals[f.index]), pct(share))
 })
 const selectedText = computed(() => {
   const c = selectedCell.value
   if (!c) return ''
-  return t.value.selected(c.ring, sectorText(c.sector), c.value === null ? t.value.noData : withUnit(fmt(c.value)))
+  return t.value.selected(c.ring, sectorText(c.sector), c.value === null ? t.value.noData : valueText(c.value))
 })
 
 function cellText(ri: number, si: number): string {
   const d = tooltipAt(ri, si)
-  return `${d.ring} ${sectorText(d.sector)}${t.value.separator}${d.value === null ? t.value.noData : withUnit(fmt(d.value))}`
+  return `${d.ring} ${sectorText(d.sector)}${t.value.separator}${d.value === null ? t.value.noData : valueText(d.value)}`
 }
 function show(ri: number, si: number): void {
   if (tooltipVisible.value && hover.value?.ri === ri && hover.value?.si === si) return
@@ -478,6 +615,14 @@ function onKeydown(event: KeyboardEvent): void {
       return
     }
     let { ri, si } = base
+    if (event.shiftKey && props.spanSelectable && (k === 'ArrowRight' || k === 'ArrowLeft')) {
+      si = extendSpan(si, k === 'ArrowRight' ? 1 : -1)
+      const spoken = liveText.value
+      show(ri, si)
+      liveText.value = spoken
+      return
+    }
+    anchor = null
     if (k === 'ArrowRight') si = (si + 1) % n
     else if (k === 'ArrowLeft') si = (si - 1 + n) % n
     else if (k === 'ArrowUp') ri = Math.min(R - 1, ri + 1)
@@ -492,6 +637,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
+    else if (spanSummary.value) setSpan(null)
     else if (selIndex.value) setSelected(null)
     else if (focus.value) clearFocus()
     else if (levelFocus.value !== null) levelFocus.value = null
@@ -501,13 +647,21 @@ function onKeydown(event: KeyboardEvent): void {
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
   const p = peak.value
-  const peakText = p ? `${t.value.separator}${t.value.peak(p.ring, sectorText(p.sector), withUnit(fmt(p.value as number)))}` : ''
-  return `${t.value.summary(name, result.value.rings.length, result.value.sectors.length, withUnit(fmt(grandTotal.value)))}${peakText}${t.value.keyHint}`
+  const peakText = p ? `${t.value.separator}${t.value.peak(p.ring, sectorText(p.sector), valueText(p.value as number))}` : ''
+  const [rings, sectors, total] = [result.value.rings.length, result.value.sectors.length, valueText(grandTotal.value)]
+  const base = additive.value ? t.value.summary(name, rings, sectors, total) : t.value.summaryOf(name, rings, sectors, totalLabel.value, total)
+  return `${base}${peakText}${t.value.keyHint}${props.spanSelectable ? t.value.spanKeyHint : ''}`
 })
 
 defineExpose({
   /** 彙總後的圈、扇區與格子 */
   result: () => result.value,
+  /** 切換彙總方式 */
+  setAggregate,
+  /** 指定一段扇區 [起, 迄]（順時針，可跨過起點）；null 取消 */
+  setSpan,
+  /** 選取的一段的彙總；沒有選時為 null */
+  spanSummary: () => spanSummary.value,
 })
 </script>
 

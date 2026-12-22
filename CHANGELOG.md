@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **FanChart 可選一段期間比較、檢查範圍準不準、跳到跑出範圍的期**：`rangeSelectable` 與 `v-model:range` 拖曳（或 Shift + ← →）選一段，與其他期比較中位數與分布寬度；
+  `showCoverage` 列出實際值落在每一層的比例與理論值，明顯不符時標出太窄或太寬；有期別跑出範圍時標題列多了 ‹ › 按鈕，鍵盤 n / p 也可以跳。
+  新增方法 `coverage()`、`setRange()`、`rangeSummary()`、`jumpOutside()` 與工具函式 `fanCoverage`、`fanSpanSummary`、`nextFanOutside`
+- **RadialHeatmapChart 可選一段時段（可跨午夜）、切換彙總方式**：`spanSelectable` 與 `v-model:span` 列出一段時段的合計、佔比與平均分布時的比例；
+  `aggregateSwitchable` 與 `v-model:aggregate`。新增方法 `setAggregate()`、`setSpan()`、`spanSummary()` 與工具函式 `radialSpan`、`combineCells`。
+  **修正**：`aggregate` 為 `mean`、`max` 時，圈、扇區與中心的數字原本是把各格相加，現在用同一種方式彙總（全部資料的平均、最大值），也不再顯示沒有意義的佔比；
+  有 `valueField` 而 `aggregate` 為 `count` 時，數字後面改接「筆」，不再接數值的單位
+- **MarginalScatterChart 可畫規格界限、框內外比較、分組迴歸**：`limits` 標出超出規格的點並計數（‹ › 或 n / p 逐一跳過去）；`showComparison` 列出框內外的平均差與規格外比例；
+  `showGroupStats` 每組各一條迴歸線、相關係數與斜率。新增方法 `outOfLimits()`、`jumpOut()`、`comparison()`、`groupStats()` 與工具函式 `marginalOut`、`marginalGroupStats`、`compareBrush`
 - **CyclePlotChart 可看各組趨勢、季節指數、比較兩期**：`showTrend` 每組畫直線趨勢，標題列寫出上升、下降最多的組；`showIndex` 在組名下方寫季節指數；
   `comparable` 與 `v-model:compare` 選兩期，每組上方寫出變化（`higherIsBetter` 決定顏色）。新增方法 `trends()`、`setCompare()`、`comparison()`
   與工具函式 `cycleTrends`、`cycleIndexes`、`cycleCompare`
