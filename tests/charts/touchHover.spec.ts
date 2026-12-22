@@ -8,17 +8,35 @@ const NAMES = CHART_SAMPLES.map((s) => s.name)
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
+  forget()
   wrapper?.unmount()
   wrapper = null
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
 
+/** 上一次抄下來的畫面；抄一份大圖要 20 多毫秒，DOM 沒動過就不用重抄 */
+let shot: { el: Element; html: string; stale: boolean; watch: MutationObserver } | null = null
+function forget(): void {
+  shot?.watch.disconnect()
+  shot = null
+}
 /** 畫面：提示框、強調、變灰都算。只給螢幕閱讀器的（隱藏文字、滑桿的值）停在最後看的地方沒關係 */
 function look(el: Element): string {
-  const copy = el.cloneNode(true) as Element
-  copy.querySelectorAll('.sr-only').forEach((e) => e.remove())
-  return copy.outerHTML.replace(/ aria-value\w+="[^"]*"/g, '')
+  if (shot?.el !== el) {
+    forget()
+    const fresh = { el, html: '', stale: true, watch: new MutationObserver(() => (fresh.stale = true)) }
+    fresh.watch.observe(el, { subtree: true, childList: true, attributes: true, characterData: true })
+    shot = fresh
+  }
+  if (shot.watch.takeRecords().length) shot.stale = true
+  if (shot.stale) {
+    const copy = el.cloneNode(true) as Element
+    copy.querySelectorAll('.sr-only').forEach((e) => e.remove())
+    shot.html = copy.outerHTML.replace(/ aria-value\w+="[^"]*"/g, '')
+    shot.stale = false
+  }
+  return shot.html
 }
 /** 圖形的中間（jsdom 沒有排版，用 SVG 屬性與外層的 translate 算） */
 function centre(el: Element): [number, number] {
