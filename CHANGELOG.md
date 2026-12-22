@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **StackedAreaChart 可選一段期間比較、內建模式切換、可換底層系列**：`rangeSelectable` 可左右拖曳或 Shift + ← → 選一段（`v-model:range`），
+  列出各系列段內的每期平均與其他期的差；`modeSwitchable` 與 `v-model:mode`；`rebaseable` 與 `v-model:base-series` 把一個系列移到最底層。
+  新增方法 `setMode()`、`setBase()`、`setRange()`、`rangeSummary()` 與工具函式 `stackSpanSummary`
+- **CandlestickChart 可選一段期間、看振幅、跳到超出界限的期別**：`rangeSelectable` 與 `v-model:range` 看一段期間的開到收、最高最低與平均振幅；
+  `showAmplitude` 在下方加每期振幅的小圖，超過 `amplitudeLimit` 的標紅；有期別超出界限時，標題列多了 ‹ › 按鈕，鍵盤 n / p 也可以跳。
+  新增方法 `setRange()`、`rangeSummary()`、`jumpBreach()` 與工具函式 `candleSpanSummary`、`nextCandleBreach`
+- **SurvivalChart 可切換壽命水準、看觀察中數量、兩兩比較**：`lifeLevel`（`v-model:life-level`）與 `lifeSelectable` 可看 B10、B25、B50；
+  `showAtRisk` 在圖下列出各時間仍在觀察的數量；`showComparison` 在強調一組後列出與其他組的平均壽命差與兩兩 log-rank 檢定（Holm 校正）。
+  新增方法 `setLifeLevel()`、`comparison()` 與工具函式 `numberAtRisk`、`restrictedMean`、`compareSurvival`
 - **TornadoChart 可試算多個變數同時變動**：`showCombined` 加一列全部變數同時變動的均方根合併範圍並寫出極端範圍；
   `scenarioSelectable` 可點基準線左右側（鍵盤 ← →）挑幾個變數試算結果（`v-model:scenario`），以各自的影響相加估計、不含交互作用。
   新增方法 `combined()`、`setScenario()`、`scenarioResult()` 與工具函式 `tornadoCombined`、`tornadoScenario`、`tornadoSideAt`

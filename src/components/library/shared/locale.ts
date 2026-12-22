@@ -6125,6 +6125,20 @@ export interface ChptLocale {
     candleText: (period: string, open: string, high: string, low: string, close: string) => string
     summary: (title: string, n: number, upper: number, lower: number) => string
     tableCaption: (title: string) => string
+    prevBreach: string
+    nextBreach: string
+    breachKeyHint: string
+    amplitude: string
+    amplitudeText: (mean: string) => string
+    overAmplitude: (n: number, limit: string) => string
+    rangeHint: string
+    rangeKeyHint: string
+    rangeText: (from: string, to: string, n: number) => string
+    rangeChange: (d: string) => string
+    rangeHighLow: (high: string, highAt: string, low: string, lowAt: string) => string
+    rangeBreach: (n: number) => string
+    clearRange: string
+    rangeCleared: string
   }
   dendrogram: {
     title: string
@@ -6208,6 +6222,16 @@ export interface ChptLocale {
     probe: (time: string, values: string) => string
     summary: (title: string, groups: number, medians: string) => string
     tableCaption: (title: string) => string
+    lifeLevel: string
+    lifeLevelTitle: (failed: string) => string
+    legendLife: (name: string, n: number, level: string, life: string) => string
+    notReachedAt: (survival: string) => string
+    summaryLife: (title: string, groups: number, level: string, lives: string) => string
+    atRiskTitle: string
+    comparisonTitle: (name: string) => string
+    comparisonDiff: (name: string, diff: string) => string
+    comparisonP: (p: string, significant: boolean) => string
+    comparisonNote: (tau: string, alpha: string) => string
   }
   stackedArea: {
     title: string
@@ -6230,6 +6254,18 @@ export interface ChptLocale {
     periodText: (label: string, total: string, shares: string) => string
     summary: (title: string, periods: number, series: number, mode: string) => string
     tableCaption: (title: string) => string
+    mode: string
+    toBase: string
+    baseText: (series: string) => string
+    resetBase: string
+    rangeHint: string
+    rangeKeyHint: string
+    rangeText: (from: string, to: string, n: number, total: string, mean: string) => string
+    rangeRest: (mean: string) => string
+    rangeItem: (series: string, mean: string, diff: string) => string
+    rangeNote: string
+    clearRange: string
+    rangeCleared: string
   }
   blandAltman: {
     title: string
@@ -13100,6 +13136,20 @@ export const zhTW: ChptLocale = {
     candleText: (period, open, high, low, close) => `${period}：開 ${open}、高 ${high}、低 ${low}、收 ${close}`,
     summary: (title, n, upper, lower) => (upper || lower ? `${title}：${n} 期，超出上限 ${upper} 期、低於下限 ${lower} 期` : `${title}：${n} 期`),
     tableCaption: (title) => `${title}：每期開高低收`,
+    prevBreach: '上一個超出界限的期別',
+    nextBreach: '下一個超出界限的期別',
+    breachKeyHint: '，n / p 跳到超出界限的期別',
+    amplitude: '振幅',
+    amplitudeText: (mean) => `平均振幅 ${mean}`,
+    overAmplitude: (n, limit) => `振幅超過 ${limit} 有 ${n} 期`,
+    rangeHint: '在圖上拖曳選一段期間看彙總',
+    rangeKeyHint: '，Shift 加左右鍵選一段',
+    rangeText: (from, to, n) => `${from}～${to}（${n} 期）`,
+    rangeChange: (d) => `開到收 ${d}`,
+    rangeHighLow: (high, highAt, low, lowAt) => `最高 ${high}（${highAt}）、最低 ${low}（${lowAt}）`,
+    rangeBreach: (n) => `超出界限 ${n} 期`,
+    clearRange: '取消選段',
+    rangeCleared: '已取消選段',
   },
   dendrogram: {
     title: '樹狀分群圖',
@@ -13183,6 +13233,16 @@ export const zhTW: ChptLocale = {
     probe: (time, values) => `${time}：${values}`,
     summary: (name, k, medians) => `${name}：${k} 組，中位壽命 ${medians}`,
     tableCaption: (name) => `${name}：各組的故障與中位壽命`,
+    lifeLevel: '壽命水準',
+    lifeLevelTitle: (failed) => `${failed} 故障時的時間`,
+    legendLife: (name, n, level, life) => `${name}（n = ${n}，${level} ${life}）`,
+    notReachedAt: (survival) => `未降到 ${survival}`,
+    summaryLife: (name, k, level, lives) => `${name}：${k} 組，${level} 壽命 ${lives}`,
+    atRiskTitle: '觀察中數量',
+    comparisonTitle: (name) => `與 ${name} 相比`,
+    comparisonDiff: (name, diff) => `${name}：平均壽命差 ${diff}`,
+    comparisonP: (p, sig) => `p ${p}（${sig ? '顯著' : '不顯著'}）`,
+    comparisonNote: (tau, alpha) => `平均壽命只算到 ${tau}（各組都還有觀察的時間）；p 值為兩兩 log-rank 檢定，以 Holm 法校正，門檻 ${alpha}`,
   },
   stackedArea: {
     title: '堆疊面積圖',
@@ -13205,6 +13265,18 @@ export const zhTW: ChptLocale = {
     periodText: (label, total, shares) => `${label}：合計 ${total}，${shares}`,
     summary: (name, n, k, mode) => `${name}：${n} 期、${k} 個系列（${mode}）`,
     tableCaption: (name) => `${name}：各期各系列的數值`,
+    mode: '顯示方式',
+    toBase: '移到最底層',
+    baseText: (series) => `最底層：${series}`,
+    resetBase: '還原順序',
+    rangeHint: '在圖上拖曳選一段期間，與其他期比較',
+    rangeKeyHint: '、Shift 加左右鍵選一段',
+    rangeText: (from, to, n, total, mean) => `${from}～${to}（${n} 期）：合計 ${total}，每期平均 ${mean}`,
+    rangeRest: (mean) => `其他期平均 ${mean}`,
+    rangeItem: (series, mean, diff) => `${series} ${mean}（${diff}）`,
+    rangeNote: '各系列為每期平均，括號內是與其他期平均的差',
+    clearRange: '取消選段',
+    rangeCleared: '已取消選段',
   },
   blandAltman: {
     title: '一致性分析',

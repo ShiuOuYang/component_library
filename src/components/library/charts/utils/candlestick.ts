@@ -148,3 +148,47 @@ export function widestCandle(candles: readonly Candle[]): Candle | null {
   for (const c of candles) if (!best || c.high - c.low > best.high - best.low) best = c
   return best
 }
+
+export interface CandleSpanSummary {
+  periods: number
+  open: number
+  close: number
+  /** 最後一期收 − 第一期開 */
+  change: number
+  /** 最高、最低所在的期別 */
+  highest: Candle
+  lowest: Candle
+  /** 每期振幅（高 − 低）的平均 */
+  meanRange: number
+  /** 超出界限的期數 */
+  breaches: number
+}
+
+/** 一段期間（含頭尾的索引）的彙總；範圍不成立時為 null */
+export function candleSpanSummary(candles: readonly Candle[], from: number, to: number): CandleSpanSummary | null {
+  if (!(from >= 0) || !(to < candles.length) || from > to) return null
+  const list = candles.slice(from, to + 1)
+  const first = list[0]
+  const last = list[list.length - 1]
+  return {
+    periods: list.length,
+    open: first.open,
+    close: last.close,
+    change: last.close - first.open,
+    highest: list.reduce((a, c) => (c.high > a.high ? c : a), first),
+    lowest: list.reduce((a, c) => (c.low < a.low ? c : a), first),
+    meanRange: list.reduce((s, c) => s + c.high - c.low, 0) / list.length,
+    breaches: list.filter((c) => c.breach !== null).length,
+  }
+}
+
+/** 從 from 往前（−1）或往後（1）找下一個超出界限的期別，到底後從另一端繼續；沒有時為 −1 */
+export function nextCandleBreach(candles: readonly Candle[], from: number | null, dir: 1 | -1): number {
+  const n = candles.length
+  const start = from ?? (dir === 1 ? -1 : n)
+  for (let k = 1; k <= n; k++) {
+    const i = (((start + dir * k) % n) + n) % n
+    if (candles[i].breach !== null) return i
+  }
+  return -1
+}

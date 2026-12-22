@@ -27,6 +27,18 @@
           @click="setProbe(null)"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="props.lifeSelectable && groups.length" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.lifeLevel" data-life-switch>
+        <button
+          v-for="v in lifeOptions"
+          :key="v"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="life === v"
+          :title="t.lifeLevelTitle(`${levelPct(v)}%`)"
+          :data-life="v"
+          @click="setLife(v)"
+        >{{ levelName(v) }}</button>
+      </span>
     </div>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
@@ -57,6 +69,15 @@
           <text :x="M.l + plotW" :y="M.t + plotH + 29" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.timeLabel || t.time }}</text>
         </g>
 
+        <!-- 觀察中數量 -->
+        <g v-if="props.showAtRisk" aria-hidden="true" data-at-risk>
+          <text :x="0" :y="riskY(-1)" dy="0.35em" font-size="10" font-weight="600" :style="{ fill: chartTheme.textMuted }">{{ t.atRiskTitle }}</text>
+          <g v-for="(gv, gi) in groupViews" :key="`rk-${gv.group.key}`" :opacity="gv.dim ? 0.4 : 1" :data-risk-row="gv.group.key">
+            <text v-if="gv.group.key" :x="0" :y="riskY(gi)" dy="0.35em" font-size="10" :style="{ fill: gv.color }">{{ clipText(labelText(gv.group.key), M.l - 16, { unit: 5.5 }) }}</text>
+            <text v-for="tk in xTicks" :key="tk.v" :x="tk.x" :y="riskY(gi)" dy="0.35em" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.text }">{{ numberAtRisk(gv.group, tk.v) }}</text>
+          </g>
+        </g>
+
         <!-- 信賴帶 -->
         <template v-if="props.showConfidence">
           <path
@@ -70,12 +91,12 @@
           />
         </template>
 
-        <!-- 中位壽命：50% 虛線 -->
+        <!-- 壽命水準（預設中位，50%）虛線 -->
         <g v-if="props.showMedian" aria-hidden="true">
           <template v-for="gv in groupViews" :key="`md-${gv.group.key}`">
             <path
               v-if="gv.medianX !== null"
-              :d="`M${M.l},${yOf(0.5)}H${gv.medianX}V${M.t + plotH}`"
+              :d="`M${M.l},${yOf(1 - life)}H${gv.medianX}V${M.t + plotH}`"
               fill="none"
               :style="{ stroke: gv.color }"
               stroke-width="1"
@@ -148,6 +169,17 @@
       </slot>
     </div>
 
+    <!-- 選一組後與其他組兩兩比較 -->
+    <div v-if="comparison" class="flex flex-col gap-1 text-xs text-content-secondary" data-comparison>
+      <p class="font-medium text-content-primary">{{ t.comparisonTitle(selName) }}</p>
+      <ul class="flex flex-wrap gap-1.5">
+        <li v-for="c in comparison.items" :key="c.key" class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare-item="c.key">
+          <span class="inline-block h-2 w-2 shrink-0 rounded-sm" :style="{ background: c.color }" aria-hidden="true" />{{ c.text }}
+        </li>
+      </ul>
+      <p>{{ t.comparisonNote(timeText(comparison.tau), alphaText) }}</p>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
@@ -158,6 +190,7 @@
             <th scope="col">{{ t.eventsHeader }}</th>
             <th scope="col">{{ t.censoredHeader }}</th>
             <th scope="col">{{ t.medianHeader }}</th>
+            <th v-if="life !== 0.5" scope="col">{{ levelName(life) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -167,6 +200,7 @@
             <td>{{ g.events }}</td>
             <td>{{ g.n - g.events }}</td>
             <td>{{ g.median === null ? t.notReached : timeText(g.median) }}</td>
+            <td v-if="life !== 0.5">{{ lifeText(g) }}</td>
           </tr>
         </tbody>
       </table>
@@ -181,7 +215,9 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { logRank, survivalAt, survivalGroups, type SurvivalGroup, type SurvivalStep } from './utils/survival'
+import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
+import { estimateTextWidth } from './utils/chartText'
+import { clipText } from '../shared/textClip'
 import { useLocale } from '../shared/config'
 
 /**
@@ -194,6 +230,9 @@ import { useLocale } from '../shared/config'
  * - 兩組以上時標題列寫出 log-rank 檢定的 p 值
  * - 滑過顯示十字線與各組在該時間的存活比例、信賴區間、仍在觀察的數量；點一下固定時間線（v-model:probe-time）
  * - 點圖例強調一組（v-model:selected）；鍵盤 ← → 逐個事件時間、↑ ↓ 換組、Enter 固定時間線、Esc 依序關閉
+ * - life-selectable：切換壽命水準（v-model:life-level），例如 B10 是 10% 已故障的時間
+ * - show-at-risk：圖下列出各時間仍在觀察的數量，尾端數量少時曲線不可靠
+ * - show-comparison：強調一組後，與其他各組比較平均壽命差與兩兩檢定
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -218,8 +257,18 @@ export interface SurvivalChartProps {
   showConfidence?: boolean
   /** 畫出設限的位置 */
   showCensored?: boolean
-  /** 50% 虛線標出中位壽命 */
+  /** 虛線標出壽命水準（預設中位壽命） */
   showMedian?: boolean
+  /** 壽命水準：已故障的比例（v-model:life-level）；0.5 是中位壽命、0.1 是 B10 */
+  lifeLevel?: number
+  /** 標題列顯示壽命水準切換 */
+  lifeSelectable?: boolean
+  /** 可切換的壽命水準 */
+  lifeLevels?: number[]
+  /** 圖下列出各組仍在觀察的數量 */
+  showAtRisk?: boolean
+  /** 強調一組後，與其他各組兩兩比較（要綁定 v-model:selected） */
+  showComparison?: boolean
   /** 強調的組（v-model:selected） */
   selected?: string | null
   /** 固定的時間線（v-model:probe-time） */
@@ -254,6 +303,11 @@ const props = withDefaults(defineProps<SurvivalChartProps>(), {
   showConfidence: true,
   showCensored: true,
   showMedian: true,
+  lifeLevel: 0.5,
+  lifeSelectable: false,
+  lifeLevels: () => [0.1, 0.25, 0.5],
+  showAtRisk: false,
+  showComparison: false,
   selected: null,
   probeTime: null,
   timeDomain: null,
@@ -276,6 +330,7 @@ const emit = defineEmits<{
   (e: 'group-click', group: SurvivalGroup): void
   (e: 'update:selected', key: string | null): void
   (e: 'update:probeTime', time: number | null): void
+  (e: 'update:lifeLevel', level: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -306,21 +361,53 @@ const timeText = (v: number) => {
 }
 const labelText = (k: string) => (props.labelFormat ? props.labelFormat(k) : k)
 const pct = (v: number) => `${(v * 100).toFixed(v > 0 && v < 0.1 ? 1 : 0)}%`
+const groupName = (g: SurvivalGroup) => (g.key ? labelText(g.key) : t.value.all)
+const pText = (p: number) => (p < 0.001 ? '< 0.001' : `= ${p.toFixed(3)}`)
+
+// === 壽命水準 ===
+const validLevel = (v: number) => (v > 0 && v < 1 ? v : 0.5)
+const lifeLocal = ref(props.lifeLevel)
+watch(
+  () => props.lifeLevel,
+  (v) => (lifeLocal.value = v)
+)
+const life = computed(() => validLevel(lifeLocal.value))
+const lifeOptions = computed(() => [...new Set(props.lifeLevels.filter((v) => v > 0 && v < 1))].sort((a, b) => a - b))
+const levelPct = (v: number) => Number((v * 100).toFixed(1))
+const levelName = (v: number) => `B${levelPct(v)}`
+const lifeOf = (g: SurvivalGroup) => (life.value === 0.5 ? g.median : survivalQuantile(g.steps, 1 - life.value))
+function lifeText(g: SurvivalGroup): string {
+  const v = lifeOf(g)
+  if (v !== null) return timeText(v)
+  return life.value === 0.5 ? t.value.notReached : t.value.notReachedAt(`${levelPct(1 - life.value)}%`)
+}
+function setLife(v: number): void {
+  if (v === lifeLocal.value) return
+  lifeLocal.value = v
+  emit('update:lifeLevel', v)
+  liveText.value = groups.value.map(legendText).join(t.value.listSeparator)
+}
+
 function legendText(g: SurvivalGroup): string {
-  const name = g.key ? labelText(g.key) : t.value.all
-  return t.value.legend(name, g.n, g.median === null ? t.value.notReached : timeText(g.median))
+  return life.value === 0.5 ? t.value.legend(groupName(g), g.n, lifeText(g)) : t.value.legendLife(groupName(g), g.n, levelName(life.value), lifeText(g))
 }
 const logRankText = computed(() => {
   const r = test.value
-  if (!r) return ''
-  const p = r.p < 0.001 ? '< 0.001' : `= ${r.p.toFixed(3)}`
-  return t.value.logRank(p, r.p < 1 - props.confidence)
+  return r ? t.value.logRank(pText(r.p), r.p < 1 - props.confidence) : ''
 })
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(160, effectiveHeight.value))
-const M = computed(() => ({ l: 40, r: 14, t: 10, b: 34 }))
+/** 觀察中數量表：標題一列、每組一列 */
+const RISK_ROW = 14
+const riskH = computed(() => (props.showAtRisk ? (groups.value.length + 1) * RISK_ROW + 6 : 0))
+const M = computed(() => {
+  // 組名放在數字左邊，最多讓出 90px
+  const names = props.showAtRisk ? Math.min(90, Math.max(0, ...groups.value.map((g) => estimateTextWidth(labelText(g.key), 10)))) + 18 : 0
+  return { l: Math.max(40, names), r: 14, t: 10, b: 34 + riskH.value }
+})
+const riskY = (row: number) => M.value.t + plotH.value + 34 + 6 + (row + 1) * RISK_ROW + RISK_ROW / 2
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const xDomain = computed<[number, number]>(() => {
@@ -346,8 +433,7 @@ function stateAt(g: SurvivalGroup, time: number): { survival: number; lower: num
     if (s.time <= time) st = s
     else break
   }
-  const atRisk = g.records.filter((r) => r.time >= time).length
-  return { survival: st.survival, lower: st.lower, upper: st.upper, atRisk }
+  return { survival: st.survival, lower: st.lower, upper: st.upper, atRisk: numberAtRisk(g, time) }
 }
 
 // === 互動狀態 ===
@@ -368,6 +454,24 @@ const selIndex = computed(() => {
   return i < 0 ? null : i
 })
 
+// === 與其他組比較 ===
+const alphaText = computed(() => String(Number((1 - props.confidence).toFixed(4))))
+const selName = computed(() => (selIndex.value === null ? '' : groupName(groups.value[selIndex.value])))
+const comparison = computed(() => {
+  if (!props.showComparison || selIndex.value === null) return null
+  const r = compareSurvival(groups.value, groups.value[selIndex.value].key)
+  if (!r) return null
+  return {
+    tau: r.tau,
+    items: r.items.map((c) => {
+      const i = groups.value.findIndex((g) => g.key === c.key)
+      const abs = timeText(Math.abs(c.diff))
+      const text = t.value.comparisonDiff(groupName(groups.value[i]), abs === timeText(0) ? abs : `${c.diff > 0 ? '+' : '−'}${abs}`)
+      return { ...c, color: colorOf(i), text: c.p === null ? text : `${text}${t.value.separator}${t.value.comparisonP(pText(c.p), c.p < 1 - props.confidence)}` }
+    }),
+  }
+})
+
 const groupViews = computed(() => {
   const x = xScale.value
   const [d0, d1] = xDomain.value
@@ -383,6 +487,7 @@ const groupViews = computed(() => {
       .filter((r) => !r.event && r.time >= d0 && r.time <= d1)
       .map((r) => ({ x: x(r.time), y: yOf(survivalAt(group.steps, r.time) ?? 1) }))
     const selected = selIndex.value === index
+    const lifeAt = lifeOf(group)
     return {
       group,
       index,
@@ -390,7 +495,7 @@ const groupViews = computed(() => {
       line,
       band: `${upper}${lower}Z`,
       censors,
-      medianX: group.median !== null && group.median <= d1 ? x(group.median) : null,
+      medianX: lifeAt !== null && lifeAt <= d1 ? x(lifeAt) : null,
       probeY: probe.value !== null ? yOf(stateAt(group, probe.value).survival) : null,
       selected,
       dim: selIndex.value !== null && !selected,
@@ -506,8 +611,9 @@ function onKeydown(event: KeyboardEvent): void {
 
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
-  const parts = groups.value.map((g) => `${g.key ? labelText(g.key) : t.value.all} ${g.median === null ? t.value.notReached : timeText(g.median)}`)
-  return `${t.value.summary(name, groups.value.length, parts.join(t.value.listSeparator))}${logRankText.value ? `${t.value.separator}${logRankText.value}` : ''}${t.value.keyHint}`
+  const lives = groups.value.map((g) => `${groupName(g)} ${lifeText(g)}`).join(t.value.listSeparator)
+  const head = life.value === 0.5 ? t.value.summary(name, groups.value.length, lives) : t.value.summaryLife(name, groups.value.length, levelName(life.value), lives)
+  return `${head}${logRankText.value ? `${t.value.separator}${logRankText.value}` : ''}${t.value.keyHint}`
 })
 
 defineExpose({
@@ -515,6 +621,10 @@ defineExpose({
   groups: () => groups.value,
   /** log-rank 檢定（少於兩組時為 null） */
   logRank: () => test.value,
+  /** 切換壽命水準（已故障的比例） */
+  setLifeLevel: setLife,
+  /** 強調的組與其他各組的比較；沒有時為 null */
+  comparison: () => comparison.value,
 })
 </script>
 

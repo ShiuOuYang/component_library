@@ -17,11 +17,18 @@
           淺色帶是 95% 信賴區間，虛線標出中位壽命，標題列是 log-rank 檢定結果。
           <strong>點圖例</strong>強調一家（<code>v-model:selected</code>），<strong>點圖面</strong>固定一條時間線比較各家在那個時間的存活比例（<code>v-model:probe-time</code>）。
           Tab 進圖後 ← → 逐個時間點、↑ ↓ 換組、Enter 固定時間線、Esc 依序關閉提示、清時間線、清選取。
+          右上角切換<strong>壽命水準</strong>（<code>life-selectable</code>）：B10 是 10% 已故障的時間，訂更換週期時比中位壽命實用。
+          圖下的<strong>觀察中數量</strong>（<code>show-at-risk</code>）越往右越少，剩不到幾顆時曲線一掉就是一大階，別太相信尾端。
+          強調一家後（<code>show-comparison</code>）下方列出與另外兩家的平均壽命差與兩兩檢定。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 400px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 520px">
           <SurvivalChart
             v-model:selected="supplier"
             v-model:probe-time="probe"
+            v-model:life-level="life"
+            life-selectable
+            show-at-risk
+            show-comparison
             :data="bearings"
             time-field="hours"
             event-field="failed"
@@ -121,11 +128,14 @@ const bearings = plan.flatMap((p) =>
     return { unit: `${p.supplier[0]}-${String(i + 1).padStart(2, '0')}`, supplier: p.supplier, hours, failed: life <= Math.min(pulled, END) }
   })
 )
-const supplier = ref(null)
+const supplier = ref('A 廠')
+const life = ref(0.5)
 const probe = ref(null)
 const sCode = `<SurvivalChart
   v-model:selected="supplier"          // 強調的組
   v-model:probe-time="probe"           // 固定的時間線
+  v-model:life-level="life" life-selectable   // 0.1 = B10：10% 已故障的時間
+  show-at-risk show-comparison         // 觀察中數量；與其他組兩兩比較
   :data="[{ unit: 'A-01', supplier: 'A 廠', hours: 1840, failed: true }, …]"
   time-field="hours"
   event-field="failed"                 // false = 設限（還沒壞）
@@ -159,7 +169,11 @@ const props = [
   { name: 'groupField', type: 'string', def: "''", desc: '分組欄位；空字串時全部一組' },
   { name: 'groups', type: 'string[]', def: '[]', desc: '組的順序；沒列到的依出現順序接在後面' },
   { name: 'confidence', type: 'number', def: '0.95', desc: '信賴水準（信賴帶與 log-rank 是否顯著）' },
-  { name: 'showConfidence / showCensored / showMedian', type: 'boolean', def: 'true', desc: '信賴帶／設限記號／中位壽命虛線' },
+  { name: 'showConfidence / showCensored / showMedian', type: 'boolean', def: 'true', desc: '信賴帶／設限記號／壽命水準虛線（預設中位壽命）' },
+  { name: 'lifeLevel', type: 'number', def: '0.5', desc: '壽命水準：已故障的比例（v-model:life-level）；0.5 是中位壽命、0.1 是 B10' },
+  { name: 'lifeSelectable / lifeLevels', type: 'boolean / number[]', def: 'false / [0.1, 0.25, 0.5]', desc: '標題列顯示壽命水準切換／可切換的水準' },
+  { name: 'showAtRisk', type: 'boolean', def: 'false', desc: '圖下列出各時間刻度仍在觀察的數量（佔用圖的高度）' },
+  { name: 'showComparison', type: 'boolean', def: 'false', desc: '強調一組後，列出與其他各組的平均壽命差與兩兩 log-rank 檢定（Holm 校正）；要綁定 v-model:selected' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '強調的組（v-model:selected）' },
   { name: 'probeTime', type: 'number | null', def: 'null', desc: '固定的時間線（v-model:probe-time）' },
   { name: 'timeDomain', type: '[number, number] | null', def: 'null', desc: '時間軸範圍；不給時 0 到最長的觀察時間' },
@@ -181,18 +195,23 @@ const events = [
   { name: 'group-click', params: '(group: SurvivalGroup)', desc: '點圖例' },
   { name: 'update:selected', params: '(key: string | null)', desc: '強調的組改變（v-model）' },
   { name: 'update:probeTime', params: '(time: number | null)', desc: '時間線改變（v-model:probe-time）' },
+  { name: 'update:lifeLevel', params: '(level: number)', desc: '壽命水準改變（v-model:life-level）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: SurvivalTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'groups()', type: '() => SurvivalGroup[]', desc: '各組的 Kaplan–Meier 結果' },
   { name: 'logRank()', type: '() => { chi2, df, p } | null', desc: 'log-rank 檢定；少於兩組時為 null' },
+  { name: 'setLifeLevel(level)', type: '(level: number) => void', desc: '切換壽命水準' },
+  { name: 'comparison()', type: '() => { tau, items } | null', desc: '強調的組與其他各組的比較；每項有 { key, diff, p }' },
 ]
 const fns = [
   { name: 'kaplanMeier(records, confidence?)', type: '→ SurvivalStep[]', def: '—', desc: 'Greenwood 變異數加 log-log 轉換的信賴區間；同時間的設限算在故障之後' },
   { name: 'survivalGroups(data, options)', type: '→ SurvivalGroup[]', def: '—', desc: 'options：timeField、eventField、groupField、groups、confidence' },
   { name: 'survivalAt(steps, t) / survivalQuantile(steps, p)', type: '→ number | null', def: '—', desc: '時間 t 的存活比例／第一次降到 p 以下的時間' },
   { name: 'logRank(groups) / chiSquareP(stat, df)', type: '→ { chi2, df, p } | null / number', def: '—', desc: '多組 log-rank 檢定／卡方分配右尾機率' },
+  { name: 'numberAtRisk(group, t) / restrictedMean(steps, tau)', type: '→ number', def: '—', desc: '時間 t 仍在觀察的數量／0 到 tau 之間曲線下的面積（限制平均壽命）' },
+  { name: 'compareSurvival(groups, baseKey)', type: '→ { tau, items: SurvivalComparison[] } | null', def: '—', desc: '基準組與其他各組：平均壽命差與 Holm 校正後的 p 值' },
   { name: 'isEvent(value)', type: '→ boolean', def: '—', desc: '事件欄位的值轉成故障或設限' },
 ]
 </script>

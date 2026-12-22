@@ -24,7 +24,44 @@
           data-clear-selection
           @click="setSelected(null)"
         >{{ t.clear }}</button>
+        <button
+          v-if="props.rebaseable && modeLocal !== 'stream' && stack.keys.length > 1 && stack.keys[0] !== selLayer.key"
+          type="button"
+          class="sa-link"
+          data-to-base
+          @click="setBase(selLayer.key)"
+        >{{ t.toBase }}</button>
       </span>
+      <span v-if="props.rebaseable && baseShown" class="inline-flex items-center gap-1" data-base-text>
+        {{ t.baseText(baseShown) }}
+        <button type="button" class="sa-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      </span>
+      <span v-if="props.modeSwitchable" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.mode" data-mode-switch>
+        <button
+          v-for="m in modeOptions"
+          :key="m.value"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="modeLocal === m.value"
+          :data-mode="m.value"
+          @click="setMode(m.value)"
+        >{{ m.label }}</button>
+      </span>
+    </div>
+
+    <!-- 選一段期間與其他期比較 -->
+    <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range>
+      <template v-if="spanSummary">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="sa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <ul class="flex basis-full flex-wrap gap-1.5">
+          <li v-for="it in spanItems" :key="it.key" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-range-item="it.key">
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(it.key) }" aria-hidden="true" />{{ it.text }}
+          </li>
+        </ul>
+        <span v-if="spanSummary.restMean !== null" class="basis-full">{{ t.rangeNote }}</span>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
     </div>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
@@ -34,6 +71,8 @@
         :width="svgWidth"
         :height="svgHeight"
         class="sa-svg block"
+        :class="{ 'sa-draggable': props.rangeSelectable }"
+        @pointerdown="onPointerdown"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -48,7 +87,7 @@
             <line :x1="M.l" :x2="M.l + plotW" :y1="tk.y" :y2="tk.y" :style="{ stroke: chartTheme.grid }" stroke-width="1" shape-rendering="crispEdges" />
             <text :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }" data-y-tick>{{ tk.label }}</text>
           </g>
-          <text v-if="props.unit && props.mode === 'absolute'" :x="M.l - 6" :y="M.t - 14" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
+          <text v-if="props.unit && modeLocal === 'absolute'" :x="M.l - 6" :y="M.t - 14" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
           <text
             v-for="xt in xTicks"
             :key="xt.i"
@@ -75,8 +114,14 @@
           :data-layer="lv.key"
           :data-selected="lv.selected ? '' : undefined"
           @mousemove="onMove"
-          @click="toggleSelect(lv.key)"
+          @click="onLayerClick(lv.key)"
         />
+
+        <!-- 選取的一段：兩側蓋淡 -->
+        <g v-if="spanView" pointer-events="none" aria-hidden="true" data-range-band>
+          <rect v-for="(s, si) in spanView.shades" :key="si" :x="s.x" :y="M.t" :width="s.w" :height="plotH" :style="{ fill: chartTheme.surface }" fill-opacity="0.65" />
+          <line v-for="(x, xi) in spanView.edges" :key="`e${xi}`" :x1="x" :x2="x" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.accent }" stroke-width="1.5" />
+        </g>
 
         <!-- 十字線 -->
         <g v-if="cur !== null" pointer-events="none" data-crosshair>
@@ -147,9 +192,11 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { averageShare, stackKeys, peakShare, stackSeries, type StackLayer, type StackMode } from './utils/stackedArea'
+import { averageShare, stackKeys, peakShare, stackSeries, stackSpanSummary, type StackLayer, type StackMode } from './utils/stackedArea'
+import { baseFirst } from './utils/stackedBar'
 import { useLocale } from '../shared/config'
 
 /**
@@ -161,6 +208,8 @@ import { useLocale } from '../shared/config'
  * - 點圖例顯示 / 隱藏系列（v-model:hidden），隱藏後其餘系列重新疊、佔比重新計算
  * - 點一塊面積強調該系列（v-model:selected），標題列寫出它的平均佔比與佔比最高的期
  * - 滑過顯示十字線與該期各系列的數值、佔比與合計；鍵盤 ← → 換期、↑ ↓ 換系列、Esc 依序關閉
+ * - mode-switchable：標題列切換三種模式（v-model:mode）；rebaseable：把選取的系列移到最底層（v-model:base-series）
+ * - range-selectable：拖曳（或 Shift + ← →）選一段期間（v-model:range），比較段內與其他期各系列的每期平均
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -180,7 +229,18 @@ export interface StackedAreaChartProps {
   series?: string[]
   /** 系列的顯示名稱 */
   seriesLabels?: Record<string, string>
+  /** 顯示方式（v-model:mode） */
   mode?: StackMode
+  /** 標題列顯示模式切換 */
+  modeSwitchable?: boolean
+  /** 排在最底層的系列（v-model:base-series） */
+  baseSeries?: string | null
+  /** 選取一個系列後，可把它移到最底層 */
+  rebaseable?: boolean
+  /** 可拖曳選一段期間 */
+  rangeSelectable?: boolean
+  /** 選取的一段 [起, 迄]（v-model:range），值是 xField 的內容 */
+  range?: [string, string] | null
   curve?: 'monotone' | 'linear' | 'step'
   /** 隱藏的系列（v-model:hidden） */
   hidden?: string[]
@@ -207,6 +267,11 @@ const props = withDefaults(defineProps<StackedAreaChartProps>(), {
   series: () => [],
   seriesLabels: () => ({}),
   mode: 'absolute',
+  modeSwitchable: false,
+  baseSeries: null,
+  rebaseable: false,
+  rangeSelectable: false,
+  range: null,
   curve: 'monotone',
   hidden: () => [],
   selected: null,
@@ -228,11 +293,41 @@ const emit = defineEmits<{
   (e: 'series-click', key: string): void
   (e: 'update:selected', key: string | null): void
   (e: 'update:hidden', keys: string[]): void
+  (e: 'update:mode', mode: StackMode): void
+  (e: 'update:baseSeries', key: string | null): void
+  (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+
+// === 顯示方式與最底層的系列 ===
+const modeLocal = ref<StackMode>(props.mode)
+watch(
+  () => props.mode,
+  (v) => (modeLocal.value = v)
+)
+const modeOptions = computed<{ value: StackMode; label: string }[]>(() => [
+  { value: 'absolute', label: t.value.modeAbsolute },
+  { value: 'percent', label: t.value.modePercent },
+  { value: 'stream', label: t.value.modeStream },
+])
+function setMode(m: StackMode): void {
+  if (m === modeLocal.value) return
+  modeLocal.value = m
+  emit('update:mode', m)
+}
+const baseLocal = ref<string | null>(props.baseSeries)
+watch(
+  () => props.baseSeries,
+  (v) => (baseLocal.value = v)
+)
+function setBase(key: string | null): void {
+  baseLocal.value = key
+  emit('update:baseSeries', key)
+  if (baseShown.value) liveText.value = t.value.baseText(baseShown.value)
+}
 
 // === 資料 ===
 const allKeys = computed(() => (props.series.length ? props.series : stackKeys(props.data, props.xField)))
@@ -248,7 +343,7 @@ const visibleKeys = computed(() => {
   // 🔧 至少留一個系列
   return keys.length ? keys : allKeys.value.slice(0, 1)
 })
-const stack = computed(() => stackSeries(props.data, { xField: props.xField, keys: visibleKeys.value, mode: props.mode }))
+const stack = computed(() => stackSeries(props.data, { xField: props.xField, keys: baseFirst(visibleKeys.value, (k) => k, baseLocal.value), mode: modeLocal.value }))
 
 // === 文字與顏色 ===
 const defaultFormat = d3.format(',~f')
@@ -256,6 +351,8 @@ const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFo
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const labelText = (x: string) => (props.labelFormat ? props.labelFormat(x) : x)
 const seriesLabel = (k: string) => props.seriesLabels[k] ?? k
+/** 目前指定的最底層系列名稱；沒指定或被隱藏時為空字串 */
+const baseShown = computed(() => (baseLocal.value && stack.value.keys.includes(baseLocal.value) ? seriesLabel(baseLocal.value) : ''))
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const palette = computed(() => (props.colors?.length ? props.colors : chartPalette.categorical))
 /** 顏色依原始系列順序（隱藏某系列時其他系列不換色） */
@@ -267,20 +364,20 @@ const legend = computed(() => allKeys.value.map((key) => ({ key, label: seriesLa
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(140, effectiveHeight.value))
 const yTickValues = computed(() => {
-  if (props.mode === 'stream') return []
+  if (modeLocal.value === 'stream') return []
   const s = d3.scaleLinear().domain(stack.value.domain).nice()
   return s.ticks(5)
 })
-const tickLabel = (v: number) => (props.mode === 'percent' ? `${Math.round(v * 100)}%` : fmt(v))
+const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${Math.round(v * 100)}%` : fmt(v))
 const M = computed(() => {
   const w = d3.max(yTickValues.value, (v) => estimateTextWidth(tickLabel(v), 10)) ?? 0
-  return { l: Math.ceil(w) + 12, r: 12, t: props.unit && props.mode === 'absolute' ? 24 : 10, b: 22 }
+  return { l: Math.ceil(w) + 12, r: 12, t: props.unit && modeLocal.value === 'absolute' ? 24 : 10, b: 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const yScale = computed(() => {
   const s = d3.scaleLinear().domain(stack.value.domain).range([M.value.t + plotH.value, M.value.t])
-  return props.mode === 'stream' ? s : s.nice()
+  return modeLocal.value === 'stream' ? s : s.nice()
 })
 const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickLabel(v) })))
 const n = computed(() => stack.value.xs.length)
@@ -353,13 +450,81 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('period-hover', null)
 }
-function onMove(event: MouseEvent): void {
-  const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
-  const rect = svg?.getBoundingClientRect()
+function indexAt(event: MouseEvent): number {
+  const rect = containerRef.value?.getBoundingClientRect()
   const x = event.clientX - (rect?.left ?? 0)
   const i = n.value > 1 ? Math.round((x - M.value.l) / step.value) : 0
-  show(Math.max(0, Math.min(n.value - 1, i)))
+  return Math.max(0, Math.min(n.value - 1, i))
 }
+function onMove(event: MouseEvent): void {
+  show(indexAt(event))
+}
+
+// === 選一段期間 ===
+const rangeLocal = ref<[string, string] | null>(props.range)
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.range),
+  () => (rangeLocal.value = props.range)
+)
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.rangeSelectable && n.value > 1,
+  indexAt,
+  onSelect: (s) => setSpan(s),
+})
+const span = computed<[number, number] | null>(() => {
+  if (!props.rangeSelectable) return null
+  if (dragSpan.value) return dragSpan.value
+  if (!rangeLocal.value) return null
+  const [a, b] = rangeLocal.value.map((v) => stack.value.xs.indexOf(String(v)))
+  // 🔧 資料改變後找不到頭尾時不畫（不要猜一個範圍）
+  return a < 0 || b < 0 ? null : [Math.min(a, b), Math.max(a, b)]
+})
+const spanSummary = computed(() => (span.value ? stackSpanSummary(stack.value, span.value[0], span.value[1]) : null))
+const spanView = computed(() => {
+  if (!span.value) return null
+  const [x0, x1] = span.value.map(xOf)
+  const end = M.value.l + plotW.value
+  return {
+    edges: [x0, x1],
+    shades: [
+      { x: M.value.l, w: Math.max(0, x0 - M.value.l) },
+      { x: x1, w: Math.max(0, end - x1) },
+    ],
+  }
+})
+/** 平均值取到整段平均的三位有效數字，各系列用同一個精度才好互相比較 */
+const fmtMean = (v: number) => {
+  const m = spanSummary.value?.mean ?? 0
+  if (!(m > 0)) return fmt(v)
+  const unit = 10 ** (Math.floor(Math.log10(m)) - 2)
+  return fmt(Number((Math.round(v / unit) * unit).toPrecision(12)))
+}
+/** 帶正負號；四捨五入後是 0 就不寫符號 */
+const signed = (v: number) => (fmtMean(Math.abs(v)) === fmt(0) ? fmt(0) : `${v > 0 ? '+' : '−'}${fmtMean(Math.abs(v))}`)
+const spanText = computed(() => {
+  const s = spanSummary.value
+  if (!s || !span.value) return ''
+  const [a, b] = span.value.map((i) => labelText(stack.value.xs[i]))
+  const head = t.value.rangeText(a, b, s.periods, withUnit(fmt(s.total)), withUnit(fmtMean(s.mean)))
+  return s.restMean === null ? head : `${head}${t.value.separator}${t.value.rangeRest(withUnit(fmtMean(s.restMean)))}`
+})
+const spanItems = computed(() =>
+  (spanSummary.value?.items ?? []).map((it) => ({
+    key: it.key,
+    text: it.diff === null ? `${seriesLabel(it.key)} ${withUnit(fmtMean(it.mean))}` : t.value.rangeItem(seriesLabel(it.key), withUnit(fmtMean(it.mean)), signed(it.diff)),
+  }))
+)
+function setRange(v: [string, string] | null): void {
+  rangeLocal.value = v
+  emit('update:range', v)
+  liveText.value = v ? [spanText.value, ...spanItems.value.slice(0, 1).map((i) => i.text)].join(t.value.separator) : t.value.rangeCleared
+}
+function setSpan(s: [number, number]): void {
+  setRange([stack.value.xs[s[0]], stack.value.xs[s[1]]])
+}
+/** Shift + ← → 的起點；沒按 Shift 移動後重新計算 */
+let anchor: number | null = null
 
 function toggleHidden(key: string): void {
   const next = new Set(hiddenSet.value)
@@ -379,6 +544,10 @@ function setSelected(k: string | null): void {
   emit('update:selected', k)
   if (k === null) liveText.value = t.value.cleared
 }
+function onLayerClick(key: string): void {
+  // 拖曳結束時的 click 不算選取
+  if (!consumeClick()) toggleSelect(key)
+}
 function toggleSelect(key: string): void {
   emit('series-click', key)
   const was = selLayer.value?.key === key
@@ -397,6 +566,14 @@ function onKeydown(event: KeyboardEvent): void {
     else if (k === 'End') next = n.value - 1
     else if (c === null) next = k === 'ArrowLeft' ? n.value - 1 : 0
     else next = Math.min(n.value - 1, Math.max(0, c + (k === 'ArrowLeft' ? -1 : 1)))
+    if (event.shiftKey && props.rangeSelectable && c !== null) {
+      anchor ??= c
+      show(next)
+      if (anchor !== next) setSpan([Math.min(anchor, next), Math.max(anchor, next)])
+      else setRange(null)
+      return
+    }
+    anchor = null
     show(next)
     return
   }
@@ -413,19 +590,28 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
+    else if (span.value) setRange(null)
     else if (selLayer.value) setSelected(null)
   }
 }
 
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
-  const modeText = props.mode === 'percent' ? t.value.modePercent : props.mode === 'stream' ? t.value.modeStream : t.value.modeAbsolute
-  return `${t.value.summary(name, n.value, stack.value.layers.length, modeText)}${t.value.keyHint}`
+  const modeText = modeLocal.value === 'percent' ? t.value.modePercent : modeLocal.value === 'stream' ? t.value.modeStream : t.value.modeAbsolute
+  return `${t.value.summary(name, n.value, stack.value.layers.length, modeText)}${t.value.keyHint}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 
 defineExpose({
   /** 目前的堆疊結果（只含顯示中的系列） */
   stack: () => stack.value,
+  /** 切換顯示方式 */
+  setMode,
+  /** 指定最底層的系列；null 還原 */
+  setBase,
+  /** 指定一段期間 [起, 迄]；null 取消 */
+  setRange,
+  /** 選取的一段與其他期的比較；沒有選時為 null */
+  rangeSummary: () => spanSummary.value,
 })
 </script>
 
@@ -439,5 +625,26 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* 左右拖曳選一段；上下滑動仍可捲頁 */
+.sa-draggable {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.sa-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.sa-link:hover {
+  text-decoration: underline;
+}
+
+.sa-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

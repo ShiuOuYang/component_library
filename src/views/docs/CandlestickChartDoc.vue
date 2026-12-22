@@ -16,10 +16,17 @@
           收高於開為實心、收低於開為空心；紅色虛線是管制上下限，超出的日子（這裡有三天）以紅色細線與三角形標出，標題列寫出天數。
           橘線是收值的 5 日移動平均（<code>moving-average</code>），綠色點線是目標。
           <strong>滑過一天</strong>看開高低收與振幅；<strong>點一天選取</strong>（<code>v-model:selected</code>）。Tab 進圖後 ← → 換天、Enter 選取、Esc 關閉。
+          標題列的 ‹ › 或 n / p 逐一跳到超出界限的日子。<strong>在圖上左右拖曳</strong>選一段期間（<code>range-selectable</code>，鍵盤用 Shift + ← →）看開到收、最高最低與平均振幅。
+          下方小圖是每天的振幅（<code>show-amplitude</code>），超過 <code>amplitude-limit</code> 的標紅：收值穩定不代表期內穩定，三天異常在這裡最明顯。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <CandlestickChart
             v-model:selected="picked"
+            v-model:range="range"
+            range-selectable
+            show-amplitude
+            :amplitude-limit="7"
+            :height="360"
             :data="oven"
             period-field="day"
             :upper-limit="186"
@@ -104,12 +111,15 @@ const oven = Array.from({ length: 24 }, (_, i) => {
   return { day: `12/${String(i + 1).padStart(2, '0')}`, open: +open.toFixed(1), high: +high.toFixed(1), low: +low.toFixed(1), close: +close.toFixed(1) }
 })
 const picked = ref(null)
+const range = ref(null)
 const oCode = `<CandlestickChart
   v-model:selected="picked"
   :data="[{ day: '12/01', open: 179.2, high: 181.4, low: 177.9, close: 180.3 }, …]"
   period-field="day"                 // 開高低收欄位預設 open / high / low / close
   :upper-limit="186" :lower-limit="174" :target="180"
   :moving-average="5"
+  v-model:range="range" range-selectable     // 拖曳選一段：['12/08', '12/14']
+  show-amplitude :amplitude-limit="7"        // 下方加每天振幅的小圖
   unit="°C"
 />`
 
@@ -137,6 +147,10 @@ const props = [
   { name: 'movingAverage', type: 'number', def: '0', desc: '收值移動平均的期數（0 或 1 不畫）' },
   { name: 'upColor / downColor', type: 'string', def: "''（主色）", desc: '收高於開的填色、收低於開的外框色' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期別（v-model:selected）' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段期間看彙總（開到收、最高最低、平均振幅、超出界限的期數）' },
+  { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄] 期別（v-model:range）' },
+  { name: 'showAmplitude', type: 'boolean', def: 'false', desc: '下方加每期振幅（高 − 低）的小圖與平均線；總高度不變' },
+  { name: 'amplitudeLimit', type: 'number | null', def: 'null', desc: '振幅上限；超過的期別在小圖標紅並計數（需要 showAmplitude）' },
   { name: 'width / height', type: 'number', def: '720 / 300', desc: '尺寸' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
@@ -151,17 +165,23 @@ const events = [
   { name: 'candle-hover', params: '(candle: Candle | null)', desc: '滑過或鍵盤移到的期別；離開時為 null' },
   { name: 'candle-click', params: '(candle: Candle)', desc: '點一期或鍵盤 Enter（同時切換選取）' },
   { name: 'update:selected', params: '(period: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:range', params: '(range: [string, string] | null)', desc: '選取的一段改變（v-model）；拖曳放開後才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: Candle | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'candles()', type: '() => Candle[]', desc: '整理後的每一期' },
   { name: 'domain()', type: '() => [number, number]', desc: '數值軸範圍' },
+  { name: 'setRange(range)', type: '(range: [string, string] | null) => void', desc: '指定一段期間；null 取消' },
+  { name: 'rangeSummary()', type: '() => CandleSpanSummary | null', desc: '選取的一段的彙總；沒有選時為 null' },
+  { name: 'jumpBreach(dir)', type: '(dir: 1 | -1) => void', desc: '跳到下一個（1）或上一個（−1）超出界限的期別' },
 ]
 const fns = [
   { name: 'buildCandles(data, fields, limits?)', type: '→ Candle[]', def: '—', desc: '每期一列的資料（fields：periodField、openField、highField、lowField、closeField）' },
   { name: 'candlesFromSeries(data, options, limits?)', type: '→ Candle[]', def: '—', desc: '由原始量測依期別彙總（options：periodField、valueField、periods）' },
   { name: 'candleMovingAverage(candles, window)', type: '→ (number | null)[]', def: '—', desc: '收值移動平均' },
   { name: 'candleDomain(candles, extra?) / candleBreaches(candles) / widestCandle(candles)', type: '→ [number, number] / { upper, lower } / Candle | null', def: '—', desc: '數值軸範圍；超出界限的期數；振幅最大的一期' },
+  { name: 'candleSpanSummary(candles, from, to)', type: '→ CandleSpanSummary | null', def: '—', desc: '一段期間（索引，含頭尾）的彙總：{ periods, open, close, change, highest, lowest, meanRange, breaches }' },
+  { name: 'nextCandleBreach(candles, from, dir)', type: '→ number', def: '—', desc: '下一個超出界限的期別索引，到底後從另一端繼續；沒有時為 −1' },
 ]
 </script>

@@ -4,6 +4,13 @@
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="lastCandle" class="tabular-nums" data-last>{{ lastText }}</span>
       <span v-if="breachText" class="tabular-nums" :style="{ color: chartTheme.danger }" data-breach-count>{{ breachText }}</span>
+      <span v-if="breachText" class="-ml-2 inline-flex">
+        <button type="button" class="cs-link" :aria-label="t.prevBreach" :title="t.prevBreach" data-prev-breach @click="jumpBreach(-1)">‹</button>
+        <button type="button" class="cs-link" :aria-label="t.nextBreach" :title="t.nextBreach" data-next-breach @click="jumpBreach(1)">›</button>
+      </span>
+      <span v-if="props.showAmplitude && candles.length" class="tabular-nums" data-amplitude-text>
+        {{ amplitudeText }}<span v-if="overText" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ overText }}</span>
+      </span>
       <span class="inline-flex items-center gap-1" data-direction-legend>
         <span class="inline-block h-2.5 w-2" :style="{ background: upColor }" aria-hidden="true" />{{ t.up }}
         <span class="ml-1 inline-block h-2.5 w-2 border" :style="{ background: chartTheme.surface, borderColor: downColor }" aria-hidden="true" />{{ t.down }}
@@ -22,12 +29,23 @@
       </span>
     </div>
 
+    <!-- 選一段期間的彙總 -->
+    <p v-if="props.rangeSelectable && candles.length > 1" class="text-xs text-content-secondary" data-range>
+      <template v-if="spanText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="cs-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
+
     <p v-if="!candles.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="relative">
+    <div v-else ref="plotRef" class="relative">
       <svg
         :width="svgWidth"
         :height="svgHeight"
         class="cs-svg block"
+        :class="{ 'cs-draggable': props.rangeSelectable }"
+        @pointerdown="onPointerdown"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -46,7 +64,7 @@
             v-for="lb in xLabels"
             :key="lb.i"
             :x="lb.x"
-            :y="M.t + plotH + 14"
+            :y="M.t + plotH + ampH + 14"
             text-anchor="middle"
             font-size="10"
             :font-weight="lb.strong ? 600 : 400"
@@ -61,6 +79,20 @@
             <line :x1="M.l" :x2="M.l + plotW" :y1="lim.y" :y2="lim.y" :style="{ stroke: lim.color }" stroke-width="1.25" :stroke-dasharray="lim.dash" />
           </g>
         </g>
+
+        <!-- 選取的一段打底 -->
+        <rect
+          v-if="spanView"
+          :x="spanView.x"
+          :y="M.t"
+          :width="spanView.w"
+          :height="plotH + ampH"
+          :style="{ fill: chartTheme.accent, stroke: chartTheme.accent }"
+          fill-opacity="0.08"
+          stroke-width="1"
+          aria-hidden="true"
+          data-range-band
+        />
 
         <!-- 選取 / 滑過的期別打底 -->
         <rect
@@ -95,10 +127,10 @@
           :data-selected="cv.selected ? '' : undefined"
           :style="{ opacity: cv.dim ? 0.35 : 1 }"
           class="cursor-pointer"
-          @click="toggleSelect(ci)"
+          @click="onCandleClick(ci)"
           @mouseenter="show(ci)"
         >
-          <rect :x="cv.x - step / 2" :y="M.t" :width="step" :height="plotH" fill="transparent" data-candle-hit />
+          <rect :x="cv.x - step / 2" :y="M.t" :width="step" :height="plotH + ampH" fill="transparent" data-candle-hit />
           <line :x1="cv.x" :x2="cv.x" :y1="cv.yHigh" :y2="cv.yLow" :style="{ stroke: cv.wick }" :stroke-width="cv.c.breach ? 1.75 : 1.25" pointer-events="none" data-wick />
           <rect
             :x="cv.x - bodyW / 2"
@@ -115,6 +147,26 @@
         </g>
 
         <path v-if="maPath" :d="maPath" fill="none" :style="{ stroke: chartPalette.warning }" stroke-width="1.75" stroke-linejoin="round" pointer-events="none" data-ma />
+
+        <!-- 振幅小圖：每期的高 − 低 -->
+        <g v-if="amplitude" pointer-events="none" aria-hidden="true" data-amplitude>
+          <text :x="M.l - 6" :y="amplitude.y0 - (ampH - 14) / 2" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(t.amplitude, M.l - 8, { unit: 5.5 }) }}</text>
+          <rect
+            v-for="b in amplitude.bars"
+            :key="b.key"
+            :x="b.x - bodyW / 2"
+            :y="amplitude.y0 - b.h"
+            :width="bodyW"
+            :height="b.h"
+            :style="{ fill: b.over ? chartTheme.danger : chartPalette.deemphasis }"
+            :fill-opacity="b.dim ? 0.35 : 1"
+            :data-amp="b.key"
+            :data-over="b.over ? '' : undefined"
+          />
+          <line :x1="M.l" :x2="M.l + plotW" :y1="amplitude.y0" :y2="amplitude.y0" :style="{ stroke: chartTheme.axis }" shape-rendering="crispEdges" />
+          <line :x1="M.l" :x2="M.l + plotW" :y1="amplitude.meanY" :y2="amplitude.meanY" :style="{ stroke: chartTheme.textMuted }" stroke-dasharray="2 3" data-amp-mean />
+          <line v-if="amplitude.limitY !== null" :x1="M.l" :x2="M.l + plotW" :y1="amplitude.limitY" :y2="amplitude.limitY" :style="{ stroke: chartTheme.danger }" stroke-dasharray="5 3" data-amp-limit />
+        </g>
       </svg>
 
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -176,9 +228,21 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
+import { clipText } from '../shared/textClip'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { buildCandles, candleBreaches, candleDomain, candleMovingAverage, candlesFromSeries, type Candle, type CandleBreach } from './utils/candlestick'
+import {
+  buildCandles,
+  candleBreaches,
+  candleDomain,
+  candleMovingAverage,
+  candleSpanSummary,
+  candlesFromSeries,
+  nextCandleBreach,
+  type Candle,
+  type CandleBreach,
+} from './utils/candlestick'
 import { useLocale } from '../shared/config'
 
 /**
@@ -191,6 +255,9 @@ import { useLocale } from '../shared/config'
  * - 收高於開為實心、收低於開為空心；超出管制上下限的期別以紅色細線與三角形標出，標題列寫出期數
  * - 可畫收值的移動平均與目標線
  * - 滑過一期：十字線與提示框（開高低收、振幅、較前期變化、筆數）；點一期選取（v-model:selected）
+ * - 超出界限的期別可用標題列的箭頭或 n / p 逐一跳過去
+ * - range-selectable：拖曳（或 Shift + ← →）選一段期間看彙總（v-model:range）
+ * - show-amplitude：下方加振幅（高 − 低）小圖與平均線，超過 amplitude-limit 的期別標紅
  * - 鍵盤：Tab 進入後 ← → 換期、Home / End、Enter 選取、Esc 關閉；附隱藏的完整資料表
  */
 
@@ -218,6 +285,14 @@ export interface CandlestickChartProps {
   downColor?: string
   /** 選取的期別（v-model:selected） */
   selected?: string | null
+  /** 可拖曳選一段期間看彙總 */
+  rangeSelectable?: boolean
+  /** 選取的一段 [起, 迄] 期別（v-model:range） */
+  range?: [string, string] | null
+  /** 下方加每期振幅（高 − 低）的小圖 */
+  showAmplitude?: boolean
+  /** 振幅上限；超過的期別在小圖標紅並計數 */
+  amplitudeLimit?: number | null
   width?: number
   height?: number
   autoResize?: boolean
@@ -249,6 +324,10 @@ const props = withDefaults(defineProps<CandlestickChartProps>(), {
   upColor: '',
   downColor: '',
   selected: null,
+  rangeSelectable: false,
+  range: null,
+  showAmplitude: false,
+  amplitudeLimit: null,
   width: 720,
   height: 300,
   autoResize: false,
@@ -265,10 +344,12 @@ const emit = defineEmits<{
   (e: 'candle-hover', candle: Candle | null): void
   (e: 'candle-click', candle: Candle): void
   (e: 'update:selected', period: string | null): void
+  (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+const plotRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // === 資料 ===
@@ -314,7 +395,9 @@ const yDomain = computed(() => candleDomain(candles.value, [props.upperLimit, pr
 const tickW = computed(() => Math.max(...yDomain.value.map((v) => estimateTextWidth(fmt(v), 10)), 20))
 const M = computed(() => ({ l: tickW.value + 12, r: 10, t: 14, b: 22 }))
 const plotW = computed(() => Math.max(20, svgWidth.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(40, svgHeight.value - M.value.t - M.value.b))
+/** 振幅小圖的高度（含與主圖的間隔） */
+const ampH = computed(() => (props.showAmplitude ? 56 : 0))
+const plotH = computed(() => Math.max(40, svgHeight.value - M.value.t - M.value.b - ampH.value))
 const step = computed(() => plotW.value / Math.max(1, candles.value.length))
 const bodyW = computed(() => Math.max(1.5, Math.min(18, step.value * 0.62)))
 const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([M.value.t + plotH.value, M.value.t]).nice())
@@ -394,6 +477,86 @@ const maPath = computed(() => {
   return segs.join('')
 })
 
+// === 振幅小圖 ===
+const ranges = computed(() => candles.value.map((c) => c.high - c.low))
+const meanRange = computed(() => (ranges.value.length ? ranges.value.reduce((a, v) => a + v, 0) / ranges.value.length : 0))
+const ampLimit = computed(() => (props.amplitudeLimit !== null && Number.isFinite(props.amplitudeLimit) ? props.amplitudeLimit : null))
+const amplitude = computed(() => {
+  if (!props.showAmplitude || !candles.value.length) return null
+  const max = Math.max(...ranges.value, ampLimit.value ?? 0) || 1
+  const h = (v: number) => (v / max) * (ampH.value - 14)
+  const y0 = M.value.t + plotH.value + ampH.value
+  return {
+    y0,
+    meanY: y0 - h(meanRange.value),
+    limitY: ampLimit.value === null ? null : y0 - h(ampLimit.value),
+    bars: candleViews.value.map((cv, i) => ({ key: cv.c.key, x: cv.x, h: h(ranges.value[i]), over: ampLimit.value !== null && ranges.value[i] > ampLimit.value, dim: cv.dim })),
+  }
+})
+const amplitudeText = computed(() => t.value.amplitudeText(withUnit(fmt(meanRange.value))))
+const overText = computed(() => {
+  const lim = ampLimit.value
+  const k = lim === null ? 0 : ranges.value.filter((v) => v > lim).length
+  return lim !== null && k ? t.value.overAmplitude(k, withUnit(fmt(lim))) : ''
+})
+
+// === 選一段期間 ===
+const rangeLocal = ref<[string, string] | null>(props.range)
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.range),
+  () => (rangeLocal.value = props.range)
+)
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.rangeSelectable && candles.value.length > 1,
+  indexAt: (e) => {
+    const x = e.clientX - (plotRef.value?.getBoundingClientRect().left ?? 0)
+    return Math.max(0, Math.min(candles.value.length - 1, Math.floor((x - M.value.l) / step.value)))
+  },
+  onSelect: (s) => setSpan(s),
+})
+const span = computed<[number, number] | null>(() => {
+  if (!props.rangeSelectable) return null
+  if (dragSpan.value) return dragSpan.value
+  if (!rangeLocal.value) return null
+  const [a, b] = rangeLocal.value.map((v) => candles.value.findIndex((c) => c.key === String(v)))
+  // 🔧 資料改變後找不到頭尾時不畫（不要猜一個範圍）
+  return a < 0 || b < 0 ? null : [Math.min(a, b), Math.max(a, b)]
+})
+const spanSummary = computed(() => (span.value ? candleSpanSummary(candles.value, span.value[0], span.value[1]) : null))
+const spanView = computed(() => (span.value ? { x: xOf(span.value[0]) - step.value / 2, w: (span.value[1] - span.value[0] + 1) * step.value } : null))
+const spanText = computed(() => {
+  const s = spanSummary.value
+  if (!s || !span.value) return ''
+  const [a, b] = span.value.map((i) => periodText(candles.value[i].key))
+  return [
+    t.value.rangeText(a, b, s.periods),
+    t.value.rangeChange(signed(s.change)),
+    t.value.rangeHighLow(withUnit(fmt(s.highest.high)), periodText(s.highest.key), withUnit(fmt(s.lowest.low)), periodText(s.lowest.key)),
+    t.value.amplitudeText(withUnit(fmt(s.meanRange))),
+    ...(s.breaches ? [t.value.rangeBreach(s.breaches)] : []),
+  ].join(t.value.separator)
+})
+function setRange(v: [string, string] | null): void {
+  rangeLocal.value = v
+  emit('update:range', v)
+  liveText.value = v ? spanText.value : t.value.rangeCleared
+}
+function setSpan(s: [number, number]): void {
+  setRange([candles.value[s[0]].key, candles.value[s[1]].key])
+}
+/** Shift + ← → 的起點；沒按 Shift 移動後重新計算 */
+let anchor: number | null = null
+function onCandleClick(i: number): void {
+  // 拖曳結束時的 click 不算選取
+  if (!consumeClick()) toggleSelect(i)
+}
+/** 跳到上一個（−1）或下一個（1）超出界限的期別 */
+function jumpBreach(dir: 1 | -1): void {
+  const i = nextCandleBreach(candles.value, active.value, dir)
+  if (i >= 0) show(i)
+}
+
 const tooltipData = computed(() => (cur.value !== null ? (candles.value[cur.value] ?? null) : null))
 const tooltipStyle = computed(() => {
   const v = curView.value
@@ -447,7 +610,21 @@ function onKeydown(event: KeyboardEvent): void {
     else if (k === 'End') next = n - 1
     else if (c === null) next = selCandle.value ? selCandle.value.index : n - 1
     else next = Math.min(n - 1, Math.max(0, c + (k === 'ArrowLeft' ? -1 : 1)))
+    if (event.shiftKey && props.rangeSelectable && c !== null) {
+      anchor ??= c
+      show(next)
+      if (anchor !== next) setSpan([Math.min(anchor, next), Math.max(anchor, next)])
+      else setRange(null)
+      return
+    }
+    anchor = null
     show(next)
+    return
+  }
+  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!breachText.value) return
+    event.preventDefault()
+    jumpBreach(k === 'n' ? 1 : -1)
     return
   }
   if ((k === 'Enter' || k === ' ') && cur.value !== null) {
@@ -455,13 +632,16 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value)
     return
   }
-  if (k === 'Escape') clearHover()
+  if (k === 'Escape') {
+    if (tooltipVisible.value) clearHover()
+    else if (span.value) setRange(null)
+  }
 }
 
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
   const b = breaches.value
-  return `${t.value.summary(name, candles.value.length, b.upper, b.lower)}${t.value.keyHint}`
+  return `${t.value.summary(name, candles.value.length, b.upper, b.lower)}${t.value.keyHint}${breachText.value ? t.value.breachKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 
 defineExpose({
@@ -469,6 +649,12 @@ defineExpose({
   candles: () => candles.value,
   /** 數值軸範圍 */
   domain: () => yScale.value.domain() as [number, number],
+  /** 指定一段期間 [起, 迄]；null 取消 */
+  setRange,
+  /** 選取的一段的彙總；沒有選時為 null */
+  rangeSummary: () => spanSummary.value,
+  /** 跳到上一個（−1）或下一個（1）超出界限的期別 */
+  jumpBreach,
 })
 </script>
 
@@ -482,5 +668,26 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* 左右拖曳選一段；上下滑動仍可捲頁 */
+.cs-draggable {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.cs-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cs-link:hover {
+  text-decoration: underline;
+}
+
+.cs-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>
