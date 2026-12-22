@@ -5,6 +5,19 @@
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
       <!-- 麵包屑：目前所在的層級，點擊回到那一層 -->
+      <div class="flex flex-wrap items-center gap-2">
+      <input
+        v-if="props.searchable"
+        type="search"
+        :value="query"
+        class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :aria-label="t.search"
+        :placeholder="t.searchPlaceholder"
+        data-pack-search
+        @input="setQuery(($event.target as HTMLInputElement).value)"
+        @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
+        @keydown.esc.stop.prevent="setQuery('')"
+      />
       <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
           <span v-if="ci > 0" aria-hidden="true" class="text-content-tertiary">›</span>
@@ -18,9 +31,11 @@
           <span v-else class="px-1 py-0.5 font-semibold text-content-primary" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
         </template>
       </nav>
+      </div>
 
       <div class="relative self-center" :style="{ width: `${diameter}px` }">
         <svg
+          ref="svgRef"
           :width="diameter"
           :height="diameter"
           class="cp-svg block"
@@ -42,10 +57,13 @@
               :cy="sy(n.y)"
               :r="n.r * k"
               :style="circleStyle(n)"
-              :stroke-width="n.id === activeId ? 2 : 1"
+              :stroke-width="n.id === activeId ? 2 : matchIds.has(n.id) ? 2.5 : matchHolders.has(n.id) ? 2 : 1"
+              :stroke-dasharray="matchHolders.has(n.id) ? '5 3' : undefined"
               class="cursor-pointer"
               :data-node="n.id"
               :data-depth="n.depth"
+              :data-match="matchIds.has(n.id) ? '' : undefined"
+              :data-match-inside="matchHolders.has(n.id) ? '' : undefined"
               @pointerenter="onEnter(n, $event)"
               @pointermove="onEnter(n, $event)"
               @click.stop="onNodeClick(n, $event)"
@@ -98,6 +116,29 @@
         <p class="sr-only" aria-live="polite">{{ liveText }}</p>
       </div>
 
+      <div v-if="query.trim()" class="flex flex-col gap-1.5 text-xs" data-match-panel>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(matches.length) : t.noMatch(query.trim()) }}</span>
+          <button type="button" class="cp-link" data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+        </div>
+        <div v-if="matches.length" class="flex flex-wrap gap-1.5">
+          <button
+            v-for="m in matches.slice(0, MAX_MATCHES)"
+            :key="m.id"
+            type="button"
+            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary"
+            :aria-label="t.matchLabel(m.path.join(' › '), valueText(m.value), pct(m.rootShare))"
+            :data-match-row="m.id"
+            @click="goToMatch(m)"
+          >
+            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
+            <span class="font-medium text-content-primary">{{ m.name }}</span>
+            <span class="tabular-nums" aria-hidden="true">{{ valueText(m.value) }}</span>
+          </button>
+          <span v-if="matches.length > MAX_MATCHES" class="self-center text-content-tertiary" data-more-matches>{{ t.moreMatches(matches.length - MAX_MATCHES) }}</span>
+        </div>
+      </div>
+
       <!-- 給螢幕閱讀器：焦點的子節點 -->
       <div class="sr-only">
         <table>
@@ -128,7 +169,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { findPackNode, packLabelFit, packLayout, packView, type CirclePackDatum, type PackNode } from './utils/circlePack'
+import { findPackNode, packLabelFit, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 
@@ -142,6 +183,7 @@ import { useLocale } from '../shared/config'
  * - 滑過任何圓看路徑、數值、佔上一層與佔全部的比例
  * - 點有子節點的圓放大（v-model:focus-path）；點葉子發 node-click；點空白或目前焦點回上一層
  * - 鍵盤：Tab 進圖後 ← → 在同層切換、Enter 放大或選取、Esc / Backspace 回上一層
+ * - searchable：搜尋整棵樹的名稱（v-model:highlight），符合的圓加粗框、其他淡化，點結果放大到它所在的那一層
  */
 
 export interface CirclePackNodeEvent {
@@ -172,6 +214,10 @@ export interface CirclePackChartProps {
   labelMinRadius?: number
   /** 放大動畫毫秒（使用者設定減少動態時不播） */
   duration?: number
+  /** 搜尋關鍵字（v-model:highlight） */
+  highlight?: string
+  /** 顯示搜尋框 */
+  searchable?: boolean
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -192,6 +238,8 @@ const props = withDefaults(defineProps<CirclePackChartProps>(), {
   size: 480,
   labelMinRadius: 16,
   duration: 450,
+  highlight: '',
+  searchable: true,
   width: 520,
   autoResize: false,
   debounceDelay: 100,
@@ -206,6 +254,7 @@ const emit = defineEmits<{
   (e: 'node-click', node: CirclePackNodeEvent): void
   (e: 'node-hover', node: CirclePackNodeEvent | null): void
   (e: 'update:focusPath', path: string[]): void
+  (e: 'update:highlight', query: string): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -341,11 +390,15 @@ function circleStyle(n: PackNode): Record<string, string | number> {
   const hue = hueOf(n)
   const depthT = maxDepth.value > 1 ? (n.depth - 1) / (maxDepth.value - 1) : 1
   const isActive = n.id === activeId.value
+  const isMatch = matchIds.value.has(n.id)
+  const isHolder = matchHolders.value.has(n.id)
+  // ✅ 搜尋時：跟符合節點無關的圓淡化
+  const fade = matches.value.length > 0 && !matchRelated.value.has(n.id) ? 0.3 : 1
   return {
     fill: hue,
-    fillOpacity: leaf ? (isActive ? 0.95 : 0.72) : 0.12 + 0.18 * depthT + (isActive ? 0.12 : 0),
-    stroke: isActive ? chartTheme.text : hue,
-    strokeOpacity: leaf ? 0.9 : 0.6,
+    fillOpacity: (leaf ? (isActive ? 0.95 : 0.72) : 0.12 + 0.18 * depthT + (isActive ? 0.12 : 0)) * fade,
+    stroke: isActive ? chartTheme.text : isMatch || isHolder ? chartTheme.accent : hue,
+    strokeOpacity: (isMatch || isHolder ? 1 : leaf ? 0.9 : 0.6) * fade,
   }
 }
 
@@ -489,7 +542,63 @@ function showAtAfterZoom(n: PackNode): void {
   show(n, (n.x - vx) * kk + diameter.value / 2, Math.max(8, (n.y - vy) * kk + diameter.value / 2 - n.r * kk * 0.4))
 }
 
+// === 搜尋 ===
+const MAX_MATCHES = 8
+const svgRef = ref<SVGSVGElement | null>(null)
+const query = ref(props.highlight ?? '')
+watch(
+  () => props.highlight,
+  (v) => (query.value = v ?? ''),
+)
+const matches = computed(() => searchPack(nodes.value, query.value))
+const matchIds = computed(() => new Set(matches.value.map((m) => m.id)))
+/** 是否為 a 的祖先或子孫（含自己） */
+const onBranch = (n: PackNode, a: PackNode) => {
+  const [short, long] = n.depth <= a.depth ? [n, a] : [a, n]
+  return short.path.every((p, i) => long.path[i] === p)
+}
+/** 符合的節點與它們的祖先、子孫：搜尋時不淡化 */
+const matchRelated = computed(() => {
+  const out = new Set<string>()
+  if (!matches.value.length) return out
+  for (const n of nodes.value) if (matches.value.some((m) => onBranch(n, m))) out.add(n.id)
+  return out
+})
+/** 符合的節點還在沒畫出來的深層時，改標示畫得到的最近一層上層（虛線框），不然圖上看不出在哪裡 */
+const matchHolders = computed(() => {
+  const out = new Set<string>()
+  if (!matches.value.length) return out
+  const shown = new Set(drawn.value.map((n) => n.id))
+  for (const m of matches.value) {
+    let n: PackNode | undefined = m
+    while (n && !shown.has(n.id)) n = n.parentId ? byId.value.get(n.parentId) : undefined
+    if (n && n.id !== m.id && n.depth > 0 && !matchIds.value.has(n.id)) out.add(n.id)
+  }
+  return out
+})
+function setQuery(q: string): void {
+  if (q === query.value) return
+  query.value = q
+  emit('update:highlight', q)
+  const s = q.trim()
+  if (s) liveText.value = matches.value.length ? t.value.matchCount(matches.value.length) : t.value.noMatch(s)
+}
+/** 跳到符合的節點：放大到它的上一層，並顯示它的 tooltip */
+function goToMatch(n: PackNode): void {
+  const parent = n.parentId ? byId.value.get(n.parentId) : undefined
+  if (parent) setFocus(parent)
+  svgRef.value?.focus()
+  active.value = null
+  showAtAfterZoom(n)
+}
+
 defineExpose({
+  /** 搜尋節點名稱 */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 符合搜尋的節點（依數值由大到小） */
+  matches: () => matches.value,
   /** 放大到某個路徑；[] 回到全部 */
   zoomTo: (path: string[]) => {
     const n = findPackNode(nodes.value, path)
@@ -505,6 +614,21 @@ defineExpose({
 </script>
 
 <style scoped>
+.cp-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cp-link:hover {
+  text-decoration: underline;
+}
+
+.cp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
 .cp-svg {
   outline: none;
 }

@@ -115,3 +115,12 @@ export function packLabelFit(text: string, radius: number, fontSize = 11): strin
   if (chars.length <= max) return text
   return max <= 1 ? chars[0] : `${chars.slice(0, max - 1).join('')}…`
 }
+
+/** 搜尋節點：名稱包含關鍵字（不分大小寫，不含根），依數值由大到小 */
+export function searchPack(nodes: readonly PackNode[], query: string): PackNode[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return nodes
+    .filter((n) => n.depth > 0 && n.name.toLowerCase().includes(q))
+    .sort((a, b) => b.value - a.value || a.depth - b.depth || a.path.join('/').localeCompare(b.path.join('/')))
+}

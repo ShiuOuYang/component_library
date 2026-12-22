@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           每筆資料給 <code>target</code>，圈上會畫目標刻度；達成率 ≥ 100% 綠色、介於 <code>warn-ratio</code>（預設 0.9）與 100% 黃色、更低紅色。
           中間顯示達標數量，滑過或選取某圈時改顯示那一圈的數值。<strong>點圈選取</strong>（<code>v-model:selected</code>），
-          Tab 進圖後 ↑ ↓ 逐圈、Enter 選取、Esc 關閉提示或清除選取。
+          Tab 進圖後 ↑ ↓ 逐圈、Enter 選取，Esc 先關閉提示、再清除選取。
         </p>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
@@ -39,6 +39,34 @@
           </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="aCode" />
+      </section>
+
+      <section id="pace" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">班中看進度：現在該做到哪裡</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            班還沒結束時拿產量跟全班目標比，每條線都是紅的，看不出誰真的落後。給 <code>pace</code>（這一班過了幾成）後，
+            圈上多一條虛線刻度代表<strong>此刻應有</strong>的數量，顏色改成有沒有跟上進度。
+            <code>filterable</code> 加上狀態篩選，<code>detail</code> 在下方列出選取那一圈的差距與預估。
+          </p>
+          <div class="mb-3 flex flex-wrap items-center gap-3">
+            <ChptSegmented v-model="pace" :options="paceOptions" aria-label="時間進度" size="xs" />
+          </div>
+          <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <RadialBarChart
+              v-model:selected="pacePicked"
+              v-model:status-filter="paceStatus"
+              :data="midShift"
+              :pace="pace"
+              title="早班產量"
+              unit="pcs"
+              detail
+              filterable
+              :auto-resize="true"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="pCode" />
+        </DocLazy>
       </section>
 
       <section id="training" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
@@ -102,7 +130,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptButton, ChptCodeBlock, RadialBarChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, ChptSegmented, RadialBarChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const lines = [
@@ -125,6 +153,29 @@ const aCode = `<RadialBarChart
 />
 chartRef.value.replay()       // 重播動畫`
 
+const midShift = [
+  { name: 'SMT-1', value: 2890, target: 4600 },
+  { name: 'SMT-2', value: 2610, target: 4600 },
+  { name: 'DIP-1', value: 1480, target: 3200 },
+  { name: '組裝-1', value: 1230, target: 2000 },
+  { name: '包裝', value: 2750, target: 5000 },
+]
+const pace = ref(0.6)
+const paceOptions = [
+  { label: '過了 60%', value: 0.6 },
+  { label: '過了 75%', value: 0.75 },
+  { label: '不看進度', value: 0 },
+]
+const pacePicked = ref('DIP-1')
+const paceStatus = ref(null)
+const pCode = `<RadialBarChart
+  :data="lines"
+  :pace="0.6"                          // 這一班過了 60%；0 或 null 照全班目標判定
+  detail                               // 選取後列出差距與預估
+  filterable v-model:status-filter="status"   // 'good' | 'warning' | 'critical' | null
+  v-model:selected="picked" unit="pcs"
+/>`
+
 const training = [
   { name: '製造部', value: 92 },
   { name: '品保部', value: 100 },
@@ -146,7 +197,11 @@ const props = [
   { name: 'sort', type: "'none' | 'desc'", def: "'none'", desc: 'desc 時由外到內依數值大到小' },
   { name: 'warnRatio', type: 'number', def: '0.9', desc: '達成率低於這個值算落後（紅），介於它與 1 之間算接近（黃）' },
   { name: 'colorMode', type: "'status' | 'category'", def: "'status'", desc: 'status 依達成狀態上色（沒有目標值的項目用主色）；category 每項不同顏色' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目名稱（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目名稱（v-model:selected）；沒有綁定時由元件自己記住' },
+  { name: 'detail', type: 'boolean', def: 'false', desc: '在圖下方列出選取項目與目標的差距；有 pace 時加上此刻應有的數值與結束時的預估' },
+  { name: 'pace', type: 'number | null', def: 'null', desc: '時間進度（0～1）；給了就用「目標 × 進度」判定狀態並畫虛線刻度。null 或 0 時照目標判定，大於 1 當作 1' },
+  { name: 'filterable', type: 'boolean', def: 'false', desc: '顯示狀態篩選按鈕（只列出有項目的狀態）；篩選時方向鍵只走符合的圈' },
+  { name: 'statusFilter', type: "'good' | 'warning' | 'critical' | null", def: 'null', desc: '篩選的狀態（v-model:status-filter）；沒有任何項目是這個狀態時不套用' },
   { name: 'size / width', type: 'number', def: '320 / 360', desc: '圖的最大直徑／容器寬度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'duration', type: 'number', def: '600', desc: '長出來的動畫毫秒；0 或系統設定減少動態時不播' },
@@ -156,22 +211,26 @@ const props = [
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const dataRows = [
-  { name: 'RadialBarDatum', type: '{ name, value, target?, color? }', def: '—', desc: 'color 只在 colorMode 為 category 時使用' },
-  { name: 'RadialBarItem', type: '{ index, name, value, target, ratio, status, color? }', def: '—', desc: 'ratio 為 value / target（沒有目標時 null）；status 為 good / warning / critical / none' },
+  { name: 'RadialBarDatum', type: '{ name, value, target?, color? }', def: '—', desc: 'color 指定這一圈的顏色，優先於 colorMode' },
+  { name: 'RadialBarItem', type: '{ index, name, value, target, ratio, status, color?, expected?, forecast? }', def: '—', desc: 'ratio 為 value / target（沒有目標時 null）；status 為 good / warning / critical / none；expected（此刻應有）與 forecast（結束時預估）只有給了 pace 且有目標時才有' },
 ]
 const events = [
   { name: 'item-click', params: '(item: RadialBarItem)', desc: '點圈或鍵盤 Enter（同時切換選取）' },
   { name: 'item-hover', params: '(item: RadialBarItem | null)', desc: '滑過或鍵盤移到的項目；離開時為 null' },
   { name: 'update:selected', params: '(name: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:statusFilter', params: "(status: 'good' | 'warning' | 'critical' | null)", desc: '篩選改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: RadialBarItem | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'items()', type: '() => RadialBarItem[]', desc: '整理後的項目（含達成率與狀態）' },
   { name: 'replay()', type: '() => void', desc: '重新播放長出來的動畫' },
+  { name: 'setSelected(name)', type: '(name: string | null) => void', desc: '選取某一項；null 清除' },
+  { name: 'setStatusFilter(status)', type: '(status) => void', desc: '依狀態篩選；null 取消' },
 ]
 const fns = [
-  { name: 'radialItems(data, options?)', type: '→ RadialBarItem[]', def: '—', desc: '計算達成率與狀態（options：warnRatio、sort）' },
+  { name: 'radialItems(data, options?)', type: '→ RadialBarItem[]', def: '—', desc: '計算達成率與狀態（options：warnRatio、sort、pace）' },
+  { name: 'radialPace(pace)', type: '→ number | null', def: '—', desc: '時間進度整理成 0～1；沒給、不是數字或小於等於 0 時為 null' },
   { name: 'radialStatus(value, target, warnRatio?)', type: '→ RadialBarStatus', def: '—', desc: '依達成率判斷狀態' },
   { name: 'ringLayout(count, radius, innerRatio?, gap?)', type: '→ RingGeometry[]', def: '—', desc: '每一圈的內外半徑，第 0 圈在最外' },
   { name: 'radialMax(items, max?) / valueAngle(value, max, start, sweep)', type: '→ number', def: '—', desc: '滿圈數值／數值對應的角度' },

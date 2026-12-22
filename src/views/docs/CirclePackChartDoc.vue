@@ -16,11 +16,13 @@
           第一層各一個顏色，最內層的圓面積和件數成正比。<strong>點一個圓</strong>放大進去（<code>v-model:focus-path</code>），
           點空白處或麵包屑回到上層；點最內層的圓發 <code>node-click</code>。
           Tab 進圖後 ← → 在同層切換、Enter 放大或選取、Esc 回上一層。
+          右上的搜尋框（<code>v-model:highlight</code>）在整棵樹裡找名稱，例如「空焊」：符合的圓加粗框、其他淡化（還在更深層沒畫出來的，用虛線框標出它在哪個圓裡），點一筆結果就放大到它所在的那一層。
         </p>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <CirclePackChart
               v-model:focus-path="focus"
+              v-model:highlight="query"
               :data="defects"
               title="本月不良"
               unit="件"
@@ -30,6 +32,7 @@
             />
           </div>
           <div class="text-sm text-content-secondary space-y-2">
+            <p>搜尋：<code>{{ JSON.stringify(query) }}</code></p>
             <p>目前層級：<strong class="text-content-primary">{{ focus.length ? focus.join(' › ') : '全廠' }}</strong></p>
             <div class="flex flex-wrap gap-2">
               <ChptButton size="sm" is-outline @click="focus = ['二廠', 'SMT-3']">跳到 二廠 › SMT-3</ChptButton>
@@ -99,9 +102,11 @@ const defects = {
   ],
 }
 const focus = ref([])
+const query = ref('')
 const log = ref('')
 const dCode = `<CirclePackChart
   v-model:focus-path="focus"     // [] = 全部；['二廠', 'SMT-3'] = 放大到那一層
+  v-model:highlight="query"      // 搜尋名稱；符合的加框，點結果跳到它所在的那一層
   :data="{ name: '全廠', children: [{ name: '一廠', children: [{ name: 'SMT-1', children: [{ name: '空焊', value: 40 }, …] }] }, …] }"
   unit="件"
   @node-click="(n) => …"         // n = { name, path, value, share, rootShare, … }
@@ -127,6 +132,8 @@ const props = [
   { name: 'padding', type: 'number', def: '3', desc: '父圓與子圓之間的間隔（px）' },
   { name: 'size', type: 'number', def: '480', desc: '直徑上限（px）；autoResize 時不超過容器寬度' },
   { name: 'labelMinRadius', type: 'number', def: '16', desc: '半徑小於這個值不寫標籤' },
+  { name: 'highlight', type: 'string', def: "''", desc: '搜尋關鍵字：符合的圓加粗框、其他淡化，圖下方列出結果（v-model:highlight）' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
   { name: 'duration', type: 'number', def: '450', desc: '放大動畫毫秒（使用者設定減少動態時不播）' },
   { name: 'width', type: 'number', def: '520', desc: '寬度（autoResize 時跟著容器）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
@@ -143,6 +150,7 @@ const events = [
   { name: 'node-click', params: '(node: CirclePackNodeEvent)', desc: '點最內層的圓或鍵盤 Enter（有子節點的圓會放大，不發這個事件）' },
   { name: 'node-hover', params: '(node: CirclePackNodeEvent | null)', desc: '滑過或鍵盤移到的節點；離開時為 null' },
   { name: 'update:focusPath', params: '(path: string[])', desc: '放大或回上一層（v-model）' },
+  { name: 'update:highlight', params: '(query: string)', desc: '輸入或清除搜尋' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: CirclePackNodeEvent | null, tooltipVisible: boolean }', desc: '自訂提示' }]
@@ -151,10 +159,13 @@ const methods = [
   { name: 'zoomOut()', type: '() => void', desc: '回上一層' },
   { name: 'focusPath()', type: '() => string[]', desc: '目前放大到的路徑' },
   { name: 'nodes()', type: '() => PackNode[]', desc: '所有節點（版面座標以 1000 × 1000 計）' },
+  { name: 'search(query) / clearSearch()', type: '(query: string) => void / () => void', desc: '搜尋／清除搜尋' },
+  { name: 'matches()', type: '() => PackNode[]', desc: '符合搜尋的節點（依數值由大到小）' },
 ]
 const fns = [
   { name: 'packLayout(data, size, padding?)', type: '→ PackNode[]', def: '—', desc: '圓堆積位置、加總與佔比（先根後子，同層依數值排序）' },
   { name: 'findPackNode(nodes, path)', type: '→ PackNode | undefined', def: '—', desc: '依路徑找節點，不存在時退回祖先' },
+  { name: 'searchPack(nodes, query)', type: '→ PackNode[]', def: '—', desc: '名稱包含關鍵字的節點（不分大小寫、不含根），依數值由大到小' },
   { name: 'packView(node) / packLabelFit(text, r)', type: '→ [x, y, d] / string', def: '—', desc: '放大到某節點的視窗／依半徑裁切標籤' },
 ]
 </script>

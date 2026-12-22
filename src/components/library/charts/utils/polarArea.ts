@@ -120,3 +120,53 @@ export function polarTicks(max: number, count = 4): number[] {
   for (let v = step; v <= max * 1.0001; v += step) out.push(Number(v.toPrecision(12)))
   return out
 }
+
+/** 連續區段（含兩端的索引），順時針從 start 到 end；end 小於 start 時跨過頭尾 */
+export type PolarAreaRange = [number, number]
+
+/** 區間內的索引（順時針）；超出範圍或不是整數時回傳空陣列 */
+export function polarRangeIndices(range: readonly [number, number] | null | undefined, n: number): number[] {
+  if (!range) return []
+  const [a, b] = range
+  const ok = (i: number) => Number.isInteger(i) && i >= 0 && i < n
+  if (!ok(a) || !ok(b)) return []
+  const count = ((b - a + n) % n) + 1
+  return Array.from({ length: count }, (_, k) => (a + k) % n)
+}
+
+export interface PolarAreaRangeSummary {
+  /** 起點與終點的區段名稱 */
+  from: string
+  to: string
+  indices: number[]
+  count: number
+  total: number
+  /** 佔全部的比例（0～1） */
+  share: number
+  mean: number
+  /** 全部區段的平均 */
+  overallMean: number
+  /** 比整體平均高（正）或低（負）的比例；整體平均為 0 時 null */
+  vsAverage: number | null
+}
+
+/** 選取區間的合計、佔比與平均（跟全部區段的平均比較） */
+export function summarizePolarRange(sectors: readonly PolarAreaSector[], range: readonly [number, number] | null | undefined): PolarAreaRangeSummary | null {
+  const indices = polarRangeIndices(range, sectors.length)
+  if (!indices.length) return null
+  const all = sectors.reduce((a, s) => a + s.total, 0)
+  const total = indices.reduce((a, i) => a + sectors[i].total, 0)
+  const mean = total / indices.length
+  const overallMean = all / sectors.length
+  return {
+    from: sectors[indices[0]].label,
+    to: sectors[indices[indices.length - 1]].label,
+    indices,
+    count: indices.length,
+    total,
+    share: all > 0 ? total / all : 0,
+    mean,
+    overallMean,
+    vsAverage: overallMean > 0 ? mean / overallMean - 1 : null,
+  }
+}

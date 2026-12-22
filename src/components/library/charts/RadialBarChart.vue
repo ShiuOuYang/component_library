@@ -2,8 +2,23 @@
   <div ref="containerRef" class="radial-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="summary.withTarget" class="inline-flex items-center gap-1" :style="{ color: summary.met === summary.withTarget ? chartTheme.success : chartTheme.textMuted }" data-met>
-        <span aria-hidden="true">{{ summary.met === summary.withTarget ? '✓' : '◎' }}</span>{{ t.metCount(summary.met, summary.withTarget) }}
+      <span v-if="summary.withTarget" class="inline-flex items-center gap-1" :style="{ color: goodCount === summary.withTarget ? chartTheme.success : chartTheme.textMuted }" data-met>
+        <span aria-hidden="true">{{ goodCount === summary.withTarget ? '✓' : '◎' }}</span>{{ goodText }}
+      </span>
+      <span v-if="paceValue !== null && summary.withTarget" class="tabular-nums" data-pace>{{ t.paceNow(pct(paceValue)) }}</span>
+      <span v-if="props.filterable && statusChips.length" role="group" :aria-label="t.filterLabel" class="inline-flex flex-wrap gap-1" data-status-filter>
+        <button
+          v-for="c in statusChips"
+          :key="c.status"
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="filterActive === c.status"
+          :data-status-chip="c.status"
+          @click="setStatusFilter(filterActive === c.status ? null : c.status)"
+        >
+          <span aria-hidden="true">{{ STATUS_ICON[c.status] }}</span>{{ statusLabel(c.status) }}
+          <span class="tabular-nums">{{ c.count }}</span>
+        </button>
       </span>
     </div>
 
@@ -33,7 +48,7 @@
             @mouseenter="show(r.item.index)"
             @click="toggleSelect(r.item.index)"
           >
-            <path :d="r.track" :style="{ fill: chartTheme.surfaceMuted }" data-track />
+            <path :d="r.track" :style="{ fill: chartTheme.surfaceMuted, stroke: chartTheme.grid }" stroke-width="1" data-track />
             <path v-if="r.bar" :d="r.bar" :style="{ fill: r.color, stroke: r.strong ? chartTheme.text : 'none' }" :stroke-width="r.strong ? 1.5 : 0" data-bar />
             <line
               v-if="r.tick"
@@ -45,6 +60,18 @@
               stroke-linecap="round"
               :style="{ stroke: chartTheme.text }"
               data-target
+            />
+            <!-- 此刻應有的位置（時間進度） -->
+            <line
+              v-if="r.paceTick"
+              :x1="r.paceTick.x1"
+              :y1="r.paceTick.y1"
+              :x2="r.paceTick.x2"
+              :y2="r.paceTick.y2"
+              stroke-width="2"
+              stroke-dasharray="3 2"
+              :style="{ stroke: chartTheme.textMuted }"
+              data-pace-tick
             />
             <text
               v-if="r.label"
@@ -110,6 +137,15 @@
       </li>
     </ul>
 
+    <div v-if="props.detail && items.length" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-detail-panel>
+      <template v-if="selectedItem">
+        <span class="font-medium text-content-primary" data-detail-name>{{ selectedItem.name }}</span>
+        <span v-for="(line, i) in detailLines" :key="i" class="tabular-nums" data-detail-line>{{ line }}</span>
+        <button type="button" class="rb-link" data-clear-selected @click="setSelected(null)">{{ t.clearSelected }}</button>
+      </template>
+      <span v-else class="text-content-tertiary" data-detail-hint>{{ t.detailHint }}</span>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
@@ -141,7 +177,17 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { radialItems, radialMax, radialSummary, ringLayout, valueAngle, type RadialBarDatum, type RadialBarItem } from './utils/radialBar'
+import {
+  radialItems,
+  radialMax,
+  radialPace,
+  radialSummary,
+  ringLayout,
+  valueAngle,
+  type RadialBarDatum,
+  type RadialBarItem,
+  type RadialBarStatus,
+} from './utils/radialBar'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -155,10 +201,15 @@ import { clipText } from '../shared/textClip'
  *
  * - 有目標時依達成率上色：達標（綠）、接近（≥ warnRatio，黃）、未達（紅），並附符號與文字，不只靠顏色
  * - 預設畫 270°，名稱與數值放在左上的缺口裡；中央顯示達標項目數，滑過時換成那一圈
- * - 滑過看 tooltip（數值 / 目標、達成率），點擊選取（v-model:selected）
- * - 鍵盤：Tab 進入後 ↑ ↓ 由外而內逐圈、Home / End、Enter 選取、Esc 關閉；附隱藏的資料表給螢幕閱讀器
+ * - 滑過看 tooltip（數值 / 目標、達成率），點擊選取（v-model:selected）；detail 在圖下方列出與目標的差距
+ * - pace（時間進度 0～1）：班中看板用。畫出「此刻應有」的虛線刻度，狀態改成有沒有跟上進度，並估算結束時的數值
+ * - filterable：依狀態篩選（v-model:status-filter），只突顯落後的圈
+ * - 鍵盤：Tab 進入後 ↑ ↓ 由外而內逐圈（有篩選時只走符合的）、Home / End、Enter 選取、
+ *   Esc 依序關閉提示、取消篩選、清除選取；附隱藏的資料表給螢幕閱讀器
  * - 掛載時每圈從 0 長出來（使用者設定減少動態時不播放）
  */
+
+export type RadialBarFilterStatus = Exclude<RadialBarStatus, 'none'>
 
 export interface RadialBarChartProps {
   data: RadialBarDatum[]
@@ -180,6 +231,14 @@ export interface RadialBarChartProps {
   colorMode?: 'status' | 'category'
   /** 選取的項目名稱（可 v-model:selected） */
   selected?: string | null
+  /** 在圖下方列出選取項目與目標的差距 */
+  detail?: boolean
+  /** 時間進度（0～1，例如班次過了 60% 給 0.6）；給了就用「此刻應有的數值」判定狀態 */
+  pace?: number | null
+  /** 顯示狀態篩選按鈕 */
+  filterable?: boolean
+  /** 篩選的狀態（可 v-model:status-filter） */
+  statusFilter?: RadialBarFilterStatus | null
   /** 直徑上限（px） */
   size?: number
   width?: number
@@ -207,6 +266,10 @@ const props = withDefaults(defineProps<RadialBarChartProps>(), {
   warnRatio: 0.9,
   colorMode: 'status',
   selected: null,
+  detail: false,
+  pace: null,
+  filterable: false,
+  statusFilter: null,
   size: 320,
   width: 360,
   autoResize: false,
@@ -223,6 +286,7 @@ const emit = defineEmits<{
   (e: 'item-click', item: RadialBarItem): void
   (e: 'item-hover', item: RadialBarItem | null): void
   (e: 'update:selected', name: string | null): void
+  (e: 'update:statusFilter', status: RadialBarFilterStatus | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -231,9 +295,12 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 const reduceMotion = usePrefersReducedMotion()
 
 // === 資料 ===
-const items = computed(() => radialItems(props.data, { warnRatio: props.warnRatio, sort: props.sort }))
+const items = computed(() => radialItems(props.data, { warnRatio: props.warnRatio, sort: props.sort, pace: props.pace }))
+const paceValue = computed(() => radialPace(props.pace))
 const maxValue = computed(() => radialMax(items.value, props.max))
 const summary = computed(() => radialSummary(items.value))
+/** 達標（有時間進度時為跟上進度）的項目數 */
+const goodCount = computed(() => items.value.filter((it) => it.status === 'good').length)
 
 // === 文字 ===
 const defaultFormat = d3.format(',~f')
@@ -241,14 +308,25 @@ const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFo
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('.0%')
 const pct = (v: number) => pctFormat(v)
-const statusText = (it: RadialBarItem) => (it.status === 'good' ? t.value.met : it.status === 'warning' ? t.value.near : it.status === 'critical' ? t.value.below : '')
-const statusIcon = (it: RadialBarItem) => (it.status === 'good' ? '✓' : it.status === 'warning' ? '!' : it.status === 'critical' ? '✕' : '')
+const STATUS_ICON: Record<RadialBarStatus, string> = { good: '✓', warning: '!', critical: '✕', none: '' }
+/** 有時間進度時狀態說的是「有沒有跟上」，不是「達標了沒」 */
+function statusLabel(s: RadialBarStatus): string {
+  const paced = paceValue.value !== null
+  if (s === 'good') return paced ? t.value.onPace : t.value.met
+  if (s === 'warning') return paced ? t.value.slightlyBehind : t.value.near
+  if (s === 'critical') return paced ? t.value.behind : t.value.below
+  return ''
+}
+const statusText = (it: RadialBarItem) => statusLabel(it.status)
+const statusIcon = (it: RadialBarItem) => STATUS_ICON[it.status]
 function statusTextColor(it: RadialBarItem): string {
   if (it.status === 'good') return chartTheme.success
   if (it.status === 'warning') return chartTheme.warning
   if (it.status === 'critical') return chartTheme.danger
   return chartTheme.textMuted
 }
+
+const goodText = computed(() => (paceValue.value === null ? t.value.metCount : t.value.paceCount)(goodCount.value, summary.value.withTarget))
 
 // === 顏色 ===
 function ringColor(it: RadialBarItem, i: number): string {
@@ -322,7 +400,25 @@ onUnmounted(() => {
   if (raf) cancelAnimationFrame(raf)
 })
 
-const selectedName = computed(() => props.selected)
+const selectedName = ref<string | null>(props.selected)
+watch(
+  () => props.selected,
+  (v) => (selectedName.value = v),
+)
+const selectedItem = computed(() => (selectedName.value === null ? undefined : items.value.find((x) => x.name === selectedName.value)))
+
+// === 狀態篩選 ===
+const filterLocal = ref<RadialBarFilterStatus | null>(props.statusFilter)
+watch(
+  () => props.statusFilter,
+  (v) => (filterLocal.value = v),
+)
+const statusChips = computed(() =>
+  (['critical', 'warning', 'good'] as const).map((status) => ({ status, count: items.value.filter((it) => it.status === status).length })).filter((c) => c.count > 0),
+)
+/** 沒有任何一圈是這個狀態時當作沒篩選，不然整張圖都變淡 */
+const filterActive = computed(() => (props.filterable && statusChips.value.some((c) => c.status === filterLocal.value) ? filterLocal.value : null))
+
 const active = ref<number | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
@@ -330,7 +426,15 @@ const liveText = ref('')
 const rings = computed(() => {
   const arc = d3.arc<{ innerRadius: number; outerRadius: number; startAngle: number; endAngle: number }>().cornerRadius(3)
   const act = tooltipVisible.value ? active.value : null
-  const sel = selectedName.value
+  const sel = selectedItem.value ? selectedName.value : null
+  const filter = filterActive.value
+  /** 某個數值在圈上的刻度線 */
+  const tickAt = (value: number, g: { inner: number; outer: number }) => {
+    const ta = valueAngle(value, maxValue.value, start.value, sweepRad.value)
+    const sx = Math.sin(ta)
+    const sy = -Math.cos(ta)
+    return { x1: sx * (g.inner - 2), y1: sy * (g.inner - 2), x2: sx * (g.outer + 2), y2: sy * (g.outer + 2) }
+  }
   return items.value.map((it, i) => {
     const g = geometry.value[i]
     const a0 = start.value
@@ -340,13 +444,9 @@ const rings = computed(() => {
     const isSel = sel !== null && sel === it.name
     const track = arc({ innerRadius: g.inner, outerRadius: g.outer, startAngle: a0, endAngle: a0 + sweepRad.value }) ?? ''
     const bar = end > a0 + 1e-4 ? arc({ innerRadius: g.inner, outerRadius: g.outer, startAngle: a0, endAngle: end }) ?? '' : ''
-    let tick: { x1: number; y1: number; x2: number; y2: number } | null = null
-    if (it.target !== null && it.target <= maxValue.value) {
-      const ta = valueAngle(it.target, maxValue.value, a0, sweepRad.value)
-      const sx = Math.sin(ta)
-      const cy = -Math.cos(ta)
-      tick = { x1: sx * (g.inner - 2), y1: cy * (g.inner - 2), x2: sx * (g.outer + 2), y2: cy * (g.outer + 2) }
-    }
+    const tick = it.target !== null && it.target <= maxValue.value ? tickAt(it.target, g) : null
+    // 時間進度到 100% 時跟目標重疊，不重複畫
+    const paceTick = it.expected !== undefined && it.target !== null && it.expected < it.target && it.expected <= maxValue.value ? tickAt(it.expected, g) : null
     const mid = (g.inner + g.outer) / 2
     const labelText = `${it.name} ${it.ratio !== null ? pct(it.ratio) : fmt(it.value)}`
     return {
@@ -354,13 +454,14 @@ const rings = computed(() => {
       track,
       bar,
       tick,
+      paceTick,
       color: ringColor(it, i),
       labelY: -mid,
       // 名稱在左上缺口往左排，可用到外圈邊緣
       label: showLabels.value && g.outer - g.inner >= 9 ? clipText(labelText, Math.max(24, R.value - 14), { min: 3 }) : '',
       strong: isAct || isSel,
       selected: isSel,
-      dim: act !== null ? !isAct : sel !== null && !isSel,
+      dim: act !== null ? !isAct : filter !== null ? it.status !== filter : sel !== null && !isSel,
       mid,
       a1,
     }
@@ -371,10 +472,12 @@ const rings = computed(() => {
 const activeRing = computed(() => (active.value === null ? undefined : rings.value.find((r) => r.item.index === active.value)))
 const center = computed(() => {
   const r = tooltipVisible.value ? activeRing.value : undefined
-  const it = r?.item ?? items.value.find((x) => x.name === selectedName.value)
+  const it = r?.item ?? selectedItem.value
   if (it) return { value: it.ratio !== null ? pct(it.ratio) : withUnit(fmt(it.value)), label: it.name }
+  const f = filterActive.value
+  if (f) return { value: String(statusChips.value.find((c) => c.status === f)?.count ?? 0), label: statusLabel(f) }
   const s = summary.value
-  if (s.withTarget) return { value: `${s.met} / ${s.withTarget}`, label: t.value.metLabel }
+  if (s.withTarget) return { value: `${goodCount.value} / ${s.withTarget}`, label: paceValue.value === null ? t.value.metLabel : t.value.onPace }
   const total = items.value.reduce((a, x) => a + x.value, 0)
   // 🔧 指定了滿圈數值（例如百分比）時加總沒有意義，改顯示平均
   if (props.max !== null && props.max > 0) return { value: withUnit(fmt(total / Math.max(1, items.value.length))), label: t.value.average }
@@ -419,13 +522,47 @@ function toggleSelect(index: number): void {
   const it = items.value.find((x) => x.index === index)
   if (!it) return
   emit('item-click', it)
-  const was = props.selected === it.name
-  emit('update:selected', was ? null : it.name)
-  liveText.value = `${it.name}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
+  setSelected(selectedName.value === it.name ? null : it.name)
+}
+function setSelected(name: string | null): void {
+  const prev = selectedName.value
+  if (prev === name) return
+  selectedName.value = name
+  emit('update:selected', name)
+  const detail = props.detail && name !== null ? detailLines.value.join(t.value.separator) : ''
+  liveText.value = [name ?? prev ?? '', name === null ? t.value.unselected : t.value.isSelected, detail].filter(Boolean).join(t.value.separator)
+}
+function setStatusFilter(status: RadialBarFilterStatus | null): void {
+  if (filterLocal.value === status) return
+  filterLocal.value = status
+  emit('update:statusFilter', status)
+  const c = statusChips.value.find((x) => x.status === status)
+  liveText.value = c ? `${statusLabel(c.status)} ${c.count}` : goodText.value
 }
 
+// === 選取項目的差距 ===
+const detailLines = computed<string[]>(() => {
+  const it = selectedItem.value
+  if (!it) return []
+  const val = (v: number) => withUnit(fmt(v))
+  // 估算值不用太細：大數取整數，小數（良率、百分比）留三位有效數字
+  const est = (v: number) => (Math.abs(v) >= 100 ? Math.round(v) : Number(v.toPrecision(3)))
+  if (it.target === null) return [val(it.value)]
+  const gap = it.value - it.target
+  const lines = [`${val(it.value)} / ${val(it.target)}`, gap === 0 ? t.value.onTarget : gap > 0 ? t.value.overBy(val(gap)) : t.value.shortBy(val(-gap))]
+  // 時間還沒走完才有「此刻應有」與預估
+  if (it.expected !== undefined && it.forecast !== undefined && it.expected < it.target) {
+    const lag = est(it.value - it.expected)
+    const expected = t.value.expectedNow(val(est(it.expected)))
+    lines.push(lag === 0 ? expected : `${expected}${t.value.separator}${lag > 0 ? t.value.aheadBy(val(lag)) : t.value.behindBy(val(-lag))}`)
+    lines.push(t.value.forecast(val(est(it.forecast)), pct(it.forecast / it.target)))
+  }
+  return lines
+})
+
 function onKeydown(event: KeyboardEvent): void {
-  const list = items.value
+  const filter = filterActive.value
+  const list = filter ? items.value.filter((x) => x.status === filter) : items.value
   if (!list.length) return
   const cur = tooltipVisible.value && active.value !== null ? list.findIndex((x) => x.index === active.value) : -1
   const k = event.key
@@ -439,7 +576,10 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(list[cur].index)
     return
   } else if (k === 'Escape') {
-    clearHover()
+    // 分層：提示 → 篩選 → 選取
+    if (tooltipVisible.value) clearHover()
+    else if (filterActive.value) setStatusFilter(null)
+    else if (selectedItem.value) setSelected(null)
     return
   } else return
   event.preventDefault()
@@ -448,7 +588,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 const ariaLabel = computed(() => {
   const s = summary.value
-  return `${t.value.summary(props.title || t.value.title, items.value.length, s.met, s.withTarget)}${t.value.keyHint}`
+  return `${t.value.summary(props.title || t.value.title, items.value.length, s.met, s.withTarget)}${paceValue.value !== null && s.withTarget ? `${t.value.separator}${t.value.paceNow(pct(paceValue.value))}${t.value.separator}${goodText.value}` : ''}${t.value.keyHint}`
 })
 
 defineExpose({
@@ -456,6 +596,10 @@ defineExpose({
   items: () => items.value,
   /** 重新播放長出來的動畫 */
   replay: playGrow,
+  /** 選取某一項（null 清除） */
+  setSelected,
+  /** 依狀態篩選（null 取消） */
+  setStatusFilter,
 })
 </script>
 
@@ -469,6 +613,21 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 50%;
+}
+
+.rb-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.rb-link:hover {
+  text-decoration: underline;
+}
+
+.rb-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .rb-label {
