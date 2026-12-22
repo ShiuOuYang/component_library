@@ -1,6 +1,6 @@
 <template>
   <div
-    class="chpt-kpi-card relative flex w-full min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-stroke-light bg-surface-primary text-left"
+    class="chpt-kpi-card relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-stroke-light bg-surface-primary text-left"
     :class="[props.size === 'sm' ? 'p-3' : 'p-4', { 'is-clickable transition-shadow hover:shadow-md': props.clickable }]"
   >
     <!--
@@ -15,7 +15,10 @@
       @click="onClick"
     ></button>
     <!-- 狀態色條：顏色之外，狀態也一定有圖示與文字（右上角） -->
-    <span v-if="status" class="absolute inset-y-0 left-0 w-1" :class="STATUS_STYLE[status].bar" aria-hidden="true"></span>
+    <!-- 只裁色條的圓角：整張卡片 overflow-hidden 會把趨勢線的提示框一起切掉 -->
+    <span v-if="status" class="pointer-events-none absolute inset-0 overflow-hidden rounded-xl" aria-hidden="true">
+      <span class="absolute inset-y-0 left-0 w-1" :class="STATUS_STYLE[status].bar"></span>
+    </span>
 
     <ChptStatistic
       :title="props.title"
@@ -24,7 +27,7 @@
       :group-separator="props.groupSeparator"
       :prefix="props.prefix"
       :suffix="props.suffix"
-      :delta="deltaValue"
+      :delta="compareRows.length ? null : deltaValue"
       :delta-suffix="deltaSuffixText"
       :delta-precision="props.deltaPrecision"
       :higher-is-better="props.higherIsBetter"
@@ -50,21 +53,67 @@
       </template>
 
       <template #footer>
-        <div v-if="hasTrend" class="mt-1" :class="props.size === 'sm' ? 'h-6' : 'h-9'">
+        <!-- 多個比較基準：變化全部列出來，點一個看當時的數字，趨勢線上的虛線也換成它 -->
+        <template v-if="compareRows.length">
+          <div class="flex flex-wrap gap-1" role="group" :aria-label="t.kpiCard.compareGroup">
+            <button
+              v-for="c in compareRows"
+              :key="c.key"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md border border-stroke-light px-1.5 py-0.5 text-xs hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default disabled:bg-transparent aria-pressed:border-accent aria-pressed:bg-surface-tertiary"
+              :class="aboveOverlay"
+              :disabled="c.delta === null"
+              :aria-pressed="c.key === compareKey"
+              :data-comparison="c.key"
+              @click="setComparison(c.key === compareKey ? null : c.key)"
+            >
+              <span class="inline-flex items-center font-medium tabular-nums" :class="c.tone" aria-hidden="true">
+                <ChptIcon v-if="c.icon" :size="13" :weight="500" color="current">{{ c.icon }}</ChptIcon>{{ c.text }}
+              </span>
+              <span class="text-content-secondary">{{ c.label }}</span>
+              <span class="sr-only">{{ ` ${c.spoken}` }}</span>
+            </button>
+          </div>
+          <p class="text-xs tabular-nums text-content-secondary" aria-live="polite" data-compare-detail>{{ compareDetail }}</p>
+        </template>
+
+        <div v-if="hasTrend" class="mt-1" :class="[props.size === 'sm' ? 'h-6' : 'h-9', props.trendSelectable ? aboveOverlay : '']">
           <SparklineChart
             :data="props.trend"
             :type="props.trendType"
             :value-field="props.trendValueField"
             :label-field="props.trendLabelField"
             :title="trendTitle"
-            :reference-value="props.showTargetLine ? props.target : null"
+            :reference-value="activeCompare ? activeCompare.value : props.showTargetLine ? props.target : null"
             :accent-color="status ? STATUS_STYLE[status].color : null"
             :value-format="props.trendFormat ?? undefined"
-            :enable-tooltip="!props.clickable"
+            :enable-tooltip="!props.clickable || props.trendSelectable"
+            :selectable="props.trendSelectable"
+            :keyboard="props.trendSelectable"
+            :selected="trendSel"
+            :higher-is-better="props.trendSelectable ? props.higherIsBetter : null"
             :auto-resize="true"
+            @update:selected="setTrendIndex"
           />
         </div>
-        <p v-if="targetText" class="text-xs text-content-tertiary">{{ targetText }}</p>
+        <p v-if="trendDetail" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-trend-detail>
+          {{ trendDetail }}
+          <button type="button" :class="aboveOverlay" class="rounded text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" data-clear-trend @click="setTrendIndex(null)">{{ t.kpiCard.clearTrend }}</button>
+        </p>
+
+        <!-- 期間進度：深色直線是「到現在應該有多少」 -->
+        <div v-if="paceBar" class="mt-1" data-pace>
+          <div class="relative h-1.5 rounded-full bg-surface-muted" aria-hidden="true">
+            <div class="h-full rounded-full" :class="status ? STATUS_STYLE[status].bar : 'bg-accent-solid'" :style="{ width: `${paceBar.fill}%` }"></div>
+            <span class="absolute -bottom-1 -top-1 w-0.5 rounded-full bg-content-primary ring-1 ring-surface-primary" :style="{ left: `calc(${paceBar.mark}% - 1px)` }" data-pace-mark></span>
+          </div>
+          <p v-if="paceText" class="mt-1.5 text-xs tabular-nums text-content-secondary">{{ paceText }}</p>
+        </div>
+
+        <p v-if="targetText || streakText" class="text-xs text-content-tertiary">
+          <span class="whitespace-nowrap">{{ targetText }}</span><template v-if="targetText && streakText"> · </template><span v-if="streakText" class="whitespace-nowrap font-medium" :class="streak?.hit ? 'text-success' : 'text-danger'" data-streak>{{ streakText }}</span>
+        </p>
+        <FreshnessNote v-if="props.updatedAt != null" :updated-at="props.updatedAt" :stale-after="props.staleAfter" />
         <slot name="footer"></slot>
       </template>
     </ChptStatistic>
@@ -72,12 +121,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ChptStatistic from '../ui/ChptStatistic.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
+import FreshnessNote from './FreshnessNote.vue'
 import SparklineChart from './SparklineChart.vue'
 import { chartPalette } from './chartTheme'
+import { kpiChange, kpiDecimals, kpiPace, kpiStatus, kpiStreak, roundHalfUp, type KpiPace, type KpiStreak } from './utils/kpi'
 import { useLocale } from '../shared/config'
+import type { TimeInput } from '../shared/relativeTime'
 
 /**
  * ChptKpiCard（CHPT 主題） - KPI 卡片
@@ -89,9 +141,21 @@ import { useLocale } from '../shared/config'
  *     目標同時畫成趨勢線上的參考線
  *   - 「好壞」跟著 higherIsBetter：不良率下降是好事，顯示綠色
  *   - clickable 時整張卡片是一顆按鈕（點了看明細），鍵盤可操作
+ *   - comparisons：同時和上週、去年同期、計畫比，點一個看當時的數字
+ *   - elapsed：期間還沒結束的累計值（今日產量）改用「到現在應該有多少」判定，並推估期末
+ *   - trendSelectable：點趨勢線上的一期，和現在比
  */
 
 export type KpiStatus = 'good' | 'warning' | 'critical'
+
+/** 一個比較基準 */
+export interface KpiComparison {
+  key: string
+  /** 例如「較上週」「較計畫」 */
+  label: string
+  /** 當時的數值；null 為沒有資料 */
+  value: number | null
+}
 
 export interface ChptKpiCardProps {
   title: string
@@ -117,6 +181,10 @@ export interface ChptKpiCardProps {
   deltaPrecision?: number
   /** 比較基準的說明（例如「較上週」） */
   comparisonLabel?: string
+  /** 同時和好幾個基準比（上週、去年同期、計畫…）；給了就取代 previous 與 comparisonLabel */
+  comparisons?: KpiComparison[]
+  /** 選取的比較基準（v-model:comparison，KpiComparison 的 key）：寫出當時的數字，趨勢線的虛線也換成它 */
+  comparison?: string | null
 
   // ===== 目標與狀態 =====
   /** 目標值：顯示「目標 …」、畫在趨勢線上，並用來判定狀態 */
@@ -132,6 +200,13 @@ export interface ChptKpiCardProps {
   targetFormat?: ((value: number) => string) | null
   /** 目標畫成趨勢線上的參考線 */
   showTargetLine?: boolean
+  /**
+   * 期間已經過了多少（0–1）。給期間累計的數值用（今日產量、本月停機時數）：
+   * 改用「目標 × 已過的比例」判定，並推估照這個速度期末會到多少
+   */
+  elapsed?: number | null
+  /** 進度差多少以內算「略微落後」（0.05 = 5%）；有 thresholds 時改用門檻 × 已過的比例 */
+  paceTolerance?: number
 
   // ===== 趨勢 =====
   /** 趨勢資料（數字陣列，或物件陣列配合 trendValueField / trendLabelField） */
@@ -142,6 +217,20 @@ export interface ChptKpiCardProps {
   /** 趨勢的讀螢幕說明（例如「近 12 週」）；畫面上不顯示 */
   trendLabel?: string
   trendFormat?: ((value: number) => string) | null
+  /** 點趨勢線上的一期，寫出那一期的數字和現在差多少；可用鍵盤 ← → 逐期、Enter 選取 */
+  trendSelectable?: boolean
+  /** 選取的那一期（v-model:trendIndex，trend 的索引） */
+  trendIndex?: number | null
+  /** 寫出最近連續幾期達標（或未達標）；需要 trend 與 target / thresholds */
+  showStreak?: boolean
+  /** 一期叫什麼（例如「週」），用在連續幾期；不給時為「期」 */
+  trendUnit?: string
+
+  // ===== 資料新鮮度 =====
+  /** 資料更新時間：顯示「3 分鐘前更新」 */
+  updatedAt?: TimeInput | null
+  /** 超過幾分鐘沒更新就提醒資料可能過時 */
+  staleAfter?: number | null
 
   /** 整張卡片可點（送出 click）；會變成一顆按鈕 */
   clickable?: boolean
@@ -164,22 +253,34 @@ const props = withDefaults(defineProps<ChptKpiCardProps>(), {
   deltaSuffix: undefined,
   deltaPrecision: 1,
   comparisonLabel: '',
+  comparisons: () => [],
+  comparison: null,
   target: null,
   thresholds: null,
   status: undefined,
   targetFormat: null,
   showTargetLine: true,
+  elapsed: null,
+  paceTolerance: 0.05,
   trend: () => [],
   trendType: 'line',
   trendValueField: 'value',
   trendLabelField: 'label',
   trendLabel: '',
   trendFormat: null,
+  trendSelectable: false,
+  trendIndex: null,
+  showStreak: false,
+  trendUnit: '',
+  updatedAt: null,
+  staleAfter: null,
   clickable: false,
 })
 
 const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void
+  (e: 'update:comparison', key: string | null): void
+  (e: 'update:trendIndex', index: number | null): void
 }>()
 
 const STATUS_STYLE: Record<KpiStatus, { icon: string; badge: string; bar: string; color: string }> = {
@@ -188,66 +289,185 @@ const STATUS_STYLE: Record<KpiStatus, { icon: string; badge: string; bar: string
   critical: { icon: 'cancel', badge: 'bg-danger-subtle text-danger-on-subtle', bar: 'bg-danger-solid', color: chartPalette.critical },
 }
 
+/** 可點的卡片上面蓋著一顆透明按鈕：可以單獨操作的東西要在它之上 */
+const aboveOverlay = computed(() => (props.clickable ? 'relative z-[2]' : ''))
+
 const numericValue = computed(() =>
   typeof props.value === 'number' && Number.isFinite(props.value) ? props.value : null
 )
 
-/** 變化量：delta 有給用 delta；否則由 previous 計算。前期為 0 時沒有百分比可言 */
+/** 變化量：有 comparisons 時為選取的（沒選時第一個）；delta 有給用 delta；否則由 previous 計算 */
 const deltaValue = computed<number | null>(() => {
+  if (compareRows.value.length) return (activeCompare.value ?? compareRows.value[0]).delta
   if (props.delta !== undefined) return props.delta
-  const v = numericValue.value
-  const p = props.previous
-  if (v === null || p === null || p === undefined || !Number.isFinite(p)) return null
-  if (props.deltaMode === 'absolute') return v - p
-  return p === 0 ? null : ((v - p) / Math.abs(p)) * 100
+  return kpiChange(numericValue.value, props.previous, props.deltaMode)
 })
 
 const deltaSuffixText = computed(() => {
   if (props.deltaSuffix !== undefined) return props.deltaSuffix
-  if (props.delta !== undefined) return '%'
+  if (props.delta !== undefined && !props.comparisons.length) return '%'
   return props.deltaMode === 'absolute' ? props.suffix : '%'
 })
 
-const comparisonText = computed(() => (deltaValue.value === null ? '' : props.comparisonLabel))
+const comparisonText = computed(() => (deltaValue.value === null || compareRows.value.length ? '' : props.comparisonLabel))
 
-/** 狀態：指定的優先；其次依 thresholds；再其次只看 target */
-const status = computed<KpiStatus | null>(() => {
-  if (props.status !== undefined) return props.status
-  const v = numericValue.value
-  if (v === null) return null
-  const better = (a: number, b: number) => (props.higherIsBetter ? a >= b : a <= b)
-  if (props.thresholds) {
-    const [near, good] = props.thresholds
-    if (better(v, good)) return 'good'
-    if (better(v, near)) return 'warning'
-    return 'critical'
-  }
-  if (props.target === null || props.target === undefined) return null
-  return better(v, props.target) ? 'good' : 'critical'
-})
+// ===== 數字的寫法 =====
 
-const statusLabel = computed(() => (status.value ? t.value.kpiCard[status.value] : ''))
-
-function formatTarget(v: number): string {
-  if (props.targetFormat) return props.targetFormat(v)
+/** 數值本身的寫法（千分位、前後綴）；沒有 precision 時可指定位數 */
+function formatNumber(v: number, digits = props.precision): string {
   const n =
-    props.precision !== undefined
-      ? v.toLocaleString(t.value.code, { minimumFractionDigits: props.precision, maximumFractionDigits: props.precision, useGrouping: props.groupSeparator })
+    digits !== undefined
+      ? v.toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
       : v.toLocaleString(t.value.code, { useGrouping: props.groupSeparator })
   return `${props.prefix}${n}${props.suffix ? ` ${props.suffix}`.replace(/^ (%)$/, '$1') : ''}`
 }
+const formatTarget = (v: number) => (props.targetFormat ? props.targetFormat(v) : formatNumber(v))
+
+const signOf = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±')
+
+/** 變化的箭頭、顏色、文字與念法；和 ChptStatistic 的規則一致（好壞跟著 higherIsBetter） */
+function deltaParts(delta: number) {
+  const d = roundHalfUp(delta, props.deltaPrecision)
+  const s = t.value.statistic
+  const size = `${Math.abs(d).toLocaleString('en-US', { minimumFractionDigits: props.deltaPrecision, maximumFractionDigits: props.deltaPrecision, useGrouping: props.groupSeparator })}${deltaSuffixText.value}`
+  if (d === 0) return { icon: 'remove', tone: 'text-content-tertiary', text: size, spoken: s.flat }
+  const good = d > 0 === props.higherIsBetter
+  return {
+    icon: d > 0 ? 'arrow_upward' : 'arrow_downward',
+    tone: good ? 'text-success' : 'text-danger',
+    text: `${signOf(d)}${size}`,
+    spoken: `${d > 0 ? s.up(size) : s.down(size)}${good ? s.better : s.worse}`,
+  }
+}
+
+/** 「51,300 pcs → 52,840 pcs（+1,540）」；差值由畫面上的數字相減，才對得起來 */
+function fromTo(base: number, format: (v: number) => string = formatNumber): string {
+  const v = numericValue.value
+  if (v === null) return format(base)
+  const digits = props.precision ?? Math.max(kpiDecimals(base), kpiDecimals(v))
+  const diff = roundHalfUp(roundHalfUp(v, digits) - roundHalfUp(base, digits), digits)
+  const size = Math.abs(diff).toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
+  return t.value.kpiCard.fromTo(format(base), format(v), `${signOf(diff)}${size}`)
+}
+
+// ===== 多個比較基準 =====
+
+const compareRows = computed(() =>
+  props.comparisons.map((c) => {
+    const delta = kpiChange(numericValue.value, c.value, props.deltaMode)
+    const none = { icon: '', tone: 'text-content-tertiary', text: '—', spoken: '' }
+    return { ...c, delta, ...(delta === null ? none : deltaParts(delta)) }
+  })
+)
+const compareKey = ref<string | null>(props.comparison)
+watch(() => props.comparison, (v) => { compareKey.value = v })
+const activeCompare = computed(() => compareRows.value.find((c) => c.key === compareKey.value && c.delta !== null) ?? null)
+const compareDetail = computed(() => (activeCompare.value ? fromTo(activeCompare.value.value as number) : ''))
+
+function setComparison(key: string | null): void {
+  compareKey.value = key
+  emit('update:comparison', key)
+}
+
+// ===== 目標與狀態 =====
+
+const goal = computed(() => ({ target: props.target, thresholds: props.thresholds, higherIsBetter: props.higherIsBetter }))
+
+/** 期間進度；沒有給 elapsed 時為 null */
+const pace = computed<KpiPace | null>(() =>
+  props.elapsed === null || numericValue.value === null
+    ? null
+    : kpiPace(numericValue.value, { ...goal.value, elapsed: props.elapsed, tolerance: props.paceTolerance })
+)
+
+/** 狀態：指定的優先；其次看期間進度；再其次依 thresholds、target */
+const status = computed<KpiStatus | null>(() => {
+  if (props.status !== undefined) return props.status
+  if (numericValue.value === null) return null
+  return pace.value?.status ?? kpiStatus(numericValue.value, goal.value)
+})
+
+const statusLabel = computed(() => {
+  if (!status.value) return ''
+  const l = t.value.kpiCard
+  // 期間還沒結束時說的是進度，不是達不達標
+  if (props.status === undefined && pace.value && !pace.value.settled) return (props.higherIsBetter ? l.pace : l.paceLow)[status.value]
+  return l[status.value]
+})
+
+const paceBar = computed(() => {
+  if (!pace.value || props.loading || numericValue.value === null) return null
+  const scale = Math.max(props.target as number, numericValue.value)
+  return { fill: Math.max(0, (numericValue.value / scale) * 100), mark: (pace.value.expected / scale) * 100 }
+})
+
+const paceText = computed(() => {
+  const p = pace.value
+  if (!p || (props.elapsed as number) >= 1) return ''
+  const l = t.value.kpiCard
+  const digits = props.precision ?? Math.max(kpiDecimals(numericValue.value as number), kpiDecimals(props.target as number))
+  const text = (v: number) => (props.targetFormat ? props.targetFormat(v) : formatNumber(v, digits))
+  return [
+    p.settled ? '' : props.higherIsBetter ? l.paceExpected(text(p.expected)) : l.paceExpectedLow(text(p.expected)),
+    p.projected === null ? '' : l.paceProjected(text(p.projected)),
+  ].filter(Boolean).join(t.value.chart.clauseSeparator)
+})
 
 const targetText = computed(() =>
   props.target === null || props.target === undefined || props.loading ? '' : t.value.kpiCard.target(formatTarget(props.target))
 )
 
+// ===== 趨勢 =====
+
 const hasTrend = computed(() => !props.loading && (props.trend?.length ?? 0) > 0)
 const trendTitle = computed(() => t.value.kpiCard.trend(props.title, props.trendLabel))
+
+/** 趨勢的數值與標籤 */
+const trendPoints = computed(() =>
+  (props.trend ?? []).map((d, i) => {
+    const row = d !== null && typeof d === 'object' ? d : null
+    const raw = row ? row[props.trendValueField] : d
+    const n = raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
+    return { value: Number.isFinite(n) ? n : null, label: String(row?.[props.trendLabelField] ?? '') || `#${i + 1}` }
+  })
+)
+
+const trendSel = ref<number | null>(props.trendIndex)
+watch(() => props.trendIndex, (v) => { trendSel.value = v })
+function setTrendIndex(i: number | null): void {
+  if (trendSel.value === i) return
+  trendSel.value = i
+  emit('update:trendIndex', i)
+}
+const trendDetail = computed(() => {
+  const p = props.trendSelectable && hasTrend.value && trendSel.value !== null ? trendPoints.value[trendSel.value] : null
+  if (!p || p.value === null) return ''
+  const format = props.trendFormat ?? ((v: number) => formatNumber(v))
+  // 選的就是現在這一期：沒有差異可比
+  const same = trendSel.value === trendPoints.value.length - 1 && p.value === numericValue.value
+  return t.value.chart.titled(p.label, same ? format(p.value) : fromTo(p.value, format))
+})
+
+const streak = computed<KpiStreak | null>(() => {
+  if (!props.showStreak || !hasTrend.value) return null
+  const values = trendPoints.value.map((p) => p.value)
+  // 最後一期還在進行中（累計到一半）不算
+  if (props.elapsed !== null && props.elapsed < 1 && values[values.length - 1] === numericValue.value) values.pop()
+  return kpiStreak(values, goal.value)
+})
+const streakText = computed(() => {
+  const l = t.value.kpiCard
+  const s = streak.value
+  return s ? (s.hit ? l.streakHit : l.streakMiss)(s.count, props.trendUnit || l.period) : ''
+})
 
 /** 可點時整張卡片是按鈕：名稱要把數字、變化、狀態一起念出來（按鈕內容不會被逐一朗讀） */
 const ariaLabel = computed(() => {
   const parts = [props.title]
-  if (props.value !== null && props.value !== undefined) parts.push(`${props.prefix}${props.value}${props.suffix}`)
+  if (numericValue.value !== null) parts.push(formatNumber(numericValue.value))
+  else if (props.value) parts.push(`${props.prefix}${props.value}${props.suffix}`)
+  // 🔧 原本漏了變化：看得到「較上週 +0.4」，念出來卻沒有
+  if (!compareRows.value.length && deltaValue.value !== null) parts.push(`${props.comparisonLabel ? `${props.comparisonLabel} ` : ''}${deltaParts(deltaValue.value).spoken}`)
   if (statusLabel.value) parts.push(statusLabel.value)
   if (targetText.value) parts.push(targetText.value)
   return parts.join(t.value.chart.clauseSeparator)
@@ -260,7 +480,11 @@ function onClick(event: MouseEvent): void {
 defineExpose({
   /** 目前的狀態（依 status / thresholds / target 判定） */
   status,
-  /** 實際顯示的變化量（delta 或由 previous 算出） */
+  /** 實際顯示的變化量（delta 或由 previous 算出；有 comparisons 時為選取的那一個） */
   delta: deltaValue,
+  /** 期間進度：{ expected, projected, status, settled }；沒有給 elapsed 時為 null */
+  pace,
+  /** 最近連續幾期：{ hit, count }；沒開 showStreak 或不到 2 期時為 null */
+  streak,
 })
 </script>

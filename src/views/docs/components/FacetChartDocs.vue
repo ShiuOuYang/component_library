@@ -14,26 +14,38 @@
         <strong>使用時機：</strong>同一段時間的多個指標上下對照（產量、良率、停機時間）。所有分面共用 X 軸，
         框選縮放會同步；滑鼠移動時每個分面在同一個時間點畫一條十字線，一眼看出「良率掉下來的那天，停機是不是也變多」。
       </p>
+      <p class="text-sm text-content-secondary mb-4">
+        <code>readout</code> 直接在每個分面寫出那一天的數字；<code>pinnable</code> 點一下釘選，再滑過別天就顯示差多少。
+        <code>events</code> 的標籤可以點：比較事件前後各幾天的平均，遇到下一個事件就停。
+        沒有滑過時寫的是目前範圍的 <code>stat</code>（這裡是平均），框選縮放後跟著重算。
+        <code>expandable</code> 點左側標題放大那一格。鍵盤：Tab 到圖上，← → 逐天、Enter 釘選、n / p 切換事件、Esc 取消。
+      </p>
 
       <div class="mb-3 flex flex-wrap items-center gap-4">
         <ChptSwitch v-model="facetOpts.sharedLegend" label="共用圖例" />
-        <ChptSwitch v-model="facetOpts.crosshair" label="同步十字線" />
+        <ChptSwitch v-model="facetOpts.readout" label="同步讀數" />
+        <ChptSwitch v-model="facetOpts.events" label="事件" />
         <ChptSegmented v-model="facetOpts.labelPosition" :options="[{ label: '標題在左', value: 'left' }, { label: '標題在上', value: 'top' }]" aria-label="分面標題位置" size="xs" />
       </div>
       <div class="overflow-x-auto rounded-lg border border-stroke-light">
+        <div class="h-[560px] min-w-[640px]">
         <FacetedChart
-          :key="`${facetOpts.labelPosition}`"
           :facets="lineFacets"
-          :width="960"
-          :total-height="560"
+          auto-resize
+          :margin="{ top: 40, right: 56, bottom: 32, left: 80 }"
           title="SMT-01 近 30 天"
           x-scale-type="time"
           :x-axis-format="formatDay"
           :x-axis-label-rotate="0"
           :shared-legend="facetOpts.sharedLegend"
-          :crosshair="facetOpts.crosshair"
           :facet-label-position="facetOpts.labelPosition"
+          :readout="facetOpts.readout"
+          :pinnable="facetOpts.readout"
+          :stat="facetOpts.readout ? 'mean' : null"
+          :events="facetOpts.events ? facetEvents : []"
+          expandable
         />
+        </div>
       </div>
 
       <div class="mt-6">
@@ -42,6 +54,7 @@
       <ApiTable of="FacetedChart" title="Props（新增）" :rows="facetedProps" />
       <ApiTable of="FacetedChart" title="其他 Props" :rows="facetedBaseProps" />
       <ApiTable of="FacetedChart" title="Events" :rows="facetedEvents" />
+      <ApiTable of="FacetedChart" title="方法（ref）" :rows="facetedMethods" />
       <p class="text-sm text-content-secondary mt-4">
         <strong>注意：</strong>共用圖例點一下會在<em>每個分面</em>同時隱藏該系列（色塊變空心並加刪除線，不只靠顏色表示）；
         各分面自己的圖例會自動關掉。預設 tooltip 會顯示「被滑到的那個圖層」的值，並依左右軸各自的格式化函式顯示。
@@ -117,7 +130,7 @@ function rng(seed) {
 }
 
 // ---- FacetedChart ----
-const facetOpts = reactive({ sharedLegend: true, crosshair: true, labelPosition: 'left' })
+const facetOpts = reactive({ sharedLegend: true, readout: true, events: true, labelPosition: 'left' })
 const rand = rng(42)
 const start = new Date(2026, 7, 30)
 const days = Array.from({ length: 30 }, (_, i) => {
@@ -132,6 +145,11 @@ const days = Array.from({ length: 30 }, (_, i) => {
   }
 })
 const formatDay = (d) => `${d.getMonth() + 1}/${d.getDate()}`
+const facetEvents = [
+  { x: days[8].date, label: '換新錫膏' },
+  { x: days[17].date, label: '鋼板破損', color: '#dc2626' },
+  { x: days[19].date, label: '更換鋼板', color: '#16a34a' },
+]
 
 const lineFacets = [
   {
@@ -165,9 +183,18 @@ const facetedSample = `<FacetedChart
   :facets="facets"
   x-scale-type="time"
   shared-legend
-  crosshair
-  facet-label-position="left"
+  readout                      // 每個分面寫出十字線那一天的值
+  pinnable                     // 點一下釘選，再比較別天（v-model:pinned）
+  stat="mean"                  // 沒有滑過時寫目前範圍的平均
+  :events="events"             // 點標籤比較前後（v-model:selected-event）
+  expandable                   // 點標題放大一格（v-model:expanded）
+  v-model:zoom="zoom"          // 目前縮放的範圍，null 為全覽
 />
+
+const events = [
+  { x: '2026-09-16T00:00', label: '鋼板破損' },
+  { x: '2026-09-18T00:00', label: '更換鋼板' },
+]
 
 const facets = [
   { id: 'output', title: '產量與良率', height: 2, layers: [
@@ -178,6 +205,13 @@ const facets = [
   { id: 'defects', title: '不良數', height: 1, layers: [...] },
 ]`
 const facetedProps = [
+  { name: 'readout', type: 'boolean', def: 'false', desc: '同步讀數：每個分面寫出十字線所在的 X 各系列的值；十字線對齊到有資料的 X。那一格在附近沒有資料時寫「—」' },
+  { name: 'pinnable / pinned', type: 'boolean / number | string | Date | null', def: 'false / null', desc: '點一下（或 Enter）釘選某個 X（v-model:pinned），滑過別處時顯示與它的差' },
+  { name: 'stat', type: "'sum' | 'mean' | 'max' | 'min' | 'last' | null", def: 'null', desc: '沒有游標時，每個系列在目前範圍內的摘要' },
+  { name: 'events', type: 'FacetEvent[]', def: '[]', desc: '貫穿所有分面的事件：{ x, label, color?, key? }；標籤太擠時只留圓點，滑過看文字' },
+  { name: 'selectedEvent / eventWindow', type: 'string | number | null / number', def: 'null / 5', desc: '選取的事件（v-model:selectedEvent；key，沒有時為順序）；前後各取幾點平均，遇到其他事件就停。事件當下那一點算在之後' },
+  { name: 'expandable / expanded', type: 'boolean / string | number | null', def: 'false / null', desc: '點分面標題放大那一格，其他格縮成一小條（v-model:expanded，分面 id）' },
+  { name: 'zoom', type: 'XDomain | null', def: 'null', desc: '目前縮放的 X 範圍（v-model:zoom）；null 為全覽' },
   { name: 'crosshair', type: 'boolean', def: 'true', desc: '同步十字線：所有分面在滑鼠所在的 X 位置畫一條線，並顯示 X 讀數' },
   { name: 'sharedLegend', type: 'boolean', def: 'false', desc: '所有分面共用一份圖例；點選在每個分面同時隱藏 / 顯示該系列' },
   { name: 'facetLabelPosition', type: "'left' | 'top'", def: "'left'", desc: '分面標題旋轉放左側，或放在圖表上方（長標題用）' },
@@ -192,10 +226,10 @@ const facetedBaseProps = [
   { name: 'margin', type: 'ChartMargin', def: '{ top: 40, right: 80, bottom: 40, left: 80 }', desc: '外框四周留白' },
   { name: 'facetSpacing', type: 'number', def: '10', desc: '分面之間的間距（px）' },
   { name: 'lastFacetExtraHeight', type: 'number', def: '50', desc: '最後一個分面多留的高度（只有它畫 X 軸刻度）' },
-  { name: 'xScaleType / xDomain', type: 'XScaleType / XDomain | null', def: "'time' / null", desc: '共用 X 軸的比例尺與範圍' },
+  { name: 'xScaleType / xDomain', type: 'XScaleType / XDomain | null', def: "'time' / null", desc: '共用 X 軸的比例尺與全覽時的範圍；不給時取所有分面資料的聯集' },
   { name: 'xAxisFormat / xAxisLabelRotate', type: '(v) => string / number', def: 'null / -45', desc: 'X 軸刻度格式與旋轉角度' },
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'x'", desc: '框選縮放' },
-  { name: 'syncBrush', type: 'boolean', def: 'true', desc: '框選、拖曳、滾輪縮放 X 軸時同步到所有分面' },
+  { name: 'syncBrush', type: 'boolean', def: 'true', desc: '框選、拖曳、滾輪縮放 X 軸時同步到所有分面，各格的 Y 軸也依範圍內的資料重算；readout、pinnable、events、zoom 需要它' },
   { name: 'enableAxisDragging', type: 'boolean', def: 'false', desc: '拖曳座標軸平移' },
   { name: 'enableWheelZoom', type: 'boolean', def: 'false', desc: '滾輪縮放：X 同步到所有分面，Y 只縮放游標所在的那一格；預設關閉，分面圖通常很高，滾輪應該捲動頁面' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放後顯示「重設縮放」' },
@@ -204,7 +238,17 @@ const facetedEvents = [
   { name: 'selection-change', params: 'ChartSelectionEvent & { facetId }', desc: '某個分面框選結束' },
   { name: 'axis-drag / wheel-zoom', params: 'ChartAxisDomainEvent & { facetId }', desc: '拖曳座標軸、滾輪縮放；wheel-zoom 的 domain 為 null 代表回到全覽' },
   { name: 'zoom-reset', params: '—', desc: '按「重設縮放」' },
+  { name: 'update:zoom', params: '(domain: XDomain | null)', desc: '縮放範圍改變（v-model）' },
+  { name: 'update:pinned', params: '(x: number | string | Date | null)', desc: '釘選的 X 改變（v-model；時間軸為 Date）' },
+  { name: 'update:selectedEvent', params: '(key: string | number | null)', desc: '選取的事件改變（v-model）' },
+  { name: 'update:expanded', params: '(id: string | number | null)', desc: '放大的分面改變（v-model）' },
   { name: 'chart-resize', params: '{ width, height }', desc: 'autoResize 量到新尺寸' },
+]
+const facetedMethods = [
+  { name: 'setZoom(domain)', type: '(XDomain | null) => void', desc: '縮放到某個 X 範圍；null 回到全覽' },
+  { name: 'setPinned(x) / selectEvent(key) / setExpanded(id)', type: '(value | null) => void', desc: '釘選、選取事件、放大某一格；null 取消' },
+  { name: 'readoutAt(x)', type: '(x) => FacetReading[]', desc: '每個分面每個系列在某個 X 的值：{ facetId, label, value }' },
+  { name: 'eventSummary(key)', type: '(key) => FacetEventStat[]', desc: '事件前後的平均：{ facetId, label, before, after, diff }' },
 ]
 
 // ---- GridFacetChart ----

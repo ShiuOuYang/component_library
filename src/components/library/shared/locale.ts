@@ -4657,6 +4657,18 @@ export interface ChptLocale {
     facetPrev: string
     facetNext: string
     facetAll: string
+    updatedAgo: (ago: string) => string
+    staleData: (ago: string) => string
+  }
+  facetedChart: {
+    keyHint: string
+    pinned: (x: string) => string
+    unpin: (x: string) => string
+    unpinned: string
+    eventCompare: (event: string) => string
+    eventCleared: string
+    beforeAfter: (before: string, after: string) => string
+    expanded: (facet: string) => string
   }
   boxPlot: {
     title: string
@@ -5027,6 +5039,14 @@ export interface ChptLocale {
     exportFailed: string
     error: string
     retry: string
+    copyImage: string
+    copyData: string
+    table: string
+    tableOf: (title: string) => string
+    sortBy: (column: string) => string
+    rowCap: (shown: string, total: string) => string
+    expand: string
+    collapse: string
   }
   kpiCard: {
     good: string
@@ -5034,6 +5054,17 @@ export interface ChptLocale {
     critical: string
     target: (value: string) => string
     trend: (title: string, label: string) => string
+    compareGroup: string
+    fromTo: (from: string, to: string, diff: string) => string
+    clearTrend: string
+    pace: { good: string; warning: string; critical: string }
+    paceLow: { good: string; warning: string; critical: string }
+    paceExpected: (value: string) => string
+    paceExpectedLow: (value: string) => string
+    paceProjected: (value: string) => string
+    period: string
+    streakHit: (n: number, unit: string) => string
+    streakMiss: (n: number, unit: string) => string
   }
   scanInput: {
     placeholder: string
@@ -11749,6 +11780,18 @@ export const zhTW: ChptLocale = {
     facetPrev: '上一格',
     facetNext: '下一格',
     facetAll: '已回到全部',
+    updatedAgo: (ago) => `${ago}更新`,
+    staleData: (ago) => `資料可能過時，${ago}更新`,
+  },
+  facetedChart: {
+    keyHint: '← → 逐點查看，Enter 釘選，n、p 切換事件，Esc 取消',
+    pinned: (x) => `已釘選 ${x}，移到別處會顯示差異`,
+    unpin: (x) => `取消釘選 ${x}`,
+    unpinned: '已取消釘選',
+    eventCompare: (e) => `${e}，比較前後`,
+    eventCleared: '已取消選取事件',
+    beforeAfter: (a, b) => `前 ${a} → 後 ${b}`,
+    expanded: (f) => `已放大 ${f}`,
   },
   boxPlot: {
     title: '箱型圖',
@@ -12203,6 +12246,14 @@ export const zhTW: ChptLocale = {
     exportFailed: '匯出失敗，請再試一次',
     error: '圖表載入失敗',
     retry: '重試',
+    copyImage: '複製圖片',
+    copyData: '複製資料',
+    table: '資料表',
+    tableOf: (title) => (title ? `${title}：資料表` : '資料表'),
+    sortBy: (column) => `依「${column}」排序`,
+    rowCap: (shown, total) => `只列出前 ${shown} 筆，共 ${total} 筆`,
+    expand: '放大檢視',
+    collapse: '結束放大檢視',
   },
   kpiCard: {
     good: '達標',
@@ -12210,6 +12261,17 @@ export const zhTW: ChptLocale = {
     critical: '未達標',
     target: (v) => `目標 ${v}`,
     trend: (title, label) => `${title}趨勢${label ? `（${label}）` : ''}`,
+    compareGroup: '比較基準',
+    fromTo: (from, to, diff) => `${from} → ${to}（${diff}）`,
+    clearTrend: '取消選取',
+    pace: { good: '進度正常', warning: '略微落後', critical: '進度落後' },
+    paceLow: { good: '控制內', warning: '略微偏高', critical: '偏高' },
+    paceExpected: (v) => `目前應到 ${v}`,
+    paceExpectedLow: (v) => `目前應在 ${v} 以內`,
+    paceProjected: (v) => `照這個速度會到 ${v}`,
+    period: '期',
+    streakHit: (n, unit) => `連續 ${n} ${unit}達標`,
+    streakMiss: (n, unit) => `連續 ${n} ${unit}未達標`,
   },
   scanInput: {
     placeholder: '掃描或輸入條碼',

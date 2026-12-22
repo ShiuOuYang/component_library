@@ -31,7 +31,7 @@
         <h3 class="mt-8 mb-2 text-lg font-semibold text-content-primary">小尺寸、可點、載入中</h3>
         <p class="text-sm text-content-secondary mb-4">
           <code>clickable</code> 時整張卡片可點（送出 <code>click</code>，例如切到明細），鍵盤 Tab 到卡片按 Enter 也可以；
-          讀螢幕會念出「標題、數值、狀態、目標」。<code>actions</code> 插槽的按鈕仍可單獨操作。
+          讀螢幕會念出「標題、數值、變化、狀態、目標」。<code>actions</code> 插槽的按鈕仍可單獨操作。
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <ChptKpiCard
@@ -54,6 +54,80 @@
         </div>
         <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ lastClicked ? `點了：${lastClicked}` : '點任一張小卡片' }}</p>
         <ChptCodeBlock class="mt-4" :code="cardCode" />
+
+        <h3 class="mt-8 mb-2 text-lg font-semibold text-content-primary">期間進度、多個比較基準、趨勢選取、資料新鮮度</h3>
+        <p class="text-sm text-content-secondary mb-4">
+          今日產量在早上十點當然還沒到全天的目標。給 <code>elapsed</code>（期間過了多少）就改用「到現在應該有多少」判定，並推估照這個速度會到多少；
+          停機時數這類越低越好的也適用。<code>comparisons</code> 同時和好幾個基準比，點一個看當時的數字，趨勢線的虛線也換成它。
+          <code>trend-selectable</code> 可點趨勢線上的一期和現在比；<code>show-streak</code> 寫出連續幾期達標；
+          <code>updated-at</code> 顯示多久前更新，超過 <code>stale-after</code> 分鐘就提醒。
+        </p>
+        <div class="mb-3 flex items-center gap-3 text-sm text-content-secondary">
+          <label for="kpi-elapsed">今天過了</label>
+          <input id="kpi-elapsed" v-model.number="dayElapsed" type="range" min="5" max="100" class="w-48" />
+          <span class="tabular-nums">{{ dayElapsed }}%</span>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-doc-kpi-pace>
+          <ChptKpiCard
+            title="今日產量"
+            :value="31250"
+            :precision="0"
+            suffix="pcs"
+            :target="55000"
+            :elapsed="dayElapsed / 100"
+            :comparisons="outputCompare"
+            :trend="[50100, 51800, 49700, 53200, 55400, 56100, 31250]"
+            trend-type="bar"
+            show-streak
+            trend-unit="天"
+            :updated-at="minutesAgo(3)"
+          />
+          <ChptKpiCard
+            title="不良率"
+            :value="0.92"
+            :precision="2"
+            suffix="%"
+            :higher-is-better="false"
+            :target="1.2"
+            :previous="0.88"
+            delta-mode="absolute"
+            delta-suffix=" pt"
+            :delta-precision="2"
+            comparison-label="較上週"
+            :trend="sparkWeeks"
+            trend-value-field="rate"
+            trend-label-field="week"
+            trend-selectable
+            :trend-index="5"
+            show-streak
+            trend-unit="週"
+          />
+          <ChptKpiCard
+            title="本月停機時數"
+            :value="9.5"
+            :precision="1"
+            suffix="h"
+            :higher-is-better="false"
+            :target="15"
+            :elapsed="0.7"
+            :updated-at="minutesAgo(12)"
+            :stale-after="60"
+          />
+          <ChptKpiCard
+            title="OEE"
+            :value="72.4"
+            :precision="1"
+            suffix="%"
+            :target="75"
+            :thresholds="[70, 75]"
+            :trend="[76, 75.4, 74.1, 73.8, 73, 72.4]"
+            show-streak
+            trend-unit="班"
+            :updated-at="minutesAgo(95)"
+            :stale-after="60"
+          />
+        </div>
+        <ChptCodeBlock class="mt-4" :code="paceCode" />
         <p class="mt-3 text-sm text-content-secondary">
           需要更自由的版面時，也可以自己組合：<code>ChptStatistic</code> 的 <code>footer</code> 插槽放 <code>SparklineChart</code>（ChptKpiCard 就是這樣組成的）。
         </p>
@@ -616,6 +690,33 @@ const kpiCards = [
 ]
 const lastClicked = ref('')
 
+// 期間進度與多個比較基準
+const dayElapsed = ref(62)
+const outputCompare = [
+  { key: 'day', label: '較昨日同時', value: 32600 },
+  { key: 'week', label: '較上週同日', value: 30400 },
+  { key: 'plan', label: '較排程', value: 34100 },
+]
+const loadedAt = Date.now()
+const minutesAgo = (n) => loadedAt - n * 60000
+const paceCode = `<ChptKpiCard
+  title="今日產量"
+  :value="31250"
+  :target="55000"
+  :elapsed="0.62"             // 今天過了 62%：應到 34,100，照這個速度會到 50,403
+  :comparisons="[
+    { key: 'day', label: '較昨日同時', value: 32600 },
+    { key: 'week', label: '較上週同日', value: 30400 },
+  ]"
+  v-model:comparison="basis"  // 點一個看當時的數字
+  :trend="last7Days"
+  trend-selectable            // 點趨勢線上的一天和現在比（v-model:trend-index）
+  show-streak                 // 連續 2 天達標
+  trend-unit="天"
+  :updated-at="lastFetchedAt" // 3 分鐘前更新
+  :stale-after="60"           // 超過 60 分鐘提醒
+/>`
+
 const weekly = ['W31', 'W32', 'W33', 'W34', 'W35', 'W36', 'W37', 'W38', 'W39', 'W40', 'W41', 'W42']
 const sparkPicked = ref(null)
 const sparkWeeks = [1.82, 1.65, 1.9, 1.48, 1.52, 1.21, 1.35, 1.08, 0.96, 1.12, 0.88, 0.92].map((rate, i) => ({ week: `W${i + 1}`, rate }))
@@ -756,8 +857,14 @@ const kpiCardProps = [
   { name: 'trendValueField / trendLabelField / trendLabel / trendFormat', type: 'string / string / string / (v) => string', def: "'value' / 'label' / '' / —", desc: '趨勢的欄位、讀螢幕說明（例如「近 12 週」）與提示框格式' },
   { name: 'size', type: "'sm' | 'md'", def: "'md'", desc: '尺寸' },
   { name: 'loading', type: 'boolean', def: 'false', desc: '載入中（數值顯示骨架、隱藏趨勢與狀態）' },
-  { name: 'clickable', type: 'boolean', def: 'false', desc: '整張卡片可點（送出 click）；鍵盤可操作' },
+  { name: 'elapsed / paceTolerance', type: 'number | null / number', def: 'null / 0.05', desc: '期間過了多少（0–1）：累計值改用「目標 × 已過的比例」判定，並推估期末。差 5% 以內為「略微落後」；有 thresholds 時改用門檻 × 已過的比例' },
+  { name: 'comparisons / comparison', type: 'KpiComparison[] / string | null', def: '[] / null', desc: '同時和好幾個基準比：{ key, label, value }，取代 previous；點一個（v-model:comparison）寫出當時的數字，趨勢線的虛線也換成它' },
+  { name: 'trendSelectable / trendIndex', type: 'boolean / number | null', def: 'false / null', desc: '點趨勢線上的一期（v-model:trendIndex），寫出那一期的數字和現在差多少；鍵盤 ← → 逐期、Enter 選取、Esc 取消' },
+  { name: 'showStreak / trendUnit', type: 'boolean / string', def: "false / ''", desc: '最近連續幾期達標或未達標（2 期以上才寫）；一期叫什麼，例如「週」。還在進行中的最後一期不算' },
+  { name: 'updatedAt / staleAfter', type: 'Date | number | string | null / number | null', def: 'null / null', desc: '資料更新時間（「3 分鐘前更新」）；超過幾分鐘提醒可能過時' },
+  { name: 'clickable', type: 'boolean', def: 'false', desc: '整張卡片可點（送出 click）；鍵盤可操作。比較基準與趨勢線仍可單獨點' },
   { name: '@click', type: '(event: MouseEvent)', def: '—', desc: 'clickable 時點了卡片' },
+  { name: '@update:comparison / @update:trendIndex', type: '(key: string | null) / (index: number | null)', def: '—', desc: '選取的比較基準、選取的那一期改變（v-model）' },
 ]
 const kpiCardSlots = [
   { name: 'title', type: '—', desc: '自訂標題內容' },
@@ -766,7 +873,9 @@ const kpiCardSlots = [
 ]
 const kpiCardExpose = [
   { name: 'status', type: "Ref<'good' | 'warning' | 'critical' | null>", desc: '目前判定的狀態' },
-  { name: 'delta', type: 'Ref<number | null>', desc: '實際顯示的變化量' },
+  { name: 'delta', type: 'Ref<number | null>', desc: '實際顯示的變化量；有 comparisons 時為選取的那一個（沒選時第一個）' },
+  { name: 'pace', type: 'Ref<KpiPace | null>', desc: '期間進度：{ expected, projected, status, settled }' },
+  { name: 'streak', type: 'Ref<KpiStreak | null>', desc: '連續幾期：{ hit, count }' },
 ]
 
 const gaugeEvents = [

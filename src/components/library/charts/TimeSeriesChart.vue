@@ -46,12 +46,12 @@
       <span v-else class="py-0.5" data-range-hint>{{ t.rangeHint }}</span>
     </div>
 
-    <div ref="containerRef" class="relative" :style="{ height: `${props.height}px` }">
+    <div ref="containerRef" class="relative" :style="{ height: `${chartH}px` }">
       <p v-if="!hasData" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <template v-else>
         <svg
           :width="svgW"
-          :height="props.height"
+          :height="chartH"
           class="ts-svg block"
           role="img"
           tabindex="0"
@@ -304,6 +304,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   isTimeX,
@@ -453,6 +454,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 在 ChptChartFrame 裡配合外框的高度 */
+const chartH = useFrameHeight(props)
 const clipId = `ts-clip-${useId()}`
 
 // === 資料 ===
@@ -640,7 +643,7 @@ const svgW = computed(() => Math.max(200, effectiveWidth.value))
 const yAxisTitle = computed(() => t.value.axisTitle(props.yLabel, props.unit))
 const M = computed(() => ({ t: 12, r: 16, b: 26, l: (yAxisTitle.value ? 24 : 0) + 44 }))
 const plotW = computed(() => Math.max(40, svgW.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(40, props.height - M.value.t - M.value.b))
+const plotH = computed(() => Math.max(40, chartH.value - M.value.t - M.value.b))
 const xDomain = computed<[number, number]>(() => {
   if (zoomDomain.value) return zoomDomain.value[0] <= zoomDomain.value[1] ? zoomDomain.value : [zoomDomain.value[1], zoomDomain.value[0]]
   const a = xs.value[0] ?? 0
@@ -748,7 +751,7 @@ const tooltipRows = computed(() => {
   const rows = d.values.map((v) => ({ ...v, index: props.series.findIndex((s) => s.name === v.series), smooth: smoothOf(v.series, d.index), share: d.total ? Math.max(0, v.value ?? 0) / d.total : 0 }))
   return stacked.value ? rows.reverse() : rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
 })
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, props.height, smoothBands.value.length ? 280 : 200, 40 + tooltipRows.value.length * 18))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, chartH.value, smoothBands.value.length ? 280 : 200, 40 + tooltipRows.value.length * 18))
 
 function setHover(k: number, pos?: { x: number; y: number }): void {
   const changed = k !== hoverK.value

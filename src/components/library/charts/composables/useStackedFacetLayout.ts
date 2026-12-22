@@ -22,6 +22,8 @@ export interface FacetHeightOptions {
    * 只有它要畫 X 軸刻度與標籤，需要多留一點空間。
    */
   lastFacetExtraHeight?: number
+  /** 每個分面的最小高度（預設 MIN_FACET_HEIGHT） */
+  minHeight?: number
 }
 
 /**
@@ -35,13 +37,14 @@ export interface FacetHeightOptions {
 export function computeFacetHeights(options: FacetHeightOptions): number[] {
   const { availableHeight, heights } = options
   const extra = options.lastFacetExtraHeight ?? 0
+  const minHeight = options.minHeight ?? MIN_FACET_HEIGHT
   const count = heights.length
   if (count === 0) return []
 
   const lastIndex = count - 1
   /** 套上最後一列的額外空間並夾住下限 */
   const finalize = (base: number, index: number): number =>
-    Math.max(base + (index === lastIndex ? extra : 0), MIN_FACET_HEIGHT)
+    Math.max(base + (index === lastIndex ? extra : 0), minHeight)
 
   const allHaveHeight = heights.every((h) => !!h)
   const someHaveHeight = heights.some((h) => !!h)

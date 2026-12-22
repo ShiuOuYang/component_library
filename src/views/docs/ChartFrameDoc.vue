@@ -4,7 +4,7 @@
       <div class="mb-8">
         <h1 class="text-4xl font-bold text-content-primary mb-2">ChptChartFrame 圖表外框與匯出</h1>
         <p class="text-lg text-content-secondary">
-          任何一張圖放進外框，就有一致的標題、載入中、沒有資料、錯誤（附重試），以及匯出 PNG / SVG / CSV。
+          任何一張圖放進外框，就有一致的標題、載入中、沒有資料、錯誤（附重試），以及匯出 PNG / SVG / CSV、放大檢視、切換成資料表、複製到剪貼簿。
           請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library</code> 匯入
           <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">ChptChartFrame</code>；
           自己做匯出按鈕時也可以直接用 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">exportChart</code>、<code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">csvBlob</code>、<code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">downloadBlob</code>。
@@ -45,6 +45,63 @@
           </ChptChartFrame>
         </div>
         <ChptCodeBlock class="mt-4" :code="basicCode" />
+      </section>
+
+      <section id="view" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">放大檢視、資料表、複製</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>expandable</code>：放大到整個視窗，圖表不重新掛載，縮放與選取都留著；<kbd>Esc</kbd> 先讓圖表清掉選取，再按一次才收合。
+            <code>view-switchable</code>：切換成資料表看確切數字，點標題排序，CSV 與複製也照這個順序。
+            <code>copyable</code>：直接複製圖片或資料，貼到信件、簡報或試算表。
+            <code>updated-at</code> 顯示多久前更新，超過 <code>stale-after</code> 分鐘就提醒；要能手動或定時更新，把
+            <code>ChptRefreshControl</code> 放進 <code>#actions</code>。
+          </p>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2" data-doc-frame-view>
+            <ChptChartFrame
+              title="每小時產出"
+              description="SMT-01 · 11/10–11/12 · 單位：片 · 拖曳可以放大一段時間"
+              height="18rem"
+              exportable
+              copyable
+              expandable
+              view-switchable
+              :csv-data="hourly"
+              :csv-columns="hourlyColumns"
+              :updated-at="updatedAt"
+              :stale-after="60"
+            >
+              <TimeSeriesChart :series="hourlySeries" auto-resize zoomable y-label="片" />
+            </ChptChartFrame>
+
+            <ChptChartFrame
+              v-model:view="defectView"
+              title="本週不良原因"
+              description="一開始就是資料表"
+              height="18rem"
+              exportable
+              copyable
+              expandable
+              view-switchable
+              :csv-data="defectRows"
+              :csv-columns="defectColumns"
+            >
+              <template #default="{ expanded }">
+                <HorizontalBarChart
+                  :data="defectRows"
+                  label-field="reason"
+                  value-field="count"
+                  :top-n="expanded ? 12 : 6"
+                  :show-others="true"
+                  :show-percent="true"
+                  :auto-resize="true"
+                  :auto-height="true"
+                />
+              </template>
+            </ChptChartFrame>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="viewCode" />
+        </DocLazy>
       </section>
 
       <section id="states" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
@@ -127,6 +184,7 @@ import ApiTable from './components/_ApiTable.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const StatusScatterMap = lazyDemo(() => import('@/components/library/charts/StatusScatterMap.vue'))
+const TimeSeriesChart = lazyDemo(() => import('@/components/library/charts/TimeSeriesChart.vue'))
 
 const defects = [
   { reason: '錫橋（短路）', count: 132 },
@@ -149,6 +207,35 @@ const output = [
   { name: 'SMT-02', qty: 1124 },
   { name: 'SMT-03', qty: 968 },
   { name: 'DIP-01', qty: 742 },
+]
+
+// 放大檢視、資料表、複製
+const hourly = Array.from({ length: 72 }, (_, i) => {
+  const at = new Date(2026, 10, 10, i)
+  const shift = at.getHours() < 8 ? 0.82 : 1 // 大夜班產出較低
+  const down = i >= 40 && i <= 42 ? 0.3 : 1 // 11/11 下午換線
+  const qty = Math.round((310 + 28 * Math.sin(i / 3) + ((i * 37) % 23)) * shift * down)
+  return { at, qty, plan: 300, rate: qty / 300 }
+})
+const hourlyColumns = [
+  { key: 'at', title: '時間' },
+  { key: 'qty', title: '產出' },
+  { key: 'plan', title: '計畫' },
+  { key: 'rate', title: '達成率', format: (v) => `${(v * 100).toFixed(1)}%` },
+]
+const hourlySeries = [
+  { name: '產出', data: hourly.map((d) => ({ x: d.at, y: d.qty })) },
+  { name: '計畫', data: hourly.map((d) => ({ x: d.at, y: d.plan })) },
+]
+const updatedAt = Date.now() - 95 * 60000
+const defectView = ref('table')
+const totalDefects = defects.reduce((sum, d) => sum + d.count, 0)
+const defectRows = defects.map((d, i) => ({ ...d, ratio: Math.round((d.count / totalDefects) * 1000) / 10, last: [118, 104, 92, 38, null, 25, 9, 14][i] }))
+const defectColumns = [
+  { key: 'reason', title: '不良原因' },
+  { key: 'count', title: '本週' },
+  { key: 'last', title: '上週' },
+  { key: 'ratio', title: '占比（%）' },
 ]
 
 const demoState = ref('normal')
@@ -202,6 +289,32 @@ const basicCode = `<ChptChartFrame
   <HorizontalBarChart :data="defects" label-field="reason" value-field="count" auto-resize />
 </ChptChartFrame>`
 
+const viewCode = `<ChptChartFrame
+  title="每小時產出"
+  height="18rem"
+  exportable
+  copyable                      // 匯出選單多出「複製圖片」「複製資料」
+  expandable                    // v-model:expanded
+  view-switchable               // v-model:view = 'chart' | 'table'
+  :csv-data="hourly"            // 資料表、CSV、複製資料都用它
+  :csv-columns="[
+    { key: 'at', title: '時間' },
+    { key: 'qty', title: '產出' },
+    // format 只影響資料表裡的寫法；CSV 仍是原始值
+    { key: 'rate', title: '達成率', format: (v) => (v * 100).toFixed(1) + '%' },
+  ]"
+  :updated-at="lastFetchedAt"   // 2 小時前更新
+  :stale-after="60"             // 超過 60 分鐘提醒
+>
+  <!-- 放大時多顯示一點內容 -->
+  <template #default="{ expanded }">
+    <HorizontalBarChart :data="rows" :top-n="expanded ? 12 : 6" auto-resize />
+  </template>
+  <template #actions>
+    <ChptRefreshControl :refresh="fetchRows" />
+  </template>
+</ChptChartFrame>`
+
 const statesCode = `<ChptChartFrame
   title="各線產出"
   height="16rem"
@@ -232,28 +345,36 @@ const frameProps = [
   { name: 'error', type: 'boolean | string', def: 'false', desc: '錯誤：true 顯示預設訊息、字串顯示該訊息；附重試鈕' },
   { name: 'exportable', type: "boolean | ('png' | 'svg' | 'csv')[]", def: 'false', desc: '匯出選單；true 為 PNG + SVG（有 csvData 時加 CSV）' },
   { name: 'filename', type: 'string', def: 'title', desc: '下載檔名（不含副檔名）；不允許的字元會換成 _' },
-  { name: 'csvData / csvColumns', type: 'object[] / { key, title? }[]', def: '—', desc: 'CSV 匯出的資料與欄位；有 csvData 才出現 CSV 選項。以 = + - @ 開頭的文字會加上單引號，避免被試算表當成公式' },
+  { name: 'csvData / csvColumns', type: 'object[] / ChartFrameColumn[]', def: '—', desc: '圖的資料與欄位 { key, title?, format? }：CSV、複製資料、資料表都用它；format(value, row) 只影響資料表裡的寫法。有 csvData 才出現這些選項。以 = + - @ 開頭的文字會加上單引號，避免被試算表當成公式' },
   { name: 'exportScale', type: 'number', def: '2', desc: 'PNG 倍率' },
   { name: 'exportBackground', type: 'string', def: '外框底色', desc: "匯出圖片的底色；深色模式就是深底，'transparent' 為透明" },
   { name: 'autoDownload', type: 'boolean', def: 'true', desc: 'false 時只送 export 事件、不下載' },
+  { name: 'copyable', type: 'boolean', def: 'false', desc: '選單多出「複製圖片」「複製資料」；瀏覽器不支援的不顯示' },
+  { name: 'viewSwitchable / view', type: "boolean / 'chart' | 'table'", def: "false / 'chart'", desc: '可以切換成資料表（v-model:view），點標題排序；最多列 500 筆。切換時圖表只是隱藏，縮放與選取都還在' },
+  { name: 'expandable / expanded', type: 'boolean', def: 'false', desc: '可以放大到整個視窗（v-model:expanded），圖表不重新掛載。放大時內容搬到 body 底下，外層頁面寫給外框內部的 CSS 不會套用' },
+  { name: 'updatedAt / staleAfter', type: 'Date | number | string | null / number | null', def: 'null', desc: '資料更新時間（「3 分鐘前更新」，不會出現在匯出圖片）；超過幾分鐘提醒可能過時' },
   { name: 'ariaLabel', type: 'string', def: "''", desc: '沒有 title 時整個區塊的名稱' },
 ]
 const frameEvents = [
   { name: 'export', params: '({ format, blob, filename })', desc: '匯出完成（自動下載時也會送）' },
   { name: 'export-error', params: '({ format, error })', desc: '匯出失敗（同時以 aria-live 告知）' },
+  { name: 'copy', params: "({ type: 'image' | 'data', ok })", desc: '複製到剪貼簿；ok 為 false 表示被瀏覽器擋下' },
+  { name: 'update:view / update:expanded', params: "('chart' | 'table') / (boolean)", desc: '切換資料表、放大或收合（v-model）' },
   { name: 'retry', params: '—', desc: '錯誤狀態下按了重試' },
 ]
 const frameSlots = [
-  { name: 'default', params: '—', desc: '圖表' },
+  { name: 'default', params: '{ expanded }', desc: '圖表；放大時可以多顯示一點內容' },
   { name: 'title', params: '—', desc: '自訂標題內容（有 title 時才出現）' },
-  { name: 'actions', params: '—', desc: '右上角、匯出選單左邊的動作（不會出現在匯出圖片）' },
+  { name: 'actions', params: '{ expanded, view }', desc: '右上角、匯出選單左邊的動作（不會出現在匯出圖片）；放大後也在' },
   { name: 'empty', params: '—', desc: '自訂空狀態' },
   { name: 'error', params: '{ message, retry }', desc: '自訂錯誤畫面' },
   { name: 'footer', params: '—', desc: '底部說明（資料來源、更新時間…）' },
 ]
 const frameMethods = [
-  { name: 'exportAs(format)', type: "(format) => Promise<Blob>", desc: '產生匯出檔，不下載' },
+  { name: 'exportAs(format)', type: "(format) => Promise<Blob>", desc: '產生匯出檔，不下載；正在看資料表時，圖片仍是圖表' },
   { name: 'download(format)', type: "(format) => Promise<Blob>", desc: '匯出並下載（autoDownload 為 false 時只送 export 事件）' },
+  { name: 'copy(type)', type: "('image' | 'data') => Promise<boolean>", desc: '複製到剪貼簿；成功回傳 true。要在點擊事件裡直接呼叫' },
+  { name: 'setView(view) / setExpanded(value)', type: "('chart' | 'table') => void / (boolean) => void", desc: '切換資料表、放大或收合' },
 ]
 const exportUtils = [
   { name: 'exportChart(el, format, options?)', type: "(HTMLElement, 'png' | 'svg', { scale?, background?, padding? }) => Promise<Blob>", desc: '把畫面上任一塊區域匯出成圖片' },

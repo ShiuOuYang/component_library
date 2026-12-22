@@ -72,6 +72,7 @@ export { default as BoxPlotChart } from './BoxPlotChart.vue'
 export { default as WaterfallChart } from './WaterfallChart.vue'
 export { default as ChptChartFrame } from './ChptChartFrame.vue'
 export { default as ChptKpiCard } from './ChptKpiCard.vue'
+export { kpiStatus, kpiPace, kpiStreak } from './utils/kpi'
 
 // ===== 匯出工具（ChptChartFrame 內部也用這些；自己做匯出按鈕時可直接呼叫） =====
 export { exportChart, elementToSvg, svgToPng, toCsv, csvBlob, downloadBlob } from './utils/chartExport'
@@ -95,7 +96,7 @@ export type {
   HeatmapDatum, ColorLegendPosition, HighlightMode as HeatmapHighlightMode, HeatmapColorScale,
   HeatmapCell, GradientStop, HeatmapCustomRenderers,
 } from './EnterpriseHeatmap.vue'
-export type { VerticalFacet } from './FacetedChart.vue'
+export type { VerticalFacet, FacetEvent, FacetReading, FacetEventStat } from './FacetedChart.vue'
 export type { ParetoInputItem, ParetoChartDatum, ParetoBarEvent } from './ParetoChart.vue'
 export type { StatusDef, StatusScatterTooltip, StatusScatterSelection, StatusScatterSelectionInfo } from './StatusScatterMap.vue'
 export type {
@@ -323,6 +324,8 @@ export { default as MetricTreeChart } from './MetricTreeChart.vue'
 export type { MetricTreeChartProps } from './MetricTreeChart.vue'
 export { resolveMetricTree, combineMetric, metricStatus, visibleMetrics, worstMetric, simulateMetricTree } from './utils/metricTree'
 export type { MetricOp, MetricStatus, MetricNode, ResolvedMetric } from './utils/metricTree'
-export type { ChartFrameExportFormat, ChptChartFrameProps } from './ChptChartFrame.vue'
+export type { ChartFrameExportFormat, ChartFrameView, ChptChartFrameProps } from './ChptChartFrame.vue'
+export type { ChartFrameColumn } from './utils/dataTable'
 export type { ChartExportFormat, ChartExportOptions, CsvColumn } from './utils/chartExport'
-export type { KpiStatus, ChptKpiCardProps } from './ChptKpiCard.vue'
+export type { KpiStatus, KpiComparison, ChptKpiCardProps } from './ChptKpiCard.vue'
+export type { KpiGoal, KpiPace, KpiStreak } from './utils/kpi'

@@ -439,8 +439,8 @@ const compareBand = computed(() => {
 const tooltipStyle = computed(() => {
   const h = hoverPoint.value
   if (!h) return {}
-  // 迷你圖很矮：提示框放在上方，靠右緣時往左翻
-  const flip = h.x > effectiveWidth.value - 60
+  // 迷你圖很矮：提示框放在上方。過了一半就往左翻 —— 提示框比圖寬是常態，只在靠右緣才翻會超出卡片
+  const flip = h.x > effectiveWidth.value / 2
   return {
     bottom: `${effectiveHeight.value + 4}px`,
     left: flip ? undefined : `${Math.max(0, h.x - 12)}px`,

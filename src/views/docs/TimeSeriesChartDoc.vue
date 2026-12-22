@@ -187,7 +187,7 @@ const props = [
   { name: 'yLabel / unit', type: 'string', def: "''", desc: 'y 軸名稱／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: 'y 的數值格式' },
   { name: 'xFormat', type: '(x: number) => string', def: '自動', desc: 'x 的文字（時間是 UTC 毫秒）' },
-  { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸（autoResize 時寬度跟著容器）' },
+  { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸（autoResize 時寬度跟著容器）。放在 ChptChartFrame 裡而沒有指定 height 時，高度配合外框；放大檢視時撐滿' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建 tooltip（tooltip 插槽不受影響）' },

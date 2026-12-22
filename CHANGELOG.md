@@ -1215,6 +1215,27 @@
 
 ### 變更
 
+- **ChptChartFrame 放大檢視、資料表、複製、資料更新時間**
+  - `expandable`（`v-model:expanded`）放大到整個視窗：圖表不重新掛載，縮放與選取都留著；<kbd>Esc</kbd> 先給圖表清選取，沒有人用掉才收合
+  - `viewSwitchable`（`v-model:view`）切換成資料表：點標題排序、數字對齊小數位；CSV 與複製也照目前的排序。看資料表時匯出圖片仍是圖表
+  - `copyable` 在選單加上「複製圖片」「複製資料」（TSV 與 HTML 表格），事件 `copy`
+  - `updatedAt` / `staleAfter` 顯示多久前更新、太久時提醒；手動或定時更新用既有的 `ChptRefreshControl` 放進 `#actions`
+  - `#default` 插槽多了 `{ expanded }`、`#actions` 多了 `{ expanded, view }`；`csvColumns` 的 `format` 只影響資料表；方法 `copy`、`setView`、`setExpanded`
+  - 窄畫面放不下時工具列換到下一行，不再把標題擠掉
+- **TimeSeriesChart 在 ChptChartFrame 裡配合外框高度**：開了 `autoResize` 而沒有指定 `height` 時，高度跟著外框的 `height`（原本固定 320，會超出外框）；放大檢視時撐滿
+- **ChptKpiCard 期間進度、多個比較基準、趨勢選取、連續期數、資料更新時間**
+  - `elapsed`（期間過了多少）：累計值改用「到現在應該有多少」判定，並推估期末；`paceTolerance` 決定差多少算略微落後
+  - `comparisons`（`v-model:comparison`）同時和好幾個基準比，點一個寫出當時的數字，趨勢線的虛線也換成它
+  - `trendSelectable`（`v-model:trendIndex`）點趨勢線上的一期和現在比；`showStreak` / `trendUnit` 寫出連續幾期達標
+  - `updatedAt` / `staleAfter`；方法多了 `pace`、`streak`；匯出 `kpiStatus`、`kpiPace`、`kpiStreak`
+  - 修正：趨勢線的提示框會被卡片切掉；可點的卡片沒有念出變化，數字也不是畫面上的寫法
+- **SparklineChart 提示框超過一半就往左翻**：原本只在離右緣 60px 內才翻，放在窄卡片裡會超出去
+- **FacetedChart 同步讀數、事件前後比較、摘要、分面展開**
+  - `readout` 游標停在哪一天，每個分面都寫出當天的數字；`pinnable`（`v-model:pinned`）釘住一天，和游標所在的一天比差異
+  - `events`（`v-model:selectedEvent`）標出換線、停機等事件，選取後比較前後各 `eventWindow` 點的平均
+  - `stat` 在分面標題寫出範圍內的平均、最大、最小或最新值；`expandable`（`v-model:expanded`）點標題把一個分面拉高
+  - `v-model:zoom`；方法 `setZoom`、`setPinned`、`selectEvent`、`setExpanded`、`readoutAt`、`eventSummary`
+  - 修正：長條分面與折線分面的同一天沒有對齊；框選縮放只有被拖的那個分面重算 Y 軸；滑鼠移動會重畫所有分面；窄畫面標題蓋到圖例
 - **TimeSeriesChart 可選一段比較、畫移動平均、標出超出上下限的點**：`rangeSelectable` 與 `v-model:range` 拖曳（或 Shift + ← →）選一段，列出每條線在這段的平均與其他時間的差，再按「放大這段」；
   `smooth`、`smoothOptions` 切換移動平均；`limits` 圈出超出的點並計數，‹ › 或 n / p 逐一跳過去。新增方法 `setRange()`、`rangeSummary()`、`setSmooth()`、`outOfLimits()`、`jumpOut()`
   與工具函式 `movingAverage`、`spanStats`、`limitBreaches`
