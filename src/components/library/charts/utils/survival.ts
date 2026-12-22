@@ -268,3 +268,49 @@ function solve(A: number[][], b: number[]): number[] | null {
   }
   return M.map((row, i) => row[n] / row[i])
 }
+
+/** 仍在觀察的數量（時間 t 當下還沒故障也還沒結束觀察） */
+export function numberAtRisk(group: SurvivalGroup, t: number): number {
+  return group.records.filter((r) => r.time >= t).length
+}
+
+/**
+ * 限制平均壽命：0 到 tau 之間存活曲線下的面積。
+ * 有設限時整體平均算不出來（最長的還沒壞），只比較到共同的時間 tau 才公平。
+ */
+export function restrictedMean(steps: readonly SurvivalStep[], tau: number): number {
+  let area = 0
+  steps.forEach((s, i) => {
+    const from = Math.min(tau, s.time)
+    const to = Math.min(tau, i + 1 < steps.length ? steps[i + 1].time : tau)
+    area += s.survival * Math.max(0, to - from)
+  })
+  return area
+}
+
+export interface SurvivalComparison {
+  key: string
+  /** 限制平均壽命的差（這一組 − 基準組） */
+  diff: number
+  /** 兩兩 log-rank 檢定的 p 值，已做 Holm 校正；算不出來時為 null */
+  p: number | null
+}
+
+/** 基準組與其他各組兩兩比較；tau 是各組最後觀察時間中最早的一個 */
+export function compareSurvival(groups: readonly SurvivalGroup[], baseKey: string): { tau: number; items: SurvivalComparison[] } | null {
+  const base = groups.find((g) => g.key === baseKey)
+  if (!base || groups.length < 2) return null
+  const tau = Math.min(...groups.map((g) => Math.max(...g.records.map((r) => r.time))))
+  const mean = restrictedMean(base.steps, tau)
+  const items = groups
+    .filter((g) => g !== base)
+    .map((g) => ({ key: g.key, diff: restrictedMean(g.steps, tau) - mean, p: logRank([base, g])?.p ?? null }))
+  // Holm：由小到大乘上剩餘的檢定數，且不能比前一個小
+  const tested = items.filter((i): i is typeof i & { p: number } => i.p !== null).sort((a, b) => a.p - b.p)
+  let prev = 0
+  tested.forEach((it, i) => {
+    prev = Math.min(1, Math.max(prev, it.p * (tested.length - i)))
+    it.p = prev
+  })
+  return { tau, items }
+}

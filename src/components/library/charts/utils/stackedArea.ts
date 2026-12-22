@@ -107,3 +107,46 @@ export function averageShare(layer: StackLayer, totals: readonly number[]): numb
   })
   return n ? s / n : 0
 }
+
+export interface StackSpanItem {
+  key: string
+  /** 這一段的合計 */
+  total: number
+  /** 這一段的每期平均 */
+  mean: number
+  /** 其他期的每期平均；選了全部期別時為 null */
+  restMean: number | null
+  /** mean − restMean */
+  diff: number | null
+}
+
+export interface StackSpanSummary {
+  periods: number
+  total: number
+  mean: number
+  restMean: number | null
+  /** 依與其他期的差異大小排序；沒有其他期時依平均排序 */
+  items: StackSpanItem[]
+}
+
+/** 一段期間（含頭尾的索引）與其他期相比：總量與各系列的每期平均差多少；範圍不成立時為 null */
+export function stackSpanSummary(stack: AreaStackResult, from: number, to: number): StackSpanSummary | null {
+  const n = stack.xs.length
+  if (!(from >= 0) || !(to < n) || from > to) return null
+  const periods = to - from + 1
+  const rest = n - periods
+  const sum = (vs: readonly number[]) => vs.slice(from, to + 1).reduce((a, v) => a + v, 0)
+  const stats = (vs: readonly number[]) => {
+    const total = sum(vs)
+    const mean = total / periods
+    const restMean = rest > 0 ? (vs.reduce((a, v) => a + v, 0) - total) / rest : null
+    return { total, mean, restMean }
+  }
+  const items = stack.layers.map((l) => {
+    const s = stats(l.points.map((p) => p.value))
+    return { key: l.key, ...s, diff: s.restMean === null ? null : s.mean - s.restMean }
+  })
+  const size = (i: StackSpanItem) => Math.abs(i.diff ?? i.mean)
+  items.sort((a, b) => size(b) - size(a))
+  return { periods, ...stats(stack.totals), items }
+}

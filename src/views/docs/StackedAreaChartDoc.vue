@@ -16,12 +16,18 @@
           五種不良由下往上疊。第 7 週換了包材後壓傷大增，第 11 週改善後回落。
           <strong>點圖例</strong>顯示或隱藏系列（<code>v-model:hidden</code>，至少留一個；顏色不會因此改變），
           <strong>點一層面積</strong>選取（<code>v-model:selected</code>），標題列顯示它的平均佔比與佔比最高的一週。
-          滑過圖看該週各類件數與佔比。Tab 進圖後 ← → 逐週、↑ ↓ 換系列、Esc 依序關提示、清選取。
+          滑過圖看該週各類件數與佔比。Tab 進圖後 ← → 逐週、↑ ↓ 換系列、Esc 依序關提示、取消選段、清選取。
+          <strong>在圖上左右拖曳</strong>選一段期間（<code>range-selectable</code>，鍵盤用 Shift + ← →）：這裡先選了 W07～W11，比其他週多出來的幾乎都是壓傷。
+          右上角切換顯示方式（<code>mode-switchable</code>）；選取一個系列後可<strong>移到最底層</strong>（<code>rebaseable</code>），不受下面各層起伏影響，才看得準它的走勢。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 380px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 460px">
           <StackedAreaChart
             v-model:selected="picked"
             v-model:hidden="hidden"
+            v-model:range="range"
+            range-selectable
+            mode-switchable
+            rebaseable
             :data="defects"
             x-field="week"
             :series="['scratch', 'dent', 'stain', 'burr', 'other']"
@@ -111,9 +117,12 @@ const defects = Array.from({ length: 16 }, (_, i) => {
 })
 const picked = ref(null)
 const hidden = ref([])
+const range = ref(['W07', 'W11'])
 const dCode = `<StackedAreaChart
   v-model:selected="picked"            // 選取的系列
   v-model:hidden="hidden"              // 隱藏的系列
+  v-model:range="range" range-selectable    // ['W07', 'W11']：與其他週比較
+  mode-switchable rebaseable                // 模式切換；把選取的系列移到最底層
   :data="[{ week: 'W01', scratch: 18, dent: 7, stain: 6, burr: 4, other: 2 }, …]"
   x-field="week"
   :series="['scratch', 'dent', 'stain', 'burr', 'other']"   // 由下往上
@@ -155,7 +164,12 @@ const props = [
   { name: 'xField', type: 'string', def: "'period'", desc: '期別欄位' },
   { name: 'series', type: 'string[]', def: '[]', desc: '系列欄位（由下往上疊）；空陣列時用 x 以外的所有數值欄位' },
   { name: 'seriesLabels', type: 'Record<string, string>', def: '{}', desc: '系列的顯示名稱' },
-  { name: 'mode', type: "'absolute' | 'percent' | 'stream'", def: "'absolute'", desc: '數量／每期換成佔比／以中線上下對稱的流線圖' },
+  { name: 'mode', type: "'absolute' | 'percent' | 'stream'", def: "'absolute'", desc: '數量／每期換成佔比／以中線上下對稱的流線圖（v-model:mode）' },
+  { name: 'modeSwitchable', type: 'boolean', def: 'false', desc: '標題列顯示三種模式的切換' },
+  { name: 'baseSeries', type: 'string | null', def: 'null', desc: '排在最底層的系列（v-model:base-series）；圖例順序與顏色不變' },
+  { name: 'rebaseable', type: 'boolean', def: 'false', desc: '選取一個系列後可把它移到最底層（流線圖不顯示）' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段期間，列出各系列段內的每期平均與其他期的差' },
+  { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄]（v-model:range），值是期別欄位的內容' },
   { name: 'curve', type: "'monotone' | 'linear' | 'step'", def: "'monotone'", desc: '平滑／折線／階梯' },
   { name: 'hidden', type: 'string[]', def: '[]', desc: '隱藏的系列（v-model:hidden）；至少留一個顯示' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的系列（v-model:selected）' },
@@ -177,13 +191,21 @@ const events = [
   { name: 'series-click', params: '(key: string)', desc: '點一層面積' },
   { name: 'update:selected', params: '(key: string | null)', desc: '選取改變（v-model）' },
   { name: 'update:hidden', params: '(keys: string[])', desc: '隱藏的系列改變（v-model:hidden）' },
+  { name: 'update:mode', params: '(mode: StackMode)', desc: '切換顯示方式（v-model）' },
+  { name: 'update:baseSeries', params: '(key: string | null)', desc: '最底層的系列改變（v-model）' },
+  { name: 'update:range', params: '(range: [string, string] | null)', desc: '選取的一段改變（v-model）；拖曳放開後才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: StackedAreaTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
-const methods = [{ name: 'stack()', type: '() => AreaStackResult', desc: '目前的堆疊結果（只含顯示中的系列）' }]
+const methods = [
+  { name: 'stack()', type: '() => AreaStackResult', desc: '目前的堆疊結果（只含顯示中的系列）' },
+  { name: 'setMode(mode) / setBase(series) / setRange(range)', type: '(value) => void', desc: '切換顯示方式／指定最底層的系列／指定一段期間；後兩者傳 null 取消' },
+  { name: 'rangeSummary()', type: '() => StackSpanSummary | null', desc: '選取的一段與其他期的比較：{ periods, total, mean, restMean, items }' },
+]
 const fns = [
   { name: 'stackSeries(data, { xField, keys, mode })', type: '→ AreaStackResult', def: '—', desc: '計算堆疊' },
   { name: 'stackKeys(data, xField)', type: '→ string[]', def: '—', desc: 'x 以外的數值欄位' },
+  { name: 'stackSpanSummary(stack, from, to)', type: '→ StackSpanSummary | null', def: '—', desc: '一段期間（索引，含頭尾）與其他期相比，總量與各系列的每期平均' },
   { name: 'peakShare(layer) / averageShare(layer, totals)', type: '→ number', def: '—', desc: '佔比最高的期（index，全 0 時 −1）／平均佔比' },
 ]
 </script>
