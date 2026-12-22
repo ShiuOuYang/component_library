@@ -206,8 +206,9 @@ import { computed, onUnmounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth } from './utils/chartText'
+import { estimateTextWidth, truncateText } from './utils/chartText'
 import {
   bestClusterCount,
   clusterProfiles,
@@ -224,7 +225,6 @@ import {
   type DendroNode,
 } from './utils/dendrogram'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * DendrogramChart —— 樹狀分群圖（階層分群）
@@ -520,7 +520,12 @@ const profileViews = computed(() =>
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const rowH = computed(() => Math.max(14, props.rowHeight))
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => Math.max(14, props.rowHeight),
+  rows: () => leaves.value.length,
+  extra: (): number => M.value.t + M.value.b,
+})
 const labelW = computed(() => {
   const longest = d3.max(leaves.value, (l) => estimateTextWidth(labelText(l.key), 11)) ?? 20
   return Math.min(svgWidth.value * 0.3, longest + 6)
@@ -588,7 +593,7 @@ const leafViews = computed(() =>
     return {
       leaf,
       y: leafY(i),
-      label: clipText(labelText(leaf.key), labelW.value, { min: 3 }),
+      label: truncateText(labelText(leaf.key), labelW.value, (s) => estimateTextWidth(s, 11)),
       color: colorOf(leaf.cluster),
       selected,
       dim: sub ? !sub.members.has(leaf.key) : false,

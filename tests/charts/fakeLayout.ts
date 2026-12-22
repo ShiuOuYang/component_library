@@ -4,9 +4,9 @@ import { vi } from 'vitest'
 /**
  * 最小的假版面（jsdom 沒有版面，全部是 0）：區塊由上往下疊，含 margin、padding 與框線（不合併）
  *   - svg：height 屬性；有 style.height 的照它，其他是內容的高度
- *   - [data-row] 的子元素並排，都撐到跟最高的一樣高（flex / grid 的 stretch）
+ *   - [data-row]、表格的一列（tr）、class="flex"（沒有 flex-col、flex-wrap）：子元素並排，都撐到跟最高的一樣高（stretch）
  *   - 絕對定位、display: none 不占位置
- * 沒有載入 Tailwind，所以 class 不影響排版，只認行內樣式。
+ * 沒有載入 Tailwind，所以除了上面的 flex，class 不影響排版，只認行內樣式。
  * 另外接管 ResizeObserver 與 requestAnimationFrame，由 frames() 一格一格往前走
  */
 export interface FakeLayout {
@@ -56,7 +56,10 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     boxes.set(el, { key, box })
     return box
   }
-  const isRow = (el: Element) => el.hasAttribute('data-row')
+  const isRow = (el: Element) => {
+    const c = el.classList
+    return el.hasAttribute('data-row') || el.tagName === 'TR' || (c.contains('flex') && !c.contains('flex-col') && !c.contains('flex-wrap'))
+  }
   const flow = (el: Element) => Array.from(el.children).filter((c) => boxOf(c).inFlow)
 
   /** 沒有被撐高時的高度 */

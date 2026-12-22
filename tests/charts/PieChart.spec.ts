@@ -91,6 +91,21 @@ describe('PieChart：文字', () => {
     expect(slice(w, 'tiny').find('.pie-slice-label').exists()).toBe(false)
   })
 
+  it('環太薄放不下一位小數：全部改用整數；整數也放不下的那幾塊才不標', async () => {
+    const texts = (w: VueWrapper) => slices(w).map((s) => s.find('.pie-slice-label')).map((l) => (l.exists() ? l.text() : ''))
+    // 直徑 184：環厚 34
+    expect(texts(await mountPie())).toEqual(['50.0%', '40.0%', '10.0%'])
+    wrapper!.unmount()
+    // 直徑 144：環厚 26，左右兩側的扇形放不下「50.0%」
+    expect(texts(await mountPie({ width: 360 }))).toEqual(['50%', '40%', '10%'])
+    wrapper!.unmount()
+    // 圓餅沒有環：照原本的寫法
+    expect(texts(await mountPie({ width: 360, innerRadiusRatio: 0 }))).toEqual(['50.0%', '40.0%', ''])
+    wrapper!.unmount()
+    // 數值沒有比較短的寫法：放不下就不標（環厚 18，「40」放得下、「1234」放不下）
+    expect(texts(await mountPie({ width: 316, sliceLabel: 'value', data: [{ id: 'a', label: 'A', value: 1234 }, { id: 'b', label: 'B', value: 1234 }] }))).toEqual(['', ''])
+  })
+
   it("sliceLabel='value' / 'none'", async () => {
     const w = await mountPie({ sliceLabel: 'value' })
     expect(slice(w, 'done').find('.pie-slice-label').text()).toBe('50')

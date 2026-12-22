@@ -3,7 +3,7 @@
     ref="containerRef" 
     class="grid-facet-chart"
     :class="{ 'auto-resize': autoResize }"
-    :style="containerStyle"
+    :style="[containerStyle, minSize]"
     role="group"
     :aria-label="title || i18n.chart.gridFaceted"
     @keydown.esc="onEscape"
@@ -102,7 +102,7 @@
         :height="cellHeight"
         :auto-resize="false"
         :margin="cellMargin(facetData)"
-        :layers="visibleLayers(facetData.layers)"
+        :layers="cellContent.get(facetData.id)?.layers ?? []"
         :x-scale-type="xScaleType"
         :x-domain="getFacetXDomain(facetData)"
         :x-axis-format="xAxisFormat || undefined"
@@ -113,7 +113,7 @@
         :y-right-scale-type="facetData.yRightScaleType"
         :y-right-domain="getFacetYRightDomain(facetData)"
         :y-right-axis-format="facetData.yRightAxisFormat"
-        :trigger-lines="facetData.triggerLines || []"
+        :trigger-lines="cellContent.get(facetData.id)?.triggerLines"
         :enable-brush="enableBrush"
         :brush-mode="brushMode"
         :show-reset-button="false"
@@ -412,6 +412,33 @@ const {
   getCellMargin,
 } = useGridFacetLayout(layoutProps, effectiveWidth, effectiveHeight);
 
+/**
+ * 每格的圖層與參考線。圖例畫在圖下方 30px，格子放不下、只會露出上半截，所以預設不畫：
+ * 要圖例就開 sharedLegend；真的要畫在格子裡時，在圖層設 legend.show: true
+ */
+const cellContent = computed(
+  () =>
+    new Map(
+      gridFacets.value.map((f) => [
+        f.id,
+        {
+          layers: visibleLayers(f.layers).map((l): ChartLayer => (l.legend?.show ? l : { ...l, legend: { ...l.legend, show: false } })),
+          triggerLines: (f.triggerLines ?? []).map((l) => ({ ...l, showInLegend: l.showInLegend === true })),
+        },
+      ])
+    )
+)
+
+/** 每格至少要這麼大才看得清楚；放大成一格、或欄列很少時不必撐到 600 × 400 */
+const minSize = computed(() =>
+  props.autoResize
+    ? {
+        minWidth: `${Math.min(600, props.headerWidth + cols.value * 160)}px`,
+        minHeight: `${Math.min(400, titleBarHeight.value + props.headerHeight + rows.value * 110)}px`,
+      }
+    : {}
+)
+
 const {
   resetTrigger,
   getXDomain,
@@ -586,8 +613,6 @@ defineExpose({
   &.auto-resize {
     width: 100%;
     height: 100%;
-    min-width: 600px;
-    min-height: 400px;
   }
 }
 

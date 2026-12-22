@@ -44,7 +44,7 @@
       <svg
         v-else-if="view === 'pareto'"
         :width="svgWidth"
-        :height="paretoHeight"
+        :height="svgHeight"
         class="doe-svg block"
         role="img"
         tabindex="0"
@@ -56,10 +56,10 @@
       >
         <g aria-hidden="true">
           <template v-for="tk in paretoTicks" :key="tk">
-            <line :x1="px(tk)" :x2="px(tk)" :y1="PM.t" :y2="paretoHeight - PM.b" :style="{ stroke: chartTheme.grid }" />
-            <text :x="px(tk)" :y="paretoHeight - PM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtNum(tk) }}</text>
+            <line :x1="px(tk)" :x2="px(tk)" :y1="PM.t" :y2="svgHeight - PM.b" :style="{ stroke: chartTheme.grid }" />
+            <text :x="px(tk)" :y="svgHeight - PM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtNum(tk) }}</text>
           </template>
-          <text :x="(PM.l + svgWidth - PM.r) / 2" :y="paretoHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ hasT ? t.axisT : t.axisEffect }}</text>
+          <text :x="(PM.l + svgWidth - PM.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ hasT ? t.axisT : t.axisEffect }}</text>
         </g>
         <g
           v-for="(e, i) in sortedEffects"
@@ -76,17 +76,17 @@
             :x="0"
             :y="rowY(i)"
             :width="svgWidth"
-            :height="ROW"
+            :height="rowH"
             :style="{ fill: e.term.key === selKey ? chartPalette.primary : chartTheme.text }"
             :fill-opacity="e.term.key === selKey ? 0.1 : hoverKey === e.term.key ? 0.05 : 0"
             data-row-bg
           />
-          <text :x="PM.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ clipText(termText(e), PM.l - 12) }}</text>
-          <rect :x="PM.l" :y="rowY(i) + 4" :width="Math.max(1, px(barValue(e)) - PM.l)" :height="ROW - 8" rx="2" :style="{ fill: e.significant ? chartPalette.primary : chartPalette.deemphasis }" />
-          <text :x="px(barValue(e)) + 4" :y="rowY(i) + ROW / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
+          <text :x="PM.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ clipText(termText(e), PM.l - 12) }}</text>
+          <rect :x="PM.l" :y="rowY(i) + 4" :width="Math.max(1, px(barValue(e)) - PM.l)" :height="rowH - 8" rx="2" :style="{ fill: e.significant ? chartPalette.primary : chartPalette.deemphasis }" />
+          <text :x="px(barValue(e)) + 4" :y="rowY(i) + rowH / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
         </g>
         <g v-if="hasT" aria-hidden="true" data-tcrit>
-          <line :x1="px(analysis.tCrit)" :x2="px(analysis.tCrit)" :y1="PM.t - 6" :y2="paretoHeight - PM.b" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" />
+          <line :x1="px(analysis.tCrit)" :x2="px(analysis.tCrit)" :y1="PM.t - 6" :y2="svgHeight - PM.b" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" />
           <text :x="px(analysis.tCrit)" :y="PM.t - 9" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.danger }">{{ fmtNum(analysis.tCrit) }}</text>
         </g>
       </svg>
@@ -387,10 +387,15 @@ const methodText = computed(() => {
 const ROW = 26
 const PM = computed(() => ({ l: Math.min(180, Math.max(90, ...props.factors.map((f) => 30 + nameOf(f).length * 12))), r: 56, t: 20, b: 32 }))
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 360))
-/** 主效果圖、交互作用圖的高度：在 ChptChartFrame 裡配合外框（柏拉圖的高度由項目數決定） */
-const svgHeight = useFrameHeight(props, { min: () => 160, drawn: (): number => (view.value === 'pareto' ? 0 : svgHeight.value) })
-const paretoHeight = computed(() => PM.value.t + PM.value.b + Math.max(1, sortedEffects.value.length) * ROW)
-const rowY = (i: number) => PM.value.t + i * ROW
+const paretoRowsHeight = (rowHeight: number) => PM.value.t + PM.value.b + Math.max(1, sortedEffects.value.length) * rowHeight
+/** 圖的高度：在 ChptChartFrame 裡配合外框。柏拉圖由項目數決定，每列加高或縮一點，最多兩倍 */
+const svgHeight = useFrameHeight(props, {
+  natural: () => (view.value === 'pareto' ? paretoRowsHeight(ROW) : props.height),
+  min: () => (view.value === 'pareto' ? paretoRowsHeight(19) : 160),
+  max: () => (view.value === 'pareto' ? paretoRowsHeight(ROW * 2) : Infinity),
+})
+const rowH = computed(() => (view.value === 'pareto' ? (svgHeight.value - PM.value.t - PM.value.b) / Math.max(1, sortedEffects.value.length) : ROW))
+const rowY = (i: number) => PM.value.t + i * rowH.value
 const paretoMax = computed(() => Math.max(hasT.value ? analysis.value.tCrit * 1.15 : 0, ...sortedEffects.value.map(barValue), 1e-9))
 const paretoScale = computed(() => d3.scaleLinear().domain([0, paretoMax.value]).range([PM.value.l, svgWidth.value - PM.value.r]).nice())
 const px = (v: number) => paretoScale.value(v)
@@ -502,7 +507,7 @@ const tooltipStyle = computed(() => {
   const boxH = 10 + 17 * lines
   if (view.value === 'pareto') {
     const i = sortedEffects.value.indexOf(e)
-    return tooltipPlacement(px(barValue(e)), rowY(i) + ROW / 2, svgWidth.value, paretoHeight.value, 210, boxH)
+    return tooltipPlacement(px(barValue(e)), rowY(i) + rowH.value / 2, svgWidth.value, svgHeight.value, 210, boxH)
   }
   if (view.value === 'main') {
     const i = e.term.factors[0]

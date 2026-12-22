@@ -146,7 +146,7 @@ const props = [
   { name: 'mode', type: "'percent' | 'count'", def: "'percent'", desc: '長度用比例（每列等長）或數量' },
   { name: 'sort', type: "'none' | 'positive' | 'negative'", def: "'none'", desc: '列的排序；點圖例排序時優先' },
   { name: 'colors', type: 'string[]', def: '[]', desc: '各級顏色（與 levels 同長）；預設負面紅、正面藍、中立灰' },
-  { name: 'rowHeight', type: 'number', def: '30', desc: '每列高度（px）' },
+  { name: 'rowHeight', type: 'number', def: '30', desc: '每列高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'showSideTotals', type: 'boolean', def: 'true', desc: '列的左右兩端顯示負面、正面合計' },
   { name: 'width', type: 'number', def: '640', desc: '寬度（autoResize 時忽略）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },

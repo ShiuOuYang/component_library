@@ -209,11 +209,11 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth } from './utils/chartText'
+import { estimateTextWidth, truncateText } from './utils/chartText'
 import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * ForestPlotChart —— 信賴區間圖
@@ -395,7 +395,12 @@ function statusColor(s: ForestStatus): string {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const rowH = computed(() => Math.max(20, props.rowHeight))
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => Math.max(20, props.rowHeight),
+  rows: () => rows.value.length,
+  extra: (): number => M.value.t + M.value.b,
+})
 const labelW = computed(() => {
   const longest = d3.max(rows.value, (r) => estimateTextWidth(labelText(r.key), 11)) ?? 20
   return Math.min(svgWidth.value * 0.28, longest + 6)
@@ -461,7 +466,7 @@ const rowViews = computed(() => {
     return {
       row,
       y: M.value.t + (ri + 0.5) * rowH.value,
-      label: clipText(labelText(row.key), labelW.value, { min: 3 }),
+      label: truncateText(labelText(row.key), labelW.value, (s) => estimateTextWidth(s, 11)),
       x0: x(row.lower),
       x1: x(row.upper),
       xm: x(row.mean),

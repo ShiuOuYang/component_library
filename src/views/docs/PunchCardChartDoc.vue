@@ -142,7 +142,7 @@ const props = [
   { name: 'data', type: 'PunchCardDatum[]', def: '—', desc: '{ row, col, value }；同一格多筆會加總，負值當 0' },
   { name: 'rows / cols', type: 'string[]', def: '[] / []', desc: '列／欄的順序；不給時依出現順序（欄全是數字時由小到大）' },
   { name: 'colFormat', type: '(col: string) => string', def: 'null', desc: '欄標籤的顯示文字；欄太密時自動隔幾個才標' },
-  { name: 'rowHeight', type: 'number', def: '30', desc: '每列高度（px），圖的高度依列數決定' },
+  { name: 'rowHeight', type: 'number', def: '30', desc: '每列高度（px），圖的高度依列數決定；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'showTotals', type: 'boolean', def: 'true', desc: '右側每列合計、下方每欄合計的長條' },
   { name: 'color', type: 'string | null', def: 'null', desc: '圓點顏色；不給時用主色' },
   { name: 'selected', type: 'PunchCardSelection | null', def: 'null', desc: '選取的格子 { row, col }（v-model:selected）' },

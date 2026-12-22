@@ -208,4 +208,15 @@ describe('RidgelineChart：選兩組比較與數值游標', () => {
     const vm = w.findComponent(RidgelineChart).vm as unknown as { comparison: () => { a: string; b: string } | null }
     expect(vm.comparison()).toMatchObject({ a: '機台 C', b: '機台 A' })
   })
+
+  it('掛載後才改 height 也會跟著變（autoResize 時也一樣）', async () => {
+    for (const autoResize of [false, true]) {
+      const w = mount(RidgelineChart, { props: { series, height: 300, autoResize }, attachTo: document.body })
+      mounted.push(w)
+      const height = () => w.find('svg').attributes('height')
+      expect(height()).toBe('300')
+      await w.setProps({ height: 420 })
+      expect(height()).toBe('420')
+    }
+  })
 })

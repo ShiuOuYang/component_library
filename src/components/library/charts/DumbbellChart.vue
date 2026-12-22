@@ -220,6 +220,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   dodgeLabels,
@@ -327,7 +328,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 const beforeName = computed(() => props.beforeLabel || i18n.value.dumbbell.before)
 const afterName = computed(() => props.afterLabel || i18n.value.dumbbell.after)
 
@@ -350,10 +351,15 @@ const M = computed(() =>
     ? { top: 22, bottom: 22, left: labelW.value + 10, right: showChangeCol.value ? 64 : 20 }
     : { top: 28, bottom: 12, left: 8, right: 8 }
 )
-const autoHeight = computed(() =>
-  props.mode === 'dumbbell' ? M.value.top + M.value.bottom + Math.max(1, sorted.value.length) * props.rowHeight : Math.max(220, sorted.value.length * 18 + 60)
-)
-const chartHeight = computed(() => (props.height > 0 ? (props.autoResize ? effectiveHeight.value : props.height) : autoHeight.value))
+const rowsHeight = (rowHeight: number) => M.value.top + M.value.bottom + Math.max(1, sorted.value.length) * rowHeight
+const autoHeight = computed(() => (props.mode === 'dumbbell' ? rowsHeight(props.rowHeight) : Math.max(220, sorted.value.length * 18 + 60)))
+/** 在 ChptChartFrame 裡配合外框：斜率圖撐滿；啞鈴圖每列加高或縮一點，最多兩倍 */
+const chartHeight = useFrameHeight(props, {
+  prop: ['height', 'rowHeight'],
+  natural: () => (props.height > 0 ? props.height : autoHeight.value),
+  min: () => (props.mode === 'dumbbell' ? rowsHeight(Math.min(props.rowHeight, 20)) : Math.max(180, sorted.value.length * 14 + 40)),
+  max: () => (props.mode === 'dumbbell' ? rowsHeight(props.rowHeight * 2) : Infinity),
+})
 
 // ---- 比例尺 ----
 const dom = computed<[number, number]>(() => {

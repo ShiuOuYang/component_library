@@ -160,7 +160,7 @@ const props = [
   { name: 'higherIsBetter', type: 'boolean | null', def: 'null', desc: '決定差值的顏色；null 不分好壞' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值軸範圍；不給時依資料與參考線' },
   { name: 'showRange', type: 'boolean', def: 'true', desc: '點之間畫線表示差距' },
-  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px），圖的高度依列數決定' },
+  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px），圖的高度依列數決定；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的類別（v-model:selected）' },
   { name: 'width', type: 'number', def: '640', desc: '寬度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },

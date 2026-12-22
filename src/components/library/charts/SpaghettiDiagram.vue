@@ -1,6 +1,6 @@
 <template>
   <div class="spaghetti-diagram flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div v-if="props.title || selRouteLabel || selStationLabel || hasBaseline" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="selRouteLabel || selStationLabel" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
         {{ t.selectedText([selRouteLabel, selStationLabel].filter(Boolean).join(t.sep)) }}

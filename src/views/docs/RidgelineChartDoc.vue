@@ -141,7 +141,7 @@ const dailyCode = `<RidgelineChart :series="days" unit="秒" color="rgb(var(--t-
 const props = [
   { name: 'series', type: 'RidgelineSeries[]', def: '—', desc: '{ name, values, color? }；values 裡的 null、NaN 會略過' },
   { name: 'width / height', type: 'number', def: '720 / 0', desc: '尺寸；height 0 = 依組數自動（rowHeight × 組數）' },
-  { name: 'rowHeight', type: 'number', def: '36', desc: '每組佔的高度（px）' },
+  { name: 'rowHeight', type: 'number', def: '36', desc: '每組佔的高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'overlap', type: 'number', def: '1', desc: '曲線最高可以伸進上面幾列（0 = 不重疊）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器（height > 0 時高度也跟著）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },

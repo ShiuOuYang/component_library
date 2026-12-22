@@ -1,5 +1,5 @@
 <template>
-  <div class="calendar-heatmap flex flex-col gap-2">
+  <div ref="rootRef" class="calendar-heatmap flex flex-col gap-2">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div class="flex max-w-full">
       <!-- 星期標籤在捲動區外面：範圍很長、捲到最近的日子時仍看得到 -->
@@ -8,7 +8,7 @@
           v-for="r in weekdayRows"
           :key="r"
           :x="0"
-          :y="layout.top + r * pitch + props.cellSize - 3"
+          :y="layout.top + r * pitch + cellSize / 2 + 4"
           font-size="10"
           :style="{ fill: chartTheme.textMuted }"
         >{{ weekdayLabel(r) }}</text>
@@ -46,9 +46,9 @@
             :key="c.key"
             :x="layout.left + c.col * pitch"
             :y="layout.top + c.row * pitch"
-            :width="props.cellSize"
-            :height="props.cellSize"
-            :rx="Math.min(3, props.cellSize / 4)"
+            :width="cellSize"
+            :height="cellSize"
+            :rx="Math.min(3, cellSize / 4)"
             :style="cellStyle(c)"
             :class="clickable ? 'cursor-pointer' : ''"
             :opacity="dimmed(c, i) ? 0.25 : 1"
@@ -65,9 +65,9 @@
             v-if="cursorCell"
             :x="layout.left + cursorCell.col * pitch - 1.5"
             :y="layout.top + cursorCell.row * pitch - 1.5"
-            :width="props.cellSize + 3"
-            :height="props.cellSize + 3"
-            :rx="Math.min(4, props.cellSize / 3)"
+            :width="cellSize + 3"
+            :height="cellSize + 3"
+            :rx="Math.min(4, cellSize / 3)"
             fill="none"
             :style="{ stroke: chartTheme.accent }"
             stroke-width="2"
@@ -135,6 +135,7 @@
 import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { useLocale } from '../shared/config'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -250,15 +251,39 @@ const t = computed(() => i18n.value.calendarHeatmap)
 const instance = getCurrentInstance()
 const clickable = computed(() => !!instance?.vnode.props?.onCellClick)
 
+const WEEKDAY_W = 24
 const todayKey = dateKey(new Date())
-const pitch = computed(() => props.cellSize + props.cellGap)
 const values = computed(() => valuesByDay(props.data))
 const range = computed(() => calendarRange(props.data, props.start, props.end))
 const calendar = computed(() => buildCalendar(range.value.start, range.value.end, props.weekStart, values.value))
 
+// ---- 格子大小：在 ChptChartFrame 裡配合外框，其他地方就是 cellSize ----
+const rootRef = ref<HTMLElement | null>(null)
+const width = ref(0)
+let resize: ResizeObserver | null = null
+onMounted(() => {
+  if (!rootRef.value || typeof ResizeObserver === 'undefined') return
+  resize = new ResizeObserver(() => (width.value = rootRef.value?.clientWidth ?? 0))
+  resize.observe(rootRef.value)
+})
+onUnmounted(() => resize?.disconnect())
+const monthsH = computed(() => (props.showMonths ? 16 : 0))
+const gridHeight = (size: number) => monthsH.value + 7 * (size + props.cellGap) - props.cellGap
+/** 左右放得下的格子大小 */
+const widest = computed(() => Math.floor((width.value - (props.showWeekdays ? WEEKDAY_W : 0) + props.cellGap) / Math.max(1, calendar.value.weeks)) - props.cellGap)
+const plotHeight = useFrameHeight(props, {
+  prop: 'cellSize',
+  natural: () => gridHeight(props.cellSize),
+  min: () => gridHeight(Math.min(props.cellSize, 10)),
+  max: () => gridHeight(Math.min(props.cellSize * 3, widest.value)),
+  drawn: (): number => gridHeight(cellSize.value),
+})
+const cellSize = computed((): number => Math.floor((plotHeight.value - monthsH.value + props.cellGap) / 7) - props.cellGap)
+const pitch = computed(() => cellSize.value + props.cellGap)
+
 const layout = computed(() => {
   const left = 0
-  const top = props.showMonths ? 16 : 0
+  const top = monthsH.value
   return {
     left,
     top,
@@ -292,7 +317,6 @@ const valueText = (v: number | null) => (v === null ? i18n.value.calendarHeatmap
 const fullDate = (d: Date) => i18n.value.calendar.fullDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), i18n.value.calendar.weekdaysLong[d.getDay()])
 const monthLabel = (d: Date) => new Intl.DateTimeFormat(i18n.value.code, { month: 'short' }).format(d)
 /** 星期標籤欄的寬度 */
-const WEEKDAY_W = 24
 const weekdayLabel = (row: number) => i18n.value.calendar.weekdaysShort[(row + props.weekStart) % 7]
 /** 標一、三、五（隔一列標一個，避免擠） */
 const weekdayRows = computed(() => (props.weekStart === 1 ? [0, 2, 4] : [1, 3, 5]))
@@ -312,8 +336,8 @@ const cursorCell = computed(() => (cursor.value === null ? null : calendar.value
 const announcement = computed(() => (cursorCell.value ? i18n.value.calendarHeatmap.cell(fullDate(cursorCell.value.date), valueText(cursorCell.value.value)) : lastAction.value))
 const tooltipStyle = computed(() => {
   const c = cursorCell.value!
-  const x = layout.value.left + c.col * pitch.value + props.cellSize
-  const y = layout.value.top + c.row * pitch.value + props.cellSize
+  const x = layout.value.left + c.col * pitch.value + cellSize.value
+  const y = layout.value.top + c.row * pitch.value + cellSize.value
   return tooltipPlacement(x - 6, y - 6, layout.value.width, Math.max(layout.value.height, 120), 180, 60)
 })
 
@@ -549,7 +573,7 @@ function revealCursor(): void {
   if (!el || !c) return
   const x = layout.value.left + c.col * pitch.value
   if (x < el.scrollLeft + layout.value.left) el.scrollLeft = x - layout.value.left
-  else if (x + props.cellSize > el.scrollLeft + el.clientWidth) el.scrollLeft = x + props.cellSize - el.clientWidth
+  else if (x + cellSize.value > el.scrollLeft + el.clientWidth) el.scrollLeft = x + cellSize.value - el.clientWidth
 }
 onMounted(scrollToEnd)
 watch(range, () => void nextTick(scrollToEnd))

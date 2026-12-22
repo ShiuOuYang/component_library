@@ -54,7 +54,7 @@
             @blur="clearHover"
           >
             <span class="truncate text-sm text-content-primary" :class="{ 'font-semibold': isSelected(row) }" :title="row.label">{{ row.label }}</span>
-            <span class="relative flex" :style="{ height: `${props.barHeight}px`, justifyContent: props.align === 'center' ? 'center' : 'flex-start' }" aria-hidden="true">
+            <span class="relative flex" :style="{ height: `${trackHeight}px`, justifyContent: props.align === 'center' ? 'center' : 'flex-start' }" aria-hidden="true">
               <span
                 class="funnel-bar block h-full rounded-sm"
                 :style="{ width: pct(row.count / maxCount), background: barColor, minWidth: row.count > 0 ? '2px' : '0' }"
@@ -102,6 +102,7 @@
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
+import { useFrameRows } from './composables/useFrameHeight'
 import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './utils/bullet'
 import { useLocale } from '../shared/config'
 
@@ -188,6 +189,8 @@ const focusable = computed(() => props.enableTooltip || interactive.value)
 
 const result = computed(() => computeFunnel(props.steps))
 const maxCount = computed(() => Math.max(1, ...result.value.rows.map((r) => r.count)))
+/** 長條的粗細：在 ChptChartFrame 裡有剩的高度時加粗，其他地方就是 barHeight */
+const trackHeight = useFrameRows(props, { prop: 'barHeight', rowHeight: () => props.barHeight, minRow: () => props.barHeight, rows: () => result.value.rows.length })
 
 const isWorst = (i: number) => props.highlightWorst && i === result.value.worstIndex
 

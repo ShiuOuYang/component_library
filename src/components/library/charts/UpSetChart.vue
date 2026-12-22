@@ -143,6 +143,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildUpset,
@@ -295,14 +296,16 @@ const cellW = computed(() => {
 const svgWidth = computed(() => Math.max(effectiveWidth.value, matrixX.value + cols.value.length * cellW.value + 8))
 const barW = computed(() => Math.max(8, cellW.value * 0.62))
 const dotR = computed(() => Math.min(6, cellW.value * 0.22))
-const matrixTop = computed(() => TOP + props.barHeight + 10)
+/** 上方長條圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 barHeight */
+const barsH = useFrameHeight(props, { prop: 'barHeight', min: () => Math.min(props.barHeight, 80) })
+const matrixTop = computed(() => TOP + barsH.value + 10)
 const rowY = (r: number) => matrixTop.value + ROW * r + ROW / 2
 const matrixBottom = computed(() => matrixTop.value + ROW * setList.value.length)
 const chartHeight = computed(() => matrixBottom.value + 8)
 const colX = (i: number) => matrixX.value + i * cellW.value + cellW.value / 2
 
 const maxCount = computed(() => d3.max(cols.value, (c) => c.count) ?? 1)
-const barScale = computed(() => d3.scaleLinear().domain([0, maxCount.value]).nice(4).range([TOP + props.barHeight, TOP]))
+const barScale = computed(() => d3.scaleLinear().domain([0, maxCount.value]).nice(4).range([TOP + barsH.value, TOP]))
 const barY = (v: number) => barScale.value(v)
 const barTicks = computed(() => barScale.value.ticks(4))
 const maxSet = computed(() => d3.max(setList.value, (s) => s.size) ?? 1)

@@ -268,7 +268,7 @@ const corrProps = [
   { name: 'showRanking', type: 'boolean', def: 'false', desc: '沒有聚焦時也列出相關性最強的配對' },
   { name: 'rankingCount', type: 'number', def: '8', desc: '排行最多列幾對（只列 p < alpha 的；alpha 為 0 時全部列入）' },
   { name: 'colors', type: '{ negative?, positive? }', def: '圖表色 / 危險色', desc: '負 / 正相關的顏色' },
-  { name: 'minCell / maxCell', type: 'number', def: '22 / 56', desc: '格子邊長範圍（px），依寬度自動調整' },
+  { name: 'minCell / maxCell', type: 'number', def: '22 / 56', desc: '格子邊長範圍（px），依寬度自動調整；沒給 maxCell 時在 ChptChartFrame 裡也配合高度（最多 maxCell 的兩倍）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const corrEvents = [

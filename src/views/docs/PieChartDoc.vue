@@ -175,7 +175,7 @@ const propsRows = [
   { name: 'colors / colorMap', type: 'string[] | null / Record<key, color> | null', def: 'null / null', desc: '類別色依資料順序取用（預設 8 色、淺深色各自驗過色盲區分）；colorMap 指定某些項目的顏色' },
   { name: 'innerRadiusRatio', type: 'number', def: '0.6', desc: '內半徑比例：0 為圓餅，0.6 為環圈' },
   { name: 'gap', type: 'number', def: '2', desc: '扇形之間的縫（px，內外圈一樣寬）' },
-  { name: 'sliceLabel', type: "'percent' | 'value' | 'none'", def: "'percent'", desc: '扇形上的文字；只在放得下的扇形上標，文字色依底色自動選白或深色' },
+  { name: 'sliceLabel', type: "'percent' | 'value' | 'none'", def: "'percent'", desc: '扇形上的文字；只在放得下的扇形上標（環太薄時百分比改用整數），文字色依底色自動選白或深色' },
   { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；right 放不下（圓會小於 120px，例如手機）時自動改放下方' },
   { name: 'showLegendValues', type: 'boolean', def: 'true', desc: '圖例顯示數值與百分比' },
   { name: 'showCenter / centerLabel', type: 'boolean / string', def: "true / '總計'", desc: '環圈中央顯示總數與說明文字' },

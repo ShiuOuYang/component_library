@@ -67,14 +67,14 @@
             :x="0"
             :y="rowY(i)"
             :width="svgWidth"
-            :height="ROW"
+            :height="rowH"
             :style="{ fill: r.index === selIndex ? chartPalette.primary : chartTheme.text }"
             :fill-opacity="r.index === selIndex ? 0.1 : hoverPos === i ? 0.05 : 0"
             data-row-bg
           />
           <text
             :x="M.l - 8"
-            :y="rowY(i) + ROW / 2"
+            :y="rowY(i) + rowH / 2"
             dy="0.35em"
             text-anchor="end"
             font-size="11"
@@ -90,7 +90,7 @@
             v-for="side in endLabels(r)"
             :key="side.key"
             :x="side.x"
-            :y="rowY(i) + ROW / 2"
+            :y="rowY(i) + rowH / 2"
             dy="0.35em"
             :text-anchor="side.anchor"
             font-size="10"
@@ -102,8 +102,8 @@
           </text>
           <!-- 試算：基準線左右各一塊點擊區（長條太短時也點得到） -->
           <template v-if="props.scenarioSelectable">
-            <rect :x="M.l" :y="rowY(i)" :width="Math.max(0, bx - M.l)" :height="ROW" fill="transparent" data-hit="left" @click.stop="pickSide(r, true)" />
-            <rect :x="bx" :y="rowY(i)" :width="Math.max(0, M.l + plotW - bx)" :height="ROW" fill="transparent" data-hit="right" @click.stop="pickSide(r, false)" />
+            <rect :x="M.l" :y="rowY(i)" :width="Math.max(0, bx - M.l)" :height="rowH" fill="transparent" data-hit="left" @click.stop="pickSide(r, true)" />
+            <rect :x="bx" :y="rowY(i)" :width="Math.max(0, M.l + plotW - bx)" :height="rowH" fill="transparent" data-hit="right" @click.stop="pickSide(r, false)" />
           </template>
           <circle v-if="r.crossesTarget" :cx="M.l - 4" :cy="rowY(i) + 5" r="2.5" :style="{ fill: chartTheme.danger }" aria-hidden="true" />
         </g>
@@ -111,14 +111,14 @@
         <!-- 全部變數同時變動的合併範圍 -->
         <g v-if="combined" aria-hidden="true" data-combined>
           <line :x1="0" :x2="svgWidth" :y1="rowY(shown.length)" :y2="rowY(shown.length)" :style="{ stroke: chartTheme.axis }" shape-rendering="crispEdges" />
-          <text :x="M.l - 8" :y="rowY(shown.length) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">
+          <text :x="M.l - 8" :y="rowY(shown.length) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">
             {{ clipText(t.combinedRow, M.l - 14, { unit: 5.5 }) }}
           </text>
           <rect
             :x="xs(combined.rss[0])"
             :y="rowY(shown.length) + 7"
             :width="Math.max(1, xs(combined.rss[1]) - xs(combined.rss[0]))"
-            :height="ROW - 14"
+            :height="rowH - 14"
             rx="2"
             :style="{ fill: chartPalette.deemphasis }"
             fill-opacity="0.55"
@@ -128,7 +128,7 @@
             v-for="l in combinedLabels"
             :key="l.key"
             :x="l.x"
-            :y="rowY(shown.length) + ROW / 2"
+            :y="rowY(shown.length) + rowH / 2"
             dy="0.35em"
             :text-anchor="l.anchor"
             font-size="10"
@@ -215,6 +215,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -419,9 +420,11 @@ const M = computed(() => {
   return { l: Math.min(Math.round(svgWidth.value * 0.32), Math.max(60, widest + 16)), r: 16, t: 22, b: props.unit ? 36 : 24 }
 })
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(1, shown.value.length + (combined.value ? 1 : 0)) * ROW)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
+const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => shown.value.length + (combined.value ? 1 : 0), extra: () => M.value.t + M.value.b })
+const plotH = computed(() => Math.max(1, shown.value.length + (combined.value ? 1 : 0)) * rowH.value)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
-const rowY = (i: number) => M.value.t + i * ROW
+const rowY = (i: number) => M.value.t + i * rowH.value
 /** 合併範圍、試算結果也要放得進橫軸 */
 const xDomain = computed<[number, number]>(() => {
   const [lo, hi] = tornadoDomain(rows.value, props.baseline, targetOk.value ? (props.target as number) : null)
@@ -445,7 +448,7 @@ const xTicks = computed(() => {
 /** 從基準到某個結果的長條；兩段同側時窄的那段疊在上面 */
 function barRect(v: number, i: number) {
   const x0 = Math.min(bx.value, xs.value(v))
-  return { x: x0, y: rowY(i) + 5, width: Math.max(1, Math.abs(xs.value(v) - bx.value)), height: ROW - 10 }
+  return { x: x0, y: rowY(i) + 5, width: Math.max(1, Math.abs(xs.value(v) - bx.value)), height: rowH.value - 10 }
 }
 /** 合併範圍兩端的數值：外側放不下時改寫在長條內側 */
 const combinedLabels = computed(() => {
@@ -512,7 +515,7 @@ const tooltipLines = computed(() => {
 const tooltipStyle = computed(() => {
   const r = hoverRow.value
   if (!r || hoverPos.value === null) return {}
-  return tooltipPlacement(xs.value(r.max), rowY(hoverPos.value) + ROW, svgWidth.value, svgHeight.value, 230, r.crossesTarget ? 96 : 78)
+  return tooltipPlacement(xs.value(r.max), rowY(hoverPos.value) + rowH.value, svgWidth.value, svgHeight.value, 230, r.crossesTarget ? 96 : 78)
 })
 function rowText(r: TornadoRow): string {
   return t.value.rowText(r.label, sidePart(lowName.value, r.lowInput, r.low), sidePart(highName.value, r.highInput, r.high), t.value.swing(withUnit(fmt(r.swing)), pct(r.share)))

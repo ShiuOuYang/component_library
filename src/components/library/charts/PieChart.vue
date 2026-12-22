@@ -452,19 +452,31 @@ const arcs = computed<ArcView[]>(() => {
   const target = activeKey.value
   const anySelected = selectedVisible.value.length > 0
   const l = i18n.value.pie
-  return pie(visibleSlices.value).map((p) => {
+  const shapes = pie(visibleSlices.value)
+  /** 只在放得下的扇形上標：弧長夠寬、環夠厚 */
+  const wideEnough = (p: d3.PieArcDatum<PieSlice>, text: string) =>
+    (p.endAngle - p.startAngle) * (inner === 0 ? outer * 0.6 : (inner + outer) / 2) >= estimateTextWidth(text, 11) + 8 && (inner === 0 || thickness >= 18)
+  /** 橫排的文字整個在環裡：左右兩側的扇形，文字的寬要小於環的厚度 */
+  const inside = (p: d3.PieArcDatum<PieSlice>, text: string) => {
+    if (inner === 0) return true
+    const [cx, cy] = labelArc.centroid(p).map(Math.abs)
+    const w = estimateTextWidth(text, 11) / 2
+    // 字寬是估的：差 1px 以內算放得下
+    return Math.hypot(Math.max(0, cx - w), Math.max(0, cy - 5)) >= inner - 1 && Math.hypot(cx + w, cy + 5) <= outer + 1
+  }
+  const share = (p: d3.PieArcDatum<PieSlice>) => eventOf(p.data).share
+  // 環太薄、一位小數有一塊放不下時，全部改用整數（同一張圖的寫法一致）
+  const short = props.sliceLabel === 'percent' && shapes.some((p) => wideEnough(p, fmtPercent(share(p))) && !inside(p, fmtPercent(share(p))))
+  return shapes.map((p) => {
     const s = p.data
     const ev = eventOf(s)
     const color = colorOf(s)
     const [lx, ly] = labelArc.centroid(p)
     const mid = (p.startAngle + p.endAngle) / 2
-    const angle = p.endAngle - p.startAngle
     let labelText = ''
     if (props.sliceLabel !== 'none') {
-      const text = props.sliceLabel === 'percent' ? fmtPercent(ev.share) : fmt(s.value)
-      // 只在放得下的扇形上標：弧長夠寬、環夠厚
-      const arcLen = angle * (inner === 0 ? outer * 0.6 : (inner + outer) / 2)
-      if (arcLen >= estimateTextWidth(text, 11) + 8 && (inner === 0 || thickness >= 18)) labelText = text
+      const text = props.sliceLabel === 'value' ? fmt(s.value) : short ? d3.format('.0%')(ev.share) : fmtPercent(ev.share)
+      if (wideEnough(p, text) && inside(p, text)) labelText = text
     }
     return {
       slice: s,

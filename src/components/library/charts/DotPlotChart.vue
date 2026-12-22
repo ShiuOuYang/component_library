@@ -208,8 +208,9 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth } from './utils/chartText'
+import { estimateTextWidth, truncateText } from './utils/chartText'
 import {
   dotBeyond,
   dotDiff,
@@ -228,7 +229,6 @@ import {
   type DotSeries,
 } from './utils/dotPlot'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * DotPlotChart —— 點圖（Cleveland dot plot）
@@ -426,7 +426,12 @@ const beyondText = computed(() => {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const rowH = computed(() => Math.max(18, props.rowHeight))
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => Math.max(18, props.rowHeight),
+  rows: () => rows.value.length,
+  extra: (): number => M.value.t + M.value.b,
+})
 const labelW = computed(() => {
   const longest = d3.max(rows.value, (r) => estimateTextWidth(catText(r.key), 11)) ?? 20
   return Math.min(svgWidth.value * 0.3, longest + 6)
@@ -481,7 +486,7 @@ const rowViews = computed(() => {
       diffText: pair.value ? diffCell(row) : '',
       diffColor: d ? diffColor(d.diff) : chartTheme.textMuted,
       y: rowY(ri),
-      label: clipText(catText(row.key), labelW.value, { min: 3 }),
+      label: truncateText(catText(row.key), labelW.value, (s) => estimateTextWidth(s, 11)),
       x0: row.min === null ? null : x(row.min),
       x1: row.max === null ? null : x(row.max),
       selected,

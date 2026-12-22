@@ -153,7 +153,7 @@ const props = [
   { name: 'filterable', type: 'boolean', def: 'false', desc: '顯示集合篩選列；點集合（標籤或左側列）切換必須包含 / 排除 / 不限' },
   { name: 'setFilter', type: "Record<string, 'include' | 'exclude'>", def: '{}', desc: '集合篩選，只留符合的組合並算出符合的項目數（v-model:setFilter）' },
   { name: 'width / autoResize / debounceDelay', type: 'number / boolean / number', def: '720 / false / 100', desc: '寬度（高度依集合數）' },
-  { name: 'barHeight', type: 'number', def: '150', desc: '上方長條區高度' },
+  { name: 'barHeight', type: 'number', def: '150', desc: '上方長條區高度；沒給時在 ChptChartFrame 裡配合外框' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／數量單位' },
   { name: 'color', type: 'string | null', def: '類別色 1', desc: '長條顏色' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數量格式' },

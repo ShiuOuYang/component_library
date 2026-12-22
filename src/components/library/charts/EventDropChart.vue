@@ -109,8 +109,8 @@
         <!-- 列底色、標籤與筆數 -->
         <g aria-hidden="true">
           <g v-for="(s, i) in rowSources" :key="s">
-            <rect v-if="i % 2 === 0" :x="M.l" :y="rowY(i)" :width="plotW" :height="ROW" :style="{ fill: chartTheme.surfaceMuted }" />
-            <text :x="M.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" :font-weight="hoverItem && hoverItem.source === s ? 600 : 400">
+            <rect v-if="i % 2 === 0" :x="M.l" :y="rowY(i)" :width="plotW" :height="rowH" :style="{ fill: chartTheme.surfaceMuted }" />
+            <text :x="M.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" :font-weight="hoverItem && hoverItem.source === s ? 600 : 400">
               {{ clipText(sourceName(s), M.l - 30, { unit: 5.5 }) }}<tspan dx="4" font-size="9" font-weight="400" :style="{ fill: chartTheme.textMuted }" :data-row-count="s">{{ rowCounts.get(s) ?? 0 }}</tspan>
             </text>
           </g>
@@ -141,8 +141,8 @@
             :x="b.x"
             :y="b.y"
             :width="b.w"
-            :height="ROW - 6"
-            :rx="(ROW - 6) / 2"
+            :height="rowH - 6"
+            :rx="(rowH - 6) / 2"
             :style="{ fill: chartPalette.warning, stroke: chartPalette.warning }"
             fill-opacity="0.18"
             :data-burst="b.key"
@@ -242,6 +242,7 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
@@ -520,9 +521,11 @@ const M = computed(() => {
   return { l: Math.min(Math.round(svgWidth.value * 0.3), Math.max(70, Math.ceil(widest) + 40)), r: 16, t: OV_TOP + OV_H + 12, b: 24 }
 })
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(1, rowSources.value.length) * ROW)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
+const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => rowSources.value.length, extra: () => M.value.t + M.value.b })
+const plotH = computed(() => Math.max(1, rowSources.value.length) * rowH.value)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
-const rowY = (i: number) => M.value.t + i * ROW
+const rowY = (i: number) => M.value.t + i * rowH.value
 const rowOf = (source: string) => rowSources.value.indexOf(source)
 const xs = computed(() => d3.scaleTime().domain(domain.value).range([M.value.l, M.value.l + plotW.value]))
 const ovXs = computed(() => d3.scaleTime().domain(fullDomain.value).range([M.value.l, M.value.l + plotW.value]))
@@ -565,7 +568,7 @@ const windowView = computed(() => {
 const dots = computed(() => {
   const [a, b] = domain.value
   const slack = (b - a) * 0.02
-  return eventsInRange(shownItems.value, [a - slack, b + slack]).map((it) => ({ it, x: xs.value(it.time), y: rowY(rowOf(it.source)) + ROW / 2 }))
+  return eventsInRange(shownItems.value, [a - slack, b + slack]).map((it) => ({ it, x: xs.value(it.time), y: rowY(rowOf(it.source)) + rowH.value / 2 }))
 })
 const tableRows = computed(() =>
   rowSources.value.map((s) => {
@@ -621,7 +624,7 @@ function clickItem(it: EventItem): void {
 // 🔧 shallowRef：存原始物件，才能用 indexOf 在清單裡找到它
 const hoverItem = shallowRef<EventItem | null>(null)
 const liveText = ref('')
-const hoverDot = computed(() => (hoverItem.value ? { x: xs.value(hoverItem.value.time), y: rowY(rowOf(hoverItem.value.source)) + ROW / 2 } : null))
+const hoverDot = computed(() => (hoverItem.value ? { x: xs.value(hoverItem.value.time), y: rowY(rowOf(hoverItem.value.source)) + rowH.value / 2 } : null))
 const tooltipVisible = computed(() => hoverItem.value !== null)
 const rowItems = (source: string) => visible.value.filter((it) => it.source === source)
 const tooltipData = computed<EventDropTooltip | null>(() => {
@@ -658,7 +661,7 @@ function localPoint(event: MouseEvent): { x: number; y: number } {
 }
 /** 游標所在列、8px 內最近的事件 */
 function itemAt(x: number, y: number): EventItem | null {
-  const row = Math.floor((y - M.value.t) / ROW)
+  const row = Math.floor((y - M.value.t) / rowH.value)
   const s = rowSources.value[row]
   if (s === undefined) return null
   const px = (xs.value.invert(x) as Date).getTime()
