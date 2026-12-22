@@ -3,10 +3,10 @@ import { vi } from 'vitest'
 
 /**
  * 最小的假版面（jsdom 沒有版面，全部是 0）：區塊由上往下疊，含 margin、padding 與框線（不合併）
- *   - svg：height 屬性；有 style.height 的照它，其他是內容的高度
+ *   - svg：height 屬性；有 style.height（或 flex-basis）的照它，其他是內容的高度
  *   - [data-row]、表格的一列（tr）、class="flex"（沒有 flex-col、flex-wrap）：子元素並排，都撐到跟最高的一樣高（stretch）
  *   - 絕對定位、display: none 不占位置
- * 沒有載入 Tailwind，所以除了上面的 flex，class 不影響排版，只認行內樣式。
+ * 沒有載入樣式表，所以除了上面的 flex 與 OUT_OF_FLOW，class 不影響排版，只認行內樣式。
  * 另外接管 ResizeObserver 與 requestAnimationFrame，由 frames() 一格一格往前走
  */
 export interface FakeLayout {
@@ -20,6 +20,16 @@ export interface FakeLayout {
   /** ResizeObserver 目前盯著幾個元素（檢查有沒有收乾淨） */
   observing: () => number
 }
+
+/** 絕對定位寫在 class（Tailwind 或元件的 scoped CSS）裡的元素 */
+const OUT_OF_FLOW = [
+  '.absolute',
+  '.canvas-layer', // DualAxisComboChart
+  '.ssm-layer, .ssm-canvas', // StatusScatterMap
+  '.faceted-chart > .chart-title, .faceted-chart > .shared-legend',
+  '.grid-facet-chart > .title-bar, .grid-facet-chart .cell-tools',
+  '.pie-center',
+].join(', ')
 
 const px = (value = '') => parseFloat(value) || 0
 /** 行內樣式的固定尺寸；100%、auto 這些不算 */
@@ -48,7 +58,7 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     const s = getComputedStyle(el)
     const inline = (el as HTMLElement).style
     const box: Box = {
-      inFlow: s.position !== 'absolute' && s.position !== 'fixed' && s.display !== 'none',
+      inFlow: s.position !== 'absolute' && s.position !== 'fixed' && s.display !== 'none' && !el.matches(OUT_OF_FLOW),
       margin: [px(s.marginTop), px(s.marginBottom)],
       // 框線只認行內樣式：jsdom 對沒有框線的元素也回報 16px
       edge: [px(s.paddingTop) + px(inline?.borderTopWidth), px(s.paddingBottom) + px(inline?.borderBottomWidth)],
@@ -67,7 +77,7 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     // 匯出時會暫時把圖表區攤開（style.height），那時照它的
     if (el.matches(bodySelector) && body) return el.getAttribute('style')?.includes('overflow') ? fixed(el, 'height') : body
     if (isSvg(el)) return Number(el.getAttribute('height')) || 0
-    return fixed(el, 'height') || contentOf(el)
+    return fixed(el, 'height') || px((el as HTMLElement).style?.flexBasis) || contentOf(el)
   }
   function contentOf(el: Element): number {
     const outer = (c: Element) => boxOf(c).margin[0] + naturalOf(c) + boxOf(c).margin[1]
@@ -121,9 +131,10 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     return heightOf(this) - px(style?.borderTopWidth) - px(style?.borderBottomWidth)
   })
 
+  const sizeOf = (el: Element) => `${widthOf(el)}x${heightOf(el)}`
   const observers = new Set<FakeResizeObserver>()
   class FakeResizeObserver implements ResizeObserver {
-    private seen = new Map<Element, number>()
+    private seen = new Map<Element, string>()
     constructor(private callback: ResizeObserverCallback) {
       observers.add(this)
     }
@@ -131,7 +142,7 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
       return this.seen.size
     }
     observe(el: Element) {
-      this.seen.set(el, -1)
+      this.seen.set(el, '')
     }
     unobserve(el: Element) {
       this.seen.delete(el)
@@ -141,10 +152,14 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     }
     deliver() {
       const entries = [...this.seen]
-        .filter(([el, last]) => last !== heightOf(el))
+        .filter(([el, last]) => last !== sizeOf(el))
         .map(([el]) => {
-          this.seen.set(el, heightOf(el))
-          return { target: el, contentRect: new DOMRect(0, 0, widthOf(el), heightOf(el)) } as unknown as ResizeObserverEntry
+          this.seen.set(el, sizeOf(el))
+          // contentRect 不含 padding 與框線
+          const { edge } = boxOf(el)
+          const s = getComputedStyle(el)
+          const side = px(s.paddingLeft) + px(s.paddingRight)
+          return { target: el, contentRect: new DOMRect(0, 0, widthOf(el) - side, heightOf(el) - edge[0] - edge[1]) } as unknown as ResizeObserverEntry
         })
       if (entries.length) this.callback(entries, this)
     }

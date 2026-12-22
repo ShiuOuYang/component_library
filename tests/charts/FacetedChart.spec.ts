@@ -352,7 +352,7 @@ describe('FacetedChart', () => {
       vi.unstubAllGlobals()
     })
 
-    it('窄到 280 都不超出；變窄一定跟著縮，變寬幾像素不重畫', async () => {
+    it('完全跟著容器；子圖表是同一張，不重建（長條不會重新進場、縮放與焦點也還在）', async () => {
       vi.useFakeTimers()
       let resize!: (width: number) => Promise<void>
       vi.stubGlobal('ResizeObserver', class {
@@ -369,12 +369,15 @@ describe('FacetedChart', () => {
       })
       const wrapper = await mountFaceted({ autoResize: true, width: 600 })
       const width = () => Number(wrapper.find('.facet-item svg').attributes('width'))
+      const svg = wrapper.find('.facet-item svg').element
       const seen: number[] = []
-      for (const w of [320, 317, 320, 330, 200]) {
+      for (const w of [320, 317, 320, 900, 280]) {
         await resize(w)
         seen.push(width())
       }
-      expect(seen).toEqual([320, 317, 317, 330, 280])
+      expect(seen).toEqual([320, 317, 320, 900, 280])
+      expect(wrapper.find('.facet-item svg').element).toBe(svg)
+      expect(wrapper.emitted('chart-resize')).toHaveLength(5)
       wrapper.unmount()
     })
   })

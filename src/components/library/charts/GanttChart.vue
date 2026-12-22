@@ -325,6 +325,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import { zoomBounds } from './utils/statusScatter'
 import {
@@ -691,13 +692,13 @@ const arrowMarkers = [
 ]
 
 // === 響應式尺寸 ===
-const observedWidth = ref(props.width)
-const observedHeight = ref(props.height)
-let resizeObserver: ResizeObserver | null = null
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null
-
-const effectiveWidth = computed(() => (props.autoResize ? observedWidth.value : props.width))
-const effectiveHeight = computed(() => (props.autoResize ? observedHeight.value : props.height))
+const inner = useAutoResize(containerRef, props, () => {
+  measureGutter()
+  emit('chart-resize', { width: effectiveWidth.value, height: effectiveHeight.value })
+})
+// 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小
+const effectiveWidth = computed(() => inner.effectiveWidth.value + (props.autoResize ? props.margin.left + props.margin.right : 0))
+const effectiveHeight = computed(() => inner.effectiveHeight.value + (props.autoResize ? props.margin.top + props.margin.bottom : 0))
 
 /** 捲軸佔掉的寬度（掛載與尺寸改變時量）；時間軸右側補同樣的寬度，刻度才會和長條對齊 */
 const gutter = ref(0)
@@ -1768,24 +1769,6 @@ function revealTime(start: number, end: number): void {
 let plotEl: SVGSVGElement | null = null
 
 onMounted(() => {
-  if (props.autoResize && containerRef.value) {
-    resizeObserver = new ResizeObserver((entries) => {
-      if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer)
-      resizeDebounceTimer = setTimeout(() => {
-        if (!containerRef.value) return
-        for (const entry of entries) {
-          const { width, height } = entry.contentRect
-          // contentRect 不含 padding（margin），要加回來才是整張圖的大小
-          observedWidth.value = Math.floor(width + props.margin.left + props.margin.right)
-          observedHeight.value = Math.floor(height + props.margin.top + props.margin.bottom)
-          measureGutter()
-          emit('chart-resize', { width: observedWidth.value, height: observedHeight.value })
-        }
-      }, props.debounceDelay)
-    })
-    resizeObserver.observe(containerRef.value)
-  }
-
   measureGutter()
   if ((props.showToday || props.showOverdue) && !Number.isFinite(parseTime(props.today))) {
     nowTimer = setInterval(() => {
@@ -1802,13 +1785,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  // 1. ResizeObserver、防抖與「今天」的計時器
-  resizeObserver?.disconnect()
-  resizeObserver = null
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer)
-    resizeDebounceTimer = null
-  }
+  // 1. 「今天」的計時器
   if (nowTimer) {
     clearInterval(nowTimer)
     nowTimer = null

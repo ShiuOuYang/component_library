@@ -302,8 +302,10 @@ const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 /** 外框 border 各 1px */
-const viewW = computed(() => Math.max(40, effectiveWidth.value - 2))
-const viewH = computed(() => Math.max(40, effectiveHeight.value - 2))
+/** 上下（左右）的框線。🔧 autoResize 量到的已經不含框線，再扣的話容器沒有固定高度時會越縮越小 */
+const border = computed(() => (props.autoResize ? 0 : 2))
+const viewW = computed(() => Math.max(40, effectiveWidth.value - border.value))
+const viewH = computed(() => Math.max(40, effectiveHeight.value - border.value))
 
 // ---- 資料與版面 ----
 const graph = shallowRef(buildNetwork([], []))

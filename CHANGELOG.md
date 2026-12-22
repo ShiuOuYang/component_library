@@ -10,6 +10,10 @@
 
 ### ⚠️ 破壞性變更
 
+- **`ParetoChart` 併起來的那一項依語系命名**：由固定的 `'Other'` 改成「其他」（英文語系仍是 `Other`），與 `EnterprisePareto` 一致。
+  用名稱判斷的程式（`bar-click`、`v-model:selected`、`update:paretoData`）要跟著改，或指定 `other-label="Other"`。
+- **`GridFacetChart`、`FacetedChart` 在沒有固定高度的容器裡會變高**：開著 `autoResize`（`GridFacetChart` 預設開啟）時，原本縮在最小高度（約 300px），
+  現在照 `height`／`totalHeight`（預設 800）。要維持原本的高度，指定 `:height="300"`／`:total-height="300"`，或替容器設定高度。
 - **`EnterprisePareto`、`EnterpriseHeatmap` 要跟著改的地方**（新功能見下方「變更」）：
   - 兩張圖都有內建提示框了。自己監聽 `tooltip-show` 畫提示框、又寫了 `:enable-tooltip="true"` 的，會同時出現兩個：把 `enable-tooltip` 拿掉就好。
   - `EnterprisePareto` 併出來的那一項由 `'Other'` 改成依語系的「其他」。用名稱判斷的程式改看 `data.isOther`，或指定 `other-label="Other"`。
@@ -1222,6 +1226,19 @@
 
 ### 變更
 
+- **圖表第一眼就是容器的大小**：`autoResize` 的圖原本先用預設大小（例如 800 寬）畫一次，再縮放成容器的大小，看起來會閃一下；
+  現在掛載時先量好再畫。切到別的分頁再切回來也不重畫；執行中切換 `autoResize` 馬上生效。
+- **`ParetoChart` 跟著容器與參數重畫**：
+  - 容器寬度、`chartWidth`、`chartHeight`、門檻、顏色、文字、語系改變時馬上重畫（原本只有資料改變才會）。重畫時鍵盤焦點與指到的項目留在原處。
+  - 新增 `loading`（資料載入中顯示 `loadingText`）與 `otherLabel`（併起來的那一根叫什麼）。
+  - 項目名稱放得下就橫著寫，放不下才斜著寫；長條太窄時，數字與百分比隔幾根標一個；累積點剛好在長條頂端時，數量改寫在長條裡。數量都是整數時刻度不出現小數。
+  - 名稱空白或數量不是數字的資料會略過，開發模式在主控台提醒略過幾筆。
+- **雙軸圖與分面圖的動畫**：
+  - `DualAxisComboChart` 資料更新時，長條從原來的高度與位置移過去；原本每次都從 0 重新長出來。圖層隱藏、顯示時，其他長條不動。
+  - 改大小時直接到位，系統設定「減少動態效果」時不做動畫。
+  - `FacetedChart`、`GridFacetChart` 改大小時直接調整，不再整張重建。
+  - 長條的 DOM 不再依圖層分組（沒有 `.bar-layer-N` 了）：用 `:deep()` 調整樣式的，改選 `.bar`、`.stacked-bar`。
+- **`PieChart` 圖例的位置**：`legendPosition="right"` 而圓會小於 160px 時，放下方能讓圓更大才改放下方（原本只看寬度，矮的容器改放下方反而更小）。
 - **`EnterpriseHeatmap` 內建提示框、同一格多列合併、整欄整列操作**：
   - 內建提示框：X、Y 名稱與數值，色塊就是格子的顏色。滑到座標軸上的名稱時，強調整欄（整列）並列出合計、平均、最大、最小。
   - `aggregate`：同一格有好幾列時可以取 `sum`、`mean`、`min`、`max`，或用 `count` 直接算筆數（不需要數值欄位）；提示框寫出合併了幾筆。預設 `last`，與原本相同。
@@ -1531,6 +1548,19 @@
 
 ### 修正
 
+- **圖放在沒有固定高度的容器裡**（`autoResize`）：
+  - `ScatterChart`、`ParallelCoordinatesChart`、`StatusScatterMap`、`WaferMap` 高度變成 0，整張圖看不到；`PieChart`、`NetworkGraph` 越縮越小；`FacetedChart`、`GridFacetChart` 縮在最小高度，各格擠成一團。現在高度就是 `height`（`FacetedChart` 是 `totalHeight`）。
+  - 之後改 `height` 沒有反應，要等視窗大小改變才會更新。
+  - `PieChart` 的圓比可以用的空間小一圈（留白扣了兩次）。
+- **圖畫出來時從左上角飛進來**：`DualAxisComboChart`、`FacetedChart`、`GridFacetChart` 的圓點、散點與觸發線，第一次出現時會從左上角滑到自己的位置；`EnterprisePareto`、`EnterpriseHeatmap` 的刻度會慢慢淡入。
+- **`DualAxisComboChart`**：
+  - 散點的 Y 是空值時，點會畫在圖的最上緣；現在不畫。
+  - 觸發線的值改變後，點擊送出的還是舊的值；拿掉 `label` 之後文字還留在圖上。
+- **`ParallelCoordinatesChart`** 改大小時軸慢半拍，和線對不上；現在只有換順序時才滑動。
+- **`ParetoChart`**：
+  - `showStatistics` 的類型數、最大項、前三項占比把併起來的那一項也算進去。
+  - `enableTooltip` 關閉又沒有用 `tooltip` 插槽時，滑過會出現一個空的框。
+  - 指著的項目在新資料裡不見時，提示框留在原地。
 - **傳了沒有作用的參數**：`ContourPlot` 的 `responseLabel` 現在寫在色階上方、提示框與念出來的文字裡；`ChptFilter` 的 `labelClass` 套到標籤上；`ChptSpinner` 的 `color` 接受語意名稱（`success`、`danger`…）或文字顏色的 class，不給時跟著外層的文字顏色，與原本相同。
 - **`ContourPlot`**：規格外的斜線和規格線貼齊（原本邊緣是鋸齒）；手機寬度的卡片裡不再超出右邊。
 - **類別照數字大小排**：熱力圖與分面圖沒指定順序時，`W10` 原本排在 `W2` 前面。

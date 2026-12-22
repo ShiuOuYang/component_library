@@ -186,7 +186,7 @@ const props = [
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的資料列索引（v-model:selected）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各組顏色；預設用主題色盤' },
   { name: 'width / height', type: 'number', def: '640 / 360', desc: '尺寸（高度不含標題列）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器需有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v) => string', def: 'null', desc: '數值顯示文字' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },

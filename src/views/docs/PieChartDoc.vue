@@ -176,7 +176,7 @@ const propsRows = [
   { name: 'innerRadiusRatio', type: 'number', def: '0.6', desc: '內半徑比例：0 為圓餅，0.6 為環圈' },
   { name: 'gap', type: 'number', def: '2', desc: '扇形之間的縫（px，內外圈一樣寬）' },
   { name: 'sliceLabel', type: "'percent' | 'value' | 'none'", def: "'percent'", desc: '扇形上的文字；只在放得下的扇形上標（環太薄時百分比改用整數），文字色依底色自動選白或深色' },
-  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；right 放不下（圓會小於 120px，例如手機）時自動改放下方' },
+  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；放右側圓會小於 160px、放下方可以更大時（例如手機）自動改放下方' },
   { name: 'showLegendValues', type: 'boolean', def: 'true', desc: '圖例顯示數值與百分比' },
   { name: 'showCenter / centerLabel', type: 'boolean / string', def: "true / '總計'", desc: '環圈中央顯示總數與說明文字' },
   { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '數值格式' },
@@ -188,7 +188,7 @@ const propsRows = [
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到扇形時顯示提示框；關閉且沒有 selectable / drillOthers 時扇形不能聚焦' },
   { name: 'customRenderers', type: '{ sliceColor?, tooltip? }', def: '{}', desc: 'sliceColor(datum, slice) 自訂顏色；tooltip(datum, slice) 回傳每行文字' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '480 / 280 / false', desc: 'autoResize 時容器需有高度' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '480 / 280 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 8, 8, 8, 8 } / 150', desc: '四周留白、autoResize 的重畫延遲（ms）' },
 ]
 

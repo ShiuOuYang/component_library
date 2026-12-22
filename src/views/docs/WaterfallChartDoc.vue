@@ -192,7 +192,7 @@ const propsRows = [
   { name: 'selectable', type: 'boolean', def: 'false', desc: '點長條選取，Shift＋點擊（或 Shift＋左右鍵）擴大成一段；顯示這一段的增減合計' },
   { name: 'selectedRange', type: '[number, number] | null', def: 'null', desc: '選取的區間 [第一項, 最後一項]（位置，含；v-model:selected-range）' },
   { name: 'customRenderers', type: '{ barColor?, tooltip? }', def: '{}', desc: 'barColor(event) 自訂顏色（回傳 null 用預設）；tooltip(event) 回傳每行文字' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時容器需有高度' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 20, 16, 8, 8 } / 150', desc: '四周留白（左邊另外依刻度文字加寬）；autoResize 的重畫延遲（ms）' },
 ]
 

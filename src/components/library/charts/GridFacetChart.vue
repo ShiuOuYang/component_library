@@ -8,6 +8,9 @@
     :aria-label="title || i18n.chart.gridFaceted"
     @keydown.esc="onEscape"
   >
+    <!-- 其他都是絕對定位，不會把外層撐高：容器沒有固定高度時，由它撐出 height -->
+    <div v-if="autoResize" class="max-h-full" :style="{ height: `${height}px` }" aria-hidden="true"></div>
+
     <!-- 標題列：標題（左）+ 共用圖例（右）
          ⚠️ 原本標題的模板整段被註解掉，title prop 傳了也不會顯示 -->
     <div v-if="titleBarHeight" class="title-bar" :style="{ height: `${titleBarHeight}px` }">
@@ -97,7 +100,8 @@
         </button>
       </div>
       <DualAxisComboChart
-        :key="`chart-${facetData.id}-v${chartVersion}-reset${resetTrigger}${expandedFacet ? '-x' : ''}`"
+        v-if="ready"
+        :key="`chart-${facetData.id}-reset${resetTrigger}${expandedFacet ? '-x' : ''}`"
         :width="cellWidth"
         :height="cellHeight"
         :auto-resize="false"
@@ -382,7 +386,7 @@ const {
   effectiveWidth,
   effectiveHeight,
   containerStyle,
-  chartVersion,
+  ready,
 } = useFacetLayout(props, emit as (event: 'chart-resize', payload: { width: number; height: number }) => void);
 
 /** 版面計算要扣掉標題列（getter：保持對 props 的反應性） */

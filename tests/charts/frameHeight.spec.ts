@@ -48,19 +48,12 @@ describe('圖表在外框裡配合高度', () => {
     const props = (component as { props: Record<string, unknown> }).props
     return ['height', 'size', 'chartHeight'].find((p) => p in props)
   }
-  /** 等圖畫出來：柏拉圖由 D3 畫，資料整理完才有 svg */
-  async function drawn(name: string) {
-    await layout.frames()
-    if (name !== 'ParetoChart') return
-    await vi.waitFor(() => expect(document.querySelector('.pc-svg')).not.toBeNull(), 3000)
-    await layout.frames()
-  }
   async function mountIn(name: string, props: Record<string, unknown> = {}, bodyHeight = 420) {
     const { component, props: own } = sample(name)
     layout.setBody(bodyHeight)
     layout.setWidth(widthOf(name))
     frameWith(() => h(component, { ...own, width: widthOf(name), autoResize: true, ...props }))
-    await drawn(name)
+    await layout.frames()
     return body().firstElementChild!
   }
   /** 高度不一定剛好的圖：等比例縮放的，寬度不夠時用不完高度；底下有明細表的只長高、不縮短 */
@@ -92,7 +85,7 @@ describe('圖表在外框裡配合高度', () => {
     layout.setWidth(widthOf(name))
     // 不在外框裡的樣子
     const alone = mount(component, { props: { ...props, autoResize: true, ...given }, attachTo: document.body })
-    await drawn(name)
+    await layout.frames()
     const expected = layout.heightOf(alone.element as Element)
     alone.unmount()
 
@@ -106,7 +99,6 @@ describe('圖表在外框裡配合高度', () => {
 
   it('有高度、列高、格子大小這類 prop 的圖表都接上了：不配合外框的要在這裡列出原因', () => {
     const OWN_SCROLL = ['GanttChart'] // 自己有捲動區與固定的時間軸
-    const BY_CSS = ['WaferMap'] // 根元素 h-full，格子用 flex 填滿
     const missing = readdirSync(DIR)
       .filter((f) => f.endsWith('.vue'))
       .map((f) => f.slice(0, -4))
@@ -116,14 +108,14 @@ describe('圖表在外框裡配合高度', () => {
         const sized = /^\s+(height|size|chartHeight|totalHeight)\?: number/m.test(code) && !code.includes('effectiveHeight')
         return !connected && (sized || /^\s+(rowHeight|barHeight|cellSize|maxCell)\?: number/m.test(code))
       })
-    expect(missing).toEqual([...OWN_SCROLL, ...BY_CSS])
+    expect(missing).toEqual(OWN_SCROLL)
   })
 
   it('kebab-case 的 chart-height 也算自己指定；沒開 autoResize、外框沒有 height 時都是原本的高度', async () => {
     const pareto = sample('ParetoChart')
     layout.setBody(500)
     frameWith(() => h(pareto.component, { ...pareto.props, 'chart-height': 260 }))
-    await drawn('ParetoChart')
+    await layout.frames()
     expect(document.querySelector('.pc-svg')!.getAttribute('height')).toBe('260')
     wrapper!.unmount()
 

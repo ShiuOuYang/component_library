@@ -166,7 +166,7 @@ const props = [
   { name: 'nodes', type: 'NetworkNodeInput[]', def: '—', desc: '{ id, label?, group?, value?, color? }' },
   { name: 'links', type: 'NetworkLinkInput[]', def: '—', desc: '{ source, target, value? }；重複的連線合併、權重相加' },
   { name: 'width / height', type: 'number', def: '720 / 440', desc: '尺寸（autoResize 時跟著容器）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器要有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'directed', type: 'boolean', def: 'false', desc: '有方向：畫箭頭，A→B 與 B→A 分開' },
   { name: 'sizeBy', type: "'auto' | 'value' | 'degree' | 'none'", def: "'auto'", desc: '節點大小依據；auto = 有 value 用 value，否則用連線數' },

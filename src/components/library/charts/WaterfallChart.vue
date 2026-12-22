@@ -1,6 +1,6 @@
 <template>
   <div ref="containerRef" class="waterfall-chart" :style="containerStyle">
-    <div v-if="title || showLegend" class="wfc-head">
+    <div v-if="title || showLegend" class="wfc-head" :style="{ height: `${HEAD_H}px` }">
       <p v-if="title" class="wfc-title text-sm font-semibold text-content-primary">{{ title }}</p>
       <!-- 圖例：增減的顏色配上 ▲▼ 與文字，不只靠顏色 -->
       <ul v-if="showLegend" class="wfc-legend" :aria-label="i18n.chart.legend">
@@ -668,7 +668,6 @@ defineExpose({ containerRef })
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
-  height: 28px;
   padding: 0 8px;
 }
 

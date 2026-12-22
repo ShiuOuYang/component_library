@@ -327,7 +327,7 @@ const baseProps = [
   { name: 'layers', type: 'ChartLayer[]', def: '—', desc: '圖層陣列（必填）。可疊多個圖層（長條、堆疊長條、折線、面積、散點、參考線），各自帶資料、取值函式與 yAxis（左／右）' },
   { name: 'layer.colorScale', type: '(key) => string | Record<string, string>', def: '—', desc: '堆疊長條每一段的顏色：函式或「段名 → 色碼」的表；沒有給的段依順序取色' },
   { name: 'width / height', type: 'number', def: '800 / 500', desc: '圖表尺寸（px）；autoResize 時改由容器決定' },
-  { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器大小重畫（容器需有高度）' },
+  { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器大小重畫（容器沒有固定高度時用 height）' },
   { name: 'debounceDelay', type: 'number', def: '150', desc: 'autoResize 的重畫延遲（ms）' },
   { name: 'margin', type: 'Partial<ChartMargin>', def: '自動', desc: '繪圖區四周留白；可以只給其中幾邊。沒給的邊：上方有標題時 60、沒有時 20；下方依刻度文字、軸標題與圖例列數；左右 80（圖寬不到 480px 時依刻度文字縮小）' },
   { name: 'title', type: 'string', def: "''", desc: '圖表標題；太長時截短，滑過看得到全文' },
@@ -348,7 +348,7 @@ const axisProps = [
 
 const interactionProps = [
   { name: 'showGrid', type: 'boolean', def: 'true', desc: '背景格線' },
-  { name: 'animationDuration', type: 'number', def: '750', desc: '轉場動畫時間（ms）；0 關閉' },
+  { name: 'animationDuration', type: 'number', def: '750', desc: '轉場動畫時間（ms）；0 關閉。資料更新時長條、圓點從原來的位置移過去；改大小時直接到位；系統設定「減少動態效果」時不做動畫' },
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'xy'", desc: '框選縮放；x 只選 X 範圍、xy 同時選左右 Y 軸' },
   { name: 'enableAxisDrag', type: 'boolean', def: 'true', desc: '拖曳座標軸：沿著軸拖為平移，垂直於軸拖為縮放。類別軸不能拖' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放後在右上角顯示「重設縮放」' },

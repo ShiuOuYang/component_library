@@ -82,6 +82,8 @@ export interface DualAxisContext
   visibleLayers: ComputedRef<ChartLayer[]>
   /** 圖層實際畫出來的顏色 */
   paintOf: (layer: ChartLayer) => string
+  /** 圖層在 layers 裡的位置（隱藏其他圖層時不會變） */
+  layerIndexOf: (layer: ChartLayer) => number
 
   /** 四周留白、圖例與刻度文字的位置 */
   layout: Pick<FrameLayout, 'plotMargin' | 'legendRows' | 'legendTop' | 'tickRoom' | 'xTitleY'>
@@ -100,7 +102,8 @@ export interface DualAxisContext
   /** 有縮放（顯示重設鈕，同時關閉動畫） */
   resetBtnShow: Ref<boolean>
 
-  effectiveAnimationDuration: ComputedRef<number>
+  /** 這一次重畫的動畫時長（毫秒） */
+  duration: () => number
   animate: AnimateFn
 }
 

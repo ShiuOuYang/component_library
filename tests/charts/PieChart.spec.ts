@@ -238,9 +238,23 @@ describe('PieChart：圖例與互動', () => {
 
   it('右側圖例放不下時自動改放下方', async () => {
     const w = await mountPie({ width: 300, height: 260 })
-    // 300 − 200 − 16 = 84 < 120 → 下方；一行 1 項、3 行 → 80；直徑 min(300, 260 − 80) = 180
+    // 300 − 200 − 16 = 84 < 160 → 下方；一行 1 項、3 行 → 80；直徑 min(300, 260 − 80) = 180
     expect(w.find('.pie-legend').classes()).toContain('is-bottom')
     expect(w.find('svg').attributes('width')).toBe('180')
+  })
+
+  it('右側放得下、但圓會太小：放下方能更大才改', async () => {
+    // 右側的圓 360 − 216 = 144 < 160；下方 2 行 56 → min(360, 300 − 56) = 244
+    const w = await mountPie({ width: 360, height: 300 })
+    expect(w.find('.pie-legend').classes()).toContain('is-bottom')
+    expect(w.find('svg').attributes('width')).toBe('244')
+    // 高度只有 190：下方 min(360, 190 − 56) = 134，沒有比較大，維持右側
+    await w.setProps({ height: 190 })
+    expect(w.find('.pie-legend').classes()).toContain('is-right')
+    expect(w.find('svg').attributes('width')).toBe('144')
+    // 右側的圓有 160 以上就照指定的放右側
+    await w.setProps({ width: 376, height: 300 })
+    expect(w.find('.pie-legend').classes()).toContain('is-right')
   })
 
   it("legendPosition='bottom'：直徑扣掉下方圖例；'none'：沒有圖例", async () => {

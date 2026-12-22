@@ -15,7 +15,8 @@
       <span class="truncate text-content-secondary">{{ drillPath }}</span>
     </div>
 
-    <div class="pie-body" :class="legendPos === 'bottom' ? 'flex-col' : 'flex-row'">
+    <!-- 有固定高度時填滿；容器沒有固定高度時，整張圖的高度就是 height -->
+    <div class="pie-body" :class="legendPos === 'bottom' ? 'flex-col' : 'flex-row'" :style="{ flexBasis: `${bodyHeight(props.height)}px` }">
       <div class="pie-figure" :style="{ width: `${diameter}px`, height: `${diameter}px` }">
         <svg :width="diameter" :height="diameter" role="list" :aria-label="ariaSummary" @keydown="onKeydown">
           <g :transform="`translate(${diameter / 2}, ${diameter / 2})`">
@@ -287,7 +288,11 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLDivElement | null>(null)
-const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const inner = useAutoResize(containerRef, props, () => emit('chart-resize', { width: effectiveWidth.value, height: effectiveHeight.value }))
+// 🔧 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小；
+//    少加的話圓會小一圈，容器沒有固定高度時還會越縮越小直到消失
+const effectiveWidth = computed(() => inner.effectiveWidth.value + (props.autoResize ? props.margin.left + props.margin.right : 0))
+const effectiveHeight = computed(() => inner.effectiveHeight.value + (props.autoResize ? props.margin.top + props.margin.bottom : 0))
 
 // === 資料 ===
 
@@ -373,27 +378,28 @@ const DRILL_H = 24
 const isDonut = computed(() => props.innerRadiusRatio > 0)
 const centerShown = computed(() => isDonut.value && props.showCenter && visibleSlices.value.length > 0)
 
-/** 🔧 右側圖例放不下（圓會小於 120px）時改放下方，窄螢幕也看得到圓 */
+/** 整張圖這麼高時，標題與返回列以外留給圓和圖例的高度 */
+const bodyHeight = (total: number) =>
+  total - props.margin.top - props.margin.bottom - (props.title ? TITLE_H : 0) - (drillStack.value.length ? DRILL_H : 0)
+
+/** 圖例放在這個位置時，圓的直徑 */
+function diameterWith(legend: 'right' | 'bottom' | 'none'): number {
+  const w = effectiveWidth.value - props.margin.left - props.margin.right
+  const h = bodyHeight(effectiveHeight.value)
+  // 下方圖例一行約 24px，依寬度換行
+  const rows = Math.ceil(slices.value.length / Math.max(1, Math.floor(w / 170)))
+  const [legendW, legendH] = legend === 'right' ? [props.legendWidth + 16, 0] : legend === 'bottom' && rows ? [0, rows * 24 + 8] : [0, 0]
+  return Math.max(0, Math.floor(Math.min(w - legendW, h - legendH)))
+}
+
+/** 🔧 圖例放右側時圓會太小（窄螢幕），而放下方可以更大：改放下方 */
 const legendPos = computed(() => {
   if (props.legendPosition !== 'right') return props.legendPosition
-  const innerW = effectiveWidth.value - props.margin.left - props.margin.right
-  return innerW - props.legendWidth - 16 < 120 ? 'bottom' : 'right'
+  const beside = diameterWith('right')
+  return beside < 160 && diameterWith('bottom') > beside ? 'bottom' : 'right'
 })
 
-/** 下方圖例的估計高度（一行約 24px，依寬度換行） */
-const bottomLegendHeight = computed(() => {
-  if (legendPos.value !== 'bottom' || !slices.value.length) return 0
-  const innerW = effectiveWidth.value - props.margin.left - props.margin.right
-  const perRow = Math.max(1, Math.floor(innerW / 170))
-  return Math.ceil(slices.value.length / perRow) * 24 + 8
-})
-
-const diameter = computed(() => {
-  const innerW = effectiveWidth.value - props.margin.left - props.margin.right
-  const innerH = effectiveHeight.value - props.margin.top - props.margin.bottom - (props.title ? TITLE_H : 0) - (drillStack.value.length ? DRILL_H : 0)
-  const legendW = legendPos.value === 'right' ? props.legendWidth + 16 : 0
-  return Math.max(0, Math.floor(Math.min(innerW - legendW, innerH - bottomLegendHeight.value)))
-})
+const diameter = computed(() => diameterWith(legendPos.value))
 
 const containerStyle = computed(() => {
   const m = props.margin
