@@ -21,13 +21,6 @@
       <p v-if="result!.biggestLoss" class="text-xs text-content-secondary" data-biggest>
         {{ t.biggestLoss(t.losses[result!.biggestLoss], num(result!.losses[result!.biggestLoss]), unitText, pct(result!.losses[result!.biggestLoss] / (result!.planned || 1))) }}
       </p>
-      <!-- 改善模擬的結果 -->
-      <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-sim-result>
-        <span class="font-semibold tabular-nums text-content-primary">{{ t.simResult(pct(sim.base.oee), pct(sim.simulated.oee), t.simPoints(signedPoints(sim.deltaOee))) }}</span>
-        <span class="tabular-nums text-content-secondary">{{ t.simRecovered(num(sim.recovered), unitText) }}</span>
-        <button type="button" class="oee-link" data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
-      </div>
-      <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-sim-hint>{{ t.simHint }}</p>
 
       <!-- 圖例 -->
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" aria-hidden="true">
@@ -137,6 +130,13 @@
           <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle" :aria-pressed="cutOf(activeLoss) === 0" data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
         </div>
       </div>
+      <!-- 改善模擬的結果 -->
+      <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-sim-result>
+        <span class="font-semibold tabular-nums text-content-primary">{{ t.simResult(pct(sim.base.oee), pct(sim.simulated.oee), t.simPoints(signedPoints(sim.deltaOee))) }}</span>
+        <span class="tabular-nums text-content-secondary">{{ t.simRecovered(num(sim.recovered), unitText) }}</span>
+        <button type="button" class="oee-link" data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
+      </div>
+      <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-sim-hint>{{ t.simHint }}</p>
       <span class="sr-only" aria-live="polite" data-sim-announce>{{ simLive }}</span>
 
       <div class="sr-only">
@@ -189,6 +189,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -254,6 +255,7 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: () => (hover.value = null) })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 

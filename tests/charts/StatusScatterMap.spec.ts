@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import StatusScatterMap from '@/components/library/charts/StatusScatterMap.vue'
+import { mouse, pointer, swipe, touch } from './plotMouse'
 
 /**
  * 圖表 400×400、預設 margin（上 40、右 32、下 40、左 72），範圍 [0, 100] × [0, 100]：
@@ -401,18 +402,20 @@ describe('StatusScatterMap：設定範圍後仍能縮放到範圍外的資料', 
 })
 
 describe('StatusScatterMap：Shift 框選與鍵盤', () => {
-  function mouse(target: EventTarget, type: string, x: number, y: number, init: MouseEventInit = {}) {
-    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: toPx(x), clientY: toPy(y), ...init }))
+  /** 資料座標 → 像素；click 是滑鼠事件，其餘是指標事件 */
+  function fire(target: EventTarget, type: string, x: number, y: number, init: PointerEventInit = {}) {
+    if (type.startsWith('pointer')) pointer(target, type, toPx(x), toPy(y), init)
+    else mouse(target, type, toPx(x), toPy(y), init)
   }
   /** 從資料座標 (x0, y0) 拖到 (x1, y1) */
   async function boxDrag(w: VueWrapper, x0: number, y0: number, x1: number, y1: number, shift = true) {
     const surface = w.find('.ssm-surface').element
-    mouse(surface, 'mousedown', x0, y0, { shiftKey: shift })
-    mouse(window, 'mousemove', (x0 + x1) / 2, (y0 + y1) / 2, { shiftKey: shift })
+    fire(surface, 'pointerdown', x0, y0, { shiftKey: shift })
+    fire(window, 'pointermove', (x0 + x1) / 2, (y0 + y1) / 2, { shiftKey: shift })
     await nextTick()
-    mouse(window, 'mousemove', x1, y1, { shiftKey: shift })
-    mouse(surface, 'mouseup', x1, y1, { shiftKey: shift })
-    mouse(surface, 'click', x1, y1, { shiftKey: shift })
+    fire(window, 'pointermove', x1, y1, { shiftKey: shift })
+    fire(window, 'pointerup', x1, y1, { shiftKey: shift })
+    fire(surface, 'click', x1, y1, { shiftKey: shift })
     await nextTick()
     await nextTick()
   }
@@ -444,13 +447,13 @@ describe('StatusScatterMap：Shift 框選與鍵盤', () => {
   it('拖曳中畫出虛線框；太小的框當作一般點擊', async () => {
     const w = await mountMap()
     const surface = w.find('.ssm-surface').element
-    mouse(surface, 'mousedown', 10, 90, { shiftKey: true })
-    mouse(window, 'mousemove', 40, 60)
+    fire(surface, 'pointerdown', 10, 90, { shiftKey: true })
+    fire(window, 'pointermove', 40, 60)
     await nextTick()
     expect(w.find('.ssm-select-drag').exists()).toBe(true)
     expect(w.find('.ssm-surface').classes()).toContain('is-selecting')
-    mouse(surface, 'mouseup', 40, 60)
-    mouse(surface, 'click', 40, 60)
+    fire(window, 'pointerup', 40, 60)
+    fire(surface, 'click', 40, 60)
     await nextTick()
     expect(w.find('.ssm-select-drag').exists()).toBe(false)
 
@@ -519,11 +522,47 @@ describe('StatusScatterMap：Shift 框選與鍵盤', () => {
     expect(w.emitted('selection-change')).toHaveLength(2)
   })
 
+  it('手指：左右拖就是框選（不用 Shift）；放大之後拖曳是平移，不再框選', async () => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 1 })
+    const w = await mountMap()
+    const surface = w.find('.ssm-surface').element
+    await swipe(surface, [toPx(10), toPy(90)], [toPx(60), toPy(40)])
+    expect((w.emitted('selection-change')!.at(-1)![0] as { total: number }).total).toBe(3)
+    expect(w.emitted('zoom-change')).toBeUndefined()
+
+    // 兩指張開：放大
+    touch(surface, 'touchstart', [[140, 148], [156, 148]])
+    touch(surface, 'touchmove', [[116, 148], [180, 148]])
+    touch(surface, 'touchend', [], [[116, 148], [180, 148]])
+    await nextTick()
+    expect((w.emitted('zoom-change')!.at(-1)![0] as { scale: number }).scale).toBeCloseTo(4)
+    const picks = w.emitted('update:selection')!.length
+    await swipe(surface, [100, 100], [160, 160])
+    expect(w.emitted('update:selection')).toHaveLength(picks)
+    expect(w.find('.ssm-select-drag').exists()).toBe(false)
+    Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  })
+
+  it('框到一半放上第二根手指改成縮放：框收掉，不送選取', async () => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 1 })
+    const w = await mountMap()
+    const surface = w.find('.ssm-surface').element
+    await swipe(surface, [100, 100], [160, 160], null)
+    expect(w.find('.ssm-select-drag').exists()).toBe(true)
+    touch(surface, 'touchstart', [[140, 148], [156, 148]])
+    touch(surface, 'touchmove', [[116, 148], [180, 148]])
+    await nextTick()
+    expect(w.find('.ssm-select-drag').exists()).toBe(false)
+    pointer(window, 'pointerup', 160, 160, { pointerType: 'touch', pointerId: 2 })
+    expect(w.emitted('update:selection')).toBeUndefined()
+    Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  })
+
   it('卸載時移除框選的監聽', async () => {
     const w = await mountMap()
     const remove = vi.spyOn(w.find('.ssm-surface').element, 'removeEventListener')
     w.unmount()
     wrapper = null
-    expect(remove).toHaveBeenCalledWith('mousedown', expect.any(Function))
+    expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function))
   })
 })

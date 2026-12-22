@@ -25,9 +25,10 @@
       <p v-if="!points.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
+        ref="svgRef"
         :width="svgWidth"
         :height="svgHeight"
-        class="cfd-svg block touch-none outline-none"
+        class="cfd-svg block touch-pan-y touch-pinch-zoom select-none outline-none"
         role="slider"
         tabindex="0"
         :aria-label="props.title || t.title"
@@ -87,7 +88,7 @@
             </text>
           </template>
         </g>
-        <rect class="cfd-focus" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" rx="2" @pointermove="onMove" @pointerdown="onDown" @pointerleave="hovering = false" @click="onClick" />
+        <rect class="cfd-focus" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" rx="2" @mousemove="onMove" @pointerdown="onPointerdown" @mouseleave="hovering = false" @click="onClick" />
       </svg>
       <!-- 提示 -->
       <div v-if="cur && (hovering || focused)" class="pointer-events-none absolute z-10 min-w-40 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
@@ -131,10 +132,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
 import { useLocale } from '../shared/config'
@@ -284,11 +287,19 @@ function nearest(x: number) {
   const i = d3.bisector((p: CfdPoint) => p.t).center(points.value, t)
   return Math.max(0, Math.min(points.value.length - 1, i))
 }
-function onMove(e: PointerEvent) {
-  const box = (e.currentTarget as SVGRectElement).ownerSVGElement?.getBoundingClientRect()
-  cursor.value = nearest(e.clientX - (box?.left ?? 0))
+const svgRef = ref<SVGSVGElement | null>(null)
+const dayAt = (e: MouseEvent) => nearest(e.clientX - (svgRef.value?.getBoundingClientRect().left ?? 0))
+function onMove(e: MouseEvent) {
+  cursor.value = dayAt(e)
   hovering.value = true
 }
+useTouchHover(containerRef, {
+  clear: () => {
+    hovering.value = false
+    focused.value = false
+    hoverStage.value = null
+  },
+})
 const curPrev = computed(() => {
   const c = cur.value
   if (!c) return null
@@ -353,36 +364,15 @@ function setRange(a: number | null, b = a): void {
 }
 
 // ---- 拖曳選取 ----
-const dragStart = ref<number | null>(null)
-/** 剛拖曳完：緊接著的 click 不算選定某一天 */
-let suppressClick = false
-function onDown(e: PointerEvent) {
-  if (e.button) return
-  suppressClick = false
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({ enabled: () => true, indexAt: dayAt, onSelect: ([a, b]) => setRange(a, b) })
+function onClick(e: MouseEvent) {
+  if (consumeClick()) return
   onMove(e)
-  dragStart.value = cursor.value
-  window.addEventListener('pointerup', onUp)
-}
-function onUp() {
-  window.removeEventListener('pointerup', onUp)
-  const s = dragStart.value
-  dragStart.value = null
-  if (s === null || s === cursor.value) return
-  setRange(s, cursor.value)
-  suppressClick = true
-}
-function onClick() {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
   select(cursor.value)
 }
-onUnmounted(() => window.removeEventListener('pointerup', onUp))
 const rangeView = computed(() => {
-  const d = dragStart.value
-  const dragging = d !== null && d !== cursor.value
-  const r = dragging ? [Math.min(d, cursor.value), Math.max(d, cursor.value)] : rangeIdx.value
+  const dragging = !!dragSpan.value
+  const r = dragSpan.value ?? rangeIdx.value
   if (!r || !points.value[r[0]] || !points.value[r[1]]) return null
   const x0 = sx(points.value[r[0]].t)
   const x1 = sx(points.value[r[1]].t)
@@ -414,7 +404,8 @@ function onKey(e: KeyboardEvent) {
     return
   } else if (e.key === 'Escape') {
     // 依序：收起提示 → 清除區間 → 清除選定的日期
-    if (focused.value) focused.value = false
+    // 🔧 滑鼠停在圖上或手指點開的提示原本收不掉
+    if (hovering.value || focused.value) hovering.value = focused.value = false
     else if (rangeSel.value) setRange(null)
     else if (selDay.value !== null) {
       selDay.value = null

@@ -28,7 +28,6 @@
       <!-- 訊號導覽：在訊號點之間跳 -->
       <span v-if="signals.length" class="inline-flex items-center gap-1 text-content-secondary" data-signal-nav>
         <span class="tabular-nums" data-signal-count>{{ t.signals(signals.length) }}</span>
-        <span v-if="signalRank > 0" class="tabular-nums" data-signal-pos>{{ t.signalPos(signalRank, signals.length) }}</span>
         <button type="button" class="ec-link" :title="t.prevSignal" :aria-label="t.prevSignal" data-signal-prev @click="jumpSignal(-1)">‹</button>
         <button type="button" class="ec-link" :title="t.nextSignal" :aria-label="t.nextSignal" data-signal-next @click="jumpSignal(1)">›</button>
       </span>
@@ -41,6 +40,7 @@
         :width="svgWidth"
         :height="svgHeight"
         class="block rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
         role="slider"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -53,6 +53,7 @@
         @blur="onLeave"
         @mousemove="onMove"
         @mouseleave="onLeave"
+        @pointermove="onTouchMove"
         @click="onClick"
       >
         <!-- ===== EWMA ===== -->
@@ -169,6 +170,7 @@
       data-selected-detail
     >
       <span class="font-semibold text-content-primary" data-selected-title>{{ t.selectedTitle(labelAt(selLocal)) }}</span>
+      <span v-if="signalRank > 0" class="tabular-nums text-content-primary" data-signal-pos>{{ t.signalPos(signalRank, signals.length) }}</span>
       <span v-for="(line, li) in pointLines(selLocal).slice(1)" :key="li" class="tabular-nums" :data-selected-line-text="li">{{ line }}</span>
       <span v-if="shiftRegion && selLocal >= shiftRegion.onset && selLocal <= shiftRegion.signalAt" :style="{ color: chartTheme.danger }" data-selected-in-shift>
         {{ t.shiftRegion(labelAt(shiftRegion.onset), labelAt(shiftRegion.signalAt)) }}
@@ -209,6 +211,7 @@
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
@@ -302,6 +305,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onLeave, follow: onMove })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 200 })
 

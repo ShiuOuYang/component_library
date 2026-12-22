@@ -2,6 +2,7 @@
   <div
     ref="containerRef"
     class="dual-axis-chart"
+    :class="{ 'touch-pan-y touch-pinch-zoom': autoResize && !brushEnabled }"
     :style="autoResize ? {} : { width: width + 'px', height: height + 'px' }"
     role="group"
     :tabindex="keyboard && hasData ? 0 : undefined"
@@ -9,6 +10,7 @@
     :aria-description="keyboard && hasData ? i18n.dualAxis.keyHint : undefined"
     @mousemove="onCrosshairMove"
     @mouseleave="onCrosshairLeave"
+    @pointermove="onTouchMove"
     @keydown="onKeydown"
     @blur="leaveKeys"
   >
@@ -191,6 +193,7 @@ import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
 import { usePlotCursor } from './composables/dualAxis/usePlotCursor'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTouchHover } from './composables/useTouchHover'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
 import { estimateTextWidth } from './utils/chartText'
 import { animate as animateFor, createMotion } from './utils/animate'
@@ -657,6 +660,18 @@ const { renderStackedBars, renderLines, renderScatter, renderTriggerLines } = us
   registerLargeHits: large.registerLargeHits,
 });
 const { onSvgMouseMove, onSvgMouseLeave, onSvgClick } = large;
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: () => {
+    onCrosshairLeave();
+    onSvgMouseLeave();
+  },
+  // 可以框選時，左右滑就是框選
+  follow: (event) => {
+    if (brushEnabled.value) return;
+    onCrosshairMove(event);
+    if (!hoverAxisAt(event)) handleLayerLeave();
+  },
+});
 
 /** 放大中的範圍和新資料完全沒有重疊（例如換了查詢條件、類別整批換掉）：回到全覽，不然整張圖是空的 */
 watch(baseXDomain, (base) => {

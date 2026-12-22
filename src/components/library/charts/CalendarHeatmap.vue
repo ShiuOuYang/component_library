@@ -136,6 +136,7 @@ import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, wa
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -259,6 +260,7 @@ const calendar = computed(() => buildCalendar(range.value.start, range.value.end
 
 // ---- 格子大小：在 ChptChartFrame 裡配合外框，其他地方就是 cellSize ----
 const rootRef = ref<HTMLElement | null>(null)
+useTouchHover(rootRef, { clear: onLeave })
 const width = ref(0)
 let resize: ResizeObserver | null = null
 onMounted(() => {

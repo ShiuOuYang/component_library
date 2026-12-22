@@ -21,15 +21,6 @@
         </template>
       </span>
       <span v-else-if="countText" class="tabular-nums" data-status-counts>{{ countText }}</span>
-      <span v-if="selRow" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(labelText(selRow.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
     </div>
 
     <p v-if="!rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -154,6 +145,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(labelText(selRow.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <!-- 選取一組後，與其他各組比較平均差 -->
     <div v-if="props.showComparison && selRow && diffs.length" class="flex flex-col gap-1 text-xs text-content-secondary" data-comparison>
@@ -209,6 +209,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
@@ -319,6 +320,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const hasReference = computed(() => props.reference !== null && Number.isFinite(props.reference))

@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           五種不良由下往上疊。第 7 週換了包材後壓傷大增，第 11 週改善後回落。
           <strong>點圖例</strong>顯示或隱藏系列（<code>v-model:hidden</code>，至少留一個；顏色不會因此改變），
-          <strong>點一層面積</strong>選取（<code>v-model:selected</code>），標題列顯示它的平均佔比與佔比最高的一週。
+          <strong>點一層面積</strong>選取（<code>v-model:selected</code>），圖下方顯示它的平均佔比與佔比最高的一週。
           滑過圖看該週各類件數與佔比。Tab 進圖後 ← → 逐週、↑ ↓ 換系列、Esc 依序關提示、取消選段、清選取。
           <strong>在圖上左右拖曳</strong>選一段期間（<code>range-selectable</code>，鍵盤用 Shift + ← →）：這裡先選了 W07～W11，比其他週多出來的幾乎都是壓傷。
           右上角切換顯示方式（<code>mode-switchable</code>）；選取一個系列後可<strong>移到最底層</strong>（<code>rebaseable</code>），不受下面各層起伏影響，才看得準它的走勢。

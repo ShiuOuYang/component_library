@@ -14,9 +14,11 @@
     <p v-if="!totalN" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
       <svg
+        ref="svgRef"
         :width="svgWidth"
         :height="svgHeight"
         class="bs-svg block"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.enableRangeSelect }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -24,8 +26,7 @@
         @keydown="onKeydown"
         @blur="clearHover"
         @mouseleave="clearHover"
-        @pointerdown="onDown"
-        @pointermove="onDragMove"
+        @pointerdown="onPointerdown"
       >
         <!-- 數值軸格線與刻度 -->
         <g aria-hidden="true">
@@ -236,10 +237,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -354,6 +357,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const spec = computed(() => ({ lsl: props.lsl, usl: props.usl }))
@@ -468,7 +472,8 @@ const active = ref<{ g: number; p: number } | null>(null)
 const hoverGroup = ref<number | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
-const isActive = (gi: number, pi: number) => active.value?.g === gi && active.value?.p === pi
+// 🔧 提示收起來之後，那一點也不再放大（active 留著是給鍵盤接著走）
+const isActive = (gi: number, pi: number) => tooltipVisible.value && active.value?.g === gi && active.value?.p === pi
 const dimGroup = (gi: number) => hoverGroup.value !== null && hoverGroup.value !== gi
 const activeView = computed(() => (active.value ? groupViews.value[active.value.g]?.points[active.value.p] : undefined))
 const tooltipData = computed<BeeswarmPoint | null>(() => (tooltipVisible.value ? activeView.value?.point ?? null : null))
@@ -480,7 +485,7 @@ const tooltipStyle = computed(() => {
 function show(gi: number, pi: number): void {
   const p = groupViews.value[gi]?.points[pi]?.point
   if (!p) return
-  if (isActive(gi, pi) && tooltipVisible.value) return
+  if (isActive(gi, pi)) return
   active.value = { g: gi, p: pi }
   tooltipVisible.value = true
   liveText.value = pointText(p)
@@ -501,10 +506,7 @@ watch(groups, () => {
 })
 
 function emitPoint(gi: number, pi: number): void {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   const p = groupViews.value[gi]?.points[pi]?.point
   if (!p) return
   emit('point-click', p)
@@ -561,55 +563,39 @@ function clearRange(): void {
   emit('update:valueRange', null)
   liveText.value = t.value.clearedRange
 }
-/** 拖曳中：起點與目前位置（px，沿數值軸） */
-const drag = ref<{ from: number; to: number } | null>(null)
-/** 剛拖曳完：緊接著的 click 不算點選 */
-let suppressClick = false
+const svgRef = ref<SVGSVGElement | null>(null)
+/** 沿數值軸的位置（px） */
 function axisPos(e: PointerEvent): number {
-  const box = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
-  return horizontal.value ? e.clientX - box.left : e.clientY - box.top
+  const box = svgRef.value?.getBoundingClientRect()
+  return horizontal.value ? e.clientX - (box?.left ?? 0) : e.clientY - (box?.top ?? 0)
 }
 const plotSpan = computed<[number, number]>(() => {
   const r = valueScale.value.range()
   return [Math.min(r[0], r[1]), Math.max(r[0], r[1])]
 })
 const clampPos = (v: number) => Math.max(plotSpan.value[0], Math.min(plotSpan.value[1], v))
-function onDown(e: PointerEvent): void {
-  if (!props.enableRangeSelect || e.button) return
-  suppressClick = false
-  const pos = axisPos(e)
-  if (pos < plotSpan.value[0] || pos > plotSpan.value[1]) return
-  drag.value = { from: pos, to: pos }
-  window.addEventListener('pointerup', onUp)
-}
-function onDragMove(e: PointerEvent): void {
-  if (drag.value) drag.value = { from: drag.value.from, to: clampPos(axisPos(e)) }
-}
-function onUp(): void {
-  window.removeEventListener('pointerup', onUp)
-  const d = drag.value
-  drag.value = null
-  // 移動不到 4px 視為點擊
-  if (!d || Math.abs(d.to - d.from) < 4) return
-  setRange(snap(valueScale.value.invert(d.from)), snap(valueScale.value.invert(d.to)))
-  suppressClick = true
-}
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.enableRangeSelect,
+  indexAt: (e) => {
+    const pos = axisPos(e)
+    // 從軸或圖例上按下不算；拖出圖外就停在邊上
+    return e.type === 'pointerdown' && pos !== clampPos(pos) ? null : clampPos(pos)
+  },
+  onSelect: ([a, b]) => setRange(snap(valueScale.value.invert(a)), snap(valueScale.value.invert(b))),
+  threshold: 3,
+})
 /** 拖曳得到的值對齊到刻度間距的 1/10，避免 58.0325 這種數字 */
 function snap(v: number): number {
   const tk = ticks.value
   const q = (tk.length > 1 ? Math.abs(tk[1] - tk[0]) : 1) / 10
   return Number((Math.round(v / q) * q).toPrecision(12))
 }
-onUnmounted(() => window.removeEventListener('pointerup', onUp))
 const rangeRect = computed(() => {
-  const d = drag.value
-  const dragging = !!d && Math.abs(d.to - d.from) >= 4
+  const dragging = !!dragSpan.value
   let a: number
   let b: number
-  if (dragging) {
-    a = Math.min(d!.from, d!.to)
-    b = Math.max(d!.from, d!.to)
-  } else if (rangeLocal.value) {
+  if (dragSpan.value) [a, b] = dragSpan.value
+  else if (rangeLocal.value) {
     const p0 = clampPos(vs(rangeLocal.value[0]))
     const p1 = clampPos(vs(rangeLocal.value[1]))
     a = Math.min(p0, p1)
@@ -683,7 +669,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else return
   event.preventDefault()
-  if (!isActive(next.g, next.p) || !tooltipVisible.value) show(next.g, next.p)
+  if (!isActive(next.g, next.p)) show(next.g, next.p)
 }
 
 defineExpose({

@@ -20,6 +20,11 @@
           放大後比較這段與其他時間的發生頻率（<code>show-rate</code>）；選取一筆後標出前後 60 分鐘還發生了什麼、
           別台最近的前一筆是什麼（<code>related-minutes</code>）；「筆數」把警報最多的機台排到最上面（<code>sortable</code>）。
         </p>
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+          <span>快速範圍：</span>
+          <ChptButton v-for="d in [0, 1, 2]" :key="d" size="sm" class="is-outline" @click="range = [DAY0 + d * DAY, DAY0 + (d + 1) * DAY]">第 {{ d + 1 }} 天</ChptButton>
+          <ChptButton size="sm" class="is-outline" @click="range = null">全部</ChptButton>
+        </div>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <EventDropChart
             v-model:range="range"
@@ -40,12 +45,7 @@
             :auto-resize="true"
           />
         </div>
-        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
-          <span>快速範圍：</span>
-          <ChptButton v-for="d in [0, 1, 2]" :key="d" size="sm" class="is-outline" @click="range = [DAY0 + d * DAY, DAY0 + (d + 1) * DAY]">第 {{ d + 1 }} 天</ChptButton>
-          <ChptButton size="sm" class="is-outline" @click="range = null">全部</ChptButton>
-          <span class="ml-2">選取：<strong class="text-content-primary">{{ picked === null ? '（無）' : `${alarms[picked].machine} ${alarms[picked].code}` }}</strong></span>
-        </div>
+        <p class="mt-2 text-sm text-content-secondary">選取：<strong class="text-content-primary">{{ picked === null ? '（無）' : `${alarms[picked].machine} ${alarms[picked].code}` }}</strong></p>
         <ChptCodeBlock class="mt-4" :code="aCode" />
       </section>
 
@@ -53,8 +53,8 @@
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">依類型篩選：一週的停機與換線</h2>
           <p class="text-sm text-content-secondary mb-4">
-            點圖例可以隱藏某一類事件（例如先把計畫性的換線藏起來，只看非計畫停機），標題列的筆數、最多的產線與最密集時段都會跟著重算。
-            <code>time-format</code> 可以自訂提示與標題列的時間文字。
+            點圖例可以隱藏某一類事件（例如先把計畫性的換線藏起來，只看非計畫停機），圖下方的筆數、最多的產線與最密集時段都會跟著重算。
+            <code>time-format</code> 可以自訂提示與圖下方統計的時間文字。
           </p>
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <EventDropChart
@@ -183,7 +183,7 @@ const props = [
   { name: 'width', type: 'number', def: '720', desc: '寬度；高度依列數決定' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器寬度／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
-  { name: 'timeFormat', type: '(time: Date) => string', def: 'null', desc: '提示與標題列的時間文字；預設 YYYY/MM/DD HH:mm' },
+  { name: 'timeFormat', type: '(time: Date) => string', def: 'null', desc: '提示與圖下方統計的時間文字；預設 YYYY/MM/DD HH:mm' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有事件時的文字' },
 ]

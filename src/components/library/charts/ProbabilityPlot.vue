@@ -17,16 +17,8 @@
       </div>
     </div>
 
-    <div v-if="fits.length && (specTexts.length || probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <div v-if="fits.length && specTexts.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <span v-for="(st, i) in specTexts" :key="i" data-spec-text>{{ st }}</span>
-      <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
-        {{ probeText }}
-        <button type="button" class="pp-link" data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
-      </span>
-      <span v-if="selectedInfo" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
-        {{ selectedInfo.text }}
-        <button type="button" class="pp-link" data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
-      </span>
     </div>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
@@ -104,6 +96,18 @@
       </div>
     </div>
 
+    <!-- 探針、選到的點：寫在下面，點了之後圖不會往下跳 -->
+    <div v-if="fits.length && (probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+      <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
+        {{ probeText }}
+        <button type="button" class="pp-link" data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
+      </span>
+      <span v-if="selectedInfo" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
+        {{ selectedInfo.text }}
+        <button type="button" class="pp-link" data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
+      </span>
+    </div>
+
     <!-- 統計 -->
     <div v-if="props.showStats && fits.length" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="w-full whitespace-nowrap text-xs">
@@ -146,6 +150,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { vScrollRegion } from '../shared/scrollRegion'
 import {
@@ -247,6 +252,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 // ---- 分配 ----
 const dists: ProbabilityDistribution[] = ['normal', 'lognormal', 'weibull']

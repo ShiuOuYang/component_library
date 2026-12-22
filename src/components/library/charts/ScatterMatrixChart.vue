@@ -3,15 +3,6 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="strongest" data-strongest>{{ t.strongest(labelOf(strongest.a), labelOf(strongest.b), rText(strongest.r)) }}</span>
-      <span v-if="brushState" class="inline-flex items-center gap-1 tabular-nums" data-brush-count>
-        {{ t.brushed(selected.size, rowCount) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-brush
-          @click="setBrush(null)"
-        >{{ t.clear }}</button>
-      </span>
       <span v-if="props.methodSwitchable && columns.length > 1" class="ml-auto inline-flex items-center gap-1.5">
         {{ t.method }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.method" data-method-switch>
@@ -39,10 +30,6 @@
         @click="toggleFocusPair(p)"
       >{{ labelOf(p.a) }} × {{ labelOf(p.b) }} {{ rText(p.r) }}</button>
     </div>
-    <div v-if="comparisonViews.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-comparison>
-      <span class="text-content-secondary">{{ t.compareTitle }}</span>
-      <span v-for="c in comparisonViews" :key="c.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare="c.key">{{ c.text }}</span>
-    </div>
     <ul v-if="groups.length > 1" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-content-secondary" :aria-label="t.legend" data-legend>
       <li v-for="g in groups" :key="g" class="inline-flex items-center gap-1">
         <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: colorOfGroup(g) }" aria-hidden="true" />{{ g || '—' }}
@@ -55,7 +42,7 @@
         ref="svgRef"
         :width="svgSize"
         :height="svgSize"
-        class="sm-svg block touch-none select-none"
+        class="sm-svg block touch-pan-y touch-pinch-zoom select-none"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -63,8 +50,6 @@
         @keydown="onKeydown"
         @blur="clearCursor"
         @mouseleave="onLeave"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
       >
         <g v-for="cell in cells" :key="`${cell.row}-${cell.col}`" :data-cell="`${cell.row}-${cell.col}`" :data-kind="cell.kind">
           <rect
@@ -224,6 +209,19 @@
         </div>
       </slot>
     </div>
+    <p v-if="brushState" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-brush-count>
+      {{ t.brushed(selected.size, rowCount) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-brush
+        @click="setBrush(null)"
+      >{{ t.clear }}</button>
+    </p>
+    <div v-if="comparisonViews.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-comparison>
+      <span class="text-content-secondary">{{ t.compareTitle }}</span>
+      <span v-for="c in comparisonViews" :key="c.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare="c.key">{{ c.text }}</span>
+    </div>
 
     <div class="sr-only">
       <table>
@@ -253,6 +251,8 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -375,6 +375,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: onLeave })
 
 // === 資料 ===
 const fieldList = computed(() => (props.fields.length ? props.fields : inferMatrixFields(props.data, [props.labelField, props.groupField].filter(Boolean))))
@@ -666,17 +667,19 @@ function localPoint(e: PointerEvent): { x: number; y: number } {
 }
 function onPointerDown(e: PointerEvent, cell: Cell): void {
   if (cell.kind !== 'lower' || e.button > 0) return
-  e.preventDefault()
-  e.stopPropagation()
   const p = localPoint(e)
   liveBrush.value = { row: cell.row, col: cell.col, px0: p.x, py0: p.y, px1: p.x, py1: p.y }
-  try {
-    svgRef.value?.setPointerCapture?.(e.pointerId)
-  } catch {
-    // 🔧 jsdom 或已釋放的指標：忽略
-  }
+  drag.onPointerdown(e)
 }
-function onPointerMove(e: PointerEvent): void {
+const drag = usePointerDrag<object>({
+  threshold: 0,
+  start: () => liveBrush.value,
+  move: resizeBrush,
+  end: applyBrush,
+  press: applyBrush,
+  cancel: () => (liveBrush.value = null),
+})
+function resizeBrush(e: PointerEvent): void {
   const b = liveBrush.value
   if (!b) return
   const p = localPoint(e)
@@ -685,7 +688,7 @@ function onPointerMove(e: PointerEvent): void {
   b.px1 = Math.min(x0 + cellSize.value, Math.max(x0, p.x))
   b.py1 = Math.min(y0 + cellSize.value, Math.max(y0, p.y))
 }
-function onPointerUp(): void {
+function applyBrush(): void {
   const b = liveBrush.value
   if (!b) return
   liveBrush.value = null

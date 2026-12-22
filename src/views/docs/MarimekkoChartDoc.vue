@@ -22,7 +22,6 @@
           <ChptSegmented v-model="mode" :options="modeOptions" aria-label="上色" size="xs" />
           <ChptSegmented v-model="sortColumns" :options="sortOptions" aria-label="欄排序" size="xs" />
           <ChptButton size="xs" class="is-outline" @click="columns = ['SMT 3', 'SMT 5']">比較 SMT 3 與 SMT 5</ChptButton>
-          <span class="text-xs text-content-secondary">標示：{{ selected ?? '（無）' }}；點選：{{ clicked || '（無）' }}；v-model:columns = {{ JSON.stringify(columns) }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <MarimekkoChart
@@ -38,6 +37,7 @@
             @cell-click="(c) => (clicked = `${c.x} ${c.y} ${c.value} 件`)"
           />
         </div>
+        <p class="mt-2 min-w-0 break-words text-xs text-content-secondary">標示：{{ selected ?? '（無）' }}；點選：{{ clicked || '（無）' }}；v-model:columns = {{ JSON.stringify(columns) }}</p>
         <p class="mt-2 text-xs text-content-secondary">卡方 χ² = {{ chi.chi2.toFixed(1) }}（自由度 {{ chi.df }}）—— 越大代表各線的組成越不一樣。</p>
         <ChptCodeBlock class="mt-4" :code="defectCode" />
       </section>

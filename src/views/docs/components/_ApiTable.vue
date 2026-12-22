@@ -14,7 +14,8 @@
             <th v-if="hasName" class="px-3 py-2 text-left font-semibold w-44">名稱</th>
             <th class="px-3 py-2 text-left font-semibold">型別 / 參數</th>
             <th v-if="hasDefault" class="px-3 py-2 text-left font-semibold w-32">預設</th>
-            <th class="px-3 py-2 text-left font-semibold">說明</th>
+            <!-- 手機上寧可左右捲，也不要一行只剩兩個字 -->
+            <th class="min-w-56 px-3 py-2 text-left font-semibold">說明</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-stroke-light">

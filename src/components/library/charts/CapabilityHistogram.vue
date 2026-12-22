@@ -5,7 +5,8 @@
     <div class="ch-body" :class="showStats && statsPosition === 'bottom' ? 'flex-col' : 'flex-row'">
       <svg
         ref="svgRef"
-        class="ch-svg"
+        class="ch-svg select-none"
+        :class="{ 'touch-pan-y touch-pinch-zoom': draggableSpecs }"
         :width="chartWidth"
         :height="chartHeight"
         role="img"
@@ -69,7 +70,7 @@
               :aria-valuenow="h.value"
               :aria-valuetext="fmt(h.value)"
               :data-spec-handle="h.key"
-              @pointerdown.stop="startSpecDrag(h.key, $event)"
+              @pointerdown.stop="specDrag[h.key].onPointerdown"
               @keydown="onSpecKey(h.key, $event)"
             />
           </template>
@@ -128,10 +129,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
+import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth } from './utils/chartText'
 import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type CapabilityResult } from './utils/spc'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -271,6 +274,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 const containerStyle = computed(() =>
   props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, height: `${props.height}px` }
@@ -638,33 +642,30 @@ function setSpecLocal(key: 'lsl' | 'usl', v: number): void {
   if (key === 'lsl') lslLocal.value = next
   else uslLocal.value = next
 }
-let dragKey: 'lsl' | 'usl' | null = null
-function startSpecDrag(key: 'lsl' | 'usl', e: PointerEvent): void {
-  if (!props.draggableSpecs) return
-  e.preventDefault()
-  dragKey = key
-  frozenDomain.value = [...xScale.value.domain()] as [number, number]
-  window.addEventListener('pointermove', onSpecMove)
-  window.addEventListener('pointerup', endSpecDrag)
-}
-function onSpecMove(e: PointerEvent): void {
-  if (!dragKey || !svgRef.value) return
-  const r = svgRef.value.getBoundingClientRect()
-  const x = Math.max(0, Math.min(plotWidth.value, e.clientX - r.left - props.margin.left))
-  setSpecLocal(dragKey, xScale.value.invert(x))
-}
-function stopSpecDrag(): void {
-  dragKey = null
-  frozenDomain.value = null
-  window.removeEventListener('pointermove', onSpecMove)
-  window.removeEventListener('pointerup', endSpecDrag)
-}
-function endSpecDrag(): void {
-  const key = dragKey
-  stopSpecDrag()
-  if (key) commitSpec(key)
-}
-onUnmounted(stopSpecDrag)
+const dragSpec = (key: 'lsl' | 'usl') =>
+  usePointerDrag<{ before: number | null }>({
+    threshold: 0,
+    start: () => {
+      if (!props.draggableSpecs) return null
+      frozenDomain.value = [...xScale.value.domain()] as [number, number]
+      return { before: key === 'lsl' ? lslLocal.value : uslLocal.value }
+    },
+    move: (e) => {
+      const r = svgRef.value?.getBoundingClientRect()
+      const x = Math.max(0, Math.min(plotWidth.value, e.clientX - (r?.left ?? 0) - props.margin.left))
+      setSpecLocal(key, xScale.value.invert(x))
+    },
+    end: () => {
+      frozenDomain.value = null
+      commitSpec(key)
+    },
+    press: () => (frozenDomain.value = null),
+    cancel: ({ before }) => {
+      frozenDomain.value = null
+      if (before !== null) setSpecLocal(key, before)
+    },
+  })
+const specDrag = { lsl: dragSpec('lsl'), usl: dragSpec('usl') }
 function commitSpec(key: 'lsl' | 'usl'): void {
   const v = key === 'lsl' ? lslLocal.value : uslLocal.value
   if (v === null) return
@@ -812,6 +813,13 @@ defineExpose({
   stroke-width: 12;
   cursor: ew-resize;
   outline: none;
+}
+
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .ch-handle {
+    stroke-width: 28;
+  }
 }
 
 .ch-handle:hover,

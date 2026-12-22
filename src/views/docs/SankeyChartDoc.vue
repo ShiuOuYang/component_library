@@ -35,7 +35,7 @@
       <section id="trace" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">追蹤上下游：投入到出貨的損失</h2>
         <p class="text-sm text-content-secondary mb-4">
-          <code>selectable</code> 時<strong>點一個節點</strong>固定追蹤它的上下游（<code>v-model:selected</code>），標題列寫出上游源頭與下游終點數、流入流出，
+          <code>selectable</code> 時<strong>點一個節點</strong>固定追蹤它的上下游（<code>v-model:selected</code>），圖下方寫出上游源頭與下游終點數、流入流出，
           以及中間站「未流出」的量（流入大於流出的差，例如這裡沒畫成連線的報廢）。再點一次或按「取消追蹤」結束；鍵盤 Enter 切換、Esc 先關提示再取消。
           滑過連線時，目標有多個來源的話會多列「佔目標流入」的比例。
         </p>
@@ -207,7 +207,7 @@ const props = [
   { name: 'align', type: "'justify' | 'left'", def: "'justify'", desc: '終點都放最後一欄／每個節點放最早能放的欄' },
   { name: 'linkColor', type: "'source' | 'target' | 'neutral'", def: "'source'", desc: '連線顏色跟來源、跟去向，或一律中性灰' },
   { name: 'showValues', type: 'boolean', def: 'true', desc: '節點名稱後面顯示數量' },
-  { name: 'selectable', type: 'boolean', def: 'false', desc: '點節點固定追蹤它的上下游，標題列顯示追蹤摘要' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點節點固定追蹤它的上下游，圖下方顯示追蹤摘要' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '追蹤中的節點 id（v-model:selected）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有連線時的文字' },
 ]

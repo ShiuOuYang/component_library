@@ -13,15 +13,6 @@
         <button type="button" class="fan-link" :aria-label="t.prevOutside" :title="t.prevOutside" data-prev-outside @click="jumpOutside(-1)">‹</button>
         <button type="button" class="fan-link" :aria-label="t.nextOutside" :title="t.nextOutside" data-next-outside @click="jumpOutside(1)">›</button>
       </span>
-      <span v-if="selPeriod" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(labelText(selPeriod.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
     </div>
 
     <!-- 帶子準不準：實際落在帶內的比例與理論值 -->
@@ -30,13 +21,6 @@
         <span>{{ c.text }}<span v-if="c.verdict" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ c.verdict }}</span></span>
       </li>
     </ul>
-    <p v-if="props.rangeSelectable && periods.length > 1" class="text-xs text-content-secondary" data-range>
-      <template v-if="spanText">
-        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="fan-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-      </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
-    </p>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!periods.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -45,6 +29,7 @@
         :width="svgWidth"
         :height="svgHeight"
         class="fan-svg block"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -147,7 +132,7 @@
         <line v-if="cur !== null" :x1="xOf(cur)" :x2="xOf(cur)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.textMuted }" stroke-width="1" pointer-events="none" data-crosshair />
 
         <!-- 滑鼠範圍 -->
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-pointer" :class="{ 'fan-draggable': props.rangeSelectable }" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-pointer" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @pointermove="onTouchMove" @click="onClick" />
       </svg>
 
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -171,6 +156,22 @@
         </div>
       </slot>
     </div>
+    <p v-if="props.rangeSelectable && periods.length > 1" class="text-xs text-content-secondary" data-range>
+      <template v-if="spanText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="fan-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
+    <p v-if="selPeriod" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(labelText(selPeriod.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -202,6 +203,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -305,6 +307,13 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以拖曳選範圍時，左右滑就是選範圍
+  follow: (e) => {
+    if (!props.rangeSelectable) onMove(e)
+  },
+})
 
 // === 資料 ===
 const periods = computed(() =>
@@ -661,10 +670,6 @@ defineExpose({
 }
 
 /* 左右拖曳選一段；上下滑動仍可捲頁 */
-.fan-draggable {
-  touch-action: pan-y;
-}
-
 .fan-halo {
   paint-order: stroke;
   stroke: rgb(var(--t-surface-primary));

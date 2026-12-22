@@ -22,10 +22,6 @@
         >{{ m.label }}</button>
       </span>
     </div>
-    <p v-if="excludedCount" class="text-xs tabular-nums text-content-primary" data-excluded-text>
-      {{ excludedText }}
-      <button v-if="props.excludable" type="button" class="ba-link" data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
-    </p>
     <!-- 各組分開計算：整體偏差可能只來自其中一組 -->
     <ul v-if="groupStats.length" class="flex flex-wrap gap-1.5 text-xs" data-group-stats>
       <li v-for="g in groupStats" :key="g.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-group-stat="g.key">
@@ -33,7 +29,7 @@
         <span>{{ g.text }}<span v-if="g.biased" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ t.groupBiased }}</span></span>
       </li>
     </ul>
-    <div v-if="groups.length > 1 || selectedPoint" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <div v-if="groups.length > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
       <!-- 分組圖例：點一下強調該組 -->
       <button
         v-for="g in groupViews"
@@ -48,18 +44,6 @@
       >
         <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: g.color }" />{{ g.key }}
       </button>
-      <span v-if="selectedPoint" class="inline-flex items-center gap-1" data-selected-text>
-        {{ selectedText }}
-        <button
-          type="button"
-          class="whitespace-nowrap rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-        <button v-if="props.excludable" type="button" class="ba-link" data-toggle-exclude @click="toggleExcluded(selectedPoint)">
-          {{ excludedSet.has(selectedPoint.index) ? t.include : t.exclude }}
-        </button>
-      </span>
     </div>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
@@ -69,6 +53,7 @@
         :width="svgWidth"
         :height="svgHeight"
         class="ba-svg block"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -129,7 +114,7 @@
           </g>
         </template>
 
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @pointermove="onTouchMove" @click="onClick" />
 
         <!-- 點 -->
         <g pointer-events="none">
@@ -169,6 +154,24 @@
       </slot>
     </div>
 
+    <!-- 選到的點、排除的點：寫在下面，點了之後圖不會往下跳 -->
+    <p v-if="selectedPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ selectedText }}
+      <button
+        type="button"
+        class="whitespace-nowrap rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+      <button v-if="props.excludable" type="button" class="ba-link" data-toggle-exclude @click="toggleExcluded(selectedPoint)">
+        {{ excludedSet.has(selectedPoint.index) ? t.include : t.exclude }}
+      </button>
+    </p>
+    <p v-if="excludedCount" class="text-xs tabular-nums text-content-primary" data-excluded-text>
+      {{ excludedText }}
+      <button v-if="props.excludable" type="button" class="ba-link" data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
+    </p>
+
     <div class="sr-only">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
@@ -201,6 +204,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -323,6 +327,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove })
 
 // === 差值表示方式 ===
 const modeLocal = ref<BlandAltmanMode>(props.mode)

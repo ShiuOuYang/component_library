@@ -173,6 +173,7 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useContainerSize } from './composables/useContainerSize'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData } from './composables/useParetoData'
 import type { ChartDatum } from './types/chart.types'
 import { axisSpace, bandFrame, bandTicks, widestTick } from './utils/axisLabels'
@@ -315,6 +316,7 @@ const emit = defineEmits<{
 }>()
 
 const chartContainer = ref<HTMLDivElement | null>(null)
+useTouchHover(chartContainer, { clear: clearHover })
 const svgEl = ref<SVGSVGElement | null>(null)
 
 const fmtCount = d3.format(',')

@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import EventDropChart from '@/components/library/charts/EventDropChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { pointer } from './plotMouse'
 
 const MIN = 60000
 const BASE = new Date(2026, 2, 2, 8, 0).getTime()
@@ -54,10 +55,10 @@ async function move(w: VueWrapper, x: number, y: number) {
   await nextTick()
 }
 async function press(w: VueWrapper, sel: string, x0: number, y: number, x1 = x0) {
-  w.find(sel).element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: x0, clientY: y }))
-  if (x1 !== x0) window.dispatchEvent(new MouseEvent('mousemove', { clientX: x1 }))
+  pointer(w.find(sel).element, 'pointerdown', x0, y)
+  if (x1 !== x0) pointer(window, 'pointermove', x1, y)
   await nextTick()
-  window.dispatchEvent(new MouseEvent('mouseup'))
+  pointer(window, 'pointerup', x1, y)
   await nextTick()
 }
 

@@ -87,7 +87,7 @@
           <p class="text-sm text-content-secondary mb-4">
             <code>selectable="multiple"</code> 點列選取（<code>v-model:selected-keys</code>），選取的列加框、其他轉灰，
             例如勾出這週要處理的不良原因。<code>expand-others</code> 時點「其他」展開成完整排名（原本在「其他」裡的列顏色較淡），
-            上方的「只看前 N 名」收合。Tab 進圖後 ↑ ↓ 逐列、Enter 等同點擊、Esc 關閉提示或收合。
+            下方的「只看前 N 名」收合。Tab 進圖後 ↑ ↓ 逐列、Enter 等同點擊、Esc 關閉提示或收合。
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div class="min-w-0 bg-surface-secondary rounded-xl p-4 border border-stroke-light">
@@ -201,7 +201,7 @@ const propsRows = [
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調這一列，其餘轉灰' },
   { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點列（或鍵盤 Enter）選取：單選或複選；選取的列加框、其他轉灰（有 highlightKey 時以它為準）' },
   { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的項目鍵，可 v-model:selected-keys' },
-  { name: 'expandOthers', type: 'boolean', def: 'false', desc: '點「其他」展開成完整排名，上方出現「只看前 N 名」收合按鈕；建議搭配 autoHeight' },
+  { name: 'expandOthers', type: 'boolean', def: 'false', desc: '點「其他」展開成完整排名，下方出現「只看前 N 名」收合按鈕；建議搭配 autoHeight' },
   { name: 'referenceLines', type: 'HorizontalBarReferenceLine[]', def: '[]', desc: '參考線 { value, label?, color? }，例如目標值' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或 Tab 選到列時顯示提示框（數值、名次、佔比）；關閉且沒有 selectable / expandOthers 時列不能聚焦' },

@@ -55,7 +55,6 @@
                 <option value="utilization">稼動率低到高</option>
               </select>
             </label>
-            <span class="text-xs">highlight-state = {{ stlHighlight ?? 'null' }}；selected-row = {{ stlSelected ?? 'null' }}</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <StateTimeline
@@ -71,6 +70,7 @@
               @summary-change="(s) => (summary = s)"
             />
           </div>
+          <p class="mt-2 min-w-0 break-words text-xs text-content-secondary">highlight-state = {{ stlHighlight ?? 'null' }}；selected-row = {{ stlSelected ?? 'null' }}</p>
           <ul v-if="worst" class="mt-3 text-sm text-content-secondary">
             <li>summary-change：停機最久的是 <strong class="text-content-primary">{{ worst.row }}</strong>，共 {{ Math.round(worst.downTime / 60000) }} 分鐘、{{ worst.downCount }} 次；
               最長一次 {{ fmtTime(worst.longestDown.start) }}～{{ fmtTime(worst.longestDown.end) }}，MTTR {{ Math.round(worst.mttr / 60000) }} 分鐘</li>

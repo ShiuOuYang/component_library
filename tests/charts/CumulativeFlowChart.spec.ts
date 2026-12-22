@@ -5,6 +5,7 @@ import CumulativeFlowChart from '@/components/library/charts/CumulativeFlowChart
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { CfdPoint, CfdSnapshot } from '@/components/library/charts/utils/cumulativeFlow'
+import { mouse, pointer } from './plotMouse'
 
 const STAGES = ['待辦', '加工', '完成']
 const DATA: CfdSnapshot[] = [
@@ -26,9 +27,7 @@ function mountIt(props: Record<string, unknown> = {}, locale?: typeof enUS) {
 }
 
 async function move(el: Element, x: number) {
-  const e = new Event('pointermove', { bubbles: true })
-  Object.defineProperty(e, 'clientX', { value: x })
-  el.dispatchEvent(e)
+  mouse(el, 'mousemove', x, 60)
   await nextTick()
 }
 
@@ -62,7 +61,7 @@ describe('CumulativeFlowChart', () => {
     expect(wrapper!.find('[data-tooltip]').text()).toContain('尚未全部完成')
     expect(wrapper!.find('[data-lead-mark]').exists()).toBe(false)
     expect((wrapper!.find('[data-tooltip]').element as HTMLElement).style.bottom).not.toBe('') // 靠右邊界：提示框貼底
-    await rect.trigger('pointerleave')
+    await rect.trigger('mouseleave')
     expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
     // 圖例滑過時其他帶狀變淡
     await wrapper!.find('[data-stage="加工"]').trigger('mouseenter')
@@ -129,9 +128,8 @@ describe('CumulativeFlowChart', () => {
 
 describe('CumulativeFlowChart：區間、選定日期、圖例釘選', () => {
   async function ptr(target: EventTarget, type: string, x: number) {
-    const e = new Event(type, { bubbles: true })
-    Object.defineProperty(e, 'clientX', { value: x })
-    target.dispatchEvent(e)
+    if (type.startsWith('pointer')) pointer(target, type, x, 60)
+    else mouse(target, type, x, 60)
     await nextTick()
   }
 
@@ -172,7 +170,7 @@ describe('CumulativeFlowChart：區間、選定日期、圖例釘選', () => {
     expect((inner().emitted('select')![0][0] as CfdPoint).date).toBe('2026-01-02')
     expect(inner().emitted('update:selected')!.at(-1)).toEqual([null])
     expect(wrapper!.find('[data-selected-day]').exists()).toBe(false)
-    await ptr(rect, 'pointermove', 624)
+    await ptr(rect, 'mousemove', 624)
     await ptr(rect, 'click', 624)
     expect(inner().emitted('update:selected')!.at(-1)).toEqual(['2026-01-04'])
     expect(wrapper!.find('[aria-live="polite"]').text()).toBe('已選定 2026-01-04')
@@ -203,14 +201,26 @@ describe('CumulativeFlowChart：區間、選定日期、圖例釘選', () => {
     expect(inner().emitted('update:range')!.at(-1)).toEqual([['2026-01-03', '2026-01-04']])
   })
 
+  it('滑鼠或手指叫出來的提示框，按 Esc 先收提示框，不連外面的對話框一起關', async () => {
+    mountIt()
+    await move(wrapper!.find('.cfd-focus').element, 300)
+    expect(wrapper!.find('[data-tooltip]').exists()).toBe(true)
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    wrapper!.find('svg').element.dispatchEvent(esc)
+    await nextTick()
+    expect(esc.defaultPrevented).toBe(true)
+    expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+    expect(wrapper!.find('[data-cursor]').exists()).toBe(false)
+  })
+
   it('提示框附上各階段與前一天的差異；第一天沒有', async () => {
     mountIt()
     const rect = wrapper!.find('.cfd-focus').element
-    await ptr(rect, 'pointermove', 44)
+    await ptr(rect, 'mousemove', 44)
     expect(wrapper!.find('[data-stage-delta]').exists()).toBe(false)
-    await ptr(rect, 'pointermove', 237)
+    await ptr(rect, 'mousemove', 237)
     expect(wrapper!.findAll('[data-stage-delta]').map((d) => d.text())).toEqual(['±0', '+2', '+2'])
-    await ptr(rect, 'pointermove', 624)
+    await ptr(rect, 'mousemove', 624)
     expect(wrapper!.findAll('[data-stage-delta]').map((d) => d.text())).toEqual(['±0', '−1', '+5'])
   })
 

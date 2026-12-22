@@ -18,6 +18,10 @@
           上方圖例可隱藏某一類（<code>v-model:hidden-directions</code>）；<strong>點線選取</strong>（可複選，<code>v-model:selected</code>），選兩條以上會顯示它們的前後平均。
           <code>show-movers</code> 在圖下方列出改善與惡化最多的線，點一筆就選取。Tab 進圖後 ↑ ↓ 逐項、Enter 選取，Esc 先關閉 tooltip 再清除選取。
         </p>
+        <div class="mb-3 flex flex-wrap gap-2">
+          <ChptButton size="sm" is-outline @click="picked = worst">選出惡化的線</ChptButton>
+          <ChptButton size="sm" is-outline :disabled="!picked.length" @click="picked = []">清除</ChptButton>
+        </div>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <SlopeChart
@@ -38,10 +42,6 @@
           <div class="text-sm text-content-secondary space-y-2">
             <p>隱藏的方向：<code>{{ JSON.stringify(hiddenDirs) }}</code></p>
             <p>已選：<strong class="text-content-primary">{{ picked.length ? picked.join('、') : '（無）' }}</strong></p>
-            <div class="flex flex-wrap gap-2">
-              <ChptButton size="sm" is-outline @click="picked = worst">選出惡化的線</ChptButton>
-              <ChptButton size="sm" is-outline :disabled="!picked.length" @click="picked = []">清除</ChptButton>
-            </div>
           </div>
         </div>
         <ChptCodeBlock class="mt-4" :code="yCode" />

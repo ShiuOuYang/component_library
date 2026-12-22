@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import MarginalScatterChart from '@/components/library/charts/MarginalScatterChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { mouse, pointer } from './plotMouse'
 
 // x = 0～19，y ≈ 2x + 小擾動；偶數 L1、奇數 L2
 const data = Array.from({ length: 20 }, (_, i) => ({ id: `P${i + 1}`, x: i, y: 2 * i + ((i * 7) % 5) - 2, line: i % 2 ? 'L2' : 'L1' }))
@@ -37,9 +38,11 @@ const pos = (w: VueWrapper, i: number) => {
   const c = w.find(`[data-point="${i}"]`)
   return [Number(c.attributes('cx')), Number(c.attributes('cy'))] as const
 }
-function mouse(target: Element | Window, type: string, x: number, y: number) {
-  target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }))
-  return nextTick()
+/** 滑過用滑鼠事件，按下、拖曳用指標事件 */
+async function fire(target: Element | Window, type: string, x: number, y: number) {
+  if (type.startsWith('pointer')) pointer(target, type, x, y)
+  else mouse(target, type, x, y)
+  await nextTick()
 }
 
 describe('MarginalScatterChart', () => {
@@ -61,16 +64,16 @@ describe('MarginalScatterChart', () => {
     const { w, ev } = mountIt({ xUnit: '°C' })
     const [x, y] = pos(w, 5)
     const hit = w.find('[data-hit]').element
-    await mouse(hit, 'mousemove', x + 3, y + 2)
+    await fire(hit, 'mousemove', x + 3, y + 2)
     expect((ev.hover[0] as { label: string }).label).toBe('P6')
     expect(w.find('[data-tooltip]').text()).toContain('5 °C')
     expect(w.find('[data-point="5"]').attributes('r')).toBe('5.5')
-    await mouse(hit, 'mousedown', x, y)
-    await mouse(window, 'mouseup', x, y)
+    await fire(hit, 'pointerdown', x, y)
+    await fire(window, 'pointerup', x, y)
     expect(ev.selected).toEqual([5])
     expect(w.find('[data-selected-text]').text()).toContain('已選 P6：X 5 °C')
-    await mouse(hit, 'mousedown', x, y)
-    await mouse(window, 'mouseup', x, y)
+    await fire(hit, 'pointerdown', x, y)
+    await fire(window, 'pointerup', x, y)
     expect(ev.selected).toEqual([5, null])
   })
 
@@ -79,10 +82,10 @@ describe('MarginalScatterChart', () => {
     const [x0, y0] = pos(w, 2)
     const [x1, y1] = pos(w, 7)
     const hit = w.find('[data-hit]').element
-    await mouse(hit, 'mousedown', x0 - 4, y0 + 4)
-    await mouse(window, 'mousemove', x1 + 4, y1 - 4)
+    await fire(hit, 'pointerdown', x0 - 4, y0 + 4)
+    await fire(window, 'pointermove', x1 + 4, y1 - 4)
     expect(w.find('[data-brush]').exists()).toBe(true)
-    await mouse(window, 'mouseup', x1 + 4, y1 - 4)
+    await fire(window, 'pointerup', x1 + 4, y1 - 4)
     const b = ev.brush[0] as { x: [number, number]; y: [number, number] }
     expect(b.x[0]).toBeLessThan(2)
     expect(b.x[1]).toBeGreaterThan(7)
@@ -91,8 +94,8 @@ describe('MarginalScatterChart', () => {
     expect(w.find('[data-brush-text]').text()).toMatch(/^框選 5 點（25%）：X 平均 4\.8、Y 平均 10\.2、r = 0\.\d\d/)
     expect(w.findAll('[data-bin-selected]').length).toBeGreaterThan(0)
     // 點空白處（離點很遠）清除框選
-    await mouse(hit, 'mousedown', x1 + 200, y0)
-    await mouse(window, 'mouseup', x1 + 200, y0)
+    await fire(hit, 'pointerdown', x1 + 200, y0)
+    await fire(window, 'pointerup', x1 + 200, y0)
     expect(ev.brush[1]).toBeNull()
     expect(w.find('[data-brush]').exists()).toBe(false)
   })

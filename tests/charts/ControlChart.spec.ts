@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import ControlChart from '@/components/library/charts/ControlChart.vue'
 import type { ControlChartAnalysis, ControlChartPoint, ControlChartTooltip } from '@/components/library'
 import { buildSamples, computeLimits } from '@/components/library/charts/utils/spc'
+import { pointer } from './plotMouse'
 
 /**
  * 圖 600×400、預設 margin（上 20、右 84、下 28、左 56）→ 繪圖區寬 460。
@@ -280,9 +281,6 @@ describe('ControlChart：生命週期', () => {
 
 describe('ControlChart：選取、縮放、異常點跳轉', () => {
   const lastOf = <T>(w: VueWrapper, name: string) => w.emitted(name)!.at(-1)![0] as T
-  const mouse = (target: EventTarget, type: string, x: number, y = 100) =>
-    target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }))
-
   it('沒開 selectable / zoomable 時沒有工具列', async () => {
     const w = await mountChart()
     expect(w.find('[data-cc-toolbar]').exists()).toBe(false)
@@ -329,11 +327,11 @@ describe('ControlChart：選取、縮放、異常點跳轉', () => {
   it('zoomable：拖曳放大一段（拖曳後不觸發點擊）、工具列顯示範圍、還原按鈕', async () => {
     const w = await mountChart({ zoomable: true })
     expect(w.find('[data-cc-toolbar]').text()).toContain('左右拖曳可放大一段')
-    mouse(svg(w).element, 'mousedown', xOf(1))
-    mouse(window, 'mousemove', xOf(4))
+    pointer(svg(w).element, 'pointerdown', xOf(1), 100)
+    pointer(window, 'pointermove', xOf(4), 100)
     await nextTick()
     expect(w.find('[data-brush]').exists()).toBe(true)
-    mouse(window, 'mouseup', xOf(4))
+    pointer(window, 'pointerup', xOf(4), 100)
     await nextTick()
     expect(lastOf<[number, number]>(w, 'update:range')).toEqual([1, 4])
     expect(w.find('[data-brush]').exists()).toBe(false)

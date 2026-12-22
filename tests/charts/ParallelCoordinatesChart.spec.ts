@@ -5,6 +5,7 @@ import ParallelCoordinatesChart from '@/components/library/charts/ParallelCoordi
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { ParallelAxis, ParallelRow } from '@/components/library/charts/utils/parallel'
+import { mouse, pointer } from './plotMouse'
 
 const axes: ParallelAxis[] = [
   { key: 'a', label: 'A', domain: [0, 100] },
@@ -30,18 +31,6 @@ const LEFT = 44
 const PH = 322
 const yAt = (ratio: number) => TOP + PH * (1 - ratio)
 
-function pointer(el: Element, type: string, x: number, y: number, extra: Record<string, unknown> = {}) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, {
-    clientX: { value: x },
-    clientY: { value: y },
-    pointerId: { value: 1 },
-    button: { value: 0 },
-    pointerType: { value: 'mouse' },
-    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, { value: v }])),
-  })
-  el.dispatchEvent(e)
-}
 
 function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<typeof h>) => ReturnType<typeof h>) {
   const brushes = ref<Record<string, [number, number]>>((props.brushes as Record<string, [number, number]>) ?? {})
@@ -60,10 +49,13 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
   const w = mount({ render: () => (wrap ? wrap(node()) : node()) }, { attachTo: document.body })
   mounted.push(w)
   const chart = () => w.findComponent(ParallelCoordinatesChart)
-  const hit = (i: number) => w.findAll('rect[fill="transparent"]')[i].element
+  const hit = (i: number) => w.findAll('rect.touch-none')[i].element
   const titles = () => w.findAll('g[role="button"]')
   const lines = () => w.findAll('svg g[fill="none"] path')
-  return { w, chart, hit, titles, lines, brushes, order }
+  /** 滑鼠移到第 i 個軸、高度比例 ratio 的地方（軸距 326） */
+  const at = (axis: number, ratio: number) => [LEFT + 326 * axis, yAt(ratio)] as const
+  const plot = () => w.find('[data-hit]').element
+  return { w, chart, hit, titles, lines, brushes, order, at, plot }
 }
 
 describe('ParallelCoordinatesChart', () => {
@@ -175,16 +167,29 @@ describe('ParallelCoordinatesChart', () => {
   })
 
   it('滑過線：提示（名稱、各軸數值與單位、缺值）；點擊送出 line-click', async () => {
-    const { w, lines, chart } = mountIt()
-    await lines()[2].trigger('pointerenter')
-    expect(w.find('[data-export-ignore]').text()).toBe('r3A：10B：9 mmC：—')
-    await lines()[2].trigger('click')
+    const { w, at, plot, chart } = mountIt()
+    const tip = () => w.find('[data-export-ignore]')
+    // r3 的線從 A 的 10 走到 B 的 9：線只有 1px 多，指在旁邊 6px 也算
+    const [x, y] = at(0, 0.1)
+    mouse(plot(), 'mousemove', x, y - 6)
+    await nextTick()
+    expect(tip().text()).toBe('r3A：10B：9 mmC：—')
+    mouse(plot(), 'click', x, y - 6)
     expect(chart().emitted('line-click')![0][0]).toBe(data[2])
-    await w.find('svg g[fill="none"]').trigger('pointerleave')
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    // 附近沒有線
+    mouse(plot(), 'mousemove', x, y - 25)
+    await nextTick()
+    expect(tip().exists()).toBe(false)
+    mouse(plot(), 'click', x, y - 25)
+    expect(chart().emitted('line-click')).toHaveLength(1)
+    mouse(plot(), 'mousemove', x, y)
+    mouse(plot(), 'mouseleave', x, y)
+    await nextTick()
+    expect(tip().exists()).toBe(false)
     // 沒有 labelKey：第幾筆
     const n = mountIt({ labelKey: '' })
-    await n.lines()[0].trigger('pointerenter')
+    mouse(n.plot(), 'mousemove', ...n.at(0, 0.9))
+    await nextTick()
     expect(n.w.find('[data-export-ignore]').text()).toContain('第 1 筆')
   })
 
@@ -200,6 +205,26 @@ describe('ParallelCoordinatesChart', () => {
     expect(cat.lines()[1].attributes('style')).toContain('chart-2')
   })
 
+  it('框選之後，重疊的地方先取符合條件的線；附近沒有符合的才取其他的', async () => {
+    const overlap: ParallelRow[] = [
+      { id: 'in', a: 50, b: 5, c: 0.5 },
+      { id: 'out', a: 50, b: 5, c: 0.9 },
+    ]
+    const { w, at, plot } = mountIt({ data: overlap })
+    const tip = () => w.find('[data-export-ignore]').text()
+    mouse(plot(), 'mousemove', ...at(0, 0.5))
+    await nextTick()
+    expect(tip()).toContain('out')
+    const b = mountIt({ data: overlap, brushes: { c: [0.4, 0.6] } })
+    mouse(b.plot(), 'mousemove', ...b.at(0, 0.5))
+    await nextTick()
+    expect(b.w.find('[data-export-ignore]').text()).toContain('in')
+    // c 反向：0.9 在下面 10% 的高度
+    mouse(b.plot(), 'mousemove', ...b.at(2, 0.1))
+    await nextTick()
+    expect(b.w.find('[data-export-ignore]').text()).toContain('out')
+  })
+
   it('沒有資料或軸不夠：提示', () => {
     expect(mountIt({ data: [] }).w.text()).toContain('沒有資料')
     expect(mountIt({ axes: [axes[0]], emptyText: '空' }).w.text()).toContain('空')
@@ -210,10 +235,18 @@ describe('ParallelCoordinatesChart', () => {
     const ctx = { setTransform: () => {}, clearRect: () => {}, stroke: (p: unknown) => strokes.push(p), strokeStyle: '', globalAlpha: 1, lineWidth: 1 }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never)
     vi.stubGlobal('Path2D', class { constructor(public d: string) {} })
-    const { w } = mountIt({ canvasThreshold: 2 })
+    const { w, chart, plot, at } = mountIt({ canvasThreshold: 2 })
     await nextTick()
     await nextTick()
     expect(w.find('canvas').exists()).toBe(true)
+    // 畫在 Canvas 上的線一樣可以滑過看數值、點選
+    mouse(plot(), 'mousemove', ...at(0, 0.9))
+    await nextTick()
+    expect(w.find('[data-export-ignore]').text()).toContain('r1')
+    mouse(plot(), 'click', ...at(0, 0.9))
+    expect(chart().emitted('line-click')![0][0]).toBe(data[0])
+    mouse(plot(), 'mouseleave', 0, 0)
+    await nextTick()
     // 每次重畫畫 3 條（掛載後容器出現時會再畫一次）
     expect(strokes.length % 3).toBe(0)
     expect(strokes.length).toBeGreaterThan(0)

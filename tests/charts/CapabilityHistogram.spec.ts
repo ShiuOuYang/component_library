@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import CapabilityHistogram from '@/components/library/charts/CapabilityHistogram.vue'
 import type { CapabilityResult, HistogramBin, HistogramTooltip } from '@/components/library'
 import { computeCapability } from '@/components/library/charts/utils/spc'
+import { pointer } from './plotMouse'
 
 /** 40 筆，平均約 9.99 */
 const VALUES = Array.from({ length: 40 }, (_, i) => 10 + ((i % 9) - 4) * 0.05 + (i % 2 ? 0.01 : -0.01))
@@ -292,11 +293,7 @@ describe('CapabilityHistogram：互動', () => {
     expect((await mountChart()).find('[data-spec-handle]').exists()).toBe(false)
     wrapper!.unmount()
     const w = await mountChart({ binCount: 6, draggableSpecs: true })
-    const fire = (type: string, x: number) => {
-      const e = new Event(type)
-      Object.defineProperty(e, 'clientX', { value: x })
-      window.dispatchEvent(e)
-    }
+    const fire = (type: string, x: number) => pointer(window, type, x, 0)
     const usl = w.find('[data-spec-handle="usl"]')
     expect(usl.attributes('aria-valuetext')).toBe('10.5')
     const cpk0 = lastCap(w).cpk!
@@ -309,7 +306,7 @@ describe('CapabilityHistogram：互動', () => {
     expect(w.emitted('update:usl')).toHaveLength(2)
     expect(lastCap(w).cpk!).toBeLessThan(cpk0)
     // 拖到最左邊：被 LSL 擋住，停在 LSL + 一格
-    await usl.trigger('pointerdown')
+    pointer(usl.element, 'pointerdown', 300, 0)
     fire('pointermove', 0)
     await nextTick()
     expect(w.find('[data-spec-handle="usl"]').attributes('aria-valuenow')).toBe('9.51')
@@ -319,7 +316,7 @@ describe('CapabilityHistogram：互動', () => {
     expect(w.emitted('update:usl')![2]).toEqual([9.51])
     expect(bars(w).some((b) => b.classes().includes('is-out'))).toBe(true)
     // LSL 往右拖到最右邊：被 USL 擋住
-    await w.find('[data-spec-handle="lsl"]').trigger('pointerdown')
+    pointer(w.find('[data-spec-handle="lsl"]').element, 'pointerdown', 100, 0)
     fire('pointermove', 5000)
     fire('pointerup', 5000)
     expect(w.emitted('update:lsl')![0]).toEqual([9.5])

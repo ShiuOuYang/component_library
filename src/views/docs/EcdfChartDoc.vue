@@ -15,7 +15,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">三家供應商的拉伸強度</h2>
         <p class="text-sm text-content-secondary mb-4">
           虛線是規格下限 410 MPa，標題列寫出各組低於下限的比例。<strong>點圖例</strong>強調一家（<code>v-model:selected</code>），
-          這時 KS 檢定改成「這一家對其他家」；<strong>點圖面</strong>在那個值放一條探針（<code>v-model:probe</code>），標題列寫出各組在探針左側的比例。
+          這時 KS 檢定改成「這一家對其他家」；<strong>點圖面</strong>在那個值放一條探針（<code>v-model:probe</code>），圖下方寫出各組在探針左側的比例。
           Tab 進圖後 ← → 逐值移動、↑ ↓ 換強調的組、Enter 放探針、Esc 依序關閉提示、取消選段、清探針、清強調。
           右上角切換<strong>分位數</strong>（<code>quantile-selectable</code>）：P5 是「95% 的料都高於這個值」，訂保證強度時比平均實用。
           <strong>在圖上左右拖曳</strong>（<code>range-selectable</code>，鍵盤用 Shift + ← →）選一段範圍，看各家有多少比例落在裡面。

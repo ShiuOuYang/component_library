@@ -8,7 +8,7 @@
         v-for="(lv, li) in props.levels"
         :key="`${li}-${lv}`"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        class="relative inline-flex items-center gap-1 rounded py-0.5 pl-1.5 pr-3 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
         :class="sortLevel === li ? 'bg-surface-secondary font-medium text-content-primary' : ''"
         :aria-pressed="sortLevel === li"
         :title="sortLevel === li ? t.sortReset : t.sortBy(lv)"
@@ -20,7 +20,8 @@
         @click="toggleSort(li)"
       >
         <span class="inline-block size-2.5 rounded-sm" :style="{ background: levelColor(li) }" aria-hidden="true"></span>{{ lv }}
-        <span v-if="sortLevel === li" aria-hidden="true">↓</span>
+        <!-- 箭頭放在右邊的留白裡：換一級排序時其他級不會移位 -->
+        <span v-if="sortLevel === li" class="absolute right-0.5 top-1/2 -translate-y-1/2 text-[10px] leading-none" aria-hidden="true">↓</span>
       </button>
     </div>
 
@@ -176,6 +177,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -282,6 +284,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    levelFocus.value = null
+  },
+})
 
 // === 資料 ===
 const nLevels = computed(() => props.levels.length)

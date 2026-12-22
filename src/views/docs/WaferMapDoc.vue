@@ -23,7 +23,6 @@
             <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
               <span aria-hidden="true">分圈</span>
               <ChptSegmented v-model="rings" :options="[{ label: '不分', value: 0 }, { label: '3 圈', value: 3 }, { label: '5 圈', value: 5 }]" aria-label="分圈" size="xs" />
-              <span class="text-xs">region：<code>{{ JSON.stringify(region) }}</code></span>
             </div>
             <div style="height: 460px">
               <WaferMap
@@ -41,6 +40,7 @@
             <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">
               {{ picked ? `已選取 (${picked.x}, ${picked.y})：${picked.binLabel}` : '點一顆晶粒選取' }}
             </p>
+            <p class="mt-1 min-w-0 break-words text-xs text-content-secondary">region：<code>{{ JSON.stringify(region) }}</code></p>
           </div>
           <ChptCodeBlock :code="binCode" />
         </div>

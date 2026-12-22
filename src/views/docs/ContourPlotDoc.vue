@@ -23,8 +23,6 @@
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="bondGoal" :options="goalOptions" size="sm" aria-label="最佳點的目標" />
           <ChptSwitch v-model="bondSpec" label="規格（≥ 8 g）" />
-          <span class="text-xs text-content-secondary" aria-live="polite">{{ bondHover }}</span>
-          <span class="text-xs text-content-secondary">v-model:pins = {{ bondPins.length }} 點</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ContourPlot
@@ -44,6 +42,10 @@
             @hover="(h) => (bondHover = h ? `功率 ${h.x.toFixed(1)} mW、時間 ${h.y.toFixed(1)} ms → ${h.z.toFixed(2)} g` : '')"
           />
         </div>
+        <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+          <span aria-live="polite">{{ bondHover }}</span>
+          <span>v-model:pins = {{ bondPins.length }} 點</span>
+        </p>
         <ChptCodeBlock class="mt-4" :code="bondCode" />
       </section>
 

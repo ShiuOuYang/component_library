@@ -61,204 +61,207 @@
           <span class="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">skip_next</span>
           {{ t.oocNext(oocCells.length) }}
         </button>
-        <button v-if="pinnedOp !== null || pinnedPart !== null" type="button" class="grr-link" data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
-      </div>
-
-      <!-- 已選零件：各作業員的量測值與偏差 -->
-      <div v-if="partDetail" class="rounded-md border border-stroke-light bg-surface-primary p-2 text-xs" data-part-detail>
-        <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
-          <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>
-          <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
-          <button type="button" class="grr-link ml-auto" data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
-        </div>
-        <div v-scroll-region="t.partDetail(partDetail.part)" class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-          <table class="w-full tabular-nums">
-            <thead>
-              <tr class="border-b border-stroke-default text-content-secondary">
-                <th scope="col" class="whitespace-nowrap py-1 pr-2 text-left font-medium">{{ t.operator }}</th>
-                <th scope="col" class="whitespace-nowrap px-2 py-1 text-left font-medium">{{ t.values }}</th>
-                <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.mean }}</th>
-                <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.range }}</th>
-                <th scope="col" class="whitespace-nowrap py-1 pl-2 text-right font-medium">{{ t.deviation }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="r in partDetail.rows"
-                :key="r.operator"
-                class="border-b border-stroke-light"
-                :class="pinnedOp === r.operator ? 'bg-accent-subtle' : ''"
-                :data-detail-op="r.operator"
-              >
-                <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-medium text-content-primary">
-                  <span class="mr-1 inline-block h-2 w-2 rounded-full" :style="{ background: opColor(r.index) }" aria-hidden="true" />{{ r.operator }}
-                </th>
-                <td class="whitespace-nowrap px-2 py-1 text-content-secondary">{{ r.values.map(fmtFine).join(' / ') }}</td>
-                <td class="px-2 py-1 text-right text-content-primary">{{ fmtFine(r.mean) }}</td>
-                <td class="px-2 py-1 text-right" :class="r.overUcl ? 'font-semibold text-danger' : 'text-content-primary'" :data-over-ucl="r.overUcl || undefined">{{ fmtFine(r.range) }}</td>
-                <td class="py-1 pl-2 text-right" :class="partDetail.worst?.operator === r.operator ? 'font-semibold text-content-primary' : 'text-content-secondary'">{{ fmtSigned(r.diff) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <!-- 只有一欄（手機）時這一列放不下它：零件明細自己有關閉鈕，作業員再點一次就取消 -->
+        <button v-if="gridCols > 1 && (pinnedOp !== null || pinnedPart !== null)" type="button" class="grr-link" data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
       </div>
 
       <div class="grid gap-4" :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }">
-        <figure v-for="pk in shownPanels" :key="pk" class="relative m-0 rounded-md border border-stroke-light bg-surface-primary p-2" :data-panel="pk">
-          <figcaption class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-content-primary">
-            {{ t.panels[pk] }}
-            <span v-if="pk === 'components'" class="flex flex-wrap gap-2 font-normal text-content-secondary">
-              <span v-for="s in compSeries" :key="s.key" class="inline-flex items-center gap-1"><span class="inline-block h-2 w-2.5 rounded-sm" :style="{ background: s.color }" />{{ s.label }}</span>
-            </span>
-            <span v-else-if="pk === 'mean'" class="font-normal text-content-tertiary">{{ t.outside(fmtPct(outsidePct)) }}</span>
-            <span v-else-if="pk === 'byPart'" class="font-normal text-content-tertiary">{{ t.partHint }}</span>
-          </figcaption>
+        <template v-for="(pk, at) in shownPanels" :key="pk">
+          <figure class="relative m-0 rounded-md border border-stroke-light bg-surface-primary p-2" :data-panel="pk">
+            <figcaption class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-content-primary">
+              {{ t.panels[pk] }}
+              <span v-if="pk === 'components'" class="flex flex-wrap gap-2 font-normal text-content-secondary">
+                <span v-for="s in compSeries" :key="s.key" class="inline-flex items-center gap-1"><span class="inline-block h-2 w-2.5 rounded-sm" :style="{ background: s.color }" />{{ s.label }}</span>
+              </span>
+              <span v-else-if="pk === 'mean'" class="font-normal text-content-tertiary">{{ t.outside(fmtPct(outsidePct)) }}</span>
+              <span v-else-if="pk === 'byPart'" class="font-normal text-content-tertiary">{{ t.partHint }}</span>
+            </figcaption>
 
-          <svg
-            :width="panelW"
-            :height="props.panelHeight"
-            class="block outline-none"
-            :role="pk === 'byPart' ? 'slider' : 'img'"
-            :tabindex="pk === 'byPart' ? 0 : undefined"
-            :aria-label="panelAria(pk)"
-            :aria-valuetext="pk === 'byPart' ? partText : undefined"
-            :aria-valuemin="pk === 'byPart' ? 1 : undefined"
-            :aria-valuemax="pk === 'byPart' ? res.parts.length : undefined"
-            :aria-valuenow="pk === 'byPart' ? kbPart + 1 : undefined"
-            :class="pk === 'byPart' ? 'focus-visible:ring-2 focus-visible:ring-stroke-focus rounded' : ''"
-            @mouseleave="onLeave"
-            @keydown="pk === 'byPart' ? onPartKey($event) : undefined"
-            @focus="pk === 'byPart' ? onPartFocus() : undefined"
-            @blur="pk === 'byPart' ? onLeave() : undefined"
-          >
-            <!-- y 軸 -->
-            <g aria-hidden="true">
-              <template v-for="tk in yTicks(pk)" :key="tk">
-                <line :x1="M.l" :x2="panelW - rOf(pk)" :y1="yOf(pk, tk)" :y2="yOf(pk, tk)" :style="{ stroke: chartTheme.grid }" />
-                <text :x="M.l - 4" :y="yOf(pk, tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pk === 'components' ? `${tk}%` : fmt(tk) }}</text>
-              </template>
-            </g>
-
-            <!-- ① 變異成分 -->
-            <g v-if="pk === 'components'">
-              <g v-for="lv in [10, 30]" :key="lv" aria-hidden="true">
-                <line :x1="M.l" :x2="panelW - M.r" :y1="yOf(pk, lv)" :y2="yOf(pk, lv)" stroke-dasharray="4 3" :style="{ stroke: lv === 10 ? chartPalette.good : chartPalette.critical }" />
-                <text :x="panelW - M.r + 4" :y="yOf(pk, lv) + (lv === 10 ? 4 : -2)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ lv }}%</text>
-              </g>
-              <g v-for="(g, gi) in compGroups" :key="g.source" :data-comp="g.source">
-                <rect
-                  v-for="(s, si) in compSeries"
-                  :key="s.key"
-                  :x="compX(gi, si)"
-                  :y="yOf(pk, s.value(g))"
-                  :width="compBarW"
-                  :height="Math.max(0, yOf(pk, 0) - yOf(pk, s.value(g)))"
-                  :style="{ fill: s.color }"
-                  :data-series="s.key"
-                  @mouseenter="showTip(pk, compX(gi, si) + compBarW / 2, yOf(pk, s.value(g)), [t.sources[g.source], t.labeled(s.label, fmtPct(s.value(g)))])"
-                />
-                <text :x="bandX(gi, compGroups.length)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.short[g.source] }}</text>
-              </g>
-            </g>
-
-            <!-- ② R 圖、③ X̄ 圖：依作業員分段 -->
-            <g v-else-if="pk === 'range' || pk === 'mean'">
+            <svg
+              :width="panelW"
+              :height="props.panelHeight"
+              class="block outline-none"
+              :role="pk === 'byPart' ? 'slider' : 'img'"
+              :tabindex="pk === 'byPart' ? 0 : undefined"
+              :aria-label="panelAria(pk)"
+              :aria-valuetext="pk === 'byPart' ? partText : undefined"
+              :aria-valuemin="pk === 'byPart' ? 1 : undefined"
+              :aria-valuemax="pk === 'byPart' ? res.parts.length : undefined"
+              :aria-valuenow="pk === 'byPart' ? kbPart + 1 : undefined"
+              :class="pk === 'byPart' ? 'focus-visible:ring-2 focus-visible:ring-stroke-focus rounded' : ''"
+              @mouseleave="onLeave"
+              @keydown="pk === 'byPart' ? onPartKey($event) : undefined"
+              @focus="pk === 'byPart' ? onPartFocus() : undefined"
+              @blur="pk === 'byPart' ? onLeave() : undefined"
+            >
+              <!-- y 軸 -->
               <g aria-hidden="true">
-                <line v-for="(lim, li) in limitsOf(pk)" :key="li" :x1="M.l" :x2="panelW - M.r" :y1="yOf(pk, lim.v)" :y2="yOf(pk, lim.v)" :stroke-dasharray="lim.center ? undefined : '4 3'" :style="{ stroke: lim.center ? chartTheme.axis : chartTheme.danger }" />
-                <text v-for="(lim, li) in limitLabels(pk)" :key="`l${li}`" :x="panelW - M.r + 4" :y="lim.y" dy="0.35em" font-size="9" :style="{ fill: lim.center ? chartTheme.textMuted : chartTheme.danger }">{{ lim.label }}</text>
-                <line v-for="j in res.operators.length - 1" :key="`sep${j}`" :x1="cellX(j * res.parts.length) - cellStep / 2" :x2="cellX(j * res.parts.length) - cellStep / 2" :y1="M.t" :y2="props.panelHeight - M.b" :style="{ stroke: chartTheme.border }" />
+                <template v-for="tk in yTicks(pk)" :key="tk">
+                  <line :x1="M.l" :x2="panelW - rOf(pk)" :y1="yOf(pk, tk)" :y2="yOf(pk, tk)" :style="{ stroke: chartTheme.grid }" />
+                  <text :x="M.l - 4" :y="yOf(pk, tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pk === 'components' ? `${tk}%` : fmt(tk) }}</text>
+                </template>
               </g>
-              <g v-for="(op, j) in res.operators" :key="op" :data-op-series="op" :style="{ opacity: dimOp(op) ? 0.25 : 1 }">
-                <path :d="cellPath(pk, j)" fill="none" stroke-width="1.5" :style="{ stroke: opColor(j) }" />
-                <circle
-                  v-for="(c, i) in cellsOf(op)"
-                  :key="c.part"
-                  :cx="cellX(j * res.parts.length + i)"
-                  :cy="yOf(pk, pk === 'range' ? c.range : c.mean)"
-                  :r="activePart === c.part ? 4.5 : 3"
-                  :style="{ fill: pk === 'range' && c.range > res.rLimits.ucl ? chartTheme.danger : opColor(j), stroke: chartTheme.surface, opacity: dimPart(c.part) ? 0.35 : 1 }"
-                  stroke-width="1"
-                  :data-cell="`${c.part}|${op}`"
-                  :data-pinned="pinnedPart === c.part && (pinnedOp === null || pinnedOp === op) ? '' : undefined"
-                  class="cursor-pointer"
-                  @mouseenter="onCell(pk, c, j * res.parts.length + i)"
-                  @click="clickCell(c)"
-                />
-                <text :x="(cellX(j * res.parts.length) + cellX((j + 1) * res.parts.length - 1)) / 2" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
-              </g>
-            </g>
 
-            <!-- ④ 依零件 -->
-            <g v-else-if="pk === 'byPart'">
-              <rect v-if="pinnedPart !== null" :x="partX(partIdx(pinnedPart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartPalette.primary, opacity: 0.12 }" aria-hidden="true" data-pinned-band />
-              <rect v-if="activePart !== null && activePart !== pinnedPart" :x="partX(partIdx(activePart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartTheme.accent, opacity: 0.08 }" aria-hidden="true" />
-              <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" class="cursor-pointer" @mouseenter="onPart(pk, pt)" @click="clickPart(pt)">
-                <rect :x="partX(i) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
-                <circle
-                  v-for="(v, k) in partValues(pt)"
-                  :key="k"
-                  :cx="partX(i) + v.dx"
-                  :cy="yOf(pk, v.value)"
-                  r="2.2"
-                  :style="{ fill: opColor(v.opIndex), opacity: dimOp(v.op) ? 0.15 : 0.6 }"
-                />
-                <text :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted, fontWeight: activePart === pt ? 600 : 400 }" aria-hidden="true">{{ shortPart(pt) }}</text>
+              <!-- ① 變異成分 -->
+              <g v-if="pk === 'components'">
+                <g v-for="lv in [10, 30]" :key="lv" aria-hidden="true">
+                  <line :x1="M.l" :x2="panelW - M.r" :y1="yOf(pk, lv)" :y2="yOf(pk, lv)" stroke-dasharray="4 3" :style="{ stroke: lv === 10 ? chartPalette.good : chartPalette.critical }" />
+                  <text :x="panelW - M.r + 4" :y="yOf(pk, lv) + (lv === 10 ? 4 : -2)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ lv }}%</text>
+                </g>
+                <g v-for="(g, gi) in compGroups" :key="g.source" :data-comp="g.source">
+                  <rect
+                    v-for="(s, si) in compSeries"
+                    :key="s.key"
+                    :x="compX(gi, si)"
+                    :y="yOf(pk, s.value(g))"
+                    :width="compBarW"
+                    :height="Math.max(0, yOf(pk, 0) - yOf(pk, s.value(g)))"
+                    :style="{ fill: s.color }"
+                    :data-series="s.key"
+                    @mouseenter="showTip(pk, compX(gi, si) + compBarW / 2, yOf(pk, s.value(g)), [t.sources[g.source], t.labeled(s.label, fmtPct(s.value(g)))])"
+                  />
+                  <text :x="bandX(gi, compGroups.length)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.short[g.source] }}</text>
+                </g>
               </g>
-              <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, res!.partMeans.get(pt)!)]))" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
-              <circle v-for="(pt, i) in res.parts" :key="`m${pt}`" :cx="partX(i)" :cy="yOf(pk, res.partMeans.get(pt)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
-            </g>
 
-            <!-- ⑤ 依作業員：盒鬚 + 平均 -->
-            <g v-else-if="pk === 'byOperator'">
-              <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op, j)" @click="setOp(pinnedOp === op ? null : op)">
-                <rect :x="opX(j) - opStep / 2" :y="M.t" :width="opStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
-                <line :x1="opX(j)" :x2="opX(j)" :y1="yOf(pk, opStats[j].min)" :y2="yOf(pk, opStats[j].max)" :style="{ stroke: chartTheme.axis }" />
-                <rect
-                  :x="opX(j) - boxW / 2"
-                  :y="yOf(pk, opStats[j].q3)"
-                  :width="boxW"
-                  :height="Math.max(1, yOf(pk, opStats[j].q1) - yOf(pk, opStats[j].q3))"
-                  rx="2"
-                  :style="{ fill: opColor(j), fillOpacity: 0.25, stroke: opColor(j) }"
-                />
-                <line :x1="opX(j) - boxW / 2" :x2="opX(j) + boxW / 2" :y1="yOf(pk, opStats[j].median)" :y2="yOf(pk, opStats[j].median)" stroke-width="2" :style="{ stroke: opColor(j) }" />
-                <text :x="opX(j)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
+              <!-- ② R 圖、③ X̄ 圖：依作業員分段 -->
+              <g v-else-if="pk === 'range' || pk === 'mean'">
+                <g aria-hidden="true">
+                  <line v-for="(lim, li) in limitsOf(pk)" :key="li" :x1="M.l" :x2="panelW - M.r" :y1="yOf(pk, lim.v)" :y2="yOf(pk, lim.v)" :stroke-dasharray="lim.center ? undefined : '4 3'" :style="{ stroke: lim.center ? chartTheme.axis : chartTheme.danger }" />
+                  <text v-for="(lim, li) in limitLabels(pk)" :key="`l${li}`" :x="panelW - M.r + 4" :y="lim.y" dy="0.35em" font-size="9" :style="{ fill: lim.center ? chartTheme.textMuted : chartTheme.danger }">{{ lim.label }}</text>
+                  <line v-for="j in res.operators.length - 1" :key="`sep${j}`" :x1="cellX(j * res.parts.length) - cellStep / 2" :x2="cellX(j * res.parts.length) - cellStep / 2" :y1="M.t" :y2="props.panelHeight - M.b" :style="{ stroke: chartTheme.border }" />
+                </g>
+                <g v-for="(op, j) in res.operators" :key="op" :data-op-series="op" :style="{ opacity: dimOp(op) ? 0.25 : 1 }">
+                  <path :d="cellPath(pk, j)" fill="none" stroke-width="1.5" :style="{ stroke: opColor(j) }" />
+                  <circle
+                    v-for="(c, i) in cellsOf(op)"
+                    :key="c.part"
+                    :cx="cellX(j * res.parts.length + i)"
+                    :cy="yOf(pk, pk === 'range' ? c.range : c.mean)"
+                    :r="activePart === c.part ? 4.5 : 3"
+                    :style="{ fill: pk === 'range' && c.range > res.rLimits.ucl ? chartTheme.danger : opColor(j), stroke: chartTheme.surface, opacity: dimPart(c.part) ? 0.35 : 1 }"
+                    stroke-width="1"
+                    :data-cell="`${c.part}|${op}`"
+                    :data-pinned="pinnedPart === c.part && (pinnedOp === null || pinnedOp === op) ? '' : undefined"
+                    class="cursor-pointer"
+                    @mouseenter="onCell(pk, c, j * res.parts.length + i)"
+                    @click="clickCell(pk, c)"
+                  />
+                  <text :x="(cellX(j * res.parts.length) + cellX((j + 1) * res.parts.length - 1)) / 2" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
+                </g>
               </g>
-              <path :d="meanPath(res.operators.map((op, j) => [opX(j), yOf(pk, res!.operatorMeans.get(op)!)]))" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
-              <circle v-for="(op, j) in res.operators" :key="`m${op}`" :cx="opX(j)" :cy="yOf(pk, res.operatorMeans.get(op)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
-            </g>
 
-            <!-- ⑥ 交互作用 -->
-            <g v-else-if="pk === 'interaction'">
-              <g v-for="(op, j) in res.operators" :key="op" :data-op-line="op" :style="{ opacity: dimOp(op) ? 0.2 : 1 }">
-                <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, cell(pt, op).mean)]))" fill="none" stroke-width="2" :style="{ stroke: opColor(j) }" />
-                <circle
-                  v-for="(pt, i) in res.parts"
-                  :key="pt"
-                  :cx="partX(i)"
-                  :cy="yOf(pk, cell(pt, op).mean)"
-                  :r="activePart === pt ? 4.5 : 3"
-                  :style="{ fill: opColor(j), stroke: chartTheme.surface }"
-                  class="cursor-pointer"
-                  @mouseenter="onCell(pk, cell(pt, op), null, i)"
-                  @click="clickCell(cell(pt, op))"
-                />
+              <!-- ④ 依零件 -->
+              <g v-else-if="pk === 'byPart'">
+                <rect v-if="pinnedPart !== null" :x="partX(partIdx(pinnedPart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartPalette.primary, opacity: 0.12 }" aria-hidden="true" data-pinned-band />
+                <rect v-if="activePart !== null && activePart !== pinnedPart" :x="partX(partIdx(activePart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" :style="{ fill: chartTheme.accent, opacity: 0.08 }" aria-hidden="true" />
+                <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" class="cursor-pointer" @mouseenter="onPart(pk, pt)" @click="clickPart(pt)">
+                  <rect :x="partX(i) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
+                  <circle
+                    v-for="(v, k) in partValues(pt)"
+                    :key="k"
+                    :cx="partX(i) + v.dx"
+                    :cy="yOf(pk, v.value)"
+                    r="2.2"
+                    :style="{ fill: opColor(v.opIndex), opacity: dimOp(v.op) ? 0.15 : 0.6 }"
+                  />
+                  <text :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted, fontWeight: activePart === pt ? 600 : 400 }" aria-hidden="true">{{ shortPart(pt) }}</text>
+                </g>
+                <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, res!.partMeans.get(pt)!)]))" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
+                <circle v-for="(pt, i) in res.parts" :key="`m${pt}`" :cx="partX(i)" :cy="yOf(pk, res.partMeans.get(pt)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
               </g>
-              <text v-for="(pt, i) in res.parts" :key="`x${pt}`" :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted }" aria-hidden="true">{{ shortPart(pt) }}</text>
-            </g>
-          </svg>
 
-          <div
-            v-if="tip && tip.panel === pk"
-            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-            :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
-            data-export-ignore
-            data-tip
-          >
-            <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+              <!-- ⑤ 依作業員：盒鬚 + 平均 -->
+              <g v-else-if="pk === 'byOperator'">
+                <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op, j)" @click="setOp(pinnedOp === op ? null : op)">
+                  <rect :x="opX(j) - opStep / 2" :y="M.t" :width="opStep" :height="props.panelHeight - M.t - M.b" fill="transparent" />
+                  <line :x1="opX(j)" :x2="opX(j)" :y1="yOf(pk, opStats[j].min)" :y2="yOf(pk, opStats[j].max)" :style="{ stroke: chartTheme.axis }" />
+                  <rect
+                    :x="opX(j) - boxW / 2"
+                    :y="yOf(pk, opStats[j].q3)"
+                    :width="boxW"
+                    :height="Math.max(1, yOf(pk, opStats[j].q1) - yOf(pk, opStats[j].q3))"
+                    rx="2"
+                    :style="{ fill: opColor(j), fillOpacity: 0.25, stroke: opColor(j) }"
+                  />
+                  <line :x1="opX(j) - boxW / 2" :x2="opX(j) + boxW / 2" :y1="yOf(pk, opStats[j].median)" :y2="yOf(pk, opStats[j].median)" stroke-width="2" :style="{ stroke: opColor(j) }" />
+                  <text :x="opX(j)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ op }}</text>
+                </g>
+                <path :d="meanPath(res.operators.map((op, j) => [opX(j), yOf(pk, res!.operatorMeans.get(op)!)]))" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
+                <circle v-for="(op, j) in res.operators" :key="`m${op}`" :cx="opX(j)" :cy="yOf(pk, res.operatorMeans.get(op)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
+              </g>
+
+              <!-- ⑥ 交互作用 -->
+              <g v-else-if="pk === 'interaction'">
+                <g v-for="(op, j) in res.operators" :key="op" :data-op-line="op" :style="{ opacity: dimOp(op) ? 0.2 : 1 }">
+                  <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, cell(pt, op).mean)]))" fill="none" stroke-width="2" :style="{ stroke: opColor(j) }" />
+                  <circle
+                    v-for="(pt, i) in res.parts"
+                    :key="pt"
+                    :cx="partX(i)"
+                    :cy="yOf(pk, cell(pt, op).mean)"
+                    :r="activePart === pt ? 4.5 : 3"
+                    :style="{ fill: opColor(j), stroke: chartTheme.surface }"
+                    class="cursor-pointer"
+                    @mouseenter="onCell(pk, cell(pt, op), null, i)"
+                    @click="clickCell(pk, cell(pt, op))"
+                  />
+                </g>
+                <text v-for="(pt, i) in res.parts" :key="`x${pt}`" :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted }" aria-hidden="true">{{ shortPart(pt) }}</text>
+              </g>
+            </svg>
+
+            <div
+              v-if="tip && tip.panel === pk"
+              class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
+              :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+              data-export-ignore
+              data-tip
+            >
+              <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
+            </div>
+          </figure>
+
+          <!-- 已選零件：各作業員的量測值與偏差；接在點的那張圖下面，圖才不會往下掉 -->
+          <div v-if="partDetail && at === detailAfter" class="col-span-full rounded-md border border-stroke-light bg-surface-primary p-2 text-xs" data-part-detail>
+            <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
+              <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>
+              <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
+              <button type="button" class="grr-link ml-auto" data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
+            </div>
+            <div v-scroll-region="t.partDetail(partDetail.part)" class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+              <table class="w-full tabular-nums">
+                <thead>
+                  <tr class="border-b border-stroke-default text-content-secondary">
+                    <th scope="col" class="whitespace-nowrap py-1 pr-2 text-left font-medium">{{ t.operator }}</th>
+                    <th scope="col" class="whitespace-nowrap px-2 py-1 text-left font-medium">{{ t.values }}</th>
+                    <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.mean }}</th>
+                    <th scope="col" class="whitespace-nowrap px-2 py-1 text-right font-medium">{{ t.range }}</th>
+                    <th scope="col" class="whitespace-nowrap py-1 pl-2 text-right font-medium">{{ t.deviation }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="r in partDetail.rows"
+                    :key="r.operator"
+                    class="border-b border-stroke-light"
+                    :class="pinnedOp === r.operator ? 'bg-accent-subtle' : ''"
+                    :data-detail-op="r.operator"
+                  >
+                    <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-medium text-content-primary">
+                      <span class="mr-1 inline-block h-2 w-2 rounded-full" :style="{ background: opColor(r.index) }" aria-hidden="true" />{{ r.operator }}
+                    </th>
+                    <td class="whitespace-nowrap px-2 py-1 text-content-secondary">{{ r.values.map(fmtFine).join(' / ') }}</td>
+                    <td class="px-2 py-1 text-right text-content-primary">{{ fmtFine(r.mean) }}</td>
+                    <td class="px-2 py-1 text-right" :class="r.overUcl ? 'font-semibold text-danger' : 'text-content-primary'" :data-over-ucl="r.overUcl || undefined">{{ fmtFine(r.range) }}</td>
+                    <td class="py-1 pl-2 text-right" :class="partDetail.worst?.operator === r.operator ? 'font-semibold text-content-primary' : 'text-content-secondary'">{{ fmtSigned(r.diff) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </figure>
+        </template>
       </div>
 
       <!-- 數值表 -->
@@ -324,6 +327,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeGage, outsideFraction, type GageCell, type GageComponent, type GageResult, type GageRow } from './utils/gageRR'
 import { useLocale } from '../shared/config'
@@ -409,6 +413,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    onLeave()
+    hoverOp.value = null
+  },
+})
 
 // ---- 計算 ----
 const analysis = computed(() =>
@@ -428,6 +438,14 @@ const partIdx = (pt: string) => res.value!.parts.indexOf(pt)
 const GAP = 16
 const M = { l: 48, r: 60, t: 10, b: 24 }
 const gridCols = computed(() => (effectiveWidth.value >= 760 ? 2 : 1))
+/** 明細開在哪張圖下面：點的那張。開著的時候不搬家，不然上面的高度變了，點的圖又會跳 */
+const detailUnder = ref<GagePanel>('byPart')
+/** 明細接在第幾張圖後面：那張圖所在的那一列的最後一張 */
+const detailAfter = computed(() => {
+  const n = shownPanels.value.length
+  const i = shownPanels.value.indexOf(detailUnder.value)
+  return i < 0 ? n - 1 : Math.min(n, (Math.floor(i / gridCols.value) + 1) * gridCols.value) - 1
+})
 const panelW = computed(() => Math.max(220, Math.floor((effectiveWidth.value - GAP * (gridCols.value - 1)) / gridCols.value) - 18))
 /** 有界限 / 參考線標籤的圖（變異成分、R、X̄）右側留空間放標籤，其他圖用窄邊 */
 const LABELED: GagePanel[] = ['components', 'range', 'mean']
@@ -596,8 +614,9 @@ function setOp(op: string | null): void {
   emit('update:selectedOperator', op)
   announcement.value = op === null ? t.value.cleared : t.value.labeled(t.value.operator, op)
 }
-function setPart(pt: string | null): void {
+function setPart(pt: string | null, from: GagePanel = 'byPart'): void {
   if (pinnedPart.value === pt) return
+  if (pinnedPart.value === null) detailUnder.value = from
   pinnedPart.value = pt
   emit('update:selectedPart', pt)
   if (pt !== null && res.value) kbPart.value = Math.max(0, res.value.parts.indexOf(pt))
@@ -611,10 +630,10 @@ function clickPart(pt: string): void {
   emit('part-click', pt)
   setPart(pinnedPart.value === pt ? null : pt)
 }
-function clickCell(c: GageCell): void {
+function clickCell(pk: GagePanel, c: GageCell): void {
   emit('cell-click', c)
   const same = pinnedPart.value === c.part && pinnedOp.value === c.operator
-  setPart(same ? null : c.part)
+  setPart(same ? null : c.part, pk)
   setOp(same ? null : c.operator)
 }
 
@@ -629,7 +648,7 @@ function nextOoc(): void {
   if (!list.length) return
   const cur = list.findIndex((c) => c.part === pinnedPart.value && c.operator === pinnedOp.value)
   const c = list[(cur + 1) % list.length]
-  setPart(c.part)
+  setPart(c.part, 'range')
   setOp(c.operator)
   announcement.value = t.value.clauses([`${t.value.part} ${c.part} · ${t.value.operator} ${c.operator}`, `${t.value.range} ${fmt(c.range)}`, `UCL ${fmt(res.value!.rLimits.ucl)}`])
 }

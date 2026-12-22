@@ -3,7 +3,7 @@
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div ref="containerRef" class="relative" :style="{ height: `${chartHeight}px` }">
       <p v-if="!series.groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.ridgeline.empty }}</p>
-      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" role="group" :aria-label="ariaLabel" @mousemove="onSvgMove" @mouseleave="onSvgLeave">
+      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" :class="{ 'touch-pan-y touch-pinch-zoom': props.showValueCursor && props.autoResize }" role="group" :aria-label="ariaLabel" @mousemove="onSvgMove" @mouseleave="onSvgLeave" @pointermove="onTouchMove">
         <!-- 刻度 -->
         <g aria-hidden="true">
           <g v-for="t in ticks" :key="`t${t}`">
@@ -156,6 +156,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
@@ -251,6 +252,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onSvgLeave, follow: onSvgMove })
 
 // ---- 資料 ----
 const spec = computed<RidgelineSpec>(() => props.spec ?? {})

@@ -2,30 +2,7 @@
   <div class="ecdf-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="ksText" :style="{ color: ksSignificant ? chartTheme.danger : undefined }" data-ks>{{ ksText }}</span>
-      <span v-for="(st, i) in specTexts" :key="i" data-spec-text>{{ st }}</span>
-      <span v-if="props.quantileSelectable && groups.length" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.quantile" data-quantile-switch>
-        <button
-          v-for="q in quantileOptions"
-          :key="q"
-          type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
-          :aria-pressed="quantileValue === q"
-          :data-quantile="q"
-          @click="setQuantile(quantileValue === q ? null : q)"
-        >{{ qName(q) }}</button>
-      </span>
-    </div>
-    <p v-if="quantileText" class="text-xs tabular-nums text-content-primary" data-quantile-text>{{ quantileText }}</p>
-    <p v-if="props.rangeSelectable && groups.length" class="text-xs text-content-secondary" data-range>
-      <template v-if="rangeText">
-        <span class="tabular-nums text-content-primary" data-range-text>{{ rangeText }}</span>
-        <button type="button" class="ecdf-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-      </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
-    </p>
-    <div v-if="groups.length > 1 || probeText" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
-      <!-- 圖例：點一下強調該組 -->
+      <!-- 圖例：點一下強調該組。排在檢定結果前面，文字變長換行時圖例不會移位 -->
       <template v-if="groups.length > 1">
         <button
           v-for="g in groupViews"
@@ -41,11 +18,21 @@
           <span class="inline-block h-0.5 w-3 rounded" :style="{ background: g.color }" />{{ g.text }}
         </button>
       </template>
-      <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
-        {{ probeText }}
-        <button type="button" class="ecdf-link" data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
+      <span v-if="ksText" :style="{ color: ksSignificant ? chartTheme.danger : undefined }" data-ks>{{ ksText }}</span>
+      <span v-for="(st, i) in specTexts" :key="i" data-spec-text>{{ st }}</span>
+      <span v-if="props.quantileSelectable && groups.length" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.quantile" data-quantile-switch>
+        <button
+          v-for="q in quantileOptions"
+          :key="q"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="quantileValue === q"
+          :data-quantile="q"
+          @click="setQuantile(quantileValue === q ? null : q)"
+        >{{ qName(q) }}</button>
       </span>
     </div>
+    <p v-if="quantileText" class="text-xs tabular-nums text-content-primary" data-quantile-text>{{ quantileText }}</p>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -54,6 +41,7 @@
         :width="svgWidth"
         :height="svgHeight"
         class="ecdf-svg block select-none"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -122,7 +110,7 @@
           </g>
         </g>
 
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" :class="{ 'ecdf-draggable': props.rangeSelectable }" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @pointermove="onTouchMove" @click="onClick" />
 
         <!-- 分位數：橫線碰到各組曲線後往下到數值軸 -->
         <g v-if="quantileView" pointer-events="none" aria-hidden="true" data-quantile-line>
@@ -163,6 +151,19 @@
         </div>
       </slot>
     </div>
+    <p v-if="props.rangeSelectable && groups.length" class="text-xs text-content-secondary" data-range>
+      <template v-if="rangeText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ rangeText }}</span>
+        <button type="button" class="ecdf-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
+
+    <!-- 探針的讀數：寫在下面，點了之後圖不會往下跳 -->
+    <p v-if="probeText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-probe-text>
+      {{ probeText }}
+      <button type="button" class="ecdf-link" data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -192,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -292,6 +294,13 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以拖曳選範圍時，左右滑就是選範圍
+  follow: (e) => {
+    if (!props.rangeSelectable) onMove(e)
+  },
+})
 const i18n = useLocale()
 const t = computed(() => i18n.value.ecdf)
 const clipId = `ecdf-clip-${Math.random().toString(36).slice(2, 9)}`
@@ -733,10 +742,6 @@ defineExpose({
 }
 
 /* 左右拖曳選一段；上下滑動仍可捲頁 */
-.ecdf-draggable {
-  touch-action: pan-y;
-}
-
 .ecdf-link {
   border-radius: 0.25rem;
   padding: 0 0.25rem;

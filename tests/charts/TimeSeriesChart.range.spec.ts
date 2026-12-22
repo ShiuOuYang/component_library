@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import TimeSeriesChart from '@/components/library/charts/TimeSeriesChart.vue'
 import { limitBreaches, movingAverage, spanStats } from '@/components/library'
+import { mouse, pointerDrag } from './plotMouse'
 
 /** 選一段比較、移動平均、上下限 */
 const day = (d: number) => `2026-03-${String(d).padStart(2, '0')}`
@@ -22,19 +23,9 @@ const plot = () => w!.find('[data-plot]')
 const live = () => w!.find('p[aria-live]').text()
 const key = (k: string, init: Record<string, unknown> = {}) => plot().trigger('keydown', { key: k, ...init })
 
-async function pointer(type: string, x: number, y = 100) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y }, pointerId: { value: 1 }, button: { value: 0 }, pointerType: { value: 'mouse' } })
-  w!.find('[data-overlay]').element.dispatchEvent(e)
-  await nextTick()
-}
 /** 有單位時左邊多留 24px：繪圖區 640 − 68 − 16 = 556 寬，6 個點 */
 const px = (k: number) => (556 / 5) * k
-async function drag(a: number, b: number) {
-  await pointer('pointerdown', a)
-  await pointer('pointermove', b)
-  await pointer('pointerup', b)
-}
+const drag = (a: number, b: number) => pointerDrag(w!.find('[data-overlay]').element, [a, 100], [b, 100])
 
 describe('TimeSeriesChart：選一段', () => {
   it('拖曳選一段（不放大），列出每條線和其他時間的平均；可再放大、取消', async () => {
@@ -113,7 +104,8 @@ describe('TimeSeriesChart：移動平均與上下限', () => {
     mountIt({ smooth: 3, smoothOptions: [0, 3] })
     expect(w!.findAll('path[data-smooth]')).toHaveLength(2)
     expect(w!.find('path[data-line="SMT 1"]').attributes('stroke-width')).toBe('1')
-    await pointer('pointermove', px(2))
+    mouse(w!.find('[data-overlay]').element, 'mousemove', px(2), 100)
+    await nextTick()
     expect(w!.findAll('[data-tooltip-smooth]').map((s) => s.text())).toEqual(['平均 103.3 片', '平均 75 片'])
     expect(w!.find('[data-smooth-option="3"]').attributes('aria-pressed')).toBe('true')
     expect(w!.find('[data-smooth-option="0"]').text()).toBe('關')

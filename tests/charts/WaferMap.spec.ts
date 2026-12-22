@@ -5,6 +5,7 @@ import WaferMap from '@/components/library/charts/WaferMap.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import { dieRect, farthestCorner, layoutWafer, normalizeRegion, inRegion, summarizeRegion } from '@/components/library/charts/utils/waferMap'
+import { pointer } from './plotMouse'
 
 /**
  * 5 × 5 的晶圓，四個角沒有晶粒（21 顆）。
@@ -219,14 +220,15 @@ describe('WaferMap', () => {
     expect(fills).toHaveLength(21)
   })
   describe('框選區域', () => {
-    const winMouse = (type: string, pt: { clientX: number; clientY: number }) =>
-      window.dispatchEvent(new MouseEvent(type, { clientX: pt.clientX, clientY: pt.clientY, button: 0 }))
+    type Pt = { clientX: number; clientY: number }
+    const down = (w: VueWrapper, pt: Pt) => pointer(hit(w).element, 'pointerdown', pt.clientX, pt.clientY)
+    const win = (type: string, pt: Pt) => pointer(window, type, pt.clientX, pt.clientY)
 
     it('拖曳框選：預覽框、放開送出 update:region、區域良率與全片差距；拖曳後的 click 不算點晶粒', async () => {
       const w = await mountMap({ regionSelect: true })
       expect(w.find('[data-region-hint]').text()).toBe('拖曳框選一塊區域看良率（或聚焦後按 Shift + 方向鍵）')
-      await hit(w).trigger('mousedown', { ...centerOf(2, 1), button: 0 })
-      winMouse('mousemove', centerOf(4, 3))
+      down(w, centerOf(2, 1))
+      win('pointermove', centerOf(4, 3))
       await nextTick()
       const preview = w.find('[data-wafer-region]')
       expect(preview.exists()).toBe(true)
@@ -235,7 +237,7 @@ describe('WaferMap', () => {
       expect(Number(preview.attributes('x'))).toBeCloseTo(a.x)
       expect(Number(preview.attributes('width'))).toBeCloseTo(b.x + b.width - a.x)
       expect(w.emitted('update:region')).toBeFalsy()
-      winMouse('mouseup', centerOf(4, 3))
+      win('pointerup', centerOf(4, 3))
       await nextTick()
       await hit(w).trigger('click', centerOf(4, 3))
       expect(w.emitted('die-click')).toBeFalsy()
@@ -244,8 +246,8 @@ describe('WaferMap', () => {
       expect(w.find('[data-region-stats]').text()).toBe('9 顆，良率 77.8%（全片 90.5%，低 12.7 個百分點）')
       expect(w.find('.wafer-map > .sr-only[aria-live]').text()).toBe('選取區域 X 2–4、Y 1–3 9 顆，良率 77.8%（全片 90.5%，低 12.7 個百分點）')
       // 之後一般的點擊照常是點晶粒
-      await hit(w).trigger('mousedown', { ...centerOf(1, 3), button: 0 })
-      winMouse('mouseup', centerOf(1, 3))
+      down(w, centerOf(1, 3))
+      win('pointerup', centerOf(1, 3))
       await hit(w).trigger('click', centerOf(1, 3))
       expect(w.emitted('die-click')).toHaveLength(1)
       expect(w.emitted('update:region')).toHaveLength(1)
@@ -253,9 +255,9 @@ describe('WaferMap', () => {
 
     it('拖出格子範圍時夾在邊上；清除區域；沒開 regionSelect 時拖曳沒有作用', async () => {
       const w = await mountMap({ regionSelect: true })
-      await hit(w).trigger('mousedown', { ...centerOf(1, 1), button: 0 })
-      winMouse('mousemove', { clientX: 9999, clientY: -50 })
-      winMouse('mouseup', { clientX: 9999, clientY: -50 })
+      down(w, centerOf(1, 1))
+      win('pointermove', { clientX: 9999, clientY: -50 })
+      win('pointerup', { clientX: 9999, clientY: -50 })
       await nextTick()
       expect(w.emitted('update:region')!.at(-1)).toEqual([{ x0: 1, y0: 0, x1: 4, y1: 1 }])
       await w.find('[data-clear-region]').trigger('click')
@@ -263,9 +265,9 @@ describe('WaferMap', () => {
       expect(w.find('[data-wafer-region]').exists()).toBe(false)
       wrapper!.unmount()
       const w2 = await mountMap()
-      await hit(w2).trigger('mousedown', { ...centerOf(1, 1), button: 0 })
-      winMouse('mousemove', centerOf(3, 3))
-      winMouse('mouseup', centerOf(3, 3))
+      down(w2, centerOf(1, 1))
+      win('pointermove', centerOf(3, 3))
+      win('pointerup', centerOf(3, 3))
       await nextTick()
       expect(w2.emitted('update:region')).toBeFalsy()
       expect(w2.find('[data-region-panel]').exists()).toBe(false)

@@ -2,18 +2,22 @@
   <div class="event-drop-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="items.length" data-count-text>{{ t.inRange(visible.length) }}</span>
-      <span v-if="topSource" data-top-source>{{ t.busiestSource(topSource.name, topSource.count) }}</span>
-      <span v-if="peak" data-peak>{{ t.busiestBucket(rangeText(peak.t0, peak.t1), peak.count) }}</span>
-      <span v-if="rangeView" class="inline-flex items-center gap-1 text-content-primary" data-range-text>
-        {{ rangeText(rangeView[0], rangeView[1]) }}
-        <button type="button" class="edc-link" data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
-      </span>
-      <span v-if="rateText" class="text-content-primary" data-rate-text>{{ rateText }}</span>
-      <span v-if="selectedItem" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
-        {{ t.selected(itemTitle(selectedItem)) }}
-        <button type="button" class="edc-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
+      <!-- 類型圖例：點一下隱藏或顯示 -->
+      <template v-if="types.length > 1 || (types.length === 1 && types[0] !== '')">
+        <button
+          v-for="tp in typeViews"
+          :key="tp.key"
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :style="{ opacity: tp.hidden ? 0.45 : 1 }"
+          :aria-pressed="!tp.hidden"
+          :data-legend="tp.key"
+          @click="toggleType(tp.key)"
+        >
+          <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: tp.hidden ? 'transparent' : tp.color, border: `1.5px solid ${tp.color}` }" />
+          {{ tp.name }} <span class="text-content-tertiary">{{ tp.count }}</span>
+        </button>
+      </template>
       <span v-if="props.sortable && baseSources.length > 1" class="ml-auto inline-flex items-center gap-1.5">
         {{ t.sort }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sort" data-sort-switch>
@@ -33,30 +37,9 @@
       <span><span class="mr-1.5 inline-block h-2.5 w-4 rounded-sm border" :style="{ borderColor: chartPalette.warning, background: `color-mix(in srgb, ${chartPalette.warning} 25%, transparent)` }" aria-hidden="true" />{{ burstText }}</span>
       <span class="inline-flex items-center">
         <button type="button" class="edc-link" :aria-label="t.burstPrev" data-prev-burst @click="jumpBurst(-1)">‹</button>
-        <span v-if="burstIndex >= 0" class="text-content-primary" data-burst-at>{{ t.burstAt(burstIndex + 1, bursts.length) }}</span>
         <button type="button" class="edc-link" :aria-label="t.burstNext" data-next-burst @click="jumpBurst(1)">›</button>
       </span>
     </p>
-    <p v-if="relatedText" class="text-xs tabular-nums text-content-primary" data-related-text>
-      {{ relatedText }}
-      <button type="button" class="edc-link" data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
-    </p>
-    <div v-if="types.length > 1 || (types.length === 1 && types[0] !== '')" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
-      <!-- 類型圖例：點一下隱藏或顯示 -->
-      <button
-        v-for="tp in typeViews"
-        :key="tp.key"
-        type="button"
-        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        :style="{ opacity: tp.hidden ? 0.45 : 1 }"
-        :aria-pressed="!tp.hidden"
-        :data-legend="tp.key"
-        @click="toggleType(tp.key)"
-      >
-        <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: tp.hidden ? 'transparent' : tp.color, border: `1.5px solid ${tp.color}` }" />
-        {{ tp.name }} <span class="text-content-tertiary">{{ tp.count }}</span>
-      </button>
-    </div>
 
     <div ref="containerRef" class="relative">
       <p v-if="!items.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -64,7 +47,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="edc-svg block select-none"
+        class="edc-svg block touch-pan-y touch-pinch-zoom select-none"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -103,7 +86,7 @@
             pointer-events="none"
             data-window
           />
-          <rect :x="M.l" :y="OV_TOP" :width="plotW" :height="OV_H" fill="transparent" class="cursor-crosshair" data-overview-hit @mousedown="startDrag($event, 'overview')" />
+          <rect :x="M.l" :y="OV_TOP" :width="plotW" :height="OV_H" fill="transparent" class="cursor-crosshair" data-overview-hit @pointerdown="overviewDrag.onPointerdown" />
         </g>
 
         <!-- 列底色、標籤與筆數 -->
@@ -171,7 +154,7 @@
           class="cursor-crosshair"
           data-hit
           @mousemove="onMove"
-          @mousedown="startDrag($event, 'main')"
+          @pointerdown="mainDrag.onPointerdown"
         />
 
         <!-- 游標時間線 -->
@@ -211,6 +194,28 @@
         </div>
       </slot>
     </div>
+    <!-- 這段範圍的統計：拖出範圍、隱藏類型後會變長變短，寫在下面，圖不會跟著上下移動 -->
+    <p v-if="items.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+      <span v-if="rangeView" class="inline-flex items-center gap-1 text-content-primary" data-range-text>
+        {{ rangeText(rangeView[0], rangeView[1]) }}
+        <button type="button" class="edc-link" data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
+      </span>
+      <span v-if="burstIndex >= 0" class="text-content-primary" data-burst-at>{{ t.burstAt(burstIndex + 1, bursts.length) }}</span>
+      <span data-count-text>{{ t.inRange(visible.length) }}</span>
+      <span v-if="topSource" data-top-source>{{ t.busiestSource(topSource.name, topSource.count) }}</span>
+      <span v-if="peak" data-peak>{{ t.busiestBucket(rangeText(peak.t0, peak.t1), peak.count) }}</span>
+      <span v-if="rateText" class="text-content-primary" data-rate-text>{{ rateText }}</span>
+    </p>
+
+    <!-- 選到的事件：寫在下面，點了之後圖不會往下跳 -->
+    <p v-if="selectedItem" class="flex items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
+      {{ t.selected(itemTitle(selectedItem)) }}
+      <button type="button" class="edc-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
+    <p v-if="relatedText" class="text-xs tabular-nums text-content-primary" data-related-text>
+      {{ relatedText }}
+      <button type="button" class="edc-link" data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -238,10 +243,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -304,7 +311,7 @@ export interface EventDropChartProps {
   autoResize?: boolean
   debounceDelay?: number
   title?: string
-  /** 自訂時間顯示（提示、標題列） */
+  /** 自訂時間顯示（提示、圖下方的統計） */
   timeFormat?: ((time: Date) => string) | null
   enableTooltip?: boolean
   emptyText?: string
@@ -347,6 +354,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 const i18n = useLocale()
 const t = computed(() => i18n.value.eventDrop)
 const clipId = `edc-clip-${Math.random().toString(36).slice(2, 9)}`
@@ -675,7 +683,7 @@ function onMove(event: MouseEvent): void {
 }
 
 // === 拖曳框選 ===
-const drag = ref<{ area: 'main' | 'overview'; x0: number; x1: number; left: number } | null>(null)
+const drag = ref<{ area: 'main' | 'overview'; x0: number; x1: number } | null>(null)
 const dragView = computed(() => {
   const d = drag.value
   if (!d || Math.abs(d.x1 - d.x0) < 4) return null
@@ -683,53 +691,45 @@ const dragView = computed(() => {
   const w = Math.min(M.value.l + plotW.value, Math.max(d.x0, d.x1)) - x
   return d.area === 'main' ? { x, w, y: M.value.t, h: plotH.value } : { x, w, y: OV_TOP, h: OV_H }
 })
-function startDrag(event: MouseEvent, area: 'main' | 'overview'): void {
-  if (event.button !== 0) return
-  const p = localPoint(event)
-  const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
-  const left = svg?.getBoundingClientRect().left ?? 0
-  drag.value = { area, x0: p.x, x1: p.x, left }
-  const startY = p.y
-  const onWinMove = (e: MouseEvent) => {
-    if (drag.value) drag.value = { ...drag.value, x1: e.clientX - drag.value.left }
+/** 放開：拖了一段就放大到那段；沒拖動就是點一下 */
+function finishDrag(y: number): void {
+  const d = drag.value
+  drag.value = null
+  if (!d) return
+  const scale = d.area === 'main' ? xs.value : ovXs.value
+  if (Math.abs(d.x1 - d.x0) >= 4) {
+    const a = (scale.invert(Math.min(d.x0, d.x1)) as Date).getTime()
+    const b = (scale.invert(Math.max(d.x0, d.x1)) as Date).getTime()
+    setRange([Math.max(fullDomain.value[0], a), Math.min(fullDomain.value[1], b)])
+    clearHover()
+    return
   }
-  const onWinUp = () => {
-    window.removeEventListener('mousemove', onWinMove)
-    window.removeEventListener('mouseup', onWinUp)
-    stopDrag = null
-    const d = drag.value
-    drag.value = null
-    if (!d) return
-    const scale = d.area === 'main' ? xs.value : ovXs.value
-    if (Math.abs(d.x1 - d.x0) >= 4) {
-      const a = (scale.invert(Math.min(d.x0, d.x1)) as Date).getTime()
-      const b = (scale.invert(Math.max(d.x0, d.x1)) as Date).getTime()
-      setRange([Math.max(fullDomain.value[0], a), Math.min(fullDomain.value[1], b)])
-      clearHover()
-      return
-    }
-    // 點一下：主圖選事件；密度條放大到那一箱
-    if (d.area === 'main') {
-      const it = itemAt(d.x0, startY)
-      if (it) clickItem(it)
-      return
-    }
-    const tm = (scale.invert(d.x0) as Date).getTime()
-    const b = buckets.value.find((bk) => tm >= bk.t0 && tm <= bk.t1)
-    if (b && b.count > 0) setRange([b.t0, b.t1])
+  // 點一下：主圖選事件；密度條放大到那一箱
+  if (d.area === 'main') {
+    const it = itemAt(d.x0, y)
+    if (it) clickItem(it)
+    return
   }
-  window.addEventListener('mousemove', onWinMove)
-  window.addEventListener('mouseup', onWinUp)
-  stopDrag = () => {
-    window.removeEventListener('mousemove', onWinMove)
-    window.removeEventListener('mouseup', onWinUp)
-  }
+  const tm = (scale.invert(d.x0) as Date).getTime()
+  const b = buckets.value.find((bk) => tm >= bk.t0 && tm <= bk.t1)
+  if (b && b.count > 0) setRange([b.t0, b.t1])
 }
-let stopDrag: (() => void) | null = null
-onUnmounted(() => {
-  if (stopDrag) stopDrag()
-  stopDrag = null
-})
+const dragOn = (area: 'main' | 'overview') =>
+  usePointerDrag<{ left: number; y: number }>({
+    start: (event) => {
+      const p = localPoint(event)
+      drag.value = { area, x0: p.x, x1: p.x }
+      return { left: event.clientX - p.x, y: p.y }
+    },
+    move: (event, { left }) => {
+      if (drag.value) drag.value = { ...drag.value, x1: event.clientX - left }
+    },
+    end: (_event, { y }) => finishDrag(y),
+    press: (_event, { y }) => finishDrag(y),
+    cancel: () => (drag.value = null),
+  })
+const mainDrag = dragOn('main')
+const overviewDrag = dragOn('overview')
 
 // === 鍵盤 ===
 function zoomBy(factor: number): void {

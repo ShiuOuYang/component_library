@@ -2,26 +2,6 @@
   <div ref="containerRef" class="stacked-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="selSeg" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(catText(selSeg.category), selSeg.label) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-        <button
-          v-if="props.rebaseable && modeLocal !== 'grouped' && visibleSeries.length > 1 && visibleSeries[0].key !== selSeg.series"
-          type="button"
-          class="sb-link"
-          data-to-base
-          @click="setBase(selSeg.series)"
-        >{{ t.toBase }}</button>
-      </span>
-      <span v-if="props.rebaseable && baseShown" class="inline-flex items-center gap-1" data-base-text>
-        {{ t.baseText(baseShown) }}
-        <button type="button" class="sb-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
-      </span>
       <span v-if="props.modeSwitchable" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.mode" data-mode-switch>
         <button
           v-for="m in modeOptions"
@@ -183,6 +163,26 @@
         </div>
       </slot>
     </div>
+    <p v-if="selSeg" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(catText(selSeg.category), selSeg.label) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+      <button
+        v-if="props.rebaseable && modeLocal !== 'grouped' && visibleSeries.length > 1 && visibleSeries[0].key !== selSeg.series"
+        type="button"
+        class="sb-link"
+        data-to-base
+        @click="setBase(selSeg.series)"
+      >{{ t.toBase }}</button>
+    </p>
+    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
+      {{ t.baseText(baseShown) }}
+      <button type="button" class="sb-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -212,6 +212,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -346,6 +347,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendHover.value = null
+  },
+})
 
 // === 顯示方式與最底層的系列 ===
 const modeLocal = ref<StackedBarMode>(props.mode)

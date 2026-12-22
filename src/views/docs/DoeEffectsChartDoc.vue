@@ -22,6 +22,10 @@
           <strong>點一下</strong>選取（<code>v-model:selected</code>），切換到別張圖時選取會保留，相關的小圖加外框、無關的變淡。
           Tab 進圖後，柏拉圖用 ↑ ↓、主效果與交互作用用 ← → 逐項，Enter 選取，Esc 依序關閉提示、清選取。
         </p>
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+          <span>選取：</span>
+          <ChptButton v-for="k in ['A', 'B', 'AB', 'C']" :key="k" size="xs" is-outline :aria-pressed="reflowTerm === k" @click="reflowTerm = k">{{ k }}</ChptButton>
+        </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <DoeEffectsChart
             v-model:view="reflowView"
@@ -35,11 +39,7 @@
             :auto-resize="true"
           />
         </div>
-        <p class="mt-2 text-sm text-content-secondary">
-          選取：<strong class="text-content-primary">{{ reflowTerm ?? '（無）' }}</strong>
-          <span class="ml-2">試試：</span>
-          <button v-for="k in ['A', 'B', 'AB', 'C']" :key="k" type="button" class="ml-1 rounded px-1.5 text-accent hover:underline" @click="reflowTerm = k">{{ k }}</button>
-        </p>
+        <p class="mt-2 text-sm text-content-secondary">選取：<strong class="text-content-primary">{{ reflowTerm ?? '（無）' }}</strong></p>
         <ChptCodeBlock class="mt-4" :code="reflowCode" />
       </section>
 
@@ -76,7 +76,7 @@
 <script setup>
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
-import { ChptCodeBlock, DoeEffectsChart } from '@/components/library'
+import { ChptButton, ChptCodeBlock, DoeEffectsChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 /** 可重現的雜訊（線性同餘 + Box–Muller） */

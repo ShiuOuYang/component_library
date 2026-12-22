@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import TimeSeriesChart from '@/components/library/charts/TimeSeriesChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { mouse, pointer, pointerDrag } from './plotMouse'
 
 const day = (d: number) => `2026-03-${String(d).padStart(2, '0')}`
 const SERIES = [
@@ -22,17 +23,6 @@ const tip = () => w!.find('[data-tooltip]')
 const live = () => w!.find('p[aria-live]').text()
 const overlay = () => w!.find('[data-overlay]')
 
-function pointer(el: Element, type: string, x: number, y: number) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, {
-    clientX: { value: x },
-    clientY: { value: y },
-    pointerId: { value: 1 },
-    button: { value: 0 },
-    pointerType: { value: 'mouse' },
-  })
-  el.dispatchEvent(e)
-}
 /** 繪圖區 580 寬（640 − 左 44 − 右 16）：第 k 個點（共 6 個）的 x 像素 */
 const px = (k: number) => (580 / 5) * k
 
@@ -60,17 +50,15 @@ describe('TimeSeriesChart', () => {
 
   it('滑過：十字線對齊最近的點、tooltip 依值排序、hover-change；點擊 point-click 最近的線', async () => {
     mountIt()
-    pointer(overlay().element, 'pointermove', px(3) + 10, 50)
+    mouse(overlay().element, 'mousemove', px(3) + 10, 50)
     await nextTick()
     expect(w!.find('[data-crosshair]').exists()).toBe(true)
     expect(tip().text()).toContain('2026-03-04')
     expect(w!.findAll('[data-tooltip-row]').map((r) => r.text().replace(/\s+/g, ''))).toEqual(['SMT1130', 'SMT260'])
     expect(w!.emitted('hover-change')![0][0]).toMatchObject({ index: 3, total: 190 })
-    pointer(overlay().element, 'pointerdown', px(3), 260)
-    pointer(overlay().element, 'pointerup', px(3), 260)
-    await nextTick()
+    await pointerDrag(overlay().element, [px(3), 260], [px(3), 260])
     expect(w!.emitted('point-click')![0][0]).toMatchObject({ series: 'SMT 2', y: 60, index: 3 })
-    pointer(overlay().element, 'pointerleave', 0, 0)
+    mouse(overlay().element, 'mouseleave', 0, 0)
     await nextTick()
     expect(tip().exists()).toBe(false)
   })
@@ -93,16 +81,14 @@ describe('TimeSeriesChart', () => {
     expect(w!.emitted('zoom-change')![1][0]).toBeNull()
     expect(w!.find('[data-zoom-reset]').exists()).toBe(false)
     // 框裡只有一個點：不放大
-    pointer(overlay().element, 'pointerdown', px(2) - 20, 100)
-    pointer(overlay().element, 'pointerup', px(2) + 20, 100)
-    await nextTick()
+    await pointerDrag(overlay().element, [px(2) - 20, 100], [px(2) + 20, 100])
     expect(w!.emitted('zoom-change')).toHaveLength(2)
   })
 
   it('堆疊與百分比：面積、tooltip 合計與比例', async () => {
     mountIt({ mode: 'stack' })
     expect(w!.findAll('path[data-area]')).toHaveLength(2)
-    pointer(overlay().element, 'pointermove', px(0), 50)
+    mouse(overlay().element, 'mousemove', px(0), 50)
     await nextTick()
     expect(w!.find('[data-tooltip-total]').text().replace(/\s+/g, '')).toBe('合計180')
     // 堆疊時依堆疊順序由上到下

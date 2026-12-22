@@ -46,6 +46,10 @@
             點路段（或圖例、路線表的名稱）選取路線，點站點在下方列出它的進出路段；兩者都可用 <code>v-model</code> 綁定。
             圖可用 Tab 聚焦：←→ 逐站、↑↓ 切換路線、Enter 選取站點、Esc 清除。
           </p>
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <ChptButton size="sm" class="is-outline" @click="cellStation = 'c2'">選取 CNC-2</ChptButton>
+            <ChptButton size="sm" class="is-outline" @click="cellRoute = 'measure'">標示首件與抽檢</ChptButton>
+          </div>
           <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <SpaghettiDiagram
               v-model:selected-route="cellRoute"
@@ -57,11 +61,7 @@
               :height="300"
               :auto-resize="true"
             />
-            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-doc-picked>
-              <span>selected-route：<code>{{ cellRoute ?? 'null' }}</code>，selected-station：<code>{{ cellStation ?? 'null' }}</code></span>
-              <ChptButton size="sm" class="is-outline" @click="cellStation = 'c2'">選取 CNC-2</ChptButton>
-              <ChptButton size="sm" class="is-outline" @click="cellRoute = 'measure'">標示首件與抽檢</ChptButton>
-            </div>
+            <p class="mt-2 min-w-0 break-words text-xs text-content-secondary" data-doc-picked>selected-route：<code>{{ cellRoute ?? 'null' }}</code>，selected-station：<code>{{ cellStation ?? 'null' }}</code></p>
           </div>
           <ChptCodeBlock class="mt-4" :code="cellCode" />
         </DocLazy>

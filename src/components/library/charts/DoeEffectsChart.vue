@@ -2,10 +2,6 @@
   <div class="doe-effects-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="selectedEffect" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
-        {{ t.selectedTerm(termText(selectedEffect)) }}
-        <button type="button" class="doe-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
       <div class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
         <button
           v-for="v in VIEWS"
@@ -225,6 +221,10 @@
         </div>
       </slot>
     </div>
+    <p v-if="selectedEffect" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selectedTerm(termText(selectedEffect)) }}
+      <button type="button" class="doe-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
     <p v-if="ready && view === 'interaction'" class="text-xs text-content-tertiary">{{ t.interactionHint }}</p>
 
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
@@ -253,6 +253,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -331,6 +332,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 const VIEWS = ['pareto', 'main', 'interaction'] as const
 type View = (typeof VIEWS)[number]

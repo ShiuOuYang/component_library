@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisDomains, axisRatio, indexAtX, moveAxis, passesBrushes, toNum } from '@/components/library/charts/utils/parallel'
+import { axisDomains, axisRatio, indexAtX, moveAxis, nearestSegment, passesBrushes, toNum } from '@/components/library/charts/utils/parallel'
 
 describe('parallel utils', () => {
   it('axisDomains：依資料取整、給定範圍優先、單一值與沒有資料', () => {
@@ -59,5 +59,19 @@ describe('parallel utils', () => {
     expect(indexAtX(-5, [0, 100, 200])).toBe(0)
     expect(indexAtX(150, [0, 100, 200])).toBe(2)
     expect(indexAtX(500, [0, 100, 200])).toBe(3)
+  })
+
+  it('nearestSegment：算到線的垂直距離，太遠、缺值的不算，一樣近取畫在上面的', () => {
+    const flat = [50, 50] as const
+    expect(nearestSegment([flat], 100, 30, 56, 8)).toBe(0)
+    expect(nearestSegment([flat], 100, 30, 59, 8)).toBe(-1)
+    // 很斜的線（寬 10、高 100）：正中間往右 3px，上下差 30px，但離線只有 3px
+    expect(nearestSegment([[0, 100]], 10, 8, 50, 8)).toBe(0)
+    expect(nearestSegment([[0, 100], [55, 55]], 10, 5.2, 50, 8)).toBe(0)
+    expect(nearestSegment([[null, 50], [50, null], flat], 100, 30, 50, 8)).toBe(2)
+    expect(nearestSegment([flat, flat, [80, 80]], 100, 30, 50, 8)).toBe(1)
+    expect(nearestSegment([], 100, 30, 50, 8)).toBe(-1)
+    // 兩軸重疊（容器還沒有寬度）
+    expect(nearestSegment([flat], 0, 0, 50, 8)).toBe(0)
   })
 })

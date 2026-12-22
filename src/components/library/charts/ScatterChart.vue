@@ -1,16 +1,6 @@
 <template>
   <div class="scatter-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
-    <div v-if="props.title || selection.length" class="flex flex-wrap items-center gap-2">
-      <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <p v-if="selection.length" class="ml-auto flex items-center gap-2 text-xs text-content-secondary" aria-live="polite">
-        {{ selectionText }}
-        <button
-          type="button"
-          class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          @click="clearSelection()"
-        >{{ i18n.scatter.clearSelection }}</button>
-      </p>
-    </div>
+    <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? { flexBasis: `${props.height}px` } : { height: `${props.height}px` }">
       <p v-if="!finite.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">
@@ -60,7 +50,13 @@
         ></canvas>
 
         <!-- 上層：點（少量時）、迴歸線、選取、滑過、框選 -->
-        <svg :width="effectiveWidth" :height="effectiveHeight" class="absolute left-0 top-0 block" aria-hidden="true">
+        <svg
+          :width="effectiveWidth"
+          :height="effectiveHeight"
+          class="absolute left-0 top-0 block"
+          :class="{ 'touch-pan-y touch-pinch-zoom': props.brushable || props.autoResize }"
+          aria-hidden="true"
+        >
           <defs>
             <clipPath :id="`${uid}-clip`"><rect x="0" y="0" :width="plotW" :height="plotH" /></clipPath>
           </defs>
@@ -123,12 +119,12 @@
               :width="plotW"
               :height="plotH"
               fill="transparent"
-              :style="{ cursor: props.brushable ? 'crosshair' : 'default', touchAction: props.brushable ? 'pan-y' : 'auto' }"
-              @pointerdown="onDown"
-              @pointermove="onMove"
-              @pointerup="onUp"
-              @pointercancel="onCancel"
-              @pointerleave="onLeave"
+              :class="props.brushable ? 'cursor-crosshair' : 'cursor-default'"
+              @pointerdown="onPointerdown"
+              @pointermove="onTouchMove"
+              @mousemove="onMove"
+              @mouseleave="hoverIndex = -1"
+              @click="onClick"
             />
           </g>
         </svg>
@@ -147,6 +143,15 @@
         <p class="sr-only" aria-live="polite">{{ liveText }}</p>
       </template>
     </div>
+    <p v-if="selection.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" aria-live="polite" data-selected-text>
+      {{ selectionText }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="clearSelection()"
+      >{{ i18n.scatter.clearSelection }}</button>
+    </p>
 
     <!-- 圖例（分類：點了顯示 / 隱藏）與迴歸式 -->
     <div v-if="finite.length && (showCategoryLegend || fits.length)" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs">
@@ -206,6 +211,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nearestPointIndex, resolveCanvasColor } from './utils/largeData'
 import { bandPoints, formatEquation, indicesInRect, linearRegression, predict, type Regression, type ScatterPoint } from './utils/scatter'
@@ -446,8 +453,7 @@ const selectionText = computed(() => {
 // ---- 滑過、框選、點擊 ----
 const hoverIndex = ref(-1)
 const brush = ref<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
-let brushPointer: number | null = null
-const local = (e: PointerEvent) => {
+const local = (e: MouseEvent) => {
   const r = (e.currentTarget as Element).getBoundingClientRect()
   return { x: e.clientX - r.left, y: e.clientY - r.top }
 }
@@ -459,46 +465,50 @@ function hitTest(x: number, y: number): number {
   const k = nearestPointIndex(vx, vy, x, y, Math.max(8, props.pointRadius + 4))
   return k < 0 ? -1 : vis[k]
 }
-function onDown(e: PointerEvent): void {
-  if (!props.brushable || (e.pointerType === 'mouse' && e.button !== 0)) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  brushPointer = e.pointerId
+function onMove(e: MouseEvent): void {
+  if (brush.value) return
   const p = local(e)
-  brush.value = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }
-}
-function onMove(e: PointerEvent): void {
-  const p = local(e)
-  if (brush.value && brushPointer === e.pointerId) {
-    brush.value = { ...brush.value, x1: Math.min(plotW.value, Math.max(0, p.x)), y1: Math.min(plotH.value, Math.max(0, p.y)) }
-    hoverIndex.value = -1
-    return
-  }
   hoverIndex.value = hitTest(p.x, p.y)
 }
-function onUp(e: PointerEvent): void {
-  const p = local(e)
-  const b = brush.value
-  brush.value = null
-  brushPointer = null
-  if (b && (Math.abs(b.x1 - b.x0) > 4 || Math.abs(b.y1 - b.y0) > 4)) {
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: () => {
+    hoverIndex.value = -1
+    legendFocus.value = null
+  },
+  // 可以框選時，左右滑就是框選
+  follow: (e) => {
+    if (!props.brushable) onMove(e)
+  },
+})
+const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number; left: number; top: number }>({
+  threshold: 5,
+  start: (e) => {
+    if (!props.brushable) return null
+    const p = local(e)
+    return { ...p, left: e.clientX - p.x, top: e.clientY - p.y }
+  },
+  move: (e, { x, y, left, top }) => {
+    hoverIndex.value = -1
+    brush.value = { x0: x, y0: y, x1: Math.min(plotW.value, Math.max(0, e.clientX - left)), y1: Math.min(plotH.value, Math.max(0, e.clientY - top)) }
+  },
+  end: () => {
+    const b = brush.value
+    brush.value = null
+    if (!b) return
     const vis = visible.value
     const vx = vis.map((i) => px.value[i])
     const vy = vis.map((i) => py.value[i])
     selection.value = indicesInRect(vx, vy, b.x0, b.y0, b.x1, b.y1).map((k) => vis[k])
     emit('select', selection.value.map((i) => props.data[i]))
-    return
-  }
-  // 沒拖動：當作點擊
+  },
+  cancel: () => (brush.value = null),
+})
+function onClick(e: MouseEvent): void {
+  if (consumeClick()) return
+  const p = local(e)
   const hit = hitTest(p.x, p.y)
   if (hit >= 0) emit('point-click', props.data[hit])
   else clearSelection()
-}
-function onCancel(): void {
-  brush.value = null
-  brushPointer = null
-}
-function onLeave(): void {
-  if (!brush.value) hoverIndex.value = -1
 }
 
 // ---- 鍵盤：方向鍵移到那個方向最近的點 ----

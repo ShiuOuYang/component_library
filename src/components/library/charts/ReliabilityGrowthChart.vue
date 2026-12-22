@@ -14,16 +14,6 @@
       </dl>
     </div>
     <p v-if="times.length && props.mtbfTarget" class="text-xs" :style="{ color: targetInfo.color }" data-target>{{ targetInfo.text }}</p>
-    <div v-if="selectedInfo || focusSeg !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-primary">
-      <span v-if="selectedInfo" class="inline-flex items-center gap-1" data-selected-text>
-        {{ selectedInfo }}
-        <button type="button" class="rg-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
-      <span v-if="focusSeg !== null" class="inline-flex items-center gap-1" data-focus-text>
-        {{ t.segmentFocus(focusSeg + 1) }}
-        <button type="button" class="rg-link" data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
-      </span>
-    </div>
 
     <p v-if="!times.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -31,6 +21,7 @@
       :width="svgWidth"
       :height="svgHeight"
       class="rg-svg block select-none"
+      :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
       role="img"
       tabindex="0"
       :aria-label="ariaLabel"
@@ -78,6 +69,7 @@
         data-hover-area
         :data-hit="props.readonly ? undefined : ''"
         @mousemove="onMove"
+        @pointermove="onTouchMove"
         @click="onPlotClick"
       />
 
@@ -108,6 +100,10 @@
         <div v-for="(line, i) in tip.lines" :key="i" class="tabular-nums text-content-secondary">{{ line }}</div>
       </div>
     </div>
+    <p v-if="selectedInfo" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
+      {{ selectedInfo }}
+      <button type="button" class="rg-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
 
     <!-- 區段 -->
     <div v-if="times.length" class="relative overflow-x-auto">
@@ -137,7 +133,7 @@
               <button
                 type="button"
                 class="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-                :class="focusSeg === i ? 'font-semibold' : ''"
+                :class="focusSeg === i ? 'underline underline-offset-2' : ''"
                 :aria-pressed="focusSeg === i"
                 :data-segment-focus="i"
                 @click="toggleFocus(i)"
@@ -157,6 +153,11 @@
         </tbody>
       </table>
     </div>
+    <!-- 放在表格下方：點表格裡的區段時，那一列不會往下掉 -->
+    <p v-if="focusSeg !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-focus-text>
+      {{ t.segmentFocus(focusSeg + 1) }}
+      <button type="button" class="rg-link" data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
+    </p>
 
     <div v-if="!props.readonly && times.length" class="flex flex-wrap items-end gap-2" data-add-change>
       <div class="w-40"><ChptInputNumber v-model="draftCut" size="sm" :label="t.changeAt(unitText)" :min="0" full-width /></div>
@@ -174,6 +175,7 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
@@ -250,6 +252,13 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    hoverSeg.value = null
+  },
+  follow: onMove,
+})
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 

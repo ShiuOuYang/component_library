@@ -1,5 +1,5 @@
 /**
- * d3-brush 的框選手勢：滑鼠與手指共用的座標、拖出來的範圍，以及手指上下滑時讓頁面捲動
+ * d3-brush、d3-zoom 的手勢：滑鼠與手指共用的座標、拖出來的範圍，以及手指上下滑時讓頁面捲動
  * @internal
  */
 import { pointer, type Selection } from 'd3'
@@ -23,13 +23,16 @@ export const brushBox = (selection: [Point, Point] | null | undefined, from: Poi
 
 // === 手指上下滑 ===
 
-type TouchHandler = (this: SVGGElement, event: TouchEvent, datum: unknown) => void
+type TouchHandler = (this: SVGElement, event: TouchEvent, datum: unknown) => void
+
+/** 手指的動作：左右滑、上下滑、兩指 */
+export type TouchGesture = 'x' | 'y' | 'pinch'
 
 interface Gesture {
   x: number
   y: number
-  /** 還沒決定時為 null */
-  kind: 'brush' | 'scroll' | null
+  /** 交給圖（框選、縮放）或頁面（捲動）；還沒決定時為 null */
+  kind: 'chart' | 'page' | null
 }
 
 /** 手指動多遠（px）才決定方向；太短只是抖動 */
@@ -44,35 +47,45 @@ const scrolls = new WeakSet<Event>()
 export const isPageScroll = (source: Event | null | undefined): boolean => !!source && (source.type === 'touchcancel' || scrolls.has(source))
 
 /**
- * 讓手指在框選層上往上下滑時，頁面照樣捲動。在 layer.call(brush) 之後呼叫；沒有觸控螢幕時不做事
+ * 讓手指在圖上往上下滑時，頁面照樣捲動。在 layer.call(brush) 或 .call(zoom) 之後呼叫；沒有觸控螢幕時不做事
  *
- * d3-brush 會攔住每一個 touchmove（只改 touch-action 沒有用），圖佔滿手機的寬度時，頁面就捲不過去了。
- * 這裡看手指一開始往哪個方向動：直的交給瀏覽器捲動，橫的才是框選；開始框選之後往哪裡拖都可以。
+ * d3 的 brush 與 zoom 會攔住每一個 touchmove（只改 touch-action 沒有用），圖佔滿手機的寬度時，頁面就捲不過去了。
+ * 這裡看手指一開始往哪個方向動，問 take 這個動作歸不歸圖管（預設只有直的交給瀏覽器捲動）；
+ * 歸圖管的話，之後往哪裡拖都可以。
  */
-export function letPageScroll(layer: Selection<SVGGElement, unknown, null, undefined>): void {
-  const moved = layer.on('touchmove.brush') as TouchHandler | undefined
-  const ended = layer.on('touchend.brush') as TouchHandler | undefined
-  if (!moved || !ended) return
+export function letPageScroll<E extends SVGElement>(
+  selection: Selection<E, unknown, null, undefined>,
+  name: 'brush' | 'zoom' = 'brush',
+  take: (gesture: TouchGesture) => boolean = (gesture) => gesture !== 'y'
+): void {
+  const layer = selection as unknown as Selection<SVGElement, unknown, null, undefined>
+  const [started, moved, ended] = ['start', 'move', 'end'].map((type) => layer.on(`touch${type}.${name}`) as unknown as TouchHandler | undefined)
+  if (!started || !moved || !ended) return
   layer
+    // SVG 裡的元素要是 block，touch-action 才有效
+    .style('display', 'block')
     .style('touch-action', 'pan-y')
-    .on('touchstart.scroll', function (event: TouchEvent) {
+    .on(`touchstart.${name}`, function (event: TouchEvent, datum) {
+      const pinch = event.touches.length > 1
       // 正在捲動時又放上第二根手指：還是捲動
-      if (event.touches.length > 1 && gestures.get(this)?.kind === 'scroll') return
-      const { clientX, clientY } = event.touches[0]
-      gestures.set(this, { x: clientX, y: clientY, kind: event.touches.length > 1 ? 'brush' : null })
+      if (!pinch || gestures.get(this)?.kind !== 'page') {
+        const { clientX, clientY } = event.touches[0]
+        gestures.set(this, { x: clientX, y: clientY, kind: pinch ? (take('pinch') ? 'chart' : 'page') : null })
+      }
+      started.call(this, event, datum)
     })
-    .on('touchmove.brush', function (event: TouchEvent, datum) {
+    .on(`touchmove.${name}`, function (event: TouchEvent, datum) {
       const gesture = gestures.get(this)
       if (gesture && !gesture.kind) {
         const { clientX, clientY } = event.changedTouches[0]
         const [dx, dy] = [Math.abs(clientX - gesture.x), Math.abs(clientY - gesture.y)]
         if (Math.max(dx, dy) < SLOP) return
-        gesture.kind = dy > dx ? 'scroll' : 'brush'
+        gesture.kind = take(dy > dx ? 'y' : 'x') ? 'chart' : 'page'
       }
-      if (gesture?.kind !== 'scroll') moved.call(this, event, datum)
+      if (gesture?.kind !== 'page') moved.call(this, event, datum)
     })
-    .on('touchend.brush touchcancel.brush', function (event: TouchEvent, datum) {
-      if (gestures.get(this)?.kind === 'scroll') scrolls.add(event)
+    .on(`touchend.${name} touchcancel.${name}`, function (event: TouchEvent, datum) {
+      if (gestures.get(this)?.kind === 'page') scrolls.add(event)
       if (!event.touches.length) gestures.delete(this)
       // 照樣交給 D3：它要收拾按下時的狀態
       ended.call(this, event, datum)

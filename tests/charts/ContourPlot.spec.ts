@@ -134,7 +134,7 @@ describe('ContourPlot', () => {
     const inner = mountIt()
     const hit = wrapper!.find('rect.cursor-crosshair')
     const move = async (clientX: number, clientY: number) => {
-      hit.element.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY, bubbles: true }))
+      hit.element.dispatchEvent(new MouseEvent('mousemove', { clientX, clientY, bubbles: true }))
       await wrapper!.vm.$nextTick()
     }
     hit.element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) })
@@ -147,7 +147,7 @@ describe('ContourPlot', () => {
     await move(-50, 500)
     const q = inner().emitted('hover')!.at(-1)![0] as { x: number; y: number }
     expect([q.x, q.y]).toEqual([40, 15])
-    await hit.trigger('pointerleave')
+    await hit.trigger('mouseleave')
     expect(inner().emitted('hover')!.at(-1)![0]).toBeNull()
     hit.element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) })
     await move(10, 10)

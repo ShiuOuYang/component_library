@@ -5,16 +5,17 @@
       <dl v-if="plotted.length" class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mtbf) }}</dd></div>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMttr }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mttr) }}</dd></div>
-        <div v-if="counts.critical" class="flex gap-1">
+        <!-- 0 台也寫：拖曳界線時這一列才不會忽長忽短，把圖推上推下 -->
+        <div class="flex gap-1">
           <dt class="sr-only">{{ t.quadrants.critical }}</dt>
-          <dd class="font-semibold" :style="{ color: chartTheme.danger }" data-critical-count>{{ t.criticalCount(counts.critical) }}</dd>
+          <dd :class="counts.critical ? 'font-semibold text-danger' : 'text-content-secondary'" data-critical-count>{{ t.criticalCount(counts.critical) }}</dd>
         </div>
       </dl>
     </div>
 
     <div ref="containerRef" class="relative">
       <p v-if="!plotted.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? (stats.length ? t.noFailures : t.empty) }}</p>
-      <svg v-else ref="svgRef" :width="svgWidth" :height="svgHeight" class="block select-none" role="group" :aria-label="props.title || t.title">
+      <svg v-else ref="svgRef" :width="svgWidth" :height="svgHeight" class="block select-none" :class="{ 'touch-pan-y touch-pinch-zoom': props.draggableTargets }" role="group" :aria-label="props.title || t.title">
         <g aria-hidden="true">
           <!-- 象限底色 -->
           <rect :x="M.l" :y="M.t" :width="tx - M.l" :height="ty - M.t" :style="{ fill: QCOLOR.critical }" fill-opacity="0.08" />
@@ -53,11 +54,12 @@
             :aria-valuenow="targets.mtbf"
             :aria-valuetext="hours(targets.mtbf)"
             data-target-handle="mtbf"
-            @pointerdown="startDrag('mtbf', $event)"
+            @pointerdown="targetDrag.mtbf.onPointerdown"
             @keydown="onHandleKey('mtbf', $event)"
           />
           <line
-            class="rq-handle cursor-ns-resize"
+            class="rq-handle block cursor-ns-resize touch-none"
+            @touchmove.prevent
             :x1="M.l"
             :x2="svgWidth - M.r"
             :y1="ty"
@@ -70,7 +72,7 @@
             :aria-valuenow="targets.mttr"
             :aria-valuetext="hours(targets.mttr)"
             data-target-handle="mttr"
-            @pointerdown="startDrag('mttr', $event)"
+            @pointerdown="targetDrag.mttr.onPointerdown"
             @keydown="onHandleKey('mttr', $event)"
           />
         </g>
@@ -180,10 +182,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import {
   niceTarget,
@@ -265,6 +269,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: () => (tip.value = null) })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 200 })
 
@@ -378,38 +383,37 @@ function onEsc(event: KeyboardEvent): void {
 
 // ---- 拖曳界線 ----
 const svgRef = ref<SVGSVGElement | null>(null)
-let dragKind: 'mtbf' | 'mttr' | null = null
-function startDrag(kind: 'mtbf' | 'mttr', e: PointerEvent): void {
-  if (!props.draggableTargets) return
-  e.preventDefault()
-  dragKind = kind
-  frozen.value = { x: xScale.value, y: yScale.value }
-  window.addEventListener('pointermove', onDragMove)
-  window.addEventListener('pointerup', endDrag)
+const dragTarget = (kind: 'mtbf' | 'mttr') => {
+  const value = kind === 'mtbf' ? tMtbf : tMttr
+  return usePointerDrag<{ before: number | undefined }>({
+    threshold: 0,
+    start: () => {
+      if (!props.draggableTargets) return null
+      frozen.value = { x: xScale.value, y: yScale.value }
+      return { before: value.value }
+    },
+    move: (e) => {
+      const scale = frozen.value
+      if (!scale || !svgRef.value) return
+      const r = svgRef.value.getBoundingClientRect()
+      value.value = niceTarget(
+        kind === 'mtbf'
+          ? scale.x.invert(Math.max(M.l, Math.min(M.l + plotW.value, e.clientX - r.left)))
+          : scale.y.invert(Math.max(M.t, Math.min(M.t + plotH.value, e.clientY - r.top)))
+      )
+    },
+    end: () => {
+      frozen.value = null
+      commitTarget(kind)
+    },
+    press: () => (frozen.value = null),
+    cancel: ({ before }) => {
+      frozen.value = null
+      value.value = before
+    },
+  })
 }
-function onDragMove(e: PointerEvent): void {
-  if (!dragKind || !frozen.value || !svgRef.value) return
-  const r = svgRef.value.getBoundingClientRect()
-  if (dragKind === 'mtbf') {
-    const x = Math.max(M.l, Math.min(M.l + plotW.value, e.clientX - r.left))
-    tMtbf.value = niceTarget(frozen.value.x.invert(x))
-  } else {
-    const y = Math.max(M.t, Math.min(M.t + plotH.value, e.clientY - r.top))
-    tMttr.value = niceTarget(frozen.value.y.invert(y))
-  }
-}
-function stopDrag(): void {
-  dragKind = null
-  frozen.value = null
-  window.removeEventListener('pointermove', onDragMove)
-  window.removeEventListener('pointerup', endDrag)
-}
-function endDrag(): void {
-  const kind = dragKind
-  stopDrag()
-  if (kind) commitTarget(kind)
-}
-onUnmounted(stopDrag)
+const targetDrag = { mtbf: dragTarget('mtbf'), mttr: dragTarget('mttr') }
 function commitTarget(kind: 'mtbf' | 'mttr'): void {
   const v = kind === 'mtbf' ? targets.value.mtbf : targets.value.mttr
   if (v === null) return
@@ -470,6 +474,12 @@ defineExpose({
 }
 .rq-handle {
   outline: none;
+}
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .rq-handle {
+    stroke-width: 28px;
+  }
 }
 .rq-handle:hover,
 .rq-handle:focus-visible {

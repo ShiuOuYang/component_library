@@ -5,6 +5,7 @@ import ReliabilityQuadrantChart from '@/components/library/charts/ReliabilityQua
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { FailureEvent } from '@/components/library/charts/utils/reliability'
+import { pointer } from './plotMouse'
 
 const H = 3_600_000
 const T0 = Date.parse('2026-01-01T00:00:00Z')
@@ -144,14 +145,10 @@ describe('ReliabilityQuadrantChart', () => {
 
   it('拖曳界線（放開才送出）、方向鍵調整、draggableTargets=false', async () => {
     const { inner } = mountIt({ targetMtbf: 60, targetMttr: 2 })
-    const fire = (type: string, x: number, y: number) => {
-      const e = new Event(type)
-      Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y } })
-      window.dispatchEvent(e)
-    }
+    const fire = (type: string, x: number, y: number) => pointer(window, type, x, y)
     const h = wrapper!.find('[data-target-handle="mtbf"]')
     expect(h.attributes('aria-valuetext')).toBe('60.0 h')
-    await h.trigger('pointerdown')
+    pointer(h.element, 'pointerdown', 300, 100)
     // 拖到最左邊：界線低於所有設備的 MTBF，沒有「常壞」
     fire('pointermove', 0, 0)
     await wrapper!.vm.$nextTick()
@@ -173,7 +170,7 @@ describe('ReliabilityQuadrantChart', () => {
     await m.trigger('keydown', { key: 'x' })
     expect(inner().emitted('update:targetMttr')).toHaveLength(2)
     // 拖曳 MTTR 到最下面：界線 0，全部都算難修
-    await m.trigger('pointerdown')
+    pointer(m.element, 'pointerdown', 300, 100)
     fire('pointermove', 0, 10_000)
     fire('pointerup', 0, 10_000)
     await wrapper!.vm.$nextTick()

@@ -13,7 +13,7 @@
       <section id="output" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">各線日產量</h2>
         <p class="text-sm text-content-secondary mb-4">
-          60 天、四條線。<strong>拖曳</strong>選一段時間（<code>range-selectable</code>），上方列出每條線在這段的平均、和其他時間差多少；
+          60 天、四條線。<strong>拖曳</strong>選一段時間（<code>range-selectable</code>），圖下方列出每條線在這段的平均、和其他時間差多少；
           一開始選的是換線之後。「放大這段」放大、「重設縮放」還原。沒開 <code>range-selectable</code> 時，拖曳就是直接放大。
           「移動平均」切到 7 點，抹平每天的起伏看趨勢（<code>smooth-options</code>）。點圖例隱藏一條線、滑過圖例只亮那一條。
           切到「堆疊」看總產量與組成、「百分比」只看組成。虛線是日目標，直線是事件標記（換線、保養）。

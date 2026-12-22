@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import StateTimeline from '@/components/library/charts/StateTimeline.vue'
 import type { StateSummary, StateTimelineEvent } from '@/components/library'
+import { pointer } from './plotMouse'
 
 const MIN = 60_000
 const T0 = new Date(2026, 9, 23, 0, 0).getTime()
@@ -347,12 +348,13 @@ describe('StateTimeline：縮放與平移', () => {
     const w = await mountChart()
     ;(w.vm as unknown as { zoomTo: (a: number, b: number) => void }).zoomTo(T0 + 100 * MIN, T0 + 200 * MIN)
     await nextTick()
-    svg(w).element.dispatchEvent(new MouseEvent('mousedown', { ...point(100, 0), button: 0, bubbles: true, cancelable: true }))
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: point(100, 0).clientX + 1, clientY: 48 }))
+    const x0 = point(100, 0).clientX
+    pointer(svg(w).element, 'pointerdown', x0, 48)
+    pointer(window, 'pointermove', x0 + 1, 48)
     // 3px 以內不算拖曳
     expect(domainOf(w)).toEqual([100, 200])
     // 往左拖半個繪圖區 → 範圍往後移半個寬度（50 分）
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: point(100, 0).clientX - 196, clientY: 48 }))
+    pointer(window, 'pointermove', x0 - 196, 48)
     await nextTick()
     const [a, b] = domainOf(w)
     expect(a).toBeCloseTo(150)
@@ -360,7 +362,7 @@ describe('StateTimeline：縮放與平移', () => {
     // 拖曳中不顯示提示
     await hoverAt(w, 10, 0)
     expect(w.find('[role="tooltip"]').exists()).toBe(false)
-    window.dispatchEvent(new MouseEvent('mouseup'))
+    pointer(window, 'pointerup', x0 - 196, 48)
     await svg(w).trigger('click', point(10, 0))
     expect(w.emitted('segment-click')).toBeUndefined()
     vi.advanceTimersByTime(1)
@@ -370,9 +372,23 @@ describe('StateTimeline：縮放與平移', () => {
 
   it('全覽、右鍵或不在繪圖區時不開始拖曳', async () => {
     const w = await mountChart()
-    svg(w).element.dispatchEvent(new MouseEvent('mousedown', { ...point(100, 0), button: 0, bubbles: true }))
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 48 }))
+    const { clientX: x0, clientY: y0 } = point(100, 0)
+    const pull = async (x: number, init: PointerEventInit = {}) => {
+      pointer(svg(w).element, 'pointerdown', x, y0, init)
+      pointer(window, 'pointermove', x + 60, y0, init)
+      pointer(window, 'pointerup', x + 60, y0, init)
+      await nextTick()
+    }
+    await pull(x0)
     expect(w.emitted('zoom-change')).toBeUndefined()
+    ;(w.vm as unknown as { zoomTo: (a: number, b: number) => void }).zoomTo(T0 + 100 * MIN, T0 + 200 * MIN)
+    await nextTick()
+    await pull(x0, { button: 2 })
+    // 從左邊的名稱欄按下
+    await pull(2)
+    expect(w.emitted('zoom-change')).toHaveLength(1)
+    await pull(x0)
+    expect(w.emitted('zoom-change')!.length).toBeGreaterThan(1)
   })
 
   it('重設縮放按鈕回到全覽；zoomTo 不合法的範圍不做事；縮到全覽等於重設', async () => {

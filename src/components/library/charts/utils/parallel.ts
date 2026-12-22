@@ -82,6 +82,24 @@ export function indexAtX(x: number, positions: number[]): number {
   return i
 }
 
+/**
+ * 離 (x, y) 最近的線段。算的是到線的垂直距離：很斜的線，上下差很多也可能很近
+ * @param segments 每條線在左右兩軸的 y；有缺值的那一段沒有畫線
+ * @param width 兩軸的距離；x 從左邊那條軸算起
+ * @returns 第幾條；一樣近時取後面的（畫在上面）；都比 maxDistance 遠時為 -1
+ */
+export function nearestSegment(segments: readonly (readonly [number | null, number | null])[], width: number, x: number, y: number, maxDistance: number): number {
+  let best = -1
+  let bestD = maxDistance
+  segments.forEach(([y0, y1], i) => {
+    if (y0 === null || y1 === null) return
+    const slope = width > 0 ? (y1 - y0) / width : 0
+    const d = Math.abs(y0 + slope * x - y) / Math.hypot(1, slope)
+    if (d <= bestD) [best, bestD] = [i, d]
+  })
+  return best
+}
+
 export interface OutcomeComparison {
   /** 選到與其他各有幾筆（有結果值的） */
   n: number

@@ -21,6 +21,8 @@
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="opMean" :options="meanOptions" aria-label="平均" size="xs" />
+          <ChptButton size="xs" class="is-outline" @click="opRange = [55, 80]">框選 55 秒以上</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="opRange = null">清除範圍</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <BeeswarmChart
@@ -39,8 +41,6 @@
             @group-click="(g) => (opLog = `${g.name}：中位數 ${g.stats.median} 秒，超規 ${g.stats.below + g.stats.above} 筆`)"
           />
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-            <ChptButton size="xs" class="is-outline" @click="opRange = [55, 80]">框選 55 秒以上</ChptButton>
-            <ChptButton size="xs" class="is-outline" @click="opRange = null">清除範圍</ChptButton>
             <span aria-live="polite">{{ opLog || '（點一個點或作業員名稱）' }}</span>
           </div>
         </div>

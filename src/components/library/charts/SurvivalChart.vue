@@ -18,15 +18,6 @@
         {{ legendText(gv.group) }}
       </button>
       <span v-if="logRankText" class="tabular-nums" data-log-rank>{{ logRankText }}</span>
-      <span v-if="probe !== null" class="inline-flex items-center gap-1 tabular-nums" data-probe-text>
-        {{ probeText }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-probe
-          @click="setProbe(null)"
-        >{{ t.clear }}</button>
-      </span>
       <span v-if="props.lifeSelectable && groups.length" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.lifeLevel" data-life-switch>
         <button
           v-for="v in lifeOptions"
@@ -48,6 +39,7 @@
         :width="svgWidth"
         :height="svgHeight"
         class="sv-svg block"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -148,7 +140,7 @@
         <!-- 滑鼠十字線 -->
         <line v-if="hoverX !== null" :x1="hoverX" :x2="hoverX" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.textMuted }" stroke-width="1" stroke-dasharray="2 2" pointer-events="none" data-crosshair />
 
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @pointermove="onTouchMove" @click="onClick" />
       </svg>
 
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -168,6 +160,17 @@
         </div>
       </slot>
     </div>
+
+    <!-- 探針的讀數：寫在下面，點了之後圖不會往下跳 -->
+    <p v-if="probe !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-probe-text>
+      {{ probeText }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-probe
+        @click="setProbe(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <!-- 選一組後與其他組兩兩比較 -->
     <div v-if="comparison" class="flex flex-col gap-1 text-xs text-content-secondary" data-comparison>
@@ -214,6 +217,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
 import { estimateTextWidth } from './utils/chartText'
@@ -336,6 +340,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove })
 
 // === 資料 ===
 const groups = computed(() =>

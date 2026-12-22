@@ -150,15 +150,15 @@ describe('LineBalanceChart', () => {
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, right: 600, bottom: 300, width: 600, height: 300, x: 0, y: 0, toJSON: () => ({}) })
     // 「鎖外殼」拖到最後一站（右邊）
     seg('鎖外殼').element.dispatchEvent(pointer('pointerdown', { x: 200, y: 150 }))
-    svg.dispatchEvent(pointer('pointermove', { x: 201, y: 150 })) // 還沒超過門檻
+    window.dispatchEvent(pointer('pointermove', { x: 201, y: 150 })) // 還沒超過門檻
     await nextTick()
     expect(w.find('rect[data-export-ignore]').exists()).toBe(false)
-    svg.dispatchEvent(pointer('pointermove', { x: 560, y: 150 }))
+    window.dispatchEvent(pointer('pointermove', { x: 560, y: 150 }))
     await nextTick()
     expect(w.find('rect[data-export-ignore]').exists()).toBe(true)
     // 預覽：鎖螺絲只剩 12
     expect(w.findAll('svg text').map((t) => t.text())).toContain('12')
-    svg.dispatchEvent(pointer('pointerup', { x: 560, y: 150 }))
+    window.dispatchEvent(pointer('pointerup', { x: 560, y: 150 }))
     await nextTick()
     expect(elements.value.find((e) => e.id === '3')!.station).toBe('d')
     expect(of('move')[0][0]).toMatchObject({ element: { id: '3', station: 'd' }, from: 'b', to: 'd' })
@@ -170,15 +170,17 @@ describe('LineBalanceChart', () => {
     expect(of('element-click')).toHaveLength(1)
     // 拖回同一站、沒移動就放開、取消、右鍵
     seg('取板').element.dispatchEvent(pointer('pointerdown', { x: 90, y: 150 }))
-    svg.dispatchEvent(pointer('pointermove', { x: 95, y: 170 }))
-    svg.dispatchEvent(pointer('pointerup', { x: 95, y: 170 }))
+    window.dispatchEvent(pointer('pointermove', { x: 95, y: 170 }))
+    window.dispatchEvent(pointer('pointerup', { x: 95, y: 170 }))
     seg('取板').element.dispatchEvent(pointer('pointerdown', { x: 90, y: 150 }))
-    svg.dispatchEvent(pointer('pointerup', { x: 90, y: 150 }))
+    window.dispatchEvent(pointer('pointerup', { x: 90, y: 150 }))
     seg('取板').element.dispatchEvent(pointer('pointerdown', { x: 90, y: 150 }))
-    svg.dispatchEvent(pointer('pointercancel'))
+    window.dispatchEvent(pointer('pointermove', { x: 560, y: 150 }))
+    window.dispatchEvent(pointer('pointercancel'))
+    window.dispatchEvent(pointer('pointerup', { x: 560, y: 150 }))
     seg('取板').element.dispatchEvent(pointer('pointerdown', { x: 90, y: 150, button: 2 }))
-    svg.dispatchEvent(pointer('pointermove', { x: 500, y: 150 }))
-    svg.dispatchEvent(pointer('pointerup', { x: 500, y: 150 }))
+    window.dispatchEvent(pointer('pointermove', { x: 500, y: 150 }))
+    window.dispatchEvent(pointer('pointerup', { x: 500, y: 150 }))
     await nextTick()
     expect(of('move')).toHaveLength(1)
   })
@@ -252,11 +254,7 @@ describe('LineBalanceChart 可拖曳節拍', () => {
     mounted.push(w)
     return w
   }
-  const pointer = (type: string, clientY: number) => {
-    const ev = new Event(type)
-    Object.defineProperties(ev, { clientX: { value: 300 }, clientY: { value: clientY } })
-    window.dispatchEvent(ev)
-  }
+  const winPointer = (type: string, clientY: number) => window.dispatchEvent(pointer(type, { x: 300, y: clientY }))
 
   it('方向鍵調整節拍並 emit update:takt；超過的站與最少人數跟著變；可還原', async () => {
     const w = mountTakt()
@@ -284,13 +282,13 @@ describe('LineBalanceChart 可拖曳節拍', () => {
     svg.getBoundingClientRect = () => ({ top: 0, left: 0, right: 600, bottom: 300, width: 600, height: 300, x: 0, y: 0, toJSON: () => ({}) })
     const ticks = () => w.findAll('svg text').length
     const before = ticks()
-    await w.find('[data-takt-handle]').trigger('pointerdown')
-    pointer('pointermove', 141)
+    w.find('[data-takt-handle]').element.dispatchEvent(pointer('pointerdown', { x: 300, y: 200 }))
+    winPointer('pointermove', 141)
     await nextTick()
     expect(w.find('[data-takt-label]').text()).toContain('30')
     expect(w.emitted('update:takt')).toBeUndefined()
     expect(ticks()).toBe(before)
-    pointer('pointerup', 141)
+    winPointer('pointerup', 141)
     await nextTick()
     expect(w.emitted('update:takt')?.[0]).toEqual([30])
   })

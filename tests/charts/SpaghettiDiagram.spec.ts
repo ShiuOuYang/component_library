@@ -228,8 +228,9 @@ describe('SpaghettiDiagram：選取、提示與站點進出', () => {
     const root = () => wrapper!.find('.spaghetti-diagram').element
     mountIt()
     expect(root().firstElementChild!.querySelector('figure')).not.toBeNull()
-    const get = mountIt({ selectedStation: 'A' })
-    expect(get().find('[data-selected-text]').exists()).toBe(true)
-    expect(root().firstElementChild!.contains(wrapper!.find('[data-selected-text]').element)).toBe(true)
+    // 選取的說明在圖的下方：點下去圖不會往下掉
+    mountIt({ selectedStation: 'A' })
+    expect(root().firstElementChild!.querySelector('figure')).not.toBeNull()
+    expect(wrapper!.find('[data-selected-text]').exists()).toBe(true)
   })
 })

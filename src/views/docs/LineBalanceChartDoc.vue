@@ -40,12 +40,10 @@
           <p class="text-sm text-content-secondary mb-4">
             <code>draggable</code> 後可以把作業元素拖到別站，長條即時重新堆疊，放開後送出 <code>v-model:elements</code> 與 <code>move</code>。
             試著把「鎖螺絲」的部分動作移到空閒的站，讓所有站都在節拍內。鍵盤：Tab 到作業元素，Enter 拿起、← → 換站、Enter 放下。
-            這裡也開了 <code>draggable-takt</code>：上下拖曳紅色節拍線（或聚焦左端握把後按 ↑ ↓，Shift 一次 10），試算訂單量改變時哪些站會超過、理論上要幾個人；放開後送出 <code>v-model:takt</code>，上方可「還原節拍」。
+            這裡也開了 <code>draggable-takt</code>：上下拖曳紅色節拍線（或聚焦左端握把後按 ↑ ↓，Shift 一次 10），試算訂單量改變時哪些站會超過、理論上要幾個人；放開後送出 <code>v-model:takt</code>，圖下方可「還原節拍」。
           </p>
           <div class="flex flex-wrap items-center gap-2 mb-3">
             <ChptButton size="xs" is-outline icon="restart_alt" @click="reset()">還原</ChptButton>
-            <span class="text-xs text-content-secondary">{{ moveLog || '尚未移動' }}</span>
-            <span class="text-xs text-content-secondary">takt = {{ takt }}</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 380px">
@@ -61,6 +59,10 @@
               />
             </div>
           </div>
+          <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+            <span>{{ moveLog || '尚未移動' }}</span>
+            <span>takt = {{ takt }}</span>
+          </p>
           <ChptCodeBlock class="mt-4" :code="dragCode" />
         </DocLazy>
       </section>

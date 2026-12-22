@@ -13,11 +13,12 @@
       ref="svgRef"
       :width="effectiveWidth"
       :height="effectiveHeight"
-      :class="{ 'is-selectable': selectable && cells.length }"
+      :class="{ 'is-selectable': selectable && cells.length, 'touch-pan-y touch-pinch-zoom': autoResize && !enableBrush }"
       role="group"
       :aria-label="svgAriaLabel"
       @mousemove="onMove"
       @mouseleave="clearHover"
+      @pointermove="onTouchMove"
       @click="onClick"
     >
       <defs>
@@ -145,6 +146,7 @@ import { chartTheme } from './chartTheme'
 import type { ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTouchHover } from './composables/useTouchHover'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
 import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTick, fitTickCount, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
@@ -788,6 +790,16 @@ function onMove(event: MouseEvent): void {
   if (cell) show(cell, positionOf(event), event)
   else clearHover()
 }
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以框選時，左右滑就是框選
+  follow: (event) => {
+    if (props.enableBrush) return
+    const cell = cellAtPoint(d3.pointer(event, plotRef.value))
+    if (cell) show(cell, positionOf(event), event)
+    else clearHover()
+  },
+})
 
 function clickCell(cell: HeatmapCell, event: MouseEvent | KeyboardEvent): void {
   rovingKey.value = keyOf(cell)

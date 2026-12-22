@@ -11,7 +11,8 @@
           data-clusters-dec
           @click="stepClusters(-1)"
         >−</button>
-        <span class="font-semibold text-content-primary">{{ t.clusters(clusterList.length) }}</span>
+        <!-- 寬度照最多群時留：連續按 ＋ 時按鈕不會移位 -->
+        <span class="text-center font-semibold text-content-primary" :style="{ minWidth: `${Math.ceil(estimateTextWidth(t.clusters(leaves.length), 12))}px` }">{{ t.clusters(clusterList.length) }}</span>
         <button
           type="button"
           class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
@@ -21,15 +22,6 @@
           @click="stepClusters(1)"
         >+</button>
         <span data-cut-text>{{ t.cutAt(fmt(cut)) }}</span>
-      </span>
-      <span v-if="selLeaf" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(labelText(selLeaf.key), selLeaf.cluster, clusterSize(selLeaf.cluster)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
       </span>
     </div>
     <div v-if="props.methodSwitchable && root" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary" data-methods>
@@ -48,16 +40,6 @@
         </span>
       </span>
     </div>
-    <p v-if="qualityText" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-quality>
-      <span>{{ qualityText }}</span>
-      <button v-if="suggestion" type="button" class="dg-link" data-suggest @click="setClusters(suggestion.k)">{{ t.suggest(suggestion.k, suggestion.score.toFixed(2)) }}</button>
-      <span v-if="misfitText" class="text-content-primary" data-misfit>{{ misfitText }}</span>
-    </p>
-    <ul v-if="profileViews.length" class="flex flex-wrap gap-1.5 text-xs" data-profiles>
-      <li v-for="p in profileViews" :key="p.cluster" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-profile="p.cluster">
-        <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: colorOf(p.cluster) }" aria-hidden="true" />{{ p.text }}
-      </li>
-    </ul>
 
     <p v-if="!root" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -65,7 +47,7 @@
         ref="svgRef"
         :width="svgWidth"
         :height="svgHeight"
-        class="dg-svg block"
+        class="dg-svg block touch-pan-y touch-pinch-zoom select-none"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -177,6 +159,25 @@
         </div>
       </slot>
     </div>
+    <p v-if="qualityText" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-quality>
+      <span>{{ qualityText }}</span>
+      <button v-if="suggestion" type="button" class="dg-link" data-suggest @click="setClusters(suggestion.k)">{{ t.suggest(suggestion.k, suggestion.score.toFixed(2)) }}</button>
+      <span v-if="misfitText" class="text-content-primary" data-misfit>{{ misfitText }}</span>
+    </p>
+    <ul v-if="profileViews.length" class="flex flex-wrap gap-1.5 text-xs" data-profiles>
+      <li v-for="p in profileViews" :key="p.cluster" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-profile="p.cluster">
+        <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: colorOf(p.cluster) }" aria-hidden="true" />{{ p.text }}
+      </li>
+    </ul>
+    <p v-if="selLeaf" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(labelText(selLeaf.key), selLeaf.cluster, clusterSize(selLeaf.cluster)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -202,10 +203,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, toRaw, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
@@ -339,6 +342,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const fieldList = computed(() => {
@@ -740,28 +744,25 @@ function cutFromEvent(event: MouseEvent): number {
   const x = event.clientX - (rect?.left ?? 0)
   return xScale.value.invert(Math.max(M.value.l, Math.min(M.value.l + plotW.value, x)))
 }
-let dragging = false
-function onCutMove(event: MouseEvent): void {
-  if (dragging) setCut(cutFromEvent(event))
-}
-function stopDrag(): void {
-  dragging = false
-  window.removeEventListener('pointermove', onCutMove)
-  window.removeEventListener('pointerup', onCutUp)
-}
-function onCutUp(): void {
-  stopDrag()
-  announceClusters()
-}
-function onCutDown(event: MouseEvent): void {
-  if (event.button !== 0) return
-  event.preventDefault()
-  setCut(cutFromEvent(event))
-  dragging = true
-  window.addEventListener('pointermove', onCutMove)
-  window.addEventListener('pointerup', onCutUp)
-}
-onUnmounted(stopDrag)
+const { onPointerdown: onCutDown } = usePointerDrag<{ before: number | null }>({
+  threshold: 0,
+  start: (event) => {
+    const before = cut.value
+    // 手指按在軸上可能只是要捲動頁面：等放開或拖動再切
+    if (!isTouch(event)) setCut(cutFromEvent(event))
+    return { before }
+  },
+  move: (event) => setCut(cutFromEvent(event)),
+  end: announceClusters,
+  press: (event) => {
+    setCut(cutFromEvent(event))
+    announceClusters()
+  },
+  cancel: ({ before }) => {
+    if (before === null) internalCut.value = null
+    else setCut(before)
+  },
+})
 
 function onKeydown(event: KeyboardEvent): void {
   const n = leaves.value.length
@@ -854,6 +855,13 @@ defineExpose({
   stroke: transparent;
   stroke-width: 10px;
   cursor: ew-resize;
+}
+
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .dg-cut-grab {
+    stroke-width: 28px;
+  }
 }
 
 .dg-tip-fields {

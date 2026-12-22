@@ -11,15 +11,6 @@
       <span v-if="meanY !== null" class="inline-flex items-center gap-1 tabular-nums" data-mean-label>
         <svg width="16" height="6" aria-hidden="true"><line x1="0" x2="16" y1="3" y2="3" :style="{ stroke: chartTheme.text }" stroke-opacity="0.6" stroke-dasharray="2 3" /></svg>{{ t.mean(withUnit(fmt(layout.weightedMean ?? 0))) }}
       </span>
-      <span v-if="selBar" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(catText(selBar.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
       <span v-if="props.sortable && bars.length > 1" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sortBy" data-sort>
         <button
           v-for="o in sortOptions"
@@ -142,6 +133,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="selBar" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(catText(selBar.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <!-- 超標項目降到目標可減少多少；點選試算 -->
     <div v-if="props.showExcess && hasRef && bars.length" class="flex flex-col gap-1 text-xs text-content-secondary" data-excess>
@@ -199,6 +199,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -321,6 +322,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const sortLocal = ref<VariwideSort>(props.sort)

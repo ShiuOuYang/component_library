@@ -17,7 +17,7 @@
           營收比目標高 2.4%，看起來沒事；拆開後發現是單價撐住的 —— 出貨量其實落後，問題在產品線 B（−13%）。
           營收與出貨量都沒有直接給值，由下層算出來（標「計算」）。
           <strong>點節點</strong>打開明細（<code>v-model:selected</code>），輸入模擬值或按 ±5%（<code>v-model:overrides</code>）：
-          上層依運算子重算，標「模擬」，上方列出對營收的影響——例如把產品線 B 拉回目標，營收會多多少。Esc 關閉明細。
+          上層依運算子重算，標「模擬」，下方列出對營收的影響——例如把產品線 B 拉回目標，營收會多多少。Esc 關閉明細。
         </p>
         <MetricTreeChart
           v-model:selected="revSelected"

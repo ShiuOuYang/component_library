@@ -3,14 +3,6 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="peak" data-peak>{{ t.peak(peak.ring, sectorText(peak.sector), valueText(peak.value as number)) }}</span>
-      <span v-if="focusText" class="inline-flex items-center gap-1 text-content-primary" data-focus-text>
-        {{ focusText }}
-        <button type="button" class="rh-link" data-clear-focus @click="clearFocus">{{ t.clear }}</button>
-      </span>
-      <span v-if="selectedCell" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
-        {{ selectedText }}
-        <button type="button" class="rh-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
       <span v-if="props.aggregateSwitchable && props.valueField" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.aggregate" data-aggregate-switch>
         <button
           v-for="a in aggOptions"
@@ -126,6 +118,14 @@
         </div>
       </slot>
     </div>
+    <p v-if="focusText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-focus-text>
+      {{ focusText }}
+      <button type="button" class="rh-link" data-clear-focus @click="clearFocus">{{ t.clear }}</button>
+    </p>
+    <p v-if="selectedCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ selectedText }}
+      <button type="button" class="rh-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
 
     <!-- 色階圖例：點一級只看該級 -->
     <div v-if="props.showLegend && result.cells.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-legend>
@@ -171,6 +171,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { evenThresholds, levelOf, levelRange } from './utils/calendarHeatmap'
@@ -185,7 +186,7 @@ import { useLocale } from '../shared/config'
  *
  * - 資料可以是明細（每筆一件事，aggregate="count"）或已彙總的值（valueField + sum / mean / max）
  * - 標題列寫出最高的一格；中心顯示滑過的格子或全部合計
- * - 點一格選取（v-model:selected）；點圈按鈕或外圈的扇區標籤強調整圈 / 整個時段，標題列顯示合計
+ * - 點一格選取（v-model:selected）；點圈按鈕或外圈的扇區標籤強調整圈 / 整個時段，圖下方顯示合計
  * - 色階圖例點一級只看那一級
  * - aggregate-switchable：標題列切換加總、平均、最大、筆數（v-model:aggregate）
  * - span-selectable：用選單（或 Shift + ← →）選一段時段，可跨過起點（夜班 22 時～5 時），列出合計、佔比與平均分布時的比例（v-model:span）
@@ -290,6 +291,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 彙總方式 ===
 const aggLocal = ref<RadialAggregate | null>(props.aggregate)

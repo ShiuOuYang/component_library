@@ -17,7 +17,7 @@
           40 個軸徑由兩位檢驗員分別用舊卡尺與新數位卡尺量測。灰色帶是規格允許的 ±0.03 mm，標題列寫出差值落在帶內的比例與界限外的點數。
           <strong>點圖例</strong>強調一位檢驗員，<strong>點一個點</strong>選取（<code>v-model:selected</code>）。
           Tab 進圖後 ← → 依平均逐點、n / p 跳到界限外的點、Enter 選取、x 排除或恢復、Esc 依序關閉提示、清選取、清強調。
-          選取後可<strong>排除</strong>（<code>excludable</code>）抄錯或夾歪的樣品重新計算，標題列下方對照排除前後的偏差與界限寬度；被排除的點改成虛線空心圓，仍留在圖上。
+          選取後可<strong>排除</strong>（<code>excludable</code>）抄錯或夾歪的樣品重新計算，圖下方對照排除前後的偏差與界限寬度；被排除的點改成虛線空心圓，仍留在圖上。
           下方列出<strong>兩位檢驗員各自的偏差與界限</strong>（<code>show-group-stats</code>）。右上角切換<strong>差值或百分比</strong>（<code>mode-switchable</code>）。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 580px">

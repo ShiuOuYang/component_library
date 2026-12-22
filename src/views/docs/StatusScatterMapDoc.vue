@@ -14,6 +14,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">基本示範</h2>
         <p class="text-sm text-content-secondary mb-4">
           點圖例可隱藏／顯示該狀態；滾輪以游標為中心縮放、拖曳平移、雙擊回到全覽。
+          手機上用兩指縮放，放大以後一指平移；還在全覽時，往上下滑是捲動頁面。
           範圍用 <code>x-domain</code>／<code>y-domain</code> 指定板子尺寸，軸的兩端會標出端點值。
         </p>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -79,14 +80,13 @@
             資料請用 <code>shallowRef</code> 或 <code>markRaw</code> 傳入。
           </p>
           <p class="text-sm text-content-secondary mb-4">
-            <strong>框選統計：</strong>按住 Shift 拖曳框出一塊區域，左上角列出框內各狀態的筆數與比例，框外的點淡化——
+            <strong>框選統計：</strong>按住 Shift 拖曳（手機上在全覽時直接用手指左右拖）框出一塊區域，左上角列出框內各狀態的筆數與比例，框外的點淡化——
             例如框住晶圓邊緣，就能看出邊緣的 FAIL 比例比中心高。框選範圍是資料座標，縮放、平移後仍對得上；
             <code>v-model:selection</code> 可從外部設定。圖可用 Tab 聚焦：方向鍵平移、+ − 縮放、0 重設、Esc 清除框選。
           </p>
           <div class="mb-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-doc-selection>
             <ChptButton size="sm" class="is-outline" @click="waferBox = { x: [60000, 100000], y: [-20000, 20000] }">框選右側邊緣</ChptButton>
             <ChptButton size="sm" class="is-outline" @click="waferBox = { x: [-20000, 20000], y: [-20000, 20000] }">框選中心</ChptButton>
-            <span v-if="waferInfo && waferInfo.total">{{ waferInfo.total.toLocaleString() }} 點，FAIL 比例 {{ waferFailRate }}</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light" style="height: 560px">
             <StatusScatterMap
@@ -101,6 +101,7 @@
               :margin="{ top: 40, right: 32, bottom: 56, left: 80 }"
             />
           </div>
+          <p class="mt-2 min-w-0 break-words text-xs text-content-secondary" v-if="waferInfo && waferInfo.total">{{ waferInfo.total.toLocaleString() }} 點，FAIL 比例 {{ waferFailRate }}</p>
         </DocLazy>
       </section>
 

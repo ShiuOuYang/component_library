@@ -3,7 +3,6 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span>{{ props.mode === 'exclusive' ? i18n.upset.modeExclusive : i18n.upset.modeInclusive }}</span>
-      <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
     </div>
     <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs" role="group" :aria-label="i18n.upset.filter" data-set-filter-bar>
       <span class="text-content-secondary">{{ i18n.upset.filter }}</span>
@@ -11,7 +10,7 @@
         v-for="s in setList"
         :key="`f${s.name}`"
         type="button"
-        class="rounded-full border px-2 py-0.5 transition-colors"
+        class="relative rounded-full border px-3 py-0.5 transition-colors"
         :class="
           filterState(s.name) === 'include'
             ? 'border-accent bg-accent-subtle text-accent-on-subtle font-medium'
@@ -24,13 +23,10 @@
         :data-state="filterState(s.name) ?? 'any'"
         @click="cycleFilter(s.name)"
       >
-        <span aria-hidden="true">{{ filterState(s.name) === 'include' ? '+ ' : filterState(s.name) === 'exclude' ? '\u2212 ' : '' }}</span>{{ s.name }}
+        <!-- 符號放在留白裡：切換時按鈕不會變寬，把其他按鈕擠到下一列 -->
+        <span v-if="filterState(s.name)" class="absolute left-1" aria-hidden="true">{{ filterState(s.name) === 'include' ? '+' : '\u2212' }}</span>{{ s.name }}
       </button>
-      <template v-if="filterActive">
-        <span class="text-content-secondary" data-filter-summary>{{ filterSummaryText }}</span>
-        <button type="button" class="up-link" data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
-      </template>
-      <span v-else class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
+      <span class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
     </div>
     <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${chartHeight + 2}px` }">
       <p v-if="!cols.length && !filterActive" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
@@ -122,6 +118,14 @@
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
     </div>
+    <!-- 篩選結果放在圖下方：點圖上的集合名稱時，圖不會往下掉 -->
+    <p v-if="filterActive || filtered.hidden" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+      <span v-if="filterActive" class="inline-flex flex-wrap items-center gap-1">
+        <span data-filter-summary>{{ filterSummaryText }}</span>
+        <button type="button" class="up-link" data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
+      </span>
+      <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -143,6 +147,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -248,6 +253,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: onLeave })
 
 // ---- 資料 ----
 const data = computed(() => buildUpset({ items: props.items, sets: props.sets }, props.setOrder))

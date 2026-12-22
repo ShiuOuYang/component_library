@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import BeeswarmChart from '@/components/library/charts/BeeswarmChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { pointer } from './plotMouse'
 
 const DATA = [
   { group: '王', value: 48, label: 'S1' },
@@ -173,11 +174,7 @@ describe('BeeswarmChart', () => {
 })
 
 describe('BeeswarmChart：選取點、框選數值範圍', () => {
-  function pointerAt(el: Element, type: string, x: number) {
-    const e = new Event(type, { bubbles: true })
-    Object.defineProperties(e, { clientX: { value: x }, clientY: { value: 30 } })
-    el.dispatchEvent(e)
-  }
+  const pointerAt = (el: EventTarget, type: string, x: number) => pointer(el, type, x, 30)
   const cx = (i: number) => Number(w!.find(`circle[data-point="${i}"]`).attributes('cx'))
 
   it('點擊切換選取（v-model:selected）：統計、其他點淡化；清除', async () => {
@@ -219,10 +216,10 @@ describe('BeeswarmChart：選取點、框選數值範圍', () => {
     mountIt()
     const el = svg().element
     pointerAt(el, 'pointerdown', cx(5) - 1)
-    pointerAt(el, 'pointermove', cx(1) + 1)
+    pointerAt(window, 'pointermove', cx(1) + 1)
     await w!.vm.$nextTick()
     expect(w!.find('[data-range-band]').classes()).toContain('is-dragging')
-    window.dispatchEvent(new Event('pointerup'))
+    pointerAt(window, 'pointerup', cx(1) + 1)
     await w!.vm.$nextTick()
     const r = w!.emitted('update:valueRange')!.at(-1)![0] as [number, number]
     expect(r[0]).toBeLessThanOrEqual(39)
@@ -236,8 +233,8 @@ describe('BeeswarmChart：選取點、框選數值範圍', () => {
     expect(w!.emitted('point-click')).toHaveLength(1)
     // 移動不到 4px：不算框選
     pointerAt(el, 'pointerdown', cx(5))
-    pointerAt(el, 'pointermove', cx(5) + 2)
-    window.dispatchEvent(new Event('pointerup'))
+    pointerAt(window, 'pointermove', cx(5) + 2)
+    pointerAt(window, 'pointerup', cx(5) + 2)
     expect(w!.emitted('update:valueRange')).toHaveLength(1)
   })
 
@@ -270,8 +267,8 @@ describe('BeeswarmChart：選取點、框選數值範圍', () => {
     expect(w!.emitted('point-click')).toHaveLength(1)
     expect(w!.emitted('update:selected')).toBeUndefined()
     pointerAt(svg().element, 'pointerdown', cx(5) - 1)
-    pointerAt(svg().element, 'pointermove', cx(1) + 1)
-    window.dispatchEvent(new Event('pointerup'))
+    pointerAt(window, 'pointermove', cx(1) + 1)
+    pointerAt(window, 'pointerup', cx(1) + 1)
     expect(vm.range()).toBeNull()
     vm.select([3, 99, 1])
     await w!.vm.$nextTick()

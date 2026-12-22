@@ -101,6 +101,40 @@
       <ChptCodeBlock language="ts" :code="escapeCode" />
     </section>
 
+    <!-- ============ 圖表的觸控 ============ -->
+    <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        所有圖表都能用手指操作，不用另外設定。圖佔滿手機的寬度時，往上下滑還是捲動頁面，不會卡在圖上。
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="g in gestures" :key="g.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ g.name }}</dt>
+          <dd class="text-content-secondary">{{ g.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">把圖表放進頁面時</h3>
+      <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          圖用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 跟著容器變寬窄；固定寬度的圖在手機上要放進可以左右捲的容器，
+          這時左右滑是捲動容器，十字線只在點一下時移動。
+        </li>
+        <li>
+          顯示「點了哪一筆」的文字放在圖的<strong>下方</strong>。放在上方的話，點一下多出一行，整張圖往下跑，手指就點到別筆了。
+          圖表內建的結果文字（選取、範圍統計）也都在圖下方。
+        </li>
+        <li>
+          只有滑過才看得到的資訊，手機上是「點一下」才看得到；需要一直看著的數字請直接寫在圖上（各圖的
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">show-values</code> 之類的設定）。
+        </li>
+      </ul>
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增圖表時照同樣的規則做：<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/</code> 會用手指的事件把每張圖點一次、滑一次，
+        檢查提示框打得開也收得掉、頁面捲得動、點了以後圖不會移位。
+      </p>
+    </section>
+
     <!-- ============ 組件庫邊界 ============ -->
     <section id="boundary" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">組件庫邊界</h2>
@@ -233,6 +267,15 @@ const { logout } = useAuth()
 const darkTokenRows = [
   { name: '會自動翻轉', type: '--color-text-* / --color-bg-* / --color-border-* / --viz-axis-*', desc: '直接用，不需要寫 dark:' },
   { name: '不會翻轉', type: '--color-primary-* / --color-neutral-* / 語意色階 / --viz-cat-*', desc: '深色下需要換色階時用 dark: 指定較淺的階' },
+]
+
+const gestures = [
+  { name: '點一下', desc: '顯示那一筆的提示框；點圖外面收起。可以選取的圖同時選取它。' },
+  { name: '上下滑', desc: '捲動頁面，不會框選，也不會留下提示框。' },
+  { name: '左右拖', desc: '可以框選、選一段的圖：拖出範圍；拖回起點放開等於沒選。' },
+  { name: '按住左右移動', desc: '不能框選而且會跟著容器寬度的圖：十字線與提示框跟著手指走，不用逐點去點。' },
+  { name: '兩指', desc: 'GanttChart 與 StatusScatterMap 縮放圖表；其他的圖是放大整個頁面。' },
+  { name: '拖把手', desc: '門檻線、切割線、指針、範圍邊緣：觸控螢幕上能按的範圍會加寬，不用對準那條線。' },
 ]
 
 const boundaryRows = [

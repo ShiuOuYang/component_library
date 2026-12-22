@@ -131,7 +131,6 @@
             鍵盤：Tab 進到圖裡，方向鍵移動、Home／End 到列頭列尾，停在哪一格就顯示它的數值；Enter 或空白鍵選取，C 選整欄、R 選整列；Esc 依序收提示框、清除選取、重設縮放。
           </p>
           <div class="flex flex-wrap items-center gap-3 mb-3 text-xs text-content-secondary">
-            <span class="min-w-0 break-all">selected：<code>{{ JSON.stringify(picked) }}</code></span>
             <button type="button" class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="picked = ['W3', 'W4', 'W5'].map((x) => ({ x, y: '曝光站' }))">選曝光站 W3–W5</button>
           </div>
           <div class="bg-surface-secondary rounded-xl p-2 sm:p-4 border border-stroke-light">
@@ -147,6 +146,7 @@
               />
             </div>
           </div>
+          <p class="mt-2 min-w-0 break-all text-xs text-content-secondary">selected：<code>{{ JSON.stringify(picked) }}</code></p>
           <ChptCodeBlock class="mt-4" language="html" :code="selectSnippet" />
         </DocLazy>
       </section>

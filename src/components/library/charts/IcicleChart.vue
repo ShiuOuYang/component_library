@@ -18,17 +18,19 @@
         @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
         @keydown.esc="onSearchEscape"
       />
-      <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
+      <!-- 佔的寬度跟內容無關、只有一行（放不下的名稱用「…」），路徑變長時圖才不會往下掉 -->
+      <nav :aria-label="t.breadcrumb" class="flex min-w-0 flex-1 basis-48 items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
           <span v-if="ci > 0" aria-hidden="true" class="text-content-tertiary">›</span>
           <button
             v-if="ci < crumbs.length - 1"
             type="button"
-            class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="shrink-[3] truncate rounded px-1 py-1 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+            :title="c.name"
             :data-crumb="ci"
             @click="zoomToId(c.id)"
           >{{ c.name }}</button>
-          <span v-else class="px-1 py-0.5 font-semibold text-content-primary" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
+          <span v-else class="truncate px-1 py-1 font-semibold text-content-primary" :title="c.name" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
         </template>
       </nav>
       </div>
@@ -57,8 +59,8 @@
               :data-depth="c.node.depth"
               :data-focus="c.node.id === focusNode?.id ? '' : undefined"
               :data-match="c.match ? '' : undefined"
-              @pointerenter="onEnter(c.node, $event)"
-              @pointermove="onEnter(c.node, $event)"
+              @mouseenter="onEnter(c.node, $event)"
+              @mousemove="onEnter(c.node, $event)"
               @click="onNodeClick(c.node)"
             >
               <rect
@@ -151,6 +153,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -230,6 +233,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 const reduceMotion = usePrefersReducedMotion()
 
 // === 資料 ===
@@ -464,7 +468,7 @@ function activate(n: IcicleNode, at: { x: number; y: number } | null): void {
   liveText.value = nodeText(n)
   emit('node-hover', n)
 }
-function onEnter(n: IcicleNode, event: PointerEvent): void {
+function onEnter(n: IcicleNode, event: MouseEvent): void {
   const svg = (event.currentTarget as Element | null)?.closest('svg')
   const r = svg?.getBoundingClientRect()
   activate(n, r ? { x: event.clientX - r.left, y: event.clientY - r.top } : null)

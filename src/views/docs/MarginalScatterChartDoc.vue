@@ -5,7 +5,7 @@
         <h1 class="text-4xl font-bold text-content-primary mb-2 break-words">MarginalScatterChart 邊際分布散佈圖</h1>
         <p class="text-lg text-content-secondary">
           中間是兩個變數的散佈圖，上方與右側是各自的直方圖。在散佈圖上<strong>拖曳框選</strong>一塊範圍，兩側直方圖用深色標出框選的點落在哪幾箱，
-          標題列寫出框選點數、占比、兩軸平均與框內相關係數。適合回答「厚度偏薄的那一群，溫度是不是都偏高」這類問題。
+          圖下方寫出框選點數、占比、兩軸平均與框內相關係數。適合回答「厚度偏薄的那一群，溫度是不是都偏高」這類問題。
           請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library</code> 匯入。
         </p>
       </div>
@@ -19,6 +19,10 @@
           紅色虛線是板厚規格（<code>limits</code>），超出的點加紅框，標題列 ‹ › 或 n / p 逐一跳過去；
           框選後與框外比較（<code>show-comparison</code>）：高溫那一塊的規格外比例遠高於其他地方。
         </p>
+        <div class="mb-3 flex flex-wrap gap-2">
+          <ChptButton size="sm" class="is-outline" @click="brush = { x: [186, 196], y: [1.5, 1.565] }">框選高溫偏薄</ChptButton>
+          <ChptButton size="sm" class="is-outline" @click="brush = null">清除框選</ChptButton>
+        </div>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 540px">
           <MarginalScatterChart
             v-model:brush="brush"
@@ -42,10 +46,6 @@
           框選：<strong class="text-content-primary">{{ brush ? `${brush.x[0].toFixed(1)}–${brush.x[1].toFixed(1)} °C、${brush.y[0].toFixed(3)}–${brush.y[1].toFixed(3)} mm` : '（無）' }}</strong>
           <span class="ml-3">選取：<strong class="text-content-primary">{{ picked === null ? '（無）' : press[picked].lot }}</strong></span>
         </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <ChptButton size="sm" class="is-outline" @click="brush = { x: [186, 196], y: [1.5, 1.565] }">框選高溫偏薄</ChptButton>
-          <ChptButton size="sm" class="is-outline" @click="brush = null">清除框選</ChptButton>
-        </div>
         <ChptCodeBlock class="mt-4" :code="pCode" />
       </section>
 

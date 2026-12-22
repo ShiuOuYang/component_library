@@ -5,8 +5,6 @@
       <p v-if="result.rty !== null" class="funnel-rty text-sm text-content-secondary">
         {{ i18n.funnel.rty }}
         <strong class="text-base tabular-nums text-content-primary">{{ pctText(result.rty) }}</strong>
-        <!-- 選取的站都改善到 100% 時的直通率（what-if） -->
-        <span v-if="whatIf !== null" class="funnel-what-if ml-1 tabular-nums" :style="{ color: chartTheme.success }">{{ i18n.funnel.whatIf(pctText(whatIf)) }}</span>
       </p>
     </div>
 
@@ -94,6 +92,8 @@
         </div>
       </li>
     </ol>
+    <!-- 選取的站都改善到 100% 時的直通率（what-if）：寫在下方，點選時各站不會往下掉 -->
+    <p v-if="whatIf !== null" class="funnel-what-if text-sm tabular-nums" :style="{ color: chartTheme.success }">{{ i18n.funnel.whatIf(pctText(whatIf)) }}</p>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -103,6 +103,7 @@ import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useTouchHover } from './composables/useTouchHover'
 import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './utils/bullet'
 import { useLocale } from '../shared/config'
 
@@ -116,7 +117,7 @@ import { useLocale } from '../shared/config'
  * - align：'left' 長條靠左（好比較長度）；'center' 置中（漏斗外觀）
  * - 綁 @step-click 時每一站變成按鈕（點下去看該站的不良明細）
  * - 滑過或聚焦一站顯示提示框：站良率、累計、損失與佔總損失比例，以及「這站改善到 100% 時直通率會變多少」
- * - selectable：點站選取（v-model:selected-keys），標題列顯示「選取的站都改善到 100% 時」的直通率
+ * - selectable：點站選取（v-model:selected-keys），下方顯示「選取的站都改善到 100% 時」的直通率
  * - 整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐站、Esc 關閉提示
  */
 
@@ -182,6 +183,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+useTouchHover(containerRef, { clear: clearHover })
 const instance = getCurrentInstance()
 const clickable = computed(() => !!instance?.vnode.props?.onStepClick)
 const interactive = computed(() => clickable.value || props.selectable !== 'none')

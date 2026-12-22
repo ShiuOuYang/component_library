@@ -44,7 +44,7 @@ describe('CirclePackChart', () => {
 
   it('滑過顯示路徑、數值與佔比；點有子節點的圓放大、麵包屑更新；點葉子發 node-click；點空白回上一層', async () => {
     mountIt({ unit: '件' })
-    await node(id('SMT', 'L2')).trigger('pointerenter')
+    await node(id('SMT', 'L2')).trigger('mouseenter')
     expect(tip().text()).toContain('SMT')
     expect(tip().text()).toContain('L2')
     expect(w!.find('[data-tooltip-value]').text()).toBe('10 件')

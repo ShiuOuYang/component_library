@@ -2,18 +2,6 @@
   <div ref="containerRef" class="horizontal-bar-chart" :style="containerStyle">
     <p v-if="title" class="hbc-title text-sm font-semibold text-content-primary">{{ title }}</p>
 
-    <!-- 展開「其他」後：收合回前 N 名 -->
-    <div v-if="othersOpen" class="hbc-expand" data-others-open>
-      <button
-        type="button"
-        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-collapse-others
-        @click="setOthersOpen(false)"
-      >
-        <span aria-hidden="true">‹ </span>{{ i18n.horizontalBar.collapse(topNCount) }}
-      </button>
-    </div>
-
     <svg
       class="hbc-svg"
       :width="effectiveWidth"
@@ -84,6 +72,17 @@
       </g>
 
     </svg>
+    <!-- 展開「其他」後：收合回前 N 名 -->
+    <div v-if="othersOpen" class="hbc-expand" data-others-open>
+      <button
+        type="button"
+        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-collapse-others
+        @click="setOthersOpen(false)"
+      >
+        <span aria-hidden="true">‹ </span>{{ i18n.horizontalBar.collapse(topNCount) }}
+      </button>
+    </div>
 
     <p v-if="!items.length" class="absolute inset-0 flex items-center justify-center text-sm text-content-tertiary">
       {{ emptyText ?? i18n.chart.noData }}
@@ -114,6 +113,7 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
 import { barPath, prepareRanking, truncateText, type RankItem } from './utils/horizontalBar'
@@ -130,7 +130,7 @@ import { useLocale } from '../shared/config'
  * - 負值從基線往左長
  * - 鍵盤：Tab 進入後 ↑ ↓ 逐列、Home / End 第一列 / 最後一列、Enter 等同點擊、Esc 關閉提示或收合「其他」
  * - selectable 可點選列（單選或複選，v-model:selected-keys），選取的列加框、其他轉灰
- * - expandOthers 時點「其他」展開成完整排名（原本併進「其他」的列顏色較淡），上方出現收合按鈕
+ * - expandOthers 時點「其他」展開成完整排名（原本併進「其他」的列顏色較淡），下方出現收合按鈕
  */
 
 /** 列的事件 payload */
@@ -302,6 +302,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 

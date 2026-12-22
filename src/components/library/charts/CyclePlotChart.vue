@@ -13,15 +13,6 @@
         <svg width="16" height="6" aria-hidden="true"><line x1="0" x2="16" y1="3" y2="3" :style="{ stroke: chartTheme.text }" stroke-width="1.5" stroke-dasharray="4 2" /></svg>{{ t.trendLegend }}<template v-if="trendText">{{ t.separator }}{{ trendText }}</template>
       </span>
       <span v-if="indexes" data-index-note>{{ t.indexNote }}</span>
-      <span v-if="selPanel" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(cycText(selPanel.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
     </div>
 
     <!-- 比較兩期 -->
@@ -162,6 +153,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="selPanel" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(cycText(selPanel.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -193,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -310,6 +311,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const opts = computed(() => ({ cycleField: props.cycleField, orderField: props.orderField, valueField: props.valueField, cycleOrder: props.cycleOrder, orders: props.orders }))
