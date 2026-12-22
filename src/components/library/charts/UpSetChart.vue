@@ -28,9 +28,9 @@
       </button>
       <span class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
     </div>
-    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${chartHeight + 2}px` }">
+    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${chartHeight + 2}px` }">
       <p v-if="!cols.length && !filterActive" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
-      <svg v-else :width="svgWidth" :height="chartHeight" class="block" role="group" :aria-label="ariaLabel" @mouseleave="onLeave">
+      <svg v-else :width="svgWidth" :height="chartHeight" class="block max-w-none" role="group" :aria-label="ariaLabel" @mouseleave="onLeave">
         <!-- 交集長條 -->
         <g aria-hidden="true">
           <line v-for="tk in barTicks" :key="`g${tk}`" :x1="matrixX" :x2="matrixX + cols.length * cellW" :y1="barY(tk)" :y2="barY(tk)" :style="{ stroke: chartTheme.grid }" />

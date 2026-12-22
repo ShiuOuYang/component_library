@@ -87,7 +87,7 @@ src/components/library/          正式組件庫入口
 
 src/examples/        範例元件：從組件庫降級的業務流程畫面與其計算函式（utils/），複製到專案後修改
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
-src/styles/          全域樣式（base / components / index）
+src/styles/          全域樣式（base / charts / components / index）
 src/views/docs/      組件文檔站（/docs 子頁）
 ```
 

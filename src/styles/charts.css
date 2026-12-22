@@ -1,0 +1,17 @@
+/**
+ * 圖表跟著容器大小（autoResize）時共用的樣式
+ */
+
+@layer components {
+  /**
+   * 圖表的 SVG 有固定的寬度（像素）。放在 grid / flex 的格子裡時，這個寬度會被當成格子的最小寬度：
+   * 一開始就用預設寬度撐出格子，之後視窗變窄，格子縮不回來，圖也不會跟著縮。
+   * max-width: 100% 讓它不佔最小寬度，格子才能縮，圖再照格子的寬度重畫。
+   *
+   * - data-chart-fit 由 useContainerSize 標在圖表的容器上，autoResize 關掉時沒有
+   * - :where() 不佔權重：要左右捲的圖在 svg 上寫 max-w-none 就能蓋掉
+   */
+  :where([data-chart-fit] svg:not([aria-hidden])) {
+    max-width: 100%;
+  }
+}

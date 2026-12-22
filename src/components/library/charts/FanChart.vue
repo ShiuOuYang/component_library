@@ -44,7 +44,7 @@
             <line :x1="M.l" :x2="M.l + plotW" :y1="tk.y" :y2="tk.y" :style="{ stroke: chartTheme.grid }" stroke-width="1" shape-rendering="crispEdges" />
             <text :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }" data-y-tick>{{ tk.label }}</text>
           </g>
-          <text v-if="props.unit" :x="M.l - 6" :y="M.t - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
+          <text v-if="props.unit" :x="M.l - 6" :y="M.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
           <text
             v-for="xt in xTicks"
             :key="xt.key"
@@ -202,7 +202,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -370,14 +370,14 @@ function bandText(p: FanPeriod, id: string): string {
 const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} ${fmt(props.reference ?? 0)}` : fmt(props.reference ?? 0)))
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(140, effectiveHeight.value))
 const yDomain = computed<[number, number]>(() => props.domain ?? fanDomain(periods.value, [hasReference.value ? props.reference : null]))
 const yScaleRaw = computed(() => d3.scaleLinear().domain(yDomain.value).nice())
 const tickLabels = computed(() => yScaleRaw.value.ticks(6).map((v) => ({ v, label: fmt(v) })))
 const M = computed(() => {
   const w = d3.max(tickLabels.value, (tk) => estimateTextWidth(tk.label, 10)) ?? 20
-  return { l: Math.ceil(w) + 12, r: 12, t: props.unit ? 16 : 10, b: 22 }
+  return { l: Math.ceil(w) + 12, r: 12, t: props.unit ? 24 : 10, b: 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))

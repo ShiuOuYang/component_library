@@ -435,7 +435,7 @@ const propsRows = [
   { name: 'inclusiveEndDate', type: 'boolean', def: 'true', desc: "結束時間只寫日期（'2026-10-24'）時算到那一天結束；有時間的值不受影響" },
   { name: 'timeFormat', type: '(date) => string', def: 'null', desc: '下層刻度格式；未指定時依縮放程度自動選（時:分、日、月）' },
   { name: 'rowHeight / barHeight', type: 'number', def: '36 / 22', desc: '每列高度、長條高度（px）' },
-  { name: 'labelWidth / labelHeader', type: 'number / string', def: "160 / ''", desc: '左側列名欄寬與標題' },
+  { name: 'labelWidth / labelHeader', type: 'number / string', def: "160 / ''", desc: '左側列名欄寬與標題；圖窄時最多佔三分之一，放不下的列名換成兩行' },
   { name: 'barRadius', type: 'number', def: '3', desc: '長條圓角' },
   { name: 'showBarLabels', type: 'boolean', def: 'true', desc: '在長條上顯示名稱；放不下時放右邊，右邊也放不下（會壓到下一個任務）就不顯示' },
   { name: 'showProgress', type: 'boolean', def: 'true', desc: '在長條底部畫出進度；0% 與 100% 不畫（狀態已經說明了）' },

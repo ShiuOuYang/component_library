@@ -4,7 +4,7 @@
  */
 import type * as d3 from 'd3'
 import type { ChartMargin } from '../types/chart.types'
-import { estimateTextWidth, truncateText } from './chartText'
+import { estimateTextWidth, fitLabel, truncateText } from './chartText'
 
 /** 刻度文字大小（與元件樣式一致） */
 export const TICK_FONT = 12
@@ -152,6 +152,57 @@ export function bandTicks({ scale, text, rotate, room, slack = 0, left, right, m
       return fitTick(text(c), rotatedRoom(room, side, rotate), rotatedRoom(room + slack, side, rotate))
     },
   }
+}
+
+/**
+ * 斜著寫（−45 度，由右上往左下）的名稱要標哪幾個、寫什麼；間隔可以不一樣寬
+ * @param items at 是名稱對到的 x；priority 大的先標（預設由左到右）
+ * @param opts room 往下可以用多高、left 圖的左緣在 x 的哪裡
+ * @returns 每一個要寫的文字；null 是太擠、不標
+ */
+export function tiltedLabels(items: readonly { at: number; text: string; priority?: number }[], { fontSize, room, left }: { fontSize: number; room: number; left: number }): (string | null)[] {
+  const out: (string | null)[] = items.map(() => null)
+  const taken: number[] = []
+  const order = items.map((_it, i) => i).sort((a, b) => (items[b].priority ?? 0) - (items[a].priority ?? 0) || a - b)
+  for (const i of order) {
+    const { at, text } = items[i]
+    // 斜著寫時，相鄰兩行之間要有一個行高
+    if (taken.some((x) => Math.abs(x - at) < fontSize * 1.5)) continue
+    const shown = fitLabel(text, rotatedRoom(room, at - left, TILT), fontSize).text
+    if (!shown) continue
+    taken.push(at)
+    out[i] = shown
+  }
+  return out
+}
+
+export interface BandName {
+  /** 名稱對到的 x */
+  at: number
+  text: string
+  /** 平放時可以用多寬 */
+  width: number
+  /** 太擠時大的先標，預設由左到右 */
+  priority?: number
+}
+
+/**
+ * 長條下方的名稱：全部放得下就平放；有一個放不下就全部斜著寫，不把名稱切到只剩一兩個字
+ * @param opts left 圖的左緣在 x 的哪裡；chartHeight 圖高（斜著寫最多占四成）；flat 平放時要留多高
+ * @returns height 要留多高；texts 每一個要寫的文字，null 是太擠、不標
+ */
+export function bandNames(items: readonly BandName[], { fontSize, left, chartHeight, flat }: { fontSize: number; left: number; chartHeight: number; flat: number }): { tilted: boolean; height: number; texts: (string | null)[] } {
+  const widths = items.map((it) => estimateTextWidth(it.text, fontSize))
+  if (items.every((it, i) => widths[i] + 4 <= it.width)) return { tilted: false, height: flat, texts: items.map((it) => it.text) }
+  const height = Math.ceil(tickSpace(widths.reduce((m, w) => Math.max(m, w), 0), TILT, chartHeight))
+  return { tilted: true, height, texts: tiltedLabels(items, { fontSize, room: height, left }) }
+}
+
+/** 名稱的 <text> 屬性：平放時置中、基線在 top + drop；斜著寫時右上角對到 (x, top) */
+export function bandNameAttrs(tilted: boolean, x: number, top: number, drop: number): Record<string, string | number> {
+  return tilted
+    ? { transform: `translate(${x}, ${top}) rotate(${TILT})`, y: TICK_OFFSET, dx: '-.8em', dy: '.15em', 'text-anchor': 'end' }
+    : { x, y: top + drop, 'text-anchor': 'middle' }
 }
 
 /** 刻度文字的角度：負角度由右上往左下（靠右對齊），正角度由左上往右下（靠左對齊），0 為水平置中 */

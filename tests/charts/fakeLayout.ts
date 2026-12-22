@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 
 /**
  * 最小的假版面（jsdom 沒有版面，全部是 0）：區塊由上往下疊，含 margin、padding 與框線（不合併）
- *   - svg：height 屬性；有 style.height（或 flex-basis）的照它，其他是內容的高度
+ *   - svg：height 屬性；有 style.height（或 flex-basis）的照它，其他是內容的高度；至少 style.min-height
  *   - [data-row]、表格的一列（tr）、class="flex"（沒有 flex-col、flex-wrap）：子元素並排，都撐到跟最高的一樣高（stretch）
  *   - 絕對定位、display: none 不占位置
  * 沒有載入樣式表，所以除了上面的 flex 與 OUT_OF_FLOW，class 不影響排版，只認行內樣式。
@@ -77,7 +77,8 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     // 匯出時會暫時把圖表區攤開（style.height），那時照它的
     if (el.matches(bodySelector) && body) return el.getAttribute('style')?.includes('overflow') ? fixed(el, 'height') : body
     if (isSvg(el)) return Number(el.getAttribute('height')) || 0
-    return fixed(el, 'height') || px((el as HTMLElement).style?.flexBasis) || contentOf(el)
+    const { flexBasis, minHeight } = (el as HTMLElement).style ?? {}
+    return Math.max(minHeight?.endsWith('px') ? px(minHeight) : 0, fixed(el, 'height') || px(flexBasis) || contentOf(el))
   }
   function contentOf(el: Element): number {
     const outer = (c: Element) => boxOf(c).margin[0] + naturalOf(c) + boxOf(c).margin[1]

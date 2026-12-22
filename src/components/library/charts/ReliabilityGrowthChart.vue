@@ -33,7 +33,7 @@
       <g aria-hidden="true">
         <line v-for="tk in xTicks" :key="`gx${tk}`" :x1="sx(tk)" :x2="sx(tk)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" />
         <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-        <text v-for="tk in xTicks" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+        <text v-for="tk in xLabels" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
         <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
         <text :x="svgWidth - M.r" :y="svgHeight - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.xAxis(unitText) }}</text>
         <text x="4" :y="M.t - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.yAxis }}</text>
@@ -43,7 +43,7 @@
       <!-- 改善點 -->
       <g v-for="(c, i) in cuts" :key="`c${c}`" aria-hidden="true" data-change-mark>
         <line :x1="sx(c)" :x2="sx(c)" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="5 3" stroke-width="1.5" :style="{ stroke: chartTheme.text }" />
-        <text :x="sx(c) + 4" :y="M.t + 12" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.changeLabel(i + 1) }}</text>
+        <text :x="sx(c) + 4" :y="M.t + 12" font-size="10" font-weight="600" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }">{{ t.changeLabel(i + 1) }}</text>
       </g>
 
       <!-- 擬合線 -->
@@ -54,7 +54,7 @@
         <path v-if="projection" :d="projection" fill="none" stroke-width="1.5" stroke-dasharray="4 4" :style="{ stroke: segColor(segments.length - 1) }" data-projection />
         <g v-if="targetT !== null && targetT > endT && targetT <= hi">
           <line :x1="sx(targetT)" :x2="sx(targetT)" :y1="M.t" :y2="M.t + plotH" stroke-dasharray="2 3" :style="{ stroke: chartPalette.good }" />
-          <text :x="sx(targetT) - 4" :y="M.t + plotH - 6" text-anchor="end" font-size="10" font-weight="600" :style="{ fill: chartTheme.success }" data-target-mark>{{ t.targetLabel(hours(props.mtbfTarget!)) }}</text>
+          <text :x="sx(targetT) - 4" :y="M.t + plotH - 6" text-anchor="end" font-size="10" font-weight="600" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.success, stroke: chartTheme.surface }" data-target-mark>{{ t.targetLabel(hours(props.mtbfTarget!)) }}</text>
         </g>
       </g>
 
@@ -106,8 +106,8 @@
     </p>
 
     <!-- 區段 -->
-    <div v-if="times.length" class="relative overflow-x-auto">
-      <table class="w-full text-xs tabular-nums" data-segments>
+    <div v-if="times.length" v-scroll-region="t.segmentTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+      <table class="w-full whitespace-nowrap text-xs tabular-nums" data-segments>
         <thead>
           <tr class="text-left text-content-secondary">
             <th scope="col" class="py-1 pr-3 font-medium">{{ t.colSegment }}</th>
@@ -174,12 +174,14 @@ import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { placeLabels } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
  * ReliabilityGrowthChart —— 可靠度成長圖（Crow-AMSAA）
@@ -296,7 +298,7 @@ const ariaLabel = computed(
 
 // ---- 版面 ----
 const M = { l: 48, r: 16, t: 22, b: 40 }
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
 const plotH = computed(() => svgHeight.value - M.t - M.b)
 const lo = computed(() => (times.value.length ? times.value[0] / 1.5 : 1))
@@ -322,6 +324,13 @@ const niceLogTicks = (scale: d3.ScaleLogarithmic<number, number>) =>
     return [1, 2, 5].some((k) => Math.abs(m - k) < 1e-6)
   })
 const xTicks = computed(() => niceLogTicks(xScale.value))
+/** 寫數字的刻度：太密時先寫 10 的次方，其他放得下才寫 */
+const xLabels = computed(() => {
+  const isPower = (v: number) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-6
+  const order = [...xTicks.value].sort((a, b) => Number(isPower(b)) - Number(isPower(a)))
+  const spots = placeLabels(order.map((v) => ({ text: short(v), spots: [{ x: sx(v), y: 0, anchor: 'middle' }] })), { fontSize: 10, gap: 6 })
+  return order.filter((_v, i) => spots[i])
+})
 const yTicks = computed(() => niceLogTicks(yScale.value).filter((v) => v >= 1))
 
 const fitPath = (s: GrowthSegment, from: number, to: number) => {

@@ -100,8 +100,9 @@
         <template v-else>
           <g aria-hidden="true">
             <line v-for="sx in [slopeX0, slopeX1]" :key="sx" :x1="sx" :x2="sx" :y1="M.top" :y2="chartHeight - M.bottom" :style="{ stroke: chartTheme.axis }" />
-            <text :x="slopeX0" :y="M.top - 10" text-anchor="middle" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ beforeName }}</text>
-            <text :x="slopeX1" :y="M.top - 10" text-anchor="middle" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ afterName }}</text>
+            <!-- 兩條軸靠得近時，兩個名稱各往外寫 -->
+            <text :x="slopeX0 + (slopeHeadsApart ? 0 : 5)" :y="M.top - 10" :text-anchor="slopeHeadsApart ? 'middle' : 'end'" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ beforeName }}</text>
+            <text :x="slopeX1 - (slopeHeadsApart ? 0 : 5)" :y="M.top - 10" :text-anchor="slopeHeadsApart ? 'middle' : 'start'" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ afterName }}</text>
             <line
               v-if="props.reference !== null"
               :x1="slopeX0"
@@ -222,6 +223,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   dodgeLabels,
@@ -342,11 +344,19 @@ const summary = computed(() => dumbbellSummary(rows.value))
 // ---- 尺寸 ----
 const chartWidth = computed(() => Math.max(160, effectiveWidth.value))
 const showChangeCol = computed(() => props.mode === 'dumbbell' && props.showChange !== 'none')
-/** 名稱欄寬：依最長的名稱估計（寬字元算 2），最多佔 35% */
+/** 斜率圖兩側的字：名稱 + 數值 */
+const SLOPE_FONT = 11
+/** 斜率圖的數值最寬多少（含與名稱的間隔） */
+const slopeValueW = computed(() => (props.showValues ? Math.ceil(d3.max(sorted.value.flatMap((r) => [r.before, r.after]), (v) => (v === null ? 0 : estimateTextWidth(fmt(v), SLOPE_FONT))) ?? 0) + 6 : 0))
+/** 名稱欄寬：依最長的名稱估計（寬字元算 2），最多佔 35%；斜率圖兩側都有名稱與數值，中間的線至少留兩成寬 */
 const labelUnits = (s: string) => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)
 const labelW = computed(() => {
+  if (props.mode === 'slope') {
+    const longest = d3.max(sorted.value, (r) => estimateTextWidth(r.label, SLOPE_FONT)) ?? 0
+    return Math.max(24, Math.min(Math.ceil(longest) + 2, chartWidth.value * 0.39 - 16 - slopeValueW.value))
+  }
   const longest = d3.max(sorted.value, (r) => labelUnits(r.label)) ?? 4
-  return Math.min(chartWidth.value * (props.mode === 'slope' ? 0.28 : 0.35), Math.max(48, longest * 6.5 + 12))
+  return Math.min(chartWidth.value * 0.35, Math.max(48, longest * 6.5 + 12))
 })
 const M = computed(() =>
   props.mode === 'dumbbell'
@@ -375,8 +385,9 @@ const ticks = computed(() => xScale.value.ticks(Math.max(2, Math.floor((chartWid
 const rowH = computed(() => (chartHeight.value - M.value.top - M.value.bottom) / Math.max(1, sorted.value.length))
 const rowY = (i: number) => M.value.top + rowH.value * (i + 0.5)
 
-const slopeX0 = computed(() => M.value.left + labelW.value + 40)
-const slopeX1 = computed(() => chartWidth.value - M.value.right - labelW.value - 40)
+const slopeX0 = computed(() => M.value.left + labelW.value + slopeValueW.value + 8)
+const slopeX1 = computed(() => chartWidth.value - M.value.right - labelW.value - slopeValueW.value - 8)
+const slopeHeadsApart = computed(() => (estimateTextWidth(beforeName.value, 12) + estimateTextWidth(afterName.value, 12)) / 2 + 8 <= slopeX1.value - slopeX0.value)
 const yScale = computed(() => d3.scaleLinear().domain(dom.value).range([chartHeight.value - M.value.bottom - 6, M.value.top + 6]))
 const y = (v: number) => yScale.value(v)
 const slopeLabels = computed(() => {
@@ -437,7 +448,7 @@ function valuePos(r: DumbbellRow, which: 'before' | 'after', i: number) {
   return { x: tx, y: rowY(i), dy: '0.35em', 'text-anchor': left ? 'end' : 'start' }
 }
 function shortLabel(s: string): string {
-  return clipText(s, labelW.value - 4, { min: 3 })
+  return props.mode === 'slope' ? fitLabel(s, labelW.value, SLOPE_FONT).text : clipText(s, labelW.value - 4, { min: 3 })
 }
 function tipLines(r: DumbbellRow): string[] {
   const s = i18n.value.dumbbell

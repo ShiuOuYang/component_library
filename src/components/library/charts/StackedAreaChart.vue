@@ -191,7 +191,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -369,7 +369,7 @@ const colorOf = (k: string) => palette.value[allKeys.value.indexOf(k)] ?? chartP
 const legend = computed(() => allKeys.value.map((key) => ({ key, label: seriesLabel(key), color: colorOf(key), visible: visibleKeys.value.includes(key) })))
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(140, effectiveHeight.value))
 const yTickValues = computed(() => {
   if (modeLocal.value === 'stream') return []

@@ -52,7 +52,7 @@
         />
 
         <!-- 各站 -->
-        <g v-for="l in loads" :key="l.station.id">
+        <g v-for="(l, k) in loads" :key="l.station.id">
           <g
             v-for="seg in segments(l)"
             :key="seg.el.id"
@@ -112,17 +112,17 @@
             font-weight="600"
             :style="{ fill: overTaktSet.has(l.station.id) ? chartTheme.danger : chartTheme.text }"
           >{{ fmt(l.cycle) }}</text>
-          <!-- 站名 -->
+          <!-- 站名（斜著寫時人數接在後面） -->
           <text
-            :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
-            :y="M.top + plotH + 16"
-            text-anchor="middle"
+            v-if="names.texts[k]"
+            v-bind="bandNameAttrs(names.tilted, (x(l.station.id) ?? 0) + x.bandwidth() / 2, M.top + plotH, 16)"
             font-size="12"
             :font-weight="l.station.id === summary.bottleneckId ? 600 : 400"
             :style="{ fill: chartTheme.text }"
-          >{{ fitText(l.station.name, x.step() - 4, 12) }}</text>
+            data-station-name
+          >{{ names.texts[k] }}</text>
           <text
-            v-if="l.operators > 1"
+            v-if="l.operators > 1 && !names.tilted"
             :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
             :y="M.top + plotH + 31"
             text-anchor="middle"
@@ -234,7 +234,8 @@ import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { bandNameAttrs, bandNames } from './utils/axisLabels'
+import { fitInside } from './utils/chartText'
 import { lineBalanceMax, lineBalanceSummary, moveElement, stationLoads, type LbElement, type LbStation, type LbStationLoad } from './utils/lineBalance'
 import { useLocale } from '../shared/config'
 
@@ -354,8 +355,7 @@ const overTaktSet = computed(() => new Set(summary.value.overTakt))
 const bottleneckName = computed(() => props.stations.find((s) => s.id === summary.value.bottleneckId)?.name ?? '')
 
 // ---- 版面 ----
-const M = { top: 22, right: 12, bottom: 40, left: 44 }
-const plotH = computed(() => Math.max(10, effectiveHeight.value - M.top - M.bottom))
+const M = { top: 22, right: 12, left: 44 }
 const x = computed(() =>
   d3
     .scaleBand<string>()
@@ -364,6 +364,15 @@ const x = computed(() =>
     .paddingInner(0.3)
     .paddingOuter(0.2)
 )
+/** 站名：放不下時斜著寫，人數接在站名後面 */
+const names = computed(() => {
+  const opts = { fontSize: 12, left: 0, chartHeight: effectiveHeight.value, flat: 40 }
+  const items = loads.value.map((l) => ({ at: (x.value(l.station.id) ?? 0) + x.value.bandwidth() / 2, text: l.station.name, width: x.value.step() }))
+  const flat = bandNames(items, opts)
+  if (!flat.tilted) return flat
+  return bandNames(items.map((it, i) => (loads.value[i].operators > 1 ? { ...it, text: `${it.text} ${i18n.value.lineBalance.operatorsShort(loads.value[i].operators)}` } : it)), opts)
+})
+const plotH = computed(() => Math.max(10, effectiveHeight.value - M.top - names.value.height))
 const yMax = computed(() => frozenYMax.value ?? lineBalanceMax(loads.value, taktValue.value))
 const y = computed(() => d3.scaleLinear().domain([0, yMax.value]).nice().range([M.top + plotH.value, M.top]))
 const yTicks = computed(() => y.value.ticks(Math.max(2, Math.floor(plotH.value / 50))))
@@ -387,8 +396,7 @@ const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
 const pct = (r: number) => `${d3.format('.1f')(r * 100)}%`
 const withUnit = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
-const fitText = (text: string, width: number, size: number) => truncateText(text, width, (t) => estimateTextWidth(t, size))
-const segText = (el: LbElement, w: number) => fitText(el.name, w - 6, 11)
+const segText = (el: LbElement, w: number) => fitInside(el.name, w - 4, 11)
 const stationOf = (id: string) => props.stations.find((s) => s.id === id)!
 const kindLabel = (el: LbElement) => (el.kind ? kindMap.value.get(el.kind)?.label ?? el.kind : '')
 function segLabel(el: LbElement, l: LbStationLoad): string {

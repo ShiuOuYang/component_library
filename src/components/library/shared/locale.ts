@@ -4716,6 +4716,7 @@ export interface ChptLocale {
     rangeCount: (n: number, pct: string) => string
     rangeMean: (mean: string) => string
     rangeOut: (n: number) => string
+    rangeHint: string
     clearRange: string
     rangeCleared: string
     dragSpec: (label: string) => string
@@ -5364,6 +5365,7 @@ export interface ChptLocale {
     selectedText: (name: string, on: boolean) => string
   }
   reliabilityGrowth: {
+    segmentTable: string
     title: string
     empty: string
     unit: string
@@ -5625,6 +5627,7 @@ export interface ChptLocale {
     topResiduals: string
   }
   histogram: {
+    statsTable: string
     title: string
     empty: string
     binInfo: (bins: string, width: string, unit: string) => string
@@ -6922,6 +6925,7 @@ export interface ChptLocale {
     listSeparator: string
   }
   spaghetti: {
+    routeTable: string
     title: string
     empty: string
     viewLabel: string
@@ -11855,6 +11859,7 @@ export const zhTW: ChptLocale = {
     rangeCount: (n, pct) => `${n} 筆（${pct}%）`,
     rangeMean: (mean) => `平均 ${mean}`,
     rangeOut: (n) => `規格外 ${n} 筆`,
+    rangeHint: '點長條看那一段的筆數與平均',
     clearRange: '清除',
     rangeCleared: '已清除選取範圍',
     dragSpec: (label) => `${label}：拖曳或用左右方向鍵調整，按住 Shift 一次移 10 格`,
@@ -12586,6 +12591,7 @@ export const zhTW: ChptLocale = {
     selectedText: (name, on) => (on ? `已釘選 ${name}` : `取消釘選 ${name}`),
   },
   reliabilityGrowth: {
+    segmentTable: '各區段的結果',
     title: '可靠度成長',
     empty: '沒有故障資料',
     unit: '小時',
@@ -12873,6 +12879,7 @@ export const zhTW: ChptLocale = {
     topResiduals: '殘差最大：',
   },
   histogram: {
+    statsTable: '各組統計',
     title: '直方圖',
     empty: '沒有資料',
     binInfo: (bins, width, unit) => `${bins} 組，組寬 ${width}${unit ? ` ${unit}` : ''}`,
@@ -14173,6 +14180,7 @@ export const zhTW: ChptLocale = {
     listSeparator: '、',
   },
   spaghetti: {
+    routeTable: '各路線的距離',
     title: '動線圖',
     empty: '沒有站點',
     viewLabel: '顯示',

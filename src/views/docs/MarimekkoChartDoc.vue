@@ -67,7 +67,7 @@
             絕對值大於 2 左右就值得看一下。<code>mekkoChiSquare()</code> 給整體的卡方值與自由度。
           </p>
           <p class="text-sm text-content-secondary mt-2">
-            <strong>注意：</strong>欄太窄（小於 24px）時不顯示欄名、格子太小時不顯示百分比，可以從 tooltip 或鍵盤讀出。
+            <strong>注意：</strong>欄名放不下時全部斜著寫；欄太窄、格子太小時不顯示百分比，可以從 tooltip 或鍵盤讀出。
             負值與 0 會略過。類別超過 8 個時建議用 <code>max-segments</code> 併成「其他」。
           </p>
         </DocLazy>

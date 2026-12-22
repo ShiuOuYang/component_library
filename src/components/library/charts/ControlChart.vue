@@ -84,7 +84,7 @@
         <!-- 異常點：紅色菱形 + 規則編號（不只靠顏色） -->
         <g v-for="p in panel.points.filter((q) => q.violation)" :key="`v${p.index}`" class="cc-violation" aria-hidden="true">
           <path :d="diamond(p.x, p.y, 6)" />
-          <text :x="p.x" :y="p.y - 11" text-anchor="middle">{{ p.violation }}</text>
+          <text v-if="p.labelSpot" :x="p.labelSpot.x" :y="p.labelSpot.y" :text-anchor="p.labelSpot.anchor">{{ p.violation }}</text>
         </g>
 
         <!-- 滑鼠所在的點 -->
@@ -173,6 +173,7 @@ import {
   type SpcSample,
   type Violation,
 } from './utils/spc'
+import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 
@@ -520,7 +521,8 @@ interface PanelView {
   linePath: string
   zones: { key: string; d: string }[]
   specs: { key: string; y: number }[]
-  points: { index: number; x: number; y: number; violation: string }[]
+  /** labelSpot：規則編號寫哪裡；太擠時不寫（提示框裡有） */
+  points: { index: number; x: number; y: number; violation: string; labelSpot?: TextSpot | null }[]
   showPoints: boolean
   labels: { key: string; y: number; text: string; kind: string }[]
   values: (number | null)[]
@@ -582,6 +584,31 @@ function buildPanel(
     if (raw[i].y - raw[i - 1].y < 12) raw[i].y = raw[i - 1].y + 12
   }
 
+  const points: PanelView['points'] = values
+    .map((v, i) => ({ v, i }))
+    .filter((p) => inView(p.i) && p.v !== null && Number.isFinite(p.v))
+    .map((p) => ({ index: p.i, x: xs(p.i) ?? 0, y: ys(p.v as number), violation: (vmap.get(p.i) ?? []).join(',') }))
+  // 規則編號：上、下、右、左找位置，不壓到面板標題與別的編號；超出界限的（規則 1）先挑
+  const flagged = points.filter((p) => p.violation).sort((a, b) => Number(b.violation.startsWith('1')) - Number(a.violation.startsWith('1')) || a.index - b.index)
+  const spots = placeLabels(
+    flagged.map((p) => ({
+      text: p.violation,
+      spots: [
+        { x: p.x, y: p.y - 11, anchor: 'middle' },
+        { x: p.x, y: p.y + 18, anchor: 'middle' },
+        { x: p.x + 9, y: p.y + 3.5, anchor: 'start' },
+        { x: p.x - 9, y: p.y + 3.5, anchor: 'end' },
+      ],
+    })),
+    {
+      fontSize: 10,
+      within: { left: -props.margin.left, right: plotWidth.value + 4, top: -top, bottom: height + 4 },
+      taken: [textBox(label, { x: 4, y: -6, anchor: 'start' }, 11)],
+      marks: flagged.map((p) => ({ left: p.x - 5, right: p.x + 5, top: p.y - 5, bottom: p.y + 5 })),
+    }
+  )
+  flagged.forEach((p, i) => (p.labelSpot = spots[i]))
+
   return {
     key,
     label,
@@ -594,10 +621,7 @@ function buildPanel(
     linePath: line(values) ?? '',
     zones,
     specs: specs.map((s) => ({ key: s.kind, y: ys(s.value) })),
-    points: values
-      .map((v, i) => ({ v, i }))
-      .filter((p) => inView(p.i) && p.v !== null && Number.isFinite(p.v))
-      .map((p) => ({ index: p.i, x: xs(p.i) ?? 0, y: ys(p.v as number), violation: (vmap.get(p.i) ?? []).join(',') })),
+    points,
     showPoints: pointsVisible.value,
     labels: raw.map(({ key: k, y, text, kind }) => ({ key: k, y, text, kind })),
     values,
@@ -993,6 +1017,11 @@ defineExpose({ getAnalysis, containerRef })
   font-size: 10px;
   font-weight: 600;
   fill: rgb(var(--t-content-primary));
+  /* 描一圈底色，壓到界限或折線時還看得清楚 */
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .cc-toolbar {

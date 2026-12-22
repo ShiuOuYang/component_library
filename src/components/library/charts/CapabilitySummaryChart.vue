@@ -68,7 +68,7 @@
         >
           <rect class="cap-hit" x="0" :y="rowY(i)" :width="svgWidth" :height="rowH" :style="{ fill: r.char.id === selectedId ? role('accent') : 'transparent' }" :fill-opacity="r.char.id === selectedId ? 0.14 : 0" />
           <rect v-if="r.char.id === selectedId" x="0" :y="rowY(i)" width="3" :height="rowH" :style="{ fill: role('accent') }" aria-hidden="true" data-selected-bar />
-          <text :x="M.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(rowName(r), M.l - 12) }}</text>{{ ' ' }}
+          <text :x="M.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ shortName(r) }}<title v-if="shortName(r) !== rowName(r)">{{ rowName(r) }}</title></text>{{ ' ' }}
           <template v-if="r.value !== null">
             <line v-if="r.lo !== null" :x1="sx(r.lo)" :x2="sx(r.hi!)" :y1="rowY(i) + rowH / 2" :y2="rowY(i) + rowH / 2" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
             <path v-if="props.showOther && other(r) !== null" :d="diamond(sx(other(r)!), rowY(i) + rowH / 2)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-other />
@@ -99,7 +99,7 @@
         :usl="selectedRow.char.usl ?? null"
         :subgroup-size="selectedRow.char.subgroupSize ?? 1"
         :cpk-thresholds="[props.thresholds[0], props.thresholds[1]]"
-        :height="260"
+        :height="300"
         :auto-resize="true"
         stats-position="bottom"
       />
@@ -112,11 +112,11 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFrameRows } from './composables/useFrameHeight'
+import { estimateTextWidth, truncateText } from './utils/chartText'
 import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 
 /**
@@ -278,8 +278,13 @@ const rowName = (r: CapabilityRow) => (sortKind.value === 'group' && r.char.grou
 
 // ---- 版面 ----
 const ROW = 24
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
-const M = computed(() => ({ l: Math.min(200, Math.max(90, ...sorted.value.map((r) => 16 + rowName(r).length * 11))), r: 48, t: 22, b: 34 }))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
+/** 名稱欄照最長的名稱，最多佔四成（窄畫面留位置給圖） */
+const M = computed(() => {
+  const widest = sorted.value.reduce((m, r) => Math.max(m, estimateTextWidth(rowName(r), 11)), 0)
+  return { l: Math.round(Math.min(200, svgWidth.value * 0.4, widest + 16)), r: 48, t: 22, b: 34 }
+})
+const shortName = (r: CapabilityRow) => truncateText(rowName(r), M.value.l - 12, (s) => estimateTextWidth(s, 11))
 const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
 /** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
 const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => sorted.value.length, extra: () => M.value.t + M.value.b })

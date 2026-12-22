@@ -192,14 +192,14 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth } from './utils/chartText'
+import { fitBandLabels } from './utils/axisLabels'
+import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * CyclePlotChart —— 週期子序列圖
@@ -412,7 +412,7 @@ function pickCompare(side: 0 | 1, order: string): void {
 const diffColor = (d: number) => (props.higherIsBetter === null || d === 0 ? chartTheme.text : d > 0 === props.higherIsBetter ? chartTheme.success : chartTheme.danger)
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 /** 趨勢線的頭尾可能超出資料範圍，也要放得進去 */
 const yScaleRaw = computed(() => d3.scaleLinear().domain(cycleDomain(panels.value, [props.reference, ...[...trends.value.values()].flatMap((x) => [x.start, x.end])])).nice(5))
@@ -425,6 +425,8 @@ const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const panelW = computed(() => plotW.value / Math.max(1, panels.value.length))
 const innerPad = computed(() => Math.min(8, panelW.value * 0.15))
+/** 面板名稱放不下時隔幾個標一個，標的寫完整 */
+const labelFit = computed(() => fitBandLabels(panels.value.map((p) => estimateTextWidth(cycText(p.key), 10)), panelW.value))
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
 const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
 const refY = computed(() => (props.reference !== null && Number.isFinite(props.reference) ? yScale.value(props.reference) : null))
@@ -472,7 +474,7 @@ const panelViews = computed(() => {
       dots,
       path: dots.length > 1 ? `M${dots.map((d) => `${d.x},${d.y}`).join('L')}` : '',
       meanY: panel.mean === null ? null : y(panel.mean),
-      label: clipText(cycText(panel.key), panelW.value - 2, { min: 1, unit: 5.5 }),
+      label: pi % labelFit.value.every === 0 ? fitLabel(cycText(panel.key), labelFit.value.max, 10).text : '',
       trend: tr ? { x1: x0 + innerPad.value, x2: x0 + innerPad.value + inner, y1: y(tr.start), y2: y(tr.end) } : null,
       index: idx === null ? '' : String(Math.round(idx)),
       // 面板太窄放不下時不寫（提示框仍看得到）

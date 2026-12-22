@@ -98,11 +98,20 @@ describe('VariwideChart', () => {
     expect(tip().exists()).toBe(false)
   })
 
-  it('窄長條不寫標籤與數值；沒有資料；enUS', () => {
+  it('有名稱比長條寬時全部斜著寫、窄長條不寫數值；太擠的不標；沒有資料；enUS', () => {
     mountIt({ data: [{ p: 'Wide', r: 1, q: 1000 }, { p: 'Tiny', r: 2, q: 1 }] })
-    expect(bar('Tiny').find('[data-x-label]').exists()).toBe(false)
+    expect(bar('Tiny').find('[data-x-label]').text()).toBe('Tiny')
+    for (const p of ['Wide', 'Tiny']) expect(bar(p).find('[data-x-label]').attributes('transform')).toContain('rotate(-45)')
     expect(bar('Tiny').find('[data-value-label]').exists()).toBe(false)
     expect(bar('Wide').find('[data-value-label]').text()).toBe('1')
+    w!.unmount()
+    // 都放得下時照樣平放
+    mountIt({ data: [{ p: 'A', r: 1, q: 1 }, { p: 'B', r: 2, q: 1 }] })
+    expect(bar('A').find('[data-x-label]').attributes('transform')).toBeUndefined()
+    w!.unmount()
+    // 三個緊鄰的窄長條：只標排得下的，寬的優先
+    mountIt({ data: [{ p: 'Wide', r: 1, q: 1000 }, { p: 'T1', r: 2, q: 1 }, { p: 'T2', r: 2, q: 3 }, { p: 'T3', r: 2, q: 1 }] })
+    expect(['Wide', 'T1', 'T2', 'T3'].filter((p) => bar(p).find('[data-x-label]').exists())).toEqual(['Wide', 'T2'])
     w!.unmount()
     mountIt({ data: [{ p: 'X', r: 1, q: 0 }] })
     expect(w!.text()).toContain('沒有資料')

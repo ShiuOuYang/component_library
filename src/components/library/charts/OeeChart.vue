@@ -29,8 +29,8 @@
       </div>
 
       <!-- 瀑布圖 -->
-      <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-        <svg :width="svgWidth" :height="svgHeight" class="block" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
+      <div ref="containerRef" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <svg :width="svgWidth" :height="svgHeight" class="block max-w-none" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
           <g aria-hidden="true">
             <template v-for="tk in yTicks" :key="tk">
               <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />

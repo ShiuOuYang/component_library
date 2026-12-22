@@ -170,7 +170,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -361,7 +361,7 @@ const legend = computed(() =>
 )
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(200, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(200, effectiveHeight.value))
 const cx = computed(() => svgWidth.value / 2)
 const cy = computed(() => svgHeight.value / 2)

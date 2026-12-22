@@ -12,7 +12,7 @@
         <span class="tabular-nums text-content-primary" data-min-value-text>{{ valueText(minLocal) }}</span>
         <span data-threshold-info>{{ hidden.count ? t.thresholdInfo(hidden.count, valueText(hidden.value), pctText(hidden.value)) : t.thresholdNone }}</span>
       </div>
-      <div class="relative self-center" :style="{ width: `${diameter}px` }">
+      <div class="relative self-center">
         <svg
           :width="diameter"
           :height="diameter"
@@ -164,7 +164,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -300,7 +300,7 @@ const groups = computed(() => layout.value.groups)
 // === 版面 ===
 /** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
 const room = useFrameHeight(props, { prop: 'size', min: () => 200, drawn: (): number => diameter.value })
-const diameter = computed(() => Math.max(200, Math.min(room.value, effectiveWidth.value)))
+const diameter = computed(() => Math.max(MIN_CHART_WIDTH, Math.min(room.value, effectiveWidth.value)))
 const center = computed(() => diameter.value / 2)
 /** 外圈留給標籤：窄的時候少留一點 */
 const labelSpace = computed(() => (diameter.value < 320 ? 44 : 70))

@@ -23,7 +23,7 @@
     </div>
 
     <p v-if="!items.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="relative self-center" :style="{ width: `${diameter}px` }">
+    <div v-else class="relative self-center">
       <svg
         :width="diameter"
         :height="svgH"

@@ -53,90 +53,92 @@
     </div>
 
     <p v-if="!result.rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <!-- 手機寬度放不下矩陣時在這裡左右捲動，不要被外層切掉 -->
-    <div v-else class="flex flex-wrap items-start gap-4 overflow-x-auto" data-plots>
-      <!-- 3 × 3 矩陣 -->
-      <svg :width="GRID_W" :height="GRID_H" class="block shrink-0" role="group" :aria-label="t.matrixLabel" data-matrix>
-        <g aria-hidden="true">
-          <text v-for="(x, j) in XYZ_CLASSES" :key="x" :x="G.l + j * CELL + CELL / 2" :y="14" text-anchor="middle" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.xyzName(x) }}</text>
-          <text v-for="(x, j) in XYZ_CLASSES" :key="`s${x}`" :x="G.l + j * CELL + CELL / 2" :y="28" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xyzRange(j) }}</text>
-          <template v-for="(a, i) in ABC_CLASSES" :key="a">
-            <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 - 6" text-anchor="end" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.abcName(a) }}</text>
-            <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 + 9" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ abcRange(i) }}</text>
-          </template>
-        </g>
-        <g
-          v-for="(c, k) in result.cells"
-          :key="c.abc + c.xyz"
-          class="abc-cell outline-none"
-          role="button"
-          tabindex="0"
-          :aria-pressed="current === c.abc + c.xyz"
-          :aria-label="cellAria(c)"
-          :data-cell="c.abc + c.xyz"
-          @click="select(c)"
-          @keydown.enter.prevent="select(c)"
-          @keydown.space.prevent="select(c)"
-          @keydown.esc="onCellEscape"
-        >
-          <title>{{ cellAria(c) }}</title>
-          <rect
-            class="abc-rect"
-            :x="G.l + (k % 3) * CELL + 2"
-            :y="G.t + Math.floor(k / 3) * CELL + 2"
-            :width="CELL - 4"
-            :height="CELL - 4"
-            rx="6"
-            :style="{ fill: cellColor(c), stroke: current === c.abc + c.xyz ? chartTheme.text : cellColor(c) }"
-            :fill-opacity="current && current !== c.abc + c.xyz ? 0.08 : 0.22"
-            :stroke-width="current === c.abc + c.xyz ? 2.5 : 1"
-          />
-          <!-- 文字之間留空白：格子的名稱要以「AX 10 項 37%」開頭（WCAG 2.5.3），沒有空白會黏成「AX10」 -->
-          <g pointer-events="none" aria-hidden="true">
-            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 30" text-anchor="middle" font-size="15" font-weight="700" :style="{ fill: chartTheme.text }">{{ c.abc }}{{ c.xyz }}</text>{{ ' ' }}
-            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 49" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.count(num(c.count)) }}</text>{{ ' ' }}
-            <text :x="G.l + (k % 3) * CELL + CELL / 2" :y="G.t + Math.floor(k / 3) * CELL + 65" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }" data-cell-share>{{ pct(c.share) }}</text>
+    <!-- 比手機還窄、放不下矩陣時在這裡左右捲動，不要被外層切掉 -->
+    <div v-else class="grid grid-cols-1 overflow-x-auto" data-plots>
+      <div class="flex min-w-0 flex-wrap items-start gap-4">
+        <!-- 3 × 3 矩陣 -->
+        <svg :width="gridW" :height="GRID_H" class="block max-w-none shrink-0" role="group" :aria-label="t.matrixLabel" data-matrix>
+          <g aria-hidden="true">
+            <text v-for="(x, j) in XYZ_CLASSES" :key="x" :x="G.l + (j + 0.5) * cellW" :y="14" text-anchor="middle" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.xyzName(x) }}</text>
+            <text v-for="(x, j) in XYZ_CLASSES" :key="`s${x}`" :x="G.l + (j + 0.5) * cellW" :y="28" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xyzRange(j) }}</text>
+            <template v-for="(a, i) in ABC_CLASSES" :key="a">
+              <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 - 6" text-anchor="end" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ t.abcName(a) }}</text>
+              <text :x="G.l - 8" :y="G.t + i * CELL + CELL / 2 + 9" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ abcRange(i) }}</text>
+            </template>
           </g>
-        </g>
-      </svg>
-
-      <!-- 柏拉圖 -->
-      <svg :width="paretoW" :height="GRID_H" class="block min-w-0" role="img" :aria-label="paretoAria" data-pareto>
-        <g aria-hidden="true">
-          <line v-for="tk in yTicks" :key="tk" :x1="P.l" :x2="paretoW - P.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-          <text v-for="tk in yTicks" :key="`l${tk}`" :x="P.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
-          <text v-for="p in [0, 0.25, 0.5, 0.75, 1]" :key="`r${p}`" :x="paretoW - P.r + 6" :y="sc(p)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pct(p) }}</text>
-          <rect
-            v-for="r in result.rows"
-            :key="r.id"
-            :x="sx(r.rank)"
-            :y="sy(r.value)"
-            :width="Math.max(0.5, bandW)"
-            :height="Math.max(0, sy(0) - sy(r.value))"
-            :style="{ fill: abcColor(r.abc) }"
-            :fill-opacity="barOn(r) ? 1 : 0.2"
-            :data-bar="r.id"
+          <g
+            v-for="(c, k) in result.cells"
+            :key="c.abc + c.xyz"
+            class="abc-cell outline-none"
+            role="button"
+            tabindex="0"
+            :aria-pressed="current === c.abc + c.xyz"
+            :aria-label="cellAria(c)"
+            :data-cell="c.abc + c.xyz"
+            @click="select(c)"
+            @keydown.enter.prevent="select(c)"
+            @keydown.space.prevent="select(c)"
+            @keydown.esc="onCellEscape"
           >
-            <title>{{ rowTitle(r) }}</title>
-          </rect>
-          <!-- 搜尋到的與點選的料號：長條可能只有一兩個像素寬，上方加三角形標出位置 -->
-          <path
-            v-for="r in markedRows"
-            :key="`m${r.id}`"
-            :d="markPath(r)"
-            :style="{ fill: r.id === pickedId ? chartTheme.accent : chartTheme.text }"
-            :data-mark="r.id"
-          />
-          <!-- 門檻 -->
-          <template v-for="(p, i) in th.abc" :key="`th${i}`">
-            <line :x1="P.l" :x2="paretoW - P.r" :y1="sc(p)" :y2="sc(p)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
-            <text :x="paretoW - P.r - 4" :y="sc(p) - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.thLine(ABC_CLASSES[i], pct(p)) }}</text>
-          </template>
-          <path :d="cumPath" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" data-cum-line />
-          <line :x1="P.l" :x2="paretoW - P.r" :y1="sy(0)" :y2="sy(0)" :style="{ stroke: chartTheme.axis }" />
-          <text :x="P.l" :y="GRID_H - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.paretoAxis }}</text>
-        </g>
-      </svg>
+            <title>{{ cellAria(c) }}</title>
+            <rect
+              class="abc-rect"
+              :x="G.l + (k % 3) * cellW + 2"
+              :y="G.t + Math.floor(k / 3) * CELL + 2"
+              :width="cellW - 4"
+              :height="CELL - 4"
+              rx="6"
+              :style="{ fill: cellColor(c), stroke: current === c.abc + c.xyz ? chartTheme.text : cellColor(c) }"
+              :fill-opacity="current && current !== c.abc + c.xyz ? 0.08 : 0.22"
+              :stroke-width="current === c.abc + c.xyz ? 2.5 : 1"
+            />
+            <!-- 文字之間留空白：格子的名稱要以「AX 10 項 37%」開頭（WCAG 2.5.3），沒有空白會黏成「AX10」 -->
+            <g pointer-events="none" aria-hidden="true">
+              <text :x="G.l + ((k % 3) + 0.5) * cellW" :y="G.t + Math.floor(k / 3) * CELL + 30" text-anchor="middle" font-size="15" font-weight="700" :style="{ fill: chartTheme.text }">{{ c.abc }}{{ c.xyz }}</text>{{ ' ' }}
+              <text :x="G.l + ((k % 3) + 0.5) * cellW" :y="G.t + Math.floor(k / 3) * CELL + 49" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.count(num(c.count)) }}</text>{{ ' ' }}
+              <text :x="G.l + ((k % 3) + 0.5) * cellW" :y="G.t + Math.floor(k / 3) * CELL + 65" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.textMuted }" data-cell-share>{{ pct(c.share) }}</text>
+            </g>
+          </g>
+        </svg>
+
+        <!-- 柏拉圖 -->
+        <svg :width="paretoW" :height="GRID_H" class="block min-w-0" role="img" :aria-label="paretoAria" data-pareto>
+          <g aria-hidden="true">
+            <line v-for="tk in yTicks" :key="tk" :x1="P.l" :x2="paretoW - P.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
+            <text v-for="tk in yTicks" :key="`l${tk}`" :x="P.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+            <text v-for="p in [0, 0.25, 0.5, 0.75, 1]" :key="`r${p}`" :x="paretoW - P.r + 6" :y="sc(p)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pct(p) }}</text>
+            <rect
+              v-for="r in result.rows"
+              :key="r.id"
+              :x="sx(r.rank)"
+              :y="sy(r.value)"
+              :width="Math.max(0.5, bandW)"
+              :height="Math.max(0, sy(0) - sy(r.value))"
+              :style="{ fill: abcColor(r.abc) }"
+              :fill-opacity="barOn(r) ? 1 : 0.2"
+              :data-bar="r.id"
+            >
+              <title>{{ rowTitle(r) }}</title>
+            </rect>
+            <!-- 搜尋到的與點選的料號：長條可能只有一兩個像素寬，上方加三角形標出位置 -->
+            <path
+              v-for="r in markedRows"
+              :key="`m${r.id}`"
+              :d="markPath(r)"
+              :style="{ fill: r.id === pickedId ? chartTheme.accent : chartTheme.text }"
+              :data-mark="r.id"
+            />
+            <!-- 門檻 -->
+            <template v-for="(p, i) in th.abc" :key="`th${i}`">
+              <line :x1="P.l" :x2="paretoW - P.r" :y1="sc(p)" :y2="sc(p)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
+              <text :x="paretoW - P.r - 4" :y="sc(p) - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.thLine(ABC_CLASSES[i], pct(p)) }}</text>
+            </template>
+            <path :d="cumPath" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" data-cum-line />
+            <line :x1="P.l" :x2="paretoW - P.r" :y1="sy(0)" :y2="sy(0)" :style="{ stroke: chartTheme.axis }" />
+            <text :x="P.l" :y="GRID_H - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.paretoAxis }}</text>
+          </g>
+        </svg>
+      </div>
     </div>
 
     <ul v-if="result.rows.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
@@ -152,7 +154,7 @@
         <span class="text-xs text-content-secondary" data-strategy>{{ t.strategy[selectedCell.abc + selectedCell.xyz] }}</span>
       </div>
       <p v-if="!selectedRows.length" class="text-xs text-content-tertiary">{{ t.noItems }}</p>
-      <div v-else class="relative overflow-x-auto">
+      <div v-else class="relative grid grid-cols-1 overflow-x-auto">
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-left text-content-secondary">
@@ -199,7 +201,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import {
   ABC_CLASSES,
   DEFAULT_ABC_XYZ_THRESHOLDS,
@@ -430,13 +432,15 @@ const abcColor = (a: AbcClass) => chartPalette.categorical[ABC_CLASSES.indexOf(a
 // ---- 版面 ----
 const CELL = 84
 const G = { l: 76, t: 38 }
-const GRID_W = G.l + CELL * 3 + 4
 const GRID_H = G.t + CELL * 3 + 4
+/** 矩陣每格的寬度：放得下就是正方形，手機上縮窄（最窄 60）；還是放不下才左右捲 */
+const cellW = computed(() => Math.min(CELL, Math.max(60, Math.floor((effectiveWidth.value - G.l - 4) / 3))))
+const gridW = computed(() => G.l + cellW.value * 3 + 4)
 const P = { l: 44, r: 40, t: 12, b: 28 }
 const paretoW = computed(() => {
-  const w = Math.max(effectiveWidth.value, 240)
+  const w = Math.max(MIN_CHART_WIDTH, effectiveWidth.value)
   // 寬度夠就並排，不夠就換行（各自佔滿）
-  return w >= GRID_W + 16 + 280 ? w - GRID_W - 16 : w
+  return w >= gridW.value + 16 + 280 ? w - gridW.value - 16 : w
 })
 const xScale = computed(() =>
   d3

@@ -109,7 +109,7 @@
     </div>
 
     <!-- 統計 -->
-    <div v-if="props.showStats && fits.length" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div v-if="props.showStats && fits.length" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="w-full whitespace-nowrap text-xs">
         <caption class="sr-only">{{ i18n.probability.statsCaption(i18n.probability.dists[dist]) }}</caption>
         <thead class="text-left text-content-secondary">

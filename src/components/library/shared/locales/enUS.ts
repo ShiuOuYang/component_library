@@ -4540,6 +4540,7 @@ export const enUS: ChptLocale = {
     rangeCount: (n, pct) => `${n} records (${pct}%)`,
     rangeMean: (mean) => `Mean ${mean}`,
     rangeOut: (n) => `${n} out of spec`,
+    rangeHint: 'Click a bar for its count and mean',
     clearRange: 'Clear',
     rangeCleared: 'Range cleared',
     dragSpec: (label) => `${label}: drag or use left / right arrow keys, hold Shift to move 10 steps`,
@@ -5271,6 +5272,7 @@ export const enUS: ChptLocale = {
     selectedText: (name, on) => (on ? `Pinned ${name}` : `Unpinned ${name}`),
   },
   reliabilityGrowth: {
+    segmentTable: 'Results by segment',
     title: 'Reliability growth',
     empty: 'No failure data',
     unit: 'h',
@@ -5558,6 +5560,7 @@ export const enUS: ChptLocale = {
     topResiduals: 'Largest residuals:',
   },
   histogram: {
+    statsTable: 'Statistics by series',
     title: 'Histogram',
     empty: 'No data',
     binInfo: (bins, width, unit) => `${bins} bins, width ${width}${unit ? ` ${unit}` : ''}`,
@@ -6860,6 +6863,7 @@ export const enUS: ChptLocale = {
     listSeparator: ', ',
   },
   spaghetti: {
+    routeTable: 'Distance by route',
     title: 'Spaghetti diagram',
     empty: 'No stations',
     viewLabel: 'Show',

@@ -1,6 +1,6 @@
 <template>
   <div ref="containerRef" class="waterfall-chart" :style="containerStyle">
-    <div v-if="title || showLegend" class="wfc-head" :style="{ height: `${HEAD_H}px` }">
+    <div v-if="title || showLegend" ref="headRef" class="wfc-head" :style="{ minHeight: `${HEAD_H}px` }">
       <p v-if="title" class="wfc-title text-sm font-semibold text-content-primary">{{ title }}</p>
       <!-- 圖例：增減的顏色配上 ▲▼ 與文字，不只靠顏色 -->
       <ul v-if="showLegend" class="wfc-legend" :aria-label="i18n.chart.legend">
@@ -32,7 +32,7 @@
       @keydown="onKeydown"
       @blur="clearHover"
     >
-      <g :transform="`translate(${plotLeft}, ${margin.top})`">
+      <g :transform="`translate(${plotLeft}, ${topPad})`">
         <g class="wfc-axis" aria-hidden="true">
           <g v-for="t in yTicks" :key="t.value">
             <line class="wfc-grid" :x1="0" :x2="plotWidth" :y1="t.y" :y2="t.y" />
@@ -80,16 +80,13 @@
             :d="`M${b.barX - 2},${plotHeight - 10} l${(b.barW + 4) / 4},-4 l${(b.barW + 4) / 2},8 l${(b.barW + 4) / 4},-4`"
             aria-hidden="true"
           />
-          <text
-            v-if="showValues"
-            class="wfc-value"
-            :class="{ 'is-total': b.isTotal }"
-            :x="b.cx"
-            :y="b.valueY"
-            text-anchor="middle"
-            :dominant-baseline="b.valueBelow ? 'hanging' : 'auto'"
-          >{{ b.valueText }}</text>
-          <text class="wfc-label" :x="b.cx" :y="plotHeight + 16" text-anchor="middle">
+          <text v-if="valueViews[b.index]" class="wfc-value" :class="{ 'is-total': b.isTotal }" :x="valueViews[b.index]!.x" :y="valueViews[b.index]!.y" text-anchor="middle">
+            <tspan v-for="(line, li) in valueViews[b.index]!.lines" :key="li" :x="valueViews[b.index]!.x" :dy="li ? VALUE_LINE : 0">{{ line }}</tspan>
+          </text>
+          <text v-if="tilted && b.tiltLabel" class="wfc-label" :transform="`translate(${b.cx}, ${plotHeight + belowPad}) rotate(-45)`" y="9" dx="-.8em" dy=".15em" text-anchor="end" data-tilted>
+            <title>{{ b.item.label }}</title>{{ b.tiltLabel }}
+          </text>
+          <text v-else-if="!tilted" class="wfc-label" :x="b.cx" :y="plotHeight + belowPad + 16" text-anchor="middle">
             <title>{{ b.item.label }}</title>
             <tspan v-for="(line, li) in b.labelLines" :key="li" :x="b.cx" :dy="li ? 14 : 0">{{ line }}</tspan>
           </text>
@@ -119,13 +116,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
-import { estimateTextWidth } from './utils/chartText'
-import { truncateText } from './utils/horizontalBar'
+import { tickSpace, tiltedLabels, widestTick } from './utils/axisLabels'
+import { estimateTextWidth, truncateText } from './utils/chartText'
+import { placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
 import { useLocale } from '../shared/config'
@@ -315,12 +313,17 @@ function colorOf(index: number): string {
   return it.value < 0 ? colors.value.decrease : colors.value.increase
 }
 
-function valueTextOf(index: number): string {
+/** 數值，和要一起寫的比例 */
+function valueParts(index: number): { value: string; percent: string | null } {
   const it = items.value[index]
-  if (isTotalKind(it.kind)) return fmt(it.value)
-  const base = signed(it.value)
+  if (isTotalKind(it.kind)) return { value: fmt(it.value), percent: null }
   const share = props.showPercent ? shareOfStart(items.value, index) : null
-  return share === null ? base : `${base}（${fmtPercent(Math.abs(share))}）`
+  return { value: signed(it.value), percent: share === null ? null : fmtPercent(Math.abs(share)) }
+}
+
+function valueTextOf(index: number): string {
+  const { value, percent } = valueParts(index)
+  return percent === null ? value : `${value}（${percent}）`
 }
 
 const legendItems = computed(() => {
@@ -347,15 +350,41 @@ const RANGE_MIN_H = 36
 const rangeRowRef = ref<HTMLElement | null>(null)
 const rangeRowMeasured = ref(0)
 const rangeRowH = computed(() => (props.selectable ? Math.max(RANGE_MIN_H, rangeRowMeasured.value) : 0))
+/** 🔧 標題與圖例窄的時候會換行：照實際高度留，不然會蓋到圖 */
+const headRef = ref<HTMLElement | null>(null)
+const headMeasured = ref(0)
 /** svg 上方被標題列與摘要列佔掉的高度 */
-const topH = computed(() => (props.title || props.showLegend ? HEAD_H : 0) + rangeRowH.value)
+const topH = computed(() => (props.title || props.showLegend ? Math.max(HEAD_H, headMeasured.value) : 0) + rangeRowH.value)
 const svgHeight = computed(() => Math.max(0, effectiveHeight.value - topH.value))
 
-/** 組名最多兩行 */
+/** 名稱平放、最多兩行 */
 const LABEL_H = 16 + LABEL_LINE + 6
+/** 每一項大約多寬：左側刻度的寬度這時還不知道，先抓 44 */
+const roughBand = computed(() => (effectiveWidth.value - props.margin.left - props.margin.right - 44) / Math.max(1, items.value.length))
+/** 每一項很窄、兩行也寫不完時，名稱改成斜的 */
+const tilted = computed(() => {
+  const line = roughBand.value - 6
+  return line < 48 && items.value.some((it) => wrapLabel(it.label, line).join('') !== it.label)
+})
+const labelH = computed(() => (tilted.value ? Math.ceil(tickSpace(widestTick(items.value.map((it) => it.label)), -45, svgHeight.value)) + 4 : LABEL_H))
+
+const VALUE_FONT = 12
+/** 比例換到第二行時的行高 */
+const VALUE_LINE = 13
+/** 比例寫在數值後面；寬度不夠換到第二行；再不夠就不寫（提示框裡有） */
+const percentAt = computed<'inline' | 'stacked' | null>(() => {
+  const all = items.value.map((_it, i) => ({ ...valueParts(i), full: valueTextOf(i) })).filter((p) => p.percent !== null)
+  if (!props.showValues || !all.length) return null
+  const fits = (text: string) => estimateTextWidth(text, VALUE_FONT) + 4 <= roughBand.value
+  if (all.every((p) => fits(p.full))) return 'inline'
+  return all.every((p) => fits(p.value) && fits(p.percent ?? '')) ? 'stacked' : null
+})
+const topPad = computed(() => props.margin.top + (percentAt.value === 'stacked' ? VALUE_LINE : 0))
+/** 虧損的合計數值寫在長條下方：長條到底時留一行，才不會壓到名稱 */
+const belowPad = computed(() => (props.showValues && items.value.some((it) => isTotalKind(it.kind) && it.to < 0) ? 16 : 0))
 
 const yScale = computed(() => {
-  const h = Math.max(0, svgHeight.value - props.margin.top - props.margin.bottom - LABEL_H)
+  const h = Math.max(0, svgHeight.value - topPad.value - belowPad.value - props.margin.bottom - labelH.value)
   return d3.scaleLinear().domain(waterfallExtent(items.value, props.zeroBaseline)).range([h, 0]).nice()
 })
 
@@ -414,10 +443,14 @@ interface BarView {
   barH: number
   color: string
   isTotal: boolean
-  valueText: string
-  valueY: number
+  /** 數值放在長條上方、下方時的基線 */
+  aboveY: number
+  belowY: number
+  /** 數值先試下方 */
   valueBelow: boolean
   labelLines: string[]
+  /** 斜著寫時的名稱；null 是排不下、這根不標 */
+  tiltLabel: string | null
   /** 長條被截斷（畫截斷記號） */
   broken: boolean
 }
@@ -428,6 +461,7 @@ const barViews = computed<BarView[]>(() => {
   const ys = yScale.value
   const bandW = plotWidth.value / n
   const barW = Math.max(2, Math.min(props.barMaxWidth, bandW * 0.6))
+  const tilt = tilted.value ? tiltedLabels(items.value.map((it, i) => ({ at: (i + 0.5) * bandW, text: it.label })), { fontSize: 12, room: labelH.value - 2, left: -plotLeft.value }) : null
   return items.value.map((item, i) => {
     const x0 = i * bandW
     const cx = x0 + bandW / 2
@@ -451,13 +485,48 @@ const barViews = computed<BarView[]>(() => {
       barH: h,
       color: colorOf(i),
       isTotal: isTotalKind(item.kind),
-      valueText: valueTextOf(i),
-      valueY: valueBelow ? top + h + 4 : top - 6,
+      aboveY: top - 6,
+      belowY: top + h + 14,
       valueBelow,
-      labelLines: wrapLabel(item.label, bandW - 6),
+      labelLines: tilt ? [] : wrapLabel(item.label, bandW - 6),
+      tiltLabel: tilt?.[i] ?? null,
       broken: truncated.value && isTotalKind(item.kind),
     }
   })
+})
+
+/**
+ * 數值寫在哪：先試長條上方（虧損的合計在下方），上面有別的數值或長條時換另一邊。
+ * 起點與合計優先；增減還是會壓到別根長條時不寫，提示框裡有
+ */
+const valueViews = computed<({ x: number; y: number; lines: string[] } | null)[]>(() => {
+  const bars = barViews.value
+  const out: ({ x: number; y: number; lines: string[] } | null)[] = bars.map(() => null)
+  if (!props.showValues) return out
+  const within = { left: 2 - plotLeft.value, right: plotWidth.value + props.margin.right, top: -topPad.value, bottom: plotHeight.value + belowPad.value }
+  // 差幾 px 碰到不算
+  const blocks = bars.map((b) => ({ left: b.barX + 3, right: b.barX + b.barW - 3, top: b.barY, bottom: b.barY + b.barH }))
+  const taken: Box[] = []
+  const place = (list: BarView[], hard: boolean) => {
+    const labels = list.map((b) => {
+      const { value, percent } = valueParts(b.index)
+      const lines = percent !== null && percentAt.value === 'stacked' ? [value, percent] : [percentAt.value === 'inline' ? valueTextOf(b.index) : value]
+      const lead = (lines.length - 1) * VALUE_LINE
+      const above: TextSpot = { x: b.cx, y: b.aboveY, anchor: 'middle' }
+      const below: TextSpot = { x: b.cx, y: b.belowY + lead, anchor: 'middle' }
+      return { lines, lead, text: lines.reduce((x, y) => (estimateTextWidth(y) > estimateTextWidth(x) ? y : x)), spots: b.valueBelow ? [below, above] : [above, below] }
+    })
+    placeLabels(labels, { fontSize: VALUE_FONT, within, taken: hard ? [...taken, ...blocks] : taken, marks: blocks }).forEach((spot, i) => {
+      if (!spot) return
+      const { lead, lines, text } = labels[i]
+      const box = textBox(text, spot, VALUE_FONT)
+      taken.push({ ...box, top: box.top - lead })
+      out[list[i].index] = { x: spot.x, y: spot.y - lead, lines }
+    })
+  }
+  place(bars.filter((b) => b.isTotal), false)
+  place([...bars].filter((b) => !b.isTotal).sort((x, y) => Math.abs(y.item.value) - Math.abs(x.item.value)), true)
+  return out
 })
 
 /** 連接線：第 i 根的結束（to）接到第 i+1 根 */
@@ -511,9 +580,11 @@ const rangeText = computed(() => {
   return l.rangeSummary(l.rangeLabel(items.value[r.first].label, items.value[r.last].label), r.count, signed(r.sum), share)
 })
 
-watch(
-  [() => rangeInfo.value && rangeText.value, effectiveWidth],
+watchEffect(
   () => {
+    // 這些會改變標題列、摘要列的高度
+    void [effectiveWidth.value, props.title, legendItems.value, rangeInfo.value && rangeText.value]
+    headMeasured.value = headRef.value?.offsetHeight ?? 0
     rangeRowMeasured.value = rangeRowRef.value?.offsetHeight ?? 0
   },
   { flush: 'post' }
@@ -647,7 +718,7 @@ function onKeydown(event: KeyboardEvent): void {
     selectAt(next, true)
   }
   const b = barViews.value[next]
-  show(next, plotLeft.value + b.cx + 12, topH.value + props.margin.top + b.valueY)
+  show(next, plotLeft.value + b.cx + 12, topH.value + topPad.value + (b.valueBelow ? b.belowY : b.aboveY))
   const ev = eventOf(next)
   if (!(event.shiftKey && props.selectable)) liveText.value = i18n.value.chart.titled(ev.label, valueTextOf(next)) + (ev.kind === 'delta' ? i18n.value.waterfall.change(fmt(ev.from), fmt(ev.to)) : '')
 }
@@ -756,6 +827,11 @@ defineExpose({ containerRef })
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   fill: rgb(var(--t-content-secondary));
+  /* 描一圈底色，壓到格線或長條時還看得清楚 */
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .wfc-value.is-total {

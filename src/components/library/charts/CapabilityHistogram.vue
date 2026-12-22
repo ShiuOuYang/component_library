@@ -2,7 +2,7 @@
   <div ref="containerRef" class="capability-histogram" :style="containerStyle">
     <p v-if="title" class="ch-title text-sm font-semibold text-content-primary">{{ title }}</p>
 
-    <div class="ch-body" :class="showStats && statsPosition === 'bottom' ? 'flex-col' : 'flex-row'">
+    <div class="ch-body" :class="showStats && statsAt === 'bottom' ? 'flex-col' : 'flex-row'">
       <svg
         ref="svgRef"
         class="ch-svg select-none"
@@ -15,7 +15,7 @@
         @keydown="onKeydown"
         @blur="clearHover"
       >
-        <g :transform="`translate(${margin.left}, ${margin.top})`">
+        <g :transform="`translate(${margin.left}, ${topPad})`">
           <!-- 格線與刻度 -->
           <g class="ch-grid" aria-hidden="true">
             <g v-for="t in yTicks" :key="`y${t.value}`">
@@ -51,7 +51,7 @@
           <!-- 規格、目標、平均 -->
           <g v-for="m in markerViews" :key="m.key" class="ch-marker" :class="m.kind" aria-hidden="true">
             <line :x1="m.x" :x2="m.x" :y1="-4" :y2="plotHeight" />
-            <text :x="m.x" :y="m.labelY" text-anchor="middle">{{ m.text }}</text>
+            <text v-if="m.label" :x="m.label.x" :y="m.label.y" text-anchor="middle">{{ m.text }}</text>
           </g>
 
           <!-- 可拖曳的規格線（也可用方向鍵調整） -->
@@ -78,33 +78,29 @@
       </svg>
 
       <!-- 統計：指標一定有數字與文字，不只靠顏色 -->
-      <dl
-        v-if="showStats"
-        class="ch-stats"
-        :class="statsPosition === 'bottom' ? 'is-bottom' : 'is-right'"
-        :style="statsPosition === 'right' ? { width: `${statsWidth}px` } : undefined"
-      >
-        <div v-for="row in statRows" :key="row.key" class="ch-stat" :class="{ 'is-key': row.key === 'cpk' }">
-          <dt>{{ row.label }}</dt>
-          <dd>
-            {{ row.value }}
-            <span v-if="row.key === 'cpk' && cpkStatus" class="ch-status" :class="`is-${cpkStatus.level}`">
-              <span class="ch-status-icon" aria-hidden="true">{{ cpkStatus.icon }}</span>{{ cpkStatus.label }}
-            </span>
-          </dd>
+      <div v-if="showStats" ref="sideRef" class="ch-side" :class="`is-${statsAt}`" :style="statsAt === 'right' ? { width: `${statsWidth}px` } : undefined">
+        <dl class="ch-stats" :class="[`is-${statsAt}`, { 'is-flow': statsFlow }]">
+          <div v-for="row in statRows" :key="row.key" class="ch-stat" :class="{ 'is-key': row.key === 'cpk' }">
+            <dt>{{ row.label }}</dt>
+            <dd>
+              {{ row.value }}
+              <span v-if="row.key === 'cpk' && cpkStatus" class="ch-status" :class="`is-${cpkStatus.level}`">
+                <span class="ch-status-icon" aria-hidden="true">{{ cpkStatus.icon }}</span>{{ cpkStatus.label }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+        <!-- 選取範圍：點長條（Shift 延伸）或 Shift + 方向鍵。在圖下方時沒有選取也占著位置，選取時圖才不會變矮 -->
+        <div v-if="rangeLocal && rangeStats" class="ch-range" :class="{ 'is-tall': statsFlow }" data-range-summary>
+          <span class="font-semibold text-content-primary">{{ i18n.capability.rangeTitle }}</span>
+          <span data-range-span>{{ i18n.capability.rangeSpan(fmt(rangeLocal[0]), fmt(rangeLocal[1])) }}</span>
+          <span data-range-count>{{ i18n.capability.rangeCount(rangeStats.n, (rangeStats.share * 100).toFixed(1)) }}</span>
+          <span v-if="rangeStats.n" data-range-mean>{{ i18n.capability.rangeMean(fmt(rangeStats.mean)) }}</span>
+          <span v-if="rangeStats.outOfSpec" class="ch-range-out" data-range-out>{{ i18n.capability.rangeOut(rangeStats.outOfSpec) }}</span>
+          <button type="button" class="ch-link" data-clear-range @click="clearRange">{{ i18n.capability.clearRange }}</button>
         </div>
-        <!-- 選取範圍：點長條（Shift 延伸）或 Shift + 方向鍵 -->
-        <div v-if="rangeLocal && rangeStats" class="ch-range" data-range-summary>
-          <dt class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-content-primary">{{ i18n.capability.rangeTitle }}</span>
-            <button type="button" class="ch-link" data-clear-range @click="clearRange">{{ i18n.capability.clearRange }}</button>
-          </dt>
-          <dd data-range-span>{{ i18n.capability.rangeSpan(fmt(rangeLocal[0]), fmt(rangeLocal[1])) }}</dd>
-          <dd data-range-count>{{ i18n.capability.rangeCount(rangeStats.n, (rangeStats.share * 100).toFixed(1)) }}</dd>
-          <dd v-if="rangeStats.n" data-range-mean>{{ i18n.capability.rangeMean(fmt(rangeStats.mean)) }}</dd>
-          <dd v-if="rangeStats.outOfSpec" class="ch-range-out" data-range-out>{{ i18n.capability.rangeOut(rangeStats.outOfSpec) }}</dd>
-        </div>
-      </dl>
+        <p v-else-if="statsAt === 'bottom' && rangeSelectable && values.length" class="ch-range is-hint" :class="{ 'is-tall': statsFlow }" data-range-hint>{{ i18n.capability.rangeHint }}</p>
+      </div>
     </div>
 
     <p v-if="!values.length" class="absolute inset-0 flex items-center justify-center text-sm text-content-tertiary">{{ emptyText ?? i18n.chart.noData }}</p>
@@ -129,13 +125,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
-import { estimateTextWidth } from './utils/chartText'
+import { fitTickCount } from './utils/axisLabels'
+import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type CapabilityResult } from './utils/spc'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
@@ -344,17 +341,41 @@ const statRows = computed(() => {
 // === 版面 ===
 
 const TITLE_H = 24
+/** 統計放右邊時與圖的間隔（.ch-body 的 gap） */
+const GAP = 16
+/** 圖至少這麼寬，統計才放右邊 */
+const MIN_BESIDE = 220
+/** 統計放下方時圖至少這麼高 */
+const MIN_ABOVE = 120
+
+/** 統計實際放哪裡：放右邊會把圖擠到看不清楚（手機、窄面板）時改放下方；很矮的圖例外 */
+const statsAt = computed<'right' | 'bottom'>(() => {
+  if (props.statsPosition === 'bottom') return 'bottom'
+  const beside = effectiveWidth.value - props.statsWidth - GAP
+  return beside >= MIN_BESIDE || (beside >= 160 && effectiveHeight.value < 240) ? 'right' : 'bottom'
+})
+/** 下方排不到三欄時改成一個接一個，不然十個數字要占十列 */
+const statsCols = computed(() => Math.floor((effectiveWidth.value + 16) / 176))
+const statsFlow = computed(() => statsAt.value === 'bottom' && statsCols.value < 3)
+
+/** 統計區實際多高（放下方時含與圖的間隔）：掛載後、內容改變時量，在畫面出來之前就更新好 */
+const sideRef = ref<HTMLElement | null>(null)
+const sideMeasured = ref(0)
 
 const chartWidth = computed(() => {
   const w = effectiveWidth.value
-  return Math.max(0, props.showStats && props.statsPosition === 'right' ? w - props.statsWidth - 16 : w)
+  return Math.max(0, props.showStats && statsAt.value === 'right' ? w - props.statsWidth - GAP : w)
 })
 const chartHeight = computed(() => {
   const h = effectiveHeight.value - (props.title ? TITLE_H : 0)
-  return Math.max(0, props.showStats && props.statsPosition === 'bottom' ? h - 96 : h)
+  if (!props.showStats || statsAt.value === 'right') return Math.max(0, h)
+  // 🔧 容器沒有固定高度時量到的就是圖加統計：統計的高度要剛剛好，差一點圖就會越量越高（或越矮）
+  return Math.max(MIN_ABOVE, h - sideMeasured.value)
 })
 const plotWidth = computed(() => Math.max(0, chartWidth.value - props.margin.left - props.margin.right))
-const plotHeight = computed(() => Math.max(0, chartHeight.value - props.margin.top - props.margin.bottom))
+/** 上方要留幾排給規格、目標、平均的文字 */
+const topPad = computed(() => Math.max(props.margin.top, 8 - Math.min(0, ...markerViews.value.map((m) => (m.label ? m.label.y - 9 : 0)))))
+const plotHeight = computed(() => Math.max(0, chartHeight.value - topPad.value - props.margin.bottom))
 
 // === 分組 ===
 
@@ -453,9 +474,10 @@ const yTicks = computed(() =>
     .map((v) => ({ value: v, y: yScale.value(v), label: v.toLocaleString() }))
 )
 
-const xTicks = computed(() =>
-  xScale.value.ticks(Math.max(2, Math.floor(plotWidth.value / 80))).map((v) => ({ value: v, x: xScale.value(v), label: fmt(v) }))
-)
+const xTicks = computed(() => {
+  const at = (n: number) => xScale.value.ticks(n).map((v) => ({ value: v, x: xScale.value(v), label: fmt(v) }))
+  return at(fitTickCount(Math.max(2, Math.floor(plotWidth.value / 80)), (n) => at(n).map((t) => ({ at: t.x, text: t.label }))))
+})
 
 /** 長條：上緣 2px 圓角、基線方角；相鄰長條之間留縫 */
 const barViews = computed(() => {
@@ -479,7 +501,7 @@ const barViews = computed(() => {
   })
 })
 
-/** 規格線、目標、平均；文字太近時錯開成兩排 */
+/** 規格線、目標、平均；文字太近時往上錯開，靠邊時往內移 */
 const markerViews = computed(() => {
   const c = capability.value
   const items = [
@@ -489,20 +511,23 @@ const markerViews = computed(() => {
     { key: 'mean', kind: 'is-mean', value: c.n ? c.mean : null, text: i18n.value.chart.mean },
   ]
     .filter((m): m is { key: string; kind: string; value: number; text: string } => m.value !== null && Number.isFinite(m.value))
-    .map((m) => {
-      const text = `${m.text} ${fmt(m.value)}`
-      return { ...m, text, x: xScale.value(m.value), w: estimateTextWidth(text, 11) }
-    })
-    .sort((a, b) => a.x - b.x)
-  let prevEnd = -Infinity
-  let prevRow = 1
-  return items.map((m) => {
-    const row = m.x - m.w / 2 < prevEnd + 4 && prevRow === 0 ? 1 : 0
-    prevEnd = m.x + m.w / 2
-    prevRow = row
-    return { ...m, labelY: row === 0 ? -10 : -22 }
-  })
+    .map((m) => ({ ...m, text: `${m.text} ${fmt(m.value)}`, x: xScale.value(m.value) }))
+  const rows = (x: number) => items.map((_m, i): TextSpot => ({ x, y: -10 - i * 12, anchor: 'middle' }))
+  const labels = placeLabels(
+    items.map((m) => ({ text: m.text, spots: rows(m.x) })),
+    { fontSize: 11, within: { left: -props.margin.left, right: plotWidth.value + props.margin.right }, gap: 4 }
+  )
+  return items.map((m, i) => ({ ...m, label: labels[i] }))
 })
+
+watchEffect(
+  () => {
+    // 這些會改變統計區的高度
+    void [effectiveWidth.value, statsAt.value, statRows.value, cpkStatus.value, rangeStats.value, i18n.value]
+    sideMeasured.value = statsAt.value === 'bottom' ? (sideRef.value?.offsetHeight ?? 0) : 0
+  },
+  { flush: 'post' }
+)
 
 const ariaSummary = computed(() => {
   const c = capability.value
@@ -706,7 +731,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else return
   event.preventDefault()
   const v = barViews.value[i]
-  show(i, props.margin.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + props.margin.top + yScale.value(bins.value[i].count))
+  show(i, props.margin.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + topPad.value + yScale.value(bins.value[i].count))
   if (extend) pickBin(i, true)
 }
 
@@ -760,9 +785,16 @@ defineExpose({
   gap: 16px;
 }
 
+/* 統計放下方：間隔算在統計區裡，量到的高度就是圖以外的全部 */
+.ch-body.flex-col {
+  gap: 0;
+}
+
 .ch-svg {
   display: block;
-  flex: none;
+  /* 可以縮：放在 grid / flex 裡時，格子才不會被圖目前的寬度撐住 */
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: visible;
   outline: none;
 }
@@ -828,19 +860,29 @@ defineExpose({
 }
 
 .ch-range {
-  display: grid;
-  gap: 1px;
-  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 8px;
+  margin: 6px 0 0;
   padding: 4px 6px;
   border: 1px solid rgb(var(--t-stroke-light));
   border-radius: 6px;
   background: rgb(var(--t-surface-secondary));
-}
-
-.ch-range dd {
-  margin: 0;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--t-content-secondary));
+}
+
+/* 窄的時候說明與摘要都可能折成兩行：先留兩行 */
+.ch-range.is-tall {
+  min-height: 46px;
+}
+
+.ch-range.is-hint {
+  border-color: transparent;
+  background: none;
+  color: rgb(var(--t-content-tertiary));
 }
 
 .ch-range .ch-range-out {
@@ -906,21 +948,42 @@ defineExpose({
   stroke-width: 1;
 }
 
+.ch-side {
+  font-size: 12px;
+}
+
+.ch-side.is-right {
+  flex: none;
+}
+
+.ch-side.is-bottom {
+  padding-top: 16px;
+}
+
 .ch-stats {
   margin: 0;
   display: grid;
   align-content: start;
   gap: 2px;
-  font-size: 12px;
-}
-
-.ch-stats.is-right {
-  flex: none;
 }
 
 .ch-stats.is-bottom {
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   column-gap: 16px;
+}
+
+/* 窄的時候：數字一個接一個，自己換行 */
+.ch-stats.is-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.ch-stats.is-flow .ch-stat {
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border: 0;
 }
 
 .ch-stat {

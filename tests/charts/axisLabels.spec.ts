@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
-import { bandTicks, fitBandLabels, fitTickCount, rotatedHeight, rotatedRoom, TICK_HEIGHT, tickSpace, tiltTickText, widestTick } from '@/components/library/charts/utils/axisLabels'
+import { bandNameAttrs, bandNames, bandTicks, fitBandLabels, fitTickCount, rotatedHeight, rotatedRoom, TICK_HEIGHT, tickSpace, tiltedLabels, tiltTickText, widestTick } from '@/components/library/charts/utils/axisLabels'
 
 describe('X 刻度文字', () => {
   it('轉的角度越大佔越高；90 度時約為文字寬度；正負角度一樣', () => {
@@ -92,5 +92,45 @@ describe('類別軸要標哪幾個', () => {
     expect(now()).toEqual(['start', '.8em', '.15em', 'rotate(30)'])
     tiltTickText(texts, 0)
     expect(now()).toEqual(['middle', '0', '.71em', 'rotate(0)'])
+  })
+})
+
+describe('長條下方的名稱', () => {
+  const item = (at: number, text: string, width: number, priority?: number) => ({ at, text, width, priority })
+  const opts = { fontSize: 10, left: 0, chartHeight: 300, flat: 24 }
+
+  it('全部放得下就平放', () => {
+    expect(bandNames([item(50, '投板', 60), item(110, '鎖螺絲', 60)], opts)).toEqual({ tilted: false, height: 24, texts: ['投板', '鎖螺絲'] })
+    expect(bandNames([], opts)).toEqual({ tilted: false, height: 24, texts: [] })
+  })
+
+  it('有一個放不下就全部斜著寫，照原文；留的高度跟著最長的名稱', () => {
+    const { tilted, height, texts } = bandNames([item(60, '投板', 60), item(110, '外觀檢查', 30)], opts)
+    expect(tilted).toBe(true)
+    expect(texts).toEqual(['投板', '外觀檢查'])
+    expect(height).toBe(Math.ceil(rotatedHeight(40, 45)))
+  })
+
+  it('最高占圖高的四成，再長就截短', () => {
+    const long = '很長很長很長很長很長的站名'
+    const { height, texts } = bandNames([item(300, long, 40)], { ...opts, chartHeight: 100 })
+    expect(height).toBe(40)
+    expect(texts[0]).toMatch(/^很長.*…$/)
+  })
+
+  it('斜著寫：太擠的不寫，大的先寫；靠左邊能用的寬度比較小', () => {
+    const names = [
+      { at: 60, text: '甲', priority: 1 },
+      { at: 70, text: '乙', priority: 5 },
+      { at: 90, text: '丙', priority: 2 },
+    ]
+    expect(tiltedLabels(names, { fontSize: 10, room: 80, left: 0 })).toEqual([null, '乙', '丙'])
+    expect(tiltedLabels(names.map(({ at, text }) => ({ at, text })), { fontSize: 10, room: 80, left: 0 }), '沒給大小就由左到右').toEqual(['甲', null, '丙'])
+    expect(tiltedLabels([{ at: 30, text: '外觀檢查站' }, { at: 90, text: '外觀檢查站' }], { fontSize: 10, room: 80, left: 0 })).toEqual([expect.stringMatching(/^外.*…$/), '外觀檢查站'])
+  })
+
+  it('文字的屬性：平放置中寫在下面；斜著寫時右上角對到長條', () => {
+    expect(bandNameAttrs(false, 50, 200, 16)).toEqual({ x: 50, y: 216, 'text-anchor': 'middle' })
+    expect(bandNameAttrs(true, 50, 200, 16)).toMatchObject({ transform: 'translate(50, 200) rotate(-45)', 'text-anchor': 'end' })
   })
 })

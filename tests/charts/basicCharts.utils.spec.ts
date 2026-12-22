@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { barPath, prepareRanking, truncateText, type RankOptions } from '@/components/library/charts/utils/horizontalBar'
 import { preparePie, type PieOptions } from '@/components/library/charts/utils/pie'
-import { estimateTextWidth, readableTextColor } from '@/components/library/charts/utils/chartText'
+import { estimateTextWidth, fitInside, readableTextColor } from '@/components/library/charts/utils/chartText'
 import { tooltipPlacement } from '@/components/library/charts/utils/tooltipPlacement'
 import * as ganttUtils from '@/components/library/charts/utils/gantt'
 
@@ -71,6 +71,14 @@ describe('truncateText', () => {
     expect(t.endsWith('…')).toBe(true)
     expect(measure(t)).toBeLessThanOrEqual(50)
     expect(truncateText('很長', 5, measure)).toBe('')
+  })
+
+  it('圖塊裡的文字：剩不到兩個字就不寫，不留一個字加「…」', () => {
+    expect(fitInside('鎖螺絲', 40, 12)).toBe('鎖螺絲')
+    expect(fitInside('短', 12, 12), '本來就一個字').toBe('短')
+    expect(fitInside('外觀檢查', 32, 12)).toBe('外觀…')
+    expect(fitInside('外觀檢查', 22, 12)).toBe('')
+    expect(fitInside('外觀檢查', 5, 12)).toBe('')
   })
 })
 

@@ -8,7 +8,7 @@
     <div v-if="autoResize" class="max-h-full" :style="{ height: `${height}px` }" aria-hidden="true"></div>
 
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
-    <div class="absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-1 px-2 pt-1">
+    <div ref="headRef" class="absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-1 px-2 pt-1">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
       <div v-if="showLegend" class="flex flex-wrap justify-center gap-x-4 gap-y-1" role="group" :aria-label="i18n.chart.statusLegend">
         <button
@@ -20,7 +20,7 @@
           :title="item.hidden ? i18n.chart.show(item.label) : i18n.chart.hide(item.label)"
           @click="toggleStatus(item.value)"
         >
-          <span class="h-3 w-10 shrink-0 rounded-sm" :style="{ background: item.color, opacity: item.hidden ? 0.35 : 1 }" aria-hidden="true"></span>
+          <span class="h-3 shrink-0 rounded-sm" :class="effectiveWidth < 480 ? 'w-4' : 'w-10'" :style="{ background: item.color, opacity: item.hidden ? 0.35 : 1 }" aria-hidden="true"></span>
           <span :class="item.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'">
             {{ item.label }}<template v-if="showCounts"> ({{ item.count.toLocaleString() }})</template>
           </span>
@@ -362,6 +362,7 @@ const emit = defineEmits<{
 
 // === Refs ===
 const containerRef = ref<HTMLDivElement | null>(null)
+const headRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const gridRef = ref<SVGGElement | null>(null)
 const xAxisRef = ref<SVGGElement | null>(null)
@@ -378,8 +379,10 @@ const clipId = `ssm-clip-${useId()}`
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 useTouchHover(containerRef, { clear: clearHover })
 
-/** 有標題時上方多留一行 */
-const marginTop = computed(() => props.margin.top + (props.title ? 22 : 0))
+/** 標題與圖例實際多高（掛載後量） */
+const headMeasured = ref(0)
+/** 上方留白：有標題時多留一行；🔧 圖例換行放不進留白時再加高，不蓋到圖 */
+const marginTop = computed(() => Math.max(props.margin.top + (props.title ? 22 : 0), headMeasured.value + 8))
 
 // === 資料解析（與縮放無關，資料不變就不重算） ===
 
@@ -439,6 +442,15 @@ const legendItems = computed(() => {
   }
   return items
 })
+
+watchEffect(
+  () => {
+    // 這些會改變標題與圖例的高度
+    void [effectiveWidth.value, props.title, props.showLegend, props.showCounts, legendItems.value]
+    headMeasured.value = headRef.value?.offsetHeight ?? 0
+  },
+  { flush: 'post' }
+)
 
 function toggleStatus(value: string): void {
   const next = new Set(hidden.value)
