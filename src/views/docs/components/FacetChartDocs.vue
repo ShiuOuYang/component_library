@@ -342,7 +342,7 @@ const gridFns = [
 
 const gridProps = [
   { name: 'scales', type: "'free' | 'fixed' | 'free_x' | 'free_y'", def: "'free'", desc: '各格座標範圍：fixed 全部共用（互相比大小時用）；free 各自縮放（看形狀時用）' },
-  { name: 'sharedLegend', type: 'boolean', def: 'false', desc: '圖例放在標題列右側，所有格共用；點選同時隱藏 / 顯示' },
+  { name: 'sharedLegend', type: 'boolean', def: 'false', desc: '圖例放在標題列右側，所有格共用；點選同時隱藏 / 顯示。格子裡放不下圖例，預設不畫；真的要畫時在圖層設 legend.show: true' },
   { name: 'title', type: 'string', def: "''", desc: '標題列（原本不會顯示，已修正）' },
   { name: 'xFacetLabel / yFacetLabel', type: 'string', def: "''（原本是 'X Facet'）", desc: '有給時表頭顯示「標籤：值」，否則只顯示值' },
 ]

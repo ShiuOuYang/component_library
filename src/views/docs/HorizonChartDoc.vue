@@ -193,7 +193,7 @@ const syncCode = `const sync = useChartSync({ crosshair: true })
 const props = [
   { name: 'series', type: 'HorizonSeriesInput[]', def: '—', desc: '{ name, data: { t, v }[], baseline?, unit? }；t 為毫秒、ISO 字串或 Date' },
   { name: 'width', type: 'number', def: '720', desc: '寬度（高度依列數）' },
-  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px）' },
+  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／預設單位（序列的 unit 優先）' },
   { name: 'bands', type: 'number', def: '3', desc: '每一邊切幾層' },

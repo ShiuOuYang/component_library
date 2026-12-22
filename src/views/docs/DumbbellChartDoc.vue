@@ -163,7 +163,7 @@ const props = [
   { name: 'sortDescending', type: 'boolean', def: 'true', desc: 'false 時反過來（缺值仍在最後）' },
   { name: 'mode', type: "'dumbbell' | 'slope'", def: "'dumbbell'", desc: '啞鈴圖或斜率圖' },
   { name: 'width / height', type: 'number', def: '640 / 0', desc: '尺寸；height 0 = 依列數自動' },
-  { name: 'rowHeight', type: 'number', def: '28', desc: '啞鈴圖自動高度時每列的高度' },
+  { name: 'rowHeight', type: 'number', def: '28', desc: '啞鈴圖自動高度時每列的高度；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器（height > 0 時高度也跟著）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },

@@ -155,4 +155,33 @@ describe('分面摘要的計算', () => {
     expect(rankFacetValues(['d', 'a', 'b', 'c'], cs, 'desc')).toEqual(['b', 'c', 'a', 'd'])
     expect(rankFacetValues(['d', 'a', 'b', 'c'], cs, 'asc')).toEqual(['a', 'b', 'c', 'd'])
   })
+
+  it('autoResize 的最小尺寸依欄列數：欄列少、放大成一格時不必撐到 600 × 400', async () => {
+    const min = () => {
+      const { minWidth, minHeight } = (w!.element as HTMLElement).style
+      return [minWidth, minHeight]
+    }
+    mountIt({ autoResize: true, headerWidth: 80, headerHeight: 40, expandable: true })
+    expect(min()).toEqual(['400px', '260px'])
+    await w!.setProps({ expanded: 'A-L1' } as never)
+    expect(min()).toEqual(['240px', '186px'])
+    w!.unmount()
+    mountIt({ autoResize: true, data: ['A', 'B', 'C', 'D', 'E'].flatMap((s) => ['L1', 'L2', 'L3', 'L4'].map((l) => cell(s, l, 1))) })
+    expect(min()).toEqual(['600px', '400px'])
+    w!.unmount()
+    mountIt()
+    expect(min()).toEqual(['', ''])
+  })
+
+  it('格子裡不畫圖例（放不下，只會露出上半截）；圖層明確設 legend.show 時照畫', async () => {
+    const line = { value: 25, label: '目標', color: '#ef4444' }
+    const legends = () => charts()[0].findAll('.legend-item').map((l) => l.text())
+    mountIt({ data: DATA.map((d) => ({ ...d, triggerLines: [line] })) })
+    await nextTick()
+    expect(legends()).toEqual([])
+    w!.unmount()
+    mountIt({ data: DATA.map((d) => ({ ...d, layers: d.layers.map((l) => ({ ...l, legend: { show: true } })), triggerLines: [{ ...line, showInLegend: true }] })) })
+    await nextTick()
+    expect(legends()).toEqual(['產量', '目標'])
+  })
 })

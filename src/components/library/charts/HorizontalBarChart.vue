@@ -114,6 +114,7 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
 import { barPath, prepareRanking, truncateText, type RankItem } from './utils/horizontalBar'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -375,8 +376,16 @@ const referenceTop = computed(() => (props.referenceLines.length ? 18 : 0))
 
 const rowsTop = computed(() => props.margin.top + referenceTop.value)
 
+/** autoHeight 時每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => props.rowHeight,
+  rows: () => items.value.length,
+  extra: () => rowsTop.value + (props.showAxis ? AXIS_H : 0) + props.margin.bottom,
+  enabled: () => props.autoHeight,
+})
+
 const rowsHeight = computed(() => {
-  if (props.autoHeight) return items.value.length * props.rowHeight
+  if (props.autoHeight) return items.value.length * rowH.value
   const chrome = props.margin.top + props.margin.bottom + referenceTop.value + (props.title ? TITLE_H : 0) + (props.showAxis ? AXIS_H : 0) + (othersOpen.value ? EXPAND_H : 0)
   return Math.max(0, effectiveHeight.value - chrome)
 })

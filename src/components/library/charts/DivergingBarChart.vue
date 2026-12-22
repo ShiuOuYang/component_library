@@ -176,6 +176,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   divergingExtent,
@@ -309,7 +310,12 @@ const sideW = computed(() => (sideOn.value ? Math.min(90, svgWidth.value * 0.16)
 const totalsPad = computed(() => (props.showSideTotals ? 34 : 6))
 // 🔧 中立另欄時上方要放欄名
 const M = computed(() => ({ t: sideOn.value ? 20 : 8, r: 8 + sideW.value + (sideOn.value ? 12 : 0), b: 22, l: labelW.value + totalsPad.value }))
-const bandH = computed(() => Math.max(14, props.rowHeight))
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const bandH = useFrameRows(props, {
+  rowHeight: () => Math.max(14, props.rowHeight),
+  rows: () => sortedRows.value.length,
+  extra: () => M.value.t + M.value.b,
+})
 const barPad = computed(() => Math.max(2, bandH.value * 0.16))
 const plotH = computed(() => sortedRows.value.length * bandH.value)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)

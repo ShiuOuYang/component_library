@@ -511,4 +511,14 @@ describe('EnterprisePareto', () => {
       wrapper.unmount()
     })
   })
+
+  it('門檻文字在虛線上方、用主題的文字色', async () => {
+    const wrapper = await mountPareto()
+    const line = wrapper.find('.reference-line-path')
+    const label = wrapper.find('.reference-line-label')
+    expect(label.text()).toBe('80%')
+    expect(Number(label.attributes('y'))).toBeLessThan(Number(line.attributes('y1')) - 2)
+    expect((label.element as SVGElement).style.fill).toBe('')
+    wrapper.unmount()
+  })
 })

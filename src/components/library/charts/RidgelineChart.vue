@@ -7,7 +7,7 @@
         <!-- 刻度 -->
         <g aria-hidden="true">
           <g v-for="t in ticks" :key="`t${t}`">
-            <line :x1="x(t)" :x2="x(t)" :y1="M.top - overlapH" :y2="plotBottom" :style="{ stroke: chartTheme.grid }" />
+            <line :x1="x(t)" :x2="x(t)" :y1="EDGE.top" :y2="plotBottom" :style="{ stroke: chartTheme.grid }" />
             <text :x="x(t)" :y="plotBottom + 15" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ fmt(t) }}</text>
           </g>
         </g>
@@ -78,14 +78,14 @@
         <!-- 規格線 -->
         <g aria-hidden="true">
           <g v-for="s in specLines" :key="s.key" :data-spec="s.key">
-            <line :x1="x(s.value)" :x2="x(s.value)" :y1="M.top - overlapH - 4" :y2="plotBottom" stroke-dasharray="5 3" :style="{ stroke: s.color }" stroke-width="1.5" />
-            <text :x="x(s.value)" :y="M.top - overlapH - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: s.color }">{{ s.label }}</text>
+            <line :x1="x(s.value)" :x2="x(s.value)" :y1="EDGE.top - 4" :y2="plotBottom" stroke-dasharray="5 3" :style="{ stroke: s.color }" stroke-width="1.5" />
+            <text :x="x(s.value)" :y="EDGE.top - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: s.color }">{{ s.label }}</text>
           </g>
         </g>
 
         <!-- 數值游標：每一組在這個值以下的比例 -->
         <g v-if="cursorView" aria-hidden="true" pointer-events="none" data-value-cursor>
-          <line :x1="cursorView.x" :x2="cursorView.x" :y1="M.top - overlapH" :y2="plotBottom" stroke-width="1" stroke-dasharray="3 2" :style="{ stroke: chartTheme.text }" />
+          <line :x1="cursorView.x" :x2="cursorView.x" :y1="EDGE.top" :y2="plotBottom" stroke-width="1" stroke-dasharray="3 2" :style="{ stroke: chartTheme.text }" />
           <text :x="cursorView.x" :y="plotBottom + 15" text-anchor="middle" font-size="11" font-weight="600" paint-order="stroke" stroke-width="4" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-cursor-value>
             {{ i18n.ridgeline.cursorLabel(withUnit(fmt(cursorView.v))) }}
           </text>
@@ -156,6 +156,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
@@ -249,7 +250,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 
 // ---- 資料 ----
 const spec = computed<RidgelineSpec>(() => props.spec ?? {})
@@ -266,11 +267,24 @@ const labelW = computed(() => {
   const units = d3.max(ordered.value, (g) => [...g.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
   return Math.min(chartWidth.value * 0.3, Math.max(40, units * 6.5 + 8))
 })
-const overlapH = computed(() => props.rowHeight * Math.max(0, props.overlap))
-const M = computed(() => ({ top: overlapH.value + 22, bottom: 22, left: labelW.value + 8, right: hasSpec.value ? 52 : 12 }))
-const autoHeight = computed(() => M.value.top + M.value.bottom + Math.max(1, ordered.value.length) * props.rowHeight)
-const chartHeight = computed(() => (props.height > 0 ? (props.autoResize ? effectiveHeight.value : props.height) : autoHeight.value))
-const rowH = computed(() => (chartHeight.value - M.value.top - M.value.bottom) / Math.max(1, ordered.value.length))
+const EDGE = { top: 22, bottom: 22 }
+/** 共有幾列高：第一列的曲線會往上超出 overlap 列 */
+const rowUnits = computed(() => Math.max(1, ordered.value.length) + Math.max(0, props.overlap))
+const rowsHeight = (rowHeight: number) => EDGE.top + EDGE.bottom + rowUnits.value * rowHeight
+/** 在 ChptChartFrame 裡配合外框：每列加高或縮一點，最多兩倍 */
+const chartHeight = useFrameHeight(props, {
+  prop: ['height', 'rowHeight'],
+  natural: () => (props.height > 0 ? props.height : rowsHeight(props.rowHeight)),
+  min: () => rowsHeight(Math.min(props.rowHeight, 24)),
+  max: () => rowsHeight(props.rowHeight * 2),
+})
+const rowH = computed(() => Math.max(1, (chartHeight.value - EDGE.top - EDGE.bottom) / rowUnits.value))
+const M = computed(() => ({
+  top: EDGE.top + rowH.value * Math.max(0, props.overlap),
+  bottom: EDGE.bottom,
+  left: labelW.value + 8,
+  right: hasSpec.value ? 52 : 12,
+}))
 const plotBottom = computed(() => chartHeight.value - M.value.bottom)
 const baseline = (i: number) => M.value.top + rowH.value * (i + 1)
 /** 曲線最高點的高度 */

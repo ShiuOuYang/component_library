@@ -183,7 +183,7 @@ const props = [
   { name: 'cutHeight', type: 'number | null', def: 'null', desc: '切的距離（v-model:cut-height），優先於 clusters' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各群的顏色；未指定時用類別色，超過色數的群用「其他」色' },
-  { name: 'rowHeight', type: 'number', def: '22', desc: '每列高度（px）' },
+  { name: 'rowHeight', type: 'number', def: '22', desc: '每列高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'width', type: 'number', def: '640', desc: '寬度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / distanceLabel', type: 'string', def: "'' / ''", desc: '標題／距離軸名稱（預設「距離」）' },

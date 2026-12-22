@@ -66,16 +66,16 @@
           @click="select(r.char.id)"
           @focus="focusId = r.char.id"
         >
-          <rect class="cap-hit" x="0" :y="rowY(i)" :width="svgWidth" :height="ROW" :style="{ fill: r.char.id === selectedId ? role('accent') : 'transparent' }" :fill-opacity="r.char.id === selectedId ? 0.14 : 0" />
-          <rect v-if="r.char.id === selectedId" x="0" :y="rowY(i)" width="3" :height="ROW" :style="{ fill: role('accent') }" aria-hidden="true" data-selected-bar />
-          <text :x="M.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(rowName(r), M.l - 12) }}</text>{{ ' ' }}
+          <rect class="cap-hit" x="0" :y="rowY(i)" :width="svgWidth" :height="rowH" :style="{ fill: r.char.id === selectedId ? role('accent') : 'transparent' }" :fill-opacity="r.char.id === selectedId ? 0.14 : 0" />
+          <rect v-if="r.char.id === selectedId" x="0" :y="rowY(i)" width="3" :height="rowH" :style="{ fill: role('accent') }" aria-hidden="true" data-selected-bar />
+          <text :x="M.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(rowName(r), M.l - 12) }}</text>{{ ' ' }}
           <template v-if="r.value !== null">
-            <line v-if="r.lo !== null" :x1="sx(r.lo)" :x2="sx(r.hi!)" :y1="rowY(i) + ROW / 2" :y2="rowY(i) + ROW / 2" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
-            <path v-if="props.showOther && other(r) !== null" :d="diamond(sx(other(r)!), rowY(i) + ROW / 2)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-other />
-            <circle :cx="sx(r.value)" :cy="rowY(i) + ROW / 2" r="5" :style="{ fill: role(LEVEL_FILL[r.level]), stroke: chartTheme.surface }" stroke-width="1.5" aria-hidden="true" />
-            <text :x="svgWidth - 6" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" class="tabular-nums" :style="{ fill: role(LEVEL_TEXT[r.level]) }" aria-hidden="true">{{ fmt(r.value) }}</text>
+            <line v-if="r.lo !== null" :x1="sx(r.lo)" :x2="sx(r.hi!)" :y1="rowY(i) + rowH / 2" :y2="rowY(i) + rowH / 2" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" />
+            <path v-if="props.showOther && other(r) !== null" :d="diamond(sx(other(r)!), rowY(i) + rowH / 2)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-other />
+            <circle :cx="sx(r.value)" :cy="rowY(i) + rowH / 2" r="5" :style="{ fill: role(LEVEL_FILL[r.level]), stroke: chartTheme.surface }" stroke-width="1.5" aria-hidden="true" />
+            <text :x="svgWidth - 6" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" class="tabular-nums" :style="{ fill: role(LEVEL_TEXT[r.level]) }" aria-hidden="true">{{ fmt(r.value) }}</text>
           </template>
-          <text v-else :x="M.l + 4" :y="rowY(i) + ROW / 2" dy="0.35em" font-size="11" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.levels.na }}</text>
+          <text v-else :x="M.l + 4" :y="rowY(i) + rowH / 2" dy="0.35em" font-size="11" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.levels.na }}</text>
         </g>
       </svg>
     </div>
@@ -113,6 +113,7 @@ import * as d3 from 'd3'
 import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -280,9 +281,11 @@ const ROW = 24
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
 const M = computed(() => ({ l: Math.min(200, Math.max(90, ...sorted.value.map((r) => 16 + rowName(r).length * 11))), r: 48, t: 22, b: 34 }))
 const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
-const plotH = computed(() => sorted.value.length * ROW)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
+const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => sorted.value.length, extra: () => M.value.t + M.value.b })
+const plotH = computed(() => sorted.value.length * rowH.value)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
-const rowY = (i: number) => M.value.t + i * ROW
+const rowY = (i: number) => M.value.t + i * rowH.value
 const domain = computed<[number, number]>(() => {
   const vals = rows.value.flatMap((r) => [r.lo, r.hi, r.value, props.showOther ? other(r) : null]).filter((v): v is number => v !== null)
   const lo = Math.min(0, ...vals)

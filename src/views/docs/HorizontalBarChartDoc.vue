@@ -196,7 +196,7 @@ const propsRows = [
   { name: 'showValues / showPercent / showRank', type: 'boolean', def: 'true / false / false', desc: '末端數值、數值後加佔比、名稱前加名次' },
   { name: 'showAxis / showGrid', type: 'boolean', def: 'false / true', desc: '底部數值軸（1,000 以上用 1k 簡寫）與格線' },
   { name: 'labelWidth', type: 'number | null', def: 'null', desc: '名稱欄寬；未指定時依最長的名稱（最多圖寬的 40%），太長的截斷並加「…」，完整名稱在提示框' },
-  { name: 'barThickness / rowHeight', type: 'number', def: '20 / 32', desc: '長條粗細（最多 24px）、autoHeight 時每列高度' },
+  { name: 'barThickness / rowHeight', type: 'number', def: '20 / 32', desc: '長條粗細（最多 24px）、autoHeight 時每列高度；沒給 rowHeight 時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'color', type: 'string | null', def: 'null', desc: '長條顏色；未指定時用類別色第 1 號；「其他」固定灰色' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調這一列，其餘轉灰' },
   { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點列（或鍵盤 Enter）選取：單選或複選；選取的列加框、其他轉灰（有 highlightKey 時以它為準）' },

@@ -510,4 +510,33 @@ describe('StateTimeline 只看狀態與選取機台', () => {
     await svg(w2).trigger('click', point(250, 1))
     expect(w2.emitted('update:selectedRow')).toBeUndefined()
   })
+
+  it('圖窄時先收掉停機欄、再收掉評等文字，時間軸才看得清楚；選取機台仍看得到停機', async () => {
+    /** 時間軸寬度 = 統計欄左緣 − 名稱欄（100） */
+    const columns = async (width: number, props: Record<string, unknown> = {}) => {
+      const w = await mountChart({ width, summaryWidth: 240, ...props })
+      const icon = w.find('.stl-status circle')
+      const out = {
+        down: w.find('.stl-down').exists(),
+        level: w.find('.stl-status-label').exists(),
+        icon: icon.exists(),
+        plot: icon.exists() ? Number(icon.attributes('cx')) - 15 - 100 : null,
+      }
+      w.unmount()
+      wrapper = null
+      return out
+    }
+    expect(await columns(800)).toEqual({ down: true, level: true, icon: true, plot: 460 })
+    const middle = await columns(460)
+    expect(middle).toMatchObject({ down: false, level: true, icon: true })
+    expect(middle.plot).toBeGreaterThan(200)
+    const small = await columns(320)
+    expect(small).toMatchObject({ down: false, level: false, icon: true })
+    expect(small.plot).toBeGreaterThan(130)
+    // 欄本來就設得很窄：照指定的
+    expect(await columns(460, { summaryWidth: 80 })).toMatchObject({ down: true, level: true })
+    expect(await columns(320, { showSummary: false })).toMatchObject({ down: false, icon: false })
+    const w = await mountChart({ width: 320, summaryWidth: 240, selectedRow: 'M1' })
+    expect(w.find('[data-row-state="down"]').exists()).toBe(true)
+  })
 })

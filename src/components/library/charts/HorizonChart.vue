@@ -52,18 +52,18 @@
           @pointerenter="activeRow = i"
           @click="onRowClick(r)"
         >
-          <rect :x="plotLeft" :y="0" :width="plotWidth" :height="props.rowHeight" :style="{ fill: chartTheme.surfaceMuted }" />
+          <rect :x="plotLeft" :y="0" :width="plotWidth" :height="rowH" :style="{ fill: chartTheme.surfaceMuted }" />
           <g :clip-path="`url(#${uid}-clip)`">
             <template v-for="side in ([1, -1] as const)" :key="side">
               <path v-for="b in props.bands" :key="b" :d="bandPath(r, side, b - 1)" :style="{ fill: bandColor(side, b - 1) }" :data-band="`${side > 0 ? 'p' : 'n'}${b - 1}`" />
             </template>
           </g>
-          <rect v-if="isSel(r)" :x="0" :y="2" width="3" :height="Math.max(2, props.rowHeight - 4)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
-          <text :x="plotLeft - 8" :y="props.rowHeight / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }">{{ shortLabel(r.name) }}</text>
+          <rect v-if="isSel(r)" :x="0" :y="2" width="3" :height="Math.max(2, rowH - 4)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
+          <text :x="plotLeft - 8" :y="rowH / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }">{{ shortLabel(r.name) }}</text>
           <text
             v-if="props.showValues && readout(r)"
             :x="chartWidth - 4"
-            :y="props.rowHeight / 2"
+            :y="rowH / 2"
             dy="0.35em"
             text-anchor="end"
             font-size="11"
@@ -74,7 +74,7 @@
           >
             {{ readout(r)!.text }}
           </text>
-          <rect v-if="kbActive && activeRow === i" :x="plotLeft - 1" :y="-1" :width="plotWidth + 2" :height="props.rowHeight + 2" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
+          <rect v-if="kbActive && activeRow === i" :x="plotLeft - 1" :y="-1" :width="plotWidth + 2" :height="rowH + 2" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
         </g>
 
         <!-- 框選的期間（拖曳中也顯示） -->
@@ -157,6 +157,7 @@ import { computed, onUnmounted, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   bandFraction,
@@ -303,9 +304,15 @@ const labelW = computed(() => {
 const plotLeft = computed(() => labelW.value + 8)
 const valueW = computed(() => (props.showValues ? 68 : 8))
 const plotWidth = computed(() => Math.max(20, chartWidth.value - plotLeft.value - valueW.value))
-const chartHeight = computed(() => M.top + Math.max(1, ordered.value.length) * (props.rowHeight + GAP) - GAP + M.bottom)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => props.rowHeight,
+  rows: () => ordered.value.length,
+  extra: () => M.top + M.bottom + (Math.max(1, ordered.value.length) - 1) * GAP,
+})
+const chartHeight = computed(() => M.top + Math.max(1, ordered.value.length) * (rowH.value + GAP) - GAP + M.bottom)
 const axisY = computed(() => chartHeight.value - M.bottom)
-const rowTop = (i: number) => M.top + i * (props.rowHeight + GAP)
+const rowTop = (i: number) => M.top + i * (rowH.value + GAP)
 
 const domain = computed<[number, number]>(() => {
   const d = props.xDomain
@@ -328,7 +335,7 @@ const ticks = computed(() => {
 // ---- 層 ----
 function bandPath(r: HorizonRow, side: 1 | -1, band: number): string {
   const size = bandOf(r)
-  const h = props.rowHeight
+  const h = rowH.value
   return (
     d3
       .area<HorizonPoint>()
@@ -411,7 +418,7 @@ const tip = computed(() => {
   const r = i === null ? undefined : ordered.value[i]
   const t = crossT.value
   if (!r || t === null || (!hoverT.value && !kbActive.value)) return null
-  return { lines: lines(r, t), style: tooltipPlacement(x(t), rowTop(i!) + props.rowHeight, chartWidth.value, chartHeight.value, 200, 76) }
+  return { lines: lines(r, t), style: tooltipPlacement(x(t), rowTop(i!) + rowH.value, chartWidth.value, chartHeight.value, 200, 76) }
 })
 
 function onPointer(e: PointerEvent): void {
@@ -425,7 +432,7 @@ function onPointer(e: PointerEvent): void {
     return
   }
   hoverT.value = xScale.value.invert(px)
-  const row = Math.floor((py - M.top) / (props.rowHeight + GAP))
+  const row = Math.floor((py - M.top) / (rowH.value + GAP))
   if (row >= 0 && row < ordered.value.length) activeRow.value = row
   emit('crosshair-move', new Date(hoverT.value))
 }

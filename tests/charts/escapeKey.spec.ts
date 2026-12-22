@@ -36,7 +36,7 @@ const DIRTY: Record<string, Record<string, unknown>> = {
   StatusScatterMap: { selection: { x: [0, 100], y: [0, 100] } },
 }
 /** 要聚焦的地方（預設是第一個可以 Tab 到的） */
-const SURFACE: Record<string, string> = { ReliabilityQuadrantChart: '[data-eq]', CorrelationMatrix: '[role=gridcell][tabindex="0"]' }
+const SURFACE: Record<string, string> = { ReliabilityQuadrantChart: '[data-eq]', CorrelationMatrix: '[role=gridcell][tabindex="0"]', GridFacetChart: 'button' }
 /** 平常沒有東西可以用 Esc 清掉：甘特圖只有拖曳中才有，雙軸圖與儀表沒有選取 */
 const NOTHING_TO_CLEAR = ['DualAxisComboChart', 'GanttChart', 'GaugeChart']
 

@@ -165,7 +165,7 @@ const props = [
   { name: 'sort', type: "'none' | 'mean' | 'width' | 'status'", def: "'none'", desc: '排序：原順序、平均由大到小、區間由寬到窄、先顯著再依平均' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值軸範圍；不給時依資料' },
   { name: 'showValues', type: 'boolean', def: 'true', desc: '右側顯示「平均 [下限, 上限]」（寬度不夠時自動隱藏）' },
-  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px）' },
+  { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組（v-model:selected）' },
   { name: 'showComparison', type: 'boolean', def: 'false', desc: '選取一組後列出與其他各組平均差的信賴區間（Welch，未做多重比較校正）；要綁定 v-model:selected' },
   { name: 'filterable', type: 'boolean', def: 'false', desc: '標題列的組數改成按鈕，可只看高於、低於或無顯著差異的組（需要 reference）' },

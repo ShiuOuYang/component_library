@@ -1220,6 +1220,13 @@
   - 圖表自己給了 `height`、`size` 或 `chartHeight` 就照圖表的，放大時才撐滿；不在外框裡的圖表不受影響
   - 外框裡兩張圖上下排時各自維持原本的高度，並排時各自配合；只有其中一張給了高度時，剩下的都給另一張
   - 內容真的放不下時在外框裡捲動，可以用鍵盤捲
+- **高度由列數決定的圖也配合外框**：點圖、信賴區間、發散長條、龍捲風、水平長條（`autoHeight`）、事件時間軸、地平線、狀態時間軸、打卡圖、
+  樹狀分群、啞鈴、山脊、能力彙總、子彈圖、良率漏斗、UpSet、效果圖的柏拉圖檢視、日曆熱度圖、相關矩陣
+  - 有剩時每列一起加高，最多兩倍（日曆格子三倍）；差一點放不下時每列縮一點（到七成、不低於 16px），不用捲就看得完
+  - 自己給了 `rowHeight`、`barHeight`、`cellSize` 或 `maxCell` 就照給的，放大檢視時才加高
+- **StateTimeline 圖窄時把空間留給時間軸**：統計欄固定 240px，放進半寬的卡片時時間軸只剩不到 100px；現在先收掉停機欄、再收掉評等文字
+- **GridFacetChart 的最小尺寸依欄列數**：欄列少、放大成一格時不必撐到 600 × 400；格子裡不再畫圖例（固定畫在圖下方，只會露出上半截），
+  要圖例就開 `sharedLegend`，或在圖層設 `legend.show: true`
 - **窄容器裡的排版改看容器寬度，不看視窗寬度**：OeeChart 的指標、ParetoChart 的統計、SpaghettiDiagram 的明細放進窄的卡片時不再擠在一起
 - **ParetoChart、EnterprisePareto 圖矮時刻度變少**，數字不再疊在一起；ParetoChart 的軸標題讓開刻度，下緣依項目名稱的長度留空間
 
@@ -1487,6 +1494,11 @@
 
 - **ChptChartFrame 內容比外框高時不再蓋到下面**：給了 `height` 但圖表比較高（多張圖的量測系統分析、手機寬度的長圖例）時，原本會直接畫到外框外面
 - **匯出圖片不再缺一角**：外框裡、圖表裡要捲動才看得到的部分（瀑布圖右半邊、明細表後面幾欄）原本不在圖片裡；匯出後捲動位置不變
+- **DotPlotChart、ForestPlotChart、DendrogramChart、PunchCardChart 的名稱不再被多截**：六個字以上的中文名稱原本不管圖多寬都會少一兩個字
+- **DumbbellChart、RidgelineChart 開 `autoResize` 時，掛載後才改 `height` 沒有作用**
+- **PieChart 環太薄時百分比不再超出環**：改用整數，還放不下的那幾塊不標
+- **EnterprisePareto 的門檻文字不再被自己的虛線穿過**，文字改用主題的文字色（原本的綠字對比不足）；累計百分比壓在長條上時加上底色描邊
+- **SpaghettiDiagram 沒有標題時不再留一列空白**
 - **FacetedChart 在 400px 以下的容器不再超出**：最小寬度改為 280px，容器變窄時一定跟著縮；GaugeChart 在矮的容器裡不再超出
 
 - **Esc 一次只關一層**：在 ChptModal、ChptDrawer、ChptConfirmHost、圖表的放大檢視裡按 Esc，原本會直接關掉整個浮層，

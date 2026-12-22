@@ -250,4 +250,15 @@ describe('DumbbellChart：選取合計、類別篩選、Esc 分層', () => {
     expect(vm.selection().map((r) => r.label)).toEqual(['手焊', '包裝'])
     expect(vm.selectionSummary()).toMatchObject({ count: 2, compared: 2, beforeSum: 1100, afterSum: 1160, delta: 60, worse: 1 })
   })
+
+  it('掛載後才改 height 也會跟著變（autoResize 時也一樣）', async () => {
+    for (const autoResize of [false, true]) {
+      const w = mount(DumbbellChart, { props: { data, height: 300, autoResize }, attachTo: document.body })
+      mounted.push(w)
+      const height = () => w.find('svg[role="group"]').attributes('height')
+      expect(height()).toBe('300')
+      await w.setProps({ height: 420 })
+      expect(height()).toBe('420')
+    }
+  })
 })

@@ -10,7 +10,11 @@ import { CHART_SAMPLES } from './samples'
 
 const DIR = join(process.cwd(), 'src/components/library/charts')
 const source = (name: string) => readFileSync(join(DIR, `${name}.vue`), 'utf8')
-const FITTED = CHART_SAMPLES.map((s) => s.name).filter((n) => source(n).includes('useFrameHeight('))
+const NAMES = CHART_SAMPLES.map((s) => s.name)
+/** 高度由列數（格子數）決定的圖：每列加高或縮一點，有上下限 */
+const BY_ROWS = NAMES.filter((n) => source(n).includes('useFrameRows(') || ['CalendarHeatmap', 'CorrelationMatrix', 'DumbbellChart', 'RidgelineChart'].includes(n))
+/** 其他配合外框的圖：剛好填滿 */
+const FITTED = NAMES.filter((n) => source(n).includes('useFrameHeight(') && !BY_ROWS.includes(n))
 
 let layout: FakeLayout
 let wrapper: VueWrapper | null = null
@@ -100,14 +104,19 @@ describe('圖表在外框裡配合高度', () => {
     expect(layout.heightOf(chart)).toBe(expected)
   })
 
-  it('有高度 prop 的圖表都接上了：不配合外框的要在這裡列出原因', () => {
-    const BY_ROWS = ['StateTimeline'] // height 只用來量容器，圖高由機台數決定
+  it('有高度、列高、格子大小這類 prop 的圖表都接上了：不配合外框的要在這裡列出原因', () => {
+    const OWN_SCROLL = ['GanttChart'] // 自己有捲動區與固定的時間軸
     const BY_CSS = ['WaferMap'] // 根元素 h-full，格子用 flex 填滿
     const missing = readdirSync(DIR)
       .filter((f) => f.endsWith('.vue'))
       .map((f) => f.slice(0, -4))
-      .filter((n) => /^\s+(height|size|chartHeight|totalHeight)\?: number/m.test(source(n)) && !/useFrameHeight\(|effectiveHeight/.test(source(n)))
-    expect(missing).toEqual([...BY_ROWS, ...BY_CSS])
+      .filter((n) => {
+        const code = source(n)
+        const connected = /useFrame(Height|Rows)\(/.test(code)
+        const sized = /^\s+(height|size|chartHeight|totalHeight)\?: number/m.test(code) && !code.includes('effectiveHeight')
+        return !connected && (sized || /^\s+(rowHeight|barHeight|cellSize|maxCell)\?: number/m.test(code))
+      })
+    expect(missing).toEqual([...OWN_SCROLL, ...BY_CSS])
   })
 
   it('kebab-case 的 chart-height 也算自己指定；沒開 autoResize、外框沒有 height 時都是原本的高度', async () => {
@@ -132,6 +141,91 @@ describe('圖表在外框裡配合高度', () => {
     await expand(true, 700)
     expect(layout.heightOf(body())).toBe(700)
     expect(height()).toBeGreaterThan(500)
+  })
+})
+
+describe('高度由列數決定的圖表：每列加高或縮一點', () => {
+  /** 讓高度由列數決定的 prop */
+  const EXTRA: Record<string, Record<string, unknown>> = { HorizontalBarChart: { autoHeight: true } }
+  /** 列高由文字決定，長條變細也省不了空間 */
+  const NO_SHRINK = ['BulletChart', 'YieldFunnel']
+  const sample = (name: string) => CHART_SAMPLES.find((s) => s.name === name)!
+  const rowProp = (name: string) => ['rowHeight', 'barHeight', 'cellSize', 'maxCell'].find((p) => p in (sample(name).component as { props: object }).props)
+
+  async function heightIn(name: string, room: number, own: Record<string, unknown> = {}): Promise<number> {
+    const { component, props } = sample(name)
+    layout.setBody(room)
+    frameWith(() => h(component, { ...props, width: 900, autoResize: true, ...EXTRA[name], ...own }))
+    await layout.frames(10)
+    const height = layout.heightOf(body().firstElementChild!)
+    wrapper!.unmount()
+    wrapper = null
+    return height
+  }
+  async function alone(name: string, own: Record<string, unknown> = {}): Promise<number> {
+    const { component, props } = sample(name)
+    const w = mount(component, { props: { ...props, width: 900, autoResize: true, ...EXTRA[name], ...own }, attachTo: document.body })
+    await layout.frames(10)
+    const height = layout.heightOf(w.element as Element)
+    w.unmount()
+    return height
+  }
+
+  it.each(BY_ROWS)('%s', async (name) => {
+    const natural = await alone(name)
+    // 有剩：加高，不超出外框
+    const more = await heightIn(name, natural + 60)
+    expect(more).toBeGreaterThan(natural)
+    expect(more).toBeLessThanOrEqual(natural + 60)
+    // 剩很多：有上限，寧可留白
+    const most = await heightIn(name, 5000)
+    expect(most).toBeGreaterThanOrEqual(more)
+    expect(most).toBeLessThanOrEqual(natural * (name === 'CalendarHeatmap' ? 3 : 2))
+    // 差一點放不下：縮到放得下；差很多就不再縮，由外框捲動
+    const less = await heightIn(name, natural - 12)
+    if (NO_SHRINK.includes(name)) expect(less).toBe(natural)
+    else expect(less).toBeLessThanOrEqual(natural - 12)
+    const least = await heightIn(name, 30)
+    expect(least).toBeLessThanOrEqual(less)
+    expect(least).toBeGreaterThan(natural * 0.3)
+  })
+
+  it.each(BY_ROWS.filter(rowProp))('%s：自己指定了每列的高度就照指定的，放大時才加高', async (name) => {
+    const own = { [rowProp(name)!]: 20 }
+    const expected = await alone(name, own)
+    expect(await heightIn(name, expected + 200, own)).toBe(expected)
+
+    const { component, props } = sample(name)
+    layout.setBody(400)
+    frameWith(() => h(component, { ...props, width: 900, autoResize: true, ...EXTRA[name], ...own }))
+    await layout.frames(10)
+    await expand(true, 1200)
+    expect(layout.heightOf(body().firstElementChild!)).toBeGreaterThan(expected)
+    await expand(false, 400)
+    expect(layout.heightOf(body().firstElementChild!)).toBe(expected)
+  })
+})
+
+describe('CalendarHeatmap', () => {
+  const { component, props } = CHART_SAMPLES.find((s) => s.name === 'CalendarHeatmap')!
+  const sizes = () => ({
+    cell: Number(wrapper!.find('[data-date]').attributes('width')),
+    swatch: (wrapper!.find('[data-level-filter] span').element as HTMLElement).style.width,
+  })
+
+  it('格子放大時圖例色塊不跟著放大；寬度放不下就不再放大', async () => {
+    layout.setBody(600)
+    frameWith(() => h(component, props))
+    await layout.frames(10)
+    expect(sizes()).toEqual({ cell: 42, swatch: '14px' })
+    wrapper!.unmount()
+    // 兩個月（九週左右）放進 300 寬：一格最多 27
+    layout.setWidth(300)
+    const data = Array.from({ length: 60 }, (_, i) => ({ date: new Date(Date.UTC(2025, 0, 6 + i)).toISOString().slice(0, 10), value: i }))
+    frameWith(() => h(component, { data }))
+    await layout.frames(10)
+    expect(sizes().cell).toBeGreaterThan(14)
+    expect((sizes().cell + 3) * 9 - 3).toBeLessThanOrEqual(300 - 24)
   })
 })
 

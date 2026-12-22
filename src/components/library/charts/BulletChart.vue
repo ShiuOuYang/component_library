@@ -24,7 +24,7 @@
             class="bullet-track relative block w-full rounded-sm text-left"
             :class="focusable ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--t-stroke-focus))] focus:outline-none' : ''"
             :style="{
-              height: `${props.barHeight}px`,
+              height: `${trackHeight}px`,
               background: chartTheme.surfaceMuted,
               cursor: interactive ? 'pointer' : undefined,
               boxShadow: row.selected ? `0 0 0 2px ${chartTheme.text}` : undefined,
@@ -120,6 +120,7 @@ import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import type { GaugeBand } from './GaugeChart.vue'
+import { useFrameRows } from './composables/useFrameHeight'
 import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
 import { useLocale } from '../shared/config'
 
@@ -298,6 +299,8 @@ const viewRows = computed(() => {
   const any = selected.value.size > 0
   return sortedRows.value.map((r) => ({ ...r, selected: selected.value.has(r.key), dim: any && !selected.value.has(r.key) }))
 })
+/** 長條的粗細：在 ChptChartFrame 裡有剩的高度時加粗，其他地方就是 barHeight */
+const trackHeight = useFrameRows(props, { prop: 'barHeight', rowHeight: () => props.barHeight, minRow: () => props.barHeight, rows: () => viewRows.value.length })
 
 // === 提示框與鍵盤 ===
 const cur = ref<number | null>(null)

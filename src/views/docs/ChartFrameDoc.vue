@@ -110,6 +110,7 @@
           <p class="text-sm text-content-secondary mb-4">
             外框給 <code>height</code>、圖表開 <code>auto-resize</code> 就好，圖表不必再給高度：圖例、摘要那幾列扣掉後都留給圖，
             外框裡另外放的說明文字、篩選列也會扣掉。放大檢視時撐滿整個視窗。圖表自己給了高度（<code>height</code>、<code>size</code>）就照圖表的，放大時才撐滿。
+            高度由列數決定的圖（點圖、龍捲風圖、狀態時間軸、樹狀分群、日曆、相關矩陣…）是每列一起加高，最多兩倍；差一點放不下時每列縮一點，不用捲就看得完。
             真的放不下時在外框裡捲動（可以用方向鍵捲），不會蓋到下面的內容，匯出的圖片仍然是完整的一張。
           </p>
           <ChptSegmented v-model="frameHeight" :options="heightOptions" aria-label="外框高度" size="xs" class="mb-3" />
@@ -117,7 +118,10 @@
             <ChptChartFrame title="各線不良組成" description="圖表沒有給高度，跟著外框" :height="frameHeight" exportable expandable>
               <MarimekkoChart :data="mix" auto-resize />
             </ChptChartFrame>
-            <ChptChartFrame title="設備綜合效率" description="內容比較多：外框矮的時候在裡面捲動" :height="frameHeight" exportable expandable>
+            <ChptChartFrame title="各站早晚班不良率" description="高度由列數決定：每列一起加高（最多兩倍）或縮一點" :height="frameHeight" exportable expandable>
+              <DotPlotChart :data="shiftRates" category-field="station" unit="%" auto-resize />
+            </ChptChartFrame>
+            <ChptChartFrame title="設備綜合效率" description="內容比較多：外框矮的時候在裡面捲動" :height="frameHeight" exportable expandable class="lg:col-span-2">
               <OeeChart :items="oeeItems" auto-resize />
             </ChptChartFrame>
           </div>
@@ -206,6 +210,7 @@ import ApiTable from './components/_ApiTable.vue'
 // 只在下方段落用到的元件：段落渲染時才下載
 const StatusScatterMap = lazyDemo(() => import('@/components/library/charts/StatusScatterMap.vue'))
 const TimeSeriesChart = lazyDemo(() => import('@/components/library/charts/TimeSeriesChart.vue'))
+const DotPlotChart = lazyDemo(() => import('@/components/library/charts/DotPlotChart.vue'))
 const MarimekkoChart = lazyDemo(() => import('@/components/library/charts/MarimekkoChart.vue'))
 const OeeChart = lazyDemo(() => import('@/components/library/charts/OeeChart.vue'))
 
@@ -273,6 +278,16 @@ const mix = [
   ['SMT-02', 64, 120, 22],
   ['DIP-01', 18, 35, 76],
 ].flatMap(([x, ...counts]) => counts.map((value, i) => ({ x, y: ['錫橋', '空焊', '零件偏移'][i], value })))
+const shiftRates = [
+  ['印刷', 0.8, 1.4],
+  ['貼片', 1.2, 1.1],
+  ['回焊', 0.6, 0.9],
+  ['自動光學檢查', 1.9, 2.6],
+  ['插件', 2.2, 3.1],
+  ['波焊', 1.5, 1.7],
+  ['功能測試', 0.9, 0.7],
+  ['包裝', 0.3, 0.5],
+].map(([station, 早班, 晚班]) => ({ station, 早班, 晚班 }))
 const oeeItems = [
   { id: 'smt1', name: 'SMT-01', plannedTime: 480, losses: { breakdown: 32, setup: 24, minorStops: 18, reducedSpeed: 14, startupRejects: 3, productionRejects: 7 } },
   { id: 'smt2', name: 'SMT-02', plannedTime: 480, losses: { breakdown: 8, setup: 30, minorStops: 12, reducedSpeed: 9, startupRejects: 2, productionRejects: 4 } },
@@ -358,6 +373,11 @@ const viewCode = `<ChptChartFrame
 const heightCode = `<!-- 圖表不用給高度：放大、改外框高度時圖表都跟著 -->
 <ChptChartFrame title="各線不良組成" height="20rem" expandable>
   <MarimekkoChart :data="mix" auto-resize />
+</ChptChartFrame>
+
+<!-- 高度由列數決定的圖：每列配合外框；要固定就自己給 row-height -->
+<ChptChartFrame title="各站早晚班不良率" height="20rem">
+  <DotPlotChart :data="rates" category-field="station" auto-resize />
 </ChptChartFrame>
 
 <!-- 旁邊還有說明文字：自動扣掉 -->

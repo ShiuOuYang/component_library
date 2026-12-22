@@ -200,8 +200,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth } from './utils/chartText'
+import { estimateTextWidth, truncateText } from './utils/chartText'
 import {
   labelEvery,
   punchBlockSummary,
@@ -217,7 +218,6 @@ import {
   type PunchSizeBy,
 } from './utils/punchCard'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * PunchCardChart —— 打卡圖（類別 × 類別的氣泡矩陣）
@@ -358,7 +358,12 @@ const totalsBarH = 28
 const M = computed(() => ({ l: labelW.value + 12, r: 8 + totalsW.value, t: 26, b: props.showTotals ? totalsBarH + 14 : 8 }))
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const cellW = computed(() => plotW.value / Math.max(1, grid.value.cols.length))
-const cellH = computed(() => props.rowHeight)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const cellH = useFrameRows(props, {
+  rowHeight: () => props.rowHeight,
+  rows: () => grid.value.rows.length,
+  extra: () => M.value.t + M.value.b,
+})
 const plotH = computed(() => cellH.value * Math.max(1, grid.value.rows.length))
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const colX = (c: number) => M.value.l + (c + 0.5) * cellW.value
@@ -386,7 +391,7 @@ const colEvery = computed(() => {
   const widest = d3.max(grid.value.cols, (c) => estimateTextWidth(colText(c), 10)) ?? 10
   return labelEvery(grid.value.cols.length, cellW.value, widest)
 })
-const rowLabelText = (r: string) => clipText(r, labelW.value, { min: 3 })
+const rowLabelText = (r: string) => truncateText(r, labelW.value, (s) => estimateTextWidth(s, 11))
 const dotColor = computed(() => props.color ?? chartPalette.primary)
 
 // === 互動 ===

@@ -138,6 +138,7 @@ import ScatterChart from './ScatterChart.vue'
 import ChptSegmented from '../ui/ChptSegmented.vue'
 import ChptSwitch from '../ui/ChptSwitch.vue'
 import { chartTheme } from './chartTheme'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
 
@@ -289,11 +290,23 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => observer?.disconnect())
-const cell = computed(() => {
+const GAP = 2
+const count = computed(() => Math.max(1, props.fields.length))
+/** 寬度放得下的格子大小，不超過 limit */
+function cellWithin(limit: number): number {
   const labelW = Math.min(140, Math.max(...props.fields.map((f) => [...f.label].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12 : 7), 0)), 30) + 12)
-  const k = Math.max(1, props.fields.length)
-  return Math.round(Math.max(props.minCell, Math.min(props.maxCell, (width.value - labelW - 2 * k) / k)))
+  return Math.round(Math.max(props.minCell, Math.min(limit, (width.value - labelW - GAP * count.value) / count.value)))
+}
+const rowsHeight = (size: number) => count.value * (size + GAP)
+/** 在 ChptChartFrame 裡也配合高度：放不下時縮小（不小於 minCell），有剩時最多放大到 maxCell 的兩倍 */
+const gridHeight = useFrameHeight(props, {
+  prop: 'maxCell',
+  natural: () => rowsHeight(cellWithin(props.maxCell)),
+  min: () => rowsHeight(props.minCell),
+  max: () => rowsHeight(cellWithin(props.maxCell * 2)),
+  drawn: (): number => rowsHeight(cell.value),
 })
+const cell = computed((): number => Math.floor(gridHeight.value / count.value) - GAP)
 
 // ---- 顏色 ----
 const negColor = computed(() => props.colors.negative ?? 'rgb(var(--t-chart-1))')

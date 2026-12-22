@@ -223,4 +223,13 @@ describe('SpaghettiDiagram：選取、提示與站點進出', () => {
     await wrapper!.find('[data-station="A"]').trigger('mouseenter')
     expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
   })
+
+  it('沒有標題、選取、前後切換時不留空的標題列', async () => {
+    const root = () => wrapper!.find('.spaghetti-diagram').element
+    mountIt()
+    expect(root().firstElementChild!.querySelector('figure')).not.toBeNull()
+    const get = mountIt({ selectedStation: 'A' })
+    expect(get().find('[data-selected-text]').exists()).toBe(true)
+    expect(root().firstElementChild!.contains(wrapper!.find('[data-selected-text]').element)).toBe(true)
+  })
 })

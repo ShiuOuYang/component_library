@@ -620,10 +620,9 @@ const renderReferenceLine = (): void => {
       enter => enter.append('text')
         .attr('class', 'reference-line-label')
         .attr('x', chartWidth.value - 5)
-        .attr('y', yRef + 4)
+        .attr('y', yRef - 6)
         .style('font-size', '12px')
         .style('font-weight', '600')
-        .style('fill', props.referenceLineColor)
         .style('text-anchor', 'end')
         .text(props.referenceLinePercent + '%')
         .style('opacity', 0)
@@ -635,8 +634,7 @@ const renderReferenceLine = (): void => {
         .call(update => update.transition()
           .duration(props.animationDuration)
           .attr('x', chartWidth.value - 5)
-          .attr('y', yRef + 4)
-          .style('fill', props.referenceLineColor)
+          .attr('y', yRef - 6)
           .text(props.referenceLinePercent + '%')
           .style('opacity', 1)
         ),
@@ -1056,6 +1054,20 @@ onUnmounted(() => {
 
 .enterprise-pareto svg {
   display: block;
+}
+
+/* 門檻文字用主題的文字色：線的顏色當文字對比不夠 */
+:deep(.reference-line-label) {
+  fill: rgb(var(--t-content-primary));
+}
+
+/* 外圈用底色描邊：壓在長條、累計線上也看得清楚 */
+:deep(.reference-line-label),
+:deep(.cumulative-label) {
+  paint-order: stroke fill;
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 :deep(.x-axis) text,

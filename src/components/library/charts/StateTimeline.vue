@@ -62,7 +62,7 @@
       <!-- 統計欄標題 -->
       <g v-if="showSummary" class="stl-summary-head" aria-hidden="true">
         <text :x="summaryLeft + 8" :y="AXIS_H - 8">{{ i18n.stateTimeline.utilization }}</text>
-        <text :x="effectiveWidth - margin.right" :y="AXIS_H - 8" text-anchor="end">{{ i18n.stateTimeline.downtime }}</text>
+        <text v-if="summaryMode === 'full'" :x="effectiveWidth - margin.right" :y="AXIS_H - 8" text-anchor="end">{{ i18n.stateTimeline.downtime }}</text>
       </g>
 
       <g
@@ -73,7 +73,7 @@
         :data-row="row.key"
         :data-selected="selectedRowLocal === row.key ? '' : undefined"
       >
-        <rect class="stl-row-bg" :x="0" :y="row.y" :width="effectiveWidth" :height="rowHeight" />
+        <rect class="stl-row-bg" :x="0" :y="row.y" :width="effectiveWidth" :height="rowH" />
         <text class="stl-label" :x="labelRight" :y="row.cy" text-anchor="end" dominant-baseline="central">
           <title>{{ row.label }}</title>{{ row.labelText }}
         </text>
@@ -98,9 +98,9 @@
             <text class="stl-status-icon" :x="summaryLeft + 15" :y="row.cy" text-anchor="middle" dominant-baseline="central">{{ row.status.icon }}</text>
           </g>
           <text class="stl-util" :x="summaryLeft + 28" :y="row.cy" dominant-baseline="central">
-            {{ row.utilText }}<tspan v-if="row.status" class="stl-status-label" dx="4">{{ row.status.label }}</tspan>
+            {{ row.utilText }}<tspan v-if="row.status && summaryMode !== 'value'" class="stl-status-label" dx="4">{{ row.status.label }}</tspan>
           </text>
-          <text class="stl-down" :x="effectiveWidth - margin.right" :y="row.cy" text-anchor="end" dominant-baseline="central">{{ row.downText }}</text>
+          <text v-if="summaryMode === 'full'" class="stl-down" :x="effectiveWidth - margin.right" :y="row.cy" text-anchor="end" dominant-baseline="central">{{ row.downText }}</text>
         </g>
       </g>
 
@@ -190,6 +190,7 @@ import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { rowStateBreakdown, stateRanking } from './utils/stateTimeline'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
 import { formatDuration, parseTime, timeTiers, upperSegments } from './utils/gantt'
 import { truncateText } from './utils/horizontalBar'
@@ -250,7 +251,7 @@ type TimeInput = Date | number | string
 interface StateTimelineProps {
   // === 基礎配置 ===
   width?: number
-  /** 只在 autoResize 時用來量容器；圖高依機台數決定（rowHeight × 列數） */
+  /** 只在 autoResize 時用來量容器；圖高依機台數決定（每列的高度 × 列數） */
   height?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -498,13 +499,40 @@ const labelColumn = computed(() => {
 
 const labelRight = computed(() => props.margin.left + labelColumn.value - 8)
 const plotLeft = computed(() => props.margin.left + labelColumn.value)
-const summaryLeft = computed(() => effectiveWidth.value - props.margin.right - (props.showSummary ? props.summaryWidth : 0))
+/** 只放稼動率時的欄寬：圖示 + 百分比（+ 評等文字） */
+const valueSummaryW = computed(() => Math.max(8 + estimateTextWidth(i18n.value.stateTimeline.utilization, 11), 28 + estimateTextWidth(fmtPercent(1), 12)) + 4)
+const compactSummaryW = computed(() => {
+  const l = i18n.value.stateTimeline
+  return Math.max(valueSummaryW.value, 36 + estimateTextWidth(fmtPercent(1), 12) + Math.max(...[l.good, l.warning, l.critical].map((s) => estimateTextWidth(s, 11))))
+})
+/** 時間軸至少要有這麼寬，統計欄才放得下更多東西 */
+const MIN_PLOT = 160
+/**
+ * 統計欄放多少：完整 → 收掉停機欄 → 再收掉評等文字
+ * @description 欄寬是固定的，圖窄時會把時間軸擠到剩幾十 px；停機時間選取機台就看得到
+ */
+const summaryMode = computed<'full' | 'compact' | 'value'>(() => {
+  const room = effectiveWidth.value - props.margin.right - plotLeft.value - 8
+  if (props.summaryWidth <= compactSummaryW.value || room - props.summaryWidth >= Math.max(MIN_PLOT, room * 0.4)) return 'full'
+  return room - compactSummaryW.value >= MIN_PLOT ? 'compact' : 'value'
+})
+const summaryW = computed(() => {
+  if (!props.showSummary) return 0
+  return { full: props.summaryWidth, compact: compactSummaryW.value, value: valueSummaryW.value }[summaryMode.value]
+})
+const summaryLeft = computed(() => effectiveWidth.value - props.margin.right - summaryW.value)
 const plotWidth = computed(() => Math.max(0, Math.floor(summaryLeft.value - plotLeft.value - (props.showSummary ? 8 : 0))))
 
-const rowsHeight = computed(() => normalized.value.rows.length * props.rowHeight)
+/** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
+const rowH = useFrameRows(props, {
+  rowHeight: () => props.rowHeight,
+  rows: () => normalized.value.rows.length,
+  extra: () => AXIS_H + props.margin.bottom,
+})
+const rowsHeight = computed(() => normalized.value.rows.length * rowH.value)
 const svgHeight = computed(() => AXIS_H + rowsHeight.value + props.margin.bottom)
 /** 色帶粗細：列與列之間留縫，看得出是不同機台 */
-const barHeight = computed(() => Math.max(4, props.rowHeight - 8))
+const barHeight = computed(() => Math.max(4, rowH.value - 8))
 
 const containerStyle = computed(() => ({ width: props.autoResize ? '100%' : `${props.width}px` }))
 
@@ -742,7 +770,7 @@ const rowViews = computed<RowView[]>(() => {
   return order.value.map((i, pos) => {
     const key = rows[i]
     const label = rowLabelOf(key)
-    const y = AXIS_H + pos * props.rowHeight
+    const y = AXIS_H + pos * rowH.value
     const summary = summaries.value[i]
     return {
       key,
@@ -750,8 +778,8 @@ const rowViews = computed<RowView[]>(() => {
       label,
       labelText: truncateText(label, labelMax, (t) => estimateTextWidth(t, LABEL_FONT)),
       y,
-      cy: y + props.rowHeight / 2,
-      barY: y + (props.rowHeight - barHeight.value) / 2,
+      cy: y + rowH.value / 2,
+      barY: y + (rowH.value - barHeight.value) / 2,
       runs: rasterizeRow(byRow[i], domain.value, w, priorityOf),
       summary,
       status: statusOf(summary.utilization),
@@ -835,7 +863,7 @@ const hoverBox = computed(() => {
   if (x1 < 0 || x0 > plotWidth.value) return null
   return {
     x: plotLeft.value + x0,
-    y: AXIS_H + pos * props.rowHeight + (props.rowHeight - barHeight.value) / 2,
+    y: AXIS_H + pos * rowH.value + (rowH.value - barHeight.value) / 2,
     // 不到一個像素的段落也要框得到
     w: Math.max(2, x1 - x0),
   }
@@ -872,7 +900,7 @@ function hitTest(event: MouseEvent): { row: number; segment: StateSegment } | nu
   if (!svg) return null
   const rect = svg.getBoundingClientRect()
   const y = event.clientY - rect.top - AXIS_H
-  const pos = Math.floor(y / props.rowHeight)
+  const pos = Math.floor(y / rowH.value)
   if (y < 0 || pos >= order.value.length) return null
   const x = plotXOf(event)
   if (x === null) return null
@@ -1009,7 +1037,7 @@ function onKeydown(event: KeyboardEvent): void {
   const x = plotLeft.value + (Math.max(0, xs(new Date(segment.start))) + Math.min(plotWidth.value, xs(new Date(segment.end)))) / 2
   const svgTop = (containerRef.value?.querySelector('.stl-svg') as SVGSVGElement | null)?.getBoundingClientRect().top ?? 0
   const boxTop = containerRef.value?.getBoundingClientRect().top ?? 0
-  const y = svgTop - boxTop + AXIS_H + pos * props.rowHeight + props.rowHeight / 2
+  const y = svgTop - boxTop + AXIS_H + pos * rowH.value + rowH.value / 2
   show(row, segment, x, y)
   const ev = eventOf(row, segment)
   liveText.value = i18n.value.stateTimeline.segment(ev.rowLabel, ev.stateLabel, rangeText(segment.start, segment.end), formatDuration(ev.duration, i18n.value))
