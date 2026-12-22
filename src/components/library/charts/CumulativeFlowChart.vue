@@ -26,7 +26,7 @@
       <svg
         v-else
         :width="svgWidth"
-        :height="props.height"
+        :height="svgHeight"
         class="cfd-svg block touch-none outline-none"
         role="slider"
         tabindex="0"
@@ -45,7 +45,7 @@
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
             <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtInt(tk) }}</text>
           </template>
-          <text v-for="tk in xTicks" :key="+tk" :x="sx(+tk)" :y="props.height - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ dateTick(tk) }}</text>
+          <text v-for="tk in xTicks" :key="+tk" :x="sx(+tk)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ dateTick(tk) }}</text>
         </g>
         <!-- 帶狀：完成在最下面 -->
         <path
@@ -135,6 +135,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
 import { useLocale } from '../shared/config'
 
@@ -199,6 +200,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 160 })
 
 const DAY = 86_400_000
 const points = computed(() => cfdPoints(props.data, props.stages, props.startStage))
@@ -212,7 +215,7 @@ const colorOf = (k: number) => props.stageColors[k] ?? chartPalette.categorical[
 const M = { l: 44, r: 16, t: 16, b: 24 }
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xScale = computed(() => {
   const ts = points.value.map((p) => p.t)
   const lo = ts[0] ?? 0

@@ -176,6 +176,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   radialItems,
@@ -338,7 +339,11 @@ function ringColor(it: RadialBarItem, i: number): string {
 }
 
 // === 版面 ===
-const diameter = computed(() => Math.max(160, Math.min(props.size, effectiveWidth.value)))
+/** 在 ChptChartFrame 裡可以用的高度；0 為不配合外框，直徑就是 size */
+const room = useFrameHeight(props, { prop: 'size', natural: () => 0, drawn: (): number => svgH.value })
+/** 高度 → 直徑：半圓只用到上半部，同樣的高度可以畫得更大 */
+const diameterFor = (height: number) => ((height - PAD * 2 - 2) / Math.max(0.5, vExtent.value.bottom - vExtent.value.top) + 4) * 2
+const diameter = computed(() => Math.max(160, Math.min(room.value ? diameterFor(room.value) : props.size, effectiveWidth.value)))
 const rad = (deg: number) => (deg * Math.PI) / 180
 const start = computed(() => rad(props.startAngle))
 const sweepRad = computed(() => rad(Math.min(360, Math.max(30, props.sweep))))

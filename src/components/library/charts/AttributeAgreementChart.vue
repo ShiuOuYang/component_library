@@ -15,7 +15,7 @@
         <div v-for="panel in panels" :key="panel.key" class="relative">
         <svg
           :width="panelW"
-          :height="props.height"
+          :height="svgHeight"
           class="aa-svg block"
           role="img"
           tabindex="0"
@@ -33,7 +33,7 @@
             :x="bx(selIndex) - bandW / 2"
             :y="M.t"
             :width="bandW"
-            :height="props.height - M.t"
+            :height="svgHeight - M.t"
             :style="{ fill: chartPalette.primary }"
             fill-opacity="0.1"
             pointer-events="none"
@@ -44,7 +44,7 @@
             :x="bx(hover.index) - bandW / 2"
             :y="M.t"
             :width="bandW"
-            :height="props.height - M.t"
+            :height="svgHeight - M.t"
             :style="{ fill: chartTheme.text }"
             fill-opacity="0.05"
             pointer-events="none"
@@ -75,7 +75,7 @@
             </template>
             <text
               :x="bx(i)"
-              :y="props.height - M.b + 16"
+              :y="svgHeight - M.b + 16"
               text-anchor="middle"
               font-size="11"
               :font-weight="selIndex === i || (hover && hover.index === i) ? 600 : 400"
@@ -87,7 +87,7 @@
               :x="bx(i) - bandW / 2"
               :y="M.t"
               :width="bandW"
-              :height="props.height - M.t"
+              :height="svgHeight - M.t"
               fill="transparent"
               class="cursor-pointer"
               :data-band="it.appraiser"
@@ -243,6 +243,7 @@ import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
 import { useLocale } from '../shared/config'
@@ -360,6 +361,11 @@ const panelW = computed(() => {
   const w = Math.max(effectiveWidth.value, 280)
   return panels.value.length > 1 && w >= 560 ? (w - 16) / 2 : w
 })
+/** 兩張圖放不下一排時上下排 */
+const panelRows = computed(() => (panelW.value < effectiveWidth.value ? 1 : panels.value.length))
+/** 圖區總高：在 ChptChartFrame 裡放得下時長高；底下還有明細表，不縮短 */
+const plotArea = useFrameHeight(props, { natural: () => props.height * panelRows.value, min: () => props.height * panelRows.value })
+const svgHeight = computed(() => plotArea.value / panelRows.value)
 const bandW = computed(() => (panelW.value - M.l - M.r) / Math.max(1, a.value.appraisers.length))
 const bx = (i: number) => M.l + bandW.value * (i + 0.5)
 const yDomain = computed<[number, number]>(() => {
@@ -367,7 +373,7 @@ const yDomain = computed<[number, number]>(() => {
   const lo = Math.min(props.target, ...lows)
   return [Math.max(0, Math.floor(lo * 10) / 10 - 0.05), 1]
 })
-const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([props.height - M.b, M.t]))
+const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([svgHeight.value - M.b, M.t]))
 const ys = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
 
@@ -488,8 +494,8 @@ const tooltipData = computed<AttributeAgreementTooltip | null>(() => {
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d || !hover.value) return {}
-  const y = d.rate ? ys(d.rate.rate) : props.height / 2
-  return tooltipPlacement(bx(hover.value.index), y, panelW.value, props.height, 220, 110)
+  const y = d.rate ? ys(d.rate.rate) : svgHeight.value / 2
+  return tooltipPlacement(bx(hover.value.index), y, panelW.value, svgHeight.value, 220, 110)
 })
 const kappaText = (k: number) => {
   const level = kappaLevel(k)

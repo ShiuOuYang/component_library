@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { CHART_SAMPLES, mountSample } from './samples'
+import { mountSample } from './mountSample'
+import { CHART_SAMPLES } from './samples'
 
 const NAMES = CHART_SAMPLES.map((s) => s.name)
 

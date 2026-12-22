@@ -8,7 +8,8 @@
     <p v-if="!current" class="py-8 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
       <!-- A × P × Q = OEE -->
-      <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-kpis>
+      <!-- 欄數照容器寬度，不看視窗寬度：放在窄的卡片裡時，數字才不會超出格子 -->
+      <dl class="grid gap-2" :class="effectiveWidth >= 480 ? 'grid-cols-4' : 'grid-cols-2'" data-kpis>
         <div v-for="k in KPIS" :key="k" class="rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2" :data-kpi="k">
           <dt class="text-xs text-content-secondary">{{ t.metrics[k] }}</dt>
           <dd class="text-2xl font-semibold tabular-nums" :class="k === 'oee' ? '' : 'text-content-primary'" :style="kpiStyle(k)">{{ pct(result![k]) }}</dd>
@@ -36,7 +37,7 @@
 
       <!-- 瀑布圖 -->
       <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-        <svg :width="svgWidth" :height="props.height" class="block" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
+        <svg :width="svgWidth" :height="svgHeight" class="block" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
           <g aria-hidden="true">
             <template v-for="tk in yTicks" :key="tk">
               <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
@@ -98,7 +99,7 @@
             <text :x="barX(i) + bandW * 0.4" :y="y(s.to) - 5" text-anchor="middle" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">
               {{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}
             </text>
-            <text :x="barX(i) + bandW * 0.4" :y="props.height - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: s.kind === 'total' ? chartTheme.text : chartTheme.textMuted, fontWeight: s.kind === 'total' ? 600 : 400 }" aria-hidden="true">
+            <text :x="barX(i) + bandW * 0.4" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: s.kind === 'total' ? chartTheme.text : chartTheme.textMuted, fontWeight: s.kind === 'total' ? 600 : 400 }" aria-hidden="true">
               {{ clipText(stepName(s), bandW) }}
             </text>
           </g>
@@ -188,6 +189,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { OEE_LOSSES, OEE_WORLD_CLASS, computeOee, simulateOeeImprovement, type OeeImprovements, type OeeInput, type OeeLossGroup, type OeeLossKey, type OeeStep } from './utils/oee'
@@ -252,6 +254,8 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 180 })
 
 const KPIS = ['oee', 'availability', 'performance', 'quality'] as const
 type Kpi = (typeof KPIS)[number]
@@ -298,7 +302,7 @@ const yScale = computed(() =>
   d3
     .scaleLinear()
     .domain([0, Math.max(1, result.value?.planned ?? 1)])
-    .range([props.height - M.b, M.t])
+    .range([svgHeight.value - M.b, M.t])
     .nice(),
 )
 const y = (v: number) => yScale.value(v)
@@ -314,7 +318,7 @@ const hover = ref<number | null>(null)
 const tipStyle = computed(() => {
   if (hover.value === null || !result.value) return {}
   const s = result.value.steps[hover.value]
-  return tooltipPlacement(barX(hover.value) + bandW.value * 0.4, y(s.to), svgWidth.value, props.height, 200, 70)
+  return tooltipPlacement(barX(hover.value) + bandW.value * 0.4, y(s.to), svgWidth.value, svgHeight.value, 200, 70)
 })
 
 // ---- 改善模擬 ----

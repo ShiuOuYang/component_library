@@ -151,6 +151,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchIcicle, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
@@ -241,7 +242,7 @@ const topIndex = computed(() => new Map((root.value?.childIds ?? []).map((id, i)
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(120, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(120, props.height), min: () => 120 })
 const narrow = computed(() => svgWidth.value < 420)
 const levelCount = computed(() => (narrow.value ? Math.min(2, props.levels) : props.levels))
 

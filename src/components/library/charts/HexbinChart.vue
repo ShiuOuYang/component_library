@@ -44,11 +44,11 @@
     </p>
     <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-brush-hint>{{ t.brushHint }}</p>
 
-    <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary" :style="{ height: `${props.height}px` }">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="relative" :style="{ height: `${props.height}px` }">
+    <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary" :style="{ height: `${svgHeight}px` }">{{ props.emptyText ?? t.empty }}</p>
+    <div v-else class="relative" :style="{ height: `${svgHeight}px` }">
       <svg
         :width="chartW"
-        :height="props.height"
+        :height="svgHeight"
         class="hx-svg block"
         role="img"
         tabindex="0"
@@ -247,6 +247,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
 import { inBrush, marginalFit, type BrushRange } from './utils/marginalScatter'
@@ -391,11 +392,13 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 180 })
 const chartW = computed(() => Math.max(200, effectiveWidth.value))
 
 const M = { t: 12, r: 16, b: 44, l: 56 }
 const plotW = computed(() => Math.max(40, chartW.value - M.l - M.r))
-const plotH = computed(() => Math.max(40, props.height - M.t - M.b))
+const plotH = computed(() => Math.max(40, svgHeight.value - M.t - M.b))
 
 // === 資料 ===
 const values = computed(() =>
@@ -554,8 +557,8 @@ function narrowPlacement(x: number, y: number, w: number, h: number, boxW: numbe
 }
 const tooltipStyle = computed(() =>
   chartW.value < 420
-    ? narrowPlacement(tipPos.value.x, tipPos.value.y, chartW.value, props.height, 200)
-    : tooltipPlacement(tipPos.value.x, tipPos.value.y, chartW.value, props.height, 200, 80),
+    ? narrowPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value, 200)
+    : tooltipPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value, 200, 80),
 )
 
 const selectedKey = ref<string | null>(props.selectedBin)

@@ -46,12 +46,12 @@
       </span>
     </div>
 
-    <div ref="containerRef" class="relative" :style="{ height: `${props.height}px` }">
+    <div ref="containerRef" class="relative" :style="{ height: `${svgHeight}px` }">
       <p v-if="!data.columns.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgW"
-        :height="props.height"
+        :height="svgHeight"
         class="block rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="group"
         tabindex="0"
@@ -218,6 +218,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildMekko,
@@ -301,6 +302,8 @@ const emit = defineEmits<{
 const hintId = `${useId()}-hint`
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 160 })
 
 const data = computed(() =>
   buildMekko(props.data, { sortColumns: props.sortColumns, sortSegments: props.sortSegments, maxSegments: props.maxSegments, otherLabel: t.value.other })
@@ -308,7 +311,7 @@ const data = computed(() =>
 const M = { l: 40, r: 8, t: 6, b: 34 }
 const svgW = computed(() => Math.max(200, effectiveWidth.value))
 const plotW = computed(() => svgW.value - M.l - M.r)
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const layout = computed(() => mekkoLayout(data.value, plotW.value, plotH.value, 2))
 const rectAt = (col: number, seg: number) => layout.value.rects.find((r) => r.col === col && r.seg === seg)
 
@@ -420,7 +423,7 @@ const tip = computed(() => {
   const r = activeRect.value
   if (!r) return null
   const lines = cellLines(r)
-  return { lines, style: tooltipPlacement(M.l + r.x + r.w / 2, M.t + plotH.value - r.y - r.h / 2, svgW.value, props.height, 200, 18 * lines.length + 10) }
+  return { lines, style: tooltipPlacement(M.l + r.x + r.w / 2, M.t + plotH.value - r.y - r.h / 2, svgW.value, svgHeight.value, 200, 18 * lines.length + 10) }
 })
 function onLeave(): void {
   if (!kbActive) active.value = null

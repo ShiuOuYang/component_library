@@ -256,6 +256,8 @@ const effectiveHeight = computed(() => props.autoResize ? observedHeight.value :
 
 const chartWidth = computed(() => effectiveWidth.value - props.margin.left - props.margin.right);
 const chartHeight = computed(() => effectiveHeight.value - props.margin.top - props.margin.bottom);
+/** 圖矮的時候刻度少一點，數字才不會疊在一起 */
+const yTickCount = computed(() => Math.max(2, Math.min(10, Math.floor(chartHeight.value / 24))));
 
 // 處理 prop 別名：新名稱有給值時優先
 const effectiveBarRadius = computed(() =>
@@ -690,6 +692,7 @@ const renderYAxisLeft = (): void => {
   if (!yAxisLeftRef.value) return;
 
   const yAxis = d3.axisLeft(yScaleLeft.value)
+    .ticks(yTickCount.value)
     .tickFormat((v: d3.NumberValue) =>
       props.yAxisLeftFormat ? props.yAxisLeftFormat(Number(v)) : String(v)
     );
@@ -724,6 +727,7 @@ const renderYAxisRight = (): void => {
   if (!yAxisRightRef.value) return;
 
   const yAxis = d3.axisRight(yScaleRight.value)
+    .ticks(yTickCount.value)
     .tickFormat((v: d3.NumberValue) => props.yAxisRightFormat(Number(v)));
 
   const yAxisSelection = d3.select(yAxisRightRef.value);

@@ -29,7 +29,7 @@
     <div v-else class="relative">
     <svg
       :width="svgWidth"
-      :height="props.height"
+      :height="svgHeight"
       class="rg-svg block select-none"
       role="img"
       tabindex="0"
@@ -44,7 +44,7 @@
         <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
         <text v-for="tk in xTicks" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
         <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
-        <text :x="svgWidth - M.r" :y="props.height - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.xAxis(unitText) }}</text>
+        <text :x="svgWidth - M.r" :y="svgHeight - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.xAxis(unitText) }}</text>
         <text x="4" :y="M.t - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.yAxis }}</text>
         <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="none" :style="{ stroke: chartTheme.axis }" />
       </g>
@@ -174,6 +174,7 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
 import { useLocale } from '../shared/config'
@@ -249,6 +250,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 180 })
 
 const times = computed(() => props.failures.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b))
 const endT = computed(() => Math.max(props.endTime ?? 0, times.value.length ? times.value[times.value.length - 1] : 0))
@@ -286,7 +289,7 @@ const ariaLabel = computed(
 const M = { l: 48, r: 16, t: 22, b: 40 }
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const lo = computed(() => (times.value.length ? times.value[0] / 1.5 : 1))
 const hi = computed(() => {
   // 目標時間不超過結束時間的 10 倍時一併畫進來
@@ -396,7 +399,7 @@ const tip = computed(() => {
   const lines = [t.value.atTime(hours(d.time)), t.value.cumMtbfAt(hours(d.cumMtbf))]
   if (d.instMtbf !== null) lines.push(t.value.instMtbfAt(hours(d.instMtbf)))
   if (segments.value.length > 1) lines.push(t.value.inSegment(d.segment + 1))
-  return { title: t.value.failureN(d.count), lines, style: tooltipPlacement(sx(d.time), sy(d.count), svgWidth.value, props.height, 190, 24 + 18 * lines.length) }
+  return { title: t.value.failureN(d.count), lines, style: tooltipPlacement(sx(d.time), sy(d.count), svgWidth.value, svgHeight.value, 190, 24 + 18 * lines.length) }
 })
 const selectedInfo = computed(() => {
   const k = selIndex.value

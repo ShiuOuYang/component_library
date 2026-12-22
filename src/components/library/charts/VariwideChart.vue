@@ -199,6 +199,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
@@ -393,7 +394,7 @@ function toggleImproved(key: string): void {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(160, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yScaleRaw = computed(() => d3.scaleLinear().domain(variwideDomain(bars.value, [props.reference])).nice(5))
 const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))
 const M = computed(() => {

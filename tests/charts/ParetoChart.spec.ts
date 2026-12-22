@@ -393,6 +393,49 @@ describe('ParetoChart', () => {
     })
   })
 
+  describe('版面', () => {
+    const shift = (el: Element) => (el.getAttribute('transform') ?? '').match(/translate\((-?[\d.]+),\s*(-?[\d.]+)\)/)!.slice(1).map(Number)
+    const ticks = (wrapper: Awaited<ReturnType<typeof mountPareto>>, side: string) =>
+      wrapper.findAll(`.y-axis-${side} .tick`).map((t) => shift(t.element)[1]).sort((a, b) => a - b)
+
+    it('圖矮的時候刻度變少，相鄰的數字不會疊在一起', async () => {
+      for (const chartHeight of [180, 240, 400]) {
+        const wrapper = await mountPareto({ chartHeight })
+        for (const side of ['left', 'right']) {
+          const at = ticks(wrapper, side)
+          expect(at.length).toBeGreaterThanOrEqual(2)
+          const gaps = at.slice(1).map((y, i) => y - at[i])
+          expect(Math.min(...gaps), `${chartHeight} ${side}`).toBeGreaterThanOrEqual(12)
+        }
+        wrapper.unmount()
+      }
+    })
+
+    it('項目名稱長時下緣留得夠；非常長也至少留一半給長條', async () => {
+      const bottomOf = async (name: string, chartHeight: number) => {
+        const wrapper = await mountPareto({ chartHeight, paretoInputData: [{ name, count: 9 }, { name: '其他', count: 3 }] })
+        const innerHeight = shift(wrapper.find('.x-axis').element)[1]
+        const bottom = Number(wrapper.find('.pc-svg').attributes('height')) - 20 - innerHeight
+        wrapper.unmount()
+        return bottom
+      }
+      expect(await bottomOf('空焊', 400)).toBe(48)
+      // 10px 的字 12 個，旋轉 45 度後高約 85
+      expect(await bottomOf('連接器端子共平面度不良品', 400)).toBeGreaterThan(85)
+      expect(await bottomOf('很長的不良原因名稱'.repeat(6), 240)).toBe(120)
+    })
+
+    it('數字很大時，左邊的軸標題讓開刻度', async () => {
+      const wrapper = await mountPareto({ paretoInputData: [{ name: '空焊', count: 12_500_000 }, { name: '短路', count: 3_000_000 }] })
+      const title = wrapper.findAll('.pc-svg text').find((t) => t.attributes('transform') === 'rotate(-90)')!
+      const widest = Math.max(...wrapper.findAll('.y-axis-left .tick text').map((t) => t.text().length)) * 5
+      expect(Math.abs(Number(title.attributes('y')))).toBeGreaterThan(widest + 9)
+      const left = shift(wrapper.find('.pc-svg > g').element)[0]
+      expect(left).toBeGreaterThan(Math.abs(Number(title.attributes('y'))))
+      wrapper.unmount()
+    })
+  })
+
   describe('對外方法', () => {
     it('defineExpose 提供 forceRerender / updateParetoData / paretoData', async () => {
       const wrapper = await mountPareto({ cumulativeThreshold: 100 })

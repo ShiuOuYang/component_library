@@ -16,7 +16,7 @@
       <template v-else>
         <svg
           :width="svgWidth"
-          :height="props.height"
+          :height="svgHeight"
           class="block touch-none outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           role="group"
           tabindex="0"
@@ -57,7 +57,7 @@
               <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
               <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtAxis(tk) }}</text>
             </template>
-            <text :x="M.l + plotW / 2" :y="props.height - 6" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xName }}</text>
+            <text :x="M.l + plotW / 2" :y="svgHeight - 6" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xName }}</text>
             <text :transform="`translate(14, ${M.t + plotH / 2}) rotate(-90)`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ yName }}</text>
           </g>
 
@@ -190,6 +190,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
 import { useLocale } from '../shared/config'
 
@@ -277,6 +278,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 200 })
 
 // ---- 資料與模型 ----
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? NaN : Number(v))
@@ -294,7 +297,7 @@ const yName = computed(() => props.yLabel || props.y)
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
 const M = { l: 52, r: 74, t: 10, b: 40 }
 const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const legendX = computed(() => M.l + plotW.value + 14)
 const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.l, M.l + plotW.value]))
 const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([M.t + plotH.value, M.t]))

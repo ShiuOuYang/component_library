@@ -193,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
@@ -410,7 +411,7 @@ const diffColor = (d: number) => (props.higherIsBetter === null || d === 0 ? cha
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(160, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 /** 趨勢線的頭尾可能超出資料範圍，也要放得進去 */
 const yScaleRaw = computed(() => d3.scaleLinear().domain(cycleDomain(panels.value, [props.reference, ...[...trends.value.values()].flatMap((x) => [x.start, x.end])])).nice(5))
 const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))

@@ -48,12 +48,12 @@
       </button>
     </div>
 
-    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${props.height + 2}px` }">
+    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
       <p v-if="!positions.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
-        :height="props.height"
+        :height="svgHeight"
         class="block outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
         role="slider"
         tabindex="0"
@@ -162,7 +162,7 @@
             <text :x="posX(i, j)" :y="plotBottom + 14" text-anchor="middle" font-size="10" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.text : chartTheme.textMuted, fontWeight: activePos === flatIndex(i, j) ? 600 : 400 }" aria-hidden="true">{{ shortText(ps.level, bandW) }}</text>
           </g>
         </g>
-        <text :x="M.l + (svgWidth - M.l - M.r) / 2" :y="props.height - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ nameOf(posFactor!) }}</text>
+        <text :x="M.l + (svgWidth - M.l - M.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ nameOf(posFactor!) }}</text>
       </svg>
 
       <div
@@ -230,6 +230,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildMultiVari,
@@ -319,6 +320,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 180 })
 
 // ---- 資料 ----
 const data = computed(() => buildMultiVari(props.data, { value: props.value, factors: props.factors, levelOrder: props.levelOrder }))
@@ -334,7 +337,7 @@ const innerColor = (k: number) => (k < 8 ? chartPalette.categorical[k] : chartPa
 // ---- 版面 ----
 // 有規格線時右側留空間放標籤（不壓到資料點）
 const M = computed(() => ({ l: 52, r: specs.value.length ? 60 : 12, t: data.value.panels[0]?.level !== null && data.value.panels.length ? 24 : 12, b: 34 }))
-const plotBottom = computed(() => props.height - M.value.b)
+const plotBottom = computed(() => svgHeight.value - M.value.b)
 const PANEL_GAP = 8
 const minBand = computed(() => Math.max(28, data.value.innerLevels.length * 10 + 12))
 const nPos = computed(() => positions.value.length || 1)
@@ -496,7 +499,7 @@ const tip = computed(() => {
   const p = positions.value[idx]
   const [i, j] = locate(p)
   const lines = posLines(idx)
-  return { lines, style: tooltipPlacement(posX(i, j), y(p.cell.max), svgWidth.value, props.height, 190, 18 * lines.length + 10) }
+  return { lines, style: tooltipPlacement(posX(i, j), y(p.cell.max), svgWidth.value, svgHeight.value, 190, 18 * lines.length + 10) }
 })
 function onPos(idx: number): void {
   activePos.value = idx

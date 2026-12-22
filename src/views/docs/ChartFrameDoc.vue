@@ -104,6 +104,27 @@
         </DocLazy>
       </section>
 
+      <section id="height" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">圖表配合外框的高度</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            外框給 <code>height</code>、圖表開 <code>auto-resize</code> 就好，圖表不必再給高度：圖例、摘要那幾列扣掉後都留給圖，
+            外框裡另外放的說明文字、篩選列也會扣掉。放大檢視時撐滿整個視窗。圖表自己給了高度（<code>height</code>、<code>size</code>）就照圖表的，放大時才撐滿。
+            真的放不下時在外框裡捲動（可以用方向鍵捲），不會蓋到下面的內容，匯出的圖片仍然是完整的一張。
+          </p>
+          <ChptSegmented v-model="frameHeight" :options="heightOptions" aria-label="外框高度" size="xs" class="mb-3" />
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2" data-doc-frame-height>
+            <ChptChartFrame title="各線不良組成" description="圖表沒有給高度，跟著外框" :height="frameHeight" exportable expandable>
+              <MarimekkoChart :data="mix" auto-resize />
+            </ChptChartFrame>
+            <ChptChartFrame title="設備綜合效率" description="內容比較多：外框矮的時候在裡面捲動" :height="frameHeight" exportable expandable>
+              <OeeChart :items="oeeItems" auto-resize />
+            </ChptChartFrame>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="heightCode" />
+        </DocLazy>
+      </section>
+
       <section id="states" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">載入中、沒有資料、錯誤</h2>
@@ -167,7 +188,7 @@
           <p class="text-sm text-content-secondary mt-4">
             <strong>不會出現在匯出圖片裡的：</strong>隱藏的元素、螢幕閱讀器專用文字、Material Symbols 圖示，以及標了
             <code>data-export-ignore</code> 的元素 —— 自己的圖表有不想匯出的按鈕時加上這個屬性即可。
-            圖表要跟著外框寬度：開 <code>auto-resize</code>，外框用 <code>height</code> 決定高度。
+            圖表裡面左右捲動的長條與明細表，匯出時會攤開成完整的寬度。
           </p>
         </DocLazy>
       </section>
@@ -185,6 +206,8 @@ import ApiTable from './components/_ApiTable.vue'
 // 只在下方段落用到的元件：段落渲染時才下載
 const StatusScatterMap = lazyDemo(() => import('@/components/library/charts/StatusScatterMap.vue'))
 const TimeSeriesChart = lazyDemo(() => import('@/components/library/charts/TimeSeriesChart.vue'))
+const MarimekkoChart = lazyDemo(() => import('@/components/library/charts/MarimekkoChart.vue'))
+const OeeChart = lazyDemo(() => import('@/components/library/charts/OeeChart.vue'))
 
 const defects = [
   { reason: '錫橋（短路）', count: 132 },
@@ -236,6 +259,23 @@ const defectColumns = [
   { key: 'count', title: '本週' },
   { key: 'last', title: '上週' },
   { key: 'ratio', title: '占比（%）' },
+]
+
+// 圖表配合外框的高度
+const frameHeight = ref('20rem')
+const heightOptions = [
+  { label: '矮（15rem）', value: '15rem' },
+  { label: '一般（20rem）', value: '20rem' },
+  { label: '高（40rem）', value: '40rem' },
+]
+const mix = [
+  ['SMT-01', 132, 98, 41],
+  ['SMT-02', 64, 120, 22],
+  ['DIP-01', 18, 35, 76],
+].flatMap(([x, ...counts]) => counts.map((value, i) => ({ x, y: ['錫橋', '空焊', '零件偏移'][i], value })))
+const oeeItems = [
+  { id: 'smt1', name: 'SMT-01', plannedTime: 480, losses: { breakdown: 32, setup: 24, minorStops: 18, reducedSpeed: 14, startupRejects: 3, productionRejects: 7 } },
+  { id: 'smt2', name: 'SMT-02', plannedTime: 480, losses: { breakdown: 8, setup: 30, minorStops: 12, reducedSpeed: 9, startupRejects: 2, productionRejects: 4 } },
 ]
 
 const demoState = ref('normal')
@@ -315,6 +355,23 @@ const viewCode = `<ChptChartFrame
   </template>
 </ChptChartFrame>`
 
+const heightCode = `<!-- 圖表不用給高度：放大、改外框高度時圖表都跟著 -->
+<ChptChartFrame title="各線不良組成" height="20rem" expandable>
+  <MarimekkoChart :data="mix" auto-resize />
+</ChptChartFrame>
+
+<!-- 旁邊還有說明文字：自動扣掉 -->
+<ChptChartFrame title="直通率" height="20rem">
+  <p class="mb-2 text-xs">目標 98%</p>
+  <CandlestickChart :data="rows" auto-resize />
+</ChptChartFrame>
+
+<!-- 兩張圖上下排：分不出誰該多高，各自維持原本的高度；要控制比例就自己給 height -->
+<ChptChartFrame title="產量與不良" height="30rem">
+  <TimeSeriesChart :series="output" :height="280" auto-resize />
+  <HistogramChart :data="defects" auto-resize />   <!-- 剩下的都給它 -->
+</ChptChartFrame>`
+
 const statesCode = `<ChptChartFrame
   title="各線產出"
   height="16rem"
@@ -339,7 +396,7 @@ downloadBlob(await exportChart(el, 'svg'), '報表.svg')`
 
 const frameProps = [
   { name: 'title / description', type: 'string', def: "''", desc: '標題與說明（資料範圍、單位…）；會畫進匯出的圖片' },
-  { name: 'height', type: 'string', def: '—', desc: '圖表區的高度（CSS 值）；圖表開 auto-resize 跟著外框' },
+  { name: 'height', type: 'string', def: '—', desc: '圖表區的高度（CSS 值）。圖表開 auto-resize、自己沒給高度時會配合：圖例、摘要、旁邊的說明文字扣掉後都留給圖；放不下時在外框裡捲動。不給時由內容決定。放大檢視一律撐滿' },
   { name: 'loading', type: 'boolean', def: 'false', desc: '半透明遮罩＋Spinner，舊的圖留在底下；設 aria-busy' },
   { name: 'empty / emptyText', type: 'boolean / string', def: 'false / 語系（繁中「沒有資料」）', desc: '沒有資料：以空狀態取代圖表（載入中時不顯示）' },
   { name: 'error', type: 'boolean | string', def: 'false', desc: '錯誤：true 顯示預設訊息、字串顯示該訊息；附重試鈕' },

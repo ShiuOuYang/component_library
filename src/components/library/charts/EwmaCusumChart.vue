@@ -34,12 +34,12 @@
       </span>
     </div>
 
-    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${props.height + 2}px` }">
+    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
       <p v-if="!series.values.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
-        :height="props.height"
+        :height="svgHeight"
         class="block rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="slider"
         tabindex="0"
@@ -119,7 +119,7 @@
 
         <!-- x 軸 -->
         <g aria-hidden="true">
-          <text v-for="i in xTicks" :key="`xt${i}`" :x="x(i)" :y="props.height - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ shortLabel(series.labels[i]) }}</text>
+          <text v-for="i in xTicks" :key="`xt${i}`" :x="x(i)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ shortLabel(series.labels[i]) }}</text>
         </g>
         <!-- 游標 -->
         <!-- 偏移區間：估計的偏移開始點到第一個 CUSUM 訊號 -->
@@ -128,7 +128,7 @@
           :x="shiftRegion.x"
           :y="M.t"
           :width="shiftRegion.w"
-          :height="props.height - M.b - M.t"
+          :height="svgHeight - M.b - M.t"
           :style="{ fill: chartTheme.danger, fillOpacity: 0.07 }"
           pointer-events="none"
           aria-hidden="true"
@@ -139,7 +139,7 @@
           :x1="x(selLocal)"
           :x2="x(selLocal)"
           :y1="M.t"
-          :y2="props.height - M.b"
+          :y2="svgHeight - M.b"
           stroke-width="2"
           :style="{ stroke: chartTheme.accent }"
           pointer-events="none"
@@ -147,8 +147,8 @@
           data-selected-line
         />
         <g v-if="active !== null" aria-hidden="true">
-          <line :x1="x(active)" :x2="x(active)" :y1="M.t" :y2="props.height - M.b" :style="{ stroke: chartTheme.accent, opacity: 0.5 }" data-cursor />
-          <rect v-if="kbFocus" :x="x(active) - 6" :y="M.t" width="12" :height="props.height - M.b - M.t" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
+          <line :x1="x(active)" :x2="x(active)" :y1="M.t" :y2="svgHeight - M.b" :style="{ stroke: chartTheme.accent, opacity: 0.5 }" data-cursor />
+          <rect v-if="kbFocus" :x="x(active) - 6" :y="M.t" width="12" :height="svgHeight - M.b - M.t" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
         </g>
       </svg>
       <div
@@ -209,6 +209,7 @@
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
@@ -301,6 +302,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 200 })
 
 // ---- 資料 ----
 const series = computed(() => extractSeries(props.data, props.value, props.label))
@@ -320,7 +323,7 @@ const svgWidth = computed(() => Math.max(effectiveWidth.value, M.l + M.r + n.val
 const x = (i: number) => M.l + (n.value <= 1 ? (svgWidth.value - M.l - M.r) / 2 : (i * (svgWidth.value - M.l - M.r)) / (n.value - 1))
 const panels = computed(() => {
   const top = M.t
-  const bottom = props.height - M.b
+  const bottom = svgHeight.value - M.b
   if (!showEwma.value || !showCusum.value) return { ew: { top, bottom }, cs: { top, bottom } }
   const split = top + (bottom - top - PANEL_GAP) * 0.56
   return { ew: { top, bottom: split }, cs: { top: split + PANEL_GAP, bottom } }
@@ -492,7 +495,7 @@ const tip = computed(() => {
   const i = active.value
   if (i === null || !n.value) return null
   const yRef = showEwma.value ? ewY(ew.value.points[i].z) : csY(cs.value.points[i].cPlus)
-  return { lines: pointLines(i), style: tooltipPlacement(x(i), yRef, svgWidth.value, props.height, 230, 90) }
+  return { lines: pointLines(i), style: tooltipPlacement(x(i), yRef, svgWidth.value, svgHeight.value, 230, 90) }
 })
 const ariaLabel = computed(() => {
   const parts = [props.title || t.value.title, t.value.pointsCount(n.value)]

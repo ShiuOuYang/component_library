@@ -187,7 +187,7 @@
         </ol>
       </div>
 
-      <div v-if="view !== 'compare'" class="grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div v-if="view !== 'compare'" class="grid gap-3" :class="{ 'grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]': totalW >= 640 }">
         <div class="relative overflow-x-auto">
           <table class="w-full border-collapse text-xs" data-routes>
             <thead>
@@ -248,6 +248,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   compareSpaghetti,
@@ -402,9 +403,17 @@ const bounds = computed(() => {
 const totalW = computed(() => Math.max(effectiveWidth.value, 280))
 const panelW = computed(() => (view.value === 'compare' && totalW.value >= 640 ? (totalW.value - 16) / 2 : totalW.value))
 const PAD = 8
+/** 改善前後放不下一排時上下排 */
+const sceneRows = computed(() => (view.value === 'compare' && panelW.value === totalW.value ? 2 : 1))
+/** 平面圖可用的總高：在 ChptChartFrame 裡配合外框；等比例縮放，不一定用得完 */
+const plotArea = useFrameHeight(props, {
+  natural: () => props.height * sceneRows.value,
+  min: () => 200 * sceneRows.value,
+  drawn: (): number => plotH.value * sceneRows.value,
+})
 const k = computed(() => {
   const b = bounds.value
-  return Math.min((panelW.value - PAD * 2) / (b.x1 - b.x0 || 1), (props.height - PAD * 2) / (b.y1 - b.y0 || 1))
+  return Math.min((panelW.value - PAD * 2) / (b.x1 - b.x0 || 1), (plotArea.value / sceneRows.value - PAD * 2) / (b.y1 - b.y0 || 1))
 })
 const plotH = computed(() => (bounds.value.y1 - bounds.value.y0) * k.value + PAD * 2)
 const px = (x: number) => PAD + (x - bounds.value.x0) * k.value

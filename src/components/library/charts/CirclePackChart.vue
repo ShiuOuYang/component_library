@@ -168,6 +168,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { findPackNode, packLabelFit, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
@@ -262,10 +263,12 @@ const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 const reduceMotion = usePrefersReducedMotion()
 
-const diameter = computed(() => Math.max(160, Math.min(props.size, effectiveWidth.value)))
+/** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
+const room = useFrameHeight(props, { prop: 'size', min: () => 160, drawn: (): number => diameter.value })
+const diameter = computed(() => Math.max(160, Math.min(room.value, effectiveWidth.value)))
 /** 版面一律用固定邊長計算，畫的時候再縮放，尺寸改變時焦點不會跑掉 */
 const LAYOUT = 1000
-const nodes = computed(() => packLayout(props.data, LAYOUT, (props.padding * LAYOUT) / Math.max(160, Math.min(props.size, effectiveWidth.value))))
+const nodes = computed(() => packLayout(props.data, LAYOUT, (props.padding * LAYOUT) / diameter.value))
 const byId = computed(() => new Map(nodes.value.map((n) => [n.id, n])))
 const root = computed(() => nodes.value[0])
 const hasData = computed(() => !!root.value)

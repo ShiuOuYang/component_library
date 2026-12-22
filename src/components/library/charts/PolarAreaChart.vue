@@ -177,6 +177,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   polarAngles,
@@ -319,7 +320,9 @@ function toggleGroup(g: string): void {
 }
 
 // === 版面 ===
-const diameter = computed(() => Math.max(160, Math.min(props.size, effectiveWidth.value)))
+/** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
+const room = useFrameHeight(props, { prop: 'size', min: () => 160, drawn: (): number => diameter.value })
+const diameter = computed(() => Math.max(160, Math.min(room.value, effectiveWidth.value)))
 const center = computed(() => diameter.value / 2)
 /** 外圈留給標籤 */
 const outer = computed(() => Math.max(40, diameter.value / 2 - 30))

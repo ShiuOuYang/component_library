@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
-import { CHART_SAMPLES, mountSample } from './samples'
+import { mountSample } from './mountSample'
+import { CHART_SAMPLES } from './samples'
 
 /** 不是圖表，或只是圖表的內部零件 */
 const NOT_CHARTS = ['ChptChartFrame', 'ChptKpiCard', 'ChartDataTable', 'FreshnessNote']

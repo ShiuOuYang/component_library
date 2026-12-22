@@ -1,0 +1,175 @@
+import { flushPromises } from '@vue/test-utils'
+import { vi } from 'vitest'
+
+/**
+ * 最小的假版面（jsdom 沒有版面，全部是 0）：區塊由上往下疊，含 margin、padding 與框線（不合併）
+ *   - svg：height 屬性；有 style.height 的照它，其他是內容的高度
+ *   - [data-row] 的子元素並排，都撐到跟最高的一樣高（flex / grid 的 stretch）
+ *   - 絕對定位、display: none 不占位置
+ * 沒有載入 Tailwind，所以 class 不影響排版，只認行內樣式。
+ * 另外接管 ResizeObserver 與 requestAnimationFrame，由 frames() 一格一格往前走
+ */
+export interface FakeLayout {
+  /** 外框圖表區的內高（內容決定高度時不會用到） */
+  setBody: (height: number) => void
+  /** 頁面的寬度，預設 900 */
+  setWidth: (width: number) => void
+  heightOf: (el: Element) => number
+  /** 跑幾個畫面更新：先做 rAF，再通知大小有變的 ResizeObserver */
+  frames: (count?: number) => Promise<void>
+  /** ResizeObserver 目前盯著幾個元素（檢查有沒有收乾淨） */
+  observing: () => number
+}
+
+const px = (value = '') => parseFloat(value) || 0
+/** 行內樣式的固定尺寸；100%、auto 這些不算 */
+const fixed = (el: Element, side: 'width' | 'height') => {
+  const value = (el as HTMLElement).style?.[side] ?? ''
+  return value.endsWith('px') ? px(value) : 0
+}
+const isSvg = (el: Element) => el.tagName.toLowerCase() === 'svg'
+
+interface Box {
+  inFlow: boolean
+  /** 上下的 margin 與 padding + 框線 */
+  margin: [number, number]
+  edge: [number, number]
+}
+
+export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): FakeLayout {
+  let body = 0
+  let width = 900
+  // jsdom 的 getComputedStyle 很慢；沒有樣式表，結果只跟行內樣式有關
+  const boxes = new WeakMap<Element, { key: string | null; box: Box }>()
+  function boxOf(el: Element): Box {
+    const key = el.getAttribute('style')
+    const known = boxes.get(el)
+    if (known && known.key === key) return known.box
+    const s = getComputedStyle(el)
+    const inline = (el as HTMLElement).style
+    const box: Box = {
+      inFlow: s.position !== 'absolute' && s.position !== 'fixed' && s.display !== 'none',
+      margin: [px(s.marginTop), px(s.marginBottom)],
+      // 框線只認行內樣式：jsdom 對沒有框線的元素也回報 16px
+      edge: [px(s.paddingTop) + px(inline?.borderTopWidth), px(s.paddingBottom) + px(inline?.borderBottomWidth)],
+    }
+    boxes.set(el, { key, box })
+    return box
+  }
+  const isRow = (el: Element) => el.hasAttribute('data-row')
+  const flow = (el: Element) => Array.from(el.children).filter((c) => boxOf(c).inFlow)
+
+  /** 沒有被撐高時的高度 */
+  function naturalOf(el: Element): number {
+    // 匯出時會暫時把圖表區攤開（style.height），那時照它的
+    if (el.matches(bodySelector) && body) return el.getAttribute('style')?.includes('overflow') ? fixed(el, 'height') : body
+    if (isSvg(el)) return Number(el.getAttribute('height')) || 0
+    return fixed(el, 'height') || contentOf(el)
+  }
+  function contentOf(el: Element): number {
+    const outer = (c: Element) => boxOf(c).margin[0] + naturalOf(c) + boxOf(c).margin[1]
+    const heights = flow(el).map(outer)
+    const [top, bottom] = boxOf(el).edge
+    return top + bottom + (isRow(el) ? Math.max(0, ...heights) : heights.reduce((a, b) => a + b, 0))
+  }
+  function heightOf(el: Element): number {
+    const parent = el.parentElement
+    if (!parent || !isRow(parent) || fixed(el, 'height')) return naturalOf(el)
+    return naturalOf(parent) - boxOf(parent).edge[0] - boxOf(parent).edge[1]
+  }
+  function topOf(el: Element): number {
+    const parent = el.parentElement
+    if (!parent) return 0
+    let top = topOf(parent) + boxOf(parent).edge[0] + boxOf(el).margin[0]
+    if (isRow(parent)) return top
+    for (const child of flow(parent)) {
+      if (child === el) break
+      top += boxOf(child).margin[0] + heightOf(child) + boxOf(child).margin[1]
+    }
+    return top
+  }
+
+  /** 區塊跟容器一樣寬；svg 照 width 屬性 */
+  function widthOf(el: Element): number {
+    if (isSvg(el)) return Number(el.getAttribute('width')) || 0
+    return fixed(el, 'width') || (el.parentElement ? widthOf(el.parentElement) : width)
+  }
+
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return new DOMRect(0, topOf(this), widthOf(this), heightOf(this))
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+    return widthOf(this)
+  })
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+    return widthOf(this)
+  })
+  vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+    return Math.max(widthOf(this), ...Array.from(this.querySelectorAll('svg, [style*="width"]')).map(widthOf))
+  })
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
+    return Math.max(heightOf(this), contentOf(this))
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return heightOf(this)
+  })
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+    const style = (this as HTMLElement).style
+    return heightOf(this) - px(style?.borderTopWidth) - px(style?.borderBottomWidth)
+  })
+
+  const observers = new Set<FakeResizeObserver>()
+  class FakeResizeObserver implements ResizeObserver {
+    private seen = new Map<Element, number>()
+    constructor(private callback: ResizeObserverCallback) {
+      observers.add(this)
+    }
+    get size() {
+      return this.seen.size
+    }
+    observe(el: Element) {
+      this.seen.set(el, -1)
+    }
+    unobserve(el: Element) {
+      this.seen.delete(el)
+    }
+    disconnect() {
+      this.seen.clear()
+    }
+    deliver() {
+      const entries = [...this.seen]
+        .filter(([el, last]) => last !== heightOf(el))
+        .map(([el]) => {
+          this.seen.set(el, heightOf(el))
+          return { target: el, contentRect: new DOMRect(0, 0, widthOf(el), heightOf(el)) } as unknown as ResizeObserverEntry
+        })
+      if (entries.length) this.callback(entries, this)
+    }
+  }
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+
+  let nextId = 0
+  let queue = new Map<number, FrameRequestCallback>()
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    queue.set(++nextId, fn)
+    return nextId
+  })
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => queue.delete(id))
+
+  return {
+    setBody: (height) => (body = height),
+    setWidth: (value) => (width = value),
+    heightOf,
+    observing: () => [...observers].reduce((n, o) => n + o.size, 0),
+    async frames(count = 6) {
+      for (let i = 0; i < count; i++) {
+        const run = queue
+        queue = new Map()
+        run.forEach((fn) => fn(0))
+        await flushPromises()
+        observers.forEach((o) => o.deliver())
+        await flushPromises()
+      }
+    },
+  }
+}
