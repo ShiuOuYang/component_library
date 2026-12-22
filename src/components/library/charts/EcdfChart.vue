@@ -4,7 +4,26 @@
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="ksText" :style="{ color: ksSignificant ? chartTheme.danger : undefined }" data-ks>{{ ksText }}</span>
       <span v-for="(st, i) in specTexts" :key="i" data-spec-text>{{ st }}</span>
+      <span v-if="props.quantileSelectable && groups.length" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.quantile" data-quantile-switch>
+        <button
+          v-for="q in quantileOptions"
+          :key="q"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="quantileValue === q"
+          :data-quantile="q"
+          @click="setQuantile(quantileValue === q ? null : q)"
+        >{{ qName(q) }}</button>
+      </span>
     </div>
+    <p v-if="quantileText" class="text-xs tabular-nums text-content-primary" data-quantile-text>{{ quantileText }}</p>
+    <p v-if="props.rangeSelectable && groups.length" class="text-xs text-content-secondary" data-range>
+      <template v-if="rangeText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ rangeText }}</span>
+        <button type="button" class="ecdf-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
     <div v-if="groups.length > 1 || probeText" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
       <!-- 圖例：點一下強調該組 -->
       <template v-if="groups.length > 1">
@@ -65,6 +84,21 @@
           <text :x="sl.x" :y="M.t - 6" :text-anchor="sl.key === 'lsl' ? 'start' : 'end'" font-size="10" :style="{ fill: chartTheme.danger }">{{ sl.label }}</text>
         </g>
 
+        <!-- 選取的數值範圍 -->
+        <rect
+          v-if="rangeView"
+          :x="rangeView.x"
+          :y="M.t"
+          :width="rangeView.w"
+          :height="plotH"
+          :style="{ fill: chartTheme.accent, stroke: chartTheme.accent }"
+          fill-opacity="0.08"
+          stroke-width="1"
+          pointer-events="none"
+          aria-hidden="true"
+          data-range-band
+        />
+
         <g :clip-path="`url(#${clipId})`" pointer-events="none">
           <!-- 信賴帶 -->
           <template v-if="props.showBand">
@@ -88,7 +122,16 @@
           </g>
         </g>
 
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" :class="{ 'ecdf-draggable': props.rangeSelectable }" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @click="onClick" />
+
+        <!-- 分位數：橫線碰到各組曲線後往下到數值軸 -->
+        <g v-if="quantileView" pointer-events="none" aria-hidden="true" data-quantile-line>
+          <line :x1="M.l" :x2="quantileView.xMax" :y1="quantileView.y" :y2="quantileView.y" :style="{ stroke: chartTheme.text }" stroke-width="1" stroke-dasharray="4 3" />
+          <g v-for="d in quantileView.drops" :key="d.key" :opacity="d.dim ? 0.3 : 1">
+            <line :x1="d.x" :x2="d.x" :y1="quantileView.y" :y2="M.t + plotH" :style="{ stroke: d.color }" stroke-width="1.25" stroke-dasharray="4 3" :data-quantile-drop="d.key" />
+            <circle :cx="d.x" :cy="quantileView.y" r="3.5" :style="{ fill: d.color, stroke: chartTheme.surface }" stroke-width="1" />
+          </g>
+        </g>
 
         <!-- 固定的數值線 -->
         <g v-if="probeView" pointer-events="none" data-probe-line>
@@ -149,9 +192,10 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { dkwEpsilon, ecdfAt, ecdfGroups, ecdfQuantile, ecdfSteps, ksTwoSample, type EcdfGroup, type KsResult } from './utils/ecdf'
+import { dkwEpsilon, ecdfAt, ecdfBetween, ecdfGroups, ecdfQuantile, ecdfSteps, ksTwoSample, type EcdfGroup, type KsResult } from './utils/ecdf'
 import { useLocale } from '../shared/config'
 
 /**
@@ -159,6 +203,9 @@ import { useLocale } from '../shared/config'
  *
  * 每組一條階梯線：橫軸是數值，縱軸是 ≤ 該數值的比例。不用分箱（直方圖的箱寬會影響判讀），樣本少也看得清楚，
  * 也能直接讀出「幾成低於規格」「中位數是多少」。兩組比較附 Kolmogorov–Smirnov 檢定，並標出差距最大的位置。
+ *
+ * - quantile：畫一條分位數線，讀出各組「九成在多少以下」（v-model:quantile；quantile-selectable 顯示切換）
+ * - range-selectable：左右拖曳（或 Shift + ← →）選一段數值範圍，列出各組落在裡面的比例（v-model:range）
  */
 export interface EcdfTooltip {
   value: number
@@ -180,6 +227,16 @@ export interface EcdfChartProps {
   specLimits?: { lsl?: number | null; usl?: number | null } | null
   /** 固定的數值線（v-model:probe） */
   probe?: number | null
+  /** 分位數線（0～1，v-model:quantile）；null 不畫 */
+  quantile?: number | null
+  /** 標題列顯示分位數切換 */
+  quantileSelectable?: boolean
+  /** 可切換的分位數 */
+  quantiles?: number[]
+  /** 可拖曳選一段數值範圍 */
+  rangeSelectable?: boolean
+  /** 選取的數值範圍 [起, 迄]，含兩端（v-model:range） */
+  range?: [number, number] | null
   /** 強調的組（v-model:selected） */
   selected?: string | null
   /** 橫軸範圍；不給時用資料與規格界限的範圍 */
@@ -204,6 +261,11 @@ const props = withDefaults(defineProps<EcdfChartProps>(), {
   confidence: 0.95,
   specLimits: null,
   probe: null,
+  quantile: null,
+  quantileSelectable: false,
+  quantiles: () => [0.5, 0.9, 0.95],
+  rangeSelectable: false,
+  range: null,
   selected: null,
   xDomain: null,
   colors: null,
@@ -223,6 +285,8 @@ const emit = defineEmits<{
   (e: 'group-click', group: EcdfGroup): void
   (e: 'update:selected', key: string | null): void
   (e: 'update:probe', value: number | null): void
+  (e: 'update:quantile', value: number | null): void
+  (e: 'update:range', range: [number, number] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -423,6 +487,90 @@ function setProbe(v: number | null): void {
   liveText.value = v === null ? t.value.cleared : probeText.value
 }
 
+// === 分位數線 ===
+const validQ = (q: unknown): q is number => typeof q === 'number' && q > 0 && q < 1
+const quantileOptions = computed(() => [...new Set(props.quantiles.filter(validQ))].sort((a, b) => a - b))
+const qName = (q: number) => `P${Number((q * 100).toFixed(2))}`
+const quantileState = ref<number | null>(props.quantile)
+watch(
+  () => props.quantile,
+  (v) => {
+    quantileState.value = v
+  }
+)
+const quantileValue = computed(() => (validQ(quantileState.value) ? quantileState.value : null))
+const quantileRows = computed(() => {
+  const q = quantileValue.value
+  return q === null ? [] : groups.value.map((g, i) => ({ key: g.key, value: ecdfQuantile(g.values, q), color: colorOf(i), dim: activeKey.value !== null && activeKey.value !== g.key }))
+})
+const quantileText = computed(() => {
+  const rows = quantileRows.value
+  if (quantileValue.value === null || !rows.length) return ''
+  const multi = rows.length > 1
+  const text = t.value.quantileText(qName(quantileValue.value), rows.map((r) => t.value.part(multi ? nameOf(r.key) : '', withUnit(fmt(r.value)))).join(t.value.listSeparator))
+  const vs = rows.map((r) => r.value)
+  return multi ? `${text}${t.value.separator}${t.value.quantileGap(withUnit(fmt(Math.max(...vs) - Math.min(...vs))))}` : text
+})
+const quantileView = computed(() => {
+  if (quantileValue.value === null || !quantileRows.value.length) return null
+  const [x0, x1] = xs.value.range()
+  const all = quantileRows.value.map((r) => ({ ...r, x: xs.value(r.value) }))
+  // 自訂橫軸範圍時，範圍外的組不畫
+  const drops = all.filter((d) => d.x >= x0 - 0.5 && d.x <= x1 + 0.5)
+  return { y: ys.value(quantileValue.value), xMax: Math.min(x1, Math.max(...all.map((d) => d.x))), drops }
+})
+function setQuantile(q: number | null): void {
+  quantileState.value = q
+  emit('update:quantile', q)
+  liveText.value = q === null ? t.value.cleared : quantileText.value
+}
+
+// === 選一段數值範圍 ===
+const rangeState = ref<[number, number] | null>(props.range)
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.range),
+  () => {
+    rangeState.value = props.range
+  }
+)
+/** 拖曳用像素位置，放開後才換成數值（吸附到附近的資料值） */
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.rangeSelectable && groups.value.length > 0,
+  indexAt: (e) => {
+    const [x0, x1] = xs.value.range()
+    return Math.max(x0, Math.min(x1, e.clientX - (containerRef.value?.getBoundingClientRect().left ?? 0)))
+  },
+  onSelect: (s) => setRange([snap(s[0]), snap(s[1])]),
+  threshold: 4,
+})
+const rangeValue = computed<[number, number] | null>(() => {
+  if (!props.rangeSelectable) return null
+  const r: [number, number] | null = dragSpan.value ? [snap(dragSpan.value[0]), snap(dragSpan.value[1])] : rangeState.value
+  return r && r.every(Number.isFinite) ? [Math.min(...r), Math.max(...r)] : null
+})
+const rangeView = computed(() => {
+  const r = rangeValue.value
+  if (!r) return null
+  const [x0, x1] = xs.value.range()
+  const [a, b] = r.map((v) => Math.max(x0, Math.min(x1, xs.value(v))))
+  return b > a ? { x: a, w: b - a } : null
+})
+const rangeText = computed(() => {
+  const r = rangeValue.value
+  if (!r || !groups.value.length) return ''
+  const multi = groups.value.length > 1
+  const parts = groups.value.map((g) => t.value.part(multi ? nameOf(g.key) : '', pct(ecdfBetween(g.values, r[0], r[1]))))
+  return t.value.rangeText(fmt(r[0]), withUnit(fmt(r[1])), parts.join(t.value.listSeparator))
+})
+function setRange(r: [number, number] | null): void {
+  rangeState.value = r
+  emit('update:range', r)
+  liveText.value = r === null ? t.value.rangeCleared : rangeText.value
+}
+/** Shift + ← → 的起點；沒按 Shift 移動後重新計算 */
+let anchor: number | null = null
+
 // === 游標 ===
 const hoverValue = ref<number | null>(null)
 const tooltipVisible = computed(() => hoverValue.value !== null)
@@ -463,7 +611,9 @@ function clearHover(): void {
 function valueAt(event: MouseEvent): number {
   const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
   const rect = svg?.getBoundingClientRect()
-  const px = event.clientX - (rect?.left ?? 0)
+  return snap(event.clientX - (rect?.left ?? 0))
+}
+function snap(px: number): number {
   let v = xs.value.invert(px)
   let best = 8
   for (const g of groups.value) {
@@ -481,6 +631,8 @@ function onMove(event: MouseEvent): void {
   showAt(valueAt(event))
 }
 function onClick(event: MouseEvent): void {
+  // 拖曳結束時的 click 不要再放數值線
+  if (consumeClick()) return
   setProbe(valueAt(event))
 }
 
@@ -504,6 +656,13 @@ function onKeydown(event: KeyboardEvent): void {
     else if (k === 'ArrowRight') i = list.findIndex((v) => v > cur)
     else i = list.length - 1 - [...list].reverse().findIndex((v) => v < cur)
     if (i < 0 || i >= list.length) i = k === 'ArrowRight' ? list.length - 1 : 0
+    if (event.shiftKey && props.rangeSelectable && cur !== null) {
+      anchor ??= cur
+      showAt(list[i])
+      setRange(anchor === list[i] ? null : [Math.min(anchor, list[i]), Math.max(anchor, list[i])])
+      return
+    }
+    anchor = null
     showAt(list[i])
     return
   }
@@ -522,6 +681,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'Escape') {
     if (hoverValue.value !== null) clearHover()
+    else if (rangeValue.value) setRange(null)
     else if (probeValue.value !== null) setProbe(null)
     else if (activeKey.value !== null) setSelected(null)
   }
@@ -539,7 +699,7 @@ const ariaLabel = computed(() => {
   const name = props.title || t.value.title
   const total = groups.value.reduce((s, g) => s + g.n, 0)
   const ksPart = ksText.value ? `${t.value.separator}${ksText.value}` : ''
-  return `${t.value.summary(name, groups.value.length, total)}${ksPart}${t.value.keyHint}`
+  return `${t.value.summary(name, groups.value.length, total)}${ksPart}${t.value.keyHint}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 
 defineExpose({
@@ -549,6 +709,12 @@ defineExpose({
   ks: () => ks.value,
   /** 各組在 x 的累積比例 */
   at: (x: number) => groups.value.map((g) => ({ key: g.key, share: ecdfAt(g.values, x) })),
+  /** 指定分位數線（0～1）；null 清除 */
+  setQuantile,
+  /** 指定數值範圍 [起, 迄]；null 取消 */
+  setRange,
+  /** 各組落在 lo～hi（含兩端）的比例 */
+  between: (lo: number, hi: number) => groups.value.map((g) => ({ key: g.key, share: ecdfBetween(g.values, lo, hi) })),
 })
 </script>
 
@@ -562,6 +728,11 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* 左右拖曳選一段；上下滑動仍可捲頁 */
+.ecdf-draggable {
+  touch-action: pan-y;
 }
 
 .ecdf-link {

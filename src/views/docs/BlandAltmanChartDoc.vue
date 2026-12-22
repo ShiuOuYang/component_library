@@ -16,11 +16,18 @@
         <p class="text-sm text-content-secondary mb-4">
           40 個軸徑由兩位檢驗員分別用舊卡尺與新數位卡尺量測。灰色帶是規格允許的 ±0.03 mm，標題列寫出差值落在帶內的比例與界限外的點數。
           <strong>點圖例</strong>強調一位檢驗員，<strong>點一個點</strong>選取（<code>v-model:selected</code>）。
-          Tab 進圖後 ← → 依平均逐點、n / p 跳到界限外的點、Enter 選取、Esc 依序關閉提示、清選取、清強調。
+          Tab 進圖後 ← → 依平均逐點、n / p 跳到界限外的點、Enter 選取、x 排除或恢復、Esc 依序關閉提示、清選取、清強調。
+          選取後可<strong>排除</strong>（<code>excludable</code>）抄錯或夾歪的樣品重新計算，標題列下方對照排除前後的偏差與界限寬度；被排除的點改成虛線空心圓，仍留在圖上。
+          下方列出<strong>兩位檢驗員各自的偏差與界限</strong>（<code>show-group-stats</code>）。右上角切換<strong>差值或百分比</strong>（<code>mode-switchable</code>）。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 400px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 580px">
           <BlandAltmanChart
             v-model:selected="picked"
+            v-model:excluded="excluded"
+            excludable
+            show-group-stats
+            v-model:mode="diffMode"
+            mode-switchable
             :data="calipers"
             a-field="digital"
             b-field="vernier"
@@ -28,7 +35,7 @@
             group-field="inspector"
             a-label="數位卡尺"
             b-label="舊卡尺"
-            :acceptable-limit="0.03"
+            :acceptable-limit="diffMode === 'percent' ? 0.12 : 0.03"
             title="軸徑量測一致性"
             unit="mm"
             :value-format="(v) => v.toFixed(3)"
@@ -122,8 +129,13 @@ const calipers = Array.from({ length: 40 }, (_, i) => {
   return { part: `S${String(i + 1).padStart(2, '0')}`, inspector, digital: +digital.toFixed(3), vernier: +vernier.toFixed(3) }
 })
 const picked = ref(null)
+const excluded = ref([])
+const diffMode = ref('absolute')
 const gCode = `<BlandAltmanChart
   v-model:selected="picked"            // 選取的資料列索引
+  v-model:excluded="excluded" excludable    // 排除的資料列索引，重新計算
+  show-group-stats                     // 各組分開計算
+  v-model:mode="mode" mode-switchable  // 切換差值／百分比
   :data="[{ part: 'S01', inspector: '陳', digital: 25.012, vernier: 25.004 }, …]"
   a-field="digital"
   b-field="vernier"
@@ -131,7 +143,7 @@ const gCode = `<BlandAltmanChart
   group-field="inspector"              // 依檢驗員上色，點圖例強調
   a-label="數位卡尺"
   b-label="舊卡尺"
-  :acceptable-limit="0.03"             // 可接受誤差 ±0.03
+  :acceptable-limit="mode === 'percent' ? 0.12 : 0.03"    // 可接受誤差，單位跟著 mode
   unit="mm"
 />`
 
@@ -162,7 +174,11 @@ const props = [
   { name: 'labelField', type: 'string', def: "''", desc: '樣品名稱欄位；沒有時用序號' },
   { name: 'groupField', type: 'string', def: "''", desc: '分組上色（檢驗員、班別）；有兩組以上時顯示圖例' },
   { name: 'aLabel / bLabel', type: 'string', def: "'A' / 'B'", desc: '兩種方法的名稱（軸標題、提示）' },
-  { name: 'mode', type: "'absolute' | 'percent'", def: "'absolute'", desc: 'percent：差值除以兩者平均（平均為 0 的列略過）' },
+  { name: 'mode', type: "'absolute' | 'percent'", def: "'absolute'", desc: 'percent：差值除以兩者平均（平均為 0 的列略過）（v-model:mode）' },
+  { name: 'modeSwitchable', type: 'boolean', def: 'false', desc: '標題列顯示差值／百分比切換；acceptableLimit 的單位跟著目前的方式，要自己換' },
+  { name: 'excluded', type: 'number[]', def: '[]', desc: '不列入計算的資料列索引（v-model:excluded）；點仍留在圖上' },
+  { name: 'excludable', type: 'boolean', def: 'false', desc: '可排除選取的樣品（按鈕或鍵盤 x）' },
+  { name: 'showGroupStats', type: 'boolean', def: 'false', desc: '各組分開列出偏差與界限（需要 groupField，每組至少 2 個樣品）' },
   { name: 'confidence', type: 'number', def: '0.95', desc: '信賴水準：界限的倍數（0.95 → 1.96）與信賴區間' },
   { name: 'showConfidence', type: 'boolean', def: 'true', desc: '偏差與界限的信賴區間帶' },
   { name: 'showRegression', type: 'boolean', def: 'false', desc: '差值對平均的迴歸線' },
@@ -191,12 +207,15 @@ const events = [
   { name: 'point-click', params: '(point: BlandAltmanPoint)', desc: '點擊或 Enter' },
   { name: 'group-click', params: '(group: string)', desc: '點圖例' },
   { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:mode', params: "(mode: 'absolute' | 'percent')", desc: '切換差值表示方式（v-model）' },
+  { name: 'update:excluded', params: '(indexes: number[])', desc: '排除的樣品改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: BlandAltmanTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'points()', type: '() => BlandAltmanPoint[]', desc: '整理後的點' },
-  { name: 'stats()', type: '() => BlandAltmanStats | null', desc: '偏差、界限與檢定；少於 2 點時為 null' },
+  { name: 'stats()', type: '() => BlandAltmanStats | null', desc: '偏差、界限與檢定（不含排除的樣品）；少於 2 點時為 null' },
+  { name: 'setMode(mode) / setExcluded(indexes)', type: '(value) => void', desc: '切換差值表示方式／指定排除的樣品（空陣列全部恢復）' },
 ]
 const fns = [
   { name: 'blandAltmanPoints(data, options)', type: '→ BlandAltmanPoint[]', def: '—', desc: 'options：aField、bField、labelField、mode' },

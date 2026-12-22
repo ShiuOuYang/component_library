@@ -16,12 +16,19 @@
         <p class="text-sm text-content-secondary mb-4">
           虛線是規格下限 410 MPa，標題列寫出各組低於下限的比例。<strong>點圖例</strong>強調一家（<code>v-model:selected</code>），
           這時 KS 檢定改成「這一家對其他家」；<strong>點圖面</strong>在那個值放一條探針（<code>v-model:probe</code>），標題列寫出各組在探針左側的比例。
-          Tab 進圖後 ← → 逐值移動、↑ ↓ 換強調的組、Enter 放探針、Esc 依序關閉提示、清探針、清強調。
+          Tab 進圖後 ← → 逐值移動、↑ ↓ 換強調的組、Enter 放探針、Esc 依序關閉提示、取消選段、清探針、清強調。
+          右上角切換<strong>分位數</strong>（<code>quantile-selectable</code>）：P5 是「95% 的料都高於這個值」，訂保證強度時比平均實用。
+          <strong>在圖上左右拖曳</strong>（<code>range-selectable</code>，鍵盤用 Shift + ← →）選一段範圍，看各家有多少比例落在裡面。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 380px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 440px">
           <EcdfChart
             v-model:selected="focus"
             v-model:probe="probe"
+            v-model:quantile="quantile"
+            v-model:range="range"
+            quantile-selectable
+            :quantiles="[0.05, 0.5, 0.95]"
+            range-selectable
             :data="tensile"
             value-field="mpa"
             group-field="supplier"
@@ -106,9 +113,14 @@ const tensile = ['甲', '乙', '丙'].flatMap((supplier, si) =>
 )
 const focus = ref(null)
 const probe = ref(null)
+const quantile = ref(0.05)
+const range = ref([420, 440])
 const sCode = `<EcdfChart
   v-model:selected="focus"             // 強調的組
   v-model:probe="probe"                // 探針位置
+  v-model:quantile="quantile"          // 0.05：各組的 P5
+  quantile-selectable :quantiles="[0.05, 0.5, 0.95]"
+  v-model:range="range" range-selectable    // [420, 440]：落在裡面的比例
   :data="[{ supplier: '甲', mpa: 431.2 }, …]"
   value-field="mpa"
   group-field="supplier"
@@ -139,6 +151,11 @@ const props = [
   { name: 'confidence', type: 'number', def: '0.95', desc: '信賴帶與 KS 檢定的信賴水準' },
   { name: 'specLimits', type: '{ lsl?, usl? } | null', def: 'null', desc: '規格界限；畫虛線並計算超出比例' },
   { name: 'probe', type: 'number | null', def: 'null', desc: '探針位置（v-model:probe）' },
+  { name: 'quantile', type: 'number | null', def: 'null', desc: '分位數線（0～1，v-model:quantile）；列出各組的分位數與最大相差' },
+  { name: 'quantileSelectable', type: 'boolean', def: 'false', desc: '標題列顯示分位數切換；再點一次取消' },
+  { name: 'quantiles', type: 'number[]', def: '[0.5, 0.9, 0.95]', desc: '可切換的分位數' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段數值範圍，列出各組落在裡面的比例' },
+  { name: 'range', type: '[number, number] | null', def: 'null', desc: '選取的數值範圍 [起, 迄]，含兩端（v-model:range）；需要 rangeSelectable' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '強調的組（v-model:selected）' },
   { name: 'xDomain', type: '[number, number] | null', def: 'null', desc: '橫軸範圍；預設依資料' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各組顏色；預設用主題色盤' },
@@ -159,6 +176,8 @@ const events = [
   { name: 'group-click', params: '(group: EcdfGroup)', desc: '點圖例' },
   { name: 'update:selected', params: '(key: string | null)', desc: '強調的組改變（v-model）' },
   { name: 'update:probe', params: '(value: number | null)', desc: '探針改變（v-model）' },
+  { name: 'update:quantile', params: '(value: number | null)', desc: '分位數線改變（v-model）' },
+  { name: 'update:range', params: '(range: [number, number] | null)', desc: '選取的範圍改變（v-model）；拖曳放開後才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: EcdfTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
@@ -166,10 +185,13 @@ const methods = [
   { name: 'groups()', type: '() => EcdfGroup[]', desc: '各組排序後的值' },
   { name: 'ks()', type: '() => KsResult | null', desc: 'KS 檢定（兩組，或強調組對其餘）；不適用時為 null' },
   { name: 'at(x)', type: '(x: number) => { key, share }[]', desc: '各組在 x 的累積比例' },
+  { name: 'between(lo, hi)', type: '(lo: number, hi: number) => { key, share }[]', desc: '各組落在 lo～hi（含兩端）的比例' },
+  { name: 'setQuantile(q) / setRange(range)', type: '(value) => void', desc: '指定分位數線／數值範圍；null 取消' },
 ]
 const fns = [
   { name: 'ecdfGroups(data, options)', type: '→ EcdfGroup[]', def: '—', desc: 'options：valueField、groupField、groups' },
   { name: 'ecdfAt(sorted, x)', type: '→ number', def: '—', desc: '≤ x 的比例' },
+  { name: 'ecdfBetween(sorted, lo, hi)', type: '→ number', def: '—', desc: '落在 lo～hi（含兩端）的比例' },
   { name: 'ecdfQuantile(sorted, p)', type: '→ number', def: '—', desc: '第 p 分位（反函數）' },
   { name: 'ksTwoSample(a, b)', type: '→ KsResult | null', def: '—', desc: '雙樣本 Kolmogorov–Smirnov 檢定' },
   { name: 'kolmogorovQ(lambda)', type: '→ number', def: '—', desc: 'Kolmogorov 分配的尾機率' },

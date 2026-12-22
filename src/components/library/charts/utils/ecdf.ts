@@ -79,6 +79,15 @@ export function ecdfAt(sorted: readonly number[], x: number): number {
   return sorted.length ? countLe(sorted, x) / sorted.length : 0
 }
 
+/** 落在 lo～hi 之間（含兩端）的比例；空資料為 0 */
+export function ecdfBetween(sorted: readonly number[], lo: number, hi: number): number {
+  if (!sorted.length || lo > hi) return 0
+  let below = countLe(sorted, lo)
+  // lo 本身要算進去：退回到第一個等於 lo 的位置
+  while (below > 0 && sorted[below - 1] === lo) below--
+  return (countLe(sorted, hi) - below) / sorted.length
+}
+
 /** 最小的 x 使 F(x) ≥ p（p 在 0～1）；空資料為 NaN */
 export function ecdfQuantile(sorted: readonly number[], p: number): number {
   const n = sorted.length

@@ -15,11 +15,19 @@
         <p class="text-sm text-content-secondary mb-4">
           每個月一組，組內三個點依年份排列；橫線是該月三年平均，實心點是最新一年（<code>highlight-latest</code>）。
           <strong>滑過一點</strong>，同一年在所有月份的點一起放大，看出那一年的季節形狀；<strong>點一組選取</strong>（<code>v-model:selected</code>）。
-          Tab 進圖後 ← → 逐點、↑ ↓ 跳到相鄰月份的同一年、Enter 選取、Esc 關閉。
+          Tab 進圖後 ← → 逐點、↑ ↓ 跳到相鄰月份的同一年、Enter 選取、Esc 依序關閉提示、取消比較。
+          虛線是各月自己的<strong>趨勢</strong>（<code>show-trend</code>），標題列寫出上升、下降最多的月份；月份下方是<strong>季節指數</strong>（<code>show-index</code>，100 是一般水準）。
+          用選單<strong>比較兩年</strong>（<code>comparable</code>、<code>v-model:compare</code>）：每個月上方寫出變化，客訴增加是壞事，所以 <code>higher-is-better</code> 設為 false，增加標紅。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <CyclePlotChart
             v-model:selected="picked"
+            v-model:compare="compare"
+            comparable
+            :higher-is-better="false"
+            show-trend
+            show-index
+            :height="320"
             :data="complaints"
             cycle-field="month"
             order-field="year"
@@ -91,12 +99,16 @@ const complaints = ['2024', '2025', '2026'].flatMap((year, yi) =>
   months.map((month, mi) => ({ year, month, count: Math.round(base[mi] + (mi === 2 ? yi * 5 : mi === 6 ? -yi * 3 : yi - 1) + ((mi * 7 + yi * 3) % 5) - 2) })),
 )
 const picked = ref(null)
+const compare = ref(['2024', '2026'])
 const mCode = `<CyclePlotChart
   v-model:selected="picked"          // 點一組選取
   :data="[{ year: '2024', month: '1月', count: 14 }, …]"
   cycle-field="month" order-field="year" value-field="count"
   :cycle-order="['1月', '2月', …, '12月']"
   :reference="20" unit="件"
+  show-trend show-index                        // 各月趨勢線；季節指數
+  v-model:compare="compare" comparable         // ['2024', '2026']：每個月的變化
+  :higher-is-better="false"                    // 增加標紅、減少標綠
 />`
 
 const days = ['週一', '週二', '週三', '週四', '週五', '週六']
@@ -115,6 +127,11 @@ const props = [
   { name: 'highlightLatest', type: 'boolean', def: 'true', desc: '最新一期的點實心強調' },
   { name: 'reference', type: 'number | null', def: 'null', desc: '參考線（目標）' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組（v-model:selected）' },
+  { name: 'showTrend', type: 'boolean', def: 'false', desc: '每組畫直線趨勢（最小平方法），標題列寫出上升、下降最多的組' },
+  { name: 'showIndex', type: 'boolean', def: 'false', desc: '組名下方寫季節指數：該組平均 ÷ 各組平均的平均 × 100；平均不是正數時不顯示' },
+  { name: 'compare', type: '[string, string] | null', def: 'null', desc: '比較的兩期 [起點, 終點]（v-model:compare）；每組上方寫出變化，面板太窄時只在提示框顯示' },
+  { name: 'comparable', type: 'boolean', def: 'false', desc: '顯示選擇比較期別的選單' },
+  { name: 'higherIsBetter', type: 'boolean | null', def: 'null', desc: '比較時增加是好（綠）還是壞（紅）；null 不分好壞' },
   { name: 'width / height', type: 'number', def: '720 / 280', desc: '尺寸' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / valueLabel / unit', type: 'string', def: "''", desc: '標題／數值軸名稱／單位' },
@@ -131,17 +148,24 @@ const events = [
   { name: 'point-hover', params: '(point: CyclePointEvent | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'panel-click', params: '(panel: CyclePanel)', desc: '點一組或鍵盤 Enter（同時切換選取）' },
   { name: 'update:selected', params: '(cycle: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:compare', params: '(compare: [string, string] | null)', desc: '比較的兩期改變（v-model）；兩邊都選好才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: CyclePointEvent | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'panels()', type: '() => CyclePanel[]', desc: '分組後的面板' },
   { name: 'domain()', type: '() => [number, number]', desc: '數值軸範圍' },
+  { name: 'trends()', type: '() => CycleTrend[]', desc: '每組的直線趨勢；沒有開 showTrend 時為空陣列' },
+  { name: 'setCompare(compare)', type: '(compare: [string, string] | null) => void', desc: '指定比較的兩期；null 取消' },
+  { name: 'comparison()', type: '() => CycleComparison | null', desc: '比較的結果：{ items, mean, up, down, largest }' },
 ]
 const fns = [
   { name: 'cyclePanels(data, options)', type: '→ CyclePanel[]', def: '—', desc: '依週期內位置分組（options：cycleField、orderField、valueField、cycleOrder、orders）' },
   { name: 'cycleOrders(data, options)', type: '→ string[]', def: '—', desc: '期的順序' },
   { name: 'cycleDomain(panels, extra?) / cycleExtremes(panels)', type: '→ [number, number] / { high, low }', def: '—', desc: '數值軸範圍；平均最高與最低的組' },
+  { name: 'cycleTrends(panels, orders)', type: '→ CycleTrend[]', def: '—', desc: '每組的直線趨勢 { key, slope, start, end }；少於兩點的組略過' },
+  { name: 'cycleIndexes(panels)', type: '→ (number | null)[]', def: '—', desc: '季節指數（100 是一般水準）' },
+  { name: 'cycleCompare(panels, from, to)', type: '→ CycleComparison | null', def: '—', desc: '兩期之間各組的變化；沒有一組兩期都有值時為 null' },
   { name: 'cycleStep(panels, p, i, move)', type: '→ { p, i }', def: '—', desc: "鍵盤移動：'prev' / 'next' 逐點、'prevPanel' / 'nextPanel' 跳到相鄰組的同一期" },
 ]
 </script>

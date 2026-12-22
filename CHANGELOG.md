@@ -1215,6 +1215,13 @@
 
 ### 變更
 
+- **CyclePlotChart 可看各組趨勢、季節指數、比較兩期**：`showTrend` 每組畫直線趨勢，標題列寫出上升、下降最多的組；`showIndex` 在組名下方寫季節指數；
+  `comparable` 與 `v-model:compare` 選兩期，每組上方寫出變化（`higherIsBetter` 決定顏色）。新增方法 `trends()`、`setCompare()`、`comparison()`
+  與工具函式 `cycleTrends`、`cycleIndexes`、`cycleCompare`
+- **EcdfChart 可讀分位數、可選一段數值範圍**：`quantileSelectable`、`quantiles` 與 `v-model:quantile` 畫分位數線並列出各組的值與最大相差；
+  `rangeSelectable` 與 `v-model:range` 拖曳（或 Shift + ← →）選一段，列出各組落在裡面的比例。新增方法 `between()`、`setQuantile()`、`setRange()` 與工具函式 `ecdfBetween`
+- **BlandAltmanChart 可排除樣品重新計算、分組看偏差、切換差值與百分比**：`excludable` 與 `v-model:excluded` 排除選取的樣品（鍵盤 x），對照排除前後的偏差與界限寬度；
+  `showGroupStats` 列出各組自己的偏差與界限；`modeSwitchable` 與 `v-model:mode`。新增方法 `setMode()`、`setExcluded()`
 - **StackedAreaChart 可選一段期間比較、內建模式切換、可換底層系列**：`rangeSelectable` 可左右拖曳或 Shift + ← → 選一段（`v-model:range`），
   列出各系列段內的每期平均與其他期的差；`modeSwitchable` 與 `v-model:mode`；`rebaseable` 與 `v-model:base-series` 把一個系列移到最底層。
   新增方法 `setMode()`、`setBase()`、`setRange()`、`rangeSummary()` 與工具函式 `stackSpanSummary`

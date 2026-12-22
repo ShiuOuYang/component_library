@@ -135,3 +135,72 @@ export function cycleStep(panels: readonly CyclePanel[], p: number, i: number, m
   }
   return { p, i }
 }
+
+export interface CycleTrend {
+  key: string
+  /** 每一期平均增加多少（最小平方法） */
+  slope: number
+  /** 第一期、最後一期（全部期別的頭尾）對應的趨勢值 */
+  start: number
+  end: number
+}
+
+/** 每組的直線趨勢；橫軸是期別的順序，缺的期不算；少於兩點的組略過 */
+export function cycleTrends(panels: readonly CyclePanel[], orders: readonly string[]): CycleTrend[] {
+  const rank = new Map(orders.map((o, i) => [o, i]))
+  return panels.flatMap((p) => {
+    const pts = p.points.map((q) => ({ x: rank.get(q.order) ?? 0, y: q.value }))
+    const n = pts.length
+    const mx = pts.reduce((s, q) => s + q.x, 0) / n
+    const my = pts.reduce((s, q) => s + q.y, 0) / n
+    const sxx = pts.reduce((s, q) => s + (q.x - mx) ** 2, 0)
+    if (n < 2 || !(sxx > 0)) return []
+    const slope = pts.reduce((s, q) => s + (q.x - mx) * (q.y - my), 0) / sxx
+    return [{ key: p.key, slope, start: my - slope * mx, end: my + slope * (orders.length - 1 - mx) }]
+  })
+}
+
+/**
+ * 季節指數：該組平均 ÷ 各組平均的平均 × 100（100 是一般水準）
+ * 平均不是正數時沒有意義，回傳 null；沒有資料的組也是 null
+ */
+export function cycleIndexes(panels: readonly CyclePanel[]): Array<number | null> {
+  const means = panels.flatMap((p) => (p.mean === null ? [] : [p.mean]))
+  const base = means.reduce((s, v) => s + v, 0) / means.length
+  return panels.map((p) => (p.mean === null || !(base > 0) ? null : (p.mean / base) * 100))
+}
+
+export interface CycleDiff {
+  key: string
+  from: number
+  to: number
+  diff: number
+}
+
+export interface CycleComparison {
+  /** 兩期都有值的組，照原本的順序 */
+  items: CycleDiff[]
+  /** 每組平均變化 */
+  mean: number
+  up: number
+  down: number
+  /** 變化最大的組 */
+  largest: CycleDiff
+}
+
+/** 兩期之間各組的變化；沒有任何一組兩期都有值時為 null */
+export function cycleCompare(panels: readonly CyclePanel[], from: string, to: string): CycleComparison | null {
+  const items = panels.flatMap((p) => {
+    const a = p.points.find((q) => q.order === from)
+    const b = p.points.find((q) => q.order === to)
+    return a && b ? [{ key: p.key, from: a.value, to: b.value, diff: b.value - a.value }] : []
+  })
+  if (!items.length || from === to) return null
+  return {
+    items,
+    mean: items.reduce((s, i) => s + i.diff, 0) / items.length,
+    up: items.filter((i) => i.diff > 0).length,
+    down: items.filter((i) => i.diff < 0).length,
+    largest: items.reduce((a, i) => (Math.abs(i.diff) > Math.abs(a.diff) ? i : a)),
+  }
+}
