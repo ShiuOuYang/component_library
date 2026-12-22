@@ -78,6 +78,15 @@ function resolveScale(type: string | undefined): () => YScale {
   return SCALE_CONSTRUCTORS[(type ?? 'linear') as ContinuousScaleType] ?? SCALE_CONSTRUCTORS.linear
 }
 
+/** 圖表的 X 比例尺；分面圖用同一個函式換算十字線、事件的位置，才不會和圖上的點對不齊 */
+export function createXScale(type: string | undefined, domain: XDomain, width: number): XScale {
+  if (type === 'band') return d3.scaleBand<string>().domain(domain as string[]).range([0, width]).padding(0.2)
+  return resolveScale(type)
+    .call(null)
+    .domain(domain as [number, number])
+    .range([0, width]) as unknown as XScale
+}
+
 export interface UseChartScalesReturn<T = ChartDatum> {
   // 比例尺（資料不足時為 null）
   xScale: ComputedRef<XScale | null>
@@ -296,20 +305,7 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
       originalXDomain.value = baseDomain
     }
 
-    const effectiveDomain = currentXDomain.value ?? baseDomain
-
-    if (props.xScaleType === 'band') {
-      return d3
-        .scaleBand<string>()
-        .domain(effectiveDomain as string[])
-        .range([0, chartWidth.value])
-        .padding(0.2)
-    }
-
-    return resolveScale(props.xScaleType)
-      .call(null)
-      .domain(effectiveDomain as [number, number])
-      .range([0, chartWidth.value]) as XScale
+    return createXScale(props.xScaleType, currentXDomain.value ?? baseDomain, chartWidth.value)
   })
 
   /**

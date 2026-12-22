@@ -4658,6 +4658,16 @@ export interface ChptLocale {
     facetNext: string
     facetAll: string
   }
+  facetedChart: {
+    keyHint: string
+    pinned: (x: string) => string
+    unpin: (x: string) => string
+    unpinned: string
+    eventCompare: (event: string) => string
+    eventCleared: string
+    beforeAfter: (before: string, after: string) => string
+    expanded: (facet: string) => string
+  }
   boxPlot: {
     title: string
     summary: (groups: number, widest: string, iqr: string) => string
@@ -11749,6 +11759,16 @@ export const zhTW: ChptLocale = {
     facetPrev: '上一格',
     facetNext: '下一格',
     facetAll: '已回到全部',
+  },
+  facetedChart: {
+    keyHint: '← → 逐點查看，Enter 釘選，n、p 切換事件，Esc 取消',
+    pinned: (x) => `已釘選 ${x}，移到別處會顯示差異`,
+    unpin: (x) => `取消釘選 ${x}`,
+    unpinned: '已取消釘選',
+    eventCompare: (e) => `${e}，比較前後`,
+    eventCleared: '已取消選取事件',
+    beforeAfter: (a, b) => `前 ${a} → 後 ${b}`,
+    expanded: (f) => `已放大 ${f}`,
   },
   boxPlot: {
     title: '箱型圖',

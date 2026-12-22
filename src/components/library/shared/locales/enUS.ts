@@ -4481,6 +4481,16 @@ export const enUS: ChptLocale = {
     facetNext: 'Next cell',
     facetAll: 'Showing all cells',
   },
+  facetedChart: {
+    keyHint: 'Arrow keys step through points, Enter pins, n and p switch events, Esc clears',
+    pinned: (x) => `Pinned ${x}. Move elsewhere to see the difference`,
+    unpin: (x) => `Unpin ${x}`,
+    unpinned: 'Unpinned',
+    eventCompare: (e) => `${e}, compare before and after`,
+    eventCleared: 'Event deselected',
+    beforeAfter: (a, b) => `before ${a} → after ${b}`,
+    expanded: (f) => `Enlarged ${f}`,
+  },
   boxPlot: {
     title: 'Box plot',
     summary: (n, w, iqr) => `${n} groups, widest IQR is ${w} (${iqr}). Use left and right arrows to step through groups`,
