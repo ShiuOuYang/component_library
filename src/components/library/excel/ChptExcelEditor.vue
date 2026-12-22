@@ -110,7 +110,7 @@
           @input="onFormulaInput"
           @keydown.enter.prevent="commitFormulaBar"
           @blur.exact="commitFormulaBar"
-          @keydown.esc="resetFormulaBar"
+          @keydown.esc.prevent="resetFormulaBar"
           @keydown.down.prevent="suggestionMove(1)"
           @keydown.up.prevent="suggestionMove(-1)"
           @keydown.tab.prevent="suggestionApply"

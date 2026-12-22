@@ -121,6 +121,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { waffleCellOwners, waffleCellPosition, waffleItems, type WaffleDatum, type WaffleDirection, type WaffleItem } from './utils/waffle'
 import { useLocale } from '../shared/config'
@@ -215,18 +216,27 @@ const owners = computed(() => waffleCellOwners(result.value.items, cellCount.val
 const headlineItem = computed(() => (props.showHeadline ? result.value.items.find((it) => !it.remainder) ?? null : null))
 
 // === 版面 ===
-const side = computed(() => Math.max(60, Math.min(props.size, effectiveWidth.value)))
+const LEGEND_W = 200
 /** 格子邊長：寬、高都要放得下 */
-const cell = computed(() => {
+function cellFor(side: number): number {
   const g = props.cellGap
-  const byW = (side.value - g * (colsN.value - 1)) / colsN.value
-  const byH = (side.value - g * (rowsN.value - 1)) / rowsN.value
+  const byW = (side - g * (colsN.value - 1)) / colsN.value
+  const byH = (side - g * (rowsN.value - 1)) / rowsN.value
   return Math.max(2, Math.min(byW, byH))
-})
-const gridW = computed(() => colsN.value * cell.value + (colsN.value - 1) * props.cellGap)
-const gridH = computed(() => rowsN.value * cell.value + (rowsN.value - 1) * props.cellGap)
-/** 容器放不下格子 + 圖例時改成上下排 */
-const stacked = computed(() => props.legendBelow || effectiveWidth.value < gridW.value + 200)
+}
+const spanOf = (count: number, size: number) => count * size + (count - 1) * props.cellGap
+/**
+ * 容器放不下格子 + 圖例時改成上下排
+ * @description 照 size 決定，不看配合外框後的大小：圖例移到下面會讓格子變小，變小又放得下，會在兩種排法之間跳來跳去
+ */
+const stacked = computed(
+  () => props.legendBelow || effectiveWidth.value < spanOf(colsN.value, cellFor(Math.max(60, Math.min(props.size, effectiveWidth.value)))) + LEGEND_W,
+)
+/** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
+const room = useFrameHeight(props, { prop: 'size', drawn: (): number => gridH.value })
+const cell = computed(() => cellFor(Math.max(60, Math.min(room.value, effectiveWidth.value - (stacked.value ? 0 : LEGEND_W)))))
+const gridW = computed(() => spanOf(colsN.value, cell.value))
+const gridH = computed(() => spanOf(rowsN.value, cell.value))
 
 const colorOf = (i: number) => {
   const it = result.value.items[i]

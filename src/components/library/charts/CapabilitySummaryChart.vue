@@ -18,7 +18,7 @@
           :placeholder="t.searchPlaceholder"
           data-cap-search
           @input="setQuery(($event.target as HTMLInputElement).value)"
-          @keydown.esc.stop.prevent="setQuery('')"
+          @keydown.esc="onSearchEscape"
         />
         <div class="inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.indexLabel">
           <button v-for="k in INDEXES" :key="k" type="button" :class="SEG" :aria-pressed="indexKind === k" :data-index="k" @click="setIndex(k)">{{ k === 'cpk' ? 'Cpk' : 'Ppk' }}</button>
@@ -244,6 +244,13 @@ function setLevels(next: CapabilityLevel[]) {
 function toggleLevel(lv: CapabilityLevel) {
   const on = activeLevels.value
   setLevels(on.includes(lv) ? on.filter((x) => x !== lv) : LEVELS.filter((x) => x === lv || on.includes(x)))
+}
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!queryLocal.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
 }
 function setQuery(q: string) {
   if (q === queryLocal.value) return

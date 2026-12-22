@@ -14,7 +14,7 @@
 
     <div ref="containerRef" class="relative">
       <p v-if="!plotted.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? (stats.length ? t.noFailures : t.empty) }}</p>
-      <svg v-else ref="svgRef" :width="svgWidth" :height="props.height" class="block select-none" role="group" :aria-label="props.title || t.title">
+      <svg v-else ref="svgRef" :width="svgWidth" :height="svgHeight" class="block select-none" role="group" :aria-label="props.title || t.title">
         <g aria-hidden="true">
           <!-- 象限底色 -->
           <rect :x="M.l" :y="M.t" :width="tx - M.l" :height="ty - M.t" :style="{ fill: QCOLOR.critical }" fill-opacity="0.08" />
@@ -34,7 +34,7 @@
             <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
             <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
           </template>
-          <text :x="M.l + plotW / 2" :y="props.height - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.xAxis(props.unit) }}</text>
+          <text :x="M.l + plotW / 2" :y="svgHeight - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.xAxis(props.unit) }}</text>
           <text :x="12" :y="M.t + plotH / 2" :transform="`rotate(-90, 12, ${M.t + plotH / 2})`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.yAxis(props.unit) }}</text>
         </g>
         <!-- 可拖曳的象限界線（點畫在後面，點擊點仍優先） -->
@@ -184,6 +184,7 @@ import { computed, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import {
   niceTarget,
   quadrantMembers,
@@ -264,6 +265,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 200 })
 
 const QUADRANTS: ReliabilityQuadrant[] = ['critical', 'reliability', 'maintainability', 'good']
 const QCOLOR: Record<ReliabilityQuadrant, string> = {
@@ -299,7 +302,7 @@ const counts = computed(() => {
 const M = { l: 52, r: 16, t: 12, b: 40 }
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xScale = computed(() => {
   const vals = [...plotted.value.map((s) => s.mtbf!), targets.value.mtbf ?? 1, ...trailStats.value.map((s) => s.mtbf ?? 1)].filter((v) => v > 0)
   const lo = Math.max(0.1, (d3.min(vals) ?? 1) / 1.6)
@@ -365,10 +368,12 @@ function setQuadrant(q: ReliabilityQuadrant | null): void {
 const members = computed(() => (quadLocal.value ? quadrantMembers(plotted.value, targets.value, quadLocal.value) : []))
 const dimByQuad = (s: ReliabilityStat) => quadLocal.value !== null && quadrantOf(s) !== quadLocal.value
 /** Esc 分層：先收提示，再取消選取，最後取消象限篩選 */
-function onEsc(): void {
+function onEsc(event: KeyboardEvent): void {
   if (tip.value !== null) tip.value = null
   else if (selectedEq.value) select(selectedEq.value)
   else if (quadLocal.value) setQuadrant(null)
+  else return
+  event.preventDefault()
 }
 
 // ---- 拖曳界線 ----

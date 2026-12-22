@@ -989,6 +989,8 @@ function onKeydown(event: KeyboardEvent): void {
       if (cur) clearHover()
       else if (selectedRowLocal.value !== null) setSelectedRow(null)
       else if (highlightLocal.value !== null) setHighlight(null)
+      else return
+      event.preventDefault()
       return
     default:
       return

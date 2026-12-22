@@ -3,7 +3,7 @@
     ref="root"
     class="flex flex-col gap-1"
     :class="props.fullWidth ? 'w-full' : ''"
-    @keydown.capture="lastKeyboard = true"
+    @keydown.capture="onKeydownCapture"
     @pointerdown.capture="lastKeyboard = false"
   >
     <label v-if="props.label" :for="formItem ? undefined : inputId" class="text-sm text-content-secondary whitespace-nowrap">
@@ -32,7 +32,8 @@
       class="chpt-date-picker"
       :class="sizeClass"
       @update:model-value="handleUpdate"
-      @closed="restoreFocus"
+      @open="menuOpen = true"
+      @closed="onMenuClosed"
     />
 
     <p v-if="props.errorText" :id="errorId" role="alert" class="text-xs text-danger">{{ props.errorText }}</p>
@@ -286,6 +287,23 @@ watch(() => props.errorText, syncInputAttrs, { flush: 'post' })
  * 用滑鼠點外面關閉、或已經 Tab 到下一個欄位時不搶焦點。
  */
 const lastKeyboard = ref(false)
+const menuOpen = ref(false)
+function onMenuClosed(): void {
+  menuOpen.value = false
+  restoreFocus()
+}
+/**
+ * ⚠️ 套件的輸入框對每個按鍵都 preventDefault，選單沒開時的 Esc 也一樣，
+ *    外面的對話框、氣泡框會以為這次按鍵被用掉了而關不起來。
+ *    選單沒開時攔下來，改從自己的根元素送出一次「沒有人用掉」的 Esc。
+ */
+function onKeydownCapture(event: KeyboardEvent): void {
+  lastKeyboard.value = true
+  if (event.key !== 'Escape' || menuOpen.value || event.defaultPrevented || event.isComposing) return
+  if (event.target === root.value) return // 自己送出的那一次
+  event.stopPropagation()
+  root.value?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+}
 function restoreFocus(): void {
   const active = document.activeElement
   // 焦點還留在正要移除的選單裡：在選單內關閉的（Escape、Enter 選日期、按確定，鍵盤或滑鼠都一樣），拉回輸入框

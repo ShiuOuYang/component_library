@@ -486,6 +486,8 @@ function onKey(event: KeyboardEvent): void {
     if (cur !== null) cursor.value = null
     else if (sel.value) setSelected(null)
     else if (levelFilter.value !== null) toggleLevel(levelFilter.value)
+    else return
+    event.preventDefault()
     return
   }
   const move = (days: number) => {

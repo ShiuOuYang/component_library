@@ -204,6 +204,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
 import { dodgeLabels } from './utils/dumbbell'
@@ -310,7 +311,8 @@ const rankInDot = computed(() => props.display === 'rank')
 const plotLeft = computed(() => labelW.value + dotR.value + 10 + (props.display === 'value' ? 40 : 0))
 const plotRight = computed(() => chartWidth.value - labelW.value - dotR.value - 40)
 const autoHeight = computed(() => M.top + (maxR.value - 1) * props.rowGap + M.bottom + 2 * dotR.value + 4)
-const chartHeight = computed(() => (props.height > 0 ? props.height : autoHeight.value))
+/** 在 ChptChartFrame 裡放得下時拉開名次的間距，放不下時不縮 */
+const chartHeight = useFrameHeight(props, { natural: () => props.height || autoHeight.value, min: () => (props.height ? 160 : autoHeight.value) })
 const plotTop = computed(() => M.top + dotR.value + 2)
 const plotBottom = computed(() => chartHeight.value - M.bottom - dotR.value)
 const xScale = computed(() =>
@@ -568,6 +570,7 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
     e.preventDefault()
     toggle(r)
   } else if (e.key === 'Escape') {
+    const hovered = hoverPoint.value !== null
     hoverPoint.value = null
     if (selectedName.value !== null) {
       selectedName.value = null
@@ -575,7 +578,8 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
     } else if (compareLocal.value) {
       // 先取消高亮，再清除比較
       setCompare(null)
-    }
+    } else if (!hovered) return
+    e.preventDefault()
   }
 }
 

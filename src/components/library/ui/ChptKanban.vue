@@ -238,7 +238,7 @@ function onPointerDown(e: PointerEvent, card: T): void {
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', cancelPointer)
-  window.addEventListener('keydown', onPointerKey)
+  window.addEventListener('keydown', onPointerKey, true)
 }
 
 function onPointerMove(e: PointerEvent): void {
@@ -303,7 +303,9 @@ function onPointerUp(e: PointerEvent): void {
 
 function onPointerKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && dragging.value) {
+    // 只取消拖曳，不要連外面的對話框一起關
     e.preventDefault()
+    e.stopPropagation()
     const p = pointer
     cancelPointer()
     if (p) announcement.value = t.value.kanban.cancelled(titleOf(p.card))
@@ -325,7 +327,7 @@ function stopPointer(): void {
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', cancelPointer)
-  window.removeEventListener('keydown', onPointerKey)
+  window.removeEventListener('keydown', onPointerKey, true)
 }
 onBeforeUnmount(stopPointer)
 

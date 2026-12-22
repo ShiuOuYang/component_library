@@ -632,6 +632,8 @@ function onKeydown(event: KeyboardEvent): void {
       // 先關提示框，再按一次清除選取
       if (tooltipVisible.value) clearHover()
       else if (range.value) setRange(null)
+      else return
+      event.preventDefault()
       return
     default:
       return

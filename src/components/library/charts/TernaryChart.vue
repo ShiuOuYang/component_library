@@ -244,6 +244,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   ternaryDistance,
@@ -424,8 +425,10 @@ const axisName = (ax: TernaryAxis) => {
 // === 版面 ===
 const M = { l: 34, r: 34, t: 28, b: 44 }
 const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
-/** 三角形邊長（太寬時置中，不無限放大） */
-const side = computed(() => Math.min(560, svgWidth.value - M.l - M.r))
+/** 在 ChptChartFrame 裡可以用的高度；0 為不配合外框 */
+const room = useFrameHeight(props, { natural: () => 0, min: () => 220, drawn: (): number => svgHeight.value })
+/** 三角形邊長：平常太寬時置中、不無限放大；在外框裡以高度為限 */
+const side = computed(() => Math.min(room.value ? ((room.value - M.t - M.b) * 2) / Math.sqrt(3) : 560, svgWidth.value - M.l - M.r))
 const triH = computed(() => (side.value * Math.sqrt(3)) / 2)
 const svgHeight = computed(() => M.t + triH.value + M.b)
 const origin = computed(() => ({ x: M.l + (svgWidth.value - M.l - M.r - side.value) / 2, y: M.t }))
@@ -664,6 +667,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (tooltipVisible.value) clearHover()
     else if (zoneIndex.value !== null) setZone(null)
     else if (selPoint.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

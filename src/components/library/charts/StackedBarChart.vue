@@ -212,6 +212,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -454,7 +455,7 @@ function pickCompare(side: 0 | 1, key: string): void {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(160, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const domain = computed(() => stackDomain(layout.value, modeLocal.value))
 const yScaleRaw = computed(() => {
   const s = d3.scaleLinear().domain(domain.value)
@@ -647,7 +648,10 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value.c, cur.value.s)
     return
   }
-  if (k === 'Escape') clearHover()
+  if (k === 'Escape' && tooltipVisible.value) {
+    event.preventDefault()
+    clearHover()
+  }
 }
 
 const ariaLabel = computed(() => {

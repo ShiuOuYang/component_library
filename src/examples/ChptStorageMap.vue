@@ -1,5 +1,5 @@
 <template>
-  <div class="storage-map flex flex-col gap-3" @keydown.esc="cancelMove()">
+  <div class="storage-map flex flex-col gap-3" @keydown.esc="onEscape">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
@@ -430,6 +430,11 @@ function startMove(ids: string[]): void {
   moving.value = ids
   notice.value = ''
   announcement.value = t.value.storage.pickTarget(movingLabel.value)
+}
+function onEscape(event: KeyboardEvent): void {
+  if (!moving.value) return
+  event.preventDefault()
+  cancelMove()
 }
 function cancelMove(): void {
   moving.value = null

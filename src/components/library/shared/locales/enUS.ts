@@ -4948,6 +4948,7 @@ export const enUS: ChptLocale = {
     retry: 'Retry',
     copyImage: 'Copy image',
     copyData: 'Copy data',
+    chart: 'Chart',
     table: 'Data table',
     tableOf: (title) => (title ? `${title}: data table` : 'Data table'),
     sortBy: (column) => `Sort by ${column}`,

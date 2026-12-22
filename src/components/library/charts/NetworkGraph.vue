@@ -28,7 +28,7 @@
           data-network-search
           @input="setQuery(($event.target as HTMLInputElement).value)"
           @keydown.enter.prevent="matches[0] && goToMatch(matches[0])"
-          @keydown.esc.stop.prevent="setQuery('')"
+          @keydown.esc="onSearchEscape"
         />
         <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" @click="b.run()">
           <span class="material-symbols-outlined text-base" aria-hidden="true">{{ b.icon }}</span>
@@ -406,6 +406,13 @@ const matches = computed(() => searchNetwork(shownNodes.value, query.value))
 const matchIds = computed(() => new Set(matches.value.map((n) => n.id)))
 const matchDetail = (n: NetworkNode) =>
   [...(n.group !== null ? [i18n.value.network.group(n.group)] : []), i18n.value.network.degree(n.degree)].join(i18n.value.network.separator)
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!query.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
+}
 function setQuery(q: string): void {
   query.value = q
   emit('update:highlight', q)
@@ -731,6 +738,8 @@ function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
     activate(n, e.shiftKey)
     return
   } else if (e.key === 'Escape') {
+    if (selectedId.value === null && !pathIds.value) return
+    e.preventDefault()
     select(null)
     return
   } else return

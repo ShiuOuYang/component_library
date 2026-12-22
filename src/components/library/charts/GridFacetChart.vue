@@ -6,7 +6,7 @@
     :style="containerStyle"
     role="group"
     :aria-label="title || i18n.chart.gridFaceted"
-    @keydown.esc="expandable && setExpanded(null)"
+    @keydown.esc="onEscape"
   >
     <!-- 標題列：標題（左）+ 共用圖例（右）
          ⚠️ 原本標題的模板整段被註解掉，title prop 傳了也不會顯示 -->
@@ -487,6 +487,11 @@ function showCell(id: string | null): void {
   liveText.value = id === null ? i18n.value.chart.facetAll : s ? i18n.value.chart.titled(expandedName.value, `${s.title} ${s.text}`) : expandedName.value
 }
 /** 放大一格（null 回到全部）；找不到那一格時不動 */
+function onEscape(event: KeyboardEvent): void {
+  if (!props.expandable || expandedLocal.value === null || event.defaultPrevented) return
+  event.preventDefault()
+  setExpanded(null)
+}
 function setExpanded(id: string | null): void {
   if (id === expandedLocal.value || (id !== null && !props.data.some((d) => idOf(d) === id))) return
   const from = expandedLocal.value

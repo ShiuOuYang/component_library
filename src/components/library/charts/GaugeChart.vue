@@ -1,7 +1,9 @@
 <template>
-  <div class="gauge-chart" :style="containerStyle">
+  <div class="gauge-chart" :class="{ 'flex max-h-full flex-col': autoResize }" :style="containerStyle">
+    <!-- 自動大小：寬度撐滿；容器有固定高度時不超出（max-h-full），等比例縮小 -->
     <svg
       ref="svgRef"
+      :class="{ 'min-h-0': autoResize }"
       :viewBox="`0 0 ${VB_W} ${geometry.height}`"
       :width="autoResize ? '100%' : width"
       :height="autoResize ? undefined : (width * geometry.height) / VB_W"

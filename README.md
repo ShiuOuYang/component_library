@@ -135,18 +135,18 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 ### 浮層
 
-`ChptModal` / `ChptDrawer` / `ChptPopconfirm` / `DraggableModal` 共用
+`ChptModal` / `ChptDrawer` / `ChptPopconfirm` 等浮層共用
 `library/shared/useOverlay.ts`，統一處理四件事：
 
 | 行為 | 說明 |
 |---|---|
-| Escape 只關最上層 | 全域一個監聽器 + 一個堆疊。原本每個實例各綁 `document` keydown，開三個視窗按一次 Escape 會三個一起關 |
+| Escape 一次只關一層 | 巢狀時只關最上層；裡面展開的選單、編輯中的格子、圖表的選取先收，沒有東西可收才關浮層。控制項用 `preventDefault()` 表示用掉了 |
 | 焦點陷阱 | Tab / Shift+Tab 只在浮層內循環 |
 | 焦點歸還 | 關閉後把焦點還給開啟前的元素 |
 | 背景捲動鎖 | 以引用計數處理巢狀浮層，並補上捲軸寬度避免版面跳動 |
 
-`mode="window"` 的多視窗與 `ChptPopconfirm` 屬於非模態（背景仍可操作），
-因此只套用 Escape 堆疊，不鎖捲動也不困住焦點。
+`mode="window"` 不鎖捲動；遮罩為 0（`backdropOpacity: 0`）時是非模態、背景仍可操作，也不困住焦點，
+同時開多個時 Escape 關的是焦點所在的那一個。`ChptPopconfirm` 不鎖捲動，焦點仍困在確認框裡。
 
 沒有 `title` 時務必給 `aria-label` —— `role="dialog"` 一定要有可及名稱，
 否則螢幕閱讀器只會念「對話方塊」。

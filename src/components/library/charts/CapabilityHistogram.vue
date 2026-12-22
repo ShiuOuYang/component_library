@@ -70,7 +70,7 @@
               :aria-valuetext="fmt(h.value)"
               :data-spec-handle="h.key"
               @pointerdown.stop="startSpecDrag(h.key, $event)"
-              @keydown.stop="onSpecKey(h.key, $event)"
+              @keydown="onSpecKey(h.key, $event)"
             />
           </template>
         </g>
@@ -673,6 +673,7 @@ function commitSpec(key: 'lsl' | 'usl'): void {
   liveText.value = i18n.value.capability.specSet(key === 'lsl' ? 'LSL' : 'USL', fmt(v), fmtIndex(capability.value.cpk))
 }
 function onSpecKey(key: 'lsl' | 'usl', e: KeyboardEvent): void {
+  if (e.key !== 'Escape') e.stopPropagation() // Esc 交給圖表：先收提示、清範圍，都沒有就放行給外面的對話框
   const cur = key === 'lsl' ? lslLocal.value : uslLocal.value
   if (cur === null || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
   e.preventDefault()
@@ -698,6 +699,8 @@ function onKeydown(event: KeyboardEvent): void {
     // 分層：先收提示，再清除選取範圍
     if (hoverIndex.value >= 0) clearHover()
     else if (rangeLocal.value) clearRange()
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

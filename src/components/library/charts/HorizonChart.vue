@@ -469,7 +469,8 @@ function onKey(e: KeyboardEvent): void {
     else if (selLocal.value.length) {
       setSelected([])
       announcement.value = i18n.value.horizon.cleared
-    }
+    } else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

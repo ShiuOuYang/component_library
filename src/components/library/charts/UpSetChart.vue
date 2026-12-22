@@ -436,6 +436,8 @@ function onKey(e: KeyboardEvent, i: number): void {
       selectedKey.value = null
       emit('update:selected', null)
     } else if (filterActive.value) setSetFilter({})
+    else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

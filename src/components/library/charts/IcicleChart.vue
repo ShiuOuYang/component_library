@@ -16,7 +16,7 @@
         data-icicle-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
-        @keydown.esc.stop.prevent="setQuery('')"
+        @keydown.esc="onSearchEscape"
       />
       <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
@@ -151,6 +151,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchIcicle, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
@@ -241,7 +242,7 @@ const topIndex = computed(() => new Map((root.value?.childIds ?? []).map((id, i)
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(120, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(120, props.height), min: () => 120 })
 const narrow = computed(() => svgWidth.value < 420)
 const levelCount = computed(() => (narrow.value ? Math.min(2, props.levels) : props.levels))
 
@@ -379,6 +380,13 @@ const matchRelated = computed(() => {
   return out
 })
 const pathText = (n: IcicleNode) => n.path.join(' › ')
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!query.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
+}
 function setQuery(q: string): void {
   if (q === query.value) return
   query.value = q
@@ -506,7 +514,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'Escape' || k === 'Backspace') {
     if (zoomOut()) event.preventDefault()
-    else clearHover()
+    else if (tooltipVisible.value) {
+      if (k === 'Escape') event.preventDefault()
+      clearHover()
+    }
   }
 }
 

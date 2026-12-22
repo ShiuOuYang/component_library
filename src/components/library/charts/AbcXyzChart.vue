@@ -20,7 +20,7 @@
         data-abc-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="matches.length && pick(matches[0])"
-        @keydown.esc.stop.prevent="setQuery('')"
+        @keydown.esc="onSearchEscape"
       />
     </div>
 
@@ -77,6 +77,7 @@
           @click="select(c)"
           @keydown.enter.prevent="select(c)"
           @keydown.space.prevent="select(c)"
+          @keydown.esc="onCellEscape"
         >
           <title>{{ cellAria(c) }}</title>
           <rect
@@ -325,6 +326,11 @@ function select(c: AbcXyzCell) {
   emit('update:selected', current.value)
   announcement.value = current.value ? t.value.cellTitle(key, num(c.count), pct(c.share)) : t.value.cleared
 }
+function onCellEscape(event: KeyboardEvent): void {
+  if (!selectedCell.value) return
+  event.preventDefault()
+  select(selectedCell.value)
+}
 
 // ---- 搜尋與點選料號 ----
 const MAX_MATCHES = 8
@@ -335,6 +341,13 @@ watch(
 )
 const matches = computed(() => searchAbcXyz(result.value.rows, query.value))
 const matchIds = computed(() => new Set(matches.value.map((r) => r.id)))
+/** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
+function onSearchEscape(event: KeyboardEvent): void {
+  if (!query.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  setQuery('')
+}
 function setQuery(q: string) {
   if (q === query.value) return
   query.value = q

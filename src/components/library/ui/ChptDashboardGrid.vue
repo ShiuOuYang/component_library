@@ -235,7 +235,7 @@ function startDrag(e: PointerEvent, item: DashboardItem, mode: 'move' | 'resize'
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', cancelDrag)
-  window.addEventListener('keydown', onDragKey)
+  window.addEventListener('keydown', onDragKey, true)
 }
 
 function onPointerMove(e: PointerEvent): void {
@@ -285,7 +285,7 @@ function stopDrag(): void {
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', cancelDrag)
-  window.removeEventListener('keydown', onDragKey)
+  window.removeEventListener('keydown', onDragKey, true)
 }
 
 function announce(d: { id: string; mode: 'move' | 'resize' }, layout: DashboardItem[]): void {

@@ -83,7 +83,7 @@
 
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">3. 浮層一律用 useOverlay</h3>
       <p class="text-sm text-content-secondary mb-3">
-        焦點陷阱、焦點歸還、背景捲動鎖、Escape 只關最上層 —— 這四件事不要各自重寫。
+        焦點陷阱、焦點歸還、背景捲動鎖、Escape 一次只關一層 —— 這四件事不要各自重寫。
         自己綁 <code class="bg-surface-tertiary px-1 py-0.5 rounded">document</code> 的 keydown 會導致
         按一次 Escape 把所有開啟的浮層一起關掉。
       </p>
@@ -92,6 +92,13 @@
         <code>useOverlay</code> 內部的 watch 是 immediate 的，會立刻求值傳入的 getter。
         呼叫點必須放在它依賴的 <code>const</code> 宣告之後，否則會撞上 TDZ。
       </ChptAlert>
+      <p class="text-sm text-content-secondary mt-4 mb-3">
+        自己寫的控制項要能放進對話框：Escape 有東西可收（展開的選單、編輯中的文字、選取）才處理，並呼叫
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">preventDefault()</code> 表示這次用掉了，浮層就不會跟著關；
+        沒東西可收時什麼都不做，讓按鍵傳出去關閉對話框。不要對每個按鍵都 <code class="bg-surface-tertiary px-1 py-0.5 rounded">preventDefault()</code>
+        或加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.stop</code>，否則焦點停在上面時對話框關不起來。
+      </p>
+      <ChptCodeBlock language="ts" :code="escapeCode" />
     </section>
 
     <!-- ============ 組件庫邊界 ============ -->
@@ -206,6 +213,12 @@ useOverlay(() => props.modelValue, panelRef, {
   onEscape: () => handleClose(),
   closeOnEscape: () => props.closable,
 })`
+
+const escapeCode = `function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !menuOpen.value) return // 沒東西可收：放行
+  event.preventDefault()                                // 用掉了：外面的對話框這次不關
+  menuOpen.value = false
+}`
 
 const injectCode = `<script setup>
 import { useAuth } from '@/composables/useAuth'

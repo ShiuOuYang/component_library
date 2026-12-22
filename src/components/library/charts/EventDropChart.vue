@@ -807,6 +807,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (hoverItem.value) clearHover()
     else if (selIndex.value !== null) setSelected(null)
     else if (rangeView.value) setRange(null)
+    else return
+    event.preventDefault()
   }
 }
 

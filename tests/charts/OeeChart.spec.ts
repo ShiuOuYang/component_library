@@ -36,6 +36,14 @@ describe('OeeChart', () => {
     expect(w.findAll('.sr-only table tbody tr')).toHaveLength(10)
   })
 
+  it('指標的欄數看圖表的寬度，不看視窗寬度', async () => {
+    const w = mountIt()
+    expect(w.find('[data-kpis]').classes()).toContain('grid-cols-4')
+    await w.setProps({ width: 400 })
+    expect(w.find('[data-kpis]').classes()).toContain('grid-cols-2')
+    expect(w.find('[data-kpis]').attributes('class')).not.toMatch(/(sm|md|lg):/)
+  })
+
   it('滑過一段顯示提示；多台設備比較與選取（非受控 / v-model）', async () => {
     const w = mountIt()
     await w.find('[data-step="setup"]').trigger('mouseenter')

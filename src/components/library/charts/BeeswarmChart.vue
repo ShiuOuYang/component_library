@@ -240,6 +240,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   beeswarmDomain,
@@ -375,9 +376,11 @@ const labelW = computed(() => {
 const M = computed(() =>
   horizontal.value ? { l: labelW.value + 14, r: 16, t: 22, b: 30 } : { l: 48, r: 16, t: 22, b: 28 },
 )
-const svgHeight = computed(() => {
-  if (props.height > 0) return props.height
-  return horizontal.value ? M.value.t + M.value.b + Math.max(1, groups.value.length) * props.bandSize : 320
+/** 沒有指定 height 時：橫向由組數決定，直向 320 */
+const autoHeight = computed(() => (horizontal.value ? M.value.t + M.value.b + Math.max(1, groups.value.length) * props.bandSize : 320))
+const svgHeight = useFrameHeight(props, {
+  natural: () => props.height || autoHeight.value,
+  min: () => (horizontal.value && !props.height ? autoHeight.value : 160),
 })
 const bandScale = computed(() => {
   const range: [number, number] = horizontal.value ? [M.value.t, svgHeight.value - M.value.b] : [M.value.l, svgWidth.value - M.value.r]
@@ -653,7 +656,9 @@ function onKeydown(event: KeyboardEvent): void {
     // 沒有焦點點時 Esc 仍可清除選取與範圍
     if (k === 'Escape') {
       if (selLocal.value.length) clearSelection()
-      else clearRange()
+      else if (rangeLocal.value) clearRange()
+      else return
+      event.preventDefault()
     }
     return
   }
@@ -672,7 +677,9 @@ function onKeydown(event: KeyboardEvent): void {
     // 分層：先收 tooltip，再清除選取，最後清除範圍
     if (tooltipVisible.value) clearHover()
     else if (selLocal.value.length) clearSelection()
-    else clearRange()
+    else if (rangeLocal.value) clearRange()
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

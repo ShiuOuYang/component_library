@@ -684,6 +684,8 @@ function onKeydown(event: KeyboardEvent): void {
     else if (rangeValue.value) setRange(null)
     else if (probeValue.value !== null) setProbe(null)
     else if (activeKey.value !== null) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

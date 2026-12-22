@@ -906,8 +906,12 @@ function onKeydown(e: KeyboardEvent): void {
     if (si >= 0) emitPoint(si, k)
     return
   } else if (e.key === 'Escape') {
-    if (hoverK.value < 0 && rangeSel.value) setRange(null)
-    else if (hoverK.value < 0 && zoomed.value) resetZoom()
+    if (hoverK.value < 0 && !brush.value) {
+      if (rangeSel.value) setRange(null)
+      else if (zoomed.value) resetZoom()
+      else return
+    }
+    e.preventDefault()
     clearHover()
     return
   } else return

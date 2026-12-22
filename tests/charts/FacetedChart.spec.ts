@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import FacetedChart from '@/components/library/charts/FacetedChart.vue'
@@ -342,6 +342,39 @@ describe('FacetedChart', () => {
         expect(tooltip.element.style.top).toBe('70px')
         expect(tooltip.text()).toContain('A')
       }
+      wrapper.unmount()
+    })
+  })
+
+  describe('跟著容器寬度', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it('窄到 280 都不超出；變窄一定跟著縮，變寬幾像素不重畫', async () => {
+      vi.useFakeTimers()
+      let resize!: (width: number) => Promise<void>
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(cb: (entries: { contentRect: { width: number; height: number } }[]) => void) {
+          resize = async (width) => {
+            cb([{ contentRect: { width, height: 500 } }])
+            await vi.advanceTimersByTimeAsync(200)
+            await nextTick()
+          }
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      })
+      const wrapper = await mountFaceted({ autoResize: true, width: 600 })
+      const width = () => Number(wrapper.find('.facet-item svg').attributes('width'))
+      const seen: number[] = []
+      for (const w of [320, 317, 320, 330, 200]) {
+        await resize(w)
+        seen.push(width())
+      }
+      expect(seen).toEqual([320, 317, 317, 330, 280])
       wrapper.unmount()
     })
   })

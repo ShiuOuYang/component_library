@@ -552,6 +552,8 @@ function onKeydown(e: KeyboardEvent): void {
     emit('point-click', props.data[hoverIndex.value])
     return
   } else if (e.key === 'Escape') {
+    if (hoverIndex.value < 0 && !selection.value.length) return
+    e.preventDefault()
     hoverIndex.value = -1
     clearSelection()
     return

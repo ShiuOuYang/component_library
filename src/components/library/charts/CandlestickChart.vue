@@ -228,6 +228,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { clipText } from '../shared/textClip'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -390,7 +391,7 @@ const breachText = computed(() => {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
-const svgHeight = computed(() => Math.max(160, props.height))
+const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yDomain = computed(() => candleDomain(candles.value, [props.upperLimit, props.lowerLimit, props.target]))
 const tickW = computed(() => Math.max(...yDomain.value.map((v) => estimateTextWidth(fmt(v), 10)), 20))
 const M = computed(() => ({ l: tickW.value + 12, r: 10, t: 14, b: 22 }))
@@ -635,6 +636,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
     else if (span.value) setRange(null)
+    else return
+    event.preventDefault()
   }
 }
 

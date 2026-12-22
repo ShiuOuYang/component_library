@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
-import TimeSeriesChart from '@/components/library/charts/TimeSeriesChart.vue'
 import { describeColumns, matrixHtml, sortRows, tableMatrix } from '@/components/library/charts/utils/dataTable'
 
 let wrapper: VueWrapper | null = null
@@ -157,84 +156,6 @@ describe('ChptChartFrame 放大檢視', () => {
     await settle()
     expect(page.nextElementSibling).toBe(dialog)
     expect(document.body.style.overflow).toBe('')
-  })
-})
-
-describe('ChptChartFrame 圖表高度', () => {
-  /** 假的 ResizeObserver：observe 時記下來，由測試決定量到什麼 */
-  const observers = new Map<Element, ResizeObserverCallback>()
-  const measure = async (el: Element, height: number) => {
-    observers.get(el)?.([{ target: el, contentRect: { width: 600, height } } as unknown as ResizeObserverEntry], {} as ResizeObserver)
-    await settle()
-  }
-  beforeEach(() => {
-    observers.clear()
-    vi.stubGlobal('ResizeObserver', class {
-      private el: Element | null = null
-      constructor(private cb: ResizeObserverCallback) {}
-      observe(el: Element) { this.el = el; observers.set(el, this.cb) }
-      disconnect() { if (this.el) observers.delete(this.el) }
-      unobserve() {}
-    })
-  })
-  const series = [{ name: 'A', data: [{ x: new Date(2026, 0, 1), y: 1 }, { x: new Date(2026, 0, 2), y: 2 }] }]
-  function mountChart(chart: Record<string, unknown>, frame: Record<string, unknown> = {}) {
-    wrapper = mount(ChptChartFrame, {
-      props: { title: '產出', height: '18rem', expandable: true, ...frame },
-      slots: { default: () => h(TimeSeriesChart, { series, autoResize: true, ...chart }) },
-      attachTo: document.body,
-    })
-    const root = $('.time-series-chart')!
-    const svgHeight = () => Number(root.querySelector('svg')!.getAttribute('height'))
-    // 圖例等其他列固定 40px
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this === root ? svgHeight() + 40 : 0
-    })
-    return { w: wrapper, root, svgHeight, body: $('.chpt-chart-frame-body')! }
-  }
-
-  it('外框給了 height、圖表沒指定時：圖表配合外框，扣掉圖例那幾列', async () => {
-    const { root, svgHeight, body } = mountChart({})
-    await settle()
-    const before = svgHeight()
-    await measure(body, 260)
-    expect(svgHeight()).toBe(before) // 還不知道其他列多高
-    await measure(root, 0)
-    expect(svgHeight()).toBe(220)
-    await measure(root, 0)
-    expect(svgHeight()).toBe(220) // 再量一次不會越變越大
-    await measure(body, 100)
-    expect(svgHeight()).toBe(120) // 太矮就看不清楚了
-  })
-
-  it('圖表自己指定 height：平常照指定的，放大時才撐滿，收合後還原', async () => {
-    const { w, root, svgHeight, body } = mountChart({ height: 200 })
-    await settle()
-    await measure(body, 260)
-    await measure(root, 0)
-    expect(svgHeight()).toBe(200)
-    const api = w.vm as unknown as { setExpanded: (v: boolean) => void }
-    api.setExpanded(true)
-    await settle()
-    await measure(body, 900)
-    await measure(root, 0)
-    expect(svgHeight()).toBe(860)
-    api.setExpanded(false)
-    await settle()
-    expect(svgHeight()).toBe(200)
-  })
-
-  it('外框沒有 height、圖表沒開 autoResize，或不在外框裡：都是原本的高度', async () => {
-    const a = mountChart({}, { height: undefined })
-    await settle()
-    expect(observers.has(a.body)).toBe(false)
-    wrapper!.unmount()
-    const b = mountChart({ autoResize: false })
-    await settle()
-    const before = b.svgHeight()
-    await measure(b.body, 260)
-    await measure(b.root, 0)
-    expect(b.svgHeight()).toBe(before)
   })
 })
 

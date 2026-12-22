@@ -690,7 +690,10 @@ function onKeydown(event: KeyboardEvent): void {
       if (othersOpen.value) {
         event.preventDefault()
         setOthersOpen(false)
-      } else clearHover()
+      } else if (hoverKey.value !== null) {
+        event.preventDefault()
+        clearHover()
+      }
       return
     default:
       return

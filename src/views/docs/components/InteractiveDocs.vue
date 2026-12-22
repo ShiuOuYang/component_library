@@ -792,7 +792,7 @@
         <ApiTable of="ChptTooltip" title="Props" :rows="tooltipProps" />
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>提示會以 aria-describedby 掛到觸發元素上（螢幕閱讀器聚焦按鈕時會唸出）；
-          游標可以移到提示上不讓它消失、任何時候按 Esc 都能關閉（WCAG 1.4.13）。層級為 z-tooltip，放在 Modal 裡也不會被蓋住。
+          游標可以移到提示上不讓它消失、任何時候按 Esc 都能關閉（WCAG 1.4.13；在對話框裡先收提示，再按一次才關對話框）。層級為 z-tooltip，放在 Modal 裡也不會被蓋住。
         </p>
       </DocLazy>
     </section>

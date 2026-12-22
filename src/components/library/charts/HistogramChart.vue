@@ -18,7 +18,7 @@
       <div ref="plotRef" class="relative">
       <svg
         :width="svgWidth"
-        :height="props.height"
+        :height="svgHeight"
         class="hc-svg block"
         role="img"
         tabindex="0"
@@ -36,7 +36,7 @@
             <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
             <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
           </template>
-          <text v-if="props.xLabel || props.unit" :x="svgWidth - M.r" :y="props.height - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">
+          <text v-if="props.xLabel || props.unit" :x="svgWidth - M.r" :y="svgHeight - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">
             {{ props.xLabel ? (props.unit ? t.axisWithUnit(props.xLabel, props.unit) : props.xLabel) : props.unit }}
           </text>
         </g>
@@ -182,6 +182,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   binHeight,
@@ -313,6 +314,8 @@ type StatCol = (typeof STAT_COLS)[number]
 const containerRef = ref<HTMLElement | null>(null)
 const plotRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
+const svgHeight = useFrameHeight(props, { min: () => 140 })
 
 const normalize = ref<HistogramNormalize>(props.normalize)
 const layout = ref<HistogramLayout>(props.layout)
@@ -381,7 +384,7 @@ const ariaLabel = computed(() => {
 // ---- 版面 ----
 const M = { l: 48, r: 16, t: 24, b: 30 }
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
-const plotH = computed(() => props.height - M.t - M.b)
+const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xDomain = computed<[number, number]>(() => {
   const bins = result.value.bins
   return bins.length ? [bins[0].x0, bins[bins.length - 1].x1] : [0, 1]
@@ -458,7 +461,7 @@ const hoverBox = computed(() => {
   const b = result.value.bins[hoverIndex.value]
   return b ? { x: sx(b.x0), w: Math.max(0, sx(b.x1) - sx(b.x0)) } : null
 })
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, props.height, 200, 40 + visibleCount.value * 18))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, svgHeight.value, 200, 40 + visibleCount.value * 18))
 
 function binEvent(i: number): HistogramBinEvent | null {
   const b = result.value.bins[i]
@@ -520,6 +523,8 @@ function onKeydown(event: KeyboardEvent): void {
     onBinClick(i)
     return
   } else if (event.key === 'Escape') {
+    if (hoverIndex.value < 0) return
+    event.preventDefault()
     clearHover()
     return
   } else return

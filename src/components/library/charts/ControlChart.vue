@@ -767,6 +767,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (hoverIndex.value >= 0) clearHover()
     else if (selectedPoint.value) setSelected(null)
     else if (zoomRange.value) setRange(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

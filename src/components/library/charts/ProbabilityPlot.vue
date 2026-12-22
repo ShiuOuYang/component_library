@@ -525,6 +525,8 @@ function onKeydown(event: KeyboardEvent): void {
     if (hover.value) clearHover()
     else if (selectedInfo.value) setSelected(null)
     else if (probeP.value !== null) setProbe(null)
+    else return
+    event.preventDefault()
   }
 }
 

@@ -351,6 +351,7 @@ function onLayerKeydown(event: KeyboardEvent): void {
     add(tool.value === 'rect' ? { x: 0.4, y: 0.4, w: 0.2, h: 0.2 } : { x: 0.5, y: 0.5 })
     void nextTick(() => focusMark(selectedId.value!))
   } else if (event.key === 'Escape' && selectedId.value) {
+    event.preventDefault()
     select(null)
   }
 }
@@ -416,6 +417,7 @@ function onMarkKeydown(event: KeyboardEvent, mark: DefectMark): void {
       else layer.value?.focus()
     })
   } else if (event.key === 'Escape') {
+    event.preventDefault()
     select(null)
     layer.value?.focus()
   }

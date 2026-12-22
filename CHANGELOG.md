@@ -1215,6 +1215,14 @@
 
 ### 變更
 
+- **圖表在 ChptChartFrame 裡配合外框的高度**：外框給 `height`、圖表開 `autoResize` 就好，圖例、摘要與旁邊的說明文字扣掉後都留給圖
+  - 放大檢視撐滿整個視窗：有 29 張圖原本放大後還是原來的大小，或反而超出畫面（和弦圖、圓堆積、三元圖、柏拉圖、散佈圖矩陣、OEE…）
+  - 圖表自己給了 `height`、`size` 或 `chartHeight` 就照圖表的，放大時才撐滿；不在外框裡的圖表不受影響
+  - 外框裡兩張圖上下排時各自維持原本的高度，並排時各自配合；只有其中一張給了高度時，剩下的都給另一張
+  - 內容真的放不下時在外框裡捲動，可以用鍵盤捲
+- **窄容器裡的排版改看容器寬度，不看視窗寬度**：OeeChart 的指標、ParetoChart 的統計、SpaghettiDiagram 的明細放進窄的卡片時不再擠在一起
+- **ParetoChart、EnterprisePareto 圖矮時刻度變少**，數字不再疊在一起；ParetoChart 的軸標題讓開刻度，下緣依項目名稱的長度留空間
+
 - **ChptChartFrame 放大檢視、資料表、複製、資料更新時間**
   - `expandable`（`v-model:expanded`）放大到整個視窗：圖表不重新掛載，縮放與選取都留著；<kbd>Esc</kbd> 先給圖表清選取，沒有人用掉才收合
   - `viewSwitchable`（`v-model:view`）切換成資料表：點標題排序、數字對齊小數位；CSV 與複製也照目前的排序。看資料表時匯出圖片仍是圖表
@@ -1477,6 +1485,24 @@
 
 ### 修正
 
+- **ChptChartFrame 內容比外框高時不再蓋到下面**：給了 `height` 但圖表比較高（多張圖的量測系統分析、手機寬度的長圖例）時，原本會直接畫到外框外面
+- **匯出圖片不再缺一角**：外框裡、圖表裡要捲動才看得到的部分（瀑布圖右半邊、明細表後面幾欄）原本不在圖片裡；匯出後捲動位置不變
+- **FacetedChart 在 400px 以下的容器不再超出**：最小寬度改為 280px，容器變窄時一定跟著縮；GaugeChart 在矮的容器裡不再超出
+
+- **Esc 一次只關一層**：在 ChptModal、ChptDrawer、ChptConfirmHost、圖表的放大檢視裡按 Esc，原本會直接關掉整個浮層，
+  就算只是想收起展開的下拉選單 —— 填到一半的內容跟著不見。現在裡面的控制項先用：展開的選單與面板、輸入到一半的文字、
+  編輯中的格子、用鍵盤或滑鼠拿起來的卡片、顯示中的提示、圖表的提示與選取，都收完了才關浮層。
+  - 控制項以 `preventDefault()` 或 `stopPropagation()` 表示這次用掉了；自己寫的控制項放進浮層時照這個約定即可
+  - 注音、倉頡選字中的 Esc 只取消選字，不會關對話框；不能用 Esc 關的對話框開著時，背景頁面也不會收到
+  - 沒有遮罩的多個視窗：關的是焦點所在的那一個（原本一律關最後開的）
+  - 69 個圖表：Esc 有東西可清（提示、選取、篩選、放大）才攔下來，清完就放行；原本沒東西可清也攔，或清了卻沒有標記
+  - AbcXyzChart 的格子、OeeChart、ReliabilityQuadrantChart、ParallelCoordinatesChart 的軸標題補上 Esc 分層清除
+  - AbcXyz、能力彙總、圓堆積、冰柱、關聯、旭日、矩形樹圖的搜尋框：有字才清掉，空的時候放行
+  - ChptTimePicker：焦點停在時鐘按鈕上時也能用 Esc 收起面板；ChptDatePicker：選單沒開時不再攔下 Esc
+  - ChptPopover：裡面的控制項用掉的 Esc 不會連氣泡框一起關
+  - ChptSortableList、ChptKanban、ChptDashboardGrid、GanttChart：拖曳中按 Esc 只取消拖曳
+  - ChptTooltip：在對話框裡先收提示；ChptBulkActionBar：清除勾選時不會連工作視窗一起關
+  - ChptImageCompare 的分隔把手、CapabilityHistogram 的規格把手不再擋住 Esc；ChptExcelEditor 的公式列按 Esc 只放棄輸入
 - **ChptPopover `*-end` 位置推不回畫面內**：`bottom-end` / `top-end` 以 `right: 0` 定位，超出左緣時原本設的 `margin-left` 不會移動元素（例如手機上頁首右上角的卡片跑出左邊）；改用負的 `margin-right`。
 - **全站無障礙掃描歸零**（手機 390 與桌面 1280、延遲區塊全部展開，67 頁）：清掉 33 個既有項目
   - LineBalanceChart、廠區配置圖範例：方塊上縮短的文字（「扭力確…」）移到按鈕外、對輔助科技隱藏的圖層，

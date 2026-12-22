@@ -454,6 +454,8 @@ const effectiveHeight = computed(() =>
 
 /** 事件標籤列的高度 */
 const EVENT_LANE = 24;
+/** 再窄就畫不出東西了（左右邊距就佔了 160） */
+const MIN_WIDTH = 280;
 /** 放大一格時，其他格縮成這麼高 */
 const COLLAPSED_HEIGHT = 80;
 /** 沒有參考線時共用同一個陣列：每次渲染都給新陣列，子圖會以為資料變了而整張重畫 */
@@ -959,7 +961,10 @@ function escape(): boolean {
 function onKeydown(event: KeyboardEvent): void {
   if (!cursorOn.value && !props.expandable) return;
   if (event.key === 'Escape') {
-    if (escape()) event.stopPropagation();
+    if (escape()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     return;
   }
   if (!cursorOn.value || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1036,12 +1041,13 @@ onMounted(() => {
         if (!entry) return;
 
         const { width, height } = entry.contentRect;
-        const newWidth = Math.max(width, 400);
+        const newWidth = Math.max(width, MIN_WIDTH);
         const newHeight = Math.max(height, 300);
 
-        // 差距太小就不重建圖表（重建成本高，抖動幾像素不值得）
+        // 差距太小就不重建圖表（重建成本高，抖動幾像素不值得）；容器變窄例外，不然圖會超出容器
         if (
-          Math.abs(observedWidth.value - newWidth) > 5 ||
+          newWidth < observedWidth.value - 1 ||
+          newWidth > observedWidth.value + 5 ||
           Math.abs(observedHeight.value - newHeight) > 5
         ) {
           observedWidth.value = newWidth;
@@ -1110,7 +1116,7 @@ function allSeries(): FacetSeries[][] {
   &.auto-resize {
     width: 100%;
     height: 100%;
-    min-width: 400px;
+    min-width: 280px;
     min-height: 300px;
   }
 }

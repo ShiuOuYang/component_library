@@ -57,9 +57,8 @@ export function useExpandPanel(wanted: Readonly<Ref<boolean>>, options: ExpandPa
 
   useOverlay(() => open.value, panel as Ref<HTMLElement | null>, {
     initialFocus,
+    // 圖表先用 Esc 清選取、關選單，沒有人用掉才輪到這裡
     onEscape: close,
-    // 焦點在裡面時讓 Esc 先走到圖表（清選取、關選單），沒有人用掉才輪到 onEscape 關閉
-    closeOnEscape: () => !panel.value?.contains(document.activeElement),
   })
 
   // 搬動 DOM 會讓焦點掉到 body：useOverlay 已經把焦點還給放大鈕，搬完要再放一次
@@ -74,11 +73,5 @@ export function useExpandPanel(wanted: Readonly<Ref<boolean>>, options: ExpandPa
     if (el) void nextTick(() => el.remove())
   })
 
-  function onEscape(event: KeyboardEvent): void {
-    if (!open.value || event.defaultPrevented) return
-    event.preventDefault()
-    close()
-  }
-
-  return { open, layer, zIndex, reserved, onEscape }
+  return { open, layer, zIndex, reserved }
 }

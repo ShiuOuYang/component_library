@@ -426,6 +426,8 @@ function onKeydown(e: KeyboardEvent): void {
     else emitAxis(cur)
     return
   } else if (e.key === 'Escape') {
+    if (kbSeries.value === null && !hover.value) return
+    e.preventDefault()
     kbSeries.value = null
     clearHover()
     return

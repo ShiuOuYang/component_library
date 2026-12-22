@@ -403,6 +403,8 @@ function onKey(e: KeyboardEvent, i: number): void {
     // 先收起提示，再清除選取
     if (hover.value !== null) hover.value = null
     else if (selList.value.length) setSelected([])
+    else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

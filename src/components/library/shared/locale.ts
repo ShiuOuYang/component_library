@@ -5041,6 +5041,7 @@ export interface ChptLocale {
     retry: string
     copyImage: string
     copyData: string
+    chart: string
     table: string
     tableOf: (title: string) => string
     sortBy: (column: string) => string
@@ -12248,6 +12249,7 @@ export const zhTW: ChptLocale = {
     retry: '重試',
     copyImage: '複製圖片',
     copyData: '複製資料',
+    chart: '圖表',
     table: '資料表',
     tableOf: (title) => (title ? `${title}：資料表` : '資料表'),
     sortBy: (column) => `依「${column}」排序`,

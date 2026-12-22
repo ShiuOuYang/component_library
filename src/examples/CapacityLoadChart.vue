@@ -273,6 +273,7 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Home') j = 0
   else if (e.key === 'End') j = n - 1
   else if (e.key === 'Escape') {
+    if (focused.value) e.preventDefault()
     focused.value = false
     return
   } else return

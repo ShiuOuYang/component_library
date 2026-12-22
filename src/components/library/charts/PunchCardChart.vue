@@ -586,9 +586,11 @@ function onKeydown(event: KeyboardEvent): void {
   }
   // Esc：先關提示，再清除圈選
   if (k === 'Escape') {
+    anchor = null
     if (cur.value) clearHover()
     else if (rangeLocal.value) setRange(null)
-    anchor = null
+    else return
+    event.preventDefault()
   }
 }
 

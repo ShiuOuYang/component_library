@@ -550,6 +550,8 @@ function onKey(e: KeyboardEvent, i: number): void {
     if (hover.value !== null) hover.value = null
     else if (selLocal.value.length) clearSelection()
     else if (statusSel.value) setStatusFilter(null)
+    else return
+    e.preventDefault()
     return
   } else return
   e.preventDefault()

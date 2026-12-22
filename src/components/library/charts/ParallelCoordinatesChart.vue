@@ -543,11 +543,9 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
   } else if ((e.key === 'r' || e.key === 'R') && props.reversible && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()
     toggleReverse(a)
-  } else if ((e.key === 'Delete' || e.key === 'Backspace') && brushOf(a.key)) {
+  } else if (['Delete', 'Backspace', 'Escape'].includes(e.key) && brushOf(a.key)) {
     e.preventDefault()
-    const next = { ...brushes.value }
-    delete next[a.key]
-    setBrushes(next)
+    clearAxis(a.key)
   }
 }
 function axisLabel(a: ParallelAxis): string {

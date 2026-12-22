@@ -48,6 +48,22 @@ function tickTexts(wrapper: ReturnType<typeof mount>, axisClass: string): string
 }
 
 describe('EnterprisePareto', () => {
+  it('圖矮的時候兩邊的刻度都變少', async () => {
+    const counts = async (height: number) => {
+      const wrapper = await mountPareto({ height })
+      await flushTransitions()
+      const n = ['.y-axis-left', '.y-axis-right'].map((side) => tickTexts(wrapper, side).length)
+      wrapper.unmount()
+      return n
+    }
+    const [tall, short] = [await counts(420), await counts(120)]
+    short.forEach((n, i) => {
+      expect(n).toBeGreaterThanOrEqual(2)
+      expect(n).toBeLessThanOrEqual(6)
+      expect(tall[i]).toBeGreaterThan(n)
+    })
+  })
+
   describe('基本渲染', () => {
     it('每個類別一根長條', async () => {
       const wrapper = await mountPareto()

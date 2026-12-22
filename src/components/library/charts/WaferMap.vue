@@ -691,6 +691,7 @@ function onKey(e: KeyboardEvent): void {
     e.stopPropagation()
     setRegion(null)
   } else if (e.key === 'Escape' && cursor.value) {
+    e.preventDefault()
     cursor.value = null
     tooltip.value = null
   }

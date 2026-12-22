@@ -1478,7 +1478,7 @@ function onBarPointerDown(i: number, event: PointerEvent, type: GanttChangeType)
   window.addEventListener('pointermove', onDragMove)
   window.addEventListener('pointerup', onDragEnd)
   window.addEventListener('pointercancel', cancelDrag)
-  window.addEventListener('keydown', onDragKeydown)
+  window.addEventListener('keydown', onDragKeydown, true)
 }
 
 function onDragMove(event: PointerEvent): void {
@@ -1513,7 +1513,7 @@ function stopDragListeners(): void {
   window.removeEventListener('pointermove', onDragMove)
   window.removeEventListener('pointerup', onDragEnd)
   window.removeEventListener('pointercancel', cancelDrag)
-  window.removeEventListener('keydown', onDragKeydown)
+  window.removeEventListener('keydown', onDragKeydown, true)
 }
 
 function onDragEnd(): void {
@@ -1540,7 +1540,11 @@ function cancelDrag(): void {
 }
 
 function onDragKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') cancelDrag()
+  if (event.key !== 'Escape') return
+  // 拖到一半按 Esc 只取消拖曳，不要連外面的對話框、放大檢視一起關
+  event.preventDefault()
+  event.stopPropagation()
+  cancelDrag()
 }
 
 function emitChange(i: number, type: GanttChangeType, start: number, end: number, row: number): void {

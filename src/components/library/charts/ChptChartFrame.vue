@@ -18,7 +18,6 @@
         :aria-label="open && !props.title ? props.ariaLabel || t.chartFrame.expand : undefined"
         :tabindex="open ? -1 : undefined"
         :data-expanded="open || undefined"
-        @keydown.esc="onEscape"
       >
         <header v-if="hasHeader" class="flex flex-wrap items-start justify-end gap-x-3 gap-y-1.5 px-4 pt-3">
           <div class="min-w-0 flex-1 basis-40">
@@ -77,46 +76,48 @@
           </div>
         </header>
 
-        <div
-          ref="body"
-          class="chpt-chart-frame-body relative px-4 pb-3"
-          :class="[hasHeader ? 'pt-2' : 'pt-3', open ? ['min-h-0 flex-1', tableShown ? 'overflow-hidden' : 'overflow-auto'] : '']"
-          :style="props.height && !open ? { height: props.height } : undefined"
-          :aria-busy="props.loading || undefined"
-        >
-          <!-- 錯誤：取代圖表，附重試 -->
-          <div v-if="errorText" class="flex h-full min-h-[8rem] flex-col items-center justify-center gap-3 text-center" role="alert">
-            <slot name="error" :message="errorText" :retry="retry">
-              <ChptIcon :size="32" color="danger">error</ChptIcon>
-              <p class="text-sm text-content-primary">{{ errorText }}</p>
-              <ChptButton size="sm" is-outline @click="retry">{{ t.chartFrame.retry }}</ChptButton>
-            </slot>
-          </div>
-
-          <!-- 沒有資料：載入中時不顯示（避免「沒有資料」閃一下才出現圖） -->
-          <div v-else-if="props.empty && !props.loading" class="flex h-full min-h-[8rem] items-center justify-center">
-            <slot name="empty">
-              <ChptEmpty :title="props.emptyText ?? t.chart.noData" />
-            </slot>
-          </div>
-
-          <template v-else>
-            <!-- 看資料表時圖表只是隱藏（還占著高度）：切回來時選取與縮放都還在，外框高度也不會跳 -->
-            <div v-if="props.viewSwitchable" ref="chartView" class="h-full" :class="{ invisible: tableShown }">
-              <slot :expanded="open"></slot>
+        <!-- 外層只負責定位：資料表與載入遮罩疊在捲動區上面，內容捲下去時不會跟著跑掉 -->
+        <div class="relative flex flex-col" :class="{ 'min-h-0 flex-1': open }">
+          <!-- 看資料表時圖表只是隱藏（還占著高度）：切回來時選取與縮放都還在，外框高度也不會跳 -->
+          <div
+            ref="body"
+            class="chpt-chart-frame-body px-4 pb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+            :class="[hasHeader ? 'pt-2' : 'pt-3', { 'min-h-0 flex-1': open, 'overflow-auto': overflows, invisible: tableShown }]"
+            :style="props.height && !open ? { height: props.height } : undefined"
+            :tabindex="overflows ? 0 : undefined"
+            :role="overflows ? 'group' : undefined"
+            :aria-label="overflows ? props.title || props.ariaLabel || t.chartFrame.chart : undefined"
+            :aria-busy="props.loading || undefined"
+          >
+            <!-- 錯誤：取代圖表，附重試 -->
+            <div v-if="errorText" class="flex h-full min-h-[8rem] flex-col items-center justify-center gap-3 text-center" role="alert">
+              <slot name="error" :message="errorText" :retry="retry">
+                <ChptIcon :size="32" color="danger">error</ChptIcon>
+                <p class="text-sm text-content-primary">{{ errorText }}</p>
+                <ChptButton size="sm" is-outline @click="retry">{{ t.chartFrame.retry }}</ChptButton>
+              </slot>
             </div>
+
+            <!-- 沒有資料：載入中時不顯示（避免「沒有資料」閃一下才出現圖） -->
+            <div v-else-if="props.empty && !props.loading" class="flex h-full min-h-[8rem] items-center justify-center">
+              <slot name="empty">
+                <ChptEmpty :title="props.emptyText ?? t.chart.noData" />
+              </slot>
+            </div>
+
             <slot v-else :expanded="open"></slot>
-            <ChartDataTable
-              v-if="tableShown"
-              ref="tableView"
-              class="absolute inset-x-4 bottom-3 top-2"
-              :rows="tableRows"
-              :columns="tableColumns"
-              :sort="sort"
-              :label="t.chartFrame.tableOf(props.title || props.ariaLabel)"
-              @sort="toggleSort"
-            />
-          </template>
+          </div>
+
+          <ChartDataTable
+            v-if="tableShown"
+            ref="tableView"
+            class="absolute inset-x-4 bottom-3 top-2"
+            :rows="tableRows"
+            :columns="tableColumns"
+            :sort="sort"
+            :label="t.chartFrame.tableOf(props.title || props.ariaLabel)"
+            @sort="toggleSort"
+          />
 
           <!-- 載入中：保留舊的圖在底下（半透明遮罩），重新查詢時不會整塊閃成空白 -->
           <div
@@ -158,7 +159,7 @@ import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColu
 /**
  * ChptChartFrame（CHPT 主題） - 圖表外框
  *
- * 任何一張圖（組件庫的 17 種圖表、或自己畫的 SVG / Canvas）放進來，就有一致的：
+ * 任何一張圖（組件庫的圖表、或自己畫的 SVG / Canvas）放進來，就有一致的：
  *   - 標題、說明、右上角的動作區
  *   - 載入中（半透明遮罩，舊的圖留在底下）、沒有資料、錯誤（附重試）
  *   - 匯出：PNG 圖片、SVG 向量圖（看得到的圖例、標題都在裡面，可直接貼進簡報）、CSV 資料；或直接複製到剪貼簿
@@ -166,7 +167,8 @@ import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColu
  *   - 資料表：切換成表格看確切數字，點標題排序
  *   - 資料更新時間，太久沒更新時提醒
  *
- * 圖表要跟著外框的寬度：圖表開 autoResize（或寬度給 100%），外框用 height 決定圖的高度。
+ * 圖表要跟著外框的寬度：圖表開 autoResize（或寬度給 100%），外框用 height 決定圖的高度，
+ * 圖例、摘要那幾列扣掉後都給圖；真的放不下時在外框裡捲動。放大檢視時撐滿整個視窗。
  */
 
 export type ChartFrameExportFormat = 'png' | 'svg' | 'csv'
@@ -176,7 +178,7 @@ export interface ChptChartFrameProps {
   title?: string
   /** 標題下方的說明（資料範圍、單位…） */
   description?: string
-  /** 圖表區的高度（CSS 值）；不給時由內容決定 */
+  /** 圖表區的高度（CSS 值），圖表會配合；放不下時在外框裡捲動。不給時由內容決定 */
   height?: string
   loading?: boolean
   /** 沒有資料：顯示空狀態取代圖表 */
@@ -265,7 +267,6 @@ const slots = useSlots()
 const root = useTemplateRef<HTMLElement>('root')
 const panel = useTemplateRef<HTMLElement>('panel')
 const body = useTemplateRef<HTMLElement>('body')
-const chartView = useTemplateRef<HTMLElement>('chartView')
 const tableView = useTemplateRef<InstanceType<typeof ChartDataTable>>('tableView')
 const expandButton = useTemplateRef<HTMLButtonElement>('expandButton')
 const titleId = `${useId()}-title`
@@ -288,13 +289,14 @@ function setExpanded(value: boolean): void {
   emit('update:expanded', value)
 }
 
-const { open, layer, zIndex, reserved, onEscape } = useExpandPanel(wantExpanded, {
+const { open, layer, zIndex, reserved } = useExpandPanel(wantExpanded, {
   root,
   panel,
   initialFocus: () => expandButton.value,
   close: () => setExpanded(false),
 })
-provideFrameHeight(body, open, () => open.value || !!props.height)
+/** 圖表再怎麼縮也放不下：開捲動，不要溢出去蓋到下面的內容 */
+const overflows = provideFrameHeight(body, open, () => open.value || !!props.height)
 
 // ===== 資料表 =====
 const currentView = ref<ChartFrameView>(props.view)
@@ -374,26 +376,50 @@ function baseName(): string {
   return raw.replace(/[\\/:*?"<>|\n\r]+/g, '_').trim() || 'chart'
 }
 
+/** 暫時改樣式；回傳還原的函式 */
+function restyle(el: HTMLElement, style: Partial<CSSStyleDeclaration>): () => void {
+  const before = el.getAttribute('style')
+  Object.assign(el.style, style)
+  return () => (before === null ? el.removeAttribute('style') : el.setAttribute('style', before))
+}
+
+const scrollsX = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)
+
 /**
- * 圖片一律畫圖表：正在看資料表時，量測的那一刻把圖表顯示出來
+ * 圖片一律畫整張圖表：正在看資料表時先把圖表顯示出來，要捲動才看得到的部分也攤開
+ * （外框自己的捲動，和圖表裡面左右捲動的長條、明細表）
  * @description exportChart 在第一個 await 之前就量完、複製完 DOM，這裡同步還原，畫面不會閃
  */
 function captureImage(format: 'png' | 'svg'): Promise<Blob> {
   const el = open.value ? panel.value : root.value
-  if (!el) return Promise.reject(new Error('ChptChartFrame is not mounted'))
-  const chart = chartView.value
-  const table = tableView.value?.$el as HTMLElement | undefined
-  if (chart && table) {
-    chart.style.visibility = 'visible'
-    table.style.display = 'none'
+  const area = body.value
+  if (!el || !area) return Promise.reject(new Error('ChptChartFrame is not mounted'))
+  const undo: (() => void)[] = []
+  if (tableView.value) {
+    undo.push(restyle(tableView.value.$el as HTMLElement, { display: 'none' }))
+    undo.push(restyle(area, { visibility: 'visible' }))
+  }
+
+  const scrollers = [area, ...Array.from(area.querySelectorAll<HTMLElement>('*')).filter((n) => n instanceof HTMLElement && scrollsX(n))]
+  const positions = scrollers.map((n) => [n, n.scrollLeft, n.scrollTop] as const)
+  // 攤開後捲動位置會歸零；樣式還原後才捲得回去，所以放第一個（最後才做）
+  undo.unshift(() => positions.forEach(([n, left, top]) => (left || top) && n.scrollTo({ left, top, behavior: 'instant' })))
+  // 加寬到不用捲：捲動區在分欄裡時只分到一部分寬度，多試幾次
+  for (let i = 0, width = el.offsetWidth; i < 4; i++) {
+    const hidden = Math.max(0, ...scrollers.filter(scrollsX).map((n) => n.scrollWidth - n.clientWidth))
+    if (!hidden) break
+    width += hidden
+    undo.push(restyle(el, { right: 'auto', bottom: 'auto', maxWidth: 'none', flex: 'none', width: `${width}px` }))
+  }
+  // 變寬後文字的換行可能變少，高度最後才量
+  if (area.scrollHeight > area.clientHeight + 1) {
+    undo.push(restyle(area, { overflow: 'visible', flex: 'none', height: `${area.scrollHeight}px` }))
+    undo.push(restyle(el, { bottom: 'auto' }))
   }
   try {
     return exportChart(el, format, { scale: props.exportScale, background: props.exportBackground })
   } finally {
-    if (chart && table) {
-      chart.style.visibility = ''
-      table.style.display = ''
-    }
+    undo.reverse().forEach((restore) => restore())
   }
 }
 

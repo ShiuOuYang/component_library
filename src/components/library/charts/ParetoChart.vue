@@ -16,7 +16,7 @@
 
     <!-- Pareto 圖表 -->
     <div v-else class="pareto-container relative">
-      <div ref="chartContainer" class="w-full border border-stroke-light rounded bg-surface-primary" :style="chartStyle"></div>
+      <div ref="chartContainer" class="w-full overflow-hidden rounded border border-stroke-light bg-surface-primary" :style="chartStyle"></div>
       <div
         v-if="tooltipVisible && tooltipData"
         class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
@@ -37,7 +37,8 @@
     <!-- 統計資訊 -->
     <div v-if="showStatistics && paretoData.length > 0" class="statistics mt-4 bg-surface-secondary rounded-lg p-4">
       <h4 class="text-sm font-medium text-content-primary mb-2">{{ text.statistics }}</h4>
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+      <!-- 照容器寬度換行（不看視窗寬度）：放在窄的卡片裡時，欄位才不會擠成好幾行 -->
+      <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <div>
           <span class="text-content-secondary">{{ text.count }}:</span>
           <span class="ml-1 font-medium">{{ totalDefects }}</span>
@@ -67,7 +68,9 @@
 import { chartTheme } from './chartTheme'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import * as d3 from 'd3'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { buildParetoData } from './composables/useParetoData'
+import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 
@@ -245,7 +248,7 @@ function barEvent(i: number): ParetoBarEvent | null {
   return d ? { ...d, index: i } : null
 }
 const tooltipData = computed(() => (tooltipVisible.value ? barEvent(active.value) : null))
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, geo?.width ?? 600, geo?.height ?? props.chartHeight, 180, 80))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, geo?.width ?? 600, geo?.height ?? plotHeight.value, 180, 80))
 
 const ariaLabel = computed(() => {
   const first = paretoData.value[0]
@@ -317,7 +320,9 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else if (event.key === 'Escape') {
     if (active.value >= 0) clearHover()
-    else setSelected(null)
+    else if (selectedName.value !== null) setSelected(null)
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()
@@ -332,9 +337,15 @@ watch(
 )
 
 // ===== 計算屬性 =====
+/** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 chartHeight。改變時容器跟著變，ResizeObserver 會重畫 */
+const plotHeight = useFrameHeight(props, {
+  prop: 'chartHeight',
+  min: () => 180,
+  drawn: (): number => (isLoading.value || !paretoData.value.length ? 0 : plotHeight.value),
+})
 const chartStyle = computed(() => ({
-  minHeight: `${props.chartHeight}px`,
-  height: `${props.chartHeight}px`,
+  minHeight: `${plotHeight.value}px`,
+  height: `${plotHeight.value}px`,
 }))
 
 const totalDefects = computed(() =>
@@ -438,20 +449,22 @@ const drawParetoChart = async (): Promise<void> => {
     // 如果有設定 props.chartWidth 則使用，否則使用容器寬度
     // 移除原本的 Math.max(..., 600) 限制，以便在小容器中也能正常顯示
     const width = props.chartWidth > 0 ? props.chartWidth : containerRect.width
-    const height = props.chartHeight
+    const height = plotHeight.value
     
     // console.log('ParetoChart - 容器尺寸:', { width, height, containerRect })
     
-    // 動態計算 bottom margin：根據 X 軸標籤的最大字數
-    const maxLabelLength = Math.max(...paretoData.value.map(d => d.name.length))
-    // 基礎 bottom = 60，每個字元增加約 4px（因為旋轉 45 度）
-    const dynamicBottom = Math.max(60, Math.min(60 + maxLabelLength * 4, 200))
-    
-    const margin = { top: 20, right: 80, bottom: dynamicBottom, left: 60 }
+    // 下緣：最長的項目名稱旋轉 45 度後的高度；名稱很長時最多佔一半，長條才看得到
+    const labelWidth = Math.max(...paretoData.value.map((d) => estimateTextWidth(d.name, 10)))
+    const bottom = Math.min(Math.max(48, Math.ceil(labelWidth * Math.SQRT1_2) + 28), 200, Math.floor(height / 2))
+    // 左緣：軸標題讓開最寬的刻度
+    const maxCount = d3.max(paretoData.value, (d) => d.count) || 1
+    const leftLabelX = Math.max(40, 17 + Math.ceil(estimateTextWidth(d3.format(',')(maxCount), 10)))
+
+    const margin = { top: 20, right: 80, bottom, left: Math.max(60, leftLabelX + 14) }
     const innerWidth = width - margin.left - margin.right
     const innerHeight = height - margin.top - margin.bottom
-    
-    // console.log('ParetoChart - Margin 設定:', { maxLabelLength, dynamicBottom, margin })
+    // 圖矮的時候刻度少一點，數字才不會疊在一起
+    const tickCount = Math.max(2, Math.min(10, Math.floor(innerHeight / 24)))
 
     // 創建 SVG
     const svg = container
@@ -459,7 +472,6 @@ const drawParetoChart = async (): Promise<void> => {
       .attr('width', width)
       .attr('height', height)
       .style('background-color', chartTheme.surfaceMuted)
-      .style('border', `1px solid ${chartTheme.grid}`)
       .attr('class', 'pc-svg')
       .attr('role', 'img')
       .attr('tabindex', 0)
@@ -484,7 +496,6 @@ const drawParetoChart = async (): Promise<void> => {
     const barCenterX = (d: ParetoChartDatum): number =>
       (xScale(d.name) ?? 0) + xScale.bandwidth() / 2
 
-    const maxCount = d3.max(paretoData.value, (d) => d.count) || 1
     const yScale = d3.scaleLinear()
       .domain([0, maxCount])
       .range([innerHeight, 0])
@@ -614,10 +625,10 @@ const drawParetoChart = async (): Promise<void> => {
     // 添加 Y 軸 (數量)
     g.append('g')
       .attr('class', 'y-axis-left')
-      .call(d3.axisLeft(yScale))
+      .call(d3.axisLeft(yScale).ticks(tickCount))
       .append('text')
       .attr('transform', 'rotate(-90)')
-      .attr('y', -40)
+      .attr('y', -leftLabelX)
       .attr('x', -innerHeight / 2)
       .attr('text-anchor', 'middle')
       .style('fill', chartTheme.text)
@@ -628,10 +639,10 @@ const drawParetoChart = async (): Promise<void> => {
     g.append('g')
       .attr('class', 'y-axis-right')
       .attr('transform', `translate(${innerWidth},0)`)
-      .call(d3.axisRight(yScalePercent).tickFormat((v) => `${v}%`))
+      .call(d3.axisRight(yScalePercent).ticks(tickCount).tickFormat((v) => `${v}%`))
       .append('text')
       .attr('transform', 'rotate(-90)')
-      .attr('y', 40)
+      .attr('y', 50)
       .attr('x', -innerHeight / 2)
       .attr('text-anchor', 'middle')
       .style('fill', chartTheme.text)

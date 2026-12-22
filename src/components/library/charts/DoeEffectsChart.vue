@@ -95,7 +95,7 @@
       <svg
         v-else-if="view === 'main'"
         :width="svgWidth"
-        :height="props.height"
+        :height="svgHeight"
         class="doe-svg block"
         role="img"
         tabindex="0"
@@ -124,13 +124,13 @@
           @mouseenter="showTerm(mainKey(i))"
           @click="clickTerm(mainKey(i))"
         >
-          <rect :x="panelX(i)" :y="MM.t" :width="panelW" :height="props.height - MM.t - MM.b" :style="{ fill: chartTheme.surfaceMuted }" :fill-opacity="i % 2 === 0 ? 1 : 0" />
+          <rect :x="panelX(i)" :y="MM.t" :width="panelW" :height="svgHeight - MM.t - MM.b" :style="{ fill: chartTheme.surfaceMuted }" :fill-opacity="i % 2 === 0 ? 1 : 0" />
           <rect
             v-if="panelMark(mainKey(i))"
             :x="panelX(i) + 1"
             :y="MM.t + 1"
             :width="panelW - 2"
-            :height="props.height - MM.t - MM.b - 2"
+            :height="svgHeight - MM.t - MM.b - 2"
             fill="none"
             :style="{ stroke: chartPalette.primary }"
             :stroke-width="panelMark(mainKey(i)) === 'selected' ? 2 : 1"
@@ -141,8 +141,8 @@
           <line :x1="lowX(i)" :x2="highX(i)" :y1="my(m.low)" :y2="my(m.high)" stroke-width="2" :style="{ stroke: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="lowX(i)" :cy="my(m.low)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="highX(i)" :cy="my(m.high)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
-          <text :x="lowX(i)" :y="props.height - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 0), panelW / 2) }}</text>
-          <text :x="highX(i)" :y="props.height - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 1), panelW / 2) }}</text>
+          <text :x="lowX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 0), panelW / 2) }}</text>
+          <text :x="highX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 1), panelW / 2) }}</text>
         </g>
       </svg>
 
@@ -253,6 +253,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
@@ -386,6 +387,8 @@ const methodText = computed(() => {
 const ROW = 26
 const PM = computed(() => ({ l: Math.min(180, Math.max(90, ...props.factors.map((f) => 30 + nameOf(f).length * 12))), r: 56, t: 20, b: 32 }))
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 360))
+/** 主效果圖、交互作用圖的高度：在 ChptChartFrame 裡配合外框（柏拉圖的高度由項目數決定） */
+const svgHeight = useFrameHeight(props, { min: () => 160, drawn: (): number => (view.value === 'pareto' ? 0 : svgHeight.value) })
 const paretoHeight = computed(() => PM.value.t + PM.value.b + Math.max(1, sortedEffects.value.length) * ROW)
 const rowY = (i: number) => PM.value.t + i * ROW
 const paretoMax = computed(() => Math.max(hasT.value ? analysis.value.tCrit * 1.15 : 0, ...sortedEffects.value.map(barValue), 1e-9))
@@ -405,7 +408,7 @@ const meanScale = computed(() => {
   const pad = (hi - lo || Math.abs(hi) || 1) * 0.1
   return d3.scaleLinear().domain([lo - pad, hi + pad]).nice()
 })
-const myScale = computed(() => meanScale.value.copy().range([props.height - MM.b, MM.t]))
+const myScale = computed(() => meanScale.value.copy().range([svgHeight.value - MM.b, MM.t]))
 const my = (v: number) => myScale.value(v)
 const meanTicks = computed(() => myScale.value.ticks(5))
 
@@ -503,7 +506,7 @@ const tooltipStyle = computed(() => {
   }
   if (view.value === 'main') {
     const i = e.term.factors[0]
-    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, props.height, 210, boxH)
+    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, svgHeight.value, 210, boxH)
   }
   const pi = pairs.value.findIndex((p) => pairKey(p) === e.term.key)
   return tooltipPlacement(ipx(Math.max(0, pi)) + iW.value - 20, ipy(Math.max(0, pi)) + 30, svgWidth.value, interHeight.value, 210, boxH)
@@ -554,6 +557,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (hoverKey.value) clearHover()
     else if (selKey.value) setSelected(null)
+    else return
+    event.preventDefault()
   }
 }
 

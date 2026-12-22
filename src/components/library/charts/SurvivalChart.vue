@@ -605,7 +605,8 @@ function onKeydown(event: KeyboardEvent): void {
     else if (selIndex.value !== null) {
       setSelected(null)
       liveText.value = t.value.cleared
-    }
+    } else return
+    event.preventDefault()
   }
 }
 

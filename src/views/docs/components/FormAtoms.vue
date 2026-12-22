@@ -226,7 +226,7 @@
             <ApiTable of="ChptDatePicker" title="Props" :rows="dateProps" />
             <ApiTable of="ChptDatePicker" title="Events" :rows="dateEvents" />
             <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>range=true 回傳區間陣列；format 例：yyyy-MM-dd 或含時間 HH:mm。
-              鍵盤：Enter 開啟選單、方向鍵選日期、Escape 關閉；在選單裡關閉後焦點回到輸入框。選單按鈕的名稱（上個月、選擇年份…）跟著語系。</p>
+              鍵盤：Enter 開啟選單、方向鍵選日期、Escape 關閉（在對話框裡只收選單，不會連對話框一起關）；在選單裡關閉後焦點回到輸入框。選單按鈕的名稱（上個月、選擇年份…）跟著語系。</p>
           </DocLazy>
         </section>
 

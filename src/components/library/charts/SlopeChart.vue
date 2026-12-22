@@ -172,6 +172,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { slopeDomain, slopeItems, slopeMovers, slopeSelectionStats, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
@@ -368,7 +369,12 @@ const rightW = computed(() => Math.min(rightMax.value, longestValue.value + 6 + 
 const M = computed(() => ({ l: leftW.value, r: rightW.value, t: 30, b: 12 }))
 const xL = computed(() => M.value.l)
 const xR = computed(() => svgWidth.value - M.value.r)
-const svgHeight = computed(() => (props.height > 0 ? props.height : Math.max(240, M.value.t + M.value.b + 12 + items.value.length * props.labelGap)))
+/** 沒有指定 height 時：每條線的標籤都要錯得開 */
+const autoHeight = computed(() => M.value.t + M.value.b + 12 + items.value.length * props.labelGap)
+const svgHeight = useFrameHeight(props, {
+  natural: () => props.height || Math.max(240, autoHeight.value),
+  min: () => (props.height ? 160 : Math.max(160, autoHeight.value)),
+})
 const dom = computed<[number, number]>(() => props.domain ?? slopeDomain(items.value))
 const y = computed(() => d3.scaleLinear().domain(dom.value).range([svgHeight.value - M.value.b - 6, M.value.t + 6]))
 
@@ -489,6 +495,8 @@ function onKeydown(event: KeyboardEvent): void {
     // 🔧 分層：先關閉 tooltip，再清除選取
     if (tooltipVisible.value) clearHover()
     else if (props.selected.length) setSelected([])
+    else return
+    event.preventDefault()
     return
   } else return
   event.preventDefault()

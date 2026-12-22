@@ -253,6 +253,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   brushIndices,
@@ -455,7 +456,9 @@ const rowLabel = (i: number) => {
 
 // === 版面 ===
 const M = { l: 30, t: 4, r: 4, b: 16 }
-const svgSize = computed(() => Math.max(220, Math.min(effectiveWidth.value, 900)))
+/** 在 ChptChartFrame 裡可以用的高度（每格至少 60px，再小就看不清楚）；0 為不配合外框 */
+const room = useFrameHeight(props, { natural: () => 0, min: () => Math.max(220, M.t + M.b + n.value * 60), drawn: (): number => svgSize.value })
+const svgSize = computed(() => Math.max(220, Math.min(effectiveWidth.value, room.value || 900)))
 const cellSize = computed(() => (svgSize.value - M.l - M.r) / Math.max(1, n.value))
 const PAD = 4
 const xPx = (c: number, v: number) => {
@@ -737,6 +740,8 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (k === 'Escape') {
+    if (!cursor.value && !brushState.value && !focusPair.value) return
+    event.preventDefault()
     cursor.value = null
     if (brushState.value) setBrush(null)
     else focusPair.value = null
