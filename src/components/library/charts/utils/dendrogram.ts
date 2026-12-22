@@ -178,3 +178,94 @@ export function dendroNodes(root: DendroNode | null): DendroNode[] {
   if (root) walk(root)
   return out
 }
+
+export interface ClusterProfile {
+  /** 第幾群（1 起算） */
+  cluster: number
+  size: number
+  /** 各欄位與全部平均差幾個標準差，依差距由大到小 */
+  fields: Array<{ index: number; mean: number; z: number }>
+}
+
+/** 每一群的特徵：哪些欄位偏高或偏低（items 用原始數值；沒有變異的欄位 z 為 0） */
+export function clusterProfiles(items: readonly DendroItem[], clusters: readonly (readonly string[])[]): ClusterProfile[] {
+  const m = items[0]?.values.length ?? 0
+  const byKey = new Map(items.map((it) => [it.key, it]))
+  const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 0)
+  const all = Array.from({ length: m }, (_, j) => {
+    const xs = items.map((it) => it.values[j]).filter((v): v is number => v !== null)
+    const mu = mean(xs)
+    return { mu, sd: xs.length > 1 ? Math.sqrt(xs.reduce((s, v) => s + (v - mu) ** 2, 0) / (xs.length - 1)) : 0 }
+  })
+  return clusters.map((members, c) => {
+    const fields: ClusterProfile['fields'] = []
+    for (let j = 0; j < m; j++) {
+      const xs = members.map((k) => byKey.get(k)?.values[j]).filter((v): v is number => typeof v === 'number')
+      if (!xs.length) continue
+      const mu = mean(xs)
+      fields.push({ index: j, mean: mu, z: all[j].sd > 0 ? (mu - all[j].mu) / all[j].sd : 0 })
+    }
+    return { cluster: c + 1, size: members.length, fields: fields.sort((a, b) => Math.abs(b.z) - Math.abs(a.z)) }
+  })
+}
+
+export interface ClusterQuality {
+  /** 平均輪廓係數（−1～1）：越接近 1，群內越像、群間越不像 */
+  score: number
+  /** 每個項目的輪廓係數；小於 0 表示比較像別群 */
+  byItem: Map<string, number>
+}
+
+/**
+ * 分群清楚度（輪廓係數）
+ * @description 每個項目比較「與同群的平均距離 a」和「與最近的別群的平均距離 b」：(b − a) / max(a, b)；只有自己一個的群算 0
+ * @returns 少於兩群或每個項目自成一群時為 null
+ */
+export function clusterQuality(items: readonly DendroItem[], clusters: readonly (readonly string[])[], metric: DendroMetric = 'euclidean'): ClusterQuality | null {
+  if (clusters.length < 2 || clusters.length >= items.length) return null
+  const byKey = new Map(items.map((it) => [it.key, it]))
+  const avg = (key: string, others: readonly string[]): number | null => {
+    const a = byKey.get(key)
+    if (!a) return null
+    let sum = 0
+    let n = 0
+    for (const o of others) {
+      const b = byKey.get(o)
+      if (o === key || !b) continue
+      const d = itemDistance(a.values, b.values, metric)
+      if (!Number.isFinite(d)) continue
+      sum += d
+      n++
+    }
+    return n ? sum / n : null
+  }
+  const byItem = new Map<string, number>()
+  clusters.forEach((members, c) => {
+    for (const key of members) {
+      const a = avg(key, members)
+      let b: number | null = null
+      clusters.forEach((other, o) => {
+        if (o === c) return
+        const d = avg(key, other)
+        if (d !== null && (b === null || d < b)) b = d
+      })
+      const hi = a === null || b === null ? 0 : Math.max(a, b)
+      byItem.set(key, a === null || b === null || hi === 0 ? 0 : (b - a) / hi)
+    }
+  })
+  const vals = [...byItem.values()]
+  return { score: vals.reduce((s, v) => s + v, 0) / vals.length, byItem }
+}
+
+/** 試 2～maxK 群，找清楚度最高的群數；一樣高時取群數少的 */
+export function bestClusterCount(root: DendroNode | null, items: readonly DendroItem[], metric: DendroMetric = 'euclidean', maxK = 8): { k: number; score: number } | null {
+  let best: { k: number; score: number } | null = null
+  for (let k = 2; k <= Math.min(maxK, items.length - 1); k++) {
+    const clusters = cutTree(root, cutHeightForK(root, k))
+    // 合併距離一樣時切不出剛好 k 群
+    if (clusters.length !== k) continue
+    const q = clusterQuality(items, clusters, metric)
+    if (q && (!best || q.score > best.score + 1e-9)) best = { k, score: q.score }
+  }
+  return best
+}

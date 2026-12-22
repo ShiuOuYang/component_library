@@ -6089,6 +6089,14 @@ export interface ChptLocale {
     fieldText: (min: string, mean: string, max: string) => string
     summary: (title: string, fields: number, rows: number, pair: string, r: string) => string
     tableCaption: (title: string) => string
+    method: string
+    pearson: string
+    spearman: string
+    methodSet: (name: string) => string
+    topPairs: string
+    selectedR: (r: string) => string
+    compareTitle: string
+    compareItem: (name: string, sigma: string, mean: string, rest: string) => string
   }
   forestPlot: {
     title: string
@@ -6208,6 +6216,21 @@ export interface ChptLocale {
     summary: (title: string, n: number, k: number, h: string) => string
     summaryNoCut: (title: string, n: number) => string
     tableCaption: (title: string) => string
+    quality: (score: string, level: string) => string
+    qualityClear: string
+    qualityFair: string
+    qualityPoor: string
+    suggest: (k: number, score: string) => string
+    misfit: (names: string) => string
+    profile: (k: number, size: number, parts: string) => string
+    nearMean: string
+    linkage: string
+    linkageAverage: string
+    linkageComplete: string
+    linkageSingle: string
+    metric: string
+    metricEuclidean: string
+    metricCorrelation: string
   }
   fanChart: {
     title: string
@@ -6806,6 +6829,14 @@ export interface ChptLocale {
     row: (n: number) => string
     value: (name: string, value: string) => string
     ariaLabel: (title: string, axes: string[], n: number, selected: number) => string
+    hintReverse: string
+    reverseLive: (label: string, down: boolean) => string
+    find: (name: string, pct: string, high: boolean) => string
+    findNone: string
+    findLive: (axes: string) => string
+    outcome: (name: string, mean: string, rest: string, diff: string) => string
+    clearAxis: (label: string) => string
+    listSeparator: string
   }
   spaghetti: {
     title: string
@@ -13219,6 +13250,14 @@ export const zhTW: ChptLocale = {
     fieldText: (min, mean, max) => `最小 ${min}、平均 ${mean}、最大 ${max}`,
     summary: (title, fields, rows, pair, r) => (pair ? `${title}：${fields} 個參數、${rows} 筆，相關最強的是 ${pair}（r = ${r}）` : `${title}：${fields} 個參數、${rows} 筆`),
     tableCaption: (title) => `${title}：相關係數`,
+    method: '相關係數',
+    pearson: '線性',
+    spearman: '等級',
+    methodSet: (name) => `已改用${name}相關`,
+    topPairs: '最相關',
+    selectedR: (r) => `框選 ${r}`,
+    compareTitle: '框選與其他',
+    compareItem: (name, sigma, mean, rest) => `${name} ${sigma}（${mean}，其他 ${rest}）`,
   },
   forestPlot: {
     title: '信賴區間圖',
@@ -13339,6 +13378,21 @@ export const zhTW: ChptLocale = {
     summary: (name, n, k, h) => `${name}：${n} 個項目分成 ${k} 群（切在距離 ${h}）`,
     summaryNoCut: (name, n) => `${name}：${n} 個項目`,
     tableCaption: (name) => `${name}：各項目的分群`,
+    quality: (score, level) => `分群清楚度 ${score}（${level}）`,
+    qualityClear: '界線清楚',
+    qualityFair: '界線普通',
+    qualityPoor: '界線不明顯',
+    suggest: (k, score) => `改成 ${k} 群最清楚（${score}）`,
+    misfit: (names) => `比較像別群：${names}`,
+    profile: (k, size, parts) => `第 ${k} 群（${size}）：${parts}`,
+    nearMean: '各欄都接近平均',
+    linkage: '合併方式',
+    linkageAverage: '平均',
+    linkageComplete: '最遠',
+    linkageSingle: '最近',
+    metric: '距離',
+    metricEuclidean: '數值',
+    metricCorrelation: '形狀',
   },
   fanChart: {
     title: '分位數帶狀圖',
@@ -13938,6 +13992,14 @@ export const zhTW: ChptLocale = {
     row: (n) => `第 ${n} 筆`,
     value: (name, v) => `${name}：${v}`,
     ariaLabel: (title, axes, n, sel) => `${title}：${axes.join('、')}，${n} 筆資料${sel < n ? `，框選後 ${sel} 筆` : ''}`,
+    hintReverse: '；連點兩下軸名稱上下反轉（鍵盤 R）',
+    reverseLive: (label, down) => `${label}${down ? '：小的在上面' : '：大的在上面'}`,
+    find: (name, pct, high) => `框出${name}${high ? '最高' : '最低'} ${pct} 的參數範圍`,
+    findNone: '這些資料的參數分布和全部差不多，找不到集中的範圍',
+    findLive: (axes) => `已框選 ${axes}`,
+    outcome: (name, mean, rest, diff) => `${name}平均 ${mean}，其他 ${rest}（${diff}）`,
+    clearAxis: (label) => `取消${label}的框選`,
+    listSeparator: '、',
   },
   spaghetti: {
     title: '動線圖',

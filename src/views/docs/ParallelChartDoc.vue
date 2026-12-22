@@ -16,13 +16,18 @@
           就看得出好的批次集中在哪些溫度、速度；再到其他軸框選，看還剩幾批。拖動框選區可以平移、點一下軸清除。
           「空洞率」越小越好，設 <code>reverse</code> 讓它跟其他軸一樣「上面比較好」。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          不想自己拖的話，按<strong>「框出良率最高 20% 的參數範圍」</strong>（<code>outcome</code> 加 <code>window-finder</code>）：
+          只框好的批次真的比較集中的參數，再列出框內與其他批次的平均良率差多少。
+          <code>show-brush-list</code> 把每條軸的範圍寫成標籤，可以單獨取消；<code>reversible</code> 連點兩下軸名稱（或按 R）上下反轉。
+        </p>
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <ChptButton size="xs" is-outline @click="brushes = { yield: [98, 100] }">只看良率 ≥ 98%</ChptButton>
           <ChptButton size="xs" is-outline @click="brushes = { yield: [98, 100], peak: [242, 250] }">再限制峰溫 242–250 °C</ChptButton>
           <span class="text-xs text-content-secondary">brushes：<code>{{ JSON.stringify(roundBrushes) }}</code></span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-          <div style="height: 400px">
+          <div class="h-[640px] sm:h-[460px]">
             <ParallelCoordinatesChart
               v-model:brushes="brushes"
               v-model:order="order"
@@ -31,6 +36,11 @@
               color-by="yield"
               color-label="良率（%）"
               label-key="lot"
+              outcome="yield"
+              window-finder
+              :window-fields="['peak', 'speed', 'soak', 'thickness']"
+              show-brush-list
+              reversible
               title="回焊參數與良率（每條線一批）"
               :auto-resize="true"
               @select="(rows) => (picked = rows)"
@@ -64,6 +74,7 @@
           <ApiTable of="-" title="ParallelAxis（axes 的每一筆）" :rows="axisRows" />
           <ApiTable of="ParallelCoordinatesChart" title="Events" :rows="events" />
           <ApiTable of="ParallelCoordinatesChart" title="方法（ref）" :rows="methods" />
+          <ApiTable of="-" title="計算函式" :rows="fns" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>相鄰的兩條軸最好比較（線交叉成 X 表示負相關、平行表示正相關），把想比較的參數拖到隔壁。
             軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選；
@@ -121,6 +132,9 @@ const windowCode = `<ParallelCoordinatesChart
     { key: 'yield', label: '良率', unit: '%' },
   ]"
   color-by="yield" label-key="lot"
+  outcome="yield"                                // 框選後比較選到的與其他的平均
+  window-finder :window-fields="['peak', 'speed']" // 一鍵框出良率最好那群的參數範圍
+  show-brush-list reversible
   @select="(rows) => showLots(rows)"
 />
 // brushes：{ yield: [98, 100], peak: [242, 250] }`
@@ -150,6 +164,14 @@ const propsRows = [
   { name: 'colorRange', type: '[string, string]', def: '圖表色 / 危險色', desc: '連續色階的兩端（任何 CSS 顏色）' },
   { name: 'v-model:brushes', type: 'Record<string, [number, number]>', def: '{}', desc: '每條軸的框選範圍（資料單位）' },
   { name: 'v-model:order', type: 'string[] | null', def: 'null', desc: '軸的順序；null 為 axes 的順序' },
+  { name: 'outcome', type: 'string', def: "''", desc: '結果欄位（良率、不良率）：框選後列出選到的與其他的平均差' },
+  { name: 'higherIsBetter', type: 'boolean | null', def: 'true', desc: '結果越高越好；false 越低越好；null 時差距不分好壞（找範圍時取最高的）' },
+  { name: 'windowFinder', type: 'boolean', def: 'false', desc: '顯示「框出結果最好的參數範圍」按鈕（需要 outcome）；會取代目前的框選' },
+  { name: 'windowShare', type: 'number', def: '0.2', desc: '取結果最好的多少比例（0～1，至少 3 筆）' },
+  { name: 'windowFields', type: 'string[]', def: '[]', desc: '找範圍時只看這些軸（可以調整的參數）；空陣列時是結果以外的全部' },
+  { name: 'showBrushList', type: 'boolean', def: 'false', desc: '列出每條軸的框選範圍，可以單獨取消' },
+  { name: 'reversible', type: 'boolean', def: 'false', desc: '連點兩下軸名稱或按 R 上下反轉' },
+  { name: 'reversed', type: 'string[] | null', def: 'null', desc: '反轉的軸（v-model:reversed）；null 時依 axes 的 reverse' },
   { name: 'labelKey', type: 'string', def: "''", desc: '提示裡的名稱欄位（批號）' },
   { name: 'lineOpacity', type: 'number', def: '0.55', desc: '選到的線的透明度（線很多時調低）' },
   { name: 'canvasThreshold', type: 'number', def: '800', desc: '線多於這個數量時改用 Canvas' },
@@ -165,6 +187,7 @@ const axisRows = [
 const events = [
   { name: 'update:brushes', params: '(brushes)', desc: '框選改變' },
   { name: 'update:order', params: '(order: string[])', desc: '軸換位置' },
+  { name: 'update:reversed', params: '(keys: string[])', desc: '軸上下反轉（目前反轉的軸）' },
   { name: 'select', params: '(rows)', desc: '框選完成後符合條件的資料' },
   { name: 'line-click', params: '(row)', desc: '點一條線（SVG 模式）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
@@ -173,5 +196,12 @@ const methods = [
   { name: 'clearBrushes()', type: '() => void', desc: '清除所有框選' },
   { name: 'setBrush(key, range)', type: '(key: string, range: [number, number] | null) => void', desc: '設定或清除某條軸的框選' },
   { name: 'selected', type: 'Record<string, unknown>[]', desc: '目前符合框選的資料' },
+  { name: 'findWindow()', type: '() => void', desc: '框出結果最好那群的參數範圍（需要 outcome）' },
+  { name: 'outcomeSummary()', type: '() => OutcomeComparison | null', desc: '選到的與其他的結果：{ n, rest, mean, restMean }' },
+]
+const fns = [
+  { name: 'compareOutcome(rows, brushes, key)', type: '→ OutcomeComparison | null', def: '—', desc: '符合框選的與其他的在某個欄位的平均；任一邊沒有值時為 null' },
+  { name: 'bestWindow(rows, keys, outcome, { share?, higherIsBetter?, coverage? })', type: '→ ParallelBrushes', def: '—', desc: '結果最好那群的中間 80%；範圍不到全部的四分之三才算集中、才框' },
+  { name: 'passesBrushes(row, brushes)', type: '→ boolean', def: '—', desc: '這一筆是否符合所有框選' },
 ]
 </script>

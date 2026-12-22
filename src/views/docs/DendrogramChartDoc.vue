@@ -20,6 +20,11 @@
           <strong>點一列選取</strong>（<code>v-model:selected</code>），它到樹根的路徑會加粗。
           Tab 進圖後 ↑ ↓ 逐台、Enter 選取、＋ − 調整群數、← → 移動切線、Esc 關閉。
         </p>
+        <p class="text-sm text-content-secondary mb-4">
+          <code>show-profile</code> 直接寫出每一群的特徵（和全部平均差幾個標準差），不用逐台比對數值；
+          <code>show-quality</code> 列出分群清楚度（輪廓係數，越接近 1 越清楚），有更清楚的群數時給一鍵調整的按鈕；
+          <code>method-switchable</code> 切換合併方式與距離，群數不變，可以看結果穩不穩。
+        </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <DendrogramChart
             v-model:selected="picked"
@@ -29,6 +34,9 @@
             :fields="fields"
             :field-labels="fieldLabels"
             :clusters="3"
+            show-profile
+            show-quality
+            method-switchable
             title="射出機狀態分群"
             :auto-resize="true"
             @clusters-change="(list) => (groups = list)"
@@ -134,6 +142,9 @@ const mCode = `<DendrogramChart
   :fields="['temp', 'pressure', 'cycle', 'scrap', 'vibration']"
   :field-labels="{ temp: '模溫（°C）', … }"
   :clusters="3"
+  show-profile                       // 每一群哪些欄位偏高、偏低
+  show-quality                       // 分群清楚度與建議的群數
+  method-switchable                  // v-model:linkage、v-model:metric
   @clusters-change="(groups) => …"   // [['IM-01', 'IM-04', …], …]
 />`
 
@@ -163,8 +174,11 @@ const props = [
   { name: 'fields', type: 'string[]', def: '[]', desc: '數值欄位；空陣列時用第一列所有數值欄位' },
   { name: 'fieldLabels', type: 'Record<string, string>', def: '{}', desc: '欄位顯示名稱（提示框用）' },
   { name: 'standardize', type: 'boolean', def: 'true', desc: '先把每個欄位標準化成平均 0、標準差 1' },
-  { name: 'linkage', type: "'average' | 'complete' | 'single'", def: "'average'", desc: '兩群的距離：平均、最遠的一對、最近的一對' },
-  { name: 'metric', type: "'euclidean' | 'correlation'", def: "'euclidean'", desc: '項目的距離：歐氏距離或 1 − 相關係數' },
+  { name: 'linkage', type: "'average' | 'complete' | 'single'", def: "'average'", desc: '兩群的距離：平均、最遠的一對、最近的一對（v-model:linkage）' },
+  { name: 'metric', type: "'euclidean' | 'correlation'", def: "'euclidean'", desc: '項目的距離：歐氏距離或 1 − 相關係數（v-model:metric）' },
+  { name: 'methodSwitchable', type: 'boolean', def: 'false', desc: '顯示合併方式與距離的切換；切換後群數不變' },
+  { name: 'showProfile', type: 'boolean', def: 'false', desc: '列出每一群的特徵：與全部平均差半個標準差以上的欄位，最多三個' },
+  { name: 'showQuality', type: 'boolean', def: 'false', desc: '列出分群清楚度（輪廓係數）、建議的群數、比較像別群的項目' },
   { name: 'clusters', type: 'number | null', def: '3', desc: '群數（沒給 cutHeight 時用；null 時不切）' },
   { name: 'cutHeight', type: 'number | null', def: 'null', desc: '切的距離（v-model:cut-height），優先於 clusters' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）' },
@@ -187,6 +201,8 @@ const events = [
   { name: 'node-hover', params: '(node: DendroNode | null)', desc: '滑過的樹枝' },
   { name: 'update:selected', params: '(key: string | null)', desc: '選取改變（v-model）' },
   { name: 'update:cutHeight', params: '(value: number)', desc: '切線移動（拖曳、點距離軸、− ＋、鍵盤）' },
+  { name: 'update:linkage', params: '(linkage: DendroLinkage)', desc: '切換合併方式（v-model）' },
+  { name: 'update:metric', params: '(metric: DendroMetric)', desc: '切換距離（v-model）' },
   { name: 'clusters-change', params: '(clusters: string[][])', desc: '分群改變時（掛載時也送一次）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
@@ -195,6 +211,10 @@ const methods = [
   { name: 'tree()', type: '() => DendroNode | null', desc: '分群樹' },
   { name: 'clusters()', type: '() => string[][]', desc: '目前的分群' },
   { name: 'cutHeight()', type: '() => number | null', desc: '目前切的距離' },
+  { name: 'setClusters(k)', type: '(k: number) => void', desc: '改成幾群' },
+  { name: 'setLinkage(linkage) / setMetric(metric)', type: '(value) => void', desc: '切換合併方式、距離（群數不變）' },
+  { name: 'profiles()', type: '() => ClusterProfile[]', desc: '每一群的特徵：{ cluster, size, fields: [{ index, mean, z }] }' },
+  { name: 'quality()', type: '() => ClusterQuality | null', desc: '分群清楚度：{ score, byItem }；少於兩群時為 null' },
 ]
 const fns = [
   { name: 'dendroItems(data, labelField, fields)', type: '→ DendroItem[]', def: '—', desc: '由資料列取出項目' },
@@ -203,5 +223,8 @@ const fns = [
   { name: 'clusterTree(items, { linkage, metric })', type: '→ DendroNode | null', def: '—', desc: '階層分群' },
   { name: 'cutTree(root, cut) / cutHeightForK(root, k)', type: '→ string[][] / number', def: '—', desc: '切在某個距離；分成 k 群要切在哪' },
   { name: 'dendroNodes(root)', type: '→ DendroNode[]', def: '—', desc: '所有節點（先根後子）' },
+  { name: 'clusterProfiles(items, clusters)', type: '→ ClusterProfile[]', def: '—', desc: '每一群各欄位的平均與差幾個標準差' },
+  { name: 'clusterQuality(items, clusters, metric?)', type: '→ ClusterQuality | null', def: '—', desc: '輪廓係數：平均與每個項目' },
+  { name: 'bestClusterCount(root, items, metric?, maxK?)', type: '→ { k, score } | null', def: '—', desc: '2～maxK（預設 8）群裡最清楚的群數' },
 ]
 </script>
