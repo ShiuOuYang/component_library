@@ -1,7 +1,8 @@
 <template>
   <div ref="containerRef" class="hexbin-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div v-if="props.title || selectedKey" class="flex flex-wrap items-center gap-2">
+    <div v-if="props.title || selectedKey || fitText" class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <span v-if="fitText" class="text-xs tabular-nums text-content-secondary" data-fit-text>{{ fitText }}</span>
       <p v-if="selectedKey && selectedEvent" class="ml-auto flex items-center gap-2 text-xs text-content-secondary">
         <span data-selected-text>{{ t.selected(selectedEvent.count) }}</span>
         <button
@@ -12,6 +13,36 @@
         >{{ t.clear }}</button>
       </p>
     </div>
+
+    <div v-if="hasData && (props.radiusAdjustable || props.coreSwitchable)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary" data-controls>
+      <span v-if="props.radiusAdjustable" class="inline-flex items-center gap-1.5">
+        {{ t.size }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.size">
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40" :disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40" :disabled="r >= RADIUS_MAX" :aria-label="t.larger" data-radius-up @click="stepRadius(1)">+</button>
+        </span>
+      </span>
+      <span v-if="props.coreSwitchable" class="inline-flex items-center gap-1.5">
+        {{ t.core }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.core" data-core-switch>
+          <button
+            v-for="c in coreOptions"
+            :key="c.label"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="coreLevel === c.value"
+            :data-core="c.value ?? 'none'"
+            @click="setCore(c.value)"
+          >{{ c.label }}</button>
+        </span>
+      </span>
+    </div>
+    <p v-if="coreText" class="text-xs tabular-nums text-content-primary" data-core-text>{{ coreText }}</p>
+    <p v-if="brushText" class="text-xs tabular-nums text-content-primary" data-brush-text>
+      {{ brushText }}
+      <button type="button" class="hx-link" data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
+    </p>
+    <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-brush-hint>{{ t.brushHint }}</p>
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary" :style="{ height: `${props.height}px` }">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative" :style="{ height: `${props.height}px` }">
@@ -66,6 +97,23 @@
             />
           </g>
 
+          <!-- 涵蓋指定比例的點的格子 -->
+          <path v-if="coreView" aria-hidden="true" :clip-path="`url(#${uid}-clip)`" :d="hexOutline(coreView.bins, r)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.75" stroke-linecap="round" data-core-outline />
+          <!-- 迴歸線 -->
+          <line
+            v-if="fitLine"
+            aria-hidden="true"
+            :clip-path="`url(#${uid}-clip)`"
+            :x1="fitLine.x1"
+            :x2="fitLine.x2"
+            :y1="fitLine.y1"
+            :y2="fitLine.y2"
+            :style="{ stroke: chartTheme.text }"
+            stroke-width="1.5"
+            stroke-dasharray="6 3"
+            data-regression
+          />
+
           <!-- 參考線 -->
           <g v-for="(rl, ri) in refs" :key="`r${ri}`" aria-hidden="true" data-reference>
             <line
@@ -107,13 +155,31 @@
             data-hover-bin
           />
 
+          <!-- 框選範圍 -->
+          <rect
+            v-if="brushView"
+            aria-hidden="true"
+            :clip-path="`url(#${uid}-clip)`"
+            :x="brushView.x"
+            :y="brushView.y"
+            :width="brushView.w"
+            :height="brushView.h"
+            :style="{ fill: chartPalette.warning, stroke: chartPalette.warning }"
+            fill-opacity="0.1"
+            stroke-width="1.5"
+            stroke-dasharray="4 3"
+            data-brush
+          />
+
           <!-- 滑鼠目標 -->
           <rect
             :width="plotW"
             :height="plotH"
             fill="transparent"
             class="cursor-crosshair"
+            :class="{ 'hx-brushable': props.brushable }"
             data-overlay
+            @pointerdown="startBrush"
             @pointermove="onPointer"
             @pointerleave="clearHover"
             @click="onClick"
@@ -177,12 +243,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { hexbinPixels, hexbinSummary, hexBinOf, hexCountExtent, hexGeometry, hexPath, hexStep, type HexBin, type HexDirection } from './utils/hexbin'
+import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
+import { inBrush, marginalFit, type BrushRange } from './utils/marginalScatter'
+import { pearson } from './utils/correlation'
 import { useLocale } from '../shared/config'
 
 /**
@@ -194,6 +262,8 @@ import { useLocale } from '../shared/config'
  * - 滑過一格看點數、佔比與這格裡的點的 x / y 範圍；色階上會標出這格的位置
  * - 點一格選取（v-model:selected-bin）：外框加粗、畫出格子裡的每一個點，bin-click 帶出那些資料
  * - 鍵盤：Tab 進圖後方向鍵移到那個方向最近的格子、Home 跳到最密的一格、Enter 選取、Esc 取消
+ * - radius-adjustable 用 − / + 調格子大小；core-switchable 圈出涵蓋 50% / 80% / 95% 點的最密格子
+ * - brushable 在圖上拖曳框選一塊（鍵盤 Shift + 方向鍵），列出點數、平均與相關係數；show-regression 畫迴歸線
  * - 色階預設用 sqrt：少數很密的格子不會把其他格子都壓成淡色（count-scale 可改 linear / log）
  */
 
@@ -226,8 +296,22 @@ export interface HexbinChartProps {
   data: Record<string, unknown>[]
   xField?: string
   yField?: string
-  /** 六角形半徑（px）；越小格子越細 */
+  /** 六角形半徑（px）；越小格子越細（v-model:radius） */
   radius?: number
+  /** 顯示 − / + 調整格子大小（鍵盤 − / + 也可以） */
+  radiusAdjustable?: boolean
+  /** 圈出涵蓋多少比例的點的最密格子（0～1，v-model:core） */
+  core?: number | null
+  /** 顯示涵蓋範圍的切換 */
+  coreSwitchable?: boolean
+  /** 切換用的比例 */
+  coreLevels?: number[]
+  /** 可在圖上拖曳框選 */
+  brushable?: boolean
+  /** 框選範圍（資料單位，v-model:brush）；需要 brushable */
+  brush?: BrushRange | null
+  /** 畫迴歸線並列出相關係數 */
+  showRegression?: boolean
   xDomain?: [number, number] | null
   yDomain?: [number, number] | null
   xLabel?: string
@@ -264,6 +348,13 @@ const props = withDefaults(defineProps<HexbinChartProps>(), {
   xField: 'x',
   yField: 'y',
   radius: 10,
+  radiusAdjustable: false,
+  core: null,
+  coreSwitchable: false,
+  coreLevels: () => [0.5, 0.8, 0.95],
+  brushable: false,
+  brush: null,
+  showRegression: false,
   xDomain: null,
   yDomain: null,
   xLabel: '',
@@ -291,6 +382,9 @@ const emit = defineEmits<{
   (e: 'bin-click', bin: HexbinBinEvent): void
   (e: 'bin-hover', bin: HexbinBinEvent | null): void
   (e: 'update:selectedBin', key: string | null): void
+  (e: 'update:radius', radius: number): void
+  (e: 'update:core', core: number | null): void
+  (e: 'update:brush', range: BrushRange | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -351,7 +445,10 @@ const px = computed(() =>
     return inside ? { x, y } : { x: NaN, y: NaN }
   }),
 )
-const r = computed(() => Math.max(3, props.radius))
+const RADIUS_MIN = 4
+const RADIUS_MAX = 40
+const radiusState = ref(props.radius)
+const r = computed(() => Math.max(3, radiusState.value))
 const hexD = computed(() => hexPath(r.value))
 const allBins = computed(() => hexbinPixels(px.value, r.value))
 const bins = computed<HexBin[]>(() => allBins.value.filter((b) => b.count >= Math.max(1, props.minCount)))
@@ -466,6 +563,23 @@ watch(
   () => props.selectedBin,
   (v) => (selectedKey.value = v),
 )
+watch(
+  () => props.radius,
+  (v) => (radiusState.value = v),
+)
+// 🔧 格子大小改變後，同一個 key 指的是別的地方：改選原本位置所在的新格子
+watch([r, () => props.selectedBin], ([nr, key], [or, oldKey]) => {
+  if (nr === or) return
+  clearHover()
+  anchor = null
+  const cur = selectedKey.value
+  if (cur === null || key !== oldKey) return
+  const [i, j] = cur.split(',').map(Number)
+  const c = hexCenter(i, j, or)
+  const next = hexBinOf(c.x, c.y, nr)
+  const nextKey = `${next.i},${next.j}`
+  select(binIndex.value.has(nextKey) ? nextKey : null)
+})
 const selBin = computed(() => (selectedKey.value ? bins.value[binIndex.value.get(selectedKey.value) ?? -1] : undefined))
 const selectedEvent = computed(() => binEvent(selBin.value))
 /** 有選取或滑過時，其他格子變淡 */
@@ -474,6 +588,152 @@ const legendMarker = computed(() => {
   const b = hoverBin.value ?? selBin.value
   return b ? tScale.value(b.count) * LEG_W : null
 })
+
+// === 格子大小 ===
+function setRadius(v: number): void {
+  const next = Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, Math.round(v)))
+  if (!Number.isFinite(next) || next === radiusState.value) return
+  radiusState.value = next
+  emit('update:radius', next)
+  liveText.value = t.value.sizeText(next)
+}
+/** 每次約 25%，至少 1 px */
+const stepRadius = (dir: 1 | -1) => setRadius(r.value + dir * Math.max(1, Math.round(r.value * 0.25)))
+
+// === 涵蓋範圍 ===
+const coreState = ref<number | null>(props.core)
+watch(
+  () => props.core,
+  (v) => (coreState.value = v),
+)
+const coreLevel = computed(() => (coreState.value !== null && coreState.value > 0 ? Math.min(1, coreState.value) : null))
+const coreOptions = computed(() => [{ value: null as number | null, label: t.value.coreNone }, ...props.coreLevels.map((v) => ({ value: v as number | null, label: d3.format('.0~%')(v) }))])
+const coreView = computed<HexCore | null>(() => (coreLevel.value === null ? null : hexCore(allBins.value, coreLevel.value)))
+const coreText = computed(() => {
+  const c = coreView.value
+  if (!c) return ''
+  const s = hexbinSummary(values.value, c.bins.flatMap((b) => b.indices))
+  return t.value.coreText(d3.format('.0%')(c.share), c.bins.length, `${xName.value} ${rangeText(s.xRange, 'x')}`, `${yName.value} ${rangeText(s.yRange, 'y')}`)
+})
+function setCore(v: number | null): void {
+  if (v === coreState.value) return
+  coreState.value = v
+  emit('update:core', v)
+  liveText.value = v === null ? t.value.coreCleared : coreText.value
+}
+
+// === 迴歸線、框選 ===
+const validPoints = computed(() => values.value.map((v, index) => ({ ...v, index })).filter((v) => Number.isFinite(v.x) && Number.isFinite(v.y)))
+const rText = (list: readonly { x: number; y: number }[]) => {
+  const v = pearson(list.map((p) => p.x), list.map((p) => p.y))
+  return v === null ? '' : v.toFixed(2).replace('-', '−')
+}
+const fit = computed(() => (props.showRegression ? marginalFit(validPoints.value) : null))
+const fitText = computed(() => {
+  if (!fit.value) return ''
+  const v = rText(validPoints.value)
+  return v ? t.value.fit(v, fmtCount(validPoints.value.length)) : ''
+})
+const fitLine = computed(() => {
+  const f = fit.value
+  if (!f) return null
+  const [a, b] = xScale.value.domain()
+  return { x1: 0, x2: plotW.value, y1: yScale.value(f.intercept + f.slope * a), y2: yScale.value(f.intercept + f.slope * b) }
+})
+
+const brushState = ref<BrushRange | null>(props.brush)
+watch(
+  () => JSON.stringify(props.brush),
+  () => (brushState.value = props.brush),
+)
+const brushed = computed(() => (props.brushable && brushState.value ? validPoints.value.filter((p) => inBrush(p, brushState.value)) : null))
+const brushText = computed(() => {
+  const l = brushed.value
+  if (!l) return ''
+  if (!l.length) return t.value.brushEmpty
+  const mean = (axis: 'x' | 'y', name: string) => t.value.mean(name, rangeText([d3.mean(l, (p) => p[axis]) ?? 0, d3.mean(l, (p) => p[axis]) ?? 0], axis))
+  return t.value.brushText(fmtCount(l.length), pct(l.length / validPoints.value.length), mean('x', xName.value), mean('y', yName.value), l.length > 2 ? rText(l) : '')
+})
+function setBrush(b: BrushRange | null): void {
+  brushState.value = b
+  if (b === null) anchor = null
+  emit('update:brush', b)
+  liveText.value = b === null ? t.value.brushCleared : brushText.value
+}
+type PixelBox = { x0: number; y0: number; x1: number; y1: number }
+const dragBox = ref<PixelBox | null>(null)
+const brushView = computed(() => {
+  const b = brushState.value
+  const box = dragBox.value ?? (props.brushable && b ? { x0: xScale.value(b.x[0]), x1: xScale.value(b.x[1]), y0: yScale.value(b.y[0]), y1: yScale.value(b.y[1]) } : null)
+  if (!box) return null
+  return { x: Math.min(box.x0, box.x1), y: Math.min(box.y0, box.y1), w: Math.abs(box.x1 - box.x0), h: Math.abs(box.y1 - box.y0) }
+})
+function brushPixels(b: PixelBox): void {
+  const cx = (v: number) => Math.max(0, Math.min(plotW.value, v))
+  const cy = (v: number) => Math.max(0, Math.min(plotH.value, v))
+  const sort = (a: number, c: number): [number, number] => (a <= c ? [a, c] : [c, a])
+  setBrush({
+    x: sort(xScale.value.invert(cx(b.x0)), xScale.value.invert(cx(b.x1))),
+    y: sort(yScale.value.invert(cy(b.y0)), yScale.value.invert(cy(b.y1))),
+  })
+}
+/** 鍵盤框選的起點格子 */
+let anchor: HexBin | null = null
+let skipClick = false
+let stopDrag: (() => void) | null = null
+function startBrush(event: PointerEvent): void {
+  skipClick = false
+  if (!props.brushable || event.button !== 0) return
+  const rect = (event.currentTarget as Element).getBoundingClientRect()
+  const x0 = event.clientX - rect.left
+  const y0 = event.clientY - rect.top
+  const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, v))
+  const move = (e: PointerEvent) => {
+    const x1 = clamp(e.clientX - rect.left, plotW.value)
+    const y1 = clamp(e.clientY - rect.top, plotH.value)
+    // 兩個方向都要拖開才算框選
+    if (dragBox.value || (Math.abs(x1 - x0) > 4 && Math.abs(y1 - y0) > 4)) {
+      clearHover()
+      dragBox.value = { x0, y0, x1, y1 }
+    }
+  }
+  const up = () => {
+    stopDrag?.()
+    const b = dragBox.value
+    dragBox.value = null
+    if (!b) return
+    skipClick = true
+    anchor = null
+    brushPixels(b)
+  }
+  const cancel = () => {
+    stopDrag?.()
+    dragBox.value = null
+  }
+  stopDrag = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', cancel)
+    stopDrag = null
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', cancel)
+}
+onBeforeUnmount(() => stopDrag?.())
+/** Shift + 方向鍵：從起點格子框到移到的格子 */
+function extendBrush(from: number, to: number): void {
+  if (!anchor) anchor = bins.value[from] ?? null
+  const b = bins.value[to]
+  if (!anchor || !b) return
+  const half = geometry.value.dx / 2
+  brushPixels({
+    x0: Math.min(anchor.cx, b.cx) - half,
+    x1: Math.max(anchor.cx, b.cx) + half,
+    y0: Math.min(anchor.cy, b.cy) - r.value,
+    y1: Math.max(anchor.cy, b.cy) + r.value,
+  })
+}
 
 function select(key: string | null): void {
   if (key === selectedKey.value) return
@@ -503,6 +763,7 @@ function binAt(event: MouseEvent): number {
   return binIndex.value.get(`${i},${j}`) ?? -1
 }
 function onPointer(event: PointerEvent): void {
+  if (dragBox.value) return
   const k = binAt(event)
   if (k < 0) {
     clearHover()
@@ -519,6 +780,10 @@ function emitClick(k: number): void {
   emit('bin-click', ev)
 }
 function onClick(event: MouseEvent): void {
+  if (skipClick) {
+    skipClick = false
+    return
+  }
   const k = binAt(event)
   if (k < 0) {
     select(null)
@@ -539,7 +804,20 @@ function onKeydown(event: KeyboardEvent): void {
   const n = bins.value.length
   if (!n) return
   let k = active.value
+  if (props.radiusAdjustable && ['+', '=', '-'].includes(event.key)) {
+    event.preventDefault()
+    stepRadius(event.key === '-' ? -1 : 1)
+    return
+  }
   const dir = KEY_DIR[event.key]
+  if (dir && event.shiftKey && props.brushable && k >= 0) {
+    event.preventDefault()
+    const next = hexStep(bins.value, k, dir)
+    showAt(next)
+    extendBrush(k, next)
+    return
+  }
+  anchor = event.key === 'Shift' ? anchor : null
   if (dir) k = k < 0 ? (selBin.value ? (binIndex.value.get(selBin.value.key) ?? 0) : 0) : hexStep(bins.value, k, dir)
   else if (event.key === 'Home') k = 0
   else if (event.key === 'End') k = n - 1
@@ -549,6 +827,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else if (event.key === 'Escape') {
     if (active.value >= 0) clearHover()
+    else if (brushed.value) setBrush(null)
     else select(null)
     return
   } else return
@@ -569,6 +848,16 @@ defineExpose({
   selectedItems: () => selectedEvent.value?.items ?? [],
   /** 六角格的橫向、縱向間距（px） */
   geometry: () => geometry.value,
+  /** 改格子半徑（4～40 px） */
+  setRadius,
+  /** 圈出涵蓋多少比例的點；null 取消 */
+  setCore,
+  /** 涵蓋範圍的格子、點數與比例 */
+  coreArea: () => coreView.value,
+  /** 指定框選範圍；null 取消 */
+  setBrush,
+  /** 框選範圍內的資料 */
+  brushedItems: () => (brushed.value ?? []).map((p) => props.data[p.index]),
 })
 </script>
 
@@ -581,5 +870,24 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.hx-brushable {
+  touch-action: pan-y;
+}
+
+.hx-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.hx-link:hover {
+  text-decoration: underline;
+}
+
+.hx-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

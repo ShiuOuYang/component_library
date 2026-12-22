@@ -159,3 +159,57 @@ export function hexbinSummary(values: readonly { x: number; y: number }[], indic
   if (!n) return { xRange: [0, 0], yRange: [0, 0], xMean: 0, yMean: 0 }
   return { xRange: [x0, x1], yRange: [y0, y1], xMean: sx / n, yMean: sy / n }
 }
+
+export interface HexCore {
+  bins: HexBin[]
+  /** 這些格子裡的點數 */
+  count: number
+  /** 佔全部格子裡的點的比例（0～1），至少是要求的比例 */
+  share: number
+}
+
+/**
+ * 涵蓋指定比例的點，最少需要哪些格子
+ * @description 從最密的格子開始加，加到超過 share 為止；圈出來的就是資料集中的地方（可能不只一塊）
+ * @param bins 依點數由多到少（hexbinPixels 的結果）
+ */
+export function hexCore(bins: readonly HexBin[], share: number): HexCore | null {
+  const total = bins.reduce((n, b) => n + b.count, 0)
+  if (!total || !(share > 0)) return null
+  const need = Math.min(1, share) * total
+  const out: HexBin[] = []
+  let count = 0
+  for (const b of bins) {
+    // 🔧 浮點誤差：0.55 × 20 會變成 11.000000000000002
+    if (count >= need - 1e-9) break
+    out.push(b)
+    count += b.count
+  }
+  return { bins: out, count, share: count / total }
+}
+
+/** 一群格子的外框路徑：只畫隔壁不在這群裡的邊 */
+export function hexOutline(bins: readonly HexBin[], r: number): string {
+  const has = new Set(bins.map((b) => b.key))
+  const corner = (b: HexBin, k: number) => {
+    const a = (Math.PI / 3) * k
+    return `${(b.cx + Math.sin(a) * r).toFixed(2)},${(b.cy - Math.cos(a) * r).toFixed(2)}`
+  }
+  let d = ''
+  for (const b of bins) {
+    // 奇數列往右錯開半格
+    const o = b.j & 1
+    const around = [
+      [b.i + o, b.j - 1],
+      [b.i + 1, b.j],
+      [b.i + o, b.j + 1],
+      [b.i + o - 1, b.j + 1],
+      [b.i - 1, b.j],
+      [b.i + o - 1, b.j - 1],
+    ]
+    around.forEach(([i, j], k) => {
+      if (!has.has(`${i},${j}`)) d += `M${corner(b, k)}L${corner(b, k + 1)}`
+    })
+  }
+  return d
+}

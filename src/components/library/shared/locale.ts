@@ -5723,6 +5723,21 @@ export interface ChptLocale {
     binText: (count: string, pct: string, x: string, y: string) => string
     summary: (title: string, n: string, bins: number, densest: string, count: string) => string
     tableCaption: (title: string) => string
+    size: string
+    smaller: string
+    larger: string
+    sizeText: (px: number) => string
+    core: string
+    coreNone: string
+    coreText: (pct: string, bins: number, x: string, y: string) => string
+    coreCleared: string
+    brushHint: string
+    brushText: (n: string, pct: string, x: string, y: string, r: string) => string
+    brushEmpty: string
+    clearBrush: string
+    brushCleared: string
+    mean: (name: string, value: string) => string
+    fit: (r: string, n: string) => string
   }
   circlePack: {
     title: string
@@ -5972,6 +5987,16 @@ export interface ChptLocale {
     zoneCount: (label: string, n: number, total: number) => string
     zoneDefault: (axis: string, pct: string) => string
     inZone: (label: string) => string
+    zoneGroups: (label: string, parts: string) => string
+    groupShare: (group: string, n: number, total: number) => string
+    clearZone: string
+    zoneCleared: string
+    target: string
+    targetText: (near: string, nearPct: string, last: string, lastPct: string) => string
+    targetSingle: (label: string, pct: string) => string
+    targetDiff: (name: string) => string
+    distance: (pct: string) => string
+    path: (group: string, from: string, to: string, parts: string) => string
   }
   variwide: {
     title: string
@@ -6515,6 +6540,23 @@ export interface ChptLocale {
     firstHeader: string
     lastHeader: string
     separator: string
+    burstText: (n: number, minutes: string) => string
+    burstTop: (source: string, n: number, span: string) => string
+    burstAt: (k: number, n: number) => string
+    burstPrev: string
+    burstNext: string
+    burstLive: (source: string, n: number, range: string) => string
+    rate: (inside: string, outside: string) => string
+    rateTimes: (x: string) => string
+    perHour: (n: string) => string
+    perDay: (n: string) => string
+    related: (span: string, before: number, after: number) => string
+    relatedPrev: (text: string, gap: string) => string
+    relatedZoom: string
+    sort: string
+    sortDefault: string
+    sortCount: string
+    sortedBy: (name: string) => string
   }
   sankey: {
     title: string
@@ -12810,6 +12852,21 @@ export const zhTW: ChptLocale = {
     binText: (count, pct, x, y) => `${count} 點，佔 ${pct}；${x}；${y}`,
     summary: (title, n, bins, densest, count) => (densest ? `${title}：共 ${n} 點分在 ${bins} 格，最密的一格在 ${densest}（${count} 點）` : `${title}：共 ${n} 點`),
     tableCaption: (title) => `${title}：點數最多的格子`,
+    size: '格子大小',
+    smaller: '格子縮小',
+    larger: '格子放大',
+    sizeText: (px) => `格子半徑 ${px}`,
+    core: '涵蓋範圍',
+    coreNone: '不畫',
+    coreText: (pct, bins, x, y) => `最密的 ${bins} 格涵蓋 ${pct} 的點：${x}，${y}`,
+    coreCleared: '已取消涵蓋範圍',
+    brushHint: '在圖上拖曳框選一塊',
+    brushText: (n, pct, x, y, r) => `框選 ${n} 點（${pct}）：${x}、${y}${r ? `、r = ${r}` : ''}`,
+    brushEmpty: '框選範圍內沒有點',
+    clearBrush: '取消框選',
+    brushCleared: '已取消框選',
+    mean: (name, value) => `${name}平均 ${value}`,
+    fit: (r, n) => `r = ${r}（n ${n}）`,
   },
   circlePack: {
     title: '圓堆積圖',
@@ -13059,6 +13116,16 @@ export const zhTW: ChptLocale = {
     zoneCount: (label, n, total) => `${label}：${n} / ${total}`,
     zoneDefault: (axis, pct) => `${axis} ≥ ${pct}`,
     inZone: (label) => `落在「${label}」`,
+    zoneGroups: (label, parts) => `${label}：${parts}`,
+    groupShare: (group, n, total) => `${group} ${n} / ${total}`,
+    clearZone: '取消篩選',
+    zoneCleared: '已取消篩選區域',
+    target: '目標',
+    targetText: (near, nearPct, last, lastPct) => `最接近目標：${near}（差 ${nearPct}），最遠：${last}（差 ${lastPct}）`,
+    targetSingle: (label, pct) => `${label} 與目標差 ${pct}`,
+    targetDiff: (name) => `與${name}`,
+    distance: (pct) => `共差 ${pct}`,
+    path: (group, from, to, parts) => `${group ? `${group} ` : ''}${from} → ${to}：${parts}`,
   },
   variwide: {
     title: '寬度可變長條圖',
@@ -13604,6 +13671,23 @@ export const zhTW: ChptLocale = {
     firstHeader: '第一筆',
     lastHeader: '最後一筆',
     separator: '，',
+    burstText: (n, minutes) => `連續密集 ${n} 段（${minutes}）`,
+    burstTop: (source, n, span) => `最多：${source} ${span}內 ${n} 筆`,
+    burstAt: (k, n) => `第 ${k} / ${n} 段`,
+    burstPrev: '上一段密集',
+    burstNext: '下一段密集',
+    burstLive: (source, n, range) => `${source} ${n} 筆，${range}`,
+    rate: (inside, outside) => `這段 ${inside}，其他時間 ${outside}`,
+    rateTimes: (x) => `（${x} 倍）`,
+    perHour: (n) => `每小時 ${n} 筆`,
+    perDay: (n) => `每天 ${n} 筆`,
+    related: (span, before, after) => `前後 ${span}：之前 ${before} 筆、之後 ${after} 筆`,
+    relatedPrev: (text, gap) => `其他來源最近的前一筆是 ${text}，早 ${gap}`,
+    relatedZoom: '放大這段',
+    sort: '列的順序',
+    sortDefault: '預設',
+    sortCount: '筆數',
+    sortedBy: (name) => `已依${name}排列`,
   },
   sankey: {
     title: '流向圖',

@@ -16,11 +16,19 @@
           六台機台、四種警報。第二天下午貼片機 M3 的真空不足警報密集出現，密度條上那一段標成橘色，<strong>點那一根</strong>直接放大。
           <strong>滑過事件</strong>看時間與距同一台上一筆的間隔，<strong>點事件</strong>選取（<code>v-model:selected</code>），範圍可以 <code>v-model:range</code>。
           Tab 進圖後 ← → 逐筆、↑ ↓ 換機台、Enter 選取、+ − 縮放、0 顯示全部、Esc 依序關閉提示、清選取、回到全部時間。
+          橘色膠囊是<strong>連續密集</strong>的警報（<code>burst</code>：同一台 30 分鐘內 4 筆以上），‹ › 或 n / p 逐段放大；
+          放大後比較這段與其他時間的發生頻率（<code>show-rate</code>）；選取一筆後標出前後 60 分鐘還發生了什麼、
+          別台最近的前一筆是什麼（<code>related-minutes</code>）；「筆數」把警報最多的機台排到最上面（<code>sortable</code>）。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <EventDropChart
             v-model:range="range"
             v-model:selected="picked"
+            v-model:sort="sort"
+            :burst="{ count: 4, minutes: 30 }"
+            :related-minutes="60"
+            show-rate
+            sortable
             :data="alarms"
             time-field="at"
             source-field="machine"
@@ -116,9 +124,13 @@ machines.forEach((machine, mi) => {
 for (let i = 0; i < 14; i++) alarms.push({ machine: '貼片機 M3', type: '真空不足', code: 'E310', at: DAY0 + DAY + 14 * HOUR + rand(i, 7) * 2.5 * HOUR })
 const range = ref(null)
 const picked = ref(null)
+const sort = ref('default')
 const aCode = `<EventDropChart
   v-model:range="range"                // [開始毫秒, 結束毫秒] | null
   v-model:selected="picked"            // 選取的資料列索引
+  v-model:sort="sort" sortable         // 'default' | 'count'
+  :burst="{ count: 4, minutes: 30 }"   // 同一台 30 分鐘內 4 筆以上
+  :related-minutes="60" show-rate      // 選取後看前後 60 分鐘；放大時比較發生頻率
   :data="[{ machine: '貼片機 M3', type: '真空不足', code: 'E310', at: 1772431200000 }, …]"
   time-field="at"                      // Date、毫秒或可解析的字串
   source-field="machine"               // 分列
@@ -162,6 +174,11 @@ const props = [
   { name: 'range', type: '[number, number] | null', def: 'null', desc: '顯示的時間範圍（毫秒，v-model:range）；null 為全部' },
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的資料列索引（v-model:selected）' },
   { name: 'bins', type: 'number', def: '60', desc: '密度條的箱數（寬度不夠時自動減少）' },
+  { name: 'burst', type: '{ count, minutes } | null', def: 'null', desc: '同一來源在 minutes 分鐘內發生 count 筆以上算連續密集，圈起來並可逐段跳' },
+  { name: 'relatedMinutes', type: 'number', def: '0', desc: '選取一筆後，標出前後幾分鐘內的其他事件與別的來源最近的前一筆；0 不標' },
+  { name: 'showRate', type: 'boolean', def: 'false', desc: '放大到一段時間時，比較這段與其他時間的發生頻率' },
+  { name: 'sortable', type: 'boolean', def: 'false', desc: '顯示列順序的切換' },
+  { name: 'sort', type: "'default' | 'count'", def: "'default'", desc: '列的順序：預設或依範圍內的筆數（v-model:sort）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各類型顏色；預設用主題色盤' },
   { name: 'width', type: 'number', def: '720', desc: '寬度；高度依列數決定' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器寬度／防抖毫秒' },
@@ -173,6 +190,7 @@ const props = [
 const dataRows = [
   { name: 'EventItem', type: '{ index, time, source, type, label, datum }', def: '—', desc: 'index 是原始資料列索引；time 是毫秒' },
   { name: 'EventBucket', type: '{ t0, t1, count }', def: '—', desc: '密度條的一箱' },
+  { name: 'EventBurst', type: '{ source, t0, t1, items }', def: '—', desc: '連續密集的一段；t0、t1 是第一筆與最後一筆的時間' },
   { name: 'EventDropTooltip', type: '{ item: EventItem, gapBefore: number | null }', def: '—', desc: 'gapBefore：與同一來源上一筆的間隔（毫秒）' },
 ]
 const events = [
@@ -180,6 +198,7 @@ const events = [
   { name: 'event-click', params: '(item: EventItem)', desc: '點擊或 Enter' },
   { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
   { name: 'update:range', params: '(range: [number, number] | null)', desc: '範圍改變：拖曳框選、點密度條、+ − 0 鍵、顯示全部' },
+  { name: 'update:sort', params: "(sort: 'default' | 'count')", desc: '切換列的順序（v-model）' },
   { name: 'type-toggle', params: '(type: string, visible: boolean)', desc: '點圖例隱藏或顯示一類事件' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
@@ -188,6 +207,10 @@ const methods = [
   { name: 'items()', type: '() => EventItem[]', desc: '依時間排序的全部事件' },
   { name: 'visible()', type: '() => EventItem[]', desc: '目前範圍內、顯示中類型的事件' },
   { name: 'buckets()', type: '() => EventBucket[]', desc: '密度條的分箱' },
+  { name: 'bursts() / jumpBurst(dir)', type: '() => EventBurst[] / (dir: 1 | -1) => void', desc: '連續密集的各段／放大到下一段或上一段' },
+  { name: 'related()', type: '() => EventNeighbors | null', desc: '選取事件前後：{ before, after, previousOther }' },
+  { name: 'rate()', type: '() => EventRate | null', desc: '每小時筆數：{ inside, outside }（需要 showRate）' },
+  { name: 'setSort(sort)', type: "(sort: 'default' | 'count') => void", desc: '切換列的順序' },
 ]
 const fns = [
   { name: 'eventItems(data, options)', type: '→ EventItem[]', def: '—', desc: 'options：timeField、sourceField、typeField、labelField；依時間排序' },
@@ -198,5 +221,8 @@ const fns = [
   { name: 'eventDomain(items)', type: '→ [number, number] | null', def: '—', desc: '資料的時間範圍（兩邊各留 2%）' },
   { name: 'orderedKeys(items, key, order?)', type: '→ string[]', def: '—', desc: "來源（'source'）或類型（'type'）的順序" },
   { name: 'toTime(value)', type: '→ number', def: '—', desc: '時間換成毫秒；無法解析時為 NaN' },
+  { name: 'eventBursts(items, windowMs, minCount)', type: '→ EventBurst[]', def: '—', desc: '找出連續密集的段落；重疊的併成一段' },
+  { name: 'eventsAround(items, item, windowMs)', type: '→ EventNeighbors', def: '—', desc: '某筆事件前後的其他事件' },
+  { name: 'eventRate(items, range)', type: '→ EventRate | null', def: '—', desc: '範圍內與其他時間每小時的筆數' },
 ]
 </script>
