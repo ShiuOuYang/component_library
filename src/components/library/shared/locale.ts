@@ -5867,6 +5867,19 @@ export interface ChptLocale {
     cellText: (row: string, col: string, v: string, pct: string) => string
     summary: (title: string, rows: number, cols: number, total: string, peak: string, peakValue: string) => string
     tableCaption: (title: string) => string
+    sizeBy: string
+    sizeAll: string
+    sizeRow: string
+    sizeCol: string
+    sizeRowNote: string
+    sizeColNote: string
+    span: (from: string, to: string) => string
+    rangeText: (rows: string, cols: string, total: string, pct: string) => string
+    rangeLift: (cellPct: string, times: string) => string
+    rangeHint: string
+    rangeKeyHint: string
+    clearRange: string
+    rangeCleared: string
   }
   stackedBar: {
     title: string
@@ -5908,6 +5921,18 @@ export interface ChptLocale {
     dotText: (category: string, series: string, value: string) => string
     summary: (title: string, n: number, series: number, widest: string, range: string) => string
     tableCaption: (title: string) => string
+    compareFrom: string
+    compareTo: string
+    compareNone: string
+    clearCompare: string
+    compareCleared: string
+    diffHeader: (from: string, to: string) => string
+    diffSummary: (from: string, to: string, up: number, down: number, mean: string) => string
+    diffText: (from: string, to: string, diff: string) => string
+    beyondUpper: (label: string, n: number) => string
+    beyondLower: (label: string, n: number) => string
+    beyondItem: (series: string, n: number) => string
+    limit: string
   }
   ternary: {
     title: string
@@ -5957,6 +5982,15 @@ export interface ChptLocale {
     barText: (category: string, value: string, weight: string, pct: string) => string
     summary: (title: string, n: number, value: string, weight: string, largest: string, pct: string) => string
     tableCaption: (title: string) => string
+    sortBy: string
+    sortNone: string
+    sortField: (name: string) => string
+    excessTitle: (reference: string, area: string) => string
+    noExcess: string
+    improvedText: (area: string, diff: string, pct: string, before: string, after: string) => string
+    improvedHint: string
+    clearImproved: string
+    improvedBar: (before: string, after: string) => string
   }
   cyclePlot: {
     title: string
@@ -12769,6 +12803,19 @@ export const zhTW: ChptLocale = {
     cellText: (row, col, v, pct) => `${row} · ${col}：${v}，佔該列 ${pct}`,
     summary: (title, rows, cols, total, peak, peakValue) => (peak ? `${title}：${rows} 列 × ${cols} 欄，合計 ${total}，最高為 ${peak}（${peakValue}）` : `${title}：合計 ${total}`),
     tableCaption: (title) => `${title}：完整資料`,
+    sizeBy: '圓點大小的基準',
+    sizeAll: '全部',
+    sizeRow: '各列',
+    sizeCol: '各欄',
+    sizeRowNote: '每列以自己的最大值為準，不同列的圓點不能互相比大小',
+    sizeColNote: '每欄以自己的最大值為準，不同欄的圓點不能互相比大小',
+    span: (from, to) => `${from}～${to}`,
+    rangeText: (rows, cols, total, pct) => `${rows} × ${cols}：合計 ${total}，佔全部 ${pct}`,
+    rangeLift: (cellPct, times) => `格子佔 ${cellPct}，平均每格是整體的 ${times} 倍`,
+    rangeHint: '拖曳可圈選一塊格子',
+    rangeKeyHint: '；Shift 加方向鍵圈選一塊格子',
+    clearRange: '清除範圍',
+    rangeCleared: '已清除範圍',
   },
   stackedBar: {
     title: '堆疊長條圖',
@@ -12810,6 +12857,18 @@ export const zhTW: ChptLocale = {
     dotText: (category, series, value) => `${category} · ${series}：${value}`,
     summary: (title, n, series, widest, range) => (widest ? `${title}：${n} 列、${series} 個系列，差距最大的是 ${widest}（${range}）` : `${title}：${n} 列`),
     tableCaption: (title) => `${title}：完整資料`,
+    compareFrom: '比較起點',
+    compareTo: '比較終點',
+    compareNone: '不比較',
+    clearCompare: '取消比較',
+    compareCleared: '已取消比較',
+    diffHeader: (from, to) => `${from} → ${to}`,
+    diffSummary: (from, to, up, down, mean) => `${from} → ${to}：${up} 列上升、${down} 列下降，平均 ${mean}`,
+    diffText: (from, to, diff) => `${from} → ${to} ${diff}`,
+    beyondUpper: (label, n) => `超過${label} ${n} 點`,
+    beyondLower: (label, n) => `低於${label} ${n} 點`,
+    beyondItem: (series, n) => `${series} ${n}`,
+    limit: '參考線',
   },
   ternary: {
     title: '三元圖',
@@ -12860,6 +12919,15 @@ export const zhTW: ChptLocale = {
     summary: (title, n, value, weight, largest, pct) =>
       largest ? `${title}：${n} 項，高度是${value}、寬度是${weight}，面積最大的是 ${largest}（${pct}）` : `${title}：${n} 項`,
     tableCaption: (title) => `${title}：完整資料`,
+    sortBy: '排序',
+    sortNone: '原順序',
+    sortField: (name) => `依${name}`,
+    excessTitle: (reference, area) => `降到${reference}可減少的${area}`,
+    noExcess: '沒有超過目標的項目',
+    improvedText: (area, diff, pct, before, after) => `勾選的都降到目標：${area} ${diff}（${pct}），加權平均 ${before} → ${after}`,
+    improvedHint: '點選項目試算改善後的整體結果',
+    clearImproved: '取消試算',
+    improvedBar: (before, after) => `${before} → ${after}`,
   },
   cyclePlot: {
     title: '週期子序列圖',

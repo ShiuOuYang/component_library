@@ -20,6 +20,17 @@
           @click="setSelected(null)"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="props.sortable && bars.length > 1" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sortBy" data-sort>
+        <button
+          v-for="o in sortOptions"
+          :key="o.value"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="sortLocal === o.value"
+          :data-sort-by="o.value"
+          @click="setSort(o.value)"
+        >{{ o.label }}</button>
+      </span>
     </div>
 
     <p v-if="!bars.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -66,10 +77,22 @@
             :stroke-width="cur === i || bv.selected ? 1.5 : 0"
             data-bar-rect
           />
+          <!-- 試算降到目標：虛線是原本的高度 -->
+          <rect
+            v-if="bv.ghostH > 0"
+            :x="bv.x + gapHalf + 0.5"
+            :y="bv.y - bv.ghostH"
+            :width="Math.max(1, bv.w - gapHalf * 2 - 1)"
+            :height="bv.ghostH"
+            fill="none"
+            :style="{ stroke: chartPalette.critical, opacity: bv.dim ? 0.3 : 1 }"
+            stroke-dasharray="3 2"
+            data-ghost
+          />
           <text
             v-if="bv.valueText"
             :x="bv.x + bv.w / 2"
-            :y="bv.bar.value >= 0 ? bv.y - 4 : bv.y + bv.h + 11"
+            :y="bv.bar.value >= 0 ? bv.y - bv.ghostH - 4 : bv.y + bv.h + 11"
             text-anchor="middle"
             font-size="10"
             :style="{ fill: chartTheme.text, opacity: bv.dim ? 0.4 : 1 }"
@@ -120,6 +143,32 @@
       </slot>
     </div>
 
+    <!-- 超標項目降到目標可減少多少；點選試算 -->
+    <div v-if="props.showExcess && hasRef && bars.length" class="flex flex-col gap-1 text-xs text-content-secondary" data-excess>
+      <template v-if="excess.length">
+        <p class="font-medium text-content-primary">{{ t.excessTitle(refText, areaName) }}</p>
+        <ul class="flex flex-wrap gap-1.5">
+          <li v-for="e in excess" :key="e.bar.key">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+              :aria-pressed="improvedSet.has(e.bar.key)"
+              :data-excess-item="e.bar.key"
+              @click="toggleImproved(e.bar.key)"
+            >
+              <span>{{ catText(e.bar.key) }}</span><span>−{{ t.withShare(areaFmt(e.excess), pct(e.share)) }}</span>
+            </button>
+          </li>
+        </ul>
+        <p v-if="improvement" class="flex flex-wrap items-center gap-x-2 text-content-primary">
+          <span class="tabular-nums" data-improved>{{ improvedSummary }}</span>
+          <button type="button" class="vw-link" data-clear-improved @click="setImproved([])">{{ t.clearImproved }}</button>
+        </p>
+        <p v-else data-improved-hint>{{ t.improvedHint }}</p>
+      </template>
+      <p v-else data-no-excess>{{ t.noExcess }}</p>
+    </div>
+
     <div class="sr-only">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
@@ -152,7 +201,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { largestArea, variwideDomain, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
+import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -166,6 +215,8 @@ import { clipText } from '../shared/textClip'
  * - 可畫加權平均線（整體比率）；可依比率、量或面積排序
  * - 滑過一欄：打底並顯示提示框（比率、量與佔比、面積與佔比、與目標的差距）
  * - 點一下選取（v-model:selected）；鍵盤：Tab 進入後 ← → 移動、Home / End、Enter 選取、Esc 關閉
+ * - show-excess：列出超標項目降到目標可減少多少面積，點選項目試算改善後的加權平均（v-model:improved）
+ * - sortable：標題列顯示排序切換（v-model:sort）
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -177,7 +228,14 @@ export interface VariwideChartProps {
   valueField?: string
   /** 寬度欄位（量；必須是正數） */
   weightField?: string
+  /** 排序（可 v-model:sort） */
   sort?: VariwideSort
+  /** 顯示排序切換 */
+  sortable?: boolean
+  /** 列出超標項目降到目標可減少多少，並可點選試算（需要 reference） */
+  showExcess?: boolean
+  /** 試算降到目標的類別（可 v-model:improved） */
+  improved?: string[]
   /** 參考線（目標）；高於目標的長條改用警示色 */
   reference?: number | null
   referenceLabel?: string
@@ -222,6 +280,9 @@ const props = withDefaults(defineProps<VariwideChartProps>(), {
   valueField: 'value',
   weightField: 'weight',
   sort: 'none',
+  sortable: false,
+  showExcess: false,
+  improved: () => [],
   reference: null,
   referenceLabel: '',
   showMean: false,
@@ -252,6 +313,8 @@ const emit = defineEmits<{
   (e: 'bar-click', bar: VariwideBar): void
   (e: 'bar-hover', bar: VariwideBar | null): void
   (e: 'update:selected', category: string | null): void
+  (e: 'update:sort', sort: VariwideSort): void
+  (e: 'update:improved', categories: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -259,8 +322,13 @@ const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // === 資料 ===
+const sortLocal = ref<VariwideSort>(props.sort)
+watch(
+  () => props.sort,
+  (v) => (sortLocal.value = v),
+)
 const layout = computed(() =>
-  variwideLayout(props.data, { categoryField: props.categoryField, valueField: props.valueField, weightField: props.weightField, sort: props.sort }),
+  variwideLayout(props.data, { categoryField: props.categoryField, valueField: props.valueField, weightField: props.weightField, sort: sortLocal.value }),
 )
 const bars = computed(() => layout.value.bars)
 const largest = computed(() => (bars.value.length > 1 ? largestArea(bars.value) : null))
@@ -281,6 +349,47 @@ const catText = (c: string) => (props.categoryFormat ? props.categoryFormat(c) :
 const valueName = computed(() => props.valueLabel || t.value.value)
 const weightName = computed(() => props.weightLabel || t.value.weight)
 const areaName = computed(() => props.areaLabel || t.value.area)
+
+// === 排序切換 ===
+const sortOptions = computed<{ value: VariwideSort; label: string }[]>(() => [
+  { value: 'none', label: t.value.sortNone },
+  { value: 'value-desc', label: t.value.sortField(valueName.value) },
+  { value: 'weight-desc', label: t.value.sortField(weightName.value) },
+  { value: 'area-desc', label: t.value.sortField(areaName.value) },
+])
+function setSort(v: VariwideSort): void {
+  if (v === sortLocal.value) return
+  sortLocal.value = v
+  emit('update:sort', v)
+}
+
+// === 試算降到目標 ===
+const improvedLocal = ref<string[]>([...props.improved])
+// 🔧 比較內容而不是參考：寫在 template 裡的陣列每次重繪都是新的，不能因此把使用者的勾選蓋掉
+watch(
+  () => JSON.stringify(props.improved),
+  () => (improvedLocal.value = [...props.improved]),
+)
+const excess = computed(() => (props.showExcess && hasRef.value ? variwideExcess(layout.value, props.reference as number) : []))
+/** 只算真的超標的（資料更新後已經達標的不算） */
+const improvedSet = computed(() => {
+  const picked = new Set(improvedLocal.value)
+  return new Set(excess.value.map((e) => e.bar.key).filter((k) => picked.has(k)))
+})
+const improvement = computed(() => (improvedSet.value.size ? variwideImprove(layout.value, props.reference as number, [...improvedSet.value]) : null))
+const improvedSummary = computed(() => {
+  const m = improvement.value
+  if (!m) return ''
+  return t.value.improvedText(areaName.value, `−${areaFmt(m.reduction)}`, `−${pct(m.reductionShare)}`, withUnit(fmt(layout.value.weightedMean ?? 0)), withUnit(fmt(m.weightedMean ?? 0)))
+})
+function setImproved(keys: string[]): void {
+  improvedLocal.value = [...keys]
+  emit('update:improved', [...keys])
+  liveText.value = improvement.value ? improvedSummary.value : t.value.improvedHint
+}
+function toggleImproved(key: string): void {
+  setImproved(improvedLocal.value.includes(key) ? improvedLocal.value.filter((k) => k !== key) : [...improvedLocal.value, key])
+}
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
@@ -317,9 +426,12 @@ const barViews = computed(() => {
   return bars.value.map((bar, i) => {
     const x = M.value.l + bar.x0 * plotW.value
     const w = Math.max(1, bar.weightShare * plotW.value)
-    const yv = y(bar.value)
+    // 試算中的長條畫到目標為止，原本的高度用虛線框表示
+    const better = improvedSet.value.has(bar.key)
+    const shown = better ? (props.reference as number) : bar.value
+    const yv = y(shown)
     const name = catText(bar.key)
-    const value = withUnit(fmt(bar.value))
+    const value = better ? t.value.improvedBar(fmt(bar.value), withUnit(fmt(shown))) : withUnit(fmt(bar.value))
     const selected = !!selBar.value && selBar.value.key === bar.key
     return {
       bar,
@@ -327,7 +439,8 @@ const barViews = computed(() => {
       w,
       y: Math.min(yv, y0),
       h: Math.abs(y0 - yv),
-      color: isAbove(bar) ? chartPalette.critical : base,
+      ghostH: better ? Math.max(0, yv - y(bar.value)) : 0,
+      color: isAbove(bar) && !better ? chartPalette.critical : base,
       selected,
       dim: !!selBar.value && !selected && cur.value !== i,
       label: w >= 14 ? clipText(name, w - 4, { min: 1 }) : '',
@@ -419,6 +532,12 @@ defineExpose({
   bars: () => bars.value,
   /** 加權平均 */
   weightedMean: () => layout.value.weightedMean,
+  /** 超標項目降到目標可減少的面積（showExcess 時才有） */
+  excess: () => excess.value,
+  /** 目前試算的結果；沒有勾選時為 null */
+  improvement: () => improvement.value,
+  /** 指定試算降到目標的類別 */
+  setImproved,
 })
 </script>
 
@@ -432,5 +551,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.vw-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.vw-link:hover {
+  text-decoration: underline;
+}
+
+.vw-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

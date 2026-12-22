@@ -12,6 +12,24 @@
           @click="setSelected(null)"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="beyond" class="tabular-nums" :style="{ color: beyond.total ? chartTheme.danger : undefined }" data-beyond>{{ beyondText }}</span>
+    </div>
+
+    <!-- 比較兩個系列 -->
+    <div v-if="(props.comparable && allSeries.length > 1) || pair" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+      <template v-if="props.comparable && allSeries.length > 1">
+        <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="s in visibleSeries" :key="s.key" :value="s.key">{{ s.label }}</option>
+        </select>
+        <span aria-hidden="true">→</span>
+        <select :value="compareDraft[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="s in visibleSeries" :key="s.key" :value="s.key">{{ s.label }}</option>
+        </select>
+      </template>
+      <span v-if="diffSummaryText" class="tabular-nums text-content-primary" data-diff-summary>{{ diffSummaryText }}</span>
+      <button v-if="pair && props.comparable" type="button" class="dp-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
     </div>
 
     <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
@@ -102,18 +120,35 @@
             stroke-opacity="0.6"
             data-range
           />
+          <!-- 比較的差值：起點到終點的箭頭，數字寫在右側 -->
+          <g v-if="row.diff" data-diff-arrow :data-diff="row.diff.value">
+            <line v-if="row.diff.path" :x1="row.diff.x0" :x2="row.diff.x1" :y1="row.y" :y2="row.y" stroke-width="2" :style="{ stroke: row.diff.color }" />
+            <path v-if="row.diff.path" :d="row.diff.path" :style="{ fill: row.diff.color }" data-diff-head />
+          </g>
           <circle
             v-for="(dot, di) in row.dots"
             :key="dot.v.series"
             :cx="dot.x"
             :cy="row.y"
             :r="dot.strong ? 7 : 5.5"
-            :style="{ fill: dot.color, stroke: dot.strong ? chartTheme.text : chartTheme.surface, opacity: dot.dim ? 0.2 : 1 }"
-            :stroke-width="dot.strong ? 2 : 1.5"
+            :style="{ fill: dot.color, stroke: dot.strong ? chartTheme.text : dot.beyond ? chartTheme.danger : chartTheme.surface, opacity: dot.dim ? 0.2 : 1 }"
+            :stroke-width="dot.strong || dot.beyond ? 2 : 1.5"
             :data-dot="dot.v.series"
             :data-value="dot.v.value"
+            :data-beyond-dot="dot.beyond ? '' : undefined"
             @mouseenter="show(ri, di)"
           />
+          <text
+            v-if="row.diffText"
+            :x="svgWidth - 4"
+            :y="row.y"
+            dy="0.35em"
+            text-anchor="end"
+            font-size="11"
+            font-weight="600"
+            :style="{ fill: row.diffColor }"
+            data-diff-text
+          >{{ row.diffText }}</text>
         </g>
       </svg>
 
@@ -137,6 +172,7 @@
             <span>{{ v.label }}</span>
             <span class="ml-auto pl-3">{{ withUnit(fmt(v.value)) }}</span>
           </div>
+          <div v-if="tooltipDiff" class="mt-0.5 tabular-nums" :style="{ color: tooltipDiff.color }" data-tooltip-diff>{{ tooltipDiff.text }}</div>
           <div v-if="tooltipRows.length > 1" class="mt-0.5 border-t border-stroke-light pt-0.5 tabular-nums text-content-primary">{{ t.range(withUnit(fmt(tooltipData.range))) }}</div>
         </div>
       </slot>
@@ -150,6 +186,7 @@
             <th scope="col">{{ props.categoryLabel || t.category }}</th>
             <th v-for="s in visibleSeries" :key="s.key" scope="col">{{ s.label }}</th>
             <th scope="col">{{ t.rangeHeader }}</th>
+            <th v-if="pair" scope="col">{{ t.diffHeader(seriesLabel(pair[0]), seriesLabel(pair[1])) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -157,6 +194,7 @@
             <th scope="row">{{ catText(r.key) }}</th>
             <td v-for="s in visibleSeries" :key="s.key">{{ cellText(r, s.key) }}</td>
             <td>{{ r.values.length > 1 ? withUnit(fmt(r.range)) : '—' }}</td>
+            <td v-if="pair">{{ diffCell(r) }}</td>
           </tr>
         </tbody>
       </table>
@@ -172,7 +210,23 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { dotDomain, dotPlotRows, dotStep, inferDotSeries, widestRow, type DotMove, type DotPlotRow, type DotPlotSort, type DotSeries } from './utils/dotPlot'
+import {
+  dotBeyond,
+  dotDiff,
+  dotDiffSummary,
+  dotDomain,
+  dotPlotRows,
+  dotStep,
+  inferDotSeries,
+  isDotBeyond,
+  widestRow,
+  type DotLimitSide,
+  type DotMove,
+  type DotPlotCompare,
+  type DotPlotRow,
+  type DotPlotSort,
+  type DotSeries,
+} from './utils/dotPlot'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -186,6 +240,8 @@ import { clipText } from '../shared/textClip'
  * - 圖例點擊隱藏 / 顯示系列（v-model:hidden-series），滑過圖例強調該系列
  * - 滑過一列：整列打底，tooltip 列出所有系列（由大到小）與差距；點一列選取（v-model:selected）
  * - 鍵盤：Tab 進入後 ↑ ↓ 換列、← → 在點之間移動、Home / End、Enter 選取、Esc 關閉
+ * - 比較兩個系列（v-model:compare、comparable）：每列畫箭頭並寫出差值，可用 diff-desc / diff-asc 排序
+ * - limit-side：把超過（或低於）參考線的點加紅框，並統計各系列有幾點
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -211,6 +267,14 @@ export interface DotPlotChartProps {
   /** 參考線（目標、規格） */
   reference?: number | null
   referenceLabel?: string
+  /** 參考線是上限或下限；設定後超出的點加紅框並統計 */
+  limitSide?: DotLimitSide | null
+  /** 比較的兩個系列 [起點, 終點]（可 v-model:compare） */
+  compare?: DotPlotCompare | null
+  /** 顯示選擇比較系列的選單 */
+  comparable?: boolean
+  /** 數值越高越好；決定差值的顏色，null 表示不分好壞 */
+  higherIsBetter?: boolean | null
   /** 數值軸範圍；不給時依資料 */
   domain?: [number, number] | null
   /** 點之間畫線表示差距 */
@@ -241,6 +305,10 @@ const props = withDefaults(defineProps<DotPlotChartProps>(), {
   sort: 'none',
   reference: null,
   referenceLabel: '',
+  limitSide: null,
+  compare: null,
+  comparable: false,
+  higherIsBetter: null,
   domain: null,
   showRange: true,
   rowHeight: 28,
@@ -262,6 +330,7 @@ const emit = defineEmits<{
   (e: 'dot-hover', dot: DotPlotDotEvent | null): void
   (e: 'update:selected', category: string | null): void
   (e: 'update:hiddenSeries', keys: string[]): void
+  (e: 'update:compare', compare: DotPlotCompare | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -274,7 +343,46 @@ const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categor
 const hidden = computed(() => new Set(props.hiddenSeries))
 const visibleSeries = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)))
 const legend = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i), hidden: hidden.value.has(s.key) })))
-const rows = computed(() => dotPlotRows(props.data, { categoryField: props.categoryField, series: allSeries.value, hidden: props.hiddenSeries, sort: props.sort }))
+const seriesLabel = (key: string) => allSeries.value.find((s) => s.key === key)?.label ?? key
+
+// === 比較兩個系列 ===
+const selectCls =
+  'h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+/** 選單目前的值；只選了一邊時還不算比較 */
+const compareDraft = ref<[string, string]>(props.compare ? [...props.compare] : ['', ''])
+watch(
+  () => (props.compare ? JSON.stringify(props.compare) : ''),
+  () => (compareDraft.value = props.compare ? [...props.compare] : ['', '']),
+)
+/** 兩個系列都看得到、而且不是同一個，才算比較 */
+const pair = computed<DotPlotCompare | null>(() => {
+  const [a, b] = compareDraft.value
+  const shown = (k: string) => visibleSeries.value.some((s) => s.key === k)
+  return a !== b && shown(a) && shown(b) ? [a, b] : null
+})
+function setCompare(v: DotPlotCompare | null): void {
+  compareDraft.value = v ? [...v] : ['', '']
+  emit('update:compare', v ? [...v] : null)
+  liveText.value = v ? diffSummaryText.value : t.value.compareCleared
+}
+function pickCompare(side: 0 | 1, key: string): void {
+  const next: [string, string] = [...compareDraft.value]
+  const other = side === 0 ? 1 : 0
+  // 選到另一邊已經選的：兩邊對調
+  if (key && next[other] === key) next[other] = next[side]
+  next[side] = key
+  const had = pair.value
+  compareDraft.value = next
+  if (pair.value) setCompare(pair.value)
+  else if (had) {
+    emit('update:compare', null)
+    liveText.value = t.value.compareCleared
+  }
+}
+
+const rows = computed(() =>
+  dotPlotRows(props.data, { categoryField: props.categoryField, series: allSeries.value, hidden: props.hiddenSeries, sort: props.sort, compare: pair.value }),
+)
 const widest = computed(() => widestRow(rows.value))
 const empty = computed(() => !rows.value.length || rows.value.every((r) => !r.values.length))
 
@@ -288,6 +396,34 @@ const cellText = (r: DotPlotRow, key: string) => {
   return v ? withUnit(fmt(v.value)) : '—'
 }
 
+/** 帶正負號；四捨五入後是 0 就不寫符號 */
+const signed = (v: number) => {
+  const abs = fmt(Math.abs(v))
+  return abs === fmt(0) ? withUnit(abs) : `${v > 0 ? '+' : '−'}${withUnit(abs)}`
+}
+const diffColor = (d: number) => {
+  if (props.higherIsBetter === null || d === 0) return chartTheme.text
+  return d > 0 === props.higherIsBetter ? chartTheme.success : chartTheme.danger
+}
+const diffSummaryText = computed(() => {
+  if (!pair.value) return ''
+  const s = dotDiffSummary(rows.value, pair.value)
+  return s.mean === null ? '' : t.value.diffSummary(seriesLabel(pair.value[0]), seriesLabel(pair.value[1]), s.up, s.down, signed(s.mean))
+})
+const diffCell = (r: DotPlotRow) => {
+  const d = pair.value && dotDiff(r, pair.value)
+  return d ? signed(d.diff) : '—'
+}
+const limitOn = computed(() => props.limitSide !== null && props.reference !== null && Number.isFinite(props.reference))
+const beyond = computed(() => (limitOn.value ? dotBeyond(rows.value, props.reference as number, props.limitSide as DotLimitSide) : null))
+const beyondText = computed(() => {
+  const b = beyond.value
+  if (!b) return ''
+  const label = props.referenceLabel || t.value.limit
+  const head = props.limitSide === 'upper' ? t.value.beyondUpper(label, b.total) : t.value.beyondLower(label, b.total)
+  return b.total && b.bySeries.length && allSeries.value.length > 1 ? `${head}${t.value.separator}${b.bySeries.map((s) => t.value.beyondItem(s.label, s.count)).join(t.value.separator)}` : head
+})
+
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
 const rowH = computed(() => Math.max(18, props.rowHeight))
@@ -295,7 +431,13 @@ const labelW = computed(() => {
   const longest = d3.max(rows.value, (r) => estimateTextWidth(catText(r.key), 11)) ?? 20
   return Math.min(svgWidth.value * 0.3, longest + 6)
 })
-const M = computed(() => ({ l: labelW.value + 14, r: 16, t: 22, b: props.reference !== null ? 18 : 6 }))
+/** 右側差值欄的寬度 */
+const diffW = computed(() => {
+  const p = pair.value
+  if (!p) return 0
+  return (d3.max(rows.value, (r) => estimateTextWidth(diffCell(r), 11)) ?? 0) + 10
+})
+const M = computed(() => ({ l: labelW.value + 14, r: 16 + diffW.value, t: 22, b: props.reference !== null ? 18 : 6 }))
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => rowH.value * Math.max(1, rows.value.length))
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
@@ -317,14 +459,27 @@ const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
 const selRow = computed(() => (props.selected === null ? null : (rows.value.find((r) => r.key === String(props.selected)) ?? null)))
 
+/** 起點到終點的箭頭；兩點太近時不畫（只留右側數字） */
+function diffArrow(x0: number, x1: number, y: number, value: number) {
+  const dir = x1 >= x0 ? 1 : -1
+  const tip = x1 - dir * 7
+  const base = tip - dir * 6
+  const long = Math.abs(x1 - x0) >= 22
+  return { value, color: diffColor(value), x0, x1: base, path: long ? `M${tip},${y}L${base},${y - 4}L${base},${y + 4}Z` : '' }
+}
+
 const rowViews = computed(() => {
   const x = xScale.value
   const focusSeries = cur.value ? rows.value[cur.value.r]?.values[cur.value.d]?.series : null
   return rows.value.map((row, ri) => {
     const isCur = !!cur.value && cur.value.r === ri
     const selected = !!selRow.value && selRow.value.key === row.key
+    const d = pair.value ? dotDiff(row, pair.value) : null
     return {
       row,
+      diff: d ? diffArrow(x(d.from), x(d.to), rowY(ri), d.diff) : null,
+      diffText: pair.value ? diffCell(row) : '',
+      diffColor: d ? diffColor(d.diff) : chartTheme.textMuted,
       y: rowY(ri),
       label: clipText(catText(row.key), labelW.value, { min: 3 }),
       x0: row.min === null ? null : x(row.min),
@@ -336,7 +491,10 @@ const rowViews = computed(() => {
         x: x(v.value),
         color: colorOf(v.seriesIndex),
         strong: isCur && cur.value!.d === di,
-        dim: legendHover.value ? v.series !== legendHover.value : !!focusSeries && !isCur && v.series !== focusSeries,
+        beyond: limitOn.value && isDotBeyond(v.value, props.reference as number, props.limitSide as DotLimitSide),
+        dim: legendHover.value
+          ? v.series !== legendHover.value
+          : (!!focusSeries && !isCur && v.series !== focusSeries) || (!!pair.value && !isCur && !pair.value.includes(v.series)),
       })),
     }
   })
@@ -352,6 +510,11 @@ const tooltipData = computed(() => (cur.value ? dotEvent(cur.value.r, cur.value.
 const tooltipRows = computed(() => {
   if (!cur.value) return []
   return [...(rows.value[cur.value.r]?.values ?? [])].reverse().map((v) => ({ ...v, color: colorOf(v.seriesIndex) }))
+})
+const tooltipDiff = computed(() => {
+  const row = cur.value && rows.value[cur.value.r]
+  const d = row && pair.value ? dotDiff(row, pair.value) : null
+  return d && pair.value ? { text: t.value.diffText(seriesLabel(pair.value[0]), seriesLabel(pair.value[1]), signed(d.diff)), color: diffColor(d.diff) } : null
 })
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
@@ -448,6 +611,8 @@ defineExpose({
   rows: () => rows.value,
   /** 數值軸範圍 */
   domain: () => xDomain.value,
+  /** 比較兩個系列 [起點, 終點]；null 取消 */
+  setCompare,
 })
 </script>
 
@@ -461,5 +626,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.dp-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.dp-link:hover {
+  text-decoration: underline;
+}
+
+.dp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

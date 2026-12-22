@@ -16,6 +16,9 @@
           紅色虛線是目標（<code>reference</code>）。上方切換排序：<code>range-desc</code> 依差距（班別間落差最大的排最上面）、
           <code>series:晚班</code> 依某一班。<strong>點圖例</strong>隱藏 / 顯示班別，<strong>點一列選取</strong>（<code>v-model:selected</code>）。
           Tab 進圖後 ↑ ↓ 換線、← → 在點之間移動、Enter 選取、Esc 關閉。
+          <strong>挑兩個班別比較</strong>（<code>comparable</code>、<code>v-model:compare</code>）：每列畫出從早班到晚班的箭頭、右側寫差值，
+          <code>diff-desc</code> 依差值排序；不良率越低越好（<code>:higher-is-better="false"</code>），上升用紅色。
+          <code>limit-side="upper"</code> 把超過目標的點加紅框，並在標題列統計各班有幾點。
         </p>
         <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="排序">
           <ChptButton v-for="s in sorts" :key="s.value" size="sm" :is-outline="sort !== s.value" @click="sort = s.value">{{ s.label }}</ChptButton>
@@ -24,6 +27,10 @@
           <DotPlotChart
             v-model:selected="picked"
             v-model:hidden-series="hiddenSeries"
+            v-model:compare="compare"
+            comparable
+            :higher-is-better="false"
+            limit-side="upper"
             :data="shiftRates"
             category-field="line"
             :sort="sort"
@@ -97,8 +104,10 @@ const sorts = [
   { value: 'range-desc', label: '依差距' },
   { value: 'max-desc', label: '依最高' },
   { value: 'series:晚班', label: '依晚班' },
+  { value: 'diff-desc', label: '依比較差值' },
 ]
 const sort = ref('range-desc')
+const compare = ref(['早班', '晚班'])
 const shiftRates = [
   { line: 'SMT-1', 早班: 0.82, 中班: 1.05, 晚班: 1.62 },
   { line: 'SMT-2', 早班: 1.21, 中班: 1.18, 晚班: 1.34 },
@@ -113,10 +122,12 @@ const hiddenSeries = ref([])
 const sCode = `<DotPlotChart
   v-model:selected="picked"          // 點一列選取
   v-model:hidden-series="hidden"     // 點圖例隱藏的系列
+  v-model:compare="compare" comparable   // ['早班', '晚班']：每列寫出晚班 − 早班
+  :higher-is-better="false"
   :data="[{ line: 'SMT-1', 早班: 0.82, 中班: 1.05, 晚班: 1.62 }, …]"
   category-field="line"
-  sort="range-desc"                  // 'none' | 'range-desc' | 'max-desc' | 'min-asc' | 'series:晚班'
-  :reference="1.5" reference-label="目標"
+  sort="range-desc"                  // 'none' | 'range-desc' | 'max-desc' | 'min-asc' | 'series:晚班' | 'diff-desc' | 'diff-asc'
+  :reference="1.5" reference-label="目標" limit-side="upper"   // 超過目標的點加紅框
   unit="%"
 />`
 
@@ -141,8 +152,12 @@ const props = [
   { name: 'categoryField', type: 'string', def: "'category'", desc: '類別欄位' },
   { name: 'series', type: 'DotSeries[]', def: '[]', desc: '{ key, label?, color? }；不給時取類別欄位以外的數值欄位' },
   { name: 'hiddenSeries', type: 'string[]', def: '[]', desc: '隱藏的系列 key（v-model:hidden-series）；至少留一個' },
-  { name: 'sort', type: 'DotPlotSort', def: "'none'", desc: "'range-desc' 依差距、'max-desc' 依最高、'min-asc' 依最低、'series:<key>' 依某系列由大到小；沒有值的排最後" },
+  { name: 'sort', type: 'DotPlotSort', def: "'none'", desc: "'range-desc' 依差距、'max-desc' 依最高、'min-asc' 依最低、'diff-desc' / 'diff-asc' 依比較的差值（沒有 compare 時維持原順序）、'series:<key>' 依某系列由大到小；沒有值的排最後" },
   { name: 'reference / referenceLabel', type: 'number | null / string', def: "null / ''", desc: '參考線（目標、規格）與名稱' },
+  { name: 'limitSide', type: "'upper' | 'lower' | null", def: 'null', desc: '參考線是上限或下限；超出的點加紅框，標題列統計各系列幾點（剛好等於不算）' },
+  { name: 'compare', type: '[string, string] | null', def: 'null', desc: '比較的兩個系列 [起點, 終點]（v-model:compare）；任一個被隱藏時暫不比較' },
+  { name: 'comparable', type: 'boolean', def: 'false', desc: '顯示選擇比較系列的選單' },
+  { name: 'higherIsBetter', type: 'boolean | null', def: 'null', desc: '決定差值的顏色；null 不分好壞' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值軸範圍；不給時依資料與參考線' },
   { name: 'showRange', type: 'boolean', def: 'true', desc: '點之間畫線表示差距' },
   { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px），圖的高度依列數決定' },
@@ -166,17 +181,21 @@ const events = [
   { name: 'dot-hover', params: '(dot: DotPlotDotEvent | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'update:selected', params: '(category: string | null)', desc: '選取改變（v-model）' },
   { name: 'update:hiddenSeries', params: '(keys: string[])', desc: '點圖例隱藏 / 顯示系列（v-model）' },
+  { name: 'update:compare', params: '(compare: [string, string] | null)', desc: '比較的系列改變（v-model）；只選了一邊時不發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: DotPlotDotEvent | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'rows()', type: '() => DotPlotRow[]', desc: '整理後的列（含最小、最大、差距）' },
   { name: 'domain()', type: '() => [number, number]', desc: '數值軸範圍' },
+  { name: 'setCompare(compare)', type: '(compare: [string, string] | null) => void', desc: '比較兩個系列；null 取消' },
 ]
 const fns = [
-  { name: 'dotPlotRows(data, options?)', type: '→ DotPlotRow[]', def: '—', desc: '整理每列的點與差距並排序（options：categoryField、series、hidden、sort）' },
+  { name: 'dotPlotRows(data, options?)', type: '→ DotPlotRow[]', def: '—', desc: '整理每列的點與差距並排序（options：categoryField、series、hidden、sort、compare）' },
   { name: 'dotDomain(rows, reference?)', type: '→ [number, number]', def: '—', desc: '數值軸範圍（含參考值，左右留 5%）' },
   { name: 'inferDotSeries(data, categoryField?) / widestRow(rows)', type: '→ DotSeries[] / DotPlotRow | null', def: '—', desc: '推測系列欄位／差距最大的列' },
+  { name: 'dotDiff(row, compare) / dotDiffSummary(rows, compare)', type: '→ DotDiff | null / DotDiffSummary', def: '—', desc: '一列的 { from, to, diff }／上升、下降列數與平均差值' },
+  { name: 'dotBeyond(rows, reference, side) / isDotBeyond(value, reference, side)', type: '→ { total, bySeries } / boolean', def: '—', desc: '超出參考線的點數（依系列分開）／單一數值是否超出' },
   { name: 'dotStep(rows, r, d, move)', type: '→ { r, d }', def: '—', desc: '鍵盤移動（換列時盡量停在同一個系列）' },
 ]
 </script>

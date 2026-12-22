@@ -13,14 +13,38 @@
           @click="setSelected(null)"
         >{{ t.clear }}</button>
       </span>
+      <span v-if="props.showSizeBy && grid.total" class="ml-auto inline-flex items-center gap-1.5">
+        <span aria-hidden="true">{{ t.sizeBy }}</span>
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sizeBy" data-size-by>
+          <button
+            v-for="o in sizeOptions"
+            :key="o.value"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="sizeByLocal === o.value"
+            :data-size="o.value"
+            @click="setSizeBy(o.value)"
+          >{{ o.label }}</button>
+        </span>
+      </span>
     </div>
+    <p v-if="sizeNote && grid.total" class="text-xs text-content-secondary" data-size-note>{{ sizeNote }}</p>
+    <p v-if="props.rangeSelectable && grid.total" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
+      <template v-if="block">
+        <span class="tabular-nums text-content-primary" data-range-info>{{ blockText }}</span>
+        <button type="button" class="pc-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
 
     <p v-if="!grid.total" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
       <svg
+        ref="svgRef"
         :width="svgWidth"
         :height="svgHeight"
         class="pc-svg block"
+        :class="{ 'pc-selectable': props.rangeSelectable }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -28,6 +52,7 @@
         @keydown="onKeydown"
         @blur="clearHover"
         @mouseleave="clearHover"
+        @pointerdown="onPointerdown"
       >
         <!-- 滑過時的十字帶：整列與整欄 -->
         <g v-if="cur" aria-hidden="true">
@@ -68,13 +93,13 @@
         <!-- 格子 -->
         <g>
           <template v-for="(row, ri) in grid.values" :key="`g${ri}`">
-            <g v-for="(v, ci) in row" :key="`g${ri}-${ci}`" class="cursor-pointer" :data-cell="`${ri}-${ci}`" :data-value="v" @mouseenter="show(ri, ci)" @click="toggleSelect(ri, ci)">
+            <g v-for="(v, ci) in row" :key="`g${ri}-${ci}`" class="cursor-pointer" :data-cell="`${ri}-${ci}`" :data-value="v" @mouseenter="show(ri, ci)" @click="onCellClick(ri, ci)">
               <rect :x="colX(ci) - cellW / 2" :y="rowY(ri) - cellH / 2" :width="cellW" :height="cellH" fill="transparent" />
               <circle
                 v-if="v > 0"
                 :cx="colX(ci)"
                 :cy="rowY(ri)"
-                :r="radius(v)"
+                :r="radius(v, ri, ci)"
                 :style="{ fill: dotColor, stroke: isStrong(ri, ci) ? chartTheme.text : 'none', opacity: dimCell(ri, ci) ? 0.3 : 1 }"
                 :stroke-width="isStrong(ri, ci) ? 2 : 0"
                 fill-opacity="0.85"
@@ -84,6 +109,22 @@
             </g>
           </template>
         </g>
+
+        <!-- 圈選的一塊 -->
+        <rect
+          v-if="block"
+          :x="colX(block.c0) - cellW / 2 + 0.5"
+          :y="rowY(block.r0) - cellH / 2 + 0.5"
+          :width="(block.c1 - block.c0 + 1) * cellW - 1"
+          :height="(block.r1 - block.r0 + 1) * cellH - 1"
+          rx="3"
+          class="pointer-events-none"
+          :style="{ fill: chartTheme.accent, stroke: chartTheme.accent }"
+          fill-opacity="0.08"
+          stroke-width="1.5"
+          aria-hidden="true"
+          data-range-rect
+        />
 
         <!-- 合計：右側每列、下方每欄 -->
         <g v-if="props.showTotals" aria-hidden="true">
@@ -155,13 +196,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { labelEvery, punchCardGrid, punchPeak, punchRadius, punchStep, type PunchCardDatum, type PunchMove } from './utils/punchCard'
+import {
+  labelEvery,
+  punchBlockSummary,
+  punchCardGrid,
+  punchPeak,
+  punchRadius,
+  punchScaleMax,
+  punchStep,
+  type PunchBlock,
+  type PunchBlockSummary,
+  type PunchCardDatum,
+  type PunchMove,
+  type PunchSizeBy,
+} from './utils/punchCard'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -174,8 +228,16 @@ import { clipText } from '../shared/textClip'
  * - 欄是數字時自動由小到大排（0～23 時）；欄名太密時隔幾個寫一個，滑到的那一欄一定寫出來
  * - 滑過格子時整列、整欄打底，合計長條也跟著強調；tooltip 顯示數值、佔該列與佔全部的比例
  * - 點格子選取（v-model:selected）；鍵盤：Tab 進入後方向鍵移動、Home / End 到列首列尾、Enter 選取、Esc 關閉
+ * - 圓點大小可改以該列或該欄的最大值為準（v-model:size-by、show-size-by），量小的列也看得出自己集中在哪
+ * - range-selectable：拖曳（或 Shift + 方向鍵）圈選一塊格子，顯示合計、佔比與集中倍數（v-model:range）
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
+
+/** 圈選的一塊：頭尾的列名與欄名（含） */
+export interface PunchCardRange {
+  rows: [string, string]
+  cols: [string, string]
+}
 
 export interface PunchCardSelection {
   row: string
@@ -208,6 +270,14 @@ export interface PunchCardChartProps {
   color?: string | null
   /** 選取的格子（可 v-model:selected） */
   selected?: PunchCardSelection | null
+  /** 圓點大小以誰的最大值為準（可 v-model:size-by） */
+  sizeBy?: PunchSizeBy
+  /** 顯示「全部 / 各列 / 各欄」切換 */
+  showSizeBy?: boolean
+  /** 可拖曳圈選一塊格子 */
+  rangeSelectable?: boolean
+  /** 圈選的一塊（可 v-model:range） */
+  range?: PunchCardRange | null
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -233,6 +303,10 @@ const props = withDefaults(defineProps<PunchCardChartProps>(), {
   showTotals: true,
   color: null,
   selected: null,
+  sizeBy: 'all',
+  showSizeBy: false,
+  rangeSelectable: false,
+  range: null,
   width: 720,
   autoResize: false,
   debounceDelay: 100,
@@ -249,10 +323,13 @@ const emit = defineEmits<{
   (e: 'cell-click', cell: PunchCardCellEvent): void
   (e: 'cell-hover', cell: PunchCardCellEvent | null): void
   (e: 'update:selected', cell: PunchCardSelection | null): void
+  (e: 'update:sizeBy', sizeBy: PunchSizeBy): void
+  (e: 'update:range', range: PunchCardRange | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // === 資料 ===
@@ -287,7 +364,24 @@ const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const colX = (c: number) => M.value.l + (c + 0.5) * cellW.value
 const rowY = (r: number) => M.value.t + (r + 0.5) * cellH.value
 const maxR = computed(() => Math.max(2, Math.min(cellW.value, cellH.value) / 2 - 1))
-const radius = (v: number) => punchRadius(v, grid.value.max, maxR.value)
+const sizeByLocal = ref<PunchSizeBy>(props.sizeBy)
+watch(
+  () => props.sizeBy,
+  (v) => (sizeByLocal.value = v),
+)
+const scaleMax = computed(() => punchScaleMax(grid.value, sizeByLocal.value))
+const radius = (v: number, r: number, c: number) => punchRadius(v, scaleMax.value(r, c), maxR.value)
+const sizeOptions = computed<{ value: PunchSizeBy; label: string }[]>(() => [
+  { value: 'all', label: t.value.sizeAll },
+  { value: 'row', label: t.value.sizeRow },
+  { value: 'col', label: t.value.sizeCol },
+])
+const sizeNote = computed(() => (sizeByLocal.value === 'row' ? t.value.sizeRowNote : sizeByLocal.value === 'col' ? t.value.sizeColNote : ''))
+function setSizeBy(v: PunchSizeBy): void {
+  if (v === sizeByLocal.value) return
+  sizeByLocal.value = v
+  emit('update:sizeBy', v)
+}
 const colEvery = computed(() => {
   const widest = d3.max(grid.value.cols, (c) => estimateTextWidth(colText(c), 10)) ?? 10
   return labelEvery(grid.value.cols.length, cellW.value, widest)
@@ -309,9 +403,106 @@ const selCell = computed(() => {
 })
 const isStrong = (r: number, c: number) => (cur.value?.r === r && cur.value?.c === c) || (selCell.value?.r === r && selCell.value?.c === c)
 const dimCell = (r: number, c: number) => {
+  const b = block.value
+  if (b) return r < b.r0 || r > b.r1 || c < b.c0 || c > b.c1
   if (cur.value) return cur.value.r !== r && cur.value.c !== c
   return !!selCell.value && !(selCell.value.r === r && selCell.value.c === c)
 }
+
+// === 圈選一塊格子 ===
+const rangeLocal = ref<PunchCardRange | null>(props.range)
+watch(
+  () => props.range,
+  (v) => (rangeLocal.value = v),
+)
+/** 拖曳中：起點與目前的格子（moved 才算圈選，沒移動就是一般點擊） */
+const drag = ref<{ r: number; c: number; r2: number; c2: number; moved: boolean } | null>(null)
+const toBlock = (r: number, c: number, r2: number, c2: number): PunchBlock => ({ r0: Math.min(r, r2), r1: Math.max(r, r2), c0: Math.min(c, c2), c1: Math.max(c, c2) })
+const block = computed<PunchBlock | null>(() => {
+  if (!props.rangeSelectable) return null
+  const d = drag.value
+  if (d?.moved) return toBlock(d.r, d.c, d.r2, d.c2)
+  const v = rangeLocal.value
+  if (!v) return null
+  const g = grid.value
+  const r = g.rows.indexOf(String(v.rows[0]))
+  const r2 = g.rows.indexOf(String(v.rows[1]))
+  const c = g.cols.indexOf(String(v.cols[0]))
+  const c2 = g.cols.indexOf(String(v.cols[1]))
+  // 🔧 資料改變後找不到頭尾時不畫（不要猜一個範圍）
+  return Math.min(r, r2, c, c2) < 0 ? null : toBlock(r, c, r2, c2)
+})
+const blockSummary = computed<PunchBlockSummary | null>(() => (block.value ? punchBlockSummary(grid.value, block.value) : null))
+const spanText = (a: string, b: string) => (a === b ? a : t.value.span(a, b))
+const blockText = computed(() => {
+  const b = block.value
+  const s = blockSummary.value
+  if (!b || !s) return ''
+  const g = grid.value
+  const head = t.value.rangeText(spanText(g.rows[b.r0], g.rows[b.r1]), spanText(colText(g.cols[b.c0]), colText(g.cols[b.c1])), withUnit(fmt(s.total)), pct(s.share))
+  return s.lift === null ? head : `${head}${t.value.separator}${t.value.rangeLift(pct(s.cellShare), s.lift.toFixed(1))}`
+})
+function setRange(v: PunchCardRange | null): void {
+  rangeLocal.value = v
+  emit('update:range', v)
+  liveText.value = v ? blockText.value : t.value.rangeCleared
+}
+function setBlock(b: PunchBlock): void {
+  const g = grid.value
+  setRange({ rows: [g.rows[b.r0], g.rows[b.r1]], cols: [g.cols[b.c0], g.cols[b.c1]] })
+}
+/** 滑鼠位置在哪一格（clamp：拖出圖外時停在最邊的一格） */
+function cellAt(ev: PointerEvent, clamp: boolean): { r: number; c: number } | null {
+  const box = svgRef.value?.getBoundingClientRect()
+  if (!box) return null
+  const R = grid.value.rows.length
+  const C = grid.value.cols.length
+  const c = Math.floor((ev.clientX - box.left - M.value.l) / cellW.value)
+  const r = Math.floor((ev.clientY - box.top - M.value.t) / cellH.value)
+  if (!clamp && (r < 0 || c < 0 || r >= R || c >= C)) return null
+  return { r: Math.min(R - 1, Math.max(0, r)), c: Math.min(C - 1, Math.max(0, c)) }
+}
+/** 拖曳後瀏覽器仍可能送出 click；那一次不要當成選取 */
+let skipClick = false
+function onPointerdown(ev: PointerEvent): void {
+  skipClick = false
+  if (!props.rangeSelectable || ev.button !== 0) return
+  const at = cellAt(ev, false)
+  if (!at) return
+  drag.value = { ...at, r2: at.r, c2: at.c, moved: false }
+  window.addEventListener('pointermove', onPointermove)
+  window.addEventListener('pointerup', onPointerup)
+  window.addEventListener('pointercancel', stopDrag)
+}
+function onPointermove(ev: PointerEvent): void {
+  const d = drag.value
+  const at = d && cellAt(ev, true)
+  if (!d || !at) return
+  drag.value = { ...d, r2: at.r, c2: at.c, moved: d.moved || at.r !== d.r || at.c !== d.c }
+}
+function onPointerup(): void {
+  const d = drag.value
+  stopDrag()
+  if (!d?.moved) return
+  skipClick = true
+  setBlock(toBlock(d.r, d.c, d.r2, d.c2))
+}
+function stopDrag(): void {
+  drag.value = null
+  window.removeEventListener('pointermove', onPointermove)
+  window.removeEventListener('pointerup', onPointerup)
+  window.removeEventListener('pointercancel', stopDrag)
+}
+onBeforeUnmount(stopDrag)
+function onCellClick(r: number, c: number): void {
+  if (skipClick) {
+    skipClick = false
+    return
+  }
+  toggleSelect(r, c)
+}
+/** Shift + 方向鍵的起點；放開 Shift 移動後重新計算 */
+let anchor: { r: number; c: number } | null = null
 
 function cellEvent(r: number, c: number): PunchCardCellEvent {
   const g = grid.value
@@ -379,8 +570,13 @@ function onKeydown(event: KeyboardEvent): void {
       show(p ? p.r : 0, p ? p.c : 0)
       return
     }
-    const n = punchStep(g, cur.value.r, cur.value.c, moves[k])
+    const from = cur.value
+    const n = punchStep(g, from.r, from.c, moves[k])
     show(n.r, n.c)
+    if (event.shiftKey && props.rangeSelectable) {
+      anchor ??= { r: from.r, c: from.c }
+      setBlock(toBlock(anchor.r, anchor.c, n.r, n.c))
+    } else anchor = null
     return
   }
   if ((k === 'Enter' || k === ' ') && cur.value) {
@@ -388,13 +584,18 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value.r, cur.value.c)
     return
   }
-  if (k === 'Escape') clearHover()
+  // Esc：先關提示，再清除圈選
+  if (k === 'Escape') {
+    if (cur.value) clearHover()
+    else if (rangeLocal.value) setRange(null)
+    anchor = null
+  }
 }
 
 const ariaLabel = computed(() => {
   const p = peak.value
   const name = props.title || t.value.title
-  return `${t.value.summary(name, grid.value.rows.length, grid.value.cols.length, withUnit(fmt(grid.value.total)), p ? `${p.row} · ${colText(p.col)}` : '', p ? withUnit(fmt(p.value)) : '')}${t.value.keyHint}`
+  return `${t.value.summary(name, grid.value.rows.length, grid.value.cols.length, withUnit(fmt(grid.value.total)), p ? `${p.row} · ${colText(p.col)}` : '', p ? withUnit(fmt(p.value)) : '')}${t.value.keyHint}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 
 defineExpose({
@@ -402,6 +603,10 @@ defineExpose({
   grid: () => grid.value,
   /** 最大的一格 */
   peak: () => peak.value,
+  /** 圈選一塊格子；null 清除 */
+  setRange,
+  /** 圈選範圍的合計、佔比與集中倍數；沒有圈選時為 null */
+  rangeSummary: () => blockSummary.value,
 })
 </script>
 
@@ -415,5 +620,26 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* 拖曳圈選時不要選到文字；觸控保留上下捲動 */
+.pc-selectable {
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.pc-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.pc-link:hover {
+  text-decoration: underline;
+}
+
+.pc-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

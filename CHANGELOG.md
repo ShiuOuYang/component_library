@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **PunchCardChart 可換大小基準、圈選一塊格子**：`v-model:size-by`（`all`／`row`／`col`）與 `showSizeBy` 讓圓點改以該列或該欄的最大值為準，
+  量小的列也看得出自己集中在哪；`rangeSelectable` 開啟後拖曳或 Shift 加方向鍵圈選，顯示合計、佔比與平均每格是整體的幾倍（`v-model:range`）。
+  新增方法 `setRange()`、`rangeSummary()` 與工具函式 `punchScaleMax`、`punchBlockSummary`
+- **VariwideChart 可試算改善效果**：`showExcess` 列出超標項目降到目標可減少多少面積，點選項目試算改善後的總量與加權平均（`v-model:improved`），
+  圖上以虛線框保留原本的高度；`sortable` 在標題列顯示排序切換（`v-model:sort`）。
+  新增方法 `excess()`、`improvement()`、`setImproved()` 與工具函式 `variwideExcess`、`variwideImprove`
+- **DotPlotChart 可比較兩個系列、標出超標的點**：`v-model:compare` 與 `comparable` 讓每列畫出起點到終點的箭頭並寫出差值，
+  `sort` 多 `diff-desc`、`diff-asc`；`higherIsBetter` 決定顏色。`limitSide` 把超過（或低於）參考線的點加紅框並統計各系列點數。
+  新增方法 `setCompare()` 與工具函式 `dotDiff`、`dotDiffSummary`、`dotBeyond`、`isDotBeyond`
 - **CorrelationMatrix 可聚焦一個參數**：點參數名稱（或在對角線的格子按 Enter）後其他格子淡化，下方由強到弱列出與它顯著相關的參數，點一筆看散佈圖。
   `v-model:focus-field`、`showRanking`（沒有聚焦時列出全部最強的配對）、`rankingCount`；Esc 先關散佈圖、再取消聚焦。
   新增方法 `setFocusField()`、`ranking()` 與工具函式 `correlationPairs`

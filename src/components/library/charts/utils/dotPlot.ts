@@ -33,14 +33,18 @@ export interface DotPlotRow {
   datum: Record<string, unknown>
 }
 
-/** none、range-desc（差距大到小）、max-desc、min-asc，或 'series:<key>' 依某系列由大到小 */
-export type DotPlotSort = 'none' | 'range-desc' | 'max-desc' | 'min-asc' | `series:${string}`
+/** none、range-desc（差距大到小）、max-desc、min-asc，'series:<key>' 依某系列由大到小；diff-desc / diff-asc 依比較的差值（需要 compare） */
+export type DotPlotSort = 'none' | 'range-desc' | 'max-desc' | 'min-asc' | 'diff-desc' | 'diff-asc' | `series:${string}`
+
+/** 比較的兩個系列：[起點, 終點]，差值是終點 − 起點 */
+export type DotPlotCompare = [string, string]
 
 export interface DotPlotOptions {
   categoryField?: string
   series?: readonly DotSeries[]
   hidden?: readonly string[]
   sort?: DotPlotSort
+  compare?: DotPlotCompare | null
 }
 
 const num = (v: unknown): number | null => {
@@ -93,7 +97,10 @@ export function dotPlotRows(data: readonly Record<string, unknown>[], o: DotPlot
   if (sort === 'range-desc') by((r) => (r.values.length ? r.range : null), true)
   else if (sort === 'max-desc') by((r) => r.max, true)
   else if (sort === 'min-asc') by((r) => r.min, false)
-  else if (sort.startsWith('series:')) {
+  else if (sort === 'diff-desc' || sort === 'diff-asc') {
+    const pair = o.compare
+    if (pair) by((r) => dotDiff(r, pair)?.diff ?? null, sort === 'diff-desc')
+  } else if (sort.startsWith('series:')) {
     const key = sort.slice(7)
     by((r) => r.values.find((v) => v.series === key)?.value ?? null, true)
   }
@@ -126,6 +133,62 @@ export function widestRow(rows: readonly DotPlotRow[]): DotPlotRow | null {
   let best: DotPlotRow | null = null
   for (const r of rows) if (r.values.length >= 2 && (!best || r.range > best.range)) best = r
   return best
+}
+
+export interface DotDiff {
+  from: number
+  to: number
+  /** to − from */
+  diff: number
+}
+
+/** 一列在兩個系列之間的差值；任一邊沒有值時為 null */
+export function dotDiff(row: DotPlotRow, compare: DotPlotCompare): DotDiff | null {
+  const from = row.values.find((v) => v.series === compare[0])?.value
+  const to = row.values.find((v) => v.series === compare[1])?.value
+  return from === undefined || to === undefined ? null : { from, to, diff: to - from }
+}
+
+export interface DotDiffSummary {
+  /** 兩邊都有值的列數 */
+  n: number
+  up: number
+  down: number
+  /** 差值的平均；沒有可比較的列時為 null */
+  mean: number | null
+}
+
+export function dotDiffSummary(rows: readonly DotPlotRow[], compare: DotPlotCompare): DotDiffSummary {
+  const diffs = rows.map((r) => dotDiff(r, compare)?.diff).filter((d): d is number => d !== undefined)
+  return {
+    n: diffs.length,
+    up: diffs.filter((d) => d > 0).length,
+    down: diffs.filter((d) => d < 0).length,
+    mean: diffs.length ? diffs.reduce((a, d) => a + d, 0) / diffs.length : null,
+  }
+}
+
+export type DotLimitSide = 'upper' | 'lower'
+
+/** 是否超出參考線（剛好等於不算） */
+export function isDotBeyond(value: number, reference: number, side: DotLimitSide): boolean {
+  return side === 'upper' ? value > reference : value < reference
+}
+
+/** 超出參考線的點數，依系列分開（只列有超出的，順序同 series） */
+export function dotBeyond(rows: readonly DotPlotRow[], reference: number, side: DotLimitSide): { total: number; bySeries: { series: string; label: string; count: number }[] } {
+  const m = new Map<number, { series: string; label: string; count: number }>()
+  let total = 0
+  for (const r of rows) {
+    for (const v of r.values) {
+      if (!isDotBeyond(v.value, reference, side)) continue
+      total++
+      const e = m.get(v.seriesIndex) ?? { series: v.series, label: v.label, count: 0 }
+      e.count++
+      m.set(v.seriesIndex, e)
+    }
+  }
+  return { total, bySeries: [...m.entries()].sort((a, b) => a[0] - b[0]).map(([, e]) => e) }
 }
 
 export type DotMove = 'up' | 'down' | 'left' | 'right' | 'first' | 'last'
