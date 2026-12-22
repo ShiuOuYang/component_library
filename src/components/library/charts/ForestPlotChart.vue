@@ -3,7 +3,24 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span data-confidence>{{ t.confidence(confText) }}</span>
-      <span v-if="countText" class="tabular-nums" data-status-counts>{{ countText }}</span>
+      <span v-if="props.filterable && hasReference && statusOptions.length" class="inline-flex flex-wrap items-center gap-1.5" role="group" :aria-label="t.filterBy" data-status-filters>
+        <button
+          v-for="o in statusOptions"
+          :key="o.value"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="filterActive.includes(o.value)"
+          :data-filter-status="o.value"
+          @click="toggleStatus(o.value)"
+        >
+          <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: statusColor(o.value) }" aria-hidden="true" />{{ o.label }}
+        </button>
+        <template v-if="filterActive.length">
+          <span class="tabular-nums" data-filter-info>{{ t.shownOf(rows.length, allRows.length) }}</span>
+          <button type="button" class="fp-link" data-clear-filter @click="setStatusFilter([])">{{ t.clearFilter }}</button>
+        </template>
+      </span>
+      <span v-else-if="countText" class="tabular-nums" data-status-counts>{{ countText }}</span>
       <span v-if="selRow" class="inline-flex items-center gap-1" data-selected-text>
         {{ t.selected(labelText(selRow.key)) }}
         <button
@@ -133,8 +150,29 @@
           <div v-if="tooltipData.status !== 'none'" class="mt-0.5 border-t border-stroke-light pt-0.5 tabular-nums" :style="{ color: statusColor(tooltipData.status) }">
             {{ statusText(tooltipData.status) }}{{ t.separator }}{{ t.vsReference(signed(tooltipData.mean - (props.reference as number))) }}
           </div>
+          <div v-if="neededN !== null" class="tabular-nums text-content-secondary" data-needed-n>{{ t.neededN(d3.format(',')(neededN)) }}</div>
         </div>
       </slot>
+    </div>
+
+    <!-- 選取一組後，與其他各組比較平均差 -->
+    <div v-if="props.showComparison && selRow && diffs.length" class="flex flex-col gap-1 text-xs text-content-secondary" data-comparison>
+      <p class="font-medium text-content-primary" data-comparison-title>{{ comparisonTitle }}</p>
+      <ul class="flex flex-wrap gap-1.5">
+        <li
+          v-for="d in diffs"
+          :key="d.key"
+          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 whitespace-nowrap tabular-nums text-content-secondary"
+          :class="{ 'font-medium text-content-primary': d.significant }"
+          :data-diff-item="d.key"
+          :data-significant="d.significant ? '' : undefined"
+        >
+          <span>{{ labelText(d.key) }}</span>
+          <span>{{ t.diffText(signed(d.diff), signedNum(d.lower), signedNum(d.upper)) }}</span>
+          <span>{{ d.significant ? t.significant : t.notSignificant }}</span>
+        </li>
+      </ul>
+      <p>{{ t.comparisonNote(confText) }}</p>
     </div>
 
     <div class="sr-only">
@@ -173,7 +211,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { forestCounts, forestDomain, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
+import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -187,6 +225,9 @@ import { clipText } from '../shared/textClip'
  * - 方塊大小依樣本數；依「越高越好 / 越低越好」把顯著的組上色；可畫可接受範圍
  * - 標題列寫出顯著高於、低於目標的組數；滑過一列看平均、區間、半寬、樣本數與跟目標的差
  * - 點一列選取（v-model:selected）；鍵盤：Tab 進入後 ↑ ↓ 換列、Home / End、Enter 選取、Esc 關閉
+ * - show-comparison：選取一組後列出它與其他各組平均差的信賴區間（兩個區間重疊不代表沒有差異，要看平均差的區間）
+ * - filterable：標題列的組數改成按鈕，依與目標的比較篩選（v-model:status-filter）
+ * - 看不出差異的組，提示框估計約需多少樣本才看得出來
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -217,6 +258,12 @@ export interface ForestPlotChartProps {
   rowHeight?: number
   /** 選取的組（v-model:selected） */
   selected?: string | null
+  /** 選取一組後，列出與其他各組平均差的信賴區間（要綁定 v-model:selected） */
+  showComparison?: boolean
+  /** 可依與目標的比較篩選（需要 reference） */
+  filterable?: boolean
+  /** 只顯示這些狀態的組（v-model:status-filter）；空陣列為全部 */
+  statusFilter?: ForestStatus[]
   width?: number
   autoResize?: boolean
   debounceDelay?: number
@@ -248,6 +295,9 @@ const props = withDefaults(defineProps<ForestPlotChartProps>(), {
   showValues: true,
   rowHeight: 28,
   selected: null,
+  showComparison: false,
+  filterable: false,
+  statusFilter: () => [],
   width: 640,
   autoResize: false,
   debounceDelay: 100,
@@ -263,6 +313,7 @@ const emit = defineEmits<{
   (e: 'row-hover', row: ForestRow | null): void
   (e: 'row-click', row: ForestRow): void
   (e: 'update:selected', label: string | null): void
+  (e: 'update:statusFilter', status: ForestStatus[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -271,7 +322,7 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 
 // === 資料 ===
 const hasReference = computed(() => props.reference !== null && Number.isFinite(props.reference))
-const rows = computed(() =>
+const allRows = computed(() =>
   forestRows(props.data, {
     labelField: props.labelField,
     valueField: props.valueField,
@@ -284,16 +335,45 @@ const rows = computed(() =>
     sort: props.sort,
   })
 )
-const counts = computed(() => forestCounts(rows.value))
+const counts = computed(() => forestCounts(allRows.value))
+
+// === 狀態篩選 ===
+const filterLocal = ref<ForestStatus[]>([...props.statusFilter])
+watch(
+  () => props.statusFilter.join(','),
+  () => (filterLocal.value = [...props.statusFilter]),
+)
+/** 資料更新後某個狀態可能已經沒有組了，那個條件不算（否則整張圖會是空的） */
+const filterActive = computed(() => (props.filterable && hasReference.value ? filterLocal.value.filter((s) => counts.value[s] > 0) : []))
+const rows = computed(() => (filterActive.value.length ? allRows.value.filter((r) => filterActive.value.includes(r.status)) : allRows.value))
+const statusOptions = computed(() => {
+  const c = counts.value
+  const all: { value: ForestStatus; label: string }[] = [
+    { value: 'above', label: t.value.countAbove(c.above) },
+    { value: 'below', label: t.value.countBelow(c.below) },
+    { value: 'overlap', label: t.value.countOverlap(c.overlap) },
+  ]
+  return all.filter((o) => c[o.value] > 0)
+})
+function setStatusFilter(v: ForestStatus[]): void {
+  filterLocal.value = [...v]
+  emit('update:statusFilter', [...v])
+  clearHover()
+  liveText.value = t.value.shownOf(rows.value.length, allRows.value.length)
+}
+function toggleStatus(s: ForestStatus): void {
+  setStatusFilter(filterActive.value.includes(s) ? filterActive.value.filter((x) => x !== s) : [...filterActive.value, s])
+}
 
 // === 文字 ===
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
-const signed = (v: number) => {
+const signedNum = (v: number) => {
   const s = fmt(Math.abs(v))
-  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : '−'}${withUnit(s)}`
+  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : '−'}${s}`
 }
+const signed = (v: number) => withUnit(signedNum(v))
 const labelText = (k: string) => (props.labelFormat ? props.labelFormat(k) : k)
 const confText = computed(() => `${Number((props.confidence * 100).toFixed(1))}%`)
 const statusText = (s: ForestStatus) => (s === 'above' ? t.value.above : s === 'below' ? t.value.below : s === 'overlap' ? t.value.overlap : '')
@@ -328,7 +408,7 @@ const M = computed(() => ({ l: labelW.value + 14, r: showValueCol.value ? valueC
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => rowH.value * Math.max(1, rows.value.length))
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
-const xDomain = computed<[number, number]>(() => props.domain ?? forestDomain(rows.value, [props.reference, ...(props.band ?? [])]))
+const xDomain = computed<[number, number]>(() => props.domain ?? forestDomain(allRows.value, [props.reference, ...(props.band ?? [])]))
 const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 70)))
@@ -349,7 +429,30 @@ const active = ref<number | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
-const selRow = computed(() => (props.selected === null ? null : (rows.value.find((r) => r.key === String(props.selected)) ?? null)))
+const selRow = computed(() => (props.selected === null ? null : (allRows.value.find((r) => r.key === String(props.selected)) ?? null)))
+/** 與選取的組比較，依差異大小排序 */
+const diffs = computed(() => {
+  const base = selRow.value
+  if (!props.showComparison || !base) return []
+  return allRows.value
+    .filter((r) => r !== base)
+    .map((r) => forestDiff(r, base, props.confidence))
+    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
+})
+const sameAsBase = computed(() => new Set(diffs.value.filter((d) => !d.significant).map((d) => d.key)))
+const comparisonTitle = computed(() => {
+  if (!selRow.value) return ''
+  const n = diffs.value.filter((d) => d.significant).length
+  const name = labelText(selRow.value.key)
+  return n ? t.value.comparison(name, n) : t.value.comparisonNone(name)
+})
+// 選取由外部的 selected 決定，等它真的改變後再播報比較結果
+watch(
+  () => (props.showComparison ? comparisonTitle.value : ''),
+  (v) => {
+    if (v) liveText.value = v
+  },
+)
 
 const rowViews = computed(() => {
   const x = xScale.value
@@ -366,17 +469,22 @@ const rowViews = computed(() => {
       color: statusColor(row.status),
       valueText: valueTextOf(row),
       selected,
-      dim: !!selRow.value && !selected && cur.value !== ri,
+      // 比較時只淡化沒有顯著差異的組
+      dim: !!selRow.value && !selected && cur.value !== ri && (!props.showComparison || sameAsBase.value.has(row.key)),
     }
   })
 })
 
 const tooltipData = computed(() => (cur.value !== null ? (rows.value[cur.value] ?? null) : null))
+const neededN = computed(() => {
+  const r = tooltipData.value
+  return r?.status === 'overlap' ? forestRequiredN(r, props.reference as number, props.confidence) : null
+})
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const rv = rowViews.value[cur.value]
   if (!rv) return {}
-  return tooltipPlacement(rv.x1, rv.y, svgWidth.value, svgHeight.value, 250, 100)
+  return tooltipPlacement(rv.x1, rv.y, svgWidth.value, svgHeight.value, 250, neededN.value === null ? 100 : 118)
 })
 
 function show(r: number): void {
@@ -439,7 +547,7 @@ function onKeydown(event: KeyboardEvent): void {
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
   const c = counts.value
-  return `${t.value.summary(name, rows.value.length, confText.value, hasReference.value ? fmt(props.reference as number) : '', c.above, c.below)}${t.value.keyHint}`
+  return `${t.value.summary(name, allRows.value.length, confText.value, hasReference.value ? fmt(props.reference as number) : '', c.above, c.below)}${t.value.keyHint}`
 })
 
 defineExpose({
@@ -447,6 +555,10 @@ defineExpose({
   rows: () => rows.value,
   /** 數值軸範圍 */
   domain: () => xDomain.value,
+  /** 與選取的組比較的結果（showComparison 且有選取時才有） */
+  comparison: () => diffs.value,
+  /** 指定狀態篩選；空陣列清除 */
+  setStatusFilter,
 })
 </script>
 
@@ -460,5 +572,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.fp-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.fp-link:hover {
+  text-decoration: underline;
+}
+
+.fp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

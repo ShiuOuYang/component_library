@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **TornadoChart 可試算多個變數同時變動**：`showCombined` 加一列全部變數同時變動的均方根合併範圍並寫出極端範圍；
+  `scenarioSelectable` 可點基準線左右側（鍵盤 ← →）挑幾個變數試算結果（`v-model:scenario`），以各自的影響相加估計、不含交互作用。
+  新增方法 `combined()`、`setScenario()`、`scenarioResult()` 與工具函式 `tornadoCombined`、`tornadoScenario`、`tornadoSideAt`
+- **ForestPlotChart 可兩兩比較、依狀態篩選**：`showComparison` 在選取一組後列出它與其他各組平均差的信賴區間（Welch）；
+  `filterable` 把標題列的組數改成篩選按鈕（`v-model:status-filter`）。無顯著差異的組，提示框會估計約需多少樣本才看得出來。
+  新增方法 `comparison()`、`setStatusFilter()` 與工具函式 `forestDiff`、`forestRequiredN`
+- **StackedBarChart 內建模式切換、可換底層系列、可比較兩個類別**：`modeSwitchable` 與 `v-model:mode`；`rebaseable` 與 `v-model:base-series`
+  把一個系列移到最底層，各類別都從 0 開始才好比較；`comparable` 與 `v-model:compare` 列出兩個類別之間各系列的增減。
+  新增方法 `setMode()`、`setBase()`、`setCompare()`、`comparison()` 與工具函式 `stackCompare`、`baseFirst`
 - **PunchCardChart 可換大小基準、圈選一塊格子**：`v-model:size-by`（`all`／`row`／`col`）與 `showSizeBy` 讓圓點改以該列或該欄的最大值為準，
   量小的列也看得出自己集中在哪；`rangeSelectable` 開啟後拖曳或 Shift 加方向鍵圈選，顯示合計、佔比與平均每格是整體的幾倍（`v-model:range`）。
   新增方法 `setRange()`、`rangeSummary()` 與工具函式 `punchScaleMax`、`punchBlockSummary`

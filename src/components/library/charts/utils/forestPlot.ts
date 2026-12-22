@@ -148,3 +148,54 @@ export function forestCounts(rows: readonly ForestRow[]): Record<ForestStatus, n
   for (const r of rows) c[r.status]++
   return c
 }
+
+/** 標準誤：由信賴區間的半寬反推；樣本數未知時以常態分配處理 */
+function standardError(r: ForestRow, confidence: number): number {
+  const half = (r.upper - r.lower) / 2
+  return half / (r.n !== null && r.n >= 2 ? tCritical(r.n - 1, confidence) : zCritical(confidence))
+}
+
+const zCritical = (confidence: number) => normalQuantile(1 - (1 - Math.min(0.9999, Math.max(0.5, confidence))) / 2)
+
+export interface ForestDiff {
+  key: string
+  /** 與基準組的平均差（row − base） */
+  diff: number
+  lower: number
+  upper: number
+  /** 區間不含 0 */
+  significant: boolean
+}
+
+/**
+ * 兩組平均差的信賴區間（Welch：不假設變異相同）。
+ * 兩個區間重疊不代表沒有顯著差異，要看平均差本身的區間。
+ */
+export function forestDiff(row: ForestRow, base: ForestRow, confidence = 0.95): ForestDiff {
+  const va = standardError(row, confidence) ** 2
+  const vb = standardError(base, confidence) ** 2
+  const v = va + vb
+  let crit = zCritical(confidence)
+  if (row.n !== null && base.n !== null && row.n >= 2 && base.n >= 2 && v > 0) {
+    // 自由度取整數（無條件捨去），偏保守
+    crit = tCritical(Math.max(1, Math.floor((v * v) / ((va * va) / (row.n - 1) + (vb * vb) / (base.n - 1)))), confidence)
+  }
+  const diff = row.mean - base.mean
+  const half = crit * Math.sqrt(v)
+  return { key: row.key, diff, lower: diff - half, upper: diff + half, significant: diff - half > 0 || diff + half < 0 }
+}
+
+/**
+ * 假設目前的平均與標準差不變，要多少樣本區間才不再跨過目標。
+ * 樣本數未知、平均剛好等於目標、或超過 maxN 時為 null。
+ */
+export function forestRequiredN(row: ForestRow, reference: number, confidence = 0.95, maxN = 100_000): number | null {
+  if (row.n === null || row.n < 2) return null
+  const d = Math.abs(row.mean - reference)
+  const sd = standardError(row, confidence) * Math.sqrt(row.n)
+  if (!(d > 0) || !(sd > 0)) return null
+  let n = Math.max(2, Math.floor(((zCritical(confidence) * sd) / d) ** 2))
+  if (n > maxN) return null
+  while (tCritical(n - 1, confidence) * (sd / Math.sqrt(n)) >= d) n++
+  return n
+}
