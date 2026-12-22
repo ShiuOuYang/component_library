@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
+import GridFacetChart from '@/components/library/charts/GridFacetChart.vue'
+import DualAxisComboChart from '@/components/library/charts/DualAxisComboChart.vue'
+import { facetStat, rankFacetValues } from '@/components/library'
+import type { ChartDatum, ChartLayer } from '@/components/library/charts/types/chart.types'
+
+/** 每格摘要、依摘要排列、放大單格 */
+const bars = (k: number): ChartLayer => ({
+  type: 'bar',
+  yAxis: 'left',
+  name: '產量',
+  color: '#3b82f6',
+  data: [10, 30, 20].map((v, i) => ({ t: i + 1, v: v * k })),
+  xValue: (d) => Number(d.t),
+  yValue: (d) => Number(d.v),
+})
+const cell = (site: string, line: string, k: number) => ({ site, line, layers: [bars(k)] })
+/** 合計：A-L1 60、B-L1 600、A-L2 300、B-L2 120 → 欄平均 A 180、B 360；列平均 L1 330、L2 210 */
+const DATA = [cell('A', 'L1', 1), cell('B', 'L1', 10), cell('A', 'L2', 5), cell('B', 'L2', 2)]
+
+let w: ReturnType<typeof mount> | null = null
+afterEach(() => {
+  w?.unmount()
+  w = null
+})
+const mountIt = (props: Record<string, unknown> = {}) =>
+  (w = mount(GridFacetChart as never, {
+    props: { data: DATA, xFacetVar: 'site', yFacetVar: 'line', width: 800, height: 500, autoResize: false, xScaleType: 'linear', ...props } as never,
+    attachTo: document.body,
+  }))
+const headers = (cls: string) => w!.findAll(`.${cls}`).map((h) => h.text())
+const cells = () => w!.findAll('.grid-cell').map((c) => c.attributes('aria-label'))
+const charts = () => w!.findAllComponents(DualAxisComboChart)
+
+describe('GridFacetChart：每格摘要與排列', () => {
+  it('摘要：右上角寫數字、說明是哪個系列；上方留出空間；格式可自訂', async () => {
+    mountIt({ stat: 'sum' })
+    expect(w!.findAll('[data-facet-stat]').map((s) => s.text())).toEqual(['60', '600', '300', '120'])
+    expect(w!.find('[data-facet-stat]').attributes('title')).toBe('產量合計')
+    expect(charts()[0].props('margin')).toMatchObject({ top: 28 })
+    await w!.setProps({ stat: 'max', statFormat: (v: number) => `${v} 片` } as never)
+    expect(w!.findAll('[data-facet-stat]').map((s) => s.text())).toEqual(['30 片', '300 片', '150 片', '60 片'])
+    await w!.setProps({ stat: null } as never)
+    expect(w!.find('[data-facet-stat]').exists()).toBe(false)
+    expect(charts()[0].props('margin')).toMatchObject({ top: 5 })
+  })
+
+  it('依摘要排列欄與列（v-model:sort）；有框選縮放時先還原', async () => {
+    mountIt({ stat: 'sum', sortable: true })
+    expect(headers('col-header')).toEqual(['A', 'B'])
+    charts()[0].vm.$emit('selection-change', { xDomain: [1, 2] })
+    await nextTick()
+    expect(w!.find('.reset-button').exists()).toBe(true)
+    await w!.find('[data-facet-sort]').setValue('desc')
+    expect(w!.emitted('update:sort')).toEqual([['desc']])
+    expect(headers('col-header')).toEqual(['B', 'A'])
+    expect(headers('row-header')).toEqual(['L1', 'L2'])
+    expect(w!.emitted('zoom-reset')).toHaveLength(1)
+    expect(w!.find('.reset-button').exists()).toBe(false)
+    await w!.setProps({ sort: 'asc' } as never)
+    expect(headers('col-header')).toEqual(['A', 'B'])
+    expect(headers('row-header')).toEqual(['L2', 'L1'])
+    // 沒有摘要就沒有排列的依據
+    await w!.setProps({ stat: null } as never)
+    expect(w!.find('[data-facet-sort]').exists()).toBe(false)
+    expect(headers('row-header')).toEqual(['L1', 'L2'])
+  })
+
+  it('共用圖例隱藏堆疊的一段：圖上拿掉那一段，摘要也不算', async () => {
+    const layers = (): ChartLayer[] => [
+      { type: 'stacked-bar', stackKeys: ['good', 'ng'], yAxis: 'left', data: [{ d: 'Mon', good: 90, ng: 10 }, { d: 'Tue', good: 80, ng: 5 }], xValue: (d) => String(d.d) },
+    ]
+    mountIt({ data: [{ site: 'A', line: 'L1', layers: layers() }], xScaleType: 'band', sharedLegend: true, stat: 'sum' })
+    expect(w!.find('[data-facet-stat]').text()).toBe('185')
+    expect(w!.find('[data-facet-stat]').attributes('title')).toBe('合計')
+    const chips = w!.findAll('.legend-chip')
+    expect(charts()[0].props('yLeftDomain')).toEqual([0, 110])
+    await chips[0].trigger('click')
+    expect((charts()[0].props('layers') as ChartLayer[])[0].stackKeys).toEqual(['ng'])
+    expect(w!.find('[data-facet-stat]').text()).toBe('15')
+    // Y 範圍只看顯示中的那一段；全部隱藏時維持原本的
+    expect(charts()[0].props('yLeftDomain')).toEqual([0, 11])
+    await chips[1].trigger('click')
+    expect(charts()[0].props('layers')).toEqual([])
+    expect(charts()[0].props('yLeftDomain')).toEqual([0, 110])
+    expect(w!.find('[data-facet-stat]').exists()).toBe(false)
+  })
+})
+
+describe('GridFacetChart：放大單格', () => {
+  it('放大、上一格／下一格、Esc 回到全部；焦點跟著走', async () => {
+    mountIt({ expandable: true, stat: 'sum' })
+    const open = w!.find('[data-expand="A-L2"]')
+    expect(open.attributes('aria-label')).toBe('放大 A · L2')
+    ;(open.element as HTMLElement).focus()
+    await open.trigger('click')
+    await nextTick()
+    expect(w!.emitted('update:expanded')).toEqual([['A-L2']])
+    expect(cells()).toEqual(['A，L2'])
+    expect(headers('col-header')).toEqual(['A'])
+    expect(charts()[0].props('width')).toBe(720)
+    expect(document.activeElement).toBe(w!.find('[data-facet-back]').element)
+    expect(w!.find('[aria-live]').text()).toBe('A · L2：產量合計 300')
+    await w!.find('[data-facet-next]').trigger('click')
+    expect(cells()).toEqual(['B，L2'])
+    await w!.find('[data-facet-next]').trigger('click')
+    expect(cells()).toEqual(['A，L1'])
+    await w!.find('[data-facet-prev]').trigger('click')
+    expect(cells()).toEqual(['B，L2'])
+    ;(w!.find('[data-facet-back]').element as HTMLElement).focus()
+    await w!.find('[data-facet-back]').trigger('keydown', { key: 'Escape' })
+    await nextTick()
+    expect(cells()).toHaveLength(4)
+    expect(w!.emitted('update:expanded')!.map((e) => e[0])).toEqual(['A-L2', 'B-L2', 'A-L1', 'B-L2', null])
+    expect(document.activeElement).toBe(w!.find('[data-expand="B-L2"]').element)
+  })
+
+  it('scales=fixed 時放大仍用共用範圍；expanded 屬性、找不到的格不放大', async () => {
+    mountIt({ expandable: true, scales: 'fixed', expanded: 'A-L1' })
+    expect(cells()).toEqual(['A，L1'])
+    expect(charts()[0].props('yLeftDomain')).toEqual([0, 330])
+    await w!.setProps({ scales: 'free' } as never)
+    expect(charts()[0].props('yLeftDomain')).toEqual([0, 33])
+    await w!.setProps({ expanded: '沒有這格' } as never)
+    expect(cells()).toHaveLength(4)
+    const api = w!.vm as unknown as { setExpanded: (id: string | null) => void; stats: () => unknown[] }
+    api.setExpanded('Z-9')
+    expect(w!.emitted('update:expanded')).toBeUndefined()
+    expect(api.stats()[0]).toEqual({ x: 'A', y: 'L1', value: null })
+  })
+})
+
+describe('分面摘要的計算', () => {
+  const rows: ChartDatum[] = [{ v: 4, y: 90 }, { v: null, y: 80 }, { v: 8, y: 100 }]
+  const layers: ChartLayer[] = [
+    { type: 'bar', name: '產量', data: rows, xValue: () => 0, yValue: (d) => d.v as number },
+    { type: 'line', legend: { label: '良率' }, data: rows, xValue: () => 0, yValue: (d) => d.y as number },
+  ]
+  it('facetStat：第一個圖層或指定的系列；缺值不算；沒有值時 null', () => {
+    expect(facetStat(layers, 'sum')?.value).toBe(12)
+    expect(facetStat(layers, 'mean')?.value).toBe(6)
+    expect(facetStat(layers, 'min')?.value).toBe(4)
+    expect(facetStat(layers, 'last')?.value).toBe(8)
+    expect(facetStat(layers, 'mean', '良率')?.value).toBe(90)
+    expect(facetStat(layers, 'mean', '沒有')).toBeNull()
+    expect(facetStat(undefined, 'sum')).toBeNull()
+    const stacked: ChartLayer[] = [{ type: 'stacked-bar', stackKeys: ['a', 'b'], data: [{ a: 1, b: 2 }, { a: 3, b: 4 }], xValue: () => 0 }]
+    expect(facetStat(stacked, 'max')?.value).toBe(7)
+    expect(facetStat(stacked, 'max', 'a')?.value).toBe(3)
+  })
+  it('rankFacetValues：好幾格取平均；沒有摘要的排最後；一樣時維持原順序', () => {
+    const cs = [{ key: 'a', stat: 1 }, { key: 'b', stat: 5 }, { key: 'b', stat: 1 }, { key: 'c', stat: 3 }, { key: 'd', stat: null }]
+    expect(rankFacetValues(['d', 'a', 'b', 'c'], cs, 'desc')).toEqual(['b', 'c', 'a', 'd'])
+    expect(rankFacetValues(['d', 'a', 'b', 'c'], cs, 'asc')).toEqual(['a', 'b', 'c', 'd'])
+  })
+})

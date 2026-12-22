@@ -386,3 +386,96 @@ export function nonWorkingRanges(
   }
   return out
 }
+
+// === 排程檢查 ===
+
+/**
+ * 關鍵路徑：決定最後完成時間的那一串任務
+ * @description 從有相依關係的任務裡最晚結束的開始往回找，每一步取最晚結束的前置任務（就是它在決定開始時間；一樣晚的都算）
+ * @returns 任務索引，依開始時間排；沒有相依關係時為空陣列
+ */
+export function ganttCriticalPath(tasks: readonly GanttTask[], links: readonly GanttLink[]): number[] {
+  if (!links.length) return []
+  const before = new Map<number, number[]>()
+  const linked = new Set<number>()
+  for (const { from, to } of links) {
+    linked.add(from).add(to)
+    const l = before.get(to)
+    if (l) l.push(from)
+    else before.set(to, [from])
+  }
+  const latest = (list: readonly number[]): number[] => {
+    const end = list.reduce((m, i) => Math.max(m, tasks[i].end), -Infinity)
+    return list.filter((i) => tasks[i].end === end)
+  }
+  // 用集合記走過的任務：相依關係繞圈時也會停
+  const path = new Set(latest([...linked]))
+  for (const i of path) for (const p of latest(before.get(i) ?? [])) path.add(p)
+  return [...path].sort((a, b) => tasks[a].start - tasks[b].start || tasks[a].end - tasks[b].end)
+}
+
+/**
+ * 每個任務最多可以延後多久而不動到後續任務（毫秒；已經卡到時為 0）；沒有後續任務的不列
+ * @param offTime 一段時間裡有多少非工作時間：前一個星期五做完、下一個星期一開始，其實沒有餘裕
+ */
+export function ganttSlack(
+  tasks: readonly GanttTask[],
+  links: readonly GanttLink[],
+  offTime: (start: number, end: number) => number = () => 0
+): Map<number, number> {
+  const out = new Map<number, number>()
+  for (const { from, to } of links) {
+    const a = tasks[from].end
+    const b = tasks[to].start
+    const gap = b > a ? Math.max(0, b - a - offTime(a, b)) : 0
+    out.set(from, Math.min(out.get(from) ?? Infinity, gap))
+  }
+  return out
+}
+
+/** 期限：任務是結束時間；只寫日期的里程碑（剛好 00:00）算到那一天結束，當天還不算逾期 */
+export function ganttDue(task: GanttTask): number {
+  if (!task.milestone) return task.end
+  const day = d3.timeDay.floor(new Date(task.end))
+  return day.getTime() === task.end ? d3.timeDay.offset(day, 1).getTime() : task.end
+}
+
+/** 逾期：過了期限還沒完成（進度不到 100%，狀態也不在 done 裡）；依期限由早到晚 */
+export function ganttOverdue(tasks: readonly GanttTask[], now: number, done: readonly string[] = ['done']): number[] {
+  return tasks
+    .map((t, i) => ({ i, t, due: ganttDue(t) }))
+    .filter(({ t, due }) => due <= now && !done.includes(t.status) && !(t.progress !== null && t.progress >= 1))
+    .sort((a, b) => a.due - b.due)
+    .map(({ i }) => i)
+}
+
+export interface GanttConflict {
+  /** 第幾列 */
+  row: number
+  /** 先開始的任務 */
+  first: number
+  /** 後開始、撞到前一個的任務 */
+  second: number
+  /** 重疊的時間 */
+  start: number
+  end: number
+}
+
+/**
+ * 同一列時間重疊的任務（同一台機台排了兩張工單）；里程碑不算
+ * @param groups 每列的任務索引，依開始時間排
+ */
+export function ganttConflicts(tasks: readonly GanttTask[], groups: readonly (readonly number[])[]): GanttConflict[] {
+  const out: GanttConflict[] = []
+  groups.forEach((group, row) => {
+    // 和目前為止結束得最晚的比就夠了
+    let last = -1
+    for (const i of group) {
+      const t = tasks[i]
+      if (t.milestone) continue
+      if (last >= 0 && t.start < tasks[last].end) out.push({ row, first: last, second: i, start: t.start, end: Math.min(t.end, tasks[last].end) })
+      if (last < 0 || t.end > tasks[last].end) last = i
+    }
+  })
+  return out
+}

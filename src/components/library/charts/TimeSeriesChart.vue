@@ -10,6 +10,41 @@
         @click="resetZoom()"
       >{{ t.resetZoom }}</button>
     </div>
+    <div v-if="hasData && (smoothChoices.length || limitLines.length)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary">
+      <span v-if="smoothChoices.length" class="inline-flex items-center gap-1.5">
+        {{ t.smooth }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.smooth" data-smooth-switch>
+          <button
+            v-for="o in smoothChoices"
+            :key="o"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="smoothState === o"
+            :data-smooth-option="o"
+            @click="setSmooth(o)"
+          >{{ o > 1 ? o : t.smoothOff }}</button>
+        </span>
+      </span>
+      <span v-if="limitLines.length" class="inline-flex items-center gap-1 tabular-nums" data-breaches>
+        <span :class="breaches.length ? 'text-danger' : ''">{{ t.outText(breaches.length) }}</span>
+        <template v-if="breaches.length">
+          <button type="button" class="ts-link" :aria-label="t.prevOut" data-prev-out @click="jumpOut(-1)">‹</button>
+          <button type="button" class="ts-link" :aria-label="t.nextOut" data-next-out @click="jumpOut(1)">›</button>
+        </template>
+      </span>
+    </div>
+    <!-- 選一段的彙總 -->
+    <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-range>
+      <template v-if="rangeView">
+        <span class="font-medium tabular-nums text-content-primary" data-range-text>{{ rangeView.text }}</span>
+        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
+        <button type="button" class="ts-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <span v-for="r in rangeView.rows" :key="r.series" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums" :data-range-series="r.series">
+          <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>{{ r.text }}
+        </span>
+      </template>
+      <span v-else class="py-0.5" data-range-hint>{{ t.rangeHint }}</span>
+    </div>
 
     <div ref="containerRef" class="relative" :style="{ height: `${props.height}px` }">
       <p v-if="!hasData" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -39,6 +74,16 @@
             </g>
 
             <g :clip-path="`url(#${clipId})`">
+              <rect
+                v-if="rangePx"
+                :x="rangePx.x"
+                y="0"
+                :width="rangePx.w"
+                :height="plotH"
+                :style="{ fill: chartTheme.accent, fillOpacity: 0.1, stroke: chartTheme.accent }"
+                aria-hidden="true"
+                data-range-band
+              />
               <!-- 事件標記（x） -->
               <g v-for="(m, mi) in xMarkersShown" :key="`m${mi}`" aria-hidden="true" data-x-marker>
                 <line :x1="sx(m.x)" :x2="sx(m.x)" :y1="0" :y2="plotH" stroke-dasharray="2 3" :style="{ stroke: m.color ?? chartTheme.textMuted }" />
@@ -65,11 +110,27 @@
                   :d="linePath(b)"
                   fill="none"
                   :style="{ stroke: colorOf(si) }"
-                  :stroke-width="activeSeries === si ? 3 : 2"
-                  :stroke-opacity="seriesDim(si) ? 0.2 : 1"
+                  :stroke-width="smoothBands.length ? 1 : activeSeries === si ? 3 : 2"
+                  :stroke-opacity="seriesDim(si) ? 0.2 : smoothBands.length ? 0.45 : 1"
                   stroke-linejoin="round"
                   stroke-linecap="round"
                   :data-line="b.name"
+                />
+              </g>
+              <!-- 移動平均 -->
+              <g v-if="smoothBands.length" aria-hidden="true">
+                <path
+                  v-for="(b, si) in smoothBands"
+                  v-show="!isHidden(si)"
+                  :key="`s${b.name}`"
+                  :d="linePath(b)"
+                  fill="none"
+                  :style="{ stroke: colorOf(si) }"
+                  :stroke-width="activeSeries === si ? 3.5 : 2.5"
+                  :stroke-opacity="seriesDim(si) ? 0.2 : 1"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                  :data-smooth="b.name"
                 />
               </g>
               <!-- 資料點（點少時） -->
@@ -85,11 +146,30 @@
                       r="2.5"
                       :style="{ fill: colorOf(si), stroke: chartTheme.surface }"
                       stroke-width="1"
-                      :opacity="seriesDim(si) ? 0.2 : 1"
+                      :opacity="seriesDim(si) ? 0.2 : smoothBands.length ? 0.45 : 1"
                     />
                   </template>
                 </template>
               </g>
+            </g>
+
+            <!-- 界限與超出的點 -->
+            <g v-for="l in limitMarks" :key="l.key" aria-hidden="true" data-limit>
+              <line x1="0" :x2="plotW" :y1="l.y" :y2="l.y" stroke-dasharray="5 4" stroke-width="1.5" :style="{ stroke: chartTheme.danger }" />
+              <text :x="limitLabelLeft ? 4 : plotW - 4" :y="l.labelY" :text-anchor="limitLabelLeft ? 'start' : 'end'" class="text-[10px]" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.danger, stroke: chartTheme.surface }">{{ l.text }}</text>
+            </g>
+            <g aria-hidden="true" pointer-events="none">
+              <circle
+                v-for="b in breaches"
+                :key="`${b.series}-${b.index}`"
+                :cx="sx(xs[b.index])"
+                :cy="Math.min(plotH, Math.max(0, sy(bands[b.series].raw[b.index] ?? 0)))"
+                r="4.5"
+                fill="none"
+                stroke-width="1.75"
+                :style="{ stroke: chartTheme.danger, opacity: seriesDim(b.series) ? 0.2 : 1 }"
+                data-out
+              />
             </g>
 
             <!-- 參考線（y） -->
@@ -133,7 +213,7 @@
               :width="plotW"
               :height="plotH"
               fill="transparent"
-              :style="{ cursor: props.zoomable ? 'crosshair' : 'default', touchAction: props.zoomable ? 'pan-y' : 'auto' }"
+              :style="{ cursor: draggable ? 'crosshair' : 'default', touchAction: draggable ? 'pan-y' : 'auto' }"
               aria-hidden="true"
               data-overlay
               @pointerdown="onDown"
@@ -165,6 +245,7 @@
               <span class="inline-block size-2 rounded-full" :style="{ background: v.color }" aria-hidden="true"></span>
               <span class="text-content-secondary">{{ v.series }}</span>
               <span class="ml-auto pl-3 text-content-primary">{{ v.value === null ? '—' : fmtY(v.value) }}</span>
+              <span v-if="v.smooth !== null" class="text-content-tertiary" data-tooltip-smooth>{{ t.smoothed(fmtMean(v.smooth)) }}</span>
               <span v-if="props.mode === 'percent' && v.value !== null" class="text-content-tertiary">{{ pct(v.share) }}</span>
             </div>
             <div v-if="stacked" class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums" data-tooltip-total>
@@ -226,8 +307,11 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   isTimeX,
+  limitBreaches,
+  movingAverage,
   nearestIndex,
   normalizeSeries,
+  spanStats,
   stackBands,
   toXNumber,
   xTotals,
@@ -236,6 +320,7 @@ import {
   zoomSlice,
   type TimeSeriesBand,
   type TimeSeriesInput,
+  type TimeSeriesLimits,
   type TimeSeriesMode,
   type TimeSeriesX,
 } from './utils/timeSeries'
@@ -250,6 +335,9 @@ import { useLocale } from '../shared/config'
  * - 滑過任何位置：垂直十字線對齊最近的時間點，tooltip 列出所有線的值（依值排序）與堆疊合計
  * - 拖曳框選一段時間放大（zoomable），「重設縮放」還原；zoom-change 事件
  * - 圖例：點了顯示 / 隱藏（v-model:hidden-series，至少留一條），滑過或聚焦只亮那一條
+ * - range-selectable：拖曳改為選一段（v-model:range），列出每條線在這段的平均與其他時間的差別，可再放大；鍵盤 Shift + ← →
+ * - smooth：移動平均（v-model:smooth，smooth-options 給切換鈕），原始線變細變淡
+ * - limits：標出超出界限的點並計數，‹ › 或 n / p 逐一跳過去
  * - 參考線（目標、上限）與事件標記（換線、保養）
  * - 鍵盤：Tab 進圖後 ← → 逐點、Home / End、↑ ↓ 切換突顯的線、Enter 選取、Esc 取消；目前的值會念出
  * - 附隱藏的資料表給螢幕閱讀器
@@ -295,6 +383,16 @@ export interface TimeSeriesChartProps {
   hiddenSeries?: string[]
   /** 拖曳框選放大 */
   zoomable?: boolean
+  /** 拖曳改為選一段（不直接放大） */
+  rangeSelectable?: boolean
+  /** 選取的一段（v-model:range） */
+  range?: [TimeSeriesX, TimeSeriesX] | null
+  /** 移動平均的點數；0 或 1 不平均（v-model:smooth）。只用在折線與面積 */
+  smooth?: number
+  /** 可以切換的移動平均點數，例如 [0, 7, 14]；空陣列時不顯示切換 */
+  smoothOptions?: number[]
+  /** 上下限：標出超出的點。只用在折線與面積 */
+  limits?: TimeSeriesLimits | null
   referenceLines?: TimeSeriesReference[]
   xMarkers?: TimeSeriesMarker[]
   /** y 範圍；不給時依資料（percent 模式固定 0～100%） */
@@ -322,6 +420,11 @@ const props = withDefaults(defineProps<TimeSeriesChartProps>(), {
   showPoints: 'auto',
   hiddenSeries: () => [],
   zoomable: true,
+  rangeSelectable: false,
+  range: null,
+  smooth: 0,
+  smoothOptions: () => [],
+  limits: null,
   referenceLines: () => [],
   xMarkers: () => [],
   yDomain: null,
@@ -342,6 +445,8 @@ const emit = defineEmits<{
   (e: 'point-click', point: TimeSeriesPointEvent): void
   (e: 'hover-change', hover: TimeSeriesHover | null): void
   (e: 'update:hiddenSeries', names: string[]): void
+  (e: 'update:range', range: [number, number] | null): void
+  (e: 'update:smooth', window: number): void
   (e: 'zoom-change', domain: [number, number] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -361,6 +466,7 @@ watch(
 )
 const hiddenSet = computed(() => new Set(hidden.value))
 const isHidden = (si: number) => hiddenSet.value.has(props.series[si]?.name)
+const isHiddenName = (name: string) => hiddenSet.value.has(name)
 const visibleCount = computed(() => props.series.filter((_, si) => !isHidden(si)).length)
 function toggleSeries(si: number): void {
   const name = props.series[si].name
@@ -374,6 +480,9 @@ const bands = computed(() => stackBands(norm.value, xs.value, props.mode, hidden
 const totals = computed(() => xTotals(bands.value, xs.value))
 const stacked = computed(() => props.mode === 'stack' || props.mode === 'percent')
 const hasData = computed(() => xs.value.length > 0 && norm.value.some((s) => s.points.some((p) => p.y !== null)))
+
+/** 折線、面積畫的是原值；堆疊後的線不能平均、也不能和界限比 */
+const plain = computed(() => props.mode === 'line' || props.mode === 'area')
 
 // === 縮放 ===
 const zoomDomain = ref<[number, number] | null>(null)
@@ -393,6 +502,139 @@ watch(xs, () => {
   if (zoomDomain.value && !zoomSlice(xs.value, zoomDomain.value)) zoomDomain.value = null
 })
 
+// === 移動平均 ===
+const smoothState = ref(props.smooth)
+watch(
+  () => props.smooth,
+  (v) => {
+    smoothState.value = v
+  },
+)
+const smoothChoices = computed(() => (plain.value ? props.smoothOptions : []))
+const smoothBands = computed<TimeSeriesBand[]>(() =>
+  plain.value && smoothState.value > 1
+    ? bands.value.map((b) => {
+        const y = movingAverage(b.raw, smoothState.value)
+        return { ...b, y1: isHiddenName(b.name) ? y.map(() => null) : y }
+      })
+    : [],
+)
+function setSmooth(n: number): void {
+  if (n === smoothState.value) return
+  smoothState.value = n
+  emit('update:smooth', n)
+  liveText.value = t.value.smoothSet(n)
+}
+
+// === 界限 ===
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const limitLines = computed(() => {
+  if (!plain.value) return []
+  const { upper, lower } = props.limits ?? {}
+  return [
+    ...(isNum(upper) ? [{ key: 'upper', value: upper, text: t.value.upper(fmtY(upper)) }] : []),
+    ...(isNum(lower) ? [{ key: 'lower', value: lower, text: t.value.lower(fmtY(lower)) }] : []),
+  ]
+})
+/** 上限的文字在線上方、下限在線下方（太靠底時也放上方）；自訂的 y 範圍沒涵蓋到的不畫 */
+const limitMarks = computed(() =>
+  limitLines.value
+    .map((l) => ({ ...l, y: sy(l.value) }))
+    .filter((l) => l.y >= 0 && l.y <= plotH.value)
+    .map((l) => ({ ...l, labelY: l.key === 'upper' || l.y + 14 > plotH.value ? l.y - 4 : l.y + 12 })),
+)
+/** 界限的文字放右邊；右邊有超出的點、左邊沒有時改放左邊，不要互相蓋住 */
+const limitLabelLeft = computed(() => {
+  const at = breaches.value.map((b) => sx(xs.value[b.index]))
+  return at.some((x) => x > plotW.value - 80) && !at.some((x) => x < 80)
+})
+/** 顯示中的線、放大範圍內超出界限的點 */
+const breaches = computed(() =>
+  limitLines.value.length
+    ? limitBreaches(bands.value, props.limits).filter((b) => !isHidden(b.series) && xs.value[b.index] >= xDomain.value[0] && xs.value[b.index] <= xDomain.value[1])
+    : [],
+)
+/** 跳到下一個（1）或上一個（−1）超出界限的點 */
+function jumpOut(dir: 1 | -1): void {
+  const list = breaches.value
+  if (!list.length) return
+  const at = list.findIndex((b) => b.index === hoverK.value && b.series === activeSeriesKb.value)
+  let next: number
+  if (at >= 0) next = (at + dir + list.length) % list.length
+  else if (hoverK.value < 0) next = dir > 0 ? 0 : list.length - 1
+  else {
+    const after = list.findIndex((b) => b.index > hoverK.value)
+    next = dir > 0 ? Math.max(0, after) : ((after < 0 ? list.length : after) - 1 + list.length) % list.length
+  }
+  activeSeriesKb.value = list[next].series
+  hoverK.value = -1
+  showK(list[next].index)
+}
+
+// === 選一段 ===
+const toRange = (v: [TimeSeriesX, TimeSeriesX] | null): [number, number] | null => {
+  if (!v) return null
+  const [a, b] = v.map(toXNumber)
+  return Number.isFinite(a) && Number.isFinite(b) ? [Math.min(a, b), Math.max(a, b)] : null
+}
+const rangeLocal = ref<[number, number] | null>(toRange(props.range))
+// 比內容：行內寫的陣列每次重繪都是新的，不要蓋掉使用者選的
+watch(
+  () => JSON.stringify(toRange(props.range)),
+  () => (rangeLocal.value = toRange(props.range)),
+)
+const rangeSel = computed(() => (props.rangeSelectable ? rangeLocal.value : null))
+const rangeStats = computed(() => {
+  const r = rangeSel.value
+  if (!r) return []
+  return spanStats(xs.value, bands.value.filter((b) => !isHiddenName(b.name)), r)
+})
+const rangeView = computed(() => {
+  const r = rangeSel.value
+  if (!r) return null
+  const n = xs.value.filter((x) => x >= r[0] && x <= r[1]).length
+  const z = zoomDomain.value
+  return {
+    text: t.value.rangeText(xText(r[0]), xText(r[1]), n),
+    zoomable: props.zoomable && n > 1 && !(z && z[0] === r[0] && z[1] === r[1]),
+    rows: rangeStats.value.map((s) => {
+      // 兩個平均取一樣的小數位，差距用顯示的數字相減，看起來才對得上
+      const round = (v: number) => Number(v.toFixed(meanDigits(Math.max(Math.abs(s.mean), Math.abs(s.rest ?? 0)))))
+      const mean = round(s.mean)
+      const rest = round(s.rest ?? 0)
+      const d = round(mean - rest)
+      return {
+        series: s.series,
+        color: colorOf(props.series.findIndex((x) => x.name === s.series)),
+        text: s.rest === null ? t.value.rangeMean(s.series, fmtY(mean)) : t.value.rangeCompare(s.series, fmtY(mean), fmtNum(rest), `${d < 0 ? '−' : d > 0 ? '+' : ''}${fmtNum(Math.abs(d))}`),
+      }
+    }),
+  }
+})
+const rangePx = computed(() => {
+  const r = rangeSel.value
+  const z = zoomDomain.value
+  // 整張圖都在選取範圍裡時，底色沒有意義
+  if (!r || (z && z[0] >= r[0] && z[1] <= r[1])) return null
+  const w = sx(r[1]) - sx(r[0])
+  // 只選到一點時也看得到
+  return w >= 2 ? { x: sx(r[0]), w } : { x: sx(r[0]) - 1, w: 2 }
+})
+function setRange(v: [TimeSeriesX, TimeSeriesX] | null): void {
+  const next = toRange(v)
+  if (JSON.stringify(next) === JSON.stringify(rangeLocal.value)) return
+  rangeLocal.value = next
+  emit('update:range', next)
+  const view = rangeView.value
+  liveText.value = view ? `${view.text}${t.value.colon}${view.rows.map((r) => r.text).join(t.value.separator)}` : t.value.rangeCleared
+}
+function zoomToRange(): void {
+  const r = rangeSel.value
+  if (!r || r[0] === r[1]) return
+  zoomDomain.value = [r[0], r[1]]
+  emit('zoom-change', [r[0], r[1]])
+}
+
 // === 版面 ===
 const svgW = computed(() => Math.max(200, effectiveWidth.value))
 const yAxisTitle = computed(() => t.value.axisTitle(props.yLabel, props.unit))
@@ -408,7 +650,7 @@ const xDomain = computed<[number, number]>(() => {
 // 時間用 UTC 刻度（刻度落在整點、整天），數字用線性；兩者的 domain 都吃毫秒數字
 const sxScale = computed(() => ((timeX.value ? d3.scaleUtc() : d3.scaleLinear()) as unknown as d3.ScaleLinear<number, number>).domain(xDomain.value).range([0, plotW.value]))
 const sx = (x: number) => sxScale.value(x)
-const refValues = computed(() => props.referenceLines.map((r) => r.value))
+const refValues = computed(() => [...props.referenceLines.map((r) => r.value), ...limitLines.value.map((l) => l.value)])
 const syScale = computed(() => {
   const s = d3
     .scaleLinear()
@@ -450,10 +692,11 @@ const colorOf = (si: number) => props.series[si]?.color ?? chartPalette.categori
 
 // === 文字 ===
 const defaultFormat = d3.format(',~f')
-const fmtY = (v: number) => {
-  const s = props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6)))
-  return props.unit ? `${s} ${props.unit}` : s
-}
+const fmtNum = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmtY = (v: number) => (props.unit ? `${fmtNum(v)} ${props.unit}` : fmtNum(v))
+/** 平均值的小數位：四位有效數字就夠；一千以上捨入到整數，不要把個位數也捨掉 */
+const meanDigits = (v: number) => (v ? Math.min(20, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(v))))) : 0)
+const fmtMean = (v: number) => fmtY(Number(v.toFixed(meanDigits(v))))
 const pct = (v: number) => d3.format('.1~%')(v)
 const yTickText = (v: number) => (props.mode === 'percent' ? d3.format('.0%')(v) : props.valueFormat ? props.valueFormat(v) : syScale.value.tickFormat(yTicks.value.length)(v))
 const timeFormat = d3.utcFormat('%Y-%m-%d %H:%M')
@@ -469,7 +712,7 @@ const ariaLabel = computed(() => {
   const names = props.series.filter((_, si) => !isHidden(si)).map((s) => s.name)
   const a = xs.value[0]
   const b = xs.value[xs.value.length - 1]
-  return `${t.value.summary(props.title || t.value.title, names.join(t.value.separator), a === undefined ? '' : xText(a), b === undefined ? '' : xText(b))}${t.value.keyHint}`
+  return `${t.value.summary(props.title || t.value.title, names.join(t.value.separator), a === undefined ? '' : xText(a), b === undefined ? '' : xText(b))}${t.value.keyHint}${breaches.value.length ? t.value.outKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 /** 資料表最多列 200 筆（縮放時列出範圍內的） */
 const tableIdx = computed(() => visibleIdx.value.slice(0, 200))
@@ -494,14 +737,18 @@ function hoverAt(k: number): TimeSeriesHover | null {
   }
 }
 const tooltipData = computed(() => (hoverK.value >= 0 ? hoverAt(hoverK.value) : null))
+const smoothOf = (name: string, k: number) => {
+  const v = smoothBands.value.find((b) => b.name === name)?.y1[k]
+  return isNum(v) ? v : null
+}
 /** tooltip 的列：堆疊時依堆疊順序由上到下，否則依值由大到小 */
 const tooltipRows = computed(() => {
   const d = tooltipData.value
   if (!d) return []
-  const rows = d.values.map((v) => ({ ...v, index: props.series.findIndex((s) => s.name === v.series), share: d.total ? Math.max(0, v.value ?? 0) / d.total : 0 }))
+  const rows = d.values.map((v) => ({ ...v, index: props.series.findIndex((s) => s.name === v.series), smooth: smoothOf(v.series, d.index), share: d.total ? Math.max(0, v.value ?? 0) / d.total : 0 }))
   return stacked.value ? rows.reverse() : rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
 })
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, props.height, 200, 40 + tooltipRows.value.length * 18))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, props.height, smoothBands.value.length ? 280 : 200, 40 + tooltipRows.value.length * 18))
 
 function setHover(k: number, pos?: { x: number; y: number }): void {
   const changed = k !== hoverK.value
@@ -525,7 +772,10 @@ function clearHover(): void {
 
 // --- 滑鼠：十字線、框選縮放、點擊 ---
 const brush = ref<{ a: number; b: number } | null>(null)
+const draggable = computed(() => props.zoomable || props.rangeSelectable)
 let brushPointer: number | null = null
+/** Shift + ← → 選一段的起點；游標移動、按其他鍵後重新計算 */
+let rangeAnchor: number | null = null
 const localX = (e: PointerEvent) => {
   const r = (e.currentTarget as Element).getBoundingClientRect()
   return { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -538,7 +788,7 @@ function kAtPixel(px: number): number {
   return Math.min(b, Math.max(a, k))
 }
 function onDown(e: PointerEvent): void {
-  if (!props.zoomable || (e.pointerType === 'mouse' && e.button !== 0)) return
+  if (!draggable.value || (e.pointerType === 'mouse' && e.button !== 0)) return
   ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
   brushPointer = e.pointerId
   const p = localX(e)
@@ -546,6 +796,7 @@ function onDown(e: PointerEvent): void {
 }
 function onMove(e: PointerEvent): void {
   const p = localX(e)
+  rangeAnchor = null
   if (brush.value && brushPointer === e.pointerId) {
     brush.value = { ...brush.value, b: Math.min(plotW.value, Math.max(0, p.x)) }
     if (Math.abs(brush.value.b - brush.value.a) > 4) {
@@ -561,6 +812,10 @@ function onUp(e: PointerEvent): void {
   brush.value = null
   brushPointer = null
   if (b && Math.abs(b.b - b.a) > 6) {
+    if (props.rangeSelectable) {
+      setRange([xs.value[kAtPixel(Math.min(b.a, b.b))], xs.value[kAtPixel(Math.max(b.a, b.b))]])
+      return
+    }
     const toNum = (v: number | Date) => (v instanceof Date ? v.getTime() : v)
     const x0 = toNum(sxScale.value.invert(Math.min(b.a, b.b)) as unknown as number | Date)
     const x1 = toNum(sxScale.value.invert(Math.max(b.a, b.b)) as unknown as number | Date)
@@ -609,6 +864,25 @@ function onKeydown(e: KeyboardEvent): void {
   const [a, b] = slice.value
   if (!xs.value.length) return
   let k = hoverK.value
+  if (props.rangeSelectable && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault()
+    const right = e.key === 'ArrowRight'
+    if (k < 0) {
+      k = right ? a : b
+      rangeAnchor = null
+    }
+    rangeAnchor ??= k
+    k = Math.min(b, Math.max(a, k + (right ? 1 : -1)))
+    showK(k)
+    setRange([xs.value[rangeAnchor], xs.value[k]])
+    return
+  }
+  if (e.key !== 'Shift') rangeAnchor = null
+  if ((e.key === 'n' || e.key === 'p') && breaches.value.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    jumpOut(e.key === 'n' ? 1 : -1)
+    return
+  }
   if (e.key === 'ArrowRight') k = k < 0 ? a : Math.min(b, k + 1)
   else if (e.key === 'ArrowLeft') k = k < 0 ? b : Math.max(a, k - 1)
   else if (e.key === 'Home') k = a
@@ -629,7 +903,8 @@ function onKeydown(e: KeyboardEvent): void {
     if (si >= 0) emitPoint(si, k)
     return
   } else if (e.key === 'Escape') {
-    if (zoomed.value && hoverK.value < 0) resetZoom()
+    if (hoverK.value < 0 && rangeSel.value) setRange(null)
+    else if (hoverK.value < 0 && zoomed.value) resetZoom()
     clearHover()
     return
   } else return
@@ -648,6 +923,15 @@ watch(hidden, () => {
 defineExpose({
   /** 取消縮放 */
   resetZoom,
+  /** 選一段（null 取消） */
+  setRange,
+  /** 選取的一段裡每條線的平均與其他時間的平均 */
+  rangeSummary: () => rangeStats.value,
+  /** 設定移動平均的點數（0 關閉） */
+  setSmooth,
+  /** 超出界限的點 */
+  outOfLimits: () => breaches.value.map((b) => ({ series: bands.value[b.series].name, x: xs.value[b.index], y: bands.value[b.series].raw[b.index], index: b.index })),
+  jumpOut,
   /** 目前的縮放範圍（null = 全部） */
   zoomDomain: () => zoomDomain.value,
   /** 隱藏的線 */
@@ -666,5 +950,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.ts-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.ts-link:hover {
+  text-decoration: underline;
+}
+
+.ts-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>
