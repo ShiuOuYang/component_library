@@ -158,8 +158,9 @@
             <tr class="text-left text-content-secondary">
               <template v-for="c in columns" :key="c.key">
                 <th scope="col" class="py-1 pr-3 font-medium" :class="{ 'text-right': c.key !== 'name' }" :aria-sort="sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined">
-                  <button type="button" class="abc-sort" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
-                    {{ c.label }}<span aria-hidden="true">{{ sort.key === c.key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '' }}</span>
+                  <button type="button" class="abc-sort relative" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
+                    <!-- 箭頭放在欄位右邊的留白裡：換一欄排序時欄寬不變 -->
+                    {{ c.label }}<span v-if="sort.key === c.key" class="absolute left-full top-1/2 -translate-y-1/2 text-[9px] leading-none" aria-hidden="true">{{ sort.dir === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
                 <!-- 占比跟金額的順序一樣，不另外排序 -->

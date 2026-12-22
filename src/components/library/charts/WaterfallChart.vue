@@ -123,6 +123,7 @@ import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth } from './utils/chartText'
 import { truncateText } from './utils/horizontalBar'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -263,6 +264,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 

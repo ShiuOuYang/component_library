@@ -1,17 +1,8 @@
 <template>
   <div ref="containerRef" class="hexbin-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div v-if="props.title || selectedKey || fitText" class="flex flex-wrap items-center gap-2">
+    <div v-if="props.title || fitText" class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="fitText" class="text-xs tabular-nums text-content-secondary" data-fit-text>{{ fitText }}</span>
-      <p v-if="selectedKey && selectedEvent" class="ml-auto flex items-center gap-2 text-xs text-content-secondary">
-        <span data-selected-text>{{ t.selected(selectedEvent.count) }}</span>
-        <button
-          type="button"
-          class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="select(null)"
-        >{{ t.clear }}</button>
-      </p>
     </div>
 
     <div v-if="hasData && (props.radiusAdjustable || props.coreSwitchable)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary" data-controls>
@@ -38,11 +29,6 @@
       </span>
     </div>
     <p v-if="coreText" class="text-xs tabular-nums text-content-primary" data-core-text>{{ coreText }}</p>
-    <p v-if="brushText" class="text-xs tabular-nums text-content-primary" data-brush-text>
-      {{ brushText }}
-      <button type="button" class="hx-link" data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
-    </p>
-    <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-brush-hint>{{ t.brushHint }}</p>
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary" :style="{ height: `${svgHeight}px` }">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative" :style="{ height: `${svgHeight}px` }">
@@ -50,6 +36,7 @@
         :width="chartW"
         :height="svgHeight"
         class="hx-svg block"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.brushable || props.autoResize }"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -177,11 +164,11 @@
             :height="plotH"
             fill="transparent"
             class="cursor-crosshair"
-            :class="{ 'hx-brushable': props.brushable }"
             data-overlay
-            @pointerdown="startBrush"
-            @pointermove="onPointer"
-            @pointerleave="clearHover"
+            @pointerdown="onPointerdown"
+            @pointermove="onTouchMove"
+            @mousemove="onPointer"
+            @mouseleave="clearHover"
             @click="onClick"
           />
         </g>
@@ -203,6 +190,22 @@
       </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
     </div>
+    <p v-if="brushText" class="text-xs tabular-nums text-content-primary" data-brush-text>
+      {{ brushText }}
+      <button type="button" class="hx-link" data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
+    </p>
+    <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-brush-hint>{{ t.brushHint }}</p>
+
+    <!-- 選到的格子：寫在下面，點了之後圖不會往下跳 -->
+    <p v-if="selectedKey && selectedEvent" class="flex items-center gap-2 text-xs text-content-secondary">
+      <span data-selected-text>{{ t.selected(selectedEvent.count) }}</span>
+      <button
+        type="button"
+        class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="select(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <!-- 密度色階 -->
     <div v-if="hasData && props.showLegend" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :style="{ paddingLeft: `${M.l}px` }" data-legend>
@@ -243,10 +246,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
@@ -392,6 +397,13 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以框選時，左右滑就是框選
+  follow: (e) => {
+    if (!props.brushable) onPointer(e)
+  },
+})
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 const chartW = computed(() => Math.max(200, effectiveWidth.value))
@@ -682,48 +694,32 @@ function brushPixels(b: PixelBox): void {
 }
 /** 鍵盤框選的起點格子 */
 let anchor: HexBin | null = null
-let skipClick = false
-let stopDrag: (() => void) | null = null
-function startBrush(event: PointerEvent): void {
-  skipClick = false
-  if (!props.brushable || event.button !== 0) return
-  const rect = (event.currentTarget as Element).getBoundingClientRect()
-  const x0 = event.clientX - rect.left
-  const y0 = event.clientY - rect.top
-  const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, v))
-  const move = (e: PointerEvent) => {
-    const x1 = clamp(e.clientX - rect.left, plotW.value)
-    const y1 = clamp(e.clientY - rect.top, plotH.value)
+const { onPointerdown, consumeClick } = usePointerDrag<{ left: number; top: number; x0: number; y0: number }>({
+  threshold: 0,
+  start: (event) => {
+    if (!props.brushable) return null
+    const { left, top } = (event.currentTarget as Element).getBoundingClientRect()
+    return { left, top, x0: event.clientX - left, y0: event.clientY - top }
+  },
+  move: (event, { left, top, x0, y0 }) => {
+    const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, v))
+    const x1 = clamp(event.clientX - left, plotW.value)
+    const y1 = clamp(event.clientY - top, plotH.value)
     // 兩個方向都要拖開才算框選
     if (dragBox.value || (Math.abs(x1 - x0) > 4 && Math.abs(y1 - y0) > 4)) {
       clearHover()
       dragBox.value = { x0, y0, x1, y1 }
     }
-  }
-  const up = () => {
-    stopDrag?.()
+  },
+  end: () => {
     const b = dragBox.value
     dragBox.value = null
-    if (!b) return
-    skipClick = true
+    if (!b) return false
     anchor = null
     brushPixels(b)
-  }
-  const cancel = () => {
-    stopDrag?.()
-    dragBox.value = null
-  }
-  stopDrag = () => {
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-    window.removeEventListener('pointercancel', cancel)
-    stopDrag = null
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
-  window.addEventListener('pointercancel', cancel)
-}
-onBeforeUnmount(() => stopDrag?.())
+  },
+  cancel: () => (dragBox.value = null),
+})
 /** Shift + 方向鍵：從起點格子框到移到的格子 */
 function extendBrush(from: number, to: number): void {
   if (!anchor) anchor = bins.value[from] ?? null
@@ -765,7 +761,7 @@ function binAt(event: MouseEvent): number {
   const { i, j } = hexBinOf(event.clientX - rect.left, event.clientY - rect.top, r.value)
   return binIndex.value.get(`${i},${j}`) ?? -1
 }
-function onPointer(event: PointerEvent): void {
+function onPointer(event: MouseEvent): void {
   if (dragBox.value) return
   const k = binAt(event)
   if (k < 0) {
@@ -783,10 +779,7 @@ function emitClick(k: number): void {
   emit('bin-click', ev)
 }
 function onClick(event: MouseEvent): void {
-  if (skipClick) {
-    skipClick = false
-    return
-  }
+  if (consumeClick()) return
   const k = binAt(event)
   if (k < 0) {
     select(null)
@@ -875,10 +868,6 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
-}
-
-.hx-brushable {
-  touch-action: pan-y;
 }
 
 .hx-link {

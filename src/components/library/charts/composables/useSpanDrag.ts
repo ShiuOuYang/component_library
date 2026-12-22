@@ -1,4 +1,5 @@
-import { computed, onBeforeUnmount, ref, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef } from 'vue'
+import { usePointerDrag } from './usePointerDrag'
 
 export interface UseSpanDragOptions {
   /** 是否可拖曳 */
@@ -24,45 +25,30 @@ export function useSpanDrag(options: UseSpanDragOptions): {
   consumeClick: () => boolean
 } {
   const state = ref<{ from: number; to: number; moved: boolean } | null>(null)
-  let skipClick = false
   const ordered = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)]
   const dragSpan = computed(() => (state.value?.moved ? ordered(state.value.from, state.value.to) : null))
 
-  function onMove(event: PointerEvent): void {
-    const s = state.value
-    const i = s && options.indexAt(event)
-    if (!s || i === null) return
-    state.value = { ...s, to: i, moved: s.moved || Math.abs(i - s.from) > (options.threshold ?? 0) }
-  }
-  function onUp(): void {
-    const s = state.value
-    stop()
-    if (!s?.moved) return
-    skipClick = true
-    // 拖出去又拖回起點：等於沒有選
-    if (s.from !== s.to) options.onSelect(ordered(s.from, s.to))
-  }
-  function stop(): void {
-    state.value = null
-    window.removeEventListener('pointermove', onMove)
-    window.removeEventListener('pointerup', onUp)
-    window.removeEventListener('pointercancel', stop)
-  }
-  function onPointerdown(event: PointerEvent): void {
-    skipClick = false
-    if (!options.enabled() || event.button !== 0) return
-    const i = options.indexAt(event)
-    if (i === null) return
-    state.value = { from: i, to: i, moved: false }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', stop)
-  }
-  function consumeClick(): boolean {
-    const was = skipClick
-    skipClick = false
-    return was
-  }
-  onBeforeUnmount(stop)
-  return { dragSpan, onPointerdown, consumeClick }
+  const drag = usePointerDrag<number>({
+    // 「有沒有拖動」看的是期別，不是像素
+    threshold: 0,
+    start: (event) => {
+      const from = options.enabled() ? options.indexAt(event) : null
+      state.value = from === null ? null : { from, to: from, moved: false }
+      return from
+    },
+    move: (event, from) => {
+      const to = options.indexAt(event)
+      if (to !== null) state.value = { from, to, moved: !!state.value?.moved || Math.abs(to - from) > (options.threshold ?? 0) }
+    },
+    end: () => {
+      const s = state.value
+      state.value = null
+      if (!s?.moved) return false
+      // 拖出去又拖回起點：等於沒有選
+      if (s.from !== s.to) options.onSelect(ordered(s.from, s.to))
+    },
+    press: () => (state.value = null),
+    cancel: () => (state.value = null),
+  })
+  return { dragSpan, onPointerdown: drag.onPointerdown, consumeClick: drag.consumeClick }
 }

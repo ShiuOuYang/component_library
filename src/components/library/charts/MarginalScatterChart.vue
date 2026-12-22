@@ -8,14 +8,6 @@
         <button type="button" class="ms-link" :aria-label="t.prevOut" :title="t.prevOut" data-prev-out @click="jumpOut(-1)">‹</button>
         <button type="button" class="ms-link" :aria-label="t.nextOut" :title="t.nextOut" data-next-out @click="jumpOut(1)">›</button>
       </span>
-      <span v-if="brushText" class="inline-flex items-center gap-1 text-content-primary" data-brush-text>
-        {{ brushText }}
-        <button type="button" class="ms-link" data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
-      </span>
-      <span v-if="selectedPoint" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
-        {{ t.selected(selectedPoint.label, withUnitX(fmtX(selectedPoint.x)), withUnitY(fmtY(selectedPoint.y))) }}
-        <button type="button" class="ms-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
     </div>
     <div v-if="groupKeys.length > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary">
       <button
@@ -33,7 +25,6 @@
       </button>
     </div>
 
-    <p v-if="compareText" class="text-xs tabular-nums text-content-primary" data-compare-text>{{ compareText }}</p>
     <!-- 各組自己的相關與斜率：合在一起看可能完全相反 -->
     <ul v-if="groupStats.length" class="flex flex-wrap gap-1.5 text-xs" data-group-stats>
       <li v-for="g in groupStats" :key="g.group" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-group-stat="g.group">
@@ -48,7 +39,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="ms-svg block select-none"
+        class="ms-svg block touch-pan-y touch-pinch-zoom select-none"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -102,7 +93,7 @@
         <!-- 迴歸線 -->
         <line v-if="regLine" :x1="regLine.x1" :x2="regLine.x2" :y1="regLine.y1" :y2="regLine.y2" :style="{ stroke: chartTheme.text }" stroke-width="1.25" stroke-dasharray="5 3" pointer-events="none" data-regression />
 
-        <rect :x="L.x0" :y="L.y0" :width="L.x1 - L.x0" :height="L.y1 - L.y0" fill="transparent" class="cursor-crosshair" data-hit @mousedown="onDown" @mousemove="onMove" />
+        <rect :x="L.x0" :y="L.y0" :width="L.x1 - L.x0" :height="L.y1 - L.y0" fill="transparent" class="cursor-crosshair" data-hit @pointerdown="onPointerdown" @mousemove="onMove" />
 
         <!-- 點 -->
         <g pointer-events="none">
@@ -158,6 +149,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="brushText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-brush-text>
+      {{ brushText }}
+      <button type="button" class="ms-link" data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
+    </p>
+    <p v-if="compareText" class="text-xs tabular-nums text-content-primary" data-compare-text>{{ compareText }}</p>
+    <p v-if="selectedPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(selectedPoint.label, withUnitX(fmtX(selectedPoint.x)), withUnitY(fmtY(selectedPoint.y))) }}
+      <button type="button" class="ms-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -187,10 +187,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { correlationPValue, pearson } from './utils/correlation'
@@ -213,7 +215,7 @@ import { useLocale } from '../shared/config'
  * MarginalScatterChart —— 邊際分布散佈圖
  *
  * 中間是兩個變數的散佈圖，上方與右側是各自的直方圖。在散佈圖上拖曳框選一塊範圍，兩側直方圖會標出框選的點落在哪裡，
- * 標題列寫出框選點數、平均與相關係數；滑過直方圖的一箱會強調那一箱的點，點一下就把那一箱設成框選範圍。
+ * 圖下方寫出框選點數、平均與相關係數；滑過直方圖的一箱會強調那一箱的點，點一下就把那一箱設成框選範圍。
  * 常用來看兩個製程參數的關係，以及「某一區的不良是不是集中在另一個參數的某個範圍」。
  *
  * - limits：兩軸的規格界限，超出的點加紅框並計數；標題列 ‹ › 或 n / p 逐一跳過去
@@ -297,6 +299,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    hoverBin.value = null
+  },
+})
 const i18n = useLocale()
 const t = computed(() => i18n.value.marginalScatter)
 
@@ -633,7 +641,6 @@ function activate(p: MarginalPoint): void {
 
 // === 滑鼠：靠近點顯示提示；拖曳框選；點一下選點 ===
 const drag = ref<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
-let origin: { left: number; top: number } | null = null
 function local(event: MouseEvent, svg: SVGSVGElement | null): { x: number; y: number } {
   const rect = svg?.getBoundingClientRect()
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
@@ -661,29 +668,25 @@ function onMove(event: MouseEvent): void {
     emit('point-hover', null)
   }
 }
-function onDown(event: MouseEvent): void {
-  if (event.button !== 0) return
-  event.preventDefault()
-  const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement ?? null
-  svg?.focus({ preventScroll: true })
-  const rect = svg?.getBoundingClientRect()
-  origin = { left: rect?.left ?? 0, top: rect?.top ?? 0 }
-  const x = event.clientX - origin.left
-  const y = event.clientY - origin.top
-  drag.value = { x0: x, y0: y, x1: x, y1: y }
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
-}
-function onDragMove(event: MouseEvent): void {
-  if (!drag.value || !origin) return
-  drag.value = { ...drag.value, x1: event.clientX - origin.left, y1: event.clientY - origin.top }
-}
-function onDragEnd(): void {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
+const { onPointerdown } = usePointerDrag<{ left: number; top: number }>({
+  start: (event) => {
+    const rect = (event.currentTarget as SVGElement | null)?.ownerSVGElement?.getBoundingClientRect()
+    const origin = { left: rect?.left ?? 0, top: rect?.top ?? 0 }
+    const x = event.clientX - origin.left
+    const y = event.clientY - origin.top
+    drag.value = { x0: x, y0: y, x1: x, y1: y }
+    return origin
+  },
+  move: (event, origin) => {
+    if (drag.value) drag.value = { ...drag.value, x1: event.clientX - origin.left, y1: event.clientY - origin.top }
+  },
+  end: finishDrag,
+  press: finishDrag,
+  cancel: () => (drag.value = null),
+})
+function finishDrag(): void {
   const d = drag.value
   drag.value = null
-  origin = null
   if (!d) return
   if (Math.abs(d.x1 - d.x0) < 4 && Math.abs(d.y1 - d.y0) < 4) {
     // 沒拖動：當作點擊
@@ -699,10 +702,6 @@ function onDragEnd(): void {
   }
   setBrush({ x: inv(d.x0, d.x1, xs.value, L.value.x0, L.value.x1), y: inv(d.y0, d.y1, ys.value, L.value.y0, L.value.y1) })
 }
-onUnmounted(() => {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
-})
 
 // === 鍵盤 ===
 const byX = computed(() => [...points.value].filter((p) => activeGroup.value === null || p.group === activeGroup.value).sort((a, b) => a.x - b.x || a.y - b.y))

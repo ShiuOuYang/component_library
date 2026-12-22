@@ -1,11 +1,7 @@
 <template>
   <div class="spaghetti-diagram flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div v-if="props.title || selRouteLabel || selStationLabel || hasBaseline" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div v-if="props.title || hasBaseline" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-if="selRouteLabel || selStationLabel" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
-        {{ t.selectedText([selRouteLabel, selStationLabel].filter(Boolean).join(t.sep)) }}
-        <button type="button" class="sd-link" data-clear-selection @click="clearAll">{{ t.clear }}</button>
-      </span>
       <div v-if="hasBaseline" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
         <button
           v-for="v in VIEWS"
@@ -238,6 +234,12 @@
           </ol>
         </div>
       </div>
+
+      <!-- 選到的路線、站點：寫在最下面，點圖、圖例或表格時都不會往下跳 -->
+      <p v-if="selRouteLabel || selStationLabel" class="flex items-center gap-1 text-xs text-content-primary" data-selected-text>
+        {{ t.selectedText([selRouteLabel, selStationLabel].filter(Boolean).join(t.sep)) }}
+        <button type="button" class="sd-link" data-clear-selection @click="clearAll">{{ t.clear }}</button>
+      </p>
     </template>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
@@ -248,6 +250,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -360,6 +363,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 const VIEWS = ['after', 'before', 'compare'] as const
 type View = (typeof VIEWS)[number]

@@ -5,10 +5,6 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <template v-if="loads.length">
         <span v-if="taktValue" class="tabular-nums text-content-secondary" data-takt-label>{{ i18n.lineBalance.takt(fmt(taktValue)) }}</span>
-        <template v-if="taktChanged">
-          <span class="tabular-nums text-content-tertiary" data-takt-from>{{ i18n.lineBalance.taktFrom(withUnit(originTakt as number)) }}</span>
-          <button type="button" class="lb-link" data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
-        </template>
         <span class="tabular-nums" :style="{ color: overTaktSet.size ? chartTheme.danger : chartTheme.text }">
           {{ i18n.lineBalance.bottleneck(bottleneckName, fmt(summary.bottleneck)) }}
         </span>
@@ -17,7 +13,8 @@
         <span class="tabular-nums text-content-secondary">{{
           summary.minOperators === null ? i18n.lineBalance.operators(summary.operators) : i18n.lineBalance.operatorsMin(summary.operators, summary.minOperators)
         }}</span>
-        <span v-if="overTaktSet.size" class="font-medium tabular-nums" :style="{ color: chartTheme.danger }">{{ i18n.lineBalance.overTakt(overTaktSet.size) }}</span>
+        <!-- 0 站也寫：拖曳節拍線時這一列才不會忽長忽短，把圖推上推下 -->
+        <span v-if="taktValue" class="tabular-nums" :class="overTaktSet.size ? 'font-medium text-danger' : 'text-content-secondary'" data-over-takt>{{ i18n.lineBalance.overTakt(overTaktSet.size) }}</span>
       </template>
     </div>
 
@@ -29,11 +26,9 @@
         :width="effectiveWidth"
         :height="effectiveHeight"
         class="block select-none"
+        :class="{ 'touch-pan-y touch-pinch-zoom': props.draggable }"
         role="group"
         :aria-label="ariaLabel"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointercancel="cancelDrag"
         @mouseleave="hoverId = null"
       >
         <!-- y 軸格線 -->
@@ -66,9 +61,10 @@
             :tabindex="seg.el.id === activeId ? 0 : -1"
             :aria-label="segLabel(seg.el, l)"
             :aria-pressed="props.draggable ? grabbedId === seg.el.id : undefined"
+            :data-element="seg.el.id"
             class="outline-none"
             :class="props.draggable ? (drag ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'"
-            @pointerdown="onPointerDown($event, seg.el)"
+            @pointerdown="segDrag.onPointerdown"
             @mouseenter="hoverId = seg.el.id"
             @focus="activeId = seg.el.id; focusId = seg.el.id"
             @blur="focusId = null"
@@ -166,10 +162,11 @@
             :aria-valuenow="taktValue"
             :aria-valuetext="i18n.lineBalance.taktValue(withUnit(taktValue), summary.overTakt.length)"
             data-takt-handle
-            @pointerdown.stop.prevent="onTaktPointerDown"
+            @pointerdown.stop="onTaktPointerDown"
+            @touchmove.prevent
             @keydown="onTaktKeydown"
           >
-            <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(taktValue)" :y2="y(taktValue)" stroke="transparent" stroke-width="12" />
+            <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(taktValue)" :y2="y(taktValue)" stroke="transparent" class="lb-takt-grab" />
             <circle :cx="M.left + 6" :cy="y(taktValue)" r="6" stroke-width="2" :style="{ fill: chartTheme.surface, stroke: chartPalette.critical }" />
           </g>
         </g>
@@ -196,6 +193,11 @@
     </div>
     <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary">{{ i18n.lineBalance.hint }}</p>
 
+    <!-- 拖過節拍線：原本的節拍與還原 -->
+    <p v-if="taktChanged" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary">
+      <span data-takt-from>{{ i18n.lineBalance.taktFrom(withUnit(originTakt as number)) }}</span>
+      <button type="button" class="lb-link" data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
+    </p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
     <span class="sr-only" aria-live="polite" data-takt-announce>{{ taktLive }}</span>
     <div class="sr-only">
@@ -225,10 +227,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
 import { lineBalanceMax, lineBalanceSummary, moveElement, stationLoads, type LbElement, type LbStation, type LbStationLoad } from './utils/lineBalance'
@@ -310,6 +314,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (hoverId.value = null) })
 
 // ---- 節拍（可拖曳時本地先改，放開才 emit） ----
 const taktLocal = ref<number | null>(props.takt)
@@ -332,7 +337,7 @@ const frozenYMax = ref<number | null>(null)
 const taktDrag = ref(false)
 
 // ---- 資料（拖曳中用預覽的排列） ----
-const drag = ref<{ id: string; from: string; startX: number; startY: number; moved: boolean; pointerId: number } | null>(null)
+const drag = ref<{ id: string; moved: boolean } | null>(null)
 const dropStation = ref<string | null>(null)
 const grabbedId = ref<string | null>(null)
 const grabStation = ref<string | null>(null)
@@ -430,13 +435,8 @@ const ariaLabel = computed(() =>
 )
 
 // ---- 互動：點擊、拖曳 ----
-let suppressClick = false
 function onSegClick(el: LbElement): void {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
-  emit('element-click', el, stationOf(el.station))
+  if (!segDrag.consumeClick()) emit('element-click', el, stationOf(el.station))
 }
 function stationAt(px: number): string | null {
   const sc = x.value
@@ -449,36 +449,31 @@ function localX(e: PointerEvent): number {
   const r = svgRef.value!.getBoundingClientRect()
   return e.clientX - r.left
 }
-function onPointerDown(e: PointerEvent, el: LbElement): void {
-  suppressClick = false
-  if (!props.draggable || e.button !== 0) return
-  drag.value = { id: el.id, from: el.station, startX: e.clientX, startY: e.clientY, moved: false, pointerId: e.pointerId }
-  dropStation.value = el.station
-  svgRef.value?.setPointerCapture?.(e.pointerId)
-}
-function onPointerMove(e: PointerEvent): void {
-  const d = drag.value
-  if (!d) return
-  if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return
-  d.moved = true
-  hoverId.value = null
-  dropStation.value = stationAt(localX(e))
-}
-function onPointerUp(e: PointerEvent): void {
-  const d = drag.value
-  if (!d) return
-  svgRef.value?.releasePointerCapture?.(d.pointerId)
-  const to = d.moved ? stationAt(localX(e)) : null
-  drag.value = null
-  dropStation.value = null
-  if (!d.moved) return
-  suppressClick = true
-  if (to && to !== d.from) commitMove(d.id, to)
-}
-function cancelDrag(): void {
+function clearDrag(): void {
   drag.value = null
   dropStation.value = null
 }
+const segDrag = usePointerDrag<LbElement>({
+  start: (e) => {
+    const id = (e.currentTarget as Element).getAttribute('data-element')
+    const el = props.draggable ? props.elements.find((x) => x.id === id) : undefined
+    if (!el) return null
+    drag.value = { id: el.id, moved: false }
+    return el
+  },
+  move: (e, el) => {
+    drag.value = { id: el.id, moved: true }
+    hoverId.value = null
+    dropStation.value = stationAt(localX(e))
+  },
+  end: (e, el) => {
+    const to = stationAt(localX(e))
+    clearDrag()
+    if (to && to !== el.station) commitMove(el.id, to)
+  },
+  press: clearDrag,
+  cancel: clearDrag,
+})
 function commitMove(id: string, to: string): void {
   const el = props.elements.find((e) => e.id === id)
   if (!el || el.station === to) return
@@ -593,29 +588,31 @@ function taktFromClientY(clientY: number): number {
   const rect = svgRef.value?.getBoundingClientRect()
   return snapTakt(y.value.invert(clientY - (rect?.top ?? 0)))
 }
-function onTaktMove(e: PointerEvent): void {
-  if (!taktDrag.value) return
-  taktLocal.value = taktFromClientY(e.clientY)
-}
-function onTaktUp(e: PointerEvent): void {
-  if (!taktDrag.value) return
+function endTaktDrag(): void {
   taktDrag.value = false
-  const v = taktFromClientY(e.clientY)
   frozenYMax.value = null
-  removeTaktListeners()
-  setTakt(v)
 }
-function removeTaktListeners(): void {
-  window.removeEventListener('pointermove', onTaktMove)
-  window.removeEventListener('pointerup', onTaktUp)
-}
-function onTaktPointerDown(): void {
-  if (taktValue.value === null) return
-  frozenYMax.value = yMax.value
-  taktDrag.value = true
-  window.addEventListener('pointermove', onTaktMove)
-  window.addEventListener('pointerup', onTaktUp)
-}
+const { onPointerdown: onTaktPointerDown } = usePointerDrag<{ before: number }>({
+  threshold: 0,
+  start: () => {
+    if (taktValue.value === null) return null
+    frozenYMax.value = yMax.value
+    taktDrag.value = true
+    return { before: taktValue.value }
+  },
+  move: (e) => (taktLocal.value = taktFromClientY(e.clientY)),
+  end: (e) => {
+    // 先用凍結的比例尺換算，再放開
+    const v = taktFromClientY(e.clientY)
+    endTaktDrag()
+    setTakt(v)
+  },
+  press: endTaktDrag,
+  cancel: ({ before }) => {
+    endTaktDrag()
+    taktLocal.value = before
+  },
+})
 function onTaktKeydown(e: KeyboardEvent): void {
   const cur = taktValue.value
   if (cur === null) return
@@ -632,7 +629,6 @@ function onTaktKeydown(e: KeyboardEvent): void {
   e.preventDefault()
   setTakt(next)
 }
-onUnmounted(removeTaktListeners)
 
 defineExpose({
   /** 用程式設定節拍（同 v-model:takt） */
@@ -649,6 +645,20 @@ defineExpose({
 .lb-takt-handle {
   cursor: ns-resize;
   outline: none;
+  /* SVG 裡的元素要是 block，touch-action 才有效 */
+  display: block;
+  touch-action: none;
+}
+
+.lb-takt-grab {
+  stroke-width: 12px;
+}
+
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .lb-takt-grab {
+    stroke-width: 28px;
+  }
 }
 
 .lb-takt-handle:focus-visible circle {

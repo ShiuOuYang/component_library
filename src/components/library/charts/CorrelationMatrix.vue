@@ -139,6 +139,7 @@ import ChptSegmented from '../ui/ChptSegmented.vue'
 import ChptSwitch from '../ui/ChptSwitch.vue'
 import { chartTheme } from './chartTheme'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useTouchHover } from './composables/useTouchHover'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
 
@@ -280,6 +281,7 @@ const offFocus = (i: number, j: number) => focusIdx.value >= 0 && orderIdx.value
 
 // ---- 版面：格子大小跟著寬度 ----
 const rootRef = ref<HTMLElement | null>(null)
+useTouchHover(rootRef, { clear: () => (hover.value = null) })
 const width = ref(640)
 let observer: ResizeObserver | null = null
 onMounted(() => {

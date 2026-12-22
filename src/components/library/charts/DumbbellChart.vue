@@ -220,6 +220,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -329,6 +330,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (hover.value = null) })
 const beforeName = computed(() => props.beforeLabel || i18n.value.dumbbell.before)
 const afterName = computed(() => props.afterLabel || i18n.value.dumbbell.after)
 

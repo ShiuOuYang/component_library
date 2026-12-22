@@ -275,7 +275,7 @@
           <ChptCodeBlock class="mt-4" :code="funnelCode" />
           <h3 class="text-lg font-semibold text-content-primary mt-6 mb-2">選站試算：改善哪幾站最划算</h3>
           <p class="text-sm text-content-secondary mb-4">
-            <code>selectable="multiple"</code> 後點站選取（<code>v-model:selected-keys</code>），標題列即時算出「選取的站都改善到 100%」後的直通率。
+            <code>selectable="multiple"</code> 後點站選取（<code>v-model:selected-keys</code>），下方即時算出「選取的站都改善到 100%」後的直通率。
             整張圖只有一個 Tab 停點，↑ ↓ / Home / End 逐站、Enter 選取、Esc 關閉。
           </p>
           <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
@@ -386,7 +386,7 @@
             剩下的就是<strong>有效時間</strong>。上方列出 OEE = 稼動率 × 性能稼動率 × 良率，與世界級水準（OEE 85%、稼動 90%、性能 95%、良率 99.9%）比較，
             並指出最大的單項損失。多台設備時下方並排比較（綠色是有效時間），點一台看它的瀑布圖。
             現場資料若是「停機分鐘 + 理想週期時間 + 生產數 + 良品數」，用 <code>oeeFromCounts</code> 換算成六大損失。
-            <strong>改善模擬</strong>：點損失長條（或聚焦後按 Enter）選擇要減少 10%／25%／50%／100%，上方顯示模擬後的 OEE 與多出的有效時間，
+            <strong>改善模擬</strong>：點損失長條（或聚焦後按 Enter）選擇要減少 10%／25%／50%／100%，下方顯示模擬後的 OEE 與多出的有效時間，
             瀑布圖用綠色標出會減少的那一截與模擬後的有效時間（<code>v-model:improvements</code>，切換設備時沿用）；Esc 先關面板、再清除模擬。
           </p>
           <div class="rounded-xl border border-stroke-light bg-surface-secondary p-4">
@@ -571,7 +571,7 @@ const calendarProps = [
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
   { name: 'showLegend / showMonths / showWeekdays', type: 'boolean', def: 'true', desc: '圖例／月份／星期標籤' },
   { name: 'markToday', type: 'boolean', def: 'true', desc: '今天加外框' },
-  { name: 'selected', type: "['YYYY-MM-DD', 'YYYY-MM-DD'] | null", def: 'null', desc: '已選的日期區間（v-model:selected）；上方顯示摘要、區間外淡化' },
+  { name: 'selected', type: "['YYYY-MM-DD', 'YYYY-MM-DD'] | null", def: 'null', desc: '已選的日期區間（v-model:selected）；下方顯示摘要、區間外淡化' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過時顯示提示（含比前 7 天平均）' },
 ]
 const calendarEvents = [
@@ -967,7 +967,7 @@ const funnelProps = [
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數量格式' },
   { name: 'emptyText', type: 'string', def: '語系（繁中「沒有資料」）', desc: '沒有資料時的文字' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或聚焦一站時顯示提示框（tooltip 插槽不受影響）' },
-  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點站選取；標題列顯示選取的站都改善到 100% 後的直通率' },
+  { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點站選取；下方顯示選取的站都改善到 100% 後的直通率' },
   { name: 'selectedKeys', type: 'string[]', def: '[]', desc: '選取的站（step.key，沒給時是位置；v-model:selected-keys）' },
 ]
 const funnelEvents = [

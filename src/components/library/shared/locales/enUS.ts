@@ -5493,7 +5493,7 @@ export const enUS: ChptLocale = {
     keyHint: 'Use left and right arrow keys to move between points, Enter to select',
     navHint: 'N / P jump to the next / previous signal, Escape clears the selection',
     signals: (n) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
-    signalPos: (k, n) => `(${k} of ${n})`,
+    signalPos: (k, n) => `Signal ${k} of ${n}`,
     prevSignal: 'Previous signal',
     nextSignal: 'Next signal',
     noMoreSignal: 'No more signals',

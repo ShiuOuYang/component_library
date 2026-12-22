@@ -52,7 +52,7 @@ describe('IcicleChart', () => {
 
   it('滑過：tooltip 與相關節點強調；點有子層的放大、點最左欄回上層', async () => {
     mountIt()
-    await cell(id('SMT', 'L1')).trigger('pointerenter')
+    await cell(id('SMT', 'L1')).trigger('mouseenter')
     expect(tip().text()).toContain('SMT')
     expect(tip().text()).toContain('L1')
     expect(tip().text()).toContain('佔上一層 75.0%，佔全部 30.0%')

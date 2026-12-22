@@ -14,6 +14,7 @@
         <p class="text-sm text-content-secondary mb-4">
           200 批回焊的參數與良率，依良率上色（藍 → 紅 = 低 → 高；<code>color-range</code> 可換）。先在「良率」軸上框出 98% 以上，
           就看得出好的批次集中在哪些溫度、速度；再到其他軸框選，看還剩幾批。拖動框選區可以平移、點一下軸清除。
+          手機上在軸線旁邊按住往上下拖就是框選，兩條軸中間的地方往上下滑還是捲動頁面。
           「空洞率」越小越好，設 <code>reverse</code> 讓它跟其他軸一樣「上面比較好」。
         </p>
         <p class="text-sm text-content-secondary mb-4">
@@ -24,7 +25,6 @@
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <ChptButton size="xs" is-outline @click="brushes = { yield: [98, 100] }">只看良率 ≥ 98%</ChptButton>
           <ChptButton size="xs" is-outline @click="brushes = { yield: [98, 100], peak: [242, 250] }">再限制峰溫 242–250 °C</ChptButton>
-          <span class="text-xs text-content-secondary">brushes：<code>{{ JSON.stringify(roundBrushes) }}</code></span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div class="h-[640px] sm:h-[460px]">
@@ -50,6 +50,7 @@
             {{ picked.length && picked.length < lots.length ? `符合的批號：${picked.slice(0, 6).map((r) => r.lot).join('、')}${picked.length > 6 ? ` 等 ${picked.length} 批` : ''}` : '（框選後列出符合的批號）' }}
           </p>
         </div>
+        <p class="mt-2 min-w-0 break-words text-xs text-content-secondary">brushes：<code>{{ JSON.stringify(roundBrushes) }}</code></p>
         <ChptCodeBlock class="mt-4" :code="windowCode" />
       </section>
 

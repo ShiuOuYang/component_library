@@ -17,7 +17,7 @@
         <svg
           :width="svgWidth"
           :height="svgHeight"
-          class="block touch-none outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="block touch-pan-y touch-pinch-zoom outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           role="group"
           tabindex="0"
           :aria-label="t.plotLabel(props.title || t.title, xName, yName, props.responseLabel)"
@@ -138,8 +138,9 @@
             fill="transparent"
             class="cursor-crosshair"
             data-plot-area
-            @pointermove="onPointer"
-            @pointerleave="setCursor(null)"
+            @mousemove="onPointer"
+            @pointermove="onTouchMove"
+            @mouseleave="setCursor(null)"
             @click="onPlotClick"
           />
         </svg>
@@ -193,6 +194,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { fitLabel } from './utils/chartText'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
@@ -473,9 +475,15 @@ function pointFromEvent(e: MouseEvent) {
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
   return { x: xDom.value[0] + clamp(fx) * (xDom.value[1] - xDom.value[0]), y: yDom.value[1] - clamp(fy) * (yDom.value[1] - yDom.value[0]) }
 }
-function onPointer(e: PointerEvent) {
+function onPointer(e: MouseEvent) {
   setCursor(pointFromEvent(e))
 }
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: () => {
+    if (cursor.value) setCursor(null)
+  },
+  follow: onPointer,
+})
 function onPlotClick(e: MouseEvent) {
   addPin(pointFromEvent(e))
 }

@@ -10,6 +10,7 @@
     :aria-description="cursorOn ? i18n.facetedChart.keyHint : undefined"
     @mousemove="onMouseMove"
     @mouseleave="clearHover"
+    @pointermove="onTouchMove"
     @mousedown.capture="onMouseDown"
     @click="onClick"
     @keydown="onKeydown"
@@ -230,6 +231,7 @@ import {
   computeFacetOffsets,
 } from './composables/useStackedFacetLayout';
 import { createXScale } from './composables/useChartScales';
+import { useTouchHover } from './composables/useTouchHover';
 import { nearestIndex } from './utils/timeSeries';
 import { estimateTextWidth } from './utils/chartText';
 import type {
@@ -690,6 +692,13 @@ function clearHover(): void {
   rawX.value = null;
   hoverKey.value = null;
 }
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以框選時，左右滑就是框選
+  follow: (event) => {
+    if (!props.enableBrush) onMouseMove(event);
+  },
+});
 
 const crosshairX = computed(() => (cursorOn.value ? pixelOf(hoverKey.value) : rawX.value));
 

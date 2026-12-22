@@ -4,15 +4,6 @@
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="grid.total" data-total>{{ t.total(withUnit(fmt(grid.total))) }}</span>
       <span v-if="peak" data-peak>{{ t.peak(peak.row, colText(peak.col), withUnit(fmt(peak.value))) }}</span>
-      <span v-if="selCell" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(selCell.row, colText(selCell.col)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
       <span v-if="props.showSizeBy && grid.total" class="ml-auto inline-flex items-center gap-1.5">
         <span aria-hidden="true">{{ t.sizeBy }}</span>
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sizeBy" data-size-by>
@@ -29,13 +20,6 @@
       </span>
     </div>
     <p v-if="sizeNote && grid.total" class="text-xs text-content-secondary" data-size-note>{{ sizeNote }}</p>
-    <p v-if="props.rangeSelectable && grid.total" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
-      <template v-if="block">
-        <span class="tabular-nums text-content-primary" data-range-info>{{ blockText }}</span>
-        <button type="button" class="pc-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-      </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
-    </p>
 
     <p v-if="!grid.total" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -171,6 +155,22 @@
         </div>
       </slot>
     </div>
+    <p v-if="props.rangeSelectable && grid.total" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
+      <template v-if="block">
+        <span class="tabular-nums text-content-primary" data-range-info>{{ blockText }}</span>
+        <button type="button" class="pc-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
+    <p v-if="selCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(selCell.row, colText(selCell.col)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -196,10 +196,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
@@ -331,6 +333,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const grid = computed(() => punchCardGrid(props.data, { rows: props.rows, cols: props.cols }))
@@ -420,13 +423,13 @@ watch(
   () => props.range,
   (v) => (rangeLocal.value = v),
 )
-/** 拖曳中：起點與目前的格子（moved 才算圈選，沒移動就是一般點擊） */
-const drag = ref<{ r: number; c: number; r2: number; c2: number; moved: boolean } | null>(null)
+/** 拖曳中：起點與目前的格子（移到別格才開始，沒移動就是一般點擊） */
+const drag = ref<{ r: number; c: number; r2: number; c2: number } | null>(null)
 const toBlock = (r: number, c: number, r2: number, c2: number): PunchBlock => ({ r0: Math.min(r, r2), r1: Math.max(r, r2), c0: Math.min(c, c2), c1: Math.max(c, c2) })
 const block = computed<PunchBlock | null>(() => {
   if (!props.rangeSelectable) return null
   const d = drag.value
-  if (d?.moved) return toBlock(d.r, d.c, d.r2, d.c2)
+  if (d) return toBlock(d.r, d.c, d.r2, d.c2)
   const v = rangeLocal.value
   if (!v) return null
   const g = grid.value
@@ -467,44 +470,24 @@ function cellAt(ev: PointerEvent, clamp: boolean): { r: number; c: number } | nu
   if (!clamp && (r < 0 || c < 0 || r >= R || c >= C)) return null
   return { r: Math.min(R - 1, Math.max(0, r)), c: Math.min(C - 1, Math.max(0, c)) }
 }
-/** 拖曳後瀏覽器仍可能送出 click；那一次不要當成選取 */
-let skipClick = false
-function onPointerdown(ev: PointerEvent): void {
-  skipClick = false
-  if (!props.rangeSelectable || ev.button !== 0) return
-  const at = cellAt(ev, false)
-  if (!at) return
-  drag.value = { ...at, r2: at.r, c2: at.c, moved: false }
-  window.addEventListener('pointermove', onPointermove)
-  window.addEventListener('pointerup', onPointerup)
-  window.addEventListener('pointercancel', stopDrag)
-}
-function onPointermove(ev: PointerEvent): void {
-  const d = drag.value
-  const at = d && cellAt(ev, true)
-  if (!d || !at) return
-  drag.value = { ...d, r2: at.r, c2: at.c, moved: d.moved || at.r !== d.r || at.c !== d.c }
-}
-function onPointerup(): void {
-  const d = drag.value
-  stopDrag()
-  if (!d?.moved) return
-  skipClick = true
-  setBlock(toBlock(d.r, d.c, d.r2, d.c2))
-}
-function stopDrag(): void {
-  drag.value = null
-  window.removeEventListener('pointermove', onPointermove)
-  window.removeEventListener('pointerup', onPointerup)
-  window.removeEventListener('pointercancel', stopDrag)
-}
-onBeforeUnmount(stopDrag)
+const { onPointerdown, consumeClick } = usePointerDrag({
+  start: (ev) => (props.rangeSelectable ? cellAt(ev, false) : null),
+  move: (ev, from) => {
+    const at = cellAt(ev, true)
+    if (at && (drag.value || at.r !== from.r || at.c !== from.c)) drag.value = { ...from, r2: at.r, c2: at.c }
+  },
+  end: () => {
+    const d = drag.value
+    drag.value = null
+    // 還在同一格：算點一下
+    if (!d) return false
+    // 拖出去又拖回起點：等於沒有選
+    if (d.r !== d.r2 || d.c !== d.c2) setBlock(toBlock(d.r, d.c, d.r2, d.c2))
+  },
+  cancel: () => (drag.value = null),
+})
 function onCellClick(r: number, c: number): void {
-  if (skipClick) {
-    skipClick = false
-    return
-  }
-  toggleSelect(r, c)
+  if (!consumeClick()) toggleSelect(r, c)
 }
 /** Shift + 方向鍵的起點；放開 Shift 移動後重新計算 */
 let anchor: { r: number; c: number } | null = null
@@ -632,7 +615,7 @@ defineExpose({
 /* 拖曳圈選時不要選到文字；觸控保留上下捲動 */
 .pc-selectable {
   user-select: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .pc-link {

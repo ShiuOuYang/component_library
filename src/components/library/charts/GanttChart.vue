@@ -256,7 +256,7 @@
               <!-- 拉長縮短的把手：長條兩端各 6px -->
               <template v-if="editable && !bar.task.milestone && bar.w >= 16">
                 <rect
-                  class="gantt-handle"
+                  class="gantt-handle is-start"
                   :x="bar.x" :y="bar.y" width="6" :height="barHeight"
                   @pointerdown.stop="onBarPointerDown(bar.taskIndex, $event, 'resize-start')"
                 />
@@ -326,6 +326,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, use
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
+import { letPageScroll } from './utils/brushGesture'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import { zoomBounds } from './utils/statusScatter'
 import {
@@ -696,6 +699,7 @@ const inner = useAutoResize(containerRef, props, () => {
   measureGutter()
   emit('chart-resize', { width: effectiveWidth.value, height: effectiveHeight.value })
 })
+useTouchHover(containerRef, { clear: clearHover })
 // 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小
 const effectiveWidth = computed(() => inner.effectiveWidth.value + (props.autoResize ? props.margin.left + props.margin.right : 0))
 const effectiveHeight = computed(() => inner.effectiveHeight.value + (props.autoResize ? props.margin.top + props.margin.bottom : 0))
@@ -995,7 +999,7 @@ const visibleRows = computed(() => {
 /** 任務目前畫在哪：拖曳中的任務用預覽值 */
 function placement(i: number): { start: number; end: number; row: number } {
   const d = drag.value
-  if (d && d.active && d.index === i) return { start: d.start, end: d.end, row: d.row }
+  if (d?.index === i) return { start: d.start, end: d.end, row: d.row }
   const t = tasks.value[i]
   return { start: t.start, end: t.end, row: rowIndexOf.value.get(t.row) ?? -1 }
 }
@@ -1131,7 +1135,7 @@ const visibleBars = computed<BarView[]>(() => {
   const out: BarView[] = []
   if (plotWidth.value <= 0) return out
   const d = drag.value
-  const dragIndex = d && d.active ? d.index : -1
+  const dragIndex = d?.index ?? -1
   for (let r = first; r <= last; r++) {
     // 只看這一列可見的任務，名稱才不會被藏起來的任務擋住；拖曳中的任務另外畫在最上層
     const group = groups[r].filter((i) => i !== dragIndex && !hidden.value.has(statusKey(ts[i].status)))
@@ -1174,7 +1178,7 @@ const visibleLinks = computed(() => {
     const x2 = xs(new Date(b.start)) - (ts[link.to].milestone ? half : 0)
     // 兩端都在畫面同一側的外面：不畫
     if ((x1 < -20 && x2 < -20) || (x1 > w + 20 && x2 > w + 20)) continue
-    const focus = d && d.active ? d.index : hoverIndex.value
+    const focus = d?.index ?? hoverIndex.value
     out.push({
       id: `${link.from}>${link.to}`,
       d: linkPath(x1, a.row * rh + rh / 2, x2, b.row * rh + rh / 2, rh),
@@ -1232,7 +1236,7 @@ const overdueTails = computed(() => {
 })
 const conflictRects = computed(() => {
   // 拖曳中的任務已經不在原位，先不畫
-  if (drag.value?.active) return []
+  if (drag.value) return []
   const xs = xScale.value
   const [first, last] = visibleRange.value
   return conflicts.value
@@ -1352,7 +1356,7 @@ const tooltipLines = computed(() => {
   const shift = task.end - task.displayEnd
   lines.push(kv(g.start, formatTime(start)), kv(g.end, formatTime(end - shift)), kv(g.duration, formatDuration(end - start, l)))
   if (t.progress !== null) lines.push(kv(g.progress, `${Math.round(t.progress * 100)}%`))
-  if (!drag.value?.active) lines.push(...checkLines(hoverIndex.value))
+  if (!drag.value) lines.push(...checkLines(hoverIndex.value))
   return lines
 })
 
@@ -1398,7 +1402,7 @@ function showTooltip(i: number, event: MouseEvent): void {
 }
 
 function onBarEnter(i: number, event: MouseEvent): void {
-  if (panning || drag.value?.active) return
+  if (panning || drag.value) return
   hoverIndex.value = i
   showTooltip(i, event)
   emit('task-hover', eventPayload(i))
@@ -1406,7 +1410,7 @@ function onBarEnter(i: number, event: MouseEvent): void {
 }
 
 function onBarMove(i: number, event: MouseEvent): void {
-  if (panning || drag.value?.active) return
+  if (panning || drag.value) return
   // 平移結束後游標還在長條上：mouseenter 不會再來，從 mousemove 接回來
   if (hoverIndex.value !== i) onBarEnter(i, event)
   else showTooltip(i, event)
@@ -1421,10 +1425,7 @@ function clearHover(): void {
 
 function onBarClick(i: number): void {
   // 拖曳放開時瀏覽器也會送 click：那不是「點一下」
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   clearJump()
   emit('task-click', eventPayload(i))
 }
@@ -1444,50 +1445,43 @@ interface DragState {
   start: number
   end: number
   row: number
-  /** 移動超過門檻才算開始拖曳（之前都還可能只是點一下） */
-  active: boolean
 }
 
+/** 拖曳中的預覽；只是按著還沒移動時為 null（可能只是點一下） */
 const drag = shallowRef<DragState | null>(null)
-/** 拖曳放開後的那一下 click 要忽略 */
-let suppressClick = false
-/** 移動幾個像素才算拖曳 */
-const DRAG_THRESHOLD = 3
+let pressed: DragState | null = null
+// 按 Esc 或手指改成捲動頁面：回到原位，不送事件
+const { onPointerdown, consumeClick } = usePointerDrag<DragState>({
+  start: () => pressed,
+  move: onDragMove,
+  end: onDragEnd,
+  cancel: () => {
+    drag.value = null
+    clearHover()
+  },
+})
 
 function onBarPointerDown(i: number, event: PointerEvent, type: GanttChangeType): void {
-  if (!props.editable || event.button !== 0) return
   const t = tasks.value[i]
-  if (!t) return
-  // 不讓 d3.zoom 開始平移、也不選取文字（取消 pointerdown 的預設動作，瀏覽器就不會補發 mousedown）
-  event.preventDefault()
-  event.stopPropagation()
-  suppressClick = false
-  const row = rowIndexOf.value.get(t.row) ?? 0
-  drag.value = {
+  if (!props.editable || !t) return
+  pressed = {
     index: i,
     type: t.milestone ? 'move' : type,
     x0: event.clientX,
     y0: event.clientY,
     origStart: t.start,
     origEnd: t.end,
-    origRow: row,
+    origRow: rowIndexOf.value.get(t.row) ?? 0,
     start: t.start,
     end: t.end,
-    row,
-    active: false,
+    row: rowIndexOf.value.get(t.row) ?? 0,
   }
-  window.addEventListener('pointermove', onDragMove)
-  window.addEventListener('pointerup', onDragEnd)
-  window.addEventListener('pointercancel', cancelDrag)
-  window.addEventListener('keydown', onDragKeydown, true)
+  onPointerdown(event)
 }
 
-function onDragMove(event: PointerEvent): void {
-  const d = drag.value
-  if (!d) return
+function onDragMove(event: PointerEvent, d: DragState): void {
   const dx = event.clientX - d.x0
   const dy = event.clientY - d.y0
-  if (!d.active && Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return
   const unit = snapUnit.value
   const minDuration = unit || 60_000
   const dt = dx * msPerPx.value
@@ -1505,47 +1499,16 @@ function onDragMove(event: PointerEvent): void {
     if (d.type === 'resize-start') start = Math.min(snapEdge(start + dt, unit), end - minDuration)
     else end = Math.max(snapEdge(end + dt, unit), start + minDuration)
   }
-  drag.value = { ...d, start, end, row, active: true }
+  drag.value = { ...d, start, end, row }
   hoverIndex.value = d.index
   showTooltip(d.index, event)
 }
 
-function stopDragListeners(): void {
-  window.removeEventListener('pointermove', onDragMove)
-  window.removeEventListener('pointerup', onDragEnd)
-  window.removeEventListener('pointercancel', cancelDrag)
-  window.removeEventListener('keydown', onDragKeydown, true)
-}
-
 function onDragEnd(): void {
   const d = drag.value
-  stopDragListeners()
   drag.value = null
-  if (!d?.active) return
-  suppressClick = true
   clearHover()
-  if (d.start !== d.origStart || d.end !== d.origEnd || d.row !== d.origRow) {
-    emitChange(d.index, d.type, d.start, d.end, d.row)
-  }
-}
-
-/** 取消拖曳（Esc、pointercancel）：回到原位，不送事件 */
-function cancelDrag(): void {
-  const d = drag.value
-  stopDragListeners()
-  drag.value = null
-  if (d?.active) {
-    suppressClick = true
-    clearHover()
-  }
-}
-
-function onDragKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape') return
-  // 拖到一半按 Esc 只取消拖曳，不要連外面的對話框、放大檢視一起關
-  event.preventDefault()
-  event.stopPropagation()
-  cancelDrag()
+  if (d && (d.start !== d.origStart || d.end !== d.origEnd || d.row !== d.origRow)) emitChange(d.index, d.type, d.start, d.end, d.row)
 }
 
 function emitChange(i: number, type: GanttChangeType, start: number, end: number, row: number): void {
@@ -1672,7 +1635,8 @@ function setupZoom(): void {
     .on('end', () => {
       panning = false
     })
-  d3.select(el).call(zoomBehavior).on('dblclick.zoom', null)
+  // 只有左右方向：手指上下滑一律交給頁面（或圖裡的捲動區）
+  d3.select(el).call(zoomBehavior).on('dblclick.zoom', null).call(letPageScroll, 'zoom')
 }
 
 /** 水平滾輪平移；已經到底（平移不動）時不攔截，交還給頁面 */
@@ -1790,13 +1754,10 @@ onUnmounted(() => {
     clearInterval(nowTimer)
     nowTimer = null
   }
-  // 2. 拖曳中卸載：移除掛在 window 上的監聽
-  stopDragListeners()
-  drag.value = null
-  // 3. d3.zoom（實例事件）
+  // 2. d3.zoom（實例事件）
   if (plotEl) d3.select(plotEl).on('.zoom', null)
   zoomBehavior = null
-  // 4. DOM 事件
+  // 3. DOM 事件
   plotEl?.removeEventListener('dblclick', resetZoom)
   plotEl?.removeEventListener('wheel', onWheel)
   plotEl = null
@@ -1835,6 +1796,7 @@ defineExpose({
 .gantt-axis,
 .gantt-plot {
   overflow: hidden;
+  user-select: none;
 }
 
 .gantt-surface {
@@ -1890,7 +1852,6 @@ defineExpose({
 
 .gantt-task.is-editable {
   cursor: grab;
-  touch-action: none;
 }
 
 .gantt-task.is-dragging {
@@ -1901,6 +1862,17 @@ defineExpose({
 .gantt-handle {
   fill: transparent;
   cursor: ew-resize;
+}
+
+/* 手指沒有滑鼠準：把手往長條外面加寬 */
+@media (pointer: coarse) {
+  .gantt-handle {
+    width: 16px;
+  }
+
+  .gantt-handle.is-start {
+    transform: translateX(-10px);
+  }
 }
 
 .gantt-task:focus-visible .gantt-bar,

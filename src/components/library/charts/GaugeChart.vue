@@ -30,7 +30,7 @@
           <line :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" aria-hidden="true" />
           <text x="0" :y="geometry.targetY" text-anchor="middle" dominant-baseline="central" aria-hidden="true" data-target-label>{{ targetView.label }}</text>
           <template v-if="draggableTarget">
-            <line class="gauge-target-hit" :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" aria-hidden="true" @pointerdown="onTargetDown" />
+            <line class="gauge-target-hit" :x1="targetView.x1" :y1="targetView.y1" :x2="targetView.x2" :y2="targetView.y2" aria-hidden="true" @pointerdown="onTargetDown" @touchmove.prevent />
             <circle
               class="gauge-target-handle"
               :cx="targetView.x2"
@@ -45,6 +45,7 @@
               :aria-valuetext="targetLocal === null ? undefined : fmt(targetLocal)"
               data-target-handle
               @pointerdown="onTargetDown"
+              @touchmove.prevent
               @keydown="onTargetKey"
             />
           </template>
@@ -80,9 +81,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
+import { usePointerDrag } from './composables/usePointerDrag'
 import { estimateTextWidth } from './utils/chartText'
 import { useLocale } from '../shared/config'
 
@@ -328,23 +330,29 @@ function valueFromPointer(e: PointerEvent): number | null {
   const a = Math.max(-half.value, Math.min(half.value, Math.atan2(px, -py)))
   return snap(angle.value.invert(a))
 }
-function onMove(e: PointerEvent) {
-  const v = valueFromPointer(e)
-  if (v !== null) targetLocal.value = v
-}
-function onUp() {
-  dragging = false
-  window.removeEventListener('pointermove', onMove)
-  window.removeEventListener('pointerup', onUp)
-  if (targetLocal.value !== null && targetLocal.value !== props.target) emit('update:target', targetLocal.value)
-}
-function onTargetDown(e: PointerEvent) {
-  if (!props.draggableTarget) return
-  e.preventDefault()
-  dragging = true
-  window.addEventListener('pointermove', onMove)
-  window.addEventListener('pointerup', onUp)
-}
+const { onPointerdown: onTargetDown } = usePointerDrag<{ before: number | null }>({
+  threshold: 0,
+  start: () => {
+    if (!props.draggableTarget) return null
+    dragging = true
+    return { before: targetLocal.value }
+  },
+  move: (e) => {
+    const v = valueFromPointer(e)
+    if (v !== null) targetLocal.value = v
+  },
+  end: () => {
+    dragging = false
+    if (targetLocal.value !== null && targetLocal.value !== props.target) emit('update:target', targetLocal.value)
+  },
+  press: () => {
+    dragging = false
+  },
+  cancel: ({ before }) => {
+    dragging = false
+    targetLocal.value = before
+  },
+})
 function setTarget(v: number) {
   const next = snap(v)
   targetLocal.value = next
@@ -368,11 +376,6 @@ function onTargetKey(e: KeyboardEvent) {
   e.preventDefault()
   setTarget(map[e.key])
 }
-onUnmounted(() => {
-  window.removeEventListener('pointermove', onMove)
-  window.removeEventListener('pointerup', onUp)
-})
-
 defineExpose({
   /** 目前的目標值（拖曳中為即時值） */
   target: () => targetLocal.value,
@@ -468,15 +471,28 @@ onMounted(() => {
 .gauge-target-hit {
   stroke: transparent !important;
   stroke-width: 14 !important;
-  cursor: grab;
   pointer-events: stroke;
+}
+
+.gauge-target-hit,
+.gauge-target-handle {
+  cursor: grab;
+  /* SVG 裡的元素要是 block，touch-action 才有效 */
+  display: block;
+  touch-action: none;
+}
+
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .gauge-target-hit {
+    stroke-width: 32 !important;
+  }
 }
 
 .gauge-target-handle {
   fill: rgb(var(--t-surface-primary));
   stroke: rgb(var(--t-content-primary));
   stroke-width: 2;
-  cursor: grab;
   outline: none;
 }
 

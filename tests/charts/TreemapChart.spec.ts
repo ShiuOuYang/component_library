@@ -58,8 +58,8 @@ describe('TreemapChart', () => {
       ['二廠', '250 片', '25.0%'],
       ['三廠', '150 片', '15.0%'],
     ])
-    // 只有一層時沒有麵包屑
-    expect(w.find('nav').exists()).toBe(false)
+    // 麵包屑一開始就在：點進下一層時圖才不會往下掉
+    expect(w.find('nav').text()).toBe('全部')
     // 指定顏色
     expect(w.findAll('rect')[2].attributes('style')).toContain('purple')
   })

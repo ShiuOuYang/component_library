@@ -14,7 +14,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">機台排程</h2>
         <p class="text-sm text-content-secondary mb-4">
           每台機台一列，一列排多張工單。滾輪捲動列；<kbd>Ctrl</kbd>（Mac 為 <kbd>⌘</kbd>）+ 滾輪或觸控板捏合縮放時間軸，
-          拖曳或左右滑動平移，雙擊回到預設範圍。時間軸依縮放程度在「月／日」與「日／時」之間切換。
+          拖曳或左右滑動平移，雙擊回到預設範圍。手機上左右滑平移時間、兩指縮放，往上下滑是捲動。時間軸依縮放程度在「月／日」與「日／時」之間切換。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 380px">

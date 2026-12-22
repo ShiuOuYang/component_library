@@ -34,6 +34,18 @@ const fire = async (target: EventTarget, type: string, at: { clientX: number; cl
 }
 
 describe('PunchCardChart 圈選與大小基準', () => {
+  it('拖出去又拖回原來那格：什麼都沒選，也不算點了那格', async () => {
+    mountIt({ rangeSelectable: true })
+    await fire(plot().element, 'pointerdown', center('0-0'))
+    await fire(window, 'pointermove', center('1-1'))
+    await fire(window, 'pointermove', center('0-0'))
+    await fire(window, 'pointerup', center('0-0'))
+    await w!.find('[data-cell="0-0"]').trigger('click')
+    expect(w!.emitted('update:range')).toBeUndefined()
+    expect(w!.emitted('update:selected')).toBeUndefined()
+    expect(w!.find('[data-range-rect]').exists()).toBe(false)
+  })
+
   it('工具函式：各列／各欄基準、一塊格子的合計與集中倍數', () => {
     const g = punchCardGrid(DATA)
     expect([punchScaleMax(g)(0, 0), punchScaleMax(g, 'row')(0, 2), punchScaleMax(g, 'col')(0, 2)]).toEqual([9, 6, 4])

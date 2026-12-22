@@ -26,11 +26,11 @@
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
           試試：
           <ChptButton v-for="n in ['王小明', '李大同', '陳志豪']" :key="n" size="sm" :class="picked === n ? '' : 'is-outline'" @click="picked = picked === n ? null : n">{{ n }}</ChptButton>
-          <span data-doc-picked>目前選取：{{ picked ?? '無' }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <AttributeAgreementChart v-model:selected="picked" :data="visual" :categories="['OK', 'NG']" title="焊點外觀檢查" :auto-resize="true" />
         </div>
+        <p class="mt-2 min-w-0 break-words text-xs text-content-secondary" data-doc-picked>目前選取：{{ picked ?? '無' }}</p>
         <ChptCodeBlock class="mt-4" :code="visualCode" />
       </section>
 

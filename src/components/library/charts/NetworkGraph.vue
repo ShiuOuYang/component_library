@@ -48,14 +48,14 @@
         <canvas
           v-if="useCanvas"
           ref="canvasRef"
-          class="block touch-none"
-          :class="dragging ? 'cursor-grabbing' : hoverId ? 'cursor-pointer' : 'cursor-grab'"
+          class="block touch-pinch-zoom"
+          :class="[dragging ? 'cursor-grabbing' : hoverId ? 'cursor-pointer' : 'cursor-grab', { 'touch-pan-y': !userView }]"
           :style="{ width: `${viewW}px`, height: `${viewH}px` }"
           role="img"
           :aria-label="ariaLabel"
-          @pointerdown="onCanvasDown"
-          @pointermove="onCanvasHover"
-          @pointerleave="hoverId = null"
+          @pointerdown="onPointerdown"
+          @mousemove="onCanvasHover"
+          @mouseleave="hoverId = null"
           @dblclick="onCanvasDblClick"
           @wheel="onWheel"
         />
@@ -63,11 +63,11 @@
           v-else
           :width="viewW"
           :height="viewH"
-          class="block touch-none select-none"
-          :class="dragging ? 'cursor-grabbing' : 'cursor-grab'"
+          class="block touch-pinch-zoom select-none"
+          :class="[dragging ? 'cursor-grabbing' : 'cursor-grab', { 'touch-pan-y': !userView }]"
           role="group"
           :aria-label="ariaLabel"
-          @pointerdown="onBackgroundDown"
+          @pointerdown="onPointerdown"
           @wheel="onWheel"
         >
           <defs v-if="props.directed">
@@ -95,11 +95,12 @@
               :tabindex="n.id === tabStop ? 0 : -1"
               :aria-label="nodeAria(n)"
               :aria-pressed="selectedId === n.id"
-              class="cursor-pointer outline-none"
+              class="block cursor-pointer touch-none outline-none"
               :data-node="n.id"
               :data-match="matchIds.has(n.id) ? '' : undefined"
               :style="{ opacity: nodeOpacity(n) }"
-              @pointerdown.stop="onNodeDown($event, n)"
+              @pointerdown.stop="onPointerdown"
+              @touchmove.prevent
               @mouseenter="hoverId = n.id"
               @mouseleave="hoverId = null"
               @focus="onNodeFocus($event, n)"
@@ -188,6 +189,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor, wheelModifierPressed, type WheelZoomModifier } from './utils/largeData'
 import {
@@ -301,6 +304,7 @@ const iconBtn =
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (hoverId.value = null) })
 /** 外框 border 各 1px */
 /** 上下（左右）的框線。🔧 autoResize 量到的已經不含框線，再扣的話容器沒有固定高度時會越縮越小 */
 const border = computed(() => (props.autoResize ? 0 : 2))
@@ -347,7 +351,7 @@ function rebuild(): void {
   sim.tick(kept > g.nodes.length / 2 ? Math.min(60, props.iterations) : props.iterations)
   if (g.dropped.length) void nextTick(() => emit('dropped-links', g.dropped))
   // 使用者還沒自己平移 / 縮放：每次排版後都重新全覽（例如 autoResize 量到實際大小後）
-  if (!userView) fit()
+  if (!userView.value) fit()
   version.value++
 }
 onBeforeUnmount(() => sim?.stop())
@@ -425,7 +429,7 @@ function setQuery(q: string): void {
 }
 /** 選取節點並把畫面移到它（縮放倍率不變） */
 function centerOn(n: NetworkNode): void {
-  userView = true
+  userView.value = true
   const k = view.value.k
   view.value = { k, x: viewW.value / 2 - n.x * k, y: viewH.value / 2 - n.y * k }
 }
@@ -505,15 +509,15 @@ const pathInfo = computed(() => {
 // ---- 縮放與平移 ----
 const view = ref({ k: 1, x: 0, y: 0 })
 /** 使用者自己平移或縮放過（之後重新排版不自動全覽） */
-let userView = false
+const userView = ref(false)
 function fit(): void {
-  userView = false
+  userView.value = false
   const nodes = graph.value.nodes.filter(visible)
   view.value = fitTransform(networkBounds(nodes, radius), viewW.value, viewH.value)
 }
 function zoomBy(factor: number, cx = viewW.value / 2, cy = viewH.value / 2): void {
   const v = view.value
-  userView = true
+  userView.value = true
   const k = Math.max(0.1, Math.min(8, v.k * factor))
   const r = k / v.k
   view.value = { k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }
@@ -536,60 +540,52 @@ function onWheel(e: WheelEvent): void {
 }
 
 // ---- 拖曳：節點（鄰居跟著動、放開後釘住）或空白處（平移） ----
-type Drag = { kind: 'pan'; x: number; y: number; vx: number; vy: number; moved: boolean } | { kind: 'node'; node: NetworkNode; moved: boolean; x: number; y: number }
-const drag = shallowRef<Drag | null>(null)
-const dragging = computed(() => !!drag.value?.moved)
-const isPrimary = (e: PointerEvent) => !(e.pointerType === 'mouse' && e.button !== 0)
-function onBackgroundDown(e: PointerEvent): void {
-  if (!isPrimary(e)) return
-  drag.value = { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.value.x, vy: view.value.y, moved: false }
-  listen()
-}
-function onNodeDown(e: PointerEvent, n: NetworkNode): void {
-  if (!isPrimary(e)) return
-  drag.value = { kind: 'node', node: n, moved: false, x: e.clientX, y: e.clientY }
-  listen()
-}
-function onMove(e: PointerEvent): void {
-  const d = drag.value
-  if (!d) return
-  if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 3) return
-  if (!d.moved) drag.value = { ...d, moved: true }
-  if (d.kind === 'pan') {
-    userView = true
-    view.value = { ...view.value, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }
-    return
-  }
-  const [gx, gy] = toGraph(...localPoint(e))
-  d.node.fx = gx
-  d.node.fy = gy
-  d.node.x = gx
-  d.node.y = gy
-  sim?.alpha(0.25).tick(3)
-  version.value++
-}
-let suppressClick = false
-function onUp(): void {
-  const d = drag.value
-  unlisten()
-  drag.value = null
-  if (d?.moved) {
-    suppressClick = true
-    setTimeout(() => (suppressClick = false))
-  } else if (d?.kind === 'node' && useCanvas.value) activate(d.node, false)
-  else if (d?.kind === 'pan' && useCanvas.value) select(null)
-}
-function listen(): void {
-  window.addEventListener('pointermove', onMove)
-  window.addEventListener('pointerup', onUp)
-  window.addEventListener('pointercancel', onUp)
-}
-function unlisten(): void {
-  window.removeEventListener('pointermove', onMove)
-  window.removeEventListener('pointerup', onUp)
-  window.removeEventListener('pointercancel', onUp)
-}
-onBeforeUnmount(unlisten)
+type Pan = { kind: 'pan'; x: number; y: number; view: { k: number; x: number; y: number }; user: boolean }
+/** before：所有節點原本的位置（拖一個，鄰居也會被拉走） */
+type NodeDrag = { kind: 'node'; node: NetworkNode; before: (() => void)[] }
+const dragging = ref(false)
+const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
+  start: (e) => {
+    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get((e.currentTarget as SVGElement).dataset.node ?? '')
+    if (!node) return { kind: 'pan', x: e.clientX, y: e.clientY, view: view.value, user: userView.value }
+    const before = graph.value.nodes.map((n) => {
+      const { x, y, vx, vy, fx, fy } = n
+      return () => Object.assign(n, { x, y, vx, vy, fx, fy })
+    })
+    return { kind: 'node', node, before }
+  },
+  move: (e, d) => {
+    dragging.value = true
+    if (d.kind === 'pan') {
+      userView.value = true
+      view.value = { ...view.value, x: d.view.x + e.clientX - d.x, y: d.view.y + e.clientY - d.y }
+      return
+    }
+    const [gx, gy] = toGraph(...localPoint(e))
+    Object.assign(d.node, { x: gx, y: gy, fx: gx, fy: gy })
+    sim?.alpha(0.25).tick(3)
+    version.value++
+  },
+  end: () => {
+    dragging.value = false
+  },
+  // Canvas 沒有節點元素可以收 click
+  press: (e, d) => {
+    if (!useCanvas.value) return
+    if (d.kind === 'node') activate(d.node, e.shiftKey)
+    else select(null)
+  },
+  cancel: (d) => {
+    dragging.value = false
+    if (d.kind === 'pan') {
+      view.value = d.view
+      userView.value = d.user
+    } else {
+      d.before.forEach((restore) => restore())
+      version.value++
+    }
+  },
+})
 function unpin(n: NetworkNode): void {
   n.fx = null
   n.fy = null
@@ -614,10 +610,7 @@ function activate(n: NetworkNode, shift: boolean): void {
   emit('node-click', { id: n.id, label: n.label, group: n.group, value: n.value, degree: n.degree })
 }
 function onNodeClick(e: MouseEvent, n: NetworkNode): void {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   activate(n, e.shiftKey)
 }
 
@@ -635,13 +628,8 @@ function nodeAt(px: number, py: number): NetworkNode | null {
   }
   return best
 }
-function onCanvasDown(e: PointerEvent): void {
-  const n = nodeAt(...localPoint(e))
-  if (n) onNodeDown(e, n)
-  else onBackgroundDown(e)
-}
-function onCanvasHover(e: PointerEvent): void {
-  if (drag.value) return
+function onCanvasHover(e: MouseEvent): void {
+  if (dragging.value) return
   hoverId.value = nodeAt(...localPoint(e))?.id ?? null
 }
 function onCanvasDblClick(e: MouseEvent): void {

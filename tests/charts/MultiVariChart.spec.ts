@@ -92,6 +92,19 @@ describe('MultiVariChart', () => {
     expect(c1.attributes('aria-pressed')).toBe('false')
   })
 
+  it('第一次點位置（圖同時得到焦點）：提示框留在點的位置，不跳到第一個', async () => {
+    const { w } = mountIt()
+    const pos = w.findAll('[data-pos]')[3]
+    await pos.trigger('mouseenter')
+    const tip = w.find('[data-tip]').text()
+    await w.find('svg').trigger('focus')
+    await pos.trigger('click')
+    expect(w.find('[data-tip]').text()).toBe(tip)
+    // 接著按方向鍵：從點的位置走
+    await w.find('svg').trigger('keydown', { key: 'ArrowLeft' })
+    expect(w.find('[data-tip]').text()).toContain('D2 / M1')
+  })
+
   it('鍵盤：←→ / Home / End 切換位置並念出、Enter 送出', async () => {
     const { w, emitted } = mountIt()
     const svg = w.find('svg')

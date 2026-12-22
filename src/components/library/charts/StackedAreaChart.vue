@@ -16,26 +16,6 @@
       >
         <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: s.visible ? s.color : chartTheme.grid }" />{{ s.label }}
       </button>
-      <span v-if="selLayer" class="inline-flex items-center gap-1 tabular-nums" data-selected-text>
-        {{ selectedText }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-        <button
-          v-if="props.rebaseable && modeLocal !== 'stream' && stack.keys.length > 1 && stack.keys[0] !== selLayer.key"
-          type="button"
-          class="sa-link"
-          data-to-base
-          @click="setBase(selLayer.key)"
-        >{{ t.toBase }}</button>
-      </span>
-      <span v-if="props.rebaseable && baseShown" class="inline-flex items-center gap-1" data-base-text>
-        {{ t.baseText(baseShown) }}
-        <button type="button" class="sa-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
-      </span>
       <span v-if="props.modeSwitchable" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.mode" data-mode-switch>
         <button
           v-for="m in modeOptions"
@@ -49,21 +29,6 @@
       </span>
     </div>
 
-    <!-- 選一段期間與其他期比較 -->
-    <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range>
-      <template v-if="spanSummary">
-        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="sa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-        <ul class="flex basis-full flex-wrap gap-1.5">
-          <li v-for="it in spanItems" :key="it.key" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-range-item="it.key">
-            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(it.key) }" aria-hidden="true" />{{ it.text }}
-          </li>
-        </ul>
-        <span v-if="spanSummary.restMean !== null" class="basis-full">{{ t.rangeNote }}</span>
-      </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
-    </div>
-
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!stack.xs.length || !stack.layers.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
@@ -71,8 +36,9 @@
         :width="svgWidth"
         :height="svgHeight"
         class="sa-svg block"
-        :class="{ 'sa-draggable': props.rangeSelectable }"
+        :class="{ 'select-none': props.rangeSelectable, 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
         @pointerdown="onPointerdown"
+        @pointermove="onTouchMove"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -163,6 +129,40 @@
         </div>
       </slot>
     </div>
+    <!-- 選一段期間與其他期比較 -->
+    <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range>
+      <template v-if="spanSummary">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="sa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <ul class="flex basis-full flex-wrap gap-1.5">
+          <li v-for="it in spanItems" :key="it.key" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-range-item="it.key">
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(it.key) }" aria-hidden="true" />{{ it.text }}
+          </li>
+        </ul>
+        <span v-if="spanSummary.restMean !== null" class="basis-full">{{ t.rangeNote }}</span>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </div>
+    <p v-if="selLayer" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ selectedText }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+      <button
+        v-if="props.rebaseable && modeLocal !== 'stream' && stack.keys.length > 1 && stack.keys[0] !== selLayer.key"
+        type="button"
+        class="sa-link"
+        data-to-base
+        @click="setBase(selLayer.key)"
+      >{{ t.toBase }}</button>
+    </p>
+    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
+      {{ t.baseText(baseShown) }}
+      <button type="button" class="sa-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -192,6 +192,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -206,7 +207,7 @@ import { useLocale } from '../shared/config'
  *
  * - mode：absolute 直接疊加看總量、percent 換成佔比看組成、stream 以中線上下對稱（流線圖）看各系列起伏
  * - 點圖例顯示 / 隱藏系列（v-model:hidden），隱藏後其餘系列重新疊、佔比重新計算
- * - 點一塊面積強調該系列（v-model:selected），標題列寫出它的平均佔比與佔比最高的期
+ * - 點一塊面積強調該系列（v-model:selected），圖下方寫出它的平均佔比與佔比最高的期
  * - 滑過顯示十字線與該期各系列的數值、佔比與合計；鍵盤 ← → 換期、↑ ↓ 換系列、Esc 依序關閉
  * - mode-switchable：標題列切換三種模式（v-model:mode）；rebaseable：把選取的系列移到最底層（v-model:base-series）
  * - range-selectable：拖曳（或 Shift + ← →）選一段期間（v-model:range），比較段內與其他期各系列的每期平均
@@ -301,6 +302,13 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以拖曳選範圍時，左右滑就是選範圍
+  follow: (e) => {
+    if (!props.rangeSelectable) onMove(e)
+  },
+})
 
 // === 顯示方式與最底層的系列 ===
 const modeLocal = ref<StackMode>(props.mode)
@@ -630,11 +638,6 @@ defineExpose({
 }
 
 /* 左右拖曳選一段；上下滑動仍可捲頁 */
-.sa-draggable {
-  touch-action: pan-y;
-  user-select: none;
-}
-
 .sa-link {
   border-radius: 0.25rem;
   padding: 0 0.25rem;

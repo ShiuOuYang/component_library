@@ -2,16 +2,26 @@
   <div ref="containerRef" class="dot-plot-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列。排在統計文字前面，文字改變換行時圖例不會移位 -->
+      <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+        <li v-for="s in legend" :key="s.key">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
+            :aria-pressed="!s.hidden"
+            :data-series="s.key"
+            @click="toggleSeries(s.key)"
+            @mouseenter="legendHover = s.hidden ? null : s.key"
+            @mouseleave="legendHover = null"
+            @focus="legendHover = s.hidden ? null : s.key"
+            @blur="legendHover = null"
+          >
+            <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: s.hidden ? 'transparent' : s.color, border: `1.5px solid ${s.color}` }" aria-hidden="true" />{{ s.label }}
+          </button>
+        </li>
+      </ul>
       <span v-if="widest" data-widest>{{ t.widest(catText(widest.key), withUnit(fmt(widest.range))) }}</span>
-      <span v-if="selRow" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(catText(selRow.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
       <span v-if="beyond" class="tabular-nums" :style="{ color: beyond.total ? chartTheme.danger : undefined }" data-beyond>{{ beyondText }}</span>
     </div>
 
@@ -32,25 +42,6 @@
       <button v-if="pair && props.comparable" type="button" class="dp-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
     </div>
 
-    <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
-    <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
-      <li v-for="s in legend" :key="s.key">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
-          :aria-pressed="!s.hidden"
-          :data-series="s.key"
-          @click="toggleSeries(s.key)"
-          @mouseenter="legendHover = s.hidden ? null : s.key"
-          @mouseleave="legendHover = null"
-          @focus="legendHover = s.hidden ? null : s.key"
-          @blur="legendHover = null"
-        >
-          <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: s.hidden ? 'transparent' : s.color, border: `1.5px solid ${s.color}` }" aria-hidden="true" />{{ s.label }}
-        </button>
-      </li>
-    </ul>
 
     <p v-if="empty" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -177,6 +168,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(catText(selRow.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -208,6 +208,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
@@ -336,6 +337,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendHover.value = null
+  },
+})
 
 // === 資料 ===
 const allSeries = computed<DotSeries[]>(() => (props.series.length ? props.series : inferDotSeries(props.data, props.categoryField)))

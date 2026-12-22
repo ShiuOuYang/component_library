@@ -5,6 +5,7 @@ import ScatterChart from '@/components/library/charts/ScatterChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { ScatterPoint } from '@/components/library/charts/utils/scatter'
+import { mouse, pointer, pointerDrag } from './plotMouse'
 
 /** A：y = x；B：y = 10 − x（各 6 點）；加一個無效點 */
 const data: ScatterPoint[] = [
@@ -29,18 +30,6 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
   return { w, chart, overlay }
 }
 
-function pointer(el: Element, type: string, x: number, y: number, extra: Record<string, unknown> = {}) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, {
-    clientX: { value: x },
-    clientY: { value: y },
-    pointerId: { value: 1 },
-    button: { value: 0 },
-    pointerType: { value: 'mouse' },
-    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, { value: v }])),
-  })
-  el.dispatchEvent(e)
-}
 /** 資料座標 → 繪圖區像素 */
 const at = (x: number, y: number) => [x * 57.6, 360 - y * 36] as const
 
@@ -93,14 +82,14 @@ describe('ScatterChart', () => {
     const { w, overlay } = mountIt({ xLabel: '溫度', xUnit: '°C', yLabel: '比率', yUnit: '%' })
     // 有軸名稱時邊界變大：繪圖區 560 × 342
     const [x, y] = [4 * 56, 342 - 4 * 34.2]
-    pointer(overlay().element, 'pointermove', x + 2, y + 1)
+    mouse(overlay().element, 'mousemove', x + 2, y + 1)
     await nextTick()
     expect(w.find('[data-export-ignore]').text()).toBe('a4 · A溫度：4 °C比率：4 %')
-    pointer(overlay().element, 'pointermove', 300, 10) // 附近沒有點
+    mouse(overlay().element, 'mousemove', 300, 10) // 附近沒有點
     await nextTick()
     expect(w.find('[data-export-ignore]').exists()).toBe(false)
-    pointer(overlay().element, 'pointermove', x, y)
-    pointer(overlay().element, 'pointerleave', x, y)
+    mouse(overlay().element, 'mousemove', x, y)
+    mouse(overlay().element, 'mouseleave', x, y)
     await nextTick()
     expect(w.find('[data-export-ignore]').exists()).toBe(false)
   })
@@ -124,9 +113,7 @@ describe('ScatterChart', () => {
     expect(opac.filter((o) => o === '0.75')).toHaveLength(3)
     expect((chart().vm as unknown as { selected: ScatterPoint[] }).selected).toHaveLength(3)
     // 點空白處
-    pointer(el, 'pointerdown', 300, 10)
-    pointer(el, 'pointerup', 300, 10)
-    await nextTick()
+    await pointerDrag(el, [300, 10], [300, 10])
     expect(chart().emitted('select')![1]).toEqual([[]])
     expect(w.text()).not.toContain('已選取')
   })
@@ -135,8 +122,8 @@ describe('ScatterChart', () => {
     const { w, chart, overlay } = mountIt()
     const el = overlay().element
     const [x, y] = at(2, 8)
-    pointer(el, 'pointerdown', x, y)
-    pointer(el, 'pointerup', x + 1, y)
+    // 手抖 1px 還是點一下
+    await pointerDrag(el, [x, y], [x + 1, y])
     expect((chart().emitted('point-click')![0][0] as ScatterPoint).label).toBe('b2')
     // 框選後用按鈕取消
     pointer(el, 'pointerdown', 0, 0)
@@ -221,7 +208,7 @@ describe('ScatterChart', () => {
     expect(w.findAll('circle')).toHaveLength(0)
     expect(calls.filter((c) => c === 'arc')).toHaveLength(12)
     const [x, y] = at(6, 6)
-    pointer(overlay().element, 'pointermove', x, y)
+    mouse(overlay().element, 'mousemove', x, y)
     await nextTick()
     expect(w.find('[data-export-ignore]').text()).toContain('a6')
     pointer(overlay().element, 'pointerdown', 0, 0)
@@ -260,17 +247,17 @@ describe('ScatterChart', () => {
   it('十字線：滑過的點畫到兩軸並標出數值；showCrosshair=false 不畫；point-hover', async () => {
     const { w, chart, overlay } = mountIt({ xUnit: '°C' })
     const [x, y] = at(6, 6)
-    pointer(overlay().element, 'pointermove', x, y)
+    mouse(overlay().element, 'mousemove', x, y)
     await nextTick()
     expect(w.find('[data-crosshair-x]').text()).toBe('6 °C')
     expect(w.find('[data-crosshair-y]').text()).toBe('6')
     expect(chart().emitted('point-hover')![0][0]).toMatchObject({ label: 'a6' })
-    pointer(overlay().element, 'pointerleave', x, y)
+    mouse(overlay().element, 'mouseleave', x, y)
     await nextTick()
     expect(w.find('[data-crosshair]').exists()).toBe(false)
     expect(chart().emitted('point-hover')!.slice(-1)[0][0]).toBeNull()
     const off = mountIt({ showCrosshair: false })
-    pointer(off.overlay().element, 'pointermove', x, y)
+    mouse(off.overlay().element, 'mousemove', x, y)
     await nextTick()
     expect(off.w.find('[data-crosshair]').exists()).toBe(false)
     expect(off.w.find('[data-hover-ring]').exists()).toBe(true)

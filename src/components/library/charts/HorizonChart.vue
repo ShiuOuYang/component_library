@@ -17,16 +17,18 @@
       <p v-if="!rows.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.horizon.empty }}</p>
       <svg
         v-else
+        ref="svgRef"
         :width="chartWidth"
         :height="chartHeight"
-        class="block select-none overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="block touch-pan-y touch-pinch-zoom select-none overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="group"
         tabindex="0"
         :aria-label="ariaLabel"
         :aria-describedby="`${uid}-hint`"
-        @pointermove="onPointer"
-        @pointerdown="onDown"
-        @pointerleave="onLeave"
+        @mousemove="onPointer"
+        @pointermove="onTouchMove"
+        @pointerdown="onPointerdown"
+        @mouseleave="onLeave"
         @keydown="onKey"
         @blur="kbActive = false"
       >
@@ -49,7 +51,7 @@
           :data-selected="isSel(r) || undefined"
           :style="{ opacity: activeRow !== null && activeRow !== i ? 0.45 : 1 }"
           class="cursor-pointer"
-          @pointerenter="activeRow = i"
+          @mouseenter="activeRow = i"
           @click="onRowClick(r)"
         >
           <rect :x="plotLeft" :y="0" :width="plotWidth" :height="rowH" :style="{ fill: chartTheme.surfaceMuted }" />
@@ -153,10 +155,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -421,7 +425,7 @@ const tip = computed(() => {
   return { lines: lines(r, t), style: tooltipPlacement(x(t), rowTop(i!) + rowH.value, chartWidth.value, chartHeight.value, 200, 76) }
 })
 
-function onPointer(e: PointerEvent): void {
+function onPointer(e: MouseEvent): void {
   if (!props.crosshair) return
   const svg = e.currentTarget as SVGSVGElement
   const box = svg.getBoundingClientRect()
@@ -437,10 +441,18 @@ function onPointer(e: PointerEvent): void {
   emit('crosshair-move', new Date(hoverT.value))
 }
 function onLeave(): void {
-  hoverT.value = null
   activeRow.value = null
+  if (hoverT.value === null) return
+  hoverT.value = null
   emit('crosshair-move', null)
 }
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: onLeave,
+  // 可以拖曳選期間時，左右滑就是選期間
+  follow: (e) => {
+    if (!props.enableRangeSelect) onPointer(e)
+  },
+})
 
 // ---- 鍵盤 ----
 const announcement = ref('')
@@ -527,39 +539,26 @@ function clearRange(): void {
 }
 /** Shift + ←→ 延伸期間的起點 */
 let anchor: number | null = null
-const dragStartT = ref<number | null>(null)
-/** 剛拖曳完：緊接著的 click 不算點選列 */
-let suppressClick = false
-function onDown(e: PointerEvent): void {
-  if (!props.enableRangeSelect || e.button) return
-  suppressClick = false
-  const box = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
-  const px = e.clientX - box.left
-  if (px < plotLeft.value || px > plotLeft.value + plotWidth.value) return
-  dragStartT.value = xScale.value.invert(px)
-  window.addEventListener('pointerup', onUp)
-}
-function onUp(): void {
-  window.removeEventListener('pointerup', onUp)
-  const s = dragStartT.value
-  dragStartT.value = null
-  const t = hoverT.value
-  // 移動不到 4px 視為點擊
-  if (s === null || t === null || Math.abs(x(t) - x(s)) < 4) return
-  setRange(s, t)
-  suppressClick = true
-}
-onUnmounted(() => window.removeEventListener('pointerup', onUp))
+const svgRef = ref<SVGSVGElement | null>(null)
+// 🔧 拖曳的位置自己算：原本借用十字線的位置，crosshair 關掉就拖不出範圍
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.enableRangeSelect,
+  indexAt: (e) => {
+    const px = e.clientX - (svgRef.value?.getBoundingClientRect().left ?? 0)
+    const inside = Math.max(plotLeft.value, Math.min(plotLeft.value + plotWidth.value, px))
+    // 從列名上按下不算；拖出圖外就停在邊上
+    return e.type === 'pointerdown' && px !== inside ? null : inside
+  },
+  onSelect: ([a, b]) => setRange(xScale.value.invert(a), xScale.value.invert(b)),
+  threshold: 3,
+})
 const rangeView = computed(() => {
-  const s = dragStartT.value
-  const t = hoverT.value
-  const dragging = s !== null && t !== null && Math.abs(x(t) - x(s)) >= 4
-  const r = dragging ? [Math.min(s!, t!), Math.max(s!, t!)] : rangeLocal.value
+  const r = dragSpan.value ?? rangeLocal.value?.map((t) => x(t))
   if (!r) return null
-  const x0 = Math.max(plotLeft.value, x(r[0]))
-  const x1 = Math.min(plotLeft.value + plotWidth.value, x(r[1]))
+  const x0 = Math.max(plotLeft.value, r[0])
+  const x1 = Math.min(plotLeft.value + plotWidth.value, r[1])
   if (x1 <= x0) return null
-  return { x: x0, w: Math.max(2, x1 - x0), dragging }
+  return { x: x0, w: Math.max(2, x1 - x0), dragging: !!dragSpan.value }
 })
 
 // ---- 點選列（釘選） ----
@@ -568,10 +567,7 @@ function setSelected(names: string[]): void {
   emit('update:selected', [...names])
 }
 function onRowClick(r: HorizonRow): void {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   emit('row-click', r)
   const on = !isSel(r)
   setSelected(on ? [...selLocal.value, r.name] : selLocal.value.filter((n) => n !== r.name))

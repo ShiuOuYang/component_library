@@ -5,6 +5,7 @@ import HorizonChart from '@/components/library/charts/HorizonChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { HorizonRow } from '@/components/library/charts/utils/horizon'
+import { mouse, pointer } from './plotMouse'
 
 const T0 = new Date(2026, 10, 25, 8, 0).getTime()
 const MIN = 60_000
@@ -35,11 +36,6 @@ function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<type
 const plotBounds = (w: VueWrapper) => {
   const r = w.find('rect[x]')
   return { left: Number(r.attributes('x')), width: Number(r.attributes('width')) }
-}
-function pointer(el: Element, type: string, x: number, y: number) {
-  const e = new Event(type, { bubbles: true })
-  Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y } })
-  el.dispatchEvent(e)
 }
 
 describe('HorizonChart', () => {
@@ -89,7 +85,7 @@ describe('HorizonChart', () => {
     const { left, width } = plotBounds(w)
     vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 640, bottom: 200, width: 640, height: 200, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
     // 50 分（i = 5）、第二列
-    pointer(svg().element, 'pointermove', left + width / 2, 4 + 30 + 10)
+    mouse(svg().element, 'mousemove', left + width / 2, 4 + 30 + 10)
     await nextTick()
     expect(w.find('[data-crosshair]').exists()).toBe(true)
     expect((emitted.cross[0] as Date).getTime()).toBe(T0 + 50 * MIN)
@@ -98,16 +94,16 @@ describe('HorizonChart', () => {
     expect(row('一區').find('[data-readout]').text()).toBe('205 °C')
     expect(row('一區').attributes('style')).toContain('opacity: 0.45')
     // 一區的 tooltip
-    pointer(svg().element, 'pointermove', left + width * 0.2, 10)
+    mouse(svg().element, 'mousemove', left + width * 0.2, 10)
     await nextTick()
     expect(w.find('.pointer-events-none.absolute').text()).toContain('偏離 −3 °C（基準 205 °C）')
     // 移到繪圖區外：清掉
-    pointer(svg().element, 'pointermove', 5, 10)
+    mouse(svg().element, 'mousemove', 5, 10)
     await nextTick()
     expect(w.find('[data-crosshair]').exists()).toBe(false)
     expect(emitted.cross.at(-1)).toBeNull()
-    pointer(svg().element, 'pointermove', 5, 10) // 已清掉：不重複送
-    await svg().trigger('pointerleave')
+    mouse(svg().element, 'mousemove', 5, 10) // 已清掉：不重複送
+    await svg().trigger('mouseleave')
     await row('一區').trigger('click')
     expect((emitted.click[0] as HorizonRow).name).toBe('一區')
   })
@@ -123,7 +119,7 @@ describe('HorizonChart', () => {
     expect(bad.w.find('[data-crosshair]').exists()).toBe(false)
     const off = mountIt({ crosshair: false, crosshairValue: T0 })
     expect(off.w.find('[data-crosshair]').exists()).toBe(false)
-    pointer(off.svg().element, 'pointermove', 300, 10)
+    mouse(off.svg().element, 'mousemove', 300, 10)
     expect(off.emitted.cross).toBeUndefined()
     const noVals = mountIt({ showValues: false })
     expect(noVals.w.find('[data-readout]').exists()).toBe(false)
@@ -179,12 +175,11 @@ describe('HorizonChart：框選期間、釘選列', () => {
     const { w, svg, row } = mountIt()
     const inner = w.findComponent(HorizonChart)
     const { left, width } = plotBounds(w)
-    pointer(svg().element, 'pointermove', left + width * 0.6, 10)
     pointer(svg().element, 'pointerdown', left + width * 0.6, 10)
-    pointer(svg().element, 'pointermove', left + width * 0.8, 10)
+    pointer(window, 'pointermove', left + width * 0.8, 10)
     await nextTick()
     expect(w.find('[data-range-band]').classes()).toContain('is-dragging')
-    window.dispatchEvent(new Event('pointerup'))
+    pointer(window, 'pointerup', left + width * 0.8, 10)
     await nextTick()
     const r = inner.emitted('update:range')!.at(-1)![0] as [Date, Date]
     expect(Math.abs(r[0].getTime() - H(9, 0))).toBeLessThan(1000)
@@ -261,10 +256,9 @@ describe('HorizonChart：框選期間、釘選列', () => {
       selection: () => string[]
     }
     const { left, width } = plotBounds(w)
-    pointer(svg().element, 'pointermove', left + width * 0.2, 10)
     pointer(svg().element, 'pointerdown', left + width * 0.2, 10)
-    pointer(svg().element, 'pointermove', left + width * 0.6, 10)
-    window.dispatchEvent(new Event('pointerup'))
+    pointer(window, 'pointermove', left + width * 0.6, 10)
+    pointer(window, 'pointerup', left + width * 0.6, 10)
     expect(vm.range()).toBeNull()
     vm.selectRange(H(8, 0), H(8, 40))
     await nextTick()

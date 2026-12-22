@@ -2,6 +2,25 @@
   <div ref="containerRef" class="ternary-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
+      <!-- 圖例：點擊隱藏 / 顯示群組，滑過強調該群組。排在統計文字前面，文字改變換行時圖例不會移位 -->
+      <ul v-if="allGroups.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+        <li v-for="g in legend" :key="g.key">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            :class="g.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
+            :aria-pressed="!g.hidden"
+            :data-group="g.key"
+            @click="toggleGroup(g.key)"
+            @mouseenter="legendHover = g.hidden ? null : g.key"
+            @mouseleave="legendHover = null"
+            @focus="legendHover = g.hidden ? null : g.key"
+            @blur="legendHover = null"
+          >
+            <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: g.hidden ? 'transparent' : g.color, border: `1.5px solid ${g.color}` }" aria-hidden="true" />{{ g.label }}
+          </button>
+        </li>
+      </ul>
       <component
         :is="props.zoneSelectable ? 'button' : 'span'"
         v-for="(z, i) in zoneViews"
@@ -15,15 +34,6 @@
       >
         <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: z.color, opacity: 0.5 }" aria-hidden="true" />{{ t.zoneCount(z.label, z.count, points.length) }}
       </component>
-      <span v-if="selPoint" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(selPoint.label) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
     </div>
     <p v-if="zoneText" class="text-xs tabular-nums text-content-primary" data-zone-text>
       {{ zoneText }}
@@ -39,25 +49,6 @@
       </li>
     </ul>
 
-    <!-- 圖例：點擊隱藏 / 顯示群組，滑過強調該群組 -->
-    <ul v-if="allGroups.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
-      <li v-for="g in legend" :key="g.key">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :class="g.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
-          :aria-pressed="!g.hidden"
-          :data-group="g.key"
-          @click="toggleGroup(g.key)"
-          @mouseenter="legendHover = g.hidden ? null : g.key"
-          @mouseleave="legendHover = null"
-          @focus="legendHover = g.hidden ? null : g.key"
-          @blur="legendHover = null"
-        >
-          <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: g.hidden ? 'transparent' : g.color, border: `1.5px solid ${g.color}` }" aria-hidden="true" />{{ g.label }}
-        </button>
-      </li>
-    </ul>
 
     <p v-if="!points.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else class="relative">
@@ -215,6 +206,15 @@
         </div>
       </slot>
     </div>
+    <p v-if="selPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(selPoint.label) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -244,6 +244,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -389,6 +390,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendHover.value = null
+  },
+})
 
 const AXES: TernaryAxis[] = ['a', 'b', 'c']
 

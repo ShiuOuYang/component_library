@@ -1,4 +1,5 @@
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, onUpdated, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { whenSettled } from './dragHold'
 
 interface FrameHeight {
   body: Readonly<Ref<HTMLElement | null>>
@@ -56,7 +57,10 @@ export function provideFrameHeight(
   let sizes: ResizeObserver | null = null
   let children: MutationObserver | null = null
   // 圖表也是下一個畫面更新才改高度：再晚一個，量到的才是配合後的結果，捲軸不會閃一下
-  const later = onNextFrame(() => body.value && measure(body.value))
+  const check = () => {
+    if (body.value) measure(body.value)
+  }
+  const later = onNextFrame(() => whenSettled(check))
   const settled = onNextFrame(later.request)
 
   function stop(): void {
@@ -256,7 +260,11 @@ export function useFrameHeight<K extends string = 'height'>(
   }
 
   let observer: ResizeObserver | null = null
-  const update = onNextFrame(() => root && settle(measureOthers()))
+  const remeasure = () => {
+    if (root) settle(measureOthers())
+  }
+  // 正在圖上拖曳時等放開再量，比例尺才不會在手指底下換掉
+  const update = onNextFrame(() => whenSettled(remeasure))
   function stop(): void {
     observer?.disconnect()
     observer = null

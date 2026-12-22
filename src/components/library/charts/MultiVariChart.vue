@@ -230,6 +230,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -320,6 +321,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, {
+  clear: () => {
+    onLeave()
+    hoverInner.value = null
+  },
+})
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 
@@ -473,6 +480,8 @@ function clearSelection(): void {
   announcement.value = t.value.cleared
 }
 function onPosClick(p: MVPosition): void {
+  // 之後按方向鍵從點的位置開始
+  kbPos.value = positions.value.indexOf(p)
   emit('position-click', p)
   toggleSelect(p)
 }
@@ -519,7 +528,8 @@ function selectPos(idx: number): void {
 }
 function onFocus(e: FocusEvent): void {
   kbFocus.value = !!(e.currentTarget as Element).matches?.(':focus-visible')
-  selectPos(Math.min(kbPos.value, positions.value.length - 1))
+  // 🔧 用滑鼠、手指點的：提示框已經在點的位置，不要跳到鍵盤停的那一個
+  if (activePos.value === null) selectPos(Math.min(kbPos.value, positions.value.length - 1))
 }
 function onKey(e: KeyboardEvent): void {
   const n = positions.value.length

@@ -1,15 +1,6 @@
 <template>
   <div class="time-series-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div v-if="props.title || zoomed" class="flex flex-wrap items-center gap-2">
-      <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <button
-        v-if="zoomed"
-        type="button"
-        class="ml-auto rounded border border-stroke-default px-2 py-0.5 text-xs text-content-primary hover:bg-surface-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
-        data-zoom-reset
-        @click="resetZoom()"
-      >{{ t.resetZoom }}</button>
-    </div>
+    <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div v-if="hasData && (smoothChoices.length || limitLines.length)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary">
       <span v-if="smoothChoices.length" class="inline-flex items-center gap-1.5">
         {{ t.smooth }}
@@ -33,26 +24,24 @@
         </template>
       </span>
     </div>
-    <!-- 選一段的彙總 -->
-    <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-range>
-      <template v-if="rangeView">
-        <span class="font-medium tabular-nums text-content-primary" data-range-text>{{ rangeView.text }}</span>
-        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
-        <button type="button" class="ts-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-        <span v-for="r in rangeView.rows" :key="r.series" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums" :data-range-series="r.series">
-          <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>{{ r.text }}
-        </span>
-      </template>
-      <span v-else class="py-0.5" data-range-hint>{{ t.rangeHint }}</span>
-    </div>
 
     <div ref="containerRef" class="relative" :style="{ height: `${chartH}px` }">
+      <!-- 疊在圖上：放大後圖才不會往下掉 -->
+      <button
+        v-if="zoomed"
+        type="button"
+        class="absolute right-2 top-0 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-export-ignore
+        data-zoom-reset
+        @click="resetZoom()"
+      >{{ t.resetZoom }}</button>
       <p v-if="!hasData" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <template v-else>
         <svg
           :width="svgW"
           :height="chartH"
           class="ts-svg block"
+          :class="{ 'touch-pan-y touch-pinch-zoom': draggable || props.autoResize }"
           role="img"
           tabindex="0"
           :aria-label="ariaLabel"
@@ -213,14 +202,14 @@
               :width="plotW"
               :height="plotH"
               fill="transparent"
-              :style="{ cursor: draggable ? 'crosshair' : 'default', touchAction: draggable ? 'pan-y' : 'auto' }"
+              :class="draggable ? 'cursor-crosshair' : 'cursor-default'"
               aria-hidden="true"
               data-overlay
-              @pointerdown="onDown"
-              @pointermove="onMove"
-              @pointerup="onUp"
-              @pointercancel="brush = null"
-              @pointerleave="onLeave"
+              @pointerdown="onPointerdown"
+              @pointermove="onTouchMove"
+              @mousemove="onMove"
+              @mouseleave="onLeave"
+              @click="onClick"
             />
           </g>
         </svg>
@@ -255,6 +244,18 @@
           </div>
         </slot>
       </template>
+    </div>
+    <!-- 選一段的彙總 -->
+    <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-range>
+      <template v-if="rangeView">
+        <span class="font-medium tabular-nums text-content-primary" data-range-text>{{ rangeView.text }}</span>
+        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
+        <button type="button" class="ts-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <span v-for="r in rangeView.rows" :key="r.series" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums" :data-range-series="r.series">
+          <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>{{ r.text }}
+        </span>
+      </template>
+      <span v-else class="py-0.5" data-range-hint>{{ t.rangeHint }}</span>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
@@ -304,6 +305,8 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { timeTickFormat } from './utils/timeTicks'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -779,10 +782,9 @@ function clearHover(): void {
 // --- 滑鼠：十字線、框選縮放、點擊 ---
 const brush = ref<{ a: number; b: number } | null>(null)
 const draggable = computed(() => props.zoomable || props.rangeSelectable)
-let brushPointer: number | null = null
 /** Shift + ← → 選一段的起點；游標移動、按其他鍵後重新計算 */
 let rangeAnchor: number | null = null
-const localX = (e: PointerEvent) => {
+const localX = (e: MouseEvent) => {
   const r = (e.currentTarget as Element).getBoundingClientRect()
   return { x: e.clientX - r.left, y: e.clientY - r.top }
 }
@@ -793,52 +795,68 @@ function kAtPixel(px: number): number {
   const [a, b] = slice.value
   return Math.min(b, Math.max(a, k))
 }
-function onDown(e: PointerEvent): void {
-  if (!draggable.value || (e.pointerType === 'mouse' && e.button !== 0)) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  brushPointer = e.pointerId
-  const p = localX(e)
-  brush.value = { a: p.x, b: p.x }
-}
-function onMove(e: PointerEvent): void {
-  const p = localX(e)
-  rangeAnchor = null
-  if (brush.value && brushPointer === e.pointerId) {
-    brush.value = { ...brush.value, b: Math.min(plotW.value, Math.max(0, p.x)) }
-    if (Math.abs(brush.value.b - brush.value.a) > 4) {
-      setHover(-1)
-      return
-    }
-  }
-  setHover(kAtPixel(p.x), { x: sx(xs.value[kAtPixel(p.x)]) + M.value.l, y: p.y + M.value.t })
-}
-function onUp(e: PointerEvent): void {
-  const p = localX(e)
-  const b = brush.value
-  brush.value = null
-  brushPointer = null
-  if (b && Math.abs(b.b - b.a) > 6) {
-    if (props.rangeSelectable) {
-      setRange([xs.value[kAtPixel(Math.min(b.a, b.b))], xs.value[kAtPixel(Math.max(b.a, b.b))]])
-      return
-    }
-    const toNum = (v: number | Date) => (v instanceof Date ? v.getTime() : v)
-    const x0 = toNum(sxScale.value.invert(Math.min(b.a, b.b)) as unknown as number | Date)
-    const x1 = toNum(sxScale.value.invert(Math.max(b.a, b.b)) as unknown as number | Date)
-    // 🔧 框裡至少要有兩個點，不然放大後只剩一點
-    const s = zoomSlice(xs.value, [x0, x1])
-    const inside = xs.value.filter((x) => x >= x0 && x <= x1).length
-    if (s && inside >= 2) {
-      zoomDomain.value = [x0, x1]
-      emit('zoom-change', [x0, x1])
-    }
+const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; left: number }>({
+  threshold: 5,
+  start: (e) => {
+    if (!draggable.value) return null
+    const { x } = localX(e)
+    return { x, left: e.clientX - x }
+  },
+  move: (e, { x, left }) => {
+    brush.value = { a: x, b: Math.min(plotW.value, Math.max(0, e.clientX - left)) }
+    setHover(-1)
+  },
+  end: () => {
+    const b = brush.value
+    brush.value = null
+    // 幾乎只有上下動：不算拖曳
+    if (!b || Math.abs(b.b - b.a) <= 6) return false
+    applyDrag(b)
+  },
+  cancel: () => (brush.value = null),
+})
+/** 拖曳的結果：選一段範圍，或放大到那一段 */
+function applyDrag(b: { a: number; b: number }): void {
+  if (props.rangeSelectable) {
+    setRange([xs.value[kAtPixel(Math.min(b.a, b.b))], xs.value[kAtPixel(Math.max(b.a, b.b))]])
     return
   }
-  // 沒拖動：點最靠近游標的那條線
+  const toNum = (v: number | Date) => (v instanceof Date ? v.getTime() : v)
+  const x0 = toNum(sxScale.value.invert(Math.min(b.a, b.b)) as unknown as number | Date)
+  const x1 = toNum(sxScale.value.invert(Math.max(b.a, b.b)) as unknown as number | Date)
+  // 🔧 框裡至少要有兩個點，不然放大後只剩一點
+  const s = zoomSlice(xs.value, [x0, x1])
+  const inside = xs.value.filter((x) => x >= x0 && x <= x1).length
+  if (s && inside >= 2) {
+    zoomDomain.value = [x0, x1]
+    emit('zoom-change', [x0, x1])
+  }
+}
+function onMove(e: MouseEvent): void {
+  if (brush.value) return
+  const p = localX(e)
+  const k = kAtPixel(p.x)
+  rangeAnchor = null
+  setHover(k, { x: sx(xs.value[k]) + M.value.l, y: p.y + M.value.t })
+}
+function onClick(e: MouseEvent): void {
+  if (consumeClick()) return
+  const p = localX(e)
+  // 點最靠近游標的那條線
   const k = kAtPixel(p.x)
   const si = nearestSeriesAt(k, p.y)
   if (si >= 0) emitPoint(si, k)
 }
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendFocus.value = -1
+  },
+  // 可以拖曳選範圍時，左右滑就是選範圍
+  follow: (e) => {
+    if (!draggable.value) onMove(e)
+  },
+})
 function onLeave(): void {
   if (!brush.value) setHover(-1)
 }

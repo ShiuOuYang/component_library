@@ -23,6 +23,8 @@
           <ChptSegmented v-model="sort" :options="sortOptions" aria-label="排序" size="xs" />
           <ChptSegmented v-model="normalize" :options="normalizeOptions" aria-label="高度比例" size="xs" />
           <ChptSegmented v-model="overlap" :options="overlapOptions" aria-label="重疊" size="xs" />
+          <ChptButton size="xs" class="is-outline" @click="picked = ['P-01', 'P-07']">比較 P-01 與 P-07</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="picked = ['P-08', 'P-09']">比較 P-08 與 P-09</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <RidgelineChart
@@ -38,8 +40,6 @@
             @group-click="(g) => (log = `${g.name}：平均 ${g.stats?.mean.toFixed(1)} μm`)"
           />
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-            <ChptButton size="xs" class="is-outline" @click="picked = ['P-01', 'P-07']">比較 P-01 與 P-07</ChptButton>
-            <ChptButton size="xs" class="is-outline" @click="picked = ['P-08', 'P-09']">比較 P-08 與 P-09</ChptButton>
             <span aria-live="polite">{{ log || '（點一組）' }}</span>
           </div>
         </div>

@@ -20,6 +20,10 @@
           在圖上<strong>拖曳</strong>（或 Shift + ← →）框出一段期間，下方列出新進、完成、WIP 變化、產出率與瓶頸（<code>v-model:range</code>）；
           點一下選定某天（<code>v-model:selected</code>，再點一次取消）；點圖例的階段名稱可固定強調那一帶。Esc 依序清除期間、選定的那天。
         </p>
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <ChptButton size="xs" class="is-outline" @click="fRange = ['2026-10-23', '2026-11-15']">框選塞車期間</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="fRange = null">清除期間</ChptButton>
+        </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <CumulativeFlowChart
             ref="cfRef"
@@ -34,8 +38,6 @@
             @select="(p) => (picked = `${p.date}：WIP ${p.wip} 張`)"
           />
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-            <ChptButton size="xs" class="is-outline" @click="fRange = ['2026-10-23', '2026-11-15']">框選塞車期間</ChptButton>
-            <ChptButton size="xs" class="is-outline" @click="fRange = null">清除期間</ChptButton>
             <span aria-live="polite">{{ rangeLog || '（拖曳框出一段期間）' }}</span>
           </div>
           <p v-if="picked" class="mt-1 text-xs text-content-secondary" aria-live="polite">已選：{{ picked }}（選定 {{ fDay ?? '—' }}）</p>

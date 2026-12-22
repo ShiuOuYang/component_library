@@ -121,6 +121,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import type { GaugeBand } from './GaugeChart.vue'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useTouchHover } from './composables/useTouchHover'
 import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
 import { useLocale } from '../shared/config'
 
@@ -215,6 +216,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+useTouchHover(containerRef, { clear: clearHover })
 
 /** 有綁 @item-click 時每一列變成按鈕（可用 Tab 聚焦、Enter 觸發） */
 const instance = getCurrentInstance()

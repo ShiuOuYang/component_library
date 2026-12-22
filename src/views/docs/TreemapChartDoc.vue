@@ -19,8 +19,6 @@
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="levels" :options="levelOptions" aria-label="一次顯示幾層" size="xs" />
-          <span class="text-xs text-content-secondary">path：<code>{{ JSON.stringify(path) }}</code></span>
-          <span class="text-xs text-content-secondary">highlight：<code>{{ JSON.stringify(keyword) }}</code></span>
           <button type="button" class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="keyword = '空焊'">搜尋「空焊」</button>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
@@ -38,6 +36,10 @@
           </div>
           <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ clicked || '（點到最底層的方塊時顯示）' }}</p>
         </div>
+        <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+          <span>path：<code>{{ JSON.stringify(path) }}</code></span>
+          <span>highlight：<code>{{ JSON.stringify(keyword) }}</code></span>
+        </p>
         <ChptCodeBlock class="mt-4" :code="groupCode" />
       </section>
 

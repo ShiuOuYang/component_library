@@ -11,21 +11,9 @@
     <div v-if="rows.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <span class="inline-flex items-center gap-1" data-legend="low"><span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: lowColor }" />{{ lowName }}</span>
       <span class="inline-flex items-center gap-1" data-legend="high"><span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: highColor }" />{{ highName }}</span>
-      <span v-if="selectedRow" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
-        {{ t.selected(selectedRow.label) }}
-        <button type="button" class="tornado-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
     </div>
     <p v-if="combined" class="text-xs tabular-nums text-content-secondary" data-combined-text>
       {{ combinedText }}<span v-if="combinedCrosses" :style="{ color: chartTheme.danger }" data-combined-crosses>{{ t.separator }}{{ t.combinedCrosses }}</span>
-    </p>
-    <p v-if="props.scenarioSelectable && rows.length" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
-      <template v-if="scenarioResult !== null">
-        <span class="tabular-nums text-content-primary" data-scenario-text>{{ scenarioText }}</span>
-        <button type="button" class="tornado-link" data-clear-scenario @click="setScenario({})">{{ t.clearScenario }}</button>
-        <span class="basis-full" data-scenario-note>{{ t.scenarioNote }}</span>
-      </template>
-      <span v-else data-scenario-hint>{{ t.scenarioHint }}</span>
     </p>
 
     <div ref="containerRef" class="relative">
@@ -173,6 +161,18 @@
         </div>
       </slot>
     </div>
+    <p v-if="props.scenarioSelectable && rows.length" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
+      <template v-if="scenarioResult !== null">
+        <span class="tabular-nums text-content-primary" data-scenario-text>{{ scenarioText }}</span>
+        <button type="button" class="tornado-link" data-clear-scenario @click="setScenario({})">{{ t.clearScenario }}</button>
+        <span class="basis-full" data-scenario-note>{{ t.scenarioNote }}</span>
+      </template>
+      <span v-else data-scenario-hint>{{ t.scenarioHint }}</span>
+    </p>
+    <p v-if="selectedRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(selectedRow.label) }}
+      <button type="button" class="tornado-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+    </p>
 
     <button
       v-if="hiddenCount > 0 || expanded"
@@ -215,6 +215,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -321,6 +322,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 const i18n = useLocale()
 const t = computed(() => i18n.value.tornado)
 

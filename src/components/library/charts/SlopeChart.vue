@@ -18,18 +18,6 @@
           <span aria-hidden="true">{{ d.icon }}</span>{{ d.label }} {{ d.count }}
         </button>
       </div>
-      <span v-if="selectedSet.size" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(selectedSet.size) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected([])"
-        >{{ t.clear }}</button>
-      </span>
-      <span v-if="selStats && selStats.count > 1" class="tabular-nums" data-selection-stats>
-        {{ t.selectionMean(withUnit(fmt(selStats.fromMean)), withUnit(fmt(selStats.toMean)), statsChange) }}
-      </span>
     </div>
 
     <p v-if="!items.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -119,6 +107,20 @@
         </div>
       </slot>
     </div>
+    <p v-if="selectedSet.size" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+      <span v-if="selectedSet.size" class="inline-flex items-center gap-1" data-selected-text>
+        {{ t.selected(selectedSet.size) }}
+        <button
+          type="button"
+          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-clear-selection
+          @click="setSelected([])"
+        >{{ t.clear }}</button>
+      </span>
+      <span v-if="selStats && selStats.count > 1" class="tabular-nums" data-selection-stats>
+        {{ t.selectionMean(withUnit(fmt(selStats.fromMean)), withUnit(fmt(selStats.toMean)), statsChange) }}
+      </span>
+    </p>
 
     <div v-if="props.showMovers && items.length" class="flex flex-col gap-1 text-xs" data-movers>
       <span v-if="!movers.gains.length && !movers.losses.length" class="text-content-tertiary" data-no-movers>{{ t.noMovers }}</span>
@@ -172,6 +174,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -265,6 +268,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const items = computed(() => slopeItems(props.data, { higherIsBetter: props.higherIsBetter, flatThreshold: props.flatThreshold }))

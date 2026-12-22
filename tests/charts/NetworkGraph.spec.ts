@@ -6,6 +6,7 @@ import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { NetworkGraphData, NetworkLinkInput, NetworkNodeInput } from '@/components/library/charts/utils/network'
 import { buildNetwork, searchNetwork } from '@/components/library/charts/utils/network'
+import { mouse, pointer, swipe } from './plotMouse'
 
 const nodes: NetworkNodeInput[] = [
   { id: 'air', label: '空壓機', group: '公用', value: 8 },
@@ -39,18 +40,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function pointer(target: EventTarget, type: string, x: number, y: number, extra: Record<string, unknown> = {}) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, {
-    clientX: { value: x },
-    clientY: { value: y },
-    pointerId: { value: 1 },
-    button: { value: 0 },
-    pointerType: { value: 'mouse' },
-    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, { value: v }])),
-  })
-  target.dispatchEvent(e)
-}
 
 function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<typeof h>) => ReturnType<typeof h>) {
   const selected = ref<string | null>((props.selected as string | null) ?? null)
@@ -204,8 +193,8 @@ describe('NetworkGraph', () => {
     // 再拖一次後 relayout 清掉釘住
     pointer(g('air').element, 'pointerdown', 0, 0)
     pointer(window, 'pointermove', 30, 30)
-    pointer(window, 'pointercancel', 30, 30)
-    expect(vm().graph().byId.get('air')!.fx).not.toBeNull()
+    pointer(window, 'pointerup', 30, 30)
+    expect(vm().graph().byId.get('air')!.fx).toEqual(expect.any(Number))
     vm().relayout()
     await nextTick()
     expect(vm().graph().byId.get('air')!.fx).toBeUndefined()
@@ -213,6 +202,29 @@ describe('NetworkGraph', () => {
     pointer(g('mes').element, 'pointerdown', 0, 0, { button: 2 })
     pointer(window, 'pointermove', 50, 50)
     expect(vm().graph().byId.get('mes')!.fx).toBeUndefined()
+  })
+
+  it('拖到一半取消（Esc、手指改成捲動頁面）：節點、被它拉走的鄰居、畫面都回到原位，也不釘住', async () => {
+    const { w, g, vm, screen, selected } = mountIt()
+    const where = () => JSON.stringify([...vm().graph().byId.values()].map((n) => [n.id, n.x, n.y, n.fx, n.fy]))
+    const before = where()
+    const [x, y] = screen('air')
+    pointer(g('air').element, 'pointerdown', x, y)
+    pointer(window, 'pointermove', x + 90, y + 60)
+    expect(where()).not.toBe(before)
+    await w.find('svg').trigger('keydown', { key: 'Escape' })
+    expect(where()).toBe(before)
+    pointer(window, 'pointerup', x + 90, y + 60)
+    await g('air').trigger('click')
+    expect(selected.value).toBeNull()
+
+    await swipe(g('air').element, [x, y], [x, y - 80], 'pointercancel')
+    expect(where()).toBe(before)
+    expect(g('air').find('[data-pin]').exists()).toBe(false)
+
+    const view = { ...vm().view() }
+    await swipe(w.find('svg').element, [10, 10], [80, 60], 'pointercancel')
+    expect(vm().view()).toEqual(view)
   })
 
   it('鍵盤：方向鍵依連線數順序、Home / End、Enter 選取、Escape 取消', async () => {
@@ -325,10 +337,10 @@ describe('NetworkGraph', () => {
     expect(calls.filter((c) => c.startsWith('arc')).length).toBeGreaterThanOrEqual(6)
     expect(calls.filter((c) => c.startsWith('fillText')).length % 6).toBe(0)
     const [x, y] = screen('mes')
-    pointer(canvas.element, 'pointermove', x, y)
+    mouse(canvas.element, 'mousemove', x, y)
     await nextTick()
     expect(w.find('.pointer-events-none.absolute').text()).toContain('MES')
-    pointer(canvas.element, 'pointermove', -500, -500)
+    mouse(canvas.element, 'mousemove', -500, -500)
     await nextTick()
     expect(w.find('.pointer-events-none.absolute').exists()).toBe(false)
     // 點節點（沒移動）＝選取
@@ -340,6 +352,12 @@ describe('NetworkGraph', () => {
     await nextTick()
     await nextTick()
     expect(calls.some((c) => c.startsWith('stroke'))).toBe(true)
+    // Shift + 點另一個節點＝找最短路徑
+    const [px, py] = screen('n2')
+    pointer(canvas.element, 'pointerdown', px, py)
+    pointer(window, 'pointerup', px, py, { shiftKey: true })
+    expect(selected.value).toBe('mes')
+    expect(emitted.path).toEqual([['mes', 'air', 'n2']])
     // 點空白處＝取消選取
     pointer(canvas.element, 'pointerdown', -500, -500)
     pointer(window, 'pointerup', -500, -500)
@@ -354,7 +372,7 @@ describe('NetworkGraph', () => {
     await canvas.trigger('dblclick', { clientX: bx, clientY: by })
     expect(vm().graph().byId.get('air')!.fx).toBeNull()
     await canvas.trigger('dblclick', { clientX: -500, clientY: -500 })
-    pointer(canvas.element, 'pointerleave', 0, 0)
+    mouse(canvas.element, 'mouseleave', 0, 0)
     // 切深色模式會重畫
     calls.length = 0
     document.documentElement.classList.add('dark')

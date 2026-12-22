@@ -1,11 +1,12 @@
 <template>
   <div ref="containerRef" class="control-chart" :style="containerStyle">
     <p v-if="title" class="cc-title text-sm font-semibold text-content-primary">{{ title }}</p>
-    <!-- 工具列：異常點跳轉、縮放範圍、選取的點；固定佔一列 -->
+    <!-- 工具列：異常點跳轉、縮放範圍、選取的點；高度先留好，點選時圖不會往下掉 -->
     <div
       v-if="selectable || zoomable"
       ref="toolbarRef"
-      class="cc-toolbar flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary"
+      class="cc-toolbar flex flex-wrap content-start items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary"
+      :style="{ minHeight: `${toolbarMinH}px` }"
       data-cc-toolbar
     >
       <span v-if="violationIndices.length" class="inline-flex items-center gap-1" data-violation-nav>
@@ -18,16 +19,18 @@
         {{ i18n.controlChart.showing(zoomRange[0] + 1, zoomRange[1] + 1, samples.length) }}
         <button type="button" class="cc-link" data-reset-zoom @click="setRange(null)">{{ i18n.controlChart.resetZoom }}</button>
       </span>
-      <span v-else-if="zoomable && samples.length > 2" class="text-content-tertiary">{{ i18n.controlChart.zoomHint }}</span>
-      <span v-if="selectedPoint" class="inline-flex items-center gap-1" data-selected-text>
+      <!-- 窄的畫面固定放在第二列；選取後取代操作說明 -->
+      <span v-if="selectedPoint" class="inline-flex items-center gap-1" :class="{ 'basis-full': compact }" data-selected-text>
         {{ selectedText }}
         <button type="button" class="cc-link" data-clear-selection @click="setSelected(null)">{{ i18n.controlChart.clear }}</button>
       </span>
+      <span v-else-if="zoomable && !zoomRange && samples.length > 2" class="text-content-tertiary" :class="{ 'basis-full': compact && selectable }">{{ i18n.controlChart.zoomHint }}</span>
     </div>
 
     <svg
       ref="svgRef"
-      class="cc-svg"
+      class="cc-svg select-none"
+      :class="{ 'touch-pan-y touch-pinch-zoom': props.zoomable || props.autoResize }"
       :width="effectiveWidth"
       :height="svgHeight"
       role="img"
@@ -35,7 +38,8 @@
       :aria-label="ariaSummary"
       @mousemove="onMove"
       @mouseleave="clearHover"
-      @mousedown="onDown"
+      @pointermove="onTouchMove"
+      @pointerdown="onPointerdown"
       @click="onClick"
       @keydown="onKeydown"
       @blur="clearHover"
@@ -109,11 +113,11 @@
 
       <!-- 拖曳中的縮放範圍 -->
       <rect
-        v-if="brush && brush.moved"
+        v-if="dragSpan"
         class="cc-brush"
-        :x="margin.left + Math.min(brush.x0, brush.x1)"
+        :x="margin.left + dragSpan[0]"
         :y="margin.top"
-        :width="Math.abs(brush.x1 - brush.x0)"
+        :width="dragSpan[1] - dragSpan[0]"
         :height="plotHeight"
         data-brush
       />
@@ -152,10 +156,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import {
   buildSamples,
   checkRules,
@@ -347,6 +353,13 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const toolbarRef = ref<HTMLDivElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 可以拖曳縮放時，左右滑就是選範圍
+  follow: (e) => {
+    if (!props.zoomable) onMove(e)
+  },
+})
 
 const containerStyle = computed(() =>
   props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, height: `${props.height}px` }
@@ -428,10 +441,11 @@ function ruleText(rule: number): string {
 const TITLE_H = 24
 const PANEL_GAP = 30
 
-/** 工具列：至少一列高；換行時量實際高度 */
-const TOOLBAR_MIN_H = 24
+/** 工具列：至少一列高；窄的畫面選取的文字一定要換行，先留兩列。文字更長時量實際高度 */
+const compact = computed(() => effectiveWidth.value < 480)
+const toolbarMinH = computed(() => (props.selectable && compact.value ? 44 : 24))
 const toolbarMeasured = ref(0)
-const toolbarH = computed(() => (props.selectable || props.zoomable ? Math.max(TOOLBAR_MIN_H, toolbarMeasured.value) : 0))
+const toolbarH = computed(() => (props.selectable || props.zoomable ? Math.max(toolbarMinH.value, toolbarMeasured.value) : 0))
 /** svg 上方的高度（標題＋工具列） */
 const topH = computed(() => (props.title ? TITLE_H : 0) + toolbarH.value)
 
@@ -731,10 +745,7 @@ function onMove(event: MouseEvent): void {
 
 function onClick(): void {
   // 🔧 拖曳縮放結束時瀏覽器也會送 click：略過
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   if (hoverIndex.value >= 0) activate(hoverIndex.value)
 }
 
@@ -837,50 +848,24 @@ function jumpViolation(dir: 1 | -1): void {
 
 // === 拖曳縮放 ===
 
-const brush = ref<{ x0: number; x1: number; moved: boolean } | null>(null)
-let suppressClick = false
+/** 繪圖區內的水平位置；拖出圖外就停在邊上 */
 function plotX(event: MouseEvent): number | null {
   if (!svgRef.value) return null
   const [sx, sy] = d3.pointer(event, svgRef.value)
   const mx = sx - props.margin.left
-  if (mx < 0 || mx > plotWidth.value || sy < props.margin.top || sy > props.margin.top + plotHeight.value) return null
-  return mx
+  const inside = Math.max(0, Math.min(plotWidth.value, mx))
+  if (event.type === 'pointerdown' && (mx !== inside || sy < props.margin.top || sy > props.margin.top + plotHeight.value)) return null
+  return inside
 }
-function onDown(event: MouseEvent): void {
-  if (!props.zoomable || event.button !== 0 || samples.value.length < 3) return
-  const mx = plotX(event)
-  if (mx === null) return
-  // 🔧 避免拖曳時反白選取文字
-  event.preventDefault()
-  svgRef.value?.focus({ preventScroll: true })
-  brush.value = { x0: mx, x1: mx, moved: false }
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
-}
-function onDragMove(event: MouseEvent): void {
-  const b = brush.value
-  if (!b || !svgRef.value) return
-  const [sx] = d3.pointer(event, svgRef.value)
-  const x1 = Math.max(0, Math.min(plotWidth.value, sx - props.margin.left))
-  brush.value = { x0: b.x0, x1, moved: b.moved || Math.abs(x1 - b.x0) > 8 }
-}
-function stopDrag(): void {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
-}
-function onDragEnd(): void {
-  stopDrag()
-  const b = brush.value
-  brush.value = null
-  if (!b || !b.moved) return
-  suppressClick = true
-  setTimeout(() => {
-    suppressClick = false
-  }, 0)
-  const a = nearestIndex(Math.min(b.x0, b.x1))
-  const z = nearestIndex(Math.max(b.x0, b.x1))
-  if (z > a) setRange([a, z])
-}
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.zoomable && samples.value.length >= 3,
+  indexAt: plotX,
+  onSelect: ([x0, x1]) => {
+    const [a, z] = [nearestIndex(x0), nearestIndex(x1)]
+    if (z > a) setRange([a, z])
+  },
+  threshold: 8,
+})
 function setRange(r: [number, number] | null): void {
   rangeState.value = r
   emit('update:range', r ? [r[0], r[1]] : null)
@@ -898,7 +883,6 @@ watch(
   { flush: 'post', immediate: true }
 )
 
-onUnmounted(stopDrag)
 
 function clearHover(): void {
   if (hoverIndex.value < 0) return

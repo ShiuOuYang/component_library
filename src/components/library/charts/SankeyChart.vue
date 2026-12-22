@@ -1,16 +1,6 @@
 <template>
   <div class="sankey-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-    <!-- 追蹤中的節點：上下游摘要 -->
-    <p v-if="pinnedNode" class="text-xs leading-5 tabular-nums text-content-secondary" data-trace-summary>
-      <span>{{ traceText }}</span>
-      <button
-        type="button"
-        class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
-        @click="setSelected(null)"
-      >{{ i18n.sankey.clear }}</button>
-    </p>
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!layout.links.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.sankey.empty }}
@@ -118,6 +108,16 @@
         </div>
       </slot>
     </div>
+    <!-- 追蹤中的節點：上下游摘要 -->
+    <p v-if="pinnedNode" class="text-xs leading-5 tabular-nums text-content-secondary" data-trace-summary>
+      <span>{{ traceText }}</span>
+      <button
+        type="button"
+        class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ i18n.sankey.clear }}</button>
+    </p>
 
     <!-- 給螢幕閱讀器的資料表：每一條流向 -->
     <div class="sr-only">
@@ -140,6 +140,7 @@ import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch } from '
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
 import { useLocale } from '../shared/config'
@@ -154,7 +155,7 @@ import { clipText } from '../shared/textClip'
  * - 欄依流向自動排（最長路徑），垂直位置來回調整減少交叉；有循環的連線會被略過（cycle 事件回報）
  * - 滑過節點：高亮經過它的所有上下游流向；滑過連線：高亮它與它的上下游
  * - tooltip 顯示數量與佔來源流出的比例
- * - selectable：點節點「追蹤」它的上下游（v-model:selected），標題列寫出源頭與終點數、流入流出與未流出的損失；再點一次或按清除取消
+ * - selectable：點節點「追蹤」它的上下游（v-model:selected），圖下方寫出源頭與終點數、流入流出與未流出的損失；再點一次或按清除取消
  * - tooltip 另列「未流出」（流入大於流出的差，例如報廢）與連線佔目標流入的比例；可用 tooltip 插槽自訂
  * - 鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量到上下游，Enter 等同點擊（selectable 時切換追蹤），Esc 先關提示再取消追蹤；目前的節點以 aria-live 念出
  * - 附一份隱藏的資料表給螢幕閱讀器（每一條流向）
@@ -232,6 +233,7 @@ const clickable = computed(() => !!(instance?.vnode.props?.onNodeClick || instan
 const MARGIN = { top: 6, right: 4, bottom: 6, left: 4 }
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (active.value = null) })
 const chartHeight = computed(() => Math.max(40, effectiveHeight.value))
 
 const layout = computed(() => {

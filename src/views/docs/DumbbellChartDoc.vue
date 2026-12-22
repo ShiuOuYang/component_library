@@ -21,6 +21,8 @@
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="kSort" :options="sortOptions" aria-label="排序" size="xs" />
           <ChptSegmented v-model="kChange" :options="changeOptions" aria-label="變化欄" size="xs" />
+          <ChptButton size="xs" class="is-outline" @click="kSel = ['錫膏印刷', '貼片（細間距）', '迴焊']">選 SMT 三站</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="kFilter = kFilter === 'worse' ? null : 'worse'">只看變差</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <DumbbellChart
@@ -41,8 +43,6 @@
             @item-click="(r) => (kLog = `${r.label}：${r.before} → ${r.after} ppm`)"
           />
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-            <ChptButton size="xs" class="is-outline" @click="kSel = ['錫膏印刷', '貼片（細間距）', '迴焊']">選 SMT 三站</ChptButton>
-            <ChptButton size="xs" class="is-outline" @click="kFilter = kFilter === 'worse' ? null : 'worse'">只看變差</ChptButton>
             <span aria-live="polite">{{ kLog || '（點一列）' }}</span>
           </div>
         </div>

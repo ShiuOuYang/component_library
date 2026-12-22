@@ -20,8 +20,6 @@
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="display" :options="displayOptions" aria-label="顯示" size="xs" />
           <ChptSegmented v-model="curve" :options="curveOptions" aria-label="線條" size="xs" />
-          <span class="text-xs text-content-secondary">高亮：{{ selected ?? '（無）' }}</span>
-          <span class="text-xs text-content-secondary">比較：{{ compare ? `${months[compare[0]]} → ${months[compare[1]]}` : '（無）' }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <BumpChart
@@ -38,6 +36,10 @@
             :auto-resize="true"
           />
         </div>
+        <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+          <span>高亮：{{ selected ?? '（無）' }}</span>
+          <span>比較：{{ compare ? `${months[compare[0]]} → ${months[compare[1]]}` : '（無）' }}</span>
+        </p>
         <ChptCodeBlock class="mt-4" :code="yieldCode" />
       </section>
 

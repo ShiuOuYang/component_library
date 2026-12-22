@@ -19,8 +19,6 @@
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="levels" :options="levelOptions" aria-label="一次顯示幾圈" size="xs" />
-          <span class="text-xs text-content-secondary">path：<code>{{ JSON.stringify(path) }}</code></span>
-          <span class="text-xs text-content-secondary">highlight：<code>{{ JSON.stringify(highlight) }}</code></span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 460px">
@@ -37,6 +35,10 @@
           </div>
           <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ clicked || '（點到最外圈時顯示）' }}</p>
         </div>
+        <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+          <span>path：<code>{{ JSON.stringify(path) }}</code></span>
+          <span>highlight：<code>{{ JSON.stringify(highlight) }}</code></span>
+        </p>
         <ChptCodeBlock class="mt-4" :code="defectCode" />
       </section>
 

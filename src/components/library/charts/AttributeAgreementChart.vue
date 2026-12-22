@@ -3,10 +3,6 @@
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="ready" class="text-xs text-content-secondary" data-overview>{{ t.overview(a.parts.length, a.appraisers.length, a.trials) }}</span>
-      <span v-if="selRow" class="inline-flex items-center gap-1 text-xs text-content-primary" data-selected-text>
-        {{ t.selectedAppraiser(selRow.appraiser) }}
-        <button type="button" class="aa-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
-      </span>
     </div>
 
     <div ref="containerRef" class="relative">
@@ -191,6 +187,12 @@
         </table>
       </div>
 
+      <!-- 放在表格下方：點表格裡的名字時，那一列不會往下掉 -->
+      <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+        {{ t.selectedAppraiser(selRow.appraiser) }}
+        <button type="button" class="aa-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      </p>
+
       <!-- 零件明細 -->
       <details v-if="props.showDetails" class="rounded-md border border-stroke-light" :open="detailsOpen" data-details @toggle="onDetailsToggle">
         <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
@@ -243,6 +245,7 @@ import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
@@ -329,6 +332,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
 const a = computed(() =>

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, onMounted, reactive, ref, watchEffect, type Component } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { useAutoResize } from '@/components/library/charts/composables/useAutoResize'
+import { holdLayout } from '@/components/library/charts/composables/dragHold'
 import { useContainerSize } from '@/components/library/charts/composables/useContainerSize'
 import { installFakeLayout, type FakeLayout } from './fakeLayout'
 import { CHART_SAMPLES } from './samples'
@@ -105,6 +106,31 @@ describe('量容器的大小', () => {
     box.width = 0
     live()[0].fire()
     await vi.advanceTimersByTimeAsync(500)
+    expect(log).toEqual([])
+  })
+
+  it('正在圖上拖曳：放開後才更新，用最後的大小、只通知一次；這段時間容器換掉就不更新', async () => {
+    const { log, state } = chart()
+    log.length = 0
+    const release = holdLayout()
+    for (const width of [430, 420]) {
+      box.width = width
+      live()[0].fire()
+      await vi.advanceTimersByTimeAsync(200)
+    }
+    expect(log).toEqual([])
+    release()
+    await nextTick()
+    expect(log).toEqual(['量 420x300', '通知 420', '畫 420'])
+
+    const again = holdLayout()
+    box.width = 400
+    live()[0].fire()
+    await vi.advanceTimersByTimeAsync(200)
+    state.shown = 'b'
+    await nextTick()
+    log.length = 0
+    again()
     expect(log).toEqual([])
   })
 

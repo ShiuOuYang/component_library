@@ -101,10 +101,12 @@
         <!-- 互動層：滑鼠與鍵盤都在這裡 -->
         <div
           class="wafer-hit absolute inset-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))]"
+          :class="{ 'touch-pan-y touch-pinch-zoom': props.regionSelect || props.autoResize }"
           tabindex="0"
           role="application"
           :aria-label="ariaLabel"
-          @mousedown="onDown"
+          @pointerdown="onPointerdown"
+          @pointermove="onTouchMove"
           @mousemove="onMove"
           @mouseleave="onLeave"
           @click="onClick"
@@ -169,10 +171,12 @@
 </template>
 
 <script setup lang="ts">
-import { useId, computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { useId, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { resolveCanvasColor } from './utils/largeData'
 import {
   cellAt,
@@ -629,12 +633,17 @@ function onLeave(): void {
   emit('die-hover', null)
 }
 
+const { onPointermove: onTouchMove } = useTouchHover(plotBox, {
+  clear: onLeave,
+  // 可以框選區域時，左右滑就是框選
+  follow: (e) => {
+    if (!props.regionSelect) onMove(e)
+  },
+})
+
 function onClick(e: MouseEvent): void {
-  // 剛拖曳完的 mouseup 也會觸發 click：不當成點晶粒
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  // 剛拖曳完也會觸發 click：不當成點晶粒
+  if (consumeClick()) return
   const d = dieAtEvent(e)
   if (d) emit('die-click', infoOf(d))
 }
@@ -691,9 +700,7 @@ watch(
 )
 /** 拖曳中的預覽區域（放開才送出） */
 const dragRegion = ref<WaferRegion | null>(null)
-let dragAnchor: { x: number; y: number } | null = null
 let keyAnchor: { x: number; y: number } | null = null
-let suppressClick = false
 
 const regionSummary = computed<WaferRegionSummary | null>(() => {
   const r = regionLocal.value
@@ -737,36 +744,21 @@ function clampedCell(e: MouseEvent): { x: number; y: number } | null {
   return { x: minX + col, y: l.flipY ? maxY - row : minY + row }
 }
 
-function onDown(e: MouseEvent): void {
-  if (!props.regionSelect || e.button !== 0) return
-  const cell = clampedCell(e)
-  if (!cell) return
-  dragAnchor = cell
-  dragRegion.value = null
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
-}
-function onDragMove(e: MouseEvent): void {
-  if (!dragAnchor) return
-  const cell = clampedCell(e)
-  if (!cell) return
-  // 還在同一格不算拖曳（之後的 click 照常是點晶粒）
-  dragRegion.value = cell.x === dragAnchor.x && cell.y === dragAnchor.y && !dragRegion.value ? null : normalizeRegion(dragAnchor, cell)
-}
-function onDragEnd(): void {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
-  const r = dragRegion.value
-  dragAnchor = null
-  dragRegion.value = null
-  if (r) {
-    suppressClick = true
+const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number }>({
+  threshold: 0,
+  start: (e) => (props.regionSelect ? clampedCell(e) : null),
+  move: (e, from) => {
+    const cell = clampedCell(e)
+    // 還在同一格不算拖曳（之後的 click 照常是點晶粒）
+    if (cell && (dragRegion.value || cell.x !== from.x || cell.y !== from.y)) dragRegion.value = normalizeRegion(from, cell)
+  },
+  end: () => {
+    const r = dragRegion.value
+    dragRegion.value = null
+    if (!r) return false
     setRegion(r)
-  }
-}
-onUnmounted(() => {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
+  },
+  cancel: () => (dragRegion.value = null),
 })
 
 const regionRect = computed(() => {

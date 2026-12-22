@@ -2,7 +2,7 @@
   <div ref="containerRef" class="box-plot-chart" :style="containerStyle">
     <p v-if="title" class="bpc-title text-sm font-semibold text-content-primary">{{ title }}</p>
     <!-- 選取摘要：一組時列出統計，兩組時比較；固定佔一列，選取時圖不會跳動 -->
-    <div v-if="selectable" ref="compareRowRef" class="bpc-compare-row text-xs leading-5 tabular-nums text-content-secondary" data-compare-summary>
+    <div v-if="selectable" ref="compareRowRef" class="bpc-compare-row text-xs leading-5 tabular-nums text-content-secondary" :style="{ minHeight: `${compareMinH}px` }" data-compare-summary>
       <template v-if="selectedGroups.length">
         <span>{{ compareText }}</span>
         <button
@@ -17,7 +17,7 @@
 
     <svg
       ref="svgRef"
-      class="bpc-svg"
+      class="bpc-svg select-none"
       :width="effectiveWidth"
       :height="svgHeight"
       role="img"
@@ -52,7 +52,7 @@
           :width="Math.max(0, plotLeft - margin.left)"
           :height="plotHeight"
           data-probe-axis
-          @pointerdown="onProbeDown"
+          @pointerdown.stop="onProbeDown"
         />
 
         <g
@@ -142,7 +142,7 @@
         <g v-if="probeView" class="bpc-probe" data-probe>
           <line :x1="0" :x2="plotWidth" :y1="probeView.y" :y2="probeView.y" :style="{ stroke: chartTheme.accent }" />
           <!-- 粗的透明線：拖曳範圍 -->
-          <line class="bpc-probe-grab" :x1="0" :x2="plotWidth" :y1="probeView.y" :y2="probeView.y" @pointerdown="onProbeDown" />
+          <line class="bpc-probe-grab" :x1="0" :x2="plotWidth" :y1="probeView.y" :y2="probeView.y" @pointerdown.stop="onProbeDown" @touchmove.prevent />
           <text :x="4" :y="probeView.y - 4">{{ probeView.label }}</text>
         </g>
       </g>
@@ -179,10 +179,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth } from './utils/chartText'
 import { truncateText } from './utils/horizontalBar'
 import {
@@ -367,6 +369,7 @@ const svgRef = ref<SVGSVGElement | null>(null)
 const compareRowRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 
@@ -416,10 +419,10 @@ const containerStyle = computed(() => ({
   height: props.autoResize ? '100%' : `${props.height}px`,
 }))
 
-/** 選取摘要列：至少一列高；文字換行時量實際高度 */
-const COMPARE_MIN_H = 22
+/** 選取摘要列：至少一列高；窄的畫面比較兩組時要兩列，先留好，點選時圖才不會往下掉。文字更長時量實際高度 */
+const compareMinH = computed(() => (effectiveWidth.value < 480 ? 42 : 22))
 const compareRowMeasured = ref(0)
-const compareRowH = computed(() => (props.selectable ? Math.max(COMPARE_MIN_H, compareRowMeasured.value) : 0))
+const compareRowH = computed(() => (props.selectable ? Math.max(compareMinH.value, compareRowMeasured.value) : 0))
 /** svg 上方的高度（標題＋摘要列） */
 const topH = computed(() => (props.title ? TITLE_H : 0) + compareRowH.value)
 
@@ -852,29 +855,22 @@ function probeFromEvent(event: MouseEvent): number {
   return yScale.value.invert(Math.max(0, Math.min(plotHeight.value, y)))
 }
 
-let probeDragging = false
-function onProbeMove(event: MouseEvent): void {
-  if (!probeDragging) return
-  setProbe(probeFromEvent(event))
-}
-function stopProbeDrag(): void {
-  probeDragging = false
-  window.removeEventListener('pointermove', onProbeMove)
-  window.removeEventListener('pointerup', onProbeUp)
-}
-function onProbeUp(): void {
-  stopProbeDrag()
-  announceProbe()
-}
-function onProbeDown(event: MouseEvent): void {
-  if (event.button !== 0) return
-  event.preventDefault()
-  event.stopPropagation()
-  setProbe(probeFromEvent(event))
-  probeDragging = true
-  window.addEventListener('pointermove', onProbeMove)
-  window.addEventListener('pointerup', onProbeUp)
-}
+const { onPointerdown: onProbeDown } = usePointerDrag<{ before: number | null }>({
+  threshold: 0,
+  start: (event) => {
+    const before = probeValue.value
+    // 手指按在數值軸上可能只是要捲動頁面：等放開或拖動再設
+    if (!isTouch(event)) setProbe(probeFromEvent(event))
+    return { before }
+  },
+  move: (event) => setProbe(probeFromEvent(event)),
+  end: announceProbe,
+  press: (event) => {
+    setProbe(probeFromEvent(event))
+    announceProbe()
+  },
+  cancel: ({ before }) => setProbe(before),
+})
 
 // 摘要列換行時量實際高度
 watch(
@@ -885,8 +881,6 @@ watch(
   },
   { flush: 'post', immediate: true }
 )
-
-onUnmounted(stopProbeDrag)
 
 // === 對外方法 ===
 
@@ -1024,7 +1018,6 @@ defineExpose({ containerRef, getStats })
 }
 
 .bpc-compare-row {
-  min-height: 22px;
   padding: 0 8px;
 }
 
@@ -1055,6 +1048,16 @@ defineExpose({ containerRef, getStats })
   stroke: transparent;
   stroke-width: 10px;
   cursor: ns-resize;
+  /* SVG 裡的元素要是 block，touch-action 才有效 */
+  display: block;
+  touch-action: none;
+}
+
+/* 手指沒有滑鼠準：可以抓的範圍加寬 */
+@media (pointer: coarse) {
+  .bpc-probe .bpc-probe-grab {
+    stroke-width: 28px;
+  }
 }
 
 .bpc-probe text {

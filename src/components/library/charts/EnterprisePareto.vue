@@ -13,11 +13,12 @@
       ref="svgRef"
       :width="effectiveWidth"
       :height="effectiveHeight"
-      :class="{ 'is-selectable': selectable && columns.length }"
+      :class="{ 'is-selectable': selectable && columns.length, 'touch-pan-y touch-pinch-zoom': autoResize }"
       role="group"
       :aria-label="chartLabel"
       @mousemove="onMove"
       @mouseleave="clearHover"
+      @pointermove="onTouchMove"
       @click="onClick"
     >
       <defs>
@@ -115,6 +116,7 @@ import { chartTheme } from './chartTheme'
 import type { ChartDatum, ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
 import { animate, animateAxis, createMotion } from './utils/animate'
@@ -632,13 +634,18 @@ function columnAt(event: MouseEvent): ParetoColumn | null {
   if (bar) return columnOf(bar.getAttribute('data-category'))
   const tick = el?.closest<SVGGElement>('.x-axis .tick')
   if (tick) return columnOf(d3.select<SVGGElement, string>(tick).datum())
+  return columnUnder(event)
+}
+/** 只看位置：手指按著滑動時，event.target 一直是一開始按下的元素 */
+function columnUnder(event: MouseEvent): ParetoColumn | null {
   const [x, y] = d3.pointer(event, plotRef.value)
   if (x < 0 || x > chartWidth.value || y < 0 || y > chartHeight.value) return null
   return columns.value[Math.min(columns.value.length - 1, Math.max(0, Math.floor((x - (columns.value[0]?.left ?? 0)) / xScale.value.step())))] ?? null
 }
 
-function onMove(event: MouseEvent): void {
-  const column = columnAt(event)
+const onMove = (event: MouseEvent): void => hoverColumn(columnAt(event), event)
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: (event) => hoverColumn(columnUnder(event), event) })
+function hoverColumn(column: ParetoColumn | null, event: MouseEvent): void {
   if (!column) return clearHover()
   const box = containerRef.value?.getBoundingClientRect()
   show(column, { pageX: event.clientX, pageY: event.clientY, containerX: box ? event.clientX - box.left : null, containerY: box ? event.clientY - box.top : null }, event)

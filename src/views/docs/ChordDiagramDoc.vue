@@ -21,8 +21,6 @@
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSwitch v-model="directed" label="有方向（箭頭）" size="sm" />
-          <span v-if="selected" class="text-xs text-content-secondary">聚焦：{{ selected }}</span>
-          <span class="text-xs text-content-secondary">最小流量：{{ minValue }} 件</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ChordDiagram
@@ -40,6 +38,10 @@
           />
           <p class="mt-2 text-xs text-content-secondary" aria-live="polite">{{ log || '（點一條帶子）' }}</p>
         </div>
+        <p class="mt-2 flex min-w-0 flex-wrap gap-x-4 gap-y-1 break-words text-xs text-content-secondary">
+          <span v-if="selected">聚焦：{{ selected }}</span>
+          <span>最小流量：{{ minValue }} 件</span>
+        </p>
         <ChptCodeBlock class="mt-4" :code="dCode" />
       </section>
 

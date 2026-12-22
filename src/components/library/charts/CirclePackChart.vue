@@ -18,17 +18,19 @@
         @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
         @keydown.esc="onSearchEscape"
       />
-      <nav :aria-label="t.breadcrumb" class="flex flex-wrap items-center gap-1 text-xs" data-breadcrumb>
+      <!-- 佔的寬度跟內容無關、只有一行（放不下的名稱用「…」），路徑變長時圖才不會往下掉 -->
+      <nav :aria-label="t.breadcrumb" class="flex min-w-0 flex-1 basis-48 items-center gap-1 text-xs" data-breadcrumb>
         <template v-for="(c, ci) in crumbs" :key="c.id">
           <span v-if="ci > 0" aria-hidden="true" class="text-content-tertiary">›</span>
           <button
             v-if="ci < crumbs.length - 1"
             type="button"
-            class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="shrink-[3] truncate rounded px-1 py-1 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+            :title="c.name"
             :data-crumb="ci"
             @click="zoomToNode(c.id)"
           >{{ c.name }}</button>
-          <span v-else class="px-1 py-0.5 font-semibold text-content-primary" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
+          <span v-else class="truncate px-1 py-1 font-semibold text-content-primary" :title="c.name" aria-current="location" :data-crumb="ci">{{ c.name }}</span>
         </template>
       </nav>
       </div>
@@ -64,8 +66,8 @@
               :data-depth="n.depth"
               :data-match="matchIds.has(n.id) ? '' : undefined"
               :data-match-inside="matchHolders.has(n.id) ? '' : undefined"
-              @pointerenter="onEnter(n, $event)"
-              @pointermove="onEnter(n, $event)"
+              @mouseenter="onEnter(n, $event)"
+              @mousemove="onEnter(n, $event)"
               @click.stop="onNodeClick(n, $event)"
             />
           </g>
@@ -168,6 +170,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { findPackNode, packLabelFit, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
@@ -261,6 +264,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 const reduceMotion = usePrefersReducedMotion()
 
 /** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
@@ -455,7 +459,7 @@ function show(n: PackNode, x: number, y: number): void {
     emit('node-hover', ev)
   }
 }
-function onEnter(n: PackNode, event: PointerEvent): void {
+function onEnter(n: PackNode, event: MouseEvent): void {
   // 根不顯示提示（就是整張圖）
   if (n.depth === 0) {
     clearHover()

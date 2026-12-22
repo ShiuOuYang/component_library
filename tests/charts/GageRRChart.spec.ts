@@ -170,6 +170,28 @@ describe('GageRRChart', () => {
   })
 
   describe('選取', () => {
+    it('明細接在點的那張圖下面（圖不會往下掉），開著的時候換零件也不搬家', async () => {
+      const { w } = mountIt({ width: 900 })
+      const wrap = w
+      /** 明細排在哪張圖後面 */
+      const after = () => wrap.find('[data-part-detail]').element.previousElementSibling!.getAttribute('data-panel')
+      // 兩欄：變異成分｜R 圖、X̄ 圖｜依零件、依作業員｜交互作用
+      await wrap.find('[data-panel="mean"] [data-cell]').trigger('click')
+      expect(after()).toBe('byPart')
+      await wrap.findAll('[data-panel="interaction"] circle')[1].trigger('click')
+      expect(after()).toBe('byPart')
+      await wrap.find('[data-close-detail]').trigger('click')
+      await wrap.find('[data-panel="range"] [data-cell]').trigger('click')
+      expect(after()).toBe('range')
+      // 一欄：緊接在點的那張後面
+      const narrow = mountIt({ width: 400 }).w
+      await narrow.find('[data-panel="mean"] [data-cell]').trigger('click')
+      expect(narrow.find('[data-part-detail]').element.previousElementSibling!.getAttribute('data-panel')).toBe('mean')
+      // 從外面選、而且沒有「依零件」那張：放在最後
+      const few = mountIt({ width: 900, panels: ['components', 'range', 'mean'], selectedPart: 'P2' }).w
+      expect(few.find('[data-part-detail]').element.previousElementSibling!.getAttribute('data-panel')).toBe('mean')
+    })
+
     it('點依零件圖的零件：各圖標示、明細表、再點取消；v-model 事件', async () => {
       const wrap = mount(GageRRChart, { props: { data: gageNoInteraction, width: 900 }, attachTo: document.body })
       mounted.push(wrap)

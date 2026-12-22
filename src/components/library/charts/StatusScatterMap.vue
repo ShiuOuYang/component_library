@@ -148,6 +148,9 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch,
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { isTouch, useTouchHover } from './composables/useTouchHover'
+import { letPageScroll, type TouchGesture } from './utils/brushGesture'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import {
   equalAspectRect,
@@ -373,6 +376,7 @@ const clipId = `ssm-clip-${useId()}`
 
 // === 響應式尺寸 ===
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: clearHover })
 
 /** 有標題時上方多留一行 */
 const marginTop = computed(() => props.margin.top + (props.title ? 22 : 0))
@@ -939,10 +943,7 @@ function drawHover(i: number, color: string): void {
 }
 
 function onSurfaceClick(event: MouseEvent): void {
-  if (suppressClick) {
-    suppressClick = false
-    return
-  }
+  if (consumeClick()) return
   const i = hitAt(event)
   if (i >= 0) emit('point-click', pointPayload(i))
 }
@@ -998,7 +999,9 @@ function setupZoom(): void {
         scale: event.transform.k,
       })
     })
-  d3.select(el).call(zoomBehavior).on('dblclick.zoom', null)
+  // 全覽時手指上下滑是捲動頁面、左右滑是框選；放大之後才是平移
+  const take = (gesture: TouchGesture): boolean => gesture === 'pinch' || isZoomed.value || (gesture === 'x' && !props.enableBoxSelect)
+  d3.select(el).call(zoomBehavior).on('dblclick.zoom', null).call(letPageScroll, 'zoom', take)
 }
 
 /** 回到全覽 */
@@ -1012,10 +1015,6 @@ function resetZoom(): void {
 
 // === 框選拖曳 ===
 
-let dragStart: [number, number] | null = null
-/** 剛完成一次框選：緊接著的 click 不算點擊資料點 */
-let suppressClick = false
-
 /** 指標位置（繪圖區像素，夾在繪圖區內） */
 function plotPointer(event: MouseEvent): [number, number] {
   const el = surfaceEl ?? surfaceRef.value
@@ -1024,42 +1023,28 @@ function plotPointer(event: MouseEvent): [number, number] {
   return [Math.max(0, Math.min(w, mx)), Math.max(0, Math.min(h, my))]
 }
 
-function onSurfaceDown(event: MouseEvent): void {
-  suppressClick = false
-  if (!props.enableBoxSelect || !event.shiftKey || event.button) return
-  event.preventDefault()
-  dragStart = plotPointer(event)
-  dragRect.value = { x0: dragStart[0], y0: dragStart[1], x1: dragStart[0], y1: dragStart[1] }
-  clearHover()
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
-}
-
-function onDragMove(event: MouseEvent): void {
-  if (!dragStart) return
-  const [x, y] = plotPointer(event)
-  dragRect.value = { x0: dragStart[0], y0: dragStart[1], x1: x, y1: y }
-}
-
-function stopDrag(): void {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
-  dragStart = null
-  dragRect.value = null
-}
-
-function onDragEnd(event: MouseEvent): void {
-  if (!dragStart) return stopDrag()
-  const [x0, y0] = dragStart
-  const [x1, y1] = plotPointer(event)
-  stopDrag()
-  // 太小的框當作一般點擊
-  if (Math.abs(x1 - x0) < 3 || Math.abs(y1 - y0) < 3) return
-  suppressClick = event.target === surfaceEl
-  const sx = xScale.value
-  const sy = yScale.value
-  setSelection({ x: [sx.invert(x0), sx.invert(x1)], y: [sy.invert(y0), sy.invert(y1)] })
-}
+/** 滑鼠按住 Shift 拖曳；手指沒有 Shift，全覽時左右滑就是框選（放大之後是平移） */
+const { onPointerdown, consumeClick, stop: stopBox } = usePointerDrag<[number, number]>({
+  threshold: 0,
+  start: (event) => (props.enableBoxSelect && (isTouch(event) ? !isZoomed.value : event.shiftKey) ? plotPointer(event) : null),
+  move: (event, [x0, y0]) => {
+    clearHover()
+    const [x1, y1] = plotPointer(event)
+    dragRect.value = { x0, y0, x1, y1 }
+  },
+  end: () => {
+    const r = dragRect.value
+    dragRect.value = null
+    // 太小的框當作一般點擊
+    if (!r || Math.abs(r.x1 - r.x0) < 3 || Math.abs(r.y1 - r.y0) < 3) return false
+    const sx = xScale.value
+    const sy = yScale.value
+    setSelection({ x: [sx.invert(r.x0), sx.invert(r.x1)], y: [sy.invert(r.y0), sy.invert(r.y1)] })
+  },
+  cancel: () => (dragRect.value = null),
+})
+// 框到一半放上第二根手指：改成縮放
+watch(zoomTransform, stopBox)
 
 /** 鍵盤：方向鍵平移、+ − 縮放、0 重設、Esc 清除選取 */
 function onKeydown(event: KeyboardEvent): void {
@@ -1122,8 +1107,8 @@ onMounted(() => {
   surfaceEl?.addEventListener('mouseleave', clearHover)
   surfaceEl?.addEventListener('click', onSurfaceClick)
   surfaceEl?.addEventListener('dblclick', resetZoom)
-  // ✅ 先於 d3.zoom 註冊：Shift + 按下時由框選處理
-  surfaceEl?.addEventListener('mousedown', onSurfaceDown)
+  // Shift + 按下時由框選處理（d3.zoom 的 filter 會讓開）
+  surfaceEl?.addEventListener('pointerdown', onPointerdown)
   setupZoom()
 
   emit('chart-ready', { width: effectiveWidth.value, height: effectiveHeight.value })
@@ -1138,8 +1123,7 @@ onUnmounted(() => {
   surfaceEl?.removeEventListener('mouseleave', clearHover)
   surfaceEl?.removeEventListener('click', onSurfaceClick)
   surfaceEl?.removeEventListener('dblclick', resetZoom)
-  surfaceEl?.removeEventListener('mousedown', onSurfaceDown)
-  stopDrag()
+  surfaceEl?.removeEventListener('pointerdown', onPointerdown)
   surfaceEl = null
 })
 

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, watchEffect, type Ref } from 'vue'
+import { whenSettled } from './dragHold'
 
 export interface ContainerSize {
   width: number
@@ -35,7 +36,7 @@ function contentSize(el: HTMLElement): ContainerSize | null {
  * 量容器的大小，之後跟著它變
  *
  * - 掛載時馬上量一次：第一個畫面就是容器的大小，不會先看到預設大小（800）再縮回來
- * - 之後的改變由 ResizeObserver 通知，防抖後才更新
+ * - 之後的改變由 ResizeObserver 通知，防抖後才更新；正在圖上拖曳時等放開（見 dragHold）
  * - 藏起來（切到別的分頁）時寬度是 0：不理它，切回來時圖還在，不用重畫
  * - 容器被換掉（載入中、沒有資料時顯示別的）或 enabled 改變：重新監看
  *
@@ -66,20 +67,23 @@ export function useContainerSize(target: Readonly<Ref<HTMLElement | null>>, { en
     measured = false
     measure()
     if (typeof ResizeObserver === 'undefined') return
+    let latest: ContainerSize = { width: 0, height: 0 }
+    // 同一個函式：拖曳中變了好幾次，放開後也只更新一次
+    const apply = () => {
+      // 等放開的這段時間，容器可能已經換掉
+      if (watched !== el) return
+      measured = true
+      onMeasure(latest)
+      onResize?.(latest)
+    }
     observer = new ResizeObserver((entries) => {
       clearTimeout(timer)
       const { width, height } = entries[entries.length - 1].contentRect
       if (!width) return
+      latest = { width, height }
       // 掛載時藏著、現在才顯示：還是預設大小，不必等防抖。
       // 用計時器而不是直接改：在回呼裡改大小，瀏覽器會丟「ResizeObserver loop」錯誤事件
-      timer = setTimeout(
-        () => {
-          measured = true
-          onMeasure({ width, height })
-          onResize?.({ width, height })
-        },
-        measured ? delay() : 0
-      )
+      timer = setTimeout(() => whenSettled(apply), measured ? delay() : 0)
     })
     observer.observe(el)
   }

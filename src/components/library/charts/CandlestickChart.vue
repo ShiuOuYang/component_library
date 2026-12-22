@@ -18,25 +18,7 @@
       <span v-if="maWindow > 1" class="inline-flex items-center gap-1" data-ma-legend>
         <span class="inline-block h-0.5 w-4" :style="{ background: chartPalette.warning }" aria-hidden="true" />{{ t.movingAverage(maWindow) }}
       </span>
-      <span v-if="selCandle" class="inline-flex items-center gap-1" data-selected-text>
-        {{ t.selected(periodText(selCandle.key)) }}
-        <button
-          type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
-          @click="setSelected(null)"
-        >{{ t.clear }}</button>
-      </span>
     </div>
-
-    <!-- 選一段期間的彙總 -->
-    <p v-if="props.rangeSelectable && candles.length > 1" class="text-xs text-content-secondary" data-range>
-      <template v-if="spanText">
-        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="cs-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
-      </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
-    </p>
 
     <p v-if="!candles.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <div v-else ref="plotRef" class="relative">
@@ -195,6 +177,23 @@
         </div>
       </slot>
     </div>
+    <!-- 選一段期間的彙總 -->
+    <p v-if="props.rangeSelectable && candles.length > 1" class="text-xs text-content-secondary" data-range>
+      <template v-if="spanText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="cs-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
+    <p v-if="selCandle" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      {{ t.selected(periodText(selCandle.key)) }}
+      <button
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-selection
+        @click="setSelected(null)"
+      >{{ t.clear }}</button>
+    </p>
 
     <div class="sr-only">
       <table>
@@ -228,6 +227,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { clipText } from '../shared/textClip'
@@ -352,6 +352,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const plotRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
+useTouchHover(containerRef, { clear: clearHover })
 
 // === 資料 ===
 const limits = computed(() => ({ upper: props.upperLimit, lower: props.lowerLimit }))
@@ -675,7 +676,7 @@ defineExpose({
 
 /* 左右拖曳選一段；上下滑動仍可捲頁 */
 .cs-draggable {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 

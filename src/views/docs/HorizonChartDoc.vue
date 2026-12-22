@@ -23,6 +23,8 @@
           <ChptSegmented v-model="scale" :options="scaleOptions" aria-label="比例" size="xs" />
           <ChptSegmented v-model="bands" :options="bandOptions" aria-label="層數" size="xs" />
           <ChptSegmented v-model="sort" :options="sortOptions" aria-label="排序" size="xs" />
+          <ChptButton size="xs" class="is-outline" @click="zRange = [day0 + 13 * 3600_000, day0 + 17 * 3600_000]">框選 13:00 – 17:00</ChptButton>
+          <ChptButton size="xs" class="is-outline" @click="pinned = ['A 爐 第 7 區', 'B 爐 第 3 區']">釘選 A7、B3</ChptButton>
         </div>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <HorizonChart
@@ -40,8 +42,6 @@
             @range-select="(s) => (log = s.highest ? `偏高最多：${s.highest.name}` : '這段時間沒有偏高的溫區')"
           />
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-            <ChptButton size="xs" class="is-outline" @click="zRange = [day0 + 13 * 3600_000, day0 + 17 * 3600_000]">框選 13:00 – 17:00</ChptButton>
-            <ChptButton size="xs" class="is-outline" @click="pinned = ['A 爐 第 7 區', 'B 爐 第 3 區']">釘選 A7、B3</ChptButton>
             <span aria-live="polite">{{ log || '（點一列或拖曳框選）' }}</span>
           </div>
         </div>

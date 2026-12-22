@@ -21,7 +21,6 @@
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptButton size="xs" class="is-outline" @click="quadrant = 'critical'">只看優先處理</ChptButton>
-          <span class="text-xs text-content-secondary">v-model:quadrant = {{ quadrant ?? 'null' }}</span>
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ReliabilityQuadrantChart
@@ -37,6 +36,7 @@
           />
           <p class="mt-2 text-xs text-content-secondary" aria-live="polite">選取：{{ selected ?? '（無）' }}</p>
         </div>
+        <p class="mt-2 min-w-0 break-words text-xs text-content-secondary">v-model:quadrant = {{ quadrant ?? 'null' }}</p>
         <ChptCodeBlock class="mt-4" :code="sample" />
       </section>
 
@@ -49,11 +49,11 @@
           </p>
           <div class="flex flex-wrap items-center gap-3 mb-3">
             <ChptButton size="xs" class="is-outline" @click="(tMtbf = 150), (tMttr = 2)">重設為 150 h／2 h</ChptButton>
-            <span class="text-xs text-content-secondary">MTBF 界線 {{ tMtbf }} h；MTTR 界線 {{ tMttr }} h</span>
           </div>
           <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <ReliabilityQuadrantChart :events="events" start="2026-09-01T00:00:00Z" end="2026-12-01T00:00:00Z" v-model:target-mtbf="tMtbf" v-model:target-mttr="tMttr" title="對照目標（MTBF 150 h、MTTR 2 h）" :height="320" :auto-resize="true" />
           </div>
+          <p class="mt-2 min-w-0 break-words text-xs text-content-secondary">MTBF 界線 {{ tMtbf }} h；MTTR 界線 {{ tMttr }} h</p>
         </DocLazy>
       </section>
 

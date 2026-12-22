@@ -120,6 +120,7 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth, readableTextColor } from './utils/chartText'
 import { resolveCanvasColor } from './utils/largeData'
 import { preparePie, type PieSlice } from './utils/pie'
@@ -289,6 +290,12 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const inner = useAutoResize(containerRef, props, () => emit('chart-resize', { width: effectiveWidth.value, height: effectiveHeight.value }))
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendHover.value = null
+  },
+})
 // 🔧 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小；
 //    少加的話圓會小一圈，容器沒有固定高度時還會越縮越小直到消失
 const effectiveWidth = computed(() => inner.effectiveWidth.value + (props.autoResize ? props.margin.left + props.margin.right : 0))

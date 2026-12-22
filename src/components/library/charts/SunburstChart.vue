@@ -13,17 +13,19 @@
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.esc="onSearchEscape"
       />
-      <nav v-if="crumbs.length > 1" :aria-label="i18n.sunburst.breadcrumb" class="min-w-0">
-        <ol class="flex flex-wrap items-center gap-1 text-xs">
-          <li v-for="(c, i) in crumbs" :key="c.path.join('/')" class="flex items-center gap-1">
-            <span v-if="i > 0" class="material-symbols-outlined text-sm text-content-tertiary" aria-hidden="true">chevron_right</span>
+      <!-- 麵包屑：佔的寬度跟內容無關、只有一行（放不下的名稱用「…」），路徑變長時圖才不會往下掉 -->
+      <nav v-if="root.height > 1" :aria-label="i18n.sunburst.breadcrumb" class="min-w-0 flex-1 basis-48">
+        <ol class="flex items-center gap-1 text-xs">
+          <li v-for="(c, i) in crumbs" :key="c.path.join('/')" class="flex min-w-0 items-center gap-1" :class="{ 'shrink-[3]': i < crumbs.length - 1 }">
+            <span v-if="i > 0" class="material-symbols-outlined shrink-0 text-sm leading-none text-content-tertiary" aria-hidden="true">chevron_right</span>
             <button
               v-if="i < crumbs.length - 1"
               type="button"
-              class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="truncate rounded px-1 py-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+              :title="c.name"
               @click="setPath(c.path)"
             >{{ c.name }}</button>
-            <span v-else class="px-1 font-medium text-content-primary" aria-current="location">{{ c.name }}</span>
+            <span v-else class="truncate px-1 py-1 font-medium text-content-primary" :title="c.name" aria-current="location">{{ c.name }}</span>
           </li>
         </ol>
       </nav>
@@ -149,6 +151,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { buildHierarchy, findByPath, nodeKey, pathOf, type TreemapNode } from './utils/treemap'
@@ -213,6 +216,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (hoverKey.value = null) })
 
 // ---- 階層與位置 ----
 const root = computed(() => buildHierarchy(props.data))

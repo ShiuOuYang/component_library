@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import HexbinChart from '@/components/library/charts/HexbinChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { mouse } from './plotMouse'
 
 // 繪圖區 328 × 244（400 − 左 56 − 右 16；300 − 上 12 − 下 44），x、y 範圍 0～10
 const DATA = [
@@ -27,11 +28,6 @@ const plot = () => w!.find('[data-plot]')
 const tip = () => w!.find('[data-tooltip]')
 const live = () => w!.find('p[aria-live]').text()
 
-function pointer(el: Element, type: string, x: number, y: number) {
-  const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y } })
-  el.dispatchEvent(e)
-}
 
 describe('HexbinChart', () => {
   it('分格與點數、摘要、色階、資料表；略過缺值', () => {
@@ -53,7 +49,7 @@ describe('HexbinChart', () => {
   it('滑過顯示點數、佔比與範圍，發 bin-hover；色階標出位置；滑到空白處清除', async () => {
     mountIt({ xLabel: '厚度', xUnit: 'µm' })
     const ov = w!.find('[data-overlay]').element
-    pointer(ov, 'pointermove', px(2), py(2))
+    mouse(ov, 'mousemove', px(2), py(2))
     await w!.vm.$nextTick()
     expect(tip().text()).toContain('5 點')
     expect(tip().text()).toContain('（佔 62.5%）')
@@ -63,7 +59,7 @@ describe('HexbinChart', () => {
     const ev = w!.emitted('bin-hover')!.at(-1)![0] as { count: number; items: { id: string }[] }
     expect(ev.count).toBe(5)
     expect(ev.items.map((d) => d.id)).toEqual(['a0', 'a1', 'a2', 'a3', 'a4'])
-    pointer(ov, 'pointermove', px(5), py(9))
+    mouse(ov, 'mousemove', px(5), py(9))
     await w!.vm.$nextTick()
     expect(tip().exists()).toBe(false)
     expect(w!.emitted('bin-hover')!.at(-1)).toEqual([null])
@@ -72,7 +68,7 @@ describe('HexbinChart', () => {
   it('點一格選取：外框、畫出格子裡的點、其他格變淡、bin-click 帶資料；再點取消；點空白取消', async () => {
     mountIt()
     const ov = w!.find('[data-overlay]').element
-    pointer(ov, 'click', px(8), py(8))
+    mouse(ov, 'click', px(8), py(8))
     await w!.vm.$nextTick()
     const key = w!.emitted('update:selectedBin')!.at(-1)![0] as string
     expect(key).toBe(w!.findAll('path[data-bin]')[1].attributes('data-bin'))
@@ -82,15 +78,15 @@ describe('HexbinChart', () => {
     expect(w!.find('[data-selected-text]').text()).toBe('已選取一格，2 點')
     expect(w!.findAll('path[data-bin]')[0].attributes('opacity')).toBe('0.35')
     expect((w!.vm as unknown as { selectedItems: () => unknown[] }).selectedItems()).toHaveLength(2)
-    pointer(ov, 'click', px(8), py(8))
+    mouse(ov, 'click', px(8), py(8))
     await w!.vm.$nextTick()
     expect(w!.emitted('update:selectedBin')!.at(-1)).toEqual([null])
-    pointer(ov, 'click', px(2), py(2))
+    mouse(ov, 'click', px(2), py(2))
     await w!.vm.$nextTick()
     await w!.find('[data-clear-selection]').trigger('click')
     expect(w!.emitted('update:selectedBin')!.at(-1)).toEqual([null])
-    pointer(ov, 'click', px(2), py(2))
-    pointer(ov, 'click', px(5), py(9))
+    mouse(ov, 'click', px(2), py(2))
+    mouse(ov, 'click', px(5), py(9))
     await w!.vm.$nextTick()
     expect(w!.emitted('update:selectedBin')!.at(-1)).toEqual([null])
   })

@@ -1,31 +1,14 @@
 <template>
   <div class="parallel-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
-    <div class="flex flex-wrap items-center gap-2">
+    <div v-if="props.title || findText" class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <p class="ml-auto flex items-center gap-2 text-xs text-content-secondary" aria-live="polite">
-        {{ i18n.parallel.selected(selectedIdx.length, finiteRows.length) }}
-        <button
-          v-if="hasBrushes"
-          type="button"
-          class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          @click="setBrushes({})"
-        >{{ i18n.parallel.clear }}</button>
-      </p>
-    </div>
-    <div v-if="findText || outcomeView || brushChips.length" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-content-secondary">
       <button
         v-if="findText"
         type="button"
-        class="rounded-md border border-stroke-default px-2 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded-md border border-stroke-default px-2 py-0.5 text-xs text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         data-find-window
         @click="findWindow"
       >{{ findText }}</button>
-      <span v-if="notFound" data-find-none>{{ i18n.parallel.findNone }}</span>
-      <span v-if="outcomeView" class="font-medium tabular-nums" :style="{ color: outcomeView.color }" data-outcome>{{ outcomeView.text }}</span>
-      <span v-for="b in brushChips" :key="b.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-brush-chip="b.key">
-        {{ b.text }}
-        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" @click="clearAxis(b.key)">✕</button>
-      </span>
     </div>
     <p class="sr-only" aria-live="polite" data-live>{{ liveText }}</p>
     <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
@@ -41,10 +24,10 @@
           :style="{ left: `${M.left}px`, top: `${M.top}px`, width: `${plotW}px`, height: `${plotH}px` }"
           aria-hidden="true"
         ></canvas>
-        <svg :width="effectiveWidth" :height="effectiveHeight" class="absolute left-0 top-0 block select-none" role="group" :aria-label="ariaLabel">
+        <svg :width="effectiveWidth" :height="effectiveHeight" class="absolute left-0 top-0 block touch-pan-y touch-pinch-zoom select-none" role="group" :aria-label="ariaLabel">
           <g :transform="`translate(${M.left},${M.top})`">
-            <!-- 線（少量時用 SVG，可以滑過） -->
-            <g v-if="!useCanvas" fill="none" @pointerleave="hoverIdx = -1">
+            <!-- 線（多的時候改用 Canvas） -->
+            <g v-if="!useCanvas" fill="none">
               <path
                 v-for="i in drawOrder"
                 :key="i"
@@ -54,11 +37,11 @@
                   strokeOpacity: hoverIdx === i ? 1 : selectedSet.has(i) ? props.lineOpacity : 0.5,
                 }"
                 :stroke-width="hoverIdx === i ? 2.5 : 1.25"
-                @pointerenter="hoverIdx = i"
-                @click="emit('line-click', props.data[i])"
               />
             </g>
-            <path v-if="useCanvas && hoverIdx >= 0" :d="pathOf(hoverIdx)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="2" />
+            <path v-if="useCanvas && hoverIdx >= 0" :d="pathOf(hoverIdx)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="2" data-hover-line />
+            <!-- 線很細：指在附近就算，不用剛好壓在線上 -->
+            <rect :width="plotW" :height="plotH" fill="transparent" data-hit @mousemove="hoverIdx = lineAt($event)" @mouseleave="hoverIdx = -1" @click="onClick" />
             <!-- 軸 -->
             <g
               v-for="(a, i) in orderedAxes"
@@ -91,12 +74,9 @@
                 y="-4"
                 :height="plotH + 8"
                 fill="transparent"
-                class="cursor-crosshair"
-                style="touch-action: none"
-                @pointerdown="onAxisDown($event, a)"
-                @pointermove="onAxisMove($event, a)"
-                @pointerup="onAxisUp($event, a)"
-                @pointercancel="onAxisCancel"
+                class="block cursor-crosshair touch-none"
+                @touchmove.prevent
+                @pointerdown="startDrag(axisDrag, a, $event)"
               />
               <!-- 軸名稱：拖曳換位置；鍵盤 ←→ 換位置、Delete 清除框選 -->
               <g
@@ -105,10 +85,7 @@
                 :aria-label="axisLabel(a)"
                 class="cursor-grab outline-none"
                 :transform="`translate(0,${titleY(i)})`"
-                @pointerdown="onTitleDown($event, a)"
-                @pointermove="onTitleMove"
-                @pointerup="onTitleUp"
-                @pointercancel="onTitleUp"
+                @pointerdown="startDrag(titleDrag, a, $event)"
                 @keydown="onTitleKeydown($event, a, i)"
                 @dblclick="props.reversible && toggleReverse(a)"
                 @focus="focusAxis = a.key"
@@ -132,6 +109,23 @@
           <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
         </div>
       </template>
+    </div>
+    <!-- 框選的結果都寫在圖下方：框的時候文字會換行，圖不能跟著上下跳 -->
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-content-secondary">
+      <span class="tabular-nums" aria-live="polite" data-selected-count>{{ i18n.parallel.selected(selectedIdx.length, finiteRows.length) }}</span>
+      <button
+        v-if="hasBrushes"
+        type="button"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        data-clear-brushes
+        @click="setBrushes({})"
+      >{{ i18n.parallel.clear }}</button>
+      <span v-if="notFound" data-find-none>{{ i18n.parallel.findNone }}</span>
+      <span v-if="outcomeView" class="font-medium tabular-nums" :style="{ color: outcomeView.color }" data-outcome>{{ outcomeView.text }}</span>
+      <span v-for="b in brushChips" :key="b.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-brush-chip="b.key">
+        {{ b.text }}
+        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" @click="clearAxis(b.key)">✕</button>
+      </span>
     </div>
 
     <!-- 顏色說明 -->
@@ -157,10 +151,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor } from './utils/largeData'
 import { estimateTextWidth } from './utils/chartText'
-import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
+import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, nearestSegment, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
 import { useLocale } from '../shared/config'
 import { prefersReducedMotion } from '../shared/scroll'
 
@@ -260,6 +256,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+useTouchHover(containerRef, { clear: () => (hoverIdx.value = -1) })
 
 // ---- 軸 ----
 const order = ref<string[]>(props.order ?? props.axes.map((a) => a.key))
@@ -309,6 +306,8 @@ const dragX = ref<number | null>(null)
 const draggingAxis = ref<string | null>(null)
 /** 換位置時軸滑過去的時間（毫秒） */
 const SLIDE = 150
+/** 離線多近（px）就算指到 */
+const HIT = 10
 /** 🔧 只有換位置時才滑：改大小時線直接到位，軸慢半拍會對不上（第一個畫面也會從預設寬度滑過來） */
 const sliding = ref(false)
 let slideTimer: ReturnType<typeof setTimeout> | undefined
@@ -408,18 +407,42 @@ function clearAxis(key: string): void {
   setBrushes(next)
 }
 
+/** 某一筆在某條軸上的 y；缺值為 null */
+const rowY = (i: number, a: ParallelAxis): number | null => {
+  const r = axisRatio(props.data[i][a.key], domains.value[a.key], a.reverse)
+  return r === null ? null : plotH.value * (1 - r)
+}
 const lineGen = d3
   .line<[number, number] | null>()
   .defined((p) => p !== null)
   .x((p) => p![0])
   .y((p) => p![1])
 function pathOf(i: number): string {
-  const row = props.data[i]
   const pts = orderedAxes.value.map((a, k) => {
-    const r = axisRatio(row[a.key], domains.value[a.key], a.reverse)
-    return r === null ? null : ([axisX(k), plotH.value * (1 - r)] as [number, number])
+    const y = rowY(i, a)
+    return y === null ? null : ([axisX(k), y] as [number, number])
   })
   return lineGen(pts) ?? ''
+}
+
+/** 圖的左上角（繪圖區）為原點的位置 */
+function localPoint(e: MouseEvent): [number, number] {
+  const box = containerRef.value?.getBoundingClientRect()
+  return [e.clientX - (box?.left ?? 0) - M.value.left, e.clientY - (box?.top ?? 0) - M.value.top]
+}
+/** 指到哪一條線；選到的優先，它們畫在上面 */
+function lineAt(e: MouseEvent): number {
+  const axes = orderedAxes.value
+  const [x, y] = localPoint(e)
+  const k = Math.max(0, Math.min(axes.length - 2, Math.floor(x / step.value)))
+  const nearest = (rows: number[]) =>
+    rows[nearestSegment(rows.map((i) => [rowY(i, axes[k]), rowY(i, axes[k + 1])]), step.value, x - k * step.value, y, HIT)] ?? -1
+  const hit = hasBrushes.value ? nearest(selectedIdx.value) : -1
+  return hit < 0 ? nearest(finiteRows.value) : hit
+}
+function onClick(e: MouseEvent): void {
+  const i = lineAt(e)
+  if (i >= 0) emit('line-click', props.data[i])
 }
 
 // ---- 顏色 ----
@@ -455,89 +478,60 @@ function colorOf(i: number): string {
 const colorTitle = computed(() => props.colorLabel || props.axes.find((a) => a.key === props.colorBy)?.label || props.colorBy)
 
 // ---- 框選 ----
-type BrushDrag = { key: string; mode: 'new' | 'move'; startY: number; startRange?: [number, number]; moved: boolean; pointer: number }
-let brushDrag: BrushDrag | null = null
-const localY = (e: PointerEvent) => {
-  const svg = (e.currentTarget as SVGElement).ownerSVGElement ?? (e.currentTarget as SVGElement)
-  return e.clientY - svg.getBoundingClientRect().top - M.value.top
+/** 按下的那條軸 */
+let pressed: ParallelAxis | null = null
+function startDrag(drag: { onPointerdown: (e: PointerEvent) => void }, a: ParallelAxis, e: PointerEvent): void {
+  pressed = a
+  drag.onPointerdown(e)
 }
-function onAxisDown(e: PointerEvent, a: ParallelAxis): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  const y = localY(e)
-  const b = brushOf(a.key)
-  const inside = b && y >= brushY(a)[0] && y <= brushY(a)[1]
-  brushDrag = { key: a.key, mode: inside ? 'move' : 'new', startY: y, startRange: b, moved: false, pointer: e.pointerId }
-}
-function onAxisMove(e: PointerEvent, a: ParallelAxis): void {
-  const d = brushDrag
-  if (!d || d.pointer !== e.pointerId || d.key !== a.key) {
-    hoverIdx.value = -1
-    return
-  }
-  const y = Math.min(plotH.value, Math.max(0, localY(e)))
-  if (Math.abs(y - d.startY) < 3 && !d.moved) return
-  d.moved = true
-  if (d.mode === 'new') {
-    brushes.value = { ...brushes.value, [a.key]: [valueAtY(a, d.startY), valueAtY(a, y)].sort((p, q) => p - q) as [number, number] }
-  } else if (d.startRange) {
+const axisDrag = usePointerDrag<{ a: ParallelAxis; y: number; range?: [number, number]; move: boolean; before: Brushes }>({
+  start: (e) => {
+    if (!pressed) return null
+    const a = pressed
+    const y = localPoint(e)[1]
+    const range = brushOf(a.key)
+    return { a, y, range, move: !!range && y >= brushY(a)[0] && y <= brushY(a)[1], before: brushes.value }
+  },
+  move: (e, { a, y: y0, range, move }) => {
+    const y = Math.min(plotH.value, Math.max(0, localPoint(e)[1]))
+    if (!move || !range) {
+      brushes.value = { ...brushes.value, [a.key]: [valueAtY(a, y0), valueAtY(a, y)].sort((p, q) => p - q) as [number, number] }
+      return
+    }
     const [lo, hi] = domains.value[a.key]
-    const delta = valueAtY(a, y) - valueAtY(a, d.startY)
-    const [p, q] = d.startRange
+    const delta = valueAtY(a, y) - valueAtY(a, y0)
+    const [p, q] = range
     const shift = Math.min(hi - Math.max(p, q), Math.max(lo - Math.min(p, q), delta))
     brushes.value = { ...brushes.value, [a.key]: [p + shift, q + shift] }
-  }
-}
-function onAxisUp(e: PointerEvent, a: ParallelAxis): void {
-  const d = brushDrag
-  brushDrag = null
-  if (!d || d.pointer !== e.pointerId) return
-  if (!d.moved) {
-    // 點一下（沒拖）：清除這條軸的框選
-    if (!brushOf(a.key)) return
-    const next = { ...brushes.value }
-    delete next[a.key]
-    setBrushes(next)
-    return
-  }
-  setBrushes(brushes.value)
-}
-function onAxisCancel(): void {
-  brushDrag = null
-  brushes.value = props.brushes
-}
+  },
+  end: () => setBrushes(brushes.value),
+  // 點一下（沒拖）：清除這條軸的框選
+  press: (_e, { a, range }) => {
+    if (range) clearAxis(a.key)
+  },
+  cancel: ({ before }) => (brushes.value = before),
+})
 
 // ---- 換軸的位置 ----
-let titleDrag: { key: string; pointer: number; startX: number; startIndex: number; moved: boolean } | null = null
-const localX = (e: PointerEvent) => {
-  const svg = (e.currentTarget as SVGElement).ownerSVGElement!
-  return e.clientX - svg.getBoundingClientRect().left - M.value.left
-}
-function onTitleDown(e: PointerEvent, a: ParallelAxis): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  titleDrag = { key: a.key, pointer: e.pointerId, startX: localX(e), startIndex: order.value.indexOf(a.key), moved: false }
-}
-function onTitleMove(e: PointerEvent): void {
-  const d = titleDrag
-  if (!d || d.pointer !== e.pointerId) return
-  const x = localX(e)
-  if (!d.moved && Math.abs(x - d.startX) < 4) return
-  d.moved = true
-  draggingAxis.value = d.key
-  dragX.value = Math.min(plotW.value, Math.max(0, x))
-}
-function onTitleUp(e: PointerEvent): void {
-  const d = titleDrag
-  titleDrag = null
-  if (!d || d.pointer !== e.pointerId) return
-  if (d.moved && dragX.value !== null) {
-    const others = order.value.filter((k) => k !== d.key)
+const titleDrag = usePointerDrag<string>({
+  threshold: 4,
+  start: () => pressed?.key ?? null,
+  move: (e, key) => {
+    draggingAxis.value = key
+    dragX.value = Math.min(plotW.value, Math.max(0, localPoint(e)[0]))
+  },
+  end: (_e, key) => {
+    const others = order.value.filter((k) => k !== key)
     const positions = others.map((k) => order.value.indexOf(k) * step.value)
-    const to = indexAtX(dragX.value, positions)
-    setOrder([...others.slice(0, to), d.key, ...others.slice(to)])
-    slide() // 放回原位時順序沒變，也要滑回去
-  }
+    const to = indexAtX(dragX.value ?? 0, positions)
+    setOrder([...others.slice(0, to), key, ...others.slice(to)])
+    dropAxis()
+  },
+  cancel: dropAxis,
+})
+/** 放開軸：滑到定位（放回原位時順序沒變，也要滑回去） */
+function dropAxis(): void {
+  if (draggingAxis.value) slide()
   draggingAxis.value = null
   dragX.value = null
 }

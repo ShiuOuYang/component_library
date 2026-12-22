@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import DendrogramChart from '@/components/library/charts/DendrogramChart.vue'
 import type { DendrogramLeaf } from '@/components/library'
+import { pointer } from './plotMouse'
 
 /** 兩堆：a、b、c 在 0 附近，x、y 在 10 附近（不標準化，距離好算） */
 const DATA = [
@@ -91,8 +92,8 @@ describe('DendrogramChart', () => {
   it('點距離軸設定切線、← → 移動、＋ 鍵增加群數；受控的 cutHeight', async () => {
     mountIt()
     const axis = w!.find('[data-cut-axis]').element
-    axis.dispatchEvent(new MouseEvent('pointerdown', { clientX: 620, clientY: 10, button: 0, bubbles: true }))
-    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+    pointer(axis, 'pointerdown', 620, 10)
+    pointer(window, 'pointerup', 620, 10)
     await nextTick()
     const cut = last<number>('update:cutHeight')
     expect(w!.find('[data-cluster-count]').text()).toContain('1 群')

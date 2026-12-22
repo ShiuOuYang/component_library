@@ -19,12 +19,15 @@
           <template v-else><span class="stl-swatch" :style="{ background: s.color }" aria-hidden="true"></span>{{ s.label }}</template>
         </li>
       </ul>
+    </div>
+
+    <!-- 疊在時間軸的右端（那裡的時刻會讓開）：放大後圖才不會往下掉；沒有標題與圖例時也按得到 -->
+    <div v-if="isZoomed" class="relative z-20" data-export-ignore>
       <button
-        v-if="isZoomed"
-        data-export-ignore
         data-reset-zoom
         type="button"
-        class="ml-auto rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="absolute top-0.5 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :style="{ right: `${effectiveWidth - plotLeft - plotWidth}px` }"
         @click="resetZoom"
       >
         {{ i18n.chart.resetZoom }}
@@ -34,7 +37,7 @@
     <svg
       ref="svgRef"
       class="stl-svg"
-      :class="{ 'is-zoomable': enableZoom }"
+      :class="{ 'is-zoomable': enableZoom, 'touch-pan-y touch-pinch-zoom': isZoomed || props.autoResize }"
       :width="effectiveWidth"
       :height="svgHeight"
       role="img"
@@ -42,6 +45,8 @@
       :aria-label="ariaSummary"
       @mousemove="onMouseMove"
       @mouseleave="clearHover"
+      @pointermove="onTouchMove"
+      @pointerdown="onPointerdown"
       @click="onClick"
       @keydown="onKeydown"
       @blur="clearHover"
@@ -190,6 +195,8 @@ import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { rowStateBreakdown, stateRanking } from './utils/stateTimeline'
 import { useAutoResize } from './composables/useAutoResize'
+import { usePointerDrag } from './composables/usePointerDrag'
+import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
 import { formatDuration, parseTime, timeTiers, upperSegments } from './utils/gantt'
@@ -410,6 +417,13 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
+  clear: clearHover,
+  // 放大之後，左右滑就是平移
+  follow: (e) => {
+    if (!props.enableZoom || !isZoomed.value) onMouseMove(e)
+  },
+})
 
 // === 狀態定義 ===
 
@@ -615,40 +629,25 @@ function onWheel(event: WheelEvent): void {
 }
 
 // 拖曳平移
-let drag: { x: number; domain: [number, number]; moved: boolean } | null = null
 const isPanning = ref(false)
-
-function onMouseDown(event: MouseEvent): void {
-  if (!props.enableZoom || event.button !== 0 || !isZoomed.value || plotXOf(event) === null) return
-  event.preventDefault()
-  drag = { x: event.clientX, domain: domain.value, moved: false }
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
-}
-
-function onDragMove(event: MouseEvent): void {
-  if (!drag) return
-  const dx = event.clientX - drag.x
-  if (!drag.moved && Math.abs(dx) < 3) return
-  if (!drag.moved) {
-    drag.moved = true
-    isPanning.value = true
-    clearHover()
-  }
-  const [d0, d1] = drag.domain
-  const shift = (-dx / Math.max(1, plotWidth.value)) * (d1 - d0)
-  setView([d0 + shift, d1 + shift])
-}
-
-function onDragEnd(): void {
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
-  // 拖曳結束後的那一次 click 不算點擊段落
-  setTimeout(() => {
-    drag = null
+const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; domain: [number, number] }>({
+  start: (event) => (props.enableZoom && isZoomed.value && plotXOf(event) !== null ? { x: event.clientX, domain: domain.value } : null),
+  move: (event, { x, domain: [d0, d1] }) => {
+    if (!isPanning.value) {
+      isPanning.value = true
+      clearHover()
+    }
+    const shift = ((x - event.clientX) / Math.max(1, plotWidth.value)) * (d1 - d0)
+    setView([d0 + shift, d1 + shift])
+  },
+  end: () => {
     isPanning.value = false
-  }, 0)
-}
+  },
+  cancel: ({ domain: before }) => {
+    if (isPanning.value) setView(before)
+    isPanning.value = false
+  },
+})
 
 // 範圍改變（換資料）時，看到的範圍超出新資料就回到全覽
 watch(baseDomain, () => {
@@ -656,6 +655,9 @@ watch(baseDomain, () => {
 })
 
 // === 時間軸 ===
+
+/** 時刻可以寫到哪裡：放大後右端是重設縮放鈕 */
+const tickRoom = computed(() => plotWidth.value - (isZoomed.value ? estimateTextWidth(i18n.value.chart.resetZoom, 12) + 26 : 0))
 
 const lowerTicks = computed(() => {
   const xs = xScale.value
@@ -669,7 +671,7 @@ const lowerTicks = computed(() => {
     const x = xs(t)
     const label = fmt(t)
     const nextX = i + 1 < ticks.length ? xs(ticks[i + 1]) : w
-    return { value: t.getTime(), x, label, showLabel: nextX - x >= estimateTextWidth(label, 11) + 6 }
+    return { value: t.getTime(), x, label, showLabel: Math.min(nextX, tickRoom.value) - x >= estimateTextWidth(label, 11) + 6 }
   })
 })
 
@@ -682,7 +684,7 @@ const upperTicks = computed(() => {
     const x = xs(new Date(seg.start))
     const x2 = xs(new Date(seg.end))
     const labelX = Math.max(x, 0) + 4
-    return { ...seg, x, labelX, showLabel: x2 - labelX >= estimateTextWidth(seg.label, 11) + 4 }
+    return { ...seg, x, labelX, showLabel: Math.min(x2, tickRoom.value) - labelX >= estimateTextWidth(seg.label, 11) + 4 }
   })
 })
 
@@ -926,7 +928,7 @@ function onMouseMove(event: MouseEvent): void {
 }
 
 function onClick(event: MouseEvent): void {
-  if (drag?.moved) return
+  if (consumeClick()) return
   const hit = hitTest(event)
   if (hit) {
     emit('segment-click', eventOf(hit.row, hit.segment))
@@ -1051,16 +1053,12 @@ function getSummary(): StateSummary[] {
 }
 
 onMounted(() => {
-  svgRef.value?.addEventListener('mousedown', onMouseDown)
   // 沒有指定 now 時，每分鐘更新一次「現在」（進行中的那一段跟著變長）
   if (!Number.isFinite(parseTime(props.now))) nowTimer = setInterval(() => (nowTime.value = Date.now()), 60_000)
   emit('chart-ready', { width: effectiveWidth.value, height: svgHeight.value })
 })
 
 onUnmounted(() => {
-  svgRef.value?.removeEventListener('mousedown', onMouseDown)
-  window.removeEventListener('mousemove', onDragMove)
-  window.removeEventListener('mouseup', onDragEnd)
   if (nowTimer) clearInterval(nowTimer)
 })
 

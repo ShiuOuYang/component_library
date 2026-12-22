@@ -84,6 +84,47 @@ describe('letPageScroll', () => {
     expect(layer.node()!.style.touchAction).toBe('pan-y')
     layer.style('touch-action', null).call(letPageScroll)
     expect(layer.node()!.style.touchAction).toBe('pan-y')
+    // SVG 裡的 <g>、<rect> 不是 block 的話，瀏覽器不理它的 touch-action
+    expect(layer.node()!.style.display).toBe('block')
+  })
+
+  it('用在 d3.zoom：哪些動作歸圖管由呼叫端決定，每次按下重新問', () => {
+    let zoomed = false
+    const g = d3.select(document.body).append('svg').append('g')
+    const moves: string[] = []
+    g.call(
+      d3
+        .zoom<SVGGElement, unknown>()
+        .extent([[0, 0], [200, 100]])
+        .on('zoom', (e: d3.D3ZoomEvent<SVGGElement, unknown>) => moves.push(`${Math.round(e.transform.x)},${Math.round(e.transform.y)} ×${e.transform.k.toFixed(1)}`))
+    ).call(letPageScroll, 'zoom', (gesture) => gesture === 'pinch' || zoomed)
+    const el = g.node()!
+    // 還沒放大：左右滑、上下滑都不歸圖管
+    for (const to of [[90, 50], [50, 90]] as [number, number][]) {
+      touch(el, 'touchstart', [[50, 50]])
+      expect(touch(el, 'touchmove', [to]).defaultPrevented).toBe(false)
+      touch(el, 'touchend', [], [to])
+    }
+    expect(moves).toEqual([])
+    // 兩指張開：放大
+    touch(el, 'touchstart', [[80, 50], [120, 50]])
+    expect(touch(el, 'touchmove', [[60, 50], [140, 50]]).defaultPrevented).toBe(true)
+    touch(el, 'touchend', [], [[60, 50], [140, 50]])
+    expect(moves.at(-1)).toMatch(/×2\.0$/)
+    // 放大之後，往下拖是平移
+    zoomed = true
+    moves.length = 0
+    touch(el, 'touchstart', [[50, 50]])
+    expect(touch(el, 'touchmove', [[50, 70]]).defaultPrevented).toBe(true)
+    touch(el, 'touchend', [], [[50, 70]])
+    expect(moves).toHaveLength(1)
+  })
+
+  it('兩指也不歸圖管時（沒有縮放功能）：讓瀏覽器放大頁面', () => {
+    const g = d3.select(document.body).append('svg').append('g')
+    g.call(d3.zoom<SVGGElement, unknown>().extent([[0, 0], [200, 100]])).call(letPageScroll, 'zoom', () => false)
+    touch(g.node()!, 'touchstart', [[80, 50], [120, 50]])
+    expect(touch(g.node()!, 'touchmove', [[60, 50], [140, 50]]).defaultPrevented).toBe(false)
   })
 
   it('兩根手指是框選兩個角；正在捲動時多放一根手指還是捲動', () => {
