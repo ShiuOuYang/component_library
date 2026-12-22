@@ -2,9 +2,19 @@
   <div ref="containerRef" class="ternary-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <span v-for="z in zoneViews" :key="z.key" class="inline-flex items-center gap-1 tabular-nums" data-zone-count>
+      <component
+        :is="props.zoneSelectable ? 'button' : 'span'"
+        v-for="(z, i) in zoneViews"
+        :key="z.key"
+        :type="props.zoneSelectable ? 'button' : undefined"
+        class="inline-flex items-center gap-1 tabular-nums"
+        :class="props.zoneSelectable ? 'rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle' : ''"
+        :aria-pressed="props.zoneSelectable ? zoneIndex === i : undefined"
+        data-zone-count
+        @click="props.zoneSelectable && setZone(zoneIndex === i ? null : i)"
+      >
         <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: z.color, opacity: 0.5 }" aria-hidden="true" />{{ t.zoneCount(z.label, z.count, points.length) }}
-      </span>
+      </component>
       <span v-if="selPoint" class="inline-flex items-center gap-1" data-selected-text>
         {{ t.selected(selPoint.label) }}
         <button
@@ -15,6 +25,19 @@
         >{{ t.clear }}</button>
       </span>
     </div>
+    <p v-if="zoneText" class="text-xs tabular-nums text-content-primary" data-zone-text>
+      {{ zoneText }}
+      <button type="button" class="tc-link" data-clear-zone @click="setZone(null)">{{ t.clearZone }}</button>
+    </p>
+    <p v-if="targetText" class="flex items-center gap-1.5 text-xs tabular-nums text-content-secondary" data-target-text>
+      <svg width="12" height="12" class="shrink-0" aria-hidden="true"><path d="M6,0V12M0,6H12" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /><circle cx="6" cy="6" r="3.5" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /></svg>
+      {{ targetText }}
+    </p>
+    <ul v-if="pathTexts.length" class="flex flex-wrap gap-1.5 text-xs" data-path-texts>
+      <li v-for="p in pathTexts" :key="p.group" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-path-text="p.group">
+        <span class="inline-block h-0.5 w-3" :style="{ background: p.color }" aria-hidden="true" />{{ p.text }}
+      </li>
+    </ul>
 
     <!-- 圖例：點擊隱藏 / 顯示群組，滑過強調該群組 -->
     <ul v-if="allGroups.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
@@ -93,6 +116,21 @@
             <text :x="side + 4" :y="triH + 34" text-anchor="end" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }" data-vertex="c">{{ axisName('c') }}</text>
           </g>
 
+          <!-- 依資料順序連成的路徑；箭頭在最後一段 -->
+          <g v-if="props.showPath" aria-hidden="true" fill="none">
+            <g v-for="p in pathViews" :key="p.group" :style="{ stroke: p.color, opacity: p.dim ? 0.15 : 0.8 }" :data-path="p.group">
+              <path :d="p.d" stroke-width="1.5" stroke-linejoin="round" />
+              <path v-if="p.arrow" :d="p.arrow" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-path-arrow />
+            </g>
+          </g>
+
+          <!-- 目標；滑過一點時連一條線過去 -->
+          <g v-if="targetView" aria-hidden="true" fill="none" :style="{ stroke: chartTheme.text }" data-target>
+            <line v-if="tooltipData && cur !== null" :x1="positions[cur].x" :y1="positions[cur].y" :x2="targetView.x" :y2="targetView.y" stroke-width="1.5" data-target-line />
+            <path :d="`M${targetView.x},${targetView.y - 10}v20M${targetView.x - 10},${targetView.y}h20`" stroke-width="1.75" />
+            <circle :cx="targetView.x" :cy="targetView.y" r="6" stroke-width="1.75" />
+          </g>
+
           <!-- 滑過時：從點沿三條格線走到刻度邊，讀出三個佔比 -->
           <g v-if="guides" aria-hidden="true" data-guides>
             <g v-for="gd in guides" :key="gd.axis">
@@ -165,9 +203,13 @@
             <span>{{ axisName(ax) }}</span>
             <span class="ml-auto font-semibold text-content-primary">{{ pct(tooltipData[ax]) }}</span>
             <span class="w-14 text-right">{{ withUnit(fmt(tooltipData.raw[ax])) }}</span>
+            <span v-if="targetShares" class="w-14 text-right text-content-primary" :data-target-diff="ax">{{ signedPct(tooltipData[ax] - targetShares[ax]) }}</span>
           </div>
           <div class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums text-content-secondary">
             <span>{{ t.total }}</span><span class="ml-auto">{{ withUnit(fmt(tooltipData.total)) }}</span>
+          </div>
+          <div v-if="targetShares" class="flex gap-3 tabular-nums text-content-secondary" data-target-distance>
+            <span>{{ t.targetDiff(targetName) }}</span><span class="ml-auto">{{ t.distance(pct(ternaryDistance(tooltipData, targetShares))) }}</span>
           </div>
           <div v-for="z in tooltipZones" :key="z.key" class="tabular-nums" :style="{ color: z.color }">{{ t.inZone(z.label) }}</div>
         </div>
@@ -204,15 +246,20 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
+  ternaryDistance,
   ternaryGridLine,
   ternaryGroups,
   ternaryGuideEnd,
   ternaryMeans,
+  ternaryNearest,
+  ternaryNormalize,
+  ternaryPaths,
   ternaryPoints,
   ternaryStep,
   ternaryTicks,
   ternaryXY,
   ternaryZone,
+  ternaryZoneGroups,
   type TernaryAxis,
   type TernaryMove,
   type TernaryPoint,
@@ -228,6 +275,9 @@ import { useLocale } from '../shared/config'
  *
  * - 可畫區域（某成分 ≥ 門檻，例如「運轉 ≥ 85%」），標題列顯示落在區域裡的點數
  * - 滑過一點：畫出三條讀數輔助線到刻度邊，提示框列出三個佔比與原始數值
+ * - zone-selectable：點標題列的區域只看落在裡面的點，並列出各群組有幾點（v-model:zone）
+ * - target：標出目標組成，列出最接近與最遠的點，滑過時寫出每個成分差多少
+ * - show-path：同一群組依資料順序連起來，看組成隨時間往哪邊移動
  * - 圖例點擊隱藏 / 顯示群組（v-model:hidden-groups），滑過圖例強調該群組；可畫各群組平均
  * - 點一下選取（v-model:selected）；鍵盤：Tab 進入後方向鍵往該方向找最近的點、Home / End、Enter 選取、Esc 關閉
  * - 附隱藏的完整資料表給螢幕閱讀器
@@ -263,6 +313,15 @@ export interface TernaryChartProps {
   hiddenGroups?: string[]
   /** 區域 */
   zones?: TernaryZoneDef[]
+  /** 可點標題列的區域篩選 */
+  zoneSelectable?: boolean
+  /** 篩選的區域（zones 的索引，v-model:zone）；需要 zoneSelectable */
+  zone?: number | null
+  /** 目標組成；可以是佔比或原始數值 */
+  target?: TernaryShares | null
+  targetLabel?: string
+  /** 同一群組依資料順序連線 */
+  showPath?: boolean
   /** 格線間距（0–1） */
   gridStep?: number
   /** 畫出各群組的平均組成 */
@@ -298,6 +357,11 @@ const props = withDefaults(defineProps<TernaryChartProps>(), {
   groupColors: () => ({}),
   hiddenGroups: () => [],
   zones: () => [],
+  zoneSelectable: false,
+  zone: null,
+  target: null,
+  targetLabel: '',
+  showPath: false,
   gridStep: 0.2,
   showMeans: false,
   pointRadius: 5,
@@ -318,6 +382,7 @@ const emit = defineEmits<{
   (e: 'point-hover', point: TernaryPoint | null): void
   (e: 'update:selected', label: string | null): void
   (e: 'update:hiddenGroups', groups: string[]): void
+  (e: 'update:zone', index: number | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -401,6 +466,76 @@ const zoneViews = computed(() =>
   })
 )
 
+// === 篩選區域 ===
+const zoneState = ref<number | null>(props.zone)
+watch(
+  () => props.zone,
+  (v) => (zoneState.value = v),
+)
+const zoneIndex = computed(() => (props.zoneSelectable && zoneState.value !== null && zoneViews.value[zoneState.value] ? zoneState.value : null))
+const zoneView = computed(() => (zoneIndex.value === null ? null : zoneViews.value[zoneIndex.value]))
+const zoneText = computed(() => {
+  const z = zoneView.value
+  if (!z) return ''
+  const groups = ternaryZoneGroups(points.value, z.def)
+  const inside = points.value.filter((p) => p[z.def.axis] >= z.def.min)
+  // 沒有分群時列出名稱（太多時只寫筆數）
+  const parts =
+    groups.length > 1 ? groups.map((g) => t.value.groupShare(g.group || '—', g.count, g.total)) : inside.length && inside.length <= 8 ? inside.map((p) => p.label) : [t.value.groupShare('', inside.length, points.value.length).trim()]
+  return t.value.zoneGroups(z.label, parts.join(t.value.listSeparator))
+})
+function setZone(i: number | null): void {
+  if (i === zoneState.value) return
+  zoneState.value = i
+  emit('update:zone', i)
+  liveText.value = zoneText.value || t.value.zoneCleared
+}
+
+// === 目標 ===
+const signedPct = (v: number) => {
+  const s = (Math.abs(v) * 100).toFixed(Math.max(0, props.percentDigits))
+  return Number(s) === 0 ? '±0%' : `${v > 0 ? '+' : '−'}${s}%`
+}
+const targetShares = computed(() => (props.target ? ternaryNormalize(props.target.a, props.target.b, props.target.c) : null))
+const targetName = computed(() => props.targetLabel || t.value.target)
+const targetView = computed(() => (targetShares.value ? xy(targetShares.value) : null))
+const nearest = computed(() => (targetShares.value ? ternaryNearest(points.value, targetShares.value) : []))
+const targetText = computed(() => {
+  const l = nearest.value
+  if (!l.length) return ''
+  const a = l[0]
+  const b = l[l.length - 1]
+  return l.length === 1 ? t.value.targetSingle(a.point.label, pct(a.distance)) : t.value.targetText(a.point.label, pct(a.distance), b.point.label, pct(b.distance))
+})
+
+// === 路徑 ===
+const paths = computed(() => (props.showPath ? ternaryPaths(points.value) : []))
+const pathViews = computed(() =>
+  paths.value.map((p) => {
+    const l = p.points.map((q) => xy(q))
+    const [u, v] = [l[l.length - 2], l[l.length - 1]]
+    const len = Math.hypot(v.x - u.x, v.y - u.y)
+    let arrow = ''
+    // 箭頭停在點的外緣；最後兩點疊在一起時不畫
+    if (len > props.pointRadius + 6) {
+      const ux = (v.x - u.x) / len
+      const uy = (v.y - u.y) / len
+      const tx = v.x - ux * (props.pointRadius + 2)
+      const ty = v.y - uy * (props.pointRadius + 2)
+      const wing = (s: number) => `${tx - ux * 6 + s * uy * 4},${ty - uy * 6 - s * ux * 4}`
+      arrow = `M${wing(1)}L${tx},${ty}L${wing(-1)}`
+    }
+    return { group: p.group, color: colorOfGroup(p.group), d: `M${l.map((q) => `${q.x},${q.y}`).join('L')}`, arrow, dim: legendHover.value !== null && legendHover.value !== p.group }
+  }),
+)
+const pathTexts = computed(() =>
+  paths.value.map((p) => ({
+    group: p.group,
+    color: colorOfGroup(p.group),
+    text: t.value.path(p.group, p.points[0].label, p.points[p.points.length - 1].label, AXES.map((ax) => `${axisName(ax)} ${signedPct(p.diff[ax])}`).join(t.value.listSeparator)),
+  })),
+)
+
 // === 互動狀態 ===
 const active = ref<number | null>(null)
 const tooltipVisible = ref(false)
@@ -421,7 +556,7 @@ const pointViews = computed(() =>
       color: colorOfGroup(p.group),
       selected,
       strong,
-      dim: legendHover.value !== null ? p.group !== legendHover.value : !!selPoint.value && !selected && !strong,
+      dim: legendHover.value !== null ? p.group !== legendHover.value : (!!zoneView.value && !strong && p[zoneView.value.def.axis] < zoneView.value.def.min) || (!!selPoint.value && !selected && !strong),
     }
   })
 )
@@ -525,7 +660,11 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value)
     return
   }
-  if (k === 'Escape') clearHover()
+  if (k === 'Escape') {
+    if (tooltipVisible.value) clearHover()
+    else if (zoneIndex.value !== null) setZone(null)
+    else if (selPoint.value) setSelected(null)
+  }
 }
 
 const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, points.value.length, AXES.map(axisName).join(t.value.listSeparator))}${t.value.keyHint}`)
@@ -535,6 +674,12 @@ defineExpose({
   points: () => points.value,
   /** 各群組的平均組成 */
   means: () => ternaryMeans(points.value),
+  /** 篩選某個區域（zones 的索引）；null 取消 */
+  setZone,
+  /** 依與目標的差距由近到遠 */
+  nearest: () => nearest.value,
+  /** 各群組的路徑與頭尾差 */
+  paths: () => ternaryPaths(points.value),
 })
 </script>
 
@@ -548,5 +693,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.tc-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.tc-link:hover {
+  text-decoration: underline;
+}
+
+.tc-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

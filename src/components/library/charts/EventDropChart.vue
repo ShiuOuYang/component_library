@@ -9,11 +9,38 @@
         {{ rangeText(rangeView[0], rangeView[1]) }}
         <button type="button" class="edc-link" data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
       </span>
+      <span v-if="rateText" class="text-content-primary" data-rate-text>{{ rateText }}</span>
       <span v-if="selectedItem" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
         {{ t.selected(itemTitle(selectedItem)) }}
         <button type="button" class="edc-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </span>
+      <span v-if="props.sortable && baseSources.length > 1" class="ml-auto inline-flex items-center gap-1.5">
+        {{ t.sort }}
+        <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.sort" data-sort-switch>
+          <button
+            v-for="o in sortOptions"
+            :key="o.value"
+            type="button"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="sortState === o.value"
+            :data-sort="o.value"
+            @click="setSort(o.value)"
+          >{{ o.label }}</button>
+        </span>
+      </span>
     </div>
+    <p v-if="bursts.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary" data-burst-text>
+      <span><span class="mr-1.5 inline-block h-2.5 w-4 rounded-sm border" :style="{ borderColor: chartPalette.warning, background: `color-mix(in srgb, ${chartPalette.warning} 25%, transparent)` }" aria-hidden="true" />{{ burstText }}</span>
+      <span class="inline-flex items-center">
+        <button type="button" class="edc-link" :aria-label="t.burstPrev" data-prev-burst @click="jumpBurst(-1)">‹</button>
+        <span v-if="burstIndex >= 0" class="text-content-primary" data-burst-at>{{ t.burstAt(burstIndex + 1, bursts.length) }}</span>
+        <button type="button" class="edc-link" :aria-label="t.burstNext" data-next-burst @click="jumpBurst(1)">›</button>
+      </span>
+    </p>
+    <p v-if="relatedText" class="text-xs tabular-nums text-content-primary" data-related-text>
+      {{ relatedText }}
+      <button type="button" class="edc-link" data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
+    </p>
     <div v-if="types.length > 1 || (types.length === 1 && types[0] !== '')" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
       <!-- 類型圖例：點一下隱藏或顯示 -->
       <button
@@ -81,7 +108,7 @@
 
         <!-- 列底色、標籤與筆數 -->
         <g aria-hidden="true">
-          <g v-for="(s, i) in sources" :key="s">
+          <g v-for="(s, i) in rowSources" :key="s">
             <rect v-if="i % 2 === 0" :x="M.l" :y="rowY(i)" :width="plotW" :height="ROW" :style="{ fill: chartTheme.surfaceMuted }" />
             <text :x="M.l - 8" :y="rowY(i) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" :font-weight="hoverItem && hoverItem.source === s ? 600 : 400">
               {{ clipText(sourceName(s), M.l - 30, { unit: 5.5 }) }}<tspan dx="4" font-size="9" font-weight="400" :style="{ fill: chartTheme.textMuted }" :data-row-count="s">{{ rowCounts.get(s) ?? 0 }}</tspan>
@@ -96,6 +123,30 @@
 
         <!-- 事件 -->
         <g :clip-path="`url(#${clipId})`" pointer-events="none">
+          <!-- 選取事件前後的時間窗 -->
+          <rect
+            v-if="relatedView"
+            :x="relatedView.x"
+            :y="M.t"
+            :width="relatedView.w"
+            :height="plotH"
+            :style="{ fill: chartPalette.primary }"
+            fill-opacity="0.1"
+            data-related-window
+          />
+          <!-- 連續密集的事件 -->
+          <rect
+            v-for="b in burstViews"
+            :key="b.key"
+            :x="b.x"
+            :y="b.y"
+            :width="b.w"
+            :height="ROW - 6"
+            :rx="(ROW - 6) / 2"
+            :style="{ fill: chartPalette.warning, stroke: chartPalette.warning }"
+            fill-opacity="0.18"
+            :data-burst="b.key"
+          />
           <circle
             v-for="d in dots"
             :key="d.it.index"
@@ -104,7 +155,8 @@
             :r="d.it.index === selIndex ? 6 : 4"
             :style="{ fill: colorOf(d.it.type), stroke: d.it.index === selIndex ? chartTheme.text : chartTheme.surface }"
             :stroke-width="d.it.index === selIndex ? 2 : 1"
-            :fill-opacity="selIndex !== null && d.it.index !== selIndex ? 0.45 : 0.85"
+            :fill-opacity="selIndex !== null && d.it.index !== selIndex && !relatedSet.has(d.it.index) ? (relatedSet.size ? 0.25 : 0.45) : 0.85"
+            :data-related="relatedSet.has(d.it.index) ? '' : undefined"
             :data-event="d.it.index"
           />
           <circle v-if="hoverDot" :cx="hoverDot.x" :cy="hoverDot.y" r="7" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" data-hover-ring />
@@ -192,7 +244,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { busiestBucket, eventBuckets, eventDomain, eventItems, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
+import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -201,6 +253,8 @@ import { clipText } from '../shared/textClip'
  *
  * 每一列是一個來源（機台、產線、站點），每個點是一筆事件（警報、停機、換線）。上方的密度條是全部時間的事件數，
  * 最密集的一段用警示色標出；在密度條或主圖上拖曳框選就放大到那段時間，點密度條的一根放大到那一段。
+ * `burst` 圈出同一來源短時間內連續發生的事件（‹ › 或 n / p 逐段放大）；`related-minutes` 讓選取一筆後看到前後還發生了什麼；
+ * `show-rate` 在放大時比較這段與其他時間的發生頻率；`sortable` 可以把事件最多的來源排到最上面。
  * 適合找「警報是不是集中在某個時段、某幾台機台」，以及事件之間的先後關係。
  */
 export interface EventDropTooltip {
@@ -208,6 +262,13 @@ export interface EventDropTooltip {
   /** 與同一來源上一筆事件的間隔（毫秒）；第一筆為 null */
   gapBefore: number | null
 }
+export interface EventBurstRule {
+  /** 幾筆以上 */
+  count: number
+  /** 幾分鐘內 */
+  minutes: number
+}
+export type EventDropSort = 'default' | 'count'
 export interface EventDropChartProps {
   /** 每列一筆事件，例如 { time: '2026-03-02T08:15', machine: 'M3', type: '過溫' } */
   data: Record<string, unknown>[]
@@ -227,6 +288,16 @@ export interface EventDropChartProps {
   selected?: number | null
   /** 密度條的箱數 */
   bins?: number
+  /** 同一來源在幾分鐘內發生幾筆以上算連續密集，例如 { count: 3, minutes: 30 }；null 不標 */
+  burst?: EventBurstRule | null
+  /** 選取一筆後，標出前後幾分鐘內的其他事件；0 不標 */
+  relatedMinutes?: number
+  /** 放大到一段時間時，比較這段與其他時間的發生頻率 */
+  showRate?: boolean
+  /** 顯示列順序的切換 */
+  sortable?: boolean
+  /** 列的順序：預設或依範圍內的筆數（v-model:sort） */
+  sort?: EventDropSort
   colors?: string[] | null
   width?: number
   autoResize?: boolean
@@ -248,6 +319,11 @@ const props = withDefaults(defineProps<EventDropChartProps>(), {
   range: null,
   selected: null,
   bins: 60,
+  burst: null,
+  relatedMinutes: 0,
+  showRate: false,
+  sortable: false,
+  sort: 'default',
   colors: null,
   width: 720,
   autoResize: false,
@@ -263,6 +339,7 @@ const emit = defineEmits<{
   (e: 'event-click', item: EventItem): void
   (e: 'update:selected', index: number | null): void
   (e: 'update:range', range: [number, number] | null): void
+  (e: 'update:sort', sort: EventDropSort): void
   (e: 'type-toggle', type: string, visible: boolean): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -275,7 +352,7 @@ const clipId = `edc-clip-${Math.random().toString(36).slice(2, 9)}`
 
 // === 資料 ===
 const items = computed(() => eventItems(props.data, { timeField: props.timeField, sourceField: props.sourceField, typeField: props.typeField, labelField: props.labelField }))
-const sources = computed(() => orderedKeys(items.value, 'source', props.sources))
+const baseSources = computed(() => orderedKeys(items.value, 'source', props.sources))
 const types = computed(() => orderedKeys(items.value, 'type', props.types))
 const palette = computed(() => (props.colors?.length ? props.colors : chartPalette.categorical))
 const colorOf = (type: string) => {
@@ -319,6 +396,7 @@ const domain = computed<[number, number]>(() => rangeView.value ?? fullDomain.va
 function setRange(r: [number, number] | null): void {
   const next = r && r[1] - r[0] >= fullDomain.value[1] - fullDomain.value[0] ? null : r
   rangeState.value = next
+  burstKey.value = null
   emit('update:range', next)
   liveText.value = next ? t.value.zoomed(rangeText(next[0], next[1])) : t.value.showAllDone
 }
@@ -328,10 +406,31 @@ const rowCounts = computed(() => {
   for (const it of visible.value) m.set(it.source, (m.get(it.source) ?? 0) + 1)
   return m
 })
+// 列的順序；筆數一樣時維持原本的先後
+const sortState = ref<EventDropSort>(props.sort)
+watch(
+  () => props.sort,
+  (v) => {
+    sortState.value = v
+  },
+)
+const rowSources = computed(() =>
+  sortState.value === 'count' ? [...baseSources.value].sort((a, b) => (rowCounts.value.get(b) ?? 0) - (rowCounts.value.get(a) ?? 0)) : baseSources.value,
+)
+const sortOptions = computed(() => [
+  { value: 'default' as const, label: t.value.sortDefault },
+  { value: 'count' as const, label: t.value.sortCount },
+])
+function setSort(v: EventDropSort): void {
+  if (v === sortState.value) return
+  sortState.value = v
+  emit('update:sort', v)
+  liveText.value = t.value.sortedBy(v === 'count' ? t.value.sortCount : t.value.sortDefault)
+}
 const topSource = computed(() => {
-  if (sources.value.length < 2) return null
+  if (rowSources.value.length < 2) return null
   let best: { name: string; count: number } | null = null
-  for (const s of sources.value) {
+  for (const s of rowSources.value) {
     const c = rowCounts.value.get(s) ?? 0
     if (c > 0 && (!best || c > best.count)) best = { name: sourceName(s), count: c }
   }
@@ -363,21 +462,68 @@ function duration(ms: number): string {
 }
 const itemTitle = (it: EventItem) => t.value.itemTitle(it.label || typeName(it.type), sourceName(it.source), fullTime(it.time))
 
+// === 發生頻率 ===
+const rate = computed(() => (props.showRate && rangeView.value ? eventRate(shownItems.value, rangeView.value) : null))
+const rateText = computed(() => {
+  const r = rate.value
+  if (!r) return ''
+  // 很少發生時用「每天」，免得都是 0.1
+  const daily = Math.max(r.inside, r.outside) < 0.5
+  const f = (v: number) => {
+    const n = d3.format('.2~r')(daily ? v * 24 : v)
+    return daily ? t.value.perDay(n) : t.value.perHour(n)
+  }
+  const times = r.inside > 0 && r.outside > 0 ? t.value.rateTimes(d3.format('.2~r')(r.inside / r.outside)) : ''
+  return `${t.value.rate(f(r.inside), f(r.outside))}${times}`
+})
+
+// === 連續密集 ===
+const bursts = computed(() => (props.burst ? eventBursts(shownItems.value, props.burst.minutes * 60000, props.burst.count) : []))
+const burstText = computed(() => {
+  if (!bursts.value.length || !props.burst) return ''
+  const top = bursts.value.reduce((a, b) => (b.items.length > a.items.length ? b : a))
+  const rule = `${duration(props.burst.minutes * 60000)} ≥ ${Math.max(2, Math.floor(props.burst.count))}`
+  return `${t.value.burstText(bursts.value.length, rule)}${t.value.separator}${t.value.burstTop(sourceName(top.source), top.items.length, duration(top.t1 - top.t0))}`
+})
+const burstKey = ref<string | null>(null)
+const keyOfBurst = (b: { source: string; t0: number }) => `${b.source}|${b.t0}`
+const burstIndex = computed(() => bursts.value.findIndex((b) => keyOfBurst(b) === burstKey.value))
+const burstViews = computed(() =>
+  bursts.value
+    .filter((b) => b.t1 >= domain.value[0] && b.t0 <= domain.value[1])
+    .map((b) => {
+      const x = xs.value(b.t0) - 7
+      return { key: keyOfBurst(b), x, w: xs.value(b.t1) + 7 - x, y: rowY(rowOf(b.source)) + 3 }
+    }),
+)
+/** 放大到下一段（1）或上一段（−1）連續密集的事件；到底後從另一端繼續 */
+function jumpBurst(dir: 1 | -1): void {
+  const l = bursts.value
+  if (!l.length) return
+  const from = burstIndex.value
+  const b = l[from < 0 ? (dir === 1 ? 0 : l.length - 1) : (from + dir + l.length) % l.length]
+  const pad = Math.max((b.t1 - b.t0) * 0.75, 5 * 60000)
+  clearHover()
+  setRange([b.t0 - pad, b.t1 + pad])
+  burstKey.value = keyOfBurst(b)
+  liveText.value = `${t.value.burstAt(l.indexOf(b) + 1, l.length)}${t.value.separator}${t.value.burstLive(sourceName(b.source), b.items.length, rangeText(b.t0, b.t1))}`
+}
+
 // === 版面 ===
 const ROW = 26
 const OV_TOP = 14
 const OV_H = 30
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
 const M = computed(() => {
-  const widest = Math.max(24, ...sources.value.map((s) => estimateTextWidth(sourceName(s), 11)))
+  const widest = Math.max(24, ...rowSources.value.map((s) => estimateTextWidth(sourceName(s), 11)))
   // 標籤寬 + 筆數（約 20px）+ 間距
   return { l: Math.min(Math.round(svgWidth.value * 0.3), Math.max(70, Math.ceil(widest) + 40)), r: 16, t: OV_TOP + OV_H + 12, b: 24 }
 })
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(1, sources.value.length) * ROW)
+const plotH = computed(() => Math.max(1, rowSources.value.length) * ROW)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const rowY = (i: number) => M.value.t + i * ROW
-const rowOf = (source: string) => sources.value.indexOf(source)
+const rowOf = (source: string) => rowSources.value.indexOf(source)
 const xs = computed(() => d3.scaleTime().domain(domain.value).range([M.value.l, M.value.l + plotW.value]))
 const ovXs = computed(() => d3.scaleTime().domain(fullDomain.value).range([M.value.l, M.value.l + plotW.value]))
 
@@ -422,7 +568,7 @@ const dots = computed(() => {
   return eventsInRange(shownItems.value, [a - slack, b + slack]).map((it) => ({ it, x: xs.value(it.time), y: rowY(rowOf(it.source)) + ROW / 2 }))
 })
 const tableRows = computed(() =>
-  sources.value.map((s) => {
+  rowSources.value.map((s) => {
     const list = visible.value.filter((it) => it.source === s)
     return { source: s, count: list.length, first: list.length ? list[0].time : null, last: list.length ? list[list.length - 1].time : null }
   }),
@@ -443,6 +589,28 @@ function setSelected(index: number | null): void {
   emit('update:selected', index)
   const it = items.value.find((x) => x.index === index)
   liveText.value = it ? t.value.selected(itemTitle(it)) : t.value.cleared
+}
+// 選取事件前後還發生了什麼
+const relatedMs = computed(() => (props.relatedMinutes > 0 ? props.relatedMinutes * 60000 : 0))
+const related = computed(() => (relatedMs.value && selectedItem.value ? eventsAround(shownItems.value, selectedItem.value, relatedMs.value) : null))
+const relatedSet = computed(() => new Set(related.value ? [...related.value.before, ...related.value.after].map((it) => it.index) : []))
+const relatedText = computed(() => {
+  const r = related.value
+  const it = selectedItem.value
+  if (!r || !it) return ''
+  const prev = r.previousOther
+  const prevText = prev ? `${t.value.separator}${t.value.relatedPrev(`${sourceName(prev.source)} ${prev.label || typeName(prev.type)}`, duration(it.time - prev.time))}` : ''
+  return `${t.value.related(duration(relatedMs.value), r.before.length, r.after.length)}${prevText}`
+})
+const relatedView = computed(() => {
+  const it = selectedItem.value
+  if (!related.value || !it) return null
+  const x = xs.value(it.time - relatedMs.value)
+  return { x, w: xs.value(it.time + relatedMs.value) - x }
+})
+function zoomRelated(): void {
+  const it = selectedItem.value
+  if (it) setRange([it.time - relatedMs.value * 1.5, it.time + relatedMs.value * 1.5])
 }
 function clickItem(it: EventItem): void {
   emit('event-click', it)
@@ -479,7 +647,7 @@ function clearHover(): void {
   hoverItem.value = null
   emit('event-hover', null)
 }
-watch([visible, () => sources.value.join('|')], () => {
+watch([visible, () => rowSources.value.join('|')], () => {
   if (hoverItem.value && !visible.value.includes(hoverItem.value)) clearHover()
 })
 
@@ -491,7 +659,7 @@ function localPoint(event: MouseEvent): { x: number; y: number } {
 /** 游標所在列、8px 內最近的事件 */
 function itemAt(x: number, y: number): EventItem | null {
   const row = Math.floor((y - M.value.t) / ROW)
-  const s = sources.value[row]
+  const s = rowSources.value[row]
   if (s === undefined) return null
   const px = (xs.value.invert(x) as Date).getTime()
   const perPx = (domain.value[1] - domain.value[0]) / plotW.value
@@ -577,12 +745,12 @@ function zoomBy(factor: number): void {
   setRange([lo, hi])
 }
 function onKeydown(event: KeyboardEvent): void {
-  if (!visible.value.length && !['-', '0', 'Escape'].includes(event.key)) return
+  if (!visible.value.length && !['-', '0', 'n', 'p', 'Escape'].includes(event.key)) return
   const k = event.key
   const cur = hoverItem.value
   if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End') {
     event.preventDefault()
-    const source = cur?.source ?? sources.value.find((s) => (rowCounts.value.get(s) ?? 0) > 0)
+    const source = cur?.source ?? rowSources.value.find((s) => (rowCounts.value.get(s) ?? 0) > 0)
     if (source === undefined) return
     const list = rowItems(source)
     if (!list.length) return
@@ -597,13 +765,13 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'ArrowDown' || k === 'ArrowUp') {
     event.preventDefault()
-    const n = sources.value.length
+    const n = rowSources.value.length
     const start = cur ? rowOf(cur.source) : k === 'ArrowDown' ? -1 : n
     const ref0 = cur?.time ?? (domain.value[0] + domain.value[1]) / 2
     for (let step = 1; step <= n; step++) {
       const r = start + (k === 'ArrowDown' ? step : -step)
       if (r < 0 || r >= n) break
-      const it = nearestEvent(rowItems(sources.value[r]), ref0)
+      const it = nearestEvent(rowItems(rowSources.value[r]), ref0)
       if (it) {
         showItem(it)
         return
@@ -626,6 +794,11 @@ function onKeydown(event: KeyboardEvent): void {
     zoomBy(2)
     return
   }
+  if ((k === 'n' || k === 'p') && bursts.value.length && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault()
+    jumpBurst(k === 'n' ? 1 : -1)
+    return
+  }
   if (k === '0') {
     if (rangeView.value) setRange(null)
     return
@@ -640,7 +813,7 @@ function onKeydown(event: KeyboardEvent): void {
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
   const peakPart = peak.value ? `${t.value.separator}${t.value.busiestBucket(rangeText(peak.value.t0, peak.value.t1), peak.value.count)}` : ''
-  return `${t.value.summary(name, items.value.length, sources.value.length)}${peakPart}${t.value.keyHint}`
+  return `${t.value.summary(name, items.value.length, rowSources.value.length)}${peakPart}${t.value.keyHint}`
 })
 
 defineExpose({
@@ -650,6 +823,16 @@ defineExpose({
   visible: () => visible.value,
   /** 密度條的分箱 */
   buckets: () => buckets.value,
+  /** 連續密集的各段 */
+  bursts: () => bursts.value,
+  /** 放大到下一段（1）或上一段（−1）連續密集的事件 */
+  jumpBurst,
+  /** 選取事件前後 relatedMinutes 內的其他事件 */
+  related: () => related.value,
+  /** 目前範圍與其他時間每小時的筆數（需要 showRate） */
+  rate: () => rate.value,
+  /** 切換列的順序 */
+  setSort,
 })
 </script>
 

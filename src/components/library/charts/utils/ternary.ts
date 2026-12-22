@@ -175,3 +175,53 @@ export function ternaryStep(xy: ReadonlyArray<{ x: number; y: number }>, from: n
   const any = pick(false)
   return any >= 0 ? any : from
 }
+
+/**
+ * 兩個組成差多少（0～1）：要把多少比例從一種成分挪到另一種才會一樣
+ * 例如 80/10/10 與 70/20/10 差 0.1
+ */
+export function ternaryDistance(p: TernaryShares, q: TernaryShares): number {
+  return (Math.abs(p.a - q.a) + Math.abs(p.b - q.b) + Math.abs(p.c - q.c)) / 2
+}
+
+/** 依與目標的差距由近到遠（一樣時維持資料順序） */
+export function ternaryNearest(points: readonly TernaryPoint[], target: TernaryShares): Array<{ point: TernaryPoint; distance: number }> {
+  return points.map((point) => ({ point, distance: ternaryDistance(point, target) })).sort((a, b) => a.distance - b.distance)
+}
+
+/** 各群組有幾點落在某個區域（該成分 ≥ min） */
+export function ternaryZoneGroups(points: readonly TernaryPoint[], zone: { axis: TernaryAxis; min: number }): Array<{ group: string; count: number; total: number }> {
+  const acc = new Map<string, { group: string; count: number; total: number }>()
+  for (const p of points) {
+    const g = acc.get(p.group) ?? { group: p.group, count: 0, total: 0 }
+    g.total++
+    if (p[zone.axis] >= zone.min) g.count++
+    acc.set(p.group, g)
+  }
+  return [...acc.values()]
+}
+
+export interface TernaryPath {
+  group: string
+  /** 依資料順序 */
+  points: TernaryPoint[]
+  /** 最後一點 − 第一點 */
+  diff: TernaryShares
+}
+
+/** 各群組依資料順序連成的路徑（看組成怎麼變化）；只有一點的群組略過 */
+export function ternaryPaths(points: readonly TernaryPoint[]): TernaryPath[] {
+  const acc = new Map<string, TernaryPoint[]>()
+  for (const p of points) {
+    const l = acc.get(p.group)
+    if (l) l.push(p)
+    else acc.set(p.group, [p])
+  }
+  return [...acc]
+    .filter(([, l]) => l.length > 1)
+    .map(([group, l]) => {
+      const a = l[0]
+      const b = l[l.length - 1]
+      return { group, points: l, diff: { a: b.a - a.a, b: b.b - a.b, c: b.c - a.c } }
+    })
+}

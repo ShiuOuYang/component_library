@@ -15,19 +15,25 @@
         <p class="text-sm text-content-secondary mb-4">
           {{ spi.length.toLocaleString() }} 個焊墊。主群集中在 120 µm 附近，右上方另有一小群偏厚（某片鋼板）。
           滑過看每格點數與範圍、色階上會標出位置；<strong>點一格</strong>選取，下方列出格子裡的板號。
-          Tab 進圖後方向鍵移到相鄰的格子、Home 跳到最密的一格、Enter 選取、Esc 取消。
+          <strong>在圖上拖曳</strong>框選一塊（<code>brushable</code>），列出點數、兩軸平均與這一塊自己的相關係數：這裡先框了右上那一小群；
+          右上角的「涵蓋範圍」圈出含 50%、80%、95% 點的最密格子，−／+ 調格子大小。
+          Tab 進圖後方向鍵移到相鄰的格子（加 Shift 框選）、Home 跳到最密的一格、+ − 調格子大小、Enter 選取、Esc 依序關閉提示、取消框選、取消選取。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
-          <ChptSegmented v-model="radius" :options="radiusOptions" aria-label="格子大小" size="xs" />
           <ChptSegmented v-model="countScale" :options="scaleOptions" aria-label="色階" size="xs" />
         </div>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <HexbinChart
             v-model:selected-bin="selected"
+            v-model:radius="radius"
+            v-model:core="core"
+            v-model:brush="brush"
+            radius-adjustable
+            core-switchable
+            brushable
             :data="spi"
             x-field="thickness"
             y-field="ratio"
-            :radius="radius"
             :count-scale="countScale"
             :reference-lines="[{ axis: 'x', value: 100, label: 'LSL 100' }, { axis: 'x', value: 140, label: 'USL 140' }]"
             title="錫膏厚度 vs 面積比"
@@ -52,7 +58,7 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">晶圓參數相關（自訂色階、隱藏稀疏格）</h2>
           <p class="text-sm text-content-secondary mb-4">
             Vt 與 Idsat 的相關。<code>color-range</code> 指定兩端顏色；<code>min-count="3"</code> 把只有一兩點的稀疏格拿掉，
-            只看主要分布；<code>count-scale="log"</code> 讓中心很密時邊緣仍看得出來。
+            只看主要分布；<code>count-scale="log"</code> 讓中心很密時邊緣仍看得出來；<code>show-regression</code> 用全部的點算迴歸線與相關係數。
           </p>
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <HexbinChart
@@ -61,6 +67,7 @@
               y-field="idsat"
               :radius="8"
               count-scale="log"
+              show-regression
               :min-count="3"
               :color-range="['#fde7c7', '#b4461a']"
               title="Vt vs Idsat"
@@ -121,11 +128,8 @@ const spi = Array.from({ length: 4000 }, (_, i) => {
   return { board: `B${String(1000 + Math.floor(i / 40)).padStart(4, '0')}`, pad: i % 40, thickness: Number(thickness.toFixed(1)), ratio: Number(ratio.toFixed(1)) }
 })
 const radius = ref(10)
-const radiusOptions = [
-  { label: '細', value: 7 },
-  { label: '中', value: 10 },
-  { label: '粗', value: 15 },
-]
+const core = ref(0.8)
+const brush = ref({ x: [128, 150], y: [90, 104] })
 const countScale = ref('sqrt')
 const scaleOptions = [
   { label: '平方根', value: 'sqrt' },
@@ -143,7 +147,10 @@ const spiCode = `<HexbinChart
   v-model:selected-bin="selected"
   :data="spi"                 // [{ board, pad, thickness, ratio }, …]
   x-field="thickness" y-field="ratio"
-  :radius="10" count-scale="sqrt"
+  v-model:radius="radius" radius-adjustable   // − / + 調格子大小
+  v-model:core="core" core-switchable         // 0.8：圈出涵蓋 80% 點的最密格子
+  v-model:brush="brush" brushable             // { x: [128, 150], y: [90, 104] }
+  count-scale="sqrt"
   :reference-lines="[{ axis: 'x', value: 100, label: 'LSL' }, { axis: 'x', value: 140, label: 'USL' }]"
   @bin-click="(b) => …"       // b = { key, count, share, xRange, yRange, items, … }
 />`
@@ -154,13 +161,19 @@ const wafer = Array.from({ length: 6000 }, () => {
   return { vt: Number(vt.toFixed(4)), idsat: Number((12 - (vt - 0.45) * 60 + normal(r2) * 0.35).toFixed(3)) }
 })
 const waferCode = `<HexbinChart :data="wafer" x-field="vt" y-field="idsat"
-  :radius="8" count-scale="log" :min-count="3"
+  :radius="8" count-scale="log" :min-count="3" show-regression
   :color-range="['#fde7c7', '#b4461a']" />`
 
 const props = [
   { name: 'data', type: 'Record<string, unknown>[]', def: '—', desc: '資料；用 xField / yField 指定欄位，缺值或非數字的列略過' },
   { name: 'xField / yField', type: 'string', def: "'x' / 'y'", desc: '欄位名稱' },
-  { name: 'radius', type: 'number', def: '10', desc: '六角形半徑（px）；越小格子越細' },
+  { name: 'radius', type: 'number', def: '10', desc: '六角形半徑（px）；越小格子越細（v-model:radius）' },
+  { name: 'radiusAdjustable', type: 'boolean', def: 'false', desc: '顯示 −／+ 調整格子大小（鍵盤 − / + 也可以）；選取的格子會換成原位置的新格子' },
+  { name: 'core', type: 'number | null', def: 'null', desc: '圈出涵蓋多少比例（0～1）的點的最密格子（v-model:core）' },
+  { name: 'coreSwitchable / coreLevels', type: 'boolean / number[]', def: 'false / [0.5, 0.8, 0.95]', desc: '顯示涵蓋範圍的切換與可選的比例' },
+  { name: 'brushable', type: 'boolean', def: 'false', desc: '可在圖上拖曳框選一塊，列出點數、平均與相關係數' },
+  { name: 'brush', type: 'BrushRange | null', def: 'null', desc: '框選範圍 { x: [起, 迄], y: [起, 迄] }，資料單位（v-model:brush）；需要 brushable' },
+  { name: 'showRegression', type: 'boolean', def: 'false', desc: '用全部的點畫迴歸線並列出相關係數' },
   { name: 'xDomain / yDomain', type: '[number, number] | null', def: 'null', desc: '座標範圍；不給時依資料；範圍外的點不分格' },
   { name: 'xLabel / yLabel / xUnit / yUnit', type: 'string', def: "''", desc: '軸名稱與單位' },
   { name: 'referenceLines', type: 'HexbinReference[]', def: '[]', desc: '{ axis: x | y, value, label?, color? }：規格線、目標線' },
@@ -185,6 +198,9 @@ const events = [
   { name: 'bin-click', params: '(bin: HexbinBinEvent)', desc: '點一格或鍵盤 Enter（同時切換選取）' },
   { name: 'bin-hover', params: '(bin: HexbinBinEvent | null)', desc: '滑過或鍵盤移到的格子；離開時為 null' },
   { name: 'update:selectedBin', params: '(key: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:radius', params: '(radius: number)', desc: '調整格子大小（v-model）' },
+  { name: 'update:core', params: '(core: number | null)', desc: '切換涵蓋範圍（v-model）' },
+  { name: 'update:brush', params: '(range: BrushRange | null)', desc: '框選改變（v-model）；拖曳放開後才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: HexbinBinEvent | null, tooltipVisible: boolean }', desc: '自訂提示' }]
@@ -192,11 +208,16 @@ const methods = [
   { name: 'bins()', type: '() => HexbinBinEvent[]', desc: '畫出來的格子（依點數由多到少）' },
   { name: 'selectedItems()', type: '() => Record<string, unknown>[]', desc: '選取的格子裡的資料' },
   { name: 'geometry()', type: '() => { dx, dy }', desc: '格子的橫向、縱向間距（px）' },
+  { name: 'setRadius(px) / setCore(share) / setBrush(range)', type: '(value) => void', desc: '改格子半徑（4～40）／涵蓋範圍／框選範圍；後兩者給 null 取消' },
+  { name: 'coreArea()', type: '() => HexCore | null', desc: '涵蓋範圍：{ bins, count, share }' },
+  { name: 'brushedItems()', type: '() => Record<string, unknown>[]', desc: '框選範圍內的資料' },
 ]
 const fns = [
   { name: 'hexbinPixels(points, r)', type: '→ HexBin[]', def: '—', desc: '把像素點分進六角格，依點數排序' },
   { name: 'hexBinOf(x, y, r) / hexCenter(i, j, r)', type: '→ { i, j } / { x, y }', def: '—', desc: '像素落在哪一格／格子中心' },
   { name: 'hexPath(r) / hexStep(bins, from, dir)', type: '→ string / number', def: '—', desc: '六角形路徑／鍵盤往某方向最近的格子' },
   { name: 'hexbinSummary(values, indices)', type: '→ { xRange, yRange, xMean, yMean }', def: '—', desc: '一格裡的點的範圍與平均' },
+  { name: 'hexCore(bins, share)', type: '→ HexCore | null', def: '—', desc: '涵蓋指定比例的點最少需要哪些格子（從最密的開始）' },
+  { name: 'hexOutline(bins, r)', type: '→ string', def: '—', desc: '一群格子的外框路徑' },
 ]
 </script>

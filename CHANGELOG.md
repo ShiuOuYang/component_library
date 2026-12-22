@@ -1215,6 +1215,13 @@
 
 ### 變更
 
+- **HexbinChart 可調格子大小、圈出涵蓋範圍、框選一塊、畫迴歸線**：`radiusAdjustable` 與 `v-model:radius`（− / + 鍵也可以）；`coreSwitchable` 與 `v-model:core` 圈出涵蓋 50% / 80% / 95% 點的最密格子；
+  `brushable` 與 `v-model:brush` 拖曳（或 Shift + 方向鍵）框選，列出點數、平均與相關係數；`showRegression` 畫迴歸線。
+  新增方法 `setRadius()`、`setCore()`、`coreArea()`、`setBrush()`、`brushedItems()` 與工具函式 `hexCore`、`hexOutline`。**修正**：改變 `radius` 後，選取會跟著換成原位置的新格子，不再跳到別的地方
+- **EventDropChart 可標出連續密集的事件、看前後相關事件、比較發生頻率、依筆數排列**：`burst` 圈出同一來源短時間內連續發生的事件（‹ › 或 n / p 逐段放大）；`relatedMinutes` 在選取一筆後標出前後的其他事件與別的來源最近的前一筆；
+  `showRate` 比較放大的這段與其他時間；`sortable` 與 `v-model:sort`。新增方法 `bursts()`、`jumpBurst()`、`related()`、`rate()`、`setSort()` 與工具函式 `eventBursts`、`eventsAround`、`eventRate`
+- **TernaryChart 可篩選區域、與目標比較、畫變化路徑**：`zoneSelectable` 與 `v-model:zone` 點標題列的區域篩選並列出各群組落點數；`target` 標出目標組成、列出最接近與最遠的點；`showPath` 依資料順序連線並列出頭尾差。
+  Esc 沒有提示時會依序取消篩選與選取。新增方法 `setZone()`、`nearest()`、`paths()` 與工具函式 `ternaryDistance`、`ternaryNearest`、`ternaryZoneGroups`、`ternaryPaths`
 - **FanChart 可選一段期間比較、檢查範圍準不準、跳到跑出範圍的期**：`rangeSelectable` 與 `v-model:range` 拖曳（或 Shift + ← →）選一段，與其他期比較中位數與分布寬度；
   `showCoverage` 列出實際值落在每一層的比例與理論值，明顯不符時標出太窄或太寬；有期別跑出範圍時標題列多了 ‹ › 按鈕，鍵盤 n / p 也可以跳。
   新增方法 `coverage()`、`setRange()`、`rangeSummary()`、`jumpOutside()` 與工具函式 `fanCoverage`、`fanSpanSummary`、`nextFanOutside`

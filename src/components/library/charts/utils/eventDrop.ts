@@ -137,3 +137,82 @@ export function eventDomain(items: readonly EventItem[]): [number, number] | nul
   const pad = (b - a) * 0.02
   return [a - pad, b + pad]
 }
+
+export interface EventBurst {
+  source: string
+  /** 第一筆與最後一筆的時間（毫秒） */
+  t0: number
+  t1: number
+  items: EventItem[]
+}
+
+/**
+ * 連續密集的事件：同一來源在 windowMs 內發生 minCount 筆以上
+ * @description 互相重疊的窗併成一段，所以一段可以比 windowMs 長；依開始時間排序
+ */
+export function eventBursts(items: readonly EventItem[], windowMs: number, minCount: number): EventBurst[] {
+  const need = Math.max(2, Math.floor(minCount))
+  if (!(windowMs > 0) || !Number.isFinite(need)) return []
+  const bySource = new Map<string, EventItem[]>()
+  for (const it of items) {
+    const l = bySource.get(it.source)
+    if (l) l.push(it)
+    else bySource.set(it.source, [it])
+  }
+  const out: EventBurst[] = []
+  for (const [source, list] of bySource) {
+    let from = -1
+    let to = -1
+    const push = () => {
+      if (from >= 0) out.push({ source, t0: list[from].time, t1: list[to].time, items: list.slice(from, to + 1) })
+    }
+    for (let i = 0; i + need - 1 < list.length; i++) {
+      const last = i + need - 1
+      if (list[last].time - list[i].time > windowMs) continue
+      if (from >= 0 && i <= to) to = last
+      else {
+        push()
+        from = i
+        to = last
+      }
+    }
+    push()
+  }
+  return out.sort((a, b) => a.t0 - b.t0 || b.items.length - a.items.length)
+}
+
+export interface EventNeighbors {
+  /** 前 windowMs 內的其他事件（依時間） */
+  before: EventItem[]
+  after: EventItem[]
+  /** 其他來源最近的前一筆（在 windowMs 內）；找可能的起因用 */
+  previousOther: EventItem | null
+}
+
+/** 某筆事件前後 windowMs 內還發生了什麼；同一時間的算在之後 */
+export function eventsAround(items: readonly EventItem[], item: EventItem, windowMs: number): EventNeighbors {
+  const near = eventsInRange(items, [item.time - windowMs, item.time + windowMs]).filter((it) => it.index !== item.index)
+  const before = near.filter((it) => it.time < item.time)
+  const others = before.filter((it) => it.source !== item.source)
+  return { before, after: near.filter((it) => it.time >= item.time), previousOther: others[others.length - 1] ?? null }
+}
+
+export interface EventRate {
+  /** 每小時筆數 */
+  inside: number
+  outside: number
+}
+
+/** 範圍內與其他時間的發生頻率；範圍涵蓋全部或時間長度為 0 時為 null */
+export function eventRate(items: readonly EventItem[], range: readonly [number, number]): EventRate | null {
+  if (!items.length) return null
+  const first = items[0].time
+  const last = items[items.length - 1].time
+  const a = Math.max(first, Math.min(range[0], range[1]))
+  const b = Math.min(last, Math.max(range[0], range[1]))
+  const span = b - a
+  const rest = last - first - span
+  if (!(span > 0) || !(rest > 0)) return null
+  const n = eventsInRange(items, [a, b]).length
+  return { inside: n / (span / 3600000), outside: (items.length - n) / (rest / 3600000) }
+}

@@ -15,7 +15,9 @@
         <p class="text-sm text-content-secondary mb-4">
           資料直接給時數，元件會換算成佔比。綠色區域是「運轉 ≥ 85%」、紅色是「停機 ≥ 15%」（<code>zones</code>），標題列統計落在區域的機台數。
           菱形是各廠區平均（<code>show-means</code>）。<strong>滑過一點</strong>會畫出三條讀數輔助線到刻度邊；
-          <strong>點圖例</strong>隱藏廠區、<strong>點一下選取</strong>。Tab 進圖後方向鍵往該方向移到最近的點、Enter 選取、Esc 關閉。
+          <strong>點圖例</strong>隱藏廠區、<strong>點一下選取</strong>。Tab 進圖後方向鍵往該方向移到最近的點、Enter 選取、Esc 依序關閉提示、取消篩選、清選取。
+          <strong>點標題列的區域</strong>只看落在裡面的機台，並列出各廠區有幾台（<code>zone-selectable</code>）；
+          十字是目標組成（<code>target</code>），標題列寫出最接近與最遠的機台，滑過時列出每個成分差多少。
         </p>
         <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="平均">
           <ChptButton size="sm" :is-outline="!showMeans" @click="showMeans = !showMeans">{{ showMeans ? '隱藏平均' : '顯示平均' }}</ChptButton>
@@ -33,7 +35,10 @@
             c-label="停機"
             label-field="machine"
             group-field="area"
+            v-model:zone="zone"
+            zone-selectable
             :zones="zones"
+            :target="{ a: 85, b: 10, c: 5 }"
             :show-means="showMeans"
             title="本週時間組成"
             unit="h"
@@ -72,6 +77,35 @@
           </div>
           <p class="mt-2 text-sm text-content-secondary" aria-live="polite">{{ hoverLog || '（滑到一個點）' }}</p>
           <ChptCodeBlock class="mt-4" :code="dCode" />
+        </DocLazy>
+      </section>
+
+      <section id="trend" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">八週的組成變化</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>show-path</code> 把同一條線的點依資料順序連起來，箭頭指向最後一週；上方列出頭尾差多少。
+            A 線從待機往運轉移動；B 線的待機差不多，運轉變成了停機。
+          </p>
+          <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
+            <TernaryChart
+              :data="weekly"
+              a-field="run"
+              b-field="idle"
+              c-field="down"
+              a-label="運轉"
+              b-label="待機"
+              c-label="停機"
+              label-field="week"
+              group-field="line"
+              show-path
+              :point-radius="4"
+              :auto-resize="true"
+              title="產線時間組成"
+              unit="h"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="wCode" />
         </DocLazy>
       </section>
 
@@ -116,6 +150,7 @@ const zones = [
   { axis: 'c', min: 0.15, label: '停機 ≥ 15%', tone: 'critical' },
 ]
 const showMeans = ref(true)
+const zone = ref(null)
 const picked = ref(null)
 const hiddenGroups = ref([])
 const mCode = `<TernaryChart
@@ -129,6 +164,8 @@ const mCode = `<TernaryChart
     { axis: 'a', min: 0.85, label: '運轉 ≥ 85%', tone: 'good' },
     { axis: 'c', min: 0.15, label: '停機 ≥ 15%', tone: 'critical' },
   ]"
+  v-model:zone="zone" zone-selectable  // 點標題列的區域篩選；zones 的索引
+  :target="{ a: 85, b: 10, c: 5 }"     // 目標組成，佔比或原始數值都可以
   show-means unit="h"
 />`
 
@@ -140,6 +177,14 @@ const defects = [
   { product: 'P-500', solder: 35, placement: 30, component: 5 },
   { product: 'P-600', solder: 15, placement: 12, component: 13 },
 ]
+const weekly = [
+  [96, 58, 14], [100, 54, 14], [104, 48, 16], [112, 44, 12], [118, 38, 12], [122, 32, 14], [130, 28, 10], [134, 24, 10],
+].map(([run, idle, down], i) => ({ line: 'A 線', week: `W${i + 1}`, run, idle, down })).concat(
+  [[136, 22, 10], [132, 24, 12], [126, 24, 18], [128, 20, 20], [118, 24, 26], [112, 22, 34], [104, 24, 40], [98, 22, 48]]
+    .map(([run, idle, down], i) => ({ line: 'B 線', week: `W${i + 1}`, run, idle, down })),
+)
+const wCode = `<TernaryChart :data="weekly" a-field="run" b-field="idle" c-field="down"
+  label-field="week" group-field="line" show-path />   // 依資料順序連線`
 const hoverLog = ref('')
 const dCode = `<TernaryChart :data="defects" a-field="solder" b-field="placement" c-field="component"
   a-label="焊接" b-label="置件" c-label="零件" label-field="product"
@@ -153,6 +198,10 @@ const props = [
   { name: 'groupField / groupColors', type: 'string / Record<string, string>', def: "'' / {}", desc: '群組欄位（依群組上色、篩選）與各群組顏色' },
   { name: 'hiddenGroups', type: 'string[]', def: '[]', desc: '隱藏的群組（v-model:hidden-groups）；至少留一個' },
   { name: 'zones', type: 'TernaryZoneDef[]', def: '[]', desc: '區域：{ axis, min, label?, tone? }，畫出該成分 ≥ min 的小三角形並統計落點數' },
+  { name: 'zoneSelectable', type: 'boolean', def: 'false', desc: '可點標題列的區域篩選，其他點變淡並列出各群組有幾點' },
+  { name: 'zone', type: 'number | null', def: 'null', desc: '篩選的區域，zones 的索引（v-model:zone）；需要 zoneSelectable' },
+  { name: 'target / targetLabel', type: '{ a, b, c } | null / string', def: "null / ''", desc: '目標組成（佔比或原始數值）與名稱：畫十字、列出最接近與最遠的點、滑過時寫出差距' },
+  { name: 'showPath', type: 'boolean', def: 'false', desc: '同一群組依資料順序連線，並列出頭尾差多少' },
   { name: 'gridStep', type: 'number', def: '0.2', desc: '格線間距（0–1）' },
   { name: 'showMeans', type: 'boolean', def: 'false', desc: '畫出各群組的平均組成（菱形）' },
   { name: 'pointRadius', type: 'number', def: '5', desc: '點的半徑（px）' },
@@ -174,12 +223,16 @@ const events = [
   { name: 'point-hover', params: '(point: TernaryPoint | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'update:selected', params: '(label: string | null)', desc: '選取改變（v-model）' },
   { name: 'update:hiddenGroups', params: '(groups: string[])', desc: '點圖例隱藏 / 顯示群組（v-model）' },
+  { name: 'update:zone', params: '(index: number | null)', desc: '篩選的區域改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: TernaryPoint | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'points()', type: '() => TernaryPoint[]', desc: '換算成佔比後的點（不含隱藏群組）' },
   { name: 'means()', type: '() => Array<{ group, count, a, b, c }>', desc: '各群組的平均組成' },
+  { name: 'setZone(index)', type: '(index: number | null) => void', desc: '篩選某個區域；null 取消' },
+  { name: 'nearest()', type: '() => Array<{ point, distance }>', desc: '依與目標的差距由近到遠' },
+  { name: 'paths()', type: '() => TernaryPath[]', desc: '各群組的路徑：{ group, points, diff }' },
 ]
 const fns = [
   { name: 'ternaryPoints(data, options)', type: '→ TernaryPoint[]', def: '—', desc: '換算佔比並略過無效列（options：aField、bField、cField、labelField、groupField、hidden）' },
@@ -189,5 +242,7 @@ const fns = [
   { name: 'ternaryTicks(step) / ternaryZone(axis, min)', type: '→ number[] / 三個頂點', def: '—', desc: '格線的值；區域的小三角形' },
   { name: 'ternaryGroups(data, field) / ternaryMeans(points)', type: '→ string[] / 平均組成', def: '—', desc: '群組清單；各群組平均組成' },
   { name: 'ternaryStep(xy, from, move)', type: '→ number', def: '—', desc: '鍵盤移動：往該方向找最近的點' },
+  { name: 'ternaryDistance(p, q) / ternaryNearest(points, target)', type: '→ number / 排序後的點', def: '—', desc: '兩個組成差多少（0～1，要挪動的比例）；依與目標的差距排序' },
+  { name: 'ternaryZoneGroups(points, zone) / ternaryPaths(points)', type: '→ 各群組落點數 / TernaryPath[]', def: '—', desc: '各群組有幾點在區域裡；依資料順序的路徑' },
 ]
 </script>
