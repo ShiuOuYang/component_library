@@ -16,6 +16,17 @@
         <button type="button" class="tornado-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </span>
     </div>
+    <p v-if="combined" class="text-xs tabular-nums text-content-secondary" data-combined-text>
+      {{ combinedText }}<span v-if="combinedCrosses" :style="{ color: chartTheme.danger }" data-combined-crosses>{{ t.separator }}{{ t.combinedCrosses }}</span>
+    </p>
+    <p v-if="props.scenarioSelectable && rows.length" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
+      <template v-if="scenarioResult !== null">
+        <span class="tabular-nums text-content-primary" data-scenario-text>{{ scenarioText }}</span>
+        <button type="button" class="tornado-link" data-clear-scenario @click="setScenario({})">{{ t.clearScenario }}</button>
+        <span class="basis-full" data-scenario-note>{{ t.scenarioNote }}</span>
+      </template>
+      <span v-else data-scenario-hint>{{ t.scenarioHint }}</span>
+    </p>
 
     <div ref="containerRef" class="relative">
       <p v-if="!rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -73,8 +84,8 @@
           >
             {{ clipText(r.label, M.l - 14, { unit: 5.5 }) }}
           </text>
-          <rect v-bind="barRect(r.low, i)" rx="2" :style="{ fill: lowColor }" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="low" />
-          <rect v-bind="barRect(r.high, i)" rx="2" :style="{ fill: highColor }" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="high" />
+          <rect v-bind="barRect(r.low, i)" rx="2" :style="{ fill: lowColor, stroke: scenarioLocal[r.index] === 'low' ? chartTheme.text : 'none' }" stroke-width="2" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="low" />
+          <rect v-bind="barRect(r.high, i)" rx="2" :style="{ fill: highColor, stroke: scenarioLocal[r.index] === 'high' ? chartTheme.text : 'none' }" stroke-width="2" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="high" />
           <text
             v-for="side in endLabels(r)"
             :key="side.key"
@@ -89,7 +100,47 @@
           >
             {{ side.text }}
           </text>
+          <!-- 試算：基準線左右各一塊點擊區（長條太短時也點得到） -->
+          <template v-if="props.scenarioSelectable">
+            <rect :x="M.l" :y="rowY(i)" :width="Math.max(0, bx - M.l)" :height="ROW" fill="transparent" data-hit="left" @click.stop="pickSide(r, true)" />
+            <rect :x="bx" :y="rowY(i)" :width="Math.max(0, M.l + plotW - bx)" :height="ROW" fill="transparent" data-hit="right" @click.stop="pickSide(r, false)" />
+          </template>
           <circle v-if="r.crossesTarget" :cx="M.l - 4" :cy="rowY(i) + 5" r="2.5" :style="{ fill: chartTheme.danger }" aria-hidden="true" />
+        </g>
+
+        <!-- 全部變數同時變動的合併範圍 -->
+        <g v-if="combined" aria-hidden="true" data-combined>
+          <line :x1="0" :x2="svgWidth" :y1="rowY(shown.length)" :y2="rowY(shown.length)" :style="{ stroke: chartTheme.axis }" shape-rendering="crispEdges" />
+          <text :x="M.l - 8" :y="rowY(shown.length) + ROW / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">
+            {{ clipText(t.combinedRow, M.l - 14, { unit: 5.5 }) }}
+          </text>
+          <rect
+            :x="xs(combined.rss[0])"
+            :y="rowY(shown.length) + 7"
+            :width="Math.max(1, xs(combined.rss[1]) - xs(combined.rss[0]))"
+            :height="ROW - 14"
+            rx="2"
+            :style="{ fill: chartPalette.deemphasis }"
+            fill-opacity="0.55"
+            data-combined-bar
+          />
+          <text
+            v-for="l in combinedLabels"
+            :key="l.key"
+            :x="l.x"
+            :y="rowY(shown.length) + ROW / 2"
+            dy="0.35em"
+            :text-anchor="l.anchor"
+            font-size="10"
+            :style="{ fill: chartTheme.text }"
+            data-combined-label
+          >{{ l.text }}</text>
+        </g>
+
+        <!-- 試算結果 -->
+        <g v-if="scenarioResult !== null" pointer-events="none" aria-hidden="true" data-scenario-line>
+          <line :x1="xs(scenarioResult)" :x2="xs(scenarioResult)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
+          <path :d="`M${xs(scenarioResult)},${M.t + plotH}l-5,6h10Z`" :style="{ fill: chartTheme.accent }" />
         </g>
 
         <!-- 基準線與目標線 -->
@@ -166,7 +217,18 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { sortTornado, topShare, tornadoDomain, tornadoRows, type TornadoRow, type TornadoSort } from './utils/tornado'
+import {
+  sortTornado,
+  topShare,
+  tornadoCombined,
+  tornadoDomain,
+  tornadoRows,
+  tornadoScenario,
+  tornadoSideAt,
+  type TornadoRow,
+  type TornadoScenario,
+  type TornadoSort,
+} from './utils/tornado'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -176,6 +238,7 @@ import { clipText } from '../shared/textClip'
  * 每一列是一個輸入變數：把它單獨調到偏低、偏高（其他維持基準）時，結果落在哪裡。
  * 中間直線是基準結果，長條越長代表這個變數對結果影響越大；依擺幅由大到小排成上寬下窄的「龍捲風」。
  * 給 target（損益兩平、規格界限）時，標出單獨變動就可能讓結果越過目標的變數。
+ * show-combined 加上全部變數同時變動的合併範圍；scenario-selectable 可挑幾個變數試算同時偏離的結果。
  */
 export interface TornadoTooltip {
   row: TornadoRow
@@ -203,6 +266,12 @@ export interface TornadoChartProps {
   highLabel?: string
   /** 選取的變數（資料列索引，v-model:selected） */
   selected?: number | null
+  /** 顯示全部變數同時變動的範圍（均方根合併與極端） */
+  showCombined?: boolean
+  /** 可點選基準線左右側，試算多個變數同時偏離的結果 */
+  scenarioSelectable?: boolean
+  /** 試算的內容：資料列索引 → 'low' | 'high'（v-model:scenario） */
+  scenario?: TornadoScenario
   /** [偏低顏色, 偏高顏色] */
   colors?: [string, string] | null
   width?: number
@@ -227,6 +296,9 @@ const props = withDefaults(defineProps<TornadoChartProps>(), {
   lowLabel: '',
   highLabel: '',
   selected: null,
+  showCombined: false,
+  scenarioSelectable: false,
+  scenario: () => ({}),
   colors: null,
   width: 640,
   autoResize: false,
@@ -242,6 +314,7 @@ const emit = defineEmits<{
   (e: 'row-hover', row: TornadoRow | null): void
   (e: 'row-click', row: TornadoRow): void
   (e: 'update:selected', index: number | null): void
+  (e: 'update:scenario', scenario: TornadoScenario): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -292,21 +365,74 @@ const withUnit = (s: string) => (!props.unit ? s : props.unit === '%' ? `${s}%` 
 const pct = (v: number) => `${Number((v * 100).toPrecision(3))}%`
 const signedDelta = (v: number) => (v > 0 ? `+${fmt(v)}` : v < 0 ? fmt(v) : '±0')
 
+// === 合併範圍與試算 ===
+const combined = computed(() => (props.showCombined && rows.value.length ? tornadoCombined(rows.value, props.baseline) : null))
+/** 估計值不必寫到小數好幾位：依範圍的大小取三位有效的精度 */
+const rounded = (v: number) => {
+  const c = combined.value
+  const span = c ? c.rss[1] - c.rss[0] : 0
+  if (!(span > 0)) return v
+  const step = 10 ** (Math.floor(Math.log10(span)) - 2)
+  return Number((Math.round(v / step) * step).toPrecision(12))
+}
+const rangeText = (r: [number, number]) => withUnit(t.value.rangeOf(fmt(rounded(r[0])), fmt(rounded(r[1]))))
+const combinedText = computed(() => (combined.value ? t.value.combinedText(rangeText(combined.value.rss), rangeText(combined.value.worst)) : ''))
+const combinedCrosses = computed(() => {
+  const c = combined.value
+  return !!c && targetOk.value && c.rss[0] <= (props.target as number) && (props.target as number) <= c.rss[1]
+})
+
+const scenarioLocal = ref<TornadoScenario>({ ...props.scenario })
+// 🔧 比較內容：寫在 template 裡的物件每次重繪都是新的，不能把使用者的試算蓋掉
+watch(
+  () => JSON.stringify(props.scenario),
+  () => (scenarioLocal.value = { ...props.scenario }),
+)
+const scenarioResult = computed(() => (props.scenarioSelectable ? tornadoScenario(rows.value, props.baseline, scenarioLocal.value) : null))
+const scenarioText = computed(() => {
+  const v = scenarioResult.value
+  if (v === null) return ''
+  const items = sorted.value.filter((r) => scenarioLocal.value[r.index]).map((r) => t.value.scenarioItem(r.label, scenarioLocal.value[r.index] === 'low' ? lowName.value : highName.value))
+  return t.value.scenarioText(items.join(t.value.listSeparator), withUnit(fmt(v)), signedDelta(v - props.baseline))
+})
+function setScenario(v: TornadoScenario): void {
+  scenarioLocal.value = { ...v }
+  emit('update:scenario', { ...v })
+  liveText.value = scenarioResult.value === null ? t.value.scenarioCleared : scenarioText.value
+}
+/** 把一個變數往左（結果變低）或往右加入試算；再點同一側取消 */
+function pickSide(r: TornadoRow, left: boolean): void {
+  const side = tornadoSideAt(r, props.baseline, left)
+  if (!side) return
+  const next = { ...scenarioLocal.value }
+  if (next[r.index] === side) delete next[r.index]
+  else next[r.index] = side
+  setScenario(next)
+}
+
 // === 版面 ===
 const ROW = 28
 const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
 const M = computed(() => {
-  const widest = Math.max(40, ...rows.value.map((r) => estimateTextWidth(r.label, 11)))
+  let widest = Math.max(40, ...rows.value.map((r) => estimateTextWidth(r.label, 11)))
+  if (props.showCombined) widest = Math.max(widest, estimateTextWidth(t.value.combinedRow, 11))
   return { l: Math.min(Math.round(svgWidth.value * 0.32), Math.max(60, widest + 16)), r: 16, t: 22, b: props.unit ? 36 : 24 }
 })
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(1, shown.value.length) * ROW)
+const plotH = computed(() => Math.max(1, shown.value.length + (combined.value ? 1 : 0)) * ROW)
 const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const rowY = (i: number) => M.value.t + i * ROW
+/** 合併範圍、試算結果也要放得進橫軸 */
+const xDomain = computed<[number, number]>(() => {
+  const [lo, hi] = tornadoDomain(rows.value, props.baseline, targetOk.value ? (props.target as number) : null)
+  const extra = [...(combined.value?.rss ?? []), ...(scenarioResult.value === null ? [] : [scenarioResult.value])]
+  const pad = (hi - lo) * 0.05
+  return extra.reduce<[number, number]>(([a, b], v) => [Math.min(a, v - pad), Math.max(b, v + pad)], [lo, hi])
+})
 const xs = computed(() =>
   d3
     .scaleLinear()
-    .domain(tornadoDomain(rows.value, props.baseline, targetOk.value ? (props.target as number) : null))
+    .domain(xDomain.value)
     .range([M.value.l, M.value.l + plotW.value])
     .nice(),
 )
@@ -321,6 +447,19 @@ function barRect(v: number, i: number) {
   const x0 = Math.min(bx.value, xs.value(v))
   return { x: x0, y: rowY(i) + 5, width: Math.max(1, Math.abs(xs.value(v) - bx.value)), height: ROW - 10 }
 }
+/** 合併範圍兩端的數值：外側放不下時改寫在長條內側 */
+const combinedLabels = computed(() => {
+  const c = combined.value
+  if (!c) return []
+  const [x0, x1] = [xs.value(c.rss[0]), xs.value(c.rss[1])]
+  const [lo, hi] = [fmt(rounded(c.rss[0])), fmt(rounded(c.rss[1]))]
+  const left = x0 - 6 - estimateTextWidth(lo, 10) >= M.value.l
+  const right = x1 + 6 + estimateTextWidth(hi, 10) <= svgWidth.value
+  return [
+    { key: 'lo', text: lo, x: left ? x0 - 4 : x0 + 4, anchor: left ? ('end' as const) : ('start' as const) },
+    { key: 'hi', text: hi, x: right ? x1 + 4 : x1 - 4, anchor: right ? ('start' as const) : ('end' as const) },
+  ]
+})
 /** 兩端數值：放在長條外側；同側時只標較遠的那端 */
 function endLabels(r: TornadoRow) {
   const out: { key: string; x: number; anchor: 'start' | 'end'; text: string }[] = []
@@ -414,6 +553,11 @@ function onKeydown(event: KeyboardEvent): void {
     showRow(i)
     return
   }
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && props.scenarioSelectable && hoverRow.value) {
+    event.preventDefault()
+    pickSide(hoverRow.value, k === 'ArrowLeft')
+    return
+  }
   if ((k === 'Enter' || k === ' ') && hoverRow.value) {
     event.preventDefault()
     clickRow(hoverRow.value)
@@ -422,6 +566,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (k === 'Escape') {
     if (hoverPos.value !== null) clearHover()
     else if (selIndex.value !== null) setSelected(null)
+    else if (scenarioResult.value !== null) setScenario({})
     else if (expanded.value) toggleExpanded()
   }
 }
@@ -431,7 +576,7 @@ const ariaLabel = computed(() => {
   const top = sorted.value[0]
   const topPart = top ? `${t.value.separator}${t.value.topItem(top.label, pct(top.share))}` : ''
   const cross = targetOk.value ? `${t.value.separator}${t.value.crosses(crossCount.value, withUnit(fmt(props.target as number)))}` : ''
-  return `${t.value.summary(name, rows.value.length, withUnit(fmt(props.baseline)))}${topPart}${cross}${t.value.keyHint}`
+  return `${t.value.summary(name, rows.value.length, withUnit(fmt(props.baseline)))}${topPart}${cross}${t.value.keyHint}${props.scenarioSelectable ? t.value.scenarioKeyHint : ''}`
 })
 
 defineExpose({
@@ -439,6 +584,12 @@ defineExpose({
   rows: () => sorted.value,
   /** 目前畫出來的列（收合時只有前幾項） */
   visibleRows: () => shown.value,
+  /** 全部變數同時變動的範圍 */
+  combined: () => tornadoCombined(rows.value, props.baseline),
+  /** 指定試算的內容；{} 清除 */
+  setScenario,
+  /** 試算結果；沒有試算時為 null */
+  scenarioResult: () => scenarioResult.value,
 })
 </script>
 

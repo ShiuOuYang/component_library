@@ -10,7 +10,54 @@
           data-clear-selection
           @click="setSelected(null)"
         >{{ t.clear }}</button>
+        <button
+          v-if="props.rebaseable && modeLocal !== 'grouped' && visibleSeries.length > 1 && visibleSeries[0].key !== selSeg.series"
+          type="button"
+          class="sb-link"
+          data-to-base
+          @click="setBase(selSeg.series)"
+        >{{ t.toBase }}</button>
       </span>
+      <span v-if="props.rebaseable && baseShown" class="inline-flex items-center gap-1" data-base-text>
+        {{ t.baseText(baseShown) }}
+        <button type="button" class="sb-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      </span>
+      <span v-if="props.modeSwitchable" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.mode" data-mode-switch>
+        <button
+          v-for="m in modeOptions"
+          :key="m.value"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="modeLocal === m.value"
+          :data-mode="m.value"
+          @click="setMode(m.value)"
+        >{{ m.label }}</button>
+      </span>
+    </div>
+
+    <!-- 比較兩個類別：各系列的變化 -->
+    <div v-if="(props.comparable && layout.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+      <template v-if="props.comparable">
+        <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="c in layout" :key="c.index" :value="c.key">{{ catText(c.key) }}</option>
+        </select>
+        <span aria-hidden="true">→</span>
+        <select :value="compareDraft[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="c in layout" :key="c.index" :value="c.key">{{ catText(c.key) }}</option>
+        </select>
+      </template>
+      <template v-if="comparison">
+        <span class="font-medium tabular-nums text-content-primary" data-compare-total>{{ compareTitle }}</span>
+        <button v-if="props.comparable" type="button" class="sb-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+        <ul class="flex basis-full flex-wrap gap-1.5">
+          <li v-for="d in comparison.items" :key="d.series" class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare-item="d.series">
+            <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(d.seriesIndex) }" aria-hidden="true" />{{ d.label }}
+            <span class="font-medium text-content-primary">{{ diffText(d) }}</span>
+          </li>
+        </ul>
+      </template>
     </div>
 
     <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
@@ -29,7 +76,7 @@
           @blur="legendHover = null"
         >
           <span class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ background: s.hidden ? 'transparent' : s.color, border: `1.5px solid ${s.color}` }" aria-hidden="true" />{{ s.label }}
-          <span v-if="!s.hidden && props.mode !== 'percent'" class="tabular-nums text-content-tertiary">{{ fmt(s.total) }}</span>
+          <span v-if="!s.hidden && modeLocal !== 'percent'" class="tabular-nums text-content-tertiary">{{ fmt(s.total) }}</span>
         </button>
       </li>
     </ul>
@@ -58,7 +105,7 @@
         </g>
 
         <!-- 類別：滑過整欄打底 -->
-        <g v-for="(c, ci) in cols" :key="c.cat.key" :data-category="c.cat.key">
+        <g v-for="(c, ci) in cols" :key="c.cat.key" :data-category="c.cat.key" :data-faded="c.faded ? '' : undefined" :style="{ opacity: c.faded ? 0.35 : 1 }">
           <rect
             :x="c.x - bandPad / 2"
             :y="M.t"
@@ -78,7 +125,7 @@
             :rx="sg.round ? 2 : 0"
             class="cursor-pointer"
             :style="{ fill: sg.color, opacity: sg.dim ? 0.25 : 1, stroke: sg.strong ? chartTheme.text : chartTheme.surface }"
-            :stroke-width="sg.strong ? 1.5 : props.mode === 'grouped' ? 0 : 0.75"
+            :stroke-width="sg.strong ? 1.5 : modeLocal === 'grouped' ? 0 : 0.75"
             :data-segment="sg.seg.series"
             :data-value="sg.seg.value"
             :data-selected="sg.selected ? '' : undefined"
@@ -128,7 +175,7 @@
           >
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: row.color }" aria-hidden="true" />
             <span>{{ row.label }}</span>
-            <span class="ml-auto pl-3">{{ withUnit(fmt(row.value)) }}<template v-if="props.mode !== 'grouped'">{{ t.share(pct(row.share)) }}</template></span>
+            <span class="ml-auto pl-3">{{ withUnit(fmt(row.value)) }}<template v-if="modeLocal !== 'grouped'">{{ t.share(pct(row.share)) }}</template></span>
           </div>
           <div v-if="tooltipRows.length > 1" class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums text-content-primary">
             <span>{{ t.total }}</span><span class="ml-auto pl-3">{{ withUnit(fmt(tooltipData.total)) }}</span>
@@ -168,12 +215,15 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
+  baseFirst,
   inferSeries,
   seriesTotals,
+  stackCompare,
   stackDomain,
   stackLayout,
   stackStep,
   type StackedBarMode,
+  type StackedDiff,
   type StackedSeries,
   type StackMove,
 } from './utils/stackedBar'
@@ -190,6 +240,9 @@ import { clipText } from '../shared/textClip'
  * - 滑過任一段：整欄打底，tooltip 列出該類別所有系列（滑到的那段加粗）與合計
  * - 點一段選取（v-model:selected）；鍵盤：Tab 進入後 ← → 換類別、↑ ↓ 換系列、Home / End、Enter 選取、Esc 關閉
  * - 類別太多時 x 軸標籤隔幾個寫一個；合計標籤放得下才畫
+ * - mode-switchable：標題列切換三種模式（v-model:mode）
+ * - rebaseable：選取一段後可把那個系列移到最底層（v-model:base-series），各類別都從 0 開始才好比較
+ * - 比較兩個類別（v-model:compare、comparable）：列出各系列增減多少，看合計的變化來自哪裡
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -214,7 +267,18 @@ export interface StackedBarChartProps {
   categoryField?: string
   /** 系列（欄位、名稱、顏色）；不給時取類別欄位以外的數值欄位 */
   series?: StackedSeries[]
+  /** 顯示方式（v-model:mode） */
   mode?: StackedBarMode
+  /** 標題列顯示模式切換 */
+  modeSwitchable?: boolean
+  /** 排在最底層的系列 key（v-model:base-series） */
+  baseSeries?: string | null
+  /** 選取一段後，可把那個系列移到最底層 */
+  rebaseable?: boolean
+  /** 比較的兩個類別 [起點, 終點]（v-model:compare） */
+  compare?: [string, string] | null
+  /** 顯示選擇比較類別的選單 */
+  comparable?: boolean
   /** 隱藏的系列（可 v-model:hidden-series） */
   hiddenSeries?: string[]
   sort?: 'none' | 'total-desc'
@@ -245,6 +309,11 @@ const props = withDefaults(defineProps<StackedBarChartProps>(), {
   categoryField: 'category',
   series: () => [],
   mode: 'stacked',
+  modeSwitchable: false,
+  baseSeries: null,
+  rebaseable: false,
+  compare: null,
+  comparable: false,
   hiddenSeries: () => [],
   sort: 'none',
   showTotals: true,
@@ -268,19 +337,59 @@ const emit = defineEmits<{
   (e: 'segment-hover', seg: StackedBarSegmentEvent | null): void
   (e: 'update:selected', sel: StackedBarSelection | null): void
   (e: 'update:hiddenSeries', keys: string[]): void
+  (e: 'update:mode', mode: StackedBarMode): void
+  (e: 'update:baseSeries', series: string | null): void
+  (e: 'update:compare', compare: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
+// === 顯示方式與最底層的系列 ===
+const modeLocal = ref<StackedBarMode>(props.mode)
+watch(
+  () => props.mode,
+  (v) => (modeLocal.value = v),
+)
+const modeOptions = computed<{ value: StackedBarMode; label: string }[]>(() => [
+  { value: 'stacked', label: t.value.modeStacked },
+  { value: 'percent', label: t.value.modePercent },
+  { value: 'grouped', label: t.value.modeGrouped },
+])
+function setMode(m: StackedBarMode): void {
+  if (m === modeLocal.value) return
+  modeLocal.value = m
+  emit('update:mode', m)
+}
+const baseLocal = ref<string | null>(props.baseSeries)
+watch(
+  () => props.baseSeries,
+  (v) => (baseLocal.value = v),
+)
+function setBase(key: string | null): void {
+  baseLocal.value = key
+  emit('update:baseSeries', key)
+  // 段的順序變了，原本游標的位置不再是同一段
+  clearHover()
+  if (baseShown.value) liveText.value = t.value.baseText(baseShown.value)
+}
+
 // === 資料 ===
 const allSeries = computed<StackedSeries[]>(() => (props.series.length ? props.series : inferSeries(props.data, props.categoryField)))
 const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categorical[i % chartPalette.categorical.length]
 const hidden = computed(() => new Set(props.hiddenSeries))
-const visibleSeries = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)))
+const visibleSeries = computed(() =>
+  baseFirst(
+    allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)),
+    (s) => s.key,
+    baseLocal.value,
+  ),
+)
+/** 目前指定的最底層系列名稱；沒指定或被隱藏時為空字串 */
+const baseShown = computed(() => (baseLocal.value ? (visibleSeries.value.find((s) => s.key === baseLocal.value)?.label ?? '') : ''))
 const layout = computed(() =>
-  stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: props.mode, hidden: props.hiddenSeries, sort: props.sort }),
+  stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: modeLocal.value, hidden: props.hiddenSeries, sort: props.sort, base: baseLocal.value }),
 )
 const totalsBySeries = computed(() => seriesTotals(stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: 'grouped' })))
 const legend = computed(() =>
@@ -296,19 +405,66 @@ const pctFormat = d3.format('.1%')
 const pct = (v: number) => pctFormat(v)
 const catText = (c: string) => (props.categoryFormat ? props.categoryFormat(c) : c)
 
+// === 比較兩個類別 ===
+const selectCls =
+  'h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+/** 選單目前的值；只選了一邊時還不算比較 */
+const compareDraft = ref<[string, string]>(props.compare ? [...props.compare] : ['', ''])
+watch(
+  () => (props.compare ? JSON.stringify(props.compare) : ''),
+  () => (compareDraft.value = props.compare ? [...props.compare] : ['', '']),
+)
+const comparePair = computed(() => {
+  const [a, b] = compareDraft.value
+  if (a === b) return null
+  const from = layout.value.find((c) => c.key === a)
+  const to = layout.value.find((c) => c.key === b)
+  return from && to ? { from, to } : null
+})
+const byShare = computed(() => modeLocal.value === 'percent')
+const comparison = computed(() => (comparePair.value ? stackCompare(comparePair.value.from, comparePair.value.to, byShare.value ? 'share' : 'value') : null))
+/** 帶正負號；四捨五入後是 0 就不寫符號 */
+const signedText = (v: number, text: (abs: number) => string) => (text(Math.abs(v)) === text(0) ? text(0) : `${v > 0 ? '+' : '−'}${text(Math.abs(v))}`)
+const diffText = (d: StackedDiff) => (byShare.value ? t.value.points(signedText(d.shareDiff * 100, (v) => v.toFixed(1))) : withUnit(signedText(d.diff, fmt)))
+const compareTitle = computed(() => {
+  const p = comparePair.value
+  if (!p || !comparison.value) return ''
+  const names = [catText(p.from.key), catText(p.to.key)] as const
+  return byShare.value ? t.value.compareShare(...names) : t.value.compareTotal(...names, withUnit(signedText(comparison.value.total, fmt)))
+})
+function setCompare(v: [string, string] | null): void {
+  compareDraft.value = v ? [...v] : ['', '']
+  emit('update:compare', v ? [...v] : null)
+  liveText.value = v && comparison.value ? [compareTitle.value, ...comparison.value.items.map((d) => `${d.label} ${diffText(d)}`)].join(t.value.separator) : t.value.compareCleared
+}
+function pickCompare(side: 0 | 1, key: string): void {
+  const next: [string, string] = [...compareDraft.value]
+  const other = side === 0 ? 1 : 0
+  // 選到另一邊已經選的：兩邊對調
+  if (key && next[other] === key) next[other] = next[side]
+  next[side] = key
+  const had = !!comparePair.value
+  compareDraft.value = next
+  if (comparePair.value) setCompare(next)
+  else if (had) {
+    emit('update:compare', null)
+    liveText.value = t.value.compareCleared
+  }
+}
+
 // === 版面 ===
 const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(160, props.height))
-const domain = computed(() => stackDomain(layout.value, props.mode))
+const domain = computed(() => stackDomain(layout.value, modeLocal.value))
 const yScaleRaw = computed(() => {
   const s = d3.scaleLinear().domain(domain.value)
-  return props.mode === 'percent' ? s : s.nice(5)
+  return modeLocal.value === 'percent' ? s : s.nice(5)
 })
-const tickFormat = (v: number) => (props.mode === 'percent' ? d3.format('.0%')(v) : d3.format('~s')(v).replace('G', 'B'))
+const tickFormat = (v: number) => (modeLocal.value === 'percent' ? d3.format('.0%')(v) : d3.format('~s')(v).replace('G', 'B'))
 const M = computed(() => {
   const ticks = yScaleRaw.value.ticks(5)
   const w = d3.max(ticks, (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
-  return { l: Math.ceil(w) + 10, r: 8, t: props.showTotals && props.mode === 'stacked' ? 22 : 16, b: 22 }
+  return { l: Math.ceil(w) + 10, r: 8, t: props.showTotals && modeLocal.value === 'stacked' ? 22 : 16, b: 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
@@ -319,7 +475,7 @@ const xScale = computed(() =>
     .scaleBand<string>()
     .domain(layout.value.map((c) => String(c.index)))
     .range([M.value.l, M.value.l + plotW.value])
-    .paddingInner(props.mode === 'grouped' ? 0.2 : 0.3)
+    .paddingInner(modeLocal.value === 'grouped' ? 0.2 : 0.3)
     .paddingOuter(0.15),
 )
 const bandPad = computed(() => xScale.value.step() - xScale.value.bandwidth())
@@ -328,7 +484,7 @@ const xEvery = computed(() => {
   const widest = d3.max(layout.value, (c) => estimateTextWidth(catText(c.key), 10)) ?? 10
   return Math.max(1, Math.ceil((widest + 6) / Math.max(1, xScale.value.step())))
 })
-const xLabelText = (c: string) => clipText(catText(c), Math.max(24, xScale.value.step() * xEvery.value - 4), { min: 2 })
+const xLabelText = (c: string) => clipText(catText(c), Math.max(24, xScale.value.step() * xEvery.value - 4), { min: 2, unit: 5.5 })
 
 // === 互動狀態 ===
 const active = ref<{ c: number; s: number } | null>(null)
@@ -360,7 +516,7 @@ const cols = computed(() => {
     const segs = cat.segments.map((seg, si) => {
       const top = y(Math.max(seg.y0, seg.y1))
       const bottom = y(Math.min(seg.y0, seg.y1))
-      const grouped = props.mode === 'grouped'
+      const grouped = modeLocal.value === 'grouped'
       const isCur = !!cur.value && cur.value.c === ci && cur.value.s === si
       const isSel = !!selSeg.value && selSeg.value.category === cat.key && selSeg.value.series === seg.series
       let dim = false
@@ -382,9 +538,11 @@ const cols = computed(() => {
       }
     })
     const positive = cat.segments.reduce((a, s) => a + Math.max(0, s.value), 0)
-    const label = props.mode === 'stacked' && props.showTotals && cat.segments.length ? fmt(cat.total) : ''
+    const label = modeLocal.value === 'stacked' && props.showTotals && cat.segments.length ? fmt(cat.total) : ''
     const fits = label && estimateTextWidth(label, 10) <= x.step() - 2
-    return { cat, x: cx, w: bw, segs, totalY: y(positive), totalLabel: fits ? label : '' }
+    const p = comparePair.value
+    const faded = !!p && cat !== p.from && cat !== p.to
+    return { cat, x: cx, w: bw, faded, segs, totalY: y(positive), totalLabel: fits ? label : '' }
   })
 })
 
@@ -410,7 +568,7 @@ const tooltipStyle = computed(() => {
 })
 
 function segText(e: StackedBarSegmentEvent): string {
-  return t.value.segmentText(catText(e.category), e.label, withUnit(fmt(e.value)), props.mode === 'grouped' ? '' : pct(e.share))
+  return t.value.segmentText(catText(e.category), e.label, withUnit(fmt(e.value)), modeLocal.value === 'grouped' ? '' : pct(e.share))
 }
 function show(c: number, s: number): void {
   const e = segEvent(c, s)
@@ -427,7 +585,7 @@ function onColEnter(c: number): void {
   if (!segs.length) return
   if (active.value?.c === c && tooltipVisible.value) return
   let s = segs.length - 1
-  if (props.mode === 'grouped') s = segs.reduce((b, x, i) => (x.value > segs[b].value ? i : b), 0)
+  if (modeLocal.value === 'grouped') s = segs.reduce((b, x, i) => (x.value > segs[b].value ? i : b), 0)
   show(c, s)
 }
 function clearHover(): void {
@@ -503,6 +661,14 @@ defineExpose({
   layout: () => layout.value,
   /** 數值軸範圍 */
   domain: () => domain.value,
+  /** 切換顯示方式 */
+  setMode,
+  /** 指定最底層的系列；null 還原 */
+  setBase,
+  /** 比較兩個類別 [起點, 終點]；null 取消 */
+  setCompare,
+  /** 比較的結果；沒有比較時為 null */
+  comparison: () => comparison.value,
 })
 </script>
 
@@ -516,5 +682,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.sb-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.sb-link:hover {
+  text-decoration: underline;
+}
+
+.sb-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

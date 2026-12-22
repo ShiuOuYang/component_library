@@ -99,3 +99,45 @@ export function tornadoDomain(rows: readonly TornadoRow[], baseline: number, tar
   const pad = (hi - lo || Math.abs(baseline) || 1) * 0.05
   return [lo - pad, hi + pad]
 }
+
+export interface TornadoCombined {
+  /** 均方根合併：各變數互相獨立時的合理範圍 */
+  rss: [number, number]
+  /** 所有變數同時偏到對結果最低、最高的那一側 */
+  worst: [number, number]
+}
+
+/** 全部變數同時變動的範圍；兩個方向分開算（偏低、偏高的影響不一定對稱） */
+export function tornadoCombined(rows: readonly TornadoRow[], baseline: number): TornadoCombined {
+  let down = 0
+  let up = 0
+  let down2 = 0
+  let up2 = 0
+  for (const r of rows) {
+    const lo = Math.min(0, r.min - baseline)
+    const hi = Math.max(0, r.max - baseline)
+    down += lo
+    up += hi
+    down2 += lo * lo
+    up2 += hi * hi
+  }
+  return { rss: [baseline - Math.sqrt(down2), baseline + Math.sqrt(up2)], worst: [baseline + down, baseline + up] }
+}
+
+export type TornadoSide = 'low' | 'high'
+/** 試算：資料列索引 → 輸入偏低或偏高；沒列到的維持基準 */
+export type TornadoScenario = Record<number, TornadoSide>
+
+/** 試算結果：基準加上各變數單獨的影響（不含交互作用）；沒有任何變數時為 null */
+export function tornadoScenario(rows: readonly TornadoRow[], baseline: number, scenario: TornadoScenario): number | null {
+  const picked = rows.filter((r) => scenario[r.index])
+  return picked.length ? picked.reduce((s, r) => s + r[scenario[r.index]] - baseline, baseline) : null
+}
+
+/** 基準線左側（結果變低）或右側（結果變高）對應哪一種輸入；那一側沒有影響時為 null，兩種都在同一側時取影響大的 */
+export function tornadoSideAt(r: TornadoRow, baseline: number, left: boolean): TornadoSide | null {
+  const lo = left ? baseline - r.low : r.low - baseline
+  const hi = left ? baseline - r.high : r.high - baseline
+  if (lo <= 0 && hi <= 0) return null
+  return lo >= hi ? 'low' : 'high'
+}

@@ -15,11 +15,16 @@
         <p class="text-sm text-content-secondary mb-4">
           基準月利潤 120 萬，各變數取合理的下限、上限（藍色是輸入偏低、橘色是輸入偏高；料件成本偏低時利潤反而上升，所以藍色在右邊）。虛線是損益兩平的目標 60 萬，紅點標出單獨變動就可能讓利潤掉到目標以下的變數——這裡是月銷量。
           <strong>滑過一列</strong>看輸入值與結果差，<strong>點一列</strong>選取（<code>v-model:selected</code>），其他列變淡。
-          Tab 進圖後 ↑ ↓ 逐項、Enter 選取、Esc 依序關閉提示、清選取。
+          Tab 進圖後 ↑ ↓ 逐項、Enter 選取、Esc 依序關閉提示、清選取、清試算。
+          單獨變動時只有月銷量會跌破 60 萬，但最下面一列（<code>show-combined</code>）把全部變數合併後，下緣到了 30 萬左右：實際上幾個變數常常同時偏離。
+          <strong>點基準線左側或右側</strong>（<code>scenario-selectable</code>，鍵盤用 ← →）挑幾個變數試算，例如售價與銷量同時偏低。選取整列請點左邊的變數名稱。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <TornadoChart
             v-model:selected="picked"
+            v-model:scenario="scenario"
+            scenario-selectable
+            show-combined
             :data="profit"
             :baseline="120"
             :target="60"
@@ -106,9 +111,12 @@ const profit = [
   { name: '運費', low: 124, high: 115, lowIn: '−15%', highIn: '+15%' },
 ]
 const picked = ref(null)
+const scenario = ref({ 1: 'low', 2: 'high' })
 const pCode = `<TornadoChart
   v-model:selected="picked"            // 選取的資料列索引
   :data="[{ name: '售價', low: 78, high: 162, lowIn: 'NT$ 2,450', highIn: 'NT$ 2,750' }, …]"
+  v-model:scenario="scenario" scenario-selectable   // { 1: 'low', 2: 'high' }：資料列索引 → 偏低或偏高
+  show-combined                        // 全部變數同時變動的範圍
   :baseline="120"                      // 所有變數都在基準時的結果
   :target="60"                         // 損益兩平；null 時不畫
   low-input-field="lowIn"              // 偏低、偏高時的輸入值（顯示用）
@@ -145,6 +153,9 @@ const props = [
   { name: 'limit', type: 'number', def: '0', desc: '只顯示前幾項，其餘收合（0 為全部）；選取的項目一定顯示' },
   { name: 'lowLabel / highLabel', type: 'string', def: '語系', desc: '兩種輸入水準的名稱（圖例、提示）' },
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的資料列索引（v-model:selected）' },
+  { name: 'showCombined', type: 'boolean', def: 'false', desc: '最下面加一列全部變數同時變動的均方根合併範圍（假設互相獨立），上方寫出極端範圍' },
+  { name: 'scenarioSelectable', type: 'boolean', def: 'false', desc: '點基準線左右側，試算多個變數同時偏離的結果（各自的影響相加，不含交互作用）' },
+  { name: 'scenario', type: "Record<number, 'low' | 'high'>", def: '{}', desc: '試算的內容：資料列索引 → 輸入偏低或偏高（v-model:scenario）' },
   { name: 'colors', type: '[string, string] | null', def: 'null', desc: '[偏低, 偏高] 的顏色；預設用主題色盤' },
   { name: 'width', type: 'number', def: '640', desc: '寬度；高度依列數決定' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器寬度／防抖毫秒' },
@@ -166,17 +177,23 @@ const events = [
   { name: 'row-hover', params: '(row: TornadoRow | null)', desc: '滑過或鍵盤移到的列；離開時為 null' },
   { name: 'row-click', params: '(row: TornadoRow)', desc: '點擊或 Enter' },
   { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:scenario', params: "(scenario: Record<number, 'low' | 'high'>)", desc: '試算的內容改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: TornadoTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'rows()', type: '() => TornadoRow[]', desc: '依排序後的全部列' },
   { name: 'visibleRows()', type: '() => TornadoRow[]', desc: '目前畫出來的列（收合時只有前幾項）' },
+  { name: 'combined()', type: '() => { rss: [number, number], worst: [number, number] }', desc: '全部變數同時變動的範圍' },
+  { name: 'setScenario(scenario)', type: '(scenario: TornadoScenario) => void', desc: '指定試算的內容；{} 清除' },
+  { name: 'scenarioResult()', type: '() => number | null', desc: '試算結果；沒有試算時為 null' },
 ]
 const fns = [
   { name: 'tornadoRows(data, options)', type: '→ TornadoRow[]', def: '—', desc: 'options：labelField、lowField、highField、lowInputField、highInputField、target' },
   { name: 'sortTornado(rows, sort?)', type: '→ TornadoRow[]', def: '—', desc: "依擺幅由大到小（'swing'）或維持順序（'none'）" },
   { name: 'topShare(sorted, k)', type: '→ number', def: '—', desc: '前 k 項占全部擺幅的比例' },
   { name: 'tornadoDomain(rows, baseline, target?)', type: '→ [number, number]', def: '—', desc: '包含結果、基準與目標的範圍，兩邊各留 5%' },
+  { name: 'tornadoCombined(rows, baseline)', type: '→ TornadoCombined', def: '—', desc: '均方根合併（rss）與全部偏到極端（worst）；往上、往下分開算' },
+  { name: 'tornadoScenario(rows, baseline, scenario) / tornadoSideAt(row, baseline, left)', type: "→ number | null / 'low' | 'high' | null", def: '—', desc: '試算結果／基準線某一側對應哪一種輸入' },
 ]
 </script>

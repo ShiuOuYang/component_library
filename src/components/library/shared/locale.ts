@@ -5900,6 +5900,21 @@ export interface ChptLocale {
     segmentText: (category: string, series: string, value: string, pct: string) => string
     summary: (title: string, n: number, series: number, top: string, topValue: string) => string
     tableCaption: (title: string) => string
+    mode: string
+    modeStacked: string
+    modePercent: string
+    modeGrouped: string
+    toBase: string
+    baseText: (series: string) => string
+    resetBase: string
+    compareFrom: string
+    compareTo: string
+    compareNone: string
+    clearCompare: string
+    compareCleared: string
+    compareTotal: (from: string, to: string, diff: string) => string
+    compareShare: (from: string, to: string) => string
+    points: (v: string) => string
   }
   dotPlot: {
     title: string
@@ -6068,6 +6083,16 @@ export interface ChptLocale {
     rowText: (label: string, mean: string, lower: string, upper: string) => string
     summary: (title: string, n: number, pct: string, reference: string, above: number, below: number) => string
     tableCaption: (title: string, pct: string) => string
+    filterBy: string
+    clearFilter: string
+    shownOf: (n: number, total: number) => string
+    neededN: (n: string) => string
+    comparison: (label: string, n: number) => string
+    comparisonNone: (label: string) => string
+    diffText: (diff: string, lower: string, upper: string) => string
+    significant: string
+    notSignificant: string
+    comparisonNote: (pct: string) => string
   }
   candlestick: {
     title: string
@@ -6331,6 +6356,18 @@ export interface ChptLocale {
     tableCaption: (name: string) => string
     variable: string
     separator: string
+    combinedRow: string
+    combinedText: (rss: string, worst: string) => string
+    combinedCrosses: string
+    rangeOf: (from: string, to: string) => string
+    scenarioHint: string
+    scenarioItem: (name: string, side: string) => string
+    scenarioText: (items: string, result: string, delta: string) => string
+    scenarioNote: string
+    listSeparator: string
+    clearScenario: string
+    scenarioCleared: string
+    scenarioKeyHint: string
   }
   eventDrop: {
     title: string
@@ -12836,6 +12873,21 @@ export const zhTW: ChptLocale = {
     segmentText: (category, series, value, pct) => (pct ? `${category} · ${series}：${value}（${pct}）` : `${category} · ${series}：${value}`),
     summary: (title, n, series, top, topValue) => (top ? `${title}：${n} 個類別、${series} 個系列，合計最高為 ${top}（${topValue}）` : `${title}：${n} 個類別`),
     tableCaption: (title) => `${title}：完整資料`,
+    mode: '顯示方式',
+    modeStacked: '堆疊',
+    modePercent: '比例',
+    modeGrouped: '並排',
+    toBase: '移到最底層',
+    baseText: (series) => `最底層：${series}`,
+    resetBase: '還原順序',
+    compareFrom: '比較起點',
+    compareTo: '比較終點',
+    compareNone: '不比較',
+    clearCompare: '取消比較',
+    compareCleared: '已取消比較',
+    compareTotal: (from, to, diff) => `${from} → ${to}：合計 ${diff}`,
+    compareShare: (from, to) => `${from} → ${to}：占比變化`,
+    points: (v) => `${v} 個百分點`,
   },
   dotPlot: {
     title: '點圖',
@@ -13006,6 +13058,16 @@ export const zhTW: ChptLocale = {
     summary: (title, n, pct, reference, above, below) =>
       reference ? `${title}：${n} 組的 ${pct} 信賴區間，目標 ${reference}；${above} 組顯著高於、${below} 組顯著低於目標` : `${title}：${n} 組的 ${pct} 信賴區間`,
     tableCaption: (title, pct) => `${title}：${pct} 信賴區間`,
+    filterBy: '依與目標的比較篩選',
+    clearFilter: '清除篩選',
+    shownOf: (n, total) => `顯示 ${n} / ${total} 組`,
+    neededN: (n) => `約需 n = ${n} 才看得出差異`,
+    comparison: (label, n) => `與 ${label} 相比：${n} 組有顯著差異`,
+    comparisonNone: (label) => `與 ${label} 相比：其他組都沒有顯著差異`,
+    diffText: (diff, lower, upper) => `${diff}［${lower}, ${upper}］`,
+    significant: '顯著',
+    notSignificant: '不顯著',
+    comparisonNote: (pct) => `平均差的 ${pct} 信賴區間（Welch），不含 0 才算顯著；每對各自比較，未做多重比較校正`,
   },
   candlestick: {
     title: '高低圖',
@@ -13269,6 +13331,18 @@ export const zhTW: ChptLocale = {
     tableCaption: (name) => `${name}資料表`,
     variable: '變數',
     separator: '，',
+    combinedRow: '合併（均方根）',
+    combinedText: (rss, worst) => `全部同時變動（假設互相獨立）：均方根合併 ${rss}，全部偏到極端 ${worst}`,
+    combinedCrosses: '合併後可能越過目標',
+    rangeOf: (from, to) => `${from}～${to}`,
+    scenarioHint: '點基準線左側或右側，試算多個變數同時偏離的結果',
+    scenarioItem: (name, side) => `${name} ${side}`,
+    scenarioText: (items, result, delta) => `試算 ${items} → ${result}（${delta}）`,
+    scenarioNote: '以各變數單獨的影響相加估計，不含交互作用',
+    listSeparator: '、',
+    clearScenario: '清除試算',
+    scenarioCleared: '已清除試算',
+    scenarioKeyHint: '；左右鍵把目前的變數加入試算',
   },
   eventDrop: {
     title: '事件時間軸',

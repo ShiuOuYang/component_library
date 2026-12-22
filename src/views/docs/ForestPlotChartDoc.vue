@@ -17,6 +17,9 @@
           區間整段高於目標的機台標紅、低於的標綠，跨過目標的維持灰色；方塊大小依樣本數（<code>n</code>）。
           <strong>滑過一列</strong>看平均、區間、半寬與跟目標的差；<strong>點一列選取</strong>（<code>v-model:selected</code>）。
           Tab 進圖後 ↑ ↓ 換列、Enter 選取、Esc 關閉。
+          選取一台後（<code>show-comparison</code>），下方列出它與其他各台<strong>平均差的信賴區間</strong>，圖上只淡化沒有顯著差異的機台。
+          CNC-01 與 CNC-04 都要跟 10.00 比，也常被拿來互比：兩個區間重不重疊不能直接當結論，要看平均差的區間含不含 0。
+          點標題列的組數可只看那一類（<code>filterable</code>）；滑過「無顯著差異」的機台，提示框會估計約需多少樣本才看得出來（假設平均與標準差維持目前的值）。
         </p>
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span class="text-content-secondary">排序：</span>
@@ -25,6 +28,9 @@
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <ForestPlotChart
             v-model:selected="picked"
+            v-model:status-filter="statusFilter"
+            show-comparison
+            filterable
             :data="machines"
             label-field="machine"
             :reference="10"
@@ -111,9 +117,11 @@ const sorts = [
   { value: 'status', label: '顯著與否' },
 ]
 const sort = ref('none')
-const picked = ref(null)
+const picked = ref('CNC-01')
+const statusFilter = ref([])
 const mCode = `<ForestPlotChart
-  v-model:selected="picked"
+  v-model:selected="picked" show-comparison      // 選一組後與其他組比較平均差
+  v-model:status-filter="status" filterable      // ['above', 'below', 'overlap']；空陣列為全部
   :data="[{ machine: 'CNC-01', mean: 10.004, lower: 9.991, upper: 10.017, n: 30 }, …]"
   label-field="machine"
   :reference="10" reference-label="目標"
@@ -159,6 +167,9 @@ const props = [
   { name: 'showValues', type: 'boolean', def: 'true', desc: '右側顯示「平均 [下限, 上限]」（寬度不夠時自動隱藏）' },
   { name: 'rowHeight', type: 'number', def: '28', desc: '每列高度（px）' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組（v-model:selected）' },
+  { name: 'showComparison', type: 'boolean', def: 'false', desc: '選取一組後列出與其他各組平均差的信賴區間（Welch，未做多重比較校正）；要綁定 v-model:selected' },
+  { name: 'filterable', type: 'boolean', def: 'false', desc: '標題列的組數改成按鈕，可只看高於、低於或無顯著差異的組（需要 reference）' },
+  { name: 'statusFilter', type: "('above' | 'below' | 'overlap')[]", def: '[]', desc: '目前的篩選（v-model:status-filter）；空陣列為全部，數值軸不隨篩選改變' },
   { name: 'width', type: 'number', def: '640', desc: '寬度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
@@ -173,12 +184,15 @@ const events = [
   { name: 'row-hover', params: '(row: ForestRow | null)', desc: '滑過或鍵盤移到的列；離開時為 null' },
   { name: 'row-click', params: '(row: ForestRow)', desc: '點一列或鍵盤 Enter（同時切換選取）' },
   { name: 'update:selected', params: '(label: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:statusFilter', params: '(status: ForestStatus[])', desc: '狀態篩選改變（v-model）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: ForestRow | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
-  { name: 'rows()', type: '() => ForestRow[]', desc: '整理後的列' },
+  { name: 'rows()', type: '() => ForestRow[]', desc: '目前顯示的列（篩選後）' },
   { name: 'domain()', type: '() => [number, number]', desc: '數值軸範圍' },
+  { name: 'comparison()', type: '() => ForestDiff[]', desc: '與選取的組比較：{ key, diff, lower, upper, significant }，依差異大小排序' },
+  { name: 'setStatusFilter(status)', type: '(status: ForestStatus[]) => void', desc: '指定狀態篩選；空陣列清除' },
 ]
 const fns = [
   { name: 'forestRows(data, options)', type: '→ ForestRow[]', def: '—', desc: '整理成列（options 同 props 的欄位、confidence、reference、sort）' },
@@ -186,5 +200,7 @@ const fns = [
   { name: 'tCritical(df, confidence?) / normalQuantile(p)', type: '→ number', def: '—', desc: '雙尾 t 臨界值；標準常態分配反函數' },
   { name: 'forestStatus(lower, upper, reference)', type: '→ ForestStatus', def: '—', desc: '跟目標比較' },
   { name: 'forestDomain(rows, extra?) / forestCounts(rows)', type: '→ [number, number] / Record<ForestStatus, number>', def: '—', desc: '數值軸範圍；各狀態的組數' },
+  { name: 'forestDiff(row, base, confidence?)', type: '→ ForestDiff', def: '—', desc: '兩組平均差的信賴區間（Welch）；標準誤由區間半寬反推，樣本數未知時以常態分配處理' },
+  { name: 'forestRequiredN(row, reference, confidence?)', type: '→ number | null', def: '—', desc: '假設平均與標準差不變，區間不再跨過目標所需的樣本數' },
 ]
 </script>
