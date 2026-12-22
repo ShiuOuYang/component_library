@@ -92,6 +92,7 @@ describe('ChptFireWatch', () => {
     expect(card(root).find('[data-fw-remaining]').text()).toBe('剩 60:00')
   })
 
+  // 快轉一小時、每秒重繪一次：單獨跑約 2 秒，整套同時跑時會超過預設的 5 秒
   it('closes only after the time is up with every interval checked', async () => {
     const { root, events, api, watches } = mountIt()
     api.start({ location: '鍋爐房', watcher: '陳' })
@@ -109,7 +110,7 @@ describe('ChptFireWatch', () => {
     await nextTick()
     expect(root().find('[data-fw-closed="FW-261218-01"]').text()).toContain('陳・巡查 4 次')
     expect(root().find('[data-fw-empty]').exists()).toBe(true)
-  })
+  }, 20_000)
 
   it('raises an alarm, blocks closing and restarts after it is handled', async () => {
     const { root, events, api } = mountIt()

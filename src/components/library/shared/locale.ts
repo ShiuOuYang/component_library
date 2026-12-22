@@ -5260,6 +5260,17 @@ export interface ChptLocale {
     detail: (label: string) => string
     close: string
     both: string
+    search: string
+    searchPlaceholder: string
+    filterLabel: string
+    shown: (n: number, total: number) => string
+    noMatch: string
+    clearFilter: string
+    gapMet: (index: string, target: string) => string
+    gapCenter: (shift: string, index: string, value: string) => string
+    gapSigma: (from: string, to: string, pct: string, target: string) => string
+    gapBoth: (shift: string, value: string, to: string, pct: string, target: string) => string
+    gapOutside: string
   }
   horizon: {
     title: string
@@ -6621,6 +6632,11 @@ export interface ChptLocale {
     cell: (a: string, b: string, r: string, n: number, p: string, significant: boolean) => string
     pair: (x: string, y: string) => string
     closePair: string
+    topPairs: string
+    pairsOf: (name: string) => string
+    noPairs: (alpha: number) => string
+    focusOn: (name: string) => string
+    clearFocus: string
   }
   lineBalance: {
     title: string
@@ -6738,6 +6754,12 @@ export interface ChptLocale {
     colMean: string
     colCv: string
     more: (n: string) => string
+    search: string
+    searchPlaceholder: string
+    matchCount: (n: string) => string
+    noMatch: (q: string) => string
+    clearSearch: string
+    sortBy: (col: string) => string
   }
   funnel: {
     title: string
@@ -12114,6 +12136,17 @@ export const zhTW: ChptLocale = {
     detail: (label) => `${label} 的分布`,
     close: '關閉',
     both: '空心為另一個指標',
+    search: '搜尋特性',
+    searchPlaceholder: '搜尋特性或分組',
+    filterLabel: '依等級篩選',
+    shown: (n, total) => `顯示 ${n} / ${total} 項`,
+    noMatch: '沒有符合條件的特性',
+    clearFilter: '清除篩選',
+    gapMet: (index, target) => `${index} 已達 ${target}`,
+    gapCenter: (shift, index, value) => `平均移動 ${shift} 到規格中心，${index} 就有 ${value}`,
+    gapSigma: (from, to, pct, target) => `標準差要從 ${from} 降到 ${to}（−${pct}）才到 ${target}`,
+    gapBoth: (shift, value, to, pct, target) => `平均移動 ${shift} 到規格中心只到 ${value}，標準差還要降到 ${to}（−${pct}）才到 ${target}`,
+    gapOutside: '平均已經在規格外，要先移回規格內',
   },
   horizon: {
     title: '地平線圖',
@@ -13504,6 +13537,11 @@ export const zhTW: ChptLocale = {
     cell: (a, b, r, n, p, sig) => `${a} 與 ${b}：r = ${r}，n = ${n}，p ${String(p).startsWith('<') ? p : `= ${p}`}${sig ? '' : '（不顯著）'}`,
     pair: (x, y) => `${y} 對 ${x}`,
     closePair: '關閉',
+    topPairs: '相關性最強的配對',
+    pairsOf: (name) => `與「${name}」最相關`,
+    noPairs: (alpha) => `沒有顯著相關的參數（p < ${alpha}）`,
+    focusOn: (name) => `只看與「${name}」的相關`,
+    clearFocus: '取消聚焦',
   },
   lineBalance: {
     title: '線平衡圖',
@@ -13631,6 +13669,12 @@ export const zhTW: ChptLocale = {
     colMean: '平均需求',
     colCv: 'CV',
     more: (n) => `還有 ${n} 項`,
+    search: '搜尋料號',
+    searchPlaceholder: '搜尋料號或名稱',
+    matchCount: (n) => `找到 ${n} 項`,
+    noMatch: (q) => `沒有名稱包含「${q}」的料號`,
+    clearSearch: '清除搜尋',
+    sortBy: (col) => `依${col}排序`,
   },
   funnel: {
     title: '良率漏斗',

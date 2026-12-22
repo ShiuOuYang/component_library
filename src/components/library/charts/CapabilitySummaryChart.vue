@@ -2,10 +2,24 @@
   <div class="capability-summary-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <ul class="flex flex-wrap gap-1.5" data-counts>
-        <li v-for="lv in LEVELS" v-show="counts[lv]" :key="lv" :class="[BADGE, LEVEL_BADGE[lv]]" :data-count="lv">{{ t.levels[lv] }} {{ t.count(counts[lv]) }}</li>
+      <!-- 等級的數量，點一下只看那一級（可複選） -->
+      <ul class="flex flex-wrap gap-1.5" :aria-label="t.filterLabel" data-counts>
+        <li v-for="lv in LEVELS" v-show="counts[lv]" :key="lv">
+          <button type="button" class="cap-badge" :class="[BADGE, LEVEL_BADGE[lv]]" :aria-pressed="activeLevels.includes(lv)" :data-count="lv" @click="toggleLevel(lv)">{{ t.levels[lv] }} {{ t.count(counts[lv]) }}</button>
+        </li>
       </ul>
       <div class="ml-auto flex flex-wrap items-center gap-2">
+        <input
+          v-if="props.searchable && rows.length"
+          type="search"
+          :value="queryLocal"
+          class="h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :aria-label="t.search"
+          :placeholder="t.searchPlaceholder"
+          data-cap-search
+          @input="setQuery(($event.target as HTMLInputElement).value)"
+          @keydown.esc.stop.prevent="setQuery('')"
+        />
         <div class="inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.indexLabel">
           <button v-for="k in INDEXES" :key="k" type="button" :class="SEG" :aria-pressed="indexKind === k" :data-index="k" @click="setIndex(k)">{{ k === 'cpk' ? 'Cpk' : 'Ppk' }}</button>
         </div>
@@ -15,9 +29,14 @@
       </div>
     </div>
 
+    <div v-if="filtering" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-filter-info>
+      <span class="tabular-nums" aria-live="polite">{{ sorted.length ? t.shown(sorted.length, rows.length) : t.noMatch }}</span>
+      <button type="button" class="cap-link" data-clear-filter @click="clearFilter">{{ t.clearFilter }}</button>
+    </div>
+
     <div ref="containerRef" class="relative">
       <p v-if="!rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-      <svg v-else :width="svgWidth" :height="svgHeight" class="block" role="group" :aria-label="`${props.title || t.title}. ${t.hint}`" @keydown="onKey">
+      <svg v-else-if="sorted.length" :width="svgWidth" :height="svgHeight" class="block" role="group" :aria-label="`${props.title || t.title}. ${t.hint}`" @keydown="onKey">
         <!-- 分級底色與門檻（深色模式的 subtle 色比較濃，底色再淡一點才不會蓋過資料點）-->
         <g aria-hidden="true">
           <rect v-for="z in zones" :key="z.level" class="opacity-50 dark:opacity-30" :x="z.x" :y="M.t" :width="z.w" :height="plotH" :style="{ fill: role(LEVEL_ZONE[z.level]) }" />
@@ -71,6 +90,7 @@
         <button type="button" class="ml-auto inline-flex size-7 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.close" data-close @click="select(null)">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
         </button>
+        <span v-if="gapText" class="basis-full text-xs text-content-primary" data-gap>{{ gapText }}</span>
       </div>
       <CapabilityHistogram
         :key="selectedRow.char.id"
@@ -88,12 +108,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
-import { capabilityCounts, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
+import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
@@ -102,7 +122,8 @@ import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
  * CapabilitySummaryChart —— 多特性製程能力總覽
  *
  * 幾十個量測特性的 Cpk（或 Ppk）一次看完：每列一個特性，點是指標、橫線是信賴區間，空心菱形是另一個指標；
- * 底色依門檻（預設 1.0 / 1.33 / 1.67）分成不足 / 勉強 / 可接受 / 充足。預設能力最差的排最前面。點選一列看分布（CapabilityHistogram）。
+ * 底色依門檻（預設 1.0 / 1.33 / 1.67）分成不足 / 勉強 / 可接受 / 充足。預設能力最差的排最前面。點選一列看分布（CapabilityHistogram），並說明離「可接受」的門檻
+ * 還差多少：把平均移到中心就夠，還是標準差要再降多少。點上方的等級或搜尋可以只看一部分特性，座標軸不變。
  */
 export interface CapabilitySummaryChartProps {
   characteristics: CapabilityChar[]
@@ -116,6 +137,12 @@ export interface CapabilitySummaryChartProps {
   confidence?: number
   /** 同時畫出另一個指標（空心菱形） */
   showOther?: boolean
+  /** 只看這些等級（v-model:levels）；空陣列為全部 */
+  levels?: CapabilityLevel[]
+  /** 顯示搜尋框 */
+  searchable?: boolean
+  /** 搜尋特性名稱、代號或分組（v-model:query），只留下符合的列 */
+  query?: string
   /** 點選的特性（v-model:selected） */
   selected?: string | null
   width?: number
@@ -134,6 +161,9 @@ const props = withDefaults(defineProps<CapabilitySummaryChartProps>(), {
   thresholds: () => [1, 1.33, 1.67],
   confidence: 0.95,
   showOther: true,
+  levels: () => [],
+  searchable: true,
+  query: '',
   selected: undefined,
   width: 760,
   autoResize: false,
@@ -145,6 +175,8 @@ const props = withDefaults(defineProps<CapabilitySummaryChartProps>(), {
 const emit = defineEmits<{
   (e: 'update:index', v: CapabilityIndexKind): void
   (e: 'update:sort', v: 'worst' | 'name' | 'group'): void
+  (e: 'update:levels', levels: CapabilityLevel[]): void
+  (e: 'update:query', query: string): void
   (e: 'update:selected', id: string | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
@@ -185,9 +217,47 @@ function setSort(s: 'worst' | 'name' | 'group') {
 
 const rows = computed(() => summarizeCapability(props.characteristics, { index: indexKind.value, confidence: props.confidence, thresholds: props.thresholds }))
 const counts = computed(() => capabilityCounts(rows.value))
+
+// ---- 篩選 ----
+const levelsLocal = ref<CapabilityLevel[]>([...props.levels])
+watch(
+  () => props.levels,
+  (v) => (levelsLocal.value = [...v]),
+)
+const queryLocal = ref(props.query)
+watch(
+  () => props.query,
+  (v) => (queryLocal.value = v),
+)
+/** 沒有任何特性的等級不算（按鈕也看不到），不然會整張空白又找不到怎麼取消 */
+const activeLevels = computed(() => LEVELS.filter((lv) => counts.value[lv] > 0 && levelsLocal.value.includes(lv)))
+const filtering = computed(() => activeLevels.value.length > 0 || queryLocal.value.trim() !== '')
+const filtered = computed(() => {
+  const q = queryLocal.value.trim().toLowerCase()
+  const lv = activeLevels.value
+  return rows.value.filter((r) => (!lv.length || lv.includes(r.level)) && (!q || [r.char.label, r.char.id, r.char.group ?? ''].some((s) => s.toLowerCase().includes(q))))
+})
+function setLevels(next: CapabilityLevel[]) {
+  levelsLocal.value = next
+  emit('update:levels', [...next])
+}
+function toggleLevel(lv: CapabilityLevel) {
+  const on = activeLevels.value
+  setLevels(on.includes(lv) ? on.filter((x) => x !== lv) : LEVELS.filter((x) => x === lv || on.includes(x)))
+}
+function setQuery(q: string) {
+  if (q === queryLocal.value) return
+  queryLocal.value = q
+  emit('update:query', q)
+}
+function clearFilter() {
+  if (levelsLocal.value.length) setLevels([])
+  setQuery('')
+}
+
 const byValue = (a: CapabilityRow, b: CapabilityRow) => (a.value ?? Infinity) - (b.value ?? Infinity)
 const sorted = computed(() => {
-  const list = [...rows.value]
+  const list = [...filtered.value]
   if (sortKind.value === 'worst') return list.sort(byValue)
   if (sortKind.value === 'name') return list.sort((a, b) => a.char.label.localeCompare(b.char.label, undefined, { numeric: true }))
   return list.sort((a, b) => (a.char.group ?? '').localeCompare(b.char.group ?? '', undefined, { numeric: true }) || byValue(a, b))
@@ -251,6 +321,22 @@ function rowAria(r: CapabilityRow): string {
   return t.value.rowLabel(rowName(r), indexName.value, fmt(r.value), r.lo !== null ? fmt(r.lo) : '—', r.hi !== null ? fmt(r.hi) : '—', t.value.levels[r.level])
 }
 
+/** 離「可接受」門檻還差多少、怎麼補 */
+const gapText = computed(() => {
+  const r = selectedRow.value
+  const g = r ? capabilityGap(r, props.thresholds[1], indexKind.value) : null
+  if (!g) return ''
+  const sig = (v: number) => d3.format('.3~g')(v)
+  const shift = g.shift === null ? '' : `${g.shift > 0 ? '+' : ''}${sig(g.shift)}`
+  const drop = g.sigmaNeeded === null ? '' : pct0(1 - g.sigmaNeeded / g.sigma)
+  const target = String(g.target)
+  if (g.action === 'met') return t.value.gapMet(indexName.value, target)
+  if (g.action === 'center') return t.value.gapCenter(shift, indexName.value, fmt(g.centered ?? 0))
+  if (g.action === 'both') return t.value.gapBoth(shift, fmt(g.centered ?? 0), sig(g.sigmaNeeded ?? 0), drop, target)
+  if (g.action === 'sigma') return t.value.gapSigma(sig(g.sigma), sig(g.sigmaNeeded ?? 0), drop, target)
+  return t.value.gapOutside
+})
+
 // ---- 選取與鍵盤 ----
 const innerSelected = ref<string | null>(null)
 const selectedId = computed(() => (props.selected !== undefined ? props.selected : innerSelected.value))
@@ -277,6 +363,10 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault()
     select(sorted.value[i].char.id)
     return
+  } else if (e.key === 'Escape' && selectedRow.value) {
+    e.preventDefault()
+    select(null)
+    return
   } else return
   e.preventDefault()
   focusId.value = sorted.value[j].char.id
@@ -288,10 +378,40 @@ defineExpose({
   rows: () => rows.value,
   /** 各等級的數量 */
   counts: () => counts.value,
+  /** 只看這些等級；空陣列為全部 */
+  setLevels,
+  /** 清除等級篩選與搜尋 */
+  clearFilter,
 })
 </script>
 
 <style scoped>
+.cap-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cap-link:hover {
+  text-decoration: underline;
+}
+
+.cap-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.cap-badge:hover {
+  text-decoration: underline;
+}
+.cap-badge[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.cap-badge:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
 .cap-row:focus-visible .cap-hit {
   stroke: rgb(var(--t-stroke-focus));
   stroke-width: 2;

@@ -24,7 +24,18 @@
               :class="j === active.col ? 'text-content-primary' : 'text-content-secondary'"
               :style="{ width: `${cell}px` }"
             >
-              <span class="mx-auto block max-h-32 overflow-hidden text-ellipsis whitespace-nowrap py-1" style="writing-mode: vertical-rl">{{ c.label }}</span>
+              <!-- 滑鼠捷徑：鍵盤在對角線的格子按 Enter 有同樣效果，不多佔 Tab 停留點 -->
+              <button
+                type="button"
+                tabindex="-1"
+                class="mx-auto block max-h-32 overflow-hidden text-ellipsis whitespace-nowrap rounded py-1 hover:bg-surface-tertiary"
+                :class="{ 'font-semibold text-accent': c.key === focusKey }"
+                style="writing-mode: vertical-rl"
+                :title="i18n.correlation.focusOn(c.label)"
+                :aria-pressed="c.key === focusKey"
+                :data-focus-col="c.key"
+                @click="setFocusField(c.key === focusKey ? null : c.key)"
+              >{{ c.label }}</button>
             </th>
           </tr>
         </thead>
@@ -34,7 +45,18 @@
               scope="row"
               class="whitespace-nowrap pr-2 text-right text-xs font-medium"
               :class="i === active.row ? 'text-content-primary' : 'text-content-secondary'"
-            >{{ rowF.label }}</th>
+            >
+              <button
+                type="button"
+                tabindex="-1"
+                class="rounded px-1 hover:bg-surface-tertiary"
+                :class="{ 'font-semibold text-accent': rowF.key === focusKey }"
+                :title="i18n.correlation.focusOn(rowF.label)"
+                :aria-pressed="rowF.key === focusKey"
+                :data-focus-row="rowF.key"
+                @click="setFocusField(rowF.key === focusKey ? null : rowF.key)"
+              >{{ rowF.label }}</button>
+            </th>
             <td
               v-for="(colF, j) in ordered"
               :key="colF.key"
@@ -69,6 +91,30 @@
       <span class="min-w-0 basis-full text-content-primary sm:basis-auto" aria-live="polite">{{ detail }}</span>
     </div>
 
+    <!-- 排行：相關性最強的配對，或與聚焦參數最相關的 -->
+    <div v-if="rankingVisible" class="flex flex-col gap-1.5 text-xs" data-ranking>
+      <div class="flex flex-wrap items-center gap-x-2">
+        <span class="font-medium text-content-primary" aria-live="polite" data-ranking-title>{{ focusName ? i18n.correlation.pairsOf(focusName) : i18n.correlation.topPairs }}</span>
+        <button v-if="focusName" type="button" class="cm-link" data-clear-focus @click="setFocusField(null)">{{ i18n.correlation.clearFocus }}</button>
+      </div>
+      <p v-if="!ranking.length" class="text-content-tertiary" data-ranking-empty>{{ i18n.correlation.noPairs(props.alpha) }}</p>
+      <ol v-else class="flex flex-wrap gap-1.5">
+        <li v-for="q in ranking" :key="`${q.i}-${q.j}`">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            :aria-pressed="isPair(q)"
+            :data-pair="`${props.fields[q.i].key}|${props.fields[q.j].key}`"
+            @click="selectPair(q)"
+          >
+            <span class="inline-block size-2 rounded-full" :style="{ background: q.r < 0 ? negColor : posColor }" aria-hidden="true"></span>
+            {{ focusName ? props.fields[q.j].label : `${props.fields[q.i].label} × ${props.fields[q.j].label}` }}
+            <span class="tabular-nums">{{ q.r.toFixed(2).replace('-', '−') }}</span>
+          </button>
+        </li>
+      </ol>
+    </div>
+
     <!-- 點一格：兩個參數的散佈圖 -->
     <div v-if="props.showScatter && pair" class="rounded-md border border-stroke-light p-2">
       <div class="mb-1 flex items-center justify-between gap-2">
@@ -92,7 +138,7 @@ import ScatterChart from './ScatterChart.vue'
 import ChptSegmented from '../ui/ChptSegmented.vue'
 import ChptSwitch from '../ui/ChptSwitch.vue'
 import { chartTheme } from './chartTheme'
-import { clusterOrder, correlationMatrix, toNum, type CorrelationMethod } from './utils/correlation'
+import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
 
 /**
@@ -103,7 +149,9 @@ import { useLocale } from '../shared/config'
  *   - 發散色階：負相關一色、正相關一色，越深越強；不顯著（p ≥ alpha）的格子淡化
  *   - 依相關性排序（聚類）：相關的參數排在一起，區塊一目了然
  *   - 點一格（或 Enter）在下方畫這兩個參數的散佈圖與迴歸線
- *   - 鍵盤：方向鍵在格子間移動、Home / End 到列頭尾
+ *   - 點參數名稱（或在對角線的格子按 Enter）聚焦一個參數：其他格子淡化，下方由強到弱列出與它相關的參數，
+ *     直接回答「哪些參數跟良率有關」
+ *   - 鍵盤：方向鍵在格子間移動、Home / End 到列頭尾、Esc 先關散佈圖再取消聚焦
  */
 
 interface CorrelationField {
@@ -128,6 +176,12 @@ interface CorrelationMatrixProps {
   /** 點一格時在下方畫散佈圖 */
   showScatter?: boolean
   scatterHeight?: number
+  /** v-model:focus-field：聚焦的參數（key） */
+  focusField?: string | null
+  /** 沒有聚焦時也列出相關性最強的配對 */
+  showRanking?: boolean
+  /** 排行最多列幾對 */
+  rankingCount?: number
   /** 負 / 正相關的顏色（任何 CSS 顏色） */
   colors?: { negative?: string; positive?: string }
   /** 格子的最大 / 最小邊長（px） */
@@ -148,6 +202,9 @@ const props = withDefaults(defineProps<CorrelationMatrixProps>(), {
   showControls: true,
   showScatter: true,
   scatterHeight: 260,
+  focusField: null,
+  showRanking: false,
+  rankingCount: 8,
   colors: () => ({}),
   maxCell: 56,
   minCell: 22,
@@ -157,6 +214,7 @@ const props = withDefaults(defineProps<CorrelationMatrixProps>(), {
 const emit = defineEmits<{
   (e: 'update:method', value: CorrelationMethod): void
   (e: 'update:clustered', value: boolean): void
+  (e: 'update:focusField', key: string | null): void
   (e: 'cell-click', payload: { x: string; y: string; r: number | null; n: number; p: number | null }): void
 }>()
 
@@ -197,6 +255,28 @@ const ordered = computed(() => orderIdx.value.map((i) => props.fields[i]))
 const at = (i: number, j: number) => matrix.value[orderIdx.value[i]][orderIdx.value[j]]
 const visibleCell = (i: number, j: number) => props.triangle === 'full' || j <= i
 
+// ---- 聚焦一個參數 ----
+const focusLocal = ref<string | null>(props.focusField)
+watch(
+  () => props.focusField,
+  (v) => (focusLocal.value = v)
+)
+/** 聚焦的參數不在 fields 裡時當作沒聚焦 */
+const focusIdx = computed(() => (focusLocal.value === null ? -1 : props.fields.findIndex((f) => f.key === focusLocal.value)))
+const focusKey = computed(() => (focusIdx.value < 0 ? null : props.fields[focusIdx.value].key))
+const focusName = computed(() => (focusIdx.value < 0 ? '' : props.fields[focusIdx.value].label))
+function setFocusField(key: string | null): void {
+  if (focusLocal.value === key) return
+  focusLocal.value = key
+  emit('update:focusField', key)
+}
+const rankingVisible = computed(() => props.fields.length >= 2 && props.data.length > 0 && (props.showRanking || focusIdx.value >= 0))
+const ranking = computed(() =>
+  rankingVisible.value ? correlationPairs(matrix.value, { focus: focusIdx.value < 0 ? null : focusIdx.value, alpha: props.alpha }).slice(0, Math.max(1, props.rankingCount)) : []
+)
+/** 有聚焦時，跟它無關的格子 */
+const offFocus = (i: number, j: number) => focusIdx.value >= 0 && orderIdx.value[i] !== focusIdx.value && orderIdx.value[j] !== focusIdx.value
+
 // ---- 版面：格子大小跟著寬度 ----
 const rootRef = ref<HTMLElement | null>(null)
 const width = ref(640)
@@ -234,9 +314,9 @@ function cellStyle(i: number, j: number) {
  * 不顯著的只用四成濃度。原本是整格 opacity 0.35（連數字一起變淡，對比不到 2.2），
  * 而且 |r| > 0.6 用白字，在中間色階上對比也不夠。
  */
-const cellMix = (i: number, j: number) => Math.round(Math.abs(at(i, j).r ?? 0) * 60 * (significant(i, j) ? 1 : 0.4))
+const cellMix = (i: number, j: number) => Math.round(Math.abs(at(i, j).r ?? 0) * 60 * (significant(i, j) ? 1 : 0.4) * (offFocus(i, j) ? 0.2 : 1))
 /** 數字的顏色：顯著的用主要文字色，不顯著的用次要文字色（仍有足夠對比） */
-const textColor = (i: number, j: number) => (significant(i, j) ? chartTheme.text : chartTheme.textMuted)
+const textColor = (i: number, j: number) => (significant(i, j) && !offFocus(i, j) ? chartTheme.text : chartTheme.textMuted)
 const gradient = computed(() => `linear-gradient(to right, ${negColor.value}, ${chartTheme.surfaceMuted}, ${posColor.value})`)
 
 // ---- 文字 ----
@@ -280,6 +360,13 @@ function onKeydown(e: KeyboardEvent): void {
     e.preventDefault()
     select(row, col)
     return
+  } else if (e.key === 'Escape') {
+    // 分層：先關散佈圖，再取消聚焦
+    if (pair.value) pair.value = null
+    else if (focusKey.value !== null) setFocusField(null)
+    else return
+    e.preventDefault()
+    return
   } else return
   e.preventDefault()
   row = Math.max(0, Math.min(k - 1, row))
@@ -297,6 +384,18 @@ function select(i: number, j: number): void {
   const c = at(i, j)
   emit('cell-click', { x: ordered.value[j].key, y: ordered.value[i].key, r: c.r, n: c.n, p: c.p })
   if (i !== j) pair.value = { x: ordered.value[j], y: ordered.value[i] }
+  else setFocusField(ordered.value[i].key === focusKey.value ? null : ordered.value[i].key)
+}
+/** 點排行的一對：選取對應的格子（下三角時取看得到的那一格） */
+function selectPair(q: CorrelationPair): void {
+  const a = orderIdx.value.indexOf(q.i)
+  const b = orderIdx.value.indexOf(q.j)
+  if (visibleCell(a, b)) select(a, b)
+  else select(b, a)
+}
+const isPair = (q: CorrelationPair) => {
+  const keys = pair.value ? [pair.value.x.key, pair.value.y.key] : []
+  return keys.includes(props.fields[q.i].key) && keys.includes(props.fields[q.j].key)
 }
 const pairPoints = computed(() => {
   const p = pair.value
@@ -320,5 +419,26 @@ watch(
 defineExpose({
   /** 相關矩陣（依 fields 原本的順序）：[i][j] = { r, n, p } */
   matrix,
+  /** 聚焦一個參數（key；null 取消） */
+  setFocusField,
+  /** 目前排行列出的配對 */
+  ranking: () => ranking.value,
 })
 </script>
+
+<style scoped>
+.cm-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cm-link:hover {
+  text-decoration: underline;
+}
+
+.cm-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+</style>

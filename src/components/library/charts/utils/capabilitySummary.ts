@@ -72,3 +72,42 @@ export function capabilityCounts(rows: CapabilityRow[]): Record<CapabilityLevel,
   for (const r of rows) out[r.level]++
   return out
 }
+
+export interface CapabilityGap {
+  /**
+   * 怎麼改善最直接：
+   * met 已達標、center 只要把平均移到規格中心、both 置中之後還要縮小變異、
+   * sigma 縮小變異（單邊規格，或平均已經在中心）、outside 單邊規格而且平均在規格外（縮小變異沒有用）
+   */
+  action: 'met' | 'center' | 'both' | 'sigma' | 'outside'
+  target: number
+  /** 指標用的標準差（Cpk 組內、Ppk 整體） */
+  sigma: number
+  /** 平均要移動多少才到規格中心；單邊規格為 null */
+  shift: number | null
+  /** 置中後的指標值；單邊規格為 null */
+  centered: number | null
+  /** 達標需要的標準差（both 時是置中之後的）；不需要縮小或縮小也沒用時為 null */
+  sigmaNeeded: number | null
+}
+
+/** 離目標還差多少：先看置中夠不夠，不夠再算標準差要降到多少；指標無法計算時回傳 null */
+export function capabilityGap(row: CapabilityRow, target: number, kind: CapabilityIndexKind = 'cpk'): CapabilityGap | null {
+  if (row.value === null || !(target > 0)) return null
+  const num = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const lsl = num(row.char.lsl)
+  const usl = num(row.char.usl)
+  const { mean } = row.result
+  const sigma = kind === 'cpk' ? row.result.sigmaWithin : row.result.sigmaOverall
+  const two = lsl !== null && usl !== null
+  const shift = two ? (lsl + usl) / 2 - mean : null
+  const centered = two ? (usl - lsl) / (6 * sigma) : null
+  const base = { target, sigma, shift, centered }
+  if (row.value >= target) return { ...base, action: 'met', sigmaNeeded: null }
+  if (centered !== null && centered >= target) return { ...base, action: 'center', sigmaNeeded: null }
+  // 平均幾乎就在中心（偏移不到公差的 1%）時不用再提置中
+  if (two && Math.abs(shift ?? 0) >= (usl - lsl) * 0.01) return { ...base, action: 'both', sigmaNeeded: (usl - lsl) / (6 * target) }
+  const room = Math.min(usl === null ? Infinity : usl - mean, lsl === null ? Infinity : mean - lsl)
+  if (room <= 0) return { ...base, action: 'outside', sigmaNeeded: null }
+  return { ...base, action: 'sigma', sigmaNeeded: room / (3 * target) }
+}

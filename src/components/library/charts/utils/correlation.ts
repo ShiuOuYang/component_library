@@ -135,6 +135,39 @@ export function correlationMatrix(rows: Record<string, unknown>[], keys: string[
   )
 }
 
+export interface CorrelationPair {
+  /** 在 matrix 中的位置；有 focus 時 i 是 focus、j 是另一個 */
+  i: number
+  j: number
+  r: number
+  n: number
+  p: number | null
+}
+
+/**
+ * 相關性由強到弱的配對（依 |r|；不含自己、每一對只列一次）。
+ * @param options.focus 只列與這個索引有關的配對
+ * @param options.alpha 只列 p < alpha 的配對（0 或不給時全部列出）
+ */
+export function correlationPairs(matrix: readonly (readonly CorrelationCell[])[], options: { focus?: number | null; alpha?: number } = {}): CorrelationPair[] {
+  const { focus = null, alpha = 0 } = options
+  const out: CorrelationPair[] = []
+  const push = (i: number, j: number) => {
+    const c = matrix[i]?.[j]
+    if (!c || c.r === null) return
+    if (alpha > 0 && (c.p === null || c.p >= alpha)) return
+    out.push({ i, j, r: c.r, n: c.n, p: c.p })
+  }
+  matrix.forEach((_, i) => {
+    if (focus !== null) {
+      if (i !== focus) push(focus, i)
+      return
+    }
+    for (let j = 0; j < i; j++) push(i, j)
+  })
+  return out.sort((a, b) => Math.abs(b.r) - Math.abs(a.r) || a.i - b.i || a.j - b.j)
+}
+
 /**
  * 聚類排序：距離 1 − |r|（沒有 r 時視為 1），平均連結，回傳排序後的索引。
  * 參數數量通常不超過幾十個，O(k³) 就夠了。

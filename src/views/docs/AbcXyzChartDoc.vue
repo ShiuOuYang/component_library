@@ -15,12 +15,14 @@
         <p class="text-sm text-content-secondary mb-4">
           左邊矩陣每格是料號數與金額占比，點一格在下方列出料號與建議策略；右邊柏拉圖依金額排序，曲線是累計占比，虛線是 A / B 門檻。
           上方可以直接調整門檻，例如把 A 類門檻從 80% 改成 70%，看看 A 類料號少了多少。
+          <strong>搜尋料號</strong>（例如「馬達」）會列出它們各在哪一格、在柏拉圖上用三角形標出位置，點一筆就跳到那一格；
+          明細可以依金額、平均需求或 CV 排序，點料號在柏拉圖上標出它。
         </p>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <AbcXyzChart v-model:thresholds="thresholds" v-model:selected="selected" :items="spares" title="備品庫存（年用金額，元）" :auto-resize="true" />
+          <AbcXyzChart v-model:thresholds="thresholds" v-model:selected="selected" v-model:highlight="keyword" :items="spares" title="備品庫存（年用金額，元）" :auto-resize="true" />
           <p class="mt-2 text-xs text-content-secondary">
             門檻：A ≤ {{ Math.round(thresholds.abc[0] * 100) }}%、B ≤ {{ Math.round(thresholds.abc[1] * 100) }}%、X ≤ {{ thresholds.xyz[0] }}、Y ≤ {{ thresholds.xyz[1] }}；
-            選取：{{ selected ?? '無' }}
+            選取：{{ selected ?? '無' }}；搜尋：{{ keyword || '無' }}
           </p>
         </div>
         <ChptCodeBlock class="mt-4" :code="sample" />
@@ -90,6 +92,7 @@ const spares = Array.from({ length: 120 }, (_, i) => {
 })
 const thresholds = ref({ abc: [0.8, 0.95], xyz: [0.5, 1] })
 const selected = ref('AX')
+const keyword = ref('')
 
 const finished = [
   { id: 'F1', name: '控制器 C-100', value: 18_600_000, demand: [410, 395, 420, 405, 398, 412, 400, 418, 402, 409, 396, 415] },
@@ -111,13 +114,17 @@ const sample = `<AbcXyzChart
   :items="items"                     // [{ id, name?, demand: number[], unitCost? , value? }]
   v-model:thresholds="thresholds"    // { abc: [0.8, 0.95], xyz: [0.5, 1] }
   v-model:selected="selected"        // 'AX' | 'AY' | … | null
+  v-model:highlight="keyword"        // 搜尋料號或名稱
+  @item-click="(row) => …"           // { id, name, value, mean, cv, abc, xyz, … }
 />`
 const props = [
   { name: 'items', type: 'AbcXyzItem[]', def: '—', desc: '料號與各期需求；金額 = 需求總量 × 單價，或直接給 value' },
   { name: 'thresholds', type: 'Partial<AbcXyzThresholds>', def: '{ abc: [0.8, 0.95], xyz: [0.5, 1] }', desc: '門檻（v-model:thresholds）；沒給的沿用預設' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的格子，例如 AX（v-model:selected）' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '金額格式' },
-  { name: 'listLimit', type: 'number', def: '50', desc: '選取格子後明細最多列幾項' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
+  { name: 'highlight', type: 'string', def: "''", desc: '搜尋的文字（v-model:highlight）；比對料號與名稱，不分大小寫' },
+  { name: 'listLimit', type: 'number', def: '50', desc: '選取格子後明細最多列幾項（依目前的排序取前幾項；點選的料號一定會列出）' },
   { name: 'readonly', type: 'boolean', def: 'false', desc: '不顯示門檻輸入（仍可選格子）' },
   { name: 'width', type: 'number', def: '860', desc: '寬度（autoResize 時忽略）；寬度不足時柏拉圖換到矩陣下方' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
@@ -128,11 +135,15 @@ const props = [
 const events = [
   { name: 'update:thresholds', params: '(thresholds)', desc: '調整門檻（A 一定小於 B、X 一定小於 Y，調一邊會推另一邊）' },
   { name: 'update:selected', params: '(cell | null)', desc: '選取或取消選取格子' },
+  { name: 'update:highlight', params: '(query: string)', desc: '搜尋的文字改變' },
+  { name: 'item-click', params: '(row: AbcXyzRow)', desc: '點搜尋結果或明細的料號' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [
   { name: 'result()', type: '() => AbcXyzResult', desc: '分類結果：rows（依金額排序）、cells（9 格）、total' },
   { name: 'thresholds()', type: '() => AbcXyzThresholds', desc: '目前的門檻' },
+  { name: 'search(q) / clearSearch()', type: '() => void', desc: '搜尋料號／清除搜尋' },
+  { name: 'matches()', type: '() => AbcXyzRow[]', desc: '符合搜尋的料號（依金額由大到小）' },
 ]
 const fns = [
   { name: 'AbcXyzItem', type: '{ id, name?, demand: number[], unitCost?, value? }', def: '—', desc: '沒給 unitCost 時當作 1' },
@@ -140,5 +151,7 @@ const fns = [
   { name: 'abcClass(prevCumShare, [a, b])', type: "→ 'A' | 'B' | 'C'", def: '—', desc: '依不含自己的累計占比分類' },
   { name: 'xyzClass(cv, [x, y])', type: "→ 'X' | 'Y' | 'Z'", def: '—', desc: 'CV ≤ x 是 X、≤ y 是 Y' },
   { name: 'demandCv(demand)', type: '→ { mean, cv }', def: '—', desc: '平均與變異係數（母體標準差）' },
+  { name: 'searchAbcXyz(rows, query)', type: '→ AbcXyzRow[]', def: '—', desc: '料號或名稱包含關鍵字的項目' },
+  { name: 'sortAbcXyzRows(rows, { key, dir })', type: '→ AbcXyzRow[]', def: '—', desc: "key 為 'name' | 'value' | 'mean' | 'cv'；CV 無法計算的排最後" },
 ]
 </script>

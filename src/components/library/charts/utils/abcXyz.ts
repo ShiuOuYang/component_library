@@ -124,3 +124,30 @@ export function abcXyz(items: AbcXyzItem[], thresholds: Partial<AbcXyzThresholds
   }
   return { rows, cells, total }
 }
+
+/** 名稱或料號包含關鍵字的項目（不分大小寫，維持金額由大到小）；空字串時回傳空陣列 */
+export function searchAbcXyz(rows: readonly AbcXyzRow[], query: string): AbcXyzRow[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return rows.filter((r) => r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q))
+}
+
+export type AbcXyzSortKey = 'name' | 'value' | 'mean' | 'cv'
+export interface AbcXyzSort {
+  key: AbcXyzSortKey
+  dir: 'asc' | 'desc'
+}
+
+/** 排序明細（不改動原陣列）；CV 無法計算（沒有需求）的一律排最後 */
+export function sortAbcXyzRows(rows: readonly AbcXyzRow[], sort: AbcXyzSort): AbcXyzRow[] {
+  const sign = sort.dir === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    if (sort.key === 'name') return sign * a.name.localeCompare(b.name, undefined, { numeric: true }) || a.rank - b.rank
+    const x = a[sort.key]
+    const y = b[sort.key]
+    const fx = Number.isFinite(x)
+    const fy = Number.isFinite(y)
+    if (fx !== fy) return fx ? -1 : 1
+    return (fx ? sign * (x - y) : 0) || a.rank - b.rank
+  })
+}
