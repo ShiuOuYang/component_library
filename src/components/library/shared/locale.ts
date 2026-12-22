@@ -4657,6 +4657,8 @@ export interface ChptLocale {
     facetPrev: string
     facetNext: string
     facetAll: string
+    updatedAgo: (ago: string) => string
+    staleData: (ago: string) => string
   }
   facetedChart: {
     keyHint: string
@@ -5044,6 +5046,17 @@ export interface ChptLocale {
     critical: string
     target: (value: string) => string
     trend: (title: string, label: string) => string
+    compareGroup: string
+    fromTo: (from: string, to: string, diff: string) => string
+    clearTrend: string
+    pace: { good: string; warning: string; critical: string }
+    paceLow: { good: string; warning: string; critical: string }
+    paceExpected: (value: string) => string
+    paceExpectedLow: (value: string) => string
+    paceProjected: (value: string) => string
+    period: string
+    streakHit: (n: number, unit: string) => string
+    streakMiss: (n: number, unit: string) => string
   }
   scanInput: {
     placeholder: string
@@ -11759,6 +11772,8 @@ export const zhTW: ChptLocale = {
     facetPrev: '上一格',
     facetNext: '下一格',
     facetAll: '已回到全部',
+    updatedAgo: (ago) => `${ago}更新`,
+    staleData: (ago) => `資料可能過時，${ago}更新`,
   },
   facetedChart: {
     keyHint: '← → 逐點查看，Enter 釘選，n、p 切換事件，Esc 取消',
@@ -12230,6 +12245,17 @@ export const zhTW: ChptLocale = {
     critical: '未達標',
     target: (v) => `目標 ${v}`,
     trend: (title, label) => `${title}趨勢${label ? `（${label}）` : ''}`,
+    compareGroup: '比較基準',
+    fromTo: (from, to, diff) => `${from} → ${to}（${diff}）`,
+    clearTrend: '取消選取',
+    pace: { good: '進度正常', warning: '略微落後', critical: '進度落後' },
+    paceLow: { good: '控制內', warning: '略微偏高', critical: '偏高' },
+    paceExpected: (v) => `目前應到 ${v}`,
+    paceExpectedLow: (v) => `目前應在 ${v} 以內`,
+    paceProjected: (v) => `照這個速度會到 ${v}`,
+    period: '期',
+    streakHit: (n, unit) => `連續 ${n} ${unit}達標`,
+    streakMiss: (n, unit) => `連續 ${n} ${unit}未達標`,
   },
   scanInput: {
     placeholder: '掃描或輸入條碼',
