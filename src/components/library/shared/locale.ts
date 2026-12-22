@@ -6028,6 +6028,20 @@ export interface ChptLocale {
     pointText: (cycle: string, order: string, value: string) => string
     summary: (title: string, n: number, orders: number, high: string, low: string) => string
     tableCaption: (title: string) => string
+    listSeparator: string
+    trendLegend: string
+    trendUp: (cycle: string, slope: string) => string
+    trendDown: (cycle: string, slope: string) => string
+    perPeriod: (slope: string) => string
+    index: string
+    indexNote: string
+    compareFrom: string
+    compareTo: string
+    compareNone: string
+    clearCompare: string
+    compareCleared: string
+    compareText: (from: string, to: string, mean: string, up: number, down: number) => string
+    compareLargest: (cycle: string, diff: string) => string
   }
   scatterMatrix: {
     title: string
@@ -6297,6 +6311,19 @@ export interface ChptLocale {
     summary: (name: string, n: number, bias: string, lo: string, hi: string) => string
     summaryShort: (name: string, n: number) => string
     tableCaption: (name: string) => string
+    mode: string
+    modeAbsolute: string
+    modePercent: string
+    statusExcluded: string
+    exclude: string
+    include: string
+    includeAll: string
+    excludedLive: (label: string, excluded: boolean) => string
+    excludedText: (n: number, bias0: string, bias1: string, width0: string, width1: string) => string
+    excludedOnly: (n: number) => string
+    excludeKeyHint: string
+    groupStat: (name: string, n: number, bias: string, lo: string, hi: string) => string
+    groupBiased: string
   }
   radialHeatmap: {
     title: string
@@ -6343,6 +6370,14 @@ export interface ChptLocale {
     count: (count: number, n: number) => string
     summary: (name: string, groups: number, total: number) => string
     tableCaption: (name: string) => string
+    quantile: string
+    quantileText: (p: string, parts: string) => string
+    quantileGap: (gap: string) => string
+    rangeHint: string
+    rangeKeyHint: string
+    rangeText: (from: string, to: string, parts: string) => string
+    clearRange: string
+    rangeCleared: string
   }
   marginalScatter: {
     title: string
@@ -13038,6 +13073,20 @@ export const zhTW: ChptLocale = {
     pointText: (cycle, order, value) => `${cycle} · ${order}：${value}`,
     summary: (title, n, orders, high, low) => (high ? `${title}：${n} 組、各 ${orders} 期，平均最高的是 ${high}、最低的是 ${low}` : `${title}：${n} 組`),
     tableCaption: (title) => `${title}：完整資料`,
+    listSeparator: '、',
+    trendLegend: '各組趨勢',
+    trendUp: (cycle, slope) => `上升最多：${cycle}（每期 ${slope}）`,
+    trendDown: (cycle, slope) => `下降最多：${cycle}（每期 ${slope}）`,
+    perPeriod: (slope) => `趨勢每期 ${slope}`,
+    index: '季節指數',
+    indexNote: '組名下方為季節指數（全部組的平均 = 100）',
+    compareFrom: '比較起點',
+    compareTo: '比較終點',
+    compareNone: '不比較',
+    clearCompare: '取消比較',
+    compareCleared: '已取消比較',
+    compareText: (from, to, mean, up, down) => `${from} → ${to}：每組平均 ${mean}，${up} 組增加、${down} 組減少`,
+    compareLargest: (cycle, diff) => `變化最大的是 ${cycle} ${diff}`,
   },
   scatterMatrix: {
     title: '散佈圖矩陣',
@@ -13308,6 +13357,19 @@ export const zhTW: ChptLocale = {
     summary: (name, n, bias, lo, hi) => `${name}：${n} 個樣品，偏差 ${bias}，一致性界限 ${lo}～${hi}`,
     summaryShort: (name, n) => `${name}：${n} 個樣品`,
     tableCaption: (name) => `${name}：每個樣品的兩個量測值與差值`,
+    mode: '差值表示方式',
+    modeAbsolute: '差值',
+    modePercent: '百分比',
+    statusExcluded: '已排除，不列入計算',
+    exclude: '排除',
+    include: '恢復',
+    includeAll: '全部恢復',
+    excludedLive: (label, excluded) => (excluded ? `已排除 ${label}` : `已恢復 ${label}`),
+    excludedText: (n, bias0, bias1, width0, width1) => `排除 ${n} 個樣品：偏差 ${bias0} → ${bias1}，界限寬度 ${width0} → ${width1}`,
+    excludedOnly: (n) => `排除 ${n} 個樣品`,
+    excludeKeyHint: '、x 排除或恢復',
+    groupStat: (name, n, bias, lo, hi) => `${name}（n = ${n}）偏差 ${bias}，界限 ${lo}～${hi}`,
+    groupBiased: '有系統性偏差',
   },
   radialHeatmap: {
     title: '環狀熱度圖',
@@ -13354,6 +13416,14 @@ export const zhTW: ChptLocale = {
     count: (count, n) => `${count} / ${n} 筆`,
     summary: (name, groups, total) => `${name}：${groups} 組，共 ${total} 筆`,
     tableCaption: (name) => `${name}：各組的分位數`,
+    quantile: '分位數',
+    quantileText: (p, parts) => `${p}：${parts}`,
+    quantileGap: (gap) => `最大相差 ${gap}`,
+    rangeHint: '點一下讀累積比例，左右拖曳選一段數值範圍',
+    rangeKeyHint: '、Shift 加左右鍵選一段',
+    rangeText: (from, to, parts) => `${from}～${to} 之間：${parts}`,
+    clearRange: '取消選段',
+    rangeCleared: '已取消選段',
   },
   marginalScatter: {
     title: '邊際分布散佈圖',

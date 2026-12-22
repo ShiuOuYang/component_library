@@ -9,6 +9,10 @@
       <span v-if="props.showMean" class="inline-flex items-center gap-1" data-mean-legend>
         <svg width="16" height="6" aria-hidden="true"><line x1="0" x2="16" y1="3" y2="3" :style="{ stroke: chartPalette.warning }" stroke-width="2" /></svg>{{ t.meanLegend }}
       </span>
+      <span v-if="props.showTrend && trends.size" class="inline-flex items-center gap-1 tabular-nums" data-trend-legend>
+        <svg width="16" height="6" aria-hidden="true"><line x1="0" x2="16" y1="3" y2="3" :style="{ stroke: chartTheme.text }" stroke-width="1.5" stroke-dasharray="4 2" /></svg>{{ t.trendLegend }}<template v-if="trendText">{{ t.separator }}{{ trendText }}</template>
+      </span>
+      <span v-if="indexes" data-index-note>{{ t.indexNote }}</span>
       <span v-if="selPanel" class="inline-flex items-center gap-1" data-selected-text>
         {{ t.selected(cycText(selPanel.key)) }}
         <button
@@ -18,6 +22,25 @@
           @click="setSelected(null)"
         >{{ t.clear }}</button>
       </span>
+    </div>
+
+    <!-- 比較兩期 -->
+    <div v-if="(props.comparable && orders.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+      <template v-if="props.comparable">
+        <select :value="compareLocal[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="o in orders" :key="o" :value="o">{{ ordText(o) }}</option>
+        </select>
+        <span aria-hidden="true">→</span>
+        <select :value="compareLocal[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t.compareNone }}</option>
+          <option v-for="o in orders" :key="o" :value="o">{{ ordText(o) }}</option>
+        </select>
+      </template>
+      <template v-if="comparison">
+        <span class="tabular-nums text-content-primary" data-compare-text>{{ compareText }}</span>
+        <button v-if="props.comparable" type="button" class="cp-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+      </template>
     </div>
 
     <p v-if="empty" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -78,6 +101,18 @@
             stroke-width="2"
             data-mean
           />
+          <line
+            v-if="pv.trend"
+            :x1="pv.trend.x1"
+            :x2="pv.trend.x2"
+            :y1="pv.trend.y1"
+            :y2="pv.trend.y2"
+            :style="{ stroke: chartTheme.text }"
+            stroke-width="1.5"
+            stroke-dasharray="4 2"
+            pointer-events="none"
+            data-trend
+          />
           <path v-if="pv.path" :d="pv.path" fill="none" :style="{ stroke: chartPalette.primary }" stroke-width="1.5" stroke-linejoin="round" data-line />
           <circle
             v-for="(dot, di) in pv.dots"
@@ -86,7 +121,8 @@
             :cy="dot.y"
             :r="dot.strong ? 5 : dot.sameOrder ? 4 : dot.latest ? 3.5 : 2.5"
             :style="{
-              fill: dot.latest || dot.strong ? chartPalette.primary : chartTheme.surface,
+              fill: dot.filled || dot.strong ? chartPalette.primary : chartTheme.surface,
+              opacity: dot.faded && !dot.strong ? 0.3 : 1,
               stroke: dot.strong ? chartTheme.text : chartPalette.primary,
             }"
             :stroke-width="dot.strong ? 2 : 1.25"
@@ -102,6 +138,8 @@
             :style="{ fill: chartTheme.text }"
             data-panel-label
           >{{ pv.label }}</text>
+          <text v-if="pv.index" :x="pv.x0 + panelW / 2" :y="M.t + plotH + 26" text-anchor="middle" font-size="9" :style="{ fill: chartTheme.textMuted }" data-index>{{ pv.index }}</text>
+          <text v-if="pv.diff" :x="pv.x0 + panelW / 2" :y="M.t - 5" text-anchor="middle" font-size="9" font-weight="600" :style="{ fill: pv.diff.color }" data-diff>{{ pv.diff.text }}</text>
         </g>
       </svg>
 
@@ -120,6 +158,7 @@
             {{ t.mean(withUnit(fmtD(tooltipData.mean))) }}{{ t.separator }}{{ t.vsMean(signed(tooltipData.value - tooltipData.mean)) }}
           </div>
           <div v-if="tooltipData.change !== null" class="tabular-nums text-content-secondary">{{ t.change(signed(tooltipData.change)) }}</div>
+          <div v-for="line in tooltipExtra" :key="line" class="tabular-nums text-content-secondary" data-tooltip-extra>{{ line }}</div>
         </div>
       </slot>
     </div>
@@ -132,13 +171,15 @@
             <th scope="col">{{ t.cycle }}</th>
             <th v-for="o in orders" :key="o" scope="col">{{ ordText(o) }}</th>
             <th scope="col">{{ t.meanHeader }}</th>
+            <th v-if="indexes" scope="col">{{ t.index }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in panels" :key="p.key">
+          <tr v-for="(p, pi) in panels" :key="p.key">
             <th scope="row">{{ cycText(p.key) }}</th>
             <td v-for="o in orders" :key="o">{{ cellText(p, o) }}</td>
             <td>{{ p.mean === null ? '—' : withUnit(fmtD(p.mean)) }}</td>
+            <td v-if="indexes">{{ indexes[pi] === null ? '—' : Math.round(indexes[pi] ?? 0) }}</td>
           </tr>
         </tbody>
       </table>
@@ -154,7 +195,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { cycleDomain, cycleExtremes, cycleOrders, cyclePanels, cycleStep, type CycleMove, type CyclePanel } from './utils/cyclePlot'
+import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -167,6 +208,8 @@ import { clipText } from '../shared/textClip'
  * - 標題列寫出平均最高與最低的組；最新一期（例如今年）的點實心強調
  * - 滑過一點：同一期在所有組的點一起放大，看出那一期的季節形狀；提示框列出數值、與該組平均的差、該組首尾變化
  * - 點一組選取（v-model:selected）；鍵盤：Tab 進入後 ← → 逐點、↑ ↓ 跳到相鄰組的同一期、Home / End、Enter 選取、Esc 關閉
+ * - show-trend：每組一條趨勢線，標題列寫出上升、下降最多的組；show-index：組名下方寫季節指數
+ * - 比較兩期（v-model:compare、comparable）：每組上方寫出變化，標題列寫出平均變化與變化最大的組
  * - 可畫參考線；附隱藏的完整資料表給螢幕閱讀器
  */
 
@@ -200,6 +243,16 @@ export interface CyclePlotChartProps {
   reference?: number | null
   /** 選取的組（可 v-model:selected） */
   selected?: string | null
+  /** 每組畫直線趨勢 */
+  showTrend?: boolean
+  /** 組名下方寫季節指數（該組平均相對於全部組的平均，100 是一般水準） */
+  showIndex?: boolean
+  /** 比較的兩期 [起點, 終點]（v-model:compare） */
+  compare?: [string, string] | null
+  /** 顯示選擇比較期別的選單 */
+  comparable?: boolean
+  /** 比較時增加是好（true）還是壞（false）；null 不分好壞 */
+  higherIsBetter?: boolean | null
   width?: number
   height?: number
   autoResize?: boolean
@@ -227,6 +280,11 @@ const props = withDefaults(defineProps<CyclePlotChartProps>(), {
   highlightLatest: true,
   reference: null,
   selected: null,
+  showTrend: false,
+  showIndex: false,
+  compare: null,
+  comparable: false,
+  higherIsBetter: null,
   width: 720,
   height: 280,
   autoResize: false,
@@ -245,6 +303,7 @@ const emit = defineEmits<{
   (e: 'point-hover', point: CyclePointEvent | null): void
   (e: 'panel-click', panel: CyclePanel): void
   (e: 'update:selected', cycle: string | null): void
+  (e: 'update:compare', compare: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -278,11 +337,12 @@ const dataDecimals = computed(() => {
 // 🔧 平均與差值是算出來的（22.6667）：只比原始資料多留一位小數
 const derivedFormat = computed(() => d3.format(`,.${dataDecimals.value + 1}~f`))
 const fmtD = (v: number) => (props.valueFormat ? props.valueFormat(v) : derivedFormat.value(v))
-const signed = (v: number) => {
+const signedNum = (v: number) => {
   const s = fmtD(Math.abs(v))
   // 🔧 四捨五入後是 0 就不加正負號
-  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : v < 0 ? '−' : ''}${withUnit(s)}`
+  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : v < 0 ? '−' : ''}${s}`
 }
+const signed = (v: number) => withUnit(signedNum(v))
 const cycText = (c: string) => (props.cycleFormat ? props.cycleFormat(c) : c)
 const ordText = (o: string) => (props.orderFormat ? props.orderFormat(o) : o)
 const cellText = (p: CyclePanel, o: string) => {
@@ -290,14 +350,73 @@ const cellText = (p: CyclePanel, o: string) => {
   return pt ? withUnit(fmt(pt.value)) : '—'
 }
 
+// === 趨勢與季節指數 ===
+const trends = computed(() => new Map((props.showTrend ? cycleTrends(panels.value, orders.value) : []).map((x) => [x.key, x])))
+/** 上升、下降最多的組 */
+const trendText = computed(() => {
+  const list = [...trends.value.values()].sort((a, b) => b.slope - a.slope)
+  if (list.length < 2) return ''
+  const [up, down] = [list[0], list[list.length - 1]]
+  return [up.slope > 0 ? t.value.trendUp(cycText(up.key), signed(up.slope)) : '', down.slope < 0 ? t.value.trendDown(cycText(down.key), signed(down.slope)) : '']
+    .filter(Boolean)
+    .join(t.value.listSeparator)
+})
+const indexes = computed(() => {
+  const list = props.showIndex ? cycleIndexes(panels.value) : []
+  return list.some((v) => v !== null) ? list : null
+})
+
+// === 比較兩期 ===
+const selectCls =
+  'h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+/** 選單目前的值；只選了一邊時還不算比較 */
+const compareLocal = ref<[string, string]>(props.compare ? [...props.compare] : ['', ''])
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.compare),
+  () => (compareLocal.value = props.compare ? [...props.compare] : ['', ''])
+)
+const comparison = computed(() => {
+  const [a, b] = compareLocal.value
+  return a && b ? cycleCompare(panels.value, a, b) : null
+})
+const compareText = computed(() => {
+  const c = comparison.value
+  if (!c) return ''
+  const [a, b] = compareLocal.value
+  const head = t.value.compareText(ordText(a), ordText(b), signed(c.mean), c.up, c.down)
+  return c.largest.diff === 0 ? head : `${head}${t.value.separator}${t.value.compareLargest(cycText(c.largest.key), signed(c.largest.diff))}`
+})
+function setCompare(v: [string, string] | null): void {
+  compareLocal.value = v ? [...v] : ['', '']
+  emit('update:compare', v ? [...v] : null)
+  liveText.value = v ? compareText.value : t.value.compareCleared
+}
+function pickCompare(side: 0 | 1, order: string): void {
+  const had = !!comparison.value
+  const next: [string, string] = [...compareLocal.value]
+  const other = side === 0 ? 1 : 0
+  // 選到另一邊已經選的：兩邊對調
+  if (order && next[other] === order) next[other] = next[side]
+  next[side] = order
+  compareLocal.value = next
+  if (comparison.value) setCompare(next)
+  else if (had) {
+    emit('update:compare', null)
+    liveText.value = t.value.compareCleared
+  }
+}
+const diffColor = (d: number) => (props.higherIsBetter === null || d === 0 ? chartTheme.text : d > 0 === props.higherIsBetter ? chartTheme.success : chartTheme.danger)
+
 // === 版面 ===
 const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(160, props.height))
-const yScaleRaw = computed(() => d3.scaleLinear().domain(cycleDomain(panels.value, [props.reference])).nice(5))
+/** 趨勢線的頭尾可能超出資料範圍，也要放得進去 */
+const yScaleRaw = computed(() => d3.scaleLinear().domain(cycleDomain(panels.value, [props.reference, ...[...trends.value.values()].flatMap((x) => [x.start, x.end])])).nice(5))
 const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))
 const M = computed(() => {
   const w = d3.max(yScaleRaw.value.ticks(5), (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
-  return { l: Math.ceil(w) + 10, r: 6, t: 16, b: 22 }
+  return { l: Math.ceil(w) + 10, r: 6, t: comparison.value ? 28 : 16, b: indexes.value ? 34 : 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
@@ -324,6 +443,8 @@ const curOrder = computed(() => (cur.value ? (panels.value[cur.value.p]?.points[
 
 const panelViews = computed(() => {
   const y = yScale.value
+  const inner = panelW.value - innerPad.value * 2
+  const pair = comparison.value ? compareLocal.value : null
   return panels.value.map((panel, pi) => {
     const x0 = M.value.l + pi * panelW.value
     const dots = panel.points.map((pt, di) => ({
@@ -333,7 +454,14 @@ const panelViews = computed(() => {
       strong: !!cur.value && cur.value.p === pi && cur.value.i === di,
       sameOrder: curOrder.value !== null && pt.order === curOrder.value,
       latest: latestOrder.value !== null && pt.order === latestOrder.value,
+      // 比較時改成強調被比較的兩期
+      filled: pair ? pair.includes(pt.order) : latestOrder.value !== null && pt.order === latestOrder.value,
+      faded: !!pair && !pair.includes(pt.order),
     }))
+    const tr = trends.value.get(panel.key)
+    const d = comparison.value?.items.find((i) => i.key === panel.key)
+    const diffLabel = d ? signedNum(d.diff) : ''
+    const idx = indexes.value?.[pi] ?? null
     const selected = !!selPanel.value && selPanel.value.key === panel.key
     return {
       panel,
@@ -341,7 +469,11 @@ const panelViews = computed(() => {
       dots,
       path: dots.length > 1 ? `M${dots.map((d) => `${d.x},${d.y}`).join('L')}` : '',
       meanY: panel.mean === null ? null : y(panel.mean),
-      label: clipText(cycText(panel.key), panelW.value - 2, { min: 1 }),
+      label: clipText(cycText(panel.key), panelW.value - 2, { min: 1, unit: 5.5 }),
+      trend: tr ? { x1: x0 + innerPad.value, x2: x0 + innerPad.value + inner, y1: y(tr.start), y2: y(tr.end) } : null,
+      index: idx === null ? '' : String(Math.round(idx)),
+      // 面板太窄放不下時不寫（提示框仍看得到）
+      diff: d && estimateTextWidth(diffLabel, 9) <= panelW.value + 2 ? { text: diffLabel, color: diffColor(d.diff) } : null,
       selected,
       dim: !!selPanel.value && !selected && !(cur.value && cur.value.p === pi),
     }
@@ -355,11 +487,24 @@ function pointEvent(p: number, i: number): CyclePointEvent | null {
   return { cycle: panel.key, order: pt.order, value: pt.value, mean: panel.mean, change: panel.change, datum: pt.datum }
 }
 const tooltipData = computed(() => (cur.value ? pointEvent(cur.value.p, cur.value.i) : null))
+/** 提示框的補充：趨勢、季節指數、比較的變化 */
+const tooltipExtra = computed(() => {
+  const c = tooltipData.value
+  if (!c || !cur.value) return []
+  const tr = trends.value.get(c.cycle)
+  const idx = indexes.value?.[cur.value.p] ?? null
+  const d = comparison.value?.items.find((i) => i.key === c.cycle)
+  return [
+    tr ? t.value.perPeriod(signed(tr.slope)) : '',
+    idx === null ? '' : `${t.value.index} ${Math.round(idx)}`,
+    d ? `${compareLocal.value.map(ordText).join(' → ')} ${signed(d.diff)}` : '',
+  ].filter(Boolean)
+})
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const dot = panelViews.value[cur.value.p]?.dots[cur.value.i]
   if (!dot) return {}
-  return tooltipPlacement(dot.x, dot.y, svgWidth.value, svgHeight.value, 190, 90)
+  return tooltipPlacement(dot.x, dot.y, svgWidth.value, svgHeight.value, 190, 90 + 16 * tooltipExtra.value.length)
 })
 
 function show(p: number, i: number): void {
@@ -427,7 +572,10 @@ function onKeydown(event: KeyboardEvent): void {
     toggleSelect(cur.value.p)
     return
   }
-  if (k === 'Escape') clearHover()
+  if (k === 'Escape') {
+    if (tooltipVisible.value) clearHover()
+    else if (props.comparable && comparison.value) setCompare(null)
+  }
 }
 
 const ariaLabel = computed(() => {
@@ -441,6 +589,12 @@ defineExpose({
   panels: () => panels.value,
   /** 數值軸範圍 */
   domain: () => yScaleRaw.value.domain() as [number, number],
+  /** 每組的直線趨勢（showTrend 時才有） */
+  trends: () => [...trends.value.values()],
+  /** 比較兩期 [起點, 終點]；null 取消 */
+  setCompare,
+  /** 比較的結果；沒有比較時為 null */
+  comparison: () => comparison.value,
 })
 </script>
 
@@ -454,5 +608,20 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.cp-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.cp-link:hover {
+  text-decoration: underline;
+}
+
+.cp-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

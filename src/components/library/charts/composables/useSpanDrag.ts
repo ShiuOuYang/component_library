@@ -7,10 +7,12 @@ export interface UseSpanDragOptions {
   indexAt: (event: PointerEvent) => number | null
   /** 放開後的結果：[較前, 較後] */
   onSelect: (span: [number, number]) => void
+  /** 移動超過這個距離才算拖曳（連續座標用，避免手抖）；預設 0，換到別期就算 */
+  threshold?: number
 }
 
 /**
- * 沿著類別軸拖曳選一段（起點與終點都是期別索引）
+ * 沿著類別軸拖曳選一段（起點與終點通常是期別索引，也可以是像素位置）
  *
  * 沒有移到別期就放開算一般點擊，不會變成只有一期的範圍；
  * 拖曳後瀏覽器仍可能送出 click，元件的 click 處理要先呼叫 consumeClick() 略過那一次。
@@ -30,7 +32,7 @@ export function useSpanDrag(options: UseSpanDragOptions): {
     const s = state.value
     const i = s && options.indexAt(event)
     if (!s || i === null) return
-    state.value = { ...s, to: i, moved: s.moved || i !== s.from }
+    state.value = { ...s, to: i, moved: s.moved || Math.abs(i - s.from) > (options.threshold ?? 0) }
   }
   function onUp(): void {
     const s = state.value

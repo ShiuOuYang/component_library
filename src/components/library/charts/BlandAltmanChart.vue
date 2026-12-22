@@ -10,7 +10,29 @@
         <span v-if="stats.proportional" :style="{ color: chartTheme.warning }" data-proportional>{{ t.proportional }}</span>
       </template>
       <span v-else-if="points.length" class="text-content-tertiary">{{ t.needTwo }}</span>
+      <span v-if="props.modeSwitchable" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.mode" data-mode-switch>
+        <button
+          v-for="m in modeOptions"
+          :key="m.value"
+          type="button"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="modeLocal === m.value"
+          :data-mode="m.value"
+          @click="setMode(m.value)"
+        >{{ m.label }}</button>
+      </span>
     </div>
+    <p v-if="excludedCount" class="text-xs tabular-nums text-content-primary" data-excluded-text>
+      {{ excludedText }}
+      <button v-if="props.excludable" type="button" class="ba-link" data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
+    </p>
+    <!-- 各組分開計算：整體偏差可能只來自其中一組 -->
+    <ul v-if="groupStats.length" class="flex flex-wrap gap-1.5 text-xs" data-group-stats>
+      <li v-for="g in groupStats" :key="g.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-group-stat="g.key">
+        <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: g.color }" aria-hidden="true" />
+        <span>{{ g.text }}<span v-if="g.biased" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ t.groupBiased }}</span></span>
+      </li>
+    </ul>
     <div v-if="groups.length > 1 || selectedPoint" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary">
       <!-- 分組圖例：點一下強調該組 -->
       <button
@@ -30,10 +52,13 @@
         {{ selectedText }}
         <button
           type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="whitespace-nowrap rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-clear-selection
           @click="setSelected(null)"
         >{{ t.clear }}</button>
+        <button v-if="props.excludable" type="button" class="ba-link" data-toggle-exclude @click="toggleExcluded(selectedPoint)">
+          {{ excludedSet.has(selectedPoint.index) ? t.include : t.exclude }}
+        </button>
       </span>
     </div>
 
@@ -114,8 +139,10 @@
             :cx="pv.x"
             :cy="pv.y"
             :r="pv.selected ? 6 : pv.hover ? 5.5 : 4"
-            :style="{ fill: pv.color, stroke: pv.selected ? chartTheme.text : chartTheme.surface }"
+            :style="{ fill: pv.excluded ? chartTheme.surface : pv.color, stroke: pv.selected ? chartTheme.text : pv.excluded ? pv.color : chartTheme.surface }"
             :stroke-width="pv.selected ? 2 : 1"
+            :stroke-dasharray="pv.excluded ? '2 2' : undefined"
+            :data-excluded="pv.excluded ? '' : undefined"
             :fill-opacity="pv.dim ? 0.2 : 0.85"
             :data-point="pv.p.index"
             :data-status="pv.status"
@@ -136,7 +163,7 @@
           <div class="tabular-nums text-content-secondary">{{ aName }} {{ withUnit(fmt(tooltipData.point.a)) }}{{ t.separator }}{{ bName }} {{ withUnit(fmt(tooltipData.point.b)) }}</div>
           <div class="tabular-nums text-content-secondary">{{ t.mean }} {{ withUnit(fmt(tooltipData.point.mean)) }}</div>
           <div class="tabular-nums font-medium" :style="{ color: tooltipData.status === 'inside' ? chartTheme.text : chartTheme.danger }">
-            {{ t.diff }} {{ diffText(tooltipData.point.diff) }}{{ t.separator }}{{ statusText(tooltipData.status) }}
+            {{ t.diff }} {{ diffText(tooltipData.point.diff) }}{{ t.separator }}{{ statusLabel(tooltipData.point) }}
           </div>
         </div>
       </slot>
@@ -160,7 +187,7 @@
             <td>{{ fmt(p.a) }}</td>
             <td>{{ fmt(p.b) }}</td>
             <td>{{ diffText(p.diff) }}</td>
-            <td>{{ statusText(blandAltmanStatus(p, stats)) }}</td>
+            <td>{{ statusLabel(p) }}</td>
           </tr>
         </tbody>
       </table>
@@ -197,6 +224,8 @@ import { useLocale } from '../shared/config'
  * - 偏差的信賴區間不含 0 時標示系統性偏差；差值隨量測大小變化時標示比例偏差（可畫出迴歸線）
  * - acceptableLimit：工程上可接受的誤差（±），畫成綠色帶並算出落在裡面的比例
  * - mode="percent" 以平均的百分比表示差值（誤差隨大小放大時用）
+ * - mode-switchable：標題列切換差值與百分比（v-model:mode）
+ * - excludable：排除選取的樣品（v-model:excluded）重新計算，並與排除前對照；show-group-stats：各組分開列出偏差與界限
  * - 滑過看單一樣品，點一下選取（v-model:selected）；groupField 依分組上色，點圖例強調一組
  * - 鍵盤：Tab 進入後 ← → 依平均逐點、n / p 跳到界限外的點、Enter 選取、Esc 依序關提示、清選取
  */
@@ -219,7 +248,16 @@ export interface BlandAltmanChartProps {
   /** A、B 的名稱（軸標題與提示） */
   aLabel?: string
   bLabel?: string
+  /** 差值表示方式（v-model:mode） */
   mode?: BlandAltmanMode
+  /** 標題列顯示差值／百分比切換 */
+  modeSwitchable?: boolean
+  /** 不列入計算的樣品（資料列索引，v-model:excluded） */
+  excluded?: number[]
+  /** 可排除選取的樣品 */
+  excludable?: boolean
+  /** 列出各組自己的偏差與界限（需要 groupField） */
+  showGroupStats?: boolean
   /** 信賴水準（一致性界限的倍數與信賴區間） */
   confidence?: number
   showConfidence?: boolean
@@ -252,6 +290,10 @@ const props = withDefaults(defineProps<BlandAltmanChartProps>(), {
   aLabel: '',
   bLabel: '',
   mode: 'absolute',
+  modeSwitchable: false,
+  excluded: () => [],
+  excludable: false,
+  showGroupStats: false,
   confidence: 0.95,
   showConfidence: true,
   showRegression: false,
@@ -274,17 +316,48 @@ const emit = defineEmits<{
   (e: 'point-click', point: BlandAltmanPoint): void
   (e: 'group-click', group: string): void
   (e: 'update:selected', index: number | null): void
+  (e: 'update:mode', mode: BlandAltmanMode): void
+  (e: 'update:excluded', indexes: number[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
+// === 差值表示方式 ===
+const modeLocal = ref<BlandAltmanMode>(props.mode)
+watch(
+  () => props.mode,
+  (v) => {
+    modeLocal.value = v
+  }
+)
+const modeOptions = computed<{ value: BlandAltmanMode; label: string }[]>(() => [
+  { value: 'absolute', label: t.value.modeAbsolute },
+  { value: 'percent', label: t.value.modePercent },
+])
+function setMode(m: BlandAltmanMode): void {
+  if (m === modeLocal.value) return
+  modeLocal.value = m
+  emit('update:mode', m)
+}
+
 // === 資料 ===
-const points = computed(() => blandAltmanPoints(props.data, { aField: props.aField, bField: props.bField, labelField: props.labelField, mode: props.mode }))
-const stats = computed(() => blandAltmanStats(points.value, props.confidence))
+const points = computed(() => blandAltmanPoints(props.data, { aField: props.aField, bField: props.bField, labelField: props.labelField, mode: modeLocal.value }))
+const excludedSet = ref(new Set(props.excluded))
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者排除的蓋掉
+watch(
+  () => props.excluded.join(','),
+  () => {
+    excludedSet.value = new Set(props.excluded)
+  }
+)
+/** 列入計算的點 */
+const included = computed(() => points.value.filter((p) => !excludedSet.value.has(p.index)))
+const excludedCount = computed(() => points.value.length - included.value.length)
+const stats = computed(() => blandAltmanStats(included.value, props.confidence))
 const statusOf = (p: BlandAltmanPoint) => blandAltmanStatus(p, stats.value)
-const outsideCount = computed(() => points.value.filter((p) => statusOf(p) !== 'inside').length)
+const outsideCount = computed(() => included.value.filter((p) => statusOf(p) !== 'inside').length)
 /** 依平均排序（鍵盤逐點用） */
 const order = computed(() => [...points.value].sort((a, b) => a.mean - b.mean || a.index - b.index))
 
@@ -313,14 +386,14 @@ const groupViews = computed(() =>
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
-const pctSuffix = computed(() => (props.mode === 'percent' ? '%' : ''))
+const pctSuffix = computed(() => (modeLocal.value === 'percent' ? '%' : ''))
 /** 帶正負號（Unicode 減號） */
 function signed(v: number): string {
-  const s = props.mode === 'percent' ? defaultFormat(Number(Math.abs(v).toPrecision(3))) : fmt(Math.abs(v))
+  const s = modeLocal.value === 'percent' ? defaultFormat(Number(Math.abs(v).toPrecision(3))) : fmt(Math.abs(v))
   const sign = v > 0 ? '+' : v < 0 ? '−' : ''
   return `${sign}${s.replace(/^-/, '')}${pctSuffix.value}`
 }
-const diffText = (v: number) => (props.mode === 'percent' ? signed(v) : withUnit(signed(v)))
+const diffText = (v: number) => (modeLocal.value === 'percent' ? signed(v) : withUnit(signed(v)))
 const aName = computed(() => props.aLabel || 'A')
 const bName = computed(() => props.bLabel || 'B')
 const statusText = (s: BlandAltmanStatus) => (s === 'above' ? t.value.statusAbove : s === 'below' ? t.value.statusBelow : t.value.statusInside)
@@ -329,16 +402,45 @@ const biasText = computed(() => {
   if (!s) return ''
   return t.value.biasText(signed(s.bias), signed(s.biasCI[0]), signed(s.biasCI[1]), s.biased)
 })
+const statusLabel = (p: BlandAltmanPoint) => (excludedSet.value.has(p.index) ? t.value.statusExcluded : statusText(statusOf(p)))
+/** 沒有正負號的寬度 */
+const widthText = (v: number) => (modeLocal.value === 'percent' ? signed(v).replace('+', '') : withUnit(fmt(v)))
+const excludedText = computed(() => {
+  const before = blandAltmanStats(points.value, props.confidence)
+  const s = stats.value
+  if (!before || !s) return t.value.excludedOnly(excludedCount.value)
+  return t.value.excludedText(excludedCount.value, signed(before.bias), signed(s.bias), widthText(before.upper - before.lower), widthText(s.upper - s.lower))
+})
+const groupStats = computed(() => {
+  if (!props.showGroupStats || groups.value.length < 2) return []
+  return groups.value.flatMap((key) => {
+    const s = blandAltmanStats(
+      included.value.filter((p) => groupOf(p) === key),
+      props.confidence
+    )
+    return s ? [{ key, color: colorOf(key), biased: s.biased, text: t.value.groupStat(key, s.n, signed(s.bias), signed(s.lower), signed(s.upper)) }] : []
+  })
+})
+function setExcluded(list: number[]): void {
+  excludedSet.value = new Set(list)
+  emit('update:excluded', [...list])
+  liveText.value = excludedCount.value ? excludedText.value : t.value.includeAll
+}
+function toggleExcluded(p: BlandAltmanPoint): void {
+  const had = excludedSet.value.has(p.index)
+  setExcluded(had ? [...excludedSet.value].filter((i) => i !== p.index) : [...excludedSet.value, p.index].sort((a, b) => a - b))
+  liveText.value = `${t.value.excludedLive(p.label, !had)}${excludedCount.value ? `${t.value.separator}${excludedText.value}` : ''}`
+}
 const withinText = computed(() => {
   const lim = props.acceptableLimit
   if (lim === null || !(lim >= 0)) return ''
-  const share = withinLimit(points.value, lim)
+  const share = withinLimit(included.value, lim)
   if (share === null) return ''
-  const limText = props.mode === 'percent' ? `${defaultFormat(lim)}%` : withUnit(fmt(lim))
+  const limText = modeLocal.value === 'percent' ? `${defaultFormat(lim)}%` : withUnit(fmt(lim))
   return t.value.within(limText, `${Math.round(share * 100)}%`)
 })
 const xAxisText = computed(() => t.value.meanAxis(aName.value, bName.value))
-const yAxisText = computed(() => t.value.diffAxis(aName.value, bName.value, props.mode === 'percent'))
+const yAxisText = computed(() => t.value.diffAxis(aName.value, bName.value, modeLocal.value === 'percent'))
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
@@ -364,7 +466,7 @@ const yDomain = computed<[number, number]>(() => {
 const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).nice())
 const yTickValues = computed(() => yScale.value.ticks(6))
 // 🔧 自訂 valueFormat（例如 toFixed）會輸出 ASCII 連字號，刻度統一成 Unicode 減號
-const tickLabel = (v: number) => (props.mode === 'percent' ? `${defaultFormat(v)}%` : fmt(v).replace(/^-/, '−'))
+const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${defaultFormat(v)}%` : fmt(v).replace(/^-/, '−'))
 const lineLabelTexts = computed(() => {
   const s = stats.value
   if (!s) return []
@@ -453,6 +555,7 @@ const pointViews = computed(() =>
       y: yOf(p.diff),
       color: statusOf(p) === 'inside' || groups.value.length > 1 ? colorOf(g) : chartPalette.critical,
       status: statusOf(p),
+      excluded: excludedSet.value.has(p.index),
       selected: selectedPoint.value?.index === p.index,
       hover: hoverPoint.value?.index === p.index,
       dim: activeGroup.value !== null && g !== activeGroup.value,
@@ -463,7 +566,7 @@ const pointViews = computed(() =>
 const selectedText = computed(() => {
   const p = selectedPoint.value
   if (!p) return ''
-  return t.value.selected(p.label, diffText(p.diff), statusText(statusOf(p)))
+  return t.value.selected(p.label, diffText(p.diff), statusLabel(p))
 })
 const tooltipData = computed<BlandAltmanTooltip | null>(() => {
   const p = hoverPoint.value
@@ -476,7 +579,7 @@ const tooltipStyle = computed(() => {
 })
 
 function pointText(p: BlandAltmanPoint): string {
-  return t.value.pointText(p.label, `${aName.value} ${fmt(p.a)}`, `${bName.value} ${fmt(p.b)}`, diffText(p.diff), statusText(statusOf(p)))
+  return t.value.pointText(p.label, `${aName.value} ${fmt(p.a)}`, `${bName.value} ${fmt(p.b)}`, diffText(p.diff), statusLabel(p))
 }
 function show(p: BlandAltmanPoint): void {
   if (tooltipVisible.value && hoverIndex.value === p.index) return
@@ -547,13 +650,21 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (k === 'n' || k === 'p') {
-    const out = list.filter((p) => statusOf(p) !== 'inside')
+    const out = list.filter((p) => statusOf(p) !== 'inside' && !excludedSet.value.has(p.index))
     if (!out.length) return
     event.preventDefault()
     const base = cur < 0 ? (k === 'n' ? -1 : list.length) : cur
     const pos = (p: BlandAltmanPoint) => list.indexOf(p)
     const next = k === 'n' ? (out.find((p) => pos(p) > base) ?? out[0]) : ([...out].reverse().find((p) => pos(p) < base) ?? out[out.length - 1])
     show(next)
+    return
+  }
+  if (k === 'x' && props.excludable && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const p = hoverPoint.value ?? selectedPoint.value
+    if (p) {
+      event.preventDefault()
+      toggleExcluded(p)
+    }
     return
   }
   if ((k === 'Enter' || k === ' ') && hoverPoint.value) {
@@ -573,7 +684,7 @@ const ariaLabel = computed(() => {
   const s = stats.value
   const base = s ? t.value.summary(name, s.n, signed(s.bias), signed(s.lower), signed(s.upper)) : t.value.summaryShort(name, points.value.length)
   const extra = [outsideCount.value ? t.value.outside(outsideCount.value) : '', s?.proportional ? t.value.proportional : ''].filter(Boolean)
-  return `${base}${extra.length ? t.value.separator + extra.join(t.value.separator) : ''}${t.value.keyHint}`
+  return `${base}${extra.length ? t.value.separator + extra.join(t.value.separator) : ''}${t.value.keyHint}${props.excludable ? t.value.excludeKeyHint : ''}`
 })
 
 defineExpose({
@@ -581,6 +692,10 @@ defineExpose({
   points: () => points.value,
   /** 偏差、一致性界限、信賴區間與比例偏差（少於 2 點時為 null） */
   stats: () => stats.value,
+  /** 切換差值表示方式 */
+  setMode,
+  /** 指定不列入計算的樣品（資料列索引）；空陣列全部恢復 */
+  setExcluded,
 })
 </script>
 
@@ -594,5 +709,21 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.ba-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+  white-space: nowrap;
+}
+
+.ba-link:hover {
+  text-decoration: underline;
+}
+
+.ba-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>
