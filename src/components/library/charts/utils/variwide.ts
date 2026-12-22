@@ -84,3 +84,44 @@ export function largestArea(bars: readonly VariwideBar[]): VariwideBar | null {
   for (const b of bars) if (!best || Math.abs(b.area) > Math.abs(best.area)) best = b
   return best
 }
+
+export interface VariwideExcess {
+  bar: VariwideBar
+  /** 降到參考值可減少的面積：(value − reference) × weight */
+  excess: number
+  /** 佔目前總面積的比例 */
+  share: number
+}
+
+/** 超過參考值的長條，依可減少的面積由大到小 */
+export function variwideExcess(layout: VariwideLayout, reference: number): VariwideExcess[] {
+  return layout.bars
+    .filter((bar) => bar.value > reference)
+    .map((bar) => {
+      const excess = (bar.value - reference) * bar.weight
+      return { bar, excess, share: layout.totalArea > 0 ? excess / layout.totalArea : 0 }
+    })
+    .sort((a, b) => b.excess - a.excess)
+}
+
+export interface VariwideImprovement {
+  /** 減少的面積 */
+  reduction: number
+  /** 佔原本總面積的比例 */
+  reductionShare: number
+  totalArea: number
+  weightedMean: number | null
+}
+
+/** 試算：keys 裡超過參考值的長條都降到參考值後的總面積與加權平均（量不變；沒超過的不受影響） */
+export function variwideImprove(layout: VariwideLayout, reference: number, keys: readonly string[]): VariwideImprovement {
+  const set = new Set(keys)
+  const reduction = variwideExcess(layout, reference).reduce((s, e) => s + (set.has(e.bar.key) ? e.excess : 0), 0)
+  const totalArea = layout.totalArea - reduction
+  return {
+    reduction,
+    reductionShare: layout.totalArea > 0 ? reduction / layout.totalArea : 0,
+    totalArea,
+    weightedMean: layout.totalWeight > 0 ? totalArea / layout.totalWeight : null,
+  }
+}

@@ -17,10 +17,16 @@
           <code>rows</code> 指定列的順序（星期一到日）。滑過時整列、整欄加底色，最大的一格有外框。
           <strong>點格選取</strong>（<code>v-model:selected</code>），Tab 進圖後方向鍵在格子間移動（第一下從最大的一格開始）、
           Home / End 到列首列尾、Enter 選取、Esc 關閉。
+          <strong>拖曳圈選一塊格子</strong>（<code>range-selectable</code>，鍵盤用 Shift 加方向鍵），例如平日 8～14 時，看合計、佔比，以及平均每格是整體的幾倍。
+          右上角可把圓點大小的基準改成<strong>各列</strong>：週末停機少、圓點都很小，改用各列後仍看得出週末自己集中在哪個時段。
         </p>
         <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
           <PunchCardChart
             v-model:selected="picked"
+            v-model:size-by="sizeBy"
+            v-model:range="range"
+            show-size-by
+            range-selectable
             :data="downtime"
             :rows="days"
             title="停機次數"
@@ -99,8 +105,12 @@ days.forEach((d, i) => {
   }
 })
 const picked = ref(null)
+const sizeBy = ref('all')
+const range = ref({ rows: ['週一', '週五'], cols: ['8', '14'] })
 const dCode = `<PunchCardChart
   v-model:selected="picked"          // { row, col } | null
+  v-model:size-by="sizeBy" show-size-by      // 'all' | 'row' | 'col'
+  v-model:range="range" range-selectable     // { rows: ['週一', '週五'], cols: ['8', '14'] } | null
   :data="[{ row: '週一', col: 8, value: 9 }, …]"
   :rows="['週一', '週二', …]"          // 指定列的順序
   row-label="星期" col-label="時段" unit="次"
@@ -136,6 +146,10 @@ const props = [
   { name: 'showTotals', type: 'boolean', def: 'true', desc: '右側每列合計、下方每欄合計的長條' },
   { name: 'color', type: 'string | null', def: 'null', desc: '圓點顏色；不給時用主色' },
   { name: 'selected', type: 'PunchCardSelection | null', def: 'null', desc: '選取的格子 { row, col }（v-model:selected）' },
+  { name: 'sizeBy', type: "'all' | 'row' | 'col'", def: "'all'", desc: '圓點大小以全部、該列或該欄的最大值為準（v-model:size-by）；不是 all 時圖上方會註明不同列／欄不能互相比大小' },
+  { name: 'showSizeBy', type: 'boolean', def: 'false', desc: '顯示「全部 / 各列 / 各欄」切換' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳或用 Shift 加方向鍵圈選一塊格子' },
+  { name: 'range', type: 'PunchCardRange | null', def: 'null', desc: '圈選的一塊：{ rows: [頭, 尾], cols: [頭, 尾] }（v-model:range）；找不到頭尾時不畫' },
   { name: 'width', type: 'number', def: '720', desc: '寬度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／數值單位' },
@@ -153,17 +167,23 @@ const events = [
   { name: 'cell-click', params: '(cell: PunchCardCellEvent)', desc: '點格或鍵盤 Enter（同時切換選取）' },
   { name: 'cell-hover', params: '(cell: PunchCardCellEvent | null)', desc: '滑過或鍵盤移到的格子；離開時為 null' },
   { name: 'update:selected', params: '(cell: PunchCardSelection | null)', desc: '選取改變（v-model）' },
+  { name: 'update:sizeBy', params: "(sizeBy: 'all' | 'row' | 'col')", desc: '圓點大小的基準改變（v-model）' },
+  { name: 'update:range', params: '(range: PunchCardRange | null)', desc: '圈選範圍改變（v-model）；拖曳時放開才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: PunchCardCellEvent | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'grid()', type: '() => PunchCardGrid', desc: '格子與每列、每欄合計' },
   { name: 'peak()', type: '() => PunchCardCell | null', desc: '最大的一格' },
+  { name: 'setRange(range)', type: '(range: PunchCardRange | null) => void', desc: '圈選一塊格子；null 清除' },
+  { name: 'rangeSummary()', type: '() => PunchBlockSummary | null', desc: '圈選範圍的 { cells, total, share, cellShare, lift, peak }；lift 是平均每格為整體平均的幾倍' },
 ]
 const fns = [
   { name: 'punchCardGrid(data, order?)', type: '→ PunchCardGrid', def: '—', desc: '整理成格子並加總（order：rows、cols）' },
   { name: 'punchRadius(value, max, maxR, minR?)', type: '→ number', def: '—', desc: '依面積比例換算半徑；0 為 0' },
   { name: 'punchPeak(grid) / punchStep(grid, r, c, move)', type: '→ PunchCardCell | null / { r, c }', def: '—', desc: '最大的一格／鍵盤移動' },
+  { name: 'punchScaleMax(grid, sizeBy)', type: '→ (r, c) => number', def: '—', desc: '每格的比較基準（全部、該列或該欄的最大值）' },
+  { name: 'punchBlockSummary(grid, { r0, r1, c0, c1 })', type: '→ PunchBlockSummary', def: '—', desc: '一塊格子的合計、佔比與集中倍數' },
   { name: 'labelEvery(count, cellWidth, labelWidth)', type: '→ number', def: '—', desc: '欄標籤每幾個標一個才不重疊' },
 ]
 </script>

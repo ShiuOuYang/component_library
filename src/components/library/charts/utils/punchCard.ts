@@ -86,6 +86,66 @@ export function punchPeak(g: PunchCardGrid): PunchCardCell | null {
   return best
 }
 
+/** 圓點大小以誰的最大值為準：全部、該列、該欄 */
+export type PunchSizeBy = 'all' | 'row' | 'col'
+
+/** 每格的比較基準（那一格要跟哪個最大值比） */
+export function punchScaleMax(g: PunchCardGrid, sizeBy: PunchSizeBy = 'all'): (r: number, c: number) => number {
+  if (sizeBy === 'row') {
+    const m = g.values.map((row) => Math.max(0, ...row))
+    return (r) => m[r] ?? 0
+  }
+  if (sizeBy === 'col') {
+    const m = g.cols.map((_, c) => Math.max(0, ...g.values.map((row) => row[c])))
+    return (_r, c) => m[c] ?? 0
+  }
+  return () => g.max
+}
+
+/** 一塊格子（列、欄的位置，含頭尾） */
+export interface PunchBlock {
+  r0: number
+  r1: number
+  c0: number
+  c1: number
+}
+
+export interface PunchBlockSummary {
+  cells: number
+  total: number
+  /** 佔全部數值的比例 */
+  share: number
+  /** 佔全部格子的比例 */
+  cellShare: number
+  /** 平均每格是整體平均的幾倍（share ÷ cellShare）；合計為 0 時為 null */
+  lift: number | null
+  /** 這一塊裡最大的一格 */
+  peak: PunchCardCell | null
+}
+
+/** 一塊格子的合計、佔比與集中程度；起訖不分先後，超出範圍的部分略過 */
+export function punchBlockSummary(g: PunchCardGrid, b: PunchBlock): PunchBlockSummary {
+  const r0 = Math.max(0, Math.min(b.r0, b.r1))
+  const r1 = Math.min(g.rows.length - 1, Math.max(b.r0, b.r1))
+  const c0 = Math.max(0, Math.min(b.c0, b.c1))
+  const c1 = Math.min(g.cols.length - 1, Math.max(b.c0, b.c1))
+  let cells = 0
+  let total = 0
+  let peak: PunchCardCell | null = null
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const value = g.values[r][c]
+      cells++
+      total += value
+      if (value > 0 && (!peak || value > peak.value)) peak = { r, c, row: g.rows[r], col: g.cols[c], value }
+    }
+  }
+  const all = g.rows.length * g.cols.length
+  const share = g.total > 0 ? total / g.total : 0
+  const cellShare = all > 0 ? cells / all : 0
+  return { cells, total, share, cellShare, lift: g.total > 0 && cellShare > 0 ? share / cellShare : null, peak }
+}
+
 export type PunchMove = 'left' | 'right' | 'up' | 'down' | 'rowStart' | 'rowEnd'
 
 /** 鍵盤移動（停在邊界） */
