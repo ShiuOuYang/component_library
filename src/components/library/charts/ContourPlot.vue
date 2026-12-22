@@ -20,7 +20,7 @@
           class="block touch-none outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           role="group"
           tabindex="0"
-          :aria-label="t.plotLabel(props.title || t.title, xName, yName)"
+          :aria-label="t.plotLabel(props.title || t.title, xName, yName, props.responseLabel)"
           data-plot
           @keydown="onKey"
           @blur="setCursor(null)"
@@ -63,6 +63,9 @@
 
           <!-- 色階 -->
           <g aria-hidden="true" data-legend>
+            <text v-if="props.responseLabel" :x="svgWidth - 2" :y="M.t - 10" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" data-legend-title>
+              <title v-if="legendTitle.full">{{ legendTitle.full }}</title>{{ legendTitle.text }}
+            </text>
             <rect :x="legendX" :y="M.t" width="12" :height="plotH" :fill="`url(#${uid}-grad)`" rx="2" />
             <template v-for="tk in legendTicks" :key="`l${tk}`">
               <line :x1="legendX + 12" :x2="legendX + 16" :y1="ly(tk)" :y2="ly(tk)" :style="{ stroke: chartTheme.axis }" />
@@ -150,7 +153,7 @@
           <div class="text-content-secondary">{{ xName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.x) }}</span></div>
           <div class="text-content-secondary">{{ yName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.y) }}</span></div>
           <div class="font-semibold text-content-primary">
-            {{ t.predicted }} <span class="tabular-nums">{{ fmt(cursorZ) }}</span>
+            {{ props.responseLabel ? t.predictedOf(props.responseLabel) : t.predicted }} <span class="tabular-nums">{{ fmt(cursorZ) }}</span>
             <span v-if="specValues.length && !inSpec(cursorZ)" class="ml-1 font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
           </div>
         </div>
@@ -191,6 +194,7 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { fitLabel } from './utils/chartText'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
 import { useLocale } from '../shared/config'
 
@@ -209,8 +213,11 @@ export interface ContourPlotProps {
   y: string
   /** 反應值欄位 */
   response: string
+  /** 橫軸名稱；不給時用欄位名 */
   xLabel?: string
+  /** 縱軸名稱；不給時用欄位名 */
   yLabel?: string
+  /** 反應值名稱：寫在色階上方、提示框與念出來的文字裡 */
   responseLabel?: string
   /** 最佳點的目標：最大、最小或最接近 target */
   goal?: ContourGoal
@@ -294,13 +301,17 @@ const xName = computed(() => props.xLabel || props.x)
 const yName = computed(() => props.yLabel || props.y)
 
 // ---- 版面 ----
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
-const M = { l: 52, r: 74, t: 10, b: 40 }
-const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => svgHeight.value - M.t - M.b)
-const legendX = computed(() => M.l + plotW.value + 14)
-const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.l, M.l + plotW.value]))
-const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([M.t + plotH.value, M.t]))
+// 手機上卡片裡大約只有 285px：最小寬度再大就會超出去
+const svgWidth = computed(() => Math.max(effectiveWidth.value, 240))
+/** 有反應值名稱時，上方多留一行寫在色階上面 */
+const M = computed(() => ({ l: 52, r: 74, t: props.responseLabel ? 26 : 10, b: 40 }))
+/** 色階的標題：靠右對齊，太長就截短 */
+const legendTitle = computed(() => fitLabel(props.responseLabel, svgWidth.value - M.value.l, 11))
+const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
+const plotH = computed(() => svgHeight.value - M.value.t - M.value.b)
+const legendX = computed(() => M.value.l + plotW.value + 14)
+const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.value.l, M.value.l + plotW.value]))
+const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([M.value.t + plotH.value, M.value.t]))
 const sx = (v: number) => xScale.value(v)
 const sy = (v: number) => yScale.value(v)
 const xTicks = computed(() => xScale.value.ticks(Math.max(2, Math.floor(plotW.value / 70))))
@@ -356,12 +367,15 @@ const bands = computed(() => {
 // ---- 規格 ----
 const specValues = computed(() => [props.spec?.lower, props.spec?.upper].filter((v): v is number => typeof v === 'number' && Number.isFinite(v)))
 const inSpec = (z: number) => (props.spec?.lower == null || z >= props.spec.lower) && (props.spec?.upper == null || z <= props.spec.upper)
+/** 規格外的區域。🔧 用預測值算，邊緣才會貼著規格線（原本看每一格合不合格，邊緣是鋸齒） */
 const outPath = computed(() => {
   const g = grid.value
   if (!g || !specValues.value.length) return ''
-  const flags = g.values.map((v) => (inSpec(v) ? 0 : 1))
-  const [c] = d3.contours().size([g.nx, g.ny]).thresholds([0.5])(flags)
-  return gridPath.value(c) ?? ''
+  // 大於等於 at 的範圍；低於下限的部分正負號反過來算
+  const above = (values: number[], at: number) => gridPath.value(d3.contours().size([g.nx, g.ny]).contour(values, at)) ?? ''
+  const { lower, upper } = props.spec!
+  const below = Number.isFinite(lower) ? above(g.values.map((v) => -v), -lower!) : ''
+  return below + (Number.isFinite(upper) ? above(g.values, upper!) : '')
 })
 const specLines = computed(() => {
   const g = grid.value
@@ -416,8 +430,8 @@ const optLabel = computed(() => {
   const o = optimum.value!
   const x = sx(o.x)
   const y = sy(o.y)
-  const right = x < M.l + plotW.value - 50
-  return { x: right ? x + 10 : x - 10, y: y < M.t + 16 ? y + 18 : y - 8, anchor: right ? 'start' : 'end' }
+  const right = x < M.value.l + plotW.value - 50
+  return { x: right ? x + 10 : x - 10, y: y < M.value.t + 16 ? y + 18 : y - 8, anchor: right ? 'start' : 'end' }
 })
 function starPath(cx: number, cy: number): string {
   const pts: string[] = []
@@ -430,7 +444,7 @@ function starPath(cx: number, cy: number): string {
 }
 
 // ---- 色階 ----
-const legendScale = computed(() => d3.scaleLinear().domain(zDomain.value).range([M.t + plotH.value, M.t]))
+const legendScale = computed(() => d3.scaleLinear().domain(zDomain.value).range([M.value.t + plotH.value, M.value.t]))
 const ly = (v: number) => legendScale.value(Math.min(zDomain.value[1], Math.max(zDomain.value[0], v)))
 const legendTicks = computed(() => legendScale.value.ticks(5))
 const gradientStops = computed(() => Array.from({ length: 11 }, (_, i) => ({ offset: `${i * 10}%`, color: d3.interpolateViridis(i / 10) })))
@@ -447,7 +461,7 @@ const pct = (r: number) => d3.format('.0%')(r)
 // ---- 游標 ----
 const cursor = ref<{ x: number; y: number } | null>(null)
 const cursorZ = computed(() => (cursor.value && model.value ? model.value.predict(cursor.value.x, cursor.value.y) : null))
-const cursorAnnounce = computed(() => (cursor.value && cursorZ.value !== null ? t.value.cursor(xName.value, fmtAxis(cursor.value.x), yName.value, fmtAxis(cursor.value.y), fmt(cursorZ.value)) : ''))
+const cursorAnnounce = computed(() => (cursor.value && cursorZ.value !== null ? t.value.cursor(xName.value, fmtAxis(cursor.value.x), yName.value, fmtAxis(cursor.value.y), fmt(cursorZ.value), props.responseLabel) : ''))
 function setCursor(c: { x: number; y: number } | null) {
   cursor.value = c
   emit('hover', c && model.value ? { ...c, z: model.value.predict(c.x, c.y) } : null)
@@ -500,11 +514,11 @@ const tooltipStyle = computed(() => {
   const c = cursor.value!
   const x = sx(c.x)
   const y = sy(c.y)
-  const left = x > M.l + plotW.value / 2 ? x - 12 : x + 12
+  const left = x > M.value.l + plotW.value / 2 ? x - 12 : x + 12
   return {
     left: `${left}px`,
     top: `${Math.max(0, y - 12)}px`,
-    transform: x > M.l + plotW.value / 2 ? 'translateX(-100%)' : undefined,
+    transform: x > M.value.l + plotW.value / 2 ? 'translateX(-100%)' : undefined,
   }
 })
 

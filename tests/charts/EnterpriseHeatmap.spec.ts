@@ -3,7 +3,6 @@ import { h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import EnterpriseHeatmap from '@/components/library/charts/EnterpriseHeatmap.vue'
 import type { HeatmapDatum } from '@/components/library/charts/EnterpriseHeatmap.vue'
-import { chartTheme } from '@/components/library/charts/chartTheme'
 import { summarizeHeatmapCells, heatmapCellKey } from '@/components/library/charts/utils/heatmapSelection'
 
 /**
@@ -41,6 +40,11 @@ async function mountHeatmap(props: Record<string, unknown> = {}) {
   await nextTick()
   return wrapper
 }
+
+/** 游標移到格子上、移出圖外（滑過由 svg 統一處理，不是每一格自己收事件） */
+type Mounted = Awaited<ReturnType<typeof mountHeatmap>>
+const hoverCell = (wrapper: Mounted, i: number) => wrapper.findAll('rect.heatmap-cell')[i].trigger('mousemove')
+const leave = (wrapper: Mounted) => wrapper.find('svg').trigger('mouseleave')
 
 /** 等 D3 transition 跑完（timer 至少要轉一次，即使 duration 為 0） */
 async function flushTransitions() {
@@ -317,12 +321,15 @@ describe('EnterpriseHeatmap', () => {
       wrapper.unmount()
     })
 
-    it('圖例在底部時 SVG 高度會增加', async () => {
+    it('圖例在底部時從格子讓出高度，SVG 不會比指定的高', async () => {
       const right = await mountHeatmap({ colorLegendPosition: 'right' })
       const bottom = await mountHeatmap({ colorLegendPosition: 'bottom' })
+      const plot = (w: Mounted) => Number(w.find('clipPath rect').attributes('height'))
 
       expect(right.find('svg').attributes('height')).toBe('300')
-      expect(bottom.find('svg').attributes('height')).toBe('340')
+      expect(bottom.find('svg').attributes('height')).toBe('300')
+      expect(plot(right)).toBe(280)
+      expect(plot(bottom)).toBe(280 - 36)
 
       right.unmount()
       bottom.unmount()
@@ -367,7 +374,7 @@ describe('EnterpriseHeatmap', () => {
 
     it('hover 單元格發出 cell-hover 與 tooltip-show', async () => {
       const wrapper = await mountHeatmap()
-      await wrapper.find('rect.heatmap-cell').trigger('mouseenter', {
+      await wrapper.find('rect.heatmap-cell').trigger('mousemove', {
         clientX: 50,
         clientY: 60,
       })
@@ -376,24 +383,25 @@ describe('EnterpriseHeatmap', () => {
       const shown = wrapper.emitted('tooltip-show')!
       const payload = shown[0][0] as { data: HeatmapDatum; position: { pageX: number } }
       expect(payload.data.value).toBe(10)
-      expect(payload.position).toHaveProperty('pageX')
+      expect(payload.position).toEqual({ pageX: 50, pageY: 60, containerX: 50, containerY: 60 })
       wrapper.unmount()
     })
 
     it('enableTooltip=false 時 hover 不發 tooltip-show', async () => {
       const wrapper = await mountHeatmap({ enableTooltip: false })
-      await wrapper.find('rect.heatmap-cell').trigger('mouseenter')
+      await hoverCell(wrapper, 0)
 
+      expect(wrapper.emitted('cell-hover')).toHaveLength(1)
       expect(wrapper.emitted('tooltip-show')).toBeFalsy()
       wrapper.unmount()
     })
 
     it('mouseleave 發出 tooltip-hide', async () => {
       const wrapper = await mountHeatmap()
-      await wrapper.find('rect.heatmap-cell').trigger('mouseenter')
-      await wrapper.find('rect.heatmap-cell').trigger('mouseleave')
+      await hoverCell(wrapper, 0)
+      await leave(wrapper)
 
-      expect(wrapper.emitted('tooltip-hide')).toBeTruthy()
+      expect(wrapper.emitted('tooltip-hide')).toHaveLength(1)
       wrapper.unmount()
     })
 
@@ -404,11 +412,8 @@ describe('EnterpriseHeatmap', () => {
       })
       await flushTransitions()
 
-      const missing = wrapper
-        .findAll('rect.heatmap-cell')
-        // 缺值格的底色是主題色（深色模式下跟著變），不再是寫死的 #e0e0e0
-        .find((c) => c.element.style.fill === chartTheme.surfaceMuted)!
-      await missing.trigger('mouseenter')
+      // A/P1, A/P2, B/P1, B/P2：最後一格沒有資料
+      await hoverCell(wrapper, 3)
 
       const payload = wrapper.emitted('tooltip-show')![0][0] as { data: HeatmapDatum }
       expect(payload.data).toEqual({ x: 'B', y: 'P2', value: null })
@@ -417,68 +422,42 @@ describe('EnterpriseHeatmap', () => {
   })
 
   describe('高亮模式', () => {
-    it('highlightMode=cell 時只有被 hover 的格子改變邊框', async () => {
-      const wrapper = await mountHeatmap({ highlightMode: 'cell' })
-      await flushTransitions()
+    /** 繪圖區 380 × 280，兩欄兩列：每格 190 × 140。蓋淡的地方 [x, y, 寬, 高] */
+    const veils = (w: Mounted) => w.findAll('.hm-veil rect').map((r) => ['x', 'y', 'width', 'height'].map((k) => Number(r.attributes(k))))
 
-      const cells = wrapper.findAll('rect.heatmap-cell')
-      await cells[0].trigger('mouseenter')
+    it('highlightMode=cell 時只框出那一格', async () => {
+      const wrapper = await mountHeatmap({ highlightMode: 'cell', cellPadding: 0 })
+      expect(wrapper.find('[data-active-ring]').exists()).toBe(false)
+      await hoverCell(wrapper, 0)
 
-      expect(cells[0].element.style.strokeWidth).toBe('2')
-      // 其他格子維持不透明
-      expect(cells.slice(1).every((c) => c.element.style.opacity === '1')).toBe(true)
+      const ring = wrapper.find('[data-active-ring] .hm-ring')
+      expect(['x', 'y', 'width', 'height'].map((k) => Number(ring.attributes(k)))).toEqual([0, 0, 190, 140])
+      expect(veils(wrapper)).toEqual([])
       wrapper.unmount()
     })
 
-    it('highlightMode=row 時同列（同 y）的其他格子變半透明', async () => {
+    it('highlightMode=row 時整列不變，其他列變淡', async () => {
       const wrapper = await mountHeatmap({ highlightMode: 'row' })
-      await flushTransitions()
-
-      // renderData 依 x 外圈、y 內圈產生：A/P1, A/P2, B/P1, B/P2
-      const cells = wrapper.findAll('rect.heatmap-cell')
-      await cells[0].trigger('mouseenter') // A/P1
-
-      // B/P1 同列 → 半透明；A/P2 與 B/P2 不同列 → 不變
-      expect(cells[2].element.style.opacity).toBe('0.5')
-      expect(cells[1].element.style.opacity).toBe('1')
-      expect(cells[3].element.style.opacity).toBe('1')
+      await hoverCell(wrapper, 0) // A/P1
+      expect(veils(wrapper)).toEqual([[0, 140, 380, 140]])
       wrapper.unmount()
     })
 
-    it('highlightMode=column 時同欄（同 x）的其他格子變半透明', async () => {
+    it('highlightMode=column 時整欄不變，其他欄變淡', async () => {
       const wrapper = await mountHeatmap({ highlightMode: 'column' })
-      await flushTransitions()
-
-      const cells = wrapper.findAll('rect.heatmap-cell')
-      await cells[0].trigger('mouseenter') // A/P1
-
-      expect(cells[1].element.style.opacity).toBe('0.5') // A/P2 同欄
-      expect(cells[2].element.style.opacity).toBe('1')
+      await hoverCell(wrapper, 0) // A/P1
+      expect(veils(wrapper)).toEqual([[190, 0, 190, 280]])
       wrapper.unmount()
     })
 
-    it('highlightMode=both 時同列與同欄都變半透明', async () => {
+    it('highlightMode=both 時同一列與同一欄都不變，剩下的變淡；離開後全部復原', async () => {
       const wrapper = await mountHeatmap({ highlightMode: 'both' })
-      await flushTransitions()
+      await hoverCell(wrapper, 0) // A/P1
+      expect(veils(wrapper)).toEqual([[190, 140, 190, 140]]) // 只有對角的 B/P2
 
-      const cells = wrapper.findAll('rect.heatmap-cell')
-      await cells[0].trigger('mouseenter')
-
-      expect(cells[1].element.style.opacity).toBe('0.5')
-      expect(cells[2].element.style.opacity).toBe('0.5')
-      expect(cells[3].element.style.opacity).toBe('1') // 對角，不同列也不同欄
-      wrapper.unmount()
-    })
-
-    it('mouseleave 後高亮全部復原', async () => {
-      const wrapper = await mountHeatmap({ highlightMode: 'both' })
-      await flushTransitions()
-
-      const cells = wrapper.findAll('rect.heatmap-cell')
-      await cells[0].trigger('mouseenter')
-      await cells[0].trigger('mouseleave')
-
-      expect(cells.every((c) => c.element.style.opacity === '1')).toBe(true)
+      await leave(wrapper)
+      expect(veils(wrapper)).toEqual([])
+      expect(wrapper.find('[data-active-ring]').exists()).toBe(false)
       wrapper.unmount()
     })
   })
@@ -668,8 +647,9 @@ describe('EnterpriseHeatmap', () => {
       wrapper.unmount()
     })
 
-    it('selectable：點格子選取／取消，粗框、aria-pressed、統計與 update:selected', async () => {
-      const wrapper = await mountHeatmap({ selectable: true })
+    it('selectable：點格子選取／取消，外框、aria-pressed、統計與 update:selected', async () => {
+      const wrapper = await mountHeatmap({ selectable: true, width: 640 })
+      const picked = () => wrapper.findAll('[data-selected-rings] rect').length
       expect(wrapper.find('[data-heatmap-selection]').exists()).toBe(false)
       await cell(wrapper, 'A', 'P1').trigger('click')
       await cell(wrapper, 'B', 'P2').trigger('click')
@@ -677,15 +657,15 @@ describe('EnterpriseHeatmap', () => {
       expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[{ x: 'A', y: 'P1' }, { x: 'B', y: 'P2' }]])
       expect(cell(wrapper, 'A', 'P1').attributes('aria-pressed')).toBe('true')
       expect(cell(wrapper, 'A', 'P2').attributes('aria-pressed')).toBe('false')
-      expect((cell(wrapper, 'A', 'P1').element as SVGRectElement).style.strokeWidth).toBe('3')
+      expect(picked()).toBe(2)
+      expect(cell(wrapper, 'A', 'P1').attributes('data-selected')).toBe('')
       expect(wrapper.find('[data-selection-count]').text()).toBe('已選 2 格')
       expect(wrapper.find('[data-selection-stats]').text()).toBe('合計 50.0・平均 25.0・最小 10.0・最大 40.0')
       expect(wrapper.find('[data-selection-announce]').text()).toBe('已選 2 格 合計 50.0・平均 25.0・最小 10.0・最大 40.0')
-      // hover 後離開：選取的格子維持粗框
-      await cell(wrapper, 'A', 'P1').trigger('mouseenter')
-      await cell(wrapper, 'A', 'P1').trigger('mouseleave')
-      expect((cell(wrapper, 'A', 'P1').element as SVGRectElement).style.strokeWidth).toBe('3')
-      expect((cell(wrapper, 'A', 'P2').element as SVGRectElement).style.strokeWidth).toBe('1')
+      // hover 後離開：選取的格子維持外框
+      await cell(wrapper, 'A', 'P1').trigger('mousemove')
+      await leave(wrapper)
+      expect(picked()).toBe(2)
       await cell(wrapper, 'A', 'P1').trigger('click')
       await nextTick()
       expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([[{ x: 'B', y: 'P2' }]])
@@ -742,7 +722,7 @@ describe('EnterpriseHeatmap', () => {
     it('v-model:selected：外部更新、選取縮放範圍外的格子仍算進統計、expose', async () => {
       const sel = ref<{ x: string; y: string }[]>([{ x: 'A', y: 'P2' }])
       const w = mount(
-        { render: () => h(EnterpriseHeatmap, { data: ROWS, width: 400, height: 300, margin: MARGIN, animationDuration: 0, enableBrush: false, selectable: true, selected: sel.value, 'onUpdate:selected': (v: { x: string; y: string }[]) => (sel.value = v) }) },
+        { render: () => h(EnterpriseHeatmap, { data: ROWS, width: 640, height: 300, margin: MARGIN, animationDuration: 0, enableBrush: false, selectable: true, selected: sel.value, 'onUpdate:selected': (v: { x: string; y: string }[]) => (sel.value = v) }) },
         { attachTo: document.body },
       )
       await nextTick()

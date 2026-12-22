@@ -35,10 +35,11 @@
             response="pull"
             x-label="超音波功率（mW）"
             y-label="焊接時間（ms）"
+            response-label="拉力（g）"
             :goal="bondGoal"
             :target="9"
             :spec="bondSpec ? { lower: 8 } : null"
-            title="金線拉力（g）"
+            title="超音波功率與焊接時間對金線拉力的影響"
             :auto-resize="true"
             @hover="(h) => (bondHover = h ? `功率 ${h.x.toFixed(1)} mW、時間 ${h.y.toFixed(1)} ms → ${h.z.toFixed(2)} g` : '')"
           />
@@ -140,9 +141,10 @@ const bondCode = `<ContourPlot
   response="pull"
   x-label="超音波功率（mW）"
   y-label="焊接時間（ms）"
+  response-label="拉力（g）"    // 寫在色階上方與提示框裡
   goal="max"                   // 'max' | 'min' | 'target'（搭配 :target）
   :spec="{ lower: 8 }"         // 規格外的區域加斜線
-  title="金線拉力（g）"
+  title="超音波功率與焊接時間對金線拉力的影響"
   :auto-resize="true"
   @hover="(h) => h && console.log(h.x, h.y, h.z)"
   v-model:pins="pins"          // 點一下或 Enter 釘選比較點，最多 max-pins 個
@@ -154,8 +156,8 @@ const contourProps = [
   { name: 'y', type: 'string', def: '—', desc: '縱軸因子欄位' },
   { name: 'response', type: 'string', def: '—', desc: '反應值欄位' },
   { name: 'xLabel', type: 'string', def: "''", desc: '橫軸名稱（不給時用欄位名）' },
-  { name: 'yLabel', type: 'string', def: "''", desc: '縱軸名稱' },
-  { name: 'responseLabel', type: 'string', def: "''", desc: '反應值名稱' },
+  { name: 'yLabel', type: 'string', def: "''", desc: '縱軸名稱（不給時用欄位名）' },
+  { name: 'responseLabel', type: 'string', def: "''", desc: '反應值名稱；寫在色階上方、提示框與念出來的文字裡，不給時只寫「預測」' },
   { name: 'goal', type: "'max' | 'min' | 'target'", def: "'max'", desc: '最佳點的目標' },
   { name: 'target', type: 'number', def: '0', desc: "goal 為 'target' 時的目標值" },
   { name: 'spec', type: '{ lower?, upper? } | null', def: 'null', desc: '規格；規格外的區域加斜線，邊界畫虛線，並算出範圍內符合規格的比例' },

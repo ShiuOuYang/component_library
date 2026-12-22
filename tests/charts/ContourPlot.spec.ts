@@ -52,6 +52,26 @@ describe('ContourPlot', () => {
     expect(wrapper!.text()).toContain('規格外')
   })
 
+  it('規格外的斜線貼著規格線，不是一格一格的鋸齒', () => {
+    const points = (d: string) => (d.match(/-?[\d.]+,-?[\d.]+/g) ?? []).map((p) => p.split(',').map((v) => Number(v).toFixed(2)).join())
+    const out = () => wrapper!.find('[data-out-of-spec]').attributes('d')!
+    // 上限：斜線的範圍就是規格線圍起來的地方
+    mountIt({ spec: { upper: 9 } })
+    expect(out()).toBe(wrapper!.find('[data-spec-line]').attributes('d'))
+    wrapper!.unmount()
+    // 下限：同一條線的另一邊，線上每一點都在斜線的邊緣上（沿著繪圖區外緣收尾的部分會被裁掉，不算）
+    mountIt({ spec: { lower: 9 } })
+    const edge = new Set(points(out()))
+    const bottom = 10 + Number(wrapper!.find('[data-plot-area]').attributes('height'))
+    const line = points(wrapper!.find('[data-spec-line]').attributes('d')!).filter((p) => Number(p.split(',')[1]) <= bottom)
+    expect(line.length).toBeGreaterThan(50)
+    expect(line.filter((p) => !edge.has(p))).toEqual([])
+    wrapper!.unmount()
+    // 兩邊都有
+    mountIt({ spec: { lower: 8, upper: 10 } })
+    expect(out().match(/Z/g)!.length).toBeGreaterThanOrEqual(2)
+  })
+
   it('鍵盤移動游標：提示框、hover 事件、Home 到最佳點、Esc 清除', async () => {
     const inner = mountIt({ spec: { upper: 9 } })
     const plot = wrapper!.find('[data-plot]')
@@ -81,6 +101,33 @@ describe('ContourPlot', () => {
     await plot.trigger('keydown', { key: 'ArrowLeft' })
     await plot.trigger('blur')
     expect(wrapper!.find('[data-cursor]').exists()).toBe(false)
+  })
+
+  it('反應值名稱：寫在色階上方、提示框與念出來的文字；沒給時不佔位置', async () => {
+    mountIt()
+    expect(wrapper!.find('[data-legend-title]').exists()).toBe(false)
+    const top = () => Number(wrapper!.find('[data-plot-area]').attributes('y'))
+    const before = top()
+    wrapper!.unmount()
+
+    mountIt({ responseLabel: '拉力（g）' })
+    expect(wrapper!.find('[data-legend-title]').text()).toBe('拉力（g）')
+    expect(top()).toBeGreaterThan(before)
+    expect(Number(wrapper!.find('[data-legend-title]').attributes('y'))).toBeLessThan(top())
+    expect(wrapper!.find('[data-plot]').attributes('aria-label')).toBe('回應曲面等高線圖：橫軸 溫度、縱軸 時間，顏色是預測拉力（g）。方向鍵移動游標查看預測值')
+    await wrapper!.find('[data-plot]').trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper!.find('[data-tooltip]').text()).toContain('預測拉力（g） 10')
+    expect(wrapper!.text()).toContain('溫度 50、時間 20：預測拉力（g） 10')
+  })
+
+  it('反應值名稱太長時截短，完整名稱放在 title；英文介面', async () => {
+    const name = 'Average bond pull strength of the second wire measured after thermal cycling at the outer pad'
+    mountIt({ responseLabel: name, width: 320 }, enUS)
+    expect(wrapper!.find('[data-legend-title]').text()).toMatch(/^Average bond.*…$/)
+    expect(wrapper!.find('[data-legend-title] title').text()).toBe(name)
+    await wrapper!.find('[data-plot]').trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper!.find('[data-tooltip]').text()).toContain(`Predicted ${name} 10`)
+    expect(wrapper!.text()).toContain(`predicted ${name} 10`)
   })
 
   it('滑鼠移動與離開', async () => {

@@ -8,6 +8,7 @@
   >
     <svg
       class="animate-spin"
+      :class="colorClass"
       :style="{ width: `${props.size}px`, height: `${props.size}px` }"
       viewBox="0 0 24 24"
       fill="none"
@@ -38,6 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useConfig } from '../shared/config'
+import type { ColorVariant } from '../shared/types/ui.types'
 
 /**
  * ChptSpinner（CHPT 主題） - 載入指示器
@@ -55,8 +57,8 @@ interface ChptSpinnerProps {
   size?: number | string
   /** 可選文字 */
   text?: string
-  /** 顏色 class */
-  color?: string
+  /** 圖示顏色：語意名稱（'success'…）或文字顏色的 class；不給時跟著外層的文字顏色 */
+  color?: ColorVariant | (string & {})
   /** 是否全寬 */
   fullWidth?: boolean
   /** 置中顯示（文字在圖示下方） */
@@ -67,12 +69,26 @@ const props = withDefaults(defineProps<ChptSpinnerProps>(), {
   loading: false,
   size: 24,
   text: '',
-  color: 'primary-500',
+  color: '',
   fullWidth: false,
   center: false,
 })
 
 const config = useConfig()
+
+/** 語意顏色對應的 class；其他字串直接當 class 用 */
+const COLORS: Record<string, string> = {
+  primary: 'text-accent',
+  secondary: 'text-secondary-600 dark:text-secondary-200',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+  info: 'text-info',
+  dark: 'text-content-primary',
+  light: 'text-content-tertiary',
+}
+// 🔧 原本宣告了 color 卻沒有用到，傳什麼都是外層的文字顏色
+const colorClass = computed(() => COLORS[props.color] ?? props.color)
 
 /** size 允許 number 或 string（例如 "32"），比較前一律正規化為數值 */
 const numericSize = computed(() => Number(props.size) || 0)

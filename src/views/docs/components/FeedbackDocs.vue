@@ -616,12 +616,8 @@
           <span class="text-accent">
             <ChptSpinner :loading="true" :size="28" text="載入中..." />
           </span>
-          <span class="text-success">
-            <ChptSpinner :loading="true" :size="32" />
-          </span>
-          <span class="text-danger">
-            <ChptSpinner :loading="true" :size="32" />
-          </span>
+          <ChptSpinner :loading="true" :size="32" color="success" />
+          <ChptSpinner :loading="true" :size="32" color="danger" />
           <ChptSpinner :loading="true" :size="40" text="資料處理中" center />
         </div>
 
@@ -632,8 +628,8 @@
         <ApiTable of="ChptSpinner" title="Props" :rows="spinnerProps" />
 
         <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>SVG 以 <code>currentColor</code> 上色；想指定顏色請在外層包一個帶
-          <code>text-{color}</code> 的容器（如上示範）。<code>center</code> 時文字會落在圖示下方。
+          <strong>注意：</strong>沒有指定 <code>color</code> 時，圖示跟著外層的文字顏色（上面第二個在
+          <code>text-accent</code> 的容器裡）；給語意名稱（<code>success</code>、<code>danger</code>…）或文字顏色的 class 就用指定的顏色。<code>center</code> 時文字會落在圖示下方。
         </p>
       </DocLazy>
     </section>
@@ -1436,7 +1432,10 @@ toast.error('操作失敗')`
 
 const progressSample = `<ChptProgress v-model="p" status="success" :stroke-width="10" :show-label="true" />`
 
-const spinnerSample = `<ChptSpinner :loading="isLoading" :size="28" text="載入中..." />`
+const spinnerSample = `<ChptSpinner :loading="isLoading" :size="28" text="載入中..." />
+
+<!-- 指定顏色：語意名稱或文字顏色的 class -->
+<ChptSpinner :loading="isLoading" color="success" />`
 
 const emptySample = `<ChptEmpty
   icon="search_off"
@@ -1540,7 +1539,7 @@ const spinnerProps = [
   { name: 'loading', type: 'boolean', def: 'false', desc: '是否載入中（false 不渲染）' },
   { name: 'size', type: 'number|string', def: '24', desc: '圖示尺寸(px)' },
   { name: 'text', type: 'string', def: "''", desc: '可選說明文字' },
-  { name: 'color', type: 'string', def: "'primary-500'", desc: '顏色 class（現以 currentColor 呈現）' },
+  { name: 'color', type: 'ColorVariant | string', def: "''", desc: "圖示顏色：語意名稱（'primary'、'success'、'danger'…）或文字顏色的 class；不給時跟著外層的文字顏色" },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '是否全寬' },
   { name: 'center', type: 'boolean', def: 'false', desc: '文字置於圖示下方' },
 ]

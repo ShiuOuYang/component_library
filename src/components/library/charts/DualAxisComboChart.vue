@@ -157,7 +157,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, getCurrentInstance, watch, watchEffect, onMounted, onUnmounted, useId, useSlots, type Ref } from 'vue';
+import { ref, computed, watch, watchEffect, onMounted, onUnmounted, useId, type Ref } from 'vue';
 import * as d3 from 'd3';
 import { useD3Brush } from './composables/useD3Brush';
 import { useChartScales } from './composables/useChartScales';
@@ -189,8 +189,10 @@ import { useFrameLayout } from './composables/dualAxis/useFrameLayout'
 import { useFrameRenderers } from './composables/dualAxis/useFrameRenderers'
 import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
 import { usePlotCursor } from './composables/dualAxis/usePlotCursor'
+import { useOwnTooltip } from './composables/useOwnTooltip'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
 import { estimateTextWidth } from './utils/chartText'
+import { animate as animateFor } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/helpers'
@@ -554,24 +556,8 @@ const effectiveAnimationDuration = computed(() => {
   return resetBtnShow.value ? 0 : props.animationDuration;
 });
 
-/**
- * 有動畫時長就回傳 transition，時長為 0 時直接回傳 selection（立刻套用）。
- * 🔧 duration(0) 的 transition 要等下一個 animation frame 才生效：拖曳、縮放時長條（直接設定）
- *    會比折線、散點、座標軸早一個 frame 到位，畫面跟著抖；座標軸的 transition 還會逐個刻度讀 computed style
- * 回傳型別標成 selection 方便串接，所以後面只能接兩者共有的方法（attr、style、text、call、remove）
- */
-function animate<E extends d3.BaseType, D, P extends d3.BaseType, PD>(
-  selection: d3.Selection<E, D, P, PD>,
-  duration: number = effectiveAnimationDuration.value,
-  ease: (t: number) => number = d3.easeCubicOut,
-): d3.Selection<E, D, P, PD> {
-  if (duration <= 0) {
-    // 還在跑的舊動畫（例如剛重設縮放）要先停掉，不然下一個 frame 又會被它蓋回去；座標軸的動畫在刻度上，子元素一起停
-    selection.interrupt().selectAll('*').interrupt();
-    return selection;
-  }
-  return selection.transition().duration(duration).ease(ease) as unknown as d3.Selection<E, D, P, PD>;
-}
+/** 依目前的動畫時長套用；時長為 0 時直接設定 */
+const animate: DualAxisContext['animate'] = (selection, duration = effectiveAnimationDuration.value, ease) => animateFor(selection, duration, ease);
 
 // === 拆出去的功能（composables/dualAxis/*）===
 const brushEnabled = computed(() => props.enableBrush && props.brushMode !== 'none');
@@ -627,14 +613,9 @@ const ctx: DualAxisContext = {
   animate,
 };
 
-const instance = getCurrentInstance();
-const slots = useSlots();
-/** 用內建的提示框；監聽與插槽都不是響應式的，要用時才讀 */
-const usesBuiltIn = (): boolean => {
-  if (slots.tooltip || props.enableTooltip === false) return false;
-  const given = instance?.vnode.props;
-  return props.enableTooltip === true || !(given?.onTooltipShow || given?.['onTooltip-show']);
-};
+const ownTooltip = useOwnTooltip();
+/** 用內建的提示框；enableTooltip 明確給 true 時，有監聽 tooltip-show 也照樣顯示 */
+const usesBuiltIn = (): boolean => !ownTooltip.hasSlot() && (props.enableTooltip ?? !ownTooltip.listens());
 
 const { onCrosshairMove, onCrosshairLeave, setCrosshair, crosshairView } = useCrosshair(ctx);
 const tooltip = useTooltip(ctx);

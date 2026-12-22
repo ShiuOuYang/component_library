@@ -88,6 +88,20 @@ describe('buildParetoData', () => {
       expect(result[0].metadata).toEqual({ owner: '甲' })
     })
 
+    it('同一個類別有好幾列時加總成一筆，其他欄位取第一列', () => {
+      const rows: ChartDatum[] = [{ category: 'A', value: 10, line: 'L1' }, { category: 'B', value: 25 }, { category: 'A', value: '30', line: 'L2' }]
+      const result = buildParetoData(rows, OPTS)
+      expect(result.map((d) => [d.category, d.value])).toEqual([['A', 40], ['B', 25]])
+      expect(result[0].line).toBe('L1')
+      expect(result[1].cumulativePercent).toBe(100)
+      expect(rows[0].value).toBe(10)
+    })
+
+    it('負數當 0：不會讓累積超過 100% 再掉回來', () => {
+      const result = buildParetoData([{ category: 'A', value: 10 }, { category: 'B', value: -5 }], OPTS)
+      expect(result.map((d) => d.cumulativePercent)).toEqual([100, 100])
+    })
+
     it('不修改傳入的資料', () => {
       const rows: ChartDatum[] = [{ category: 'A', value: 10 }]
       buildParetoData(rows, OPTS)
@@ -129,6 +143,27 @@ describe('buildParetoData', () => {
         thresholdPercent: 80,
       })
       expect(result[2].originalItems?.map((d) => d.category)).toEqual(['C', 'D'])
+    })
+
+    it('只剩一項時保留它的名稱，不併成「其他」', () => {
+      const result = buildParetoData(
+        [{ category: 'A', value: 50 }, { category: 'B', value: 40 }, { category: 'C', value: 10 }],
+        { categoryField: 'category', valueField: 'value', enableThresholdFilter: true, thresholdPercent: 80 }
+      )
+      expect(result.map((d) => d.category)).toEqual(['A', 'B', 'C'])
+      expect(result[2].isOther).toBeUndefined()
+      expect(result[2].cumulativePercent).toBe(100)
+    })
+
+    it('資料裡本來就叫「其他」的不參加排名，一起併進最後那一筆', () => {
+      const result = buildParetoData(
+        [{ category: '其他', value: 45 }, { category: 'A', value: 40 }, { category: 'B', value: 10 }, { category: 'C', value: 5 }],
+        { categoryField: 'category', valueField: 'value', enableThresholdFilter: true, thresholdPercent: 50, otherLabel: '其他' }
+      )
+      // A 40 → B 50 達標；原本最大的「其他」會排第一，最後又多一筆同名的
+      expect(result.map((d) => [d.category, d.value])).toEqual([['A', 40], ['B', 10], ['其他', 50]])
+      expect(result[2].originalItems?.map((d) => d.category)).toEqual(['C', '其他'])
+      expect(result[2].cumulativePercent).toBe(100)
     })
 
     it('第一筆就達標時只留它與「其他」', () => {

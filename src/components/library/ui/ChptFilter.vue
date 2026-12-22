@@ -1,7 +1,7 @@
 <template>
   <!-- select：單選下拉 -->
   <div v-if="type === 'select'" class="flex items-center gap-2">
-    <label v-if="label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ label }}</label>
+    <label v-if="label" :for="id" class="text-sm text-content-secondary whitespace-nowrap" :class="labelClass">{{ label }}</label>
     <select
       :id="id"
       :aria-label="label ? undefined : (placeholderText || t.filter.label)"
@@ -56,7 +56,7 @@
   <div v-else class="w-full bg-surface-primary rounded-lg border border-stroke-light shadow-sm">
     <div class="px-2 py-1 border-b border-stroke-light">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-medium text-content-primary">{{ label || t.filter.label }}</h3>
+        <h3 class="text-xs font-medium text-content-primary" :class="labelClass">{{ label || t.filter.label }}</h3>
         <div class="flex items-center gap-1">
           <span v-if="arrayValue.length > 0" class="px-1 py-0.5 bg-accent-subtle text-accent-on-subtle text-[10px] rounded">{{ arrayValue.length }}</span>
           <!--
@@ -146,7 +146,9 @@ interface ChptFilterProps {
   /** select 模式：物件的 value/label 鍵 */
   valueKey?: string
   labelKey?: string
+  /** 附加在下拉框上的 class（select 用） */
   selectClass?: string
+  /** 附加在標籤上的 class（select、tag 用） */
   labelClass?: string
   /**
    * tag 模式：是否顯示「清空」按鈕。

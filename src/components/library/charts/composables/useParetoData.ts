@@ -25,7 +25,7 @@ export interface ParetoOptions {
   enableThresholdFilter?: boolean
   /** 門檻百分比（通常是 80） */
   thresholdPercent?: number
-  /** 「其他」那一筆的類別名稱 */
+  /** 「其他」那一筆的類別名稱；資料裡本來就叫這個名稱的，也一起併進去放在最後 */
   otherLabel?: string
 }
 
@@ -41,12 +41,25 @@ export interface ParetoDatum extends ChartDatum {
   originalItems?: ChartDatum[]
 }
 
-/** 把欄位值讀成數值；空值與非數字都視為 0 */
+/** 把欄位值讀成數值；空值、非數字與負數都視為 0（負數會讓累積百分比超過 100% 再掉回來） */
 function readValue(datum: ChartDatum, field: string): number {
   const raw = datum[field]
   if (raw === null || raw === undefined || raw === '') return 0
   const numeric = typeof raw === 'number' ? raw : Number(raw)
-  return Number.isFinite(numeric) ? numeric : 0
+  return Number.isFinite(numeric) ? Math.max(0, numeric) : 0
+}
+
+const readCategory = (datum: ChartDatum, field: string): string => String(datum[field] ?? '')
+
+/** 同一個類別有好幾列時合成一列、數值加總：軸上只有一個位置，分開畫後面的會不見，但合計又算了它 */
+function mergeCategories(rows: ChartDatum[], categoryField: string, valueField: string): ChartDatum[] {
+  const merged = new Map<string, ChartDatum>()
+  for (const row of rows) {
+    const key = readCategory(row, categoryField)
+    const seen = merged.get(key)
+    merged.set(key, seen ? { ...seen, [valueField]: readValue(seen, valueField) + readValue(row, valueField) } : row)
+  }
+  return merged.size === rows.length ? rows : [...merged.values()]
 }
 
 /** 依 sortOrder 排序（不動原陣列） */
@@ -85,7 +98,7 @@ export function buildParetoData(
 
   if (!data || data.length === 0) return []
 
-  const sorted = sortParetoData(data, valueField, sortOrder)
+  const sorted = sortParetoData(mergeCategories(data, categoryField, valueField), valueField, sortOrder)
   const total = d3.sum(sorted, (d) => readValue(d, valueField))
   if (total === 0) return []
 
@@ -100,19 +113,25 @@ export function buildParetoData(
 
   if (!enableThresholdFilter) return accumulate(sorted)
 
+  // 資料裡本來就叫「其他」的不參加排名；不然和併出來的那一筆同名，兩根長條疊在一起
+  const isOther = (d: ChartDatum) => readCategory(d, categoryField) === otherLabel
+  const named = sorted.filter((d) => !isOther(d))
+
   // 找到累積百分比首次達到門檻的位置，之後的項目全部併成「其他」
   let cumulative = 0
-  let thresholdIndex = sorted.length
-  for (let i = 0; i < sorted.length; i++) {
-    cumulative += readValue(sorted[i], valueField)
+  let thresholdIndex = named.length
+  for (let i = 0; i < named.length; i++) {
+    cumulative += readValue(named[i], valueField)
     if ((cumulative / total) * 100 >= thresholdPercent) {
       thresholdIndex = i + 1
       break
     }
   }
 
-  const mainItems = sorted.slice(0, thresholdIndex)
-  const otherItems = sorted.slice(thresholdIndex)
+  const mainItems = named.slice(0, thresholdIndex)
+  const otherItems = [...named.slice(thresholdIndex), ...sorted.filter(isOther)]
+  // 只剩一項就不併：名稱換成「其他」反而看不出是什麼
+  if (otherItems.length === 1) return accumulate([...mainItems, ...otherItems])
   const result = accumulate(mainItems)
 
   if (otherItems.length > 0) {

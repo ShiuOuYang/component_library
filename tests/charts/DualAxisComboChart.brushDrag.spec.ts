@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import DualAxisComboChart from '@/components/library/charts/DualAxisComboChart.vue'
-import { clearUnder, clickOn, dragOn, mouse, setUnder } from './plotMouse'
+import { clearUnder, clickOn, dragOn, mouse, setUnder, touch } from './plotMouse'
 
 /**
  * 框選縮放（useBrushZoom）與拖曳座標軸（useAxisDrag）。
@@ -104,6 +104,48 @@ describe('框選縮放', () => {
     expect(ev.xDomain[0]).toBeCloseTo(25, 0)
     expect(ev.xDomain[1]).toBeCloseTo(50, 0)
     expect(ev.yLeftDomain[1] - ev.yLeftDomain[0]).toBeCloseTo(27.5, 5) // 全覽 0～110，70px 為四分之一
+  })
+
+  it('xy 模式剛好拖成水平或垂直的一條線：照樣縮放那一軸，不會當成點一下', async () => {
+    const w = await mountChart({ brushMode: 'xy' })
+    await dragOn(overlay(w), [110, 100], [220, 100])
+    let ev = w.emitted('selection-change')![0][0] as { xDomain: number[]; yLeftDomain: number[] | null }
+    expect(ev.xDomain[0]).toBeCloseTo(25, 0)
+    expect(ev.xDomain[1]).toBeCloseTo(50, 0)
+    expect(ev.yLeftDomain).toBeNull()
+    await dragOn(overlay(w), [110, 140], [110, 70]) // 往上拖
+    ev = w.emitted('selection-change')![1][0] as { xDomain: number[]; yLeftDomain: number[] }
+    expect(ev.xDomain[1]).toBeCloseTo(50, 0)
+    expect(ev.yLeftDomain[1] - ev.yLeftDomain[0]).toBeCloseTo(27.5, 5)
+    expect(w.emitted('layer-click')).toBeUndefined()
+  })
+
+  it.each(['x', 'xy'])('%s 模式：手指上下滑是捲動頁面，不縮放也不算點一下；左右拖才是框選', async (brushMode) => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 1 })
+    try {
+      const w = await mountChart({ brushMode })
+      setUnder(w.find('.line-dot').element)
+      expect(w.find<SVGGElement>('.brush-layer').element.style.touchAction).toBe('pan-y')
+      touch(overlay(w), 'touchstart', [[110, 100]])
+      expect(touch(overlay(w), 'touchmove', [[112, 180]]).defaultPrevented).toBe(false)
+      touch(overlay(w), 'touchend', [], [[112, 180]])
+      expect(w.emitted('layer-click')).toBeUndefined()
+      expect(w.emitted('selection-change')).toBeUndefined()
+
+      touch(overlay(w), 'touchstart', [[110, 100]])
+      touch(overlay(w), 'touchend', [], [[110, 100]])
+      expect(w.emitted('layer-click')).toHaveLength(1)
+
+      touch(overlay(w), 'touchstart', [[110, 100]])
+      expect(touch(overlay(w), 'touchmove', [[220, 110]]).defaultPrevented).toBe(true)
+      touch(overlay(w), 'touchend', [], [[220, 110]])
+      const ev = w.emitted('selection-change')![0][0] as { xDomain: number[] }
+      expect(ev.xDomain[0]).toBeCloseTo(25, 0)
+      expect(ev.xDomain[1]).toBeCloseTo(50, 0)
+      expect(w.emitted('layer-click')).toHaveLength(1)
+    } finally {
+      Reflect.deleteProperty(navigator, 'maxTouchPoints')
+    }
   })
 
   it('滑鼠在 overlay 上：穿透找到底下的點並顯示提示；離開時隱藏', async () => {

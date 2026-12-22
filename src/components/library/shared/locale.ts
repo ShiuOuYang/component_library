@@ -4765,7 +4765,7 @@ export interface ChptLocale {
     selectedItem: (name: string) => string
     deselectedItem: (name: string) => string
     selectionCleared: string
-    barLabel: (name: string, value: string) => string
+    more: (n: number) => string
   }
   horizontalBar: {
     title: string
@@ -6739,13 +6739,14 @@ export interface ChptLocale {
     goals: { max: string; min: string; target: (v: string) => string }
     optimum: (goal: string, x: string, y: string, z: string) => string
     predicted: string
+    predictedOf: (response: string) => string
     spec: string
     outOfSpec: string
     inSpecShare: (pct: string) => string
     observed: string
-    plotLabel: (title: string, x: string, y: string) => string
+    plotLabel: (title: string, x: string, y: string, response?: string) => string
     hint: string
-    cursor: (xName: string, x: string, yName: string, y: string, z: string) => string
+    cursor: (xName: string, x: string, yName: string, y: string, z: string, response?: string) => string
     legend: string
     hintPinnable: string
     pinsTitle: string
@@ -7029,9 +7030,14 @@ export interface ChptLocale {
     title: string
     ariaLabel: (title: string, cols: number, rows: number) => string
     cellLabel: (x: string, y: string, value: string) => string
+    cellTitle: (x: string, y: string) => string
+    value: string
     noValue: string
+    at: (value: string, name: string) => string
+    merged: Record<'last' | 'mean' | 'sum' | 'min' | 'max', (n: number) => string>
     selectedCount: (n: number) => string
     stats: (sum: string, mean: string, min: string, max: string) => string
+    statsShort: (sum: string, mean: string) => string
     noValueSelected: string
     clearSelection: string
     cleared: string
@@ -11913,7 +11919,7 @@ export const zhTW: ChptLocale = {
     selectedItem: (name) => `已選取 ${name}`,
     deselectedItem: (name) => `取消選取 ${name}`,
     selectionCleared: '已清除選取',
-    barLabel: (name, value) => `${name}，${value}`,
+    more: (n) => `還有 ${n} 項`,
   },
   horizontalBar: {
     title: '水平長條圖',
@@ -13983,13 +13989,14 @@ export const zhTW: ChptLocale = {
     goals: { max: '最大', min: '最小', target: (v) => `最接近 ${v}` },
     optimum: (goal, x, y, z) => `範圍內${goal}：(${x}, ${y})，預測 ${z}`,
     predicted: '預測',
+    predictedOf: (response) => `預測${response}`,
     spec: '規格',
     outOfSpec: '規格外',
     inSpecShare: (pct) => `範圍內 ${pct} 的組合符合規格`,
     observed: '實驗點',
-    plotLabel: (title, x, y) => `${title}：橫軸 ${x}、縱軸 ${y}。方向鍵移動游標查看預測值`,
+    plotLabel: (title, x, y, response) => `${title}：橫軸 ${x}、縱軸 ${y}${response ? `，顏色是預測${response}` : ''}。方向鍵移動游標查看預測值`,
     hint: '滑過或用方向鍵移動游標查看預測值',
-    cursor: (xName, x, yName, y, z) => `${xName} ${x}、${yName} ${y}：預測 ${z}`,
+    cursor: (xName, x, yName, y, z, response) => `${xName} ${x}、${yName} ${y}：預測${response ?? ''} ${z}`,
     legend: '預測值色階',
     hintPinnable: '滑過或用方向鍵移動游標查看預測值；點一下或按 Enter 釘選比較，Esc 清除',
     pinsTitle: '釘選點',
@@ -14272,11 +14279,22 @@ export const zhTW: ChptLocale = {
   },
   heatmap: {
     title: '熱力圖',
-    ariaLabel: (t, c, r) => `${t}：${c} 欄 × ${r} 列。方向鍵移動格子，Enter 選取或點擊，Esc 清除選取或重設縮放`,
+    ariaLabel: (t, c, r) => `${t}：${c} 欄 × ${r} 列。方向鍵移動格子，Enter 選取或點擊，C、R 選整欄、整列，Esc 清除選取或重設縮放`,
     cellLabel: (x, y, v) => `${x}，${y}：${v}`,
+    cellTitle: (x, y) => `${x}・${y}`,
+    value: '數值',
     noValue: '無資料',
+    at: (v, name) => `${v}（${name}）`,
+    merged: {
+      last: (n) => `共 ${n} 筆，取最後一筆`,
+      mean: (n) => `${n} 筆平均`,
+      sum: (n) => `${n} 筆合計`,
+      min: (n) => `${n} 筆中最小`,
+      max: (n) => `${n} 筆中最大`,
+    },
     selectedCount: (n) => `已選 ${n} 格`,
     stats: (sum, mean, min, max) => `合計 ${sum}・平均 ${mean}・最小 ${min}・最大 ${max}`,
+    statsShort: (sum, mean) => `合計 ${sum}・平均 ${mean}`,
     noValueSelected: '選取的格子都沒有資料',
     clearSelection: '清除選取',
     cleared: '已清除選取',

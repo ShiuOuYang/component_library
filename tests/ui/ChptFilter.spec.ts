@@ -57,6 +57,14 @@ describe('ChptFilter', () => {
     })
   })
 
+  it('selectClass、labelClass 加在下拉框與標籤上；tag 的標題也是標籤', () => {
+    const select = mount(ChptFilter, { props: { type: 'select', label: '部門', options: OPTIONS, selectClass: 'w-40', labelClass: 'font-bold' } })
+    expect(select.find('select').classes()).toContain('w-40')
+    expect(select.find('label').classes()).toContain('font-bold')
+    const tag = mount(ChptFilter, { props: { type: 'tag', label: '標籤', options: OPTIONS, labelClass: 'font-bold' } })
+    expect(tag.find('h3').classes()).toContain('font-bold')
+  })
+
   it('tag 型態：選項是可切換的按鈕（鍵盤可以按），aria-pressed 表示是否選取', async () => {
     const w = mount(ChptFilter, { props: { type: 'tag', options: OPTIONS, modelValue: ['a'] } })
     const opts = w.findAll('button[aria-pressed]')

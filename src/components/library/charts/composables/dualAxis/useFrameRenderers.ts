@@ -4,10 +4,11 @@
  */
 import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
+import { bandTicks, fitTickCount, tiltTickText, widestTick } from '../../utils/axisLabels'
 import { estimateTextWidth, truncateText } from '../../utils/chartText'
 import { isBandScale, type YScale } from '../../types/chart.types'
 import type { DualAxisContext } from './context'
-import { LEGEND_ROW, LEGEND_SYMBOL, TICK_FONT, continuousTickText, fitBandLabels, fitTickCount, rotatedRoom, type PlacedLegendItem } from './frameLayout'
+import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, type PlacedLegendItem } from './frameLayout'
 
 /** 標題文字大小（text-xl） */
 const TITLE_FONT = 20
@@ -112,34 +113,20 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         });
         xAxis.ticks(count).tickFormat(continuousTickText(xs, count, props.xAxisFormat, i18n.value));
       } else {
-        // 🔧 類別很多時（例如 10 萬個）只標一部分：原本每個類別一個刻度，10 萬個 <text> 直接卡死頁面
-        const categories = xs.domain();
-        const maxTicks = Math.max(xTickCount.value, Math.floor(chartWidth.value / 20));
-        const step = Math.max(1, Math.ceil(categories.length / maxTicks));
-        const picked = step > 1 ? categories.filter((_c, i) => i % step === 0) : categories;
-        const textOf = (c: string) => String((format ? format(c) : c) ?? '');
-        const measure = measureAt(TICK_FONT);
-        // 🔧 標籤比一格寬時截短，連四個字都放不下就隔幾個標一個（原本全部疊在一起）
-        const fit = rotate ? { every: 1, max: Infinity } : fitBandLabels(picked.map((c) => measure(textOf(c))), xs.step() * step);
-        const shown = fit.every > 1 ? picked.filter((_c, i) => i % fit.every === 0) : picked;
-        const roomOf = (c: string): number => {
-          if (!rotate) return fit.max;
-          // 轉了角度：往下不能蓋到圖例，往旁邊不能超出圖外
-          const at = (xs(c) ?? 0) + xs.bandwidth() / 2;
-          const side = rotate < 0 ? layout.plotMargin.value.left + at : layout.plotMargin.value.right + chartWidth.value - at;
-          return rotatedRoom(layout.tickRoom.value, side, rotate);
-        };
-        xAxis.tickValues(shown).tickFormat((c) => truncateText(textOf(String(c)), roomOf(String(c)), measure));
+        // 🔧 類別很多、名稱很長時只標一部分、截短（原本 10 萬個類別各一個 <text>，直接卡死頁面）
+        const { shown, label } = bandTicks({
+          scale: xs,
+          text: (c) => String((format ? format(c) : c) ?? ''),
+          rotate,
+          ...layout.tickRoom.value,
+          left: layout.plotMargin.value.left,
+          right: layout.plotMargin.value.right,
+          maxTicks: xTickCount.value,
+        });
+        xAxis.tickValues(shown).tickFormat((c) => label(String(c)));
       }
 
-      // 往下斜的文字：負角度由右上往左下（靠右對齊），正角度由左上往右下（靠左對齊）
-      animate(d3.select(xAxisRef.value), effectiveAnimationDuration.value, d3.easeCubic)
-        .call(xAxis)
-        .selectAll('text')
-        .style('text-anchor', rotate === 0 ? 'middle' : rotate < 0 ? 'end' : 'start')
-        .attr('dx', rotate === 0 ? '0' : rotate < 0 ? '-.8em' : '.8em')
-        .attr('dy', rotate !== 0 ? '.15em' : '.71em')
-        .attr('transform', `rotate(${rotate})`);
+      tiltTickText(animate(d3.select(xAxisRef.value), effectiveAnimationDuration.value, d3.easeCubic).call(xAxis).selectAll('text'), rotate);
     }
 
     // 左 Y 軸
@@ -198,7 +185,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
   /** Y 軸標題離軸多遠：放在刻度文字旁邊，但不超出圖外。取 4 的倍數，縮放時才不會一直跟著小數位左右移 */
   const yTitleOffset = (ys: YScale, format: ((v: number) => string) | null, room: number): number => {
     const text = format ?? ys.tickFormat(yTickCount.value);
-    const widest = ys.ticks(yTickCount.value).reduce((m, v) => Math.max(m, estimateTextWidth(String(text(v)), TICK_FONT)), 0);
+    const widest = widestTick(ys.ticks(yTickCount.value).map((v) => String(text(v))));
     return Math.min(room - 14, Math.ceil((widest + 18) / 4) * 4);
   };
 

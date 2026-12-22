@@ -9,13 +9,13 @@
 import { computed, type ComputedRef } from 'vue'
 import * as d3 from 'd3'
 import type { ChptLocale } from '../../../shared/locale'
-import { estimateTextWidth } from '../../utils/chartText'
+import { TICK_HEIGHT, TICK_OFFSET, labelRoom, tickSpace, tickWidth, widestTick } from '../../utils/axisLabels'
 import { isBandScale } from '../../types/chart.types'
 import type { ChartLayer, ChartMargin, XDomain, XScale, YDomain } from '../../types/chart.types'
 import { layerLabel, resolveSeriesColor } from '../faceChart/facetHelpers'
 import { createXScale } from '../useChartScales'
 import type { DualAxisResolvedProps } from './context'
-import { LEGEND_ROW, TICK_FONT, TICK_HEIGHT, continuousTickText, layoutLegend, legendHeight, rotatedHeight, type LegendRow } from './frameLayout'
+import { LEGEND_ROW, continuousTickText, layoutLegend, legendHeight, type LegendRow } from './frameLayout'
 import { dualAxisLayerKey } from './helpers'
 import type { LegendItem } from './types'
 
@@ -48,14 +48,14 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
     if (!bounds) return 0
     const [lo, hi] = bounds.map(Number)
     const format = (side === 'left' ? props.yLeftAxisFormat : props.yRightAxisFormat) ?? d3.tickFormat(lo, hi, 5)
-    return d3.ticks(lo, hi, 5).reduce((m, v) => Math.max(m, estimateTextWidth(String(format(v)), TICK_FONT)), 0)
+    return widestTick(d3.ticks(lo, hi, 5).map((v) => String(format(v))))
   }
   /** 左右取一樣寬，繪圖區才在正中間 */
   const side = computed(() => {
     if (effectiveWidth.value >= NARROW) return SIDE
     const title = props.yLeftAxisLabel || props.yRightAxisLabel ? AXIS_TITLE : 0
-    // 刻度線 6 + 間隔 3 + 文字，外側再留 4
-    return Math.min(SIDE, Math.max(SIDE_MIN, Math.ceil(Math.max(yLabelWidth('left'), yLabelWidth('right')) + 13 + title)))
+    // 外側再留 4
+    return Math.min(SIDE, Math.max(SIDE_MIN, Math.ceil(Math.max(yLabelWidth('left'), yLabelWidth('right')) + TICK_OFFSET + 4 + title)))
   })
   const left = computed(() => props.margin?.left ?? side.value)
   const right = computed(() => props.margin?.right ?? side.value)
@@ -97,20 +97,17 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
   // ===== X 刻度文字 =====
 
   /** 全覽時最寬的刻度文字（縮放後不重算，不然滾輪一動圖就跟著變高變矮） */
-  const widestTick = computed(() => {
+  const widestX = computed(() => {
     const domain = baseXDomain()
     if (!props.xAxisLabelRotate || !domain?.length) return 0
     const xs: XScale = createXScale(props.xScaleType, domain, Math.max(1, chartWidth.value))
-    const widest = (values: readonly unknown[], text: (v: unknown) => string) => values.reduce<number>((m, v) => Math.max(m, estimateTextWidth(text(v), TICK_FONT)), 0)
+    const widest = (values: readonly unknown[], text: (v: unknown) => string) => values.reduce<number>((m, v) => Math.max(m, tickWidth(text(v))), 0)
     if (!isBandScale(xs)) return widest((xs as d3.ScaleContinuousNumeric<number, number>).ticks(8), continuousTickText(xs, 8, props.xAxisFormat, i18n.value))
     const every = Math.max(1, Math.ceil(domain.length / 60))
     const format = props.xAxisFormat as ((v: unknown) => string) | null
     return widest((domain as string[]).filter((_c, i) => i % every === 0), (v) => String((format ? format(v) : v) ?? ''))
   })
-  /** 旋轉的標籤最多佔到圖高的四成，再長就截短 */
-  const tickH = computed(() =>
-    props.xAxisLabelRotate ? Math.max(TICK_HEIGHT, Math.min(rotatedHeight(widestTick.value, props.xAxisLabelRotate), effectiveHeight.value * 0.4)) : TICK_HEIGHT
-  )
+  const tickH = computed(() => tickSpace(widestX.value, props.xAxisLabelRotate, effectiveHeight.value))
   const titleH = computed(() => (props.xAxisLabel ? AXIS_TITLE : 0))
 
   // ===== 留白 =====
@@ -134,10 +131,7 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
   /** 刻度文字往下可以用多高（扣掉 X 軸標題與圖例） */
   const tickRoom = computed(() => {
     const end = legendH.value ? legendTop.value - 4 : plotMargin.value.bottom - 2
-    const room = end - titleH.value
-    if (props.margin?.bottom === undefined) return room
-    // 自己給的留白差一點放不下時不截：字尾超出幾 px 比少掉兩個字好；太小時截到剩一兩個字也看不出是什麼
-    return room >= 40 ? room + 12 : Math.max(40, tickH.value)
+    return labelRoom(end - titleH.value, tickH.value, props.margin?.bottom !== undefined)
   })
   /** X 軸標題的基線 */
   const xTitleY = computed(() => Math.min(tickH.value + 13, (legendH.value ? legendTop.value : plotMargin.value.bottom) - 5))
