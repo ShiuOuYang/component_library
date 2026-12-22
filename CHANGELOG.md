@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **TimeSeriesChart 可選一段比較、畫移動平均、標出超出上下限的點**：`rangeSelectable` 與 `v-model:range` 拖曳（或 Shift + ← →）選一段，列出每條線在這段的平均與其他時間的差，再按「放大這段」；
+  `smooth`、`smoothOptions` 切換移動平均；`limits` 圈出超出的點並計數，‹ › 或 n / p 逐一跳過去。新增方法 `setRange()`、`rangeSummary()`、`setSmooth()`、`outOfLimits()`、`jumpOut()`
+  與工具函式 `movingAverage`、`spanStats`、`limitBreaches`
+- **GanttChart 可檢查排程**：`showCritical` 標出關鍵路徑、按一下只強調它們（`v-model:criticalOnly`），提示框寫任務還能延後多久；`showOverdue` 標出逾期的任務（`doneStatuses` 指定哪些狀態算完成）；
+  `showConflicts` 標出同一列時間重疊的地方；‹ › 逐一跳過去。新增方法 `checks()`、`jumpCheck()`
+- **GridFacetChart 每格可寫摘要、依摘要排列、放大單格**：`stat`（合計、平均、最大、最小、最後一筆）、`sortable` 與 `v-model:sort`、`expandable` 與 `v-model:expanded`。
+  新增方法 `setExpanded()`、`setSort()`、`stats()` 與工具函式 `facetStat`、`rankFacetValues`。
+  **修正**：GridFacetChart、FacetedChart 的共用圖例點堆疊長條的某一段時，圖上會真的拿掉那一段（原本只有圖例變空心）；
+  GridFacetChart 隱藏系列後，Y 軸範圍改成只看顯示中的系列（和 FacetedChart 一致），資料的欄列有增減時會先還原框選縮放，不再套到別格
 - **DendrogramChart 說明每一群的特徵、建議群數、切換算法**：`showProfile` 寫出每群哪些欄位偏高、偏低；`showQuality` 列出分群清楚度、建議的群數（一鍵調整）與比較像別群的項目；
   `methodSwitchable` 切換合併方式與距離（`v-model:linkage`、`v-model:metric`），群數不變。新增方法 `setClusters()`、`setLinkage()`、`setMetric()`、`profiles()`、`quality()`
   與工具函式 `clusterProfiles`、`clusterQuality`、`bestClusterCount`。**修正**：有幾次合併的距離剛好相同時，按「＋」不再卡在同一個群數

@@ -110,6 +110,37 @@
         </DocLazy>
       </section>
 
+      <!-- 排程檢查 -->
+      <section id="checks" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">排程檢查</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            <code>show-critical</code> 用深色外框標出關鍵路徑（一路決定最後完成時間的那串任務），按一下只強調它們；滑過任務會寫還能延後多久而不影響後續。
+            <code>show-overdue</code> 標出該結束卻還沒完成的任務，虛線拉到今天；<code>show-conflicts</code> 標出同一列時間重疊的地方。
+            上方的 ‹ › 逐一跳過去並說明是哪個任務。這張圖可以拖曳：把「可靠度測試」往後移一天，重疊就會消失。
+          </p>
+          <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+            <GanttChart
+              v-model:critical-only="criticalOnly"
+              :data="moldTasks"
+              row-field="team"
+              label-header="負責單位"
+              title="模具開發"
+              :label-width="110"
+              :auto-resize="true"
+              :auto-height="true"
+              :editable="true"
+              :non-working-days="[0, 6]"
+              show-critical
+              show-overdue
+              show-conflicts
+              @task-change="onMoldChange"
+            />
+          </div>
+          <ChptCodeBlock class="mt-4" :code="checkCode" />
+        </DocLazy>
+      </section>
+
       <!-- 大量資料 -->
       <section id="large" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
@@ -267,6 +298,25 @@ function onLineChange(change) {
   lineMessage.value = `${change.key}：${fmtTime(change.start)}～${fmtTime(change.end)}${moved}`
 }
 
+/** 模具開發：依負責單位分列，前置任務寫在 dependsOn */
+const moldTasks = ref([
+  { id: 'mold', team: '模具課', name: '開模', start: day(-9), end: day(-2), status: 'done' },
+  { id: 'jig', team: '治具課', name: '治具製作', start: day(-6), end: day(-2), status: 'running', progress: 80 },
+  { id: 't1', team: '試產線', name: '試模 T1', start: day(-1), end: day(1), status: 'running', progress: 50, dependsOn: ['mold', 'jig'] },
+  { id: 'dim', team: '品保課', name: '尺寸量測', start: day(2), end: day(4), status: 'planned', dependsOn: 't1' },
+  { id: 'rel', team: '品保課', name: '可靠度測試', start: day(4), end: day(9), status: 'planned', dependsOn: 't1' },
+  { id: 'fix', team: '模具課', name: '修模', start: day(5), end: day(7), status: 'planned', dependsOn: 'dim' },
+  { id: 'doc', team: '治具課', name: '作業文件', start: day(2), end: day(4), status: 'planned', dependsOn: 't1' },
+  { id: 't2', team: '試產線', name: '試模 T2', start: day(10), end: day(11), status: 'planned', dependsOn: ['fix', 'rel'] },
+  { id: 'mp', team: '試產線', name: '量產移轉', start: day(13), status: 'planned', dependsOn: ['t2', 'doc'] },
+])
+const criticalOnly = ref(false)
+function onMoldChange(change) {
+  moldTasks.value = moldTasks.value.map((t) =>
+    t.id === change.key ? { ...t, start: ymd(change.start), ...(t.end ? { end: ymd(change.displayEnd) } : {}) } : t
+  )
+}
+
 const projectTasks = [
   { id: 'p1', name: '需求確認', start: day(-20), end: day(-14), status: 'done', progress: 100 },
   { id: 'p2', name: '設備採購', start: day(-15), end: day(-3), status: 'done', progress: 100 },
@@ -345,6 +395,18 @@ const tasks = ref([
   { id: 'b', name: '製作', start: '2026-10-06', end: '2026-10-09', dependsOn: 'a' },
 ])`
 
+const checkCode = `<GanttChart
+  :data="tasks"                       // 前置任務寫在 dependsOn
+  row-field="team"
+  :non-working-days="[0, 6]"          // 可延後的時間會扣掉週末
+  show-critical                       // 關鍵路徑；v-model:critical-only 只強調它們
+  show-overdue :done-statuses="['done']"
+  show-conflicts                      // 同一列時間重疊
+/>
+
+// 要在別的地方用結果時：ganttRef.value.checks()
+// → { critical: ['mold', …], overdue: ['jig'], conflicts: [{ first: 'dim', second: 'rel', start, end }] }`
+
 const propsRows = [
   { name: 'data', type: 'object[]', def: '—', desc: '任務；欄位由下列 *Field 指定。開始時間不合法的任務不畫（開發模式會警告）' },
   { name: 'rows', type: "(string | { value, label? })[] | null", def: 'null', desc: '列的順序與顯示文字；沒給時照資料出現的順序。清單外的列接在後面' },
@@ -357,6 +419,9 @@ const propsRows = [
   { name: 'dependencyField', type: 'string', def: "'dependsOn'", desc: "前置任務的鍵：一個鍵、陣列或 'a,b'。畫成完成才開始的箭頭；後續任務開始得比前置任務結束早時箭頭變紅" },
   { name: 'dependencies', type: 'GanttDependency[] | null', def: 'null', desc: '另外給的相依關係 { from, to }（與 dependencyField 合併）；找不到的鍵略過' },
   { name: 'showDependencies', type: 'boolean', def: 'true', desc: '畫出相依箭頭' },
+  { name: 'showCritical / criticalOnly', type: 'boolean', def: 'false / false', desc: '標出關鍵路徑：從最晚結束的任務往回，每一步取最晚結束的前置任務（需要相依關係）。按上方的項目只強調它們（v-model:criticalOnly）；提示框寫還能延後多久' },
+  { name: 'showOverdue / doneStatuses', type: 'boolean / string[]', def: "false / ['done']", desc: '標出逾期：過了結束時間、狀態不在 doneStatuses 裡、進度也不到 100%。只寫日期的里程碑過了那一天才算' },
+  { name: 'showConflicts', type: 'boolean', def: 'false', desc: '標出同一列時間重疊的任務（里程碑與隱藏的狀態不算）' },
   { name: 'nonWorkingDays / holidays', type: 'number[] / (Date | number | string)[]', def: '[] / []', desc: '非工作的星期（0 = 星期日）與假日，畫上底色；一天不到 2px 寬時不畫' },
   { name: 'editable', type: 'boolean', def: 'false', desc: '拖曳移動、拖兩端調整長短（Esc 取消），Tab 選到後用方向鍵微調。元件不改資料：用 task-change 送出' },
   { name: 'allowRowChange', type: 'boolean', def: 'false', desc: '拖曳或上下鍵可以換到別的列' },
@@ -397,6 +462,7 @@ const eventRows = [
   { name: 'zoom-change / zoom-reset', type: '{ timeDomain, scale } / —', desc: '縮放或平移後、回到預設範圍時' },
   { name: 'legend-toggle', type: '{ status, hidden }', desc: '點圖例切換狀態' },
   { name: 'update:hiddenStatuses', type: 'string[]', desc: 'v-model:hidden-statuses' },
+  { name: 'update:criticalOnly', type: 'boolean', desc: 'v-model:critical-only' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]
 
@@ -409,5 +475,7 @@ const methodRows = [
   { name: 'ref: resetZoom()', type: '—', desc: '回到預設時間範圍' },
   { name: 'ref: scrollToRow(row)', type: 'boolean', desc: '捲到某一列；找不到時回傳 false' },
   { name: 'ref: scrollToTask(key)', type: 'boolean', desc: '捲到任務所在的列，任務不在目前的時間範圍內時移到中間；找不到時回傳 false' },
+  { name: 'ref: checks()', type: '{ critical, overdue, conflicts }', desc: '檢查結果：關鍵路徑與逾期是任務鍵的陣列，重疊是 { first, second, start, end }[]（需要開對應的 show*）' },
+  { name: 'ref: jumpCheck(kind, dir)', type: 'boolean', desc: "跳到下一個（1）或上一個（−1）逾期任務（'overdue'）或重疊的地方（'conflict'）；沒有時回傳 false" },
 ]
 </script>

@@ -315,6 +315,11 @@ export interface GridFacetProps<T = ChartDatum> {
   headerHeight?: number
   /** 表頭上方保留的高度（標題 / 共用圖例列） */
   titleHeight?: number
+  /** 重新排列欄、列的值；不給時依名稱 */
+  orderX?: (values: unknown[]) => unknown[]
+  orderY?: (values: unknown[]) => unknown[]
+  /** 顯示中的圖層（共用圖例隱藏了一部分時）：Y 範圍只看它們 */
+  visibleLayers?: (layers: ChartLayer<T>[]) => ChartLayer<T>[]
 }
 
 
@@ -400,13 +405,15 @@ export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
   const uniqueXValues = computed(() => {
     if (!props.xFacetVar || !props.data) return []
     const key = props.xFacetVar
-    return sortCategories([...new Set(props.data.map((d) => d[key]))])
+    const values = sortCategories([...new Set(props.data.map((d) => d[key]))])
+    return props.orderX ? props.orderX(values) : values
   })
 
   const uniqueYValues = computed(() => {
     if (!props.yFacetVar || !props.data) return []
     const key = props.yFacetVar
-    return sortCategories([...new Set(props.data.map((d) => d[key]))])
+    const values = sortCategories([...new Set(props.data.map((d) => d[key]))])
+    return props.orderY ? props.orderY(values) : values
   })
 
   const cols = computed(() => uniqueXValues.value.length || 1)
@@ -488,6 +495,12 @@ export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
     return padDomain(allYValues, 0.1)
   }
 
+  /** 依顯示中的圖層推算 Y 範圍；全部隱藏時維持原本的，軸才不會消失 */
+  function visibleYDomain(facet: GridFacetDatum<T>, derive: (f: GridFacetDatum<T>) => YDomain | undefined): YDomain | undefined {
+    const shown = props.visibleLayers && facet.layers ? derive({ ...facet, layers: props.visibleLayers(facet.layers) }) : undefined
+    return shown ?? derive(facet)
+  }
+
   const gridFacets = computed<GridFacet<T>[]>(() => {
     if (!props.data || !props.xFacetVar || !props.yFacetVar) return []
 
@@ -509,8 +522,8 @@ export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
           yValue: yVal,
           // 明確傳入的 domain 優先，否則由資料推算（brush 重置需要完整範圍）
           xDomain: facetData.xDomain ?? deriveXDomain(facetData),
-          yLeftDomain: facetData.yLeftDomain ?? deriveYLeftDomain(facetData),
-          yRightDomain: facetData.yRightDomain ?? deriveYRightDomain(facetData),
+          yLeftDomain: facetData.yLeftDomain ?? visibleYDomain(facetData, deriveYLeftDomain),
+          yRightDomain: facetData.yRightDomain ?? visibleYDomain(facetData, deriveYRightDomain),
         })
       })
     })

@@ -6,6 +6,7 @@
     :style="containerStyle"
     role="group"
     :aria-label="title || i18n.chart.gridFaceted"
+    @keydown.esc="expandable && setExpanded(null)"
   >
     <!-- 標題列：標題（左）+ 共用圖例（右）
          ⚠️ 原本標題的模板整段被註解掉，title prop 傳了也不會顯示 -->
@@ -24,7 +25,26 @@
           {{ entry.label }}
         </button>
       </div>
+      <label v-if="sortable && stat && !expandedFacet" class="flex flex-none items-center gap-1.5 text-xs text-content-secondary">
+        {{ i18n.chart.facetSort }}
+        <select
+          class="h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :value="sortState"
+          data-facet-sort
+          @change="setSort(($event.target as HTMLSelectElement).value as GridFacetSort)"
+        >
+          <option value="none">{{ i18n.chart.facetSortNone }}</option>
+          <option value="desc">{{ i18n.chart.facetSortDesc }}</option>
+          <option value="asc">{{ i18n.chart.facetSortAsc }}</option>
+        </select>
+      </label>
+      <span v-if="expandable && expandedFacet" class="flex flex-none items-center gap-1 text-xs" role="group" :aria-label="expandedName" data-expanded-bar>
+        <button type="button" class="gf-link" :aria-label="i18n.chart.facetPrev" data-facet-prev @click="stepExpanded(-1)">‹</button>
+        <button type="button" class="gf-link" :aria-label="i18n.chart.facetNext" data-facet-next @click="stepExpanded(1)">›</button>
+        <button ref="backRef" type="button" class="gf-link" data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
+      </span>
     </div>
+    <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>
 
     <!-- 列標題（X 軸分面變數）：有 xFacetLabel 時顯示「標籤：值」，否則只顯示值 -->
     <div
@@ -62,13 +82,27 @@
       role="group"
       :aria-label="`${headerText(xFacetLabel, facetData.xValue)}，${headerText(yFacetLabel, facetData.yValue)}`"
     >
+      <div v-if="stat || expandable" class="cell-tools" :style="{ right: `${cellMargin(facetData).right}px` }">
+        <span v-if="statTexts.get(facetData.id)" class="cell-stat" :title="statTexts.get(facetData.id)?.title" data-facet-stat>{{ statTexts.get(facetData.id)?.text }}</span>
+        <button
+          v-if="expandable && !expandedFacet"
+          type="button"
+          class="cell-expand"
+          :aria-label="i18n.chart.facetExpand(cellName(facetData))"
+          :data-expand="facetData.id"
+          data-export-ignore
+          @click="setExpanded(facetData.id)"
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 1h4v4M11 1 7 5M5 11H1V7M1 11l4-4" /></svg>
+        </button>
+      </div>
       <DualAxisComboChart
-        :key="`chart-${facetData.id}-v${chartVersion}-reset${resetTrigger}`"
+        :key="`chart-${facetData.id}-v${chartVersion}-reset${resetTrigger}${expandedFacet ? '-x' : ''}`"
         :width="cellWidth"
         :height="cellHeight"
         :auto-resize="false"
-        :margin="getCellMargin(facetData.row, facetData.col)"
-        :layers="applySharedLegend(facetData.layers, hiddenSeries, sharedLegend, i18n)"
+        :margin="cellMargin(facetData)"
+        :layers="visibleLayers(facetData.layers)"
         :x-scale-type="xScaleType"
         :x-domain="getFacetXDomain(facetData)"
         :x-axis-format="xAxisFormat || undefined"
@@ -139,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import DualAxisComboChart from './DualAxisComboChart.vue';
 import { unionDomain, useFacetLayout, useGridFacetLayout } from './composables/faceChart/useFacetLayout'
 import type { GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
@@ -151,6 +185,7 @@ import type {
 import type {
   BrushMode,
   ChartAxisDomainEvent,
+  ChartLayer,
   ChartSelectionEvent,
   GridFacetCell,
   TooltipPayload,
@@ -163,10 +198,17 @@ import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import {
   applySharedLegend,
   collectLegend,
+  facetStat,
   fixedTooltipStyle,
   formatXValue,
+  layerLabel,
+  rankFacetValues,
   tooltipRows,
+  type FacetStat,
 } from './composables/faceChart/facetHelpers';
+
+/** 欄列的排列：依名稱、摘要由大到小、由小到大 */
+export type GridFacetSort = 'none' | 'desc' | 'asc'
 
 interface GridFacetChartProps {
   // === 數據配置 ===
@@ -213,6 +255,20 @@ interface GridFacetChartProps {
   scales?: 'free' | 'fixed' | 'free_x' | 'free_y'
   /** 所有格共用一份圖例（放在標題列右側），點選可同時隱藏 / 顯示某系列 */
   sharedLegend?: boolean
+  /** 每格右上角的摘要數字：合計、平均、最大、最小或最後一筆 */
+  stat?: FacetStat | null
+  /** 摘要用哪個系列（圖層名稱或堆疊的段名）；不給時用第一個圖層，堆疊長條為各段相加 */
+  statSeries?: string
+  /** 摘要的格式；不給時用該軸的刻度格式 */
+  statFormat?: ((value: number) => string) | null
+  /** 顯示欄列排列的選單（需要 stat） */
+  sortable?: boolean
+  /** 欄與列依摘要排列（v-model:sort） */
+  sort?: GridFacetSort
+  /** 每格可以放大到整張圖 */
+  expandable?: boolean
+  /** 放大的那一格（v-model:expanded），格式為「欄值-列值」 */
+  expanded?: string | null
 
   // === 互動配置 ===
   /** 是否啟用框選縮放 */
@@ -246,6 +302,13 @@ const props = withDefaults(defineProps<GridFacetChartProps>(), {
   showGrid: true,
   scales: 'free',
   sharedLegend: false,
+  stat: null,
+  statSeries: '',
+  statFormat: null,
+  sortable: false,
+  sort: 'none',
+  expandable: false,
+  expanded: null,
   enableBrush: true,
   brushMode: 'xy',
   syncMode: 'both',
@@ -259,10 +322,58 @@ const emit = defineEmits<{
   'axis-drag': [payload: ChartAxisDomainEvent & GridFacetCell]
   'zoom-reset': []
   'chart-resize': [size: { width: number; height: number }]
+  'update:sort': [sort: GridFacetSort]
+  'update:expanded': [id: string | null]
 }>();
 
+// ===== 共用圖例 =====
+
+const hiddenSeries = ref<Set<string>>(new Set())
+const legendEntries = computed(() => collectLegend(props.data.map((d) => d.layers), i18n.value))
+
+function toggleSeries(label: string): void {
+  const next = new Set(hiddenSeries.value)
+  if (next.has(label)) next.delete(label)
+  else next.add(label)
+  hiddenSeries.value = next
+}
+
+// ===== 摘要、排列、放大 =====
+
+/** 圖例上沒有隱藏的圖層 */
+const visibleLayers = (layers: ChartLayer[] | undefined) => applySharedLegend(layers, hiddenSeries.value, props.sharedLegend, i18n.value)
+/** 每格的摘要：只算圖例上沒有隱藏的系列，數字才和看到的一致 */
+const cellStats = computed(() => {
+  const out = new Map<GridFacetDatum, NonNullable<ReturnType<typeof facetStat>>>()
+  if (!props.stat) return out
+  for (const d of props.data) {
+    const s = facetStat(visibleLayers(d.layers), props.stat, props.statSeries, i18n.value)
+    if (s) out.set(d, s)
+  }
+  return out
+})
+const sortState = ref<GridFacetSort>(props.sort)
+watch(() => props.sort, (v) => { sortState.value = v })
+function setSort(v: GridFacetSort): void {
+  if (v === sortState.value) return
+  sortState.value = v
+  emit('update:sort', v)
+}
+/** 依摘要重新排列欄或列的值 */
+function orderBy(field: string): ((values: unknown[]) => unknown[]) | undefined {
+  const dir = sortState.value
+  if (dir === 'none' || !props.stat) return undefined
+  return (values) => rankFacetValues(values, props.data.map((d) => ({ key: d[field], stat: cellStats.value.get(d)?.value ?? null })), dir)
+}
+
+const idOf = (d: GridFacetDatum) => `${String(d[props.xFacetVar])}-${String(d[props.yFacetVar])}`
+const expandedLocal = ref<string | null>(props.expanded)
+watch(() => props.expanded, (v) => { expandedLocal.value = v })
+/** 放大中的那一格；資料裡沒有時當作沒放大 */
+const expandedFacet = computed(() => (expandedLocal.value === null ? null : (props.data.find((d) => idOf(d) === expandedLocal.value) ?? null)))
+
 /** 標題列高度：有標題或共用圖例時才佔位 */
-const titleBarHeight = computed(() => (props.title || props.sharedLegend ? 36 : 0))
+const titleBarHeight = computed(() => (props.title || props.sharedLegend || (props.sortable && props.stat) || expandedFacet.value ? 36 : 0))
 
 // ===== 使用 Composables =====
 const {
@@ -275,7 +386,10 @@ const {
 
 /** 版面計算要扣掉標題列（getter：保持對 props 的反應性） */
 const layoutProps = {
-  get data() { return props.data },
+  get data() { return expandedFacet.value ? [expandedFacet.value] : props.data },
+  get orderX() { return orderBy(props.xFacetVar) },
+  get orderY() { return orderBy(props.yFacetVar) },
+  visibleLayers,
   get xFacetVar() { return props.xFacetVar },
   get yFacetVar() { return props.yFacetVar },
   get xScaleType() { return props.xScaleType },
@@ -311,11 +425,92 @@ const {
 
 const headerText = (label: string, value: unknown): string => (label ? `${label}：${String(value)}` : String(value))
 
+/** 所有格的排列（放大時畫面上只有一格，但座標範圍與上一格／下一格要看全部） */
+const fullLayout = useGridFacetLayout(
+  {
+    get data() { return props.data },
+    get orderX() { return layoutProps.orderX },
+    get orderY() { return layoutProps.orderY },
+    visibleLayers,
+    get xFacetVar() { return props.xFacetVar },
+    get yFacetVar() { return props.yFacetVar },
+    get xScaleType() { return props.xScaleType },
+  },
+  effectiveWidth,
+  effectiveHeight,
+)
+const allFacets = computed(() => (expandedFacet.value ? fullLayout.gridFacets.value : gridFacets.value))
+
+// 🔧 框選的範圍記在第幾欄第幾列：排列、放大的格改變後會套到別格，先還原
+watch(
+  () => JSON.stringify([uniqueXValues.value.map(String), uniqueYValues.value.map(String)]),
+  () => {
+    if (hasAnyZoom()) handleResetZoom()
+  },
+)
+
+/** 右上角有摘要或放大按鈕時，上方多留一條，不要壓到圖 */
+const cellMargin = (f: GridFacet) => {
+  const m = getCellMargin(f.row, f.col)
+  return props.stat || props.expandable ? { ...m, top: 28 } : m
+}
+
+const cellName = (f: { xValue: unknown; yValue: unknown }): string => `${String(f.xValue)} · ${String(f.yValue)}`
+
+/** 每格摘要的文字與說明 */
+const statTexts = computed(() => {
+  const out = new Map<string, { text: string; title: string }>()
+  const stat = props.stat
+  if (!stat) return out
+  for (const d of props.data) {
+    const s = cellStats.value.get(d)
+    if (!s) continue
+    const axis = s.layer.yAxis === 'right' ? d.yRightAxisFormat : d.yLeftAxisFormat
+    // 至少四位有效數字；整數部分更長時不捨去
+    const digits = Math.min(21, Math.max(4, Math.ceil(Math.log10(Math.abs(s.value) + 1))))
+    const text = props.statFormat ? props.statFormat(s.value) : axis ? axis(s.value) : s.value.toLocaleString(i18n.value.code, { maximumSignificantDigits: digits })
+    // 堆疊長條沒指定段名時是各段相加，不必寫圖層類型
+    const name = props.statSeries || (s.layer.type === 'stacked-bar' ? '' : layerLabel(s.layer, i18n.value))
+    const kind = i18n.value.chart.facetStats[stat]
+    out.set(idOf(d), { text, title: name ? i18n.value.chart.facetStat(name, kind) : kind })
+  }
+  return out
+})
+
+const backRef = ref<HTMLButtonElement | null>(null)
+const liveText = ref('')
+const expandedName = computed(() => (gridFacets.value[0] ? cellName(gridFacets.value[0]) : ''))
+function showCell(id: string | null): void {
+  expandedLocal.value = id
+  emit('update:expanded', id)
+  const s = id === null ? undefined : statTexts.value.get(id)
+  liveText.value = id === null ? i18n.value.chart.facetAll : s ? i18n.value.chart.titled(expandedName.value, `${s.title} ${s.text}`) : expandedName.value
+}
+/** 放大一格（null 回到全部）；找不到那一格時不動 */
+function setExpanded(id: string | null): void {
+  if (id === expandedLocal.value || (id !== null && !props.data.some((d) => idOf(d) === id))) return
+  const from = expandedLocal.value
+  // 按下的按鈕會消失：原本焦點在圖裡時，接到對應的按鈕
+  const hadFocus = !!containerRef.value?.contains(document.activeElement)
+  showCell(id)
+  if (!hadFocus) return
+  void nextTick(() => {
+    if (id !== null) backRef.value?.focus()
+    else [...(containerRef.value?.querySelectorAll<HTMLElement>('[data-expand]') ?? [])].find((el) => el.dataset.expand === from)?.focus()
+  })
+}
+/** 放大時換到上一格（−1）或下一格（1），依畫面順序由左到右、由上到下 */
+function stepExpanded(dir: 1 | -1): void {
+  const ids = fullLayout.gridFacets.value.map((f) => f.id)
+  const at = ids.indexOf(expandedLocal.value ?? '')
+  if (at >= 0) showCell(ids[(at + dir + ids.length) % ids.length])
+}
+
 // ===== 共用座標範圍（scales） =====
 
-const sharedX = computed(() => unionDomain<XDomain>(gridFacets.value.map((f) => f.xDomain)))
-const sharedYLeft = computed(() => unionDomain<YDomain>(gridFacets.value.map((f) => f.yLeftDomain)))
-const sharedYRight = computed(() => unionDomain<YDomain>(gridFacets.value.map((f) => f.yRightDomain)))
+const sharedX = computed(() => unionDomain<XDomain>(allFacets.value.map((f) => f.xDomain)))
+const sharedYLeft = computed(() => unionDomain<YDomain>(allFacets.value.map((f) => f.yLeftDomain)))
+const sharedYRight = computed(() => unionDomain<YDomain>(allFacets.value.map((f) => f.yRightDomain)))
 const fixX = computed(() => props.scales === 'fixed' || props.scales === 'free_y')
 const fixY = computed(() => props.scales === 'fixed' || props.scales === 'free_x')
 
@@ -331,18 +526,6 @@ const getFacetYLeftDomain = (facet: GridFacet) => {
 const getFacetYRightDomain = (facet: GridFacet) => {
   return getYRightDomain(props.syncMode, facet.row, fixY.value ? sharedYRight.value : facet.yRightDomain);
 };
-
-// ===== 共用圖例 =====
-
-const hiddenSeries = ref<Set<string>>(new Set())
-const legendEntries = computed(() => collectLegend(props.data.map((d) => d.layers), i18n.value))
-
-function toggleSeries(label: string): void {
-  const next = new Set(hiddenSeries.value)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  hiddenSeries.value = next
-}
 
 // ===== 事件處理（包裝 Composable 函數） =====
 type BrushEmit = Parameters<typeof handleSelection>[5]
@@ -370,7 +553,15 @@ const tooltipInfo = (payload: TooltipPayload, facet: GridFacet) =>
   tooltipRows(payload, { yLeft: facet.yLeftAxisFormat, yRight: facet.yRightAxisFormat }, i18n.value)
 
 // 容器元素對外開放，方便呼叫端量測尺寸或截圖
-defineExpose({ containerRef })
+defineExpose({
+  containerRef,
+  /** 放大一格（「欄值-列值」；null 回到全部） */
+  setExpanded,
+  /** 改變欄列的排列 */
+  setSort,
+  /** 每格的摘要數字 */
+  stats: () => props.data.map((d) => ({ x: d[props.xFacetVar], y: d[props.yFacetVar], value: cellStats.value.get(d)?.value ?? null })),
+})
 </script>
 
 <style lang="scss" scoped>
@@ -408,6 +599,8 @@ defineExpose({ containerRef })
   padding: 0 12px;
 
   .title-text {
+    // 標題靠左，圖例與控制項靠右
+    margin-right: auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -491,4 +684,59 @@ defineExpose({ containerRef })
   }
 }
 
+.cell-tools {
+  position: absolute;
+  top: 4px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cell-stat {
+  padding: 0 6px;
+  border-radius: 9999px;
+  background-color: rgb(var(--t-surface-primary) / 0.85);
+  color: rgb(var(--t-content-primary));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background-color: rgb(var(--t-surface-primary) / 0.85);
+  color: rgb(var(--t-content-secondary));
+
+  &:hover {
+    color: rgb(var(--t-content-primary));
+    background-color: rgb(var(--t-surface-tertiary));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--t-stroke-focus));
+    outline-offset: 1px;
+  }
+}
+
+.gf-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.gf-link:hover {
+  text-decoration: underline;
+}
+
+.gf-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
 </style>

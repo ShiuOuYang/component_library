@@ -21,6 +21,34 @@
       </div>
     </div>
 
+    <!-- 排程檢查：關鍵路徑、逾期、同列重疊 -->
+    <div v-if="checksVisible" class="flex flex-none flex-wrap items-center gap-1.5 pb-2 text-xs" role="group" :aria-label="i18n.gantt.checks" data-checks>
+      <button
+        v-if="criticalPath.length"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+        :aria-pressed="criticalFocus"
+        :title="i18n.gantt.criticalOnly"
+        data-critical-toggle
+        @click="setCriticalOnly(!criticalFocus)"
+      >
+        <span class="gantt-critical-swatch inline-block h-2.5 w-4 shrink-0 rounded-sm" aria-hidden="true"></span>{{ criticalText }}
+      </button>
+      <span
+        v-for="c in jumpChecks"
+        :key="c.kind"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary"
+        :data-check="c.kind"
+      >
+        <span :class="c.count ? 'text-danger' : ''">{{ c.text }}</span>
+        <template v-if="c.count">
+          <button type="button" class="gt-link" :aria-label="c.prev" data-check-prev @click="jumpCheck(c.kind, -1)">‹</button>
+          <button type="button" class="gt-link" :aria-label="c.next" data-check-next @click="jumpCheck(c.kind, 1)">›</button>
+        </template>
+      </span>
+      <span class="text-content-primary" aria-live="polite" data-check-text>{{ jumpText }}</span>
+    </div>
+
     <!-- 時間軸：放在捲動區外面，列往下捲時一直看得到 -->
     <div class="flex flex-none border-b border-stroke-default" :style="{ height: `${AXIS_HEIGHT}px`, paddingRight: `${gutter}px` }">
       <div
@@ -121,7 +149,7 @@
             </marker>
           </defs>
           <!-- 空白處也要接得到拖曳平移 -->
-          <rect class="gantt-surface" :width="plotWidth" :height="contentHeight" />
+          <rect class="gantt-surface" :width="plotWidth" :height="contentHeight" @click="clearJump" />
           <g class="gantt-rows">
             <rect
               v-for="r in visibleRows"
@@ -156,11 +184,19 @@
                 v-for="l in visibleLinks"
                 :key="l.id"
                 class="gantt-link"
-                :class="{ 'is-violated': l.violated, 'is-active': l.active }"
+                :class="{ 'is-violated': l.violated, 'is-active': l.active, 'is-critical': l.critical, 'is-dim': criticalFocus && !l.critical }"
                 :d="l.d"
                 :marker-end="`url(#${l.violated ? arrowMarkers[1].id : arrowMarkers[0].id})`"
               />
             </g>
+            <!-- 逾期的尾巴：從該結束的時間拉到今天 -->
+            <line
+              v-for="o in overdueTails"
+              :key="`od${o.key}`"
+              class="gantt-overdue-tail"
+              :x1="o.x1" :x2="o.x2" :y1="o.y" :y2="o.y"
+              data-overdue-tail
+            />
             <g
               v-for="bar in visibleBars"
               :key="bar.task.key + ':' + bar.task.index"
@@ -170,6 +206,9 @@
                 'is-highlighted': bar.highlighted,
                 'is-editable': editable,
                 'is-dragging': bar.dragging,
+                'is-critical': criticalSet.has(bar.taskIndex),
+                'is-overdue': overdueSet.has(bar.taskIndex),
+                'is-dim': criticalFocus && !criticalSet.has(bar.taskIndex),
               }"
               :data-key="bar.task.key"
               :tabindex="editable ? 0 : undefined"
@@ -228,6 +267,14 @@
                 />
               </template>
             </g>
+            <rect
+              v-for="c in conflictRects"
+              :key="`cf${c.key}`"
+              class="gantt-conflict"
+              :x="c.x" :y="c.y" :width="c.w" :height="barHeight + 4"
+              rx="2"
+              data-conflict
+            />
             <line
               v-if="todayX !== null"
               class="gantt-today"
@@ -286,6 +333,11 @@ import {
   buildRows,
   estimateTextWidth,
   formatDuration,
+  ganttConflicts,
+  ganttCriticalPath,
+  ganttDue,
+  ganttOverdue,
+  ganttSlack,
   groupByRow,
   linkPath,
   nonWorkingRanges,
@@ -315,6 +367,7 @@ import { useLocale } from '../shared/config'
  * - 只畫看得到的列：上千列、上萬筆任務也能順暢捲動
  * - 相依箭頭（完成才開始）；後續任務開始得比前置任務結束早時標紅
  * - 非工作日（例如週末、假日）畫上底色
+ * - 排程檢查：showCritical 標出決定完成時間的關鍵路徑、showOverdue 標出逾期、showConflicts 標出同一列時間重疊的任務，‹ › 逐一跳過去
  * - editable：拖曳移動、拉兩端調整長短、方向鍵微調。元件不改資料 —— 送出 task-change，由呼叫端更新 data
  */
 
@@ -479,6 +532,18 @@ interface GanttChartProps {
   /** 畫出相依箭頭 */
   showDependencies?: boolean
 
+  // === 排程檢查 ===
+  /** 標出關鍵路徑（決定最後完成時間的那一串任務，需要相依關係） */
+  showCritical?: boolean
+  /** 只強調關鍵路徑，其他任務變淡（v-model:criticalOnly） */
+  criticalOnly?: boolean
+  /** 標出逾期：該結束了還沒完成的任務 */
+  showOverdue?: boolean
+  /** 算完成的狀態（逾期判斷用；進度 100% 也算完成） */
+  doneStatuses?: string[]
+  /** 標出同一列時間重疊的任務 */
+  showConflicts?: boolean
+
   // === 相依配置 ===
   /** 另外給的相依關係（與 dependencyField 合併） */
   dependencies?: GanttDependency[] | null
@@ -560,6 +625,11 @@ const props = withDefaults(defineProps<GanttChartProps>(), {
   emptyText: undefined,
   showDependencies: true,
   dependencies: null,
+  showCritical: false,
+  criticalOnly: false,
+  showOverdue: false,
+  doneStatuses: () => ['done'],
+  showConflicts: false,
   enableTooltip: true,
   enableZoom: true,
   wheelZoomModifier: 'ctrl',
@@ -597,6 +667,7 @@ const emit = defineEmits<{
   'zoom-reset': []
   'legend-toggle': [payload: { status: string; hidden: boolean }]
   'update:hiddenStatuses': [value: string[]]
+  'update:criticalOnly': [value: boolean]
 }>()
 
 /** 時間軸高度：上層（月、日）+ 下層（日、時） */
@@ -1040,7 +1111,7 @@ function makeBar(i: number, start: number, end: number, r: number, nextStartX: n
     labelText,
     labelX,
     labelInside,
-    highlighted: highlightTarget.value !== null && t.key === highlightTarget.value,
+    highlighted: (highlightTarget.value !== null && t.key === highlightTarget.value) || jumpKeys.value.includes(t.key),
     dragging,
     ariaLabel: props.editable
       ? t.milestone
@@ -1092,7 +1163,7 @@ const visibleLinks = computed(() => {
   const [first, last] = visibleRange.value
   const inView = (r: number) => r >= first && r <= last
   const d = drag.value
-  const out: { id: string; d: string; violated: boolean; active: boolean }[] = []
+  const out: { id: string; d: string; violated: boolean; active: boolean; critical: boolean }[] = []
   for (const link of links.value) {
     const a = placement(link.from)
     const b = placement(link.to)
@@ -1108,10 +1179,130 @@ const visibleLinks = computed(() => {
       d: linkPath(x1, a.row * rh + rh / 2, x2, b.row * rh + rh / 2, rh),
       violated: b.start < a.end,
       active: focus === link.from || focus === link.to,
+      critical: criticalSet.value.has(link.from) && criticalSet.value.has(link.to),
     })
   }
   return out
 })
+
+// === 排程檢查 ===
+
+const isShown = (i: number) => !hidden.value.has(statusKey(tasks.value[i].status))
+const nameOf = (i: number) => tasks.value[i].label || tasks.value[i].key
+
+const criticalPath = computed(() => (props.showCritical ? ganttCriticalPath(tasks.value, links.value) : []))
+const criticalSet = computed(() => new Set(criticalPath.value))
+const criticalText = computed(() => {
+  const l = criticalPath.value
+  return l.length ? i18n.value.gantt.critical(l.length, formatTime(Math.max(...l.map((i) => tasks.value[i].displayEnd)))) : ''
+})
+/** 一段時間裡的非工作時間（週末、假日） */
+const offTime = (a: number, b: number) =>
+  nonWorkingRanges([a, b], nonWorkingDaySet.value, holidaySet.value).reduce((sum, [x, y]) => sum + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0)
+const slack = computed(() => (props.showCritical ? ganttSlack(tasks.value, links.value, offTime) : new Map<number, number>()))
+const criticalOnlyState = ref(props.criticalOnly)
+watch(
+  () => props.criticalOnly,
+  (v) => {
+    criticalOnlyState.value = v
+  }
+)
+const criticalFocus = computed(() => criticalOnlyState.value && criticalPath.value.length > 0)
+function setCriticalOnly(v: boolean): void {
+  if (v === criticalOnlyState.value) return
+  criticalOnlyState.value = v
+  emit('update:criticalOnly', v)
+}
+
+const overdue = computed(() => (props.showOverdue ? ganttOverdue(tasks.value, todayTime.value, props.doneStatuses).filter(isShown) : []))
+const overdueSet = computed(() => new Set(overdue.value))
+const conflicts = computed(() => (props.showConflicts ? ganttConflicts(tasks.value, rowGroups.value.map((g) => g.filter(isShown))) : []))
+
+const overdueTails = computed(() => {
+  const xs = xScale.value
+  const x2 = xs(new Date(todayTime.value))
+  const [first, last] = visibleRange.value
+  return overdue.value.flatMap((i) => {
+    const p = placement(i)
+    if (p.row < first || p.row > last) return []
+    const x1 = xs(new Date(p.end))
+    return x2 > x1 ? [{ key: i, x1, x2, y: p.row * props.rowHeight + props.rowHeight / 2 }] : []
+  })
+})
+const conflictRects = computed(() => {
+  // 拖曳中的任務已經不在原位，先不畫
+  if (drag.value?.active) return []
+  const xs = xScale.value
+  const [first, last] = visibleRange.value
+  return conflicts.value
+    .filter((c) => c.row >= first && c.row <= last)
+    .map((c) => {
+      const x = xs(new Date(c.start))
+      return { key: `${c.first}-${c.second}`, x, y: c.row * props.rowHeight + (props.rowHeight - props.barHeight) / 2 - 2, w: Math.max(3, xs(new Date(c.end)) - x) }
+    })
+})
+
+type CheckKind = 'overdue' | 'conflict'
+/** 開了檢查就一直顯示（沒有問題時是 0），改好排程時版面才不會跳 */
+const jumpChecks = computed(() => {
+  const g = i18n.value.gantt
+  const out: { kind: CheckKind; count: number; text: string; prev: string; next: string }[] = []
+  if (props.showOverdue) out.push({ kind: 'overdue', count: overdue.value.length, text: g.overdue(overdue.value.length), prev: g.prevOverdue, next: g.nextOverdue })
+  if (props.showConflicts) out.push({ kind: 'conflict', count: conflicts.value.length, text: g.conflicts(conflicts.value.length), prev: g.prevConflict, next: g.nextConflict })
+  return out
+})
+const checksVisible = computed(() => tasks.value.length > 0 && (criticalPath.value.length > 0 || jumpChecks.value.length > 0))
+const overdueText = (i: number) => i18n.value.gantt.overdueBy(formatDuration(todayTime.value - ganttDue(tasks.value[i]), i18n.value))
+const conflictText = (other: number, c: { start: number; end: number }) => i18n.value.gantt.conflictWith(nameOf(other), formatDuration(c.end - c.start, i18n.value))
+
+/** ‹ › 跳到第幾個；跳到的任務在圖上框出來，說明寫在上面 */
+const jumpAt: Record<CheckKind, number> = { overdue: -1, conflict: -1 }
+const jumpKeys = ref<string[]>([])
+const jumpText = ref('')
+function clearJump(): void {
+  jumpAt.overdue = -1
+  jumpAt.conflict = -1
+  jumpKeys.value = []
+  jumpText.value = ''
+}
+watch(tasks, clearJump)
+/** 跳到下一個（1）或上一個（−1）逾期任務／重疊的地方，並捲到畫面裡；沒有時回傳 false */
+function jumpCheck(kind: CheckKind, dir: 1 | -1): boolean {
+  const n = kind === 'overdue' ? overdue.value.length : conflicts.value.length
+  if (!n) return false
+  const at = jumpAt[kind]
+  const next = at < 0 || at >= n ? (dir > 0 ? 0 : n - 1) : (at + dir + n) % n
+  clearJump()
+  jumpAt[kind] = next
+  if (kind === 'overdue') {
+    const i = overdue.value[next]
+    const t = tasks.value[i]
+    jumpKeys.value = [t.key]
+    jumpText.value = i18n.value.chart.titled(nameOf(i), overdueText(i))
+    scrollToTask(t.key)
+    revealTime(t.end, t.end)
+  } else {
+    const c = conflicts.value[next]
+    jumpKeys.value = [tasks.value[c.first].key, tasks.value[c.second].key]
+    jumpText.value = i18n.value.chart.titled(nameOf(c.second), conflictText(c.first, c))
+    scrollToTask(tasks.value[c.second].key)
+    revealTime(c.start, c.end)
+  }
+  return true
+}
+
+/** 提示框多寫的幾行 */
+function checkLines(i: number): string[] {
+  const g = i18n.value.gantt
+  const out: string[] = []
+  if (overdueSet.value.has(i)) out.push(overdueText(i))
+  for (const c of conflicts.value) {
+    if (c.first === i || c.second === i) out.push(conflictText(c.first === i ? c.second : c.first, c))
+  }
+  const s = slack.value.get(i)
+  if (s !== undefined) out.push(s > 0 ? g.slack(formatDuration(s, i18n.value)) : g.noSlack)
+  return out
+}
 
 function rowData(r: number): Row[] {
   const rows = parsedRows()
@@ -1151,6 +1342,7 @@ const tooltipLines = computed(() => {
   if (t.status) lines.push(kv(g.status, t.statusLabel))
   if (!task || t.milestone) {
     lines.push(kv(g.time, formatTime(t.start.getTime())))
+    if (task) lines.push(...checkLines(hoverIndex.value))
     return lines
   }
   // 拖曳中顯示預覽的時間
@@ -1159,6 +1351,7 @@ const tooltipLines = computed(() => {
   const shift = task.end - task.displayEnd
   lines.push(kv(g.start, formatTime(start)), kv(g.end, formatTime(end - shift)), kv(g.duration, formatDuration(end - start, l)))
   if (t.progress !== null) lines.push(kv(g.progress, `${Math.round(t.progress * 100)}%`))
+  if (!drag.value?.active) lines.push(...checkLines(hoverIndex.value))
   return lines
 })
 
@@ -1170,8 +1363,10 @@ const tooltipStyle = computed(() => {
   const box = containerRef.value?.getBoundingClientRect()
   const w = box?.width || effectiveWidth.value
   const h = box?.height || effectiveHeight.value
-  const flipX = x > w - 220
-  const flipY = y > h - 120
+  // 預設留 220 × 120；有排程檢查的說明時文字比較長、比較多行
+  const lines = tooltipLines.value
+  const flipX = x > w - Math.max(220, ...lines.map((s) => estimateTextWidth(s, 12) + 36))
+  const flipY = y > h - Math.max(120, lines.length * 17 + 44)
   return {
     left: flipX ? undefined : `${x + 14}px`,
     right: flipX ? `${w - x + 14}px` : undefined,
@@ -1229,6 +1424,7 @@ function onBarClick(i: number): void {
     suppressClick = false
     return
   }
+  clearJump()
   emit('task-click', eventPayload(i))
 }
 
@@ -1550,12 +1746,16 @@ function scrollToTask(key: string | number): boolean {
       scrollTop.value = body.scrollTop
     }
   }
-  const [d0, d1] = xScale.value.domain().map((d) => d.getTime())
-  if ((t.end < d0 || t.start > d1) && plotRef.value && zoomBehavior) {
-    const mid = baseX.value(new Date((t.start + t.end) / 2))
-    d3.select(plotRef.value).call(zoomBehavior.translateTo, mid, contentHeight.value / 2)
-  }
+  revealTime(t.start, t.end)
   return true
+}
+
+/** 這段時間完全在畫面外時，把它移到中間 */
+function revealTime(start: number, end: number): void {
+  const [d0, d1] = xScale.value.domain().map((d) => d.getTime())
+  if ((end >= d0 && start <= d1) || !plotRef.value || !zoomBehavior) return
+  const mid = baseX.value(new Date((start + end) / 2))
+  d3.select(plotRef.value).call(zoomBehavior.translateTo, mid, contentHeight.value / 2)
 }
 
 // === 生命週期 ===
@@ -1583,7 +1783,7 @@ onMounted(() => {
   }
 
   measureGutter()
-  if (props.showToday && !Number.isFinite(parseTime(props.today))) {
+  if ((props.showToday || props.showOverdue) && !Number.isFinite(parseTime(props.today))) {
     nowTimer = setInterval(() => {
       now.value = Date.now()
     }, 60_000)
@@ -1621,7 +1821,20 @@ onUnmounted(() => {
   plotEl = null
 })
 
-defineExpose({ resetZoom, scrollToRow, scrollToTask, containerRef })
+defineExpose({
+  resetZoom,
+  scrollToRow,
+  scrollToTask,
+  containerRef,
+  /** 關鍵路徑、逾期、同列重疊的任務鍵（需要開對應的 show*） */
+  checks: () => ({
+    critical: criticalPath.value.map((i) => tasks.value[i].key),
+    overdue: overdue.value.map((i) => tasks.value[i].key),
+    conflicts: conflicts.value.map((c) => ({ first: tasks.value[c.first].key, second: tasks.value[c.second].key, start: new Date(c.start), end: new Date(c.end) })),
+  }),
+  /** 跳到下一個（1）或上一個（−1）逾期任務（'overdue'）或重疊的地方（'conflict'） */
+  jumpCheck,
+})
 </script>
 
 <style scoped>
@@ -1760,6 +1973,65 @@ defineExpose({ resetZoom, scrollToRow, scrollToTask, containerRef })
   stroke-width: 2.5;
 }
 
+/* 關鍵路徑：深色外框 */
+.gantt-task.is-critical .gantt-bar,
+.gantt-task.is-critical .gantt-milestone {
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1.75;
+}
+
+.gantt-critical-swatch {
+  border: 2px solid rgb(var(--t-content-primary));
+}
+
+.gantt-task.is-overdue .gantt-bar,
+.gantt-task.is-overdue .gantt-milestone {
+  stroke: rgb(var(--t-danger));
+  stroke-width: 2;
+}
+
+/* ‹ › 跳到的、呼叫端標出的任務：外框更粗，和關鍵路徑分得開 */
+.gantt-task.is-critical.is-highlighted .gantt-bar,
+.gantt-task.is-overdue.is-highlighted .gantt-bar,
+.gantt-task.is-critical.is-highlighted .gantt-milestone,
+.gantt-task.is-overdue.is-highlighted .gantt-milestone {
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 3.5;
+}
+
+/* 鍵盤焦點蓋過所有狀態的外框 */
+.gantt-task.is-editable:focus-visible .gantt-bar,
+.gantt-task.is-editable:focus-visible .gantt-milestone {
+  stroke: rgb(var(--t-stroke-focus));
+  stroke-width: 3;
+}
+
+.gantt-link.is-critical {
+  stroke-width: 2.25;
+}
+
+.gantt-link.is-critical:not(.is-violated) {
+  stroke: rgb(var(--t-content-primary));
+}
+
+.gantt-task.is-dim,
+.gantt-link.is-dim {
+  opacity: 0.3;
+}
+
+.gantt-overdue-tail {
+  stroke: rgb(var(--t-danger));
+  stroke-width: 2;
+  stroke-dasharray: 2 3;
+}
+
+.gantt-conflict {
+  fill: rgb(var(--t-danger) / 0.35);
+  stroke: rgb(var(--t-danger));
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
 .gantt-progress-track {
   opacity: 0.3;
 }
@@ -1792,5 +2064,20 @@ defineExpose({ resetZoom, scrollToRow, scrollToTask, containerRef })
 
 .gantt-row-label {
   box-sizing: border-box;
+}
+
+.gt-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.gt-link:hover {
+  text-decoration: underline;
+}
+
+.gt-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

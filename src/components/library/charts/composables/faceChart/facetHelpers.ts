@@ -48,7 +48,7 @@ export function collectLegend(layerGroups: (ChartLayer[] | undefined)[], locale:
 
 /**
  * 依共用圖例的顯示狀態處理某個分面的圖層：
- *   - 被隱藏的圖層拿掉
+ *   - 被隱藏的圖層拿掉；堆疊長條只拿掉被隱藏的那一段
  *   - 各分面自己的圖例關掉（已經有共用圖例，不必每一格都畫一份）
  */
 export function applySharedLegend(
@@ -61,7 +61,53 @@ export function applySharedLegend(
   if (!sharedLegend) return layers
   return layers
     .filter((layer) => layer.type === 'trigger-line' || !hidden.has(layerLabel(layer, locale)))
+    // 🔧 堆疊長條的圖例是一段一項，原本點了只有圖例變空心、圖上沒有變化
+    .map((layer) => (layer.type === 'stacked-bar' && layer.stackKeys?.length ? { ...layer, stackKeys: layer.stackKeys.filter((k) => !hidden.has(k)) } : layer))
+    .filter((layer) => layer.type !== 'stacked-bar' || !layer.stackKeys || layer.stackKeys.length > 0)
     .map((layer) => ({ ...layer, legend: { ...layer.legend, show: false } }))
+}
+
+/** 每格摘要的算法 */
+export type FacetStat = 'sum' | 'mean' | 'max' | 'min' | 'last'
+
+/**
+ * 一格的摘要數字
+ * @description 用第一個有數值的圖層（或 series 指定的圖層名稱、堆疊的段名）；堆疊長條先把每一筆的各段相加
+ * @returns 沒有數值時為 null
+ */
+export function facetStat(layers: ChartLayer[] | undefined, stat: FacetStat, series = '', locale: ChptLocale = zhTW): { value: number; layer: ChartLayer } | null {
+  for (const layer of layers ?? []) {
+    if (layer.type === 'trigger-line' || !layer.data) continue
+    const stacked = layer.type === 'stacked-bar' && !!layer.stackKeys?.length
+    const inStack = stacked && layer.stackKeys!.includes(series)
+    if (series && !inStack && layerLabel(layer, locale) !== series) continue
+    const keys = inStack ? [series] : (layer.stackKeys ?? [])
+    const yValue = layer.yValue
+    if (!stacked && !yValue) continue
+    const values = layer.data
+      .map((d) => (stacked ? keys.reduce((s, k) => s + (Number(d[k]) || 0), 0) : Number(yValue!(d) ?? NaN)))
+      .filter((v) => Number.isFinite(v))
+    if (!values.length) continue
+    if (stat === 'last') return { value: values[values.length - 1], layer }
+    const total = values.reduce((a, v) => (stat === 'max' ? Math.max(a, v) : stat === 'min' ? Math.min(a, v) : a + v))
+    return { value: stat === 'mean' ? total / values.length : total, layer }
+  }
+  return null
+}
+
+/** 依摘要排列分面變數的值：同一個值有好幾格時取平均；沒有摘要的排最後，一樣時維持原順序 */
+export function rankFacetValues(values: readonly unknown[], cells: readonly { key: unknown; stat: number | null }[], dir: 'asc' | 'desc'): unknown[] {
+  const score = new Map<unknown, number>()
+  for (const v of values) {
+    const l = cells.filter((c) => c.key === v && c.stat !== null).map((c) => c.stat as number)
+    if (l.length) score.set(v, l.reduce((s, n) => s + n, 0) / l.length)
+  }
+  return [...values].sort((a, b) => {
+    const x = score.get(a)
+    const y = score.get(b)
+    if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined)
+    return dir === 'asc' ? x - y : y - x
+  })
 }
 
 /** X 值的讀數：有 formatter 用 formatter，日期用本地格式，其餘轉字串 */

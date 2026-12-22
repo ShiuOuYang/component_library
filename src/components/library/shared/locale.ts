@@ -4646,6 +4646,17 @@ export interface ChptLocale {
     hiddenSeriesCount: (n: number) => string
     seriesShown: (label: string) => string
     seriesHidden: (label: string) => string
+    facetStat: (name: string, stat: string) => string
+    facetStats: { sum: string; mean: string; max: string; min: string; last: string }
+    facetSort: string
+    facetSortNone: string
+    facetSortDesc: string
+    facetSortAsc: string
+    facetExpand: (name: string) => string
+    facetBack: string
+    facetPrev: string
+    facetNext: string
+    facetAll: string
   }
   boxPlot: {
     title: string
@@ -4794,6 +4805,19 @@ export interface ChptLocale {
     end: string
     duration: string
     progress: string
+    critical: (n: number, end: string) => string
+    criticalOnly: string
+    slack: (duration: string) => string
+    noSlack: string
+    overdue: (n: number) => string
+    overdueBy: (duration: string) => string
+    conflicts: (n: number) => string
+    conflictWith: (name: string, duration: string) => string
+    prevOverdue: string
+    nextOverdue: string
+    prevConflict: string
+    nextConflict: string
+    checks: string
   }
   stateTimeline: {
     title: string
@@ -5705,6 +5729,24 @@ export interface ChptLocale {
     valueText: (series: string, value: string) => string
     axisTitle: (label: string, unit: string) => string
     summary: (title: string, series: string, from: string, to: string) => string
+    rangeHint: string
+    rangeKeyHint: string
+    rangeText: (from: string, to: string, n: number) => string
+    rangeCompare: (series: string, mean: string, rest: string, diff: string) => string
+    rangeMean: (series: string, mean: string) => string
+    zoomRange: string
+    clearRange: string
+    rangeCleared: string
+    outKeyHint: string
+    smooth: string
+    smoothOff: string
+    smoothSet: (n: number) => string
+    smoothed: (value: string) => string
+    outText: (n: number) => string
+    prevOut: string
+    nextOut: string
+    upper: (value: string) => string
+    lower: (value: string) => string
   }
   hexbin: {
     title: string
@@ -11696,6 +11738,17 @@ export const zhTW: ChptLocale = {
     hiddenSeriesCount: (n) => `已隱藏 ${n} 個圖層`,
     seriesShown: (l) => `已顯示 ${l}`,
     seriesHidden: (l) => `已隱藏 ${l}`,
+    facetStat: (name, stat) => `${name}${stat}`,
+    facetStats: { sum: '合計', mean: '平均', max: '最大', min: '最小', last: '最後' },
+    facetSort: '排列',
+    facetSortNone: '依名稱',
+    facetSortDesc: '由大到小',
+    facetSortAsc: '由小到大',
+    facetExpand: (name) => `放大 ${name}`,
+    facetBack: '看全部',
+    facetPrev: '上一格',
+    facetNext: '下一格',
+    facetAll: '已回到全部',
   },
   boxPlot: {
     title: '箱型圖',
@@ -11860,6 +11913,19 @@ export const zhTW: ChptLocale = {
     end: '結束',
     duration: '工期',
     progress: '進度',
+    critical: (n, end) => `關鍵路徑 ${n} 項，${end} 完成`,
+    criticalOnly: '只強調關鍵路徑',
+    slack: (d) => `可延後 ${d}，不影響後續任務`,
+    noSlack: '延後就會影響後續任務',
+    overdue: (n) => `逾期 ${n} 項`,
+    overdueBy: (d) => `逾期 ${d}`,
+    conflicts: (n) => `同列重疊 ${n} 處`,
+    conflictWith: (name, d) => `與 ${name} 重疊 ${d}`,
+    prevOverdue: '上一個逾期任務',
+    nextOverdue: '下一個逾期任務',
+    prevConflict: '上一處重疊',
+    nextConflict: '下一處重疊',
+    checks: '排程檢查',
   },
   stateTimeline: {
     title: '機台狀態時間軸',
@@ -12865,6 +12931,24 @@ export const zhTW: ChptLocale = {
     valueText: (series, value) => `${series} ${value}`,
     axisTitle: (label, unit) => (label && unit ? `${label}（${unit}）` : label || unit),
     summary: (title, series, from, to) => `${title}：${series}，從 ${from} 到 ${to}。數值見下方資料表`,
+    rangeHint: '在圖上拖曳選一段，和其他時間比平均',
+    rangeKeyHint: '，Shift 加左右鍵選一段',
+    rangeText: (from, to, n) => `${from}～${to}（${n} 點）`,
+    rangeCompare: (series, mean, rest, diff) => `${series} 平均 ${mean}（其他時間 ${rest}，${diff}）`,
+    rangeMean: (series, mean) => `${series} 平均 ${mean}`,
+    zoomRange: '放大這段',
+    clearRange: '取消選段',
+    rangeCleared: '已取消選段',
+    outKeyHint: '，n / p 跳到超出界限的點',
+    smooth: '移動平均',
+    smoothOff: '關',
+    smoothSet: (n) => (n > 1 ? `${n} 點移動平均` : '已關閉移動平均'),
+    smoothed: (value) => `平均 ${value}`,
+    outText: (n) => `超出界限 ${n} 點`,
+    prevOut: '上一個超出界限的點',
+    nextOut: '下一個超出界限的點',
+    upper: (value) => `上限 ${value}`,
+    lower: (value) => `下限 ${value}`,
   },
   hexbin: {
     title: '六角密度圖',

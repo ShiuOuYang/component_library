@@ -53,33 +53,40 @@
       <h2 class="text-2xl font-bold text-content-primary mb-2">GridFacetChart 網格分面</h2>
       <p class="text-sm text-content-secondary mb-4">
         <strong>使用時機：</strong>兩個維度交叉比較（廠區 × 產線、機台 × 班別）。每一格是一張小圖，表頭在上方與左側。
+        <code>stat</code> 在每格右上角寫合計或平均，<code>sortable</code> 依它排列欄與列；
+        <code>expandable</code> 可以把一格放大到整張圖，用 ‹ › 換到隔壁、Esc 回到全部。
       </p>
 
       <div class="mb-3 flex flex-wrap items-center gap-4">
         <span class="text-sm text-content-secondary">座標範圍</span>
         <ChptSegmented v-model="gridOpts.scales" :options="scaleOptions" aria-label="座標範圍" size="xs" />
         <ChptSwitch v-model="gridOpts.sharedLegend" label="共用圖例" />
+        <span class="text-sm text-content-secondary">每格摘要</span>
+        <ChptSegmented v-model="gridOpts.stat" :options="statOptions" aria-label="每格摘要" size="xs" />
       </div>
       <p class="mb-3 text-xs text-content-tertiary">
-        切到 fixed 看看：FAB-B 的產量明顯比較高 —— free 模式下每格各自縮放，四張圖看起來差不多高，比較時容易誤判。
+        切到 free 看看：每格各自縮放，六張圖看起來差不多高，看不出 FAB-B 的產量比較高；用 fixed 或右上角的數字才比得出來。
+        點圖例只留 ng，數字、排列與 Y 軸都改成比不良數。
       </p>
       <div class="overflow-x-auto rounded-lg border border-stroke-light">
-        <GridFacetChart
-          :data="gridData"
-          x-facet-var="site"
-          y-facet-var="line"
-          x-facet-label="廠區"
-          y-facet-label="產線"
-          :width="960"
-          :height="560"
-          :auto-resize="false"
-          title="各廠各線週產量"
-          x-scale-type="band"
-          :x-axis-label-rotate="0"
-          :scales="gridOpts.scales"
-          :shared-legend="gridOpts.sharedLegend"
-          :enable-brush="false"
-        />
+        <div class="h-[560px] min-w-[720px]">
+          <GridFacetChart
+            :data="gridData"
+            x-facet-var="site"
+            y-facet-var="line"
+            x-facet-label="廠區"
+            y-facet-label="產線"
+            title="各廠各線週產量"
+            x-scale-type="band"
+            :x-axis-label-rotate="0"
+            :scales="gridOpts.scales"
+            :shared-legend="gridOpts.sharedLegend"
+            :enable-brush="false"
+            :stat="gridOpts.stat"
+            sortable
+            expandable
+          />
+        </div>
       </div>
 
       <div class="mt-6">
@@ -88,6 +95,8 @@
       <ApiTable of="GridFacetChart" title="Props（新增 / 變更）" :rows="gridProps" />
       <ApiTable of="GridFacetChart" title="其他 Props" :rows="gridBaseProps" />
       <ApiTable of="GridFacetChart" title="Events" :rows="gridEvents" />
+      <ApiTable of="GridFacetChart" title="方法（ref）" :rows="gridMethods" />
+      <ApiTable of="-" title="計算函式" :rows="gridFns" />
       <p class="text-sm text-content-secondary mt-4">
         <strong>修正：</strong>title 原本不會顯示（模板被註解掉）；有負值的長條原本會被左軸裁掉、全負值時軸會倒過來；
         框選同步模式下原本忽略每格自己的 domain；預設 tooltip 原本用 absolute 定位視窗座標，圖表不在頁面左上角時會離游標很遠。
@@ -199,7 +208,12 @@ const facetedEvents = [
 ]
 
 // ---- GridFacetChart ----
-const gridOpts = reactive({ scales: 'fixed', sharedLegend: true })
+const gridOpts = reactive({ scales: 'fixed', sharedLegend: true, stat: 'sum' })
+const statOptions = [
+  { label: '合計', value: 'sum' },
+  { label: '平均', value: 'mean' },
+  { label: '最大', value: 'max' },
+]
 const scaleOptions = [
   { label: 'fixed', value: 'fixed' },
   { label: 'free', value: 'free' },
@@ -222,7 +236,10 @@ function cell(site, line, base) {
     ],
   }
 }
-const gridData = [cell('FAB-A', 'L1', 1800), cell('FAB-B', 'L1', 5200), cell('FAB-A', 'L2', 1500), cell('FAB-B', 'L2', 4700)]
+const gridData = [
+  cell('FAB-A', 'L1', 1800), cell('FAB-B', 'L1', 5200), cell('FAB-C', 'L1', 3100),
+  cell('FAB-A', 'L2', 1500), cell('FAB-B', 'L2', 4700), cell('FAB-C', 'L2', 3600),
+]
 
 const gridSample = `<GridFacetChart
   :data="cells"
@@ -231,6 +248,9 @@ const gridSample = `<GridFacetChart
   title="各廠各線週產量"
   scales="fixed"
   shared-legend
+  stat="sum"                 // 每格右上角的數字
+  sortable                   // 欄與列依摘要排列（v-model:sort）
+  expandable                 // 放大單格（v-model:expanded）
 />
 
 // 每一格一筆：用 site / line 決定位置
@@ -247,6 +267,11 @@ const gridBaseProps = [
   { name: 'xScaleType', type: 'XScaleType', def: "'time'", desc: 'X 軸比例尺' },
   { name: 'xAxisFormat / xAxisLabelRotate', type: '(v) => string / number', def: 'null / -45', desc: 'X 軸刻度格式與旋轉角度' },
   { name: 'showGrid', type: 'boolean', def: 'true', desc: '背景格線' },
+  { name: 'stat', type: "'sum' | 'mean' | 'max' | 'min' | 'last' | null", def: 'null', desc: '每格右上角的摘要數字；只算圖例上沒有隱藏的系列' },
+  { name: 'statSeries', type: 'string', def: "''", desc: '摘要用哪個系列（圖層名稱或堆疊的段名）；不給時用第一個圖層，堆疊長條為各段相加' },
+  { name: 'statFormat', type: '((value: number) => string) | null', def: 'null', desc: '摘要的格式；不給時用該軸的刻度格式' },
+  { name: 'sortable / sort', type: "boolean / 'none' | 'desc' | 'asc'", def: "false / 'none'", desc: '欄與列依摘要排列的選單（v-model:sort，需要 stat）；一欄有好幾格時取平均' },
+  { name: 'expandable / expanded', type: 'boolean / string | null', def: 'false / null', desc: '每格可以放大到整張圖；expanded 是放大的那一格（v-model:expanded），格式為「欄值-列值」，例如 FAB-A-L1' },
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'xy'", desc: '框選縮放' },
   { name: 'syncMode', type: "'all' | 'row' | 'col' | 'both' | 'none'", def: "'both'", desc: '框選後怎麼同步：全部、同列共用 Y、同欄共用 X、兩者、或各自獨立' },
   { name: 'enableAxisDrag', type: 'boolean', def: 'false', desc: '拖曳座標軸平移' },
@@ -256,8 +281,19 @@ const gridBaseProps = [
 const gridEvents = [
   { name: 'selection-change', params: 'ChartSelectionEvent & GridFacetCell', desc: '某一格框選結束，帶出 facetId、row、col' },
   { name: 'axis-drag', params: 'ChartAxisDomainEvent & GridFacetCell', desc: '某一格拖曳座標軸' },
-  { name: 'zoom-reset', params: '—', desc: '按「重設縮放」' },
+  { name: 'zoom-reset', params: '—', desc: '按「重設縮放」，或改變排列、放大單格時自動還原' },
+  { name: 'update:sort', params: "'none' | 'desc' | 'asc'", desc: '改變排列（v-model）' },
+  { name: 'update:expanded', params: 'string | null', desc: '放大一格、換到隔壁，或回到全部（v-model）' },
   { name: 'chart-resize', params: '{ width, height }', desc: 'autoResize 量到新尺寸' },
+]
+const gridMethods = [
+  { name: 'setExpanded(id)', type: '(id: string | null) => void', desc: '放大一格（「欄值-列值」）；null 回到全部，找不到時不動' },
+  { name: 'setSort(sort)', type: "(sort: 'none' | 'desc' | 'asc') => void", desc: '改變欄與列的排列' },
+  { name: 'stats()', type: '() => { x, y, value }[]', desc: '每格的摘要數字；沒有數值時 value 為 null' },
+]
+const gridFns = [
+  { name: 'facetStat(layers, stat, series?)', type: '→ { value, layer } | null', def: '—', desc: '一格的摘要：第一個有數值的圖層，或指定的系列' },
+  { name: 'rankFacetValues(values, cells, dir)', type: '→ unknown[]', def: '—', desc: '依摘要排列欄（列）的值；cells 為 { key, stat }[]，沒有摘要的排最後' },
 ]
 
 const gridProps = [

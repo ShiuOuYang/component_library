@@ -187,3 +187,57 @@ export function zoomSlice(xs: readonly number[], domain: readonly [number, numbe
   i1 = Math.min(xs.length - 1, i1 + 1)
   return [i0, i1]
 }
+
+/**
+ * 移動平均：每個點和它之前共 window 個點的平均
+ * @description 自己沒有值時為 null（線照樣斷開）；開頭湊不到半個視窗時也是 null，避免一兩個點就當平均
+ */
+export function movingAverage(values: readonly (number | null)[], window: number): (number | null)[] {
+  const w = Math.floor(window)
+  if (!(w > 1)) return [...values]
+  return values.map((v, i) => {
+    if (v === null) return null
+    const l = values.slice(Math.max(0, i - w + 1), i + 1).filter((n): n is number => n !== null)
+    return l.length >= w / 2 ? l.reduce((s, n) => s + n, 0) / l.length : null
+  })
+}
+
+export interface TimeSeriesSpanStat {
+  series: string
+  /** 範圍內有值的點數 */
+  n: number
+  mean: number
+  min: number
+  max: number
+  /** 範圍外的平均；沒有點時為 null */
+  rest: number | null
+}
+
+/** 一段範圍內每條線的平均與範圍外的平均；範圍內沒有值的線不列 */
+export function spanStats(xs: readonly number[], series: readonly { name: string; raw: readonly (number | null)[] }[], span: readonly [number, number]): TimeSeriesSpanStat[] {
+  const lo = Math.min(span[0], span[1])
+  const hi = Math.max(span[0], span[1])
+  const avg = (l: readonly number[]) => l.reduce((s, v) => s + v, 0) / l.length
+  const out: TimeSeriesSpanStat[] = []
+  for (const s of series) {
+    const a: number[] = []
+    const b: number[] = []
+    s.raw.forEach((v, k) => {
+      if (v !== null) (xs[k] >= lo && xs[k] <= hi ? a : b).push(v)
+    })
+    if (a.length) out.push({ series: s.name, n: a.length, mean: avg(a), min: a.reduce((m, v) => Math.min(m, v)), max: a.reduce((m, v) => Math.max(m, v)), rest: b.length ? avg(b) : null })
+  }
+  return out
+}
+
+export interface TimeSeriesLimits {
+  lower?: number | null
+  upper?: number | null
+}
+
+/** 超出界限的點，依時間排（同一時間依線的順序）；剛好等於界限不算 */
+export function limitBreaches(series: readonly { raw: readonly (number | null)[] }[], limits: TimeSeriesLimits | null): { series: number; index: number }[] {
+  const lower = limits?.lower ?? -Infinity
+  const upper = limits?.upper ?? Infinity
+  return series.flatMap((s, si) => s.raw.flatMap((v, k) => (v !== null && (v < lower || v > upper) ? [{ series: si, index: k }] : []))).sort((a, b) => a.index - b.index || a.series - b.series)
+}
