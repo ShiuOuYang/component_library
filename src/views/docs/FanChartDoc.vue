@@ -16,11 +16,16 @@
           每週的 P5、P25、P50、P75、P95 已由 MES 算好（<code>band-fields</code>、<code>median-field</code>），深色帶是中間一半、淺色帶是 90%；
           黑點是每週一次的抽檢值（<code>actual-field</code>），跑出 P5–P95 的週標紅並在標題列計數。從第 9 週起分布明顯變寬 —— 刀具磨耗的徵兆。
           <strong>滑過圖</strong>看該週的各層範圍與抽檢值，<strong>點一週選取</strong>（<code>v-model:selected</code>）。
-          Tab 進圖後 ← → 換週、Enter 選取、Esc 關閉。
+          Tab 進圖後 ← → 換週、n / p（或標題列 ‹ ›）跳到跑出範圍的週、Enter 選取、Esc 依序關閉提示、取消選段、清選取。
+          <strong>在圖上左右拖曳</strong>選一段期間（<code>range-selectable</code>，鍵盤用 Shift + ← →）：這裡先選了 W09 之後，中位數只偏一點，帶子卻寬了一大截。
+          <code>show-coverage</code> 列出抽檢值實際落在每一層的比例與理論值：P5–P95 應包住 90%，明顯少於這個數就會標「範圍太窄」。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 380px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 440px">
           <FanChart
             v-model:selected="picked"
+            v-model:range="range"
+            range-selectable
+            show-coverage
             :data="weekly"
             x-field="week"
             :band-fields="[['p5', 'p95'], ['p25', 'p75']]"
@@ -115,8 +120,11 @@ const weekly = Array.from({ length: 14 }, (_, i) => {
   }
 })
 const picked = ref(null)
+const range = ref(['W09', 'W14'])
 const wCode = `<FanChart
   v-model:selected="picked"
+  v-model:range="range" range-selectable    // ['W09', 'W14']：與其他週比較
+  show-coverage                      // 抽檢值落在每一層的比例與理論值
   :data="[{ week: 'W01', p5: 24.990, p25: 24.996, p50: 25, p75: 25.004, p95: 25.010, sample: 25.002 }, …]"
   x-field="week"
   :band-fields="[['p5', 'p95'], ['p25', 'p75']]"   // 每層 [下限, 上限]，由外到內
@@ -162,6 +170,9 @@ const props = [
   { name: 'reference / referenceLabel', type: 'number | null / string', def: "null / ''", desc: '參考線（目標、規格）與名稱' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值軸範圍；不給時依資料' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期（v-model:selected）' },
+  { name: 'showCoverage', type: 'boolean', def: 'false', desc: '列出實際值落在每一層的比例與理論值，明顯不符時標出太窄或太寬（需要 actualField）' },
+  { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段期間，與其他期比較中位數與最外層帶的寬度' },
+  { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄] 期別（v-model:range）；需要 rangeSelectable' },
   { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸（高度不含標題列）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器需有高度）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
@@ -176,17 +187,25 @@ const events = [
   { name: 'period-hover', params: '(period: FanPeriod | null)', desc: '滑過或鍵盤移到的期；離開時為 null' },
   { name: 'period-click', params: '(period: FanPeriod)', desc: '點一期或鍵盤 Enter（同時切換選取）' },
   { name: 'update:selected', params: '(key: string | null)', desc: '選取改變（v-model）' },
+  { name: 'update:range', params: '(range: [string, string] | null)', desc: '選取的一段改變（v-model）；拖曳放開後才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: FanPeriod | null, tooltipVisible: boolean }', desc: '自訂提示' }]
 const methods = [
   { name: 'periods()', type: '() => FanPeriod[]', desc: '整理後的每一期' },
   { name: 'outside()', type: "() => { period, side: 'above' | 'below' }[]", desc: '實際值跑出最外層帶的期' },
+  { name: 'coverage()', type: '() => FanCoverage[]', desc: '每一層的覆蓋率：{ p, n, inside, share, expected, verdict }' },
+  { name: 'setRange(range)', type: '(range: [string, string] | null) => void', desc: '指定一段期間；null 取消' },
+  { name: 'rangeSummary()', type: '() => FanSpanSummary | null', desc: '選取的一段與其他期的比較：{ periods, median, restMedian, width, restWidth, outside }' },
+  { name: 'jumpOutside(dir)', type: '(dir: 1 | -1) => void', desc: '跳到下一個（1）或上一個（−1）跑出範圍的期' },
 ]
 const fns = [
   { name: 'fanPeriods(data, options)', type: '→ FanPeriod[]', def: '—', desc: '整理每一期（options 同 props 的欄位與 bands）' },
   { name: 'fanDomain(periods, extra?)', type: '→ [number, number]', def: '—', desc: '數值軸範圍（上下各留 5%）' },
   { name: 'fanOutside(periods) / widestFan(periods)', type: '→ { period, side }[] / FanPeriod | null', def: '—', desc: '跑出範圍的期；最外層最寬的期' },
+  { name: 'fanCoverage(periods)', type: '→ FanCoverage[]', def: '—', desc: '實際值落在每一層的比例；用二項檢定（兩端各 2.5%）判斷 narrow / wide / ok' },
+  { name: 'fanSpanSummary(periods, from, to)', type: '→ FanSpanSummary | null', def: '—', desc: '一段期間（索引，含頭尾）與其他期比較' },
+  { name: 'nextFanOutside(periods, from, dir)', type: '→ number', def: '—', desc: '下一個跑出範圍的期別索引，到底後從另一端繼續；沒有時為 −1' },
   { name: 'DEFAULT_FAN_BANDS', type: '[[5, 95], [25, 75]]', def: '—', desc: '預設的分位數層' },
 ]
 </script>

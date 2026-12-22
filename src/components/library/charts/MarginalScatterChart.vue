@@ -3,6 +3,11 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="rText" data-r>{{ rText }}</span>
+      <span v-if="outText" :style="{ color: outPoints.length ? chartTheme.danger : undefined }" data-out-text>{{ outText }}</span>
+      <span v-if="outPoints.length" class="-ml-2 inline-flex">
+        <button type="button" class="ms-link" :aria-label="t.prevOut" :title="t.prevOut" data-prev-out @click="jumpOut(-1)">‹</button>
+        <button type="button" class="ms-link" :aria-label="t.nextOut" :title="t.nextOut" data-next-out @click="jumpOut(1)">›</button>
+      </span>
       <span v-if="brushText" class="inline-flex items-center gap-1 text-content-primary" data-brush-text>
         {{ brushText }}
         <button type="button" class="ms-link" data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
@@ -27,6 +32,15 @@
         <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: colorOf(gi) }" />{{ g }}
       </button>
     </div>
+
+    <p v-if="compareText" class="text-xs tabular-nums text-content-primary" data-compare-text>{{ compareText }}</p>
+    <!-- 各組自己的相關與斜率：合在一起看可能完全相反 -->
+    <ul v-if="groupStats.length" class="flex flex-wrap gap-1.5 text-xs" data-group-stats>
+      <li v-for="g in groupStats" :key="g.group" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-group-stat="g.group">
+        <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: g.color }" aria-hidden="true" />
+        <span>{{ g.text }}</span>
+      </li>
+    </ul>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!points.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -55,7 +69,7 @@
           </g>
           <rect :x="L.x0" :y="L.y0" :width="L.x1 - L.x0" :height="L.y1 - L.y0" fill="none" :style="{ stroke: chartTheme.axis }" />
           <text :x="L.x1" :y="L.y1 + 30" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }" data-x-label>{{ xAxisText }}</text>
-          <text :x="L.x0 - 6" :y="L.top - 6" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }" data-y-label>{{ yAxisText }}</text>
+          <text x="0" :y="L.top - 6" text-anchor="start" font-size="10" :style="{ fill: chartTheme.textMuted }" data-y-label>{{ yAxisText }}</text>
         </g>
 
         <!-- 上方：X 的邊際直方圖 -->
@@ -75,6 +89,16 @@
           </g>
         </g>
 
+        <!-- 規格界限：延伸到邊際直方圖 -->
+        <g v-if="limitLines.length" pointer-events="none" aria-hidden="true" data-limits>
+          <line v-for="l in limitLines" :key="l.key" :x1="l.x1" :x2="l.x2" :y1="l.y1" :y2="l.y2" :style="{ stroke: chartPalette.critical }" stroke-width="1.25" stroke-dasharray="4 3" :data-limit="l.key" />
+        </g>
+
+        <!-- 各組的迴歸線 -->
+        <g v-if="groupLines.length" pointer-events="none" data-group-regressions>
+          <line v-for="g in groupLines" :key="g.key" :x1="g.x1" :x2="g.x2" :y1="g.y1" :y2="g.y2" :style="{ stroke: g.color }" stroke-width="2" :opacity="g.dim ? 0.2 : 1" :data-group-regression="g.key" />
+        </g>
+
         <!-- 迴歸線 -->
         <line v-if="regLine" :x1="regLine.x1" :x2="regLine.x2" :y1="regLine.y1" :y2="regLine.y2" :style="{ stroke: chartTheme.text }" stroke-width="1.25" stroke-dasharray="5 3" pointer-events="none" data-regression />
 
@@ -88,8 +112,9 @@
             :cx="pv.x"
             :cy="pv.y"
             :r="pv.selected ? 6 : pv.hover ? 5.5 : 3.5"
-            :style="{ fill: pv.color, stroke: pv.selected ? chartTheme.text : chartTheme.surface }"
-            :stroke-width="pv.selected ? 2 : 0.75"
+            :style="{ fill: pv.color, stroke: pv.selected ? chartTheme.text : pv.out ? chartPalette.critical : chartTheme.surface }"
+            :stroke-width="pv.selected || pv.out ? 2 : 0.75"
+            :data-out="pv.out ? '' : undefined"
             :fill-opacity="pv.dim ? 0.15 : 0.85"
             :data-point="pv.p.index"
             :data-in-brush="pv.inBrush ? '' : undefined"
@@ -124,6 +149,7 @@
             <div class="font-semibold text-content-primary">{{ tooltipData.point.label }}<span v-if="tooltipData.point.group" class="ml-1 font-normal text-content-tertiary">{{ tooltipData.point.group }}</span></div>
             <div class="tabular-nums text-content-secondary">{{ xName }} {{ withUnitX(fmtX(tooltipData.point.x)) }}</div>
             <div class="tabular-nums text-content-secondary">{{ yName }} {{ withUnitY(fmtY(tooltipData.point.y)) }}</div>
+            <div v-if="outAxes(tooltipData.point)" class="font-medium" :style="{ color: chartTheme.danger }" data-tooltip-out>{{ outAxes(tooltipData.point) }}</div>
           </template>
           <template v-else>
             <div class="font-semibold text-content-primary">{{ binLabel(tooltipData.axis, tooltipData.bin) }}</div>
@@ -168,7 +194,19 @@ import { useAutoResize } from './composables/useAutoResize'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { correlationPValue, pearson } from './utils/correlation'
-import { inBrush, marginalBins, marginalFit, marginalPoints, type BrushRange, type MarginalBin, type MarginalPoint } from './utils/marginalScatter'
+import {
+  compareBrush,
+  inBrush,
+  marginalBins,
+  marginalFit,
+  marginalGroupStats,
+  marginalOut,
+  marginalPoints,
+  type BrushRange,
+  type MarginalBin,
+  type MarginalLimits,
+  type MarginalPoint,
+} from './utils/marginalScatter'
 import { useLocale } from '../shared/config'
 
 /**
@@ -177,6 +215,9 @@ import { useLocale } from '../shared/config'
  * 中間是兩個變數的散佈圖，上方與右側是各自的直方圖。在散佈圖上拖曳框選一塊範圍，兩側直方圖會標出框選的點落在哪裡，
  * 標題列寫出框選點數、平均與相關係數；滑過直方圖的一箱會強調那一箱的點，點一下就把那一箱設成框選範圍。
  * 常用來看兩個製程參數的關係，以及「某一區的不良是不是集中在另一個參數的某個範圍」。
+ *
+ * - limits：兩軸的規格界限，超出的點加紅框並計數；標題列 ‹ › 或 n / p 逐一跳過去
+ * - show-comparison：框選後列出框內外的平均差與規格外比例；show-group-stats：每組自己的迴歸線、相關係數與斜率
  */
 export type MarginalTooltip = { kind: 'point'; point: MarginalPoint } | { kind: 'bin'; axis: 'x' | 'y'; bin: MarginalBin }
 export interface MarginalScatterChartProps {
@@ -195,6 +236,12 @@ export interface MarginalScatterChartProps {
   yUnit?: string
   /** 最小平方迴歸線 */
   showRegression?: boolean
+  /** 規格界限：{ x: [下限, 上限], y: [下限, 上限] }，沒有的一側給 null */
+  limits?: MarginalLimits | null
+  /** 框選後與框外比較（平均差、規格外比例） */
+  showComparison?: boolean
+  /** 每組自己的迴歸線、相關係數與斜率（需要 groupField） */
+  showGroupStats?: boolean
   /** 框選範圍（v-model:brush） */
   brush?: BrushRange | null
   /** 選取的點（資料列索引，v-model:selected） */
@@ -222,6 +269,9 @@ const props = withDefaults(defineProps<MarginalScatterChartProps>(), {
   xUnit: '',
   yUnit: '',
   showRegression: true,
+  limits: null,
+  showComparison: false,
+  showGroupStats: false,
   brush: null,
   selected: null,
   colors: null,
@@ -318,8 +368,12 @@ const extent = (vs: number[]): [number, number] => {
   }
   return d3.scaleLinear().domain([lo, hi]).nice().domain() as [number, number]
 }
-const xDomain = computed(() => extent(points.value.map((p) => p.x)))
-const yDomain = computed(() => extent(points.value.map((p) => p.y)))
+const limitValues = (l: MarginalLimits['x']): number[] => {
+  const list: readonly (number | null)[] = l ?? []
+  return list.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+}
+const xDomain = computed(() => extent([...points.value.map((p) => p.x), ...limitValues(props.limits?.x)]))
+const yDomain = computed(() => extent([...points.value.map((p) => p.y), ...limitValues(props.limits?.y)]))
 const yTickValues = computed(() => d3.scaleLinear().domain(yDomain.value).ticks(Math.max(2, Math.min(8, Math.floor(svgHeight.value / 70)))))
 /** 版面：主圖 [x0, x1] × [y0, y1]；上方直方圖從 top 到 y0，右側從 x1 到 right */
 const L = computed(() => {
@@ -369,7 +423,7 @@ const brushView = computed(() => {
 function setBrush(b: BrushRange | null): void {
   brushState.value = b
   emit('update:brush', b)
-  liveText.value = b === null ? t.value.cleared : brushText.value
+  liveText.value = b === null ? t.value.cleared : [brushText.value, compareText.value].filter(Boolean).join(t.value.separator)
 }
 /** 點一箱：把那一箱設成框選範圍（另一軸取全部） */
 function brushBin(axis: 'x' | 'y', k: number): void {
@@ -380,6 +434,75 @@ function brushBin(axis: 'x' | 'y', k: number): void {
   const hi = k === list.length - 1 ? b.x1 : b.x1 - (b.x1 - b.x0) * 1e-9
   setBrush(axis === 'x' ? { x: [b.x0, hi], y: [...yDomain.value] } : { x: [...xDomain.value], y: [b.x0, hi] })
 }
+
+// === 規格界限 ===
+const hasLimits = computed(() => limitValues(props.limits?.x).length + limitValues(props.limits?.y).length > 0)
+const isOut = (p: MarginalPoint) => {
+  const o = marginalOut(p, props.limits)
+  return o.x || o.y
+}
+/** 超出規格的點，依 x 排列 */
+const outPoints = computed(() => (hasLimits.value ? points.value.filter(isOut).sort((a, b) => a.x - b.x || a.y - b.y) : []))
+/** 提示框裡寫是哪一軸超出 */
+function outAxes(p: MarginalPoint): string {
+  const o = marginalOut(p, props.limits)
+  return o.x || o.y ? `${[o.x ? xName.value : '', o.y ? yName.value : ''].filter(Boolean).join(' + ')} ${t.value.outside}` : ''
+}
+const outText = computed(() => {
+  if (!hasLimits.value || !points.value.length) return ''
+  const n = outPoints.value.length
+  if (!n) return t.value.allIn
+  const nx = outPoints.value.filter((p) => marginalOut(p, props.limits).x).length
+  const ny = outPoints.value.filter((p) => marginalOut(p, props.limits).y).length
+  const parts = [nx ? t.value.outAxis(xName.value, nx) : '', ny ? t.value.outAxis(yName.value, ny) : ''].filter(Boolean)
+  return t.value.outText(n, pct(n / points.value.length), parts.join(t.value.separator))
+})
+const limitLines = computed(() => [
+  ...limitValues(props.limits?.x).map((v) => ({ key: `x-${v}`, x1: xs.value(v), x2: xs.value(v), y1: L.value.top, y2: L.value.y1 })),
+  ...limitValues(props.limits?.y).map((v) => ({ key: `y-${v}`, x1: L.value.x0, x2: L.value.right, y1: ys.value(v), y2: ys.value(v) })),
+])
+/** 跳到下一個（1）或上一個（−1）超出規格的點，到底後從另一端繼續 */
+function jumpOut(dir: 1 | -1): void {
+  const list = outPoints.value.filter((p) => activeGroup.value === null || p.group === activeGroup.value)
+  if (!list.length) return
+  const cur = hoverPoint.value ?? selectedPoint.value
+  const at = (p: MarginalPoint) => byX.value.findIndex((q) => q.index === p.index)
+  const pos = cur ? at(cur) : -1
+  const next = pos < 0 ? undefined : dir === 1 ? list.find((p) => at(p) > pos) : [...list].reverse().find((p) => at(p) < pos)
+  show(next ?? (dir === 1 ? list[0] : list[list.length - 1]))
+}
+
+// === 框內外比較 ===
+const signedOf = (v: number, f: (v: number) => string, unit: (s: string) => string) => {
+  const s = f(Math.abs(v))
+  // 🔧 四捨五入後是 0 就不加正負號
+  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : v < 0 ? '−' : ''}${unit(s)}`
+}
+const comparison = computed(() => compareBrush(points.value, brushState.value, hasLimits.value ? props.limits : null))
+const compareText = computed(() => {
+  const c = props.showComparison ? comparison.value : null
+  if (!c) return ''
+  const head = t.value.compareText(signedOf(c.dx, fmtX, withUnitX), signedOf(c.dy, fmtY, withUnitY))
+  return c.outInside === null || c.outRest === null ? head : `${head}${t.value.separator}${t.value.compareOut(pct(c.outInside), pct(c.outRest))}`
+})
+
+// === 各組的迴歸 ===
+const statsByGroup = computed(() => (props.showGroupStats && groupKeys.value.length > 1 ? marginalGroupStats(points.value) : []))
+const groupColor = (g: string) => colorOf(Math.max(0, groupKeys.value.indexOf(g)))
+const groupStats = computed(() =>
+  statsByGroup.value.map((g) => ({
+    group: g.group,
+    color: groupColor(g.group),
+    text: t.value.groupStat(g.group, g.n, g.r === null ? '' : rFmt(g.r), g.fit ? minus(defaultFormat(Number(g.fit.slope.toPrecision(3)))) : ''),
+  }))
+)
+const groupLines = computed(() =>
+  statsByGroup.value.flatMap((g) => {
+    if (!g.fit) return []
+    const y = (x: number) => ys.value(Math.max(yDomain.value[0], Math.min(yDomain.value[1], g.fit!.intercept + g.fit!.slope * x)))
+    return [{ key: g.group, color: groupColor(g.group), x1: xs.value(g.x[0]), x2: xs.value(g.x[1]), y1: y(g.x[0]), y2: y(g.x[1]), dim: activeGroup.value !== null && activeGroup.value !== g.group }]
+  })
+)
 
 // === 邊際直方圖 ===
 const edgesOf = (d: [number, number]) => {
@@ -442,6 +565,7 @@ const pointViews = computed(() =>
       y: ys.value(p.y),
       color: pointColor(p),
       inBrush: inB,
+      out: hasLimits.value && isOut(p),
       selected: selectedPoint.value?.index === p.index,
       hover: hoverPoint.value?.index === p.index,
       dim: groupDim || binDim || brushDim,
@@ -479,7 +603,8 @@ const tooltipStyle = computed(() => {
   return tooltipPlacement(L.value.x1, (ys.value(d.bin.x0) + ys.value(d.bin.x1)) / 2, svgWidth.value, svgHeight.value, 180, 46)
 })
 function pointText(p: MarginalPoint): string {
-  return t.value.pointText(p.label, withUnitX(fmtX(p.x)), withUnitY(fmtY(p.y)))
+  const text = t.value.pointText(p.label, withUnitX(fmtX(p.x)), withUnitY(fmtY(p.y)))
+  return outAxes(p) ? `${text}${t.value.separator}${outAxes(p)}` : text
 }
 function show(p: MarginalPoint): void {
   if (hoverIndex.value === p.index) return
@@ -601,6 +726,12 @@ function onKeydown(event: KeyboardEvent): void {
     show(list[i])
     return
   }
+  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!outPoints.value.length) return
+    event.preventDefault()
+    jumpOut(k === 'n' ? 1 : -1)
+    return
+  }
   if ((k === 'Enter' || k === ' ') && hoverPoint.value) {
     event.preventDefault()
     activate(hoverPoint.value)
@@ -616,7 +747,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
-  return `${t.value.summary(name, points.value.length, r.value === null ? '' : rFmt(r.value))}${t.value.keyHint}`
+  return `${t.value.summary(name, points.value.length, r.value === null ? '' : rFmt(r.value))}${outText.value ? `${t.value.separator}${outText.value}` : ''}${t.value.keyHint}${outPoints.value.length ? t.value.outKeyHint : ''}`
 })
 
 defineExpose({
@@ -626,6 +757,14 @@ defineExpose({
   stats: () => ({ n: points.value.length, r: r.value, fit: fit.value }),
   /** 框選範圍內的點 */
   brushed: () => brushPts.value ?? [],
+  /** 超出規格的點 */
+  outOfLimits: () => outPoints.value,
+  /** 跳到下一個（1）或上一個（−1）超出規格的點 */
+  jumpOut,
+  /** 框內與框外的比較；沒有框選或任一邊沒有點時為 null */
+  comparison: () => comparison.value,
+  /** 每組自己的相關與迴歸 */
+  groupStats: () => marginalGroupStats(points.value),
 })
 </script>
 
@@ -645,6 +784,7 @@ defineExpose({
   border-radius: 0.25rem;
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
+  white-space: nowrap;
 }
 
 .ms-link:hover {

@@ -9,6 +9,10 @@
       <span v-if="hasMedian" class="inline-flex items-center gap-1"><span class="inline-block h-0.5 w-3.5" :style="{ background: chartPalette.primary }" />{{ t.median }}</span>
       <span v-if="hasActual" class="inline-flex items-center gap-1"><span class="inline-block h-1.5 w-1.5 rounded-full" :style="{ background: chartTheme.text }" />{{ t.actual }}</span>
       <span v-if="outsideText" class="tabular-nums" data-outside-count>{{ outsideText }}</span>
+      <span v-if="outside.length" class="-ml-2 inline-flex">
+        <button type="button" class="fan-link" :aria-label="t.prevOutside" :title="t.prevOutside" data-prev-outside @click="jumpOutside(-1)">‹</button>
+        <button type="button" class="fan-link" :aria-label="t.nextOutside" :title="t.nextOutside" data-next-outside @click="jumpOutside(1)">›</button>
+      </span>
       <span v-if="selPeriod" class="inline-flex items-center gap-1" data-selected-text>
         {{ t.selected(labelText(selPeriod.key)) }}
         <button
@@ -19,6 +23,20 @@
         >{{ t.clear }}</button>
       </span>
     </div>
+
+    <!-- 帶子準不準：實際落在帶內的比例與理論值 -->
+    <ul v-if="coverage.length" class="flex flex-wrap gap-1.5 text-xs" data-coverage>
+      <li v-for="c in coverage" :key="c.id" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-coverage-band="c.id">
+        <span>{{ c.text }}<span v-if="c.verdict" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ c.verdict }}</span></span>
+      </li>
+    </ul>
+    <p v-if="props.rangeSelectable && periods.length > 1" class="text-xs text-content-secondary" data-range>
+      <template v-if="spanText">
+        <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
+        <button type="button" class="fan-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+      </template>
+      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+    </p>
 
     <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
       <p v-if="!periods.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -74,6 +92,21 @@
           data-selected-band
         />
 
+        <!-- 選取的一段 -->
+        <rect
+          v-if="spanView"
+          :x="spanView.x"
+          :y="M.t"
+          :width="spanView.w"
+          :height="plotH"
+          :style="{ fill: chartTheme.accent, stroke: chartTheme.accent }"
+          fill-opacity="0.08"
+          stroke-width="1"
+          pointer-events="none"
+          aria-hidden="true"
+          data-range-band
+        />
+
         <!-- 分位數帶：由外到內，越內層越深 -->
         <path
           v-for="(b, bi) in bandLayers"
@@ -114,7 +147,7 @@
         <line v-if="cur !== null" :x1="xOf(cur)" :x2="xOf(cur)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.textMuted }" stroke-width="1" pointer-events="none" data-crosshair />
 
         <!-- 滑鼠範圍 -->
-        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-pointer" data-hit @mousemove="onMove" @click="onClick" />
+        <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-pointer" :class="{ 'fan-draggable': props.rangeSelectable }" data-hit @pointerdown="onPointerdown" @mousemove="onMove" @click="onClick" />
       </svg>
 
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
@@ -169,9 +202,10 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
-import { DEFAULT_FAN_BANDS, fanDomain, fanOutside, fanPeriods, widestFan, type FanPeriod } from './utils/fanChart'
+import { DEFAULT_FAN_BANDS, fanCoverage, fanDomain, fanOutside, fanPeriods, fanSpanSummary, nextFanOutside, widestFan, type FanPeriod } from './utils/fanChart'
 import { useLocale } from '../shared/config'
 
 /**
@@ -183,6 +217,9 @@ import { useLocale } from '../shared/config'
  * - 可給每期原始樣本（samplesField）由元件算分位數，或直接給算好的分位數欄位（bandFields、medianField）
  * - forecastStart 之後的期打底標成「預測」；可畫參考線（目標、規格）
  * - 標題列寫出實際值跑出最外層帶的期數；滑過任一處看該期的中位數、各層範圍、樣本數與實際值
+ * - 有期別跑出範圍時，標題列的 ‹ › 或 n / p 逐一跳過去
+ * - show-coverage：列出實際值落在每一層的比例與理論值，看範圍是不是太窄或太寬
+ * - range-selectable：拖曳（或 Shift + ← →）選一段期間，與其他期比較中位數與分布寬度（v-model:range）
  * - 點一期選取（v-model:selected）；鍵盤：Tab 進入後 ← → 換期、Home / End、Enter 選取、Esc 關閉
  * - 附隱藏的完整資料表給螢幕閱讀器
  */
@@ -210,6 +247,12 @@ export interface FanChartProps {
   domain?: [number, number] | null
   /** 選取的期（v-model:selected） */
   selected?: string | null
+  /** 列出實際值落在每一層的比例與理論值（需要 actualField） */
+  showCoverage?: boolean
+  /** 可拖曳選一段期間與其他期比較 */
+  rangeSelectable?: boolean
+  /** 選取的一段 [起, 迄] 期別（v-model:range） */
+  range?: [string, string] | null
   width?: number
   height?: number
   autoResize?: boolean
@@ -237,6 +280,9 @@ const props = withDefaults(defineProps<FanChartProps>(), {
   referenceLabel: '',
   domain: null,
   selected: null,
+  showCoverage: false,
+  rangeSelectable: false,
+  range: null,
   width: 640,
   height: 320,
   autoResize: false,
@@ -253,6 +299,7 @@ const emit = defineEmits<{
   (e: 'period-hover', period: FanPeriod | null): void
   (e: 'period-click', period: FanPeriod): void
   (e: 'update:selected', key: string | null): void
+  (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -397,6 +444,74 @@ const selIndex = computed(() => {
 })
 const selPeriod = computed(() => (selIndex.value === null ? null : periods.value[selIndex.value]))
 
+// === 帶子準不準 ===
+const pct = (v: number) => `${Math.round(v * 100)}%`
+const coverage = computed(() =>
+  (props.showCoverage ? fanCoverage(periods.value) : []).map((c) => ({
+    id: bandId(c.p),
+    text: t.value.coverageText(t.value.band(c.p[0], c.p[1]), c.inside, c.n, pct(c.share), pct(c.expected)),
+    verdict: c.verdict === 'narrow' ? t.value.coverageNarrow : c.verdict === 'wide' ? t.value.coverageWide : '',
+  }))
+)
+
+// === 選一段期間 ===
+const rangeLocal = ref<[string, string] | null>(props.range)
+// 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
+watch(
+  () => JSON.stringify(props.range),
+  () => {
+    rangeLocal.value = props.range
+  }
+)
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.rangeSelectable && periods.value.length > 1,
+  indexAt: (e) => indexOfX(e.clientX - (containerRef.value?.getBoundingClientRect().left ?? 0)),
+  onSelect: (s) => setSpan(s),
+})
+const span = computed<[number, number] | null>(() => {
+  if (!props.rangeSelectable) return null
+  if (dragSpan.value) return dragSpan.value
+  if (!rangeLocal.value) return null
+  const [a, b] = rangeLocal.value.map((v) => periods.value.findIndex((p) => p.key === String(v)))
+  // 🔧 資料改變後找不到頭尾時不畫（不要猜一個範圍）
+  return a < 0 || b < 0 ? null : [Math.min(a, b), Math.max(a, b)]
+})
+const spanSummary = computed(() => (span.value ? fanSpanSummary(periods.value, span.value[0], span.value[1]) : null))
+const spanView = computed(() => (span.value ? { x: xOf(span.value[0]) - step.value / 2, w: (span.value[1] - span.value[0] + 1) * step.value } : null))
+const signed = (v: number) => {
+  const s = fmt(Math.abs(v))
+  // 🔧 四捨五入後是 0 就不加正負號
+  return `${Number(s.replace(/[^\d.]/g, '')) === 0 ? '' : v > 0 ? '+' : v < 0 ? '−' : ''}${withUnit(s)}`
+}
+const spanText = computed(() => {
+  const s = spanSummary.value
+  if (!s || !span.value) return ''
+  const [a, b] = span.value.map((i) => labelText(periods.value[i].key))
+  // 寬度用百分比比較：±0.003 看不出是變寬一成還是一倍
+  const change = s.width !== null && s.restWidth ? s.width / s.restWidth - 1 : null
+  return [
+    t.value.rangeText(a, b, s.periods),
+    ...(s.median === null ? [] : [t.value.rangeMedian(withUnit(fmt(s.median)), s.restMedian === null ? '' : signed(s.median - s.restMedian))]),
+    ...(s.width === null ? [] : [t.value.rangeWidth(outerLabel.value, withUnit(fmt(s.width)), change === null ? '' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${pct(Math.abs(change))}`)]),
+    ...(s.outside ? [t.value.rangeOutside(s.outside)] : []),
+  ].join(t.value.separator)
+})
+function setRange(v: [string, string] | null): void {
+  rangeLocal.value = v
+  emit('update:range', v)
+  liveText.value = v ? spanText.value : t.value.rangeCleared
+}
+function setSpan(s: [number, number]): void {
+  setRange([periods.value[s[0]].key, periods.value[s[1]].key])
+}
+/** Shift + ← → 的起點；沒按 Shift 移動後重新計算 */
+let anchor: number | null = null
+/** 跳到上一個（−1）或下一個（1）跑出範圍的期 */
+function jumpOutside(dir: 1 | -1): void {
+  const i = nextFanOutside(periods.value, active.value, dir)
+  if (i >= 0) show(i)
+}
+
 const tooltipData = computed(() => (cur.value !== null ? (periods.value[cur.value] ?? null) : null))
 const tooltipStyle = computed(() => {
   const p = tooltipData.value
@@ -435,13 +550,17 @@ watch(periods, (l) => {
 function indexAt(event: MouseEvent): number {
   const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
   const rect = svg?.getBoundingClientRect()
-  const x = event.clientX - (rect?.left ?? 0)
+  return indexOfX(event.clientX - (rect?.left ?? 0))
+}
+function indexOfX(x: number): number {
   return Math.max(0, Math.min(periods.value.length - 1, Math.floor((x - M.value.l) / step.value)))
 }
 function onMove(event: MouseEvent): void {
   if (periods.value.length) show(indexAt(event))
 }
 function onClick(event: MouseEvent): void {
+  // 拖曳結束時的 click 不算選取
+  if (consumeClick()) return
   if (periods.value.length) toggleSelect(indexAt(event))
 }
 
@@ -470,7 +589,21 @@ function onKeydown(event: KeyboardEvent): void {
     else if (k === 'End') next = n - 1
     else if (c === null) next = selIndex.value ?? (k === 'ArrowLeft' ? n - 1 : 0)
     else next = Math.min(n - 1, Math.max(0, c + (k === 'ArrowLeft' ? -1 : 1)))
+    if (event.shiftKey && props.rangeSelectable && c !== null) {
+      anchor ??= c
+      show(next)
+      if (anchor !== next) setSpan([Math.min(anchor, next), Math.max(anchor, next)])
+      else setRange(null)
+      return
+    }
+    anchor = null
     show(next)
+    return
+  }
+  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!outside.value.length) return
+    event.preventDefault()
+    jumpOutside(k === 'n' ? 1 : -1)
     return
   }
   if ((k === 'Enter' || k === ' ') && cur.value !== null) {
@@ -480,6 +613,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
+    else if (span.value) setRange(null)
     else if (selPeriod.value) setSelected(null)
   }
 }
@@ -493,7 +627,7 @@ const ariaLabel = computed(() => {
     const w = widestFan(periods.value)
     base = w ? t.value.summaryWidest(name, n, labelText(w.key)) : t.value.summaryPlain(name, n)
   }
-  return `${base}${t.value.keyHint}`
+  return `${base}${t.value.keyHint}${outside.value.length ? t.value.outsideKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 
 defineExpose({
@@ -501,6 +635,14 @@ defineExpose({
   periods: () => periods.value,
   /** 實際值跑出最外層帶的期 */
   outside: () => outside.value,
+  /** 實際值落在每一層的比例與理論值 */
+  coverage: () => fanCoverage(periods.value),
+  /** 指定一段期間 [起, 迄]；null 取消 */
+  setRange,
+  /** 選取的一段與其他期的比較；沒有選時為 null */
+  rangeSummary: () => spanSummary.value,
+  /** 跳到下一個（1）或上一個（−1）跑出範圍的期 */
+  jumpOutside,
 })
 </script>
 
@@ -516,10 +658,30 @@ defineExpose({
   border-radius: 4px;
 }
 
+/* 左右拖曳選一段；上下滑動仍可捲頁 */
+.fan-draggable {
+  touch-action: pan-y;
+}
+
 .fan-halo {
   paint-order: stroke;
   stroke: rgb(var(--t-surface-primary));
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+.fan-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.fan-link:hover {
+  text-decoration: underline;
+}
+
+.fan-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 </style>

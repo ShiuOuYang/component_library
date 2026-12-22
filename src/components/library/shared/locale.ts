@@ -6212,6 +6212,20 @@ export interface ChptLocale {
     summaryWidest: (title: string, n: number, widest: string) => string
     summaryPlain: (title: string, n: number) => string
     tableCaption: (title: string) => string
+    prevOutside: string
+    nextOutside: string
+    outsideKeyHint: string
+    coverageText: (band: string, inside: number, n: number, share: string, expected: string) => string
+    coverageNarrow: string
+    coverageWide: string
+    rangeHint: string
+    rangeKeyHint: string
+    rangeText: (from: string, to: string, n: number) => string
+    rangeMedian: (median: string, diff: string) => string
+    rangeWidth: (band: string, width: string, change: string) => string
+    rangeOutside: (n: number) => string
+    clearRange: string
+    rangeCleared: string
   }
   survival: {
     title: string
@@ -6344,6 +6358,24 @@ export interface ChptLocale {
     selected: (ring: string, sector: string, value: string) => string
     summary: (name: string, rings: number, sectors: number, total: string) => string
     tableCaption: (name: string) => string
+    aggregate: string
+    aggSum: string
+    aggMean: string
+    aggMax: string
+    aggCount: string
+    ringFocusOf: (ring: string, stat: string, value: string, peakSector: string) => string
+    sectorFocusOf: (sector: string, stat: string, value: string) => string
+    summaryOf: (name: string, rings: number, sectors: number, stat: string, value: string) => string
+    spanFrom: string
+    spanTo: string
+    spanNone: string
+    spanKeyHint: string
+    spanText: (from: string, to: string, n: number) => string
+    spanTotal: (total: string, share: string, expected: string) => string
+    spanStat: (stat: string, value: string, rest: string) => string
+    spanPeak: (ring: string, value: string) => string
+    clearSpan: string
+    spanCleared: string
   }
   ecdf: {
     title: string
@@ -6400,6 +6432,17 @@ export interface ChptLocale {
     binSelected: (n: number) => string
     summary: (name: string, n: number, r: string) => string
     tableCaption: (name: string) => string
+    separator: string
+    outText: (n: number, share: string, parts: string) => string
+    outAxis: (axis: string, n: number) => string
+    allIn: string
+    outside: string
+    nextOut: string
+    prevOut: string
+    outKeyHint: string
+    compareText: (dx: string, dy: string) => string
+    compareOut: (inside: string, rest: string) => string
+    groupStat: (name: string, n: number, r: string, slope: string) => string
   }
   tornado: {
     title: string
@@ -13258,6 +13301,20 @@ export const zhTW: ChptLocale = {
     summaryWidest: (name, n, w) => `${name}：${n} 期，分布最寬的是 ${w}`,
     summaryPlain: (name, n) => `${name}：${n} 期`,
     tableCaption: (name) => `${name}：各期分位數`,
+    prevOutside: '上一個跑出範圍的期別',
+    nextOutside: '下一個跑出範圍的期別',
+    outsideKeyHint: '，n / p 跳到跑出範圍的期別',
+    coverageText: (band, inside, n, share, expected) => `${band} 內 ${inside} / ${n} 期（${share}，應為 ${expected}）`,
+    coverageNarrow: '範圍太窄',
+    coverageWide: '範圍太寬',
+    rangeHint: '在圖上拖曳選一段期間，與其他期比較',
+    rangeKeyHint: '，Shift 加左右鍵選一段',
+    rangeText: (from, to, n) => `${from}～${to}（${n} 期）`,
+    rangeMedian: (median, diff) => `中位數平均 ${median}${diff ? `（比其他期 ${diff}）` : ''}`,
+    rangeWidth: (band, width, change) => `${band} 平均寬 ${width}${change ? `（比其他期 ${change}）` : ''}`,
+    rangeOutside: (n) => `跑出範圍 ${n} 期`,
+    clearRange: '取消選段',
+    rangeCleared: '已取消選段',
   },
   survival: {
     title: '存活曲線',
@@ -13390,6 +13447,24 @@ export const zhTW: ChptLocale = {
     selected: (ring, sector, value) => `已選 ${ring} ${sector}：${value}`,
     summary: (name, rings, sectors, total) => `${name}：${rings} 圈 × ${sectors} 個扇區，合計 ${total}`,
     tableCaption: (name) => `${name}：各圈各扇區的數值`,
+    aggregate: '彙總方式',
+    aggSum: '加總',
+    aggMean: '平均',
+    aggMax: '最大',
+    aggCount: '筆數',
+    ringFocusOf: (ring, stat, value, peakSector) => `${ring}：${stat} ${value}，最高在 ${peakSector}`,
+    sectorFocusOf: (sector, stat, value) => `${sector}：${stat} ${value}`,
+    summaryOf: (name, rings, sectors, stat, value) => `${name}：${rings} 圈 × ${sectors} 個扇區，${stat} ${value}`,
+    spanFrom: '時段起點',
+    spanTo: '時段終點',
+    spanNone: '選時段',
+    spanKeyHint: '、Shift 加左右鍵選一段',
+    spanText: (from, to, n) => `${from}～${to}（${n} 格）`,
+    spanTotal: (total, share, expected) => `合計 ${total}，佔 ${share}（平均分布是 ${expected}）`,
+    spanStat: (stat, value, rest) => `${stat} ${value}${rest ? `，其他 ${rest}` : ''}`,
+    spanPeak: (ring, value) => `最高的是 ${ring} ${value}`,
+    clearSpan: '取消選段',
+    spanCleared: '已取消選段',
   },
   ecdf: {
     title: '累積分布圖',
@@ -13446,6 +13521,17 @@ export const zhTW: ChptLocale = {
     binSelected: (n) => `其中框選 ${n} 點`,
     summary: (name, n, r) => `${name}：${n} 點${r ? `，r = ${r}` : ''}`,
     tableCaption: (name) => `${name}：兩個變數的摘要`,
+    separator: '，',
+    outText: (n, share, parts) => `規格外 ${n} 點（${share}）：${parts}`,
+    outAxis: (axis, n) => `${axis} ${n}`,
+    allIn: '都在規格內',
+    outside: '超出規格',
+    nextOut: '下一個超出規格的點',
+    prevOut: '上一個超出規格的點',
+    outKeyHint: '、n / p 跳到超出規格的點',
+    compareText: (dx, dy) => `與框外相比：X ${dx}、Y ${dy}`,
+    compareOut: (inside, rest) => `規格外 ${inside}，框外 ${rest}`,
+    groupStat: (name, n, r, slope) => `${name}（n ${n}）${r ? `r = ${r}` : ''}${r && slope ? '、' : ''}${slope ? `斜率 ${slope}` : ''}`,
   },
   tornado: {
     title: '龍捲風圖',

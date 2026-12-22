@@ -15,11 +15,14 @@
         <p class="text-sm text-content-secondary mb-4">
           每筆是一次警報（時間與星期），不給 <code>value-field</code> 就計算筆數。標題列寫出最高的格子，中心顯示合計或滑過的格子。
           <strong>點星期按鈕</strong>強調整圈、<strong>點外圈的時刻</strong>強調整個時段、<strong>點色階圖例</strong>只看某一級、<strong>點格子</strong>選取（<code>v-model:selected</code>）。
-          Tab 進圖後 ← → 換時段、↑ ↓ 換星期（↑ 往外）、Enter 選取、Esc 依序關閉提示、清選取、清強調。
+          Tab 進圖後 ← → 換時段、↑ ↓ 換星期（↑ 往外）、Enter 選取、Esc 依序關閉提示、取消選段、清選取、清強調。
+          用選單<strong>選一段時段</strong>（<code>span-selectable</code>，鍵盤用 Shift + ← →），可以跨過午夜：這裡先選了夜班 22 時～5 時，列出佔比與「平均分布時應佔多少」。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 460px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 540px">
           <RadialHeatmapChart
             v-model:selected="picked"
+            v-model:span="span"
+            span-selectable
             :data="alarms"
             ring-field="day"
             sector-field="hour"
@@ -41,13 +44,11 @@
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">逐年比較：每月停機時數</h2>
           <p class="text-sm text-content-secondary mb-4">
-            扇區換成 12 個月、圈換成年份，同一欄位有多筆時依 <code>aggregate</code> 彙總（加總、平均、最大值或筆數）。
+            扇區換成 12 個月、圈換成年份，同一格有多筆時依 <code>aggregate</code> 彙總，右上角可切換加總、平均、最大值或筆數（<code>aggregate-switchable</code>）。
             可以自訂色階顏色與級數；缺資料的格子留白。
           </p>
           <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span class="text-content-secondary">彙總：</span>
-            <ChptButton v-for="a in aggs" :key="a.key" size="sm" :class="agg === a.key ? '' : 'is-outline'" @click="agg = a.key">{{ a.label }}</ChptButton>
-            <span class="text-content-secondary ml-2">級數：</span>
+            <span class="text-content-secondary">級數：</span>
             <ChptButton v-for="n in [3, 5, 7]" :key="n" size="sm" :class="levels === n ? '' : 'is-outline'" @click="levels = n">{{ n }}</ChptButton>
             <ChptButton size="sm" :class="warm ? '' : 'is-outline'" @click="warm = !warm">暖色</ChptButton>
           </div>
@@ -57,7 +58,8 @@
               ring-field="year"
               sector-field="month"
               value-field="hours"
-              :aggregate="agg"
+              v-model:aggregate="agg"
+              aggregate-switchable
               :sectors="months"
               :levels="levels"
               :colors="warm ? warmColors.slice(0, levels) : null"
@@ -121,8 +123,10 @@ const alarms = days.flatMap((day, di) =>
   })
 )
 const picked = ref(null)
+const span = ref(['22', '5'])
 const aCode = `<RadialHeatmapChart
   v-model:selected="picked"            // { ring, sector }
+  v-model:span="span" span-selectable  // ['22', '5']：順時針，可跨過午夜
   :data="[{ day: '週一', hour: '7' }, …]"  // 每筆一次警報
   ring-field="day"                     // 圈：內到外
   sector-field="hour"                  // 扇區：從 12 點方向順時針
@@ -143,12 +147,6 @@ const downtime = years.flatMap((year, yi) =>
     return Array.from({ length: n }, (_, k) => ({ year, month, hours: +(summer * (1 + rand(yi * 40 + mi * 3 + k, 9) * 3) * (1 - yi * 0.15)).toFixed(1) }))
   })
 )
-const aggs = [
-  { key: 'sum', label: '加總' },
-  { key: 'mean', label: '平均' },
-  { key: 'max', label: '最大' },
-  { key: 'count', label: '筆數' },
-]
 const agg = ref('sum')
 const levels = ref(5)
 const warm = ref(false)
@@ -159,7 +157,8 @@ const mCode = `<RadialHeatmapChart
   ring-field="year"
   sector-field="month"
   value-field="hours"
-  aggregate="sum"                      // sum / mean / max / count
+  v-model:aggregate="agg"              // sum / mean / max / count
+  aggregate-switchable                 // 標題列切換彙總方式
   :levels="5"
   :colors="['#fef3c7', …]"             // 淺到深，數量決定級數
   @cell-hover="(cell) => …"
@@ -169,7 +168,10 @@ const props = [
   { name: 'data', type: 'Record<string, unknown>[]', def: '—', desc: '明細或彙總資料；圈或扇區欄位是空值的列略過' },
   { name: 'ringField / sectorField', type: 'string', def: "'ring' / 'sector'", desc: '圈（內到外）與扇區（從 12 點方向順時針）的欄位' },
   { name: 'valueField', type: 'string', def: "''", desc: '數值欄位；不給時計算筆數' },
-  { name: 'aggregate', type: "'sum' | 'mean' | 'count' | 'max' | null", def: 'null', desc: '同一格多筆時的彙總；null 時有數值欄位用 sum、否則 count' },
+  { name: 'aggregate', type: "'sum' | 'mean' | 'count' | 'max' | null", def: 'null', desc: '同一格多筆時的彙總（v-model:aggregate）；null 時有數值欄位用 sum、否則 count' },
+  { name: 'aggregateSwitchable', type: 'boolean', def: 'false', desc: '標題列顯示加總、平均、最大、筆數的切換（需要 valueField）' },
+  { name: 'spanSelectable', type: 'boolean', def: 'false', desc: '可選一段連續的扇區，列出合計、佔比與平均分布時的比例（平均與最大則和其他時段比）' },
+  { name: 'span', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄] 扇區，順時針、可跨過起點（v-model:span）；需要 spanSelectable' },
   { name: 'rings / sectors', type: 'string[]', def: '[]', desc: '圈、扇區的順序；沒列到的依出現順序接在後面' },
   { name: 'levels', type: 'number', def: '5', desc: '色階級數（給 colors 時以 colors 長度為準）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各級顏色（淺到深）；預設用主題色深淺' },
@@ -185,8 +187,8 @@ const props = [
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
 ]
 const dataRows = [
-  { name: 'RadialCell', type: '{ ring, sector, ri, si, value, count, rows }', def: '—', desc: 'value 為 null 表示沒有資料；rows 是落在這格的原始資料' },
-  { name: 'RadialHeatmapResult', type: '{ rings, sectors, cells, ringTotals, sectorTotals, domain }', def: '—', desc: 'cells 依 ri × 扇區數 + si 排列' },
+  { name: 'RadialCell', type: '{ ring, sector, ri, si, value, count, n, rows }', def: '—', desc: 'value 為 null 表示沒有資料；n 是有數值的列數；rows 是落在這格的原始資料' },
+  { name: 'RadialHeatmapResult', type: '{ rings, sectors, cells, ringTotals, sectorTotals, total, aggregate, domain }', def: '—', desc: 'cells 依 ri × 扇區數 + si 排列；ringTotals、sectorTotals、total 用同一種方式彙總（平均模式是全部資料的平均）' },
   { name: 'RadialHeatmapTooltip', type: '{ ring, sector, value, count, ringShare, cell }', def: '—', desc: 'tooltip 插槽拿到的資料；ringShare 是佔該圈合計的比例' },
 ]
 const events = [
@@ -195,13 +197,21 @@ const events = [
   { name: 'ring-click', params: '(ring: string)', desc: '點圈按鈕' },
   { name: 'sector-click', params: '(sector: string)', desc: '點扇區標籤' },
   { name: 'update:selected', params: '(value: { ring, sector } | null)', desc: '選取改變（v-model）' },
+  { name: 'update:aggregate', params: "(aggregate: 'sum' | 'mean' | 'max' | 'count')", desc: '切換彙總方式（v-model）' },
+  { name: 'update:span', params: '(span: [string, string] | null)', desc: '選取的時段改變（v-model）；兩邊都選好才發出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: RadialHeatmapTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]
-const methods = [{ name: 'result()', type: '() => RadialHeatmapResult', desc: '彙總後的圈、扇區與格子' }]
+const methods = [
+  { name: 'result()', type: '() => RadialHeatmapResult', desc: '彙總後的圈、扇區與格子' },
+  { name: 'setAggregate(aggregate) / setSpan(span)', type: '(value) => void', desc: '切換彙總方式／指定一段扇區（null 取消）' },
+  { name: 'spanSummary()', type: '() => RadialSpanSummary | null', desc: '選取的一段：{ sectors, value, rest, share, expected, rings }' },
+]
 const fns = [
   { name: 'radialHeatmap(data, options)', type: '→ RadialHeatmapResult', def: '—', desc: 'options：ringField、sectorField、valueField、aggregate、rings、sectors' },
   { name: 'peakCell(result)', type: '→ RadialCell | null', def: '—', desc: '值最大的格子' },
   { name: 'sectorShare(result, si)', type: '→ number', def: '—', desc: '某扇區佔全部的比例' },
+  { name: 'radialSpan(result, from, to)', type: '→ RadialSpanSummary | null', def: '—', desc: '從扇區 from 順時針到 to（索引，含頭尾）的彙總' },
+  { name: 'combineCells(cells, aggregate)', type: '→ number | null', def: '—', desc: '把幾格合成一個數字：加總與筆數相加、平均依筆數加權、最大取最大值' },
 ]
 </script>

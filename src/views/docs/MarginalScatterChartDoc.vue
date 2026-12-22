@@ -15,12 +15,16 @@
         <p class="text-sm text-content-secondary mb-4">
           80 批壓合紀錄。框選右下角（高溫、偏薄）看看這些批在兩側直方圖的位置；<strong>滑過直方圖的一箱</strong>會強調那一箱的點，
           <strong>點一箱</strong>把框選範圍設成那一箱。<strong>點一個點</strong>選取（<code>v-model:selected</code>），框選範圍也可以 <code>v-model:brush</code>。
-          Tab 進圖後 ← → 依 X 逐點、↑ ↓ 依 Y 逐點、Enter 選取、Esc 依序關閉提示、清選取、清框選。
+          Tab 進圖後 ← → 依 X 逐點、↑ ↓ 依 Y 逐點、Enter 選取、Esc 依序關閉提示、清框選、清選取。
+          紅色虛線是板厚規格（<code>limits</code>），超出的點加紅框，標題列 ‹ › 或 n / p 逐一跳過去；
+          框選後與框外比較（<code>show-comparison</code>）：高溫那一塊的規格外比例遠高於其他地方。
         </p>
-        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 500px">
+        <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light" style="height: 540px">
           <MarginalScatterChart
             v-model:brush="brush"
             v-model:selected="picked"
+            :limits="{ y: [1.55, 1.64] }"
+            show-comparison
             :data="press"
             x-field="temp"
             y-field="thickness"
@@ -49,7 +53,7 @@
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">分組：兩條產線的轉速與振動</h2>
           <p class="text-sm text-content-secondary mb-4">
-            有 <code>group-field</code> 時依組上色並顯示圖例，點圖例強調一組：其他組變淡，滑鼠與鍵盤只會停在這一組的點。箱數可以調整，兩條產線的斜率差異從迴歸線與右側直方圖都看得出來。
+            有 <code>group-field</code> 時依組上色並顯示圖例，點圖例強調一組：其他組變淡，滑鼠與鍵盤只會停在這一組的點。箱數可以調整，<code>show-group-stats</code> 替每組各畫一條迴歸線並列出相關與斜率：合在一起 r = 0.56，分開看 B 線是 0.83，斜率約是 A 線的兩倍。
           </p>
           <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span class="text-content-secondary">箱數：</span>
@@ -63,6 +67,7 @@
               y-field="vib"
               label-field="id"
               group-field="line"
+              show-group-stats
               :bins="bins"
               :show-regression="reg"
               x-label="轉速"
@@ -119,11 +124,13 @@ const press = Array.from({ length: 80 }, (_, i) => {
   if (temp > 187 && i % 3 === 1) thickness -= 0.04
   return { lot: `L${String(i + 1).padStart(2, '0')}`, temp: +temp.toFixed(1), thickness: +thickness.toFixed(3) }
 })
-const brush = ref(null)
+const brush = ref({ x: [187, 194], y: [1.5, 1.65] })
 const picked = ref(null)
 const pCode = `<MarginalScatterChart
   v-model:brush="brush"                // { x: [min, max], y: [min, max] } | null
   v-model:selected="picked"            // 選取的資料列索引
+  :limits="{ y: [1.55, 1.64] }"        // 規格界限；也可以給 x
+  show-comparison                      // 框選後與框外比較
   :data="[{ lot: 'L01', temp: 182.4, thickness: 1.604 }, …]"
   x-field="temp"
   y-field="thickness"
@@ -149,6 +156,7 @@ const gCode = `<MarginalScatterChart
   x-field="rpm"
   y-field="vib"
   group-field="line"                   // 依組上色，點圖例強調一組
+  show-group-stats                     // 每組自己的迴歸線、相關與斜率
   :bins="16"
   :show-regression="true"
   @group-click="(g) => …"
@@ -163,6 +171,9 @@ const props = [
   { name: 'xLabel / yLabel', type: 'string', def: "''", desc: '軸標題；預設用欄位名稱' },
   { name: 'xUnit / yUnit', type: 'string', def: "''", desc: '單位（接在軸標題後）' },
   { name: 'showRegression', type: 'boolean', def: 'true', desc: '最小平方迴歸線' },
+  { name: 'limits', type: 'MarginalLimits | null', def: 'null', desc: '規格界限 { x: [下限, 上限], y: [下限, 上限] }，沒有的一側給 null；剛好等於界限不算超出' },
+  { name: 'showComparison', type: 'boolean', def: 'false', desc: '框選後列出框內外的平均差；有 limits 時再列規格外比例' },
+  { name: 'showGroupStats', type: 'boolean', def: 'false', desc: '每組各畫一條迴歸線並列出相關係數與斜率（需要 groupField，兩組以上）' },
   { name: 'brush', type: 'BrushRange | null', def: 'null', desc: '框選範圍（v-model:brush）' },
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的資料列索引（v-model:selected）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各組顏色；預設用主題色盤' },
@@ -192,11 +203,18 @@ const methods = [
   { name: 'points()', type: '() => MarginalPoint[]', desc: '整理後的點' },
   { name: 'stats()', type: '() => { n, r, fit }', desc: '點數、相關係數與迴歸線 { slope, intercept }' },
   { name: 'brushed()', type: '() => MarginalPoint[]', desc: '框選範圍內的點' },
+  { name: 'comparison()', type: '() => MarginalBrushComparison | null', desc: '框內與框外的比較：{ n, rest, dx, dy, outInside, outRest }' },
+  { name: 'groupStats()', type: '() => MarginalGroupStat[]', desc: '每組自己的相關與迴歸：{ group, n, r, fit, x }' },
+  { name: 'outOfLimits()', type: '() => MarginalPoint[]', desc: '超出規格的點，依 x 排列' },
+  { name: 'jumpOut(dir)', type: '(dir: 1 | -1) => void', desc: '跳到下一個（1）或上一個（−1）超出規格的點' },
 ]
 const fns = [
   { name: 'marginalPoints(data, options)', type: '→ MarginalPoint[]', def: '—', desc: 'options（MarginalPointOptions）：xField、yField、labelField、groupField' },
   { name: 'marginalFit(points)', type: '→ { slope, intercept } | null', def: '—', desc: '最小平方迴歸；少於 2 點或 x 全相同時為 null' },
   { name: 'inBrush(point, range)', type: '→ boolean', def: '—', desc: '點是否在框選範圍內（含邊界）' },
+  { name: 'marginalOut(point, limits)', type: '→ { x: boolean, y: boolean }', def: '—', desc: '點在哪一軸超出規格' },
+  { name: 'marginalGroupStats(points)', type: '→ MarginalGroupStat[]', def: '—', desc: '每組自己的相關與迴歸；沒有組名的點不算' },
+  { name: 'compareBrush(points, brush, limits?)', type: '→ MarginalBrushComparison | null', def: '—', desc: '框內與框外的比較；任一邊沒有點時為 null' },
   { name: 'marginalBins(points, axis, edges, selectedSet?)', type: '→ MarginalBin[]', def: '—', desc: '依 edges 分箱，最後一箱含右邊界' },
 ]
 </script>
