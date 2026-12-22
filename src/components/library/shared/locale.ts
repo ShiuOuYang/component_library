@@ -5039,6 +5039,14 @@ export interface ChptLocale {
     exportFailed: string
     error: string
     retry: string
+    copyImage: string
+    copyData: string
+    table: string
+    tableOf: (title: string) => string
+    sortBy: (column: string) => string
+    rowCap: (shown: string, total: string) => string
+    expand: string
+    collapse: string
   }
   kpiCard: {
     good: string
@@ -12238,6 +12246,14 @@ export const zhTW: ChptLocale = {
     exportFailed: '匯出失敗，請再試一次',
     error: '圖表載入失敗',
     retry: '重試',
+    copyImage: '複製圖片',
+    copyData: '複製資料',
+    table: '資料表',
+    tableOf: (title) => (title ? `${title}：資料表` : '資料表'),
+    sortBy: (column) => `依「${column}」排序`,
+    rowCap: (shown, total) => `只列出前 ${shown} 筆，共 ${total} 筆`,
+    expand: '放大檢視',
+    collapse: '結束放大檢視',
   },
   kpiCard: {
     good: '達標',
