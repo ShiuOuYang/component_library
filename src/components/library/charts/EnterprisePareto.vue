@@ -117,7 +117,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
-import { animate, createMotion } from './utils/animate'
+import { animate, animateAxis, createMotion } from './utils/animate'
 import { axisSpace, bandFrame, bandTicks, tiltTickText, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { placeTitle } from './utils/chartTitle'
@@ -877,12 +877,12 @@ function renderAxes(ms: number): void {
     return
   }
   const { shown, label } = bandTicks({ scale: xScale.value, text: nameOf, ...frame.value, left: plotMargin.value.left, right: plotMargin.value.right })
-  tiltTickText(animate(xAxis, ms, d3.easeCubic).call(d3.axisBottom(xScale.value).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
+  tiltTickText(animateAxis(xAxis, ms).call(d3.axisBottom(xScale.value).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
 
   const n = yTickCount.value
   const format = leftFormat(n)
-  animate(left, ms, d3.easeCubic).call(d3.axisLeft(yScaleLeft.value).ticks(n).tickFormat((v) => format(Number(v))))
-  if (hasRightAxis.value) animate(right, ms, d3.easeCubic).call(d3.axisRight(yScaleRight.value).ticks(n).tickFormat((v) => rightFormat(Number(v))))
+  animateAxis(left, ms).call(d3.axisLeft(yScaleLeft.value).ticks(n).tickFormat((v) => format(Number(v))))
+  if (hasRightAxis.value) animateAxis(right, ms).call(d3.axisRight(yScaleRight.value).ticks(n).tickFormat((v) => rightFormat(Number(v))))
   else right.interrupt().selectAll('*').remove()
 }
 

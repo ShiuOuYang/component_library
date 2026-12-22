@@ -389,7 +389,7 @@ const ccProps = [
   { name: 'selectable / selected', type: 'boolean / number | null', def: 'false / null', desc: '點一點選取（v-model:selected，索引）；工具列顯示選取的點與異常點跳轉（‹ ›、鍵盤 n / p）' },
   { name: 'zoomable / range', type: 'boolean / [number, number] | null', def: 'false / null', desc: '左右拖曳放大一段（v-model:range，索引範圍）；界限仍以全部資料計算' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(point) 回傳每行文字' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '800 / 440 / false', desc: 'autoResize 時容器需有高度' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '800 / 440 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 20, 84, 28, 56 } / 150', desc: '右邊留給界限數值；autoResize 的重畫延遲（ms）' },
 ]
 
@@ -430,7 +430,7 @@ const chProps = [
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或方向鍵選到組時顯示筆數、比例與範圍' },
   { name: 'customRenderers', type: '{ barColor?, tooltip? }', def: '{}', desc: 'barColor(bin) 自訂顏色；tooltip(bin) 回傳每行文字' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '760 / 340 / false', desc: 'autoResize 時容器需有高度' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '760 / 340 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 30, 16, 28, 44 } / 150', desc: '四周留白、autoResize 的重畫延遲（ms）' },
   { name: 'range', type: '[number, number] | null', def: 'null', desc: 'v-model:range：選取的數值範圍（對齊組界）；統計面板列出範圍內筆數、平均與規格外筆數' },
   { name: 'rangeSelectable', type: 'boolean', def: 'true', desc: '點組選取、Shift + 點或 Shift + 方向鍵延伸範圍' },

@@ -524,7 +524,7 @@ const radarProps = [
   { name: 'axes', type: 'RadarAxis[]', def: '—', desc: '指標（每一軸）' },
   { name: 'series', type: 'RadarSeries[]', def: '—', desc: '比較的對象（每個一個多邊形）' },
   { name: 'width / height', type: 'number', def: '480 / 400', desc: '尺寸（autoResize 時跟著容器）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器要有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'levels', type: 'number', def: '4', desc: '網格圈數' },
   { name: 'max', type: 'number | null', def: 'null', desc: '所有軸共用的最大值（軸自己的 max 優先）' },
@@ -808,7 +808,7 @@ const sparkProps = [
   { name: 'selectable', type: 'boolean', def: 'false', desc: '點擊（或 keyboard 時按 Enter）選取點；關閉時點擊只送出 point-click' },
   { name: 'keyboard', type: 'boolean', def: 'false', desc: '可用 Tab 聚焦，←→ 逐點、Home / End、Enter 選取、Esc 清除（KPI 卡片裡一排迷你圖時預設關閉，避免一堆停駐點）' },
   { name: 'higherIsBetter', type: 'boolean | null', def: 'null', desc: '差異的紅綠：true 增加為綠、false 增加為紅；null 不上色' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '120 / 32 / false', desc: 'autoResize 時跟著容器寬高（容器需有高度）' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '120 / 32 / false', desc: 'autoResize 時跟著容器寬高（容器沒有固定高度時用 height）' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 6, 6, 6, 2 } / 150', desc: '預留給端點圓點的空間、autoResize 的重畫延遲（ms）' },
 ]
 

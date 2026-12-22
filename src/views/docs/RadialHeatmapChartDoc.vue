@@ -179,7 +179,7 @@ const props = [
   { name: 'selected', type: '{ ring, sector } | null', def: 'null', desc: '選取的格子（v-model:selected）' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '色階圖例（可點選只看某一級）' },
   { name: 'width / height', type: 'number', def: '520 / 420', desc: '尺寸（高度不含標題列與圖例）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器需有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v) => string', def: 'null', desc: '數值顯示文字' },
   { name: 'sectorFormat', type: '(sector) => string', def: 'null', desc: "扇區標籤文字，例如 '14' → '14 時'" },

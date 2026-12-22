@@ -189,10 +189,11 @@ import { useFrameLayout } from './composables/dualAxis/useFrameLayout'
 import { useFrameRenderers } from './composables/dualAxis/useFrameRenderers'
 import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
 import { usePlotCursor } from './composables/dualAxis/usePlotCursor'
+import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
 import { estimateTextWidth } from './utils/chartText'
-import { animate as animateFor } from './utils/animate'
+import { animate as animateFor, createMotion } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/helpers'
@@ -425,10 +426,13 @@ const highlightLayerRef = ref<SVGGElement | null>(null);
 // useId：SSR 與用戶端一致（原本 Math.random() 會造成 hydration 不一致）
 const chartId = ref(`chart-${useId()}`);
 // === 響應式尺寸管理 ===
-const observedWidth = ref(props.width);
-const observedHeight = ref(props.height);
-let resizeObserver: ResizeObserver | null = null;
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+/** 上次通知使用端的大小 */
+let told = { width: props.width, height: props.height };
+const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => {
+  if (size.width === told.width && size.height === told.height) return;
+  told = size;
+  emit('chart-resize', { ...size, chartWidth: chartWidth.value, chartHeight: chartHeight.value });
+});
 
 // === Brush 功能整合 ===
 // 框選事件由本元件的 handleBrushEnd 自己發（含 mode 與左右 Y 軸），不經過 composable
@@ -443,10 +447,6 @@ const currentYRightDomain = ref<YDomain | null>(null) as Ref<YDomain | null>;
 const isLocalBrush = ref(false);
 
 // === 計算屬性 ===
-// ✅ 根據 autoResize 決定使用觀察到的尺寸或 Props 尺寸
-const effectiveWidth = computed(() => props.autoResize ? observedWidth.value : props.width);
-const effectiveHeight = computed(() => props.autoResize ? observedHeight.value : props.height);
-
 /** 每個圖層的顏色；以全部圖層計算，切換顯示時顏色才不會換掉 */
 const paints = computed(() => layerPaints(props.layers, i18n.value));
 const paintAt = (index: number): string => paints.value[index];
@@ -517,7 +517,9 @@ const orderedLayers = computed(() => {
   return props.layers.map((l) => (l.yAxis === 'right' ? processedRightLayers.value[right++] : processedLeftLayers.value[left++]));
 });
 const visibleLayers = computed(() => filterVisibleLayers(orderedLayers.value, props.layers.map(dualAxisLayerKey), hiddenLayerSet.value));
-const paintOf = (layer: ChartLayer): string => paintAt(Math.max(0, orderedLayers.value.indexOf(layer)));
+/** 處理過的圖層在 layers 裡的位置（隱藏其他圖層時不會變） */
+const layerIndexOf = (layer: ChartLayer): number => Math.max(0, orderedLayers.value.indexOf(layer));
+const paintOf = (layer: ChartLayer): string => paintAt(layerIndexOf(layer));
 const hasData = computed(() => props.layers.some((l) => !!l.data?.length));
 const emptyLabel = computed(() => props.emptyText ?? i18n.value.chart.noData);
 /** 給螢幕報讀器的名稱：標題、有哪些系列、X 的範圍 */
@@ -550,14 +552,13 @@ const hiddenLayerCount = computed(() =>
   [...sideLayerKeys.value.left, ...sideLayerKeys.value.right].filter((k) => hiddenLayerSet.value.has(k)).length
 );
 
-// === 計算屬性：動態動畫時長 ===
-const effectiveAnimationDuration = computed(() => {
-  // Brush 操作時禁用動畫以提升性能
-  return resetBtnShow.value ? 0 : props.animationDuration;
-});
+// === 動畫 ===
+const motion = createMotion();
+/** 這一次重畫的動畫時長：主渲染循環開頭決定（只是改大小、正在縮放時是 0） */
+let renderDuration = 0;
 
-/** 依目前的動畫時長套用；時長為 0 時直接設定 */
-const animate: DualAxisContext['animate'] = (selection, duration = effectiveAnimationDuration.value, ease) => animateFor(selection, duration, ease);
+/** 依這一次的動畫時長套用；時長為 0 時直接設定 */
+const animate: DualAxisContext['animate'] = (selection, duration = renderDuration, ease) => animateFor(selection, duration, ease);
 
 // === 拆出去的功能（composables/dualAxis/*）===
 const brushEnabled = computed(() => props.enableBrush && props.brushMode !== 'none');
@@ -588,6 +589,7 @@ const ctx: DualAxisContext = {
   highlightLayerRef,
   visibleLayers,
   paintOf,
+  layerIndexOf,
   layout,
   chartWidth,
   chartHeight,
@@ -609,7 +611,7 @@ const ctx: DualAxisContext = {
   currentYRightDomain,
   isLocalBrush,
   resetBtnShow,
-  effectiveAnimationDuration,
+  duration: () => renderDuration,
   animate,
 };
 
@@ -711,6 +713,7 @@ watchEffect(() => {
     lastHiddenSig = hiddenSig;
     if (lineLayerRef.value) d3.select(lineLayerRef.value).selectAll('*').remove();
   }
+  renderDuration = motion(effectiveWidth.value, effectiveHeight.value, resetBtnShow.value ? 0 : props.animationDuration);
   resetHighlightSources(); // 各圖層渲染時重新登記高亮來源
   large.beginCanvasFrame(); // ✅ 大量資料模式的 Canvas 與命中測試資料每輪重建
   renderGrid();
@@ -763,53 +766,10 @@ watch(
   { deep: true }
 );
 
-/**
- * 設置 ResizeObserver 以監聽容器尺寸變化
- * 
- * @description 當 autoResize 為 true 時，監聽父容器的尺寸變化並自動更新圖表。
- *              使用防抖機制避免過於頻繁的重繪，提升性能。
- * 
- * @example
- * // 啟用自動響應式
- * <DualAxisComboChart :auto-resize="true" :debounce-delay="200" />
- */
 /** 註冊了滾輪與 hover 監聽的 SVG 元素 */
 let listenerTarget: SVGSVGElement | null = null;
 
 onMounted(() => {
-  // ✅ 設置 ResizeObserver（僅在啟用 autoResize 時）
-  if (props.autoResize && containerRef.value) {
-    resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        // 清除之前的防抖計時器
-        if (resizeDebounceTimer) {
-          clearTimeout(resizeDebounceTimer);
-        }
-
-        // 設置新的防抖計時器
-        resizeDebounceTimer = setTimeout(() => {
-          const { width, height } = entry.contentRect;
-          
-          // 只有當尺寸真的改變時才更新
-          if (width !== observedWidth.value || height !== observedHeight.value) {
-            observedWidth.value = Math.floor(width);
-            observedHeight.value = Math.floor(height);
-            
-            // 觸發 resize 事件
-            emit('chart-resize', {
-              width: observedWidth.value,
-              height: observedHeight.value,
-              chartWidth: chartWidth.value,
-              chartHeight: chartHeight.value
-            });
-          }
-        }, props.debounceDelay);
-      }
-    });
-
-    resizeObserver.observe(containerRef.value);
-  }
-
   // 滾輪要能 preventDefault（攔下頁面捲動），必須註冊成非 passive。
   // 🔧 記住元素本身：卸載時 template ref 已被清成 null，拿 svgRef 會移除不到監聽
   listenerTarget = svgRef.value;
@@ -825,22 +785,7 @@ onMounted(() => {
   });
 });
 
-/**
- * 清理 ResizeObserver
- * 
- * @description 組件卸載時斷開 ResizeObserver 連接並清除防抖計時器，避免記憶體洩漏。
- */
 onUnmounted(() => {
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-  }
-  
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer);
-    resizeDebounceTimer = null;
-  }
-
   // 滾輪縮放與大量資料 hover
   disposeWheelZoom();
   listenerTarget?.removeEventListener('wheel', onWheel);

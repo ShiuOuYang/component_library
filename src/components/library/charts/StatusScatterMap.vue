@@ -4,6 +4,9 @@
     class="status-scatter-map"
     :style="autoResize ? { width: '100%', height: '100%' } : { width: `${width}px`, height: `${height}px` }"
   >
+    <!-- 其他都是絕對定位，不會把外層撐高：容器沒有固定高度時，由它撐出 height -->
+    <div v-if="autoResize" class="max-h-full" :style="{ height: `${height}px` }" aria-hidden="true"></div>
+
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
     <div class="absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-1 px-2 pt-1">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
@@ -144,6 +147,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import {
   equalAspectRect,
@@ -368,13 +372,7 @@ const surfaceRef = ref<SVGRectElement | null>(null)
 const clipId = `ssm-clip-${useId()}`
 
 // === 響應式尺寸 ===
-const observedWidth = ref(props.width)
-const observedHeight = ref(props.height)
-let resizeObserver: ResizeObserver | null = null
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null
-
-const effectiveWidth = computed(() => (props.autoResize ? observedWidth.value : props.width))
-const effectiveHeight = computed(() => (props.autoResize ? observedHeight.value : props.height))
+const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 
 /** 有標題時上方多留一行 */
 const marginTop = computed(() => props.margin.top + (props.title ? 22 : 0))
@@ -1119,22 +1117,6 @@ watch(
 let surfaceEl: SVGRectElement | null = null
 
 onMounted(() => {
-  if (props.autoResize && containerRef.value) {
-    resizeObserver = new ResizeObserver((entries) => {
-      if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer)
-      resizeDebounceTimer = setTimeout(() => {
-        if (!containerRef.value) return
-        for (const entry of entries) {
-          const { width, height } = entry.contentRect
-          observedWidth.value = Math.floor(width)
-          observedHeight.value = Math.floor(height)
-          emit('chart-resize', { width: observedWidth.value, height: observedHeight.value })
-        }
-      }, props.debounceDelay)
-    })
-    resizeObserver.observe(containerRef.value)
-  }
-
   surfaceEl = surfaceRef.value
   surfaceEl?.addEventListener('mousemove', onSurfaceMove)
   surfaceEl?.addEventListener('mouseleave', clearHover)
@@ -1148,17 +1130,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  // 1. ResizeObserver 與防抖計時器
-  resizeObserver?.disconnect()
-  resizeObserver = null
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer)
-    resizeDebounceTimer = null
-  }
-  // 2. d3.zoom（實例事件）
+  // 1. d3.zoom（實例事件）
   if (surfaceEl) d3.select(surfaceEl).on('.zoom', null)
   zoomBehavior = null
-  // 3. DOM 事件
+  // 2. DOM 事件
   surfaceEl?.removeEventListener('mousemove', onSurfaceMove)
   surfaceEl?.removeEventListener('mouseleave', clearHover)
   surfaceEl?.removeEventListener('click', onSurfaceClick)

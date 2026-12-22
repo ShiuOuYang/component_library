@@ -79,7 +79,7 @@ import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
-const basicSnippet = `<!-- 容器要有高度 -->
+const basicSnippet = `<!-- 大小跟著容器 -->
 <div style="height: 440px">
   <EnterprisePareto v-model:selected="picked" :data="rows" title="缺陷柏拉圖分析" value-domain="total" auto-resize />
 </div>`
@@ -104,7 +104,7 @@ const dataProps = [
   { name: 'autoSort / sortOrder', type: "boolean / 'desc' | 'asc' | 'none'", def: "true / 'desc'", desc: '依數值排序；關閉時照傳入順序' },
   { name: 'enableThresholdFilter / otherLabel', type: 'boolean / string', def: "true / '其他'（依語系）", desc: '累積超過參考線百分比之後的項目併成一筆「其他」，提示框列出裡面有哪些；只剩一項時不併。資料裡本來就叫這個名稱的也併進去' },
   { name: 'width / height', type: 'number', def: '800 / 600', desc: '圖表尺寸（px）；autoResize 時改由容器決定' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 150', desc: '跟著容器大小重畫與重畫延遲（ms）' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 150', desc: '跟著容器大小重畫（容器沒有固定高度時用 height）與重畫延遲（ms）' },
   { name: 'margin', type: 'Partial<ChartMargin>', def: '自動', desc: '四周留白，可以只給其中幾邊；沒給的依標題、刻度文字的長度決定' },
   { name: 'title', type: 'string', def: "''", desc: '圖表標題；右上角有選取合計時會讓開，圖窄時排成兩行' },
   { name: 'emptyText', type: 'string', def: '依語系', desc: '沒有資料時的文字；給空字串就不顯示' },
@@ -151,15 +151,17 @@ const paretoSelected = ref(['刮傷', '異色'])
 
 const simpleParetoProps = [
   { name: 'paretoInputData', type: '{ name, count }[]', def: '[]', desc: '輸入資料' },
-  { name: 'cumulativeThreshold', type: 'number', def: '80', desc: '累積百分比門檻（%）；超過的項目歸為 Other' },
-  { name: 'chartWidth / chartHeight', type: 'number', def: '0 / 400', desc: '圖表尺寸；寬度 0 表示跟著容器' },
+  { name: 'cumulativeThreshold', type: 'number', def: '80', desc: '累積百分比門檻（%）；從最多的開始累積，達到門檻之後的項目併成一根「其他」' },
+  { name: 'otherLabel', type: 'string', def: "'其他'（依語系）", desc: '併起來的那一根的名稱；資料裡本來就叫這個名稱的也併進去，固定排最後' },
+  { name: 'chartWidth / chartHeight', type: 'number', def: '0 / 400', desc: '圖表尺寸；寬度 0 表示跟著容器，容器改變時跟著重畫' },
   { name: 'colorScheme', type: 'string[]', def: '紅、橙、黃、綠、藍…', desc: '長條顏色' },
-  { name: 'showStatistics / statisticsTitle', type: 'boolean / string', def: "true / '統計資訊'", desc: '圖表下方的統計資訊卡' },
+  { name: 'showStatistics / statisticsTitle', type: 'boolean / string', def: "true / '統計資訊'", desc: '圖表下方的統計資訊卡；用併起來之前的項目計算' },
   { name: 'countLabel / typeLabel / maxLabel', type: 'string', def: "'總數量' / '類型數' / '最大項'", desc: '統計資訊的欄位名稱' },
   { name: 'yAxisLeftLabel / yAxisRightLabel / thresholdLabel', type: 'string', def: "'數量' / '累積百分比' / '閾值'", desc: '座標軸與門檻線標籤' },
+  { name: 'loading', type: 'boolean', def: 'false', desc: '資料載入中：顯示 loadingText，不畫圖' },
   { name: 'loadingText / emptyText', type: 'string', def: "'載入 Pareto 數據...' / '暫無數據'", desc: '載入中與沒有資料時的文字' },
-  { name: '@update:paretoData', type: 'event (data)', def: '—', desc: '處理後（排序、累積、歸併 Other）的資料' },
-  { name: '@chart-rendered', type: 'event (data)', def: '—', desc: '每次畫完' },
+  { name: '@update:paretoData', type: 'event (data)', def: '—', desc: '處理後（排序、累積、併成「其他」）的資料；掛載時與內容改變時各送一次' },
+  { name: '@chart-rendered', type: 'event (data)', def: '—', desc: '畫完：第一次、以及資料、大小、文字、顏色改變之後' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）；選取的長條加框、其他變淡' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: '@error', type: 'event (error)', def: '—', desc: '計算或繪製失敗' },
@@ -171,8 +173,8 @@ const simpleParetoSlots = [
   { name: 'tooltip', params: '{ tooltipData: ParetoBarEvent | null, tooltipVisible: boolean }', desc: '自訂提示' },
 ]
 const simpleParetoMethods = [
-  { name: 'forceRerender()', type: '() => Promise<void>', desc: '重畫（Modal 打開後容器才有尺寸時用）' },
-  { name: 'updateParetoData()', type: '() => Promise<void>', desc: '重新計算資料並重畫' },
+  { name: 'forceRerender()', type: '() => Promise<void>', desc: '重畫；資料、大小、參數改變時會自己重畫，通常用不到' },
+  { name: 'updateParetoData()', type: '() => Promise<void>', desc: '重新計算資料並重畫，再送一次 update:paretoData；直接改陣列內容（沒有換新陣列）時用' },
   { name: 'paretoData', type: 'ComputedRef<ParetoChartDatum[]>', desc: '處理後的資料' },
   { name: 'selected()', type: '() => string | null', desc: '目前選取的項目' },
 ]

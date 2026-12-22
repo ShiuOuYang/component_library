@@ -23,6 +23,15 @@ export function animate<E extends d3.BaseType, D, P extends d3.BaseType, PD>(
 }
 
 /**
+ * 座標軸的動畫。第一次畫（裡面還是空的）直接到位：
+ * 不然刻度會慢慢淡入、斜的文字會先平的再轉過去，看起來像還沒畫好
+ * @internal
+ */
+export function animateAxis<D>(axis: d3.Selection<SVGGElement, D, null, undefined>, duration: number): d3.Selection<SVGGElement, D, null, undefined> {
+  return animate(axis, axis.select('*').empty() ? 0 : duration, d3.easeCubic)
+}
+
+/**
  * 每次重畫要用多長的動畫：資料或樣式改變時照設定；只是改大小就直接到位，
  * 不然拖動視窗時長條、折線會慢半拍。進場動畫還沒跑完就改大小（autoResize 第一次量到寬度）時，用剩下的時間跑完
  * @internal

@@ -4,6 +4,7 @@
  */
 import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
+import { animateAxis } from '../../utils/animate'
 import { bandTicks, fitTickCount, tiltTickText, widestTick } from '../../utils/axisLabels'
 import { estimateTextWidth, truncateText } from '../../utils/chartText'
 import { isBandScale, type YScale } from '../../types/chart.types'
@@ -26,7 +27,7 @@ function setText(node: SVGTextElement, full: string, maxWidth: number, fontSize:
 }
 
 export function useFrameRenderers(ctx: DualAxisContext) {
-  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, layout, effectiveAnimationDuration, animate, hiddenLayerSet, toggleLayer } = ctx
+  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, layout, duration, hiddenLayerSet, toggleLayer } = ctx
 
   /**
    * 渲染圖表背景網格線
@@ -126,7 +127,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         xAxis.tickValues(shown).tickFormat((c) => label(String(c)));
       }
 
-      tiltTickText(animate(d3.select(xAxisRef.value), effectiveAnimationDuration.value, d3.easeCubic).call(xAxis).selectAll('text'), rotate);
+      tiltTickText(animateAxis(d3.select(xAxisRef.value), duration()).call(xAxis).selectAll('text'), rotate);
     }
 
     // 左 Y 軸
@@ -134,8 +135,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
       const yAxis = d3.axisLeft<number>(yLeftScale.value).ticks(yTickCount.value);
       if (props.yLeftAxisFormat) yAxis.tickFormat(yTickText(yLeftScale.value, props.yLeftAxisFormat));
 
-      animate(d3.select(yAxisLeftRef.value), effectiveAnimationDuration.value, d3.easeCubic)
-        .call(yAxis);
+      animateAxis(d3.select(yAxisLeftRef.value), duration()).call(yAxis);
     }
 
     // 右 Y 軸
@@ -143,8 +143,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
       const yAxis = d3.axisRight<number>(yRightScale.value).ticks(yTickCount.value);
       if (props.yRightAxisFormat) yAxis.tickFormat(yTickText(yRightScale.value, props.yRightAxisFormat));
 
-      animate(d3.select(yAxisRightRef.value), effectiveAnimationDuration.value, d3.easeCubic)
-        .call(yAxis);
+      animateAxis(d3.select(yAxisRightRef.value), duration()).call(yAxis);
     }
   };
 

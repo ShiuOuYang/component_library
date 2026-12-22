@@ -34,6 +34,20 @@ export interface BoundDatum {
   key?: string
 }
 
+/** 一根長條（或堆疊的一段）：綁在 rect 上，也是要畫在哪裡 */
+export interface BarMark extends BoundDatum {
+  /** 每次重畫都相同，才能從原本的位置移到新的位置 */
+  id: string
+  className: string
+  color: string
+  x: number
+  width: number
+  y: number
+  height: number
+  /** 基準線：進場時從這裡長出來 */
+  base: number
+}
+
 /** 連動高亮的標記：點（折線、散點）或矩形（長條、堆疊的一段） */
 export type HighlightMark =
   | { kind: 'point'; x: number; y: number; r: number; color: string }

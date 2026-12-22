@@ -28,7 +28,8 @@
       </span>
     </div>
     <p class="sr-only" aria-live="polite" data-live>{{ liveText }}</p>
-    <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
+    <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
+    <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? { flexBasis: `${props.height}px` } : { height: `${props.height}px` }">
       <p v-if="!props.data.length || props.axes.length < 2" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.parallel.empty }}
       </p>
@@ -63,7 +64,7 @@
               v-for="(a, i) in orderedAxes"
               :key="a.key"
               :transform="`translate(${axisX(i)},0)`"
-              :style="{ transition: draggingAxis === a.key ? 'none' : 'transform 150ms' }"
+              :style="{ transition: sliding && draggingAxis !== a.key ? `transform ${SLIDE}ms` : 'none' }"
             >
               <line y1="0" :y2="plotH" :style="{ stroke: chartTheme.axis }" />
               <g font-size="10" :style="{ fill: chartTheme.textMuted }">
@@ -161,6 +162,7 @@ import { resolveCanvasColor } from './utils/largeData'
 import { estimateTextWidth } from './utils/chartText'
 import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
 import { useLocale } from '../shared/config'
+import { prefersReducedMotion } from '../shared/scroll'
 
 /**
  * ParallelCoordinatesChart —— 平行座標圖
@@ -305,6 +307,17 @@ const plotH = computed(() => Math.max(10, effectiveHeight.value - M.value.top - 
 const step = computed(() => (orderedAxes.value.length > 1 ? plotW.value / (orderedAxes.value.length - 1) : 0))
 const dragX = ref<number | null>(null)
 const draggingAxis = ref<string | null>(null)
+/** 換位置時軸滑過去的時間（毫秒） */
+const SLIDE = 150
+/** 🔧 只有換位置時才滑：改大小時線直接到位，軸慢半拍會對不上（第一個畫面也會從預設寬度滑過來） */
+const sliding = ref(false)
+let slideTimer: ReturnType<typeof setTimeout> | undefined
+function slide(): void {
+  sliding.value = !prefersReducedMotion()
+  clearTimeout(slideTimer)
+  slideTimer = setTimeout(() => (sliding.value = false), SLIDE + 50)
+}
+watch(order, slide)
 const axisX = (i: number) => (draggingAxis.value === orderedAxes.value[i]?.key && dragX.value !== null ? dragX.value : i * step.value)
 const yOf = (a: ParallelAxis, v: number) => {
   const r = axisRatio(v, domains.value[a.key], a.reverse)
@@ -523,6 +536,7 @@ function onTitleUp(e: PointerEvent): void {
     const positions = others.map((k) => order.value.indexOf(k) * step.value)
     const to = indexAtX(dragX.value, positions)
     setOrder([...others.slice(0, to), d.key, ...others.slice(to)])
+    slide() // 放回原位時順序沒變，也要滑回去
   }
   draggingAxis.value = null
   dragX.value = null
@@ -600,7 +614,10 @@ onMounted(() => {
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
   }
 })
-onBeforeUnmount(() => themeObserver?.disconnect())
+onBeforeUnmount(() => {
+  themeObserver?.disconnect()
+  clearTimeout(slideTimer)
+})
 
 const ariaLabel = computed(() =>
   i18n.value.parallel.ariaLabel(

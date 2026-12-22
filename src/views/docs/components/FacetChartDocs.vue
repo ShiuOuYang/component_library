@@ -221,7 +221,7 @@ const facetedProps = [
 const facetedBaseProps = [
   { name: 'facets', type: 'VerticalFacet[]', def: '—', desc: '垂直堆疊的分面（必填），共用同一條 X 軸；每個分面有 id、title、layers，以及自己的 Y 軸設定與參考線' },
   { name: 'title', type: 'string', def: "''", desc: '整張圖的標題' },
-  { name: 'width / totalHeight', type: 'number', def: '1200 / 800', desc: '寬度與所有分面加總的高度（px）；autoResize 時寬度跟著容器' },
+  { name: 'width / totalHeight', type: 'number', def: '1200 / 800', desc: '寬度與所有分面加總的高度（px）；autoResize 時跟著容器，容器沒有固定高度時用 totalHeight' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器大小重畫' },
   { name: 'margin', type: 'ChartMargin', def: '{ top: 40, right: 80, bottom: 40, left: 80 }', desc: '外框四周留白' },
   { name: 'facetSpacing', type: 'number', def: '10', desc: '分面之間的間距（px）' },
@@ -305,7 +305,7 @@ const cells = [
 const gridBaseProps = [
   { name: 'data', type: 'GridFacetDatum[]', def: '—', desc: '每筆一格（必填）：含 xFacetVar / yFacetVar 指定的欄位與該格的 layers' },
   { name: 'xFacetVar / yFacetVar', type: 'string', def: '—', desc: '決定欄、列的欄位名稱（必填），例如 region / product' },
-  { name: 'width / height', type: 'number', def: '1200 / 800', desc: '圖表尺寸（px）；autoResize 時跟著容器' },
+  { name: 'width / height', type: 'number', def: '1200 / 800', desc: '圖表尺寸（px）；autoResize 時跟著容器，容器沒有固定高度時用 height' },
   { name: 'autoResize', type: 'boolean', def: 'true', desc: '跟著容器大小重畫' },
   { name: 'headerHeight / headerWidth', type: 'number', def: '40 / 80', desc: '欄表頭高度、列表頭寬度（px）' },
   { name: 'xScaleType', type: 'XScaleType', def: "'time'", desc: 'X 軸比例尺' },

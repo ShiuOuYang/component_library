@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as d3 from 'd3'
-import { animate, createMotion } from '@/components/library/charts/utils/animate'
+import { animate, animateAxis, createMotion } from '@/components/library/charts/utils/animate'
 
 const reduce = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }))
 const circle = () => d3.select(document.createElementNS('http://www.w3.org/2000/svg', 'circle')).attr('r', 0)
@@ -35,6 +35,20 @@ describe('animate', () => {
     animate(c, 500).attr('r', 10)
     expect(c.attr('r')).toBe('10')
     expect(createMotion()(100, 100, 500)).toBe(0)
+  })
+})
+
+describe('animateAxis', () => {
+  it('第一次畫直接到位，刻度不必慢慢淡入；之後改變才慢慢移過去', async () => {
+    const g = d3.select(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
+    const draw = (width: number, ms: number) => animateAxis(g, ms).call(d3.axisBottom(d3.scaleLinear([0, 10], [0, width])) as never)
+    const lastTick = () => Math.floor(Number(/translate\(([\d.]+)/.exec(g.selectAll<SVGGElement, unknown>('.tick').nodes().at(-1)!.getAttribute('transform')!)![1]))
+    draw(100, 500)
+    expect(lastTick()).toBe(100)
+    expect(g.selectAll<SVGGElement, unknown>('.tick').nodes().map((t) => Number(t.getAttribute('opacity')))).toEqual(Array(11).fill(1))
+    draw(200, 30)
+    expect(lastTick()).toBe(100)
+    await vi.waitFor(() => expect(lastTick()).toBe(200))
   })
 })
 

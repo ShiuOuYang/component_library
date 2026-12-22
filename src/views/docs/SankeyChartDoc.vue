@@ -200,7 +200,7 @@ const props = [
   { name: 'nodes', type: 'SankeyNodeInput[]', def: '—', desc: '{ id, label?, color? }；連線裡出現但沒列的節點會自動補上' },
   { name: 'links', type: 'SankeyLinkInput[]', def: '—', desc: '{ source, target, value }（value ≤ 0 略過）' },
   { name: 'width / height', type: 'number', def: '720 / 360', desc: '尺寸（autoResize 時跟著容器）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器要有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
   { name: 'nodeWidth / nodePadding', type: 'number', def: '14 / 14', desc: '節點寬度／同一欄節點間距（px）' },

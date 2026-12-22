@@ -11,7 +11,8 @@
         >{{ i18n.scatter.clearSelection }}</button>
       </p>
     </div>
-    <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? undefined : { height: `${props.height}px` }">
+    <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
+    <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? { flexBasis: `${props.height}px` } : { height: `${props.height}px` }">
       <p v-if="!finite.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.scatter.empty }}
       </p>

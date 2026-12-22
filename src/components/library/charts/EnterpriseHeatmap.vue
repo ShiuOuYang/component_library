@@ -145,7 +145,7 @@ import { chartTheme } from './chartTheme'
 import type { ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
-import { animate, createMotion } from './utils/animate'
+import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
 import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTick, fitTickCount, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel, readableTextColor } from './utils/chartText'
@@ -1153,12 +1153,12 @@ function renderAxes(ms: number): void {
   }
   const [xs, ys] = [xScale.value, yScale.value]
   const { shown, label } = bandTicks({ scale: xs, text: xText, ...frame.value, left: plotMargin.value.left, right: plotMargin.value.right })
-  tiltTickText(animate(xAxis, ms, d3.easeCubic).call(d3.axisBottom(xs).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
+  tiltTickText(animateAxis(xAxis, ms).call(d3.axisBottom(xs).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
 
   const every = Math.max(1, Math.ceil(ROW_LABEL / ys.step()))
   const { room, slack } = yLabels.value
   const rowLabel = (v: string) => fitTick(yText(v), room, room + slack)
-  animate(yAxis, ms, d3.easeCubic).call(d3.axisLeft(ys).tickValues(ys.domain().filter((_v, i) => i % every === 0)).tickFormat(rowLabel))
+  animateAxis(yAxis, ms).call(d3.axisLeft(ys).tickValues(ys.domain().filter((_v, i) => i % every === 0)).tickFormat(rowLabel))
 
   // 截短的名稱：內建提示框會寫完整的；沒有用內建的時候用瀏覽器的提示
   if (!usesBuiltIn()) {

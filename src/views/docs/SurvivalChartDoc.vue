@@ -179,7 +179,7 @@ const props = [
   { name: 'timeDomain', type: '[number, number] | null', def: 'null', desc: '時間軸範圍；不給時 0 到最長的觀察時間' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各組顏色；預設用主題色盤' },
   { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸（高度不含標題列）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器需有高度）／防抖毫秒' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },
   { name: 'title / timeLabel / timeUnit', type: 'string', def: "''", desc: '標題／時間軸名稱／時間單位' },
   { name: 'timeFormat / labelFormat', type: '(v) => string', def: 'null', desc: '時間、組名的顯示文字' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },

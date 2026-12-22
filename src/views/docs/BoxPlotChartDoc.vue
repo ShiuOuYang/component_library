@@ -247,7 +247,7 @@ const propsRows = [
   { name: 'probeable', type: 'boolean', def: 'false', desc: '可點或拖曳左側數值軸拉出門檻線，各組上方標出 ≥ 門檻的比例；Shift + 上下移動' },
   { name: 'probe', type: 'number | null', def: 'null', desc: '門檻值（v-model:probe），會對齊到數值範圍約 1/50 的刻度' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(event) 回傳 [名稱, 值][]，取代預設的統計列表' },
-  { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時容器需有高度' },
+  { name: 'width / height / autoResize', type: 'number / boolean', def: '640 / 360 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: '{ top, right, bottom, left } / number', def: '{ 16, 16, 8, 8 } / 150', desc: '四周留白（左邊另外依刻度文字加寬）；autoResize 的重畫延遲（ms）' },
 ]
 

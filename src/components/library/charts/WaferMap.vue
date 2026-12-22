@@ -9,11 +9,12 @@
       </p>
     </div>
 
+    <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
     <div
       ref="plotBox"
       class="wafer-plot relative"
       :class="props.autoResize ? 'min-h-0 flex-1' : ''"
-      :style="props.autoResize ? undefined : { width: `${props.width}px`, height: `${props.height}px` }"
+      :style="props.autoResize ? { flexBasis: `${props.height}px` } : { width: `${props.width}px`, height: `${props.height}px` }"
     >
       <p v-if="!dies.length" class="absolute inset-0 flex items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.waferMap.empty }}
@@ -171,6 +172,7 @@
 import { useId, computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
+import { useAutoResize } from './composables/useAutoResize'
 import { resolveCanvasColor } from './utils/largeData'
 import {
   cellAt,
@@ -468,8 +470,8 @@ const formatPct = (v: number) => `${(v * 100).toFixed(1)}%`
 
 // === 排版 ===
 
-const observed = ref({ width: props.width, height: props.height })
-const size = computed(() => (props.autoResize ? observed.value : { width: props.width, height: props.height }))
+const { effectiveWidth, effectiveHeight } = useAutoResize(plotBox, props)
+const size = computed(() => ({ width: effectiveWidth.value, height: effectiveHeight.value }))
 
 const layout = computed(() => {
   if (!grid.value || size.value.width <= 0 || size.value.height <= 0) return null
@@ -558,25 +560,7 @@ function draw(): void {
 
 watch([dies, layout, resolvedBins, hiddenSet, colorOfValue, () => props.dieGap], () => nextTick(draw), { flush: 'post' })
 
-let observer: ResizeObserver | null = null
-let timer: ReturnType<typeof setTimeout> | null = null
-onMounted(() => {
-  draw()
-  if (!props.autoResize || !plotBox.value || typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver((entries) => {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => {
-      const rect = entries[entries.length - 1]?.contentRect
-      if (!rect || !plotBox.value) return
-      observed.value = { width: Math.floor(rect.width), height: Math.floor(rect.height) }
-    }, props.debounceDelay)
-  })
-  observer.observe(plotBox.value)
-})
-onUnmounted(() => {
-  observer?.disconnect()
-  if (timer) clearTimeout(timer)
-})
+onMounted(draw)
 
 // === 互動 ===
 

@@ -10,13 +10,25 @@ import type { TriggerLine } from '../faceChart/useFacetLayout'
 import { minMaxDownsample } from '../../utils/largeData'
 import { resolveSeriesColor } from '../faceChart/facetHelpers'
 import { barSlots, baselineOf, clickPayload, datumKey, makeAccessors, makeKeyFn, triggerLineBound } from './helpers'
-import type { BoundDatum, HighlightMark } from './types'
+import type { BarMark, BoundDatum, HighlightMark } from './types'
 import type { LayerRendererDeps } from './context'
 import type { DualAxisContext } from './context'
 
 export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps) {
-  const { props, emit, paintOf, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, effectiveAnimationDuration, animate } = ctx
+  const { props, emit, paintOf, layerIndexOf, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, duration, animate } = ctx
   const { handleLayerHover, handleLayerLeave, addHighlightSource, registerPointHighlights, isLargeLayer, projectPoints, drawPointsOnCanvas, createRectBatch, drawRectsOnCanvas, registerLargeHits } = deps
+
+  /** 同一層裡的識別碼；鍵重複（例如同一個月份有兩筆）時照出現順序編號 */
+  const markIds = (layer: ChartLayer): ((key: string, seriesKey?: string) => string) => {
+    const index = layerIndexOf(layer);
+    const seen = new Map<string, number>();
+    return (key, seriesKey = '') => {
+      const id = JSON.stringify([index, seriesKey, key]);
+      const n = seen.get(id) ?? 0;
+      seen.set(id, n + 1);
+      return n ? `${id}#${n}` : id;
+    };
+  };
 
   /**
    * 渲染一般長條圖圖層（type: 'bar'）
@@ -26,13 +38,13 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
    *              - band X 軸：同一類別有多個 bar 圖層時並排（dodge）
    *              - 連續 X 軸（time / linear）：以資料點為中心，寬度依點距自動計算
    *              - 可掛左軸或右軸；負值往基準線下方畫
+   *
+   * @returns 要畫成 SVG 的長條；大量資料直接畫在 Canvas 上，不在裡面
    */
-  const renderSimpleBars = (
-    g: d3.Selection<SVGGElement, unknown, null, undefined>,
-    layers: ChartLayer[]
-  ) => {
+  const simpleBars = (layers: ChartLayer[]): BarMark[] => {
     const xs = xScale.value;
-    if (!xs) return;
+    if (!xs) return [];
+    const marks: BarMark[] = [];
     const slots = barSlots(xs, layers);
     const barW = slots.width;
 
@@ -78,40 +90,46 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         return;
       }
 
-      const layerGroup = g.append('g').attr('class', `bar-layer bar-layer-${layerIndex}`);
-
+      const idOf = markIds(layer);
       data.forEach((d, i) => {
         const x = barX(d);
         const v = Number(yValue(d));
         if (x === undefined || !Number.isFinite(v)) return;
-
         const y = ys(v);
-        const top = Math.min(y, baseY);
-        const height = Math.abs(baseY - y);
         const key = datumKey(layer, d, i);
-        const bar = layerGroup.append('rect')
-          .attr('class', 'bar')
-          .attr('x', x)
-          .attr('width', barW)
-          .attr('fill', color)
-          .style('cursor', 'pointer')
-          .datum({ rawData: d, layer, key })
-          .on('mouseenter', (event: MouseEvent) => handleLayerHover(event, d, layer, undefined, key))
-          .on('mouseleave', () => handleLayerLeave())
-          .on('click', () => emit('layer-click', clickPayload({ rawData: d, layer, key })));
-
-        if (effectiveAnimationDuration.value > 0) {
-          bar.attr('y', baseY).attr('height', 0)
-            .transition()
-            .duration(effectiveAnimationDuration.value)
-            .ease(d3.easeCubicOut)
-            .attr('y', top)
-            .attr('height', height);
-        } else {
-          bar.attr('y', top).attr('height', height);
-        }
+        marks.push({ id: idOf(key), className: 'bar', rawData: d, layer, key, color, x, width: barW, y: Math.min(y, baseY), height: Math.abs(baseY - y), base: baseY });
       });
     });
+    return marks;
+  };
+
+  /**
+   * 畫長條與堆疊的每一段。
+   * ✅ 用識別碼對回原本的那一根：資料更新時從原本的位置移到新的位置。
+   *    原本每次都清掉重畫，所以改大小、換一筆資料、切換圖層，整排長條都從 0 重新長一次
+   */
+  const drawBars = (g: d3.Selection<SVGGElement, unknown, null, undefined>, marks: BarMark[]) => {
+    const bars = g
+      .selectAll<SVGRectElement, BarMark>('rect')
+      .data(marks, (d) => d.id)
+      .join((enter) =>
+        enter.append('rect')
+          .attr('x', (d) => d.x)
+          .attr('width', (d) => d.width)
+          .attr('y', (d) => d.base)
+          .attr('height', 0)
+          .style('cursor', 'pointer')
+          .on('mouseenter', (event: MouseEvent, d) => handleLayerHover(event, d.rawData, d.layer, d.seriesKey, d.key))
+          .on('mouseleave', () => handleLayerLeave())
+          .on('click', (_event: MouseEvent, d) => emit('layer-click', clickPayload(d)))
+      )
+      .attr('class', (d) => d.className)
+      .attr('fill', (d) => d.color);
+    animate(bars)
+      .attr('x', (d) => d.x)
+      .attr('width', (d) => d.width)
+      .attr('y', (d) => d.y)
+      .attr('height', (d) => d.height);
   };
 
   /**
@@ -140,11 +158,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
     const stackedLayers = [...processedLeftLayers.value, ...processedRightLayers.value].filter(l => l.type === 'stacked-bar');
     const barLayers = [...processedLeftLayers.value, ...processedRightLayers.value].filter(l => l.type === 'bar');
 
-    // ✅ 完全清除所有內容，從頭開始渲染
-    g.selectAll('*').remove();
-
-    if (barLayers.length) renderSimpleBars(g, barLayers);
-    if (!stackedLayers.length) return;
+    const marks = barLayers.length ? simpleBars(barLayers) : [];
 
     stackedLayers.forEach((layer, layerIndex) => {
       const { data, stackKeys, xValue, colorScale } = layer;
@@ -207,63 +221,34 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         return;
       }
 
-      // 為每個 layer 創建獨立的 group
-      const layerGroup = g.append('g')
-        .attr('class', `layer-${layerIndex}`);
-
-      // 渲染每個系列
+      const idOf = markIds(layer);
+      const base = baselineOf(yScale);
       series.forEach((seriesData, seriesIndex) => {
         const seriesKey = seriesData.key;
         // colorScale 可以是 d3 的 ordinal scale（函式）或一張查表；
         // 兩者都支援，最後退回 d3 內建色盤
         const color = resolveSeriesColor(colorScale, seriesKey, seriesIndex);
 
-        // ✅ 直接使用 append 建立元素，完全避免 data join
         seriesData.forEach((d, dataIndex) => {
           const x = xs(String(xValue(d.data)));
-          const y0 = yScale(d[0]);
           const y1 = yScale(d[1]);
-          const height = y0 - y1;
+          const height = yScale(d[0]) - y1;
 
           // 跳過無效數據
           if (x === undefined || !Number.isFinite(height) || height < 0) return;
 
           const key = datumKey(layer, d.data, dataIndex);
-
-          const bar = layerGroup.append('rect')
-            .attr('class', `layer-${layerIndex}-series-${seriesIndex} stacked-bar`)
-            .attr('x', x)
-            .attr('width', bandwidth)
-            .attr('fill', color)
-            .style('cursor', 'pointer')
-            .datum({ rawData: d.data, layer, seriesKey, key })
-            .on('mouseenter', function (this: SVGRectElement, event: MouseEvent) {
-              const barData = d3.select(this).datum() as BoundDatum;
-              handleLayerHover(event, barData.rawData, barData.layer, barData.seriesKey, barData.key);
-            })
-            .on('mouseleave', () => {
-              handleLayerLeave();
-            })
-            .on('click', function (this: SVGRectElement) {
-              emit('layer-click', clickPayload(d3.select(this).datum() as BoundDatum));
-            });
-
-          // ✅ 動畫處理
-          if (effectiveAnimationDuration.value > 0) {
-            bar.attr('y', baselineOf(yScale))
-              .attr('height', 0)
-              .transition()
-              .duration(effectiveAnimationDuration.value)
-              .ease(d3.easeCubicOut)
-              .attr('y', y1)
-              .attr('height', height);
-          } else {
-            bar.attr('y', y1)
-              .attr('height', height);
-          }
+          marks.push({
+            id: idOf(key, seriesKey),
+            className: `layer-${layerIndex}-series-${seriesIndex} stacked-bar`,
+            rawData: d.data, layer, seriesKey, key, color,
+            x, width: bandwidth, y: y1, height, base,
+          });
         });
       });
     });
+
+    drawBars(g, marks);
   };
 
   /**
@@ -321,7 +306,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         registerLargeHits({ kind: 'point', layer, data, px, py, color, radius: 5 });
       }
       // 大量資料不做 path 動畫：d3 對 path 的 d 是逐字串插值，幾千個點也很吃力
-      const pathDuration = large ? 0 : effectiveAnimationDuration.value;
+      const pathDuration = large ? 0 : duration();
 
       // 連動高亮：不論有沒有畫圓點、是不是大量資料模式，對到的點都畫標記
       registerPointHighlights(layer, data, xPos, yPos, color, 4);
@@ -395,6 +380,9 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
           .join(
             enter => enter.append('circle')
               .attr('class', `dot-${layerIndex} line-dot`)
+              // 🔧 進場時就在自己的位置上變大；沒給的話會從左上角 (0, 0) 飛過來
+              .attr('cx', (d) => xPos(d.rawData) ?? 0)
+              .attr('cy', (d) => yPos(d.rawData))
               .attr('r', 0)
               .attr('fill', color)
               .style('stroke', chartTheme.surface)
@@ -410,7 +398,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
               })
               .on('click', (_event: MouseEvent, d) => emit('layer-click', clickPayload(d))),
             update => update,
-            exit => animate(exit, effectiveAnimationDuration.value / 2)
+            exit => animate(exit, duration() / 2)
               .attr('r', 0)
               .remove()
           ))
@@ -468,7 +456,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       // 缺少任一必要條件就畫不出這個圖層
       if (!data || !xValue || !yValue || !xs || !ys) return;
 
-      const { xPos, yPos } = makeAccessors(xs, ys, xValue, yValue);
+      const { xPos, yPos, isDefined } = makeAccessors(xs, ys, xValue, yValue);
       const color = paintOf(layer);
       const size = dotSize || 4;
       const opacity = dotOpacity ?? 0.7;
@@ -484,15 +472,19 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
 
       registerPointHighlights(layer, data, xPos, yPos, color, Math.max(4, size + 1));
 
+      // 🔧 沒有值的點不畫；原本 cy 是空的，會畫在繪圖區最上緣
+      const validData: BoundDatum[] = data
+        .map((d, i) => ({ rawData: d, layer, key: datumKey(layer, d, i) }))
+        .filter((b) => isDefined(b.rawData));
+
       // 渲染散點
       animate(g.selectAll<SVGCircleElement, BoundDatum>(`circle.scatter-dot-${layerIndex}`)
-        .data(
-          data.map((d, i) => ({ rawData: d, layer, key: datumKey(layer, d, i) })),
-          makeKeyFn(layer)
-        )
+        .data(validData, makeKeyFn(layer))
         .join(
           enter => enter.append('circle')
             .attr('class', `scatter-dot-${layerIndex} scatter-dot`)
+            .attr('cx', (d) => xPos(d.rawData) ?? 0)
+            .attr('cy', (d) => yPos(d.rawData))
             .attr('r', 0)
             .attr('fill', color)
             .attr('fill-opacity', opacity)
@@ -515,7 +507,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
             })
             .on('click', (_event: MouseEvent, d) => emit('layer-click', clickPayload(d))),
           update => update,
-          exit => animate(exit, effectiveAnimationDuration.value / 2)
+          exit => animate(exit, duration() / 2)
             .attr('r', 0)
             .remove()
         ))
@@ -587,8 +579,6 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         labelPosition = 'end'
       } = triggerLine;
 
-      const bound = triggerLineBound(triggerLine);
-
       // 選擇對應的 scale
       const yScale = yAxis === 'left' ? yLeftScale.value : yRightScale.value;
 
@@ -617,41 +607,34 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       }
 
       // 渲染線條
+      // 🔧 第一次畫就在自己的位置：沒給的話線會從左上角 (0, 0) 飛過來。
+      //    事件從綁定的資料讀：同一條線（id 相同）換了數值，點下去要送新的
       animate(lineGroup
         .selectAll<SVGLineElement, TriggerLine>('line.trigger-line')
         .data([triggerLine])
-        .join(
-          (enter) => {
-            const line = enter
-              .append('line')
-              .attr('class', 'trigger-line')
-              .attr('stroke', color)
-              .attr('stroke-width', strokeWidth)
-              .attr('stroke-dasharray', strokeDasharray)
-              .style('cursor', interactive ? 'pointer' : 'default');
-
-            // 只在需要互動時才綁事件。
-            // 原本寫 `.on('mouseenter', interactive ? fn : null)` —— 傳入
-            // 「函式 | null」的聯集會讓 d3 的 .on() 多載無法解析，而且即使
-            // interactive 為 false 也白走一次綁定。
-            if (interactive) {
-              line
-                .on('mouseenter', function (this: SVGLineElement, event: MouseEvent) {
-                  d3.select(this).attr('stroke-width', strokeWidth + 1);
-                  handleLayerHover(event, bound.rawData, bound.layer);
-                })
-                .on('mouseleave', function (this: SVGLineElement) {
-                  d3.select(this).attr('stroke-width', strokeWidth);
-                  handleLayerLeave();
-                })
-                .on('click', () => emit('layer-click', clickPayload(bound)));
-            }
-
-            return line;
-          },
-          update => update,
-          exit => exit.remove()
-        ), effectiveAnimationDuration.value, d3.easeCubic)
+        .join((enter) =>
+          enter.append('line')
+            .attr('class', 'trigger-line')
+            .attr('x1', x1)
+            .attr('y1', y1)
+            .attr('x2', x2)
+            .attr('y2', y2)
+            .on('mouseenter', function (this: SVGLineElement, event: MouseEvent, d) {
+              if (d.interactive === false) return;
+              const { rawData, layer } = triggerLineBound(d);
+              d3.select(this).attr('stroke-width', (d.strokeWidth ?? 2) + 1);
+              handleLayerHover(event, rawData, layer);
+            })
+            .on('mouseleave', function (this: SVGLineElement, _event: MouseEvent, d) {
+              if (d.interactive === false) return;
+              d3.select(this).attr('stroke-width', d.strokeWidth ?? 2);
+              handleLayerLeave();
+            })
+            .on('click', (_event: MouseEvent, d) => {
+              if (d.interactive !== false) emit('layer-click', clickPayload(triggerLineBound(d)));
+            })
+        )
+        .style('cursor', interactive ? 'pointer' : 'default'), duration(), d3.easeCubic)
         .attr('x1', x1)
         .attr('y1', y1)
         .attr('x2', x2)
@@ -660,9 +643,9 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         .attr('stroke-width', strokeWidth)
         .attr('stroke-dasharray', strokeDasharray);
 
-      // 渲染標籤
+      // 渲染標籤（label 拿掉時要跟著移除）
+      let labelX = 0, labelY = 0, textAnchor = 'middle';
       if (label) {
-        let labelX, labelY, textAnchor;
 
         if (type === 'horizontal') {
           labelY = y1;
@@ -678,36 +661,26 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
           }
         } else {
           labelX = x1;
-          if (labelPosition === 'start') {
-            labelY = chartHeight.value - 5;
-            textAnchor = 'middle';
-          } else if (labelPosition === 'middle') {
-            labelY = chartHeight.value / 2;
-            textAnchor = 'middle';
-          } else {
-            labelY = 10;
-            textAnchor = 'middle';
-          }
+          labelY = labelPosition === 'start' ? chartHeight.value - 5 : labelPosition === 'middle' ? chartHeight.value / 2 : 10;
         }
-
-        animate(lineGroup.selectAll('text.trigger-label')
-          .data([label])
-          .join(
-            enter => enter.append('text')
-              .attr('class', 'trigger-label')
-              .attr('fill', color)
-              .attr('font-size', '11px')
-              .attr('font-weight', 'bold')
-              .style('pointer-events', 'none'),
-            update => update,
-            exit => exit.remove()
-          ), effectiveAnimationDuration.value, d3.easeCubic)
-          .attr('x', labelX)
-          .attr('y', labelY - 3)
-          .attr('text-anchor', textAnchor)
-          .attr('fill', color)
-          .text(label);
       }
+
+      animate(lineGroup.selectAll<SVGTextElement, string>('text.trigger-label')
+        .data(label ? [label] : [])
+        .join((enter) =>
+          enter.append('text')
+            .attr('class', 'trigger-label')
+            .attr('x', labelX)
+            .attr('y', labelY - 3)
+            .attr('font-size', '11px')
+            .attr('font-weight', 'bold')
+            .style('pointer-events', 'none')
+        )
+        .attr('text-anchor', textAnchor)
+        .attr('fill', color)
+        .text((d) => d), duration(), d3.easeCubic)
+        .attr('x', labelX)
+        .attr('y', labelY - 3);
     });
   };
 

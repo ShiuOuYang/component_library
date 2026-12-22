@@ -229,7 +229,7 @@ const propsRows = [
   { name: 'valueField', type: 'string', def: '—', desc: '給了就是數值模式：依這個欄位上色' },
   { name: 'keyField', type: 'string', def: '—', desc: '資料鍵欄位（highlightKey 用）；沒有時用索引' },
   { name: 'width / height', type: 'number', def: '360 / 360', desc: '繪圖區大小（不含標題與圖例）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小調整（容器需有高度）' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小調整（容器沒有固定高度時用 height）' },
   { name: 'shape', type: "'wafer' | 'panel'", def: "'wafer'", desc: '外形：圓形晶圓或矩形面板' },
   { name: 'notch', type: "'top' | 'bottom' | 'left' | 'right' | 'none'", def: "'bottom'", desc: '定位缺口的位置（只有晶圓有）' },
   { name: 'flipY', type: 'boolean', def: 'false', desc: 'y 往上增加（第 0 列在最下面）' },

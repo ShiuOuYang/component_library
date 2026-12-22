@@ -484,8 +484,10 @@ describe('DualAxisComboChart：bar / area 圖層與刻度', () => {
   it('band X 軸上多個 bar 圖層並排，不互相蓋住', async () => {
     const second: ChartLayer<Row> = { ...simpleBar, name: '第二組', color: '#654321', yValue: (d) => d.a }
     const wrapper = await mountChart({ layers: [simpleBar, second] })
-    const first = wrapper.findAll('.bar-layer-0 rect.bar')[0]
-    const other = wrapper.findAll('.bar-layer-1 rect.bar')[0]
+    // 照圖層的順序：第一層畫完才畫第二層
+    const bars = wrapper.findAll('rect.bar')
+    const first = bars[0]
+    const other = bars[bars.length / 2]
     const x0 = Number(first.attributes('x'))
     const w0 = Number(first.attributes('width'))
     expect(Number(other.attributes('x'))).toBeGreaterThanOrEqual(x0 + w0)

@@ -1,8 +1,9 @@
 import { padDomainForBars } from '../useChartScales'
-import { computed, onMounted, onUnmounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
+import { computed, onMounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
 import * as d3 from 'd3'
 import { autoYDomain, layersYExtent } from '../../utils/layerExtent'
 import { sortCategories } from '../../utils/sortCategories'
+import { useAutoResize } from '../useAutoResize'
 import type {
   ChartDatum,
   ChartLayer,
@@ -17,7 +18,7 @@ import type {
  * Facet（分面）圖表的佈局計算
  *
  * 三個獨立的 composable：
- * - useFacetLayout：容器尺寸與 ResizeObserver
+ * - useFacetLayout：跟著容器大小
  * - useVerticalFacetLayout：垂直堆疊分面的高度與偏移
  * - useGridFacetLayout：二維網格分面
  */
@@ -86,23 +87,13 @@ export interface FacetLayoutProps {
 /** 尺寸變化事件 */
 type ResizeEmit = (event: 'chart-resize', payload: { width: number; height: number }) => void
 
-/** ResizeObserver 的最小尺寸下限；再小就畫不出可讀的圖 */
-const MIN_OBSERVED_WIDTH = 400
-const MIN_OBSERVED_HEIGHT = 300
-/** 尺寸變化小於此值視為抖動，不重繪 */
-const RESIZE_THRESHOLD = 5
-
 export interface UseFacetLayoutReturn {
   containerRef: Ref<HTMLElement | null>
-  observedWidth: Ref<number>
-  observedHeight: Ref<number>
   effectiveWidth: ComputedRef<number>
   effectiveHeight: ComputedRef<number>
   containerStyle: ComputedRef<CSSProperties>
-  /** 每次尺寸真的變化就遞增，供 watch 觸發重繪 */
-  chartVersion: Ref<number>
-  setupResizeObserver: (debounceDelay?: number) => void
-  cleanupResizeObserver: () => void
+  /** 容器量好了，可以畫子圖表 */
+  ready: Ref<boolean>
 }
 
 export function useFacetLayout(
@@ -110,88 +101,35 @@ export function useFacetLayout(
   emit?: ResizeEmit
 ): UseFacetLayoutReturn {
   const containerRef = ref<HTMLElement | null>(null)
-  const observedWidth = ref(props.width ?? MIN_OBSERVED_WIDTH)
-  const observedHeight = ref(props.totalHeight ?? props.height ?? MIN_OBSERVED_HEIGHT)
-  const chartVersion = ref(0)
+  // 兩張圖的高度 prop 名稱不同（totalHeight／height）
+  const size = {
+    get width() { return props.width ?? 1200 },
+    get height() { return props.totalHeight ?? props.height ?? 800 },
+    get autoResize() { return !!props.autoResize },
+    debounceDelay: 150,
+  }
+  /** 上次通知使用端的大小 */
+  let told = { width: size.width, height: size.height }
+  const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, size, (now) => {
+    if (now.width === told.width && now.height === told.height) return
+    told = now
+    emit?.('chart-resize', { ...now })
+  })
 
-  let resizeObserver: ResizeObserver | null = null
-  let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null
-
-  const effectiveWidth = computed(() =>
-    props.autoResize ? observedWidth.value : props.width ?? 1200
-  )
-
-  const effectiveHeight = computed(() =>
-    props.autoResize ? observedHeight.value : props.totalHeight ?? props.height ?? 800
-  )
+  // ✅ 先量好容器才畫子圖表：不然每張都先用預設大小畫一次，量完又重畫
+  const ready = ref(!props.autoResize)
+  onMounted(() => (ready.value = true))
 
   const containerStyle = computed<CSSProperties>(() => {
     // autoResize 時交給外層 CSS 決定尺寸
     if (props.autoResize) return {}
     return {
       width: `${props.width}px`,
-      height: `${props.totalHeight ?? props.height}px`,
+      height: `${size.height}px`,
     }
   })
 
-  const setupResizeObserver = (debounceDelay = 150): void => {
-    if (!props.autoResize || !containerRef.value) return
-
-    resizeObserver = new ResizeObserver((entries) => {
-      if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer)
-
-      resizeDebounceTimer = setTimeout(() => {
-        // 🔧 防禦：debounce 期間元件可能已卸載
-        if (!containerRef.value) return
-
-        const entry = entries[0]
-        if (!entry) return
-
-        const { width, height } = entry.contentRect
-        const newWidth = Math.max(width, MIN_OBSERVED_WIDTH)
-        const newHeight = Math.max(height, MIN_OBSERVED_HEIGHT)
-
-        // 忽略幾 px 的抖動，避免一直重繪
-        const changed =
-          Math.abs(observedWidth.value - newWidth) > RESIZE_THRESHOLD ||
-          Math.abs(observedHeight.value - newHeight) > RESIZE_THRESHOLD
-        if (!changed) return
-
-        observedWidth.value = newWidth
-        observedHeight.value = newHeight
-        chartVersion.value += 1
-        emit?.('chart-resize', { width: newWidth, height: newHeight })
-      }, debounceDelay)
-    })
-
-    resizeObserver.observe(containerRef.value)
-  }
-
-  const cleanupResizeObserver = (): void => {
-    if (resizeObserver) {
-      resizeObserver.disconnect()
-      resizeObserver = null
-    }
-    if (resizeDebounceTimer) {
-      clearTimeout(resizeDebounceTimer)
-      resizeDebounceTimer = null
-    }
-  }
-
-  onMounted(() => setupResizeObserver())
-  onUnmounted(cleanupResizeObserver)
-
-  return {
-    containerRef,
-    observedWidth,
-    observedHeight,
-    effectiveWidth,
-    effectiveHeight,
-    containerStyle,
-    chartVersion,
-    setupResizeObserver,
-    cleanupResizeObserver,
-  }
+  return { containerRef, effectiveWidth, effectiveHeight, containerStyle, ready }
 }
 
 // ===== 垂直分面 =====

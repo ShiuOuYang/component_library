@@ -156,6 +156,24 @@ describe('ParallelCoordinatesChart', () => {
     expect(chart().emitted('update:order')).toHaveLength(2)
   })
 
+  it('換順序時軸滑過去，滑完就關掉；改大小時直接到位，不會慢半拍', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mount(ParallelCoordinatesChart, { props: { axes, data, width: 720 }, attachTo: document.body })
+      mounted.push(w)
+      const moving = () => w.findAll('[style*="transition"]').map((g) => (g.element as HTMLElement).style.transition)
+      expect(new Set(moving())).toEqual(new Set(['none']))
+      await w.setProps({ order: ['b', 'a', 'c'] })
+      expect(new Set(moving())).toEqual(new Set(['transform 150ms']))
+      await vi.advanceTimersByTimeAsync(200)
+      expect(new Set(moving())).toEqual(new Set(['none']))
+      await w.setProps({ width: 500 })
+      expect(new Set(moving())).toEqual(new Set(['none']))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('滑過線：提示（名稱、各軸數值與單位、缺值）；點擊送出 line-click', async () => {
     const { w, lines, chart } = mountIt()
     await lines()[2].trigger('pointerenter')

@@ -15,6 +15,9 @@
     @keydown="onKeydown"
     @blur="clearHover"
   >
+    <!-- 其他都是絕對定位，不會把外層撐高：容器沒有固定高度時，由它撐出 totalHeight -->
+    <div v-if="autoResize" class="max-h-full" :style="{ height: `${totalHeight}px` }" aria-hidden="true"></div>
+
     <!-- 全域標題 -->
     <div v-if="title" class="chart-title" :style="titleStyle">
       {{ title }}
@@ -95,7 +98,7 @@
 
       <!-- 圖表區域 -->
       <DualAxisComboChart
-        :key="`chart-${index}-v${chartVersion}`"
+        v-if="ready"
         :width="chartWidth"
         :height="facetHeights[index]"
         :auto-resize="false"
@@ -219,7 +222,7 @@
 
 <script setup lang="ts">
 import { useLocale } from '../shared/config'
-import { ref, shallowRef, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, shallowRef, computed, watch } from 'vue';
 import type { CSSProperties } from 'vue';
 import DualAxisComboChart from './DualAxisComboChart.vue';
 import {
@@ -242,7 +245,7 @@ import type {
   YDomain,
 } from './types/chart.types';
 import { isBandScale } from './types/chart.types';
-import type { TriggerLine } from './composables/faceChart/useFacetLayout';
+import { useFacetLayout, type TriggerLine } from './composables/faceChart/useFacetLayout';
 import {
   applySharedLegend,
   collectLegend,
@@ -427,36 +430,14 @@ const emit = defineEmits<{
 }>();
 
 // ===== State =====
-const containerRef = ref<HTMLDivElement | null>(null);
 /** 目前縮放的範圍；null 為全覽 */
 const currentXDomain = shallowRef<XDomain | null>(props.zoom);
-const observedWidth = ref(props.width);
-const observedHeight = ref(props.totalHeight);
-/**
- * 強制刷新版本號。
- * 尺寸變更時遞增，讓子圖表的 key 改變而整個重建 —— D3 的渲染狀態
- * 綁在既有節點上，尺寸大幅變動時重建比逐一更新可靠。
- */
-const chartVersion = ref(0);
-
-let resizeObserver: ResizeObserver | null = null;
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-// ===== Computed Properties =====
-const effectiveWidth = computed(() =>
-  props.autoResize ? observedWidth.value : props.width
-);
-
-const effectiveHeight = computed(() =>
-  props.autoResize ? observedHeight.value : props.totalHeight
-);
+const { containerRef, effectiveWidth, effectiveHeight, containerStyle, ready } = useFacetLayout(props, (event, size) => emit(event, size));
 
 // ===== 哪些功能需要額外的版面 =====
 
 /** 事件標籤列的高度 */
 const EVENT_LANE = 24;
-/** 再窄就畫不出東西了（左右邊距就佔了 160） */
-const MIN_WIDTH = 280;
 /** 放大一格時，其他格縮成這麼高 */
 const COLLAPSED_HEIGHT = 80;
 /** 沒有參考線時共用同一個陣列：每次渲染都給新陣列，子圖會以為資料變了而整張重畫 */
@@ -510,14 +491,6 @@ const facetOffsets = computed(() =>
 const hasAnyZoom = computed(() => currentXDomain.value !== null);
 
 // ===== Style Helpers =====
-const containerStyle = computed<CSSProperties>(() => {
-  if (props.autoResize) return {};
-  return {
-    width: `${props.width}px`,
-    height: `${props.totalHeight}px`,
-  };
-});
-
 const getFacetStyle = (index: number): CSSProperties => ({
   position: 'absolute',
   top: `${facetOffsets.value[index]}px`,
@@ -1025,54 +998,6 @@ const handleResetZoom = (): void => {
   setZoom(null);
   emit('zoom-reset');
 };
-
-// ===== Watch for size changes =====
-watch([observedWidth, observedHeight], () => {
-  chartVersion.value += 1;
-});
-
-// ===== ResizeObserver =====
-onMounted(() => {
-  if (props.autoResize && containerRef.value) {
-    resizeObserver = new ResizeObserver((entries) => {
-      if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer);
-      resizeDebounceTimer = setTimeout(() => {
-        resizeDebounceTimer = null;
-        const entry = entries[0];
-        if (!entry) return;
-
-        const { width, height } = entry.contentRect;
-        const newWidth = Math.max(width, MIN_WIDTH);
-        const newHeight = Math.max(height, 300);
-
-        // 差距太小就不重建圖表（重建成本高，抖動幾像素不值得）；容器變窄例外，不然圖會超出容器
-        if (
-          newWidth < observedWidth.value - 1 ||
-          newWidth > observedWidth.value + 5 ||
-          Math.abs(observedHeight.value - newHeight) > 5
-        ) {
-          observedWidth.value = newWidth;
-          observedHeight.value = newHeight;
-          emit('chart-resize', { width: newWidth, height: newHeight });
-        }
-      }, 150);
-    });
-
-    resizeObserver.observe(containerRef.value);
-  }
-});
-
-onUnmounted(() => {
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-  }
-
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer);
-    resizeDebounceTimer = null;
-  }
-});
 
 defineExpose({
   /** 縮放到某個 X 範圍；null 回到全覽 */

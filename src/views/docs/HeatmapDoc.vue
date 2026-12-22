@@ -208,7 +208,7 @@ import ApiTable from './components/_ApiTable.vue'
 
 // === 範例片段（放在 script：HTML 屬性裡的單引號不能跳脫） ===
 
-const basicSnippet = `<!-- 容器要有高度 -->
+const basicSnippet = `<!-- 大小跟著容器 -->
 <div style="height: 440px">
   <EnterpriseHeatmap :data="rows" title="各站每週良率（%）" x-axis-label="週次" y-axis-label="工作站" color-legend-title="良率" auto-resize />
 </div>`
@@ -327,7 +327,7 @@ const dataProps = [
   { name: 'aggregate', type: "'last' | 'mean' | 'sum' | 'min' | 'max' | 'count'", def: "'last'", desc: '同一格有好幾列時怎麼合併；預設用最後一列。count 是筆數，不看數值' },
   { name: 'xField / yField / valueField', type: 'string', def: "'x' / 'y' / 'value'", desc: '欄位名稱映射' },
   { name: 'width / height', type: 'number', def: '800 / 600', desc: '圖表尺寸（px）；autoResize 時改由容器決定' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 150', desc: '跟著容器大小重畫（容器需有高度）與重畫延遲（ms）' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 150', desc: '跟著容器大小重畫（容器沒有固定高度時用 height）與重畫延遲（ms）' },
   { name: 'margin', type: 'Partial<ChartMargin>', def: '自動', desc: '四周留白，可以只給其中幾邊；沒給的依標題、刻度文字、圖例的大小決定。下方的圖例不算在 bottom 裡' },
   { name: 'title', type: 'string', def: "''", desc: '圖表標題；右上角有選取統計或「重設縮放」時會讓開，圖窄時排成兩行' },
   { name: 'emptyText', type: 'string', def: '依語系', desc: '沒有資料時的文字；給空字串就不顯示' },
