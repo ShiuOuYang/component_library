@@ -15,9 +15,11 @@
         <p class="text-sm text-content-secondary mb-4">
           每個尺寸量了 50 件。排在最前面的「螺柱外徑」平均偏向下限，Cpk 不到 1.0；點選中的「孔距 B」Cp 有 1.87，但平均偏向上限，Cpk 只剩 1.16——把中心調回來就夠了。「平面度」是單邊規格，只算上限那一邊。
           信賴區間很寬的特性（例如樣本只有 15 件的「卡勾高度」）即使點落在可接受區，也還不能下結論。切到「依分組」可以按部位看。
+          <strong>點上方的等級</strong>只看那一級（可複選，<code>v-model:levels</code>），或搜尋名稱與分組；座標軸不會跟著變，前後好比較。
+          點選一列時，下方會說明離 1.33 還差多少：把平均移到中心就夠，還是標準差要再降多少。
         </p>
         <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
-          <CapabilitySummaryChart v-model:selected="cmmSelected" :characteristics="cmm" title="A1024 外殼 — 製程能力" :auto-resize="true" />
+          <CapabilitySummaryChart v-model:selected="cmmSelected" v-model:levels="cmmLevels" v-model:query="cmmQuery" :characteristics="cmm" title="A1024 外殼 — 製程能力" :auto-resize="true" />
         </div>
         <ChptCodeBlock class="mt-4" :code="cmmCode" />
       </section>
@@ -95,6 +97,8 @@ const cmm = [
   { id: 'F1', label: '平面度', group: '外形', usl: 0.05, values: Array.from({ length: 50 }, () => +Math.abs(0.018 + nz(0.007)).toFixed(4)), unit: 'mm' },
 ]
 const cmmSelected = ref('HB')
+const cmmLevels = ref([])
+const cmmQuery = ref('')
 
 // 漂移：每組 5 件，組平均隨時間漂移
 const driftSample = (nom, sdWithin, drift, groups = 20) => {
@@ -114,6 +118,8 @@ const drift = [
 
 const cmmCode = `<CapabilitySummaryChart
   v-model:selected="selected"
+  v-model:levels="levels"         // ['incapable', 'marginal']：只看不夠好的
+  v-model:query="keyword"         // 搜尋名稱、代號或分組
   :characteristics="[
     { id: 'HB', label: '孔距 B', group: '孔位', lsl: 59.95, usl: 60.05, values: [60.02, 60.01, …] },
     { id: 'F1', label: '平面度', usl: 0.05, values: […] },          // 單邊規格
@@ -131,7 +137,10 @@ const csProps = [
   { name: 'thresholds', type: '[number, number, number]', def: '[1, 1.33, 1.67]', desc: '分級門檻：不足 / 勉強 / 可接受 / 充足' },
   { name: 'confidence', type: 'number', def: '0.95', desc: '信賴區間的信心水準' },
   { name: 'showOther', type: 'boolean', def: 'true', desc: '同時畫出另一個指標（空心菱形）' },
-  { name: 'selected', type: 'string | null', def: 'undefined', desc: '點選的特性（v-model:selected），下方顯示分布' },
+  { name: 'selected', type: 'string | null', def: 'undefined', desc: '點選的特性（v-model:selected），下方顯示分布，以及離第二個門檻（預設 1.33）還差多少' },
+  { name: 'levels', type: 'CapabilityLevel[]', def: '[]', desc: "只看這些等級（v-model:levels）：'incapable' | 'marginal' | 'acceptable' | 'capable' | 'na'；空陣列為全部，沒有任何特性的等級不套用" },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '顯示搜尋框' },
+  { name: 'query', type: 'string', def: "''", desc: '搜尋名稱、代號或分組（v-model:query），只留下符合的列' },
   { name: 'width', type: 'number', def: '760', desc: '寬度（autoResize 時忽略）；高度依特性數決定' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
   { name: 'debounceDelay', type: 'number', def: '100', desc: 'autoResize 的防抖（毫秒）' },
@@ -142,16 +151,21 @@ const csEvents = [
   { name: 'update:index', params: "('cpk' | 'ppk')", desc: '切換指標' },
   { name: 'update:sort', params: '(sort)', desc: '切換排序' },
   { name: 'update:selected', params: '(id | null)', desc: '點選 / 取消點選特性' },
+  { name: 'update:levels', params: '(levels: CapabilityLevel[])', desc: '等級篩選改變' },
+  { name: 'update:query', params: '(query: string)', desc: '搜尋的文字改變' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const csMethods = [
   { name: 'rows()', type: '() => CapabilityRow[]', desc: '每個特性的計算結果（Cp、Cpk、Pp、Ppk、PPM、信賴區間、等級）' },
-  { name: 'counts()', type: '() => Record<level, number>', desc: '各等級的特性數' },
+  { name: 'counts()', type: '() => Record<level, number>', desc: '各等級的特性數（不受篩選影響）' },
+  { name: 'setLevels(levels)', type: '(levels: CapabilityLevel[]) => void', desc: '只看這些等級；空陣列為全部' },
+  { name: 'clearFilter()', type: '() => void', desc: '清除等級篩選與搜尋' },
 ]
 const csFns = [
   { name: 'CapabilityChar', type: '{ id, label, values, lsl?, usl?, subgroupSize?, group?, unit? }', def: '—', desc: 'subgroupSize 1 用移動全距估組內標準差' },
   { name: 'summarizeCapability(chars, options?)', type: '→ CapabilityRow[]', def: '—', desc: "options：index（'cpk' | 'ppk'）、confidence、thresholds" },
   { name: 'capabilityInterval(index, n, confidence?)', type: '→ { lo, hi } | null', def: '—', desc: 'Bissell 近似的信賴區間' },
   { name: 'capabilityLevel(value, thresholds?)', type: "→ 'capable' | 'acceptable' | 'marginal' | 'incapable' | 'na'", def: '—', desc: '分級' },
+  { name: 'capabilityGap(row, target, index?)', type: '→ CapabilityGap | null', def: '—', desc: "離目標還差多少：{ action, target, sigma, shift, centered, sigmaNeeded }，action 為 'met' | 'center' | 'both' | 'sigma' | 'outside'" },
 ]
 </script>

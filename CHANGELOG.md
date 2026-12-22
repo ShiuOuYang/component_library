@@ -1215,6 +1215,15 @@
 
 ### 變更
 
+- **CorrelationMatrix 可聚焦一個參數**：點參數名稱（或在對角線的格子按 Enter）後其他格子淡化，下方由強到弱列出與它顯著相關的參數，點一筆看散佈圖。
+  `v-model:focus-field`、`showRanking`（沒有聚焦時列出全部最強的配對）、`rankingCount`；Esc 先關散佈圖、再取消聚焦。
+  新增方法 `setFocusField()`、`ranking()` 與工具函式 `correlationPairs`
+- **AbcXyzChart 可搜尋料號、排序明細**：搜尋（`v-model:highlight`，預設開啟，`searchable`）列出料號在哪一格並在柏拉圖上標出位置；
+  明細可依料號、金額、平均需求、CV 排序；點料號發 `item-click` 並在柏拉圖上標出。新增方法 `search()`、`clearSearch()`、`matches()` 與 `searchAbcXyz`、`sortAbcXyzRows`。
+  手機寬度時柏拉圖不再超出容器，放不下的矩陣可以左右捲動
+- **CapabilitySummaryChart 可篩選，並說明離達標還差多少**：等級的數量改成按鈕，點一下只看那一級（`v-model:levels`，可複選）；
+  搜尋名稱與分組（`v-model:query`，預設開啟，`searchable`）。點選一列後說明平均移到中心就夠，還是標準差要再降多少；Esc 關閉明細。
+  新增方法 `setLevels()`、`clearFilter()` 與工具函式 `capabilityGap`
 - **RadialBarChart 加上時間進度、狀態篩選與差距明細**：
   - `pace`（0～1）：班中看板用。狀態改以「目標 × 進度」判定，圈上多一條虛線刻度表示此刻應有的數值，抬頭與中央改顯示跟上進度的項目數
   - `filterable` 與 `v-model:status-filter`：依達標／接近／未達篩選，方向鍵只走符合的圈

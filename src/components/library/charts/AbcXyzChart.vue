@@ -10,6 +10,38 @@
           <dd class="font-semibold tabular-nums text-content-primary" data-a-summary>{{ t.classASummary(pct(countShare('A')), pct(valueShare('A'))) }}</dd>
         </div>
       </dl>
+      <input
+        v-if="props.searchable && result.rows.length"
+        type="search"
+        :value="query"
+        class="ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :aria-label="t.search"
+        :placeholder="t.searchPlaceholder"
+        data-abc-search
+        @input="setQuery(($event.target as HTMLInputElement).value)"
+        @keydown.enter.prevent="matches.length && pick(matches[0])"
+        @keydown.esc.stop.prevent="setQuery('')"
+      />
+    </div>
+
+    <!-- 搜尋結果：在哪一格、多少金額 -->
+    <div v-if="query.trim() && result.rows.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-match-panel>
+      <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(num(matches.length)) : t.noMatch(query.trim()) }}</span>
+      <button type="button" class="abc-link" data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+      <button
+        v-for="m in matches.slice(0, MAX_MATCHES)"
+        :key="m.id"
+        type="button"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+        :aria-pressed="m.id === pickedId"
+        :data-match-row="m.id"
+        @click="pick(m)"
+      >
+        <span class="font-semibold">{{ m.abc }}{{ m.xyz }}</span>
+        <span class="truncate">{{ m.name }}</span>
+        <span class="tabular-nums">{{ money(m.value) }}</span>
+      </button>
+      <span v-if="matches.length > MAX_MATCHES" class="text-content-tertiary" data-more-matches>{{ t.more(num(matches.length - MAX_MATCHES)) }}</span>
     </div>
 
     <!-- 門檻 -->
@@ -21,7 +53,8 @@
     </div>
 
     <p v-if="!result.rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="flex flex-wrap items-start gap-4">
+    <!-- 手機寬度放不下矩陣時在這裡左右捲動，不要被外層切掉 -->
+    <div v-else class="flex flex-wrap items-start gap-4 overflow-x-auto" data-plots>
       <!-- 3 × 3 矩陣 -->
       <svg :width="GRID_W" :height="GRID_H" class="block shrink-0" role="group" :aria-label="t.matrixLabel" data-matrix>
         <g aria-hidden="true">
@@ -80,11 +113,19 @@
             :width="Math.max(0.5, bandW)"
             :height="Math.max(0, sy(0) - sy(r.value))"
             :style="{ fill: abcColor(r.abc) }"
-            :fill-opacity="!current || current === r.abc + r.xyz ? 1 : 0.2"
+            :fill-opacity="barOn(r) ? 1 : 0.2"
             :data-bar="r.id"
           >
-            <title>{{ t.barTitle(r.name, money(r.value), pct(r.cumShare), `${r.abc}${r.xyz}`) }}</title>
+            <title>{{ rowTitle(r) }}</title>
           </rect>
+          <!-- 搜尋到的與點選的料號：長條可能只有一兩個像素寬，上方加三角形標出位置 -->
+          <path
+            v-for="r in markedRows"
+            :key="`m${r.id}`"
+            :d="markPath(r)"
+            :style="{ fill: r.id === pickedId ? chartTheme.accent : chartTheme.text }"
+            :data-mark="r.id"
+          />
           <!-- 門檻 -->
           <template v-for="(p, i) in th.abc" :key="`th${i}`">
             <line :x1="P.l" :x2="paretoW - P.r" :y1="sc(p)" :y2="sc(p)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
@@ -114,24 +155,37 @@
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-left text-content-secondary">
-              <th scope="col" class="py-1 pr-3 font-medium">{{ t.colItem }}</th>
-              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colValue }}</th>
-              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colShare }}</th>
-              <th scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colMean }}</th>
-              <th scope="col" class="py-1 text-right font-medium">{{ t.colCv }}</th>
+              <template v-for="c in columns" :key="c.key">
+                <th scope="col" class="py-1 pr-3 font-medium" :class="{ 'text-right': c.key !== 'name' }" :aria-sort="sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined">
+                  <button type="button" class="abc-sort" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
+                    {{ c.label }}<span aria-hidden="true">{{ sort.key === c.key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '' }}</span>
+                  </button>
+                </th>
+                <!-- 占比跟金額的順序一樣，不另外排序 -->
+                <th v-if="c.key === 'value'" scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colShare }}</th>
+              </template>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in selectedRows.slice(0, props.listLimit)" :key="r.id" class="border-t border-stroke-light text-content-primary" :data-row="r.id">
-              <th scope="row" class="py-1 pr-3 text-left font-normal">{{ r.name }}</th>
+            <tr
+              v-for="r in listedRows"
+              :key="r.id"
+              class="border-t border-stroke-light"
+              :class="r.id === pickedId ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary'"
+              :data-row="r.id"
+              :data-picked="r.id === pickedId ? '' : undefined"
+            >
+              <th scope="row" class="py-1 pr-3 text-left font-normal">
+                <button type="button" class="abc-item" :aria-pressed="r.id === pickedId" @click="toggleItem(r)">{{ r.name }}</button>
+              </th>
               <td class="py-1 pr-3 text-right">{{ money(r.value) }}</td>
               <td class="py-1 pr-3 text-right">{{ pct(r.share) }}</td>
               <td class="py-1 pr-3 text-right">{{ num(r.mean) }}</td>
-              <td class="py-1 text-right">{{ cvText(r.cv) }}</td>
+              <td class="py-1 pr-3 text-right">{{ cvText(r.cv) }}</td>
             </tr>
           </tbody>
         </table>
-        <p v-if="selectedRows.length > props.listLimit" class="mt-1 text-xs text-content-tertiary" data-more>{{ t.more(num(selectedRows.length - props.listLimit)) }}</p>
+        <p v-if="selectedRows.length > listedRows.length" class="mt-1 text-xs text-content-tertiary" data-more>{{ t.more(num(selectedRows.length - listedRows.length)) }}</p>
       </div>
     </div>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
@@ -149,9 +203,14 @@ import {
   DEFAULT_ABC_XYZ_THRESHOLDS,
   XYZ_CLASSES,
   abcXyz,
+  searchAbcXyz,
+  sortAbcXyzRows,
   type AbcClass,
   type AbcXyzCell,
   type AbcXyzItem,
+  type AbcXyzRow,
+  type AbcXyzSort,
+  type AbcXyzSortKey,
   type AbcXyzThresholds,
 } from './utils/abcXyz'
 import { useLocale } from '../shared/config'
@@ -161,6 +220,7 @@ import { useLocale } from '../shared/config'
  *
  * 左邊 3 × 3 矩陣：列是 ABC（金額累計占比），欄是 XYZ（需求變異係數），每格顯示料號數與金額占比；點一格列出該格料號與建議策略。
  * 右邊柏拉圖：料號依金額排序的長條（依 ABC 上色）與累計占比曲線，虛線是 A / B 門檻。門檻可以直接調整（v-model:thresholds）。
+ * 搜尋料號（v-model:highlight）會列出它在哪一格、在柏拉圖上標出位置；明細可依欄位排序，點料號在柏拉圖上標出它。
  */
 export interface AbcXyzChartProps {
   items: AbcXyzItem[]
@@ -170,6 +230,10 @@ export interface AbcXyzChartProps {
   selected?: string | null
   /** 金額格式（預設千分位） */
   valueFormat?: (v: number) => string
+  /** 顯示搜尋框 */
+  searchable?: boolean
+  /** 搜尋的文字（v-model:highlight） */
+  highlight?: string
   /** 選取格子後明細最多列幾項 */
   listLimit?: number
   /** 不顯示門檻輸入 */
@@ -188,6 +252,8 @@ const props = withDefaults(defineProps<AbcXyzChartProps>(), {
   thresholds: () => ({}),
   selected: null,
   valueFormat: undefined,
+  searchable: true,
+  highlight: '',
   listLimit: 50,
   readonly: false,
   width: 860,
@@ -200,6 +266,8 @@ const props = withDefaults(defineProps<AbcXyzChartProps>(), {
 const emit = defineEmits<{
   (e: 'update:thresholds', thresholds: AbcXyzThresholds): void
   (e: 'update:selected', cell: string | null): void
+  (e: 'update:highlight', query: string): void
+  (e: 'item-click', row: AbcXyzRow): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
 
@@ -258,7 +326,73 @@ function select(c: AbcXyzCell) {
   announcement.value = current.value ? t.value.cellTitle(key, num(c.count), pct(c.share)) : t.value.cleared
 }
 
+// ---- 搜尋與點選料號 ----
+const MAX_MATCHES = 8
+const query = ref(props.highlight)
+watch(
+  () => props.highlight,
+  (v) => (query.value = v),
+)
+const matches = computed(() => searchAbcXyz(result.value.rows, query.value))
+const matchIds = computed(() => new Set(matches.value.map((r) => r.id)))
+function setQuery(q: string) {
+  if (q === query.value) return
+  query.value = q
+  emit('update:highlight', q)
+  if (q.trim()) announcement.value = matches.value.length ? t.value.matchCount(num(matches.value.length)) : t.value.noMatch(q.trim())
+}
+const pickedRaw = ref<string | null>(null)
+/** 點選的料號；換了格子或資料裡沒有了就不算 */
+const pickedId = computed(() => (selectedRows.value.some((r) => r.id === pickedRaw.value) ? pickedRaw.value : null))
+/** 搜尋結果點一筆：選取它所在的格子，並標出它 */
+function pick(r: AbcXyzRow) {
+  const key = r.abc + r.xyz
+  if (current.value !== key) {
+    current.value = key
+    emit('update:selected', key)
+  }
+  pickedRaw.value = r.id
+  announcement.value = rowTitle(r)
+  emit('item-click', r)
+}
+function toggleItem(r: AbcXyzRow) {
+  if (pickedId.value === r.id) pickedRaw.value = null
+  else pick(r)
+}
+
+// ---- 明細排序 ----
+const sort = ref<AbcXyzSort>({ key: 'value', dir: 'desc' })
+const columns = computed<{ key: AbcXyzSortKey; label: string }[]>(() => [
+  { key: 'name', label: t.value.colItem },
+  { key: 'value', label: t.value.colValue },
+  { key: 'mean', label: t.value.colMean },
+  { key: 'cv', label: t.value.colCv },
+])
+function toggleSort(key: AbcXyzSortKey) {
+  const cur = sort.value
+  // 名稱先由小到大，數字先由大到小
+  sort.value = cur.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }
+}
+const listedRows = computed(() => {
+  const rows = sortAbcXyzRows(selectedRows.value, sort.value)
+  const head = rows.slice(0, props.listLimit)
+  // 點選的料號排在上限之外時補在最後，不然從搜尋跳過來會找不到它
+  const picked = rows.find((r) => r.id === pickedId.value)
+  return picked && !head.includes(picked) ? [...head, picked] : head
+})
+
+// ---- 柏拉圖上的標示 ----
+const barOn = (r: AbcXyzRow) => (matchIds.value.size ? matchIds.value.has(r.id) || r.id === pickedId.value : !current.value || current.value === r.abc + r.xyz)
+const markedRows = computed(() => result.value.rows.filter((r) => matchIds.value.has(r.id) || r.id === pickedId.value))
+function markPath(r: AbcXyzRow): string {
+  const x = sx(r.rank) + bandW.value / 2
+  // 最高的長條頂到圖的上緣時往下讓一點，三角形才不會被裁掉
+  const y = Math.max(8, sy(r.value) - 2)
+  return `M${x - 4},${y - 7}L${x + 4},${y - 7}L${x},${y}Z`
+}
+
 // ---- 文字 ----
+const rowTitle = (r: AbcXyzRow) => t.value.barTitle(r.name, money(r.value), pct(r.cumShare), `${r.abc}${r.xyz}`)
 const num = (v: number) => d3.format(',.4~g')(v)
 const money = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',.0f')(v))
 const short = (v: number) => d3.format('~s')(v)
@@ -286,7 +420,7 @@ const GRID_W = G.l + CELL * 3 + 4
 const GRID_H = G.t + CELL * 3 + 4
 const P = { l: 44, r: 40, t: 12, b: 28 }
 const paretoW = computed(() => {
-  const w = Math.max(effectiveWidth.value, 300)
+  const w = Math.max(effectiveWidth.value, 240)
   // 寬度夠就並排，不夠就換行（各自佔滿）
   return w >= GRID_W + 16 + 280 ? w - GRID_W - 16 : w
 })
@@ -320,10 +454,46 @@ defineExpose({
   result: () => result.value,
   /** 目前的門檻 */
   thresholds: () => th.value,
+  /** 搜尋料號 */
+  search: (q: string) => setQuery(q),
+  /** 清除搜尋 */
+  clearSearch: () => setQuery(''),
+  /** 符合搜尋的料號 */
+  matches: () => matches.value,
 })
 </script>
 
 <style scoped>
+.abc-link {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  color: rgb(var(--t-accent));
+}
+
+.abc-link:hover {
+  text-decoration: underline;
+}
+
+.abc-link:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
+.abc-sort,
+.abc-item {
+  border-radius: 0.25rem;
+  text-align: inherit;
+}
+.abc-sort:hover,
+.abc-item:hover {
+  text-decoration: underline;
+}
+.abc-sort:focus-visible,
+.abc-item:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+
 .abc-cell {
   cursor: pointer;
 }

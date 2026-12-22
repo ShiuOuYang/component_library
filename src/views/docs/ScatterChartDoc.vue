@@ -67,10 +67,12 @@
             先看全貌：十個製程參數兩兩之間的相關係數，紅色是正相關、藍色是負相關，越深越強；不顯著（p ≥ 0.05）的格子淡化。
             打開「依相關性排序」，相關的參數會排在一起（例如爐溫的四個區、錫膏的三個量測各成一塊）。
             點一格（或用方向鍵移到那一格按 Enter）在下方畫這兩個參數的散佈圖與迴歸線。
+            <strong>點參數名稱</strong>（或在對角線的格子按 Enter）聚焦一個參數，例如「空洞率」：其他格子淡化，下方由強到弱列出與它顯著相關的參數，
+            點一筆就看散佈圖。Esc 先關散佈圖、再取消聚焦。
             Spearman 用排名計算，對離群值與「單調但非線性」的關係比較穩。缺值只排除那一對，不會整筆丟掉。
           </p>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-            <CorrelationMatrix v-model:clustered="corrClustered" :data="corrData" :fields="corrFields" title="製程參數相關性（300 批）" @cell-click="(c) => (corrPicked = c)" />
+            <CorrelationMatrix v-model:clustered="corrClustered" v-model:focus-field="corrFocus" :data="corrData" :fields="corrFields" title="製程參數相關性（300 批）" @cell-click="(c) => (corrPicked = c)" />
             <p class="mt-2 text-xs text-content-secondary">{{ corrPicked ? `cell-click：${corrPicked.y} × ${corrPicked.x}，r = ${corrPicked.r?.toFixed(3)}，n = ${corrPicked.n}` : '' }}</p>
           </div>
           <ChptCodeBlock class="mt-4" :code="corrCode" />
@@ -242,10 +244,12 @@ const corrFields = [
 ]
 const corrClustered = ref(false)
 const corrPicked = ref(null)
+const corrFocus = ref('void')
 const corrCode = `<CorrelationMatrix
   :data="lots"
   :fields="[{ key: 'peak', label: '峰溫' }, { key: 'speed', label: '輸送速度' }, { key: 'void', label: '空洞率' }, …]"
   v-model:clustered="clustered"
+  v-model:focus-field="focus"        // 'void'：只看跟空洞率的相關，並列出排行
   method="spearman"
   @cell-click="({ x, y, r, n, p }) => …"
 />`
@@ -260,6 +264,9 @@ const corrProps = [
   { name: 'showValues', type: 'boolean', def: 'true', desc: '格子夠大時顯示 r' },
   { name: 'showControls', type: 'boolean', def: 'true', desc: '顯示相關係數切換與排序開關' },
   { name: 'showScatter / scatterHeight', type: 'boolean / number', def: 'true / 260', desc: '點一格時在下方畫散佈圖' },
+  { name: 'focusField', type: 'string | null', def: 'null', desc: '聚焦的參數 key（v-model:focus-field）；其他格子淡化，下方列出與它相關的參數' },
+  { name: 'showRanking', type: 'boolean', def: 'false', desc: '沒有聚焦時也列出相關性最強的配對' },
+  { name: 'rankingCount', type: 'number', def: '8', desc: '排行最多列幾對（只列 p < alpha 的；alpha 為 0 時全部列入）' },
   { name: 'colors', type: '{ negative?, positive? }', def: '圖表色 / 危險色', desc: '負 / 正相關的顏色' },
   { name: 'minCell / maxCell', type: 'number', def: '22 / 56', desc: '格子邊長範圍（px），依寬度自動調整' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
@@ -267,7 +274,12 @@ const corrProps = [
 const corrEvents = [
   { name: 'update:method', params: '(method)', desc: '切換相關係數' },
   { name: 'update:clustered', params: '(on: boolean)', desc: '切換排序' },
-  { name: 'cell-click', params: '({ x, y, r, n, p })', desc: '點一格（x 是欄、y 是列的參數 key）' },
+  { name: 'update:focusField', params: '(key: string | null)', desc: '聚焦的參數改變' },
+  { name: 'cell-click', params: '({ x, y, r, n, p })', desc: '點一格或排行的一對（x 是欄、y 是列的參數 key）' },
 ]
-const corrMethods = [{ name: 'matrix', type: '{ r, n, p }[][]', desc: '相關矩陣（依 fields 原本的順序）' }]
+const corrMethods = [
+  { name: 'matrix', type: '{ r, n, p }[][]', desc: '相關矩陣（依 fields 原本的順序）' },
+  { name: 'setFocusField(key)', type: '(key: string | null) => void', desc: '聚焦一個參數；null 取消' },
+  { name: 'ranking()', type: '() => CorrelationPair[]', desc: '目前排行列出的配對：{ i, j, r, n, p }，i、j 是 fields 的索引' },
+]
 </script>
