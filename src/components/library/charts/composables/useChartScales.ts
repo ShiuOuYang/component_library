@@ -1,4 +1,4 @@
-import { computed, ref, toRaw, type ComputedRef, type Ref } from 'vue'
+import { computed, type ComputedRef, type Ref } from 'vue'
 import * as d3 from 'd3'
 import type {
   ChartDatum,
@@ -12,6 +12,7 @@ import type {
   YDomain,
   YScale,
 } from '../types/chart.types'
+import { autoYDomain, axisSpace, layerData, layersYExtent } from '../utils/layerExtent'
 
 /**
  * useChartScales - 圖表比例尺與資料處理
@@ -19,7 +20,6 @@ import type {
  * 封裝以下邏輯：
  * - X / 左右 Y 軸比例尺的建立與更新
  * - 依 brush 選取範圍過濾圖層資料
- * - 堆疊圖的最大值計算
  * - 自動推算 Y 軸範圍（brushMode='x' 時會依選取的 X 範圍重算）
  */
 
@@ -60,20 +60,6 @@ export function padDomainForBars<X extends number | Date, D>(
   return [shift(domain[0], -pad), shift(domain[1], pad)]
 }
 
-/**
- * 取出圖層資料的原始陣列（不經 Vue Proxy）。
- *
- * ✅ 呼叫端若把 10 萬筆資料放進 ref()，每讀一個欄位都會經過 Proxy 並登記依賴：
- *    逐筆掃描的計算（範圍、最大值、過濾）慢上數倍，記憶體也跟著暴增。
- *    這裡先讀一次 length（陣列長度改變時仍會觸發重算，例如 push），再取原始陣列來掃。
- */
-export function layerData<T>(layer: { data?: T[] }): T[] {
-  const data = layer.data
-  if (!data) return []
-  void data.length
-  return toRaw(data)
-}
-
 function resolveScale(type: string | undefined): () => YScale {
   return SCALE_CONSTRUCTORS[(type ?? 'linear') as ContinuousScaleType] ?? SCALE_CONSTRUCTORS.linear
 }
@@ -99,8 +85,6 @@ export interface UseChartScalesReturn<T = ChartDatum> {
   processedLeftLayers: ComputedRef<ProcessedChartLayer<T>[]>
   processedRightLayers: ComputedRef<ProcessedChartLayer<T>[]>
 
-  // 原始 domain（供 brush 重置）
-  originalXDomain: Ref<XDomain | null>
   /** 沒有縮放時的 X domain（props.xDomain 或依資料推算） */
   baseXDomain: ComputedRef<XDomain | null>
   /**
@@ -109,7 +93,7 @@ export interface UseChartScalesReturn<T = ChartDatum> {
    * 不能拿它當邊界，否則縮小不回去。
    */
   xZoomBounds: ComputedRef<XDomain | null>
-  /** 沒有縮放時的左右 Y domain（重設縮放回到這裡） */
+  /** 沒有縮放時的左右 Y domain，刻度已取整（重設縮放回到這裡） */
   yLeftBaseDomain: ComputedRef<YDomain | null>
   yRightBaseDomain: ComputedRef<YDomain | null>
   /**
@@ -118,12 +102,9 @@ export interface UseChartScalesReturn<T = ChartDatum> {
    */
   yLeftZoomBounds: ComputedRef<YDomain | null>
   yRightZoomBounds: ComputedRef<YDomain | null>
-  originalYLeftDomain: Ref<YDomain | null>
-  originalYRightDomain: Ref<YDomain | null>
 
   // 工具函式
   filterDataByXDomain: (data: T[], xValue?: XAccessor<T>) => T[]
-  calculateMaxYValue: (layers: ChartLayer<T>[]) => number
 }
 
 export function useChartScales<T extends ChartDatum = ChartDatum>(
@@ -134,11 +115,6 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
   currentYLeftDomain: Ref<YDomain | null>,
   currentYRightDomain: Ref<YDomain | null>
 ): UseChartScalesReturn<T> {
-  // 原始 domain，供 brush 重置回復
-  const originalXDomain = ref<XDomain | null>(null) as Ref<XDomain | null>
-  const originalYLeftDomain = ref<YDomain | null>(null) as Ref<YDomain | null>
-  const originalYRightDomain = ref<YDomain | null>(null) as Ref<YDomain | null>
-
   /** 按 yAxis 分組圖層，方便分別算左右 Y 軸範圍 */
   // 沒指定 yAxis 視為左軸（渲染函式本來就這樣預設）。原本要求 === 'left'，
   // 省略 yAxis 的圖層被靜默丟掉：不畫、也不參與比例尺，文件範例照抄就是空圖
@@ -168,36 +144,6 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     return data
   }
 
-  /**
-   * 計算一組圖層的最大 Y 值。
-   * 堆疊圖要先把每列的 stackKeys 加總；brushMode='x' 時只算選取範圍內的資料。
-   */
-  const calculateMaxYValue = (layers: ChartLayer<T>[]): number => {
-    let maxValue = 0
-
-    layers.forEach((layer) => {
-      let dataToCalculate = layerData(layer)
-
-      // ✅ brushMode='x' 且有選取範圍時，只計算範圍內的資料，Y 軸才會跟著縮放
-      if (props.brushMode === 'x' && currentXDomain.value && layer.xValue) {
-        dataToCalculate = filterDataByXDomain(dataToCalculate, layer.xValue)
-      }
-
-      if (layer.type === 'stacked-bar') {
-        const stackKeys = layer.stackKeys ?? []
-        const sums = dataToCalculate.map((d) =>
-          stackKeys.reduce((sum, key) => sum + (Number(d[key]) || 0), 0)
-        )
-        maxValue = Math.max(maxValue, d3.max(sums) ?? 0)
-      } else if (layer.yValue) {
-        const yValue = layer.yValue
-        maxValue = Math.max(maxValue, d3.max(dataToCalculate, (d) => yValue(d)) ?? 0)
-      }
-    })
-
-    return maxValue
-  }
-
   /** 第一個有 xValue 的圖層的取值函式（決定 X 軸取哪個欄位） */
   const primaryXValue = (): XAccessor<T> =>
     props.layers[0]?.xValue ?? ((d) => d.category as string)
@@ -221,7 +167,7 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     for (const layer of props.layers) {
       for (const d of layerData(layer)) {
         const v = +(xValue(d) as number)
-        if (!Number.isFinite(v)) continue
+        if (!Number.isFinite(v) || (v <= 0 && props.xScaleType === 'log')) continue
         any = true
         if (v < min) min = v
         if (v > max) max = v
@@ -265,33 +211,6 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
   })
 
   /**
-   * 一組圖層的 Y 值實際範圍（不受縮放影響）。堆疊圖用每列 stackKeys 的總和，並含 0（從 0 往上疊）。
-   */
-  const calculateYExtent = (layers: ChartLayer<T>[]): YDomain | null => {
-    let min = Infinity
-    let max = -Infinity
-    for (const layer of layers) {
-      const data = layerData(layer)
-      if (layer.type === 'stacked-bar') {
-        const keys = layer.stackKeys ?? []
-        for (const d of data) {
-          const sum = keys.reduce((acc, key) => acc + (Number(d[key]) || 0), 0)
-          min = Math.min(min, 0, sum)
-          max = Math.max(max, sum)
-        }
-      } else if (layer.yValue) {
-        for (const d of data) {
-          const v = Number(layer.yValue(d))
-          if (!Number.isFinite(v)) continue
-          if (v < min) min = v
-          if (v > max) max = v
-        }
-      }
-    }
-    return min <= max ? [min, max] : null
-  }
-
-  /**
    * X 軸比例尺。
    * band 用於離散類別，其餘走連續型；隨 currentXDomain 變化實現縮放。
    * ✅ 縮放時只換 domain，不重新掃描資料（原本每次縮放都把全部資料攤平再算一次範圍）
@@ -299,56 +218,51 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
   const xScale = computed<XScale | null>(() => {
     const baseDomain = baseXDomain.value
     if (!baseDomain) return null
-
-    // 首次計算時記下原始 domain，供 brush 重置
-    if (!originalXDomain.value) {
-      originalXDomain.value = baseDomain
-    }
-
     return createXScale(props.xScaleType, currentXDomain.value ?? baseDomain, chartWidth.value)
   })
 
   /**
-   * 建立一側 Y 軸的比例尺。左右兩側邏輯相同，只差圖層來源與 domain 設定。
+   * 全覽時一側 Y 軸的範圍。
+   * brushMode='x' 而且有選取範圍時，只看範圍內的資料，Y 軸才會跟著調整；範圍內沒有資料時維持全部的。
    */
   function buildBaseYDomain(
     layers: ChartLayer<T>[],
-    explicitDomain: YDomain | null | undefined
+    explicitDomain: YDomain | null | undefined,
+    scaleType: ContinuousScaleType | undefined
   ): YDomain | null {
     if (!layers.length) return null
-    const maxValue = calculateMaxYValue(layers)
-    // 上方留 10% 空白，折線或標籤才不會貼到頂
-    return explicitDomain ?? [0, maxValue * 1.1]
+    const auto = (list: ChartLayer<T>[]) => autoYDomain(list as unknown as ChartLayer[], scaleType)
+    const zoomed = props.brushMode === 'x' && currentXDomain.value ? auto(processLayers(layers)) : undefined
+    const domain = explicitDomain ?? zoomed ?? auto(layers)
+    if (!domain) return null
+    // 對數軸取整是取到 10 的次方，自動推算的範圍會多出一大段沒有資料的
+    if (!explicitDomain && scaleType === 'log') return domain
+    return resolveScale(scaleType).call(null).domain(domain).nice().domain().map(Number) as YDomain
   }
 
-  const yLeftBaseDomain = computed(() => buildBaseYDomain(leftLayers.value, props.yLeftDomain))
-  const yRightBaseDomain = computed(() => buildBaseYDomain(rightLayers.value, props.yRightDomain))
+  const yLeftBaseDomain = computed(() => buildBaseYDomain(leftLayers.value, props.yLeftDomain, props.yLeftScaleType))
+  const yRightBaseDomain = computed(() => buildBaseYDomain(rightLayers.value, props.yRightDomain, props.yRightScaleType))
 
+  /**
+   * 建立一側 Y 軸的比例尺。
+   * 🔧 只有全覽的範圍取整刻度，使用者縮放後的範圍要原樣呈現：
+   *    nice() 會把 [5.5, 104.5] 取整回 [0, 110] —— 滾輪每次小幅縮放都被取整抵銷，等於縮不動
+   */
   function buildYScale(
     baseDomain: YDomain | null,
-    originalDomain: Ref<YDomain | null>,
     currentDomain: Ref<YDomain | null>,
     scaleType: ContinuousScaleType | undefined
   ): YScale | null {
     if (!baseDomain) return null
-
-    if (!originalDomain.value) {
-      originalDomain.value = baseDomain
-    }
-
-    const scale = resolveScale(scaleType)
+    return resolveScale(scaleType)
       .call(null)
       .domain(currentDomain.value ?? baseDomain)
       .range([chartHeight.value, 0])
-
-    // 🔧 只有全覽時取整刻度。使用者縮放後的範圍要原樣呈現：
-    //    nice() 會把 [5.5, 104.5] 取整回 [0, 110] —— 滾輪每次小幅縮放都被取整抵銷，等於縮不動
-    return currentDomain.value ? scale : scale.nice()
   }
 
   /**
-   * Y 軸縮放邊界。基準範圍先取整（與畫面上全覽時一致）；資料超出的那一側再外推 5%，
-   * 點才不會貼在邊上。資料都在基準範圍內時，邊界就是基準範圍本身。
+   * Y 軸縮放邊界：全覽的範圍；資料超出的那一側再外推 5%，點才不會貼在邊上。
+   * 資料都在全覽範圍內時，邊界就是全覽範圍本身。
    */
   function buildYZoomBounds(
     layers: ChartLayer<T>[],
@@ -356,31 +270,22 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     scaleType: ContinuousScaleType | undefined
   ): YDomain | null {
     if (!baseDomain) return null
-    const [b0, b1] = resolveScale(scaleType).call(null).domain(baseDomain).nice().domain() as YDomain
-    let lo = Math.min(b0, b1)
-    let hi = Math.max(b0, b1)
-    const extent = calculateYExtent(layers)
+    let lo = Math.min(...baseDomain)
+    let hi = Math.max(...baseDomain)
+    const extent = layersYExtent(layers, scaleType === 'log')
     if (!extent) return [lo, hi]
-    const pad = (Math.max(hi, extent[1]) - Math.min(lo, extent[0])) * 0.05
-    if (extent[0] < lo) lo = extent[0] - pad
-    if (extent[1] > hi) hi = extent[1] + pad
+    const { to, from } = axisSpace(scaleType)
+    const pad = (to(Math.max(hi, extent[1])) - to(Math.min(lo, extent[0]))) * 0.05
+    if (extent[0] < lo) lo = from(to(extent[0]) - pad)
+    if (extent[1] > hi) hi = from(to(extent[1]) + pad)
     return [lo, hi]
   }
 
-  const yLeftZoomBounds = computed(() =>
-    buildYZoomBounds(leftLayers.value, yLeftBaseDomain.value, props.yLeftScaleType)
-  )
-  const yRightZoomBounds = computed(() =>
-    buildYZoomBounds(rightLayers.value, yRightBaseDomain.value, props.yRightScaleType)
-  )
+  const yLeftZoomBounds = computed(() => buildYZoomBounds(leftLayers.value, yLeftBaseDomain.value, props.yLeftScaleType))
+  const yRightZoomBounds = computed(() => buildYZoomBounds(rightLayers.value, yRightBaseDomain.value, props.yRightScaleType))
 
-  const yLeftScale = computed(() =>
-    buildYScale(yLeftBaseDomain.value, originalYLeftDomain, currentYLeftDomain, props.yLeftScaleType)
-  )
-
-  const yRightScale = computed(() =>
-    buildYScale(yRightBaseDomain.value, originalYRightDomain, currentYRightDomain, props.yRightScaleType)
-  )
+  const yLeftScale = computed(() => buildYScale(yLeftBaseDomain.value, currentYLeftDomain, props.yLeftScaleType))
+  const yRightScale = computed(() => buildYScale(yRightBaseDomain.value, currentYRightDomain, props.yRightScaleType))
 
   /**
    * 把過濾動作提到 computed，渲染函式就不必每次重複過濾。
@@ -413,9 +318,6 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     rightLayers,
     processedLeftLayers,
     processedRightLayers,
-    originalXDomain,
-    originalYLeftDomain,
-    originalYRightDomain,
     baseXDomain,
     xZoomBounds,
     yLeftBaseDomain,
@@ -423,7 +325,6 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     yLeftZoomBounds,
     yRightZoomBounds,
     filterDataByXDomain,
-    calculateMaxYValue,
   }
 }
 

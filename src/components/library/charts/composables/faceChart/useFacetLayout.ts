@@ -1,6 +1,7 @@
 import { padDomainForBars } from '../useChartScales'
 import { computed, onMounted, onUnmounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
 import * as d3 from 'd3'
+import { autoYDomain, layersYExtent } from '../../utils/layerExtent'
 import { sortCategories } from '../../utils/sortCategories'
 import type {
   ChartDatum,
@@ -346,23 +347,6 @@ function padDomain(values: number[], padRatio: number): YDomain | undefined {
 }
 
 /**
- * 左軸（柱狀圖的基線）的 domain：一定包含 0，只在遠離 0 的那一側留 10%。
- *
- * 🔧 原本寫成 [0, max * 1.1]：
- *   - 有負值（差異量、損益）時，負的柱子整根被裁掉
- *   - 全部是負值時 max * 1.1 比 0 還小，軸變成倒過來的 [0, -5.5]
- */
-export function zeroBasedDomain(values: number[]): YDomain | undefined {
-  const finite = values.filter((v) => Number.isFinite(v))
-  if (finite.length === 0) return undefined
-  const lo = Math.min(0, d3.min(finite) as number)
-  const hi = Math.max(0, d3.max(finite) as number)
-  if (lo === hi) return [0, 1]
-  const pad = (hi - lo) * 0.1
-  return [lo < 0 ? lo - pad : 0, hi > 0 ? hi + pad : 0]
-}
-
-/**
  * 多個分面的 domain 合成一個（scales: 'fixed' 用）。
  * 連續值取最小 / 最大；類別（band）取聯集並保留出現順序。
  */
@@ -447,52 +431,18 @@ export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
     return min === undefined || max === undefined ? undefined : padDomainForBars<number, T>([min, max], facet.layers ?? [])
   }
 
-  /** 從 yAxis='left'（或未指定）的圖層推算左 Y domain */
+  /** 從 yAxis='left'（或未指定）的圖層推算左 Y domain：一定包含 0 */
   function deriveYLeftDomain(facet: GridFacetDatum<T>): YDomain | undefined {
-    const leftLayers = facet.layers?.filter((l) => l.yAxis === 'left' || !l.yAxis)
-    if (!leftLayers?.length) return undefined
-
-    const allYValues: number[] = []
-
-    leftLayers.forEach((layer) => {
-      if (!layer.data) return
-
-      if (layer.type === 'stacked-bar' && layer.stackKeys && layer.xValue) {
-        const stackKeys = layer.stackKeys
-        // 堆疊圖：同一個 X 值的各段要先加總，才是這一根柱子的實際高度
-        const groupedData = d3.group(layer.data, layer.xValue)
-        groupedData.forEach((items) => {
-          const total = stackKeys.reduce(
-            (sum, key) => sum + (d3.sum(items, (d) => Number(d[key]) || 0) ?? 0),
-            0
-          )
-          allYValues.push(total)
-        })
-      } else if (layer.yValue) {
-        const yValue = layer.yValue
-        layer.data.forEach((d) => allYValues.push(yValue(d)))
-      }
-    })
-
-    if (allYValues.length === 0) return undefined
-
-    return zeroBasedDomain(allYValues)
+    const layers = (facet.layers ?? []).filter((l) => l.yAxis !== 'right')
+    return autoYDomain(layers as unknown as ChartLayer[], facet.yLeftScaleType)
   }
 
   /** 從 yAxis='right' 的圖層推算右 Y domain */
   function deriveYRightDomain(facet: GridFacetDatum<T>): YDomain | undefined {
-    const rightLayers = facet.layers?.filter((l) => l.yAxis === 'right')
-    if (!rightLayers?.length) return undefined
-
-    const allYValues: number[] = []
-    rightLayers.forEach((layer) => {
-      if (!layer.data || !layer.yValue) return
-      const yValue = layer.yValue
-      layer.data.forEach((d) => allYValues.push(yValue(d)))
-    })
-
+    const layers = (facet.layers ?? []).filter((l) => l.yAxis === 'right')
+    if (facet.yRightScaleType === 'log') return autoYDomain(layers as unknown as ChartLayer[], 'log')
     // 右軸通常是折線（如良率、百分比），不強制從 0 起算，兩端各留 10%
-    return padDomain(allYValues, 0.1)
+    return padDomain(layersYExtent(layers) ?? [], 0.1)
   }
 
   /** 依顯示中的圖層推算 Y 範圍；全部隱藏時維持原本的，軸才不會消失 */

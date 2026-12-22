@@ -4,11 +4,12 @@
  * 每個分面的圖層先整理成「可以讀數的系列」（facetSeries），之後的讀數、摘要、前後比較都從這裡取值。
  * X 一律用鍵表示：連續軸為數值（時間是毫秒），類別軸為類別文字。
  */
-import { layerData, padDomainForBars } from '../useChartScales'
+import { padDomainForBars } from '../useChartScales'
+import { autoYDomain, layerData, toNumber } from '../../utils/layerExtent'
 import { nearestIndex } from '../../utils/timeSeries'
 import { zhTW, type ChptLocale } from '../../../shared/locale'
-import type { ChartLayer, XDomain, XScaleType, YDomain } from '../../types/chart.types'
-import { layerColor, layerLabel, type FacetStat } from './facetHelpers'
+import type { ChartDatum, ChartLayer, ContinuousScaleType, XDomain, XScaleType, YDomain } from '../../types/chart.types'
+import { layerLabel, layerPaints, resolveSeriesColor, type FacetStat } from './facetHelpers'
 import { unionDomain } from './useFacetLayout'
 
 /** 連續軸為數值（時間是毫秒），類別軸為類別 */
@@ -20,10 +21,16 @@ export interface FacetSeries {
   color: string
   type: ChartLayer['type']
   side: 'left' | 'right'
+  /** 這條系列來自哪個圖層 */
+  layer: ChartLayer
+  /** 堆疊長條的段名 */
+  seriesKey?: string
   /** 連續軸由小到大；類別軸依資料順序 */
   xs: FacetXKey[]
   /** 沒有值時為 NaN */
   ys: number[]
+  /** 每一點的原始資料（順序與 xs 相同） */
+  rows: ChartDatum[]
 }
 
 // ===== X 範圍 =====
@@ -81,38 +88,32 @@ export function inXDomain(x: FacetXKey, domain: XDomain | null): boolean {
 }
 
 /**
- * 縮放後一側 Y 軸的範圍：0 到範圍內最大值再多一成
+ * 縮放後一側 Y 軸的範圍
  * @description 和被框選的那張圖自己重算的方式一致，其他分面才會一起調整
- * @returns 範圍內沒有正值時為 null（維持全覽的 Y 範圍）
+ * @returns 範圍內沒有資料時為 null（維持全覽的 Y 範圍）
  */
-export function zoomedYDomain(layers: ChartLayer[] | undefined, side: 'left' | 'right', domain: XDomain, xScaleType: XScaleType = 'time'): YDomain | null {
+export function zoomedYDomain(layers: ChartLayer[] | undefined, side: 'left' | 'right', domain: XDomain, xScaleType: XScaleType = 'time', yScaleType?: ContinuousScaleType): YDomain | null {
   const band = xScaleType === 'band'
-  let max = 0
-  for (const l of layers ?? []) {
-    if ((l.yAxis === 'right' ? 'right' : 'left') !== side || !l.data) continue
-    const stacked = l.type === 'stacked-bar'
-    if (!stacked && !l.yValue) continue
-    for (const d of layerData(l)) {
-      if (l.xValue && !inXDomain(band ? String(l.xValue(d)) : Number(l.xValue(d)), domain)) continue
-      const v = stacked ? (l.stackKeys ?? []).reduce((s, k) => s + (Number(d[k]) || 0), 0) : Number(l.yValue!(d))
-      if (v > max) max = v
-    }
-  }
-  return max > 0 ? [0, max * 1.1] : null
+  const inside = (layers ?? [])
+    .filter((l) => (l.yAxis === 'right' ? 'right' : 'left') === side)
+    .map((l) => {
+      const { xValue } = l
+      return xValue ? { ...l, data: layerData(l).filter((d) => inXDomain(band ? String(xValue(d)) : Number(xValue(d)), domain)) } : l
+    })
+  return autoYDomain(inside, yScaleType) ?? null
 }
 
 // ===== 讀數 =====
 
-const toNumber = (v: unknown): number => (v === null || v === undefined || v === '' ? NaN : Number(v))
-
-/** 一個分面的圖層 → 可以讀數的系列 */
+/** 一個分面的圖層 → 可以讀數的系列；tooltip: false 的圖層（例如只用來連線的線）不算 */
 export function facetSeries(layers: ChartLayer[] | undefined, xScaleType: XScaleType = 'time', locale: ChptLocale = zhTW): FacetSeries[] {
   const band = xScaleType === 'band'
   const out: FacetSeries[] = []
-  for (const layer of layers ?? []) {
+  const paints = layerPaints(layers ?? [], locale)
+  for (const [li, layer] of (layers ?? []).entries()) {
     const { xValue, yValue } = layer
     const stacked = layer.type === 'stacked-bar' && !!layer.stackKeys?.length
-    if (layer.type === 'trigger-line' || !layer.data || !xValue || (!stacked && !yValue)) continue
+    if (layer.type === 'trigger-line' || layer.tooltip === false || !layer.data || !xValue || (!stacked && !yValue)) continue
     const data = layerData(layer)
     let points = data.map((d) => ({ x: band ? String(xValue(d)) : Number(xValue(d)), d }))
     if (!band) {
@@ -120,13 +121,13 @@ export function facetSeries(layers: ChartLayer[] | undefined, xScaleType: XScale
       const at = (i: number) => points[i].x as number
       if (points.some((_, i) => i > 0 && at(i) < at(i - 1))) points.sort((a, b) => (a.x as number) - (b.x as number))
     }
-    const base = { type: layer.type, side: layer.yAxis === 'right' ? 'right' : 'left', xs: points.map((p) => p.x) } as const
+    const base = { type: layer.type, side: layer.yAxis === 'right' ? 'right' : 'left', layer, xs: points.map((p) => p.x), rows: points.map((p) => p.d) } as const
     if (stacked) {
-      for (const key of layer.stackKeys!) {
-        out.push({ ...base, label: key, color: layer.colorScale?.(key) ?? layerColor(layer), ys: points.map((p) => toNumber(p.d[key])) })
+      for (const [k, key] of layer.stackKeys!.entries()) {
+        out.push({ ...base, label: key, seriesKey: key, color: resolveSeriesColor(layer.colorScale, key, k), ys: points.map((p) => toNumber(p.d[key])) })
       }
     } else {
-      out.push({ ...base, label: layerLabel(layer, locale), color: layerColor(layer), ys: points.map((p) => toNumber(yValue!(p.d))) })
+      out.push({ ...base, label: layerLabel(layer, locale), color: paints[li], ys: points.map((p) => toNumber(yValue!(p.d))) })
     }
   }
   return out
@@ -135,8 +136,10 @@ export function facetSeries(layers: ChartLayer[] | undefined, xScaleType: XScale
 /** 所有分面出現過的 X：連續軸由小到大、類別軸依範圍的順序 */
 export function facetXKeys(groups: FacetSeries[][], domain: XDomain | null, xScaleType: XScaleType = 'time'): FacetXKey[] {
   const seen = new Set<FacetXKey>()
-  for (const g of groups) for (const s of g) for (const x of s.xs) if (inXDomain(x, domain)) seen.add(x)
-  if (xScaleType !== 'band') return ([...seen] as number[]).sort((a, b) => a - b)
+  // 類別軸最後才用範圍篩：每一筆都到範圍的陣列裡找，10 萬個類別要比對上百億次
+  const band = xScaleType === 'band'
+  for (const g of groups) for (const s of g) for (const x of s.xs) if (band || inXDomain(x, domain)) seen.add(x)
+  if (!band) return ([...seen] as number[]).sort((a, b) => a - b)
   return domain ? (domain as string[]).filter((c) => seen.has(c)) : [...seen]
 }
 
@@ -147,10 +150,11 @@ export function averageGap(xs: readonly FacetXKey[]): number {
 }
 
 /**
- * 系列在某個 X 的值
- * @description 連續軸取最近的一點，超過平均間隔的一半就視為沒有值（缺了一天時不拿隔天的數字充數）
+ * 系列在某個 X 的那一點（在 xs 裡的位置）；沒有值時為 -1
+ * @description 連續軸取最近的一點，超過平均間隔的一半就視為沒有值（缺了一天時不拿隔天的數字充數）；
+ * 同一個 X 有好幾筆時取有值的那一筆
  */
-export function facetValueAt(series: FacetSeries, x: FacetXKey): number | null {
+export function facetIndexAt(series: FacetSeries, x: FacetXKey): number {
   const { xs, ys } = series
   let i = -1
   if (typeof x === 'string') i = xs.indexOf(x)
@@ -158,7 +162,16 @@ export function facetValueAt(series: FacetSeries, x: FacetXKey): number | null {
     i = nearestIndex(xs as number[], x)
     if (i >= 0 && Math.abs((xs[i] as number) - x) > averageGap(xs) / 2) i = -1
   }
-  return i >= 0 && Number.isFinite(ys[i]) ? ys[i] : null
+  if (i < 0) return -1
+  for (let j = i; j < xs.length && xs[j] === xs[i]; j++) if (Number.isFinite(ys[j])) return j
+  for (let j = i - 1; j >= 0 && xs[j] === xs[i]; j--) if (Number.isFinite(ys[j])) return j
+  return -1
+}
+
+/** 系列在某個 X 的值；沒有值時為 null（取法見 facetIndexAt） */
+export function facetValueAt(series: FacetSeries, x: FacetXKey): number | null {
+  const i = facetIndexAt(series, x)
+  return i < 0 ? null : series.ys[i]
 }
 
 /** 小數位數（最多 4 位；浮點誤差不算） */

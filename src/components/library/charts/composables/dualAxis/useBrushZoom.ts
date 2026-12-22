@@ -4,14 +4,73 @@
  */
 import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
-import type { XDomain, YDomain } from '../../types/chart.types'
+import type { XDomain, YDomain, YScale } from '../../types/chart.types'
+import { clickPayload, triggerLineBound } from './helpers'
 import { HOVERABLE_CLASSES, type BoundDatum, type BrushSelectionEvent } from './types'
 import type { BrushDeps } from './context'
 import type { DualAxisContext } from './context'
 
+/** 拖不到這個距離（px）的當作點一下：手抖 1、2px 就被放大成一條線那麼窄的範圍，等於圖不見了 */
+const MIN_DRAG = 6
+/** 參考線只有 2px 寬，上下幾 px 內都算指到 */
+const LINE_REACH = 3
+
 export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
-  const { props, emit, brushLayerRef, xScale, yLeftScale, yRightScale, originalXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight } = ctx
-  const { handleLayerHover, handleLayerLeave, hoverLargeAt, clearLargeHover } = deps
+  const { props, emit, brushEnabled, plotRef, brushLayerRef, xScale, yLeftScale, yRightScale, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight } = ctx
+  const { handleLayerHover, handleLayerLeave, hoverLargeAt, largeHitAt, clearLargeHover, hoverAxisAt, clickAxis } = deps
+
+  // ===== overlay 底下的圖形 =====
+
+  /**
+   * 游標底下的 SVG 圖形
+   * @description brush 的 overlay 蓋在所有圖形上面，先讓它不接事件再找；元素上綁著完整的資料
+   */
+  const elementAt = (event: MouseEvent): { bound: BoundDatum; dot: boolean } | null => {
+    const overlay = brushLayerRef.value?.querySelector<SVGRectElement>('.overlay');
+    // jsdom 沒有 elementFromPoint
+    if (!overlay || typeof document.elementFromPoint !== 'function') return null;
+    overlay.style.pointerEvents = 'none';
+    const el = document.elementFromPoint(event.clientX, event.clientY);
+    overlay.style.pointerEvents = 'all';
+    if (!el || !HOVERABLE_CLASSES.some((cls) => el.classList.contains(cls))) return null;
+    const bound = d3.select(el).datum() as BoundDatum | undefined;
+    return bound?.layer ? { bound, dot: el.classList.contains('line-dot') || el.classList.contains('scatter-dot') } : null;
+  };
+
+  /** 🔧 參考線：overlay 蓋住後原本滑不到也點不到 */
+  const triggerLineAt = (event: MouseEvent): BoundDatum | null => {
+    if (!plotRef.value) return null;
+    const [mx, my] = d3.pointer(event, plotRef.value);
+    if (mx < 0 || my < 0 || mx > chartWidth.value || my > chartHeight.value) return null;
+    const xs = xScale.value;
+    const hit = props.triggerLines.find((line) => {
+      if (line.interactive === false) return false;
+      if (line.type === 'vertical') {
+        if (!xs) return false;
+        const x = isBandScale(xs) ? (xs(String(line.value)) ?? NaN) + xs.bandwidth() / 2 : (xs as d3.ScaleContinuousNumeric<number, number>)(line.value);
+        return Math.abs(x - mx) <= LINE_REACH;
+      }
+      const ys = line.yAxis === 'right' ? yRightScale.value : yLeftScale.value;
+      return !!ys && Math.abs(ys(line.value) - my) <= LINE_REACH;
+    });
+    return hit ? triggerLineBound(hit) : null;
+  };
+
+  const hoverAt = (event: MouseEvent): void => {
+    const el = elementAt(event);
+    const big = el?.dot ? null : largeHitAt(event);
+    // 點最小、最難指到，所以最優先；參考線畫在長條上面，排在長條前面
+    const hit = (el?.dot || big?.kind === 'point' ? null : triggerLineAt(event)) ?? el?.bound;
+    if (hit) {
+      clearLargeHover(false);
+      handleLayerHover(event, hit.rawData, hit.layer, hit.seriesKey, hit.key);
+      return;
+    }
+    // 大量資料模式的點畫在 Canvas 上，沒有元素可以找，改用座標命中測試（它自己畫標記）
+    if (big && hoverLargeAt(event)) return;
+    clearLargeHover(false);
+    if (!hoverAxisAt(event)) handleLayerLeave();
+  };
 
   /**
    * 設置 Brush overlay 的 Tooltip 穿透檢測
@@ -20,43 +79,38 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
   const setupTooltipDetection = (
     overlay: d3.Selection<SVGRectElement, unknown, null, undefined>
   ): void => {
-    let isDragging = false;
-  
     overlay
-      .on('mousedown.tooltip', () => { isDragging = true; })
-      .on('mouseup.tooltip', () => {
-        isDragging = false;
-        handleLayerLeave();
-      })
-      .on('mousemove.tooltip', function (this: SVGRectElement, event: MouseEvent) {
-        if (isDragging) return;
-      
-        // 臨時穿透檢測底層元素
-        d3.select(this).style('pointer-events', 'none');
-        const elementBelow = document.elementFromPoint(event.clientX, event.clientY);
-        d3.select(this).style('pointer-events', 'all');
-      
-        // 檢查是否為圖表元素
-        // 原本只認 stacked-bar 與 line-dot —— 散點在 brush 開啟時永遠沒有 tooltip
-        if (elementBelow && HOVERABLE_CLASSES.some((cls) => elementBelow.classList.contains(cls))) {
-          clearLargeHover(false);
-          // ✅ 直接從 DOM 元素讀取已綁定的完整資料
-          // 元素上綁的是 renderStackedBars / renderLines 在 .datum() 存進去的物件
-          const boundData = d3.select(elementBelow).datum() as BoundDatum | undefined;
-          if (boundData?.layer) {
-            handleLayerHover(event, boundData.rawData, boundData.layer, boundData.seriesKey, boundData.key);
-          }
-        } else if (!hoverLargeAt(event)) {
-          // 🔧 大量資料模式的點畫在 Canvas 上，elementFromPoint 找不到 —— 改用座標命中測試
-          clearLargeHover(false);
-          handleLayerLeave();
-        }
+      .on('mousemove.tooltip', (event: MouseEvent) => {
+        // 按著鍵拖曳（選取、中鍵平移）時不讀數。看事件本身有沒有按著，不自己記：brush 把 mouseup 攔在 window，
+        // 🔧 overlay 收不到，原本點一下之後提示框就不再出現，要滑出圖外再回來
+        if (event.buttons) handleLayerLeave();
+        else hoverAt(event);
       })
       .on('mouseleave.tooltip', () => {
-        isDragging = false;
         clearLargeHover(false);
         handleLayerLeave();
       });
+  };
+
+  /**
+   * 點一下：對指到的資料送 layer-click
+   * @description 🔧 overlay 蓋在圖形上，圖形自己的 click 收不到 —— 框選開著時（預設）點長條、點、參考線原本都沒有反應
+   */
+  const clickAt = (source: BrushSelectionEvent['sourceEvent']): void => {
+    const event = (source && 'changedTouches' in source ? source.changedTouches[0] : source) as MouseEvent | null | undefined;
+    if (!event) return;
+    const el = elementAt(event);
+    const big = el?.dot ? null : largeHitAt(event);
+    const hit = el?.dot ? el.bound : big?.kind === 'point' ? big.bound : (triggerLineAt(event) ?? el?.bound ?? big?.bound);
+    if (hit) emit('layer-click', clickPayload(hit));
+    else clickAxis();
+  };
+
+  /** move(selection, null) 會把 brush 的選取框收掉 */
+  const clearBrush = (): void => {
+    if (!brushLayerRef.value) return;
+    const brushBehavior = props.brushMode === 'xy' ? d3.brush() : d3.brushX();
+    brushBehavior.move(d3.select(brushLayerRef.value), null);
   };
 
   /**
@@ -64,28 +118,32 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
    * @param {Object} event - D3 brush 事件
    */
   const handleBrushSelection = (event: BrushSelectionEvent): void => {
-    if (!event.selection) return;
+    const xy = props.brushMode === 'xy';
+    // 解析選取範圍。xy 模式是兩個角，x 模式只有一對 X 座標
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    if (event.selection) {
+      if (xy) [[x0, y0], [x1, y1]] = event.selection as [[number, number], [number, number]];
+      else [x0, x1] = event.selection as [number, number];
+    }
+    const dragX = x1 - x0 >= MIN_DRAG;
+    const dragY = xy && y1 - y0 >= MIN_DRAG;
+    if (!dragX && !dragY) {
+      if (event.selection) clearBrush();
+      clickAt(event.sourceEvent);
+      return;
+    }
 
     const xs = xScale.value;
     if (!xs) return;
 
-    // 解析選取範圍。xy 模式是兩個角，x 模式只有一對 X 座標
-    let x0: number, x1: number;
-    let y0: number | undefined, y1: number | undefined;
-    if (props.brushMode === 'xy') {
-      const [[sx0, sy0], [sx1, sy1]] = event.selection as [[number, number], [number, number]];
-      x0 = sx0; y0 = sy0; x1 = sx1; y1 = sy1;
-    } else {
-      const [sx0, sx1] = event.selection as [number, number];
-      x0 = sx0; x1 = sx1;
-    }
-
-    // 計算 X 軸 domain
+    // 計算 X 軸 domain；只往上下拖時 X 維持目前的範圍
     let selectedXDomain: XDomain;
-    if (isBandScale(xs)) {
-      const allCategories = (originalXDomain.value as string[] | null) ?? xs.domain();
+    if (!dragX) {
+      selectedXDomain = xs.domain() as XDomain;
+    } else if (isBandScale(xs)) {
       const bandWidth = xs.bandwidth();
-      selectedXDomain = allCategories.filter((d) => {
+      // 🔧 從畫面上的類別裡挑：原本用第一次的類別清單，資料換一批後新的類別框不到
+      selectedXDomain = xs.domain().filter((d) => {
         // Band Scale 的長條結構：假設 bandWidth 為 50px
         // |----A----|----B----|----C----|
         //    50px      50px      50px
@@ -102,22 +160,18 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
 
     if (selectedXDomain.length === 0) return;
 
-    // 計算 Y 軸 domain（僅 xy 模式）
-    let selectedYLeftDomain: YDomain | null = null;
-    let selectedYRightDomain: YDomain | null = null;
-
-    if (props.brushMode === 'xy') {
-      if (yLeftScale.value && y0 !== undefined && y1 !== undefined) {
-        selectedYLeftDomain = [yLeftScale.value.invert(y1), yLeftScale.value.invert(y0)];
-      }
-      if (yRightScale.value && y0 !== undefined && y1 !== undefined) {
-        selectedYRightDomain = [yRightScale.value.invert(y1), yRightScale.value.invert(y0)];
-      }
-    }
+    // 計算 Y 軸 domain。x 模式讓 Y 依選取的 X 自動調整；
+    // 🔧 xy 模式只往左右拖時 Y 維持目前的範圍（原本會被壓成拖曳時上下晃的那 1、2px）
+    const yOf = (scale: YScale | null, current: YDomain | null): YDomain | null => {
+      if (!xy || !scale) return null;
+      return dragY ? [scale.invert(y1), scale.invert(y0)] : current;
+    };
+    const selectedYLeftDomain = yOf(yLeftScale.value, currentYLeftDomain.value);
+    const selectedYRightDomain = yOf(yRightScale.value, currentYRightDomain.value);
 
     // 更新狀態
     isLocalBrush.value = true; // 標記為本地 Brush
-    currentXDomain.value = selectedXDomain;
+    if (dragX) currentXDomain.value = selectedXDomain;
     currentYLeftDomain.value = selectedYLeftDomain;
     currentYRightDomain.value = selectedYRightDomain;
     resetBtnShow.value = true;
@@ -130,11 +184,7 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
       mode: props.brushMode
     });
 
-    // 清除選取框：move(selection, null) 會把 brush 的選取框收掉
-    if (brushLayerRef.value) {
-      const brushBehavior = props.brushMode === 'xy' ? d3.brush() : d3.brushX();
-      brushBehavior.move(d3.select(brushLayerRef.value), null);
-    }
+    clearBrush();
   };
 
   /**
@@ -158,7 +208,7 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
    * <DualAxisComboChart brush-mode="x" :enable-brush="true" />
    */
   const renderBrush = () => {
-    if (!props.enableBrush || !brushLayerRef.value || !xScale.value) return;
+    if (!brushEnabled.value || !brushLayerRef.value || !xScale.value) return;
 
     const brushLayer = d3.select(brushLayerRef.value);
   
@@ -169,7 +219,11 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
   
     brush
       .extent([[0, 0], [chartWidth.value, chartHeight.value]])
-      .on("end", handleBrushSelection);
+      .on('brush', () => {
+        clearLargeHover(false);
+        handleLayerLeave();
+      })
+      .on('end', handleBrushSelection);
 
     brushLayer.call(brush);
     setupTooltipDetection(brushLayer.select('.overlay'));
@@ -196,14 +250,8 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
     currentYLeftDomain.value = null;
     currentYRightDomain.value = null;
     resetBtnShow.value = false;
-  
-    // 🔧 清除 brush selection overlay
-    if (brushLayerRef.value) {
-      const brushLayer = d3.select(brushLayerRef.value);
-      const brush = props.brushMode === 'xy' ? d3.brush() : d3.brushX();
-      brushLayer.call(brush.move, null);
-    }
-  
+
+    clearBrush(); // 🔧 清除 brush selection overlay
     emit('zoom-reset');
   };
 

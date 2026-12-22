@@ -122,6 +122,7 @@
         :title="''"
         :enable-axis-drag="enableAxisDrag"
         :enable-wheel-zoom="enableWheelZoom"
+        :keyboard="!!expandedFacet"
         @selection-change="handleSelectionChange($event, facetData.id)"
         @axis-drag="handleAxisDrag($event, facetData.id)"
         @zoom-reset="handleResetZoom"

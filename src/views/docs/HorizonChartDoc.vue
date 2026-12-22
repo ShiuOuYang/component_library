@@ -183,7 +183,7 @@ const defectSeries = Array.from({ length: 96 }, (_, i) => {
   const bump = i > 52 && i < 68 ? 1.6 * Math.sin(((i - 52) / 16) * Math.PI) : 0
   return { t: new Date(day0 + 8 * 3_600_000 + i * 300_000), key: String(i), v: 0.6 + bump + ((i * 37) % 10) / 40 }
 })
-const defectLayers = [{ type: 'line', data: defectSeries, xValue: (d) => d.t, yValue: (d) => d.v, keyFn: (d) => d.key, color: 'rgb(var(--t-chart-4))', showDots: false, legend: { show: false } }]
+const defectLayers = [{ type: 'line', name: 'AOI 不良率', data: defectSeries, xValue: (d) => d.t, yValue: (d) => d.v, keyFn: (d) => d.key, color: 'rgb(var(--t-chart-4))', showDots: false, legend: { show: false } }]
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const syncCode = `const sync = useChartSync({ crosshair: true })
 

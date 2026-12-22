@@ -9,7 +9,7 @@ import { formatXValue } from '../faceChart/facetHelpers'
 import type { DualAxisContext } from './context'
 
 export function useCrosshair(ctx: DualAxisContext) {
-  const { props, emit, i18n, containerRef, xScale, chartWidth, chartHeight } = ctx
+  const { props, emit, i18n, containerRef, xScale, chartWidth, chartHeight, layout } = ctx
 
   type CrosshairX = number | string | Date
   const hoverCrosshair = ref<CrosshairX | null>(null);
@@ -53,19 +53,21 @@ export function useCrosshair(ctx: DualAxisContext) {
   function onCrosshairMove(event: MouseEvent): void {
     if (!props.crosshair || !containerRef.value) return;
     const rect = containerRef.value.getBoundingClientRect();
-    const x = event.clientX - rect.left - props.margin.left;
-    const y = event.clientY - rect.top - props.margin.top;
+    const x = event.clientX - rect.left - layout.plotMargin.value.left;
+    const y = event.clientY - rect.top - layout.plotMargin.value.top;
     const inside = x >= 0 && x <= chartWidth.value && y >= 0 && y <= chartHeight.value;
-    const value = inside ? xValueAt(x) : null;
-    if (sameX(value, hoverCrosshair.value)) return;
+    setCrosshair(inside ? xValueAt(x) : null);
+  }
+
+  /** 移動十字線並送出 crosshair-move（鍵盤游標也走這裡，同步的其他圖才會跟著） */
+  function setCrosshair(value: CrosshairX | null): void {
+    if ((value !== null && !props.crosshair) || sameX(value, hoverCrosshair.value)) return;
     hoverCrosshair.value = value;
     emit('crosshair-move', value);
   }
 
   function onCrosshairLeave(): void {
-    if (hoverCrosshair.value === null) return;
-    hoverCrosshair.value = null;
-    emit('crosshair-move', null);
+    setCrosshair(null);
   }
 
   const crosshairView = computed(() => {
@@ -78,5 +80,5 @@ export function useCrosshair(ctx: DualAxisContext) {
     return { x, label: formatXValue(value, props.xAxisFormat, i18n.value) };
   });
 
-  return { onCrosshairMove, onCrosshairLeave, crosshairView }
+  return { onCrosshairMove, onCrosshairLeave, setCrosshair, crosshairView }
 }

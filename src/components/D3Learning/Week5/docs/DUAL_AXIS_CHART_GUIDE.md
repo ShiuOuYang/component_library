@@ -48,9 +48,9 @@ xScaleFactory: (context) => {
 #### 4. **事件驅動 (Event-Driven)**
 ```javascript
 // 統一的事件系統
-emit('layer-click', { data, layer, series })
-emit('layer-hover', { data, layer })
-emit('tooltip-show', { position, data, layer })
+emit('layer-click', { data, layer, seriesKey, key })
+emit('layer-hover', { data, layer, seriesKey, key })
+emit('tooltip-show', { position, data, layer, seriesKey, key, items })
 ```
 
 ---
@@ -105,7 +105,7 @@ const scaleTypes = {
 |------|------|---------|------|
 | `width` | Number | 800 | 圖表總寬度（像素） |
 | `height` | Number | 500 | 圖表總高度（像素） |
-| `margin` | Object | `{ top: 60, right: 80, bottom: 60, left: 80 }` | 邊距配置 |
+| `margin` | Object | 自動 | 邊距配置，可以只給其中幾邊；沒給的依標題、刻度文字與圖例決定 |
 
 #### 圖層配置
 
@@ -152,9 +152,9 @@ const scaleTypes = {
 
 | Event | Payload | 說明 |
 |-------|---------|------|
-| `layer-click` | `{ data, layer, series? }` | 圖層元素點擊 |
-| `layer-hover` | `{ data, layer, series? }` | 圖層元素懸停 |
-| `tooltip-show` | `{ position, data, layer, series? }` | Tooltip 顯示 |
+| `layer-click` | `{ data, layer, seriesKey?, key? }` | 圖層元素點擊 |
+| `layer-hover` | `{ data, layer, seriesKey?, key? }` | 圖層元素懸停 |
+| `tooltip-show` | `{ position, data, layer, seriesKey?, key?, items }` | Tooltip 顯示；`items` 是同一個 X 的每個系列 |
 | `tooltip-hide` | - | Tooltip 隱藏 |
 | `chart-ready` | `{ scales, dimensions }` | 圖表初始化完成 |
 
@@ -162,7 +162,7 @@ const scaleTypes = {
 
 | Slot | Props | 說明 |
 |------|-------|------|
-| `tooltip` | `{ tooltipData, tooltipVisible }` | 自定義 Tooltip 模板 |
+| `tooltip` | `{ tooltipData, tooltipVisible }` | 自定義 Tooltip 模板；沒有用時顯示內建的 |
 
 ---
 
@@ -345,6 +345,8 @@ const layers = computed(() => {
 
 ### 自定義 Tooltip
 
+不用插槽就有內建的提示框。要自己畫時，位置用 `position.containerX / containerY`（相對於圖表），內容用 `items`：
+
 ```vue
 <template>
   <DualAxisComboChart :layers="layers">
@@ -352,18 +354,13 @@ const layers = computed(() => {
       <div 
         v-if="tooltipVisible"
         class="custom-tooltip"
+        :style="{ left: `${tooltipData.position.containerX}px`, top: `${tooltipData.position.containerY}px` }"
       >
-        <!-- 堆疊長條圖的 Tooltip -->
-        <div v-if="tooltipData.seriesKey">
-          <h4>{{ tooltipData.data.data.month }}</h4>
-          <p>{{ tooltipData.seriesKey }}: {{ tooltipData.data.data[tooltipData.seriesKey] }}</p>
-        </div>
-        
-        <!-- 折線圖的 Tooltip -->
-        <div v-else-if="tooltipData.layer.type === 'line'">
-          <h4>{{ tooltipData.data.month }}</h4>
-          <p>Value: {{ tooltipData.data.value }}</p>
-        </div>
+        <h4>{{ tooltipData.data.month }}</h4>
+        <!-- 同一個 X 的每個系列；active 是滑鼠指到的那一筆 -->
+        <p v-for="item in tooltipData.items" :key="item.label" :class="{ active: item.active }">
+          {{ item.label }}: {{ item.text }}
+        </p>
       </div>
     </template>
   </DualAxisComboChart>

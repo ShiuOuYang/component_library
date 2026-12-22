@@ -9,13 +9,17 @@
 import type { ComputedRef, Ref } from 'vue'
 import type * as d3 from 'd3'
 import type { ChptLocale } from '../../../shared/locale'
-import type { ChartDatum, ChartLayer } from '../../types/chart.types'
+import type { ChartDatum, ChartLayer, TooltipItem, XDomain, YDomain } from '../../types/chart.types'
 import type { DualAxisComboChartEmits, DualAxisComboChartProps } from '../../DualAxisComboChart.vue'
 import type { useChartScales } from '../useChartScales'
-import type { HighlightMark, LargeHitStore, RectBatch } from './types'
+import type { BoundDatum, HighlightMark, LargeHitStore, RectBatch } from './types'
+import type { FrameLayout } from './useFrameLayout'
 
-/** 解析過預設值的 props（每個欄位都有值） */
-export type DualAxisResolvedProps = Readonly<Required<DualAxisComboChartProps>>
+/** 沒給時由圖表自己決定的 props */
+type AutoProps = 'margin' | 'enableTooltip' | 'emptyText'
+
+/** 解析過預設值的 props（除了 AutoProps，每個欄位都有值） */
+export type DualAxisResolvedProps = Readonly<Required<Omit<DualAxisComboChartProps, AutoProps>> & Pick<DualAxisComboChartProps, AutoProps>>
 
 /** 元件的 emit */
 export type DualAxisEmit = <K extends keyof DualAxisComboChartEmits>(event: K, ...args: DualAxisComboChartEmits[K]) => void
@@ -39,9 +43,6 @@ export interface DualAxisContext
     | 'yRightScale'
     | 'processedLeftLayers'
     | 'processedRightLayers'
-    | 'originalXDomain'
-    | 'originalYLeftDomain'
-    | 'originalYRightDomain'
     | 'xZoomBounds'
     | 'yLeftBaseDomain'
     | 'yRightBaseDomain'
@@ -51,6 +52,8 @@ export interface DualAxisContext
   > {
   props: DualAxisResolvedProps
   emit: DualAxisEmit
+  /** 可以框選（enableBrush，而且 brushMode 不是 'none'） */
+  brushEnabled: ComputedRef<boolean>
   /** 目前隱藏的圖層識別鍵 */
   hiddenLayerSet: ComputedRef<Set<string>>
   /** 切換某個圖層的顯示 */
@@ -75,16 +78,23 @@ export interface DualAxisContext
   hoverLayerRef: Ref<SVGGElement | null>
   highlightLayerRef: Ref<SVGGElement | null>
 
-  /** 繪圖區大小（扣掉 margin） */
+  /** 目前顯示的圖層，照 layers 的順序（processedLeft / RightLayers 是分左右兩側的） */
+  visibleLayers: ComputedRef<ChartLayer[]>
+  /** 圖層實際畫出來的顏色 */
+  paintOf: (layer: ChartLayer) => string
+
+  /** 四周留白、圖例與刻度文字的位置 */
+  layout: Pick<FrameLayout, 'plotMargin' | 'legendRows' | 'legendTop' | 'tickRoom' | 'xTitleY'>
+  /** 繪圖區大小（扣掉留白） */
   chartWidth: ComputedRef<number>
   chartHeight: ComputedRef<number>
   xTickCount: ComputedRef<number>
   yTickCount: ComputedRef<number>
 
   /** 目前的縮放範圍（null 為沒有縮放） */
-  currentXDomain: Scales['originalXDomain']
-  currentYLeftDomain: Scales['originalYLeftDomain']
-  currentYRightDomain: Scales['originalYRightDomain']
+  currentXDomain: Ref<XDomain | null>
+  currentYLeftDomain: Ref<YDomain | null>
+  currentYRightDomain: Ref<YDomain | null>
   /** 這次 domain 變更是本圖自己造成的（分面圖同步回來時不當成外部變更清掉） */
   isLocalBrush: Ref<boolean>
   /** 有縮放（顯示重設鈕，同時關閉動畫） */
@@ -96,14 +106,24 @@ export interface DualAxisContext
 
 /** 滑鼠提示（useTooltip） */
 export interface HoverHandlers {
-  handleLayerHover: (event: MouseEvent, data: ChartDatum, layer: ChartLayer, seriesKey?: string, key?: string) => void
+  handleLayerHover: (event: MouseEvent, data: ChartDatum, layer: ChartLayer, seriesKey?: string, key?: string, items?: () => TooltipItem[]) => void
   handleLayerLeave: () => void
 }
 
+/** 滑鼠不在圖形上時讀最近的 X（usePlotCursor，axis 模式） */
+export interface AxisHover {
+  /** 回傳有沒有讀到 */
+  hoverAxisAt: (event: MouseEvent) => boolean
+  /** 點一下：對提示框裡強調的那一筆送 layer-click；回傳有沒有送 */
+  clickAxis: () => boolean
+}
+
 /** useBrushZoom 需要的其他功能 */
-export interface BrushDeps extends HoverHandlers {
+export interface BrushDeps extends HoverHandlers, AxisHover {
   hoverLargeAt: (event: MouseEvent) => boolean
   clearLargeHover: (emitLeave?: boolean) => void
+  /** 大量資料模式下游標指到的那一筆 */
+  largeHitAt: (event: MouseEvent) => { kind: LargeHitStore['kind']; bound: BoundDatum } | null
 }
 
 /** useLayerRenderers 需要的其他功能 */

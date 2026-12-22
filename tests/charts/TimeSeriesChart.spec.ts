@@ -49,6 +49,15 @@ describe('TimeSeriesChart', () => {
     expect(rows[1]).toEqual(['2026-03-02', '120 片', '—'])
   })
 
+  it('X 刻度用 24 小時制與語系的月份（原本中文畫面裡也是 08 AM、March）', async () => {
+    const ticks = () => w!.findAll('text').map((t) => t.text())
+    mountIt({ series: [{ name: 'A', data: [6, 14, 22].map((hh) => ({ x: `2026-03-01T${String(hh).padStart(2, '0')}:00:00Z`, y: 1 })) }] })
+    expect(ticks()).toContain('15:00')
+    expect(ticks().join()).not.toMatch(/AM|PM/)
+    await w!.setProps({ series: [{ name: 'A', data: ['2026-01-01', '2026-09-01'].map((x) => ({ x, y: 1 })) }] })
+    expect(ticks()).toEqual(expect.arrayContaining(['2026 年', '7 月']))
+  })
+
   it('滑過：十字線對齊最近的點、tooltip 依值排序、hover-change；點擊 point-click 最近的線', async () => {
     mountIt()
     pointer(overlay().element, 'pointermove', px(3) + 10, 50)

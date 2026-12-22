@@ -2,14 +2,15 @@
  * 滑鼠提示：記錄目前指到的資料、送出 layer-hover / tooltip-show / tooltip-hide
  * @internal
  */
-import { ref } from 'vue'
-import type { ChartDatum, ChartLayer, TooltipPayload, TooltipPosition } from '../../types/chart.types'
+import { ref, shallowRef } from 'vue'
+import type { ChartDatum, ChartLayer, TooltipItem, TooltipPayload, TooltipPosition } from '../../types/chart.types'
 import type { DualAxisContext } from './context'
 
 export function useTooltip(ctx: DualAxisContext) {
   const { emit, containerRef } = ctx
 
-  const tooltipData = ref<TooltipPayload | null>(null);
+  // 整個換掉、不改裡面的欄位；用 shallowRef，插槽拿到的 data、layer 才和呼叫端手上的是同一個物件
+  const tooltipData = shallowRef<TooltipPayload | null>(null);
   const tooltipVisible = ref(false);
 
   /**
@@ -39,14 +40,26 @@ export function useTooltip(ctx: DualAxisContext) {
     data: ChartDatum,
     layer: ChartLayer,
     seriesKey?: string,
-    key?: string
+    key?: string,
+    items?: () => TooltipItem[]
   ): void => {
-    const position = buildTooltipPosition(event);
-    tooltipData.value = { data, layer, seriesKey, key, position };
+    const payload: TooltipPayload = { data, layer, seriesKey, key, position: buildTooltipPosition(event) };
+    if (items) {
+      // 讀了才算：大量資料的圖要先整理全部系列，沒有人用時不必付這個時間
+      let list: TooltipItem[] | undefined;
+      Object.defineProperty(payload, 'items', { enumerable: true, configurable: true, get: () => (list ??= items()) });
+    }
+    showTooltip(payload);
+  };
+
+  /** 顯示提示框並送出事件；silent 時只送 tooltip-show（還是同一筆，只有位置變了） */
+  const showTooltip = (payload: TooltipPayload, silent = false): void => {
+    const { data, layer, seriesKey, key } = payload;
+    tooltipData.value = payload;
     tooltipVisible.value = true;
     // key：這筆資料的鍵（與 highlightKey 同一套），呼叫端可直接拿來做雙向連動
-    emit('layer-hover', { data, layer, seriesKey, key });
-    emit('tooltip-show', { position, data, layer, seriesKey, key });
+    if (!silent) emit('layer-hover', { data, layer, seriesKey, key });
+    emit('tooltip-show', payload);
   };
 
   /**
@@ -65,6 +78,8 @@ export function useTooltip(ctx: DualAxisContext) {
    * })
    */
   const handleLayerLeave = (): void => {
+    // 滑鼠在空白處移動時每一下都會進來，已經收起來就不必再送
+    if (!tooltipVisible.value) return;
     tooltipVisible.value = false;
     emit('tooltip-hide');
   };
@@ -97,5 +112,5 @@ export function useTooltip(ctx: DualAxisContext) {
     };
   };
 
-  return { tooltipData, tooltipVisible, handleLayerHover, handleLayerLeave, buildTooltipPosition }
+  return { tooltipData, tooltipVisible, showTooltip, handleLayerHover, handleLayerLeave, buildTooltipPosition }
 }

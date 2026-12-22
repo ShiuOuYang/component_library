@@ -6,14 +6,14 @@ import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
 import { nearestPointIndex, rectIndexAt, resolveCanvasColor } from '../../utils/largeData'
 import type { ChartDatum, ChartLayer } from '../../types/chart.types'
-import { datumKey } from './helpers'
-import { HOVERABLE_CLASSES, type LargeHitStore, type RectBatch } from './types'
-import type { HoverHandlers } from './context'
+import { clickPayload, datumKey } from './helpers'
+import { HOVERABLE_CLASSES, type BoundDatum, type LargeHitStore, type RectBatch } from './types'
+import type { AxisHover, HoverHandlers } from './context'
 import type { DualAxisContext } from './context'
 
-export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
-  const { props, canvasRef, containerRef, hoverLayerRef, plotRef, chartWidth, chartHeight } = ctx
-  const { handleLayerHover, handleLayerLeave } = deps
+export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers & AxisHover) {
+  const { props, emit, brushEnabled, canvasRef, containerRef, hoverLayerRef, plotRef, chartWidth, chartHeight } = ctx
+  const { handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis } = deps
 
   /** 這一輪渲染登記的命中測試資料；每次重繪重建 */
   let largeHits: LargeHitStore[] = [];
@@ -205,18 +205,20 @@ export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
 
   /**
    * 找出游標指到的大量資料項目：點（折線、散點）優先，取最近的；其次是包含游標的長條。
+   * 不列進提示框的圖層（tooltip: false）排在其他點後面，附近有別的點時先讀別的。
    */
   function findLargeHit(mx: number, my: number): { store: LargeHitStore; index: number } | null {
     const HIT_RADIUS = 8;
     let best: { store: LargeHitStore; index: number } | null = null;
-    let bestDist = Infinity;
+    let bestRank = Infinity;
     for (const store of largeHits) {
       if (store.kind !== 'point') continue;
       const i = nearestPointIndex(store.px, store.py, mx, my, HIT_RADIUS);
       if (i < 0) continue;
-      const dist = (store.px[i] - mx) ** 2 + (store.py[i] - my) ** 2;
-      if (dist <= bestDist) {
-        bestDist = dist;
+      // 距離平方不會超過 HIT_RADIUS²，加上兩倍就一定排在後面
+      const rank = (store.px[i] - mx) ** 2 + (store.py[i] - my) ** 2 + (store.layer.tooltip === false ? 2 * HIT_RADIUS ** 2 : 0);
+      if (rank <= bestRank) {
+        bestRank = rank;
         best = { store, index: i };
       }
     }
@@ -267,15 +269,38 @@ export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
       .attr('stroke-width', 1.5);
   }
 
+  /** 游標在繪圖區裡指到哪一筆 */
+  function hitAt(event: MouseEvent): { store: LargeHitStore; index: number } | null {
+    if (!largeHits.length || !plotRef.value) return null;
+    const [mx, my] = d3.pointer(event, plotRef.value);
+    if (mx < 0 || my < 0 || mx > chartWidth.value || my > chartHeight.value) return null;
+    return findLargeHit(mx, my);
+  }
+
+  /** 命中的那一筆 → 與 SVG 元素上綁的同一種內容 */
+  function boundOf({ store, index }: { store: LargeHitStore; index: number }): BoundDatum {
+    const datum = store.data[index];
+    // 點的命中索引就是資料位置；長條的矩形會跳過無效列（堆疊圖一列多段），回頭找資料位置
+    const dataIndex = store.kind === 'point' ? index : (store.layer.data ?? []).indexOf(datum);
+    return {
+      rawData: datum,
+      layer: store.layer,
+      seriesKey: store.kind === 'rect' ? store.seriesKeys?.[index] : undefined,
+      key: datumKey(store.layer, datum, dataIndex),
+    };
+  }
+
+  function largeHitAt(event: MouseEvent): { kind: LargeHitStore['kind']; bound: BoundDatum } | null {
+    const hit = hitAt(event);
+    return hit && { kind: hit.store.kind, bound: boundOf(hit) };
+  }
+
   /**
    * 依游標位置對大量資料做命中測試，命中就顯示 tooltip。
    * @returns 是否命中
    */
   function hoverLargeAt(event: MouseEvent): boolean {
-    if (!largeHits.length || !plotRef.value) return false;
-    const [mx, my] = d3.pointer(event, plotRef.value);
-    if (mx < 0 || my < 0 || mx > chartWidth.value || my > chartHeight.value) return false;
-    const hit = findLargeHit(mx, my);
+    const hit = hitAt(event);
     if (!hit) return false;
 
     const key = `${largeHits.indexOf(hit.store)}:${hit.index}`;
@@ -283,11 +308,8 @@ export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
     // 同一筆資料不重複發事件（滑鼠在同一點上移動時）
     if (key !== largeHoverKey) {
       largeHoverKey = key;
-      const seriesKey = hit.store.kind === 'rect' ? hit.store.seriesKeys?.[hit.index] : undefined;
-      const datum = hit.store.data[hit.index];
-      // 點的命中索引就是資料位置；長條的矩形會跳過無效列（堆疊圖一列多段），回頭找資料位置
-      const dataIndex = hit.store.kind === 'point' ? hit.index : (hit.store.layer.data ?? []).indexOf(datum);
-      handleLayerHover(event, datum, hit.store.layer, seriesKey, datumKey(hit.store.layer, datum, dataIndex));
+      const { rawData, layer, seriesKey, key: k } = boundOf(hit);
+      handleLayerHover(event, rawData, layer, seriesKey, k);
     }
     return true;
   }
@@ -300,19 +322,36 @@ export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
     if (emitLeave) handleLayerLeave();
   }
 
-  /** brush 關閉時沒有 overlay，大量資料的 hover 改由 SVG 本身的 mousemove 處理 */
-  function onSvgMouseMove(event: MouseEvent): void {
-    if (props.enableBrush) return; // brush overlay 的穿透檢測會處理
+  /** 圖形與參考線自己綁了滑鼠事件 */
+  const handlesItself = (event: MouseEvent): boolean => {
     const target = event.target as Element | null;
-    if (target?.classList && HOVERABLE_CLASSES.some((cls) => target.classList.contains(cls))) {
+    return !!target?.classList && [...HOVERABLE_CLASSES, 'trigger-line'].some((cls) => target.classList.contains(cls));
+  };
+
+  /** brush 關閉時沒有 overlay，圖形以外的地方由 SVG 本身的 mousemove 處理（大量資料、axis 模式） */
+  function onSvgMouseMove(event: MouseEvent): void {
+    if (brushEnabled.value) return; // brush overlay 的穿透檢測會處理
+    if (handlesItself(event)) {
       clearLargeHover(false);
       return;
     }
-    if (!hoverLargeAt(event)) clearLargeHover();
+    // 按著鍵拖曳（平移）時不讀數
+    if (!event.buttons && hoverLargeAt(event)) return;
+    clearLargeHover(false);
+    if (event.buttons || !hoverAxisAt(event)) handleLayerLeave();
   }
 
   function onSvgMouseLeave(): void {
-    clearLargeHover();
+    clearLargeHover(false);
+    handleLayerLeave();
+  }
+
+  /** 🔧 Canvas 上的資料原本只能滑過、點了沒反應 */
+  function onSvgClick(event: MouseEvent): void {
+    if (brushEnabled.value || handlesItself(event)) return;
+    const hit = largeHitAt(event);
+    if (hit) emit('layer-click', clickPayload(hit.bound));
+    else clickAxis();
   }
 
   /** 圖層自己畫（SVG 折線）但要讓滑鼠提示用命中測試找資料時，登記座標 */
@@ -327,5 +366,5 @@ export function useLargeData(ctx: DualAxisContext, deps: HoverHandlers) {
     ctx2dCanvas = null;
   }
 
-  return { beginCanvasFrame, isLargeLayer, projectPoints, drawPointsOnCanvas, createRectBatch, drawRectsOnCanvas, registerLargeHits, hoverLargeAt, clearLargeHover, onSvgMouseMove, onSvgMouseLeave, disposeLargeData }
+  return { beginCanvasFrame, isLargeLayer, projectPoints, drawPointsOnCanvas, createRectBatch, drawRectsOnCanvas, registerLargeHits, hoverLargeAt, largeHitAt, clearLargeHover, onSvgMouseMove, onSvgMouseLeave, onSvgClick, disposeLargeData }
 }

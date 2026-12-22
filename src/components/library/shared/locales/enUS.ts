@@ -4483,6 +4483,14 @@ export const enUS: ChptLocale = {
     updatedAgo: (ago) => `Updated ${ago}`,
     staleData: (ago) => `May be out of date, updated ${ago}`,
   },
+  dualAxis: {
+    title: 'Dual-axis chart',
+    keyHint: 'Left and Right step through points, Up and Down switch series at the same position, Page Up and Page Down jump further, Enter selects, Escape clears',
+    summary: (title, series, a, b) => `${title}${series && `: ${series}`}, from ${a} to ${b}`,
+    reading: (l, v) => `${l} ${v}`,
+    position: (reading, x, i, n) => (n > 1 ? `${reading} (${x}, ${i} of ${n})` : `${reading} (${x})`),
+    more: (n) => `${n} more`,
+  },
   facetedChart: {
     keyHint: 'Arrow keys step through points, Enter pins, n and p switch events, Esc clears',
     pinned: (x) => `Pinned ${x}. Move elsewhere to see the difference`,

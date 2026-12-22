@@ -4,7 +4,8 @@
  */
 import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
-import type { ChartDatum, ChartLayer, XAccessor, XDomain, XScale, YAccessor, YScale } from '../../types/chart.types'
+import type { ChartDatum, ChartLayer, ChartLayerEvent, XAccessor, XDomain, XScale, YAccessor, YScale } from '../../types/chart.types'
+import type { TriggerLine } from '../faceChart/useFacetLayout'
 import type { BoundDatum } from './types'
 
 /**
@@ -32,21 +33,32 @@ export function makeKeyFn(layer: ChartLayer): (d: BoundDatum, i: number) => stri
 }
 
 /**
- * 取得堆疊系列的顏色。
- * colorScale 可以是 d3 的 ordinal scale（以 key 呼叫）或一張 key → 色碼的查表。
+ * 並排長條（type: 'bar'）的位置與寬度。
+ * band 軸平分一個類別的寬度；連續 X 軸所有圖層共用同一個寬度，避免粗細不一。
  */
-export function resolveSeriesColor(
-  colorScale: ChartLayer['colorScale'] | Record<string, string> | undefined,
-  seriesKey: string,
-  seriesIndex: number
-): string {
-  if (typeof colorScale === 'function') return colorScale(seriesKey);
-  if (colorScale && typeof colorScale === 'object') {
-    const table = colorScale as Record<string, string>;
-    const hit = table[seriesKey] ?? table[String(seriesIndex)];
-    if (hit) return hit;
-  }
-  return d3.schemeCategory10[seriesIndex % 10];
+export function barSlots(xs: XScale, layers: readonly ChartLayer[]): {
+  /** 一根長條的寬度 */
+  width: number
+  /** 第 index 個長條圖層在這個 X 的左緣；無法定位時為 undefined */
+  left: (raw: string | number | Date, index: number) => number | undefined
+} {
+  const band = isBandScale(xs);
+  const at = (raw: string | number | Date) => (xs as d3.ScaleContinuousNumeric<number, number>)(Number(raw));
+  const full = band ? xs.bandwidth() : continuousBarWidth(layers.flatMap((l) => (l.xValue ? (l.data ?? []).map((d) => at(l.xValue!(d))) : [])));
+  const slot = full / Math.max(1, layers.length);
+  return {
+    width: Math.max(1, slot - (layers.length > 1 ? 1 : 0)),
+    left: (raw, index) => {
+      const start = band ? xs(String(raw)) : at(raw) - full / 2;
+      return start === undefined || !Number.isFinite(start) ? undefined : start + slot * index;
+    },
+  };
+}
+
+/** 長條與面積的基準線：0，或 Y 範圍裡離 0 最近的一端 */
+export function baselineOf(ys: YScale): number {
+  const [a, b] = ys.domain() as [number, number];
+  return ys(Math.min(Math.max(0, Math.min(a, b)), Math.max(a, b)));
 }
 
 /**
@@ -134,6 +146,24 @@ export function minPositiveGap(positions: number[]): number {
   gap = Infinity;
   for (let i = 1; i < xs.length; i++) gap = Math.min(gap, xs[i] - xs[i - 1]);
   return gap;
+}
+
+/**
+ * 參考線的 hover / click 內容。
+ * 參考線不是資料圖層，但沿用 layer-hover / layer-click 讓使用端能用同一組事件處理 —— 這是既有的對外行為。
+ */
+export function triggerLineBound(line: TriggerLine): BoundDatum {
+  const { value, label, type = 'horizontal', yAxis = 'left' } = line;
+  return { rawData: { value, label, type, yAxis }, layer: { ...line, type: 'trigger-line' } };
+}
+
+/** layer-click 的內容；滑鼠點圖形、點 Canvas 上的資料、鍵盤 Enter 都用同一份 */
+export function clickPayload({ rawData, layer, seriesKey, key }: BoundDatum): ChartLayerEvent {
+  const payload: ChartLayerEvent = { data: rawData, layer };
+  // 舊版長條圖用 series 這個名稱，保留給既有的監聽端
+  if (seriesKey !== undefined) Object.assign(payload, { seriesKey, series: seriesKey });
+  if (key !== undefined) payload.key = key;
+  return payload;
 }
 
 /**

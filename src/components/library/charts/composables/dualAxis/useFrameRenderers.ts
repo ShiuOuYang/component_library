@@ -4,15 +4,28 @@
  */
 import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
-import { isBandScale } from '../../types/chart.types'
-import { layerLabel as layerLabelOf } from '../faceChart/facetHelpers'
-import { dualAxisLayerKey } from './helpers'
-import { resolveSeriesColor } from './helpers'
-import type { LegendItem } from './types'
+import { estimateTextWidth, truncateText } from '../../utils/chartText'
+import { isBandScale, type YScale } from '../../types/chart.types'
 import type { DualAxisContext } from './context'
+import { LEGEND_ROW, LEGEND_SYMBOL, TICK_FONT, continuousTickText, fitBandLabels, fitTickCount, rotatedRoom, type PlacedLegendItem } from './frameLayout'
+
+/** 標題文字大小（text-xl） */
+const TITLE_FONT = 20
+/** 軸標題文字大小 */
+const AXIS_TITLE_FONT = 12
+
+const measureAt = (fontSize: number) => (s: string) => estimateTextWidth(s, fontSize)
+
+/** 標題太長時截短，完整文字放在 <title>（滑過可看） */
+function setText(node: SVGTextElement, full: string, maxWidth: number, fontSize: number): void {
+  const shown = truncateText(full, maxWidth, measureAt(fontSize));
+  const text = d3.select(node);
+  text.text(shown);
+  if (shown !== full) text.append('title').text(full);
+}
 
 export function useFrameRenderers(ctx: DualAxisContext) {
-  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, effectiveAnimationDuration, animate, hiddenLayerSet, toggleLayer } = ctx
+  const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, layout, effectiveAnimationDuration, animate, hiddenLayerSet, toggleLayer } = ctx
 
   /**
    * 渲染圖表背景網格線
@@ -31,33 +44,37 @@ export function useFrameRenderers(ctx: DualAxisContext) {
 
     const g = d3.select(gridLayerRef.value);
 
-    // ✅ 如果不顯示網格，移除所有網格線
-    if (!props.showGrid) {
+    // ✅ 如果不顯示網格（或沒有左軸），移除所有網格線
+    if (!props.showGrid || !yLeftScale.value) {
       g.selectAll('*').remove();
       return;
     }
 
     // Y 軸網格線
-    if (yLeftScale.value) {
-      // tickFormat 要傳函式；原本傳字串 '' 只是碰巧被 d3 忽略
-      const gridLeft = d3
-        .axisLeft<number>(yLeftScale.value)
-        .ticks(yTickCount.value)
-        .tickSize(-chartWidth.value)
-        .tickFormat(() => '');
+    // tickFormat 要傳函式；原本傳字串 '' 只是碰巧被 d3 忽略
+    const gridLeft = d3
+      .axisLeft<number>(yLeftScale.value)
+      .ticks(yTickCount.value)
+      .tickSize(-chartWidth.value)
+      .tickFormat(() => '');
 
-      g.selectAll<SVGGElement, null>('.grid-left')
-        .data([null])
-        .join('g')
-        .attr('class', 'grid-left')
-        .call(gridLeft)
-        .selectAll('line')
-        .style('stroke', chartTheme.grid)
-        .attr('stroke-opacity', 0.5);
-    }
+    g.selectAll<SVGGElement, null>('.grid-left')
+      .data([null])
+      .join('g')
+      .attr('class', 'grid-left')
+      .call(gridLeft)
+      .selectAll('line')
+      .style('stroke', chartTheme.grid)
+      .attr('stroke-opacity', 0.5);
 
     // 移除 domain 線
     g.selectAll('.domain').remove();
+  };
+
+  /** 對數軸的刻度很密，d3 自己會留白不標字；自訂格式也只標它要標的那幾個，不然整排疊在一起 */
+  const yTickText = (ys: YScale, format: (v: number) => string): ((v: d3.NumberValue) => string) => {
+    const own = ys.tickFormat(yTickCount.value);
+    return (v) => (own(Number(v)) ? format(Number(v)) : '');
   };
 
   /**
@@ -73,43 +90,62 @@ export function useFrameRenderers(ctx: DualAxisContext) {
    * renderAxes();
    */
   const renderAxes = () => {
+    // 🔧 右軸的圖層拿掉、或資料清空後，沒有比例尺的那一軸要清掉；原本舊的刻度一直留著
+    for (const [el, scale] of [[xAxisRef.value, xScale.value], [yAxisLeftRef.value, yLeftScale.value], [yAxisRightRef.value, yRightScale.value]] as const) {
+      if (el && !scale) d3.select(el).interrupt().selectAll('*').remove();
+    }
+
     // X 軸
     if (xAxisRef.value && xScale.value) {
       // XScale 是 band / 連續型的聯集，d3.axisBottom 需要一個具體的 AxisScale；
       // 兩者在座標軸的用法相同，這裡統一視為 AxisScale<d3.AxisDomain>
-      const xAxis = d3.axisBottom(xScale.value as d3.AxisScale<d3.AxisDomain>);
-      if (!isBandScale(xScale.value)) {
-        xAxis.ticks(xTickCount.value);
+      const xs = xScale.value;
+      const rotate = props.xAxisLabelRotate;
+      const xAxis = d3.axisBottom(xs as d3.AxisScale<d3.AxisDomain>);
+      const format = props.xAxisFormat as unknown as ((value: d3.AxisDomain) => string) | null;
+      if (!isBandScale(xs)) {
+        const continuous = xs as d3.ScaleContinuousNumeric<number, number>;
+        // 標籤比預期寬（例如「2026-12-22 08:00」）時少放幾個，不要疊在一起
+        const count = rotate ? xTickCount.value : fitTickCount(xTickCount.value, (n) => {
+          const text = continuousTickText(xs, n, props.xAxisFormat, i18n.value);
+          return continuous.ticks(n).map((v) => ({ at: continuous(v), text: text(v) })).filter((t) => t.text);
+        });
+        xAxis.ticks(count).tickFormat(continuousTickText(xs, count, props.xAxisFormat, i18n.value));
       } else {
         // 🔧 類別很多時（例如 10 萬個）只標一部分：原本每個類別一個刻度，10 萬個 <text> 直接卡死頁面
-        const categories = xScale.value.domain();
+        const categories = xs.domain();
         const maxTicks = Math.max(xTickCount.value, Math.floor(chartWidth.value / 20));
-        if (categories.length > maxTicks) {
-          const step = Math.ceil(categories.length / maxTicks);
-          xAxis.tickValues(categories.filter((_c, i) => i % step === 0));
-        }
-      }
-      if (props.xAxisFormat) {
-        const format = props.xAxisFormat as unknown as (value: d3.AxisDomain) => string;
-        xAxis.tickFormat((value) => format(value));
+        const step = Math.max(1, Math.ceil(categories.length / maxTicks));
+        const picked = step > 1 ? categories.filter((_c, i) => i % step === 0) : categories;
+        const textOf = (c: string) => String((format ? format(c) : c) ?? '');
+        const measure = measureAt(TICK_FONT);
+        // 🔧 標籤比一格寬時截短，連四個字都放不下就隔幾個標一個（原本全部疊在一起）
+        const fit = rotate ? { every: 1, max: Infinity } : fitBandLabels(picked.map((c) => measure(textOf(c))), xs.step() * step);
+        const shown = fit.every > 1 ? picked.filter((_c, i) => i % fit.every === 0) : picked;
+        const roomOf = (c: string): number => {
+          if (!rotate) return fit.max;
+          // 轉了角度：往下不能蓋到圖例，往旁邊不能超出圖外
+          const at = (xs(c) ?? 0) + xs.bandwidth() / 2;
+          const side = rotate < 0 ? layout.plotMargin.value.left + at : layout.plotMargin.value.right + chartWidth.value - at;
+          return rotatedRoom(layout.tickRoom.value, side, rotate);
+        };
+        xAxis.tickValues(shown).tickFormat((c) => truncateText(textOf(String(c)), roomOf(String(c)), measure));
       }
 
+      // 往下斜的文字：負角度由右上往左下（靠右對齊），正角度由左上往右下（靠左對齊）
       animate(d3.select(xAxisRef.value), effectiveAnimationDuration.value, d3.easeCubic)
         .call(xAxis)
         .selectAll('text')
-        .style('text-anchor', props.xAxisLabelRotate !== 0 ? 'end' : 'middle')
-        .attr('dx', props.xAxisLabelRotate !== 0 ? '-.8em' : '0')
-        .attr('dy', props.xAxisLabelRotate !== 0 ? '.15em' : '.71em')
-        .attr('transform', `rotate(${props.xAxisLabelRotate})`);
+        .style('text-anchor', rotate === 0 ? 'middle' : rotate < 0 ? 'end' : 'start')
+        .attr('dx', rotate === 0 ? '0' : rotate < 0 ? '-.8em' : '.8em')
+        .attr('dy', rotate !== 0 ? '.15em' : '.71em')
+        .attr('transform', `rotate(${rotate})`);
     }
 
     // 左 Y 軸
     if (yAxisLeftRef.value && yLeftScale.value) {
       const yAxis = d3.axisLeft<number>(yLeftScale.value).ticks(yTickCount.value);
-      if (props.yLeftAxisFormat) {
-        const format = props.yLeftAxisFormat;
-        yAxis.tickFormat((value) => format(Number(value)));
-      }
+      if (props.yLeftAxisFormat) yAxis.tickFormat(yTickText(yLeftScale.value, props.yLeftAxisFormat));
 
       animate(d3.select(yAxisLeftRef.value), effectiveAnimationDuration.value, d3.easeCubic)
         .call(yAxis);
@@ -118,10 +154,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     // 右 Y 軸
     if (yAxisRightRef.value && yRightScale.value) {
       const yAxis = d3.axisRight<number>(yRightScale.value).ticks(yTickCount.value);
-      if (props.yRightAxisFormat) {
-        const format = props.yRightAxisFormat;
-        yAxis.tickFormat((value) => format(Number(value)));
-      }
+      if (props.yRightAxisFormat) yAxis.tickFormat(yTickText(yRightScale.value, props.yRightAxisFormat));
 
       animate(d3.select(yAxisRightRef.value), effectiveAnimationDuration.value, d3.easeCubic)
         .call(yAxis);
@@ -129,10 +162,10 @@ export function useFrameRenderers(ctx: DualAxisContext) {
   };
 
   /**
-   * 渲染圖表標題
+   * 渲染圖表標題與三個軸標題
    * 
-   * @description 在圖表頂部中央顯示標題文字。標題樣式使用 Tailwind CSS 類別。
-   *              當 props.title 為空時不顯示標題。
+   * @description 圖表標題在頂部中央；X 軸標題在刻度文字下方（圖例之上），
+   *              左右 Y 軸標題直排在圖的兩側。沒有給文字、或那一側沒有座標軸時不顯示。
    * 
    * @returns {void} 無回傳值，直接操作 SVG DOM 元素
    * 
@@ -146,24 +179,59 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     const g = d3.select(titleLayerRef.value);
     const titleData = props.title ? [props.title] : [];
 
-    g.selectAll('text.chart-title')
+    g.selectAll<SVGTextElement, string>('text.chart-title')
       .data(titleData)
-      .join(
-        enter => enter.append('text').attr('class', 'chart-title'),
-        update => update,
-        exit => exit.remove()
-      )
+      .join('text')
       .attr('x', chartWidth.value / 2)
-      .attr('y', -20)
+      // 上方留白 60 時離圖 20；留白比較小時往下靠，不要被切掉
+      .attr('y', -Math.max(6, layout.plotMargin.value.top / 2 - 10))
       .attr('text-anchor', 'middle')
       .attr('class', 'chart-title text-xl font-semibold text-content-primary')
-      .text(d => d);
+      .each(function (d) {
+        const { left, right } = layout.plotMargin.value;
+        setText(this, d, chartWidth.value + 2 * Math.min(left, right) - 8, TITLE_FONT);
+      });
+
+    renderAxisTitles();
+  };
+
+  /** Y 軸標題離軸多遠：放在刻度文字旁邊，但不超出圖外。取 4 的倍數，縮放時才不會一直跟著小數位左右移 */
+  const yTitleOffset = (ys: YScale, format: ((v: number) => string) | null, room: number): number => {
+    const text = format ?? ys.tickFormat(yTickCount.value);
+    const widest = ys.ticks(yTickCount.value).reduce((m, v) => Math.max(m, estimateTextWidth(String(text(v)), TICK_FONT)), 0);
+    return Math.min(room - 14, Math.ceil((widest + 18) / 4) * 4);
+  };
+
+  /** 🔧 xAxisLabel、yLeftAxisLabel、yRightAxisLabel 原本只有宣告，設了不會畫出來 */
+  const renderAxisTitles = () => {
+    const { left, right } = layout.plotMargin.value;
+    const w = chartWidth.value;
+    const h = chartHeight.value;
+    const leftAt = yLeftScale.value ? -yTitleOffset(yLeftScale.value, props.yLeftAxisFormat, left) : 0;
+    const rightAt = yRightScale.value ? w + yTitleOffset(yRightScale.value, props.yRightAxisFormat, right) : 0;
+    const titles = [
+      { id: 'x', text: xScale.value ? props.xAxisLabel : '', at: `translate(${w / 2},${h + layout.xTitleY.value})`, room: w + 2 * Math.min(left, right) - 8 },
+      { id: 'y-left', text: yLeftScale.value ? props.yLeftAxisLabel : '', at: `translate(${leftAt},${h / 2}) rotate(-90)`, room: h },
+      { id: 'y-right', text: yRightScale.value ? props.yRightAxisLabel : '', at: `translate(${rightAt},${h / 2}) rotate(90)`, room: h },
+    ].filter((t) => t.text);
+
+    d3.select(titleLayerRef.value)
+      .selectAll<SVGTextElement, (typeof titles)[number]>('text.axis-title')
+      .data(titles, (t) => t.id)
+      .join('text')
+      .attr('class', 'axis-title')
+      .attr('data-axis-title', (t) => t.id)
+      .attr('transform', (t) => t.at)
+      .attr('text-anchor', 'middle')
+      .each(function (t) {
+        setText(this, t.text, t.room, AXIS_TITLE_FONT);
+      });
   };
 
   /**
    * 渲染圖表圖例
    * 
-   * @description 在圖表右上角顯示所有圖層的圖例項目。
+   * @description 在圖表下方顯示所有圖層的圖例項目，依文字寬度排列、放不下時換行（見 useFrameLayout）。
    *              堆疊圖會顯示每個堆疊系列的顏色方塊，折線圖會顯示線條樣式。
    *              支援通過 layer.legend.show 控制是否顯示特定圖層的圖例。
    * 
@@ -177,58 +245,15 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     if (!legendLayerRef.value) return;
 
     const g = d3.select(legendLayerRef.value);
-    const legendItems: LegendItem[] = [];
+    // ✅ 每一列各自置中，放在刻度文字與 X 軸標題下方
+    const top = chartHeight.value + layout.legendTop.value;
+    const items = layout.legendRows.value.flatMap((row, r) =>
+      row.items.map((d) => ({ ...d, x: (chartWidth.value - row.width) / 2 + d.x, y: top + r * LEGEND_ROW }))
+    );
 
-    // 收集所有需要圖例的項目
-    props.layers.forEach((layer, layerIndex) => {
-      const layerKey = dualAxisLayerKey(layer, layerIndex);
-      if (layer.legend?.show !== false) {
-        if (layer.type === 'stacked-bar' && layer.stackKeys) {
-          layer.stackKeys.forEach((key, i) => {
-            const color = resolveSeriesColor(layer.colorScale, key, i);
-            legendItems.push({ label: key, color, type: 'rect' });
-          });
-        } else if (layer.type === 'bar') {
-          legendItems.push({ label: layerLabelOf(layer, i18n.value), color: layer.color || '#3b82f6', type: 'rect', layerKey });
-        } else if (layer.type === 'line' || layer.type === 'area') {
-          legendItems.push({
-            label: layer.legend?.label || layer.name || 'Line',
-            color: layer.lineColor || layer.color || '#ef4444',
-            type: 'line',
-            layerKey
-          });
-        } else if (layer.type === 'scatter') {
-          legendItems.push({
-            label: layer.legend?.label || 'Scatter',
-            color: layer.dotColor || '#3b82f6',
-            type: 'scatter',
-            dotSize: layer.dotSize || 4,
-            layerKey
-          });
-        }
-      }
-    });
-
-    // ✅ 收集 Trigger 線圖例
-    props.triggerLines.forEach(triggerLine => {
-      if (triggerLine.showInLegend !== false && triggerLine.label) {
-        legendItems.push({
-          label: triggerLine.label,
-          color: triggerLine.color || '#9ca3af',
-          type: 'trigger-line',
-          strokeDasharray: triggerLine.strokeDasharray
-        });
-      }
-    });
-
-    const itemWidth = 100;
-    // ✅ 圖例放置在圖表下方，水平居中
-    const totalWidth = legendItems.length * itemWidth;
-    const startX = (chartWidth.value - totalWidth) / 2;
-    const startY = chartHeight.value + 30; // 圖表底部下方 30px
-
-    g.selectAll<SVGGElement, LegendItem>('g.legend-item')
-      .data(legendItems)
+    g.selectAll<SVGGElement, PlacedLegendItem & { y: number }>('g.legend-item')
+      // 項目的種類不同時換新的元素：色塊、線、圓點用的標籤不一樣，沿用舊的會少掉色塊
+      .data(items, (d, i) => `${i}-${d.type}`)
       .join(
         enter => {
           const item = enter.append('g').attr('class', 'legend-item');
@@ -240,7 +265,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         update => update,
         exit => exit.remove()
       )
-      .attr('transform', (_d, i) => `translate(${startX + i * itemWidth}, ${startY})`)
+      .attr('transform', (d) => `translate(${d.x}, ${d.y})`)
       .each(function (this: SVGGElement, d) {
         const item = d3.select(this);
       
@@ -299,11 +324,12 @@ export function useFrameRenderers(ctx: DualAxisContext) {
           item.select('.legend-symbol').remove();
         }
 
-        item.select('.legend-text')
-          .attr('x', 20)
+        const text = item.select('.legend-text')
+          .attr('x', LEGEND_SYMBOL)
           .attr('y', 12)
           .attr('class', 'legend-text text-sm text-content-primary')
-          .text(d.label);
+          .text(d.text);
+        if (d.text !== d.label) text.append('title').text(d.label);
 
         // ✅ 點圖例（或聚焦後按 Enter／空白鍵）切換圖層顯示；隱藏的項目淡化
         const toggleable = props.layerToggle && !!d.layerKey;

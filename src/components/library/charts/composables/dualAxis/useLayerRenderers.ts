@@ -7,15 +7,15 @@ import { chartTheme } from '../../chartTheme'
 import { isBandScale } from '../../types/chart.types'
 import type { ChartDatum, ChartLayer } from '../../types/chart.types'
 import type { TriggerLine } from '../faceChart/useFacetLayout'
-import { layerLabel as layerLabelOf } from '../faceChart/facetHelpers'
 import { minMaxDownsample } from '../../utils/largeData'
-import { continuousBarWidth, datumKey, makeAccessors, makeKeyFn, resolveSeriesColor } from './helpers'
+import { resolveSeriesColor } from '../faceChart/facetHelpers'
+import { barSlots, baselineOf, clickPayload, datumKey, makeAccessors, makeKeyFn, triggerLineBound } from './helpers'
 import type { BoundDatum, HighlightMark } from './types'
 import type { LayerRendererDeps } from './context'
 import type { DualAxisContext } from './context'
 
 export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps) {
-  const { props, emit, i18n, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, effectiveAnimationDuration, animate } = ctx
+  const { props, emit, paintOf, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, effectiveAnimationDuration, animate } = ctx
   const { handleLayerHover, handleLayerLeave, addHighlightSource, registerPointHighlights, isLargeLayer, projectPoints, drawPointsOnCanvas, createRectBatch, drawRectsOnCanvas, registerLargeHits } = deps
 
   /**
@@ -33,32 +33,17 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
   ) => {
     const xs = xScale.value;
     if (!xs) return;
-    const band = isBandScale(xs);
-
-    // 連續 X 軸：所有 bar 圖層共用一個寬度，避免不同圖層粗細不一
-    const allPositions = band ? [] : layers.flatMap((layer) =>
-      (layer.data ?? []).map((d) => (xs as d3.ScaleContinuousNumeric<number, number>)(Number(layer.xValue?.(d))))
-    );
-    const fullWidth = band ? (xs as d3.ScaleBand<string>).bandwidth() : continuousBarWidth(allPositions);
-    const slotWidth = fullWidth / layers.length;
+    const slots = barSlots(xs, layers);
+    const barW = slots.width;
 
     layers.forEach((layer, layerIndex) => {
       const { data, xValue, yValue, yAxis } = layer;
       const ys = yAxis === 'right' ? yRightScale.value : yLeftScale.value;
       if (!data || !data.length || !xValue || !yValue || !ys) return;
 
-      const [d0, d1] = ys.domain() as [number, number];
-      const baseValue = Math.min(Math.max(0, Math.min(d0, d1)), Math.max(d0, d1));
-      const baseY = ys(baseValue);
-      const color = layer.color || resolveSeriesColor(layer.colorScale, layerLabelOf(layer, i18n.value), layerIndex);
-      const barX = (d: ChartDatum): number | undefined => {
-        const raw = xValue(d);
-        const start = band
-          ? (xs as d3.ScaleBand<string>)(String(raw))
-          : (xs as d3.ScaleContinuousNumeric<number, number>)(Number(raw)) - fullWidth / 2;
-        return start === undefined || !Number.isFinite(start) ? undefined : start + slotWidth * layerIndex;
-      };
-      const barW = Math.max(1, slotWidth - (layers.length > 1 ? 1 : 0));
+      const baseY = baselineOf(ys);
+      const color = paintOf(layer);
+      const barX = (d: ChartDatum): number | undefined => slots.left(xValue(d), layerIndex);
 
       addHighlightSource((target) => {
         const marks: HighlightMark[] = [];
@@ -113,7 +98,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
           .datum({ rawData: d, layer, key })
           .on('mouseenter', (event: MouseEvent) => handleLayerHover(event, d, layer, undefined, key))
           .on('mouseleave', () => handleLayerLeave())
-          .on('click', () => emit('layer-click', { data: d, layer, key }));
+          .on('click', () => emit('layer-click', clickPayload({ rawData: d, layer, key })));
 
         if (effectiveAnimationDuration.value > 0) {
           bar.attr('y', baseY).attr('height', 0)
@@ -151,7 +136,8 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
 
     const g = d3.select(stackedBarLayerRef.value);
     // ✅ 使用預處理好的圖層（數據已過濾）
-    const stackedLayers = processedLeftLayers.value.filter(l => l.type === 'stacked-bar');
+    // 🔧 右軸的堆疊長條原本整層不畫，也不報錯
+    const stackedLayers = [...processedLeftLayers.value, ...processedRightLayers.value].filter(l => l.type === 'stacked-bar');
     const barLayers = [...processedLeftLayers.value, ...processedRightLayers.value].filter(l => l.type === 'bar');
 
     // ✅ 完全清除所有內容，從頭開始渲染
@@ -163,7 +149,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
     stackedLayers.forEach((layer, layerIndex) => {
       const { data, stackKeys, xValue, colorScale } = layer;
       const xs = xScale.value;
-      const yScale = yLeftScale.value;
+      const yScale = layer.yAxis === 'right' ? yRightScale.value : yLeftScale.value;
 
       // 堆疊柱狀圖必須是 band scale（每根柱子佔一個類別的寬度）；
       // 缺少 xValue、stackKeys 或比例尺時無法定位，靜默跳過
@@ -174,7 +160,8 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         .stack<ChartDatum>()
         .keys(stackKeys)
         .order(d3.stackOrderNone)
-        .offset(d3.stackOffsetNone);
+        // 🔧 正的往上疊、負的往下疊；原本負的那一段整段不見
+        .offset(d3.stackOffsetDiverging);
 
       const series = stack(data);
       const bandwidth = xs.bandwidth();
@@ -258,20 +245,12 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
               handleLayerLeave();
             })
             .on('click', function (this: SVGRectElement) {
-              const barData = d3.select(this).datum() as BoundDatum;
-              emit('layer-click', {
-                data: barData.rawData,
-                layer: barData.layer,
-                seriesKey: barData.seriesKey,
-                // 舊版長條圖用 series 這個名稱，保留給既有的監聽端
-                series: barData.seriesKey,
-                key: barData.key,
-              });
+              emit('layer-click', clickPayload(d3.select(this).datum() as BoundDatum));
             });
 
           // ✅ 動畫處理
           if (effectiveAnimationDuration.value > 0) {
-            bar.attr('y', chartHeight.value)
+            bar.attr('y', baselineOf(yScale))
               .attr('height', 0)
               .transition()
               .duration(effectiveAnimationDuration.value)
@@ -320,7 +299,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
     }
 
     lineLayers.forEach((layer, layerIndex) => {
-      const { data, xValue, yValue, lineColor, strokeWidth, showDots, curve, yAxis } = layer;
+      const { data, xValue, yValue, strokeWidth, showDots, curve, yAxis } = layer;
 
       // ✅ 根據 yAxis 選擇對應的 scale
       const ys = yAxis === 'right' ? yRightScale.value : yLeftScale.value;
@@ -330,7 +309,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       if (!data || !xValue || !yValue || !xs || !ys) return;
 
       const { xPos, yPos, isDefined } = makeAccessors(xs, ys, xValue, yValue);
-      const color = lineColor || layer.color || '#ef4444';
+      const color = paintOf(layer);
 
       // ✅ 大量資料：依像素欄降採樣（每欄保留首、尾、最小、最大），畫出來與原始資料逐像素相同；
       //    原始座標留給滑鼠提示做命中測試。10 萬點的 path 從上百萬字元降到數千點
@@ -348,8 +327,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       registerPointHighlights(layer, data, xPos, yPos, color, 4);
 
       // 面積：從基準線（0，或 domain 下緣）填到資料線
-      const [yd0, yd1] = ys.domain() as [number, number];
-      const areaBase = ys(Math.min(Math.max(0, Math.min(yd0, yd1)), Math.max(yd0, yd1)));
+      const areaBase = baselineOf(ys);
       const areaGenerator = d3
         .area<ChartDatum>()
         .defined(isDefined)
@@ -430,9 +408,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
                 d3.select(event.target as SVGCircleElement).attr('r', 4);
                 handleLayerLeave();
               })
-              .on('click', (_event: MouseEvent, d) => {
-                emit('layer-click', { data: d.rawData, layer: d.layer, key: d.key });
-              }),
+              .on('click', (_event: MouseEvent, d) => emit('layer-click', clickPayload(d))),
             update => update,
             exit => animate(exit, effectiveAnimationDuration.value / 2)
               .attr('r', 0)
@@ -481,7 +457,6 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         data, 
         xValue, 
         yValue, 
-        dotColor, 
         dotSize,
         dotOpacity,
         yAxis 
@@ -494,7 +469,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
       if (!data || !xValue || !yValue || !xs || !ys) return;
 
       const { xPos, yPos } = makeAccessors(xs, ys, xValue, yValue);
-      const color = dotColor || '#3b82f6';
+      const color = paintOf(layer);
       const size = dotSize || 4;
       const opacity = dotOpacity ?? 0.7;
 
@@ -538,9 +513,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
                 .attr('stroke-width', 1);
               handleLayerLeave();
             })
-            .on('click', (_event: MouseEvent, d) => {
-              emit('layer-click', { data: d.rawData, layer: d.layer, key: d.key });
-            }),
+            .on('click', (_event: MouseEvent, d) => emit('layer-click', clickPayload(d))),
           update => update,
           exit => animate(exit, effectiveAnimationDuration.value / 2)
             .attr('r', 0)
@@ -614,13 +587,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
         labelPosition = 'end'
       } = triggerLine;
 
-      /**
-       * 參考線的 hover / click payload。
-       * 參考線不是資料圖層，但沿用 layer-hover / layer-click 讓使用端
-       * 能用同一組事件處理 —— 這是既有的對外行為。
-       */
-      const triggerLineDatum: ChartDatum = { value, label, type, yAxis };
-      const triggerLinePseudoLayer: ChartLayer = { ...triggerLine, type: 'trigger-line' };
+      const bound = triggerLineBound(triggerLine);
 
       // 選擇對應的 scale
       const yScale = yAxis === 'left' ? yLeftScale.value : yRightScale.value;
@@ -671,18 +638,13 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
               line
                 .on('mouseenter', function (this: SVGLineElement, event: MouseEvent) {
                   d3.select(this).attr('stroke-width', strokeWidth + 1);
-                  handleLayerHover(event, triggerLineDatum, triggerLinePseudoLayer);
+                  handleLayerHover(event, bound.rawData, bound.layer);
                 })
                 .on('mouseleave', function (this: SVGLineElement) {
                   d3.select(this).attr('stroke-width', strokeWidth);
                   handleLayerLeave();
                 })
-                .on('click', () => {
-                  emit('layer-click', {
-                    data: triggerLineDatum,
-                    layer: triggerLinePseudoLayer,
-                  });
-                });
+                .on('click', () => emit('layer-click', clickPayload(bound)));
             }
 
             return line;

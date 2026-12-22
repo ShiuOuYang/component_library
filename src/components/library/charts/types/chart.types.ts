@@ -81,9 +81,10 @@ export interface ChartLayer<T = ChartDatum> {
   stackKeys?: string[]
   /** 圖層名稱（圖例用） */
   name?: string
-  /** 顏色或色階 */
+  /** 顏色；沒指定的長條依順序取色 */
   color?: string
-  colorScale?: d3.ScaleOrdinal<string, string>
+  /** 堆疊長條每一段的顏色：函式（含 d3 的 ordinal scale）或「段名 → 色碼」的表 */
+  colorScale?: ((key: string) => string) | Record<string, string>
   /** enter-update-exit 的 key 函式，避免重繪時錯位 */
   keyFn?: (datum: T, index: number) => string
 
@@ -103,9 +104,11 @@ export interface ChartLayer<T = ChartDatum> {
   /** D3 曲線插值器，例如 d3.curveMonotoneX */
   curve?: d3.CurveFactory
 
-  // ===== 圖例 =====
+  // ===== 圖例與提示框 =====
   /** 此圖層在圖例中的設定 */
   legend?: ChartLayerLegend
+  /** 設為 false 時不列進提示框與鍵盤讀數，例如只用來把散點連起來的線；layer-hover、layer-click 照送 */
+  tooltip?: boolean
 
   /** 由 useChartScales 標記「此圖層的 data 已按 brush 範圍過濾」 */
   _isFiltered?: boolean
@@ -199,8 +202,25 @@ export interface TooltipPayload<T = ChartDatum> {
   seriesKey?: string
   /** 資料鍵（圖層 keyFn，沒有時為 X 值）；可直接當作 highlightKey 做雙向連動。參考線沒有 */
   key?: string
-  /** 觸發懸停時的滑鼠位置 */
+  /** 觸發懸停時的滑鼠位置；用鍵盤移動時為那一筆在圖上的位置 */
   position: TooltipPosition
+  /** 同一個 X 上每個系列的值（照圖層順序）；參考線沒有 */
+  items?: TooltipItem<T>[]
+}
+
+/** 提示框的一列：同一個 X 上某個系列的值 */
+export interface TooltipItem<T = ChartDatum> {
+  label: string
+  color: string
+  value: number
+  /** 依所屬 Y 軸的格式化函式轉成的文字 */
+  text: string
+  data: T
+  layer: ChartLayer<T>
+  /** 堆疊圖的系列鍵；非堆疊圖為 undefined */
+  seriesKey?: string
+  /** 滑鼠或鍵盤正指著的那一個 */
+  active: boolean
 }
 
 // ===== 事件 payload =====

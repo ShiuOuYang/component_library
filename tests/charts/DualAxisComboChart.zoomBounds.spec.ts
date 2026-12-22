@@ -26,7 +26,7 @@ const layers = [{ type: 'line', data: rows, xValue: (d: { x: number }) => d.x, y
 
 async function mountChart(props: Record<string, unknown>) {
   wrapper = mount(DualAxisComboChart, {
-    props: { width: 600, height: 400, animationDuration: 0, layers, xScaleType: 'linear', limitZoomToData: true, ...props },
+    props: { width: 600, height: 400, margin: { top: 60, right: 80, bottom: 60, left: 80 }, animationDuration: 0, layers, xScaleType: 'linear', limitZoomToData: true, ...props },
     attachTo: document.body,
   })
   await nextTick()

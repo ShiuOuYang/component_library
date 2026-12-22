@@ -82,7 +82,8 @@ const controlChartLayersWithOutliers = computed(() => [
     lineColor: '#94a3b8',
     strokeWidth: 1.5,
     showDots: false,
-    legend: { show: false }
+    legend: { show: false },
+    tooltip: false // 只用來把點連起來，不重複列在提示框裡
   },
   // 正常數據點（藍色）
   {
@@ -94,7 +95,7 @@ const controlChartLayersWithOutliers = computed(() => [
     dotColor: '#3b82f6',
     dotSize: 5,
     dotOpacity: 0.8,
-    legend: { show: false }
+    legend: { show: false, label: '量測值' }
   },
   // 異常數據點（紅色）
   {
@@ -179,7 +180,8 @@ const layers = [
     yValue: d => d.value,
     lineColor: '#94a3b8',
     strokeWidth: 1.5,
-    showDots: false
+    showDots: false,
+    tooltip: false // 只用來連線，不列進提示框
   },
   // 正常數據點（藍色）
   {
