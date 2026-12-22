@@ -9,7 +9,7 @@ import type { ChartLayer } from '@/components/library/charts/types/chart.types'
 /**
  * 大量資料模式與滾輪縮放。
  *
- * 圖表 600×400、預設 margin（上 60、右 80、下 60、左 80）→ 繪圖區 440×280（PLOT_W × 280）。
+ * 圖表 600×400、固定 margin（上 60、右 80、下 60、左 80）→ 繪圖區 440×280（PLOT_W × 280）。
  * jsdom 沒有排版，d3.pointer 退回 clientX - getBoundingClientRect().left（皆為 0），
  * 所以事件的 clientX / clientY 直接就是繪圖區座標。
  */
@@ -19,6 +19,7 @@ interface Pt extends Record<string, unknown> {
   y: number
 }
 
+const PLOT_MARGIN = { top: 60, right: 80, bottom: 60, left: 80 }
 const PLOT_W = 440
 
 let wrapper: VueWrapper | null = null
@@ -50,7 +51,7 @@ function mockCanvas() {
 
 async function mountChart(props: Record<string, unknown>) {
   wrapper = mount(DualAxisComboChart, {
-    props: { width: 600, height: 400, animationDuration: 0, ...props },
+    props: { width: 600, height: 400, margin: PLOT_MARGIN, animationDuration: 0, ...props },
     attachTo: document.body,
   })
   await nextTick()
@@ -175,6 +176,22 @@ describe('DualAxisComboChart：大量資料模式', () => {
       svg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 220, clientY: 140 }))
       svg.dispatchEvent(new MouseEvent('mouseleave'))
       expect(w.emitted('tooltip-hide')).toHaveLength(2)
+    })
+
+    it('附近有兩個圖層的點時，先讀列在提示框裡的那個（tooltip: false 的排後面）', async () => {
+      mockCanvas()
+      // y 50 在 140px；y 52 在 134.4px，離滑鼠比較近，但它只是用來連線的
+      const link = scatter(points(3000, () => 52), { tooltip: false })
+      const w = await mountChart({ ...props, layers: [scatter(data), link] })
+      const move = (clientY: number) => w.find('svg').element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 220, clientY }))
+      move(135)
+      expect((w.emitted('tooltip-show')![0][0] as { data: Pt }).data.y).toBe(50)
+      // 附近只有它：不顯示提示框，layer-hover 照送
+      move(129)
+      await nextTick()
+      expect(w.emitted('tooltip-show')).toHaveLength(1)
+      expect((w.emitted('layer-hover')!.at(-1)![0] as { data: Pt }).data.y).toBe(52)
+      expect(w.find('[data-tooltip]').exists()).toBe(false)
     })
 
     it('長條：指到哪一段就帶哪個 seriesKey', async () => {

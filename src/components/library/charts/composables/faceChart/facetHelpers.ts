@@ -1,3 +1,4 @@
+import { schemeCategory10 } from 'd3'
 import type { ChartDatum, ChartLayer, TooltipPayload } from '../../types/chart.types'
 import { zhTW, type ChptLocale } from '../../../shared/locale'
 
@@ -13,9 +14,31 @@ export function layerLabel(layer: ChartLayer, locale: ChptLocale = zhTW): string
   return layer.legend?.label || layer.name || locale.chart.layerTypes[layer.type] || layer.type
 }
 
-/** 圖層的代表色（圖例色塊用） */
-export function layerColor(layer: ChartLayer): string {
-  return layer.lineColor || layer.color || layer.dotColor || 'currentColor'
+/** 堆疊長條一段的顏色：colorScale 可以是函式（含 d3 的 ordinal scale）或「段名 → 色碼」的表；都沒有時依順序取色 */
+export function resolveSeriesColor(colorScale: ChartLayer['colorScale'], seriesKey: string, seriesIndex: number): string {
+  const hit = typeof colorScale === 'function' ? colorScale(seriesKey) : (colorScale?.[seriesKey] ?? colorScale?.[String(seriesIndex)])
+  return hit || schemeCategory10[seriesIndex % 10]
+}
+
+/**
+ * 圖層實際畫出來的顏色。
+ * 圖例、提示框與游標都要用這個：各自寫預設值的話，沒指定顏色的長條圖上是一色、圖例是另一色。
+ * @param barIndex 在所有長條圖層裡的順序（沒指定顏色的長條依序取色）
+ */
+export function layerPaint(layer: ChartLayer, locale: ChptLocale = zhTW, barIndex = 0): string {
+  if (layer.type === 'bar') return layer.color || resolveSeriesColor(layer.colorScale, layerLabel(layer, locale), barIndex)
+  if (layer.type === 'scatter') return layer.dotColor || layer.color || '#3b82f6'
+  return layer.lineColor || layer.color || '#ef4444'
+}
+
+/**
+ * 一張圖裡每個圖層的顏色；沒指定顏色的長條依並排的順序取（先左軸再右軸）。
+ * 要傳全部的圖層（含隱藏的），切換顯示時其他長條的顏色才不會換掉。
+ */
+export function layerPaints(layers: readonly ChartLayer[], locale: ChptLocale = zhTW): string[] {
+  const bars = layers.filter((l) => l.type === 'bar')
+  const order = [...bars.filter((l) => l.yAxis !== 'right'), ...bars.filter((l) => l.yAxis === 'right')]
+  return layers.map((l) => layerPaint(l, locale, Math.max(0, order.indexOf(l))))
 }
 
 export interface LegendEntry {
@@ -31,16 +54,17 @@ export interface LegendEntry {
 export function collectLegend(layerGroups: (ChartLayer[] | undefined)[], locale: ChptLocale = zhTW): LegendEntry[] {
   const seen = new Map<string, LegendEntry>()
   for (const layers of layerGroups) {
-    for (const layer of layers ?? []) {
+    const paints = layerPaints(layers ?? [], locale)
+    for (const [i, layer] of (layers ?? []).entries()) {
       if (layer.legend?.show === false || layer.type === 'trigger-line') continue
       if (layer.type === 'stacked-bar' && layer.stackKeys?.length) {
-        for (const key of layer.stackKeys) {
-          if (!seen.has(key)) seen.set(key, { label: key, color: layer.colorScale?.(key) ?? layerColor(layer), type: layer.type })
+        for (const [k, key] of layer.stackKeys.entries()) {
+          if (!seen.has(key)) seen.set(key, { label: key, color: resolveSeriesColor(layer.colorScale, key, k), type: layer.type })
         }
         continue
       }
       const label = layerLabel(layer, locale)
-      if (!seen.has(label)) seen.set(label, { label, color: layerColor(layer), type: layer.type })
+      if (!seen.has(label)) seen.set(label, { label, color: paints[i], type: layer.type })
     }
   }
   return [...seen.values()]
@@ -59,7 +83,14 @@ export function applySharedLegend(
 ): ChartLayer[] {
   if (!layers) return []
   if (!sharedLegend) return layers
+  const paints = layerPaints(layers, locale)
   return layers
+    // 先把顏色定下來：拿掉一段（或一組長條）之後順序會往前移，沒指定顏色的其他段會換成別的顏色
+    .map((layer, i): ChartLayer => {
+      if (layer.type === 'bar') return { ...layer, color: paints[i] }
+      const keys = layer.stackKeys
+      return layer.type === 'stacked-bar' && keys?.length ? { ...layer, colorScale: (key) => resolveSeriesColor(layer.colorScale, key, keys.indexOf(key)) } : layer
+    })
     .filter((layer) => layer.type === 'trigger-line' || !hidden.has(layerLabel(layer, locale)))
     // 🔧 堆疊長條的圖例是一段一項，原本點了只有圖例變空心、圖上沒有變化
     .map((layer) => (layer.type === 'stacked-bar' && layer.stackKeys?.length ? { ...layer, stackKeys: layer.stackKeys.filter((k) => !hidden.has(k)) } : layer))
@@ -130,6 +161,11 @@ export function formatXValue(value: unknown, format?: ((value: never) => string)
   return String(value)
 }
 
+/** 提示框裡的數值（沒有給格式時）：最多兩位小數；不到 1 的取三位有效數字，不良率 0.0032 才不會變成 0 */
+export function formatReading(value: number, locale: ChptLocale = zhTW): string {
+  return value.toLocaleString(locale.code, value && Math.abs(value) < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 })
+}
+
 export interface TooltipRow {
   label: string
   value: string
@@ -149,22 +185,24 @@ export function tooltipRows(
 ): { x: string | null; rows: TooltipRow[]; xRaw: unknown } {
   const { data, layer, seriesKey } = payload
   const datum = data as ChartDatum
+  // items 是圖表整理好的同一個 X 的每一筆，顏色和圖上畫的一樣
+  const painted = payload.items?.find((it) => it.active)?.color
   const xRaw = layer?.xValue ? layer.xValue(datum) : null
   const fmt = layer?.yAxis === 'right' ? formats.yRight : formats.yLeft
   const show = (v: unknown) => {
     const n = Number(v)
     if (!Number.isFinite(n)) return String(v ?? '')
-    return fmt ? fmt(n) : Number.isInteger(n) ? n.toLocaleString(locale.code) : n.toLocaleString(locale.code, { maximumFractionDigits: 2 })
+    return fmt ? fmt(n) : formatReading(n, locale)
   }
 
   const rows: TooltipRow[] = []
   if (layer?.type === 'stacked-bar' && layer.stackKeys?.length) {
     const keys = seriesKey ? [seriesKey] : layer.stackKeys
     for (const key of keys) {
-      rows.push({ label: key, value: show(datum[key]), color: layer.colorScale?.(key) ?? layerColor(layer) })
+      rows.push({ label: key, value: show(datum[key]), color: resolveSeriesColor(layer.colorScale, key, layer.stackKeys.indexOf(key)) })
     }
   } else if (layer?.yValue) {
-    rows.push({ label: layerLabel(layer, locale), value: show(layer.yValue(datum)), color: layerColor(layer) })
+    rows.push({ label: layerLabel(layer, locale), value: show(layer.yValue(datum)), color: painted ?? layerPaint(layer, locale) })
   }
   return { x: xRaw === null ? null : String(xRaw), rows, xRaw }
 }

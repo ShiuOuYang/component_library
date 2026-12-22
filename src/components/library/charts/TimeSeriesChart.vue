@@ -305,6 +305,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { timeTickFormat } from './utils/timeTicks'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   isTimeX,
@@ -710,7 +711,9 @@ function xText(x: number): string {
   // 整天的時間點不顯示時分
   return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 ? d3.utcFormat('%Y-%m-%d')(d) : timeFormat(d)
 }
-const xTickText = (x: number) => (props.xFormat ? props.xFormat(x) : timeX.value ? (sxScale.value as unknown as d3.ScaleTime<number, number>).tickFormat()(new Date(x)) : sxScale.value.tickFormat(xTicks.value.length)(x))
+// 🔧 原本用 d3 的預設：中文畫面裡也是「08 AM」「Wed 02」
+const timeTick = computed(() => timeTickFormat(i18n.value, true))
+const xTickText = (x: number) => (props.xFormat ? props.xFormat(x) : timeX.value ? timeTick.value(new Date(x)) : sxScale.value.tickFormat(xTicks.value.length)(x))
 const ariaLabel = computed(() => {
   const names = props.series.filter((_, si) => !isHidden(si)).map((s) => s.name)
   const a = xs.value[0]

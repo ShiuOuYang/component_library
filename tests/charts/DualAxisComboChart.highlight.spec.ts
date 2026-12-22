@@ -47,9 +47,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** 繪圖區固定 440 × 280 */
+const PLOT_MARGIN = { top: 60, right: 80, bottom: 60, left: 80 }
+
 async function mountChart(props: Record<string, unknown>) {
   wrapper = mount(DualAxisComboChart, {
-    props: { width: 600, height: 400, animationDuration: 0, layers: [stacked, line], ...props },
+    props: { width: 600, height: 400, margin: PLOT_MARGIN, animationDuration: 0, layers: [stacked, line], ...props },
     attachTo: document.body,
   })
   await nextTick()

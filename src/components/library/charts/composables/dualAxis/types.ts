@@ -84,6 +84,8 @@ export const MAX_ZOOM_OUT = 1e6;
 /** brush 結束事件；x 模式的 selection 是一對座標，xy 模式是兩個角 */
 export interface BrushSelectionEvent {
   selection: [number, number] | [[number, number], [number, number]] | null
+  /** 觸發的滑鼠或觸控事件；用程式移動 brush 時沒有 */
+  sourceEvent?: MouseEvent | TouchEvent | null
 }
 
 /** 一批要畫在 Canvas 上的矩形（長條） */

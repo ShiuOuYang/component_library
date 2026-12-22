@@ -7,12 +7,13 @@ import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
 import type { XDomain } from '../../types/chart.types'
 import { panContinuousDomain, wheelModifierPressed, zoomBandWindow, zoomContinuousDomain } from '../../utils/largeData'
+import { axisSpace } from '../../utils/layerExtent'
 import { toNumericDomain } from './helpers'
 import { MAX_ZOOM_OUT, WHEEL_ZOOM_SPEED, type WheelTarget } from './types'
 import type { DualAxisContext } from './context'
 
 export function useWheelZoom(ctx: DualAxisContext) {
-  const { props, emit, plotRef, xScale, yLeftScale, yRightScale, xZoomBounds, yLeftZoomBounds, yRightZoomBounds, yLeftBaseDomain, yRightBaseDomain, baseXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight } = ctx
+  const { props, emit, plotRef, xScale, yLeftScale, yRightScale, xZoomBounds, yLeftZoomBounds, yRightZoomBounds, yLeftBaseDomain, yRightBaseDomain, baseXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight, layout } = ctx
 
   let wheelZoomAcc = 0;
   let wheelPanAcc = 0;
@@ -35,15 +36,16 @@ export function useWheelZoom(ctx: DualAxisContext) {
   function wheelTargetAt(mx: number, my: number): WheelTarget | null {
     const w = chartWidth.value;
     const h = chartHeight.value;
+    const { left, right, bottom } = layout.plotMargin.value;
     if (w <= 0 || h <= 0) return null;
     if (mx >= 0 && mx <= w && my >= 0 && my <= h) {
       if (!xScale.value) return null;
       return props.wheelZoomAxes === 'xy' ? 'xy' : 'x';
     }
-    if (mx >= 0 && mx <= w && my > h && my <= h + props.margin.bottom) return xScale.value ? 'x' : null;
+    if (mx >= 0 && mx <= w && my > h && my <= h + bottom) return xScale.value ? 'x' : null;
     if (my >= 0 && my <= h) {
-      if (mx < 0 && mx >= -props.margin.left && yLeftScale.value) return 'yLeft';
-      if (mx > w && mx <= w + props.margin.right && yRightScale.value) return 'yRight';
+      if (mx < 0 && mx >= -left && yLeftScale.value) return 'yLeft';
+      if (mx > w && mx <= w + right && yRightScale.value) return 'yRight';
     }
     return null;
   }
@@ -78,9 +80,10 @@ export function useWheelZoom(ctx: DualAxisContext) {
     return props.limitZoomToData || !xs || isBandScale(xs) || props.xScaleType === 'log';
   }
 
+  const yType = (side: 'yLeft' | 'yRight') => (side === 'yLeft' ? props.yLeftScaleType : props.yRightScaleType);
+
   function yLimited(side: 'yLeft' | 'yRight'): boolean {
-    const type = side === 'yLeft' ? props.yLeftScaleType : props.yRightScaleType;
-    return props.limitZoomToData || type === 'log';
+    return props.limitZoomToData || yType(side) === 'log';
   }
 
   /** 不能再往外縮（被限制且已經全覽；沒有這一軸也算） */
@@ -231,8 +234,7 @@ export function useWheelZoom(ctx: DualAxisContext) {
 
     if (start.xWindow && xZoomBounds.value) {
       const isTime = props.xScaleType === 'time';
-      const span = start.xWindow[1] - start.xWindow[0];
-      const win = panContinuousDomain(start.xWindow, (-dx / w) * span, xLimited() ? toNumericDomain(xZoomBounds.value, isTime) : null);
+      const win = panned(start.xWindow, -dx / w, xLimited() ? toNumericDomain(xZoomBounds.value, isTime) : null, props.xScaleType);
       setPannedX((isTime ? [new Date(win[0]), new Date(win[1])] : win) as XDomain);
     } else if (start.bandWindow && xZoomBounds.value) {
       const all = xZoomBounds.value as string[];
@@ -246,7 +248,7 @@ export function useWheelZoom(ctx: DualAxisContext) {
       const bounds = side === 'yLeft' ? yLeftZoomBounds.value : yRightZoomBounds.value;
       if (!from || !bounds) continue;
       // 往下拖 → 畫面往下 → 範圍往上移
-      const win = panContinuousDomain(from, (dy / h) * (from[1] - from[0]), yLimited(side) ? bounds : null);
+      const win = panned(from, dy / h, yLimited(side) ? bounds : null, yType(side));
       const current = side === 'yLeft' ? currentYLeftDomain.value : currentYRightDomain.value;
       if (current && current[0] === win[0] && current[1] === win[1]) continue;
       if (side === 'yLeft') currentYLeftDomain.value = win;
@@ -306,19 +308,10 @@ export function useWheelZoom(ctx: DualAxisContext) {
     } else {
       const isTime = props.xScaleType === 'time';
       const full = toNumericDomain(bounds, isTime);
-      const fullSpan = full[1] - full[0];
       const limited = xLimited();
       let win: [number, number] | null = toNumericDomain(xs.domain() as XDomain, isTime);
-      if (k !== 1) {
-        const anchor = +(xs as d3.ScaleContinuousNumeric<number, number>).invert(mx);
-        const minSpan = fullSpan / Math.max(1, props.maxZoomScale);
-        win = limited
-          ? zoomContinuousDomain(win, anchor, k, { bounds: full, minSpan })
-          : zoomOutUnbounded(win, anchor, k, minSpan, fullSpan);
-      }
-      if (win && pan !== 0) {
-        win = panContinuousDomain(win, (pan / w) * (win[1] - win[0]), limited ? full : null);
-      }
+      if (k !== 1) win = zoomedAt(win, +(xs as d3.ScaleContinuousNumeric<number, number>).invert(mx), k, full, limited, props.xScaleType);
+      if (win && pan !== 0) win = panned(win, pan / w, limited ? full : null, props.xScaleType);
       next = win ? ((isTime ? [new Date(win[0]), new Date(win[1])] : win) as XDomain) : fullXWindow(bounds);
     }
 
@@ -334,13 +327,29 @@ export function useWheelZoom(ctx: DualAxisContext) {
     });
   }
 
+  const mapPair = ([a, b]: readonly [number, number], f: (v: number) => number): [number, number] => [f(a), f(b)];
+
   /**
-   * 不限制在資料範圍內的縮放：以游標為中心，可以縮到比全覽還小。
-   * 只在範圍大到 MAX_ZOOM_OUT 倍時停住（避免數值溢位），不會回傳 null（不會自動跳回全覽）
+   * 以 anchor 為中心縮放（在畫面上等距的空間算，對數軸游標底下的點才不會跑掉）
+   *
+   * limited：不超出 full，縮到底時回傳 null（清除縮放）。
+   * 不限制時可以縮到比全覽還小，只在範圍大到 MAX_ZOOM_OUT 倍時停住（避免數值溢位），不會自動跳回全覽
    */
-  function zoomOutUnbounded(domain: [number, number], anchor: number, k: number, minSpan: number, fullSpan: number): [number, number] {
-    const next = zoomContinuousDomain(domain, anchor, k, { minSpan }) ?? domain;
-    return Math.abs(next[1] - next[0]) > Math.abs(fullSpan) * MAX_ZOOM_OUT ? domain : next;
+  function zoomedAt(domain: [number, number], anchor: number, k: number, full: readonly [number, number], limited: boolean, scaleType: string | undefined): [number, number] | null {
+    const { to, from } = axisSpace(scaleType);
+    const bounds = mapPair(full, to);
+    const minSpan = Math.abs(bounds[1] - bounds[0]) / Math.max(1, props.maxZoomScale);
+    const win = zoomContinuousDomain(mapPair(domain, to), to(anchor), k, { bounds: limited ? bounds : null, minSpan });
+    if (!win) return limited ? null : domain;
+    const next = mapPair(win, from);
+    return !limited && Math.abs(next[1] - next[0]) > Math.abs(full[1] - full[0]) * MAX_ZOOM_OUT ? domain : next;
+  }
+
+  /** 平移目前範圍的 fraction 倍 */
+  function panned(domain: [number, number], fraction: number, bounds: readonly [number, number] | null, scaleType: string | undefined): [number, number] {
+    const { to, from } = axisSpace(scaleType);
+    const win = mapPair(domain, to);
+    return mapPair(panContinuousDomain(win, fraction * (win[1] - win[0]), bounds && mapPair(bounds, to)), from);
   }
 
   /**
@@ -366,15 +375,11 @@ export function useWheelZoom(ctx: DualAxisContext) {
     const ys = target === 'yLeft' ? yLeftScale.value : yRightScale.value;
     const bounds = target === 'yLeft' ? yLeftZoomBounds.value : yRightZoomBounds.value;
     if (!ys || !bounds || k === 1) return;
-    const boundsSpan = bounds[1] - bounds[0];
-    const minSpan = boundsSpan / Math.max(1, props.maxZoomScale);
-    let next = yLimited(target)
-      ? zoomContinuousDomain(ys.domain() as [number, number], ys.invert(my), k, { bounds, minSpan })
-      : zoomOutUnbounded(ys.domain() as [number, number], ys.invert(my), k, minSpan, boundsSpan);
+    let next = zoomedAt(ys.domain() as [number, number], ys.invert(my), k, bounds, yLimited(target), yType(target));
     if (next === null) {
-      // 基準範圍（取整後，也就是重設後看到的範圍）若與邊界相同，就直接清除縮放
-      const [b0, b1] = ys.copy().domain((target === 'yLeft' ? yLeftBaseDomain.value : yRightBaseDomain.value) ?? bounds).nice().domain();
-      next = Math.min(b0, b1) === bounds[0] && Math.max(b0, b1) === bounds[1] ? null : [bounds[0], bounds[1]];
+      // 全覽的範圍（重設後看到的）若與邊界相同，就直接清除縮放
+      const base = (target === 'yLeft' ? yLeftBaseDomain.value : yRightBaseDomain.value) ?? bounds;
+      next = Math.min(...base) === bounds[0] && Math.max(...base) === bounds[1] ? null : [bounds[0], bounds[1]];
     }
     if (target === 'yLeft') currentYLeftDomain.value = next;
     else currentYRightDomain.value = next;

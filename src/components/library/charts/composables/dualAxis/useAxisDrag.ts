@@ -4,11 +4,12 @@
  */
 import * as d3 from 'd3'
 import type { ChartAxisSide, XDomain, YDomain } from '../../types/chart.types'
+import { axisSpace } from '../../utils/layerExtent'
 import { toNumericDomain } from './helpers'
 import type { DualAxisContext } from './context'
 
 export function useAxisDrag(ctx: DualAxisContext) {
-  const { props, emit, xAxisRef, yAxisLeftRef, yAxisRightRef, xScale, yLeftScale, yRightScale, originalXDomain, originalYLeftDomain, originalYRightDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, resetBtnShow, chartWidth, chartHeight } = ctx
+  const { props, emit, xAxisRef, yAxisLeftRef, yAxisRightRef, xScale, yLeftScale, yRightScale, currentXDomain, currentYLeftDomain, currentYRightDomain, resetBtnShow, chartWidth, chartHeight } = ctx
 
   /**
    * 渲染座標軸拖曳功能（平移）
@@ -27,10 +28,17 @@ export function useAxisDrag(ctx: DualAxisContext) {
    * <DualAxisComboChart :enable-axis-drag="true" />
    */
   const renderAxisDrag = () => {
-    if (!props.enableAxisDrag) return;
+    const on = props.enableAxisDrag;
+    // 類別軸不能拖，不放覆蓋層（原本游標會變成左右箭頭，拖了卻沒反應）
+    const onX = on && props.xScaleType !== 'band';
+    // 🔧 中途關掉、換成類別軸或那一側的軸不見了時收掉，不然還是拖得動
+    for (const [el, keep] of [[xAxisRef.value, onX], [yAxisLeftRef.value, on && yLeftScale.value], [yAxisRightRef.value, on && yRightScale.value]] as const) {
+      if (el && !keep) d3.select(el).select('rect.axis-drag-overlay').remove();
+    }
+    if (!on) return;
 
     // X 軸拖曳
-    if (xAxisRef.value && xScale.value && chartWidth.value > 0) {
+    if (onX && xAxisRef.value && xScale.value && chartWidth.value > 0) {
       const xAxisGroup = d3.select(xAxisRef.value);
     
       // 創建一個透明覆蓋層來捕獲拖曳事件
@@ -38,9 +46,10 @@ export function useAxisDrag(ctx: DualAxisContext) {
         .join('rect')
         .attr('class', 'axis-drag-overlay')
         .attr('x', 0)
-        .attr('y', -10)
+        // 🔧 不能往上蓋到繪圖區：原本最下面 10px 的點和長條滑不到、點不到，也不能從那裡開始框選
+        .attr('y', 0)
         .attr('width', chartWidth.value)
-        .attr('height', 40)
+        .attr('height', 30)
         .attr('fill', 'transparent')
         .attr('pointer-events', 'all')
         .style('cursor', 'ew-resize');
@@ -126,127 +135,55 @@ export function useAxisDrag(ctx: DualAxisContext) {
   };
 
   /**
-   * 處理 X 軸拖曳事件
+   * 拖曳後的範圍：沿著軸拖為平移，垂直於軸拖為縮放（以中間為準）
+   * @description 🔧 從畫面上的範圍算起：原本用第一次記下的範圍，資料換一批後一拖就跳回舊的範圍
+   * @param along 沿著軸移動的距離（px），shift 為換算成範圍的比例
+   * @param across 垂直於軸移動的距離（px），grow 為範圍要變大的比例
+   */
+  const dragDomain = (domain: [number, number], scaleType: string | undefined, along: number, shift: number, across: number, grow: number): [number, number] | null => {
+    const { to, from } = axisSpace(scaleType);
+    const a = to(domain[0]);
+    const range = to(domain[1]) - a;
+    if (Math.abs(along) > Math.abs(across) && Math.abs(along) >= 1) return [from(a + range * shift), from(a + range * (1 + shift))];
+    if (Math.abs(across) > Math.abs(along) && Math.abs(across) >= 1) {
+      const half = (range * Math.max(0.01, 1 + grow)) / 2;
+      return [from(a + range / 2 - half), from(a + range / 2 + half)];
+    }
+    return null;
+  };
+
+  /**
+   * 拖曳 X 軸：左右平移、上下縮放。類別軸不支援
    * @param {number} dx - X 方向的拖曳距離（像素）
    * @param {number} dy - Y 方向的拖曳距離（像素）
    */
   const handleXAxisDrag = (dx: number, dy: number): void => {
-    if (!xScale.value || !originalXDomain.value) return;
-  
-    // ✅ Band Scale（類別型）預設不支援拖曳
-    if (props.xScaleType === 'band') return;
-  
-    const currentDomain = currentXDomain.value || originalXDomain.value;
-    if (currentDomain.length < 2) return;
-
-    const absDx = Math.abs(dx);
-    const absDy = Math.abs(dy);
-    let newDomain: XDomain;
-  
-    // ✅ 時間軸需要轉換為數字（時間戳）進行計算
-    const isTimeScale = props.xScaleType === 'time';
-    const [domainMin, domainMax] = toNumericDomain(currentDomain, isTimeScale);
-  
-    // 判斷主要拖曳方向（參照 Y 軸邏輯）
-    if (absDx > absDy && absDx >= 1) {
-      // 水平拖曳 => 平移
-      const range = domainMax - domainMin;
-      const pixelToValue = range / chartWidth.value;
-      const shift = -dx * pixelToValue;
-    
-      const newMin = domainMin + shift;
-      const newMax = domainMax + shift;
-    
-      // ✅ 時間軸轉回 Date 對象
-      newDomain = isTimeScale 
-        ? [new Date(newMin), new Date(newMax)]
-        : [newMin, newMax];
-    } else if (absDy > absDx && absDy >= 1) {
-      // 垂直拖曳 => 縮放
-      const range = domainMax - domainMin;
-      const center = (domainMin + domainMax) / 2;
-    
-      const zoomFactor = 1 + (dy / chartHeight.value) * 2;
-      const newRange = Math.max(range * 0.01, range * zoomFactor);
-    
-      const newMin = center - newRange / 2;
-      const newMax = center + newRange / 2;
-    
-      // ✅ 時間軸轉回 Date 對象
-      newDomain = isTimeScale
-        ? [new Date(newMin), new Date(newMax)]
-        : [newMin, newMax];
-    } else {
-      return;
-    }
-
-    currentXDomain.value = newDomain;
+    if (!xScale.value || props.xScaleType === 'band') return;
+    const isTime = props.xScaleType === 'time';
+    const next = dragDomain(toNumericDomain(xScale.value.domain() as XDomain, isTime), props.xScaleType, dx, -dx / chartWidth.value, dy, (dy / chartHeight.value) * 2);
+    if (!next) return;
+    // 時間軸轉回 Date
+    const domain: XDomain = isTime ? [new Date(next[0]), new Date(next[1])] : next;
+    currentXDomain.value = domain;
     resetBtnShow.value = true;
-  
-    emit('axis-drag', {
-      axis: 'x',
-      domain: currentXDomain.value
-    });
+    emit('axis-drag', { axis: 'x', domain });
   };
 
   /**
-   * 處理 Y 軸拖曳事件
+   * 拖曳 Y 軸：上下平移、左右縮放（往右拖為縮小）
    * @param {number} dx - X 方向的拖曳距離（像素）
    * @param {number} dy - Y 方向的拖曳距離（像素）
    * @param {string} side - 'left' | 'right' - 哪一側的 Y 軸
    */
   const handleYAxisDrag = (dx: number, dy: number, side: ChartAxisSide): void => {
-    const yScale = side === 'left' ? yLeftScale.value : yRightScale.value;
-    const originalDomain = side === 'left' ? originalYLeftDomain.value : originalYRightDomain.value;
-  
-    if (!yScale || !originalDomain) return;
-
-    const currentDomain = (side === 'left' ? currentYLeftDomain.value : currentYRightDomain.value) || originalDomain;
-  
-    if (currentDomain.length < 2) return;
-
-    const absDx = Math.abs(dx);
-    const absDy = Math.abs(dy);
-    let newDomain: YDomain;
-  
-    // 判斷主要拖曳方向
-    if (absDy > absDx && absDy >= 1) {
-      // 垂直拖曳 => 平移
-      const range = currentDomain[1] - currentDomain[0];
-      const pixelToValue = range / chartHeight.value;
-      const shift = dy * pixelToValue;
-    
-      const newMin = currentDomain[0] + shift;
-      const newMax = currentDomain[1] + shift;
-      newDomain = [newMin, newMax];
-    } else if (absDx > absDy && absDx >= 1) {
-      // 水平拖曳 => 縮放
-      const range = currentDomain[1] - currentDomain[0];
-      const center = (currentDomain[0] + currentDomain[1]) / 2;
-    
-      // 向右拖（dx > 0）=> 縮小（放大範圍），向左拖（dx < 0）=> 放大（縮小範圍）
-      const zoomFactor = 1 + (dx / chartWidth.value) * 2;
-      const newRange = Math.max(range * 0.01, range * zoomFactor);
-    
-      const newMin = center - newRange / 2;
-      const newMax = center + newRange / 2;
-      newDomain = [newMin, newMax];
-    } else {
-      return;
-    }
-  
-    if (side === 'left') {
-      currentYLeftDomain.value = [newDomain[0], newDomain[1]];
-    } else {
-      currentYRightDomain.value = [newDomain[0], newDomain[1]];
-    }
-
+    const left = side === 'left';
+    const scale = (left ? yLeftScale : yRightScale).value;
+    if (!scale) return;
+    const next = dragDomain(scale.domain().map(Number) as YDomain, left ? props.yLeftScaleType : props.yRightScaleType, dy, dy / chartHeight.value, dx, (dx / chartWidth.value) * 2);
+    if (!next) return;
+    (left ? currentYLeftDomain : currentYRightDomain).value = next;
     resetBtnShow.value = true;
-  
-    emit('axis-drag', {
-      axis: side === 'left' ? 'yLeft' : 'yRight',
-      domain: newDomain
-    });
+    emit('axis-drag', { axis: left ? 'yLeft' : 'yRight', domain: next });
   };
 
   return { renderAxisDrag }

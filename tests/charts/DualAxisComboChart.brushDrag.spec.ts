@@ -2,16 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import DualAxisComboChart from '@/components/library/charts/DualAxisComboChart.vue'
+import { clearUnder, clickOn, dragOn, mouse, setUnder } from './plotMouse'
 
 /**
  * 框選縮放（useBrushZoom）與拖曳座標軸（useAxisDrag）。
  *
- * 圖表 600×400、預設 margin → 繪圖區 440×280；jsdom 裡 clientX / clientY 就是繪圖區座標
- * （d3.pointer 退回 getBoundingClientRect，jsdom 回傳全 0）。
+ * 圖表 600×400、固定 margin → 繪圖區 440×280；jsdom 裡 clientX / clientY 就是繪圖區座標（見 plotMouse）。
  */
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
+  clearUnder()
   wrapper?.unmount()
   wrapper = null
   vi.restoreAllMocks()
@@ -24,30 +25,12 @@ const rightLayer = { ...lineLayer, yAxis: 'right' }
 
 async function mountChart(props: Record<string, unknown> = {}) {
   wrapper = mount(DualAxisComboChart, {
-    props: { width: 600, height: 400, animationDuration: 0, autoResize: false, layers: [lineLayer], xScaleType: 'linear', ...props },
+    props: { width: 600, height: 400, margin: { top: 60, right: 80, bottom: 60, left: 80 }, animationDuration: 0, autoResize: false, layers: [lineLayer], xScaleType: 'linear', ...props },
     attachTo: document.body,
   })
   await nextTick()
   await nextTick()
   return wrapper
-}
-
-/** d3 的 brush / drag 從 event.view 取 window 來監聽 move / up；jsdom 的建構子不收 vitest 的 window，事後補上 */
-function mouse(target: EventTarget, type: string, x: number, y: number) {
-  const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
-  Object.defineProperty(ev, 'view', { value: window })
-  target.dispatchEvent(ev)
-}
-
-/** 在元素上按下、移到 (x1, y1)、放開（d3 的 brush / drag 在 window 上收 move / up） */
-async function dragOn(el: Element, [x0, y0]: [number, number], [x1, y1]: [number, number]) {
-  mouse(el, 'mousedown', x0, y0)
-  mouse(window, 'mousemove', (x0 + x1) / 2, (y0 + y1) / 2)
-  mouse(window, 'mousemove', x1, y1)
-  mouse(window, 'mouseup', x1, y1)
-  // d3 拖曳後會在 window 上吃掉緊接著的 click（0ms 計時器解除），等它解除
-  await new Promise((r) => setTimeout(r, 0))
-  await nextTick()
 }
 
 const overlay = (w: VueWrapper) => w.find('.brush-layer .overlay').element
@@ -92,41 +75,68 @@ describe('框選縮放', () => {
 
   it('只點一下（沒有選取範圍）不縮放', async () => {
     const w = await mountChart({ brushMode: 'x' })
-    await dragOn(overlay(w), [100, 100], [100, 100])
+    await clickOn(overlay(w), 100, 100)
     expect(w.emitted('selection-change')).toBeUndefined()
+  })
+
+  it('拖不到 6px 當作點一下：不會放大成一條線那麼窄的範圍，選取框也收掉', async () => {
+    const w = await mountChart({ brushMode: 'x' })
+    await dragOn(overlay(w), [100, 100], [104, 100])
+    expect(w.emitted('selection-change')).toBeUndefined()
+    expect(w.find('.brush-layer .selection').attributes('style')).toContain('display: none')
+    await dragOn(overlay(w), [100, 100], [106, 100])
+    expect(w.emitted('selection-change')).toHaveLength(1)
+  })
+
+  it('xy 模式只往一個方向拖：只縮放那一軸，另一軸維持原樣', async () => {
+    const w = await mountChart({ brushMode: 'xy' })
+    const tick = (axis: string) => w.findAll(`.${axis} .tick text`).map((t) => t.text())
+    await new Promise((r) => setTimeout(r, 30))
+    const y = tick('y-axis-left')
+    await dragOn(overlay(w), [110, 100], [220, 102]) // 上下只晃了 2px
+    let ev = w.emitted('selection-change')!.at(-1)![0] as { xDomain: number[]; yLeftDomain: number[] | null }
+    expect(ev.xDomain[0]).toBeCloseTo(25, 0)
+    expect(ev.yLeftDomain).toBeNull()
+    expect(tick('y-axis-left')).toEqual(y)
+
+    await dragOn(overlay(w), [110, 70], [112, 140]) // 只往下拖
+    ev = w.emitted('selection-change')!.at(-1)![0] as { xDomain: number[]; yLeftDomain: number[] }
+    expect(ev.xDomain[0]).toBeCloseTo(25, 0)
+    expect(ev.xDomain[1]).toBeCloseTo(50, 0)
+    expect(ev.yLeftDomain[1] - ev.yLeftDomain[0]).toBeCloseTo(27.5, 5) // 全覽 0～110，70px 為四分之一
   })
 
   it('滑鼠在 overlay 上：穿透找到底下的點並顯示提示；離開時隱藏', async () => {
     const w = await mountChart({ brushMode: 'x' })
     const dot = w.find('.line-dot')
     expect(dot.exists()).toBe(true)
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => dot.element })
+    setUnder(dot.element)
     mouse(overlay(w), 'mousemove', 10, 10)
     await nextTick()
     expect(w.emitted('tooltip-show')).toBeTruthy()
 
     // 底下不是圖表元素：隱藏
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.body })
+    setUnder(null)
     mouse(overlay(w), 'mousemove', 300, 10)
     await nextTick()
     expect(w.emitted('tooltip-hide')).toBeTruthy()
 
     // 拖曳中不偵測
     const shows = w.emitted('tooltip-show')!.length
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => dot.element })
+    setUnder(dot.element)
     mouse(overlay(w), 'mousedown', 10, 10)
     mouse(overlay(w), 'mousemove', 12, 10)
     expect(w.emitted('tooltip-show')!.length).toBe(shows)
-    mouse(overlay(w), 'mouseup', 12, 10)
+    // 🔧 放開後馬上恢復（d3 把 mouseup 攔在 window，原本要滑出圖外再回來才會再出現提示）
     mouse(window, 'mouseup', 12, 10)
-    mouse(overlay(w), 'mouseleave', 12, 10)
-    // @ts-expect-error 還原 jsdom 沒有的 API
-    delete document.elementFromPoint
+    mouse(overlay(w), 'mousemove', 13, 10)
+    expect(w.emitted('tooltip-show')!.length).toBe(shows + 1)
   })
 
-  it('enableBrush = false 時沒有 brush 圖層', async () => {
-    const w = await mountChart({ enableBrush: false })
-    expect(w.find('.brush-layer').exists()).toBe(false)
+  it('enableBrush = false、brushMode = none 時沒有 brush 圖層', async () => {
+    expect((await mountChart({ enableBrush: false })).find('.brush-layer').exists()).toBe(false)
+    wrapper!.unmount()
+    expect((await mountChart({ brushMode: 'none' })).find('.brush-layer').exists()).toBe(false)
   })
 })
 
@@ -164,9 +174,12 @@ describe('拖曳座標軸', () => {
     const cats = ['A', 'B'].map((k, i) => ({ k, v: i + 1 }))
     const bar = { type: 'bar', data: cats, xValue: (d: { k: string }) => d.k, yValue: (d: { v: number }) => d.v }
     const w = await mountChart({ enableBrush: false, layers: [bar], xScaleType: 'band' })
-    const ov = w.find('.x-axis rect.axis-drag-overlay')
-    if (ov.exists()) await dragOn(ov.element, [100, 290], [160, 290])
-    expect(w.emitted('axis-drag')).toBeUndefined()
+    expect(w.find('.x-axis rect.axis-drag-overlay').exists()).toBe(false)
+    // 換成連續軸後可以拖，換回來又收掉
+    await w.setProps({ layers: [lineLayer], xScaleType: 'linear' })
+    expect(w.find('.x-axis rect.axis-drag-overlay').attributes('y'), '不蓋到繪圖區').toBe('0')
+    await w.setProps({ layers: [bar], xScaleType: 'band' })
+    expect(w.find('.x-axis rect.axis-drag-overlay').exists()).toBe(false)
   })
 
   it('左 / 右 Y 軸：上下拖平移、左右拖縮放，各自獨立', async () => {

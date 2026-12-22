@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
+import { schemeCategory10 } from 'd3'
 import { mount } from '@vue/test-utils'
 import FacetedChart from '@/components/library/charts/FacetedChart.vue'
 import type { VerticalFacet } from '@/components/library/charts/FacetedChart.vue'
 import GridFacetChart from '@/components/library/charts/GridFacetChart.vue'
 import DualAxisComboChart from '@/components/library/charts/DualAxisComboChart.vue'
-import { unionDomain, zeroBasedDomain } from '@/components/library/charts/composables/faceChart/useFacetLayout'
+import { unionDomain } from '@/components/library/charts/composables/faceChart/useFacetLayout'
+import { zeroBasedDomain } from '@/components/library/charts/utils/layerExtent'
 import {
   applySharedLegend,
   collectLegend,
@@ -131,6 +133,25 @@ describe('共用圖例', () => {
     expect(applySharedLegend(layers, new Set(['良率']), false)).toBe(layers)
   })
 
+  it('圖例的顏色和圖上畫的一樣：沒指定顏色的長條與堆疊依順序取色盤（原本是黑色）', () => {
+    const plain = (name: string, extra: Partial<ChartLayer> = {}): ChartLayer => ({ type: 'bar', name, data: ROWS, ...extra })
+    const stack = { type: 'stacked-bar', stackKeys: ['良品', '不良'] } as ChartLayer
+    expect(collectLegend([[plain('A'), plain('B'), stack]]).map((e) => e.color)).toEqual([schemeCategory10[0], schemeCategory10[1], schemeCategory10[0], schemeCategory10[1]])
+    // colorScale 給「段名 → 色碼」的表也可以（原本直接拋錯）
+    expect(collectLegend([[{ ...stack, colorScale: { 良品: '#0a0' } }]]).map((e) => e.color)).toEqual(['#0a0', schemeCategory10[1]])
+    // 表裡用第幾段當鍵也可以
+    expect(collectLegend([[{ ...stack, colorScale: { 0: '#111', 1: '#222' } }]]).map((e) => e.color)).toEqual(['#111', '#222'])
+  })
+
+  it('隱藏一項之後，其他項的顏色不變', () => {
+    const plain = (name: string): ChartLayer => ({ type: 'bar', name, data: ROWS })
+    const [b] = applySharedLegend([plain('A'), plain('B')], new Set(['A']), true)
+    expect(b.color).toBe(schemeCategory10[1])
+    const [stack] = applySharedLegend([{ type: 'stacked-bar', stackKeys: ['良品', '不良'] }], new Set(['良品']), true)
+    expect(stack.stackKeys).toEqual(['不良'])
+    expect((stack.colorScale as (key: string) => string)('不良')).toBe(schemeCategory10[1])
+  })
+
   it('layerLabel：legend.label > name > 類型中文', () => {
     expect(layerLabel(line())).toBe('良率')
     expect(layerLabel(bars())).toBe('產量')
@@ -151,10 +172,19 @@ describe('預設 tooltip 內容', () => {
 
   /** 回歸：堆疊長條沒有 yValue，原本直接印出整筆 JSON */
   it('堆疊長條列出該段的值', () => {
-    const layer = { type: 'stacked-bar', stackKeys: ['A', 'B'], color: '#333333', xValue: (d: ChartDatum) => d.t } as unknown as ChartLayer
-    const payload = { data: { t: 1, A: 1200, B: 30.5 }, layer, seriesKey: 'A', position: pos } as TooltipPayload
-    const info = tooltipRows(payload, {})
-    expect(info.rows).toEqual([{ label: 'A', value: '1,200', color: '#333333' }])
+    const layer = { type: 'stacked-bar', stackKeys: ['A', 'B'], colorScale: { B: '#333333' }, xValue: (d: ChartDatum) => d.t } as unknown as ChartLayer
+    const payload = { data: { t: 1, A: 1200, B: 30.5 }, layer, position: pos } as TooltipPayload
+    expect(tooltipRows({ ...payload, seriesKey: 'B' }, {}).rows).toEqual([{ label: 'B', value: '30.5', color: '#333333' }])
+    // 沒指定顏色的段用色盤，和圖上畫的一樣
+    expect(tooltipRows({ ...payload, seriesKey: 'A' }, {}).rows).toEqual([{ label: 'A', value: '1,200', color: schemeCategory10[0] }])
+  })
+
+  it('沒指定顏色時用圖表算好的顏色（items），才會和圖上的長條一致', () => {
+    const layer: ChartLayer = { type: 'bar', name: 'B 線', data: ROWS, xValue: (d) => (d as Row).t, yValue: (d) => (d as Row).v }
+    const item = { label: 'B 線', value: 30, text: '30', data: ROWS[1], layer }
+    const payload: TooltipPayload = { data: ROWS[1], layer, position: pos, items: [{ ...item, color: '#111', active: false }, { ...item, color: '#222', active: true }] }
+    expect(tooltipRows(payload, {}).rows).toEqual([{ label: 'B 線', value: '30', color: '#222' }])
+    expect(tooltipRows({ ...payload, items: undefined }, {}).rows[0].color).toBe(schemeCategory10[0])
   })
 
   it('formatXValue：formatter 優先；日期用本地格式；數字取兩位', () => {

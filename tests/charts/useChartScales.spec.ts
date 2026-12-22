@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computed, isProxy, reactive, ref } from 'vue'
-import { layerData, padDomainForBars, useChartScales } from '@/components/library/charts/composables/useChartScales'
+import { padDomainForBars, useChartScales } from '@/components/library/charts/composables/useChartScales'
+import { layerData } from '@/components/library/charts/utils/layerExtent'
 import type {
   ChartScalesProps,
   XDomain,
@@ -165,65 +166,51 @@ describe('useChartScales', () => {
     })
   })
 
-  describe('calculateMaxYValue', () => {
-    it('一般圖層取 yValue 的最大值', () => {
-      const { api } = setup()
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(30)
+  describe('依資料推算 Y 範圍', () => {
+    const domain = (api: ReturnType<typeof setup>['api']) => api.yLeftScale.value!.domain()
+
+    it('有負值時往下延伸（原本固定從 0 開始，負的長條整根不見）', () => {
+      const layer = { type: 'bar' as const, data: ROWS, xValue: (d: Row) => d.category, yValue: (d: Row) => d.value - 20 }
+      const [lo, hi] = domain(setup({ layers: [layer] }).api) // -10、10、0
+      expect(lo).toBeLessThan(-10)
+      expect(hi).toBeGreaterThan(10)
+      expect(domain(setup({ layers: [{ ...layer, yValue: (d) => -d.value }] }).api)).toEqual([-35, 0])
     })
 
-    it('堆疊圖加總 stackKeys', () => {
-      const { api } = setup({
-        layers: [
-          {
-            type: 'stacked-bar',
-            yAxis: 'left',
-            data: ROWS,
-            xValue: (d) => d.category,
-            stackKeys: ['a', 'b'],
-          },
-        ],
-      })
-      // Q1=7、Q2=10、Q3=3 → 最大 10
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(10)
+    it('全部是 0 → [0, 1]，線畫在底部而不是正中間', () => {
+      const { api } = setup({ layers: [{ type: 'line', data: ROWS, xValue: (d) => d.category, yValue: () => 0 }] })
+      expect(domain(api)).toEqual([0, 1])
+      expect(api.yLeftScale.value!(0)).toBe(200)
     })
 
-    it('堆疊欄位缺值時當成 0，不會變成 NaN', () => {
-      const { api } = setup({
-        layers: [
-          {
-            type: 'stacked-bar',
-            yAxis: 'left',
-            data: [{ category: 'Q1', value: 0, a: 5, b: 0 } as Row, { category: 'Q2' } as Row],
-            xValue: (d) => d.category,
-            stackKeys: ['a', 'b'],
-          },
-        ],
-      })
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(5)
+    it('有圖層但沒有資料時沒有比例尺（不畫一條只有 0 的軸）；有指定範圍時照畫', () => {
+      const empty = { type: 'line' as const, data: [] as Row[], xValue: (d: Row) => d.category, yValue: (d: Row) => d.value }
+      expect(setup({ layers: [empty] }).api.yLeftScale.value).toBeNull()
+      expect(domain(setup({ layers: [empty], yLeftDomain: [0, 50] }).api)).toEqual([0, 50])
     })
 
-    it('沒有 stackKeys 的堆疊圖回傳 0 而不是 NaN', () => {
-      const { api } = setup({
-        layers: [
-          { type: 'stacked-bar', yAxis: 'left', data: ROWS, xValue: (d) => d.category },
-        ],
-      })
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(0)
-    })
-
-    it('brushMode=x 時只計算選取範圍內的資料', () => {
+    it('brushMode=x 時依選取範圍內的資料調整；範圍內沒有資料時維持全部的', () => {
       const { api, currentXDomain } = setup({ brushMode: 'x' })
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(30)
-
-      // 只留 Q1（10）與 Q3（20）→ 最大值變 20
-      currentXDomain.value = ['Q1', 'Q3']
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(20)
+      expect(domain(api)).toEqual([0, 35])
+      currentXDomain.value = ['Q1', 'Q3'] // 10、20
+      expect(domain(api)).toEqual([0, 22])
+      currentXDomain.value = ['沒有這一類']
+      expect(domain(api)).toEqual([0, 35])
     })
 
-    it('brushMode 不是 x 時不因選取範圍改變最大值', () => {
+    it('brushMode 不是 x 時不因選取範圍改變', () => {
       const { api, currentXDomain } = setup({ brushMode: 'xy' })
       currentXDomain.value = ['Q1']
-      expect(api.calculateMaxYValue(api.leftLayers.value)).toBe(30)
+      expect(domain(api)).toEqual([0, 35])
+    })
+
+    it('對數軸從最小的正值開始，不取整到 10 的次方；指定範圍時照指定的', () => {
+      const [lo, hi] = domain(setup({ yLeftScaleType: 'log' }).api) // 10～30
+      expect(lo).toBeGreaterThan(9)
+      expect(lo).toBeLessThan(10)
+      expect(hi).toBeGreaterThan(30)
+      expect(hi).toBeLessThan(35)
+      expect(domain(setup({ yLeftScaleType: 'log', yLeftDomain: [1, 100] }).api)).toEqual([1, 100])
     })
   })
 
@@ -281,21 +268,22 @@ describe('useChartScales', () => {
     })
   })
 
-  describe('原始 domain（供 brush 重置）', () => {
-    it('首次計算後記下完整範圍', () => {
-      const { api } = setup()
-      const _touch = api.xScale.value // 觸發計算
-      expect(api.originalXDomain.value).toEqual(['Q1', 'Q2', 'Q3'])
+  describe('全覽範圍（重設縮放回到這裡）', () => {
+    it('縮放後不變', () => {
+      const { api, currentXDomain } = setup()
+      currentXDomain.value = ['Q1']
+      expect(api.xScale.value?.domain()).toEqual(['Q1'])
+      expect(api.baseXDomain.value).toEqual(['Q1', 'Q2', 'Q3'])
     })
 
-    it('brush 縮放後原始 domain 不變', () => {
-      const { api, currentXDomain } = setup()
-      const _first = api.xScale.value
-      currentXDomain.value = ['Q1']
-      const _second = api.xScale.value
-
-      expect(api.originalXDomain.value).toEqual(['Q1', 'Q2', 'Q3'])
-      expect(api.xScale.value?.domain()).toEqual(['Q1'])
+    it('資料換一批時跟著換（原本只記第一次的）', () => {
+      const props = reactive({ layers: [{ type: 'bar', data: ROWS, xValue: (d: Row) => d.category, yValue: (d: Row) => d.value }], xScaleType: 'band', brushMode: 'none' }) as unknown as ChartScalesProps<Row>
+      const none = () => ref<never>(null as never)
+      const api = useChartScales(props, computed(() => 300), computed(() => 200), none(), none(), none())
+      expect(api.baseXDomain.value).toEqual(['Q1', 'Q2', 'Q3'])
+      props.layers = [{ ...props.layers[0], data: ROWS.map((r) => ({ ...r, category: `${r.category}b`, value: r.value * 10 })) }]
+      expect(api.baseXDomain.value).toEqual(['Q1b', 'Q2b', 'Q3b'])
+      expect(api.yLeftBaseDomain.value).toEqual([0, 350])
     })
   })
 })
@@ -345,7 +333,7 @@ describe('useChartScales：滾輪縮放與大量資料', () => {
   it('yLeftBaseDomain 是沒有縮放時的範圍，不受目前縮放影響', () => {
     const { api, currentYLeftDomain } = setup()
     currentYLeftDomain.value = [10, 20]
-    expect(api.yLeftBaseDomain.value![1]).toBeCloseTo(33)
+    expect(api.yLeftBaseDomain.value).toEqual([0, 35])
   })
 
   it('xZoomBounds：連續型取資料範圍與 props.xDomain 的聯集（分面同步縮放時 xDomain 是縮放後的範圍）', () => {

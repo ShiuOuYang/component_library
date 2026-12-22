@@ -3,8 +3,14 @@
     ref="containerRef"
     class="dual-axis-chart"
     :style="autoResize ? {} : { width: width + 'px', height: height + 'px' }"
+    role="group"
+    :tabindex="keyboard && hasData ? 0 : undefined"
+    :aria-label="chartLabel"
+    :aria-description="keyboard && hasData ? i18n.dualAxis.keyHint : undefined"
     @mousemove="onCrosshairMove"
     @mouseleave="onCrosshairLeave"
+    @keydown="onKeydown"
+    @blur="leaveKeys"
   >
     <!--
       ✅ 大量資料模式：散點與長條畫在 Canvas 上（數萬個 SVG 節點光排版就要好幾秒）。
@@ -14,7 +20,7 @@
     <canvas
       ref="canvasRef"
       class="canvas-layer"
-      :style="{ left: `${margin.left}px`, top: `${margin.top}px` }"
+      :style="{ left: `${plotMargin.left}px`, top: `${plotMargin.top}px` }"
       aria-hidden="true"
     ></canvas>
     <svg ref="svgRef" :width="effectiveWidth" :height="effectiveHeight" :class="{ 'is-panning': isPanning }">
@@ -25,12 +31,24 @@
         </clipPath>
       </defs>
 
-      <g ref="plotRef" :transform="`translate(${margin.left}, ${margin.top})`">
+      <g ref="plotRef" :transform="`translate(${plotMargin.left}, ${plotMargin.top})`">
         <!-- 圖層順序很重要：背景 -> 網格 -> 圖表 -> 座標軸 -> 標題 -->
-        <g ref="gridLayerRef" class="grid-layer"></g>
-        
+        <g ref="gridLayerRef" class="grid-layer" aria-hidden="true"></g>
+        <!-- 類別軸：目前這一格的底色，畫在資料下面 -->
+        <rect
+          v-if="cursorView?.band"
+          class="cursor-band"
+          data-cursor-band
+          data-export-ignore
+          aria-hidden="true"
+          :x="cursorView.band.x"
+          y="0"
+          :width="cursorView.band.w"
+          :height="chartHeight"
+        />
+
         <!-- ✅ 圖層容器：使用 clip-path 防止圖表超出範圍 -->
-        <g :clip-path="`url(#clip-${chartId})`">
+        <g :clip-path="`url(#clip-${chartId})`" aria-hidden="true">
           <g ref="stackedBarLayerRef" class="stacked-bar-layer"></g>
           <g ref="lineLayerRef" class="line-layer"></g>
           <!-- ✅ Trigger 線圖層（在數據圖層之上，Brush 之下） -->
@@ -40,13 +58,22 @@
           <!-- ✅ 大量資料模式的 hover 標記（Canvas 上的點沒有 DOM 元素可以放大） -->
           <g ref="hoverLayerRef" class="hover-layer"></g>
           <!-- ✅ Brush 圖層 (必須在最上層以接收事件) -->
-          <g v-if="enableBrush" ref="brushLayerRef" class="brush-layer"></g>
+          <g v-if="brushEnabled" ref="brushLayerRef" class="brush-layer"></g>
+        </g>
+
+        <!-- 指到的資料：導引線與標記 -->
+        <g v-if="cursorView" class="cursor-layer" data-export-ignore aria-hidden="true">
+          <line v-if="cursorView.line !== null && !crosshairView" class="cursor-line" data-cursor-line :x1="cursorView.line" :x2="cursorView.line" y1="0" :y2="chartHeight" />
+          <template v-for="m in cursorView.marks" :key="m.id">
+            <circle v-if="m.kind === 'point'" class="cursor-point" data-cursor-mark :data-active="m.active || undefined" :cx="m.x" :cy="m.y" :r="m.active ? 6 : 4" :fill="m.color" />
+            <rect v-else class="cursor-rect" data-cursor-mark data-active :x="m.x" :y="m.y" :width="m.w" :height="m.h" />
+          </template>
         </g>
 
         <!-- 座標軸 -->
-        <g ref="xAxisRef" :transform="`translate(0, ${chartHeight})`" class="x-axis"></g>
-        <g ref="yAxisLeftRef" class="y-axis-left"></g>
-        <g ref="yAxisRightRef" :transform="`translate(${chartWidth}, 0)`" class="y-axis-right"></g>
+        <g ref="xAxisRef" :transform="`translate(0, ${chartHeight})`" class="x-axis" aria-hidden="true"></g>
+        <g ref="yAxisLeftRef" class="y-axis-left" aria-hidden="true"></g>
+        <g ref="yAxisRightRef" :transform="`translate(${chartWidth}, 0)`" class="y-axis-right" aria-hidden="true"></g>
         
         <!-- 圖例和標題 -->
         <g ref="legendLayerRef" class="legend-layer"></g>
@@ -54,12 +81,15 @@
       </g>
     </svg>
 
-    <!-- 重設縮放：與 StatusScatterMap、分面圖同一個文字與樣式 -->
+    <p v-if="!hasData && emptyLabel" class="dac-empty text-sm text-content-tertiary" data-empty>{{ emptyLabel }}</p>
+
+    <!-- 重設縮放：與 StatusScatterMap、分面圖同一個文字與樣式。上方留白太小時放進繪圖區右上角 -->
     <button
       data-export-ignore
-      v-if="resetBtnShow && showResetButton && (enableBrush || enableWheelZoom || enableAxisDrag)"
+      v-if="resetBtnShow && showResetButton && (brushEnabled || enableWheelZoom || enableAxisDrag)"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      :style="resetPosition"
       @click="handleResetZoom"
     >
       {{ i18n.chart.resetZoom }}
@@ -71,7 +101,7 @@
       class="chart-crosshair"
       data-export-ignore
       aria-hidden="true"
-      :style="{ left: `${margin.left + crosshairView.x}px`, top: `${margin.top}px`, height: `${Math.max(0, chartHeight)}px` }"
+      :style="{ left: `${plotMargin.left + crosshairView.x}px`, top: `${plotMargin.top}px`, height: `${chartHeight}px` }"
     >
       <span v-if="crosshairView.label" class="chart-crosshair-label">{{ crosshairView.label }}</span>
     </div>
@@ -82,24 +112,52 @@
       class="dac-hidden"
       data-hidden-layers
       data-export-ignore
-      :style="{ left: `${margin.left + 4}px`, top: `${margin.top + 4}px`, maxWidth: `${Math.max(120, chartWidth - 8)}px` }"
+      :style="{ left: `${plotMargin.left + 4}px`, top: `${plotMargin.top + 4}px`, maxWidth: `${Math.max(120, chartWidth - 8)}px` }"
     >
       <span>{{ i18n.chart.hiddenSeriesCount(hiddenLayerCount) }}</span>
       <button type="button" class="dac-link" data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
     </div>
     <span class="sr-only" aria-live="polite" data-layer-announce>{{ layerLive }}</span>
 
-    <!-- Vue 插槽：允許外部注入自定義 Tooltip -->
+    <!-- 提示框：可用插槽換成自己的；沒有插槽、也沒有自己監聽 tooltip-show 時顯示內建的 -->
     <slot 
       name="tooltip" 
       :tooltip-data="tooltipData" 
       :tooltip-visible="tooltipVisible"
-    />
+    >
+      <div
+        v-if="tooltipBox && usesBuiltIn()"
+        class="pointer-events-none absolute z-30 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        role="tooltip"
+        :style="tooltipBox.style"
+        data-tooltip
+        data-export-ignore
+      >
+        <div v-if="tooltipBox.x" class="font-medium text-content-primary" data-tooltip-x>{{ tooltipBox.x }}</div>
+        <div
+          v-for="(row, i) in tooltipBox.rows"
+          :key="i"
+          class="flex items-center gap-1.5 tabular-nums"
+          :class="row.active && tooltipBox.rows.length > 1 ? 'font-medium' : ''"
+          :data-active="row.active || undefined"
+          data-tooltip-row
+        >
+          <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: row.color }" aria-hidden="true"></span>
+          <span class="max-w-48 truncate" :class="row.active ? 'text-content-primary' : 'text-content-secondary'">{{ row.label }}</span>
+          <span class="ml-auto pl-3 text-content-primary">{{ row.text }}</span>
+        </div>
+        <div v-if="tooltipBox.more" class="text-content-tertiary" data-tooltip-more>{{ i18n.dualAxis.more(tooltipBox.more) }}</div>
+        <div v-if="tooltipBox.total" class="mt-0.5 flex border-t border-stroke-light pt-0.5 tabular-nums" data-tooltip-total>
+          <span class="text-content-secondary">{{ i18n.chart.total }}</span>
+          <span class="ml-auto pl-3 font-medium text-content-primary">{{ tooltipBox.total }}</span>
+        </div>
+      </div>
+    </slot>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, watchEffect, onMounted, onUnmounted, useId, type Ref } from 'vue';
+import { ref, computed, getCurrentInstance, watch, watchEffect, onMounted, onUnmounted, useId, useSlots, type Ref } from 'vue';
 import * as d3 from 'd3';
 import { useD3Brush } from './composables/useD3Brush';
 import { useChartScales } from './composables/useChartScales';
@@ -127,8 +185,13 @@ import { useBrushZoom } from './composables/dualAxis/useBrushZoom'
 import { useAxisDrag } from './composables/dualAxis/useAxisDrag'
 import { useWheelZoom } from './composables/dualAxis/useWheelZoom'
 import { useCrosshair } from './composables/dualAxis/useCrosshair'
+import { useFrameLayout } from './composables/dualAxis/useFrameLayout'
 import { useFrameRenderers } from './composables/dualAxis/useFrameRenderers'
 import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
+import { usePlotCursor } from './composables/dualAxis/usePlotCursor'
+import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
+import { estimateTextWidth } from './utils/chartText'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/helpers'
 
@@ -136,7 +199,7 @@ import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/he
  * DualAxisComboChart —— 雙軸組合圖
  *
  * 這個檔案只放 props、狀態（縮放範圍、比例尺、尺寸）、生命週期與主渲染循環；
- * 框選、拖曳軸、滾輪縮放、大量資料、高亮、十字線與各圖層的繪製都在 composables/dualAxis/。
+ * 版面、框選、拖曳軸、滾輪縮放、大量資料、提示與鍵盤、高亮、十字線與各圖層的繪製都在 composables/dualAxis/。
  */
 
 export interface DualAxisComboChartProps {
@@ -146,7 +209,11 @@ export interface DualAxisComboChartProps {
   height?: number
   autoResize?: boolean
   debounceDelay?: number
-  margin?: ChartMargin
+  /**
+   * 四周留白；沒給的那幾邊由圖表決定：上方看有沒有標題，下方依 X 標籤的角度、軸標題與圖例的列數，
+   * 左右固定 80（圖寬不到 480 時依刻度文字的寬度縮小）
+   */
+  margin?: Partial<ChartMargin>
 
   // === 圖層配置 ===
   /**
@@ -178,6 +245,8 @@ export interface DualAxisComboChartProps {
   title?: string
   showGrid?: boolean
   animationDuration?: number
+  /** 沒有資料時顯示的文字；空字串為不顯示 */
+  emptyText?: string
 
   // === 互動配置 ===
   enableBrush?: boolean
@@ -202,6 +271,18 @@ export interface DualAxisComboChartProps {
   wheelZoomModifier?: 'none' | 'ctrl' | 'alt'
   /** 最大放大倍率（相對全覽範圍） */
   maxZoomScale?: number
+  /**
+   * 內建提示框。預設自動：用了 tooltip 插槽、或自己監聽 tooltip-show 時不顯示，才不會出現兩個；
+   * true 為一律顯示、false 為一律不顯示（事件照樣送出）
+   */
+  enableTooltip?: boolean
+  /**
+   * 什麼時候出現提示：'item' 滑到點或長條上；'axis' 滑鼠在繪圖區任何位置都讀最近的 X，並畫導引線與每條線的位置。
+   * 'auto' 依圖層決定：用內建提示框、而且有不畫圓點的折線時用 'axis'（沒有東西可以滑到），其餘用 'item'
+   */
+  tooltipTrigger?: 'auto' | 'item' | 'axis'
+  /** 可以用鍵盤逐筆查看（圖表成為一個 Tab 停駐點）；外層自己處理方向鍵時關掉 */
+  keyboard?: boolean
 
   // === 連動高亮 ===
   /**
@@ -274,7 +355,7 @@ const props = withDefaults(defineProps<DualAxisComboChartProps>(), {
   height: 500,
   autoResize: false,
   debounceDelay: 150,
-  margin: () => ({ top: 60, right: 80, bottom: 60, left: 80 }),
+  margin: undefined,
   xScaleType: 'band',
   xDomain: null,
   xAxisLabel: '',
@@ -289,6 +370,7 @@ const props = withDefaults(defineProps<DualAxisComboChartProps>(), {
   yRightAxisLabel: '',
   yRightAxisFormat: null,
   title: '',
+  emptyText: undefined,
   showGrid: true,
   animationDuration: 750,
   enableBrush: true,
@@ -300,6 +382,10 @@ const props = withDefaults(defineProps<DualAxisComboChartProps>(), {
   limitZoomToData: false,
   wheelZoomModifier: 'none',
   maxZoomScale: 10000,
+  // 沒給時要分得出來（布林 prop 沒寫會被 Vue 當成 false）
+  enableTooltip: undefined,
+  tooltipTrigger: 'auto',
+  keyboard: true,
   largeDataThreshold: 2000,
   highlightKey: null,
   triggerLines: () => [],
@@ -359,8 +445,21 @@ const isLocalBrush = ref(false);
 const effectiveWidth = computed(() => props.autoResize ? observedWidth.value : props.width);
 const effectiveHeight = computed(() => props.autoResize ? observedHeight.value : props.height);
 
-const chartWidth = computed(() => effectiveWidth.value - props.margin.left - props.margin.right);
-const chartHeight = computed(() => effectiveHeight.value - props.margin.top - props.margin.bottom);
+/** 每個圖層的顏色；以全部圖層計算，切換顯示時顏色才不會換掉 */
+const paints = computed(() => layerPaints(props.layers, i18n.value));
+const paintAt = (index: number): string => paints.value[index];
+
+// 四周留白、圖例排列與繪圖區大小
+const layout = useFrameLayout({
+  props,
+  i18n,
+  effectiveWidth,
+  effectiveHeight,
+  baseXDomain: () => baseXDomain.value,
+  yBounds: (side) => (side === 'left' ? yLeftZoomBounds : yRightZoomBounds).value,
+  paintAt,
+});
+const { chartWidth, chartHeight, plotMargin } = layout;
 
 /**
  * 依繪圖區大小決定刻度數量。d3 預設約 10 個刻度，不管高度 ——
@@ -377,9 +476,6 @@ const {
   yRightScale,
   processedLeftLayers,   // ✅ 已過濾數據的左側圖層
   processedRightLayers,  // ✅ 已過濾數據的右側圖層
-  originalXDomain,
-  originalYLeftDomain,
-  originalYRightDomain,
   xZoomBounds,
   yLeftBaseDomain,
   yRightBaseDomain,
@@ -412,6 +508,25 @@ const sideLayerKeys = computed(() => {
 });
 const visibleLeftLayers = computed(() => filterVisibleLayers(processedLeftLayers.value, sideLayerKeys.value.left, hiddenLayerSet.value));
 const visibleRightLayers = computed(() => filterVisibleLayers(processedRightLayers.value, sideLayerKeys.value.right, hiddenLayerSet.value));
+/** 處理過的圖層，照 layers 的順序（上面是分左右兩側的） */
+const orderedLayers = computed(() => {
+  let left = 0;
+  let right = 0;
+  return props.layers.map((l) => (l.yAxis === 'right' ? processedRightLayers.value[right++] : processedLeftLayers.value[left++]));
+});
+const visibleLayers = computed(() => filterVisibleLayers(orderedLayers.value, props.layers.map(dualAxisLayerKey), hiddenLayerSet.value));
+const paintOf = (layer: ChartLayer): string => paintAt(Math.max(0, orderedLayers.value.indexOf(layer)));
+const hasData = computed(() => props.layers.some((l) => !!l.data?.length));
+const emptyLabel = computed(() => props.emptyText ?? i18n.value.chart.noData);
+/** 給螢幕報讀器的名稱：標題、有哪些系列、X 的範圍 */
+const chartLabel = computed(() => {
+  const title = props.title || i18n.value.dualAxis.title;
+  const domain = baseXDomain.value;
+  if (!hasData.value || !domain?.length) return i18n.value.chart.empty(title);
+  const names = visibleLayers.value.filter((l) => l.type !== 'trigger-line' && l.tooltip !== false).flatMap((l) => (l.type === 'stacked-bar' ? (l.stackKeys ?? []) : [layerLabel(l, i18n.value)]));
+  const xText = (v: unknown) => formatXValue(v, props.xAxisFormat, i18n.value);
+  return i18n.value.dualAxis.summary(title, names.join(i18n.value.chart.listSeparator), xText(domain[0]), xText(domain[domain.length - 1]));
+});
 function setHiddenLayers(next: string[], msg: string): void {
   hiddenLocal.value = next;
   emit('update:hiddenLayers', [...next]);
@@ -459,10 +574,13 @@ function animate<E extends d3.BaseType, D, P extends d3.BaseType, PD>(
 }
 
 // === 拆出去的功能（composables/dualAxis/*）===
+const brushEnabled = computed(() => props.enableBrush && props.brushMode !== 'none');
+
 // 共用的狀態與比例尺放進 ctx；各 composable 只拿自己需要的
 const ctx: DualAxisContext = {
   props,
   emit,
+  brushEnabled,
   hiddenLayerSet,
   toggleLayer,
   i18n,
@@ -482,6 +600,9 @@ const ctx: DualAxisContext = {
   canvasRef,
   hoverLayerRef,
   highlightLayerRef,
+  visibleLayers,
+  paintOf,
+  layout,
   chartWidth,
   chartHeight,
   xTickCount,
@@ -491,9 +612,6 @@ const ctx: DualAxisContext = {
   yRightScale,
   processedLeftLayers: visibleLeftLayers,
   processedRightLayers: visibleRightLayers,
-  originalXDomain,
-  originalYLeftDomain,
-  originalYRightDomain,
   xZoomBounds,
   yLeftBaseDomain,
   yRightBaseDomain,
@@ -509,18 +627,39 @@ const ctx: DualAxisContext = {
   animate,
 };
 
-const { tooltipData, tooltipVisible, handleLayerHover, handleLayerLeave } = useTooltip(ctx);
+const instance = getCurrentInstance();
+const slots = useSlots();
+/** 用內建的提示框；監聽與插槽都不是響應式的，要用時才讀 */
+const usesBuiltIn = (): boolean => {
+  if (slots.tooltip || props.enableTooltip === false) return false;
+  const given = instance?.vnode.props;
+  return props.enableTooltip === true || !(given?.onTooltipShow || given?.['onTooltip-show']);
+};
+
+const { onCrosshairMove, onCrosshairLeave, setCrosshair, crosshairView } = useCrosshair(ctx);
+const tooltip = useTooltip(ctx);
+const { tooltipData, tooltipVisible } = tooltip;
+const plotCursor = usePlotCursor(ctx, {
+  ...tooltip,
+  setCrosshair,
+  isLargeLayer: (count) => count > props.largeDataThreshold,
+  usesBuiltIn,
+  announce: (text) => { layerLive.value = text; },
+});
+const { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, dismiss, leaveKeys } = plotCursor;
 const { renderHighlight, registerPointHighlights, addHighlightSource, resetHighlightSources } = useHighlight(ctx);
-const large = useLargeData(ctx, { handleLayerHover, handleLayerLeave });
+const large = useLargeData(ctx, { handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis });
 const { renderBrush, handleResetZoom } = useBrushZoom(ctx, {
   handleLayerHover,
   handleLayerLeave,
+  hoverAxisAt,
+  clickAxis,
   hoverLargeAt: large.hoverLargeAt,
+  largeHitAt: large.largeHitAt,
   clearLargeHover: large.clearLargeHover,
 });
 const { renderAxisDrag } = useAxisDrag(ctx);
 const { onWheel, onPanMouseDown, isPanning, disposeWheelZoom } = useWheelZoom(ctx);
-const { onCrosshairMove, onCrosshairLeave, crosshairView } = useCrosshair(ctx);
 const { renderGrid, renderAxes, renderTitle, renderLegend } = useFrameRenderers(ctx);
 const { renderStackedBars, renderLines, renderScatter, renderTriggerLines } = useLayerRenderers(ctx, {
   handleLayerHover,
@@ -534,7 +673,54 @@ const { renderStackedBars, renderLines, renderScatter, renderTriggerLines } = us
   drawRectsOnCanvas: large.drawRectsOnCanvas,
   registerLargeHits: large.registerLargeHits,
 });
-const { onSvgMouseMove, onSvgMouseLeave } = large;
+const { onSvgMouseMove, onSvgMouseLeave, onSvgClick } = large;
+
+/** 放大中的範圍和新資料完全沒有重疊（例如換了查詢條件、類別整批換掉）：回到全覽，不然整張圖是空的 */
+watch(baseXDomain, (base) => {
+  const zoomed = currentXDomain.value;
+  if (!zoomed?.length || !base?.length) return;
+  let overlaps: boolean;
+  if (props.xScaleType === 'band') {
+    const now = new Set(base as string[]);
+    overlaps = (zoomed as string[]).some((c) => now.has(c));
+  } else {
+    const [a, b] = [Number(zoomed[0]), Number(zoomed[1])];
+    const [lo, hi] = [Number(base[0]), Number(base[1])];
+    overlaps = Math.max(a, b) >= Math.min(lo, hi) && Math.min(a, b) <= Math.max(lo, hi);
+  }
+  if (!overlaps) handleResetZoom();
+});
+
+/** 內建提示框的內容與位置；盒子大小用文字寬度估計，只拿來決定要不要翻到另一側 */
+const tooltipBox = computed(() => {
+  const view = tooltipView.value;
+  const at = tooltipData.value?.position;
+  if (!view || !at || at.containerX === null || at.containerY === null) return null;
+  const rowW = view.rows.reduce((m, r) => Math.max(m, Math.min(192, estimateTextWidth(r.label, 12)) + estimateTextWidth(r.text, 12) + 32), estimateTextWidth(view.x, 12));
+  const lines = view.rows.length + (view.x ? 1 : 0) + (view.more ? 1 : 0) + (view.total ? 1 : 0);
+  return { ...view, style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value, Math.max(144, rowW + 22) + 12, lines * 16 + 26) };
+});
+
+/** 重設鈕：上方留白放得下就放在圖的右上角，否則放進繪圖區 */
+const resetPosition = computed(() => {
+  const { top, right } = plotMargin.value;
+  return top >= 36 ? { right: '8px', top: '8px' } : { right: `${right + 4}px`, top: `${top + 4}px` };
+});
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!props.keyboard || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'Escape') {
+    // 先收提示框與游標，再回到全覽；都沒有時交給外層（關閉對話框、結束放大檢視）
+    if (dismiss()) event.preventDefault();
+    else if (resetBtnShow.value) {
+      event.preventDefault();
+      handleResetZoom();
+    }
+    return;
+  }
+  // 焦點在圖例、按鈕上時，方向鍵與 Enter 是它們的
+  if (event.target === event.currentTarget && moveByKey(event.key)) event.preventDefault();
+}
 
 // === 主渲染循環 ===
 let lastHiddenSig = '';
@@ -650,6 +836,7 @@ onMounted(() => {
   listenerTarget?.addEventListener('mousemove', onSvgMouseMove);
   listenerTarget?.addEventListener('mouseleave', onSvgMouseLeave);
   listenerTarget?.addEventListener('mousedown', onPanMouseDown);
+  listenerTarget?.addEventListener('click', onSvgClick);
 
   emit('chart-ready', {
     scales: { x: xScale.value, yLeft: yLeftScale.value, yRight: yRightScale.value },
@@ -679,6 +866,7 @@ onUnmounted(() => {
   listenerTarget?.removeEventListener('mousemove', onSvgMouseMove);
   listenerTarget?.removeEventListener('mouseleave', onSvgMouseLeave);
   listenerTarget?.removeEventListener('mousedown', onPanMouseDown);
+  listenerTarget?.removeEventListener('click', onSvgClick);
   listenerTarget = null;
   large.disposeLargeData();
 });
@@ -743,12 +931,45 @@ svg.is-panning * {
   position: relative;
 }
 
-.stacked-bar:hover {
-  opacity: 0.8;
+.dual-axis-chart:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+  border-radius: 0.25rem;
 }
 
-.line-dot:hover {
-  stroke-width: 3;
+/* 沒有資料時的文字，放在正中間 */
+.dac-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 指到的資料：D3 畫的圖形在框選層底下，:hover 不會觸發，標記另外畫 */
+.cursor-layer {
+  pointer-events: none;
+}
+
+.cursor-line {
+  stroke: rgb(var(--t-content-tertiary));
+  stroke-dasharray: 3 3;
+}
+
+.cursor-point {
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 2;
+}
+
+.cursor-rect {
+  fill: none;
+  stroke: rgb(var(--t-content-primary));
+  stroke-width: 1.5;
+}
+
+.cursor-band {
+  fill: rgb(var(--t-content-primary) / 0.06);
+  pointer-events: none;
 }
 
 :deep(.x-axis) text,
@@ -777,12 +998,18 @@ svg.is-panning * {
   fill: rgb(var(--t-content-primary));
 }
 
-.legend-item {
+:deep(.axis-title) {
+  font-size: 12px;
+  fill: rgb(var(--t-content-secondary));
+}
+
+/* 🔧 圖例由 D3 建立，沒有 :deep() 選不到：原本滑過可以點的圖例沒有任何反應 */
+:deep(.legend-item.is-toggleable) {
   cursor: pointer;
 }
 
-.legend-item:hover {
-  opacity: 0.7;
+:deep(.legend-item.is-toggleable:hover .legend-text) {
+  text-decoration: underline;
 }
 
 :deep(.legend-item.is-toggleable:focus-visible) {

@@ -24,14 +24,14 @@
               v-if="tooltipVisible && tooltipData"
               class="absolute bg-gray-900 text-white px-4 py-2 rounded shadow-lg text-sm pointer-events-none"
               :style="{
-                left: tooltipPosition.x + 'px',
-                top: tooltipPosition.y + 'px',
+                left: tooltipData.position.containerX + 'px',
+                top: tooltipData.position.containerY + 'px',
                 transform: 'translate(-50%, -120%)'
               }"
             >
-              <div class="font-semibold mb-1">{{ tooltipData.data?.data?.month || tooltipData.data?.month }}</div>
+              <div class="font-semibold mb-1">{{ tooltipData.data.month }}</div>
               <div v-if="tooltipData.seriesKey">
-                {{ tooltipData.seriesKey }}: {{ formatValue(tooltipData.data.data[tooltipData.seriesKey]) }}
+                {{ tooltipData.seriesKey }}: {{ formatValue(tooltipData.data[tooltipData.seriesKey]) }}
               </div>
               <div v-else-if="tooltipData.layer.type === 'line'">
                 利潤率: {{ tooltipData.data.profitRate }}%
@@ -85,18 +85,18 @@
               v-if="tooltipVisible && tooltipData"
               class="absolute bg-white border-2 border-gray-300 px-4 py-3 rounded-lg shadow-xl text-sm pointer-events-none"
               :style="{
-                left: tooltipPosition.x + 'px',
-                top: tooltipPosition.y + 'px',
+                left: tooltipData.position.containerX + 'px',
+                top: tooltipData.position.containerY + 'px',
                 transform: 'translate(-50%, -120%)'
               }"
             >
               <div class="font-bold text-gray-800 mb-2">
-                {{ tooltipData.data?.data?.week || tooltipData.data?.week }}
+                {{ tooltipData.data.week }}
               </div>
               <div v-if="tooltipData.seriesKey" class="space-y-1">
                 <div class="flex items-center gap-2">
                   <div class="w-3 h-3 rounded" :style="{ backgroundColor: getSeriesColor(tooltipData.seriesKey) }"></div>
-                  <span class="text-gray-700">{{ tooltipData.seriesKey }}: {{ tooltipData.data.data[tooltipData.seriesKey] }} 件</span>
+                  <span class="text-gray-700">{{ tooltipData.seriesKey }}: {{ tooltipData.data[tooltipData.seriesKey] }} 件</span>
                 </div>
               </div>
               <div v-else-if="tooltipData.layer.type === 'line'" class="text-green-600 font-semibold">
@@ -136,8 +136,6 @@ const showSeries = reactive({
   online: true,
   offline: true
 });
-
-const tooltipPosition = reactive({ x: 0, y: 0 });
 
 // === 範例 1: 銷售數據 ===
 const salesData = ref([
@@ -298,16 +296,6 @@ const refreshData = () => {
     profitRate: +(d.profitRate * (0.95 + Math.random() * 0.1)).toFixed(1)
   }));
 };
-
-// 追蹤滑鼠位置用於 tooltip
-const updateTooltipPosition = (event) => {
-  tooltipPosition.x = event.clientX;
-  tooltipPosition.y = event.clientY;
-};
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('mousemove', updateTooltipPosition);
-}
 </script>
 
 <style scoped>

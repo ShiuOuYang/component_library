@@ -314,6 +314,12 @@ describe('分面讀數的計算', () => {
     expect(facetValueAt(s([5, 6], ['A', 'B']), 'C')).toBeNull()
   })
 
+  it('同一個 X 有好幾筆時取有值的那一筆，不論在前面還是後面', () => {
+    expect(facetValueAt(s([1, null, 3, 4], [1, 2, 2, 3]), 2)).toBe(3)
+    expect(facetValueAt(s([1, 3, null, 4], [1, 2, 2, 3]), 2)).toBe(3)
+    expect(facetValueAt(s([1, null, null, 4], [1, 2, 2, 3]), 2)).toBeNull()
+  })
+
   it('平均值的小數位數跟著資料；整數資料平均不到 100 時多一位', () => {
     expect(decimalsOf(0.1 + 0.2)).toBe(1)
     expect(roundLike(4594.666, [4594, 4595])).toBe(4595)

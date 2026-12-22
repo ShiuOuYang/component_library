@@ -4660,6 +4660,14 @@ export interface ChptLocale {
     updatedAgo: (ago: string) => string
     staleData: (ago: string) => string
   }
+  dualAxis: {
+    title: string
+    keyHint: string
+    summary: (title: string, series: string, from: string, to: string) => string
+    reading: (label: string, value: string) => string
+    position: (reading: string, x: string, i: number, n: number) => string
+    more: (n: number) => string
+  }
   facetedChart: {
     keyHint: string
     pinned: (x: string) => string
@@ -11783,6 +11791,14 @@ export const zhTW: ChptLocale = {
     facetAll: '已回到全部',
     updatedAgo: (ago) => `${ago}更新`,
     staleData: (ago) => `資料可能過時，${ago}更新`,
+  },
+  dualAxis: {
+    title: '雙軸圖',
+    keyHint: '← → 逐點查看，↑ ↓ 切換同一位置的系列，PageUp、PageDown 跳遠一點，Enter 選取，Esc 取消',
+    summary: (title, series, a, b) => `${title}${series && `：${series}`}，從 ${a} 到 ${b}`,
+    reading: (l, v) => `${l} ${v}`,
+    position: (reading, x, i, n) => (n > 1 ? `${reading}（${x}，第 ${i} 項，共 ${n} 項）` : `${reading}（${x}）`),
+    more: (n) => `還有 ${n} 項`,
   },
   facetedChart: {
     keyHint: '← → 逐點查看，Enter 釘選，n、p 切換事件，Esc 取消',

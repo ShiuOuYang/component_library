@@ -81,7 +81,7 @@ export { exportChart, elementToSvg, svgToPng, toCsv, csvBlob, downloadBlob } fro
 export type {
   ChartDatum, XAccessor, YAccessor, ContinuousScaleType, XScaleType, XDomain, YDomain,
   ChartLayerType, ChartAxisSide, ChartLayerLegend, ChartLayer,
-  BrushMode, BrushSelectionPayload, ChartMargin, TooltipPosition, TooltipPayload, XScale, YScale,
+  BrushMode, BrushSelectionPayload, ChartMargin, TooltipPosition, TooltipPayload, TooltipItem, XScale, YScale,
   ChartLayerEvent, ChartSelectionEvent, ChartAxisDomainEvent, ChartResizeEvent, ChartReadyEvent,
   GridFacetCell,
 } from './types/chart.types'

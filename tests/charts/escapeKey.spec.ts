@@ -37,8 +37,8 @@ const DIRTY: Record<string, Record<string, unknown>> = {
 }
 /** 要聚焦的地方（預設是第一個可以 Tab 到的） */
 const SURFACE: Record<string, string> = { ReliabilityQuadrantChart: '[data-eq]', CorrelationMatrix: '[role=gridcell][tabindex="0"]', GridFacetChart: 'button' }
-/** 平常沒有東西可以用 Esc 清掉：甘特圖只有拖曳中才有，雙軸圖與儀表沒有選取 */
-const NOTHING_TO_CLEAR = ['DualAxisComboChart', 'GanttChart', 'GaugeChart']
+/** 平常沒有東西可以用 Esc 清掉：甘特圖只有拖曳中才有，儀表沒有選取 */
+const NOTHING_TO_CLEAR = ['GanttChart', 'GaugeChart']
 
 describe('Esc：有東西可清才用掉，其餘放行給外面的對話框、放大檢視', () => {
   /** 按一次鍵；回傳有沒有被圖表用掉 */

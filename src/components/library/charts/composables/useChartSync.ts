@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import type { ChartAxisDomainEvent, ChartSelectionEvent, TooltipPayload, XDomain } from '../types/chart.types'
+import type { ChartAxisDomainEvent, ChartLayerEvent, ChartSelectionEvent, XDomain } from '../types/chart.types'
 
 /**
  * 多張 DualAxisComboChart 同步：縮放、十字線、高亮
@@ -71,7 +71,8 @@ export function useChartSync(options: ChartSyncOptions = {}): ChartSync {
   const onCrosshairMove = (v: CrosshairValue | null) => {
     crosshairValue.value = v
   }
-  const onTooltipShow = (p: TooltipPayload) => {
+  // 聽 layer-hover 而不是 tooltip-show：監聽 tooltip-show 代表要自己畫提示框，內建的會收起來
+  const onLayerHover = (p: ChartLayerEvent) => {
     highlightKey.value = p.key ?? null
   }
   const onTooltipHide = () => {
@@ -83,7 +84,7 @@ export function useChartSync(options: ChartSyncOptions = {}): ChartSync {
     // 各圖自己的「重設縮放」鈕只會清自己的狀態，同步後其他圖仍停在縮放範圍 —— 收起來，改用一個整組的重設（sync.reset()）
     if (zoom) Object.assign(out, { xDomain: xDomain.value, showResetButton: false, onSelectionChange, onWheelZoom, onAxisDrag, onZoomReset })
     if (crosshair) Object.assign(out, { crosshair: true, crosshairValue: crosshairValue.value, onCrosshairMove })
-    if (highlight) Object.assign(out, { highlightKey: highlightKey.value, onTooltipShow, onTooltipHide })
+    if (highlight) Object.assign(out, { highlightKey: highlightKey.value, onLayerHover, onTooltipHide })
     return out
   }
 

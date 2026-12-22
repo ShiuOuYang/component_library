@@ -167,17 +167,17 @@ describe('useChartSync', () => {
     expect(sync().xDomain.value).toBeNull()
   })
 
-  it('高亮：A 的提示框出現時，兩張圖的 highlightKey 都是那個 key；消失時清掉', async () => {
+  it('高亮：滑到 A 的點時，兩張圖的 highlightKey 都是那個 key；離開時清掉', async () => {
     const { w, sync } = mountPair({ highlight: true, zoom: false, crosshair: false })
     await nextTick()
     const a = chart(w, 'chart-a')
-    a.vm.$emit('tooltip-show', { key: 'p50', data: ROWS[2], layer: numLine, position: { x: 0, y: 0 } })
+    a.vm.$emit('layer-hover', { key: 'p50', data: ROWS[2], layer: numLine })
     await nextTick()
     expect(sync().highlightKey.value).toBe('p50')
     expect(chart(w, 'chart-b').props('highlightKey')).toBe('p50')
-    a.vm.$emit('tooltip-show', { data: ROWS[2], layer: numLine, position: { x: 0, y: 0 } })
+    a.vm.$emit('layer-hover', { data: ROWS[2], layer: numLine })
     expect(sync().highlightKey.value).toBeNull()
-    a.vm.$emit('tooltip-show', { key: 'p0', data: ROWS[0], layer: numLine, position: { x: 0, y: 0 } })
+    a.vm.$emit('layer-hover', { key: 'p0', data: ROWS[0], layer: numLine })
     a.vm.$emit('tooltip-hide')
     expect(sync().highlightKey.value).toBeNull()
   })

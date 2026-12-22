@@ -120,6 +120,7 @@
         :title="''"
         :enable-axis-drag="enableAxisDragging"
         :enable-wheel-zoom="enableWheelZoom"
+        :keyboard="false"
         @selection-change="handleSelectionChange($event, facet.id)"
         @axis-drag="handleAxisDrag($event, facet.id)"
         @wheel-zoom="handleWheelZoom($event, facet.id)"
@@ -626,7 +627,7 @@ const visibleXDomain = computed<XDomain | null>(() => currentXDomain.value ?? ov
  */
 const yDomains = computed(() => props.facets.map((f, i) => {
   const zoomed = props.syncBrush && props.brushMode === 'x' ? currentXDomain.value : null;
-  const side = (s: 'left' | 'right') => (zoomed ? zoomedYDomain(shownLayers.value[i], s, zoomed, props.xScaleType) : null);
+  const side = (s: 'left' | 'right') => (zoomed ? zoomedYDomain(shownLayers.value[i], s, zoomed, props.xScaleType, s === 'left' ? f.yLeftScaleType : f.yRightScaleType) : null);
   return { left: f.yLeftDomain ?? side('left'), right: f.yRightDomain ?? side('right') };
 }));
 

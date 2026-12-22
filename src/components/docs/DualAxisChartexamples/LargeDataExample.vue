@@ -2,11 +2,11 @@
   <div class="mb-8">
     <h3 class="text-2xl font-semibold text-content-primary mb-4">範例 H：大量資料（10 萬筆）與滾輪縮放</h3>
     <p class="text-content-secondary mb-4">
-      在圖上<strong>滾動滑鼠滾輪</strong>以游標為中心放大／縮小 X 軸；在左右 Y 軸上滾動則縮放該軸；
-      觸控板左右滑動（或 <kbd>Shift</kbd> + 滾輪）平移。縮到底會自動回到全覽。
+      在圖上<strong>滾動滑鼠滾輪</strong>以游標為中心縮放 X 與 Y；在某一軸的刻度上滾動只縮放那一軸；
+      觸控板左右滑動（或 <kbd>Shift</kbd> + 滾輪）平移，「重設縮放」回到全覽。
       左軸用 <code>y-left-domain</code> 聚焦在 56～64，超出的資料在 Y 軸上往外滾就看得到。
       超過 <code>largeDataThreshold</code>（預設 2000 筆）的圖層自動切換為大量資料模式：
-      折線依像素降採樣、散點與長條改用 Canvas 繪製，滑鼠提示仍可指到每一筆原始資料。
+      折線依像素降採樣、散點與長條改用 Canvas 繪製，提示框仍可指到每一筆原始資料。
     </p>
 
     <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
@@ -17,7 +17,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="relative bg-surface-secondary rounded-xl p-4 border border-stroke-light">
+      <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
         <div style="width: 100%; height: 420px;">
           <DualAxisComboChart
             :auto-resize="true"
@@ -29,16 +29,7 @@
             title="產線感測器（每秒一筆）"
             y-left-axis-label="溫度"
             y-right-axis-label="振動"
-            @tooltip-show="onTooltipShow"
-            @tooltip-hide="tooltip = null"
           />
-        </div>
-        <div
-          v-if="tooltip"
-          class="pointer-events-none absolute z-10 rounded-md border border-stroke-light bg-surface-primary px-2 py-1 text-xs text-content-primary shadow"
-          :style="{ left: `${tooltip.x + 16}px`, top: `${tooltip.y + 16}px` }"
-        >
-          {{ tooltip.text }}
         </div>
       </div>
 
@@ -61,7 +52,6 @@ const countOptions = [
 ];
 const count = ref(100000);
 const renderMs = ref(null);
-const tooltip = ref(null);
 
 /** 刻度依縮放程度切換格式：整天顯示日期、整點顯示時分、放大到秒顯示時分秒 */
 const formatDay = d3.timeFormat('%m/%d');
@@ -135,17 +125,6 @@ watch(count, async (n) => {
   renderMs.value = Math.round(performance.now() - t0);
 });
 
-const tooltipFormat = d3.timeFormat('%H:%M:%S');
-function onTooltipShow({ position, data, layer }) {
-  const label = layer.legend?.label ?? '';
-  const value = layer.type === 'line' ? data.temp : data.vibration;
-  tooltip.value = {
-    x: (position.containerX ?? 0) + 16,
-    y: (position.containerY ?? 0) + 16,
-    text: `${tooltipFormat(data.time)}  ${label}：${value.toFixed(2)}`,
-  };
-}
-
 const codeExample = `// 10 萬筆資料：用 shallowRef（或 markRaw）避免 Vue 深層代理
 const rows = shallowRef(generate(100000))
 
@@ -162,7 +141,7 @@ const layers = computed(() => [
   brush-mode="x"
   :large-data-threshold="2000"   // 超過就降採樣 / 改用 Canvas
   :enable-wheel-zoom="true"      // 預設開啟
-  wheel-zoom-modifier="none"     // 'ctrl' | 'shift' | 'alt'：按住才縮放
+  wheel-zoom-modifier="none"     // 'ctrl' | 'alt'：按住才縮放
   @wheel-zoom="({ axis, domain }) => ..."
 />`;
 </script>

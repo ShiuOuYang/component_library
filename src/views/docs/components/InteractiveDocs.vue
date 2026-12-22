@@ -3128,10 +3128,10 @@ const replaySeries = (() => {
     return { t, key: String(i), temp: 245 + Math.sin(i / 40) * 2 + spike * 16 + (rand() - 0.5) * 1.5, defect: 0.5 + spike * 2.8 + rand() * 0.3 }
   })
 })()
-const replayLine = (field, color) => ({ type: 'line', data: replaySeries, xValue: (d) => d.t, yValue: (d) => d[field], keyFn: (d) => d.key, color, showDots: false, legend: { show: false } })
+const replayLine = (field, name, color) => ({ type: 'line', name, data: replaySeries, xValue: (d) => d.t, yValue: (d) => d[field], keyFn: (d) => d.key, color, showDots: false, legend: { show: false } })
 const replayCharts = [
-  { key: 'temp', label: '爐溫 (°C)', domain: [238, 266], layers: [replayLine('temp', 'rgb(var(--t-chart-1))')] },
-  { key: 'defect', label: '不良率 (%)', domain: null, layers: [replayLine('defect', 'rgb(var(--t-chart-4))')] },
+  { key: 'temp', label: '爐溫 (°C)', domain: [238, 266], layers: [replayLine('temp', '爐溫', 'rgb(var(--t-chart-1))')] },
+  { key: 'defect', label: '不良率 (%)', domain: null, layers: [replayLine('defect', '不良率', 'rgb(var(--t-chart-4))')] },
 ]
 const replayHHmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const replayEvents = [
