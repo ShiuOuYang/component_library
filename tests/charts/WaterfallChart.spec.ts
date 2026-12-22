@@ -96,15 +96,19 @@ describe('WaterfallChart：畫面', () => {
 
   it('總計在 0 以下時數值放在長條下方', async () => {
     const w = await mountChart({ data: [{ label: 's', value: 10 }, { label: 'd', value: -30 }] })
-    expect(bars(w)[2].find('.wfc-value').attributes('dominant-baseline')).toBe('hanging')
+    const bar = bars(w)[2].find('.wfc-bar')
+    const y = Number(bars(w)[2].find('.wfc-value').attributes('y'))
+    expect(y).toBeGreaterThan(Number(bar.attributes('y')) + Number(bar.attributes('height')))
+    // 長條到底時也不壓到名稱
+    expect(Number(bars(w)[2].find('.wfc-label').attributes('y')) - y).toBeGreaterThanOrEqual(12)
   })
 
   it('長名稱斷成兩行，第二行太長時加省略號', async () => {
     const w = await mountChart({ width: 300, data: [{ label: '非常非常非常非常非常非常非常非常非常非常長的站別名稱', value: 10 }, { label: 'b', value: 1 }], totalLabel: null })
-    const lines = bars(w)[0].findAll('tspan').map((t) => t.text())
+    const lines = bars(w)[0].findAll('.wfc-label tspan').map((t) => t.text())
     expect(lines).toHaveLength(2)
     expect(lines[1].endsWith('…')).toBe(true)
-    expect(bars(w)[1].findAll('tspan')).toHaveLength(1)
+    expect(bars(w)[1].findAll('.wfc-label tspan')).toHaveLength(1)
   })
 
   it('customRenderers.barColor；沒有資料時顯示提示', async () => {

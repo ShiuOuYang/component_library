@@ -173,7 +173,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -357,7 +357,7 @@ const statsChange = computed(() => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(280, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const narrow = computed(() => svgWidth.value < 480)
 const maxLabelW = computed(() => Math.floor(svgWidth.value * (narrow.value ? 0.34 : 0.3)))
 const longestName = computed(() => d3.max(items.value, (it) => estimateTextWidth(it.name, 11)) ?? 0)

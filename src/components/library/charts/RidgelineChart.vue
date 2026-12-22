@@ -79,7 +79,7 @@
         <g aria-hidden="true">
           <g v-for="s in specLines" :key="s.key" :data-spec="s.key">
             <line :x1="x(s.value)" :x2="x(s.value)" :y1="EDGE.top - 4" :y2="plotBottom" stroke-dasharray="5 3" :style="{ stroke: s.color }" stroke-width="1.5" />
-            <text :x="x(s.value)" :y="EDGE.top - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: s.color }">{{ s.label }}</text>
+            <text :x="s.labelX" :y="EDGE.top - 8 - s.row * SPEC_ROW" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: s.color }">{{ s.label }}</text>
           </g>
         </g>
 
@@ -158,6 +158,7 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { placeLabels } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
@@ -269,10 +270,36 @@ const labelW = computed(() => {
   const units = d3.max(ordered.value, (g) => [...g.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
   return Math.min(chartWidth.value * 0.3, Math.max(40, units * 6.5 + 8))
 })
-const EDGE = { top: 22, bottom: 22 }
+/** 左右留多寬 */
+const side = computed(() => ({ left: labelW.value + 8, right: hasSpec.value ? 52 : 12 }))
+const xScale = computed(() => d3.scaleLinear().domain(series.value.domain).range([side.value.left, chartWidth.value - side.value.right]))
+const x = (v: number) => xScale.value(v)
+
+/** 規格線上方的文字一列多高 */
+const SPEC_ROW = 13
+/** 規格線與文字：文字會相疊時往上排一列 */
+const specLines = computed(() => {
+  const s = spec.value
+  const t = i18n.value.ridgeline
+  const out: { key: string; value: number; label: string; color: string }[] = []
+  if (s.lsl != null) out.push({ key: 'lsl', value: s.lsl, label: `${t.lsl} ${fmt(s.lsl)}`, color: chartTheme.danger })
+  if (s.target != null) out.push({ key: 'target', value: s.target, label: `${t.target} ${fmt(s.target)}`, color: chartTheme.textMuted })
+  if (s.usl != null) out.push({ key: 'usl', value: s.usl, label: `${t.usl} ${fmt(s.usl)}`, color: chartTheme.danger })
+  // 上下限先排，目標在中間、讓開的是它
+  const order = d3.sort(out, (o) => Number(o.key === 'target'))
+  const spots = placeLabels(
+    order.map((o) => ({ text: o.label, spots: out.map((_o, row) => ({ x: x(o.value), y: -row * SPEC_ROW, anchor: 'middle' as const })) })),
+    { fontSize: 11, within: { left: 0, right: chartWidth.value }, gap: 6 },
+  )
+  return out.map((o) => {
+    const at = spots[order.indexOf(o)] ?? { x: x(o.value), y: 0 }
+    return { ...o, labelX: at.x, row: Math.round(-at.y / SPEC_ROW) }
+  })
+})
+const EDGE = computed(() => ({ top: 22 + SPEC_ROW * Math.max(0, ...specLines.value.map((o) => o.row)), bottom: 22 }))
 /** 共有幾列高：第一列的曲線會往上超出 overlap 列 */
 const rowUnits = computed(() => Math.max(1, ordered.value.length) + Math.max(0, props.overlap))
-const rowsHeight = (rowHeight: number) => EDGE.top + EDGE.bottom + rowUnits.value * rowHeight
+const rowsHeight = (rowHeight: number) => EDGE.value.top + EDGE.value.bottom + rowUnits.value * rowHeight
 /** 在 ChptChartFrame 裡配合外框：每列加高或縮一點，最多兩倍 */
 const chartHeight = useFrameHeight(props, {
   prop: ['height', 'rowHeight'],
@@ -280,20 +307,18 @@ const chartHeight = useFrameHeight(props, {
   min: () => rowsHeight(Math.min(props.rowHeight, 24)),
   max: () => rowsHeight(props.rowHeight * 2),
 })
-const rowH = computed(() => Math.max(1, (chartHeight.value - EDGE.top - EDGE.bottom) / rowUnits.value))
+const rowH = computed(() => Math.max(1, (chartHeight.value - EDGE.value.top - EDGE.value.bottom) / rowUnits.value))
 const M = computed(() => ({
-  top: EDGE.top + rowH.value * Math.max(0, props.overlap),
-  bottom: EDGE.bottom,
-  left: labelW.value + 8,
-  right: hasSpec.value ? 52 : 12,
+  top: EDGE.value.top + rowH.value * Math.max(0, props.overlap),
+  bottom: EDGE.value.bottom,
+  left: side.value.left,
+  right: side.value.right,
 }))
 const plotBottom = computed(() => chartHeight.value - M.value.bottom)
 const baseline = (i: number) => M.value.top + rowH.value * (i + 1)
 /** 曲線最高點的高度 */
 const ridgeH = computed(() => rowH.value + rowH.value * Math.max(0, props.overlap))
 
-const xScale = computed(() => d3.scaleLinear().domain(series.value.domain).range([M.value.left, chartWidth.value - M.value.right]))
-const x = (v: number) => xScale.value(v)
 const ticks = computed(() => xScale.value.ticks(Math.max(2, Math.floor((chartWidth.value - M.value.left - M.value.right) / 80))))
 
 // ---- 曲線 ----
@@ -336,15 +361,6 @@ function specOut(g: RidgelineGroup): string {
   const total = (g.belowLsl ?? 0) + (g.aboveUsl ?? 0)
   return hasSpec.value && g.stats && total > 0 ? pct(total) : ''
 }
-const specLines = computed(() => {
-  const s = spec.value
-  const t = i18n.value.ridgeline
-  const out: { key: string; value: number; label: string; color: string }[] = []
-  if (s.lsl != null) out.push({ key: 'lsl', value: s.lsl, label: `${t.lsl} ${fmt(s.lsl)}`, color: chartTheme.danger })
-  if (s.target != null) out.push({ key: 'target', value: s.target, label: `${t.target} ${fmt(s.target)}`, color: chartTheme.textMuted })
-  if (s.usl != null) out.push({ key: 'usl', value: s.usl, label: `${t.usl} ${fmt(s.usl)}`, color: chartTheme.danger })
-  return out
-})
 function groupLines(g: RidgelineGroup): string[] {
   const t = i18n.value.ridgeline
   const s = g.stats

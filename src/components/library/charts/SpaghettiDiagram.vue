@@ -30,8 +30,8 @@
 
     <div ref="containerRef" class="relative">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-      <div v-else class="flex flex-wrap gap-4">
-        <figure v-for="scene in shownScenes" :key="scene.key" class="relative m-0 flex flex-col gap-1.5" :style="{ width: `${panelW}px` }" :data-scene="scene.key">
+      <div v-else class="grid gap-4" :class="sideBySide ? 'grid-cols-2' : 'grid-cols-1'">
+        <figure v-for="scene in shownScenes" :key="scene.key" class="relative m-0 flex flex-col gap-1.5" :data-scene="scene.key">
           <figcaption class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-content-secondary" data-stats>
             <span v-if="hasBaseline" class="font-semibold text-content-primary">{{ t.views[scene.key] }}</span>
             <span>{{ t.totalDistance }} <strong class="tabular-nums text-content-primary" data-total>{{ dist(scene.summary.totalDistance) }}</strong></span>
@@ -58,7 +58,7 @@
             <g aria-hidden="true">
               <g v-for="(z, i) in props.zones" :key="`z${i}`">
                 <rect :x="px(z.x)" :y="py(z.y)" :width="z.w * k" :height="z.h * k" rx="3" :style="{ fill: chartTheme.surfaceMuted, stroke: chartTheme.grid }" stroke-dasharray="4 3" />
-                <text :x="px(z.x) + 4" :y="py(z.y) + 12" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ z.label }}</text>
+                <text v-if="scene.names.zones[i]" :x="scene.names.zones[i]!.x" :y="scene.names.zones[i]!.y" :text-anchor="scene.names.zones[i]!.anchor" font-size="10" :style="{ fill: chartTheme.textMuted }" data-zone-name>{{ z.label }}</text>
               </g>
             </g>
             <!-- 路線 -->
@@ -103,7 +103,7 @@
             <!-- 站點 -->
             <g aria-hidden="true">
               <g
-                v-for="s in scene.stations"
+                v-for="(s, i) in scene.stations"
                 :key="s.id"
                 :data-station="s.id"
                 :data-selected="selStation === s.id || undefined"
@@ -120,8 +120,8 @@
                   :style="{ fill: chartTheme.surface, stroke: selStation === s.id || isHoverStation(scene, s.id) ? chartPalette.primary : chartTheme.text }"
                   :stroke-width="selStation === s.id ? 2.5 : isHoverStation(scene, s.id) ? 2 : 1.25"
                 />
-                <!-- 名稱完整顯示（小方框放不下時會超出框外），加底色描邊避免被路線干擾 -->
-                <text :x="px(s.x)" :y="py(s.y)" dy="0.35em" text-anchor="middle" font-size="11" font-weight="600" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }">{{ clipText(s.label, 120) }}</text>
+                <!-- 名稱完整顯示（小方框放不下時會超出框外，壓到別的名稱時移到方框旁邊），加底色描邊避免被路線干擾 -->
+                <text v-if="scene.names.stations[i]" :x="scene.names.stations[i]!.x" :y="scene.names.stations[i]!.y" :text-anchor="scene.names.stations[i]!.anchor" font-size="11" font-weight="600" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }">{{ stationText(s) }}</text>
               </g>
             </g>
             <!-- 比例尺 -->
@@ -184,8 +184,8 @@
       </div>
 
       <div v-if="view !== 'compare'" class="grid gap-3" :class="{ 'grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]': totalW >= 640 }">
-        <div class="relative overflow-x-auto">
-          <table class="w-full border-collapse text-xs" data-routes>
+        <div v-scroll-region="t.routeTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+          <table class="w-full whitespace-nowrap border-collapse text-xs" data-routes>
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
                 <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.route }}</th>
@@ -249,9 +249,10 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   compareSpaghetti,
@@ -265,6 +266,7 @@ import {
   type SpaghettiSummary,
 } from './utils/spaghetti'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -404,11 +406,13 @@ const bounds = computed(() => {
   if (!xs.length) return { x0: 0, y0: 0, x1: 10, y1: 10 }
   return { x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 2 }
 })
-const totalW = computed(() => Math.max(effectiveWidth.value, 280))
-const panelW = computed(() => (view.value === 'compare' && totalW.value >= 640 ? (totalW.value - 16) / 2 : totalW.value))
+const totalW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
+/** 改善前後並排（窄的時候上下疊） */
+const sideBySide = computed(() => view.value === 'compare' && totalW.value >= 640)
+const panelW = computed(() => (sideBySide.value ? (totalW.value - 16) / 2 : totalW.value))
 const PAD = 8
 /** 改善前後放不下一排時上下排 */
-const sceneRows = computed(() => (view.value === 'compare' && panelW.value === totalW.value ? 2 : 1))
+const sceneRows = computed(() => (view.value === 'compare' && !sideBySide.value ? 2 : 1))
 /** 平面圖可用的總高：在 ChptChartFrame 裡配合外框；等比例縮放，不一定用得完 */
 const plotArea = useFrameHeight(props, {
   natural: () => props.height * sceneRows.value,
@@ -434,7 +438,52 @@ interface Scene {
   stations: SpaghettiStation[]
   summary: SpaghettiSummary
   lines: { key: string; routeId: string; a: string; b: string; length: number; d: string; color: string; width: number; trips: number; arrow: string; forward: boolean; backward: boolean; mid: { x: number; y: number } }[]
+  names: { stations: (TextSpot | null)[]; zones: (TextSpot | null)[] }
   aria: string
+}
+const stationText = (s: SpaghettiStation) => clipText(s.label, 120)
+/** 比例尺的文字與長度占的位置 */
+const scaleBox = computed(() => ({ left: 10, right: textBox(t.value.distance(String(scaleBar.value.m), props.unit), { x: 16 + scaleBar.value.m * k.value, y: 0, anchor: 'start' }, 10).right, top: plotH.value - 18, bottom: plotH.value }))
+/** 名稱寫哪裡：站名先寫在方框上，壓到別的字時改到框下、框上、右邊、左邊；區域名稱再挑四個角裡沒有字的 */
+function placeNames(stations: readonly SpaghettiStation[]): Scene['names'] {
+  const within = { left: 2, right: panelW.value - 2, top: 1, bottom: plotH.value - 1 }
+  const boxes = stations.map((s) => {
+    const [w, h] = [((s.w ?? 2) * k.value) / 2, ((s.h ?? 1.4) * k.value) / 2]
+    return { left: px(s.x) - w, right: px(s.x) + w, top: py(s.y) - h, bottom: py(s.y) + h }
+  })
+  const spots = placeLabels(
+    stations.map((s, i) => {
+      const [cx, cy, b] = [px(s.x), py(s.y), boxes[i]]
+      return {
+        text: stationText(s),
+        spots: [
+          { x: cx, y: cy + 4, anchor: 'middle' },
+          { x: cx, y: b.bottom + 12, anchor: 'middle' },
+          { x: cx, y: b.top - 4, anchor: 'middle' },
+          { x: b.right + 4, y: cy + 4, anchor: 'start' },
+          { x: b.left - 4, y: cy + 4, anchor: 'end' },
+        ],
+      }
+    }),
+    { fontSize: 11, within, taken: [scaleBox.value], gap: 5 },
+  )
+  const taken = [scaleBox.value, ...spots.flatMap((at, i) => (at ? [textBox(stationText(stations[i]), at, 11)] : []))]
+  const zones = placeLabels(
+    props.zones.map((z) => {
+      const [x0, y0, x1, y1] = [px(z.x) + 4, py(z.y) + 12, px(z.x + z.w) - 4, py(z.y + z.h) - 5]
+      return {
+        text: z.label,
+        spots: [
+          { x: x0, y: y0, anchor: 'start' },
+          { x: x1, y: y0, anchor: 'end' },
+          { x: x0, y: y1, anchor: 'start' },
+          { x: x1, y: y1, anchor: 'end' },
+        ],
+      }
+    }),
+    { fontSize: 10, taken, marks: boxes },
+  )
+  return { stations: spots, zones }
 }
 function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], routes: SpaghettiRoute[]): Scene {
   const summary = summarizeSpaghetti(stations, routes, props.metric)
@@ -507,7 +556,7 @@ function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], route
     })
   }
   const aria = t.value.ariaLabel(props.title || t.value.title, routes.length, dist(summary.totalDistance), summary.crossings.length)
-  return { key, stations, summary, lines, aria }
+  return { key, stations, summary, lines, names: placeNames(stations), aria }
 }
 const afterScene = computed(() => buildScene('after', props.stations, props.routes))
 const beforeScene = computed(() => (hasBaseline.value ? buildScene('before', beforeStations.value, props.baseline!) : null))

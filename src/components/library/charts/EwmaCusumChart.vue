@@ -33,13 +33,13 @@
       </span>
     </div>
 
-    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
+    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
       <p v-if="!series.values.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="block rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="block max-w-none rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
         role="slider"
         tabindex="0"

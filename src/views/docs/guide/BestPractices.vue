@@ -117,7 +117,15 @@
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">把圖表放進頁面時</h3>
       <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
         <li>
-          圖用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 跟著容器變寬窄；固定寬度的圖在手機上要放進可以左右捲的容器，
+          圖用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 跟著容器變寬窄，手機上不用另外排版：
+          放不下的名稱斜著寫或隔幾個寫一個，擠不下的數值留給提示框。欄位多的表格、期數多的圖在自己的框裡左右捲，不會撐寬頁面。
+        </li>
+        <li>
+          放在 Grid 的格子裡，圖跟著格子變寬窄；放在 Flex 裡時，裝圖的那一格要有
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">flex-1</code> 或固定的寬度，不然縮小以後不會再變寬。
+        </li>
+        <li>
+          沒有 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 的圖是固定寬度，在手機上要放進可以左右捲的容器；
           這時左右滑是捲動容器，十字線只在點一下時移動。
         </li>
         <li>
@@ -131,7 +139,8 @@
       </ul>
       <p class="text-sm text-content-secondary mt-4">
         在組件庫裡新增圖表時照同樣的規則做：<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/</code> 會用手指的事件把每張圖點一次、滑一次，
-        檢查提示框打得開也收得掉、頁面捲得動、點了以後圖不會移位。
+        檢查提示框打得開也收得掉、頁面捲得動、點了以後圖不會移位；也會在 240、320、800px 寬的容器裡各畫一次，
+        檢查圖不比容器寬、文字不出界也不相疊。
       </p>
     </section>
 

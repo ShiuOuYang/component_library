@@ -121,12 +121,18 @@ describe('MarimekkoChart', () => {
     expect(w.find('[data-tip]').exists()).toBe(false)
   })
 
-  it('併成其他（灰色）、自訂顏色、窄欄不畫標籤、換資料清掉標示、空資料、數值格式、英文語系', async () => {
+  it('併成其他（灰色）、自訂顏色、窄欄的欄名斜著寫、換資料清掉標示、空資料、數值格式、英文語系', async () => {
     const many = ['a', 'b', 'c', 'd'].map((y, i) => ({ x: 'X', y, value: 10 - i }))
     const f = mountIt({ data: [...many, { x: 'Y', y: 'a', value: 1 }], maxSegments: 3 })
     expect(f.w.findAll('[data-seg]').map((b) => b.text())).toEqual(['a', 'b', '其他'])
     expect(f.w.find('[data-seg="其他"] span').attributes('style')).toContain('stroke-dark')
-    expect(f.w.findAll('text').some((t) => t.text() === 'Y')).toBe(false) // Y 欄太窄
+    const names = (w: typeof f.w) => w.findAll('[data-col-name]').map((t) => [t.text(), !!t.attributes('transform')?.includes('rotate(-45)')])
+    // Y 欄只有 21px：欄名放得下就寫，占比放不下不寫
+    expect(names(f.w)).toEqual([['X', false], ['Y', false]])
+    expect(f.w.findAll('[data-col-share]').map((t) => t.text())).toEqual(['97.1%'])
+    // 有一欄的名稱放不下：全部斜著寫，不切成「包…」
+    const tilt = mountIt({ data: [...many, { x: '包裝線', y: 'a', value: 1 }] })
+    expect(names(tilt.w)).toEqual([['X', true], ['包裝線', true]])
     const c = mountIt({ colors: ['red', 'blue'] })
     expect(c.w.find('[data-seg="空焊"] span').attributes('style')).toContain('blue')
     const wrap = mount(MarimekkoChart, { props: { data: rows, width: 400 }, attachTo: document.body })

@@ -134,15 +134,15 @@
               @click="toggleColumn(c.key)"
             >
               <rect :x="layout.columns[i].x" :y="plotH + 2" :width="Math.max(0, layout.columns[i].w)" :height="M.b - 2" fill="transparent" />
+              <!-- 名稱斜著寫時，占比移到名稱上面；放不下的不寫（提示框裡有） -->
               <text
-                v-if="layout.columns[i].w >= 24"
-                :x="layout.columns[i].x + layout.columns[i].w / 2"
-                :y="plotH + 14"
-                text-anchor="middle"
+                v-if="names.texts[i]"
+                v-bind="bandNameAttrs(names.tilted, layout.columns[i].x + layout.columns[i].w / 2, plotH + (names.tilted ? SHARE_H : 0), 14)"
                 font-size="11"
                 :style="{ fill: isColSel(c.key) ? chartTheme.accent : chartTheme.text, fontWeight: isColSel(c.key) ? 700 : 400 }"
-              >{{ shortText(c.key, layout.columns[i].w) }}</text>
-              <text v-if="layout.columns[i].w >= 24" :x="layout.columns[i].x + layout.columns[i].w / 2" :y="plotH + 27" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtPct(c.share) }}</text>
+                data-col-name
+              >{{ names.texts[i] }}</text>
+              <text v-if="shareFits(i)" :x="layout.columns[i].x + layout.columns[i].w / 2" :y="plotH + (names.tilted ? 12 : 27)" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" data-col-share>{{ fmtPct(c.share) }}</text>
             </g>
           </g>
         </g>
@@ -217,9 +217,11 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { bandNameAttrs, bandNames } from './utils/axisLabels'
+import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildMekko,
@@ -232,7 +234,6 @@ import {
   type MekkoRect,
 } from './utils/marimekko'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * MarimekkoChart —— 馬賽克圖
@@ -315,10 +316,23 @@ const svgHeight = useFrameHeight(props, { min: () => 160 })
 const data = computed(() =>
   buildMekko(props.data, { sortColumns: props.sortColumns, sortSegments: props.sortSegments, maxSegments: props.maxSegments, otherLabel: t.value.other })
 )
-const M = { l: 40, r: 8, t: 6, b: 34 }
-const svgW = computed(() => Math.max(200, effectiveWidth.value))
-const plotW = computed(() => svgW.value - M.l - M.r)
-const plotH = computed(() => svgHeight.value - M.t - M.b)
+const svgW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
+const LEFT = 40
+const RIGHT = 8
+const plotW = computed(() => svgW.value - LEFT - RIGHT)
+/** 占比那一行多高 */
+const SHARE_H = 13
+/** 欄名：有一欄放不下就全部斜著寫（寬度跟高度無關，先算好才知道下方要留多高） */
+const names = computed(() => {
+  const { columns } = mekkoLayout(data.value, plotW.value, 0, 2)
+  return bandNames(
+    data.value.columns.map((c, i) => ({ at: columns[i].x + columns[i].w / 2, text: c.key, width: columns[i].w, priority: columns[i].w })),
+    { fontSize: 11, left: -LEFT, chartHeight: svgHeight.value, flat: 34 },
+  )
+})
+const M = computed(() => ({ l: LEFT, r: RIGHT, t: 6, b: names.value.height + (names.value.tilted ? SHARE_H : 0) }))
+const plotH = computed(() => svgHeight.value - M.value.t - M.value.b)
+const shareFits = (i: number) => estimateTextWidth(fmtPct(data.value.columns[i].share), 10) <= layout.value.columns[i].w
 const layout = computed(() => mekkoLayout(data.value, plotW.value, plotH.value, 2))
 const rectAt = (col: number, seg: number) => layout.value.rects.find((r) => r.col === col && r.seg === seg)
 
@@ -349,9 +363,6 @@ const fmtRes = (v: number) => d3.format('+.1f')(v)
 const signedPp = (v: number) => {
   const s = d3.format('.1f')(v * 100)
   return v > 0 ? `+${s}` : s
-}
-function shortText(s: string, room: number): string {
-  return clipText(s, room - 2)
 }
 const ariaLabel = computed(() => t.value.ariaLabel(props.title || t.value.title, data.value.columns.length, data.value.segments.length))
 function cellLines(r: MekkoRect): string[] {
@@ -430,7 +441,7 @@ const tip = computed(() => {
   const r = activeRect.value
   if (!r) return null
   const lines = cellLines(r)
-  return { lines, style: tooltipPlacement(M.l + r.x + r.w / 2, M.t + plotH.value - r.y - r.h / 2, svgW.value, svgHeight.value, 200, 18 * lines.length + 10) }
+  return { lines, style: tooltipPlacement(LEFT + r.x + r.w / 2, M.value.t + plotH.value - r.y - r.h / 2, svgW.value, svgHeight.value, 200, 18 * lines.length + 10) }
 })
 function onLeave(): void {
   if (!kbActive) active.value = null

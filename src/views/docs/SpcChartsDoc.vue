@@ -425,7 +425,7 @@ const chProps = [
   { name: 'binCount', type: 'number | null', def: 'null', desc: '組數；未指定時依 Freedman–Diaconis 自動決定（5～60）' },
   { name: 'cpkThresholds', type: '[number, number]', def: '[1.0, 1.33]', desc: 'Cpk 判定門檻：低於第一個「不足」、到第二個「尚可」、以上「達標」' },
   { name: 'showCurve / showWithinCurve', type: 'boolean', def: 'true / false', desc: '整體常態曲線（實線）、組內常態曲線（虛線）' },
-  { name: 'showStats / statsPosition / statsWidth', type: "boolean / 'right' | 'bottom' / number", def: "true / 'right' / 210", desc: '統計面板：樣本數、平均、標準差、Cp／Cpk／Pp／Ppk、規格外 PPM' },
+  { name: 'showStats / statsPosition / statsWidth', type: "boolean / 'right' | 'bottom' / number", def: "true / 'right' / 210", desc: '統計面板：樣本數、平均、標準差、Cp／Cpk／Pp／Ppk、規格外 PPM；放右邊會把圖擠到不足 220px 時（例如手機）自動改放下方' },
   { name: 'valueFormat', type: '(v) => string', def: "',.4~f'", desc: '數值格式' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或方向鍵選到組時顯示筆數、比例與範圍' },

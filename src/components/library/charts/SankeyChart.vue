@@ -81,15 +81,15 @@
               stroke-width="2"
             />
             <text
-              :x="labelRight(n) ? n.x1 + 6 : n.x0 - 6"
-              :y="(n.y0 + n.y1) / 2"
+              v-if="labels.get(n.id)"
+              :transform="`translate(${labels.get(n.id)!.x}, ${labels.get(n.id)!.y})${labels.get(n.id)!.vertical ? ' rotate(-90)' : ''}`"
               dy="0.35em"
-              :text-anchor="labelRight(n) ? 'start' : 'end'"
+              :text-anchor="labels.get(n.id)!.anchor"
               font-size="12"
               :style="{ fill: chartTheme.text, opacity: nodeOpacity(n), paintOrder: 'stroke', stroke: chartTheme.surface, strokeWidth: 3, strokeLinejoin: 'round' }"
               pointer-events="none"
             >
-              {{ shortLabel(n) }}<tspan v-if="props.showValues && !narrow" :style="{ fill: chartTheme.textMuted }" font-size="11">{{ ` ${fmtValue(n.value)}` }}</tspan>
+              {{ labels.get(n.id)!.text }}<tspan v-if="labels.get(n.id)!.withValue" :style="{ fill: chartTheme.textMuted }" font-size="11">{{ ` ${fmtValue(n.value)}` }}</tspan>
             </text>
           </g>
         </g>
@@ -142,9 +142,8 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
+import { sankeyLabels, sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * SankeyChart —— 流向圖（桑基圖）
@@ -310,24 +309,19 @@ const highlighted = computed(() => {
 })
 const linkOpacity = (l: SankeyLink) => (!highlighted.value ? 0.38 : highlighted.value.links.has(l) ? 0.65 : 0.08)
 const nodeOpacity = (n: SankeyNode) => (!highlighted.value || highlighted.value.nodes.has(n) ? 1 : 0.35)
-/** 欄距：名稱最多能用的寬度（放不下時截斷，完整名稱在 tooltip 與 aria-label） */
-const columnStep = computed(() => {
+/** 欄距夠寬才在名稱後面接數量 */
+const narrow = computed(() => {
   const ns = layout.value.nodes
   const xs = [...new Set(ns.map((n) => n.x0))].sort((a, b) => a - b)
-  return xs.length > 1 ? xs[1] - xs[0] : Infinity
+  return xs.length > 1 && xs[1] - xs[0] < 180
 })
-const narrow = computed(() => columnStep.value < 180)
-function shortLabel(n: SankeyNode): string {
-  // 倒數第二欄的名稱往右、最後一欄的往左，兩邊共用同一段欄距：各分一半
-  const cols = layout.value.columns
-  const shared = cols >= 2 && n.column >= cols - 2
-  const room = (columnStep.value - props.nodeWidth - 16) / (shared ? 2 : 1)
-  if (!Number.isFinite(room)) return n.label
-  // 中文字約 12px、英數約 7px：用「寬字元算 2」估計
-  return clipText(n.label, room)
-}
-/** 最後一欄的名稱放在節點左側（右邊沒有空間） */
-const labelRight = (n: SankeyNode) => n.column < layout.value.columns - 1 || layout.value.columns === 1
+const labels = computed(() =>
+  sankeyLabels(layout.value.nodes, {
+    width: Math.max(10, effectiveWidth.value - MARGIN.left - MARGIN.right),
+    columns: layout.value.columns,
+    value: props.showValues && !narrow.value ? (n) => fmtValue(n.value) : undefined,
+  })
+)
 
 // ---- 文字 ----
 const defaultFormat = d3.format(',~f')
@@ -364,7 +358,7 @@ function linkLines(l: SankeyLink): string[] {
 // 節點旁有顯示數量時，名稱照畫面的順序以「名稱 數量」開頭（WCAG 2.5.3：語音操作照著念才點得到），再接流入 / 流出
 const nodeLabel = (n: SankeyNode) => {
   const [first, ...rest] = nodeLines(n)
-  return [props.showValues && !narrow.value ? `${first} ${fmtValue(n.value)}` : first, ...rest].join(', ')
+  return [labels.value.get(n.id)?.withValue ? `${first} ${fmtValue(n.value)}` : first, ...rest].join(', ')
 }
 
 const tip = computed(() => {
@@ -374,7 +368,8 @@ const tip = computed(() => {
   const h = chartHeight.value
   if (a.kind === 'node') {
     const n = a.node
-    const x = MARGIN.left + (labelRight(n) ? n.x1 : n.x0)
+    // 最後一欄的提示框在節點左側（右邊沒有空間）
+    const x = MARGIN.left + (n.column < layout.value.columns - 1 || layout.value.columns === 1 ? n.x1 : n.x0)
     const y = MARGIN.top + (n.y0 + n.y1) / 2
     return { lines: nodeLines(n), style: tooltipPlacement(x, y, w, h, 200, 70) }
   }

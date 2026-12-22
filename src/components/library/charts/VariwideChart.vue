@@ -91,9 +91,7 @@
           >{{ bv.valueText }}</text>
           <text
             v-if="bv.label"
-            :x="bv.x + bv.w / 2"
-            :y="M.t + plotH + 13"
-            text-anchor="middle"
+            v-bind="bandNameAttrs(names.tilted, bv.x + bv.w / 2, M.t + plotH, 13)"
             font-size="10"
             :font-weight="cur === i || bv.selected ? 600 : 400"
             :style="{ fill: chartTheme.text }"
@@ -198,14 +196,14 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * VariwideChart —— 寬度可變長條圖
@@ -395,15 +393,21 @@ function toggleImproved(key: string): void {
 }
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yScaleRaw = computed(() => d3.scaleLinear().domain(variwideDomain(bars.value, [props.reference])).nice(5))
 const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))
-const M = computed(() => {
-  const w = d3.max(yScaleRaw.value.ticks(5), (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
-  return { l: Math.ceil(w) + 10, r: 10, t: 18, b: 34 }
-})
-const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
+const RIGHT = 10
+const left = computed(() => Math.ceil(d3.max(yScaleRaw.value.ticks(5), (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20) + 10)
+const plotW = computed(() => Math.max(10, svgWidth.value - left.value - RIGHT))
+const names = computed(() =>
+  bandNames(
+    bars.value.map((b) => ({ at: (b.x0 + b.weightShare / 2) * plotW.value, text: catText(b.key), width: b.weightShare * plotW.value, priority: b.weightShare })),
+    { fontSize: 10, left: -left.value, chartHeight: svgHeight.value, flat: 16 },
+  ),
+)
+/** 下方：名稱，再一行寬度的說明 */
+const M = computed(() => ({ l: left.value, r: RIGHT, t: 18, b: names.value.height + 18 }))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
 const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
@@ -433,7 +437,6 @@ const barViews = computed(() => {
     const better = improvedSet.value.has(bar.key)
     const shown = better ? (props.reference as number) : bar.value
     const yv = y(shown)
-    const name = catText(bar.key)
     const value = better ? t.value.improvedBar(fmt(bar.value), withUnit(fmt(shown))) : withUnit(fmt(bar.value))
     const selected = !!selBar.value && selBar.value.key === bar.key
     return {
@@ -446,7 +449,7 @@ const barViews = computed(() => {
       color: isAbove(bar) && !better ? chartPalette.critical : base,
       selected,
       dim: !!selBar.value && !selected && cur.value !== i,
-      label: w >= 14 ? clipText(name, w - 4, { min: 1 }) : '',
+      label: names.value.texts[i] ?? '',
       valueText: props.showValues && estimateTextWidth(value, 10) + 4 <= w ? value : '',
     }
   })

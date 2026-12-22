@@ -246,7 +246,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
@@ -522,7 +522,7 @@ function jumpBurst(dir: 1 | -1): void {
 const ROW = 26
 const OV_TOP = 14
 const OV_H = 30
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const M = computed(() => {
   const widest = Math.max(24, ...rowSources.value.map((s) => estimateTextWidth(sourceName(s), 11)))
   // 標籤寬 + 筆數（約 20px）+ 間距

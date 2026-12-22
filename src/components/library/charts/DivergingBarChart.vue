@@ -66,7 +66,7 @@
         >
           <rect v-if="isSel(r)" :x="0" :y="barPad" width="3" :height="Math.max(1, bandH - barPad * 2)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
           <text
-            :x="M.l - 8"
+            :x="M.l - totalsPad - 2"
             :y="bandH / 2"
             text-anchor="end"
             dominant-baseline="central"
@@ -176,7 +176,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -310,11 +310,12 @@ watch(nLevels, (n) => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const textW = (s: string, size = 12) => [...s].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? size : size * 0.58), 0)
 /** 左側標籤寬：依最長的標籤，但不超過 35% */
 const labelW = computed(() => Math.min(svgWidth.value * 0.35, Math.max(40, ...props.data.map((d) => textW(d.label))) + 10))
 const sideW = computed(() => (sideOn.value ? Math.min(90, svgWidth.value * 0.16) : 0))
+/** 列名與長條之間：寫左側合計的地方（列名要讓出來，長條頂到最左邊時才不會疊在一起） */
 const totalsPad = computed(() => (props.showSideTotals ? 34 : 6))
 // 🔧 中立另欄時上方要放欄名
 const M = computed(() => ({ t: sideOn.value ? 20 : 8, r: 8 + sideW.value + (sideOn.value ? 12 : 0), b: 22, l: labelW.value + totalsPad.value }))
@@ -330,7 +331,7 @@ const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r - (props.showSideTotals ? totalsPad.value : 0)))
 const extent = computed(() => divergingExtent(rows.value) || 1)
 const sx = computed(() => d3.scaleLinear().domain([-extent.value, extent.value]).range([M.value.l, M.value.l + plotW.value]).nice())
-const ticks = computed(() => sx.value.ticks(Math.max(2, Math.floor(plotW.value / 70))))
+const ticks = computed(() => sx.value.ticks(Math.max(3, Math.floor(plotW.value / 70))))
 const sideMax = computed(() => divergingSideMax(rows.value) || 1)
 const sideX = (v: number) => svgWidth.value - M.value.r + 12 + (v / sideMax.value) * sideW.value
 const rowY = (ri: number) => M.value.t + ri * bandH.value

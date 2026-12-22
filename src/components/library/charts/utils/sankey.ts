@@ -10,6 +10,9 @@
  * 有循環的連線（A → B → A）無法畫成由左往右的流向，會被略過（cycles 回傳被略過的連線）。
  */
 
+import { estimateTextWidth, fitInside } from './chartText'
+import type { Box } from './labelPlacement'
+
 export interface SankeyNodeInput {
   id: string
   label?: string
@@ -238,4 +241,85 @@ export function sankeyLinkPath(l: SankeyLink): string {
   const x1 = l.target.x0
   const mx = (x0 + x1) / 2
   return `M${x0},${l.y0}C${mx},${l.y0} ${mx},${l.y1} ${x1},${l.y1}`
+}
+
+export interface SankeyLabel {
+  text: string
+  /** 名稱後面有沒有寫數量 */
+  withValue: boolean
+  x: number
+  /** 文字的中線 */
+  y: number
+  anchor: 'start' | 'middle' | 'end'
+  /** 直著寫（由下往上） */
+  vertical: boolean
+}
+
+export interface SankeyLabelOptions {
+  /** 繪圖區寬度 */
+  width: number
+  /** 幾欄：最後一欄的名稱先試左側 */
+  columns: number
+  /** 名稱後面要接的數量；不接時不給 */
+  value?: (n: SankeyNode) => string
+  fontSize?: number
+}
+
+/**
+ * 節點名稱寫在哪裡、怎麼寫（流量大的先挑，不壓到別的節點與名稱）
+ * 1. 節點旁邊放得下整個名稱：右側，不行換左側
+ * 2. 放不下但節點夠高：直著寫
+ * 3. 截短；連兩個字都放不下就不寫，完整名稱在提示框與 aria-label
+ */
+export function sankeyLabels(nodes: readonly SankeyNode[], { width, columns, value, fontSize = 12 }: SankeyLabelOptions): Map<string, SankeyLabel> {
+  /** 名稱離節點多遠 */
+  const GAP = 6
+  const half = fontSize * 0.6
+  const taken: Box[] = nodes.map((n) => ({ left: n.x0, right: n.x1, top: n.y0, bottom: n.y1 }))
+  const out = new Map<string, SankeyLabel>()
+
+  /** 從節點往旁邊走，碰到別的節點或名稱之前可以寫多寬 */
+  const roomBeside = (n: SankeyNode, cy: number, right: boolean): number => {
+    let room = right ? width - n.x1 : n.x0
+    for (const o of taken) {
+      if (o.bottom <= cy - half || o.top >= cy + half) continue
+      if (right && o.left >= n.x1) room = Math.min(room, o.left - n.x1 - 4)
+      if (!right && o.right <= n.x0) room = Math.min(room, n.x0 - o.right - 4)
+    }
+    return room - GAP
+  }
+  /** 直著寫的位置：節點中間，被占了就往上、往下挪 */
+  const upright = (n: SankeyNode, length: number, right: boolean): Box[] => {
+    const left = right ? n.x1 + 4 : n.x0 - 4 - fontSize
+    return [(n.y0 + n.y1 - length) / 2, n.y0 + 4, n.y1 - length - 4].map((top) => ({ left, right: left + fontSize, top, bottom: top + length }))
+  }
+  const isFree = (b: Box) => b.left >= 0 && b.right <= width && !taken.some((o) => o.left < b.right && b.left < o.right && o.top < b.bottom && b.top < o.bottom)
+
+  for (const n of [...nodes].sort((a, b) => b.value - a.value)) {
+    const cy = (n.y0 + n.y1) / 2
+    const sides = columns > 1 && n.column === columns - 1 ? [false, true] : [true, false]
+    const rooms = sides.map((right) => ({ right, room: roomBeside(n, cy, right) }))
+    const beside = (text: string, withValue: boolean, w: number, right: boolean) => {
+      const x = right ? n.x1 + GAP : n.x0 - GAP
+      out.set(n.id, { text, withValue, x, y: cy, anchor: right ? 'start' : 'end', vertical: false })
+      // 上下多留一點：兩個節點的名稱貼在一起會像同一段文字
+      taken.push({ left: right ? x : x - w, right: right ? x + w : x, top: cy - half - 2, bottom: cy + half + 2 })
+    }
+    const nameW = estimateTextWidth(n.label, fontSize)
+    const fullW = value ? nameW + estimateTextWidth(` ${value(n)}`, fontSize - 1) : Infinity
+    const forFull = rooms.find((r) => r.room >= fullW)
+    const forName = rooms.find((r) => r.room >= nameW)
+    const tall = n.y1 - n.y0 >= nameW ? sides.flatMap((right) => upright(n, nameW, right)).find(isFree) : undefined
+    if (forFull) beside(n.label, true, fullW, forFull.right)
+    else if (forName) beside(n.label, false, nameW, forName.right)
+    else if (tall) {
+      out.set(n.id, { text: n.label, withValue: false, x: (tall.left + tall.right) / 2, y: (tall.top + tall.bottom) / 2, anchor: 'middle', vertical: true })
+      taken.push(tall)
+    } else {
+      const widest = rooms[0].room >= rooms[1].room ? rooms[0] : rooms[1]
+      const text = fitInside(n.label, widest.room, fontSize)
+      if (text) beside(text, false, estimateTextWidth(text, fontSize), widest.right)
+    }
+  }
+  return out
 }

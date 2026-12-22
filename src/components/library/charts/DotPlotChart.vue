@@ -207,7 +207,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -432,7 +432,7 @@ const beyondText = computed(() => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點，其他地方就是 rowHeight */
 const rowH = useFrameRows(props, {
   rowHeight: () => Math.max(18, props.rowHeight),

@@ -226,7 +226,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -391,7 +391,7 @@ const breachText = computed(() => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yDomain = computed(() => candleDomain(candles.value, [props.upperLimit, props.lowerLimit, props.target]))
 const tickW = computed(() => Math.max(...yDomain.value.map((v) => estimateTextWidth(fmt(v), 10)), 20))

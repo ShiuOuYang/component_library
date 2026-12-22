@@ -17,7 +17,7 @@
 
     <!-- 有固定高度時填滿；容器沒有固定高度時，整張圖的高度就是 height -->
     <div class="pie-body" :class="legendPos === 'bottom' ? 'flex-col' : 'flex-row'" :style="{ flexBasis: `${bodyHeight(props.height)}px` }">
-      <div class="pie-figure" :style="{ width: `${diameter}px`, height: `${diameter}px` }">
+      <div class="pie-figure">
         <svg :width="diameter" :height="diameter" role="list" :aria-label="ariaSummary" @keydown="onKeydown">
           <g :transform="`translate(${diameter / 2}, ${diameter / 2})`">
             <g
@@ -70,10 +70,10 @@
         v-if="legendPos !== 'none' && legendItems.length"
         class="pie-legend"
         :class="legendPos === 'bottom' ? 'is-bottom' : 'is-right'"
-        :style="legendPos === 'right' ? { width: `${legendWidth}px` } : undefined"
+        :style="legendPos === 'right' ? { width: `${legend.width}px` } : undefined"
         :aria-label="i18n.chart.legend"
       >
-        <li v-for="item in legendItems" :key="item.key">
+        <li v-for="(item, i) in legendItems" :key="item.key" :style="legendPos === 'bottom' ? { minWidth: `${legend.items[i]}px` } : undefined">
           <button
             type="button"
             class="pie-legend-item focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -87,7 +87,8 @@
             <span class="pie-swatch" :style="{ background: item.color }" aria-hidden="true"></span>
             <span class="pie-legend-label">{{ item.label }}</span>
             <span v-if="showLegendValues" class="pie-legend-value">
-              {{ item.valueText }}<template v-if="item.percentText"> · {{ item.percentText }}</template>
+              <template v-if="legend.short">{{ item.percentText }}</template>
+              <template v-else>{{ item.valueText }}<template v-if="item.percentText"> · {{ item.percentText }}</template></template>
             </span>
           </button>
         </li>
@@ -389,24 +390,73 @@ const centerShown = computed(() => isDonut.value && props.showCenter && visibleS
 const bodyHeight = (total: number) =>
   total - props.margin.top - props.margin.bottom - (props.title ? TITLE_H : 0) - (drillStack.value.length ? DRILL_H : 0)
 
-/** 圖例放在這個位置時，圓的直徑 */
-function diameterWith(legend: 'right' | 'bottom' | 'none'): number {
-  const w = effectiveWidth.value - props.margin.left - props.margin.right
-  const h = bodyHeight(effectiveHeight.value)
-  // 下方圖例一行約 24px，依寬度換行
-  const rows = Math.ceil(slices.value.length / Math.max(1, Math.floor(w / 170)))
-  const [legendW, legendH] = legend === 'right' ? [props.legendWidth + 16, 0] : legend === 'bottom' && rows ? [0, rows * 24 + 8] : [0, 0]
-  return Math.max(0, Math.floor(Math.min(w - legendW, h - legendH)))
+/** 圖例與圓的間隔（.pie-body 的 gap） */
+const LEGEND_GAP = 16
+/** 圖例項目左右的間隔、一行的高度（.pie-legend 的 gap、項目 22 + 2） */
+const ITEM_GAP = 16
+const ITEM_H = 24
+
+interface LegendPlan {
+  position: 'right' | 'bottom' | 'none'
+  /** 右側圖例的寬度 */
+  width: number
+  /** 下方圖例每一項的寬度 */
+  items: number[]
+  /** 只寫百分比，不寫數值 */
+  short: boolean
+  /** 這樣放時圓的直徑 */
+  diameter: number
 }
 
-/** 🔧 圖例放右側時圓會太小（窄螢幕），而放下方可以更大：改放下方 */
-const legendPos = computed(() => {
-  if (props.legendPosition !== 'right') return props.legendPosition
-  const beside = diameterWith('right')
-  return beside < 160 && diameterWith('bottom') > beside ? 'bottom' : 'right'
-})
+/** 每一項要多寬：色塊、名稱、數值。百分比一律抓最寬的 100.0%，點圖例隱藏某一項時才不會重排 */
+function legendItemWidths(short: boolean): number[] {
+  return slices.value.map((s) => {
+    const value = !props.showLegendValues ? '' : short ? '100.0%' : `${fmt(s.value)} · 100.0%`
+    return Math.ceil(26 + estimateTextWidth(s.label, 12) + (value ? 8 + estimateTextWidth(value, 12) : 0))
+  })
+}
 
-const diameter = computed(() => diameterWith(legendPos.value))
+/**
+ * 🔧 圖例怎麼放，圓才不會太小（窄螢幕）：先照指定的位置與寬度；圓不到 160px 時改挑圓最大的 ——
+ * 右側縮到內容的寬度，或放下方；還是不到 120px 就只寫百分比（數值在提示框與中央）
+ */
+const legend = computed<LegendPlan>(() => {
+  const w = effectiveWidth.value - props.margin.left - props.margin.right
+  const h = bodyHeight(effectiveHeight.value)
+  const size = (width: number, height: number) => Math.max(0, Math.floor(Math.min(width, height)))
+  if (props.legendPosition === 'none' || !slices.value.length) return { position: props.legendPosition, width: 0, items: [], short: false, diameter: size(w, h) }
+
+  const right = (width: number, short: boolean): LegendPlan => ({ position: 'right', width, items: [], short, diameter: size(w - width - LEGEND_GAP, h) })
+  const bottom = (wanted: number[], short: boolean): LegendPlan => {
+    // 名稱很長的項目最多佔滿一行（名稱用「…」截短）
+    const items = wanted.map((it) => Math.min(it, Math.max(0, w)))
+    // 照 flex-wrap 的規則排，算出要幾行
+    let rows = 1
+    let x = 0
+    for (const it of items) {
+      if (x && x + ITEM_GAP + it > w) {
+        rows++
+        x = 0
+      }
+      x += (x ? ITEM_GAP : 0) + it
+    }
+    return { position: 'bottom', width: w, items, short, diameter: size(w, h - rows * ITEM_H - LEGEND_GAP) }
+  }
+  const plansOf = (short: boolean): LegendPlan[] => {
+    const items = legendItemWidths(short)
+    const below = bottom(items, short)
+    return props.legendPosition === 'bottom' ? [below] : [right(Math.min(props.legendWidth, Math.max(...items)), short), below]
+  }
+  const largest = (plans: LegendPlan[]) => plans.reduce((a, b) => (b.diameter > a.diameter ? b : a))
+
+  const asked = props.legendPosition === 'bottom' ? plansOf(false)[0] : right(props.legendWidth, false)
+  if (asked.diameter >= 160) return asked
+  const full = plansOf(false)
+  const best = full.find((p) => p.diameter >= 160) ?? largest([asked, ...full])
+  return best.diameter >= 120 || !props.showLegendValues ? best : largest([best, ...plansOf(true)])
+})
+const legendPos = computed(() => legend.value.position)
+const diameter = computed(() => legend.value.diameter)
 
 const containerStyle = computed(() => {
   const m = props.margin
@@ -778,7 +828,8 @@ defineExpose({ containerRef })
 
 .pie-figure {
   position: relative;
-  flex: none;
+  /* 大小由 svg 撐；可以縮，放在 grid / flex 裡時格子才不會被圖目前的寬度撐住 */
+  flex: 0 1 auto;
 }
 
 .pie-figure svg {
@@ -864,12 +915,18 @@ defineExpose({ containerRef })
 }
 
 .pie-legend.is-bottom {
+  width: 100%;
   flex-wrap: wrap;
   justify-content: center;
 }
 
+.pie-legend.is-bottom li {
+  max-width: 100%;
+}
+
 .pie-legend.is-bottom .pie-legend-item {
   width: auto;
+  max-width: 100%;
 }
 
 .pie-legend-item {

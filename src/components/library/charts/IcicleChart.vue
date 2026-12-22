@@ -152,7 +152,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -245,7 +245,7 @@ const rootName = computed(() => props.data?.name || t.value.all)
 const topIndex = computed(() => new Map((root.value?.childIds ?? []).map((id, i) => [byId.value.get(id)?.name ?? '', i])))
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(120, props.height), min: () => 120 })
 const narrow = computed(() => svgWidth.value < 420)
 const levelCount = computed(() => (narrow.value ? Math.min(2, props.levels) : props.levels))

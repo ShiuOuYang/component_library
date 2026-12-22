@@ -210,13 +210,13 @@
     <!-- 密度色階 -->
     <div v-if="hasData && props.showLegend" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :style="{ paddingLeft: `${M.l}px` }" data-legend>
       <span>{{ t.legend }}</span>
-      <svg :width="LEG_W + 12" height="30" aria-hidden="true" class="overflow-visible">
+      <svg :width="legendW + 12" height="30" aria-hidden="true" class="overflow-visible">
         <defs>
           <linearGradient :id="`${uid}-grad`" x1="0" x2="1" y1="0" y2="0">
             <stop v-for="s in legendStops" :key="s.o" :offset="s.o" :style="{ stopColor: s.color, stopOpacity: s.opacity }" />
           </linearGradient>
         </defs>
-        <rect x="6" y="2" :width="LEG_W" height="10" rx="2" :fill="`url(#${uid}-grad)`" :style="{ stroke: chartTheme.grid }" />
+        <rect x="6" y="2" :width="legendW" height="10" rx="2" :fill="`url(#${uid}-grad)`" :style="{ stroke: chartTheme.grid }" />
         <text v-for="tk in legendTicks" :key="`lt${tk.v}`" :x="6 + tk.x" y="26" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtCount(tk.v) }}</text>
         <path v-if="legendMarker !== null" :d="`M${6 + legendMarker},13 l-4,6 h8 z`" :style="{ fill: chartTheme.text }" data-legend-marker />
       </svg>
@@ -249,7 +249,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -406,7 +406,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
-const chartW = computed(() => Math.max(200, effectiveWidth.value))
+const chartW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 
 const M = { t: 12, r: 16, b: 44, l: 56 }
 const plotW = computed(() => Math.max(40, chartW.value - M.l - M.r))
@@ -482,7 +482,8 @@ const interp = computed(() => (props.colorRange && props.colorRange.length >= 2 
 const fillOf = (count: number) => (interp.value ? interp.value(tScale.value(count)) : chartPalette.primary)
 const opacityOf = (count: number) => (interp.value ? 1 : MIN_OPACITY + (1 - MIN_OPACITY) * tScale.value(count))
 
-const LEG_W = 160
+/** 色階條的寬度：圖很窄時跟著縮 */
+const legendW = computed(() => Math.min(160, chartW.value - M.l - 12))
 const legendStops = computed(() =>
   [0, 0.25, 0.5, 0.75, 1].map((o) => ({
     o,
@@ -495,7 +496,7 @@ const legendTicks = computed(() => {
   const lo = props.countScale === 'log' ? 1 : 0
   const mid = Math.round(tScale.value.invert(0.5))
   const ticks = [lo, mid, hi].filter((v, k, a) => a.indexOf(v) === k)
-  return ticks.map((v) => ({ v, x: tScale.value(v) * LEG_W }))
+  return ticks.map((v) => ({ v, x: tScale.value(v) * legendW.value }))
 })
 
 // === 參考線 ===
@@ -601,7 +602,7 @@ const selectedEvent = computed(() => binEvent(selBin.value))
 const dimOthers = computed(() => !!selBin.value)
 const legendMarker = computed(() => {
   const b = hoverBin.value ?? selBin.value
-  return b ? tScale.value(b.count) * LEG_W : null
+  return b ? tScale.value(b.count) * legendW.value : null
 })
 
 // === 格子大小 ===

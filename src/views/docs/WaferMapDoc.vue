@@ -56,8 +56,8 @@
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-              <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
-                <WaferMap :data="wafer" value-field="vth" :value-format="(v) => `${v.toFixed(3)} V`" title="Vth 分佈" :width="420" :height="380" />
+              <div style="height: 460px">
+                <WaferMap :data="wafer" value-field="vth" :value-format="(v) => `${v.toFixed(3)} V`" title="Vth 分佈" auto-resize />
               </div>
             </div>
             <ChptCodeBlock :code="valueCode" />
@@ -74,7 +74,9 @@
           </p>
           <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div v-for="w in lot" :key="w.id" class="rounded-lg border border-stroke-light bg-surface-secondary p-2">
-              <WaferMap :data="w.dies" :bins="bins" :grid="lotGrid" :title="`#${w.id}`" :show-legend="false" :width="150" :height="150" :die-gap="0" />
+              <div style="height: 175px">
+                <WaferMap :data="w.dies" :bins="bins" :grid="lotGrid" :title="`#${w.id}`" :show-legend="false" :die-gap="0" auto-resize />
+              </div>
             </div>
           </div>
         </DocLazy>
@@ -90,8 +92,8 @@
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
-              <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
-                <WaferMap :data="panel" :bins="panelBins" shape="panel" :die-aspect="1.6" flip-y title="Panel P-0193" :width="440" :height="220" />
+              <div style="height: 300px">
+                <WaferMap :data="panel" :bins="panelBins" shape="panel" :die-aspect="1.6" flip-y title="Panel P-0193" auto-resize />
               </div>
             </div>
             <ChptCodeBlock :code="panelCode" />
@@ -117,7 +119,6 @@
 </template>
 
 <script setup>
-import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import DocLazy from './components/_DocLazy.vue'
 import { ref } from 'vue'
 import { WaferMap, ChptCodeBlock, ChptSegmented } from '@/components/library'

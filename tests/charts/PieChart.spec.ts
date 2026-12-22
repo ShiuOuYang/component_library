@@ -93,17 +93,18 @@ describe('PieChart：文字', () => {
 
   it('環太薄放不下一位小數：全部改用整數；整數也放不下的那幾塊才不標', async () => {
     const texts = (w: VueWrapper) => slices(w).map((s) => s.find('.pie-slice-label')).map((l) => (l.exists() ? l.text() : ''))
-    // 直徑 184：環厚 34
-    expect(texts(await mountPie())).toEqual(['50.0%', '40.0%', '10.0%'])
+    // 沒有圖例時直徑就是寬度。直徑 184：環厚 34
+    const pie = (width: number, props: Record<string, unknown> = {}) => mountPie({ legendPosition: 'none', width, ...props })
+    expect(texts(await pie(184))).toEqual(['50.0%', '40.0%', '10.0%'])
     wrapper!.unmount()
     // 直徑 144：環厚 26，左右兩側的扇形放不下「50.0%」
-    expect(texts(await mountPie({ width: 360 }))).toEqual(['50%', '40%', '10%'])
+    expect(texts(await pie(144))).toEqual(['50%', '40%', '10%'])
     wrapper!.unmount()
     // 圓餅沒有環：照原本的寫法
-    expect(texts(await mountPie({ width: 360, innerRadiusRatio: 0 }))).toEqual(['50.0%', '40.0%', ''])
+    expect(texts(await pie(144, { innerRadiusRatio: 0 }))).toEqual(['50.0%', '40.0%', ''])
     wrapper!.unmount()
     // 數值沒有比較短的寫法：放不下就不標（環厚 18，「40」放得下、「1234」放不下）
-    expect(texts(await mountPie({ width: 316, sliceLabel: 'value', data: [{ id: 'a', label: 'A', value: 1234 }, { id: 'b', label: 'B', value: 1234 }] }))).toEqual(['', ''])
+    expect(texts(await pie(100, { sliceLabel: 'value', data: [{ id: 'a', label: 'A', value: 1234 }, { id: 'b', label: 'B', value: 1234 }] }))).toEqual(['', ''])
   })
 
   it("sliceLabel='value' / 'none'", async () => {
@@ -236,31 +237,64 @@ describe('PieChart：圖例與互動', () => {
     expect(slice(w, 'run').attributes('tabindex')).toBeUndefined()
   })
 
-  it('右側圖例放不下時自動改放下方', async () => {
-    const w = await mountPie({ width: 300, height: 260 })
-    // 300 − 200 − 16 = 84 < 160 → 下方；一行 1 項、3 行 → 80；直徑 min(300, 260 − 80) = 180
-    expect(w.find('.pie-legend').classes()).toContain('is-bottom')
-    expect(w.find('svg').attributes('width')).toBe('180')
-  })
+  describe('圖例放哪裡，圓才不會太小', () => {
+    const size = (w: VueWrapper) => Number(w.find('svg').attributes('width'))
+    const legendWidth = (w: VueWrapper) => parseInt((w.find('.pie-legend').element as HTMLElement).style.width)
+    const values = (w: VueWrapper) => legend(w).map((b) => b.find('.pie-legend-value').text())
 
-  it('右側放得下、但圓會太小：放下方能更大才改', async () => {
-    // 右側的圓 360 − 216 = 144 < 160；下方 2 行 56 → min(360, 300 − 56) = 244
-    const w = await mountPie({ width: 360, height: 300 })
-    expect(w.find('.pie-legend').classes()).toContain('is-bottom')
-    expect(w.find('svg').attributes('width')).toBe('244')
-    // 高度只有 190：下方 min(360, 190 − 56) = 134，沒有比較大，維持右側
-    await w.setProps({ height: 190 })
-    expect(w.find('.pie-legend').classes()).toContain('is-right')
-    expect(w.find('svg').attributes('width')).toBe('144')
-    // 右側的圓有 160 以上就照指定的放右側
-    await w.setProps({ width: 376, height: 300 })
-    expect(w.find('.pie-legend').classes()).toContain('is-right')
+    it('照指定的寬度放右側，圓有 160 以上就不動', async () => {
+      const w = await mountPie({ width: 376, height: 300 })
+      expect(w.find('.pie-legend').classes()).toContain('is-right')
+      expect(legendWidth(w)).toBe(200)
+      expect(size(w)).toBe(160)
+    })
+
+    it('圓不到 160：右側圖例先縮到內容的寬度', async () => {
+      const w = await mountPie({ width: 360, height: 300 })
+      expect(w.find('.pie-legend').classes()).toContain('is-right')
+      expect(legendWidth(w)).toBeLessThan(200)
+      expect(size(w)).toBe(360 - 16 - legendWidth(w))
+      expect(size(w)).toBeGreaterThan(160)
+    })
+
+    it('縮了還是不到 160：放下方', async () => {
+      const w = await mountPie({ width: 300, height: 260 })
+      expect(w.find('.pie-legend').classes()).toContain('is-bottom')
+      // 一行 1 項、3 行 × 24，加上與圓的間隔 16
+      expect(size(w)).toBe(260 - 3 * 24 - 16)
+      expect(values(w)[0]).toBe('50 · 50.0%')
+    })
+
+    it('怎麼放都不到 120：圖例只寫百分比；showLegendValues=false 沒有東西可省，照最大的放', async () => {
+      const w = await mountPie({ width: 220, height: 170 })
+      expect(values(w)).toEqual(['50.0%', '40.0%', '10.0%'])
+      const short = size(w)
+      await w.setProps({ valueFormat: (v: number) => `${v} 片` })
+      expect(size(w)).toBe(short)
+      await w.setProps({ showLegendValues: false })
+      expect(size(w)).toBeGreaterThanOrEqual(short)
+    })
+
+    it('名稱比整張圖還長：那一項最多佔滿一行，不撐出去', async () => {
+      const w = await mountPie({ width: 300, height: 260, data: [{ label: '自動光學檢查站第三號機（含覆判人員與重工暫存區）', value: 90 }, ...DATA.slice(1)] })
+      expect(w.find('.pie-legend').classes()).toContain('is-bottom')
+      expect((w.find('.pie-legend li').element as HTMLElement).style.minWidth).toBe('300px')
+    })
+
+    it('點圖例隱藏一項：圓的大小與圖例的排法不變', async () => {
+      const w = await mountPie({ width: 300, height: 260 })
+      const widths = () => w.findAll('.pie-legend li').map((li) => (li.element as HTMLElement).style.minWidth)
+      const before = [size(w), widths()]
+      await legend(w)[0].trigger('click')
+      expect(legend(w)[0].attributes('aria-pressed')).toBe('false')
+      expect([size(w), widths()]).toEqual(before)
+    })
   })
 
   it("legendPosition='bottom'：直徑扣掉下方圖例；'none'：沒有圖例", async () => {
     const w = await mountPie({ legendPosition: 'bottom' })
-    // 寬 400 一行放 2 項，3 項 → 2 行 × 24 + 8 = 56；直徑 min(400, 200 − 56) = 144
-    expect(w.find('svg').attributes('width')).toBe('144')
+    // 寬 400 一行放 2 項，3 項 → 2 行 × 24 + 間隔 16 = 64；直徑 min(400, 200 − 64) = 136
+    expect(w.find('svg').attributes('width')).toBe('136')
     expect(w.find('.pie-legend').classes()).toContain('is-bottom')
     await w.setProps({ legendPosition: 'none' })
     expect(w.find('.pie-legend').exists()).toBe(false)

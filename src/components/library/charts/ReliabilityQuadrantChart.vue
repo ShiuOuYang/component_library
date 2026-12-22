@@ -35,7 +35,7 @@
             <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
             <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
           </template>
-          <text :x="M.l + plotW / 2" :y="svgHeight - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.xAxis(props.unit) }}</text>
+          <text :x="xTitle.x" :y="svgHeight - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xTitle.text }}<title v-if="xTitle.full">{{ xTitle.full }}</title></text>
           <text :x="12" :y="M.t + plotH / 2" :transform="`rotate(-90, 12, ${M.t + plotH / 2})`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.yAxis(props.unit) }}</text>
         </g>
         <!-- 可拖曳的象限界線（點畫在後面，點擊點仍優先） -->
@@ -86,7 +86,7 @@
           <path :d="trailPath" fill="none" stroke-width="1.5" stroke-dasharray="4 3" :style="{ stroke: chartTheme.text }" :marker-end="`url(#${uid}-arrow)`" />
           <g v-for="(p, i) in trailPoints" :key="i">
             <circle :cx="p.x" :cy="p.y" r="3" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" />
-            <text :x="p.x + 6" :y="p.y - 6" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ p.label }}</text>
+            <text v-if="trailLabels[i]" :x="trailLabels[i]!.x" :y="trailLabels[i]!.y" :text-anchor="trailLabels[i]!.anchor" font-size="10" :style="{ fill: chartTheme.textMuted }" data-trail-label>{{ p.label }}</text>
           </g>
         </g>
         <!-- 設備 -->
@@ -121,13 +121,16 @@
             :fill-opacity="selectedEq && selectedEq !== s.equipment ? 0.4 : 0.9"
           />
           <text
-            :x="labelLeft(s) ? sx(s.mtbf!) - radius(s) - 4 : sx(s.mtbf!) + radius(s) + 4"
-            :y="sy(s.mttr!)"
-            dy="0.35em"
-            :text-anchor="labelLeft(s) ? 'end' : 'start'"
-            font-size="11" :font-weight="selectedEq === s.equipment ? 700 : 400" :style="{ fill: chartTheme.text }" aria-hidden="true">
-            {{ s.equipment }}
-          </text>
+            v-if="labelSpots.get(s.equipment)"
+            :x="labelSpots.get(s.equipment)!.x"
+            :y="labelSpots.get(s.equipment)!.y"
+            :text-anchor="labelSpots.get(s.equipment)!.anchor"
+            font-size="11"
+            :font-weight="selectedEq === s.equipment ? 700 : 400"
+            :style="{ fill: chartTheme.text }"
+            aria-hidden="true"
+            data-point-label
+          >{{ s.equipment }}</text>
         </g>
       </svg>
       <div v-if="tipStat" class="pointer-events-none absolute z-10 min-w-44 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
@@ -185,10 +188,11 @@
 import { computed, ref, shallowRef, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { centeredLabel, placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import {
   niceTarget,
   quadrantMembers,
@@ -305,7 +309,7 @@ const counts = computed(() => {
 
 // ---- 版面 ----
 const M = { l: 52, r: 16, t: 12, b: 40 }
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 320))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
 const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xScale = computed(() => {
@@ -333,8 +337,43 @@ const xTicks = computed(() => xScale.value.ticks(4).filter((v) => ['1', '2', '5'
 const yTicks = computed(() => yScale.value.ticks(5))
 const maxDown = computed(() => Math.max(1e-9, ...plotted.value.map((s) => s.downtime)))
 const radius = (s: ReliabilityStat) => 5 + 9 * Math.sqrt(s.downtime / maxDown.value)
-/** 靠右邊的點，標籤放左邊，避免被切掉 */
-const labelLeft = (s: ReliabilityStat) => sx(s.mtbf!) > M.l + plotW.value * 0.8
+const xTitle = computed(() => centeredLabel(t.value.xAxis(props.unit), M.l + plotW.value / 2, svgWidth.value, 11))
+/** 四個角落的象限名稱：設備名稱要讓開 */
+const cornerBoxes = computed(() => {
+  const [l, r] = [M.l + 6, svgWidth.value - M.r - 6]
+  const [top, low] = [M.t + 14, ty.value + 14]
+  const name = t.value.quadrants
+  return [
+    textBox(name.critical, { x: l, y: top, anchor: 'start' }, 11),
+    textBox(name.maintainability, { x: r, y: top, anchor: 'end' }, 11),
+    textBox(name.reliability, { x: l, y: low, anchor: 'start' }, 11),
+    textBox(name.good, { x: r, y: low, anchor: 'end' }, 11),
+  ]
+})
+/** 圓點四周可以寫字的位置：右、左、上、下 */
+function around(x: number, y: number, r: number, fontSize: number): TextSpot[] {
+  const mid = y + fontSize * 0.35
+  return [
+    { x: x + r + 4, y: mid, anchor: 'start' },
+    { x: x - r - 4, y: mid, anchor: 'end' },
+    { x, y: y - r - 4, anchor: 'middle' },
+    { x, y: y + r + fontSize, anchor: 'middle' },
+  ]
+}
+const dotBox = (s: ReliabilityStat): Box => {
+  const [x, y, r] = [sx(s.mtbf!), sy(s.mttr!), radius(s)]
+  return { left: x - r, right: x + r, top: y - r, bottom: y + r }
+}
+const labelRoom = computed(() => ({ left: M.l, right: svgWidth.value, top: M.t, bottom: M.t + plotH.value }))
+/** 設備名稱：不壓到別的名稱，停機久的先挑位置；擠不下的不寫（滑過、點選看得到） */
+const labelSpots = computed(() => {
+  const list = [...plotted.value].sort((a, b) => b.downtime - a.downtime)
+  const spots = placeLabels(
+    list.map((s) => ({ text: s.equipment, spots: around(sx(s.mtbf!), sy(s.mttr!), radius(s), 11) })),
+    { fontSize: 11, within: labelRoom.value, taken: cornerBoxes.value, marks: list.map((s) => dotBox(s)) },
+  )
+  return new Map(list.map((s, i) => [s.equipment, spots[i]]))
+})
 
 // ---- 文字 ----
 const num = (v: number) => d3.format(',.4~g')(v)
@@ -357,6 +396,14 @@ const trailStats = computed(() => (selectedEq.value && props.periods.length ? re
 const trailPoints = computed(() =>
   trailStats.value.filter((s) => s.mtbf !== null && s.mttr !== null).map((s) => ({ x: sx(s.mtbf!), y: sy(s.mttr!), label: s.label })),
 )
+/** 軌跡的期間名稱：讓開設備名稱，從最近的開始挑位置 */
+const trailLabels = computed(() => {
+  const names = [...labelSpots.value].flatMap(([eq, spot]) => (spot ? [textBox(eq, spot, 11)] : []))
+  return placeLabels(
+    trailPoints.value.map((p) => ({ text: p.label, spots: [{ x: p.x + 6, y: p.y - 6, anchor: 'start' as const }, ...around(p.x, p.y, 3, 10)] })).reverse(),
+    { fontSize: 10, within: labelRoom.value, taken: [...cornerBoxes.value, ...names] },
+  ).reverse()
+})
 const trailPath = computed(() => trailPoints.value.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' '))
 
 // ---- 象限篩選 ----

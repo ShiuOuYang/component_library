@@ -38,6 +38,12 @@ export function fitLabel(text: string, maxWidth: number, fontSize: number): { te
   return { text: shown, full: shown === text ? null : text }
 }
 
+/** 圖塊裡的文字：連兩個字都放不下就不寫（剩一個字加「…」看不出是什麼，完整名稱在提示框裡） */
+export function fitInside(text: string, maxWidth: number, fontSize: number): string {
+  const { text: shown, full } = fitLabel(text, maxWidth, fontSize)
+  return full !== null && Array.from(shown).length < 3 ? '' : shown
+}
+
 /** 依量測函式截斷文字，超出時補「…」（二分找放得下的最長前綴）；量不到字型時用 estimateTextWidth */
 export function truncateText(text: string, maxWidth: number, measure: (s: string) => number): string {
   if (measure(text) <= maxWidth) return text

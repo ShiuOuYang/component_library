@@ -22,7 +22,12 @@
           @blur="clearHover"
           @mouseleave="clearHover"
         >
-          <text :x="M.l" :y="12" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ panel.title }}</text>
+          <text :x="sideLabel ? M.l : 0" :y="12" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ panel.title }}</text>
+          <!-- 圖窄時目標線的說明寫在標題下面，右邊不留空 -->
+          <g v-if="!sideLabel && props.target > yDomain[0]" aria-hidden="true" data-target-legend>
+            <line x1="0" x2="16" y1="23" y2="23" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" />
+            <text x="20" y="23" dy="0.35em" font-size="10" :style="{ fill: chartTheme.danger }">{{ t.target(pct0(props.target)) }}</text>
+          </g>
           <!-- 已選與滑過的評估者底色 -->
           <rect
             v-if="selIndex !== null"
@@ -52,7 +57,7 @@
               <text :x="M.l - 6" :y="ys(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pct0(tk) }}</text>
             </template>
             <line v-if="props.target > yDomain[0]" :x1="M.l" :x2="panelW - M.r" :y1="ys(props.target)" :y2="ys(props.target)" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-target />
-            <text v-if="props.target > yDomain[0]" :x="panelW - M.r + 4" :y="ys(props.target)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.danger }">{{ t.target(pct0(props.target)) }}</text>
+            <text v-if="sideLabel && props.target > yDomain[0]" :x="panelW - M.r + 4" :y="ys(props.target)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.danger }">{{ t.target(pct0(props.target)) }}</text>
           </g>
           <g v-for="(it, i) in panel.items" :key="it.appraiser" :data-item="it.appraiser" :opacity="selIndex !== null && selIndex !== i ? 0.35 : 1">
             <template v-if="it.rate">
@@ -67,17 +72,15 @@
                 :stroke-width="selIndex === i ? 2 : 1.5"
                 :data-below="it.rate.rate < props.target || undefined"
               />
-              <text :x="bx(i) + 9" :y="ys(it.rate.rate)" dy="0.35em" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ pct0(it.rate.rate) }}</text>
+              <text :x="bx(i) + (rateOnRight(i) ? 9 : -9)" :y="ys(it.rate.rate)" dy="0.35em" :text-anchor="rateOnRight(i) ? 'start' : 'end'" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ pct0(it.rate.rate) }}</text>
             </template>
             <text
-              :x="bx(i)"
-              :y="svgHeight - M.b + 16"
-              text-anchor="middle"
+              v-bind="bandNameAttrs(names.tilted, bx(i), svgHeight - M.b, 16)"
               font-size="11"
               :font-weight="selIndex === i || (hover && hover.index === i) ? 600 : 400"
               :style="{ fill: chartTheme.text }"
               aria-hidden="true"
-            >{{ clipText(it.appraiser, bandW - 4) }}</text>
+            >{{ names.texts[i] }}</text>
             <!-- 滑鼠感應區：整欄 -->
             <rect
               :x="bx(i) - bandW / 2"
@@ -115,8 +118,8 @@
 
     <template v-if="ready">
       <!-- 摘要表 -->
-      <div v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-        <table class="w-full min-w-[36rem] border-collapse text-xs" data-summary>
+      <div v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <table class="w-full whitespace-nowrap border-collapse text-xs" data-summary>
           <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.summary }}</caption>
           <thead>
             <tr class="border-b border-stroke-default text-content-secondary">
@@ -165,8 +168,8 @@
       </div>
 
       <!-- 誤判 -->
-      <div v-if="a.hasStandard" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-        <table class="w-full border-collapse text-xs" data-misclass>
+      <div v-if="a.hasStandard" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <table class="w-full whitespace-nowrap border-collapse text-xs" data-misclass>
           <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.misclassification }}</caption>
           <thead>
             <tr class="border-b border-stroke-default text-content-secondary">
@@ -205,8 +208,8 @@
           </label>
           <span class="tabular-nums" data-problem-count>{{ t.problemCount(problemPartsOf(selRow.appraiser).length) }}</span>
         </div>
-        <div v-scroll-region="t.details" class="relative overflow-x-auto border-t border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-          <table class="w-full border-collapse text-xs">
+        <div v-scroll-region="t.details" class="relative grid grid-cols-1 overflow-x-auto border-t border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+          <table class="w-full whitespace-nowrap border-collapse text-xs">
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
                 <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.part }}</th>
@@ -244,13 +247,13 @@
 import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
@@ -344,8 +347,6 @@ const a = computed(() =>
 const ready = computed(() => a.value.parts.length > 0 && a.value.appraisers.length > 0)
 
 // ---- 圖 ----
-// 右側留白放目標線的標籤（放在繪圖區裡會和最右邊的點標籤重疊）
-const M = { l: 40, r: 64, t: 26, b: 26 }
 const panels = computed(() => {
   const mk = (key: string, title: string, pick: (r: AppraiserAgreement) => AgreementRate | null) => {
     const items = a.value.byAppraiser.map((r) => ({ appraiser: r.appraiser, rate: pick(r) }))
@@ -362,7 +363,7 @@ const panels = computed(() => {
   return out
 })
 const panelW = computed(() => {
-  const w = Math.max(effectiveWidth.value, 280)
+  const w = Math.max(MIN_CHART_WIDTH, effectiveWidth.value)
   return panels.value.length > 1 && w >= 560 ? (w - 16) / 2 : w
 })
 /** 兩張圖放不下一排時上下排 */
@@ -370,14 +371,23 @@ const panelRows = computed(() => (panelW.value < effectiveWidth.value ? 1 : pane
 /** 圖區總高：在 ChptChartFrame 裡放得下時長高；底下還有明細表，不縮短 */
 const plotArea = useFrameHeight(props, { natural: () => props.height * panelRows.value, min: () => props.height * panelRows.value })
 const svgHeight = computed(() => plotArea.value / panelRows.value)
-const bandW = computed(() => (panelW.value - M.l - M.r) / Math.max(1, a.value.appraisers.length))
-const bx = (i: number) => M.l + bandW.value * (i + 0.5)
+/** 目標線的標籤放右側留白（放在繪圖區裡會和最右邊的點標籤重疊）；圖窄時寫到標題下面，寬度留給圖 */
+const sideLabel = computed(() => panelW.value >= 360)
+const LEFT = 40
+const right = computed(() => (sideLabel.value ? 64 : 12))
+const bandW = computed(() => (panelW.value - LEFT - right.value) / Math.max(1, a.value.appraisers.length))
+const bx = (i: number) => LEFT + bandW.value * (i + 0.5)
+/** 評估者的名字：放不下時斜著寫 */
+const names = computed(() => bandNames(a.value.appraisers.map((text, i) => ({ at: bx(i), text, width: bandW.value })), { fontSize: 11, left: 0, chartHeight: svgHeight.value, flat: 26 }))
+const M = computed(() => ({ l: LEFT, r: right.value, t: sideLabel.value ? 26 : 40, b: names.value.height }))
+/** 一致率寫在點的右邊；最右邊那一欄放不下時寫左邊 */
+const rateOnRight = (i: number) => bx(i) + 37 <= panelW.value
 const yDomain = computed<[number, number]>(() => {
   const lows = a.value.byAppraiser.flatMap((r) => [r.within?.lo, r.vsStandard?.lo]).filter((v): v is number => typeof v === 'number')
   const lo = Math.min(props.target, ...lows)
   return [Math.max(0, Math.floor(lo * 10) / 10 - 0.05), 1]
 })
-const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([svgHeight.value - M.b, M.t]))
+const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([svgHeight.value - M.value.b, M.value.t]))
 const ys = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
 

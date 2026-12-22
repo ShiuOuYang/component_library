@@ -216,7 +216,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
@@ -402,7 +402,7 @@ const logRankText = computed(() => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(160, effectiveHeight.value))
 /** 觀察中數量表：標題一列、每組一列 */
 const RISK_ROW = 14

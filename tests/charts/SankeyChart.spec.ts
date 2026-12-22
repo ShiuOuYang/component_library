@@ -131,10 +131,12 @@ describe('SankeyChart', () => {
     expect(neu.w.findAll('path.sankey-link')[0].attributes('style')).toContain('--t-stroke-dark')
   })
 
-  it('窄的時候截斷名稱、不顯示數量；valueFormat；showValues=false', () => {
+  it('窄的時候不顯示數量，名稱不壓到別的節點；valueFormat；showValues=false', () => {
     const narrow = mountIt({ width: 260 })
-    expect(narrow.node('SMT').text()).toMatch(/…$/)
+    expect(narrow.node('SMT').text()).toMatch(/^SMT/)
     expect(narrow.node('SMT').text()).not.toContain('片')
+    // 名稱沒寫數量時，aria-label 也不以數量開頭（WCAG 2.5.3）
+    expect(narrow.node('SMT').attributes('aria-label')).toMatch(/^SMT 爐後 AOI, /)
     const f = mountIt({ valueFormat: (v: number) => `#${v}` })
     expect(f.node('MRB').text()).toContain('#300 片')
     expect(mountIt({ showValues: false }).node('MRB').text()).toBe('MRB')

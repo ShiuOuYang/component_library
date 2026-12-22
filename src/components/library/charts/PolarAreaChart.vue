@@ -4,7 +4,7 @@
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
-      <div class="relative self-center" :style="{ width: `${diameter}px` }">
+      <div class="relative self-center">
         <svg
           :width="diameter"
           :height="diameter"
@@ -58,12 +58,12 @@
             <!-- 平均線 -->
             <g v-if="props.showAverage && average > 0" aria-hidden="true" data-average>
               <circle :r="rOf(average)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.25" stroke-dasharray="4 3" />
-              <text :x="4" :y="-rOf(average) - 4" class="text-[10px]" :style="{ fill: chartTheme.textMuted }">{{ t.average }} {{ fmt(average) }}</text>
+              <text :x="4" :y="averageY" class="pa-ring-label text-[10px]" :style="{ fill: chartTheme.text }">{{ t.average }} {{ averageText }}</text>
             </g>
 
             <!-- 刻度數字（正上方） -->
             <g v-if="props.showGrid" aria-hidden="true">
-              <text v-for="tk in ticks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+              <text v-for="tk in labelledTicks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="pa-ring-label text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
             </g>
 
             <!-- 外圈標籤 -->
@@ -335,6 +335,9 @@ const inner = computed(() => outer.value * Math.min(0.6, Math.max(0, props.inner
 const ticks = computed(() => polarTicks(result.value.max || 1, 3))
 const domainMax = computed(() => Math.max(result.value.max, ticks.value[ticks.value.length - 1] ?? 0) || 1)
 const rOf = (v: number) => polarRadius(v, domainMax.value, inner.value, outer.value, props.scale)
+/** 平均線的文字寫在線的外側；與它重疊的刻度數字不寫（圈還在） */
+const averageY = computed(() => -rOf(average.value) - 4)
+const labelledTicks = computed(() => (props.showAverage && average.value > 0 ? ticks.value.filter((tk) => Math.abs(-rOf(tk) + 11 - averageY.value) >= 10) : ticks.value))
 const startRad = computed(() => (props.startAngle * Math.PI) / 180)
 const angles = (i: number) => polarAngles(i, sectors.value.length, startRad.value)
 /** 角度 0 = 正上方、順時針 → 畫面座標 */
@@ -359,6 +362,8 @@ const colorOfGroup = (g: string) => {
 const defaultFormat = d3.format(',~f')
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
 const pct = (share: number) => d3.format('.1~%')(share)
+/** 平均常常除不盡：四位有效數字就好 */
+const averageText = computed(() => (props.valueFormat ? props.valueFormat(average.value) : defaultFormat(Number(average.value.toPrecision(4)))))
 const valueText = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
 const peak = computed(() => sectors.value.reduce<(typeof sectors.value)[number] | null>((m, s) => (!m || s.total > m.total ? s : m), null))
 const ariaLabel = computed(() => {
@@ -543,6 +548,14 @@ defineExpose({
 
 .pa-svg {
   outline: none;
+}
+
+/* 刻度與平均寫在扇形上面：描一圈底色才看得清楚 */
+.pa-ring-label {
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .pa-svg:focus-visible {

@@ -53,9 +53,9 @@
     <div class="flex flex-none border-b border-stroke-default" :style="{ height: `${AXIS_HEIGHT}px`, paddingRight: `${gutter}px` }">
       <div
         class="flex flex-none items-end truncate px-2 pb-1 text-xs font-semibold text-content-secondary"
-        :style="{ width: `${labelWidth}px` }"
+        :style="{ width: `${labelW}px` }"
       >{{ labelHeader }}</div>
-      <svg class="gantt-axis block flex-none" :width="plotWidth" :height="AXIS_HEIGHT" aria-hidden="true">
+      <svg class="gantt-axis block min-w-0 max-w-full" :width="plotWidth" :height="AXIS_HEIGHT" aria-hidden="true">
         <g class="gantt-upper-axis">
           <line
             v-for="seg in upperTicks"
@@ -114,11 +114,11 @@
           :key="`label-${r.def.value}`"
           class="gantt-row-label absolute left-0 flex items-center border-b border-stroke-light px-2 text-sm text-content-primary"
           :class="{ 'bg-surface-secondary': r.index % 2 === 1 }"
-          :style="{ top: `${r.y}px`, height: `${rowHeight}px`, width: `${labelWidth}px` }"
+          :style="{ top: `${r.y}px`, height: `${rowHeight}px`, width: `${labelW}px` }"
           @click="onRowClick(r.index)"
         >
           <slot name="row-label" :row="r.def" :index="r.index" :tasks="rowData(r.index)">
-            <span class="truncate" :title="r.def.label">{{ r.def.label }}</span>
+            <span :class="labelW < props.labelWidth && rowHeight >= 32 ? 'line-clamp-2 break-words text-xs leading-tight' : 'truncate'" :title="r.def.label">{{ r.def.label }}</span>
           </slot>
         </div>
 
@@ -127,7 +127,7 @@
           ref="plotRef"
           class="gantt-plot absolute top-0"
           :class="{ 'is-zoomed': isZoomed }"
-          :style="{ left: `${labelWidth}px` }"
+          :style="{ left: `${labelW}px` }"
           :width="plotWidth"
           :height="contentHeight"
           :role="editable ? 'group' : 'img'"
@@ -712,8 +712,11 @@ function measureGutter(): void {
   gutter.value = el && !props.autoHeight ? Math.max(0, el.offsetWidth - el.clientWidth) : 0
 }
 
+/** 列名欄寬：圖窄時最多佔三分之一，時間軸才不會被擠到看不出長短（放不下的名稱換成兩行） */
+const labelW = computed(() => Math.min(props.labelWidth, Math.max(72, Math.floor((effectiveWidth.value - props.margin.left - props.margin.right) / 3))))
+
 const plotWidth = computed(() =>
-  Math.max(0, Math.floor(effectiveWidth.value - props.margin.left - props.margin.right - props.labelWidth - gutter.value))
+  Math.max(0, Math.floor(effectiveWidth.value - props.margin.left - props.margin.right - labelW.value - gutter.value))
 )
 
 const containerStyle = computed(() => {

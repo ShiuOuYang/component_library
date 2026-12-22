@@ -214,7 +214,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -415,7 +415,7 @@ function pickSide(r: TornadoRow, left: boolean): void {
 
 // === 版面 ===
 const ROW = 28
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const M = computed(() => {
   let widest = Math.max(40, ...rows.value.map((r) => estimateTextWidth(r.label, 11)))
   if (props.showCombined) widest = Math.max(widest, estimateTextWidth(t.value.combinedRow, 11))
@@ -434,13 +434,17 @@ const xDomain = computed<[number, number]>(() => {
   const pad = (hi - lo) * 0.05
   return extra.reduce<[number, number]>(([a, b], v) => [Math.min(a, v - pad), Math.max(b, v + pad)], [lo, hi])
 })
-const xs = computed(() =>
-  d3
-    .scaleLinear()
-    .domain(xDomain.value)
-    .range([M.value.l, M.value.l + plotW.value])
-    .nice(),
-)
+const xs = computed(() => {
+  const [x0, x1] = [M.value.l, M.value.l + plotW.value]
+  const scale = d3.scaleLinear().domain(xDomain.value).range([x0, x1]).nice()
+  // 兩端的數值寫在長條外側：放不下時把刻度往內縮，不壓到名稱、也不超出圖外
+  let [padL, padR] = [0, 0]
+  for (const r of rows.value) {
+    if (r.min < props.baseline) padL = Math.max(padL, x0 + 4 + estimateTextWidth(fmt(r.min), 10) - scale(r.min))
+    if (r.max > props.baseline) padR = Math.max(padR, scale(r.max) + 8 + estimateTextWidth(fmt(r.max), 10) - svgWidth.value)
+  }
+  return padL + padR < plotW.value * 0.5 ? scale.range([x0 + Math.ceil(padL), x1 - Math.ceil(padR)]) : scale
+})
 const bx = computed(() => xs.value(props.baseline))
 const tx = computed(() => (targetOk.value ? xs.value(props.target as number) : 0))
 const xTicks = computed(() => {

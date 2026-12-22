@@ -176,7 +176,7 @@ const propsRows = [
   { name: 'innerRadiusRatio', type: 'number', def: '0.6', desc: '內半徑比例：0 為圓餅，0.6 為環圈' },
   { name: 'gap', type: 'number', def: '2', desc: '扇形之間的縫（px，內外圈一樣寬）' },
   { name: 'sliceLabel', type: "'percent' | 'value' | 'none'", def: "'percent'", desc: '扇形上的文字；只在放得下的扇形上標（環太薄時百分比改用整數），文字色依底色自動選白或深色' },
-  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；放右側圓會小於 160px、放下方可以更大時（例如手機）自動改放下方' },
+  { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；圓會小於 160px 時（例如手機），先把右側圖例縮到內容的寬度，還是不夠就改放下方；圓不到 120px 時只寫百分比' },
   { name: 'showLegendValues', type: 'boolean', def: 'true', desc: '圖例顯示數值與百分比' },
   { name: 'showCenter / centerLabel', type: 'boolean / string', def: "true / '總計'", desc: '環圈中央顯示總數與說明文字' },
   { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '數值格式' },

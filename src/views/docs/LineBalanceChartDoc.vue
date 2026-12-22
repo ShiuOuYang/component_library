@@ -163,7 +163,7 @@ const props = [
   { name: 'showAverage', type: 'boolean', def: 'false', desc: '畫平均週期線（依人數加權）' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'width / height', type: 'number', def: '720 / 360', desc: '尺寸（autoResize 時跟著容器）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小；站名放不下時斜著寫' },
   { name: 'valueFormat', type: '(v) => string', def: 'null', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有工站時的文字' },
 ]

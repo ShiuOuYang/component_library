@@ -304,7 +304,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -643,7 +643,7 @@ function zoomToRange(): void {
 }
 
 // === 版面 ===
-const svgW = computed(() => Math.max(200, effectiveWidth.value))
+const svgW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const yAxisTitle = computed(() => t.value.axisTitle(props.yLabel, props.unit))
 const M = computed(() => ({ t: 12, r: 16, b: 26, l: (yAxisTitle.value ? 24 : 0) + 44 }))
 const plotW = computed(() => Math.max(40, svgW.value - M.value.l - M.value.r))

@@ -33,8 +33,17 @@ async function update(props: Record<string, unknown>) {
 }
 const all = (selector: string) => wrapper.findAll(selector).map((w) => w.element as SVGElement)
 const read = (selector: string, name: string) => all(selector).map((el) => Number(el.getAttribute(name)))
-/** 等動畫跑完 */
-const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms))
+/**
+ * 等動畫跑完：d3 跑完會拿掉元素上的 __transition。
+ * 不等固定的時間：機器忙的時候，動畫的一格就可能算超過 200 毫秒，讀到的是中途的高度
+ */
+const settle = () =>
+  vi.waitFor(
+    () => {
+      if (all('svg *').some((el) => '__transition' in el)) throw new Error('動畫還沒跑完')
+    },
+    { timeout: 4000, interval: 10 }
+  )
 
 describe('DualAxisComboChart：動畫', () => {
   it('第一次畫：長條從基準線長出來，圓點、散點、參考線一開始就在自己的位置', async () => {
@@ -46,7 +55,7 @@ describe('DualAxisComboChart：動畫', () => {
     const at = () => ({ dots: [read('.line-dot', 'cx'), read('.line-dot', 'cy')], scatter: [read('.scatter-dot', 'cx'), read('.scatter-dot', 'cy')], line: read('.trigger-line', 'y1'), label: [read('.trigger-label', 'x'), read('.trigger-label', 'y')] })
     expect(read('.bar', 'height')).toEqual([0, 0, 0])
     const first = at()
-    await settle(200)
+    await settle()
     expect(at()).toEqual(first)
     // 不是全部擠在左上角
     expect(new Set(first.dots[0]).size).toBe(3)
@@ -56,7 +65,7 @@ describe('DualAxisComboChart：動畫', () => {
 
   it('改大小：長條留在原地直接到新的位置，不會從 0 重新長', async () => {
     await mountChart({ layers: [bar(), line()], animationDuration: 40 })
-    await settle(150)
+    await settle()
     const bars = all('.bar')
     const heights = read('.bar', 'height')
     const xs = read('.bar', 'x')
@@ -66,20 +75,20 @@ describe('DualAxisComboChart：動畫', () => {
     expect(read('.bar', 'x')[2]).toBeGreaterThan(xs[2])
     // 圓點跟著一起到位
     const dots = read('.line-dot', 'cx')
-    await settle(120)
+    await settle()
     expect(read('.line-dot', 'cx')).toEqual(dots)
   })
 
   it('資料更新：同一筆是同一根長條，從原本的高度變過去；新的才從基準線長出來，少掉的馬上移除', async () => {
     await mountChart({ layers: [bar()], animationDuration: 60 })
-    await settle(200)
+    await settle()
     const before = all('.bar')
     const heights = read('.bar', 'height')
     await update({ layers: [bar([{ m: '二月', n: 40, y: 1 }, { m: '三月', n: 30, y: 1 }, { m: '四月', n: 10, y: 1 }])] })
     const after = all('.bar')
     expect(after.slice(0, 2)).toEqual(before.slice(1))
     expect(read('.bar', 'height')).toEqual([heights[1], heights[2], 0])
-    await settle(200)
+    await settle()
     const last = read('.bar', 'height')
     expect(last[0]).toBeCloseTo(heights[1] * 2)
     expect(last[1]).toBeCloseTo(heights[2])

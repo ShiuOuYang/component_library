@@ -13,12 +13,12 @@
           :style="{ fill: chartTheme.textMuted }"
         >{{ weekdayLabel(r) }}</text>
       </svg>
-      <div ref="scroller" class="relative min-w-0 overflow-x-auto">
+      <div ref="scroller" class="relative grid min-w-0 grid-cols-1 overflow-x-auto">
         <svg
           ref="svg"
           :width="layout.width"
           :height="layout.height"
-          class="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))]"
+          class="block max-w-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))]"
           tabindex="0"
           role="application"
           :aria-label="ariaLabel"

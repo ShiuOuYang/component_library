@@ -203,7 +203,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -448,7 +448,7 @@ const xAxisText = computed(() => t.value.meanAxis(aName.value, bName.value))
 const yAxisText = computed(() => t.value.diffAxis(aName.value, bName.value, modeLocal.value === 'percent'))
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(180, effectiveHeight.value))
 const yDomain = computed<[number, number]>(() => {
   const vs = points.value.map((p) => p.diff)

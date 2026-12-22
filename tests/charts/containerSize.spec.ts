@@ -185,6 +185,28 @@ describe('量容器的大小', () => {
     expect(log.at(-1)).toBe('畫 360')
   })
 
+  it('跟著容器大小的期間，容器標上 data-chart-fit（樣式靠它讓 grid / flex 的格子縮得下去），量之前就要標好', async () => {
+    const marked: boolean[] = []
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      marked.push(this.hasAttribute('data-chart-fit'))
+      return new DOMRect(0, 0, box.width, box.height)
+    })
+    const { state } = chart()
+    expect(marked.length).toBeGreaterThan(0)
+    expect(marked.every(Boolean)).toBe(true)
+    const el = document.querySelector('[data-box="a"]')!
+    state.on = false
+    await nextTick()
+    expect(el.hasAttribute('data-chart-fit')).toBe(false)
+    state.on = true
+    await nextTick()
+    expect(el.hasAttribute('data-chart-fit')).toBe(true)
+    state.shown = 'b'
+    await nextTick()
+    expect(el.hasAttribute('data-chart-fit'), '換掉的容器不留標記').toBe(false)
+    expect(document.querySelector('[data-box="b"]')!.hasAttribute('data-chart-fit')).toBe(true)
+  })
+
   it('卸載：停止監看，等著的更新也取消', async () => {
     const { log } = chart()
     live()[0].fire()

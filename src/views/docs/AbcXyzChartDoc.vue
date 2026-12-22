@@ -126,7 +126,7 @@ const props = [
   { name: 'highlight', type: 'string', def: "''", desc: '搜尋的文字（v-model:highlight）；比對料號與名稱，不分大小寫' },
   { name: 'listLimit', type: 'number', def: '50', desc: '選取格子後明細最多列幾項（依目前的排序取前幾項；點選的料號一定會列出）' },
   { name: 'readonly', type: 'boolean', def: 'false', desc: '不顯示門檻輸入（仍可選格子）' },
-  { name: 'width', type: 'number', def: '860', desc: '寬度（autoResize 時忽略）；寬度不足時柏拉圖換到矩陣下方' },
+  { name: 'width', type: 'number', def: '860', desc: '寬度（autoResize 時忽略）；寬度不足時柏拉圖換到矩陣下方、矩陣的格子縮窄' },
   { name: 'autoResize', type: 'boolean', def: 'false', desc: '跟著容器寬度' },
   { name: 'debounceDelay', type: 'number', def: '100', desc: 'autoResize 的防抖（毫秒）' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },

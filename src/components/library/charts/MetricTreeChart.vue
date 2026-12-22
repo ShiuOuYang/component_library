@@ -12,7 +12,7 @@
     </div>
 
     <p v-if="!resolved" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
+    <div v-else class="grid grid-cols-1 overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
       <div class="relative" :style="{ width: `${size.w}px`, height: `${size.h}px` }" role="tree" :aria-labelledby="props.title ? `${uid}-title` : undefined" :aria-label="props.title ? undefined : t.title" @keydown="onKeydown">
         <!-- 連線與運算子 -->
         <svg :width="size.w" :height="size.h" class="pointer-events-none absolute inset-0" aria-hidden="true">

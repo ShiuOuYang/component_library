@@ -243,9 +243,10 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   ternaryDistance,
@@ -431,7 +432,7 @@ const axisName = (ax: TernaryAxis) => {
 
 // === 版面 ===
 const M = { l: 34, r: 34, t: 28, b: 44 }
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 在 ChptChartFrame 裡可以用的高度；0 為不配合外框 */
 const room = useFrameHeight(props, { natural: () => 0, min: () => 220, drawn: (): number => svgHeight.value })
 /** 三角形邊長：平常太寬時置中、不無限放大；在外框裡以高度為限 */
@@ -448,14 +449,20 @@ const OUT: Record<TernaryAxis, { dx: number; dy: number; anchor: string }> = {
   b: { dx: 0, dy: 12, anchor: 'middle' },
   c: { dx: 7, dy: -4, anchor: 'start' },
 }
+/** 刻度太密時隔幾個寫一個（格線照畫） */
+const tickEvery = computed(() => {
+  const ticks = ternaryTicks(props.gridStep)
+  const widest = d3.max(ticks, (v) => estimateTextWidth(pct(v), 10)) ?? 0
+  return Math.max(1, Math.ceil((widest + 4) / (side.value / (ticks.length + 1))))
+})
 const gridLines = computed(() => {
   const out: Array<{ key: string; axis: TernaryAxis; v: number; x1: number; y1: number; x2: number; y2: number; tx: number; ty: number; anchor: string; label: string }> = []
   for (const axis of AXES) {
-    for (const v of ternaryTicks(props.gridStep)) {
+    for (const [i, v] of ternaryTicks(props.gridStep).entries()) {
       const [p0, p1] = ternaryGridLine(axis, v)
       const a = xy(p0)
       const b = xy(p1)
-      out.push({ key: `${axis}${v}`, axis, v, x1: a.x, y1: a.y, x2: b.x, y2: b.y, tx: a.x + OUT[axis].dx, ty: a.y + OUT[axis].dy, anchor: OUT[axis].anchor, label: pct(v) })
+      out.push({ key: `${axis}${v}`, axis, v, x1: a.x, y1: a.y, x2: b.x, y2: b.y, tx: a.x + OUT[axis].dx, ty: a.y + OUT[axis].dy, anchor: OUT[axis].anchor, label: (i + 1) % tickEvery.value === 0 ? pct(v) : '' })
     }
   }
   return out

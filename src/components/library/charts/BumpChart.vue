@@ -15,9 +15,9 @@
       </select>
       <button v-if="compareLocal" type="button" class="bp-link" data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
     </div>
-    <div ref="containerRef" class="relative overflow-x-auto overflow-y-hidden" :style="{ height: `${chartHeight + 2}px` }">
+    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto overflow-y-hidden" :style="{ height: `${chartHeight + 2}px` }">
       <p v-if="!rows.length || !props.periods.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>
-      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" role="group" :aria-label="ariaLabel" @mouseleave="hoverName = null; hoverPoint = null">
+      <svg v-else :width="chartWidth" :height="chartHeight" class="block max-w-none overflow-visible" role="group" :aria-label="ariaLabel" @mouseleave="hoverName = null; hoverPoint = null">
         <!-- 比較的期間 -->
         <rect
           v-if="compareLocal"
@@ -35,7 +35,7 @@
         <g aria-hidden="true">
           <g v-for="(p, i) in props.periods" :key="`p${i}`">
             <line :x1="x(i)" :x2="x(i)" :y1="M.top - 4" :y2="plotBottom" :style="{ stroke: chartTheme.grid }" />
-            <text :x="x(i)" :y="M.top - 12" text-anchor="middle" font-size="11" :font-weight="compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? 600 : 400" :style="{ fill: compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? chartTheme.text : chartTheme.textMuted }">{{ p }}</text>
+            <text v-if="periodSpots[i]" :x="periodSpots[i]!.x" :y="M.top - 12" text-anchor="middle" font-size="11" :font-weight="compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? 600 : 400" :style="{ fill: compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? chartTheme.text : chartTheme.textMuted }">{{ p }}</text>
           </g>
           <template v-if="props.display === 'value'">
             <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" text-anchor="start" font-size="10" :style="{ fill: chartTheme.textMuted }" data-tick>{{ fmt(tk) }}</text>
@@ -104,7 +104,7 @@
             </template>
             <!-- 兩端標籤 -->
             <text
-              v-if="r.first !== null"
+              v-if="r.first !== null && (firstIdx(r) === 0 || roomBetweenDots >= nameWidth(r))"
               :x="x(firstIdx(r)) - dotR - 6"
               :y="labelY(r, firstIdx(r))"
               dy="0.35em"
@@ -117,7 +117,7 @@
               {{ shortLabel(r.name) }}
             </text>
             <text
-              v-if="r.last !== null"
+              v-if="r.last !== null && (lastIdx(r) === props.periods.length - 1 || roomBetweenDots >= nameWidth(r))"
               :x="x(lastIdx(r)) + dotR + 6"
               :y="labelY(r, lastIdx(r))"
               dy="0.35em"
@@ -203,13 +203,16 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
 import { dodgeLabels } from './utils/dumbbell'
 import { useLocale } from '../shared/config'
+import { fitBandLabels } from './utils/axisLabels'
+import { estimateTextWidth } from './utils/chartText'
+import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -304,15 +307,17 @@ const lastIdx = (r: BumpRow) => {
 const M = { top: 28, bottom: 14 }
 const labelW = computed(() => {
   const units = d3.max(rows.value, (r) => [...r.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  return Math.min(Math.max(240, effectiveWidth.value) * 0.22, Math.max(36, units * 6.5 + 8))
+  return Math.min(Math.max(MIN_CHART_WIDTH, effectiveWidth.value) * 0.22, Math.max(36, units * 6.5 + 8))
 })
-const dotR = computed(() => (props.display === 'rank' ? 10 : 4.5))
-/** 每期至少要有的寬度；放不下時圖變寬、在容器內左右捲動 */
-const minStep = computed(() => Math.max(32, dotR.value * 2 + 12))
-const chartWidth = computed(() => {
-  const side = (labelW.value + dotR.value) * 2 + 50 + (props.display === 'value' ? 40 : 0)
-  return Math.max(240, effectiveWidth.value, side + Math.max(0, props.periods.length - 1) * minStep.value)
+/** 圓點半徑 r、每期至少 step 寬時，整張圖要多寬 */
+const widthOf = (r: number, step: number) => (labelW.value + r) * 2 + 50 + (props.display === 'value' ? 40 : 0) + Math.max(0, props.periods.length - 1) * step
+/** 圓點大小與每期至少要有的寬度：放不下時先縮一號，還是放不下圖才變寬、在容器內左右捲動 */
+const fit = computed(() => {
+  const [normal, small] = props.display === 'rank' ? [{ r: 10, step: 32 }, { r: 8, step: 24 }] : [{ r: 4.5, step: 32 }, { r: 4, step: 24 }]
+  return widthOf(normal.r, normal.step) <= effectiveWidth.value ? normal : small
 })
+const dotR = computed(() => fit.value.r)
+const chartWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value, widthOf(fit.value.r, fit.value.step)))
 const rankInDot = computed(() => props.display === 'rank')
 /** 數值模式時最左邊留給刻度 */
 const plotLeft = computed(() => labelW.value + dotR.value + 10 + (props.display === 'value' ? 40 : 0))
@@ -329,6 +334,20 @@ const xScale = computed(() =>
     .range([plotLeft.value, Math.max(plotLeft.value + 1, plotRight.value)])
 )
 const x = (i: number) => xScale.value(i) ?? plotLeft.value
+/** 期別放不下時隔幾個標一個；比較中的兩期一定標 */
+const periodSpots = computed(() => {
+  const n = props.periods.length
+  const { every } = fitBandLabels(props.periods.map((p) => estimateTextWidth(p, 11)), xScale.value.step())
+  const rank = (i: number) => (compareLocal.value?.includes(i) ? 0 : i % every === 0 ? 1 : 2)
+  const order = props.periods.map((_p, i) => i).sort((a, b) => rank(a) - rank(b) || a - b)
+  const spots = placeLabels(order.map((i) => ({ text: props.periods[i], spots: [{ x: x(i), y: 0, anchor: 'middle' }] })), { fontSize: 11, within: { left: 0, right: chartWidth.value }, gap: 6 })
+  const out: (TextSpot | null)[] = Array.from({ length: n }, () => null)
+  order.forEach((i, k) => (out[i] = spots[k]))
+  return out
+})
+/** 相鄰兩期的圓點之間能寫多寬：晚開始、早結束的序列，名稱寫在圖中間時才不會壓到別人的圓點 */
+const roomBetweenDots = computed(() => xScale.value.step() - 2 * dotR.value - 12)
+const nameWidth = (r: BumpRow) => estimateTextWidth(shortLabel(r.name), 12)
 const rankY = computed(() => d3.scaleLinear().domain([1, Math.max(2, maxR.value)]).range([plotTop.value, plotBottom.value]))
 const valueExtent = computed(() => {
   const vs = rows.value.flatMap((r) => r.values.filter((v): v is number => v !== null))

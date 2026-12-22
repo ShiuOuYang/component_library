@@ -193,7 +193,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { fitLabel } from './utils/chartText'
@@ -304,7 +304,7 @@ const yName = computed(() => props.yLabel || props.y)
 
 // ---- 版面 ----
 // 手機上卡片裡大約只有 285px：最小寬度再大就會超出去
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 240))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 有反應值名稱時，上方多留一行寫在色階上面 */
 const M = computed(() => ({ l: 52, r: 74, t: props.responseLabel ? 26 : 10, b: 40 }))
 /** 色階的標題：靠右對齊，太長就截短 */

@@ -240,7 +240,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -371,7 +371,7 @@ const groupLabel = (name: string) => name || t.value.all
 // === 版面 ===
 const horizontal = computed(() => props.orientation === 'horizontal')
 const labelUnits = (s: string) => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)
-const svgWidth = computed(() => Math.max(240, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const labelW = computed(() => {
   if (!horizontal.value) return 0
   const longest = d3.max(groups.value, (g) => labelUnits(groupLabel(g.name))) ?? 4

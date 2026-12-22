@@ -154,8 +154,8 @@
       </div>
 
       <!-- 統計表：精確數字，也給螢幕閱讀器 -->
-      <div v-if="props.showStats" class="relative overflow-x-auto">
-        <table class="w-full text-xs tabular-nums" data-stats>
+      <div v-if="props.showStats" v-scroll-region="t.statsTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <table class="w-full whitespace-nowrap text-xs tabular-nums" data-stats>
           <thead>
             <tr class="text-left text-content-secondary">
               <th scope="col" class="py-1 pr-3 font-medium">{{ t.colSeries }}</th>
@@ -181,7 +181,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -197,6 +197,7 @@ import {
   type HistogramStats,
 } from './utils/histogram'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 
 /**
@@ -385,7 +386,7 @@ const ariaLabel = computed(() => {
 
 // ---- 版面 ----
 const M = { l: 48, r: 16, t: 24, b: 30 }
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xDomain = computed<[number, number]>(() => {
   const bins = result.value.bins

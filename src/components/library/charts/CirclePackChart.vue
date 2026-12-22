@@ -35,7 +35,7 @@
       </nav>
       </div>
 
-      <div class="relative self-center" :style="{ width: `${diameter}px` }">
+      <div class="relative self-center">
         <svg
           ref="svgRef"
           :width="diameter"

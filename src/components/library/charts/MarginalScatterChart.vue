@@ -190,7 +190,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -365,7 +365,7 @@ const summaryRows = computed(() => {
 })
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(220, effectiveHeight.value))
 const extent = (vs: number[]): [number, number] => {
   let lo = d3.min(vs) ?? 0

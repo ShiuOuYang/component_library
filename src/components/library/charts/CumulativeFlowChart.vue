@@ -135,7 +135,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -216,7 +216,7 @@ const colorOf = (k: number) => props.stageColors[k] ?? chartPalette.categorical[
 
 // ---- 版面 ----
 const M = { l: 44, r: 16, t: 16, b: 24 }
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 300))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const plotW = computed(() => svgWidth.value - M.l - M.r)
 const plotH = computed(() => svgHeight.value - M.t - M.b)
 const xScale = computed(() => {
@@ -235,7 +235,8 @@ const yScale = computed(() =>
 )
 const sy = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
-const xTicks = computed(() => xScale.value.ticks(Math.max(4, Math.floor(plotW.value / 70))))
+// 刻度只寫日期：期間很短時 d3 會給半天一格，同一天就標了兩次
+const xTicks = computed(() => xScale.value.ticks(Math.max(4, Math.floor(plotW.value / 70))).filter((d) => +d % DAY === 0))
 const dateTick = (d: Date) => d3.utcFormat('%m/%d')(d)
 
 const bands = computed(() => {

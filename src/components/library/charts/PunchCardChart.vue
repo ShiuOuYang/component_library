@@ -199,7 +199,7 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
@@ -350,7 +350,7 @@ const pct = (v: number) => pctFormat(v)
 const colText = (c: string) => (props.colFormat ? props.colFormat(c) : c)
 
 // === 版面 ===
-const svgWidth = computed(() => Math.max(260, effectiveWidth.value))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const labelW = computed(() => {
   const longest = d3.max(grid.value.rows, (r) => estimateTextWidth(r, 11)) ?? 20
   return Math.min(svgWidth.value * 0.25, longest + 6)

@@ -1226,6 +1226,13 @@
 
 ### 變更
 
+- **圖表在手機寬度也看得清楚**，不用另外設定：
+  - `autoResize` 的圖最窄畫到 200px。原本有 20 多張圖停在 220～360px，小手機上會超出卡片。
+  - 名稱不再切成剩一兩個字。長條下方的名稱放不下時全部斜著寫（`LineBalanceChart`、`WaterfallChart`、`VariwideChart`、`MarimekkoChart`、`GageRRChart`、`AttributeAgreementChart`）；期別與刻度改成隔幾個寫一個，寫的是全名（`CyclePlotChart`、`BumpChart`、`TernaryChart`）。
+  - 會相疊的文字自己讓開，擠不下的留給提示框：`ControlChart` 的規則編號、`ReliabilityQuadrantChart` 的設備名稱、`SpaghettiDiagram` 的站名、`CapabilityHistogram` 與 `RidgelineChart` 的規格文字、`WaterfallChart` 的數值。`SankeyChart` 的節點名稱在旁邊放不下時直著寫。
+  - 兩側的欄位不把圖擠掉：`CapabilityHistogram` 的統計改放下方；`GanttChart` 的列名欄最多佔三分之一；`CapabilitySummaryChart` 的名稱欄最多四成；`DumbbellChart` 斜率圖的兩條軸至少隔兩成寬；`AbcXyzChart` 的矩陣跟著縮。
+  - 欄位多的表格不換行，在自己的框裡左右捲，鍵盤也捲得到（`HistogramChart`、`AttributeAgreementChart`、`ReliabilityGrowthChart`、`SpaghettiDiagram`）。`GageRRChart` 的兩張表並排放不下時改成上下排。
+  - 文件站「最佳實踐」補上把圖放進 Grid、Flex 時要注意什麼。
 - **所有圖表都能用手指操作**（手機、平板），不用另外設定：
   - 點一下顯示提示框，點圖外面收起。圖佔滿手機寬度時，往上下滑照樣捲動頁面，不會變成框選，也不會留下提示框。
   - 不能框選、又跟著容器寬度的圖（`autoResize`），手指按住左右移動時，十字線與提示框跟著走。
@@ -1255,7 +1262,7 @@
   - 改大小時直接到位，系統設定「減少動態效果」時不做動畫。
   - `FacetedChart`、`GridFacetChart` 改大小時直接調整，不再整張重建。
   - 長條的 DOM 不再依圖層分組（沒有 `.bar-layer-N` 了）：用 `:deep()` 調整樣式的，改選 `.bar`、`.stacked-bar`。
-- **`PieChart` 圖例的位置**：`legendPosition="right"` 而圓會小於 160px 時，放下方能讓圓更大才改放下方（原本只看寬度，矮的容器改放下方反而更小）。
+- **`PieChart` 圖例的位置**：`legendPosition="right"` 而圓會小於 160px 時，先把右側圖例縮到內容的寬度，還是不夠就改放下方，兩種都不夠時挑圓比較大的（原本只看寬度，矮的容器改放下方反而更小）；圓不到 120px 時只寫百分比。
 - **`EnterpriseHeatmap` 內建提示框、同一格多列合併、整欄整列操作**：
   - 內建提示框：X、Y 名稱與數值，色塊就是格子的顏色。滑到座標軸上的名稱時，強調整欄（整列）並列出合計、平均、最大、最小。
   - `aggregate`：同一格有好幾列時可以取 `sum`、`mean`、`min`、`max`，或用 `count` 直接算筆數（不需要數值欄位）；提示框寫出合併了幾筆。預設 `last`，與原本相同。
@@ -1565,6 +1572,14 @@
 
 ### 修正
 
+- **圖放在 Grid 或 Flex 的格子裡，視窗變窄時不會跟著縮**：格子被圖原來的寬度撐住，要重新整理才會好。現在會跟著變窄、也會跟著變寬（放在 Flex 裡時，裝圖的那一格要有 `flex-1` 或固定的寬度）。
+  樣式放在新的 `src/styles/charts.css`，由 `src/styles/index.css` 載入。
+- **文字壓在一起**：
+  - `DivergingBarChart` 左邊最長的長條頂到最左邊時，合計壓在列名上。
+  - `StatusScatterMap` 的圖例、`WaterfallChart` 的標題列換行時蓋住圖。
+  - `PolarAreaChart` 的平均壓在刻度數字上；除不盡的平均寫出一長串小數，現在是四位有效數字。
+  - `FanChart` 的單位貼著最上面的刻度；`MultiVariChart` 只有兩個因子時，單位有一半在圖外面。
+- **`CumulativeFlowChart`** 期間很短時，同一天的日期標了兩次。
 - **手機上圖表會卡住頁面**：`CumulativeFlowChart`、`NetworkGraph` 等圖攔下所有手指動作，圖佔滿螢幕時頁面捲不過去。
 - **手指往上滑之後，拖曳還沒結束**：可以框選的圖上滑一下捲動頁面，下一次點別的地方會突然冒出一段範圍。
 - **滑過的強調收不掉**：手指點過圖例、資料點以後，點別的地方，其他項目還是淡的、提示框也還在；`BeeswarmChart` 滑鼠離開後那一點仍然放大。
@@ -1756,6 +1771,8 @@
 
 ### 文件與工具
 
+- **圖表測試多了窄畫面檢查**：`tests/charts/narrowLayout.spec.ts` 把每張圖在 240、320、800px 寬的容器裡各畫一次（每格有最小尺寸的 `GridFacetChart` 除外），圖比容器寬、文字出界或相疊就失敗。新的圖表補了測試資料就會一起檢查。
+- `WaferMap`、`StatusScatterMap` 文件頁的示範跟著卡片寬度，不再撐出卡片。
 - **API 表格在手機上看得懂了**：說明欄原本被擠成一行兩個字，現在留最小寬度，表格左右捲動。
 - **`check:doc-api` 多檢查一件事：每個參數都真的有作用**。元件宣告了、文件也寫了，但程式從來沒有讀它的參數會列出來 —— 傳了沒有任何效果，型別檢查與測試都不會發現。
 - 熱力圖、柏拉圖的文件頁重寫：補上多列合併、選取、自訂畫法的示範與插槽說明，示範改成跟著頁面寬度。

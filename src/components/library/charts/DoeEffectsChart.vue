@@ -33,7 +33,7 @@
       </p>
     </template>
 
-    <div ref="containerRef" v-scroll-region class="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div ref="containerRef" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
 
       <!-- 標準化效果柏拉圖 -->
@@ -41,7 +41,7 @@
         v-else-if="view === 'pareto'"
         :width="svgWidth"
         :height="svgHeight"
-        class="doe-svg block"
+        class="doe-svg block max-w-none"
         role="img"
         tabindex="0"
         :aria-label="paretoLabel + t.keyHint"
@@ -79,7 +79,7 @@
           />
           <text :x="PM.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ clipText(termText(e), PM.l - 12) }}</text>
           <rect :x="PM.l" :y="rowY(i) + 4" :width="Math.max(1, px(barValue(e)) - PM.l)" :height="rowH - 8" rx="2" :style="{ fill: e.significant ? chartPalette.primary : chartPalette.deemphasis }" />
-          <text :x="px(barValue(e)) + 4" :y="rowY(i) + rowH / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
+          <text :x="valueX(e)" :y="rowY(i) + rowH / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
         </g>
         <g v-if="hasT" aria-hidden="true" data-tcrit>
           <line :x1="px(analysis.tCrit)" :x2="px(analysis.tCrit)" :y1="PM.t - 6" :y2="svgHeight - PM.b" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" />
@@ -92,7 +92,7 @@
         v-else-if="view === 'main'"
         :width="svgWidth"
         :height="svgHeight"
-        class="doe-svg block"
+        class="doe-svg block max-w-none"
         role="img"
         tabindex="0"
         :aria-label="mainLabel + t.keyHint"
@@ -147,7 +147,7 @@
         v-else
         :width="svgWidth"
         :height="interHeight"
-        class="doe-svg block"
+        class="doe-svg block max-w-none"
         role="img"
         tabindex="0"
         :aria-label="interLabel + t.keyHint"
@@ -252,10 +252,11 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
+import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -388,7 +389,7 @@ const methodText = computed(() => {
 // ---- 柏拉圖 ----
 const ROW = 26
 const PM = computed(() => ({ l: Math.min(180, Math.max(90, ...props.factors.map((f) => 30 + nameOf(f).length * 12))), r: 56, t: 20, b: 32 }))
-const svgWidth = computed(() => Math.max(effectiveWidth.value, 360))
+const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const paretoRowsHeight = (rowHeight: number) => PM.value.t + PM.value.b + Math.max(1, sortedEffects.value.length) * rowHeight
 /** 圖的高度：在 ChptChartFrame 裡配合外框。柏拉圖由項目數決定，每列加高或縮一點，最多兩倍 */
 const svgHeight = useFrameHeight(props, {
@@ -402,6 +403,12 @@ const paretoMax = computed(() => Math.max(hasT.value ? analysis.value.tCrit * 1.
 const paretoScale = computed(() => d3.scaleLinear().domain([0, paretoMax.value]).range([PM.value.l, svgWidth.value - PM.value.r]).nice())
 const px = (v: number) => paretoScale.value(v)
 const paretoTicks = computed(() => paretoScale.value.ticks(5))
+/** 數值寫在長條右邊；會被臨界線穿過時寫到線的右邊 */
+function valueX(e: DoeEffect): number {
+  const x = px(barValue(e)) + 4
+  const line = hasT.value ? px(analysis.value.tCrit) : -Infinity
+  return x - 2 < line && x + estimateTextWidth(signed(e.effect), 10) + 2 > line ? line + 4 : x
+}
 
 // ---- 主效果 ----
 const MM = { l: 52, r: 12, t: 26, b: 24 }

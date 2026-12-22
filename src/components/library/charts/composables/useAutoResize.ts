@@ -1,6 +1,9 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useContainerSize } from './useContainerSize'
 
+/** 圖表最窄畫到多寬：手機上扣掉頁面與卡片的留白，大約剩 220～290 */
+export const MIN_CHART_WIDTH = 200
+
 /**
  * 圖表的 autoResize：跟著容器大小，防抖後更新尺寸並通知呼叫端。
  *

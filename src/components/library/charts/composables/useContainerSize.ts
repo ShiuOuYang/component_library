@@ -52,6 +52,7 @@ export function useContainerSize(target: Readonly<Ref<HTMLElement | null>>, { en
     observer?.disconnect()
     observer = null
     clearTimeout(timer)
+    watched?.removeAttribute('data-chart-fit')
     watched = null
   }
 
@@ -65,6 +66,8 @@ export function useContainerSize(target: Readonly<Ref<HTMLElement | null>>, { en
   function start(el: HTMLElement): void {
     watched = el
     measured = false
+    // 圖目前的寬度不要撐住外面的 grid / flex 格子（見 styles/charts.css）：量之前就要標，第一次量到的才是格子的寬度
+    el.setAttribute('data-chart-fit', '')
     measure()
     if (typeof ResizeObserver === 'undefined') return
     let latest: ContainerSize = { width: 0, height: 0 }

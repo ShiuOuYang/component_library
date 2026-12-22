@@ -48,13 +48,13 @@
       </button>
     </div>
 
-    <div ref="containerRef" class="relative overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
+    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
       <p v-if="!positions.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="block outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
+        class="block max-w-none rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="slider"
         tabindex="0"
         :aria-label="ariaLabel + (props.selectable ? t.selectHint : '')"
@@ -342,8 +342,8 @@ const innerIdx = (lv: string) => data.value.innerLevels.indexOf(lv)
 const innerColor = (k: number) => (k < 8 ? chartPalette.categorical[k] : chartPalette.other)
 
 // ---- 版面 ----
-// 有規格線時右側留空間放標籤（不壓到資料點）
-const M = computed(() => ({ l: 52, r: specs.value.length ? 60 : 12, t: data.value.panels[0]?.level !== null && data.value.panels.length ? 24 : 12, b: 34 }))
+// 有規格線時右側留空間放標籤（不壓到資料點）；上方留給區塊名稱與單位
+const M = computed(() => ({ l: 52, r: specs.value.length ? 60 : 12, t: props.unit || (data.value.panels.length && data.value.panels[0].level !== null) ? 24 : 12, b: 34 }))
 const plotBottom = computed(() => svgHeight.value - M.value.b)
 const PANEL_GAP = 8
 const minBand = computed(() => Math.max(28, data.value.innerLevels.length * 10 + 12))

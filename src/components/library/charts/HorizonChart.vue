@@ -158,7 +158,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
-import { useAutoResize } from './composables/useAutoResize'
+import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
@@ -300,7 +300,7 @@ const times = computed(() => horizonTimes(rows.value))
 // ---- 版面 ----
 const GAP = 2
 const M = { top: 4, bottom: 22 }
-const chartWidth = computed(() => Math.max(200, effectiveWidth.value))
+const chartWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const labelW = computed(() => {
   const units = d3.max(rows.value, (r) => [...r.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
   return Math.min(chartWidth.value * 0.28, Math.max(40, units * 6.5 + 10))

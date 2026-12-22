@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sankeyLayout, sankeyLinkPath } from '@/components/library/charts/utils/sankey'
+import { sankeyLabels, sankeyLayout, sankeyLinkPath } from '@/components/library/charts/utils/sankey'
 
 const nodes = [{ id: 'a', label: 'A' }, { id: 'b' }, { id: 'c', color: 'red' }, { id: 'd' }]
 const links = [
@@ -89,5 +89,48 @@ describe('sankeyLayout', () => {
     const L = sankeyLayout(nodes, links, opts)
     const l = L.links[0]
     expect(sankeyLinkPath(l)).toBe(`M10,${l.y0}C102.5,${l.y0} 102.5,${l.y1} 195,${l.y1}`)
+  })
+})
+
+describe('sankeyLabels：名稱寫哪裡', () => {
+  const chain = (width: number, labels = ['投入', 'SMT', '出貨']) => {
+    const L = sankeyLayout(
+      labels.map((label, i) => ({ id: `n${i}`, label })),
+      labels.slice(1).map((_l, i) => ({ source: `n${i}`, target: `n${i + 1}`, value: 10 })),
+      { width, height: 200, nodeWidth: 14 }
+    )
+    return { L, at: (value?: () => string) => sankeyLabels(L.nodes, { width, columns: L.columns, value }) }
+  }
+
+  it('放得下：名稱與數量寫在右側，最後一欄在左側', () => {
+    const { L, at } = chain(600)
+    const labels = at(() => '10 片')
+    expect(labels.get('n0')).toMatchObject({ text: '投入', withValue: true, x: L.nodes[0].x1 + 6, anchor: 'start', vertical: false })
+    expect(labels.get('n2')).toMatchObject({ withValue: true, x: L.nodes[2].x0 - 6, anchor: 'end' })
+  })
+
+  it('數量放不下就只寫名稱', () => {
+    expect(chain(130).at(() => '1,234,567 片').get('n0')).toMatchObject({ text: '投入', withValue: false, vertical: false })
+  })
+
+  it('欄距放不下名稱、節點夠高：直著寫；同一個空隙裡的兩個名稱上下錯開', () => {
+    const { L, at } = chain(80)
+    const labels = at()
+    expect([...labels.values()].map((l) => l.vertical)).toEqual([true, true, true])
+    // SMT 在右側、出貨在左側，共用同一個空隙
+    const [smt, out] = [labels.get('n1')!, labels.get('n2')!]
+    expect(smt.x).toBeGreaterThan(L.nodes[1].x1)
+    expect(out.x).toBeLessThan(L.nodes[2].x0)
+    expect(Math.abs(smt.y - out.y)).toBeGreaterThan(12)
+  })
+
+  it('放不下又不夠高：截短；連兩個字都放不下就不寫', () => {
+    const { L, at } = chain(110, ['非常長的來源名稱', '也很長的目的地名稱'])
+    for (const n of L.nodes) Object.assign(n, { y0: 90, y1: 100 })
+    const labels = [...at().values()]
+    expect(labels[0].text).toMatch(/^非常.*…$/)
+    const tiny = chain(50, ['非常長的來源名稱', '也很長的目的地名稱'])
+    for (const n of tiny.L.nodes) Object.assign(n, { y0: 90, y1: 100 })
+    expect(tiny.at().size).toBe(0)
   })
 })
