@@ -136,11 +136,25 @@
           只有滑過才看得到的資訊，手機上是「點一下」才看得到；需要一直看著的數字請直接寫在圖上（各圖的
           <code class="bg-surface-tertiary px-1 py-0.5 rounded">show-values</code> 之類的設定）。
         </li>
+        <li>
+          提示框放在指到的地方旁邊，不會跑出畫面，也不會蓋住正在看的點；手指點的放在上方，不會被手擋住。圖放在會切掉內容的卡片（<code class="bg-surface-tertiary px-1 py-0.5 rounded">overflow-hidden</code>）
+          或左右捲的容器裡，裡面放不下時提示框會跳到框外，不用為它留空間。
+        </li>
+        <li>
+          用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">#tooltip</code> 插槽換成自己的提示框時，位置要自己給。<code class="bg-surface-tertiary px-1 py-0.5 rounded">HexbinChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">CirclePackChart</code>、
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">ParetoChart</code> 例外：插槽在提示框裡面，只換內容，位置照樣自動。
+        </li>
       </ul>
       <p class="text-sm text-content-secondary mt-4">
         在組件庫裡新增圖表時照同樣的規則做：<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/</code> 會用手指的事件把每張圖點一次、滑一次，
         檢查提示框打得開也收得掉、頁面捲得動、點了以後圖不會移位；也會在 240、320、800px 寬的容器裡各畫一次，
         檢查圖不比容器寬、文字不出界也不相疊。
+      </p>
+      <p class="text-sm text-content-secondary mt-2">
+        提示框用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">tooltipPlacement()</code> 給位置，再掛上 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useTooltipFit()</code> 的
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-tip</code>，就會照實際大小放。會開提示框的元素寫進
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">useTouchHover</code> 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">marks</code>，移到空白處才收得起來；
+        畫在它們上面的線與字加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">pointer-events="none"</code>，不然經過時提示框會閃。
       </p>
     </section>
 
@@ -279,7 +293,7 @@ const darkTokenRows = [
 ]
 
 const gestures = [
-  { name: '點一下', desc: '顯示那一筆的提示框；點圖外面收起。可以選取的圖同時選取它。' },
+  { name: '點一下', desc: '顯示那一筆的提示框；點圖上的空白處或圖外面收起。可以選取的圖同時選取它。' },
   { name: '上下滑', desc: '捲動頁面，不會框選，也不會留下提示框。' },
   { name: '左右拖', desc: '可以框選、選一段的圖：拖出範圍；拖回起點放開等於沒選。' },
   { name: '按住左右移動', desc: '不能框選而且會跟著容器寬度的圖：十字線與提示框跟著手指走，不用逐點去點。' },

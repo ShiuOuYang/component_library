@@ -73,6 +73,7 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
           <div
             v-if="tooltipVisible && tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -165,6 +166,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -271,7 +273,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-ribbon], [data-group], [data-label]' })
 
 // === 資料 ===
 const data = computed(() => chordMatrix(props.links, { order: props.order, includeSelf: props.includeSelf }))
@@ -377,7 +379,8 @@ function ribbonOpacity(ci: number): number {
   if (focusGroup.value >= 0) return touches(chords.value[ci], focusGroup.value) ? 0.85 : 0.08
   return 0.62
 }
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value, 200, 140))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
 
 const groupStats = (i: number) => chordGroupStats(data.value, i)
 function linkEvent(ci: number): ChordLinkEvent | null {

@@ -133,9 +133,12 @@
 
         <div
           v-if="tip"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tip.style"
           data-export-ignore
+          role="tooltip"
+          data-tooltip
         >
           <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
         </div>
@@ -190,7 +193,9 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor, wheelModifierPressed, type WheelZoomModifier } from './utils/largeData'
 import {
@@ -304,7 +309,7 @@ const iconBtn =
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverId.value = null) })
+useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-node], canvas' })
 /** 外框 border 各 1px */
 /** 上下（左右）的框線。🔧 autoResize 量到的已經不含框線，再扣的話容器沒有固定高度時會越縮越小 */
 const border = computed(() => (props.autoResize ? 0 : 2))
@@ -491,13 +496,14 @@ function nodeLines(n: NetworkNode): string[] {
 }
 const nodeAria = (n: NetworkNode) => [...nodeLines(n), ...(n.fx != null ? [i18n.value.network.pinned] : [])].join(i18n.value.network.separator)
 const ariaLabel = computed(() => i18n.value.network.ariaLabel(props.title || i18n.value.network.title, graph.value.nodes.length, graph.value.links.length))
+const vTip = useTooltipFit()
 const tip = computed(() => {
   void version.value
   const id = hoverId.value
   const n = id ? graph.value.byId.get(id) : undefined
   if (!n || dragging.value) return null
   const v = view.value
-  return { lines: nodeLines(n), style: tooltipPlacement(v.x + n.x * v.k + radius(n) * v.k, v.y + n.y * v.k, viewW.value, viewH.value, 180, 80) }
+  return { lines: nodeLines(n), style: tooltipPlacement(v.x + n.x * v.k + radius(n) * v.k, v.y + n.y * v.k, viewW.value, viewH.value) }
 })
 const pathInfo = computed(() => {
   const p = pathIds.value
@@ -706,7 +712,7 @@ const announcement = ref('')
 const tabStop = computed(() => (kbId.value && order.value.some((n) => n.id === kbId.value) ? kbId.value : (order.value[0]?.id ?? null)))
 function onNodeFocus(e: FocusEvent, n: NetworkNode): void {
   kbId.value = n.id
-  keyboardFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? n.id : null
+  keyboardFocus.value = isKeyboardFocus(e) ? n.id : null
   hoverId.value = n.id
   const nbs = [...graph.value.neighbors.get(n.id)!].map((id) => graph.value.byId.get(id)!.label)
   announcement.value = `${nodeAria(n)}${i18n.value.network.separator}${i18n.value.network.neighbors(nbs.join(i18n.value.network.listSeparator))}`

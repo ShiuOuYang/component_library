@@ -89,9 +89,11 @@
             data-row-hit
             @mouseenter="onRowEnter(ri)"
           />
+          <!-- 🔧 字與連線都不攔滑鼠：沿著兩點之間的連線走時，提示框原本會中途收起來 -->
           <text
             :x="M.l - 8"
             :y="row.y"
+            pointer-events="none"
             dy="0.35em"
             text-anchor="end"
             font-size="11"
@@ -109,10 +111,11 @@
             stroke-linecap="round"
             :style="{ stroke: chartPalette.other }"
             stroke-opacity="0.6"
+            pointer-events="none"
             data-range
           />
           <!-- 比較的差值：起點到終點的箭頭，數字寫在右側 -->
-          <g v-if="row.diff" data-diff-arrow :data-diff="row.diff.value">
+          <g v-if="row.diff" pointer-events="none" data-diff-arrow :data-diff="row.diff.value">
             <line v-if="row.diff.path" :x1="row.diff.x0" :x2="row.diff.x1" :y1="row.y" :y2="row.y" stroke-width="2" :style="{ stroke: row.diff.color }" />
             <path v-if="row.diff.path" :d="row.diff.path" :style="{ fill: row.diff.color }" data-diff-head />
           </g>
@@ -133,6 +136,7 @@
             v-if="row.diffText"
             :x="svgWidth - 4"
             :y="row.y"
+            pointer-events="none"
             dy="0.35em"
             text-anchor="end"
             font-size="11"
@@ -146,6 +150,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -208,6 +213,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -342,6 +348,7 @@ useTouchHover(containerRef, {
     clearHover()
     legendHover.value = null
   },
+  marks: '[data-row-hit], [data-dot]',
 })
 
 // === 資料 ===
@@ -528,12 +535,13 @@ const tooltipDiff = computed(() => {
   const d = row && pair.value ? dotDiff(row, pair.value) : null
   return d && pair.value ? { text: t.value.diffText(seriesLabel(pair.value[0]), seriesLabel(pair.value[1]), signed(d.diff)), color: diffColor(d.diff) } : null
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const rv = rowViews.value[cur.value.r]
   const dot = rv?.dots[cur.value.d]
   if (!rv || !dot) return {}
-  return tooltipPlacement(dot.x, rv.y, svgWidth.value, svgHeight.value, 170, 40 + 18 * (tooltipRows.value.length + 1))
+  return tooltipPlacement(dot.x, rv.y, svgWidth.value, svgHeight.value)
 })
 
 function show(r: number, d: number): void {

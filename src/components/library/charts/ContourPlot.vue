@@ -147,9 +147,12 @@
 
         <div
           v-if="cursor && cursorZ !== null"
-          class="pointer-events-none absolute z-10 rounded-md border border-stroke-light bg-surface-primary px-2 py-1 text-xs shadow-md"
+          v-tip
+          class="pointer-events-none absolute z-10 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           :style="tooltipStyle"
           data-tooltip
+          role="tooltip"
+          data-export-ignore
         >
           <div class="text-content-secondary">{{ xName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.x) }}</span></div>
           <div class="text-content-secondary">{{ yName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.y) }}</span></div>
@@ -194,6 +197,8 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { fitLabel } from './utils/chartText'
@@ -483,6 +488,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (cursor.value) setCursor(null)
   },
   follow: onPointer,
+  marks: '[data-plot-area]',
 })
 function onPlotClick(e: MouseEvent) {
   addPin(pointFromEvent(e))
@@ -518,16 +524,10 @@ function onKey(e: KeyboardEvent) {
   const clampTo = (v: number, dom: [number, number]) => Math.min(dom[1], Math.max(dom[0], v))
   setCursor(cursor.value ? { x: clampTo(cur.x + d[0] * stepX, xDom.value), y: clampTo(cur.y + d[1] * stepY, yDom.value) } : cur)
 }
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const c = cursor.value!
-  const x = sx(c.x)
-  const y = sy(c.y)
-  const left = x > M.value.l + plotW.value / 2 ? x - 12 : x + 12
-  return {
-    left: `${left}px`,
-    top: `${Math.max(0, y - 12)}px`,
-    transform: x > M.value.l + plotW.value / 2 ? 'translateX(-100%)' : undefined,
-  }
+  return tooltipPlacement(sx(c.x), sy(c.y), svgWidth.value, svgHeight.value)
 })
 
 // ---- 釘選點 ----

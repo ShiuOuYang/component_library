@@ -122,6 +122,7 @@
       </div>
       <div
         v-if="tooltipData && (enableTooltip || $slots.tooltip)"
+        v-tip
         class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         :style="tooltipStyle"
         data-export-ignore
@@ -173,6 +174,7 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useContainerSize } from './composables/useContainerSize'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData } from './composables/useParetoData'
 import type { ChartDatum } from './types/chart.types'
@@ -316,7 +318,7 @@ const emit = defineEmits<{
 }>()
 
 const chartContainer = ref<HTMLDivElement | null>(null)
-useTouchHover(chartContainer, { clear: clearHover })
+useTouchHover(chartContainer, { clear: clearHover, marks: '[data-hit]' })
 const svgEl = ref<SVGSVGElement | null>(null)
 
 const fmtCount = d3.format(',')
@@ -498,10 +500,11 @@ function barEvent(i: number): ParetoBarEvent | null {
   return d ? { ...d, index: i } : null
 }
 const tooltipData = computed(() => barEvent(active.value))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const bar = plot.value.bars[active.value]
   const at = pointer.value ?? { x: plot.value.left + (bar?.center ?? 0), y: plot.value.top + (bar?.y ?? 0) }
-  return tooltipPlacement(at.x, at.y, width.value, plotHeight.value, 180, 80)
+  return tooltipPlacement(at.x, at.y, width.value, plotHeight.value)
 })
 
 const ariaLabel = computed(() => {

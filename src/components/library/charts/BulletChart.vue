@@ -77,8 +77,9 @@
             <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
               <div
                 v-if="props.enableTooltip && tooltipData"
+                v-tip.outside
                 class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
-                :style="{ left: `${tipLeft(row.ratio)}%`, bottom: 'calc(100% + 6px)', transform: 'translateX(-50%)' }"
+                :style="{ left: `${tipLeft(row.ratio)}%`, bottom: 'calc(100% + 6px)', transform: 'translateX(-50%)', '--tip-x': pct(row.ratio) }"
                 role="tooltip"
                 data-tooltip
                 data-export-ignore
@@ -121,6 +122,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import type { GaugeBand } from './GaugeChart.vue'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
 import { useLocale } from '../shared/config'
@@ -216,7 +218,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-key]' })
 
 /** 有綁 @item-click 時每一列變成按鈕（可用 Tab 聚焦、Enter 觸發） */
 const instance = getCurrentInstance()
@@ -236,6 +238,7 @@ const ratioPct = (r: number) => d3.format('.1%')(r)
 const signedFmt = d3.format('+,~f')
 const signed = (v: number) => (props.valueFormat ? `${v > 0 ? '+' : ''}${props.valueFormat(v)}` : signedFmt(Number(v.toPrecision(6))))
 const withUnit = (item: BulletItem, s: string) => `${s}${item.unit ?? ''}`
+const vTip = useTooltipFit()
 /** 提示框水平位置：跟著實際值，但不貼邊 */
 const tipLeft = (ratio: number) => Math.min(80, Math.max(20, ratio * 100))
 

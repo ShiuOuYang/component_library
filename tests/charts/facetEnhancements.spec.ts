@@ -11,7 +11,6 @@ import { zeroBasedDomain } from '@/components/library/charts/utils/layerExtent'
 import {
   applySharedLegend,
   collectLegend,
-  fixedTooltipStyle,
   formatXValue,
   layerLabel,
   tooltipRows,
@@ -192,14 +191,6 @@ describe('預設 tooltip 內容', () => {
     expect(formatXValue(new Date(2026, 8, 28))).toBe('2026/09/28')
     expect(formatXValue(1.23456)).toBe('1.23')
     expect(formatXValue(null)).toBe('')
-  })
-
-  it('fixedTooltipStyle：position fixed；靠右邊時翻到游標左側', () => {
-    const near = fixedTooltipStyle({ pageX: window.innerWidth - 20, pageY: 100 })
-    expect(near.position).toBe('fixed')
-    expect(parseInt(near.left)).toBeLessThan(window.innerWidth - 20)
-    const normal = fixedTooltipStyle({ pageX: 100, pageY: 100 })
-    expect(normal.left).toBe('114px')
   })
 })
 

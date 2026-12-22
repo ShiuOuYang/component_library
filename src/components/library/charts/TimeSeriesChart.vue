@@ -217,6 +217,7 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
           <div
             v-if="tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -306,6 +307,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { timeTickFormat } from './utils/timeTicks'
@@ -757,7 +759,8 @@ const tooltipRows = computed(() => {
   const rows = d.values.map((v) => ({ ...v, index: props.series.findIndex((s) => s.name === v.series), smooth: smoothOf(v.series, d.index), share: d.total ? Math.max(0, v.value ?? 0) / d.total : 0 }))
   return stacked.value ? rows.reverse() : rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
 })
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, chartH.value, smoothBands.value.length ? 280 : 200, 40 + tooltipRows.value.length * 18))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, chartH.value))
 
 function setHover(k: number, pos?: { x: number; y: number }): void {
   const changed = k !== hoverK.value
@@ -856,6 +859,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!draggable.value) onMove(e)
   },
+  marks: '[data-overlay]',
 })
 function onLeave(): void {
   if (!brush.value) setHover(-1)

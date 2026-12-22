@@ -138,6 +138,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -203,6 +204,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -313,6 +315,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.rangeSelectable) onMove(e)
   },
+  marks: '[data-hit]',
 })
 
 // === 資料 ===
@@ -522,11 +525,12 @@ function jumpOutside(dir: 1 | -1): void {
 }
 
 const tooltipData = computed(() => (cur.value !== null ? (periods.value[cur.value] ?? null) : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const p = tooltipData.value
   if (!p) return {}
   const top = p.bands[0]?.hi ?? p.median ?? p.actual ?? yDomain.value[1]
-  return tooltipPlacement(xOf(p.index), yScale.value(top), svgWidth.value, svgHeight.value, 200, 120)
+  return tooltipPlacement(xOf(p.index), yScale.value(top), svgWidth.value, svgHeight.value)
 })
 
 function periodLive(p: FanPeriod): string {

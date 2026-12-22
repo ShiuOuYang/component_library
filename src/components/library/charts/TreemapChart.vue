@@ -52,13 +52,14 @@
           :role="t.depth === 1 ? 'button' : undefined"
           :tabindex="t.depth === 1 ? (t.key === activeKey ? 0 : -1) : undefined"
           :aria-label="t.depth === 1 ? tileLabel(t) : undefined"
+          :data-tile="t.key"
           :data-match="matchKeys.has(t.key) ? '' : undefined"
           class="outline-none"
           :class="t.node.children?.length || t.depth === 1 ? 'cursor-pointer' : ''"
           @click.stop="onTileClick(t)"
           @mouseenter="hoverKey = t.key"
-          @focus="activeKey = t.key; focusKey = t.key"
-          @blur="focusKey = null"
+          @focus="activeKey = focusKey = t.key; keyboardKey = isKeyboardFocus($event) ? t.key : null"
+          @blur="focusKey = keyboardKey = null"
         >
           <rect
             :x="t.x0"
@@ -67,10 +68,10 @@
             :height="Math.max(0, t.y1 - t.y0)"
             :style="{
               fill: fillOf(t),
-              stroke: hoverKey === t.key || focusKey === t.key || matchKeys.has(t.key) ? chartTheme.text : chartTheme.surface,
+              stroke: hoverKey === t.key || keyboardKey === t.key || matchKeys.has(t.key) ? chartTheme.text : chartTheme.surface,
               opacity: tileOpacity(t),
             }"
-            :stroke-width="hoverKey === t.key || focusKey === t.key || matchKeys.has(t.key) ? 2 : 1"
+            :stroke-width="hoverKey === t.key || keyboardKey === t.key || matchKeys.has(t.key) ? 2 : 1"
           />
           <!-- 兩層時第一層的標題列；一層（或第二層）時方塊左上角的名稱與數值 -->
           <template v-if="labelOf(t) !== 'none'">
@@ -105,9 +106,12 @@
       </svg>
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -176,7 +180,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapMatch, type TreemapNode, type TreemapTile } from './utils/treemap'
 import { useLocale } from '../shared/config'
@@ -257,7 +263,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverKey.value = null) })
+useTouchHover(containerRef, { clear: () => (hoverKey.value = keyboardKey.value = null), marks: '[data-tile]' })
 const levels = computed(() => props.levels)
 
 // ---- 階層與目前位置 ----
@@ -356,6 +362,8 @@ function tileLabel(t: TreemapTile): string {
 // ---- 互動 ----
 const hoverKey = ref<string | null>(null)
 const focusKey = ref<string | null>(null)
+/** 用鍵盤停著的、從搜尋結果跳過來的：沒有滑過別的時顯示它的提示框 */
+const keyboardKey = ref<string | null>(null)
 const activeKey = ref<string | null>(null)
 watch(
   tiles,
@@ -435,14 +443,15 @@ function onKeydown(e: KeyboardEvent): void {
   }
 }
 
+const vTip = useTooltipFit()
 const tip = computed(() => {
-  const t = tiles.value.find((x) => x.key === (hoverKey.value ?? focusKey.value))
+  const t = tiles.value.find((x) => x.key === (hoverKey.value ?? keyboardKey.value))
   if (!t) return null
   const names = t.node.ancestors().reverse().slice(1).map((a) => a.data.name)
   const lines = [names.join(' / '), i18n.value.treemap.valueShare(valueText(t.node.value ?? 0), shareText(t.node))]
   if (props.colorBy === 'metric') lines.push(i18n.value.treemap.metricLine(props.metricLabel || i18n.value.treemap.metric, metricOrDash(t.node)))
   if (t.node.children?.length) lines.push(i18n.value.treemap.drillable(t.node.children.length))
-  return { lines, style: tooltipPlacement((t.x0 + t.x1) / 2, t.y0 + 12, effectiveWidth.value, effectiveHeight.value, 200, 18 * lines.length + 8) }
+  return { lines, style: tooltipPlacement((t.x0 + t.x1) / 2, t.y0 + 12, effectiveWidth.value, effectiveHeight.value) }
 })
 
 // ---- 搜尋 ----
@@ -490,6 +499,8 @@ function goToMatch(m: TreemapMatch): void {
     if (tileEls.has(key)) {
       activeKey.value = key
       tileEls.get(key)?.focus()
+      // 用滑鼠點搜尋結果跳過來的，也顯示它的數值
+      keyboardKey.value = key
     }
   })
 }

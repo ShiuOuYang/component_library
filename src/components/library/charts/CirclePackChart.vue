@@ -100,6 +100,7 @@
 
         <div
           v-if="tooltipVisible && tooltipData"
+          v-tip
           class="pointer-events-none absolute z-10 min-w-40 max-w-64 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           :style="tooltipStyle"
           data-export-ignore
@@ -170,6 +171,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -264,7 +266,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-node]:not([data-depth="0"])' })
 const reduceMotion = usePrefersReducedMotion()
 
 /** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
@@ -432,20 +434,8 @@ const tooltipVisible = ref(false)
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const tooltipData = computed(() => (tooltipVisible.value && active.value ? nodeEvent(byId.value.get(active.value)) : null))
-/**
- * 窄圖（手機）時左右都放不下提示框：改成水平置中、夾在圖內，放在點的上方或下方
- */
-function narrowPlacement(x: number, y: number, w: number, h: number, boxW: number): Record<string, string | undefined> {
-  const bw = Math.min(boxW, w)
-  const left = Math.max(0, Math.min(w - bw, x - bw / 2))
-  const below = y < h / 2
-  return { left: `${left}px`, top: below ? `${y + 16}px` : undefined, bottom: below ? undefined : `${h - y + 16}px`, maxWidth: `${w}px` }
-}
-const tooltipStyle = computed(() =>
-  diameter.value < 400
-    ? narrowPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value, 200)
-    : tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value, 200, 100),
-)
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
 
 function show(n: PackNode, x: number, y: number): void {
   const changed = n.id !== active.value

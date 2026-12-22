@@ -141,9 +141,12 @@
           >
             <div
               v-if="tooltipVisible && tooltipData"
+              v-tip
               class="default-tooltip"
               role="tooltip"
-              :style="fixedTooltipStyle(tooltipData.position)"
+              data-tooltip
+              data-export-ignore
+              :style="tooltipPlacement(tooltipData.position.containerX ?? 0, tooltipData.position.containerY ?? 0)"
             >
               <div class="tooltip-title">
                 {{ headerText(xFacetLabel, facetData.xValue) }} · {{ headerText(yFacetLabel, facetData.yValue) }}
@@ -200,11 +203,12 @@ import type {
 } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
+import { useTooltipFit } from './composables/useTooltipFit';
+import { tooltipPlacement } from './utils/tooltipPlacement';
 import {
   applySharedLegend,
   collectLegend,
   facetStat,
-  fixedTooltipStyle,
   formatXValue,
   layerLabel,
   rankFacetValues,
@@ -292,6 +296,7 @@ interface GridFacetChartProps {
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const i18n = useLocale()
+const vTip = useTooltipFit()
 const props = withDefaults(defineProps<GridFacetChartProps>(), {
   xFacetLabel: '',
   yFacetLabel: '',

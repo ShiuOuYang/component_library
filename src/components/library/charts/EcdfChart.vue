@@ -136,6 +136,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -193,6 +194,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -300,6 +302,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.rangeSelectable) onMove(e)
   },
+  marks: '[data-hit]',
 })
 const i18n = useLocale()
 const t = computed(() => i18n.value.ecdf)
@@ -596,10 +599,11 @@ const tooltipData = computed<EcdfTooltip | null>(() => {
     }),
   }
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
-  return tooltipPlacement(xs.value(d.value), M.value.t + plotH.value / 2, svgWidth.value, svgHeight.value, 200, 26 + 18 * d.rows.length)
+  return tooltipPlacement(xs.value(d.value), M.value.t + plotH.value / 2, svgWidth.value, svgHeight.value)
 })
 function hoverText(v: number): string {
   const d = groups.value.map((g) => t.value.part(groups.value.length > 1 ? nameOf(g.key) : '', pct(ecdfAt(g.values, v))))

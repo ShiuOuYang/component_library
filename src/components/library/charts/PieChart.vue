@@ -34,7 +34,7 @@
               @mouseenter="onSliceEnter(arc, $event)"
               @mousemove="onSliceMove(arc, $event)"
               @mouseleave="clearHover"
-              @focus="onSliceFocus(arc)"
+              @focus="onSliceFocus(arc, $event)"
               @blur="clearHover"
               @click="onSliceClick(arc)"
             >
@@ -99,9 +99,12 @@
       <!-- 環圈中央已經顯示滑過的那一塊：不再另外跳提示框蓋住它 -->
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip && !centerShown"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-28 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <div class="flex items-center gap-1.5">
           <span class="h-0.5 w-3 rounded-full" :style="{ background: tooltipData.color }" aria-hidden="true"></span>
@@ -121,10 +124,12 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth, readableTextColor } from './utils/chartText'
 import { resolveCanvasColor } from './utils/largeData'
 import { preparePie, type PieSlice } from './utils/pie'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 
@@ -296,6 +301,7 @@ useTouchHover(containerRef, {
     clearHover()
     legendHover.value = null
   },
+  marks: '.pie-slice',
 })
 // 🔧 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小；
 //    少加的話圓會小一圈，容器沒有固定高度時還會越縮越小直到消失
@@ -633,10 +639,11 @@ const tooltipLines = computed(() => {
   return t.isOthers ? [i18n.value.chart.membersTotal(t.members.length)] : []
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value, 180, 80)
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 function showTooltip(a: ArcView, x: number, y: number): void {
@@ -668,8 +675,10 @@ function onSliceMove(a: ArcView, event: MouseEvent): void {
 }
 
 /** 鍵盤聚焦：提示框放在扇形中心（與滑鼠看到的一樣） */
-function onSliceFocus(a: ArcView): void {
+function onSliceFocus(a: ArcView, event?: FocusEvent): void {
   rovingKey.value = a.slice.key
+  // 用滑鼠點的：提示框已經在游標旁邊，不要跳到扇形中央
+  if (event && !isKeyboardFocus(event)) return
   const offset = props.margin.left + diameter.value / 2
   const top = props.margin.top + (props.title ? TITLE_H : 0) + (drillStack.value.length ? DRILL_H : 0) + diameter.value / 2
   enter(a, offset + a.centroid[0], top + a.centroid[1])

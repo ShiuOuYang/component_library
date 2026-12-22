@@ -176,6 +176,7 @@
 
       <div
         v-if="tooltipVisible && tooltipData"
+        v-tip
         class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         :style="tooltipStyle"
         data-export-ignore
@@ -251,6 +252,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -403,6 +405,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.brushable) onPointer(e)
   },
+  marks: '[data-overlay]',
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
@@ -559,20 +562,8 @@ const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const hoverBin = computed(() => (active.value >= 0 ? bins.value[active.value] : undefined))
 const tooltipData = computed(() => (tooltipVisible.value ? binEvent(hoverBin.value) : null))
-/**
- * 窄圖（手機）時左右都放不下提示框：改成水平置中、夾在圖內，放在點的上方或下方
- */
-function narrowPlacement(x: number, y: number, w: number, h: number, boxW: number): Record<string, string | undefined> {
-  const bw = Math.min(boxW, w)
-  const left = Math.max(0, Math.min(w - bw, x - bw / 2))
-  const below = y < h / 2
-  return { left: `${left}px`, top: below ? `${y + 16}px` : undefined, bottom: below ? undefined : `${h - y + 16}px`, maxWidth: `${w}px` }
-}
-const tooltipStyle = computed(() =>
-  chartW.value < 420
-    ? narrowPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value, 200)
-    : tooltipPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value, 200, 80),
-)
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value))
 
 const selectedKey = ref<string | null>(props.selectedBin)
 watch(

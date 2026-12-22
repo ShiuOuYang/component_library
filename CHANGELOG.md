@@ -1226,6 +1226,12 @@
 
 ### 變更
 
+- **圖表的提示框照實際大小放**，不用另外設定：
+  - 放在指到的標記旁邊：先放右邊，放不下換左邊，再換下方、上方。不會超出畫面，也不會蓋住正在看的點；標記很大（長條、色塊、面積）時跟著游標走。手指點的放在上方，不會被手擋住。
+  - 圖放在會切掉內容的卡片（`overflow-hidden`）或左右捲的容器裡，裡面放不下時跳到框外；原本超出的部分看不到。名稱很長、比畫面還寬時自動換行。
+  - 所有內建提示框的框線、底色、圓角、陰影與字級一致，都有 `role="tooltip"`，匯出圖片時都不會畫進去。
+  - `DoeEffectsChart` 交互作用的四個平均排成兩欄，提示框不會太高。
+  - 用 `#tooltip` 插槽換成自己的，位置照原本的方式自己給（`HexbinChart`、`CirclePackChart`、`ParetoChart` 的插槽在提示框裡面，位置一樣是自動的）。
 - **圖表在手機寬度也看得清楚**，不用另外設定：
   - `autoResize` 的圖最窄畫到 200px。原本有 20 多張圖停在 220～360px，小手機上會超出卡片。
   - 名稱不再切成剩一兩個字。長條下方的名稱放不下時全部斜著寫（`LineBalanceChart`、`WaterfallChart`、`VariwideChart`、`MarimekkoChart`、`GageRRChart`、`AttributeAgreementChart`）；期別與刻度改成隔幾個寫一個，寫的是全名（`CyclePlotChart`、`BumpChart`、`TernaryChart`）。
@@ -1572,6 +1578,14 @@
 
 ### 修正
 
+- **圖表的提示框收不起來，或跳到別的地方**：
+  - 滑鼠從標記移到圖上的空白處，上一筆的提示框還留著，要移出整張圖才收起（`HistogramChart`、`ParetoChart`、`StackedAreaChart`、`SlopeChart` 等三十多張）。現在離開標記一小段距離就收起，手指點空白處也會收起。
+  - 點一下標記再移開，提示框一直留在圖上：`CumulativeFlowChart`、`LineBalanceChart`、`MarimekkoChart`、`SunburstChart`、`TreemapChart`。
+  - 移到同一張圖的別種東西上，前一筆的提示框沒換掉：`MarginalScatterChart` 從點移到邊緣的長條、`BeeswarmChart` 從點移到組名、`YieldFunnel` 移到兩站之間、`ScatterMatrixChart` 移到同一格的空白處。
+  - 點一下 `HorizontalBarChart` 的長條、`PieChart` 的扇形，提示框從游標旁邊跳到長條末端、扇形中央；點 `GageRRChart` 的零件圖，跳到鍵盤停的那個零件。
+  - 點 `MarimekkoChart`、`MultiVariChart` 的空白處，冒出第一格的提示框。
+  - `CapabilityHistogram` 滑過平均線、規格線時，長條的提示框閃一下。
+  - `HorizonChart` 從色帶移到同一列的名稱上，那一列的強調消失。
 - **圖放在 Grid 或 Flex 的格子裡，視窗變窄時不會跟著縮**：格子被圖原來的寬度撐住，要重新整理才會好。現在會跟著變窄、也會跟著變寬（放在 Flex 裡時，裝圖的那一格要有 `flex-1` 或固定的寬度）。
   樣式放在新的 `src/styles/charts.css`，由 `src/styles/index.css` 載入。
 - **文字壓在一起**：

@@ -108,8 +108,9 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
         <div
           v-if="tip && props.enableTooltip"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tip.style"
           role="tooltip"
           data-tooltip
           data-export-ignore
@@ -174,6 +175,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { labelAnchor, radarPoint, radarRatio, radarScales, seriesPolygon, type RadarAxis, type RadarSeries } from './utils/radar'
@@ -277,7 +279,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-axis-label], [data-axis-hit], [data-point]' })
 
 // 軸名稱需要的空間：左右較寬（文字橫向）、上下較窄
 const LABEL_X = 72
@@ -456,6 +458,7 @@ const tooltipData = computed<RadarAxisEvent | null>(() => {
   if (!ev) return null
   return h.series ? { ...ev, values: ev.values.filter((v) => v.series === h.series) } : ev
 })
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const ev = tooltipData.value
   if (!ev) return null
@@ -479,7 +482,7 @@ const tip = computed(() => {
     ]
     anchor = axisEnd(ev.index)
   }
-  return { lines, style: tooltipPlacement(anchor.x, anchor.y, effectiveWidth.value, effectiveHeight.value, 200, 30 + lines.length * 18) }
+  return { lines, style: tooltipPlacement(anchor.x, anchor.y, effectiveWidth.value, effectiveHeight.value) }
 })
 // 🔧 軸或系列改變時，hover 指向的東西可能不在了
 watch([() => props.axes, shown], () => {

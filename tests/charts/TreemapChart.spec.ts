@@ -234,6 +234,24 @@ describe('TreemapChart', () => {
     expect(w.find('[data-match-panel]').exists()).toBe(false)
   })
 
+  it('搜尋：用滑鼠點結果，也看得到它的數值；滑到別的方塊就換過去，離開焦點就收起來', async () => {
+    const { w, tile } = mountIt()
+    const tip = () => w.find('[data-tooltip]')
+    await w.find('[data-treemap-search]').setValue('短路')
+    const row = w.find('[data-match-row="一廠/L1/短路"]')
+    await row.trigger('mousedown')
+    await row.trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(tip().text()).toContain('短路')
+    await tile('空焊').trigger('mouseenter')
+    expect(tip().text()).toContain('空焊')
+    tile('空焊').element.closest('svg')!.dispatchEvent(new MouseEvent('mouseleave'))
+    ;(tile('短路').element as SVGElement).blur()
+    await nextTick()
+    expect(tip().exists()).toBe(false)
+  })
+
   it('搜尋：v-model:highlight 初始值與外部更新、群組符合時子方塊不淡化', async () => {
     const q = ref('一廠')
     const w = mount(

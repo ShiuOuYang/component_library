@@ -133,7 +133,7 @@
           >{{ s.equipment }}</text>
         </g>
       </svg>
-      <div v-if="tipStat" class="pointer-events-none absolute z-10 min-w-44 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
+      <div v-if="tipStat" v-tip class="pointer-events-none absolute z-10 min-w-44 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg" :style="tipStyle" data-tooltip role="tooltip" data-export-ignore>
         <p class="font-semibold text-content-primary">{{ tipStat.equipment }}</p>
         <p class="text-content-secondary">{{ t.quadrants[quadrantOf(tipStat)!] }}</p>
         <dl class="mt-0.5 grid grid-cols-[auto_auto] gap-x-3 tabular-nums">
@@ -190,6 +190,8 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { centeredLabel, placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
@@ -273,7 +275,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: () => (tip.value = null) })
+useTouchHover(containerRef, { clear: () => (tip.value = null), marks: '[data-eq]' })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 200 })
 
@@ -483,15 +485,13 @@ function onHandleKey(kind: 'mtbf' | 'mttr', e: KeyboardEvent): void {
   commitTarget(kind)
 }
 
+const vTip = useTooltipFit()
 // ---- 提示 ----
 const tip = ref<string | null>(null)
 const tipStat = computed(() => plotted.value.find((s) => s.equipment === tip.value) ?? null)
 const tipStyle = computed(() => {
   const s = tipStat.value!
-  const x = sx(s.mtbf!)
-  const y = sy(s.mttr!)
-  const right = x > svgWidth.value / 2
-  return { top: `${Math.max(0, y - 20)}px`, left: right ? undefined : `${x + 16}px`, right: right ? `${svgWidth.value - x + 16}px` : undefined }
+  return tooltipPlacement(sx(s.mtbf!), sy(s.mttr!), svgWidth.value, svgHeight.value)
 })
 
 defineExpose({

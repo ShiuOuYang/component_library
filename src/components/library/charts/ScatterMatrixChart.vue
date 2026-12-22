@@ -68,6 +68,7 @@
             data-cell-bg
             @pointerdown="cell.kind === 'lower' ? onPointerDown($event, cell) : undefined"
             @mouseenter="onCellEnter(cell)"
+            @mousemove="onCellMove(cell, $event)"
             @click="cell.kind === 'upper' ? pairClick(cell) : undefined"
           />
 
@@ -185,6 +186,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
         <div
           v-if="tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -252,6 +254,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -375,7 +378,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: onLeave })
+useTouchHover(containerRef, { clear: onLeave, marks: '[data-cell-bg], [data-point]' })
 
 // === 資料 ===
 const fieldList = computed(() => (props.fields.length ? props.fields : inferMatrixFields(props.data, [props.labelField, props.groupField].filter(Boolean))))
@@ -617,29 +620,39 @@ const tooltipData = computed<Tip | null>(() => {
   if (!c) return null
   return tipOf(c.row, c.col)
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const c = hoverCell.value ?? cursor.value
   if (!c) return {}
-  let x = M.l + (c.col + 0.5) * cellSize.value
-  let y = M.t + (c.row + 0.5) * cellSize.value
-  if (hoverRow.value !== null) {
-    const vx = columns.value[c.col]?.values[hoverRow.value]
-    const vy = columns.value[c.row]?.values[hoverRow.value]
-    if (vx !== null && vx !== undefined && vy !== null && vy !== undefined) {
-      x = xPx(c.col, vx)
-      y = yPx(c.row, vy)
-    }
-  }
-  return tooltipPlacement(x, y, svgSize.value, svgSize.value, 190, 30 + 18 * n.value)
+  const { x, y } = pointAt(hoverRow.value, c) ?? { x: M.l + (c.col + 0.5) * cellSize.value, y: M.t + (c.row + 0.5) * cellSize.value }
+  return tooltipPlacement(x, y, svgSize.value, svgSize.value)
 })
+/** 第 i 筆在這一格的位置；有缺值時沒有 */
+function pointAt(i: number | null, c: { row: number; col: number }): { x: number; y: number } | null {
+  if (i === null) return null
+  const vx = columns.value[c.col]?.values[i] ?? null
+  const vy = columns.value[c.row]?.values[i] ?? null
+  return vx === null || vy === null ? null : { x: xPx(c.col, vx), y: yPx(c.row, vy) }
+}
 
+function clearRow(): void {
+  if (hoverRow.value === null) return
+  hoverRow.value = null
+  emit('point-hover', null)
+}
 function onCellEnter(cell: Cell): void {
   if (liveBrush.value) return
   hoverCell.value = { row: cell.row, col: cell.col }
-  if (cell.kind !== 'lower' && hoverRow.value !== null) {
-    hoverRow.value = null
-    emit('point-hover', null)
-  }
+  if (cell.kind !== 'lower') clearRow()
+}
+/** 離開點多遠（px）才換回這一格的相關係數：經過點與點之間不會一直換 */
+const DRIFT = 12
+function onCellMove(cell: Cell, event: MouseEvent): void {
+  if (hoverRow.value === null || liveBrush.value) return
+  const at = pointAt(hoverRow.value, cell)
+  const { x, y } = localPoint(event)
+  // 🔧 移到同一格的空白處時，原本一直停在上一個點
+  if (!at || Math.hypot(x - at.x, y - at.y) > props.pointRadius + DRIFT) clearRow()
 }
 function onPointEnter(i: number, cell: Cell): void {
   if (liveBrush.value) return
@@ -651,17 +664,14 @@ function onPointEnter(i: number, cell: Cell): void {
 }
 function onLeave(): void {
   hoverCell.value = null
-  if (hoverRow.value !== null) {
-    hoverRow.value = null
-    emit('point-hover', null)
-  }
+  clearRow()
 }
 function clearCursor(): void {
   cursor.value = null
 }
 
 // === 框選（滑鼠 / 觸控拖曳） ===
-function localPoint(e: PointerEvent): { x: number; y: number } {
+function localPoint(e: MouseEvent): { x: number; y: number } {
   const r = svgRef.value?.getBoundingClientRect()
   return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) }
 }

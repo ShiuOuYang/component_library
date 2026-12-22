@@ -307,9 +307,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-40 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <div class="mb-0.5 flex items-center gap-1.5 font-semibold">
           <span class="h-2.5 w-2.5 rounded-sm" :style="{ background: tooltipData.color }" aria-hidden="true"></span>
@@ -327,6 +330,8 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { letPageScroll } from './utils/brushGesture'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
@@ -699,7 +704,7 @@ const inner = useAutoResize(containerRef, props, () => {
   measureGutter()
   emit('chart-resize', { width: effectiveWidth.value, height: effectiveHeight.value })
 })
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '.gantt-task' })
 // 量到的是內容區，不含 padding（margin），要加回來才是整張圖的大小
 const effectiveWidth = computed(() => inner.effectiveWidth.value + (props.autoResize ? props.margin.left + props.margin.right : 0))
 const effectiveHeight = computed(() => inner.effectiveHeight.value + (props.autoResize ? props.margin.top + props.margin.bottom : 0))
@@ -1363,24 +1368,11 @@ const tooltipLines = computed(() => {
   return lines
 })
 
-/** 提示框放在游標右下；靠近右緣或下緣時翻到另一側 */
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  const { containerX: x, containerY: y } = t.position
-  const box = containerRef.value?.getBoundingClientRect()
-  const w = box?.width || effectiveWidth.value
-  const h = box?.height || effectiveHeight.value
-  // 預設留 220 × 120；有排程檢查的說明時文字比較長、比較多行
-  const lines = tooltipLines.value
-  const flipX = x > w - Math.max(220, ...lines.map((s) => estimateTextWidth(s, 12) + 36))
-  const flipY = y > h - Math.max(120, lines.length * 17 + 44)
-  return {
-    left: flipX ? undefined : `${x + 14}px`,
-    right: flipX ? `${w - x + 14}px` : undefined,
-    top: flipY ? undefined : `${y + 14}px`,
-    bottom: flipY ? `${h - y + 14}px` : undefined,
-  }
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 /** 拖曳平移中不顯示提示 */

@@ -126,6 +126,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -209,6 +210,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -320,7 +322,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-row-hit]' })
 
 // === 資料 ===
 const hasReference = computed(() => props.reference !== null && Number.isFinite(props.reference))
@@ -487,11 +489,12 @@ const neededN = computed(() => {
   const r = tooltipData.value
   return r?.status === 'overlap' ? forestRequiredN(r, props.reference as number, props.confidence) : null
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const rv = rowViews.value[cur.value]
   if (!rv) return {}
-  return tooltipPlacement(rv.x1, rv.y, svgWidth.value, svgHeight.value, 250, neededN.value === null ? 100 : 118)
+  return tooltipPlacement(rv.x1, rv.y, svgWidth.value, svgHeight.value)
 })
 
 function show(r: number): void {

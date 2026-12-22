@@ -161,9 +161,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -221,9 +224,11 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   dodgeLabels,
@@ -332,7 +337,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hover.value = null) })
+useTouchHover(containerRef, { clear: () => (hover.value = null), marks: '[data-row], [data-row-values]' })
 const beforeName = computed(() => props.beforeLabel || i18n.value.dumbbell.before)
 const afterName = computed(() => props.afterLabel || i18n.value.dumbbell.after)
 
@@ -522,6 +527,7 @@ function deltaColor(v: number): string {
   if (props.direction === 'none' || v === 0) return chartTheme.text
   return (v > 0) === (props.direction === 'higher') ? chartPalette.good : chartPalette.critical
 }
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = hover.value
   const r = i === null ? undefined : sorted.value[i]
@@ -535,7 +541,7 @@ const tip = computed(() => {
     px = (slopeX0.value + slopeX1.value) / 2
     py = y(((r.before ?? r.after!) + (r.after ?? r.before!)) / 2)
   }
-  return { lines: tipLines(r), style: tooltipPlacement(px, py, chartWidth.value, chartHeight.value, 200, 80) }
+  return { lines: tipLines(r), style: tooltipPlacement(px, py, chartWidth.value, chartHeight.value) }
 })
 const announcement = ref('')
 const rowEls = new Map<number, SVGGElement>()
@@ -545,7 +551,7 @@ function setRowEl(i: number, el: SVGGElement | null): void {
 }
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i
-  kbFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? i : null
+  kbFocus.value = isKeyboardFocus(e) ? i : null
   hover.value = i
   announcement.value = rowAria(sorted.value[i])
 }

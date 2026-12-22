@@ -107,6 +107,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -192,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -308,6 +310,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.rangeSelectable) onMove(e)
   },
+  marks: '[data-hit], [data-layer]',
 })
 
 // === 顯示方式與最底層的系列 ===
@@ -437,11 +440,12 @@ function tooltipAt(i: number): StackedAreaTooltip {
   return { index: i, x: stack.value.xs[i], total: stack.value.totals[i], rows }
 }
 const tooltipData = computed(() => (cur.value === null ? null : tooltipAt(cur.value)))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
   const top = Math.max(...stack.value.layers.map((l) => l.points[d.index].y1))
-  return tooltipPlacement(xOf(d.index), yScale.value(top), svgWidth.value, svgHeight.value, 200, 40 + d.rows.length * 18)
+  return tooltipPlacement(xOf(d.index), yScale.value(top), svgWidth.value, svgHeight.value)
 })
 
 function show(i: number): void {

@@ -172,9 +172,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-36 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <div class="flex items-center gap-1.5">
           <span class="h-2.5 w-2.5 rounded-sm" :style="{ background: tooltipData.color }" aria-hidden="true"></span>
@@ -196,6 +199,7 @@ import { chartPalette } from './chartTheme'
 import { rowStateBreakdown, stateRanking } from './utils/stateTimeline'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
@@ -846,11 +850,12 @@ const tooltipLines = computed(() => {
   return t.openEnded && t.end.getTime() >= openEnd.value ? [i18n.value.stateTimeline.ongoing] : []
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
   const height = containerRef.value?.clientHeight ?? svgHeight.value
-  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, height, 220, 90)
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, height)
 })
 
 /** 指到的那一段的外框（像素） */

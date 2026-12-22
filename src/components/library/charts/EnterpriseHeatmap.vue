@@ -120,6 +120,7 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible" :position="tooltipPosition">
       <div
         v-if="tooltipBox && usesBuiltIn()"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-32 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipBox.style"
@@ -146,6 +147,7 @@ import { chartTheme } from './chartTheme'
 import type { ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
@@ -155,6 +157,7 @@ import { placeTitle } from './utils/chartTitle'
 import { bucketHeatmap, heatmapColorScale, heatmapExtent, readCategory, type HeatmapAggregate } from './utils/heatmapData'
 import { heatmapCellKey, summarizeHeatmapCells, type HeatmapCellRef, type HeatmapSelectionStats } from './utils/heatmapSelection'
 import { sortCategoryLabels } from './utils/sortCategories'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 
 /**
@@ -820,7 +823,7 @@ function onFocusIn(event: FocusEvent): void {
   if (!cell) return
   const key = keyOf(cell)
   rovingKey.value = key
-  focusedKey.value = (event.target as Element).matches(':focus-visible') ? key : null
+  focusedKey.value = isKeyboardFocus(event) ? key : null
   // 用滑鼠點的：提示框已經在游標旁邊了，不要跳走
   if (key === activeKey.value) return
   const box = containerRef.value?.getBoundingClientRect()
@@ -936,6 +939,7 @@ const legendMarker = computed(() => {
   return l.vertical ? `M${l.x - 2},${at}l-7,-4v8z` : `M${at},${l.y - 1}l-4,-7h8z`
 })
 
+const vTip = useTooltipFit()
 const tooltipBox = computed(() => {
   const at = tooltipPosition.value
   const line = activeLine.value
@@ -970,14 +974,11 @@ const tooltipBox = computed(() => {
     const n = cell!.rows?.length ?? 0
     if (n > 1 && props.aggregate !== 'count' && (cell!.value !== null || props.aggregate === 'last')) note = t.merged[props.aggregate](n)
   }
-  const measure = (s: string, max = Infinity) => Math.min(max, estimateTextWidth(s, 12))
-  const widest = rows.reduce((m, r) => Math.max(m, measure(r.label, 160) + measure(r.text, 212) + (r.color ? 26 : 18)), Math.max(measure(title, 240), measure(note)))
-  const lines = rows.reduce((n, r) => n + Math.ceil(measure(r.text) / 212), Math.ceil(measure(title) / 240) + (note ? 1 : 0))
   return {
     title,
     rows,
     note,
-    style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value, Math.max(128, widest + 22) + 12, lines * 16 + 18),
+    style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value),
   }
 })
 

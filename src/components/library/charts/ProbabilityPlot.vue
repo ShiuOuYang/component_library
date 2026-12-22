@@ -88,9 +88,12 @@
       </svg>
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -150,6 +153,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -252,7 +256,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-point]' })
 
 // ---- 分配 ----
 const dists: ProbabilityDistribution[] = ['normal', 'lognormal', 'weibull']
@@ -354,6 +358,7 @@ function pText(fit: ProbabilityFit): string {
 
 // ---- 提示 ----
 const hover = ref<{ si: number; index: number } | null>(null)
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const h = hover.value
   if (!h) return null
@@ -363,7 +368,7 @@ const tip = computed(() => {
   const lines = [props.unit ? `${fmt(pt.value)} ${props.unit}` : fmt(pt.value), i18n.value.probability.rank(pt.rank, f.fit.n, pct(pt.p))]
   if (fits.value.length > 1) lines.unshift(f.name)
   if (outside(f.fit, pt)) lines.push(i18n.value.probability.outside)
-  return { lines, style: tooltipPlacement(x.value(valueToX(pt.value, dist.value)), y.value(probToY(pt.p, dist.value)), effectiveWidth.value, effectiveHeight.value, 180, 18 * lines.length + 8) }
+  return { lines, style: tooltipPlacement(x.value(valueToX(pt.value, dist.value)), y.value(probToY(pt.p, dist.value)), effectiveWidth.value, effectiveHeight.value) }
 })
 
 // ---- 選取、百分位線、規格 ----

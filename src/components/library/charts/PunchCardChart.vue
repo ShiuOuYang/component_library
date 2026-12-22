@@ -143,6 +143,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -201,6 +202,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -333,7 +335,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-cell]' })
 
 // === 資料 ===
 const grid = computed(() => punchCardGrid(props.data, { rows: props.rows, cols: props.cols }))
@@ -506,7 +508,8 @@ function cellEvent(r: number, c: number): PunchCardCellEvent {
   }
 }
 const tooltipData = computed<PunchCardCellEvent | null>(() => (cur.value ? cellEvent(cur.value.r, cur.value.c) : null))
-const tooltipStyle = computed(() => (cur.value ? tooltipPlacement(colX(cur.value.c), rowY(cur.value.r), svgWidth.value, svgHeight.value, 180, 64) : {}))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => (cur.value ? tooltipPlacement(colX(cur.value.c), rowY(cur.value.r), svgWidth.value, svgHeight.value) : {}))
 
 function cellText(e: PunchCardCellEvent): string {
   return t.value.cellText(e.row, colText(e.col), withUnit(fmt(e.value)), pct(e.rowShare))

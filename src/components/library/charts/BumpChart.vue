@@ -66,7 +66,7 @@
             <!-- 加粗的透明線：好點 -->
             <path :d="linePath(r)" fill="none" stroke="transparent" stroke-width="14" />
             <template v-for="(rank, p) in r.ranks" :key="p">
-              <g v-if="rank !== null && pointY(r, p) !== null" :transform="`translate(${x(p)}, ${pointY(r, p)})`" :data-point="p" @mouseenter="hoverPoint = { name: r.name, p }">
+              <g v-if="rank !== null && pointY(r, p) !== null" :transform="`translate(${x(p)}, ${pointY(r, p)})`" :data-point="p" @mouseenter="hoverPoint = { name: r.name, p }" @mouseleave="hoverPoint = null">
                 <circle :r="dotR" :style="{ fill: lineColor(r), stroke: chartTheme.surface, opacity: emphasis(r) === 'off' ? 0.45 : 1 }" stroke-width="2" />
               </g>
             </template>
@@ -145,9 +145,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -204,8 +207,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
 import { dodgeLabels } from './utils/dumbbell'
@@ -291,6 +296,7 @@ useTouchHover(containerRef, {
     hoverName.value = null
     hoverPoint.value = null
   },
+  marks: '[data-series], [data-point], [data-series-labels]',
 })
 
 // ---- 資料 ----
@@ -542,13 +548,14 @@ function changeOf(r: BumpRow): number | null {
   return a === null || a === undefined || b === null || b === undefined ? null : a - b
 }
 
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const hp = hoverPoint.value
   if (!hp) return null
   const r = rows.value.find((x) => x.name === hp.name)
   const py = r ? pointY(r, hp.p) : null
   if (!r || py === null) return null
-  return { lines: pointLines(r, hp.p), style: tooltipPlacement(x(hp.p), py, chartWidth.value, chartHeight.value, 160, 70) }
+  return { lines: pointLines(r, hp.p), style: tooltipPlacement(x(hp.p), py, chartWidth.value, chartHeight.value) }
 })
 
 // ---- 鍵盤 ----
@@ -563,7 +570,7 @@ const tabStop = computed(() => (focusKey.value && rows.value.some((r) => r.name 
 const announcement = ref('')
 function onFocus(e: FocusEvent, r: BumpRow): void {
   focusKey.value = r.name
-  kbFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? r.name : null
+  kbFocus.value = isKeyboardFocus(e) ? r.name : null
   hoverName.value = r.name
   announcement.value = seriesAria(r)
 }

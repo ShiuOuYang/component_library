@@ -154,10 +154,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-36 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         data-tooltip
         :style="tooltipStyle"
+        data-export-ignore
       >
         <template v-if="tooltipData.point">
           <div class="text-sm font-semibold text-content-primary">{{ fmt(tooltipData.point.value) }}</div>
@@ -184,6 +186,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth } from './utils/chartText'
 import { truncateText } from './utils/horizontalBar'
@@ -369,7 +372,7 @@ const svgRef = ref<SVGSVGElement | null>(null)
 const compareRowRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '.bpc-group, .bpc-point' })
 
 // === 資料 ===
 
@@ -641,10 +644,11 @@ const tooltipRows = computed<[string, string][]>(() => {
   return rows
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value, 180, 200)
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 function pointEventOf(index: number, j: number): BoxPlotPointEvent {

@@ -66,7 +66,7 @@
             :class="props.draggable ? (drag ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'"
             @pointerdown="segDrag.onPointerdown"
             @mouseenter="hoverId = seg.el.id"
-            @focus="activeId = seg.el.id; focusId = seg.el.id"
+            @focus="activeId = seg.el.id; focusId = isKeyboardFocus($event) ? seg.el.id : null"
             @blur="focusId = null"
             @keydown="onKeydown($event, seg.el)"
             @click="onSegClick(seg.el)"
@@ -174,9 +174,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -232,7 +235,9 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { fitInside } from './utils/chartText'
@@ -315,7 +320,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverId.value = null) })
+useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-element]' })
 
 // ---- 節拍（可拖曳時本地先改，放開才 emit） ----
 const taktLocal = ref<number | null>(props.takt)
@@ -415,6 +420,7 @@ watch(
   { immediate: true }
 )
 const isHot = (id: string) => hoverId.value === id || focusId.value === id || grabbedId.value === id || drag.value?.id === id
+const vTip = useTooltipFit()
 const tip = computed(() => {
   if (drag.value?.moved) return null
   const id = hoverId.value ?? focusId.value
@@ -428,7 +434,7 @@ const tip = computed(() => {
     if (k) lines.push(k)
     lines.push(lb.stationLine(l.station.name, withUnit(l.cycle)))
     const cx = (x.value(l.station.id) ?? 0) + x.value.bandwidth()
-    return { lines, style: tooltipPlacement(cx, seg.y, effectiveWidth.value, effectiveHeight.value, 180, 18 * lines.length + 8) }
+    return { lines, style: tooltipPlacement(cx, seg.y, effectiveWidth.value, effectiveHeight.value) }
   }
   return null
 })

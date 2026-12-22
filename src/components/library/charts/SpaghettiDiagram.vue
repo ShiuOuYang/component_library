@@ -135,6 +135,7 @@
           <slot v-if="hover && hover.scene === scene.key" name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
             <div
               v-if="tooltipData && props.enableTooltip"
+              v-tip
               class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
               role="tooltip"
               :style="tooltipStyle"
@@ -250,6 +251,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
@@ -365,7 +367,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-line-hit], [data-crossing], [data-station]' })
 
 const VIEWS = ['after', 'before', 'compare'] as const
 type View = (typeof VIEWS)[number]
@@ -663,10 +665,11 @@ const tooltipInfo = computed<{ data: SpaghettiTooltip; x: number; y: number } | 
   return { data: { kind: 'crossing', scene: h.scene, lines: [s.crossingTitle, seg(c.segments[0]), seg(c.segments[1])] }, x: px(c.x), y: py(c.y) }
 })
 const tooltipData = computed(() => tooltipInfo.value?.data ?? null)
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const i = tooltipInfo.value
   if (!i) return {}
-  return tooltipPlacement(i.x, i.y, panelW.value, plotH.value, 220, 18 * i.data.lines.length + 12)
+  return tooltipPlacement(i.x, i.y, panelW.value, plotH.value)
 })
 const liveText = computed(() => (tooltipData.value ? tooltipData.value.lines.join(t.value.sep) : lastAction.value))
 

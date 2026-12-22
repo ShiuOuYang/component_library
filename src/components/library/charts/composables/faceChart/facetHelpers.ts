@@ -206,12 +206,3 @@ export function tooltipRows(
   }
   return { x: xRaw === null ? null : String(xRaw), rows, xRaw }
 }
-
-/** tooltip 用 position: fixed（pageX / pageY 其實是視窗座標）；靠右邊或下邊時翻到游標另一側 */
-export function fixedTooltipStyle(position: { pageX: number; pageY: number }, width = 240, height = 120): Record<string, string> {
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1920
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 1080
-  const left = position.pageX + 14 + width > vw ? position.pageX - 14 - width : position.pageX + 14
-  const top = position.pageY + 14 + height > vh ? position.pageY - 14 - height : position.pageY + 14
-  return { position: 'fixed', left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` }
-}

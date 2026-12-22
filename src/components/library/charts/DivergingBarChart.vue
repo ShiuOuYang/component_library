@@ -109,6 +109,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -177,6 +178,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -289,6 +291,7 @@ useTouchHover(containerRef, {
     clearHover()
     levelFocus.value = null
   },
+  marks: '[data-seg]',
 })
 
 // === 資料 ===
@@ -379,7 +382,8 @@ const levelFocus = ref<number | null>(null)
 const tooltipVisible = ref(false)
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, svgHeight.value, 200, 100))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, svgHeight.value))
 const isActiveSeg = (ri: number, level: number) => activeRow.value === ri && activeLevel.value === level
 
 function segEvent(ri: number, level: number): DivergingSegmentEvent | null {

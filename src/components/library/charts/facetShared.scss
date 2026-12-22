@@ -51,10 +51,9 @@
   }
 }
 
-// position: fixed —— tooltip 的 pageX / pageY 其實是視窗座標（clientX / clientY）。
-// ⚠️ 原本是 position: absolute，圖表不在頁面左上角時（幾乎所有實際版面）tooltip 會離游標很遠。
+// 放在每一格的 DualAxisComboChart 裡，位置由 v-tip 照實際大小決定
 .default-tooltip {
-  position: fixed;
+  position: absolute;
   min-width: 10rem;
   max-width: 15rem;
   background-color: rgb(var(--t-surface-primary));
@@ -65,7 +64,7 @@
   padding: 0.5rem;
   font-size: 0.8125rem;
   pointer-events: none;
-  z-index: 600;
+  z-index: 30;
 
   .tooltip-title {
     font-weight: 600;

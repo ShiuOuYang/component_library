@@ -206,6 +206,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -217,7 +218,10 @@
           <div v-if="Number.isFinite(tooltipData.effect.t)" class="tabular-nums" :style="{ color: tooltipData.effect.significant ? chartTheme.text : chartTheme.textMuted }">
             {{ t.tLine(fmtNum(Math.abs(tooltipData.effect.t)), tooltipData.effect.significant ? t.yes : t.no) }}
           </div>
-          <div v-for="(line, li) in tooltipData.means" :key="li" class="tabular-nums text-content-secondary">{{ line }}</div>
+          <!-- 交互作用有四個平均：排成兩欄（左 A−、右 A+），提示框才不會太高 -->
+          <div class="grid gap-x-3 tabular-nums text-content-secondary" :class="tooltipData.means.length > 2 ? 'grid-cols-2' : ''">
+            <div v-for="(line, li) in tooltipData.means" :key="li">{{ line }}</div>
+          </div>
         </div>
       </slot>
     </div>
@@ -253,6 +257,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
@@ -333,7 +338,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-term], [data-factor], [data-pair]' })
 
 const VIEWS = ['pareto', 'main', 'interaction'] as const
 type View = (typeof VIEWS)[number]
@@ -508,22 +513,21 @@ function meanLines(e: DoeEffect): string[] {
   return []
 }
 const tooltipData = computed<DoeTooltip | null>(() => (hoverEffect.value ? { effect: hoverEffect.value, means: meanLines(hoverEffect.value) } : null))
+const vTip = useTooltipFit()
 /** 提示框的錨點：柏拉圖是長條末端，主效果與交互作用是小圖的右上角 */
 const tooltipStyle = computed(() => {
   const e = hoverEffect.value
   if (!e) return {}
-  const lines = 3 + meanLines(e).length
-  const boxH = 10 + 17 * lines
   if (view.value === 'pareto') {
     const i = sortedEffects.value.indexOf(e)
-    return tooltipPlacement(px(barValue(e)), rowY(i) + rowH.value / 2, svgWidth.value, svgHeight.value, 210, boxH)
+    return tooltipPlacement(px(barValue(e)), rowY(i) + rowH.value / 2, svgWidth.value, svgHeight.value)
   }
   if (view.value === 'main') {
     const i = e.term.factors[0]
-    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, svgHeight.value, 210, boxH)
+    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, svgHeight.value)
   }
   const pi = pairs.value.findIndex((p) => pairKey(p) === e.term.key)
-  return tooltipPlacement(ipx(Math.max(0, pi)) + iW.value - 20, ipy(Math.max(0, pi)) + 30, svgWidth.value, interHeight.value, 210, boxH)
+  return tooltipPlacement(ipx(Math.max(0, pi)) + iW.value - 20, ipy(Math.max(0, pi)) + 30, svgWidth.value, interHeight.value)
 })
 function showTerm(key: string): void {
   if (hoverKey.value === key) return

@@ -77,10 +77,12 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
           <div
             v-if="tooltipData && props.enableTooltip"
-            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-            :style="{ ...tooltipStyle, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+            v-tip
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+            :style="tooltipStyle"
             data-export-ignore
             data-tooltip
+            role="tooltip"
           >
             <div class="font-medium">{{ fullDate(tooltipData.cell.date) }}</div>
             <div class="text-content-secondary">{{ valueText(tooltipData.cell.value) }}</div>
@@ -136,6 +138,7 @@ import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, wa
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -260,7 +263,7 @@ const calendar = computed(() => buildCalendar(range.value.start, range.value.end
 
 // ---- 格子大小：在 ChptChartFrame 裡配合外框，其他地方就是 cellSize ----
 const rootRef = ref<HTMLElement | null>(null)
-useTouchHover(rootRef, { clear: onLeave })
+useTouchHover(rootRef, { clear: onLeave, marks: '[data-date]' })
 const width = ref(0)
 let resize: ResizeObserver | null = null
 onMounted(() => {
@@ -336,11 +339,12 @@ const svg = ref<SVGSVGElement | null>(null)
 const cursor = ref<number | null>(null)
 const cursorCell = computed(() => (cursor.value === null ? null : calendar.value.cells[cursor.value] ?? null))
 const announcement = computed(() => (cursorCell.value ? i18n.value.calendarHeatmap.cell(fullDate(cursorCell.value.date), valueText(cursorCell.value.value)) : lastAction.value))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const c = cursorCell.value!
   const x = layout.value.left + c.col * pitch.value + cellSize.value
   const y = layout.value.top + c.row * pitch.value + cellSize.value
-  return tooltipPlacement(x - 6, y - 6, layout.value.width, Math.max(layout.value.height, 120), 180, 60)
+  return tooltipPlacement(x - 6, y - 6, layout.value.width, Math.max(layout.value.height, 120))
 })
 
 function clickCell(i: number): void {

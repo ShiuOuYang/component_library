@@ -115,9 +115,12 @@
         ></div>
         <div
           v-if="tooltip"
-          class="wafer-tooltip pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ left: `${tooltip.left}px`, top: `${tooltip.top}px`, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="wafer-tooltip pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tooltip.style"
           data-export-ignore
+          role="tooltip"
+          data-tooltip
         >
           <div v-for="(line, i) in tooltip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
         </div>
@@ -176,6 +179,8 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { resolveCanvasColor } from './utils/largeData'
 import {
@@ -594,7 +599,8 @@ function describe(d: Die): string[] {
 const hover = ref<Die | null>(null)
 const cursor = ref<Die | null>(null)
 const announcement = ref('')
-const tooltip = ref<{ left: number; top: number; lines: string[] } | null>(null)
+const vTip = useTooltipFit()
+const tooltip = ref<{ style: ReturnType<typeof tooltipPlacement>; lines: string[] } | null>(null)
 
 function dieAtEvent(e: MouseEvent): Die | null {
   const l = layout.value
@@ -612,10 +618,8 @@ function showTooltipFor(d: Die | null): void {
     return
   }
   const r = dieRect(l, d.x, d.y)
-  // 放在晶粒右上方；靠右邊時改放左邊
-  const right = r.x + r.width + 8
-  const left = right + 160 > size.value.width ? Math.max(0, r.x - 168) : right
-  tooltip.value = { left, top: Math.max(0, r.y - 8), lines: describe(d) }
+  const style = tooltipPlacement(r.x + r.width / 2, r.y + r.height / 2, size.value.width, size.value.height, { w: r.width, h: r.height })
+  tooltip.value = { style, lines: describe(d) }
 }
 
 function onMove(e: MouseEvent): void {

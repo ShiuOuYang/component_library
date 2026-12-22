@@ -75,7 +75,7 @@
             class="cursor-pointer"
             :style="{ fill: chartTheme.text }"
             :data-group-label="gi"
-            @mouseenter="hoverGroup = gi"
+            @mouseenter="enterGroup(gi)"
             @mouseleave="hoverGroup = null"
             @click="emitGroup(gi)"
           >{{ shortName(g.label) }}</text>
@@ -88,7 +88,7 @@
             class="cursor-pointer"
             :style="{ fill: chartTheme.text }"
             :data-group-label="gi"
-            @mouseenter="hoverGroup = gi"
+            @mouseenter="enterGroup(gi)"
             @mouseleave="hoverGroup = null"
             @click="emitGroup(gi)"
           >{{ shortName(g.label) }}</text>
@@ -163,6 +163,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -242,6 +243,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -357,7 +359,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-point], [data-group-label]' })
 
 // === 資料 ===
 const spec = computed(() => ({ lsl: props.lsl, usl: props.usl }))
@@ -477,9 +479,10 @@ const isActive = (gi: number, pi: number) => tooltipVisible.value && active.valu
 const dimGroup = (gi: number) => hoverGroup.value !== null && hoverGroup.value !== gi
 const activeView = computed(() => (active.value ? groupViews.value[active.value.g]?.points[active.value.p] : undefined))
 const tooltipData = computed<BeeswarmPoint | null>(() => (tooltipVisible.value ? activeView.value?.point ?? null : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const v = activeView.value
-  return v ? tooltipPlacement(v.x, v.y, svgWidth.value, svgHeight.value, 170, 80) : {}
+  return v ? tooltipPlacement(v.x, v.y, svgWidth.value, svgHeight.value) : {}
 })
 
 function show(gi: number, pi: number): void {
@@ -496,6 +499,11 @@ function clearHover(): void {
   if (!tooltipVisible.value) return
   tooltipVisible.value = false
   emit('point-hover', null)
+}
+function enterGroup(gi: number): void {
+  // 🔧 從點移到組名時，點的提示框原本會一直留著
+  clearHover()
+  hoverGroup.value = gi
 }
 // 🔧 資料改變時索引可能失效
 watch(groups, () => {

@@ -102,9 +102,12 @@
         </svg>
         <div
           v-if="tip"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tip.style"
           data-export-ignore
+          role="tooltip"
+          data-tooltip
         >
           <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
         </div>
@@ -152,6 +155,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor } from './utils/largeData'
@@ -256,7 +260,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverIdx.value = -1) })
+useTouchHover(containerRef, { clear: () => (hoverIdx.value = -1), marks: '[data-hit]' })
 
 // ---- 軸 ----
 const order = ref<string[]>(props.order ?? props.axes.map((a) => a.key))
@@ -564,6 +568,7 @@ function axisLabel(a: ParallelAxis): string {
 
 // ---- 滑過 ----
 const hoverIdx = ref(-1)
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = hoverIdx.value
   if (i < 0 || !props.data[i]) return null
@@ -573,7 +578,7 @@ const tip = computed(() => {
     const n = toNum(row[a.key])
     lines.push(i18n.value.parallel.value(a.label, n !== null ? `${fmt(n)}${a.unit ? ` ${a.unit}` : ''}` : '—'))
   }
-  return { lines, style: tooltipPlacement(M.value.left + plotW.value / 2, M.value.top + 10, effectiveWidth.value, effectiveHeight.value, 180, 18 * lines.length + 8) }
+  return { lines, style: tooltipPlacement(M.value.left + plotW.value / 2, M.value.top + 10, effectiveWidth.value, effectiveHeight.value) }
 })
 
 // ---- Canvas ----

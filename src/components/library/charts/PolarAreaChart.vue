@@ -102,6 +102,7 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
           <div
             v-if="tooltipVisible && tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 min-w-32 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -177,6 +178,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -291,7 +293,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-hit]' })
 
 // === 顯示 / 隱藏的組 ===
 const hidden = ref<string[]>([...props.hiddenGroups])
@@ -376,7 +378,8 @@ const active = ref(-1)
 const tooltipVisible = ref(false)
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value, 180, 110))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
 
 function sectorEvent(i: number): PolarAreaSectorEvent | null {
   const s = sectors.value[i]

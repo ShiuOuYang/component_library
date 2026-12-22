@@ -97,9 +97,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -160,6 +163,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -417,12 +421,13 @@ function lines(r: HorizonRow, t: number | null): string[] {
   else out.push(s.noData)
   return out
 }
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = activeRow.value
   const r = i === null ? undefined : ordered.value[i]
   const t = crossT.value
   if (!r || t === null || (!hoverT.value && !kbActive.value)) return null
-  return { lines: lines(r, t), style: tooltipPlacement(x(t), rowTop(i!) + rowH.value, chartWidth.value, chartHeight.value, 200, 76) }
+  return { lines: lines(r, t), style: tooltipPlacement(x(t), rowTop(i!) + rowH.value, chartWidth.value, chartHeight.value) }
 })
 
 function onPointer(e: MouseEvent): void {
@@ -431,17 +436,23 @@ function onPointer(e: MouseEvent): void {
   const box = svg.getBoundingClientRect()
   const px = e.clientX - box.left
   const py = e.clientY - box.top
+  const row = Math.floor((py - M.top) / (rowH.value + GAP))
+  const inRows = row >= 0 && row < ordered.value.length
   if (px < plotLeft.value || px > plotLeft.value + plotWidth.value || py > axisY.value) {
-    if (hoverT.value !== null) onLeave()
+    // 🔧 移到名稱、數值上時只收起十字線：那一列還是可以點的，照樣強調
+    activeRow.value = inRows ? row : null
+    clearCross()
     return
   }
   hoverT.value = xScale.value.invert(px)
-  const row = Math.floor((py - M.top) / (rowH.value + GAP))
-  if (row >= 0 && row < ordered.value.length) activeRow.value = row
+  if (inRows) activeRow.value = row
   emit('crosshair-move', new Date(hoverT.value))
 }
 function onLeave(): void {
   activeRow.value = null
+  clearCross()
+}
+function clearCross(): void {
   if (hoverT.value === null) return
   hoverT.value = null
   emit('crosshair-move', null)

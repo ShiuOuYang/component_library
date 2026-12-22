@@ -98,6 +98,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -176,6 +177,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -294,7 +296,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-ring]' })
 const reduceMotion = usePrefersReducedMotion()
 
 // === 資料 ===
@@ -493,13 +495,14 @@ const center = computed(() => {
 
 // === 互動 ===
 const tooltipData = computed<RadialBarItem | null>(() => (tooltipVisible.value ? activeRing.value?.item ?? null : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const r = activeRing.value
   if (!r) return {}
   // 提示框放在這一圈數值末端附近
   const x = diameter.value / 2 + Math.sin(r.a1) * r.mid
   const y = cy.value - Math.cos(r.a1) * r.mid
-  return tooltipPlacement(x, y, diameter.value, svgH.value, 170, 70)
+  return tooltipPlacement(x, y, diameter.value, svgH.value)
 })
 
 function itemText(it: RadialBarItem): string {

@@ -142,8 +142,8 @@ describe('ContourPlot', () => {
     const p = inner().emitted('hover')!.at(-1)![0] as { x: number; y: number }
     expect(p.x).toBeCloseTo(55, 9)
     expect(p.y).toBeCloseTo(22.5, 9)
-    // 游標在右半邊：提示框往左放
-    expect(wrapper!.find('[data-tooltip]').attributes('style')).toContain('translateX(-100%)')
+    // 游標靠右邊：提示框往左放
+    expect((wrapper!.find('[data-tooltip]').element as HTMLElement).style.right).not.toBe('')
     await move(-50, 500)
     const q = inner().emitted('hover')!.at(-1)![0] as { x: number; y: number }
     expect([q.x, q.y]).toEqual([40, 15])

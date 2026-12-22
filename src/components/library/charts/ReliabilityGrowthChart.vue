@@ -90,6 +90,7 @@
     </svg>
       <div
         v-if="tip"
+        v-tip
         class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tip.style"
@@ -175,6 +176,7 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { placeLabels } from './utils/labelPlacement'
@@ -260,6 +262,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     hoverSeg.value = null
   },
   follow: onMove,
+  marks: '[data-hover-area]',
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
@@ -410,6 +413,7 @@ function pointOf(k: number): ReliabilityGrowthPoint {
 function pointText(d: ReliabilityGrowthPoint): string {
   return t.value.pointText(d.count, hours(d.time), hours(d.cumMtbf))
 }
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const k = hoverIndex.value
   if (k === null || k >= times.value.length) return null
@@ -417,7 +421,7 @@ const tip = computed(() => {
   const lines = [t.value.atTime(hours(d.time)), t.value.cumMtbfAt(hours(d.cumMtbf))]
   if (d.instMtbf !== null) lines.push(t.value.instMtbfAt(hours(d.instMtbf)))
   if (segments.value.length > 1) lines.push(t.value.inSegment(d.segment + 1))
-  return { title: t.value.failureN(d.count), lines, style: tooltipPlacement(sx(d.time), sy(d.count), svgWidth.value, svgHeight.value, 190, 24 + 18 * lines.length) }
+  return { title: t.value.failureN(d.count), lines, style: tooltipPlacement(sx(d.time), sy(d.count), svgWidth.value, svgHeight.value) }
 })
 const selectedInfo = computed(() => {
   const k = selIndex.value
