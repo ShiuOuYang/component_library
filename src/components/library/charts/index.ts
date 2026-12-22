@@ -94,8 +94,9 @@ export { useChartSync } from './composables/useChartSync'
 export type { ChartSync, ChartSyncOptions, CrosshairValue } from './composables/useChartSync'
 export type {
   HeatmapDatum, ColorLegendPosition, HighlightMode as HeatmapHighlightMode, HeatmapColorScale,
-  HeatmapCell, GradientStop, HeatmapCustomRenderers,
+  HeatmapCell, HeatmapCellDetail, HeatmapCellLayout, GradientStop, HeatmapCustomRenderers,
 } from './EnterpriseHeatmap.vue'
+export type { HeatmapAggregate } from './utils/heatmapData'
 export type { VerticalFacet, FacetEvent, FacetReading, FacetEventStat } from './FacetedChart.vue'
 export type { ParetoInputItem, ParetoChartDatum, ParetoBarEvent } from './ParetoChart.vue'
 export type { StatusDef, StatusScatterTooltip, StatusScatterSelection, StatusScatterSelectionInfo } from './StatusScatterMap.vue'

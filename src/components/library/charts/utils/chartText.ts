@@ -32,6 +32,12 @@ export function readableTextColor(background: string): '#ffffff' | '#111827' {
   return 1.05 / (L + 0.05) >= (L + 0.05) / 0.062 ? '#ffffff' : '#111827'
 }
 
+/** 標題放不下就截短；截短了 full 才有值，是完整的文字（放進 <title>，滑過可看） */
+export function fitLabel(text: string, maxWidth: number, fontSize: number): { text: string; full: string | null } {
+  const shown = truncateText(text, maxWidth, (s) => estimateTextWidth(s, fontSize))
+  return { text: shown, full: shown === text ? null : text }
+}
+
 /** 依量測函式截斷文字，超出時補「…」（二分找放得下的最長前綴）；量不到字型時用 estimateTextWidth */
 export function truncateText(text: string, maxWidth: number, measure: (s: string) => number): string {
   if (measure(text) <= maxWidth) return text

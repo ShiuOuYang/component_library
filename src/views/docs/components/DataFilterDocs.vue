@@ -1183,7 +1183,7 @@ const filterProps = [
   { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
   { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", def: "'sm'", desc: '尺寸' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '撐滿容器寬度' },
-  { name: 'selectClass / labelClass', type: 'string', def: "''", desc: '附加在下拉框／標籤上的 class' },
+  { name: 'selectClass / labelClass', type: 'string', def: "''", desc: '附加在下拉框（select 模式）／標籤（select、tag 模式）上的 class' },
 ]
 const filterEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選取值變更' },

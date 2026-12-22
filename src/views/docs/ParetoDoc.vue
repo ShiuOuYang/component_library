@@ -4,43 +4,44 @@
       <div class="mb-8">
         <h1 class="text-4xl font-bold text-content-primary mb-2">EnterprisePareto 柏拉圖</h1>
         <p class="text-lg text-content-secondary">
-          長條圖＋累積百分比折線，自動降冪排序、支援 80/20 參考線與「其他」閾值收斂。
+          少數幾種原因佔了大部分的問題：長條由大到小、紅線是累積百分比，看幾項加起來到 80%，就知道先處理哪些。
           請由 <code class="bg-surface-tertiary px-1.5 py-0.5 rounded text-sm">@/components/library/charts</code> 匯入。
         </p>
       </div>
 
-      <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
+      <section id="basic" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">基本示範</h2>
         <p class="text-sm text-content-secondary mb-4">
-          data 為 <code>{ category, value }</code>；autoSort 降冪、顯示累積曲線與 80% 參考線。
+          <code>data</code> 每列一個類別（同一個類別有好幾列時加總），自動由大到小排序。累積超過參考線（預設 80%）之後的小項目併成一筆「其他」，滑過去會列出裡面有哪些。
+          滑過整欄或 X 軸上的名稱都會顯示數量、佔比與累積百分比，很矮的長條不用對準。
         </p>
-        <div v-scroll-region class="max-lg:overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"><!-- 固定寬度的圖表：手機上在自己的框裡水平捲動，不把整頁撐寬 -->
-          <EnterprisePareto
-            :data="defectData"
-            :width="880"
-            :height="500"
-            title="缺陷柏拉圖分析"
-            x-axis-label="缺陷類型"
-            y-axis-left-label="數量"
-            :bar-color="'#2563eb'"
-            :reference-line-color="'#dc2626'"
-            :reference-line-percent="80"
-            :show-values-on-bars="true"
-            v-model:selected="paretoSelected"
-          />
-        </div>
-        <p class="text-sm text-content-secondary mt-2">
-          點長條（或聚焦後按 Enter／空白鍵）可多選要一起處理的缺陷，右上角顯示合計與占比，Esc 清除。目前選取：{{ paretoSelected.length ? paretoSelected.join('、') : '無' }}
+        <p class="text-sm text-content-secondary mb-4">
+          點長條選取要一起處理的缺陷，右上角顯示合計與占比。鍵盤：Tab 進到圖裡，← → 逐欄、Home／End 到頭尾，Enter 或空白鍵選取；Esc 先收提示框，再清除選取。
         </p>
-        <div class="mt-4">
-          <ChptCodeBlock
-            language="html"
-            code='<EnterprisePareto :data="rows" title="缺陷分析" v-model:selected="picked" />'
-          />
+        <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
+          <label class="flex items-center gap-2"><input v-model="aligned" type="checkbox" />左右軸對齊（<code>value-domain="total"</code>）</label>
+          <label class="flex items-center gap-2"><input v-model="folded" type="checkbox" />小項目併成「其他」</label>
+          <label class="flex items-center gap-2"><input v-model="showValues" type="checkbox" />在長條上寫數值</label>
         </div>
+        <div class="bg-surface-secondary rounded-xl p-2 sm:p-4 border border-stroke-light">
+          <div style="height: 440px">
+            <EnterprisePareto
+              v-model:selected="paretoSelected"
+              :data="defectData"
+              title="缺陷柏拉圖分析"
+              x-axis-label="缺陷類型"
+              :value-domain="aligned ? 'total' : null"
+              :enable-threshold-filter="folded"
+              :show-values-on-bars="showValues"
+              :auto-resize="true"
+            />
+          </div>
+        </div>
+        <p class="text-sm text-content-secondary mt-2" aria-live="polite">目前選取：{{ paretoSelected.length ? paretoSelected.join('、') : '無' }}</p>
+        <ChptCodeBlock class="mt-4" language="html" :code="basicSnippet" />
       </section>
 
-      <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
+      <section id="api" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <h2 class="text-2xl font-semibold text-content-primary mb-2">EnterprisePareto API</h2>
         <ApiTable of="EnterprisePareto" title="資料與尺寸 Props" :rows="dataProps" />
         <ApiTable of="EnterprisePareto" title="座標軸 Props" :rows="axisProps" />
@@ -73,11 +74,15 @@
 </template>
 
 <script setup>
-import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { EnterprisePareto, ParetoChart } from '@/components/library/charts'
 import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
+
+const basicSnippet = `<!-- 容器要有高度 -->
+<div style="height: 440px">
+  <EnterprisePareto v-model:selected="picked" :data="rows" title="缺陷柏拉圖分析" value-domain="total" auto-resize />
+</div>`
 
 const defectData = [
   { category: '刮傷', value: 150 },
@@ -85,30 +90,36 @@ const defectData = [
   { category: '氣泡', value: 72 },
   { category: '偏移', value: 58 },
   { category: '污漬', value: 31 },
-  { category: '其他', value: 22 },
+  { category: '缺件', value: 14 },
+  { category: '翹曲', value: 9 },
+  { category: '毛邊', value: 5 },
 ]
+const aligned = ref(true)
+const folded = ref(true)
+const showValues = ref(true)
 
 const dataProps = [
-  { name: 'data', type: 'ChartDatum[]', def: '—', desc: '每列一個類別（必填），例如 { category, value }' },
+  { name: 'data', type: 'ChartDatum[]', def: '—', desc: '每列一個類別（必填），例如 [{ category, value }, …]；同一個類別有好幾列時加總，負數當 0' },
   { name: 'categoryField / valueField', type: 'string', def: "'category' / 'value'", desc: '欄位名稱映射' },
   { name: 'autoSort / sortOrder', type: "boolean / 'desc' | 'asc' | 'none'", def: "true / 'desc'", desc: '依數值排序；關閉時照傳入順序' },
-  { name: 'enableThresholdFilter / otherLabel', type: 'boolean / string', def: "true / 'Other'", desc: '累積超過參考線百分比之後的尾巴併成一筆「其他」' },
+  { name: 'enableThresholdFilter / otherLabel', type: 'boolean / string', def: "true / '其他'（依語系）", desc: '累積超過參考線百分比之後的項目併成一筆「其他」，提示框列出裡面有哪些；只剩一項時不併。資料裡本來就叫這個名稱的也併進去' },
   { name: 'width / height', type: 'number', def: '800 / 600', desc: '圖表尺寸（px）；autoResize 時改由容器決定' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 150', desc: '跟著容器大小重畫與重畫延遲（ms）' },
-  { name: 'margin', type: 'ChartMargin', def: '{ top: 80, right: 80, bottom: 80, left: 80 }', desc: '繪圖區四周留白' },
-  { name: 'title', type: 'string', def: "''", desc: '圖表標題' },
+  { name: 'margin', type: 'Partial<ChartMargin>', def: '自動', desc: '四周留白，可以只給其中幾邊；沒給的依標題、刻度文字的長度決定' },
+  { name: 'title', type: 'string', def: "''", desc: '圖表標題；右上角有選取合計時會讓開，圖窄時排成兩行' },
+  { name: 'emptyText', type: 'string', def: '依語系', desc: '沒有資料時的文字；給空字串就不顯示' },
 ]
 const axisProps = [
-  { name: 'xAxisLabel / xAxisFormat / xAxisAngle', type: 'string / (v) => string / number', def: "'' / null / -45", desc: 'X 軸標題、刻度格式與文字旋轉角度' },
-  { name: 'yAxisLeftLabel / yAxisLeftFormat', type: 'string / (v) => string', def: "'數量' / null", desc: '左軸（數量）標題與格式' },
-  { name: 'valueDomain', type: '[min, max] | null', def: 'null', desc: '左軸範圍；null 依資料並多留 10%' },
-  { name: 'yAxisRightLabel / yAxisRightFormat', type: 'string / (v) => string', def: "'累積百分比 (%)' / v => `${v}%`", desc: '右軸（累積百分比）標題與格式' },
+  { name: 'xAxisLabel / xAxisFormat / xAxisAngle', type: 'string / (v) => string / number', def: "'' / null / 自動", desc: 'X 軸標題、類別顯示的文字與角度；沒給角度時放得下就放平，放不下轉 -45 度' },
+  { name: 'yAxisLeftLabel / yAxisLeftFormat', type: 'string / (v) => string', def: "'數量' / null", desc: '左軸（數量）標題與格式；標題給空字串就不顯示' },
+  { name: 'valueDomain', type: "[min, max] | 'total' | null", def: 'null', desc: "左軸範圍；null 依資料並多留 10%。'total' 用全部的合計當最大值：左右兩軸對齊，累積線從第一根長條的頂端開始" },
+  { name: 'yAxisRightLabel / yAxisRightFormat', type: 'string / (v) => string', def: "'累積百分比 (%)' / v => `${v}%`", desc: '右軸（累積百分比）標題與格式；累積線、參考線都關掉時不畫右軸' },
 ]
 const seriesProps = [
   { name: 'barColor / barHoverColor', type: 'string', def: "'#3b82f6' / '#2563eb'", desc: '長條與滑過時的顏色' },
   { name: 'barPadding', type: 'number', def: '0.2', desc: '長條間距（band 的比例）' },
   { name: 'barBorderRadius / barCornerRadius', type: 'number', def: '2 / null', desc: '長條圓角；barCornerRadius 是別名，有值時優先' },
-  { name: 'showValuesOnBars / valueFormat', type: 'boolean / (v) => string', def: 'false / 整數', desc: '在長條上方顯示數值與其格式' },
+  { name: 'showValuesOnBars / valueFormat', type: 'boolean / (v) => string', def: 'false / 千分位、最多 2 位小數', desc: '在長條上方顯示數值（放不下時隔幾個標一個）；格式也用在提示框、選取合計與朗讀' },
   { name: 'showCumulativeLine / lineColor / lineWidth', type: 'boolean / string / number', def: "true / '#ef4444' / 2", desc: '累積百分比曲線' },
   { name: 'showLinePoints / showCumulativePoints', type: 'boolean', def: 'true / null', desc: '曲線上的圓點；showCumulativePoints 是別名，有值時優先' },
   { name: 'pointRadius / pointFillColor', type: 'number / string', def: "4 / '#ef4444'", desc: '圓點大小與顏色' },
@@ -116,18 +127,19 @@ const seriesProps = [
   { name: 'referenceLineColor / referenceLineWidth / referenceLineDash', type: 'string / number / number[]', def: "'#10b981' / 2 / [5, 5]", desc: '參考線樣式' },
 ]
 const otherProps = [
-  { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過長條顯示提示框（也可用 #tooltip 插槽自訂）' },
-  { name: 'animationDuration', type: 'number', def: '500', desc: '轉場動畫時間（ms）' },
+  { name: 'enableTooltip', type: 'boolean', def: '自動', desc: '內建提示框。沒給時：用了 #tooltip 或監聽 tooltip-show 就不顯示，其他情況顯示；true 一定顯示；false 不顯示，也不發 tooltip-show' },
+  { name: 'animationDuration', type: 'number', def: '500', desc: '轉場動畫時間（ms）；改大小時不做動畫' },
   { name: 'selected', type: 'string[]', def: '[]', desc: '選取的類別（v-model:selected）；選到的長條加外框，其他淡化，並顯示合計與占比' },
-  { name: 'selectable', type: 'boolean', def: 'true', desc: '可點長條或用鍵盤（Enter／空白鍵選取、Esc 清除）選取' },
+  { name: 'selectable', type: 'boolean', def: 'true', desc: '可點整欄、X 軸上的名稱，或用鍵盤（Enter／空白鍵選取、Esc 清除）選取' },
 ]
 const eventRows = [
-  { name: '@bar-click / @bar-hover', type: '{ event, data, … }', def: '—', desc: '點擊／滑過長條' },
-  { name: '@tooltip-show / @tooltip-hide', type: '{ data, position } / —', def: '—', desc: '提示框顯示與隱藏' },
+  { name: '@bar-click', type: '{ event, data }', def: '—', desc: '點一欄，或在長條上按 Enter、空白鍵。data 是那個類別的資料，加上 cumulative、cumulativePercent；「其他」另有 isOther、originalItems' },
+  { name: '@bar-hover', type: '{ event, data, clientX, clientY }', def: '—', desc: '滑到一欄' },
+  { name: '@tooltip-show / @tooltip-hide', type: '{ data, position } / —', def: '—', desc: '滑到一欄或用鍵盤移到長條上／離開。position 有視窗座標 pageX、pageY 與容器座標 containerX、containerY' },
   { name: '@update:selected', type: 'string[]', def: '—', desc: '選取變更（v-model:selected）' },
   { name: '@chart-ready', type: '—', def: '—', desc: '第一次畫完（只發一次）' },
   { name: '@chart-resize', type: '{ width, height }', def: '—', desc: 'autoResize 量到新尺寸' },
-  { name: '#tooltip', type: 'slot { tooltipData, tooltipVisible }', def: '—', desc: '完全自訂提示框' },
+  { name: '#tooltip', type: 'slot { tooltipData, tooltipVisible, position }', def: '—', desc: '換成自己的提示框（內建的就不顯示）。離開後 tooltipData 保留最後一筆，可以淡出；position 同 tooltip-show' },
 ]
 const enterpriseMethods = [
   { name: 'select(categories)', type: '(string[]) => void', def: '—', desc: '用程式選取類別' },
@@ -136,6 +148,7 @@ const enterpriseMethods = [
   { name: 'render() / forceRerender()', type: '() => void', def: '—', desc: '重畫圖表' },
 ]
 const paretoSelected = ref(['刮傷', '異色'])
+
 const simpleParetoProps = [
   { name: 'paretoInputData', type: '{ name, count }[]', def: '[]', desc: '輸入資料' },
   { name: 'cumulativeThreshold', type: 'number', def: '80', desc: '累積百分比門檻（%）；超過的項目歸為 Other' },

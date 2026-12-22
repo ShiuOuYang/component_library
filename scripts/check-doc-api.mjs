@@ -24,9 +24,11 @@
  *   3. 公開元件（charts / viewer 全部；ui / excel 的 Chpt*）只要有 props 或 events，
  *      就一定要有 API 表 —— 原本有 18 個元件完全沒有表（EnterprisePareto 44 個 prop、
  *      GerberViewer、PcbLayout、ChptExcelExporter…），第 2 點管不到它們。
+ *   4. 每個 prop 都真的有人讀 —— 宣告了、文件也寫了，但元件從來沒用到的 prop，傳了沒有任何效果，
+ *      型別、測試、文件都不會報錯。原本有三個（ContourPlot 的 responseLabel、ChptFilter 的 labelClass、ChptSpinner 的 color）。
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
-import { join, basename, relative } from 'node:path'
+import { join, basename, relative, dirname } from 'node:path'
 import { parse, compileScript, babelParse } from '@vue/compiler-sfc'
 
 const LIB = 'src/components/library'
@@ -193,6 +195,100 @@ function kindsOf(title) {
   return kinds
 }
 
+// ===== 元件讀了哪些 props =====
+
+/** 整個 props 物件交給它們時，每個 prop 都會用到（v-bind="props"、{ ...props }） */
+const SPREADS = new Set(['_mergeProps', '_normalizeProps', '_guardReactiveProps', 'toRefs', '_toRefs'])
+/** 不是用來控制元件的 prop：宣告了但不讀是故意的 */
+const UNREAD_ON_PURPOSE = {
+  ChptDarkModeToggle: ['syncBodyByDefault'], // 已棄用，留著只是不讓舊的寫法變成 HTML 屬性
+  ChptFixedTable: ['filterColumns'], // v-model 的輸出端：元件只負責往外送
+}
+
+/** 這段程式匯入的本地 .ts 模組 */
+const localImports = (code, dir) =>
+  [...code.matchAll(/\bfrom\s+['"]((?:\.|@\/)[^'"]+)['"]/g)]
+    .map((m) => (m[1].startsWith('@/') ? join('src', m[1].slice(2)) : join(dir, m[1])))
+    .map((p) => [p, `${p}.ts`, join(p, 'index.ts')].find((f) => f.endsWith('.ts') && existsSync(f)))
+    .filter(Boolean)
+/** 這些模組與它們再匯入的模組的原始碼（整個 props 傳給 composable 時，要到裡面找） */
+const moduleCache = new Map()
+function sourcesOf(files, seen = new Set()) {
+  let out = ''
+  for (const file of files) {
+    if (seen.has(file)) continue
+    seen.add(file)
+    if (!moduleCache.has(file)) {
+      const text = readFileSync(file, 'utf8')
+      moduleCache.set(file, { text, imports: localImports(text, dirname(file)) })
+    }
+    const { text, imports } = moduleCache.get(file)
+    out += text + sourcesOf(imports, seen)
+  }
+  return out
+}
+
+/** 參數裡的字串：直接寫的，或物件裡的值 */
+const stringsIn = (args) =>
+  args.flatMap((a) => {
+    if (a.type === 'StringLiteral') return [a.value]
+    return a.type === 'ObjectExpression' ? stringsIn(a.properties.map((p) => p.value).filter(Boolean)) : []
+  })
+
+/** 宣告了但沒有任何地方讀的 props */
+function unreadProps(name) {
+  const { file, props } = componentApi(name)
+  const { descriptor } = parse(readFileSync(file, 'utf8'), { filename: file })
+  if (!props.length || !descriptor.scriptSetup) return []
+  // 樣板編譯進 setup：樣板裡用到的 prop 變成 __props.x 或 _ctx.x；被同名變數蓋掉的就不算
+  const { content } = compileScript(descriptor, {
+    id: name,
+    inlineTemplate: true,
+    fs: { fileExists: existsSync, readFile: (p) => readFileSync(p, 'utf8') },
+  })
+  const read = new Set()
+  const aliases = new Set(['props', '__props', '_ctx'])
+  let whole = false
+  let passed = false
+  const isProps = (node) => node?.type === 'Identifier' && aliases.has(node.name)
+  const visit = (node, parent) => {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'VariableDeclarator' && isProps(node.init)) {
+      if (node.id.type === 'Identifier') aliases.add(node.id.name)
+      for (const p of node.id.properties ?? []) {
+        if (p.type === 'RestElement') whole = true
+        else read.add(p.key?.name ?? p.key?.value)
+      }
+      return
+    }
+    if ((node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') && isProps(node.object)) {
+      if (!node.computed) read.add(node.property.name)
+      else if (node.property.type === 'StringLiteral') read.add(node.property.value)
+      else whole = true // props[name]：看不出來是哪一個
+      if (node.computed) visit(node.property, node)
+      return
+    }
+    if (isProps(node)) {
+      if (parent?.type === 'SpreadElement' || (parent?.type === 'CallExpression' && SPREADS.has(parent.callee.name))) whole = true
+      else passed = true
+      return
+    }
+    // 用名稱讀：toRef(props, 'size')、useFrameHeight(props, { prop: 'chartHeight' })
+    if (node.type === 'CallExpression' && node.arguments.some(isProps)) stringsIn(node.arguments).forEach((s) => read.add(s))
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'loc' || (node.type === 'ObjectProperty' && key === 'key' && !node.computed)) continue
+      if (Array.isArray(value)) value.forEach((v) => visit(v, node))
+      else if (value && typeof value.type === 'string') visit(value, node)
+    }
+  }
+  visit(babelParse(content, { sourceType: 'module', plugins: ['typescript', 'jsx'] }).program, null)
+  if (whole) return []
+  const rest = props.filter((p) => !read.has(p) && !UNREAD_ON_PURPOSE[name]?.includes(p))
+  if (!rest.length || !passed) return rest
+  const outside = sourcesOf(localImports(descriptor.scriptSetup.content, dirname(file)))
+  return rest.filter((p) => !new RegExp(`\\.${p}\\b`).test(outside))
+}
+
 const problems = []
 
 /** 每個元件在文件裡寫到的名稱（不分是哪一種表） */
@@ -312,6 +408,13 @@ for (const [component, names] of documented) {
   }
 }
 
+// 每個 prop 都要真的有人讀
+for (const component of componentFiles.keys()) {
+  for (const prop of unreadProps(component)) {
+    problems.push(`${component} 的 prop「${prop}」沒有任何地方讀它，傳了不會有效果（${relative('.', componentFiles.get(component))}）`)
+  }
+}
+
 if (problems.length > 0) {
   console.error(`文件 API 表檢查失敗（${problems.length} 項）：\n`)
   for (const p of problems) console.error(`  ${p}`)
@@ -320,5 +423,5 @@ if (problems.length > 0) {
 
 console.log(
   `文件 API 表檢查通過：${tableCount} 張表、${checkedNames} 個名稱都對得上元件實際的 API；` +
-    `${coveredComponents} 個元件的 props 與 events 都有寫進文件。`
+    `${coveredComponents} 個元件的 props 與 events 都有寫進文件，${componentFiles.size} 個元件的 props 都有作用。`
 )

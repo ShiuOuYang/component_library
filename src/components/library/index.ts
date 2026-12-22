@@ -738,7 +738,7 @@ export type {
   ChartLayerEvent, ChartSelectionEvent, ChartAxisDomainEvent, ChartResizeEvent, ChartReadyEvent,
   GridFacetCell, TriggerLine, FacetConfig, GridFacet, GridFacetDatum, ParetoDatum, ParetoSortOrder, ParetoSelectionSummary,
   HeatmapDatum, ColorLegendPosition, HeatmapHighlightMode, HeatmapColorScale, HeatmapCell, HeatmapCellRef, HeatmapSelectionStats,
-  GradientStop, HeatmapCustomRenderers,
+  HeatmapAggregate, HeatmapCellDetail, HeatmapCellLayout, GradientStop, HeatmapCustomRenderers,
   VerticalFacet, FacetEvent, FacetReading, FacetEventStat, ParetoInputItem, ParetoChartDatum, ParetoBarEvent, StatusDef, StatusScatterTooltip, StatusScatterSelection, StatusScatterSelectionInfo,
   GanttStatusDef, GanttRowInput, GanttTaskEvent, GanttTooltip, GanttTaskChange, GanttChangeType, GanttDependency,
   GanttSnap,

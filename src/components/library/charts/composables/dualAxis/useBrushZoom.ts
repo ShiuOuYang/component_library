@@ -4,6 +4,7 @@
  */
 import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
+import { brushBox, brushPoint, isPageScroll, letPageScroll } from '../../utils/brushGesture'
 import type { XDomain, YDomain, YScale } from '../../types/chart.types'
 import { clickPayload, triggerLineBound } from './helpers'
 import { HOVERABLE_CLASSES, type BoundDatum, type BrushSelectionEvent } from './types'
@@ -113,17 +114,28 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
     brushBehavior.move(d3.select(brushLayerRef.value), null);
   };
 
+  /** 從哪裡開始拖（繪圖區座標） */
+  let dragFrom: [number, number] = [0, 0];
+
   /**
    * 處理 Brush 選取完成事件
    * @param {Object} event - D3 brush 事件
    */
   const handleBrushSelection = (event: BrushSelectionEvent): void => {
+    // 手指往上下滑是在捲動頁面：不是框選，也不是點一下
+    if (isPageScroll(event.sourceEvent)) {
+      if (event.selection) clearBrush();
+      return;
+    }
     const xy = props.brushMode === 'xy';
     // 解析選取範圍。xy 模式是兩個角，x 模式只有一對 X 座標
     let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
-    if (event.selection) {
-      if (xy) [[x0, y0], [x1, y1]] = event.selection as [[number, number], [number, number]];
-      else [x0, x1] = event.selection as [number, number];
+    if (xy) {
+      // 🔧 剛好拖成水平或垂直的一條線時 D3 沒有選取範圍，原本會被當成點一下
+      const to = event.sourceEvent ? brushPoint(event.sourceEvent, plotRef.value) : dragFrom;
+      [[x0, y0], [x1, y1]] = brushBox(event.selection as [[number, number], [number, number]] | null, dragFrom, to);
+    } else if (event.selection) {
+      [x0, x1] = event.selection as [number, number];
     }
     const dragX = x1 - x0 >= MIN_DRAG;
     const dragY = xy && y1 - y0 >= MIN_DRAG;
@@ -219,13 +231,17 @@ export function useBrushZoom(ctx: DualAxisContext, deps: BrushDeps) {
   
     brush
       .extent([[0, 0], [chartWidth.value, chartHeight.value]])
+      .on('start', (event: BrushSelectionEvent) => {
+        if (event.sourceEvent) dragFrom = brushPoint(event.sourceEvent, plotRef.value);
+      })
       .on('brush', () => {
         clearLargeHover(false);
         handleLayerLeave();
       })
       .on('end', handleBrushSelection);
 
-    brushLayer.call(brush);
+    // 🔧 D3 預設攔住所有觸控，手指從圖上往下滑頁面不會動；上下滑交給瀏覽器捲動，左右拖才是框選
+    brushLayer.call(brush).call(letPageScroll);
     setupTooltipDetection(brushLayer.select('.overlay'));
   };
 

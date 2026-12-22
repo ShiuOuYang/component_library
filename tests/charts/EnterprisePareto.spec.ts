@@ -388,30 +388,37 @@ describe('EnterprisePareto', () => {
 
     it('hover 長條發出 bar-hover 與 tooltip-show', async () => {
       const wrapper = await mountPareto()
-      await wrapper.find('rect.pareto-bar').trigger('mouseenter', { clientX: 12, clientY: 34 })
+      await wrapper.find('rect.pareto-bar').trigger('mousemove', { clientX: 12, clientY: 34 })
 
       expect(wrapper.emitted('bar-hover')).toBeTruthy()
       const payload = wrapper.emitted('tooltip-show')![0][0] as {
         position: { pageX: number; pageY: number }
       }
-      expect(payload.position).toEqual({ pageX: 12, pageY: 34 })
+      // jsdom 的容器在 (0, 0)：相對容器的座標與視窗座標一樣
+      expect(payload.position).toEqual({ pageX: 12, pageY: 34, containerX: 12, containerY: 34 })
       wrapper.unmount()
     })
 
-    it('enableTooltip=false 時 hover 不發 tooltip-show', async () => {
-      const wrapper = await mountPareto({ enableTooltip: false })
-      await wrapper.find('rect.pareto-bar').trigger('mouseenter')
+    it('enableTooltip=false 時 hover 不發 tooltip-show；bar-hover 與滑過的顏色照舊', async () => {
+      const wrapper = await mountPareto({ enableTooltip: false, barHoverColor: 'rgb(9, 9, 9)' })
+      const bar = wrapper.find('rect.pareto-bar')
+      await bar.trigger('mousemove')
 
       expect(wrapper.emitted('tooltip-show')).toBeFalsy()
+      expect(wrapper.find('[data-tooltip]').exists()).toBe(false)
+      // 🔧 原本關掉提示框就整個不理，bar-hover 與變色也沒了
+      expect(wrapper.emitted('bar-hover')).toHaveLength(1)
+      expect((bar.element as SVGElement).style.fill).toBe('rgb(9, 9, 9)')
       wrapper.unmount()
     })
 
     it('mouseleave 發出 tooltip-hide', async () => {
       const wrapper = await mountPareto()
-      await wrapper.find('rect.pareto-bar').trigger('mouseenter')
-      await wrapper.find('rect.pareto-bar').trigger('mouseleave')
+      await wrapper.find('rect.pareto-bar').trigger('mousemove')
+      expect(wrapper.emitted('tooltip-hide')).toBeFalsy()
+      await wrapper.find('svg').trigger('mouseleave')
 
-      expect(wrapper.emitted('tooltip-hide')).toBeTruthy()
+      expect(wrapper.emitted('tooltip-hide')).toHaveLength(1)
       wrapper.unmount()
     })
   })
@@ -475,7 +482,6 @@ describe('EnterprisePareto', () => {
     it('鍵盤 Enter 選取、Esc 清除，清除按鈕也可用', async () => {
       const wrapper = await mountPareto()
       const bar = wrapper.find('.pareto-bar[data-category="B類"]')
-      expect(bar.attributes('tabindex')).toBe('0')
       await bar.trigger('keydown', { key: 'Enter' })
       await wrapper.find('.pareto-bar[data-category="C類"]').trigger('keydown', { key: ' ' })
       expect(wrapper.emitted('update:selected')?.[1]).toEqual([['B類', 'C類']])
@@ -501,13 +507,19 @@ describe('EnterprisePareto', () => {
       wrapper.unmount()
     })
 
-    it('selectable=false 時長條不可聚焦也不選取', async () => {
+    it('selectable=false 時不能選取；仍可聚焦查看數值，連提示框也關掉才不能聚焦', async () => {
       const wrapper = await mountPareto({ selectable: false })
       const bar = wrapper.find('.pareto-bar[data-category="A類"]')
-      expect(bar.attributes('tabindex')).toBeUndefined()
+      expect(bar.attributes('role')).toBe('img')
+      expect(bar.attributes('aria-pressed')).toBeUndefined()
+      expect(bar.attributes('tabindex')).toBe('0')
+      expect(wrapper.find('svg').attributes('aria-label')).toContain('左右鍵')
       await bar.trigger('click')
       expect(wrapper.emitted('update:selected')).toBeUndefined()
       expect(wrapper.emitted('bar-click')).toBeTruthy()
+      await wrapper.setProps({ enableTooltip: false })
+      expect(bar.attributes('tabindex')).toBeUndefined()
+      expect(wrapper.find('svg').attributes('aria-label')).not.toContain('左右鍵')
       wrapper.unmount()
     })
   })

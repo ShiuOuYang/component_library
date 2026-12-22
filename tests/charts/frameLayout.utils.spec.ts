@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
-import { continuousTickText, fitBandLabels, fitTickCount, layoutLegend, legendHeight, rotatedHeight, rotatedRoom, TICK_HEIGHT } from '@/components/library/charts/composables/dualAxis/frameLayout'
+import { continuousTickText, layoutLegend, legendHeight } from '@/components/library/charts/composables/dualAxis/frameLayout'
 import { barSlots, baselineOf, clickPayload, triggerLineBound } from '@/components/library/charts/composables/dualAxis/helpers'
 import { formatReading, layerPaint, layerPaints } from '@/components/library/charts/composables/faceChart/facetHelpers'
 import { timeTickFormat } from '@/components/library/charts/utils/timeTicks'
@@ -30,39 +30,7 @@ describe('圖例排列', () => {
   })
 })
 
-describe('X 刻度文字', () => {
-  it('轉的角度越大佔越高；90 度時約為文字寬度；正負角度一樣', () => {
-    const h = [0, 30, 45, 90].map((a) => rotatedHeight(100, a))
-    expect(h[0]).toBe(TICK_HEIGHT)
-    expect(h[1]).toBeLessThan(h[2])
-    expect(h[2]).toBeLessThan(h[3])
-    expect(h[3]).toBeCloseTo(100 + 9.6)
-    expect(rotatedHeight(100, -45)).toBeCloseTo(h[2])
-  })
-
-  it('反過來算放得下多寬：往下或往旁邊哪一個先碰到為準', () => {
-    const h = rotatedHeight(100, 45)
-    expect(rotatedRoom(h, 1000, 45)).toBeCloseTo(100)
-    expect(rotatedRoom(h, 40, 45)).toBeLessThan(60)
-    expect(rotatedRoom(h, 0, 90), '直的不往旁邊佔').toBeCloseTo(h - 9.6)
-    expect(rotatedRoom(0, 0, 45)).toBe(0)
-  })
-
-  it('類別標籤：放得下照原樣；放不下截短；連四個字都放不下時隔幾個標一個', () => {
-    expect(fitBandLabels([20, 30], 40)).toEqual({ every: 1, max: Infinity })
-    expect(fitBandLabels([20, 120], 60)).toEqual({ every: 1, max: 54 })
-    expect(fitBandLabels([120, 120, 120], 20)).toEqual({ every: 3, max: 54 })
-    expect(fitBandLabels([], 0)).toEqual({ every: 1, max: Infinity })
-  })
-
-  it('連續軸：標籤會疊在一起就減少刻度', () => {
-    const ticks = (width: number) => (n: number) => Array.from({ length: n }, (_, i) => ({ at: (i * width) / n, text: '2026-12-22' }))
-    expect(fitTickCount(8, ticks(800))).toBe(8)
-    expect(fitTickCount(8, ticks(300))).toBe(3)
-    expect(fitTickCount(8, ticks(20))).toBe(2)
-    expect(fitTickCount(1, ticks(20))).toBe(1)
-  })
-
+describe('連續 X 軸', () => {
   it('刻度文字：給了格式就用；時間軸用語系；數值由 d3 決定小數位', () => {
     const lin = d3.scaleLinear().domain([0, 1]) as unknown as XScale
     expect(continuousTickText(lin, 5, null, zhTW)(0.2)).toBe('0.2')

@@ -1,67 +1,134 @@
 <template>
-  <div 
-    ref="containerRef" 
+  <div
+    ref="containerRef"
     class="enterprise-pareto"
     :class="{ 'is-auto-resize': autoResize }"
     :style="autoResize ? { width: '100%', height: '100%' } : { width: width + 'px', height: height + 'px' }"
+    @keydown="onKeydown"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
   >
-    <svg ref="svgRef" :width="effectiveWidth" :height="effectiveHeight">
+    <!-- 焦點事件掛在外層：svg 自己掛的話，Chrome 會讓整張 svg 也能取得焦點，點一下就多一圈外框 -->
+    <svg
+      ref="svgRef"
+      :width="effectiveWidth"
+      :height="effectiveHeight"
+      :class="{ 'is-selectable': selectable && columns.length }"
+      role="group"
+      :aria-label="chartLabel"
+      @mousemove="onMove"
+      @mouseleave="clearHover"
+      @click="onClick"
+    >
       <defs>
-        <!-- Clip Path -->
+        <!-- 使用端指定左軸範圍時，長條可能比繪圖區高 -->
         <clipPath :id="`clip-${chartId}`">
           <rect :width="chartWidth" :height="chartHeight" />
         </clipPath>
       </defs>
 
-      <g :transform="`translate(${margin.left}, ${margin.top})`">
-        <!-- 圖層順序：背景 -> 長條圖 -> 折線圖 -> 座標軸 -> 標題 -->
-        
-        <!-- 長條圖容器 -->
+      <g ref="plotRef" :transform="`translate(${plotMargin.left}, ${plotMargin.top})`">
+        <rect class="pareto-hit" :width="chartWidth" :height="chartHeight" aria-hidden="true" />
+        <!-- 指到的那一欄：很矮的長條也看得出指到哪裡 -->
+        <rect v-if="active" class="pareto-band" data-active-column data-export-ignore aria-hidden="true" :x="active.left" y="0" :width="active.step" :height="chartHeight" />
+
         <g :clip-path="`url(#clip-${chartId})`">
           <g ref="barsLayerRef" class="bars-layer"></g>
         </g>
-        
-        <!-- 折線圖容器 -->
-        <g :clip-path="`url(#clip-${chartId})`">
+        <!-- 折線、文字不裁切：最後一點在 100%，裁掉會只剩一半 -->
+        <g class="overlay" aria-hidden="true">
           <g ref="lineLayerRef" class="line-layer"></g>
+          <g ref="referenceLineRef" class="reference-line"></g>
+          <g v-if="active && showCumulativeLine && hasRightAxis" class="pareto-cursor" data-export-ignore>
+            <line data-guide :x1="active.center" :x2="chartWidth" :y1="active.lineY" :y2="active.lineY" :style="{ stroke: lineColor }" />
+            <circle data-active-point :cx="active.center" :cy="active.lineY" :r="pointRadius + 2" :style="{ fill: pointFillColor }" />
+          </g>
+          <g ref="valuesLayerRef" class="values-layer"></g>
         </g>
-        
-        <!-- 參考線 -->
-        <g ref="referenceLineRef" class="reference-line"></g>
 
-        <!-- 座標軸 -->
-        <g ref="xAxisRef" :transform="`translate(0, ${chartHeight})`" class="x-axis"></g>
-        <g ref="yAxisLeftRef" class="y-axis-left"></g>
-        <g ref="yAxisRightRef" :transform="`translate(${chartWidth}, 0)`" class="y-axis-right"></g>
-        
-        <!-- 標題 -->
-        <g ref="titleLayerRef" class="title-layer"></g>
+        <g ref="xAxisRef" :transform="`translate(0, ${chartHeight})`" class="x-axis" aria-hidden="true"></g>
+        <g ref="yAxisLeftRef" class="y-axis-left" aria-hidden="true"></g>
+        <g ref="yAxisRightRef" :transform="`translate(${chartWidth}, 0)`" class="y-axis-right" aria-hidden="true"></g>
+
+        <g v-if="columns.length" class="axis-titles" aria-hidden="true">
+          <text v-if="xTitle" class="axis-label" data-axis-title="x" :x="chartWidth / 2" :y="chartHeight + frame.titleY">
+            {{ xTitle.text }}<title v-if="xTitle.full">{{ xTitle.full }}</title>
+          </text>
+          <text v-if="leftTitle" class="axis-label" data-axis-title="left" transform="rotate(-90)" :x="-chartHeight / 2" :y="-leftTitle.offset" :style="{ fill: barColor }">
+            {{ leftTitle.text }}<title v-if="leftTitle.full">{{ leftTitle.full }}</title>
+          </text>
+          <text v-if="rightTitle" class="axis-label" data-axis-title="right" transform="rotate(-90)" :x="-chartHeight / 2" :y="chartWidth + rightTitle.offset" :style="{ fill: lineColor }">
+            {{ rightTitle.text }}<title v-if="rightTitle.full">{{ rightTitle.full }}</title>
+          </text>
+        </g>
+
+        <g class="title-layer" aria-hidden="true">
+          <text v-if="heading.title" class="chart-title" :x="heading.title.x" :y="heading.title.y" :text-anchor="heading.title.anchor">
+            {{ heading.title.text }}<title v-if="heading.title.full">{{ heading.title.full }}</title>
+          </text>
+        </g>
       </g>
     </svg>
 
-    <!-- Vue 插槽：允許外部注入自定義 Tooltip -->
-    <slot 
-      name="tooltip" 
-      :tooltip-data="tooltipData" 
-      :tooltip-visible="tooltipVisible"
-    />
-    <!-- 選取的項目合計 -->
-    <div v-if="selectionSummary" class="ep-selection" data-selection-summary>
-      <span class="tabular-nums">{{ i18n.pareto.selectionSummary(selectionSummary.count, valueFormat(selectionSummary.total), pctFmt(selectionSummary.share)) }}</span>
-      <button type="button" class="ep-link" data-clear-selection @click="clearSelection">{{ i18n.pareto.clearSelection }}</button>
+    <p v-if="!columns.length && emptyLabel" class="ep-empty text-sm text-content-tertiary" data-empty>{{ emptyLabel }}</p>
+
+    <!-- 提示框：可用插槽換成自己的；沒有插槽、也沒有自己監聽 tooltip-show 時顯示內建的 -->
+    <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible" :position="tooltipPosition">
+      <div
+        v-if="tooltipBox && usesBuiltIn()"
+        class="pointer-events-none absolute z-30 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        role="tooltip"
+        :style="tooltipBox.style"
+        data-tooltip
+        data-export-ignore
+      >
+        <div class="max-w-60 whitespace-normal break-words font-medium text-content-primary" data-tooltip-x>{{ tooltipBox.title }}</div>
+        <div v-for="row in tooltipBox.rows" :key="row.label" class="flex items-center gap-1.5 tabular-nums" data-tooltip-row>
+          <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: row.color }" aria-hidden="true"></span>
+          <span class="max-w-48 truncate text-content-secondary">{{ row.label }}</span>
+          <span class="ml-auto pl-3 text-content-primary">{{ row.text }}</span>
+        </div>
+        <div v-if="tooltipBox.members.length" class="mt-1 border-t border-stroke-light pt-1" data-tooltip-members>
+          <div v-for="(m, i) in tooltipBox.members" :key="i" class="flex tabular-nums">
+            <span class="max-w-48 truncate text-content-secondary">{{ m.label }}</span>
+            <span class="ml-auto pl-3 text-content-primary">{{ m.text }}</span>
+          </div>
+          <div v-if="tooltipBox.more" class="text-content-tertiary" data-tooltip-more>{{ i18n.pareto.more(tooltipBox.more) }}</div>
+        </div>
+      </div>
+    </slot>
+
+    <!-- 選取的項目合計。沒有標題時放左上角：右上角是累積線接近 100% 的地方，會蓋到百分比 -->
+    <div v-if="selectionText" class="ep-selection" :style="{ top: `${heading.boxTop}px`, [title ? 'right' : 'left']: '8px' }" data-selection-summary>
+      <span class="truncate tabular-nums">{{ selectionText }}</span>
+      <button type="button" class="ep-link" data-clear-selection data-export-ignore @click="onClearClick">{{ i18n.pareto.clearSelection }}</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, onMounted, ref, shallowRef, useId, watch, watchEffect } from 'vue'
+import * as d3 from 'd3'
 import { useLocale } from '../shared/config'
-import { chartTheme } from './chartTheme';
-import { ref, computed, watch, onMounted, onUnmounted, useId } from 'vue';
-import * as d3 from 'd3';
-import type { ChartDatum, ChartMargin } from './types/chart.types';
-import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData';
-import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData';
+import { chartTheme } from './chartTheme'
+import type { ChartDatum, ChartMargin, TooltipPosition } from './types/chart.types'
+import { useAutoResize } from './composables/useAutoResize'
+import { useOwnTooltip } from './composables/useOwnTooltip'
+import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
+import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
+import { animate, createMotion } from './utils/animate'
+import { axisSpace, bandFrame, bandTicks, tiltTickText, widestTick } from './utils/axisLabels'
+import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { placeTitle } from './utils/chartTitle'
+import { tooltipPlacement } from './utils/tooltipPlacement'
+
+/**
+ * EnterprisePareto —— 柏拉圖
+ *
+ * 長條、累積線、參考線與座標軸由 D3 畫（資料改變時有過渡動畫）；標題、游標、提示框是樣板。
+ * 每一欄的位置與文字都先在 columns 算好，畫圖、提示、鍵盤用同一份。
+ */
 
 // === 型別 ===
 
@@ -71,11 +138,12 @@ interface EnterpriseParetoProps {
   height?: number
   autoResize?: boolean
   debounceDelay?: number
-  margin?: ChartMargin
+  /** 四周留白；沒給的那幾邊依標題、刻度文字的長度決定 */
+  margin?: Partial<ChartMargin>
 
   // === 數據配置 ===
   /**
-   * 柏拉圖資料，每列一個類別。
+   * 柏拉圖資料，每列一個類別；同一個類別有好幾列時加總。
    * 例：[{ category: 'A類缺陷', value: 150 }, …]
    */
   data: ChartDatum[]
@@ -92,13 +160,17 @@ interface EnterpriseParetoProps {
   // === X 軸配置 ===
   xAxisLabel?: string
   xAxisFormat?: ((value: string) => string) | null
+  /** 刻度文字的角度；沒給時放得下就放平，放不下轉 -45 度 */
   xAxisAngle?: number
 
   // === Y 軸配置（左側：數值） ===
   yAxisLeftLabel?: string
   yAxisLeftFormat?: ((value: number) => string) | null
-  /** 左軸範圍 [min, max]；null 則依資料推算並留 10% 空間 */
-  valueDomain?: [number, number] | null
+  /**
+   * 左軸範圍 [min, max]；null 依資料推算並留 10% 空間。
+   * 'total' 用全部的合計當最大值：左右兩軸對齊，累積線從第一根長條的頂端開始
+   */
+  valueDomain?: [number, number] | 'total' | null
 
   // === Y 軸配置（右側：百分比） ===
   yAxisRightLabel?: string
@@ -133,21 +205,55 @@ interface EnterpriseParetoProps {
   referenceLineDash?: number[]
 
   // === 數據過濾配置 ===
-  /** 把累積超過參考線百分比的尾巴併成一筆「其他」 */
+  /** 把累積超過參考線百分比的尾巴併成一筆「其他」；只剩一項時不併 */
   enableThresholdFilter?: boolean
+  /** 「其他」的名稱；預設依語系。資料裡本來就叫這個名稱的也併進去 */
   otherLabel?: string
 
   // === 視覺配置 ===
   title?: string
+  /** 數值的寫法；預設千分位、最多兩位小數 */
   valueFormat?: (value: number) => string
   animationDuration?: number
+  /** 沒有資料時的文字；預設依語系，給空字串就不顯示 */
+  emptyText?: string
 
   // === 互動配置 ===
+  /**
+   * 內建提示框。沒給時：用了 tooltip 插槽或監聽 tooltip-show 就不顯示，其他情況顯示。
+   * 關閉時也不會發出 tooltip-show
+   */
   enableTooltip?: boolean
   /** v-model:selected：選取的項目（點長條或 Enter／空白鍵切換） */
   selected?: string[] | null
   /** 長條可選取 */
   selectable?: boolean
+}
+
+/** 一欄：長條、累積點與標籤的位置（繪圖區座標） */
+interface ParetoColumn {
+  datum: ParetoDatum
+  category: string
+  /** 顯示的名稱（套過 xAxisFormat） */
+  name: string
+  value: number
+  /** 佔全部的比例，0～1 */
+  share: number
+  /** 整欄的左緣與寬度：整欄都可以指、可以點 */
+  left: number
+  step: number
+  barX: number
+  barWidth: number
+  barY: number
+  center: number
+  lineY: number
+  /** 長條上方的數值與累積百分比；放不下時為 null */
+  valueText: string | null
+  valueTextX: number
+  valueTextY: number
+  cumulativeText: string | null
+  cumulativeTextX: number
+  cumulativeTextY: number
 }
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
@@ -157,7 +263,7 @@ const props = withDefaults(defineProps<EnterpriseParetoProps>(), {
   height: 600,
   autoResize: false,
   debounceDelay: 150,
-  margin: () => ({ top: 80, right: 80, bottom: 80, left: 80 }),
+  margin: undefined,
 
   categoryField: 'category',
   valueField: 'value',
@@ -167,7 +273,7 @@ const props = withDefaults(defineProps<EnterpriseParetoProps>(), {
 
   xAxisLabel: '',
   xAxisFormat: null,
-  xAxisAngle: -45,
+  xAxisAngle: undefined,
 
   yAxisLeftLabel: undefined,
   yAxisLeftFormat: null,
@@ -198,77 +304,54 @@ const props = withDefaults(defineProps<EnterpriseParetoProps>(), {
   referenceLineDash: () => [5, 5],
 
   enableThresholdFilter: true,
-  otherLabel: 'Other',
+  otherLabel: undefined,
 
   title: '',
-  valueFormat: (value: number) => value.toFixed(0),
+  valueFormat: (value: number) => d3.format(',')(Math.round(value * 100) / 100),
   animationDuration: 500,
+  emptyText: undefined,
 
-  enableTooltip: true,
+  enableTooltip: undefined,
   selected: null,
   selectable: true,
-});
+})
 
 const emit = defineEmits<{
-  'bar-click': [payload: { event: MouseEvent; data: ParetoDatum }]
+  /** 點一欄，或在長條上按 Enter、空白鍵 */
+  'bar-click': [payload: { event: MouseEvent | KeyboardEvent; data: ParetoDatum }]
   'bar-hover': [payload: {
     event: MouseEvent
     data: ParetoDatum
     clientX: number
     clientY: number
   }]
-  'tooltip-show': [payload: {
-    data: ParetoDatum | null
-    position: { pageX: number; pageY: number }
-  }]
+  /** 滑到一欄，或用鍵盤移到長條上 */
+  'tooltip-show': [payload: { data: ParetoDatum | null; position: TooltipPosition }]
   'tooltip-hide': []
   'chart-ready': []
   'chart-resize': [size: { width: number; height: number }]
   /** 選取的項目改變 */
   'update:selected': [categories: string[]]
-}>();
+}>()
 
 // === Refs ===
-const containerRef = ref<HTMLDivElement | null>(null);
-const svgRef = ref<SVGSVGElement | null>(null);
-const barsLayerRef = ref<SVGGElement | null>(null);
-const lineLayerRef = ref<SVGGElement | null>(null);
-const referenceLineRef = ref<SVGGElement | null>(null);
-const xAxisRef = ref<SVGGElement | null>(null);
-const yAxisLeftRef = ref<SVGGElement | null>(null);
-const yAxisRightRef = ref<SVGGElement | null>(null);
-const titleLayerRef = ref<SVGGElement | null>(null);
+const containerRef = ref<HTMLDivElement | null>(null)
+const svgRef = ref<SVGSVGElement | null>(null)
+const plotRef = ref<SVGGElement | null>(null)
+const barsLayerRef = ref<SVGGElement | null>(null)
+const lineLayerRef = ref<SVGGElement | null>(null)
+const valuesLayerRef = ref<SVGGElement | null>(null)
+const referenceLineRef = ref<SVGGElement | null>(null)
+const xAxisRef = ref<SVGGElement | null>(null)
+const yAxisLeftRef = ref<SVGGElement | null>(null)
+const yAxisRightRef = ref<SVGGElement | null>(null)
 
 // useId：SSR 與用戶端一致（原本 Math.random() 會造成 hydration 不一致）
-const chartId = ref(`pareto-${useId()}`);
-const tooltipData = ref<ParetoDatum | null>(null);
-const tooltipVisible = ref(false);
-const isChartReady = ref(false);
+const chartId = `pareto-${useId()}`
 
-const observedWidth = ref(props.width);
-const observedHeight = ref(props.height);
-let resizeObserver: ResizeObserver | null = null;
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
 
-// === 計算屬性 ===
-const effectiveWidth = computed(() => props.autoResize ? observedWidth.value : props.width);
-const effectiveHeight = computed(() => props.autoResize ? observedHeight.value : props.height);
-
-const chartWidth = computed(() => effectiveWidth.value - props.margin.left - props.margin.right);
-const chartHeight = computed(() => effectiveHeight.value - props.margin.top - props.margin.bottom);
-/** 圖矮的時候刻度少一點，數字才不會疊在一起 */
-const yTickCount = computed(() => Math.max(2, Math.min(10, Math.floor(chartHeight.value / 24))));
-
-// 處理 prop 別名：新名稱有給值時優先
-const effectiveBarRadius = computed(() =>
-  props.barCornerRadius !== null ? props.barCornerRadius : props.barBorderRadius
-);
-
-const effectiveShowLinePoints = computed(() =>
-  props.showCumulativePoints !== null ? props.showCumulativePoints : props.showLinePoints
-);
-
-const effectiveShowValues = computed(() => props.showValuesOnBars);
+// === 資料 ===
 
 /**
  * 柏拉圖資料：排序、累積、必要時把尾巴併成「其他」。
@@ -282,636 +365,543 @@ const cumulativeData = computed<ParetoDatum[]>(() =>
     sortOrder: props.autoSort ? props.sortOrder : 'none',
     enableThresholdFilter: props.enableThresholdFilter,
     thresholdPercent: props.referenceLinePercent,
-    otherLabel: props.otherLabel,
+    otherLabel: props.otherLabel ?? i18n.value.chart.others,
   })
-);
+)
 
 /** 取類別（band scale 的 domain 一律是字串） */
-const categoryOf = (d: ParetoDatum): string => String(d[props.categoryField] ?? '');
+const categoryOf = (d: ChartDatum): string => String(d[props.categoryField] ?? '')
+/** 顯示的名稱 */
+const nameOf = (category: string): string => String((props.xAxisFormat ? props.xAxisFormat(category) : category) ?? '')
+/** 取數值；負數當 0（與累積的算法一致） */
+const valueOf = (d: ChartDatum): number => Math.max(0, Number(d[props.valueField]) || 0)
 
-/** 取數值 */
-const valueOf = (d: ParetoDatum): number => {
-  const raw = d[props.valueField];
-  return typeof raw === 'number' ? raw : Number(raw) || 0;
-};
+const total = computed(() => d3.sum(cumulativeData.value, valueOf))
+const pctFmt = d3.format('.1%')
 
-/**
- * X 軸 Scale（Band Scale）
- */
+// === 座標軸範圍與留白 ===
+
+const leftDomain = computed<[number, number]>(() => {
+  if (Array.isArray(props.valueDomain)) return props.valueDomain
+  if (props.valueDomain === 'total') return [0, total.value || 1]
+  // 上方多留 10%，數值標籤才放得下
+  const max = d3.max(cumulativeData.value, valueOf) ?? 100
+  return d3.scaleLinear().domain([0, max * 1.1]).nice().domain() as [number, number]
+})
+
+const leftFormat = (count: number): ((v: number) => string) => {
+  const format = props.yAxisLeftFormat ?? d3.tickFormat(...leftDomain.value, count)
+  return (v) => String(format(v) ?? '')
+}
+const rightFormat = (v: number): string => String(props.yAxisRightFormat(v) ?? '')
+
+/** 沒有累積線也沒有參考線時，百分比軸沒有東西可以對照 */
+const hasRightAxis = computed(() => props.showCumulativeLine || props.showReferenceLine)
+const leftLabel = computed(() => props.yAxisLeftLabel ?? i18n.value.pareto.count)
+const rightLabel = computed(() => (hasRightAxis.value ? (props.yAxisRightLabel ?? i18n.value.pareto.cumulativeAxis) : ''))
+/** 兩邊刻度文字的寬度：用最多的刻度數來量，實際畫的只會更少 */
+const leftTicksWidth = computed(() => widestTick(d3.ticks(...leftDomain.value, 10).map(leftFormat(10))))
+const rightTicksWidth = computed(() => (hasRightAxis.value ? widestTick(d3.ticks(0, 100, 10).map(rightFormat)) : 0))
+
+const frame = computed(() =>
+  bandFrame({
+    width: effectiveWidth.value,
+    height: effectiveHeight.value,
+    texts: cumulativeData.value.map((d) => nameOf(categoryOf(d))),
+    angle: props.xAxisAngle,
+    title: !!props.xAxisLabel,
+    left: axisSpace(leftTicksWidth.value, !!leftLabel.value),
+    right: hasRightAxis.value ? axisSpace(rightTicksWidth.value, !!rightLabel.value) : 16,
+    margin: props.margin,
+  })
+)
+/** 選取合計那一塊大約多寬（文字、清除鈕、留白） */
+const selectionBox = (text: string): number => estimateTextWidth(text + i18n.value.pareto.clearSelection, 12) + 36
+const topMargin = computed(() => {
+  // 沒有標題時，選取合計也要有地方放
+  if (!props.title) return props.selectable ? 40 : 24
+  if (!props.selectable) return 60
+  // 圖窄、標題與選取合計要排成兩行時多留一點，不然會蓋到最後一點的 100%。
+  // 用全部都選時的寬度判斷：選取前後留白一樣，圖才不會跳動
+  const widest = selectionBox(i18n.value.pareto.selectionSummary(cumulativeData.value.length, props.valueFormat(total.value), pctFmt(1)))
+  return placeTitle(props.title, effectiveWidth.value, { ...frame.value, top: 60 }, widest).wrapped ? 76 : 60
+})
+const plotMargin = computed<ChartMargin>(() => ({
+  top: props.margin?.top ?? topMargin.value,
+  right: frame.value.right,
+  bottom: frame.value.bottom,
+  left: frame.value.left,
+}))
+const chartWidth = computed(() => Math.max(0, effectiveWidth.value - plotMargin.value.left - plotMargin.value.right))
+const chartHeight = computed(() => Math.max(0, effectiveHeight.value - plotMargin.value.top - plotMargin.value.bottom))
+/** 圖矮的時候刻度少一點，數字才不會疊在一起 */
+const yTickCount = computed(() => Math.max(2, Math.min(10, Math.floor(chartHeight.value / 24))))
+
+// === 比例尺與每一欄的位置 ===
+
 const xScale = computed(() =>
-  d3.scaleBand<string>()
+  d3
+    .scaleBand<string>()
     .domain(cumulativeData.value.map(categoryOf))
     .range([0, chartWidth.value])
     .padding(props.barPadding)
-);
+)
+const yScaleLeft = computed(() => d3.scaleLinear().domain(leftDomain.value).range([chartHeight.value, 0]))
+const yScaleRight = computed(() => d3.scaleLinear().domain([0, 100]).range([chartHeight.value, 0]))
 
-/**
- * Y 軸 Scale（左側：數值）
- */
-const yScaleLeft = computed(() => {
-  let domain: [number, number];
-  if (props.valueDomain) {
-    domain = props.valueDomain;
-  } else {
-    const maxValue = d3.max(cumulativeData.value, valueOf) ?? 100;
-    domain = [0, maxValue * 1.1]; // 增加 10% 空間
-  }
+/** 處理 prop 別名：新名稱有給值時優先 */
+const showPoints = computed(() => props.showCumulativePoints ?? props.showLinePoints)
 
-  return d3.scaleLinear()
-    .domain(domain)
-    .range([chartHeight.value, 0])
-    .nice();
-});
+/** 標籤比一欄寬時隔幾個標一個 */
+const everyFor = (texts: string[], fontSize: number, step: number): number =>
+  Math.max(1, Math.ceil((texts.reduce((m, t) => Math.max(m, estimateTextWidth(t, fontSize)), 0) + 4) / Math.max(1, step)))
 
-/**
- * Y 軸 Scale（右側：百分比）
- */
-const yScaleRight = computed(() =>
-  d3.scaleLinear().domain([0, 100]).range([chartHeight.value, 0])
-);
+const VALUE_FONT = 12
+const CUMULATIVE_FONT = 10
 
-// === 共用的位置計算 ===
-/** 長條左緣 */
-const barX = (d: ParetoDatum): number => xScale.value(categoryOf(d)) ?? 0;
-/** 長條水平中心（折線與標籤用） */
-const barCenterX = (d: ParetoDatum): number => barX(d) + xScale.value.bandwidth() / 2;
-/** 長條頂端 */
-const barTopY = (d: ParetoDatum): number => yScaleLeft.value(valueOf(d));
-/** 累積百分比在右軸的位置 */
-const cumulativeY = (d: ParetoDatum): number => yScaleRight.value(d.cumulativePercent);
+const columns = computed<ParetoColumn[]>(() => {
+  const rows = cumulativeData.value
+  const xs = xScale.value
+  const step = xs.step()
+  const values = rows.map((d) => String(props.valueFormat(valueOf(d)) ?? ''))
+  const percents = rows.map((d) => `${d.cumulativePercent.toFixed(1)}%`)
+  const valueEvery = props.showValuesOnBars ? everyFor(values, VALUE_FONT, step) : 0
+  const percentEvery = props.showCumulativeLine && showPoints.value ? everyFor(percents, CUMULATIVE_FONT, step) : 0
 
-// === 渲染函數 ===
-
-/**
- * 渲染長條圖
- */
-const renderBars = (): void => {
-  if (!barsLayerRef.value) return;
-
-  const barsLayer = d3.select(barsLayerRef.value);
-
-  barsLayer.selectAll<SVGRectElement, ParetoDatum>('.pareto-bar')
-    .data(cumulativeData.value, (d) => categoryOf(d as ParetoDatum))
-    .join(
-      enter => enter.append('rect')
-        .attr('class', 'pareto-bar')
-        .attr('x', barX)
-        .attr('y', chartHeight.value)
-        .attr('width', xScale.value.bandwidth())
-        .attr('height', 0)
-        .attr('rx', effectiveBarRadius.value)
-        .attr('ry', effectiveBarRadius.value)
-        .style('fill', props.barColor)
-        .style('cursor', 'pointer')
-        .on('mouseenter', handleBarHover)
-        .on('mouseleave', handleBarLeave)
-        .on('click', handleBarClick)
-        .on('keydown', handleBarKey)
-        .call(enter => enter.transition()
-          .duration(props.animationDuration)
-          .attr('y', barTopY)
-          .attr('height', (d) => chartHeight.value - barTopY(d))
-        ),
-      update => update
-        .style('fill', props.barColor)  // 確保顏色更新
-        .call(update => update.interrupt().transition()
-          .duration(props.animationDuration)
-          .attr('x', barX)
-          .attr('y', barTopY)
-          .attr('width', xScale.value.bandwidth())
-          .attr('height', (d) => chartHeight.value - barTopY(d))
-          .attr('rx', effectiveBarRadius.value)
-          .attr('ry', effectiveBarRadius.value)
-        ),
-      exit => exit.transition()
-        .duration(props.animationDuration)
-        .attr('y', chartHeight.value)
-        .attr('height', 0)
-        .remove()
-    );
-
-  // 渲染數值標籤
-  if (effectiveShowValues.value) {
-    barsLayer.selectAll<SVGTextElement, ParetoDatum>('.bar-value')
-      .data(cumulativeData.value, (d) => categoryOf(d as ParetoDatum))
-      .join(
-        enter => enter.append('text')
-          .attr('class', 'bar-value')
-          .attr('x', barCenterX)
-          .attr('y', chartHeight.value)
-          .attr('text-anchor', 'middle')
-          .style('font-size', '12px')
-          .style('font-weight', '600')
-          .style('fill', chartTheme.text)
-          .style('pointer-events', 'none')
-          .style('opacity', 0)
-          .text((d) => props.valueFormat(valueOf(d)))
-          .call(enter => enter.transition()
-            .duration(props.animationDuration)
-            .attr('y', (d) => barTopY(d) - 5)
-            .style('opacity', 1)
-          ),
-        update => update
-          .call(update => update.interrupt().transition()
-            .duration(props.animationDuration)
-            .attr('x', barCenterX)
-            .attr('y', (d) => barTopY(d) - 5)
-            .text((d) => props.valueFormat(valueOf(d)))
-            .style('opacity', 1)
-          ),
-        exit => exit.transition()
-          .duration(props.animationDuration)
-          .style('opacity', 0)
-          .remove()
-      );
-  } else {
-    // 當不顯示數值時，清除所有標籤
-    barsLayer.selectAll('.bar-value')
-      .transition()
-      .duration(props.animationDuration)
-      .style('opacity', 0)
-      .remove();
-  }
-};
-
-/**
- * 渲染累積百分比折線圖
- */
-const renderLine = (): void => {
-  if (!lineLayerRef.value) return;
-
-  const lineLayer = d3.select(lineLayerRef.value);
-
-  // 如果不顯示累積曲線，清除所有元素並返回
-  if (!props.showCumulativeLine) {
-    lineLayer.selectAll('.cumulative-line').remove();
-    lineLayer.selectAll('.line-point').remove();
-    return;
-  }
-
-  // 定義折線生成器
-  const line = d3.line<ParetoDatum>()
-    .x(barCenterX)
-    .y(cumulativeY)
-    .curve(d3.curveMonotoneX);
-
-  // 渲染折線路徑
-  const pathData = lineLayer.selectAll<SVGPathElement, ParetoDatum[]>('.cumulative-line')
-    .data([cumulativeData.value]);
-
-  pathData.join(
-    enter => {
-      const path = enter.append('path')
-        .attr('class', 'cumulative-line')
-        .attr('d', line)
-        .style('fill', 'none')
-        .style('stroke', props.lineColor)
-        .style('stroke-width', props.lineWidth);
-      
-      // 路徑動畫：沿著線「畫出來」
-      // getTotalLength 不是每個環境都有（例如沒有幾何引擎的 jsdom），
-      // 缺了就跳過動畫，不該讓整張圖的渲染跟著失敗
-      const pathNode = path.node();
-      if (pathNode && typeof pathNode.getTotalLength === 'function') {
-        const totalLength = pathNode.getTotalLength();
-        path
-          .attr('stroke-dasharray', totalLength + ' ' + totalLength)
-          .attr('stroke-dashoffset', totalLength)
-          .transition()
-          .duration(props.animationDuration)
-          .attr('stroke-dashoffset', 0);
-      }
-      
-      return path;
-    },
-    update => update
-      .style('stroke', props.lineColor)  // 確保線條顏色更新
-      .style('stroke-width', props.lineWidth)  // 確保線條寬度更新
-      .interrupt().transition()
-      .duration(props.animationDuration)
-      .attr('d', line)
-  );
-
-  // 渲染折線上的點
-  if (effectiveShowLinePoints.value) {
-    lineLayer.selectAll<SVGCircleElement, ParetoDatum>('.line-point')
-      .data(cumulativeData.value, (d) => categoryOf(d as ParetoDatum))
-      .join(
-        enter => enter.append('circle')
-          .attr('class', 'line-point')
-          .attr('cx', barCenterX)
-          .attr('cy', cumulativeY)
-          .attr('r', 0)
-          .style('fill', props.pointFillColor)
-          .style('stroke', chartTheme.surface)
-          .style('stroke-width', 2)
-          .call(enter => enter.transition()
-            .delay(props.animationDuration / 2)
-            .duration(props.animationDuration / 2)
-            .attr('r', props.pointRadius)
-          ),
-        update => update
-          .style('fill', props.pointFillColor)  // 確保點的顏色更新
-          .interrupt().transition()
-          .duration(props.animationDuration)
-          .attr('cx', barCenterX)
-          .attr('cy', cumulativeY)
-          .attr('r', props.pointRadius),
-        exit => exit.transition()
-          .duration(props.animationDuration)
-          .attr('r', 0)
-          .remove()
-      );
-  } else {
-    lineLayer.selectAll('.line-point').remove();
-  }
-
-  // 渲染累積百分比數值標籤
-  if (effectiveShowLinePoints.value) {
-    lineLayer.selectAll<SVGTextElement, ParetoDatum>('.cumulative-label')
-      .data(cumulativeData.value, (d) => categoryOf(d as ParetoDatum))
-      .join(
-        enter => enter.append('text')
-          .attr('class', 'cumulative-label')
-          .attr('x', barCenterX)
-          .attr('y', (d) => cumulativeY(d) - 8)
-          .attr('text-anchor', 'middle')
-          .style('font-size', '10px')
-          .style('font-weight', '600')
-          .style('fill', props.lineColor)
-          .style('pointer-events', 'none')
-          .style('opacity', 0)
-          .text((d) => `${d.cumulativePercent.toFixed(1)}%`)
-          .call(enter => enter.transition()
-            .delay(props.animationDuration / 2)
-            .duration(props.animationDuration / 2)
-            .style('opacity', 1)
-          ),
-        update => update
-          .style('fill', props.lineColor)
-          .interrupt().transition()
-          .duration(props.animationDuration)
-          .attr('x', barCenterX)
-          .attr('y', (d) => cumulativeY(d) - 8)
-          .text((d) => `${d.cumulativePercent.toFixed(1)}%`)
-          .style('opacity', 1),
-        exit => exit.transition()
-          .duration(props.animationDuration)
-          .style('opacity', 0)
-          .remove()
-      );
-  } else {
-    lineLayer.selectAll('.cumulative-label').remove();
-  }
-};
-
-/**
- * 渲染參考線
- */
-const renderReferenceLine = (): void => {
-  if (!referenceLineRef.value) return;
-
-  const refLayer = d3.select(referenceLineRef.value);
-  
-  // 根據 showReferenceLine 決定數據
-  const referenceData: Array<{ percent: number }> =
-    props.showReferenceLine ? [{ percent: props.referenceLinePercent }] : [];
-  const yRef = yScaleRight.value(props.referenceLinePercent);
-
-  // 繪製虛線（使用 join）
-  refLayer.selectAll<SVGLineElement, { percent: number }>('.reference-line-path')
-    .data(referenceData)
-    .join(
-      enter => enter.append('line')
-        .attr('class', 'reference-line-path')
-        .attr('x1', 0)
-        .attr('x2', chartWidth.value)
-        .attr('y1', yRef)
-        .attr('y2', yRef)
-        .style('stroke', props.referenceLineColor)
-        .style('stroke-width', props.referenceLineWidth)
-        .style('stroke-dasharray', props.referenceLineDash.join(','))
-        .style('opacity', 0)
-        .call(enter => enter.transition()
-          .duration(props.animationDuration)
-          .style('opacity', 0.8)
-        ),
-      update => update
-        .call(update => update.transition()
-          .duration(props.animationDuration)
-          .attr('x2', chartWidth.value)
-          .attr('y1', yRef)
-          .attr('y2', yRef)
-          .style('stroke', props.referenceLineColor)
-          .style('stroke-width', props.referenceLineWidth)
-          .style('stroke-dasharray', props.referenceLineDash.join(','))
-          .style('opacity', 0.8)
-        ),
-      exit => exit.transition()
-        .duration(props.animationDuration)
-        .style('opacity', 0)
-        .remove()
-    );
-
-  // 標籤（使用 join）
-  refLayer.selectAll<SVGTextElement, { percent: number }>('.reference-line-label')
-    .data(referenceData)
-    .join(
-      enter => enter.append('text')
-        .attr('class', 'reference-line-label')
-        .attr('x', chartWidth.value - 5)
-        .attr('y', yRef - 6)
-        .style('font-size', '12px')
-        .style('font-weight', '600')
-        .style('text-anchor', 'end')
-        .text(props.referenceLinePercent + '%')
-        .style('opacity', 0)
-        .call(enter => enter.transition()
-          .duration(props.animationDuration)
-          .style('opacity', 1)
-        ),
-      update => update
-        .call(update => update.transition()
-          .duration(props.animationDuration)
-          .attr('x', chartWidth.value - 5)
-          .attr('y', yRef - 6)
-          .text(props.referenceLinePercent + '%')
-          .style('opacity', 1)
-        ),
-      exit => exit.transition()
-        .duration(props.animationDuration)
-        .style('opacity', 0)
-        .remove()
-    );
-};
-
-/**
- * 渲染 X 軸
- */
-const renderXAxis = (): void => {
-  if (!xAxisRef.value) return;
-
-  const xAxis = d3.axisBottom(xScale.value)
-    .tickFormat(props.xAxisFormat ?? ((v: string) => v));
-
-  const xAxisSelection = d3.select(xAxisRef.value);
-  xAxisSelection
-    .interrupt()
-    .transition()
-    .duration(props.animationDuration)
-    .call(xAxis);
-
-  if (props.xAxisAngle !== 0) {
-    xAxisSelection.selectAll('text')
-      .attr('transform', `rotate(${props.xAxisAngle})`)
-      .style('text-anchor', props.xAxisAngle < 0 ? 'end' : 'start')
-      .attr('dx', props.xAxisAngle < 0 ? '-0.5em' : '0.5em')
-      .attr('dy', '0.5em');
-  }
-
-  if (props.xAxisLabel) {
-    xAxisSelection.selectAll('.axis-label').remove();
-    xAxisSelection.append('text')
-      .attr('class', 'axis-label')
-      .attr('x', chartWidth.value / 2)
-      .attr('y', 50)
-      .style('text-anchor', 'middle')
-      .style('font-size', '14px')
-      .style('font-weight', '600')
-      .style('fill', chartTheme.text)
-      .text(props.xAxisLabel);
-  }
-};
-
-/**
- * 渲染左側 Y 軸（數值）
- */
-const renderYAxisLeft = (): void => {
-  if (!yAxisLeftRef.value) return;
-
-  const yAxis = d3.axisLeft(yScaleLeft.value)
-    .ticks(yTickCount.value)
-    .tickFormat((v: d3.NumberValue) =>
-      props.yAxisLeftFormat ? props.yAxisLeftFormat(Number(v)) : String(v)
-    );
-
-  const yAxisSelection = d3.select(yAxisLeftRef.value);
-  yAxisSelection
-    .interrupt()
-    .transition()
-    .duration(props.animationDuration)
-    .call(yAxis);
-
-  const leftLabel = props.yAxisLeftLabel ?? i18n.value.pareto.count
-  if (leftLabel) {
-    yAxisSelection.selectAll('.axis-label').remove();
-    yAxisSelection.append('text')
-      .attr('class', 'axis-label')
-      .attr('transform', 'rotate(-90)')
-      .attr('x', -chartHeight.value / 2)
-      .attr('y', -50)
-      .style('text-anchor', 'middle')
-      .style('font-size', '14px')
-      .style('font-weight', '600')
-      .style('fill', props.barColor)
-      .text(leftLabel);
-  }
-};
-
-/**
- * 渲染右側 Y 軸（百分比）
- */
-const renderYAxisRight = (): void => {
-  if (!yAxisRightRef.value) return;
-
-  const yAxis = d3.axisRight(yScaleRight.value)
-    .ticks(yTickCount.value)
-    .tickFormat((v: d3.NumberValue) => props.yAxisRightFormat(Number(v)));
-
-  const yAxisSelection = d3.select(yAxisRightRef.value);
-  yAxisSelection
-    .interrupt()
-    .transition()
-    .duration(props.animationDuration)
-    .call(yAxis);
-
-  const rightLabel = props.yAxisRightLabel ?? i18n.value.pareto.cumulativeAxis
-  if (rightLabel) {
-    yAxisSelection.selectAll('.axis-label').remove();
-    yAxisSelection.append('text')
-      .attr('class', 'axis-label')
-      .attr('transform', 'rotate(-90)')
-      .attr('x', -chartHeight.value / 2)
-      .attr('y', 50)
-      .style('text-anchor', 'middle')
-      .style('font-size', '14px')
-      .style('font-weight', '600')
-      .style('fill', props.lineColor)
-      .text(rightLabel);
-  }
-};
-
-/**
- * 渲染標題
- */
-const renderTitle = (): void => {
-  if (!props.title || !titleLayerRef.value) return;
-
-  const titleSelection = d3.select(titleLayerRef.value);
-  titleSelection.selectAll('*').remove();
-
-  titleSelection.append('text')
-    .attr('x', chartWidth.value / 2)
-    .attr('y', -30)
-    .style('text-anchor', 'middle')
-    .style('font-size', '18px')
-    .style('font-weight', '700')
-    .style('fill', chartTheme.text)
-    .text(props.title);
-};
-
-/**
- * 處理長條 hover
- */
-function handleBarHover(this: SVGRectElement, event: MouseEvent, d: ParetoDatum): void {
-  if (!props.enableTooltip) return;
-
-  d3.select(this)
-    .transition()
-    .duration(150)
-    .style('fill', props.barHoverColor);
-
-  tooltipData.value = d;
-  tooltipVisible.value = true;
-
-  emit('bar-hover', { 
-    event, 
-    data: d,
-    clientX: event.clientX,
-    clientY: event.clientY
-  });
-  emit('tooltip-show', {
-    data: tooltipData.value,
-    position: {
-      pageX: event.clientX,
-      pageY: event.clientY
+  return rows.map((datum, i) => {
+    const category = categoryOf(datum)
+    const value = valueOf(datum)
+    const barX = xs(category) ?? 0
+    const center = barX + xs.bandwidth() / 2
+    // 指定了範圍時，比範圍大的長條畫到頂、比範圍小的不畫（負的高度是無效的屬性）
+    const barY = Math.min(chartHeight.value, Math.max(0, yScaleLeft.value(value)))
+    const lineY = yScaleRight.value(datum.cumulativePercent)
+    // 數值從最大的開始標、百分比從 100% 往回標：放不下時留下的是比較重要的
+    const valueText = valueEvery && i % valueEvery === 0 ? values[i] : null
+    const cumulativeText = percentEvery && (rows.length - 1 - i) % percentEvery === 0 ? percents[i] : null
+    // 累積點壓到長條上方的數值（基線在頂端上方 5、字高約 9）時，數值移到點的上面
+    const r = props.pointRadius
+    const covered = props.showCumulativeLine && showPoints.value && lineY + r > barY - 15 && lineY - r < barY - 2
+    const valueTextY = covered ? lineY - r - 5 : barY - 5
+    let cumulativeTextY = lineY - 8
+    // 跟長條的數值疊在一起時：點在長條裡就放到點的下面，否則往上讓一行
+    if (valueText !== null && Math.abs(valueTextY - cumulativeTextY) < 13) cumulativeTextY = lineY > barY + 6 ? lineY + 16 : valueTextY - 13
+    // 長條很窄時，頭尾的文字比一欄寬：往內移，不要壓到座標軸的數字
+    const inside = (text: string, fontSize: number) => Math.max(center, estimateTextWidth(text, fontSize) / 2 + 2)
+    return {
+      datum,
+      category,
+      name: nameOf(category),
+      value,
+      share: total.value ? value / total.value : 0,
+      left: center - step / 2,
+      step,
+      barX,
+      barWidth: xs.bandwidth(),
+      barY,
+      center,
+      lineY,
+      valueText,
+      valueTextX: inside(values[i], VALUE_FONT),
+      valueTextY,
+      cumulativeText,
+      cumulativeTextX: inside(percents[i], CUMULATIVE_FONT),
+      cumulativeTextY,
     }
-  });
+  })
+})
+
+// === 標題 ===
+
+const AXIS_TITLE_FONT = 14
+
+const xTitle = computed(() => (props.xAxisLabel ? fitLabel(props.xAxisLabel, effectiveWidth.value - 8, AXIS_TITLE_FONT) : null))
+
+/** Y 軸標題：放在刻度文字旁邊；留白是使用端給的、放不下時，內建的標題不畫，自己給的靠邊放 */
+function sideTitle(label: string, ticks: number, room: number, own: boolean): { text: string; full: string | null; space: number } | null {
+  if (!label) return null
+  const wanted = axisSpace(ticks, true)
+  if (room < wanted - 6 && !own) return null
+  return { ...fitLabel(label, chartHeight.value + 2 * Math.min(plotMargin.value.top, plotMargin.value.bottom) - 8, AXIS_TITLE_FONT), space: Math.min(room, wanted) }
 }
+const leftTitle = computed(() => {
+  const t = sideTitle(leftLabel.value, leftTicksWidth.value, plotMargin.value.left, props.yAxisLeftLabel !== undefined)
+  // 轉 -90 度：文字往左長，基線離左緣 14
+  return t && { ...t, offset: t.space - 14 }
+})
+const rightTitle = computed(() => {
+  const t = sideTitle(rightLabel.value, rightTicksWidth.value, plotMargin.value.right, props.yAxisRightLabel !== undefined)
+  return t && { ...t, offset: t.space - 5 }
+})
 
-/**
- * 處理長條 leave
- */
-function handleBarLeave(this: SVGRectElement): void {
-  d3.select(this)
-    .transition()
-    .duration(150)
-    .style('fill', props.barColor);
+/** 標題，以及選取合計離頂端多遠：圖窄放不下時排成兩行 */
+const heading = computed(() => placeTitle(props.title, effectiveWidth.value, plotMargin.value, selectionWidth.value))
 
-  tooltipVisible.value = false;
-  emit('tooltip-hide');
-}
+const emptyLabel = computed(() => props.emptyText ?? i18n.value.pareto.empty)
 
-/**
- * 處理長條點擊
- */
-const handleBarClick = (event: MouseEvent, d: ParetoDatum): void => {
-  emit('bar-click', { event, data: d });
-  toggleCategory(categoryOf(d));
-};
+const chartLabel = computed(() => {
+  const list = columns.value
+  if (!list.length) return props.title ? i18n.value.chart.empty(props.title) : emptyLabel.value || undefined
+  const top3 = d3.sum(list.filter((c) => !c.datum.isOther).slice(0, 3), (c) => c.share)
+  const text = i18n.value.pareto.summary(list.length, list[0].name, pctFmt(top3))
+  return (props.title ? i18n.value.chart.titled(props.title, text) : text) + (focusable.value ? i18n.value.pareto.keyHint : '')
+})
 
 // === 選取 ===
-const selectedLocal = ref<string[]>(props.selected ? [...props.selected] : []);
-const liveText = ref('');
-const pctFmt = d3.format('.1%');
+
+const selectedLocal = ref<string[]>(props.selected ? [...props.selected] : [])
+const liveText = ref('')
 watch(
   () => props.selected,
-  (v) => {
-    selectedLocal.value = v ? [...v] : [];
-    applySelection();
-  }
-);
+  (v) => (selectedLocal.value = v ? [...v] : [])
+)
+const selectedSet = computed(() => new Set(selectedLocal.value))
+
 function setSelected(next: string[], msg: string): void {
-  selectedLocal.value = next;
-  emit('update:selected', [...next]);
-  liveText.value = msg;
-  applySelection();
+  selectedLocal.value = next
+  emit('update:selected', [...next])
+  liveText.value = msg
 }
 function toggleCategory(category: string): void {
-  if (!props.selectable) return;
-  const has = selectedLocal.value.includes(category);
+  if (!props.selectable) return
+  const has = selectedSet.value.has(category)
   setSelected(
     has ? selectedLocal.value.filter((c) => c !== category) : [...selectedLocal.value, category],
-    has ? i18n.value.pareto.deselectedItem(category) : i18n.value.pareto.selectedItem(category)
-  );
+    has ? i18n.value.pareto.deselectedItem(nameOf(category)) : i18n.value.pareto.selectedItem(nameOf(category))
+  )
 }
 function clearSelection(): void {
-  if (!selectedLocal.value.length) return;
-  setSelected([], i18n.value.pareto.selectionCleared);
+  if (!selectedLocal.value.length) return
+  setSelected([], i18n.value.pareto.selectionCleared)
 }
-/** 鍵盤：Enter／空白鍵切換選取，Esc 清除 */
-const handleBarKey = (event: KeyboardEvent, d: ParetoDatum): void => {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    toggleCategory(categoryOf(d));
-  } else if (event.key === 'Escape' && selectedLocal.value.length) {
-    event.preventDefault();
-    clearSelection();
-  }
-};
+
 const selectionSummary = computed(() =>
-  selectedLocal.value.length
-    ? summarizeParetoSelection(cumulativeData.value.map((d) => ({ category: categoryOf(d), value: valueOf(d) })), selectedLocal.value)
-    : null
-);
-/** 把選取狀態套到長條：選到的加外框，其他淡化；可聚焦、有名稱 */
-function applySelection(): void {
-  if (!barsLayerRef.value) return;
-  const set = new Set(selectedLocal.value);
-  const any = set.size > 0;
-  d3.select(barsLayerRef.value)
-    .selectAll<SVGRectElement, ParetoDatum>('.pareto-bar')
-    .attr('data-category', (d) => categoryOf(d))
-    .attr('data-selected', (d) => (set.has(categoryOf(d)) ? '' : null))
-    .attr('tabindex', props.selectable ? 0 : null)
-    .attr('role', props.selectable ? 'button' : null)
-    .attr('aria-pressed', (d) => (props.selectable ? String(set.has(categoryOf(d))) : null))
-    .attr('aria-label', (d) => i18n.value.pareto.barLabel(categoryOf(d), props.valueFormat(valueOf(d))))
-    .style('opacity', (d) => (any && !set.has(categoryOf(d)) ? 0.35 : 1))
-    .style('stroke', (d) => (set.has(categoryOf(d)) ? chartTheme.text : null))
-    .style('stroke-width', (d) => (set.has(categoryOf(d)) ? 2 : null));
+  selectedLocal.value.length ? summarizeParetoSelection(columns.value.map((c) => ({ category: c.category, value: c.value })), selectedLocal.value) : null
+)
+/** 選到的項目都不在圖上（例如併進「其他」了）時不顯示 */
+const selectionText = computed(() => {
+  const s = selectionSummary.value
+  return s?.count ? i18n.value.pareto.selectionSummary(s.count, props.valueFormat(s.total), pctFmt(s.share)) : ''
+})
+const selectionWidth = computed(() => (selectionText.value ? selectionBox(selectionText.value) : 0))
+
+// === 滑過、鍵盤與提示框 ===
+
+/** 目前指到的類別；資料換掉、類別不見時就沒有指到 */
+const activeCategory = ref<string | null>(null)
+const active = computed(() => columns.value.find((c) => c.category === activeCategory.value) ?? null)
+/** 整張圖只有一個 Tab 停駐點：上次停的長條，其餘用方向鍵 */
+const rovingCategory = ref<string | null>(null)
+const roving = computed(() => (columns.value.some((c) => c.category === rovingCategory.value) ? rovingCategory.value : (columns.value[0]?.category ?? null)))
+
+/** 不能選取、也沒有提示框時，長條沒有東西可以操作 */
+const focusable = computed(() => props.selectable || props.enableTooltip !== false)
+
+const ownTooltip = useOwnTooltip()
+/** 用內建的提示框；enableTooltip 明確給 true 時，有監聽 tooltip-show 也照樣顯示 */
+const usesBuiltIn = (): boolean => !ownTooltip.hasSlot() && (props.enableTooltip ?? !ownTooltip.listens())
+
+const tooltipPosition = shallowRef<TooltipPosition | null>(null)
+const tooltipVisible = computed(() => props.enableTooltip !== false && active.value !== null)
+/** 離開後保留最後一筆：自己的提示框要淡出時還有內容 */
+const tooltipData = shallowRef<ParetoDatum | null>(null)
+watch(active, (now) => {
+  if (now) tooltipData.value = now.datum
+  // 換了一批資料，指著的類別不見了
+  else clearHover()
+})
+
+function show(column: ParetoColumn, position: TooltipPosition, event?: MouseEvent): void {
+  tooltipPosition.value = position
+  if (activeCategory.value === column.category) return
+  activeCategory.value = column.category
+  if (event) emit('bar-hover', { event, data: column.datum, clientX: event.clientX, clientY: event.clientY })
+  if (props.enableTooltip !== false) emit('tooltip-show', { data: column.datum, position })
+}
+function clearHover(): void {
+  if (activeCategory.value === null) return
+  activeCategory.value = null
+  if (props.enableTooltip !== false) emit('tooltip-hide')
+}
+const columnOf = (category: string | null | undefined): ParetoColumn | null => columns.value.find((c) => c.category === category) ?? null
+
+/** 指到哪一欄：長條、X 標籤照它自己的，其他位置看 X 座標 —— 很矮的長條不用對準 */
+function columnAt(event: MouseEvent): ParetoColumn | null {
+  const el = event.target instanceof Element ? event.target : null
+  const bar = el?.closest('[data-category]')
+  if (bar) return columnOf(bar.getAttribute('data-category'))
+  const tick = el?.closest<SVGGElement>('.x-axis .tick')
+  if (tick) return columnOf(d3.select<SVGGElement, string>(tick).datum())
+  const [x, y] = d3.pointer(event, plotRef.value)
+  if (x < 0 || x > chartWidth.value || y < 0 || y > chartHeight.value) return null
+  return columns.value[Math.min(columns.value.length - 1, Math.max(0, Math.floor((x - (columns.value[0]?.left ?? 0)) / xScale.value.step())))] ?? null
 }
 
-/**
- * 主渲染函數
- */
-const render = (): void => {
-  if (!svgRef.value) return;
-  
-  renderBars();
-  applySelection();
-  renderLine();
-  renderReferenceLine();
-  renderXAxis();
-  renderYAxisLeft();
-  renderYAxisRight();
-  renderTitle();
-  
-  // 只 emit 一次
-  if (!isChartReady.value) {
-    isChartReady.value = true;
-    emit('chart-ready');
-  }
-};
+function onMove(event: MouseEvent): void {
+  const column = columnAt(event)
+  if (!column) return clearHover()
+  const box = containerRef.value?.getBoundingClientRect()
+  show(column, { pageX: event.clientX, pageY: event.clientY, containerX: box ? event.clientX - box.left : null, containerY: box ? event.clientY - box.top : null }, event)
+}
+function clickColumn(column: ParetoColumn, event: MouseEvent | KeyboardEvent): void {
+  emit('bar-click', { event, data: column.datum })
+  toggleCategory(column.category)
+}
+function onClick(event: MouseEvent): void {
+  const column = columnAt(event)
+  if (!column) return
+  rovingCategory.value = column.category
+  clickColumn(column, event)
+}
 
-/**
- * 強制重新渲染（參考 ParetoChart）
- */
-const forceRerender = (): void => {
-  if (svgRef.value) {
-    render();
+function onFocusIn(event: FocusEvent): void {
+  const column = columnOf((event.target as Element).getAttribute('data-category'))
+  if (!column) return
+  rovingCategory.value = column.category
+  // 用滑鼠點的：提示框已經在游標旁邊了，不要跳走
+  if (column.category === activeCategory.value) return
+  const box = containerRef.value?.getBoundingClientRect()
+  const x = plotMargin.value.left + column.center
+  const y = plotMargin.value.top + column.barY
+  show(column, { pageX: (box?.left ?? 0) + x, pageY: (box?.top ?? 0) + y, containerX: x, containerY: y })
+}
+function onFocusOut(event: FocusEvent): void {
+  // 清除選取鈕失去焦點時，滑鼠指著的那一欄照樣顯示
+  if (isBar(event.target) && !isBar(event.relatedTarget)) clearHover()
+}
+const isBar = (el: EventTarget | null): boolean => el instanceof Element && !!columnOf(el.getAttribute('data-category'))
+
+const bars = () => d3.select(barsLayerRef.value).selectAll<SVGRectElement, ParetoColumn>('.pareto-bar')
+function focusColumn(column: ParetoColumn | undefined): void {
+  if (!column) return
+  rovingCategory.value = column.category
+  bars()
+    .filter((c) => c.category === column.category)
+    .node()
+    ?.focus()
+}
+
+/** 鍵盤：← → 逐欄，Home、End 到頭尾，Enter、空白鍵選取；Esc 先收提示框，再清除選取 */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.key === 'Escape') {
+    if (tooltipVisible.value) clearHover()
+    else if (selectedLocal.value.length) clearSelection()
+    else return // 沒有東西可清：交給外層（關閉對話框、結束放大檢視）
+    event.preventDefault()
+    return
   }
-};
+  const list = columns.value
+  const i = list.findIndex((c) => c.category === (event.target as Element).getAttribute('data-category'))
+  if (i < 0) return
+  const next: Record<string, number> = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }
+  if (event.key === 'Enter' || event.key === ' ') clickColumn(list[i], event)
+  else if (event.key in next) focusColumn(list[Math.min(list.length - 1, Math.max(0, next[event.key]))])
+  else return
+  event.preventDefault()
+}
+/** 清除鈕按完就不見了；用鍵盤按的話，焦點回到長條上，不要掉到頁面開頭 */
+function onClearClick(event: MouseEvent): void {
+  clearSelection()
+  if (event.detail === 0) void nextTick(() => focusColumn(columnOf(roving.value) ?? undefined))
+}
+
+/** 「其他」列出前幾項 */
+const MEMBERS = 5
+const tooltipBox = computed(() => {
+  const c = active.value
+  const at = tooltipPosition.value
+  if (!c || !at || at.containerX === null || at.containerY === null) return null
+  const p = i18n.value.pareto
+  const rows = [{ label: leftLabel.value || p.count, text: `${props.valueFormat(c.value)} ${p.share(pctFmt(c.share))}`, color: props.barColor }]
+  if (props.showCumulativeLine) rows.push({ label: props.yAxisRightLabel || p.cumulative, text: `${c.datum.cumulativePercent.toFixed(1)}%`, color: props.lineColor })
+  const all = c.datum.originalItems ?? []
+  const members = all.slice(0, MEMBERS).map((d) => ({ label: nameOf(categoryOf(d)), text: String(props.valueFormat(valueOf(d))) }))
+  const more = all.length - members.length
+  const measure = (s: string, max = Infinity) => Math.min(max, estimateTextWidth(s, 12))
+  const widest = [...rows, ...members].reduce((m, r) => Math.max(m, measure(r.label, 192) + measure(r.text) + 32), measure(c.name, 240))
+  const lines = Math.ceil(measure(c.name) / 240) + rows.length + members.length + (more ? 1 : 0)
+  return {
+    title: c.name,
+    rows,
+    members,
+    more,
+    style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value, Math.max(144, widest + 22) + 12, lines * 16 + 26),
+  }
+})
+
+// === 渲染 ===
+
+const motion = createMotion()
+
+/** 長條：位置用動畫，選取、滑過的樣子由 paintBars 設定 */
+function renderBars(ms: number): void {
+  const H = chartHeight.value
+  const radius = props.barCornerRadius ?? props.barBorderRadius
+  const joined = bars()
+    .data(columns.value, (c) => c.category)
+    .join(
+      (enter) => enter.append('rect').attr('class', 'pareto-bar').attr('x', (c) => c.barX).attr('width', (c) => c.barWidth).attr('y', H).attr('height', 0),
+      (update) => update,
+      (exit) => {
+        // 換 class：正在離開的長條不能再被選到、聚焦
+        const leaving = exit.attr('class', 'pareto-bar-leaving').attr('data-category', null).attr('tabindex', null).attr('role', null).attr('aria-label', null)
+        animate(leaving, ms).attr('y', H).attr('height', 0).remove()
+      }
+    )
+    .attr('data-category', (c) => c.category)
+    .attr('rx', radius)
+    .attr('ry', radius)
+  animate(joined, ms)
+    .attr('x', (c) => c.barX)
+    .attr('width', (c) => c.barWidth)
+    .attr('y', (c) => c.barY)
+    .attr('height', (c) => H - c.barY)
+}
+
+/** 滑過、選取的狀態：不是響應式的，滑鼠移動時只重新上色，不會重畫整張圖 */
+let look = { active: null as string | null, roving: null as string | null, selected: new Set<string>() }
+
+/** 選到的加外框，其他淡化；名稱、按下狀態給讀屏 */
+function paintBars(): void {
+  const set = look.selected
+  const any = columns.value.some((c) => set.has(c.category))
+  const { barText } = i18n.value.pareto
+  bars()
+    .attr('data-selected', (c) => (set.has(c.category) ? '' : null))
+    .attr('data-active', (c) => (c.category === look.active ? '' : null))
+    .attr('tabindex', (c) => (focusable.value ? (c.category === look.roving ? 0 : -1) : null))
+    .attr('role', props.selectable ? 'button' : 'img')
+    .attr('aria-pressed', (c) => (props.selectable ? String(set.has(c.category)) : null))
+    .attr('aria-label', (c) => barText(c.name, props.valueFormat(c.value), pctFmt(c.share), `${c.datum.cumulativePercent.toFixed(1)}%`))
+    .style('fill', (c) => (c.category === look.active ? props.barHoverColor : props.barColor))
+    .style('opacity', (c) => (any && !set.has(c.category) ? 0.35 : 1))
+    .style('stroke', (c) => (set.has(c.category) ? chartTheme.text : null))
+    .style('stroke-width', (c) => (set.has(c.category) ? 2 : null))
+}
+
+/** 標籤共用：進場淡入、移動、離場淡出 */
+function renderLabels(layer: SVGGElement | null, name: string, rows: { key: string; x: number; y: number; text: string }[], ms: number, delay = 0): d3.Selection<SVGTextElement, { key: string }, SVGGElement | null, unknown> {
+  const joined = d3
+    .select(layer)
+    .selectAll<SVGTextElement, (typeof rows)[number]>(`text.${name}`)
+    .data(rows, (r) => r.key)
+    .join(
+      (enter) => enter.append('text').attr('class', name).attr('text-anchor', 'middle').attr('x', (r) => r.x).attr('y', (r) => r.y).style('opacity', 0),
+      (update) => update,
+      (exit) => {
+        animate(exit.classed(name, false), ms).style('opacity', 0).remove()
+      }
+    )
+    .text((r) => r.text)
+  animate(joined, ms, undefined, delay)
+    .attr('x', (r) => r.x)
+    .attr('y', (r) => r.y)
+    .style('opacity', 1)
+  return joined as unknown as d3.Selection<SVGTextElement, { key: string }, SVGGElement | null, unknown>
+}
+
+/** 累積百分比：折線、圓點與百分比 */
+function renderLine(ms: number, entering: boolean): void {
+  const layer = d3.select(lineLayerRef.value)
+  const rows = props.showCumulativeLine ? columns.value : []
+  const line = d3
+    .line<ParetoColumn>()
+    .x((c) => c.center)
+    .y((c) => c.lineY)
+    .curve(d3.curveMonotoneX)
+
+  const path = layer
+    .selectAll<SVGPathElement, ParetoColumn[]>('path.cumulative-line')
+    .data(rows.length ? [rows] : [])
+    .join((enter) => {
+      const added = enter.append('path').attr('class', 'cumulative-line').attr('d', line)
+      if (ms > 0) {
+        // 沿著線畫出來。pathLength 把總長當成 1，線之後變長也不會有一段不見；畫完就拿掉
+        const clean = function (this: SVGPathElement) {
+          d3.select(this).attr('pathLength', null).attr('stroke-dasharray', null).attr('stroke-dashoffset', null)
+        }
+        added.attr('pathLength', 1).attr('stroke-dasharray', '1 1').attr('stroke-dashoffset', 1)
+        added.transition('draw').duration(ms).attr('stroke-dashoffset', 0).on('end interrupt', clean)
+      }
+      return added
+    })
+    .style('fill', 'none')
+    .style('stroke', props.lineColor)
+    .style('stroke-width', props.lineWidth)
+  animate(path, ms).attr('d', line)
+
+  // 進場時等線畫到一半，點與百分比才出來
+  const delay = entering ? ms / 2 : 0
+  const points = layer
+    .selectAll<SVGCircleElement, ParetoColumn>('circle.line-point')
+    .data(showPoints.value ? rows : [], (c) => c.category)
+    .join((enter) => enter.append('circle').attr('class', 'line-point').attr('cx', (c) => c.center).attr('cy', (c) => c.lineY).attr('r', 0))
+    .style('fill', props.pointFillColor)
+  animate(points, ms - delay, undefined, delay)
+    .attr('cx', (c) => c.center)
+    .attr('cy', (c) => c.lineY)
+    .attr('r', props.pointRadius)
+
+  const labels = rows.filter((c) => c.cumulativeText !== null).map((c) => ({ key: c.category, x: c.cumulativeTextX, y: c.cumulativeTextY, text: c.cumulativeText! }))
+  renderLabels(lineLayerRef.value, 'cumulative-label', labels, ms - delay, delay).style('fill', props.lineColor)
+}
+
+/** 參考線（80/20 的 80%） */
+function renderReferenceLine(ms: number): void {
+  const layer = d3.select(referenceLineRef.value)
+  const y = yScaleRight.value(props.referenceLinePercent)
+  const W = chartWidth.value
+  const lines = layer
+    .selectAll<SVGLineElement, number>('line.reference-line-path')
+    .data(props.showReferenceLine && columns.value.length ? [0] : [])
+    .join((enter) => enter.append('line').attr('class', 'reference-line-path').attr('x1', 0).attr('x2', W).attr('y1', y).attr('y2', y))
+    .style('stroke', props.referenceLineColor)
+    .style('stroke-width', props.referenceLineWidth)
+    .style('stroke-dasharray', props.referenceLineDash.join(','))
+    .style('opacity', 0.8)
+  animate(lines, ms).attr('x2', W).attr('y1', y).attr('y2', y)
+
+  const texts = layer
+    .selectAll<SVGTextElement, number>('text.reference-line-label')
+    .data(props.showReferenceLine && columns.value.length ? [0] : [])
+    .join((enter) => enter.append('text').attr('class', 'reference-line-label').attr('text-anchor', 'end').attr('x', W - 5).attr('y', y - 6))
+    .text(`${props.referenceLinePercent}%`)
+  animate(texts, ms).attr('x', W - 5).attr('y', y - 6)
+}
+
+function renderAxes(ms: number): void {
+  const [xAxis, left, right] = [xAxisRef, yAxisLeftRef, yAxisRightRef].map((r) => d3.select(r.value as SVGGElement))
+  if (!columns.value.length) {
+    for (const g of [xAxis, left, right]) g.interrupt().selectAll('*').remove()
+    return
+  }
+  const { shown, label } = bandTicks({ scale: xScale.value, text: nameOf, ...frame.value, left: plotMargin.value.left, right: plotMargin.value.right })
+  tiltTickText(animate(xAxis, ms, d3.easeCubic).call(d3.axisBottom(xScale.value).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
+
+  const n = yTickCount.value
+  const format = leftFormat(n)
+  animate(left, ms, d3.easeCubic).call(d3.axisLeft(yScaleLeft.value).ticks(n).tickFormat((v) => format(Number(v))))
+  if (hasRightAxis.value) animate(right, ms, d3.easeCubic).call(d3.axisRight(yScaleRight.value).ticks(n).tickFormat((v) => rightFormat(Number(v))))
+  else right.interrupt().selectAll('*').remove()
+}
+
+/** 整張圖重畫；沒有改變的部分不會動 */
+function render(): void {
+  if (!svgRef.value) return
+  const entering = bars().empty()
+  const ms = motion(effectiveWidth.value, effectiveHeight.value, props.animationDuration)
+  renderBars(ms)
+  paintBars()
+  renderLine(ms, entering)
+  renderReferenceLine(ms)
+  const values = columns.value.filter((c) => c.valueText !== null).map((c) => ({ key: c.category, x: c.valueTextX, y: c.valueTextY, text: c.valueText! }))
+  renderLabels(valuesLayerRef.value, 'bar-value', values, ms)
+  renderAxes(ms)
+}
+
+/** 強制重新渲染；用到的 props 改變時會自動重畫，不需要自己呼叫 */
+const forceRerender = render
 
 // 暴露方法供父組件調用
 defineExpose({
@@ -922,108 +912,49 @@ defineExpose({
   /** 清除選取 */
   clearSelection,
   /** 選取項目的合計與占比 */
-  selection: () => selectionSummary.value
-});
+  selection: () => selectionSummary.value,
+})
 
-// === 響應式渲染 ===
-// 監聽數據變化
 watch(
-  () => props.data,
-  () => {
-    if (svgRef.value) {
-      render();
-    }
+  [activeCategory, roving, selectedSet],
+  ([active, roving, selected]) => {
+    look = { active, roving, selected }
+    paintBars()
   },
-  { deep: true }
-);
-
-// 監聽視覺樣式變化（參考 ParetoChart 的分離監聽策略）
-watch(
-  [
-    () => props.barColor,
-    () => props.lineColor,
-    () => props.barPadding,
-    () => props.showValuesOnBars,
-    () => props.showCumulativeLine,
-    () => props.showCumulativePoints,
-    () => props.showReferenceLine,
-    () => props.referenceLinePercent,
-    () => props.barBorderRadius,
-    () => props.barCornerRadius,
-    () => props.showLinePoints,
-    () => props.title,
-    () => props.enableThresholdFilter,
-    () => props.otherLabel
-  ],
-  () => {
-    if (svgRef.value) {
-      render();
-    }
-  }
-);
-
-// 監聽尺寸變化
-watch(
-  [effectiveWidth, effectiveHeight],
-  () => {
-    if (svgRef.value) {
-      render();
-    }
-  }
-);
-
-// === 生命週期 ===
-onMounted(() => {
-  if (props.autoResize && containerRef.value) {
-    resizeObserver = new ResizeObserver((entries) => {
-      if (resizeDebounceTimer) {
-        clearTimeout(resizeDebounceTimer);
-      }
-      
-      resizeDebounceTimer = setTimeout(() => {
-        if (!containerRef.value) return;
-        
-        for (const entry of entries) {
-          const { width, height } = entry.contentRect;
-          observedWidth.value = width;
-          observedHeight.value = height;
-          emit('chart-resize', { width, height });
-        }
-      }, props.debounceDelay);
-    });
-    
-    resizeObserver.observe(containerRef.value);
-  }
-  
-  render();
-});
-
-onUnmounted(() => {
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-  }
-  
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer);
-    resizeDebounceTimer = null;
-  }
-});
+  { flush: 'post', immediate: true }
+)
+// 用到的 props 都在 render 裡讀到，改了任何一個都會重畫（原本列了一份清單，漏了軸標題、格式、留白等）
+watchEffect(render, { flush: 'post' })
+onMounted(() => emit('chart-ready'))
 </script>
 
 <style scoped>
 .enterprise-pareto {
   position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+.enterprise-pareto svg {
+  display: block;
+}
+
+/* 沒有資料時的文字，放在正中間 */
+.ep-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .ep-selection {
   position: absolute;
-  top: 8px;
-  right: 8px;
   z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: calc(100% - 16px);
   border: 1px solid rgb(var(--t-stroke-light));
   border-radius: 0.375rem;
   background: rgb(var(--t-surface-primary));
@@ -1033,6 +964,7 @@ onUnmounted(() => {
 }
 
 .ep-link {
+  flex-shrink: 0;
   border-radius: 0.25rem;
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
@@ -1048,20 +980,80 @@ onUnmounted(() => {
   outline-offset: 1px;
 }
 
-.enterprise-pareto {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+.pareto-hit {
+  fill: none;
+  pointer-events: all;
 }
 
-.enterprise-pareto svg {
-  display: block;
+.is-selectable .pareto-hit,
+.is-selectable :deep(.pareto-bar),
+.is-selectable :deep(.x-axis .tick) {
+  cursor: pointer;
 }
 
-/* 門檻文字用主題的文字色：線的顏色當文字對比不夠 */
-:deep(.reference-line-label) {
+/* 顏色、透明度用 CSS 過渡；位置由 D3 動，兩邊不搶同一個屬性 */
+.enterprise-pareto :deep(.pareto-bar) {
+  transition:
+    fill 0.15s,
+    opacity 0.15s;
+}
+
+.pareto-band {
+  fill: rgb(var(--t-content-primary) / 0.06);
+  pointer-events: none;
+}
+
+.overlay {
+  pointer-events: none;
+}
+
+/* 從累積點拉到右軸，看得出對到多少 */
+.pareto-cursor line {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.pareto-cursor circle {
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 2;
+}
+
+.chart-title,
+.axis-label {
+  font-weight: 600;
   fill: rgb(var(--t-content-primary));
 }
 
+.chart-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.axis-label {
+  font-size: 14px;
+  text-anchor: middle;
+}
+
+:deep(.line-point) {
+  stroke: rgb(var(--t-surface-primary));
+  stroke-width: 2;
+}
+
+:deep(.bar-value),
+:deep(.reference-line-label) {
+  font-size: 12px;
+  font-weight: 600;
+  /* 門檻文字用主題的文字色：線的顏色當文字對比不夠 */
+  fill: rgb(var(--t-content-primary));
+}
+
+:deep(.cumulative-label) {
+  font-size: 10px;
+  font-weight: 600;
+}
+
 /* 外圈用底色描邊：壓在長條、累計線上也看得清楚 */
+:deep(.bar-value),
 :deep(.reference-line-label),
 :deep(.cumulative-label) {
   paint-order: stroke fill;
@@ -1084,5 +1076,11 @@ onUnmounted(() => {
 :deep(.y-axis-right) path,
 :deep(.y-axis-right) line {
   stroke: rgb(var(--t-stroke-medium));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enterprise-pareto :deep(.pareto-bar) {
+    transition: none;
+  }
 }
 </style>
