@@ -336,6 +336,9 @@ describe('useGridFacetLayout', () => {
       expect(getCellMargin(1, 1).right).toBe(40)
       expect(getCellMargin(1, 0).bottom).toBe(40)
       expect(getCellMargin(0, 0).bottom).toBe(5)
+      // 刻度文字比較長時，由元件算好左右要多寬；裡面的格子不受影響
+      expect(getCellMargin(0, 0, { left: 57, right: 64 })).toMatchObject({ left: 57, right: 5 })
+      expect(getCellMargin(1, 1, { left: 57, right: 64 })).toMatchObject({ left: 5, right: 64, bottom: 40 })
     })
   })
 })

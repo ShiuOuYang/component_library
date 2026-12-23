@@ -127,6 +127,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { waffleCellOwners, waffleCellPosition, waffleItems, type WaffleDatum, type WaffleDirection, type WaffleItem } from './utils/waffle'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -265,8 +266,7 @@ const cellViews = computed(() =>
 )
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const pct = (share: number) => d3.format('.1~%')(share)
 const itemLabel = (it: WaffleItem) => (it.remainder ? it.label || t.value.remainder : it.label)
 const valueOf = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))

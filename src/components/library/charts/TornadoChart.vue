@@ -233,6 +233,7 @@ import {
   type TornadoScenario,
   type TornadoSort,
 } from './utils/tornado'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -364,20 +365,19 @@ const lowName = computed(() => props.lowLabel || t.value.lowLabel)
 const highName = computed(() => props.highLabel || t.value.highLabel)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4)))).replace(/^-/, '−')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, xDomain.value[1] - xDomain.value[0])).replace(/^-/, '−')
 const withUnit = (s: string) => (!props.unit ? s : props.unit === '%' ? `${s}%` : `${s} ${props.unit}`)
 const pct = (v: number) => `${Number((v * 100).toPrecision(3))}%`
 const signedDelta = (v: number) => (v > 0 ? `+${fmt(v)}` : v < 0 ? fmt(v) : '±0')
 
 // === 合併範圍與試算 ===
 const combined = computed(() => (props.showCombined && rows.value.length ? tornadoCombined(rows.value, props.baseline) : null))
-/** 估計值不必寫到小數好幾位：依範圍的大小取三位有效的精度 */
+/** 估計值不必寫到小數好幾位：依範圍的大小取三位有效的精度（整數部分不捨掉） */
 const rounded = (v: number) => {
   const c = combined.value
   const span = c ? c.rss[1] - c.rss[0] : 0
   if (!(span > 0)) return v
-  const step = 10 ** (Math.floor(Math.log10(span)) - 2)
+  const step = Math.min(1, 10 ** (Math.floor(Math.log10(span)) - 2))
   return Number((Math.round(v / step) * step).toPrecision(12))
 }
 const rangeText = (r: [number, number]) => withUnit(t.value.rangeOf(fmt(rounded(r[0])), fmt(rounded(r[1]))))
@@ -451,7 +451,9 @@ const bx = computed(() => xs.value(props.baseline))
 const tx = computed(() => (targetOk.value ? xs.value(props.target as number) : 0))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.floor(plotW.value / 80))
-  return xs.value.ticks(n).map((v) => ({ v, x: xs.value(v), label: fmt(v) }))
+  const ticks = xs.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: xs.value(v), label: text(v).replace(/^-/, '−') }))
 })
 /** 從基準到某個結果的長條；兩段同側時窄的那段疊在上面 */
 function barRect(v: number, i: number) {

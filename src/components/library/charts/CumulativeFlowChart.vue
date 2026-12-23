@@ -44,7 +44,7 @@
         <g aria-hidden="true">
           <template v-for="tk in yTicks" :key="tk">
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-            <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtInt(tk) }}</text>
+            <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
           </template>
           <text v-for="tk in xTicks" :key="+tk" :x="sx(+tk)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ dateTick(tk) }}</text>
         </g>
@@ -143,6 +143,8 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
+import { axisRoom } from './utils/axisLabels'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -218,26 +220,29 @@ const order = computed(() => props.stages.map((_, k) => k))
 const colorOf = (k: number) => props.stageColors[k] ?? chartPalette.categorical[k % chartPalette.categorical.length]
 
 // ---- 版面 ----
-const M = { l: 44, r: 16, t: 16, b: 24 }
+const MY = { t: 16, b: 24 }
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({ ...MY, r: 16, l: axisRoom(yTicks.value.map(yTickText.value), 10, { min: 44, max: svgWidth.value * 0.35 }) }))
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
-const plotW = computed(() => svgWidth.value - M.l - M.r)
-const plotH = computed(() => svgHeight.value - M.t - M.b)
+const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
+const plotH = computed(() => svgHeight.value - MY.t - MY.b)
 const xScale = computed(() => {
   const ts = points.value.map((p) => p.t)
   const lo = ts[0] ?? 0
   const hi = ts[ts.length - 1] ?? 0
-  return d3.scaleUtc().domain([new Date(lo), new Date(hi === lo ? lo + DAY : hi)]).range([M.l, M.l + plotW.value])
+  return d3.scaleUtc().domain([new Date(lo), new Date(hi === lo ? lo + DAY : hi)]).range([M.value.l, M.value.l + plotW.value])
 })
 const sx = (t: number) => xScale.value(new Date(t))
 const yScale = computed(() =>
   d3
     .scaleLinear()
     .domain([0, Math.max(1, ...points.value.map((p) => p.cum[0] ?? 0))])
-    .range([M.t + plotH.value, M.t])
+    .range([MY.t + plotH.value, MY.t])
     .nice(),
 )
 const sy = (v: number) => yScale.value(v)
-const yTicks = computed(() => yScale.value.ticks(5))
+const yTicks = computed(() => countTicks(yScale.value.ticks(5), () => points.value.every((p) => p.cum.every(Number.isInteger))))
+const yTickText = computed(() => ticksFormat(yTicks.value))
 // 刻度只寫日期：期間很短時 d3 會給半天一格，同一天就標了兩次
 const xTicks = computed(() => xScale.value.ticks(Math.max(4, Math.floor(plotW.value / 70))).filter((d) => +d % DAY === 0))
 const dateTick = (d: Date) => d3.utcFormat('%m/%d')(d)
@@ -255,8 +260,8 @@ const bands = computed(() => {
 })
 
 // ---- 文字 ----
-const fmt = (v: number) => d3.format(',.3~f')(Math.round(v * 10) / 10)
-const fmtInt = (v: number) => d3.format(',.0f')(v)
+/** 一位小數；小於 1 的（每天 0.35 噸）留兩位有效數字 */
+const fmt = (v: number) => numberText(v, 2, 0, 1)
 const qty = (v: number) => t.value.items(fmt(v), unitText.value)
 const pointAria = (p: CfdPoint | undefined) => {
   if (!p) return ''
@@ -275,7 +280,7 @@ const highlight = computed(() => hoverStage.value ?? pinned.value)
 const live = ref('')
 const cur = computed(() => (hovering.value || focused.value ? points.value[Math.min(cursor.value, points.value.length - 1)] : undefined))
 /** WIP 標籤原則上放在游標右邊（水平的交期線也往右），太靠右邊界時改放左邊 */
-const labelLeft = computed(() => (cur.value ? sx(cur.value.t) > M.l + plotW.value - 70 : false))
+const labelLeft = computed(() => (cur.value ? sx(cur.value.t) > M.value.l + plotW.value - 70 : false))
 const vTip = useTooltipFit()
 /** 提示框原則上放在游標左邊（v-tip.left）：交期線與 WIP 標籤都往右 */
 const tipStyle = computed(() => {

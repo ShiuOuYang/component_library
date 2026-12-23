@@ -40,8 +40,8 @@
               text-anchor="middle"
               font-size="10"
               :style="{ fill: chartTheme.textMuted }"
-            >{{ fmt(tk) }}</text>
-            <text v-else :x="M.l - 6" :y="vs(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+            >{{ tickText(tk) }}</text>
+            <text v-else :x="M.l - 6" :y="vs(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tickText(tk) }}</text>
           </template>
           <text
             v-if="axisTitle"
@@ -259,6 +259,7 @@ import {
   type BeeswarmRangeSummary,
   type BeeswarmStatus,
 } from './utils/beeswarm'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -456,8 +457,8 @@ const diamond = (center: number, pos: number) => {
 }
 
 // === 文字與顏色 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, dom.value[1] - dom.value[0]))
+const tickText = computed(() => ticksFormat(ticks.value, props.valueFormat))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const axisTitle = computed(() => (props.valueLabel && props.unit ? t.value.axisWithUnit(props.valueLabel, props.unit) : props.valueLabel || props.unit))
 const statusText = (s: BeeswarmStatus) => (s === 'low' ? t.value.low : s === 'high' ? t.value.high : '')

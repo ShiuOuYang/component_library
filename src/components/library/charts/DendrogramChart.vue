@@ -229,6 +229,7 @@ import {
   type DendroMetric,
   type DendroNode,
 } from './utils/dendrogram'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -448,8 +449,7 @@ const leaves = computed<DendrogramLeaf[]>(() => {
 })
 
 // === 文字與顏色 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(3))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 3))
 const labelText = (k: string) => (props.labelFormat ? props.labelFormat(k) : k)
 const palette = computed(() => (props.colors?.length ? props.colors : chartPalette.categorical))
 /** 群的顏色；超過色數的群用「其他」色（不循環） */
@@ -547,7 +547,9 @@ const maxH = computed(() => {
 const xScale = computed(() => d3.scaleLinear().domain([0, maxH.value]).range([M.value.l, M.value.l + plotW.value]))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 70)))
-  return xScale.value.ticks(n).map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: fmt(v) }))
+  const ticks = xScale.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: text(v) }))
 })
 const cutX = computed(() => (cut.value === null ? null : xScale.value(cut.value)))
 
@@ -653,7 +655,7 @@ const fieldRows = computed<[string, string][]>(() => {
   if (!td || td.kind !== 'leaf') return []
   return fieldList.value.slice(0, 8).map((f) => {
     const v = td.leaf.datum[f]
-    return [props.fieldLabels[f] ?? f, typeof v === 'number' ? d3.format(',~f')(Number(v.toPrecision(4))) : String(v ?? '—')]
+    return [props.fieldLabels[f] ?? f, typeof v === 'number' ? numberText(v, 4) : String(v ?? '—')]
   })
 })
 const vTip = useTooltipFit()

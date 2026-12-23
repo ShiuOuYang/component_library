@@ -94,7 +94,7 @@
               aria-hidden="true"
             />
             <text :x="barX(i) + bandW * 0.4" :y="y(s.to) - 5" text-anchor="middle" font-size="10" font-weight="600" :style="{ fill: chartTheme.text }" aria-hidden="true">
-              {{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}
+              {{ stepValue(s) }}
             </text>
             <text :x="barX(i) + bandW * 0.4" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: s.kind === 'total' ? chartTheme.text : chartTheme.textMuted, fontWeight: s.kind === 'total' ? 600 : 400 }" aria-hidden="true">
               {{ clipText(stepName(s), bandW) }}
@@ -156,7 +156,7 @@
           <tbody>
             <tr v-for="s in result!.steps" :key="s.key">
               <th scope="row">{{ stepName(s) }}{{ s.group ? ` (${t.groups[s.group]})` : '' }}</th>
-              <td>{{ s.kind === 'loss' ? `−${num(s.value)}` : num(s.value) }}</td>
+              <td>{{ stepValue(s) }}</td>
               <td>{{ pct(s.value / (result!.planned || 1)) }}</td>
             </tr>
           </tbody>
@@ -205,6 +205,8 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { OEE_LOSSES, OEE_WORLD_CLASS, computeOee, simulateOeeImprovement, type OeeImprovements, type OeeInput, type OeeLossGroup, type OeeLossKey, type OeeStep } from './utils/oee'
+import { axisRoom } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -296,7 +298,10 @@ const kpiStyle = (k: Kpi) => (k === 'oee' ? { color: target(k) === null ? chartT
 
 // ---- 格式 ----
 const unitText = computed(() => props.unit || t.value.minutes)
-const num = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(Math.abs(v) >= 100 ? ',.0f' : '.1~f')(v))
+/** 一位小數（100 以上取整數）；小於 1 的留兩位有效數字，不會寫成 0 */
+const num = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 2, 0, Math.abs(v) >= 100 ? 0 : 1))
+/** 損失寫成負的；沒有損失就是 0，不寫 −0 */
+const stepValue = (s: OeeStep) => (s.kind === 'loss' && s.value > 0 ? `−${num(s.value)}` : num(s.value))
 const pct = (r: number) => `${d3.format('.1~f')(r * 100)}%`
 const share = (v: number, total: number) => `${total > 0 ? (v / total) * 100 : 0}%`
 function stepName(s: OeeStep): string {
@@ -306,22 +311,27 @@ const groupColor = (g: OeeLossGroup) => (g === 'availability' ? chartPalette.cri
 const stepColor = (s: OeeStep) => (s.kind === 'loss' ? groupColor(s.group!) : s.key === 'valuable' ? chartPalette.good : chartPalette.primary)
 
 // ---- 版面 ----
-const M = { l: 52, r: 12, t: 24, b: 26 }
+const MY = { t: 24, b: 26 }
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({ ...MY, r: 12, l: axisRoom(axisTicks.value.map((tk) => tk.text), 10, { min: 52, max: effectiveWidth.value * 0.35 }) }))
 const n = computed(() => result.value?.steps.length ?? 0)
-const svgWidth = computed(() => Math.max(effectiveWidth.value, M.l + M.r + n.value * 56))
-const bandW = computed(() => (svgWidth.value - M.l - M.r) / Math.max(1, n.value))
-const barX = (i: number) => M.l + i * bandW.value + bandW.value * 0.1
+const svgWidth = computed(() => Math.max(effectiveWidth.value, M.value.l + M.value.r + n.value * 56))
+const bandW = computed(() => (svgWidth.value - M.value.l - M.value.r) / Math.max(1, n.value))
+const barX = (i: number) => M.value.l + i * bandW.value + bandW.value * 0.1
 const yScale = computed(() =>
   d3
     .scaleLinear()
     .domain([0, Math.max(1, result.value?.planned ?? 1)])
-    .range([svgHeight.value - M.b, M.t])
+    .range([svgHeight.value - MY.b, MY.t])
     .nice(),
 )
 const y = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
 /** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
-const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: num(v) })), { y: M.t - 13.5, text: unitText.value }])
+const axisTicks = computed(() => {
+  const text = ticksFormat(yTicks.value, props.valueFormat)
+  return [...yTicks.value.map((v) => ({ y: y(v), text: text(v) })), { y: MY.t - 13.5, text: unitText.value }]
+})
 const { view } = useChartScroll(containerRef, { width: () => svgWidth.value })
 /** 畫面上看得到多寬：沒開 autoResize 時，容器可能比 width 還窄 */
 const shownWidth = computed(() => Math.min(effectiveWidth.value, view.value[1] - view.value[0]))

@@ -216,6 +216,7 @@ import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth, truncateText } from './utils/chartText'
 import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -370,8 +371,7 @@ function toggleStatus(s: ForestStatus): void {
 }
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, xDomain.value[1] - xDomain.value[0]))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const signedNum = (v: number) => {
   const s = fmt(Math.abs(v))
@@ -421,7 +421,9 @@ const xDomain = computed<[number, number]>(() => props.domain ?? forestDomain(al
 const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 70)))
-  return xScale.value.ticks(n).map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: fmt(v) }))
+  const ticks = xScale.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: text(v) }))
 })
 const refX = computed(() => (hasReference.value ? xScale.value(props.reference as number) : null))
 const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} ${fmt(props.reference ?? 0)}` : fmt(props.reference ?? 0)))

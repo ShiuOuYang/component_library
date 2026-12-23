@@ -1,12 +1,13 @@
 /**
- * 圖表外框的版面（純函式）：圖例排列、連續 X 軸的刻度文字
+ * 圖表外框的版面（純函式）：圖例排列、刻度與刻度文字
  * @internal
  */
 import type * as d3 from 'd3'
 import type { ChptLocale } from '../../../shared/locale'
 import { estimateTextWidth, truncateText } from '../../utils/chartText'
+import { countTicks, ticksFormat } from '../../utils/numberText'
 import { timeTickFormat } from '../../utils/timeTicks'
-import type { XScale } from '../../types/chart.types'
+import type { XScale, YScale } from '../../types/chart.types'
 import type { LegendItem } from './types'
 
 /** 圖例文字大小（text-sm） */
@@ -53,6 +54,28 @@ export function layoutLegend(items: readonly LegendItem[], maxWidth: number): Le
 
 /** 圖例的高度 */
 export const legendHeight = (rows: number): number => (rows ? (rows - 1) * LEGEND_ROW + LEGEND_BOX : 0)
+
+/**
+ * 依繪圖區的高度決定 Y 刻度數量。d3 預設約 10 個，不管高度 ——
+ * 分面圖裡 100px 高的小圖也塞 10 個，標籤疊成一團。約每 32px 一個
+ */
+export const yTickCountFor = (height: number): number => Math.max(2, Math.min(10, Math.floor(height / 32)))
+
+export interface YAxisTicksOptions {
+  scaleType?: string
+  /** 資料是不是都是整數；刻度裡有小數時才會問 */
+  whole?: () => boolean
+  format?: ((v: number) => string) | null
+}
+
+/** 一側 Y 軸的刻度與寫法 */
+export function yAxisTicks(ys: YScale, count: number, { scaleType, whole = () => false, format }: YAxisTicksOptions): { ticks: number[]; text: (v: number) => string } {
+  const all = ys.ticks(count).map(Number)
+  // 對數軸的刻度很密，d3 自己會留白不標字；自訂格式也只標它要標的那幾個，不然整排疊在一起
+  const ticks = countTicks(all, () => scaleType !== 'log' && whole())
+  const own: (v: number) => string = ticks.length < all.length ? ticksFormat(ticks) : ys.tickFormat(count)
+  return { ticks, text: format ? (v) => (own(v) ? format(v) : '') : own }
+}
 
 /** 連續 X 軸刻度的文字：有給格式就用；時間軸用語系的寫法；數值由 d3 依刻度間隔決定小數位 */
 export function continuousTickText(xs: XScale, count: number, format: ((v: never) => string) | null | undefined, locale: ChptLocale): (v: unknown) => string {

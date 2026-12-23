@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { installFakeLayout, type FakeLayout } from './fakeLayout'
 import { CHART_SAMPLES } from './samples'
-import { textBoxes, type TextBox } from './svgText'
+import { outside, overlaps, textBoxes } from './svgText'
 
 /** 每一格有最小尺寸，放不下時整張比容器寬 */
 const OWN_MIN_SIZE = ['GridFacetChart']
@@ -24,23 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
-
-const brief = (t: TextBox) => t.text.slice(0, 12)
-/** 字寬是估的，差一點不算 */
-const slack = (...ts: TextBox[]) => 2 + Math.min(...ts.map((t) => t.right - t.left)) * 0.12
-
-/** 寫到圖外面的文字 */
-const outside = (texts: TextBox[], width: number) => texts.filter((t) => t.left < -slack(t) || t.right > width + slack(t)).map(brief)
-/** 互相壓住的文字 */
-const overlaps = (texts: TextBox[]) =>
-  texts.flatMap((a, i) =>
-    texts
-      .slice(i + 1)
-      .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > slack(a, b) && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)
-      // 同一個字在同一個位置畫兩次（描邊用）不算
-      .filter((b) => a.text !== b.text || Math.abs(a.left - b.left) >= 1)
-      .map((b) => `${brief(a)} × ${brief(b)}`)
-  )
 
 describe.each([240, 320, 800])('容器寬 %i', (width) => {
   it.each(CHART_SAMPLES.filter((s) => !OWN_MIN_SIZE.includes(s.name)).map((s) => [s.name, s] as const))('%s 不比容器寬，文字不出界、不相疊', async (_name, { component, props }) => {

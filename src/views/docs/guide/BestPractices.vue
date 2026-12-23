@@ -171,6 +171,34 @@
       </p>
     </section>
 
+    <!-- ============ 圖表的數字 ============ -->
+    <section id="numbers" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：數字怎麼寫</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        沒有給格式時，所有圖表照同一套規則寫，多數情況不用另外設定：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in numberRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+      <p class="text-sm text-content-secondary mt-4 mb-2">
+        要固定小數位數、加單位或改成百分比時，給 <code class="bg-surface-tertiary px-1 py-0.5 rounded">value-format</code>（有些圖叫
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">time-format</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">metric-format</code>，見各圖的說明）。刻度、標籤、提示框、朗讀都會用它，
+        左右的留白也會照新的文字調整：
+      </p>
+      <ChptCodeBlock language="html" :code="numberCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增圖表時，一個數值用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">numberText()</code>，一組刻度用
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">ticksFormat()</code>，可能是件數的軸再加上 <code class="bg-surface-tertiary px-1 py-0.5 rounded">countTicks()</code>（都在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">charts/utils/numberText.ts</code>），不要直接用
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">toPrecision</code> 或 d3 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">~g</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">~r</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">~s</code>：12,345 會變成 12,350 或
+        1.234e+4，0.5 會變成 500m。旁邊要留多寬交給 <code class="bg-surface-tertiary px-1 py-0.5 rounded">axisRoom()</code>。
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/numberSizes.spec.ts</code> 會把每張圖的資料換成很小、很大、彼此很接近的數字各畫一次，
+        檢查文字不出界、不相疊，刻度不重複。
+      </p>
+    </section>
+
     <!-- ============ 組件庫邊界 ============ -->
     <section id="boundary" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">組件庫邊界</h2>
@@ -313,6 +341,18 @@ const gestures = [
   { name: '兩指', desc: 'GanttChart 與 StatusScatterMap 縮放圖表；其他的圖是放大整個頁面。' },
   { name: '拖把手', desc: '門檻線、切割線、指針、範圍邊緣：觸控螢幕上能按的範圍會加寬，不用對準那條線。' },
 ]
+
+const numberRules = [
+  { name: '整數部分', desc: '一位都不少，加千分位：1,234,567 件就寫 1,234,567，不會變成 1,234,570 或 1.23e+6' },
+  { name: '小數', desc: '留 4～6 位有效數字，去掉尾巴的 0；算出來的平均、差值剛好一半時進位（1.45 → 1.5）' },
+  { name: '數值很接近', desc: '全部落在 10,000.1～10,000.4 這種很窄的範圍時，自動多留幾位小數，看得出差別' },
+  { name: '刻度', desc: '小數位剛好分得出每一個刻度，不會有兩個寫起來一樣。長條、堆疊、趨勢圖的資料都是整數（件數、次數）時只標整數，不會出現 0.5 件' },
+  { name: '大數縮寫', desc: '位置小的軸寫 1.5k、2M、3B；縮寫後分不出來就寫完整。小於 1 的照寫 0.5' },
+  { name: '留白', desc: '座標軸旁邊照最長的刻度留，數字長不會被切掉；給了 margin 的那幾邊照給的。DualAxisComboChart 與 FacetedChart 要上下對齊，左右是固定的，數字很長時用 y-left-axis-format 縮短' },
+]
+
+const numberCode = `<ControlChart :data="thickness" :value-format="(v) => v.toFixed(2) + ' µm'" />
+<BoxPlotChart :data="rates" :value-format="(v) => (v * 100).toFixed(1) + '%'" />`
 
 const boundaryRows = [
   { name: '✅ npm 套件', type: 'vue / d3 / @vueuse/core / xlsx …', desc: '可以' },

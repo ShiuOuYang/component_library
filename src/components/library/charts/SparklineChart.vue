@@ -110,6 +110,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
+import { numberText } from './utils/numberText'
 
 /**
  * SparklineChart —— 迷你趨勢線（放在 KPI 數字旁邊）
@@ -361,8 +362,7 @@ const referenceY = computed(() =>
   props.referenceValue !== null && Number.isFinite(props.referenceValue) ? yScale.value(props.referenceValue) : null
 )
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6))
 
 const ariaSummary = computed(() => {
   const l = i18n.value

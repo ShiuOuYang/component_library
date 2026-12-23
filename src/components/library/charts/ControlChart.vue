@@ -43,7 +43,7 @@
       @keydown="onKeydown"
       @blur="clearHover"
     >
-      <g v-for="(panel, pi) in panels" :key="panel.key" :transform="`translate(${margin.left}, ${panel.top})`">
+      <g v-for="(panel, pi) in panels" :key="panel.key" :transform="`translate(${M.left}, ${panel.top})`">
         <!-- 格線與 Y 軸刻度 -->
         <g class="cc-grid" aria-hidden="true">
           <g v-for="t in panel.ticks" :key="t.value">
@@ -114,15 +114,15 @@
       <rect
         v-if="dragSpan"
         class="cc-brush"
-        :x="margin.left + dragSpan[0]"
-        :y="margin.top"
+        :x="M.left + dragSpan[0]"
+        :y="M.top"
         :width="dragSpan[1] - dragSpan[0]"
         :height="plotHeight"
         data-brush
       />
 
       <!-- X 軸（樣本） -->
-      <g :transform="`translate(${margin.left}, ${xAxisTop})`" class="cc-x-axis" aria-hidden="true">
+      <g :transform="`translate(${M.left}, ${xAxisTop})`" class="cc-x-axis" aria-hidden="true">
         <text v-for="t in xTicks" :key="t.index" :x="t.x" y="14" text-anchor="middle">{{ t.label }}</text>
       </g>
     </svg>
@@ -177,6 +177,9 @@ import {
 } from './utils/spc'
 import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { axisRoom } from './utils/axisLabels'
+import type { ChartMargin } from './types/chart.types'
+import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -245,7 +248,8 @@ interface ControlChartProps {
   autoResize?: boolean
   debounceDelay?: number
   /** 右邊要留給界限數值 */
-  margin?: { top: number; right: number; bottom: number; left: number }
+  /** 四周留白；左、右沒給時照刻度與界限數值的長度留 */
+  margin?: Partial<ChartMargin>
 
   // === 數據配置 ===
   /** 量測資料（I-MR、X̄ 圖）或每批的不良數（p、u 圖）；I-MR 也可以直接給數字陣列 */
@@ -312,7 +316,7 @@ const props = withDefaults(defineProps<ControlChartProps>(), {
   height: 440,
   autoResize: false,
   debounceDelay: 150,
-  margin: () => ({ top: 20, right: 84, bottom: 28, left: 56 }),
+  margin: undefined,
   valueField: 'value',
   labelField: 'label',
   subgroupField: 'subgroup',
@@ -429,10 +433,23 @@ watch(analysisPayload, (p) => emit('analysis-change', p))
 const typeLabels = computed<[string, string]>(() => i18n.value.controlChart.types[props.type] ?? ['', ''])
 
 const percent = d3.format('.2%')
-const decimal = d3.format(',.4~f')
+/** 主圖的範圍：很窄時（例如 0.0012～0.0014）多留幾位小數，界限與點才分得出來 */
+const valueSpan = computed(() => {
+  const { ucl, lcl } = analysis.value.main
+  const [lo, hi] = d3.extent([...samples.value.map((s) => s.value), ...ucl, ...lcl].filter((v): v is number => v !== null && Number.isFinite(v)))
+  return lo === undefined ? 0 : hi - lo
+})
+/** 界限是算出來的：比量測值多寫兩位小數，最多四位 */
+const limitDecimals = computed(() => Math.min(4, decimalsIn(samples.value.flatMap((s) => (s.value === null ? [] : [s.value]))) + 2))
 function fmt(v: number): string {
   if (props.valueFormat) return props.valueFormat(v)
-  return props.type === 'p' ? percent(v) : decimal(v)
+  return props.type === 'p' ? percent(v) : numberText(v, 3, valueSpan.value, limitDecimals.value)
+}
+/** 刻度：不良率圖用百分比 */
+function tickLabels(ticks: number[]): (v: number) => string {
+  if (props.type !== 'p' || props.valueFormat) return ticksFormat(ticks, props.valueFormat)
+  const text = ticksFormat(ticks.map((v) => v * 100))
+  return (v) => `${text(v * 100)}%`
 }
 
 function ruleText(rule: number): string {
@@ -472,8 +489,38 @@ const zoomRange = computed<[number, number] | null>(() => {
 })
 /** 畫面上的索引範圍 */
 const visible = computed<[number, number]>(() => zoomRange.value ?? [0, Math.max(0, samples.value.length - 1)])
-const plotWidth = computed(() => Math.max(0, effectiveWidth.value - props.margin.left - props.margin.right))
-const plotHeight = computed(() => Math.max(0, svgHeight.value - props.margin.top - props.margin.bottom))
+const MY = computed(() => ({ top: props.margin?.top ?? 20, bottom: props.margin?.bottom ?? 28 }))
+const plotHeight = computed(() => Math.max(0, svgHeight.value - MY.value.top - MY.value.bottom))
+/** 副圖、主圖各多高 */
+const secH = computed(() => (hasSecondary.value ? Math.max(40, (plotHeight.value - PANEL_GAP) * Math.min(0.6, Math.max(0.15, props.secondaryRatio))) : 0))
+const mainH = computed(() => (hasSecondary.value ? plotHeight.value - PANEL_GAP - secH.value : plotHeight.value))
+const specs = computed(() => {
+  const spec = props.specLimits
+  return [
+    { kind: 'usl', value: spec?.usl, text: 'USL' },
+    { kind: 'target', value: spec?.target, text: i18n.value.chart.target },
+    { kind: 'lsl', value: spec?.lsl, text: 'LSL' },
+  ].filter((s): s is SpecLine => typeof s.value === 'number' && Number.isFinite(s.value))
+})
+/** 兩張圖的縱軸：先算出來，左右留白要照刻度與界限數值的長度留 */
+const axes = computed(() => {
+  if (!samples.value.length) return null
+  const a = analysis.value
+  return {
+    main: buildAxis(mainH.value, samples.value.map((s) => s.value), a.main, specs.value),
+    secondary: hasSecondary.value && a.secondary ? buildAxis(secH.value, samples.value.map((s) => s.secondary), a.secondary, []) : null,
+  }
+})
+const M = computed(() => {
+  const list = [axes.value?.main, axes.value?.secondary].filter((a) => a != null)
+  const max = effectiveWidth.value * 0.4
+  return {
+    ...MY.value,
+    left: props.margin?.left ?? axisRoom(list.flatMap((a) => a.ticks.map((t) => t.label)), 11, { min: 56, beside: 12, max }),
+    right: props.margin?.right ?? axisRoom(list.flatMap((a) => a.labels.map((l) => l.text)), 11, { min: 84, beside: 8, max }),
+  }
+})
+const plotWidth = computed(() => Math.max(0, effectiveWidth.value - M.value.left - M.value.right))
 
 const xScale = computed(() =>
   d3
@@ -531,16 +578,19 @@ interface PanelView {
   yScale: d3.ScaleLinear<number, number>
 }
 
-function buildPanel(
-  key: string,
-  label: string,
-  top: number,
-  height: number,
-  values: (number | null)[],
-  limits: LimitSeries,
-  vmap: Map<number, number[]>,
-  specs: { kind: string; value: number; text: string }[]
-): PanelView {
+interface SpecLine {
+  kind: string
+  value: number
+  text: string
+}
+/** 縱軸：範圍、刻度、右邊的界限數值（跟寬度無關） */
+interface PanelAxis {
+  yScale: d3.ScaleLinear<number, number>
+  ticks: PanelView['ticks']
+  labels: PanelView['labels']
+}
+
+function buildAxis(height: number, values: (number | null)[], limits: LimitSeries, specLines: SpecLine[]): PanelAxis {
   // Y 範圍：資料、界限與規格線都要放得下，上下留一點
   const [s0, s1] = visible.value
   const inView = (i: number) => i >= s0 && i <= s1
@@ -549,7 +599,7 @@ function buildPanel(
     if (inView(i) && v !== null && Number.isFinite(v)) all.push(v)
   })
   for (const arr of [limits.ucl, limits.lcl, limits.cl]) arr.forEach((v, i) => inView(i) && Number.isFinite(v) && all.push(v))
-  for (const s of specs) all.push(s.value)
+  for (const s of specLines) all.push(s.value)
   let lo = all.length ? Math.min(...all) : 0
   let hi = all.length ? Math.max(...all) : 1
   if (lo === hi) {
@@ -558,9 +608,44 @@ function buildPanel(
   }
   const pad = (hi - lo) * 0.08
   const ys = d3.scaleLinear().domain([lo - pad, hi + pad]).range([height, 0])
-  const xs = xScale.value
-  const tickCount = Math.max(2, Math.floor(height / 40))
+  const ticks = ys.ticks(Math.max(2, Math.floor(height / 40)))
+  const tickText = tickLabels(ticks)
 
+  // 右側數值：太近時往外推開，不疊在一起
+  const raw = [
+    { key: 'ucl', value: last(limits.ucl), text: `UCL ${fmt(last(limits.ucl))}`, kind: 'is-ucl' },
+    { key: 'cl', value: last(limits.cl), text: `CL ${fmt(last(limits.cl))}`, kind: 'is-cl' },
+    { key: 'lcl', value: last(limits.lcl), text: `LCL ${fmt(last(limits.lcl))}`, kind: 'is-lcl' },
+    ...specLines.map((s) => ({ key: s.kind, value: s.value, text: `${s.text} ${fmt(s.value)}`, kind: 'is-spec' })),
+  ]
+    .filter((l) => Number.isFinite(l.value))
+    .map((l) => ({ ...l, y: ys(l.value) }))
+    .sort((a, b) => a.y - b.y)
+  for (let i = 1; i < raw.length; i++) {
+    if (raw[i].y - raw[i - 1].y < 12) raw[i].y = raw[i - 1].y + 12
+  }
+  return {
+    yScale: ys,
+    ticks: ticks.map((v) => ({ value: v, y: ys(v), label: tickText(v) })),
+    labels: raw.map(({ key, y, text, kind }) => ({ key, y, text, kind })),
+  }
+}
+
+function buildPanel(
+  key: string,
+  label: string,
+  top: number,
+  height: number,
+  values: (number | null)[],
+  limits: LimitSeries,
+  vmap: Map<number, number[]>,
+  specLines: SpecLine[],
+  axis: PanelAxis
+): PanelView {
+  const [s0, s1] = visible.value
+  const inView = (i: number) => i >= s0 && i <= s1
+  const { yScale: ys, ticks, labels } = axis
+  const xs = xScale.value
   const line = d3
     .line<number | null>()
     .defined((v, i) => inView(i) && v !== null && Number.isFinite(v))
@@ -570,20 +655,6 @@ function buildPanel(
   const zones: { key: string; d: string }[] = []
   for (const m of [-2, -1, 1, 2]) {
     zones.push({ key: `z${m}`, d: stepPath(limits.cl.map((c, i) => c + m * limits.sigma[i]), ys) })
-  }
-
-  // 右側數值：太近時往外推開，不疊在一起
-  const raw = [
-    { key: 'ucl', value: last(limits.ucl), text: `UCL ${fmt(last(limits.ucl))}`, kind: 'is-ucl' },
-    { key: 'cl', value: last(limits.cl), text: `CL ${fmt(last(limits.cl))}`, kind: 'is-cl' },
-    { key: 'lcl', value: last(limits.lcl), text: `LCL ${fmt(last(limits.lcl))}`, kind: 'is-lcl' },
-    ...specs.map((s) => ({ key: s.kind, value: s.value, text: `${s.text} ${fmt(s.value)}`, kind: 'is-spec' })),
-  ]
-    .filter((l) => Number.isFinite(l.value))
-    .map((l) => ({ ...l, y: ys(l.value) }))
-    .sort((a, b) => a.y - b.y)
-  for (let i = 1; i < raw.length; i++) {
-    if (raw[i].y - raw[i - 1].y < 12) raw[i].y = raw[i - 1].y + 12
   }
 
   const points: PanelView['points'] = values
@@ -604,7 +675,7 @@ function buildPanel(
     })),
     {
       fontSize: 10,
-      within: { left: -props.margin.left, right: plotWidth.value + 4, top: -top, bottom: height + 4 },
+      within: { left: -M.value.left, right: plotWidth.value + 4, top: -top, bottom: height + 4 },
       taken: [textBox(label, { x: 4, y: -6, anchor: 'start' }, 11)],
       marks: flagged.map((p) => ({ left: p.x - 5, right: p.x + 5, top: p.y - 5, bottom: p.y + 5 })),
     }
@@ -616,40 +687,32 @@ function buildPanel(
     label,
     top,
     height,
-    ticks: ys.ticks(tickCount).map((v) => ({ value: v, y: ys(v), label: fmt(v) })),
+    ticks,
     uclPath: stepPath(limits.ucl, ys),
     lclPath: stepPath(limits.lcl, ys),
     clPath: stepPath(limits.cl, ys),
     linePath: line(values) ?? '',
     zones,
-    specs: specs.map((s) => ({ key: s.kind, y: ys(s.value) })),
+    specs: specLines.map((s) => ({ key: s.kind, y: ys(s.value) })),
     points,
     showPoints: pointsVisible.value,
-    labels: raw.map(({ key: k, y, text, kind }) => ({ key: k, y, text, kind })),
+    labels,
     values,
     yScale: ys,
   }
 }
 
 const panels = computed<PanelView[]>(() => {
-  if (!samples.value.length || plotWidth.value <= 0 || plotHeight.value <= 0) return []
+  if (!axes.value || plotWidth.value <= 0 || plotHeight.value <= 0) return []
   const a = analysis.value
   const [mainLabel, secLabel] = typeLabels.value
-  const total = plotHeight.value
-  const secH = hasSecondary.value ? Math.max(40, (total - PANEL_GAP) * Math.min(0.6, Math.max(0.15, props.secondaryRatio))) : 0
-  const mainH = hasSecondary.value ? total - PANEL_GAP - secH : total
-  const spec = props.specLimits
-  const specs = [
-    { kind: 'usl', value: spec?.usl, text: 'USL' },
-    { kind: 'target', value: spec?.target, text: i18n.value.chart.target },
-    { kind: 'lsl', value: spec?.lsl, text: 'LSL' },
-  ].filter((s): s is { kind: string; value: number; text: string } => typeof s.value === 'number' && Number.isFinite(s.value))
+  const { main, secondary } = axes.value
   const out = [
-    buildPanel('main', mainLabel, props.margin.top, mainH, samples.value.map((s) => s.value), a.main, violationMap.value, specs),
+    buildPanel('main', mainLabel, M.value.top, mainH.value, samples.value.map((s) => s.value), a.main, violationMap.value, specs.value, main),
   ]
-  if (hasSecondary.value && a.secondary) {
+  if (secondary && a.secondary) {
     out.push(
-      buildPanel('secondary', secLabel, props.margin.top + mainH + PANEL_GAP, secH, samples.value.map((s) => s.secondary), a.secondary, secondaryViolationMap.value, [])
+      buildPanel('secondary', secLabel, M.value.top + mainH.value + PANEL_GAP, secH.value, samples.value.map((s) => s.secondary), a.secondary, secondaryViolationMap.value, [], secondary)
     )
   }
   return out
@@ -668,7 +731,7 @@ const hoverMarks = computed(() =>
   })
 )
 
-const xAxisTop = computed(() => props.margin.top + plotHeight.value + 4)
+const xAxisTop = computed(() => M.value.top + plotHeight.value + 4)
 
 /** X 軸標籤：依寬度抽樣，標籤之間至少 56px */
 const xTicks = computed(() => {
@@ -761,8 +824,8 @@ function nearestIndex(mx: number): number {
 function onMove(event: MouseEvent): void {
   if (!svgRef.value || !samples.value.length) return
   const [sx, sy] = d3.pointer(event, svgRef.value)
-  const mx = sx - props.margin.left
-  if (mx < 0 || mx > plotWidth.value || sy < props.margin.top || sy > props.margin.top + plotHeight.value) {
+  const mx = sx - M.value.left
+  if (mx < 0 || mx > plotWidth.value || sy < M.value.top || sy > M.value.top + plotHeight.value) {
     clearHover()
     return
   }
@@ -815,9 +878,9 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** 在第 i 點顯示提示框（鍵盤、異常點跳轉用） */
 function showAt(i: number): void {
-  const x = props.margin.left + (xScale.value(i) ?? 0)
+  const x = M.value.left + (xScale.value(i) ?? 0)
   const v = samples.value[i].value
-  const y = topH.value + props.margin.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0)
+  const y = topH.value + M.value.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0)
   show(i, x, y)
 }
 
@@ -879,9 +942,9 @@ function jumpViolation(dir: 1 | -1): void {
 function plotX(event: MouseEvent): number | null {
   if (!svgRef.value) return null
   const [sx, sy] = d3.pointer(event, svgRef.value)
-  const mx = sx - props.margin.left
+  const mx = sx - M.value.left
   const inside = Math.max(0, Math.min(plotWidth.value, mx))
-  if (event.type === 'pointerdown' && (mx !== inside || sy < props.margin.top || sy > props.margin.top + plotHeight.value)) return null
+  if (event.type === 'pointerdown' && (mx !== inside || sy < M.value.top || sy > M.value.top + plotHeight.value)) return null
   return inside
 }
 const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({

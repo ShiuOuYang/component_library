@@ -1,6 +1,7 @@
 import { schemeCategory10 } from 'd3'
 import type { ChartDatum, ChartLayer, TooltipPayload } from '../../types/chart.types'
 import { zhTW, type ChptLocale } from '../../../shared/locale'
+import { numberText } from '../../utils/numberText'
 
 /**
  * 分面圖（FacetedChart / GridFacetChart）共用的小工具：
@@ -157,14 +158,13 @@ export function formatXValue(value: unknown, format?: ((value: never) => string)
       ? value.toLocaleString(locale.code, { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       : value.toLocaleDateString(locale.code, { year: 'numeric', month: '2-digit', day: '2-digit' })
   }
-  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2)
+  // 整數可能是年份、批號，不加千分位
+  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : formatReading(value)
   return String(value)
 }
 
-/** 提示框裡的數值（沒有給格式時）：最多兩位小數；不到 1 的取三位有效數字，不良率 0.0032 才不會變成 0 */
-export function formatReading(value: number, locale: ChptLocale = zhTW): string {
-  return value.toLocaleString(locale.code, value && Math.abs(value) < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 })
-}
+/** 提示框裡的數值（沒有給格式時）：四位有效數字，至少到小數兩位。span 是軸的範圍，很窄時多留幾位小數 */
+export const formatReading = (value: number, span = 0): string => numberText(value, 4, span, 2)
 
 export interface TooltipRow {
   label: string
@@ -192,7 +192,7 @@ export function tooltipRows(
   const show = (v: unknown) => {
     const n = Number(v)
     if (!Number.isFinite(n)) return String(v ?? '')
-    return fmt ? fmt(n) : formatReading(n, locale)
+    return fmt ? fmt(n) : formatReading(n)
   }
 
   const rows: TooltipRow[] = []

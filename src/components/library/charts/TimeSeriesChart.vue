@@ -330,6 +330,8 @@ import {
   type TimeSeriesMode,
   type TimeSeriesX,
 } from './utils/timeSeries'
+import { axisRoom } from './utils/axisLabels'
+import { countTicks, numberText, spanDecimals, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -646,9 +648,11 @@ function zoomToRange(): void {
 // === 版面 ===
 const svgW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const yAxisTitle = computed(() => t.value.axisTitle(props.yLabel, props.unit))
-const M = computed(() => ({ t: 12, r: 16, b: 26, l: (yAxisTitle.value ? 24 : 0) + 44 }))
+const MY = { t: 12, b: 26 }
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({ ...MY, r: 16, l: (yAxisTitle.value ? 24 : 0) + axisRoom(yTicks.value.map(yTickText), 11, { min: 44, beside: 12, max: svgW.value * 0.3 }) }))
 const plotW = computed(() => Math.max(40, svgW.value - M.value.l - M.value.r))
-const plotH = computed(() => Math.max(40, chartH.value - M.value.t - M.value.b))
+const plotH = computed(() => Math.max(40, chartH.value - MY.t - MY.b))
 const xDomain = computed<[number, number]>(() => {
   if (zoomDomain.value) return zoomDomain.value[0] <= zoomDomain.value[1] ? zoomDomain.value : [zoomDomain.value[1], zoomDomain.value[0]]
   const a = xs.value[0] ?? 0
@@ -667,8 +671,10 @@ const syScale = computed(() => {
   return props.yDomain || props.mode === 'percent' ? s : s.nice()
 })
 const sy = (y: number) => syScale.value(y)
-const xTicks = computed(() => (sxScale.value as d3.ScaleLinear<number, number>).ticks(Math.max(2, Math.floor(plotW.value / 90))).map(Number))
-const yTicks = computed(() => syScale.value.ticks(Math.max(2, Math.floor(plotH.value / 45))))
+const xTicks = computed(() => countTicks(sxScale.value.ticks(Math.max(2, Math.floor(plotW.value / 90))).map(Number), () => xs.value.every(Number.isInteger)))
+const yTicks = computed(() =>
+  countTicks(syScale.value.ticks(Math.max(2, Math.floor(plotH.value / 45))), () => props.mode !== 'percent' && bands.value.every((b) => b.raw.every((v) => v === null || Number.isInteger(v))))
+)
 const xMarkersShown = computed(() => props.xMarkers.map((m) => ({ ...m, x: toXNumber(m.x) })).filter((m) => Number.isFinite(m.x) && m.x >= xDomain.value[0] && m.x <= xDomain.value[1]))
 
 const curveFn = computed(() => (props.curve === 'monotone' ? d3.curveMonotoneX : props.curve === 'step' ? d3.curveStepAfter : d3.curveLinear))
@@ -699,25 +705,31 @@ const pointsShown = computed(() => props.showPoints === 'always' || (props.showP
 const colorOf = (si: number) => props.series[si]?.color ?? chartPalette.categorical[si % chartPalette.categorical.length]
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmtNum = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+/** 資料的範圍：很窄時（10,000.1～10,000.4）多留幾位小數 */
+const valueSpan = computed(() => {
+  const [lo, hi] = props.yDomain ?? yExtent(bands.value, props.mode, [])
+  return props.mode === 'percent' ? 0 : Math.abs(hi - lo)
+})
+const fmtNum = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, valueSpan.value))
 const fmtY = (v: number) => (props.unit ? `${fmtNum(v)} ${props.unit}` : fmtNum(v))
-/** 平均值的小數位：四位有效數字就夠；一千以上捨入到整數，不要把個位數也捨掉 */
-const meanDigits = (v: number) => (v ? Math.min(20, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(v))))) : 0)
+/** 平均值的小數位：四位有效數字就夠；一千以上捨入到整數，不要把個位數也捨掉（範圍很窄時還是要留） */
+const meanDigits = (v: number) => (v ? Math.min(20, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(v))), spanDecimals(valueSpan.value))) : 0)
 const fmtMean = (v: number) => fmtY(Number(v.toFixed(meanDigits(v))))
 const pct = (v: number) => d3.format('.1~%')(v)
-const yTickText = (v: number) => (props.mode === 'percent' ? d3.format('.0%')(v) : props.valueFormat ? props.valueFormat(v) : syScale.value.tickFormat(yTicks.value.length)(v))
+const yTickFormat = computed(() => (props.mode === 'percent' ? d3.format('.0%') : ticksFormat(yTicks.value, props.valueFormat)))
+const yTickText = (v: number) => yTickFormat.value(v)
 const timeFormat = d3.utcFormat('%Y-%m-%d %H:%M')
 function xText(x: number): string {
   if (props.xFormat) return props.xFormat(x)
-  if (!timeX.value) return defaultFormat(x)
+  if (!timeX.value) return numberText(x, 6, xDomain.value[1] - xDomain.value[0], 6)
   const d = new Date(x)
   // 整天的時間點不顯示時分
   return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 ? d3.utcFormat('%Y-%m-%d')(d) : timeFormat(d)
 }
 // 🔧 原本用 d3 的預設：中文畫面裡也是「08 AM」「Wed 02」
 const timeTick = computed(() => timeTickFormat(i18n.value, true))
-const xTickText = (x: number) => (props.xFormat ? props.xFormat(x) : timeX.value ? timeTick.value(new Date(x)) : sxScale.value.tickFormat(xTicks.value.length)(x))
+const xNumberTick = computed(() => ticksFormat(xTicks.value))
+const xTickText = (x: number) => (props.xFormat ? props.xFormat(x) : timeX.value ? timeTick.value(new Date(x)) : xNumberTick.value(x))
 const ariaLabel = computed(() => {
   const names = props.series.filter((_, si) => !isHidden(si)).map((s) => s.name)
   const a = xs.value[0]

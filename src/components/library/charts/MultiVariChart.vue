@@ -83,7 +83,7 @@
         <g aria-hidden="true">
           <template v-for="sp in specs" :key="sp.key">
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(sp.v)" :y2="y(sp.v)" stroke-dasharray="5 3" :style="{ stroke: sp.color }" :data-spec="sp.key" />
-            <text :x="svgWidth - M.r + 4" :y="y(sp.v)" dy="0.35em" font-size="9" :style="{ fill: sp.color }">{{ sp.label }} {{ fmt(sp.v) }}</text>
+            <text :x="svgWidth - M.r + 4" :y="y(sp.v)" dy="0.35em" font-size="9" :style="{ fill: sp.color }">{{ specText(sp) }}</text>
           </template>
         </g>
 
@@ -249,6 +249,8 @@ import {
   type MVCell,
   type MVPosition,
 } from './utils/multiVari'
+import { axisRoom } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
@@ -352,8 +354,14 @@ const innerColor = (k: number) => (k < 8 ? chartPalette.categorical[k] : chartPa
 
 // ---- 版面 ----
 // 有規格線時右側留空間放標籤（不壓到資料點）；上方留給區塊名稱與單位
-const M = computed(() => ({ l: 52, r: specs.value.length ? 60 : 12, t: props.unit || (data.value.panels.length && data.value.panels[0].level !== null) ? 24 : 12, b: 34 }))
-const plotBottom = computed(() => svgHeight.value - M.value.b)
+const MY = computed(() => ({ t: props.unit || (data.value.panels.length && data.value.panels[0].level !== null) ? 24 : 12, b: 34 }))
+/** 左邊照最長的刻度、右邊照最長的規格留 */
+const M = computed(() => ({
+  ...MY.value,
+  l: axisRoom([...yTicks.value.map(yTickText.value), props.unit], 10, { min: 52, max: effectiveWidth.value * 0.35 }),
+  r: specs.value.length ? axisRoom(specs.value.map(specText), 9, { min: 60, beside: 8, max: effectiveWidth.value * 0.35 }) : 12,
+}))
+const plotBottom = computed(() => svgHeight.value - MY.value.b)
 const PANEL_GAP = 8
 const minBand = computed(() => Math.max(28, data.value.innerLevels.length * 10 + 12))
 const nPos = computed(() => positions.value.length || 1)
@@ -401,7 +409,7 @@ const yScale = computed(() => {
     hi += Math.abs(hi) * 0.05 || 1
   }
   const pad = (hi - lo) * 0.06
-  return d3.scaleLinear().domain([lo - pad, hi + pad]).nice(5).range([plotBottom.value, M.value.t + 4])
+  return d3.scaleLinear().domain([lo - pad, hi + pad]).nice(5).range([plotBottom.value, MY.value.t + 4])
 })
 const y = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
@@ -427,9 +435,14 @@ function locate(ps: MVPosition): [number, number] {
 }
 
 // ---- 文字 ----
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.4~g')(v))
+const fmt = (v: number) => {
+  const [lo, hi] = yScale.value.domain()
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 4, hi - lo)
+}
+const yTickText = computed(() => ticksFormat(yTicks.value, props.valueFormat))
+const specText = (sp: { label: string; v: number }) => `${sp.label} ${fmt(sp.v)}`
 /** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
-const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: fmt(v) })), ...(props.unit ? [{ y: M.value.t - 11.5, text: props.unit }] : [])])
+const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: yTickText.value(v) })), ...(props.unit ? [{ y: M.value.t - 11.5, text: props.unit }] : [])])
 const fmtPct = (v: number) => `${d3.format('.1f')(v)}%`
 const fmtSigned = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
 const posLabel = (p: MVPosition) => p.cell.path.join(' / ')

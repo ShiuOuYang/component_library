@@ -96,9 +96,9 @@
             >
               <!-- y 軸 -->
               <g aria-hidden="true">
-                <template v-for="tk in yTicks(pk)" :key="tk">
-                  <line :x1="M.l" :x2="panelW - RIGHT[pk]" :y1="yOf(pk, tk)" :y2="yOf(pk, tk)" :style="{ stroke: chartTheme.grid }" />
-                  <text :x="M.l - 4" :y="yOf(pk, tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pk === 'components' ? `${tk}%` : fmt(tk) }}</text>
+                <template v-for="tk in yTicks(pk)" :key="tk.v">
+                  <line :x1="M.l" :x2="panelW - RIGHT[pk]" :y1="tk.y" :y2="tk.y" :style="{ stroke: chartTheme.grid }" />
+                  <text :x="M.l - 4" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tk.text }}</text>
                 </template>
               </g>
 
@@ -338,8 +338,9 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeGage, outsideFraction, type GageCell, type GageComponent, type GageResult, type GageRow } from './utils/gageRR'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { bandNameAttrs, bandNames, fitBandLabels } from './utils/axisLabels'
+import { bandNameAttrs, bandNames, fitBandLabels, axisRoom } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { numberText, ticksFormat } from './utils/numberText'
 
 /**
  * GageRRChart —— 量測系統分析圖（Gage R&R，交叉設計、ANOVA 法）
@@ -444,7 +445,7 @@ const partIdx = (pt: string) => res.value!.parts.indexOf(pt)
 
 // ---- 版面 ----
 const GAP = 16
-const M = { l: 48, t: 10, b: 24 }
+const MY = { t: 10, b: 24 }
 const TICK_SIZE = 10
 const gridCols = computed(() => (effectiveWidth.value >= 760 ? 2 : 1))
 /** 明細開在哪張圖下面：點的那張。開著的時候不搬家，不然上面的高度變了，點的圖又會跳 */
@@ -456,15 +457,21 @@ const detailAfter = computed(() => {
   return i < 0 ? n - 1 : Math.min(n, (Math.floor(i / gridCols.value) + 1) * gridCols.value) - 1
 })
 const panelW = computed(() => Math.max(MIN_CHART_WIDTH - 18, Math.floor((effectiveWidth.value - GAP * (gridCols.value - 1)) / gridCols.value) - 18))
-/** 右側留多寬：R、X̄ 圖寫管制界限，變異成分寫 10% / 30%，其他圖用窄邊 */
-const RIGHT: Record<GagePanel, number> = { components: 28, range: 60, mean: 60, byPart: 12, byOperator: 12, interaction: 12 }
-const innerOf = (pk: GagePanel) => panelW.value - M.l - RIGHT[pk]
+/** 左邊每張圖一樣寬，照最長的刻度留 */
+const M = computed(() => ({ ...MY, l: axisRoom(shownPanels.value.flatMap((pk) => tickTexts.value.get(pk)?.map((tk) => tk.text) ?? []), 10, { min: 48, beside: 8, max: panelW.value * 0.35 }) }))
+/** 右側留多寬：R、X̄ 圖寫管制界限（兩張一樣寬，上下對得起來），變異成分寫 10% / 30%，其他圖用窄邊 */
+const RIGHT = computed<Record<GagePanel, number>>(() => {
+  const limits = res.value ? [...limitsOf('range'), ...limitsOf('mean')].map((l) => l.label) : []
+  const limitW = axisRoom(limits, 9, { min: 60, beside: 8, max: panelW.value * 0.35 })
+  return { components: 28, range: limitW, mean: limitW, byPart: 12, byOperator: 12, interaction: 12 }
+})
+const innerOf = (pk: GagePanel) => panelW.value - M.value.l - RIGHT.value[pk]
 /** 一張圖分成 n 段，第 i 段的中間 */
-const slotX = (pk: GagePanel, i: number, n: number) => M.l + ((i + 0.5) * innerOf(pk)) / n
+const slotX = (pk: GagePanel, i: number, n: number) => M.value.l + ((i + 0.5) * innerOf(pk)) / n
 
 const nCells = computed(() => (res.value ? res.value.cells.length : 1))
 const cellStep = computed(() => innerOf('range') / nCells.value)
-const cellX = (i: number) => M.l + (i + 0.5) * cellStep.value
+const cellX = (i: number) => M.value.l + (i + 0.5) * cellStep.value
 const partStep = computed(() => innerOf('byPart') / (res.value?.parts.length || 1))
 const partX = (i: number) => slotX('byPart', i, res.value?.parts.length || 1)
 const opStep = computed(() => innerOf('byOperator') / (res.value?.operators.length || 1))
@@ -475,29 +482,28 @@ const boxW = computed(() => Math.min(36, opStep.value * 0.4))
 const namesOf = computed(() => {
   const ops = res.value?.operators ?? []
   const names = (pk: GagePanel, texts: string[]) =>
-    bandNames(texts.map((text, i) => ({ at: slotX(pk, i, texts.length), text, width: innerOf(pk) / texts.length })), { fontSize: TICK_SIZE, left: 0, chartHeight: props.panelHeight, flat: M.b })
+    bandNames(texts.map((text, i) => ({ at: slotX(pk, i, texts.length), text, width: innerOf(pk) / texts.length })), { fontSize: TICK_SIZE, left: 0, chartHeight: props.panelHeight, flat: MY.b })
   return { components: names('components', compGroups.value.map((g) => t.value.short[g.source])), range: names('range', ops), mean: names('mean', ops), byOperator: names('byOperator', ops) }
 })
 type NamedPanel = keyof typeof namesOf.value
-const bOf = (pk: GagePanel) => (pk in namesOf.value ? namesOf.value[pk as NamedPanel].height : M.b)
+const bOf = (pk: GagePanel) => (pk in namesOf.value ? namesOf.value[pk as NamedPanel].height : MY.b)
 function nameAttrs(pk: NamedPanel, i: number) {
   const { tilted, texts, height } = namesOf.value[pk]
   return bandNameAttrs(tilted, slotX(pk, i, texts.length), props.panelHeight - height, 16)
 }
 
-/** 每張圖的 y 比例尺 */
-const scales = computed(() => {
+/** 每張圖的 y 範圍（還沒換成位置：左邊要留多寬，得先知道刻度寫什麼） */
+const yDomains = computed(() => {
   const r = res.value
   const out = new Map<GagePanel, d3.ScaleLinear<number, number>>()
   if (!r) return out
-  const range = (pk: GagePanel) => [props.panelHeight - bOf(pk), M.t]
   const lin = (pk: GagePanel, lo: number, hi: number, pad = 0.08) => {
     const span = hi - lo || Math.abs(hi) || 1
-    out.set(pk, d3.scaleLinear().domain([lo - span * pad, hi + span * pad]).nice(5).range(range(pk)))
+    out.set(pk, d3.scaleLinear().domain([lo - span * pad, hi + span * pad]).nice(5))
   }
   const pcts = compGroups.value.flatMap((g) => compSeries.value.map((s) => s.value(g)))
-  out.set('components', d3.scaleLinear().domain([0, Math.max(100, d3.max(pcts) ?? 0)]).nice(5).range(range('components')))
-  out.set('range', d3.scaleLinear().domain([0, Math.max(r.rLimits.ucl, d3.max(r.cells, (c) => c.range) ?? 0) * 1.1 || 1]).nice(5).range(range('range')))
+  out.set('components', d3.scaleLinear().domain([0, Math.max(100, d3.max(pcts) ?? 0)]).nice(5))
+  out.set('range', d3.scaleLinear().domain([0, Math.max(r.rLimits.ucl, d3.max(r.cells, (c) => c.range) ?? 0) * 1.1 || 1]).nice(5))
   const means = r.cells.map((c) => c.mean)
   lin('mean', Math.min(r.xLimits.lcl, ...means), Math.max(r.xLimits.ucl, ...means))
   const values = r.cells.flatMap((c) => c.values)
@@ -506,8 +512,19 @@ const scales = computed(() => {
   lin('interaction', Math.min(...means), Math.max(...means))
   return out
 })
+const tickTexts = computed(() => {
+  const out = new Map<GagePanel, { v: number; text: string }[]>()
+  for (const [pk, scale] of yDomains.value) {
+    const ticks = scale.ticks(4)
+    const text = pk === 'components' ? (v: number) => `${v}%` : ticksFormat(ticks, props.valueFormat)
+    out.set(pk, ticks.map((v) => ({ v, text: text(v) })))
+  }
+  return out
+})
+/** 每張圖的 y 比例尺 */
+const scales = computed(() => new Map([...yDomains.value].map(([pk, s]) => [pk, s.copy().range([props.panelHeight - bOf(pk), MY.t])] as const)))
 const yOf = (pk: GagePanel, v: number) => scales.value.get(pk)!(v)
-const yTicks = (pk: GagePanel) => scales.value.get(pk)?.ticks(4) ?? []
+const yTicks = (pk: GagePanel) => (tickTexts.value.get(pk) ?? []).map((tk) => ({ ...tk, y: yOf(pk, tk.v) }))
 
 // ---- 變異成分 ----
 type CompSource = 'grr' | 'repeatability' | 'reproducibility' | 'part'
@@ -578,14 +595,19 @@ const opStats = computed(() =>
 
 // ---- 顏色 / 文字 ----
 const opColor = (j: number) => chartPalette.categorical[j % 8]
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.4~g')(v))
+/** 量測值的範圍：零件之間差很少時（10,000.1～10,000.4）多留幾位小數 */
+const valueSpan = computed(() => {
+  const [lo, hi] = d3.extent((res.value?.cells ?? []).flatMap((c) => c.values))
+  return lo === undefined ? 0 : hi - lo
+})
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, valueSpan.value))
 const fmtPct = (v: number) => `${d3.format('.2f')(v)}%`
-const fmtF = (v: number) => (Number.isFinite(v) ? d3.format('.4~g')(v) : '∞')
+const fmtF = (v: number) => (Number.isFinite(v) ? numberText(v, 4) : '∞')
 const fmtP = (p: number) => (p < 0.001 ? '< 0.001' : d3.format('.3f')(p))
 const fmtNdc = (n: number) => (Number.isFinite(n) ? String(n) : '∞')
 /** 零件明細：量測值之間的差異常在第 4 位有效數字之後，用 6 位；偏差用 3 位 */
-const fmtFine = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.6~g')(v))
-const fmtDiff = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.3~g')(v))
+const fmtFine = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, valueSpan.value))
+const fmtDiff = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 3))
 const fmtSigned = (v: number) => (Math.abs(v) < 1e-12 ? fmtDiff(0) : v > 0 ? `+${fmtDiff(v)}` : `−${fmtDiff(-v)}`)
 /** 零件放不下時隔幾個標一個，標的寫完整 */
 const partFit = computed(() => fitBandLabels((res.value?.parts ?? []).map((pt) => estimateTextWidth(pt, TICK_SIZE)), partStep.value))

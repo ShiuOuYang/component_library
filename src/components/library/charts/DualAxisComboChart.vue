@@ -181,6 +181,7 @@ import type {
 } from './types/chart.types'
 import type { TriggerLine } from './composables/faceChart/useFacetLayout'
 import type { DualAxisContext } from './composables/dualAxis/context'
+import { yTickCountFor } from './composables/dualAxis/frameLayout'
 import { useTooltip } from './composables/dualAxis/useTooltip'
 import { useHighlight } from './composables/dualAxis/useHighlight'
 import { useLargeData } from './composables/dualAxis/useLargeData'
@@ -467,11 +468,8 @@ const layout = useFrameLayout({
 });
 const { chartWidth, chartHeight, plotMargin } = layout;
 
-/**
- * 依繪圖區大小決定刻度數量。d3 預設約 10 個刻度，不管高度 ——
- * 分面圖裡 100px 高的小圖也塞 10 個，標籤疊成一團。約每 32px 一個 Y 刻度、每 70px 一個 X 刻度。
- */
-const yTickCount = computed(() => Math.max(2, Math.min(10, Math.floor(chartHeight.value / 32))));
+/** 依繪圖區大小決定刻度數量：約每 32px 一個 Y 刻度、每 70px 一個 X 刻度 */
+const yTickCount = computed(() => yTickCountFor(chartHeight.value));
 const xTickCount = computed(() => Math.max(2, Math.min(12, Math.floor(chartWidth.value / 70))));
 
 

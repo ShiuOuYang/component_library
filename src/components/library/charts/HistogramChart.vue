@@ -30,11 +30,11 @@
       >
         <g aria-hidden="true">
           <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-          <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yFmt(tk) }}</text>
+          <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
           <text :x="M.l - 6" :y="M.t - 8" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.yAxis[normalize] }}</text>
           <template v-for="tk in xTicks" :key="`x${tk}`">
             <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
-            <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
+            <text :x="tickX(sx(tk), xTickText(tk), 10, svgWidth)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xTickText(tk) }}</text>
           </template>
           <text v-if="props.xLabel || props.unit" :x="svgWidth - M.r" :y="svgHeight - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">
             {{ props.xLabel ? (props.unit ? t.axisWithUnit(props.xLabel, props.unit) : props.xLabel) : props.unit }}
@@ -198,6 +198,8 @@ import {
   type HistogramSeries,
   type HistogramStats,
 } from './utils/histogram'
+import { axisRoom, tickX } from './utils/axisLabels'
+import { numberText, ticksFormat, wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
@@ -369,8 +371,7 @@ const stacked = computed(() => layout.value === 'stack' && visibleCount.value > 
 const heightOf = (count: number, si: number) => binHeight(count, result.value.totals[si], result.value.width, normalize.value)
 
 // ---- 文字 ----
-const num = (v: number) => d3.format(',.4~g')(v)
-const yFmt = (v: number) => (normalize.value === 'percent' ? `${d3.format('~g')(v)}%` : normalize.value === 'density' ? d3.format('.2~g')(v) : d3.format('~s')(v))
+const num = (v: number) => numberText(v, 4, xDomain.value[1] - xDomain.value[0])
 const unitText = computed(() => props.unit)
 const colorOf = (si: number) => props.series[si]?.color ?? chartPalette.categorical[si % chartPalette.categorical.length]
 const unitSuffix = computed(() => (props.unit ? ` ${props.unit}` : ''))
@@ -387,17 +388,20 @@ const ariaLabel = computed(() => {
 })
 
 // ---- 版面 ----
-const M = { l: 48, r: 16, t: 24, b: 30 }
+const MY = { t: 24, b: 30 }
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({ ...MY, r: 16, l: axisRoom([...yTicks.value.map(yTickText.value), t.value.yAxis[normalize.value]], 10, { min: 48, max: svgWidth.value * 0.35 }) }))
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
-const plotH = computed(() => svgHeight.value - M.t - M.b)
+const plotH = computed(() => svgHeight.value - MY.t - MY.b)
 const xDomain = computed<[number, number]>(() => {
   const bins = result.value.bins
   return bins.length ? [bins[0].x0, bins[bins.length - 1].x1] : [0, 1]
 })
-const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.l, svgWidth.value - M.r]))
+const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, svgWidth.value - M.value.r]))
 const sx = (v: number) => xScale.value(v)
 const inX = (v: number) => v >= xDomain.value[0] && v <= xDomain.value[1]
-const xTicks = computed(() => xScale.value.ticks(Math.max(3, Math.floor((svgWidth.value - M.l) / 70))))
+const xTicks = computed(() => xScale.value.ticks(Math.max(3, Math.floor((svgWidth.value - M.value.l) / 70))))
+const xTickText = computed(() => ticksFormat(xTicks.value))
 
 /** 套用 range 後的資料（密度曲線與 y 軸上限都用它） */
 const inRangeValues = (s: HistogramSeries) => (props.range ? s.values.filter((v) => v >= props.range![0] && v <= props.range![1]) : s.values)
@@ -430,10 +434,15 @@ const yScale = computed(() =>
     .scaleLinear()
     .domain([0, yMax.value * 1.05])
     .nice()
-    .range([M.t + plotH.value, M.t]),
+    .range([MY.t + plotH.value, MY.t]),
 )
 const sy = (v: number) => yScale.value(v)
-const yTicks = computed(() => yScale.value.ticks(5))
+/** 縱軸是件數時只標整數：最高的一格只有一兩件時，d3 會切到 0.5 */
+const yTicks = computed(() => (normalize.value === 'count' ? wholeTicks(yScale.value.ticks(5)) : yScale.value.ticks(5)))
+const yTickText = computed(() => {
+  const text = ticksFormat(yTicks.value, null, normalize.value === 'count')
+  return (v: number) => (normalize.value === 'percent' ? `${text(v)}%` : text(v))
+})
 
 /** 一格裡每組資料的長方形：疊加時各自從 0 開始；堆疊時往上累加 */
 function segments(b: HistogramBucket) {

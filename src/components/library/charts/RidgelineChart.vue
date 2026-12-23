@@ -8,7 +8,7 @@
         <g aria-hidden="true">
           <g v-for="t in ticks" :key="`t${t}`">
             <line :x1="x(t)" :x2="x(t)" :y1="EDGE.top" :y2="plotBottom" :style="{ stroke: chartTheme.grid }" />
-            <text :x="x(t)" :y="plotBottom + 15" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ fmt(t) }}</text>
+            <text :x="tickX(x(t), tickText(t), 11, chartWidth)" :y="plotBottom + 15" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ tickText(t) }}</text>
           </g>
         </g>
 
@@ -167,6 +167,8 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
+import { tickX } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -358,8 +360,11 @@ function quartileMarks(g: RidgelineGroup, i: number) {
 
 // ---- 顏色與文字 ----
 const colorOf = (g: RidgelineGroup) => props.color ?? g.color ?? chartPalette.categorical[g.index % chartPalette.categorical.length]
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(5))))
+const fmt = (v: number) => {
+  const [lo, hi] = series.value.domain
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 5, hi - lo)
+}
+const tickText = computed(() => ticksFormat(ticks.value, props.valueFormat))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pct = (p: number) => `${d3.format('.1f')(p * 100)}%`
 function specOut(g: RidgelineGroup): string {

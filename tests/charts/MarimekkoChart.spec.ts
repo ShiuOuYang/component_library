@@ -87,6 +87,10 @@ describe('MarimekkoChart', () => {
     expect(cell(w, 'L2|錫橋').find('rect').attributes('style')).toContain('--t-accent')
     await cell(w, 'L1|錫橋').trigger('mouseenter')
     expect(w.find('[data-tip]').text()).toContain('殘差 +3.50（預期 16 件）')
+    // 數量是工時（不到 1）時，預期也要寫得出來：0.4 × 0.4 = 0.16
+    const hours = mountIt({ mode: 'residual', unit: '小時', data: rows.map((r) => ({ ...r, value: r.value / 100 })) }).w
+    await cell(hours, 'L1|錫橋').trigger('mouseenter')
+    expect(hours.find('[data-tip]').text()).toContain('（預期 0.16 小時）')
   })
 
   it('鍵盤：←→ 欄、↑↓ 類別、Home / End、Enter 送出、Esc 取消標示', async () => {

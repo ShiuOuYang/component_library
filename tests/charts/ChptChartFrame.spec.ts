@@ -320,6 +320,8 @@ describe('dataTable', () => {
     const [c] = describeColumns(data, [{ key: 'n', title: 'N', format: (v, row) => `${v}/${row.y}` }], 'zh-TW')
     expect(c.text(data[0])).toBe('1234.5/2025')
     expect(describeColumns([], undefined, 'zh-TW')).toEqual([])
+    const [tiny] = describeColumns([{ v: 0.000012 }, { v: 0.00003 }], undefined, 'zh-TW')
+    expect(tiny.text({ v: 0.000012 }), '很小的數不會變成 0.0000').toBe('0.000012')
   })
 
   it('sortRows：不改原陣列；同分維持順序；文字裡的數字照大小', () => {

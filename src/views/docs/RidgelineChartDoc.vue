@@ -145,7 +145,7 @@ const props = [
   { name: 'overlap', type: 'number', def: '1', desc: '曲線最高可以伸進上面幾列（0 = 不重疊）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器（height > 0 時高度也跟著）／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
-  { name: 'valueFormat', type: '(v: number) => string', def: '千分位、5 位有效數字', desc: '數值格式' },
+  { name: 'valueFormat', type: '(v: number) => string', def: '千分位，小數留 5 位有效數字', desc: '數值格式' },
   { name: 'bandwidth', type: "number | 'silverman' | 'scott'", def: "'silverman'", desc: '核密度的頻寬（越小曲線越細碎）' },
   { name: 'resolution', type: 'number', def: '120', desc: '曲線的取樣點數' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: 'X 範圍；不給時依資料與規格' },

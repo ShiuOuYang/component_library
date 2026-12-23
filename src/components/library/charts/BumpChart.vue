@@ -38,7 +38,7 @@
             <text v-if="periodSpots[i]" :x="periodSpots[i]!.x" :y="M.top - 12" text-anchor="middle" font-size="11" :font-weight="compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? 600 : 400" :style="{ fill: compareLocal && (compareLocal[0] === i || compareLocal[1] === i) ? chartTheme.text : chartTheme.textMuted }">{{ p }}</text>
           </g>
           <template v-if="props.display === 'value'">
-            <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" text-anchor="start" font-size="10" :style="{ fill: chartTheme.textMuted }" data-tick>{{ fmt(tk) }}</text>
+            <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" text-anchor="start" font-size="10" :style="{ fill: chartTheme.textMuted }" data-tick>{{ tickText(tk) }}</text>
           </template>
         </g>
 
@@ -145,7 +145,7 @@
       <!-- 左右捲動：看不到右邊的名稱時，左邊寫看得到的第一期的順序 -->
       <ChartAxisPin v-if="view[0] > 1 && pinTo" :to="pinTo" :content-width="chartWidth" :height="chartHeight" @mouseleave="hoverName = null">
         <template v-if="props.display === 'value'">
-          <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+          <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tickText(tk) }}</text>
         </template>
         <g
           v-for="n in pinNames"
@@ -246,6 +246,7 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import { fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -397,7 +398,7 @@ const valueY = computed(() => {
   // 名次 1 在上：desc 時大的在上、asc 時小的在上
   return d3.scaleLinear().domain(props.order === 'desc' ? [hi, lo] : [lo, hi]).range([plotTop.value, plotBottom.value]).nice()
 })
-const valueTicks = computed(() => valueY.value.ticks(5))
+const valueTicks = computed(() => countTicks(valueY.value.ticks(5), () => rows.value.every((r) => r.values.every((v) => v === null || Number.isInteger(v)))))
 const y = (v: number) => (props.display === 'rank' ? rankY.value(v) : valueY.value(v))
 /** 某序列第 p 期的 y（名次模式用名次、數值模式用數值；值模式下沒有數值時為 null） */
 function pointY(r: BumpRow, p: number): number | null {
@@ -492,7 +493,8 @@ function ringAt(r: BumpRow): number {
 
 // ---- 顏色與文字 ----
 const colorOf = (r: BumpRow) => r.color ?? (r.index < chartPalette.categorical.length ? chartPalette.categorical[r.index] : chartPalette.other)
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(5))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 5, valueExtent.value[1] - valueExtent.value[0]))
+const tickText = computed(() => ticksFormat(valueTicks.value, props.valueFormat))
 const withUnit = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
 const changeText = (c: number) => (c > 0 ? ` ▲${c}` : c < 0 ? ` ▼${-c}` : ' =')
 /** 變化標示是文字：用文字色（深色模式會變亮），不用填色 */

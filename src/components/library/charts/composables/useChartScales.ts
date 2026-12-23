@@ -73,6 +73,11 @@ export function createXScale(type: string | undefined, domain: XDomain, width: n
     .range([0, width]) as unknown as XScale
 }
 
+/** 圖表的 Y 比例尺；分面圖用同一個函式推算刻度文字要多寬 */
+export function createYScale(type: string | undefined, domain: YDomain, height: number): YScale {
+  return resolveScale(type).call(null).domain(domain).range([height, 0])
+}
+
 export interface UseChartScalesReturn<T = ChartDatum> {
   // 比例尺（資料不足時為 null）
   xScale: ComputedRef<XScale | null>
@@ -253,11 +258,7 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     currentDomain: Ref<YDomain | null>,
     scaleType: ContinuousScaleType | undefined
   ): YScale | null {
-    if (!baseDomain) return null
-    return resolveScale(scaleType)
-      .call(null)
-      .domain(currentDomain.value ?? baseDomain)
-      .range([chartHeight.value, 0])
+    return baseDomain && createYScale(scaleType, currentDomain.value ?? baseDomain, chartHeight.value)
   }
 
   /**

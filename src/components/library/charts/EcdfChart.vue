@@ -199,6 +199,7 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { dkwEpsilon, ecdfAt, ecdfBetween, ecdfGroups, ecdfQuantile, ecdfSteps, ksTwoSample, type EcdfGroup, type KsResult } from './utils/ecdf'
+import { numberText, ticksFormat, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -315,8 +316,7 @@ const colorOf = (i: number) => palette.value[i % palette.value.length] ?? chartP
 const nameOf = (key: string) => key || t.value.groupDefault
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4)))).replace(/^-/, '−')
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, xDomainC.value[1] - xDomainC.value[0])).replace(/^-/, '−')
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pct = (v: number) => (v > 0 && v < 0.001 ? '< 0.1%' : `${Number((v * 100).toPrecision(3))}%`)
 const pText = (p: number) => (p < 0.001 ? '< 0.001' : `= ${p.toFixed(3)}`)
@@ -421,7 +421,9 @@ const ys = computed(() => d3.scaleLinear().domain([0, 1]).range([M.value.t + plo
 const yTicks = computed(() => yTickValues.map((v) => ({ v, y: Math.round(ys.value(v)) + 0.5, label: pct(v) })))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 80)))
-  return xs.value.ticks(n).map((v) => ({ v, x: xs.value(v), label: fmt(v) }))
+  const ticks = xs.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: xs.value(v), label: text(v).replace(/^-/, '−') }))
 })
 
 // === 圖形 ===
@@ -626,7 +628,7 @@ function valueAt(event: MouseEvent): number {
   return snap(event.clientX - (rect?.left ?? 0))
 }
 function snap(px: number): number {
-  let v = xs.value.invert(px)
+  let v: number | null = null
   let best = 8
   for (const g of groups.value) {
     for (const x of g.values) {
@@ -637,7 +639,8 @@ function snap(px: number): number {
       }
     }
   }
-  return Number(v.toPrecision(6))
+  // 🔧 吸附到資料點時用原本的值：四捨五入後可能比那一點小，算出來的比例就少了它
+  return v ?? tidyNumber(xs.value.invert(px), 6, xDomainC.value[1] - xDomainC.value[0])
 }
 function onMove(event: MouseEvent): void {
   showAt(valueAt(event))

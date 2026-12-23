@@ -175,6 +175,7 @@ import {
   type UpsetSetInput,
   type UpsetSort,
 } from './utils/upset'
+import { wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
@@ -335,7 +336,8 @@ function comboX(key: string | null): number | null {
 const maxCount = computed(() => d3.max(cols.value, (c) => c.count) ?? 1)
 const barScale = computed(() => d3.scaleLinear().domain([0, maxCount.value]).nice(4).range([TOP + barsH.value, TOP]))
 const barY = (v: number) => barScale.value(v)
-const barTicks = computed(() => barScale.value.ticks(4))
+/** 筆數只標整數：最高的一條只有一兩筆時，d3 會切到 0.5 */
+const barTicks = computed(() => wholeTicks(barScale.value.ticks(4)))
 const maxSet = computed(() => d3.max(setList.value, (s) => s.size) ?? 1)
 const setBarLen = (size: number) => (maxSet.value ? (size / maxSet.value) * (SETBAR - 26) : 0)
 const barColor = computed(() => props.color ?? chartPalette.primary)

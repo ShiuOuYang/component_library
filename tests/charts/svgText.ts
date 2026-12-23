@@ -66,3 +66,20 @@ export function textBoxes(svg: Element): TextBox[] {
   }
   return out
 }
+
+const brief = (t: TextBox) => t.text.slice(0, 12)
+/** 字寬是估的，差一點不算 */
+const slack = (...ts: TextBox[]) => 2 + Math.min(...ts.map((t) => t.right - t.left)) * 0.12
+
+/** 寫到圖外面的文字 */
+export const outside = (texts: TextBox[], width: number) => texts.filter((t) => t.left < -slack(t) || t.right > width + slack(t)).map(brief)
+/** 互相壓住的文字 */
+export const overlaps = (texts: TextBox[]) =>
+  texts.flatMap((a, i) =>
+    texts
+      .slice(i + 1)
+      .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > slack(a, b) && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)
+      // 同一個字在同一個位置畫兩次（描邊用）不算
+      .filter((b) => a.text !== b.text || Math.abs(a.left - b.left) >= 1)
+      .map((b) => `${brief(a)} × ${brief(b)}`)
+  )

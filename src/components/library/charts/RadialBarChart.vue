@@ -192,6 +192,7 @@ import {
   type RadialBarItem,
   type RadialBarStatus,
 } from './utils/radialBar'
+import { numberText } from './utils/numberText'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -308,8 +309,7 @@ const summary = computed(() => radialSummary(items.value))
 const goodCount = computed(() => items.value.filter((it) => it.status === 'good').length)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('.0%')
 const pct = (v: number) => pctFormat(v)

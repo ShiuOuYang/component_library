@@ -131,6 +131,7 @@ import { resolveCanvasColor } from './utils/largeData'
 import { preparePie, type PieSlice } from './utils/pie'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -356,8 +357,7 @@ watch(
 )
 const selectedVisible = computed(() => visibleSlices.value.filter((s) => selected.value.has(s.key)))
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6))
 const percentFormat = d3.format('.1%')
 const fmtPercent = (v: number) => percentFormat(v)
 

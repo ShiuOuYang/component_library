@@ -171,6 +171,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { chordGroupStats, chordLinksBelow, chordMatrix, chordMaxLink, chordTotal, type ChordGroupStats, type ChordHiddenLinks, type ChordLink } from './utils/chord'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -343,8 +344,7 @@ const colorOf = (i: number) => {
 const ribbonColor = (c: Chord) => colorOf(props.directed || c.source.value >= c.target.value ? c.source.index : c.target.index)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const valueText = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
 const pctText = (v: number) => (total.value ? `${d3.format('.1f')((v / total.value) * 100)}%` : '0%')
 const signedText = (v: number) => (v > 0 ? `+${valueText(v)}` : v < 0 ? `\u2212${valueText(-v)}` : valueText(0))

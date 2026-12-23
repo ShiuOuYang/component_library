@@ -86,6 +86,7 @@ import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { estimateTextWidth } from './utils/chartText'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -385,9 +386,8 @@ defineExpose({
 
 // === 文字 ===
 
-const defaultFormat = d3.format(',~f')
 function fmt(v: number): string {
-  return (props.valueFormat ?? defaultFormat)(v)
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6)
 }
 /** 帶正負號的差（負號用 U+2212） */
 function signed(d: number): string {

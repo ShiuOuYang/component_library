@@ -246,6 +246,7 @@ import {
   type Candle,
   type CandleBreach,
 } from './utils/candlestick'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -375,8 +376,7 @@ const upColor = computed(() => props.upColor || chartPalette.primary)
 const downColor = computed(() => props.downColor || chartPalette.primary)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, yDomain.value[1] - yDomain.value[0]))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${withUnit(fmt(Math.abs(v)))}`
 const periodText = (p: string) => (props.periodFormat ? props.periodFormat(p) : p)
@@ -396,7 +396,11 @@ const breachText = computed(() => {
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yDomain = computed(() => candleDomain(candles.value, [props.upperLimit, props.lowerLimit, props.target]))
-const tickW = computed(() => Math.max(...yDomain.value.map((v) => estimateTextWidth(fmt(v), 10)), 20))
+/** 最多 7 個刻度：左邊照那時最長的文字留位置 */
+const tickW = computed(() => {
+  const ticks = d3.scaleLinear().domain(yDomain.value).nice().ticks(7)
+  return Math.max(...ticks.map(ticksFormat(ticks, props.valueFormat)).map((s) => estimateTextWidth(s, 10)), 20)
+})
 const M = computed(() => ({ l: tickW.value + 12, r: 10, t: 14, b: 22 }))
 const plotW = computed(() => Math.max(20, svgWidth.value - M.value.l - M.value.r))
 /** 振幅小圖的高度（含與主圖的間隔） */
@@ -407,7 +411,9 @@ const bodyW = computed(() => Math.max(1.5, Math.min(18, step.value * 0.62)))
 const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([M.value.t + plotH.value, M.value.t]).nice())
 const yTicks = computed(() => {
   const n = Math.max(2, Math.min(7, Math.floor(plotH.value / 40)))
-  return yScale.value.ticks(n).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: fmt(v) }))
+  const ticks = yScale.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: text(v) }))
 })
 const xOf = (i: number) => M.value.l + (i + 0.5) * step.value
 /** x 軸標籤：依寬度間隔顯示；滑過與選取的期別一定顯示 */

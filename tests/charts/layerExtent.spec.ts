@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoYDomain, axisSpace, layersYExtent, stackStart } from '@/components/library/charts/utils/layerExtent'
+import { autoYDomain, axisSpace, layersWhole, layersYExtent, stackStart } from '@/components/library/charts/utils/layerExtent'
 import { zoomedYDomain } from '@/components/library/charts/composables/faceChart/facetCursor'
 import type { ChartDatum, ChartLayer } from '@/components/library/charts/types/chart.types'
 
@@ -23,6 +23,21 @@ describe('圖層的 Y 範圍', () => {
     expect(layersYExtent([line([-5, 0, 3, 40])], true)).toEqual([3, 40])
     expect(layersYExtent([line([-5, 0])], true)).toBeNull()
     expect(layersYExtent([line([1], { yValue: undefined }), { type: 'trigger-line' }])).toBeNull()
+  })
+})
+
+describe('數值是不是都是整數', () => {
+  it('每個圖層的每一筆都要看；空值略過', () => {
+    expect(layersWhole([line([1, null, 3]), line([0, -2])])).toBe(true)
+    expect(layersWhole([line([1, 3]), line([0.5])])).toBe(false)
+    expect(layersWhole([])).toBe(true)
+    expect(layersWhole([line([0.5], { yValue: undefined }), { type: 'trigger-line' }]), '沒有取值函式的不算').toBe(true)
+  })
+
+  it('堆疊長條看每一段，不是看總和', () => {
+    expect(layersWhole([stack([{ x: 1, a: 3, b: 4 }])])).toBe(true)
+    expect(layersWhole([stack([{ x: 1, a: 2.5, b: 1.5 }])])).toBe(false)
+    expect(layersWhole([stack([{ x: 1, a: 2.5 }], { stackKeys: undefined })])).toBe(true)
   })
 })
 

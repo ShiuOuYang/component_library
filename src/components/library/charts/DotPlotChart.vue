@@ -235,6 +235,7 @@ import {
   type DotPlotSort,
   type DotSeries,
 } from './utils/dotPlot'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -401,8 +402,7 @@ const widest = computed(() => widestRow(rows.value))
 const empty = computed(() => !rows.value.length || rows.value.every((r) => !r.values.length))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, xDomain.value[1] - xDomain.value[0]))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const catText = (c: string) => (props.categoryFormat ? props.categoryFormat(c) : c)
 const cellText = (r: DotPlotRow, key: string) => {
@@ -464,7 +464,9 @@ const xDomain = computed<[number, number]>(() => props.domain ?? dotDomain(rows.
 const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 70)))
-  return xScale.value.ticks(n).map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: fmt(v) }))
+  const ticks = countTicks(xScale.value.ticks(n), () => rows.value.every((r) => r.values.every((v) => Number.isInteger(v.value))))
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: Math.round(xScale.value(v)) + 0.5, label: text(v) }))
 })
 const refX = computed(() => (props.reference !== null && Number.isFinite(props.reference) ? xScale.value(props.reference) : null))
 const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} ${fmt(props.reference ?? 0)}` : fmt(props.reference ?? 0)))

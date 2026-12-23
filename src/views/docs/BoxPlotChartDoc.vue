@@ -237,7 +237,7 @@ const propsRows = [
   { name: 'showMean / showCount', type: 'boolean', def: 'true / true', desc: '畫出平均（菱形）、組名下方標出筆數' },
   { name: 'showPoints', type: "'outliers' | 'all' | 'none'", def: "'outliers'", desc: '畫出資料點：只畫離群值、全部（左右散開）、不畫' },
   { name: 'referenceLines', type: '{ value, label?, color? }[]', def: '[]', desc: '參考線（規格上下限、目標），預設紅色虛線' },
-  { name: 'valueDomain / valueFormat', type: '[number, number] | null / (v) => string', def: "null / ',.4~f'", desc: '數值範圍（未指定時涵蓋資料與參考線）、數值格式' },
+  { name: 'valueDomain / valueFormat', type: '[number, number] | null / (v) => string', def: 'null / 千分位、最多 4 位小數', desc: '數值範圍（未指定時涵蓋資料與參考線）、數值格式' },
   { name: 'yLabel / title / emptyText', type: 'string', def: "'' / '' / '沒有資料'", desc: 'Y 軸名稱、標題、沒有資料時的提示' },
   { name: 'color', type: 'string | null', def: 'null', desc: '箱子顏色；未指定時用類別色第 1 號' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調這一組，其餘轉灰' },

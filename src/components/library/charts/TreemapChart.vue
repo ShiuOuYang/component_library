@@ -185,6 +185,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapMatch, type TreemapNode, type TreemapTile } from './utils/treemap'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -338,12 +339,14 @@ const gradient = computed(() => {
 })
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
 const valueText = (v: number) => {
-  const s = props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6)))
+  const s = props.valueFormat ? props.valueFormat(v) : numberText(v)
   return props.unit ? `${s} ${props.unit}` : s
 }
-const metricText = (v: number) => (props.metricFormat ? props.metricFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const metricText = (v: number) => {
+  const [lo, hi] = metricDomain.value ?? [0, 0]
+  return props.metricFormat ? props.metricFormat(v) : numberText(v, 4, hi - lo)
+}
 const metricOrDash = (n: d3.HierarchyNode<TreemapNode>) => {
   const m = metricOf(n)
   return m === null ? '—' : metricText(m)

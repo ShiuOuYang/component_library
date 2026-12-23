@@ -15,7 +15,7 @@
         @keydown="onKeydown"
         @blur="clearHover"
       >
-        <g :transform="`translate(${margin.left}, ${topPad})`">
+        <g :transform="`translate(${M.left}, ${topPad})`">
           <!-- 格線與刻度 -->
           <g class="ch-grid" aria-hidden="true">
             <g v-for="t in yTicks" :key="`y${t.value}`">
@@ -135,10 +135,12 @@ import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
-import { fitTickCount } from './utils/axisLabels'
+import { fitTickCount, axisRoom, tickX } from './utils/axisLabels'
+import type { ChartMargin } from './types/chart.types'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type CapabilityResult } from './utils/spc'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -178,7 +180,8 @@ interface CapabilityHistogramProps {
   height?: number
   autoResize?: boolean
   debounceDelay?: number
-  margin?: { top: number; right: number; bottom: number; left: number }
+  /** 四周留白；左邊沒給時照最長的筆數留 */
+  margin?: Partial<ChartMargin>
 
   // === 數據配置 ===
   /** 量測值：數字陣列，或物件陣列（valueField） */
@@ -237,7 +240,7 @@ const props = withDefaults(defineProps<CapabilityHistogramProps>(), {
   height: 340,
   autoResize: false,
   debounceDelay: 150,
-  margin: () => ({ top: 30, right: 16, bottom: 28, left: 44 }),
+  margin: undefined,
   valueField: 'value',
   lsl: null,
   usl: null,
@@ -309,8 +312,10 @@ const capability = computed<CapabilityResult>(() =>
 
 watch(capability, (c) => emit('capability-change', c))
 
-const decimal = d3.format(',.4~f')
-const fmt = (v: number) => (props.valueFormat ?? decimal)(v)
+const fmt = (v: number) => {
+  const [lo, hi] = xScale.value.domain()
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 3, hi - lo, 4)
+}
 const fmtIndex = (v: number | null) => (v === null ? '—' : v.toFixed(2))
 const fmtPpm = (v: number) => (v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1))
 
@@ -376,10 +381,16 @@ const chartHeight = computed(() => {
   // 🔧 容器沒有固定高度時量到的就是圖加統計：統計的高度要剛剛好，差一點圖就會越量越高（或越矮）
   return Math.max(MIN_ABOVE, h - sideMeasured.value)
 })
-const plotWidth = computed(() => Math.max(0, chartWidth.value - props.margin.left - props.margin.right))
+const M = computed(() => ({
+  top: props.margin?.top ?? 30,
+  right: props.margin?.right ?? 16,
+  bottom: props.margin?.bottom ?? 28,
+  left: props.margin?.left ?? axisRoom([yDomain.value[1].toLocaleString()], 11, { min: 44, max: chartWidth.value * 0.35 }),
+}))
+const plotWidth = computed(() => Math.max(0, chartWidth.value - M.value.left - M.value.right))
 /** 上方要留幾排給規格、目標、平均的文字 */
-const topPad = computed(() => Math.max(props.margin.top, 8 - Math.min(0, ...markerViews.value.map((m) => (m.label ? m.label.y - 9 : 0)))))
-const plotHeight = computed(() => Math.max(0, chartHeight.value - topPad.value - props.margin.bottom))
+const topPad = computed(() => Math.max(M.value.top, 8 - Math.min(0, ...markerViews.value.map((m) => (m.label ? m.label.y - 9 : 0)))))
+const plotHeight = computed(() => Math.max(0, chartHeight.value - topPad.value - M.value.bottom))
 
 // === 分組 ===
 
@@ -457,7 +468,8 @@ function curve(sigma: number): string {
   return line(pts) ?? ''
 }
 
-const yScale = computed(() => {
+/** 縱軸的範圍（取整到刻度） */
+const yDomain = computed(() => {
   const c = capability.value
   const bw = bins.value.length ? bins.value[0].x1 - bins.value[0].x0 : 0
   let max = d3.max(bins.value, (b) => b.count) ?? 1
@@ -465,8 +477,9 @@ const yScale = computed(() => {
   for (const s of [c.sigmaOverall, props.showWithinCurve ? c.sigmaWithin : NaN]) {
     if (s > 0 && bw > 0) max = Math.max(max, c.n * bw * normalPdf(c.mean, c.mean, s))
   }
-  return d3.scaleLinear().domain([0, Math.max(1, max) * 1.05]).range([plotHeight.value, 0]).nice()
+  return d3.scaleLinear().domain([0, Math.max(1, max) * 1.05]).nice().domain()
 })
+const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([plotHeight.value, 0]))
 
 const curvePath = computed(() => curve(capability.value.sigmaOverall))
 const withinCurvePath = computed(() => curve(capability.value.sigmaWithin))
@@ -479,7 +492,11 @@ const yTicks = computed(() =>
 )
 
 const xTicks = computed(() => {
-  const at = (n: number) => xScale.value.ticks(n).map((v) => ({ value: v, x: xScale.value(v), label: fmt(v) }))
+  const at = (n: number) => {
+    const ticks = xScale.value.ticks(n)
+    const text = ticksFormat(ticks, props.valueFormat)
+    return ticks.map((v) => ({ value: v, x: tickX(xScale.value(v), text(v), 11, plotWidth.value + M.value.right, -M.value.left), label: text(v) }))
+  }
   return at(fitTickCount(Math.max(2, Math.floor(plotWidth.value / 80)), (n) => at(n).map((t) => ({ at: t.x, text: t.label }))))
 })
 
@@ -519,7 +536,7 @@ const markerViews = computed(() => {
   const rows = (x: number) => items.map((_m, i): TextSpot => ({ x, y: -10 - i * 12, anchor: 'middle' }))
   const labels = placeLabels(
     items.map((m) => ({ text: m.text, spots: rows(m.x) })),
-    { fontSize: 11, within: { left: -props.margin.left, right: plotWidth.value + props.margin.right }, gap: 4 }
+    { fontSize: 11, within: { left: -M.value.left, right: plotWidth.value + M.value.right }, gap: 4 }
   )
   return items.map((m, i) => ({ ...m, label: labels[i] }))
 })
@@ -682,7 +699,7 @@ const dragSpec = (key: 'lsl' | 'usl') =>
     },
     move: (e) => {
       const r = svgRef.value?.getBoundingClientRect()
-      const x = Math.max(0, Math.min(plotWidth.value, e.clientX - (r?.left ?? 0) - props.margin.left))
+      const x = Math.max(0, Math.min(plotWidth.value, e.clientX - (r?.left ?? 0) - M.value.left))
       setSpecLocal(key, xScale.value.invert(x))
     },
     end: () => {
@@ -736,7 +753,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else return
   event.preventDefault()
   const v = barViews.value[i]
-  show(i, props.margin.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + topPad.value + yScale.value(bins.value[i].count))
+  show(i, M.value.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + topPad.value + yScale.value(bins.value[i].count))
   if (extend) pickBin(i, true)
 }
 

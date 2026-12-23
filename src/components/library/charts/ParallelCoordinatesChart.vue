@@ -52,9 +52,9 @@
             >
               <line y1="0" :y2="plotH" :style="{ stroke: chartTheme.axis }" />
               <g font-size="10" :style="{ fill: chartTheme.textMuted }">
-                <g v-for="tk in ticksOf(a)" :key="tk" :transform="`translate(0,${yOf(a, tk)})`">
+                <g v-for="tk in ticksOf(a)" :key="tk.v" :transform="`translate(0,${yOf(a, tk.v)})`">
                   <line x1="-3" x2="0" :style="{ stroke: chartTheme.axis }" />
-                  <text x="-5" dy="0.32em" text-anchor="end" paint-order="stroke" stroke-width="3" :style="{ stroke: chartTheme.surface }">{{ fmt(tk) }}</text>
+                  <text x="-5" dy="0.32em" text-anchor="end" paint-order="stroke" stroke-width="3" :style="{ stroke: chartTheme.surface }">{{ tk.text }}</text>
                 </g>
               </g>
               <!-- 框選 -->
@@ -136,9 +136,9 @@
     <div v-if="props.colorBy && finiteRows.length" class="flex flex-wrap items-center justify-center gap-2 text-xs text-content-secondary">
       <span>{{ colorTitle }}</span>
       <template v-if="colorMode === 'numeric'">
-        <span>{{ fmt(colorDomain[0]) }}</span>
+        <span>{{ fmt(colorDomain[0], colorDomain) }}</span>
         <span class="h-2.5 w-32 rounded-sm" :style="{ background: `linear-gradient(to right, ${props.colorRange[0]}, ${props.colorRange[1]})` }" aria-hidden="true"></span>
-        <span>{{ fmt(colorDomain[1]) }}</span>
+        <span>{{ fmt(colorDomain[1], colorDomain) }}</span>
       </template>
       <template v-else>
         <span v-for="c in categories" :key="c" class="inline-flex items-center gap-1">
@@ -162,6 +162,8 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor } from './utils/largeData'
 import { estimateTextWidth } from './utils/chartText'
 import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, nearestSegment, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
+import { axisRoom } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { prefersReducedMotion } from '../shared/scroll'
 
@@ -298,14 +300,17 @@ const stagger = computed(() => {
   return (effectiveWidth.value - 80) / (n - 1) < widest + 10
 })
 const titleY = (i: number) => (stagger.value && i % 2 === 1 ? -40 : -22)
+const MY = computed(() => ({ top: stagger.value ? 52 : 34, bottom: 24 }))
 const M = computed(() => {
   const first = orderedAxes.value[0]
   const last = orderedAxes.value[orderedAxes.value.length - 1]
   const half = (a?: ParallelAxis) => (a ? titleWidth(a) / 2 + 8 : 30)
-  return { top: stagger.value ? 52 : 34, right: Math.max(24, half(last)), bottom: 24, left: Math.max(44, half(first)) }
+  // 最左邊那一軸的刻度寫在圖外面，照最長的留
+  const ticksW = axisRoom(first ? ticksOf(first).map((tk) => tk.text) : [], 10, { min: 44, max: effectiveWidth.value * 0.3 })
+  return { ...MY.value, right: Math.max(24, half(last)), left: Math.max(ticksW, half(first)) }
 })
 const plotW = computed(() => Math.max(10, effectiveWidth.value - M.value.left - M.value.right))
-const plotH = computed(() => Math.max(10, effectiveHeight.value - M.value.top - M.value.bottom))
+const plotH = computed(() => Math.max(10, effectiveHeight.value - MY.value.top - MY.value.bottom))
 const step = computed(() => (orderedAxes.value.length > 1 ? plotW.value / (orderedAxes.value.length - 1) : 0))
 const dragX = ref<number | null>(null)
 const draggingAxis = ref<string | null>(null)
@@ -333,8 +338,13 @@ const valueAtY = (a: ParallelAxis, y: number) => {
   if (a.reverse) r = 1 - r
   return lo + Math.min(1, Math.max(0, r)) * (hi - lo)
 }
-const ticksOf = (a: ParallelAxis) => d3.scaleLinear().domain(domains.value[a.key]).ticks(Math.max(2, Math.floor(plotH.value / 45)))
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~r')(Number(v.toPrecision(4))))
+/** domain：這個數值所在那一軸的範圍，很窄時多留幾位小數 */
+const fmt = (v: number, domain?: readonly [number, number]) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, domain ? domain[1] - domain[0] : 0))
+function ticksOf(a: ParallelAxis) {
+  const ticks = d3.scaleLinear().domain(domains.value[a.key]).ticks(Math.max(2, Math.floor(plotH.value / 45)))
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, text: text(v) }))
+}
 
 // ---- 資料、篩選 ----
 const finiteRows = computed(() => props.data.map((_, i) => i))
@@ -373,11 +383,12 @@ const outcomeView = computed(() => {
   if (!r) return null
   const diff = r.mean - r.restMean
   const unit = axisOf(props.outcome)?.unit
-  const shown = fmt(Math.abs(diff))
-  const flat = Number(diff.toPrecision(4)) === 0
+  const range = domains.value[props.outcome] ?? (props.outcome === props.colorBy ? colorDomain.value : undefined)
+  const shown = fmt(Math.abs(diff), range)
+  const flat = shown === fmt(0, range)
   const good = props.higherIsBetter === null || flat ? null : diff > 0 === props.higherIsBetter
   return {
-    text: i18n.value.parallel.outcome(outcomeName.value, withUnit(fmt(r.mean), unit), withUnit(fmt(r.restMean), unit), flat ? '±0' : `${diff > 0 ? '+' : '−'}${shown}`),
+    text: i18n.value.parallel.outcome(outcomeName.value, withUnit(fmt(r.mean, range), unit), withUnit(fmt(r.restMean, range), unit), flat ? '±0' : `${diff > 0 ? '+' : '−'}${shown}`),
     color: good === null ? chartTheme.text : good ? chartTheme.success : chartTheme.danger,
   }
 })
@@ -402,7 +413,7 @@ const brushChips = computed(() =>
         .filter((a) => brushOf(a.key))
         .map((a) => {
           const [p, q] = brushOf(a.key)
-          return { key: a.key, text: `${a.label} ${withUnit(`${fmt(Math.min(p, q))}–${fmt(Math.max(p, q))}`, a.unit)}`, clear: i18n.value.parallel.clearAxis(a.label) }
+          return { key: a.key, text: `${a.label} ${withUnit(`${fmt(Math.min(p, q), domains.value[a.key])}–${fmt(Math.max(p, q), domains.value[a.key])}`, a.unit)}`, clear: i18n.value.parallel.clearAxis(a.label) }
         })
     : [],
 )
@@ -562,9 +573,9 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
   }
 }
 function axisLabel(a: ParallelAxis): string {
-  const [lo, hi] = domains.value[a.key]
+  const d = domains.value[a.key]
   const b = brushOf(a.key)
-  return i18n.value.parallel.axis(a.label, fmt(lo), fmt(hi), b ? i18n.value.parallel.brushed(fmt(Math.min(...b)), fmt(Math.max(...b))) : '')
+  return i18n.value.parallel.axis(a.label, fmt(d[0], d), fmt(d[1], d), b ? i18n.value.parallel.brushed(fmt(Math.min(...b), d), fmt(Math.max(...b), d)) : '')
 }
 
 // ---- 滑過 ----
@@ -577,7 +588,7 @@ const tip = computed(() => {
   const lines = [props.labelKey ? String(row[props.labelKey] ?? '') : i18n.value.parallel.row(i + 1)]
   for (const a of orderedAxes.value) {
     const n = toNum(row[a.key])
-    lines.push(i18n.value.parallel.value(a.label, n !== null ? `${fmt(n)}${a.unit ? ` ${a.unit}` : ''}` : '—'))
+    lines.push(i18n.value.parallel.value(a.label, n !== null ? `${fmt(n, domains.value[a.key])}${a.unit ? ` ${a.unit}` : ''}` : '—'))
   }
   return { lines, style: tooltipPlacement(M.value.left + plotW.value / 2, M.value.top + 10, effectiveWidth.value, effectiveHeight.value) }
 })

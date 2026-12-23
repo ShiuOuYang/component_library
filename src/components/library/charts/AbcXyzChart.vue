@@ -105,7 +105,7 @@
         <svg :width="paretoW" :height="GRID_H" class="block min-w-0" role="img" :aria-label="paretoAria" data-pareto>
           <g aria-hidden="true">
             <line v-for="tk in yTicks" :key="tk" :x1="P.l" :x2="paretoW - P.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-            <text v-for="tk in yTicks" :key="`l${tk}`" :x="P.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+            <text v-for="tk in yTicks" :key="`l${tk}`" :x="P.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
             <text v-for="p in [0, 0.25, 0.5, 0.75, 1]" :key="`r${p}`" :x="paretoW - P.r + 6" :y="sc(p)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ pct(p) }}</text>
             <rect
               v-for="r in result.rows"
@@ -218,6 +218,7 @@ import {
   type AbcXyzSortKey,
   type AbcXyzThresholds,
 } from './utils/abcXyz'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 
@@ -411,9 +412,8 @@ function markPath(r: AbcXyzRow): string {
 
 // ---- 文字 ----
 const rowTitle = (r: AbcXyzRow) => t.value.barTitle(r.name, money(r.value), pct(r.cumShare), `${r.abc}${r.xyz}`)
-const num = (v: number) => d3.format(',.4~g')(v)
-const money = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',.0f')(v))
-const short = (v: number) => d3.format('~s')(v)
+const num = (v: number) => numberText(v, 4)
+const money = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 2))
 const pct = (v: number) => d3.format('.0%')(v)
 const cvText = (cv: number) => (Number.isFinite(cv) ? d3.format('.2f')(cv) : '—')
 const countShare = (a: AbcClass) => result.value.rows.filter((r) => r.abc === a).length / result.value.rows.length
@@ -462,6 +462,7 @@ const yScale = computed(() =>
 )
 const sy = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
+const yTickText = computed(() => ticksFormat(yTicks.value, null, true))
 const sc = (p: number) => GRID_H - P.b - p * (GRID_H - P.b - P.t)
 const cumPath = computed(() => {
   const pts: [number, number][] = [[P.l, sc(0)]]

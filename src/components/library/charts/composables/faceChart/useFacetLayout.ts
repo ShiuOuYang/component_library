@@ -303,6 +303,9 @@ export function unionDomain<D extends XDomain | YDomain>(domains: (D | null | un
   return [lo, hi] as unknown as D
 }
 
+/** 網格分面圖最外圈留給座標軸的空間 */
+export const GRID_AXIS = 40
+
 export interface UseGridFacetLayoutReturn<T = ChartDatum> {
   uniqueXValues: ComputedRef<unknown[]>
   uniqueYValues: ComputedRef<unknown[]>
@@ -316,7 +319,7 @@ export interface UseGridFacetLayoutReturn<T = ChartDatum> {
   getGridCellStyle: (row: number, col: number) => CSSProperties
   getColHeaderStyle: (colIndex: number) => CSSProperties
   getRowHeaderStyle: (rowIndex: number) => CSSProperties
-  getCellMargin: (row: number, col: number) => ChartMargin
+  getCellMargin: (row: number, col: number, sides?: { left: number; right: number }) => ChartMargin
 }
 
 export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
@@ -463,12 +466,12 @@ export function useGridFacetLayout<T extends ChartDatum = ChartDatum>(
     backgroundColor: 'rgb(var(--t-surface-secondary))',
   })
 
-  /** 只有最外圈的格子需要留空間給座標軸標籤 */
-  const getCellMargin = (row: number, col: number): ChartMargin => ({
+  /** 只有最外圈的格子需要留空間給座標軸標籤；左右依刻度文字的長度，由元件算好給進來 */
+  const getCellMargin = (row: number, col: number, sides = { left: GRID_AXIS, right: GRID_AXIS }): ChartMargin => ({
     top: 5,
-    right: col === cols.value - 1 ? 40 : 5,
-    bottom: row === rows.value - 1 ? 40 : 5,
-    left: col === 0 ? 40 : 5,
+    right: col === cols.value - 1 ? sides.right : 5,
+    bottom: row === rows.value - 1 ? GRID_AXIS : 5,
+    left: col === 0 ? sides.left : 5,
   })
 
   return {

@@ -32,8 +32,8 @@
       <g aria-hidden="true">
         <line v-for="tk in xTicks" :key="`gx${tk}`" :x1="sx(tk)" :x2="sx(tk)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" />
         <line v-for="tk in yTicks" :key="`gy${tk}`" :x1="M.l" :x2="svgWidth - M.r" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.grid }" />
-        <text v-for="tk in xLabels" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
-        <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ short(tk) }}</text>
+        <text v-for="tk in xLabels" :key="`x${tk}`" :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xTickText(tk) }}</text>
+        <text v-for="tk in yTicks" :key="`y${tk}`" :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
         <text :x="svgWidth - M.r" :y="svgHeight - 4" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.xAxis(unitText) }}</text>
         <text x="4" :y="M.t - 8" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.yAxis }}</text>
         <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="none" :style="{ stroke: chartTheme.axis }" />
@@ -143,7 +143,7 @@
             </th>
             <td class="py-1 pr-3 text-right">{{ num(s.times.length) }}</td>
             <td class="py-1 pr-3 text-right">{{ s.fit ? fix(s.fit.beta) : '—' }}</td>
-            <td class="py-1 pr-3 text-right">{{ s.fit ? sci(s.fit.lambda) : '—' }}</td>
+            <td class="py-1 pr-3 text-right">{{ s.fit ? lambdaText(s.fit.lambda) : '—' }}</td>
             <td class="py-1 pr-3 text-right">{{ s.fit ? hours(instantMtbf(s.fit)) : '—' }}</td>
             <td class="py-1 pr-3" :style="{ color: s.fit ? trendColor(s.fit.beta) : undefined }">{{ s.fit ? trendText(s.fit.beta) : t.tooFew }}</td>
             <td v-if="!props.readonly && cuts.length" class="py-1 text-right">
@@ -181,6 +181,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { placeLabels } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 
@@ -277,9 +278,15 @@ const unitText = computed(() => props.unit ?? t.value.unit)
 // ---- 文字 ----
 const num = (v: number) => d3.format(',')(v)
 const fix = (v: number) => d3.format('.2f')(v)
-const sci = (v: number) => (v >= 0.01 && v < 1000 ? d3.format('.3~f')(v) : d3.format('.2~e')(v))
-const short = (v: number) => d3.format('~s')(v)
-const hours = (v: number) => t.value.hours(d3.format(',.0f')(v), unitText.value)
+const POWERS = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+/** 模型參數 λ 常常很小：不到 0.0001 的寫成 9.33×10⁻⁵ */
+function lambdaText(v: number): string {
+  if (!(v > 0 && v < 1e-4)) return numberText(v, 3)
+  const [head, exp] = v.toExponential(2).split('e-')
+  return `${Number(head)}×10⁻${exp.replace(/\d/g, (d) => POWERS[Number(d)])}`
+}
+/** 整數就好；個位數以下的（0.35 小時）留兩位有效數字 */
+const hours = (v: number) => t.value.hours(numberText(v, 2), unitText.value)
 const trendText = (b: number) => (b < 0.95 ? t.value.improving : b > 1.05 ? t.value.worsening : t.value.flat)
 const trendColor = (b: number) => (b < 0.95 ? chartTheme.success : b > 1.05 ? chartTheme.danger : chartTheme.textMuted)
 const segColor = (i: number) => chartPalette.categorical[i % chartPalette.categorical.length]
@@ -326,14 +333,16 @@ const niceLogTicks = (scale: d3.ScaleLogarithmic<number, number>) =>
     return [1, 2, 5].some((k) => Math.abs(m - k) < 1e-6)
   })
 const xTicks = computed(() => niceLogTicks(xScale.value))
+const xTickText = computed(() => ticksFormat(xTicks.value, null, true))
 /** 寫數字的刻度：太密時先寫 10 的次方，其他放得下才寫 */
 const xLabels = computed(() => {
   const isPower = (v: number) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-6
   const order = [...xTicks.value].sort((a, b) => Number(isPower(b)) - Number(isPower(a)))
-  const spots = placeLabels(order.map((v) => ({ text: short(v), spots: [{ x: sx(v), y: 0, anchor: 'middle' }] })), { fontSize: 10, gap: 6 })
+  const spots = placeLabels(order.map((v) => ({ text: xTickText.value(v), spots: [{ x: sx(v), y: 0, anchor: 'middle' }] })), { fontSize: 10, gap: 6 })
   return order.filter((_v, i) => spots[i])
 })
 const yTicks = computed(() => niceLogTicks(yScale.value).filter((v) => v >= 1))
+const yTickText = computed(() => ticksFormat(yTicks.value, null, true))
 
 const fitPath = (s: GrowthSegment, from: number, to: number) => {
   const fit = s.fit!

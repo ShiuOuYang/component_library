@@ -169,6 +169,7 @@ import {
   type DotStamp,
   type PlotRect,
 } from './utils/statusScatter'
+import { spanDecimals } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -633,7 +634,8 @@ let py = new Float32Array(0)
 let drawOrder: number[][] = []
 
 const defaultTickFormat = d3.format(',')
-const defaultEndFormat = d3.format(',.1f')
+/** 兩端的刻度：一位小數；座標的範圍不到 1 時多留幾位 */
+const defaultEndFormat = ([a, b]: number[]) => d3.format(`,.${Math.max(1, spanDecimals(Math.abs(b - a)) - 1)}f`)
 
 /** 座標軸與格線 */
 function renderAxes(): void {
@@ -642,7 +644,6 @@ function renderAxes(): void {
   const { width: w, height: h } = plot.value
   if (w <= 0 || h <= 0) return
   const fmt = props.tickFormat ?? defaultTickFormat
-  const endFmt = props.endTickFormat ?? defaultEndFormat
 
   const xTicks = props.showEndTicks
     ? ticksWithEnds(xs.ticks(Math.max(2, Math.floor(w / 90))), xs.domain() as [number, number], xs, 56)
@@ -650,14 +651,18 @@ function renderAxes(): void {
   const yTicks = props.showEndTicks
     ? ticksWithEnds(ys.ticks(Math.max(2, Math.floor(h / 50))), ys.domain() as [number, number], ys, 22)
     : ys.ticks(Math.max(2, Math.floor(h / 50))).map((value) => ({ value, isEnd: false }))
-  const label = (t: { value: number; isEnd: boolean }) => (t.isEnd ? endFmt(t.value) : fmt(t.value))
+  type EndTick = { value: number; isEnd: boolean }
+  const labeler = (ticks: EndTick[], domain: number[]) => {
+    const endFmt = props.endTickFormat ?? defaultEndFormat(domain)
+    return (v: d3.NumberValue) => (ticks.find((t) => t.value === +v)?.isEnd ? endFmt(+v) : fmt(+v))
+  }
 
   if (xAxisRef.value) {
-    const axis = d3.axisBottom(xs).tickValues(xTicks.map((t) => t.value)).tickFormat((v) => label(xTicks.find((t) => t.value === +v)!))
+    const axis = d3.axisBottom(xs).tickValues(xTicks.map((t) => t.value)).tickFormat(labeler(xTicks, xs.domain()))
     d3.select(xAxisRef.value).call(axis)
   }
   if (yAxisRef.value) {
-    const axis = d3.axisLeft(ys).tickValues(yTicks.map((t) => t.value)).tickFormat((v) => label(yTicks.find((t) => t.value === +v)!))
+    const axis = d3.axisLeft(ys).tickValues(yTicks.map((t) => t.value)).tickFormat(labeler(yTicks, ys.domain()))
     d3.select(yAxisRef.value).call(axis)
   }
 

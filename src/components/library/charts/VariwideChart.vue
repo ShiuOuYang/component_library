@@ -205,6 +205,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -341,10 +342,17 @@ const aboveCount = computed(() => (hasRef.value ? bars.value.filter(isAbove).len
 const aboveWeightShare = computed(() => bars.value.filter(isAbove).reduce((s, b) => s + b.weightShare, 0))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
-const weightFmt = (v: number) => (props.weightFormat ? props.weightFormat(v) : defaultFormat(Number(v.toPrecision(6))))
-const areaFmt = (v: number) => (props.areaFormat ? props.areaFormat(v) : d3.format(',.0f')(v))
+const fmt = (v: number) => {
+  const [lo, hi] = yScaleRaw.value.domain()
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 6, hi - lo)
+}
+const weightSpan = computed(() => {
+  const [lo, hi] = d3.extent(bars.value, (b) => b.weight)
+  return lo === undefined ? 0 : hi - lo
+})
+const weightFmt = (v: number) => (props.weightFormat ? props.weightFormat(v) : numberText(v, 6, weightSpan.value))
+/** 面積（單價 × 數量）取整數就好；個位數以下的留兩位有效數字 */
+const areaFmt = (v: number) => (props.areaFormat ? props.areaFormat(v) : numberText(v, 2))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const withWeightUnit = (s: string) => (props.weightUnit ? `${s} ${props.weightUnit}` : s)
 const pct = (v: number) => d3.format('.1%')(v)
@@ -398,9 +406,10 @@ function toggleImproved(key: string): void {
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 const yScaleRaw = computed(() => d3.scaleLinear().domain(variwideDomain(bars.value, [props.reference])).nice(5))
-const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))
+const yTickValues = computed(() => countTicks(yScaleRaw.value.ticks(5), () => bars.value.every((b) => Number.isInteger(b.value))))
+const yTickText = computed(() => ticksFormat(yTickValues.value, props.valueFormat, true))
 const RIGHT = 10
-const left = computed(() => Math.ceil(d3.max(yScaleRaw.value.ticks(5), (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20) + 10)
+const left = computed(() => Math.ceil(d3.max(yTickValues.value, (v) => estimateTextWidth(yTickText.value(v), 10)) ?? 20) + 10)
 const plotW = computed(() => Math.max(10, svgWidth.value - left.value - RIGHT))
 const names = computed(() =>
   bandNames(
@@ -412,7 +421,7 @@ const names = computed(() =>
 const M = computed(() => ({ l: left.value, r: RIGHT, t: 18, b: names.value.height + 18 }))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
-const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
+const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: yTickText.value(v) })))
 const gapHalf = computed(() => Math.max(0, props.gap) / 2)
 const refY = computed(() => (hasRef.value ? yScale.value(props.reference as number) : null))
 const refText = computed(() => {

@@ -123,6 +123,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { barPath, prepareRanking, truncateText, type RankItem } from './utils/horizontalBar'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -348,8 +349,7 @@ const total = computed(() => {
   return sum > 0 ? sum : null
 })
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6))
 const fmtPercent = d3.format('.1%')
 
 /** 事件送出原始物件（不是 Vue 的響應式代理），呼叫端才能用 === 比對自己的資料 */
@@ -516,13 +516,14 @@ const rows = computed<RowView[]>(() => {
   })
 })
 
-const compact = d3.format('~s')
-
 const axisTicks = computed(() => {
   const xs = xScale.value
   const [r0, r1] = xs.range()
   const count = Math.max(2, Math.floor((r1 - r0) / 80))
-  return xs.ticks(count).map((v) => ({ value: v, x: xs(v), label: Math.abs(v) >= 1000 ? compact(v) : fmt(v) }))
+  const ticks = countTicks(xs.ticks(count), () => items.value.every((d) => Number.isInteger(d.value)))
+  const short = ticksFormat(ticks, null, true)
+  const full = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ value: v, x: xs(v), label: Math.abs(v) >= 1000 ? short(v) : full(v) }))
 })
 
 const referenceViews = computed(() =>

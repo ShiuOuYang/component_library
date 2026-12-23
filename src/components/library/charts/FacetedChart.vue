@@ -239,6 +239,8 @@ import { useTouchHover } from './composables/useTouchHover';
 import { tooltipPlacement } from './utils/tooltipPlacement';
 import { nearestIndex } from './utils/timeSeries';
 import { estimateTextWidth } from './utils/chartText';
+import { roundHalfUp } from './utils/kpi';
+import { decimalsIn, numberText } from './utils/numberText';
 import type {
   BrushMode,
   ChartAxisDomainEvent,
@@ -262,7 +264,6 @@ import {
 } from './composables/faceChart/facetHelpers';
 import {
   averageGap,
-  decimalsOf,
   facetBeforeAfter,
   facetSeries,
   facetSeriesStat,
@@ -855,12 +856,12 @@ function valueText(index: number, s: FacetSeries, v: number | null): string {
   if (v === null) return '—';
   const f = props.facets[index];
   const format = s.side === 'right' ? f.yRightAxisFormat : f.yLeftAxisFormat;
-  return format ? format(v) : v.toLocaleString(i18n.value.code, { maximumFractionDigits: 4 });
+  return format ? format(v) : numberText(v, 4, 0, 4);
 }
 /** 差值：與兩個數字同樣的小數位數，畫面上的數字才對得起來 */
 function deltaText(index: number, s: FacetSeries, from: number | null, to: number | null): string {
   if (from === null || to === null) return '';
-  const d = Number((to - from).toFixed(Math.max(decimalsOf(from), decimalsOf(to))));
+  const d = roundHalfUp(to - from, decimalsIn([from, to]));
   return `(${d > 0 ? '+' : d < 0 ? '−' : '±'}${valueText(index, s, Math.abs(d))})`;
 }
 

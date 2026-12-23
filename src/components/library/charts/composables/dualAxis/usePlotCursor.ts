@@ -102,10 +102,14 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
   /** 還原成資料原本的型別（時間軸為 Date），格式化函式才收得到對的東西 */
   const rawX = (item: CursorItem) => item.series.layer.xValue!(item.series.rows[item.i])
   const xText = (item: CursorItem): string => formatXValue(rawX(item), props.xAxisFormat, i18n.value)
-  function valueText(item: CursorItem): string {
-    const format = item.series.side === 'right' ? props.yRightAxisFormat : props.yLeftAxisFormat
-    return format ? format(item.value) : formatReading(item.value, i18n.value)
+  /** 一側 Y 軸的數值；軸的範圍很窄時（9,999.9～10,000.1）多留幾位小數 */
+  function readingText(value: number, right: boolean): string {
+    const format = right ? props.yRightAxisFormat : props.yLeftAxisFormat
+    if (format) return format(value)
+    const [a, b] = ((right ? yRightScale : yLeftScale).value?.domain() ?? [0, 0]).map(Number)
+    return formatReading(value, Math.abs(b - a))
   }
+  const valueText = (item: CursorItem): string => readingText(item.value, item.series.side === 'right')
 
   // ===== 位置 =====
 
@@ -226,8 +230,7 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
     if (!tooltipVisible.value || !p) return null
     if (p.layer.type === 'trigger-line') {
       const { value, label, type, yAxis } = p.data as { value: number; label?: string; type?: string; yAxis?: string }
-      const format = yAxis === 'right' ? props.yRightAxisFormat : props.yLeftAxisFormat
-      const text = type === 'vertical' ? formatXValue(props.xScaleType === 'time' ? new Date(value) : value, props.xAxisFormat, i18n.value) : format ? format(value) : formatReading(value, i18n.value)
+      const text = type === 'vertical' ? formatXValue(props.xScaleType === 'time' ? new Date(value) : value, props.xAxisFormat, i18n.value) : readingText(value, yAxis === 'right')
       return { x: '', rows: [{ label: label || i18n.value.chart.layerTypes['trigger-line'], color: p.layer.color ?? '#9ca3af', text, active: false }], total: null, more: 0 }
     }
     const h = hovered.value

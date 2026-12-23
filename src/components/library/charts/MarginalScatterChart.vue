@@ -211,6 +211,7 @@ import {
   type MarginalLimits,
   type MarginalPoint,
 } from './utils/marginalScatter'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -323,10 +324,9 @@ const colorOf = (i: number) => palette.value[i % palette.value.length] ?? chartP
 const pointColor = (p: MarginalPoint) => colorOf(Math.max(0, groupKeys.value.indexOf(p.group)))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
 const minus = (s: string) => s.replace(/^-/, '−')
-const fmtX = (v: number) => minus(props.xFormat ? props.xFormat(v) : defaultFormat(Number(v.toPrecision(4))))
-const fmtY = (v: number) => minus(props.yFormat ? props.yFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmtX = (v: number) => minus(props.xFormat ? props.xFormat(v) : numberText(v, 4, xDomain.value[1] - xDomain.value[0]))
+const fmtY = (v: number) => minus(props.yFormat ? props.yFormat(v) : numberText(v, 4, yDomain.value[1] - yDomain.value[0]))
 const withUnitX = (s: string) => (props.xUnit ? `${s} ${props.xUnit}` : s)
 const withUnitY = (s: string) => (props.yUnit ? `${s} ${props.yUnit}` : s)
 const xName = computed(() => props.xLabel || 'X')
@@ -386,9 +386,10 @@ const limitValues = (l: MarginalLimits['x']): number[] => {
 const xDomain = computed(() => extent([...points.value.map((p) => p.x), ...limitValues(props.limits?.x)]))
 const yDomain = computed(() => extent([...points.value.map((p) => p.y), ...limitValues(props.limits?.y)]))
 const yTickValues = computed(() => d3.scaleLinear().domain(yDomain.value).ticks(Math.max(2, Math.min(8, Math.floor(svgHeight.value / 70)))))
+const yTickText = computed(() => ticksFormat(yTickValues.value, props.yFormat))
 /** 版面：主圖 [x0, x1] × [y0, y1]；上方直方圖從 top 到 y0，右側從 x1 到 right */
 const L = computed(() => {
-  const yw = d3.max(yTickValues.value, (v) => estimateTextWidth(fmtY(v), 10)) ?? 20
+  const yw = d3.max(yTickValues.value, (v) => estimateTextWidth(yTickText.value(v), 10)) ?? 20
   const x0 = Math.ceil(Math.max(yw, estimateTextWidth(yAxisText.value, 10) - 6)) + 12
   const right = svgWidth.value - 6
   const margin = Math.max(36, Math.min(80, Math.min(svgWidth.value, svgHeight.value) * 0.16))
@@ -400,8 +401,12 @@ const L = computed(() => {
 })
 const xs = computed(() => d3.scaleLinear().domain(xDomain.value).range([L.value.x0, L.value.x1]))
 const ys = computed(() => d3.scaleLinear().domain(yDomain.value).range([L.value.y1, L.value.y0]))
-const xTicks = computed(() => xs.value.ticks(Math.max(2, Math.min(8, Math.floor((L.value.x1 - L.value.x0) / 70)))).map((v) => ({ v, x: xs.value(v), label: fmtX(v) })))
-const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(ys.value(v)) + 0.5, label: fmtY(v) })))
+const xTicks = computed(() => {
+  const ticks = xs.value.ticks(Math.max(2, Math.min(8, Math.floor((L.value.x1 - L.value.x0) / 70))))
+  const text = ticksFormat(ticks, props.xFormat)
+  return ticks.map((v) => ({ v, x: xs.value(v), label: minus(text(v)) }))
+})
+const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(ys.value(v)) + 0.5, label: minus(yTickText.value(v)) })))
 
 // === 框選 ===
 const brushState = ref<BrushRange | null>(props.brush)
@@ -504,7 +509,7 @@ const groupStats = computed(() =>
   statsByGroup.value.map((g) => ({
     group: g.group,
     color: groupColor(g.group),
-    text: t.value.groupStat(g.group, g.n, g.r === null ? '' : rFmt(g.r), g.fit ? minus(defaultFormat(Number(g.fit.slope.toPrecision(3)))) : ''),
+    text: t.value.groupStat(g.group, g.n, g.r === null ? '' : rFmt(g.r), g.fit ? numberText(g.fit.slope, 3) : ''),
   }))
 )
 const groupLines = computed(() =>

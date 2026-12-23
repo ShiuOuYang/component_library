@@ -222,6 +222,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
 import { estimateTextWidth } from './utils/chartText'
+import { tickX } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { clipText } from '../shared/textClip'
 import { useLocale } from '../shared/config'
 
@@ -360,9 +362,8 @@ const lastTime = (g: SurvivalGroup) => g.records.reduce((m, r) => Math.max(m, r.
 const stepTimes = computed(() => [...new Set(groups.value.flatMap((g) => g.records.map((r) => r.time)))].sort((a, b) => a - b))
 
 // === 文字 ===
-const defaultTime = d3.format(',~f')
 const timeText = (v: number) => {
-  const s = props.timeFormat ? props.timeFormat(v) : defaultTime(Number(v.toPrecision(4)))
+  const s = props.timeFormat ? props.timeFormat(v) : numberText(v, 4, xDomain.value[1] - xDomain.value[0])
   return props.timeUnit ? `${s} ${props.timeUnit}` : s
 }
 const labelText = (k: string) => (props.labelFormat ? props.labelFormat(k) : k)
@@ -426,7 +427,9 @@ const yOf = (s: number) => M.value.t + (1 - s) * plotH.value
 const yTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((v) => ({ v, y: Math.round(yOf(v)) + 0.5, label: `${v * 100}%` })))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 80)))
-  return xScale.value.ticks(n).map((v) => ({ v, x: xScale.value(v), label: props.timeFormat ? props.timeFormat(v) : defaultTime(v) }))
+  const ticks = xScale.value.ticks(n)
+  const text = ticksFormat(ticks, props.timeFormat)
+  return ticks.map((v) => ({ v, x: tickX(xScale.value(v), text(v), 10, svgWidth.value), label: text(v) }))
 })
 
 const palette = computed(() => (props.colors?.length ? props.colors : chartPalette.categorical))

@@ -44,7 +44,7 @@
           </g>
           <g v-for="t in xTickList" :key="`x${t}`">
             <line :x1="x(valueToX(t, dist))" :x2="x(valueToX(t, dist))" :y1="M.top" :y2="M.top + plotH" :style="{ stroke: chartTheme.grid }" />
-            <text :x="x(valueToX(t, dist))" :y="M.top + plotH + 16" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ fmt(t) }}</text>
+            <text :x="x(valueToX(t, dist))" :y="M.top + plotH + 16" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ xTickText(t) }}</text>
           </g>
           <text :x="M.left - 6" :y="M.top - 14" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">%</text>
           <text v-if="props.unit" :x="effectiveWidth - M.right" :y="M.top + plotH + 32" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
@@ -172,6 +172,7 @@ import {
   type ProbabilityFit,
   type ProbabilityPoint,
 } from './utils/probability'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -343,9 +344,14 @@ function outside(fit: ProbabilityFit, pt: ProbabilityPoint): boolean {
 }
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
-const sig = (v: number) => defaultFormat(Number(v.toPrecision(4)))
+/** 資料的範圍：很窄時（10,000.1～10,000.4）多留幾位小數 */
+const valueSpan = computed(() => {
+  const [lo, hi] = d3.extent(fits.value.flatMap((f) => f.fit.points.map((p) => p.value)))
+  return lo === undefined ? 0 : hi - lo
+})
+const sig = (v: number) => numberText(v, 4, valueSpan.value)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : sig(v))
+const xTickText = computed(() => ticksFormat(xTickList.value, props.valueFormat))
 const num = (v: number) => (Number.isFinite(v) ? d3.format('.3f')(v) : '—')
 const pct = (p: number) => `${Number((p * 100).toPrecision(3))}%`
 const pctTick = (p: number) => String(Number((p * 100).toPrecision(3)))

@@ -6,6 +6,14 @@ import { clearAnnouncements } from '@/components/library/shared/useAnnouncer'
 import type { ProcessTimer } from '@/components/library/shared/processTimers'
 
 const MIN = 60_000
+/**
+ * 過了 ms 毫秒：撥快時鐘，再走一秒讓畫面更新。
+ * 元件每半秒更新一次，一格一格走完 36 分鐘要重畫四千多次，在 CI 上會逾時
+ */
+async function pass(ms: number) {
+  vi.setSystemTime(Date.now() + ms - 1000)
+  await vi.advanceTimersByTimeAsync(1000)
+}
 const assertive = () => document.querySelector<HTMLElement>('[data-chpt-announcer="assertive"]')?.textContent ?? ''
 
 let wrapper: VueWrapper | null = null
@@ -64,16 +72,16 @@ describe('ChptProcessTimers', () => {
     await card('o1').get('[data-timer-start]').trigger('click')
     expect(events).toContainEqual(['start', 'o1', 10 * MIN])
     expect(timers.value[0].startedAt).toBe(Date.now())
-    await vi.advanceTimersByTimeAsync(4 * MIN)
+    await pass(4 * MIN)
     expect(clock('o1')).toBe('06:00')
-    await vi.advanceTimersByTimeAsync(5 * MIN + 30_000)
+    await pass(5 * MIN + 30_000)
     expect(card('o1').get('[data-timer-state]').text()).toBe('快到了')
-    await vi.advanceTimersByTimeAsync(31_000)
+    await pass(31_000)
     expect(card('o1').attributes('data-state')).toBe('done')
     expect(events.filter((e) => e[0] === 'due')).toEqual([['due', 'o1']])
     await vi.advanceTimersByTimeAsync(200)
     expect(assertive()).toContain('Oven 1')
-    await vi.advanceTimersByTimeAsync(2 * MIN)
+    await pass(2 * MIN)
     expect(clock('o1')).toMatch(/^\+02:0[01]$/)
     expect(events.filter((e) => e[0] === 'due')).toHaveLength(1)
   })
@@ -81,7 +89,7 @@ describe('ChptProcessTimers', () => {
   it('takes out a done slot and reports the overdue time', async () => {
     const { timers, events } = mountTimers()
     await card('o1').get('[data-timer-start]').trigger('click')
-    await vi.advanceTimersByTimeAsync(13 * MIN)
+    await pass(13 * MIN)
     await card('o1').get('[data-timer-ack]').trigger('click')
     expect(events).toContainEqual(['ack', 'o1'])
     expect(card('o1').find('[data-timer-ack]').exists()).toBe(false)
@@ -96,13 +104,13 @@ describe('ChptProcessTimers', () => {
   it('pauses and resumes without losing time', async () => {
     const { events } = mountTimers()
     await card('o2').get('[data-timer-start]').trigger('click')
-    await vi.advanceTimersByTimeAsync(5 * MIN)
+    await pass(5 * MIN)
     await card('o2').get('[data-timer-pause]').trigger('click')
     expect(card('o2').attributes('data-state')).toBe('paused')
-    await vi.advanceTimersByTimeAsync(30 * MIN)
+    await pass(30 * MIN)
     expect(clock('o2')).toBe('15:00')
     await card('o2').get('[data-timer-resume]').trigger('click')
-    await vi.advanceTimersByTimeAsync(MIN)
+    await pass(MIN)
     expect(clock('o2')).toBe('14:00')
     expect(events.map((e) => e[0])).toEqual(['start', 'pause', 'resume'])
   })
@@ -110,7 +118,7 @@ describe('ChptProcessTimers', () => {
   it('needs two clicks to stop', async () => {
     const { events } = mountTimers()
     await card('o1').get('[data-timer-start]').trigger('click')
-    await vi.advanceTimersByTimeAsync(2 * MIN)
+    await pass(2 * MIN)
     await card('o1').get('[data-timer-stop]').trigger('click')
     expect(card('o1').get('[data-timer-stop]').text()).toContain('確定停止？')
     expect(card('o1').attributes('data-state')).toBe('running')

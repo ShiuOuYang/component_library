@@ -238,6 +238,7 @@ import {
   type MekkoInput,
   type MekkoRect,
 } from './utils/marimekko'
+import { numberText, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -361,7 +362,7 @@ const labelFill = (r: MekkoRect) => (props.mode === 'residual' ? (Math.abs(r.cel
 
 // ---- 文字 ----
 const fmtValue = (v: number) => {
-  const s = props.valueFormat ? props.valueFormat(v) : d3.format(',~d')(Math.round(v * 100) / 100)
+  const s = props.valueFormat ? props.valueFormat(v) : numberText(v, 2, 0, 2)
   return props.unit ? `${s} ${props.unit}` : s
 }
 const fmtPct = (v: number) => `${d3.format('.1f')(v * 100)}%`
@@ -375,7 +376,7 @@ function cellLines(r: MekkoRect): string[] {
   const s = t.value
   const c = r.cell
   const lines = [`${c.x} · ${c.y}`, fmtValue(c.value), s.shares(fmtPct(c.share), c.x, fmtPct(c.shareTotal))]
-  if (props.mode === 'residual') lines.push(s.residualLine(d3.format('+.2f')(c.residual), fmtValue(Math.round(c.expected * 10) / 10)))
+  if (props.mode === 'residual') lines.push(s.residualLine(d3.format('+.2f')(c.residual), fmtValue(tidyNumber(c.expected, 3))))
   return lines
 }
 

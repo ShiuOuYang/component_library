@@ -179,7 +179,7 @@ const propsRows = [
   { name: 'legendPosition / legendWidth', type: "'right' | 'bottom' | 'none' / number", def: "'right' / 200", desc: '圖例位置與右側圖例寬度；圓會小於 160px 時（例如手機），先把右側圖例縮到內容的寬度，還是不夠就改放下方；圓不到 120px 時只寫百分比' },
   { name: 'showLegendValues', type: 'boolean', def: 'true', desc: '圖例顯示數值與百分比' },
   { name: 'showCenter / centerLabel', type: 'boolean / string', def: "true / '總計'", desc: '環圈中央顯示總數與說明文字' },
-  { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '數值格式' },
+  { name: 'valueFormat', type: '(v) => string', def: '千分位、最多 6 位小數', desc: '數值格式' },
   { name: 'hiddenKeys', type: 'string[]', def: '[]', desc: '隱藏的項目，可 v-model:hidden-keys；點圖例也會切換' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '強調某一塊（突出、其他塊變淡）' },
   { name: 'selectable', type: "'none' | 'single' | 'multiple'", def: "'none'", desc: '點扇形（或鍵盤 Enter）選取：單選或複選；選取的扇形突出、其他變淡，中央顯示選取合計' },

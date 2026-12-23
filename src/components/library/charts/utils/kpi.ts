@@ -81,9 +81,3 @@ export function roundHalfUp(n: number, digits: number): number {
   return (Math.sign(n) * Math.round(Number((Math.abs(n) * f).toPrecision(15)))) / f
 }
 
-/** 小數位數（最多 4 位） */
-export function kpiDecimals(n: number): number {
-  const text = String(Number(n.toPrecision(12)))
-  const dot = text.indexOf('.')
-  return dot < 0 || text.includes('e') ? 0 : Math.min(4, text.length - dot - 1)
-}

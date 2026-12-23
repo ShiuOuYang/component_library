@@ -41,6 +41,21 @@ export const tickWidth = (text: string): number => estimateTextWidth(text, TICK_
 /** 一組刻度文字裡最寬的 */
 export const widestTick = (texts: readonly string[]): number => texts.reduce((m, t) => Math.max(m, tickWidth(t)), 0)
 
+/**
+ * 軸旁邊要留多寬，最長的刻度文字才不會被切掉：至少 min，最多 max
+ * @param beside 同一側除了文字還要多少：文字兩邊的空白、軸的名稱、色階
+ */
+export function axisRoom(texts: readonly string[], fontSize: number, { min, beside = 10, max = Infinity }: { min: number; beside?: number; max?: number }): number {
+  const widest = texts.reduce((m, s) => Math.max(m, estimateTextWidth(s, fontSize)), 0)
+  return Math.max(min, Math.min(max, Math.ceil(widest) + beside))
+}
+
+/** 置中的刻度文字：最前面、最後面的會超出圖時往裡移一點 */
+export function tickX(x: number, text: string, fontSize: number, right: number, left = 0): number {
+  const half = estimateTextWidth(text, fontSize) / 2
+  return Math.max(left + half, Math.min(right - half, x))
+}
+
 /** 寬 width 的刻度文字轉 deg 度後，從 X 軸往下佔多高 */
 export function rotatedHeight(width: number, deg: number): number {
   if (!deg) return TICK_HEIGHT

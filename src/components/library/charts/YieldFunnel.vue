@@ -102,12 +102,12 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
-import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameRows } from './composables/useFrameHeight'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './utils/bullet'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -202,8 +202,7 @@ const isWorst = (i: number) => props.highlightWorst && i === result.value.worstI
 /** 所有長條同一個顏色：寬度才是重點；最大損失用文字與標籤標出，不靠長條換色 */
 const barColor = computed(() => props.color ?? chartPalette.primary)
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(v))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6))
 const pct = (r: number) => `${(Math.max(0, Math.min(1, r)) * 100).toFixed(3)}%`
 const pctText = (r: number) => `${(r * 100).toFixed(props.percentDigits)}%`
 

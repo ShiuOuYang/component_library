@@ -255,6 +255,7 @@ import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -481,10 +482,10 @@ const rateText = computed(() => {
   // 很少發生時用「每天」，免得都是 0.1
   const daily = Math.max(r.inside, r.outside) < 0.5
   const f = (v: number) => {
-    const n = d3.format('.2~r')(daily ? v * 24 : v)
+    const n = numberText(daily ? v * 24 : v, 2)
     return daily ? t.value.perDay(n) : t.value.perHour(n)
   }
-  const times = r.inside > 0 && r.outside > 0 ? t.value.rateTimes(d3.format('.2~r')(r.inside / r.outside)) : ''
+  const times = r.inside > 0 && r.outside > 0 ? t.value.rateTimes(numberText(r.inside / r.outside, 2)) : ''
   return `${t.value.rate(f(r.inside), f(r.outside))}${times}`
 })
 

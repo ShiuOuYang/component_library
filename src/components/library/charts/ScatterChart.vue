@@ -26,7 +26,7 @@
               <line v-for="t in yTicks" :key="`gy${t}`" x1="0" :x2="plotW" :y1="yScale(t)" :y2="yScale(t)" />
             </g>
             <g font-size="11" :style="{ fill: chartTheme.textMuted }">
-              <text v-for="t in xTicks" :key="`tx${t}`" :x="xScale(t)" :y="plotH + 16" text-anchor="middle">{{ xTickFormat(t) }}</text>
+              <text v-for="t in xTicks" :key="`tx${t}`" :x="tickX(xScale(t), xTickFormat(t), 11, plotW + M.right, -M.left)" :y="plotH + 16" text-anchor="middle">{{ xTickFormat(t) }}</text>
               <text v-for="t in yTicks" :key="`ty${t}`" x="-8" :y="yScale(t)" text-anchor="end" dy="0.32em">{{ yTickFormat(t) }}</text>
             </g>
             <line x1="0" :x2="plotW" :y1="plotH" :y2="plotH" :style="{ stroke: chartTheme.axis }" />
@@ -219,6 +219,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nearestPointIndex, resolveCanvasColor } from './utils/largeData'
 import { bandPoints, formatEquation, indicesInRect, linearRegression, predict, type Regression, type ScatterPoint } from './utils/scatter'
+import { axisRoom, tickX } from './utils/axisLabels'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -322,9 +324,15 @@ const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (
 // ---- 版面 ----
 const xAxisTitle = computed(() => i18n.value.scatter.axisTitle(props.xLabel, props.xUnit))
 const yAxisTitle = computed(() => i18n.value.scatter.axisTitle(props.yLabel, props.yUnit))
-const M = computed(() => ({ top: 12, right: 16, bottom: xAxisTitle.value ? 46 : 28, left: yAxisTitle.value ? 64 : 48 }))
+const MY = computed(() => ({ top: 12, bottom: xAxisTitle.value ? 46 : 28 }))
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({
+  ...MY.value,
+  right: 16,
+  left: axisRoom(yTicks.value.map(yTickFormat), 11, { min: yAxisTitle.value ? 64 : 48, beside: yAxisTitle.value ? 32 : 12, max: effectiveWidth.value * 0.35 }),
+}))
 const plotW = computed(() => Math.max(10, effectiveWidth.value - M.value.left - M.value.right))
-const plotH = computed(() => Math.max(10, effectiveHeight.value - M.value.top - M.value.bottom))
+const plotH = computed(() => Math.max(10, effectiveHeight.value - MY.value.top - MY.value.bottom))
 
 // ---- 資料 ----
 const finite = computed(() => props.data.map((_, i) => i).filter((i) => Number.isFinite(props.data[i].x) && Number.isFinite(props.data[i].y)))
@@ -430,7 +438,7 @@ const fits = computed<Fit[]>(() => {
   }
   return out
 })
-const numFmt = (n: number) => d3.format(',~r')(Number(n.toPrecision(4)))
+const numFmt = (n: number) => numberText(n, 4)
 const equation = (reg: Regression) => formatEquation(reg, numFmt)
 
 // ---- 選取 ----
@@ -588,7 +596,8 @@ watch(visible, (v) => {
 
 /** 數值文字；digits 是有效位數（平均值用 4 位就夠） */
 const fmtValue = (v: number, axis: 'x' | 'y', digits = 6) => {
-  const s = props.valueFormat ? props.valueFormat(v, axis) : d3.format(',~f')(Number(v.toPrecision(digits)))
+  const [lo, hi] = (axis === 'x' ? xScale : yScale).value.domain()
+  const s = props.valueFormat ? props.valueFormat(v, axis) : numberText(v, digits, Math.abs(hi - lo))
   const u = axis === 'x' ? props.xUnit : props.yUnit
   return u ? `${s} ${u}` : s
 }
