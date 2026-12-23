@@ -195,7 +195,7 @@ import {
 import { numberText } from './utils/numberText'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 
 /**
  * RadialBarChart —— 環形長條圖（達成率圈）
@@ -444,6 +444,8 @@ const rings = computed(() => {
     const sy = -Math.cos(ta)
     return { x1: sx * (g.inner - 2), y1: sy * (g.inner - 2), x2: sx * (g.outer + 2), y2: sy * (g.outer + 2) }
   }
+  // 名稱在左上缺口往左排，可用到外圈邊緣
+  const labels = clipNames(items.value.map((it) => `${it.name} ${it.ratio !== null ? pct(it.ratio) : fmt(it.value)}`), Math.max(24, R.value - 14), { size: 11, min: 3 })
   return items.value.map((it, i) => {
     const g = geometry.value[i]
     const a0 = start.value
@@ -457,7 +459,6 @@ const rings = computed(() => {
     // 時間進度到 100% 時跟目標重疊，不重複畫
     const paceTick = it.expected !== undefined && it.target !== null && it.expected < it.target && it.expected <= maxValue.value ? tickAt(it.expected, g) : null
     const mid = (g.inner + g.outer) / 2
-    const labelText = `${it.name} ${it.ratio !== null ? pct(it.ratio) : fmt(it.value)}`
     return {
       item: it,
       track,
@@ -466,8 +467,7 @@ const rings = computed(() => {
       paceTick,
       color: ringColor(it, i),
       labelY: -mid,
-      // 名稱在左上缺口往左排，可用到外圈邊緣
-      label: showLabels.value && g.outer - g.inner >= 9 ? clipText(labelText, Math.max(24, R.value - 14), { min: 3 }) : '',
+      label: showLabels.value && g.outer - g.inner >= 9 ? labels[i] : '',
       strong: isAct || isSel,
       selected: isSel,
       dim: act !== null ? !isAct : filter !== null ? it.status !== filter : sel !== null && !isSel,
@@ -646,6 +646,5 @@ defineExpose({
   paint-order: stroke;
   stroke-width: 3px;
   stroke-linejoin: round;
-  pointer-events: none;
 }
 </style>

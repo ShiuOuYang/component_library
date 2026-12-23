@@ -198,6 +198,7 @@ import {
 } from './utils/divergingBar'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { nameClipper, textWidth } from '../shared/textClip'
 
 /**
  * DivergingBarChart —— 發散長條圖（李克特量表）
@@ -315,9 +316,8 @@ watch(nLevels, (n) => {
 
 // === 版面 ===
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
-const textW = (s: string, size = 12) => [...s].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? size : size * 0.58), 0)
 /** 左側標籤寬：依最長的標籤，但不超過 35% */
-const labelW = computed(() => Math.min(svgWidth.value * 0.35, Math.max(40, ...props.data.map((d) => textW(d.label))) + 10))
+const labelW = computed(() => Math.min(svgWidth.value * 0.35, Math.max(40, ...props.data.map((d) => textWidth(d.label))) + 10))
 const sideW = computed(() => (sideOn.value ? Math.min(90, svgWidth.value * 0.16) : 0))
 /** 列名與長條之間：寫左側合計的地方（列名要讓出來，長條頂到最左邊時才不會疊在一起） */
 const totalsPad = computed(() => (props.showSideTotals ? 34 : 6))
@@ -344,15 +344,7 @@ const rowY = (ri: number) => M.value.t + ri * bandH.value
 const leftEdge = (r: DivergingRow) => Math.min(0, ...r.segments.filter((s) => !s.side).map((s) => s.x0))
 const rightEdge = (r: DivergingRow) => Math.max(0, ...r.segments.filter((s) => !s.side).map((s) => s.x1))
 /** 標籤太長時截斷（完整名稱在 title） */
-function clip(s: string): string {
-  if (textW(s) <= labelW.value - 4) return s
-  let out = ''
-  for (const ch of s) {
-    if (textW(`${out}${ch}…`) > labelW.value - 4) break
-    out += ch
-  }
-  return `${out}…`
-}
+const clip = computed(() => nameClipper(props.data.map((d) => d.label), labelW.value - 4))
 
 /** 預設配色：負面紅、正面藍，越靠兩端越深；中立灰 */
 function levelColor(level: number): string {

@@ -86,8 +86,8 @@
               dy="0.35em"
               :text-anchor="labels.get(n.id)!.anchor"
               font-size="12"
+              class="select-none"
               :style="{ fill: chartTheme.text, opacity: nodeOpacity(n), paintOrder: 'stroke', stroke: chartTheme.surface, strokeWidth: 3, strokeLinejoin: 'round' }"
-              pointer-events="none"
             >
               {{ labels.get(n.id)!.text }}<tspan v-if="labels.get(n.id)!.withValue" :style="{ fill: chartTheme.textMuted }" font-size="11">{{ ` ${fmtValue(n.value)}` }}</tspan>
             </text>

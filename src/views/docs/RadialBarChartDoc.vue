@@ -14,7 +14,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">各線本日產量達成</h2>
         <p class="text-sm text-content-secondary mb-4">
           每筆資料給 <code>target</code>，圈上會畫目標刻度；達成率 ≥ 100% 綠色、介於 <code>warn-ratio</code>（預設 0.9）與 100% 黃色、更低紅色。
-          中間顯示達標數量，滑過或選取某圈時改顯示那一圈的數值。<strong>點圈選取</strong>（<code>v-model:selected</code>），
+          中間顯示達標數量，滑過或選取某圈時改顯示那一圈的數值。<strong>點圈或它的名稱選取</strong>（<code>v-model:selected</code>），
           Tab 進圖後 ↑ ↓ 逐圈、Enter 選取，Esc 先關閉提示、再清除選取。
         </p>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">

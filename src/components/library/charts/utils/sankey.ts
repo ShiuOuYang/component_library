@@ -10,7 +10,7 @@
  * 有循環的連線（A → B → A）無法畫成由左往右的流向，會被略過（cycles 回傳被略過的連線）。
  */
 
-import { estimateTextWidth, fitInside } from './chartText'
+import { estimateTextWidth, insideNames } from './chartText'
 import type { Box } from './labelPlacement'
 
 export interface SankeyNodeInput {
@@ -275,6 +275,7 @@ export function sankeyLabels(nodes: readonly SankeyNode[], { width, columns, val
   /** 名稱離節點多遠 */
   const GAP = 6
   const half = fontSize * 0.6
+  const labels = nodes.map((n) => n.label)
   const taken: Box[] = nodes.map((n) => ({ left: n.x0, right: n.x1, top: n.y0, bottom: n.y1 }))
   const out = new Map<string, SankeyLabel>()
 
@@ -317,7 +318,7 @@ export function sankeyLabels(nodes: readonly SankeyNode[], { width, columns, val
       taken.push(tall)
     } else {
       const widest = rooms[0].room >= rooms[1].room ? rooms[0] : rooms[1]
-      const text = fitInside(n.label, widest.room, fontSize)
+      const text = insideNames(labels, widest.room, fontSize)[labels.indexOf(n.label)]
       if (text) beside(text, false, estimateTextWidth(text, fontSize), widest.right)
     }
   }

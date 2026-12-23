@@ -112,10 +112,10 @@ describe('fishbone', () => {
     expect(layoutFishbone(d).rows).toHaveLength(5)
   })
 
-  it('fitText：依寬度截斷，中文算兩個單位', () => {
+  it('fitText：依寬度截斷，「…」也算在內', () => {
     expect(fitText('abc', 100)).toBe('abc')
-    expect(fitText('abcdefghij', 32)).toBe('abcde…')
-    expect(fitText('一二三四五', 32)).toBe('一二…')
-    expect(fitText('abc', 0)).toBe('ab…')
+    expect(fitText('abcdefghij', 48)).toBe('abcde…')
+    expect(fitText('一二三四五', 36)).toBe('一二…')
+    expect(fitText('abcdef', 0)).toBe('ab…')
   })
 })

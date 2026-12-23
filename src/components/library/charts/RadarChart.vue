@@ -50,7 +50,7 @@
             @mouseenter="onAxisEnter(i)"
             @click="emitAxis(i)"
           >
-            {{ a.label }}<tspan v-if="a.lowerIsBetter" font-size="10" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>
+            <title v-if="axisNames[i].full">{{ axisNames[i].full }}</title>{{ axisNames[i].text }}<tspan v-if="a.lowerIsBetter" font-size="10" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>
           </text>
         </g>
         <!-- 目標：虛線多邊形 -->
@@ -176,6 +176,8 @@ import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { sideRoom } from './utils/axisLabels'
+import { clipNames } from '../shared/textClip'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { labelAnchor, radarPoint, radarRatio, radarScales, seriesPolygon, type RadarAxis, type RadarSeries } from './utils/radar'
 import { numberText } from './utils/numberText'
@@ -297,6 +299,11 @@ const levelRatios = computed(() => Array.from({ length: Math.max(1, props.levels
 const ringPoints = (r: number) => props.axes.map((_, i) => radarPoint(i, props.axes.length, r, radius.value, cx.value, cy.value)).map((p) => `${p.x},${p.y}`).join(' ')
 const axisEnd = (i: number) => radarPoint(i, props.axes.length, 1, radius.value, cx.value, cy.value)
 const labelPos = (i: number) => radarPoint(i, props.axes.length, 1, radius.value + 12, cx.value, cy.value)
+/** 軸名稱：寫到圖的邊緣為止，放不下就截短（「越小越好」的箭頭要留 14px） */
+const axisNames = computed(() => {
+  const room = props.axes.map((a, i) => sideRoom(labelPos(i).x, labelAnchor(i, props.axes.length), effectiveWidth.value) - (a.lowerIsBetter ? 14 : 0))
+  return clipNames(props.axes.map((a) => a.label), room).map((text, i) => ({ text, full: text === props.axes[i].label ? null : props.axes[i].label }))
+})
 /** 第 i 軸的扇形：從中心到外圈再多一點，左右各半格 */
 function wedgePath(i: number): string {
   const n = props.axes.length

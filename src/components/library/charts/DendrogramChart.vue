@@ -213,7 +213,8 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { nameClipper } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import {
   bestClusterCount,
   clusterProfiles,
@@ -594,20 +595,21 @@ const hoverSubtree = computed(() => {
   return { ids: new Set(dendroNodes(n).map((x) => x.id)), members: new Set(n.members) }
 })
 
-const leafViews = computed(() =>
-  leaves.value.map((leaf, i) => {
+const leafViews = computed(() => {
+  const short = nameClipper(leaves.value.map((l) => labelText(l.key)), labelW.value, { size: 11 })
+  return leaves.value.map((leaf, i) => {
     const selected = selLeaf.value?.key === leaf.key
     const sub = hoverSubtree.value
     return {
       leaf,
       y: leafY(i),
-      label: truncateText(labelText(leaf.key), labelW.value, (s) => estimateTextWidth(s, 11)),
+      label: short(labelText(leaf.key)),
       color: colorOf(leaf.cluster),
       selected,
       dim: sub ? !sub.members.has(leaf.key) : false,
     }
   })
-)
+})
 
 const nodeViews = computed(() => {
   const r = root.value

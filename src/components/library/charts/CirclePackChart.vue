@@ -73,7 +73,7 @@
           </g>
           <!-- 標籤：焦點的子節點，圓夠大才寫 -->
           <g aria-hidden="true" class="pointer-events-none">
-            <template v-for="n in labeled" :key="`l${n.id}`">
+            <template v-for="(n, i) in labeled" :key="`l${n.id}`">
               <text
                 :x="sx(n.x)"
                 :y="sy(n.y) - (n.r * k > 30 ? 6 : 0)"
@@ -83,7 +83,7 @@
                 :font-weight="n.id === activeId ? 600 : 500"
                 :style="{ fill: chartTheme.text }"
                 :data-label="n.id"
-              >{{ fitLabel(n.name, n.r * k) }}</text>
+              >{{ labelTexts[i] }}</text>
               <text
                 v-if="n.r * k > 30"
                 :x="sx(n.x)"
@@ -134,7 +134,7 @@
             :data-match-row="m.id"
             @click="goToMatch(m)"
           >
-            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
+            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" :title="m.path.join(' › ')" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
             <span class="font-medium text-content-primary">{{ m.name }}</span>
             <span class="tabular-nums" aria-hidden="true">{{ valueText(m.value) }}</span>
           </button>
@@ -175,7 +175,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { findPackNode, packLabelFit, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
+import { findPackNode, packLabels, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
 import { numberText } from './utils/numberText'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
@@ -383,7 +383,7 @@ const drawn = computed(() => {
 })
 const focusChildren = computed(() => (focusNode.value?.childIds ?? []).map((id) => byId.value.get(id)).filter((n): n is PackNode => !!n))
 const labeled = computed(() => focusChildren.value.filter((n) => n.r * k.value >= props.labelMinRadius))
-const fitLabel = (name: string, radius: number) => packLabelFit(name, radius)
+const labelTexts = computed(() => packLabels(labeled.value.map((n) => ({ name: n.name, r: n.r * k.value }))))
 
 // === 顏色 ===
 const tops = computed(() => nodes.value.filter((n) => n.depth === 1).map((n) => n.name))

@@ -214,7 +214,8 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { nameClipper } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -467,12 +468,13 @@ watch(
 
 const rowViews = computed(() => {
   const x = xScale.value
+  const short = nameClipper(rows.value.map((r) => labelText(r.key)), labelW.value, { size: 11 })
   return rows.value.map((row, ri) => {
     const selected = !!selRow.value && selRow.value.key === row.key
     return {
       row,
       y: M.value.t + (ri + 0.5) * rowH.value,
-      label: truncateText(labelText(row.key), labelW.value, (s) => estimateTextWidth(s, 11)),
+      label: short(labelText(row.key)),
       x0: x(row.lower),
       x1: x(row.upper),
       xm: x(row.mean),

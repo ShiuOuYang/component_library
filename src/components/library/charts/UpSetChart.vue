@@ -159,6 +159,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { isKeyboardFocus } from './utils/keyboardFocus'
+import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildUpset,
@@ -178,7 +179,7 @@ import {
 import { wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * UpSetChart —— 集合交集圖
@@ -302,11 +303,8 @@ const maxRow = (c: UpsetCombo) => Math.max(...c.sets.map((s) => rowOf.value.get(
 const TOP = 22
 const ROW = 24
 const SETBAR = 72
-const labelW = computed(() => {
-  const units = d3.max(setList.value, (s) => [...s.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  // 窄的時候名稱最多占四成，不然看不到幾個組合
-  return Math.min(160, Math.max(48, effectiveWidth.value * 0.4), Math.max(48, units * 6.5 + 12))
-})
+// 窄的時候名稱最多占四成，不然看不到幾個組合
+const labelW = computed(() => axisRoom(setList.value.map((s) => s.name), 12, { min: 48, beside: 8, max: Math.min(160, effectiveWidth.value * 0.4) }))
 const matrixX = computed(() => SETBAR + labelW.value + 12)
 const cellW = computed(() => {
   const avail = effectiveWidth.value - matrixX.value - 8
@@ -349,9 +347,7 @@ const pct = (v: number) => (data.value.total ? `${d3.format('.1f')((v / data.val
 const comboName = (c: UpsetCombo) => (c.degree ? c.sets.join(i18n.value.upset.joiner) : i18n.value.upset.none)
 const comboAria = (c: UpsetCombo) =>
   i18n.value.upset.comboAria(comboName(c), props.mode === 'exclusive', fmtCount(c.count), pct(c.count))
-function shortLabel(s: string): string {
-  return clipText(s, labelW.value - 4, { min: 3 })
-}
+const shortLabel = computed(() => nameClipper(setList.value.map((s) => s.name), labelW.value - 4, { min: 3 }))
 const filterState = (name: string) => activeFilter.value[name] ?? null
 const filterStateLabel = (name: string) => {
   const st = filterState(name)

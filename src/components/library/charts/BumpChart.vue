@@ -114,7 +114,7 @@
               :style="{ fill: chartTheme.text, opacity: emphasis(r) === 'off' ? 0.5 : 1 }"
               data-label="start"
             >
-              {{ shortLabel(r.name) }}
+              <title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}
             </text>
             <text
               v-if="r.last !== null && (lastIdx(r) === props.periods.length - 1 || roomBetweenDots >= nameWidth(r))"
@@ -126,7 +126,7 @@
               :style="{ fill: chartTheme.text, opacity: emphasis(r) === 'off' ? 0.5 : 1 }"
               data-label="end"
             >
-              {{ shortLabel(r.name) }}
+              <title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}
               <tspan v-if="changeOf(r) !== null" :style="{ fill: changeColor(changeOf(r)!) }" font-size="11" data-change>{{ changeText(changeOf(r)!) }}</tspan>
             </text>
           </g>
@@ -164,7 +164,7 @@
             font-size="12"
             :font-weight="emphasis(n.row) === 'on' ? 600 : 400"
             :style="{ fill: chartTheme.text, opacity: emphasis(n.row) === 'off' ? 0.5 : 1 }"
-          >{{ shortLabel(n.row.name) }}</text>
+          ><title v-if="shortLabel(n.row.name) !== n.row.name">{{ n.row.name }}</title>{{ shortLabel(n.row.name) }}</text>
         </g>
       </ChartAxisPin>
 
@@ -243,11 +243,11 @@ import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type
 import { dodgeLabels } from './utils/dumbbell'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { fitBandLabels } from './utils/axisLabels'
+import { axisRoom, fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * BumpChart —— 排名變化圖
@@ -344,10 +344,7 @@ const M = { top: 28, bottom: 14 }
 const CHANGE = 40
 /** 數值模式時最左邊留給刻度的寬度 */
 const TICKS = computed(() => (props.display === 'value' ? 40 : 0))
-const labelW = computed(() => {
-  const units = d3.max(rows.value, (r) => [...r.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  return Math.min(Math.max(MIN_CHART_WIDTH, effectiveWidth.value) * 0.22, Math.max(36, units * 6.5 + 8))
-})
+const labelW = computed(() => Math.min(Math.max(MIN_CHART_WIDTH, effectiveWidth.value) * 0.22, axisRoom(rows.value.map((r) => r.name), 12, { min: 36, beside: 6 })))
 /** 圓點半徑 r、每期至少 step 寬時，整張圖要多寬 */
 const widthOf = (r: number, step: number) => (labelW.value + r) * 2 + 10 + CHANGE + TICKS.value + Math.max(0, props.periods.length - 1) * step
 /** 圓點大小與每期至少要有的寬度：放不下時先縮一號，還是放不下圖才變寬、在容器內左右捲動 */
@@ -385,7 +382,7 @@ const periodSpots = computed(() => {
 })
 /** 相鄰兩期的圓點之間能寫多寬：晚開始、早結束的序列，名稱寫在圖中間時才不會壓到別人的圓點 */
 const roomBetweenDots = computed(() => xScale.value.step() - 2 * dotR.value - 12)
-const nameWidth = (r: BumpRow) => estimateTextWidth(shortLabel(r.name), 12)
+const nameWidth = (r: BumpRow) => estimateTextWidth(shortLabel.value(r.name), 12)
 const rankY = computed(() => d3.scaleLinear().domain([1, Math.max(2, maxR.value)]).range([plotTop.value, plotBottom.value]))
 const valueExtent = computed(() => {
   const vs = rows.value.flatMap((r) => r.values.filter((v): v is number => v !== null))
@@ -522,9 +519,7 @@ function pointLines(r: BumpRow, p: number): string[] {
   if (props.valueType === 'value' && v !== null) lines.push(withUnit(v))
   return lines
 }
-function shortLabel(s: string): string {
-  return clipText(s, labelW.value - 4, { min: 3 })
-}
+const shortLabel = computed(() => nameClipper(rows.value.map((r) => r.name), labelW.value - 4, { min: 3 }))
 const ariaLabel = computed(() => i18n.value.bump.ariaLabel(props.title || i18n.value.bump.title, rows.value.length, props.periods.length))
 
 // ---- 高亮 ----

@@ -122,8 +122,8 @@
       />
 
       <!-- X 軸（樣本） -->
-      <g :transform="`translate(${M.left}, ${xAxisTop})`" class="cc-x-axis" aria-hidden="true">
-        <text v-for="t in xTicks" :key="t.index" :x="t.x" y="14" text-anchor="middle">{{ t.label }}</text>
+      <g :transform="`translate(0, ${xAxisTop})`" class="cc-x-axis" aria-hidden="true">
+        <text v-for="t in xTicks" :key="t.i" :x="t.x" y="14" text-anchor="middle" data-x-tick><title v-if="t.full">{{ t.full }}</title>{{ t.label }}</text>
       </g>
     </svg>
 
@@ -177,7 +177,7 @@ import {
 } from './utils/spc'
 import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { axisRoom } from './utils/axisLabels'
+import { axisRoom, pointTicks } from './utils/axisLabels'
 import type { ChartMargin } from './types/chart.types'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -733,15 +733,13 @@ const hoverMarks = computed(() =>
 
 const xAxisTop = computed(() => M.value.top + plotHeight.value + 4)
 
-/** X 軸標籤：依寬度抽樣，標籤之間至少 56px */
+/** X 軸標籤：放不下時隔幾個標一個 */
 const xTicks = computed(() => {
-  const n = samples.value.length
-  if (!n || plotWidth.value <= 0) return []
+  if (!samples.value.length || plotWidth.value <= 0) return []
   const xs = xScale.value
-  const every = Math.max(1, Math.ceil(56 / Math.max(1, xs.step())))
-  const out: { index: number; x: number; label: string }[] = []
-  for (let i = visible.value[0]; i <= visible.value[1] && i < n; i += every) out.push({ index: i, x: xs(i) ?? 0, label: samples.value[i].label })
-  return out
+  const [from, to] = visible.value
+  const left = M.value.left
+  return pointTicks(samples.value.map((s) => s.label), { at: (i) => left + (xs(i) ?? 0), step: xs.step(), fontSize: 11, width: effectiveWidth.value, from, to, least: 56 })
 })
 
 const ariaSummary = computed(() => {

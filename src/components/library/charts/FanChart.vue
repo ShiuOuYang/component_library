@@ -46,14 +46,14 @@
           <text v-if="props.unit" :x="M.l - 6" :y="M.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
           <text
             v-for="xt in xTicks"
-            :key="xt.key"
+            :key="xt.i"
             :x="xt.x"
             :y="M.t + plotH + 15"
             text-anchor="middle"
             font-size="10"
             :style="{ fill: chartTheme.textMuted }"
             data-x-tick
-          >{{ xt.label }}</text>
+          ><title v-if="xt.full">{{ xt.full }}</title>{{ xt.label }}</text>
         </g>
 
         <!-- 預測區打底 -->
@@ -207,6 +207,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { pointTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { DEFAULT_FAN_BANDS, fanCoverage, fanDomain, fanOutside, fanPeriods, fanSpanSummary, nextFanOutside, widestFan, type FanPeriod } from './utils/fanChart'
 import { numberText, ticksFormat } from './utils/numberText'
@@ -393,12 +394,7 @@ const yTicks = computed(() => {
 })
 const step = computed(() => plotW.value / Math.max(1, periods.value.length))
 const xOf = (i: number) => M.value.l + (i + 0.5) * step.value
-const xTicks = computed(() => {
-  const list = periods.value
-  const widest = d3.max(list, (p) => estimateTextWidth(labelText(p.key), 10)) ?? 20
-  const every = Math.max(1, Math.ceil((widest + 10) / step.value))
-  return list.filter((_, i) => i % every === 0).map((p) => ({ key: p.key, x: xOf(p.index), label: labelText(p.key) }))
-})
+const xTicks = computed(() => pointTicks(periods.value.map((p) => labelText(p.key)), { at: xOf, step: step.value, fontSize: 10, width: svgWidth.value }))
 const refY = computed(() => (hasReference.value ? yScale.value(props.reference as number) : null))
 const forecastIndex = computed(() => {
   if (props.forecastStart === null) return null

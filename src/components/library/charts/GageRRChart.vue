@@ -120,7 +120,7 @@
                     :data-series="s.key"
                     @mouseenter="showTip(pk, compX(gi, si) + compBarW / 2, yOf(pk, s.value(g)), [t.sources[g.source], t.labeled(s.label, fmtPct(s.value(g)))])"
                   />
-                  <text v-bind="nameAttrs(pk, gi)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ namesOf.components.texts[gi] }}</text>
+                  <text v-bind="nameAttrs(pk, gi)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf.components.full[gi]">{{ namesOf.components.full[gi] }}</title>{{ namesOf.components.texts[gi] }}</text>
                 </g>
               </g>
 
@@ -147,7 +147,7 @@
                     @mouseenter="onCell(pk, c, j * res.parts.length + i)"
                     @click="clickCell(pk, c)"
                   />
-                  <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ namesOf[pk].texts[j] }}</text>
+                  <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf[pk].full[j]">{{ namesOf[pk].full[j] }}</title>{{ namesOf[pk].texts[j] }}</text>
                 </g>
               </g>
 
@@ -165,7 +165,7 @@
                     r="2.2"
                     :style="{ fill: opColor(v.opIndex), opacity: dimOp(v.op) ? 0.15 : 0.6 }"
                   />
-                  <text :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted, fontWeight: activePart === pt ? 600 : 400 }" aria-hidden="true">{{ partLabel(pt, i) }}</text>
+                  <text v-for="tk in partNames(i)" :key="tk.i" :x="tk.x" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: tk.strong ? chartTheme.text : chartTheme.textMuted, fontWeight: tk.strong ? 600 : 400 }" aria-hidden="true">{{ tk.label }}</text>
                 </g>
                 <path :d="meanPath(res.parts.map((pt, i) => [partX(i), yOf(pk, res!.partMeans.get(pt)!)]))" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
                 <circle v-for="(pt, i) in res.parts" :key="`m${pt}`" :cx="partX(i)" :cy="yOf(pk, res.partMeans.get(pt)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
@@ -185,7 +185,7 @@
                     :style="{ fill: opColor(j), fillOpacity: 0.25, stroke: opColor(j) }"
                   />
                   <line :x1="opX(j) - boxW / 2" :x2="opX(j) + boxW / 2" :y1="yOf(pk, opStats[j].median)" :y2="yOf(pk, opStats[j].median)" stroke-width="2" :style="{ stroke: opColor(j) }" />
-                  <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ namesOf.byOperator.texts[j] }}</text>
+                  <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf.byOperator.full[j]">{{ namesOf.byOperator.full[j] }}</title>{{ namesOf.byOperator.texts[j] }}</text>
                 </g>
                 <path :d="meanPath(res.operators.map((op, j) => [opX(j), yOf(pk, res!.operatorMeans.get(op)!)]))" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.text }" pointer-events="none" aria-hidden="true" />
                 <circle v-for="(op, j) in res.operators" :key="`m${op}`" :cx="opX(j)" :cy="yOf(pk, res.operatorMeans.get(op)!)" r="3.5" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" pointer-events="none" aria-hidden="true" />
@@ -208,7 +208,7 @@
                     @click="clickCell(pk, cell(pt, op))"
                   />
                 </g>
-                <text v-for="(pt, i) in res.parts" :key="`x${pt}`" :x="partX(i)" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: activePart === pt ? chartTheme.text : chartTheme.textMuted }" aria-hidden="true">{{ partLabel(pt, i) }}</text>
+                <text v-for="tk in partTicks" :key="`x${tk.i}`" :x="tk.x" :y="props.panelHeight - 8" text-anchor="middle" font-size="10" :style="{ fill: tk.strong ? chartTheme.text : chartTheme.textMuted }" aria-hidden="true"><title v-if="tk.full">{{ tk.full }}</title>{{ tk.label }}</text>
               </g>
             </svg>
 
@@ -338,8 +338,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeGage, outsideFraction, type GageCell, type GageComponent, type GageResult, type GageRow } from './utils/gageRR'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { bandNameAttrs, bandNames, fitBandLabels, axisRoom } from './utils/axisLabels'
-import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { bandNameAttrs, bandNames, axisRoom, pointTicks, strongTicks } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 
 /**
@@ -609,9 +608,13 @@ const fmtNdc = (n: number) => (Number.isFinite(n) ? String(n) : '∞')
 const fmtFine = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, valueSpan.value))
 const fmtDiff = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 3))
 const fmtSigned = (v: number) => (Math.abs(v) < 1e-12 ? fmtDiff(0) : v > 0 ? `+${fmtDiff(v)}` : `−${fmtDiff(-v)}`)
-/** 零件放不下時隔幾個標一個，標的寫完整 */
-const partFit = computed(() => fitBandLabels((res.value?.parts ?? []).map((pt) => estimateTextWidth(pt, TICK_SIZE)), partStep.value))
-const partLabel = (pt: string, i: number) => (i % partFit.value.every === 0 ? fitLabel(pt, partFit.value.max, TICK_SIZE).text : '')
+/** 零件放不下時隔幾個標一個或截短；滑到的寫完整 */
+const partTicks = computed(() => {
+  const parts = res.value?.parts ?? []
+  const at = { at: partX, fontSize: TICK_SIZE, width: panelW.value }
+  return strongTicks(pointTicks(parts, { ...at, step: partStep.value }), [activePart.value === null ? null : partIdx(activePart.value)], { ...at, name: (i) => parts[i] })
+})
+const partNames = (i: number) => partTicks.value.filter((tk) => tk.i === i)
 const verdictClass = computed(() => {
   const v = res.value?.verdict
   return v === 'acceptable' ? 'bg-success-subtle text-success-on-subtle' : v === 'marginal' ? 'bg-warning-subtle text-warning-on-subtle' : 'bg-danger-subtle text-danger-on-subtle'

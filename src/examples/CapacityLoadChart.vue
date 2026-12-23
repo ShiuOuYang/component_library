@@ -64,7 +64,7 @@
           <text :x="bx(i) + bw / 2" :y="labelY(l)" text-anchor="middle" font-size="10" font-weight="600" class="tabular-nums" :style="{ fill: l.overload > 0 ? chartTheme.danger : chartTheme.text }" aria-hidden="true">
             {{ l.utilization === null ? '—' : pct(l.utilization) }}
           </text>
-          <text :x="bx(i) + bw / 2" :y="props.height - M.b + 14" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(l.period, band + 4) }}</text>
+          <text :x="bx(i) + bw / 2" :y="props.height - M.b + 14" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }" aria-hidden="true">{{ clipText(l.period, band - 2, { size: 11 }) }}</text>
         </g>
         <!-- 產能線（逐期的階梯） -->
         <path :d="capacityPath" fill="none" stroke-width="2" stroke-dasharray="6 3" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-capacity />

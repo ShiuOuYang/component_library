@@ -227,8 +227,9 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
-import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { estimateTextWidth } from './utils/chartText'
 import { isKeyboardFocus } from './utils/keyboardFocus'
+import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   dodgeLabels,
@@ -244,7 +245,7 @@ import {
 } from './utils/dumbbell'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * DumbbellChart —— 啞鈴圖 / 斜率圖
@@ -354,15 +355,13 @@ const showChangeCol = computed(() => props.mode === 'dumbbell' && props.showChan
 const SLOPE_FONT = 11
 /** 斜率圖的數值最寬多少（含與名稱的間隔） */
 const slopeValueW = computed(() => (props.showValues ? Math.ceil(d3.max(sorted.value.flatMap((r) => [r.before, r.after]), (v) => (v === null ? 0 : estimateTextWidth(fmt(v), SLOPE_FONT))) ?? 0) + 6 : 0))
-/** 名稱欄寬：依最長的名稱估計（寬字元算 2），最多佔 35%；斜率圖兩側都有名稱與數值，中間的線至少留兩成寬 */
-const labelUnits = (s: string) => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)
+/** 名稱欄寬：依最長的名稱估計，最多佔 35%；斜率圖兩側都有名稱與數值，中間的線至少留兩成寬 */
 const labelW = computed(() => {
   if (props.mode === 'slope') {
     const longest = d3.max(sorted.value, (r) => estimateTextWidth(r.label, SLOPE_FONT)) ?? 0
     return Math.max(24, Math.min(Math.ceil(longest) + 2, chartWidth.value * 0.39 - 16 - slopeValueW.value))
   }
-  const longest = d3.max(sorted.value, (r) => labelUnits(r.label)) ?? 4
-  return Math.min(chartWidth.value * 0.35, Math.max(48, longest * 6.5 + 12))
+  return Math.min(chartWidth.value * 0.35, axisRoom(sorted.value.map((r) => r.label), 12, { min: 48, beside: 8 }))
 })
 const M = computed(() =>
   props.mode === 'dumbbell'
@@ -457,9 +456,10 @@ function valuePos(r: DumbbellRow, which: 'before' | 'after', i: number) {
   if (left ? tx - w < M.value.left - 4 : tx + w > chartWidth.value - M.value.right + 4) return null
   return { x: tx, y: rowY(i), dy: '0.35em', 'text-anchor': left ? 'end' : 'start' }
 }
-function shortLabel(s: string): string {
-  return props.mode === 'slope' ? fitLabel(s, labelW.value, SLOPE_FONT).text : clipText(s, labelW.value - 4, { min: 3 })
-}
+const shortLabel = computed(() => {
+  const names = rows.value.map((r) => r.label)
+  return props.mode === 'slope' ? nameClipper(names, labelW.value, { size: SLOPE_FONT }) : nameClipper(names, labelW.value - 4, { min: 3 })
+})
 function tipLines(r: DumbbellRow): string[] {
   const s = i18n.value.dumbbell
   const lines = [r.label, s.pair(beforeName.value, valueText(r.before)), s.pair(afterName.value, valueText(r.after))]

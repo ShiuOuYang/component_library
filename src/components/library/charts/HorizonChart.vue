@@ -61,7 +61,7 @@
             </template>
           </g>
           <rect v-if="isSel(r)" :x="0" :y="2" width="3" :height="Math.max(2, rowH - 4)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
-          <text :x="plotLeft - 8" :y="rowH / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }">{{ shortLabel(r.name) }}</text>
+          <text :x="plotLeft - 8" :y="rowH / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }"><title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}</text>
           <text
             v-if="props.showValues && readout(r)"
             :x="chartWidth - 4"
@@ -166,6 +166,7 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   bandFraction,
@@ -188,7 +189,7 @@ import {
 import { numberText } from './utils/numberText'
 import type { XDomain } from './types/chart.types'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * HorizonChart —— 地平線圖（大量時間序列）
@@ -306,10 +307,7 @@ const times = computed(() => horizonTimes(rows.value))
 const GAP = 2
 const M = { top: 4, bottom: 22 }
 const chartWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
-const labelW = computed(() => {
-  const units = d3.max(rows.value, (r) => [...r.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  return Math.min(chartWidth.value * 0.28, Math.max(40, units * 6.5 + 10))
-})
+const labelW = computed(() => Math.min(chartWidth.value * 0.28, axisRoom(rows.value.map((r) => r.name), 12, { min: 40, beside: 6 })))
 const plotLeft = computed(() => labelW.value + 8)
 const valueW = computed(() => (props.showValues ? 68 : 8))
 const plotWidth = computed(() => Math.max(20, chartWidth.value - plotLeft.value - valueW.value))
@@ -381,9 +379,7 @@ function fmtTime(t: number): string {
   return d3.timeFormat(span.value <= 2 * DAY ? '%m/%d %H:%M' : '%Y-%m-%d %H:%M')(d)
 }
 const signed = (v: number, unit?: string) => (v > 0 ? `+${fmtValue(v, unit)}` : fmtValue(v, unit))
-function shortLabel(s: string): string {
-  return clipText(s, labelW.value - 4, { min: 3 })
-}
+const shortLabel = computed(() => nameClipper(rows.value.map((r) => r.name), labelW.value - 4, { min: 3 }))
 
 // ---- 十字線 ----
 const hoverT = ref<number | null>(null)

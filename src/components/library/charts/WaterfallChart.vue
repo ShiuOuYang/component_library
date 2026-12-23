@@ -126,7 +126,8 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tickSpace, tiltedLabels, widestTick } from './utils/axisLabels'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { clipNames } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
@@ -368,7 +369,7 @@ const roughBand = computed(() => (effectiveWidth.value - props.margin.left - pro
 /** 每一項很窄、兩行也寫不完時，名稱改成斜的 */
 const tilted = computed(() => {
   const line = roughBand.value - 6
-  return line < 48 && items.value.some((it) => wrapLabel(it.label, line).join('') !== it.label)
+  return line < 48 && wrapLabels(line).some((lines, i) => lines.join('') !== items.value[i].label)
 })
 const labelH = computed(() => (tilted.value ? Math.ceil(tickSpace(widestTick(items.value.map((it) => it.label)), -45, svgHeight.value)) + 4 : LABEL_H))
 
@@ -418,20 +419,20 @@ const plotLeft = computed(() => {
 
 const plotWidth = computed(() => Math.max(0, effectiveWidth.value - plotLeft.value - props.margin.right))
 
-/** 名稱依寬度斷成最多兩行；第二行放不下時加省略號 */
-function wrapLabel(text: string, maxW: number): string[] {
-  const measure = (t: string) => estimateTextWidth(t, 12)
-  if (measure(text) <= maxW) return [text]
-  let cut = 0
-  let w = 0
-  for (const ch of text) {
-    const cw = measure(ch)
-    if (w + cw > maxW) break
-    w += cw
-    cut += ch.length
-  }
-  const first = text.slice(0, Math.max(1, cut))
-  return [first, truncateText(text.slice(first.length), maxW, measure)]
+/** 每一項的名稱依寬度斷成最多兩行；第二行放不下就截短，截短後仍分得出是哪一個 */
+function wrapLabels(maxW: number): string[][] {
+  const firsts = items.value.map(({ label }) => {
+    let cut = 0
+    let w = 0
+    for (const ch of label) {
+      w += estimateTextWidth(ch, 12)
+      if (w > maxW && cut) break
+      cut += ch.length
+    }
+    return label.slice(0, cut)
+  })
+  const rests = clipNames(items.value.map((it, i) => it.label.slice(firsts[i].length)), maxW)
+  return firsts.map((first, i) => (rests[i] ? [first, rests[i]] : [first]))
 }
 
 interface BarView {
@@ -464,6 +465,7 @@ const barViews = computed<BarView[]>(() => {
   const ys = yScale.value
   const bandW = plotWidth.value / n
   const barW = Math.max(2, Math.min(props.barMaxWidth, bandW * 0.6))
+  const lines = tilted.value ? [] : wrapLabels(bandW - 6)
   const tilt = tilted.value ? tiltedLabels(items.value.map((it, i) => ({ at: (i + 0.5) * bandW, text: it.label })), { fontSize: 12, room: labelH.value - 2, left: -plotLeft.value }) : null
   return items.value.map((item, i) => {
     const x0 = i * bandW
@@ -491,7 +493,7 @@ const barViews = computed<BarView[]>(() => {
       aboveY: top - 6,
       belowY: top + h + 14,
       valueBelow,
-      labelLines: tilt ? [] : wrapLabel(item.label, bandW - 6),
+      labelLines: lines[i] ?? [],
       tiltLabel: tilt?.[i] ?? null,
       broken: truncated.value && isTotalKind(item.kind),
     }

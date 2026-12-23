@@ -217,7 +217,8 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { nameClipper } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import {
   dotBeyond,
   dotDiff,
@@ -492,6 +493,7 @@ function diffArrow(x0: number, x1: number, y: number, value: number) {
 const rowViews = computed(() => {
   const x = xScale.value
   const focusSeries = cur.value ? rows.value[cur.value.r]?.values[cur.value.d]?.series : null
+  const short = nameClipper(rows.value.map((r) => catText(r.key)), labelW.value, { size: 11 })
   return rows.value.map((row, ri) => {
     const isCur = !!cur.value && cur.value.r === ri
     const selected = !!selRow.value && selRow.value.key === row.key
@@ -502,7 +504,7 @@ const rowViews = computed(() => {
       diffText: pair.value ? diffCell(row) : '',
       diffColor: d ? diffColor(d.diff) : chartTheme.textMuted,
       y: rowY(ri),
-      label: truncateText(catText(row.key), labelW.value, (s) => estimateTextWidth(s, 11)),
+      label: short(catText(row.key)),
       x0: row.min === null ? null : x(row.min),
       x1: row.max === null ? null : x(row.max),
       selected,

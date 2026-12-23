@@ -167,10 +167,10 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
-import { tickX } from './utils/axisLabels'
+import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * RidgelineChart —— 山脊圖（多組分佈）
@@ -273,10 +273,7 @@ const maxPeak = computed(() => Math.max(0, ...series.value.groups.map((g) => g.p
 // ---- 尺寸 ----
 const chartWidth = computed(() => Math.max(160, effectiveWidth.value))
 const hasSpec = computed(() => spec.value.lsl != null || spec.value.usl != null)
-const labelW = computed(() => {
-  const units = d3.max(ordered.value, (g) => [...g.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  return Math.min(chartWidth.value * 0.3, Math.max(40, units * 6.5 + 8))
-})
+const labelW = computed(() => Math.min(chartWidth.value * 0.3, axisRoom(ordered.value.map((g) => g.name), 12, { min: 40, beside: 6 })))
 /** 左右留多寬 */
 const side = computed(() => ({ left: labelW.value + 8, right: hasSpec.value ? 52 : 12 }))
 const xScale = computed(() => d3.scaleLinear().domain(series.value.domain).range([side.value.left, chartWidth.value - side.value.right]))
@@ -398,9 +395,7 @@ function tableRow(g: RidgelineGroup): string[] {
   if (!s) return tableCols.value.map(() => i18n.value.ridgeline.noData)
   return [String(s.n), fmt(s.mean), fmt(s.sd), fmt(s.median), fmt(s.q1), fmt(s.q3), fmt(s.min), fmt(s.max), ...(hasSpec.value ? [pct((g.belowLsl ?? 0) + (g.aboveUsl ?? 0))] : [])]
 }
-function shortLabel(s: string): string {
-  return clipText(s, labelW.value - 4, { min: 3 })
-}
+const shortLabel = computed(() => nameClipper(ordered.value.map((g) => g.name), labelW.value - 4, { min: 3 }))
 
 // ---- 互動 ----
 const hover = ref<number | null>(null)

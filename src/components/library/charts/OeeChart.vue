@@ -97,7 +97,7 @@
               {{ stepValue(s) }}
             </text>
             <text :x="barX(i) + bandW * 0.4" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: s.kind === 'total' ? chartTheme.text : chartTheme.textMuted, fontWeight: s.kind === 'total' ? 600 : 400 }" aria-hidden="true">
-              {{ clipText(stepName(s), bandW) }}
+              {{ clipText(stepName(s), bandW, { size: 10 }) }}
             </text>
           </g>
         </svg>
@@ -179,7 +179,7 @@
             @click="select(row.item)"
           >
             <!-- 名稱與 OEE 之間留空白：按鈕名稱以「名稱 OEE」開頭（WCAG 2.5.3），沒有空白會黏成「SMT-182.3%」 -->
-            <span class="truncate font-medium text-content-primary">{{ row.item.name }}</span>{{ ' ' }}
+            <span class="truncate font-medium text-content-primary" :title="row.item.name">{{ row.item.name }}</span>{{ ' ' }}
             <span class="flex h-3 overflow-hidden rounded-sm bg-surface-tertiary" aria-hidden="true">
               <span :style="{ width: share(row.r.valuable, row.r.planned), background: chartPalette.good }"></span>
               <span v-for="g in GROUPS" :key="g" :style="{ width: share(row.r.groupLoss[g], row.r.planned), background: groupColor(g) }"></span>

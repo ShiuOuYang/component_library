@@ -270,7 +270,7 @@ import {
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * SpaghettiDiagram —— 動線圖（人員 / 物料在廠區內的移動路線）
@@ -444,7 +444,8 @@ interface Scene {
   names: { stations: (TextSpot | null)[]; zones: (TextSpot | null)[] }
   aria: string
 }
-const stationText = (s: SpaghettiStation) => clipText(s.label, 120)
+const shortStation = computed(() => nameClipper([...props.stations, ...beforeStations.value].map((s) => s.label), 120, { size: 11 }))
+const stationText = (s: SpaghettiStation) => shortStation.value(s.label)
 /** 比例尺的文字與長度占的位置 */
 const scaleBox = computed(() => ({ left: 10, right: textBox(t.value.distance(String(scaleBar.value.m), props.unit), { x: 16 + scaleBar.value.m * k.value, y: 0, anchor: 'start' }, 10).right, top: plotH.value - 18, bottom: plotH.value }))
 /** 名稱寫哪裡：站名先寫在方框上，壓到別的字時改到框下、框上、右邊、左邊；區域名稱再挑四個角裡沒有字的 */

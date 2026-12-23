@@ -172,7 +172,7 @@ const props = [
   { name: 'directed', type: 'boolean', def: 'false', desc: '有方向：畫箭頭，A→B 與 B→A 分開' },
   { name: 'sizeBy', type: "'auto' | 'value' | 'degree' | 'none'", def: "'auto'", desc: '節點大小依據；auto = 有 value 用 value，否則用連線數' },
   { name: 'nodeSize / linkWidth', type: '[number, number]', def: '[4, 16] / [1, 6]', desc: '節點半徑／線寬範圍（px）' },
-  { name: 'labels', type: "'auto' | 'always' | 'never'", def: "'auto'", desc: '名稱：auto = 大節點、放大或高亮時顯示' },
+  { name: 'labels', type: "'auto' | 'always' | 'never'", def: "'auto'", desc: '名稱：auto = 大節點、放大或高亮時顯示。太長的截短，互相壓到的先不寫（放大後就有）；滑到的寫完整。名稱跟節點一樣可以指、點、拖' },
   { name: 'groupColors', type: 'Record<string, string>', def: '{}', desc: '指定群組顏色（沒給的依序用類別色）' },
   { name: 'groupPull', type: 'number', def: '0.08', desc: '同群組聚集的力道（0 不聚集）' },
   { name: 'linkDistance', type: 'number', def: '50', desc: '連線基本長度（權重越大越短）' },

@@ -64,7 +64,7 @@
         <g v-if="props.showAtRisk" aria-hidden="true" data-at-risk>
           <text :x="0" :y="riskY(-1)" dy="0.35em" font-size="10" font-weight="600" :style="{ fill: chartTheme.textMuted }">{{ t.atRiskTitle }}</text>
           <g v-for="(gv, gi) in groupViews" :key="`rk-${gv.group.key}`" :opacity="gv.dim ? 0.4 : 1" :data-risk-row="gv.group.key">
-            <text v-if="gv.group.key" :x="0" :y="riskY(gi)" dy="0.35em" font-size="10" :style="{ fill: gv.color }">{{ clipText(labelText(gv.group.key), M.l - 16, { unit: 5.5 }) }}</text>
+            <text v-if="gv.group.key" :x="0" :y="riskY(gi)" dy="0.35em" font-size="10" :style="{ fill: gv.color }">{{ shortGroup(labelText(gv.group.key)) }}</text>
             <text v-for="tk in xTicks" :key="tk.v" :x="tk.x" :y="riskY(gi)" dy="0.35em" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.text }">{{ numberAtRisk(gv.group, tk.v) }}</text>
           </g>
         </g>
@@ -224,7 +224,7 @@ import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, sur
 import { estimateTextWidth } from './utils/chartText'
 import { tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 import { useLocale } from '../shared/config'
 
 /**
@@ -414,6 +414,7 @@ const M = computed(() => {
   const names = props.showAtRisk ? Math.min(90, Math.max(0, ...groups.value.map((g) => estimateTextWidth(labelText(g.key), 10)))) + 18 : 0
   return { l: Math.max(40, names), r: 14, t: 10, b: 34 + riskH.value }
 })
+const shortGroup = computed(() => nameClipper(groups.value.map((g) => labelText(g.key)), M.value.l - 16, { size: 10 }))
 const riskY = (row: number) => M.value.t + plotH.value + 34 + 6 + (row + 1) * RISK_ROW + RISK_ROW / 2
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))

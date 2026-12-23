@@ -56,7 +56,7 @@
 import { computed } from 'vue'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { clipText } from '../shared/textClip'
+import { textWidth } from '../shared/textClip'
 import type { DataRow, DataTableColumn, DataTableSort } from './utils/dataTable'
 
 /**
@@ -79,8 +79,8 @@ const ROW_CAP = 500
 const t = useLocale()
 const shown = computed(() => props.rows.slice(0, ROW_CAP))
 
-/** 短的字（八個中文字、日期時間）不折行：放不下時左右捲就好，折行反而每一列高低不齊 */
-const isShort = (text: string): boolean => clipText(text, 110) === text
+/** 短的字（十來個中文字、含秒的日期時間）不折行：放不下時左右捲就好，折行反而每一列高低不齊 */
+const isShort = (text: string): boolean => textWidth(text) <= 136
 
 function ariaSort(key: string): 'ascending' | 'descending' | undefined {
   if (props.sort?.key !== key) return undefined

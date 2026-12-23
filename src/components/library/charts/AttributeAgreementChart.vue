@@ -80,7 +80,7 @@
               :font-weight="selIndex === i || (hover && hover.index === i) ? 600 : 400"
               :style="{ fill: chartTheme.text }"
               aria-hidden="true"
-            >{{ names.texts[i] }}</text>
+            ><title v-if="names.full[i]">{{ names.full[i] }}</title>{{ names.texts[i] }}</text>
             <!-- 滑鼠感應區：整欄 -->
             <rect
               :x="bx(i) - bandW / 2"

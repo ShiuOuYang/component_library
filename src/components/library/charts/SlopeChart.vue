@@ -183,7 +183,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { slopeDomain, slopeItems, slopeMovers, slopeSelectionStats, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 
 /**
  * SlopeChart —— 斜率圖
@@ -389,10 +389,13 @@ const svgHeight = useFrameHeight(props, {
 const dom = computed<[number, number]>(() => props.domain ?? slopeDomain(items.value))
 const y = computed(() => d3.scaleLinear().domain(dom.value).range([svgHeight.value - M.value.b - 6, M.value.t + 6]))
 
-/** 名稱裁到放得下（扣掉值與變化的寬度） */
-function nameFit(name: string, reserve: number, max = maxLabelW.value): string {
-  return clipText(name, Math.max(24, max - reserve), { min: 3 })
-}
+/** 名稱裁到放得下；beside 是每一個旁邊還寫了什麼（值與變化） */
+const fitNames = (list: readonly SlopeItem[], max: number, beside: (it: SlopeItem) => string[]) =>
+  clipNames(
+    list.map((it) => it.name),
+    list.map((it) => Math.max(24, max - 20 - d3.sum(beside(it), (s, i) => estimateTextWidth(s, 11) + (i ? 6 : 0)))),
+    { size: 11, min: 3 },
+  )
 
 const selectedSet = computed(() => new Set(props.selected))
 const active = ref<number | null>(null)
@@ -409,12 +412,15 @@ const views = computed(() => {
   const ly1 = spreadLabels(ys1, props.labelGap, lo, hi)
   const anySel = selectedSet.value.size > 0
   const act = tooltipVisible.value ? active.value : null
+  const deltaOf = (it: SlopeItem) => (showDelta.value ? deltaShort(it) : '')
+  const leftNames = fitNames(list, maxLabelW.value, (it) => [fmt(it.from)])
+  const rightNames = fitNames(list, rightMax.value, (it) => [fmt(it.to), deltaOf(it)].filter(Boolean))
   return list.map((it, i) => {
     const sel = selectedSet.value.has(it.name)
     const isAct = act === it.index
     const valL = fmt(it.from)
     const valR = fmt(it.to)
-    const delta = showDelta.value ? deltaShort(it) : ''
+    const delta = deltaOf(it)
     let opacity = 1
     if (act !== null && !isAct) opacity = sel ? 0.6 : 0.2
     else if (act === null && anySel && !sel) opacity = 0.25
@@ -428,8 +434,8 @@ const views = computed(() => {
       selected: sel,
       strong: sel || isAct,
       opacity,
-      leftText: narrow.value ? valL : `${nameFit(it.name, estimateTextWidth(valL, 11) + 20)} ${valL}`,
-      rightText: `${valR} ${nameFit(it.name, estimateTextWidth(valR, 11) + (delta ? estimateTextWidth(delta, 11) + 6 : 0) + 20, rightMax.value)}`,
+      leftText: narrow.value ? valL : `${leftNames[i]} ${valL}`,
+      rightText: `${valR} ${rightNames[i]}`,
       deltaText: delta,
       deltaColor: toneColor(it),
     }

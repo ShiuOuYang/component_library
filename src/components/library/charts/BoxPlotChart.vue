@@ -189,7 +189,7 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth } from './utils/chartText'
-import { truncateText } from './utils/horizontalBar'
+import { nameClipper } from '../shared/textClip'
 import {
   boxCompare,
   boxStats,
@@ -545,6 +545,7 @@ const groupViews = computed<GroupView[]>(() => {
   const boxW = Math.max(4, Math.min(bandW * (violin ? 0.14 : 0.5), violin ? 14 : 56))
   const violinHalf = Math.min(bandW * 0.42, 80)
   const hasHighlight = highlightTarget.value !== null && groups.value.some((g) => g.key === highlightTarget.value)
+  const short = nameClipper(groups.value.map((g) => g.label), bandW - 4)
 
   // 小提琴：各組用同一個密度比例（寬度可以比較），以最大密度撐滿
   const densities = groups.value.map((g) => (violin && g.stats ? kernelDensity(g.values, silvermanBandwidth(g.stats)) : []))
@@ -577,7 +578,7 @@ const groupViews = computed<GroupView[]>(() => {
       key: g.key,
       index: i,
       label: g.label,
-      labelText: truncateText(g.label, bandW - 4, (t) => estimateTextWidth(t, 12)),
+      labelText: short(g.label),
       x0,
       bandW,
       cx,

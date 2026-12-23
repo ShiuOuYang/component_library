@@ -5,6 +5,7 @@ import {
   fitTransform,
   groupCenters,
   networkBounds,
+  placeLabels,
   shortestPath,
   trimSegment,
   type NetworkNode,
@@ -87,12 +88,34 @@ describe('network', () => {
     expect(createNetworkSimulation(buildNetwork([], []), { width: 10, height: 10, radius: () => 1 }).nodes()).toEqual([])
   })
 
+  it('placeLabels：寫在節點下面，壓到前面的就改寫上面、再不行寫短一點，都不行就不寫', () => {
+    const texts = [{ text: '很長的名稱', w: 60 }, { text: '很…', w: 24 }]
+    const at = (id: string, x: number, y: number, r = 5) => ({ id, x, y, r, texts })
+    const place = (...nodes: Parameters<typeof placeLabels>[0][]) => nodes.map((n) => Object.fromEntries([...placeLabels(n, 13)].map(([id, p]) => [id, (p.above ? '↑' : '↓') + p.text])))[0]
+    expect(place([at('a', 0, 0), at('b', 100, 0), at('c', 0, 40)]), '離得遠').toEqual({ a: '↓很長的名稱', b: '↓很長的名稱', c: '↓很長的名稱' })
+    expect(place([at('a', 0, 0), at('b', 45, 5)]), '下面壓到').toEqual({ a: '↓很長的名稱', b: '↑很長的名稱' })
+    expect(place([at('a', 0, 0), at('b', 45, 5), at('c', 45, -9)]), '上面有節點，寫短一點').toEqual({ a: '↓很長的名稱', b: '↓很…', c: '↑很長的名稱' })
+    expect(place([at('a', 0, 0), at('b', 2, 1), at('c', -2, -1)]), '擠在同一個地方：上下各一個').toEqual({ a: '↓很長的名稱', c: '↑很長的名稱' })
+    expect(place([at('a', 0, 0), { ...at('b', 45, 5), texts: [] }]), '沒有要寫的').toEqual({ a: '↓很長的名稱' })
+    // 差剛好一行就不算壓到
+    expect(place([at('a', 0, 12.9), at('b', 10, 26)])).toEqual({ a: '↓很長的名稱', b: '↓很長的名稱' })
+    // 寫在上面時跟自己的節點剛好貼著，有小數誤差也不算壓到
+    for (const y of [155.8, 153.37, 0.1, 88.71]) expect(place([at('a', 0, y, 9.1), at('b', 45, y + 0.3, 9.1)]), String(y)).toEqual({ a: '↓很長的名稱', b: '↑很長的名稱' })
+    // 上千個也很快
+    const many = Array.from({ length: 3000 }, (_, i) => at(String(i), (i % 60) * 30, Math.floor(i / 60) * 6))
+    const start = performance.now()
+    const placed = placeLabels(many, 13)
+    expect(performance.now() - start).toBeLessThan(500)
+    expect(placed.size).toBeGreaterThan(100)
+  })
+
   it('networkBounds / fitTransform', () => {
     expect(networkBounds([], () => 1)).toBeNull()
     const ns = [
       { x: 0, y: 0 },
       { x: 100, y: 50 },
     ] as NetworkNode[]
+    expect(networkBounds(ns, () => 10, () => 25), '名稱比節點寬').toMatchObject({ y0: networkBounds(ns, () => 10)!.y0, x0: networkBounds(ns, () => 10)!.x0 - 15, x1: networkBounds(ns, () => 10)!.x1 + 15 })
     const b = networkBounds(ns, () => 10)!
     expect(b).toEqual({ x0: -10, y0: -10, x1: 110, y1: 60 })
     expect(fitTransform(null, 100, 100)).toEqual({ k: 1, x: 0, y: 0 })

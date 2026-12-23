@@ -94,7 +94,7 @@
               >
                 <rect :x="-titleWidth(a) / 2 - 4" y="-11" :width="titleWidth(a) + 8" height="20" rx="4" :style="{ fill: focusAxis === a.key ? chartTheme.surfaceMuted : 'transparent', stroke: focusAxis === a.key ? chartTheme.accent : 'none' }" />
                 <text text-anchor="middle" dy="0.32em" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">
-                  {{ a.label }}<tspan v-if="a.reverse" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>
+                  <title v-if="titleOf(a).full">{{ titleOf(a).full }}</title>{{ titleOf(a).text }}<tspan v-if="a.reverse" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>
                 </text>
               </g>
               <text v-if="a.unit" :y="plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ a.unit }}</text>
@@ -160,6 +160,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { resolveCanvasColor } from './utils/largeData'
+import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
 import { axisDomains, axisRatio, bestWindow, compareOutcome, indexAtX, moveAxis, nearestSegment, passesBrushes, toNum, type Brushes, type ParallelAxis, type ParallelRow } from './utils/parallel'
 import { axisRoom } from './utils/axisLabels'
@@ -291,26 +292,51 @@ function toggleReverse(a: ParallelAxis): void {
 }
 const domains = computed(() => axisDomains(props.data, props.axes))
 
-const titleWidth = (a: ParallelAxis) => estimateTextWidth(a.label, 12) + (a.reverse ? 12 : 0)
+/** 圖的上面留多高：名稱一排或上下交錯兩排 */
+const TITLE_ROWS = [34, 52] as const
+const BOTTOM = 24
+const plotHeight = (top: number) => Math.max(10, effectiveHeight.value - top - BOTTOM)
+/** 最左邊那一軸的刻度寫在圖外面，照最長的留（交錯與否會改變圖高、刻度，兩種都算進去才不會互相影響） */
+const ticksW = computed(() => {
+  const first = orderedAxes.value[0]
+  const texts = first ? TITLE_ROWS.flatMap((top) => ticksOf(first, plotHeight(top)).map((tk) => tk.text)) : []
+  return axisRoom(texts, 10, { min: 44, max: effectiveWidth.value * 0.3 })
+})
+/**
+ * 🔧 軸名稱最寬多少：最多圖寬的 36%，左右兩端的才不會把圖擠窄（原本名稱長的時候，圖只剩中間一小塊、刻度疊在一起）；
+ * 交錯排時同一排的隔兩格，也不能疊到
+ */
+const titleMax = computed(() => {
+  const n = orderedAxes.value.length
+  const w = effectiveWidth.value
+  const gaps = 10 * (n - 1)
+  // 兩端各讓出半個名稱（或左邊的刻度）之後，兩格要放得下一個名稱
+  const room = Math.min((2 * (w - 16) - gaps) / (n + 1), (2 * (w - ticksW.value - 8) - gaps) / Math.max(1, n))
+  return Math.max(36, Math.min(w * 0.36, room))
+})
+const titles = computed(() => {
+  const list = orderedAxes.value
+  const texts = clipNames(list.map((a) => a.label), list.map((a) => titleMax.value - (a.reverse ? 12 : 0)))
+  return new Map(list.map((a, i) => [a.key, { text: texts[i], full: texts[i] === a.label ? null : a.label }]))
+})
+const titleOf = (a: ParallelAxis) => titles.value.get(a.key)!
+const titleWidth = (a: ParallelAxis) => estimateTextWidth(titleOf(a).text, 12) + (a.reverse ? 12 : 0)
+/** 左右兩端留多寬：放得下半個名稱和最左邊的刻度 */
+const side = computed(() => {
+  const half = (a?: ParallelAxis) => (a ? titleWidth(a) / 2 + 8 : 30)
+  return { left: Math.max(ticksW.value, half(orderedAxes.value[0])), right: Math.max(24, half(orderedAxes.value[orderedAxes.value.length - 1])) }
+})
 /** 軸距放不下名稱時，名稱上下交錯排（手機上不會疊在一起） */
 const stagger = computed(() => {
   const n = orderedAxes.value.length
   if (n < 2) return false
   const widest = Math.max(...orderedAxes.value.map(titleWidth))
-  return (effectiveWidth.value - 80) / (n - 1) < widest + 10
+  return (effectiveWidth.value - side.value.left - side.value.right) / (n - 1) < widest + 10
 })
 const titleY = (i: number) => (stagger.value && i % 2 === 1 ? -40 : -22)
-const MY = computed(() => ({ top: stagger.value ? 52 : 34, bottom: 24 }))
-const M = computed(() => {
-  const first = orderedAxes.value[0]
-  const last = orderedAxes.value[orderedAxes.value.length - 1]
-  const half = (a?: ParallelAxis) => (a ? titleWidth(a) / 2 + 8 : 30)
-  // 最左邊那一軸的刻度寫在圖外面，照最長的留
-  const ticksW = axisRoom(first ? ticksOf(first).map((tk) => tk.text) : [], 10, { min: 44, max: effectiveWidth.value * 0.3 })
-  return { ...MY.value, right: Math.max(24, half(last)), left: Math.max(ticksW, half(first)) }
-})
+const M = computed(() => ({ top: TITLE_ROWS[stagger.value ? 1 : 0], bottom: BOTTOM, ...side.value }))
 const plotW = computed(() => Math.max(10, effectiveWidth.value - M.value.left - M.value.right))
-const plotH = computed(() => Math.max(10, effectiveHeight.value - MY.value.top - MY.value.bottom))
+const plotH = computed(() => plotHeight(M.value.top))
 const step = computed(() => (orderedAxes.value.length > 1 ? plotW.value / (orderedAxes.value.length - 1) : 0))
 const dragX = ref<number | null>(null)
 const draggingAxis = ref<string | null>(null)
@@ -340,8 +366,8 @@ const valueAtY = (a: ParallelAxis, y: number) => {
 }
 /** domain：這個數值所在那一軸的範圍，很窄時多留幾位小數 */
 const fmt = (v: number, domain?: readonly [number, number]) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, domain ? domain[1] - domain[0] : 0))
-function ticksOf(a: ParallelAxis) {
-  const ticks = d3.scaleLinear().domain(domains.value[a.key]).ticks(Math.max(2, Math.floor(plotH.value / 45)))
+function ticksOf(a: ParallelAxis, height: number = plotH.value): { v: number; text: string }[] {
+  const ticks = d3.scaleLinear().domain(domains.value[a.key]).ticks(Math.max(2, Math.floor(height / 45)))
   const text = ticksFormat(ticks, props.valueFormat)
   return ticks.map((v) => ({ v, text: text(v) }))
 }

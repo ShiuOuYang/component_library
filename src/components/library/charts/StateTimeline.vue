@@ -204,7 +204,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
 import { formatDuration, parseTime, timeTiers, upperSegments } from './utils/gantt'
-import { truncateText } from './utils/horizontalBar'
+import { nameClipper } from '../shared/textClip'
 import {
   dominantSegment,
   normalizeStates,
@@ -772,7 +772,8 @@ interface RowView {
 const rowViews = computed<RowView[]>(() => {
   const { rows, byRow } = normalized.value
   const w = plotWidth.value
-  const labelMax = labelColumn.value - 16
+  // 文字右邊離圖 8px；左邊放不下時可以寫到離邊緣 2px
+  const short = nameClipper(rows.map(rowLabelOf), labelColumn.value - 10)
   return order.value.map((i, pos) => {
     const key = rows[i]
     const label = rowLabelOf(key)
@@ -782,7 +783,7 @@ const rowViews = computed<RowView[]>(() => {
       key,
       index: i,
       label,
-      labelText: truncateText(label, labelMax, (t) => estimateTextWidth(t, LABEL_FONT)),
+      labelText: short(label),
       y,
       cy: y + rowH.value / 2,
       barY: y + (rowH.value - barHeight.value) / 2,

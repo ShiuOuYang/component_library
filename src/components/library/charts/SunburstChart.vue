@@ -119,7 +119,7 @@
             :data-match-row="m.path.join('/')"
             @click="goToMatch(m)"
           >
-            <span class="min-w-0 truncate text-content-primary">{{ m.names.join(' / ') }}</span>
+            <span class="min-w-0 truncate text-content-primary" :title="m.names.join(' / ')">{{ m.names.join(' / ') }}</span>
             <span class="shrink-0 tabular-nums text-content-secondary">{{ valueText(m.value) }} · {{ pctText(m.share) }}</span>
           </button>
         </li>

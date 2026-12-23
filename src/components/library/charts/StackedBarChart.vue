@@ -123,17 +123,19 @@
             aria-hidden="true"
             data-total-label
           >{{ c.totalLabel }}</text>
+        </g>
+        <g aria-hidden="true">
           <text
-            v-if="ci % xEvery === 0 || (cur && cur.c === ci)"
-            :x="c.x + c.w / 2"
+            v-for="lb in xLabels"
+            :key="lb.i"
+            :x="lb.x"
             :y="M.t + plotH + 14"
             text-anchor="middle"
             font-size="10"
-            :font-weight="cur && cur.c === ci ? 600 : 400"
-            :style="{ fill: cur && cur.c === ci ? chartTheme.text : chartTheme.textMuted }"
-            aria-hidden="true"
+            :font-weight="lb.strong ? 600 : 400"
+            :style="{ fill: lb.strong ? chartTheme.text : chartTheme.textMuted, opacity: cols[lb.i]?.faded ? 0.35 : 1 }"
             data-x-label
-          >{{ xLabelText(c.cat.key) }}</text>
+          ><title v-if="lb.full">{{ lb.full }}</title>{{ lb.label }}</text>
         </g>
       </svg>
 
@@ -217,6 +219,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { pointTicks, strongTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import {
   baseFirst,
@@ -233,7 +236,6 @@ import {
 } from './utils/stackedBar'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
 
 /**
  * StackedBarChart —— 堆疊長條圖（直立）
@@ -492,12 +494,9 @@ const xScale = computed(() =>
     .paddingOuter(0.15),
 )
 const bandPad = computed(() => xScale.value.step() - xScale.value.bandwidth())
-/** x 軸標籤隔幾個寫一個 */
-const xEvery = computed(() => {
-  const widest = d3.max(layout.value, (c) => estimateTextWidth(catText(c.key), 10)) ?? 10
-  return Math.max(1, Math.ceil((widest + 6) / Math.max(1, xScale.value.step())))
-})
-const xLabelText = (c: string) => clipText(catText(c), Math.max(24, xScale.value.step() * xEvery.value - 4), { min: 2, unit: 5.5 })
+const catNames = computed(() => layout.value.map((c) => catText(c.key)))
+const xCenter = (i: number) => (xScale.value(String(layout.value[i].index)) ?? 0) + xScale.value.bandwidth() / 2
+const xTicks = computed(() => pointTicks(catNames.value, { at: xCenter, step: xScale.value.step(), fontSize: 10, width: svgWidth.value }))
 
 // === 互動狀態 ===
 const active = ref<{ c: number; s: number } | null>(null)
@@ -505,6 +504,8 @@ const tooltipVisible = ref(false)
 const legendHover = ref<string | null>(null)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
+/** 類別名稱：放不下時隔幾個標一個或截短；滑到的那一個寫完整 */
+const xLabels = computed(() => strongTicks(xTicks.value, [cur.value?.c], { name: (i) => catNames.value[i], at: xCenter, fontSize: 10, width: svgWidth.value }))
 const selSeg = computed(() => {
   const s = props.selected
   if (!s) return null

@@ -77,7 +77,7 @@
             :fill-opacity="e.term.key === selKey ? 0.1 : hoverKey === e.term.key ? 0.05 : 0"
             data-row-bg
           />
-          <text :x="PM.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ clipText(termText(e), PM.l - 12) }}</text>
+          <text :x="PM.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text, fontWeight: e.significant ? 600 : 400 }" aria-hidden="true">{{ e.term.key }}{{ e.term.factors.length === 1 ? ` ${factorNames[e.term.factors[0]]}` : '' }}</text>
           <rect :x="PM.l" :y="rowY(i) + 4" :width="Math.max(1, px(barValue(e)) - PM.l)" :height="rowH - 8" rx="2" :style="{ fill: e.significant ? chartPalette.primary : chartPalette.deemphasis }" />
           <text :x="valueX(e)" :y="rowY(i) + rowH / 2" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ signed(e.effect) }}</text>
         </g>
@@ -133,12 +133,12 @@
             :stroke-dasharray="panelMark(mainKey(i)) === 'related' ? '4 3' : undefined"
             data-panel-mark
           />
-          <text :x="panelX(i) + panelW / 2" :y="MM.t - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">{{ factorLetter(i) }} {{ clipText(nameOf(props.factors[i]), panelW - 20) }}</text>
+          <text :x="panelX(i) + panelW / 2" :y="MM.t - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">{{ factorLetter(i) }} {{ panelNames[i] }}</text>
           <line :x1="lowX(i)" :x2="highX(i)" :y1="my(m.low)" :y2="my(m.high)" stroke-width="2" :style="{ stroke: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="lowX(i)" :cy="my(m.low)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="highX(i)" :cy="my(m.high)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
-          <text :x="lowX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 0), panelW / 2 - 6) }}</text>
-          <text :x="highX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 1), panelW / 2 - 6) }}</text>
+          <text :x="lowX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ levelNames[i][0] }}</text>
+          <text :x="highX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ levelNames[i][1] }}</text>
         </g>
       </svg>
 
@@ -266,7 +266,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
@@ -394,7 +394,7 @@ const methodText = computed(() => {
 
 // ---- 柏拉圖 ----
 const ROW = 26
-const PM = computed(() => ({ l: Math.min(180, Math.max(90, ...props.factors.map((f) => 30 + nameOf(f).length * 12))), r: 56, t: 20, b: 32 }))
+const PM = computed(() => ({ l: axisRoom(sortedEffects.value.map(termText), 11, { min: 90, beside: 12, max: Math.min(180, svgWidth.value * 0.4) }), r: 56, t: 20, b: 32 }))
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const paretoRowsHeight = (rowHeight: number) => PM.value.t + PM.value.b + Math.max(1, sortedEffects.value.length) * rowHeight
 /** 圖的高度：在 ChptChartFrame 裡配合外框。柏拉圖由項目數決定，每列加高或縮一點，最多兩倍 */
@@ -422,6 +422,11 @@ const MMY = { t: 26, b: 24 }
 /** 左邊照最長的刻度留 */
 const MM = computed(() => ({ ...MMY, r: 12, l: axisRoom([...meanTicks.value.map(meanTickText.value), props.unit], 10, { min: 52, max: svgWidth.value * 0.35 }) }))
 const panelW = computed(() => (svgWidth.value - MM.value.l - MM.value.r) / Math.max(1, k.value))
+/** 每個因子低、高兩個水準的名稱 */
+const levelNames = computed(() => props.factors.map((_f, i) => clipNames([levelText(i, 0), levelText(i, 1)], panelW.value / 2 - 6, { size: 10 })))
+/** 因子名稱：主效應圖寫在每一格上面、柏拉圖寫在代號後面 */
+const panelNames = computed(() => clipNames(props.factors.map(nameOf), panelW.value - 20, { size: 11 }))
+const factorNames = computed(() => clipNames(props.factors.map(nameOf), PM.value.l - 12 - estimateTextWidth('A ', 11), { size: 11 }))
 const panelX = (i: number) => MM.value.l + i * panelW.value
 const lowX = (i: number) => panelX(i) + panelW.value * 0.25
 const highX = (i: number) => panelX(i) + panelW.value * 0.75

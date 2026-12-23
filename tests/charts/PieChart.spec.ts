@@ -86,19 +86,25 @@ describe('PieChart：扇形與顏色', () => {
 
 describe('PieChart：文字', () => {
   it('扇形上標百分比；太小的扇形不標', async () => {
-    const w = await mountPie({ data: [...DATA, { id: 'tiny', label: '暫停', value: 0.5 }] })
+    const w = await mountPie({ width: 260, height: 260, legendPosition: 'none', data: [...DATA, { id: 'tiny', label: '暫停', value: 0.5 }] })
     expect(slice(w, 'done').find('.pie-slice-label').text()).toBe('49.8%')
     expect(slice(w, 'tiny').find('.pie-slice-label').exists()).toBe(false)
   })
 
   it('環太薄放不下一位小數：全部改用整數；整數也放不下的那幾塊才不標', async () => {
     const texts = (w: VueWrapper) => slices(w).map((s) => s.find('.pie-slice-label')).map((l) => (l.exists() ? l.text() : ''))
-    // 沒有圖例時直徑就是寬度。直徑 184：環厚 34
-    const pie = (width: number, props: Record<string, unknown> = {}) => mountPie({ legendPosition: 'none', width, ...props })
-    expect(texts(await pie(184))).toEqual(['50.0%', '40.0%', '10.0%'])
+    // 沒有圖例時直徑就是寬度。直徑 204：環厚 38
+    const pie = (width: number, props: Record<string, unknown> = {}) => mountPie({ legendPosition: 'none', width, height: width, ...props })
+    expect(texts(await pie(204))).toEqual(['50.0%', '40.0%', '10.0%'])
     wrapper!.unmount()
-    // 直徑 144：環厚 26，左右兩側的扇形放不下「50.0%」
-    expect(texts(await pie(144))).toEqual(['50%', '40%', '10%'])
+    // 直徑 184：環厚 34，左右兩側的扇形放不下「50.0%」（粗體實際約 36px）
+    expect(texts(await pie(184))).toEqual(['50%', '40%', '10%'])
+    wrapper!.unmount()
+    // 直徑 134：小塊那一段太短，連整數都放不下
+    expect(texts(await pie(134))).toEqual(['50%', '40%', ''])
+    wrapper!.unmount()
+    // 直徑 122：環太薄，全部放不下
+    expect(texts(await pie(122))).toEqual(['', '', ''])
     wrapper!.unmount()
     // 圓餅沒有環：照原本的寫法
     expect(texts(await pie(144, { innerRadiusRatio: 0 }))).toEqual(['50.0%', '40.0%', ''])
@@ -260,8 +266,8 @@ describe('PieChart：圖例與互動', () => {
     it('縮了還是不到 160：放下方', async () => {
       const w = await mountPie({ width: 300, height: 260 })
       expect(w.find('.pie-legend').classes()).toContain('is-bottom')
-      // 一行 1 項、3 行 × 24，加上與圓的間隔 16
-      expect(size(w)).toBe(260 - 3 * 24 - 16)
+      // 一行 2 項、2 行 × 24，加上與圓的間隔 16
+      expect(size(w)).toBe(260 - 2 * 24 - 16)
       expect(values(w)[0]).toBe('50 · 50.0%')
     })
 

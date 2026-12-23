@@ -12,7 +12,7 @@
       >
         <span aria-hidden="true">‹ </span>{{ i18n.pie.back }}
       </button>
-      <span class="truncate text-content-secondary">{{ drillPath }}</span>
+      <span class="truncate text-content-secondary" :title="drillPath">{{ drillPath }}</span>
     </div>
 
     <!-- 有固定高度時填滿；容器沒有固定高度時，整張圖的高度就是 height -->

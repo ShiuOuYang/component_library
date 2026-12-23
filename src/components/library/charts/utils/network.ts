@@ -173,8 +173,12 @@ export function createNetworkSimulation(data: NetworkGraphData, o: NetworkLayout
   return sim
 }
 
-/** 所有節點的外框（含半徑） */
-export function networkBounds(nodes: readonly NetworkNode[], radius: (n: NetworkNode) => number): { x0: number; y0: number; x1: number; y1: number } | null {
+/** 所有節點的外框（含半徑；half 是左右各要留多寬，名稱比節點寬時用） */
+export function networkBounds(
+  nodes: readonly NetworkNode[],
+  radius: (n: NetworkNode) => number,
+  half: (n: NetworkNode) => number = () => 0
+): { x0: number; y0: number; x1: number; y1: number } | null {
   if (!nodes.length) return null
   let x0 = Infinity
   let y0 = Infinity
@@ -182,12 +186,62 @@ export function networkBounds(nodes: readonly NetworkNode[], radius: (n: Network
   let y1 = -Infinity
   for (const n of nodes) {
     const r = radius(n)
-    x0 = Math.min(x0, n.x - r)
+    const w = Math.max(r, half(n))
+    x0 = Math.min(x0, n.x - w)
     y0 = Math.min(y0, n.y - r)
-    x1 = Math.max(x1, n.x + r)
+    x1 = Math.max(x1, n.x + w)
     y1 = Math.max(y1, n.y + r)
   }
   return { x0, y0, x1, y1 }
+}
+
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+/** 剛好貼著不算壓到（小數誤差） */
+const EPS = 0.01
+/** 依高度分列，查有沒有壓到時只跟同高的比：✅ 上千個名稱也不用兩兩比對 */
+function boxRows(line: number) {
+  const rows = new Map<number, Box[]>()
+  const spanned = (b: Box) => d3.range(Math.floor((b.y - b.h / 2) / line), Math.floor((b.y + b.h / 2) / line) + 1)
+  return {
+    add: (b: Box) => {
+      for (const r of spanned(b)) {
+        const row = rows.get(r)
+        if (row) row.push(b)
+        else rows.set(r, [b])
+      }
+    },
+    hits: (b: Box) => spanned(b).some((r) => rows.get(r)?.some((o) => Math.abs(o.x - b.x) < (o.w + b.w) / 2 - EPS && Math.abs(o.y - b.y) < (o.h + b.h) / 2 - EPS)),
+  }
+}
+
+/**
+ * 節點的名稱怎麼寫才不相疊：排前面的優先，寫在節點下面；壓到別的名稱就改寫在上面（上面也不能有節點），再不行就寫短一點，都不行就不寫。
+ * x、y、r 是節點的中心與半徑，texts 是由長到短的幾種寫法與寬（沒有要寫的給空陣列），line 是一行多高，都是畫面上的 px。
+ */
+export function placeLabels(
+  nodes: readonly { id: string; x: number; y: number; r: number; texts: readonly { text: string; w: number }[] }[],
+  line: number
+): Map<string, { text: string; above: boolean }> {
+  const placed = new Map<string, { text: string; above: boolean }>()
+  const names = boxRows(line)
+  const dots = boxRows(line)
+  for (const { x, y, r } of nodes) dots.add({ x, y, w: r * 2, h: r * 2 })
+  for (const { id, x, y, r, texts } of nodes) {
+    for (const { text, w } of texts) {
+      const [below, above] = [1, -1].map((side) => ({ x, y: y + side * (r + line / 2), w, h: line }))
+      const up = names.hits(below)
+      if (up && (names.hits(above) || dots.hits(above))) continue
+      names.add(up ? above : below)
+      placed.set(id, { text, above: up })
+      break
+    }
+  }
+  return placed
 }
 
 /** 讓外框剛好放進 width × height（留 padding）的縮放與位移；最多放大到 maxScale */

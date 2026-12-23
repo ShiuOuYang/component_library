@@ -471,13 +471,13 @@ describe('左右捲動的框都用同一套', () => {
 describe('資料表（外框切換成表格時）', () => {
   it('放不下時左右捲、第一欄固定；短的文字與數值不折行，長的才折', async () => {
     const LONG = '客戶要求重工後全檢，並附上量測紀錄與改善報告'
-    const rows = [{ id: 'WO-1', at: '2026-01-05 08:30', qty: 1234567, note: LONG }]
+    const rows = [{ id: 'WO-1', at: '2026-01-05 08:30:15', qty: 1234567, note: LONG }]
     const columns = [{ key: 'id', title: '工單' }, { key: 'at', title: '時間' }, { key: 'qty', title: '數量' }, { key: 'note', title: '備註' }]
     const w = await show('ChptChartFrame', { title: '工單', csvData: rows, csvColumns: columns, viewSwitchable: true, view: 'table' })
     const cells = Object.fromEntries(w.findAll('[data-chart-table] tbody tr > *').map((c) => [c.text(), c.classes().includes('whitespace-nowrap')]))
     expect(Object.keys(cells)).toHaveLength(4)
     expect(cells['WO-1']).toBe(true)
-    expect(cells['2026-01-05 08:30']).toBe(true)
+    expect(cells['2026-01-05 08:30:15'], '含秒的日期時間也不折').toBe(true)
     expect(cells[LONG]).toBe(false)
     expect(Object.values(cells).filter(Boolean)).toHaveLength(3)
     // 標題列往下捲時黏在上面、第一欄往右捲時黏在左邊：交會的那一格要在最上層

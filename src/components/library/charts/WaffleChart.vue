@@ -77,7 +77,7 @@
               @click="onItemClick(i)"
             >
               <span class="inline-block size-3 shrink-0 rounded-sm" :style="{ background: colorOf(i), boxShadow: it.remainder ? `inset 0 0 0 1px ${chartTheme.border}` : undefined }" aria-hidden="true"></span>
-              <span class="min-w-0 flex-1 truncate text-content-primary">{{ itemLabel(it) }}</span>
+              <span class="min-w-0 flex-1 truncate text-content-primary" :title="itemLabel(it)">{{ itemLabel(it) }}</span>
               <span class="tabular-nums text-content-secondary">{{ valueText(it) }}</span>
               <span class="w-12 text-right font-medium tabular-nums text-content-primary">{{ pct(it.share) }}</span>
             </button>

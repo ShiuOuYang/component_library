@@ -119,8 +119,9 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
-import { barPath, prepareRanking, truncateText, type RankItem } from './utils/horizontalBar'
+import { barPath, prepareRanking, type RankItem } from './utils/horizontalBar'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
@@ -485,7 +486,8 @@ const rows = computed<RowView[]>(() => {
   const hasHighlight = highlightTarget.value !== null && items.value.some((it) => it.key === highlightTarget.value)
   const anySelected = !hasHighlight && items.value.some((it) => selected.value.has(it.key))
   const l = i18n.value.horizontalBar
-  const labelMax = labelColumn.value - 12
+  const prefixes = items.value.map((item, i) => labelPrefix(i, item))
+  const names = clipNames(items.value.map((item) => item.label), prefixes.map((p) => labelColumn.value - 12 - estimateTextWidth(p, 12)))
   return items.value.map((item, i) => {
     const ev = eventOf(item, i)
     const bandY = rowsTop.value + i * band
@@ -496,7 +498,7 @@ const rows = computed<RowView[]>(() => {
     const isSel = selected.value.has(item.key)
     const dimmed = hasHighlight ? item.key !== highlightTarget.value : anySelected && !isSel
     const valueText = valueTextOf(item, ev)
-    const label = labelPrefix(i, item) + item.label
+    const label = prefixes[i] + item.label
     return {
       item,
       index: i,
@@ -508,7 +510,7 @@ const rows = computed<RowView[]>(() => {
       dimmed,
       selected: isSel,
       extra: othersOpen.value && topNCount.value > 0 && i >= topNCount.value,
-      labelText: truncateText(label, labelMax, (s) => estimateTextWidth(s, 12)),
+      labelText: prefixes[i] + names[i],
       valueText,
       valueX: item.value < 0 ? x1 - 6 : x1 + 6,
       ariaLabel: `${l.rowText(label, valueText)}${isSel ? l.separator + l.selectedMark : ''}`,
