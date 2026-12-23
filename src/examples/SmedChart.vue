@@ -36,7 +36,7 @@
           </template>
           <text :x="svgWidth - M.r" :y="M.t + plotH + 34" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ t.axis(unitText) }}</text>
           <text v-for="l in layout.lanes" :key="l" :x="M.l - 8" :y="laneY(l - 1) + laneH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }">
-            {{ clipText(laneLabel(l - 1), M.l - 12) }}
+            {{ clipText(laneLabel(l - 1), M.l - 12, { size: 11 }) }}
           </text>
         </g>
         <!--
@@ -72,7 +72,7 @@
           <rect v-if="it.element.fixed" :x="sx(it.start) + 0.5" :y="laneY(it.lane) + 3" width="4" :height="laneH - 6" :style="{ fill: chartTheme.text }" aria-hidden="true" />
         </g>
         <text v-if="sx(it.end) - sx(it.start) >= 34" class="smed-label" :x="sx(it.start) + 7" :y="laneY(it.lane) + laneH / 2" dy="0.35em" font-size="11" aria-hidden="true" pointer-events="none" :data-label="it.element.id">
-          {{ clipText(`${it.element.name} ${num(dur0(it))}`, sx(it.end) - sx(it.start) - 10) }}
+          {{ clipText(`${it.element.name} ${num(dur0(it))}`, sx(it.end) - sx(it.start) - 10, { size: 11 }) }}
         </text>
         </template>
       </svg>

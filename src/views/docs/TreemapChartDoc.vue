@@ -14,7 +14,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">鑽取與分組顏色</h2>
         <p class="text-sm text-content-secondary mb-4">
           11 月的不良數（片）。<code>levels="2"</code> 一次看兩層：第一層是標題列、第二層是裡面的方塊。點任何方塊往下一層，最底層的方塊送出 <code>node-click</code>。
-          目前位置用 <code>v-model:path</code> 綁定（可以從網址或其他圖表帶入）。放不下的方塊不放文字，滑過看提示。
+          目前位置用 <code>v-model:path</code> 綁定（可以從網址或其他圖表帶入）。名稱放不下時截短，方塊太小就不寫，滑過看提示。
           右上的搜尋框找整棵樹的名稱（<code>v-model:highlight</code>）：符合的方塊加框、其他淡化，下方列出每個符合節點的路徑與佔比，點一筆直接跳到那一層；Esc 清除。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">

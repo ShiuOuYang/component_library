@@ -119,7 +119,7 @@
         </g>
         <!-- x 軸 -->
         <g aria-hidden="true">
-          <text v-for="i in xTicks" :key="`xt${i}`" :x="x(i)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ shortLabel(series.labels[i]) }}</text>
+          <text v-for="tk in xTicks" :key="`xt${tk.i}`" :x="tk.x" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" data-x-tick><title v-if="tk.full">{{ tk.full }}</title>{{ tk.label }}</text>
         </g>
         <!-- 游標 -->
         <!-- 偏移區間：估計的偏移開始點到第一個 CUSUM 訊號 -->
@@ -223,11 +223,10 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
-import { axisRoom } from './utils/axisLabels'
+import { axisRoom, pointTicks } from './utils/axisLabels'
 import { spanDecimals, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { clipText } from '../shared/textClip'
 
 /**
  * EwmaCusumChart —— 小偏移管制圖
@@ -384,13 +383,7 @@ const limitPath = (which: 'ucl' | 'lcl') =>
 const cusumPath = (which: 'cPlus' | 'cMinus') => d3.line<CusumPoint>().x((p) => x(p.index)).y((p) => csY(which === 'cPlus' ? p.cPlus : -p.cMinus))(cs.value.points) ?? ''
 
 /** x 軸刻度：大約每 60px 一個 */
-const xTicks = computed(() => {
-  const every = Math.max(1, Math.ceil(n.value / Math.max(2, Math.floor((svgWidth.value - M.value.l - M.value.r) / 60))))
-  const out: number[] = []
-  for (let i = 0; i < n.value; i += every) out.push(i)
-  return out
-})
-const shortLabel = (s: string | undefined) => clipText(s ?? '', 56)
+const xTicks = computed(() => pointTicks(series.value.labels, { at: x, step: x(1) - x(0), fontSize: 10, width: svgWidth.value, least: 60 }))
 
 // ---- 數字格式 ----
 /** 資料的範圍很窄時（10,000.1～10,000.4、0.0012～0.0014）多留幾位小數 */

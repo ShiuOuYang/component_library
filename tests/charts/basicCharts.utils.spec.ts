@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { barPath, prepareRanking, truncateText, type RankOptions } from '@/components/library/charts/utils/horizontalBar'
 import { preparePie, type PieOptions } from '@/components/library/charts/utils/pie'
-import { estimateTextWidth, fitInside, readableTextColor } from '@/components/library/charts/utils/chartText'
+import { estimateTextWidth, insideNames, readableTextColor } from '@/components/library/charts/utils/chartText'
 import { tooltipPlacement } from '@/components/library/charts/utils/tooltipPlacement'
 import * as ganttUtils from '@/components/library/charts/utils/gantt'
 
@@ -73,12 +73,14 @@ describe('truncateText', () => {
     expect(truncateText('很長', 5, measure)).toBe('')
   })
 
-  it('圖塊裡的文字：剩不到兩個字就不寫，不留一個字加「…」', () => {
-    expect(fitInside('鎖螺絲', 40, 12)).toBe('鎖螺絲')
-    expect(fitInside('短', 12, 12), '本來就一個字').toBe('短')
-    expect(fitInside('外觀檢查', 32, 12)).toBe('外觀…')
-    expect(fitInside('外觀檢查', 22, 12)).toBe('')
-    expect(fitInside('外觀檢查', 5, 12)).toBe('')
+  it('圖塊裡的名稱：剩不到兩個字就不寫，不留一個字加「…」；前面都一樣的留後面', () => {
+    const one = (name: string, room: number) => insideNames([name], room, 12)[0]
+    expect(one('鎖螺絲', 40)).toBe('鎖螺絲')
+    expect(one('短', 12), '本來就一個字').toBe('短')
+    expect(one('外觀檢查', 36), '「…」也是一個字寬').toBe('外觀…')
+    expect(one('外觀檢查', 32)).toBe('')
+    expect(one('外觀檢查', 5)).toBe('')
+    expect(insideNames(['外觀檢查一', '外觀檢查二', '包裝'], [40, 24, 24], 12)).toEqual(['…查一', '', '包裝'])
   })
 })
 

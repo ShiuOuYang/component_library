@@ -16,12 +16,12 @@
         v-for="s in data.sources"
         :key="s.source"
         role="listitem"
-        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-0.5"
         :class="s.source === data.dominant ? 'border-accent bg-accent-subtle text-accent-on-subtle font-semibold' : 'border-stroke-light text-content-secondary'"
         :data-source="s.source"
       >
-        {{ nameOf(s.source) }}
-        <span class="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-surface-tertiary" aria-hidden="true">
+        <span class="min-w-0 break-words">{{ nameOf(s.source) }}</span>
+        <span class="inline-block h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-surface-tertiary" aria-hidden="true">
           <span class="block h-full rounded-full" :style="{ width: `${s.pct}%`, background: s.source === data.dominant ? chartTheme.accent : chartTheme.textMuted }" />
         </span>
         <span class="tabular-nums">{{ fmtPct(s.pct) }}</span>
@@ -70,7 +70,7 @@
         <!-- 區塊底色與標題 -->
         <g v-for="(pn, i) in data.panels" :key="`p${i}`" aria-hidden="true">
           <rect :x="panelX(i)" :y="M.t" :width="panelWidth(i)" :height="plotBottom - M.t" :style="{ fill: i % 2 === 0 ? chartTheme.surfaceMuted : 'transparent' }" />
-          <text v-if="pn.level !== null" :x="panelX(i) + panelWidth(i) / 2" :y="M.t - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">{{ shortText(pn.level, panelWidth(i)) }}</text>
+          <text v-if="pn.level !== null" :x="panelX(i) + panelWidth(i) / 2" :y="M.t - 8" text-anchor="middle" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">{{ panelNames[i] }}</text>
         </g>
         <!-- y 軸 -->
         <g aria-hidden="true">
@@ -158,7 +158,7 @@
             </template>
             <!-- 位置平均 -->
             <rect :x="posX(i, j) - 4.5" :y="y(ps.cell.mean) - 4.5" width="9" height="9" :transform="`rotate(45 ${posX(i, j)} ${y(ps.cell.mean)})`" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-pos-mean />
-            <text :x="posX(i, j)" :y="plotBottom + 14" text-anchor="middle" font-size="10" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.text : chartTheme.textMuted, fontWeight: activePos === flatIndex(i, j) ? 600 : 400 }" aria-hidden="true">{{ shortText(ps.level, bandW) }}</text>
+            <text :x="posX(i, j)" :y="plotBottom + 14" text-anchor="middle" font-size="10" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.text : chartTheme.textMuted, fontWeight: activePos === flatIndex(i, j) ? 600 : 400 }" aria-hidden="true">{{ posNames[flatIndex(i, j)] }}</text>
           </g>
         </g>
         <text :x="M.l + (svgWidth - M.l - M.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ nameOf(posFactor!) }}</text>
@@ -253,7 +253,7 @@ import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 
 /**
  * MultiVariChart —— 多變異圖
@@ -384,6 +384,8 @@ const panelStart = computed(() => {
 const panelX = (i: number) => panelStart.value[i]
 const panelWidth = (i: number) => bandW.value * data.value.panels[i].positions.length
 const posX = (i: number, j: number) => panelX(i) + (j + 0.5) * bandW.value
+const panelNames = computed(() => clipNames(data.value.panels.map((p) => p.level ?? ''), data.value.panels.map((_p, i) => panelWidth(i) - 4), { size: 11 }))
+const posNames = computed(() => clipNames(positions.value.map((p) => p.level), bandW.value - 4, { size: 10 }))
 const spread = computed(() => Math.min(bandW.value * 0.62, Math.max(0, data.value.innerLevels.length - 1) * 14))
 function innerX(i: number, j: number, lv: string): number {
   const m = data.value.innerLevels.length
@@ -446,9 +448,6 @@ const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: y
 const fmtPct = (v: number) => `${d3.format('.1f')(v)}%`
 const fmtSigned = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
 const posLabel = (p: MVPosition) => p.cell.path.join(' / ')
-function shortText(s: string, room: number): string {
-  return clipText(s, room - 4)
-}
 const ariaLabel = computed(() => {
   const d = data.value.dominant
   return t.value.ariaLabel(props.title || t.value.title, positions.value.length, d ? nameOf(d) : '')

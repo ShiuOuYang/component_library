@@ -84,6 +84,19 @@ export async function tap(el: Element, x: number, y: number): Promise<void> {
   await nextTick()
 }
 
+/** 滑鼠移到元素上：由外往內進入每一層，再動一下。回傳移開的函式 */
+export async function hoverOn(el: Element, x: number, y: number): Promise<() => Promise<void>> {
+  const path: Element[] = []
+  for (let n: Element | null = el; n; n = n.parentElement) path.unshift(n)
+  for (const n of path) mouse(n, 'mouseenter', x, y, { bubbles: false })
+  mouse(el, 'mousemove', x, y)
+  await nextTick()
+  return async () => {
+    for (const n of path.reverse()) mouse(n, 'mouseleave', x, y, { bubbles: false })
+    await nextTick()
+  }
+}
+
 /** 滑鼠底下的元素（jsdom 沒有 elementFromPoint）；傳 null 為沒有圖形。測完要呼叫 clearUnder */
 export function setUnder(el: Element | null): void {
   Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => el ?? document.body })

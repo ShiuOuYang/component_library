@@ -117,7 +117,7 @@
             :data-match-row="m.id"
             @click="goToMatch(m)"
           >
-            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
+            <span v-if="m.path.length > 1" class="truncate text-content-tertiary" :title="m.path.join(' › ')" aria-hidden="true">{{ m.path.slice(0, -1).join(' › ') }} ›</span>
             <span class="font-medium text-content-primary">{{ m.name }}</span>
             <span class="tabular-nums" aria-hidden="true">{{ withUnit(fmt(m.value)) }}</span>
           </button>
@@ -163,7 +163,7 @@ import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchI
 import { numberText } from './utils/numberText'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 
 /**
  * IcicleChart —— 冰柱圖（可點擊往下鑽的階層分解）
@@ -429,7 +429,6 @@ const cells = computed(() => {
     if (h < 0.5 || x + w <= 0) continue
     const name = n.name || rootName.value
     const fits = h >= 15 && w >= 34
-    const label = fits ? clipText(name, w - 10, { min: 2 }) : ''
     const valueText = withUnit(fmt(n.value))
     const sub = fits && h >= 32 && estimateTextWidth(valueText, 10) <= w - 10 ? valueText : ''
     out.push({
@@ -443,10 +442,13 @@ const cells = computed(() => {
       dim: act ? !related(n, act) : matches.value.length > 0 && !matchRelated.value.has(n.id),
       match: matchIds.value.has(n.id),
       active: !!act && act.id === n.id,
-      label,
+      label: fits ? name : '',
       sub,
     })
   }
+  // 同一欄的名稱一起截短，前面都一樣的才分得出來
+  for (const column of d3.group(out.filter((c) => c.label), (c) => c.node.depth).values())
+    clipNames(column.map((c) => c.label), column.map((c) => c.w - 10), { size: 11 }).forEach((text, i) => (column[i].label = text))
   return out
 })
 

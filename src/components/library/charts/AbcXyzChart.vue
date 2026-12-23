@@ -38,7 +38,7 @@
         @click="pick(m)"
       >
         <span class="font-semibold">{{ m.abc }}{{ m.xyz }}</span>
-        <span class="truncate">{{ m.name }}</span>
+        <span class="truncate" :title="m.name">{{ m.name }}</span>
         <span class="tabular-nums">{{ money(m.value) }}</span>
       </button>
       <span v-if="matches.length > MAX_MATCHES" class="text-content-tertiary" data-more-matches>{{ t.more(num(matches.length - MAX_MATCHES)) }}</span>

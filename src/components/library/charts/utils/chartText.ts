@@ -3,18 +3,9 @@
  */
 
 import * as d3 from 'd3'
+import { clipNames, textWidth as estimateTextWidth } from '../../shared/textClip'
 
-/**
- * 估算文字寬度（px）。jsdom 與 SSR 沒有 measureText，用字元寬度近似：
- * 中日韓全形字約一個字高、其他約 0.6 個字高。用來判斷標籤放不放得進長條、要預留多寬。
- */
-export function estimateTextWidth(text: string, fontSize = 12): number {
-  let w = 0
-  for (const ch of text) {
-    w += /[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.6
-  }
-  return w
-}
+export { estimateTextWidth }
 
 /**
  * 色塊（長條、扇形）上的文字要用深色還是白色：依底色的相對亮度（WCAG）選對比較高的那個。
@@ -38,10 +29,9 @@ export function fitLabel(text: string, maxWidth: number, fontSize: number): { te
   return { text: shown, full: shown === text ? null : text }
 }
 
-/** 圖塊裡的文字：連兩個字都放不下就不寫（剩一個字加「…」看不出是什麼，完整名稱在提示框裡） */
-export function fitInside(text: string, maxWidth: number, fontSize: number): string {
-  const { text: shown, full } = fitLabel(text, maxWidth, fontSize)
-  return full !== null && Array.from(shown).length < 3 ? '' : shown
+/** 圖塊裡的名稱：放不下就截短，連兩個字都放不下就不寫（剩一個字加「…」看不出是什麼，完整名稱在提示框裡） */
+export function insideNames(names: readonly string[], room: number | readonly number[], fontSize: number): string[] {
+  return clipNames(names, room, { size: fontSize, min: 0 }).map((s, i) => (s !== names[i] && Array.from(s).length < 3 ? '' : s))
 }
 
 /** 依量測函式截斷文字，超出時補「…」（二分找放得下的最長前綴）；量不到字型時用 estimateTextWidth */

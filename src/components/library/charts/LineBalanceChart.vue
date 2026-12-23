@@ -89,7 +89,7 @@
           <g aria-hidden="true" pointer-events="none">
             <template v-for="seg in segments(l)" :key="seg.el.id">
               <text
-                v-if="seg.h >= 16 && segText(seg.el, x.bandwidth())"
+                v-if="seg.h >= 16 && segNames.get(seg.el.id)"
                 :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
                 :y="seg.y + seg.h / 2"
                 dy="0.32em"
@@ -100,7 +100,7 @@
                 stroke-width="3"
                 stroke-linejoin="round"
                 :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
-              >{{ segText(seg.el, x.bandwidth()) }}</text>
+              >{{ segNames.get(seg.el.id) }}</text>
             </template>
           </g>
           <!-- 週期 -->
@@ -120,7 +120,7 @@
             :font-weight="l.station.id === summary.bottleneckId ? 600 : 400"
             :style="{ fill: chartTheme.text }"
             data-station-name
-          >{{ names.texts[k] }}</text>
+          ><title v-if="names.full[k]">{{ names.full[k] }}</title>{{ names.texts[k] }}</text>
           <text
             v-if="l.operators > 1 && !names.tilted"
             :x="(x(l.station.id) ?? 0) + x.bandwidth() / 2"
@@ -240,7 +240,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bandNameAttrs, bandNames, axisRoom } from './utils/axisLabels'
-import { fitInside } from './utils/chartText'
+import { insideNames } from './utils/chartText'
 import { lineBalanceMax, lineBalanceSummary, moveElement, stationLoads, type LbElement, type LbStation, type LbStationLoad } from './utils/lineBalance'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -376,6 +376,11 @@ const x = computed(() =>
     .paddingInner(0.3)
     .paddingOuter(0.2)
 )
+/** 方塊上寫的作業名稱 */
+const segNames = computed(() => {
+  const texts = insideNames(previewElements.value.map((el) => el.name), x.value.bandwidth() - 4, 11)
+  return new Map(previewElements.value.map((el, i) => [el.id, texts[i]]))
+})
 /** 站名：放不下時斜著寫，人數接在站名後面 */
 const names = computed(() => {
   const opts = { fontSize: 12, left: 0, chartHeight: effectiveHeight.value, flat: 40 }
@@ -409,7 +414,6 @@ const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberTex
 const yTickText = computed(() => ticksFormat(yTicks.value, props.valueFormat))
 const pct = (r: number) => `${d3.format('.1f')(r * 100)}%`
 const withUnit = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
-const segText = (el: LbElement, w: number) => fitInside(el.name, w - 4, 11)
 const stationOf = (id: string) => props.stations.find((s) => s.id === id)!
 const kindLabel = (el: LbElement) => (el.kind ? kindMap.value.get(el.kind)?.label ?? el.kind : '')
 function segLabel(el: LbElement, l: LbStationLoad): string {

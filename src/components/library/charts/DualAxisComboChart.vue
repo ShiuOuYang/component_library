@@ -146,7 +146,7 @@
           data-tooltip-row
         >
           <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: row.color }" aria-hidden="true"></span>
-          <span class="max-w-48 truncate" :class="row.active ? 'text-content-primary' : 'text-content-secondary'">{{ row.label }}</span>
+          <span class="max-w-48 whitespace-normal break-words" :class="row.active ? 'text-content-primary' : 'text-content-secondary'">{{ row.label }}</span>
           <span class="ml-auto pl-3 text-content-primary">{{ row.text }}</span>
         </div>
         <div v-if="tooltipBox.more" class="text-content-tertiary" data-tooltip-more>{{ i18n.dualAxis.more(tooltipBox.more) }}</div>

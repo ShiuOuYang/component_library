@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPackNode, packLabelFit, packLayout, packNodeId, packView } from '@/components/library/charts/utils/circlePack'
+import { findPackNode, packLabelFit, packLabels, packLayout, packNodeId, packView } from '@/components/library/charts/utils/circlePack'
 
 const DATA = {
   name: '全廠',
@@ -41,6 +41,8 @@ describe('circlePack utils', () => {
     expect(packLabelFit('SMT', 40)).toBe('SMT')
     expect(packLabelFit('自動光學檢查站', 20)).toBe('自動…')
     expect(packLabelFit('長名稱', 6)).toBe('')
+    // 一起截：前面都一樣的留後面，各依自己的圓
+    expect(packLabels([{ name: 'SMT_LINE_02_L1', r: 24 }, { name: 'SMT_LINE_02_L2', r: 24 }, { name: '組裝', r: 40 }, { name: '包裝', r: 5 }])).toEqual(['…2_L1', '…2_L2', '組裝', ''])
     expect(packNodeId(['a/b'])).not.toBe(packNodeId(['a', 'b']))
   })
 })

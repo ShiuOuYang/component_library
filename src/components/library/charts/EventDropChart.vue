@@ -94,7 +94,7 @@
           <g v-for="(s, i) in rowSources" :key="s">
             <rect v-if="i % 2 === 0" :x="M.l" :y="rowY(i)" :width="plotW" :height="rowH" :style="{ fill: chartTheme.surfaceMuted }" />
             <text :x="M.l - 8" :y="rowY(i) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.text }" :font-weight="hoverItem && hoverItem.source === s ? 600 : 400">
-              {{ clipText(sourceName(s), M.l - 30, { unit: 5.5 }) }}<tspan dx="4" font-size="9" font-weight="400" :style="{ fill: chartTheme.textMuted }" :data-row-count="s">{{ rowCounts.get(s) ?? 0 }}</tspan>
+              <title v-if="shortSource(sourceName(s)) !== sourceName(s)">{{ sourceName(s) }}</title>{{ shortSource(sourceName(s)) }}<tspan dx="4" font-size="9" font-weight="400" :style="{ fill: chartTheme.textMuted }" :data-row-count="s">{{ rowCounts.get(s) ?? 0 }}</tspan>
             </text>
           </g>
           <g v-for="tk in xTicks" :key="`x${tk.v}`">
@@ -257,7 +257,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * EventDropChart —— 事件時間軸
@@ -531,6 +531,7 @@ const M = computed(() => {
   // 標籤寬 + 筆數（約 20px）+ 間距
   return { l: Math.min(Math.round(svgWidth.value * 0.3), Math.max(70, Math.ceil(widest) + 40)), r: 16, t: OV_TOP + OV_H + 12, b: 24 }
 })
+const shortSource = computed(() => nameClipper(rowSources.value.map(sourceName), M.value.l - 30, { size: 11 }))
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
 /** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
 const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => rowSources.value.length, extra: () => M.value.t + M.value.b })

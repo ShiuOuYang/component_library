@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapNode } from '@/components/library/charts/utils/treemap'
+import { buildHierarchy, findByPath, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, tileTexts, type TreemapNode, type TreemapTile } from '@/components/library/charts/utils/treemap'
 
 const data: TreemapNode = {
   name: 'root',
@@ -99,13 +99,32 @@ describe('treemap utils', () => {
     expect(metricColor(0.5, c, true)).toBe('color-mix(in srgb, red 43%, white)')
   })
 
-  it('labelFit：放得下名稱 + 數值、只有名稱、都放不下', () => {
-    expect(labelFit(120, 60, 'SMT 一線', '554 片')).toBe('full')
-    expect(labelFit(120, 24, 'SMT 一線', '554 片')).toBe('name')
-    expect(labelFit(40, 60, 'SMT 一線', '554 片')).toBe('none')
-    expect(labelFit(20, 60, 'A', '1')).toBe('none')
-    expect(labelFit(100, 10, 'A', '1')).toBe('none')
-    expect(labelFit(60, 60, 'AB', '1,234,567,890 片')).toBe('name')
+  describe('方塊上寫什麼', () => {
+    const tile = (name: string, w: number, h: number, depth = 1): TreemapTile => ({ node: buildHierarchy({ name }), key: name, depth, x0: 10, y0: 10, x1: 10 + w, y1: 10 + h })
+    const texts = (tiles: TreemapTile[], value = '554 片', levels = 1) => {
+      const by = tileTexts(tiles, levels, () => value)
+      return tiles.map((t) => (by.get(t.key) ? [by.get(t.key)!.name, by.get(t.key)!.value] : null))
+    }
+
+    it('名稱與數值都放得下、只放得下名稱、太小不寫', () => {
+      expect(texts([tile('SMT 一線', 120, 60)])).toEqual([['SMT 一線', '554 片']])
+      expect(texts([tile('SMT 一線', 120, 24)])).toEqual([['SMT 一線', '']])
+      expect(texts([tile('AB', 60, 60)], '1,234,567,890 片')).toEqual([['AB', '']])
+      expect(texts([tile('A', 20, 60)])).toEqual([null])
+      expect(texts([tile('A', 100, 10)])).toEqual([null])
+    })
+
+    it('名稱放不下就截短；同一層前面都一樣的留後面；連兩個字都放不下才不寫', () => {
+      expect(texts([tile('自動光學檢查站', 60, 60)])).toEqual([['自動光…', '554 片']])
+      expect(texts([tile('SMT 一線', 50, 60), tile('SMT 二線', 50, 60), tile('組裝', 50, 60)])).toEqual([['…一線', '554 片'], ['…二線', '554 片'], ['組裝', '554 片']])
+      expect(texts([tile('自動光學檢查站', 40, 60)])).toEqual([null])
+    })
+
+    it('兩層：第一層的數值跟名稱同一行；第二層太矮時不寫', () => {
+      expect(texts([tile('SMT 一線', 110, 100)], '554 片', 2)).toEqual([['SMT 一線', '554 片']])
+      expect(texts([tile('SMT 一線', 80, 100)], '554 片', 2)).toEqual([['SMT 一線', '']])
+      expect(texts([tile('換線', 80, 30, 2), tile('待料', 80, 40, 2)], '30 分', 2)).toEqual([null, ['待料', '30 分']])
+    })
   })
 
   it('nodeKey 與路徑：同名不同層不衝突', () => {

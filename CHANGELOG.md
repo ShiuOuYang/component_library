@@ -1226,6 +1226,17 @@
 
 ### 變更
 
+- **圖表的名稱很長也看得清楚**，不用先在資料裡截短：
+  - 放不下的名稱截短加「…」，不會寫到圖外面、也不會疊在一起；滑過去看得到全名。
+  - 前面都一樣的代號（`SMT_LINE_02_REFLOW_1`～`6`）截短後仍分得出是哪一個：改留後面（`…REFLOW_1`），或留有差別的那一段（`…-01…`）。
+    原本一律留前面，手機寬度下有 19 張圖整排變成同樣的字。
+  - X 軸的日期、期別、代號放不下時，隔幾個寫一個、寫全名，不寫成「2026-…」。
+  - `NetworkGraph` 的名稱互相壓到時，大的節點優先，其他的寫在節點上面或寫短一點，還是放不下就先不寫，放大後出現；最外面的節點連名稱一起留位置。
+    指到、點到、拖曳名稱都跟節點一樣。`SankeyChart`、`RadialBarChart` 的名稱也可以指、可以點。
+  - `TreemapChart` 放不下的名稱改成截短，原本整個不寫。
+  - `DualAxisComboChart`、`EnterpriseHeatmap`、`EnterprisePareto` 的提示框裡，很長的名稱換行寫完。
+  - `PolarAreaChart` 平均的文字會壓到刻度時改寫在左邊，不再少標一個刻度。
+  - `ChptChartFrame` 的資料表裡，含秒的日期時間不再折成兩行。
 - **圖表的數字照實寫**，不用另外設定（規則見〈最佳實踐：圖表：數字怎麼寫〉，要別的寫法給 `valueFormat`）：
   - 整數部分一位都不少：1,234,567 件就寫 1,234,567，9,123,456 元就寫 9,123,456。原本依圖表不同，會寫成 1,234,570、9,123,000、1.234e+4 或 12,300。
   - 刻度的小數位剛好分得出每一個。數值都很接近時（10,000.1～10,000.4）也看得出差別；原本有 20 張圖的刻度整排寫成 10,000 或 1e+4。
@@ -1601,6 +1612,12 @@
 
 ### 修正
 
+- **名稱很長時被切掉、疊在一起，或看不到全名**：
+  - 超出圖的邊緣：`PolarAreaChart`、`RadarChart`、`RadialHeatmapChart`、`NetworkGraph`，以及 `CandlestickChart`、`ControlChart`、`FanChart`、`StackedAreaChart`、`StackedBarChart` 的 X 軸頭尾；
+    `MultiVariChart` 上方的變異來源凸出卡片。
+  - 疊在一起：`ControlChart`、`ParallelCoordinatesChart`、`PolarAreaChart`、`NetworkGraph`。
+  - 大寫英文的代號少算了寬度，字尾被切掉：`BeeswarmChart`、`BumpChart`、`DumbbellChart`、`EventDropChart`、`HorizonChart`、`IcicleChart`、`RidgelineChart`、`TornadoChart`、`EnterpriseHeatmap`、`EnterprisePareto` 等。
+  - 截短了，滑過去卻看不到全名：`BeeswarmChart`、`BumpChart`、`CyclePlotChart`、`EventDropChart`、`GageRRChart`、`HorizonChart`、`LineBalanceChart`、`MarimekkoChart`、`MetricTreeChart`、`OeeChart`、`PunchCardChart`、`RadialBarChart`、`WaffleChart`。
 - **圖表的數字**：
   - 很長的刻度被圖的邊緣切掉（百萬以上、或小數位很多時）。`ControlChart` 右邊的界限數值也是，例如 UCL 162,473.2392 只看得到前面。
   - `UpSetChart` 的刻度寫成 1、1、1、0、0、0；`HistogramChart` 的筆數軸寫成 0、500m、1。

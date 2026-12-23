@@ -339,7 +339,7 @@ const axisProps = [
   { name: 'xScaleType', type: "'band' | 'linear' | 'log' | 'sqrt' | 'time' | 'symlog'", def: "'band'", desc: 'X 軸比例尺；band 為類別，time 為時間序列' },
   { name: 'xDomain', type: 'XDomain | null', def: 'null', desc: 'X 軸範圍；null 依資料決定。這是預設視窗，縮放仍可超出' },
   { name: 'xAxisLabel / xAxisFormat', type: 'string / (v) => string', def: "'' / null", desc: 'X 軸標題與刻度格式。沒有給格式的時間軸用 24 小時制，月份依語系' },
-  { name: 'xAxisLabelRotate', type: 'number', def: '0', desc: 'X 軸刻度文字旋轉角度（度），下方留白會跟著加高。不轉時放不下的類別名稱會截短，連四個字都放不下就隔幾個標一個' },
+  { name: 'xAxisLabelRotate', type: 'number', def: '0', desc: 'X 軸刻度文字旋轉角度（度），下方留白會跟著加高。不轉時放不下的類別名稱會截短，連四個字都放不下就隔幾個標一個、盡量寫全名' },
   { name: 'yLeftScaleType / yRightScaleType', type: "'linear' | 'log' | 'sqrt' | 'time' | 'symlog'", def: "'linear'", desc: '左／右 Y 軸比例尺；log 只畫得出大於 0 的值' },
   { name: 'yLeftDomain / yRightDomain', type: '[number, number] | null', def: 'null', desc: '左／右 Y 軸範圍；null 依資料決定：包含 0、有負值時往下延伸，log 則從最小的正值開始。縮放仍可超出' },
   { name: 'yLeftAxisLabel / yRightAxisLabel', type: 'string', def: "''", desc: '左／右 Y 軸標題' },

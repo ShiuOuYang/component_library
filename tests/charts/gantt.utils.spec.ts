@@ -224,9 +224,10 @@ describe('時間軸分層', () => {
 })
 
 describe('文字與顏色', () => {
-  it('全形字約一個字高、半形約 0.6 個', () => {
+  it('全形字約一個字高、數字約 0.6 個、大寫的 W 也是一個', () => {
     expect(estimateTextWidth('甘特', 12)).toBe(24)
-    expect(estimateTextWidth('WO-1', 10)).toBe(24)
+    expect(estimateTextWidth('0-1', 10)).toBeCloseTo(18)
+    expect(estimateTextWidth('WO-1', 10)).toBeCloseTo(29.5)
   })
 
   it.each([

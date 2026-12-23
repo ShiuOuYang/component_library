@@ -63,7 +63,7 @@
             font-size="10"
             :style="{ fill: chartTheme.textMuted }"
             data-x-tick
-          >{{ xt.label }}</text>
+          ><title v-if="xt.full">{{ xt.full }}</title>{{ xt.label }}</text>
         </g>
 
         <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" data-hit @mousemove="onMove" />
@@ -197,6 +197,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { pointTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { averageShare, stackKeys, peakShare, stackSeries, stackSpanSummary, type StackLayer, type StackMode } from './utils/stackedArea'
 import { baseFirst } from './utils/stackedBar'
@@ -395,12 +396,7 @@ const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(y
 const n = computed(() => stack.value.xs.length)
 const step = computed(() => (n.value > 1 ? plotW.value / (n.value - 1) : 0))
 const xOf = (i: number) => (n.value > 1 ? M.value.l + i * step.value : M.value.l + plotW.value / 2)
-const xTicks = computed(() => {
-  const xs = stack.value.xs
-  const widest = d3.max(xs, (x) => estimateTextWidth(labelText(x), 10)) ?? 20
-  const every = n.value > 1 ? Math.max(1, Math.ceil((widest + 10) / step.value)) : 1
-  return xs.map((x, i) => ({ i, x: xOf(i), label: labelText(x) })).filter((x) => x.i % every === 0)
-})
+const xTicks = computed(() => pointTicks(stack.value.xs.map(labelText), { at: xOf, step: step.value, fontSize: 10, width: svgWidth.value }))
 
 const curveFactory = computed(() => (props.curve === 'linear' ? d3.curveLinear : props.curve === 'step' ? d3.curveStepAfter : d3.curveMonotoneX))
 

@@ -41,6 +41,10 @@ afterEach(() => {
 })
 
 
+/** 名稱很長的三個節點，離得夠開 */
+const LONG: NetworkNodeInput[] = ['貼片機', '空壓機', '迴焊爐'].map((s, i) => ({ id: 'abc'[i], label: `${s} North building high-speed placement line`, value: 5 }))
+const LONG_LINKS: NetworkLinkInput[] = [{ source: 'a', target: 'b' }, { source: 'a', target: 'c' }]
+
 function mountIt(props: Record<string, unknown> = {}, wrap?: (n: ReturnType<typeof h>) => ReturnType<typeof h>) {
   const selected = ref<string | null>((props.selected as string | null) ?? null)
   const emitted: Record<string, unknown[]> = {}
@@ -470,5 +474,50 @@ describe('NetworkGraph', () => {
       expect(searchNetwork(g.nodes, 'm').map((n) => n.id)).toEqual(['mes'])
       expect(searchNetwork(g.nodes, '機').map((n) => n.id)).toEqual(['air', 'pp'])
     })
+  })
+
+  it('指到、點到名稱跟節點一樣；滑到時名稱寫完整，範圍不跟著變大', async () => {
+    const { w, g, vm, selected, screen } = mountIt({ nodes: LONG, links: LONG_LINKS, labels: 'always' })
+    await nextTick()
+    const area = () => w.find('[data-label-of="a"]')
+    const tip = () => w.find('.pointer-events-none.absolute')
+    const width = area().attributes('width')
+    expect(g('a').find('text').text()).toMatch(/^貼片機 .*…$/)
+    await area().trigger('mouseenter')
+    expect(g('a').find('text').text()).toBe(LONG[0].label)
+    expect(tip().text()).toContain(LONG[0].label)
+    expect(area().attributes('width')).toBe(width)
+    await area().trigger('mouseleave')
+    expect(tip().exists()).toBe(false)
+    // 名稱的範圍畫在節點下面，不擋住別的節點，讀屏也不唸
+    expect(area().element.compareDocumentPosition(g('b').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(area().element.closest('[aria-hidden="true"]')).not.toBeNull()
+
+    await area().trigger('click')
+    expect(selected.value).toBe('a')
+    // 按著名稱拖：搬動節點，不是平移整張圖
+    const [x, y] = screen('a')
+    const { x: panned } = vm().view()
+    pointer(area().element, 'pointerdown', x, y + 20)
+    pointer(window, 'pointermove', x + 60, y + 50)
+    pointer(window, 'pointerup', x + 60, y + 50)
+    await nextTick()
+    expect(screen('a')[0]).toBeCloseTo(x + 60)
+    expect(vm().view().x).toBe(panned)
+  })
+
+  it('節點多、用 Canvas 畫時，指到名稱也一樣', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const { w, vm, screen } = mountIt({ nodes: LONG, links: LONG_LINKS, labels: 'always', canvasThreshold: 1, nodeSize: [10, 10] })
+    await nextTick()
+    const [x, y] = screen('a')
+    const r = 10 * vm().view().k
+    const hoverAt = async (dx: number, dy: number) => {
+      mouse(w.find('canvas').element, 'mousemove', x + dx, y + dy)
+      await nextTick()
+      return w.find('.pointer-events-none.absolute').exists() ? w.find('.pointer-events-none.absolute').text() : ''
+    }
+    expect(await hoverAt(30, r + 7)).toContain(LONG[0].label)
+    expect(await hoverAt(30, r + 25), '名稱下面').toBe('')
   })
 })

@@ -83,18 +83,18 @@
           <!-- 扇區標籤：點一下強調整個時段 -->
           <text
             v-for="sl in sectorLabels"
-            :key="sl.si"
+            :key="sl.i"
             :x="sl.x"
             :y="sl.y"
             text-anchor="middle"
             dy="0.35em"
             font-size="10"
             class="cursor-pointer select-none"
-            :style="{ fill: focus?.kind === 'sector' && focus.index === sl.si ? chartTheme.text : chartTheme.textMuted }"
-            :font-weight="focus?.kind === 'sector' && focus.index === sl.si ? 700 : 400"
-            :data-sector="result.sectors[sl.si]"
-            @click="toggleFocus('sector', sl.si)"
-          >{{ sl.label }}</text>
+            :style="{ fill: focus?.kind === 'sector' && focus.index === sl.i ? chartTheme.text : chartTheme.textMuted }"
+            :font-weight="focus?.kind === 'sector' && focus.index === sl.i ? 700 : 400"
+            :data-sector="result.sectors[sl.i]"
+            @click="toggleFocus('sector', sl.i)"
+          ><title v-if="sl.full">{{ sl.full }}</title>{{ sl.text }}</text>
           <!-- 中心：滑過的格子或總計 -->
           <g pointer-events="none" text-anchor="middle" data-center>
             <text y="-2" font-size="16" font-weight="600" class="tabular-nums" :style="{ fill: chartTheme.text }">{{ center.value }}</text>
@@ -174,6 +174,7 @@ import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { ringLabels, ringSide } from './utils/ringLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { evenThresholds, levelOf, levelRange } from './utils/calendarHeatmap'
@@ -371,9 +372,11 @@ const svgHeight = computed(() => Math.max(200, effectiveHeight.value))
 const cx = computed(() => svgWidth.value / 2)
 const cy = computed(() => svgHeight.value / 2)
 const LABEL_PAD = 18
-const widestLabel = computed(() => d3.max(result.value.sectors, (s) => estimateTextWidth(sectorText(s), 10)) ?? 10)
-// 🔧 左右兩側的標籤是橫的，要留整個字寬，不然會壓到最外圈
-const outerR = computed(() => Math.max(40, Math.min(svgWidth.value / 2 - Math.max(LABEL_PAD, widestLabel.value + 6), svgHeight.value / 2 - LABEL_PAD)))
+const sectorNames = computed(() => result.value.sectors.map(sectorText))
+// 🔧 左右兩側的標籤是橫的，要留整個字寬，不然會壓到最外圈；太長的截短，不把圓擠到看不清楚
+const outerR = computed(() =>
+  Math.max(40, Math.min(svgWidth.value / 2 - ringSide(sectorNames.value, 10, { min: LABEL_PAD, beside: 6, width: svgWidth.value }), svgHeight.value / 2 - LABEL_PAD)),
+)
 const innerR = computed(() => outerR.value * Math.max(0.1, Math.min(0.7, props.innerRadius)))
 const ringW = computed(() => (outerR.value - innerR.value) / Math.max(1, result.value.rings.length))
 const sectorAngle = computed(() => (2 * Math.PI) / Math.max(1, S.value))
@@ -395,17 +398,19 @@ function cellCenter(ri: number, si: number): { x: number; y: number } {
   return { x: cx.value + r * Math.sin(a), y: cy.value - r * Math.cos(a) }
 }
 const sectorLabels = computed(() => {
-  const r = outerR.value + 10
-  const arcLen = r * sectorAngle.value
-  const every = Math.max(1, Math.ceil((widestLabel.value + 6) / Math.max(1, arcLen)))
-  return result.value.sectors
-    .map((s, si) => {
-      const a = (si + 0.5) * sectorAngle.value
-      const label = sectorText(s)
-      const push = Math.max(0, estimateTextWidth(label, 10) / 2 - 5) * Math.sin(a)
-      return { si, x: r * Math.sin(a) + push, y: -r * Math.cos(a), label }
-    })
-    .filter((l) => l.si % every === 0)
+  const arcLen = (outerR.value + 10) * sectorAngle.value
+  // 隔幾個標一個：長的名稱以四個字算（上下兩端放不下的由 ringLabels 略過）
+  const widest = d3.max(sectorNames.value, (s) => estimateTextWidth(s, 10)) ?? 10
+  const every = Math.max(1, Math.ceil((Math.min(widest, 40) + 6) / Math.max(1, arcLen)))
+  return ringLabels(sectorNames.value, {
+    angle: (i) => (i + 0.5) * sectorAngle.value,
+    radius: outerR.value,
+    offset: 10,
+    half: svgWidth.value / 2,
+    fontSize: 10,
+    every,
+    front: focus.value?.kind === 'sector' ? focus.value.index : null,
+  })
 })
 
 // === 互動狀態 ===

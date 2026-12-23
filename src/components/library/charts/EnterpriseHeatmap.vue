@@ -130,7 +130,7 @@
         <div class="max-w-60 whitespace-normal break-words font-medium text-content-primary" data-tooltip-x>{{ tooltipBox.title }}</div>
         <div v-for="row in tooltipBox.rows" :key="row.label" class="flex items-baseline gap-1.5 tabular-nums" data-tooltip-row>
           <span v-if="row.color" class="inline-block size-2 shrink-0 rounded-sm" :style="{ background: row.color }" aria-hidden="true"></span>
-          <span class="max-w-40 truncate text-content-secondary">{{ row.label }}</span>
+          <span class="max-w-40 whitespace-normal break-words text-content-secondary">{{ row.label }}</span>
           <span class="ml-auto max-w-56 whitespace-normal break-words pl-3 text-right text-content-primary">{{ row.text }}</span>
         </div>
         <div v-if="tooltipBox.note" class="text-content-tertiary" data-tooltip-note>{{ tooltipBox.note }}</div>
@@ -151,7 +151,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
-import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTick, fitTickCount, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
+import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTickCount, fitTicks, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel, readableTextColor } from './utils/chartText'
 import { placeTitle } from './utils/chartTitle'
 import { bucketHeatmap, heatmapColorScale, heatmapExtent, readCategory, type HeatmapAggregate } from './utils/heatmapData'
@@ -1175,8 +1175,10 @@ function renderAxes(ms: number): void {
 
   const every = Math.max(1, Math.ceil(ROW_LABEL / ys.step()))
   const { room, slack } = yLabels.value
-  const rowLabel = (v: string) => fitTick(yText(v), room, room + slack)
-  animateAxis(yAxis, ms).call(d3.axisLeft(ys).tickValues(ys.domain().filter((_v, i) => i % every === 0)).tickFormat(rowLabel))
+  const rows = ys.domain().filter((_v, i) => i % every === 0)
+  const rowTexts = fitTicks(rows.map(yText), room, slack)
+  const rowLabel = (v: string) => rowTexts[rows.indexOf(v)]
+  animateAxis(yAxis, ms).call(d3.axisLeft(ys).tickValues(rows).tickFormat((_v, i) => rowTexts[i]))
 
   // 截短的名稱：內建提示框會寫完整的；沒有用內建的時候用瀏覽器的提示
   if (!usesBuiltIn()) {

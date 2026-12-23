@@ -130,7 +130,7 @@
             :font-weight="(cur && cur.p === pi) || pv.selected ? 600 : 400"
             :style="{ fill: chartTheme.text }"
             data-panel-label
-          >{{ pv.label }}</text>
+          ><title v-if="pv.name?.full">{{ pv.name.full }}</title>{{ pv.name?.text }}</text>
           <text v-if="pv.index" :x="pv.x0 + panelW / 2" :y="M.t + plotH + 26" text-anchor="middle" font-size="9" :style="{ fill: chartTheme.textMuted }" data-index>{{ pv.index }}</text>
           <text v-if="pv.diff" :x="pv.x0 + panelW / 2" :y="M.t - 5" text-anchor="middle" font-size="9" font-weight="600" :style="{ fill: pv.diff.color }" data-diff>{{ pv.diff.text }}</text>
         </g>
@@ -201,7 +201,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { fitBandLabels } from './utils/axisLabels'
-import { estimateTextWidth, fitLabel } from './utils/chartText'
+import { clipNames } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
 import { countTicks, decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -422,7 +423,13 @@ const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.
 const panelW = computed(() => plotW.value / Math.max(1, panels.value.length))
 const innerPad = computed(() => Math.min(8, panelW.value * 0.15))
 /** 面板名稱放不下時隔幾個標一個，標的寫完整 */
-const labelFit = computed(() => fitBandLabels(panels.value.map((p) => estimateTextWidth(cycText(p.key), 10)), panelW.value))
+/** 每個面板的名稱寫什麼；放不下時隔幾個標一個（null 是不標） */
+const panelNames = computed(() => {
+  const names = panels.value.map((p) => cycText(p.key))
+  const { every, max } = fitBandLabels(names.map((s) => estimateTextWidth(s, 10)), panelW.value)
+  const texts = clipNames(names, names.map((_s, i) => (i % every ? Infinity : max)), { size: 10 })
+  return names.map((s, i) => (i % every ? null : { text: texts[i], full: texts[i] === s ? null : s }))
+})
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
 const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: yTickText.value(v) })))
 const refY = computed(() => (props.reference !== null && Number.isFinite(props.reference) ? yScale.value(props.reference) : null))
@@ -470,7 +477,7 @@ const panelViews = computed(() => {
       dots,
       path: dots.length > 1 ? `M${dots.map((d) => `${d.x},${d.y}`).join('L')}` : '',
       meanY: panel.mean === null ? null : y(panel.mean),
-      label: pi % labelFit.value.every === 0 ? fitLabel(cycText(panel.key), labelFit.value.max, 10).text : '',
+      name: panelNames.value[pi],
       trend: tr ? { x1: x0 + innerPad.value, x2: x0 + innerPad.value + inner, y1: y(tr.start), y2: y(tr.end) } : null,
       index: idx === null ? '' : String(Math.round(idx)),
       // 面板太窄放不下時不寫（提示框仍看得到）

@@ -140,6 +140,7 @@ import ChptSwitch from '../ui/ChptSwitch.vue'
 import { chartTheme } from './chartTheme'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useTouchHover } from './composables/useTouchHover'
+import { axisRoom } from './utils/axisLabels'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -297,7 +298,7 @@ const GAP = 2
 const count = computed(() => Math.max(1, props.fields.length))
 /** 寬度放得下的格子大小，不超過 limit */
 function cellWithin(limit: number): number {
-  const labelW = Math.min(140, Math.max(...props.fields.map((f) => [...f.label].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12 : 7), 0)), 30) + 12)
+  const labelW = axisRoom(props.fields.map((f) => f.label), 12, { min: 42, beside: 12, max: 140 })
   return Math.round(Math.max(props.minCell, Math.min(limit, (width.value - labelW - GAP * count.value) / count.value)))
 }
 const rowsHeight = (size: number) => count.value * (size + GAP)

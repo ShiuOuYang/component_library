@@ -603,7 +603,8 @@ describe('留白與圖例', () => {
     await wrapper.setProps({ margin: { bottom: bottom - 12 } })
     expect(ticks('.x-axis')).toEqual(full)
     await wrapper.setProps({ margin: { bottom: bottom - 40 } })
-    expect(ticks('.x-axis')[1]).toMatch(/…$/)
+    // 前面都一樣，留後面才分得出來
+    expect(ticks('.x-axis')[1]).toMatch(/^….+二$/)
   })
 
   it('列很多時隔幾列標一個名稱', async () => {

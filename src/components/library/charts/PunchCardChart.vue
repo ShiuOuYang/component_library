@@ -57,7 +57,7 @@
             :font-weight="cur && cur.r === ri ? 600 : 400"
             :style="{ fill: chartTheme.text }"
             data-row-label
-          >{{ rowLabelText(rn) }}</text>
+          ><title v-if="rowLabelText(rn) !== rn">{{ rn }}</title>{{ rowLabelText(rn) }}</text>
           <template v-for="(cn, ci) in grid.cols" :key="`c${ci}`">
             <text
               v-if="ci % colEvery === 0 || (cur && cur.c === ci)"
@@ -206,7 +206,8 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { nameClipper } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import {
   labelEvery,
   punchBlockSummary,
@@ -399,7 +400,7 @@ const colEvery = computed(() => {
   const widest = d3.max(grid.value.cols, (c) => estimateTextWidth(colText(c), 10)) ?? 10
   return labelEvery(grid.value.cols.length, cellW.value, widest)
 })
-const rowLabelText = (r: string) => truncateText(r, labelW.value, (s) => estimateTextWidth(s, 11))
+const rowLabelText = computed(() => nameClipper(grid.value.rows, labelW.value, { size: 11 }))
 const dotColor = computed(() => props.color ?? chartPalette.primary)
 
 // === 互動 ===

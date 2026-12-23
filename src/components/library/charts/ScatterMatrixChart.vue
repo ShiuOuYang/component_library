@@ -280,7 +280,7 @@ import { marginalFit } from './utils/marginalScatter'
 import type { CorrelationMethod } from './utils/correlation'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipNames } from '../shared/textClip'
 
 /**
  * ScatterMatrixChart —— 散佈圖矩陣
@@ -551,6 +551,7 @@ function fitLine(row: number, col: number, onlySelected: boolean): Cell['fit'] {
 const cells = computed<Cell[]>(() => {
   const out: Cell[] = []
   const cs = cellSize.value
+  const names = clipNames(columns.value.map((c) => c.label), cs - 10, { size: 11 })
   const hasSel = !!brushState.value
   for (let row = 0; row < n.value; row++) {
     for (let col = 0; col < n.value; col++) {
@@ -565,7 +566,7 @@ const cells = computed<Cell[]>(() => {
         cell.pairN = pc.n
       } else if (kind === 'diag') {
         const c = columns.value[col]
-        cell.label = clipText(c.label, cs - 10, { min: 2 })
+        cell.label = names[col]
         const all = columnBins(c, props.bins)
         const max = Math.max(1, ...all.map((b) => b.count))
         const top = y + 20

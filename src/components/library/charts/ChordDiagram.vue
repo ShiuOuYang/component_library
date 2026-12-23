@@ -173,6 +173,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { chordGroupStats, chordLinksBelow, chordMatrix, chordMaxLink, chordTotal, type ChordGroupStats, type ChordHiddenLinks, type ChordLink } from './utils/chord'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * ChordDiagram —— 和弦圖
@@ -324,17 +325,7 @@ function labelAttrs(g: d3.ChordGroup): Record<string, string | number> {
   const y = -Math.cos(a) * r
   return { x, y, 'text-anchor': Math.abs(x) < 4 ? 'middle' : x > 0 ? 'start' : 'end', 'dominant-baseline': y < -outer.value * 0.8 ? 'auto' : y > outer.value * 0.8 ? 'hanging' : 'central' }
 }
-const textW = (s: string) => [...s].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0)
-function clip(s: string): string {
-  const max = labelSpace.value - 8
-  if (textW(s) <= max) return s
-  let out = ''
-  for (const ch of s) {
-    if (textW(`${out}${ch}…`) > max) break
-    out += ch
-  }
-  return `${out}…`
-}
+const clip = computed(() => nameClipper(data.value.names, labelSpace.value - 8, { size: 11 }))
 
 const colorOf = (i: number) => {
   const name = data.value.names[i]

@@ -4,7 +4,8 @@
  */
 import type * as d3 from 'd3'
 import type { ChptLocale } from '../../../shared/locale'
-import { estimateTextWidth, truncateText } from '../../utils/chartText'
+import { clipNames } from '../../../shared/textClip'
+import { estimateTextWidth } from '../../utils/chartText'
 import { countTicks, ticksFormat } from '../../utils/numberText'
 import { timeTickFormat } from '../../utils/timeTicks'
 import type { XScale, YScale } from '../../types/chart.types'
@@ -39,16 +40,16 @@ export interface LegendRow {
 export function layoutLegend(items: readonly LegendItem[], maxWidth: number): LegendRow[] {
   const rows: LegendRow[] = []
   const room = Math.max(LEGEND_SYMBOL + LEGEND_FONT * 3, maxWidth)
-  const measure = (s: string) => estimateTextWidth(s, LEGEND_FONT)
-  for (const item of items) {
-    const text = truncateText(item.label, room - LEGEND_SYMBOL, measure)
-    const w = LEGEND_SYMBOL + measure(text)
+  const texts = clipNames(items.map((item) => item.label), room - LEGEND_SYMBOL, { size: LEGEND_FONT })
+  items.forEach((item, i) => {
+    const text = texts[i]
+    const w = LEGEND_SYMBOL + estimateTextWidth(text, LEGEND_FONT)
     let row = rows[rows.length - 1]
     if (!row || row.width + LEGEND_GAP + w > room) rows.push((row = { items: [], width: 0 }))
     const x = row.items.length ? row.width + LEGEND_GAP : 0
     row.items.push({ ...item, x, text })
     row.width = x + w
-  }
+  })
   return rows
 }
 

@@ -86,6 +86,24 @@
                 data-link
               />
             </g>
+            <!-- 名稱的範圍：指到、點到名稱跟節點一樣；畫在節點下面，不擋住別的節點 -->
+            <g aria-hidden="true" fill="transparent">
+              <rect
+                v-for="b in labelBoxes"
+                :key="b.node.id"
+                :x="b.x"
+                :y="b.y"
+                :width="b.w"
+                :height="b.h"
+                class="cursor-pointer"
+                :data-label-of="b.node.id"
+                @pointerdown.stop="onPointerdown"
+                @mouseenter="hoverId = b.node.id"
+                @mouseleave="hoverId = null"
+                @click="onNodeClick($event, b.node)"
+                @dblclick="unpin(b.node)"
+              />
+            </g>
             <g
               v-for="n in shownNodes"
               :key="n.id"
@@ -119,13 +137,13 @@
               <circle v-if="n.fx != null" :r="2 / view.k" :style="{ fill: chartTheme.surface }" data-pin />
               <text
                 v-if="labelShown(n)"
-                :y="radius(n) + 11 / view.k"
+                :y="labelY(n)"
                 text-anchor="middle"
-                :font-size="11 / view.k"
+                :font-size="LABEL_SIZE / view.k"
                 pointer-events="none"
                 :style="{ fill: chartTheme.text, paintOrder: 'stroke', stroke: chartTheme.surface, strokeWidth: 3 / view.k, strokeLinejoin: 'round' }"
               >
-                {{ n.label }}
+                {{ labelText(n) }}
               </text>
             </g>
           </g>
@@ -203,6 +221,7 @@ import {
   createNetworkSimulation,
   fitTransform,
   networkBounds,
+  placeLabels,
   searchNetwork,
   shortestPath,
   trimSegment,
@@ -211,6 +230,8 @@ import {
   type NetworkNode,
   type NetworkNodeInput,
 } from './utils/network'
+import { clipNames } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
@@ -310,7 +331,7 @@ const iconBtn =
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-node], canvas' })
+useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-node], [data-label-of], canvas' })
 /** 外框 border 各 1px */
 /** 上下（左右）的框線。🔧 autoResize 量到的已經不含框線，再扣的話容器沒有固定高度時會越縮越小 */
 const border = computed(() => (props.autoResize ? 0 : 2))
@@ -478,12 +499,55 @@ function nodeOpacity(n: NetworkNode): number {
   if (!focusSet.value && searching.value) return matchIds.value.has(n.id) ? 1 : 0.2
   return !focusSet.value || focusSet.value.has(n.id) ? 1 : 0.2
 }
+const LABEL_SIZE = 11
+/** 沒有滑到、選取時，縮放 k 倍夠不夠大、要不要寫名稱 */
+const labelledAt = (n: NetworkNode, k: number) => props.labels === 'always' || (props.labels === 'auto' && (radius(n) * k >= 9 || k >= 1.6))
+/** 名稱最寬 max 時每個節點寫什麼：前面都一樣的名稱，截短後仍分得出是哪一個 */
+const clippedLabels = computed(() => {
+  const nodes = graph.value.nodes
+  const done = new Map<number, Map<string, string>>()
+  // ✅ 同樣寬只算一次；節點移動時不重算
+  return (max: number) => {
+    let found = done.get(max)
+    if (!found) {
+      const texts = clipNames(nodes.map((n) => n.label), max, { size: LABEL_SIZE })
+      done.set(max, (found = new Map(nodes.map((n, i) => [n.id, texts[i]]))))
+    }
+    return found
+  }
+})
+/** 🔧 名稱最寬 96px（放大時多一點，每 0.25 倍一級），太長的會蓋住旁邊的節點；滑到的、選取的寫完整 */
+const labelAt = (n: NetworkNode, k: number, share = 1) => clippedLabels.value(96 * Math.max(1, Math.floor(k * 4) / 4) * share).get(n.id) ?? n.label
+const zoomK = computed(() => view.value.k)
+/** 🔧 名稱互相壓到時大的節點優先，其他的改寫在節點上面、寫短一點，還是放不下就先不寫（放大後就寫得下了） */
+const roomyLabels = computed(() => {
+  const k = zoomK.value
+  const texts = (n: NetworkNode) =>
+    [1, 0.7, 0.5, 0.35].map((share) => {
+      const text = labelAt(n, k, share)
+      return { text, w: estimateTextWidth(text, LABEL_SIZE) + 4 }
+    })
+  return placeLabels(
+    shownNodes.value.map((n) => ({ id: n.id, x: n.x * k, y: n.y * k, r: radius(n) * k, texts: labelledAt(n, k) ? texts(n) : [] })),
+    LABEL_SIZE + 2
+  )
+})
 function labelShown(n: NetworkNode): boolean {
   if (props.labels === 'never') return false
-  if (props.labels === 'always') return true
-  if (focusSet.value?.has(n.id) || pathSet.value?.has(n.id) || matchIds.value.has(n.id)) return true
-  return radius(n) * view.value.k >= 9 || view.value.k >= 1.6
+  return props.labels === 'always' || roomyLabels.value.has(n.id) || !!focusSet.value?.has(n.id) || !!pathSet.value?.has(n.id) || matchIds.value.has(n.id)
 }
+const labelText = (n: NetworkNode) => (n.id === hoverId.value || n.id === selectedId.value || n.id === keyboardFocus.value ? n.label : (roomyLabels.value.get(n.id)?.text ?? labelAt(n, zoomK.value)))
+/** 名稱的基線離節點中心多高（圖上的單位） */
+const labelY = (n: NetworkNode) => (roomyLabels.value.get(n.id)?.above ? -(radius(n) + 4 / zoomK.value) : radius(n) + LABEL_SIZE / zoomK.value)
+/** 名稱占的範圍（圖上的單位）。滑到時名稱會寫完整，範圍不跟著變大，才指得到旁邊的節點 */
+const labelBoxes = computed(() =>
+  shownNodes.value.flatMap((node) => {
+    const spot = roomyLabels.value.get(node.id)
+    if (!spot) return []
+    const [w, h] = [estimateTextWidth(spot.text, LABEL_SIZE) + 4, LABEL_SIZE + 2].map((px) => px / zoomK.value)
+    return [{ node, w, h, x: node.x - w / 2, y: spot.above ? node.y - radius(node) - h : node.y + radius(node) }]
+  }),
+)
 
 // ---- 文字 ----
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
@@ -520,7 +584,14 @@ const userView = ref(false)
 function fit(): void {
   userView.value = false
   const nodes = graph.value.nodes.filter(visible)
-  view.value = fitTransform(networkBounds(nodes, radius), viewW.value, viewH.value)
+  const fitted = (half?: (n: NetworkNode) => number) => fitTransform(networkBounds(nodes, radius, half), viewW.value, viewH.value)
+  let v = fitted()
+  // 🔧 名稱比節點寬：最外面的節點要連名稱一起留位置。名稱的大小不跟著縮放，所以縮小後再算一次（四次就收斂）
+  for (let i = 0; i < 4; i++) {
+    const k = v.k
+    v = fitted((n) => (labelledAt(n, k) ? (estimateTextWidth(labelAt(n, k), LABEL_SIZE) / 2 - 20) / k : 0))
+  }
+  view.value = v
 }
 function zoomBy(factor: number, cx = viewW.value / 2, cy = viewH.value / 2): void {
   const v = view.value
@@ -553,7 +624,8 @@ type NodeDrag = { kind: 'node'; node: NetworkNode; before: (() => void)[] }
 const dragging = ref(false)
 const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
   start: (e) => {
-    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get((e.currentTarget as SVGElement).dataset.node ?? '')
+    const { node: id, labelOf } = (e.currentTarget as SVGElement).dataset
+    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? '')
     if (!node) return { kind: 'pan', x: e.clientX, y: e.clientY, view: view.value, user: userView.value }
     const before = graph.value.nodes.map((n) => {
       const { x, y, vx, vy, fx, fy } = n
@@ -633,7 +705,7 @@ function nodeAt(px: number, py: number): NetworkNode | null {
       bestD = d
     }
   }
-  return best
+  return best ?? labelBoxes.value.find((b) => gx >= b.x && gx <= b.x + b.w && gy >= b.y && gy <= b.y + b.h)?.node ?? null
 }
 function onCanvasHover(e: MouseEvent): void {
   if (dragging.value) return
@@ -689,8 +761,8 @@ function draw(): void {
   ctx.globalAlpha = 1
   ctx.fillStyle = resolve(chartTheme.text)
   ctx.textAlign = 'center'
-  ctx.font = `${11 / v.k}px sans-serif`
-  for (const n of shownNodes.value) if (labelShown(n)) ctx.fillText(n.label, n.x, n.y + radius(n) + 11 / v.k)
+  ctx.font = `${LABEL_SIZE / v.k}px sans-serif`
+  for (const n of shownNodes.value) if (labelShown(n)) ctx.fillText(labelText(n), n.x, n.y + labelY(n))
 }
 watch([useCanvas, shownNodes, shownLinks, view, hoverId, selectedId, pathIds, matchIds, themeTick, viewW, viewH], () => nextTick(draw), { flush: 'post' })
 onMounted(() => {

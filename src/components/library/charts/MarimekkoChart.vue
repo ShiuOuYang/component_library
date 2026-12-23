@@ -141,7 +141,7 @@
                 font-size="11"
                 :style="{ fill: isColSel(c.key) ? chartTheme.accent : chartTheme.text, fontWeight: isColSel(c.key) ? 700 : 400 }"
                 data-col-name
-              >{{ names.texts[i] }}</text>
+              ><title v-if="names.full[i]">{{ names.full[i] }}</title>{{ names.texts[i] }}</text>
               <text v-if="shareFits(i)" :x="layout.columns[i].x + layout.columns[i].w / 2" :y="plotH + (names.tilted ? 12 : 27)" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" data-col-share>{{ fmtPct(c.share) }}</text>
             </g>
           </g>

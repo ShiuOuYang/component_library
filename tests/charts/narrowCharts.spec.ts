@@ -88,7 +88,7 @@ describe('Waterfall：窄的時候數值、比例、名稱都讓得開', () => {
   it('比例寫在數值後面；寬度不夠換到第二行；再不夠不寫', async () => {
     const wide = await draw('WaterfallChart', { data, showPercent: true, width: 800 })
     expect(values(wide)).toContainEqual(['−20（2.0%）'])
-    const mid = await redraw('WaterfallChart', { data, showPercent: true, width: 380 })
+    const mid = await redraw('WaterfallChart', { data, showPercent: true, width: 400 })
     expect(values(mid)).toContainEqual(['−20', '2.0%'])
     const narrow = await redraw('WaterfallChart', { data, showPercent: true, width: 230 })
     expect(values(narrow).flat().join(' ')).not.toContain('%')
@@ -169,13 +169,20 @@ describe('刻度與說明文字', () => {
     expect(narrow.find('[data-target-legend]').text()).toMatch(/\d+%/)
   })
 
-  it('PolarArea：平均的文字附近不寫刻度；除不盡的平均寫四位有效數字', async () => {
-    const w = await draw('PolarAreaChart', { data: [['一', 4], ['二', 5], ['三', 7]].map(([label, value]) => ({ label, value })), showAverage: true })
-    const list = boxesIn(w)
-    const average = boxOf(list, /平均/)
-    expect(average.text).toContain('5.333')
-    expect(average.text).not.toContain('5.3333')
-    expect(list.filter((t) => t !== average && !apart(t, average))).toEqual([])
+  it('PolarArea：平均的文字會壓到刻度時改寫在左邊，刻度一個都不少；除不盡的平均寫四位有效數字', async () => {
+    const data = (...values: number[]) => values.map((value, i) => ({ label: '一二三'[i], value }))
+    const w = await draw('PolarAreaChart', { data: data(2, 5, 6), showAverage: true })
+    const check = (anchor: string) => {
+      const list = boxesIn(w)
+      const average = boxOf(list, /平均/)
+      expect(list.filter((t) => t !== average && !apart(t, average))).toEqual([])
+      expect(w.find('[data-average] text').attributes('text-anchor')).toBe(anchor)
+      expect(w.findAll('.pa-ring-label')).toHaveLength(w.findAll('[data-grid]').length + 1)
+      return average.text
+    }
+    expect(check('end')).toMatch(/4\.333$/)
+    await w.setProps({ data: data(4, 5, 7) })
+    check('start')
   })
 
   it('Fan、MultiVari：單位寫在最上面的刻度上方，不貼在一起、也沒有寫到圖外面', async () => {

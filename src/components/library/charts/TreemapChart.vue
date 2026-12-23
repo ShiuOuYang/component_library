@@ -74,7 +74,7 @@
             :stroke-width="hoverKey === t.key || keyboardKey === t.key || matchKeys.has(t.key) ? 2 : 1"
           />
           <!-- 兩層時第一層的標題列；一層（或第二層）時方塊左上角的名稱與數值 -->
-          <template v-if="labelOf(t) !== 'none'">
+          <template v-if="texts.get(t.key)">
             <text
               :x="t.x0 + 5"
               :y="t.y0 + 14"
@@ -86,10 +86,10 @@
               :style="{ fill: chartTheme.text, stroke: chartTheme.surface }"
               pointer-events="none"
             >
-              {{ t.node.data.name }}<tspan v-if="levels === 2 && t.depth === 1 && labelOf(t) === 'full'" dx="6" font-weight="400" :style="{ fill: chartTheme.textMuted }">{{ valueText(t.node.value ?? 0) }}</tspan>
+              {{ texts.get(t.key)!.name }}<tspan v-if="levels === 2 && t.depth === 1 && texts.get(t.key)!.value" dx="6" font-weight="400" :style="{ fill: chartTheme.textMuted }">{{ texts.get(t.key)!.value }}</tspan>
             </text>
             <text
-              v-if="labelOf(t) === 'full' && !(levels === 2 && t.depth === 1)"
+              v-if="texts.get(t.key)!.value && !(levels === 2 && t.depth === 1)"
               :x="t.x0 + 5"
               :y="t.y0 + 29"
               font-size="11"
@@ -99,7 +99,7 @@
               :style="{ fill: chartTheme.textMuted, stroke: chartTheme.surface }"
               pointer-events="none"
             >
-              {{ valueText(t.node.value ?? 0) }}
+              {{ texts.get(t.key)!.value }}
             </text>
           </template>
         </g>
@@ -141,7 +141,7 @@
             :data-match-row="m.path.join('/')"
             @click="goToMatch(m)"
           >
-            <span class="min-w-0 truncate text-content-primary">{{ m.names.join(' / ') }}</span>
+            <span class="min-w-0 truncate text-content-primary" :title="m.names.join(' / ')">{{ m.names.join(' / ') }}</span>
             <span class="shrink-0 tabular-nums text-content-secondary">{{ valueText(m.value) }} · {{ pctText(m.share) }}</span>
           </button>
         </li>
@@ -184,7 +184,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { buildHierarchy, findByPath, labelFit, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, type TreemapMatch, type TreemapNode, type TreemapTile } from './utils/treemap'
+import { buildHierarchy, findByPath, layoutTreemap, metricColor, metricOf, metricRatio, nodeKey, pathOf, searchTreemap, tileTexts, type TreemapMatch, type TreemapNode, type TreemapTile } from './utils/treemap'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
@@ -286,18 +286,7 @@ const crumbs = computed(() => focus.value.ancestors().reverse().map((n) => ({ na
 
 // ---- 版面 ----
 const tiles = computed(() => layoutTreemap(focus.value, effectiveWidth.value, effectiveHeight.value, { levels: props.levels }))
-const labelOf = (t: TreemapTile) => {
-  const w = t.x1 - t.x0
-  const h = t.y1 - t.y0
-  // 兩層時第一層只在標題列放文字
-  if (props.levels === 2 && t.depth === 1) {
-    const full = `${t.node.data.name}  ${valueText(t.node.value ?? 0)}`
-    if (labelFit(w, 40, full, '') === 'full') return 'full'
-    return labelFit(w, 22, t.node.data.name, '') === 'none' ? 'none' : 'name'
-  }
-  if (props.levels === 2 && t.depth === 2 && h < 34) return 'none'
-  return labelFit(w, h, t.node.data.name, valueText(t.node.value ?? 0))
-}
+const texts = computed(() => tileTexts(tiles.value, props.levels, (t) => valueText(t.node.value ?? 0)))
 
 // ---- 顏色 ----
 const metricDomain = computed<[number, number] | null>(() => {

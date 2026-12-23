@@ -88,12 +88,12 @@
         <div class="max-w-60 whitespace-normal break-words font-medium text-content-primary" data-tooltip-x>{{ tooltipBox.title }}</div>
         <div v-for="row in tooltipBox.rows" :key="row.label" class="flex items-center gap-1.5 tabular-nums" data-tooltip-row>
           <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: row.color }" aria-hidden="true"></span>
-          <span class="max-w-48 truncate text-content-secondary">{{ row.label }}</span>
+          <span class="max-w-48 whitespace-normal break-words text-content-secondary">{{ row.label }}</span>
           <span class="ml-auto pl-3 text-content-primary">{{ row.text }}</span>
         </div>
         <div v-if="tooltipBox.members.length" class="mt-1 border-t border-stroke-light pt-1" data-tooltip-members>
           <div v-for="(m, i) in tooltipBox.members" :key="i" class="flex tabular-nums">
-            <span class="max-w-48 truncate text-content-secondary">{{ m.label }}</span>
+            <span class="max-w-48 whitespace-normal break-words text-content-secondary">{{ m.label }}</span>
             <span class="ml-auto pl-3 text-content-primary">{{ m.text }}</span>
           </div>
           <div v-if="tooltipBox.more" class="text-content-tertiary" data-tooltip-more>{{ i18n.pareto.more(tooltipBox.more) }}</div>

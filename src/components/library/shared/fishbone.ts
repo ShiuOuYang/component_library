@@ -295,7 +295,7 @@ export function layoutFishbone(data: FishboneData, o: FishLayoutOptions = {}): F
   return { width, height, spineY, spineX1, spineX2, head, bones, rows }
 }
 
-/** 依可用寬度（px）截斷文字：中日韓字元算 2 個單位（擴充拉丁字母仍算窄字元） */
-export function fitText(text: string, px: number, unit = 6.4): string {
-  return clipText(text, px, { unit, narrowMax: 0x24f })
+/** 依可用寬度（px）截斷文字 */
+export function fitText(text: string, px: number, size = 12): string {
+  return clipText(text, px, { size })
 }

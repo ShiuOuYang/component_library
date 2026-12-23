@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import type { Component } from 'vue'
 import { DendrogramChart, DotPlotChart, ForestPlotChart, PunchCardChart } from '@/components/library'
+import { shownText } from './svgText'
 
 const NAMES = ['自動光學檢查機二號線', 'Reflow oven zone 7', '貼片機']
 
@@ -29,7 +30,7 @@ describe('名稱欄', () => {
     const labels = (width: number) => {
       w?.unmount()
       w = mount(component, { props: { ...props, width }, attachTo: document.body })
-      const texts = w.findAll(selector).map((l) => l.text())
+      const texts = w.findAll(selector).map((l) => shownText(l.element))
       expect(texts).toHaveLength(NAMES.length)
       return texts
     }

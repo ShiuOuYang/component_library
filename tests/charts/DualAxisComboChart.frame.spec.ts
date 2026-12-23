@@ -134,14 +134,14 @@ describe('軸標題（原本設了不會畫出來）', () => {
 })
 
 describe('X 刻度文字', () => {
-  it('類別標籤放不下時截短；連四個字都放不下時隔幾個標一個', async () => {
+  it('類別標籤放不下時截短；連四個字都放不下時隔幾個標一個，能整個寫就整個寫', async () => {
     const w = await mountChart({ layers: [bar(Array.from({ length: 6 }, (_, i) => `第 ${i + 1} 生產線（夜班支援）`))] })
     expect(xTicks(w)).toHaveLength(6)
     expect(xTicks(w).every((s) => s.endsWith('…'))).toBe(true)
     await w.setProps({ layers: [bar(Array.from({ length: 22 }, (_, i) => `2026-10-${i + 1}`))] } as never)
     await new Promise((r) => setTimeout(r, 30))
     expect(xTicks(w).length).toBeLessThan(12)
-    expect(xTicks(w)[0]).toMatch(/^2026/)
+    expect(xTicks(w)[0]).toBe('2026-10-1')
   })
 
   it('連續軸的標籤很寬時少放幾個；時間軸用 24 小時制', async () => {

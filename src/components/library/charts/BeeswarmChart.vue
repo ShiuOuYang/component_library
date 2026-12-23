@@ -78,7 +78,7 @@
             @mouseenter="enterGroup(gi)"
             @mouseleave="hoverGroup = null"
             @click="emitGroup(gi)"
-          >{{ shortName(g.label) }}</text>
+          ><title v-if="shortName(g.label) !== g.label">{{ g.label }}</title>{{ shortName(g.label) }}</text>
           <text
             v-else
             :x="g.center"
@@ -91,7 +91,7 @@
             @mouseenter="enterGroup(gi)"
             @mouseleave="hoverGroup = null"
             @click="emitGroup(gi)"
-          >{{ shortName(g.label) }}</text>
+          ><title v-if="shortName(g.label) !== g.label">{{ g.label }}</title>{{ shortName(g.label) }}</text>
           <g v-if="g.stats" aria-hidden="true">
             <line
               v-if="props.showMedian"
@@ -246,6 +246,7 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   beeswarmDomain,
@@ -261,7 +262,7 @@ import {
 } from './utils/beeswarm'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { nameClipper } from '../shared/textClip'
 
 /**
  * BeeswarmChart —— 蜂群圖
@@ -373,12 +374,10 @@ const groupLabel = (name: string) => name || t.value.all
 
 // === 版面 ===
 const horizontal = computed(() => props.orientation === 'horizontal')
-const labelUnits = (s: string) => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const labelW = computed(() => {
   if (!horizontal.value) return 0
-  const longest = d3.max(groups.value, (g) => labelUnits(groupLabel(g.name))) ?? 4
-  return Math.min(svgWidth.value * 0.3, Math.max(40, longest * 6.5 + 12))
+  return Math.min(svgWidth.value * 0.3, axisRoom(groups.value.map((g) => groupLabel(g.name)), 12, { min: 40, beside: 8 }))
 })
 const M = computed(() =>
   horizontal.value ? { l: labelW.value + 14, r: 16, t: 22, b: 30 } : { l: 48, r: 16, t: 22, b: 28 },
@@ -463,7 +462,10 @@ const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const axisTitle = computed(() => (props.valueLabel && props.unit ? t.value.axisWithUnit(props.valueLabel, props.unit) : props.valueLabel || props.unit))
 const statusText = (s: BeeswarmStatus) => (s === 'low' ? t.value.low : s === 'high' ? t.value.high : '')
 const pointColor = (p: BeeswarmPoint, gi: number) => p.color ?? (hasGroups.value ? chartPalette.categorical[gi % chartPalette.categorical.length] : chartPalette.primary)
-const shortName = (s: string) => (horizontal.value ? clipText(s, labelW.value - 4, { min: 3 }) : clipText(s, Math.max(24, band.value - 4), { min: 3 }))
+/** 組名：橫向寫在左邊那一欄，直向寫在一格裡 */
+const shortName = computed(() =>
+  nameClipper(groups.value.map((g) => groupLabel(g.name)), horizontal.value ? labelW.value - 4 : Math.max(24, band.value - 4), { min: 3 }),
+)
 function pointText(p: BeeswarmPoint): string {
   const parts = [p.label, hasGroups.value ? groupLabel(p.group) : '', withUnit(fmt(p.value)), statusText(p.status)].filter(Boolean)
   return parts.join(t.value.separator)

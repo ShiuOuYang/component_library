@@ -70,7 +70,7 @@
             :style="{ fill: chartTheme.text }"
             aria-hidden="true"
           >
-            {{ clipText(r.label, M.l - 14, { unit: 5.5 }) }}
+            {{ shortName(r.label) }}
           </text>
           <rect v-bind="barRect(r.low, i)" rx="2" :style="{ fill: lowColor, stroke: scenarioLocal[r.index] === 'low' ? chartTheme.text : 'none' }" stroke-width="2" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="low" />
           <rect v-bind="barRect(r.high, i)" rx="2" :style="{ fill: highColor, stroke: scenarioLocal[r.index] === 'high' ? chartTheme.text : 'none' }" stroke-width="2" :fill-opacity="dimOf(r) ? 0.3 : 0.9" data-bar="high" />
@@ -100,7 +100,7 @@
         <g v-if="combined" aria-hidden="true" data-combined>
           <line :x1="0" :x2="svgWidth" :y1="rowY(shown.length)" :y2="rowY(shown.length)" :style="{ stroke: chartTheme.axis }" shape-rendering="crispEdges" />
           <text :x="M.l - 8" :y="rowY(shown.length) + rowH / 2" dy="0.35em" text-anchor="end" font-size="11" font-weight="600" :style="{ fill: chartTheme.text }">
-            {{ clipText(t.combinedRow, M.l - 14, { unit: 5.5 }) }}
+            {{ clipText(t.combinedRow, M.l - 14, { size: 11 }) }}
           </text>
           <rect
             :x="xs(combined.rss[0])"
@@ -235,7 +235,7 @@ import {
 } from './utils/tornado'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
-import { clipText } from '../shared/textClip'
+import { clipText, nameClipper } from '../shared/textClip'
 
 /**
  * TornadoChart —— 龍捲風圖（單因子敏感度分析）
@@ -423,6 +423,7 @@ const M = computed(() => {
   if (props.showCombined) widest = Math.max(widest, estimateTextWidth(t.value.combinedRow, 11))
   return { l: Math.min(Math.round(svgWidth.value * 0.32), Math.max(60, widest + 16)), r: 16, t: 22, b: props.unit ? 36 : 24 }
 })
+const shortName = computed(() => nameClipper(rows.value.map((r) => r.label), M.value.l - 14, { size: 11 }))
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r))
 /** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
 const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => shown.value.length + (combined.value ? 1 : 0), extra: () => M.value.t + M.value.b })

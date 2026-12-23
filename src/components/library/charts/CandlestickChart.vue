@@ -52,7 +52,7 @@
             :font-weight="lb.strong ? 600 : 400"
             :style="{ fill: lb.strong ? chartTheme.text : chartTheme.textMuted }"
             data-x-label
-          >{{ lb.label }}</text>
+          ><title v-if="lb.full">{{ lb.full }}</title>{{ lb.label }}</text>
         </g>
 
         <!-- 管制界限、目標 -->
@@ -132,7 +132,7 @@
 
         <!-- 振幅小圖：每期的高 − 低 -->
         <g v-if="amplitude" pointer-events="none" aria-hidden="true" data-amplitude>
-          <text :x="M.l - 6" :y="amplitude.y0 - (ampH - 14) / 2" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(t.amplitude, M.l - 8, { unit: 5.5 }) }}</text>
+          <text :x="M.l - 6" :y="amplitude.y0 - (ampH - 14) / 2" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(t.amplitude, M.l - 8, { size: 10 }) }}</text>
           <rect
             v-for="b in amplitude.bars"
             :key="b.key"
@@ -234,6 +234,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { clipText } from '../shared/textClip'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { pointTicks, strongTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import {
   buildCandles,
@@ -416,20 +417,10 @@ const yTicks = computed(() => {
   return ticks.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: text(v) }))
 })
 const xOf = (i: number) => M.value.l + (i + 0.5) * step.value
+const periodNames = computed(() => candles.value.map((c) => periodText(c.key)))
+const xTicks = computed(() => pointTicks(periodNames.value, { at: xOf, step: step.value, fontSize: 10, width: svgWidth.value }))
 /** x 軸標籤：依寬度間隔顯示；滑過與選取的期別一定顯示 */
-const xLabels = computed(() => {
-  const l = candles.value
-  if (!l.length) return []
-  const longest = Math.max(...l.map((c) => estimateTextWidth(periodText(c.key), 10)), 10)
-  const every = Math.max(1, Math.ceil((longest + 8) / step.value))
-  const strongI = new Set<number>()
-  if (cur.value !== null) strongI.add(cur.value)
-  if (selCandle.value) strongI.add(selCandle.value.index)
-  const near = (i: number) => [...strongI].some((s) => s !== i && Math.abs(s - i) < every)
-  return l
-    .map((c, i) => ({ i, x: xOf(i), label: periodText(c.key), strong: strongI.has(i) }))
-    .filter((lb) => lb.strong || (lb.i % every === 0 && !near(lb.i)))
-})
+const xLabels = computed(() => strongTicks(xTicks.value, [cur.value, selCandle.value?.index], { name: (i) => periodNames.value[i], at: xOf, fontSize: 10, width: svgWidth.value }))
 const limitLines = computed(() => {
   const y = yScale.value
   const out: Array<{ key: string; y: number; color: string; dash: string }> = []

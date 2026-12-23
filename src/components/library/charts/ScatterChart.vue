@@ -220,6 +220,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nearestPointIndex, resolveCanvasColor } from './utils/largeData'
 import { bandPoints, formatEquation, indicesInRect, linearRegression, predict, type Regression, type ScatterPoint } from './utils/scatter'
 import { axisRoom, tickX } from './utils/axisLabels'
+import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
@@ -606,7 +607,7 @@ const tooltipData = computed(() => (hoverIndex.value >= 0 && props.data[hoverInd
 /** 十字線的軸上數值 */
 const crossX = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].x, 'x') : ''))
 const crossY = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].y, 'y') : ''))
-const crossW = (s: string) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 10 : 6), 8)
+const crossW = (s: string) => estimateTextWidth(s, 10) + 8
 const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = hoverIndex.value

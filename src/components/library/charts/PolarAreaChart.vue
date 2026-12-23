@@ -6,8 +6,8 @@
     <template v-else>
       <div class="relative self-center">
         <svg
-          :width="diameter"
-          :height="diameter"
+          :width="svgW"
+          :height="svgH"
           class="pa-svg block"
           role="img"
           tabindex="0"
@@ -17,7 +17,7 @@
           @blur="clearHover"
           @mouseleave="clearHover"
         >
-          <g :transform="`translate(${center},${center})`">
+          <g :transform="`translate(${svgW / 2},${svgH / 2})`">
             <!-- 刻度圈 -->
             <g v-if="props.showGrid" aria-hidden="true">
               <circle v-for="tk in ticks" :key="`g${tk}`" :r="rOf(tk)" fill="none" :style="{ stroke: chartTheme.grid }" data-grid />
@@ -58,28 +58,27 @@
             <!-- 平均線 -->
             <g v-if="props.showAverage && average > 0" aria-hidden="true" data-average>
               <circle :r="rOf(average)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.25" stroke-dasharray="4 3" />
-              <text :x="4" :y="averageY" class="pa-ring-label text-[10px]" :style="{ fill: chartTheme.text }">{{ t.average }} {{ averageText }}</text>
+              <text :x="averageLeft ? -4 : 4" :y="averageY" :text-anchor="averageLeft ? 'end' : 'start'" class="pa-ring-label text-[10px]" :style="{ fill: chartTheme.text }">{{ t.average }} {{ averageText }}</text>
             </g>
 
             <!-- 刻度數字（正上方） -->
             <g v-if="props.showGrid" aria-hidden="true">
-              <text v-for="tk in labelledTicks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="pa-ring-label text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ tickText(tk) }}</text>
+              <text v-for="tk in ticks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="pa-ring-label text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ tickText(tk) }}</text>
             </g>
 
             <!-- 外圈標籤 -->
             <g aria-hidden="true">
-              <template v-for="(s, i) in sectors" :key="`l${i}`">
-                <text
-                  v-if="i % labelStep === 0 || active === i"
-                  :x="pt(angles(i).mid, labelR).x"
-                  :y="pt(angles(i).mid, labelR).y"
-                  text-anchor="middle"
-                  dominant-baseline="central"
-                  class="text-[11px]"
-                  :style="{ fill: active === i ? chartTheme.text : chartTheme.textMuted, fontWeight: active === i ? 600 : 400 }"
-                  :data-label="i"
-                >{{ s.label }}</text>
-              </template>
+              <text
+                v-for="lb in labels"
+                :key="`l${lb.i}`"
+                :x="lb.x"
+                :y="lb.y"
+                text-anchor="middle"
+                dominant-baseline="central"
+                class="text-[11px]"
+                :style="{ fill: active === lb.i ? chartTheme.text : chartTheme.textMuted, fontWeight: active === lb.i ? 600 : 400 }"
+                :data-label="lb.i"
+              ><title v-if="lb.full">{{ lb.full }}</title>{{ lb.text }}</text>
             </g>
 
             <!-- 滑鼠目標：整個楔形（數值小的扇形也指得到） -->
@@ -181,6 +180,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { ringLabels, ringSide } from './utils/ringLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   polarAngles,
@@ -326,21 +326,29 @@ function toggleGroup(g: string): void {
 
 // === 版面 ===
 /** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
-const room = useFrameHeight(props, { prop: 'size', min: () => 160, drawn: (): number => diameter.value })
+const room = useFrameHeight(props, { prop: 'size', min: () => 160, drawn: (): number => svgH.value })
 const diameter = computed(() => Math.max(160, Math.min(room.value, effectiveWidth.value)))
-const center = computed(() => diameter.value / 2)
-/** 外圈留給標籤 */
-const outer = computed(() => Math.max(40, diameter.value / 2 - 30))
-/** 區段名稱離圓心多遠；可選取時往外讓出選取弧的位置 */
-const labelR = computed(() => outer.value + (props.selectable ? 18 : 12))
+/** 圓的上下留給一行名稱 */
+const LABEL_BAND = 30
+/** 區段名稱離圓多遠；可選取時往外讓出選取弧的位置 */
+const labelGap = computed(() => (props.selectable ? 7 : 1))
+const names = computed(() => sectors.value.map((s) => s.label))
+/** 🔧 兩側的名稱照最長的留（原本固定 30px，超過三個字就被切掉）；太長的截短 */
+const outer = computed(() =>
+  Math.max(40, Math.min(diameter.value / 2 - LABEL_BAND, effectiveWidth.value / 2 - ringSide(names.value, 11, { min: LABEL_BAND, beside: labelGap.value + 2, width: effectiveWidth.value }))),
+)
+const svgH = computed(() => Math.min(diameter.value, (outer.value + LABEL_BAND) * 2))
+/** 圖比容器窄時，兩側空著的地方拿來寫名稱 */
+const svgW = computed(() => Math.max(svgH.value, Math.min(effectiveWidth.value, 2 * (outer.value + ringSide(names.value, 11, { min: LABEL_BAND, beside: labelGap.value + 2, width: Infinity })))))
 const inner = computed(() => outer.value * Math.min(0.6, Math.max(0, props.innerRadius)))
 /** 刻度最大值：取「好讀」的上限，讓最外圈剛好是刻度 */
 const ticks = computed(() => polarTicks(result.value.max || 1, 3))
 const domainMax = computed(() => Math.max(result.value.max, ticks.value[ticks.value.length - 1] ?? 0) || 1)
 const rOf = (v: number) => polarRadius(v, domainMax.value, inner.value, outer.value, props.scale)
-/** 平均線的文字寫在線的外側；與它重疊的刻度數字不寫（圈還在） */
+/** 平均的文字寫在虛線的外側 */
 const averageY = computed(() => -rOf(average.value) - 4)
-const labelledTicks = computed(() => (props.showAverage && average.value > 0 ? ticks.value.filter((tk) => Math.abs(-rOf(tk) + 11 - averageY.value) >= 10) : ticks.value))
+/** 🔧 平均的文字會壓到刻度數字時改寫在左邊（原本把那個刻度拿掉） */
+const averageLeft = computed(() => props.showGrid && ticks.value.some((tk) => Math.abs(-rOf(tk) + 11 - averageY.value) < 10))
 const startRad = computed(() => (props.startAngle * Math.PI) / 180)
 const angles = (i: number) => polarAngles(i, sectors.value.length, startRad.value)
 /** 角度 0 = 正上方、順時針 → 畫面座標 */
@@ -352,7 +360,20 @@ function arcPath(i: number, r0: number, r1: number): string {
   const pad = sectors.value.length > 1 ? Math.min(0.01, (a1 - a0) * 0.04) : 0
   return arcGen({ innerRadius: r0, outerRadius: Math.max(r0, r1), startAngle: a0 + pad, endAngle: a1 - pad }) ?? ''
 }
-const labelStep = computed(() => polarLabelStep(sectors.value.length, labelR.value))
+
+/** 區段名稱：扇形很窄時隔幾個標一個；放不下的截短，滑到的一定標 */
+const labels = computed(() => {
+  const offset = labelGap.value + 11
+  return ringLabels(names.value, {
+    angle: (i) => angles(i).mid,
+    radius: outer.value + labelGap.value - 1,
+    offset: 12,
+    half: svgW.value / 2,
+    fontSize: 11,
+    every: polarLabelStep(names.value.length, outer.value + offset),
+    front: active.value,
+  })
+})
 
 const colorOfGroup = (g: string) => {
   if (props.colors[g]) return props.colors[g]
@@ -382,7 +403,7 @@ const tooltipVisible = ref(false)
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const vTip = useTooltipFit()
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, svgH.value))
 
 function sectorEvent(i: number): PolarAreaSectorEvent | null {
   const s = sectors.value[i]
@@ -411,7 +432,7 @@ function showAtSector(i: number): void {
   const s = sectors.value[i]
   if (!s) return
   const p = pt(angles(i).mid, Math.max(rOf(s.total), inner.value + 8))
-  show(i, center.value + p.x, center.value + p.y)
+  show(i, svgW.value / 2 + p.x, svgH.value / 2 + p.y)
 }
 function emitClick(i: number): void {
   const ev = sectorEvent(i)

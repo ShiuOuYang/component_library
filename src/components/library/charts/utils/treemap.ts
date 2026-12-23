@@ -8,6 +8,7 @@
  */
 
 import * as d3 from 'd3'
+import { estimateTextWidth, insideNames } from './chartText'
 
 export interface TreemapNode {
   /** 識別碼；不給時用 name（同一層的 name 要不重複） */
@@ -139,13 +140,36 @@ export function metricColor(ratio: number, colors: { low: string; high: string; 
   return `color-mix(in srgb, ${target} ${Math.round(Math.abs(ratio) * 85)}%, ${colors.base})`
 }
 
-/** 方塊放得下哪些文字：名稱 + 數值、只有名稱、都放不下 */
-export function labelFit(w: number, h: number, name: string, valueText: string, fontSize = 12): 'full' | 'name' | 'none' {
-  const width = (s: string) => [...s].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? fontSize : fontSize * 0.58), 0)
-  if (w < 24 || h < fontSize + 6) return 'none'
-  const nameFits = width(name) <= w - 8
-  if (nameFits && h >= fontSize * 2 + 12 && width(valueText) <= w - 8) return 'full'
-  return nameFits ? 'name' : 'none'
+/** 方塊左上角寫的字 */
+export interface TileText {
+  /** 名稱：放不下時截短 */
+  name: string
+  /** 數值：放不下時是空字串 */
+  value: string
+}
+
+/**
+ * 每個方塊寫什麼（key → 文字）；太矮、連兩個字都放不下的不寫
+ * 🔧 名稱放不下時截短，不是整個不寫；同一層的一起截，「SMT 一線、SMT 二線」才分得出來
+ * @param levels 畫幾層；兩層時，第一層寫在標題列，名稱與數值在同一行
+ */
+export function tileTexts(tiles: readonly TreemapTile[], levels: number, valueText: (tile: TreemapTile) => string, fontSize = 12): Map<string, TileText> {
+  const out = new Map<string, TileText>()
+  // 左邊空 5，右邊至少 1
+  const room = (t: TreemapTile) => t.x1 - t.x0 - 6
+  const tall = (t: TreemapTile, height: number) => t.y1 - t.y0 >= height
+  const wanted = tiles.filter((t) => room(t) >= 18 && tall(t, levels === 2 && t.depth === 2 ? 34 : fontSize + 6))
+  for (const same of d3.group(wanted, (t) => t.depth).values()) {
+    const names = insideNames(same.map((t) => t.node.data.name), same.map(room), fontSize)
+    same.forEach((t, i) => {
+      const name = names[i]
+      if (!name) return
+      const value = valueText(t)
+      const fits = levels === 2 && t.depth === 1 ? estimateTextWidth(`${name}  ${value}`, fontSize) <= room(t) : tall(t, fontSize * 2 + 12) && estimateTextWidth(value, fontSize) <= room(t)
+      out.set(t.key, { name, value: fits ? value : '' })
+    })
+  }
+  return out
 }
 
 /** 搜尋結果的一筆（TreemapChart／SunburstChart） */

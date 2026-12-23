@@ -207,7 +207,7 @@ const props = [
   { name: 'align', type: "'justify' | 'left'", def: "'justify'", desc: '終點都放最後一欄／每個節點放最早能放的欄' },
   { name: 'linkColor', type: "'source' | 'target' | 'neutral'", def: "'source'", desc: '連線顏色跟來源、跟去向，或一律中性灰' },
   { name: 'showValues', type: 'boolean', def: 'true', desc: '節點名稱後面顯示數量' },
-  { name: 'selectable', type: 'boolean', def: 'false', desc: '點節點固定追蹤它的上下游，圖下方顯示追蹤摘要' },
+  { name: 'selectable', type: 'boolean', def: 'false', desc: '點節點（或它的名稱）固定追蹤它的上下游，圖下方顯示追蹤摘要' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '追蹤中的節點 id（v-model:selected）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有連線時的文字' },
 ]

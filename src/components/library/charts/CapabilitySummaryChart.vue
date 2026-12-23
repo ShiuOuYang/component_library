@@ -114,7 +114,8 @@ import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFrameRows } from './composables/useFrameHeight'
-import { estimateTextWidth, truncateText } from './utils/chartText'
+import { nameClipper } from '../shared/textClip'
+import { estimateTextWidth } from './utils/chartText'
 import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -285,7 +286,8 @@ const M = computed(() => {
   const widest = sorted.value.reduce((m, r) => Math.max(m, estimateTextWidth(rowName(r), 11)), 0)
   return { l: Math.round(Math.min(200, svgWidth.value * 0.4, widest + 16)), r: 48, t: 22, b: 34 }
 })
-const shortName = (r: CapabilityRow) => truncateText(rowName(r), M.value.l - 12, (s) => estimateTextWidth(s, 11))
+const clipRow = computed(() => nameClipper(sorted.value.map(rowName), M.value.l - 12, { size: 11 }))
+const shortName = (r: CapabilityRow) => clipRow.value(rowName(r))
 const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
 /** 每列的高度：在 ChptChartFrame 裡配合外框加高或縮一點 */
 const rowH = useFrameRows(props, { rowHeight: () => ROW, rows: () => sorted.value.length, extra: () => M.value.t + M.value.b })

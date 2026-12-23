@@ -25,6 +25,11 @@ describe('圖例排列', () => {
     expect(layoutLegend([], 150)).toEqual([])
   })
 
+  it('前面都一樣的系列，截短後仍分得出是哪一個', () => {
+    const rows = layoutLegend([1, 2].map((n) => item(`SMT_LINE_02_REFLOW_OVEN_${n}`)), 150)
+    expect(rows.flatMap((r) => r.items.map((i) => i.text))).toEqual([1, 2].map((n) => expect.stringMatching(new RegExp(`^….*_${n}$`))))
+  })
+
   it('高度：沒有圖例為 0，之後每列 20', () => {
     expect([0, 1, 3].map(legendHeight)).toEqual([0, 15, 55])
   })

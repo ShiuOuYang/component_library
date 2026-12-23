@@ -1,4 +1,5 @@
 import * as d3 from 'd3'
+import { clipNames } from '../../shared/textClip'
 
 /**
  * circlePack —— 圓堆積（CirclePackChart 用）
@@ -107,14 +108,14 @@ export function findPackNode(nodes: readonly PackNode[], path: readonly string[]
   return undefined
 }
 
-/** 標籤可容納的字數（約略：中文字寬 ≈ 字級） */
-export function packLabelFit(text: string, radius: number, fontSize = 11): string {
-  const max = Math.floor((radius * 1.7) / fontSize)
-  if (max <= 0) return ''
-  const chars = Array.from(text)
-  if (chars.length <= max) return text
-  return max <= 1 ? chars[0] : `${chars.slice(0, max - 1).join('')}…`
+/** 每個圓裡寫什麼：放不下就截短，太小的不寫 */
+export function packLabels(circles: readonly { name: string; r: number }[], fontSize = 11): string[] {
+  const texts = clipNames(circles.map((c) => c.name), circles.map((c) => c.r * 1.7), { size: fontSize, min: 0 })
+  return texts.map((s) => (s === '…' ? '' : s))
 }
+
+/** 一個圓裡寫得下的名稱；放不下時截短，太小時是空字串 */
+export const packLabelFit = (text: string, radius: number, fontSize = 11): string => packLabels([{ name: text, r: radius }], fontSize)[0]
 
 /** 搜尋節點：名稱包含關鍵字（不分大小寫，不含根），依數值由大到小 */
 export function searchPack(nodes: readonly PackNode[], query: string): PackNode[] {
