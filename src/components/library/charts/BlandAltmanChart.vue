@@ -160,16 +160,16 @@
       <button
         type="button"
         class="whitespace-nowrap rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
-      <button v-if="props.excludable" type="button" class="ba-link" data-toggle-exclude @click="toggleExcluded(selectedPoint)">
+      <button v-if="props.excludable" type="button" class="ba-link" data-export-ignore data-toggle-exclude @click="toggleExcluded(selectedPoint)">
         {{ excludedSet.has(selectedPoint.index) ? t.include : t.exclude }}
       </button>
     </p>
     <p v-if="excludedCount" class="text-xs tabular-nums text-content-primary" data-excluded-text>
       {{ excludedText }}
-      <button v-if="props.excludable" type="button" class="ba-link" data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
+      <button v-if="props.excludable" type="button" class="ba-link" data-export-ignore data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
     </p>
 
     <div class="sr-only">

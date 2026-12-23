@@ -42,8 +42,8 @@
       >
         <span :class="c.count ? 'text-danger' : ''">{{ c.text }}</span>
         <template v-if="c.count">
-          <button type="button" class="gt-link" :aria-label="c.prev" data-check-prev @click="jumpCheck(c.kind, -1)">‹</button>
-          <button type="button" class="gt-link" :aria-label="c.next" data-check-next @click="jumpCheck(c.kind, 1)">›</button>
+          <button type="button" class="gt-link" :aria-label="c.prev" data-export-ignore data-check-prev @click="jumpCheck(c.kind, -1)">‹</button>
+          <button type="button" class="gt-link" :aria-label="c.next" data-export-ignore data-check-next @click="jumpCheck(c.kind, 1)">›</button>
         </template>
       </span>
       <span class="text-content-primary" aria-live="polite" data-check-text>{{ jumpText }}</span>

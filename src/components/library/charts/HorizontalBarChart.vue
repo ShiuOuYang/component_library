@@ -77,7 +77,7 @@
       <button
         type="button"
         class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-collapse-others
+        data-export-ignore data-collapse-others
         @click="setOthersOpen(false)"
       >
         <span aria-hidden="true">‹ </span>{{ i18n.horizontalBar.collapse(topNCount) }}

@@ -102,7 +102,7 @@
     </div>
     <p v-if="selectedInfo" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
       {{ selectedInfo }}
-      <button type="button" class="rg-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="rg-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <!-- 區段 -->
@@ -147,7 +147,7 @@
             <td class="py-1 pr-3 text-right">{{ s.fit ? hours(instantMtbf(s.fit)) : '—' }}</td>
             <td class="py-1 pr-3" :style="{ color: s.fit ? trendColor(s.fit.beta) : undefined }">{{ s.fit ? trendText(s.fit.beta) : t.tooFew }}</td>
             <td v-if="!props.readonly && cuts.length" class="py-1 text-right">
-              <ChptButton v-if="i > 0" size="xs" color="secondary" is-outline icon="close" :aria-label="t.removeChange(i)" data-remove-change @click="removeCut(s.start)">{{ t.remove }}</ChptButton>
+              <ChptButton v-if="i > 0" size="xs" color="secondary" is-outline icon="close" :aria-label="t.removeChange(i)" data-export-ignore data-remove-change @click="removeCut(s.start)">{{ t.remove }}</ChptButton>
             </td>
           </tr>
         </tbody>
@@ -156,10 +156,10 @@
     <!-- 放在表格下方：點表格裡的區段時，那一列不會往下掉 -->
     <p v-if="focusSeg !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-focus-text>
       {{ t.segmentFocus(focusSeg + 1) }}
-      <button type="button" class="rg-link" data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
+      <button type="button" class="rg-link" data-export-ignore data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
     </p>
 
-    <div v-if="!props.readonly && times.length" class="flex flex-wrap items-end gap-2" data-add-change>
+    <div v-if="!props.readonly && times.length" class="flex flex-wrap items-end gap-2" data-export-ignore data-add-change>
       <div class="w-40"><ChptInputNumber v-model="draftCut" size="sm" :label="t.changeAt(unitText)" :min="0" full-width /></div>
       <ChptButton size="sm" color="primary" is-outline icon="add" :disabled="!canAdd(draftCut)" data-add-change-btn @click="addCut(draftCut!)">{{ t.addChange }}</ChptButton>
       <span class="pb-2 text-xs text-content-tertiary">{{ t.hint }}</span>

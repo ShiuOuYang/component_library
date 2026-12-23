@@ -168,7 +168,7 @@ describe('ParallelCoordinatesChart', () => {
 
   it('滑過線：提示（名稱、各軸數值與單位、缺值）；點擊送出 line-click', async () => {
     const { w, at, plot, chart } = mountIt()
-    const tip = () => w.find('[data-export-ignore]')
+    const tip = () => w.find('.absolute[data-export-ignore]')
     // r3 的線從 A 的 10 走到 B 的 9：線只有 1px 多，指在旁邊 6px 也算
     const [x, y] = at(0, 0.1)
     mouse(plot(), 'mousemove', x, y - 6)
@@ -190,7 +190,7 @@ describe('ParallelCoordinatesChart', () => {
     const n = mountIt({ labelKey: '' })
     mouse(n.plot(), 'mousemove', ...n.at(0, 0.9))
     await nextTick()
-    expect(n.w.find('[data-export-ignore]').text()).toContain('第 1 筆')
+    expect(n.w.find('.absolute[data-export-ignore]').text()).toContain('第 1 筆')
   })
 
   it('依數值上色（色階說明）與依文字上色（類別）', () => {
@@ -211,18 +211,18 @@ describe('ParallelCoordinatesChart', () => {
       { id: 'out', a: 50, b: 5, c: 0.9 },
     ]
     const { w, at, plot } = mountIt({ data: overlap })
-    const tip = () => w.find('[data-export-ignore]').text()
+    const tip = () => w.find('.absolute[data-export-ignore]').text()
     mouse(plot(), 'mousemove', ...at(0, 0.5))
     await nextTick()
     expect(tip()).toContain('out')
     const b = mountIt({ data: overlap, brushes: { c: [0.4, 0.6] } })
     mouse(b.plot(), 'mousemove', ...b.at(0, 0.5))
     await nextTick()
-    expect(b.w.find('[data-export-ignore]').text()).toContain('in')
+    expect(b.w.find('.absolute[data-export-ignore]').text()).toContain('in')
     // c 反向：0.9 在下面 10% 的高度
     mouse(b.plot(), 'mousemove', ...b.at(2, 0.1))
     await nextTick()
-    expect(b.w.find('[data-export-ignore]').text()).toContain('out')
+    expect(b.w.find('.absolute[data-export-ignore]').text()).toContain('out')
   })
 
   it('沒有資料或軸不夠：提示', () => {
@@ -242,7 +242,7 @@ describe('ParallelCoordinatesChart', () => {
     // 畫在 Canvas 上的線一樣可以滑過看數值、點選
     mouse(plot(), 'mousemove', ...at(0, 0.9))
     await nextTick()
-    expect(w.find('[data-export-ignore]').text()).toContain('r1')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('r1')
     mouse(plot(), 'click', ...at(0, 0.9))
     expect(chart().emitted('line-click')![0][0]).toBe(data[0])
     mouse(plot(), 'mouseleave', 0, 0)

@@ -5,8 +5,8 @@
       <span v-if="rText" data-r>{{ rText }}</span>
       <span v-if="outText" :style="{ color: outPoints.length ? chartTheme.danger : undefined }" data-out-text>{{ outText }}</span>
       <span v-if="outPoints.length" class="-ml-2 inline-flex">
-        <button type="button" class="ms-link" :aria-label="t.prevOut" :title="t.prevOut" data-prev-out @click="jumpOut(-1)">‹</button>
-        <button type="button" class="ms-link" :aria-label="t.nextOut" :title="t.nextOut" data-next-out @click="jumpOut(1)">›</button>
+        <button type="button" class="ms-link" :aria-label="t.prevOut" :title="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
+        <button type="button" class="ms-link" :aria-label="t.nextOut" :title="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
       </span>
     </div>
     <div v-if="groupKeys.length > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary">
@@ -152,12 +152,12 @@
     </div>
     <p v-if="brushText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-brush-text>
       {{ brushText }}
-      <button type="button" class="ms-link" data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
+      <button type="button" class="ms-link" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
     </p>
     <p v-if="compareText" class="text-xs tabular-nums text-content-primary" data-compare-text>{{ compareText }}</p>
     <p v-if="selectedPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
       {{ t.selected(selectedPoint.label, withUnitX(fmtX(selectedPoint.x)), withUnitY(fmtY(selectedPoint.y))) }}
-      <button type="button" class="ms-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="ms-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <div class="sr-only">

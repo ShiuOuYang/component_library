@@ -16,6 +16,7 @@
           class="h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-label="t.search"
           :placeholder="t.searchPlaceholder"
+          :data-export-ignore="queryLocal ? undefined : ''"
           data-cap-search
           @input="setQuery(($event.target as HTMLInputElement).value)"
           @keydown.esc="onSearchEscape"
@@ -31,7 +32,7 @@
 
     <div v-if="filtering" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-filter-info>
       <span class="tabular-nums" aria-live="polite">{{ sorted.length ? t.shown(sorted.length, rows.length) : t.noMatch }}</span>
-      <button type="button" class="cap-link" data-clear-filter @click="clearFilter">{{ t.clearFilter }}</button>
+      <button type="button" class="cap-link" data-export-ignore data-clear-filter @click="clearFilter">{{ t.clearFilter }}</button>
     </div>
 
     <div ref="containerRef" class="relative">
@@ -79,7 +80,7 @@
         </g>
       </svg>
     </div>
-    <p v-if="rows.length" class="text-xs text-content-tertiary">{{ t.hint }}</p>
+    <p v-if="rows.length" class="text-xs text-content-tertiary" data-export-ignore>{{ t.hint }}</p>
 
     <!-- 點選的特性：分布 -->
     <section v-if="selectedRow" class="rounded-lg border border-stroke-light bg-surface-primary p-3" :aria-label="t.detail(selectedRow.char.label)" data-detail>
@@ -87,7 +88,7 @@
         <h4 class="text-sm font-semibold text-content-primary">{{ t.detail(selectedRow.char.label) }}</h4>
         <span class="text-xs text-content-secondary">{{ t.spec(specText(selectedRow.char.lsl), specText(selectedRow.char.usl)) }}</span>
         <span class="text-xs text-content-secondary" data-ppm>{{ t.ppmExpected(ppm(selectedRow.result.ppmExpected.total)) }}</span>
-        <button type="button" class="ml-auto inline-flex size-7 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.close" data-close @click="select(null)">
+        <button type="button" class="ml-auto inline-flex size-7 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.close" data-export-ignore data-close @click="select(null)">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
         </button>
         <span v-if="gapText" class="basis-full text-xs text-content-primary" data-gap>{{ gapText }}</span>

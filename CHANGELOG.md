@@ -1226,6 +1226,16 @@
 
 ### 變更
 
+- **匯出的圖片跟畫面上看到的一樣**（`ChptChartFrame` 的 PNG、SVG、複製圖片，以及 `exportChart`、`elementToSvg`），不用另外設定：
+  - 文字的位置、字型、粗細，截短的「…」，直排的欄名、轉過的軸標題，都照畫面。原本 PNG 的字會換成電腦裡的另一種，中文的粗體變成一般粗細；
+    現在把圖上用到的網頁字型一起放進去（`embedFonts`，SVG 預設不放），字型主機連不上時最多等 3 秒，改用電腦裡的字型。
+  - 色階圖例、變淡的項目、單邊的框線、表格的格線、圖示、輸入框與下拉選單的值、勾選框與滑桿也畫得出來。
+  - 操作用的東西不畫：清除、重設、縮放、上一個下一個這些按鈕，「點一下…」「拖曳…」的提示，還沒輸入的搜尋框，還沒選的比較選單。
+    麵包屑、圖例、切換的選項這些看懂圖要用到的留著。
+  - SVG 用簡報、繪圖軟體打開也一樣：原本在 LibreOffice 裡，半透明的顏色與看不見的感應區變成全黑，有白邊的文字被自己的白邊蓋住。檔案大小約是原本的五分之一。
+  - `ChptChartFrame` 的標題與說明用整個寬度寫，不再照旁邊有工具列時的寬度換行；「3 分鐘前更新」那一行不留空白。
+  - 整張超過瀏覽器的上限時（攤開的長表格）自動降低倍率，原本會匯出失敗。
+  - `exportChart`、`elementToSvg` 也可以只給一個 `<svg>`。
 - **資料定時更新時，正在看的不會跳掉**（看板、即時監控），所有圖表都適用，不用另外設定。資料怎麼給見〈最佳實踐：圖表：資料定時更新〉，`ChptChartFrame` 的說明頁有會自己更新的示範：
   - 提示框：開著時換成新的數字。滑鼠停著不動時，寫的是游標底下現在的那一項；用鍵盤、手指打開的，順序變了還是同一項，不在了才收起。
   - 選取、比較、排除、釘選：跟著同一項，不是留在同一個位置。用名稱選取的，那一項不在這次的資料裡時不算選取，之後又出現就恢復。
@@ -1628,6 +1638,12 @@
 
 ### 修正
 
+- **匯出的圖片失敗或不對**：
+  - `CirclePackChart`、`IcicleChart` 匯出 PNG 失敗，SVG 檔打不開。
+  - `DivergingBarChart` 的每一列疊在一起；`HexbinChart` 的色階圖例是全黑的；`CorrelationMatrix` 直排的欄名、`FacetedChart` 的 Y 軸標題變成橫的，只剩半個字。
+  - `CorrelationMatrix`、`MarimekkoChart`、`ParallelCoordinatesChart`、`TreemapChart`、`WaferMap` 的色階圖例整條不見。
+  - 只有下面一條的框線不見，只有上面一條的變成四邊都有。
+- **`ChptChartFrame`** 用鍵盤匯出或複製後焦點不見，下一次按 Tab 從整頁最上面開始。
 - **資料更新時（`setInterval`、WebSocket）圖表出錯或寫錯**：
   - 出錯、畫面停在舊的樣子：游標停在最後幾筆時資料變短（`EwmaCusumChart`、`UpSetChart`），或滑過的零件不在了（`GageRRChart`）。
   - 開著的提示框還是舊的數字：`BoxPlotChart`、`CapabilityHistogram`、`ControlChart`、`FacetedChart`、`GridFacetChart`、`GageRRChart`、`HorizontalBarChart`、`PieChart`、`SankeyChart`（連線）、`SparklineChart`、`WaterfallChart`。

@@ -134,7 +134,7 @@
     <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range>
       <template v-if="spanSummary">
         <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="sa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="sa-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         <ul class="flex basis-full flex-wrap gap-1.5">
           <li v-for="it in spanItems" :key="it.key" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-range-item="it.key">
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(it.key) }" aria-hidden="true" />{{ it.text }}
@@ -142,27 +142,28 @@
         </ul>
         <span v-if="spanSummary.restMean !== null" class="basis-full">{{ t.rangeNote }}</span>
       </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+      <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </div>
     <p v-if="selLayer" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
       {{ selectedText }}
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
       <button
         v-if="props.rebaseable && modeLocal !== 'stream' && stack.keys.length > 1 && stack.keys[0] !== selLayer.key"
         type="button"
         class="sa-link"
+        data-export-ignore
         data-to-base
         @click="setBase(selLayer.key)"
       >{{ t.toBase }}</button>
     </p>
     <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
       {{ t.baseText(baseShown) }}
-      <button type="button" class="sa-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      <button type="button" class="sa-link" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
     </p>
 
     <div class="sr-only">

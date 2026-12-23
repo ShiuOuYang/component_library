@@ -16,7 +16,7 @@
     </div>
 
     <!-- 比較兩期 -->
-    <div v-if="(props.comparable && orders.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+    <div v-if="(props.comparable && orders.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="comparison ? undefined : ''" data-compare>
       <template v-if="props.comparable">
         <select :value="compareLocal[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
@@ -30,7 +30,7 @@
       </template>
       <template v-if="comparison">
         <span class="tabular-nums text-content-primary" data-compare-text>{{ compareText }}</span>
-        <button v-if="props.comparable" type="button" class="cp-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+        <button v-if="props.comparable" type="button" class="cp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
       </template>
     </div>
 
@@ -161,7 +161,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

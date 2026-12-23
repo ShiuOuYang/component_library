@@ -194,7 +194,7 @@
       <!-- 放在表格下方：點表格裡的名字時，那一列不會往下掉 -->
       <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
         {{ t.selectedAppraiser(selRow.appraiser) }}
-        <button type="button" class="aa-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+        <button type="button" class="aa-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </p>
 
       <!-- 零件明細 -->

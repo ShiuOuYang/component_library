@@ -8,6 +8,7 @@
           class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
           :aria-label="t.fewer"
           :disabled="clusterList.length <= 1"
+          data-export-ignore
           data-clusters-dec
           @click="stepClusters(-1)"
         >−</button>
@@ -18,6 +19,7 @@
           class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
           :aria-label="t.more"
           :disabled="clusterList.length >= leaves.length"
+          data-export-ignore
           data-clusters-inc
           @click="stepClusters(1)"
         >+</button>
@@ -175,7 +177,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

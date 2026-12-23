@@ -2,7 +2,7 @@
   <div class="bump-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 比較兩期：選起訖期，右側變化改成這兩期之間，下方列出進步、退步最多的 -->
-    <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-compare-bar>
+    <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" :data-export-ignore="compareLocal ? undefined : ''" data-compare-bar>
       <span>{{ i18n.bump.compare }}</span>
       <select :value="compareLocal ? compareLocal[0] : ''" :class="selectCls" :aria-label="i18n.bump.compareFrom" data-compare-from @change="pickPeriod(0, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ i18n.bump.compareNone }}</option>
@@ -13,7 +13,7 @@
         <option value="">{{ i18n.bump.compareNone }}</option>
         <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
       </select>
-      <button v-if="compareLocal" type="button" class="bp-link" data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
+      <button v-if="compareLocal" type="button" class="bp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
     </div>
     <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto overflow-y-hidden" :style="{ minHeight: `${chartHeight}px` }">
       <p v-if="!rows.length || !props.periods.length" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>

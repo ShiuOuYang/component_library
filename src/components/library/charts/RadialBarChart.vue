@@ -142,9 +142,9 @@
       <template v-if="selectedItem">
         <span class="font-medium text-content-primary" data-detail-name>{{ selectedItem.name }}</span>
         <span v-for="(line, i) in detailLines" :key="i" class="tabular-nums" data-detail-line>{{ line }}</span>
-        <button type="button" class="rb-link" data-clear-selected @click="setSelected(null)">{{ t.clearSelected }}</button>
+        <button type="button" class="rb-link" data-export-ignore data-clear-selected @click="setSelected(null)">{{ t.clearSelected }}</button>
       </template>
-      <span v-else class="text-content-tertiary" data-detail-hint>{{ t.detailHint }}</span>
+      <span v-else class="text-content-tertiary" data-export-ignore data-detail-hint>{{ t.detailHint }}</span>
     </div>
 
     <div class="sr-only">

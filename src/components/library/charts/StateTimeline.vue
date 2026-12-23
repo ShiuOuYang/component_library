@@ -24,7 +24,7 @@
     <!-- 疊在時間軸的右端（那裡的時刻會讓開）：放大後圖才不會往下掉；沒有標題與圖例時也按得到 -->
     <div v-if="isZoomed" class="relative z-20" data-export-ignore>
       <button
-        data-reset-zoom
+        data-export-ignore data-reset-zoom
         type="button"
         class="absolute top-0.5 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :style="{ right: `${effectiveWidth - plotLeft - plotWidth}px` }"
@@ -133,7 +133,7 @@
     <div v-if="highlightLocal !== null && rowViews.length" class="stl-panel" data-state-panel>
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-semibold text-content-primary" data-state-panel-title>{{ i18n.stateTimeline.statePanelTitle(labelOf(highlightLocal)) }}</span>
-        <button type="button" class="stl-link ml-auto" data-clear-highlight @click="setHighlight(null)">{{ i18n.stateTimeline.showAll }}</button>
+        <button type="button" class="stl-link ml-auto" data-export-ignore data-clear-highlight @click="setHighlight(null)">{{ i18n.stateTimeline.showAll }}</button>
       </div>
       <p v-if="!ranking.length" class="text-content-tertiary">{{ i18n.stateTimeline.noneOfState(labelOf(highlightLocal)) }}</p>
       <ul v-else class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -152,7 +152,7 @@
         <span class="tabular-nums text-content-secondary" data-row-util>
           {{ i18n.stateTimeline.utilization }} {{ selectedSummary.utilization === null ? '—' : fmtPercent(selectedSummary.utilization) }}
         </span>
-        <button type="button" class="stl-link ml-auto" data-close-row @click="setSelectedRow(null)">{{ i18n.stateTimeline.close }}</button>
+        <button type="button" class="stl-link ml-auto" data-export-ignore data-close-row @click="setSelectedRow(null)">{{ i18n.stateTimeline.close }}</button>
       </div>
       <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         <li v-for="b in breakdown" :key="b.state" class="inline-flex items-center gap-1 tabular-nums" :data-row-state="b.state">
@@ -166,7 +166,7 @@
         <span class="ml-3">{{ reliabilityText }}</span>
       </p>
     </div>
-    <p v-if="(highlightable || rowSelectable) && rowViews.length" class="stl-hint text-content-tertiary">{{ i18n.stateTimeline.selectHint }}</p>
+    <p v-if="(highlightable || rowSelectable) && rowViews.length" class="stl-hint text-content-tertiary" data-export-ignore>{{ i18n.stateTimeline.selectHint }}</p>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">

@@ -86,7 +86,7 @@
         <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary px-2 py-1 text-xs" data-selection-summary>
           <span class="font-medium tabular-nums text-content-primary" data-selection-total>{{ t.selectedTotal(selectionSummary.items.length, valueOf(selectionSummary.value), pct(selectionSummary.share)) }}</span>
           <span class="text-content-tertiary">{{ t.cells(selectionSummary.cells, cellCount) }}</span>
-          <button type="button" class="wf-link ml-auto" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+          <button type="button" class="wf-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
         </div>
         <p v-if="result.overflow" class="text-xs" :style="{ color: chartTheme.warning }" data-overflow>
           <span aria-hidden="true">⚠ </span>{{ t.overflow(fmt(result.total)) }}

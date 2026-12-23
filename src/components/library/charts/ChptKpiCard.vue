@@ -98,7 +98,7 @@
         </div>
         <p v-if="trendDetail" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-trend-detail>
           {{ trendDetail }}
-          <button type="button" :class="aboveOverlay" class="rounded text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" data-clear-trend @click="setTrendIndex(null)">{{ t.kpiCard.clearTrend }}</button>
+          <button type="button" :class="aboveOverlay" class="rounded text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" data-export-ignore data-clear-trend @click="setTrendIndex(null)">{{ t.kpiCard.clearTrend }}</button>
         </p>
 
         <!-- 期間進度：深色直線是「到現在應該有多少」 -->

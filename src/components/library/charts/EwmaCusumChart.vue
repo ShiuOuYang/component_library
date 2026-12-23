@@ -28,8 +28,8 @@
       <!-- 訊號導覽：在訊號點之間跳 -->
       <span v-if="signals.length" class="inline-flex items-center gap-1 text-content-secondary" data-signal-nav>
         <span class="tabular-nums" data-signal-count>{{ t.signals(signals.length) }}</span>
-        <button type="button" class="ec-link" :title="t.prevSignal" :aria-label="t.prevSignal" data-signal-prev @click="jumpSignal(-1)">‹</button>
-        <button type="button" class="ec-link" :title="t.nextSignal" :aria-label="t.nextSignal" data-signal-next @click="jumpSignal(1)">›</button>
+        <button type="button" class="ec-link" :title="t.prevSignal" :aria-label="t.prevSignal" data-export-ignore data-signal-prev @click="jumpSignal(-1)">‹</button>
+        <button type="button" class="ec-link" :title="t.nextSignal" :aria-label="t.nextSignal" data-export-ignore data-signal-next @click="jumpSignal(1)">›</button>
       </span>
     </div>
 
@@ -178,7 +178,7 @@
       <span v-if="shiftRegion && selLocal >= shiftRegion.onset && selLocal <= shiftRegion.signalAt" :style="{ color: chartTheme.danger }" data-selected-in-shift>
         {{ t.shiftRegion(labelAt(shiftRegion.onset), labelAt(shiftRegion.signalAt)) }}
       </span>
-      <button type="button" class="ec-link ml-auto" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="ec-link ml-auto" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </div>
 
     <div class="sr-only">

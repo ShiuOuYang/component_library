@@ -121,7 +121,7 @@
       <span v-if="rangeSummary.lowest" :style="{ color: chartTheme.accent }" data-range-lowest>
         {{ i18n.horizon.lowest(rangeSummary.lowest.name, signed(rangeSummary.lowest.meanDev, rangeSummary.lowest.unit)) }}
       </span>
-      <button type="button" class="hz-link ml-auto" data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
+      <button type="button" class="hz-link ml-auto" data-export-ignore data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
     </div>
 
     <div class="sr-only">

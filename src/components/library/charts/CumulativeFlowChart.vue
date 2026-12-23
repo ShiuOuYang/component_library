@@ -113,7 +113,7 @@
       <span class="text-content-secondary">{{ t.avgWip }} <strong class="tabular-nums text-content-primary">{{ qty(rangeSummary.avgWip) }}</strong></span>
       <span class="text-content-secondary">{{ t.throughput }} <strong class="tabular-nums text-content-primary" data-range-throughput>{{ rangeSummary.throughput === null ? '—' : t.perDay(fmt(rangeSummary.throughput), unitText) }}</strong></span>
       <span class="text-content-secondary">{{ t.bottleneck }} <strong :style="{ color: rangeSummary.bottleneck ? chartTheme.danger : chartTheme.text }" data-range-bottleneck>{{ rangeSummary.bottleneck ? t.bottleneckDetail(rangeSummary.bottleneck.stage, fmt(rangeSummary.bottleneck.from), fmt(rangeSummary.bottleneck.to)) : t.noBottleneck }}</strong></span>
-      <button type="button" class="cfd-link ml-auto" data-clear-range @click="setRange(null)">{{ t.clear }}</button>
+      <button type="button" class="cfd-link ml-auto" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clear }}</button>
     </div>
 
     <ul v-if="points.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>

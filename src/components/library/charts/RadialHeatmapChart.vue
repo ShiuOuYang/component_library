@@ -16,7 +16,7 @@
       </span>
     </div>
     <!-- 選一段時段：可跨過起點（例如 22 時～5 時） -->
-    <div v-if="props.spanSelectable && result.sectors.length > 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-span>
+    <div v-if="props.spanSelectable && result.sectors.length > 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="spanSummary ? undefined : ''" data-span>
       <select :value="spanLocal[0]" :class="selectCls" :aria-label="t.spanFrom" data-span-from @change="pickSpan(0, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ t.spanNone }}</option>
         <option v-for="s in result.sectors" :key="s" :value="s">{{ sectorText(s) }}</option>
@@ -28,7 +28,7 @@
       </select>
       <template v-if="spanSummary">
         <span class="tabular-nums text-content-primary" data-span-text>{{ spanText }}</span>
-        <button type="button" class="rh-link" data-clear-span @click="setSpan(null)">{{ t.clearSpan }}</button>
+        <button type="button" class="rh-link" data-export-ignore data-clear-span @click="setSpan(null)">{{ t.clearSpan }}</button>
       </template>
     </div>
     <!-- 圈（內到外）：點一下強調整圈 -->
@@ -121,11 +121,11 @@
     </div>
     <p v-if="focusText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-focus-text>
       {{ focusText }}
-      <button type="button" class="rh-link" data-clear-focus @click="clearFocus">{{ t.clear }}</button>
+      <button type="button" class="rh-link" data-export-ignore data-clear-focus @click="clearFocus">{{ t.clear }}</button>
     </p>
     <p v-if="selectedCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
       {{ selectedText }}
-      <button type="button" class="rh-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="rh-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <!-- 色階圖例：點一級只看該級 -->

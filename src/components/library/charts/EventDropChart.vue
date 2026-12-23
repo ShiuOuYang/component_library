@@ -36,8 +36,8 @@
     <p v-if="bursts.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary" data-burst-text>
       <span><span class="mr-1.5 inline-block h-2.5 w-4 rounded-sm border" :style="{ borderColor: chartPalette.warning, background: `color-mix(in srgb, ${chartPalette.warning} 25%, transparent)` }" aria-hidden="true" />{{ burstText }}</span>
       <span class="inline-flex items-center">
-        <button type="button" class="edc-link" :aria-label="t.burstPrev" data-prev-burst @click="jumpBurst(-1)">‹</button>
-        <button type="button" class="edc-link" :aria-label="t.burstNext" data-next-burst @click="jumpBurst(1)">›</button>
+        <button type="button" class="edc-link" :aria-label="t.burstPrev" data-export-ignore data-prev-burst @click="jumpBurst(-1)">‹</button>
+        <button type="button" class="edc-link" :aria-label="t.burstNext" data-export-ignore data-next-burst @click="jumpBurst(1)">›</button>
       </span>
     </p>
 
@@ -62,7 +62,7 @@
 
         <!-- 上方密度條（全部時間）：拖曳框選放大，點一根放大到那一段 -->
         <g data-overview>
-          <text :x="M.l" :y="9" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.overview }}</text>
+          <text :x="M.l" :y="9" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ t.overview }}<tspan data-export-ignore>{{ t.overviewHint }}</tspan></text>
           <rect
             v-for="(b, i) in ovBars"
             :key="i"
@@ -199,7 +199,7 @@
     <p v-if="items.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <span v-if="rangeView" class="inline-flex items-center gap-1 text-content-primary" data-range-text>
         {{ rangeText(rangeView[0], rangeView[1]) }}
-        <button type="button" class="edc-link" data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
+        <button type="button" class="edc-link" data-export-ignore data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
       </span>
       <span v-if="burstIndex >= 0" class="text-content-primary" data-burst-at>{{ t.burstAt(burstIndex + 1, bursts.length) }}</span>
       <span data-count-text>{{ t.inRange(visible.length) }}</span>
@@ -211,11 +211,11 @@
     <!-- 選到的事件：寫在下面，點了之後圖不會往下跳 -->
     <p v-if="selectedItem" class="flex items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
       {{ t.selected(itemTitle(selectedItem)) }}
-      <button type="button" class="edc-link" data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="edc-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
     <p v-if="relatedText" class="text-xs tabular-nums text-content-primary" data-related-text>
       {{ relatedText }}
-      <button type="button" class="edc-link" data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
+      <button type="button" class="edc-link" data-export-ignore data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
     </p>
 
     <div class="sr-only">

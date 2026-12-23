@@ -199,8 +199,8 @@
           {{ t.innerDiff(r.level, r.diff === null ? '—' : fmtSigned(r.diff)) }}
         </span>
       </template>
-      <span v-else data-compare-hint>{{ t.pickAnother(posLabel(selPositions[0])) }}</span>
-      <button type="button" class="mv-link" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+      <span v-else data-export-ignore data-compare-hint>{{ t.pickAnother(posLabel(selPositions[0])) }}</span>
+      <button type="button" class="mv-link" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
     <div class="sr-only">

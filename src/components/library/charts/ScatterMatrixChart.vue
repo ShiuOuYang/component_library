@@ -218,7 +218,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-brush
+        data-export-ignore data-clear-brush
         @click="setBrush(null)"
       >{{ t.clear }}</button>
     </p>

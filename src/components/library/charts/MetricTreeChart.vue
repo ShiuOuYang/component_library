@@ -6,8 +6,8 @@
         {{ t.worstSummary(worst.label, pct(worst.variancePct!)) }}
       </p>
       <div v-if="resolved && hasChildren" class="ml-auto flex gap-1">
-        <ChptButton size="xs" color="secondary" is-outline icon="unfold_more" data-expand-all @click="expandAll">{{ t.expandAll }}</ChptButton>
-        <ChptButton size="xs" color="secondary" is-outline icon="unfold_less" data-collapse-all @click="collapseAll">{{ t.collapseAll }}</ChptButton>
+        <ChptButton size="xs" color="secondary" is-outline icon="unfold_more" data-export-ignore data-expand-all @click="expandAll">{{ t.expandAll }}</ChptButton>
+        <ChptButton size="xs" color="secondary" is-outline icon="unfold_less" data-export-ignore data-collapse-all @click="collapseAll">{{ t.collapseAll }}</ChptButton>
       </div>
     </div>
 
@@ -66,14 +66,14 @@
     </div>
     <div v-if="simActive && simSummary" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-sim-banner>
       <span class="font-medium text-content-primary tabular-nums">{{ simSummary }}</span>
-      <button type="button" class="mt-link ml-auto" data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
+      <button type="button" class="mt-link ml-auto" data-export-ignore data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
     </div>
 
     <div v-if="selectedNode" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-metric-detail>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span class="font-semibold text-content-primary" data-detail-title>{{ selectedNode.label }}</span>
         <span class="tabular-nums text-content-secondary" data-detail-text>{{ detailText }}</span>
-        <button type="button" class="mt-link ml-auto" data-close-detail @click="setSelected(null)">{{ t.closeDetail }}</button>
+        <button type="button" class="mt-link ml-auto" data-export-ignore data-close-detail @click="setSelected(null)">{{ t.closeDetail }}</button>
       </div>
       <div v-if="props.simulatable && selectedNode.value !== null" class="mt-2 flex flex-wrap items-center gap-2" data-sim-controls>
         <label :for="`${uid}-sim`" class="text-content-secondary">{{ t.simLabel }}</label>
@@ -86,8 +86,8 @@
           data-sim-input
           @change="onSimInput"
         />
-        <ChptButton v-for="s in SIM_STEPS" :key="s" size="xs" color="secondary" is-outline :data-sim-step="s" @click="stepSim(s)">{{ pct(s) }}</ChptButton>
-        <button v-if="selectedOverridden" type="button" class="mt-link" data-sim-reset @click="setOverride(selectedNode.id, null)">{{ t.simReset }}</button>
+        <ChptButton v-for="s in SIM_STEPS" :key="s" size="xs" color="secondary" is-outline data-export-ignore :data-sim-step="s" @click="stepSim(s)">{{ pct(s) }}</ChptButton>
+        <button v-if="selectedOverridden" type="button" class="mt-link" data-export-ignore data-sim-reset @click="setOverride(selectedNode.id, null)">{{ t.simReset }}</button>
       </div>
     </div>
 
@@ -95,7 +95,7 @@
       <li v-for="s in LEGEND" :key="s" class="inline-flex items-center gap-1">
         <span class="inline-block h-3 w-1 rounded-sm" :style="{ background: statusColor(s) }" aria-hidden="true"></span>{{ t.status[s] }}
       </li>
-      <li class="text-content-tertiary">{{ t.hint(pct(props.tolerance, false)) }}</li>
+      <li class="text-content-tertiary">{{ t.hint(pct(props.tolerance, false)) }}<span data-export-ignore>{{ t.expandHint }}</span></li>
     </ul>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>

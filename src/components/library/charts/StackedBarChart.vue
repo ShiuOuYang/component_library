@@ -16,7 +16,7 @@
     </div>
 
     <!-- 比較兩個類別：各系列的變化 -->
-    <div v-if="(props.comparable && layout.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+    <div v-if="(props.comparable && layout.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="comparison ? undefined : ''" data-compare>
       <template v-if="props.comparable">
         <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
@@ -30,7 +30,7 @@
       </template>
       <template v-if="comparison">
         <span class="font-medium tabular-nums text-content-primary" data-compare-total>{{ compareTitle }}</span>
-        <button v-if="props.comparable" type="button" class="sb-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+        <button v-if="props.comparable" type="button" class="sb-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
         <ul class="flex basis-full flex-wrap gap-1.5">
           <li v-for="d in comparison.items" :key="d.series" class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare-item="d.series">
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(d.seriesIndex) }" aria-hidden="true" />{{ d.label }}
@@ -171,20 +171,21 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
       <button
         v-if="props.rebaseable && modeLocal !== 'grouped' && visibleSeries.length > 1 && visibleSeries[0].key !== selSeg.series"
         type="button"
         class="sb-link"
+        data-export-ignore
         data-to-base
         @click="setBase(selSeg.series)"
       >{{ t.toBase }}</button>
     </p>
     <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
       {{ t.baseText(baseShown) }}
-      <button type="button" class="sb-link" data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      <button type="button" class="sb-link" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
     </p>
 
     <div class="sr-only">

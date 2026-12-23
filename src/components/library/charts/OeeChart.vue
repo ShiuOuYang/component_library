@@ -122,7 +122,7 @@
       <div v-if="activeLoss && sim" class="oee-sim flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-sim-panel>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-semibold text-content-primary" data-sim-title>{{ t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText) }}</span>
-          <button type="button" class="oee-link" data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>
+          <button type="button" class="oee-link" data-export-ignore data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>
         </div>
         <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText)">
           <button
@@ -135,16 +135,16 @@
             :data-sim-cut="r"
             @click="simulate(activeLoss, r)"
           >{{ t.simCut(pct(r)) }}</button>
-          <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle" :aria-pressed="cutOf(activeLoss) === 0" data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
+          <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle" :aria-pressed="cutOf(activeLoss) === 0" data-export-ignore data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
         </div>
       </div>
       <!-- 改善模擬的結果 -->
       <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-sim-result>
         <span class="font-semibold tabular-nums text-content-primary">{{ t.simResult(pct(sim.base.oee), pct(sim.simulated.oee), t.simPoints(signedPoints(sim.deltaOee))) }}</span>
         <span class="tabular-nums text-content-secondary">{{ t.simRecovered(num(sim.recovered), unitText) }}</span>
-        <button type="button" class="oee-link" data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
+        <button type="button" class="oee-link" data-export-ignore data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
       </div>
-      <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-sim-hint>{{ t.simHint }}</p>
+      <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-export-ignore data-sim-hint>{{ t.simHint }}</p>
       <span class="sr-only" aria-live="polite" data-sim-announce>{{ simLive }}</span>
 
       <div class="sr-only">
@@ -166,7 +166,7 @@
 
     <!-- 多台設備比較 -->
     <section v-if="props.items.length > 1" :aria-labelledby="`${uid}-cmp`" class="flex flex-col gap-1.5">
-      <h4 :id="`${uid}-cmp`" class="text-xs font-semibold text-content-secondary">{{ t.compareTitle }}</h4>
+      <h4 :id="`${uid}-cmp`" class="text-xs font-semibold text-content-secondary">{{ t.compareTitle }}<span data-export-ignore>{{ t.compareHint }}</span></h4>
       <ul class="flex flex-col gap-1">
         <li v-for="row in compareRows" :key="row.item.id">
           <button

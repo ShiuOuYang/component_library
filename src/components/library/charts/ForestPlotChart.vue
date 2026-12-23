@@ -17,7 +17,7 @@
         </button>
         <template v-if="filterActive.length">
           <span class="tabular-nums" data-filter-info>{{ t.shownOf(rows.length, allRows.length) }}</span>
-          <button type="button" class="fp-link" data-clear-filter @click="setStatusFilter([])">{{ t.clearFilter }}</button>
+          <button type="button" class="fp-link" data-export-ignore data-clear-filter @click="setStatusFilter([])">{{ t.clearFilter }}</button>
         </template>
       </span>
       <span v-else-if="countText" class="tabular-nums" data-status-counts>{{ countText }}</span>
@@ -151,7 +151,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

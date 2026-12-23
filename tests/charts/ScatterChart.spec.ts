@@ -84,14 +84,14 @@ describe('ScatterChart', () => {
     const [x, y] = [4 * 56, 342 - 4 * 34.2]
     mouse(overlay().element, 'mousemove', x + 2, y + 1)
     await nextTick()
-    expect(w.find('[data-export-ignore]').text()).toBe('a4 · A溫度：4 °C比率：4 %')
+    expect(w.find('.absolute[data-export-ignore]').text()).toBe('a4 · A溫度：4 °C比率：4 %')
     mouse(overlay().element, 'mousemove', 300, 10) // 附近沒有點
     await nextTick()
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
     mouse(overlay().element, 'mousemove', x, y)
     mouse(overlay().element, 'mouseleave', x, y)
     await nextTick()
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
   })
 
   it('框選：選到的點、select 事件、沒選到的變淡、摘要；點空白處取消', async () => {
@@ -220,7 +220,7 @@ describe('ScatterChart', () => {
     const [x, y] = at(6, 6)
     mouse(overlay().element, 'mousemove', x, y)
     await nextTick()
-    expect(w.find('[data-export-ignore]').text()).toContain('a6')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('a6')
     pointer(overlay().element, 'pointerdown', 0, 0)
     pointer(overlay().element, 'pointermove', 288, 180)
     pointer(overlay().element, 'pointerup', 288, 180)

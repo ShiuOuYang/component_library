@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="hasData && (props.radiusAdjustable || props.coreSwitchable)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary" data-controls>
-      <span v-if="props.radiusAdjustable" class="inline-flex items-center gap-1.5">
+      <span v-if="props.radiusAdjustable" class="inline-flex items-center gap-1.5" data-export-ignore>
         {{ t.size }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.size">
           <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40" :disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
@@ -192,9 +192,9 @@
     </div>
     <p v-if="brushText" class="text-xs tabular-nums text-content-primary" data-brush-text>
       {{ brushText }}
-      <button type="button" class="hx-link" data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
+      <button type="button" class="hx-link" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
     </p>
-    <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-brush-hint>{{ t.brushHint }}</p>
+    <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-export-ignore data-brush-hint>{{ t.brushHint }}</p>
 
     <!-- 選到的格子：寫在下面，點了之後圖不會往下跳 -->
     <p v-if="selectedKey && selectedEvent" class="flex items-center gap-2 text-xs text-content-secondary">
@@ -202,7 +202,7 @@
       <button
         type="button"
         class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="select(null)"
       >{{ t.clear }}</button>
     </p>

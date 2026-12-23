@@ -103,11 +103,11 @@
     <div v-if="fits.length && (probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
         {{ probeText }}
-        <button type="button" class="pp-link" data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
+        <button type="button" class="pp-link" data-export-ignore data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
       </span>
       <span v-if="selectedInfo" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
         {{ selectedInfo.text }}
-        <button type="button" class="pp-link" data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
+        <button type="button" class="pp-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
       </span>
     </div>
 
@@ -143,7 +143,7 @@
         </tbody>
       </table>
     </div>
-    <p v-if="fits.length" class="text-xs text-content-tertiary">{{ i18n.probability.hint(String(props.alpha)) }}{{ i18n.probability.probeHint }}</p>
+    <p v-if="fits.length" class="text-xs text-content-tertiary">{{ i18n.probability.hint(String(props.alpha)) }}<span data-export-ignore>{{ i18n.probability.probeHint }}</span></p>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>

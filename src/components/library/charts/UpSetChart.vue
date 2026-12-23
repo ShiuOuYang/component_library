@@ -4,7 +4,7 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span>{{ props.mode === 'exclusive' ? i18n.upset.modeExclusive : i18n.upset.modeInclusive }}</span>
     </div>
-    <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs" role="group" :aria-label="i18n.upset.filter" data-set-filter-bar>
+    <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs" role="group" :aria-label="i18n.upset.filter" :data-export-ignore="filterActive ? undefined : ''" data-set-filter-bar>
       <span class="text-content-secondary">{{ i18n.upset.filter }}</span>
       <button
         v-for="s in setList"
@@ -26,7 +26,7 @@
         <!-- 符號放在留白裡：切換時按鈕不會變寬，把其他按鈕擠到下一列 -->
         <span v-if="filterState(s.name)" class="absolute left-1" aria-hidden="true">{{ filterState(s.name) === 'include' ? '+' : '\u2212' }}</span>{{ s.name }}
       </button>
-      <span class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
+      <span class="text-content-tertiary" data-export-ignore data-filter-hint>{{ i18n.upset.filterHint }}</span>
     </div>
     <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto" :style="{ minHeight: `${chartHeight}px`, scrollPaddingLeft: `${matrixX - SETBAR}px` }">
       <p v-if="!cols.length && !filterActive" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
@@ -128,7 +128,7 @@
     <p v-if="filterActive || filtered.hidden" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <span v-if="filterActive" class="inline-flex flex-wrap items-center gap-1">
         <span data-filter-summary>{{ filterSummaryText }}</span>
-        <button type="button" class="up-link" data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
+        <button type="button" class="up-link" data-export-ignore data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
       </span>
       <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
     </p>

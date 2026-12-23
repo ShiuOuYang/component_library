@@ -102,9 +102,9 @@ describe('TreemapChart', () => {
   it('滑過：提示（路徑、數量與佔比、可往下）；離開消失', async () => {
     const { w, tile } = mountIt({ path: ['一廠'] })
     await tile('L1').trigger('mouseenter')
-    expect(w.find('[data-export-ignore]').text()).toBe('一廠 / L1400 片（66.7%）有 2 項，可往下看')
+    expect(w.find('.absolute[data-export-ignore]').text()).toBe('一廠 / L1400 片（66.7%）有 2 項，可往下看')
     await w.find('svg').trigger('mouseleave')
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
   })
 
   it('依指標上色：色階、發散中心、群組加權平均、資料表多一欄', async () => {
@@ -118,7 +118,7 @@ describe('TreemapChart', () => {
     expect(w.findAll('table thead th').map((t) => t.text())).toEqual(['名稱', '數量', '佔比', 'ppm'])
     expect(w.findAll('table tbody tr')[0].text()).toContain('633.3')
     await tile('一廠').trigger('mouseenter')
-    expect(w.find('[data-export-ignore]').text()).toContain('ppm：633.3')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('ppm：633.3')
   })
 
   it('依指標上色（連續）：沒有指標的方塊用淡色；自訂範圍與格式', () => {

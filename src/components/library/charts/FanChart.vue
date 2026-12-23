@@ -10,8 +10,8 @@
       <span v-if="hasActual" class="inline-flex items-center gap-1"><span class="inline-block h-1.5 w-1.5 rounded-full" :style="{ background: chartTheme.text }" />{{ t.actual }}</span>
       <span v-if="outsideText" class="tabular-nums" data-outside-count>{{ outsideText }}</span>
       <span v-if="outside.length" class="-ml-2 inline-flex">
-        <button type="button" class="fan-link" :aria-label="t.prevOutside" :title="t.prevOutside" data-prev-outside @click="jumpOutside(-1)">‹</button>
-        <button type="button" class="fan-link" :aria-label="t.nextOutside" :title="t.nextOutside" data-next-outside @click="jumpOutside(1)">›</button>
+        <button type="button" class="fan-link" :aria-label="t.prevOutside" :title="t.prevOutside" data-export-ignore data-prev-outside @click="jumpOutside(-1)">‹</button>
+        <button type="button" class="fan-link" :aria-label="t.nextOutside" :title="t.nextOutside" data-export-ignore data-next-outside @click="jumpOutside(1)">›</button>
       </span>
     </div>
 
@@ -159,16 +159,16 @@
     <p v-if="props.rangeSelectable && periods.length > 1" class="text-xs text-content-secondary" data-range>
       <template v-if="spanText">
         <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="fan-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="fan-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+      <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
     <p v-if="selPeriod" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
       {{ t.selected(labelText(selPeriod.key)) }}
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>
