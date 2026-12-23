@@ -151,6 +151,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch,
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -878,6 +879,9 @@ watchEffect(() => renderSelection())
 const tooltipData = ref<StatusScatterTooltip | null>(null)
 const tooltipVisible = ref(false)
 let hoverIndex = -1
+let hoverKey = ''
+/** 游標最後的位置：資料更新後看它底下現在是哪一點 */
+let pointer: { x: number; y: number; position: StatusScatterTooltip['position'] } | null = null
 
 const tooltipLines = computed(() => {
   const t = tooltipData.value
@@ -892,6 +896,7 @@ const tooltipLines = computed(() => {
 })
 
 const vTip = useTooltipFit()
+useKeepFocus()
 /** 提示框放在游標右下；靠近右緣或下緣時翻到另一側 */
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
@@ -899,12 +904,8 @@ const tooltipStyle = computed(() => {
   return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
-/** 游標下的資料點索引（繪圖區座標） */
-function hitAt(event: MouseEvent): number {
-  if (!surfaceRef.value) return -1
-  const [mx, my] = d3.pointer(event, surfaceRef.value)
-  return nearestInDrawOrder(px, py, drawOrder, mx, my, Math.max(6, props.pointRadius + 3))
-}
+/** 這個位置（繪圖區座標）的資料點索引；沒有是 -1 */
+const pointAt = (x: number, y: number) => nearestInDrawOrder(px, py, drawOrder, x, y, Math.max(6, props.pointRadius + 3))
 
 function pointPayload(i: number) {
   const { rows, xs, ys } = parsed.value
@@ -912,11 +913,8 @@ function pointPayload(i: number) {
 }
 
 function onSurfaceMove(event: MouseEvent): void {
-  const i = hitAt(event)
-  if (i < 0) {
-    clearHover()
-    return
-  }
+  if (!surfaceRef.value) return
+  const [x, y] = d3.pointer(event, surfaceRef.value)
   const rect = containerRef.value?.getBoundingClientRect()
   const position = {
     pageX: event.clientX,
@@ -924,18 +922,32 @@ function onSurfaceMove(event: MouseEvent): void {
     containerX: event.clientX - (rect?.left ?? 0),
     containerY: event.clientY - (rect?.top ?? 0),
   }
-  const info = statusInfo(i)
-  tooltipData.value = { ...pointPayload(i), statusLabel: info.label, color: info.color, position }
-  tooltipVisible.value = true
-  if (i !== hoverIndex) {
-    hoverIndex = i
-    drawHover(i, info.color)
-    emit('point-hover', pointPayload(i))
-    emit('tooltip-show', tooltipData.value)
+  pointer = { x, y, position }
+  showAtPointer()
+}
+
+/** 顯示游標底下的點；沒有點就收起。redrawn：剛重畫過，點的位置可能不同 */
+function showAtPointer(redrawn = false): void {
+  const i = pointer ? pointAt(pointer.x, pointer.y) : -1
+  if (!pointer || i < 0) {
+    clearHover()
+    return
   }
+  const info = statusInfo(i)
+  tooltipData.value = { ...pointPayload(i), statusLabel: info.label, color: info.color, position: pointer.position }
+  tooltipVisible.value = true
+  // 重畫後同一點可能換了順序：看資料鍵
+  const same = hoverIndex >= 0 && (redrawn ? keyOf(i) === hoverKey : i === hoverIndex)
+  if (!same || redrawn) drawHover(i, info.color)
+  hoverIndex = i
+  hoverKey = keyOf(i)
+  if (same) return
+  emit('point-hover', pointPayload(i))
+  emit('tooltip-show', tooltipData.value)
 }
 
 function clearHover(): void {
+  pointer = null
   if (hoverIndex < 0) return
   hoverIndex = -1
   tooltipVisible.value = false
@@ -958,18 +970,27 @@ function drawHover(i: number, color: string): void {
 }
 
 function onSurfaceClick(event: MouseEvent): void {
-  if (consumeClick()) return
-  const i = hitAt(event)
+  if (consumeClick() || !surfaceRef.value) return
+  const [x, y] = d3.pointer(event, surfaceRef.value)
+  const i = pointAt(x, y)
   if (i >= 0) emit('point-click', pointPayload(i))
 }
 
-// 主渲染（放在 hover 狀態宣告之後：第一次執行就會呼叫 clearHover）：資料、尺寸、縮放、隱藏狀態任一改變就重畫
+/** 每重畫一次換一個；zoom、width、height 是畫的時候的縮放與大小 */
+const drawn = shallowRef<{ zoom: d3.ZoomTransform; width: number; height: number } | null>(null)
+// 主渲染：資料、尺寸、縮放、隱藏狀態任一改變就重畫
 watchEffect(() => {
   renderAxes()
   renderPoints()
   renderHighlight()
-  // 重畫後原本的 hover 位置已失效
-  clearHover()
+  drawn.value = { zoom: zoomTransform.value, width: plot.value.width, height: plot.value.height }
+})
+// 縮放、平移、改變大小後點都移開了，提示收起。
+// 🔧 資料更新則看游標底下現在是哪一點（原本一律收起，定時更新的看板上看到一半就不見）
+watch(drawn, (now, before) => {
+  if (hoverIndex < 0) return
+  if (now && before && now.zoom === before.zoom && now.width === before.width && now.height === before.height) showAtPointer(true)
+  else clearHover()
 })
 
 // === 縮放（d3.zoom：滾輪縮放、拖曳平移） ===
@@ -1008,15 +1029,40 @@ function setupZoom(): void {
     })
     .on('zoom', (event: d3.D3ZoomEvent<SVGRectElement, unknown>) => {
       zoomTransform.value = event.transform
-      emit('zoom-change', {
-        xDomain: xScale.value.domain() as [number, number],
-        yDomain: yScale.value.domain() as [number, number],
-        scale: event.transform.k,
-      })
+      const xDomain = xScale.value.domain() as [number, number]
+      const yDomain = yScale.value.domain() as [number, number]
+      if (!restoring) viewed = isZoomed.value ? { x: xDomain, y: yDomain } : null
+      emit('zoom-change', { xDomain, yDomain, scale: event.transform.k })
     })
   // 全覽時手指上下滑是捲動頁面、左右滑是框選；放大之後才是平移
   const take = (gesture: TouchGesture): boolean => gesture === 'pinch' || isZoomed.value || (gesture === 'x' && !props.enableBoxSelect)
   d3.select(el).call(zoomBehavior).on('dblclick.zoom', null).call(letPageScroll, 'zoom', take)
+}
+
+/** 使用者放大、平移後看的範圍（資料座標）；全覽時為 null */
+let viewed: { x: [number, number]; y: [number, number] } | null = null
+let restoring = false
+/** 座標範圍或大小變了之後，回到使用者看的那一塊。兩軸只能一起縮放，以整塊都看得到為準 */
+function restoreView(): void {
+  const el = surfaceRef.value
+  // 資料一時是空的：等它回來再說
+  if (!viewed || !el || !zoomBehavior || !parsed.value.xs.length) return
+  const apart = (a: readonly number[], b: readonly number[]) => Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)
+  // 換成完全不同的資料：那一塊什麼都沒有，回到全覽
+  if (apart(viewed.x, xZoomBounds.value) || apart(viewed.y, yZoomBounds.value)) {
+    resetZoom()
+    return
+  }
+  const { width: w, height: h } = plot.value
+  const [x0, x1] = viewed.x.map((v) => baseX.value(v))
+  const [y0, y1] = viewed.y.map((v) => baseY.value(v))
+  const [kMin, kMax] = zoomBehavior.scaleExtent()
+  const k = Math.max(kMin, Math.min(kMax, w / Math.abs(x1 - x0), h / Math.abs(y1 - y0)))
+  const at = d3.zoomIdentity.translate(w / 2 - (k * (x0 + x1)) / 2, h / 2 - (k * (y0 + y1)) / 2).scale(k)
+  // 之後再變時還是以使用者自己選的那一塊為準，不能越算越偏
+  restoring = true
+  d3.select(el).call(zoomBehavior.transform, zoomBehavior.constrain()(at, [[0, 0], [w, h]], zoomBehavior.translateExtent()))
+  restoring = false
 }
 
 /** 回到全覽 */
@@ -1096,18 +1142,16 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
 }
 
-// 繪圖區大小或範圍改變：舊的 transform 是像素位移，已經對不上 —— 回到全覽並重設邊界
+// 繪圖區大小或範圍改變：舊的 transform 是像素位移，已經對不上 —— 重設邊界，再換算成同一塊範圍。
+// 🔧 比較內容：原本資料一更新（範圍沒變也一樣）就回到全覽，放大看到一半會被拉走
 watch(
-  () => [
-    plot.value.width, plot.value.height,
-    baseXDomain.value[0], baseXDomain.value[1], baseYDomain.value[0], baseYDomain.value[1],
-    xZoomBounds.value[0], xZoomBounds.value[1], yZoomBounds.value[0], yZoomBounds.value[1],
-  ],
+  () => [plot.value.width, plot.value.height, ...baseXDomain.value, ...baseYDomain.value, ...xZoomBounds.value, ...yZoomBounds.value].join(),
   () => {
     if (!surfaceRef.value) return
     if (zoomBehavior) d3.select(surfaceRef.value).on('.zoom', null)
     zoomTransform.value = d3.zoomIdentity
     setupZoom()
+    restoreView()
   }
 )
 

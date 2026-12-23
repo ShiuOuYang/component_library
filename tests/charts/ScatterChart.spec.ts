@@ -154,17 +154,27 @@ describe('ScatterChart', () => {
     expect(off.w.find('rect[stroke-dasharray="4 3"]').exists()).toBe(false)
   })
 
-  it('資料改變時清掉選取', async () => {
+  it('資料更新：選取跟著同樣的點，平均值重算；有點不在了才再通知，全部不在了就清掉', async () => {
     const src = ref<ScatterPoint[]>(data)
-    const { w, overlay } = mountIt({ get data() { return src.value } })
-    pointer(overlay().element, 'pointerdown', 0, 0)
-    pointer(overlay().element, 'pointermove', 576, 360)
-    pointer(overlay().element, 'pointerup', 576, 360)
+    const { w, chart, overlay } = mountIt({ get data() { return src.value } })
+    // 框 A 的 (0, 0) 與 (2, 2)
+    await pointerDrag(overlay().element, [0, 270], [144, 360])
+    expect(w.text()).toContain('已選取 2 點（平均 1，1）')
+    const labels = () => (chart().emitted('select')!.slice(-1)[0][0] as ScatterPoint[]).map((p) => p.label)
+    expect(labels()).toEqual(['a0', 'a2'])
+    // 前面多一點、數值也變了
+    src.value = [{ x: 9, y: 9, category: 'B', label: 'new' }, ...data.map((d) => ({ ...d, y: d.y + 1 }))]
     await nextTick()
-    expect(w.text()).toContain('已選取')
-    src.value = data.slice(0, 4)
+    expect(w.text()).toContain('已選取 2 點（平均 1，2）')
+    expect(chart().emitted('select')).toHaveLength(1)
+    src.value = data.slice(1)
+    await nextTick()
+    expect(w.text()).toContain('已選取 1 點（平均 2，2）')
+    expect(labels()).toEqual(['a2'])
+    src.value = data.slice(4)
     await nextTick()
     expect(w.text()).not.toContain('已選取')
+    expect(labels()).toEqual([])
   })
 
   it('軸名稱與單位、自訂數字格式、自訂分類顏色、自動範圍', () => {

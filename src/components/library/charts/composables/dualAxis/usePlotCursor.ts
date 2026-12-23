@@ -60,7 +60,7 @@ export interface PlotCursorDeps extends HoverHandlers {
 }
 
 export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
-  const { props, emit, i18n, containerRef, plotRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, visibleLayers, chartWidth, chartHeight, layout, paintOf } = ctx
+  const { props, emit, i18n, containerRef, plotRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, visibleLayers, chartWidth, chartHeight, barGap, layout, paintOf } = ctx
   const { tooltipData, tooltipVisible, showTooltip, setCrosshair, isLargeLayer, usesBuiltIn, announce } = deps
 
   // ===== 系列與 X =====
@@ -114,7 +114,7 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
   // ===== 位置 =====
 
   const bars = computed(() => [...processedLeftLayers.value, ...processedRightLayers.value].filter((l) => l.type === 'bar'))
-  const slots = computed(() => (xScale.value && bars.value.length ? barSlots(xScale.value, bars.value) : null))
+  const slots = computed(() => (xScale.value && bars.value.length ? barSlots(xScale.value, bars.value, barGap.value) : null))
 
   function xPixel(raw: unknown): number | null {
     const xs = xScale.value
@@ -400,15 +400,20 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
     return k
   }
 
-  function moveTo(x: FacetXKey, items: readonly CursorItem[], item: CursorItem, speak: 'all' | 'one'): void {
+  /** 用鍵盤走到這一筆時提示框放哪裡 */
+  function spotOf(item: CursorItem): TooltipPosition {
     const m = markOf(item)
     const { left, top } = layout.plotMargin.value
     const rect = containerRef.value?.getBoundingClientRect?.()
     // 長條的提示框放在右上角外側，不要蓋住它；縮放後在畫面外的點，提示框仍留在圖的邊上
     const containerX = left + Math.min(chartWidth.value, Math.max(0, m ? (m.kind === 'rect' ? m.x + m.w : m.x) : 0))
     const containerY = top + Math.min(chartHeight.value, Math.max(0, m?.y ?? 0))
+    return { pageX: (rect?.left ?? 0) + containerX, pageY: (rect?.top ?? 0) + containerY, containerX, containerY }
+  }
+
+  function moveTo(x: FacetXKey, items: readonly CursorItem[], item: CursorItem, speak: 'all' | 'one'): void {
     cursor.value = { x, si: item.si, i: item.i, near: true, source: 'key' }
-    showTooltip(payloadOf(item, items, item, { pageX: (rect?.left ?? 0) + containerX, pageY: (rect?.top ?? 0) + containerY, containerX, containerY }))
+    showTooltip(payloadOf(item, items, item, spotOf(item)))
     setCrosshair(rawX(item))
     const t = i18n.value.dualAxis
     const say = (it: CursorItem) => t.reading(it.series.label, valueText(it))
@@ -470,13 +475,21 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
     return true
   }
 
-  // 資料、縮放或隱藏的圖層變了：滑鼠依原本的位置重讀；鍵盤留在同一個 X，那個 X 不見了就收起來。
+  // 資料、縮放或隱藏的圖層變了：滑鼠依原本的位置重讀；指著圖形或用鍵盤走到的留在同一筆，不見了就收起來。
+  // 🔧 tooltipData 也要換成新的：自訂的提示框、分面圖讀的是它，原本會一直停在舊的數字。
   // 不能監看 series：沒有游標時也會逼它整理一次全部資料
   watch(
     [visibleLayers, xScale, yLeftScale, yRightScale],
     () => {
       const c = cursor.value
-      if (!c) return
+      if (!c) {
+        const p = tooltipData.value
+        if (!tooltipVisible.value || !p || p.layer.type === 'trigger-line') return
+        const at = locate(p.data, p.layer, p.seriesKey, p.key)
+        if (at) tooltipData.value = payloadOf(at, around(at), at, p.position)
+        else handleLayerLeave()
+        return
+      }
       if (c.source === 'axis') {
         if (!lastMove || !hoverAxisAt(lastMove)) dismiss()
         return
@@ -489,6 +502,7 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
       }
       const item = items.find((it) => it.si === c.si) ?? items[0]
       cursor.value = { ...c, si: item.si, i: item.i }
+      tooltipData.value = payloadOf(item, items, item, spotOf(item))
     },
     // 等畫面更新完再讀滑鼠位置（留白可能跟著變）
     { flush: 'post' }

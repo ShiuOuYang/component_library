@@ -1,6 +1,15 @@
-import { onBeforeUnmount, shallowReadonly, shallowRef, watch, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, shallowReadonly, shallowRef, watch, type Ref } from 'vue'
+import type { ItemIdentity } from '../utils/trackItems'
+import { useItemMoves } from './useFollowItem'
 
-export interface UseChartScrollOptions {
+/** 由左到右的每一期（每一點）：是哪一期、在哪裡 */
+export interface ScrollColumns<T> extends ItemIdentity<T> {
+  items: () => readonly T[]
+  /** 第 i 期的位置（svg 座標） */
+  x: (i: number) => number
+}
+
+export interface UseChartScrollOptions<T> {
   /** 整張圖的寬度（svg 的 width） */
   width: () => number
   /** 固定在左邊的座標軸占多寬：捲到某個位置時要讓開 */
@@ -9,6 +18,8 @@ export interface UseChartScrollOptions {
   latest?: boolean
   /** 一開始要看的位置（已經有選取的項目）；null 為沒有 */
   initial?: () => number | null
+  /** 資料往前推一期時，正在看的那幾期留在原處；停在最右邊看最新的不受影響 */
+  columns?: ScrollColumns<T>
 }
 
 export interface ChartScroll {
@@ -32,10 +43,13 @@ const ALL: readonly [number, number] = [-Infinity, Infinity]
  * 鍵盤移動游標、跳到下一個訊號、外面改了選取時，要看的位置可能在框外，要捲過去。
  * 手指或滑鼠點的不要捲：點的當下圖動了，手指底下就換成別的東西。
  */
-export function useChartScroll(target: Ref<HTMLElement | null | undefined>, options: UseChartScrollOptions): ChartScroll {
+export function useChartScroll<T = unknown>(target: Ref<HTMLElement | null | undefined>, options: UseChartScrollOptions<T>): ChartScroll {
   const view = shallowRef(ALL)
   const pinned = options.pinned ?? (() => 0)
+  const { columns } = options
   let following = !!options.latest
+  /** 捲到一半時，看得到的是哪幾期、各離左邊多遠 */
+  const seen = shallowRef<readonly { i: number; at: number }[]>([])
 
   /** 重新看捲到哪裡（量當下的畫面，不等捲動事件） */
   function measure(): readonly [number, number] {
@@ -47,8 +61,16 @@ export function useChartScroll(target: Ref<HTMLElement | null | undefined>, opti
   function onScroll(): void {
     const el = target.value
     if (!el) return
-    measure()
+    const [left, right] = measure()
     following = !!options.latest && el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+    if (!columns) return
+    const { items, x } = columns
+    seen.value =
+      following || left === -Infinity
+        ? []
+        : items()
+            .map((_, i) => ({ i, at: x(i) - left }))
+            .filter(({ at }) => at >= pinned() && at <= right - left)
   }
   function scrollTo(left: number): void {
     target.value!.scrollLeft = left
@@ -60,9 +82,31 @@ export function useChartScroll(target: Ref<HTMLElement | null | undefined>, opti
     else measure()
   }
 
+  if (columns) {
+    useItemMoves({
+      ...columns,
+      current: () => seen.value.map(({ i }) => i),
+      moved: (move) => {
+        const was = seen.value
+        const now = move(was.map(({ i }) => i))
+        const k = now.findIndex((j) => j !== null)
+        // 看得到的都不在了：沒有什麼要留在原處
+        if (k < 0) return
+        // 等圖照新的資料畫好再捲
+        void nextTick(() => {
+          const el = target.value
+          if (!el) return
+          const left = columns.x(now[k]!) - was[k].at
+          // 間距差一點點（不到 1px）不動
+          scrollTo(Math.abs(left - el.scrollLeft) < 1 ? el.scrollLeft : left)
+        })
+      },
+    })
+  }
+
   function reveal(x0: number, x1 = x0): void {
     const [left, right] = measure()
-    if (x0 - PEEK < left + pinned()) scrollTo(x0 - PEEK - pinned())
+    if (x0 - PEEK < left + pinned()) scrollTo(Math.max(0, x0 - PEEK - pinned()))
     else if (x1 + PEEK > right) scrollTo(x1 + PEEK - target.value!.clientWidth)
   }
   function jumpTo(x: number): void {

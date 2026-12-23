@@ -216,6 +216,9 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey } from './composables/usePresent'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nameClipper } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
@@ -474,11 +477,13 @@ const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} 
 const rowY = (r: number) => M.value.t + (r + 0.5) * rowH.value
 
 // === 互動狀態 ===
-const active = ref<{ r: number; d: number } | null>(null)
+const activeRow = useItemCursor(() => rows.value.map((r) => r.key), clearHover)
+/** 點依數值由小到大排：記的是哪個系列，不是第幾點 */
+const activeDot = useItemCursor(() => (activeRow.value === null ? [] : rows.value[activeRow.value].values.map((v) => v.series)), clearHover)
 const tooltipVisible = ref(false)
-const legendHover = ref<string | null>(null)
+const legendHover = useHoverKey(() => allSeries.value.map((s) => s.key))
 const liveText = ref('')
-const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const cur = computed(() => (tooltipVisible.value && activeRow.value !== null && activeDot.value !== null ? { r: activeRow.value, d: activeDot.value } : null))
 const selRow = computed(() => (props.selected === null ? null : (rows.value.find((r) => r.key === String(props.selected)) ?? null)))
 
 /** 起點到終點的箭頭；兩點太近時不畫（只留右側數字） */
@@ -540,6 +545,7 @@ const tooltipDiff = computed(() => {
   return d && pair.value ? { text: t.value.diffText(seriesLabel(pair.value[0]), seriesLabel(pair.value[1]), signed(d.diff)), color: diffColor(d.diff) } : null
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const rv = rowViews.value[cur.value.r]
@@ -551,8 +557,9 @@ const tooltipStyle = computed(() => {
 function show(r: number, d: number): void {
   const e = dotEvent(r, d)
   if (!e) return
-  if (active.value?.r === r && active.value?.d === d && tooltipVisible.value) return
-  active.value = { r, d }
+  if (cur.value?.r === r && cur.value.d === d) return
+  activeRow.value = r
+  activeDot.value = d
   tooltipVisible.value = true
   liveText.value = t.value.dotText(catText(e.category), e.label, withUnit(fmt(e.value)))
   emit('dot-hover', e)
@@ -560,7 +567,7 @@ function show(r: number, d: number): void {
 /** 滑到列的空白處：顯示最大的那個點 */
 function onRowEnter(r: number): void {
   const n = rows.value[r]?.values.length ?? 0
-  if (!n || (active.value?.r === r && tooltipVisible.value)) return
+  if (!n || cur.value?.r === r) return
   show(r, n - 1)
 }
 function clearHover(): void {
@@ -568,12 +575,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('dot-hover', null)
 }
-watch(rows, (l) => {
-  if (active.value && !l[active.value.r]?.values[active.value.d]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(c: string | null): void {
   emit('update:selected', c)

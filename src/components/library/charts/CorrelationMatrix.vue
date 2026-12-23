@@ -99,7 +99,7 @@
       </div>
       <p v-if="!ranking.length" class="text-content-tertiary" data-ranking-empty>{{ i18n.correlation.noPairs(props.alpha) }}</p>
       <ol v-else class="flex flex-wrap gap-1.5">
-        <li v-for="q in ranking" :key="`${q.i}-${q.j}`">
+        <li v-for="q in ranking" :key="`${props.fields[q.i].key}|${props.fields[q.j].key}`">
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
@@ -122,7 +122,7 @@
         <button
           type="button"
           class="rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          @click="pair = null"
+          @click="pairKeys = null"
         >{{ i18n.correlation.closePair }}</button>
       </div>
       <div :style="{ height: `${props.scatterHeight}px` }">
@@ -139,6 +139,7 @@ import ChptSegmented from '../ui/ChptSegmented.vue'
 import ChptSwitch from '../ui/ChptSwitch.vue'
 import { chartTheme } from './chartTheme'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTouchHover } from './composables/useTouchHover'
 import { axisRoom } from './utils/axisLabels'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
@@ -283,6 +284,7 @@ const offFocus = (i: number, j: number) => focusIdx.value >= 0 && orderIdx.value
 
 // ---- 版面：格子大小跟著寬度 ----
 const rootRef = ref<HTMLElement | null>(null)
+useKeepFocus()
 useTouchHover(rootRef, { clear: () => (hover.value = null), marks: 'td' })
 const width = ref(640)
 let observer: ResizeObserver | null = null
@@ -352,7 +354,21 @@ function cellLabel(i: number, j: number): string {
 }
 
 // ---- 互動 ----
-const active = ref({ row: 0, col: 0 })
+/** 鍵盤所在的格子。🔧 記欄位：依相關性排列時，資料更新後順序會變，記第幾格的話會跳到別的一對 */
+const activeAt = ref<{ row: string; col: string } | null>(null)
+const active = computed({
+  get: () => {
+    const find = (key?: string) => Math.max(0, ordered.value.findIndex((f) => f.key === key))
+    const row = find(activeAt.value?.row)
+    const col = find(activeAt.value?.col)
+    // 只畫一半時，順序對調後改看對角線另一邊的同一對
+    return visibleCell(row, col) ? { row, col } : { row: col, col: row }
+  },
+  set: (v) => {
+    const f = ordered.value
+    activeAt.value = f[v.row] && f[v.col] ? { row: f[v.row].key, col: f[v.col].key } : null
+  },
+})
 const hover = ref<{ row: number; col: number } | null>(null)
 const detail = computed(() => {
   const h = hover.value ?? active.value
@@ -379,7 +395,7 @@ function onKeydown(e: KeyboardEvent): void {
     return
   } else if (e.key === 'Escape') {
     // 分層：先關散佈圖，再取消聚焦
-    if (pair.value) pair.value = null
+    if (pair.value) pairKeys.value = null
     else if (focusKey.value !== null) setFocusField(null)
     else return
     e.preventDefault()
@@ -394,13 +410,19 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 // ---- 散佈圖 ----
-const pair = ref<{ x: CorrelationField; y: CorrelationField } | null>(null)
+/** 打開的一對：記欄位的 key，欄位換了順序、名稱之後還是同一對 */
+const pairKeys = ref<{ x: string; y: string } | null>(null)
+const pair = computed(() => {
+  const x = props.fields.find((f) => f.key === pairKeys.value?.x)
+  const y = props.fields.find((f) => f.key === pairKeys.value?.y)
+  return x && y ? { x, y } : null
+})
 const isSelected = (i: number, j: number) => !!pair.value && pair.value.x.key === ordered.value[j].key && pair.value.y.key === ordered.value[i].key
 function select(i: number, j: number): void {
   active.value = { row: i, col: j }
   const c = at(i, j)
   emit('cell-click', { x: ordered.value[j].key, y: ordered.value[i].key, r: c.r, n: c.n, p: c.p })
-  if (i !== j) pair.value = { x: ordered.value[j], y: ordered.value[i] }
+  if (i !== j) pairKeys.value = { x: ordered.value[j].key, y: ordered.value[i].key }
   else setFocusField(ordered.value[i].key === focusKey.value ? null : ordered.value[i].key)
 }
 /** 點排行的一對：選取對應的格子（下三角時取看得到的那一格） */
@@ -425,12 +447,13 @@ const pairPoints = computed(() => {
   }
   return out
 })
+// 打開的那一對少了一個欄位
 watch(
-  () => props.fields.map((f) => f.key).join('\u0001'),
-  () => {
-    pair.value = null
-    active.value = { row: 0, col: 0 }
-  }
+  () => pairKeys.value !== null && !pair.value,
+  (gone) => {
+    if (gone) pairKeys.value = null
+  },
+  { flush: 'post' }
 )
 
 defineExpose({

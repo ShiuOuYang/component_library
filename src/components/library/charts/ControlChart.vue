@@ -161,6 +161,8 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFollowItem, useItemMoves } from './composables/useFollowItem'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -180,6 +182,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { axisRoom, pointTicks } from './utils/axisLabels'
 import type { ChartMargin } from './types/chart.types'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -366,6 +369,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.zoomable) onMove(e)
   },
+  data: () => props.data,
 })
 
 const containerStyle = computed(() =>
@@ -479,14 +483,15 @@ watch(
     rangeState.value = v
   }
 )
-const zoomRange = computed<[number, number] | null>(() => {
+/** 共 n 筆時放大的是哪一段 */
+function zoomIn(n: number): [number, number] | null {
   const r = rangeState.value
-  const n = samples.value.length
   if (!props.zoomable || !r || n < 2) return null
   const a = Math.max(0, Math.min(n - 1, Math.floor(Math.min(r[0], r[1]))))
   const b = Math.max(0, Math.min(n - 1, Math.floor(Math.max(r[0], r[1]))))
   return b > a && (a > 0 || b < n - 1) ? [a, b] : null
-})
+}
+const zoomRange = computed(() => zoomIn(samples.value.length))
 /** 畫面上的索引範圍 */
 const visible = computed<[number, number]>(() => zoomRange.value ?? [0, Math.max(0, samples.value.length - 1)])
 const MY = computed(() => ({ top: props.margin?.top ?? 20, bottom: props.margin?.bottom ?? 28 }))
@@ -795,12 +800,25 @@ const tooltipStyle = computed(() => {
   return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
-function show(i: number, x: number, y: number): void {
+/** 提示框是鍵盤打開的：位置跟著那一點，不是游標 */
+const anchored = ref(false)
+function tipOf(i: number): Omit<ControlChartTooltip, 'position'> {
+  const p = pointOf(i)
+  return { ...p, valueText: p.value === null ? '—' : fmt(p.value) }
+}
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => (hoverIndex.value < samples.value.length ? { ...tipOf(hoverIndex.value), ...(anchored.value && { position: spotOf(hoverIndex.value) }) } : null),
+  clearHover
+)
+
+function show(i: number, position: ControlChartTooltip['position']): void {
   if (i < 0 || i >= samples.value.length) return
   const changed = i !== hoverIndex.value
   hoverIndex.value = i
   const p = pointOf(i)
-  tooltipData.value = { ...p, valueText: p.value === null ? '—' : fmt(p.value), position: { containerX: x, containerY: y } }
+  tooltipData.value = { ...tipOf(i), position }
   tooltipVisible.value = true
   if (changed) {
     emit('point-hover', p)
@@ -828,7 +846,8 @@ function onMove(event: MouseEvent): void {
     return
   }
   const rect = containerRef.value?.getBoundingClientRect()
-  show(nearestIndex(mx), event.clientX - (rect?.left ?? 0), event.clientY - (rect?.top ?? 0))
+  anchored.value = false
+  show(nearestIndex(mx), { containerX: event.clientX - (rect?.left ?? 0), containerY: event.clientY - (rect?.top ?? 0) })
 }
 
 function onClick(): void {
@@ -874,12 +893,18 @@ function onKeydown(event: KeyboardEvent): void {
   showAt(i)
 }
 
+/** 第 i 點在容器裡的位置 */
+function spotOf(i: number): ControlChartTooltip['position'] {
+  const v = samples.value[i].value
+  return {
+    containerX: M.value.left + (xScale.value(i) ?? 0),
+    containerY: topH.value + M.value.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0),
+  }
+}
 /** 在第 i 點顯示提示框（鍵盤、異常點跳轉用） */
 function showAt(i: number): void {
-  const x = M.value.left + (xScale.value(i) ?? 0)
-  const v = samples.value[i].value
-  const y = topH.value + M.value.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0)
-  show(i, x, y)
+  anchored.value = true
+  show(i, spotOf(i))
 }
 
 // === 選取 ===
@@ -891,6 +916,19 @@ watch(
     selState.value = v
   }
 )
+/** 資料定時更新時認得出是同一個樣本；沒有標籤的看內容，label 只是序號不能用 */
+const sameSample = {
+  id: (s: SpcSample) => s.rows[0]?.[props.labelField] ?? s.rows[0]?.[props.subgroupField],
+  mark: (s: SpcSample) => s.rows.map(rowMark).join('\n'),
+  stay: true,
+}
+useFollowItem({
+  ...sameSample,
+  items: () => samples.value,
+  state: selState,
+  model: { name: 'selected', given: () => props.selected },
+  moved: (i) => emit('update:selected', i),
+})
 const selectedPoint = computed(() => {
   const i = selState.value
   if (!props.selectable || i === null || !Number.isInteger(i) || i < 0 || i >= samples.value.length) return null
@@ -960,6 +998,32 @@ function setRange(r: [number, number] | null): void {
   if (hoverIndex.value >= 0 && r && (hoverIndex.value < r[0] || hoverIndex.value > r[1])) clearHover()
   liveText.value = r ? i18n.value.controlChart.showing(r[0] + 1, r[1] + 1, samples.value.length) : i18n.value.controlChart.zoomReset
 }
+
+// 放大的那一段：看著最新一筆時跟著往前走，其他時候留在同一批樣本
+useItemMoves({
+  ...sameSample,
+  items: () => samples.value,
+  current: () => rangeState.value ?? [],
+  model: { name: 'range', given: () => props.range },
+  moved: (move, before, after) => {
+    const zoom = zoomIn(before.length)
+    if (!zoom) return
+    const [a, b] = zoom
+    const last = after.length - 1
+    let next: [number, number] | null
+    if (b >= before.length - 1) next = [Math.max(0, last - (b - a)), last]
+    else {
+      const [from, to] = move([a, b])
+      next = from === null && to === null ? null : [from ?? 0, to ?? last]
+      if (next && next[1] <= next[0]) next = null
+    }
+    if (next?.[0] === a && next[1] === b) return
+    // 滑鼠沒動：指著的是畫面上同一個位置
+    if (hoverIndex.value >= 0 && !anchored.value) hoverIndex.value += (next?.[0] ?? 0) - a
+    rangeState.value = next
+    emit('update:range', next && [...next])
+  },
+})
 
 // 工具列換行時量實際高度
 watch(

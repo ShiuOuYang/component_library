@@ -498,6 +498,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   },
   follow: onPointer,
   marks: '[data-plot-area]',
+  data: () => props.data,
 })
 function onPlotClick(e: MouseEvent) {
   addPin(pointFromEvent(e))

@@ -157,6 +157,7 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchIcicle, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
@@ -254,9 +255,9 @@ const narrow = computed(() => svgWidth.value < 420)
 const levelCount = computed(() => (narrow.value ? Math.min(2, props.levels) : props.levels))
 
 // === 焦點與視窗 ===
-const focusId = ref<string | null>(null)
-const focusNode = computed(() => (focusId.value ? byId.value.get(focusId.value) : undefined) ?? root.value)
-focusId.value = findIcicleNode(nodes.value, props.focusPath)?.id ?? null
+/** 放大到哪一個：記路徑，不在這批資料裡時退到還在的上一層，資料回來時還是它 */
+const innerPath = ref<readonly string[]>(props.focusPath)
+const focusNode = computed(() => findIcicleNode(nodes.value, innerPath.value))
 
 const fallbackView: IcicleView = { v0: 0, v1: 1, d0: 0, cols: 1 }
 const view = ref<IcicleView>(focusNode.value ? icicleView(focusNode.value, levelCount.value) : fallbackView)
@@ -285,7 +286,7 @@ onUnmounted(() => {
 
 function setFocus(n: IcicleNode): void {
   const changed = n.id !== focusNode.value?.id
-  focusId.value = n.id
+  innerPath.value = n.path
   animateTo(icicleView(n, levelCount.value))
   if (!changed) return
   emit('update:focusPath', [...n.path])
@@ -306,18 +307,17 @@ function zoomOut(): boolean {
 watch(
   () => props.focusPath,
   (path) => {
-    const n = findIcicleNode(nodes.value, path)
-    if (n && n.id !== focusNode.value?.id) {
-      focusId.value = n.id
-      animateTo(icicleView(n, levelCount.value))
-    }
+    const from = focusNode.value?.id
+    innerPath.value = path
+    const n = focusNode.value
+    if (n && n.id !== from) animateTo(icicleView(n, levelCount.value))
   },
 )
-// 資料更新：焦點退回仍存在的祖先，視窗直接跳過去
 watch(nodes, () => {
-  const n = findIcicleNode(nodes.value, focusNode.value?.path ?? props.focusPath)
-  focusId.value = n?.id ?? null
-  view.value = n ? icicleView(n, levelCount.value) : fallbackView
+  const n = focusNode.value
+  // 🔧 正在放大時改成往新的位置走，不然最後停在舊資料的位置；其他時候直接對準
+  if (n && raf) animateTo(icicleView(n, levelCount.value))
+  else view.value = n ? icicleView(n, levelCount.value) : fallbackView
   if (activeId.value && !byId.value.has(activeId.value)) {
     clearHover()
     activeId.value = null
@@ -454,6 +454,7 @@ const cells = computed(() => {
 
 const tooltipData = computed<IcicleNode | null>(() => (tooltipVisible.value ? activeNode.value ?? null : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const p = pointer.value
   if (p) return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value)

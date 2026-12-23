@@ -200,7 +200,7 @@ const eventRows = [
   { name: 'bar-hover / bar-click', type: 'WaterfallEvent', desc: '{ key, label, kind, value, from, to, shareOfStart, datum }；自動加上的總計 datum 為 null。鍵盤 Enter 也算點擊' },
   { name: 'tooltip-show / tooltip-hide', type: 'WaterfallTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
-  { name: 'update:selectedRange', type: '[number, number] | null', desc: '選取的區間改變（v-model）' },
+  { name: 'update:selectedRange', type: '[number, number] | null', desc: '選取的區間改變（v-model）；資料更新後這一段換了位置時送出新的位置，都不在了或被別的項目隔開時為 null' },
 ]
 
 const slotRows = [

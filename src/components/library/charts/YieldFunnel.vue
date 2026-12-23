@@ -11,7 +11,7 @@
     <p v-if="!result.rows.length" class="py-6 text-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.funnel.empty }}</p>
 
     <ol v-else class="flex flex-col" :aria-label="focusable ? listLabel : undefined" @keydown="onKeydown" @mouseleave="clearHover">
-      <li v-for="(row, i) in result.rows" :key="row.key" class="funnel-step" :data-key="row.key" :data-selected="isSelected(row) ? '' : undefined">
+      <li v-for="(row, i) in result.rows" :key="names[i]" class="funnel-step" :data-key="names[i]" :data-selected="isSelected(row) ? '' : undefined">
         <!-- 兩站之間：這一站的良率與損失（移到這裡時，上一站的提示框要收起來） -->
         <div
           v-if="i > 0"
@@ -45,7 +45,7 @@
               opacity: anySelected && !isSelected(row) ? 0.5 : 1,
               boxShadow: isSelected(row) ? `0 0 0 2px ${chartTheme.text}` : undefined,
             }"
-            :tabindex="focusable ? (row.key === tabKey ? 0 : -1) : undefined"
+            :tabindex="focusable ? (names[i] === tabKey ? 0 : -1) : undefined"
             :aria-label="rowLabel(row, i)"
             :aria-pressed="props.selectable !== 'none' ? isSelected(row) : undefined"
             @click="onRowClick(i)"
@@ -104,10 +104,14 @@
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useFollowKeys } from './composables/useFollowItem'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './utils/bullet'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -223,6 +227,12 @@ watch(
     selected.value = new Set(keys)
   }
 )
+useFollowKeys({
+  items: () => props.steps,
+  selected,
+  model: { name: 'selectedKeys', given: () => props.selectedKeys },
+  moved: (keys) => emit('update:selectedKeys', keys),
+})
 const isSelected = (row: FunnelRow) => selected.value.has(row.key)
 const anySelected = computed(() => result.value.rows.some((r) => selected.value.has(r.key)))
 const whatIf = computed(() => {
@@ -232,15 +242,15 @@ const whatIf = computed(() => {
 })
 
 // === 提示框與鍵盤 ===
-const cur = ref<number | null>(null)
+/** 每一站的名稱：沒給 key 時用標題。位置不能當名稱，資料重新排過後就是別站了 */
+const names = computed(() => uniqueKeys(props.steps.map((s) => s.key ?? s.label)))
+const cur = useItemCursor(() => names.value, clearHover)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const rovingKey = ref<string | null>(null)
-const tabKey = computed(() => {
-  const keys = result.value.rows.map((r) => r.key)
-  return rovingKey.value !== null && keys.includes(rovingKey.value) ? rovingKey.value : (keys[0] ?? null)
-})
+const tabKey = computed(() => (rovingKey.value !== null && names.value.includes(rovingKey.value) ? rovingKey.value : (names.value[0] ?? null)))
 const tooltipData = computed<YieldFunnelTooltip | null>(() => {
   const i = cur.value
   const row = i === null ? undefined : result.value.rows[i]
@@ -258,8 +268,7 @@ function show(i: number): void {
   emit('step-hover', props.steps[i], row)
 }
 function onFocus(i: number): void {
-  const row = result.value.rows[i]
-  if (row) rovingKey.value = row.key
+  rovingKey.value = names.value[i] ?? null
   show(i)
 }
 function clearHover(): void {
@@ -267,12 +276,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('step-hover', null, null)
 }
-watch(result, (r) => {
-  if (cur.value !== null && cur.value >= r.rows.length) {
-    clearHover()
-    cur.value = null
-  }
-})
 
 function onRowClick(i: number): void {
   const row = result.value.rows[i]
@@ -298,11 +301,11 @@ function onRowClick(i: number): void {
 }
 
 function focusIndex(i: number): void {
-  const row = result.value.rows[i]
-  if (!row) return
-  rovingKey.value = row.key
+  const name = names.value[i]
+  if (name === undefined) return
+  rovingKey.value = name
   void nextTick(() => {
-    const el = containerRef.value?.querySelector<HTMLElement>(`.funnel-step[data-key="${CSS.escape(row.key)}"] .funnel-row`)
+    const el = containerRef.value?.querySelector<HTMLElement>(`.funnel-step[data-key="${CSS.escape(name)}"] .funnel-row`)
     el?.focus()
     // 🔧 有些環境 focus 不會觸發事件：直接顯示
     if (!el || document.activeElement !== el) show(i)

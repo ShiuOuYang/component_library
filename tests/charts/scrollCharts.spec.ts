@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { nextTick, type Component } from 'vue'
 import * as lib from '@/components/library'
 import { inSideScroll } from '@/components/library/charts/utils/sideScroll'
@@ -444,6 +444,51 @@ describe('GridFacetChart 左右捲動', () => {
     await flushPromises()
     expect(content().width).toBe('560px')
     expect(box().classes()).toContain('is-scrolling')
+  })
+})
+
+describe('資料往前推（最舊的出去、最新的進來）時', () => {
+  type Spots = () => Map<string, number>
+  /** 圖上有名稱的東西各在哪個 x */
+  const named = (selector: string, id: (el: DOMWrapper<Element>) => string, x: (el: DOMWrapper<Element>) => number): Spots => () =>
+    new Map(main().findAll(selector).filter((el) => id(el)).map((el) => [id(el), x(el)]))
+  const attr = (el: DOMWrapper<Element>) => Number(el.attributes('x'))
+  const text = (pattern: RegExp) => named('text', (el) => (pattern.test(el.text()) ? el.text() : ''), attr)
+
+  const week = (from: number) => {
+    const periods = Array.from({ length: 14 }, (_, i) => `W${from + i}`)
+    return { periods, series: ['甲', '乙', '丙'].map((name, k) => ({ name, values: periods.map((_, i) => 90 + (((from + i) * (k + 2)) % 9)) })) }
+  }
+  const dates = (from: number) => ({ data: Array.from({ length: 200 }, (_, i) => ({ date: new Date(2026, 0, from + i), value: i % 7 })) })
+  const lots = (from: number) => ({
+    data: Array.from({ length: 18 }, (_, i) => `批 ${from + i}`).flatMap((lot, i) => ['左', '右'].flatMap((side, c) => [0, 0.2].map((e) => ({ lot, side, v: 10 + ((from + i) % 4) * 0.5 + c * 0.3 + e })))),
+  })
+  const CASES: [name: string, base: Record<string, unknown>, at: (from: number) => Record<string, unknown>, step: number, spots: Spots, latest: boolean][] = [
+    ['EwmaCusumChart', { value: 'v', label: 't', target: 10, sigma: 1 }, (from) => ({ data: days(90).slice(from, from + 80) }), 10, text(/^D\d+$/), true],
+    ['BumpChart', {}, week, 1, text(/^W\d+$/), true],
+    ['CalendarHeatmap', {}, dates, 7, named('rect[data-date]', (el) => el.attributes('data-date')!, attr), true],
+    ['MultiVariChart', { value: 'v', factors: ['lot', 'side'] }, lots, 1, named('[data-pos]', (el) => el.attributes('data-pos')!, (el) => attr(el.find('[data-pos-mean]'))), false],
+  ]
+
+  it.each(CASES)('%s：往回看的時候，正在看的那一段留在原處；停在最新的跟著看最新的', async (name, base, at, step, spots, latest) => {
+    const w = await show(name, { ...base, ...at(1) })
+    expect(end(), '要夠寬才捲得動').toBeGreaterThan(100)
+    expect(left()).toBe(latest ? end() : 0)
+    await layout.scrollTo(scroller(), Math.round(end() / 2))
+    const from = left()
+    const before = [...spots()].filter(([, x]) => x >= from && x <= from + WIDTH).map(([id, x]) => [id, x - from] as const)
+    await w.setProps(at(1 + step))
+    await flushPromises()
+    const now = spots()
+    const kept = before.filter(([id]) => now.has(id))
+    expect(kept.length).toBeGreaterThan(1)
+    // 🔧 原本捲動的位置不變，底下的內容換成別的；日曆則是跳回最新的日子
+    for (const [id, x] of kept) expect(Math.abs(now.get(id)! - left() - x), id).toBeLessThan(1)
+    if (!latest) return
+    await layout.scrollTo(scroller(), end())
+    await w.setProps(at(1))
+    await flushPromises()
+    expect(left()).toBe(end())
   })
 })
 

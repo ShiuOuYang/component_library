@@ -194,7 +194,7 @@ const events = [
   { name: 'point-hover', params: '(point: MarginalPoint | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'point-click', params: '(point: MarginalPoint)', desc: '點擊或 Enter' },
   { name: 'group-click', params: '(group: string)', desc: '點圖例' },
-  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
   { name: 'update:brush', params: '(range: BrushRange | null)', desc: '框選改變（拖曳、點直方圖、Esc）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]

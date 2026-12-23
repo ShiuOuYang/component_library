@@ -158,6 +158,9 @@ import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -367,14 +370,17 @@ const filterSummaryText = computed(() =>
 const ariaLabel = computed(() => i18n.value.upset.ariaLabel(props.title || i18n.value.upset.title, setList.value.length, cols.value.length))
 
 // ---- 互動 ----
-const hoverCol = ref<number | null>(null)
-const hoverSet = ref<number | null>(null)
-const selectedKey = ref<string | null>(props.selected)
+const colKeys = computed(() => cols.value.map((c) => c.key))
+const hoverCol = useItemCursor(() => colKeys.value)
+const hoverSet = useItemCursor(() => setList.value.map((s) => s.name))
+const heldKey = ref<string | null>(props.selected)
+/** 選取的組合；圖上沒有時不算，但記著 */
+const selectedKey = usePresent(heldKey, () => colKeys.value)
 watch(
   () => props.selected,
   (v) => {
-    if (v === selectedKey.value) return
-    selectedKey.value = v
+    if (v === heldKey.value) return
+    heldKey.value = v
     const at = comboX(v)
     if (at !== null) jumpTo(at)
   }
@@ -410,8 +416,8 @@ function setSetFilter(f: UpsetSetFilter | null): void {
   filterLocal.value = { ...(f ?? {}) }
   emit('update:setFilter', { ...filterLocal.value })
   void nextTick(() => {
-    if (selectedKey.value !== null && !cols.value.some((c) => c.key === selectedKey.value)) {
-      selectedKey.value = null
+    if (heldKey.value !== null && selectedKey.value === null) {
+      heldKey.value = null
       emit('update:selected', null)
     }
     announcement.value = filterActive.value ? filterSummaryText.value : i18n.value.upset.clearFilter
@@ -425,6 +431,7 @@ function onSetClick(s: UpsetSet): void {
   if (props.filterable) cycleFilter(s.name)
 }
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const s = i18n.value.upset
   if (hoverCol.value !== null && cols.value[hoverCol.value]) {
@@ -445,9 +452,9 @@ function setColEl(i: number, el: SVGGElement | null): void {
   if (el) colEls.set(i, el)
   else colEls.delete(i)
 }
-const focusIndex = ref(0)
-const kbFocus = ref<number | null>(null)
-const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, cols.value.length - 1)))
+const focusIndex = useItemCursor(() => colKeys.value)
+const kbFocus = useItemCursor(() => colKeys.value)
+const tabStop = computed(() => focusIndex.value ?? 0)
 const announcement = ref('')
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i

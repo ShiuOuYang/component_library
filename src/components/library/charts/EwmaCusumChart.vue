@@ -216,6 +216,7 @@ import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
+import { useFollowItem } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -225,6 +226,7 @@ import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
 import { axisRoom, pointTicks } from './utils/axisLabels'
 import { spanDecimals, ticksFormat } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 
@@ -314,7 +316,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onLeave, follow: onMove })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onLeave, follow: onMove, data: () => props.data })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 200 })
 
@@ -413,20 +415,40 @@ const axisTicks = computed(() => [
 ])
 const fmtNum = (v: number) => String(Number(v.toFixed(3)))
 
+/** 資料更新後怎麼認出同一個樣本：沒有標籤欄位的看內容，最後一點的數值還在變時看位置 */
+const sameSample = {
+  items: () => series.value.rows.map((i) => props.data[i]),
+  id: (d: (typeof props.data)[number]) => (props.label && typeof d === 'object' ? d[props.label] : null),
+  mark: rowMark,
+  stay: true,
+}
+
 // 圖寬要看左右的文字，所以放在文字後面
 const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
   width: () => svgWidth.value,
   pinned: () => M.value.l,
   latest: true,
   initial: () => (selLocal.value === null ? null : x(selLocal.value)),
+  columns: { ...sameSample, x },
 })
 
 // ---- 互動：滑鼠、鍵盤（slider） ----
 const hoverIndex = ref<number | null>(null)
-const kbIndex = ref(0)
+const kbAt = ref(0)
+/** 鍵盤停在第幾點；資料變短後停在最後一點 */
+const kbIndex = computed({
+  get: () => Math.max(0, Math.min(kbAt.value, n.value - 1)),
+  set: (i) => {
+    kbAt.value = i
+  },
+})
 const kbFocus = ref(false)
 const announcement = ref('')
-const active = computed(() => (kbFocus.value ? kbIndex.value : hoverIndex.value))
+const active = computed(() => {
+  const i = kbFocus.value ? kbIndex.value : hoverIndex.value
+  // 🔧 資料變短後，滑過的那一點可能已經沒有了（原本會出錯，整張圖停在舊的畫面）
+  return i !== null && i < n.value ? i : null
+})
 
 function indexAt(px: number): number {
   if (n.value <= 1) return 0
@@ -467,6 +489,13 @@ watch(
     if (v !== null) jumpTo(x(v))
   }
 )
+// 資料定時更新時跟著同一個樣本
+useFollowItem({
+  ...sameSample,
+  state: selLocal,
+  model: { name: 'selected', given: () => props.selected },
+  moved: (i) => emit('update:selected', i),
+})
 function setSelected(i: number | null): void {
   const had = selLocal.value !== null
   selLocal.value = i

@@ -117,8 +117,8 @@
     </div>
 
     <ul v-if="points.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
-      <li v-for="k in order" :key="k" class="inline-flex items-center gap-1" :data-stage="props.stages[k]" @mouseenter="hoverStage = k" @mouseleave="hoverStage = null">
-        <button type="button" class="cfd-legend inline-flex items-center gap-1 rounded px-1" :class="pinned === k ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="pinned === k" :data-pin-stage="props.stages[k]" @click="pinned = pinned === k ? null : k">
+      <li v-for="k in order" :key="stageKeys[k]" class="inline-flex items-center gap-1" :data-stage="props.stages[k]" @mouseenter="hoverStage = k" @mouseleave="hoverStage = null">
+        <button type="button" class="cfd-legend inline-flex items-center gap-1 rounded px-1" :class="pinned === stageKeys[k] ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="pinned === stageKeys[k]" :data-pin-stage="props.stages[k]" @click="pinned = pinned === stageKeys[k] ? null : stageKeys[k]">
           <span class="inline-block size-2.5 rounded-sm" :style="{ background: colorOf(k) }" aria-hidden="true"></span>{{ props.stages[k] }}
         </button>
         <span v-if="summary.bottleneck?.stage === props.stages[k]" class="rounded bg-danger-subtle px-1 text-danger-on-subtle" data-bottleneck-tag>{{ t.legendBottleneck }}</span>
@@ -142,9 +142,13 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
 import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -270,18 +274,27 @@ const pointAria = (p: CfdPoint | undefined) => {
 }
 
 // ---- 游標、提示與鍵盤 ----
-const cursor = ref(0)
+const cursorAt = ref(0)
+/** 停在第幾天；資料變短後停在最後一天 */
+const cursor = computed({
+  get: () => Math.max(0, Math.min(cursorAt.value, points.value.length - 1)),
+  set: (i) => {
+    cursorAt.value = i
+  },
+})
 const hovering = ref(false)
 const focused = ref(false)
-const hoverStage = ref<number | null>(null)
-/** 點圖例釘選的階段 */
-const pinned = ref<number | null>(null)
-const highlight = computed(() => hoverStage.value ?? pinned.value)
+const stageKeys = computed(() => uniqueKeys(props.stages))
+const hoverStage = useItemCursor(() => stageKeys.value)
+/** 點圖例釘選的階段；記名稱，階段增減或換了順序還是同一個 */
+const pinned = usePresent(ref<string | null>(null), () => stageKeys.value)
+const highlight = computed(() => hoverStage.value ?? (pinned.value === null ? null : stageKeys.value.indexOf(pinned.value)))
 const live = ref('')
-const cur = computed(() => (hovering.value || focused.value ? points.value[Math.min(cursor.value, points.value.length - 1)] : undefined))
+const cur = computed(() => (hovering.value || focused.value ? points.value[cursor.value] : undefined))
 /** WIP 標籤原則上放在游標右邊（水平的交期線也往右），太靠右邊界時改放左邊 */
 const labelLeft = computed(() => (cur.value ? sx(cur.value.t) > M.value.l + plotW.value - 70 : false))
 const vTip = useTooltipFit()
+useKeepFocus()
 /** 提示框原則上放在游標左邊（v-tip.left）：交期線與 WIP 標籤都往右 */
 const tipStyle = computed(() => {
   const p = cur.value
@@ -307,6 +320,7 @@ useTouchHover(containerRef, {
     hoverStage.value = null
   },
   marks: '.cfd-focus',
+  data: () => props.data,
 })
 const curPrev = computed(() => {
   const c = cur.value

@@ -30,7 +30,7 @@
             <g aria-hidden="true" data-ribbons>
               <path
                 v-for="(c, ci) in chords"
-                :key="`r${c.source.index}-${c.target.index}`"
+                :key="ribbonKey(c)"
                 :d="ribbonPath(c)"
                 :style="{ fill: ribbonColor(c), stroke: ribbonColor(c) }"
                 stroke-width="0.5"
@@ -45,7 +45,7 @@
             </g>
             <!-- 外圈的弧：每個對象 -->
             <g aria-hidden="true" data-groups>
-              <g v-for="g in groups" :key="`g${g.index}`">
+              <g v-for="g in groups" :key="data.names[g.index]">
                 <path
                   :d="arcPath(g)"
                   :style="{ fill: colorOf(g.index), stroke: focusGroup === g.index ? chartTheme.text : chartTheme.surface }"
@@ -90,7 +90,7 @@
               <div v-if="tooltipData.group.self" class="tabular-nums text-content-secondary">{{ t.self }} {{ valueText(tooltipData.group.self) }}</div>
               <div
                 v-for="p in tooltipData.group.partners.slice(0, props.tooltipPartners)"
-                :key="p.index"
+                :key="p.name"
                 class="flex items-center gap-1.5 tabular-nums text-content-secondary"
                 data-tooltip-row
               >
@@ -123,7 +123,7 @@
           <span class="text-content-secondary">{{ t.partners }}</span>
           <button
             v-for="p in detail.partners.slice(0, MAX_PARTNERS)"
-            :key="p.index"
+            :key="p.name"
             type="button"
             class="flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
             :aria-pressed="pinned === p.index"
@@ -169,6 +169,8 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { chordGroupStats, chordLinksBelow, chordMatrix, chordMaxLink, chordTotal, type ChordGroupStats, type ChordHiddenLinks, type ChordLink } from './utils/chord'
 import { numberText } from './utils/numberText'
@@ -300,6 +302,11 @@ const chords = computed<Chord[]>(() =>
   layout.value.filter((c) => (c.source.value > 0 || c.target.value > 0) && Math.max(c.source.value, c.target.value) >= minLocal.value),
 )
 const groups = computed(() => layout.value.groups)
+/** 帶子用兩端的名稱認：順序變了，滑鼠底下換了一條時瀏覽器才會通知。沒方向時哪一端當來源看量的大小，不算 */
+function ribbonKey(c: Chord): string {
+  const ends = [data.value.names[c.source.index], data.value.names[c.target.index]]
+  return JSON.stringify(props.directed ? ends : ends.sort())
+}
 
 // === 版面 ===
 /** 圖可以用的高度：在 ChptChartFrame 裡配合外框（放大檢視時跟著變大），其他地方就是 size */
@@ -342,18 +349,34 @@ const signedText = (v: number) => (v > 0 ? `+${valueText(v)}` : v < 0 ? `\u2212$
 const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, data.value.names.length, valueText(total.value))}${t.value.keyHint}`)
 
 // === 聚焦（點弧固定） ===
-const selectedLocal = ref<string | null>(props.selected)
+const heldSelected = ref<string | null>(props.selected)
+/** 選取的對象；這批資料裡沒有時不算，但記著 */
+const selectedLocal = usePresent(heldSelected, () => data.value.names)
 watch(
   () => props.selected,
-  (v) => (selectedLocal.value = v),
+  (v) => (heldSelected.value = v),
 )
 const selectedIndex = computed(() => (selectedLocal.value === null ? -1 : data.value.names.indexOf(selectedLocal.value)))
 
 // === 互動 ===
-const activeGroup = ref(-1)
-const activeChord = ref(-1)
-const tooltipVisible = ref(false)
-const tipPos = ref({ x: 0, y: 0 })
+// 🔧 記名稱：資料更新後對象的順序、帶子的條數都可能變，記第幾個的話會變成別的對象（原本是整個收掉）
+const activeName = ref<string | null>(null)
+const activeLink = ref<{ source: string; target: string } | null>(null)
+const indexOfName = (name: string | null) => (name === null ? -1 : data.value.names.indexOf(name))
+/** 滑過或鍵盤走到的對象；沒有是 -1 */
+const activeGroup = computed(() => indexOfName(activeName.value))
+/** 滑過或鍵盤走到的帶子；沒有是 -1 */
+const activeChord = computed(() => {
+  const l = activeLink.value
+  if (!l) return -1
+  const a = indexOfName(l.source)
+  const b = indexOfName(l.target)
+  // 沒方向時哪一端當來源看量的大小，更新後可能對調
+  return chords.value.findIndex((c) => (c.source.index === a && c.target.index === b) || (!props.directed && c.source.index === b && c.target.index === a))
+})
+const tooltipVisible = computed(() => activeGroup.value >= 0 || activeChord.value >= 0)
+/** 游標位置；null 是用鍵盤走到的，放在弧或帶子旁邊 */
+const tipPos = ref<{ x: number; y: number } | null>(null)
 const liveText = ref('')
 /** 目前突顯的對象：滑過或鍵盤優先，否則是固定的那個 */
 const focusGroup = computed(() => (activeGroup.value >= 0 ? activeGroup.value : activeChord.value >= 0 ? -1 : selectedIndex.value))
@@ -371,7 +394,12 @@ function ribbonOpacity(ci: number): number {
   return 0.62
 }
 const vTip = useTooltipFit()
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
+useKeepFocus()
+const tooltipStyle = computed(() => {
+  if (!tooltipVisible.value) return {}
+  const p = tipPos.value ?? (activeChord.value >= 0 ? chordAnchor(activeChord.value) : groupAnchor(activeGroup.value))
+  return tooltipPlacement(p.x, p.y, diameter.value, diameter.value)
+})
 
 const groupStats = (i: number) => chordGroupStats(data.value, i)
 function linkEvent(ci: number): ChordLinkEvent | null {
@@ -383,7 +411,6 @@ function linkEvent(ci: number): ChordLinkEvent | null {
   return { source: data.value.names[s], target: data.value.names[tg], value: m[s][tg], reverse: s === tg ? 0 : m[tg][s] }
 }
 const tooltipData = computed<ChordTooltip | null>(() => {
-  if (!tooltipVisible.value) return null
   if (activeChord.value >= 0) {
     const link = linkEvent(activeChord.value)
     return link ? { kind: 'link', link } : null
@@ -397,26 +424,23 @@ function pointerPos(event: MouseEvent): { x: number; y: number } {
   const rect = svg?.getBoundingClientRect()
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
 }
-function showGroup(i: number, pos: { x: number; y: number }): void {
+function showGroup(i: number, pos: { x: number; y: number } | null): void {
   const changed = i !== activeGroup.value || activeChord.value >= 0
-  activeGroup.value = i
-  activeChord.value = -1
-  tooltipVisible.value = true
+  activeName.value = data.value.names[i] ?? null
+  activeLink.value = null
   tipPos.value = pos
   if (!changed) return
   const s = groupStats(i)
   liveText.value = t.value.groupText(s.name, valueText(s.out), valueText(s.in))
   emit('group-hover', s)
 }
-function showChord(ci: number, pos: { x: number; y: number }): void {
+function showChord(ci: number, pos: { x: number; y: number } | null): void {
   const changed = ci !== activeChord.value
-  activeChord.value = ci
-  activeGroup.value = -1
-  tooltipVisible.value = true
-  tipPos.value = pos
-  if (!changed) return
   const l = linkEvent(ci)
-  if (!l) return
+  activeLink.value = l && { source: l.source, target: l.target }
+  activeName.value = null
+  tipPos.value = pos
+  if (!changed || !l) return
   liveText.value = l.reverse
     ? `${t.value.linkText(l.source, l.target, valueText(l.value))}${t.value.separator}${t.value.linkText(l.target, l.source, valueText(l.reverse))}`
     : t.value.linkText(l.source, l.target, valueText(l.value))
@@ -425,12 +449,11 @@ function showChord(ci: number, pos: { x: number; y: number }): void {
 const onGroupPointer = (i: number, event: MouseEvent) => showGroup(i, pointerPos(event))
 const onRibbonPointer = (ci: number, event: MouseEvent) => showChord(ci, pointerPos(event))
 function clearHover(): void {
-  const hadGroup = activeGroup.value >= 0
-  const hadChord = activeChord.value >= 0
-  activeGroup.value = -1
-  activeChord.value = -1
-  kbGroup.value = -1
-  tooltipVisible.value = false
+  const hadGroup = activeName.value !== null
+  const hadChord = activeLink.value !== null
+  activeName.value = null
+  activeLink.value = null
+  kbName.value = null
   if (hadGroup) emit('group-hover', null)
   if (hadChord) emit('link-hover', null)
 }
@@ -441,23 +464,27 @@ function onGroupClick(i: number): void {
   emit('group-click', groupStats(i))
 }
 function clearSelection(): void {
-  if (selectedLocal.value === null) return
-  selectedLocal.value = null
+  if (heldSelected.value === null) return
+  heldSelected.value = null
   emit('update:selected', null)
 }
 
 // === 明細面板與固定的往來 ===
 const MAX_PARTNERS = 8
 const detail = computed(() => (selectedIndex.value >= 0 ? groupStats(selectedIndex.value) : null))
-const pinned = ref<number | null>(null)
-watch(selectedIndex, () => (pinned.value = null))
+const pinnedName = ref<string | null>(null)
+const pinned = computed(() => {
+  const i = indexOfName(pinnedName.value)
+  return i < 0 ? null : i
+})
+watch(heldSelected, () => (pinnedName.value = null))
 function togglePin(j: number): void {
   const i = selectedIndex.value
   if (i < 0) return
-  pinned.value = pinned.value === j ? null : j
+  const name = (k: number) => data.value.names[k]
+  pinnedName.value = pinned.value === j ? null : name(j)
   if (pinned.value === null) return
   const m = data.value.matrix
-  const name = (k: number) => data.value.names[k]
   const l: ChordLinkEvent = { source: name(i), target: name(j), value: m[i][j], reverse: m[j][i] }
   liveText.value = `${t.value.linkText(l.source, l.target, valueText(l.value))}${t.value.separator}${t.value.linkText(l.target, l.source, valueText(l.reverse))}`
   emit('link-click', l)
@@ -471,9 +498,6 @@ function setMinValue(v: number): void {
   liveText.value = h.count ? t.value.thresholdInfo(h.count, valueText(h.value), pctText(h.value)) : t.value.thresholdNone
 }
 const onRange = (e: Event) => setMinValue(Number((e.target as HTMLInputElement).value))
-// 🔧 門檻改變時帶子的索引會變
-watch(minLocal, () => clearHover())
-
 function emitLink(ci: number): void {
   const l = linkEvent(ci)
   if (l) emit('link-click', l)
@@ -481,7 +505,8 @@ function emitLink(ci: number): void {
 
 // === 鍵盤 ===
 /** 鍵盤所在的對象（看帶子時也記著，← → 從這裡繼續） */
-const kbGroup = ref(-1)
+const kbName = ref<string | null>(null)
+const kbGroup = computed(() => indexOfName(kbName.value))
 /** 該對象的帶子（依量由大到小） */
 function chordsOf(i: number): number[] {
   return chords.value
@@ -511,21 +536,21 @@ function onKeydown(event: KeyboardEvent): void {
   let gi = kbGroup.value >= 0 ? kbGroup.value : activeGroup.value
   if (k === 'ArrowRight' || k === 'ArrowLeft') {
     gi = gi < 0 ? (k === 'ArrowRight' ? 0 : n - 1) : (gi + (k === 'ArrowRight' ? 1 : n - 1)) % n
-    kbGroup.value = gi
-    showGroup(gi, groupAnchor(gi))
+    kbName.value = data.value.names[gi]
+    showGroup(gi, null)
   } else if (k === 'Home' || k === 'End') {
     gi = k === 'Home' ? 0 : n - 1
-    kbGroup.value = gi
-    showGroup(gi, groupAnchor(gi))
+    kbName.value = data.value.names[gi]
+    showGroup(gi, null)
   } else if (k === 'ArrowDown' || k === 'ArrowUp') {
     if (gi < 0) gi = selectedIndex.value >= 0 ? selectedIndex.value : 0
-    kbGroup.value = gi
+    kbName.value = data.value.names[gi]
     // 從弧本身開始：↓ 第一條、↑ 最後一條；到頭再回到弧
     const order = [-1, ...chordsOf(gi)]
     const pos = Math.max(0, order.indexOf(activeChord.value))
     const next = order[(pos + (k === 'ArrowDown' ? 1 : order.length - 1)) % order.length]
-    if (next < 0) showGroup(gi, groupAnchor(gi))
-    else showChord(next, chordAnchor(next))
+    if (next < 0) showGroup(gi, null)
+    else showChord(next, null)
   } else if (k === 'Enter' || k === ' ') {
     event.preventDefault()
     if (activeChord.value >= 0) emitLink(activeChord.value)
@@ -534,7 +559,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (k === 'Escape') {
     // 🔧 分層：先收掉滑過／鍵盤所在，再取消固定的往來，最後取消選取
     if (activeGroup.value >= 0 || activeChord.value >= 0 || kbGroup.value >= 0) clearHover()
-    else if (pinned.value !== null) pinned.value = null
+    else if (pinned.value !== null) pinnedName.value = null
     else if (selectedLocal.value !== null) clearSelection()
     else return
     event.preventDefault()
@@ -542,8 +567,8 @@ function onKeydown(event: KeyboardEvent): void {
   } else return
   event.preventDefault()
 }
-// 🔧 資料改變時索引可能不在了
-watch(data, () => clearHover())
+// 資料更新或提高門檻後，看著的對象或帶子不在了
+watch(() => (activeName.value !== null || activeLink.value !== null) && !tooltipVisible.value, (gone) => gone && clearHover(), { flush: 'post' })
 
 defineExpose({
   /** 對象名稱與流量矩陣（matrix[i][j] = i → j） */

@@ -164,18 +164,26 @@ describe('CorrelationMatrix', () => {
     expect(one.cellAt(0, 2).attributes('aria-label')).toBe('A 與 B：資料不足（n = 1）')
   })
 
-  it('換欄位時清掉選取；matrix 方法', async () => {
+  it('換了順序或別的欄位：打開的那一對留著；少了其中一個才收起；matrix 方法', async () => {
     const f = ref(fields)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
     const w = mount({ render: () => h(CorrelationMatrix, { data, fields: f.value }) }, { attachTo: document.body })
     mounted.push(w)
-    await w.findAll('td[role="gridcell"]')[4].trigger('click')
-    expect(w.findComponent(ScatterChart).exists()).toBe(true)
-    f.value = fields.slice(0, 3)
+    // A × B
+    await w.findAll('td[role="gridcell"]')[2].trigger('click')
+    const plot = () => w.findComponent(ScatterChart)
+    expect([plot().props('xLabel'), plot().props('yLabel')]).toEqual(['B', 'A'])
+    f.value = [{ key: 'c', label: 'C' }, { key: 'b', label: 'B2' }, { key: 'a', label: 'A' }]
     await nextTick()
-    expect(w.findComponent(ScatterChart).exists()).toBe(false)
+    expect([plot().props('xLabel'), plot().props('yLabel')]).toEqual(['B2', 'A'])
     const vm = w.findComponent(CorrelationMatrix).vm as unknown as { matrix: Array<Array<{ r: number | null }>> }
     expect(vm.matrix).toHaveLength(3)
+    f.value = fields.slice(0, 2)
+    await nextTick()
+    expect(plot().exists()).toBe(false)
+    f.value = fields
+    await nextTick()
+    expect(plot().exists()).toBe(false)
   })
 
   it('英文語系；隱藏控制項', () => {

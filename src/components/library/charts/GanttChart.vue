@@ -329,6 +329,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, use
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -754,6 +756,18 @@ const parsed = computed(() => {
 })
 const tasks = computed<GanttTask[]>(() => parsed.value.tasks)
 
+/** 滑過、拖曳中的任務：記的是它的鍵，資料剛好在這時更新、順序變了，還是同一個任務 */
+interface TaskRef {
+  key: string
+  /** 記下來時是第幾筆 */
+  index: number
+}
+/** 現在是第幾筆；沒有或已經不在是 −1 */
+function indexOfTask(ref: TaskRef | null): number {
+  if (!ref) return -1
+  return tasks.value[ref.index]?.key === ref.key ? ref.index : tasks.value.findIndex((t) => t.key === ref.key)
+}
+
 watch(
   () => parsed.value.skipped,
   (skipped) => {
@@ -1006,11 +1020,14 @@ const visibleRows = computed(() => {
 
 /** 任務目前畫在哪：拖曳中的任務用預覽值 */
 function placement(i: number): { start: number; end: number; row: number } {
-  const d = drag.value
-  if (d?.index === i) return { start: d.start, end: d.end, row: d.row }
   const t = tasks.value[i]
-  return { start: t.start, end: t.end, row: rowIndexOf.value.get(t.row) ?? -1 }
+  const row = rowIndexOf.value.get(t.row) ?? -1
+  const d = drag.value
+  return d && dragIndex.value === i ? { start: d.start, end: d.end, row: shiftRow(row, d.rows) } : { start: t.start, end: t.end, row }
 }
+
+/** 往下（正）或往上（負）移幾列，不超出頭尾 */
+const shiftRow = (row: number, by: number) => (by ? Math.min(rowDefs.value.length - 1, Math.max(0, row + by)) : row)
 
 function eventPayload(i: number): GanttTaskEvent {
   const t = tasks.value[i]
@@ -1142,11 +1159,10 @@ const visibleBars = computed<BarView[]>(() => {
   const half = props.barHeight / 2
   const out: BarView[] = []
   if (plotWidth.value <= 0) return out
-  const d = drag.value
-  const dragIndex = d?.index ?? -1
+  const dragged = dragIndex.value
   for (let r = first; r <= last; r++) {
     // 只看這一列可見的任務，名稱才不會被藏起來的任務擋住；拖曳中的任務另外畫在最上層
-    const group = groups[r].filter((i) => i !== dragIndex && !hidden.value.has(statusKey(ts[i].status)))
+    const group = groups[r].filter((i) => i !== dragged && !hidden.value.has(statusKey(ts[i].status)))
     for (let g = 0; g < group.length; g++) {
       const i = group[g]
       const next = group[g + 1]
@@ -1155,8 +1171,9 @@ const visibleBars = computed<BarView[]>(() => {
       if (bar) out.push(bar)
     }
   }
-  if (d && dragIndex >= 0 && d.row >= first && d.row <= last) {
-    const bar = makeBar(dragIndex, d.start, d.end, d.row, Infinity, true)
+  if (dragged >= 0) {
+    const p = placement(dragged)
+    const bar = p.row >= first && p.row <= last ? makeBar(dragged, p.start, p.end, p.row, Infinity, true) : null
     if (bar) out.push(bar)
   }
   return out
@@ -1175,7 +1192,7 @@ const visibleLinks = computed(() => {
   const half = props.barHeight / 2
   const [first, last] = visibleRange.value
   const inView = (r: number) => r >= first && r <= last
-  const d = drag.value
+  const focus = dragIndex.value >= 0 ? dragIndex.value : hoverIndex.value
   const out: { id: string; d: string; violated: boolean; active: boolean; critical: boolean }[] = []
   for (const link of links.value) {
     const a = placement(link.from)
@@ -1186,7 +1203,6 @@ const visibleLinks = computed(() => {
     const x2 = xs(new Date(b.start)) - (ts[link.to].milestone ? half : 0)
     // 兩端都在畫面同一側的外面：不畫
     if ((x1 < -20 && x2 < -20) || (x1 > w + 20 && x2 > w + 20)) continue
-    const focus = d?.index ?? hoverIndex.value
     out.push({
       id: `${link.from}>${link.to}`,
       d: linkPath(x1, a.row * rh + rh / 2, x2, b.row * rh + rh / 2, rh),
@@ -1268,36 +1284,54 @@ const checksVisible = computed(() => tasks.value.length > 0 && (criticalPath.val
 const overdueText = (i: number) => i18n.value.gantt.overdueBy(formatDuration(todayTime.value - ganttDue(tasks.value[i]), i18n.value))
 const conflictText = (other: number, c: { start: number; end: number }) => i18n.value.gantt.conflictWith(nameOf(other), formatDuration(c.end - c.start, i18n.value))
 
-/** ‹ › 跳到第幾個；跳到的任務在圖上框出來，說明寫在上面 */
-const jumpAt: Record<CheckKind, number> = { overdue: -1, conflict: -1 }
+/** ‹ › 跳到的任務（重疊時是兩個）：在圖上框出來，說明寫在上面 */
+let jumpKind: CheckKind | null = null
 const jumpKeys = ref<string[]>([])
 const jumpText = ref('')
 function clearJump(): void {
-  jumpAt.overdue = -1
-  jumpAt.conflict = -1
+  jumpKind = null
   jumpKeys.value = []
   jumpText.value = ''
 }
-watch(tasks, clearJump)
+/** 跳到的那個現在排第幾；已經處理好、不在清單裡的是 −1 */
+function jumpIndex(): number {
+  const marked = (i: number) => jumpKeys.value.includes(tasks.value[i].key)
+  if (jumpKind === 'overdue') return overdue.value.findIndex(marked)
+  return jumpKind ? conflicts.value.findIndex((c) => marked(c.first) && marked(c.second)) : -1
+}
+/** 框出第幾個，寫上說明 */
+function markJump(kind: CheckKind, at: number): void {
+  jumpKind = kind
+  if (kind === 'overdue') {
+    const i = overdue.value[at]
+    jumpKeys.value = [tasks.value[i].key]
+    jumpText.value = i18n.value.chart.titled(nameOf(i), overdueText(i))
+  } else {
+    const c = conflicts.value[at]
+    jumpKeys.value = [tasks.value[c.first].key, tasks.value[c.second].key]
+    jumpText.value = i18n.value.chart.titled(nameOf(c.second), conflictText(c.first, c))
+  }
+}
+// 🔧 資料更新後還沒處理好的繼續框著（原本每次更新都清掉）；清空、還沒填回來時不算
+watch(tasks, (list) => {
+  if (!jumpKind || !list.length) return
+  const at = jumpIndex()
+  if (at < 0) clearJump()
+  else markJump(jumpKind, at)
+})
 /** 跳到下一個（1）或上一個（−1）逾期任務／重疊的地方，並捲到畫面裡；沒有時回傳 false */
 function jumpCheck(kind: CheckKind, dir: 1 | -1): boolean {
   const n = kind === 'overdue' ? overdue.value.length : conflicts.value.length
   if (!n) return false
-  const at = jumpAt[kind]
-  const next = at < 0 || at >= n ? (dir > 0 ? 0 : n - 1) : (at + dir + n) % n
-  clearJump()
-  jumpAt[kind] = next
+  const at = jumpKind === kind ? jumpIndex() : -1
+  const next = at < 0 ? (dir > 0 ? 0 : n - 1) : (at + dir + n) % n
+  markJump(kind, next)
   if (kind === 'overdue') {
-    const i = overdue.value[next]
-    const t = tasks.value[i]
-    jumpKeys.value = [t.key]
-    jumpText.value = i18n.value.chart.titled(nameOf(i), overdueText(i))
+    const t = tasks.value[overdue.value[next]]
     scrollToTask(t.key)
     revealTime(t.end, t.end)
   } else {
     const c = conflicts.value[next]
-    jumpKeys.value = [tasks.value[c.first].key, tasks.value[c.second].key]
-    jumpText.value = i18n.value.chart.titled(nameOf(c.second), conflictText(c.first, c))
     scrollToTask(tasks.value[c.second].key)
     revealTime(c.start, c.end)
   }
@@ -1331,7 +1365,8 @@ function onRowClick(r: number): void {
 
 const tooltipData = ref<GanttTooltip | null>(null)
 const tooltipVisible = ref(false)
-const hoverIndex = ref(-1)
+const hoverTask = shallowRef<TaskRef | null>(null)
+const hoverIndex = computed(() => indexOfTask(hoverTask.value))
 
 const fmtDate = d3.timeFormat('%Y/%m/%d')
 const fmtDateTime = d3.timeFormat('%Y/%m/%d %H:%M')
@@ -1369,6 +1404,7 @@ const tooltipLines = computed(() => {
 })
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
@@ -1388,17 +1424,24 @@ function showTooltip(i: number, event: MouseEvent): void {
     containerX: event.clientX - (rect?.left ?? 0),
     containerY: event.clientY - (rect?.top ?? 0),
   }
+  tooltipData.value = { ...detailOf(i), position }
+  tooltipVisible.value = true
+}
+
+function detailOf(i: number): Omit<GanttTooltip, 'position'> {
+  const t = tasks.value[i]
   const payload = eventPayload(i)
   const info = statusInfo(t.status)
   const rowDef = rowDefs.value.find((r) => r.value === payload.row)
   const color = (props.customRenderers.barColor?.(payload.datum, payload)) || info.color
-  tooltipData.value = { ...payload, label: t.label, rowLabel: rowDef?.label ?? payload.row, statusLabel: info.label, color, position }
-  tooltipVisible.value = true
+  return { ...payload, label: t.label, rowLabel: rowDef?.label ?? payload.row, statusLabel: info.label, color }
 }
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的時間、進度與狀態
+useLiveTooltip(tooltipData, tooltipVisible, () => (hoverIndex.value < 0 ? null : detailOf(hoverIndex.value)), clearHover)
 
 function onBarEnter(i: number, event: MouseEvent): void {
   if (panning || drag.value) return
-  hoverIndex.value = i
+  hoverTask.value = { key: tasks.value[i].key, index: i }
   showTooltip(i, event)
   emit('task-hover', eventPayload(i))
   if (tooltipData.value) emit('tooltip-show', tooltipData.value)
@@ -1412,8 +1455,8 @@ function onBarMove(i: number, event: MouseEvent): void {
 }
 
 function clearHover(): void {
-  if (hoverIndex.value < 0) return
-  hoverIndex.value = -1
+  if (!hoverTask.value) return
+  hoverTask.value = null
   tooltipVisible.value = false
   emit('tooltip-hide')
 }
@@ -1427,23 +1470,24 @@ function onBarClick(i: number): void {
 
 // === 編輯：拖曳 ===
 
-interface DragState {
-  index: number
+interface DragState extends TaskRef {
   type: GanttChangeType
   /** 按下時的游標位置 */
   x0: number
   y0: number
   origStart: number
   origEnd: number
-  origRow: number
   /** 預覽值 */
   start: number
   end: number
-  row: number
+  /** 往下移了幾列 */
+  rows: number
 }
 
 /** 拖曳中的預覽；只是按著還沒移動時為 null（可能只是點一下） */
 const drag = shallowRef<DragState | null>(null)
+/** 🔧 原本記的是第幾筆：拖到一半資料剛好更新、順序變了，放開時會改到別的任務 */
+const dragIndex = computed(() => indexOfTask(drag.value))
 let pressed: DragState | null = null
 // 按 Esc 或手指改成捲動頁面：回到原位，不送事件
 const { onPointerdown, consumeClick } = usePointerDrag<DragState>({
@@ -1460,16 +1504,16 @@ function onBarPointerDown(i: number, event: PointerEvent, type: GanttChangeType)
   const t = tasks.value[i]
   if (!props.editable || !t) return
   pressed = {
+    key: t.key,
     index: i,
     type: t.milestone ? 'move' : type,
     x0: event.clientX,
     y0: event.clientY,
     origStart: t.start,
     origEnd: t.end,
-    origRow: rowIndexOf.value.get(t.row) ?? 0,
     start: t.start,
     end: t.end,
-    row: rowIndexOf.value.get(t.row) ?? 0,
+    rows: 0,
   }
   onPointerdown(event)
 }
@@ -1481,29 +1525,33 @@ function onDragMove(event: PointerEvent, d: DragState): void {
   const minDuration = unit || 60_000
   const dt = dx * msPerPx.value
   let { origStart: start, origEnd: end } = d
-  let row = d.origRow
+  let rows = 0
   if (d.type === 'move') {
     const shift = snapDelta(dt, unit)
     start += shift
     end += shift
     if (props.allowRowChange) {
-      row = Math.min(rowDefs.value.length - 1, Math.max(0, d.origRow + Math.round(dy / props.rowHeight)))
+      const row = rowIndexOf.value.get(tasks.value[indexOfTask(d)]?.row) ?? 0
+      rows = shiftRow(row, Math.round(dy / props.rowHeight)) - row
     }
   } else if (Math.abs(dt) >= unit / 2) {
     // 拉邊：對齊整點、整天；移動不到半個單位時維持原值（不會一碰就跳到最近的整點）
     if (d.type === 'resize-start') start = Math.min(snapEdge(start + dt, unit), end - minDuration)
     else end = Math.max(snapEdge(end + dt, unit), start + minDuration)
   }
-  drag.value = { ...d, start, end, row }
-  hoverIndex.value = d.index
-  showTooltip(d.index, event)
+  drag.value = { ...d, start, end, rows }
+  hoverTask.value = d
+  showTooltip(dragIndex.value, event)
 }
 
 function onDragEnd(): void {
   const d = drag.value
+  const i = dragIndex.value
+  const row = i < 0 ? -1 : placement(i).row
   drag.value = null
   clearHover()
-  if (d && (d.start !== d.origStart || d.end !== d.origEnd || d.row !== d.origRow)) emitChange(d.index, d.type, d.start, d.end, d.row)
+  // 拖到一半任務被刪掉了：沒有東西可以改
+  if (d && i >= 0 && (d.start !== d.origStart || d.end !== d.origEnd || d.rows)) emitChange(i, d.type, d.start, d.end, row)
 }
 
 function emitChange(i: number, type: GanttChangeType, start: number, end: number, row: number): void {
@@ -1668,13 +1716,18 @@ watch(
     zoomTransform.value = d3.zoomIdentity
     lastVisible = null
     setupZoom()
-    if (keep && zoomBehavior && plotWidth.value > 0) {
-      const bx = baseX.value
-      const span = bx(new Date(keep[1])) - bx(new Date(keep[0]))
-      if (span > 0) {
-        const k = plotWidth.value / span
-        d3.select(el).call(zoomBehavior.transform, d3.zoomIdentity.translate(-k * bx(new Date(keep[0])), 0).scale(k))
-      }
+    if (!keep || !zoomBehavior || plotWidth.value <= 0) return
+    // 🔧 換成完全不同時段的排程：原本那一段什麼都沒有，回到全覽（資料一時是空的不算）
+    const [first, last] = props.timeDomain ? zoomLimits.value : timeExtent(tasks.value, 0, todayTime.value)
+    if (tasks.value.length && (keep[1] <= first || keep[0] >= last)) {
+      emit('zoom-reset')
+      return
+    }
+    const bx = baseX.value
+    const span = bx(new Date(keep[1])) - bx(new Date(keep[0]))
+    if (span > 0) {
+      const k = plotWidth.value / span
+      d3.select(el).call(zoomBehavior.transform, d3.zoomIdentity.translate(-k * bx(new Date(keep[0])), 0).scale(k))
     }
   }
 )

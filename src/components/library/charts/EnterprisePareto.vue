@@ -117,6 +117,8 @@ import { useLocale } from '../shared/config'
 import { chartTheme } from './chartTheme'
 import type { ChartDatum, ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
+import { keepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -559,11 +561,13 @@ const chartLabel = computed(() => {
 
 // === 選取 ===
 
-const selectedLocal = ref<string[]>(props.selected ? [...props.selected] : [])
+const heldSelected = ref<string[]>(props.selected ? [...props.selected] : [])
+/** 選取的類別；不在圖上的（這批資料裡沒有、併進「其他」了）不算，但記著 */
+const selectedLocal = usePresent(heldSelected, () => columns.value.map((c) => c.category))
 const liveText = ref('')
 watch(
   () => props.selected,
-  (v) => (selectedLocal.value = v ? [...v] : [])
+  (v) => (heldSelected.value = v ? [...v] : [])
 )
 const selectedSet = computed(() => new Set(selectedLocal.value))
 
@@ -581,7 +585,7 @@ function toggleCategory(category: string): void {
   )
 }
 function clearSelection(): void {
-  if (!selectedLocal.value.length) return
+  if (!heldSelected.value.length) return
   setSelected([], i18n.value.pareto.selectionCleared)
 }
 
@@ -652,7 +656,7 @@ function columnUnder(event: MouseEvent): ParetoColumn | null {
 }
 
 const onMove = (event: MouseEvent): void => hoverColumn(columnAt(event), event)
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: (event) => hoverColumn(columnUnder(event), event) })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: (event) => hoverColumn(columnUnder(event), event), data: () => props.data })
 function hoverColumn(column: ParetoColumn | null, event: MouseEvent): void {
   if (!column) return clearHover()
   const box = containerRef.value?.getBoundingClientRect()
@@ -905,7 +909,8 @@ function render(): void {
   if (!svgRef.value) return
   const entering = bars().empty()
   const ms = motion(effectiveWidth.value, effectiveHeight.value, props.animationDuration)
-  renderBars(ms)
+  // 依數值重新排列時長條的元素會搬動
+  keepFocus(containerRef.value, () => renderBars(ms))
   paintBars()
   renderLine(ms, entering)
   renderReferenceLine(ms)

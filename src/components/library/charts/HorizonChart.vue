@@ -45,7 +45,7 @@
 
         <g
           v-for="(r, i) in ordered"
-          :key="r.index"
+          :key="orderedKeys[i]"
           :transform="`translate(0, ${rowTop(i)})`"
           :data-row="r.name"
           :data-selected="isSel(r) || undefined"
@@ -138,7 +138,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in ordered" :key="r.index">
+          <tr v-for="(r, i) in ordered" :key="orderedKeys[i]">
             <th scope="row">{{ r.name }}</th>
             <td>{{ fmtValue(r.baseline, r.unit) }}</td>
             <template v-if="r.stats">
@@ -166,8 +166,11 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { usePresent } from './composables/usePresent'
 import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { uniqueKeys } from './utils/trackItems'
 import {
   bandFraction,
   bandSize,
@@ -289,7 +292,8 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 const rows = computed(() => horizonRows(props.series, props.baseline))
 const baseOrdered = computed(() => sortHorizonRows(rows.value, props.sort))
 // ---- 釘選 ----
-const selLocal = ref<string[]>([...props.selected])
+/** 釘選的列；這批資料裡沒有的不算，但記著 */
+const selLocal = usePresent(ref<string[]>([...props.selected]), () => rows.value.map((r) => r.name))
 watch(
   () => props.selected,
   (v) => (selLocal.value = [...v])
@@ -390,7 +394,10 @@ const externalT = computed(() => {
   return Number.isFinite(t) ? t : null
 })
 const crossT = computed(() => (props.crosshair ? (hoverT.value ?? externalT.value) : null))
-const activeRow = ref<number | null>(null)
+/** 資料裡每一列的 key */
+const keys = computed(() => uniqueKeys(props.series.map((s) => s.name)))
+const orderedKeys = computed(() => ordered.value.map((r) => keys.value[r.index]))
+const activeRow = useItemCursor(() => orderedKeys.value)
 const kbActive = ref(false)
 
 function valueAt(r: HorizonRow, t: number): HorizonPoint | null {
@@ -454,12 +461,19 @@ function clearCross(): void {
   hoverT.value = null
   emit('crosshair-move', null)
 }
+// 資料往前推，正在看的時間已經不在圖上
+watch(domain, () => {
+  if (hoverT.value === null || inDomain(hoverT.value)) return
+  kbActive.value = false
+  onLeave()
+})
 const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   clear: onLeave,
   // 可以拖曳選期間時，左右滑就是選期間
   follow: (e) => {
     if (!props.enableRangeSelect) onPointer(e)
   },
+  data: () => props.series,
 })
 
 // ---- 鍵盤 ----

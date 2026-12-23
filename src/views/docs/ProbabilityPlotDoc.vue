@@ -181,7 +181,7 @@ const events = [
   { name: 'update:distribution', params: '(distribution)', desc: '切換分配' },
   { name: 'point-click', params: '({ series, value, index, rank, p })', desc: '點一個點（index 是原始資料的索引）' },
   { name: 'point-hover', params: '({ series, value, index, rank, p } | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
-  { name: 'update:selected', params: '({ series, index } | null)', desc: '選取改變（v-model）' },
+  { name: 'update:selected', params: '({ series, index } | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
   { name: 'update:probe', params: '(p: number | null)', desc: '百分位線改變（v-model:probe）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]

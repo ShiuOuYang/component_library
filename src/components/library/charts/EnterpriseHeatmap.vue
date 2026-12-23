@@ -146,6 +146,7 @@ import { useLocale } from '../shared/config'
 import { chartTheme } from './chartTheme'
 import type { ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
+import { keepFocus } from './composables/useKeepFocus'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -807,6 +808,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (cell) show(cell, positionOf(event), event)
     else clearHover()
   },
+  data: () => props.data,
 })
 
 function clickCell(cell: HeatmapCell, event: MouseEvent | KeyboardEvent): void {
@@ -1201,7 +1203,8 @@ const rendered = shallowRef({})
 function render(): void {
   if (!svgRef.value) return
   const ms = cells.value.length > MAX_ANIMATED ? 0 : motion(effectiveWidth.value, effectiveHeight.value, props.animationDuration)
-  renderCells(ms)
+  // 欄列的先後變了時格子的元素會搬動
+  keepFocus(containerRef.value, () => renderCells(ms))
   renderValues(ms)
   renderSelection(ms)
   renderAxes(ms)

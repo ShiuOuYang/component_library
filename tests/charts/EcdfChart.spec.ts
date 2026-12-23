@@ -140,14 +140,21 @@ describe('EcdfChart', () => {
     expect(ev.selected[2]).toBeNull()
   })
 
-  it('父層傳入內容相同的新 groups 陣列不會清掉游標；資料改變才清', async () => {
-    const { w } = mountIt({ groups: ['B 廠', 'A 廠'] })
+  it('資料更新時游標留在同一個數值，比例照新的資料算；那個數值已經在圖外才收起', async () => {
+    const { w, ev } = mountIt({ groups: ['B 廠', 'A 廠'] })
     await at(w, xOf(w, 8))
-    expect(w.find('[data-crosshair]').exists()).toBe(true)
+    const tip = () => w.find('[role="tooltip"]')
+    expect(tip().text()).toBe('≤ 8B 廠30%，3 / 10 筆A 廠80%，8 / 10 筆')
     await w.setProps({ groups: ['B 廠', 'A 廠'] })
     expect(w.find('[data-crosshair]').exists()).toBe(true)
-    await w.setProps({ data: [...A, ...C] })
+    // C：3～12，8 以下有 6 筆
+    await w.setProps({ groups: null, data: [...A, ...C] })
+    expect(tip().text()).toBe('≤ 8A 廠80%，8 / 10 筆C 廠60%，6 / 10 筆')
+    expect(ev.hover).toHaveLength(1)
+    await w.setProps({ data: A.map((d) => ({ ...d, v: d.v + 100 })) })
     expect(w.find('[data-crosshair]').exists()).toBe(false)
+    expect(tip().exists()).toBe(false)
+    expect(ev.hover.slice(-1)).toEqual([null])
   })
 
   it('expose、空資料、英文', () => {

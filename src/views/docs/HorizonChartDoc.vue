@@ -222,7 +222,7 @@ const fns = [
   { name: 'summarizeHorizonRange(rows, t0, t1)', type: '→ HorizonRangeSummary', def: '—', desc: '所有序列在期間內的摘要' },
 ]
 const events = [
-  { name: 'crosshair-move', params: '(t: Date | null)', desc: '十字線移動（離開時 null）；給 useChartSync' },
+  { name: 'crosshair-move', params: '(t: Date | null)', desc: '十字線移動；離開、或資料往前推後那個時刻不在範圍內時為 null。給 useChartSync' },
   { name: 'row-click', params: '(row: HorizonRow)', desc: '點一列（或 Enter；同時切換釘選）' },
   { name: 'range-select', params: '(summary: HorizonRangeSummary)', desc: '拖曳或 Shift + ←→ 框出期間；清除不觸發' },
   { name: 'update:range', params: '(range: [Date, Date] | null)', desc: 'v-model:range' },

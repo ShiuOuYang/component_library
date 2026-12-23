@@ -193,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -303,6 +304,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!props.rangeSelectable) onMove(e)
   },
   marks: '[data-hit]',
+  data: () => props.data,
 })
 const i18n = useLocale()
 const t = computed(() => i18n.value.ecdf)
@@ -601,6 +603,7 @@ const tooltipData = computed<EcdfTooltip | null>(() => {
   }
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
@@ -704,12 +707,16 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-// 🔧 只在資料內容改變時清掉游標；父層每次重繪傳入新的 groups 陣列不算
+// 🔧 資料更新後游標留在同一個數值，比例照新的資料算（原本會收掉）；那個數值已經在圖外才收起
 watch(
-  () => groups.value.map((g) => `${g.key}:${g.n}:${g.values[0]}:${g.values[g.n - 1]}`).join('|'),
   () => {
-    hoverValue.value = null
+    const v = hoverValue.value
+    if (v === null) return false
+    const [lo, hi] = xs.value.domain()
+    return !groups.value.length || v < lo || v > hi
   },
+  (gone) => gone && clearHover(),
+  { flush: 'post' },
 )
 
 const ariaLabel = computed(() => {

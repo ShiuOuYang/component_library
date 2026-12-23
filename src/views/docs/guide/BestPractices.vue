@@ -176,6 +176,47 @@
       </p>
     </section>
 
+    <!-- ============ 圖表的定時更新 ============ -->
+    <section id="live" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：資料定時更新</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        看板每隔幾秒把資料換成新的就好，不用另外設定。抓回來的內容一樣時，畫面完全不動；有變動時，正在看的跟著更新，不會跳掉：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in liveRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">資料怎麼給</h3>
+      <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          每一筆要有自己的名稱或編號（各圖的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">key</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">id</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">label</code> 欄位）。圖靠它認出是不是同一筆；沒有名稱、或名稱重複時，
+          是看數值與先後推測的，可能認錯。
+        </li>
+        <li>
+          有些圖的選取記的是<strong>第幾筆</strong>：樣本往前推一筆，第 5 筆就變成第 4 筆。用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-model:selected</code>，圖會送出新的位置；
+          只寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">:selected="4"</code> 時照你給的，一直是第 5 筆。這些圖在事件說明裡都寫了「換了位置時送出新的位置」。
+        </li>
+        <li>
+          抓到新資料直接換掉，不用先清成空的再填回來。先清空的話，選取、展開還在，但開著的提示框會收起，分面圖單獨放大一格的 Y 軸也會回到全覽。
+        </li>
+        <li>
+          放在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptChartFrame</code> 裡時，<code class="bg-surface-tertiary px-1 py-0.5 rounded">loading</code> 只在第一次載入時開，遮罩才不會每次更新都蓋住圖；偶爾一次抓不到也先不要設
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">error</code>，圖會被換成錯誤訊息，留著舊資料、用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">updated-at</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">stale-after</code> 提醒資料舊了就好。
+          <RouterLink class="text-accent underline" to="/docs/components/chart-frame#live">圖表外框的說明頁</RouterLink>有會自己更新的示範。
+        </li>
+      </ul>
+      <ChptCodeBlock class="mt-4" language="html" :code="liveCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增圖表時：滑過的記名稱（<code class="bg-surface-tertiary px-1 py-0.5 rounded">useItemCursor</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">useHoverKey</code>），不要記第幾個；選取的名稱用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">usePresent</code> 只算資料裡真的有的；
+        一定要記第幾筆的用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useFollowItem</code> 跟著走；開著的提示框用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useLiveTooltip</code> 換內容；項目的順序會變的圖加上 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useKeepFocus</code>。
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-for</code> 與 D3 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.data()</code> 都用名稱當 key，游標底下換了一項時瀏覽器才會通知；用游標位置算指到哪一項的，<code class="bg-surface-tertiary px-1 py-0.5 rounded">useTouchHover</code> 要給 <code class="bg-surface-tertiary px-1 py-0.5 rounded">data</code>。把樣本加進 <code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/samples.ts</code>，<code class="bg-surface-tertiary px-1 py-0.5 rounded">live*.spec.ts</code> 就會模擬內容一樣、數值換了、順序換了、
+        先清空、整批換掉與拖到一半更新，逐一檢查。
+      </p>
+    </section>
+
     <!-- ============ 圖表的數字 ============ -->
     <section id="numbers" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：數字怎麼寫</h2>
@@ -258,6 +299,7 @@
 
 <script setup>
 /* eslint-disable no-useless-escape -- 範例字串裡的結束標籤必須跳脫，否則 SFC 解析器會把 script 區塊提前收尾 */
+import { RouterLink } from 'vue-router'
 import { ChptAlert, ChptCodeBlock } from '@/components/library'
 import ApiTable from '../components/_ApiTable.vue'
 
@@ -346,6 +388,22 @@ const gestures = [
   { name: '兩指', desc: 'GanttChart 與 StatusScatterMap 縮放圖表；其他的圖是放大整個頁面。' },
   { name: '拖把手', desc: '門檻線、切割線、指針、範圍邊緣：觸控螢幕上能按的範圍會加寬，不用對準那條線。' },
 ]
+
+const liveRules = [
+  { name: '開著的提示框', desc: '換成新的數字。滑鼠停著時，寫的是游標底下現在的那一項；用鍵盤、手指打開的，順序變了還是同一項，那一項不在了才收起。' },
+  { name: '選取、比較', desc: '跟著同一項。那一項不在了就不算選取，其他的不會一直是淡的；用名稱選取的，之後又出現時會恢復。' },
+  { name: '展開、下鑽', desc: '展開與收合過的維持原樣。放大到的那一層不在了，退到還在的上一層。' },
+  { name: '縮放', desc: '看的範圍不變。新資料完全不在那一段時，移到最近的一端或回到全覽，不會是一張空的圖；EventDropChart 例外，那段時間沒有事件也照樣顯示。ControlChart 放大看著最新的一段時，新的一筆進來會跟著往前。' },
+  { name: '左右捲動', desc: '期別、樣本多到要左右捲的圖：停在最右邊時跟著看最新的，往回看的時候，正在看的那一段留在原處。' },
+  { name: '鍵盤焦點', desc: '還在同一個項目上，不用重新按 Tab 走回來。' },
+  { name: '拖到一半', desc: '拖的還是同一個，放開時改到的不會是別的。' },
+]
+
+const liveCode = `<!-- 樣本往前推時，range 與 selected 會收到新的位置 -->
+<ControlChart :data="samples" label-field="lot" zoomable selectable v-model:range="range" v-model:selected="selected" />
+
+<!-- 用名稱選取的：排名變了還是同一項 -->
+<HorizontalBarChart :data="defects" label-field="reason" value-field="count" selectable="multiple" v-model:selected-keys="picked" />`
 
 const numberRules = [
   { name: '整數部分', desc: '一位都不少，加千分位：1,234,567 件就寫 1,234,567，不會變成 1,234,570 或 1.23e+6' },

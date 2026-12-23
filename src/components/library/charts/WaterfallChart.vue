@@ -123,6 +123,8 @@ import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useItemMoves } from './composables/useFollowItem'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tickSpace, tiltedLabels, widestTick } from './utils/axisLabels'
@@ -130,6 +132,7 @@ import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { moveSpan } from './utils/trackItems'
 import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -568,6 +571,24 @@ watch(
 )
 /** Shift 擴大時的起點 */
 const anchor = ref<number | null>(null)
+// 更新後多了或少了幾項：還是原本選的那幾項，一端不見了就縮到還在的
+useItemMoves({
+  items: () => items.value,
+  id: (it) => it.key,
+  mark: () => null,
+  current: () => range.value ?? [],
+  model: { name: 'selectedRange', given: () => props.selectedRange },
+  moved: (move, before, after) => {
+    if (anchor.value !== null) anchor.value = move([anchor.value])[0]
+    const was = range.value && waterfallRange(before, range.value[0], range.value[1])
+    // 給的位置本來就超出範圍（資料還沒到齊）：先留著
+    if (!was) return
+    const next = moveSpan(move, d3.range(was.first, was.last + 1), before.length, after.length)
+    if (next?.[0] === was.first && next[1] === was.last) return
+    range.value = next
+    emit('update:selectedRange', next)
+  },
+})
 const rangeInfo = computed(() => (range.value ? waterfallRange(items.value, range.value[0], range.value[1]) : null))
 /** 在區間內：true / 不在：false / 沒有選取：null */
 const inRange = (i: number): boolean | null => (rangeInfo.value ? i >= rangeInfo.value.first && i <= rangeInfo.value.last : null)
@@ -622,7 +643,14 @@ function onBarClick(index: number, event: MouseEvent): void {
 
 // === 提示框 ===
 
-const hoverIndex = ref<number | null>(null)
+/** 滑過的項目記的是名稱：更新後前面多了或少了幾項，還是同一項 */
+const hoverKey = ref<string | null>(null)
+const hoverIndex = computed<number | null>(() => {
+  const i = hoverKey.value === null ? -1 : items.value.findIndex((it) => it.key === hoverKey.value)
+  return i < 0 ? null : i
+})
+/** 用鍵盤移到的：提示框對齊長條，不是游標 */
+let atBar = false
 const tooltipData = ref<WaterfallTooltip | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
@@ -645,10 +673,27 @@ const tooltipStyle = computed(() => {
   return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
+const detailOf = (index: number) => ({ ...eventOf(index), valueText: valueTextOf(index), color: colorOf(index) })
+/** 數值旁邊：鍵盤移到時提示框的位置 */
+function spotOf(index: number): { containerX: number; containerY: number } {
+  const b = barViews.value[index]
+  return { containerX: plotLeft.value + b.cx + 12, containerY: topH.value + topPad.value + (b.valueBelow ? b.belowY : b.aboveY) }
+}
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的數值
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const i = hoverIndex.value
+    return i === null ? null : { ...detailOf(i), ...(atBar ? { position: spotOf(i) } : {}) }
+  },
+  clearHover
+)
+
 function show(index: number, x: number, y: number): void {
   const changed = hoverIndex.value !== index || !tooltipVisible.value
-  hoverIndex.value = index
-  tooltipData.value = { ...eventOf(index), valueText: valueTextOf(index), color: colorOf(index), position: { containerX: x, containerY: y } }
+  hoverKey.value = items.value[index].key
+  tooltipData.value = { ...detailOf(index), position: { containerX: x, containerY: y } }
   tooltipVisible.value = true
   if (changed) {
     emit('bar-hover', eventOf(index))
@@ -663,17 +708,19 @@ function relative(event: MouseEvent): { x: number; y: number } {
 
 function onEnter(index: number, event: MouseEvent): void {
   const p = relative(event)
+  atBar = false
   show(index, p.x, p.y)
 }
 
 function onMove(index: number, event: MouseEvent): void {
   const p = relative(event)
+  atBar = false
   show(index, p.x, p.y)
 }
 
 function clearHover(): void {
-  if (hoverIndex.value === null && !tooltipVisible.value) return
-  hoverIndex.value = null
+  if (hoverKey.value === null && !tooltipVisible.value) return
+  hoverKey.value = null
   tooltipVisible.value = false
   emit('tooltip-hide')
 }
@@ -723,8 +770,9 @@ function onKeydown(event: KeyboardEvent): void {
     if (anchor.value === null) anchor.value = cur
     selectAt(next, true)
   }
-  const b = barViews.value[next]
-  show(next, plotLeft.value + b.cx + 12, topH.value + topPad.value + (b.valueBelow ? b.belowY : b.aboveY))
+  const at = spotOf(next)
+  atBar = true
+  show(next, at.containerX, at.containerY)
   const ev = eventOf(next)
   if (!(event.shiftKey && props.selectable)) liveText.value = i18n.value.chart.titled(ev.label, valueTextOf(next)) + (ev.kind === 'delta' ? i18n.value.waterfall.change(fmt(ev.from), fmt(ev.to)) : '')
 }

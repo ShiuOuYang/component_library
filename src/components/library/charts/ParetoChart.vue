@@ -174,6 +174,7 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useContainerSize } from './composables/useContainerSize'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { usePresent } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData } from './composables/useParetoData'
@@ -318,7 +319,7 @@ const emit = defineEmits<{
 }>()
 
 const chartContainer = ref<HTMLDivElement | null>(null)
-useTouchHover(chartContainer, { clear: clearHover, marks: '[data-hit]' })
+useTouchHover(chartContainer, { clear: clearHover, marks: '[data-hit]', data: () => props.paretoInputData })
 const svgEl = ref<SVGSVGElement | null>(null)
 
 const fmtCount = d3.format(',')
@@ -486,7 +487,9 @@ const plot = computed(() => {
 const activeName = ref<string | null>(null)
 /** 滑鼠的位置；null 是鍵盤移過去的，提示放在長條頂端 */
 const pointer = ref<{ x: number; y: number } | null>(null)
-const selectedName = ref<string | null>(props.selected)
+const heldName = ref<string | null>(props.selected)
+/** 選取的項目；這批資料裡沒有時不算，但記著 */
+const selectedName = usePresent(heldName, () => paretoData.value.map((d) => d.name))
 const liveText = ref('')
 
 const indexOf = (name: string | null) => (name === null ? -1 : paretoData.value.findIndex((d) => d.name === name))
@@ -534,13 +537,13 @@ function clearHover(): void {
 watch(active, (i) => i < 0 && clearHover())
 
 function setSelected(name: string | null): void {
-  if (name === selectedName.value) return
-  selectedName.value = name
+  if (name === heldName.value) return
+  heldName.value = name
   emit('update:selected', name)
 }
 watch(
   () => props.selected,
-  (v) => (selectedName.value = v)
+  (v) => (heldName.value = v)
 )
 function clickBar(i: number): void {
   const ev = barEvent(i)

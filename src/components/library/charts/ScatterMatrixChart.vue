@@ -255,11 +255,14 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { rowMark } from './utils/trackItems'
 import { estimateTextWidth } from './utils/chartText'
 import {
   brushIndices,
@@ -382,7 +385,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: onLeave, marks: '[data-cell-bg], [data-point]' })
+useTouchHover(containerRef, { clear: onLeave, marks: '[data-cell-bg], [data-point]', data: () => props.data })
 
 // === 資料 ===
 const fieldList = computed(() => (props.fields.length ? props.fields : inferMatrixFields(props.data, [props.labelField, props.groupField].filter(Boolean))))
@@ -597,6 +600,14 @@ const cells = computed<Cell[]>(() => {
 
 // === 滑過 / 鍵盤狀態 ===
 const hoverRow = ref<number | null>(null)
+useFollowItem({
+  items: () => props.data,
+  id: (d) => (props.labelField ? d[props.labelField] : null),
+  mark: rowMark,
+  brief: true,
+  state: hoverRow,
+  moved: (i) => i === null && emit('point-hover', null),
+})
 const hoverCell = ref<{ row: number; col: number } | null>(null)
 const cursor = ref<{ row: number; col: number } | null>(null)
 const liveText = ref('')
@@ -631,6 +642,7 @@ const tooltipData = computed<Tip | null>(() => {
   return tipOf(c.row, c.col)
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const c = hoverCell.value ?? cursor.value
   if (!c) return {}

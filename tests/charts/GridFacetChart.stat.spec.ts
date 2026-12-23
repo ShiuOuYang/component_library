@@ -71,7 +71,7 @@ describe('GridFacetChart：每格摘要與排列', () => {
     expect(margins()[0].right).toBe(5)
   })
 
-  it('依摘要排列欄與列（v-model:sort）；有框選縮放時先還原', async () => {
+  it('依摘要排列欄與列（v-model:sort）；框選縮放跟著同一欄', async () => {
     mountIt({ stat: 'sum', sortable: true })
     expect(headers('col-header')).toEqual(['A', 'B'])
     charts()[0].vm.$emit('selection-change', { xDomain: [1, 2] })
@@ -81,8 +81,10 @@ describe('GridFacetChart：每格摘要與排列', () => {
     expect(w!.emitted('update:sort')).toEqual([['desc']])
     expect(headers('col-header')).toEqual(['B', 'A'])
     expect(headers('row-header')).toEqual(['L1', 'L2'])
-    expect(w!.emitted('zoom-reset')).toHaveLength(1)
-    expect(w!.find('.reset-button').exists()).toBe(false)
+    // 原本在第一欄的 A 排到第二欄，放大的還是 A
+    expect(charts().map((c) => c.props('xDomain'))).toEqual([[0.5, 3.5], [1, 2], [0.5, 3.5], [1, 2]])
+    expect(w!.emitted('zoom-reset')).toBeUndefined()
+    expect(w!.find('.reset-button').exists()).toBe(true)
     await w!.setProps({ sort: 'asc' } as never)
     expect(headers('col-header')).toEqual(['A', 'B'])
     expect(headers('row-header')).toEqual(['L2', 'L1'])

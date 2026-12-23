@@ -99,7 +99,7 @@
             stroke-width="1.5"
             class="cursor-pointer"
             :data-point="`${s.series.name}|${pt.axis.key}`"
-            @mouseenter="hover = { series: s.series.name, axis: pt.axis.key }"
+            @mouseenter="onPointEnter(s.series.name, pt.axis.key)"
             @click="emitPoint(s.series.name, pt.axis.key)"
           />
         </g>
@@ -174,6 +174,7 @@
 import { computed, ref, watch } from 'vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { sideRoom } from './utils/axisLabels'
@@ -388,17 +389,26 @@ function axisSpeech(ev: RadarAxisEvent, only: string | null): string {
   return r.axisValues(ev.axis.label, parts.join(r.listSep))
 }
 
+/** 外面現在知道的是哪一軸。🔧 停在點上、或那一軸不見了，離開時也要通知 */
+let told: string | null = null
+function tellAxis(key: string | null): void {
+  if (key === told) return
+  told = key
+  emit('axis-hover', key === null ? null : axisEvent(props.axes.findIndex((a) => a.key === key)))
+}
 function onAxisEnter(i: number): void {
   const a = props.axes[i]
   if (!a) return
-  if (hover.value && !hover.value.series && hover.value.axis === a.key) return
   hover.value = { series: null, axis: a.key }
-  emit('axis-hover', axisEvent(i))
+  tellAxis(a.key)
+}
+function onPointEnter(series: string, axis: string): void {
+  hover.value = { series, axis }
+  tellAxis(axis)
 }
 function clearHover(): void {
-  const wasAxis = activeAxis.value >= 0
   hover.value = null
-  if (wasAxis) emit('axis-hover', null)
+  tellAxis(null)
 }
 function emitAxis(i: number): void {
   const ev = axisEvent(i)
@@ -448,10 +458,8 @@ function onKeydown(e: KeyboardEvent): void {
   const key = props.axes[next].key
   hover.value = kbSeries.value ? { series: kbSeries.value, axis: key } : { series: null, axis: key }
   const ev = axisEvent(next)
-  if (ev) {
-    liveText.value = axisSpeech(ev, kbSeries.value)
-    emit('axis-hover', ev)
-  }
+  if (ev) liveText.value = axisSpeech(ev, kbSeries.value)
+  tellAxis(key)
 }
 
 // ---- tooltip ----
@@ -465,6 +473,7 @@ const tooltipData = computed<RadarAxisEvent | null>(() => {
   return h.series ? { ...ev, values: ev.values.filter((v) => v.series === h.series) } : ev
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const ev = tooltipData.value
   if (!ev) return null

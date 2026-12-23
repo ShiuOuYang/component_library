@@ -201,6 +201,8 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
@@ -431,7 +433,7 @@ const refText = computed(() => {
 const meanY = computed(() => (props.showMean && layout.value.weightedMean !== null ? yScale.value(layout.value.weightedMean) : null))
 
 // === 互動狀態 ===
-const active = ref<number | null>(null)
+const active = useItemCursor(() => bars.value.map((b) => b.key), clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
@@ -475,6 +477,7 @@ const tooltipVsRef = computed(() => {
   return { above: d > 0, text: t.value.vsReference(props.referenceLabel || t.value.reference, `${sign}${withUnit(fmt(Math.abs(d)))}`) }
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const bv = barViews.value[cur.value]
@@ -496,12 +499,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('bar-hover', null)
 }
-watch(bars, (l) => {
-  if (active.value !== null && !l[active.value]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(c: string | null): void {
   emit('update:selected', c)

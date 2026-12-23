@@ -174,6 +174,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { findPackNode, packLabels, packLayout, packView, searchPack, type CirclePackDatum, type PackNode } from './utils/circlePack'
 import { numberText } from './utils/numberText'
@@ -282,13 +283,9 @@ const hasData = computed(() => !!root.value)
 const rootName = computed(() => props.data?.name || t.value.title)
 
 // === 焦點與視窗 ===
-const focusId = ref<string | null>(null)
-const focusNode = computed(() => (focusId.value ? byId.value.get(focusId.value) : undefined) ?? root.value)
-function syncFocusFromProp(): void {
-  const n = findPackNode(nodes.value, props.focusPath)
-  focusId.value = n?.id ?? null
-}
-syncFocusFromProp()
+/** 放大到哪一個：記路徑，不在這批資料裡時退到還在的上一層，資料回來時還是它 */
+const innerPath = ref<readonly string[]>(props.focusPath)
+const focusNode = computed(() => findPackNode(nodes.value, innerPath.value))
 
 const view = ref<[number, number, number]>(root.value ? packView(focusNode.value!) : [LAYOUT / 2, LAYOUT / 2, LAYOUT])
 const k = computed(() => diameter.value / view.value[2])
@@ -319,7 +316,7 @@ onUnmounted(() => {
 
 function setFocus(n: PackNode, announce = true): void {
   const changed = n.id !== focusNode.value?.id
-  focusId.value = n.id
+  innerPath.value = n.path
   animateTo(packView(n))
   if (!changed) return
   emit('update:focusPath', [...n.path])
@@ -342,18 +339,17 @@ function zoomOut(): void {
 watch(
   () => props.focusPath,
   (path) => {
-    const n = findPackNode(nodes.value, path)
-    if (n && n.id !== focusNode.value?.id) {
-      focusId.value = n.id
-      animateTo(packView(n))
-    }
+    const from = focusNode.value?.id
+    innerPath.value = path
+    const n = focusNode.value
+    if (n && n.id !== from) animateTo(packView(n))
   },
 )
 watch(nodes, () => {
-  // 資料更新：焦點退回仍存在的祖先，視窗直接跳過去
-  const n = findPackNode(nodes.value, focusNode.value?.path ?? props.focusPath)
-  focusId.value = n?.id ?? null
-  if (n) view.value = packView(n)
+  const n = focusNode.value
+  // 🔧 正在放大時改成往新的位置走，不然最後停在舊資料的位置；其他時候直接對準
+  if (n && raf) animateTo(packView(n))
+  else if (n) view.value = packView(n)
   if (active.value && !byId.value.has(active.value)) clearHover()
 })
 
@@ -435,6 +431,7 @@ const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const tooltipData = computed(() => (tooltipVisible.value && active.value ? nodeEvent(byId.value.get(active.value)) : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, diameter.value, diameter.value))
 
 function show(n: PackNode, x: number, y: number): void {

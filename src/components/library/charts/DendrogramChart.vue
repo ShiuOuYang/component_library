@@ -402,11 +402,18 @@ const nearestOf = computed(() => {
 
 // === 切線 ===
 const internalCut = ref<number | null>(null)
-/** 切換合併方式時要維持群數，不能回到預設 */
-let keepCut = false
-watch(root, () => {
-  if (keepCut) keepCut = false
-  else internalCut.value = null
+/** 使用者切成幾群：資料更新、換合併方式後維持一樣多群 */
+let wantedK = 0
+/** 上一棵樹（資料一時是空的不算） */
+let lastRoot = root.value
+// 🔧 原本資料一更新就回到預設的群數。同樣的高度還是切成一樣多群就不動切線；換成完全不同的項目才回到預設
+watch(root, (r) => {
+  if (!r) return
+  const known = new Set(lastRoot?.members)
+  const v = internalCut.value
+  if (known.size && !r.members.some((k) => known.has(k))) internalCut.value = null
+  else if (v !== null && cutTree(r, Math.min(r.height, v)).length !== wantedK) internalCut.value = cutHeightForK(r, wantedK)
+  lastRoot = r
 })
 const cut = computed<number | null>(() => {
   const r = root.value
@@ -467,9 +474,7 @@ function changeMethod(apply: () => void): void {
   const k = cut.value === null ? null : clusterList.value.length
   const before = root.value
   apply()
-  if (root.value === before) return
-  keepCut = k !== null
-  if (k !== null) setCut(cutHeightForK(root.value, k))
+  if (root.value !== before && k !== null) setCut(cutHeightForK(root.value, k))
 }
 function setLinkage(v: DendroLinkage): void {
   if (v === linkageState.value) return
@@ -558,11 +563,17 @@ const leafIndex = computed(() => new Map(leaves.value.map((l, i) => [l.key, i]))
 const leafY = (i: number) => M.value.t + (i + 0.5) * rowH.value
 
 // === 互動狀態 ===
-const hover = ref<{ kind: 'leaf'; index: number } | { kind: 'node'; node: DendroNode } | null>(null)
-const tooltipVisible = ref(false)
+/** 樹枝的身分是底下有哪些項目：節點編號照合併的先後排，資料更新後同一個編號可能是別的樹枝 */
+const branchKey = (n: DendroNode) => [...n.members].sort().join('\n')
+/** 滑過或鍵盤走到的項目、樹枝。🔧 記名稱：記第幾個或節點物件的話，資料更新後會指到別的，或數字停在舊的 */
+const hoverAt = ref<{ kind: 'leaf' | 'node'; key: string } | null>(null)
+const curLeaf = computed(() => (hoverAt.value?.kind === 'leaf' ? (leafIndex.value.get(hoverAt.value.key) ?? null) : null))
+const curNode = computed(() => {
+  const h = hoverAt.value
+  return h?.kind === 'node' ? (dendroNodes(root.value).find((n) => n.children.length > 0 && branchKey(n) === h.key) ?? null) : null
+})
+const tooltipVisible = computed(() => curLeaf.value !== null || curNode.value !== null)
 const liveText = ref('')
-const curLeaf = computed(() => (tooltipVisible.value && hover.value?.kind === 'leaf' ? hover.value.index : null))
-const curNode = computed(() => (tooltipVisible.value && hover.value?.kind === 'node' ? hover.value.node : null))
 const selLeaf = computed(() => {
   if (props.selected === null) return null
   const i = leafIndex.value.get(String(props.selected))
@@ -678,32 +689,26 @@ function showLeaf(i: number): void {
   const leaf = leaves.value[i]
   if (!leaf) return
   if (curLeaf.value === i) return
-  hover.value = { kind: 'leaf', index: i }
-  tooltipVisible.value = true
+  hoverAt.value = { kind: 'leaf', key: leaf.key }
   liveText.value = leafLive(leaf)
   emit('leaf-hover', leaf)
 }
 function showNode(n: DendroNode): void {
   if (curNode.value?.id === n.id) return
   const wasLeaf = curLeaf.value !== null
-  hover.value = { kind: 'node', node: n }
-  tooltipVisible.value = true
+  hoverAt.value = { kind: 'node', key: branchKey(n) }
   if (wasLeaf) emit('leaf-hover', null)
   emit('node-hover', n)
 }
 function clearHover(): void {
-  if (!tooltipVisible.value) return
-  const h = hover.value
-  tooltipVisible.value = false
-  if (h?.kind === 'leaf') emit('leaf-hover', null)
-  else if (h?.kind === 'node') emit('node-hover', null)
+  const h = hoverAt.value
+  if (!h) return
+  hoverAt.value = null
+  if (h.kind === 'leaf') emit('leaf-hover', null)
+  else emit('node-hover', null)
 }
-watch(leaves, (l) => {
-  if (hover.value?.kind === 'leaf' && !l[hover.value.index]) {
-    clearHover()
-    hover.value = null
-  }
-})
+// 資料更新後那個項目或樹枝不在了
+watch(() => hoverAt.value !== null && !tooltipVisible.value, (gone) => gone && clearHover(), { flush: 'post' })
 
 function setSelected(k: string | null): void {
   emit('update:selected', k)
@@ -725,6 +730,7 @@ function setCut(v: number): void {
   const next = Math.max(0, Math.min(r.height, v))
   if (cut.value !== null && Math.abs(next - cut.value) < 1e-12) return
   internalCut.value = next
+  wantedK = cutTree(r, next).length
   emit('update:cutHeight', next)
 }
 function announceClusters(): void {

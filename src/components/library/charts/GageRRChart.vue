@@ -118,7 +118,7 @@
                     :height="Math.max(0, yOf(pk, 0) - yOf(pk, s.value(g)))"
                     :style="{ fill: s.color }"
                     :data-series="s.key"
-                    @mouseenter="showTip(pk, compX(gi, si) + compBarW / 2, yOf(pk, s.value(g)), [t.sources[g.source], t.labeled(s.label, fmtPct(s.value(g)))])"
+                    @mouseenter="onComp(g.source, s.key)"
                   />
                   <text v-bind="nameAttrs(pk, gi)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf.components.full[gi]">{{ namesOf.components.full[gi] }}</title>{{ namesOf.components.texts[gi] }}</text>
                 </g>
@@ -144,7 +144,7 @@
                     :data-cell="`${c.part}|${op}`"
                     :data-pinned="pinnedPart === c.part && (pinnedOp === null || pinnedOp === op) ? '' : undefined"
                     class="cursor-pointer"
-                    @mouseenter="onCell(pk, c, j * res.parts.length + i)"
+                    @mouseenter="onCell(pk, c, true)"
                     @click="clickCell(pk, c)"
                   />
                   <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf[pk].full[j]">{{ namesOf[pk].full[j] }}</title>{{ namesOf[pk].texts[j] }}</text>
@@ -173,7 +173,7 @@
 
               <!-- ⑤ 依作業員：盒鬚 + 平均 -->
               <g v-else-if="pk === 'byOperator'">
-                <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op, j)" @click="setOp(pinnedOp === op ? null : op)">
+                <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op)" @click="setOp(pinnedOp === op ? null : op)">
                   <rect :x="opX(j) - opStep / 2" :y="M.t" :width="opStep" :height="props.panelHeight - M.t - bOf(pk)" fill="transparent" />
                   <line :x1="opX(j)" :x2="opX(j)" :y1="yOf(pk, opStats[j].min)" :y2="yOf(pk, opStats[j].max)" :style="{ stroke: chartTheme.axis }" />
                   <rect
@@ -204,7 +204,7 @@
                     :style="{ fill: opColor(j), stroke: chartTheme.surface }"
                     class="cursor-pointer"
                     data-mean-dot
-                    @mouseenter="onCell(pk, cell(pt, op), null, i)"
+                    @mouseenter="onCell(pk, cell(pt, op), false)"
                     @click="clickCell(pk, cell(pt, op))"
                   />
                 </g>
@@ -327,10 +327,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
@@ -650,6 +651,11 @@ const activeOp = computed(() => hoverOp.value ?? pinnedOp.value)
 const dimOp = (op: string) => activeOp.value !== null && activeOp.value !== op
 const dimPart = (pt: string) => activePart.value !== null && activePart.value !== pt
 watch(res, (r) => {
+  // 滑過的也一樣：零件已經不在時，其他零件不能還淡著
+  if (hoverOp.value && !r?.operators.includes(hoverOp.value)) hoverOp.value = null
+  if (hoverPart.value && !r?.parts.includes(hoverPart.value)) onLeave()
+  // 重新載入時常常先清空：等資料回來再看還在不在
+  if (error.value === 'empty') return
   if (pinnedOp.value && !r?.operators.includes(pinnedOp.value)) setOp(null)
   if (pinnedPart.value && !r?.parts.includes(pinnedPart.value)) setPart(null)
 })
@@ -714,34 +720,64 @@ const partDetail = computed(() => {
 })
 
 const vTip = useTooltipFit()
-const tip = ref<{ panel: GagePanel; style: Record<string, string | undefined>; lines: string[] } | null>(null)
-function showTip(panel: GagePanel, x: number, y: number, lines: string[]): void {
-  tip.value = { panel, style: tooltipPlacement(x, y, panelW.value, props.panelHeight), lines }
+useKeepFocus()
+interface GageTip {
+  x: number
+  y: number
+  lines: string[]
 }
+/** 指到的東西：記下怎麼算出說明（已經不在了是 null），資料更新時滑鼠沒動，數字也會換成新的 */
+const tipOf = shallowRef<{ panel: GagePanel; read: (r: GageResult) => GageTip | null } | null>(null)
+const tip = computed(() => {
+  const at = tipOf.value && res.value && tipOf.value.read(res.value)
+  return at && { panel: tipOf.value!.panel, style: tooltipPlacement(at.x, at.y, panelW.value, props.panelHeight), lines: at.lines }
+})
 function onLeave(): void {
-  tip.value = null
+  tipOf.value = null
   hoverPart.value = null
 }
-function onCell(pk: GagePanel, c: GageCell, flatIndex: number | null, partIndex?: number): void {
-  hoverPart.value = c.part
-  const s = t.value
-  const x = flatIndex !== null ? cellX(flatIndex) : partX(partIndex!)
-  const y = yOf(pk, pk === 'range' ? c.range : c.mean)
-  showTip(pk, x, y, [`${s.part} ${c.part} · ${s.operator} ${c.operator}`, s.clauses([`${s.mean} ${fmt(c.mean)}`, `${s.range} ${fmt(c.range)}`]), c.values.map(fmt).join(' / ')])
+function onComp(source: GageComponent['source'], key: string): void {
+  const read = () => {
+    const gi = compGroups.value.findIndex((g) => g.source === source)
+    const si = compSeries.value.findIndex((s) => s.key === key)
+    if (gi < 0 || si < 0) return null
+    const s = compSeries.value[si]
+    const v = s.value(compGroups.value[gi])
+    return { x: compX(gi, si) + compBarW.value / 2, y: yOf('components', v), lines: [t.value.sources[source], t.value.labeled(s.label, fmtPct(v))] }
+  }
+  tipOf.value = { panel: 'components', read }
+}
+function onCell(panel: GagePanel, { part, operator }: GageCell, inline: boolean): void {
+  hoverPart.value = part
+  const read = ({ parts, operators }: GageResult) => {
+    const s = t.value
+    const c = cell(part, operator)
+    if (!c) return null
+    const x = inline ? cellX(operators.indexOf(operator) * parts.length + partIdx(part)) : partX(partIdx(part))
+    const lines = [`${s.part} ${part} · ${s.operator} ${operator}`, s.clauses([`${s.mean} ${fmt(c.mean)}`, `${s.range} ${fmt(c.range)}`]), c.values.map(fmt).join(' / ')]
+    return { x, y: yOf(panel, panel === 'range' ? c.range : c.mean), lines }
+  }
+  tipOf.value = { panel, read }
 }
 function partLines(pt: string): string[] {
   const s = t.value
   const vals = res.value!.cells.filter((c) => c.part === pt).flatMap((c) => c.values)
   return [`${s.part} ${pt}`, `${s.mean} ${fmt(res.value!.partMeans.get(pt)!)}`, s.between(fmt(Math.min(...vals)), fmt(Math.max(...vals)))]
 }
-function onPart(pk: GagePanel, pt: string): void {
+function onPart(panel: GagePanel, pt: string): void {
   hoverPart.value = pt
-  showTip(pk, partX(partIdx(pt)), yOf(pk, res.value!.partMeans.get(pt)!), partLines(pt))
+  tipOf.value = { panel, read: ({ partMeans }) => (partMeans.has(pt) ? { x: partX(partIdx(pt)), y: yOf(panel, partMeans.get(pt)!), lines: partLines(pt) } : null) }
 }
-function onOpBox(pk: GagePanel, op: string, j: number): void {
-  const st = opStats.value[j]
-  const s = t.value
-  showTip(pk, opX(j), yOf(pk, st.q3), [`${s.operator} ${op}`, `${s.mean} ${fmt(res.value!.operatorMeans.get(op)!)}`, `${s.median} ${fmt(st.median)}`, s.between(fmt(st.min), fmt(st.max))])
+function onOpBox(panel: GagePanel, op: string): void {
+  const read = ({ operators, operatorMeans }: GageResult) => {
+    const s = t.value
+    const j = operators.indexOf(op)
+    if (j < 0) return null
+    const st = opStats.value[j]
+    const lines = [`${s.operator} ${op}`, `${s.mean} ${fmt(operatorMeans.get(op)!)}`, `${s.median} ${fmt(st.median)}`, s.between(fmt(st.min), fmt(st.max))]
+    return { x: opX(j), y: yOf(panel, st.q3), lines }
+  }
+  tipOf.value = { panel, read }
 }
 
 // ---- 鍵盤：依零件圖 ←→ 切換零件 ----

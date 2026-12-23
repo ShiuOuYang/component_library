@@ -180,6 +180,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
@@ -381,13 +382,13 @@ function onTileClick(t: TreemapTile): void {
   else emit('node-click', t.node.data, pathOf(t.node))
 }
 function up(): void {
-  if (innerPath.value.length) setPath(pathOf(focus.value).slice(0, -1))
+  if (focus.value.parent) setPath(pathOf(focus.value).slice(0, -1))
 }
 function onKeydown(e: KeyboardEvent): void {
   const top = tiles.value.filter((t) => t.depth === 1)
   const cur = top.find((t) => t.key === activeKey.value)
   if (e.key === 'Escape' || e.key === 'Backspace') {
-    if (!innerPath.value.length) return
+    if (!focus.value.parent) return
     e.preventDefault()
     const from = pathOf(focus.value)
     up()
@@ -436,6 +437,7 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const t = tiles.value.find((x) => x.key === (hoverKey.value ?? keyboardKey.value))
   if (!t) return null

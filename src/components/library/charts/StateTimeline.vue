@@ -198,10 +198,13 @@ import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { rowStateBreakdown, stateRanking } from './utils/stateTimeline'
 import { useAutoResize } from './composables/useAutoResize'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { estimateTextWidth } from './utils/chartText'
 import { formatDuration, parseTime, timeTiers, upperSegments } from './utils/gantt'
 import { nameClipper } from '../shared/textClip'
@@ -427,6 +430,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.enableZoom || !isZoomed.value) onMouseMove(e)
   },
+  data: () => props.data,
 })
 
 // === 狀態定義 ===
@@ -653,9 +657,10 @@ const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; domain: [num
   },
 })
 
-// 範圍改變（換資料）時，看到的範圍超出新資料就回到全覽
+// 範圍改變（換資料）時，看到的範圍超出新資料就移到最近的一端。
+// 🔧 資料一時是空的不算：重新載入時先清空，填回來後看的就不是原本那一段了
 watch(baseDomain, () => {
-  if (viewDomain.value) setView(viewDomain.value)
+  if (viewDomain.value && (fixedDomain.value || normalized.value.byRow.some((list) => list.length))) setView(viewDomain.value)
 })
 
 // === 時間軸 ===
@@ -816,7 +821,19 @@ const ariaSummary = computed(() => {
 
 // === 提示框 ===
 
-const hover = shallowRef<{ row: number; segment: StateSegment } | null>(null)
+/** 滑過的那一段：記的是哪一台、當時的那一段 */
+const hovered = shallowRef<{ row: string; segment: StateSegment } | null>(null)
+/** 在現在的資料裡是哪一段：同一個開始時間的；改過開始時間的，用當時中間那個時間點現在的那一段 */
+const hover = computed<{ row: number; segment: StateSegment } | null>(() => {
+  const h = hovered.value
+  if (!h) return null
+  const row = normalized.value.rows.indexOf(h.row)
+  const list = normalized.value.byRow[row] ?? []
+  const segment = list.find((s) => s.start === h.segment.start) ?? segmentAt(list, (h.segment.start + h.segment.end) / 2)
+  return segment ? { row, segment } : null
+})
+/** 用鍵盤移到的：提示框對齊那一段，不是游標 */
+let atSegment = false
 const tooltipData = ref<StateTimelineTooltip | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
@@ -852,6 +869,7 @@ const tooltipLines = computed(() => {
 })
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
@@ -877,17 +895,34 @@ const hoverBox = computed(() => {
   }
 })
 
+function detailOf(row: number, segment: StateSegment): Omit<StateTimelineTooltip, 'position'> {
+  const ev = eventOf(row, segment)
+  return { ...ev, color: colorOf(segment.state), durationText: formatDuration(ev.duration, i18n.value), rangeText: rangeText(segment.start, segment.end) }
+}
+/** 那一段的中央：鍵盤移到時提示框的位置 */
+function spotOf(row: number, segment: StateSegment): { containerX: number; containerY: number } {
+  const xs = xScale.value
+  const x = plotLeft.value + (Math.max(0, xs(new Date(segment.start))) + Math.min(plotWidth.value, xs(new Date(segment.end)))) / 2
+  const svgTop = (containerRef.value?.querySelector('.stl-svg') as SVGSVGElement | null)?.getBoundingClientRect().top ?? 0
+  const boxTop = containerRef.value?.getBoundingClientRect().top ?? 0
+  return { containerX: x, containerY: svgTop - boxTop + AXIS_H + order.value.indexOf(row) * rowH.value + rowH.value / 2 }
+}
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的狀態與時間（進行中的那一段一直沒有變長）
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const h = hover.value
+    return h && { ...detailOf(h.row, h.segment), ...(atSegment ? { position: spotOf(h.row, h.segment) } : {}) }
+  },
+  clearHover
+)
+
 function show(row: number, segment: StateSegment, x: number, y: number): void {
   const changed = hover.value?.segment !== segment
-  hover.value = { row, segment }
+  hovered.value = { row: normalized.value.rows[row], segment }
   const ev = eventOf(row, segment)
-  tooltipData.value = {
-    ...ev,
-    color: colorOf(segment.state),
-    durationText: formatDuration(ev.duration, i18n.value),
-    rangeText: rangeText(segment.start, segment.end),
-    position: { containerX: x, containerY: y },
-  }
+  tooltipData.value = { ...detailOf(row, segment), position: { containerX: x, containerY: y } }
   tooltipVisible.value = true
   if (changed) {
     emit('segment-hover', ev)
@@ -896,8 +931,8 @@ function show(row: number, segment: StateSegment, x: number, y: number): void {
 }
 
 function clearHover(): void {
-  if (!hover.value && !tooltipVisible.value) return
-  hover.value = null
+  if (!hovered.value && !tooltipVisible.value) return
+  hovered.value = null
   tooltipVisible.value = false
   emit('tooltip-hide')
 }
@@ -930,6 +965,7 @@ function onMouseMove(event: MouseEvent): void {
     return
   }
   const rect = containerRef.value?.getBoundingClientRect()
+  atSegment = false
   show(hit.row, hit.segment, event.clientX - (rect?.left ?? 0), event.clientY - (rect?.top ?? 0))
 }
 
@@ -948,10 +984,12 @@ watch(
   () => props.highlightState,
   (v) => (highlightLocal.value = v ?? null),
 )
-const selectedRowLocal = ref<string | null>(props.selectedRow ?? null)
+const heldRow = ref<string | null>(props.selectedRow ?? null)
+/** 選取的機台；這批資料裡沒有時不算，但記著 */
+const selectedRowLocal = usePresent(heldRow, () => normalized.value.rows)
 watch(
   () => props.selectedRow,
-  (v) => (selectedRowLocal.value = v ?? null),
+  (v) => (heldRow.value = v ?? null),
 )
 function setHighlight(state: string | null): void {
   if (highlightLocal.value === state) return
@@ -963,8 +1001,8 @@ function toggleHighlight(state: string): void {
   setHighlight(highlightLocal.value === state ? null : state)
 }
 function setSelectedRow(row: string | null): void {
-  if (selectedRowLocal.value === row) return
-  selectedRowLocal.value = row
+  if (heldRow.value === row) return
+  heldRow.value = row
   emit('update:selectedRow', row)
   liveText.value = row === null ? i18n.value.stateTimeline.rowCleared : i18n.value.stateTimeline.rowSelected(rowLabelOf(row))
 }
@@ -1041,12 +1079,9 @@ function onKeydown(event: KeyboardEvent): void {
     const c = (segment.start + segment.end) / 2
     setView([c - span / 2, c + span / 2])
   }
-  const xs = xScale.value
-  const x = plotLeft.value + (Math.max(0, xs(new Date(segment.start))) + Math.min(plotWidth.value, xs(new Date(segment.end)))) / 2
-  const svgTop = (containerRef.value?.querySelector('.stl-svg') as SVGSVGElement | null)?.getBoundingClientRect().top ?? 0
-  const boxTop = containerRef.value?.getBoundingClientRect().top ?? 0
-  const y = svgTop - boxTop + AXIS_H + pos * rowH.value + rowH.value / 2
-  show(row, segment, x, y)
+  const at = spotOf(row, segment)
+  atSegment = true
+  show(row, segment, at.containerX, at.containerY)
   const ev = eventOf(row, segment)
   liveText.value = i18n.value.stateTimeline.segment(ev.rowLabel, ev.stateLabel, rangeText(segment.start, segment.end), formatDuration(ev.duration, i18n.value))
 }

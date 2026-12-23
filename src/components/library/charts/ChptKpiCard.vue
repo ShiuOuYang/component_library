@@ -127,8 +127,11 @@ import ChptIcon from '../ui/ChptIcon.vue'
 import FreshnessNote from './FreshnessNote.vue'
 import SparklineChart from './SparklineChart.vue'
 import { chartPalette } from './chartTheme'
+import { useFollowItem } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { kpiChange, kpiPace, kpiStatus, kpiStreak, roundHalfUp, type KpiPace, type KpiStreak } from './utils/kpi'
 import { decimalsIn } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
 
@@ -239,6 +242,7 @@ export interface ChptKpiCardProps {
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const t = useLocale()
+useKeepFocus()
 const props = withDefaults(defineProps<ChptKpiCardProps>(), {
   value: null,
   precision: undefined,
@@ -436,11 +440,24 @@ const trendPoints = computed(() =>
 
 const trendSel = ref<number | null>(props.trendIndex)
 watch(() => props.trendIndex, (v) => { trendSel.value = v })
-function setTrendIndex(i: number | null): void {
-  if (trendSel.value === i) return
-  trendSel.value = i
-  emit('update:trendIndex', i)
-}
+// 趨勢往前推一期時跟著同一期。在這裡做而不是交給趨勢線：重新載入（loading）時趨勢線會整個拿掉，記不住原本是哪一期
+useFollowItem({
+  items: () => props.trend ?? [],
+  id: (d) => (d !== null && typeof d === 'object' ? d[props.trendLabelField] : null),
+  mark: rowMark,
+  stay: true,
+  state: trendSel,
+  model: { name: 'trendIndex', given: () => props.trendIndex },
+  moved: (i) => emit('update:trendIndex', i),
+})
+const setTrendIndex = Object.assign(
+  (i: number | null): void => {
+    if (trendSel.value === i) return
+    trendSel.value = i
+    emit('update:trendIndex', i)
+  },
+  { owner: true }
+)
 const trendDetail = computed(() => {
   const p = props.trendSelectable && hasTrend.value && trendSel.value !== null ? trendPoints.value[trendSel.value] : null
   if (!p || p.value === null) return ''

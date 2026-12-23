@@ -107,10 +107,13 @@ import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
 import { numberText } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 
 /**
  * SparklineChart —— 迷你趨勢線（放在 KPI 數字旁邊）
@@ -234,7 +237,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, data: () => props.data })
 
 const containerStyle = computed(() =>
   props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, height: `${props.height}px` }
@@ -404,6 +407,16 @@ watch(
     sel.value = v
   }
 )
+// 資料定時更新時跟著同一點：不然比較的基準會悄悄換成別的點
+useFollowItem({
+  items: () => points.value,
+  id: (p) => p.label,
+  mark: (p) => rowMark(p.datum),
+  stay: true,
+  state: sel,
+  model: { name: 'selected', given: () => props.selected },
+  moved: (i) => emit('update:selected', i),
+})
 const clickable = computed(() => props.selectable)
 const selectedPoint = computed(() => {
   const i = sel.value
@@ -514,13 +527,10 @@ function onClick(event: MouseEvent): void {
   if (i < 0) return
   emit('point-click', points.value[i])
   if (props.selectable) setSelected(sel.value === i ? null : i)
-  refreshTooltip()
 }
 
-/** 選取改變後重算目前提示框的比較 */
-function refreshTooltip(): void {
-  if (hoverIndex.value >= 0 && points.value[hoverIndex.value]?.value != null) tooltipData.value = tooltipFor(hoverIndex.value)
-}
+// 資料更新、選取改變（比較的對象換了）時重算
+useLiveTooltip(tooltipData, tooltipVisible, () => (points.value[hoverIndex.value]?.value != null ? tooltipFor(hoverIndex.value) : null), clearHover)
 
 /** 有值的點的索引 */
 const valuedIndices = computed(() => points.value.filter((p) => p.value !== null).map((p) => p.index))
@@ -540,7 +550,6 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault()
     emit('point-click', points.value[hoverIndex.value])
     if (props.selectable) setSelected(sel.value === hoverIndex.value ? null : hoverIndex.value)
-    refreshTooltip()
     return
   } else if (event.key === 'Escape') {
     if (hoverIndex.value >= 0) clearHover()

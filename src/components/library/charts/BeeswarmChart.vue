@@ -54,7 +54,7 @@
         </g>
 
         <!-- 每組：底色帶、名稱、中位數 / 平均 -->
-        <g v-for="(g, gi) in groupViews" :key="`g${gi}`" :data-group="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
+        <g v-for="(g, gi) in groupViews" :key="g.name" :data-group="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
           <rect
             v-if="gi % 2 === 1"
             :x="horizontal ? M.l : g.center - band / 2"
@@ -133,7 +133,7 @@
 
         <!-- 點 -->
         <g>
-          <g v-for="(g, gi) in groupViews" :key="`p${gi}`" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
+          <g v-for="(g, gi) in groupViews" :key="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
             <circle
               v-for="(p, pi) in g.points"
               :key="p.point.index"
@@ -242,6 +242,8 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
+import { useItemCursor } from './composables/useItemCursor'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -261,6 +263,7 @@ import {
   type BeeswarmStatus,
 } from './utils/beeswarm'
 import { numberText, ticksFormat } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
 
@@ -473,15 +476,21 @@ function pointText(p: BeeswarmPoint): string {
 const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, groups.value.length, totalN.value, hasSpec.value ? outTotal.value : null)}${t.value.keyHint}`)
 
 // === 互動 ===
-const active = ref<{ g: number; p: number } | null>(null)
-const hoverGroup = ref<number | null>(null)
-const tooltipVisible = ref(false)
+/** 滑過或鍵盤走到的點：記原始資料的第幾筆，資料更新後跟著同一筆 */
+const activeIndex = ref<number | null>(null)
+/** 每一筆畫在哪一組的第幾點 */
+const places = computed(() => new Map(groups.value.flatMap((g, gi) => g.points.map((p, pi) => [p.index, { g: gi, p: pi }] as const))))
+const active = computed(() => (activeIndex.value === null ? null : (places.value.get(activeIndex.value) ?? null)))
+// 🔧 原本記第幾組：那一組沒了之後，其他組一直是淡的
+const hoverGroup = useItemCursor(() => groups.value.map((g) => g.name))
+const hovering = ref(false)
 const liveText = ref('')
 // 🔧 提示收起來之後，那一點也不再放大（active 留著是給鍵盤接著走）
-const isActive = (gi: number, pi: number) => tooltipVisible.value && active.value?.g === gi && active.value?.p === pi
+const isActive = (gi: number, pi: number) => hovering.value && active.value?.g === gi && active.value?.p === pi
 const dimGroup = (gi: number) => hoverGroup.value !== null && hoverGroup.value !== gi
 const activeView = computed(() => (active.value ? groupViews.value[active.value.g]?.points[active.value.p] : undefined))
-const tooltipData = computed<BeeswarmPoint | null>(() => (tooltipVisible.value ? activeView.value?.point ?? null : null))
+const tooltipData = computed<BeeswarmPoint | null>(() => (hovering.value ? activeView.value?.point ?? null : null))
+const tooltipVisible = computed(() => tooltipData.value !== null)
 const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const v = activeView.value
@@ -492,15 +501,15 @@ function show(gi: number, pi: number): void {
   const p = groupViews.value[gi]?.points[pi]?.point
   if (!p) return
   if (isActive(gi, pi)) return
-  active.value = { g: gi, p: pi }
-  tooltipVisible.value = true
+  activeIndex.value = p.index
+  hovering.value = true
   liveText.value = pointText(p)
   emit('point-hover', p)
 }
 function clearHover(): void {
   hoverGroup.value = null
-  if (!tooltipVisible.value) return
-  tooltipVisible.value = false
+  if (!hovering.value) return
+  hovering.value = false
   emit('point-hover', null)
 }
 function enterGroup(gi: number): void {
@@ -508,13 +517,19 @@ function enterGroup(gi: number): void {
   clearHover()
   hoverGroup.value = gi
 }
-// 🔧 資料改變時索引可能失效
-watch(groups, () => {
-  if (active.value && !groupViews.value[active.value.g]?.points[active.value.p]) {
-    active.value = null
+/** 認得出同一筆的東西 */
+const sameDatum = { items: () => props.data, id: (d: BeeswarmDatum) => d?.id ?? d?.label, mark: rowMark }
+useFollowItem({ ...sameDatum, state: activeIndex, moved: (i) => i === null && clearHover() })
+// 那一點不在圖上了（清空資料、換了分組）
+watch(
+  () => activeIndex.value !== null && !active.value,
+  (gone) => {
+    if (!gone) return
+    activeIndex.value = null
     clearHover()
-  }
-})
+  },
+  { flush: 'post' }
+)
 
 function emitPoint(gi: number, pi: number): void {
   if (consumeClick()) return
@@ -533,6 +548,8 @@ watch(
   () => props.selected,
   (v) => (selLocal.value = [...v])
 )
+// 🔧 記的是第幾筆：資料更新後順序或筆數變了，選到的會變成別的點
+useFollowItem({ ...sameDatum, state: selLocal, model: { name: 'selected', given: () => props.selected }, moved: (list) => emit('update:selected', [...list]) })
 const selSet = computed(() => new Set(selLocal.value))
 const isSel = (p: BeeswarmPoint) => selSet.value.has(p.index)
 const selPoints = computed(() => groups.value.flatMap((g) => g.points.filter(isSel)))

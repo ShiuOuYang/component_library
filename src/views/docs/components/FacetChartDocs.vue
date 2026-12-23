@@ -325,7 +325,7 @@ const gridBaseProps = [
 const gridEvents = [
   { name: 'selection-change', params: 'ChartSelectionEvent & GridFacetCell', desc: '某一格框選結束，帶出 facetId、row、col' },
   { name: 'axis-drag', params: 'ChartAxisDomainEvent & GridFacetCell', desc: '某一格拖曳座標軸' },
-  { name: 'zoom-reset', params: '—', desc: '按「重設縮放」，或改變排列、放大單格時自動還原' },
+  { name: 'zoom-reset', params: '—', desc: '按「重設縮放」；或資料更新後，放大的那一段完全沒有資料了' },
   { name: 'update:sort', params: "'none' | 'desc' | 'asc'", desc: '改變排列（v-model）' },
   { name: 'update:expanded', params: 'string | null', desc: '放大一格、換到隔壁，或回到全部（v-model）' },
   { name: 'chart-resize', params: '{ width, height }', desc: 'autoResize 量到新尺寸' },

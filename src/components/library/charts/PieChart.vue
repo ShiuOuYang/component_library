@@ -124,6 +124,9 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useLiveTooltip } from './composables/useLiveTooltip'
+import { useHoverKey } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { estimateTextWidth, readableTextColor } from './utils/chartText'
@@ -311,21 +314,8 @@ const effectiveHeight = computed(() => inner.effectiveHeight.value + (props.auto
 
 // === 資料 ===
 
-/** 展開中的「其他」（由外而內） */
-const drillStack = ref<PieSlice[]>([])
-watch(
-  () => props.data,
-  () => {
-    drillStack.value = []
-  }
-)
-const sourceRows = computed<Row[]>(() => {
-  const top = drillStack.value[drillStack.value.length - 1]
-  return top ? top.members : (props.data ?? [])
-})
-
-const prepared = computed(() =>
-  preparePie(sourceRows.value, {
+const prepare = (rows: Row[]) =>
+  preparePie(rows, {
     labelField: props.labelField,
     valueField: props.valueField,
     keyField: props.keyField,
@@ -334,7 +324,27 @@ const prepared = computed(() =>
     othersLabel: props.othersLabel ?? i18n.value.chart.others,
     sort: props.sort,
   })
-)
+
+/** 展開了幾層「其他」 */
+const drillDepth = ref(0)
+/**
+ * 展開中的「其他」（由外而內），每次由現在的資料算出來。
+ * 🔧 原本資料一更新就跳回最外層：定時更新的看板上，展開後看沒幾秒就被關掉
+ */
+const drillStack = computed<PieSlice[]>(() => {
+  const stack: PieSlice[] = []
+  let rows = props.data ?? []
+  while (stack.length < drillDepth.value) {
+    const others = prepare(rows).slices.find((s) => s.isOthers)
+    if (!others) break
+    stack.push(others)
+    rows = others.members
+  }
+  return stack
+})
+const sourceRows = computed<Row[]>(() => drillStack.value[drillStack.value.length - 1]?.members ?? props.data ?? [])
+
+const prepared = computed(() => prepare(sourceRows.value))
 const slices = computed<PieSlice[]>(() => prepared.value.slices)
 
 const hidden = ref(new Set(props.hiddenKeys))
@@ -478,7 +488,7 @@ const containerStyle = computed(() => {
 /** 滑過或聚焦中的那一塊 */
 const hoverKey = ref<string | null>(null)
 /** 滑過圖例的那一項 */
-const legendHover = ref<string | null>(null)
+const legendHover = useHoverKey(() => slices.value.map((s) => s.key))
 
 const highlightTarget = computed(() => {
   const k = props.highlightKey
@@ -631,6 +641,8 @@ const ariaSummary = computed(() => {
 
 const tooltipData = ref<PieTooltip | null>(null)
 const tooltipVisible = ref(false)
+/** 用鍵盤移到的：提示框對齊扇形，不是游標 */
+let atSlice = false
 
 const tooltipLines = computed(() => {
   const t = tooltipData.value
@@ -640,16 +652,34 @@ const tooltipLines = computed(() => {
 })
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
   return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
+const detailOf = (a: ArcView) => ({ ...eventOf(a.slice), valueText: fmt(a.slice.value), color: a.color })
+/** 扇形中心：鍵盤移到時提示框的位置 */
+function spotOf(a: ArcView): { containerX: number; containerY: number } {
+  const left = props.margin.left + diameter.value / 2
+  const top = props.margin.top + (props.title ? TITLE_H : 0) + (drillStack.value.length ? DRILL_H : 0) + diameter.value / 2
+  return { containerX: left + a.centroid[0], containerY: top + a.centroid[1] }
+}
 function showTooltip(a: ArcView, x: number, y: number): void {
-  tooltipData.value = { ...eventOf(a.slice), valueText: fmt(a.slice.value), color: a.color, position: { containerX: x, containerY: y } }
+  tooltipData.value = { ...detailOf(a), position: { containerX: x, containerY: y } }
   tooltipVisible.value = true
 }
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的數值與佔比
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const a = arcs.value.find((x) => x.slice.key === hoverKey.value)
+    return a ? { ...detailOf(a), ...(atSlice ? { position: spotOf(a) } : {}) } : null
+  },
+  clearHover
+)
 
 function enter(a: ArcView, x: number, y: number): void {
   hoverKey.value = a.slice.key
@@ -665,11 +695,13 @@ function pointerPosition(event: MouseEvent): { x: number; y: number } {
 
 function onSliceEnter(a: ArcView, event: MouseEvent): void {
   const p = pointerPosition(event)
+  atSlice = false
   enter(a, p.x, p.y)
 }
 
 function onSliceMove(a: ArcView, event: MouseEvent): void {
   const p = pointerPosition(event)
+  atSlice = false
   if (hoverKey.value !== a.slice.key) enter(a, p.x, p.y)
   else showTooltip(a, p.x, p.y)
 }
@@ -679,9 +711,9 @@ function onSliceFocus(a: ArcView, event?: FocusEvent): void {
   rovingKey.value = a.slice.key
   // 用滑鼠點的：提示框已經在游標旁邊，不要跳到扇形中央
   if (event && !isKeyboardFocus(event)) return
-  const offset = props.margin.left + diameter.value / 2
-  const top = props.margin.top + (props.title ? TITLE_H : 0) + (drillStack.value.length ? DRILL_H : 0) + diameter.value / 2
-  enter(a, offset + a.centroid[0], top + a.centroid[1])
+  const at = spotOf(a)
+  atSlice = true
+  enter(a, at.containerX, at.containerY)
 }
 
 function clearHover(): void {
@@ -722,12 +754,22 @@ function toggleSelected(s: PieSlice): void {
 
 const drillPath = computed(() => drillStack.value.map((s) => s.label).join(' › '))
 
+// 更新後沒有「其他」了（種類變少）：回到還在的那一層（先清空、還沒填回來時不算）
+watch(drillStack, (stack) => {
+  if (stack.length === drillDepth.value || !props.data?.length) return
+  drillDepth.value = stack.length
+  clearHover()
+  emit('drill-change', { path: stack.map((x) => x.label), slice: null })
+})
+
 function drillInto(s: PieSlice): void {
   clearHover()
-  drillStack.value = [...drillStack.value, s]
+  // 佔比是在原本這一層的佔比：要在展開前算
+  const slice = eventOf(s)
+  drillDepth.value = drillStack.value.length + 1
   rovingKey.value = null
   liveText.value = i18n.value.pie.drillText(s.label, s.members.length)
-  emit('drill-change', { path: drillStack.value.map((x) => x.label), slice: eventOf(s) })
+  emit('drill-change', { path: drillStack.value.map((x) => x.label), slice })
   void nextTick(() => focusSlice(tabKey.value))
 }
 
@@ -735,7 +777,7 @@ function drillUp(): void {
   if (!drillStack.value.length) return
   clearHover()
   const left = drillStack.value[drillStack.value.length - 1]
-  drillStack.value = drillStack.value.slice(0, -1)
+  drillDepth.value = drillStack.value.length - 1
   rovingKey.value = left.key
   const label = drillStack.value.length ? drillPath.value : props.title || i18n.value.pie.title
   liveText.value = i18n.value.pie.backText(label)

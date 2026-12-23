@@ -179,7 +179,7 @@ const props = [
   { name: 'methodSwitchable', type: 'boolean', def: 'false', desc: '顯示合併方式與距離的切換；切換後群數不變' },
   { name: 'showProfile', type: 'boolean', def: 'false', desc: '列出每一群的特徵：與全部平均差半個標準差以上的欄位，最多三個' },
   { name: 'showQuality', type: 'boolean', def: 'false', desc: '列出分群清楚度（輪廓係數）、建議的群數、比較像別群的項目' },
-  { name: 'clusters', type: 'number | null', def: '3', desc: '群數（沒給 cutHeight 時用；null 時不切）' },
+  { name: 'clusters', type: 'number | null', def: '3', desc: '群數（沒給 cutHeight 時用；null 時不切）。使用者拖過切線後，資料更新時維持他切成的群數' },
   { name: 'cutHeight', type: 'number | null', def: 'null', desc: '切的距離（v-model:cut-height），優先於 clusters' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各群的顏色；未指定時用類別色，超過色數的群用「其他」色' },

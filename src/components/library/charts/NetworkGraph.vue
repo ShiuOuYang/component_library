@@ -210,6 +210,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -225,6 +227,7 @@ import {
   searchNetwork,
   shortestPath,
   trimSegment,
+  type NetworkGraphData,
   type NetworkLink,
   type NetworkLinkInput,
   type NetworkNode,
@@ -331,7 +334,7 @@ const iconBtn =
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-node], [data-label-of], canvas' })
+useTouchHover(containerRef, { clear: () => (hoverId.value = null), marks: '[data-node], [data-label-of], canvas', data: () => [props.nodes, props.links] })
 /** 外框 border 各 1px */
 /** 上下（左右）的框線。🔧 autoResize 量到的已經不含框線，再扣的話容器沒有固定高度時會越縮越小 */
 const border = computed(() => (props.autoResize ? 0 : 2))
@@ -356,30 +359,61 @@ const radiusScale = computed(() => {
 })
 const radius = (n: NetworkNode) => radiusScale.value(n)
 
+/** 上一次排好的節點位置（資料一時是空的不算） */
+let placed = new Map<string, NetworkNode>()
+/** 上一次排版時的設定、有哪些節點與連線 */
+let built = { config: '', parts: new Set<string>() }
+const linkKey = (l: NetworkLink) => [l.source.id, l.target.id].sort().join('\u0000')
+
 function rebuild(): void {
   sim?.stop()
   const g = buildNetwork(props.nodes, props.links, props.directed)
-  // 保留舊位置（資料小改時版面不要整個跳掉）與釘住的節點
-  const old = new Map(graph.value.nodes.map((n) => [n.id, n]))
   graph.value = g
-  sim = createNetworkSimulation(g, { width: viewW.value, height: viewH.value, radius: radiusScale.value, linkDistance: props.linkDistance, groupPull: props.groupPull })
-  let kept = 0
-  for (const n of g.nodes) {
-    const o = old.get(n.id)
-    if (!o) continue
-    kept++
-    n.x = o.x
-    n.y = o.y
-    n.fx = o.fx
-    n.fy = o.fy
-  }
-  // 大部分節點都留著時只微調
-  sim.alpha(kept > g.nodes.length / 2 ? 0.3 : 1)
-  sim.tick(kept > g.nodes.length / 2 ? Math.min(60, props.iterations) : props.iterations)
   if (g.dropped.length) void nextTick(() => emit('dropped-links', g.dropped))
-  // 使用者還沒自己平移 / 縮放：每次排版後都重新全覽（例如 autoResize 量到實際大小後）
-  if (!userView.value) fit()
+  // 重新載入時常常先清空：位置與畫面都留著，回來時才接得上
+  if (!g.nodes.length) return
+  sim = createNetworkSimulation(g, { width: viewW.value, height: viewH.value, radius: radiusScale.value, linkDistance: props.linkDistance, groupPull: props.groupPull })
+  const config = JSON.stringify([viewW.value, viewH.value, props.directed, props.linkDistance, props.groupPull, props.sizeBy, props.nodeSize])
+  const parts = new Set([...g.nodes.map((n) => n.id), ...g.links.map(linkKey)])
+  // 保留舊位置與釘住的節點
+  const fresh: NetworkNode[] = []
+  const kept: NetworkNode[] = []
+  for (const n of g.nodes) {
+    const o = placed.get(n.id)
+    if (o) Object.assign(n, { x: o.x, y: o.y, vx: o.vx, vy: o.vy, fx: o.fx, fy: o.fy })
+    ;(o ? kept : fresh).push(n)
+  }
+  const changed = [...parts].filter((p) => !built.parts.has(p)).length + [...built.parts].filter((p) => !parts.has(p)).length
+  const anew = kept.length <= g.nodes.length / 2
+  const resettle = config !== built.config || changed > parts.size / 4
+  if (anew) sim.alpha(1).tick(props.iterations)
+  else if (resettle) sim.alpha(0.3).tick(Math.min(60, props.iterations))
+  // 🔧 資料定時更新時不重排（原本數值一變、甚至內容完全一樣，整張圖都會挪動）：只多了幾個時，讓新的自己找位置
+  else if (fresh.length) settleFresh(sim, g, kept, fresh)
+  // 使用者還沒自己平移 / 縮放：重排後都重新全覽（例如 autoResize 量到實際大小後）
+  if (!userView.value && (anew || resettle || changed)) fit()
+  placed = g.byId
+  built = { config, parts }
+  checkPath(g)
   version.value++
+}
+/** 原本的節點不動，新的從相連的節點旁邊開始找位置 */
+function settleFresh(s: NonNullable<typeof sim>, g: NetworkGraphData, kept: NetworkNode[], fresh: NetworkNode[]): void {
+  const pins = kept.map((n) => ({ n, fx: n.fx, fy: n.fy }))
+  for (const n of kept) Object.assign(n, { fx: n.x, fy: n.y })
+  for (const n of fresh) {
+    const near = kept.filter((k) => g.neighbors.get(n.id)!.has(k.id))
+    if (near.length) Object.assign(n, { x: d3.mean(near, (k) => k.x)! + radius(n), y: d3.mean(near, (k) => k.y)! + radius(n) })
+  }
+  s.alpha(1).tick(Math.min(120, props.iterations))
+  for (const { n, fx, fy } of pins) Object.assign(n, { fx, fy, vx: 0, vy: 0 })
+}
+/** 高亮的路徑斷了（少了節點或連線）：重找一次 */
+function checkPath(g: NetworkGraphData): void {
+  const p = pathIds.value
+  if (!p || p.every((id, i) => (i ? g.neighbors.get(p[i - 1])?.has(id) : g.byId.has(id)))) return
+  pathIds.value = shortestPath(g, p[0], p[p.length - 1])
+  emit('path', pathIds.value)
 }
 onBeforeUnmount(() => sim?.stop())
 
@@ -422,7 +456,16 @@ function linkCoords(l: NetworkLink) {
 
 // ---- 高亮：滑過 > 鍵盤焦點 > 選取；路徑另外標 ----
 const hoverId = ref<string | null>(null)
-const selectedId = ref<string | null>(props.selected)
+// 滑到的節點不在了（資料更新）
+watch(
+  () => hoverId.value !== null && !graph.value.byId.has(hoverId.value),
+  (gone) => {
+    if (gone) hoverId.value = null
+  },
+  { flush: 'post' }
+)
+/** 選取的節點；這批資料裡沒有時不算，但記著 */
+const selectedId = usePresent(ref<string | null>(props.selected), () => [...graph.value.byId.keys()])
 watch(
   () => props.selected,
   (v) => (selectedId.value = v)
@@ -482,7 +525,6 @@ const focusSet = computed(() => {
   if (!id || !graph.value.byId.has(id)) return null
   return new Set([id, ...graph.value.neighbors.get(id)!])
 })
-const linkKey = (l: NetworkLink) => [l.source.id, l.target.id].sort().join('\u0000')
 function linkActive(l: NetworkLink): boolean {
   if (pathLinks.value) return pathLinks.value.has(linkKey(l))
   const id = focusId.value
@@ -562,6 +604,7 @@ function nodeLines(n: NetworkNode): string[] {
 const nodeAria = (n: NetworkNode) => [...nodeLines(n), ...(n.fx != null ? [i18n.value.network.pinned] : [])].join(i18n.value.network.separator)
 const ariaLabel = computed(() => i18n.value.network.ariaLabel(props.title || i18n.value.network.title, graph.value.nodes.length, graph.value.links.length))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   void version.value
   const id = hoverId.value
@@ -619,19 +662,15 @@ function onWheel(e: WheelEvent): void {
 
 // ---- 拖曳：節點（鄰居跟著動、放開後釘住）或空白處（平移） ----
 type Pan = { kind: 'pan'; x: number; y: number; view: { k: number; x: number; y: number }; user: boolean }
-/** before：所有節點原本的位置（拖一個，鄰居也會被拉走） */
-type NodeDrag = { kind: 'node'; node: NetworkNode; before: (() => void)[] }
+/** before：所有節點原本的位置（拖一個，鄰居也會被拉走）。記編號：拖到一半資料更新時節點物件會換掉 */
+type NodeDrag = { kind: 'node'; id: string; before: Map<string, Partial<NetworkNode>> }
 const dragging = ref(false)
 const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
   start: (e) => {
     const { node: id, labelOf } = (e.currentTarget as SVGElement).dataset
     const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? '')
     if (!node) return { kind: 'pan', x: e.clientX, y: e.clientY, view: view.value, user: userView.value }
-    const before = graph.value.nodes.map((n) => {
-      const { x, y, vx, vy, fx, fy } = n
-      return () => Object.assign(n, { x, y, vx, vy, fx, fy })
-    })
-    return { kind: 'node', node, before }
+    return { kind: 'node', id: node.id, before: new Map(graph.value.nodes.map(({ id, x, y, vx, vy, fx, fy }) => [id, { x, y, vx, vy, fx, fy }])) }
   },
   move: (e, d) => {
     dragging.value = true
@@ -640,8 +679,10 @@ const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
       view.value = { ...view.value, x: d.view.x + e.clientX - d.x, y: d.view.y + e.clientY - d.y }
       return
     }
+    const node = graph.value.byId.get(d.id)
+    if (!node) return
     const [gx, gy] = toGraph(...localPoint(e))
-    Object.assign(d.node, { x: gx, y: gy, fx: gx, fy: gy })
+    Object.assign(node, { x: gx, y: gy, fx: gx, fy: gy })
     sim?.alpha(0.25).tick(3)
     version.value++
   },
@@ -651,8 +692,9 @@ const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
   // Canvas 沒有節點元素可以收 click
   press: (e, d) => {
     if (!useCanvas.value) return
-    if (d.kind === 'node') activate(d.node, e.shiftKey)
-    else select(null)
+    const node = d.kind === 'node' ? graph.value.byId.get(d.id) : null
+    if (node) activate(node, e.shiftKey)
+    else if (d.kind === 'pan') select(null)
   },
   cancel: (d) => {
     dragging.value = false
@@ -660,7 +702,7 @@ const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
       view.value = d.view
       userView.value = d.user
     } else {
-      d.before.forEach((restore) => restore())
+      for (const n of graph.value.nodes) Object.assign(n, d.before.get(n.id))
       version.value++
     }
   },
@@ -836,7 +878,7 @@ defineExpose({
   },
   /** 重新排版（清掉釘住的位置） */
   relayout: () => {
-    graph.value = buildNetwork([], [])
+    placed = new Map()
     rebuild()
   },
   /** 目前的節點與連線（含位置） */

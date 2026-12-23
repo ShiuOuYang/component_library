@@ -6,6 +6,7 @@ import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
 import type { ChartDatum, ChartLayer, ChartLayerEvent, XAccessor, XDomain, XScale, YAccessor, YScale } from '../../types/chart.types'
 import type { TriggerLine } from '../faceChart/useFacetLayout'
+import { axisSpace, layerData } from '../../utils/layerExtent'
 import type { BoundDatum } from './types'
 
 /**
@@ -22,6 +23,17 @@ export function toNumericDomain(domain: XDomain, isTimeScale: boolean): [number,
   return [Number(a), Number(b)];
 }
 
+/** 兩段 X 範圍有沒有重疊；類別軸看有沒有共同的類別 */
+export function domainsOverlap(a: XDomain, b: XDomain, band: boolean): boolean {
+  if (band) {
+    const names = new Set<unknown>(b);
+    return (a as unknown[]).some((c) => names.has(c));
+  }
+  const [a0, a1] = toNumericDomain(a, false);
+  const [b0, b1] = toNumericDomain(b, false);
+  return Math.max(a0, a1) >= Math.min(b0, b1) && Math.min(a0, a1) <= Math.max(b0, b1);
+}
+
 /**
  * enter-update-exit 的 key 函式。
  * 圖層有自訂 keyFn 就用它（避免重繪時元素錯位），否則退回索引。
@@ -32,11 +44,26 @@ export function makeKeyFn(layer: ChartLayer): (d: BoundDatum, i: number) => stri
   return (_d, i) => String(i);
 }
 
+/** 連續型 X 軸上相鄰長條最小的間距，以軸的刻度計算（對數軸是取對數之後的） */
+export function barSpacing(layers: readonly ChartLayer[], scaleType: string | undefined): number {
+  const { to } = axisSpace(scaleType);
+  return minPositiveGap(layers.flatMap((l) => (l.xValue ? layerData(l).map((d) => to(Number(l.xValue!(d)))) : [])));
+}
+
+/** 連續型 X 軸的刻度每一單位是幾個像素 */
+export function pixelsPerUnit(xs: XScale, scaleType: string | undefined): number {
+  const { to } = axisSpace(scaleType);
+  const [a, b] = (xs.domain() as [number, number]).map((v) => to(Number(v)));
+  const [r0, r1] = xs.range();
+  return Math.abs((r1 - r0) / (b - a));
+}
+
 /**
  * 並排長條（type: 'bar'）的位置與寬度。
  * band 軸平分一個類別的寬度；連續 X 軸所有圖層共用同一個寬度，避免粗細不一。
+ * @param gap 連續型 X 軸上相鄰長條最小的間距（像素）
  */
-export function barSlots(xs: XScale, layers: readonly ChartLayer[]): {
+export function barSlots(xs: XScale, layers: readonly ChartLayer[], gap: number): {
   /** 一根長條的寬度 */
   width: number
   /** 第 index 個長條圖層在這個 X 的左緣；無法定位時為 undefined */
@@ -44,7 +71,7 @@ export function barSlots(xs: XScale, layers: readonly ChartLayer[]): {
 } {
   const band = isBandScale(xs);
   const at = (raw: string | number | Date) => (xs as d3.ScaleContinuousNumeric<number, number>)(Number(raw));
-  const full = band ? xs.bandwidth() : continuousBarWidth(layers.flatMap((l) => (l.xValue ? (l.data ?? []).map((d) => at(l.xValue!(d))) : [])));
+  const full = band ? xs.bandwidth() : continuousBarWidth(gap);
   const slot = full / Math.max(1, layers.length);
   return {
     width: Math.max(1, slot - (layers.length > 1 ? 1 : 0)),
@@ -116,11 +143,10 @@ export function datumKey(layer: ChartLayer, d: ChartDatum, index: number): strin
 }
 
 /**
- * 連續型 X 軸上長條的寬度：取相鄰資料點最小間距的 70%，限制在 2~48px。
+ * 連續型 X 軸上長條的寬度：取相鄰資料點最小間距（像素）的 70%，限制在 2~48px；只有一筆時 24px。
  * （band scale 直接用 bandwidth，不走這裡）
  */
-export function continuousBarWidth(positions: number[]): number {
-  const gap = minPositiveGap(positions);
+export function continuousBarWidth(gap: number): number {
   if (!Number.isFinite(gap)) return 24;
   return Math.max(2, Math.min(48, gap * 0.7));
 }

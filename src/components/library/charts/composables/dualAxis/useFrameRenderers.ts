@@ -9,9 +9,11 @@ import { animateAxis } from '../../utils/animate'
 import { bandTicks, fitTickCount, tiltTickText, widestTick } from '../../utils/axisLabels'
 import { estimateTextWidth, truncateText } from '../../utils/chartText'
 import { layersWhole } from '../../utils/layerExtent'
+import { uniqueKeys } from '../../utils/trackItems'
 import { isBandScale } from '../../types/chart.types'
+import { keepFocus } from '../useKeepFocus'
 import type { DualAxisContext } from './context'
-import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks, type PlacedLegendItem } from './frameLayout'
+import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
 
 /** 標題文字大小（text-xl） */
 const TITLE_FONT = 20
@@ -233,14 +235,17 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     const g = d3.select(legendLayerRef.value);
     // ✅ 每一列各自置中，放在刻度文字與 X 軸標題下方
     const top = chartHeight.value + layout.legendTop.value;
-    const items = layout.legendRows.value.flatMap((row, r) =>
+    const placed = layout.legendRows.value.flatMap((row, r) =>
       row.items.map((d) => ({ ...d, x: (chartWidth.value - row.width) / 2 + d.x, y: top + r * LEGEND_ROW }))
     );
+    // 用圖層名稱認，順序變了焦點才留在同一項。種類不同時換新的元素：色塊、線、圓點用的標籤不一樣，沿用舊的會少掉色塊
+    const keys = uniqueKeys(placed.map((d) => `${d.type} ${d.layerKey ?? d.label}`));
+    const items = placed.map((d, i) => ({ ...d, key: keys[i] }));
+    const old = g.selectAll<SVGGElement, (typeof items)[number]>('g.legend-item').data(items, (d) => d.key);
 
-    g.selectAll<SVGGElement, PlacedLegendItem & { y: number }>('g.legend-item')
-      // 項目的種類不同時換新的元素：色塊、線、圓點用的標籤不一樣，沿用舊的會少掉色塊
-      .data(items, (d, i) => `${i}-${d.type}`)
-      .join(
+    let joined = old;
+    keepFocus(legendLayerRef.value, () => {
+      joined = old.join(
         enter => {
           const item = enter.append('g').attr('class', 'legend-item');
           item.append('rect').attr('class', 'legend-symbol');
@@ -250,7 +255,9 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         },
         update => update,
         exit => exit.remove()
-      )
+      );
+    });
+    joined
       .attr('transform', (d) => `translate(${d.x}, ${d.y})`)
       .each(function (this: SVGGElement, d) {
         const item = d3.select(this);

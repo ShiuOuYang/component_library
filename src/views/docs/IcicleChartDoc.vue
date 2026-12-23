@@ -138,7 +138,7 @@ const rCode = `<IcicleChart :data="revenue" :levels="2"
 
 const props = [
   { name: 'data', type: 'IcicleDatum | null', def: '—', desc: '{ name, value?, children? } 樹狀資料；有 children 時數值由子節點加總' },
-  { name: 'focusPath', type: 'string[]', def: '[]', desc: '放大到的節點路徑（v-model:focus-path）；路徑不存在時退回最近的祖先' },
+  { name: 'focusPath', type: 'string[]', def: '[]', desc: '放大到的節點路徑（v-model:focus-path）；路徑不存在時退回最近的祖先，資料更新後又有了就回到那一層' },
   { name: 'levels', type: 'number', def: '3', desc: '一次最多顯示幾欄（含最左的焦點欄，焦點欄只佔半欄寬）；寬度小於 420px 時最多 2 欄' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '第一層的顏色（依數值由大到小的順序）；不給時用圖表預設色' },
   { name: 'highlight', type: 'string', def: "''", desc: '搜尋關鍵字：符合的節點加框、其他淡化，圖下方列出結果（v-model:highlight）' },

@@ -218,6 +218,9 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey } from './composables/usePresent'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { pointTicks, strongTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
@@ -499,11 +502,12 @@ const xCenter = (i: number) => (xScale.value(String(layout.value[i].index)) ?? 0
 const xTicks = computed(() => pointTicks(catNames.value, { at: xCenter, step: xScale.value.step(), fontSize: 10, width: svgWidth.value }))
 
 // === 互動狀態 ===
-const active = ref<{ c: number; s: number } | null>(null)
+const activeCol = useItemCursor(() => layout.value.map((c) => c.key), clearHover)
+const activeSeg = useItemCursor(() => (activeCol.value === null ? [] : layout.value[activeCol.value].segments.map((s) => s.series)), clearHover)
 const tooltipVisible = ref(false)
-const legendHover = ref<string | null>(null)
+const legendHover = useHoverKey(() => allSeries.value.map((s) => s.key))
 const liveText = ref('')
-const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const cur = computed(() => (tooltipVisible.value && activeCol.value !== null && activeSeg.value !== null ? { c: activeCol.value, s: activeSeg.value } : null))
 /** 類別名稱：放不下時隔幾個標一個或截短；滑到的那一個寫完整 */
 const xLabels = computed(() => strongTicks(xTicks.value, [cur.value?.c], { name: (i) => catNames.value[i], at: xCenter, fontSize: 10, width: svgWidth.value }))
 const selSeg = computed(() => {
@@ -574,6 +578,7 @@ const tooltipRows = computed(() => {
   return [...(cat?.segments ?? [])].reverse().map((s) => ({ series: s.series, label: s.label, value: s.value, share: s.share, color: colorOf(s.seriesIndex) }))
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const c = cols.value[cur.value.c]
@@ -588,8 +593,9 @@ function segText(e: StackedBarSegmentEvent): string {
 function show(c: number, s: number): void {
   const e = segEvent(c, s)
   if (!e) return
-  if (active.value?.c === c && active.value?.s === s && tooltipVisible.value) return
-  active.value = { c, s }
+  if (cur.value?.c === c && cur.value.s === s) return
+  activeCol.value = c
+  activeSeg.value = s
   tooltipVisible.value = true
   liveText.value = segText(e)
   emit('segment-hover', e)
@@ -598,7 +604,7 @@ function show(c: number, s: number): void {
 function onColEnter(c: number): void {
   const segs = layout.value[c]?.segments ?? []
   if (!segs.length) return
-  if (active.value?.c === c && tooltipVisible.value) return
+  if (cur.value?.c === c) return
   let s = segs.length - 1
   if (modeLocal.value === 'grouped') s = segs.reduce((b, x, i) => (x.value > segs[b].value ? i : b), 0)
   show(c, s)
@@ -608,13 +614,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('segment-hover', null)
 }
-// 🔧 資料或隱藏的系列改變時位置可能失效
-watch(layout, (l) => {
-  if (active.value && !l[active.value.c]?.segments[active.value.s]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(s: StackedBarSelection | null): void {
   emit('update:selected', s)

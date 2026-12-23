@@ -245,13 +245,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
@@ -431,8 +434,11 @@ function cellClass(d: PartAgreement, ap: string): string {
 }
 
 // ---- 互動：滑過、選取、鍵盤 ----
-const hover = shallowRef<{ panel: string; index: number } | null>(null)
-const sel = ref<string | null>(props.selected)
+const hoverPanel = ref<string | null>(null)
+const hoverIndex = useItemCursor(() => a.value.appraisers, clearHover)
+const hover = computed(() => (hoverPanel.value === null || hoverIndex.value === null ? null : { panel: hoverPanel.value, index: hoverIndex.value }))
+/** 換資料後選取的人不在了：不算，但先留著，資料回來時恢復 */
+const sel = usePresent(ref<string | null>(props.selected), () => a.value.appraisers)
 watch(
   () => props.selected,
   (v) => (sel.value = v),
@@ -447,12 +453,14 @@ const lastAction = ref('')
 function setHover(panel: string, index: number): void {
   const prev = hover.value
   if (prev && prev.panel === panel && prev.index === index) return
-  hover.value = { panel, index }
+  hoverPanel.value = panel
+  hoverIndex.value = index
   emit('appraiser-hover', a.value.byAppraiser[index])
 }
 function clearHover(): void {
-  if (!hover.value) return
-  hover.value = null
+  if (hoverPanel.value === null) return
+  hoverPanel.value = null
+  hoverIndex.value = null
   emit('appraiser-hover', null)
 }
 function setSelected(name: string | null): void {
@@ -495,11 +503,6 @@ function onKeydown(e: KeyboardEvent, panel: string): void {
   setHover(panel, next)
   lastAction.value = ''
 }
-// 換資料後已選的人不在了：不顯示（保留 sel 讓資料回來時恢復）；滑過的位置超出時清掉
-watch(a, () => {
-  if (hover.value && hover.value.index >= a.value.appraisers.length) hover.value = null
-})
-
 const misTotalOf = (r: AppraiserAgreement) => Object.values(r.misclassified).reduce((s, m) => s + Object.values(m).reduce((x, y) => x + y, 0), 0)
 const tooltipData = computed<AttributeAgreementTooltip | null>(() => {
   const h0 = hover.value
@@ -508,6 +511,7 @@ const tooltipData = computed<AttributeAgreementTooltip | null>(() => {
   return { panel: h0.panel, row, rate: h0.panel === 'standard' ? row.vsStandard : row.within, misTotal: misTotalOf(row) }
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d || !hover.value) return {}

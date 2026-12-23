@@ -110,7 +110,7 @@
           @mouseleave="onLeave"
           @click="onClick"
           @keydown="onKey"
-          @blur="cursor = null"
+          @blur="cursorCell = null"
         ></div>
         <div
           v-if="tooltip"
@@ -173,10 +173,11 @@
 </template>
 
 <script setup lang="ts">
-import { useId, computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useId, computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -596,46 +597,54 @@ function describe(d: Die): string[] {
   return lines
 }
 
-const hover = ref<Die | null>(null)
-const cursor = ref<Die | null>(null)
+/** 滑過與鍵盤移到的晶粒：記座標，換一片晶圓或重新抓資料後就是同一個位置的晶粒 */
+interface Cell {
+  x: number
+  y: number
+}
+const hoverCell = shallowRef<Cell | null>(null)
+const cursorCell = shallowRef<Cell | null>(null)
+/** 最後動的是鍵盤 */
+const byKeyboard = ref(false)
+const dieAt = (cell: Cell | null) => (cell ? (lookup.value.get(cellKey(cell.x, cell.y)) ?? null) : null)
+const hover = computed(() => dieAt(hoverCell.value))
+const cursor = computed(() => dieAt(cursorCell.value))
 const announcement = ref('')
 const vTip = useTooltipFit()
-const tooltip = ref<{ style: ReturnType<typeof tooltipPlacement>; lines: string[] } | null>(null)
+useKeepFocus()
+/** 說明最後指到的那一顆；滑鼠離開後回到鍵盤游標那一顆 */
+const tooltip = computed(() => {
+  const l = layout.value
+  const d = byKeyboard.value ? (cursor.value ?? hover.value) : (hover.value ?? cursor.value)
+  if (!d || !l || !props.enableTooltip) return null
+  const r = dieRect(l, d.x, d.y)
+  const style = tooltipPlacement(r.x + r.width / 2, r.y + r.height / 2, size.value.width, size.value.height, { w: r.width, h: r.height })
+  return { style, lines: describe(d) }
+})
 
 function dieAtEvent(e: MouseEvent): Die | null {
   const l = layout.value
   const box = plotBox.value
   if (!l || !box) return null
   const rect = box.getBoundingClientRect()
-  const cell = cellAt(l, e.clientX - rect.left, e.clientY - rect.top)
-  return cell ? (lookup.value.get(cellKey(cell.x, cell.y)) ?? null) : null
-}
-
-function showTooltipFor(d: Die | null): void {
-  const l = layout.value
-  if (!d || !l || !props.enableTooltip) {
-    tooltip.value = null
-    return
-  }
-  const r = dieRect(l, d.x, d.y)
-  const style = tooltipPlacement(r.x + r.width / 2, r.y + r.height / 2, size.value.width, size.value.height, { w: r.width, h: r.height })
-  tooltip.value = { style, lines: describe(d) }
+  return dieAt(cellAt(l, e.clientX - rect.left, e.clientY - rect.top))
 }
 
 function onMove(e: MouseEvent): void {
   const d = dieAtEvent(e)
   if (d === hover.value) return
-  hover.value = d
-  showTooltipFor(d)
+  hoverCell.value = d
+  byKeyboard.value = false
   emit('die-hover', d ? infoOf(d) : null)
 }
 
 function onLeave(): void {
-  if (!hover.value) return
-  hover.value = null
-  tooltip.value = cursor.value ? tooltip.value : null
+  if (!hoverCell.value) return
+  hoverCell.value = null
   emit('die-hover', null)
 }
+// 換了一片晶圓（或一時清空），滑鼠底下那個位置沒有晶粒了
+watch(() => hoverCell.value !== null && !hover.value, (gone) => gone && onLeave())
 
 const { onPointermove: onTouchMove } = useTouchHover(plotBox, {
   clear: onLeave,
@@ -643,6 +652,7 @@ const { onPointermove: onTouchMove } = useTouchHover(plotBox, {
   follow: (e) => {
     if (!props.regionSelect) onMove(e)
   },
+  data: () => props.data,
 })
 
 function onClick(e: MouseEvent): void {
@@ -655,8 +665,8 @@ function onClick(e: MouseEvent): void {
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 function moveCursorTo(d: Die): void {
-  cursor.value = d
-  showTooltipFor(d)
+  cursorCell.value = d
+  byKeyboard.value = true
   announcement.value = describe(d).join(', ')
 }
 
@@ -689,8 +699,8 @@ function onKey(e: KeyboardEvent): void {
     setRegion(null)
   } else if (e.key === 'Escape' && cursor.value) {
     e.preventDefault()
-    cursor.value = null
-    tooltip.value = null
+    cursorCell.value = null
+    onLeave()
   }
 }
 

@@ -152,6 +152,47 @@
         </DocLazy>
       </section>
 
+      <section id="live" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
+        <DocLazy>
+          <h2 class="text-2xl font-semibold text-content-primary mb-2">定時更新</h2>
+          <p class="text-sm text-content-secondary mb-4">
+            下面兩張圖每 3 秒抓一次新資料。試著打開提示框、選幾項、左右拖曳放大一段、展開「其他」：更新後都還在，提示框裡換成新的數字；
+            放大看著最新的一段時，新的樣本進來會跟著往前。資料要怎麼給，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#live">最佳實踐的說明</RouterLink>。
+          </p>
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2" data-doc-frame-live>
+            <ChptChartFrame title="錫膏厚度" description="最新 30 批 · 單位：µm" height="20rem">
+              <template #actions>
+                <ChptRefreshControl v-model:interval="liveInterval" :refresh="fetchLive" :intervals="[0, 3000, 10_000]" />
+              </template>
+              <ControlChart
+                v-model:range="liveRange"
+                v-model:selected="liveSample"
+                :data="samples"
+                label-field="lot"
+                :zoomable="true"
+                :selectable="true"
+                :auto-resize="true"
+              />
+            </ChptChartFrame>
+            <ChptChartFrame title="今天的不良原因" description="依數量排名，更新後名次會變 · 單位：件" height="20rem">
+              <HorizontalBarChart
+                v-model:selected-keys="livePicked"
+                :data="liveDefects"
+                label-field="reason"
+                value-field="count"
+                :top-n="5"
+                :show-others="true"
+                :expand-others="true"
+                selectable="multiple"
+                :auto-resize="true"
+                :auto-height="true"
+              />
+            </ChptChartFrame>
+          </div>
+          <ChptCodeBlock class="mt-4" :code="liveCode" />
+        </DocLazy>
+      </section>
+
       <section id="custom" class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8 scroll-mt-24">
         <DocLazy>
           <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料（Canvas）與自訂處理</h2>
@@ -204,10 +245,12 @@
 import DocLazy from './components/_DocLazy.vue'
 import { lazyDemo } from './components/docLazy.js'
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { ChptChartFrame, ChptCodeBlock, ChptSegmented, HorizontalBarChart, PieChart } from '@/components/library'
+import { RouterLink } from 'vue-router'
+import { ChptChartFrame, ChptCodeBlock, ChptRefreshControl, ChptSegmented, HorizontalBarChart, PieChart } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 // 只在下方段落用到的元件：段落渲染時才下載
+const ControlChart = lazyDemo(() => import('@/components/library/charts/ControlChart.vue'))
 const StatusScatterMap = lazyDemo(() => import('@/components/library/charts/StatusScatterMap.vue'))
 const TimeSeriesChart = lazyDemo(() => import('@/components/library/charts/TimeSeriesChart.vue'))
 const DotPlotChart = lazyDemo(() => import('@/components/library/charts/DotPlotChart.vue'))
@@ -292,6 +335,20 @@ const oeeItems = [
   { id: 'smt1', name: 'SMT-01', plannedTime: 480, losses: { breakdown: 32, setup: 24, minorStops: 18, reducedSpeed: 14, startupRejects: 3, productionRejects: 7 } },
   { id: 'smt2', name: 'SMT-02', plannedTime: 480, losses: { breakdown: 8, setup: 30, minorStops: 12, reducedSpeed: 9, startupRejects: 2, productionRejects: 4 } },
 ]
+
+// 定時更新：樣本往前推一批，不良件數增加、名次會變
+let lotNo = 0
+const nextSample = () => ({ lot: `B${String(++lotNo).padStart(3, '0')}`, value: Math.round((120 + (Math.random() - 0.5) * 14) * 10) / 10 })
+const samples = shallowRef(Array.from({ length: 30 }, nextSample))
+const liveDefects = shallowRef(defects)
+const liveInterval = ref(3000)
+const liveRange = ref(null)
+const liveSample = ref(null)
+const livePicked = ref([])
+async function fetchLive() {
+  samples.value = [...samples.value.slice(1), nextSample()]
+  liveDefects.value = liveDefects.value.map((d) => ({ ...d, count: d.count + Math.floor(Math.random() * 15) }))
+}
 
 const demoState = ref('normal')
 const stateOptions = [
@@ -403,6 +460,19 @@ const statesCode = `<ChptChartFrame
 >
   <HorizontalBarChart :data="rows" label-field="name" value-field="qty" auto-resize />
 </ChptChartFrame>`
+
+const liveCode = `<ChptChartFrame title="錫膏厚度" height="20rem">
+  <template #actions>
+    <ChptRefreshControl v-model:interval="interval" :refresh="fetchSamples" />
+  </template>
+  <!-- 樣本往前推時，range 與 selected 會收到新的位置 -->
+  <ControlChart :data="samples" label-field="lot" zoomable selectable v-model:range="range" v-model:selected="selected" auto-resize />
+</ChptChartFrame>
+
+// 抓到新的直接換掉：不用先清空，也不用記住使用者正在看哪裡
+async function fetchSamples(signal) {
+  samples.value = await api.samples({ last: 30, signal })
+}`
 
 const customCode = `<!-- 不自動下載：拿到 Blob 自己處理 -->
 <ChptChartFrame :exportable="['png', 'svg']" :auto-download="false" @export="upload">…</ChptChartFrame>

@@ -238,6 +238,9 @@ import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey, usePresent } from './composables/usePresent'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -469,10 +472,11 @@ const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
   width: () => svgWidth.value,
   pinned: () => M.value.l,
   initial: () => (selPositions.value.length ? flatX(positions.value.indexOf(selPositions.value[0])) : null),
+  columns: { items: () => positions.value, id: (p) => p.cell.key, mark: () => null, x: flatX },
 })
 
 // ---- 互動 ----
-const hoverInner = ref<string | null>(null)
+const hoverInner = useHoverKey(() => data.value.innerLevels)
 const pinnedInner = ref<string | null>(props.innerLevel)
 watch(
   () => props.innerLevel,
@@ -482,7 +486,8 @@ function setPinned(lv: string | null): void {
   pinnedInner.value = lv
   emit('update:innerLevel', lv)
 }
-const activeInner = computed(() => hoverInner.value ?? pinnedInner.value)
+const shownInner = usePresent(pinnedInner, () => data.value.innerLevels)
+const activeInner = computed(() => hoverInner.value ?? shownInner.value)
 const dimInner = (lv: string | null) => activeInner.value !== null && lv !== null && lv !== activeInner.value
 
 // ---- 選取比較 ----
@@ -535,13 +540,17 @@ function pickWidest(): void {
 }
 
 watch(data, (d) => {
+  // 🔧 重新載入時先清空的那一下不算
+  if (!positions.value.length) return
   if (pinnedInner.value && !d.innerLevels.includes(pinnedInner.value)) setPinned(null)
   const kept = selLocal.value.filter((id) => posById.value.has(id))
   if (kept.length !== selLocal.value.length) setSelected(kept)
 })
-const activePos = ref<number | null>(null)
+const posKeys = computed(() => positions.value.map((p) => p.cell.key))
+const activePos = useItemCursor(() => posKeys.value)
 const kbFocus = ref(false)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const idx = activePos.value
   if (idx === null || !positions.value[idx]) return null
@@ -559,7 +568,13 @@ function onLeave(): void {
 }
 
 // ---- 鍵盤 ----
-const kbPos = ref(0)
+const kbAt = useItemCursor(() => posKeys.value)
+const kbPos = computed({
+  get: () => kbAt.value ?? 0,
+  set: (idx) => {
+    kbAt.value = idx
+  },
+})
 const announcement = ref('')
 function selectPos(idx: number): void {
   kbPos.value = Math.max(0, Math.min(positions.value.length - 1, idx))

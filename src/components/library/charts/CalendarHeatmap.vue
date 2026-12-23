@@ -134,10 +134,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
+import { useChartScroll } from './composables/useChartScroll'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
@@ -258,7 +260,12 @@ const instance = getCurrentInstance()
 const clickable = computed(() => !!instance?.vnode.props?.onCellClick)
 
 const WEEKDAY_W = 24
-const todayKey = dateKey(new Date())
+/** 今天：每次換資料時再看一次，看板開著過了午夜才不會停在昨天 */
+const todayKey = ref(dateKey(new Date()))
+watch(
+  () => props.data,
+  () => (todayKey.value = dateKey(new Date())),
+)
 const values = computed(() => valuesByDay(props.data))
 const range = computed(() => calendarRange(props.data, props.start, props.end))
 const calendar = computed(() => buildCalendar(range.value.start, range.value.end, props.weekStart, values.value))
@@ -312,7 +319,7 @@ const palette = computed(() => {
   return Array.from({ length: n }, (_, i) => props.colors?.[i] ?? `rgb(var(--t-chart-1) / ${(0.25 + (0.75 * i) / Math.max(1, n - 1)).toFixed(2)})`)
 })
 function cellStyle(c: CalendarCell): Record<string, string | number> {
-  const today = props.markToday && c.key === todayKey
+  const today = props.markToday && c.key === todayKey.value
   if (c.value === null) return { fill: 'transparent', stroke: today ? chartTheme.text : chartTheme.border, strokeWidth: today ? 1.5 : 1 }
   return { fill: palette.value[levelOf(c.value, thresholds.value)], stroke: today ? chartTheme.text : 'none', strokeWidth: 1.5 }
 }
@@ -337,7 +344,8 @@ const ariaLabel = computed(() => {
 
 // ---- 游標（滑鼠、鍵盤）與 tooltip ----
 const svg = ref<SVGSVGElement | null>(null)
-const cursor = ref<number | null>(null)
+/** 停在第幾天；資料更新後（最近一年往前推）還是同一天 */
+const cursor = useItemCursor(() => calendar.value.cells.map((c) => c.key))
 const cursorCell = computed(() => (cursor.value === null ? null : calendar.value.cells[cursor.value] ?? null))
 const announcement = computed(() => (cursorCell.value ? i18n.value.calendarHeatmap.cell(fullDate(cursorCell.value.date), valueText(cursorCell.value.value)) : lastAction.value))
 const vTip = useTooltipFit()
@@ -363,10 +371,13 @@ const tooltipData = computed<CalendarHeatmapTooltip | null>(() => {
   return { cell, prevMean, change }
 })
 const trendText = (r: number) => `${r >= 0 ? '+' : '\u2212'}${d3.format('.0%')(Math.abs(r))}`
-watch(cursor, (i) => {
-  const c = i === null ? null : calendar.value.cells[i]
-  emit('cell-hover', c ? { date: c.key, value: c.value } : null)
-})
+watch(
+  () => cursorCell.value?.key,
+  () => {
+    const c = cursorCell.value
+    emit('cell-hover', c && { date: c.key, value: c.value })
+  },
+)
 
 // ---- 區間選取：拖曳、Shift + 點擊 / 方向鍵、點月份 ----
 const sel = ref<[string, string] | null>(props.selected)
@@ -374,18 +385,17 @@ watch(
   () => props.selected,
   (v) => (sel.value = v),
 )
-/** 拖曳中的區間（格子索引） */
-const drag = ref<{ from: number; to: number } | null>(null)
+/** 拖曳中的區間：從哪一天拖到哪一天 */
+const drag = ref<[string, string] | null>(null)
 let dragMoved = false
 /** Shift 延伸的起點 */
-const anchor = ref<number | null>(null)
+let anchor: string | null = null
 /** 目前顯示的區間（索引、含） */
 const rangeIdx = computed<[number, number] | null>(() => {
-  if (drag.value && drag.value.from !== drag.value.to) return [Math.min(drag.value.from, drag.value.to), Math.max(drag.value.from, drag.value.to)]
-  if (!sel.value) return null
+  const days = drag.value && drag.value[0] !== drag.value[1] ? drag.value : sel.value
   const cells = calendar.value.cells
-  if (!cells.length) return null
-  const [a, b] = sel.value[0] <= sel.value[1] ? sel.value : [sel.value[1], sel.value[0]]
+  if (!days || !cells.length) return null
+  const [a, b] = days[0] <= days[1] ? days : [days[1], days[0]]
   if (b < cells[0].key || a > cells[cells.length - 1].key) return null
   const lo = cells.findIndex((c) => c.key >= a)
   let hi = cells.length - 1
@@ -407,22 +417,18 @@ function setSelected(range: [string, string] | null): void {
   emit('range-select', summary)
   lastAction.value = summary ? t.value.selectedRange(rangeLabel(summary), t.value.summaryDays(summary.days, summary.dataDays)) : t.value.cleared
 }
-function selectIdx(a: number, b: number): void {
-  const cells = calendar.value.cells
-  const [lo, hi] = a <= b ? [a, b] : [b, a]
-  if (!cells[lo] || !cells[hi]) return
-  setSelected([cells[lo].key, cells[hi].key])
-}
 function onDown(i: number, e: MouseEvent): void {
   if (e.button !== 0 || e.shiftKey) return
-  drag.value = { from: i, to: i }
+  const { key } = calendar.value.cells[i]
+  drag.value = [key, key]
   dragMoved = false
   window.addEventListener('mouseup', onUp)
 }
 function onEnter(i: number): void {
   cursor.value = i
-  if (drag.value && drag.value.to !== i) {
-    drag.value = { ...drag.value, to: i }
+  const { key } = calendar.value.cells[i]
+  if (drag.value && drag.value[1] !== key) {
+    drag.value = [drag.value[0], key]
     dragMoved = true
   }
 }
@@ -430,9 +436,9 @@ function onUp(): void {
   window.removeEventListener('mouseup', onUp)
   const d = drag.value
   drag.value = null
-  if (d && dragMoved && d.from !== d.to) {
-    anchor.value = d.from
-    selectIdx(d.from, d.to)
+  if (d && dragMoved && d[0] !== d[1]) {
+    anchor = d[0]
+    setSelected(d)
   }
 }
 function onCellClick(i: number, e: MouseEvent): void {
@@ -440,12 +446,12 @@ function onCellClick(i: number, e: MouseEvent): void {
     dragMoved = false
     return
   }
+  const { cells } = calendar.value
   if (e.shiftKey) {
-    const from = anchor.value ?? rangeIdx.value?.[0] ?? i
-    selectIdx(from, i)
+    setSelected([anchor ?? cells[rangeIdx.value?.[0] ?? i].key, cells[i].key])
     return
   }
-  anchor.value = i
+  anchor = cells[i].key
   clickCell(i)
 }
 function selectMonth(d: Date): void {
@@ -556,34 +562,29 @@ function onKey(event: KeyboardEvent): void {
       return
   }
   event.preventDefault()
-  if (event.shiftKey && next !== null) {
-    const from = anchor.value ?? cur ?? next
-    anchor.value = from
-    cursor.value = next
-    selectIdx(from, next)
-    revealCursor()
-    return
-  }
-  anchor.value = next
+  if (next === null) return
   cursor.value = next
-  revealCursor()
+  const x = layout.value.left + cells[next].col * pitch.value
+  reveal(x, x + cellSize.value)
+  if (event.shiftKey) {
+    anchor ??= cells[cur ?? next].key
+    setSelected([anchor, cells[next].key])
+  } else anchor = cells[next].key
 }
 
-// ---- 水平捲動：一開始捲到最近的日子；鍵盤移動時讓游標保持在可見範圍 ----
+// ---- 左右捲動：一開始看最近的日子；鍵盤移動時游標留在看得到的地方 ----
 const scroller = ref<HTMLDivElement | null>(null)
-function scrollToEnd(): void {
-  if (scroller.value) scroller.value.scrollLeft = scroller.value.scrollWidth
-}
-function revealCursor(): void {
-  const el = scroller.value
-  const c = cursorCell.value
-  if (!el || !c) return
-  const x = layout.value.left + c.col * pitch.value
-  if (x < el.scrollLeft + layout.value.left) el.scrollLeft = x - layout.value.left
-  else if (x + cellSize.value > el.scrollLeft + el.clientWidth) el.scrollLeft = x + cellSize.value - el.clientWidth
-}
-onMounted(scrollToEnd)
-watch(range, () => void nextTick(scrollToEnd))
+const { reveal } = useChartScroll(scroller, {
+  width: () => layout.value.width,
+  latest: true,
+  // 每一行是一週：用那一週的第一天認
+  columns: {
+    items: () => calendar.value.cells.filter((c, i, all) => c.col !== all[i - 1]?.col),
+    id: (c) => c.key,
+    mark: () => null,
+    x: (i) => layout.value.left + i * pitch.value,
+  },
+})
 
 defineExpose({
   /** 選取區間（'YYYY-MM-DD'；null 清除） */

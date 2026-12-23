@@ -202,6 +202,7 @@ import { useSideScroll } from './composables/useSideScroll'
 import { createYScale } from './composables/useChartScales'
 import { GRID_AXIS, unionDomain, useFacetLayout, useGridFacetLayout } from './composables/faceChart/useFacetLayout'
 import type { GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
+import { useKeepFocus } from './composables/useKeepFocus'
 import type {
   FacetAxisDragEvent,
   FacetBrushEvent,
@@ -222,6 +223,7 @@ import type {
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { yAxisTicks, yTickCountFor } from './composables/dualAxis/frameLayout';
+import { domainsOverlap } from './composables/dualAxis/helpers';
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import { useTooltipFit } from './composables/useTooltipFit';
 import { axisSpace, widestTick } from './utils/axisLabels';
@@ -319,6 +321,7 @@ interface GridFacetChartProps {
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const i18n = useLocale()
 const vTip = useTooltipFit()
+useKeepFocus()
 const props = withDefaults(defineProps<GridFacetChartProps>(), {
   xFacetLabel: '',
   yFacetLabel: '',
@@ -488,6 +491,8 @@ const minSize = computed(() =>
 
 const {
   resetTrigger,
+  currentXDomain,
+  colXDomains,
   getXDomain,
   getYLeftDomain,
   getYRightDomain,
@@ -495,7 +500,10 @@ const {
   handleSelectionChange: handleSelection,
   handleAxisDrag: handleDrag,
   handleResetZoom: handleReset,
-} = useFacetBrush();
+} = useFacetBrush({
+  cols: () => uniqueXValues.value.map(String),
+  rows: () => uniqueYValues.value.map(String),
+});
 
 const headerText = (label: string, value: unknown): string => (label ? `${label}：${String(value)}` : String(value))
 
@@ -515,13 +523,19 @@ const fullLayout = useGridFacetLayout(
 )
 const allFacets = computed(() => (expandedFacet.value ? fullLayout.gridFacets.value : gridFacets.value))
 
-// 🔧 框選的範圍記在第幾欄第幾列：排列、放大的格改變後會套到別格，先還原
-watch(
-  () => JSON.stringify([uniqueXValues.value.map(String), uniqueYValues.value.map(String)]),
-  () => {
-    if (hasAnyZoom()) handleResetZoom()
-  },
-)
+/** 看板開著，時間往前走：放大的範圍裡已經完全沒有資料的那一欄回到全覽，不然整欄是空的 */
+watch(allFacets, (facets) => {
+  const emptied = (zoomed: XDomain, shown: readonly GridFacet[]) => {
+    const base = unionDomain<XDomain>(shown.map((f) => f.xDomain))
+    return !!base?.length && !domainsOverlap(zoomed, base, props.xScaleType === 'band')
+  }
+  const before = hasAnyZoom()
+  if (currentXDomain.value && emptied(currentXDomain.value, facets)) currentXDomain.value = null
+  for (const [name, zoomed] of Object.entries(colXDomains.value)) {
+    if (emptied(zoomed, facets.filter((f) => String(f.xValue) === name))) delete colXDomains.value[name]
+  }
+  if (before && !hasAnyZoom()) handleResetZoom()
+})
 
 /** 右上角有摘要或放大按鈕時，上方多留一條，不要壓到圖 */
 const withTools = (m: ChartMargin): ChartMargin => (props.stat || props.expandable ? { ...m, top: 28 } : m)

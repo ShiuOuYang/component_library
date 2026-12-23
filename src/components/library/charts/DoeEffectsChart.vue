@@ -557,6 +557,11 @@ function clearHover(): void {
   hoverKey.value = null
   emit('term-hover', null)
 }
+// 那一項不在了（換了因子、資料清空）：放掉，不然資料回來時提示框會自己打開
+watch(
+  () => hoverKey.value !== null && !hoverEffect.value,
+  (gone) => gone && clearHover()
+)
 
 // ---- 鍵盤：柏拉圖上下、主效果與交互作用左右，Enter 選取，Esc 分層清除 ----
 const navKeys = computed(() => {

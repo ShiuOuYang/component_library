@@ -155,10 +155,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useItemMoves } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { rowMark } from './utils/trackItems'
 import { resolveCanvasColor } from './utils/largeData'
 import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
@@ -264,7 +267,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverIdx.value = -1), marks: '[data-hit]' })
+useTouchHover(containerRef, { clear: () => (hoverIdx.value = -1), marks: '[data-hit]', data: () => props.data })
 
 // ---- 軸 ----
 const order = ref<string[]>(props.order ?? props.axes.map((a) => a.key))
@@ -272,6 +275,8 @@ watch(
   () => [props.order, props.axes.map((a) => a.key).join('\u0001')] as const,
   ([o]) => {
     const keys = props.axes.map((a) => a.key)
+    // 重新載入時軸也一時清空：留著使用者排的順序
+    if (!keys.length) return
     const base = (o ?? order.value).filter((k) => keys.includes(k))
     order.value = [...base, ...keys.filter((k) => !base.includes(k))]
   }
@@ -606,7 +611,17 @@ function axisLabel(a: ParallelAxis): string {
 
 // ---- 滑過 ----
 const hoverIdx = ref(-1)
+useItemMoves({
+  items: () => props.data,
+  id: (d) => (props.labelKey ? d[props.labelKey] : null),
+  mark: rowMark,
+  // 沒有名稱的寫成「第幾筆」：內容全變了也還是第幾筆
+  stay: true,
+  current: () => (hoverIdx.value < 0 ? [] : [hoverIdx.value]),
+  moved: (move) => (hoverIdx.value = move([hoverIdx.value])[0] ?? -1),
+})
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const i = hoverIdx.value
   if (i < 0 || !props.data[i]) return null

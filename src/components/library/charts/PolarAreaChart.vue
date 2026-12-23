@@ -36,7 +36,7 @@
             <g aria-hidden="true">
               <g
                 v-for="(s, i) in sectors"
-                :key="`s${i}`"
+                :key="s.label"
                 :opacity="sectorOpacity(i)"
                 class="transition-opacity"
                 :data-sector="i"
@@ -70,7 +70,7 @@
             <g aria-hidden="true">
               <text
                 v-for="lb in labels"
-                :key="`l${lb.i}`"
+                :key="names[lb.i]"
                 :x="lb.x"
                 :y="lb.y"
                 text-anchor="middle"
@@ -84,8 +84,8 @@
             <!-- 滑鼠目標：整個楔形（數值小的扇形也指得到） -->
             <g aria-hidden="true" data-hits>
               <path
-                v-for="(_, i) in sectors"
-                :key="`h${i}`"
+                v-for="(s, i) in sectors"
+                :key="s.label"
                 :d="arcPath(i, inner, outer + 6)"
                 fill="transparent"
                 class="cursor-pointer"
@@ -180,8 +180,12 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemMoves } from './composables/useFollowItem'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { ringLabels, ringSide } from './utils/ringLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { moveSpan } from './utils/trackItems'
 import {
   polarAngles,
   polarAreaSectors,
@@ -398,11 +402,15 @@ const ariaLabel = computed(() => {
 })
 
 // === 互動 ===
-const active = ref(-1)
+const cursor = useItemCursor(() => names.value, clearHover, () => (pointer.value = null))
+const active = computed(() => cursor.value ?? -1)
 const tooltipVisible = ref(false)
-const tipPos = ref({ x: 0, y: 0 })
+/** 滑鼠的位置；鍵盤移動時（或資料更新後那一段換了位置）放在區段外緣 */
+const pointer = ref<{ x: number; y: number } | null>(null)
+const tipPos = computed(() => pointer.value ?? sectorEdge(active.value))
 const liveText = ref('')
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, svgH.value))
 
 function sectorEvent(i: number): PolarAreaSectorEvent | null {
@@ -412,11 +420,11 @@ function sectorEvent(i: number): PolarAreaSectorEvent | null {
 }
 const tooltipData = computed(() => (tooltipVisible.value && active.value >= 0 ? sectorEvent(active.value) : null))
 
-function show(i: number, x: number, y: number): void {
+function show(i: number, at: { x: number; y: number } | null): void {
   const changed = i !== active.value
-  active.value = i
+  cursor.value = i
   tooltipVisible.value = true
-  tipPos.value = { x, y }
+  pointer.value = at
   if (!changed) return
   const ev = sectorEvent(i)
   if (ev) liveText.value = t.value.sectorText(ev.label, valueText(ev.total), pct(ev.share))
@@ -425,14 +433,14 @@ function show(i: number, x: number, y: number): void {
 function onPointer(i: number, event: MouseEvent): void {
   const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
   const rect = svg?.getBoundingClientRect()
-  show(i, event.clientX - (rect?.left ?? 0), event.clientY - (rect?.top ?? 0))
+  show(i, { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) })
 }
-/** 鍵盤移動時 tooltip 放在區段外緣 */
+function sectorEdge(i: number): { x: number; y: number } {
+  const p = pt(angles(i).mid, Math.max(rOf(sectors.value[i]?.total ?? 0), inner.value + 8))
+  return { x: svgW.value / 2 + p.x, y: svgH.value / 2 + p.y }
+}
 function showAtSector(i: number): void {
-  const s = sectors.value[i]
-  if (!s) return
-  const p = pt(angles(i).mid, Math.max(rOf(s.total), inner.value + 8))
-  show(i, svgW.value / 2 + p.x, svgH.value / 2 + p.y)
+  if (sectors.value[i]) show(i, null)
 }
 function emitClick(i: number): void {
   const ev = sectorEvent(i)
@@ -445,6 +453,24 @@ watch(
   () => props.range,
   (v) => (rangeLocal.value = v ? [...v] : null),
 )
+// 資料更新後區段換了位置（最近 24 小時往前推、重新排過）：跟著同樣的區段
+useItemMoves({
+  items: () => sectors.value,
+  id: (s) => s.label,
+  mark: () => null,
+  current: () => rangeLocal.value ?? [],
+  model: { name: 'range', given: () => props.range },
+  moved: (move, before, after) => {
+    const was = rangeLocal.value
+    const chosen = polarRangeIndices(was, before.length)
+    // 給的位置本來就超出範圍（資料還沒到齊）：先留著
+    if (!was || !chosen.length) return
+    const next = moveSpan(move, chosen, before.length, after.length, true)
+    if (next?.[0] === was[0] && next[1] === was[1]) return
+    rangeLocal.value = next
+    emit('update:range', next && [...next])
+  },
+})
 /** 索引超出目前的區段時當作沒選 */
 const rangeIndices = computed(() => (props.selectable ? polarRangeIndices(rangeLocal.value, sectors.value.length) : []))
 const rangeSet = computed(() => new Set(rangeIndices.value))
@@ -492,8 +518,8 @@ function onHitClick(i: number, event: MouseEvent): void {
 }
 
 function clearHover(): void {
-  if (active.value < 0) return
-  active.value = -1
+  if (!tooltipVisible.value) return
+  cursor.value = null
   tooltipVisible.value = false
   emit('sector-hover', null)
 }
@@ -540,10 +566,6 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   showAtSector(i)
 }
-// 🔧 資料或隱藏的組改變時，開著的 tooltip 跟著更新（區段變少時關掉）
-watch(result, () => {
-  if (active.value >= sectors.value.length) clearHover()
-})
 
 defineExpose({
   /** 各區段的合計與堆疊（只含顯示中的組） */

@@ -45,7 +45,7 @@
             每列的按鈕只放列名與圖形；數值與變化欄放在緊跟著的 g（aria-hidden、不攔滑鼠，點下去落在按鈕的整列底色上）：
             它們若在按鈕裡，可見文字會變成「錫膏印刷 1,850 620 −1,230」，跟無障礙名稱的順序對不上（WCAG 2.5.3）
           -->
-          <template v-for="(r, i) in sorted" :key="r.index">
+          <template v-for="(r, i) in sorted" :key="sortedKeys[i]">
           <g
             :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
@@ -115,7 +115,7 @@
             />
           </g>
           <!-- 兩側的名稱與數值放在緊跟著的 g（aria-hidden，滑鼠照樣可點），理由同上 -->
-          <template v-for="(r, i) in sorted" :key="r.index">
+          <template v-for="(r, i) in sorted" :key="sortedKeys[i]">
           <g
             :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
@@ -206,7 +206,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in sorted" :key="r.index">
+          <tr v-for="(r, i) in sorted" :key="sortedKeys[i]">
             <th scope="row">{{ r.label }}</th>
             <td>{{ valueText(r.before) }}</td>
             <td>{{ valueText(r.after) }}</td>
@@ -227,10 +227,14 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { estimateTextWidth } from './utils/chartText'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { uniqueKeys } from './utils/trackItems'
 import {
   dodgeLabels,
   dumbbellDomain,
@@ -474,12 +478,16 @@ const ariaLabel = computed(() => {
 })
 
 // ---- 互動 ----
-const hover = ref<number | null>(null)
-const kbFocus = ref<number | null>(null)
-const focusIndex = ref(0)
-const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, sorted.value.length - 1)))
+/** 資料裡每一筆的 key */
+const keys = computed(() => uniqueKeys(props.data.map((d) => d.label)))
+const sortedKeys = computed(() => sorted.value.map((r) => keys.value[r.index]))
+const hover = useItemCursor(() => sortedKeys.value)
+const kbFocus = useItemCursor(() => sortedKeys.value)
+const focusIndex = useItemCursor(() => sortedKeys.value)
+const tabStop = computed(() => focusIndex.value ?? 0)
 // ---- 選取與篩選 ----
-const selLocal = ref<string[]>([...props.selected])
+// 🔧 選取的列不在這批資料裡時不算，不然其他列一直是淡的
+const selLocal = usePresent(ref<string[]>([...props.selected]), () => sorted.value.map((r) => r.label))
 watch(
   () => props.selected,
   (v) => (selLocal.value = [...v])
@@ -533,6 +541,7 @@ function deltaColor(v: number): string {
   return (v > 0) === (props.direction === 'higher') ? chartPalette.good : chartPalette.critical
 }
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const i = hover.value
   const r = i === null ? undefined : sorted.value[i]

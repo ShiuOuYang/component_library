@@ -43,11 +43,11 @@
         </g>
 
         <!--
-          序列（DOM 順序固定：重排會讓鍵盤焦點掉失；高亮的另外疊一份在最上面）。
+          序列（DOM 順序照資料，滑過時不重排；高亮的另外疊一份在最上面）。
           可聚焦的 g 只放線與點；名次數字與兩端標籤放在緊跟著的另一個 g（對輔助科技隱藏，滑鼠照樣可點）：
           它們若在按鈕裡，按鈕的可見文字會變成「3 3 2 … SMT 1 SMT 1 ▲1」，跟無障礙名稱對不上（WCAG 2.5.3）
         -->
-        <template v-for="r in rows" :key="r.index">
+        <template v-for="(r, ri) in rows" :key="rowKeys[ri]">
           <g
             :ref="(el) => setRowEl(r.name, el as SVGGElement | null)"
             role="button"
@@ -149,7 +149,7 @@
         </template>
         <g
           v-for="n in pinNames"
-          :key="n.row.index"
+          :key="rowKeys[n.row.index]"
           class="bp-pin cursor-pointer"
           :style="{ transform: `translateY(${n.y}px)` }"
           :data-pin-name="n.row.name"
@@ -236,7 +236,10 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useItemMoves } from './composables/useFollowItem'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey, usePresent } from './composables/usePresent'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
@@ -247,6 +250,7 @@ import { axisRoom, fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { nameClipper } from '../shared/textClip'
 
 /**
@@ -330,6 +334,7 @@ useTouchHover(containerRef, {
 
 // ---- 資料 ----
 const rows = computed(() => bumpRows(props.series, { periods: props.periods.length, order: props.order, valueType: props.valueType }))
+const rowKeys = computed(() => uniqueKeys(rows.value.map((r) => r.name)))
 const byLast = computed(() => sortByLastRank(rows.value))
 const maxR = computed(() => maxRank(rows.value))
 const firstIdx = (r: BumpRow) => r.ranks.findIndex((x) => x !== null)
@@ -458,6 +463,7 @@ const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
   width: () => chartWidth.value,
   pinned: () => namesTo.value,
   latest: true,
+  columns: { items: () => props.periods, id: (p) => p, mark: () => null, x },
 })
 /** 固定在左邊的寬度：刻度一直在；名稱只在右邊的名稱捲出去時才寫，不占位置 */
 const pinTo = computed(() => (view.value[1] < chartWidth.value - CHANGE ? namesTo.value : TICKS.value))
@@ -523,9 +529,11 @@ const shortLabel = computed(() => nameClipper(rows.value.map((r) => r.name), lab
 const ariaLabel = computed(() => i18n.value.bump.ariaLabel(props.title || i18n.value.bump.title, rows.value.length, props.periods.length))
 
 // ---- 高亮 ----
-const hoverName = ref<string | null>(null)
+// 🔧 滑過、選取的那一條不在這批資料裡時不算，不然其他的一直是灰的
+const rowNames = computed(() => rows.value.map((r) => r.name))
+const hoverName = useHoverKey(() => rowNames.value)
 const hoverPoint = ref<{ name: string; p: number } | null>(null)
-const selectedName = ref<string | null>(props.selected)
+const selectedName = usePresent(ref<string | null>(props.selected), () => rowNames.value)
 watch(
   () => props.selected,
   (v) => (selectedName.value = v)
@@ -556,13 +564,31 @@ function normalizeCompare(c: readonly [number, number] | null | undefined): [num
   if (!(a >= 0 && b >= 0 && a < n && b < n) || a === b) return null
   return a < b ? [a, b] : [b, a]
 }
-const compareLocal = ref<[number, number] | null>(normalizeCompare(props.compare))
+/** 選的（或外面給的）兩期；期別還沒載入時先留著 */
+const comparePicked = ref<readonly [number, number] | null>(props.compare ?? null)
 watch(
-  () => [props.compare?.[0], props.compare?.[1], props.periods.length],
-  () => (compareLocal.value = normalizeCompare(props.compare))
+  () => props.compare?.join(),
+  () => (comparePicked.value = props.compare ?? null)
 )
+const compareLocal = computed(() => normalizeCompare(comparePicked.value))
+// 🔧 多了一期（或往前推一期）時跟著同樣的兩期（原本會清掉，或變成比較別的兩期）；有一期不在了才取消
+useItemMoves({
+  items: () => props.periods,
+  id: (p) => p,
+  mark: () => null,
+  current: () => comparePicked.value ?? [],
+  model: { name: 'compare', given: () => props.compare ?? null },
+  moved: (move) => {
+    const was = comparePicked.value
+    if (!was) return
+    const [a, b] = move(was)
+    if (a === was[0] && b === was[1]) return
+    comparePicked.value = a === null || b === null ? null : [a, b]
+    emit('update:compare', comparePicked.value && [...comparePicked.value])
+  },
+})
 function setCompare(c: [number, number] | null): void {
-  compareLocal.value = normalizeCompare(c)
+  comparePicked.value = normalizeCompare(c)
   emit('update:compare', compareLocal.value ? [...compareLocal.value] : null)
   announcement.value = compareLocal.value ? compareSummary.value : i18n.value.bump.clearCompare
 }
@@ -615,6 +641,7 @@ function changeOf(r: BumpRow): number | null {
 }
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const hp = hoverPoint.value
   if (!hp) return null
