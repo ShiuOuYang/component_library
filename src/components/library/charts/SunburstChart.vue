@@ -162,6 +162,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { buildHierarchy, findByPath, nodeKey, pathOf, type TreemapNode } from './utils/treemap'
 import { arcCentroid, arcLabel, layoutSunburst, searchSunburst, siblingArc, type SunburstArc, type SunburstMatch } from './utils/sunburst'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -285,9 +286,8 @@ function fillOf(a: SunburstArc): string {
 }
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
 const valueText = (v: number) => {
-  const s = props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6)))
+  const s = props.valueFormat ? props.valueFormat(v) : numberText(v)
   return props.unit ? `${s} ${props.unit}` : s
 }
 const shareText = (n: d3.HierarchyNode<TreemapNode>, of: d3.HierarchyNode<TreemapNode>) => {

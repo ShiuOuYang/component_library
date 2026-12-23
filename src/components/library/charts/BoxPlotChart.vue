@@ -202,6 +202,7 @@ import {
   type QuartileMethod,
 } from './utils/boxPlot'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -411,8 +412,7 @@ function eventOf(index: number): BoxPlotGroupEvent {
 // 掛載時也送一次
 watch(groups, (list) => emit('stats-change', list.map((_, i) => eventOf(i))), { immediate: true })
 
-const defaultFormat = d3.format(',.4~f')
-const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 3, domain.value[1] - domain.value[0], 4))
 
 // === 版面 ===
 
@@ -463,7 +463,9 @@ const plotHeight = computed(() => yScale.value.range()[0])
 const yTicks = computed(() => {
   const ys = yScale.value
   const count = Math.max(2, Math.floor(plotHeight.value / 40))
-  return ys.ticks(count).map((v) => ({ value: v, y: ys(v), label: fmt(v) }))
+  const ticks = ys.ticks(count)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ value: v, y: ys(v), label: text(v) }))
 })
 
 const plotLeft = computed(() => {
@@ -764,19 +766,8 @@ function onKeydown(event: KeyboardEvent): void {
     : i18n.value.chart.empty(g.label)
 }
 
-/** 資料的小數位數（最多 6 位）：比較的差值多顯示一位，不會出現一長串小數 */
-const dataDecimals = computed(() => {
-  let d = 0
-  for (const g of groups.value) {
-    for (const v of g.values) {
-      const str = String(v)
-      const i = str.indexOf('.')
-      if (i >= 0 && !str.includes('e')) d = Math.max(d, str.length - i - 1)
-    }
-  }
-  return Math.min(d, 6)
-})
-const diffFormat = computed(() => props.valueFormat ?? d3.format(`,.${dataDecimals.value + 1}~f`))
+/** 比較的差值：比資料多顯示一位小數，不會出現一長串 */
+const diffFormat = computed(() => props.valueFormat ?? d3.format(`,.${decimalsIn(groups.value.flatMap((g) => g.values), 6) + 1}~f`))
 
 /** 差值加正負號；四捨五入後是 0 就不加 */
 function signed(v: number): string {

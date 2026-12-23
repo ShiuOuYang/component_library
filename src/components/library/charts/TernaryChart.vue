@@ -270,6 +270,7 @@ import {
   type TernaryPoint,
   type TernaryShares,
 } from './utils/ternary'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -424,8 +425,7 @@ const points = computed(() =>
 )
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pct = (v: number) => `${(v * 100).toFixed(Math.max(0, props.percentDigits))}%`
 const axisName = (ax: TernaryAxis) => {

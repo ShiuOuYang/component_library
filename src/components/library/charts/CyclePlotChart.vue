@@ -203,6 +203,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
+import { countTicks, decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -326,23 +327,13 @@ const empty = computed(() => panels.value.every((p) => !p.points.length))
 const latestOrder = computed(() => (props.highlightLatest && orders.value.length > 1 ? orders.value[orders.value.length - 1] : null))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => {
+  const [lo, hi] = yScaleRaw.value.domain()
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 6, hi - lo)
+}
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
-/** 資料本身最多幾位小數（最多 4 位） */
-const dataDecimals = computed(() => {
-  let d = 0
-  for (const p of panels.value) {
-    for (const pt of p.points) {
-      const s = String(pt.value)
-      const i = s.indexOf('.')
-      if (i >= 0 && !s.includes('e')) d = Math.max(d, Math.min(4, s.length - i - 1))
-    }
-  }
-  return d
-})
 // 🔧 平均與差值是算出來的（22.6667）：只比原始資料多留一位小數
-const derivedFormat = computed(() => d3.format(`,.${dataDecimals.value + 1}~f`))
+const derivedFormat = computed(() => d3.format(`,.${decimalsIn(panels.value.flatMap((p) => p.points.map((pt) => pt.value))) + 1}~f`))
 const fmtD = (v: number) => (props.valueFormat ? props.valueFormat(v) : derivedFormat.value(v))
 const signedNum = (v: number) => {
   const s = fmtD(Math.abs(v))
@@ -420,9 +411,10 @@ const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = useFrameHeight(props, { natural: () => Math.max(160, props.height), min: () => 160 })
 /** 趨勢線的頭尾可能超出資料範圍，也要放得進去 */
 const yScaleRaw = computed(() => d3.scaleLinear().domain(cycleDomain(panels.value, [props.reference, ...[...trends.value.values()].flatMap((x) => [x.start, x.end])])).nice(5))
-const tickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(v).replace('G', 'B'))
+const yTickValues = computed(() => countTicks(yScaleRaw.value.ticks(5), () => panels.value.every((p) => p.points.every((q) => Number.isInteger(q.value)))))
+const yTickText = computed(() => ticksFormat(yTickValues.value, props.valueFormat, true))
 const M = computed(() => {
-  const w = d3.max(yScaleRaw.value.ticks(5), (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
+  const w = d3.max(yTickValues.value, (v) => estimateTextWidth(yTickText.value(v), 10)) ?? 20
   return { l: Math.ceil(w) + 10, r: 6, t: comparison.value ? 28 : 16, b: indexes.value ? 34 : 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
@@ -432,7 +424,7 @@ const innerPad = computed(() => Math.min(8, panelW.value * 0.15))
 /** 面板名稱放不下時隔幾個標一個，標的寫完整 */
 const labelFit = computed(() => fitBandLabels(panels.value.map((p) => estimateTextWidth(cycText(p.key), 10)), panelW.value))
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
-const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
+const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: yTickText.value(v) })))
 const refY = computed(() => (props.reference !== null && Number.isFinite(props.reference) ? yScale.value(props.reference) : null))
 const orderRank = computed(() => new Map(orders.value.map((o, i) => [o, i])))
 /** 面板內的 x：所有面板同一期在同一個相對位置 */

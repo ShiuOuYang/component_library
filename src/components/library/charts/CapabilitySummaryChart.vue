@@ -116,6 +116,7 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFrameRows } from './composables/useFrameHeight'
 import { estimateTextWidth, truncateText } from './utils/chartText'
 import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 
@@ -330,7 +331,7 @@ const diamond = (cx: number, cy: number) => `M${cx},${cy - 5} L${cx + 5},${cy} L
 const fmt = (v: number) => d3.format('.2f')(v)
 const pct0 = (v: number) => d3.format('.0%')(v)
 const specText = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '—')
-const ppm = (v: number) => d3.format(v >= 100 ? ',.0f' : '.3~g')(v)
+const ppm = (v: number) => numberText(v, 3)
 function rowAria(r: CapabilityRow): string {
   if (r.value === null) return t.value.rowNa(r.char.label, t.value.levels.na)
   return t.value.rowLabel(rowName(r), indexName.value, fmt(r.value), r.lo !== null ? fmt(r.lo) : '—', r.hi !== null ? fmt(r.hi) : '—', t.value.levels[r.level])
@@ -341,7 +342,7 @@ const gapText = computed(() => {
   const r = selectedRow.value
   const g = r ? capabilityGap(r, props.thresholds[1], indexKind.value) : null
   if (!g) return ''
-  const sig = (v: number) => d3.format('.3~g')(v)
+  const sig = (v: number) => numberText(v, 3)
   const shift = g.shift === null ? '' : `${g.shift > 0 ? '+' : ''}${sig(g.shift)}`
   const drop = g.sigmaNeeded === null ? '' : pct0(1 - g.sigmaNeeded / g.sigma)
   const target = String(g.target)

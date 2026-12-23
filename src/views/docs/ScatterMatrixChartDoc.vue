@@ -147,7 +147,7 @@ const props = [
   { name: 'width', type: 'number', def: '560', desc: '寬度（正方形，最大 900）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
-  { name: 'valueFormat', type: '(v: number) => string', def: '刻度用 SI、提示框用千分位', desc: '數值格式' },
+  { name: 'valueFormat', type: '(v: number) => string', def: '範圍用 1.5k、2M，提示框用千分位', desc: '數值格式' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '內建提示（tooltip 插槽不受影響）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '少於兩個欄位或沒有資料時的文字' },
 ]

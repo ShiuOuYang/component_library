@@ -231,6 +231,7 @@ import {
   type StackedSeries,
   type StackMove,
 } from './utils/stackedBar'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -409,8 +410,7 @@ const legend = computed(() =>
 const empty = computed(() => !layout.value.length || !allSeries.value.length)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('.1%')
 const pct = (v: number) => pctFormat(v)
@@ -471,16 +471,18 @@ const yScaleRaw = computed(() => {
   const s = d3.scaleLinear().domain(domain.value)
   return modeLocal.value === 'percent' ? s : s.nice(5)
 })
-const tickFormat = (v: number) => (modeLocal.value === 'percent' ? d3.format('.0%')(v) : d3.format('~s')(v).replace('G', 'B'))
+const yTickValues = computed(() =>
+  countTicks(yScaleRaw.value.ticks(5), () => modeLocal.value !== 'percent' && layout.value.every((c) => c.segments.every((s) => Number.isInteger(s.value))))
+)
+const yTickText = computed(() => (modeLocal.value === 'percent' ? d3.format('.0%') : ticksFormat(yTickValues.value, null, true)))
 const M = computed(() => {
-  const ticks = yScaleRaw.value.ticks(5)
-  const w = d3.max(ticks, (v) => estimateTextWidth(tickFormat(v), 10)) ?? 20
+  const w = d3.max(yTickValues.value, (v) => estimateTextWidth(yTickText.value(v), 10)) ?? 20
   return { l: Math.ceil(w) + 10, r: 8, t: props.showTotals && modeLocal.value === 'stacked' ? 22 : 16, b: 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
-const yTicks = computed(() => yScale.value.ticks(5).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: tickFormat(v) })))
+const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: yTickText.value(v) })))
 const xScale = computed(() =>
   d3
     .scaleBand<string>()

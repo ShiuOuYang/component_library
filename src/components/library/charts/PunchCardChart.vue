@@ -221,6 +221,8 @@ import {
   type PunchMove,
   type PunchSizeBy,
 } from './utils/punchCard'
+import { axisRoom } from './utils/axisLabels'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -344,8 +346,7 @@ const maxRowTotal = computed(() => Math.max(1e-9, ...grid.value.rowTotals))
 const maxColTotal = computed(() => Math.max(1e-9, ...grid.value.colTotals))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('.1%')
 const pct = (v: number) => pctFormat(v)
@@ -357,8 +358,10 @@ const labelW = computed(() => {
   const longest = d3.max(grid.value.rows, (r) => estimateTextWidth(r, 11)) ?? 20
   return Math.min(svgWidth.value * 0.25, longest + 6)
 })
-const totalsW = computed(() => (props.showTotals ? Math.min(90, svgWidth.value * 0.16) : 0))
-const totalsBarW = computed(() => Math.max(10, totalsW.value - 40))
+/** 右邊的小計：長條加上數字，數字長的照文字留 */
+const totalsShare = computed(() => Math.min(90, svgWidth.value * 0.16))
+const totalsBarW = computed(() => Math.max(10, totalsShare.value - 40))
+const totalsW = computed(() => (props.showTotals ? axisRoom(grid.value.rowTotals.map(fmt), 10, { min: totalsShare.value, beside: totalsBarW.value + 8, max: svgWidth.value * 0.35 }) : 0))
 const totalsBarH = 28
 const M = computed(() => ({ l: labelW.value + 12, r: 8 + totalsW.value, t: 26, b: props.showTotals ? totalsBarH + 14 : 8 }))
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))

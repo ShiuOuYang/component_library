@@ -66,9 +66,9 @@
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="ewY(ew.mu0)" :y2="ewY(ew.mu0)" :style="{ stroke: chartTheme.textMuted }" data-center />
             <path :d="limitPath('ucl')" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-ucl />
             <path :d="limitPath('lcl')" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-lcl />
-            <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.ucl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">UCL {{ fmt(lastPoint.ucl) }}</text>
-            <text :x="svgWidth - M.r + 4" :y="ewY(ew.mu0)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.textMuted }">μ0 {{ fmt(ew.mu0) }}</text>
-            <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.lcl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">LCL {{ fmt(lastPoint.lcl) }}</text>
+            <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.ucl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">{{ limitTexts.ucl }}</text>
+            <text :x="svgWidth - M.r + 4" :y="ewY(ew.mu0)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ limitTexts.mu0 }}</text>
+            <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.lcl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">{{ limitTexts.lcl }}</text>
           </g>
           <!-- 原始量測值（淡） -->
           <g v-if="props.showData" aria-hidden="true">
@@ -96,7 +96,7 @@
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="csY(0)" :y2="csY(0)" :style="{ stroke: chartTheme.textMuted }" />
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="csY(cs.H)" :y2="csY(cs.H)" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-h-plus />
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="csY(-cs.H)" :y2="csY(-cs.H)" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-h-minus />
-            <text :x="svgWidth - M.r + 4" :y="csY(cs.H)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">+H {{ fmt(cs.H) }}</text>
+            <text :x="svgWidth - M.r + 4" :y="csY(cs.H)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">{{ limitTexts.h }}</text>
             <text :x="svgWidth - M.r + 4" :y="csY(-cs.H)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">−H</text>
             <!-- 偏移開始 -->
             <g v-if="cs.shift" data-onset>
@@ -223,6 +223,8 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
+import { axisRoom } from './utils/axisLabels'
+import { spanDecimals, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
@@ -328,21 +330,21 @@ const lastPoint = computed(() => ew.value.points[ew.value.points.length - 1] ?? 
 const labelAt = (i: number) => series.value.labels[i] ?? String(i + 1)
 
 // ---- 版面 ----
-const M = { l: 52, r: 64, t: 22, b: 24 }
+const MY = { t: 22, b: 24 }
+/** 左邊照最長的刻度、右邊照最長的界限數值留 */
+const M = computed(() => ({
+  ...MY,
+  l: axisRoom(axisTicks.value.map((tk) => tk.text), 10, { min: 52, max: effectiveWidth.value * 0.35 }),
+  r: axisRoom(Object.values(limitTexts.value), 9, { min: 64, beside: 8, max: effectiveWidth.value * 0.35 }),
+}))
 const PANEL_GAP = 30
 const MIN_STEP = 6
 /** 點太多放不下時圖比框寬，在框裡左右捲動 */
-const svgWidth = computed(() => Math.max(effectiveWidth.value, M.l + M.r + n.value * MIN_STEP))
-const x = (i: number) => M.l + (n.value <= 1 ? (svgWidth.value - M.l - M.r) / 2 : (i * (svgWidth.value - M.l - M.r)) / (n.value - 1))
-const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
-  width: () => svgWidth.value,
-  pinned: () => M.l,
-  latest: true,
-  initial: () => (selLocal.value === null ? null : x(selLocal.value)),
-})
+const svgWidth = computed(() => Math.max(effectiveWidth.value, M.value.l + M.value.r + n.value * MIN_STEP))
+const x = (i: number) => M.value.l + (n.value <= 1 ? (svgWidth.value - M.value.l - M.value.r) / 2 : (i * (svgWidth.value - M.value.l - M.value.r)) / (n.value - 1))
 const panels = computed(() => {
-  const top = M.t
-  const bottom = svgHeight.value - M.b
+  const top = MY.t
+  const bottom = svgHeight.value - MY.b
   if (!showEwma.value || !showCusum.value) return { ew: { top, bottom }, cs: { top, bottom } }
   const split = top + (bottom - top - PANEL_GAP) * 0.56
   return { ew: { top, bottom: split }, cs: { top: split + PANEL_GAP, bottom } }
@@ -383,7 +385,7 @@ const cusumPath = (which: 'cPlus' | 'cMinus') => d3.line<CusumPoint>().x((p) => 
 
 /** x 軸刻度：大約每 60px 一個 */
 const xTicks = computed(() => {
-  const every = Math.max(1, Math.ceil(n.value / Math.max(2, Math.floor((svgWidth.value - M.l - M.r) / 60))))
+  const every = Math.max(1, Math.ceil(n.value / Math.max(2, Math.floor((svgWidth.value - M.value.l - M.value.r) / 60))))
   const out: number[] = []
   for (let i = 0; i < n.value; i += every) out.push(i)
   return out
@@ -391,19 +393,40 @@ const xTicks = computed(() => {
 const shortLabel = (s: string | undefined) => clipText(s ?? '', 56)
 
 // ---- 數字格式 ----
+/** 資料的範圍很窄時（10,000.1～10,000.4、0.0012～0.0014）多留幾位小數 */
+const leastDecimals = computed(() => {
+  const [lo, hi] = ewScale.value.domain()
+  return spanDecimals(hi - lo)
+})
 const fmt = (v: number) => {
   if (!Number.isFinite(v)) return '—'
   if (props.valueFormat) return props.valueFormat(v)
   const a = Math.abs(v)
-  return d3.format(a >= 1000 ? ',.0f' : a >= 10 ? '.2f' : '.3f')(v)
+  return d3.format(`,.${Math.max(a >= 1000 ? 0 : a >= 10 ? 2 : 3, leastDecimals.value)}f`)(v)
 }
+const ewTickText = computed(() => ticksFormat(ewTicks.value, props.valueFormat))
+/** 右邊寫的界限 */
+const limitTexts = computed(() => ({
+  ucl: `UCL ${fmt(lastPoint.value.ucl)}`,
+  mu0: `μ0 ${fmt(ew.value.mu0)}`,
+  lcl: `LCL ${fmt(lastPoint.value.lcl)}`,
+  h: `+H ${fmt(cs.value.H)}`,
+}))
 /** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
 const axisTicks = computed(() => [
-  ...(showEwma.value ? ewTicks.value.map((v) => ({ y: ewY(v), text: fmt(v) })) : []),
+  ...(showEwma.value ? ewTicks.value.map((v) => ({ y: ewY(v), text: ewTickText.value(v) })) : []),
   ...(showEwma.value && props.unit ? [{ y: ewPanel.value.top - 9.5, text: props.unit }] : []),
   ...(showCusum.value ? [{ y: csY(cs.value.H), text: 'C⁺' }, { y: csY(-cs.value.H), text: 'C⁻' }] : []),
 ])
 const fmtNum = (v: number) => String(Number(v.toFixed(3)))
+
+// 圖寬要看左右的文字，所以放在文字後面
+const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
+  width: () => svgWidth.value,
+  pinned: () => M.value.l,
+  latest: true,
+  initial: () => (selLocal.value === null ? null : x(selLocal.value)),
+})
 
 // ---- 互動：滑鼠、鍵盤（slider） ----
 const hoverIndex = ref<number | null>(null)
@@ -414,8 +437,8 @@ const active = computed(() => (kbFocus.value ? kbIndex.value : hoverIndex.value)
 
 function indexAt(px: number): number {
   if (n.value <= 1) return 0
-  const step = (svgWidth.value - M.l - M.r) / (n.value - 1)
-  return Math.min(n.value - 1, Math.max(0, Math.round((px - M.l) / step)))
+  const step = (svgWidth.value - M.value.l - M.value.r) / (n.value - 1)
+  return Math.min(n.value - 1, Math.max(0, Math.round((px - M.value.l) / step)))
 }
 function onMove(e: MouseEvent) {
   const box = (e.currentTarget as SVGElement).getBoundingClientRect()

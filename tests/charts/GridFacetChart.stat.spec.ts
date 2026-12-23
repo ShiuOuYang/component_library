@@ -42,9 +42,33 @@ describe('GridFacetChart：每格摘要與排列', () => {
     expect(charts()[0].props('margin')).toMatchObject({ top: 28 })
     await w!.setProps({ stat: 'max', statFormat: (v: number) => `${v} 片` } as never)
     expect(w!.findAll('[data-facet-stat]').map((s) => s.text())).toEqual(['30 片', '300 片', '150 片', '60 片'])
+    // 大數寫完整，很小的數不會變成 0
+    await w!.setProps({ statFormat: null, data: [cell('A', 'L1', 41152.3), cell('B', 'L1', 0.00001)] } as never)
+    expect(w!.findAll('[data-facet-stat]').map((s) => s.text())).toEqual(['1,234,569', '0.0003'])
     await w!.setProps({ stat: null } as never)
     expect(w!.find('[data-facet-stat]').exists()).toBe(false)
     expect(charts()[0].props('margin')).toMatchObject({ top: 5 })
+  })
+
+  it('最外側的欄照最長的 Y 刻度留白，每一列一樣寬；裡面的格子不受影響', async () => {
+    const margins = () => charts().map((c) => c.props('margin') as { left: number; right: number })
+    mountIt()
+    expect(margins().map((m) => m.left), '刻度短：照舊 40').toEqual([40, 5, 40, 5])
+    // 只有 A-L2 的數字很長，同一欄的 A-L1 也要跟著讓
+    await w!.setProps({ data: [cell('A', 'L1', 1), cell('B', 'L1', 10), cell('A', 'L2', 10000), cell('B', 'L2', 2)] } as never)
+    const [a1, b1, a2, b2] = margins()
+    expect(a1.left).toBeGreaterThanOrEqual('300,000'.length * 12 * 0.6 + 9)
+    expect(a2.left).toBe(a1.left)
+    expect([b1.left, b2.left, a1.right, b1.right]).toEqual([5, 5, 5, 40])
+    // 有給格式就照格式後的文字
+    await w!.setProps({ data: DATA.map((d) => ({ ...d, yLeftAxisFormat: (v: number) => `${v} 片／小時` })) } as never)
+    expect(margins()[0].left).toBeGreaterThan(80)
+    // 右軸的數字很長：最右邊那一欄留寬
+    const right = (k: number): ChartLayer => ({ ...bars(k), type: 'line', yAxis: 'right', name: '金額' })
+    await w!.setProps({ data: DATA.map((d) => ({ ...d, layers: [...d.layers, right(100000)] })) } as never)
+    expect(margins().map((m) => m.left)).toEqual([40, 5, 40, 5])
+    expect(margins()[1].right).toBeGreaterThanOrEqual('3,000,000'.length * 12 * 0.6 + 9)
+    expect(margins()[0].right).toBe(5)
   })
 
   it('依摘要排列欄與列（v-model:sort）；有框選縮放時先還原', async () => {

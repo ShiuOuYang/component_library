@@ -178,6 +178,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { evenThresholds, levelOf, levelRange } from './utils/calendarHeatmap'
 import { peakCell, radialHeatmap, radialSpan, type RadialAggregate, type RadialCell } from './utils/radialHeatmap'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -335,8 +336,10 @@ const additive = computed(() => result.value.aggregate === 'sum' || result.value
 const totalLabel = computed(() => (additive.value ? t.value.total : result.value.aggregate === 'mean' ? t.value.aggMean : t.value.aggMax))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => {
+  const [lo, hi] = result.value.domain
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 4, hi - lo)
+}
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 /** 有數值欄位但算筆數時，數字是筆數，不能接數值的單位 */
 const countsRows = computed(() => !!props.valueField && result.value.aggregate === 'count')

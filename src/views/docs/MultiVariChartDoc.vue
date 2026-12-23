@@ -154,7 +154,7 @@ const props = [
   { name: 'width / height', type: 'number', def: '760 / 320', desc: '尺寸；位置太多時變寬並左右捲動，刻度固定在左邊' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
-  { name: 'valueFormat', type: '(v: number) => string', def: '4 位有效數字', desc: '數值格式' },
+  { name: 'valueFormat', type: '(v: number) => string', def: '千分位，小數留 4 位有效數字', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },
   { name: 'selected', type: 'string[] | null', def: 'null', desc: 'v-model:selected：選取的位置（水準以 / 串接，例如 11/24/M01），最多兩個；選兩個時顯示比較' },
   { name: 'selectable', type: 'boolean', def: 'true', desc: '點位置或按 Enter 可選取比較' },

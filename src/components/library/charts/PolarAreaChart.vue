@@ -63,7 +63,7 @@
 
             <!-- 刻度數字（正上方） -->
             <g v-if="props.showGrid" aria-hidden="true">
-              <text v-for="tk in labelledTicks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="pa-ring-label text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+              <text v-for="tk in labelledTicks" :key="`t${tk}`" :x="3" :y="-rOf(tk) + 11" class="pa-ring-label text-[10px] tabular-nums" :style="{ fill: chartTheme.textMuted }">{{ tickText(tk) }}</text>
             </g>
 
             <!-- 外圈標籤 -->
@@ -195,6 +195,7 @@ import {
   type PolarAreaRange,
   type PolarAreaScale,
 } from './utils/polarArea'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -361,12 +362,14 @@ const colorOfGroup = (g: string) => {
 }
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
+const tickText = computed(() => ticksFormat(ticks.value, props.valueFormat))
 const pct = (share: number) => d3.format('.1~%')(share)
-/** 平均常常除不盡：四位有效數字就好 */
-const averageText = computed(() => (props.valueFormat ? props.valueFormat(average.value) : defaultFormat(Number(average.value.toPrecision(4)))))
-const valueText = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
+/** 平均常常除不盡：小數留到三、四位有效數字就好 */
+const meanText = (v: number, digits: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, digits))
+const averageText = computed(() => meanText(average.value, 4))
+const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
+const valueText = (v: number) => withUnit(fmt(v))
 const peak = computed(() => sectors.value.reduce<(typeof sectors.value)[number] | null>((m, s) => (!m || s.total > m.total ? s : m), null))
 const ariaLabel = computed(() => {
   const p = peak.value
@@ -428,7 +431,7 @@ const rangeSummary = computed(() => (rangeIndices.value.length ? summarizePolarR
 const rangeStatsText = computed(() => {
   const s = rangeSummary.value
   if (!s) return ''
-  const base = t.value.rangeStats(valueText(s.total), pct(s.share), valueText(Number(s.mean.toPrecision(3))))
+  const base = t.value.rangeStats(valueText(s.total), pct(s.share), withUnit(meanText(s.mean, 3)))
   // 選了全部時就是整體平均，不用比
   if (s.vsAverage === null || s.count === sectors.value.length) return base
   const d = pct(Math.abs(s.vsAverage))

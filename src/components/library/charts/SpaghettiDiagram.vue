@@ -267,6 +267,7 @@ import {
   type SpaghettiStation,
   type SpaghettiSummary,
 } from './utils/spaghetti'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
@@ -572,7 +573,7 @@ const warnings = computed(() =>
 )
 
 // ---- 文字 ----
-const dist = (v: number) => t.value.distance(d3.format(v >= 100 ? ',.0f' : '.3~g')(v), props.unit)
+const dist = (v: number) => t.value.distance(numberText(v, 3), props.unit)
 const reductionText = computed(() => {
   const c = comparison.value!
   if (c.distanceReduction === null) return ''

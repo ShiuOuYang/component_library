@@ -209,6 +209,7 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { DEFAULT_FAN_BANDS, fanCoverage, fanDomain, fanOutside, fanPeriods, fanSpanSummary, nextFanOutside, widestFan, type FanPeriod } from './utils/fanChart'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -334,8 +335,7 @@ const outside = computed(() => fanOutside(periods.value))
 const hasReference = computed(() => props.reference !== null && Number.isFinite(props.reference))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, yDomain.value[1] - yDomain.value[0]))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const labelText = (k: string) => (props.labelFormat ? props.labelFormat(k) : k)
 const bandId = (p: [number, number]) => `${p[0]}-${p[1]}`
@@ -376,9 +376,10 @@ const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const svgHeight = computed(() => Math.max(140, effectiveHeight.value))
 const yDomain = computed<[number, number]>(() => props.domain ?? fanDomain(periods.value, [hasReference.value ? props.reference : null]))
 const yScaleRaw = computed(() => d3.scaleLinear().domain(yDomain.value).nice())
-const tickLabels = computed(() => yScaleRaw.value.ticks(6).map((v) => ({ v, label: fmt(v) })))
 const M = computed(() => {
-  const w = d3.max(tickLabels.value, (tk) => estimateTextWidth(tk.label, 10)) ?? 20
+  // 最多 6 個刻度：左邊照那時最長的文字留位置
+  const ticks = yScaleRaw.value.ticks(6)
+  const w = d3.max(ticks.map(ticksFormat(ticks, props.valueFormat)), (s) => estimateTextWidth(s, 10)) ?? 20
   return { l: Math.ceil(w) + 12, r: 12, t: props.unit ? 24 : 10, b: 22 }
 })
 const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r))
@@ -386,7 +387,9 @@ const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.
 const yScale = computed(() => yScaleRaw.value.copy().range([M.value.t + plotH.value, M.value.t]))
 const yTicks = computed(() => {
   const n = Math.max(2, Math.min(6, Math.floor(plotH.value / 40)))
-  return yScale.value.ticks(n).map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: fmt(v) }))
+  const ticks = yScale.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, y: Math.round(yScale.value(v)) + 0.5, label: text(v) }))
 })
 const step = computed(() => plotW.value / Math.max(1, periods.value.length))
 const xOf = (i: number) => M.value.l + (i + 0.5) * step.value

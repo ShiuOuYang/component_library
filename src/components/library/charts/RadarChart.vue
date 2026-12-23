@@ -172,13 +172,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { labelAnchor, radarPoint, radarRatio, radarScales, seriesPolygon, type RadarAxis, type RadarSeries } from './utils/radar'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -333,10 +333,9 @@ const targetPoly = computed(() =>
 )
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
 function valueText(v: number | null | undefined, a: RadarAxis): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—'
-  const s = props.valueFormat ? props.valueFormat(v, a) : defaultFormat(Number(v.toPrecision(6)))
+  const s = props.valueFormat ? props.valueFormat(v, a) : numberText(v)
   return a.unit ? `${s} ${a.unit}` : s
 }
 /** 沒達到目標：比較換算後的比例（越小越好的軸已反轉），所以兩種方向都適用 */

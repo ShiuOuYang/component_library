@@ -196,6 +196,7 @@ import {
   type DivergingRow,
   type DivergingSort,
 } from './utils/divergingBar'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -334,7 +335,9 @@ const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const plotW = computed(() => Math.max(40, svgWidth.value - M.value.l - M.value.r - (props.showSideTotals ? totalsPad.value : 0)))
 const extent = computed(() => divergingExtent(rows.value) || 1)
 const sx = computed(() => d3.scaleLinear().domain([-extent.value, extent.value]).range([M.value.l, M.value.l + plotW.value]).nice())
-const ticks = computed(() => sx.value.ticks(Math.max(3, Math.floor(plotW.value / 70))))
+const ticks = computed(() =>
+  countTicks(sx.value.ticks(Math.max(3, Math.floor(plotW.value / 70))), () => props.mode === 'count' && rows.value.every((r) => r.segments.every((s) => Number.isInteger(s.count))))
+)
 const sideMax = computed(() => divergingSideMax(rows.value) || 1)
 const sideX = (v: number) => svgWidth.value - M.value.r + 12 + (v / sideMax.value) * sideW.value
 const rowY = (ri: number) => M.value.t + ri * bandH.value
@@ -365,11 +368,11 @@ function levelColor(level: number): string {
 }
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const pct = (share: number) => d3.format('.0~%')(share)
 const countText = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
-const tickText = (v: number) => (props.mode === 'percent' ? pct(Math.abs(v)) : fmt(Math.abs(v)))
+const countTick = computed(() => ticksFormat(ticks.value, props.valueFormat))
+const tickText = (v: number) => (props.mode === 'percent' ? pct(Math.abs(v)) : countTick.value(Math.abs(v)))
 const ariaLabel = computed(() => {
   const parts = sortedRows.value.map((r) => t.value.rowText(r.label, pct(r.negative), pct(r.positive)))
   return `${t.value.summary(props.title || t.value.title, props.levels[0] ?? '', props.levels[nLevels.value - 1] ?? '', parts.join(t.value.separator))}${t.value.keyHint}`

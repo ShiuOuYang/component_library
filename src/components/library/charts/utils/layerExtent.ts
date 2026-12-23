@@ -72,6 +72,19 @@ export function layersYExtent<T extends ChartDatum>(layers: readonly ChartLayer<
   return min <= max ? [min, max] : null
 }
 
+/** 一組圖層的數值是不是都是整數（件數、次數）；空值略過 */
+export function layersWhole<T extends ChartDatum>(layers: readonly ChartLayer<T>[]): boolean {
+  const whole = (v: unknown) => {
+    const n = toNumber(v)
+    return !Number.isFinite(n) || Number.isInteger(n)
+  }
+  return layers.every((layer) => {
+    const { yValue } = layer
+    if (layer.type === 'stacked-bar') return layerData(layer).every((d) => (layer.stackKeys ?? []).every((key) => whole(d[key])))
+    return !yValue || layerData(layer).every((d) => whole(yValue(d)))
+  })
+}
+
 /**
  * 包含 0 的範圍，只在遠離 0 的那一側留 10%。
  *

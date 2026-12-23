@@ -217,6 +217,7 @@ import {
   type BlandAltmanPoint,
   type BlandAltmanStatus,
 } from './utils/blandAltman'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -389,13 +390,12 @@ const groupViews = computed(() =>
 )
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, xDomain.value[1] - xDomain.value[0]))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctSuffix = computed(() => (modeLocal.value === 'percent' ? '%' : ''))
 /** 帶正負號（Unicode 減號） */
 function signed(v: number): string {
-  const s = modeLocal.value === 'percent' ? defaultFormat(Number(Math.abs(v).toPrecision(3))) : fmt(Math.abs(v))
+  const s = modeLocal.value === 'percent' ? numberText(Math.abs(v), 3) : fmt(Math.abs(v))
   const sign = v > 0 ? '+' : v < 0 ? '−' : ''
   return `${sign}${s.replace(/^-/, '')}${pctSuffix.value}`
 }
@@ -442,7 +442,7 @@ const withinText = computed(() => {
   if (lim === null || !(lim >= 0)) return ''
   const share = withinLimit(included.value, lim)
   if (share === null) return ''
-  const limText = modeLocal.value === 'percent' ? `${defaultFormat(lim)}%` : withUnit(fmt(lim))
+  const limText = modeLocal.value === 'percent' ? `${numberText(lim)}%` : withUnit(fmt(lim))
   return t.value.within(limText, `${Math.round(share * 100)}%`)
 })
 const xAxisText = computed(() => t.value.meanAxis(aName.value, bName.value))
@@ -472,7 +472,8 @@ const yDomain = computed<[number, number]>(() => {
 const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).nice())
 const yTickValues = computed(() => yScale.value.ticks(6))
 // 🔧 自訂 valueFormat（例如 toFixed）會輸出 ASCII 連字號，刻度統一成 Unicode 減號
-const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${defaultFormat(v)}%` : fmt(v).replace(/^-/, '−'))
+const tickText = computed(() => ticksFormat(yTickValues.value, modeLocal.value === 'percent' ? null : props.valueFormat))
+const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${tickText.value(v)}%` : tickText.value(v).replace(/^-/, '−'))
 const lineLabelTexts = computed(() => {
   const s = stats.value
   if (!s) return []
@@ -507,7 +508,9 @@ const xDomain = computed<[number, number]>(() => {
 const xs = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
 const xTicks = computed(() => {
   const n = Math.max(2, Math.min(8, Math.floor(plotW.value / 80)))
-  return xs.value.ticks(n).map((v) => ({ v, x: xs.value(v), label: fmt(v) }))
+  const ticks = xs.value.ticks(n)
+  const text = ticksFormat(ticks, props.valueFormat)
+  return ticks.map((v) => ({ v, x: xs.value(v), label: text(v) }))
 })
 
 const acceptY = computed<[number, number] | null>(() => {

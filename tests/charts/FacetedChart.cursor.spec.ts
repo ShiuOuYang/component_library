@@ -6,7 +6,6 @@ import DualAxisComboChart from '@/components/library/charts/DualAxisComboChart.v
 import type { VerticalFacet } from '@/components/library/charts/FacetedChart.vue'
 import type { ChartDatum, ChartLayer } from '@/components/library/charts/types/chart.types'
 import {
-  decimalsOf,
   facetBeforeAfter,
   facetSeries,
   facetSeriesStat,
@@ -66,6 +65,28 @@ const click = async (w: W, v: number, init: Record<string, unknown> = {}) => {
 }
 const key = (w: W, k: string) => w.find('.faceted-chart').trigger('keydown', { key: k })
 const live = (w: W) => w.find('[data-live]').text()
+
+describe('FacetedChart 讀數的寫法', () => {
+  it('沒給格式時：大數寫完整，很小的數不會變成 0', async () => {
+    const w = await mountFaceted({ readout: true, facets: [{ id: 'a', layers: [layer('line', '件數', rows([1234567, 1, 2]))] }, { id: 'b', layers: [layer('line', '漏率', rows([0.0000123, 1e-6, 2e-6]))] }] })
+    await hover(w, 1)
+    expect(reads(w).join()).toContain('1,234,567')
+    expect(reads(w).join()).toContain('0.0000123')
+    w.unmount()
+  })
+})
+
+describe('FacetedChart 差值的寫法', () => {
+  it('小數位數跟著兩個讀數，畫面上的數字才對得起來', async () => {
+    const w = await mountFaceted({ readout: true, pinnable: true, facets: [{ id: 'a', layers: [layer('line', '良率', rows([97.25, 97.5, 98.375]))] }] })
+    const at = (v: number) => ({ clientX: 20 + ((v - 1) / 2) * 600, clientY: 200 })
+    await w.find('.faceted-chart').trigger('mousedown', at(1))
+    await w.find('.faceted-chart').trigger('click', at(1))
+    await w.find('.faceted-chart').trigger('mousemove', at(3))
+    expect(reads(w).join()).toContain('98.375(+1.125)')
+    w.unmount()
+  })
+})
 
 describe('FacetedChart 共用的 X 軸', () => {
   it('分面的資料範圍不同時用聯集，同一個 X 才會在同一個位置', async () => {
@@ -321,11 +342,14 @@ describe('分面讀數的計算', () => {
   })
 
   it('平均值的小數位數跟著資料；整數資料平均不到 100 時多一位', () => {
-    expect(decimalsOf(0.1 + 0.2)).toBe(1)
     expect(roundLike(4594.666, [4594, 4595])).toBe(4595)
     expect(roundLike(12.345, [12, 13])).toBe(12.3)
     expect(roundLike(97.6777, [97.68, 98.1])).toBe(97.68)
     expect(facetSeriesStat(s([1, null, 2]), 'mean')).toBe(1.5)
+    // 很小的數不會被捨成 0；相加的浮點雜訊去掉
+    expect(facetSeriesStat(s([0.00001, 0.00002]), 'max')).toBe(0.00002)
+    expect(facetSeriesStat(s([0.00001, 0.00004]), 'mean')).toBe(0.00003)
+    expect(facetSeriesStat(s([0.1, 0.2]), 'sum')).toBe(0.3)
     expect(facetSeriesStat(s([1, 5, null]), 'last')).toBe(5)
     expect(facetSeriesStat(s([null]), 'sum')).toBeNull()
   })

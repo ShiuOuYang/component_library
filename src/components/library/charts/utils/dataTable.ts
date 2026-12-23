@@ -3,7 +3,7 @@
  */
 import { formatAbsoluteTime } from '../../shared/relativeTime'
 import type { CsvColumn } from './chartExport'
-import { kpiDecimals } from './kpi'
+import { decimalsIn } from './numberText'
 
 export type DataRow = Record<string, unknown>
 
@@ -41,7 +41,7 @@ export function describeColumns(rows: readonly DataRow[], columns: readonly Char
     const numeric = values.length > 0 && values.every((v) => typeof v === 'number')
     let write: (v: unknown) => string = String
     if (numeric) {
-      const digits = (values as number[]).reduce((m, v) => Math.max(m, kpiDecimals(v)), 0)
+      const digits = decimalsIn(values as number[])
       const years = (values as number[]).every((v) => Number.isInteger(v) && v >= 1900 && v <= 2100)
       const f = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: !years })
       write = (v) => f.format(v as number)

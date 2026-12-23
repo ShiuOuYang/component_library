@@ -186,10 +186,12 @@ describe('預設 tooltip 內容', () => {
     expect(tooltipRows({ ...payload, items: undefined }, {}).rows[0].color).toBe(schemeCategory10[0])
   })
 
-  it('formatXValue：formatter 優先；日期用本地格式；數字取兩位', () => {
+  it('formatXValue：formatter 優先；日期用本地格式；整數照寫，小數取四位有效數字', () => {
     expect(formatXValue(5, (v: number) => `第 ${v} 週`)).toBe('第 5 週')
     expect(formatXValue(new Date(2026, 8, 28))).toBe('2026/09/28')
-    expect(formatXValue(1.23456)).toBe('1.23')
+    expect(formatXValue(2026)).toBe('2026')
+    expect(formatXValue(1.23456)).toBe('1.235')
+    expect(formatXValue(0.0012)).toBe('0.0012')
     expect(formatXValue(null)).toBe('')
   })
 })

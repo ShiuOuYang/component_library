@@ -138,7 +138,6 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch } from 'vue'
-import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
@@ -146,6 +145,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { sankeyLabels, sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -327,8 +327,7 @@ const labels = computed(() =>
 )
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const fmtValue = (v: number) => `${fmt(v)}${props.unit ? ` ${props.unit}` : ''}`
 const outTotal = (n: SankeyNode) => n.outgoing.reduce((s, l) => s + l.value, 0)
 const inTotal = (n: SankeyNode) => n.incoming.reduce((s, l) => s + l.value, 0)

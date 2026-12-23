@@ -2,14 +2,16 @@
  * 圖表外框：網格、座標軸、標題、圖例
  * @internal
  */
+import { computed } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from '../../chartTheme'
 import { animateAxis } from '../../utils/animate'
 import { bandTicks, fitTickCount, tiltTickText, widestTick } from '../../utils/axisLabels'
 import { estimateTextWidth, truncateText } from '../../utils/chartText'
-import { isBandScale, type YScale } from '../../types/chart.types'
+import { layersWhole } from '../../utils/layerExtent'
+import { isBandScale } from '../../types/chart.types'
 import type { DualAxisContext } from './context'
-import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, type PlacedLegendItem } from './frameLayout'
+import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks, type PlacedLegendItem } from './frameLayout'
 
 /** 標題文字大小（text-xl） */
 const TITLE_FONT = 20
@@ -29,6 +31,20 @@ function setText(node: SVGTextElement, full: string, maxWidth: number, fontSize:
 export function useFrameRenderers(ctx: DualAxisContext) {
   const { props, i18n, gridLayerRef, xAxisRef, yAxisLeftRef, yAxisRightRef, titleLayerRef, legendLayerRef, xScale, yLeftScale, yRightScale, xTickCount, yTickCount, chartWidth, chartHeight, layout, duration, hiddenLayerSet, toggleLayer } = ctx
 
+  type Side = 'left' | 'right'
+  /** 一側的資料是不是都是整數（件數）。另外存起來，縮放時才不會每一格都把資料看過一遍 */
+  const whole = {
+    left: computed(() => layersWhole(props.layers.filter((l) => l.yAxis !== 'right'))),
+    right: computed(() => layersWhole(props.layers.filter((l) => l.yAxis === 'right'))),
+  };
+  /** 一側 Y 軸的刻度與寫法；沒有那一軸時為 null */
+  const yAxisOf = (side: Side) => {
+    const ys = (side === 'left' ? yLeftScale : yRightScale).value;
+    if (!ys) return null;
+    const [scaleType, format] = side === 'left' ? [props.yLeftScaleType, props.yLeftAxisFormat] : [props.yRightScaleType, props.yRightAxisFormat];
+    return { ys, ...yAxisTicks(ys, yTickCount.value, { scaleType, format, whole: () => whole[side].value }) };
+  };
+
   /**
    * 渲染圖表背景網格線
    * 
@@ -47,7 +63,8 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     const g = d3.select(gridLayerRef.value);
 
     // ✅ 如果不顯示網格（或沒有左軸），移除所有網格線
-    if (!props.showGrid || !yLeftScale.value) {
+    const axis = props.showGrid ? yAxisOf('left') : null;
+    if (!axis) {
       g.selectAll('*').remove();
       return;
     }
@@ -55,8 +72,8 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     // Y 軸網格線
     // tickFormat 要傳函式；原本傳字串 '' 只是碰巧被 d3 忽略
     const gridLeft = d3
-      .axisLeft<number>(yLeftScale.value)
-      .ticks(yTickCount.value)
+      .axisLeft<number>(axis.ys)
+      .tickValues(axis.ticks)
       .tickSize(-chartWidth.value)
       .tickFormat(() => '');
 
@@ -71,12 +88,6 @@ export function useFrameRenderers(ctx: DualAxisContext) {
 
     // 移除 domain 線
     g.selectAll('.domain').remove();
-  };
-
-  /** 對數軸的刻度很密，d3 自己會留白不標字；自訂格式也只標它要標的那幾個，不然整排疊在一起 */
-  const yTickText = (ys: YScale, format: (v: number) => string): ((v: d3.NumberValue) => string) => {
-    const own = ys.tickFormat(yTickCount.value);
-    return (v) => (own(Number(v)) ? format(Number(v)) : '');
   };
 
   /**
@@ -130,20 +141,10 @@ export function useFrameRenderers(ctx: DualAxisContext) {
       tiltTickText(animateAxis(d3.select(xAxisRef.value), duration()).call(xAxis).selectAll('text'), rotate);
     }
 
-    // 左 Y 軸
-    if (yAxisLeftRef.value && yLeftScale.value) {
-      const yAxis = d3.axisLeft<number>(yLeftScale.value).ticks(yTickCount.value);
-      if (props.yLeftAxisFormat) yAxis.tickFormat(yTickText(yLeftScale.value, props.yLeftAxisFormat));
-
-      animateAxis(d3.select(yAxisLeftRef.value), duration()).call(yAxis);
-    }
-
-    // 右 Y 軸
-    if (yAxisRightRef.value && yRightScale.value) {
-      const yAxis = d3.axisRight<number>(yRightScale.value).ticks(yTickCount.value);
-      if (props.yRightAxisFormat) yAxis.tickFormat(yTickText(yRightScale.value, props.yRightAxisFormat));
-
-      animateAxis(d3.select(yAxisRightRef.value), duration()).call(yAxis);
+    // 左、右 Y 軸
+    for (const [side, el, axisOf] of [['left', yAxisLeftRef.value, d3.axisLeft], ['right', yAxisRightRef.value, d3.axisRight]] as const) {
+      const axis = yAxisOf(side);
+      if (el && axis) animateAxis(d3.select(el), duration()).call(axisOf<number>(axis.ys).tickValues(axis.ticks).tickFormat(axis.text));
     }
   };
 
@@ -182,10 +183,9 @@ export function useFrameRenderers(ctx: DualAxisContext) {
   };
 
   /** Y 軸標題離軸多遠：放在刻度文字旁邊，但不超出圖外。取 4 的倍數，縮放時才不會一直跟著小數位左右移 */
-  const yTitleOffset = (ys: YScale, format: ((v: number) => string) | null, room: number): number => {
-    const text = format ?? ys.tickFormat(yTickCount.value);
-    const widest = widestTick(ys.ticks(yTickCount.value).map((v) => String(text(v))));
-    return Math.min(room - 14, Math.ceil((widest + 18) / 4) * 4);
+  const yTitleOffset = (side: Side, room: number): number => {
+    const axis = yAxisOf(side);
+    return axis ? Math.min(room - 14, Math.ceil((widestTick(axis.ticks.map((v) => String(axis.text(v)))) + 18) / 4) * 4) : 0;
   };
 
   /** 🔧 xAxisLabel、yLeftAxisLabel、yRightAxisLabel 原本只有宣告，設了不會畫出來 */
@@ -193,8 +193,8 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     const { left, right } = layout.plotMargin.value;
     const w = chartWidth.value;
     const h = chartHeight.value;
-    const leftAt = yLeftScale.value ? -yTitleOffset(yLeftScale.value, props.yLeftAxisFormat, left) : 0;
-    const rightAt = yRightScale.value ? w + yTitleOffset(yRightScale.value, props.yRightAxisFormat, right) : 0;
+    const leftAt = -yTitleOffset('left', left);
+    const rightAt = w + yTitleOffset('right', right);
     const titles = [
       { id: 'x', text: xScale.value ? props.xAxisLabel : '', at: `translate(${w / 2},${h + layout.xTitleY.value})`, room: w + 2 * Math.min(left, right) - 8 },
       { id: 'y-left', text: yLeftScale.value ? props.yLeftAxisLabel : '', at: `translate(${leftAt},${h / 2}) rotate(-90)`, room: h },

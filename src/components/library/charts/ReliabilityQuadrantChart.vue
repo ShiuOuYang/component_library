@@ -29,11 +29,11 @@
           <!-- 軸 -->
           <template v-for="tk in xTicks" :key="`x${tk}`">
             <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
-            <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
+            <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xTickText(tk) }}</text>
           </template>
           <template v-for="tk in yTicks" :key="`y${tk}`">
             <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
-            <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
+            <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
           </template>
           <text :x="xTitle.x" :y="svgHeight - 4" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xTitle.text }}<title v-if="xTitle.full">{{ xTitle.full }}</title></text>
           <text :x="12" :y="M.t + plotH / 2" :transform="`rotate(-90, 12, ${M.t + plotH / 2})`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ t.yAxis(props.unit) }}</text>
@@ -207,6 +207,7 @@ import {
   type ReliabilityQuadrant,
   type ReliabilityStat,
 } from './utils/reliability'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -337,6 +338,8 @@ const ty = computed(() => sy(targets.value.mttr ?? 0))
 /** 對數軸：只留 1、2、5 開頭的刻度，避免 1～9 每個都標 */
 const xTicks = computed(() => xScale.value.ticks(4).filter((v) => ['1', '2', '5'].includes(v.toExponential()[0])))
 const yTicks = computed(() => yScale.value.ticks(5))
+const xTickText = computed(() => ticksFormat(xTicks.value))
+const yTickText = computed(() => ticksFormat(yTicks.value))
 const maxDown = computed(() => Math.max(1e-9, ...plotted.value.map((s) => s.downtime)))
 const radius = (s: ReliabilityStat) => 5 + 9 * Math.sqrt(s.downtime / maxDown.value)
 const xTitle = computed(() => centeredLabel(t.value.xAxis(props.unit), M.l + plotW.value / 2, svgWidth.value, 11))
@@ -378,8 +381,8 @@ const labelSpots = computed(() => {
 })
 
 // ---- 文字 ----
-const num = (v: number) => d3.format(',.4~g')(v)
-const hours = (v: number | null) => (v === null ? '—' : t.value.hours(d3.format(',.1f')(v), props.unit))
+/** 一位小數；不到 0.1 小時的留兩位有效數字，不會寫成 0.0 */
+const hours = (v: number | null) => (v === null ? '—' : t.value.hours(v > 0 && v < 0.1 ? numberText(v, 2) : d3.format(',.1f')(v), props.unit))
 const pctOrDash = (v: number | null) => (v === null ? '—' : d3.format('.1%')(v))
 const pointAria = (s: ReliabilityStat) =>
   t.value.pointLabel(s.equipment, t.value.quadrants[quadrantOf(s)!], s.failures, hours(s.mtbf), hours(s.mttr), pctOrDash(s.availability))

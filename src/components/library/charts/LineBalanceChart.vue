@@ -35,7 +35,7 @@
         <g>
           <g v-for="t in yTicks" :key="t">
             <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="y(t)" :y2="y(t)" :style="{ stroke: chartTheme.grid }" />
-            <text :x="M.left - 6" :y="y(t)" dy="0.32em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ fmt(t) }}</text>
+            <text :x="M.left - 6" :y="y(t)" dy="0.32em" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ yTickText(t) }}</text>
           </g>
           <text v-if="props.unit" :x="M.left - 6" :y="M.top - 8" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
         </g>
@@ -239,9 +239,10 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { bandNameAttrs, bandNames } from './utils/axisLabels'
+import { bandNameAttrs, bandNames, axisRoom } from './utils/axisLabels'
 import { fitInside } from './utils/chartText'
 import { lineBalanceMax, lineBalanceSummary, moveElement, stationLoads, type LbElement, type LbStation, type LbStationLoad } from './utils/lineBalance'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -360,12 +361,18 @@ const overTaktSet = computed(() => new Set(summary.value.overTakt))
 const bottleneckName = computed(() => props.stations.find((s) => s.id === summary.value.bottleneckId)?.name ?? '')
 
 // ---- 版面 ----
-const M = { top: 22, right: 12, left: 44 }
+const MY = { top: 22 }
+/** 左邊照最長的刻度留。刻度有幾個要看圖高，圖高又要看站名斜不斜（跟寬度有關），所以用最多的個數來量 */
+const M = computed(() => {
+  const ticks = yNice.value.ticks(tickCount(effectiveHeight.value - MY.top))
+  return { ...MY, right: 12, left: axisRoom([...ticks.map(ticksFormat(ticks, props.valueFormat)), props.unit], 11, { min: 44, max: effectiveWidth.value * 0.35 }) }
+})
+const tickCount = (h: number) => Math.max(2, Math.floor(h / 50))
 const x = computed(() =>
   d3
     .scaleBand<string>()
     .domain(props.stations.map((s) => s.id))
-    .range([M.left, Math.max(M.left + 10, effectiveWidth.value - M.right)])
+    .range([M.value.left, Math.max(M.value.left + 10, effectiveWidth.value - M.value.right)])
     .paddingInner(0.3)
     .paddingOuter(0.2)
 )
@@ -377,10 +384,11 @@ const names = computed(() => {
   if (!flat.tilted) return flat
   return bandNames(items.map((it, i) => (loads.value[i].operators > 1 ? { ...it, text: `${it.text} ${i18n.value.lineBalance.operatorsShort(loads.value[i].operators)}` } : it)), opts)
 })
-const plotH = computed(() => Math.max(10, effectiveHeight.value - M.top - names.value.height))
+const plotH = computed(() => Math.max(10, effectiveHeight.value - MY.top - names.value.height))
 const yMax = computed(() => frozenYMax.value ?? lineBalanceMax(loads.value, taktValue.value))
-const y = computed(() => d3.scaleLinear().domain([0, yMax.value]).nice().range([M.top + plotH.value, M.top]))
-const yTicks = computed(() => y.value.ticks(Math.max(2, Math.floor(plotH.value / 50))))
+const yNice = computed(() => d3.scaleLinear().domain([0, yMax.value]).nice())
+const y = computed(() => yNice.value.copy().range([MY.top + plotH.value, MY.top]))
+const yTicks = computed(() => y.value.ticks(tickCount(plotH.value)))
 
 function segments(l: LbStationLoad) {
   let acc = 0
@@ -397,8 +405,8 @@ function segments(l: LbStationLoad) {
 const kindList = computed(() => props.kinds.map((k, i) => ({ ...k, color: k.color ?? chartPalette.categorical[i] ?? chartPalette.other })))
 const kindMap = computed(() => new Map(kindList.value.map((k) => [k.key, k])))
 const colorOf = (el: LbElement) => (el.kind && kindList.value.length ? kindMap.value.get(el.kind)?.color ?? chartPalette.other : chartPalette.primary)
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4))
+const yTickText = computed(() => ticksFormat(yTicks.value, props.valueFormat))
 const pct = (r: number) => `${d3.format('.1f')(r * 100)}%`
 const withUnit = (v: number) => (props.unit ? `${fmt(v)} ${props.unit}` : fmt(v))
 const segText = (el: LbElement, w: number) => fitInside(el.name, w - 4, 11)

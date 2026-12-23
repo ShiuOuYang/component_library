@@ -186,7 +186,7 @@ const propsRows = [
   { name: 'showConnectors / showValues', type: 'boolean', def: 'true / true', desc: '長條之間的連接線、長條上方的數值；增減的數值會壓到別的長條時不寫，在提示框裡看' },
   { name: 'showPercent', type: 'boolean', def: 'false', desc: '增減的數值後面加上佔起點的比例；長條窄時換到第二行，再窄就只寫數值' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '圖例（只列出有用到的：增加、減少、起點／合計）' },
-  { name: 'valueFormat', type: '(v) => string', def: "',~f'", desc: '數值格式（增減會自動加上 + 或 −）' },
+  { name: 'valueFormat', type: '(v) => string', def: '千分位、最多 6 位小數', desc: '數值格式（增減會自動加上 + 或 −）' },
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或用鍵盤選到長條時顯示提示框（增減的起訖、佔起點的比例）' },
   { name: 'selectable', type: 'boolean', def: 'false', desc: '點長條選取，Shift＋點擊（或 Shift＋左右鍵）擴大成一段；顯示這一段的增減合計' },

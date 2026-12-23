@@ -1226,6 +1226,19 @@
 
 ### 變更
 
+- **圖表的數字照實寫**，不用另外設定（規則見〈最佳實踐：圖表：數字怎麼寫〉，要別的寫法給 `valueFormat`）：
+  - 整數部分一位都不少：1,234,567 件就寫 1,234,567，9,123,456 元就寫 9,123,456。原本依圖表不同，會寫成 1,234,570、9,123,000、1.234e+4 或 12,300。
+  - 刻度的小數位剛好分得出每一個。數值都很接近時（10,000.1～10,000.4）也看得出差別；原本有 20 張圖的刻度整排寫成 10,000 或 1e+4。
+  - 資料都是整數（件數、次數）時只標整數，不會出現 0.5 件：`HorizontalBarChart`、`StackedBarChart`、`StackedAreaChart`、`TimeSeriesChart`（X 是序號時也是）、`DivergingBarChart`、
+    `EnterprisePareto`、`WaterfallChart`、`DumbbellChart`、`DotPlotChart`、`CyclePlotChart`、`VariwideChart`、`BumpChart`、`CumulativeFlowChart`、`HistogramChart`、`UpSetChart`、`DualAxisComboChart` 與分面圖。
+  - 大數縮寫一律是 k、M、B；縮寫後分不出來就寫完整。小於 1 的照寫 0.5，不寫成 500m。
+  - `DualAxisComboChart` 與分面圖的提示框留 4 位有效數字、至少到小數兩位；軸的範圍很窄時再多留幾位。負號一律是「−」。
+  - `ControlChart` 的界限比量測值多寫兩位小數（最多四位）：量測值是整數時寫 UCL 18.45，原本固定寫 18.4468。
+  - 算出來的平均、差值剛好一半時進位（1.45 → 1.5），原本有時是 1.4。
+- **座標軸旁邊的留白照刻度的長度**：`CapabilityHistogram`、`ContourPlot`、`ControlChart`、`CumulativeFlowChart`、`DoeEffectsChart`、`EwmaCusumChart`、`GageRRChart`、`HexbinChart`、
+  `HistogramChart`、`LineBalanceChart`、`MultiVariChart`、`OeeChart`、`ParallelCoordinatesChart`、`PunchCardChart`、`ScatterChart`、`ScatterMatrixChart`、`TimeSeriesChart`
+  的數字長時自動留寬，一般長度時跟原本一樣。`GridFacetChart` 是最左、最右兩欄留寬，同一欄的每一列一樣寬。
+  `ControlChart`、`CapabilityHistogram` 的 `margin` 可以只給其中幾邊，沒給的照樣自動；給了四邊的畫面不變。
 - **要左右捲的圖表與表格，捲到哪裡都看得懂**，不用另外設定：
   - 往右捲時，左邊的東西固定住：座標軸的刻度與單位（`EwmaCusumChart`、`MultiVariChart`、`OeeChart`、`UpSetChart`、`BumpChart` 的數值模式）、集合名稱（`UpSetChart`）、
     各條線的名稱（`BumpChart`，照看得到的第一期的名次排）、列標題（`GridFacetChart`）。固定的名稱照樣可以指、可以點。
@@ -1588,6 +1601,15 @@
 
 ### 修正
 
+- **圖表的數字**：
+  - 很長的刻度被圖的邊緣切掉（百萬以上、或小數位很多時）。`ControlChart` 右邊的界限數值也是，例如 UCL 162,473.2392 只看得到前面。
+  - `UpSetChart` 的刻度寫成 1、1、1、0、0、0；`HistogramChart` 的筆數軸寫成 0、500m、1。
+  - `MarimekkoChart` 把 1.5 寫成 2、0.25 寫成 0；`OeeChart` 沒有損失時寫成 −0。
+  - `ReliabilityGrowthChart` 很小的 λ 寫成 6.52e-9，現在是 6.52×10⁻⁹。
+  - `ScatterMatrixChart` 格子很窄時，下面的範圍疊在一起。
+  - 很小的數寫成 0：`ChptKpiCard` 的目標與比較、`ChptChartFrame` 的資料表、`GridFacetChart` 與 `FacetedChart` 的每格摘要（0.00012 只剩 0 或 0.0000）。
+  - `EcdfChart` 吸附到資料點時，用的是四捨五入到 6 位的值；比原本的小時，算出來的比例就少了那一點。`value-hover`、`v-model:probe` 現在給的是資料裡的值。
+  - `MetricTreeChart` 模擬百萬以上的指標時，輸入框與「±5%」的結果少了個位數（9,123,456 變成 9,123,460）。
 - **左右捲動的圖表**：
   - `EwmaCusumChart` 在手機上用手指捲不動，只看得到最前面幾點。
   - 沒開 `autoResize` 的圖放在左右捲的容器或 `ChptChartFrame` 裡，其中 18 張（`ScatterChart`、`TimeSeriesChart`、`BeeswarmChart`、`GanttChart` 等可以拖曳的圖）

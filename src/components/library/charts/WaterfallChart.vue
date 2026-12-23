@@ -130,6 +130,7 @@ import { estimateTextWidth, truncateText } from './utils/chartText'
 import { placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -295,8 +296,7 @@ function eventOf(index: number): WaterfallEvent {
   }
 }
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ?? defaultFormat)(v)
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, 0, 6))
 const fmtPercent = d3.format('.1%')
 /** 增減帶正負號（負號用真正的減號，跟連字號區分） */
 const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt(0))
@@ -401,14 +401,13 @@ const truncated = computed(() => {
 const plotHeight = computed(() => yScale.value.range()[0])
 const zeroY = computed(() => yScale.value(Math.min(Math.max(0, yScale.value.domain()[0]), yScale.value.domain()[1])))
 
-const compact = d3.format('~s')
-
 const yTicks = computed(() => {
   const ys = yScale.value
-  const ticks = ys.ticks(Math.max(2, Math.floor(plotHeight.value / 44)))
+  const ticks = countTicks(ys.ticks(Math.max(2, Math.floor(plotHeight.value / 44))), () => items.value.every((d) => Number.isInteger(d.value)))
   // 同一個軸用同一種格式：最大的刻度上萬時全部用 12k 這種寫法
   const useCompact = ticks.some((v) => Math.abs(v) >= 10000)
-  return ticks.map((v) => ({ value: v, y: ys(v), label: useCompact ? compact(v) : fmt(v) }))
+  const text = ticksFormat(ticks, useCompact ? null : props.valueFormat, useCompact)
+  return ticks.map((v) => ({ value: v, y: ys(v), label: text(v) }))
 })
 
 const plotLeft = computed(() => {

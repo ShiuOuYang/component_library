@@ -51,11 +51,11 @@
             <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="none" :style="{ stroke: chartTheme.axis }" />
             <template v-for="tk in xTicks" :key="`x${tk}`">
               <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t + plotH" :y2="M.t + plotH + 4" :style="{ stroke: chartTheme.axis }" />
-              <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtAxis(tk) }}</text>
+              <text :x="sx(tk)" :y="M.t + plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ xTickText(tk) }}</text>
             </template>
             <template v-for="tk in yTicks" :key="`y${tk}`">
               <line :x1="M.l - 4" :x2="M.l" :y1="sy(tk)" :y2="sy(tk)" :style="{ stroke: chartTheme.axis }" />
-              <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtAxis(tk) }}</text>
+              <text :x="M.l - 6" :y="sy(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ yTickText(tk) }}</text>
             </template>
             <text :x="M.l + plotW / 2" :y="svgHeight - 6" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ xName }}</text>
             <text :transform="`translate(14, ${M.t + plotH / 2}) rotate(-90)`" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.text }">{{ yName }}</text>
@@ -69,7 +69,7 @@
             <rect :x="legendX" :y="M.t" width="12" :height="plotH" :fill="`url(#${uid}-grad)`" rx="2" />
             <template v-for="tk in legendTicks" :key="`l${tk}`">
               <line :x1="legendX + 12" :x2="legendX + 16" :y1="ly(tk)" :y2="ly(tk)" :style="{ stroke: chartTheme.axis }" />
-              <text :x="legendX + 18" :y="ly(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+              <text :x="legendX + 18" :y="ly(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ zTickText(tk) }}</text>
             </template>
             <template v-for="(v, i) in specValues" :key="`s${i}`">
               <line :x1="legendX - 3" :x2="legendX + 15" :y1="ly(v)" :y2="ly(v)" stroke-width="2" stroke-dasharray="3 2" :style="{ stroke: chartTheme.text }" />
@@ -154,8 +154,8 @@
           role="tooltip"
           data-export-ignore
         >
-          <div class="text-content-secondary">{{ xName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.x) }}</span></div>
-          <div class="text-content-secondary">{{ yName }} <span class="tabular-nums text-content-primary">{{ fmtAxis(cursor.y) }}</span></div>
+          <div class="text-content-secondary">{{ xName }} <span class="tabular-nums text-content-primary">{{ fmtX(cursor.x) }}</span></div>
+          <div class="text-content-secondary">{{ yName }} <span class="tabular-nums text-content-primary">{{ fmtY(cursor.y) }}</span></div>
           <div class="font-semibold text-content-primary">
             {{ props.responseLabel ? t.predictedOf(props.responseLabel) : t.predicted }} <span class="tabular-nums">{{ fmt(cursorZ) }}</span>
             <span v-if="specValues.length && !inSpec(cursorZ)" class="ml-1 font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
@@ -172,7 +172,7 @@
       </div>
       <ul class="flex flex-col gap-0.5">
         <li v-for="(p, i) in pinRows" :key="i" class="flex flex-wrap items-center gap-x-2 tabular-nums" data-pin-row>
-          <span class="text-content-primary">{{ t.pinRow(pinName(i), xName, fmtAxis(p.x), yName, fmtAxis(p.y), fmt(p.z)) }}</span>
+          <span class="text-content-primary">{{ t.pinRow(pinName(i), xName, fmtX(p.x), yName, fmtY(p.y), fmt(p.z)) }}</span>
           <span v-if="p.inSpec === false" class="font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
           <button type="button" class="ct-link" :aria-label="t.removePin(pinName(i))" data-pin-remove @click="removePin(i)">×</button>
         </li>
@@ -203,6 +203,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { fitLabel } from './utils/chartText'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
+import { axisRoom } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -311,14 +313,20 @@ const yName = computed(() => props.yLabel || props.y)
 // 手機上卡片裡大約只有 285px：最小寬度再大就會超出去
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 有反應值名稱時，上方多留一行寫在色階上面 */
-const M = computed(() => ({ l: 52, r: 74, t: props.responseLabel ? 26 : 10, b: 40 }))
+const MY = computed(() => ({ t: props.responseLabel ? 26 : 10, b: 40 }))
+/** 左邊、右邊的色階照最長的刻度留 */
+const M = computed(() => ({
+  ...MY.value,
+  l: axisRoom(yTicks.value.map(yTickText.value), 10, { min: 52, beside: 28, max: svgWidth.value * 0.3 }),
+  r: axisRoom(legendTicks.value.map(zTickText.value), 10, { min: 74, beside: 36, max: svgWidth.value * 0.3 }),
+}))
 /** 色階的標題：靠右對齊，太長就截短 */
 const legendTitle = computed(() => fitLabel(props.responseLabel, svgWidth.value - M.value.l, 11))
 const plotW = computed(() => svgWidth.value - M.value.l - M.value.r)
-const plotH = computed(() => svgHeight.value - M.value.t - M.value.b)
+const plotH = computed(() => svgHeight.value - MY.value.t - MY.value.b)
 const legendX = computed(() => M.value.l + plotW.value + 14)
 const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.value.l, M.value.l + plotW.value]))
-const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([M.value.t + plotH.value, M.value.t]))
+const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([MY.value.t + plotH.value, MY.value.t]))
 const sx = (v: number) => xScale.value(v)
 const sy = (v: number) => yScale.value(v)
 const xTicks = computed(() => xScale.value.ticks(Math.max(2, Math.floor(plotW.value / 70))))
@@ -423,11 +431,11 @@ const stationaryInside = computed(
     stationary.value.y <= yDom.value[1],
 )
 const goalText = computed(() => (props.goal === 'target' ? t.value.goals.target(fmt(props.target)) : t.value.goals[props.goal]))
-const optimumText = computed(() => (optimum.value ? t.value.optimum(goalText.value, fmtAxis(optimum.value.x), fmtAxis(optimum.value.y), fmt(optimum.value.z)) : ''))
+const optimumText = computed(() => (optimum.value ? t.value.optimum(goalText.value, fmtX(optimum.value.x), fmtY(optimum.value.y), fmt(optimum.value.z)) : ''))
 const stationaryText = computed(() => {
   const s = stationary.value
   if (s.kind === 'none') return ''
-  return t.value.stationaryAt(t.value.stationary[s.kind], fmtAxis(s.x), fmtAxis(s.y), fmt(s.z)) + (stationaryInside.value ? '' : t.value.stationaryOutside)
+  return t.value.stationaryAt(t.value.stationary[s.kind], fmtX(s.x), fmtY(s.y), fmt(s.z)) + (stationaryInside.value ? '' : t.value.stationaryOutside)
 })
 const fitText = computed(() => {
   const m = model.value!
@@ -451,24 +459,25 @@ function starPath(cx: number, cy: number): string {
 }
 
 // ---- 色階 ----
-const legendScale = computed(() => d3.scaleLinear().domain(zDomain.value).range([M.value.t + plotH.value, M.value.t]))
+const legendScale = computed(() => d3.scaleLinear().domain(zDomain.value).range([MY.value.t + plotH.value, MY.value.t]))
 const ly = (v: number) => legendScale.value(Math.min(zDomain.value[1], Math.max(zDomain.value[0], v)))
 const legendTicks = computed(() => legendScale.value.ticks(5))
 const gradientStops = computed(() => Array.from({ length: 11 }, (_, i) => ({ offset: `${i * 10}%`, color: d3.interpolateViridis(i / 10) })))
 
 // ---- 格式 ----
-const fmt = (v: number) => {
-  if (!Number.isFinite(v)) return '—'
-  if (props.valueFormat) return props.valueFormat(v)
-  return d3.format(Math.abs(v) >= 1000 ? ',.0f' : '.4~g')(v)
-}
-const fmtAxis = (v: number) => d3.format(Math.abs(v) >= 1000 ? ',.0f' : '.4~g')(v)
+const spanOf = ([lo, hi]: [number, number]) => hi - lo
+const fmt = (v: number) => (props.valueFormat && Number.isFinite(v) ? props.valueFormat(v) : numberText(v, 4, spanOf(zDomain.value)))
+const fmtX = (v: number) => numberText(v, 4, spanOf(xDom.value))
+const fmtY = (v: number) => numberText(v, 4, spanOf(yDom.value))
+const xTickText = computed(() => ticksFormat(xTicks.value))
+const yTickText = computed(() => ticksFormat(yTicks.value))
+const zTickText = computed(() => ticksFormat(legendTicks.value, props.valueFormat))
 const pct = (r: number) => d3.format('.0%')(r)
 
 // ---- 游標 ----
 const cursor = ref<{ x: number; y: number } | null>(null)
 const cursorZ = computed(() => (cursor.value && model.value ? model.value.predict(cursor.value.x, cursor.value.y) : null))
-const cursorAnnounce = computed(() => (cursor.value && cursorZ.value !== null ? t.value.cursor(xName.value, fmtAxis(cursor.value.x), yName.value, fmtAxis(cursor.value.y), fmt(cursorZ.value), props.responseLabel) : ''))
+const cursorAnnounce = computed(() => (cursor.value && cursorZ.value !== null ? t.value.cursor(xName.value, fmtX(cursor.value.x), yName.value, fmtY(cursor.value.y), fmt(cursorZ.value), props.responseLabel) : ''))
 function setCursor(c: { x: number; y: number } | null) {
   cursor.value = c
   emit('hover', c && model.value ? { ...c, z: model.value.predict(c.x, c.y) } : null)

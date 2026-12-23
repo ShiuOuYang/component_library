@@ -192,7 +192,7 @@ const propsRows = [
   { name: 'sort', type: "'desc' | 'asc' | 'none'", def: "'desc'", desc: '排序；none 照資料順序' },
   { name: 'topN / showOthers / othersLabel', type: 'number | null / boolean / string', def: "null / false / '其他'", desc: '只顯示前 N 名；showOthers 把其餘加總成一列（放最後）' },
   { name: 'valueDomain', type: '[min, max] | null', def: 'null', desc: '數值範圍；未指定時 [min(0, 最小值), max(0, 最大值)]' },
-  { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '長條末端與提示框的數值格式' },
+  { name: 'valueFormat', type: '(v) => string', def: '千分位、最多 6 位小數', desc: '長條末端與提示框的數值格式' },
   { name: 'showValues / showPercent / showRank', type: 'boolean', def: 'true / false / false', desc: '末端數值、數值後加佔比、名稱前加名次' },
   { name: 'showAxis / showGrid', type: 'boolean', def: 'false / true', desc: '底部數值軸（1,000 以上用 1k 簡寫）與格線' },
   { name: 'labelWidth', type: 'number | null', def: 'null', desc: '名稱欄寬；未指定時依最長的名稱（最多圖寬的 40%），太長的截斷並加「…」，完整名稱在提示框' },

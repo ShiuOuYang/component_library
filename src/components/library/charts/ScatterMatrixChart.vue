@@ -173,12 +173,14 @@
         <!-- 外框刻度：最下面一列寫 x 範圍、最左邊一欄寫 y 範圍 -->
         <g aria-hidden="true">
           <template v-for="(col, ci) in columns" :key="`x${col.key}`">
-            <text :x="M.l + ci * cellSize + 2" :y="M.t + n * cellSize + 12" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ fmt(col.extent[0]) }}</text>
-            <text :x="M.l + (ci + 1) * cellSize - 2" :y="M.t + n * cellSize + 12" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ fmt(col.extent[1]) }}</text>
+            <template v-if="edges[ci].fits">
+              <text :x="M.l + ci * cellSize + 2" :y="M.t + n * cellSize + 12" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ edges[ci].texts[0] }}</text>
+              <text :x="M.l + (ci + 1) * cellSize - 2" :y="M.t + n * cellSize + 12" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ edges[ci].texts[1] }}</text>
+            </template>
           </template>
           <template v-for="(col, ri) in columns" :key="`y${col.key}`">
-            <text :x="M.l - 4" :y="M.t + (ri + 1) * cellSize - 2" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ fmt(col.extent[0]) }}</text>
-            <text :x="M.l - 4" :y="M.t + ri * cellSize + 9" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ fmt(col.extent[1]) }}</text>
+            <text :x="M.l - 4" :y="M.t + (ri + 1) * cellSize - 2" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ edges[ri].texts[0] }}</text>
+            <text :x="M.l - 4" :y="M.t + ri * cellSize + 9" text-anchor="end" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ edges[ri].texts[1] }}</text>
           </template>
         </g>
       </svg>
@@ -258,6 +260,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { estimateTextWidth } from './utils/chartText'
 import {
   brushIndices,
   columnBins,
@@ -275,6 +278,7 @@ import {
 } from './utils/scatterMatrix'
 import { marginalFit } from './utils/marginalScatter'
 import type { CorrelationMethod } from './utils/correlation'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -439,15 +443,16 @@ const colorOfGroup = (g: string) => {
 }
 
 // === 文字 ===
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~s')(Number(v.toPrecision(4))).replace('G', 'B'))
-const fullFmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(6))))
-/** 平均值：四位有效數字就夠 */
-const meanFmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(4))))
+/** 加上單位；欄位的範圍很窄時多留幾位小數 */
+const textIn = (v: number, c: MatrixColumn | undefined, digits = 6, unit = c?.unit) => {
+  const s = props.valueFormat ? props.valueFormat(v) : numberText(v, digits, c ? c.extent[1] - c.extent[0] : 0)
+  return unit ? `${s} ${unit}` : s
+}
 const rText = (r: number) => r.toFixed(2).replace('-', '−')
 const labelOf = (key: string) => columns.value.find((c) => c.key === key)?.label ?? key
 const valueText = (c: MatrixColumn, i: number) => {
   const v = c.values[i]
-  return v === null || v === undefined ? '—' : c.unit ? `${fullFmt(v)} ${c.unit}` : fullFmt(v)
+  return v === null || v === undefined ? '—' : textIn(v, c)
 }
 const strengthText = (r: number) => {
   const a = Math.abs(r)
@@ -459,29 +464,34 @@ const rowLabel = (i: number) => {
 }
 
 // === 版面 ===
-const M = { l: 30, t: 4, r: 4, b: 16 }
+/** 每欄範圍兩端的文字（大數縮寫） */
+const edgeTexts = computed(() => columns.value.map((c) => c.extent.map(ticksFormat(c.extent, props.valueFormat, true))))
+/** 左邊照最長的範圍文字留位置，數字長的不會被切掉 */
+const M = computed(() => ({ l: Math.max(30, Math.ceil(d3.max(edgeTexts.value.flat(), (s) => estimateTextWidth(s, 9)) ?? 0) + 6), t: 4, r: 4, b: 16 }))
 /** 在 ChptChartFrame 裡可以用的高度（每格至少 60px，再小就看不清楚）；0 為不配合外框 */
-const room = useFrameHeight(props, { natural: () => 0, min: () => Math.max(MIN_CHART_WIDTH, M.t + M.b + n.value * 60), drawn: (): number => svgSize.value })
+const room = useFrameHeight(props, { natural: () => 0, min: () => Math.max(MIN_CHART_WIDTH, M.value.t + M.value.b + n.value * 60), drawn: (): number => svgSize.value })
 const svgSize = computed(() => Math.max(MIN_CHART_WIDTH, Math.min(effectiveWidth.value, room.value || 900)))
-const cellSize = computed(() => (svgSize.value - M.l - M.r) / Math.max(1, n.value))
+const cellSize = computed(() => (svgSize.value - M.value.l - M.value.r) / Math.max(1, n.value))
+/** 下面的兩個文字在格子裡放不下時不寫：同一欄的範圍左邊也有 */
+const edges = computed(() => edgeTexts.value.map((texts) => ({ texts, fits: d3.sum(texts, (s) => estimateTextWidth(s, 9)) + 8 <= cellSize.value })))
 const PAD = 4
 const xPx = (c: number, v: number) => {
   const [lo, hi] = columns.value[c].extent
-  const x0 = M.l + c * cellSize.value + PAD
+  const x0 = M.value.l + c * cellSize.value + PAD
   return x0 + ((v - lo) / (hi - lo)) * (cellSize.value - PAD * 2)
 }
 const yPx = (r: number, v: number) => {
   const [lo, hi] = columns.value[r].extent
-  const y1 = M.t + (r + 1) * cellSize.value - PAD
+  const y1 = M.value.t + (r + 1) * cellSize.value - PAD
   return y1 - ((v - lo) / (hi - lo)) * (cellSize.value - PAD * 2)
 }
 const xVal = (c: number, px: number) => {
   const [lo, hi] = columns.value[c].extent
-  return lo + ((px - (M.l + c * cellSize.value + PAD)) / (cellSize.value - PAD * 2)) * (hi - lo)
+  return lo + ((px - (M.value.l + c * cellSize.value + PAD)) / (cellSize.value - PAD * 2)) * (hi - lo)
 }
 const yVal = (r: number, py: number) => {
   const [lo, hi] = columns.value[r].extent
-  return lo + ((M.t + (r + 1) * cellSize.value - PAD - py) / (cellSize.value - PAD * 2)) * (hi - lo)
+  return lo + ((M.value.t + (r + 1) * cellSize.value - PAD - py) / (cellSize.value - PAD * 2)) * (hi - lo)
 }
 
 // === 框選狀態 ===
@@ -495,8 +505,7 @@ const comparison = computed(() => (props.showComparison && brushState.value ? co
 const comparisonViews = computed(() =>
   comparison.value.map((c) => {
     const col = columns.value.find((x) => x.key === c.key)
-    const u = (v: number) => (col?.unit ? `${meanFmt(v)} ${col.unit}` : meanFmt(v))
-    return { key: c.key, text: t.value.compareItem(labelOf(c.key), `${c.z < 0 ? '−' : '+'}${Math.abs(c.z).toFixed(1)}σ`, u(c.mean), meanFmt(c.rest)) }
+    return { key: c.key, text: t.value.compareItem(labelOf(c.key), `${c.z < 0 ? '−' : '+'}${Math.abs(c.z).toFixed(1)}σ`, textIn(c.mean, col, 4), textIn(c.rest, col, 4, '')) }
   }),
 )
 const liveBrush = ref<{ row: number; col: number; px0: number; py0: number; px1: number; py1: number } | null>(null)
@@ -545,8 +554,8 @@ const cells = computed<Cell[]>(() => {
   const hasSel = !!brushState.value
   for (let row = 0; row < n.value; row++) {
     for (let col = 0; col < n.value; col++) {
-      const x = M.l + col * cs
-      const y = M.t + row * cs
+      const x = M.value.l + col * cs
+      const y = M.value.t + row * cs
       const kind: Cell['kind'] = row === col ? 'diag' : row > col ? 'lower' : 'upper'
       const cell: Cell = { row, col, kind, x, y, r: null, pairN: 0, selR: null, fit: null, label: '', points: [], bins: [], selBins: [] }
       if (kind === 'upper') {
@@ -600,7 +609,7 @@ type Tip =
 function fieldSummary(c: MatrixColumn): string {
   const ok = c.values.filter((v): v is number => v !== null)
   if (!ok.length) return '—'
-  const u = (v: number) => (c.unit ? `${fullFmt(v)} ${c.unit}` : fullFmt(v))
+  const u = (v: number) => textIn(v, c)
   return t.value.fieldText(u(Math.min(...ok)), u(ok.reduce((s, v) => s + v, 0) / ok.length), u(Math.max(...ok)))
 }
 function tipOf(row: number, col: number): Tip | null {
@@ -624,7 +633,7 @@ const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const c = hoverCell.value ?? cursor.value
   if (!c) return {}
-  const { x, y } = pointAt(hoverRow.value, c) ?? { x: M.l + (c.col + 0.5) * cellSize.value, y: M.t + (c.row + 0.5) * cellSize.value }
+  const { x, y } = pointAt(hoverRow.value, c) ?? { x: M.value.l + (c.col + 0.5) * cellSize.value, y: M.value.t + (c.row + 0.5) * cellSize.value }
   return tooltipPlacement(x, y, svgSize.value, svgSize.value)
 })
 /** 第 i 筆在這一格的位置；有缺值時沒有 */
@@ -693,8 +702,8 @@ function resizeBrush(e: PointerEvent): void {
   const b = liveBrush.value
   if (!b) return
   const p = localPoint(e)
-  const x0 = M.l + b.col * cellSize.value
-  const y0 = M.t + b.row * cellSize.value
+  const x0 = M.value.l + b.col * cellSize.value
+  const y0 = M.value.t + b.row * cellSize.value
   b.px1 = Math.min(x0 + cellSize.value, Math.max(x0, p.x))
   b.py1 = Math.min(y0 + cellSize.value, Math.max(y0, p.y))
 }

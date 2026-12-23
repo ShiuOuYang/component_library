@@ -185,6 +185,7 @@ import {
   type HorizonSort,
   type HorizonTime,
 } from './utils/horizon'
+import { numberText } from './utils/numberText'
 import type { XDomain } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -361,7 +362,7 @@ function bandColor(side: 1 | -1, band: number): string {
 }
 
 // ---- 文字 ----
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, sharedMax.value))
 const fmtValue = (v: number, unit?: string) => {
   const u = unit ?? props.unit
   return u ? `${fmt(v)} ${u}` : fmt(v)

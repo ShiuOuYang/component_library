@@ -37,7 +37,7 @@
           <g aria-hidden="true">
             <g v-for="t in ticks" :key="`t${t}`">
               <line :x1="x(t)" :x2="x(t)" :y1="M.top" :y2="chartHeight - M.bottom" :style="{ stroke: chartTheme.grid }" />
-              <text :x="x(t)" :y="chartHeight - M.bottom + 14" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ fmt(t) }}</text>
+              <text :x="x(t)" :y="chartHeight - M.bottom + 14" text-anchor="middle" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ tickText(t) }}</text>
             </g>
             <text v-if="showChangeCol" :x="chartWidth - 4" :y="M.top - 8" text-anchor="end" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ i18n.dumbbell.change }}</text>
           </g>
@@ -242,6 +242,7 @@ import {
   type DumbbellRow,
   type DumbbellSort,
 } from './utils/dumbbell'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -386,7 +387,11 @@ const dom = computed<[number, number]>(() => {
 })
 const xScale = computed(() => d3.scaleLinear().domain(dom.value).range([M.value.left, chartWidth.value - M.value.right]).nice())
 const x = (v: number) => xScale.value(v)
-const ticks = computed(() => xScale.value.ticks(Math.max(2, Math.floor((chartWidth.value - M.value.left - M.value.right) / 80))))
+const ticks = computed(() =>
+  countTicks(xScale.value.ticks(Math.max(2, Math.floor((chartWidth.value - M.value.left - M.value.right) / 80))), () =>
+    rows.value.every((r) => [r.before, r.after].every((v) => v === null || Number.isInteger(v)))
+  )
+)
 const rowH = computed(() => (chartHeight.value - M.value.top - M.value.bottom) / Math.max(1, sorted.value.length))
 const rowY = (i: number) => M.value.top + rowH.value * (i + 0.5)
 
@@ -423,8 +428,8 @@ function statusColor(r: DumbbellRow): string {
 }
 const lineColor = (r: DumbbellRow) => (r.status === 'neutral' ? r.color ?? chartPalette.primary : statusColor(r))
 const afterColor = (r: DumbbellRow) => r.color ?? (r.status === 'neutral' ? chartPalette.primary : statusColor(r))
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, dom.value[1] - dom.value[0]))
+const tickText = computed(() => ticksFormat(ticks.value, props.valueFormat))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const valueText = (v: number | null) => (v === null ? i18n.value.dumbbell.noValue : withUnit(fmt(v)))
 const signed = (s: string, v: number) => (v > 0 ? `+${s}` : s)

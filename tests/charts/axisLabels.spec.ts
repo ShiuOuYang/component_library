@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
-import { bandNameAttrs, bandNames, bandTicks, fitBandLabels, fitTickCount, rotatedHeight, rotatedRoom, TICK_HEIGHT, tickSpace, tiltedLabels, tiltTickText, widestTick } from '@/components/library/charts/utils/axisLabels'
+import { axisRoom, bandNameAttrs, bandNames, bandTicks, fitBandLabels, fitTickCount, rotatedHeight, rotatedRoom, TICK_HEIGHT, tickSpace, tickX, tiltedLabels, tiltTickText, widestTick } from '@/components/library/charts/utils/axisLabels'
 
 describe('X 刻度文字', () => {
   it('轉的角度越大佔越高；90 度時約為文字寬度；正負角度一樣', () => {
@@ -132,5 +132,25 @@ describe('長條下方的名稱', () => {
   it('文字的屬性：平放置中寫在下面；斜著寫時右上角對到長條', () => {
     expect(bandNameAttrs(false, 50, 200, 16)).toEqual({ x: 50, y: 216, 'text-anchor': 'middle' })
     expect(bandNameAttrs(true, 50, 200, 16)).toMatchObject({ transform: 'translate(50, 200) rotate(-45)', 'text-anchor': 'end' })
+  })
+})
+
+describe('軸旁邊的留白', () => {
+  it('照最長的刻度文字留；不少於 min，不超過 max', () => {
+    // 數字一個字算 0.6 個字高：9 個字 × 6 = 54
+    expect(axisRoom(['0', '1,234,567'], 10, { min: 44 })).toBe(64)
+    expect(axisRoom(['0', '1,234,567'], 10, { min: 44, beside: 30 })).toBe(84)
+    expect(axisRoom(['0', '50'], 10, { min: 44 })).toBe(44)
+    expect(axisRoom([], 10, { min: 44 })).toBe(44)
+    expect(axisRoom(['0', '1,234,567'], 10, { min: 44, max: 50 })).toBe(50)
+    expect(axisRoom(['0', '1,234,567'], 10, { min: 44, max: 20 }), '圖很窄時還是有 min').toBe(44)
+  })
+
+  it('兩端的刻度會超出圖時往裡移，中間的不動', () => {
+    // 6 個字 × 6 = 36，一半 18
+    expect(tickX(100, '10,000', 10, 200)).toBe(100)
+    expect(tickX(195, '10,000', 10, 200)).toBe(182)
+    expect(tickX(5, '10,000', 10, 200)).toBe(18)
+    expect(tickX(0, '10,000', 10, 200, -40), '左邊還有留白').toBe(0)
   })
 })

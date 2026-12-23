@@ -181,6 +181,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { slopeDomain, slopeItems, slopeMovers, slopeSelectionStats, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 
@@ -285,8 +286,12 @@ const fromText = computed(() => props.fromLabel || t.value.from)
 const toText = computed(() => props.toLabel || t.value.to)
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+/** 全部數值的範圍：很窄時多留幾位小數 */
+const valueSpan = computed(() => {
+  const [lo, hi] = d3.extent(items.value.flatMap((it) => [it.from, it.to]))
+  return lo === undefined ? 0 : hi - lo
+})
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 6, valueSpan.value))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('+.1%')
 const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
@@ -354,7 +359,7 @@ const selStats = computed(() => slopeSelectionStats(items.value, props.selected)
 const statsChange = computed(() => {
   const s = selStats.value
   if (!s) return ''
-  const abs = withUnit(signed(Number(s.delta.toPrecision(6))))
+  const abs = withUnit(signed(s.delta))
   return s.pct === null ? abs : t.value.withPct(abs, pctFormat(s.pct))
 })
 

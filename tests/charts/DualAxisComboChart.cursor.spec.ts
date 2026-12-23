@@ -65,6 +65,15 @@ async function press(w: VueWrapper, key: string, init: KeyboardEventInit = {}) {
 }
 
 describe('內建提示框', () => {
+  it('軸的範圍很窄時多留幾位小數，看得出差別', async () => {
+    const near = { ...bare, showDots: true, yValue: (d: Pt) => 10000 + d.y / 1000 }
+    const w = await mountChart({ layers: [near], xScaleType: 'linear', yLeftDomain: [10000, 10000.01], tooltipTrigger: 'axis' })
+    await hoverAt(w, 44, 100)
+    expect(rows(w).join()).toContain('10,000.001')
+    await hoverAt(w, 88, 100)
+    expect(rows(w).join()).toContain('10,000.002')
+  })
+
   it('滑到一段長條：列出同一個 X 的每一筆與合計，指到的那一筆標出來', async () => {
     const w = await mountChart()
     setUnder(w.findAll('rect.stacked-bar')[1].element) // a 的 2 月

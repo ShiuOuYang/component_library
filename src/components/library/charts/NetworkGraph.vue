@@ -211,6 +211,7 @@ import {
   type NetworkNode,
   type NetworkNodeInput,
 } from './utils/network'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -485,7 +486,7 @@ function labelShown(n: NetworkNode): boolean {
 }
 
 // ---- 文字 ----
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format(',~f')(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 function nodeLines(n: NetworkNode): string[] {
   const s = i18n.value.network
   const lines = [n.label]

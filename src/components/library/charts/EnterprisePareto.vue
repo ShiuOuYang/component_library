@@ -127,6 +127,7 @@ import { axisSpace, bandFrame, bandTicks, tiltTickText, widestTick } from './uti
 import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { placeTitle } from './utils/chartTitle'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 
 /**
  * EnterprisePareto —— 柏拉圖
@@ -312,7 +313,7 @@ const props = withDefaults(defineProps<EnterpriseParetoProps>(), {
   otherLabel: undefined,
 
   title: '',
-  valueFormat: (value: number) => d3.format(',')(Math.round(value * 100) / 100),
+  valueFormat: (value: number) => numberText(value, 2, 0, 2),
   animationDuration: 500,
   emptyText: undefined,
 
@@ -394,8 +395,9 @@ const leftDomain = computed<[number, number]>(() => {
   return d3.scaleLinear().domain([0, max * 1.1]).nice().domain() as [number, number]
 })
 
-const leftFormat = (count: number): ((v: number) => string) => {
-  const format = props.yAxisLeftFormat ?? d3.tickFormat(...leftDomain.value, count)
+const leftTicks = (count: number): number[] => countTicks(d3.ticks(...leftDomain.value, count), () => cumulativeData.value.every((d) => Number.isInteger(valueOf(d))))
+const leftFormat = (ticks: readonly number[]): ((v: number) => string) => {
+  const format = ticksFormat(ticks, props.yAxisLeftFormat)
   return (v) => String(format(v) ?? '')
 }
 const rightFormat = (v: number): string => String(props.yAxisRightFormat(v) ?? '')
@@ -405,7 +407,10 @@ const hasRightAxis = computed(() => props.showCumulativeLine || props.showRefere
 const leftLabel = computed(() => props.yAxisLeftLabel ?? i18n.value.pareto.count)
 const rightLabel = computed(() => (hasRightAxis.value ? (props.yAxisRightLabel ?? i18n.value.pareto.cumulativeAxis) : ''))
 /** 兩邊刻度文字的寬度：用最多的刻度數來量，實際畫的只會更少 */
-const leftTicksWidth = computed(() => widestTick(d3.ticks(...leftDomain.value, 10).map(leftFormat(10))))
+const leftTicksWidth = computed(() => {
+  const ticks = leftTicks(10)
+  return widestTick(ticks.map(leftFormat(ticks)))
+})
 const rightTicksWidth = computed(() => (hasRightAxis.value ? widestTick(d3.ticks(0, 100, 10).map(rightFormat)) : 0))
 
 const frame = computed(() =>
@@ -888,8 +893,9 @@ function renderAxes(ms: number): void {
   tiltTickText(animateAxis(xAxis, ms).call(d3.axisBottom(xScale.value).tickValues(shown).tickFormat(label)).selectAll('text'), frame.value.rotate)
 
   const n = yTickCount.value
-  const format = leftFormat(n)
-  animateAxis(left, ms).call(d3.axisLeft(yScaleLeft.value).ticks(n).tickFormat((v) => format(Number(v))))
+  const ticks = leftTicks(n)
+  const format = leftFormat(ticks)
+  animateAxis(left, ms).call(d3.axisLeft(yScaleLeft.value).tickValues(ticks).tickFormat((v) => format(Number(v))))
   if (hasRightAxis.value) animateAxis(right, ms).call(d3.axisRight(yScaleRight.value).ticks(n).tickFormat((v) => rightFormat(Number(v))))
   else right.interrupt().selectAll('*').remove()
 }

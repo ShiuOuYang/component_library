@@ -160,6 +160,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { findIcicleNode, icicleLayout, icicleStep, icicleView, lerpView, searchIcicle, type IcicleDatum, type IcicleMove, type IcicleNode, type IcicleView } from './utils/icicle'
+import { numberText } from './utils/numberText'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
@@ -340,8 +341,7 @@ const crumbs = computed(() => {
 const focusChildren = computed(() => (focusNode.value?.childIds ?? []).map((id) => byId.value.get(id)).filter((n): n is IcicleNode => !!n))
 
 // === 文字 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const pctFormat = d3.format('.1%')
 const pct = (v: number) => pctFormat(v)

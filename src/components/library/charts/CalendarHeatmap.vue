@@ -157,6 +157,7 @@ import {
   type CalendarDatum,
   type CalendarRangeSummary,
 } from './utils/calendarHeatmap'
+import { numberText } from './utils/numberText'
 
 /**
  * CalendarHeatmap —— 日曆熱圖（每天一格，顏色深淺代表數值）
@@ -317,8 +318,7 @@ function cellStyle(c: CalendarCell): Record<string, string | number> {
 }
 
 // ---- 文字 ----
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const valueText = (v: number | null) => (v === null ? i18n.value.calendarHeatmap.noData : `${fmt(v)}${props.unit ? ` ${props.unit}` : ''}`)
 const fullDate = (d: Date) => i18n.value.calendar.fullDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), i18n.value.calendar.weekdaysLong[d.getDay()])
 const monthLabel = (d: Date) => new Intl.DateTimeFormat(i18n.value.code, { month: 'short' }).format(d)

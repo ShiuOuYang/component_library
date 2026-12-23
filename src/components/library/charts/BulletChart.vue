@@ -125,6 +125,7 @@ import { useFrameRows } from './composables/useFrameHeight'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -231,12 +232,10 @@ const focusable = computed(() => props.enableTooltip || interactive.value)
 const STATUS_COLOR = { good: chartPalette.good, warning: chartPalette.warning, critical: chartPalette.critical }
 const STATUS_ICON = { good: '●', warning: '▲', critical: '✕' }
 
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(6))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const pct = (r: number) => `${(r * 100).toFixed(3)}%`
 const ratioPct = (r: number) => d3.format('.1%')(r)
-const signedFmt = d3.format('+,~f')
-const signed = (v: number) => (props.valueFormat ? `${v > 0 ? '+' : ''}${props.valueFormat(v)}` : signedFmt(Number(v.toPrecision(6))))
+const signed = (v: number) => `${v > 0 ? '+' : ''}${fmt(v)}`
 const withUnit = (item: BulletItem, s: string) => `${s}${item.unit ?? ''}`
 const vTip = useTooltipFit()
 /** 提示框水平位置：跟著實際值，但不貼邊 */

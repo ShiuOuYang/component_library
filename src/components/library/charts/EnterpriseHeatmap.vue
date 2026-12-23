@@ -159,6 +159,7 @@ import { heatmapCellKey, summarizeHeatmapCells, type HeatmapCellRef, type Heatma
 import { sortCategoryLabels } from './utils/sortCategories'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { spanDecimals } from './utils/numberText'
 
 /**
  * EnterpriseHeatmap —— 熱力圖
@@ -476,8 +477,12 @@ const xText = (v: string): string => String((props.xAxisFormat ? props.xAxisForm
 const yText = (v: string): string => String((props.yAxisFormat ? props.yAxisFormat(v) : v) ?? '')
 
 const countFormat = d3.format(',')
-const decimalFormat = d3.format(',.1f')
-const formatValue = (v: number): string => String((props.cellValueFormat ?? (props.aggregate === 'count' ? countFormat : decimalFormat))(v) ?? '')
+/** 一位小數；數值的範圍不到 1 時（0.012～0.035）多留幾位 */
+const decimalFormat = computed(() => {
+  const [lo, hi] = valueRange.value ?? [0, 1]
+  return d3.format(`,.${Math.max(1, spanDecimals(hi - lo) - 1)}f`)
+})
+const formatValue = (v: number): string => String((props.cellValueFormat ?? (props.aggregate === 'count' ? countFormat : decimalFormat.value))(v) ?? '')
 const valueText = (c: HeatmapCell): string => (c.value === null ? i18n.value.heatmap.noValue : formatValue(c.value))
 const legendTitle = computed(() => props.colorLegendTitle ?? i18n.value.heatmap.value)
 const emptyLabel = computed(() => props.emptyText ?? i18n.value.chart.noData)

@@ -202,6 +202,7 @@ import {
   type WaferNotch,
   type WaferShape,
 } from './utils/waferMap'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -473,7 +474,7 @@ const gradientCss = computed(() => {
   return `linear-gradient(to right, ${parts.join(', ')})`
 })
 
-const formatValue = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('~r')(Number(v.toPrecision(4))))
+const formatValue = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4, valueDomain.value[1] - valueDomain.value[0]))
 const formatPct = (v: number) => `${(v * 100).toFixed(1)}%`
 
 // === 排版 ===

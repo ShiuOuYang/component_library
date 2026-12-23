@@ -200,6 +200,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { averageShare, stackKeys, peakShare, stackSeries, stackSpanSummary, type StackLayer, type StackMode } from './utils/stackedArea'
 import { baseFirst } from './utils/stackedBar'
+import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -357,8 +358,7 @@ const visibleKeys = computed(() => {
 const stack = computed(() => stackSeries(props.data, { xField: props.xField, keys: baseFirst(visibleKeys.value, (k) => k, baseLocal.value), mode: modeLocal.value }))
 
 // === 文字與顏色 ===
-const defaultFormat = d3.format(',~f')
-const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : defaultFormat(Number(v.toPrecision(4))))
+const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v, 4))
 const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const labelText = (x: string) => (props.labelFormat ? props.labelFormat(x) : x)
 const seriesLabel = (k: string) => props.seriesLabels[k] ?? k
@@ -377,9 +377,10 @@ const svgHeight = computed(() => Math.max(140, effectiveHeight.value))
 const yTickValues = computed(() => {
   if (modeLocal.value === 'stream') return []
   const s = d3.scaleLinear().domain(stack.value.domain).nice()
-  return s.ticks(5)
+  return countTicks(s.ticks(5), () => modeLocal.value === 'absolute' && stack.value.layers.every((l) => l.points.every((p) => Number.isInteger(p.value))))
 })
-const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${Math.round(v * 100)}%` : fmt(v))
+const tickText = computed(() => ticksFormat(yTickValues.value, props.valueFormat))
+const tickLabel = (v: number) => (modeLocal.value === 'percent' ? `${Math.round(v * 100)}%` : tickText.value(v))
 const M = computed(() => {
   const w = d3.max(yTickValues.value, (v) => estimateTextWidth(tickLabel(v), 10)) ?? 0
   return { l: Math.ceil(w) + 12, r: 12, t: props.unit && modeLocal.value === 'absolute' ? 24 : 10, b: 22 }
@@ -505,11 +506,12 @@ const spanView = computed(() => {
     ],
   }
 })
-/** 平均值取到整段平均的三位有效數字，各系列用同一個精度才好互相比較 */
+/** 平均值的小數取到整段平均的三位有效數字，各系列用同一個精度才好互相比較 */
 const fmtMean = (v: number) => {
   const m = spanSummary.value?.mean ?? 0
   if (!(m > 0)) return fmt(v)
-  const unit = 10 ** (Math.floor(Math.log10(m)) - 2)
+  // 🔧 整數部分不能捨掉：平均 12,345 不寫成 12,300
+  const unit = Math.min(1, 10 ** (Math.floor(Math.log10(m)) - 2))
   return fmt(Number((Math.round(v / unit) * unit).toPrecision(12)))
 }
 /** 帶正負號；四捨五入後是 0 就不寫符號 */

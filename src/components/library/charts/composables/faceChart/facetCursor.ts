@@ -5,7 +5,9 @@
  * X 一律用鍵表示：連續軸為數值（時間是毫秒），類別軸為類別文字。
  */
 import { padDomainForBars } from '../useChartScales'
+import { roundHalfUp } from '../../utils/kpi'
 import { autoYDomain, layerData, toNumber } from '../../utils/layerExtent'
+import { decimalsIn } from '../../utils/numberText'
 import { nearestIndex } from '../../utils/timeSeries'
 import { zhTW, type ChptLocale } from '../../../shared/locale'
 import type { ChartDatum, ChartLayer, ContinuousScaleType, XDomain, XScaleType, YDomain } from '../../types/chart.types'
@@ -174,18 +176,14 @@ export function facetValueAt(series: FacetSeries, x: FacetXKey): number | null {
   return i < 0 ? null : series.ys[i]
 }
 
-/** 小數位數（最多 4 位；浮點誤差不算） */
-export function decimalsOf(v: number): number {
-  if (!Number.isFinite(v)) return 0
-  for (let d = 0; d < 4; d++) if (Math.abs(v - Number(v.toFixed(d))) <= 1e-9 * Math.max(1, Math.abs(v))) return d
-  return 4
-}
-
 /** 平均值照資料的小數位數四捨五入；資料是整數而且平均不到 100 時多留一位 */
 export function roundLike(value: number, samples: readonly number[]): number {
-  const digits = samples.reduce((m, v) => Math.max(m, decimalsOf(v)), 0)
-  return Number(value.toFixed(digits === 0 && Math.abs(value) < 100 ? 1 : digits))
+  const digits = decimalsIn(samples)
+  return roundHalfUp(value, digits === 0 && Math.abs(value) < 100 ? 1 : digits)
 }
+
+/** 相加、相減後的浮點雜訊（0.1 + 0.2 = 0.30000000000000004） */
+const denoise = (v: number): number => Number(v.toPrecision(12))
 
 /** 顯示範圍內的摘要；沒有值時為 null */
 export function facetSeriesStat(series: FacetSeries, stat: FacetStat, domain: XDomain | null = null): number | null {
@@ -193,7 +191,7 @@ export function facetSeriesStat(series: FacetSeries, stat: FacetStat, domain: XD
   if (!values.length) return null
   if (stat === 'last') return values[values.length - 1]
   const total = values.reduce((a, v) => (stat === 'max' ? Math.max(a, v) : stat === 'min' ? Math.min(a, v) : a + v))
-  return stat === 'mean' ? roundLike(total / values.length, values) : Number(total.toFixed(4))
+  return stat === 'mean' ? roundLike(total / values.length, values) : denoise(total)
 }
 
 // ===== 事件前後 =====
@@ -237,7 +235,7 @@ export function facetBeforeAfter(series: FacetSeries, at: FacetXKey, size = 5, o
   return {
     before,
     after,
-    diff: before === null || after === null ? null : Number((after - before).toFixed(4)),
+    diff: before === null || after === null ? null : denoise(after - before),
     counts: [pre.length, post.length],
     from: pre[0]?.x ?? null,
     to: post.length ? post[post.length - 1].x : null,

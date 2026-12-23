@@ -127,7 +127,8 @@ import ChptIcon from '../ui/ChptIcon.vue'
 import FreshnessNote from './FreshnessNote.vue'
 import SparklineChart from './SparklineChart.vue'
 import { chartPalette } from './chartTheme'
-import { kpiChange, kpiDecimals, kpiPace, kpiStatus, kpiStreak, roundHalfUp, type KpiPace, type KpiStreak } from './utils/kpi'
+import { kpiChange, kpiPace, kpiStatus, kpiStreak, roundHalfUp, type KpiPace, type KpiStreak } from './utils/kpi'
+import { decimalsIn } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
 
@@ -318,7 +319,8 @@ function formatNumber(v: number, digits = props.precision): string {
   const n =
     digits !== undefined
       ? v.toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
-      : v.toLocaleString(t.value.code, { useGrouping: props.groupSeparator })
+      : // 最多三位小數；很小的數（0.00012）多留幾位，不會變成 0
+        v.toLocaleString(t.value.code, { maximumFractionDigits: decimalsIn([v], 3), useGrouping: props.groupSeparator })
   return `${props.prefix}${n}${props.suffix ? ` ${props.suffix}`.replace(/^ (%)$/, '$1') : ''}`
 }
 const formatTarget = (v: number) => (props.targetFormat ? props.targetFormat(v) : formatNumber(v))
@@ -344,7 +346,7 @@ function deltaParts(delta: number) {
 function fromTo(base: number, format: (v: number) => string = formatNumber): string {
   const v = numericValue.value
   if (v === null) return format(base)
-  const digits = props.precision ?? Math.max(kpiDecimals(base), kpiDecimals(v))
+  const digits = props.precision ?? decimalsIn([base, v], 3)
   const diff = roundHalfUp(roundHalfUp(v, digits) - roundHalfUp(base, digits), digits)
   const size = Math.abs(diff).toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
   return t.value.kpiCard.fromTo(format(base), format(v), `${signOf(diff)}${size}`)
@@ -405,7 +407,7 @@ const paceText = computed(() => {
   const p = pace.value
   if (!p || (props.elapsed as number) >= 1) return ''
   const l = t.value.kpiCard
-  const digits = props.precision ?? Math.max(kpiDecimals(numericValue.value as number), kpiDecimals(props.target as number))
+  const digits = props.precision ?? decimalsIn([numericValue.value as number, props.target as number])
   const text = (v: number) => (props.targetFormat ? props.targetFormat(v) : formatNumber(v, digits))
   return [
     p.settled ? '' : props.higherIsBetter ? l.paceExpected(text(p.expected)) : l.paceExpectedLow(text(p.expected)),

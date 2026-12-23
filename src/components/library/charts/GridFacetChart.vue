@@ -199,7 +199,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
 import DualAxisComboChart from './DualAxisComboChart.vue';
 import { useSideScroll } from './composables/useSideScroll'
-import { unionDomain, useFacetLayout, useGridFacetLayout } from './composables/faceChart/useFacetLayout'
+import { createYScale } from './composables/useChartScales'
+import { GRID_AXIS, unionDomain, useFacetLayout, useGridFacetLayout } from './composables/faceChart/useFacetLayout'
 import type { GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
 import type {
   FacetAxisDragEvent,
@@ -210,6 +211,7 @@ import type {
   BrushMode,
   ChartAxisDomainEvent,
   ChartLayer,
+  ChartMargin,
   ChartSelectionEvent,
   GridFacetCell,
   TooltipPayload,
@@ -219,8 +221,11 @@ import type {
 } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { yAxisTicks, yTickCountFor } from './composables/dualAxis/frameLayout';
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import { useTooltipFit } from './composables/useTooltipFit';
+import { axisSpace, widestTick } from './utils/axisLabels';
+import { numberText } from './utils/numberText';
 import { tooltipPlacement } from './utils/tooltipPlacement';
 import {
   applySharedLegend,
@@ -519,10 +524,25 @@ watch(
 )
 
 /** 右上角有摘要或放大按鈕時，上方多留一條，不要壓到圖 */
-const cellMargin = (f: GridFacet) => {
-  const m = getCellMargin(f.row, f.col)
-  return props.stat || props.expandable ? { ...m, top: 28 } : m
-}
+const withTools = (m: ChartMargin): ChartMargin => (props.stat || props.expandable ? { ...m, top: 28 } : m)
+
+/** 🔧 最左、最右兩欄照最長的 Y 刻度留白（原本固定 40px，「100,000」會切掉兩個字）；同一欄的每一列一樣寬，圖才對得齊 */
+const sideRoom = computed(() => {
+  const room = (left: boolean): number => {
+    const texts = gridFacets.value.filter((f) => f.col === (left ? 0 : cols.value - 1)).flatMap((f) => {
+      const domain = left ? getFacetYLeftDomain(f) : getFacetYRightDomain(f)
+      const { top, bottom } = withTools(getCellMargin(f.row, f.col))
+      const height = cellHeight.value - top - bottom
+      if (!domain || height <= 0) return []
+      const [scaleType, format] = left ? [f.yLeftScaleType, f.yLeftAxisFormat] : [f.yRightScaleType, f.yRightAxisFormat]
+      const { ticks, text } = yAxisTicks(createYScale(scaleType, domain, height).nice(), yTickCountFor(height), { scaleType, format })
+      return ticks.map((v) => String(text(v) ?? ''))
+    })
+    return Math.max(GRID_AXIS, axisSpace(widestTick(texts), false))
+  }
+  return { left: room(true), right: room(false) }
+})
+const cellMargin = (f: GridFacet) => withTools(getCellMargin(f.row, f.col, sideRoom.value))
 
 const cellName = (f: { xValue: unknown; yValue: unknown }): string => `${String(f.xValue)} · ${String(f.yValue)}`
 
@@ -535,9 +555,7 @@ const statTexts = computed(() => {
     const s = cellStats.value.get(d)
     if (!s) continue
     const axis = s.layer.yAxis === 'right' ? d.yRightAxisFormat : d.yLeftAxisFormat
-    // 至少四位有效數字；整數部分更長時不捨去
-    const digits = Math.min(21, Math.max(4, Math.ceil(Math.log10(Math.abs(s.value) + 1))))
-    const text = props.statFormat ? props.statFormat(s.value) : axis ? axis(s.value) : s.value.toLocaleString(i18n.value.code, { maximumSignificantDigits: digits })
+    const text = props.statFormat ? props.statFormat(s.value) : axis ? axis(s.value) : numberText(s.value, 4)
     // 堆疊長條沒指定段名時是各段相加，不必寫圖層類型
     const name = props.statSeries || (s.layer.type === 'stacked-bar' ? '' : layerLabel(s.layer, i18n.value))
     const kind = i18n.value.chart.facetStats[stat]

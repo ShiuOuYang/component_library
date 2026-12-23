@@ -53,7 +53,7 @@
         <g aria-hidden="true">
           <template v-for="tk in paretoTicks" :key="tk">
             <line :x1="px(tk)" :x2="px(tk)" :y1="PM.t" :y2="svgHeight - PM.b" :style="{ stroke: chartTheme.grid }" />
-            <text :x="px(tk)" :y="svgHeight - PM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmtNum(tk) }}</text>
+            <text :x="px(tk)" :y="svgHeight - PM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ paretoTickText(tk) }}</text>
           </template>
           <text :x="(PM.l + svgWidth - PM.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ hasT ? t.axisT : t.axisEffect }}</text>
         </g>
@@ -104,7 +104,7 @@
         <g aria-hidden="true">
           <template v-for="tk in meanTicks" :key="tk">
             <line :x1="MM.l" :x2="svgWidth - MM.r" :y1="my(tk)" :y2="my(tk)" :style="{ stroke: chartTheme.grid }" />
-            <text :x="MM.l - 6" :y="my(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+            <text :x="MM.l - 6" :y="my(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ meanTickText(tk) }}</text>
           </template>
           <text v-if="props.unit" :x="MM.l - 6" :y="MM.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
           <line :x1="MM.l" :x2="svgWidth - MM.r" :y1="my(analysis.mean)" :y2="my(analysis.mean)" stroke-dasharray="4 3" :style="{ stroke: chartTheme.textMuted }" />
@@ -137,8 +137,8 @@
           <line :x1="lowX(i)" :x2="highX(i)" :y1="my(m.low)" :y2="my(m.high)" stroke-width="2" :style="{ stroke: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="lowX(i)" :cy="my(m.low)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
           <circle :cx="highX(i)" :cy="my(m.high)" r="4" :style="{ fill: isMainSignificant(i) ? chartPalette.primary : chartPalette.deemphasis }" />
-          <text :x="lowX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 0), panelW / 2) }}</text>
-          <text :x="highX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 1), panelW / 2) }}</text>
+          <text :x="lowX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 0), panelW / 2 - 6) }}</text>
+          <text :x="highX(i)" :y="svgHeight - MM.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ clipText(levelText(i, 1), panelW / 2 - 6) }}</text>
         </g>
       </svg>
 
@@ -263,6 +263,8 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { analyzeDoe, codeDesign, factorLetter, interactionMeans, mainEffectMeans, type DoeEffect } from './utils/doe'
 import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { axisRoom } from './utils/axisLabels'
+import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipText } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -379,10 +381,9 @@ const barValue = (e: DoeEffect) => Math.abs(hasT.value ? e.t : e.effect)
 // ---- 格式 ----
 const fmt = (v: number) => {
   if (!Number.isFinite(v)) return '—'
-  if (props.valueFormat) return props.valueFormat(v)
-  return d3.format(Math.abs(v) >= 100 ? ',.1f' : '.3~g')(v)
+  return props.valueFormat ? props.valueFormat(v) : numberText(v, 3, meanSpan.value, Math.abs(v) >= 100 ? 1 : 0)
 }
-const fmtNum = (v: number) => d3.format('.3~g')(v)
+const fmtNum = (v: number) => numberText(v, 3)
 const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
 const methodText = computed(() => {
   const a = analysis.value
@@ -408,6 +409,7 @@ const paretoMax = computed(() => Math.max(hasT.value ? analysis.value.tCrit * 1.
 const paretoScale = computed(() => d3.scaleLinear().domain([0, paretoMax.value]).range([PM.value.l, svgWidth.value - PM.value.r]).nice())
 const px = (v: number) => paretoScale.value(v)
 const paretoTicks = computed(() => paretoScale.value.ticks(5))
+const paretoTickText = computed(() => ticksFormat(paretoTicks.value))
 /** 數值寫在長條右邊；會被臨界線穿過時寫到線的右邊 */
 function valueX(e: DoeEffect): number {
   const x = px(barValue(e)) + 4
@@ -416,9 +418,11 @@ function valueX(e: DoeEffect): number {
 }
 
 // ---- 主效果 ----
-const MM = { l: 52, r: 12, t: 26, b: 24 }
-const panelW = computed(() => (svgWidth.value - MM.l - MM.r) / Math.max(1, k.value))
-const panelX = (i: number) => MM.l + i * panelW.value
+const MMY = { t: 26, b: 24 }
+/** 左邊照最長的刻度留 */
+const MM = computed(() => ({ ...MMY, r: 12, l: axisRoom([...meanTicks.value.map(meanTickText.value), props.unit], 10, { min: 52, max: svgWidth.value * 0.35 }) }))
+const panelW = computed(() => (svgWidth.value - MM.value.l - MM.value.r) / Math.max(1, k.value))
+const panelX = (i: number) => MM.value.l + i * panelW.value
 const lowX = (i: number) => panelX(i) + panelW.value * 0.25
 const highX = (i: number) => panelX(i) + panelW.value * 0.75
 const meanScale = computed(() => {
@@ -427,9 +431,15 @@ const meanScale = computed(() => {
   const pad = (hi - lo || Math.abs(hi) || 1) * 0.1
   return d3.scaleLinear().domain([lo - pad, hi + pad]).nice()
 })
-const myScale = computed(() => meanScale.value.copy().range([svgHeight.value - MM.b, MM.t]))
+const myScale = computed(() => meanScale.value.copy().range([svgHeight.value - MMY.b, MMY.t]))
 const my = (v: number) => myScale.value(v)
 const meanTicks = computed(() => myScale.value.ticks(5))
+const meanTickText = computed(() => ticksFormat(meanTicks.value, props.valueFormat))
+/** 各水準平均的範圍：很窄時數值多留幾位小數 */
+const meanSpan = computed(() => {
+  const [lo, hi] = meanScale.value.domain()
+  return hi - lo
+})
 
 // ---- 交互作用（小圖排成格子，共用 y 範圍） ----
 const iCols = computed(() => Math.max(1, Math.min(3, pairs.value.length, Math.floor(svgWidth.value / 200))))
@@ -524,7 +534,7 @@ const tooltipStyle = computed(() => {
   }
   if (view.value === 'main') {
     const i = e.term.factors[0]
-    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.t + 20, svgWidth.value, svgHeight.value)
+    return tooltipPlacement(panelX(i) + panelW.value * 0.75, MM.value.t + 20, svgWidth.value, svgHeight.value)
   }
   const pi = pairs.value.findIndex((p) => pairKey(p) === e.term.key)
   return tooltipPlacement(ipx(Math.max(0, pi)) + iW.value - 20, ipy(Math.max(0, pi)) + 30, svgWidth.value, interHeight.value)

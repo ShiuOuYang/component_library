@@ -217,7 +217,7 @@ const propsRows = [
   { name: 'hiddenStatuses', type: 'string[]', def: '[]', desc: '隱藏的狀態，可用 v-model:hidden-statuses；點圖例也會切換' },
   { name: 'xDomain / yDomain', type: '[min, max] | null', def: 'null', desc: '座標範圍（例如板子尺寸）；未指定時依資料並外推 domainPadding。這是預設視窗：資料超出時，往外縮或平移仍看得到範圍外的點，「重設縮放」回到這個範圍' },
   { name: 'equalAspect', type: 'boolean', def: 'true', desc: 'X、Y 每單位像素相同，繪圖區置中' },
-  { name: 'showEndTicks / endTickFormat', type: 'boolean / (v) => string', def: "true / ',.1f'", desc: '在軸兩端標出範圍端點值（如 15,643.0）' },
+  { name: 'showEndTicks / endTickFormat', type: 'boolean / (v) => string', def: 'true / 千分位、1 位小數', desc: '在軸兩端標出範圍端點值（如 15,643.0）；座標的範圍不到 1 時自動多留幾位小數' },
   { name: 'tickFormat', type: '(v) => string', def: "d3.format(',')", desc: '一般刻度格式' },
   { name: 'pointRadius / pointOpacity', type: 'number', def: '3.5 / 1', desc: '點的大小與不透明度' },
   { name: 'showLegend / showCounts / showGrid', type: 'boolean', def: 'true / false / true', desc: '圖例、圖例筆數、格線' },

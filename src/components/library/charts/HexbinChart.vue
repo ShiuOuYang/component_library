@@ -53,7 +53,7 @@
             <line v-for="v in yTicks" :key="`gy${v}`" x1="0" :x2="plotW" :y1="yScale(v)" :y2="yScale(v)" />
           </g>
           <g aria-hidden="true" font-size="11" :style="{ fill: chartTheme.textMuted }">
-            <text v-for="v in xTicks" :key="`tx${v}`" :x="xScale(v)" :y="plotH + 16" text-anchor="middle">{{ xTickText(v) }}</text>
+            <text v-for="v in xTicks" :key="`tx${v}`" :x="tickX(xScale(v), xTickText(v), 11, plotW + M.r, -M.l)" :y="plotH + 16" text-anchor="middle">{{ xTickText(v) }}</text>
             <text v-for="v in yTicks" :key="`ty${v}`" x="-8" :y="yScale(v)" text-anchor="end" dy="0.32em">{{ yTickText(v) }}</text>
           </g>
           <line aria-hidden="true" x1="0" :x2="plotW" :y1="plotH" :y2="plotH" :style="{ stroke: chartTheme.axis }" />
@@ -258,6 +258,8 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
 import { inBrush, marginalFit, type BrushRange } from './utils/marginalScatter'
 import { pearson } from './utils/correlation'
+import { axisRoom, tickX } from './utils/axisLabels'
+import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 
 /**
@@ -410,9 +412,11 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 const chartW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 
-const M = { t: 12, r: 16, b: 44, l: 56 }
-const plotW = computed(() => Math.max(40, chartW.value - M.l - M.r))
-const plotH = computed(() => Math.max(40, svgHeight.value - M.t - M.b))
+const MY = { t: 12, b: 44 }
+/** 左邊照最長的刻度留 */
+const M = computed(() => ({ ...MY, r: 16, l: axisRoom(yTicks.value.map(yTickText), 11, { min: 56, beside: yTitle.value ? 32 : 12, max: chartW.value * 0.35 }) }))
+const plotW = computed(() => Math.max(40, chartW.value - M.value.l - M.value.r))
+const plotH = computed(() => Math.max(40, svgHeight.value - MY.t - MY.b))
 
 // === 資料 ===
 const values = computed(() =>
@@ -485,7 +489,7 @@ const fillOf = (count: number) => (interp.value ? interp.value(tScale.value(coun
 const opacityOf = (count: number) => (interp.value ? 1 : MIN_OPACITY + (1 - MIN_OPACITY) * tScale.value(count))
 
 /** 色階條的寬度：圖很窄時跟著縮 */
-const legendW = computed(() => Math.min(160, chartW.value - M.l - 12))
+const legendW = computed(() => Math.min(160, chartW.value - M.value.l - 12))
 const legendStops = computed(() =>
   [0, 0.25, 0.5, 0.75, 1].map((o) => ({
     o,
@@ -518,8 +522,10 @@ const refs = computed(() =>
 )
 
 // === 格式 ===
-const numFmt = d3.format(',~f')
-const fmtNum = (v: number, axis: 'x' | 'y') => (props.valueFormat ? props.valueFormat(v, axis) : numFmt(Number(v.toPrecision(4))))
+const fmtNum = (v: number, axis: 'x' | 'y') => {
+  const [lo, hi] = (axis === 'x' ? xScale : yScale).value.domain()
+  return props.valueFormat ? props.valueFormat(v, axis) : numberText(v, 4, hi - lo)
+}
 const fmtCount = (v: number) => d3.format(',')(v)
 const pct = (share: number) => d3.format('.1~%')(share)
 function rangeText(range: [number, number], axis: 'x' | 'y'): string {
@@ -760,7 +766,7 @@ function onPointer(event: MouseEvent): void {
     return
   }
   const rect = (event.currentTarget as Element).getBoundingClientRect()
-  show(k, event.clientX - rect.left + M.l, event.clientY - rect.top + M.t)
+  show(k, event.clientX - rect.left + M.value.l, event.clientY - rect.top + M.value.t)
 }
 function emitClick(k: number): void {
   const b = bins.value[k]
@@ -778,13 +784,13 @@ function onClick(event: MouseEvent): void {
   }
   const rect = (event.currentTarget as Element).getBoundingClientRect()
   // 觸控沒有 pointermove，點一下也要顯示提示
-  show(k, event.clientX - rect.left + M.l, event.clientY - rect.top + M.t)
+  show(k, event.clientX - rect.left + M.value.l, event.clientY - rect.top + M.value.t)
   emitClick(k)
 }
 function showAt(k: number): void {
   const b = bins.value[k]
   if (!b) return
-  show(k, b.cx + M.l, b.cy + M.t)
+  show(k, b.cx + M.value.l, b.cy + M.value.t)
 }
 const KEY_DIR: Record<string, HexDirection> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 function onKeydown(event: KeyboardEvent): void {

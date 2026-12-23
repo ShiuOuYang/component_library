@@ -801,7 +801,7 @@ const sparkProps = [
   { name: 'color / accentColor', type: 'string | null', def: 'null / null', desc: '走勢的顏色（預設淡化色）與最新一點的顏色（預設類別色第 1 號）' },
   { name: 'showLastPoint / showMinMax', type: 'boolean', def: 'true / false', desc: '最新一點（或最後一根長條）用強調色；標出最高最低點' },
   { name: 'referenceValue', type: 'number | null', def: 'null', desc: '參考線（例如目標值）' },
-  { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '提示框與摘要的數值格式' },
+  { name: 'valueFormat', type: '(v) => string', def: '千分位、最多 6 位小數', desc: '提示框與摘要的數值格式' },
   { name: 'title', type: 'string', def: "''", desc: '讀螢幕的摘要名稱（畫面上不顯示）；摘要會念出筆數、首尾、最高最低' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑鼠移動時，垂直線對到最近的一點並顯示數值、與前一點的差異' },
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的點（索引；v-model:selected）；有選取時滑過其他點顯示與它的差異' },
@@ -838,7 +838,7 @@ const gaugeProps = [
   { name: 'sweep', type: 'number', def: '240', desc: '掃描角度（度，90～300）；180 是半圓' },
   { name: 'thickness', type: 'number', def: '14', desc: '弧的粗細（以 200 寬為基準）' },
   { name: 'title / unit', type: 'string', def: "'' / ''", desc: '數值下方的名稱（也是讀螢幕的名稱）、數值後的單位' },
-  { name: 'valueFormat', type: '(v) => string', def: "d3.format(',~f')", desc: '數值格式' },
+  { name: 'valueFormat', type: '(v) => string', def: '千分位、最多 6 位小數', desc: '數值格式' },
   { name: 'showMinMax / showBands', type: 'boolean', def: 'true / true', desc: '兩端的最小最大值、外圈的區間細環' },
   { name: 'width / autoResize', type: 'number / boolean', def: '200 / false', desc: '寬度（高度依角度算）；autoResize 時寬度跟著容器' },
 ]

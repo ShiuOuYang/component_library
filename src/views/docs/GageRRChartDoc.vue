@@ -170,7 +170,7 @@ const props = [
   { name: 'width / panelHeight', type: 'number', def: '900 / 200', desc: '寬度（≥ 760 時兩欄）／每張小圖的高度' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
-  { name: 'valueFormat', type: '(v: number) => string', def: '4 位有效數字', desc: '量測值、標準差、SS / MS 的格式' },
+  { name: 'valueFormat', type: '(v: number) => string', def: '千分位，小數留 4 位有效數字', desc: '量測值、標準差、SS / MS 的格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字（其他資料問題會顯示原因）' },
 ]
 const dataRows = [

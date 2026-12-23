@@ -108,6 +108,7 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, type MetricNode, type MetricStatus, type ResolvedMetric } from './utils/metricTree'
+import { numberText, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 
@@ -305,7 +306,7 @@ const opMarks = computed(() =>
 )
 
 // ---- 文字與顏色 ----
-const fmt = (v: number, n: ResolvedMetric) => (props.valueFormat ? props.valueFormat(v, n) : `${d3.format(',.4~r')(v)}${n.unit ? ` ${n.unit}` : ''}`)
+const fmt = (v: number, n: ResolvedMetric) => (props.valueFormat ? props.valueFormat(v, n) : `${numberText(v, 4)}${n.unit ? ` ${n.unit}` : ''}`)
 const pct = (v: number, signed = true) => (signed ? d3.format('+.1%')(v) : d3.format('.1~%')(v))
 const statusColor = (s: MetricStatus) => (s === 'good' ? chartPalette.good : s === 'bad' ? chartPalette.critical : chartTheme.axis)
 const statusText = (s: MetricStatus) => (s === 'good' ? chartTheme.success : s === 'bad' ? chartTheme.danger : chartTheme.textMuted)
@@ -420,7 +421,7 @@ const detailText = computed(() => {
   parts.push(t.value.status[n.status])
   return parts.join(' · ')
 })
-const simInputValue = computed(() => (selectedNode.value?.value == null ? '' : String(Number(selectedNode.value.value.toPrecision(6)))))
+const simInputValue = computed(() => (selectedNode.value?.value == null ? '' : String(tidyNumber(selectedNode.value.value))))
 function isSimulated(n: ResolvedMetric): boolean {
   if (!simActive.value) return false
   const base = baseValues.value.get(n.id) ?? null
@@ -457,7 +458,7 @@ function onSimInput(e: Event) {
 function stepSim(s: number) {
   const n = selectedNode.value
   if (!n || n.value === null) return
-  setOverride(n.id, Number((n.value * (1 + s)).toPrecision(6)))
+  setOverride(n.id, tidyNumber(n.value * (1 + s)))
 }
 
 defineExpose({
