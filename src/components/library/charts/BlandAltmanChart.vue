@@ -52,8 +52,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="ba-svg block"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
+        class="ba-svg block touch-pan-y touch-pinch-zoom"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"

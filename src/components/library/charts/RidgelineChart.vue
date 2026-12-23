@@ -3,7 +3,7 @@
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div ref="containerRef" class="relative" :style="{ height: `${chartHeight}px` }">
       <p v-if="!series.groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.ridgeline.empty }}</p>
-      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" :class="{ 'touch-pan-y touch-pinch-zoom': props.showValueCursor && props.autoResize }" role="group" :aria-label="ariaLabel" @mousemove="onSvgMove" @mouseleave="onSvgLeave" @pointermove="onTouchMove">
+      <svg v-else :width="chartWidth" :height="chartHeight" class="block overflow-visible" :class="{ 'touch-pan-y touch-pinch-zoom': props.showValueCursor }" role="group" :aria-label="ariaLabel" @mousemove="onSvgMove" @mouseleave="onSvgLeave" @pointermove="onTouchMove">
         <!-- 刻度 -->
         <g aria-hidden="true">
           <g v-for="t in ticks" :key="`t${t}`">

@@ -48,8 +48,8 @@
       </button>
     </div>
 
-    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
-      <p v-if="!positions.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto" :style="{ minHeight: `${svgHeight}px` }">
+      <p v-if="!positions.length" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
@@ -74,11 +74,10 @@
         </g>
         <!-- y 軸 -->
         <g aria-hidden="true">
-          <template v-for="tk in yTicks" :key="tk">
-            <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
-            <text :x="M.l - 6" :y="y(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
-          </template>
-          <text v-if="props.unit" :x="M.l - 6" :y="M.t - 8" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
+          <line v-for="tk in yTicks" :key="tk" :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
+        </g>
+        <g aria-hidden="true">
+          <text v-for="(tk, i) in axisTicks" :key="i" :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tk.text }}</text>
         </g>
         <!-- 規格線 -->
         <g aria-hidden="true">
@@ -164,6 +163,7 @@
         </g>
         <text :x="M.l + (svgWidth - M.l - M.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ nameOf(posFactor!) }}</text>
       </svg>
+      <ChartAxisPin v-if="view[0] > 1" :ticks="axisTicks" :to="M.l" :content-width="svgWidth" :height="svgHeight" />
 
       <div
         v-if="tip"
@@ -231,8 +231,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -248,6 +250,7 @@ import {
   type MVPosition,
 } from './utils/multiVari'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -425,6 +428,8 @@ function locate(ps: MVPosition): [number, number] {
 
 // ---- 文字 ----
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : d3.format('.4~g')(v))
+/** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
+const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: fmt(v) })), ...(props.unit ? [{ y: M.value.t - 11.5, text: props.unit }] : [])])
 const fmtPct = (v: number) => `${d3.format('.1f')(v)}%`
 const fmtSigned = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
 const posLabel = (p: MVPosition) => p.cell.path.join(' / ')
@@ -445,6 +450,15 @@ function posLines(idx: number): string[] {
 }
 const posText = (idx: number) => posLines(idx).join(t.value.sep)
 
+// ---- 左右捲動 ----
+/** 第 idx 個位置的中心 */
+const flatX = (idx: number) => posX(...locate(positions.value[idx]))
+const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
+  width: () => svgWidth.value,
+  pinned: () => M.value.l,
+  initial: () => (selPositions.value.length ? flatX(positions.value.indexOf(selPositions.value[0])) : null),
+})
+
 // ---- 互動 ----
 const hoverInner = ref<string | null>(null)
 const pinnedInner = ref<string | null>(props.innerLevel)
@@ -463,7 +477,13 @@ const dimInner = (lv: string | null) => activeInner.value !== null && lv !== nul
 const selLocal = ref<string[]>(props.selected ? [...props.selected] : [])
 watch(
   () => props.selected,
-  (v) => (selLocal.value = v ? v.slice(-2) : []),
+  (v) => {
+    const next = v ? v.slice(-2) : []
+    // 外面改了選取：捲到新選的那一個。自己點的已經在裡面了，不動
+    const added = next.find((id) => !selLocal.value.includes(id) && posById.value.has(id))
+    selLocal.value = next
+    if (added) jumpTo(flatX(positions.value.indexOf(posById.value.get(added)!)))
+  },
 )
 function setSelected(ids: string[]): void {
   const next = ids.slice(-2)
@@ -498,6 +518,7 @@ function pickWidest(): void {
   kbPos.value = positions.value.indexOf(p)
   const id = multiVariPositionId(p)
   if (props.selectable && !selLocal.value.includes(id)) setSelected([...selLocal.value, id])
+  jumpTo(flatX(kbPos.value))
   announcement.value = posText(kbPos.value)
 }
 
@@ -531,12 +552,15 @@ const announcement = ref('')
 function selectPos(idx: number): void {
   kbPos.value = Math.max(0, Math.min(positions.value.length - 1, idx))
   activePos.value = kbPos.value
+  const at = flatX(kbPos.value)
+  // 最後一個連右邊的規格數值一起看
+  reveal(at - bandW.value / 2, kbPos.value === positions.value.length - 1 ? svgWidth.value : at + bandW.value / 2)
   announcement.value = posText(kbPos.value)
 }
 function onFocus(e: FocusEvent): void {
   kbFocus.value = isKeyboardFocus(e)
   // 🔧 用滑鼠、手指點的：提示框已經在點的位置，不要跳到鍵盤停的那一個；點空白處也不要冒出來
-  if (kbFocus.value && activePos.value === null) selectPos(Math.min(kbPos.value, positions.value.length - 1))
+  if (kbFocus.value && activePos.value === null) selectPos(startFrom(Math.min(kbPos.value, positions.value.length - 1), positions.value.length, flatX))
 }
 function onKey(e: KeyboardEvent): void {
   const n = positions.value.length

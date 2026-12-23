@@ -151,7 +151,7 @@ const props = [
   { name: 'showPoints', type: 'boolean', def: 'true', desc: '畫出個別量測值' },
   { name: 'showSummary', type: 'boolean', def: 'true', desc: '上方顯示各變異來源的平方和占比' },
   { name: 'lsl / usl / target', type: 'number | null', def: 'null', desc: '規格線' },
-  { name: 'width / height', type: 'number', def: '760 / 320', desc: '尺寸；位置太多時變寬並左右捲動' },
+  { name: 'width / height', type: 'number', def: '760 / 320', desc: '尺寸；位置太多時變寬並左右捲動，刻度固定在左邊' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '4 位有效數字', desc: '數值格式' },

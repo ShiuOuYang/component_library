@@ -20,8 +20,7 @@
     <svg
       :width="svgWidth"
       :height="svgHeight"
-      class="rg-svg block select-none"
-      :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
+      class="rg-svg block select-none touch-pan-y touch-pinch-zoom"
       role="img"
       tabindex="0"
       :aria-label="ariaLabel"
@@ -107,7 +106,7 @@
     </p>
 
     <!-- 區段 -->
-    <div v-if="times.length" v-scroll-region="t.segmentTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div v-if="times.length" v-scroll-region.pin="t.segmentTable" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="w-full whitespace-nowrap text-xs tabular-nums" data-segments>
         <thead>
           <tr class="text-left text-content-secondary">
@@ -130,7 +129,7 @@
             @mouseenter="hoverSeg = i"
             @mouseleave="hoverSeg = null"
           >
-            <th scope="row" class="py-1 pr-3 text-left font-normal">
+            <th scope="row" class="py-1 pr-3 text-left font-normal" :class="{ 'bg-surface-secondary': emphSeg === i }">
               <button
                 type="button"
                 class="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"

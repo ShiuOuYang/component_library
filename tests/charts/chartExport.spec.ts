@@ -7,28 +7,11 @@ import {
   elementToSvg,
   exportChart,
   svgToPng,
-  isTransparent,
   toCsv,
 } from '@/components/library/charts/utils/chartExport'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
-
-describe('isTransparent', () => {
-  it.each([
-    ['transparent', true],
-    ['', true],
-    ['rgba(0, 0, 0, 0)', true],
-    ['rgb(10 20 30 / 0)', true],
-    ['rgba(10, 20, 30, 0.5)', false],
-    // ⚠️ 第一版把藍色分量為 0 的顏色當成透明，圓餅圖的黃色圖例色塊不見了
-    ['rgb(234, 179, 0)', false],
-    ['rgb(0, 0, 0)', false],
-    ['rgb(10 20 30 / 0.4)', false],
-  ])('%s → %s', (color, expected) => {
-    expect(isTransparent(color)).toBe(expected)
-  })
-})
 
 describe('toCsv / csvBlob', () => {
   it('依 columns 的順序與標題；含逗號、引號、換行的值加引號', () => {

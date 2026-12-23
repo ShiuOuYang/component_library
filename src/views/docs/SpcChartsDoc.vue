@@ -317,7 +317,7 @@ const ewProps = [
   { name: 'target', type: 'number | null', def: 'null', desc: '目標值 μ0；null 時用資料平均' },
   { name: 'sigma', type: 'number | null', def: 'null', desc: '製程標準差；null 時用 MR̄ ÷ 1.128' },
   { name: 'showData', type: 'boolean', def: 'true', desc: 'EWMA 圖上畫出原始量測值（淡）' },
-  { name: 'width / height', type: 'number', def: '760 / 420', desc: '圖表尺寸（點很多時寬度會自動加寬並可捲動）' },
+  { name: 'width / height', type: 'number', def: '760 / 420', desc: '圖表尺寸；點很多時圖會加寬、在框裡左右捲動，一開始看最新的點，刻度固定在左邊' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器寬度調整' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題 / 單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: 'null', desc: '數值格式' },

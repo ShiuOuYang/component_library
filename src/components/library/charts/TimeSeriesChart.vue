@@ -40,8 +40,7 @@
         <svg
           :width="svgW"
           :height="chartH"
-          class="ts-svg block"
-          :class="{ 'touch-pan-y touch-pinch-zoom': draggable || props.autoResize }"
+          class="ts-svg block touch-pan-y touch-pinch-zoom"
           role="img"
           tabindex="0"
           :aria-label="ariaLabel"

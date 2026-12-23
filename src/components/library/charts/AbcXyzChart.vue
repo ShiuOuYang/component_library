@@ -54,7 +54,7 @@
 
     <p v-if="!result.rows.length" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <!-- 比手機還窄、放不下矩陣時在這裡左右捲動，不要被外層切掉 -->
-    <div v-else class="grid grid-cols-1 overflow-x-auto" data-plots>
+    <div v-else v-scroll-region.hint class="chart-scroller grid grid-cols-1 overflow-x-auto" data-plots>
       <div class="flex min-w-0 flex-wrap items-start gap-4">
         <!-- 3 × 3 矩陣 -->
         <svg :width="gridW" :height="GRID_H" class="block max-w-none shrink-0" role="group" :aria-label="t.matrixLabel" data-matrix>
@@ -154,19 +154,19 @@
         <span class="text-xs text-content-secondary" data-strategy>{{ t.strategy[selectedCell.abc + selectedCell.xyz] }}</span>
       </div>
       <p v-if="!selectedRows.length" class="text-xs text-content-tertiary">{{ t.noItems }}</p>
-      <div v-else class="relative grid grid-cols-1 overflow-x-auto">
+      <div v-else v-scroll-region.hint.pin class="chart-scroller relative grid grid-cols-1 overflow-x-auto">
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-left text-content-secondary">
               <template v-for="c in columns" :key="c.key">
-                <th scope="col" class="py-1 pr-3 font-medium" :class="{ 'text-right': c.key !== 'name' }" :aria-sort="sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined">
+                <th scope="col" class="whitespace-nowrap py-1 pr-3 font-medium" :class="{ 'text-right': c.key !== 'name' }" :aria-sort="sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined">
                   <button type="button" class="abc-sort relative" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
                     <!-- 箭頭放在欄位右邊的留白裡：換一欄排序時欄寬不變 -->
                     {{ c.label }}<span v-if="sort.key === c.key" class="absolute left-full top-1/2 -translate-y-1/2 text-[9px] leading-none" aria-hidden="true">{{ sort.dir === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
                 <!-- 占比跟金額的順序一樣，不另外排序 -->
-                <th v-if="c.key === 'value'" scope="col" class="py-1 pr-3 text-right font-medium">{{ t.colShare }}</th>
+                <th v-if="c.key === 'value'" scope="col" class="whitespace-nowrap py-1 pr-3 text-right font-medium">{{ t.colShare }}</th>
               </template>
             </tr>
           </thead>
@@ -179,7 +179,8 @@
               :data-row="r.id"
               :data-picked="r.id === pickedId ? '' : undefined"
             >
-              <th scope="row" class="py-1 pr-3 text-left font-normal">
+              <!-- 短的名稱一行放得下，長的才折行 -->
+              <th scope="row" class="min-w-24 py-1 pr-3 text-left font-normal" :class="{ 'bg-accent-subtle': r.id === pickedId }">
                 <button type="button" class="abc-item" :aria-pressed="r.id === pickedId" @click="toggleItem(r)">{{ r.name }}</button>
               </th>
               <td class="py-1 pr-3 text-right">{{ money(r.value) }}</td>
@@ -218,6 +219,7 @@ import {
   type AbcXyzThresholds,
 } from './utils/abcXyz'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
  * AbcXyzChart —— ABC / XYZ 庫存分析

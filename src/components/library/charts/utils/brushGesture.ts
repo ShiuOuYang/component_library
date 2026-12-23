@@ -3,6 +3,7 @@
  * @internal
  */
 import { pointer, type Selection } from 'd3'
+import { inSideScroll } from './sideScroll'
 
 /** 觸發 brush 的滑鼠或觸控事件 */
 export type BrushSource = MouseEvent | TouchEvent
@@ -52,6 +53,8 @@ export const isPageScroll = (source: Event | null | undefined): boolean => !!sou
  * d3 的 brush 與 zoom 會攔住每一個 touchmove（只改 touch-action 沒有用），圖佔滿手機的寬度時，頁面就捲不過去了。
  * 這裡看手指一開始往哪個方向動，問 take 這個動作歸不歸圖管（預設只有直的交給瀏覽器捲動）；
  * 歸圖管的話，之後往哪裡拖都可以。
+ *
+ * 圖比框寬、要左右捲才看得完時，左右滑是捲框（見 sideScroll.ts）。
  */
 export function letPageScroll<E extends SVGElement>(
   selection: Selection<E, unknown, null, undefined>,
@@ -64,7 +67,8 @@ export function letPageScroll<E extends SVGElement>(
   layer
     // SVG 裡的元素要是 block，touch-action 才有效
     .style('display', 'block')
-    .style('touch-action', 'pan-y')
+    // --chart-pan 在左右捲得動的框裡是 pan-x pan-y（styles/charts.css）
+    .style('touch-action', 'var(--chart-pan, pan-y)')
     .on(`touchstart.${name}`, function (event: TouchEvent, datum) {
       const pinch = event.touches.length > 1
       // 正在捲動時又放上第二根手指：還是捲動
@@ -80,7 +84,8 @@ export function letPageScroll<E extends SVGElement>(
         const { clientX, clientY } = event.changedTouches[0]
         const [dx, dy] = [Math.abs(clientX - gesture.x), Math.abs(clientY - gesture.y)]
         if (Math.max(dx, dy) < SLOP) return
-        gesture.kind = take(dy > dx ? 'y' : 'x') ? 'chart' : 'page'
+        const along = dy > dx ? 'y' : 'x'
+        gesture.kind = take(along) && !(along === 'x' && inSideScroll(this)) ? 'chart' : 'page'
       }
       if (gesture?.kind !== 'page') moved.call(this, event, datum)
     })

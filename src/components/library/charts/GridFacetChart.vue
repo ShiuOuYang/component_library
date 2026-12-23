@@ -49,121 +49,136 @@
     </div>
     <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>
 
-    <!-- 列標題（X 軸分面變數）：有 xFacetLabel 時顯示「標籤：值」，否則只顯示值 -->
+    <!-- 容器比格子的最小寬度窄時，在這個框裡左右捲；標題列與重設按鈕在框外，留在原處 -->
     <div
-      v-for="(colValue, colIndex) in uniqueXValues"
-      :key="`col-${colValue}`"
-      class="col-header"
-      :style="getColHeaderStyle(colIndex)"
+      ref="scrollRef"
+      v-scroll-region="title || i18n.chart.gridFaceted"
+      class="gf-scroller"
+      :class="{ 'is-scrolling': scrolls }"
+      :style="{ scrollPaddingLeft: `${headerWidth}px`, '--gf-rail': `${headerWidth}px` }"
     >
-      <span class="header-text" :title="headerText(xFacetLabel, colValue)">{{ headerText(xFacetLabel, colValue) }}</span>
-    </div>
-
-    <!-- 行標題（Y 軸分面變數） -->
-    <div
-      v-for="(rowValue, rowIndex) in uniqueYValues"
-      :key="`row-${rowValue}`"
-      class="row-header"
-      :style="getRowHeaderStyle(rowIndex)"
-    >
-      <span class="header-text" :title="headerText(yFacetLabel, rowValue)">{{ headerText(yFacetLabel, rowValue) }}</span>
-    </div>
-    
-    <!-- 圖表網格 -->
-    <div
-      v-for="facetData in gridFacets"
-      :key="facetData.id"
-      class="grid-cell"
-      :class="[
-        `grid-row-${facetData.row}`,
-        `grid-col-${facetData.col}`,
-        { 'grid-row-last': facetData.row === rows - 1 },
-        { 'grid-col-first': facetData.col === 0 },
-        { 'grid-col-last': facetData.col === cols - 1 }
-      ]"
-      :style="getGridCellStyle(facetData.row, facetData.col)"
-      role="group"
-      :aria-label="`${headerText(xFacetLabel, facetData.xValue)}，${headerText(yFacetLabel, facetData.yValue)}`"
-    >
-      <div v-if="stat || expandable" class="cell-tools" :style="{ right: `${cellMargin(facetData).right}px` }">
-        <span v-if="statTexts.get(facetData.id)" class="cell-stat" :title="statTexts.get(facetData.id)?.title" data-facet-stat>{{ statTexts.get(facetData.id)?.text }}</span>
-        <button
-          v-if="expandable && !expandedFacet"
-          type="button"
-          class="cell-expand"
-          :aria-label="i18n.chart.facetExpand(cellName(facetData))"
-          :data-expand="facetData.id"
-          data-export-ignore
-          @click="setExpanded(facetData.id)"
+      <div class="relative" :style="{ width: `${gridWidth}px`, height: `${gridHeight}px` }">
+        <!-- 列標題（X 軸分面變數）：有 xFacetLabel 時顯示「標籤：值」，否則只顯示值 -->
+        <div
+          v-for="(colValue, colIndex) in uniqueXValues"
+          :key="`col-${colValue}`"
+          class="col-header"
+          :style="getColHeaderStyle(colIndex)"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 1h4v4M11 1 7 5M5 11H1V7M1 11l4-4" /></svg>
-        </button>
-      </div>
-      <DualAxisComboChart
-        v-if="ready"
-        :key="`chart-${facetData.id}-reset${resetTrigger}${expandedFacet ? '-x' : ''}`"
-        :width="cellWidth"
-        :height="cellHeight"
-        :auto-resize="false"
-        :margin="cellMargin(facetData)"
-        :layers="cellContent.get(facetData.id)?.layers ?? []"
-        :x-scale-type="xScaleType"
-        :x-domain="getFacetXDomain(facetData)"
-        :x-axis-format="xAxisFormat || undefined"
-        :x-axis-label-rotate="xAxisLabelRotate"
-        :y-left-scale-type="facetData.yLeftScaleType || 'linear'"
-        :y-left-domain="getFacetYLeftDomain(facetData)"
-        :y-left-axis-format="facetData.yLeftAxisFormat"
-        :y-right-scale-type="facetData.yRightScaleType"
-        :y-right-domain="getFacetYRightDomain(facetData)"
-        :y-right-axis-format="facetData.yRightAxisFormat"
-        :trigger-lines="cellContent.get(facetData.id)?.triggerLines"
-        :enable-brush="enableBrush"
-        :brush-mode="brushMode"
-        :show-reset-button="false"
-        :show-grid="showGrid"
-        :animation-duration="300"
-        :title="''"
-        :enable-axis-drag="enableAxisDrag"
-        :enable-wheel-zoom="enableWheelZoom"
-        :keyboard="!!expandedFacet"
-        @selection-change="handleSelectionChange($event, facetData.id)"
-        @axis-drag="handleAxisDrag($event, facetData.id)"
-        @zoom-reset="handleResetZoom"
-      >
-        <!-- Tooltip 插槽：payload 型別由子元件的 slot 定義推論而來 -->
-        <template #tooltip="{ tooltipData, tooltipVisible }">
-          <slot
-            name="tooltip"
-            :tooltip-data="tooltipData"
-            :tooltip-visible="tooltipVisible"
-            :facet="facetData"
+          <span class="header-text" :title="headerText(xFacetLabel, colValue)">{{ headerText(xFacetLabel, colValue) }}</span>
+        </div>
+
+        <!-- 行標題（Y 軸分面變數）：左右捲動時固定在左邊。排在欄標題後面、格子前面，才會蓋住欄標題、又不擋到格子的提示框 -->
+        <div class="row-rail" :style="{ width: `${headerWidth}px`, clipPath: `inset(${titleBarHeight}px -8px 0 0)` }">
+          <div
+            v-for="(rowValue, rowIndex) in uniqueYValues"
+            :key="`row-${rowValue}`"
+            class="row-header"
+            :style="getRowHeaderStyle(rowIndex)"
           >
-            <div
-              v-if="tooltipVisible && tooltipData"
-              v-tip
-              class="default-tooltip"
-              role="tooltip"
-              data-tooltip
+            <span class="header-text" :title="headerText(yFacetLabel, rowValue)">{{ headerText(yFacetLabel, rowValue) }}</span>
+          </div>
+        </div>
+
+        <!-- 圖表網格 -->
+        <div
+          v-for="facetData in gridFacets"
+          :key="facetData.id"
+          class="grid-cell"
+          :class="[
+            `grid-row-${facetData.row}`,
+            `grid-col-${facetData.col}`,
+            { 'grid-row-last': facetData.row === rows - 1 },
+            { 'grid-col-first': facetData.col === 0 },
+            { 'grid-col-last': facetData.col === cols - 1 }
+          ]"
+          :style="getGridCellStyle(facetData.row, facetData.col)"
+          role="group"
+          :aria-label="`${headerText(xFacetLabel, facetData.xValue)}，${headerText(yFacetLabel, facetData.yValue)}`"
+        >
+          <div v-if="stat || expandable" class="cell-tools" :style="{ right: `${cellMargin(facetData).right}px` }">
+            <span v-if="statTexts.get(facetData.id)" class="cell-stat" :title="statTexts.get(facetData.id)?.title" data-facet-stat>{{ statTexts.get(facetData.id)?.text }}</span>
+            <button
+              v-if="expandable && !expandedFacet"
+              type="button"
+              class="cell-expand"
+              :aria-label="i18n.chart.facetExpand(cellName(facetData))"
+              :data-expand="facetData.id"
               data-export-ignore
-              :style="tooltipPlacement(tooltipData.position.containerX ?? 0, tooltipData.position.containerY ?? 0)"
+              @click="setExpanded(facetData.id)"
             >
-              <div class="tooltip-title">
-                {{ headerText(xFacetLabel, facetData.xValue) }} · {{ headerText(yFacetLabel, facetData.yValue) }}
-              </div>
-              <template v-for="(info, i) in [tooltipInfo(tooltipData, facetData)]" :key="i">
-                <div v-if="info.xRaw !== null" class="tooltip-x">{{ formatXValue(info.xRaw, xAxisFormat, i18n) }}</div>
-                <div v-for="row in info.rows" :key="row.label" class="tooltip-row">
-                  <span class="tooltip-swatch" :style="{ backgroundColor: row.color }" aria-hidden="true"></span>
-                  <span class="tooltip-label">{{ row.label }}</span>
-                  <span class="tooltip-value">{{ row.value }}</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 1h4v4M11 1 7 5M5 11H1V7M1 11l4-4" /></svg>
+            </button>
+          </div>
+          <DualAxisComboChart
+            v-if="ready"
+            :key="`chart-${facetData.id}-reset${resetTrigger}${expandedFacet ? '-x' : ''}`"
+            :width="cellWidth"
+            :height="cellHeight"
+            :auto-resize="false"
+            :margin="cellMargin(facetData)"
+            :layers="cellContent.get(facetData.id)?.layers ?? []"
+            :x-scale-type="xScaleType"
+            :x-domain="getFacetXDomain(facetData)"
+            :x-axis-format="xAxisFormat || undefined"
+            :x-axis-label-rotate="xAxisLabelRotate"
+            :y-left-scale-type="facetData.yLeftScaleType || 'linear'"
+            :y-left-domain="getFacetYLeftDomain(facetData)"
+            :y-left-axis-format="facetData.yLeftAxisFormat"
+            :y-right-scale-type="facetData.yRightScaleType"
+            :y-right-domain="getFacetYRightDomain(facetData)"
+            :y-right-axis-format="facetData.yRightAxisFormat"
+            :trigger-lines="cellContent.get(facetData.id)?.triggerLines"
+            :enable-brush="enableBrush"
+            :brush-mode="brushMode"
+            :show-reset-button="false"
+            :show-grid="showGrid"
+            :animation-duration="300"
+            :title="''"
+            :enable-axis-drag="enableAxisDrag"
+            :enable-wheel-zoom="enableWheelZoom"
+            :keyboard="!!expandedFacet"
+            @selection-change="handleSelectionChange($event, facetData.id)"
+            @axis-drag="handleAxisDrag($event, facetData.id)"
+            @zoom-reset="handleResetZoom"
+          >
+            <!-- Tooltip 插槽：payload 型別由子元件的 slot 定義推論而來 -->
+            <template #tooltip="{ tooltipData, tooltipVisible }">
+              <slot
+                name="tooltip"
+                :tooltip-data="tooltipData"
+                :tooltip-visible="tooltipVisible"
+                :facet="facetData"
+              >
+                <div
+                  v-if="tooltipVisible && tooltipData"
+                  v-tip
+                  class="default-tooltip"
+                  role="tooltip"
+                  data-tooltip
+                  data-export-ignore
+                  :style="tooltipPlacement(tooltipData.position.containerX ?? 0, tooltipData.position.containerY ?? 0)"
+                >
+                  <div class="tooltip-title">
+                    {{ headerText(xFacetLabel, facetData.xValue) }} · {{ headerText(yFacetLabel, facetData.yValue) }}
+                  </div>
+                  <template v-for="(info, i) in [tooltipInfo(tooltipData, facetData)]" :key="i">
+                    <div v-if="info.xRaw !== null" class="tooltip-x">{{ formatXValue(info.xRaw, xAxisFormat, i18n) }}</div>
+                    <div v-for="row in info.rows" :key="row.label" class="tooltip-row">
+                      <span class="tooltip-swatch" :style="{ backgroundColor: row.color }" aria-hidden="true"></span>
+                      <span class="tooltip-label">{{ row.label }}</span>
+                      <span class="tooltip-value">{{ row.value }}</span>
+                    </div>
+                  </template>
                 </div>
-              </template>
-            </div>
-          </slot>
-        </template>
-      </DualAxisComboChart>
+              </slot>
+            </template>
+          </DualAxisComboChart>
+        </div>
+      </div>
     </div>
+    <!-- 右邊還有沒看到的格子（格子有底色，畫在框的背景上會被蓋住） -->
+    <div v-if="scrolls" class="gf-more" :style="{ top: `${titleBarHeight}px` }" aria-hidden="true" data-scroll-edges data-export-ignore></div>
 
     <!-- 重置按鈕（全域） -->
     <button
@@ -181,8 +196,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
 import DualAxisComboChart from './DualAxisComboChart.vue';
+import { useSideScroll } from './composables/useSideScroll'
 import { unionDomain, useFacetLayout, useGridFacetLayout } from './composables/faceChart/useFacetLayout'
 import type { GridFacet, GridFacetDatum } from './composables/faceChart/useFacetLayout'
 import type {
@@ -202,6 +218,7 @@ import type {
   YDomain,
 } from './types/chart.types'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import { useTooltipFit } from './composables/useTooltipFit';
 import { tooltipPlacement } from './utils/tooltipPlacement';
@@ -394,6 +411,14 @@ const {
   ready,
 } = useFacetLayout(props, emit as (event: 'chart-resize', payload: { width: number; height: number }) => void);
 
+/** 每格至少約 160px 才看得清楚；容器更窄時格子維持這個寬度，在框裡左右捲（放大成一格、或欄很少時不必撐到 600） */
+const gridWidth: ComputedRef<number> = computed(() =>
+  props.autoResize ? Math.max(effectiveWidth.value, Math.min(600, props.headerWidth + cols.value * 160)) : effectiveWidth.value
+)
+/** 傳統的捲軸佔掉的高度（手機與 macOS 的捲軸浮在內容上，是 0）：不扣掉的話，最下面的 X 軸會被捲軸蓋住 */
+const barHeight = ref(0)
+const gridHeight = computed(() => effectiveHeight.value - barHeight.value)
+
 /** 版面計算要扣掉標題列（getter：保持對 props 的反應性） */
 const layoutProps = {
   get data() { return expandedFacet.value ? [expandedFacet.value] : props.data },
@@ -420,7 +445,19 @@ const {
   getColHeaderStyle,
   getRowHeaderStyle,
   getCellMargin,
-} = useGridFacetLayout(layoutProps, effectiveWidth, effectiveHeight);
+} = useGridFacetLayout(layoutProps, gridWidth, gridHeight);
+
+const scrollRef = ref<HTMLElement | null>(null)
+const scrolls = computed(() => gridWidth.value > effectiveWidth.value)
+// 捲軸出現或消失時，框的內容區高度會變，observer 就會通知
+const barObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+  const el = scrollRef.value
+  if (el) barHeight.value = el.offsetHeight - el.clientHeight
+})
+onMounted(() => scrollRef.value && barObserver?.observe(scrollRef.value))
+// 固定寬度的圖放在使用端自己的捲動容器裡
+useSideScroll(containerRef)
+onBeforeUnmount(() => barObserver?.disconnect())
 
 /**
  * 每格的圖層與參考線。圖例畫在圖下方 30px，格子放不下、只會露出上半截，所以預設不畫：
@@ -439,14 +476,9 @@ const cellContent = computed(
     )
 )
 
-/** 每格至少要這麼大才看得清楚；放大成一格、或欄列很少時不必撐到 600 × 400 */
+/** 每格至少要這麼高才看得清楚；放大成一格、或列很少時不必撐到 400。寬度不夠時左右捲（gridWidth） */
 const minSize = computed(() =>
-  props.autoResize
-    ? {
-        minWidth: `${Math.min(600, props.headerWidth + cols.value * 160)}px`,
-        minHeight: `${Math.min(400, titleBarHeight.value + props.headerHeight + rows.value * 110)}px`,
-      }
-    : {}
+  props.autoResize ? { minHeight: `${Math.min(400, titleBarHeight.value + props.headerHeight + rows.value * 110)}px` } : {}
 )
 
 const {
@@ -473,8 +505,8 @@ const fullLayout = useGridFacetLayout(
     get yFacetVar() { return props.yFacetVar },
     get xScaleType() { return props.xScaleType },
   },
-  effectiveWidth,
-  effectiveHeight,
+  gridWidth,
+  gridHeight,
 )
 const allFacets = computed(() => (expandedFacet.value ? fullLayout.gridFacets.value : gridFacets.value))
 
@@ -655,6 +687,57 @@ defineExpose({
   }
 }
 
+/* 捲動的框蓋滿整張圖；放得下時不捲也不裁切，跟沒有這一層一樣 */
+.gf-scroller {
+  position: absolute;
+  inset: 0;
+
+  &.is-scrolling {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--t-stroke-focus));
+    outline-offset: 2px;
+  }
+
+  // 捲過去之後，列標題右邊畫一道陰影：格子是從底下滑過去的
+  &[data-more-start] .row-rail {
+    box-shadow: 8px 0 8px -8px rgb(var(--t-content-primary) / 0.35);
+  }
+}
+
+.row-rail {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  height: 100%;
+  background-color: rgb(var(--t-surface-secondary));
+}
+
+.gf-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 14px;
+  background: linear-gradient(to left, rgb(var(--t-content-primary) / 0.18), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gf-scroller[data-more-end] ~ .gf-more {
+  opacity: 1;
+}
+
+/* 欄標題的文字：格子只剩一部分在畫面上時，字還是看得到 */
+.is-scrolling .col-header .header-text {
+  position: sticky;
+  left: var(--gf-rail);
+  right: 0;
+}
+
 .col-header,
 .row-header {
   background-color: rgb(var(--t-surface-secondary));
@@ -682,13 +765,16 @@ defineExpose({
 
 .grid-cell {
   background-color: rgb(var(--t-surface-primary));
-  transition: box-shadow 0.2s;
-  
-  &:hover {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    z-index: 5;
+
+  // 🔧 指到的格子用內框標示：原本的陰影要墊高 z-index 才看得到，格子裡的提示框就會被固定的列標題蓋住
+  &:hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
+    pointer-events: none;
   }
-  
+
   // 只在外圍顯示座標軸標籤
   &:not(.grid-col-first) :deep(.y-axis-left text) {
     display: none;

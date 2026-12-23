@@ -40,8 +40,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="ecdf-svg block select-none"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
+        class="ecdf-svg block select-none touch-pan-y touch-pinch-zoom"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"

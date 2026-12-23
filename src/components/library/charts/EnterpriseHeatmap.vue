@@ -13,7 +13,7 @@
       ref="svgRef"
       :width="effectiveWidth"
       :height="effectiveHeight"
-      :class="{ 'is-selectable': selectable && cells.length, 'touch-pan-y touch-pinch-zoom': autoResize && !enableBrush }"
+      :class="{ 'is-selectable': selectable && cells.length, 'touch-pan-y touch-pinch-zoom': !enableBrush }"
       role="group"
       :aria-label="svgAriaLabel"
       @mousemove="onMove"

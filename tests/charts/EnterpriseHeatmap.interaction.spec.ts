@@ -451,7 +451,7 @@ describe('框選縮放', () => {
     Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 1 })
     try {
       await show({ selectable: true })
-      expect(wrapper.find<SVGGElement>('.brush-layer').element.style.touchAction).toBe('pan-y')
+      expect(wrapper.find<SVGGElement>('.brush-layer').element.style.touchAction).toBe('var(--chart-pan, pan-y)')
       touch(overlay(), 'touchstart', [[150, 50]])
       expect(touch(overlay(), 'touchmove', [[152, 200]]).defaultPrevented).toBe(false)
       touch(overlay(), 'touchend', [], [[152, 200]])

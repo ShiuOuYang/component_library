@@ -1,8 +1,9 @@
 <template>
   <div class="scatter-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-    <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高） -->
-    <div ref="containerRef" class="relative min-h-0 flex-1" :style="props.autoResize ? { flexBasis: `${props.height}px` } : { height: `${props.height}px` }">
+    <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高）。
+         🔧 沒開 autoResize 時原本寫 height：在直排的 flex 裡，flex-1 會讓它不算數，高度變成 0，圖蓋到下面的內容 -->
+    <div ref="containerRef" class="relative min-h-0 flex-1" :style="{ flexBasis: `${props.height}px` }">
       <p v-if="!finite.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">
         {{ props.emptyText ?? i18n.scatter.empty }}
       </p>
@@ -53,8 +54,7 @@
         <svg
           :width="effectiveWidth"
           :height="effectiveHeight"
-          class="absolute left-0 top-0 block"
-          :class="{ 'touch-pan-y touch-pinch-zoom': props.brushable || props.autoResize }"
+          class="absolute left-0 top-0 block touch-pan-y touch-pinch-zoom"
           aria-hidden="true"
         >
           <defs>

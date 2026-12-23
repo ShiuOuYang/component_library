@@ -5,7 +5,7 @@ import { mountSample } from './mountSample'
 import { CHART_SAMPLES } from './samples'
 
 /** 不是圖表，或只是圖表的內部零件 */
-const NOT_CHARTS = ['ChptChartFrame', 'ChptKpiCard', 'ChartDataTable', 'FreshnessNote']
+const NOT_CHARTS = ['ChptChartFrame', 'ChptKpiCard', 'ChartAxisPin', 'ChartDataTable', 'FreshnessNote']
 const NAMES = CHART_SAMPLES.map((s) => s.name)
 
 let wrapper: VueWrapper | null = null

@@ -33,7 +33,7 @@
       </p>
     </template>
 
-    <div ref="containerRef" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div ref="containerRef" v-scroll-region class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <p v-if="!ready" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
 
       <!-- 標準化效果柏拉圖 -->

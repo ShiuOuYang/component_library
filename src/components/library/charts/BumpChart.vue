@@ -15,8 +15,8 @@
       </select>
       <button v-if="compareLocal" type="button" class="bp-link" data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
     </div>
-    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto overflow-y-hidden" :style="{ height: `${chartHeight + 2}px` }">
-      <p v-if="!rows.length || !props.periods.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>
+    <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto overflow-y-hidden" :style="{ minHeight: `${chartHeight}px` }">
+      <p v-if="!rows.length || !props.periods.length" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>
       <svg v-else :width="chartWidth" :height="chartHeight" class="block max-w-none overflow-visible" role="group" :aria-label="ariaLabel" @mouseleave="hoverName = null; hoverPoint = null">
         <!-- 比較的期間 -->
         <rect
@@ -72,8 +72,8 @@
             </template>
             <rect
               v-if="kbFocus === r.name"
-              :x="x(0) - dotR - 4"
-              :y="(pointY(r, firstIdx(r)) ?? M.top) - dotR - 4"
+              :x="x(ringAt(r)) - dotR - 4"
+              :y="(pointY(r, ringAt(r)) ?? M.top) - dotR - 4"
               :width="dotR * 2 + 8"
               :height="dotR * 2 + 8"
               rx="6"
@@ -142,6 +142,31 @@
           </template>
         </g>
       </svg>
+      <!-- 左右捲動：看不到右邊的名稱時，左邊寫看得到的第一期的順序 -->
+      <ChartAxisPin v-if="view[0] > 1 && pinTo" :to="pinTo" :content-width="chartWidth" :height="chartHeight" @mouseleave="hoverName = null">
+        <template v-if="props.display === 'value'">
+          <text v-for="tk in valueTicks" :key="`v${tk}`" x="0" :y="y(tk)" dy="0.35em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
+        </template>
+        <g
+          v-for="n in pinNames"
+          :key="n.row.index"
+          class="bp-pin cursor-pointer"
+          :style="{ transform: `translateY(${n.y}px)` }"
+          :data-pin-name="n.row.name"
+          @mouseenter="hoverName = n.row.name"
+          @click="toggle(n.row)"
+        >
+          <rect :x="TICKS" y="-9" :width="pinTo - TICKS" height="18" fill="transparent" />
+          <text
+            :x="pinTo - 3"
+            dy="0.35em"
+            text-anchor="end"
+            font-size="12"
+            :font-weight="emphasis(n.row) === 'on' ? 600 : 400"
+            :style="{ fill: chartTheme.text, opacity: emphasis(n.row) === 'off' ? 0.5 : 1 }"
+          >{{ shortLabel(n.row.name) }}</text>
+        </g>
+      </ChartAxisPin>
 
       <div
         v-if="tip"
@@ -205,8 +230,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -215,6 +242,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { bumpRows, compareBumpPeriods, maxRank, sortByLastRank, tieOffsets, type BumpRow, type BumpSeriesInput } from './utils/bump'
 import { dodgeLabels } from './utils/dumbbell'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
@@ -296,7 +324,7 @@ useTouchHover(containerRef, {
     hoverName.value = null
     hoverPoint.value = null
   },
-  marks: '[data-series], [data-point], [data-series-labels]',
+  marks: '[data-series], [data-point], [data-series-labels], [data-pin-name]',
 })
 
 // ---- 資料 ----
@@ -311,12 +339,16 @@ const lastIdx = (r: BumpRow) => {
 
 // ---- 版面 ----
 const M = { top: 28, bottom: 14 }
+/** 右邊的名稱後面，名次變化（▲12）占的寬度 */
+const CHANGE = 40
+/** 數值模式時最左邊留給刻度的寬度 */
+const TICKS = computed(() => (props.display === 'value' ? 40 : 0))
 const labelW = computed(() => {
   const units = d3.max(rows.value, (r) => [...r.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
   return Math.min(Math.max(MIN_CHART_WIDTH, effectiveWidth.value) * 0.22, Math.max(36, units * 6.5 + 8))
 })
 /** 圓點半徑 r、每期至少 step 寬時，整張圖要多寬 */
-const widthOf = (r: number, step: number) => (labelW.value + r) * 2 + 50 + (props.display === 'value' ? 40 : 0) + Math.max(0, props.periods.length - 1) * step
+const widthOf = (r: number, step: number) => (labelW.value + r) * 2 + 10 + CHANGE + TICKS.value + Math.max(0, props.periods.length - 1) * step
 /** 圓點大小與每期至少要有的寬度：放不下時先縮一號，還是放不下圖才變寬、在容器內左右捲動 */
 const fit = computed(() => {
   const [normal, small] = props.display === 'rank' ? [{ r: 10, step: 32 }, { r: 8, step: 24 }] : [{ r: 4.5, step: 32 }, { r: 4, step: 24 }]
@@ -325,9 +357,8 @@ const fit = computed(() => {
 const dotR = computed(() => fit.value.r)
 const chartWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value, widthOf(fit.value.r, fit.value.step)))
 const rankInDot = computed(() => props.display === 'rank')
-/** 數值模式時最左邊留給刻度 */
-const plotLeft = computed(() => labelW.value + dotR.value + 10 + (props.display === 'value' ? 40 : 0))
-const plotRight = computed(() => chartWidth.value - labelW.value - dotR.value - 40)
+const plotLeft = computed(() => labelW.value + dotR.value + 10 + TICKS.value)
+const plotRight = computed(() => chartWidth.value - labelW.value - dotR.value - CHANGE)
 const autoHeight = computed(() => M.top + (maxR.value - 1) * props.rowGap + M.bottom + 2 * dotR.value + 4)
 /** 在 ChptChartFrame 裡放得下時拉開名次的間距，放不下時不縮 */
 const chartHeight = useFrameHeight(props, { natural: () => props.height || autoHeight.value, min: () => (props.height ? 160 : autoHeight.value) })
@@ -420,6 +451,43 @@ function labelY(r: BumpRow, p: number): number {
   if (props.display === 'value') return dodged.value.get(`${r.name}@${p}`) ?? base
   const t = ties.value.get(p)?.get(r.name)
   return t && t.n > 1 ? base + (t.k - (t.n - 1) / 2) * 13 : base
+}
+
+// ---- 左右捲動 ----
+/** 左邊的名稱連刻度占到哪裡：第一期的圓點前面 */
+const namesTo = computed(() => plotLeft.value - dotR.value - 3)
+const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
+  width: () => chartWidth.value,
+  pinned: () => namesTo.value,
+  latest: true,
+})
+/** 固定在左邊的寬度：刻度一直在；名稱只在右邊的名稱捲出去時才寫，不占位置 */
+const pinTo = computed(() => (view.value[1] < chartWidth.value - CHANGE ? namesTo.value : TICKS.value))
+/** 看得到的第一期 */
+const firstSeen = computed(() => {
+  const i = props.periods.findIndex((_, p) => x(p) >= view.value[0] + pinTo.value)
+  return i < 0 ? props.periods.length - 1 : i
+})
+/** 名稱排在看得到的第一期的位置：跟旁邊的線對得起來 */
+const pinNames = computed(() => {
+  if (pinTo.value <= TICKS.value) return []
+  const p = firstSeen.value
+  const list = rows.value.filter((r) => pointY(r, p) !== null)
+  if (props.display === 'rank') return list.map((row) => ({ row, y: labelY(row, p) }))
+  const ys = dodgeLabels(
+    list.map((r) => pointY(r, p)!),
+    13,
+    plotTop.value - dotR.value,
+    plotBottom.value + dotR.value
+  )
+  return list.map((row, k) => ({ row, y: ys[k] }))
+})
+/** 鍵盤的外框畫在哪一期：正在看的那一期，沒有就是看得到的第一個點 */
+function ringAt(r: BumpRow): number {
+  const at = hoverPoint.value
+  if (at?.name === r.name && pointY(r, at.p) !== null) return at.p
+  for (let p = firstSeen.value; p < props.periods.length; p++) if (pointY(r, p) !== null) return p
+  return firstIdx(r)
 }
 
 // ---- 顏色與文字 ----
@@ -517,6 +585,7 @@ function pickPeriod(end: 0 | 1, raw: string): void {
     else next[0] = v > 0 ? v - 1 : v + 1
   }
   setCompare(next)
+  jumpTo(x(v))
 }
 const movers = computed(() => (compareLocal.value ? compareBumpPeriods(rows.value, compareLocal.value[0], compareLocal.value[1]) : []))
 const gainers = computed(() => movers.value.filter((m) => m.change > 0).slice(0, 3))
@@ -593,9 +662,12 @@ function onKey(e: KeyboardEvent, r: BumpRow): void {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault()
     const n = props.periods.length
-    const cur = hoverPoint.value?.name === r.name ? hoverPoint.value.p : e.key === 'ArrowRight' ? -1 : n
-    const p = Math.max(0, Math.min(n - 1, cur + (e.key === 'ArrowRight' ? 1 : -1)))
+    const step = e.key === 'ArrowRight' ? 1 : -1
+    // 第一次按：往右從看得到的第一期、往左從看得到的最後一期開始
+    const p = hoverPoint.value?.name === r.name ? Math.max(0, Math.min(n - 1, hoverPoint.value.p + step)) : startFrom(step > 0 ? 0 : n - 1, n, x)
     hoverPoint.value = { name: r.name, p }
+    // 最後一期連右邊的名稱一起看
+    reveal(x(p) - dotR.value, p === n - 1 ? chartWidth.value : x(p) + dotR.value)
     announcement.value = pointLines(r, p).join(i18n.value.bump.separator)
     return
   }
@@ -638,5 +710,14 @@ defineExpose({
 .bp-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 1px;
+}
+/* 捲動時名次換了，名稱滑到新的位置：看得出誰上誰下 */
+.bp-pin {
+  transition: transform 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-pin {
+    transition: none;
+  }
 }
 </style>

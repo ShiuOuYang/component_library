@@ -1,5 +1,5 @@
 /**
- * 圖表跟著容器大小（autoResize）時共用的樣式
+ * 圖表共用的樣式：跟著容器大小（autoResize）、在自己的框裡左右捲動
  */
 
 @layer components {
@@ -13,5 +13,85 @@
    */
   :where([data-chart-fit] svg:not([aria-hidden])) {
     max-width: 100%;
+  }
+
+  /** 旁邊還有沒看到的內容：手指在圖上左右滑是捲框，不是框選（見 charts/utils/sideScroll.ts） */
+  [data-more-start],
+  [data-more-end],
+  [data-side-scroll] {
+    --chart-pan: pan-x pan-y;
+  }
+  /* 圖面寫的是 Tailwind 的 touch-pan-y：補上左右 */
+  [data-side-scroll].touch-pan-y,
+  :is([data-more-start], [data-more-end], [data-side-scroll]) .touch-pan-y {
+    --tw-pan-x: pan-x;
+  }
+
+  /**
+   * 左右捲動的框（配合 v-scroll-region）：旁邊還有內容的那一側畫一道淡淡的陰影。
+   * 手機與 macOS 平常不顯示捲軸，內容剛好切在空白處時看不出來可以捲。不能用 mask，會切掉跳到框外的提示框
+   *
+   * - chart-scroller：畫在框的背景上，不佔位置、不擋滑鼠
+   * - chart-edges：框外面還有一層時（ChptChartFrame），緊接在框後面蓋一層。圖自己有底色的話，畫在背景上的會被擋住
+   */
+  .chart-scroller,
+  .chart-edges {
+    --edge: rgb(var(--t-content-primary) / 0.18);
+    background-repeat: no-repeat;
+    background-size: 14px 100%;
+  }
+  .chart-scroller[data-more-start],
+  [data-more-start] + .chart-edges {
+    background-image: linear-gradient(to right, var(--edge), transparent);
+    background-position: left;
+  }
+  .chart-scroller[data-more-end],
+  [data-more-end] + .chart-edges {
+    background-image: linear-gradient(to left, var(--edge), transparent);
+    background-position: right;
+  }
+  .chart-scroller[data-more-start][data-more-end],
+  [data-more-start][data-more-end] + .chart-edges {
+    background-image: linear-gradient(to right, var(--edge), transparent), linear-gradient(to left, var(--edge), transparent);
+    background-position: left, right;
+  }
+
+  /** 圖在捲動框裡拿到焦點：外框畫在捲動框上。畫在圖身上的話四邊都被框切掉，只剩角落幾個點 */
+  @supports selector(:has(*)) {
+    .chart-scroller:has(> svg:focus-visible) {
+      border-radius: 0.25rem;
+      box-shadow: 0 0 0 2px rgb(var(--t-stroke-focus));
+    }
+    .chart-scroller > svg:focus-visible {
+      box-shadow: none;
+    }
+  }
+
+  /**
+   * 表格的第一欄固定在左邊（v-scroll-region.pin）。
+   * :where() 不佔權重：選取的列在第一欄寫 bg-accent-subtle 就能蓋掉底色
+   */
+  :where([data-pin-first] tr > :first-child) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  :where([data-pin-first] thead tr > :first-child) {
+    z-index: 2;
+  }
+  :where([data-pin-first][data-more-start] tr > :first-child) {
+    background-color: var(--scroll-surface);
+  }
+  /* 右緣的分隔線與陰影：後面的內容從底下滑過去。border-collapse 的表格不畫 box-shadow，所以用偽元素 */
+  [data-pin-first][data-more-start] tr > :first-child::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 8px;
+    border-left: 1px solid rgb(var(--t-stroke-light));
+    background: linear-gradient(to right, rgb(var(--t-content-primary) / 0.12), transparent);
+    pointer-events: none;
   }
 }

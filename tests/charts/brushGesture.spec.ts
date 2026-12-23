@@ -81,11 +81,29 @@ describe('letPageScroll', () => {
   })
 
   it('左右的手勢留給框選，瀏覽器只處理上下捲動；重新掛上 brush 時也要重設', () => {
-    expect(layer.node()!.style.touchAction).toBe('pan-y')
+    expect(layer.node()!.style.touchAction).toBe('var(--chart-pan, pan-y)')
     layer.style('touch-action', null).call(letPageScroll)
-    expect(layer.node()!.style.touchAction).toBe('pan-y')
+    expect(layer.node()!.style.touchAction).toBe('var(--chart-pan, pan-y)')
     // SVG 裡的 <g>、<rect> 不是 block 的話，瀏覽器不理它的 touch-action
     expect(layer.node()!.style.display).toBe('block')
+  })
+
+  it('圖在左右捲得動的框裡：左右滑是捲框，不是框選；捲不動時照樣框選', () => {
+    const swipe = () => {
+      touch(node(), 'touchstart', [[50, 50]])
+      const { defaultPrevented } = touch(node(), 'touchmove', [[80, 52]])
+      touch(node(), 'touchend', [], [[80, 52]])
+      return defaultPrevented
+    }
+    // 🔧 原本框裡的圖都先拿去框選，旁邊的內容用手指到不了
+    for (const mark of ['data-more-start', 'data-more-end', 'data-side-scroll']) {
+      document.body.toggleAttribute(mark, true)
+      expect(swipe(), mark).toBe(false)
+      document.body.removeAttribute(mark)
+    }
+    expect(ends).toEqual(Array(3).fill({ selection: null, scroll: true }))
+    expect(swipe()).toBe(true)
+    expect(ends[3]).toEqual({ selection: [[50, 50], [80, 52]], scroll: false })
   })
 
   it('用在 d3.zoom：哪些動作歸圖管由呼叫端決定，每次按下重新問', () => {

@@ -155,7 +155,7 @@
       </div>
 
       <!-- 統計表：精確數字，也給螢幕閱讀器 -->
-      <div v-if="props.showStats" v-scroll-region="t.statsTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+      <div v-if="props.showStats" v-scroll-region.pin="t.statsTable" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="w-full whitespace-nowrap text-xs tabular-nums" data-stats>
           <thead>
             <tr class="text-left text-content-secondary">

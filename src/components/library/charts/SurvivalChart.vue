@@ -38,8 +38,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="sv-svg block"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
+        class="sv-svg block touch-pan-y touch-pinch-zoom"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"

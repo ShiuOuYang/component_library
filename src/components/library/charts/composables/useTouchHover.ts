@@ -1,4 +1,6 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
+import { inSideScroll } from '../utils/sideScroll'
+import { useSideScroll } from './useSideScroll'
 
 export interface UseTouchHoverOptions {
   /** 收起提示（沒有提示時不要送出事件） */
@@ -27,8 +29,11 @@ export const isTouch = (event: PointerEvent): boolean => event.pointerType === '
  *  - 左右滑：手指按著移動時沒有滑鼠事件，要從 pointermove 來。把回傳的 onPointermove 掛在收 mousemove 的同一個元素上
  *
  * 標記只有 mouseenter、整張圖才有 mouseleave 的圖要給 marks：不然游標移到空白處，上一個標記的提示框會一直留著
+ *
+ * 圖比外面左右捲的容器寬時，左右滑是捲容器，不跟（見 useSideScroll）
  */
-export function useTouchHover(target: Ref<Element | null | undefined>, options: UseTouchHoverOptions): { onPointermove: (event: PointerEvent) => void } {
+export function useTouchHover(target: Ref<HTMLElement | null | undefined>, options: UseTouchHoverOptions): { onPointermove: (event: PointerEvent) => void } {
+  const { check: checkScroll } = useSideScroll(target)
   let press: { id: number; x: number; y: number; kind: 'follow' | 'scroll' | null } | null = null
   /** 滑鼠最後一次在標記上的位置 */
   let seen: { x: number; y: number } | null = null
@@ -48,6 +53,7 @@ export function useTouchHover(target: Ref<Element | null | undefined>, options: 
     if (!isTouch(event)) return
     const el = event.target as Element
     if (target.value?.contains(el)) {
+      checkScroll()
       if (options.marks && !el.closest(`${options.marks}, ${CONTROLS}`)) options.clear()
       // 第二根手指（縮放頁面）：不跟
       press = press ? { ...press, kind: 'scroll' } : { id: event.pointerId, x: event.clientX, y: event.clientY, kind: null }
@@ -58,7 +64,7 @@ export function useTouchHover(target: Ref<Element | null | undefined>, options: 
     if (!press.kind) {
       const [dx, dy] = [Math.abs(event.clientX - press.x), Math.abs(event.clientY - press.y)]
       if (Math.max(dx, dy) < SLOP) return
-      press.kind = dx > dy ? 'follow' : 'scroll'
+      press.kind = dx > dy && !inSideScroll(event.target as Element) ? 'follow' : 'scroll'
     }
     if (press.kind === 'follow') options.follow(event)
   }

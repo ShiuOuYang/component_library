@@ -28,14 +28,13 @@
       </button>
       <span class="text-content-tertiary" data-filter-hint>{{ i18n.upset.filterHint }}</span>
     </div>
-    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${chartHeight + 2}px` }">
-      <p v-if="!cols.length && !filterActive" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
+    <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto" :style="{ minHeight: `${chartHeight}px`, scrollPaddingLeft: `${matrixX - SETBAR}px` }">
+      <p v-if="!cols.length && !filterActive" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.upset.empty }}</p>
       <svg v-else :width="svgWidth" :height="chartHeight" class="block max-w-none" role="group" :aria-label="ariaLabel" @mouseleave="onLeave">
         <!-- 交集長條 -->
         <g aria-hidden="true">
           <line v-for="tk in barTicks" :key="`g${tk}`" :x1="matrixX" :x2="matrixX + cols.length * cellW" :y1="barY(tk)" :y2="barY(tk)" :style="{ stroke: chartTheme.grid }" />
-          <text v-for="tk in barTicks" :key="`t${tk}`" :x="matrixX - 6" :y="barY(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
-          <text :x="matrixX - 6" :y="TOP - 6" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ i18n.upset.count }}</text>
+          <text v-for="(tk, i) in axisTicks" :key="`t${i}`" :x="matrixX - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tk.text }}</text>
         </g>
 
         <!-- 集合列的底色與名稱、集合大小 -->
@@ -57,10 +56,7 @@
             dy="0.35em"
             font-size="12"
             :text-decoration="filterState(s.name) === 'exclude' ? 'line-through' : undefined"
-            :style="{
-              fill: filterState(s.name) === 'include' ? chartTheme.accent : filterState(s.name) === 'exclude' ? chartTheme.textMuted : chartTheme.text,
-              fontWeight: hoverSet === r || filterState(s.name) === 'include' ? 600 : 400,
-            }"
+            :style="nameStyle(s, r)"
           >
             {{ shortLabel(s.name) }}
           </text>
@@ -108,6 +104,13 @@
           />
         </g>
       </svg>
+      <!-- 左右捲動：集合大小先捲走，名稱停在左邊 -->
+      <ChartAxisPin v-if="view[0] > 1" :ticks="axisTicks" :from="SETBAR" :to="matrixX" :content-width="svgWidth" :height="chartHeight" @mouseleave="onLeave">
+        <g v-for="(s, r) in setList" :key="s.name" class="cursor-pointer" :data-pin-set="s.name" @mouseenter="onSetEnter(r)" @click="onSetClick(s)">
+          <rect :x="SETBAR" :y="rowY(r) - ROW / 2" :width="matrixX - SETBAR" :height="ROW" :style="{ fill: r % 2 === 0 ? chartTheme.surfaceMuted : 'transparent', opacity: hoverSet === r ? 1 : 0.7 }" />
+          <text :x="SETBAR + 8" :y="rowY(r)" dy="0.35em" font-size="12" :text-decoration="filterState(s.name) === 'exclude' ? 'line-through' : undefined" :style="nameStyle(s, r)">{{ shortLabel(s.name) }}</text>
+        </g>
+      </ChartAxisPin>
 
       <div
         v-if="tip"
@@ -148,8 +151,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -171,6 +176,7 @@ import {
   type UpsetSort,
 } from './utils/upset'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -258,7 +264,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: onLeave, marks: '[data-set], [data-combo]' })
+useTouchHover(containerRef, { clear: onLeave, marks: '[data-set], [data-pin-set], [data-combo]' })
 
 // ---- 資料 ----
 const data = computed(() => buildUpset({ items: props.items, sets: props.sets }, props.setOrder))
@@ -297,7 +303,8 @@ const ROW = 24
 const SETBAR = 72
 const labelW = computed(() => {
   const units = d3.max(setList.value, (s) => [...s.name].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 1 : 2), 0)) ?? 4
-  return Math.min(160, Math.max(48, units * 6.5 + 12))
+  // 窄的時候名稱最多占四成，不然看不到幾個組合
+  return Math.min(160, Math.max(48, effectiveWidth.value * 0.4), Math.max(48, units * 6.5 + 12))
 })
 const matrixX = computed(() => SETBAR + labelW.value + 12)
 const cellW = computed(() => {
@@ -314,6 +321,16 @@ const rowY = (r: number) => matrixTop.value + ROW * r + ROW / 2
 const matrixBottom = computed(() => matrixTop.value + ROW * setList.value.length)
 const chartHeight = computed(() => matrixBottom.value + 8)
 const colX = (i: number) => matrixX.value + i * cellW.value + cellW.value / 2
+const { view, jumpTo } = useChartScroll(containerRef, {
+  width: () => svgWidth.value,
+  pinned: () => matrixX.value - SETBAR,
+  initial: () => comboX(selectedKey.value),
+})
+/** 某個組合的中心；不在畫面上時為 null */
+function comboX(key: string | null): number | null {
+  const i = key === null ? -1 : cols.value.findIndex((c) => c.key === key)
+  return i < 0 ? null : colX(i)
+}
 
 const maxCount = computed(() => d3.max(cols.value, (c) => c.count) ?? 1)
 const barScale = computed(() => d3.scaleLinear().domain([0, maxCount.value]).nice(4).range([TOP + barsH.value, TOP]))
@@ -339,6 +356,12 @@ const filterStateLabel = (name: string) => {
   const s = i18n.value.upset
   return st === 'include' ? s.filterInclude : st === 'exclude' ? s.filterExclude : s.filterAny
 }
+const nameStyle = (s: UpsetSet, r: number) => ({
+  fill: filterState(s.name) === 'include' ? chartTheme.accent : filterState(s.name) === 'exclude' ? chartTheme.textMuted : chartTheme.text,
+  fontWeight: hoverSet.value === r || filterState(s.name) === 'include' ? 600 : 400,
+})
+/** 上方長條的刻度：原圖與捲動時固定在左邊的那一份共用（標題寫在上面，y 是文字的中間） */
+const axisTicks = computed(() => [...barTicks.value.map((v) => ({ y: barY(v), text: fmt(v) })), { y: TOP - 13, text: i18n.value.upset.count }])
 const filterItems = computed(() => (filterActive.value ? upsetFilterItems(data.value, activeFilter.value) : []))
 const filterSummaryText = computed(() =>
   i18n.value.upset.filterSummary(cols.value.length, fmtCount(filterItems.value.length), pct(filterItems.value.length) || '0%')
@@ -351,7 +374,12 @@ const hoverSet = ref<number | null>(null)
 const selectedKey = ref<string | null>(props.selected)
 watch(
   () => props.selected,
-  (v) => (selectedKey.value = v)
+  (v) => {
+    if (v === selectedKey.value) return
+    selectedKey.value = v
+    const at = comboX(v)
+    if (at !== null) jumpTo(at)
+  }
 )
 const dimCol = (i: number, c: UpsetCombo) => {
   if (hoverSet.value !== null) return !member(c, setList.value[hoverSet.value].name)
@@ -408,7 +436,7 @@ const tip = computed(() => {
   }
   if (hoverSet.value !== null) {
     const st = setList.value[hoverSet.value]
-    return { lines: [st.name, s.setSize, `${fmtCount(st.size)}（${pct(st.size)}）`], style: tooltipPlacement(SETBAR + labelW.value, rowY(hoverSet.value), svgWidth.value, chartHeight.value) }
+    return { lines: [st.name, s.setSize, `${fmtCount(st.size)}（${pct(st.size)}）`], style: tooltipPlacement(Math.max(SETBAR, view.value[0]) + labelW.value, rowY(hoverSet.value), svgWidth.value, chartHeight.value) }
   }
   return null
 })
