@@ -120,7 +120,7 @@
         <span class="h-2 w-2 rounded-full" :style="{ background: c.color }" aria-hidden="true"></span>
         {{ c.label }} {{ c.count.toLocaleString() }}<template v-if="selectionInfo.total"> ({{ pct(c.count / selectionInfo.total) }})</template>
       </span>
-      <button type="button" class="ssm-link" data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
+      <button type="button" class="ssm-link" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
     </div>
     <p :id="`${clipId}-hint`" class="sr-only">{{ i18n.statusScatter.keyHint }}</p>
     <p class="sr-only" aria-live="polite">{{ announce }}</p>

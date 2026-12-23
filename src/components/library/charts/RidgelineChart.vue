@@ -126,9 +126,9 @@
       <span class="text-content-secondary">{{ i18n.ridgeline.medianDiff }} <strong class="tabular-nums text-content-primary" data-compare-median>{{ withUnit(signed(comparison.medianDiff)) }}</strong></span>
       <span class="text-content-secondary">{{ i18n.ridgeline.sdRatio }} <strong class="tabular-nums text-content-primary" data-compare-sd>{{ comparison.sdRatio === null ? '—' : `× ${d3.format('.2f')(comparison.sdRatio)}` }}</strong></span>
       <span v-if="comparison.outDiff !== null" class="text-content-secondary">{{ i18n.ridgeline.outDiff }} <strong class="tabular-nums" :style="{ color: comparison.outDiff > 0 ? chartTheme.danger : chartTheme.text }" data-compare-out>{{ signedPct(comparison.outDiff) }}</strong></span>
-      <button type="button" class="rl-link ml-auto" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
+      <button type="button" class="rl-link ml-auto" data-export-ignore data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
     </div>
-    <p v-else-if="selList.length === 1" class="flex flex-wrap items-baseline gap-x-2 text-xs text-content-tertiary" data-compare-hint>
+    <p v-else-if="selList.length === 1" class="flex flex-wrap items-baseline gap-x-2 text-xs text-content-tertiary" data-export-ignore data-compare-hint>
       {{ i18n.ridgeline.pickAnother(selList[0]) }}
       <button type="button" class="rl-link" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
     </p>

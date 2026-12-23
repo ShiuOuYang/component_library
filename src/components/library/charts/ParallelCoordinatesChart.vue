@@ -6,7 +6,7 @@
         v-if="findText"
         type="button"
         class="rounded-md border border-stroke-default px-2 py-0.5 text-xs text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-find-window
+        data-export-ignore data-find-window
         @click="findWindow"
       >{{ findText }}</button>
     </div>
@@ -121,14 +121,14 @@
         v-if="hasBrushes"
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-brushes
+        data-export-ignore data-clear-brushes
         @click="setBrushes({})"
       >{{ i18n.parallel.clear }}</button>
       <span v-if="notFound" data-find-none>{{ i18n.parallel.findNone }}</span>
       <span v-if="outcomeView" class="font-medium tabular-nums" :style="{ color: outcomeView.color }" data-outcome>{{ outcomeView.text }}</span>
       <span v-for="b in brushChips" :key="b.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-brush-chip="b.key">
         {{ b.text }}
-        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" @click="clearAxis(b.key)">✕</button>
+        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" data-export-ignore @click="clearAxis(b.key)">✕</button>
       </span>
     </div>
 
@@ -146,7 +146,7 @@
         </span>
       </template>
     </div>
-    <p class="text-xs text-content-tertiary">{{ i18n.parallel.hint }}{{ props.reversible ? i18n.parallel.hintReverse : '' }}</p>
+    <p class="text-xs text-content-tertiary" data-export-ignore>{{ i18n.parallel.hint }}{{ props.reversible ? i18n.parallel.hintReverse : '' }}</p>
   </div>
 </template>
 

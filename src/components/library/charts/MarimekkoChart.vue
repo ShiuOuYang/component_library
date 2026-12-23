@@ -173,8 +173,8 @@
           {{ colCompare ? t.compareTitle(colCompare.b, colCompare.a) : t.columnTitle(selCols[0].key, fmtValue(selCols[0].total), fmtPct(selCols[0].share)) }}
         </span>
         <span v-if="colCompare" class="tabular-nums" data-column-total>{{ t.totalShift(fmtValue(colCompare.totalA), fmtValue(colCompare.totalB)) }}</span>
-        <span v-else class="text-content-tertiary" data-column-hint>{{ t.pickAnother }}</span>
-        <button type="button" class="mk-link ml-auto" data-clear-columns @click="clearColumns">{{ t.clear }}</button>
+        <span v-else class="text-content-tertiary" data-export-ignore data-column-hint>{{ t.pickAnother }}</span>
+        <button type="button" class="mk-link ml-auto" data-export-ignore data-clear-columns @click="clearColumns">{{ t.clear }}</button>
       </div>
       <div class="flex flex-wrap gap-x-3 gap-y-1">
         <template v-if="colCompare">

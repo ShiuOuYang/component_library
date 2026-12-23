@@ -9,6 +9,7 @@
         class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="i18n.sunburst.search"
         :placeholder="i18n.sunburst.searchPlaceholder"
+        :data-export-ignore="query ? undefined : ''"
         data-sunburst-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.esc="onSearchEscape"
@@ -103,12 +104,12 @@
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
     </div>
-    <p v-if="layout.arcs.length && !query.trim()" class="text-xs text-content-tertiary">{{ i18n.sunburst.hint }}</p>
+    <p v-if="layout.arcs.length && !query.trim()" class="text-xs text-content-tertiary" data-export-ignore>{{ i18n.sunburst.hint }}</p>
     <!-- 搜尋結果：點一筆跳到它所在的那一層 -->
     <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.sunburst.matchCount(matches.length) : i18n.sunburst.noMatch(query.trim()) }}</span>
-        <button type="button" class="sb-link" data-clear-search @click="setQuery('')">{{ i18n.sunburst.clearSearch }}</button>
+        <button type="button" class="sb-link" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.sunburst.clearSearch }}</button>
       </div>
       <ul v-if="matches.length" class="flex flex-col gap-0.5">
         <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.path.join('/')">

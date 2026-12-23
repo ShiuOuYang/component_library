@@ -154,15 +154,15 @@
     <p v-if="props.rangeSelectable && groups.length" class="text-xs text-content-secondary" data-range>
       <template v-if="rangeText">
         <span class="tabular-nums text-content-primary" data-range-text>{{ rangeText }}</span>
-        <button type="button" class="ecdf-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="ecdf-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+      <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
 
     <!-- 探針的讀數：寫在下面，點了之後圖不會往下跳 -->
     <p v-if="probeText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-probe-text>
       {{ probeText }}
-      <button type="button" class="ecdf-link" data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
+      <button type="button" class="ecdf-link" data-export-ignore data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
     </p>
 
     <div class="sr-only">

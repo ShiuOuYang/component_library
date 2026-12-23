@@ -195,7 +195,7 @@
     <div v-if="pinX !== null" class="crosshair is-pinned" :style="{ left: `${pinX}px`, top: `${plotTop}px`, height: `${Math.max(0, plotBottom - plotTop)}px` }" data-pinned>
       <button type="button" class="crosshair-label is-pin" :aria-label="i18n.facetedChart.unpin(keyText(pinKey))" data-unpin @click="setPinned(null)">
         {{ keyText(pinKey) }}
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        <span class="material-symbols-outlined" aria-hidden="true" data-export-ignore>close</span>
       </button>
     </div>
 

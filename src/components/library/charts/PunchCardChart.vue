@@ -159,16 +159,16 @@
     <p v-if="props.rangeSelectable && grid.total" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
       <template v-if="block">
         <span class="tabular-nums text-content-primary" data-range-info>{{ blockText }}</span>
-        <button type="button" class="pc-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="pc-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
-      <span v-else data-range-hint>{{ t.rangeHint }}</span>
+      <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
     <p v-if="selCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
       {{ t.selected(selCell.row, colText(selCell.col)) }}
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

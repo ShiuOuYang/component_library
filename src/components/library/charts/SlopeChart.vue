@@ -114,7 +114,7 @@
         <button
           type="button"
           class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
+          data-export-ignore data-clear-selection
           @click="setSelected([])"
         >{{ t.clear }}</button>
       </span>

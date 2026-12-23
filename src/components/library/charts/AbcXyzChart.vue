@@ -17,6 +17,7 @@
         class="ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="t.search"
         :placeholder="t.searchPlaceholder"
+        :data-export-ignore="query ? undefined : ''"
         data-abc-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="matches.length && pick(matches[0])"
@@ -27,7 +28,7 @@
     <!-- 搜尋結果：在哪一格、多少金額 -->
     <div v-if="query.trim() && result.rows.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-match-panel>
       <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(num(matches.length)) : t.noMatch(query.trim()) }}</span>
-      <button type="button" class="abc-link" data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+      <button type="button" class="abc-link" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
       <button
         v-for="m in matches.slice(0, MAX_MATCHES)"
         :key="m.id"
@@ -144,7 +145,7 @@
     <ul v-if="result.rows.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
       <li v-for="a in ABC_CLASSES" :key="a" class="inline-flex items-center gap-1"><span class="inline-block size-2.5 rounded-sm" :style="{ background: abcColor(a) }" aria-hidden="true"></span>{{ t.abcName(a) }}</li>
       <li class="inline-flex items-center gap-1"><span class="inline-block h-0.5 w-4" :style="{ background: chartTheme.text }" aria-hidden="true"></span>{{ t.cumulative }}</li>
-      <li class="text-content-tertiary">{{ t.hint }}</li>
+      <li class="text-content-tertiary" data-export-ignore>{{ t.hint }}</li>
     </ul>
 
     <!-- 選取的格子 -->

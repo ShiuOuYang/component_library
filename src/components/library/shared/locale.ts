@@ -5481,6 +5481,8 @@ export interface ChptLocale {
     item: string
     share: string
     compareTitle: string
+    /** 接在 compareTitle 後面的操作說明，匯出的圖片裡沒有 */
+    compareHint: string
     compareRow: (name: string, oee: string, a: string, p: string, q: string) => string
     simHint: string
     simTitle: (loss: string, value: string, unit: string) => string
@@ -6620,6 +6622,8 @@ export interface ChptLocale {
     title: string
     empty: string
     overview: string
+    /** 接在 overview 後面的操作說明，匯出的圖片裡沒有 */
+    overviewHint: string
     inRange: (n: number) => string
     busiestSource: (name: string, n: number) => string
     busiestBucket: (range: string, n: number) => string
@@ -6837,6 +6841,8 @@ export interface ChptLocale {
     target: (v: string) => string
     status: Record<'good' | 'bad' | 'neutral' | 'none', string>
     hint: (tolerance: string) => string
+    /** 接在 hint 後面的操作說明，匯出的圖片裡沒有 */
+    expandHint: string
     nodeLabel: (label: string, value: string, target: string, variance: string, status: string, op: string) => string
     ops: Record<'+' | '-' | '×' | '÷', string>
     expanded: (label: string) => string
@@ -12706,7 +12712,8 @@ export const zhTW: ChptLocale = {
     waterfallLabel: (name, oee) => `${name} 的 OEE 損失瀑布，OEE ${oee}`,
     item: '項目',
     share: '占計畫時間',
-    compareTitle: '設備比較（點選查看）',
+    compareTitle: '設備比較',
+    compareHint: '（點選查看）',
     compareRow: (name, oee, a, p, q) => `${name} ${oee}（OEE），稼動率 ${a}，性能 ${p}，良率 ${q}`,
     simHint: '點損失長條（或聚焦後按 Enter）可模擬改善',
     simTitle: (l, v, u) => `模擬改善：${l}（目前 ${v} ${u}）`,
@@ -13873,7 +13880,8 @@ export const zhTW: ChptLocale = {
   eventDrop: {
     title: '事件時間軸',
     empty: '沒有事件',
-    overview: '事件密度（拖曳框選放大）',
+    overview: '事件密度',
+    overviewHint: '（拖曳框選放大）',
     inRange: (n) => `範圍內 ${n} 筆事件`,
     busiestSource: (name, n) => `最多：${name}（${n} 筆）`,
     busiestBucket: (range, n) => `最密集：${range}（${n} 筆）`,
@@ -14090,7 +14098,8 @@ export const zhTW: ChptLocale = {
     noTarget: '無目標',
     target: (v) => `目標 ${v}`,
     status: { good: '優於目標', bad: '落後目標', neutral: '接近目標', none: '無目標' },
-    hint: (tol) => `差異率在 ±${tol} 內算接近目標；點節點展開或收合`,
+    hint: (tol) => `差異率在 ±${tol} 內算接近目標`,
+    expandHint: '；點節點展開或收合',
     nodeLabel: (label, value, target, variance, status, op) =>
       [`${label} ${value}`, target, variance ? `${variance}（差異）` : '', status, op].filter(Boolean).join('，'),
     ops: { '+': '由下層相加', '-': '由下層相減', '×': '由下層相乘', '÷': '由下層相除' },

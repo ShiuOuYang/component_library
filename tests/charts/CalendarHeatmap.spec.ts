@@ -58,12 +58,12 @@ describe('CalendarHeatmap', () => {
     const r = w.find('rect[data-date="2026-11-06"]')
     expect(r.classes()).toContain('cursor-pointer')
     await r.trigger('mouseenter')
-    expect(w.find('[data-export-ignore]').text()).toContain('2026 年 11 月 6 日 星期五')
-    expect(w.find('[data-export-ignore]').text()).toContain('6 件')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('2026 年 11 月 6 日 星期五')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('6 件')
     await r.trigger('click')
     expect(clicks).toEqual([{ date: '2026-11-06', value: 6 }])
     await w.find('svg[role="application"]').trigger('mouseleave')
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
   })
 
   it('鍵盤：↑↓ 一天、←→ 一週、Home / End、Enter 點擊、Escape 離開；念出目前的格子', async () => {

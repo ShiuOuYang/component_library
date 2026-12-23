@@ -3,6 +3,7 @@ import { h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import { describeColumns, matrixHtml, sortRows, tableMatrix } from '@/components/library/charts/utils/dataTable'
+import { stubCanvas } from './exportLayout'
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
@@ -232,6 +233,49 @@ describe('ChptChartFrame 資料表', () => {
     await w.find('[data-sort-col="count"]').trigger('click')
     const csv = await (await vm.exportAs('csv')).text()
     expect(csv.replace('\ufeff', '').split('\r\n')).toEqual(['不良原因,數量,比例', '偏移,1450,0.55', '空焊,120,1.2', '缺件,,2'])
+  })
+})
+
+describe('ChptChartFrame 匯出圖片', () => {
+  it('工具列與更新時間不占位置（說明文字才用得到整個寬度），畫完還原，焦點留在按鈕上', async () => {
+    const w = mountFrame({ exportable: true, description: '單位：件', updatedAt: Date.now() })
+    const trigger = w.find('button[aria-haspopup]').element as HTMLElement
+    const aside = () => [...w.element.querySelectorAll<HTMLElement>('header [data-export-ignore]')].map((node) => node.style.position)
+    const drawing: string[][] = []
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this === w.element) drawing.push(aside())
+      return { x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100 } as DOMRect
+    })
+    trigger.focus()
+    await (w.vm as unknown as { exportAs: (f: string) => Promise<Blob> }).exportAs('svg')
+    expect(drawing[0]).toEqual(['absolute', 'absolute'])
+    expect(aside()).toEqual(['', ''])
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('匯出期間按鈕寫「匯出中…」、不停用（停用會丟掉焦點），選項先不能選；匯出完恢復', async () => {
+    stubCanvas()
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['png'])))
+    URL.createObjectURL = () => 'blob:x'
+    URL.revokeObjectURL = () => {}
+    // 圖片什麼時候畫好由測試決定
+    let drawn = () => {}
+    vi.stubGlobal('Image', class {
+      set onload(done: () => void) { drawn = done }
+    })
+    const w = mountFrame({ exportable: true, autoDownload: false, csvData: rows })
+    const trigger = w.find('button[aria-haspopup]')
+    await (await openMenu(w))[0].trigger('click')
+    expect(trigger.text()).toContain('匯出中…')
+    expect(trigger.attributes('disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(trigger.element)
+    expect((await openMenu(w)).map((item) => item.attributes('aria-disabled'))).toEqual(['true', 'true', 'true'])
+    drawn()
+    await vi.waitFor(() => expect(w.emitted('export')).toHaveLength(1))
+    await settle()
+    expect(trigger.text()).toContain('匯出')
+    expect(trigger.text()).not.toContain('匯出中')
+    expect(w.findAll('[role="menuitem"]').map((item) => item.attributes('aria-disabled'))).toEqual([undefined, undefined, undefined])
   })
 })
 

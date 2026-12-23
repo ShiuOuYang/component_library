@@ -191,7 +191,7 @@
           {{ i18n.dumbbell.meanChange }} <strong class="text-content-primary">{{ withUnit(signedNum(selSummary.meanDelta)) }}</strong>
         </span>
       </template>
-      <button type="button" class="db-link ml-auto" data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
+      <button type="button" class="db-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
     </div>
 
     <div class="sr-only">

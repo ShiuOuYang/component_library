@@ -25,12 +25,13 @@
           class="h-7 w-36 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-label="i18n.network.search"
           :placeholder="i18n.network.searchPlaceholder"
+          :data-export-ignore="query ? undefined : ''"
           data-network-search
           @input="setQuery(($event.target as HTMLInputElement).value)"
           @keydown.enter.prevent="matches[0] && goToMatch(matches[0])"
           @keydown.esc="onSearchEscape"
         />
-        <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" @click="b.run()">
+        <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" data-export-ignore @click="b.run()">
           <span class="material-symbols-outlined text-base" aria-hidden="true">{{ b.icon }}</span>
         </button>
       </div>
@@ -168,7 +169,7 @@
     <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.network.matchCount(matches.length) : i18n.network.noMatch(query.trim()) }}</span>
-        <button type="button" class="ng-link" data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
+        <button type="button" class="ng-link" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
       </div>
       <ul v-if="matches.length" class="flex flex-wrap gap-1">
         <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.id">

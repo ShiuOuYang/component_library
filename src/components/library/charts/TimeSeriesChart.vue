@@ -19,8 +19,8 @@
       <span v-if="limitLines.length" class="inline-flex items-center gap-1 tabular-nums" data-breaches>
         <span :class="breaches.length ? 'text-danger' : ''">{{ t.outText(breaches.length) }}</span>
         <template v-if="breaches.length">
-          <button type="button" class="ts-link" :aria-label="t.prevOut" data-prev-out @click="jumpOut(-1)">‹</button>
-          <button type="button" class="ts-link" :aria-label="t.nextOut" data-next-out @click="jumpOut(1)">›</button>
+          <button type="button" class="ts-link" :aria-label="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
+          <button type="button" class="ts-link" :aria-label="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
         </template>
       </span>
     </div>
@@ -249,13 +249,13 @@
     <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-range>
       <template v-if="rangeView">
         <span class="font-medium tabular-nums text-content-primary" data-range-text>{{ rangeView.text }}</span>
-        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
-        <button type="button" class="ts-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-export-ignore data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
+        <button type="button" class="ts-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         <span v-for="r in rangeView.rows" :key="r.series" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums" :data-range-series="r.series">
           <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>{{ r.text }}
         </span>
       </template>
-      <span v-else class="py-0.5" data-range-hint>{{ t.rangeHint }}</span>
+      <span v-else class="py-0.5" data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 

@@ -154,9 +154,9 @@
       <template v-if="regionLocal">
         <span class="font-medium text-content-primary" data-region-label>{{ i18n.waferMap.regionLabel(regionLocal.x0, regionLocal.x1, regionLocal.y0, regionLocal.y1) }}</span>
         <span class="tabular-nums text-content-secondary" data-region-stats>{{ regionText }}</span>
-        <button type="button" class="wm-link" data-clear-region @click="setRegion(null)">{{ i18n.waferMap.clearRegion }}</button>
+        <button type="button" class="wm-link" data-export-ignore data-clear-region @click="setRegion(null)">{{ i18n.waferMap.clearRegion }}</button>
       </template>
-      <span v-else class="text-content-tertiary" data-region-hint>{{ i18n.waferMap.regionHint }}</span>
+      <span v-else class="text-content-tertiary" data-export-ignore data-region-hint>{{ i18n.waferMap.regionHint }}</span>
     </div>
 
     <!-- 標題放在 dl 外面：dl 裡只能是 dt / dd 或包著它們的 div，不能兩種混用 -->

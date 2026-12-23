@@ -101,7 +101,7 @@
       <span v-if="selSummary.dataDays" data-range-total>{{ t.summaryTotal(fmtValue(selSummary.total)) }}</span>
       <span v-if="selSummary.mean !== null" data-range-mean>{{ t.summaryMean(fmtValue(selSummary.mean)) }}</span>
       <span v-if="selSummary.max && selSummary.dataDays > 1" data-range-max>{{ t.summaryMax(shortDate(selSummary.max.date), fmtValue(selSummary.max.value)) }}</span>
-      <button type="button" class="ch-link" data-clear-range @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="ch-link" data-export-ignore data-clear-range @click="setSelected(null)">{{ t.clear }}</button>
     </div>
     <!-- 圖例：少 → 多，每一格滑過顯示範圍 -->
     <div v-if="props.showLegend" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.calendarHeatmap.legend">

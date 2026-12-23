@@ -95,7 +95,7 @@
     <div v-if="rankingVisible" class="flex flex-col gap-1.5 text-xs" data-ranking>
       <div class="flex flex-wrap items-center gap-x-2">
         <span class="font-medium text-content-primary" aria-live="polite" data-ranking-title>{{ focusName ? i18n.correlation.pairsOf(focusName) : i18n.correlation.topPairs }}</span>
-        <button v-if="focusName" type="button" class="cm-link" data-clear-focus @click="setFocusField(null)">{{ i18n.correlation.clearFocus }}</button>
+        <button v-if="focusName" type="button" class="cm-link" data-export-ignore data-clear-focus @click="setFocusField(null)">{{ i18n.correlation.clearFocus }}</button>
       </div>
       <p v-if="!ranking.length" class="text-content-tertiary" data-ranking-empty>{{ i18n.correlation.noPairs(props.alpha) }}</p>
       <ol v-else class="flex flex-wrap gap-1.5">
@@ -122,6 +122,7 @@
         <button
           type="button"
           class="rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-export-ignore
           @click="pairKeys = null"
         >{{ i18n.correlation.closePair }}</button>
       </div>

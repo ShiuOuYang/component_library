@@ -28,7 +28,7 @@
           {{ entry.label }}
         </button>
       </div>
-      <label v-if="sortable && stat && !expandedFacet" class="flex flex-none items-center gap-1.5 text-xs text-content-secondary">
+      <label v-if="sortable && stat && !expandedFacet" class="flex flex-none items-center gap-1.5 text-xs text-content-secondary" :data-export-ignore="sortState === 'none' ? '' : undefined">
         {{ i18n.chart.facetSort }}
         <select
           class="h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -42,9 +42,9 @@
         </select>
       </label>
       <span v-if="expandable && expandedFacet" class="flex flex-none items-center gap-1 text-xs" role="group" :aria-label="expandedName" data-expanded-bar>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetPrev" data-facet-prev @click="stepExpanded(-1)">‹</button>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetNext" data-facet-next @click="stepExpanded(1)">›</button>
-        <button ref="backRef" type="button" class="gf-link" data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
+        <button type="button" class="gf-link" :aria-label="i18n.chart.facetPrev" data-export-ignore data-facet-prev @click="stepExpanded(-1)">‹</button>
+        <button type="button" class="gf-link" :aria-label="i18n.chart.facetNext" data-export-ignore data-facet-next @click="stepExpanded(1)">›</button>
+        <button ref="backRef" type="button" class="gf-link" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
       </span>
     </div>
     <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>

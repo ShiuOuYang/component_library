@@ -7,7 +7,7 @@
       <button
         type="button"
         class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-drill-back
+        data-export-ignore data-drill-back
         @click="drillUp"
       >
         <span aria-hidden="true">‹ </span>{{ i18n.pie.back }}

@@ -101,13 +101,13 @@
       >
         <span class="shrink-0 font-medium text-content-primary" data-selection-count>{{ i18n.heatmap.selectedCount(selectedLocal.length) }}</span>
         <span class="truncate tabular-nums text-content-secondary" :title="cornerBox.stats === statsText ? undefined : statsText" data-selection-stats>{{ cornerBox.stats }}</span>
-        <button type="button" class="hm-link" data-clear-selection @click="onClearClick">{{ i18n.heatmap.clearSelection }}</button>
+        <button type="button" class="hm-link" data-export-ignore data-clear-selection @click="onClearClick">{{ i18n.heatmap.clearSelection }}</button>
       </div>
       <!-- 與 StatusScatterMap、分面圖同一個文字與樣式 -->
       <button
         v-if="view.zoomed"
         type="button"
-        data-reset-zoom
+        data-export-ignore data-reset-zoom
         class="shrink-0 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         @click="onResetClick"
       >

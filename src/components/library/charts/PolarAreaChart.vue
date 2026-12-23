@@ -128,9 +128,9 @@
         <template v-if="rangeSummary">
           <span class="font-medium text-content-primary" data-range-label>{{ t.rangeLabel(rangeSummary.from, rangeSummary.to, rangeSummary.count) }}</span>
           <span class="tabular-nums" data-range-stats>{{ rangeStatsText }}</span>
-          <button type="button" class="pa-link" data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+          <button type="button" class="pa-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         </template>
-        <span v-else class="text-content-tertiary" data-range-hint>{{ t.rangeHint }}</span>
+        <span v-else class="text-content-tertiary" data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
       </div>
 
       <div v-if="grouped" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>

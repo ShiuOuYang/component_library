@@ -167,7 +167,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-probe
+        data-export-ignore data-clear-probe
         @click="setProbe(null)"
       >{{ t.clear }}</button>
     </p>

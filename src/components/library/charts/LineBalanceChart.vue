@@ -194,12 +194,12 @@
         <span class="inline-block w-4 border-t-2 border-dotted" :style="{ borderColor: chartTheme.textMuted }" aria-hidden="true"></span>{{ i18n.lineBalance.average(fmt(summary.average)) }}
       </span>
     </div>
-    <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary">{{ i18n.lineBalance.hint }}</p>
+    <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary" data-export-ignore>{{ i18n.lineBalance.hint }}</p>
 
     <!-- 拖過節拍線：原本的節拍與還原 -->
     <p v-if="taktChanged" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary">
       <span data-takt-from>{{ i18n.lineBalance.taktFrom(withUnit(originTakt as number)) }}</span>
-      <button type="button" class="lb-link" data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
+      <button type="button" class="lb-link" data-export-ignore data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
     </p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
     <span class="sr-only" aria-live="polite" data-takt-announce>{{ taktLive }}</span>

@@ -8,11 +8,11 @@
         <button
           type="button"
           class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-selection
+          data-export-ignore data-clear-selection
           @click="setSelected([])"
         >{{ i18n.boxPlot.clear }}</button>
       </template>
-      <span v-else class="text-content-tertiary">{{ i18n.boxPlot.selectHint }}</span>
+      <span v-else class="text-content-tertiary" data-export-ignore>{{ i18n.boxPlot.selectHint }}</span>
     </div>
 
     <svg

@@ -48,17 +48,17 @@ describe('SankeyChart', () => {
     await node('重工').trigger('mouseenter')
     // 重工 的上游：smt→mrb、mrb→rework；下游：rework→ok、rework→scrap；不在路徑上的：mrb→scrap
     expect(opacity()).toEqual(['0.65', '0.65', '0.08', '0.65', '0.65'])
-    expect(w.find('[data-export-ignore]').text()).toContain('流入 200 片')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('流入 200 片')
     expect(node('SMT').find('rect').attributes('style')).toContain('opacity: 1')
     await w.find('svg').trigger('mouseleave')
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
   })
 
   it('滑過連線：它與它的上下游；tooltip 顯示佔來源流出的比例', async () => {
     const { w, opacity } = mountIt()
     await w.findAll('path.sankey-link')[2].trigger('mouseenter') // mrb → scrap
     expect(opacity()).toEqual(['0.65', '0.08', '0.65', '0.08', '0.08'])
-    expect(w.find('[data-export-ignore]').text()).toContain('佔 MRB 流出的 33.3%')
+    expect(w.find('.absolute[data-export-ignore]').text()).toContain('佔 MRB 流出的 33.3%')
   })
 
   it('點擊節點 / 連線送出事件；有綁事件時是手形游標', async () => {
@@ -111,14 +111,14 @@ describe('SankeyChart', () => {
     await node('MRB').trigger('keydown', { key: 'Enter' })
     expect(clicks).toEqual([{ id: 'mrb', label: 'MRB', value: 300 }])
     await node('MRB').trigger('keydown', { key: 'Escape' })
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
     await node('MRB').trigger('keydown', { key: 'ArrowUp' }) // 同欄只有一個：不動
     await node('MRB').trigger('keydown', { key: 'x' })
     ;(node('SMT').element as unknown as HTMLElement).focus()
     await nextTick()
     await node('SMT').trigger('keydown', { key: 'ArrowLeft' }) // 沒有上游
     await node('SMT').trigger('blur')
-    expect(w.find('[data-export-ignore]').exists()).toBe(false)
+    expect(w.find('.absolute[data-export-ignore]').exists()).toBe(false)
   })
 
   it('顏色：節點指定色、連線跟來源 / 目標 / 中性', () => {

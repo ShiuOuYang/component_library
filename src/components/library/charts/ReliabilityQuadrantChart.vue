@@ -180,7 +180,7 @@
       >
         {{ t.memberItem(s.equipment, hours(s.downtime)) }}
       </button>
-      <button type="button" class="rq-link" data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
+      <button type="button" class="rq-link" data-export-ignore data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
     </div>
     <p v-if="noFailure.length && plotted.length" class="text-xs text-content-secondary" data-no-failure>{{ t.noFailureList(noFailure.map((s) => s.equipment).join(t.listSep)) }}</p>
     <p v-if="selectedEq && props.periods.length && trailPoints.length < 2" class="text-xs text-content-tertiary" data-no-trail>{{ t.noTrail }}</p>

@@ -55,14 +55,14 @@
           type="button"
           class="inline-flex items-center gap-1 rounded-full border border-danger px-2 py-0.5 text-danger hover:bg-danger-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :title="t.oocHint"
-          data-next-ooc
+          data-export-ignore data-next-ooc
           @click="nextOoc"
         >
           <span class="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">skip_next</span>
           {{ t.oocNext(oocCells.length) }}
         </button>
         <!-- 只有一欄（手機）時這一列放不下它：零件明細自己有關閉鈕，作業員再點一次就取消 -->
-        <button v-if="gridCols > 1 && (pinnedOp !== null || pinnedPart !== null)" type="button" class="grr-link" data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
+        <button v-if="gridCols > 1 && (pinnedOp !== null || pinnedPart !== null)" type="button" class="grr-link" data-export-ignore data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
       </div>
 
       <div class="grid gap-4" :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }">
@@ -74,7 +74,7 @@
                 <span v-for="s in compSeries" :key="s.key" class="inline-flex items-center gap-1"><span class="inline-block h-2 w-2.5 rounded-sm" :style="{ background: s.color }" />{{ s.label }}</span>
               </span>
               <span v-else-if="pk === 'mean'" class="font-normal text-content-tertiary">{{ t.outside(fmtPct(outsidePct)) }}</span>
-              <span v-else-if="pk === 'byPart'" class="font-normal text-content-tertiary">{{ t.partHint }}</span>
+              <span v-else-if="pk === 'byPart'" class="font-normal text-content-tertiary" data-export-ignore>{{ t.partHint }}</span>
             </figcaption>
 
             <svg
@@ -232,7 +232,7 @@
               <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
               <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>
               <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
-              <button type="button" class="grr-link ml-auto" data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
+              <button type="button" class="grr-link ml-auto" data-export-ignore data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
             </div>
             <div v-scroll-region.pin="t.partDetail(partDetail.part)" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
               <table class="w-full tabular-nums">

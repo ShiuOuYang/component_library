@@ -26,7 +26,7 @@
     </div>
 
     <!-- 比較兩個系列 -->
-    <div v-if="(props.comparable && allSeries.length > 1) || pair" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare>
+    <div v-if="(props.comparable && allSeries.length > 1) || pair" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="pair ? undefined : ''" data-compare>
       <template v-if="props.comparable && allSeries.length > 1">
         <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
@@ -39,7 +39,7 @@
         </select>
       </template>
       <span v-if="diffSummaryText" class="tabular-nums text-content-primary" data-diff-summary>{{ diffSummaryText }}</span>
-      <button v-if="pair && props.comparable" type="button" class="dp-link" data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+      <button v-if="pair && props.comparable" type="button" class="dp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
     </div>
 
 
@@ -178,7 +178,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

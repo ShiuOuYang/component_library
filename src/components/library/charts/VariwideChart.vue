@@ -137,7 +137,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>
@@ -161,9 +161,9 @@
         </ul>
         <p v-if="improvement" class="flex flex-wrap items-center gap-x-2 text-content-primary">
           <span class="tabular-nums" data-improved>{{ improvedSummary }}</span>
-          <button type="button" class="vw-link" data-clear-improved @click="setImproved([])">{{ t.clearImproved }}</button>
+          <button type="button" class="vw-link" data-export-ignore data-clear-improved @click="setImproved([])">{{ t.clearImproved }}</button>
         </p>
-        <p v-else data-improved-hint>{{ t.improvedHint }}</p>
+        <p v-else data-export-ignore data-improved-hint>{{ t.improvedHint }}</p>
       </template>
       <p v-else data-no-excess>{{ t.noExcess }}</p>
     </div>

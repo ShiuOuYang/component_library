@@ -16,7 +16,7 @@
         <button
           type="button"
           class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          data-clear-range
+          data-export-ignore data-clear-range
           @click="setRange(null)"
         >{{ i18n.waterfall.clear }}</button>
       </p>

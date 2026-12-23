@@ -37,7 +37,7 @@
     </div>
     <p v-if="zoneText" class="text-xs tabular-nums text-content-primary" data-zone-text>
       {{ zoneText }}
-      <button type="button" class="tc-link" data-clear-zone @click="setZone(null)">{{ t.clearZone }}</button>
+      <button type="button" class="tc-link" data-export-ignore data-clear-zone @click="setZone(null)">{{ t.clearZone }}</button>
     </p>
     <p v-if="targetText" class="flex items-center gap-1.5 text-xs tabular-nums text-content-secondary" data-target-text>
       <svg width="12" height="12" class="shrink-0" aria-hidden="true"><path d="M6,0V12M0,6H12" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /><circle cx="6" cy="6" r="3.5" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /></svg>
@@ -212,7 +212,7 @@
       <button
         type="button"
         class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        data-clear-selection
+        data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
     </p>

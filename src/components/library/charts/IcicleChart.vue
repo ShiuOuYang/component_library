@@ -13,6 +13,7 @@
         class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="t.search"
         :placeholder="t.searchPlaceholder"
+        :data-export-ignore="query ? undefined : ''"
         data-icicle-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
@@ -105,7 +106,7 @@
       <div v-if="query.trim()" class="flex flex-col gap-1.5 text-xs" data-match-panel>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(matches.length) : t.noMatch(query.trim()) }}</span>
-          <button type="button" class="ic-link" data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+          <button type="button" class="ic-link" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
         </div>
         <div v-if="matches.length" class="flex flex-wrap gap-1.5">
           <button

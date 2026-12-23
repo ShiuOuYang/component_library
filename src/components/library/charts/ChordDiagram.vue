@@ -117,7 +117,7 @@
           <span class="tabular-nums text-content-secondary" data-detail-totals>
             {{ t.out }} {{ valueText(detail.out) }} · {{ t.in }} {{ valueText(detail.in) }} · {{ t.net }} {{ signedText(detail.in - detail.out) }}
           </span>
-          <button type="button" class="cd-link" data-clear-selection @click="clearSelection">{{ t.clearSelection }}</button>
+          <button type="button" class="cd-link" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clearSelection }}</button>
         </div>
         <div v-if="detail.partners.length" class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="t.partners">
           <span class="text-content-secondary">{{ t.partners }}</span>

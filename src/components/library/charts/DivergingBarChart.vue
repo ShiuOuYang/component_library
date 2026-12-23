@@ -141,11 +141,11 @@
       <span data-compare-positive>{{ t.positive }} <strong :style="{ color: diffColor(comparison.positiveDiff) }">{{ t.pp(signedPp(comparison.positiveDiff)) }}</strong></span>
       <span data-compare-negative>{{ t.negative }} <strong :style="{ color: diffColor(-comparison.negativeDiff) }">{{ t.pp(signedPp(comparison.negativeDiff)) }}</strong></span>
       <span data-compare-net>{{ t.net('') }}<strong :style="{ color: diffColor(comparison.netDiff) }">{{ t.pp(signedPp(comparison.netDiff)) }}</strong></span>
-      <button type="button" class="dv-link ml-auto" data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
+      <button type="button" class="dv-link ml-auto" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
     </div>
     <div v-else-if="selRows.length === 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare-hint>
-      <span>{{ t.pickAnother(selRows[0].label, signedPct(selRows[0].positive - selRows[0].negative)) }}</span>
-      <button type="button" class="dv-link" data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
+      <span data-export-ignore>{{ t.pickAnother(selRows[0].label, signedPct(selRows[0].positive - selRows[0].negative)) }}</span>
+      <button type="button" class="dv-link" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 

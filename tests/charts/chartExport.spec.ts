@@ -1,17 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import {
-  cloneSvgWithStyles,
-  csvBlob,
-  elementToSvg,
-  exportChart,
-  svgToPng,
-  toCsv,
-} from '@/components/library/charts/utils/chartExport'
+import * as exportFonts from '@/components/library/charts/utils/exportFonts'
+import { csvBlob, elementToSvg, exportChart, svgToPng, toCsv, type ChartExportOptions } from '@/components/library/charts/utils/chartExport'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { parseSvg, placeAll, stubCanvas, stubPresentationAttributes, stubTextLayout } from './exportLayout'
 
 describe('toCsv / csvBlob', () => {
   it('依 columns 的順序與標題；含逗號、引號、換行的值加引號', () => {
@@ -40,209 +35,203 @@ describe('toCsv / csvBlob', () => {
   })
 })
 
-describe('cloneSvgWithStyles', () => {
-  it('計算後的樣式寫進 style；拿掉 class、事件、tabindex 與 data-v', () => {
-    document.body.innerHTML = `
-      <svg width="100" height="50" class="chart" data-v-123>
-        <rect class="bar" x="0" y="0" width="10" height="10" tabindex="0" onclick="x()"></rect>
-      </svg>`
-    const svg = document.querySelector('svg')!
-    const fakeStyle = (fill: string) =>
-      ({ getPropertyValue: (p: string) => (p === 'fill' ? fill : p === 'stroke-width' ? '1px' : '') }) as unknown as CSSStyleDeclaration
-    const clone = cloneSvgWithStyles(svg, (el) => fakeStyle(el.tagName === 'rect' ? 'rgb(37, 99, 235)' : 'none'))
-    const rect = clone.querySelector('rect')!
-    expect(rect.getAttribute('style')).toBe('fill:rgb(37, 99, 235);stroke-width:1px')
-    expect(rect.hasAttribute('class')).toBe(false)
-    expect(rect.hasAttribute('tabindex')).toBe(false)
-    expect(rect.hasAttribute('onclick')).toBe(false)
-    expect(clone.hasAttribute('data-v-123')).toBe(false)
-    // 原本的節點不受影響
-    expect(svg.querySelector('rect')!.getAttribute('class')).toBe('bar')
-  })
-})
-
 describe('elementToSvg', () => {
-  function stubRect(el: Element, x: number, y: number, width: number, height: number) {
-    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON() {} } as DOMRect)
+  /** 畫一塊區域；spots 是每個 id 在畫面上的 [x, y, 寬, 高] */
+  function draw(html: string, spots: Record<string, [number, number, number, number]>, options: ChartExportOptions = { padding: 0 }) {
+    document.body.innerHTML = html
+    placeAll(spots)
+    const { svg, width, height } = elementToSvg(document.body.firstElementChild as HTMLElement, options)
+    return { svg, width, height, out: parseSvg(svg) }
   }
+  const attrs = (node: Element) => Object.fromEntries([...node.attributes].map((a) => [a.name, a.value]))
+  const fills = (out: Element) => [...out.querySelectorAll('rect')].map((r) => r.getAttribute('fill'))
+  const texts = (out: Element) => [...out.querySelectorAll('text')].map((t) => t.textContent)
 
+  let restore = () => {}
+  beforeEach(() => {
+    restore = stubTextLayout()
+    stubPresentationAttributes()
+    stubCanvas()
+  })
   afterEach(() => {
+    restore()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
-  it('畫出 SVG、底色方塊；略過 data-export-ignore 與 Material Symbols 圖示', () => {
-    document.body.innerHTML = `
-      <div id="root" style="background-color: rgb(255, 255, 255)">
+  it('畫出 SVG、底色方塊；略過 data-export-ignore', () => {
+    const { svg, width, height, out } = draw(
+      `<div id="root" style="background-color: rgb(255, 255, 255)">
         <div id="box" style="background-color: rgb(250, 0, 0)"></div>
         <svg id="chart" width="80" height="40"><circle r="5"></circle></svg>
-        <div id="ignored" data-export-ignore style="background-color: rgb(0, 0, 255)"></div>
-        <span id="icon" class="material-symbols-outlined" style="background-color: rgb(0, 255, 0)">download</span>
-      </div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 200, 100)
-    stubRect(document.getElementById('box')!, 10, 10, 20, 20)
-    stubRect(document.getElementById('chart')!, 50, 20, 80, 40)
-    stubRect(document.getElementById('ignored')!, 0, 0, 50, 50)
-    stubRect(document.getElementById('icon')!, 0, 0, 20, 20)
-
-    const { svg, width, height } = elementToSvg(root, { padding: 10 })
-    expect(width).toBe(220)
-    expect(height).toBe(120)
-    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
-    const out = doc.documentElement
+        <div id="ignored" data-export-ignore style="background-color: rgb(0, 0, 255)"><button>清除</button></div>
+      </div>`,
+      { root: [0, 0, 200, 100], box: [10, 10, 20, 20], chart: [50, 20, 80, 40], ignored: [0, 0, 50, 50] },
+      { padding: 10 }
+    )
+    expect([width, height]).toEqual([220, 120])
     // 必須是合法的 XML（重複的 xmlns 屬性會讓嚴格的解析器整份拒絕）
     expect(out.tagName).toBe('svg')
     expect(svg.match(/xmlns="/g)).toHaveLength(1)
     expect(out.getAttribute('viewBox')).toBe('0 0 220 120')
     expect(svg).not.toContain('foreignObject')
-
-    const fills = [...out.querySelectorAll(':scope > rect')].map((r) => r.getAttribute('fill'))
-    expect(fills).toContain('rgb(255, 255, 255)') // 底色
-    expect(fills).toContain('rgb(250, 0, 0)') // #box
-    expect(fills).not.toContain('rgb(0, 0, 255)') // data-export-ignore
-    expect(fills).not.toContain('rgb(0, 255, 0)') // 圖示
-
-    const nested = out.querySelector(':scope > svg')!
-    expect(nested.getAttribute('x')).toBe('60')
-    expect(nested.getAttribute('y')).toBe('30')
-    expect(nested.querySelector('circle')).not.toBeNull()
+    expect(fills(out)).toEqual(['#ffffff', '#fa0000'])
+    expect(texts(out)).toEqual([])
+    // <svg> 變成一個群組，移到畫面上的位置
+    expect(out.querySelector('circle')!.parentElement!.getAttribute('transform')).toBe('translate(60 30)')
   })
 
-  /** jsdom 沒有文字的版面：用 Range 的假座標（每個字 10px 寬，超過 maxWidth 就換行） */
-  function stubTextLayout(maxWidth: number) {
-    const proto = Range.prototype as unknown as Record<string, unknown>
-    const rectsOf = (range: Range) => {
-      const node = range.startContainer
-      const parent = node.parentElement!.getBoundingClientRect()
-      const from = range.startOffset
-      const to = range.endContainer === node && range.endOffset ? range.endOffset : (node.textContent ?? '').length
-      const perLine = Math.floor(maxWidth / 10)
-      const out: DOMRect[] = []
-      for (let i = from; i < to; i++) {
-        const line = Math.floor(i / perLine)
-        const col = i % perLine
-        const prev = out[out.length - 1]
-        if (prev && prev.top === parent.top + line * 20) {
-          const r = prev as { width: number; right: number }
-          r.width += 10
-          r.right += 10
-        } else {
-          const left = parent.left + col * 10
-          const top = parent.top + line * 20
-          out.push({ left, top, width: 10, height: 20, right: left + 10, bottom: top + 20 } as DOMRect)
-        }
-      }
-      return out
-    }
-    proto.getClientRects = function (this: Range) {
-      return rectsOf(this)
-    }
-    proto.getBoundingClientRect = function (this: Range) {
-      return rectsOf(this)[0] ?? ({ left: 0, top: 0, width: 0, height: 0 } as DOMRect)
-    }
-    return () => {
-      delete proto.getClientRects
-      delete proto.getBoundingClientRect
-    }
-  }
+  it('也可以只匯出一個 <svg>', () => {
+    const { out, width } = draw('<svg id="root" width="80" height="40"><circle r="5" fill="rgb(1, 2, 3)"></circle></svg>', { root: [30, 30, 80, 40] })
+    expect(width).toBe(80)
+    expect(out.querySelector('circle')!.getAttribute('fill')).toBe('#010203')
+  })
 
   it('文字畫成 <text>（字型、顏色）；換行的文字拆成多行', () => {
-    document.body.innerHTML = `
-      <div id="root">
+    const { out } = draw(
+      `<div id="root">
         <p id="title" style="color: rgb(20, 20, 20); font-size: 14px; font-weight: 600; font-style: italic">不良原因</p>
         <p id="long" style="color: rgb(90, 90, 90)">ABCDEFGH</p>
         <p id="blank">   </p>
-      </div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 300, 200)
-    stubRect(document.getElementById('title')!, 10, 10, 200, 20)
-    stubRect(document.getElementById('long')!, 10, 50, 50, 40)
-    stubRect(document.getElementById('blank')!, 10, 100, 50, 20)
-    const restore = stubTextLayout(50) // 一行 5 個字
-    try {
-      const out = new DOMParser().parseFromString(elementToSvg(root, { padding: 0 }).svg, 'image/svg+xml').documentElement
-      const texts = [...out.querySelectorAll('text')]
-      expect(texts.map((t) => t.textContent)).toEqual(['不良原因', 'ABCDE', 'FGH'])
-      const title = texts[0]
-      expect(title.getAttribute('fill')).toBe('rgb(20, 20, 20)')
-      expect(title.getAttribute('font-size')).toBe('14px')
-      expect(title.getAttribute('font-weight')).toBe('600')
-      expect(title.getAttribute('font-style')).toBe('italic')
-      expect(title.getAttribute('dominant-baseline')).toBe('central')
-      // 第二行在第一行下面 20px
-      expect(Number(texts[2].getAttribute('y')) - Number(texts[1].getAttribute('y'))).toBe(20)
-    } finally {
-      restore()
-    }
+      </div>`,
+      { root: [0, 0, 300, 200], title: [10, 10, 200, 20], long: [10, 50, 50, 40], blank: [10, 100, 50, 20] }
+    )
+    const list = [...out.querySelectorAll('text')]
+    expect(list.map((t) => t.textContent)).toEqual(['不良原因', 'ABCDE', 'FGH'])
+    // 基線的位置直接算好，不用 dominant-baseline：貼進簡報後文字才不會往上跑
+    expect(attrs(list[0])).toMatchObject({ x: '10', fill: '#141414', 'font-size': '14', 'font-weight': '600', 'font-style': 'italic' })
+    expect(Number(list[0].getAttribute('y'))).toBeCloseTo(10 + (20 * 14) / 16.8, 1)
+    expect(list[0].hasAttribute('dominant-baseline')).toBe(false)
+    // 第二行在第一行下面 20px
+    expect(Number(list[2].getAttribute('y')) - Number(list[1].getAttribute('y'))).toBe(20)
   })
 
-  it('框線畫成空心 <rect>；會裁切內容的區塊包進 clipPath', () => {
-    document.body.innerHTML = `
-      <div id="root">
-        <div id="card" style="border: 2px solid rgb(200, 0, 0); border-top-left-radius: 6px; overflow: hidden">
-          <div id="inner" style="background-color: rgb(0, 0, 200)"></div>
-        </div>
-      </div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 100, 100)
-    stubRect(document.getElementById('card')!, 10, 10, 50, 40)
-    stubRect(document.getElementById('inner')!, 10, 10, 80, 80)
-    const out = new DOMParser().parseFromString(elementToSvg(root, { padding: 0 }).svg, 'image/svg+xml').documentElement
-    const border = [...out.querySelectorAll('rect')].find((r) => r.getAttribute('stroke') === 'rgb(200, 0, 0)')!
-    expect(border.getAttribute('fill')).toBe('none')
-    expect(border.getAttribute('stroke-width')).toBe('2')
-    expect(border.getAttribute('rx')).toBe('6')
-    expect(border.getAttribute('x')).toBe('11') // 線畫在邊框中間
+  it('截短的文字（truncate）畫成省略號，跟畫面一樣', () => {
+    const style = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px'
+    const { out } = draw(`<div id="root"><p id="name" style="${style}">錫膏印刷機<b>（A 線）</b></p><p id="short" style="${style}">貼片</p></div>`, { root: [0, 0, 300, 60], name: [0, 0, 45, 20], short: [0, 20, 45, 20] })
+    expect(texts(out)).toEqual(['錫膏印刷…', '貼片'])
+    expect(out.querySelector('clipPath')).toBeNull()
+  })
+
+  it('框線畫成空心 <rect>；內容真的超出來的區塊才包進 clipPath（框線以內）', () => {
+    // jsdom 不會把 border-radius 展開成四個角
+    const radius = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((corner) => `border-${corner}-radius: 6px`).join('; ')
+    const card = (inner: number) =>
+      draw(
+        `<div id="root"><div id="card" style="border: 2px solid rgb(200, 0, 0); ${radius}; overflow: hidden"><div id="inner" style="background-color: rgb(0, 0, 200)"></div></div></div>`,
+        { root: [0, 0, 100, 100], card: [10, 10, 50, 40], inner: [12, 12, inner, inner] }
+      ).out
+    const out = card(80)
+    const border = [...out.querySelectorAll('rect')].find((r) => r.getAttribute('stroke') === '#c80000')!
+    // 線畫在邊框中間
+    expect(attrs(border)).toMatchObject({ x: '11', y: '11', width: '48', height: '38', fill: 'none', 'stroke-width': '2', rx: '5' })
     const clip = out.querySelector('clipPath')!
-    expect(clip.querySelector('rect')!.getAttribute('width')).toBe('50')
-    const group = out.querySelector(`g[clip-path="url(#${clip.id})"]`)!
-    expect(group.querySelector('rect')!.getAttribute('fill')).toBe('rgb(0, 0, 200)')
+    expect(attrs(clip.querySelector('rect')!)).toMatchObject({ x: '12', width: '46', rx: '4' })
+    expect(out.querySelector(`g[clip-path="url(#${clip.id})"] rect`)!.getAttribute('fill')).toBe('#0000c8')
+  })
+
+  it('沒有超出來的捲動區不裁切：檔案乾淨，貼進簡報後好拆', () => {
+    const { out } = draw(`<div id="root"><div id="scroll" style="overflow: auto"><div id="inner" style="background-color: rgb(0, 0, 200)"></div></div></div>`, { root: [0, 0, 100, 100], scroll: [0, 0, 50, 50], inner: [0, 0, 40, 40] })
+    expect(out.querySelector('clipPath')).toBeNull()
+  })
+
+  it('透明度包成一個群組；0 的不畫', () => {
+    const { out } = draw(
+      `<div id="root"><div id="dim" style="opacity: 0.35"><div id="a" style="background-color: rgb(1, 1, 1)"></div></div><div id="gone" style="opacity: 0; background-color: rgb(2, 2, 2)"></div></div>`,
+      { root: [0, 0, 100, 100], dim: [0, 0, 50, 50], a: [0, 0, 20, 20], gone: [0, 0, 50, 50] }
+    )
+    expect(fills(out)).toEqual(['#ffffff', '#010101'])
+    expect(out.querySelector('g[opacity="0.35"] rect')!.getAttribute('fill')).toBe('#010101')
+  })
+
+  it('旋轉的元素：量的時候先轉正，樣式原封不動還回去', () => {
+    const seen: string[] = []
+    document.body.innerHTML = '<div id="root"><p id="tick" style="transform: matrix(0, -1, 1, 0, 0, 0); transform-origin: 0px 0px; font-size: 10px">週一</p></div>'
+    const tick = document.getElementById('tick')!
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this === tick) seen.push(tick.style.transform)
+      return this.id === 'root' ? new DOMRect(0, 0, 100, 100) : new DOMRect(30, 40, 20, 20)
+    })
+    const before = tick.getAttribute('style')
+    const out = parseSvg(elementToSvg(document.getElementById('root')!, { padding: 0 }).svg)
+    // 繞左上角 (30, 40) 轉 −90 度
+    expect(out.querySelector('text')!.closest('g[transform]')!.getAttribute('transform')).toBe('matrix(0 -1 1 0 -10 70)')
+    expect(seen).toContain('none')
+    expect(tick.getAttribute('style')).toBe(before)
+  })
+
+  it('依 z-index 排前後；定位的蓋在一般內容上面，負的墊在下面', () => {
+    const block = (id: string, n: number, style: string) => `<div id="${id}" style="background-color: rgb(${n}, ${n}, ${n}); ${style}"></div>`
+    const { out } = draw(
+      `<div id="root">${block('head', 1, 'position: sticky; z-index: 2')}${block('tag', 2, 'position: absolute')}${block('back', 3, 'position: absolute; z-index: -1')}${block('plain', 4, '')}${block('low', 5, 'position: absolute; z-index: 1')}</div>`,
+      Object.fromEntries(['root', 'head', 'tag', 'back', 'plain', 'low'].map((id) => [id, [0, 0, 50, 50]]))
+    )
+    expect(fills(out)).toEqual(['#ffffff', '#030303', '#040404', '#020202', '#050505', '#010101'])
+  })
+
+  it('合併框線的表格：線在所有底色上面', () => {
+    const cell = 'border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: rgb(9, 9, 9)'
+    const { out } = draw(
+      `<div id="root"><table id="t" style="border-collapse: collapse"><tbody><tr id="r1"><td id="a" style="${cell}; border-collapse: collapse; background-color: rgb(1, 1, 1)"></td></tr><tr id="r2"><td id="b" style="background-color: rgb(2, 2, 2)"></td></tr></tbody></table></div>`,
+      { root: [0, 0, 100, 100], t: [0, 0, 50, 40], r1: [0, 0, 50, 20], a: [0, 0, 50, 20], r2: [0, 20, 50, 20], b: [0, 20, 50, 20] }
+    )
+    const order = [...out.querySelectorAll('rect, line')].map((n) => n.getAttribute('fill') ?? 'line')
+    expect(order).toEqual(['#ffffff', '#010101', '#020202', 'line'])
+    expect(attrs(out.querySelector('line')!)).toMatchObject({ y1: '19.5', y2: '19.5' })
   })
 
   it('canvas 嵌成 <image>；讀不出來的 canvas（跨來源）略過', () => {
     document.body.innerHTML = `<div id="root"><canvas id="ok"></canvas><canvas id="tainted"></canvas><canvas id="zero"></canvas></div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 100, 100)
-    const ok = document.getElementById('ok') as HTMLCanvasElement
-    const tainted = document.getElementById('tainted') as HTMLCanvasElement
-    stubRect(ok, 5, 5, 40, 30)
-    stubRect(tainted, 50, 5, 40, 30)
-    stubRect(document.getElementById('zero')!, 0, 0, 0, 0)
-    ok.toDataURL = () => 'data:image/png;base64,AAAA'
-    tainted.toDataURL = () => {
+    placeAll({ root: [0, 0, 100, 100], ok: [5, 5, 40, 30], tainted: [50, 5, 40, 30], zero: [0, 0, 0, 0] })
+    ;(document.getElementById('ok') as HTMLCanvasElement).toDataURL = () => 'data:image/png;base64,AAAA'
+    ;(document.getElementById('tainted') as HTMLCanvasElement).toDataURL = () => {
       throw new DOMException('Tainted canvases may not be exported.', 'SecurityError')
     }
-    const out = new DOMParser().parseFromString(elementToSvg(root, { padding: 0 }).svg, 'image/svg+xml').documentElement
-    const images = out.querySelectorAll('image')
+    const images = parseSvg(elementToSvg(document.getElementById('root')!, { padding: 0 }).svg).querySelectorAll('image')
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('href')).toBe('data:image/png;base64,AAAA')
-    expect(images[0].getAttribute('x')).toBe('5')
-    expect(images[0].getAttribute('width')).toBe('40')
+    expect(attrs(images[0])).toMatchObject({ 'xlink:href': 'data:image/png;base64,AAAA', x: '5', width: '40' })
   })
 
-  it('隱藏的元素與螢幕閱讀器專用文字不畫', () => {
-    document.body.innerHTML = `
-      <div id="root">
-        <div id="hidden" style="display: none; background-color: rgb(1, 1, 1)"></div>
-        <div id="invisible" style="visibility: hidden; background-color: rgb(2, 2, 2)"></div>
-        <div id="sr" style="overflow: hidden; background-color: rgb(3, 3, 3)"></div>
-      </div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 100, 100)
-    stubRect(document.getElementById('hidden')!, 0, 0, 10, 10)
-    stubRect(document.getElementById('invisible')!, 0, 0, 10, 10)
-    stubRect(document.getElementById('sr')!, 0, 0, 1, 1)
-    const { svg } = elementToSvg(root)
-    expect(svg).not.toMatch(/rgb\(([123]), \1, \1\)/)
+  it('隱藏的元素、螢幕閱讀器專用文字、收合的內容不畫', () => {
+    const { out } = draw(
+      `<div id="root">
+        <div id="hidden" style="display: none">一</div>
+        <div id="invisible" style="visibility: hidden">二</div>
+        <div id="sr" style="overflow: hidden">三</div>
+        <details id="more"><summary id="sum" style="list-style-type: none">標題</summary><p id="body">四</p></details>
+      </div>`,
+      { root: [0, 0, 200, 100], hidden: [0, 0, 50, 20], invisible: [0, 0, 50, 20], sr: [0, 0, 1, 1], more: [0, 40, 100, 20], sum: [0, 40, 100, 20], body: [0, 60, 100, 20] }
+    )
+    expect(texts(out)).toEqual(['標題'])
+  })
+
+  it('輸入框的值、清單的符號、直書的文字也畫', () => {
+    const { out } = draw(
+      `<div id="root"><input id="limit" value="1.33"><ul><li id="item" style="display: list-item; list-style-type: disc">甲</li></ul><p id="side" style="writing-mode: vertical-rl">良</p></div>`,
+      { root: [0, 0, 200, 100], limit: [0, 0, 60, 20], item: [20, 30, 100, 20], side: [100, 0, 20, 60] }
+    )
+    expect(texts(out)).toEqual(['1.33', '甲', '良'])
+    expect(out.querySelectorAll('circle')).toHaveLength(1)
+  })
+
+  it('引用到別張圖裡的漸層一起搬過來；id 換成不會撞名的；沒人用的拿掉', () => {
+    document.body.innerHTML = `<div id="root"><svg id="one" width="50" height="50"><rect id="bar" width="9" height="9" fill="url(#shade)"></rect></svg></div><svg><linearGradient id="shade"><stop offset="0" stop-color="rgb(1, 2, 3)"></stop></linearGradient></svg>`
+    placeAll({ root: [0, 0, 100, 100], one: [0, 0, 50, 50] })
+    const out = parseSvg(elementToSvg(document.getElementById('root')!).svg)
+    const id = /url\(#(.+)\)/.exec(out.querySelector('rect[width="9"]')!.getAttribute('fill')!)![1]
+    expect(id).not.toBe('shade')
+    expect(out.querySelector(`#${id}`)!.tagName).toBe('linearGradient')
+    expect([...out.querySelectorAll('[id]')].map((n) => n.id)).toEqual([id])
+  })
+
+  it('名稱裡的控制字元拿掉：有一個整份檔案就打不開', () => {
+    const { out } = draw(`<div id="root"><p id="name">A\u0001B\u0000C</p></div>`, { root: [0, 0, 100, 100], name: [0, 0, 100, 20] })
+    expect(texts(out)).toEqual([expect.stringMatching(/^AB.?C$/)])
   })
 
   it("background: 'transparent' 時不畫底色", () => {
-    document.body.innerHTML = `<div id="root" style="background-color: rgb(1, 2, 3)"></div>`
-    const root = document.getElementById('root')!
-    stubRect(root, 0, 0, 10, 10)
-    const { svg } = elementToSvg(root, { background: 'transparent' })
-    expect(svg).not.toContain('rgb(1, 2, 3)')
+    const { svg } = draw(`<div id="root" style="background-color: rgb(1, 2, 3)"></div>`, { root: [0, 0, 10, 10] }, { background: 'transparent' })
+    expect(svg).not.toContain('#010203')
   })
 })
 
@@ -293,6 +282,37 @@ describe('svgToPng / exportChart', () => {
     stubBrowser(null)
     onImage = (img) => img.onload?.()
     await expect(svgToPng('<svg/>', 10, 10)).rejects.toThrow('toBlob')
+  })
+
+  it('超過瀏覽器畫布的上限（拿到 null）時縮小再試，不會整個失敗', async () => {
+    const ctx = stubBrowser()
+    onImage = (img) => img.onload?.()
+    const sizes: number[][] = []
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+      sizes.push([this.width, this.height])
+      cb(this.height > 60000 ? null : new Blob(['png'], { type: 'image/png' }))
+    })
+    expect((await svgToPng('<svg/>', 100, 50000, 2)).type).toBe('image/png')
+    expect(sizes).toEqual([[200, 100000], [150, 75000], [113, 56250]])
+    expect(ctx.scale).toHaveBeenLastCalledWith(1.125, 1.125)
+  })
+
+  it('PNG 帶著圖上用到的網頁字型，SVG 預設不帶（embedFonts 可以改）', async () => {
+    stubBrowser()
+    onImage = (img) => img.onload?.()
+    const made: string[] = []
+    Object.assign(URL, { createObjectURL: (blob: Blob) => (void blob.text().then((t) => made.push(t)), 'blob:svg') })
+    const fonts = vi.spyOn(exportFonts, 'fontFaces').mockResolvedValue('@font-face{font-family:"Noto"}')
+    document.body.innerHTML = '<div id="root"></div>'
+    const root = document.getElementById('root')!
+    await exportChart(root, 'png')
+    await vi.waitFor(() => expect(made).toHaveLength(1))
+    expect(made[0]).toMatch(/^<svg[^>]*><style>@font-face\{font-family:"Noto"\}<\/style>/)
+    expect(fonts).toHaveBeenCalledTimes(1)
+    expect(await (await exportChart(root, 'svg')).text()).not.toContain('@font-face')
+    expect(await (await exportChart(root, 'svg', { embedFonts: true })).text()).toContain('@font-face')
+    await exportChart(root, 'png', { embedFonts: false })
+    expect(fonts).toHaveBeenCalledTimes(2)
   })
 
   it('exportChart：svg 直接回傳 SVG Blob、png 經過 svgToPng', async () => {

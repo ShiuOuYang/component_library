@@ -191,7 +191,7 @@
       <template v-if="hasGroups">
         <span v-for="g in rangeSummary.groups" :key="g.name" :data-range-group="g.name">{{ groupLabel(g.name) }} {{ g.count }}</span>
       </template>
-      <button type="button" class="bs-link ml-auto" data-clear-range @click="clearRange">{{ t.clear }}</button>
+      <button type="button" class="bs-link ml-auto" data-export-ignore data-clear-range @click="clearRange">{{ t.clear }}</button>
     </div>
     <!-- 選取的點：筆數、平均、範圍 -->
     <div
@@ -203,7 +203,7 @@
       <span data-selection-mean>{{ t.mean }} {{ withUnit(fmt(selStats.mean)) }}</span>
       <span v-if="selStats.count > 1" data-selection-span>{{ t.span(fmt(selStats.min), withUnit(fmt(selStats.max))) }}</span>
       <span v-if="hasSpec && selStats.out" :style="{ color: chartTheme.danger }" data-selection-out>{{ t.outCount(selStats.out) }}</span>
-      <button type="button" class="bs-link ml-auto" data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+      <button type="button" class="bs-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
     <div class="sr-only">

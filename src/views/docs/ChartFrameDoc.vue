@@ -16,7 +16,8 @@
         <p class="text-sm text-content-secondary mb-4">
           右上角「匯出」：<strong>PNG</strong> 適合貼進通訊軟體與文件；<strong>SVG</strong> 是向量圖，貼進 PowerPoint 放大也清楚，
           而且是純 SVG（不靠 foreignObject），PowerPoint、Illustrator 都打得開；<strong>CSV</strong> 帶 BOM，Excel 直接開不會亂碼。
-          圖例、標題這些 HTML 也會畫進圖片裡；工具列與重設縮放鈕不會。
+          圖片跟畫面上看到的一樣：標題、圖例、統計面板、明細表都畫進去，字型、色階、縮放後看的範圍也一樣。
+          只有操作用的東西不畫：工具列、清除與重設鈕、「點一下…」這類提示、還沒輸入的搜尋框。
         </p>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ChptChartFrame
@@ -231,9 +232,15 @@
           <ApiTable of="ChptChartFrame" title="方法（ref）" :rows="frameMethods" />
           <ApiTable of="-" title="匯出工具函式" :rows="exportUtils" />
           <p class="text-sm text-content-secondary mt-4">
-            <strong>不會出現在匯出圖片裡的：</strong>隱藏的元素、螢幕閱讀器專用文字、Material Symbols 圖示，以及標了
-            <code>data-export-ignore</code> 的元素 —— 自己的圖表有不想匯出的按鈕時加上這個屬性即可。
+            <strong>不會出現在匯出圖片裡的：</strong>隱藏的元素、螢幕閱讀器專用文字，以及標了
+            <code>data-export-ignore</code> 的元素（HTML 或 SVG 裡的都可以）—— 自己的圖表有不想匯出的按鈕時加上這個屬性即可。
+            模糊的陰影、用 <code>::before</code>／<code>::after</code> 畫的裝飾也不會畫，要出現在圖片上的內容請寫成真的元素。
             圖表裡面左右捲動的長條與明細表，匯出時會攤開成完整的寬度。
+          </p>
+          <p class="text-sm text-content-secondary mt-2">
+            <strong>字型：</strong>PNG 會把圖上用到的網頁字型放進去，字跟畫面上一樣；字型主機連不上時最多等 3 秒，改用電腦裡的字型。
+            SVG 只寫字型的名稱，在沒有那個字型的電腦上打開會換成別的字型。只在瀏覽器裡看的 SVG 可以給
+            <code>embedFonts: true</code> 放進去；簡報與繪圖軟體讀不到檔案裡的字型，中文字型又大，所以預設不放。
           </p>
         </DocLazy>
       </section>
@@ -480,9 +487,12 @@ const customCode = `<!-- 不自動下載：拿到 Blob 自己處理 -->
 // 或用 ref
 const blob = await frame.value.exportAs('png')
 
-// 不用外框，直接把畫面上任一塊區域匯出
+// 不用外框，直接把畫面上任一塊區域匯出（也可以只給一個 <svg>）
 import { exportChart, downloadBlob } from '@/components/library'
-downloadBlob(await exportChart(el, 'svg'), '報表.svg')`
+downloadBlob(await exportChart(el, 'svg'), '報表.svg')
+
+// 自己的圖表裡不想出現在圖片上的東西
+<button type="button" data-export-ignore @click="reset">重設</button>`
 
 const frameProps = [
   { name: 'title / description', type: 'string', def: "''", desc: '標題與說明（資料範圍、單位…）；會畫進匯出的圖片' },
@@ -524,8 +534,8 @@ const frameMethods = [
   { name: 'setView(view) / setExpanded(value)', type: "('chart' | 'table') => void / (boolean) => void", desc: '切換資料表、放大或收合' },
 ]
 const exportUtils = [
-  { name: 'exportChart(el, format, options?)', type: "(HTMLElement, 'png' | 'svg', { scale?, background?, padding? }) => Promise<Blob>", desc: '把畫面上任一塊區域匯出成圖片' },
-  { name: 'elementToSvg(el, options?)', type: '(HTMLElement, options) => { svg, width, height }', desc: '轉成 SVG 字串' },
+  { name: 'exportChart(el, format, options?)', type: "(HTMLElement | SVGSVGElement, 'png' | 'svg', { scale?, background?, padding?, embedFonts? }) => Promise<Blob>", desc: '把畫面上任一塊區域匯出成圖片。scale 為 PNG 倍率（預設 2，整張超過瀏覽器的上限時自動降低）、padding 為四周留白（預設 12）、embedFonts 把網頁字型放進檔案（PNG 預設放、SVG 預設不放）' },
+  { name: 'elementToSvg(el, options?)', type: '(HTMLElement | SVGSVGElement, options) => { svg, width, height }', desc: '轉成 SVG 字串（不含字型）' },
   { name: 'toCsv(rows, columns?) / csvBlob(rows, columns?)', type: '→ string / Blob', desc: 'CSV 字串（不含 BOM）/ 帶 BOM 的 Blob' },
   { name: 'downloadBlob(blob, filename)', type: '(Blob, string) => void', desc: '觸發瀏覽器下載' },
 ]

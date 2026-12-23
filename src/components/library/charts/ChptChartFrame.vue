@@ -19,7 +19,7 @@
         :tabindex="open ? -1 : undefined"
         :data-expanded="open || undefined"
       >
-        <header v-if="hasHeader" class="flex flex-wrap items-start justify-end gap-x-3 gap-y-1.5 px-4 pt-3">
+        <header v-if="hasHeader" ref="header" class="flex flex-wrap items-start justify-end gap-x-3 gap-y-1.5 px-4 pt-3">
           <div class="min-w-0 flex-1 basis-40">
             <h3 v-if="props.title" :id="titleId" class="truncate text-sm font-semibold text-content-primary">
               <slot name="title">{{ props.title }}</slot>
@@ -58,7 +58,6 @@
               :icon="menuIcon"
               size="xs"
               placement="bottom-end"
-              :disabled="exporting"
               @select="onMenuSelect"
             />
             <button
@@ -271,6 +270,7 @@ const slots = useSlots()
 const root = useTemplateRef<HTMLElement>('root')
 const panel = useTemplateRef<HTMLElement>('panel')
 const body = useTemplateRef<HTMLElement>('body')
+const header = useTemplateRef<HTMLElement>('header')
 const tableView = useTemplateRef<InstanceType<typeof ChartDataTable>>('tableView')
 const expandButton = useTemplateRef<HTMLButtonElement>('expandButton')
 const titleId = `${useId()}-title`
@@ -344,18 +344,19 @@ const imageDisabled = computed(() => props.loading || !!errorText.value || props
 const canCopyImage = typeof ClipboardItem !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.clipboard?.write
 const canCopyData = isClipboardSupported()
 
+// 匯出期間停用的是選項，不是按鈕：焦點就在按鈕上，停用會讓鍵盤使用者回到整頁最上面
 const menuItems = computed<DropdownItem[]>(() => {
   const l = t.value.chartFrame
   const items: DropdownItem[] = formats.value.map((format) => ({
     key: format,
     label: l[format],
     icon: format === 'csv' ? 'table_view' : format === 'svg' ? 'polyline' : 'image',
-    disabled: format === 'csv' ? !props.csvData?.length : imageDisabled.value,
+    disabled: exporting.value || (format === 'csv' ? !props.csvData?.length : imageDisabled.value),
   }))
   if (!props.copyable) return items
   const copies: DropdownItem[] = []
-  if (canCopyImage) copies.push({ key: 'copy-image', label: l.copyImage, icon: 'photo_library', disabled: imageDisabled.value })
-  if (canCopyData && props.csvData) copies.push({ key: 'copy-data', label: l.copyData, icon: 'content_copy', disabled: !props.csvData.length })
+  if (canCopyImage) copies.push({ key: 'copy-image', label: l.copyImage, icon: 'photo_library', disabled: exporting.value || imageDisabled.value })
+  if (canCopyData && props.csvData) copies.push({ key: 'copy-data', label: l.copyData, icon: 'content_copy', disabled: exporting.value || !props.csvData.length })
   if (copies.length) copies[0].divided = true
   return [...items, ...copies]
 })
@@ -399,6 +400,9 @@ function captureImage(format: 'png' | 'svg'): Promise<Blob> {
   const area = body.value
   if (!el || !area) return Promise.reject(new Error('ChptChartFrame is not mounted'))
   const undo: (() => void)[] = []
+  // 工具列與更新時間不畫進圖片，也不占位置：說明文字才不會照旁邊有工具列時的寬度換行、留一塊空白。
+  // 用絕對定位而不是 display:none：按下匯出的那顆按鈕才不會失去焦點
+  header.value?.querySelectorAll<HTMLElement>('[data-export-ignore]').forEach((node) => undo.push(restyle(node, { position: 'absolute' })))
   if (tableView.value) {
     undo.push(restyle(tableView.value.$el as HTMLElement, { display: 'none' }))
     undo.push(restyle(area, { visibility: 'visible' }))
