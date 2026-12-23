@@ -125,10 +125,15 @@ describe('EwmaCusumChart 左右捲動', () => {
         expect(seen(cursor(), EWMA_LEFT), `${k} 第 ${i} 次`).toBe(true)
       }
     }
-    await walk('ArrowRight', 39)
-    expect(left()).toBeGreaterThan(0)
-    await walk('ArrowLeft', 36)
-    expect(left()).toBeLessThan(end())
+    // 先十點十點跳到邊緣，再一點一點走過去：每按一次整張圖重畫，一路走完在 CI 上會超時
+    await walk('PageUp', 3)
+    expect(left()).toBe(0)
+    await walk('ArrowRight', 9)
+    const farthest = left()
+    expect(farthest).toBeGreaterThan(0)
+    await walk('PageDown', 3)
+    await walk('ArrowLeft', 6)
+    expect(left()).toBeLessThan(farthest)
     await key('End')
     expect(left()).toBe(end())
   })
