@@ -132,6 +132,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 max-w-64 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -208,6 +209,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -342,7 +344,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-leaf-hit], .dg-branch-hit' })
 
 // === 資料 ===
 const fieldList = computed(() => {
@@ -654,12 +656,13 @@ const fieldRows = computed<[string, string][]>(() => {
     return [props.fieldLabels[f] ?? f, typeof v === 'number' ? d3.format(',~f')(Number(v.toPrecision(4))) : String(v ?? '—')]
   })
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const td = tooltipData.value
   if (!td) return {}
-  if (td.kind === 'leaf') return tooltipPlacement(M.value.l + 4, leafY(curLeaf.value ?? 0), svgWidth.value, svgHeight.value, 220, 140)
+  if (td.kind === 'leaf') return tooltipPlacement(M.value.l + 4, leafY(curLeaf.value ?? 0), svgWidth.value, svgHeight.value)
   const nv = nodeViews.value.find((v) => v.node.id === td.node.id)
-  return tooltipPlacement(xScale.value(td.node.height), nv?.y ?? M.value.t, svgWidth.value, svgHeight.value, 220, 100)
+  return tooltipPlacement(xScale.value(td.node.height), nv?.y ?? M.value.t, svgWidth.value, svgHeight.value)
 })
 
 function leafLive(leaf: DendrogramLeaf): string {

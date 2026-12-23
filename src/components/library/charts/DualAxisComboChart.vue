@@ -129,6 +129,7 @@
     >
       <div
         v-if="tooltipBox && usesBuiltIn()"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipBox.style"
@@ -193,9 +194,9 @@ import { useLayerRenderers } from './composables/dualAxis/useLayerRenderers'
 import { usePlotCursor } from './composables/dualAxis/usePlotCursor'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
-import { estimateTextWidth } from './utils/chartText'
 import { animate as animateFor, createMotion } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
@@ -623,6 +624,7 @@ const ownTooltip = useOwnTooltip();
 const usesBuiltIn = (): boolean => !ownTooltip.hasSlot() && (props.enableTooltip ?? !ownTooltip.listens());
 
 const { onCrosshairMove, onCrosshairLeave, setCrosshair, crosshairView } = useCrosshair(ctx);
+const vTip = useTooltipFit();
 const tooltip = useTooltip(ctx);
 const { tooltipData, tooltipVisible } = tooltip;
 const plotCursor = usePlotCursor(ctx, {
@@ -689,14 +691,12 @@ watch(baseXDomain, (base) => {
   if (!overlaps) handleResetZoom();
 });
 
-/** 內建提示框的內容與位置；盒子大小用文字寬度估計，只拿來決定要不要翻到另一側 */
+/** 內建提示框的內容與位置 */
 const tooltipBox = computed(() => {
   const view = tooltipView.value;
   const at = tooltipData.value?.position;
   if (!view || !at || at.containerX === null || at.containerY === null) return null;
-  const rowW = view.rows.reduce((m, r) => Math.max(m, Math.min(192, estimateTextWidth(r.label, 12)) + estimateTextWidth(r.text, 12) + 32), estimateTextWidth(view.x, 12));
-  const lines = view.rows.length + (view.x ? 1 : 0) + (view.more ? 1 : 0) + (view.total ? 1 : 0);
-  return { ...view, style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value, Math.max(144, rowW + 22) + 12, lines * 16 + 26) };
+  return { ...view, style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value) };
 });
 
 /** 重設鈕：上方留白放得下就放在圖的右上角，否則放進繪圖區 */

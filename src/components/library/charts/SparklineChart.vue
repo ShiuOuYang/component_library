@@ -81,9 +81,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip.outside
         class="spark-tooltip pointer-events-none absolute z-30 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2 py-1 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <span class="font-semibold text-content-primary">{{ tooltipData.valueText }}</span>
         <span v-if="tooltipData.label" class="ml-1.5 text-content-secondary">{{ tooltipData.label }}</span>
@@ -104,6 +107,7 @@ import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
 
@@ -438,15 +442,17 @@ const compareBand = computed(() => {
   return { x: Math.min(a.x, b.x), w: Math.abs(a.x - b.x) }
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const h = hoverPoint.value
   if (!h) return {}
-  // 迷你圖很矮：提示框放在上方。過了一半就往左翻 —— 提示框比圖寬是常態，只在靠右緣才翻會超出卡片
+  // 迷你圖很矮：提示框放在上方（v-tip.outside）
   const flip = h.x > effectiveWidth.value / 2
   return {
     bottom: `${effectiveHeight.value + 4}px`,
     left: flip ? undefined : `${Math.max(0, h.x - 12)}px`,
     right: flip ? `${Math.max(0, effectiveWidth.value - h.x - 12)}px` : undefined,
+    '--tip-x': `${h.x}px`,
   }
 })
 

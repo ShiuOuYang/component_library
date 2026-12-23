@@ -106,6 +106,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -171,6 +172,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -291,7 +293,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-cell]' })
 
 // === 彙總方式 ===
 const aggLocal = ref<RadialAggregate | null>(props.aggregate)
@@ -522,11 +524,12 @@ function tooltipAt(ri: number, si: number): RadialHeatmapTooltip {
   return { ring: c.ring, sector: c.sector, value: c.value, count: c.count, ringShare: additive.value && rt > 0 && c.value !== null ? c.value / rt : 0, cell: c }
 }
 const tooltipData = computed(() => (tooltipVisible.value && hover.value ? tooltipAt(hover.value.ri, hover.value.si) : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const h = hover.value
   if (!h) return {}
   const p = cellCenter(h.ri, h.si)
-  return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value, 170, 64)
+  return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value)
 })
 const center = computed(() => {
   const d = tooltipData.value

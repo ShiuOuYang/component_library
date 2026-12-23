@@ -91,7 +91,7 @@
               :class="pk === 'byPart' ? 'focus-visible:ring-2 focus-visible:ring-stroke-focus rounded' : ''"
               @mouseleave="onLeave"
               @keydown="pk === 'byPart' ? onPartKey($event) : undefined"
-              @focus="pk === 'byPart' ? onPartFocus() : undefined"
+              @focus="pk === 'byPart' ? onPartFocus($event) : undefined"
               @blur="pk === 'byPart' ? onLeave() : undefined"
             >
               <!-- y 軸 -->
@@ -203,6 +203,7 @@
                     :r="activePart === pt ? 4.5 : 3"
                     :style="{ fill: opColor(j), stroke: chartTheme.surface }"
                     class="cursor-pointer"
+                    data-mean-dot
                     @mouseenter="onCell(pk, cell(pt, op), null, i)"
                     @click="clickCell(pk, cell(pt, op))"
                   />
@@ -213,10 +214,13 @@
 
             <div
               v-if="tip && tip.panel === pk"
-              class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-              :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+              v-tip
+              class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+              :style="tip.style"
               data-export-ignore
               data-tip
+              role="tooltip"
+              data-tooltip
             >
               <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
             </div>
@@ -327,7 +331,9 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeGage, outsideFraction, type GageCell, type GageComponent, type GageResult, type GageRow } from './utils/gageRR'
 import { useLocale } from '../shared/config'
@@ -419,6 +425,7 @@ useTouchHover(containerRef, {
     onLeave()
     hoverOp.value = null
   },
+  marks: '[data-series], [data-cell], [data-part], [data-op-box], [data-mean-dot]',
 })
 
 // ---- 計算 ----
@@ -681,9 +688,10 @@ const partDetail = computed(() => {
   return { part: pt, mean, min: Math.min(...all), max: Math.max(...all), rows, worst }
 })
 
+const vTip = useTooltipFit()
 const tip = ref<{ panel: GagePanel; style: Record<string, string | undefined>; lines: string[] } | null>(null)
 function showTip(panel: GagePanel, x: number, y: number, lines: string[]): void {
-  tip.value = { panel, style: tooltipPlacement(x, y, panelW.value, props.panelHeight, 170, 18 * lines.length + 10), lines }
+  tip.value = { panel, style: tooltipPlacement(x, y, panelW.value, props.panelHeight), lines }
 }
 function onLeave(): void {
   tip.value = null
@@ -725,8 +733,9 @@ function selectPart(i: number): void {
   onPart('byPart', pt)
   announcement.value = partText.value
 }
-function onPartFocus(): void {
-  selectPart(Math.min(kbPart.value, (res.value?.parts.length ?? 1) - 1))
+function onPartFocus(e: FocusEvent): void {
+  // 用滑鼠點的：提示框已經在點的位置
+  if (isKeyboardFocus(e)) selectPart(Math.min(kbPart.value, (res.value?.parts.length ?? 1) - 1))
 }
 function onPartKey(e: KeyboardEvent): void {
   const n = res.value!.parts.length

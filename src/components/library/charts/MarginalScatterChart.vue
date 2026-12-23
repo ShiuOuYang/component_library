@@ -65,7 +65,7 @@
 
         <!-- 上方：X 的邊際直方圖 -->
         <g data-margin="x">
-          <g v-for="(b, k) in xBinViews" :key="`bx${k}`" class="cursor-pointer" :data-bin="`x-${k}`" @mouseenter="hoverBin = { axis: 'x', k }" @mouseleave="hoverBin = null" @click="brushBin('x', k)">
+          <g v-for="(b, k) in xBinViews" :key="`bx${k}`" class="cursor-pointer" :data-bin="`x-${k}`" @mouseenter="enterBin('x', k)" @mouseleave="hoverBin = null" @click="brushBin('x', k)">
             <rect :x="b.x" :y="L.top" :width="b.w" :height="L.y0 - 4 - L.top" fill="transparent" />
             <rect :x="b.x + 0.5" :y="b.y" :width="Math.max(0, b.w - 1)" :height="b.h" :style="{ fill: brushPts ? chartPalette.deemphasis : chartPalette.primary }" :fill-opacity="brushPts ? 0.5 : isHoverBin('x', k) ? 0.9 : 0.55" />
             <rect v-if="brushPts && b.sh > 0" :x="b.x + 0.5" :y="b.sy" :width="Math.max(0, b.w - 1)" :height="b.sh" :style="{ fill: chartPalette.primary }" data-bin-selected />
@@ -73,7 +73,7 @@
         </g>
         <!-- 右側：Y 的邊際直方圖 -->
         <g data-margin="y">
-          <g v-for="(b, k) in yBinViews" :key="`by${k}`" class="cursor-pointer" :data-bin="`y-${k}`" @mouseenter="hoverBin = { axis: 'y', k }" @mouseleave="hoverBin = null" @click="brushBin('y', k)">
+          <g v-for="(b, k) in yBinViews" :key="`by${k}`" class="cursor-pointer" :data-bin="`y-${k}`" @mouseenter="enterBin('y', k)" @mouseleave="hoverBin = null" @click="brushBin('y', k)">
             <rect :x="L.x1 + 4" :y="b.y" :width="L.right - L.x1 - 4" :height="b.h" fill="transparent" />
             <rect :x="L.x1 + 4" :y="b.y + 0.5" :width="b.w" :height="Math.max(0, b.h - 1)" :style="{ fill: brushPts ? chartPalette.deemphasis : chartPalette.primary }" :fill-opacity="brushPts ? 0.5 : isHoverBin('y', k) ? 0.9 : 0.55" />
             <rect v-if="brushPts && b.sw > 0" :x="L.x1 + 4" :y="b.y + 0.5" :width="b.sw" :height="Math.max(0, b.h - 1)" :style="{ fill: chartPalette.primary }" data-bin-selected />
@@ -130,6 +130,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -192,6 +193,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -304,6 +306,7 @@ useTouchHover(containerRef, {
     clearHover()
     hoverBin.value = null
   },
+  marks: '[data-hit], [data-bin]',
 })
 const i18n = useLocale()
 const t = computed(() => i18n.value.marginalScatter)
@@ -603,12 +606,13 @@ const tooltipData = computed<MarginalTooltip | null>(() => {
   return null
 })
 const tooltipVisible = computed(() => tooltipData.value !== null && !drag.value)
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
-  if (d.kind === 'point') return tooltipPlacement(xs.value(d.point.x), ys.value(d.point.y), svgWidth.value, svgHeight.value, 180, 64)
-  if (d.axis === 'x') return tooltipPlacement((xs.value(d.bin.x0) + xs.value(d.bin.x1)) / 2, L.value.y0, svgWidth.value, svgHeight.value, 180, 46)
-  return tooltipPlacement(L.value.x1, (ys.value(d.bin.x0) + ys.value(d.bin.x1)) / 2, svgWidth.value, svgHeight.value, 180, 46)
+  if (d.kind === 'point') return tooltipPlacement(xs.value(d.point.x), ys.value(d.point.y), svgWidth.value, svgHeight.value)
+  if (d.axis === 'x') return tooltipPlacement((xs.value(d.bin.x0) + xs.value(d.bin.x1)) / 2, L.value.y0, svgWidth.value, svgHeight.value)
+  return tooltipPlacement(L.value.x1, (ys.value(d.bin.x0) + ys.value(d.bin.x1)) / 2, svgWidth.value, svgHeight.value)
 })
 function pointText(p: MarginalPoint): string {
   const text = t.value.pointText(p.label, withUnitX(fmtX(p.x)), withUnitY(fmtY(p.y)))
@@ -625,6 +629,11 @@ function clearHover(): void {
   if (hoverIndex.value === null) return
   hoverIndex.value = null
   emit('point-hover', null)
+}
+function enterBin(axis: 'x' | 'y', k: number): void {
+  // 🔧 從散佈點移過來時，點的提示框原本會一直留著
+  clearHover()
+  hoverBin.value = { axis, k }
 }
 function onLeave(): void {
   if (!drag.value) clearHover()
@@ -660,6 +669,8 @@ function nearest(px: number, py: number): MarginalPoint | null {
 }
 function onMove(event: MouseEvent): void {
   if (drag.value) return
+  // 觸控螢幕不一定會送出邊條的 mouseleave
+  hoverBin.value = null
   const { x, y } = local(event, (event.currentTarget as SVGElement | null)?.ownerSVGElement ?? null)
   const p = nearest(x, y)
   if (p) show(p)

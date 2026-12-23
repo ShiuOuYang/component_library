@@ -77,6 +77,7 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible" :position="tooltipPosition">
       <div
         v-if="tooltipBox && usesBuiltIn()"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipBox.style"
@@ -116,6 +117,7 @@ import { chartTheme } from './chartTheme'
 import type { ChartDatum, ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
 import { useOwnTooltip } from './composables/useOwnTooltip'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
@@ -715,6 +717,7 @@ function onClearClick(event: MouseEvent): void {
 
 /** 「其他」列出前幾項 */
 const MEMBERS = 5
+const vTip = useTooltipFit()
 const tooltipBox = computed(() => {
   const c = active.value
   const at = tooltipPosition.value
@@ -725,15 +728,12 @@ const tooltipBox = computed(() => {
   const all = c.datum.originalItems ?? []
   const members = all.slice(0, MEMBERS).map((d) => ({ label: nameOf(categoryOf(d)), text: String(props.valueFormat(valueOf(d))) }))
   const more = all.length - members.length
-  const measure = (s: string, max = Infinity) => Math.min(max, estimateTextWidth(s, 12))
-  const widest = [...rows, ...members].reduce((m, r) => Math.max(m, measure(r.label, 192) + measure(r.text) + 32), measure(c.name, 240))
-  const lines = Math.ceil(measure(c.name) / 240) + rows.length + members.length + (more ? 1 : 0)
   return {
     title: c.name,
     rows,
     members,
     more,
-    style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value, Math.max(144, widest + 22) + 12, lines * 16 + 26),
+    style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value),
   }
 })
 

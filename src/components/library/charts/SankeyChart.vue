@@ -98,8 +98,9 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tip">
         <div
           v-if="tip"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tip.style"
           role="tooltip"
           data-tooltip
           data-export-ignore
@@ -140,7 +141,9 @@ import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch } from '
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { sankeyLabels, sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
 import { useLocale } from '../shared/config'
@@ -232,7 +235,7 @@ const clickable = computed(() => !!(instance?.vnode.props?.onNodeClick || instan
 const MARGIN = { top: 6, right: 4, bottom: 6, left: 4 }
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (active.value = null) })
+useTouchHover(containerRef, { clear: () => (active.value = null), marks: '[data-link], [data-node]' })
 const chartHeight = computed(() => Math.max(40, effectiveHeight.value))
 
 const layout = computed(() => {
@@ -361,6 +364,7 @@ const nodeLabel = (n: SankeyNode) => {
   return [labels.value.get(n.id)?.withValue ? `${first} ${fmtValue(n.value)}` : first, ...rest].join(', ')
 }
 
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const a = active.value
   if (!a) return null
@@ -371,12 +375,12 @@ const tip = computed(() => {
     // 最後一欄的提示框在節點左側（右邊沒有空間）
     const x = MARGIN.left + (n.column < layout.value.columns - 1 || layout.value.columns === 1 ? n.x1 : n.x0)
     const y = MARGIN.top + (n.y0 + n.y1) / 2
-    return { lines: nodeLines(n), style: tooltipPlacement(x, y, w, h, 200, 70) }
+    return { lines: nodeLines(n), style: tooltipPlacement(x, y, w, h) }
   }
   const l = a.link
   const x = MARGIN.left + (l.source.x1 + l.target.x0) / 2
   const y = MARGIN.top + (l.y0 + l.y1) / 2
-  return { lines: linkLines(l), style: tooltipPlacement(x, y, w, h, 220, 70) }
+  return { lines: linkLines(l), style: tooltipPlacement(x, y, w, h) }
 })
 
 const tooltipData = computed<SankeyTooltip | null>(() => {
@@ -435,7 +439,7 @@ const tabStop = computed(() => (focusId.value && layout.value.nodes.some((n) => 
 
 function onNodeFocus(event: FocusEvent, n: SankeyNode): void {
   focusId.value = n.id
-  keyboardFocus.value = (event.currentTarget as Element).matches?.(':focus-visible') ? n.id : null
+  keyboardFocus.value = isKeyboardFocus(event) ? n.id : null
   active.value = { kind: 'node', node: n }
   announcement.value = nodeLabel(n)
 }

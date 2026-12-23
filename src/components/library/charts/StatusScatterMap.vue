@@ -129,9 +129,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-32 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <div class="mb-0.5 flex items-center gap-1.5 font-semibold">
           <span class="h-2.5 w-2.5 rounded-full" :style="{ background: tooltipData.color }" aria-hidden="true"></span>
@@ -149,6 +152,8 @@ import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { letPageScroll, type TouchGesture } from './utils/brushGesture'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
@@ -377,7 +382,7 @@ const clipId = `ssm-clip-${useId()}`
 
 // === 響應式尺寸 ===
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '.ssm-surface' })
 
 /** 標題與圖例實際多高（掛載後量） */
 const headMeasured = ref(0)
@@ -881,19 +886,12 @@ const tooltipLines = computed(() => {
   return lines
 })
 
+const vTip = useTooltipFit()
 /** 提示框放在游標右下；靠近右緣或下緣時翻到另一側 */
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  const { containerX: x, containerY: y } = t.position
-  const flipX = x > effectiveWidth.value - 180
-  const flipY = y > effectiveHeight.value - 90
-  return {
-    left: flipX ? undefined : `${x + 14}px`,
-    right: flipX ? `${effectiveWidth.value - x + 14}px` : undefined,
-    top: flipY ? undefined : `${y + 14}px`,
-    bottom: flipY ? `${effectiveHeight.value - y + 14}px` : undefined,
-  }
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 /** 游標下的資料點索引（繪圖區座標） */

@@ -150,10 +150,13 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
         data-tip
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -218,10 +221,12 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildMekko,
@@ -309,6 +314,7 @@ useTouchHover(containerRef, {
     onLeave()
     hoverSeg.value = null
   },
+  marks: '[data-cell]',
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 160 })
@@ -437,11 +443,12 @@ function toggleSeg(s: string): void {
 function onCellClick(r: MekkoRect): void {
   emit('cell-click', r.cell)
 }
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const r = activeRect.value
   if (!r) return null
   const lines = cellLines(r)
-  return { lines, style: tooltipPlacement(LEFT + r.x + r.w / 2, M.value.t + plotH.value - r.y - r.h / 2, svgW.value, svgHeight.value, 200, 18 * lines.length + 10) }
+  return { lines, style: tooltipPlacement(LEFT + r.x + r.w / 2, M.value.t + plotH.value - r.y - r.h / 2, svgW.value, svgHeight.value) }
 })
 function onLeave(): void {
   if (!kbActive) active.value = null
@@ -454,9 +461,10 @@ function announce(): void {
   const r = activeRect.value
   if (r) announcement.value = cellLines(r).join(t.value.sep)
 }
-function onFocus(): void {
-  kbActive = true
-  if (!active.value) active.value = { col: 0, seg: 0 }
+function onFocus(e: FocusEvent): void {
+  // 用滑鼠點的：游標離開後照樣收起來，點空白處也不要冒出第一格
+  kbActive = isKeyboardFocus(e)
+  if (kbActive && !active.value) active.value = { col: 0, seg: 0 }
   announce()
 }
 function onBlur(): void {

@@ -98,6 +98,7 @@
         <slot v-if="hover && hover.panel === panel.key" name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
           <div
             v-if="tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -248,6 +249,7 @@ import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
@@ -335,7 +337,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-band]' })
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
 const a = computed(() =>
@@ -505,11 +507,12 @@ const tooltipData = computed<AttributeAgreementTooltip | null>(() => {
   if (!h0 || !row) return null
   return { panel: h0.panel, row, rate: h0.panel === 'standard' ? row.vsStandard : row.within, misTotal: misTotalOf(row) }
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d || !hover.value) return {}
   const y = d.rate ? ys(d.rate.rate) : svgHeight.value / 2
-  return tooltipPlacement(bx(hover.value.index), y, panelW.value, svgHeight.value, 220, 110)
+  return tooltipPlacement(bx(hover.value.index), y, panelW.value, svgHeight.value)
 })
 const kappaText = (k: number) => {
   const level = kappaLevel(k)

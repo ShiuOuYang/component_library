@@ -83,6 +83,7 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
           <div
             v-if="tooltipVisible && tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 max-w-64 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -153,6 +154,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -233,7 +235,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-node]' })
 const reduceMotion = usePrefersReducedMotion()
 
 // === 資料 ===
@@ -449,11 +451,12 @@ const cells = computed(() => {
 })
 
 const tooltipData = computed<IcicleNode | null>(() => (tooltipVisible.value ? activeNode.value ?? null : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const p = pointer.value
-  if (p) return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value, 220, 96)
+  if (p) return tooltipPlacement(p.x, p.y, svgWidth.value, svgHeight.value)
   const c = cells.value.find((x) => x.node.id === activeId.value)
-  return c ? tooltipPlacement(c.x + c.w / 2, c.y + c.h / 2, svgWidth.value, svgHeight.value, 220, 96) : {}
+  return c ? tooltipPlacement(c.x + c.w / 2, c.y + c.h / 2, svgWidth.value, svgHeight.value) : {}
 })
 
 function nodeText(n: IcicleNode): string {

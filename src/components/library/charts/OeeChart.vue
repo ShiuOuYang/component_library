@@ -99,10 +99,13 @@
         </svg>
         <div
           v-if="hover !== null"
-          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-          :style="{ ...tipStyle, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+          v-tip
+          class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+          :style="tipStyle"
           data-export-ignore
           data-tip
+          role="tooltip"
+          data-tooltip
         >
           <div class="font-medium">{{ stepName(result!.steps[hover]) }}</div>
           <div class="text-content-secondary">{{ num(result!.steps[hover].value) }} {{ unitText }} · {{ t.ofPlanned(pct(result!.steps[hover].value / (result!.planned || 1))) }}</div>
@@ -189,6 +192,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -255,7 +259,7 @@ const emit = defineEmits<{
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: () => (hover.value = null) })
+useTouchHover(containerRef, { clear: () => (hover.value = null), marks: '[data-step]' })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
 
@@ -317,10 +321,11 @@ const levelBefore = (i: number) => {
 
 // ---- 提示 ----
 const hover = ref<number | null>(null)
+const vTip = useTooltipFit()
 const tipStyle = computed(() => {
   if (hover.value === null || !result.value) return {}
   const s = result.value.steps[hover.value]
-  return tooltipPlacement(barX(hover.value) + bandW.value * 0.4, y(s.to), svgWidth.value, svgHeight.value, 200, 70)
+  return tooltipPlacement(barX(hover.value) + bandW.value * 0.4, y(s.to), svgWidth.value, svgHeight.value)
 })
 
 // ---- 改善模擬 ----

@@ -58,12 +58,13 @@
             role="button"
             :tabindex="a.key === activeKey ? 0 : -1"
             :aria-label="arcLabelText(a)"
+            :data-arc="a.key"
             :data-match="matchKeys.has(a.key) ? '' : undefined"
             class="cursor-pointer outline-none"
             @click.stop="onArcClick(a)"
             @mouseenter="hoverKey = a.key"
-            @focus="activeKey = a.key; focusKey = a.key"
-            @blur="focusKey = null"
+            @focus="activeKey = focusKey = a.key; keyboardKey = isKeyboardFocus($event) ? a.key : null"
+            @blur="focusKey = keyboardKey = null"
             @keydown="onKeydown($event, a)"
           >
             <path
@@ -92,9 +93,12 @@
       </svg>
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, i) in tip.lines" :key="i" :class="i === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -151,7 +155,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { buildHierarchy, findByPath, nodeKey, pathOf, type TreemapNode } from './utils/treemap'
@@ -216,7 +222,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (hoverKey.value = null) })
+useTouchHover(containerRef, { clear: () => (hoverKey.value = keyboardKey.value = null), marks: '[data-arc]' })
 
 // ---- 階層與位置 ----
 const root = computed(() => buildHierarchy(props.data))
@@ -298,8 +304,10 @@ function arcLabelText(a: SunburstArc): string {
 // ---- 互動 ----
 const hoverKey = ref<string | null>(null)
 const focusKey = ref<string | null>(null)
+/** 用鍵盤停著的、從搜尋結果跳過來的：沒有滑過別的時顯示它的提示框 */
+const keyboardKey = ref<string | null>(null)
 const activeKey = ref<string | null>(null)
-const hotKey = computed(() => hoverKey.value ?? focusKey.value)
+const hotKey = computed(() => hoverKey.value ?? keyboardKey.value)
 const hotPath = computed(() => {
   const a = layout.value.arcs.find((x) => x.key === hotKey.value)
   if (!a) return null
@@ -317,15 +325,18 @@ function setArcEl(key: string, el: SVGGElement | null): void {
   if (el) arcEls.set(key, el)
   else arcEls.delete(key)
 }
-function focusArc(key: string): void {
+function focusArc(key: string, showTip = false): void {
   activeKey.value = key
-  void nextTick(() => arcEls.get(key)?.focus())
+  void nextTick(() => {
+    arcEls.get(key)?.focus()
+    if (showTip) keyboardKey.value = key
+  })
 }
 function onArcClick(a: SunburstArc): void {
   if (a.node.children?.length) {
-    const wasKeyboard = focusKey.value !== null
+    const hadFocus = focusKey.value !== null
     setPath(pathOf(a.node))
-    if (wasKeyboard) void nextTick(() => layout.value.arcs[0] && focusArc(layout.value.arcs[0].key))
+    if (hadFocus) void nextTick(() => layout.value.arcs[0] && focusArc(layout.value.arcs[0].key))
   } else emit('node-click', a.node.data, pathOf(a.node))
 }
 function onKeydown(e: KeyboardEvent, a: SunburstArc): void {
@@ -360,6 +371,7 @@ function onKeydown(e: KeyboardEvent, a: SunburstArc): void {
   if (target) focusArc(target.key)
 }
 
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const a = layout.value.arcs.find((x) => x.key === hotKey.value)
   if (!a) return null
@@ -368,7 +380,7 @@ const tip = computed(() => {
   if (a.depth > 1) lines.push(s.parentShare(shareText(a.node, a.node.parent!), a.node.parent!.data.name))
   if (a.node.children?.length) lines.push(s.drillable(a.node.children.length))
   const [x, y] = arcCentroid(a)
-  return { lines, style: tooltipPlacement(cx.value + x, cy.value + y, effectiveWidth.value, effectiveHeight.value, 200, 18 * lines.length + 8) }
+  return { lines, style: tooltipPlacement(cx.value + x, cy.value + y, effectiveWidth.value, effectiveHeight.value) }
 })
 
 // ---- 搜尋 ----
@@ -412,7 +424,8 @@ function goToMatch(m: SunburstMatch): void {
   setPath(m.path.slice(0, -1))
   void nextTick(() => {
     const key = m.path.join('/')
-    if (arcEls.has(key)) focusArc(key)
+    // 用滑鼠點搜尋結果跳過來的，也顯示它的數值
+    if (arcEls.has(key)) focusArc(key, true)
   })
 }
 

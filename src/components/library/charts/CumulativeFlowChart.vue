@@ -38,7 +38,7 @@
         :aria-valuetext="pointAria(points[cursor])"
         :aria-description="t.keyHint"
         @keydown="onKey"
-        @focus="focused = true"
+        @focus="focused = isKeyboardFocus($event)"
         @blur="focused = false"
       >
         <g aria-hidden="true">
@@ -91,7 +91,7 @@
         <rect class="cfd-focus" :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" rx="2" @mousemove="onMove" @pointerdown="onPointerdown" @mouseleave="hovering = false" @click="onClick" />
       </svg>
       <!-- 提示 -->
-      <div v-if="cur && (hovering || focused)" class="pointer-events-none absolute z-10 min-w-40 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-md" :style="tipStyle" data-tooltip>
+      <div v-if="cur && (hovering || focused)" v-tip.left class="pointer-events-none absolute z-10 min-w-40 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg" :style="tipStyle" data-tooltip role="tooltip" data-export-ignore>
         <p class="font-semibold text-content-primary">{{ cur.date }}</p>
         <p v-for="k in order" :key="k" class="flex items-center gap-1.5 tabular-nums text-content-secondary">
           <span class="inline-block size-2 rounded-sm" :style="{ background: colorOf(k) }"></span>{{ props.stages[k] }}<span class="ml-auto pl-3 text-content-primary">{{ fmt(cur.counts[k]) }}</span>
@@ -137,6 +137,9 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
+import { isKeyboardFocus } from './utils/keyboardFocus'
+import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { cfdPoints, summarizeCfdRange, summarizeFlow, type CfdPoint, type CfdRangeSummary, type CfdSnapshot } from './utils/cumulativeFlow'
@@ -273,15 +276,13 @@ const live = ref('')
 const cur = computed(() => (hovering.value || focused.value ? points.value[Math.min(cursor.value, points.value.length - 1)] : undefined))
 /** WIP 標籤原則上放在游標右邊（水平的交期線也往右），太靠右邊界時改放左邊 */
 const labelLeft = computed(() => (cur.value ? sx(cur.value.t) > M.l + plotW.value - 70 : false))
-/**
- * 提示框原則上放在游標左邊（避開往右的交期線與 WIP 標籤）；左邊放不下時改放右邊。
- * WIP 標籤也在左邊時（靠右邊界），提示框改貼底部——累積線往右上升，那時標記都在上半部。
- */
+const vTip = useTooltipFit()
+/** 提示框原則上放在游標左邊（v-tip.left）：交期線與 WIP 標籤都往右 */
 const tipStyle = computed(() => {
-  const x = cur.value ? sx(cur.value.t) : 0
-  const onLeft = x - M.l >= 180
-  const vertical = onLeft && labelLeft.value ? { bottom: `${M.b + 4}px` } : { top: `${M.t}px` }
-  return { ...vertical, left: onLeft ? undefined : `${x + 12}px`, right: onLeft ? `${svgWidth.value - x + 12}px` : undefined }
+  const p = cur.value
+  if (!p) return {}
+  const [top, bottom] = [sy(p.arrivals), sy(p.departures)]
+  return tooltipPlacement(sx(p.t), (top + bottom) / 2, svgWidth.value, svgHeight.value, { h: bottom - top })
 })
 function nearest(x: number) {
   const t = xScale.value.invert(x).getTime()
@@ -300,6 +301,7 @@ useTouchHover(containerRef, {
     focused.value = false
     hoverStage.value = null
   },
+  marks: '.cfd-focus',
 })
 const curPrev = computed(() => {
   const c = cur.value

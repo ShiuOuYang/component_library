@@ -179,6 +179,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -244,6 +245,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { estimateTextWidth } from './utils/chartText'
@@ -396,6 +398,7 @@ useTouchHover(containerRef, {
     clearHover()
     legendHover.value = null
   },
+  marks: '[data-point]',
 })
 
 const AXES: TernaryAxis[] = ['a', 'b', 'c']
@@ -602,11 +605,12 @@ const tooltipZones = computed(() => {
   const p = tooltipData.value
   return p ? zoneViews.value.filter((z) => p[z.def.axis] >= z.def.min) : []
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const pos = positions.value[cur.value]
   if (!pos) return {}
-  return tooltipPlacement(pos.x + origin.value.x, pos.y + origin.value.y, svgWidth.value, svgHeight.value, 200, 110)
+  return tooltipPlacement(pos.x + origin.value.x, pos.y + origin.value.y, svgWidth.value, svgHeight.value)
 })
 
 function pointText(p: TernaryPoint): string {

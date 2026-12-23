@@ -281,7 +281,7 @@ const offFocus = (i: number, j: number) => focusIdx.value >= 0 && orderIdx.value
 
 // ---- 版面：格子大小跟著寬度 ----
 const rootRef = ref<HTMLElement | null>(null)
-useTouchHover(rootRef, { clear: () => (hover.value = null) })
+useTouchHover(rootRef, { clear: () => (hover.value = null), marks: 'td' })
 const width = ref(640)
 let observer: ResizeObserver | null = null
 onMounted(() => {

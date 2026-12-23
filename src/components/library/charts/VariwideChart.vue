@@ -111,6 +111,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -197,6 +198,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -320,7 +322,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-bar]' })
 
 // === 資料 ===
 const sortLocal = ref<VariwideSort>(props.sort)
@@ -463,11 +465,12 @@ const tooltipVsRef = computed(() => {
   const sign = d > 0 ? '+' : d < 0 ? '−' : ''
   return { above: d > 0, text: t.value.vsReference(props.referenceLabel || t.value.reference, `${sign}${withUnit(fmt(Math.abs(d)))}`) }
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const bv = barViews.value[cur.value]
   if (!bv) return {}
-  return tooltipPlacement(bv.x + bv.w / 2, bv.y, svgWidth.value, svgHeight.value, 200, 110)
+  return tooltipPlacement(bv.x + bv.w / 2, bv.y, svgWidth.value, svgHeight.value)
 })
 
 function show(i: number): void {

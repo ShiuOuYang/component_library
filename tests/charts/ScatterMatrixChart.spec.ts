@@ -97,6 +97,21 @@ describe('ScatterMatrixChart', () => {
     expect(p.r).toBeLessThan(0)
   })
 
+  it('離開點一段距離後，換回這一格的相關係數；剛離開（12px 內）不換', async () => {
+    mountIt()
+    const dot = cell('1-0').find('[data-point="2"]')
+    const bg = cell('1-0').find('[data-cell-bg]')
+    const [x, y] = [Number(dot.attributes('cx')), Number(dot.attributes('cy'))]
+    const tip = () => w!.find('[data-tooltip]').text()
+    await dot.trigger('mouseenter')
+    await bg.trigger('mouseenter')
+    await fire(bg.element, 'mousemove', x + 10, y)
+    expect(tip()).toContain('L3')
+    await fire(bg.element, 'mousemove', x + 30, y)
+    expect(tip()).toContain('r = ')
+    expect(last('point-hover')).toBeNull()
+  })
+
   it('鍵盤：方向鍵在格子間移動並朗讀、Enter 送出這一對、Esc 清除框選', async () => {
     mountIt({ brush: { x: 'x', y: 'y', x0: 0, x1: 9, y0: 0, y1: 99 } })
     await key('ArrowDown')

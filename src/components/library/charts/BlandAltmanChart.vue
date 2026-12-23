@@ -138,6 +138,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -204,6 +205,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
@@ -327,7 +329,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove, marks: '[data-hit]' })
 
 // === 差值表示方式 ===
 const modeLocal = ref<BlandAltmanMode>(props.mode)
@@ -577,10 +579,11 @@ const tooltipData = computed<BlandAltmanTooltip | null>(() => {
   const p = hoverPoint.value
   return p ? { point: p, status: statusOf(p), group: groupOf(p) } : null
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const p = hoverPoint.value
   if (!p) return {}
-  return tooltipPlacement(xs.value(p.mean), yOf(p.diff), svgWidth.value, svgHeight.value, 220, 84)
+  return tooltipPlacement(xs.value(p.mean), yOf(p.diff), svgWidth.value, svgHeight.value)
 })
 
 function pointText(p: BlandAltmanPoint): string {

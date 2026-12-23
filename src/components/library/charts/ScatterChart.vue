@@ -119,6 +119,7 @@
               :width="plotW"
               :height="plotH"
               fill="transparent"
+              data-overlay
               :class="props.brushable ? 'cursor-crosshair' : 'cursor-default'"
               @pointerdown="onPointerdown"
               @pointermove="onTouchMove"
@@ -131,8 +132,9 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="!!tooltipData">
           <div
             v-if="tip && props.enableTooltip"
-            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-            :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+            v-tip
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+            :style="tip.style"
             role="tooltip"
             data-tooltip
             data-export-ignore
@@ -212,6 +214,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nearestPointIndex, resolveCanvasColor } from './utils/largeData'
@@ -479,6 +482,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   follow: (e) => {
     if (!props.brushable) onMove(e)
   },
+  marks: '[data-overlay]',
 })
 const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number; left: number; top: number }>({
   threshold: 5,
@@ -594,6 +598,7 @@ const tooltipData = computed(() => (hoverIndex.value >= 0 && props.data[hoverInd
 const crossX = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].x, 'x') : ''))
 const crossY = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].y, 'y') : ''))
 const crossW = (s: string) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 10 : 6), 8)
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = hoverIndex.value
   if (i < 0 || !props.data[i]) return null
@@ -601,7 +606,7 @@ const tip = computed(() => {
   const head = [d.label, d.category].filter(Boolean).join(' · ') || i18n.value.scatter.point
   return {
     lines: [head, i18n.value.scatter.tipLine(props.xLabel || 'X', fmtValue(d.x, 'x')), i18n.value.scatter.tipLine(props.yLabel || 'Y', fmtValue(d.y, 'y'))],
-    style: tooltipPlacement(px.value[i] + M.value.left, py.value[i] + M.value.top, effectiveWidth.value, effectiveHeight.value, 180, 64),
+    style: tooltipPlacement(px.value[i] + M.value.left, py.value[i] + M.value.top, effectiveWidth.value, effectiveHeight.value),
   }
 })
 

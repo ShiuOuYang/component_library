@@ -81,7 +81,8 @@
             data-panel-hit
             @mouseenter="onPanelEnter(pi)"
           />
-          <line v-if="pi > 0" :x1="pv.x0" :x2="pv.x0" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.border }" stroke-width="1" aria-hidden="true" />
+          <!-- 🔧 線都不攔滑鼠：沿著平均線、折線走時，提示框原本會中途收起來 -->
+          <line v-if="pi > 0" :x1="pv.x0" :x2="pv.x0" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.border }" stroke-width="1" pointer-events="none" aria-hidden="true" />
           <line
             v-if="props.showMean && pv.meanY !== null"
             :x1="pv.x0 + innerPad"
@@ -90,6 +91,7 @@
             :y2="pv.meanY"
             :style="{ stroke: chartPalette.warning }"
             stroke-width="2"
+            pointer-events="none"
             data-mean
           />
           <line
@@ -104,7 +106,7 @@
             pointer-events="none"
             data-trend
           />
-          <path v-if="pv.path" :d="pv.path" fill="none" :style="{ stroke: chartPalette.primary }" stroke-width="1.5" stroke-linejoin="round" data-line />
+          <path v-if="pv.path" :d="pv.path" fill="none" :style="{ stroke: chartPalette.primary }" stroke-width="1.5" stroke-linejoin="round" pointer-events="none" data-line />
           <circle
             v-for="(dot, di) in pv.dots"
             :key="dot.pt.order"
@@ -137,6 +139,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -193,6 +196,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -311,7 +315,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-panel-hit], [data-dot]' })
 
 // === 資料 ===
 const opts = computed(() => ({ cycleField: props.cycleField, orderField: props.orderField, valueField: props.valueField, cycleOrder: props.cycleOrder, orders: props.orders }))
@@ -505,11 +509,12 @@ const tooltipExtra = computed(() => {
     d ? `${compareLocal.value.map(ordText).join(' → ')} ${signed(d.diff)}` : '',
   ].filter(Boolean)
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const dot = panelViews.value[cur.value.p]?.dots[cur.value.i]
   if (!dot) return {}
-  return tooltipPlacement(dot.x, dot.y, svgWidth.value, svgHeight.value, 190, 90 + 16 * tooltipExtra.value.length)
+  return tooltipPlacement(dot.x, dot.y, svgWidth.value, svgHeight.value)
 })
 
 function show(p: number, i: number): void {

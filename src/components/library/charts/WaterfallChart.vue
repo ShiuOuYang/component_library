@@ -100,9 +100,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-32 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         :style="tooltipStyle"
+        data-tooltip
+        data-export-ignore
       >
         <div class="flex items-center gap-1.5">
           <span class="h-2.5 w-2.5 rounded-sm" :style="{ background: tooltipData.color }" aria-hidden="true"></span>
@@ -120,6 +123,7 @@ import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tickSpace, tiltedLabels, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, truncateText } from './utils/chartText'
@@ -262,7 +266,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLDivElement | null>(null)
 
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '.wfc-bar-group' })
 
 // === 資料 ===
 
@@ -633,10 +637,11 @@ const tooltipLines = computed(() => {
   return lines
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value, 180, 90)
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 function show(index: number, x: number, y: number): void {

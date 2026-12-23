@@ -136,10 +136,12 @@
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
+        v-tip
         class="pointer-events-none absolute z-30 min-w-40 max-w-72 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
         role="tooltip"
         data-tooltip
         :style="tooltipStyle"
+        data-export-ignore
       >
         <div class="flex items-baseline gap-1.5">
           <span class="text-sm font-semibold text-content-primary">{{ tooltipData.valueText }}</span>
@@ -161,6 +163,7 @@ import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import {
   buildSamples,
@@ -725,10 +728,11 @@ const tooltipLines = computed(() => {
   return lines
 })
 
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
-  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value, 240, 120)
+  return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, effectiveHeight.value)
 })
 
 function show(i: number, x: number, y: number): void {

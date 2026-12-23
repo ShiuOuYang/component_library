@@ -41,6 +41,7 @@
         <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
           <div
             v-if="tooltipVisible && tooltipData && props.enableTooltip"
+            v-tip
             class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
             role="tooltip"
             :style="tooltipStyle"
@@ -121,6 +122,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -207,7 +209,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-cell]' })
 
 // === 資料 ===
 const rowsN = computed(() => Math.max(1, Math.floor(props.rows)))
@@ -278,7 +280,8 @@ const tooltipVisible = ref(false)
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const tooltipData = computed<WaffleItem | null>(() => (tooltipVisible.value && highlight.value !== null ? result.value.items[highlight.value] ?? null : null))
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, gridW.value, gridH.value, 160, 70))
+const vTip = useTooltipFit()
+const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, gridW.value, gridH.value))
 
 function setHighlight(i: number | null, withTooltip = false): void {
   const changed = i !== highlight.value

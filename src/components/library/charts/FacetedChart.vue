@@ -140,9 +140,12 @@
           >
             <div
               v-if="tooltipVisible && tooltipData"
+              v-tip
               class="default-tooltip"
               role="tooltip"
-              :style="fixedTooltipStyle(tooltipData.position)"
+              data-tooltip
+              data-export-ignore
+              :style="tooltipPlacement(tooltipData.position.containerX ?? 0, tooltipData.position.containerY ?? 0)"
             >
               <div class="tooltip-title">{{ facet.title }}</div>
               <template v-for="(info, i) in [tooltipInfo(tooltipData, facet)]" :key="i">
@@ -231,7 +234,9 @@ import {
   computeFacetOffsets,
 } from './composables/useStackedFacetLayout';
 import { createXScale } from './composables/useChartScales';
+import { useTooltipFit } from './composables/useTooltipFit';
 import { useTouchHover } from './composables/useTouchHover';
+import { tooltipPlacement } from './utils/tooltipPlacement';
 import { nearestIndex } from './utils/timeSeries';
 import { estimateTextWidth } from './utils/chartText';
 import type {
@@ -251,7 +256,6 @@ import { useFacetLayout, type TriggerLine } from './composables/faceChart/useFac
 import {
   applySharedLegend,
   collectLegend,
-  fixedTooltipStyle,
   formatXValue,
   tooltipRows,
   type FacetStat,
@@ -382,6 +386,7 @@ interface FacetedChartProps {
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const i18n = useLocale()
+const vTip = useTooltipFit()
 const props = withDefaults(defineProps<FacetedChartProps>(), {
   title: '',
   width: 1200,

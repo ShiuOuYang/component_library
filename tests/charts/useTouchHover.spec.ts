@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { isTouch, useTouchHover } from '@/components/library/charts/composables/useTouchHover'
-import { pointer, swipe, tap } from './plotMouse'
+import { mouse, pointer, swipe, tap } from './plotMouse'
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
@@ -109,5 +109,84 @@ describe('useTouchHover', () => {
 
   it('isTouch：手指與觸控筆', () => {
     expect(['touch', 'pen', 'mouse', ''].map((pointerType) => isTouch(new PointerEvent('pointerdown', { pointerType })))).toEqual([true, true, false, false])
+  })
+})
+
+describe('useTouchHover 的 marks：指到圖上空白的地方', () => {
+  async function marked() {
+    const log: string[] = []
+    const shown = ref(true)
+    const setup = () => {
+      const root = ref<HTMLElement | null>(null)
+      useTouchHover(root, { clear: () => log.push('clear'), marks: '[data-mark], [data-band]' })
+      return () =>
+        shown.value
+          ? h('div', { ref: root, key: 'a' }, [
+              h('svg', { onMousemove: () => log.push('move') }, [h('g', { 'data-mark': '' }, [h('circle')]), h('rect', { 'data-band': '' }), h('text')]),
+              h('button', { type: 'button' }, [h('svg', { class: 'icon' })]),
+            ])
+          : h('div', { ref: root, key: 'b' }, [h('svg', [h('circle', { 'data-mark': '' }), h('text')])])
+    }
+    wrapper = mount({ setup }, { attachTo: document.body })
+    // 監聽是在 ref 有值之後才掛上
+    await nextTick()
+    const find = (selector: string) => wrapper!.element.querySelector(selector)!
+    return { log, shown, find, clears: () => log.filter((e) => e === 'clear').length }
+  }
+
+  it('滑鼠離開標記一小段才收起，只收一次；經過標記之間的小縫不收', async () => {
+    const { find, clears } = await marked()
+    mouse(find('circle'), 'mousemove', 50, 50)
+    mouse(find('text'), 'mousemove', 58, 55)
+    expect(clears()).toBe(0)
+    mouse(find('[data-band]'), 'mousemove', 64, 55)
+    mouse(find('text'), 'mousemove', 74, 55)
+    expect(clears()).toBe(0)
+    mouse(find('text'), 'mousemove', 77, 55)
+    expect(clears()).toBe(1)
+    mouse(find('text'), 'mousemove', 200, 55)
+    expect(clears()).toBe(1)
+  })
+
+  it('先收起來，圖自己的 mousemove 才處理（游標線照新的位置畫）', async () => {
+    const { log, find } = await marked()
+    mouse(find('circle'), 'mousemove', 50, 50)
+    log.length = 0
+    mouse(find('text'), 'mousemove', 80, 50)
+    expect(log).toEqual(['clear', 'move'])
+  })
+
+  it('按著拖曳時不收，放開之後再判斷', async () => {
+    const { find, clears } = await marked()
+    mouse(find('circle'), 'mousemove', 50, 50)
+    mouse(find('text'), 'mousemove', 120, 50, { buttons: 1 })
+    expect(clears()).toBe(0)
+    mouse(find('text'), 'mousemove', 121, 50)
+    expect(clears()).toBe(1)
+  })
+
+  it('移到圖例上是離開圖面，圖自己會處理；回到空白處不再收一次', async () => {
+    const { find, clears } = await marked()
+    mouse(find('circle'), 'mousemove', 50, 50)
+    mouse(find('button'), 'mousemove', 50, 200)
+    mouse(find('text'), 'mousemove', 50, 150)
+    expect(clears()).toBe(0)
+  })
+
+  it('手指點空白處收起來；點標記、圖例（連同裡面的圖示）不收', async () => {
+    const { find, clears } = await marked()
+    for (const on of ['circle', '[data-band]', 'button', '.icon']) await tap(find(on), 0, 0)
+    expect(clears()).toBe(0)
+    await tap(find('text'), 0, 0)
+    expect(clears()).toBe(1)
+  })
+
+  it('圖換成另一個元素（空資料 → 有資料）之後照樣有效', async () => {
+    const { shown, find, clears } = await marked()
+    shown.value = false
+    await nextTick()
+    mouse(find('circle'), 'mousemove', 50, 50)
+    mouse(find('text'), 'mousemove', 90, 50)
+    expect(clears()).toBe(1)
   })
 })

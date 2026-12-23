@@ -167,10 +167,13 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
         data-tip
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -230,8 +233,10 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildMultiVari,
@@ -326,6 +331,7 @@ useTouchHover(containerRef, {
     onLeave()
     hoverInner.value = null
   },
+  marks: '[data-pos]',
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
@@ -502,13 +508,14 @@ watch(data, (d) => {
 })
 const activePos = ref<number | null>(null)
 const kbFocus = ref(false)
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const idx = activePos.value
   if (idx === null || !positions.value[idx]) return null
   const p = positions.value[idx]
   const [i, j] = locate(p)
   const lines = posLines(idx)
-  return { lines, style: tooltipPlacement(posX(i, j), y(p.cell.max), svgWidth.value, svgHeight.value, 190, 18 * lines.length + 10) }
+  return { lines, style: tooltipPlacement(posX(i, j), y(p.cell.max), svgWidth.value, svgHeight.value) }
 })
 function onPos(idx: number): void {
   activePos.value = idx
@@ -527,9 +534,9 @@ function selectPos(idx: number): void {
   announcement.value = posText(kbPos.value)
 }
 function onFocus(e: FocusEvent): void {
-  kbFocus.value = !!(e.currentTarget as Element).matches?.(':focus-visible')
-  // 🔧 用滑鼠、手指點的：提示框已經在點的位置，不要跳到鍵盤停的那一個
-  if (activePos.value === null) selectPos(Math.min(kbPos.value, positions.value.length - 1))
+  kbFocus.value = isKeyboardFocus(e)
+  // 🔧 用滑鼠、手指點的：提示框已經在點的位置，不要跳到鍵盤停的那一個；點空白處也不要冒出來
+  if (kbFocus.value && activePos.value === null) selectPos(Math.min(kbPos.value, positions.value.length - 1))
 }
 function onKey(e: KeyboardEvent): void {
   const n = positions.value.length

@@ -128,11 +128,22 @@ describe('共用工具', () => {
   })
 
   it('提示框靠近右緣、下緣時翻到另一側', () => {
-    expect(tooltipPlacement(10, 10, 400, 300)).toEqual({ left: '22px', right: undefined, top: '22px', bottom: undefined })
-    expect(tooltipPlacement(390, 290, 400, 300)).toEqual({ left: undefined, right: '22px', top: undefined, bottom: '22px' })
+    const side = (...args: Parameters<typeof tooltipPlacement>) => {
+      const { left, right, top, bottom } = tooltipPlacement(...args)
+      return { left, right, top, bottom }
+    }
+    expect(side(10, 10, 400, 300)).toEqual({ left: '22px', right: undefined, top: '22px', bottom: undefined })
+    expect(side(390, 290, 400, 300)).toEqual({ left: undefined, right: '22px', top: undefined, bottom: '22px' })
     // 窄容器兩側都放不下：靠容器內對齊，不跑出左緣
-    expect(tooltipPlacement(100, 10, 300, 300, 220)).toEqual({ left: '80px', right: undefined, top: '22px', bottom: undefined })
-    expect(tooltipPlacement(100, 10, 150, 300, 220)).toEqual({ left: '0px', right: undefined, top: '22px', bottom: undefined })
+    expect(side(120, 10, 300, 300)).toEqual({ left: '100px', right: undefined, top: '22px', bottom: undefined })
+    expect(side(100, 10, 150, 300)).toEqual({ left: '0px', right: undefined, top: '22px', bottom: undefined })
+    // 不給容器大小：一律右下
+    expect(side(900, 700)).toEqual({ left: '912px', right: undefined, top: '712px', bottom: undefined })
+  })
+
+  it('標記的位置與大小寫在 --tip-*：畫出來之後照實際大小重新放', () => {
+    expect(tooltipPlacement(390, 290, 400, 300)).toMatchObject({ '--tip-x': '390px', '--tip-y': '290px', '--tip-w': undefined, '--tip-h': undefined })
+    expect(tooltipPlacement(50, 60, 400, 300, { w: 20, h: 8 })).toMatchObject({ '--tip-x': '50px', '--tip-y': '60px', '--tip-w': '20px', '--tip-h': '8px' })
   })
 
   it('類別色 4 號（黃）上用深色字，1 號（藍）上用白字', () => {

@@ -154,6 +154,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -227,6 +228,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -352,7 +354,7 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const plotRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-candle]' })
 
 // === 資料 ===
 const limits = computed(() => ({ upper: props.upperLimit, lower: props.lowerLimit }))
@@ -560,10 +562,11 @@ function jumpBreach(dir: 1 | -1): void {
 }
 
 const tooltipData = computed(() => (cur.value !== null ? (candles.value[cur.value] ?? null) : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const v = curView.value
   if (!v) return {}
-  return tooltipPlacement(v.x + bodyW.value / 2, v.yHigh, svgWidth.value, svgHeight.value, 170, 130)
+  return tooltipPlacement(v.x + bodyW.value / 2, v.yHigh, svgWidth.value, svgHeight.value)
 })
 
 function show(i: number): void {

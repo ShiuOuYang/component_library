@@ -111,9 +111,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -147,8 +150,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildUpset,
@@ -253,7 +258,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: onLeave })
+useTouchHover(containerRef, { clear: onLeave, marks: '[data-set], [data-combo]' })
 
 // ---- 資料 ----
 const data = computed(() => buildUpset({ items: props.items, sets: props.sets }, props.setOrder))
@@ -393,16 +398,17 @@ function onSetClick(s: UpsetSet): void {
   emit('set-click', s)
   if (props.filterable) cycleFilter(s.name)
 }
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const s = i18n.value.upset
   if (hoverCol.value !== null && cols.value[hoverCol.value]) {
     const c = cols.value[hoverCol.value]
     const lines = [comboName(c), props.mode === 'exclusive' ? s.onlyThese : s.atLeastThese, `${fmtCount(c.count)}（${pct(c.count)}）`]
-    return { lines, style: tooltipPlacement(colX(hoverCol.value), barY(c.count), svgWidth.value, chartHeight.value, 180, 70) }
+    return { lines, style: tooltipPlacement(colX(hoverCol.value), barY(c.count), svgWidth.value, chartHeight.value) }
   }
   if (hoverSet.value !== null) {
     const st = setList.value[hoverSet.value]
-    return { lines: [st.name, s.setSize, `${fmtCount(st.size)}（${pct(st.size)}）`], style: tooltipPlacement(SETBAR + labelW.value, rowY(hoverSet.value), svgWidth.value, chartHeight.value, 180, 70) }
+    return { lines: [st.name, s.setSize, `${fmtCount(st.size)}（${pct(st.size)}）`], style: tooltipPlacement(SETBAR + labelW.value, rowY(hoverSet.value), svgWidth.value, chartHeight.value) }
   }
   return null
 })
@@ -419,7 +425,7 @@ const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, cols.value
 const announcement = ref('')
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i
-  kbFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? i : null
+  kbFocus.value = isKeyboardFocus(e) ? i : null
   hoverCol.value = i
   hoverSet.value = null
   announcement.value = comboAria(cols.value[i])

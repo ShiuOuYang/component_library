@@ -145,6 +145,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -215,6 +216,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -322,7 +324,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-row]' })
 const i18n = useLocale()
 const t = computed(() => i18n.value.tornado)
 
@@ -518,10 +520,11 @@ const tooltipLines = computed(() => {
     { key: 'high', color: highColor.value, text: sidePart(highName.value, r.highInput, r.high) },
   ]
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const r = hoverRow.value
   if (!r || hoverPos.value === null) return {}
-  return tooltipPlacement(xs.value(r.max), rowY(hoverPos.value) + rowH.value, svgWidth.value, svgHeight.value, 230, r.crossesTarget ? 96 : 78)
+  return tooltipPlacement(xs.value(r.max), rowY(hoverPos.value) + rowH.value, svgWidth.value, svgHeight.value)
 })
 function rowText(r: TornadoRow): string {
   return t.value.rowText(r.label, sidePart(lowName.value, r.lowInput, r.low), sidePart(highName.value, r.highInput, r.high), t.value.swing(withUnit(fmt(r.swing)), pct(r.share)))

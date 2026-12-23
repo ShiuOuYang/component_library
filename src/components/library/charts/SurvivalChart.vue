@@ -146,6 +146,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -217,6 +218,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
@@ -340,7 +342,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove, marks: '[data-hit]' })
 
 // === 資料 ===
 const groups = computed(() =>
@@ -515,11 +517,12 @@ function rowsAt(time: number): SurvivalTooltip['rows'] {
   return groups.value.map((g, i) => ({ key: g.key, color: colorOf(i), ...stateAt(g, time) }))
 }
 const tooltipData = computed<SurvivalTooltip | null>(() => (tooltipVisible.value && hoverTime.value !== null ? { time: hoverTime.value, rows: rowsAt(hoverTime.value) } : null))
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
   const top = Math.max(...d.rows.map((r) => r.survival))
-  return tooltipPlacement(xScale.value(d.time), yOf(top), svgWidth.value, svgHeight.value, 200, 30 + d.rows.length * 18)
+  return tooltipPlacement(xScale.value(d.time), yOf(top), svgWidth.value, svgHeight.value)
 })
 const probeText = computed(() => {
   const p = probe.value

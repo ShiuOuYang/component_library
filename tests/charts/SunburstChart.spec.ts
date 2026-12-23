@@ -188,6 +188,20 @@ describe('SunburstChart 搜尋', () => {
     expect(paths.at(-1)).toEqual(['焊接', '空焊'])
   })
 
+  it('用滑鼠點結果，也看得到它的數值；離開焦點就收起來', async () => {
+    const { w } = mountIt()
+    await w.find('[data-sunburst-search]').setValue('焊')
+    const row = w.find('[data-match-row="焊接/空焊/回焊"]')
+    await row.trigger('mousedown')
+    await row.trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(w.find('[data-tooltip]').text()).toContain('回焊')
+    ;(document.activeElement as SVGElement).blur()
+    await nextTick()
+    expect(w.find('[data-tooltip]').exists()).toBe(false)
+  })
+
   it('沒有符合時顯示提示；Esc 與清除按鈕清空搜尋', async () => {
     const { w } = mountIt()
     const input = w.find('[data-sunburst-search]')

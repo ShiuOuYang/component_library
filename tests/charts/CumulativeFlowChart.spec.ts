@@ -60,7 +60,12 @@ describe('CumulativeFlowChart', () => {
     expect(wrapper!.find('[data-tooltip]').text()).toContain('2026-01-04')
     expect(wrapper!.find('[data-tooltip]').text()).toContain('尚未全部完成')
     expect(wrapper!.find('[data-lead-mark]').exists()).toBe(false)
-    expect((wrapper!.find('[data-tooltip]').element as HTMLElement).style.bottom).not.toBe('') // 靠右邊界：提示框貼底
+    // 靠右邊界：提示框放在游標左邊，整條 WIP 線都要讓開
+    const { style } = wrapper!.find('[data-tooltip]').element as HTMLElement
+    expect(style.right).not.toBe('')
+    const [y1, y2] = ['y1', 'y2'].map((a) => Number(wrapper!.find('[data-wip-mark]').attributes(a)))
+    expect(parseFloat(style.getPropertyValue('--tip-y'))).toBeCloseTo((y1 + y2) / 2, 3)
+    expect(parseFloat(style.getPropertyValue('--tip-h'))).toBeCloseTo(y2 - y1, 3)
     await rect.trigger('mouseleave')
     expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
     // 圖例滑過時其他帶狀變淡

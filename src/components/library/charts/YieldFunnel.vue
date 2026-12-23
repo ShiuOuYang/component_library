@@ -12,11 +12,12 @@
 
     <ol v-else class="flex flex-col" :aria-label="focusable ? listLabel : undefined" @keydown="onKeydown" @mouseleave="clearHover">
       <li v-for="(row, i) in result.rows" :key="row.key" class="funnel-step" :data-key="row.key" :data-selected="isSelected(row) ? '' : undefined">
-        <!-- 兩站之間：這一站的良率與損失 -->
+        <!-- 兩站之間：這一站的良率與損失（移到這裡時，上一站的提示框要收起來） -->
         <div
           v-if="i > 0"
           class="funnel-link flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 text-xs tabular-nums"
           :style="{ paddingLeft: props.align === 'center' ? undefined : `${props.labelWidth + 12}px`, justifyContent: props.align === 'center' ? 'center' : undefined }"
+          @mouseenter="clearHover"
         >
           <span aria-hidden="true" class="text-content-tertiary">↓</span>
           <span class="whitespace-nowrap text-content-secondary">{{ i18n.funnel.stepYield }} {{ row.stepYield === null ? '—' : pctText(row.stepYield) }}</span>
@@ -69,8 +70,9 @@
             <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
               <div
                 v-if="props.enableTooltip && tooltipData"
+                v-tip.outside
                 class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
-                :style="{ left: `${props.labelWidth + 12}px`, bottom: 'calc(100% + 4px)' }"
+                :style="{ left: `${props.labelWidth + 12}px`, bottom: 'calc(100% + 4px)', '--tip-x': '50%' }"
                 role="tooltip"
                 data-tooltip
                 data-export-ignore
@@ -103,6 +105,7 @@ import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './utils/bullet'
 import { useLocale } from '../shared/config'
@@ -231,6 +234,7 @@ const whatIf = computed(() => {
 
 // === 提示框與鍵盤 ===
 const cur = ref<number | null>(null)
+const vTip = useTooltipFit()
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const rovingKey = ref<string | null>(null)

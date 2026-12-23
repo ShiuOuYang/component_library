@@ -108,9 +108,12 @@
 
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, k) in tip.lines" :key="k" :class="k === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -156,9 +159,11 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { placeLabels } from './utils/labelPlacement'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
@@ -253,7 +258,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onSvgLeave, follow: onSvgMove })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onSvgLeave, follow: onSvgMove, marks: '[data-group]' })
 
 // ---- 資料 ----
 const spec = computed<RidgelineSpec>(() => props.spec ?? {})
@@ -397,12 +402,13 @@ const hover = ref<number | null>(null)
 const kbFocus = ref<number | null>(null)
 const focusIndex = ref(0)
 const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, ordered.value.length - 1)))
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = hover.value
   const g = i === null ? undefined : ordered.value[i]
   if (!g) return null
   const px = g.stats ? x(g.stats.median) : M.value.left
-  return { lines: groupLines(g), style: tooltipPlacement(px, baseline(i!) - rowH.value, chartWidth.value, chartHeight.value, 210, 130) }
+  return { lines: groupLines(g), style: tooltipPlacement(px, baseline(i!) - rowH.value, chartWidth.value, chartHeight.value) }
 })
 const announcement = ref('')
 const rowEls = new Map<number, SVGGElement>()
@@ -412,7 +418,7 @@ function setRowEl(i: number, el: SVGGElement | null): void {
 }
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i
-  kbFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? i : null
+  kbFocus.value = isKeyboardFocus(e) ? i : null
   hover.value = i
   announcement.value = groupAria(ordered.value[i])
 }

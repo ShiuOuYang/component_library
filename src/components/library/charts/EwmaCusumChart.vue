@@ -154,10 +154,13 @@
       </svg>
       <div
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-md"
-        :style="{ ...tip.style, background: chartTheme.surface, borderColor: chartTheme.border, color: chartTheme.text }"
+        v-tip
+        class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs text-content-primary shadow-lg"
+        :style="tip.style"
         data-export-ignore
         data-tip
+        role="tooltip"
+        data-tooltip
       >
         <div v-for="(line, li) in tip.lines" :key="li" :class="li === 0 ? 'font-medium' : 'text-content-secondary'">{{ line }}</div>
       </div>
@@ -211,8 +214,10 @@
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
@@ -404,8 +409,8 @@ function onLeave() {
   hoverIndex.value = null
   kbFocus.value = false
 }
-function onFocus() {
-  kbFocus.value = true
+function onFocus(e: FocusEvent) {
+  kbFocus.value = isKeyboardFocus(e)
 }
 function eventOf(i: number): EwmaCusumPointEvent {
   return { index: series.value.rows[i], label: labelAt(i), value: series.value.values[i], ewma: ew.value.points[i] ?? null, cusum: cs.value.points[i] ?? null }
@@ -495,11 +500,12 @@ function pointLines(i: number): string[] {
   return lines
 }
 const pointText = (i: number) => (n.value ? pointLines(i).join(', ') : '')
+const vTip = useTooltipFit()
 const tip = computed(() => {
   const i = active.value
   if (i === null || !n.value) return null
   const yRef = showEwma.value ? ewY(ew.value.points[i].z) : csY(cs.value.points[i].cPlus)
-  return { lines: pointLines(i), style: tooltipPlacement(x(i), yRef, svgWidth.value, svgHeight.value, 230, 90) }
+  return { lines: pointLines(i), style: tooltipPlacement(x(i), yRef, svgWidth.value, svgHeight.value) }
 })
 const ariaLabel = computed(() => {
   const parts = [props.title || t.value.title, t.value.pointsCount(n.value)]

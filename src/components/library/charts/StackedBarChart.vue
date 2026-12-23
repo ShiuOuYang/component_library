@@ -140,6 +140,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -212,6 +213,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -352,6 +354,7 @@ useTouchHover(containerRef, {
     clearHover()
     legendHover.value = null
   },
+  marks: '[data-col-hit], [data-segment]',
 })
 
 // === 顯示方式與最底層的系列 ===
@@ -567,12 +570,13 @@ const tooltipRows = computed(() => {
   // 由上往下列（和堆疊順序一致）
   return [...(cat?.segments ?? [])].reverse().map((s) => ({ series: s.series, label: s.label, value: s.value, share: s.share, color: colorOf(s.seriesIndex) }))
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   if (!cur.value) return {}
   const c = cols.value[cur.value.c]
   const sg = c?.segs[cur.value.s]
   if (!c || !sg) return {}
-  return tooltipPlacement(sg.x + sg.w / 2, sg.y + Math.min(sg.h, 12) / 2, svgWidth.value, svgHeight.value, 190, 40 + 18 * (tooltipRows.value.length + 1))
+  return tooltipPlacement(sg.x + sg.w / 2, sg.y + Math.min(sg.h, 12) / 2, svgWidth.value, svgHeight.value)
 })
 
 function segText(e: StackedBarSegmentEvent): string {

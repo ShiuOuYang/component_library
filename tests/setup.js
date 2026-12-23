@@ -36,6 +36,18 @@ if (typeof URL.revokeObjectURL !== 'function') {
   URL.revokeObjectURL = () => {}
 }
 
+// :focus-visible：jsdom 用猜的，同一個動作有時算、有時不算。照瀏覽器的規則：
+// 最後一個動作是按下滑鼠或手指時不算，其他（Tab、方向鍵、程式移過去）都算
+let pressed = false
+const setPressed = (value) => () => (pressed = value)
+for (const type of ['mousedown', 'pointerdown']) window.addEventListener(type, setPressed(true), true)
+window.addEventListener('keydown', setPressed(false), true)
+beforeEach(setPressed(false))
+const nativeMatches = Element.prototype.matches
+Element.prototype.matches = function matches(selector) {
+  return selector === ':focus-visible' ? !pressed : nativeMatches.call(this, selector)
+}
+
 // ResizeObserver：圖表與表格元件會用到
 if (!window.ResizeObserver) {
   window.ResizeObserver = class {

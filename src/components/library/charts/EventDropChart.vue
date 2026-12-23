@@ -178,6 +178,7 @@
       <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
+          v-tip
           class="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
@@ -248,6 +249,7 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -354,7 +356,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-hit]' })
 const i18n = useLocale()
 const t = computed(() => i18n.value.eventDrop)
 const clipId = `edc-clip-${Math.random().toString(36).slice(2, 9)}`
@@ -642,10 +644,11 @@ const tooltipData = computed<EventDropTooltip | null>(() => {
   const k = same.indexOf(it)
   return { item: it, gapBefore: k > 0 ? it.time - same[k - 1].time : null }
 })
+const vTip = useTooltipFit()
 const tooltipStyle = computed(() => {
   const d = hoverDot.value
   if (!d) return {}
-  return tooltipPlacement(d.x, d.y, svgWidth.value, svgHeight.value, 200, 80)
+  return tooltipPlacement(d.x, d.y, svgWidth.value, svgHeight.value)
 })
 function showItem(it: EventItem | null): void {
   if (hoverItem.value === it) return
