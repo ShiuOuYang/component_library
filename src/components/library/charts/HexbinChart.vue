@@ -254,6 +254,8 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useListening } from './composables/useFollowItem'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
 import { inBrush, marginalFit, type BrushRange } from './utils/marginalScatter'
@@ -407,6 +409,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!props.brushable) onPointer(e)
   },
   marks: '[data-overlay]',
+  data: () => props.data,
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
@@ -561,14 +564,21 @@ const ariaLabel = computed(() => {
 const tableRows = computed(() => bins.value.slice(0, 10).map((b) => binEvent(b)).filter((e): e is HexbinBinEvent => e !== null))
 
 // === 互動 ===
-const active = ref(-1)
-const tooltipVisible = ref(false)
-const tipPos = ref({ x: 0, y: 0 })
+const binKeys = computed(() => bins.value.map((b) => b.key))
+/** 滑鼠或鍵盤停在第幾格（依點數排）。資料更新後還是畫面上同一格，裡面沒有點了才收起來 */
+const active = useItemCursor(() => binKeys.value, () => emit('bin-hover', null))
+/** 滑鼠的位置；鍵盤停著時是 null，提示框放在格子中間 */
+const pointer = ref<{ x: number; y: number } | null>(null)
 const liveText = ref('')
-const hoverBin = computed(() => (active.value >= 0 ? bins.value[active.value] : undefined))
-const tooltipData = computed(() => (tooltipVisible.value ? binEvent(hoverBin.value) : null))
+const hoverBin = computed(() => (active.value === null ? undefined : bins.value[active.value]))
+const tooltipData = computed(() => binEvent(hoverBin.value))
+const tooltipVisible = computed(() => tooltipData.value !== null)
 const vTip = useTooltipFit()
-const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, chartW.value, svgHeight.value))
+const tooltipStyle = computed(() => {
+  const b = hoverBin.value
+  const { x, y } = pointer.value ?? { x: (b?.cx ?? 0) + M.value.l, y: (b?.cy ?? 0) + M.value.t }
+  return tooltipPlacement(x, y, chartW.value, svgHeight.value)
+})
 
 const selectedKey = ref<string | null>(props.selectedBin)
 watch(
@@ -579,18 +589,41 @@ watch(
   () => props.radius,
   (v) => (radiusState.value = v),
 )
-// 🔧 格子大小改變後，同一個 key 指的是別的地方：改選原本位置所在的新格子
-watch([r, () => props.selectedBin], ([nr, key], [or, oldKey]) => {
-  if (nr === or) return
-  clearHover()
-  anchor = null
+const listening = useListening('selectedBin')
+const grid = computed(() => ({ r: r.value, x: xScale.value, y: yScale.value, bins: bins.value, values: values.value }))
+/** 有資料時最後畫的格子：重新載入常常先清空再填回來，填回來時和清空前的比 */
+let drawn = bins.value.length ? grid.value : null
+/** 原本那一格的點現在大多在哪一格；那些點都不在圖上了是 null */
+function followBin(key: string, was: typeof grid.value, now: typeof grid.value, index: ReadonlyMap<string, number>): string | null {
+  const [i, j] = key.split(',').map(Number)
+  const c = hexCenter(i, j, was.r)
+  const held = was.bins.find((b) => b.key === key)
+  const points = held ? held.indices.map((k) => was.values[k]) : [{ x: was.x.invert(c.x), y: was.y.invert(c.y) }]
+  const tally = new Map<string, number>()
+  let best: string | null = null
+  for (const p of points) {
+    const at = hexBinOf(now.x(p.x), now.y(p.y), now.r)
+    const to = `${at.i},${at.j}`
+    if (!index.has(to)) continue
+    tally.set(to, (tally.get(to) ?? 0) + 1)
+    if (best === null || tally.get(to)! > tally.get(best)!) best = to
+  }
+  return best
+}
+// 🔧 key 是畫面上的第幾格：格子大小、圖的大小或座標軸的範圍變了，同一個 key 指的就是別的地方。
+// 改選原本那些點現在的格子；那裡已經沒有點就取消
+watch([binIndex, grid, () => props.selectedBin], ([index, now, given], [, , wasGiven]) => {
+  if (!index.size) return
+  const was = drawn
+  drawn = now
+  if (!was) return
+  if (now !== was) anchor = null
+  const resized = now.r !== was.r
+  if (resized) clearHover()
   const cur = selectedKey.value
-  if (cur === null || key !== oldKey) return
-  const [i, j] = cur.split(',').map(Number)
-  const c = hexCenter(i, j, or)
-  const next = hexBinOf(c.x, c.y, nr)
-  const nextKey = `${next.i},${next.j}`
-  select(binIndex.value.has(nextKey) ? nextKey : null)
+  // 外面換了一格，或只給位置：照外面的
+  if (cur === null || given !== wasGiven || (cur === given && !resized && !listening())) return
+  select(followBin(cur, was, now, index))
 })
 const selBin = computed(() => (selectedKey.value ? bins.value[binIndex.value.get(selectedKey.value) ?? -1] : undefined))
 const selectedEvent = computed(() => binEvent(selBin.value))
@@ -737,26 +770,29 @@ function select(key: string | null): void {
   emit('update:selectedBin', key)
 }
 
-function show(k: number, x: number, y: number): void {
+function show(k: number, at: { x: number; y: number } | null): void {
   const changed = k !== active.value
   active.value = k
-  tooltipVisible.value = true
-  tipPos.value = { x, y }
+  pointer.value = at
   if (!changed) return
   const ev = binEvent(bins.value[k])
   if (ev) liveText.value = t.value.binText(fmtCount(ev.count), pct(ev.share), `${xName.value} ${rangeText(ev.xRange, 'x')}`, `${yName.value} ${rangeText(ev.yRange, 'y')}`)
   emit('bin-hover', ev)
 }
 function clearHover(): void {
-  if (active.value < 0 && !tooltipVisible.value) return
-  active.value = -1
-  tooltipVisible.value = false
+  if (active.value === null) return
+  active.value = null
   emit('bin-hover', null)
 }
 function binAt(event: MouseEvent): number {
   const rect = (event.currentTarget as Element).getBoundingClientRect()
   const { i, j } = hexBinOf(event.clientX - rect.left, event.clientY - rect.top, r.value)
   return binIndex.value.get(`${i},${j}`) ?? -1
+}
+/** 滑鼠在 svg 的哪裡 */
+function pointIn(event: MouseEvent): { x: number; y: number } {
+  const rect = (event.currentTarget as Element).getBoundingClientRect()
+  return { x: event.clientX - rect.left + M.value.l, y: event.clientY - rect.top + M.value.t }
 }
 function onPointer(event: MouseEvent): void {
   if (dragBox.value) return
@@ -765,8 +801,7 @@ function onPointer(event: MouseEvent): void {
     clearHover()
     return
   }
-  const rect = (event.currentTarget as Element).getBoundingClientRect()
-  show(k, event.clientX - rect.left + M.value.l, event.clientY - rect.top + M.value.t)
+  show(k, pointIn(event))
 }
 function emitClick(k: number): void {
   const b = bins.value[k]
@@ -782,21 +817,18 @@ function onClick(event: MouseEvent): void {
     select(null)
     return
   }
-  const rect = (event.currentTarget as Element).getBoundingClientRect()
   // 觸控沒有 pointermove，點一下也要顯示提示
-  show(k, event.clientX - rect.left + M.value.l, event.clientY - rect.top + M.value.t)
+  show(k, pointIn(event))
   emitClick(k)
 }
 function showAt(k: number): void {
-  const b = bins.value[k]
-  if (!b) return
-  show(k, b.cx + M.value.l, b.cy + M.value.t)
+  if (bins.value[k]) show(k, null)
 }
 const KEY_DIR: Record<string, HexDirection> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 function onKeydown(event: KeyboardEvent): void {
   const n = bins.value.length
   if (!n) return
-  let k = active.value
+  let k = active.value ?? -1
   if (props.radiusAdjustable && ['+', '=', '-'].includes(event.key)) {
     event.preventDefault()
     stepRadius(event.key === '-' ? -1 : 1)
@@ -819,7 +851,7 @@ function onKeydown(event: KeyboardEvent): void {
     emitClick(k)
     return
   } else if (event.key === 'Escape') {
-    if (active.value >= 0) clearHover()
+    if (active.value !== null) clearHover()
     else if (brushed.value) setBrush(null)
     else if (selectedKey.value !== null) select(null)
     else return
@@ -829,10 +861,6 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   showAt(k)
 }
-watch(bins, () => {
-  if (active.value >= bins.value.length) clearHover()
-})
-
 // ✅ 格子間距（給外部對齊用）
 const geometry = computed(() => hexGeometry(r.value))
 

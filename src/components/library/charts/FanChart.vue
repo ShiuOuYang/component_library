@@ -317,6 +317,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!props.rangeSelectable) onMove(e)
   },
   marks: '[data-hit]',
+  data: () => props.data,
 })
 
 // === 資料 ===

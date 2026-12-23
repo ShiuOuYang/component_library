@@ -328,7 +328,7 @@ const ewProps = [
 const ewEvents = [
   { name: 'point-click', params: '(point: EwmaCusumPointEvent)', desc: '點擊或 Enter：{ index, label, value, ewma, cusum }' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
-  { name: 'update:selected', params: '(position: number | null)', desc: '選取的樣本改變' },
+  { name: 'update:selected', params: '(position: number | null)', desc: '選取的樣本改變；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
 ]
 const ewMethods = [
   { name: 'ewma() / cusum()', type: '() => EwmaResult / CusumResult', desc: '計算結果（含界限、訊號與偏移估計）' },
@@ -406,8 +406,8 @@ const exploreCode = `<ControlChart
 const ccEvents = [
   { name: 'analysis-change', type: 'ControlChartAnalysis', desc: '界限或異常點改變時（掛載時也送一次）：{ type, limits, secondaryLimits, sigma, violations, secondaryViolations }' },
   { name: 'point-hover / point-click', type: 'ControlChartPoint', desc: '{ index, label, value, secondary, n, rows, violations, ucl, cl, lcl }；鍵盤 Enter 也算點擊' },
-  { name: 'update:selected', type: 'number | null', desc: '選取的點改變（v-model:selected）' },
-  { name: 'update:range', type: '[number, number] | null', desc: '縮放範圍改變（v-model:range）' },
+  { name: 'update:selected', type: 'number | null', desc: '選取的點改變（v-model:selected）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
+  { name: 'update:range', type: '[number, number] | null', desc: '縮放範圍改變（v-model:range）；資料更新後送出同一批樣本的新位置，放大到最新的一段時則跟著往前，都不在了送出 null' },
   { name: 'tooltip-show / tooltip-hide', type: 'ControlChartTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]

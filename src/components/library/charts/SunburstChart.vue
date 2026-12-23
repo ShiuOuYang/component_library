@@ -37,10 +37,10 @@
         <g :transform="`translate(${cx},${cy})`">
           <!-- 中心：目前節點；有上層時點了回上層 -->
           <g
-            :role="innerPath.length ? 'button' : undefined"
-            :tabindex="innerPath.length ? 0 : undefined"
-            :aria-label="innerPath.length ? i18n.sunburst.back(parentName) : undefined"
-            :class="innerPath.length ? 'cursor-pointer outline-none' : ''"
+            :role="focus.parent ? 'button' : undefined"
+            :tabindex="focus.parent ? 0 : undefined"
+            :aria-label="focus.parent ? i18n.sunburst.back(parentName) : undefined"
+            :class="focus.parent ? 'cursor-pointer outline-none' : ''"
             @click="up()"
             @keydown.enter.prevent="up()"
             @keydown.space.prevent="up()"
@@ -48,7 +48,7 @@
             <circle :r="Math.max(0, layout.inner - 2)" :style="{ fill: chartTheme.surfaceMuted }" />
             <text text-anchor="middle" dy="-0.2em" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ fit(focus.data.name, layout.inner * 1.7, 12) }}</text>
             <text text-anchor="middle" dy="1.1em" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ valueText(focus.value ?? 0) }}</text>
-            <text v-if="innerPath.length" text-anchor="middle" dy="2.4em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ i18n.sunburst.upShort }}</text>
+            <text v-if="focus.parent" text-anchor="middle" dy="2.4em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ i18n.sunburst.upShort }}</text>
           </g>
 
           <g
@@ -155,6 +155,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
@@ -241,7 +242,7 @@ function setPath(p: string[]): void {
   emit('update:path', p)
 }
 function up(): void {
-  if (!innerPath.value.length) return
+  if (!focus.value.parent) return
   const from = pathOf(focus.value).join('/')
   setPath(pathOf(focus.value).slice(0, -1))
   // 回到上一層時焦點放在剛剛那一塊
@@ -349,7 +350,7 @@ function onKeydown(e: KeyboardEvent, a: SunburstArc): void {
       return onArcClick(a)
     case 'Escape':
     case 'Backspace':
-      if (!innerPath.value.length) return
+      if (!focus.value.parent) return
       e.preventDefault()
       return up()
     case 'ArrowRight':
@@ -372,6 +373,7 @@ function onKeydown(e: KeyboardEvent, a: SunburstArc): void {
 }
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const a = layout.value.arcs.find((x) => x.key === hotKey.value)
   if (!a) return null

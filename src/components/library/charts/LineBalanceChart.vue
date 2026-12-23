@@ -234,6 +234,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -433,6 +434,7 @@ watch(
 )
 const isHot = (id: string) => hoverId.value === id || focusId.value === id || grabbedId.value === id || drag.value?.id === id
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   if (drag.value?.moved) return null
   const id = hoverId.value ?? focusId.value

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 import { inSideScroll } from '../utils/sideScroll'
 import { useSideScroll } from './useSideScroll'
 
@@ -9,6 +9,13 @@ export interface UseTouchHoverOptions {
   follow?: (event: PointerEvent) => void
   /** 會開提示框的元素（CSS 選擇器）。給的話，游標移到圖上的空白處、手指點空白處也會收起來 */
   marks?: string
+  /**
+   * 會換新的資料。用游標位置算指到哪裡的圖（收 mousemove）要給：滑鼠停著、資料換了，照現在的畫面再算一次。
+   * 每個圖形各自收 mouseenter 的不用，瀏覽器會自己補送
+   */
+  data?: () => unknown
+  /** 更新後圖形要動多久（毫秒）才到新的位置。照畫面上的圖形找指到哪一個的要給，動完再算一次 */
+  settle?: () => number
 }
 
 /** 手指動多遠（px）才決定是左右滑還是要捲動頁面 */
@@ -31,12 +38,60 @@ export const isTouch = (event: PointerEvent): boolean => event.pointerType === '
  * 標記只有 mouseenter、整張圖才有 mouseleave 的圖要給 marks：不然游標移到空白處，上一個標記的提示框會一直留著
  *
  * 圖比外面左右捲的容器寬時，左右滑是捲容器，不跟（見 useSideScroll）
+ *
+ * 看板定時更新時，滑鼠停在圖上沒動：給 data 的話，更新後說明的是游標底下現在的那一個；
+ * 鍵盤、手指打開的還是同一項，由各圖自己跟
  */
 export function useTouchHover(target: Ref<HTMLElement | null | undefined>, options: UseTouchHoverOptions): { onPointermove: (event: PointerEvent) => void } {
   const { check: checkScroll } = useSideScroll(target)
   let press: { id: number; x: number; y: number; kind: 'follow' | 'scroll' | null } | null = null
   /** 滑鼠最後一次在標記上的位置 */
   let seen: { x: number; y: number } | null = null
+  /** 滑鼠現在在圖上的位置；在別處、改用手指或鍵盤時沒有 */
+  let mouse: { x: number; y: number; pressed: boolean } | null = null
+  /** 正在補送 mousemove */
+  let resending = false
+  let settling: ReturnType<typeof setTimeout> | undefined
+
+  function onMouse(event: PointerEvent): void {
+    mouse = isTouch(event) ? null : { x: event.clientX, y: event.clientY, pressed: event.buttons > 0 }
+  }
+  function forgetMouse(): void {
+    mouse = null
+  }
+  /**
+   * 滑鼠已經在圖外了。
+   * 🔧 整張圖被移到頁面上別的位置時（卡片、分面重新排序），瀏覽器不送 mouseleave，提示框會一直留著
+   */
+  function onOver(event: PointerEvent): void {
+    if (!mouse || isTouch(event) || target.value?.contains(event.target as Node)) return
+    // 一般移開時 mouseleave 緊接著就到，圖自己會收
+    setTimeout(() => {
+      if (!mouse) return
+      mouse = null
+      options.clear()
+    })
+  }
+  /** 滑鼠停著、資料換了：在原地再送一次 mousemove。按著拖曳時不送 */
+  async function resend(): Promise<void> {
+    if (!mouse || mouse.pressed || resending) return
+    // 等用 D3 畫的也畫好
+    await nextTick()
+    clearTimeout(settling)
+    const wait = options.settle?.()
+    if (wait) settling = setTimeout(rehover, wait + 50)
+    await rehover()
+  }
+  async function rehover(): Promise<void> {
+    const el = mouse && !mouse.pressed && document.elementFromPoint?.(mouse.x, mouse.y)
+    if (!el || !target.value?.contains(el)) return
+    resending = true
+    el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, clientX: mouse!.x, clientY: mouse!.y }))
+    // 外面收到通知後重新渲染、又給一份新的陣列：那一次不再送，不然會停不下來
+    await nextTick()
+    resending = false
+  }
+  if (options.data) watch(options.data, resend, { flush: 'post' })
 
   function onMousemove(event: MouseEvent): void {
     const el = event.target as Element
@@ -71,26 +126,38 @@ export function useTouchHover(target: Ref<HTMLElement | null | undefined>, optio
   function onUp(event: PointerEvent): void {
     if (event.pointerId === press?.id) press = null
   }
-  if (options.marks) {
-    // capture：先收起上一筆，圖自己的 mousemove 再照新的位置畫游標線
-    watch(
-      target,
-      (el, old) => {
-        old?.removeEventListener('mousemove', onMousemove as EventListener, true)
-        el?.addEventListener('mousemove', onMousemove as EventListener, true)
-      },
-      { immediate: true, flush: 'post' }
-    )
-  }
-  onMounted(() => {
-    document.addEventListener('pointerdown', onDown, true)
-    document.addEventListener('pointerup', onUp, true)
-    document.addEventListener('pointercancel', onUp, true)
-  })
+  // capture：先收起上一筆，圖自己的 mousemove 再照新的位置畫游標線
+  const onTarget: [type: string, listener: (event: never) => void, capture: boolean][] = [
+    ['pointerover', onMouse, true],
+    ['pointermove', onMouse, true],
+    ['pointerdown', onMouse, true],
+    ['pointerup', onMouse, true],
+    // 不能用 capture：裡面每個元素離開時都會收到
+    ['pointerleave', forgetMouse, false],
+  ]
+  if (options.marks) onTarget.push(['mousemove', onMousemove, true])
+  watch(
+    target,
+    (el, old) => {
+      for (const [type, listener, capture] of onTarget) {
+        old?.removeEventListener(type, listener as EventListener, capture)
+        el?.addEventListener(type, listener as EventListener, capture)
+      }
+    },
+    { immediate: true, flush: 'post' }
+  )
+  const onDocument: [type: string, listener: (event: never) => void][] = [
+    ['pointerdown', onDown],
+    ['pointerup', onUp],
+    ['pointercancel', onUp],
+    ['pointerover', onOver],
+    ['keydown', forgetMouse],
+  ]
+  onMounted(() => onDocument.forEach(([type, listener]) => document.addEventListener(type, listener as EventListener, true)))
   onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDown, true)
-    document.removeEventListener('pointerup', onUp, true)
-    document.removeEventListener('pointercancel', onUp, true)
+    forgetMouse()
+    clearTimeout(settling)
+    onDocument.forEach(([type, listener]) => document.removeEventListener(type, listener as EventListener, true))
   })
   return { onPointermove }
 }

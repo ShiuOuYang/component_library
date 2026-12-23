@@ -107,6 +107,7 @@ import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import { chartPalette, chartTheme } from './chartTheme'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, type MetricNode, type MetricStatus, type ResolvedMetric } from './utils/metricTree'
 import { numberText, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -164,6 +165,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+useKeepFocus()
 const t = computed(() => i18n.value.metricTree)
 const uid = useId()
 const LEGEND: MetricStatus[] = ['good', 'neutral', 'bad']
@@ -193,16 +195,21 @@ const hasChildren = computed(() => !!resolved.value?.children.length)
 
 // ---- 展開狀態 ----
 const expanded = ref(new Set<string>())
+/** 使用者自己收起來的 */
+let closed = new Set<string>()
+/** 上一份資料裡有下層的節點 */
+let parents: string[] = []
+/** 每個節點最後是開著還是收著；一時不見的（先清空再填回來）也記著 */
+const wasOpen = new Map<string, boolean>()
+/** 第一次照 expandDepth 展開；🔧 之後資料更新時，展開、收合過的維持原樣（原本每次更新都重來一遍） */
 function initExpanded() {
-  const set = new Set<string>()
   const root = resolved.value
-  if (!root) return (expanded.value = set)
-  const walk = (n: ResolvedMetric) => {
-    if (n.depth < props.expandDepth && n.children.length) set.add(n.id)
-    n.children.forEach(walk)
-  }
-  walk(root)
-  // 展開到最不利的節點
+  if (!root) return
+  for (const id of parents) wasOpen.set(id, expanded.value.has(id))
+  const now = all().filter((n) => n.children.length)
+  parents = now.map((n) => n.id)
+  const set = new Set(now.filter((n) => wasOpen.get(n.id) ?? n.depth < props.expandDepth).map((n) => n.id))
+  // 展開到最不利的節點（使用者自己收起來的不再打開）
   if (worst.value) {
     const path: string[] = []
     const find = (n: ResolvedMetric): boolean => {
@@ -216,7 +223,7 @@ function initExpanded() {
       return false
     }
     find(root)
-    path.forEach((id) => set.add(id))
+    path.forEach((id) => closed.has(id) || set.add(id))
   }
   expanded.value = set
 }
@@ -227,6 +234,8 @@ function setExpanded(id: string, open: boolean) {
   if (open) next.add(id)
   else next.delete(id)
   expanded.value = next
+  if (open) closed.delete(id)
+  else closed.add(id)
   emit('toggle', id, open)
 }
 function all(): ResolvedMetric[] {
@@ -240,9 +249,11 @@ function all(): ResolvedMetric[] {
 }
 function expandAll() {
   expanded.value = new Set(all().filter((n) => n.children.length).map((n) => n.id))
+  closed = new Set()
   announcement.value = t.value.expandedAll
 }
 function collapseAll() {
+  closed = new Set(all().map((n) => n.id))
   expanded.value = new Set()
   if (resolved.value) focusId.value = resolved.value.id
   announcement.value = t.value.collapsedAll

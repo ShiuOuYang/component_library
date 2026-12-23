@@ -85,7 +85,7 @@ describe('DendrogramChart 群的特徵、清楚度與算法切換', () => {
     expect(count()).toContain('5 群')
   })
 
-  it('資料換掉後回到預設群數；沒開時不顯示；expose', async () => {
+  it('資料更新後還是切成一樣多群，換成別的項目才回到預設；沒開時不顯示；expose', async () => {
     mountIt()
     expect(w!.find('[data-methods]').exists()).toBe(false)
     expect(w!.find('[data-quality]').exists()).toBe(false)
@@ -102,7 +102,13 @@ describe('DendrogramChart 群的特徵、清楚度與算法切換', () => {
     await w!.vm.$nextTick()
     expect(vm.clusters()).toHaveLength(4)
     expect(vm.profiles()).toHaveLength(4)
-    await w!.setProps({ data: DATA.map((d) => ({ ...d, t: d.t + 1 })) })
+    // 距離全部變成三倍：切線要跟著移
+    await w!.setProps({ data: DATA.map((d) => ({ ...d, t: d.t * 3, p: d.p * 3 })) })
+    expect(vm.clusters()).toHaveLength(4)
+    await w!.setProps({ data: [] })
+    await w!.setProps({ data: DATA })
+    expect(vm.clusters()).toHaveLength(4)
+    await w!.setProps({ data: DATA.map((d) => ({ ...d, m: `新${d.m}` })) })
     expect(vm.clusters()).toHaveLength(2)
     expect(vm.quality()!.score).toBeGreaterThan(0.8)
   })

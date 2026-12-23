@@ -199,6 +199,7 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { fitBandLabels } from './utils/axisLabels'
 import { clipNames } from '../shared/textClip'
@@ -442,10 +443,11 @@ const xIn = (x0: number, order: string) => {
 }
 
 // === 互動狀態 ===
-const active = ref<{ p: number; i: number } | null>(null)
+const activePanel = useItemCursor(() => panels.value.map((p) => p.key), clearHover)
+const activePoint = useItemCursor(() => (activePanel.value === null ? [] : panels.value[activePanel.value].points.map((p) => p.order)), clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
-const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const cur = computed(() => (tooltipVisible.value && activePanel.value !== null && activePoint.value !== null ? { p: activePanel.value, i: activePoint.value } : null))
 const selPanel = computed(() => (props.selected === null ? null : (panels.value.find((p) => p.key === String(props.selected)) ?? null)))
 const curOrder = computed(() => (cur.value ? (panels.value[cur.value.p]?.points[cur.value.i]?.order ?? null) : null))
 
@@ -519,8 +521,9 @@ const tooltipStyle = computed(() => {
 function show(p: number, i: number): void {
   const e = pointEvent(p, i)
   if (!e) return
-  if (active.value?.p === p && active.value?.i === i && tooltipVisible.value) return
-  active.value = { p, i }
+  if (cur.value?.p === p && cur.value.i === i) return
+  activePanel.value = p
+  activePoint.value = i
   tooltipVisible.value = true
   liveText.value = t.value.pointText(cycText(e.cycle), ordText(e.order), withUnit(fmt(e.value)))
   emit('point-hover', e)
@@ -528,7 +531,7 @@ function show(p: number, i: number): void {
 /** 滑到面板空白處：顯示最新一期的點（沒有就最後一點） */
 function onPanelEnter(p: number): void {
   const pts = panels.value[p]?.points ?? []
-  if (!pts.length || (active.value?.p === p && tooltipVisible.value)) return
+  if (!pts.length || cur.value?.p === p) return
   const j = latestOrder.value ? pts.findIndex((x) => x.order === latestOrder.value) : -1
   show(p, j >= 0 ? j : pts.length - 1)
 }
@@ -537,12 +540,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('point-hover', null)
 }
-watch(panels, (l) => {
-  if (active.value && !l[active.value.p]?.points[active.value.i]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(c: string | null): void {
   emit('update:selected', c)

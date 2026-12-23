@@ -51,6 +51,8 @@
             tabindex="0"
             role="slider"
             :aria-label="t.dragMtbf"
+            :aria-valuemin="(frozen?.x ?? xScale).domain()[0]"
+            :aria-valuemax="(frozen?.x ?? xScale).domain()[1]"
             :aria-valuenow="targets.mtbf"
             :aria-valuetext="hours(targets.mtbf)"
             data-target-handle="mtbf"
@@ -69,6 +71,8 @@
             tabindex="0"
             role="slider"
             :aria-label="t.dragMttr"
+            :aria-valuemin="(frozen?.y ?? yScale).domain()[0]"
+            :aria-valuemax="(frozen?.y ?? yScale).domain()[1]"
             :aria-valuenow="targets.mttr"
             :aria-valuetext="hours(targets.mttr)"
             data-target-handle="mttr"
@@ -194,6 +198,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { centeredLabel, placeLabels, textBox, type Box, type TextSpot } from './utils/labelPlacement'
 import {
   niceTarget,
@@ -389,7 +394,11 @@ const pointAria = (s: ReliabilityStat) =>
 
 // ---- 選取與軌跡 ----
 const innerSelected = ref<string | null>(null)
-const selectedEq = computed(() => (props.selected !== undefined ? props.selected : innerSelected.value))
+// 🔧 選取的設備不在這批資料裡時不算，不然其他設備一直是淡的
+const selectedEq = computed(() => {
+  const eq = props.selected !== undefined ? props.selected : innerSelected.value
+  return stats.value.some((s) => s.equipment === eq) ? eq : null
+})
 const announcement = ref('')
 function select(eq: string) {
   const next = selectedEq.value === eq ? null : eq
@@ -489,6 +498,7 @@ function onHandleKey(kind: 'mtbf' | 'mttr', e: KeyboardEvent): void {
 }
 
 const vTip = useTooltipFit()
+useKeepFocus()
 // ---- 提示 ----
 const tip = ref<string | null>(null)
 const tipStat = computed(() => plotted.value.find((s) => s.equipment === tip.value) ?? null)

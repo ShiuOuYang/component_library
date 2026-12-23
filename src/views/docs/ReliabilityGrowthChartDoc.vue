@@ -110,7 +110,7 @@ const events = [
   { name: 'update:changePoints', params: '(points)', desc: '新增或移除改善點（已排序）' },
   { name: 'point-hover', params: '(point: ReliabilityGrowthPoint | null)', desc: '滑過或鍵盤移到的故障；離開時為 null' },
   { name: 'point-click', params: '(point: ReliabilityGrowthPoint)', desc: '點故障點或 Enter' },
-  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
   { name: 'segment-click', params: '(index: number)', desc: '點表格的區段按鈕' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]

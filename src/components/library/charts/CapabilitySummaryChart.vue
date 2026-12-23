@@ -114,6 +114,7 @@ import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { nameClipper } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
 import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityChar, type CapabilityIndexKind, type CapabilityLevel, type CapabilityRow } from './utils/capabilitySummary'
@@ -185,6 +186,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+useKeepFocus()
 // 高度依列數決定，只用到寬度
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 

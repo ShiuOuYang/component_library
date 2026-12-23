@@ -175,9 +175,11 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { placeLabels } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegment } from './utils/reliabilityGrowth'
@@ -263,6 +265,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   },
   follow: onMove,
   marks: '[data-hover-area]',
+  data: () => props.failures,
 })
 /** 圖的高度：在 ChptChartFrame 裡配合外框，其他地方就是 height */
 const svgHeight = useFrameHeight(props, { min: () => 180 })
@@ -402,11 +405,17 @@ watch(
     selState.value = v
   },
 )
+// 🔧 記的是第幾次故障：補登一筆較早的故障後，會變成別的故障；跟著同一個時間，不在了就取消
+const sameFailure = { items: () => times.value, id: (v: number) => v, mark: () => null }
+useFollowItem({ ...sameFailure, state: hoverIndex, moved: (k) => k === null && emit('point-hover', null) })
+useFollowItem({ ...sameFailure, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (k) => emit('update:selected', k) })
 const selIndex = computed(() => (selState.value !== null && selState.value >= 0 && selState.value < times.value.length ? selState.value : null))
 const hoverSeg = ref<number | null>(null)
 const focusSeg = ref<number | null>(null)
 watch(segments, (ss) => {
-  if (focusSeg.value !== null && focusSeg.value >= ss.length) focusSeg.value = null
+  if (hoverSeg.value !== null && hoverSeg.value >= ss.length) hoverSeg.value = null
+  // 重新載入時先清空的那一下不算
+  if (focusSeg.value !== null && ss.length && focusSeg.value >= ss.length) focusSeg.value = null
 })
 /** 強調的區段：滑過表格那一列優先，其次是固定的 */
 const emphSeg = computed(() => hoverSeg.value ?? focusSeg.value)
@@ -422,6 +431,7 @@ function pointText(d: ReliabilityGrowthPoint): string {
   return t.value.pointText(d.count, hours(d.time), hours(d.cumMtbf))
 }
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const k = hoverIndex.value
   if (k === null || k >= times.value.length) return null

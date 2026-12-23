@@ -213,6 +213,7 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nameClipper } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
@@ -437,7 +438,7 @@ const sizeOf = computed(() => {
 })
 
 // === 互動狀態 ===
-const active = ref<number | null>(null)
+const active = useItemCursor(() => rows.value.map((r) => r.key), clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
@@ -515,12 +516,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('row-hover', null)
 }
-watch(rows, (l) => {
-  if (active.value !== null && !l[active.value]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(k: string | null): void {
   emit('update:selected', k)

@@ -107,7 +107,7 @@
               :r="p.outlier ? 3.5 : 2.5"
               :style="{ stroke: g.color, fill: p.outlier ? 'none' : g.color }"
               @mouseenter.stop="onPointEnter(g.index, p.i, $event)"
-              @mouseleave="hoverPoint = null"
+              @mouseleave="hoverRow = null"
               @click.stop="emit('point-click', pointEventOf(g.index, p.i))"
             />
             <!-- 小提琴（密度） -->
@@ -181,10 +181,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
@@ -203,6 +204,7 @@ import {
 } from './utils/boxPlot'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
+import { findItem, rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -614,8 +616,21 @@ const ariaSummary = computed(() => {
 
 // === 提示框 ===
 
-const hoverIndex = ref<number | null>(null)
-const hoverPoint = ref<number | null>(null)
+/** 滑過的組與資料點記的是哪一組、哪一筆：資料更新後順序或筆數變了，還是同一個 */
+const hoverKey = ref<string | null>(null)
+const hoverRow = shallowRef<Record<string, unknown> | null>(null)
+const hoverIndex = computed<number | null>(() => {
+  const i = hoverKey.value === null ? -1 : groups.value.findIndex((g) => g.key === hoverKey.value)
+  return i < 0 ? null : i
+})
+const hoverPoint = computed<number | null>(() => {
+  if (hoverIndex.value === null || !hoverRow.value) return null
+  const rows = groups.value[hoverIndex.value].rows.map((d) => toRaw(d))
+  const j = findItem(hoverRow.value, rows, { id: (d) => (props.nameField ? d[props.nameField] : null), mark: rowMark })
+  return j < 0 ? null : j
+})
+/** 用鍵盤移到的：提示框對齊箱子，不是游標 */
+let atBox = false
 const tooltipData = ref<BoxPlotTooltip | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
@@ -666,11 +681,33 @@ function relative(event: MouseEvent): { x: number; y: number } {
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
 }
 
+/** 提示框的內容：那一組的統計，指在資料點上時加上那一點 */
+function detailOf(index: number, j: number | null): Omit<BoxPlotTooltip, 'position'> {
+  if (j === null) return { ...eventOf(index), point: null }
+  const ev = pointEventOf(index, j)
+  return { ...eventOf(index), point: { ...ev, name: props.nameField ? String(ev.datum[props.nameField] ?? '') : '' } }
+}
+/** 箱子右邊、中位數的高度：鍵盤移到時提示框的位置 */
+function spotOf(index: number): { containerX: number; containerY: number } {
+  const g = groupViews.value[index]
+  return { containerX: plotLeft.value + g.cx + g.boxW, containerY: topH.value + props.margin.top + (g.box?.median ?? plotHeight.value / 2) }
+}
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的統計
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const i = hoverIndex.value
+    return i === null ? null : { ...detailOf(i, hoverPoint.value), ...(atBox ? { position: spotOf(i) } : {}) }
+  },
+  clearHover
+)
+
 function showGroup(index: number, x: number, y: number): void {
   const changed = hoverIndex.value !== index || hoverPoint.value !== null || !tooltipVisible.value
-  hoverIndex.value = index
-  hoverPoint.value = null
-  tooltipData.value = { ...eventOf(index), point: null, position: { containerX: x, containerY: y } }
+  hoverKey.value = groups.value[index].key
+  hoverRow.value = null
+  tooltipData.value = { ...detailOf(index, null), position: { containerX: x, containerY: y } }
   tooltipVisible.value = true
   if (changed) {
     emit('group-hover', eventOf(index))
@@ -680,6 +717,7 @@ function showGroup(index: number, x: number, y: number): void {
 
 function onGroupEnter(index: number, event: MouseEvent): void {
   const p = relative(event)
+  atBox = false
   showGroup(index, p.x, p.y)
 }
 
@@ -687,25 +725,27 @@ function onGroupMove(index: number, event: MouseEvent): void {
   // 指在資料點上時，提示框留給那一點
   if (hoverPoint.value !== null && hoverIndex.value === index) return
   const p = relative(event)
+  atBox = false
   showGroup(index, p.x, p.y)
 }
 
 function onPointEnter(index: number, j: number, event: MouseEvent): void {
   const p = relative(event)
-  hoverIndex.value = index
-  hoverPoint.value = j
+  const g = groups.value[index]
   const ev = pointEventOf(index, j)
-  const name = props.nameField ? String(ev.datum[props.nameField] ?? '') : ''
-  tooltipData.value = { ...eventOf(index), point: { ...ev, name }, position: { containerX: p.x, containerY: p.y } }
+  hoverKey.value = g.key
+  hoverRow.value = toRaw(g.rows[j])
+  atBox = false
+  tooltipData.value = { ...detailOf(index, j), position: { containerX: p.x, containerY: p.y } }
   tooltipVisible.value = true
   emit('point-hover', ev)
   emit('tooltip-show', tooltipData.value)
 }
 
 function clearHover(): void {
-  if (hoverIndex.value === null && !tooltipVisible.value) return
-  hoverIndex.value = null
-  hoverPoint.value = null
+  if (hoverKey.value === null && !tooltipVisible.value) return
+  hoverKey.value = null
+  hoverRow.value = null
   tooltipVisible.value = false
   emit('tooltip-hide')
 }
@@ -759,8 +799,9 @@ function onKeydown(event: KeyboardEvent): void {
   }
   event.preventDefault()
   const g = groupViews.value[next]
-  const svgTop = topH.value
-  showGroup(next, plotLeft.value + g.cx + g.boxW, svgTop + props.margin.top + (g.box?.median ?? plotHeight.value / 2))
+  const at = spotOf(next)
+  atBox = true
+  showGroup(next, at.containerX, at.containerY)
   const s = g.stats
   liveText.value = s
     ? i18n.value.chart.titled(g.label, i18n.value.boxPlot.group(s.n, fmt(s.median), fmt(s.q1), fmt(s.q3), s.outliers.length))

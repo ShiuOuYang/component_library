@@ -43,7 +43,7 @@
         <!-- 每一列：底色、標籤、兩段長條、數值 -->
         <g
           v-for="(r, i) in shown"
-          :key="r.index"
+          :key="shownKeys[i]"
           :data-row="r.index"
           :data-crosses="r.crossesTarget || undefined"
           :data-selected="r.index === selIndex || undefined"
@@ -216,6 +216,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem, useItemMoves } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
@@ -234,6 +235,7 @@ import {
   type TornadoSort,
 } from './utils/tornado'
 import { numberText, ticksFormat } from './utils/numberText'
+import { rowMark, uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipText, nameClipper } from '../shared/textClip'
 
@@ -353,10 +355,11 @@ const shown = computed(() => {
   const sel = sorted.value.find((r) => r.index === selIndex.value)
   return sel && !head.includes(sel) ? [...head, sel] : head
 })
+const shownKeys = computed(() => uniqueKeys(shown.value.map((r) => r.label)))
 const hiddenCount = computed(() => sorted.value.length - limitN.value)
 function toggleExpanded(): void {
   expanded.value = !expanded.value
-  hoverPos.value = null
+  hoverIndex.value = null
 }
 
 const lowColor = computed(() => props.colors?.[0] ?? chartPalette.categorical[0])
@@ -393,6 +396,25 @@ watch(
   () => JSON.stringify(props.scenario),
   () => (scenarioLocal.value = { ...props.scenario }),
 )
+/** 認得出同一個變數的東西 */
+const sameFactor = { items: () => props.data, id: (d: Record<string, unknown>) => d?.[props.labelField], mark: rowMark }
+// 🔧 記的是第幾列：資料更新後順序變了，會變成在試算別的變數
+useItemMoves({
+  ...sameFactor,
+  current: () => Object.keys(scenarioLocal.value).map(Number),
+  model: { name: 'scenario', given: () => Object.keys(props.scenario).map(Number) },
+  moved: (move) => {
+    const was = Object.keys(scenarioLocal.value).map(Number)
+    const now = move(was)
+    if (now.every((i, k) => i === was[k])) return
+    const next: TornadoScenario = {}
+    now.forEach((i, k) => {
+      if (i !== null) next[i] = scenarioLocal.value[was[k]]
+    })
+    scenarioLocal.value = next
+    emit('update:scenario', { ...next })
+  },
+})
 const scenarioResult = computed(() => (props.scenarioSelectable ? tornadoScenario(rows.value, props.baseline, scenarioLocal.value) : null))
 const scenarioText = computed(() => {
   const v = scenarioResult.value
@@ -492,6 +514,7 @@ watch(
     selState.value = v
   },
 )
+useFollowItem({ ...sameFactor, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (i) => emit('update:selected', i) })
 const selIndex = computed(() => (selState.value !== null && rows.value.some((r) => r.index === selState.value) ? selState.value : null))
 const selectedRow = computed(() => rows.value.find((r) => r.index === selIndex.value) ?? null)
 const dimOf = (r: TornadoRow) => selIndex.value !== null && r.index !== selIndex.value
@@ -507,7 +530,14 @@ function clickRow(r: TornadoRow): void {
 }
 
 // === 游標 ===
-const hoverPos = ref<number | null>(null)
+/** 滑過的變數（資料的第幾列）；依影響大小重新排序後跟著同一個變數 */
+const hoverIndex = ref<number | null>(null)
+useFollowItem({ ...sameFactor, state: hoverIndex, moved: (i) => i === null && emit('row-hover', null) })
+/** 它現在畫在第幾列 */
+const hoverPos = computed<number | null>(() => {
+  const i = hoverIndex.value === null ? -1 : shown.value.findIndex((r) => r.index === hoverIndex.value)
+  return i < 0 ? null : i
+})
 const liveText = ref('')
 const hoverRow = computed(() => (hoverPos.value === null ? null : shown.value[hoverPos.value] ?? null))
 const tooltipVisible = computed(() => hoverRow.value !== null)
@@ -534,23 +564,19 @@ function rowText(r: TornadoRow): string {
 }
 function showRow(i: number): void {
   if (hoverPos.value === i) return
-  hoverPos.value = i
   const r = shown.value[i]
+  hoverIndex.value = r?.index ?? null
   if (!r) return
   liveText.value = rowText(r)
   emit('row-hover', r)
 }
 function clearHover(): void {
-  if (hoverPos.value === null) return
-  hoverPos.value = null
+  if (hoverIndex.value === null) return
+  hoverIndex.value = null
   emit('row-hover', null)
 }
-watch(
-  () => shown.value.map((r) => r.index).join(','),
-  () => {
-    hoverPos.value = null
-  },
-)
+// 那一列收起來了，或資料清空
+watch(() => hoverIndex.value !== null && hoverPos.value === null, (gone) => gone && clearHover(), { flush: 'post' })
 
 // === 鍵盤 ===
 function onKeydown(event: KeyboardEvent): void {

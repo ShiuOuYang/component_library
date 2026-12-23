@@ -204,6 +204,9 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem, useItemMoves } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -218,6 +221,7 @@ import {
   type BlandAltmanStatus,
 } from './utils/blandAltman'
 import { numberText, ticksFormat } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -329,7 +333,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove, marks: '[data-hit]' })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: clearHover, follow: onMove, marks: '[data-hit]', data: () => props.data })
 
 // === 差值表示方式 ===
 const modeLocal = ref<BlandAltmanMode>(props.mode)
@@ -359,6 +363,19 @@ watch(
     excludedSet.value = new Set(props.excluded)
   }
 )
+/** 認得出同一個樣品的東西 */
+const sameSample = { items: () => props.data, id: (d: Record<string, unknown>) => (props.labelField ? d?.[props.labelField] : null), mark: rowMark }
+// 🔧 記的是第幾筆：資料更新後順序或筆數變了，會變成排除別的樣品，算出來的偏差就不對
+useItemMoves({
+  ...sameSample,
+  current: () => [...excludedSet.value],
+  model: { name: 'excluded', given: () => props.excluded },
+  moved: (move) => {
+    const was = [...excludedSet.value]
+    const now = move(was).filter((i) => i !== null).sort((a, b) => a - b)
+    if (now.join() !== was.sort((a, b) => a - b).join()) setExcluded(now)
+  },
+})
 /** 列入計算的點 */
 const included = computed(() => points.value.filter((p) => !excludedSet.value.has(p.index)))
 const excludedCount = computed(() => points.value.length - included.value.length)
@@ -379,10 +396,7 @@ const groups = computed(() => {
 })
 const palette = computed(() => (props.colors?.length ? props.colors : chartPalette.categorical))
 const colorOf = (g: string) => (g ? (palette.value[groups.value.indexOf(g)] ?? chartPalette.other) : palette.value[0])
-const activeGroup = ref<string | null>(null)
-watch(groups, (gs) => {
-  if (activeGroup.value !== null && !gs.includes(activeGroup.value)) activeGroup.value = null
-})
+const activeGroup = usePresent(ref<string | null>(null), () => groups.value)
 const groupViews = computed(() =>
   groups.value.length > 1
     ? groups.value.map((key) => ({ key, color: colorOf(key), active: activeGroup.value === key, dim: activeGroup.value !== null && activeGroup.value !== key }))
@@ -543,7 +557,6 @@ const lineLabels = computed(() => {
 
 // === 互動狀態 ===
 const hoverIndex = ref<number | null>(null)
-const tooltipVisible = ref(false)
 const liveText = ref('')
 const selState = ref<number | null>(props.selected)
 watch(
@@ -552,8 +565,12 @@ watch(
     selState.value = v
   }
 )
+// 滑過與選取的點也一樣：跟著同一個樣品，不在了就取消
+useFollowItem({ ...sameSample, brief: true, state: hoverIndex, moved: (i) => i === null && emit('point-hover', null) })
+useFollowItem({ ...sameSample, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (i) => emit('update:selected', i) })
 const selectedPoint = computed(() => (selState.value === null ? null : (points.value.find((p) => p.index === selState.value) ?? null)))
-const hoverPoint = computed(() => (tooltipVisible.value && hoverIndex.value !== null ? (points.value.find((p) => p.index === hoverIndex.value) ?? null) : null))
+const hoverPoint = computed(() => (hoverIndex.value === null ? null : (points.value.find((p) => p.index === hoverIndex.value) ?? null)))
+const tooltipVisible = computed(() => hoverPoint.value !== null)
 
 const pointViews = computed(() =>
   points.value.map((p) => {
@@ -582,6 +599,7 @@ const tooltipData = computed<BlandAltmanTooltip | null>(() => {
   return p ? { point: p, status: statusOf(p), group: groupOf(p) } : null
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const p = hoverPoint.value
   if (!p) return {}
@@ -592,15 +610,14 @@ function pointText(p: BlandAltmanPoint): string {
   return t.value.pointText(p.label, `${aName.value} ${fmt(p.a)}`, `${bName.value} ${fmt(p.b)}`, diffText(p.diff), statusLabel(p))
 }
 function show(p: BlandAltmanPoint): void {
-  if (tooltipVisible.value && hoverIndex.value === p.index) return
+  if (hoverIndex.value === p.index) return
   hoverIndex.value = p.index
-  tooltipVisible.value = true
   liveText.value = pointText(p)
   emit('point-hover', p)
 }
 function clearHover(): void {
-  if (!tooltipVisible.value) return
-  tooltipVisible.value = false
+  if (hoverIndex.value === null) return
+  hoverIndex.value = null
   emit('point-hover', null)
 }
 /** 游標最近的點（像素距離 32 以內） */

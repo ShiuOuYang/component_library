@@ -97,9 +97,9 @@ export async function hoverOn(el: Element, x: number, y: number): Promise<() => 
   }
 }
 
-/** 滑鼠底下的元素（jsdom 沒有 elementFromPoint）；傳 null 為沒有圖形。測完要呼叫 clearUnder */
-export function setUnder(el: Element | null): void {
-  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => el ?? document.body })
+/** 滑鼠底下的元素（jsdom 沒有 elementFromPoint）；傳 null 為沒有圖形，會變的給函式。測完要呼叫 clearUnder */
+export function setUnder(el: Element | null | (() => Element | undefined)): void {
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => (typeof el === 'function' ? el() : el) ?? document.body })
 }
 export function clearUnder(): void {
   Reflect.deleteProperty(document, 'elementFromPoint')

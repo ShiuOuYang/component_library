@@ -123,7 +123,7 @@ describe('CalendarHeatmap', () => {
     expect(api.focusDate('2027-01-01')).toBe(false)
   })
 
-  it('範圍改變時捲到最右邊；鍵盤移動時讓游標保持可見', async () => {
+  it('停在最右邊時跟著看最近的日子；鍵盤移動時游標留在看得到的地方，多留一點看得到下一格', async () => {
     const w = mountIt({ data: twoWeeks })
     const scroller = w.find('.overflow-x-auto').element as HTMLDivElement
     Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 900 })
@@ -136,7 +136,7 @@ describe('CalendarHeatmap', () => {
     expect(scroller.scrollLeft).toBe(0)
     await svg.trigger('keydown', { key: 'ArrowRight' })
     await svg.trigger('keydown', { key: 'ArrowRight' })
-    expect(scroller.scrollLeft).toBe(2 * 17 + 14 - 20)
+    expect(scroller.scrollLeft).toBe(2 * 17 + 14 + 24 - 20)
   })
 
   it('語系：enUS', () => {

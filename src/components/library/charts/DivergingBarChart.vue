@@ -56,7 +56,7 @@
         <!-- 每一列：排序時平移過去 -->
         <g
           v-for="(r, ri) in sortedRows"
-          :key="r.index"
+          :key="sortedKeys[ri]"
           class="db-row"
           :style="{ transform: `translate(0px, ${rowY(ri)}px)` }"
           :opacity="rowDim(ri) ? 0.4 : 1"
@@ -161,7 +161,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in sortedRows" :key="r.index">
+          <tr v-for="(r, ri) in sortedRows" :key="sortedKeys[ri]">
             <th scope="row">{{ r.label }}</th>
             <td v-for="s in r.segments" :key="s.level">{{ countText(s.count) }} · {{ pct(s.share) }}</td>
             <td>{{ pct(r.negative) }}</td>
@@ -181,7 +181,11 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { uniqueKeys } from './utils/trackItems'
 import {
   divergingExtent,
   divergingRows,
@@ -371,13 +375,20 @@ const ariaLabel = computed(() => {
 })
 
 // === 互動 ===
-const activeRow = ref(-1)
+/** 資料裡每一列的 key */
+const keys = computed(() => uniqueKeys(props.data.map((d) => d.label)))
+const sortedKeys = computed(() => sortedRows.value.map((r) => keys.value[r.index]))
+const rowCursor = useItemCursor(() => sortedKeys.value, clearHover, () => (pointer.value = null))
+const activeRow = computed(() => rowCursor.value ?? -1)
 const activeLevel = ref(-1)
-const levelFocus = ref<number | null>(null)
+const levelFocus = useItemCursor(() => uniqueKeys(props.levels))
 const tooltipVisible = ref(false)
-const tipPos = ref({ x: 0, y: 0 })
+/** 滑鼠的位置；鍵盤移動時（或資料更新後那一列換了位置）放在色段中央 */
+const pointer = ref<{ x: number; y: number } | null>(null)
+const tipPos = computed(() => pointer.value ?? segCenter(activeRow.value, activeLevel.value) ?? { x: 0, y: 0 })
 const liveText = ref('')
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, svgHeight.value))
 const isActiveSeg = (ri: number, level: number) => activeRow.value === ri && activeLevel.value === level
 
@@ -400,12 +411,12 @@ function segEvent(ri: number, level: number): DivergingSegmentEvent | null {
 }
 const tooltipData = computed(() => (tooltipVisible.value && activeRow.value >= 0 ? segEvent(activeRow.value, activeLevel.value) : null))
 
-function show(ri: number, level: number, x: number, y: number): void {
+function show(ri: number, level: number, at: { x: number; y: number } | null): void {
   const changed = ri !== activeRow.value || level !== activeLevel.value
-  activeRow.value = ri
+  rowCursor.value = ri
   activeLevel.value = level
   tooltipVisible.value = true
-  tipPos.value = { x, y }
+  pointer.value = at
   if (!changed) return
   const ev = segEvent(ri, level)
   if (ev) liveText.value = t.value.segText(ev.label, ev.levelLabel, countText(ev.count), pct(ev.share))
@@ -414,7 +425,7 @@ function show(ri: number, level: number, x: number, y: number): void {
 function onSegPointer(ri: number, level: number, event: MouseEvent): void {
   const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
   const rect = svg?.getBoundingClientRect()
-  show(ri, level, event.clientX - (rect?.left ?? 0), event.clientY - (rect?.top ?? 0))
+  show(ri, level, { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) })
 }
 function emitSegment(ri: number, level: number): void {
   const ev = segEvent(ri, level)
@@ -425,7 +436,8 @@ function emitSegment(ri: number, level: number): void {
 }
 
 // === 選取與比較 ===
-const selLocal = ref<string[]>(props.selected.slice(-2))
+// 🔧 選取的列不在這批資料裡時不算，不然其他列一直是淡的
+const selLocal = usePresent(ref<string[]>(props.selected.slice(-2)), () => rows.value.map((r) => r.label))
 watch(
   () => props.selected,
   (v) => (selLocal.value = v.slice(-2))
@@ -457,19 +469,16 @@ const signedPp = (v: number) => {
 /** 正向（正面變多、淨分變高）用成功色，反向用危險色 */
 const diffColor = (v: number) => (v > 0 ? chartTheme.success : v < 0 ? chartTheme.danger : chartTheme.text)
 function clearHover(): void {
-  if (activeRow.value < 0) return
-  activeRow.value = -1
+  if (!tooltipVisible.value) return
+  rowCursor.value = null
   activeLevel.value = -1
   tooltipVisible.value = false
   emit('segment-hover', null)
 }
-/** 鍵盤移動時 tooltip 放在色段中央 */
-function showAt(ri: number, level: number): void {
-  const r = sortedRows.value[ri]
-  const s = r?.segments.find((x) => x.level === level)
-  if (!r || !s) return
-  const x = s.side ? (sideX(0) + sideX(s.x1)) / 2 : (sx.value(s.x0) + sx.value(s.x1)) / 2
-  show(ri, level, x, rowY(ri) + bandH.value / 2)
+function segCenter(ri: number, level: number): { x: number; y: number } | null {
+  const s = sortedRows.value[ri]?.segments.find((x) => x.level === level)
+  if (!s) return null
+  return { x: s.side ? (sideX(0) + sideX(s.x1)) / 2 : (sx.value(s.x0) + sx.value(s.x1)) / 2, y: rowY(ri) + bandH.value / 2 }
 }
 /** 該列有數量的級（左到右）；全部是 0 時回傳全部 */
 function levelsOf(ri: number): number[] {
@@ -511,12 +520,8 @@ function onKeydown(event: KeyboardEvent): void {
   } else return
   event.preventDefault()
   if (lv === undefined || lv < 0) lv = levelsOf(ri)[0] ?? 0
-  showAt(ri, lv)
+  if (segEvent(ri, lv)) show(ri, lv, null)
 }
-// 🔧 資料或排序改變時，開著的 tooltip 跟著目前的列（列不見了就關掉）
-watch(sortedRows, (rs) => {
-  if (activeRow.value >= rs.length) clearHover()
-})
 
 defineExpose({
   /** 目前顯示順序的各列（含各段位置與比例） */

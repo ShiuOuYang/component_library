@@ -244,18 +244,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
 import { numberText } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
 
@@ -357,7 +360,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover, marks: '[data-hit]' })
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-hit]', data: () => props.data })
 const i18n = useLocale()
 const t = computed(() => i18n.value.eventDrop)
 const clipId = `edc-clip-${Math.random().toString(36).slice(2, 9)}`
@@ -597,6 +600,14 @@ watch(
     selState.value = v
   },
 )
+/** 認得出同一個事件的東西 */
+const sameEvent = {
+  items: () => props.data,
+  id: (d: Record<string, unknown>) => `${String(d?.[props.timeField] ?? '')} ${String(d?.[props.sourceField] ?? '')}`,
+  mark: rowMark,
+}
+// 🔧 記的是第幾筆：資料更新後最前面少了幾筆，選到的會變成別的事件；跟著同一個，不在了就取消
+useFollowItem({ ...sameEvent, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (i) => emit('update:selected', i) })
 const selIndex = computed(() => (selState.value !== null && items.value.some((it) => it.index === selState.value) ? selState.value : null))
 const selectedItem = computed(() => items.value.find((it) => it.index === selIndex.value) ?? null)
 function setSelected(index: number | null): void {
@@ -633,8 +644,10 @@ function clickItem(it: EventItem): void {
 }
 
 // === 游標 ===
-// 🔧 shallowRef：存原始物件，才能用 indexOf 在清單裡找到它
-const hoverItem = shallowRef<EventItem | null>(null)
+/** 滑過的事件：記原始資料的第幾筆，資料更新後跟著同一個事件 */
+const hoverIndex = ref<number | null>(null)
+useFollowItem({ ...sameEvent, state: hoverIndex, moved: (i) => i === null && emit('event-hover', null) })
+const hoverItem = computed(() => (hoverIndex.value === null ? null : (visible.value.find((it) => it.index === hoverIndex.value) ?? null)))
 const liveText = ref('')
 const hoverDot = computed(() => (hoverItem.value ? { x: xs.value(hoverItem.value.time), y: rowY(rowOf(hoverItem.value.source)) + rowH.value / 2 } : null))
 const tooltipVisible = computed(() => hoverItem.value !== null)
@@ -647,6 +660,7 @@ const tooltipData = computed<EventDropTooltip | null>(() => {
   return { item: it, gapBefore: k > 0 ? it.time - same[k - 1].time : null }
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = hoverDot.value
   if (!d) return {}
@@ -654,18 +668,17 @@ const tooltipStyle = computed(() => {
 })
 function showItem(it: EventItem | null): void {
   if (hoverItem.value === it) return
-  hoverItem.value = it
+  hoverIndex.value = it?.index ?? null
   if (it) liveText.value = itemTitle(it)
   emit('event-hover', it)
 }
 function clearHover(): void {
-  if (hoverItem.value === null) return
-  hoverItem.value = null
+  if (hoverIndex.value === null) return
+  hoverIndex.value = null
   emit('event-hover', null)
 }
-watch([visible, () => rowSources.value.join('|')], () => {
-  if (hoverItem.value && !visible.value.includes(hoverItem.value)) clearHover()
-})
+// 那個事件被隱藏，或移出看得到的時間範圍
+watch(() => hoverIndex.value !== null && !hoverItem.value, (gone) => gone && clearHover(), { flush: 'post' })
 
 function localPoint(event: MouseEvent): { x: number; y: number } {
   const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement

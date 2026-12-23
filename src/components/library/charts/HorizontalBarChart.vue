@@ -73,7 +73,7 @@
 
     </svg>
     <!-- 展開「其他」後：收合回前 N 名 -->
-    <div v-if="othersOpen" class="hbc-expand" data-others-open>
+    <div v-if="othersOpen && items.length" class="hbc-expand" data-others-open>
       <button
         type="button"
         class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -116,9 +116,11 @@ import { computed, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
 import { barPath, prepareRanking, type RankItem } from './utils/horizontalBar'
@@ -313,14 +315,8 @@ useTouchHover(containerRef, { clear: clearHover, marks: '.hbc-row' })
 
 // === 資料 ===
 
-/** 「其他」展開中 */
+/** 「其他」展開中。🔧 原本資料一更新就收合：定時更新的看板上，展開後看沒幾秒就不見 */
 const othersOpen = ref(false)
-watch(
-  () => props.data,
-  () => {
-    othersOpen.value = false
-  }
-)
 const topNCount = computed(() => (props.topN !== null && props.topN > 0 ? Math.floor(props.topN) : 0))
 
 const prepared = computed(() =>
@@ -337,6 +333,12 @@ const prepared = computed(() =>
   })
 )
 const items = computed<RankItem[]>(() => prepared.value.items)
+// 更新後剩下的不到 N 名，沒有「其他」可以展開了（先清空、還沒填回來時不算）
+watch([items, topNCount], ([list, n]) => {
+  if (!othersOpen.value || !list.length || (n > 0 && list.length > n)) return
+  othersOpen.value = false
+  emit('others-toggle', { expanded: false, members: [] })
+})
 
 /** 佔比的分母：全部資料（含 topN 以外的）；有負值時佔比沒有意義 */
 const total = computed(() => {
@@ -393,7 +395,7 @@ const rowH = useFrameRows(props, {
 
 const rowsHeight = computed(() => {
   if (props.autoHeight) return items.value.length * rowH.value
-  const chrome = props.margin.top + props.margin.bottom + referenceTop.value + (props.title ? TITLE_H : 0) + (props.showAxis ? AXIS_H : 0) + (othersOpen.value ? EXPAND_H : 0)
+  const chrome = props.margin.top + props.margin.bottom + referenceTop.value + (props.title ? TITLE_H : 0) + (props.showAxis ? AXIS_H : 0) + (othersOpen.value && items.value.length ? EXPAND_H : 0)
   return Math.max(0, effectiveHeight.value - chrome)
 })
 
@@ -549,6 +551,8 @@ const ariaSummary = computed(() => {
 // === 提示框 ===
 
 const hoverKey = ref<string | null>(null)
+/** 用鍵盤移到的：提示框對齊長條，不是游標 */
+let atBar = false
 const tooltipData = ref<HorizontalBarTooltip | null>(null)
 const tooltipVisible = ref(false)
 
@@ -565,17 +569,30 @@ const tooltipLines = computed(() => {
 })
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const t = tooltipData.value
   if (!t) return {}
   return tooltipPlacement(t.position.containerX, t.position.containerY, effectiveWidth.value, svgHeight.value)
 })
 
+const detailOf = (row: RowView) => ({ ...eventOf(row.item, row.index), valueText: row.valueText, color: row.color })
+/** 長條末端：鍵盤移到時提示框的位置 */
+const spotOf = (row: RowView) => ({ containerX: row.valueX, containerY: row.cy })
 function showTooltip(row: RowView, x: number, y: number): void {
-  const ev = eventOf(row.item, row.index)
-  tooltipData.value = { ...ev, valueText: row.valueText, color: row.color, position: { containerX: x, containerY: y } }
+  tooltipData.value = { ...detailOf(row), position: { containerX: x, containerY: y } }
   tooltipVisible.value = true
 }
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的數值與名次
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const row = rows.value.find((r) => r.item.key === hoverKey.value)
+    return row ? { ...detailOf(row), ...(atBar ? { position: spotOf(row) } : {}) } : null
+  },
+  clearHover
+)
 
 function enter(row: RowView, x: number, y: number): void {
   hoverKey.value = row.item.key
@@ -591,11 +608,13 @@ function pointerPosition(event: MouseEvent): { x: number; y: number } {
 
 function onRowEnter(row: RowView, event: MouseEvent): void {
   const p = pointerPosition(event)
+  atBar = false
   enter(row, p.x, p.y)
 }
 
 function onRowMove(row: RowView, event: MouseEvent): void {
   const p = pointerPosition(event)
+  atBar = false
   if (hoverKey.value !== row.item.key) enter(row, p.x, p.y)
   else showTooltip(row, p.x, p.y)
 }
@@ -604,7 +623,10 @@ function onRowMove(row: RowView, event: MouseEvent): void {
 function onRowFocus(row: RowView, event?: FocusEvent): void {
   rovingKey.value = row.item.key
   // 用滑鼠點的：提示框已經在游標旁邊，不要跳到長條末端
-  if (!event || isKeyboardFocus(event)) enter(row, row.valueX, row.cy)
+  if (event && !isKeyboardFocus(event)) return
+  const at = spotOf(row)
+  atBar = true
+  enter(row, at.containerX, at.containerY)
 }
 
 function clearHover(): void {

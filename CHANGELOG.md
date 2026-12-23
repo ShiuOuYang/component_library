@@ -1226,6 +1226,22 @@
 
 ### 變更
 
+- **資料定時更新時，正在看的不會跳掉**（看板、即時監控），所有圖表都適用，不用另外設定。資料怎麼給見〈最佳實踐：圖表：資料定時更新〉，`ChptChartFrame` 的說明頁有會自己更新的示範：
+  - 提示框：開著時換成新的數字。滑鼠停著不動時，寫的是游標底下現在的那一項；用鍵盤、手指打開的，順序變了還是同一項，不在了才收起。
+  - 選取、比較、排除、釘選：跟著同一項，不是留在同一個位置。用名稱選取的，那一項不在這次的資料裡時不算選取，之後又出現就恢復。
+  - 記的是**第幾筆**的 `v-model`，那一筆換了位置時會送出新的位置，不在了送出 `null`（清單則拿掉那一個）：`BeeswarmChart`、`BlandAltmanChart`（含 `excluded`）、`ControlChart`、`EventDropChart`、
+    `EwmaCusumChart`、`MarginalScatterChart`、`ProbabilityPlot`、`ReliabilityGrowthChart`、`SparklineChart`、`TornadoChart` 的 `selected`，`BulletChart`、`YieldFunnel` 沒給 `key` 時的 `selectedKeys`，
+    `ControlChart`、`PolarAreaChart` 的 `range`，`WaterfallChart` 的 `selectedRange`，`BumpChart` 的 `compare`，`TornadoChart` 的 `scenario`，`ChptKpiCard` 的 `trendIndex`。
+    只寫 `:selected="4"` 沒有接事件時照給的位置，跟原本一樣。
+  - 展開與收合過的、下鑽到的那一層維持原樣；那一層不在了，退到還在的上一層（`IcicleChart`、`CirclePackChart` 原本回到最上層）。
+  - 縮放：看的範圍不變。新資料完全不在那一段時，`StateTimeline` 移到最近的一端，其他的回到全覽並通知外面（`EventDropChart` 的 `range` 例外，沒有事件也照樣顯示那段時間）。`ControlChart` 放大看著最新的一段時，新的樣本進來會跟著往前。
+  - 往回捲著看的時候（`EwmaCusumChart`、`BumpChart`、`CalendarHeatmap`、`MultiVariChart`），正在看的那一段留在原處。
+  - 鍵盤焦點還在同一個項目上；拖到一半時拖的還是同一個。
+  - `NetworkGraph` 加入新的節點時，原本的節點留在原處，不整張重排；縮放、平移、拖曳過的位置都還在。
+  - 先清空再填回來也一樣，只有開著的提示框會收起、分面圖單獨放大一格的 Y 軸會回到全覽。
+- **滑過的那一項從資料裡消失時送出一次 `null`**，外面跟著顯示的內容才知道要收起：`AttributeAgreementChart` `appraiser-hover`、`DendrogramChart` `node-hover`、`DoeEffectsChart` `term-hover`、
+  `EcdfChart` `value-hover`、`MarginalScatterChart`／`ScatterMatrixChart` `point-hover`、`RadarChart` `axis-hover`、`RadialHeatmapChart` `cell-hover`、`TornadoChart` `row-hover`、`WaferMap` `die-hover`。
+  `HorizonChart` 的十字線超出新的時間範圍時，`crosshair-move` 送出 `null`。
 - **圖表的名稱很長也看得清楚**，不用先在資料裡截短：
   - 放不下的名稱截短加「…」，不會寫到圖外面、也不會疊在一起；滑過去看得到全名。
   - 前面都一樣的代號（`SMT_LINE_02_REFLOW_1`～`6`）截短後仍分得出是哪一個：改留後面（`…REFLOW_1`），或留有差別的那一段（`…-01…`）。
@@ -1612,6 +1628,23 @@
 
 ### 修正
 
+- **資料更新時（`setInterval`、WebSocket）圖表出錯或寫錯**：
+  - 出錯、畫面停在舊的樣子：游標停在最後幾筆時資料變短（`EwmaCusumChart`、`UpSetChart`），或滑過的零件不在了（`GageRRChart`）。
+  - 開著的提示框還是舊的數字：`BoxPlotChart`、`CapabilityHistogram`、`ControlChart`、`FacetedChart`、`GridFacetChart`、`GageRRChart`、`HorizontalBarChart`、`PieChart`、`SankeyChart`（連線）、`SparklineChart`、`WaterfallChart`。
+  - 滑鼠停著時，提示框說的是已經移到別處的那一項，動一下滑鼠才會更正：`ParetoChart`、`EnterprisePareto`、`StateTimeline`、`BlandAltmanChart`、`CumulativeFlowChart`、`EwmaCusumChart`、`FanChart`、`StackedAreaChart`。`FacetedChart` 的分面換了順序後，原本那一格的提示框一直開著。
+  - 順序變了，選取變成別的項目或被清掉：`BeeswarmChart`、`BlandAltmanChart`、`BulletChart`、`ControlChart`、`CorrelationMatrix`、`DendrogramChart`、`MetricTreeChart`、`PolarAreaChart`、`RadialHeatmapChart`、`TornadoChart` 等；
+    `OeeChart` 換了機台順序後，模擬變成套在別台上。
+  - 滑過或選取的項目不在了，其他的一直是淡的（二十多張，例如 `PieChart`、`SankeyChart`、`StackedBarChart`、`ScatterChart`）；`ParetoChart`、`TreemapChart`、`UpSetChart` 等 10 張按 Esc 時像是還有選取，要多按一次才會關掉外面的對話框。
+- **資料內容沒變、只是重抓一次，圖就回到原樣**：`MetricTreeChart` 的展開收合、`DendrogramChart` 拖過的群數、`RadialHeatmapChart` 的選取、`StatusScatterMap` 的縮放、`GanttChart` 跳到的逾期與衝突標記、
+  `PieChart` 與 `HorizontalBarChart` 展開的「其他」、`ScatterChart` 框選的點都不見；`NetworkGraph` 整張重排；`ChordDiagram`、`SankeyChart`、`EventDropChart` 的提示框收掉。
+- **縮放後換了一段完全不同的時間**：`GanttChart`、`FacetedChart` 是一張空的圖；`TimeSeriesChart` 沒有送出 `zoom-change`（`null`）、`StatusScatterMap` 沒有送出 `zoom-reset`。
+- **`HexbinChart`**：軸的範圍或格子大小變了，選取的格子指到別的點。現在是原本那些點最多的那一格；點都不在圖上時取消。
+- **`PieChart`** 下鑽時 `drill-change` 的 `slice.share` 固定是 1，現在是那一塊在上一層的佔比。
+- **`DualAxisComboChart`**：放大到只剩一根長條時，長條只有一半寬；放大後新出現的 X 刻度蓋在可以拖曳的那一層上面，從那裡拖不動。
+- **`GridFacetChart`** 放大一格再回到整張時，原本的縮放不見了。
+- **`CalendarHeatmap`** 的「今天」停在開啟頁面的那一天，看板開過夜也不會變。
+- **`RadarChart`** 指到軸上的點時沒有送出 `axis-hover`；**`WaferMap`** 用鍵盤打開的提示框，焦點移開後還留著。
+- **報讀器唸的滑桿範圍**：資料變短後 `CumulativeFlowChart`、`MultiVariChart` 的目前值超過最大值；`ReliabilityQuadrantChart` 的目標線、`CapabilityHistogram` 的規格線沒有最小與最大值，被當成 0～100。
 - **名稱很長時被切掉、疊在一起，或看不到全名**：
   - 超出圖的邊緣：`PolarAreaChart`、`RadarChart`、`RadialHeatmapChart`、`NetworkGraph`，以及 `CandlestickChart`、`ControlChart`、`FanChart`、`StackedAreaChart`、`StackedBarChart` 的 X 軸頭尾；
     `MultiVariChart` 上方的變異來源凸出卡片。

@@ -12,21 +12,21 @@
         class="block overflow-visible"
         role="group"
         :aria-label="props.title || i18n.sankey.title"
-        @mouseleave="active = null"
+        @mouseleave="activeAt = null"
       >
         <g :transform="`translate(${MARGIN.left},${MARGIN.top})`">
           <!-- 連線：中心線 + 線寬 = 流量 -->
           <g fill="none">
             <path
               v-for="l in layout.links"
-              :key="`l${l.index}`"
+              :key="linkKeys[l.index]"
               :d="sankeyLinkPath(l)"
               :style="{ stroke: linkStroke(l), strokeWidth: Math.max(1, l.width), strokeOpacity: linkOpacity(l) }"
               class="sankey-link"
               :class="clickable ? 'cursor-pointer' : ''"
               :data-link="`${l.source.id}->${l.target.id}`"
               :data-highlighted="highlighted && highlighted.links.has(l) ? '' : undefined"
-              @mouseenter="active = { kind: 'link', link: l }"
+              @mouseenter="activeAt = { kind: 'link', source: l.source.id, target: l.target.id }"
               @click="emitLink(l)"
             />
           </g>
@@ -43,7 +43,7 @@
             :class="clickable || props.selectable ? 'cursor-pointer' : ''"
             :data-node="n.id"
             :data-selected="pinnedId === n.id ? '' : undefined"
-            @mouseenter="active = { kind: 'node', node: n }"
+            @mouseenter="activeAt = { kind: 'node', id: n.id }"
             @focus="onNodeFocus($event, n)"
             @blur="onNodeBlur"
             @keydown="onNodeKeydown($event, n)"
@@ -137,15 +137,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { sankeyLabels, sankeyLayout, sankeyLinkPath, type SankeyLink, type SankeyLinkInput, type SankeyNode, type SankeyNodeInput } from './utils/sankey'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -235,7 +237,7 @@ const clickable = computed(() => !!(instance?.vnode.props?.onNodeClick || instan
 const MARGIN = { top: 6, right: 4, bottom: 6, left: 4 }
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: () => (active.value = null), marks: '[data-link], [data-node]' })
+useTouchHover(containerRef, { clear: () => (activeAt.value = null), marks: '[data-link], [data-node]' })
 const chartHeight = computed(() => Math.max(40, effectiveHeight.value))
 
 const layout = computed(() => {
@@ -249,6 +251,7 @@ const layout = computed(() => {
   if (res.cycles.length) void nextTick(() => emit('cycle', res.cycles))
   return res
 })
+const linkKeys = computed(() => uniqueKeys(layout.value.links.map((l) => `${l.source.id}->${l.target.id}`)))
 
 // ---- 顏色 ----
 const nodeColor = (n: SankeyNode) => n.color ?? chartPalette.categorical[n.index % chartPalette.categorical.length]
@@ -259,8 +262,26 @@ function linkStroke(l: SankeyLink): string {
 
 // ---- 高亮：經過滑過的節點 / 連線的所有上下游流向 ----
 type Active = { kind: 'node'; node: SankeyNode } | { kind: 'link'; link: SankeyLink } | null
-// shallowRef：節點與連線物件要原樣放進來 —— ref 會包成 Proxy，之後 Set.has(原物件) 永遠找不到
-const active = shallowRef<Active>(null)
+/** 滑過或聚焦的節點、連線。🔧 記編號：節點與連線物件在資料更新、改變大小後都會重建，記物件的話高亮與提示的數字會停在舊的 */
+const activeAt = ref<{ kind: 'node'; id: string } | { kind: 'link'; source: string; target: string } | null>(null)
+const active = computed<Active>(() => {
+  const a = activeAt.value
+  if (!a) return null
+  if (a.kind === 'node') {
+    const node = layout.value.nodes.find((n) => n.id === a.id)
+    return node ? { kind: 'node', node } : null
+  }
+  const link = layout.value.links.find((l) => l.source.id === a.source && l.target.id === a.target)
+  return link ? { kind: 'link', link } : null
+})
+// 資料更新後那個節點或連線不在了
+watch(
+  () => activeAt.value !== null && !active.value,
+  (gone) => {
+    if (gone) activeAt.value = null
+  },
+  { flush: 'post' }
+)
 // 追蹤中的節點：跟著 v-model:selected，沒綁 v-model 時也能自己切換
 const pinnedId = ref<string | null>(props.selected)
 watch(
@@ -364,6 +385,7 @@ const nodeLabel = (n: SankeyNode) => {
 }
 
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const a = active.value
   if (!a) return null
@@ -439,13 +461,13 @@ const tabStop = computed(() => (focusId.value && layout.value.nodes.some((n) => 
 function onNodeFocus(event: FocusEvent, n: SankeyNode): void {
   focusId.value = n.id
   keyboardFocus.value = isKeyboardFocus(event) ? n.id : null
-  active.value = { kind: 'node', node: n }
+  activeAt.value = { kind: 'node', id: n.id }
   announcement.value = nodeLabel(n)
 }
 /** 焦點離開節點時收起 tooltip（不然鍵盤使用者離開圖表後 tooltip 還留在畫面上） */
 function onNodeBlur(): void {
   keyboardFocus.value = null
-  if (active.value?.kind === 'node') active.value = null
+  if (activeAt.value?.kind === 'node') activeAt.value = null
 }
 function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
   const col = layout.value.nodes.filter((x) => x.column === n.column).sort((a, b) => a.y0 - b.y0)
@@ -461,7 +483,7 @@ function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
     return
   } else if (event.key === 'Escape') {
     // 先關提示框，再按一次取消追蹤
-    if (active.value) active.value = null
+    if (active.value) activeAt.value = null
     else if (pinnedNode.value) setSelected(null)
     else return
     event.preventDefault()

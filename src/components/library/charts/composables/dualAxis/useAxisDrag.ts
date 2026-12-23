@@ -8,6 +8,15 @@ import { axisSpace } from '../../utils/layerExtent'
 import { toNumericDomain } from './helpers'
 import type { DualAxisContext } from './context'
 
+/**
+ * 覆蓋層移到最上面。
+ * 🔧 縮放、資料更新後新的刻度會排在覆蓋層後面（蓋在上面），按在那幾個刻度文字上就拖不動
+ */
+function keepOnTop<S extends d3.BaseType, D>(overlay: d3.Selection<S, D, SVGGElement, unknown>) {
+  overlay.filter(function () { return (this as Element).nextSibling !== null; }).raise();
+  return overlay;
+}
+
 export function useAxisDrag(ctx: DualAxisContext) {
   const { props, emit, xAxisRef, yAxisLeftRef, yAxisRightRef, xScale, yLeftScale, yRightScale, currentXDomain, currentYLeftDomain, currentYRightDomain, resetBtnShow, chartWidth, chartHeight } = ctx
 
@@ -55,7 +64,7 @@ export function useAxisDrag(ctx: DualAxisContext) {
         .style('cursor', 'ew-resize');
     
       // 移除舊的拖曳事件並重新綁定
-      overlay.on('.drag', null);
+      keepOnTop(overlay).on('.drag', null);
       // 收窄成 SVGRectElement，drag behavior 的 selection 型別才對得上
       (overlay as d3.Selection<SVGRectElement, unknown, SVGGElement, unknown>).call(
         d3.drag<SVGRectElement, unknown>()
@@ -86,7 +95,7 @@ export function useAxisDrag(ctx: DualAxisContext) {
         .attr('pointer-events', 'all')
         .style('cursor', 'ns-resize');
     
-      overlay.on('.drag', null);
+      keepOnTop(overlay).on('.drag', null);
       // 收窄成 SVGRectElement，drag behavior 的 selection 型別才對得上
       (overlay as d3.Selection<SVGRectElement, unknown, SVGGElement, unknown>).call(
         d3.drag<SVGRectElement, unknown>()
@@ -117,7 +126,7 @@ export function useAxisDrag(ctx: DualAxisContext) {
         .attr('pointer-events', 'all')
         .style('cursor', 'ns-resize');
     
-      overlay.on('.drag', null);
+      keepOnTop(overlay).on('.drag', null);
       // 收窄成 SVGRectElement，drag behavior 的 selection 型別才對得上
       (overlay as d3.Selection<SVGRectElement, unknown, SVGGElement, unknown>).call(
         d3.drag<SVGRectElement, unknown>()

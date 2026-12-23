@@ -201,7 +201,7 @@ import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/f
 import { animate as animateFor, createMotion } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
-import { dualAxisLayerKey, filterVisibleLayers } from './composables/dualAxis/helpers'
+import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
 
 /**
  * DualAxisComboChart —— 雙軸組合圖
@@ -522,6 +522,13 @@ const visibleLayers = computed(() => filterVisibleLayers(orderedLayers.value, pr
 /** 處理過的圖層在 layers 裡的位置（隱藏其他圖層時不會變） */
 const layerIndexOf = (layer: ChartLayer): number => Math.max(0, orderedLayers.value.indexOf(layer));
 const paintOf = (layer: ChartLayer): string => paintAt(layerIndexOf(layer));
+/**
+ * 相鄰長條最小的間距。
+ * 🔧 用全部的資料算：原本只看畫面上剩下的，放大到只剩一根時變成固定的 24px，
+ *    分面圖裡被框選的那一格長條就比其他格細
+ */
+const spacing = computed(() => (props.xScaleType === 'band' ? 0 : barSpacing(props.layers.filter((l, i) => l.type === 'bar' && !hiddenLayerSet.value.has(dualAxisLayerKey(l, i))), props.xScaleType)));
+const barGap = computed(() => (xScale.value && spacing.value ? spacing.value * pixelsPerUnit(xScale.value, props.xScaleType) : 0));
 const hasData = computed(() => props.layers.some((l) => !!l.data?.length));
 const emptyLabel = computed(() => props.emptyText ?? i18n.value.chart.noData);
 /** 給螢幕報讀器的名稱：標題、有哪些系列、X 的範圍 */
@@ -597,6 +604,7 @@ const ctx: DualAxisContext = {
   chartHeight,
   xTickCount,
   yTickCount,
+  barGap,
   xScale,
   yLeftScale,
   yRightScale,
@@ -671,22 +679,15 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     onCrosshairMove(event);
     if (!hoverAxisAt(event)) handleLayerLeave();
   },
+  data: () => props.layers,
+  settle: () => renderDuration,
 });
 
 /** 放大中的範圍和新資料完全沒有重疊（例如換了查詢條件、類別整批換掉）：回到全覽，不然整張圖是空的 */
 watch(baseXDomain, (base) => {
   const zoomed = currentXDomain.value;
   if (!zoomed?.length || !base?.length) return;
-  let overlaps: boolean;
-  if (props.xScaleType === 'band') {
-    const now = new Set(base as string[]);
-    overlaps = (zoomed as string[]).some((c) => now.has(c));
-  } else {
-    const [a, b] = [Number(zoomed[0]), Number(zoomed[1])];
-    const [lo, hi] = [Number(base[0]), Number(base[1])];
-    overlaps = Math.max(a, b) >= Math.min(lo, hi) && Math.min(a, b) <= Math.max(lo, hi);
-  }
-  if (!overlaps) handleResetZoom();
+  if (!domainsOverlap(zoomed, base, props.xScaleType === 'band')) handleResetZoom();
 });
 
 /** 內建提示框的內容與位置 */

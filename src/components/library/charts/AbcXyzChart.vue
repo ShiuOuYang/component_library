@@ -203,6 +203,7 @@ import * as d3 from 'd3'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import {
   ABC_CLASSES,
   DEFAULT_ABC_XYZ_THRESHOLDS,
@@ -279,6 +280,7 @@ const emit = defineEmits<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
+useKeepFocus()
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
 
 // ---- 門檻 ----

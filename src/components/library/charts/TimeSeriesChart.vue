@@ -309,6 +309,8 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { timeTickFormat } from './utils/timeTicks'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -509,7 +511,9 @@ function resetZoom(): void {
 }
 // 🔧 資料換了，舊的縮放範圍可能沒有資料
 watch(xs, () => {
-  if (zoomDomain.value && !zoomSlice(xs.value, zoomDomain.value)) zoomDomain.value = null
+  // 重新載入時先清空的那一下不算
+  if (!xs.value.length) return
+  if (zoomDomain.value && !zoomSlice(xs.value, zoomDomain.value)) resetZoom()
 })
 
 // === 移動平均 ===
@@ -741,8 +745,13 @@ const tableIdx = computed(() => visibleIdx.value.slice(0, 200))
 
 // === 互動 ===
 const hoverK = ref(-1)
-const activeSeriesKb = ref(-1)
-const legendFocus = ref(-1)
+/** 鍵盤選的、滑過圖例的那一條：記名稱，序列增減或換了順序還是同一條；沒有時是 -1 */
+function seriesCursor() {
+  const cursor = useItemCursor(() => props.series.map((s) => s.name))
+  return computed({ get: () => cursor.value ?? -1, set: (si) => (cursor.value = si < 0 ? null : si) })
+}
+const activeSeriesKb = seriesCursor()
+const legendFocus = seriesCursor()
 const tipPos = ref({ x: 0, y: 0 })
 const liveText = ref('')
 const activeSeries = computed(() => (legendFocus.value >= 0 ? legendFocus.value : activeSeriesKb.value))
@@ -771,6 +780,7 @@ const tooltipRows = computed(() => {
   return stacked.value ? rows.reverse() : rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgW.value, chartH.value))
 
 function setHover(k: number, pos?: { x: number; y: number }): void {
@@ -871,6 +881,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!draggable.value) onMove(e)
   },
   marks: '[data-overlay]',
+  data: () => props.series,
 })
 function onLeave(): void {
   if (!brush.value) setHover(-1)

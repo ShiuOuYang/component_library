@@ -254,6 +254,7 @@ import type {
   YDomain,
 } from './types/chart.types';
 import { isBandScale } from './types/chart.types';
+import { domainsOverlap } from './composables/dualAxis/helpers';
 import { useFacetLayout, type TriggerLine } from './composables/faceChart/useFacetLayout';
 import {
   applySharedLegend,
@@ -276,6 +277,7 @@ import {
   type FacetSeries,
   type FacetXKey,
 } from './composables/faceChart/facetCursor';
+import { useKeepFocus } from './composables/useKeepFocus'
 
 // ===== 型別 =====
 
@@ -388,6 +390,7 @@ interface FacetedChartProps {
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const i18n = useLocale()
 const vTip = useTooltipFit()
+useKeepFocus()
 const props = withDefaults(defineProps<FacetedChartProps>(), {
   title: '',
   width: 1200,
@@ -618,6 +621,12 @@ function setZoom(domain: XDomain | null): void {
   currentXDomain.value = domain;
   emit('update:zoom', domain);
 }
+// 🔧 資料往前走，放大的那一段已經完全沒有資料：回到全覽，不然每一格都是空的（資料一時是空的不算）。
+// 等渲染後再看：父層同時換資料與 zoom 時，以新給的 zoom 為準
+watch(overviewXDomain, (base) => {
+  const zoomed = currentXDomain.value;
+  if (zoomed?.length && base?.length && !domainsOverlap(zoomed, base, props.xScaleType === 'band')) handleResetZoom();
+}, { flush: 'post' });
 
 // ===== 同步十字線 =====
 

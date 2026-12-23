@@ -15,7 +15,7 @@ import type { LayerRendererDeps } from './context'
 import type { DualAxisContext } from './context'
 
 export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps) {
-  const { props, emit, paintOf, layerIndexOf, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, duration, animate } = ctx
+  const { props, emit, paintOf, layerIndexOf, stackedBarLayerRef, lineLayerRef, triggerLineLayerRef, barGap, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, chartWidth, chartHeight, duration, animate } = ctx
   const { handleLayerHover, handleLayerLeave, addHighlightSource, registerPointHighlights, isLargeLayer, projectPoints, drawPointsOnCanvas, createRectBatch, drawRectsOnCanvas, registerLargeHits } = deps
 
   /** 同一層裡的識別碼；鍵重複（例如同一個月份有兩筆）時照出現順序編號 */
@@ -45,7 +45,7 @@ export function useLayerRenderers(ctx: DualAxisContext, deps: LayerRendererDeps)
     const xs = xScale.value;
     if (!xs) return [];
     const marks: BarMark[] = [];
-    const slots = barSlots(xs, layers);
+    const slots = barSlots(xs, layers, barGap.value);
     const barW = slots.width;
 
     layers.forEach((layer, layerIndex) => {

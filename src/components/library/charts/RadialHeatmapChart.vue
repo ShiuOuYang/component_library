@@ -172,6 +172,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { ringLabels, ringSide } from './utils/ringLabels'
@@ -415,18 +416,31 @@ const sectorLabels = computed(() => {
 
 // === 互動狀態 ===
 type Focus = { kind: 'ring' | 'sector'; index: number }
-const focus = ref<Focus | null>(null)
-const levelFocus = ref<number | null>(null)
-const hover = ref<{ ri: number; si: number } | null>(null)
-const tooltipVisible = ref(false)
-const liveText = ref('')
-watch(result, (r, old) => {
-  // 換彙總方式時圈與扇區不變，強調的圈或時段要留著
-  if (r.rings.join('\n') !== old.rings.join('\n') || r.sectors.join('\n') !== old.sectors.join('\n') || r.aggregate === old.aggregate) focus.value = null
-  levelFocus.value = null
-  hover.value = null
-  tooltipVisible.value = false
+// 🔧 記圈與扇區的名稱：資料更新後順序可能不同，記第幾圈的話會變成別的（原本是一更新就全部清掉）
+const focusName = ref<{ kind: 'ring' | 'sector'; name: string } | null>(null)
+const focus = computed<Focus | null>(() => {
+  const f = focusName.value
+  const index = f ? (f.kind === 'ring' ? result.value.rings : result.value.sectors).indexOf(f.name) : -1
+  return f && index >= 0 ? { kind: f.kind, index } : null
 })
+const levelFocus = ref<number | null>(null)
+const hoverAt = ref<{ ring: string; sector: string } | null>(null)
+const hover = computed(() => {
+  const at = hoverAt.value
+  if (!at) return null
+  const ri = result.value.rings.indexOf(at.ring)
+  const si = result.value.sectors.indexOf(at.sector)
+  return ri < 0 || si < 0 ? null : { ri, si }
+})
+const tooltipVisible = computed(() => hover.value !== null)
+const liveText = ref('')
+// 換彙總方式後，顏色的分級是另一種數值的
+watch(
+  () => result.value.aggregate,
+  () => (levelFocus.value = null)
+)
+// 資料更新後那一格不在了
+watch(() => hoverAt.value !== null && !hover.value, (gone) => gone && clearHover(), { flush: 'post' })
 
 // ✅ 沒綁 v-model:selected 時也能選取
 const selState = ref<RadialHeatmapSelection | null>(props.selected)
@@ -524,15 +538,16 @@ const cellViews = computed(() =>
     }
   })
 )
-const hoverPath = computed(() => (tooltipVisible.value && hover.value ? cellPath(hover.value.ri, hover.value.si) : ''))
+const hoverPath = computed(() => (hover.value ? cellPath(hover.value.ri, hover.value.si) : ''))
 
 function tooltipAt(ri: number, si: number): RadialHeatmapTooltip {
   const c = cellAt(ri, si)
   const rt = result.value.ringTotals[ri]
   return { ring: c.ring, sector: c.sector, value: c.value, count: c.count, ringShare: additive.value && rt > 0 && c.value !== null ? c.value / rt : 0, cell: c }
 }
-const tooltipData = computed(() => (tooltipVisible.value && hover.value ? tooltipAt(hover.value.ri, hover.value.si) : null))
+const tooltipData = computed(() => (hover.value ? tooltipAt(hover.value.ri, hover.value.si) : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const h = hover.value
   if (!h) return {}
@@ -578,15 +593,14 @@ function cellText(ri: number, si: number): string {
   return `${d.ring} ${sectorText(d.sector)}${t.value.separator}${d.value === null ? t.value.noData : valueText(d.value)}`
 }
 function show(ri: number, si: number): void {
-  if (tooltipVisible.value && hover.value?.ri === ri && hover.value?.si === si) return
-  hover.value = { ri, si }
-  tooltipVisible.value = true
+  if (hover.value?.ri === ri && hover.value?.si === si) return
+  hoverAt.value = { ring: result.value.rings[ri], sector: result.value.sectors[si] }
   liveText.value = cellText(ri, si)
   emit('cell-hover', cellAt(ri, si))
 }
 function clearHover(): void {
-  if (!tooltipVisible.value) return
-  tooltipVisible.value = false
+  if (!hoverAt.value) return
+  hoverAt.value = null
   emit('cell-hover', null)
 }
 function activate(ri: number, si: number): void {
@@ -603,11 +617,12 @@ function setSelected(v: RadialHeatmapSelection | null): void {
 function toggleFocus(kind: 'ring' | 'sector', index: number): void {
   if (kind === 'ring') emit('ring-click', result.value.rings[index])
   else emit('sector-click', result.value.sectors[index])
-  focus.value = focus.value?.kind === kind && focus.value.index === index ? null : { kind, index }
+  const same = focus.value?.kind === kind && focus.value.index === index
+  focusName.value = same ? null : { kind, name: (kind === 'ring' ? result.value.rings : result.value.sectors)[index] }
   liveText.value = focus.value ? focusText.value : t.value.cleared
 }
 function clearFocus(): void {
-  focus.value = null
+  focusName.value = null
   liveText.value = t.value.cleared
 }
 function toggleLevel(i: number): void {
@@ -619,7 +634,7 @@ function onKeydown(event: KeyboardEvent): void {
   const n = S.value
   if (!R || !n) return
   const k = event.key
-  const h = tooltipVisible.value && hover.value ? hover.value : null
+  const h = hover.value
   const base = h ?? selIndex.value ?? null
   if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowUp' || k === 'ArrowDown') {
     event.preventDefault()

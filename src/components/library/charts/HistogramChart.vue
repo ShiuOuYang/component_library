@@ -186,6 +186,7 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   binHeight,
@@ -476,6 +477,7 @@ const hoverBox = computed(() => {
   return b ? { x: sx(b.x0), w: Math.max(0, sx(b.x1) - sx(b.x0)) } : null
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, svgWidth.value, svgHeight.value))
 
 function binEvent(i: number): HistogramBinEvent | null {

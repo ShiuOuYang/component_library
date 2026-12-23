@@ -67,6 +67,8 @@
               tabindex="0"
               role="slider"
               :aria-label="i18n.capability.dragSpec(h.label)"
+              :aria-valuemin="h.min"
+              :aria-valuemax="h.max"
               :aria-valuenow="h.value"
               :aria-valuetext="fmt(h.value)"
               :data-spec-handle="h.key"
@@ -132,6 +134,7 @@ import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
@@ -561,6 +564,8 @@ const ariaSummary = computed(() => {
 // === 互動 ===
 
 const hoverIndex = ref(-1)
+/** 用鍵盤移到的：提示框對齊長條，不是游標 */
+let atBar = false
 const tooltipData = ref<HistogramTooltip | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
@@ -593,6 +598,22 @@ function show(i: number, x: number, y: number): void {
   }
 }
 
+/** 長條頂端：鍵盤移到時提示框的位置 */
+function spotOf(i: number): { containerX: number; containerY: number } {
+  const v = barViews.value[i]
+  return { containerX: M.value.left + v.x + v.slotW / 2, containerY: (props.title ? TITLE_H : 0) + topPad.value + yScale.value(bins.value[i].count) }
+}
+// 🔧 資料更新時滑鼠沒動，提示框還是舊的筆數
+useLiveTooltip(
+  tooltipData,
+  tooltipVisible,
+  () => {
+    const i = hoverIndex.value
+    return bins.value[i] ? { ...bins.value[i], ...(atBar ? { position: spotOf(i) } : {}) } : null
+  },
+  clearHover
+)
+
 function pointer(event: MouseEvent): { x: number; y: number } {
   const rect = containerRef.value?.getBoundingClientRect()
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
@@ -600,11 +621,13 @@ function pointer(event: MouseEvent): { x: number; y: number } {
 
 function onBinEnter(i: number, event: MouseEvent): void {
   const p = pointer(event)
+  atBar = false
   show(i, p.x, p.y)
 }
 
 function onBinMove(i: number, event: MouseEvent): void {
   const p = pointer(event)
+  atBar = false
   show(i, p.x, p.y)
 }
 
@@ -665,12 +688,13 @@ function clearRange(): void {
 // === 拖曳規格線 ===
 
 const svgRef = ref<SVGSVGElement | null>(null)
-const specHandles = computed(() =>
-  (['lsl', 'usl'] as const)
+const specHandles = computed(() => {
+  const [lo, hi] = xScale.value.domain()
+  return (['lsl', 'usl'] as const)
     .map((key) => ({ key, label: key === 'lsl' ? 'LSL' : 'USL', value: key === 'lsl' ? lslLocal.value : uslLocal.value }))
     .filter((h): h is { key: 'lsl' | 'usl'; label: string; value: number } => h.value !== null)
-    .map((h) => ({ ...h, x: xScale.value(h.value) }))
-)
+    .map((h) => ({ ...h, x: xScale.value(h.value), min: (h.key === 'usl' ? lslLocal.value : null) ?? lo, max: (h.key === 'lsl' ? uslLocal.value : null) ?? hi }))
+})
 /** 調整的最小單位：x 軸刻度間距的 1/10 */
 const specStep = computed(() => {
   const ticks = xScale.value.ticks(8)
@@ -752,8 +776,9 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else return
   event.preventDefault()
-  const v = barViews.value[i]
-  show(i, M.value.left + v.x + v.slotW / 2, (props.title ? TITLE_H : 0) + topPad.value + yScale.value(bins.value[i].count))
+  const at = spotOf(i)
+  atBar = true
+  show(i, at.containerX, at.containerY)
   if (extend) pickBin(i, true)
 }
 

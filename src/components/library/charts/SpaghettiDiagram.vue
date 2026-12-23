@@ -254,6 +254,8 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { placeLabels, textBox, type TextSpot } from './utils/labelPlacement'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -394,7 +396,8 @@ const colorOf = (id: string) => {
   return r?.color ?? chartPalette.categorical[routeOrder.value.indexOf(id) % chartPalette.categorical.length]
 }
 const legend = computed(() => routeOrder.value.map((id) => ({ id, label: (props.routes.find((r) => r.id === id) ?? props.baseline!.find((r) => r.id === id))!.label, color: colorOf(id) })))
-const focusRoute = ref<string | null>(props.selectedRoute)
+// 🔧 選取的路線、站點不在這批資料裡時不算，不然其他路線一直是淡的
+const focusRoute = usePresent(ref<string | null>(props.selectedRoute), () => routeOrder.value)
 watch(
   () => props.selectedRoute,
   (v) => (focusRoute.value = v),
@@ -589,7 +592,7 @@ interface HoverTarget {
   key: string
 }
 const hover = shallowRef<HoverTarget | null>(null)
-const selStation = ref<string | null>(props.selectedStation)
+const selStation = usePresent(ref<string | null>(props.selectedStation), () => sceneStations.value.map((s) => s.id))
 watch(
   () => props.selectedStation,
   (v) => (selStation.value = v),
@@ -668,6 +671,7 @@ const tooltipInfo = computed<{ data: SpaghettiTooltip; x: number; y: number } | 
 })
 const tooltipData = computed(() => tooltipInfo.value?.data ?? null)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const i = tooltipInfo.value
   if (!i) return {}

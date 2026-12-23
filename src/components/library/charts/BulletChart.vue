@@ -4,11 +4,11 @@
     <ul class="flex flex-col" :style="{ gap: `${props.rowGap}px` }" :aria-label="focusable ? listLabel : undefined" @keydown="onKeydown" @mouseleave="clearHover">
       <li
         v-for="(row, ri) in viewRows"
-        :key="row.key"
+        :key="names[row.index]"
         class="bullet-row grid items-center gap-x-3"
         :class="{ 'is-selected': row.selected }"
         :style="{ gridTemplateColumns: `${props.labelWidth}px minmax(0, 1fr) auto`, opacity: row.dim ? 0.45 : 1 }"
-        :data-key="row.key"
+        :data-key="names[row.index]"
         :data-selected="row.selected ? '' : undefined"
         @mouseenter="show(ri)"
       >
@@ -30,7 +30,7 @@
               boxShadow: row.selected ? `0 0 0 2px ${chartTheme.text}` : undefined,
             }"
             :role="interactive ? undefined : 'meter'"
-            :tabindex="focusable ? (row.key === tabKey ? 0 : -1) : undefined"
+            :tabindex="focusable ? (names[row.index] === tabKey ? 0 : -1) : undefined"
             :aria-label="interactive ? `${row.item.label}, ${row.valueText}` : row.item.label"
             :aria-pressed="props.selectable !== 'none' ? row.selected : undefined"
             :aria-valuemin="interactive ? undefined : row.min"
@@ -122,10 +122,14 @@ import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import type { GaugeBand } from './GaugeChart.vue'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useFollowKeys } from './composables/useFollowItem'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -188,7 +192,7 @@ interface BulletChartProps {
   enableTooltip?: boolean
   /** 點列選取：單選或複選 */
   selectable?: 'none' | 'single' | 'multiple'
-  /** 選取的列（key；可 v-model:selected-keys） */
+  /** 選取的列（key，沒給 key 時是位置；可 v-model:selected-keys） */
   selectedKeys?: string[]
   /** 依達成率排序：ratio-asc 最差在上、ratio-desc 最好在上；沒有目標的排最後 */
   sort?: 'none' | 'ratio-asc' | 'ratio-desc'
@@ -238,6 +242,7 @@ const ratioPct = (r: number) => d3.format('.1%')(r)
 const signed = (v: number) => `${v > 0 ? '+' : ''}${fmt(v)}`
 const withUnit = (item: BulletItem, s: string) => `${s}${item.unit ?? ''}`
 const vTip = useTooltipFit()
+useKeepFocus()
 /** 提示框水平位置：跟著實際值，但不貼邊 */
 const tipLeft = (ratio: number) => Math.min(80, Math.max(20, ratio * 100))
 
@@ -290,6 +295,12 @@ watch(
     selected.value = new Set(keys)
   }
 )
+useFollowKeys({
+  items: () => props.items,
+  selected,
+  model: { name: 'selectedKeys', given: () => props.selectedKeys },
+  moved: (keys) => emit('update:selectedKeys', keys),
+})
 
 const sortedRows = computed(() => {
   if (props.sort === 'none') return rows.value
@@ -300,22 +311,23 @@ const sortedRows = computed(() => {
   })
 })
 const viewRows = computed(() => {
-  const any = selected.value.size > 0
+  // 🔧 選取的列不在資料裡時不能把其他列都變淡
+  const any = rows.value.some((r) => selected.value.has(r.key))
   return sortedRows.value.map((r) => ({ ...r, selected: selected.value.has(r.key), dim: any && !selected.value.has(r.key) }))
 })
 /** 長條的粗細：在 ChptChartFrame 裡有剩的高度時加粗，其他地方就是 barHeight */
 const trackHeight = useFrameRows(props, { prop: 'barHeight', rowHeight: () => props.barHeight, minRow: () => props.barHeight, rows: () => viewRows.value.length })
 
 // === 提示框與鍵盤 ===
-const cur = ref<number | null>(null)
+/** 每一列的名稱：沒給 key 時用標題。位置不能當名稱，資料重新排過後就是別列了 */
+const names = computed(() => uniqueKeys(props.items.map((item) => item.key ?? item.label)))
+const viewNames = computed(() => viewRows.value.map((r) => names.value[r.index]))
+const cur = useItemCursor(() => viewNames.value, clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 /** 可 Tab 進入的那一列（roving tabindex）：最後聚焦的，不在了就用第一列 */
 const rovingKey = ref<string | null>(null)
-const tabKey = computed(() => {
-  const keys = viewRows.value.map((r) => r.key)
-  return rovingKey.value !== null && keys.includes(rovingKey.value) ? rovingKey.value : (keys[0] ?? null)
-})
+const tabKey = computed(() => (rovingKey.value !== null && viewNames.value.includes(rovingKey.value) ? rovingKey.value : (viewNames.value[0] ?? null)))
 const tooltipData = computed<BulletTooltip | null>(() => {
   const r = cur.value === null ? undefined : viewRows.value[cur.value]
   if (!r) return null
@@ -332,8 +344,7 @@ function show(i: number): void {
   emit('item-hover', r.item)
 }
 function onFocus(i: number): void {
-  const r = viewRows.value[i]
-  if (r) rovingKey.value = r.key
+  rovingKey.value = viewNames.value[i] ?? null
   show(i)
 }
 function clearHover(): void {
@@ -341,13 +352,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('item-hover', null)
 }
-// 🔧 資料或排序改變時位置可能失效
-watch(viewRows, (l) => {
-  if (cur.value !== null && cur.value >= l.length) {
-    clearHover()
-    cur.value = null
-  }
-})
 
 function onTrackClick(row: Row): void {
   if (!interactive.value) return
@@ -368,11 +372,11 @@ function onTrackClick(row: Row): void {
 }
 
 function focusIndex(i: number): void {
-  const r = viewRows.value[i]
-  if (!r) return
-  rovingKey.value = r.key
+  const name = viewNames.value[i]
+  if (name === undefined) return
+  rovingKey.value = name
   void nextTick(() => {
-    const el = containerRef.value?.querySelector<HTMLElement>(`.bullet-row[data-key="${CSS.escape(r.key)}"] .bullet-track`)
+    const el = containerRef.value?.querySelector<HTMLElement>(`.bullet-row[data-key="${CSS.escape(name)}"] .bullet-track`)
     el?.focus()
     // 🔧 有些環境 focus 不會觸發事件：直接顯示
     if (!el || document.activeElement !== el) show(i)

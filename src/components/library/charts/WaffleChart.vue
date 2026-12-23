@@ -20,7 +20,7 @@
         >
           <rect
             v-for="c in cellViews"
-            :key="c.k"
+            :key="`${c.k}|${keys[c.owner]}`"
             :x="c.x"
             :y="c.y"
             :width="cell"
@@ -33,7 +33,7 @@
             :data-cell="c.k"
             :data-owner="c.owner"
             aria-hidden="true"
-            @mouseenter="onCellEnter(c.owner, c.x + cell / 2, c.y + cell / 2)"
+            @mouseenter="onCellEnter(c.owner, c.k)"
             @click="c.owner >= 0 && onItemClick(c.owner)"
           />
         </svg>
@@ -62,7 +62,7 @@
           <span class="text-sm text-content-secondary">{{ itemLabel(headlineItem) }}</span>
         </div>
         <ul class="flex flex-col gap-0.5 text-xs" :aria-label="t.legend" data-legend>
-          <li v-for="(it, i) in result.items" :key="`${it.index}-${it.label}`">
+          <li v-for="(it, i) in result.items" :key="keys[i]">
             <button
               type="button"
               class="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
@@ -105,7 +105,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="it in result.items" :key="`${it.index}-${it.label}`">
+          <tr v-for="(it, i) in result.items" :key="keys[i]">
             <th scope="row">{{ itemLabel(it) }}</th>
             <td>{{ valueText(it) }}</td>
             <td>{{ pct(it.share) }}</td>
@@ -125,7 +125,11 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { uniqueKeys } from './utils/trackItems'
 import { waffleCellOwners, waffleCellPosition, waffleItems, type WaffleDatum, type WaffleDirection, type WaffleItem } from './utils/waffle'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
@@ -275,12 +279,26 @@ const itemText = (it: WaffleItem) => t.value.itemText(itemLabel(it), valueText(i
 const ariaLabel = computed(() => t.value.summary(props.title || t.value.title, result.value.items.map(itemText).join(t.value.separator)))
 
 // === 互動 ===
-const highlight = ref<number | null>(null)
+/** 每一類的 key；剩餘的沒有名稱 */
+const keys = computed(() => uniqueKeys(result.value.items.map((it) => (it.remainder ? null : it.label))))
+const highlight = useItemCursor(() => keys.value, () => {
+  tooltipVisible.value = false
+  emit('item-hover', null)
+})
 const tooltipVisible = ref(false)
-const tipPos = ref({ x: 0, y: 0 })
+/** 指到的那一格 */
+const tipCell = ref<number | null>(null)
+/** 提示框放在指到的那一格；鍵盤移動時（或資料更新後那一格換成別類）放在這一類的第一格 */
+const tipPos = computed(() => {
+  const at = tipCell.value !== null && owners.value[tipCell.value] === highlight.value ? tipCell.value : owners.value.indexOf(highlight.value ?? -1)
+  if (at < 0) return { x: gridW.value / 2, y: gridH.value / 2 }
+  const { row, col } = waffleCellPosition(at, rowsN.value, colsN.value, props.direction)
+  return { x: col * (cell.value + props.cellGap) + cell.value / 2, y: row * (cell.value + props.cellGap) + cell.value / 2 }
+})
 const liveText = ref('')
 const tooltipData = computed<WaffleItem | null>(() => (tooltipVisible.value && highlight.value !== null ? result.value.items[highlight.value] ?? null : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => tooltipPlacement(tipPos.value.x, tipPos.value.y, gridW.value, gridH.value))
 
 function setHighlight(i: number | null, withTooltip = false): void {
@@ -292,12 +310,12 @@ function setHighlight(i: number | null, withTooltip = false): void {
   if (it) liveText.value = itemText(it)
   emit('item-hover', it)
 }
-function onCellEnter(owner: number, x: number, y: number): void {
+function onCellEnter(owner: number, k: number): void {
   if (owner < 0) {
     clearHover()
     return
   }
-  tipPos.value = { x, y }
+  tipCell.value = k
   setHighlight(owner, true)
 }
 function clearHover(): void {
@@ -309,7 +327,8 @@ function emitItem(i: number): void {
 }
 
 // === 選取（可複選） ===
-const sel = ref<string[]>([...(props.selected ?? [])])
+/** 選取的類別；這批資料裡沒有的不算，但記著 */
+const sel = usePresent(ref<string[]>([...(props.selected ?? [])]), () => result.value.items.flatMap((it) => (it.remainder ? [] : [it.label])))
 watch(
   () => props.selected,
   (v) => {
@@ -369,12 +388,6 @@ const tooltipRank = computed(() => {
 })
 
 // === 鍵盤 ===
-function cellCenterOf(i: number): { x: number; y: number } {
-  const k = owners.value.indexOf(i)
-  if (k < 0) return { x: gridW.value / 2, y: gridH.value / 2 }
-  const { row, col } = waffleCellPosition(k, rowsN.value, colsN.value, props.direction)
-  return { x: col * (cell.value + props.cellGap) + cell.value / 2, y: row * (cell.value + props.cellGap) + cell.value / 2 }
-}
 function onKeydown(e: KeyboardEvent): void {
   const n = result.value.items.length
   if (!n) return
@@ -397,13 +410,9 @@ function onKeydown(e: KeyboardEvent): void {
     return
   } else return
   e.preventDefault()
-  tipPos.value = cellCenterOf(next)
+  tipCell.value = null
   setHighlight(next, true)
 }
-// 🔧 資料變少時索引可能超出
-watch(result, (r) => {
-  if (highlight.value !== null && !r.items[highlight.value]) setHighlight(null)
-})
 
 defineExpose({
   /** 選取類別（名稱陣列；空陣列清除） */

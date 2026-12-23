@@ -127,7 +127,7 @@ const sCode = `<CirclePackChart :data="stock"
 
 const props = [
   { name: 'data', type: 'CirclePackDatum | null', def: '—', desc: '{ name, value?, children? } 樹狀資料；有 children 時數值由子節點加總' },
-  { name: 'focusPath', type: 'string[]', def: '[]', desc: '放大到的節點路徑（v-model:focus-path）；路徑不存在時退回最近的祖先' },
+  { name: 'focusPath', type: 'string[]', def: '[]', desc: '放大到的節點路徑（v-model:focus-path）；路徑不存在時退回最近的祖先，資料更新後又有了就回到那一層' },
   { name: 'colors', type: 'Record<string, string>', def: '{}', desc: '第一層顏色（依名稱）；沒給的用預設色盤' },
   { name: 'padding', type: 'number', def: '3', desc: '父圓與子圓之間的間隔（px）' },
   { name: 'size', type: 'number', def: '480', desc: '直徑上限（px）；autoResize 時不超過容器寬度' },

@@ -73,7 +73,7 @@
           <!-- 格子 -->
           <g
             v-for="r in layout.rects"
-            :key="`${r.col}-${r.seg}`"
+            :key="`${r.cell.x}|${r.cell.y}`"
             :data-cell="`${r.cell.x}|${r.cell.y}`"
             class="cursor-pointer"
             :style="{ opacity: dimCell(r) || dimCol(r) ? 0.25 : 1 }"
@@ -224,6 +224,9 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey, usePresent } from './composables/usePresent'
 import { bandNameAttrs, bandNames } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { isKeyboardFocus } from './utils/keyboardFocus'
@@ -381,22 +384,26 @@ function cellLines(r: MekkoRect): string[] {
 }
 
 // ---- 互動 ----
-const active = ref<{ col: number; seg: number } | null>(null)
+const activeCol = useItemCursor(() => data.value.columns.map((c) => c.key))
+const activeSeg = useItemCursor(() => data.value.segments)
+const active = computed({
+  get: () => (activeCol.value === null || activeSeg.value === null ? null : { col: activeCol.value, seg: activeSeg.value }),
+  set: (at) => {
+    activeCol.value = at?.col ?? null
+    activeSeg.value = at?.seg ?? null
+  },
+})
 const activeRect = computed(() => (active.value ? rectAt(active.value.col, active.value.seg) : undefined))
-const hoverSeg = ref<string | null>(null)
-const selectedSeg = ref<string | null>(props.selected)
+const hoverSeg = useHoverKey(() => data.value.segments)
+const selectedSeg = usePresent(ref<string | null>(props.selected), () => data.value.segments)
 watch(
   () => props.selected,
   (v) => (selectedSeg.value = v)
 )
-watch(data, (d) => {
-  if (selectedSeg.value && !d.segments.includes(selectedSeg.value)) selectedSeg.value = null
-  const kept = colSel.value.filter((k) => d.columns.some((c) => c.key === k))
-  if (kept.length !== colSel.value.length) setColumns(kept)
-})
 
 // ---- 選取欄 ----
-const colSel = ref<string[]>(props.columns ? props.columns.slice(-2) : [])
+const heldCols = ref<string[]>(props.columns ? props.columns.slice(-2) : [])
+const colSel = usePresent(heldCols, () => data.value.columns.map((c) => c.key))
 watch(
   () => props.columns,
   (v) => (colSel.value = v ? v.slice(-2) : [])
@@ -405,6 +412,10 @@ function setColumns(keys: string[]): void {
   colSel.value = keys.slice(-2)
   emit('update:columns', [...colSel.value])
 }
+// 選取的欄不在了，外面的也要拿掉；🔧 重新載入時先清空的那一下不算
+watch(data, (d) => {
+  if (d.columns.length && colSel.value.length !== heldCols.value.length) setColumns(colSel.value)
+})
 const isColSel = (k: string) => colSel.value.includes(k)
 /** 依選取順序的欄 */
 const selCols = computed(() => colSel.value.map((k) => data.value.columns.find((c) => c.key === k)).filter((c): c is NonNullable<typeof c> => !!c))
@@ -445,6 +456,7 @@ function onCellClick(r: MekkoRect): void {
   emit('cell-click', r.cell)
 }
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const r = activeRect.value
   if (!r) return null

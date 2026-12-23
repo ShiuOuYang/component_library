@@ -186,7 +186,7 @@ const dataRows = [
 ]
 const events = [
   { name: 'point-click', params: '(point: BeeswarmPoint)', desc: '點一個點，或鍵盤選到後按 Enter / 空白鍵（同時切換選取）' },
-  { name: 'update:selected', params: '(indices: number[])', desc: '選取改變' },
+  { name: 'update:selected', params: '(indices: number[])', desc: '選取改變；資料更新後換了位置時送出新的位置，不在了的從清單拿掉' },
   { name: 'update:valueRange', params: '(range: [number, number] | null)', desc: '框選範圍改變' },
   { name: 'range-select', params: '(summary: BeeswarmRangeSummary)', desc: '拖曳框出範圍時；清除不觸發' },
   { name: 'point-hover', params: '(point: BeeswarmPoint | null)', desc: '滑過或鍵盤移到一點；離開時為 null' },

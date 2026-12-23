@@ -144,7 +144,7 @@
           <g>
             <g
               v-for="(pv, i) in pointViews"
-              :key="`${pv.p.index}`"
+              :key="keys[i]"
               class="cursor-pointer"
               :data-point="pv.p.key"
               :data-selected="pv.selected ? '' : undefined"
@@ -248,6 +248,9 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { useHoverKey } from './composables/usePresent'
 import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -271,6 +274,7 @@ import {
   type TernaryShares,
 } from './utils/ternary'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -557,9 +561,10 @@ const pathTexts = computed(() =>
 )
 
 // === 互動狀態 ===
-const active = ref<number | null>(null)
+const keys = computed(() => uniqueKeys(points.value.map((p) => p.key)))
+const active = useItemCursor(() => keys.value, clearHover)
 const tooltipVisible = ref(false)
-const legendHover = ref<string | null>(null)
+const legendHover = useHoverKey(() => allGroups.value)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
 const selPoint = computed(() => (props.selected === null ? null : (points.value.find((p) => p.key === String(props.selected)) ?? null)))
@@ -606,6 +611,7 @@ const tooltipZones = computed(() => {
   return p ? zoneViews.value.filter((z) => p[z.def.axis] >= z.def.min) : []
 })
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
   const pos = positions.value[cur.value]
@@ -630,12 +636,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('point-hover', null)
 }
-watch(points, (l) => {
-  if (active.value !== null && !l[active.value]) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(label: string | null): void {
   emit('update:selected', label)

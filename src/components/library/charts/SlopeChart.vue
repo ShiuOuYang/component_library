@@ -46,7 +46,7 @@
         <g>
           <g
             v-for="v in views"
-            :key="v.item.index"
+            :key="keys[v.item.index]"
             class="cursor-pointer"
             :style="{ opacity: v.opacity }"
             :data-item="v.item.name"
@@ -130,7 +130,7 @@
           <span class="w-20 shrink-0 text-content-secondary">{{ g.label }}</span>
           <button
             v-for="it in g.items"
-            :key="it.index"
+            :key="keys[it.index]"
             type="button"
             class="flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
             :aria-pressed="selectedSet.has(it.name)"
@@ -157,7 +157,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="it in items" :key="it.index">
+          <tr v-for="it in items" :key="keys[it.index]">
             <th scope="row">{{ it.name }}</th>
             <td>{{ withUnit(fmt(it.from)) }}</td>
             <td>{{ withUnit(fmt(it.to)) }}</td>
@@ -178,10 +178,13 @@ import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { slopeDomain, slopeItems, slopeMovers, slopeSelectionStats, slopeSummary, spreadLabels, type SlopeDatum, type SlopeDirection, type SlopeItem } from './utils/slope'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
 
@@ -398,7 +401,9 @@ const fitNames = (list: readonly SlopeItem[], max: number, beside: (it: SlopeIte
   )
 
 const selectedSet = computed(() => new Set(props.selected))
-const active = ref<number | null>(null)
+/** 資料裡每一筆的 key */
+const keys = computed(() => uniqueKeys(props.data.map((d) => d.name)))
+const active = useItemCursor(() => keys.value, clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 
@@ -449,6 +454,7 @@ const keyOrder = computed(() => [...views.value].sort((a, b) => a.ly1 - b.ly1 ||
 const activeView = computed(() => (active.value === null ? undefined : views.value.find((v) => v.item.index === active.value)))
 const tooltipData = computed<SlopeItem | null>(() => (tooltipVisible.value ? activeView.value?.item ?? null : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const v = activeView.value
   if (!v) return {}

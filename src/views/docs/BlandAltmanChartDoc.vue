@@ -206,9 +206,9 @@ const events = [
   { name: 'point-hover', params: '(point: BlandAltmanPoint | null)', desc: '滑過或鍵盤移到的點；離開時為 null' },
   { name: 'point-click', params: '(point: BlandAltmanPoint)', desc: '點擊或 Enter' },
   { name: 'group-click', params: '(group: string)', desc: '點圖例' },
-  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
   { name: 'update:mode', params: "(mode: 'absolute' | 'percent')", desc: '切換差值表示方式（v-model）' },
-  { name: 'update:excluded', params: '(indexes: number[])', desc: '排除的樣品改變（v-model）' },
+  { name: 'update:excluded', params: '(indexes: number[])', desc: '排除的樣品改變（v-model）；資料更新後換了位置時送出新的位置，不在了的從清單拿掉' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: BlandAltmanTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]

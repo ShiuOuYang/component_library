@@ -171,7 +171,7 @@ const props = [
   { name: 'typeField', type: 'string', def: "''", desc: '上色的欄位；有兩種以上時顯示可切換的圖例' },
   { name: 'labelField', type: 'string', def: "''", desc: '事件名稱欄位（提示的標題）；沒有時用類型' },
   { name: 'sources / types', type: 'string[]', def: '[]', desc: '列與類型的順序；沒列到的依出現順序接在後面' },
-  { name: 'range', type: '[number, number] | null', def: 'null', desc: '顯示的時間範圍（毫秒，v-model:range）；null 為全部' },
+  { name: 'range', type: '[number, number] | null', def: 'null', desc: '顯示的時間範圍（毫秒，v-model:range）；null 為全部。這段時間沒有事件也照樣顯示' },
   { name: 'selected', type: 'number | null', def: 'null', desc: '選取的資料列索引（v-model:selected）' },
   { name: 'bins', type: 'number', def: '60', desc: '密度條的箱數（寬度不夠時自動減少）' },
   { name: 'burst', type: '{ count, minutes } | null', def: 'null', desc: '同一來源在 minutes 分鐘內發生 count 筆以上算連續密集，圈起來並可逐段跳' },
@@ -196,7 +196,7 @@ const dataRows = [
 const events = [
   { name: 'event-hover', params: '(item: EventItem | null)', desc: '滑過或鍵盤移到的事件；離開時為 null' },
   { name: 'event-click', params: '(item: EventItem)', desc: '點擊或 Enter' },
-  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
   { name: 'update:range', params: '(range: [number, number] | null)', desc: '範圍改變：拖曳框選、點密度條、+ − 0 鍵、顯示全部' },
   { name: 'update:sort', params: "(sort: 'default' | 'count')", desc: '切換列的順序（v-model）' },
   { name: 'type-toggle', params: '(type: string, visible: boolean)', desc: '點圖例隱藏或顯示一類事件' },

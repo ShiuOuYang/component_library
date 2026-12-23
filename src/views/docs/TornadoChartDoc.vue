@@ -176,8 +176,8 @@ const dataRows = [
 const events = [
   { name: 'row-hover', params: '(row: TornadoRow | null)', desc: '滑過或鍵盤移到的列；離開時為 null' },
   { name: 'row-click', params: '(row: TornadoRow)', desc: '點擊或 Enter' },
-  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）' },
-  { name: 'update:scenario', params: "(scenario: Record<number, 'low' | 'high'>)", desc: '試算的內容改變（v-model）' },
+  { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
+  { name: 'update:scenario', params: "(scenario: Record<number, 'low' | 'high'>)", desc: '試算的內容改變（v-model）；資料更新後換了位置時送出新的位置，不在了的從清單拿掉' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: TornadoTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]

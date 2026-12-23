@@ -151,7 +151,7 @@ const props = [
 const dataRows = [{ name: 'BumpRow', type: '{ name, values, ranks, first, last, best, worst, change }', def: '—', desc: 'change = 第一期名次 − 最後一期名次（正的是進步）' }]
 const events = [
   { name: 'update:selected', params: '(name: string | null)', desc: '點一條線（或 Enter）高亮／取消' },
-  { name: 'update:compare', params: '(range: [number, number] | null)', desc: '挑選或清除比較的兩期' },
+  { name: 'update:compare', params: '(range: [number, number] | null)', desc: '挑選或清除比較的兩期；資料更新後同樣的兩期換了位置時送出新的位置，有一期不在了送出 null' },
   { name: 'series-click', params: '(row: BumpRow)', desc: '點一條線' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]

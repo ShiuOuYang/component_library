@@ -213,7 +213,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useItemMoves } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useHoverKey } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -222,6 +225,7 @@ import { bandPoints, formatEquation, indicesInRect, linearRegression, predict, t
 import { axisRoom, tickX } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -368,7 +372,7 @@ function toggle(c: string): void {
   emit('update:hiddenCategories', [...next])
 }
 /** 滑過或聚焦圖例時突顯的分類 */
-const legendFocus = ref<string | null>(null)
+const legendFocus = useHoverKey(() => categories.value)
 const visible = computed(() => finite.value.filter((i) => props.data[i].category === undefined || !hidden.value.has(props.data[i].category!)))
 const useCanvas = computed(() => visible.value.length > props.canvasThreshold)
 
@@ -443,7 +447,12 @@ const numFmt = (n: number) => numberText(n, 4)
 const equation = (reg: Regression) => formatEquation(reg, numFmt)
 
 // ---- 選取 ----
-const selection = shallowRef<number[]>([])
+/** 選取的是第幾筆；資料一時清空時還記著 */
+const heldSelection = shallowRef<number[]>([])
+const selection = computed({
+  get: () => (props.data.length ? heldSelection.value : []),
+  set: (v) => (heldSelection.value = v),
+})
 const selectedSet = computed(() => new Set(selection.value))
 const dimPoint = (i: number) =>
   (selection.value.length > 0 && !selectedSet.value.has(i)) || (legendFocus.value !== null && props.data[i].category !== legendFocus.value)
@@ -452,10 +461,18 @@ function clearSelection(): void {
   selection.value = []
   emit('select', [])
 }
-watch(
-  () => props.data,
-  () => (selection.value = [])
-)
+/** 認得出同一點的東西 */
+const samePoint = { items: () => props.data, id: (d: ScatterPoint) => d.id ?? d.label, mark: rowMark }
+// 🔧 原本資料一更新就清掉選取；跟著同樣的那些點，有的不在了才再通知一次
+useItemMoves({
+  ...samePoint,
+  current: () => heldSelection.value,
+  moved: (move) => {
+    const was = heldSelection.value
+    selection.value = move(was).filter((i) => i !== null)
+    if (selection.value.length !== was.length) emit('select', selection.value.map((i) => props.data[i]))
+  },
+})
 const selectionText = computed(() => {
   const pts = selection.value.map((i) => props.data[i])
   const mean = (k: 'x' | 'y') => d3.mean(pts, (p) => p[k]) ?? 0
@@ -492,6 +509,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!props.brushable) onMove(e)
   },
   marks: '[data-overlay]',
+  data: () => props.data,
 })
 const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number; left: number; top: number }>({
   threshold: 5,
@@ -590,10 +608,20 @@ function onBlur(): void {
   hoverIndex.value = -1
 }
 watch(hoverIndex, (i) => emit('point-hover', i >= 0 && props.data[i] ? props.data[i] : null))
-// 🔧 點被隱藏或資料改變時，滑過的點可能不在了
-watch(visible, (v) => {
-  if (hoverIndex.value >= 0 && !v.includes(hoverIndex.value)) hoverIndex.value = -1
+// 資料更新後跟著同一點
+useItemMoves({
+  ...samePoint,
+  current: () => (hoverIndex.value < 0 ? [] : [hoverIndex.value]),
+  moved: (move) => (hoverIndex.value = move([hoverIndex.value])[0] ?? -1),
 })
+// 🔧 點被隱藏時，滑過的點可能不在了
+watch(
+  visible,
+  (v) => {
+    if (hoverIndex.value >= 0 && !v.includes(hoverIndex.value)) hoverIndex.value = -1
+  },
+  { flush: 'post' }
+)
 
 /** 數值文字；digits 是有效位數（平均值用 4 位就夠） */
 const fmtValue = (v: number, axis: 'x' | 'y', digits = 6) => {
@@ -609,6 +637,7 @@ const crossX = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.va
 const crossY = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].y, 'y') : ''))
 const crossW = (s: string) => estimateTextWidth(s, 10) + 8
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const i = hoverIndex.value
   if (i < 0 || !props.data[i]) return null

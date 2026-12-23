@@ -155,7 +155,7 @@ const events = [
   { name: 'sector-click', params: '(s: PolarAreaSectorEvent)', desc: '點區段或鍵盤 Enter' },
   { name: 'sector-hover', params: '(s: PolarAreaSectorEvent | null)', desc: '滑過區段或鍵盤移動；離開時為 null' },
   { name: 'update:hiddenGroups', params: '(names: string[])', desc: '點圖例後隱藏的組（v-model）' },
-  { name: 'update:range', params: '(range: [number, number] | null)', desc: '選取的區間改變（v-model）' },
+  { name: 'update:range', params: '(range: [number, number] | null)', desc: '選取的區間改變（v-model）；資料更新後這一段換了位置時送出新的位置，都不在了或被別的項目隔開時為 null' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [

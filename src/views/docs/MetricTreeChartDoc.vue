@@ -150,8 +150,8 @@ const tree = {
 const props = [
   { name: 'data', type: 'MetricNode | null', def: '—', desc: '樹的根節點' },
   { name: 'tolerance', type: 'number', def: '0.02', desc: '差異率在 ± 這個範圍內算接近目標' },
-  { name: 'expandDepth', type: 'number', def: '1', desc: '一開始展開到第幾層（0 = 只有根）' },
-  { name: 'highlightWorst', type: 'boolean', def: 'true', desc: '框出差異最不利的葉節點並展開到它，標題旁列出' },
+  { name: 'expandDepth', type: 'number', def: '1', desc: '一開始展開到第幾層（0 = 只有根）；之後資料更新時，展開、收起過的維持原樣' },
+  { name: 'highlightWorst', type: 'boolean', def: 'true', desc: '框出差異最不利的葉節點並展開到它，標題旁列出；使用者自己收起來的不會再打開' },
   { name: 'valueFormat', type: '(v, node) => string', def: '千分位（整數完整，小數留 4 位有效數字）+ 單位', desc: '數值格式（實績與目標）' },
   { name: 'title', type: 'string', def: "''", desc: '標題（也是樹的無障礙名稱）' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },

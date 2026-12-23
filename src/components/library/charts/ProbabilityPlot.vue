@@ -65,7 +65,7 @@
           <!-- 配適線 -->
           <path v-if="f.fit.ad === f.fit.ad" :clip-path="`url(#${clipId})`" :d="linePath(f.fit)" :style="{ fill: 'none', stroke: f.color }" stroke-width="1.75" />
           <!-- 點 -->
-          <g v-for="pt in f.fit.points" :key="pt.index">
+          <g v-for="(pt, k) in f.fit.points" :key="f.keys[k]">
             <circle
               :cx="x(valueToX(pt.value, dist))"
               :cy="y(probToY(pt.p, dist))"
@@ -153,6 +153,7 @@ import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useItemMoves } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -173,6 +174,7 @@ import {
   type ProbabilityPoint,
 } from './utils/probability'
 import { numberText, ticksFormat } from './utils/numberText'
+import { uniqueKeys, type ItemMover } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -191,6 +193,12 @@ export interface ProbabilitySeries {
   name: string
   values: unknown[]
   color?: string
+}
+
+/** 哪一組的第幾個量測值 */
+interface PointRef {
+  series: string
+  index: number
 }
 
 interface ProbabilityPlotProps {
@@ -217,7 +225,7 @@ interface ProbabilityPlotProps {
   valueFormat?: ((value: number) => string) | null
   emptyText?: string
   /** 選取的點（v-model:selected）：{ series, index }，index 是原始資料的位置 */
-  selected?: { series: string; index: number } | null
+  selected?: PointRef | null
   /** 百分位線的累積機率（0～1，v-model:probe），例如 0.1 = B10 壽命 */
   probe?: number | null
   /** 規格界限：畫成直線，並依配適的分配估計超出的比例 */
@@ -274,11 +282,12 @@ function setDist(d: ProbabilityDistribution): void {
 }
 
 // ---- 配適 ----
+const seriesList = computed<ProbabilitySeries[]>(() => props.series ?? [{ name: props.title || i18n.value.probability.data, values: props.values }])
 const fits = computed(() => {
-  const list: ProbabilitySeries[] = props.series ?? [{ name: props.title || i18n.value.probability.data, values: props.values }]
-  return list
+  return seriesList.value
     .map((s, i) => ({ name: s.name, color: s.color ?? chartPalette.categorical[i] ?? chartPalette.other, fit: fitProbability(s.values, dist.value) }))
     .filter((f): f is { name: string; color: string; fit: ProbabilityFit } => f.fit !== null)
+    .map((f) => ({ ...f, keys: uniqueKeys(f.fit.points.map((pt) => pt.value)) }))
 })
 
 // ---- 版面 ----
@@ -363,7 +372,47 @@ function pText(fit: ProbabilityFit): string {
 }
 
 // ---- 提示 ----
-const hover = ref<{ si: number; index: number } | null>(null)
+/** 滑過（或鍵盤停著）的點：哪一組的第幾個量測值 */
+const hoverAt = ref<PointRef | null>(null)
+const hover = computed({
+  get: () => {
+    const at = hoverAt.value
+    const si = at ? fits.value.findIndex((f) => f.name === at.series) : -1
+    return at && si >= 0 ? { si, index: at.index } : null
+  },
+  set: (h) => {
+    const was = hover.value
+    if (h?.si === was?.si && h?.index === was?.index) return
+    hoverAt.value = h && { series: fits.value[h.si].name, index: h.index }
+    const pt = h && fits.value[h.si].fit.points.find((q) => q.index === h.index)
+    emit('point-hover', pt ? detailOf(h.si, pt) : null)
+    if (pt) liveText.value = pointText(h.si, pt)
+  },
+})
+/** 所有組的量測值接在一起：資料定時更新後，滑過與選取的點跟著同一個量測值 */
+const sameValue = {
+  items: () => seriesList.value.flatMap((s) => s.values.map((value, index) => ({ series: s.name, index, value }))),
+  id: () => null,
+  mark: (m: PointRef & { value: unknown }) => `${m.series}\t${m.value}`,
+}
+type Measured = ReturnType<typeof sameValue.items>
+/** 資料更新後那個量測值在哪裡；不在了是 null */
+function nowAt(at: PointRef, move: ItemMover, before: Readonly<Measured>, after: Readonly<Measured>): PointRef | null {
+  const i = before.findIndex((m) => m.series === at.series && m.index === at.index)
+  // 本來就沒有這一點（資料還沒到）：先留著
+  if (i < 0) return at
+  const j = move([i])[0]
+  return j === null ? null : { series: after[j].series, index: after[j].index }
+}
+useItemMoves({
+  ...sameValue,
+  current: () => (hoverAt.value ? [hoverAt.value.series, hoverAt.value.index] : []),
+  moved: (move, before, after) => {
+    if (!hoverAt.value) return
+    hoverAt.value = nowAt(hoverAt.value, move, before, after)
+    if (!hoverAt.value) emit('point-hover', null)
+  },
+})
 const vTip = useTooltipFit()
 const tip = computed(() => {
   const h = hover.value
@@ -388,13 +437,6 @@ function pointText(si: number, pt: ProbabilityPoint): string {
   const f = fits.value[si]
   return `${multi.value ? `${f.name} ` : ''}${withUnit(fmt(pt.value))}${i18n.value.probability.listSeparator}${i18n.value.probability.rank(pt.rank, f.fit.n, pct(pt.p))}`
 }
-watch(hover, (h, old) => {
-  if (h && old && h.si === old.si && h.index === old.index) return
-  const f = h ? fits.value[h.si] : null
-  const pt = f?.fit.points.find((q) => q.index === h!.index)
-  emit('point-hover', h && pt ? detailOf(h.si, pt) : null)
-  if (h && pt) liveText.value = pointText(h.si, pt)
-})
 function clearHover(): void {
   hover.value = null
 }
@@ -406,6 +448,19 @@ watch(
     selState.value = v
   }
 )
+useItemMoves({
+  ...sameValue,
+  current: () => (selState.value ? [selState.value.series, selState.value.index] : []),
+  model: { name: 'selected', given: () => (props.selected ? [props.selected.series, props.selected.index] : null) },
+  moved: (move, before, after) => {
+    const was = selState.value
+    if (!was) return
+    const next = nowAt(was, move, before, after)
+    if (next?.series === was.series && next.index === was.index) return
+    selState.value = next
+    emit('update:selected', next)
+  },
+})
 const selectedInfo = computed(() => {
   const s = selState.value
   if (!s) return null

@@ -193,6 +193,7 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -313,6 +314,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
     if (!props.rangeSelectable) onMove(e)
   },
   marks: '[data-hit], [data-layer]',
+  data: () => props.data,
 })
 
 // === 顯示方式與最底層的系列 ===
@@ -402,9 +404,9 @@ const curveFactory = computed(() => (props.curve === 'linear' ? d3.curveLinear :
 
 // === 互動狀態 ===
 const active = ref<number | null>(null)
-const tooltipVisible = ref(false)
 const liveText = ref('')
-const cur = computed(() => (tooltipVisible.value && active.value !== null && active.value < n.value ? active.value : null))
+const cur = computed(() => (active.value !== null && active.value < n.value ? active.value : null))
+const tooltipVisible = computed(() => cur.value !== null)
 const selLayer = computed<StackLayer | null>(() => (props.selected === null ? null : (stack.value.layers.find((l) => l.key === String(props.selected)) ?? null)))
 
 const layerViews = computed(() => {
@@ -438,6 +440,7 @@ function tooltipAt(i: number): StackedAreaTooltip {
 }
 const tooltipData = computed(() => (cur.value === null ? null : tooltipAt(cur.value)))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
@@ -449,16 +452,17 @@ function show(i: number): void {
   if (i < 0 || i >= n.value) return
   if (cur.value === i) return
   active.value = i
-  tooltipVisible.value = true
   const d = tooltipAt(i)
   liveText.value = t.value.periodText(labelText(d.x), withUnit(fmt(d.total)), d.rows.map((r) => `${r.label} ${pct(r.share)}`).join(t.value.listSeparator))
   emit('period-hover', d)
 }
 function clearHover(): void {
-  if (!tooltipVisible.value) return
-  tooltipVisible.value = false
+  if (active.value === null) return
+  active.value = null
   emit('period-hover', null)
 }
+// 期數變少（或一時清空），停著的那一期不在了
+watch(() => active.value !== null && cur.value === null, (gone) => gone && clearHover())
 function indexAt(event: MouseEvent): number {
   const rect = containerRef.value?.getBoundingClientRect()
   const x = event.clientX - (rect?.left ?? 0)

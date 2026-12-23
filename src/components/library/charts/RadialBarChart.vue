@@ -39,7 +39,7 @@
         <g :transform="`translate(${diameter / 2},${cy})`">
           <g
             v-for="r in rings"
-            :key="r.item.index"
+            :key="keys[r.item.index]"
             class="cursor-pointer"
             :style="{ opacity: r.dim ? 0.35 : 1 }"
             :data-ring="r.item.name"
@@ -118,7 +118,7 @@
 
     <!-- 名稱沒放在圈上（整圈或起點不在 12 點鐘）時改用圖例 -->
     <ul v-if="items.length && !showLabels" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" data-legend>
-      <li v-for="r in rings" :key="r.item.index">
+      <li v-for="r in rings" :key="keys[r.item.index]">
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -159,7 +159,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="it in items" :key="it.index">
+          <tr v-for="it in items" :key="keys[it.index]">
             <th scope="row">{{ it.name }}</th>
             <td>{{ withUnit(fmt(it.value)) }}</td>
             <td>{{ it.target === null ? '—' : withUnit(fmt(it.target)) }}</td>
@@ -180,6 +180,8 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   radialItems,
@@ -193,6 +195,7 @@ import {
   type RadialBarStatus,
 } from './utils/radialBar'
 import { numberText } from './utils/numberText'
+import { uniqueKeys } from './utils/trackItems'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
@@ -428,7 +431,9 @@ const statusChips = computed(() =>
 /** 沒有任何一圈是這個狀態時當作沒篩選，不然整張圖都變淡 */
 const filterActive = computed(() => (props.filterable && statusChips.value.some((c) => c.status === filterLocal.value) ? filterLocal.value : null))
 
-const active = ref<number | null>(null)
+/** 資料裡每一筆的 key */
+const keys = computed(() => uniqueKeys(props.data.map((d) => d.name)))
+const active = useItemCursor(() => keys.value, clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 
@@ -496,6 +501,7 @@ const center = computed(() => {
 // === 互動 ===
 const tooltipData = computed<RadialBarItem | null>(() => (tooltipVisible.value ? activeRing.value?.item ?? null : null))
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const r = activeRing.value
   if (!r) return {}

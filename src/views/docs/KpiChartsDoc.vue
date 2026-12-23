@@ -545,7 +545,7 @@ const radarEvents = [
   { name: 'visibility-change', params: '(visible: string[])', desc: '點圖例後目前顯示的系列' },
   { name: 'update:hiddenSeries', params: '(hidden: string[])', desc: '點圖例後隱藏的系列（v-model）' },
   { name: 'axis-click', params: '(ev: RadarAxisEvent)', desc: '點軸名稱或軸附近的扇形、鍵盤 Enter（沒選系列時）；ev = { axis, index, values, target }' },
-  { name: 'axis-hover', params: '(ev: RadarAxisEvent | null)', desc: '滑過軸或鍵盤移動；離開時為 null' },
+  { name: 'axis-hover', params: '(ev: RadarAxisEvent | null)', desc: '滑過軸、軸上的點或鍵盤移動；離開時為 null' },
   { name: 'point-click', params: '(ev: RadarPointEvent)', desc: '點系列上的點、鍵盤 Enter（選了系列時）；ev = { series, color, value, belowTarget, axis }' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
@@ -815,7 +815,7 @@ const sparkProps = [
 const sparkEvents = [
   { name: 'point-hover', type: 'SparklinePoint', desc: '{ index, value, label, datum }' },
   { name: 'point-click', type: 'SparklinePoint', desc: '點擊（或 keyboard 時按 Enter）某一點' },
-  { name: 'update:selected', type: 'number | null', desc: 'v-model:selected' },
+  { name: 'update:selected', type: 'number | null', desc: '選取改變（v-model:selected）；資料往前推時選的點換了位置，會送出新的位置，推出去了送出 null' },
   { name: 'tooltip-show / tooltip-hide', type: 'SparklineTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'chart-ready / chart-resize', type: '{ width, height }', desc: '掛載完成、autoResize 尺寸改變' },
 ]
@@ -864,7 +864,7 @@ const kpiCardProps = [
   { name: 'updatedAt / staleAfter', type: 'Date | number | string | null / number | null', def: 'null / null', desc: '資料更新時間（「3 分鐘前更新」）；超過幾分鐘提醒可能過時' },
   { name: 'clickable', type: 'boolean', def: 'false', desc: '整張卡片可點（送出 click）；鍵盤可操作。比較基準與趨勢線仍可單獨點' },
   { name: '@click', type: '(event: MouseEvent)', def: '—', desc: 'clickable 時點了卡片' },
-  { name: '@update:comparison / @update:trendIndex', type: '(key: string | null) / (index: number | null)', def: '—', desc: '選取的比較基準、選取的那一期改變（v-model）' },
+  { name: '@update:comparison / @update:trendIndex', type: '(key: string | null) / (index: number | null)', def: '—', desc: '選取的比較基準、選取的那一期改變（v-model）；資料更新後那一期換了位置時送出新的位置，不在了送出 null' },
 ]
 const kpiCardSlots = [
   { name: 'title', type: '—', desc: '自訂標題內容' },
@@ -933,7 +933,7 @@ const bulletItemRows = [
 const bulletEvents = [
   { name: 'item-click', params: '(item: BulletItem)', desc: '點擊一列（有綁才會變成按鈕）' },
   { name: 'item-hover', params: '(item: BulletItem | null)', desc: '滑過或聚焦的列；離開時為 null' },
-  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）' },
+  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）；沒給 key 時記的是位置，資料更新後換了位置時送出新的位置，不在了的從清單拿掉' },
 ]
 const bulletSlots = [{ name: 'tooltip', params: '{ tooltipData: BulletTooltip | null, tooltipVisible: boolean }', desc: '自訂提示：{ item, ofTarget, delta, band }' }]
 
@@ -973,7 +973,7 @@ const funnelProps = [
 const funnelEvents = [
   { name: 'step-click', params: '(step: FunnelStep, row: FunnelRow)', desc: '點擊一站（有綁或可選取時變成按鈕）；row 帶 stepYield、cumulative、loss、lossShare' },
   { name: 'step-hover', params: '(step: FunnelStep | null, row: FunnelRow | null)', desc: '滑過或鍵盤移到的站；離開時為 null' },
-  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）' },
+  { name: 'update:selectedKeys', params: '(keys: string[])', desc: '選取改變（v-model）；沒給 key 時記的是位置，資料更新後換了位置時送出新的位置，不在了的從清單拿掉' },
 ]
 const funnelSlots = [{ name: 'tooltip', params: '{ tooltipData: YieldFunnelTooltip | null, tooltipVisible: boolean }', desc: '自訂提示：{ step, row, index, rtyIfFixed }' }]
 const funnelPicked = ref([])

@@ -40,19 +40,32 @@ export type FacetBrushEmit = (
   payload?: unknown
 ) => void
 
+export interface FacetBrushOptions {
+  /** 目前由左到右每一欄是哪個分面值 */
+  cols: () => readonly string[]
+  /** 目前由上到下每一列是哪個分面值 */
+  rows: () => readonly string[]
+}
+
 /**
  * Facet 圖表 Brush 同步邏輯
  * 支援多種同步模式：全部同步、按列同步、按欄同步、完全獨立
+ *
+ * 🔧 範圍記在「哪個分面值」，不是第幾欄第幾列：依摘要排列的網格，資料更新後欄列的先後會變，
+ *    記第幾欄的話，放大的範圍就套到別欄去了
  */
-export function useFacetBrush() {
+export function useFacetBrush(options?: FacetBrushOptions) {
+  const colKey = (col: number): string => options?.cols()[col] ?? String(col)
+  const rowKey = (row: number): string => options?.rows()[row] ?? String(row)
+
   // ===== 全域 Domain（用於 'all' 模式） =====
   const currentXDomain = ref<XDomain | null>(null) as Ref<XDomain | null>
   const currentYLeftDomain = ref<YDomain | null>(null) as Ref<YDomain | null>
   const currentYRightDomain = ref<YDomain | null>(null) as Ref<YDomain | null>
 
   // ===== 分組 Domain（用於 'row' 和 'col' 模式） =====
-  const rowYDomains = ref<Record<number, RowYDomain>>({})
-  const colXDomains = ref<Record<number, XDomain>>({})
+  const rowYDomains = ref<Record<string, RowYDomain>>({})
+  const colXDomains = ref<Record<string, XDomain>>({})
 
   // ===== Reset Trigger（用於通知子圖表清除 brush selection） =====
   const resetTrigger = ref(0)
@@ -74,6 +87,8 @@ export function useFacetBrush() {
     col: number,
     emit: FacetBrushEmit
   ): void => {
+    const rowName = rowKey(row)
+    const colName = colKey(col)
 
     if (syncMode === 'all') {
       // ✅ 模式 1：全部同步
@@ -84,13 +99,13 @@ export function useFacetBrush() {
       // ✅ 模式 2：同列共享 Y 軸
       if (event.yLeftDomain || event.yRightDomain) {
         // 🔧 不可變更新：創建新物件觸發 Vue 響應式
-        const newRowData = { ...(rowYDomains.value[row] || {}) };
+        const newRowData = { ...(rowYDomains.value[rowName] || {}) };
         if (event.yLeftDomain) newRowData.yLeft = event.yLeftDomain;
         if (event.yRightDomain) newRowData.yRight = event.yRightDomain;
         
         rowYDomains.value = {
           ...rowYDomains.value,
-          [row]: newRowData
+          [rowName]: newRowData
         };
       }
     } else if (syncMode === 'col') {
@@ -99,7 +114,7 @@ export function useFacetBrush() {
         // 🔧 不可變更新：創建新物件觸發 Vue 響應式
         colXDomains.value = {
           ...colXDomains.value,
-          [col]: event.xDomain
+          [colName]: event.xDomain
         };
       }
     } else if (syncMode === 'both') {
@@ -108,18 +123,18 @@ export function useFacetBrush() {
         // 🔧 不可變更新：創建新物件觸發 Vue 響應式
         colXDomains.value = {
           ...colXDomains.value,
-          [col]: event.xDomain
+          [colName]: event.xDomain
         };
       }
       if (event.yLeftDomain || event.yRightDomain) {
         // 🔧 不可變更新：創建新物件觸發 Vue 響應式
-        const newRowData = { ...(rowYDomains.value[row] || {}) };
+        const newRowData = { ...(rowYDomains.value[rowName] || {}) };
         if (event.yLeftDomain) newRowData.yLeft = event.yLeftDomain;
         if (event.yRightDomain) newRowData.yRight = event.yRightDomain;
         
         rowYDomains.value = {
           ...rowYDomains.value,
-          [row]: newRowData
+          [rowName]: newRowData
         };
       }
     }
@@ -149,6 +164,8 @@ export function useFacetBrush() {
       emit('axis-drag', { ...event, facetId, row, col })
       return
     }
+    const rowName = rowKey(row)
+    const colName = colKey(col)
 
     if (syncMode === 'all') {
       if (event.axis === 'x') {
@@ -167,17 +184,17 @@ export function useFacetBrush() {
       const syncsY = syncMode === 'row' || syncMode === 'both'
 
       if (syncsX && event.axis === 'x') {
-        colXDomains.value[col] = event.domain as XDomain
+        colXDomains.value[colName] = event.domain as XDomain
       }
 
       if (syncsY && (event.axis === 'yLeft' || event.axis === 'yRight')) {
-        if (!rowYDomains.value[row]) {
-          rowYDomains.value[row] = {}
+        if (!rowYDomains.value[rowName]) {
+          rowYDomains.value[rowName] = {}
         }
         if (event.axis === 'yLeft') {
-          rowYDomains.value[row].yLeft = event.domain as YDomain
+          rowYDomains.value[rowName].yLeft = event.domain as YDomain
         } else {
-          rowYDomains.value[row].yRight = event.domain as YDomain
+          rowYDomains.value[rowName].yRight = event.domain as YDomain
         }
       }
     }
@@ -222,7 +239,7 @@ export function useFacetBrush() {
     if (syncMode === 'all') {
       result = currentXDomain.value
     } else if (syncMode === 'col' || syncMode === 'both') {
-      result = colXDomains.value[col];
+      result = colXDomains.value[colKey(col)];
     } else {
       result = fallback;
     }
@@ -248,7 +265,7 @@ export function useFacetBrush() {
     if (syncMode === 'all') {
       result = currentYLeftDomain.value
     } else if (syncMode === 'row' || syncMode === 'both') {
-      result = rowYDomains.value[row]?.yLeft;
+      result = rowYDomains.value[rowKey(row)]?.yLeft;
     } else {
       result = fallback;
     }
@@ -274,7 +291,7 @@ export function useFacetBrush() {
     if (syncMode === 'all') {
       result = currentYRightDomain.value
     } else if (syncMode === 'row' || syncMode === 'both') {
-      result = rowYDomains.value[row]?.yRight;
+      result = rowYDomains.value[rowKey(row)]?.yRight;
     } else {
       result = fallback;
     }
@@ -286,15 +303,16 @@ export function useFacetBrush() {
   }
 
   /**
-   * 檢查是否有任何縮放
+   * 檢查是否有任何縮放（只看畫面上的欄與列：放大成一格時，別欄的縮放先留著，不算）
    */
   const hasAnyZoom = (): boolean => {
+    const zoomed = (domains: object, shown?: readonly string[]) => Object.keys(domains).some((k) => !shown || shown.includes(k))
     return !!(
       currentXDomain.value || 
       currentYLeftDomain.value || 
       currentYRightDomain.value ||
-      Object.keys(rowYDomains.value).length > 0 ||
-      Object.keys(colXDomains.value).length > 0
+      zoomed(rowYDomains.value, options?.rows()) ||
+      zoomed(colXDomains.value, options?.cols())
     );
   };
 

@@ -1038,7 +1038,7 @@ const navSections = [
       },
       {
         to: '/docs/components/chart-frame', icon: '🖼️', label: '圖表外框與匯出',
-        anchors: [{ label: '匯出', id: 'basic' }, { label: '狀態', id: 'states' }, { label: 'Canvas 與自訂', id: 'custom' }, { label: 'API', id: 'api' }],
+        anchors: [{ label: '匯出', id: 'basic' }, { label: '狀態', id: 'states' }, { label: '定時更新', id: 'live' }, { label: 'Canvas 與自訂', id: 'custom' }, { label: 'API', id: 'api' }],
       },
       {
         to: '/docs/components/kpi-charts', icon: '🎛️', label: 'KPI 卡片與小圖',

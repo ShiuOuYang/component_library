@@ -202,6 +202,7 @@ import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { OEE_LOSSES, OEE_WORLD_CLASS, computeOee, simulateOeeImprovement, type OeeImprovements, type OeeInput, type OeeLossGroup, type OeeLossKey, type OeeStep } from './utils/oee'
@@ -344,6 +345,7 @@ const levelBefore = (i: number) => {
 // ---- 提示 ----
 const hover = ref<number | null>(null)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tipStyle = computed(() => {
   if (hover.value === null || !result.value) return {}
   const s = result.value.steps[hover.value]
@@ -366,11 +368,17 @@ const hasImprovements = computed(() => OEE_LOSSES.some((k) => (impLocal.value[k]
 const sim = computed(() => (current.value ? simulateOeeImprovement(current.value, impLocal.value) : null))
 const isSimLoss = (s: OeeStep) => props.simulatable && s.kind === 'loss'
 const signedPoints = (r: number) => d3.format('+.1f')(r * 100)
+/** 開始看某項損失、模擬改善時記住是哪一台：沒選過時顯示的是第一台，資料重新排過就換成別台了 */
+function hold() {
+  inner.value ??= current.value?.id ?? null
+}
 function openLoss(k: OeeLossKey) {
+  hold()
   activeLoss.value = activeLoss.value === k ? null : k
 }
 /** 設定某項損失要減少的比例；0 代表不改善 */
 function simulate(k: OeeLossKey, fraction: number) {
+  hold()
   const next: OeeImprovements = { ...impLocal.value }
   const r = Math.min(1, Math.max(0, Number(fraction) || 0))
   if (r > 0) next[k] = r

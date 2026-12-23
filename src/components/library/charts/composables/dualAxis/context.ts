@@ -92,6 +92,8 @@ export interface DualAxisContext
   chartHeight: ComputedRef<number>
   xTickCount: ComputedRef<number>
   yTickCount: ComputedRef<number>
+  /** 連續型 X 軸上相鄰長條最小的間距（像素） */
+  barGap: ComputedRef<number>
 
   /** 目前的縮放範圍（null 為沒有縮放） */
   currentXDomain: Ref<XDomain | null>

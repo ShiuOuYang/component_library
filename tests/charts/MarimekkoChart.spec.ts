@@ -125,7 +125,7 @@ describe('MarimekkoChart', () => {
     expect(w.find('[data-tip]').exists()).toBe(false)
   })
 
-  it('併成其他（灰色）、自訂顏色、窄欄的欄名斜著寫、換資料清掉標示、空資料、數值格式、英文語系', async () => {
+  it('併成其他（灰色）、自訂顏色、窄欄的欄名斜著寫、空資料、數值格式、英文語系', () => {
     const many = ['a', 'b', 'c', 'd'].map((y, i) => ({ x: 'X', y, value: 10 - i }))
     const f = mountIt({ data: [...many, { x: 'Y', y: 'a', value: 1 }], maxSegments: 3 })
     expect(f.w.findAll('[data-seg]').map((b) => b.text())).toEqual(['a', 'b', '其他'])
@@ -139,18 +139,36 @@ describe('MarimekkoChart', () => {
     expect(names(tilt.w)).toEqual([['X', true], ['包裝線', true]])
     const c = mountIt({ colors: ['red', 'blue'] })
     expect(c.w.find('[data-seg="空焊"] span').attributes('style')).toContain('blue')
-    const wrap = mount(MarimekkoChart, { props: { data: rows, width: 400 }, attachTo: document.body })
-    mounted.push(wrap)
-    await wrap.find('[data-seg="空焊"]').trigger('click')
-    await wrap.setProps({ data: rows.filter((r) => r.y === '錫橋') })
-    await wrap.setProps({ data: rows })
-    expect(wrap.find('[data-seg="空焊"]').attributes('aria-pressed')).toBe('false')
     expect(mountIt({ data: [] }).w.text()).toContain('沒有資料')
     expect(mountIt({ data: [], emptyText: '無' }).w.text()).toContain('無')
     expect(mountIt({ valueFormat: (v: number) => `${v}!`, unit: '' }).w.find('[data-total]').text()).toBe('合計 100!，2 欄')
     const en = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(en.w.find('[data-total]').text()).toBe('Total 100 件, 2 columns')
     expect(en.w.find('svg').attributes('aria-label')).toBe('Marimekko chart: 2 columns, 2 categories')
+  })
+
+  it('資料更新：標示的類別暫時沒有時不淡化其他的，再出現時還標著；選取的欄不在了才通知，先清空再填回來不算', async () => {
+    const w = mount(MarimekkoChart, { props: { data: rows, width: 400 }, attachTo: document.body })
+    mounted.push(w)
+    const faint = () => w.findAll('[data-cell]').filter((c) => c.attributes('style')!.includes('0.25')).length
+    await w.find('[data-seg="空焊"]').trigger('click')
+    expect(faint()).toBe(2)
+    await w.setProps({ data: rows.filter((r) => r.y === '錫橋') })
+    expect(faint()).toBe(0)
+    await w.setProps({ data: rows })
+    expect(w.find('[data-seg="空焊"]').attributes('aria-pressed')).toBe('true')
+    expect(faint()).toBe(2)
+    expect(w.emitted('update:selected')).toEqual([['空焊']])
+
+    await w.find('[data-seg="空焊"]').trigger('click')
+    await w.find('[data-col-label="L2"]').trigger('click')
+    await w.setProps({ data: [] })
+    await w.setProps({ data: rows.map((r) => ({ ...r, value: r.value + 1 })) })
+    expect(w.findAll('[data-col-selected]')).toHaveLength(1)
+    expect(w.emitted('update:columns')).toEqual([[['L2']]])
+    await w.setProps({ data: rows.filter((r) => r.x === 'L1') })
+    expect(faint()).toBe(0)
+    expect(w.emitted('update:columns')!.slice(1)).toEqual([[[]]])
   })
 
   it('選取欄：點欄名切換、一欄看組成與全部的差、兩欄比較組成、淡化其他欄、清除', async () => {

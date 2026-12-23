@@ -192,7 +192,10 @@ import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useFollowItem } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { usePresent } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -212,6 +215,7 @@ import {
   type MarginalPoint,
 } from './utils/marginalScatter'
 import { numberText, ticksFormat } from './utils/numberText'
+import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
 /**
@@ -308,6 +312,7 @@ useTouchHover(containerRef, {
     hoverBin.value = null
   },
   marks: '[data-hit], [data-bin]',
+  data: () => props.data,
 })
 const i18n = useLocale()
 const t = computed(() => i18n.value.marginalScatter)
@@ -338,10 +343,7 @@ const pText = (p: number) => (p < 0.001 ? '< 0.001' : `= ${p.toFixed(3)}`)
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
 // === 群組強調 ===
-const activeGroup = ref<string | null>(null)
-watch(groupKeys, (gs) => {
-  if (activeGroup.value !== null && !gs.includes(activeGroup.value)) activeGroup.value = null
-})
+const activeGroup = usePresent(ref<string | null>(null), () => groupKeys.value)
 function toggleGroup(g: string): void {
   emit('group-click', g)
   activeGroup.value = activeGroup.value === g ? null : g
@@ -567,6 +569,10 @@ watch(
     selState.value = v
   }
 )
+// 🔧 記的是第幾筆：資料更新後順序或筆數變了，會變成別的點；跟著同一筆，不在了就取消
+const sameRow = { items: () => props.data, id: (d: Record<string, unknown>) => (props.labelField ? d?.[props.labelField] : null), mark: rowMark }
+useFollowItem({ ...sameRow, brief: true, state: hoverIndex, moved: (i) => i === null && emit('point-hover', null) })
+useFollowItem({ ...sameRow, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (i) => emit('update:selected', i) })
 const selectedPoint = computed(() => (selState.value === null ? null : (points.value.find((p) => p.index === selState.value) ?? null)))
 const hoverPoint = computed(() => (hoverIndex.value === null ? null : (points.value.find((p) => p.index === hoverIndex.value) ?? null)))
 const pointViews = computed(() =>
@@ -612,6 +618,7 @@ const tooltipData = computed<MarginalTooltip | null>(() => {
 })
 const tooltipVisible = computed(() => tooltipData.value !== null && !drag.value)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}

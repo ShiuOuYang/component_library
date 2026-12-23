@@ -13,7 +13,7 @@
         </g>
 
         <!-- 每一組：由上往下畫，下面的疊在上面的前面 -->
-        <template v-for="(g, i) in ordered" :key="g.index">
+        <template v-for="(g, i) in ordered" :key="orderedKeys[i]">
         <g
           :ref="(el) => setRowEl(i, el as SVGGElement | null)"
           role="button"
@@ -143,7 +143,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="g in ordered" :key="g.index">
+          <tr v-for="(g, i) in ordered" :key="orderedKeys[i]">
             <th scope="row">{{ g.name }}</th>
             <td v-for="(v, k) in tableRow(g)" :key="k">{{ v }}</td>
           </tr>
@@ -162,9 +162,13 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
+import { usePresent } from './composables/usePresent'
 import { placeLabels } from './utils/labelPlacement'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { uniqueKeys } from './utils/trackItems'
 import { compareRidgelineGroups, ridgelineGroups, shareAtOrBelow, sortRidgelineGroups, type RidgelineGroup, type RidgelineSeries, type RidgelineSort, type RidgelineSpec } from './utils/ridgeline'
 import type { QuartileMethod } from './utils/boxPlot'
 import { axisRoom, tickX } from './utils/axisLabels'
@@ -260,7 +264,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onSvgLeave, follow: onSvgMove, marks: '[data-group]' })
+const { onPointermove: onTouchMove } = useTouchHover(containerRef, { clear: onSvgLeave, follow: onSvgMove, marks: '[data-group]', data: () => props.series })
 
 // ---- 資料 ----
 const spec = computed<RidgelineSpec>(() => props.spec ?? {})
@@ -398,11 +402,15 @@ function tableRow(g: RidgelineGroup): string[] {
 const shortLabel = computed(() => nameClipper(ordered.value.map((g) => g.name), labelW.value - 4, { min: 3 }))
 
 // ---- 互動 ----
-const hover = ref<number | null>(null)
-const kbFocus = ref<number | null>(null)
-const focusIndex = ref(0)
-const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, ordered.value.length - 1)))
+/** 資料裡每一組的 key */
+const keys = computed(() => uniqueKeys(props.series.map((s) => s.name)))
+const orderedKeys = computed(() => ordered.value.map((g) => keys.value[g.index]))
+const hover = useItemCursor(() => orderedKeys.value)
+const kbFocus = useItemCursor(() => orderedKeys.value)
+const focusIndex = useItemCursor(() => orderedKeys.value)
+const tabStop = computed(() => focusIndex.value ?? 0)
 const vTip = useTooltipFit()
+useKeepFocus()
 const tip = computed(() => {
   const i = hover.value
   const g = i === null ? undefined : ordered.value[i]
@@ -458,7 +466,8 @@ function onGroupClick(g: RidgelineGroup): void {
 }
 
 // ---- 選取與比較 ----
-const selList = ref<string[]>([...(props.selected ?? [])].slice(-2))
+// 🔧 選取的組不在這批資料裡時不算，不然其他組一直是淡的
+const selList = usePresent(ref<string[]>([...(props.selected ?? [])].slice(-2)), () => ordered.value.map((g) => g.name))
 watch(
   () => props.selected,
   (v) => (selList.value = [...(v ?? [])].slice(-2)),

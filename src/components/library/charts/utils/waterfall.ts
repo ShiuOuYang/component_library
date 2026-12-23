@@ -131,7 +131,7 @@ export interface WaterfallRange {
 }
 
 /** 算出第 a 項到第 b 項（含，順序不拘）的增減合計 */
-export function waterfallRange(items: WaterfallItem[], a: number, b: number): WaterfallRange | null {
+export function waterfallRange(items: readonly WaterfallItem[], a: number, b: number): WaterfallRange | null {
   if (!items.length) return null
   const first = Math.max(0, Math.min(a, b))
   const last = Math.min(items.length - 1, Math.max(a, b))

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { dragOf, DRAGS } from './dragSpots'
+import { AT, centre, cursor, EXTRA, forgetLook, kindOf, look, NO_HOVER, reduceMotion, spotsOf, tips } from './hoverSpots'
 import { mountSample } from './mountSample'
 import { mouse, pointer, swipe, tap } from './plotMouse'
 import { CHART_SAMPLES } from './samples'
@@ -8,48 +10,13 @@ const NAMES = CHART_SAMPLES.map((s) => s.name)
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
-  forget()
+  forgetLook()
   wrapper?.unmount()
   wrapper = null
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
 
-/** 上一次抄下來的畫面；抄一份大圖要 20 多毫秒，DOM 沒動過就不用重抄 */
-let shot: { el: Element; html: string; stale: boolean; watch: MutationObserver } | null = null
-function forget(): void {
-  shot?.watch.disconnect()
-  shot = null
-}
-/** 畫面：提示框、強調、變灰都算。只給螢幕閱讀器的（隱藏文字、滑桿的值）停在最後看的地方沒關係 */
-function look(el: Element): string {
-  if (shot?.el !== el) {
-    forget()
-    const fresh = { el, html: '', stale: true, watch: new MutationObserver(() => (fresh.stale = true)) }
-    fresh.watch.observe(el, { subtree: true, childList: true, attributes: true, characterData: true })
-    shot = fresh
-  }
-  if (shot.watch.takeRecords().length) shot.stale = true
-  if (shot.stale) {
-    const copy = el.cloneNode(true) as Element
-    copy.querySelectorAll('.sr-only').forEach((e) => e.remove())
-    // 樣式的先後順序跟更新過幾次有關，不影響畫面
-    shot.html = copy.outerHTML.replace(/ aria-value\w+="[^"]*"/g, '').replace(/ style="([^"]*)"/g, (_, css: string) => ` style="${css.split(/; ?/).sort().join('; ')}"`)
-    shot.stale = false
-  }
-  return shot.html
-}
-/** 圖形的中間（jsdom 沒有排版，用 SVG 屬性與外層的 translate 算） */
-function centre(el: Element): [number, number] {
-  const n = (a: string) => Number(el.getAttribute(a)) || 0
-  let x = n('cx') || n('x') + n('width') / 2 || (n('x1') + n('x2')) / 2
-  let y = n('cy') || n('y') + n('height') / 2 || (n('y1') + n('y2')) / 2
-  for (let e: Element | null = el; e && e.tagName !== 'svg'; e = e.parentElement) {
-    const t = /translate\(\s*([-\d.]+)(?:[ ,]+([-\d.]+))?/.exec(e.getAttribute('transform') ?? '')
-    if (t) [x, y] = [x + Number(t[1]), y + Number(t[2] ?? 0)]
-  }
-  return [x, y]
-}
 /** 滑到這個元素上，畫面有沒有變 */
 async function hover(el: Element, before: string, target: Element, at: [number, number]): Promise<boolean> {
   for (const type of ['mouseover', 'mouseenter', 'mousemove']) mouse(target, type, ...at)
@@ -59,34 +26,6 @@ async function hover(el: Element, before: string, target: Element, at: [number, 
 async function leave(target: Element, at: [number, number]): Promise<void> {
   for (const type of ['mouseout', 'mouseleave']) mouse(target, type, ...at)
   await flushPromises()
-}
-/** 同一種元素（一百根長條）只要驗一個 */
-const kindOf = (e: Element) => `${e.tagName} ${e.getAttribute('class') ?? ''} ${[...e.attributes].filter((a) => a.name.startsWith('data-') && !a.name.startsWith('data-v-')).map((a) => a.name)}`
-
-/** 用位置找資料的圖：滑到哪裡一定有東西 */
-const AT: Record<string, (el: Element) => [target: Element, x: number, y: number]> = {
-  EventDropChart: (el) => [el.querySelector('[data-hit]')!, ...centre(el.querySelector('[data-event]')!)],
-  HexbinChart: (el) => [el.querySelector('[data-overlay]')!, 320, 60],
-  MarginalScatterChart: (el) => [el.querySelector('[data-hit]')!, ...centre(el.querySelector('[data-point]')!)],
-  ReliabilityGrowthChart: (el) => [el.querySelector('[data-hover-area]')!, 490, 140],
-  ScatterChart: (el) => [el.querySelector('rect.cursor-crosshair')!, 524, 30],
-  StatusScatterMap: (el) => [el.querySelector('.ssm-surface')!, 148, 148],
-  WaferMap: (el) => [el.querySelector('.wafer-hit')!, 140, 60],
-}
-
-const EXTRA: Record<string, Record<string, unknown>> = {
-  // 數值預設寫在圓的中間，不另外開提示框
-  PieChart: { showCenter: false },
-  // 要知道資料畫在哪裡才滑得到
-  StatusScatterMap: { width: 400, height: 400, xDomain: [0, 100], yDomain: [0, 100] },
-}
-
-/** 沒有「滑過」：點選才有內容，或原本就都寫在圖上 */
-const NO_HOVER = ['AbcXyzChart', 'CapabilitySummaryChart', 'GaugeChart', 'MetricTreeChart']
-
-/** 不要進場動畫：不然畫面自己會變 */
-function reduceMotion(): void {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList)
 }
 async function show(name: string, extra?: Record<string, unknown>): Promise<HTMLElement> {
   reduceMotion()
@@ -131,53 +70,16 @@ describe('手指點圖以外的地方，滑過的提示與強調收起來；往�
   })
 })
 
-/** 看得到的內建提示框 */
-const tips = (el: Element) => [...el.querySelectorAll<HTMLElement>('[data-tooltip]')].filter((e) => e.style.display !== 'none')
-
-/** 滑鼠：移到別的元素時，事件的順序與範圍跟瀏覽器一樣（外層沒離開就不送，enter／leave 不往外傳，已經拿掉的元素收不到） */
-function cursor() {
-  let path: Element[] = []
-  return async (to: Element, at: [number, number]) => {
-    const into: Element[] = []
-    for (let e: Element | null = to; e; e = e.parentElement) into.push(e)
-    const left = path.filter((e) => e.isConnected && !into.includes(e))
-    if (left.length) mouse(left[0], 'mouseout', ...at)
-    for (const e of left) mouse(e, 'mouseleave', ...at, { bubbles: false })
-    mouse(to, 'mouseover', ...at)
-    for (const e of [...into].reverse()) if (!path.includes(e)) mouse(e, 'mouseenter', ...at, { bubbles: false })
-    mouse(to, 'mousemove', ...at)
-    path = into
-    await flushPromises()
-  }
-}
-
-/** 滑鼠指得到的最裡層元素，每一種挑兩個（第一個與中間那個），附上中間的位置 */
-function oneOfEach(el: Element): { target: Element; at: [number, number] }[] {
-  const kinds = new Map<string, Element[]>()
-  for (const target of el.querySelectorAll('*')) {
-    if (target.childElementCount > target.querySelectorAll(':scope > title').length) continue
-    if (target.closest('title, defs, .sr-only, .pointer-events-none, [pointer-events="none"], [style*="display: none"]')) continue
-    const kind = kindOf(target)
-    kinds.set(kind, [...(kinds.get(kind) ?? []), target])
-  }
-  return [...kinds.values()].flatMap((l) => [...new Set([l[0], l[l.length >> 1]])]).map((target) => ({ target, at: centre(target) }))
-}
-
-/** 圖上可以指的地方（每種一個），連同用位置找資料的 */
-async function spotsOf(name: string, props?: Record<string, unknown>) {
+async function showSpots(name: string, props?: Record<string, unknown>) {
   const el = await show(name, { ...EXTRA[name], ...props })
-  const spots = oneOfEach(el)
-  if (AT[name]) {
-    const [target, x, y] = AT[name](el)
-    spots.unshift({ target, at: [x, y] })
-  }
+  const spots = spotsOf(name, el)
   const outside = document.body.appendChild(document.createElement('p'))
   return { el, spots, outside }
 }
 
 describe('滑鼠：內建提示框照實際大小放；點一下（標記拿到焦點）再移開，提示框照樣收起來', () => {
   it.each(NAMES.filter((n) => !NO_HOVER.includes(n)))('%s', async (name) => {
-    const { el, spots, outside } = await spotsOf(name)
+    const { el, spots, outside } = await showSpots(name)
     const go = cursor()
     let opened = 0
     for (const { target, at } of spots) {
@@ -208,7 +110,7 @@ const KEEPS: Record<string, string> = { CyclePlotChart: '[data-panel-hit]', DotP
 // 每一種標記兩兩移過一次：標記種類多的圖要跑一兩秒，CI 比較慢，時限放寬
 describe('滑鼠從一個標記移到另一個：跟直接移過去一樣，上一個的提示框與強調不留著', () => {
   it.each(NAMES.filter((n) => !NO_HOVER.includes(n)))('%s', async (name) => {
-    const { el, spots, outside } = await spotsOf(name)
+    const { el, spots, outside } = await showSpots(name)
     const go = cursor()
     const out = () => go(outside, [-50, -50])
     /** 停在這裡：再往旁邊動一下，離上一個標記夠遠（剛離開標記的 12px 內不收） */
@@ -300,54 +202,12 @@ describe('手指左右滑：讀到的和滑鼠停在同一處一樣', () => {
   })
 })
 
-/** 拖得動的東西：[說明, 圖, 抓哪裡, 拖多遠, 要打開的功能]；從圖形中間（或指定的位置）開始拖 */
-type Drag = [label: string, name: string, on: string, by: [number, number], props?: Record<string, unknown>, from?: [number, number]]
-const DRAGS: Drag[] = [
-  ['選範圍', 'BeeswarmChart', 'svg', [90, 0], {}, [300, 150]],
-  ['探針線', 'BoxPlotChart', '.bpc-probe-grab', [0, 40], { probeable: true, probe: 15 }],
-  ['選一段', 'CandlestickChart', 'svg', [200, 0], { rangeSelectable: true }, [200, 100]],
-  ['規格線', 'CapabilityHistogram', '.ch-handle', [-30, 0], { draggableSpecs: true }],
-  ['放大', 'ControlChart', 'svg', [200, 0], { zoomable: true }, [200, 100]],
-  ['選一段', 'CumulativeFlowChart', '.cfd-focus', [250, 0], {}, [100, 100]],
-  ['切線', 'DendrogramChart', '.dg-cut-grab', [-40, 0]],
-  ['軸上切', 'DendrogramChart', '[data-cut-axis]', [-60, 0]],
-  ['選一段', 'EcdfChart', '[data-hit]', [120, 0], { rangeSelectable: true }],
-  ['選一段', 'EventDropChart', '[data-hit]', [90, 0]],
-  ['總覽', 'EventDropChart', '[data-overview-hit]', [90, 0], { showOverview: true }],
-  ['選一段', 'FanChart', '[data-hit]', [250, 0], { rangeSelectable: true }, [100, 100]],
-  ['搬移', 'GanttChart', '.gantt-task', [60, 0], { editable: true }],
-  ['目標', 'GaugeChart', '[data-target-handle]', [30, 40], { target: 60, draggableTarget: true }],
-  ['框選', 'HexbinChart', '[data-overlay]', [120, 60], { brushable: true }],
-  ['選期間', 'HorizonChart', 'svg', [200, 0], {}, [300, 60]],
-  ['搬站', 'LineBalanceChart', '[data-element]', [300, 0], { draggable: true }],
-  ['節拍', 'LineBalanceChart', '[data-takt-handle]', [0, 40], { draggableTakt: true }],
-  ['框選', 'MarginalScatterChart', '[data-hit]', [120, 60]],
-  ['拖節點', 'NetworkGraph', '[data-node]', [80, 60]],
-  ['平移', 'NetworkGraph', 'svg', [80, 60]],
-  ['軸上框', 'ParallelCoordinatesChart', 'rect.touch-none', [0, 70]],
-  ['搬軸', 'ParallelCoordinatesChart', '.cursor-grab', [400, 0]],
-  ['圈選', 'PunchCardChart', 'svg', [250, 80], { rangeSelectable: true }, [150, 60]],
-  ['MTBF', 'ReliabilityQuadrantChart', '[data-target-handle="mtbf"]', [40, 0]],
-  ['MTTR', 'ReliabilityQuadrantChart', '[data-target-handle="mttr"]', [0, 40]],
-  ['框選', 'ScatterChart', 'rect.cursor-crosshair', [120, 60]],
-  ['框選', 'ScatterMatrixChart', '[data-kind="lower"] [data-cell-bg]', [30, 30]],
-  ['選一段', 'StackedAreaChart', 'svg', [250, 0], { rangeSelectable: true }, [150, 100]],
-  ['選一段', 'TimeSeriesChart', '[data-overlay]', [250, 0], { rangeSelectable: true }, [100, 100]],
-  ['放大', 'TimeSeriesChart', '[data-overlay]', [250, 0], {}, [100, 100]],
-  ['選區', 'WaferMap', '.wafer-hit', [110, 70], { regionSelect: true }, [140, 60]],
-]
-
 describe('拖到一半按 Esc、或變成捲動頁面：回到原樣', () => {
-  it.each(DRAGS)('%s：%s', async (_label, name, on, by, props = {}, from) => {
+  it.each(DRAGS)('%s：%s', async (...drag) => {
+    const [, name, , by, props = {}] = drag
     const el = await show(name, props)
-    const target = el.querySelector(on)!
-    const [x, y] = from ?? centre(target)
-    // 儀表用 viewBox 縮放，要知道畫面上多大才能換算
-    if (name === 'GaugeChart') {
-      const svg = el.querySelector('svg')!
-      const [, , w, h] = svg.getAttribute('viewBox')!.split(' ').map(Number)
-      svg.getBoundingClientRect = () => new DOMRect(0, 0, w, h)
-    }
+    const { target, from, to } = dragOf(el, drag)
+    const [x, y] = from
     const before = look(el)
 
     pointer(target, 'pointerdown', x, y)
@@ -359,12 +219,12 @@ describe('拖到一半按 Esc、或變成捲動頁面：回到原樣', () => {
     await flushPromises()
     expect(esc.defaultPrevented, '不會連外面的對話框一起關掉').toBe(true)
     expect(look(el), 'Esc').toBe(before)
-    pointer(window, 'pointerup', x + by[0], y + by[1])
-    mouse(target, 'click', x + by[0], y + by[1])
+    pointer(window, 'pointerup', ...to)
+    mouse(target, 'click', ...to)
     await flushPromises()
     expect(look(el), '放開滑鼠那次 click').toBe(before)
 
-    await swipe(target, [x, y], [x + by[0], y + by[1]], 'pointercancel')
+    await swipe(target, from, to, 'pointercancel')
     await flushPromises()
     expect(look(el), '變成捲動頁面').toBe(before)
   })

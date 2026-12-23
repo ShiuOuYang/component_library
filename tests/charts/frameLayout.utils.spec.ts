@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
 import { continuousTickText, layoutLegend, legendHeight } from '@/components/library/charts/composables/dualAxis/frameLayout'
-import { barSlots, baselineOf, clickPayload, triggerLineBound } from '@/components/library/charts/composables/dualAxis/helpers'
+import { barSlots, barSpacing, baselineOf, clickPayload, pixelsPerUnit, triggerLineBound } from '@/components/library/charts/composables/dualAxis/helpers'
 import { formatReading, layerPaint, layerPaints } from '@/components/library/charts/composables/faceChart/facetHelpers'
 import { timeTickFormat } from '@/components/library/charts/utils/timeTicks'
 import { zhTW } from '@/components/library/shared/locale'
@@ -76,19 +76,25 @@ describe('圖層的顏色、長條位置與基準線', () => {
 
   it('並排的長條平分一格，不重疊；找不到的類別沒有位置', () => {
     const xs = d3.scaleBand<string>().domain(['A', 'B']).range([0, 200]) as unknown as XScale
-    const { width, left } = barSlots(xs, [layer({}), layer({})])
+    const { width, left } = barSlots(xs, [layer({}), layer({})], 0)
     expect(width).toBe(49)
     expect([left('A', 0), left('A', 1), left('B', 0)]).toEqual([0, 50, 100])
     expect(left('Z', 0)).toBeUndefined()
-    expect(barSlots(xs, []).width, '沒有長條也不會除以 0').toBe(100)
+    expect(barSlots(xs, [], 0).width, '沒有長條也不會除以 0').toBe(100)
   })
 
-  it('連續軸以資料點為中心', () => {
+  it('連續軸以資料點為中心，寬度依全部資料最小的間距', () => {
     const xs = d3.scaleLinear().domain([0, 10]).range([0, 100]) as unknown as XScale
-    const { width, left } = barSlots(xs, [layer({ data: [{ t: 2 }, { t: 4 }], xValue: (d) => d.t as number })])
+    const layers = [layer({ data: [{ t: 2 }, { t: 4 }], xValue: (d) => d.t as number })]
+    const gap = (scale: XScale, type: string) => barSpacing(layers, type) * pixelsPerUnit(scale, type)
+    expect(gap(xs, 'linear')).toBe(20)
+    const { width, left } = barSlots(xs, layers, gap(xs, 'linear'))
     expect(width).toBe(14)
     expect(left(2, 0)).toBe(13)
     expect(left(NaN, 0)).toBeUndefined()
+    const log = d3.scaleLog().domain([1, 100]).range([0, 100]) as unknown as XScale
+    expect(gap(log, 'log'), '對數軸').toBeCloseTo(50 * Math.log10(2))
+    expect(barSlots(xs, layers, barSpacing([layer({ data: [{ t: 2 }], xValue: (d) => d.t as number })], 'linear')).width, '只有一筆').toBe(24)
   })
 
   it('基準線：0，或範圍裡離 0 最近的一端', () => {

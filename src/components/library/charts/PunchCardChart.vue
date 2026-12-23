@@ -76,8 +76,8 @@
 
         <!-- 格子 -->
         <g>
-          <template v-for="(row, ri) in grid.values" :key="`g${ri}`">
-            <g v-for="(v, ci) in row" :key="`g${ri}-${ci}`" class="cursor-pointer" :data-cell="`${ri}-${ci}`" :data-value="v" @mouseenter="show(ri, ci)" @click="onCellClick(ri, ci)">
+          <template v-for="(row, ri) in grid.values" :key="grid.rows[ri]">
+            <g v-for="(v, ci) in row" :key="grid.cols[ci]" class="cursor-pointer" :data-cell="`${ri}-${ci}`" :data-value="v" @mouseenter="show(ri, ci)" @click="onCellClick(ri, ci)">
               <rect :x="colX(ci) - cellW / 2" :y="rowY(ri) - cellH / 2" :width="cellW" :height="cellH" fill="transparent" />
               <circle
                 v-if="v > 0"
@@ -205,6 +205,7 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useItemCursor } from './composables/useItemCursor'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { nameClipper } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
@@ -404,10 +405,11 @@ const rowLabelText = computed(() => nameClipper(grid.value.rows, labelW.value, {
 const dotColor = computed(() => props.color ?? chartPalette.primary)
 
 // === 互動 ===
-const active = ref<{ r: number; c: number } | null>(null)
+const activeRow = useItemCursor(() => grid.value.rows, clearHover)
+const activeCol = useItemCursor(() => grid.value.cols, clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
-const cur = computed(() => (tooltipVisible.value ? active.value : null))
+const cur = computed(() => (tooltipVisible.value && activeRow.value !== null && activeCol.value !== null ? { r: activeRow.value, c: activeCol.value } : null))
 const selCell = computed(() => {
   const s = props.selected
   if (!s) return null
@@ -520,8 +522,9 @@ function cellText(e: PunchCardCellEvent): string {
 }
 function show(r: number, c: number): void {
   if (!grid.value.values[r] || grid.value.values[r][c] === undefined) return
-  if (active.value?.r === r && active.value?.c === c && tooltipVisible.value) return
-  active.value = { r, c }
+  if (cur.value?.r === r && cur.value.c === c) return
+  activeRow.value = r
+  activeCol.value = c
   tooltipVisible.value = true
   const e = cellEvent(r, c)
   liveText.value = cellText(e)
@@ -532,13 +535,6 @@ function clearHover(): void {
   tooltipVisible.value = false
   emit('cell-hover', null)
 }
-// 🔧 資料改變時位置可能超出範圍
-watch(grid, (g) => {
-  if (active.value && (active.value.r >= g.rows.length || active.value.c >= g.cols.length)) {
-    clearHover()
-    active.value = null
-  }
-})
 
 function setSelected(s: PunchCardSelection | null): void {
   emit('update:selected', s)
