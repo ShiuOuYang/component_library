@@ -36,8 +36,8 @@
 
     <svg
       ref="svgRef"
-      class="stl-svg"
-      :class="{ 'is-zoomable': enableZoom, 'touch-pan-y touch-pinch-zoom': isZoomed || props.autoResize }"
+      class="stl-svg touch-pan-y touch-pinch-zoom"
+      :class="{ 'is-zoomable': enableZoom }"
       :width="effectiveWidth"
       :height="svgHeight"
       role="img"

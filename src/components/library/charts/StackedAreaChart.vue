@@ -35,8 +35,8 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="sa-svg block"
-        :class="{ 'select-none': props.rangeSelectable, 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
+        class="sa-svg block touch-pan-y touch-pinch-zoom"
+        :class="{ 'select-none': props.rangeSelectable }"
         @pointerdown="onPointerdown"
         @pointermove="onTouchMove"
         role="img"

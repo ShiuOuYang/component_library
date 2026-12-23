@@ -12,7 +12,7 @@
     </div>
 
     <p v-if="!resolved" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else class="grid grid-cols-1 overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
+    <div v-else v-scroll-region.hint class="chart-scroller grid grid-cols-1 overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
       <div class="relative" :style="{ width: `${size.w}px`, height: `${size.h}px` }" role="tree" :aria-labelledby="props.title ? `${uid}-title` : undefined" :aria-label="props.title ? undefined : t.title" @keydown="onKeydown">
         <!-- 連線與運算子 -->
         <svg :width="size.w" :height="size.h" class="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -109,6 +109,7 @@ import ChptIcon from '../ui/ChptIcon.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, type MetricNode, type MetricStatus, type ResolvedMetric } from './utils/metricTree'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
  * MetricTreeChart —— 指標樹（KPI 拆解）

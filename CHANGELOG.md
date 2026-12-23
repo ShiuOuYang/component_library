@@ -1226,6 +1226,16 @@
 
 ### 變更
 
+- **要左右捲的圖表與表格，捲到哪裡都看得懂**，不用另外設定：
+  - 往右捲時，左邊的東西固定住：座標軸的刻度與單位（`EwmaCusumChart`、`MultiVariChart`、`OeeChart`、`UpSetChart`、`BumpChart` 的數值模式）、集合名稱（`UpSetChart`）、
+    各條線的名稱（`BumpChart`，照看得到的第一期的名次排）、列標題（`GridFacetChart`）。固定的名稱照樣可以指、可以點。
+  - 表格的第一欄固定住：`ChptChartFrame` 切換成的資料表、`CorrelationMatrix`、`GageRRChart`、`AttributeAgreementChart`、`HistogramChart`、`ProbabilityPlot`、
+    `ReliabilityGrowthChart`、`SpaghettiDiagram`、`AbcXyzChart` 的明細。第一欄比框的一半還寬時不固定，不然看不到別的欄位。
+  - 還有沒看到的那一側畫一道淡淡的陰影；手機與 macOS 平常不顯示捲軸，原本看不出來可以捲。固定寬度的圖放在 `ChptChartFrame` 裡也有。
+  - `EwmaCusumChart`、`BumpChart` 一開始看最新的（最右邊），停在最右邊時資料增加也跟著看最新的；已經有選取的點時先看它。
+  - 鍵盤從看得到的地方開始走，走到哪裡就捲到哪裡；跳到下一個訊號、差異最大的位置、比較的期間，或由程式改了選取時也會捲過去。用滑鼠、手指點的不會捲，圖留在原處。
+  - 資料表與 `AbcXyzChart` 明細裡的短文字與數值不折行，每一列一樣高。
+  - 匯出圖片與報讀器看到的都是完整的原圖，沒有固定的那一份。
 - **圖表的提示框照實際大小放**，不用另外設定：
   - 放在指到的標記旁邊：先放右邊，放不下換左邊，再換下方、上方。不會超出畫面，也不會蓋住正在看的點；標記很大（長條、色塊、面積）時跟著游標走。手指點的放在上方，不會被手擋住。
   - 圖放在會切掉內容的卡片（`overflow-hidden`）或左右捲的容器裡，裡面放不下時跳到框外；原本超出的部分看不到。名稱很長、比畫面還寬時自動換行。
@@ -1241,7 +1251,7 @@
   - 文件站「最佳實踐」補上把圖放進 Grid、Flex 時要注意什麼。
 - **所有圖表都能用手指操作**（手機、平板），不用另外設定：
   - 點一下顯示提示框，點圖外面收起。圖佔滿手機寬度時，往上下滑照樣捲動頁面，不會變成框選，也不會留下提示框。
-  - 不能框選、又跟著容器寬度的圖（`autoResize`），手指按住左右移動時，十字線與提示框跟著走。
+  - 不能框選的圖，手指按住左右移動時，十字線與提示框跟著走。
   - 選一段、框選、放大、拖門檻線、切割線、指針、排程任務、節點：滑鼠、手指、觸控筆都一樣。拖到一半按 Esc，或手指改成捲動頁面，就回到拖之前的樣子，不送事件。
   - 門檻線、範圍邊緣這類很細的把手，在觸控螢幕上能按的範圍加寬到 28px。
   - `GanttChart`、`StatusScatterMap` 可以用兩指縮放。`StatusScatterMap` 還在全覽時左右拖是框選，放大以後才是平移。
@@ -1578,6 +1588,17 @@
 
 ### 修正
 
+- **左右捲動的圖表**：
+  - `EwmaCusumChart` 在手機上用手指捲不動，只看得到最前面幾點。
+  - 沒開 `autoResize` 的圖放在左右捲的容器或 `ChptChartFrame` 裡，其中 18 張（`ScatterChart`、`TimeSeriesChart`、`BeeswarmChart`、`GanttChart` 等可以拖曳的圖）
+    手指左右滑捲不動，或變成框選。現在圖比容器寬時，左右滑就是捲動；放得下時照樣框選。
+  - `GridFacetChart` 在窄的卡片裡凸出去（最小寬度 600px 或每格 160px）。現在不會比容器寬，格子在自己的框裡左右捲，標題列留在原處。
+  - 會顯示捲軸的系統（Windows）上，`EwmaCusumChart`、`MultiVariChart`、`UpSetChart` 多出一條上下的捲軸，`BumpChart` 的最下面被捲軸蓋住。
+  - `BumpChart` 的鍵盤外框畫在第一期的位置，晚幾期才開始的線在那裡沒有點。
+  - 用 Tab 移到圖上時，外框只剩四個角落看得到。
+- **沒開 `autoResize` 的圖**：
+  - `ScatterChart`、`ParallelCoordinatesChart` 的高度只剩標題那一行，圖蓋到下面的內容；在 `ChptChartFrame` 裡只看得到一小條。
+  - `OeeChart` 放在比 `width` 窄的卡片裡時，四個指標的數字疊在一起。
 - **圖表的提示框收不起來，或跳到別的地方**：
   - 滑鼠從標記移到圖上的空白處，上一筆的提示框還留著，要移出整張圖才收起（`HistogramChart`、`ParetoChart`、`StackedAreaChart`、`SlopeChart` 等三十多張）。現在離開標記一小段距離就收起，手指點空白處也會收起。
   - 點一下標記再移開，提示框一直留在圖上：`CumulativeFlowChart`、`LineBalanceChart`、`MarimekkoChart`、`SunburstChart`、`TreemapChart`。

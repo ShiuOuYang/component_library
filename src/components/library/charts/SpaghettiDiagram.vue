@@ -185,7 +185,7 @@
       </div>
 
       <div v-if="view !== 'compare'" class="grid gap-3" :class="{ 'grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]': totalW >= 640 }">
-        <div v-scroll-region="t.routeTable" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <div v-scroll-region.pin="t.routeTable" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           <table class="w-full whitespace-nowrap border-collapse text-xs" data-routes>
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
@@ -205,7 +205,7 @@
                 :data-route-row="r.id"
                 :data-selected="focusRoute === r.id || undefined"
               >
-                <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">
+                <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': focusRoute === r.id }">
                   <span class="mr-1.5 inline-block h-1 w-3 rounded-full align-middle" :style="{ background: colorOf(r.id) }" aria-hidden="true"></span>
                   <button type="button" class="sd-row-pick" :aria-pressed="focusRoute === r.id" :data-pick-route="r.id" @click="toggleRoute(r.id)">{{ r.label }}</button>
                 </th>

@@ -119,9 +119,9 @@
 
     <template v-if="ready">
       <!-- 摘要表 -->
-      <div v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+      <div v-scroll-region.pin class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="w-full whitespace-nowrap border-collapse text-xs" data-summary>
-          <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.summary }}</caption>
+          <caption class="mb-1 text-left text-sm font-semibold text-content-primary"><span class="sticky left-0 inline-block">{{ t.summary }}</span></caption>
           <thead>
             <tr class="border-b border-stroke-default text-content-secondary">
               <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.appraiser }}</th>
@@ -142,7 +142,7 @@
               :data-row="r.appraiser"
               :data-selected="selRow === r || undefined"
             >
-              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">
+              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': selRow === r }">
                 <button type="button" class="aa-link aa-row-pick" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
               </th>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary" data-within>{{ rateText(r.within) }}</td>
@@ -153,13 +153,13 @@
               </template>
             </tr>
             <tr class="border-b border-stroke-light bg-surface-secondary" data-row="between">
-              <th scope="row" class="px-2 py-1 text-left font-semibold text-content-primary">{{ t.between }}</th>
+              <th scope="row" class="bg-surface-secondary px-2 py-1 text-left font-semibold text-content-primary">{{ t.between }}</th>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary">{{ rateText(a.between) }}</td>
               <td class="px-2 py-1 text-right tabular-nums"><KappaCell :k="a.betweenKappa" /></td>
               <td v-if="a.hasStandard" colspan="2"></td>
             </tr>
             <tr v-if="a.hasStandard" class="bg-surface-secondary" data-row="all">
-              <th scope="row" class="px-2 py-1 text-left font-semibold text-content-primary">{{ t.allVsStandard }}</th>
+              <th scope="row" class="bg-surface-secondary px-2 py-1 text-left font-semibold text-content-primary">{{ t.allVsStandard }}</th>
               <td colspan="2"></td>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary">{{ rateText(a.allVsStandard) }}</td>
               <td class="px-2 py-1 text-right tabular-nums"><KappaCell :k="a.allVsStandardKappa" /></td>
@@ -169,9 +169,9 @@
       </div>
 
       <!-- 誤判 -->
-      <div v-if="a.hasStandard" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+      <div v-if="a.hasStandard" v-scroll-region.pin class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="w-full whitespace-nowrap border-collapse text-xs" data-misclass>
-          <caption class="mb-1 text-left text-sm font-semibold text-content-primary">{{ t.misclassification }}</caption>
+          <caption class="mb-1 text-left text-sm font-semibold text-content-primary"><span class="sticky left-0 inline-block">{{ t.misclassification }}</span></caption>
           <thead>
             <tr class="border-b border-stroke-default text-content-secondary">
               <th scope="col" class="px-2 py-1 text-left font-medium">{{ t.appraiser }}</th>
@@ -181,7 +181,7 @@
           </thead>
           <tbody>
             <tr v-for="r in a.byAppraiser" :key="r.appraiser" class="border-b border-stroke-light" :class="selRow === r ? 'bg-accent-subtle' : ''" :data-mis-row="r.appraiser" :data-selected="selRow === r || undefined">
-              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary">{{ r.appraiser }}</th>
+              <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': selRow === r }">{{ r.appraiser }}</th>
               <td v-for="p in misPairs" :key="p.key" class="px-2 py-1 text-right tabular-nums" :class="count(r, p) ? 'font-semibold text-danger' : 'text-content-tertiary'" :data-mis="`${r.appraiser}:${p.key}`">
                 {{ count(r, p) }}
               </td>
@@ -209,7 +209,7 @@
           </label>
           <span class="tabular-nums" data-problem-count>{{ t.problemCount(problemPartsOf(selRow.appraiser).length) }}</span>
         </div>
-        <div v-scroll-region="t.details" class="relative grid grid-cols-1 overflow-x-auto border-t border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <div v-scroll-region.pin="t.details" class="chart-scroller relative grid grid-cols-1 overflow-x-auto border-t border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           <table class="w-full whitespace-nowrap border-collapse text-xs">
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">

@@ -100,8 +100,7 @@
         </svg>
         <!-- 互動層：滑鼠與鍵盤都在這裡 -->
         <div
-          class="wafer-hit absolute inset-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))]"
-          :class="{ 'touch-pan-y touch-pinch-zoom': props.regionSelect || props.autoResize }"
+          class="wafer-hit absolute inset-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))] touch-pan-y touch-pinch-zoom"
           tabindex="0"
           role="application"
           :aria-label="ariaLabel"

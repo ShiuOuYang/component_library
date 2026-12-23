@@ -125,7 +125,7 @@ describe('框選縮放', () => {
     try {
       const w = await mountChart({ brushMode })
       setUnder(w.find('.line-dot').element)
-      expect(w.find<SVGGElement>('.brush-layer').element.style.touchAction).toBe('pan-y')
+      expect(w.find<SVGGElement>('.brush-layer').element.style.touchAction).toBe('var(--chart-pan, pan-y)')
       touch(overlay(w), 'touchstart', [[110, 100]])
       expect(touch(overlay(w), 'touchmove', [[112, 180]]).defaultPrevented).toBe(false)
       touch(overlay(w), 'touchend', [], [[112, 180]])

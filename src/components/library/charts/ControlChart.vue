@@ -29,8 +29,7 @@
 
     <svg
       ref="svgRef"
-      class="cc-svg select-none"
-      :class="{ 'touch-pan-y touch-pinch-zoom': props.zoomable || props.autoResize }"
+      class="cc-svg select-none touch-pan-y touch-pinch-zoom"
       :width="effectiveWidth"
       :height="svgHeight"
       role="img"

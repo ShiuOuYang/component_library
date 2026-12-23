@@ -11,7 +11,7 @@
     <p v-if="props.fields.length < 2 || !props.data.length" class="rounded-md border border-dashed border-stroke-default p-6 text-center text-sm text-content-tertiary">
       {{ props.emptyText ?? i18n.correlation.empty }}
     </p>
-    <div v-else class="relative grid grid-cols-1 justify-items-start overflow-x-auto">
+    <div v-else v-scroll-region.hint.pin class="chart-scroller cm-scroller relative grid grid-cols-1 justify-items-start overflow-x-auto">
       <table class="border-separate" style="border-spacing: 2px" role="grid" :aria-label="props.title || i18n.correlation.title" @keydown="onKeydown">
         <thead>
           <tr>
@@ -142,6 +142,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { useTouchHover } from './composables/useTouchHover'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 
 /**
  * CorrelationMatrix —— 相關矩陣
@@ -442,6 +443,11 @@ defineExpose({
 </script>
 
 <style scoped>
+/* 格子之間留 2px：固定的那一欄把縫也蓋住，不然捲過去的顏色會從縫裡露出來 */
+.cm-scroller[data-pin-first][data-more-start] tr > :first-child {
+  box-shadow: 0 0 0 2px var(--scroll-surface);
+}
+
 .cm-link {
   border-radius: 0.25rem;
   padding: 0 0.25rem;

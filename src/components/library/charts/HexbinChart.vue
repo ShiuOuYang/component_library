@@ -35,8 +35,7 @@
       <svg
         :width="chartW"
         :height="svgHeight"
-        class="hx-svg block"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.brushable || props.autoResize }"
+        class="hx-svg block touch-pan-y touch-pinch-zoom"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"

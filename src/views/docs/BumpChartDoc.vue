@@ -143,7 +143,7 @@ const props = [
   { name: 'curve', type: "'bump' | 'linear'", def: "'bump'", desc: '線條：平滑的 S 形或直線' },
   { name: 'width / height', type: 'number', def: '720 / 0', desc: '尺寸；height 0 = 依名次數自動' },
   { name: 'rowGap', type: 'number', def: '30', desc: '每個名次的間距（px）' },
-  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒；期數多到放不下時，圖在容器裡左右捲動' },
+  { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒；期數多到放不下時，圖在容器裡左右捲動，一開始看最新的一期，往回捲時名稱固定在左邊' },
   { name: 'title / unit', type: 'string', def: "''", desc: '標題／數值單位' },
   { name: 'valueFormat', type: '(v: number) => string', def: '千分位', desc: '數值格式' },
   { name: 'emptyText', type: 'string', def: '語系', desc: '沒有資料時的文字' },

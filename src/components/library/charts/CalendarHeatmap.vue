@@ -13,7 +13,7 @@
           :style="{ fill: chartTheme.textMuted }"
         >{{ weekdayLabel(r) }}</text>
       </svg>
-      <div ref="scroller" class="relative grid min-w-0 grid-cols-1 overflow-x-auto">
+      <div ref="scroller" v-scroll-region.hint class="chart-scroller relative grid min-w-0 grid-cols-1 overflow-x-auto">
         <svg
           ref="svg"
           :width="layout.width"
@@ -141,6 +141,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildCalendar,

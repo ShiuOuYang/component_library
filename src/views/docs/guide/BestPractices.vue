@@ -118,15 +118,20 @@
       <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
         <li>
           圖用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 跟著容器變寬窄，手機上不用另外排版：
-          放不下的名稱斜著寫或隔幾個寫一個，擠不下的數值留給提示框。欄位多的表格、期數多的圖在自己的框裡左右捲，不會撐寬頁面。
+          放不下的名稱斜著寫或隔幾個寫一個，擠不下的數值留給提示框。
+        </li>
+        <li>
+          欄位多的表格、期數多的圖在自己的框裡左右捲，不會撐寬頁面：座標軸、列名、表格的第一欄固定在左邊，還有內容的那一側有淡淡的陰影。
+          照時間排的圖一開始看最新的；鍵盤移動、跳到下一個訊號、程式改了選取時會自己捲過去，用滑鼠或手指點的不會動。
         </li>
         <li>
           放在 Grid 的格子裡，圖跟著格子變寬窄；放在 Flex 裡時，裝圖的那一格要有
           <code class="bg-surface-tertiary px-1 py-0.5 rounded">flex-1</code> 或固定的寬度，不然縮小以後不會再變寬。
         </li>
         <li>
-          沒有 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 的圖是固定寬度，在手機上要放進可以左右捲的容器；
-          這時左右滑是捲動容器，十字線只在點一下時移動。
+          沒有 <code class="bg-surface-tertiary px-1 py-0.5 rounded">auto-resize</code> 的圖是固定寬度，在手機上要放進
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptChartFrame</code> 或自己做的左右捲容器（<code class="bg-surface-tertiary px-1 py-0.5 rounded">overflow-x: auto</code>）。
+          圖比容器寬時，手指左右滑是捲動容器，不會框選，十字線只在點一下時移動；放得下時照常。
         </li>
         <li>
           顯示「點了哪一筆」的文字放在圖的<strong>下方</strong>。放在上方的話，點一下多出一行，整張圖往下跑，手指就點到別筆了。
@@ -155,6 +160,14 @@
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-tip</code>，就會照實際大小放。會開提示框的元素寫進
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">useTouchHover</code> 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">marks</code>，移到空白處才收得起來；
         畫在它們上面的線與字加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">pointer-events="none"</code>，不然經過時提示框會閃。
+      </p>
+      <p class="text-sm text-content-secondary mt-2">
+        圖或表格要左右捲時，框上寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-scroll-region</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">chart-scroller</code>，看得出旁邊還有；
+        圖自己有底色、會蓋住陰影的，改在框後面緊接一個有 <code class="bg-surface-tertiary px-1 py-0.5 rounded">data-scroll-edges</code> 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">chart-edges</code>。
+        裡面是表格就加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.pin</code>，第一欄會固定住。座標軸用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChartAxisPin</code> 固定，
+        要捲到哪裡交給 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useChartScroll</code>。圖面要用左右拖的，寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-pan-y</code> 就好，
+        圖比外面的框寬時會自動讓給框捲。捲動的框不要加
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">mask</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">transform</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">filter</code>：跳到框外的提示框會被切掉。
       </p>
     </section>
 
@@ -295,8 +308,8 @@ const darkTokenRows = [
 const gestures = [
   { name: '點一下', desc: '顯示那一筆的提示框；點圖上的空白處或圖外面收起。可以選取的圖同時選取它。' },
   { name: '上下滑', desc: '捲動頁面，不會框選，也不會留下提示框。' },
-  { name: '左右拖', desc: '可以框選、選一段的圖：拖出範圍；拖回起點放開等於沒選。' },
-  { name: '按住左右移動', desc: '不能框選而且會跟著容器寬度的圖：十字線與提示框跟著手指走，不用逐點去點。' },
+  { name: '左右拖', desc: '可以框選、選一段的圖：拖出範圍；拖回起點放開等於沒選。圖比畫面寬、旁邊還有內容時是左右捲，不是框選。' },
+  { name: '按住左右移動', desc: '不能框選的圖：十字線與提示框跟著手指走，不用逐點去點。' },
   { name: '兩指', desc: 'GanttChart 與 StatusScatterMap 縮放圖表；其他的圖是放大整個頁面。' },
   { name: '拖把手', desc: '門檻線、切割線、指針、範圍邊緣：觸控螢幕上能按的範圍會加寬，不用對準那條線。' },
 ]

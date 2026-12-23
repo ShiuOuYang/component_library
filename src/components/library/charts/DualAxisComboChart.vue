@@ -2,7 +2,7 @@
   <div
     ref="containerRef"
     class="dual-axis-chart"
-    :class="{ 'touch-pan-y touch-pinch-zoom': autoResize && !brushEnabled }"
+    :class="{ 'touch-pan-y touch-pinch-zoom': !brushEnabled }"
     :style="autoResize ? {} : { width: width + 'px', height: height + 'px' }"
     role="group"
     :tabindex="keyboard && hasData ? 0 : undefined"

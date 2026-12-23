@@ -618,7 +618,7 @@ defineExpose({
 /* 拖曳圈選時不要選到文字；觸控保留上下捲動 */
 .pc-selectable {
   user-select: none;
-  touch-action: pan-y pinch-zoom;
+  touch-action: var(--chart-pan, pan-y) pinch-zoom;
 }
 
 .pc-link {

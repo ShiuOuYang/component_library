@@ -8,8 +8,8 @@
     <p v-if="!current" class="py-8 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <template v-else>
       <!-- A × P × Q = OEE -->
-      <!-- 欄數照容器寬度，不看視窗寬度：放在窄的卡片裡時，數字才不會超出格子 -->
-      <dl class="grid gap-2" :class="effectiveWidth >= 480 ? 'grid-cols-4' : 'grid-cols-2'" data-kpis>
+      <!-- 欄數照畫面上看得到的寬度，不看視窗寬度：放在窄的卡片裡時，數字才不會超出格子 -->
+      <dl class="grid gap-2" :class="shownWidth >= 480 ? 'grid-cols-4' : 'grid-cols-2'" data-kpis>
         <div v-for="k in KPIS" :key="k" class="rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2" :data-kpi="k">
           <dt class="text-xs text-content-secondary">{{ t.metrics[k] }}</dt>
           <dd class="text-2xl font-semibold tabular-nums" :class="k === 'oee' ? '' : 'text-content-primary'" :style="kpiStyle(k)">{{ pct(result![k]) }}</dd>
@@ -29,14 +29,18 @@
       </div>
 
       <!-- 瀑布圖 -->
-      <div ref="containerRef" v-scroll-region class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+      <div
+        ref="containerRef"
+        v-scroll-region
+        class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        :style="{ scrollPaddingLeft: `${M.l}px` }"
+      >
         <svg :width="svgWidth" :height="svgHeight" class="block max-w-none" :role="props.simulatable ? 'group' : 'img'" :aria-label="t.waterfallLabel(current.name, pct(result!.oee))" @mouseleave="hover = null">
           <g aria-hidden="true">
-            <template v-for="tk in yTicks" :key="tk">
-              <line :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
-              <text :x="M.l - 6" :y="y(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ num(tk) }}</text>
-            </template>
-            <text :x="M.l - 6" :y="M.t - 10" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ unitText }}</text>
+            <line v-for="tk in yTicks" :key="tk" :x1="M.l" :x2="svgWidth - M.r" :y1="y(tk)" :y2="y(tk)" :style="{ stroke: chartTheme.grid }" />
+          </g>
+          <g aria-hidden="true">
+            <text v-for="(tk, i) in axisTicks" :key="i" :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tk.text }}</text>
           </g>
           <g
             v-for="(s, i) in result!.steps"
@@ -97,6 +101,7 @@
             </text>
           </g>
         </svg>
+        <ChartAxisPin v-if="view[0] > 1" :ticks="axisTicks" :to="M.l" :content-width="svgWidth" :height="svgHeight" />
         <div
           v-if="hover !== null"
           v-tip
@@ -190,8 +195,10 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -313,6 +320,11 @@ const yScale = computed(() =>
 )
 const y = (v: number) => yScale.value(v)
 const yTicks = computed(() => yScale.value.ticks(5))
+/** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
+const axisTicks = computed(() => [...yTicks.value.map((v) => ({ y: y(v), text: num(v) })), { y: M.t - 13.5, text: unitText.value }])
+const { view } = useChartScroll(containerRef, { width: () => svgWidth.value })
+/** 畫面上看得到多寬：沒開 autoResize 時，容器可能比 width 還窄 */
+const shownWidth = computed(() => Math.min(effectiveWidth.value, view.value[1] - view.value[0]))
 /** 第 i 段開始前的高度（連接線用）：總計段從上一段的底部接過來 */
 const levelBefore = (i: number) => {
   const prev = result.value!.steps[i - 1]

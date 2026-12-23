@@ -679,7 +679,7 @@ defineExpose({
 
 /* 左右拖曳選一段；上下滑動仍可捲頁 */
 .cs-draggable {
-  touch-action: pan-y pinch-zoom;
+  touch-action: var(--chart-pan, pan-y) pinch-zoom;
   user-select: none;
 }
 

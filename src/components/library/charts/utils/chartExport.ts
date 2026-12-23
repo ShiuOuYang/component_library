@@ -17,6 +17,8 @@
  *   - Material Symbols 圖示（圖示字型在 SVG 圖片裡載不到，畫出來會變成「zoom_out_map」這種字）
  */
 
+import { isTransparent } from '../../shared/surface'
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
 
@@ -65,19 +67,6 @@ interface Box {
   y: number
   width: number
   height: number
-}
-
-/**
- * 完全透明的顏色（不用畫）。只看 alpha：rgba(r, g, b, 0)、rgb(r g b / 0)。
- * ⚠️ 第一版用「最後一個數字是 0」判斷，把 rgb(234, 179, 0) 這種藍色分量為 0 的黃色也當成透明，圖例色塊不見了
- */
-export function isTransparent(color: string): boolean {
-  if (!color || color === 'transparent') return true
-  const legacy = /^rgba\(\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*([\d.]+%?)\s*\)$/.exec(color)
-  if (legacy) return parseFloat(legacy[1]) === 0
-  const modern = /\/\s*([\d.]+%?)\s*\)$/.exec(color)
-  if (modern) return parseFloat(modern[1]) === 0
-  return false
 }
 
 /** 會裁切子內容（捲動容器、overflow:hidden）。也看簡寫 overflow：不是每個環境都會展開成 overflowX / overflowY */

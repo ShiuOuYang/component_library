@@ -33,14 +33,13 @@
       </span>
     </div>
 
-    <div ref="containerRef" class="relative grid grid-cols-1 overflow-x-auto" :style="{ height: `${svgHeight + 2}px` }">
-      <p v-if="!series.values.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
+    <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto" :style="{ minHeight: `${svgHeight}px` }">
+      <p v-if="!series.values.length" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
       <svg
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="block max-w-none rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.autoResize }"
+        class="block max-w-none rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-pan-y touch-pinch-zoom"
         role="slider"
         tabindex="0"
         :aria-label="ariaLabel"
@@ -62,9 +61,7 @@
           <g aria-hidden="true">
             <template v-for="tk in ewTicks" :key="`et${tk}`">
               <line :x1="M.l" :x2="svgWidth - M.r" :y1="ewY(tk)" :y2="ewY(tk)" :style="{ stroke: chartTheme.grid }" />
-              <text :x="M.l - 6" :y="ewY(tk)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>
             </template>
-            <text v-if="props.unit" :x="M.l - 6" :y="ewPanel.top - 6" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ props.unit }}</text>
             <!-- 中心線與界限（界限隨點數展開） -->
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="ewY(ew.mu0)" :y2="ewY(ew.mu0)" :style="{ stroke: chartTheme.textMuted }" data-center />
             <path :d="limitPath('ucl')" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-ucl />
@@ -101,8 +98,6 @@
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="csY(-cs.H)" :y2="csY(-cs.H)" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-h-minus />
             <text :x="svgWidth - M.r + 4" :y="csY(cs.H)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">+H {{ fmt(cs.H) }}</text>
             <text :x="svgWidth - M.r + 4" :y="csY(-cs.H)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">−H</text>
-            <text :x="M.l - 6" :y="csY(cs.H)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">C⁺</text>
-            <text :x="M.l - 6" :y="csY(-cs.H)" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">C⁻</text>
             <!-- 偏移開始 -->
             <g v-if="cs.shift" data-onset>
               <line :x1="x(cs.shift.onset)" :x2="x(cs.shift.onset)" :y1="csPanel.top" :y2="csPanel.bottom" stroke-dasharray="3 3" :style="{ stroke: chartTheme.warning }" />
@@ -118,6 +113,10 @@
           </g>
         </g>
 
+        <!-- 左邊的刻度 -->
+        <g aria-hidden="true">
+          <text v-for="(tk, i) in axisTicks" :key="i" :x="M.l - 6" :y="tk.y" dy="0.35em" text-anchor="end" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ tk.text }}</text>
+        </g>
         <!-- x 軸 -->
         <g aria-hidden="true">
           <text v-for="i in xTicks" :key="`xt${i}`" :x="x(i)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ shortLabel(series.labels[i]) }}</text>
@@ -152,6 +151,7 @@
           <rect v-if="kbFocus" :x="x(active) - 6" :y="M.t" width="12" :height="svgHeight - M.b - M.t" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
         </g>
       </svg>
+      <ChartAxisPin v-if="view[0] > 1" :ticks="axisTicks" :to="M.l" :content-width="svgWidth" :height="svgHeight" />
       <div
         v-if="tip"
         v-tip
@@ -212,8 +212,10 @@
 
 <script setup lang="ts">
 import * as d3 from 'd3'
+import ChartAxisPin from './ChartAxisPin.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
+import { useChartScroll } from './composables/useChartScroll'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -222,6 +224,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
 import { cusum, ewma, extractSeries, nextSignal, signalPositions, type CusumPoint, type EwmaPoint } from './utils/ewmaCusum'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { clipText } from '../shared/textClip'
 
 /**
@@ -328,8 +331,15 @@ const labelAt = (i: number) => series.value.labels[i] ?? String(i + 1)
 const M = { l: 52, r: 64, t: 22, b: 24 }
 const PANEL_GAP = 30
 const MIN_STEP = 6
+/** 點太多放不下時圖比框寬，在框裡左右捲動 */
 const svgWidth = computed(() => Math.max(effectiveWidth.value, M.l + M.r + n.value * MIN_STEP))
 const x = (i: number) => M.l + (n.value <= 1 ? (svgWidth.value - M.l - M.r) / 2 : (i * (svgWidth.value - M.l - M.r)) / (n.value - 1))
+const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
+  width: () => svgWidth.value,
+  pinned: () => M.l,
+  latest: true,
+  initial: () => (selLocal.value === null ? null : x(selLocal.value)),
+})
 const panels = computed(() => {
   const top = M.t
   const bottom = svgHeight.value - M.b
@@ -387,6 +397,12 @@ const fmt = (v: number) => {
   const a = Math.abs(v)
   return d3.format(a >= 1000 ? ',.0f' : a >= 10 ? '.2f' : '.3f')(v)
 }
+/** 左邊的刻度：原圖與捲動時固定在左邊的那一份共用（單位寫在上面，y 是文字的中間） */
+const axisTicks = computed(() => [
+  ...(showEwma.value ? ewTicks.value.map((v) => ({ y: ewY(v), text: fmt(v) })) : []),
+  ...(showEwma.value && props.unit ? [{ y: ewPanel.value.top - 9.5, text: props.unit }] : []),
+  ...(showCusum.value ? [{ y: csY(cs.value.H), text: 'C⁺' }, { y: csY(-cs.value.H), text: 'C⁻' }] : []),
+])
 const fmtNum = (v: number) => String(Number(v.toFixed(3)))
 
 // ---- 互動：滑鼠、鍵盤（slider） ----
@@ -411,6 +427,9 @@ function onLeave() {
 }
 function onFocus(e: FocusEvent) {
   kbFocus.value = isKeyboardFocus(e)
+  if (!kbFocus.value) return
+  kbIndex.value = startFrom(kbIndex.value, n.value, x)
+  reveal(x(kbIndex.value))
 }
 function eventOf(i: number): EwmaCusumPointEvent {
   return { index: series.value.rows[i], label: labelAt(i), value: series.value.values[i], ewma: ew.value.points[i] ?? null, cusum: cs.value.points[i] ?? null }
@@ -426,7 +445,11 @@ function onClick(e: MouseEvent) {
 const selLocal = ref<number | null>(props.selected)
 watch(
   () => props.selected,
-  (v) => (selLocal.value = v)
+  (v) => {
+    if (v === selLocal.value) return
+    selLocal.value = v
+    if (v !== null) jumpTo(x(v))
+  }
 )
 function setSelected(i: number | null): void {
   const had = selLocal.value !== null
@@ -453,6 +476,7 @@ function jumpSignal(dir: 1 | -1): void {
   }
   kbIndex.value = next
   setSelected(next)
+  jumpTo(x(next))
   announcement.value = `${t.value.signalPos(signals.value.indexOf(next) + 1, signals.value.length)}, ${pointText(next)}`
 }
 const shiftRegion = computed(() => {
@@ -488,6 +512,8 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault()
   kbFocus.value = true
   kbIndex.value = Math.min(n.value - 1, Math.max(0, next))
+  // 最後一點連右邊的界限數值一起看
+  reveal(x(kbIndex.value), kbIndex.value === n.value - 1 ? svgWidth.value : undefined)
   announcement.value = pointText(kbIndex.value)
 }
 

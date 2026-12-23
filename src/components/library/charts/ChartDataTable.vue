@@ -2,7 +2,8 @@
   <div class="chpt-chart-data-table flex flex-col" data-chart-table>
     <!-- 可以捲動的區域要能用鍵盤捲，所以本身可聚焦 -->
     <div
-      class="min-h-0 flex-1 overflow-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      v-scroll-region.hint.pin
+      class="chart-scroller min-h-0 flex-1 overflow-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       role="region"
       tabindex="0"
       :aria-label="props.label"
@@ -14,7 +15,7 @@
               v-for="c in props.columns"
               :key="c.key"
               scope="col"
-              class="sticky top-0 z-[1] whitespace-nowrap border-b border-stroke-default bg-surface-primary px-2 py-1 font-medium text-content-secondary first:pl-0 last:pr-0"
+              class="sticky top-0 z-[2] whitespace-nowrap border-b border-stroke-default bg-surface-primary px-2 py-1 font-medium text-content-secondary first:z-[3] first:pl-0 last:pr-0"
               :class="c.numeric ? 'text-right' : 'text-left'"
               :aria-sort="ariaSort(c.key)"
             >
@@ -32,14 +33,14 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, i) in shown" :key="i" class="text-content-primary hover:bg-surface-secondary">
+          <tr v-for="(row, i) in shown" :key="i" class="group text-content-primary hover:bg-surface-secondary">
             <component
               :is="j === 0 && !c.numeric ? 'th' : 'td'"
               v-for="(c, j) in props.columns"
               :key="c.key"
               :scope="j === 0 && !c.numeric ? 'row' : undefined"
-              class="border-b border-stroke-light px-2 py-1 font-normal first:pl-0 last:pr-0"
-              :class="c.numeric ? 'text-right' : 'text-left'"
+              class="border-b border-stroke-light px-2 py-1 font-normal first:pl-0 last:pr-0 group-hover:first:bg-surface-secondary"
+              :class="[c.numeric ? 'text-right' : 'text-left', { 'whitespace-nowrap': c.numeric || isShort(c.text(row)) }]"
             >{{ c.text(row) }}</component>
           </tr>
         </tbody>
@@ -54,6 +55,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '../shared/config'
+import { vScrollRegion } from '../shared/scrollRegion'
+import { clipText } from '../shared/textClip'
 import type { DataRow, DataTableColumn, DataTableSort } from './utils/dataTable'
 
 /**
@@ -75,6 +78,9 @@ const ROW_CAP = 500
 
 const t = useLocale()
 const shown = computed(() => props.rows.slice(0, ROW_CAP))
+
+/** 短的字（八個中文字、日期時間）不折行：放不下時左右捲就好，折行反而每一列高低不齊 */
+const isShort = (text: string): boolean => clipText(text, 110) === text
 
 function ariaSort(key: string): 'ascending' | 'descending' | undefined {
   if (props.sort?.key !== key) return undefined

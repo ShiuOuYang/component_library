@@ -306,7 +306,7 @@ const gridBaseProps = [
   { name: 'data', type: 'GridFacetDatum[]', def: '—', desc: '每筆一格（必填）：含 xFacetVar / yFacetVar 指定的欄位與該格的 layers' },
   { name: 'xFacetVar / yFacetVar', type: 'string', def: '—', desc: '決定欄、列的欄位名稱（必填），例如 region / product' },
   { name: 'width / height', type: 'number', def: '1200 / 800', desc: '圖表尺寸（px）；autoResize 時跟著容器，容器沒有固定高度時用 height' },
-  { name: 'autoResize', type: 'boolean', def: 'true', desc: '跟著容器大小重畫' },
+  { name: 'autoResize', type: 'boolean', def: 'true', desc: '跟著容器大小重畫；容器比每格 160px（最多 600px）還窄時，格子在框裡左右捲，列標題固定在左邊' },
   { name: 'headerHeight / headerWidth', type: 'number', def: '40 / 80', desc: '欄表頭高度、列表頭寬度（px）' },
   { name: 'xScaleType', type: 'XScaleType', def: "'time'", desc: 'X 軸比例尺' },
   { name: 'xAxisFormat / xAxisLabelRotate', type: '(v) => string / number', def: 'null / -45', desc: 'X 軸刻度格式與旋轉角度' },

@@ -69,7 +69,7 @@
           <ApiTable of="UpSetChart" title="方法（ref）" :rows="methods" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>集合多時組合數會很多，預設只顯示前 30 欄（<code>limit</code>），數量少於 <code>min-count</code> 的也略過，標題旁會註明略過幾個。
-            窄的畫面上欄寬最小 18px，放不下時可以左右捲動。附有隱藏的資料表（每個組合與數量），螢幕閱讀器可以讀出。
+            窄的畫面上欄寬最小 18px，放不下時可以左右捲動，集合名稱固定在左邊。附有隱藏的資料表（每個組合與數量），螢幕閱讀器可以讀出。
           </p>
         </DocLazy>
       </section>

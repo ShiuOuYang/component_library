@@ -1056,7 +1056,7 @@ function allSeries(): FacetSeries[][] {
   &.auto-resize {
     width: 100%;
     height: 100%;
-    min-width: 280px;
+    min-width: 200px;
     min-height: 300px;
   }
 }

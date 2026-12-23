@@ -28,8 +28,7 @@
         v-else
         :width="svgWidth"
         :height="svgHeight"
-        class="fan-svg block"
-        :class="{ 'touch-pan-y touch-pinch-zoom': props.rangeSelectable || props.autoResize }"
+        class="fan-svg block touch-pan-y touch-pinch-zoom"
         role="img"
         tabindex="0"
         :aria-label="ariaLabel"

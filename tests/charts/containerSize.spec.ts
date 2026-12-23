@@ -272,7 +272,7 @@ describe('每張圖的第一個畫面就是容器的大小', () => {
   })
 
   function mountAlone(component: Component, props: Record<string, unknown>) {
-    wrapper = mount(component, { props: { ...props, autoResize: true, debounceDelay: 0 }, attachTo: document.body })
+    wrapper = mount(component, { props: { autoResize: true, debounceDelay: 0, ...props }, attachTo: document.body })
     return wrapper
   }
   /** 容器通知、防抖都跑完 */
@@ -324,5 +324,11 @@ describe('每張圖的第一個畫面就是容器的大小', () => {
     expect((GROWS[name] ?? ((g) => g === 120))(grown), `長高 ${grown}`).toBe(true)
     await settle()
     expect(layout.heightOf(chart.element) - height).toBe(grown)
+  })
+  // 🔧 原本 ScatterChart、ParallelCoordinatesChart 只剩標題的高度，圖蓋到下面的內容
+  it.each(TALL.map((s) => [s.name, s] as const))('%s：沒開 autoResize 也一樣，元件的高度包住整張圖', async (_name, { component, props }) => {
+    const chart = mountAlone(component, { ...props, autoResize: false, [sizeProp(component)]: 400 })
+    await nextTick()
+    expect(layout.heightOf(chart.element)).toBeGreaterThanOrEqual(400)
   })
 })

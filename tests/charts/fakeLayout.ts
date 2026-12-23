@@ -3,7 +3,8 @@ import { vi } from 'vitest'
 
 /**
  * 最小的假版面（jsdom 沒有版面，全部是 0）：區塊由上往下疊，含 margin、padding 與框線（不合併）
- *   - svg：height 屬性；有 style.height（或 flex-basis）的照它，其他是內容的高度；至少 style.min-height
+ *   - svg：height 屬性；有 style.height（或 flex-basis）的照它，其他是內容的高度；至少 style.min-height。
+ *     直排 flex 裡的 flex-1 不看 style.height，跟瀏覽器一樣
  *   - [data-row]、表格的一列（tr）、class="flex"（沒有 flex-col、flex-wrap）：子元素並排，都撐到跟最高的一樣高（stretch）
  *   - 絕對定位、display: none 不占位置
  * 沒有載入樣式表，所以除了上面的 flex 與 OUT_OF_FLOW，class 不影響排版，只認行內樣式。
@@ -15,6 +16,8 @@ export interface FakeLayout {
   /** 頁面的寬度，預設 900 */
   setWidth: (width: number) => void
   heightOf: (el: Element) => number
+  /** 使用者把框捲到 left（手指、滾輪、捲軸） */
+  scrollTo: (el: Element, left: number) => Promise<void>
   /** 跑幾個畫面更新：先做 rAF，再通知大小有變的 ResizeObserver */
   frames: (count?: number) => Promise<void>
   /** ResizeObserver 目前盯著幾個元素（檢查有沒有收乾淨） */
@@ -27,7 +30,7 @@ const OUT_OF_FLOW = [
   '.canvas-layer', // DualAxisComboChart
   '.ssm-layer, .ssm-canvas', // StatusScatterMap
   '.faceted-chart > .chart-title, .faceted-chart > .shared-legend',
-  '.grid-facet-chart > .title-bar, .grid-facet-chart .cell-tools',
+  '.grid-facet-chart > .title-bar, .grid-facet-chart .cell-tools, .gf-scroller, .gf-more',
   '.pie-center',
 ].join(', ')
 
@@ -78,7 +81,9 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     if (el.matches(bodySelector) && body) return el.getAttribute('style')?.includes('overflow') ? fixed(el, 'height') : body
     if (isSvg(el)) return Number(el.getAttribute('height')) || 0
     const { flexBasis, minHeight } = (el as HTMLElement).style ?? {}
-    return Math.max(minHeight?.endsWith('px') ? px(minHeight) : 0, fixed(el, 'height') || px(flexBasis) || contentOf(el))
+    // 直排的 flex 裡 height 不算數：flex-1 是 flex-basis: 0%，容器高度不固定時照內容的高度
+    const basis = el.classList.contains('flex-1') && el.parentElement?.classList.contains('flex-col')
+    return Math.max(minHeight?.endsWith('px') ? px(minHeight) : 0, (basis ? 0 : fixed(el, 'height')) || px(flexBasis) || contentOf(el))
   }
   function contentOf(el: Element): number {
     const outer = (c: Element) => boxOf(c).margin[0] + naturalOf(c) + boxOf(c).margin[1]
@@ -103,10 +108,13 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     return top
   }
 
-  /** 區塊跟容器一樣寬；svg 照 width 屬性 */
+  /** 區塊跟容器一樣寬；svg 照 width 屬性；有 max-width: 100% 的不會比容器寬 */
   function widthOf(el: Element): number {
     if (isSvg(el)) return Number(el.getAttribute('width')) || 0
-    return fixed(el, 'width') || (el.parentElement ? widthOf(el.parentElement) : width)
+    const own = fixed(el, 'width')
+    if (own && (el as HTMLElement).style.maxWidth !== '100%') return own
+    const outer = el.parentElement ? widthOf(el.parentElement) : width
+    return own ? Math.min(own, outer) : outer
   }
 
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -120,6 +128,14 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
   })
   vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
     return Math.max(widthOf(this), ...Array.from(this.querySelectorAll('svg, [style*="width"]')).map(widthOf))
+  })
+  // jsdom 的 scrollLeft 想設多少就是多少；瀏覽器會夾在範圍內
+  const lefts = new WeakMap<Element, number>()
+  vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockImplementation(function (this: Element) {
+    return lefts.get(this) ?? 0
+  })
+  vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (this: Element, value: number) {
+    lefts.set(this, Math.max(0, Math.min(this.scrollWidth - this.clientWidth, value)))
   })
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
     return Math.max(heightOf(this), contentOf(this))
@@ -179,6 +195,11 @@ export function installFakeLayout(bodySelector = '.chpt-chart-frame-body'): Fake
     setBody: (height) => (body = height),
     setWidth: (value) => (width = value),
     heightOf,
+    async scrollTo(el, left) {
+      el.scrollLeft = left
+      el.dispatchEvent(new Event('scroll'))
+      await flushPromises()
+    },
     observing: () => [...observers].reduce((n, o) => n + o.size, 0),
     async frames(count = 6) {
       for (let i = 0; i < count; i++) {

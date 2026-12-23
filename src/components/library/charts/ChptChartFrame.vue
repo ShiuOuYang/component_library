@@ -81,6 +81,7 @@
           <!-- 看資料表時圖表只是隱藏（還占著高度）：切回來時選取與縮放都還在，外框高度也不會跳 -->
           <div
             ref="body"
+            v-scroll-region.hint
             class="chpt-chart-frame-body px-4 pb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
             :class="[hasHeader ? 'pt-2' : 'pt-3', { 'min-h-0 flex-1': open, 'overflow-auto': overflows, invisible: tableShown }]"
             :style="props.height && !open ? { height: props.height } : undefined"
@@ -107,6 +108,8 @@
 
             <slot v-else :expanded="open"></slot>
           </div>
+          <!-- 旁邊還有沒看到的（要緊接在圖表區後面，見 styles/charts.css） -->
+          <div v-if="!tableShown" class="chart-edges pointer-events-none absolute inset-0" aria-hidden="true" data-scroll-edges data-export-ignore></div>
 
           <ChartDataTable
             v-if="tableShown"
@@ -148,6 +151,7 @@ import ChptIcon from '../ui/ChptIcon.vue'
 import ChptSpinner from '../ui/ChptSpinner.vue'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
+import { vScrollRegion } from '../shared/scrollRegion'
 import { copyToClipboard, isClipboardSupported } from '../shared/useClipboard'
 import ChartDataTable from './ChartDataTable.vue'
 import FreshnessNote from './FreshnessNote.vue'

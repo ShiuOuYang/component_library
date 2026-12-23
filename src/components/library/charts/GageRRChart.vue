@@ -234,7 +234,7 @@
               <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
               <button type="button" class="grr-link ml-auto" data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
             </div>
-            <div v-scroll-region="t.partDetail(partDetail.part)" class="relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+            <div v-scroll-region.pin="t.partDetail(partDetail.part)" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
               <table class="w-full tabular-nums">
                 <thead>
                   <tr class="border-b border-stroke-default text-content-secondary">
@@ -253,7 +253,7 @@
                     :class="pinnedOp === r.operator ? 'bg-accent-subtle' : ''"
                     :data-detail-op="r.operator"
                   >
-                    <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-medium text-content-primary">
+                    <th scope="row" class="whitespace-nowrap py-1 pr-2 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': pinnedOp === r.operator }">
                       <span class="mr-1 inline-block h-2 w-2 rounded-full" :style="{ background: opColor(r.index) }" aria-hidden="true" />{{ r.operator }}
                     </th>
                     <td class="whitespace-nowrap px-2 py-1 text-content-secondary">{{ r.values.map(fmtFine).join(' / ') }}</td>
@@ -270,9 +270,9 @@
 
       <!-- 數值表：兩張都放得進半寬才並排，不然上下排（不用捲就看得到所有欄） -->
       <div v-if="props.showTables" class="flex flex-wrap gap-4" data-tables>
-        <div v-scroll-region="t.tableComponents" class="grr-table relative grid grid-cols-1 overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <div v-scroll-region.pin="t.tableComponents" class="grr-table chart-scroller relative grid grid-cols-1 overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           <table class="w-full text-xs tabular-nums" data-table="components">
-            <caption class="mb-1 text-left text-xs font-medium text-content-primary">{{ t.tableComponents }}</caption>
+            <caption class="mb-1 text-left text-xs font-medium text-content-primary"><span class="sticky left-0 inline-block">{{ t.tableComponents }}</span></caption>
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
                 <th scope="col" class="whitespace-nowrap py-1 pr-2 text-left font-medium">{{ t.cols.source }}</th>
@@ -295,9 +295,9 @@
             </tbody>
           </table>
         </div>
-        <div v-scroll-region="res.anovaReduced ? t.tableAnovaReduced : t.tableAnova" class="grr-table relative grid grid-cols-1 overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+        <div v-scroll-region.pin="res.anovaReduced ? t.tableAnovaReduced : t.tableAnova" class="grr-table chart-scroller relative grid grid-cols-1 overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
           <table class="w-full text-xs tabular-nums" data-table="anova">
-            <caption class="mb-1 text-left text-xs font-medium text-content-primary">{{ res.anovaReduced ? t.tableAnovaReduced : t.tableAnova }}</caption>
+            <caption class="mb-1 text-left text-xs font-medium text-content-primary"><span class="sticky left-0 inline-block">{{ res.anovaReduced ? t.tableAnovaReduced : t.tableAnova }}</span></caption>
             <thead>
               <tr class="border-b border-stroke-default text-content-secondary">
                 <th scope="col" class="whitespace-nowrap py-1 pr-2 text-left font-medium">{{ t.cols.source }}</th>
@@ -315,7 +315,7 @@
                 <td class="px-2 py-1 text-right">{{ fmt(a.ss) }}</td>
                 <td class="px-2 py-1 text-right">{{ a.ms === null ? '' : fmt(a.ms) }}</td>
                 <td class="px-2 py-1 text-right">{{ a.f === null ? '' : fmtF(a.f) }}</td>
-                <td class="py-1 pl-2 text-right">{{ a.p === null ? '' : fmtP(a.p) }}</td>
+                <td class="whitespace-nowrap py-1 pl-2 text-right">{{ a.p === null ? '' : fmtP(a.p) }}</td>
               </tr>
             </tbody>
           </table>

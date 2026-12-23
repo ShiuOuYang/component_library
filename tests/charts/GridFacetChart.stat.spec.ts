@@ -157,20 +157,18 @@ describe('分面摘要的計算', () => {
   })
 
   it('autoResize 的最小尺寸依欄列數：欄列少、放大成一格時不必撐到 600 × 400', async () => {
-    const min = () => {
-      const { minWidth, minHeight } = (w!.element as HTMLElement).style
-      return [minWidth, minHeight]
-    }
-    mountIt({ autoResize: true, headerWidth: 80, headerHeight: 40, expandable: true })
+    // 外框只管最小高度；寬度不夠時格子維持最小寬度，在框裡左右捲
+    const min = () => [w!.find<HTMLElement>('.gf-scroller > div').element.style.width, (w!.element as HTMLElement).style.minHeight]
+    mountIt({ autoResize: true, width: 200, headerWidth: 80, headerHeight: 40, expandable: true })
     expect(min()).toEqual(['400px', '260px'])
     await w!.setProps({ expanded: 'A-L1' } as never)
     expect(min()).toEqual(['240px', '186px'])
     w!.unmount()
-    mountIt({ autoResize: true, data: ['A', 'B', 'C', 'D', 'E'].flatMap((s) => ['L1', 'L2', 'L3', 'L4'].map((l) => cell(s, l, 1))) })
+    mountIt({ autoResize: true, width: 200, data: ['A', 'B', 'C', 'D', 'E'].flatMap((s) => ['L1', 'L2', 'L3', 'L4'].map((l) => cell(s, l, 1))) })
     expect(min()).toEqual(['600px', '400px'])
     w!.unmount()
     mountIt()
-    expect(min()).toEqual(['', ''])
+    expect(min()[1]).toBe('')
   })
 
   it('格子裡不畫圖例（放不下，只會露出上半截）；圖層明確設 legend.show 時照畫', async () => {
