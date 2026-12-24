@@ -4,6 +4,7 @@
  * 匯出的 SVG 多半貼進簡報，不能只在瀏覽器裡看得對，所以只用最基本的寫法：
  * LibreOffice 遇到 rgba(…) 會整塊畫成黑色，要拆成色碼與 fill-opacity 兩個屬性。
  */
+import { minOf } from './extent'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -176,7 +177,7 @@ export function radiiOf(style: CSSStyleDeclaration, { width, height }: Box): Rad
     return [size(h, width), size(v, height)]
   }) as Radii
   const [a, b, c, d] = raw
-  const k = Math.min(1, ...[[width, a[0] + b[0]], [width, d[0] + c[0]], [height, a[1] + d[1]], [height, b[1] + c[1]]].map(([side, sum]) => (sum > 0 ? side / sum : 1)))
+  const k = minOf([[width, a[0] + b[0]], [width, d[0] + c[0]], [height, a[1] + d[1]], [height, b[1] + c[1]]].map(([side, sum]) => (sum > 0 ? side / sum : 1)), 1)
   return raw.map(([x, y]) => [x * k, y * k]) as Radii
 }
 

@@ -13,6 +13,7 @@ import type {
   YScale,
 } from '../types/chart.types'
 import { autoYDomain, axisSpace, layerData, layersYExtent } from '../utils/layerExtent'
+import { maxOf, minOf } from '../utils/extent'
 
 /**
  * useChartScales - 圖表比例尺與資料處理
@@ -271,8 +272,8 @@ export function useChartScales<T extends ChartDatum = ChartDatum>(
     scaleType: ContinuousScaleType | undefined
   ): YDomain | null {
     if (!baseDomain) return null
-    let lo = Math.min(...baseDomain)
-    let hi = Math.max(...baseDomain)
+    let lo = minOf(baseDomain)
+    let hi = maxOf(baseDomain)
     const extent = layersYExtent(layers, scaleType === 'log')
     if (!extent) return [lo, hi]
     const { to, from } = axisSpace(scaleType)

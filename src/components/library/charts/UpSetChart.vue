@@ -133,7 +133,7 @@
       <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.upset.title }}</caption>
         <thead>
@@ -143,7 +143,7 @@
           <tr v-for="c in cols" :key="c.key"><th scope="row">{{ comboName(c) }}</th><td>{{ c.degree }}</td><td>{{ fmtCount(c.count) }}</td></tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -152,6 +152,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
@@ -183,6 +184,7 @@ import { wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { nameClipper } from '../shared/textClip'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * UpSetChart —— 集合交集圖
@@ -299,8 +301,8 @@ const filtered = computed(() =>
 const cols = computed(() => filtered.value.combos)
 const member = (c: UpsetCombo, name: string) => c.sets.includes(name)
 const rowOf = computed(() => new Map(setList.value.map((s, i) => [s.name, i])))
-const minRow = (c: UpsetCombo) => Math.min(...c.sets.map((s) => rowOf.value.get(s)!))
-const maxRow = (c: UpsetCombo) => Math.max(...c.sets.map((s) => rowOf.value.get(s)!))
+const minRow = (c: UpsetCombo) => minOf(c.sets.map((s) => rowOf.value.get(s)!))
+const maxRow = (c: UpsetCombo) => maxOf(c.sets.map((s) => rowOf.value.get(s)!))
 
 // ---- 版面 ----
 const TOP = 22

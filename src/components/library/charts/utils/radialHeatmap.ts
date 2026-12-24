@@ -4,6 +4,7 @@
  * 一圈是一個類別（例如星期幾、產線），一格扇區是一個週期位置（例如 24 小時、12 個月），
  * 適合看有週期性的事件：警報、停機、客訴集中在哪些時段。
  */
+import { extentOf, maxOf } from './extent'
 
 export type RadialAggregate = 'sum' | 'mean' | 'count' | 'max'
 
@@ -61,7 +62,7 @@ function order(given: readonly string[] | undefined, seen: string[]): string[] {
 export function combineCells(cells: readonly RadialCell[], aggregate: RadialAggregate): number | null {
   const list = cells.flatMap((c) => (c.value === null ? [] : [{ v: c.value, n: c.n }]))
   if (!list.length) return null
-  if (aggregate === 'max') return Math.max(...list.map((c) => c.v))
+  if (aggregate === 'max') return maxOf(list.map((c) => c.v))
   if (aggregate === 'mean') return list.reduce((s, c) => s + c.v * c.n, 0) / list.reduce((s, c) => s + c.n, 0)
   return list.reduce((s, c) => s + c.v, 0)
 }
@@ -108,7 +109,7 @@ export function radialHeatmap(data: readonly Record<string, unknown>[], opts: Ra
   const ringTotals = rings.map((_, ri) => combineCells(cells.slice(ri * S, ri * S + S), agg) ?? 0)
   const sectorTotals = sectors.map((_, si) => combineCells(rings.map((_r, ri) => cells[ri * S + si]), agg) ?? 0)
   const vals = cells.map((c) => c.value).filter((v): v is number => v !== null)
-  let domain: [number, number] = vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 1]
+  let domain: [number, number] = vals.length ? extentOf(vals) : [0, 1]
   if (domain[0] === domain[1]) domain = domain[0] === 0 ? [0, 1] : [Math.min(0, domain[0]), Math.max(0, domain[1])]
   return { rings, sectors, cells, ringTotals, sectorTotals, total: combineCells(cells, agg) ?? 0, aggregate: agg, domain }
 }

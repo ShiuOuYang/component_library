@@ -136,6 +136,7 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * PieChart —— 圓餅圖／環圈圖（佔比）
@@ -461,7 +462,7 @@ const legend = computed<LegendPlan>(() => {
   const plansOf = (short: boolean): LegendPlan[] => {
     const items = legendItemWidths(short)
     const below = bottom(items, short)
-    return props.legendPosition === 'bottom' ? [below] : [right(Math.min(props.legendWidth, Math.max(...items)), short), below]
+    return props.legendPosition === 'bottom' ? [below] : [right(Math.min(props.legendWidth, maxOf(items)), short), below]
   }
   const largest = (plans: LegendPlan[]) => plans.reduce((a, b) => (b.diameter > a.diameter ? b : a))
 

@@ -51,8 +51,9 @@
 
         <!-- ✅ 圖層容器：使用 clip-path 防止圖表超出範圍 -->
         <g :clip-path="`url(#clip-${chartId})`" aria-hidden="true">
-          <g ref="stackedBarLayerRef" class="stacked-bar-layer"></g>
-          <g ref="lineLayerRef" class="line-layer"></g>
+          <!-- 資料多時各自成一層：滑過只動十字線與標記，長條、折線不用跟著重畫 -->
+          <g ref="stackedBarLayerRef" class="stacked-bar-layer" :class="{ 'will-change-transform': many }"></g>
+          <g ref="lineLayerRef" class="line-layer" :class="{ 'will-change-transform': many }"></g>
           <!-- ✅ Trigger 線圖層（在數據圖層之上，Brush 之下） -->
           <g ref="triggerLineLayerRef" class="trigger-line-layer"></g>
           <!-- ✅ 連動高亮：highlightKey 對到的資料點／長條畫上標記（SVG 與 Canvas 模式通用） -->
@@ -202,6 +203,7 @@ import { animate as animateFor, createMotion } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
+import { MANY_DOTS } from './utils/thin'
 
 /**
  * DualAxisComboChart —— 雙軸組合圖
@@ -512,6 +514,8 @@ const sideLayerKeys = computed(() => {
 });
 const visibleLeftLayers = computed(() => filterVisibleLayers(processedLeftLayers.value, sideLayerKeys.value.left, hiddenLayerSet.value));
 const visibleRightLayers = computed(() => filterVisibleLayers(processedRightLayers.value, sideLayerKeys.value.right, hiddenLayerSet.value));
+/** 看得到的資料多：圖層要不要自成一層（一層要占顯示記憶體，資料少時不用） */
+const many = computed(() => [...visibleLeftLayers.value, ...visibleRightLayers.value].reduce((sum, l) => sum + (l.data?.length ?? 0), 0) > MANY_DOTS);
 /** 處理過的圖層，照 layers 的順序（上面是分左右兩側的） */
 const orderedLayers = computed(() => {
   let left = 0;

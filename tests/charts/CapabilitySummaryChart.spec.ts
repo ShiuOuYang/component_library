@@ -42,6 +42,16 @@ describe('CapabilitySummaryChart', () => {
     expect(wrapper!.findAll('[data-char][tabindex="0"]')).toHaveLength(1)
   })
 
+  it('資料換了：等級標籤跟著換', async () => {
+    const levels = () => wrapper!.findAll('[data-count]').map((b) => b.text())
+    wrapper = mount(CapabilitySummaryChart, { props: { characteristics: CHARS.slice(0, 1), width: 700 }, attachTo: document.body })
+    expect(levels()).toEqual(['充足 1 項'])
+    await wrapper.setProps({ characteristics: CHARS.slice(0, 1).map((c) => ({ ...c, values: vals(11, 0.1) })) })
+    // 🔧 原本「不足 1 項」藏著出不來，「充足 0 項」還留在畫面上
+    expect(levels()).toEqual(['不足 1 項'])
+    expect(wrapper.findAll('[data-counts] li').every((li) => li.isVisible())).toBe(true)
+  })
+
   it('切換指標、排序；不畫另一個指標', async () => {
     const inner = mountIt({ showOther: false })
     expect(wrapper!.find('[data-other]').exists()).toBe(false)

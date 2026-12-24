@@ -214,6 +214,7 @@ import {
 } from './utils/reliability'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * ReliabilityQuadrantChart —— 設備可靠度象限圖
@@ -345,7 +346,7 @@ const xTicks = computed(() => xScale.value.ticks(4).filter((v) => ['1', '2', '5'
 const yTicks = computed(() => yScale.value.ticks(5))
 const xTickText = computed(() => ticksFormat(xTicks.value))
 const yTickText = computed(() => ticksFormat(yTicks.value))
-const maxDown = computed(() => Math.max(1e-9, ...plotted.value.map((s) => s.downtime)))
+const maxDown = computed(() => maxOf(plotted.value.map((s) => s.downtime), 1e-9))
 const radius = (s: ReliabilityStat) => 5 + 9 * Math.sqrt(s.downtime / maxDown.value)
 const xTitle = computed(() => centeredLabel(t.value.xAxis(props.unit), M.l + plotW.value / 2, svgWidth.value, 11))
 /** 四個角落的象限名稱：設備名稱要讓開 */

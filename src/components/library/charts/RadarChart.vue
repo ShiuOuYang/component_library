@@ -147,7 +147,7 @@
     </div>
 
     <!-- 給螢幕閱讀器的資料表 -->
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.radar.title }}</caption>
         <thead>
@@ -165,13 +165,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'

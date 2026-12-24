@@ -194,7 +194,7 @@
       <button type="button" class="db-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.dumbbell.title }}</caption>
         <thead>
@@ -214,7 +214,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -222,6 +222,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'

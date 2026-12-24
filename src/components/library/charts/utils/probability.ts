@@ -113,16 +113,34 @@ export function fitCdf(fit: ProbabilityFit, v: number): number {
 export function bandHalfWidth(fit: ProbabilityFit, y: number, z975 = 1.959963984540054): number {
   const n = fit.n
   if (fit.dist === 'weibull') {
-    const s = fit.params.scale
-    const b = 1 / fit.params.shape!
-    const ys = fit.points.map((pt) => probToY(pt.p, 'weibull'))
-    const my = ys.reduce((a, v) => a + v, 0) / n
-    const sxx = ys.reduce((a, v) => a + (v - my) ** 2, 0)
-    const resid = fit.points.reduce((a, pt, i) => a + (Math.log(pt.value) - (Math.log(s) + b * ys[i])) ** 2, 0)
-    const se = Math.sqrt(resid / Math.max(1, n - 2))
+    const { se, my, sxx } = weibullResidual(fit)
     return z975 * se * Math.sqrt(1 / n + (y - my) ** 2 / (sxx || 1))
   }
   return (z975 * fit.params.scale * Math.sqrt(1 + (y * y) / 2)) / Math.sqrt(n)
+}
+
+interface WeibullResidual {
+  /** 殘差的標準誤 */
+  se: number
+  /** 縱座標的平均與離均差平方和 */
+  my: number
+  sxx: number
+}
+const residuals = new WeakMap<ProbabilityFit, WeibullResidual>()
+/** ✅ 要掃過每一點，同一個配適只算一次（每一點都要問自己在不在信賴帶裡） */
+function weibullResidual(fit: ProbabilityFit): WeibullResidual {
+  const known = residuals.get(fit)
+  if (known) return known
+  const { n, points } = fit
+  const s = fit.params.scale
+  const b = 1 / fit.params.shape!
+  const ys = points.map((pt) => probToY(pt.p, 'weibull'))
+  const my = ys.reduce((a, v) => a + v, 0) / n
+  const sxx = ys.reduce((a, v) => a + (v - my) ** 2, 0)
+  const resid = points.reduce((a, pt, i) => a + (Math.log(pt.value) - (Math.log(s) + b * ys[i])) ** 2, 0)
+  const made = { se: Math.sqrt(resid / Math.max(1, n - 2)), my, sxx }
+  residuals.set(fit, made)
+  return made
 }
 
 /** Anderson-Darling 常態檢定的 p 值（D'Agostino & Stephens，用調整後的 A*） */

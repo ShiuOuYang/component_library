@@ -103,6 +103,7 @@
         <g
           v-for="(cv, ci) in candleViews"
           :key="cv.c.key"
+          v-memo="[cv, cur === ci, step, bodyW, M, plotH, ampH]"
           :data-candle="cv.c.key"
           :data-direction="cv.c.direction"
           :data-breach="cv.c.breach ?? undefined"
@@ -136,6 +137,7 @@
           <rect
             v-for="b in amplitude.bars"
             :key="b.key"
+            v-memo="[b, bodyW, amplitude.y0]"
             :x="b.x - bodyW / 2"
             :y="amplitude.y0 - b.h"
             :width="bodyW"
@@ -196,9 +198,9 @@
       >{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <caption>{{ t.tableCaption(props.title || t.title) }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.period }}</th>
@@ -209,7 +211,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in candles" :key="c.key">
+          <tr v-for="c in tableRows" :key="c.key">
             <th scope="row">{{ periodText(c.key) }}</th>
             <td>{{ withUnit(fmt(c.open)) }}</td>
             <td>{{ withUnit(fmt(c.high)) }}</td>
@@ -218,7 +220,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -226,8 +228,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -249,6 +253,7 @@ import {
 } from './utils/candlestick'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * CandlestickChart —— 高低圖
@@ -400,7 +405,7 @@ const yDomain = computed(() => candleDomain(candles.value, [props.upperLimit, pr
 /** 最多 7 個刻度：左邊照那時最長的文字留位置 */
 const tickW = computed(() => {
   const ticks = d3.scaleLinear().domain(yDomain.value).nice().ticks(7)
-  return Math.max(...ticks.map(ticksFormat(ticks, props.valueFormat)).map((s) => estimateTextWidth(s, 10)), 20)
+  return maxOf(ticks.map(ticksFormat(ticks, props.valueFormat)).map((s) => estimateTextWidth(s, 10)), 20)
 })
 const M = computed(() => ({ l: tickW.value + 12, r: 10, t: 14, b: 22 }))
 const plotW = computed(() => Math.max(20, svgWidth.value - M.value.l - M.value.r))
@@ -484,7 +489,7 @@ const meanRange = computed(() => (ranges.value.length ? ranges.value.reduce((a, 
 const ampLimit = computed(() => (props.amplitudeLimit !== null && Number.isFinite(props.amplitudeLimit) ? props.amplitudeLimit : null))
 const amplitude = computed(() => {
   if (!props.showAmplitude || !candles.value.length) return null
-  const max = Math.max(...ranges.value, ampLimit.value ?? 0) || 1
+  const max = maxOf(ranges.value, ampLimit.value ?? 0) || 1
   const h = (v: number) => (v / max) * (ampH.value - 14)
   const y0 = M.value.t + plotH.value + ampH.value
   return {
@@ -560,6 +565,8 @@ function jumpBreach(dir: 1 | -1): void {
 
 const tooltipData = computed(() => (cur.value !== null ? (candles.value[cur.value] ?? null) : null))
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => candles.value)
 const tooltipStyle = computed(() => {
   const v = curView.value
   if (!v) return {}

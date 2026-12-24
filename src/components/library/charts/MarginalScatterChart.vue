@@ -95,8 +95,12 @@
 
         <rect :x="L.x0" :y="L.y0" :width="L.x1 - L.x0" :height="L.y1 - L.y0" fill="transparent" class="cursor-crosshair" data-hit @pointerdown="onPointerdown" @mousemove="onMove" />
 
-        <!-- 點 -->
+        <!-- 點：很多時合成路徑、自己一層（滑過時不用重畫），超出規格的在底下多一圈紅的；滑過、選取的另外畫 -->
         <g pointer-events="none">
+          <g v-if="many" class="will-change-transform">
+            <path v-if="outRings" :d="outRings" fill="none" stroke-width="10" stroke-linecap="round" :style="{ stroke: chartPalette.critical }" data-out-rings />
+            <path v-for="l in layers" :key="l.key" :d="l.d" fill="none" :stroke-width="dotR * 2" stroke-linecap="round" :style="{ stroke: l.color }" :stroke-opacity="l.dim ? 0.15 : 0.85" data-dots />
+          </g>
           <circle
             v-for="pv in pointViews"
             :key="pv.p.index"
@@ -160,7 +164,7 @@
       <button type="button" class="ms-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -182,7 +186,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -190,6 +194,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem } from './composables/useFollowItem'
@@ -214,9 +219,12 @@ import {
   type MarginalLimits,
   type MarginalPoint,
 } from './utils/marginalScatter'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotLayers, dotPath, dotRadius } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * MarginalScatterChart —— 邊際分布散佈圖
@@ -484,9 +492,10 @@ function jumpOut(dir: 1 | -1): void {
   const list = outPoints.value.filter((p) => activeGroup.value === null || p.group === activeGroup.value)
   if (!list.length) return
   const cur = hoverPoint.value ?? selectedPoint.value
-  const at = (p: MarginalPoint) => byX.value.findIndex((q) => q.index === p.index)
-  const pos = cur ? at(cur) : -1
-  const next = pos < 0 ? undefined : dir === 1 ? list.find((p) => at(p) > pos) : [...list].reverse().find((p) => at(p) < pos)
+  const rank = new Map(byX.value.map((p, i) => [p.index, i]))
+  const rankOf = (p: MarginalPoint) => rank.get(p.index) ?? -1
+  const pos = cur ? rankOf(cur) : -1
+  const next = pos < 0 ? undefined : dir === 1 ? list.find((p) => rankOf(p) > pos) : [...list].reverse().find((p) => rankOf(p) < pos)
   show(next ?? (dir === 1 ? list[0] : list[list.length - 1]))
 }
 
@@ -529,7 +538,7 @@ const edgesOf = (d: [number, number]) => {
 }
 const xBins = computed(() => marginalBins(points.value, 'x', edgesOf(xDomain.value), brushSet.value))
 const yBins = computed(() => marginalBins(points.value, 'y', edgesOf(yDomain.value), brushSet.value))
-const maxCount = computed(() => Math.max(1, ...xBins.value.map((b) => b.count), ...yBins.value.map((b) => b.count)))
+const maxCount = computed(() => maxOf(yBins.value.map((b) => b.count), maxOf(xBins.value.map((b) => b.count), 1)))
 const xBinViews = computed(() => {
   const H = L.value.y0 - 4 - L.value.top
   const base = L.value.y0 - 4
@@ -575,24 +584,28 @@ useFollowItem({ ...sameRow, brief: true, state: hoverIndex, moved: (i) => i === 
 useFollowItem({ ...sameRow, state: selState, model: { name: 'selected', given: () => props.selected }, moved: (i) => emit('update:selected', i) })
 const selectedPoint = computed(() => (selState.value === null ? null : (points.value.find((p) => p.index === selState.value) ?? null)))
 const hoverPoint = computed(() => (hoverIndex.value === null ? null : (points.value.find((p) => p.index === hoverIndex.value) ?? null)))
+/** 每一點在圖上的位置 */
+const at = computed(() => ({ px: Float64Array.from(points.value, (p) => xs.value(p.x)), py: Float64Array.from(points.value, (p) => ys.value(p.y)) }))
+/** 圖例挑了別組、不在滑過的那一箱、不在框選裡 */
+const dimmed = (p: MarginalPoint) =>
+  (activeGroup.value !== null && p.group !== activeGroup.value) || (hoverBinSet.value !== null && !hoverBinSet.value.has(p.index)) || (brushPts.value !== null && !brushSet.value.has(p.index))
+/** 點太多：合成路徑來畫，只有滑過、選取的一點一個元素 */
+const many = computed(() => points.value.length > MANY_DOTS)
+const dotR = computed(() => dotRadius(points.value.length, 3.5))
+const layers = computed(() => (many.value ? dotLayers(at.value.px, at.value.py, (i) => ({ color: pointColor(points.value[i]), dim: dimmed(points.value[i]) }), { r: dotR.value }) : []))
+const outRings = computed(() => (many.value && hasLimits.value ? dotPath(at.value.px, at.value.py, { rows: d3.range(points.value.length).filter((i) => isOut(points.value[i])) }) : ''))
 const pointViews = computed(() =>
-  points.value.map((p) => {
-    const inB = brushSet.value.has(p.index)
-    const groupDim = activeGroup.value !== null && p.group !== activeGroup.value
-    const binDim = hoverBinSet.value !== null && !hoverBinSet.value.has(p.index)
-    const brushDim = brushPts.value !== null && !inB
-    return {
-      p,
-      x: xs.value(p.x),
-      y: ys.value(p.y),
-      color: pointColor(p),
-      inBrush: inB,
-      out: hasLimits.value && isOut(p),
-      selected: selectedPoint.value?.index === p.index,
-      hover: hoverPoint.value?.index === p.index,
-      dim: groupDim || binDim || brushDim,
-    }
-  })
+  (many.value ? [...new Set([selectedPoint.value, hoverPoint.value])].filter((p) => p !== null) : points.value).map((p) => ({
+    p,
+    x: xs.value(p.x),
+    y: ys.value(p.y),
+    color: pointColor(p),
+    inBrush: brushSet.value.has(p.index),
+    out: hasLimits.value && isOut(p),
+    selected: selectedPoint.value?.index === p.index,
+    hover: hoverPoint.value?.index === p.index,
+    dim: dimmed(p),
+  }))
 )
 const regLine = computed(() => {
   const f = fit.value
@@ -666,18 +679,9 @@ function local(event: MouseEvent, svg: SVGSVGElement | null): { x: number; y: nu
   const rect = svg?.getBoundingClientRect()
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
 }
-function nearest(px: number, py: number): MarginalPoint | null {
-  let best: MarginalPoint | null = null
-  let bd = 24 * 24
-  for (const p of points.value) {
-    if (activeGroup.value !== null && p.group !== activeGroup.value) continue
-    const d = (xs.value(p.x) - px) ** 2 + (ys.value(p.y) - py) ** 2
-    if (d < bd) {
-      bd = d
-      best = p
-    }
-  }
-  return best
+/** 圖例挑了一組時，其他組的不找 */
+function nearest(x: number, y: number): MarginalPoint | null {
+  return points.value[nearestPointIndex(at.value.px, at.value.py, x, y, 24, (i) => activeGroup.value === null || points.value[i].group === activeGroup.value)] ?? null
 }
 function onMove(event: MouseEvent): void {
   if (drag.value) return

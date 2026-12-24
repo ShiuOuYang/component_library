@@ -43,7 +43,7 @@ export interface TimeSeriesBand {
 
 /** x 是否為時間：任何一個是 Date 或字串 */
 export function isTimeX(series: readonly TimeSeriesInput[]): boolean {
-  return series.some((s) => s.data.some((d) => d.x instanceof Date || typeof d.x === 'string'))
+  return series.some((s) => s.data.some(({ x }) => x instanceof Date || typeof x === 'string'))
 }
 
 /** x 換成數字；無法解析時回傳 NaN */
@@ -197,8 +197,15 @@ export function movingAverage(values: readonly (number | null)[], window: number
   if (!(w > 1)) return [...values]
   return values.map((v, i) => {
     if (v === null) return null
-    const l = values.slice(Math.max(0, i - w + 1), i + 1).filter((n): n is number => n !== null)
-    return l.length >= w / 2 ? l.reduce((s, n) => s + n, 0) / l.length : null
+    let n = 0
+    let sum = 0
+    for (let k = Math.max(0, i - w + 1); k <= i; k++) {
+      const one = values[k]
+      if (one === null) continue
+      n++
+      sum += one
+    }
+    return n >= w / 2 ? sum / n : null
   })
 }
 

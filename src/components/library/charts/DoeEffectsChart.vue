@@ -232,7 +232,7 @@
     <p v-if="ready && view === 'interaction'" class="text-xs text-content-tertiary">{{ t.interactionHint }}</p>
 
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
-    <div v-if="ready" class="sr-only">
+    <ChartHiddenTable v-if="ready">
       <table>
         <caption>{{ props.title || t.title }}</caption>
         <thead>
@@ -248,13 +248,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
@@ -268,6 +269,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { maxOf } from './utils/extent'
 
 /**
  * DoeEffectsChart —— 實驗設計（2^k 因子實驗）效果圖
@@ -405,7 +407,7 @@ const svgHeight = useFrameHeight(props, {
 })
 const rowH = computed(() => (view.value === 'pareto' ? (svgHeight.value - PM.value.t - PM.value.b) / Math.max(1, sortedEffects.value.length) : ROW))
 const rowY = (i: number) => PM.value.t + i * rowH.value
-const paretoMax = computed(() => Math.max(hasT.value ? analysis.value.tCrit * 1.15 : 0, ...sortedEffects.value.map(barValue), 1e-9))
+const paretoMax = computed(() => maxOf(sortedEffects.value.map(barValue), Math.max(hasT.value ? analysis.value.tCrit * 1.15 : 0, 1e-9)))
 const paretoScale = computed(() => d3.scaleLinear().domain([0, paretoMax.value]).range([PM.value.l, svgWidth.value - PM.value.r]).nice())
 const px = (v: number) => paretoScale.value(v)
 const paretoTicks = computed(() => paretoScale.value.ticks(5))

@@ -3,6 +3,7 @@
  * 四分位數與 Silverman 頻寬沿用箱型圖（boxPlot.ts）。
  */
 import { boxStats, silvermanBandwidth, type BoxStats, type QuartileMethod } from './boxPlot'
+import { maxOf } from './extent'
 
 export interface RidgelineSeries {
   name: string
@@ -131,7 +132,7 @@ export function ridgelineGroups(series: readonly RidgelineSeries[], o: Ridgeline
   const groups = prepared.map((p) => {
     const density = densityOnGrid(p.sorted, p.bandwidth, grid)
     const { below, above } = outOfSpec(p.sorted, spec)
-    return { ...p, density, peak: Math.max(0, ...density), belowLsl: below, aboveUsl: above }
+    return { ...p, density, peak: maxOf(density, 0), belowLsl: below, aboveUsl: above }
   })
   return { groups, grid, domain }
 }

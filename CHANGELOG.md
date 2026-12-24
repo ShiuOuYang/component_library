@@ -1226,6 +1226,19 @@
 
 ### 變更
 
+- **資料很多時圖表不再卡住**（幾千到二十萬筆），不用另外設定；幾百筆時跟原本一樣。資料怎麼給見〈最佳實踐：圖表：資料很多時〉：
+  - 畫得快、滑過不卡。例如 `ProbabilityPlot` 二十萬筆 8.8 秒 → 0.4 秒，`MarginalScatterChart` 二十萬筆 7.4 秒 → 0.3 秒，`SurvivalChart` 五萬筆 16 秒 → 0.2 秒，
+    `EwmaCusumChart` 五千筆 0.9 秒 → 0.1 秒；`EcdfChart` 二十萬筆滑過一次 169 毫秒 → 2 毫秒，`EventDropChart` 五萬個事件 159 → 4 毫秒（4 核心的電腦、Chromium）。
+  - 折線、面積超過 2,000 個點時，每一格像素寬只畫頭、尾、最高、最低，尖峰與斷點都看得到：`ControlChart`、`CumulativeFlowChart`、`EcdfChart`、`FanChart`、`HorizonChart`、`SparklineChart`、`StackedAreaChart`、`SurvivalChart`、`TimeSeriesChart`。
+  - 圓點超過 1,500 個時合成幾條路徑，不再一點一個元素，滑過、點選照樣指到最近的那一點：`BeeswarmChart`、`BlandAltmanChart`、`ContourPlot`、`ControlChart`、`EventDropChart`、`FanChart`、`MarginalScatterChart`、`ProbabilityPlot`、
+    `ScatterMatrixChart`、`SurvivalChart`、`TernaryChart`、`TimeSeriesChart`。
+  - 點多到疊成一片時看得出哪裡密、哪裡疏：散佈類的點越多畫得越小（最小 1.5px），不同顏色混著疊，`ScatterChart` 畫在 Canvas 時也是。`BeeswarmChart` 一組超過 1,500 筆又放不下時，改成依密度散開。
+  - `EwmaCusumChart`、`MultiVariChart` 很寬時只畫看得到的那一段，捲到哪裡畫到哪裡；從 `ChptChartFrame` 匯出的圖片還是完整的一張。
+  - 給螢幕閱讀器的表格最多列 500 筆，標題寫明總共幾筆：`BlandAltmanChart`、`CandlestickChart`、`EwmaCusumChart`、`FanChart`、`MultiVariChart`、`NetworkGraph`、`StackedAreaChart`、`TernaryChart`、`TimeSeriesChart`（原本只列 200 筆，沒有說還有）。
+  - 項目很多時滑過只更新有變的那一項：`BumpChart`、`CandlestickChart`、`GanttChart`、`HorizontalBarChart`、`MultiVariChart`、`PunchCardChart`、`StateTimeline`、`SunburstChart`。
+- **資料放在 `ref` 裡也不會慢好幾倍**：同一個值不再反覆讀，少走很多次 Vue 的響應式代理。`SpaghettiDiagram`（60 站、50 條路線）6.5 秒 → 0.3 秒，`ScatterChart` 二十萬個點 3.8 秒 → 0.5 秒，
+  `CorrelationMatrix`、`HexbinChart`、`ParallelCoordinatesChart` 也快了。上萬筆還是建議用 `shallowRef`。
+- **`CorrelationMatrix`** 用 Spearman 時每一欄只排序一次：兩萬筆 × 20 欄從 4.1 秒 → 0.3 秒，結果不變。
 - **匯出的圖片跟畫面上看到的一樣**（`ChptChartFrame` 的 PNG、SVG、複製圖片，以及 `exportChart`、`elementToSvg`），不用另外設定：
   - 文字的位置、字型、粗細，截短的「…」，直排的欄名、轉過的軸標題，都照畫面。原本 PNG 的字會換成電腦裡的另一種，中文的粗體變成一般粗細；
     現在把圖上用到的網頁字型一起放進去（`embedFonts`，SVG 預設不放），字型主機連不上時最多等 3 秒，改用電腦裡的字型。
@@ -1638,6 +1651,13 @@
 
 ### 修正
 
+- **資料很多時圖表整張不見**（十二萬筆以上，`Maximum call stack size exceeded`）：`BeeswarmChart`、`BlandAltmanChart`、`CapabilityHistogram`、`ContourPlot`、`ControlChart`、`EwmaCusumChart`、`HistogramChart`、`ScatterMatrixChart`、`SparklineChart`。
+- **直接改某一筆裡面的值，圖沒有跟著變**（`rows.value[3].count = 5`）：`ControlChart`、`CapabilityHistogram`、`NetworkGraph`。
+- **`CapabilitySummaryChart`** 資料更新後，新出現的等級（例如「不足 2 項」）沒有顯示，已經沒有的留著「0 項」。
+- **`ScatterChart`** 點很多、畫在 Canvas 時：滑過圖例，其他分類沒有變淡；最後一個分類整片蓋住前面的。
+- **`ParallelCoordinatesChart`** 的 `colorRange` 只給一個顏色時整張圖出錯，現在改用預設的顏色。
+- **`ChptChartFrame`** 匯出捲到一半的圖時，圖片左邊多一條灰色的陰影（畫面上用來表示左邊還有）。
+- **`EcdfChart`、`EventDropChart`** 伺服器端渲染（SSR）時，伺服器與瀏覽器產生的 id 不同。
 - **匯出的圖片失敗或不對**：
   - `CirclePackChart`、`IcicleChart` 匯出 PNG 失敗，SVG 檔打不開。
   - `DivergingBarChart` 的每一列疊在一起；`HexbinChart` 的色階圖例是全黑的；`CorrelationMatrix` 直排的欄名、`FacetedChart` 的 Y 軸標題變成橫的，只剩半個字。
@@ -1894,6 +1914,10 @@
 
 ### 文件與工具
 
+- **圖表的大量資料檢查**：
+  - ESLint 擋下 `Math.max(...values)`、`list.push(...rows)`：資料多時會超過瀏覽器的參數上限，改用 `charts/utils/extent.ts` 的 `minOf`、`maxOf`、`extentOf`。
+  - `tests/charts/memo.spec.ts` 把每個 `v-memo` 關掉再比一次，少寫相依而停在舊畫面的會失敗；`inPlace.spec.ts` 直接改資料裡的一筆，檢查每張圖都跟著變；`readCount.spec.ts` 數同一個值讀了幾次。
+  - `tests/shared/deadDirectives.spec.ts` 檢查所有元件：`v-for` 用固定的清單、元素上又只有 `v-show` 這類指令時，Vue 3.5 更新畫面時不會再執行它。
 - **圖表測試多了窄畫面檢查**：`tests/charts/narrowLayout.spec.ts` 把每張圖在 240、320、800px 寬的容器裡各畫一次（每格有最小尺寸的 `GridFacetChart` 除外），圖比容器寬、文字出界或相疊就失敗。新的圖表補了測試資料就會一起檢查。
 - `WaferMap`、`StatusScatterMap` 文件頁的示範跟著卡片寬度，不再撐出卡片。
 - **API 表格在手機上看得懂了**：說明欄原本被擠成一行兩個字，現在留最小寬度，表格左右捲動。

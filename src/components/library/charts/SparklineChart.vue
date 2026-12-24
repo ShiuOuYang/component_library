@@ -113,7 +113,9 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
 import { numberText } from './utils/numberText'
+import { lineRows } from './utils/thin'
 import { rowMark } from './utils/trackItems'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * SparklineChart —— 迷你趨勢線（放在 KPI 數字旁邊）
@@ -264,8 +266,8 @@ const domain = computed<[number, number]>(() => {
   if (props.yDomain) return props.yDomain
   const vs = values.value
   if (!vs.length) return [0, 1]
-  let lo = Math.min(...vs)
-  let hi = Math.max(...vs)
+  let lo = minOf(vs)
+  let hi = maxOf(vs)
   if (props.referenceValue !== null && Number.isFinite(props.referenceValue)) {
     lo = Math.min(lo, props.referenceValue)
     hi = Math.max(hi, props.referenceValue)
@@ -299,6 +301,14 @@ function xOf(i: number): number {
   return props.type === 'bar' ? x + (xs as d3.ScaleBand<number>).bandwidth() / 2 : x
 }
 
+/** ✅ 幾萬個點擠在一百多個像素裡：只畫看得出來的 */
+const drawn = computed(() =>
+  lineRows(
+    points.value.map((p) => xOf(p.index)),
+    points.value.map((p) => (p.value === null ? NaN : yScale.value(p.value))),
+  ).map((i) => points.value[i]),
+)
+
 const linePath = computed(() => {
   if (values.value.length < 1) return ''
   const line = d3
@@ -306,7 +316,7 @@ const linePath = computed(() => {
     .defined((p) => p.value !== null)
     .x((p) => xOf(p.index))
     .y((p) => yScale.value(p.value as number))
-  return line(points.value) ?? ''
+  return line(drawn.value) ?? ''
 })
 
 const areaPath = computed(() => {
@@ -318,7 +328,7 @@ const areaPath = computed(() => {
     .x((p) => xOf(p.index))
     .y0(base)
     .y1((p) => yScale.value(p.value as number))
-  return area(points.value) ?? ''
+  return area(drawn.value) ?? ''
 })
 
 const lastIndex = computed(() => {
@@ -346,7 +356,7 @@ const bars = computed(() => {
   const xs = xScale.value as d3.ScaleBand<number>
   const ys = yScale.value
   const zero = ys(Math.max(domain.value[0], Math.min(0, domain.value[1])))
-  return points.value
+  return drawn.value
     .filter((p) => p.value !== null)
     .map((p) => {
       const y = ys(p.value as number)
@@ -374,7 +384,7 @@ const ariaSummary = computed(() => {
   if (!vs.length) return l.chart.empty(name)
   const first = vs[0]
   const last = vs[vs.length - 1]
-  return l.chart.titled(name, l.sparkline.summary(vs.length, fmt(first), fmt(last), fmt(Math.max(...vs)), fmt(Math.min(...vs))))
+  return l.chart.titled(name, l.sparkline.summary(vs.length, fmt(first), fmt(last), fmt(maxOf(vs)), fmt(minOf(vs))))
 })
 
 // === 差異 ===
@@ -471,17 +481,10 @@ const tooltipStyle = computed(() => {
 
 /** 游標最近的一點（略過沒有值的點） */
 function nearestIndex(x: number): number {
-  let best = -1
-  let bestD = Infinity
-  for (const p of points.value) {
-    if (p.value === null) continue
-    const d = Math.abs(xOf(p.index) - x)
-    if (d < bestD) {
-      bestD = d
-      best = p.index
-    }
-  }
-  return best
+  const list = valuedIndices.value
+  const k = d3.bisector(xOf).left(list, x)
+  if (k === 0) return list[0] ?? -1
+  return k < list.length && xOf(list[k]) - x < x - xOf(list[k - 1]) ? list[k] : list[k - 1]
 }
 
 /** 組出提示框資料（含與前一點、與選取點的差異） */

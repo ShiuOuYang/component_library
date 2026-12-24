@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTimeX, nearestIndex, normalizeSeries, stackBands, toXNumber, xTotals, xUnion, yExtent, zoomSlice } from '@/components/library/charts/utils/timeSeries'
+import { isTimeX, movingAverage, nearestIndex, normalizeSeries, stackBands, toXNumber, xTotals, xUnion, yExtent, zoomSlice } from '@/components/library/charts/utils/timeSeries'
 
 const SERIES = [
   { name: 'A', data: [{ x: 3, y: 30 }, { x: 1, y: 10 }, { x: 2, y: null }, { x: 2, y: 20 }] },
@@ -62,5 +62,19 @@ describe('timeSeries utils', () => {
     expect(zoomSlice([1, 2, 3], null)).toEqual([0, 2])
     expect(zoomSlice([1, 2, 3], [5, 6])).toBeNull()
     expect(zoomSlice([], null)).toBeNull()
+  })
+})
+
+describe('movingAverage', () => {
+  it('往前看 window 筆的平均；缺的不算，有效的不到一半時是 null', () => {
+    expect(movingAverage([1, 2, 3, 4, 5], 3)).toEqual([null, 1.5, 2, 3, 4])
+    expect(movingAverage([2, null, 4, null, null, 8], 3)).toEqual([null, null, 3, null, null, null])
+    expect(movingAverage([4, null, 8, 12], 2)).toEqual([4, null, 8, 10])
+  })
+
+  it('window 是 1 以下時照原樣，另外複製一份', () => {
+    const values = [1, null, 3]
+    expect(movingAverage(values, 1)).toEqual(values)
+    expect(movingAverage(values, 0)).not.toBe(values)
   })
 })

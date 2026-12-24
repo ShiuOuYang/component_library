@@ -91,16 +91,17 @@
           data-range-band
         />
 
-        <!-- 分位數帶：由外到內，越內層越深 -->
-        <path
-          v-for="(b, bi) in bandLayers"
-          :key="b.id"
-          :d="b.d"
-          :style="{ fill: chartPalette.primary }"
-          :fill-opacity="bandOpacity(bi)"
-          pointer-events="none"
-          :data-band="b.id"
-        />
+        <!-- 分位數帶：由外到內，越內層越深。✅ 資料多時自成一層：滑過只動十字線，帶子不用跟著重畫 -->
+        <g :class="{ 'will-change-transform': many }" pointer-events="none">
+          <path
+            v-for="(b, bi) in bandLayers"
+            :key="b.id"
+            :d="b.d"
+            :style="{ fill: chartPalette.primary }"
+            :fill-opacity="bandOpacity(bi)"
+            :data-band="b.id"
+          />
+        </g>
 
         <!-- 參考線 -->
         <g v-if="refY !== null" aria-hidden="true" data-reference>
@@ -111,11 +112,12 @@
         <!-- 中位數 -->
         <path v-if="medianPath" :d="medianPath" fill="none" :style="{ stroke: chartPalette.primary }" stroke-width="2" pointer-events="none" data-median />
 
-        <!-- 實際值：跑出最外層帶的點用紅色 -->
-        <g v-if="hasActual" pointer-events="none" data-actual>
+        <!-- 實際值：跑出最外層帶的點用紅色。點很多時，在帶子裡的合成一條路徑，跑出去的照樣一點一個 -->
+        <g v-if="hasActual" pointer-events="none" :class="{ 'will-change-transform': many }" data-actual>
           <path :d="actualPath" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" />
+          <path v-if="insideDots" :d="insideDots" fill="none" :stroke-width="dotR * 2" stroke-linecap="round" :style="{ stroke: chartTheme.text }" data-dots />
           <circle
-            v-for="a in actualDots"
+            v-for="a in shownDots"
             :key="a.key"
             :cx="a.x"
             :cy="a.y"
@@ -173,9 +175,9 @@
       >{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <caption>{{ t.tableCaption(props.title || t.title) }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.periodHeader }}</th>
@@ -185,7 +187,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in periods" :key="p.key">
+          <tr v-for="p in tableRows" :key="p.key">
             <th scope="row">{{ labelText(p.key) }}</th>
             <td>{{ p.median === null ? '—' : fmt(p.median) }}</td>
             <td v-for="b in bandLayers" :key="b.id">{{ bandText(p, b.id) }}</td>
@@ -193,7 +195,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -201,8 +203,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -211,6 +215,7 @@ import { pointTicks } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { DEFAULT_FAN_BANDS, fanCoverage, fanDomain, fanOutside, fanPeriods, fanSpanSummary, nextFanOutside, widestFan, type FanPeriod } from './utils/fanChart'
 import { numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
 
 /**
@@ -406,42 +411,48 @@ const forecastX = computed(() => (forecastIndex.value === null ? null : xOf(fore
 const isForecast = (i: number) => forecastIndex.value !== null && i >= forecastIndex.value
 
 const bandOpacity = (i: number) => Math.min(0.5, 0.16 + i * 0.14)
+const px = computed(() => periods.value.map((p) => xOf(p.index)))
+/** 畫在哪個高度；沒有值的是 NaN，線在那裡斷開 */
+const pyOf = (v: number | null | undefined) => (v === null || v === undefined ? NaN : yScale.value(v))
+/** 每一期連成線。期數比像素多很多時，只畫看得出差別的 */
+function linePath(py: number[], curve: d3.CurveFactory): string {
+  const line = d3
+    .line<number>()
+    .defined((i) => !Number.isNaN(py[i]))
+    .x((i) => px.value[i])
+    .y((i) => py[i])
+    .curve(curve)
+  return line(lineRows(px.value, py)) ?? ''
+}
 const bandLayers = computed(() =>
   layerDefs.value.map(([id, p]) => {
+    const own = periods.value.map((d) => d.bands.find((b) => bandId(b.p) === id))
+    const y0 = own.map((b) => pyOf(b?.lo))
+    const y1 = own.map((b) => pyOf(b?.hi))
     const area = d3
-      .area<FanPeriod>()
-      .defined((d) => d.bands.some((b) => bandId(b.p) === id))
-      .x((d) => xOf(d.index))
-      .y0((d) => yScale.value(d.bands.find((b) => bandId(b.p) === id)?.lo ?? 0))
-      .y1((d) => yScale.value(d.bands.find((b) => bandId(b.p) === id)?.hi ?? 0))
+      .area<number>()
+      .defined((i) => !Number.isNaN(y0[i]))
+      .x((i) => px.value[i])
+      .y0((i) => y0[i])
+      .y1((i) => y1[i])
       .curve(d3.curveMonotoneX)
-    return { id, p, d: area(periods.value) ?? '' }
+    return { id, p, d: area(lineRows(px.value, y0, y1)) ?? '' }
   })
 )
-const medianPath = computed(() => {
-  if (!hasMedian.value) return ''
-  return (
-    d3
-      .line<FanPeriod>()
-      .defined((d) => d.median !== null)
-      .x((d) => xOf(d.index))
-      .y((d) => yScale.value(d.median as number))
-      .curve(d3.curveMonotoneX)(periods.value) ?? ''
-  )
-})
-const actualPath = computed(() => {
-  if (!hasActual.value) return ''
-  return (
-    d3
-      .line<FanPeriod>()
-      .defined((d) => d.actual !== null)
-      .x((d) => xOf(d.index))
-      .y((d) => yScale.value(d.actual as number))(periods.value) ?? ''
-  )
-})
+const medianPath = computed(() => (hasMedian.value ? linePath(periods.value.map((d) => pyOf(d.median)), d3.curveMonotoneX) : ''))
+const actualPath = computed(() => (hasActual.value ? linePath(periods.value.map((d) => pyOf(d.actual)), d3.curveLinear) : ''))
 const actualDots = computed(() =>
   periods.value.filter((p) => p.actual !== null).map((p) => ({ key: p.key, x: xOf(p.index), y: yScale.value(p.actual as number), status: statusOf(p) }))
 )
+/** 期數多：見 template 裡分層、合成路徑的說明 */
+const many = computed(() => periods.value.length > MANY_DOTS)
+const dotR = computed(() => dotRadius(periods.value.length, 2.75))
+const insideDots = computed(() => {
+  if (!many.value) return ''
+  const inside = actualDots.value.filter((a) => a.status === 'inside')
+  return dotPath(inside.map((a) => a.x), inside.map((a) => a.y), { r: dotR.value })
+})
+const shownDots = computed(() => (many.value ? actualDots.value.filter((a) => a.status !== 'inside') : actualDots.value))
 
 // === 互動狀態 ===
 const active = ref<number | null>(null)
@@ -525,6 +536,8 @@ function jumpOutside(dir: 1 | -1): void {
 
 const tooltipData = computed(() => (cur.value !== null ? (periods.value[cur.value] ?? null) : null))
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => periods.value)
 const tooltipStyle = computed(() => {
   const p = tooltipData.value
   if (!p) return {}

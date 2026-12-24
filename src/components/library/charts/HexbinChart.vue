@@ -223,7 +223,7 @@
     </div>
 
     <!-- 給螢幕閱讀器：最密的幾格 -->
-    <div v-if="hasData" class="sr-only">
+    <ChartHiddenTable v-if="hasData">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -241,13 +241,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
@@ -424,9 +425,8 @@ const plotH = computed(() => Math.max(40, svgHeight.value - MY.t - MY.b))
 // === 資料 ===
 const values = computed(() =>
   props.data.map((d) => {
-    const x = Number(d[props.xField])
-    const y = Number(d[props.yField])
-    return { x: d[props.xField] === null || d[props.xField] === undefined ? NaN : x, y: d[props.yField] === null || d[props.yField] === undefined ? NaN : y }
+    const [x, y] = [d[props.xField], d[props.yField]]
+    return { x: x === null || x === undefined ? NaN : Number(x), y: y === null || y === undefined ? NaN : Number(y) }
   }),
 )
 const validCount = computed(() => values.value.filter((v) => Number.isFinite(v.x) && Number.isFinite(v.y)).length)

@@ -77,6 +77,26 @@ describe('beeswarm utils', () => {
     expect(tooMany.overflow).toBe(true)
     expect(Math.max(...tooMany.offsets[0].map(Math.abs))).toBeLessThanOrEqual(8)
   })
+
+  it('fitSwarm：一組有幾千筆、放不下時依密度散開；其他放不下的組也一樣，放得下的照原本的排', () => {
+    /** 中間密、兩邊疏 */
+    const bell = (n: number, width: number) => Array.from({ length: n }, (_, i) => 200 + width * Math.sinh(4 * ((i + 0.5) / n - 0.5)) / Math.sinh(2))
+    const [big, small, few] = [bell(4000, 150), bell(1000, 40), [10, 50, 90]]
+    const { radius, offsets, overflow } = fitSwarm([big, small, few], 4, 20)
+    expect({ radius, overflow }).toEqual({ radius: 1.5, overflow: true })
+    expect(offsets.map((o) => o.length)).toEqual([4000, 1000, 3])
+    const reach = (ps: number[], os: number[], from: number, to: number) => Math.max(...os.filter((_, i) => ps[i] >= from && ps[i] < to).map(Math.abs))
+    for (const [ps, os, half] of [[big, offsets[0], 150], [small, offsets[1], 40]] as const) {
+      expect(reach(ps, os, 0, 400)).toBeLessThanOrEqual(18.5)
+      // 中間最寬，越往外越窄
+      expect(reach(ps, os, 190, 210)).toBeGreaterThan(15)
+      expect(reach(ps, os, 200 + half * 0.8, 200 + half)).toBeLessThan(10)
+    }
+    expect(offsets[2]).toEqual([0, 0, 0])
+    // 每次結果都一樣；小的那組單獨畫時照原本的，壓在邊緣
+    expect(fitSwarm([big, small, few], 4, 20).offsets).toEqual(offsets)
+    expect(fitSwarm([small], 4, 20).offsets[0]).not.toEqual(offsets[1])
+  })
 })
 
 describe('beeswarmRangeSummary / beeswarmSelectionStats', () => {

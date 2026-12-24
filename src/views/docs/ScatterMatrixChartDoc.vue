@@ -143,7 +143,7 @@ const props = [
   { name: 'topPairs', type: 'number', def: '0', desc: '列出最相關的幾對，點一下標出那兩格並送出 pair-click；0 不列' },
   { name: 'bins', type: 'number', def: '10', desc: '對角線分布的分箱數' },
   { name: 'brush', type: 'MatrixBrush | null', def: 'null', desc: '框選範圍（v-model:brush）' },
-  { name: 'pointRadius', type: 'number', def: '2.5', desc: '點的半徑（px）' },
+  { name: 'pointRadius', type: 'number', def: '2.5', desc: '點的半徑（px）；超過 1,500 筆時點越多越小（最小 1.5）' },
   { name: 'width', type: 'number', def: '560', desc: '寬度（正方形，最大 900）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },

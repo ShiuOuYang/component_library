@@ -129,6 +129,31 @@
 
           <!-- 下三角：散佈圖 -->
           <g v-else @pointerdown="onPointerDown($event, cell)">
+            <!-- 點很多時合成路徑、自己一層（滑過時不用重畫），滑過的另外畫 -->
+            <template v-if="cell.dots">
+              <g class="will-change-transform" pointer-events="none">
+                <path
+                  v-for="l in cell.dots.layers"
+                  :key="l.key"
+                  :d="l.d"
+                  fill="none"
+                  :stroke-width="dotR * 2"
+                  stroke-linecap="round"
+                  :style="{ stroke: l.color, opacity: l.dim ? 0.45 : 0.85 }"
+                  data-dots
+                />
+              </g>
+              <circle
+                v-if="hoverRow !== null && Number.isFinite(cell.dots.px[hoverRow])"
+                :cx="cell.dots.px[hoverRow]"
+                :cy="cell.dots.py[hoverRow]"
+                :r="props.pointRadius + 2"
+                :style="{ fill: colorOfGroup(groupOf(hoverRow)), stroke: chartTheme.text }"
+                stroke-width="1.5"
+                pointer-events="none"
+                data-hover-dot
+              />
+            </template>
             <circle
               v-for="pt in cell.points"
               :key="pt.i"
@@ -227,7 +252,7 @@
       <span v-for="c in comparisonViews" :key="c.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare="c.key">{{ c.text }}</span>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -245,7 +270,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -253,6 +278,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem } from './composables/useFollowItem'
@@ -272,8 +298,6 @@ import {
   matrixColumns,
   matrixStep,
   pairCorrelation,
-  rankedPairs,
-  strongestPair,
   type MatrixBrush,
   type MatrixColumn,
   type MatrixField,
@@ -281,9 +305,12 @@ import {
 } from './utils/scatterMatrix'
 import { marginalFit } from './utils/marginalScatter'
 import type { CorrelationMethod } from './utils/correlation'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText, ticksFormat } from './utils/numberText'
+import { DRAWN_DOTS, MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * ScatterMatrixChart —— 散佈圖矩陣
@@ -409,9 +436,19 @@ function setMethod(v: CorrelationMethod): void {
   emit('update:method', v)
   liveText.value = t.value.methodSet(v === 'spearman' ? t.value.spearman : t.value.pearson)
 }
-const strongest = computed(() => strongestPair(columns.value, methodState.value))
+/** ✅ 每一對的相關係數：標題、最相關的幾對、上三角、提示都用同一份 */
+const pairs = computed(() => {
+  const out = new Map<string, { a: string; b: string; r: number | null; n: number }>()
+  const cs = columns.value
+  for (let i = 0; i < cs.length; i++)
+    for (let j = i + 1; j < cs.length; j++) out.set(`${i}-${j}`, { a: cs[i].key, b: cs[j].key, ...pairCorrelation(cs[i], cs[j], methodState.value) })
+  return out
+})
+const pairAt = (row: number, col: number) => pairs.value.get(`${Math.min(row, col)}-${Math.max(row, col)}`)!
+const ranked = computed(() => [...pairs.value.values()].filter((p): p is typeof p & { r: number } => p.r !== null).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)))
+const strongest = computed(() => ranked.value[0] ?? null)
 // 最相關的幾對；點一下標出那兩格
-const topPairList = computed(() => (props.topPairs > 0 ? rankedPairs(columns.value, methodState.value).slice(0, Math.floor(props.topPairs)) : []))
+const topPairList = computed(() => (props.topPairs > 0 ? ranked.value.slice(0, Math.floor(props.topPairs)) : []))
 const focusPair = ref<{ a: string; b: string } | null>(null)
 const isFocusPair = (a: string, b: string) => focusPair.value?.a === a && focusPair.value.b === b
 const isFocusCell = (c: { row: number; col: number }) => {
@@ -428,12 +465,7 @@ function toggleFocusPair(p: { a: string; b: string; r: number; n: number }): voi
   liveText.value = t.value.pairText(labelOf(p.a), labelOf(p.b), rText(p.r), strengthText(p.r), p.n)
   emit('pair-click', { x: p.a, y: p.b, r: p.r, n: p.n })
 }
-const pairList = computed(() => {
-  const out: Array<{ a: string; b: string; r: number | null; n: number }> = []
-  for (let i = 0; i < columns.value.length; i++)
-    for (let j = i + 1; j < columns.value.length; j++) out.push({ a: columns.value[i].key, b: columns.value[j].key, ...pairCorrelation(columns.value[i], columns.value[j], methodState.value) })
-  return out
-})
+const pairList = computed(() => [...pairs.value.values()])
 const groups = computed(() => {
   if (!props.groupField) return []
   return [...new Set(props.data.map((d) => String(d[props.groupField] ?? '')))]
@@ -526,6 +558,8 @@ type Cell = {
   fit: { x1: number; y1: number; x2: number; y2: number } | null
   label: string
   points: Array<{ i: number; x: number; y: number; dim: boolean }>
+  /** 點很多時改用這個：每一筆的位置（缺值是 NaN）、同色的合成一條路徑 */
+  dots: { px: Float64Array; py: Float64Array; layers: ReturnType<typeof dotLayers> } | null
   bins: Array<{ x: number; y: number; w: number; h: number }>
   selBins: Array<{ x: number; y: number; w: number; h: number }>
 }
@@ -551,6 +585,23 @@ function fitLine(row: number, col: number, onlySelected: boolean): Cell['fit'] {
   return { x1: xPx(col, a), y1: yPx(row, f.intercept + f.slope * a), x2: xPx(col, b), y2: yPx(row, f.intercept + f.slope * b) }
 }
 
+/** 一格一筆一點：點太多時合成路徑 */
+const many = computed(() => rowCount.value * pairs.value.size > MANY_DOTS * 3)
+const dotR = computed(() => dotRadius(rowCount.value, props.pointRadius))
+function dotsOf(row: number, col: number): Cell['dots'] {
+  const cx = columns.value[col].values
+  const cy = columns.value[row].values
+  const at = (v: number | null | undefined, to: (v: number) => number) => (v === null || v === undefined ? NaN : to(v))
+  const px = Float64Array.from(cx, (v) => at(v, (x) => xPx(col, x)))
+  const py = Float64Array.from(cx, (_, i) => at(cy[i], (y) => yPx(row, y)))
+  const hasSel = !!brushState.value
+  const styleOf = (i: number) => {
+    const dim = hasSel && !selected.value.has(i)
+    return { color: dim ? chartPalette.muted : colorOfGroup(groupOf(i)), dim }
+  }
+  return { px, py, layers: dotLayers(px, py, styleOf, { r: dotR.value, max: DRAWN_DOTS / pairs.value.size }) }
+}
+
 const cells = computed<Cell[]>(() => {
   const out: Cell[] = []
   const cs = cellSize.value
@@ -561,9 +612,9 @@ const cells = computed<Cell[]>(() => {
       const x = M.value.l + col * cs
       const y = M.value.t + row * cs
       const kind: Cell['kind'] = row === col ? 'diag' : row > col ? 'lower' : 'upper'
-      const cell: Cell = { row, col, kind, x, y, r: null, pairN: 0, selR: null, fit: null, label: '', points: [], bins: [], selBins: [] }
+      const cell: Cell = { row, col, kind, x, y, r: null, pairN: 0, selR: null, fit: null, label: '', points: [], dots: null, bins: [], selBins: [] }
       if (kind === 'upper') {
-        const pc = pairCorrelation(columns.value[col], columns.value[row], methodState.value)
+        const pc = pairAt(row, col)
         if (hasSel && props.showComparison) cell.selR = pairCorrelation(columns.value[col], columns.value[row], methodState.value, selected.value).r
         cell.r = pc.r
         cell.pairN = pc.n
@@ -571,7 +622,7 @@ const cells = computed<Cell[]>(() => {
         const c = columns.value[col]
         cell.label = names[col]
         const all = columnBins(c, props.bins)
-        const max = Math.max(1, ...all.map((b) => b.count))
+        const max = maxOf(all.map((b) => b.count), 1)
         const top = y + 20
         const h = cs - 20 - PAD
         const bw = (cs - PAD * 2) / all.length
@@ -583,11 +634,13 @@ const cells = computed<Cell[]>(() => {
       } else {
         const cx = columns.value[col]
         const cy = columns.value[row]
-        cx.values.forEach((v, i) => {
-          const w = cy.values[i]
-          if (v === null || w === null || w === undefined) return
-          cell.points.push({ i, x: xPx(col, v), y: yPx(row, w), dim: hasSel && !selected.value.has(i) })
-        })
+        if (many.value) cell.dots = dotsOf(row, col)
+        else
+          cx.values.forEach((v, i) => {
+            const w = cy.values[i]
+            if (v === null || w === null || w === undefined) return
+            cell.points.push({ i, x: xPx(col, v), y: yPx(row, w), dim: hasSel && !selected.value.has(i) })
+          })
         if (props.showRegression) cell.fit = fitLine(row, col, hasSel)
         // 🔧 選到的點畫在最上面
         if (hasSel) cell.points.sort((a, b) => Number(a.dim === false) - Number(b.dim === false))
@@ -622,14 +675,14 @@ function fieldSummary(c: MatrixColumn): string {
   const ok = c.values.filter((v): v is number => v !== null)
   if (!ok.length) return '—'
   const u = (v: number) => textIn(v, c)
-  return t.value.fieldText(u(Math.min(...ok)), u(ok.reduce((s, v) => s + v, 0) / ok.length), u(Math.max(...ok)))
+  return t.value.fieldText(u(minOf(ok)), u(ok.reduce((s, v) => s + v, 0) / ok.length), u(maxOf(ok)))
 }
 function tipOf(row: number, col: number): Tip | null {
   const a = columns.value[col]
   const b = columns.value[row]
   if (!a || !b) return null
   if (row === col) return { type: 'field', x: a.key, text: fieldSummary(a) }
-  const pc = pairCorrelation(a, b, methodState.value)
+  const pc = pairAt(row, col)
   return { type: 'pair', x: a.key, y: b.key, r: pc.r, n: pc.n }
 }
 const tooltipData = computed<Tip | null>(() => {
@@ -670,9 +723,14 @@ function onCellEnter(cell: Cell): void {
 /** 離開點多遠（px）才換回這一格的相關係數：經過點與點之間不會一直換 */
 const DRIFT = 12
 function onCellMove(cell: Cell, event: MouseEvent): void {
-  if (hoverRow.value === null || liveBrush.value) return
-  const at = pointAt(hoverRow.value, cell)
+  if (liveBrush.value) return
   const { x, y } = localPoint(event)
+  if (cell.dots) {
+    const near = nearestPointIndex(cell.dots.px, cell.dots.py, x, y, props.pointRadius + 4)
+    if (near >= 0) return onPointEnter(near, cell)
+  }
+  if (hoverRow.value === null) return
+  const at = pointAt(hoverRow.value, cell)
   // 🔧 移到同一格的空白處時，原本一直停在上一個點
   if (!at || Math.hypot(x - at.x, y - at.y) > props.pointRadius + DRIFT) clearRow()
 }
@@ -750,8 +808,8 @@ function pairClick(cell: Cell): void {
   const a = columns.value[cell.col]
   const b = columns.value[cell.row]
   if (!a || !b || cell.row === cell.col) return
-  const pc = pairCorrelation(a, b, methodState.value)
-  emit('pair-click', { x: a.key, y: b.key, ...pc })
+  const { r, n: count } = pairAt(cell.row, cell.col)
+  emit('pair-click', { x: a.key, y: b.key, r, n: count })
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -796,7 +854,7 @@ defineExpose({
   /** 切換相關係數的算法 */
   setMethod,
   /** 參數組合依 |r| 由大到小 */
-  pairs: () => rankedPairs(columns.value, methodState.value),
+  pairs: () => [...ranked.value],
   /** 框選到的與其他的比較（需要 showComparison） */
   comparison: () => comparison.value,
 })

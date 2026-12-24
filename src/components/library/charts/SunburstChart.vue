@@ -53,33 +53,34 @@
           </g>
 
           <g
-            v-for="a in layout.arcs"
-            :key="a.key"
-            :ref="(el) => setArcEl(a.key, el as SVGGElement | null)"
+            v-for="v in arcViews"
+            :key="v.a.key"
+            :ref="(el) => setArcEl(v.a.key, el as SVGGElement | null)"
+            v-memo="[v, v.a.key === activeKey, v.a.key === hotKey, matchKeys.has(v.a.key), arcOpacity(v.a)]"
             role="button"
-            :tabindex="a.key === activeKey ? 0 : -1"
-            :aria-label="arcLabelText(a)"
-            :data-arc="a.key"
-            :data-match="matchKeys.has(a.key) ? '' : undefined"
+            :tabindex="v.a.key === activeKey ? 0 : -1"
+            :aria-label="v.aria"
+            :data-arc="v.a.key"
+            :data-match="matchKeys.has(v.a.key) ? '' : undefined"
             class="cursor-pointer outline-none"
-            @click.stop="onArcClick(a)"
-            @mouseenter="hoverKey = a.key"
-            @focus="activeKey = focusKey = a.key; keyboardKey = isKeyboardFocus($event) ? a.key : null"
+            @click.stop="onArcClick(v.a)"
+            @mouseenter="hoverKey = v.a.key"
+            @focus="activeKey = focusKey = v.a.key; keyboardKey = isKeyboardFocus($event) ? v.a.key : null"
             @blur="focusKey = keyboardKey = null"
-            @keydown="onKeydown($event, a)"
+            @keydown="onKeydown($event, v.a)"
           >
             <path
-              :d="arcPath(a)"
+              :d="v.d"
               :style="{
-                fill: fillOf(a),
-                stroke: hotKey === a.key || matchKeys.has(a.key) ? chartTheme.text : chartTheme.surface,
-                opacity: arcOpacity(a),
+                fill: v.fill,
+                stroke: hotKey === v.a.key || matchKeys.has(v.a.key) ? chartTheme.text : chartTheme.surface,
+                opacity: arcOpacity(v.a),
               }"
-              :stroke-width="hotKey === a.key || matchKeys.has(a.key) ? 2 : 1"
+              :stroke-width="hotKey === v.a.key || matchKeys.has(v.a.key) ? 2 : 1"
             />
             <text
-              v-if="labelOf(a)"
-              :transform="`translate(${labelOf(a)!.x},${labelOf(a)!.y}) rotate(${labelOf(a)!.rotate})`"
+              v-if="v.label"
+              :transform="`translate(${v.label.x},${v.label.y}) rotate(${v.label.rotate})`"
               text-anchor="middle"
               dy="0.32em"
               font-size="11"
@@ -87,8 +88,8 @@
               paint-order="stroke"
               stroke-width="3"
               stroke-linejoin="round"
-              :style="{ fill: chartTheme.text, stroke: chartTheme.surface, opacity: arcOpacity(a) }"
-            >{{ a.node.data.name }}</text>
+              :style="{ fill: chartTheme.text, stroke: chartTheme.surface, opacity: arcOpacity(v.a) }"
+            >{{ v.a.node.data.name }}</text>
           </g>
         </g>
       </svg>
@@ -129,7 +130,7 @@
     </div>
     <span class="sr-only" aria-live="polite" data-search-announce>{{ searchLive }}</span>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
         <thead>
@@ -147,13 +148,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'
@@ -302,6 +304,8 @@ function arcLabelText(a: SunburstArc): string {
   if (a.node.children?.length) parts.push(i18n.value.sunburst.drillable(a.node.children.length))
   return parts.join(', ')
 }
+/** ✅ 每一塊的形狀、顏色、文字先算好：滑過時只有深淺在變，沒變的那幾塊跳過 */
+const arcViews = computed(() => layout.value.arcs.map((a) => ({ a, d: arcPath(a), fill: fillOf(a), label: labelOf(a), aria: arcLabelText(a) })))
 
 // ---- 互動 ----
 const hoverKey = ref<string | null>(null)

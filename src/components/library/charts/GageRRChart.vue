@@ -341,6 +341,7 @@ import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { bandNameAttrs, bandNames, axisRoom, pointTicks, strongTicks } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * GageRRChart —— 量測系統分析圖（Gage R&R，交叉設計、ANOVA 法）
@@ -505,11 +506,11 @@ const yDomains = computed(() => {
   out.set('components', d3.scaleLinear().domain([0, Math.max(100, d3.max(pcts) ?? 0)]).nice(5))
   out.set('range', d3.scaleLinear().domain([0, Math.max(r.rLimits.ucl, d3.max(r.cells, (c) => c.range) ?? 0) * 1.1 || 1]).nice(5))
   const means = r.cells.map((c) => c.mean)
-  lin('mean', Math.min(r.xLimits.lcl, ...means), Math.max(r.xLimits.ucl, ...means))
+  lin('mean', minOf(means, r.xLimits.lcl), maxOf(means, r.xLimits.ucl))
   const values = r.cells.flatMap((c) => c.values)
-  lin('byPart', Math.min(...values), Math.max(...values))
-  lin('byOperator', Math.min(...values), Math.max(...values))
-  lin('interaction', Math.min(...means), Math.max(...means))
+  lin('byPart', minOf(values), maxOf(values))
+  lin('byOperator', minOf(values), maxOf(values))
+  lin('interaction', minOf(means), maxOf(means))
   return out
 })
 const tickTexts = computed(() => {
@@ -716,7 +717,7 @@ const partDetail = computed(() => {
   })
   const all = rows.flatMap((x) => x.values)
   const worst = r.operators.length > 1 ? rows.reduce((a, b) => (Math.abs(b.diff) > Math.abs(a.diff) ? b : a)) : null
-  return { part: pt, mean, min: Math.min(...all), max: Math.max(...all), rows, worst }
+  return { part: pt, mean, min: minOf(all), max: maxOf(all), rows, worst }
 })
 
 const vTip = useTooltipFit()
@@ -762,7 +763,7 @@ function onCell(panel: GagePanel, { part, operator }: GageCell, inline: boolean)
 function partLines(pt: string): string[] {
   const s = t.value
   const vals = res.value!.cells.filter((c) => c.part === pt).flatMap((c) => c.values)
-  return [`${s.part} ${pt}`, `${s.mean} ${fmt(res.value!.partMeans.get(pt)!)}`, s.between(fmt(Math.min(...vals)), fmt(Math.max(...vals)))]
+  return [`${s.part} ${pt}`, `${s.mean} ${fmt(res.value!.partMeans.get(pt)!)}`, s.between(fmt(minOf(vals)), fmt(maxOf(vals)))]
 }
 function onPart(panel: GagePanel, pt: string): void {
   hoverPart.value = pt

@@ -5,6 +5,7 @@
  * 日期一律用「本地時間的年月日」計算（new Date(y, m, d)），不用毫秒加減：
  * 遇到日光節約時間的那一天不是 24 小時，用毫秒算會少一天或重複一天。
  */
+import { maxOf, minOf } from './extent'
 
 export interface CalendarDatum {
   /** 'YYYY-MM-DD' 或 Date */
@@ -57,8 +58,8 @@ export function valuesByDay(data: CalendarDatum[]): Map<string, number> {
 /** 範圍：有給 start / end 用給的；否則取資料的最早與最晚；都沒有時為最近 12 週 */
 export function calendarRange(data: CalendarDatum[], start?: string | Date | null, end?: string | Date | null, today = new Date()): { start: Date; end: Date } {
   const days = data.map((d) => toDay(d.date)).filter((d): d is Date => !!d)
-  const first = days.length ? new Date(Math.min(...days.map((d) => d.getTime()))) : null
-  const last = days.length ? new Date(Math.max(...days.map((d) => d.getTime()))) : null
+  const first = days.length ? new Date(minOf(days.map((d) => d.getTime()))) : null
+  const last = days.length ? new Date(maxOf(days.map((d) => d.getTime()))) : null
   const e = (end && toDay(end)) || last || toDay(today)!
   const s = (start && toDay(start)) || first || addDays(e, -83)
   return s <= e ? { start: s, end: e } : { start: e, end: s }

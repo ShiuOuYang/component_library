@@ -137,7 +137,7 @@
       <span>{{ colorTitle }}</span>
       <template v-if="colorMode === 'numeric'">
         <span>{{ fmt(colorDomain[0], colorDomain) }}</span>
-        <span class="h-2.5 w-32 rounded-sm" :style="{ background: `linear-gradient(to right, ${props.colorRange[0]}, ${props.colorRange[1]})` }" aria-hidden="true"></span>
+        <span class="h-2.5 w-32 rounded-sm" :style="{ background: `linear-gradient(to right, ${rampEnds[0]}, ${rampEnds[1]})` }" aria-hidden="true"></span>
         <span>{{ fmt(colorDomain[1], colorDomain) }}</span>
       </template>
       <template v-else>
@@ -170,6 +170,7 @@ import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { prefersReducedMotion } from '../shared/scroll'
+import { extentOf, maxOf, minOf } from './utils/extent'
 
 /**
  * ParallelCoordinatesChart —— 平行座標圖
@@ -296,6 +297,8 @@ function toggleReverse(a: ParallelAxis): void {
   liveText.value = i18n.value.parallel.reverseLive(a.label, next.includes(a.key))
 }
 const domains = computed(() => axisDomains(props.data, props.axes))
+/** ✅ 每一筆在各軸上的比例（反轉前；沒有值是 NaN）：畫線、滑過找線都用這一份，不用每次重讀整份資料 */
+const ratios = computed(() => new Map(props.axes.map(({ key }) => [key, Float64Array.from(props.data, (row) => axisRatio(row[key], domains.value[key]) ?? NaN)])))
 
 /** 圖的上面留多高：名稱一排或上下交錯兩排 */
 const TITLE_ROWS = [34, 52] as const
@@ -335,7 +338,7 @@ const side = computed(() => {
 const stagger = computed(() => {
   const n = orderedAxes.value.length
   if (n < 2) return false
-  const widest = Math.max(...orderedAxes.value.map(titleWidth))
+  const widest = maxOf(orderedAxes.value.map(titleWidth))
   return (effectiveWidth.value - side.value.left - side.value.right) / (n - 1) < widest + 10
 })
 const titleY = (i: number) => (stagger.value && i % 2 === 1 ? -40 : -22)
@@ -389,7 +392,7 @@ const brushOf = (key: string) => brushes.value[key]
 const brushY = (a: ParallelAxis): [number, number] => {
   const [p, q] = brushes.value[a.key]
   const ys = [yOf(a, p), yOf(a, q)]
-  return [Math.min(...ys), Math.max(...ys)]
+  return extentOf(ys)
 }
 const selectedIdx = computed(() => finiteRows.value.filter((i) => passesBrushes(props.data[i], brushes.value)))
 const selectedSet = computed(() => new Set(selectedIdx.value))
@@ -454,20 +457,24 @@ function clearAxis(key: string): void {
   setBrushes(next)
 }
 
-/** 某一筆在某條軸上的 y；缺值為 null */
-const rowY = (i: number, a: ParallelAxis): number | null => {
-  const r = axisRatio(props.data[i][a.key], domains.value[a.key], a.reverse)
-  return r === null ? null : plotH.value * (1 - r)
-}
+/** 每條軸上，某一筆的 y；缺值為 null */
+const rowYs = computed(() =>
+  orderedAxes.value.map(({ key, reverse }) => {
+    const col = ratios.value.get(key)!
+    const h = plotH.value
+    return (i: number): number | null => (Number.isNaN(col[i]) ? null : h * (1 - (reverse ? 1 - col[i] : col[i])))
+  }),
+)
+const axisXs = computed(() => orderedAxes.value.map((_, k) => axisX(k)))
 const lineGen = d3
   .line<[number, number] | null>()
   .defined((p) => p !== null)
   .x((p) => p![0])
   .y((p) => p![1])
 function pathOf(i: number): string {
-  const pts = orderedAxes.value.map((a, k) => {
-    const y = rowY(i, a)
-    return y === null ? null : ([axisX(k), y] as [number, number])
+  const pts = rowYs.value.map((yOfRow, k) => {
+    const y = yOfRow(i)
+    return y === null ? null : ([axisXs.value[k], y] as [number, number])
   })
   return lineGen(pts) ?? ''
 }
@@ -479,11 +486,10 @@ function localPoint(e: MouseEvent): [number, number] {
 }
 /** 指到哪一條線；選到的優先，它們畫在上面 */
 function lineAt(e: MouseEvent): number {
-  const axes = orderedAxes.value
+  const ys = rowYs.value
   const [x, y] = localPoint(e)
-  const k = Math.max(0, Math.min(axes.length - 2, Math.floor(x / step.value)))
-  const nearest = (rows: number[]) =>
-    rows[nearestSegment(rows.map((i) => [rowY(i, axes[k]), rowY(i, axes[k + 1])]), step.value, x - k * step.value, y, HIT)] ?? -1
+  const k = Math.max(0, Math.min(ys.length - 2, Math.floor(x / step.value)))
+  const nearest = (rows: number[]) => rows[nearestSegment(rows.map((i) => [ys[k](i), ys[k + 1](i)]), step.value, x - k * step.value, y, HIT)] ?? -1
   const hit = hasBrushes.value ? nearest(selectedIdx.value) : -1
   return hit < 0 ? nearest(finiteRows.value) : hit
 }
@@ -509,10 +515,12 @@ const categoryColor = (c: string) => {
 }
 // 連續色階要實際的顏色才能內插：借 DOM 算出 CSS 變數的值（主題改變時重算）
 const themeTick = ref(0)
+/** 🔧 少於兩種顏色湊不成漸層：用預設的兩端 */
+const rampEnds = computed(() => (props.colorRange?.length >= 2 ? props.colorRange : [chartPalette.primary, chartPalette.critical]))
 const interp = computed(() => {
   void themeTick.value
   const host = containerRef.value
-  return d3.interpolateRgb(resolveCanvasColor(props.colorRange[0], host), resolveCanvasColor(props.colorRange[1], host))
+  return d3.interpolateRgb(resolveCanvasColor(rampEnds.value[0], host), resolveCanvasColor(rampEnds.value[1], host))
 })
 function colorOf(i: number): string {
   const row = props.data[i]
@@ -606,7 +614,7 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
 function axisLabel(a: ParallelAxis): string {
   const d = domains.value[a.key]
   const b = brushOf(a.key)
-  return i18n.value.parallel.axis(a.label, fmt(d[0], d), fmt(d[1], d), b ? i18n.value.parallel.brushed(fmt(Math.min(...b), d), fmt(Math.max(...b), d)) : '')
+  return i18n.value.parallel.axis(a.label, fmt(d[0], d), fmt(d[1], d), b ? i18n.value.parallel.brushed(fmt(minOf(b), d), fmt(maxOf(b), d)) : '')
 }
 
 // ---- 滑過 ----

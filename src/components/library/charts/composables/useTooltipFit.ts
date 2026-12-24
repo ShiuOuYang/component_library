@@ -223,6 +223,8 @@ export function useTooltipFit(): ObjectDirective<HTMLElement, void, 'left' | 'ou
         pulled: false,
       }
       open.set(el, tip)
+      // ✅ 自己一層：跟著滑鼠移動時，底下的圖不用重畫（幾千條線的圖差很多）
+      el.style.willChange = 'transform'
       place(el, tip)
     },
     updated(el) {

@@ -114,6 +114,7 @@
         <!-- 設限：曲線上的短直線 -->
         <g v-if="props.showCensored" pointer-events="none" aria-hidden="true">
           <template v-for="gv in groupViews" :key="`cs-${gv.group.key}`">
+            <path v-if="gv.manyCensors" :d="gv.manyCensors" fill="none" :style="{ stroke: gv.color }" stroke-width="1.5" :stroke-opacity="gv.dim ? 0.3 : 1" data-censors />
             <line
               v-for="(c, ci) in gv.censors"
               :key="ci"
@@ -183,7 +184,7 @@
       <p>{{ t.comparisonNote(timeText(comparison.tau), alphaText) }}</p>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -207,7 +208,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -215,18 +216,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
-import { compareSurvival, logRank, numberAtRisk, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup, type SurvivalStep } from './utils/survival'
+import { compareSurvival, logRank, numberAtRisk, stepAt, survivalAt, survivalGroups, survivalQuantile, type SurvivalGroup } from './utils/survival'
+import { MANY_DOTS, dotPath, lineRows } from './utils/thin'
 import { estimateTextWidth } from './utils/chartText'
 import { tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { nameClipper } from '../shared/textClip'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * SurvivalChart —— 存活曲線（Kaplan–Meier）
@@ -412,7 +416,7 @@ const RISK_ROW = 14
 const riskH = computed(() => (props.showAtRisk ? (groups.value.length + 1) * RISK_ROW + 6 : 0))
 const M = computed(() => {
   // 組名放在數字左邊，最多讓出 90px
-  const names = props.showAtRisk ? Math.min(90, Math.max(0, ...groups.value.map((g) => estimateTextWidth(labelText(g.key), 10)))) + 18 : 0
+  const names = props.showAtRisk ? Math.min(90, maxOf(groups.value.map((g) => estimateTextWidth(labelText(g.key), 10)), 0)) + 18 : 0
   return { l: Math.max(40, names), r: 14, t: 10, b: 34 + riskH.value }
 })
 const shortGroup = computed(() => nameClipper(groups.value.map((g) => labelText(g.key)), M.value.l - 16, { size: 10 }))
@@ -421,7 +425,7 @@ const plotW = computed(() => Math.max(10, svgWidth.value - M.value.l - M.value.r
 const plotH = computed(() => Math.max(10, svgHeight.value - M.value.t - M.value.b))
 const xDomain = computed<[number, number]>(() => {
   if (props.timeDomain) return props.timeDomain
-  const max = Math.max(0, ...groups.value.map(lastTime))
+  const max = maxOf(groups.value.map(lastTime), 0)
   return [0, max > 0 ? max : 1]
 })
 const xScale = computed(() => d3.scaleLinear().domain(xDomain.value).range([M.value.l, M.value.l + plotW.value]))
@@ -439,11 +443,7 @@ const colorOf = (i: number) => palette.value[i] ?? chartPalette.other
 
 /** 撐過 t 的比例與信賴區間、仍在觀察的數量 */
 function stateAt(g: SurvivalGroup, time: number): { survival: number; lower: number; upper: number; atRisk: number } {
-  let st: SurvivalStep = g.steps[0]
-  for (const s of g.steps) {
-    if (s.time <= time) st = s
-    else break
-  }
+  const st = stepAt(g.steps, time)!
   return { survival: st.survival, lower: st.lower, upper: st.upper, atRisk: numberAtRisk(g, time) }
 }
 
@@ -489,14 +489,18 @@ const groupViews = computed(() => {
   const clampX = (v: number) => x(Math.max(d0, Math.min(d1, v)))
   return groups.value.map((group, index) => {
     const end = lastTime(group)
+    // ✅ 幾萬步的階梯：同一欄像素裡只留頭尾
+    const px = group.steps.map((s) => clampX(s.time))
+    const steps = lineRows(px, group.steps.map((s) => yOf(s.survival)), group.steps.map((s) => yOf(s.lower)), group.steps.map((s) => yOf(s.upper))).map((i) => group.steps[i])
     // 階梯：每一步畫到下一步的時間，最後一段畫到最後觀察時間
-    const pts = group.steps.map((s, i) => ({ s, next: i + 1 < group.steps.length ? group.steps[i + 1].time : end }))
+    const pts = steps.map((s, i) => ({ s, next: i + 1 < steps.length ? steps[i + 1].time : end }))
     const line = pts.map((p, i) => `${i ? 'L' : 'M'}${clampX(p.s.time)},${yOf(p.s.survival)}H${clampX(p.next)}`).join('')
     const upper = pts.map((p, i) => `${i ? 'L' : 'M'}${clampX(p.s.time)},${yOf(p.s.upper)}H${clampX(p.next)}`).join('')
     const lower = [...pts].reverse().map((p) => `L${clampX(p.next)},${yOf(p.s.lower)}H${clampX(p.s.time)}`).join('')
     const censors = group.records
       .filter((r) => !r.event && r.time >= d0 && r.time <= d1)
       .map((r) => ({ x: x(r.time), y: yOf(survivalAt(group.steps, r.time) ?? 1) }))
+    const many = censors.length > MANY_DOTS
     const selected = selIndex.value === index
     const lifeAt = lifeOf(group)
     return {
@@ -505,7 +509,8 @@ const groupViews = computed(() => {
       color: colorOf(index),
       line,
       band: `${upper}${lower}Z`,
-      censors,
+      censors: many ? [] : censors,
+      manyCensors: many ? dotPath(censors.map((c) => c.x), censors.map((c) => c.y - 4), { mark: 'v8' }) : '',
       medianX: lifeAt !== null && lifeAt <= d1 ? x(lifeAt) : null,
       probeY: probe.value !== null ? yOf(stateAt(group, probe.value).survival) : null,
       selected,
@@ -526,7 +531,7 @@ useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
-  const top = Math.max(...d.rows.map((r) => r.survival))
+  const top = maxOf(d.rows.map((r) => r.survival))
   return tooltipPlacement(xScale.value(d.time), yOf(top), svgWidth.value, svgHeight.value)
 })
 const probeText = computed(() => {

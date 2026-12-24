@@ -416,4 +416,10 @@ describe('v-tip：收乾淨', () => {
     await t.open(100, 80, { w: 40, h: 40 })
     expect(t.box().left).toBe(142)
   })
+
+  it('自己一層：游標移動時只搬動它，不重畫底下的圖', async () => {
+    const s = scene()
+    await s.open(100, 80)
+    expect(s.tip().style.willChange).toBe('transform')
+  })
 })

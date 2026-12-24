@@ -115,8 +115,11 @@
 
         <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @mousemove="onMove" @pointermove="onTouchMove" @click="onClick" />
 
-        <!-- 點 -->
+        <!-- 點：很多時合成路徑、自己一層（滑過時不用重畫），滑過、選取、排除的另外畫 -->
         <g pointer-events="none">
+          <g v-if="many" class="will-change-transform">
+            <path v-for="l in layers" :key="l.key" :d="l.d" fill="none" :stroke-width="dotR * 2" stroke-linecap="round" :style="{ stroke: l.color }" :stroke-opacity="l.dim ? 0.2 : 0.85" data-dots />
+          </g>
           <circle
             v-for="pv in pointViews"
             :key="pv.p.index"
@@ -172,9 +175,9 @@
       <button v-if="props.excludable" type="button" class="ba-link" data-export-ignore data-include-all @click="setExcluded([])">{{ t.includeAll }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <caption>{{ t.tableCaption(props.title || t.title) }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.sampleHeader }}</th>
@@ -185,7 +188,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in points" :key="p.index">
+          <tr v-for="p in tableRows" :key="p.index">
             <th scope="row">{{ p.label }}</th>
             <td>{{ fmt(p.a) }}</td>
             <td>{{ fmt(p.b) }}</td>
@@ -194,7 +197,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -202,11 +205,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem, useItemMoves } from './composables/useFollowItem'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { usePresent } from './composables/usePresent'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -220,9 +225,12 @@ import {
   type BlandAltmanPoint,
   type BlandAltmanStatus,
 } from './utils/blandAltman'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * BlandAltmanChart —— Bland–Altman 一致性分析圖
@@ -474,8 +482,8 @@ const yDomain = computed<[number, number]>(() => {
     if (props.showConfidence) vs.push(s.lowerCI[0], s.upperCI[1])
   }
   if (props.acceptableLimit !== null && props.acceptableLimit >= 0) vs.push(-props.acceptableLimit, props.acceptableLimit)
-  let lo = Math.min(...vs)
-  let hi = Math.max(...vs)
+  let lo = minOf(vs)
+  let hi = maxOf(vs)
   if (lo === hi) {
     lo -= 1
     hi += 1
@@ -509,8 +517,8 @@ const yOf = (v: number) => ys.value(v)
 const yTicks = computed(() => yTickValues.value.map((v) => ({ v, y: Math.round(yOf(v)) + 0.5, label: tickLabel(v) })))
 const xDomain = computed<[number, number]>(() => {
   const ms = points.value.map((p) => p.mean)
-  let lo = Math.min(...ms)
-  let hi = Math.max(...ms)
+  let lo = minOf(ms)
+  let hi = maxOf(ms)
   if (!Number.isFinite(lo)) return [0, 1]
   if (lo === hi) {
     lo -= Math.abs(lo) * 0.1 || 1
@@ -572,21 +580,40 @@ const selectedPoint = computed(() => (selState.value === null ? null : (points.v
 const hoverPoint = computed(() => (hoverIndex.value === null ? null : (points.value.find((p) => p.index === hoverIndex.value) ?? null)))
 const tooltipVisible = computed(() => hoverPoint.value !== null)
 
+/** 每一點在圖上的位置 */
+const at = computed(() => ({ px: Float64Array.from(points.value, (p) => xs.value(p.mean)), py: Float64Array.from(points.value, (p) => yOf(p.diff)) }))
+const lookOf = (p: BlandAltmanPoint) => {
+  const g = groupOf(p)
+  return {
+    color: statusOf(p) === 'inside' || groups.value.length > 1 ? colorOf(g) : chartPalette.critical,
+    dim: activeGroup.value !== null && g !== activeGroup.value,
+  }
+}
+/** 點太多：合成路徑來畫，只有滑過、選取、排除的一點一個元素 */
+const many = computed(() => points.value.length > MANY_DOTS)
+const dotR = computed(() => dotRadius(points.value.length, 3.5))
+const layers = computed(() => {
+  if (!many.value) return []
+  const { px, py } = at.value
+  const shown = points.value.map((p) => !excludedSet.value.has(p.index))
+  return dotLayers(px.map((x, i) => (shown[i] ? x : NaN)), py, (i) => lookOf(points.value[i]), { r: dotR.value })
+})
+const excludedPoints = computed(() => points.value.filter((p) => excludedSet.value.has(p.index)))
+const drawnPoints = computed(() => {
+  if (!many.value) return points.value
+  return [...new Set([...excludedPoints.value, selectedPoint.value, hoverPoint.value])].filter((p) => p !== null)
+})
 const pointViews = computed(() =>
-  points.value.map((p) => {
-    const g = groupOf(p)
-    return {
-      p,
-      x: xs.value(p.mean),
-      y: yOf(p.diff),
-      color: statusOf(p) === 'inside' || groups.value.length > 1 ? colorOf(g) : chartPalette.critical,
-      status: statusOf(p),
-      excluded: excludedSet.value.has(p.index),
-      selected: selectedPoint.value?.index === p.index,
-      hover: hoverPoint.value?.index === p.index,
-      dim: activeGroup.value !== null && g !== activeGroup.value,
-    }
-  })
+  drawnPoints.value.map((p) => ({
+    p,
+    x: xs.value(p.mean),
+    y: yOf(p.diff),
+    ...lookOf(p),
+    status: statusOf(p),
+    excluded: excludedSet.value.has(p.index),
+    selected: selectedPoint.value?.index === p.index,
+    hover: hoverPoint.value?.index === p.index,
+  }))
 )
 
 const selectedText = computed(() => {
@@ -599,6 +626,8 @@ const tooltipData = computed<BlandAltmanTooltip | null>(() => {
   return p ? { point: p, status: statusOf(p), group: groupOf(p) } : null
 })
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => points.value)
 useKeepFocus()
 const tooltipStyle = computed(() => {
   const p = hoverPoint.value
@@ -626,17 +655,9 @@ function nearest(event: MouseEvent): BlandAltmanPoint | null {
   const rect = svg?.getBoundingClientRect()
   const mx = event.clientX - (rect?.left ?? 0)
   const my = event.clientY - (rect?.top ?? 0)
-  let best: BlandAltmanPoint | null = null
-  let bd = 32 * 32
-  for (const p of points.value) {
-    if (activeGroup.value !== null && groupOf(p) !== activeGroup.value) continue
-    const d = (xs.value(p.mean) - mx) ** 2 + (yOf(p.diff) - my) ** 2
-    if (d < bd) {
-      bd = d
-      best = p
-    }
-  }
-  return best
+  // 圖例挑了一組：其他組的不找
+  const near = nearestPointIndex(at.value.px, at.value.py, mx, my, 32, (i) => activeGroup.value === null || groupOf(points.value[i]) === activeGroup.value)
+  return points.value[near] ?? null
 }
 function onMove(event: MouseEvent): void {
   const p = nearest(event)
@@ -677,13 +698,12 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (k === 'n' || k === 'p') {
-    const out = list.filter((p) => statusOf(p) !== 'inside' && !excludedSet.value.has(p.index))
+    const out = d3.range(list.length).filter((i) => statusOf(list[i]) !== 'inside' && !excludedSet.value.has(list[i].index))
     if (!out.length) return
     event.preventDefault()
     const base = cur < 0 ? (k === 'n' ? -1 : list.length) : cur
-    const pos = (p: BlandAltmanPoint) => list.indexOf(p)
-    const next = k === 'n' ? (out.find((p) => pos(p) > base) ?? out[0]) : ([...out].reverse().find((p) => pos(p) < base) ?? out[out.length - 1])
-    show(next)
+    const next = k === 'n' ? (out.find((i) => i > base) ?? out[0]) : ([...out].reverse().find((i) => i < base) ?? out[out.length - 1])
+    show(list[next])
     return
   }
   if (k === 'x' && props.excludable && !event.ctrlKey && !event.metaKey && !event.altKey) {

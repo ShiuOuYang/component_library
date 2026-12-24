@@ -5,6 +5,7 @@
  * 正的一邊、負的一邊各自切成 bands 層，每層摺疊到同一列、顏色一層比一層深 ——
  * 同樣的高度能看出比一般折線圖大好幾倍的變化。
  */
+import { maxOf, minOf } from './extent'
 
 export type HorizonTime = number | string | Date
 
@@ -71,11 +72,11 @@ export function horizonRows(series: readonly HorizonSeriesInput[], baseline: num
         }
       }
       stats = {
-        min: Math.min(...vals),
-        max: Math.max(...vals),
+        min: minOf(vals),
+        max: maxOf(vals),
         mean,
         last: lastV,
-        maxAbs: Math.max(...points.filter((p) => p.d !== null).map((p) => Math.abs(p.d!))),
+        maxAbs: maxOf(points.filter((p) => p.d !== null).map((p) => Math.abs(p.d!))),
         n: vals.length,
       }
     }

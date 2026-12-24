@@ -11,6 +11,7 @@ import { axisSpace } from '../../utils/layerExtent'
 import { toNumericDomain } from './helpers'
 import { MAX_ZOOM_OUT, WHEEL_ZOOM_SPEED, type WheelTarget } from './types'
 import type { DualAxisContext } from './context'
+import { maxOf, minOf } from '../../utils/extent'
 
 export function useWheelZoom(ctx: DualAxisContext) {
   const { props, emit, plotRef, xScale, yLeftScale, yRightScale, xZoomBounds, yLeftZoomBounds, yRightZoomBounds, yLeftBaseDomain, yRightBaseDomain, baseXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight, layout } = ctx
@@ -379,7 +380,7 @@ export function useWheelZoom(ctx: DualAxisContext) {
     if (next === null) {
       // 全覽的範圍（重設後看到的）若與邊界相同，就直接清除縮放
       const base = (target === 'yLeft' ? yLeftBaseDomain.value : yRightBaseDomain.value) ?? bounds;
-      next = Math.min(...base) === bounds[0] && Math.max(...base) === bounds[1] ? null : [bounds[0], bounds[1]];
+      next = minOf(base) === bounds[0] && maxOf(base) === bounds[1] ? null : [bounds[0], bounds[1]];
     }
     if (target === 'yLeft') currentYLeftDomain.value = next;
     else currentYRightDomain.value = next;

@@ -191,17 +191,17 @@
     </div>
 
     <!-- 給螢幕閱讀器的資料表：每一條連線 -->
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ props.title || i18n.network.title }}</caption>
+        <caption>{{ props.title || i18n.network.title }}{{ tableNote }}</caption>
         <thead>
           <tr><th scope="col">{{ i18n.network.source }}</th><th scope="col">{{ i18n.network.target }}</th><th scope="col">{{ i18n.network.weight }}</th></tr>
         </thead>
         <tbody>
-          <tr v-for="l in graph.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmt(l.value) }}</td></tr>
+          <tr v-for="l in tableRows" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmt(l.value) }}</td></tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -209,11 +209,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { usePresent } from './composables/usePresent'
 import { usePointerDrag } from './composables/usePointerDrag'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { isKeyboardFocus } from './utils/keyboardFocus'
@@ -605,6 +607,8 @@ function nodeLines(n: NetworkNode): string[] {
 const nodeAria = (n: NetworkNode) => [...nodeLines(n), ...(n.fx != null ? [i18n.value.network.pinned] : [])].join(i18n.value.network.separator)
 const ariaLabel = computed(() => i18n.value.network.ariaLabel(props.title || i18n.value.network.title, graph.value.nodes.length, graph.value.links.length))
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => graph.value.links)
 useKeepFocus()
 const tip = computed(() => {
   void version.value
@@ -862,8 +866,11 @@ function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
   void nextTick(() => nodeEls.get(id)?.focus())
 }
 
+// 🔧 每個欄位都讀過，直接改某個節點的名稱、數值也會更新（原本要換一個新的陣列）
+const nodeRows = computed(() => props.nodes.map((n) => ({ ...n })))
+const linkRows = computed(() => props.links.map((l) => ({ ...l })))
 // 宣告都完成後才第一次排版（rebuild 會用到上面的 view、hiddenGroups）
-watch([() => props.nodes, () => props.links, () => props.directed, viewW, viewH, () => props.linkDistance, () => props.groupPull, () => props.sizeBy, () => props.nodeSize], rebuild, {
+watch([nodeRows, linkRows, () => props.directed, viewW, viewH, () => props.linkDistance, () => props.groupPull, () => props.sizeBy, () => props.nodeSize], rebuild, {
   immediate: true,
 })
 

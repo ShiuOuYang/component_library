@@ -48,17 +48,18 @@
           </template>
           <text v-for="tk in xTicks" :key="+tk" :x="sx(+tk)" :y="svgHeight - M.b + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ dateTick(tk) }}</text>
         </g>
-        <!-- 帶狀：完成在最下面 -->
-        <path
-          v-for="(s, k) in bands"
-          :key="s.stage"
-          :d="s.d"
-          :style="{ fill: colorOf(k), stroke: chartTheme.surface }"
-          stroke-width="0.75"
-          :fill-opacity="highlight === null || highlight === k ? 0.85 : 0.25"
-          :data-band="s.stage"
-          aria-hidden="true"
-        />
+        <!-- 帶狀：完成在最下面。✅ 資料多時自成一層：滑過只動游標，帶子不用跟著重畫 -->
+        <g :class="{ 'will-change-transform': points.length * props.stages.length > MANY_DOTS }" aria-hidden="true">
+          <path
+            v-for="(s, k) in bands"
+            :key="s.stage"
+            :d="s.d"
+            :style="{ fill: colorOf(k), stroke: chartTheme.surface }"
+            stroke-width="0.75"
+            :fill-opacity="highlight === null || highlight === k ? 0.85 : 0.25"
+            :data-band="s.stage"
+          />
+        </g>
         <!-- 選取的區間（拖曳中為虛線框） -->
         <rect
           v-if="rangeView"
@@ -150,6 +151,8 @@ import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
+import { MANY_DOTS, lineRows } from './utils/thin'
 
 /**
  * CumulativeFlowChart —— 累積流量圖（CFD）
@@ -240,7 +243,7 @@ const sx = (t: number) => xScale.value(new Date(t))
 const yScale = computed(() =>
   d3
     .scaleLinear()
-    .domain([0, Math.max(1, ...points.value.map((p) => p.cum[0] ?? 0))])
+    .domain([0, maxOf(points.value.map((p) => p.cum[0] ?? 0), 1)])
     .range([MY.t + plotH.value, MY.t])
     .nice(),
 )
@@ -252,14 +255,17 @@ const xTicks = computed(() => xScale.value.ticks(Math.max(4, Math.floor(plotW.va
 const dateTick = (d: Date) => d3.utcFormat('%m/%d')(d)
 
 const bands = computed(() => {
-  const last = props.stages.length - 1
+  const px = points.value.map((p) => sx(p.t))
+  /** 每個階段的上緣；下緣是下一個階段的上緣，最後一個階段的下緣是 0 */
+  const edges = [...props.stages.map((_, k) => points.value.map((p) => sy(p.cum[k]))), points.value.map(() => sy(0))]
   return props.stages.map((stage, k) => {
     const area = d3
-      .area<CfdPoint>()
-      .x((p) => sx(p.t))
-      .y0((p) => sy(k === last ? 0 : p.cum[k + 1]))
-      .y1((p) => sy(p.cum[k]))
-    return { stage, d: area(points.value) ?? '' }
+      .area<number>()
+      .x((i) => px[i])
+      .y0((i) => edges[k + 1][i])
+      .y1((i) => edges[k][i])
+    // 天數比像素多很多時，只畫看得出差別的
+    return { stage, d: area(lineRows(px, edges[k], edges[k + 1])) ?? '' }
   })
 })
 

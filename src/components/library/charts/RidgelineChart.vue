@@ -133,7 +133,7 @@
       <button type="button" class="rl-link" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.ridgeline.title }}</caption>
         <thead>
@@ -149,7 +149,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -157,6 +157,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
@@ -175,6 +176,7 @@ import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { maxOf } from './utils/extent'
 
 /**
  * RidgelineChart —— 山脊圖（多組分佈）
@@ -272,7 +274,7 @@ const series = computed(() =>
   ridgelineGroups(props.series, { bandwidth: props.bandwidth, resolution: props.resolution, domain: props.domain, spec: spec.value, method: props.quartileMethod })
 )
 const ordered = computed(() => sortRidgelineGroups(series.value.groups, props.sort, props.sortDescending))
-const maxPeak = computed(() => Math.max(0, ...series.value.groups.map((g) => g.peak)))
+const maxPeak = computed(() => maxOf(series.value.groups.map((g) => g.peak), 0))
 
 // ---- 尺寸 ----
 const chartWidth = computed(() => Math.max(160, effectiveWidth.value))
@@ -304,7 +306,7 @@ const specLines = computed(() => {
     return { ...o, labelX: at.x, row: Math.round(-at.y / SPEC_ROW) }
   })
 })
-const EDGE = computed(() => ({ top: 22 + SPEC_ROW * Math.max(0, ...specLines.value.map((o) => o.row)), bottom: 22 }))
+const EDGE = computed(() => ({ top: 22 + SPEC_ROW * maxOf(specLines.value.map((o) => o.row), 0), bottom: 22 }))
 /** 共有幾列高：第一列的曲線會往上超出 overlap 列 */
 const rowUnits = computed(() => Math.max(1, ordered.value.length) + Math.max(0, props.overlap))
 const rowsHeight = (rowHeight: number) => EDGE.value.top + EDGE.value.bottom + rowUnits.value * rowHeight

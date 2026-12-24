@@ -200,6 +200,7 @@
             <g
               v-for="bar in visibleBars"
               :key="bar.task.key + ':' + bar.task.index"
+              v-memo="[bar, hoverIndex === bar.taskIndex, criticalSet, overdueSet, criticalFocus, editable, barHeight, barRadius]"
               class="gantt-task"
               :class="{
                 'is-hovered': hoverIndex === bar.taskIndex,
@@ -366,6 +367,7 @@ import {
   type GanttTask,
 } from './utils/gantt'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * GanttChart —— 甘特圖
@@ -1223,7 +1225,7 @@ const criticalPath = computed(() => (props.showCritical ? ganttCriticalPath(task
 const criticalSet = computed(() => new Set(criticalPath.value))
 const criticalText = computed(() => {
   const l = criticalPath.value
-  return l.length ? i18n.value.gantt.critical(l.length, formatTime(Math.max(...l.map((i) => tasks.value[i].displayEnd)))) : ''
+  return l.length ? i18n.value.gantt.critical(l.length, formatTime(maxOf(l.map((i) => tasks.value[i].displayEnd)))) : ''
 })
 /** 一段時間裡的非工作時間（週末、假日） */
 const offTime = (a: number, b: number) =>
@@ -1390,8 +1392,7 @@ const tooltipLines = computed(() => {
   if (t.status) lines.push(kv(g.status, t.statusLabel))
   if (!task || t.milestone) {
     lines.push(kv(g.time, formatTime(t.start.getTime())))
-    if (task) lines.push(...checkLines(hoverIndex.value))
-    return lines
+    return task ? [...lines, ...checkLines(hoverIndex.value)] : lines
   }
   // 拖曳中顯示預覽的時間
   const start = t.start.getTime()
@@ -1399,8 +1400,7 @@ const tooltipLines = computed(() => {
   const shift = task.end - task.displayEnd
   lines.push(kv(g.start, formatTime(start)), kv(g.end, formatTime(end - shift)), kv(g.duration, formatDuration(end - start, l)))
   if (t.progress !== null) lines.push(kv(g.progress, `${Math.round(t.progress * 100)}%`))
-  if (!drag.value) lines.push(...checkLines(hoverIndex.value))
-  return lines
+  return drag.value ? lines : [...lines, ...checkLines(hoverIndex.value)]
 })
 
 const vTip = useTooltipFit()

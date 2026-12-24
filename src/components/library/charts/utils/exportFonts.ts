@@ -6,6 +6,7 @@
  * 所以要把字型檔放進 SVG 裡。中文字型切成上百個小檔（unicode-range），只拿圖上的字用到的那幾個；
  * 頁面已經載入過，多半直接從瀏覽器的快取拿。
  */
+import { minOf } from './extent'
 
 /** 用同一種字寫的字 */
 interface Use {
@@ -122,7 +123,7 @@ function pick(uses: Use[], faces: Face[]): Face[] {
   for (const use of uses) {
     for (const family of use.families) {
       const own = faces.filter((face) => face.family === family)
-      const nearest = Math.min(...own.map((face) => distance(face, use)))
+      const nearest = minOf(own.map((face) => distance(face, use)))
       for (const face of own) {
         if (distance(face, use) !== nearest || picked.has(face)) continue
         if (!face.ranges || [...use.codes].some((code) => face.ranges!.some(([from, to]) => code >= from && code <= to))) picked.add(face)

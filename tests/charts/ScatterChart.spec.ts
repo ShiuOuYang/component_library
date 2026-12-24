@@ -236,6 +236,30 @@ describe('ScatterChart', () => {
     document.documentElement.classList.remove('dark')
   })
 
+  it('Canvas：幾種顏色輪流疊、沒有哪一種蓋住全部；滑過圖例時其他分類變淡', async () => {
+    const drawn: { color: string; alpha: number }[] = []
+    const ctx = { setTransform() {}, clearRect: () => (drawn.length = 0), beginPath() {}, moveTo() {}, arc() {}, fill: () => drawn.push({ color: ctx.fillStyle, alpha: ctx.globalAlpha }), fillStyle: '', globalAlpha: 1 }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never)
+    const mixed = Array.from({ length: 40 }, (_, i) => ({ x: i % 10, y: (i * 7) % 10, category: 'AB'[i % 2] }))
+    const { w } = mountIt({ data: mixed, canvasThreshold: 5 })
+    await nextTick()
+    await nextTick()
+    const [a, b] = [drawn[0].color, drawn[1].color]
+    expect(a).not.toBe(b)
+    expect(drawn.map((d) => d.color)).toEqual(Array.from({ length: 20 }, (_, i) => (i % 2 ? b : a)))
+
+    const alphas = () => [a, b].map((color) => [...new Set(drawn.filter((d) => d.color === color).map((d) => d.alpha))])
+    const [[normal]] = alphas()
+    await w.findAll('[role="group"] button')[0].trigger('mouseenter')
+    await nextTick()
+    expect(alphas()).toEqual([[normal], [0.15]])
+    // 淡的在下面
+    expect(drawn[0].color).toBe(b)
+    await w.findAll('[role="group"] button')[0].trigger('mouseleave')
+    await nextTick()
+    expect(alphas()).toEqual([[normal], [normal]])
+  })
+
   it('Canvas 拿不到 context 時不出錯', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     const { w } = mountIt({ canvasThreshold: 1 })

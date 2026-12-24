@@ -68,20 +68,22 @@
 
         <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" data-hit @mousemove="onMove" />
 
-        <!-- 面積：由下往上 -->
-        <path
-          v-for="lv in layerViews"
-          :key="lv.key"
-          :d="lv.d"
-          :style="{ fill: lv.color, stroke: chartTheme.surface }"
-          :fill-opacity="lv.dim ? 0.18 : lv.selected ? 0.95 : 0.8"
-          stroke-width="0.75"
-          class="cursor-pointer"
-          :data-layer="lv.key"
-          :data-selected="lv.selected ? '' : undefined"
-          @mousemove="onMove"
-          @click="onLayerClick(lv.key)"
-        />
+        <!-- 面積：由下往上。✅ 資料多時自成一層：滑過只動十字線，面積不用跟著重畫 -->
+        <g :class="{ 'will-change-transform': many }">
+          <path
+            v-for="lv in layerViews"
+            :key="lv.key"
+            :d="lv.d"
+            :style="{ fill: lv.color, stroke: chartTheme.surface }"
+            :fill-opacity="lv.dim ? 0.18 : lv.selected ? 0.95 : 0.8"
+            stroke-width="0.75"
+            class="cursor-pointer"
+            :data-layer="lv.key"
+            :data-selected="lv.selected ? '' : undefined"
+            @mousemove="onMove"
+            @click="onLayerClick(lv.key)"
+          />
+        </g>
 
         <!-- 選取的一段：兩側蓋淡 -->
         <g v-if="spanView" pointer-events="none" aria-hidden="true" data-range-band>
@@ -166,9 +168,9 @@
       <button type="button" class="sa-link" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <caption>{{ t.tableCaption(props.title || t.title) }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.periodHeader }}</th>
@@ -177,14 +179,14 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(x, i) in stack.xs" :key="i">
+          <tr v-for="(x, i) in tableRows" :key="i">
             <th scope="row">{{ labelText(x) }}</th>
             <td v-for="l in stack.layers" :key="l.key">{{ fmt(l.points[i].value) }}</td>
             <td>{{ fmt(stack.totals[i]) }}</td>
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -192,9 +194,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -205,6 +209,8 @@ import { averageShare, stackKeys, peakShare, stackSeries, stackSpanSummary, type
 import { baseFirst } from './utils/stackedBar'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
+import { MANY_DOTS, lineRows } from './utils/thin'
 
 /**
  * StackedAreaChart —— 堆疊面積圖
@@ -410,17 +416,20 @@ const cur = computed(() => (active.value !== null && active.value < n.value ? ac
 const tooltipVisible = computed(() => cur.value !== null)
 const selLayer = computed<StackLayer | null>(() => (props.selected === null ? null : (stack.value.layers.find((l) => l.key === String(props.selected)) ?? null)))
 
+const many = computed(() => n.value * stack.value.layers.length > MANY_DOTS)
 const layerViews = computed(() => {
-  const area = d3
-    .area<{ y0: number; y1: number }>()
-    .x((_, i) => xOf(i))
-    .y0((p) => yScale.value(p.y0))
-    .y1((p) => yScale.value(p.y1))
-    .curve(curveFactory.value)
+  const px = stack.value.xs.map((_, i) => xOf(i))
   return stack.value.layers.map((layer) => {
-    // 只有一期時畫成一段窄條
-    const pts = n.value === 1 ? [layer.points[0], layer.points[0]] : layer.points
-    const d = n.value === 1 ? `M${xOf(0) - 6},${yScale.value(pts[0].y0)}H${xOf(0) + 6}V${yScale.value(pts[0].y1)}H${xOf(0) - 6}Z` : (area(pts) ?? '')
+    const y0 = layer.points.map((p) => yScale.value(p.y0))
+    const y1 = layer.points.map((p) => yScale.value(p.y1))
+    const area = d3
+      .area<number>()
+      .x((i) => px[i])
+      .y0((i) => y0[i])
+      .y1((i) => y1[i])
+      .curve(curveFactory.value)
+    // 只有一期時畫成一段窄條；期數比像素多很多時，只畫看得出差別的
+    const d = n.value === 1 ? `M${px[0] - 6},${y0[0]}H${px[0] + 6}V${y1[0]}H${px[0] - 6}Z` : (area(lineRows(px, y0, y1)) ?? '')
     const selected = selLayer.value?.key === layer.key
     return { key: layer.key, layer, d, color: colorOf(layer.key), selected, dim: !!selLayer.value && !selected }
   })
@@ -441,11 +450,13 @@ function tooltipAt(i: number): StackedAreaTooltip {
 }
 const tooltipData = computed(() => (cur.value === null ? null : tooltipAt(cur.value)))
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => stack.value.xs)
 useKeepFocus()
 const tooltipStyle = computed(() => {
   const d = tooltipData.value
   if (!d) return {}
-  const top = Math.max(...stack.value.layers.map((l) => l.points[d.index].y1))
+  const top = maxOf(stack.value.layers.map((l) => l.points[d.index].y1))
   return tooltipPlacement(xOf(d.index), yScale.value(top), svgWidth.value, svgHeight.value)
 })
 

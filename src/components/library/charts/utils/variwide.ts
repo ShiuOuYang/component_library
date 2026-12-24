@@ -4,6 +4,7 @@
  * 高度是比率（不良率、單位成本），寬度是量（產量、工時），面積 = 高 × 寬 就是實際影響（不良數、總成本）。
  * 只看比率會高估小量的項目，只看量又看不出效率；兩者放一起就知道該先處理哪個。
  */
+import { maxOf, minOf } from './extent'
 
 export type VariwideSort = 'none' | 'value-desc' | 'value-asc' | 'weight-desc' | 'area-desc'
 
@@ -72,8 +73,8 @@ export function variwideLayout(data: readonly Record<string, unknown>[], opts: V
 /** 數值軸範圍：一定包含 0 與參考線；全部相同時給一點空間 */
 export function variwideDomain(bars: readonly VariwideBar[], extra: ReadonlyArray<number | null | undefined> = []): [number, number] {
   const vals = [0, ...bars.map((b) => b.value), ...extra.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))]
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const lo = minOf(vals)
+  const hi = maxOf(vals)
   if (lo === hi) return [lo, lo + 1]
   return [lo, hi]
 }

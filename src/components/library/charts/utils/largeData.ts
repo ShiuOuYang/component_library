@@ -77,6 +77,7 @@ export function minMaxDownsample(px: ArrayLike<number>, py: ArrayLike<number>): 
 /**
  * 找出離 (mx, my) 最近、且在 radius 像素內的點。
  * 線性掃描：10 萬點約 0.3ms，比每次重繪都重建 quadtree 划算。
+ * @param accept 只找這些點（例如圖例挑的那一組）；不給是全部
  * @returns 索引；範圍內沒有點時回傳 -1
  */
 export function nearestPointIndex(
@@ -84,7 +85,8 @@ export function nearestPointIndex(
   py: ArrayLike<number>,
   mx: number,
   my: number,
-  radius: number
+  radius: number,
+  accept?: (index: number) => boolean
 ): number {
   let best = -1
   let bestDist = radius * radius
@@ -94,7 +96,7 @@ export function nearestPointIndex(
     const dy = py[i] - my
     const dist = dx * dx + dy * dy
     // <= 讓後畫的點（畫在上層）優先
-    if (dist <= bestDist) {
+    if (dist <= bestDist && (!accept || accept(i))) {
       bestDist = dist
       best = i
     }

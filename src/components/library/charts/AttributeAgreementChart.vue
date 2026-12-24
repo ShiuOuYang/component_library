@@ -260,6 +260,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { minOf } from './utils/extent'
 
 /**
  * AttributeAgreementChart —— 屬性一致性分析（目視檢查、良 / 不良判定的量測系統分析）
@@ -389,7 +390,7 @@ const M = computed(() => ({ l: LEFT, r: right.value, t: sideLabel.value ? 26 : 4
 const rateOnRight = (i: number) => bx(i) + 37 <= panelW.value
 const yDomain = computed<[number, number]>(() => {
   const lows = a.value.byAppraiser.flatMap((r) => [r.within?.lo, r.vsStandard?.lo]).filter((v): v is number => typeof v === 'number')
-  const lo = Math.min(props.target, ...lows)
+  const lo = minOf(lows, props.target)
   return [Math.max(0, Math.floor(lo * 10) / 10 - 0.05), 1]
 })
 const yScale = computed(() => d3.scaleLinear().domain(yDomain.value).range([svgHeight.value - M.value.b, M.value.t]))

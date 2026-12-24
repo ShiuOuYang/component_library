@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useId, useSlots, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useSlots, useTemplateRef, watch } from 'vue'
 import ChptDropdown, { type DropdownItem } from '../ui/ChptDropdown.vue'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptEmpty from '../ui/ChptEmpty.vue'
@@ -154,10 +154,12 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import { copyToClipboard, isClipboardSupported } from '../shared/useClipboard'
 import ChartDataTable from './ChartDataTable.vue'
 import FreshnessNote from './FreshnessNote.vue'
+import { provideDrawWhole } from './composables/useDrawnRange'
 import { useExpandPanel } from './composables/useExpandPanel'
 import { provideFrameHeight } from './composables/useFrameHeight'
 import { csvBlob, downloadBlob, exportChart } from './utils/chartExport'
 import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColumn, type DataTableColumn, type DataTableSort } from './utils/dataTable'
+import { maxOf } from './utils/extent'
 
 /**
  * ChptChartFrame（CHPT 主題） - 圖表外框
@@ -390,16 +392,33 @@ function restyle(el: HTMLElement, style: Partial<CSSStyleDeclaration>): () => vo
 
 const scrollsX = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)
 
+/** 正在產生幾張圖片。很寬的圖平常只畫看得到的那一段，這時要整張都畫 */
+const capturing = ref(0)
+provideDrawWhole(computed(() => capturing.value > 0))
+
 /**
  * 圖片一律畫整張圖表：正在看資料表時先把圖表顯示出來，要捲動才看得到的部分也攤開
  * （外框自己的捲動，和圖表裡面左右捲動的長條、明細表）
- * @description exportChart 在第一個 await 之前就量完、複製完 DOM，這裡同步還原，畫面不會閃
+ * @description 等 nextTick、量完、複製完 DOM 到還原，都在瀏覽器畫下一格之前做完，畫面不會閃
  */
-function captureImage(format: 'png' | 'svg'): Promise<Blob> {
-  const el = open.value ? panel.value : root.value
-  const area = body.value
-  if (!el || !area) return Promise.reject(new Error('ChptChartFrame is not mounted'))
-  const undo: (() => void)[] = []
+async function captureImage(format: 'png' | 'svg'): Promise<Blob> {
+  capturing.value++
+  const undo: (() => void)[] = [() => capturing.value--]
+  try {
+    await nextTick()
+    const el = open.value ? panel.value : root.value
+    const area = body.value
+    if (!el || !area) throw new Error('ChptChartFrame is not mounted')
+    unfold(el, area, undo)
+    // 在第一個 await 之前就複製完 DOM，不用等它畫完就能還原
+    return exportChart(el, format, { scale: props.exportScale, background: props.exportBackground })
+  } finally {
+    undo.reverse().forEach((restore) => restore())
+  }
+}
+
+/** 把看不到的部分都攤開；undo 收集還原的方法，倒著做回來 */
+function unfold(el: HTMLElement, area: HTMLElement, undo: (() => void)[]): void {
   // 工具列與更新時間不畫進圖片，也不占位置：說明文字才不會照旁邊有工具列時的寬度換行、留一塊空白。
   // 用絕對定位而不是 display:none：按下匯出的那顆按鈕才不會失去焦點
   header.value?.querySelectorAll<HTMLElement>('[data-export-ignore]').forEach((node) => undo.push(restyle(node, { position: 'absolute' })))
@@ -414,7 +433,7 @@ function captureImage(format: 'png' | 'svg'): Promise<Blob> {
   undo.unshift(() => positions.forEach(([n, left, top]) => (left || top) && n.scrollTo({ left, top, behavior: 'instant' })))
   // 加寬到不用捲：捲動區在分欄裡時只分到一部分寬度，多試幾次
   for (let i = 0, width = el.offsetWidth; i < 4; i++) {
-    const hidden = Math.max(0, ...scrollers.filter(scrollsX).map((n) => n.scrollWidth - n.clientWidth))
+    const hidden = maxOf(scrollers.filter(scrollsX).map((n) => n.scrollWidth - n.clientWidth), 0)
     if (!hidden) break
     width += hidden
     undo.push(restyle(el, { right: 'auto', bottom: 'auto', maxWidth: 'none', flex: 'none', width: `${width}px` }))
@@ -424,11 +443,8 @@ function captureImage(format: 'png' | 'svg'): Promise<Blob> {
     undo.push(restyle(area, { overflow: 'visible', flex: 'none', height: `${area.scrollHeight}px` }))
     undo.push(restyle(el, { bottom: 'auto' }))
   }
-  try {
-    return exportChart(el, format, { scale: props.exportScale, background: props.exportBackground })
-  } finally {
-    undo.reverse().forEach((restore) => restore())
-  }
+  // 🔧 都攤開了，「旁邊還有」的陰影（styles/charts.css 畫在背景上）就不要出現在圖片裡
+  scrollers.filter((n) => n.classList.contains('chart-scroller') && !scrollsX(n)).forEach((n) => undo.push(restyle(n, { backgroundImage: 'none' })))
 }
 
 /** 產生匯出檔（不下載） */

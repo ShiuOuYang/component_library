@@ -9,6 +9,7 @@
  */
 import { incompleteBeta } from './correlation'
 import { controlConstants } from './spc'
+import { maxOf, minOf } from './extent'
 
 export interface GageRow {
   part: string | number
@@ -149,7 +150,7 @@ export function analyzeGage(rows: readonly GageRow[], o: GageOptions = {}): { re
   for (const pt of parts) {
     for (const op of operators) {
       const values = byCell.get(key(pt, op))!.slice(0, r)
-      cells.push({ part: pt, operator: op, values, mean: avg(values), range: Math.max(...values) - Math.min(...values) })
+      cells.push({ part: pt, operator: op, values, mean: avg(values), range: maxOf(values) - minOf(values) })
     }
   }
   const all = cells.flatMap((c) => c.values)

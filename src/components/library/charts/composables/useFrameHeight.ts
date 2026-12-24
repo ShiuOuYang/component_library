@@ -1,5 +1,6 @@
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, onUpdated, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { whenSettled } from './dragHold'
+import { maxOf, minOf } from '../utils/extent'
 
 interface FrameHeight {
   body: Readonly<Ref<HTMLElement | null>>
@@ -161,7 +162,7 @@ function edgesOf(el: HTMLElement): number {
 function contentHeight(chart: HTMLElement, scale: number): number {
   const rows = rowsOf(chart)
   if (!rows.length) return edgesOf(chart)
-  return (Math.max(...rows.map((r) => r.bottom)) - Math.min(...rows.map((r) => r.top))) / scale + edgesOf(chart)
+  return (maxOf(rows.map((r) => r.bottom)) - minOf(rows.map((r) => r.top))) / scale + edgesOf(chart)
 }
 
 /** 外框裡、圖表以外占掉的高度：跟圖表上下排的說明文字、外面包的 padding（並排的不算） */
@@ -171,7 +172,7 @@ function heightAround(chart: HTMLElement, body: HTMLElement, scale: number): num
     const own = el.getBoundingClientRect()
     const rows = rowsOf(parent).filter((r) => r.el === el || apart(r.rect, own))
     if (rows.length && own.height) {
-      total += (own.top - Math.min(...rows.map((r) => r.top)) + Math.max(...rows.map((r) => r.bottom)) - own.bottom) / scale
+      total += (own.top - minOf(rows.map((r) => r.top)) + maxOf(rows.map((r) => r.bottom)) - own.bottom) / scale
     }
     if (parent !== body) total += edgesOf(parent)
   }

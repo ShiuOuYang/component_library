@@ -131,17 +131,46 @@
           data-range-band
         />
 
-        <!-- 點 -->
+        <!-- 點：很多時合成路徑、自己一層，用座標找指到哪一點；滑過、選取的另外畫 -->
+        <g v-if="many" class="will-change-transform">
+          <g v-for="(g, gi) in groupViews" :key="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
+            <path
+              v-for="l in groupLayers[gi]"
+              :key="l.key"
+              :d="l.d"
+              fill="none"
+              :stroke-width="layout.radius * 2"
+              stroke-linecap="round"
+              :style="{ stroke: l.color }"
+              :opacity="l.dim ? 0.2 : 1"
+              :stroke-opacity="l.color === chartPalette.critical ? 1 : 0.85"
+              pointer-events="none"
+              data-dots
+            />
+          </g>
+        </g>
+        <rect
+          v-if="many"
+          :x="M.l"
+          :y="M.t"
+          :width="svgWidth - M.l - M.r"
+          :height="svgHeight - M.t - M.b"
+          fill="transparent"
+          :class="{ 'cursor-pointer': hovering }"
+          data-hit
+          @mousemove="onPlotMove"
+          @click="onPlotClick"
+        />
         <g>
           <g v-for="(g, gi) in groupViews" :key="g.name" :style="{ opacity: dimGroup(gi) ? 0.3 : 1 }">
             <circle
-              v-for="(p, pi) in g.points"
+              v-for="{ p, pi } in drawnPoints[gi]"
               :key="p.point.index"
               :cx="p.x"
               :cy="p.y"
               :r="isActive(gi, pi) || isSel(p.point) ? layout.radius + (isActive(gi, pi) ? 2 : 1) : layout.radius"
               :style="{
-                fill: p.point.status === 'ok' ? pointColor(p.point, gi) : chartPalette.critical,
+                fill: fillOf(p.point, gi),
                 stroke: isActive(gi, pi) ? chartTheme.text : isSel(p.point) ? chartTheme.accent : p.point.status === 'ok' ? chartTheme.surface : chartTheme.danger,
               }"
               :opacity="pointDim(p.point) ? 0.2 : 1"
@@ -152,6 +181,7 @@
               :data-status="p.point.status"
               :data-selected="isSel(p.point) || undefined"
               :data-in-range="inRange(p.point) || undefined"
+              :pointer-events="many ? 'none' : undefined"
               aria-hidden="true"
               @mouseenter="show(gi, pi)"
               @click="emitPoint(gi, pi)"
@@ -206,7 +236,7 @@
       <button type="button" class="bs-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || t.title }}</caption>
         <thead>
@@ -232,7 +262,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -240,6 +270,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem } from './composables/useFollowItem'
@@ -262,7 +293,9 @@ import {
   type BeeswarmRangeSummary,
   type BeeswarmStatus,
 } from './utils/beeswarm'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText, ticksFormat } from './utils/numberText'
+import { DRAWN_DOTS, MANY_DOTS, dotLayers } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
@@ -364,8 +397,6 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, { clear: clearHover, marks: '[data-point], [data-group-label]' })
-
 // === 資料 ===
 const spec = computed(() => ({ lsl: props.lsl, usl: props.usl }))
 const groups = computed(() => beeswarmGroups(props.data, { order: props.groups, spec: spec.value }))
@@ -434,6 +465,33 @@ const groupViews = computed(() =>
   }),
 )
 
+/** 點太多：合成路徑來畫，只有滑過、選取的一點一個元素 */
+const many = computed(() => totalN.value > MANY_DOTS)
+/** 全部的點攤平：在圖上的位置、是哪一組的第幾點 */
+const spots = computed(() => {
+  const list = groupViews.value.flatMap((g, gi) => g.points.map((p, pi) => ({ gi, pi, x: p.x, y: p.y })))
+  return { list, px: Float64Array.from(list, (s) => s.x), py: Float64Array.from(list, (s) => s.y) }
+})
+const groupLayers = computed(() =>
+  many.value
+    ? groupViews.value.map((g, gi) =>
+        dotLayers(
+          Float64Array.from(g.points, (p) => p.x),
+          Float64Array.from(g.points, (p) => p.y),
+          (i) => ({ color: fillOf(g.points[i].point, gi), dim: pointDim(g.points[i].point) }),
+          { r: layout.value.radius, max: DRAWN_DOTS / groups.value.length },
+        ),
+      )
+    : [],
+)
+/** 一點一個元素的：點很多時只有滑過與選取的 */
+const drawnPoints = computed(() =>
+  groupViews.value.map((g, gi) => {
+    if (!many.value) return g.points.map((p, pi) => ({ p, pi }))
+    return [...new Set([...(selByGroup.value.get(gi) ?? []).map((s) => s.p), ...(hovering.value && active.value?.g === gi ? [active.value.p] : [])])].map((pi) => ({ p: g.points[pi], pi }))
+  }),
+)
+
 const specLines = computed(() => {
   const out: { key: 'lsl' | 'usl' | 'target'; value: number; text: string }[] = []
   const inDom = (v: number) => v >= valueScale.value.domain()[0] && v <= valueScale.value.domain()[1]
@@ -465,6 +523,7 @@ const withUnit = (s: string) => (props.unit ? `${s} ${props.unit}` : s)
 const axisTitle = computed(() => (props.valueLabel && props.unit ? t.value.axisWithUnit(props.valueLabel, props.unit) : props.valueLabel || props.unit))
 const statusText = (s: BeeswarmStatus) => (s === 'low' ? t.value.low : s === 'high' ? t.value.high : '')
 const pointColor = (p: BeeswarmPoint, gi: number) => p.color ?? (hasGroups.value ? chartPalette.categorical[gi % chartPalette.categorical.length] : chartPalette.primary)
+const fillOf = (p: BeeswarmPoint, gi: number) => (p.status === 'ok' ? pointColor(p, gi) : chartPalette.critical)
 /** 組名：橫向寫在左邊那一欄，直向寫在一格裡 */
 const shortName = computed(() =>
   nameClipper(groups.value.map((g) => groupLabel(g.name)), horizontal.value ? labelW.value - 4 : Math.max(24, band.value - 4), { min: 3 }),
@@ -517,6 +576,21 @@ function enterGroup(gi: number): void {
   clearHover()
   hoverGroup.value = gi
 }
+/** 點很多時沒有各自的元素：找游標旁邊的那一點 */
+function spotNear(event: MouseEvent): { gi: number; pi: number } | null {
+  const box = svgRef.value!.getBoundingClientRect()
+  return spots.value.list[nearestPointIndex(spots.value.px, spots.value.py, event.clientX - box.left, event.clientY - box.top, layout.value.radius + 4)] ?? null
+}
+function onPlotMove(event: MouseEvent): void {
+  const s = spotNear(event)
+  if (s) show(s.gi, s.pi)
+  else clearHover()
+}
+function onPlotClick(event: MouseEvent): void {
+  const s = spotNear(event)
+  if (s) emitPoint(s.gi, s.pi)
+}
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-point], [data-group-label], [data-hit]', data: () => many.value && props.data })
 /** 認得出同一筆的東西 */
 const sameDatum = { items: () => props.data, id: (d: BeeswarmDatum) => d?.id ?? d?.label, mark: rowMark }
 useFollowItem({ ...sameDatum, state: activeIndex, moved: (i) => i === null && clearHover() })
@@ -552,7 +626,9 @@ watch(
 useFollowItem({ ...sameDatum, state: selLocal, model: { name: 'selected', given: () => props.selected }, moved: (list) => emit('update:selected', [...list]) })
 const selSet = computed(() => new Set(selLocal.value))
 const isSel = (p: BeeswarmPoint) => selSet.value.has(p.index)
-const selPoints = computed(() => groups.value.flatMap((g) => g.points.filter(isSel)))
+const selPoints = computed(() => (selLocal.value.length ? groups.value.flatMap((g) => g.points.filter(isSel)) : []))
+/** 選取的點依組分好 */
+const selByGroup = computed(() => d3.group(selLocal.value.flatMap((i) => places.value.get(i) ?? []), (s) => s.g))
 const selStats = computed(() => beeswarmSelectionStats(selPoints.value))
 function setSelected(indices: number[]): void {
   selLocal.value = indices

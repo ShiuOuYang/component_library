@@ -61,7 +61,8 @@
               <text v-if="yAxisTitle" :transform="`translate(${-M.l + 12},${plotH / 2}) rotate(-90)`" text-anchor="middle" class="text-xs" :style="{ fill: chartTheme.text }">{{ yAxisTitle }}</text>
             </g>
 
-            <g :clip-path="`url(#${clipId})`">
+            <!-- ✅ 資料多時自成一層：滑過只動十字線，線與面積不用跟著重畫（一層要占顯示記憶體，資料少時不用） -->
+            <g :clip-path="`url(#${clipId})`" :class="{ 'will-change-transform': many }">
               <rect
                 v-if="rangePx"
                 :x="rangePx.x"
@@ -83,7 +84,7 @@
                   v-for="(b, si) in bands"
                   v-show="!isHidden(si)"
                   :key="`a${b.name}`"
-                  :d="areaPath(b)"
+                  :d="areaPaths[si]"
                   :style="{ fill: colorOf(si) }"
                   :fill-opacity="seriesDim(si) ? 0.06 : props.mode === 'area' ? 0.14 : 0.55"
                   :data-area="b.name"
@@ -95,7 +96,7 @@
                   v-for="(b, si) in bands"
                   v-show="!isHidden(si)"
                   :key="`l${b.name}`"
-                  :d="linePath(b)"
+                  :d="linePaths[si]"
                   fill="none"
                   :style="{ stroke: colorOf(si) }"
                   :stroke-width="smoothBands.length ? 1 : activeSeries === si ? 3 : 2"
@@ -111,7 +112,7 @@
                   v-for="(b, si) in smoothBands"
                   v-show="!isHidden(si)"
                   :key="`s${b.name}`"
-                  :d="linePath(b)"
+                  :d="smoothPaths[si]"
                   fill="none"
                   :style="{ stroke: colorOf(si) }"
                   :stroke-width="activeSeries === si ? 3.5 : 2.5"
@@ -124,7 +125,17 @@
               <!-- 資料點（點少時） -->
               <g v-if="pointsShown" aria-hidden="true">
                 <template v-for="(b, si) in bands" :key="`p${b.name}`">
-                  <template v-if="!isHidden(si)">
+                  <path
+                    v-if="!isHidden(si) && visibleIdx.length > MANY_DOTS"
+                    :d="pointPaths[si]"
+                    fill="none"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                    :style="{ stroke: colorOf(si) }"
+                    :stroke-opacity="seriesDim(si) ? 0.2 : smoothBands.length ? 0.45 : 1"
+                    data-points
+                  />
+                  <template v-else-if="!isHidden(si)">
                     <circle
                       v-for="k in visibleIdx"
                       v-show="b.y1[k] !== null"
@@ -146,7 +157,19 @@
               <line x1="0" :x2="plotW" :y1="l.y" :y2="l.y" stroke-dasharray="5 4" stroke-width="1.5" :style="{ stroke: chartTheme.danger }" />
               <text :x="limitLabelLeft ? 4 : plotW - 4" :y="l.labelY" :text-anchor="limitLabelLeft ? 'start' : 'end'" class="text-[10px]" paint-order="stroke" stroke-width="3" stroke-linejoin="round" :style="{ fill: chartTheme.danger, stroke: chartTheme.surface }">{{ l.text }}</text>
             </g>
-            <g aria-hidden="true" pointer-events="none">
+            <g v-if="breaches.length > MANY_DOTS" class="will-change-transform" aria-hidden="true" pointer-events="none">
+              <path
+                v-for="b in breachPaths"
+                :key="b.series"
+                :d="b.d"
+                fill="none"
+                stroke-width="5"
+                stroke-linecap="round"
+                :style="{ stroke: chartTheme.danger, opacity: seriesDim(b.series) ? 0.2 : 1 }"
+                data-out-many
+              />
+            </g>
+            <g v-else aria-hidden="true" pointer-events="none">
               <circle
                 v-for="b in breaches"
                 :key="`${b.series}-${b.index}`"
@@ -280,9 +303,9 @@
       </button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ props.title || t.title }}</caption>
+        <caption>{{ props.title || t.title }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.x }}</th>
@@ -296,13 +319,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
@@ -311,6 +335,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useItemCursor } from './composables/useItemCursor'
 import { useKeepFocus } from './composables/useKeepFocus'
+import { useTableRows } from './composables/useTableRows'
 import { timeTickFormat } from './utils/timeTicks'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -334,6 +359,7 @@ import {
 } from './utils/timeSeries'
 import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, spanDecimals, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotPath, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
 
 /**
@@ -468,8 +494,10 @@ const chartH = useFrameHeight(props)
 const clipId = `ts-clip-${useId()}`
 
 // === 資料 ===
-const timeX = computed(() => isTimeX(props.series))
-const norm = computed(() => normalizeSeries(props.series))
+// ✅ 一次讀完：資料放在 ref 裡時，分成兩個計算，每個點就要多登記一次依賴
+const input = computed(() => ({ time: isTimeX(props.series), lines: normalizeSeries(props.series) }))
+const timeX = computed(() => input.value.time)
+const norm = computed(() => input.value.lines)
 const xs = computed(() => xUnion(norm.value))
 const hidden = ref<string[]>([...props.hiddenSeries])
 watch(
@@ -567,6 +595,13 @@ const breaches = computed(() =>
   limitLines.value.length
     ? limitBreaches(bands.value, props.limits).filter((b) => !isHidden(b.series) && xs.value[b.index] >= xDomain.value[0] && xs.value[b.index] <= xDomain.value[1])
     : [],
+)
+/** 超出的點太多時，每條線合成一條路徑 */
+const breachPaths = computed(() =>
+  bands.value.map((b, series) => {
+    const at = breaches.value.filter((p) => p.series === series).map((p) => p.index)
+    return { series, d: dotPath(at.map((k) => sx(xs.value[k])), at.map((k) => Math.min(plotH.value, Math.max(0, sy(b.raw[k] ?? 0))))) }
+  }),
 )
 /** 跳到下一個（1）或上一個（−1）超出界限的點 */
 function jumpOut(dir: 1 | -1): void {
@@ -682,19 +717,25 @@ const yTicks = computed(() =>
 const xMarkersShown = computed(() => props.xMarkers.map((m) => ({ ...m, x: toXNumber(m.x) })).filter((m) => Number.isFinite(m.x) && m.x >= xDomain.value[0] && m.x <= xDomain.value[1]))
 
 const curveFn = computed(() => (props.curve === 'monotone' ? d3.curveMonotoneX : props.curve === 'step' ? d3.curveStepAfter : d3.curveLinear))
+// ✅ 十萬個點的線全部畫要幾十秒：一欄像素留幾個就夠，滑過時也不重算
+const idxPx = computed(() => Float64Array.from(visibleIdx.value, (k) => sx(xs.value[k])))
+const edgePx = (edge: readonly (number | null)[]) => Float64Array.from(visibleIdx.value, (k) => (edge[k] === null ? NaN : sy(edge[k] ?? 0)))
+const drawnIdx = (...edges: (readonly (number | null)[])[]) => lineRows(idxPx.value, ...edges.map(edgePx)).map((i) => visibleIdx.value[i])
+const linePaths = computed(() => bands.value.map(linePath))
+const areaPaths = computed(() => (props.mode === 'line' ? [] : bands.value.map(areaPath)))
+const smoothPaths = computed(() => smoothBands.value.map(linePath))
+const pointPaths = computed(() => bands.value.map((b) => dotPath(idxPx.value, edgePx(b.y1))))
 function linePath(b: TimeSeriesBand): string {
-  const idx = visibleIdx.value
   return (
     d3
       .line<number>()
       .defined((k) => b.y1[k] !== null)
       .x((k) => sx(xs.value[k]))
       .y((k) => sy(b.y1[k] ?? 0))
-      .curve(curveFn.value)(idx) ?? ''
+      .curve(curveFn.value)(drawnIdx(b.y1)) ?? ''
   )
 }
 function areaPath(b: TimeSeriesBand): string {
-  const idx = visibleIdx.value
   return (
     d3
       .area<number>()
@@ -702,9 +743,11 @@ function areaPath(b: TimeSeriesBand): string {
       .x((k) => sx(xs.value[k]))
       .y0((k) => sy(b.y0[k] ?? 0))
       .y1((k) => sy(b.y1[k] ?? 0))
-      .curve(curveFn.value)(idx) ?? ''
+      .curve(curveFn.value)(drawnIdx(b.y1, b.y0)) ?? ''
   )
 }
+/** 資料多：見 template 裡分層的說明 */
+const many = computed(() => bands.value.length * visibleIdx.value.length > MANY_DOTS)
 const pointsShown = computed(() => props.showPoints === 'always' || (props.showPoints === 'auto' && visibleIdx.value.length <= 40))
 const colorOf = (si: number) => props.series[si]?.color ?? chartPalette.categorical[si % chartPalette.categorical.length]
 
@@ -740,8 +783,8 @@ const ariaLabel = computed(() => {
   const b = xs.value[xs.value.length - 1]
   return `${t.value.summary(props.title || t.value.title, names.join(t.value.separator), a === undefined ? '' : xText(a), b === undefined ? '' : xText(b))}${t.value.keyHint}${breaches.value.length ? t.value.outKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
-/** 資料表最多列 200 筆（縮放時列出範圍內的） */
-const tableIdx = computed(() => visibleIdx.value.slice(0, 200))
+/** 資料表：縮放時列出範圍內的 */
+const { list: tableIdx, note: tableNote } = useTableRows(() => visibleIdx.value)
 
 // === 互動 ===
 const hoverK = ref(-1)

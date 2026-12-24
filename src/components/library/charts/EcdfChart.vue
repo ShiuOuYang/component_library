@@ -165,7 +165,7 @@
       <button type="button" class="ecdf-link" data-export-ignore data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -183,14 +183,15 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'
@@ -201,7 +202,9 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { dkwEpsilon, ecdfAt, ecdfBetween, ecdfGroups, ecdfQuantile, ecdfSteps, ksTwoSample, type EcdfGroup, type KsResult } from './utils/ecdf'
 import { numberText, ticksFormat, tidyNumber } from './utils/numberText'
+import { lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { extentOf, maxOf, minOf } from './utils/extent'
 
 /**
  * EcdfChart —— 經驗累積分布圖（ECDF）
@@ -308,7 +311,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
 })
 const i18n = useLocale()
 const t = computed(() => i18n.value.ecdf)
-const clipId = `ecdf-clip-${Math.random().toString(36).slice(2, 9)}`
+const clipId = `ecdf-clip-${useId()}`
 const QUANTILES = [0.1, 0.25, 0.5, 0.75, 0.9]
 
 // === 資料 ===
@@ -401,8 +404,8 @@ const xDomainC = computed<[number, number]>(() => {
   if (props.xDomain) return props.xDomain
   const vals = groups.value.flatMap((g) => (g.n ? [g.values[0], g.values[g.n - 1]] : []))
   for (const sv of specValues.value) vals.push(sv.value)
-  let lo = Math.min(...vals)
-  let hi = Math.max(...vals)
+  let lo = minOf(vals)
+  let hi = maxOf(vals)
   if (!Number.isFinite(lo)) return [0, 1]
   if (lo === hi) {
     lo -= Math.abs(lo) * 0.1 || 1
@@ -433,7 +436,12 @@ const groupViews = computed(() => {
   const [d0, d1] = xDomainC.value
   return groups.value.map((g, i) => {
     const steps = ecdfSteps(g.values)
-    const pts: [number, number][] = [[Math.min(d0, g.values[0]), 0], ...steps, [Math.max(d1, g.values[g.n - 1]), 1]]
+    // ✅ 幾萬個值時，一個像素寬的範圍裡只留看得出來的轉折
+    const drawn = lineRows(
+      steps.map((p) => xs.value(p[0])),
+      steps.map((p) => ys.value(p[1])),
+    ).map((k) => steps[k])
+    const pts: [number, number][] = [[Math.min(d0, g.values[0]), 0], ...drawn, [Math.max(d1, g.values[g.n - 1]), 1]]
     const line = d3
       .line<[number, number]>()
       .x((p) => xs.value(p[0]))
@@ -524,7 +532,7 @@ const quantileText = computed(() => {
   const multi = rows.length > 1
   const text = t.value.quantileText(qName(quantileValue.value), rows.map((r) => t.value.part(multi ? nameOf(r.key) : '', withUnit(fmt(r.value)))).join(t.value.listSeparator))
   const vs = rows.map((r) => r.value)
-  return multi ? `${text}${t.value.separator}${t.value.quantileGap(withUnit(fmt(Math.max(...vs) - Math.min(...vs))))}` : text
+  return multi ? `${text}${t.value.separator}${t.value.quantileGap(withUnit(fmt(maxOf(vs) - minOf(vs))))}` : text
 })
 const quantileView = computed(() => {
   if (quantileValue.value === null || !quantileRows.value.length) return null
@@ -532,7 +540,7 @@ const quantileView = computed(() => {
   const all = quantileRows.value.map((r) => ({ ...r, x: xs.value(r.value) }))
   // 自訂橫軸範圍時，範圍外的組不畫
   const drops = all.filter((d) => d.x >= x0 - 0.5 && d.x <= x1 + 0.5)
-  return { y: ys.value(quantileValue.value), xMax: Math.min(x1, Math.max(...all.map((d) => d.x))), drops }
+  return { y: ys.value(quantileValue.value), xMax: Math.min(x1, maxOf(all.map((d) => d.x))), drops }
 })
 function setQuantile(q: number | null): void {
   quantileState.value = q
@@ -562,7 +570,7 @@ const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
 const rangeValue = computed<[number, number] | null>(() => {
   if (!props.rangeSelectable) return null
   const r: [number, number] | null = dragSpan.value ? [snap(dragSpan.value[0]), snap(dragSpan.value[1])] : rangeState.value
-  return r && r.every(Number.isFinite) ? [Math.min(...r), Math.max(...r)] : null
+  return r && r.every(Number.isFinite) ? extentOf(r) : null
 })
 const rangeView = computed(() => {
   const r = rangeValue.value
@@ -633,8 +641,11 @@ function valueAt(event: MouseEvent): number {
 function snap(px: number): number {
   let v: number | null = null
   let best = 8
-  for (const g of groups.value) {
-    for (const x of g.values) {
+  const at = xs.value.invert(px)
+  for (const { values } of groups.value) {
+    // ✅ 值已經排好：只有游標左右的兩個可能最近
+    const k = d3.bisectLeft(values, at)
+    for (const x of values.slice(Math.max(0, k - 1), k + 1)) {
       const d = Math.abs(xs.value(x) - px)
       if (d < best) {
         best = d

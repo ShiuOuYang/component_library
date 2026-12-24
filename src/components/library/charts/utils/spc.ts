@@ -7,6 +7,7 @@
  */
 import { zhTW } from '../../shared/locale'
 import { logGamma } from './gamma'
+import { maxOf, minOf } from './extent'
 
 // === 管制常數 ===
 
@@ -290,7 +291,7 @@ export function buildSamples(type: ControlChartType, rows: Record<string, unknow
   return groups.map((g) => {
     const values = g.rows.map((r) => num(r[o.valueField])).filter((v): v is number => v !== null)
     const n = values.length
-    const secondary = n < 2 ? null : type === 'xbar-r' ? Math.max(...values) - Math.min(...values) : stdev(values)
+    const secondary = n < 2 ? null : type === 'xbar-r' ? maxOf(values) - minOf(values) : stdev(values)
     const first = g.rows[0]
     return {
       value: n ? mean(values) : null,
@@ -444,7 +445,7 @@ export function withinSigma(values: number[], subgroupSize: number): number {
   }
   const groups: number[][] = []
   for (let i = 0; i + k <= values.length; i += k) groups.push(values.slice(i, i + k))
-  if (k <= MAX_RANGE_SUBGROUP) return mean(groups.map((g) => Math.max(...g) - Math.min(...g))) / d2(k)
+  if (k <= MAX_RANGE_SUBGROUP) return mean(groups.map((g) => maxOf(g) - minOf(g))) / d2(k)
   return mean(groups.map((g) => stdev(g))) / c4(k)
 }
 

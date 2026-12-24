@@ -160,6 +160,7 @@ import {
   type CalendarRangeSummary,
 } from './utils/calendarHeatmap'
 import { numberText } from './utils/numberText'
+import { extentOf } from './utils/extent'
 
 /**
  * CalendarHeatmap —— 日曆熱圖（每天一格，顏色深淺代表數值）
@@ -311,7 +312,7 @@ const thresholds = computed(() => {
   if (props.thresholds?.length) return [...props.thresholds].sort((a, b) => a - b)
   const levels = props.colors?.length || props.levels
   const vs = [...values.value.values()]
-  const [min, max] = props.domain ?? (vs.length ? [Math.min(...vs), Math.max(...vs)] : [0, 1])
+  const [min, max] = props.domain ?? (vs.length ? extentOf(vs) : [0, 1])
   return evenThresholds(min, max, Math.max(2, levels))
 })
 const palette = computed(() => {
