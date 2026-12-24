@@ -82,6 +82,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { filterDpStatus, nextDpReadingId, type DpReading, type FilterDpRejectKind, type FilterDpState, type FilterDpStatus, type FilterUnit } from '../shared/filterDp'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -120,6 +121,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.filterDp)
+useKeepFocus()
 
 const list = shallowRef<DpReading[]>(props.modelValue)
 watch(

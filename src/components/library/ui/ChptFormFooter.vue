@@ -83,6 +83,7 @@ import { useLocale } from '../shared/config'
 import { useHotkey } from '../shared/useHotkey'
 import { formatHotkey, isMac } from '../shared/commandSearch'
 import { hasConfirmHost, useConfirm } from '../shared/useConfirm'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptFormFooter' })
 
@@ -138,6 +139,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.formFooter)
+useKeepFocus()
 const saveLabel = computed(() => props.saveText ?? t.value.save)
 
 const BTN =

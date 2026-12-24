@@ -59,6 +59,7 @@ import ChptIcon from './ChptIcon.vue'
 import { bottom, clampItem, compact as compactLayout, moveItem, sameLayout, sortLayout, type GridCompact, type GridItem } from '../shared/gridLayout'
 import { readStoredJSON, removeStored, writeStoredJSON } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptDashboardGrid（CHPT 主題） - 可拖曳排列的儀表板格線
@@ -114,6 +115,7 @@ const emit = defineEmits<{
   /** 拖曳或調整大小結束（版面有變時） */
   (e: 'layout-change', layout: DashboardItem[]): void
 }>()
+useKeepFocus()
 
 const root = useTemplateRef<HTMLElement>('root')
 const uid = useId()

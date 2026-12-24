@@ -2,9 +2,9 @@
   <button
     type="button"
     @click="handleLogout"
-    :disabled="isLoggingOut"
+    v-disabled="isLoggingOut"
     :aria-busy="isLoggingOut"
-    class="group relative flex items-center justify-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-sm"
+    class="group relative flex items-center justify-center transition-all duration-200 disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed font-medium shadow-sm"
     :class="[
       sizeClasses[props.size],
       variantClasses[props.variant],
@@ -43,6 +43,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 
 /**

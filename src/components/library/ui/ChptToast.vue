@@ -1,6 +1,7 @@
 <template>
   <Teleport to="body">
     <div
+      ref="region"
       class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none"
       role="region"
       :aria-label="t.toast.label"
@@ -43,10 +44,12 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useToast } from '../shared/useToast'
 import type { ChptToastItem } from '../shared/useToast'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptToast（CHPT 主題） - 全域輕提示容器
@@ -65,6 +68,8 @@ import { useLocale } from '../shared/config'
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const t = useLocale()
 const { toasts, remove } = useToast()
+const region = useTemplateRef<HTMLElement>('region')
+useKeepFocus(() => region.value, { back: true })
 
 function iconName(type: ChptToastItem['type']): string {
   const map: Record<string, string> = {

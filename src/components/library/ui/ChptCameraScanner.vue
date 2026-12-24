@@ -74,6 +74,7 @@ import {
   type ScanFormat,
 } from '../shared/cameraScan'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCameraScanner（CHPT 主題） - 用相機掃 QR Code / 條碼
@@ -135,6 +136,7 @@ const emit = defineEmits<{
   (e: 'ready', info: { native: boolean; formats: string[] }): void
   (e: 'update:active', active: boolean): void
 }>()
+useKeepFocus()
 
 const video = useTemplateRef<HTMLVideoElement>('video')
 const state = ref<'idle' | 'starting' | 'scanning' | 'error'>('idle')

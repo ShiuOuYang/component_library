@@ -14,10 +14,10 @@
       <li v-for="r in requirements" :key="r.machine">
         <button
           type="button"
-          class="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
+          class="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
           :class="selected?.machine === r.machine ? 'border-stroke-focus bg-accent-subtle' : 'border-stroke-light bg-surface-primary hover:border-stroke-default hover:bg-surface-secondary'"
           :aria-pressed="selected?.machine === r.machine"
-          :disabled="disabled"
+          v-disabled="disabled"
           :data-program-machine="r.machine"
           :data-status="statusOf(r)"
           @click="select(r.machine)"
@@ -74,6 +74,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
@@ -88,6 +89,7 @@ import {
   type ProgramRequirement,
   type ProgramStatus,
 } from '../shared/programCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -131,6 +133,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.programCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ProgramCheckRecord[]>(props.modelValue)

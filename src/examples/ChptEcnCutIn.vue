@@ -59,9 +59,9 @@
         <label class="flex flex-wrap items-center gap-2 text-xs">
           <span class="text-content-secondary">{{ t.mandatory }}</span>
           <select
-            class="rounded border border-stroke-default bg-surface-primary px-1.5 py-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-60"
+            class="rounded border border-stroke-default bg-surface-primary px-1.5 py-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
             :value="mandatory ?? ''"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             data-mandatory
             @change="setMandatory(($event.target as HTMLSelectElement).value || null)"
           >
@@ -123,7 +123,9 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
+import { vDisabled } from '@/components/library/shared/disabled'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { OLD_STOCK_ACTIONS, cutInPlan, type CutInPeriod, type OldStockAction, type StockBucket } from '@/examples/utils/ecnCutIn'
 
 /**
@@ -174,6 +176,7 @@ const emit = defineEmits<{
   (e: 'update:buckets', buckets: StockBucket[]): void
   (e: 'update:mandatory', period: string | null): void
 }>()
+useKeepFocus()
 
 const ROW_KEYS: Array<keyof Omit<CutInPeriod, 'period'>> = ['demand', 'oldUsed', 'newUsed', 'oldLeft']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'

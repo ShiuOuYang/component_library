@@ -97,6 +97,7 @@ import {
   type ColdRejectKind,
   type ColdRisk,
 } from '../shared/coldStress'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.coldStress)
+useKeepFocus()
 
 const list = shallowRef<ColdEntry[]>(props.modelValue)
 watch(

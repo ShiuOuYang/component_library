@@ -16,7 +16,7 @@
           :style="{ left: `${pos(p, i).x * 100}%`, top: `${pos(p, i).y * 100}%` }"
           :aria-label="pointLabel(p, i)"
           :aria-current="target === p.id ? 'step' : undefined"
-          :disabled="ordered || disabled || progress.result !== 'running' || progress.states[p.id] === 'ok'"
+          v-disabled="ordered || disabled || progress.result !== 'running' || progress.states[p.id] === 'ok'"
           :data-torque-point="p.id"
           :data-state="progress.states[p.id]"
           @click="select(p.id)"
@@ -98,6 +98,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
@@ -112,6 +113,7 @@ import {
   type TorqueReading,
   type TorqueSpec,
 } from '../shared/torqueSequence'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -167,6 +169,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.torqueSequence)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 同一個 tick 內連續送結果時 props 還沒更新，所以自己保留最新的清單

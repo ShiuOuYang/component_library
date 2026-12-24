@@ -60,6 +60,7 @@ import ChptEmpty from './ChptEmpty.vue'
 import ChptButton from './ChptButton.vue'
 import { isEmptyData, type AsyncStatus } from '../shared/useAsync'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /** useAsync 回傳值裡用得到的部分（也可以自己組） */
 export interface AsyncStateSource {
@@ -110,6 +111,7 @@ const props = withDefaults(defineProps<ChptAsyncStateProps>(), {
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.asyncState)
+useKeepFocus()
 
 const data = computed(() => (props.state ? props.state.data.value : props.data))
 const error = computed(() => (props.state ? props.state.error.value : props.error))

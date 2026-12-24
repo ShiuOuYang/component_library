@@ -4,7 +4,7 @@
     type="button"
     class="chpt-hold-button relative inline-flex select-none items-center justify-center overflow-hidden border-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2"
     :class="[SIZE[props.size], TONE[props.color].base, props.block ? 'w-full' : '', props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer']"
-    :disabled="props.disabled"
+    v-disabled="props.disabled"
     :aria-describedby="hintId"
     :title="hint"
     :data-state="state"
@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce } from '../shared/useAnnouncer'
 

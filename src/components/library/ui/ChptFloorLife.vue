@@ -130,6 +130,7 @@ import {
   type FloorLifeState,
   type FloorLifeStatus,
 } from '../shared/floorLife'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFloorLife（CHPT 主題） - 暴露時間管理
@@ -191,6 +192,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.floorLife)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const now = ref(Date.now())

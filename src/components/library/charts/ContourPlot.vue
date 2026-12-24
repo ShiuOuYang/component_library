@@ -204,6 +204,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { fitLabel } from './utils/chartText'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
 import { axisRoom } from './utils/axisLabels'
@@ -296,6 +297,7 @@ const emit = defineEmits<{
   (e: 'update:pins', pins: { x: number; y: number }[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))

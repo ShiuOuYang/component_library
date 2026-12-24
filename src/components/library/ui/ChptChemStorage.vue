@@ -107,6 +107,7 @@ import {
   type ChemRejectKind,
   type ChemStock,
 } from '../shared/chemStorage'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -149,6 +150,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.chemStorage)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ChemStock[]>(props.modelValue)

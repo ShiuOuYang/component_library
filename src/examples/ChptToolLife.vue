@@ -111,6 +111,7 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import ChptInput from '@/components/library/ui/ChptInput.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { SEGMENT_BUTTON as SEG } from '@/components/library/shared/toggleClasses'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import {
   DEFAULT_WARN_AT,
   lifeRatio,
@@ -180,6 +181,7 @@ const emit = defineEmits<{
   /** 換刀 */
   (e: 'replace', payload: { tool: ToolItem; change: ToolChange }): void
 }>()
+useKeepFocus()
 
 const STATUSES: ToolStatus[] = ['expired', 'warn', 'ok']
 const FILTERS = ['all', 'attention'] as const

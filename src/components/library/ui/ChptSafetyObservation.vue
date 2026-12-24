@@ -98,6 +98,7 @@ import {
   type SoRecord,
   type SoRejectKind,
 } from '../shared/safetyObservation'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -137,6 +138,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.safetyObservation)
+useKeepFocus()
 
 const list = shallowRef<SoRecord[]>(props.modelValue)
 watch(

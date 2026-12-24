@@ -12,7 +12,7 @@
         autocomplete="off"
         :value="draft"
         :placeholder="props.placeholder || format"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
@@ -43,12 +43,12 @@
         <button
           ref="toggleButton"
           type="button"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-controls="isOpen ? panelId : undefined"
-          class="inline-flex h-control-xs min-w-control-xs items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed"
+          class="inline-flex h-control-xs min-w-control-xs items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
           @click="toggle"
         >
           <ChptIcon :size="18" color="current">schedule</ChptIcon>
@@ -116,9 +116,11 @@
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTimePicker（CHPT 主題） - 時間選擇
@@ -179,6 +181,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string | null): void
   (e: 'change', value: string | null): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
 const panelId = `${useId()}-panel`

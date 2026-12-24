@@ -127,6 +127,7 @@ import {
   type NoiseRejectKind,
   type NoiseSegment,
 } from '../shared/noiseDose'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -178,6 +179,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.noiseDose)
+useKeepFocus()
 
 const list = shallowRef<NoiseRecord[]>(props.modelValue)
 watch(

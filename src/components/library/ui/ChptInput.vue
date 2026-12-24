@@ -20,7 +20,7 @@
         :type="nativeType"
         :value="props.modelValue"
         :placeholder="props.placeholder"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :readonly="props.readonly"
         :maxlength="props.maxlength"
         :aria-invalid="invalid ? 'true' : undefined"
@@ -65,8 +65,8 @@
           :aria-label="revealed ? t.input.hidePassword : t.input.showPassword"
           :aria-pressed="revealed"
           :aria-controls="id"
-          :disabled="props.disabled"
-          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+          v-disabled="props.disabled"
+          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
           data-reveal
           @mousedown.prevent
           @click="revealed = !revealed"
@@ -87,10 +87,12 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, InputNativeType } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptInput（CHPT 主題） - 通用輸入框元件
@@ -173,6 +175,7 @@ const emit = defineEmits<{
   (e: 'blur', event: FocusEvent): void
   (e: 'focus', event: FocusEvent): void
 }>()
+useKeepFocus()
 
 const inputRef = ref<HTMLInputElement | null>(null)
 

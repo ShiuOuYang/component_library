@@ -56,7 +56,7 @@
 
     <!-- ============ 無障礙 ============ -->
     <section id="a11y" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">無障礙：三個最容易踩的坑</h2>
+      <h2 class="text-2xl font-bold text-content-primary mb-2">無障礙：四個最容易踩的坑</h2>
 
       <h3 class="text-base font-semibold text-content-primary mt-5 mb-2">1. 不要只寫 focus:outline-none</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -99,6 +99,17 @@
         或加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.stop</code>，否則焦點停在上面時對話框關不起來。
       </p>
       <ChptCodeBlock language="ts" :code="escapeCode" />
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">4. 按了會不見、會停用的按鈕，焦點要有地方去</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        刪除一列、按「開始」換成「停止」、送出中停用 —— 瀏覽器會把焦點丟掉，用鍵盤的人要從頁首重新按 Tab 找回來。組件庫的元件都處理好了，自己的頁面呼叫一次
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">useKeepFocus()</code>，自己寫的原生控制項用
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-disabled</code>。
+      </p>
+      <ChptCodeBlock language="html" :code="keepFocusCode" />
+      <p class="text-xs text-content-tertiary mt-2">
+        說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#use-keep-focus">主題與工具元件</router-link>。
+      </p>
     </section>
 
     <!-- ============ 圖表的觸控 ============ -->
@@ -396,6 +407,14 @@ const escapeCode = `function onKeydown(event: KeyboardEvent) {
   event.preventDefault()                                // 用掉了：外面的對話框這次不關
   menuOpen.value = false
 }`
+
+const keepFocusCode = `<script setup>
+import { useKeepFocus, vDisabled } from '@/components/library'
+
+useKeepFocus() // 刪掉一列：焦點到下一列的「刪除」
+</` + `script>
+
+<button type="button" v-disabled="saving" @click="save">儲存</button>`
 
 const injectCode = `<script setup>
 import { useAuth } from '@/composables/useAuth'

@@ -110,6 +110,7 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import ChptScanInput from '@/components/library/ui/ChptScanInput.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { applyPickScan, compareLocation, pickLineStatus, summarizePick, type PickLine, type PickLineStatus, type PickScanResult, type PickSummary } from '@/examples/utils/pickList'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptPickListProps {
   /** 揀料項目（v-model） */
@@ -147,6 +148,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.pickList)
+useKeepFocus()
 const BADGE = 'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const STATUS_CLASS: Record<PickLineStatus, string> = {
   done: 'bg-success-subtle text-success-on-subtle',

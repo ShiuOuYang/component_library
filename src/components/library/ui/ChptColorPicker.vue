@@ -14,7 +14,7 @@
       <button
         :id="id"
         type="button"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :aria-labelledby="buttonLabelledBy"
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
@@ -116,9 +116,11 @@
 import { computed, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPopover from './ChptPopover.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptColorPicker（CHPT 主題） - 顏色選擇
@@ -168,6 +170,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string | null): void
   (e: 'change', value: string | null): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
 const uid = useId()

@@ -159,6 +159,7 @@ import {
   defaultLayerColor,
 } from './gerber/behaviorColors'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 // ===== Props =====
 
@@ -230,6 +231,7 @@ const emit = defineEmits<{
   error: [payload: { message: string }]
   'zoom-change': [payload: { zoom: number }]
 }>()
+useKeepFocus()
 
 // ===== 內部圖層狀態 =====
 

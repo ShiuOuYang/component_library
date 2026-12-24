@@ -138,6 +138,7 @@ import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { fitTickCount, axisRoom, tickX } from './utils/axisLabels'
 import type { ChartMargin } from './types/chart.types'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
@@ -279,6 +280,7 @@ const emit = defineEmits<{
   'update:lsl': [value: number]
   'update:usl': [value: number]
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))

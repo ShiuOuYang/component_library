@@ -67,6 +67,7 @@
 import { computed, useId } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { mrpExplode, type LotRule, type MrpPeriod, type MrpResult } from '@/components/library/shared/mrp'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptMrpGrid —— 物料需求計畫表（單一料號）
@@ -117,6 +118,7 @@ const emit = defineEmits<{
   (e: 'update:gross', gross: number[]): void
   (e: 'update:scheduled', scheduled: number[]): void
 }>()
+useKeepFocus()
 
 type RowKey = keyof Omit<MrpPeriod, 'period'>
 type EditableRow = 'gross' | 'scheduled'

@@ -181,6 +181,7 @@ import { useAutoResize } from './composables/useAutoResize'
 import { useItemMoves } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { vScrollRegion } from '../shared/scrollRegion'
 import {
@@ -290,6 +291,7 @@ const emit = defineEmits<{
   (e: 'update:selected', value: { series: string; index: number } | null): void
   (e: 'update:probe', p: number | null): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))

@@ -120,6 +120,7 @@ import {
   type JsonRow,
   type JsonType,
 } from '../shared/jsonViewer'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptJsonViewerProps {
   /** 要顯示的資料（任何可 JSON 化的值） */
@@ -161,6 +162,7 @@ const emit = defineEmits<{
   /** 複製了什麼 */
   (e: 'copy', detail: { text: string; kind: 'value' | 'path' | 'all' }): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const isContainer = (r: Pick<JsonRow, 'type'>) => r.type === 'object' || r.type === 'array'

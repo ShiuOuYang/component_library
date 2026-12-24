@@ -189,6 +189,7 @@ import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { estimateTextWidth } from './utils/chartText'
 import { nameClipper } from '../shared/textClip'
 import {
@@ -369,6 +370,7 @@ const emit = defineEmits<{
   'update:selected': [keys: string[]]
   'update:probe': [value: number | null]
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)

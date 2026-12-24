@@ -65,6 +65,7 @@ import ChptModal from './ChptModal.vue'
 import ChptKbd from './ChptKbd.vue'
 import { useLocale } from '../shared/config'
 import { useHotkey, useHotkeyList } from '../shared/useHotkey'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptShortcutHelp' })
 
@@ -107,6 +108,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.shortcutHelp)
+useKeepFocus()
 const searchId = `chpt-shortcut-help-${useId()}`
 
 // 受控（有綁 v-model）或自己管理

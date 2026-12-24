@@ -279,6 +279,7 @@ import {
   type SwimNode,
   type SwimNodeType,
 } from '../shared/swimlane'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptSwimlaneProps {
   lanes: SwimLane[]
@@ -312,6 +313,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 

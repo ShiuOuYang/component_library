@@ -87,6 +87,7 @@ import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { nextSealRecordId, sealInUse, sealNormalize, sealVerify, type SealIssue, type SealRecord, type SealRejectKind, type SealStatus } from '../shared/trailerSeal'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 type Mode = 'seal' | 'verify'
 
@@ -125,6 +126,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.trailerSeal)
+useKeepFocus()
 
 const list = shallowRef<SealRecord[]>(props.modelValue)
 watch(

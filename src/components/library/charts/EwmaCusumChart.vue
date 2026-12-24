@@ -223,6 +223,7 @@ import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { computed, ref, watch } from 'vue'
@@ -317,6 +318,7 @@ const emit = defineEmits<{
   (e: 'point-click', point: EwmaCusumPointEvent): void
   (e: 'update:selected', position: number | null): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))

@@ -33,9 +33,9 @@
           <button
             v-else
             type="button"
-            class="flex aspect-square items-center justify-center rounded text-xs font-semibold tabular-nums transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed"
+            class="flex aspect-square items-center justify-center rounded text-xs font-semibold tabular-nums transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
             :class="[cellClass(d), selected === dateOf(d) ? 'ring-2 ring-accent' : '']"
-            :disabled="dateOf(d) > today"
+            v-disabled="dateOf(d) > today"
             :aria-label="t.dayLabel(d, cellLabel(d))"
             :aria-pressed="selected === dateOf(d)"
             :data-scx-day="d"
@@ -91,6 +91,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -103,6 +104,7 @@ import {
   type SafetyDay,
   type SafetyLevel,
 } from '../shared/safetyCross'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +141,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.safetyCross)
+useKeepFocus()
 
 const list = shallowRef<SafetyDay[]>(props.modelValue)
 watch(

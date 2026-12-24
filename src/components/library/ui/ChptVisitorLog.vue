@@ -79,6 +79,7 @@ import {
   type VisitorRejectKind,
   type VisitorVisit,
 } from '../shared/visitorLog'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -118,6 +119,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.visitorLog)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<VisitorVisit[]>(props.modelValue)

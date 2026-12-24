@@ -91,6 +91,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { checkRework, type ReworkCheck, type ReworkEntry } from '../shared/reworkLimit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.reworkLimit)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 同一個 tick 內連續記錄時 props 還沒更新，所以自己保留最新的清單

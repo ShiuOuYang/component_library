@@ -10,6 +10,7 @@
     >
       <div
         v-if="minimizedCount > 0"
+        ref="dock"
         class="fixed bottom-4 right-4 flex flex-col items-end gap-2"
         :style="{ zIndex: props.zIndex }"
       >
@@ -117,9 +118,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import { useModalManager } from '../shared/useModalManager'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptModalDock（CHPT 主題） - 視窗口袋列
@@ -143,6 +145,8 @@ const props = withDefaults(defineProps<ChptModalDockProps>(), {
 
 const { minimizedList, minimizedCount, restoreModal, closeModal } = useModalManager()
 
+const dock = useTemplateRef<HTMLElement>('dock')
+useKeepFocus(() => dock.value, { back: true })
 const isExpanded = ref(true)
 
 function handleRestore(id: string): void {

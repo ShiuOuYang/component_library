@@ -73,8 +73,8 @@
             <td v-if="props.reasons.length" class="px-3 py-1.5">
               <span v-if="r.diff !== null && r.diff < 0" class="flex items-center gap-1">
                 <select
-                  :disabled="props.readonly"
-                  class="max-w-40 rounded border bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70"
+                  v-disabled="props.readonly"
+                  class="max-w-40 rounded border bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
                   :class="[r.needsReason ? 'border-warning-solid' : 'border-stroke-default', tv ? 'text-base' : 'text-sm']"
                   :value="r.slot.reason ?? ''"
                   :aria-label="t.hourlyBoard.reasonLabel(slotText(r.slot))"
@@ -126,6 +126,8 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'
 import { fromMinutes, hourlySummary, patchSlot, type HourlySlot } from '@/examples/utils/hourlyBoard'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface HourlyReason {
   code: string
@@ -168,6 +170,7 @@ const emit = defineEmits<{
   /** 某個時段的實際、原因或備註改變 */
   (e: 'change', detail: { slot: HourlySlot; field: 'actual' | 'reason' | 'note' }): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const tv = computed(() => props.tv)

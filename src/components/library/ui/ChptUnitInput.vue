@@ -26,9 +26,9 @@
       </div>
       <select
         :value="current?.value"
-        :disabled="props.disabled || props.readonly || unitList.length < 2"
+        v-disabled="props.disabled || props.readonly || unitList.length < 2"
         :aria-label="t.unit(props.label)"
-        class="shrink-0 cursor-pointer rounded-md border border-stroke-default bg-surface-primary pl-2 pr-7 text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-content-disabled"
+        class="shrink-0 cursor-pointer rounded-md border border-stroke-default bg-surface-primary pl-2 pr-7 text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary disabled:text-content-disabled aria-disabled:text-content-disabled"
         :class="selectSize"
         data-unit-select
         @change="onUnit(($event.target as HTMLSelectElement).value)"
@@ -44,6 +44,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptInputNumber from './ChptInputNumber.vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { baseUnitOf, fromBaseUnit, resolveUnits, toBaseUnit, type UnitDef, type UnitPresetName } from '../shared/units'
 import type { ComponentSize } from '../shared/types/ui.types'

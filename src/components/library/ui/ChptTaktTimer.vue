@@ -75,6 +75,7 @@ import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useBeep } from '../shared/useBeep'
 import { formatTaktTime, taktPace, taktStatus } from '../shared/takt'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTaktTimer（CHPT 主題） - 節拍計時
@@ -128,6 +129,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.taktTimer)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 type State = 'idle' | 'running' | 'paused'

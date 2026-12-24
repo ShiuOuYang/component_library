@@ -22,7 +22,7 @@
       <li v-for="(s, i) in props.steps" :key="s.id">
         <button
           type="button"
-          class="flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed"
+          class="flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
           :class="
             i === index && !done
               ? 'border-stroke-focus bg-accent-solid text-white'
@@ -30,7 +30,7 @@
                 ? 'border-success bg-success-subtle text-success-on-subtle'
                 : 'border-stroke-default bg-surface-primary text-content-tertiary'
           "
-          :disabled="!canJump(i)"
+          v-disabled="!canJump(i)"
           :aria-current="i === index && !done ? 'step' : undefined"
           :aria-label="t.workInstruction.stepButton(i + 1, s.title, isDone(s))"
           @click="go(i)"
@@ -112,7 +112,7 @@
             type="checkbox"
             class="h-6 w-6 accent-[rgb(var(--t-accent))]"
             :checked="!!rec?.confirmed"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             @change="setConfirmed(($event.target as HTMLInputElement).checked)"
           />
           {{ step.check.label }}
@@ -127,7 +127,7 @@
             class="h-control-md w-32 rounded-md border bg-surface-primary px-2 text-right font-mono text-base text-content-primary outline-none focus:ring-1 focus:ring-stroke-focus"
             :class="rec?.value !== undefined && rec?.value !== null && !rec?.ok ? 'border-danger' : 'border-stroke-default'"
             :value="rec?.value ?? ''"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             :aria-invalid="rec?.value !== undefined && rec?.value !== null && !rec?.ok"
             :aria-describedby="`${uid}-range`"
             @input="setMeasure(($event.target as HTMLInputElement).value)"
@@ -170,6 +170,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { blockers, formatClock, inSpec, patchRecord, summarize, type WiCheck, type WiRecord, type WiStep, type WiSummary } from '@/examples/utils/workInstruction'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptWorkInstruction（CHPT 主題） - 作業指導書（SOP）
@@ -209,6 +211,7 @@ const emit = defineEmits<{
   (e: 'update:current', value: number): void
   (e: 'complete', summary: WiSummary): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 

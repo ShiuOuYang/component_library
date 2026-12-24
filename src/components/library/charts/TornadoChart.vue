@@ -221,6 +221,7 @@ import { useFollowItem, useItemMoves } from './composables/useFollowItem'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -332,6 +333,7 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 useTouchHover(containerRef, { clear: clearHover, marks: '[data-row]' })
 const i18n = useLocale()
 const t = computed(() => i18n.value.tornado)
+useKeepFocus()
 
 // === 資料 ===
 const targetOk = computed(() => typeof props.target === 'number' && Number.isFinite(props.target))

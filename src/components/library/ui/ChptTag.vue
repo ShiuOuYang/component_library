@@ -26,6 +26,7 @@ import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import type { ComponentSize, ColorVariant } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTag（CHPT 主題） - 標籤 / 膠囊元件
@@ -65,6 +66,7 @@ const props = withDefaults(defineProps<ChptTagProps>(), {
 const emit = defineEmits<{
   (e: 'close', event: MouseEvent): void
 }>()
+useKeepFocus(undefined, { siblings: true })
 
 /** 尺寸對應 class */
 const sizeClass = computed(() => {

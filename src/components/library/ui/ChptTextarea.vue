@@ -15,7 +15,7 @@
       ref="textareaRef"
       :value="props.modelValue"
       :placeholder="props.placeholder"
-      :disabled="props.disabled"
+      v-disabled="props.disabled"
       :readonly="props.readonly"
       :maxlength="props.maxlength"
       :rows="props.rows"
@@ -45,6 +45,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'

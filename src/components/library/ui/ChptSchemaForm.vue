@@ -75,6 +75,7 @@ import ChptTimePicker from './ChptTimePicker.vue'
 import { getByPath, setByPath, toRuleList, type FormRule, type FormRules } from '../shared/formValidation'
 import type { SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSchemaForm（CHPT 主題） - 依設定檔產生表單
@@ -173,6 +174,7 @@ const emit = defineEmits<{
   /** 任何欄位的值改變（prop 是欄位路徑） */
   (e: 'change', prop: string, value: unknown): void
 }>()
+useKeepFocus()
 
 type FormApi = {
   validate: (fields?: string | string[], options?: { focus?: boolean }) => Promise<{ valid: boolean; errors: Record<string, string> }>

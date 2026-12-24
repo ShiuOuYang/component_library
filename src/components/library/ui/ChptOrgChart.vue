@@ -19,10 +19,10 @@
           <span class="min-w-[3.5rem] text-center text-xs tabular-nums" :class="matches.length ? 'text-content-secondary' : 'text-danger'" data-match-count>
             {{ matches.length ? t.orgChart.matchCount(matchPos + 1, matches.length) : t.orgChart.noMatch }}
           </span>
-          <button type="button" class="tool-btn" :disabled="!matches.length" :aria-label="t.orgChart.prevMatch" @click="gotoMatch(-1)">
+          <button type="button" class="tool-btn" v-disabled="!matches.length" :aria-label="t.orgChart.prevMatch" @click="gotoMatch(-1)">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_arrow_up</span>
           </button>
-          <button type="button" class="tool-btn" :disabled="!matches.length" :aria-label="t.orgChart.nextMatch" @click="gotoMatch(1)">
+          <button type="button" class="tool-btn" v-disabled="!matches.length" :aria-label="t.orgChart.nextMatch" @click="gotoMatch(1)">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_arrow_down</span>
           </button>
         </template>
@@ -153,6 +153,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'
 import {
@@ -172,6 +173,7 @@ import {
 } from '../shared/orgChart'
 import { resolveCanvasColor } from '../charts/utils/largeData'
 import { downloadBlob } from '../shared/download'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptOrgChart - 組織圖
@@ -246,6 +248,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const hintId = `${useId()}-hint`
 const frame = ref<HTMLElement | null>(null)
 
@@ -686,7 +689,7 @@ defineExpose({
 
 <style scoped>
 .tool-btn {
-  @apply inline-flex h-control-sm w-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex h-control-sm w-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40;
 }
 /* 頭像縮寫用 CSS 產生：純裝飾，不算進節點的可見文字（節點名稱以姓名開頭，WCAG 2.5.3） */
 [data-initials]::before {

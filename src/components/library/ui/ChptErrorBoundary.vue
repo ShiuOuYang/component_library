@@ -26,6 +26,7 @@ import { computed, nextTick, onErrorCaptured, ref, shallowRef, useTemplateRef, w
 import ChptResult from './ChptResult.vue'
 import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptErrorBoundary（CHPT 主題） - 錯誤邊界
@@ -79,6 +80,7 @@ const ChptErrorBoundaryContent: FunctionalComponent = (_, { slots }) => slots.de
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.errorBoundary)
+useKeepFocus()
 
 const error = shallowRef<unknown>(null)
 const info = ref('')

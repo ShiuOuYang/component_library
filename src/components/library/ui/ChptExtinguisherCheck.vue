@@ -76,6 +76,7 @@ import {
   type ExtType,
   type ExtUnit,
 } from '../shared/extinguisher'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -113,6 +114,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.extinguisherCheck)
+useKeepFocus()
 
 const units = shallowRef<ExtUnit[]>(props.modelValue)
 watch(

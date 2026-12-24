@@ -57,6 +57,7 @@ import ChptRelativeTime from './ChptRelativeTime.vue'
 import { useLocale } from '../shared/config'
 import { toTime, type TimeInput } from '../shared/relativeTime'
 import type { AutosaveStatus, SaveStatusSource } from '../shared/useAutosave'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptSaveStatus' })
 
@@ -86,6 +87,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.saveStatus)
+useKeepFocus()
 
 const status = computed<AutosaveStatus>(() => (props.state ? unref(props.state.status) : props.status))
 const savedAt = computed<number | null>(() => {

@@ -203,6 +203,7 @@ import { animate as animateFor, createMotion } from './utils/animate'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { MANY_DOTS } from './utils/thin'
 
 /**
@@ -406,6 +407,7 @@ const props = withDefaults(defineProps<DualAxisComboChartProps>(), {
 })
 
 const emit = defineEmits<DualAxisComboChartEmits>();
+useKeepFocus()
 
 // === Refs ===
 // 每個圖層是一個 <g>；D3 直接操作這些節點做 enter-update-exit

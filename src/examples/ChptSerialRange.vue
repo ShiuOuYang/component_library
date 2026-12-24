@@ -70,6 +70,7 @@ import ChptInputNumber from '@/components/library/ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from '@/components/library/charts/chartTheme'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { checkRanges, formatSerial, nextFreeRange, type RangeStat, type SerialAllocation } from '@/examples/utils/serialRange'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptSerialRange —— 序號區間管理
@@ -109,6 +110,7 @@ const emit = defineEmits<{
   /** 配發新區間 */
   (e: 'allocate', allocation: SerialAllocation): void
 }>()
+useKeepFocus()
 
 const check = computed(() => checkRanges(props.allocations, props.used))
 const stats = computed(() => check.value.ranges)

@@ -145,6 +145,7 @@ import {
   type SkillMatrixData,
   type SkillPerson,
 } from '@/examples/utils/skillMatrix'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptSkillMatrixProps {
   persons: SkillPerson[]
@@ -179,6 +180,7 @@ const emit = defineEmits<{
   /** 某人某技能的等級改變 */
   (e: 'change', detail: { person: SkillPerson; skill: SkillDef; from: SkillLevel; to: SkillLevel }): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const nowMs = computed(() => (props.now === null ? Date.now() : props.now instanceof Date ? props.now.getTime() : props.now))

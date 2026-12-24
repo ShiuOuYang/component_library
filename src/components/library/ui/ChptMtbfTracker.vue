@@ -96,6 +96,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { mtbfHours, mtbfStats, mtbfTopCauses, nextFailureId, type MtbfEvent, type MtbfRejectKind } from '../shared/mtbf'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface MtbfAsset {
   id: string
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.mtbfTracker)
+useKeepFocus()
 
 const list = shallowRef<MtbfEvent[]>(props.modelValue)
 watch(

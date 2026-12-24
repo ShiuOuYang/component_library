@@ -106,6 +106,7 @@ import {
   type FitRejectKind,
   type FitStatus,
 } from '../shared/respiratorFit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -150,6 +151,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.respiratorFit)
+useKeepFocus()
 
 const list = shallowRef<FitRecord[]>(props.modelValue)
 watch(

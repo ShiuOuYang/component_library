@@ -115,6 +115,7 @@ import {
   type ScrapReason,
   type ScrapRejectKind,
 } from '../shared/scrapLog'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -173,6 +174,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.scrapLog)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ScrapEntry[]>(props.modelValue)

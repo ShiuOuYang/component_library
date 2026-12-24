@@ -31,7 +31,7 @@
           :max="props.max"
           :step="props.step"
           :value="pair[0]"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :aria-label="thumbLabel(t.rangeStart)"
           :aria-valuetext="format(pair[0])"
           :style="{ zIndex: lowOnTop ? 3 : 2 }"
@@ -47,7 +47,7 @@
           :max="props.max"
           :step="props.step"
           :value="pair[1]"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :aria-label="thumbLabel(t.rangeEnd)"
           :aria-valuetext="format(pair[1])"
           :style="{ zIndex: lowOnTop ? 2 : 3 }"
@@ -77,7 +77,7 @@
         :max="props.max"
         :step="props.step"
         :value="clamped"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :aria-valuetext="displayValue"
         :style="{ '--fill': fillPercent + '%' }"
         @input="onInput"
@@ -100,7 +100,9 @@
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSlider（CHPT 主題） - 滑桿
@@ -177,6 +179,7 @@ const id = useId()
 const labelId = `${id}-label`
 const i18n = useLocale()
 const t = computed(() => i18n.value.slider)
+useKeepFocus()
 
 const clamp = (v: number) => Math.min(props.max, Math.max(props.min, v))
 const clamped = computed(() => clamp(Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue))
@@ -301,9 +304,12 @@ function onChange(event: Event): void {
   margin: 9px 0;
 }
 
-.chpt-slider__input:disabled {
+.chpt-slider__input:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   background: rgb(var(--t-surface-muted));
+  /* 軌道與滑塊自己畫，不用 base.css 給原生滑桿的灰色 */
+  opacity: 1;
+  filter: none;
 }
 
 .chpt-slider__input:focus {
@@ -335,7 +341,7 @@ function onChange(event: Event): void {
   background: transparent;
 }
 
-.chpt-slider__input:hover:not(:disabled)::-webkit-slider-thumb {
+.chpt-slider__input:hover:not(:disabled, [aria-disabled='true'])::-webkit-slider-thumb {
   transform: scale(1.1);
 }
 
@@ -368,7 +374,7 @@ function onChange(event: Event): void {
   background: transparent;
   pointer-events: none;
 }
-.chpt-slider__input--range:disabled {
+.chpt-slider__input--range:is(:disabled, [aria-disabled='true']) {
   background: transparent;
 }
 .chpt-slider__input--range::-webkit-slider-thumb {
@@ -387,11 +393,11 @@ function onChange(event: Event): void {
   box-shadow: 0 0 0 3px rgb(var(--t-stroke-focus) / 0.5);
 }
 
-.chpt-slider__input:disabled::-webkit-slider-thumb {
+.chpt-slider__input:is(:disabled, [aria-disabled='true'])::-webkit-slider-thumb {
   border-color: rgb(var(--t-stroke-medium));
 }
 
-.chpt-slider__input:disabled::-moz-range-thumb {
+.chpt-slider__input:is(:disabled, [aria-disabled='true'])::-moz-range-thumb {
   border-color: rgb(var(--t-stroke-medium));
 }
 </style>

@@ -5,8 +5,8 @@
       v-if="!editing"
       ref="display"
       type="button"
-      :disabled="props.disabled"
-      class="group inline-flex max-w-full items-start gap-1 rounded px-1 -mx-1 text-left font-[inherit] text-inherit transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus enabled:hover:bg-surface-tertiary disabled:cursor-not-allowed"
+      v-disabled="props.disabled"
+      class="group inline-flex max-w-full items-start gap-1 rounded px-1 -mx-1 text-left font-[inherit] text-inherit transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus hover:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:hover:bg-transparent"
       :class="isEmpty ? 'text-content-tertiary italic' : ''"
       data-editable-display
       @click="startEdit"
@@ -87,7 +87,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptEditableText（CHPT 主題） - 行內文字編輯
@@ -159,6 +161,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.editableText)
+useKeepFocus()
 
 const errorId = `${useId()}-error`
 const display = ref<HTMLButtonElement | null>(null)

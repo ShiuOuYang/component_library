@@ -14,7 +14,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         class="flex min-h-control-sm min-w-[14rem] items-center gap-2 rounded-md border py-1 pl-3 pr-8 text-left text-sm shadow-sm transition-colors focus:outline-none focus:ring-1"
         :class="[
           props.fullWidth ? 'w-full' : '',
@@ -107,8 +107,10 @@ import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import ChptTree, { type TreeNode } from './ChptTree.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTreeSelect（CHPT 主題） - 樹狀下拉選擇
@@ -188,6 +190,7 @@ const emit = defineEmits<{
   /** 懶載入失敗 */
   (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
 const uid = useId()

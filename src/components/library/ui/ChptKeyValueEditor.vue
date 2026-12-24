@@ -19,7 +19,7 @@
             :value="row.key"
             type="text"
             :placeholder="props.keyPlaceholder"
-            :disabled="props.disabled"
+            v-disabled="props.disabled"
             :readonly="props.readonly"
             :list="props.keyOptions.length ? listId : undefined"
             :aria-label="`${keyLabel} ${t.row(i + 1)}`"
@@ -39,7 +39,7 @@
           :value="row.value"
           type="text"
           :placeholder="props.valuePlaceholder"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :readonly="props.readonly"
           :aria-label="`${valueLabel} ${t.row(i + 1)}`"
           autocomplete="off"
@@ -52,7 +52,7 @@
           v-if="!props.readonly"
           type="button"
           class="kv-btn"
-          :disabled="props.disabled || rows.length <= props.min"
+          v-disabled="props.disabled || rows.length <= props.min"
           :aria-label="t.remove(rowLabel(i))"
           :title="t.remove(rowLabel(i))"
           data-kv-remove
@@ -82,9 +82,11 @@
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce } from '../shared/useAnnouncer'
 import { duplicateKeyIndexes, parseKeyValueText, type KeyValueItem } from '../shared/keyValue'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptKeyValueEditor（CHPT 主題） - 鍵值編輯器
@@ -151,6 +153,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.keyValue)
+useKeepFocus()
 const keyLabel = computed(() => props.keyLabel || t.value.key)
 const valueLabel = computed(() => props.valueLabel || t.value.value)
 
@@ -159,7 +162,7 @@ const labelId = `${uid}-label`
 const listId = `${uid}-keys`
 
 const inputClass =
-  'h-control-sm w-full min-w-0 rounded-md border px-2 text-sm shadow-sm sm:px-3 transition-colors focus:outline-none focus:ring-1 bg-surface-primary disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-content-disabled'
+  'h-control-sm w-full min-w-0 rounded-md border px-2 text-sm shadow-sm sm:px-3 transition-colors focus:outline-none focus:ring-1 bg-surface-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary disabled:text-content-disabled aria-disabled:text-content-disabled'
 const validClass = 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus'
 const invalidClass = 'border-danger focus:border-danger focus:ring-danger'
 
@@ -300,12 +303,12 @@ defineExpose({
   color: rgb(var(--t-content-tertiary));
 }
 
-.kv-btn:hover:not(:disabled) {
+.kv-btn:hover:not(:disabled, [aria-disabled='true']) {
   background-color: rgb(var(--t-surface-tertiary));
   color: rgb(var(--t-danger));
 }
 
-.kv-btn:disabled {
+.kv-btn:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   opacity: 0.35;
 }

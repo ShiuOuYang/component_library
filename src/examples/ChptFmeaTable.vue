@@ -346,6 +346,7 @@ import {
   type FmeaRow,
   type FmeaSortKey,
 } from '@/components/library/shared/fmea'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptFmeaTableProps {
   /** FMEA 項目（v-model） */
@@ -382,6 +383,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 

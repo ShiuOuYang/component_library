@@ -82,6 +82,11 @@ export function normalizeScan(
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
+/** 正在監聽的 */
+const listening = new Set<object>()
+/** 有人在等掃描嗎：這時候焦點不能停在輸入框裡，不然掃描會打進去 */
+export const isListeningForScans = (): boolean => listening.size > 0
+
 export function useScanListener(options: UseScanListenerOptions): UseScanListenerReturn {
   const last = shallowRef<ScanListenerResult | null>(null)
   const buffer = new ScanBuffer(500)
@@ -142,6 +147,8 @@ export function useScanListener(options: UseScanListenerOptions): UseScanListene
     current?.removeEventListener('keydown', onKeydown, true)
     current = target
     current?.addEventListener('keydown', onKeydown, true)
+    if (current) listening.add(buffer)
+    else listening.delete(buffer)
   }
 
   let stopWatch: (() => void) | null = null

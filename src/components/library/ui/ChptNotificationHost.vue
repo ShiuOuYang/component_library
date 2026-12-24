@@ -1,6 +1,7 @@
 <template>
   <Teleport to="body">
     <section
+      ref="region"
       :aria-label="props.ariaLabel ?? t.notification.label"
       class="pointer-events-none fixed z-[9998] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3"
       :class="placementClass"
@@ -53,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import {
   useNotification,
@@ -62,6 +63,7 @@ import {
   type NotificationType,
 } from '../shared/useNotification'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptNotificationHost（CHPT 主題） - useNotification() 的顯示端
@@ -89,6 +91,8 @@ const props = withDefaults(defineProps<ChptNotificationHostProps>(), {
 })
 
 const { items, close } = useNotification()
+const region = useTemplateRef<HTMLElement>('region')
+useKeepFocus(() => region.value, { back: true })
 
 /** 底部的位置時，新的通知在最下面（離角落最近） */
 const ordered = computed(() => (props.placement.startsWith('bottom') ? items : [...items].reverse()))

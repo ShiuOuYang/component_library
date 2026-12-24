@@ -119,6 +119,7 @@ import {
   type FlowStatus,
   type StepStatus,
 } from '@/examples/utils/approval'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptApprovalFlow（CHPT 主題） - 簽核流程
@@ -163,6 +164,7 @@ const emit = defineEmits<{
   (e: 'reject', payload: { stepId: string; approverId: string; comment: string }): void
   (e: 'delegate', payload: { stepId: string; approverId: string; to: Delegate }): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`

@@ -88,6 +88,7 @@ import {
   type RouteResult,
   type RouteStation,
 } from '../shared/routeInterlock'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -140,6 +141,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.routeInterlock)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<RoutePass[]>(props.modelValue)

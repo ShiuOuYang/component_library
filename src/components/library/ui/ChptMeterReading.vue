@@ -108,6 +108,7 @@ import {
   type MeterReadingEntry,
   type MeterRejectKind,
 } from '../shared/meterReading'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -149,6 +150,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.meterReading)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<MeterReadingEntry[]>(props.modelValue)

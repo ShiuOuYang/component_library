@@ -34,6 +34,7 @@ import {
   type ScrollTarget,
 } from '../shared/scroll'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptAnchor（CHPT 主題） - 頁內目錄（錨點導覽）
@@ -80,6 +81,7 @@ const emit = defineEmits<{
   (e: 'change', href: string): void
   (e: 'click', href: string): void
 }>()
+useKeepFocus()
 
 const flat = computed(() => {
   const out: { href: string; title: string; level: number }[] = []

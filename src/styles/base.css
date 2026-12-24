@@ -60,6 +60,29 @@
     outline-offset: 2px;
   }
 
+  /**
+   * 停用了、但焦點還在上面的控制項（v-disabled）沒有真的加上 disabled，瀏覽器自己畫的那些
+   * （游標、變淡的下拉選單、灰色的勾選框）在這裡補上，焦點離開前後看起來才一樣
+   */
+  [aria-disabled='true'] {
+    cursor: default;
+  }
+
+  /* 按鈕變淡時焦點框也跟著變淡：改用文字的顏色，才看得出焦點在哪裡 */
+  [aria-disabled='true']:focus-visible {
+    --t-stroke-focus: var(--t-content-primary);
+    --color-border-focus: var(--color-text-primary);
+  }
+
+  :where(select)[aria-disabled='true'] {
+    opacity: 0.7;
+  }
+
+  :where(input[type='checkbox'], input[type='radio'], input[type='range'])[aria-disabled='true'] {
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+
   /* 自訂捲軸 */
   ::-webkit-scrollbar {
     width: 8px;

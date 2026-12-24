@@ -14,7 +14,7 @@
       class="peer sr-only"
       :accept="props.accept || undefined"
       :multiple="props.multiple"
-      :disabled="isDisabled"
+      v-disabled="isDisabled"
       :aria-labelledby="props.label ? labelId : undefined"
       :aria-describedby="hintId"
       @change="onPick"
@@ -110,8 +110,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { formatFileSize, matchesAccept } from '../shared/fileType'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptUpload（CHPT 主題） - 檔案上傳
@@ -211,6 +213,7 @@ const emit = defineEmits<{
   (e: 'success', file: UploadFile, response: unknown): void
   (e: 'error', file: UploadFile, error: unknown): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const inputId = `${uid}-input`

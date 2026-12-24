@@ -100,6 +100,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { toTime } from '../shared/time'
 import { checkFifo, fifoQueue, type FifoLot, type FifoResult, type FifoRule } from '../shared/fifo'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFifoCheck（CHPT 主題） - 先進先出檢查
@@ -162,6 +163,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.fifoCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const now = ref(Date.now())

@@ -39,10 +39,11 @@
  * - 鎖定的欄一定顯示、不能拖曳；至少留 minVisible 欄
  * - 排序沿用 ChptSortableList：拖曳把手，或聚焦把手後空白鍵拿起、方向鍵移動、空白鍵放下
  */
-import { computed, defineComponent, h, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, nextTick, ref, shallowRef, watch, withDirectives } from 'vue'
 import ChptPopover from './ChptPopover.vue'
 import ChptSortableList from './ChptSortableList.vue'
 import { useLocale } from '../shared/config'
+import { vDisabled } from '../shared/disabled'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import {
   defaultColumnSettings,
@@ -54,6 +55,7 @@ import {
   type ColumnSettingsState,
 } from '../shared/columnSettings'
 import type { SortItem } from '../shared/sortableList'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptColumnSettings' })
 
@@ -101,6 +103,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.columnSettings)
+useKeepFocus()
 
 const storageKey = computed(() => (props.persistKey ? `chpt-columns:${props.persistKey}` : ''))
 function readPersisted(): Partial<ColumnSettingsState> | null {
@@ -226,18 +229,20 @@ function renderRow(key: string) {
     )
   return h('div', { class: 'flex min-w-0 items-center gap-1', 'data-column-row': key }, [
     h('label', { class: ['flex min-w-0 flex-1 items-center gap-2 py-0.5', col.locked || lastVisible ? 'cursor-not-allowed' : 'cursor-pointer'] }, [
-      h('input', {
-        type: 'checkbox',
-        class: 'size-4 shrink-0 cursor-[inherit] accent-[rgb(var(--t-accent-solid))] disabled:opacity-40',
-        checked: visible,
-        disabled: col.locked || lastVisible,
-        'data-column-visible': key,
-        onChange: (e: Event) => {
-          toggleVisible(key)
-          // 沒有真的切換（最後一欄）時把勾勾放回去
-          ;(e.target as HTMLInputElement).checked = !hiddenSet.value.has(key)
-        },
-      }),
+      withDirectives(
+        h('input', {
+          type: 'checkbox',
+          class: 'size-4 shrink-0 cursor-[inherit] accent-[rgb(var(--t-accent-solid))] disabled:opacity-40 aria-disabled:opacity-40',
+          checked: visible,
+          'data-column-visible': key,
+          onChange: (e: Event) => {
+            toggleVisible(key)
+            // 沒有真的切換（最後一欄）時把勾勾放回去
+            ;(e.target as HTMLInputElement).checked = !hiddenSet.value.has(key)
+          },
+        }),
+        [[vDisabled, col.locked || lastVisible]],
+      ),
       h('span', { class: ['truncate', visible ? 'text-content-primary' : 'text-content-tertiary'] }, col.label),
       col.locked && !props.reorderable
         ? h('span', { class: 'material-symbols-outlined shrink-0 text-base text-content-tertiary', role: 'img', 'aria-label': t.value.locked, title: t.value.locked }, 'lock')
@@ -254,17 +259,19 @@ const Panel = defineComponent({
       h('div', { ref: panelEl, class: 'text-sm', 'data-column-settings-panel': '' }, [
         h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, [
           h('span', { class: 'text-xs text-content-secondary', 'data-column-settings-summary': '' }, t.value.shown(visibleCount.value, props.columns.length)),
-          h(
-            'button',
-            {
-              type: 'button',
-              class:
-                'rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
-              disabled: isDefault.value,
-              'data-column-settings-reset': '',
-              onClick: reset,
-            },
-            t.value.reset,
+          withDirectives(
+            h(
+              'button',
+              {
+                type: 'button',
+                class:
+                  'rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:hover:bg-transparent',
+                'data-column-settings-reset': '',
+                onClick: reset,
+              },
+              t.value.reset,
+            ),
+            [[vDisabled, isDefault.value]],
           ),
         ]),
         props.reorderable

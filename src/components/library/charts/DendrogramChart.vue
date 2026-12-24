@@ -5,9 +5,9 @@
       <span v-if="cut !== null && root" class="inline-flex items-center gap-1 tabular-nums" data-cluster-count>
         <button
           type="button"
-          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
+          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40"
           :aria-label="t.fewer"
-          :disabled="clusterList.length <= 1"
+          v-disabled="clusterList.length <= 1"
           data-export-ignore
           data-clusters-dec
           @click="stepClusters(-1)"
@@ -16,9 +16,9 @@
         <span class="text-center font-semibold text-content-primary" :style="{ minWidth: `${Math.ceil(estimateTextWidth(t.clusters(leaves.length), 12))}px` }">{{ t.clusters(clusterList.length) }}</span>
         <button
           type="button"
-          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
+          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40"
           :aria-label="t.more"
-          :disabled="clusterList.length >= leaves.length"
+          v-disabled="clusterList.length >= leaves.length"
           data-export-ignore
           data-clusters-inc
           @click="stepClusters(1)"
@@ -215,7 +215,9 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { vDisabled } from '../shared/disabled'
 import { nameClipper } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -345,6 +347,7 @@ const emit = defineEmits<{
   (e: 'clusters-change', clusters: string[][]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)

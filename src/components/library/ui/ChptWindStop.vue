@@ -99,6 +99,7 @@ import {
   type WindState,
   type WindStatus,
 } from '../shared/windStop'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.windStop)
+useKeepFocus()
 const L = computed<WindLimits>(() => ({ ...WIND_LIMITS, ...props.limits }))
 
 const list = shallowRef<WindReading[]>(props.modelValue)

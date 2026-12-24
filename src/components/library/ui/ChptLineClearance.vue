@@ -30,7 +30,7 @@
           type="button"
           class="flex items-start gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-pressed="activeArea === s.area.id"
-          :disabled="disabled"
+          v-disabled="disabled"
           :data-clearance-select="s.area.id"
           @click="selectArea(activeArea === s.area.id ? null : s.area.id)"
         >
@@ -108,6 +108,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
@@ -122,6 +123,7 @@ import {
   type ClearanceEntry,
   type ClearanceFinding,
 } from '../shared/lineClearance'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -165,6 +167,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.lineClearance)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ClearanceEntry[]>(props.modelValue)

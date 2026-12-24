@@ -93,6 +93,7 @@ import { announce } from '../shared/useAnnouncer'
 import { useClipboard } from '../shared/useClipboard'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { formatStopwatch, lapStats } from '../shared/stopwatch'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptStopwatch（CHPT 主題） - 碼表／工時量測
@@ -146,6 +147,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.stopwatch)
+useKeepFocus()
 const format = (ms: number): string => formatStopwatch(ms, props.precision)
 
 const status = ref<StopwatchStatus>('idle')

@@ -80,10 +80,10 @@
             <li v-for="row in rows" :key="row.eq.id" class="border-b border-stroke-light last:border-b-0">
               <button
                 type="button"
-                class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:cursor-default"
+                class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:cursor-default aria-disabled:cursor-default"
                 :class="row.eq.id === equipmentId ? 'bg-surface-secondary' : ''"
                 :aria-pressed="row.eq.id === equipmentId"
-                :disabled="disabled"
+                v-disabled="disabled"
                 :data-ins-eq="row.eq.id"
                 :data-verdict="row.last?.verdict ?? 'never'"
                 @click="select(row.eq.id)"
@@ -128,6 +128,7 @@ import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInputNumber from './ChptInputNumber.vue'
 import ChptSelect from './ChptSelect.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -144,6 +145,7 @@ import {
   type InsulationRejectKind,
   type InsulationVerdict,
 } from '../shared/insulation'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -183,6 +185,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.insulationTest)
+useKeepFocus()
 
 const list = shallowRef<InsulationRecord[]>(props.modelValue)
 watch(

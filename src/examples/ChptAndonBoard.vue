@@ -66,9 +66,9 @@
             v-for="ty in types"
             :key="ty.key"
             type="button"
-            class="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary hover:bg-surface-tertiary disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 py-1 text-content-primary hover:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :class="tv ? 'text-base' : 'text-xs'"
-            :disabled="s.active.some((c) => c.type === ty.key)"
+            v-disabled="s.active.some((c) => c.type === ty.key)"
             :aria-label="t.andon.raise(s.station.name, ty.label)"
             @click="raise(s.station.id, ty.key)"
           >
@@ -103,6 +103,8 @@ import {
   type AndonStation,
   type AndonThresholds,
 } from '@/examples/utils/andon'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptAndonBoard（CHPT 主題） - 安東看板
@@ -158,6 +160,7 @@ const emit = defineEmits<{
   (e: 'respond', call: AndonCall): void
   (e: 'resolve', call: AndonCall): void
 }>()
+useKeepFocus()
 
 const tv = computed(() => props.tv)
 const thresholds = computed(() => props.thresholds)

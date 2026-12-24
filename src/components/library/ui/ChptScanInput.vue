@@ -15,7 +15,7 @@
           spellcheck="false"
           :inputmode="props.hideKeyboard ? 'none' : undefined"
           :placeholder="props.placeholder ?? t.scanInput.placeholder"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :aria-invalid="invalid ? 'true' : undefined"
           :aria-describedby="[describedBy, statusId].filter(Boolean).join(' ') || undefined"
           :aria-required="required || undefined"
@@ -91,12 +91,14 @@
 import { computed, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import { classifyKeystrokes, isCharacterKey, type ScanSource } from '../shared/scanDetector'
 import { useScanListener } from '../shared/useScanListener'
 import { useBeep } from '../shared/useBeep'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptScanInput（CHPT 主題） - 條碼掃描輸入
@@ -217,6 +219,7 @@ const emit = defineEmits<{
   /** 偵測到中文輸入法（組字）—— 掃描槍的輸入會被吃掉 */
   (e: 'ime-detected'): void
 }>()
+useKeepFocus()
 
 const config = useConfig()
 const size = computed(() => resolveSize(props.size, config, 'md'))

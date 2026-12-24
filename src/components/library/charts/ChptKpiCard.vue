@@ -60,9 +60,9 @@
               v-for="c in compareRows"
               :key="c.key"
               type="button"
-              class="inline-flex items-center gap-1 rounded-md border border-stroke-light px-1.5 py-0.5 text-xs hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default disabled:bg-transparent aria-pressed:border-accent aria-pressed:bg-surface-tertiary"
+              class="inline-flex items-center gap-1 rounded-md border border-stroke-light px-1.5 py-0.5 text-xs hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default disabled:bg-transparent aria-disabled:bg-transparent aria-pressed:border-accent aria-pressed:bg-surface-tertiary"
               :class="aboveOverlay"
-              :disabled="c.delta === null"
+              v-disabled="c.delta === null"
               :aria-pressed="c.key === compareKey"
               :data-comparison="c.key"
               @click="setComparison(c.key === compareKey ? null : c.key)"
@@ -132,6 +132,7 @@ import { useKeepFocus } from './composables/useKeepFocus'
 import { kpiChange, kpiPace, kpiStatus, kpiStreak, roundHalfUp, type KpiPace, type KpiStreak } from './utils/kpi'
 import { decimalsIn } from './utils/numberText'
 import { rowMark } from './utils/trackItems'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
 

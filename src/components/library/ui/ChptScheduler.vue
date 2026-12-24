@@ -164,6 +164,7 @@ import {
   type SchedEvent,
   type SchedResource,
 } from '../shared/scheduler'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export type SchedulerView = 'week' | 'day'
 
@@ -229,6 +230,7 @@ const emit = defineEmits<{
   /** 選取的事件按 Delete */
   (e: 'delete', event: SchedEvent): void
 }>()
+useKeepFocus()
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const px = (v: number | string) => (typeof v === 'number' ? `${v}px` : v)

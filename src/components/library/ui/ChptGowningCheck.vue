@@ -94,6 +94,7 @@ import {
   type GownStep,
   type GownStepDone,
 } from '../shared/gowningCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -137,6 +138,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.gowningCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const records = shallowRef<GownRecord[]>(props.modelValue)

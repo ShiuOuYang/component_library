@@ -279,6 +279,7 @@ import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
@@ -394,6 +395,7 @@ const emit = defineEmits<{
   (e: 'range-select', summary: BeeswarmRangeSummary): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))

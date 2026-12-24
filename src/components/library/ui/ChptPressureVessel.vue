@@ -81,6 +81,7 @@ import {
   type PressureResult,
   type PressureState,
 } from '../shared/pressureVessel'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -118,6 +119,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.pressureVessel)
+useKeepFocus()
 
 const items = shallowRef<PressureItem[]>(props.modelValue)
 watch(

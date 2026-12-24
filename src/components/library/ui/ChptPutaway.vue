@@ -105,6 +105,7 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { completeTask, findTaskByItem, normalizeCode, openTasksAt, reopenTask, sameCode, sortByLocation, type PutawayTask } from '../shared/putaway'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export type PutawayRejectReason = 'unknown' | 'done' | 'wrong-location' | 'wrong-item' | 'empty-location'
 
@@ -150,6 +151,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.putaway)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 掃描很快時同一個 tick 內會連續處理，所以自己保留最新的清單

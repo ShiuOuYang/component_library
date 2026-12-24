@@ -86,7 +86,7 @@
     font-size: var(--control-font-size-lg);
   }
 
-  .btn:disabled {
+  .btn:is(:disabled, [aria-disabled='true']) {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -97,7 +97,7 @@
     border-color: var(--color-primary-600);
   }
 
-  .btn-primary:hover:not(:disabled) {
+  .btn-primary:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-primary-700);
     border-color: var(--color-primary-700);
   }
@@ -108,7 +108,7 @@
     border-color: var(--color-border-default);
   }
 
-  .btn-secondary:hover:not(:disabled) {
+  .btn-secondary:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-bg-tertiary);
     border-color: var(--color-border-medium);
   }
@@ -120,7 +120,7 @@
   }
 
   /* 🔧 原本硬寫 #b91c1c，改用 token */
-  .btn-danger:hover:not(:disabled) {
+  .btn-danger:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--color-danger-hover);
     border-color: var(--color-danger-hover);
   }
@@ -148,7 +148,7 @@
     box-shadow: 0 0 0 3px var(--color-primary-50);
   }
 
-  .input:disabled {
+  .input:is(:disabled, [aria-disabled='true']) {
     background-color: var(--color-bg-tertiary);
     color: var(--color-text-disabled);
     cursor: not-allowed;

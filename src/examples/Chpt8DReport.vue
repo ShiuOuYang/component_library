@@ -156,7 +156,7 @@
             </label>
           </fieldset>
           <label class="inline-flex items-center gap-2 text-sm text-content-primary lg:col-span-2">
-            <input type="checkbox" :checked="!!step.rootCause?.verified" :disabled="!editable" @change="patch({ rootCause: { ...(step.rootCause ?? {}), verified: checkedValue($event) } })" />
+            <input type="checkbox" :checked="!!step.rootCause?.verified" v-disabled="!editable" @change="patch({ rootCause: { ...(step.rootCause ?? {}), verified: checkedValue($event) } })" />
             {{ t.eightD.verified }}
           </label>
           <slot name="d4" :report="report" />
@@ -193,7 +193,7 @@
         <fieldset v-if="active === 'd7'" class="flex flex-col gap-1.5">
           <legend class="sr-only">{{ t.eightD.steps.d7 }}</legend>
           <label v-for="k in PREVENTION_ITEMS" :key="k" class="inline-flex items-center gap-2 text-sm text-content-primary">
-            <input type="checkbox" :checked="!!step.prevention?.[k]" :disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />
+            <input type="checkbox" :checked="!!step.prevention?.[k]" v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />
             {{ t.eightD.prevention[k] }}
           </label>
         </fieldset>
@@ -238,8 +238,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
+import { vDisabled } from '@/components/library/shared/disabled'
 import { downloadBlob } from '@/components/library/shared/download'
 import { localDayKey } from '@/components/library/shared/fmea'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import {
   EIGHT_D_STEPS,
   FIVE_W2H,
@@ -288,6 +290,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const INPUT = 'h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'

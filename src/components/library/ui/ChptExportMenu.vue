@@ -15,7 +15,7 @@
 
       <template #content>
         <form class="space-y-3" data-export-form @submit.prevent="run()">
-          <fieldset v-if="formatOptions.length > 1" :disabled="busy">
+          <fieldset v-if="formatOptions.length > 1" v-disabled="busy">
             <legend class="mb-1 text-xs font-medium text-content-tertiary">{{ t.format }}</legend>
             <div class="flex flex-wrap gap-x-4 gap-y-1">
               <label v-for="f in formatOptions" :key="f.value" class="inline-flex cursor-pointer items-center gap-1.5 text-sm text-content-primary">
@@ -26,7 +26,7 @@
             </div>
           </fieldset>
 
-          <fieldset v-if="scopeOptions.length > 1" :disabled="busy">
+          <fieldset v-if="scopeOptions.length > 1" v-disabled="busy">
             <legend class="mb-1 text-xs font-medium text-content-tertiary">{{ t.scope }}</legend>
             <div class="flex flex-col gap-1">
               <label
@@ -35,7 +35,7 @@
                 class="inline-flex items-center gap-1.5 text-sm"
                 :class="s.disabled ? 'cursor-not-allowed text-content-disabled' : 'cursor-pointer text-content-primary'"
               >
-                <input v-model="scope" type="radio" :name="`${id}-scope`" :value="s.value" :disabled="s.disabled" class="accent-[rgb(var(--t-accent-solid))]" data-export-scope />
+                <input v-model="scope" type="radio" :name="`${id}-scope`" :value="s.value" v-disabled="s.disabled" class="accent-[rgb(var(--t-accent-solid))]" data-export-scope />
                 {{ s.label }}
               </label>
             </div>
@@ -73,8 +73,10 @@ import ChptPopover from './ChptPopover.vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptProgress from './ChptProgress.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { exportCsv, exportXlsx, type ExportColumn, type ExportFetchContext, type ExportFormatOption, type ExportScope } from '../shared/exportData'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptExportMenu' })
 
@@ -130,6 +132,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.exportMenu)
+useKeepFocus()
 const id = `chpt-export-${useId()}`
 
 const open = ref(false)

@@ -125,6 +125,7 @@ import {
   type SupplierRecord,
   type SupplierScore,
 } from '@/examples/utils/supplierScore'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptSupplierScorecard —— 供應商評鑑
@@ -158,6 +159,7 @@ const props = withDefaults(defineProps<ChptSupplierScorecardProps>(), {
 const emit = defineEmits<{
   (e: 'update:weights', weights: Record<ScoreKey, number>): void
 }>()
+useKeepFocus()
 
 const GRADES: SupplierGrade[] = ['A', 'B', 'C', 'D']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold'

@@ -97,6 +97,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface FloatButtonItem {
   /** 識別值 */
@@ -165,6 +166,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+useKeepFocus()
 const mainLabel = computed(() => props.label || i18n.value.floatButton.label)
 const menuId = `chpt-float-menu-${useId()}`
 

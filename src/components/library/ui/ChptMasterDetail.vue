@@ -93,6 +93,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptMasterDetail' })
 
@@ -145,6 +146,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.masterDetail)
+useKeepFocus()
 
 function keyOf(item: T): ItemKey {
   const k = props.itemKey

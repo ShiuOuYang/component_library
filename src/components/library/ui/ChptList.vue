@@ -95,6 +95,7 @@
 <script setup lang="ts" generic="T">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useConfig, useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptList —— 通知、待辦、最近活動這類「一筆一行」的清單
@@ -152,6 +153,7 @@ const props = withDefaults(defineProps<ChptListProps>(), {
 })
 
 const emit = defineEmits<{ 'load-more': [] }>()
+useKeepFocus()
 const config = useConfig()
 
 const paddingClass = computed(() => ({ sm: 'px-3 py-2', md: 'px-4 py-3', lg: 'px-5 py-4' })[props.size])

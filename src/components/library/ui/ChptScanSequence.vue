@@ -125,6 +125,7 @@ import {
   type ScanSequenceItem,
   type ScanSequenceRecord,
 } from '../shared/scanSequence'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptScanSequence（CHPT 主題） - 防錯掃描序列
@@ -189,6 +190,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.scanSequence)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const copy = (r: ScanSequenceRecord | undefined): ScanSequenceRecord =>

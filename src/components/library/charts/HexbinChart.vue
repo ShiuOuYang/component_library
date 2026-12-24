@@ -9,8 +9,8 @@
       <span v-if="props.radiusAdjustable" class="inline-flex items-center gap-1.5" data-export-ignore>
         {{ t.size }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.size">
-          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40" :disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
-          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40" :disabled="r >= RADIUS_MAX" :aria-label="t.larger" data-radius-up @click="stepRadius(1)">+</button>
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40" v-disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40" v-disabled="r >= RADIUS_MAX" :aria-label="t.larger" data-radius-up @click="stepRadius(1)">+</button>
         </span>
       </span>
       <span v-if="props.coreSwitchable" class="inline-flex items-center gap-1.5">
@@ -257,12 +257,14 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useItemCursor } from './composables/useItemCursor'
 import { useListening } from './composables/useFollowItem'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { hexbinPixels, hexbinSummary, hexBinOf, hexCenter, hexCore, hexCountExtent, hexGeometry, hexOutline, hexPath, hexStep, type HexBin, type HexCore, type HexDirection } from './utils/hexbin'
 import { inBrush, marginalFit, type BrushRange } from './utils/marginalScatter'
 import { pearson } from './utils/correlation'
 import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText } from './utils/numberText'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 
 /**
@@ -399,6 +401,7 @@ const emit = defineEmits<{
   (e: 'update:brush', range: BrushRange | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)

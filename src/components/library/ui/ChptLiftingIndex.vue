@@ -118,6 +118,7 @@ import {
   type LiftRisk,
   type LiftTask,
 } from '../shared/liftingIndex'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -155,6 +156,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.liftingIndex)
+useKeepFocus()
 
 const list = shallowRef<LiftAssessment[]>(props.modelValue)
 watch(

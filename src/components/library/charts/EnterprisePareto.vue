@@ -124,6 +124,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { axisSpace, bandFrame, bandTicks, tiltTickText, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
@@ -341,6 +342,7 @@ const emit = defineEmits<{
   /** 選取的項目改變 */
   'update:selected': [categories: string[]]
 }>()
+useKeepFocus()
 
 // === Refs ===
 const containerRef = ref<HTMLDivElement | null>(null)

@@ -26,8 +26,8 @@
       <button
         v-if="banner === 'offline' && props.retry"
         type="button"
-        :disabled="checking"
-        class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-wait disabled:no-underline disabled:opacity-70"
+        v-disabled="checking"
+        class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-wait aria-disabled:cursor-wait disabled:no-underline aria-disabled:no-underline disabled:opacity-70 aria-disabled:opacity-70"
         data-network-retry
         @click="recheck"
       >
@@ -44,8 +44,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useOnline } from '../shared/useOnline'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptNetworkStatus（CHPT 主題） - 連線狀態橫幅
@@ -101,6 +103,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.networkStatus)
+useKeepFocus(undefined, { back: true })
 
 const { online, checking, check, stop } = useOnline({ pingUrl: props.pingUrl, interval: props.interval, timeout: props.timeout })
 

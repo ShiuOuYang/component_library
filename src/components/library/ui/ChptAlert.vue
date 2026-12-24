@@ -40,6 +40,7 @@
 import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptAlert（CHPT 主題） - 提示條 / 警告元件
@@ -84,6 +85,7 @@ const props = withDefaults(defineProps<ChptAlertProps>(), {
 const emit = defineEmits<{
   (e: 'close', event: MouseEvent): void
 }>()
+useKeepFocus(undefined, { siblings: true })
 
 /** 外框樣式 */
 const alertClass = computed(() => {

@@ -47,6 +47,7 @@ import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useBeep } from '../shared/useBeep'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptVerdict（CHPT 主題） - 判定大字
@@ -117,6 +118,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.verdict)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 const reduceMotion = usePrefersReducedMotion()
 

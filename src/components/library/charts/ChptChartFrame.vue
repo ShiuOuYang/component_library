@@ -45,7 +45,7 @@
               :aria-label="t.chartFrame.table"
               :title="t.chartFrame.table"
               :aria-pressed="currentView === 'table'"
-              :disabled="!drawable"
+              v-disabled="!drawable"
               data-toggle-table
               @click="setView(currentView === 'table' ? 'chart' : 'table')"
             >
@@ -148,6 +148,7 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptEmpty from '../ui/ChptEmpty.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import ChptSpinner from '../ui/ChptSpinner.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
 import { vScrollRegion } from '../shared/scrollRegion'
@@ -157,6 +158,7 @@ import FreshnessNote from './FreshnessNote.vue'
 import { provideDrawWhole } from './composables/useDrawnRange'
 import { useExpandPanel } from './composables/useExpandPanel'
 import { provideFrameHeight } from './composables/useFrameHeight'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { csvBlob, downloadBlob, exportChart } from './utils/chartExport'
 import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColumn, type DataTableColumn, type DataTableSort } from './utils/dataTable'
 import { maxOf } from './utils/extent'
@@ -264,9 +266,10 @@ const emit = defineEmits<{
   /** 錯誤狀態下按了重試 */
   (e: 'retry'): void
 }>()
+useKeepFocus()
 
 const TOOL =
-  'inline-flex h-control-xs min-w-control-xs items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary shadow-sm transition-colors hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-surface-primary aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'inline-flex h-control-xs min-w-control-xs items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary shadow-sm transition-colors hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-surface-primary aria-disabled:hover:bg-surface-primary aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 
 const slots = useSlots()
 const root = useTemplateRef<HTMLElement>('root')

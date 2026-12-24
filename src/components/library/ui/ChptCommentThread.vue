@@ -66,7 +66,7 @@
             />
             <div class="mt-1 flex justify-end gap-2">
               <button type="button" :class="ghostBtn" @click="replyTo = null">{{ t.comments.cancel }}</button>
-              <button type="button" :class="primaryBtn" :disabled="!canSend(replyDraft)" @click="postReply(cm)">{{ t.comments.reply }}</button>
+              <button type="button" :class="primaryBtn" v-disabled="!canSend(replyDraft)" @click="postReply(cm)">{{ t.comments.reply }}</button>
             </div>
           </div>
         </template>
@@ -90,7 +90,7 @@
           @submit="postTop"
         />
         <div class="mt-1 flex justify-end">
-          <button type="button" :class="primaryBtn" :disabled="!canSend(draft)" @click="postTop">
+          <button type="button" :class="primaryBtn" v-disabled="!canSend(draft)" @click="postTop">
             <span class="material-symbols-outlined text-base" aria-hidden="true">send</span>{{ t.comments.send }}
           </button>
         </div>
@@ -106,8 +106,9 @@
  * 留言與回覆（兩層）、@ 提及（用 ChptMentionInput）、編輯、刪除（兩步確認；有回覆的留下「已刪除」佔位）、
  * 標記已解決（收起整串）/ 重新開啟、全部 / 未解決篩選、相對時間（每分鐘更新）、附件標籤。
  */
-import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, type PropType } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, withDirectives, type PropType } from 'vue'
 import ChptMentionInput, { type MentionTrigger } from './ChptMentionInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { diffMentions, parseMentions, type Mention } from '../shared/mention'
 import {
@@ -123,6 +124,7 @@ import {
   type CommentAuthor,
   type CommentItem,
 } from '../shared/commentThread'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptCommentThreadProps {
   /** 留言（v-model） */
@@ -170,12 +172,13 @@ const emit = defineEmits<{
   (e: 'remove', payload: { comment: CommentItem; parentId: string | null }): void
   (e: 'resolve', payload: { comment: CommentItem; resolved: boolean }): void
 }>()
+useKeepFocus()
 
 const linkBtn = 'rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const ghostBtn =
   'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const primaryBtn =
-  'inline-flex h-7 items-center gap-1 rounded-md bg-accent-solid px-3 text-xs text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-7 items-center gap-1 rounded-md bg-accent-solid px-3 text-xs text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50'
 const dangerBtn =
   'inline-flex h-7 items-center gap-1 rounded-md bg-danger-solid px-3 text-xs text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 
@@ -374,7 +377,7 @@ const CommentRow = defineComponent({
                 }),
                 h('div', { class: 'mt-1 flex justify-end gap-2' }, [
                   h('button', { type: 'button', class: ghostBtn, onClick: () => (editingId.value = null) }, s.cancel),
-                  h('button', { type: 'button', class: primaryBtn, disabled: !canSend(editDraft.value), onClick: () => saveEdit(c) }, s.save),
+                  withDirectives(h('button', { type: 'button', class: primaryBtn, onClick: () => saveEdit(c) }, s.save), [[vDisabled, !canSend(editDraft.value)]]),
                 ]),
               ])
             : h(

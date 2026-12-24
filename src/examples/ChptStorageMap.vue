@@ -189,6 +189,7 @@ import {
   type StorageBin,
   type StorageStock,
 } from '@/examples/utils/storage'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export type StorageColorMode = 'utilization' | 'item' | 'expiry'
 
@@ -242,6 +243,7 @@ const emit = defineEmits<{
   /** 移庫被拒絕（停用、超過容量） */
   (e: 'move-reject', detail: { reason: Exclude<MoveCheck, 'ok' | 'same'>; to: string; stockIds: string[] }): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const fmt = (n: number) => n.toLocaleString()

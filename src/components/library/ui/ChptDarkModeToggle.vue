@@ -72,6 +72,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useDarkMode, type ChptThemeMode } from '../shared/useDarkMode'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptDarkModeToggle（CHPT 主題） - 深色模式切換元件
@@ -118,6 +119,7 @@ const emit = defineEmits<{
   (e: 'update:darkMode', value: boolean): void
   (e: 'toggle', value: boolean): void
 }>()
+useKeepFocus()
 
 const { isDark, mode, setMode, toggle } = useDarkMode()
 

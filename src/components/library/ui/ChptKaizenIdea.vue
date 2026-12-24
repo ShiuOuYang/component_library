@@ -131,6 +131,7 @@ import {
   type KaizenStatus,
   type KaizenTier,
 } from '../shared/kaizenIdea'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -187,6 +188,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.kaizenIdea)
+useKeepFocus()
 
 const list = shallowRef<KaizenIdea[]>(props.modelValue)
 watch(

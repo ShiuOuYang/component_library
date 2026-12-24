@@ -88,6 +88,7 @@ import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { evaluateNgLock, runYield, type NgLockState, type NgRecord } from '../shared/ngLock'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface NgUnlockInfo {
   /** 解鎖前的狀態 */
@@ -154,6 +155,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.ngLock)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 同一個 tick 內連續記錄時 props 還沒更新，所以自己保留最新的清單

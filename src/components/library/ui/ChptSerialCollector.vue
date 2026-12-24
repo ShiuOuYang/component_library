@@ -74,9 +74,9 @@
           <button
             v-if="props.removable"
             type="button"
-            class="inline-flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
+            class="inline-flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
             :aria-label="t.remove(row.code)"
-            :disabled="props.disabled"
+            v-disabled="props.disabled"
             data-serial-remove
             @click="remove(row.index)"
           >
@@ -113,6 +113,7 @@ import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
 import ChptSpinner from './ChptSpinner.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
@@ -120,6 +121,7 @@ import { useClipboard } from '../shared/useClipboard'
 import { downloadBlob } from '../shared/download'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSerial, normalizeSerial, serialsToCsv, serialsToText, type SerialRejectReason } from '../shared/serials'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSerialCollector（CHPT 主題） - 序號收集
@@ -207,6 +209,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.serialCollector)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 const clipboard = useClipboard()
 

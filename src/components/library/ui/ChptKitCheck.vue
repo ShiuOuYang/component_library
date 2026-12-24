@@ -77,6 +77,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { matchPartPattern } from '../shared/partReplace'
 import { checkKitScan, kitComplete, kitProgress, matchKitItem, summarizeKits, type KitItem, type KitRejectKind, type KitScan, type KitUnit } from '../shared/kitCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -132,6 +133,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.kitCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<KitUnit[]>(props.modelValue)

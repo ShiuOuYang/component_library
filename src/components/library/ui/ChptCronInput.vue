@@ -6,10 +6,10 @@
         v-for="m in modes"
         :key="m"
         type="button"
-        class="shrink-0 whitespace-nowrap px-3 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default"
+        class="shrink-0 whitespace-nowrap px-3 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
         :class="simple.mode === m ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
         :aria-pressed="simple.mode === m"
-        :disabled="props.readonly"
+        v-disabled="props.readonly"
         @click="setMode(m)"
       >
         {{ t.cron.modes[m] }}
@@ -20,14 +20,14 @@
     <div v-if="simple.mode !== 'custom'" class="flex flex-wrap items-center gap-2 text-content-primary">
       <template v-if="simple.mode === 'minutes'">
         <span>{{ t.cron.every }}</span>
-        <select :class="selectClass" :value="simple.every" :disabled="props.readonly" :aria-label="t.cron.everyMinutes" @change="patch({ every: num($event) })">
+        <select :class="selectClass" :value="simple.every" v-disabled="props.readonly" :aria-label="t.cron.everyMinutes" @change="patch({ every: num($event) })">
           <option v-for="n in [1, 2, 5, 10, 15, 20, 30]" :key="n" :value="n">{{ n }}</option>
         </select>
         <span>{{ t.cron.minutesUnit }}</span>
       </template>
       <template v-else-if="simple.mode === 'hourly'">
         <span>{{ t.cron.everyHourAt }}</span>
-        <select :class="selectClass" :value="simple.minute" :disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
+        <select :class="selectClass" :value="simple.minute" v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
           <option v-for="n in 60" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
         </select>
         <span>{{ t.cron.minuteUnit }}</span>
@@ -39,10 +39,10 @@
             v-for="d in [1, 2, 3, 4, 5, 6, 0]"
             :key="d"
             type="button"
-            class="h-8 min-w-8 rounded-md border px-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default"
+            class="h-8 min-w-8 rounded-md border px-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
             :class="simple.weekdays.includes(d) ? 'border-accent bg-accent-subtle text-content-primary' : 'border-stroke-default bg-surface-primary text-content-secondary'"
             :aria-pressed="simple.weekdays.includes(d)"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             @click="toggleIn('weekdays', d)"
           >
             {{ t.cron.weekdayShort[d] }}
@@ -54,11 +54,11 @@
             v-for="d in 31"
             :key="d"
             type="button"
-            class="h-7 w-8 rounded border text-xs tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default"
+            class="h-7 w-8 rounded border text-xs tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
             :class="simple.days.includes(d) ? 'border-accent bg-accent-subtle text-content-primary' : 'border-stroke-default bg-surface-primary text-content-secondary'"
             :aria-pressed="simple.days.includes(d)"
             :aria-label="t.cron.dayN(d)"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             @click="toggleIn('days', d)"
           >
             {{ d }}
@@ -66,11 +66,11 @@
         </div>
         <span class="inline-flex items-center gap-1">
           <span>{{ t.cron.time }}</span>
-          <select :class="selectClass" :value="simple.hour" :disabled="props.readonly" :aria-label="t.cron.hour" @change="patch({ hour: num($event) })">
+          <select :class="selectClass" :value="simple.hour" v-disabled="props.readonly" :aria-label="t.cron.hour" @change="patch({ hour: num($event) })">
             <option v-for="n in 24" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
           </select>
           <span>:</span>
-          <select :class="selectClass" :value="simple.minute" :disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
+          <select :class="selectClass" :value="simple.minute" v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
             <option v-for="n in 60" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
           </select>
         </span>
@@ -85,9 +85,9 @@
         type="text"
         spellcheck="false"
         autocomplete="off"
-        class="h-control-sm w-full max-w-xs rounded-md border bg-surface-primary px-2 font-mono text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70"
+        class="h-control-sm w-full max-w-xs rounded-md border bg-surface-primary px-2 font-mono text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
         :class="error ? 'border-danger' : 'border-stroke-default'"
-        :disabled="props.readonly"
+        v-disabled="props.readonly"
         :aria-invalid="!!error || undefined"
         :aria-describedby="`${uid}-desc`"
         @input="onDraft(($event.target as HTMLInputElement).value)"
@@ -123,6 +123,7 @@
  * 顯示可讀的說明與接下來幾次執行時間，格式錯誤時指出哪一欄。
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   DEFAULT_SIMPLE,
@@ -135,6 +136,7 @@ import {
   type CronMode,
   type CronSimple,
 } from '../shared/cron'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptCronInputProps {
   /** cron 表達式（v-model，5 欄：分 時 日 月 週） */
@@ -157,10 +159,11 @@ const props = withDefaults(defineProps<ChptCronInputProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', expr: string): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const selectClass =
-  'h-control-xs rounded-md border border-stroke-default bg-surface-primary px-1.5 text-sm tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70'
+  'h-control-xs rounded-md border border-stroke-default bg-surface-primary px-1.5 text-sm tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70'
 const pad = (n: number) => String(n).padStart(2, '0')
 const num = (e: Event) => Number((e.target as HTMLSelectElement).value)
 const modes: CronMode[] = ['minutes', 'hourly', 'daily', 'weekly', 'monthly', 'custom']

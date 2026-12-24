@@ -79,6 +79,7 @@ import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { ChemClass } from '../shared/chemStorage'
 import { nextSpillId, SPILL_SMALL_LIMITS, spillPlan, type SpillRecord, type SpillRejectKind, type SpillStepKey } from '../shared/spillResponse'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface SpillChemical {
   id: string
@@ -126,6 +127,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.spillResponse)
+useKeepFocus()
 const classNames = computed(() => i18n.value.chemStorage.classNames)
 
 const record = shallowRef<SpillRecord | null>(props.modelValue)

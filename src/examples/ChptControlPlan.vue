@@ -105,6 +105,7 @@ import { computed, ref, useId } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { rpnOf, type FmeaRow } from '@/components/library/shared/fmea'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import {
   fmeaCoverage,
   groupByProcess,
@@ -158,6 +159,7 @@ const props = withDefaults(defineProps<ChptControlPlanProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', rows: ControlPlanRow[]): void
 }>()
+useKeepFocus()
 
 type TextField = 'spec' | 'method' | 'sampleSize' | 'frequency' | 'control' | 'reaction'
 const TEXT_FIELDS: TextField[] = ['spec', 'method', 'sampleSize', 'frequency', 'control', 'reaction']

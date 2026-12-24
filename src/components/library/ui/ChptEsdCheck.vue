@@ -43,7 +43,7 @@
                 :aria-checked="results[k] === true"
                 class="min-h-11 min-w-[5.5rem] rounded-lg border-2 px-3 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 :class="results[k] === true ? 'border-success bg-success-solid text-content-on-solid' : 'border-success bg-surface-primary text-success'"
-                :disabled="disabled"
+                v-disabled="disabled"
                 :data-esd-pass="k"
                 @click="results[k] = true"
               >PASS</button>
@@ -53,7 +53,7 @@
                 :aria-checked="results[k] === false"
                 class="min-h-11 min-w-[5.5rem] rounded-lg border-2 px-3 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 :class="results[k] === false ? 'border-danger bg-danger text-content-on-solid' : 'border-danger bg-surface-primary text-danger'"
-                :disabled="disabled"
+                v-disabled="disabled"
                 :data-esd-fail="k"
                 @click="results[k] = false"
               >FAIL</button>
@@ -119,12 +119,14 @@ import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { esdAllowed, esdPass, esdRoster, esdStatus, type EsdRecord, type EsdState, type EsdStatus, type EsdTestKind } from '../shared/esdCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -180,6 +182,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.esdCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<EsdRecord[]>(props.modelValue)

@@ -181,6 +181,7 @@ import ChptPagination from './ChptPagination.vue'
 import { vScrollRegion } from '../shared/scrollRegion'
 import ChptDataTooltip from './ChptDataTooltip.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFixedTable（CHPT 主題）- 固定欄位資料表格元件
@@ -274,6 +275,7 @@ const emit = defineEmits<{
   (e: 'update:searchText', value: string): void
   (e: 'update:filterColumns', value: string[]): void
 }>()
+useKeepFocus()
 
 // ===== 字級 =====
 const headerFontSizeClass = computed(() =>

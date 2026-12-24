@@ -132,6 +132,7 @@ import ChptSegmented from './ChptSegmented.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkLotSplit, childLotId, roundQty, splitByCount, splitByPack, type LotSplitCheck, type LotSplitMode } from '../shared/lotSplit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptLotSplit（CHPT 主題） - 拆批數量
@@ -209,6 +210,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.lotSplit)
+useKeepFocus()
 
 const rows = computed(() => props.modelValue)
 const packInput = ref<number | null>(props.packSize)

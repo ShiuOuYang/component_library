@@ -67,10 +67,10 @@
               <div v-if="row.canRetry" class="flex shrink-0 items-center">
                 <button
                   type="button"
-                  class="inline-flex size-7 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
+                  class="inline-flex size-7 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
                   :aria-label="t.retryItem(row.label)"
                   :title="t.retry"
-                  :disabled="!online"
+                  v-disabled="!online"
                   data-sync-retry
                   @click="queue.retry(row.item.id)"
                 >
@@ -129,9 +129,11 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPopover from './ChptPopover.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { OfflineQueueItem, UseOfflineQueueReturn } from '../shared/useOfflineQueue'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSyncQueue（CHPT 主題） - 離線佇列狀態
@@ -185,6 +187,7 @@ const props = withDefaults(defineProps<ChptSyncQueueProps>(), {
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.offlineQueue)
+useKeepFocus()
 
 const ICON: Record<SyncState, string> = {
   idle: 'cloud_done',

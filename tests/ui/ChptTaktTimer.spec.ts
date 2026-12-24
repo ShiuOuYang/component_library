@@ -116,7 +116,8 @@ describe('ChptTaktTimer', () => {
     await w.get('[data-takt-pause]').trigger('click')
     expect(w.emitted('pause')).toHaveLength(1)
     expect(w.find('[data-takt-paused]').exists()).toBe(true)
-    expect(w.get('[data-takt-complete]').attributes('disabled')).toBeDefined()
+    // 焦點還在這裡：先標成停用，離開後才真的停用
+    expect(w.get('[data-takt-complete]').attributes('aria-disabled')).toBe('true')
     await advance(600_000)
     expect(text(w, 'time')).toBe('0:30')
     await w.get('[data-takt-resume]').trigger('click')

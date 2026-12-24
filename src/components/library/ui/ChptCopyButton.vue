@@ -4,8 +4,8 @@
     type="button"
     :aria-label="props.label ? undefined : copied ? t.copy.copiedSubject(ariaSubject) : t.copy.copySubject(ariaSubject)"
     :title="copied ? copiedLabel : (props.tooltip ?? t.copy.copy)"
-    :disabled="props.disabled"
-    class="inline-flex items-center justify-center gap-1 rounded text-content-tertiary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+    v-disabled="props.disabled"
+    class="inline-flex items-center justify-center gap-1 rounded text-content-tertiary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
     :class="[props.label ? 'h-control-xs px-2 text-xs' : 'h-control-xs min-w-control-xs', copied ? '!text-success' : '']"
     @click="copy"
   >
@@ -21,6 +21,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useClipboard } from '../shared/useClipboard'
 

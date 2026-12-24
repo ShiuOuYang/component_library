@@ -171,6 +171,16 @@ src/views/docs/      組件文檔站（/docs 子頁）
 元件不得只寫 `focus:outline-none` —— 那會蓋掉 `base.css` 的全域
 `:focus-visible` 外框。必須同時提供 `focus-visible:ring-*` 之類的替代樣式。
 
+### 焦點不會不見
+
+按了之後自己不見或停用的控制項，瀏覽器會把焦點丟掉，鍵盤使用者得從頁首重新走一次。元件一律：
+
+- 會停用的 `<button>`、`<input>`… 用 `v-disabled`，不用 `:disabled`；樣式 `disabled:x` 與 `aria-disabled:x` 都寫，
+  自己的 CSS 是 `:is(:disabled, [aria-disabled='true'])`
+- 有按鈕會不見的（`v-if`、`v-for`、`v-show`）在 `<script setup>` 呼叫 `useKeepFocus()`
+
+`tests/shared/focusRules.spec.ts` 會檢查。
+
 ---
 
 ## 測試

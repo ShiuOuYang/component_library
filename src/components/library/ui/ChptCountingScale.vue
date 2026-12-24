@@ -74,6 +74,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { isStableSeries, netWeight, pushWeightSample, roundWeight, type WeightSample } from '../shared/weigh'
 import { countPieces, enhanceUnitWeight, sampleQuality, unitWeightFromSample } from '../shared/countingScale'
 import type { ScaleReading } from '../shared/useSerialPort'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCountingScale（CHPT 主題） - 點數秤
@@ -171,6 +172,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.countingScale)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // ---- 讀值與穩定

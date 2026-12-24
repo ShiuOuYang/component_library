@@ -35,8 +35,8 @@
         :key="v"
         type="button"
         tabindex="-1"
-        class="flex-1 rounded-md border border-stroke-default bg-surface-primary px-2 py-1.5 text-sm tabular-nums text-content-primary transition-colors hover:bg-surface-tertiary disabled:cursor-not-allowed"
-        :disabled="inert"
+        class="flex-1 rounded-md border border-stroke-default bg-surface-primary px-2 py-1.5 text-sm tabular-nums text-content-primary transition-colors hover:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="setQuick(v)"
       >
@@ -53,7 +53,7 @@
         tabindex="-1"
         :class="[keyClass, pressed === d ? 'bg-surface-tertiary' : '']"
         :style="{ gridColumn: String((i % 3) + 1), gridRow: String(Math.floor(i / 3) + 1) }"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press(d)"
       >
@@ -66,7 +66,7 @@
         :class="[keyClass, pressed === 'backspace' ? 'bg-surface-tertiary' : '']"
         :style="{ gridColumn: '4', gridRow: props.showConfirm ? '1' : '1 / span 2' }"
         :aria-label="t.numpad.backspace"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press('backspace')"
       >
@@ -77,7 +77,7 @@
         tabindex="-1"
         :class="[keyClass, 'text-base', pressed === 'clear' ? 'bg-surface-tertiary' : '']"
         :style="{ gridColumn: '4', gridRow: props.showConfirm ? '2' : '3 / span 2' }"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press('clear')"
       >
@@ -87,10 +87,10 @@
         v-if="props.showConfirm"
         type="button"
         tabindex="-1"
-        class="flex items-center justify-center rounded-md bg-accent-solid font-semibold text-white transition-colors active:bg-accent-solid-hover disabled:cursor-not-allowed"
+        class="flex items-center justify-center rounded-md bg-accent-solid font-semibold text-white transition-colors active:bg-accent-solid-hover disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :class="[sizeClass.text, pressed === 'confirm' ? 'bg-accent-solid-hover' : '']"
         :style="{ gridColumn: '4', gridRow: '3 / span 2' }"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="confirm()"
       >
@@ -104,7 +104,7 @@
         :class="[keyClass, pressed === 'negate' ? 'bg-surface-tertiary' : '']"
         style="grid-row: 4"
         :aria-label="t.numpad.negate"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press('negate')"
       >±</button>
@@ -113,7 +113,7 @@
         tabindex="-1"
         :class="[keyClass, pressed === '0' ? 'bg-surface-tertiary' : '']"
         :style="{ gridRow: '4', gridColumn: `span ${zeroSpan}` }"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press('0')"
       >0</button>
@@ -124,7 +124,7 @@
         :class="[keyClass, pressed === '.' ? 'bg-surface-tertiary' : '']"
         style="grid-row: 4"
         :aria-label="t.numpad.decimal"
-        :disabled="inert"
+        v-disabled="inert"
         @pointerdown="keepFocus"
         @click="press('.')"
       >.</button>
@@ -134,6 +134,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   applyNumpadKey,
@@ -143,6 +144,7 @@ import {
   parseNumpad,
   type NumpadKey,
 } from '../shared/numpad'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptNumpad（CHPT 主題） - 螢幕數字鍵盤
@@ -230,6 +232,7 @@ const emit = defineEmits<{
   /** 按 Esc 還原時 */
   (e: 'cancel'): void
 }>()
+useKeepFocus()
 
 const root = useTemplateRef<HTMLDivElement>('root')
 
@@ -264,7 +267,7 @@ const sizeClass = computed(
 )
 const keyClass = computed(
   () =>
-    `flex items-center justify-center rounded-md border border-stroke-default bg-surface-primary tabular-nums text-content-primary transition-colors hover:bg-surface-tertiary active:bg-surface-tertiary disabled:cursor-not-allowed disabled:text-content-disabled ${sizeClass.value.key}`
+    `flex items-center justify-center rounded-md border border-stroke-default bg-surface-primary tabular-nums text-content-primary transition-colors hover:bg-surface-tertiary active:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled ${sizeClass.value.key}`
 )
 
 const withUnit = (n: number) => (props.unit ? `${n} ${props.unit}` : String(n))

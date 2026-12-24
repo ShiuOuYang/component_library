@@ -15,7 +15,7 @@
           class="inline-flex min-h-9 items-center rounded-full border px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="activeCategory === cat ? 'border-accent bg-accent-subtle font-medium text-accent-on-subtle' : 'border-stroke-default text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="activeCategory === cat"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           data-reason-category
           @click="activeCategory = cat"
         >
@@ -29,8 +29,8 @@
           v-model="query"
           type="search"
           :placeholder="t.searchPlaceholder"
-          :disabled="props.disabled"
-          class="h-10 w-full rounded-md border border-stroke-default bg-surface-primary pl-9 pr-3 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60"
+          v-disabled="props.disabled"
+          class="h-10 w-full rounded-md border border-stroke-default bg-surface-primary pl-9 pr-3 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
           data-reason-search
         />
       </label>
@@ -47,7 +47,7 @@
         class="inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :class="isSelected(r.code) ? 'border-accent bg-accent-subtle text-accent-on-subtle' : 'border-stroke-light bg-surface-secondary text-content-primary hover:bg-surface-tertiary'"
         :aria-pressed="isSelected(r.code)"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         data-reason-recent-item
         @click="toggle(r)"
       >
@@ -62,14 +62,14 @@
       <li v-for="(r, i) in visible" :key="r.code" class="min-w-0">
         <button
           type="button"
-          class="relative flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg border pl-4 pr-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+          class="relative flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg border pl-4 pr-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
           :class="[
             props.size === 'lg' ? 'min-h-16 py-3 text-base' : 'min-h-12 py-2 text-sm',
             isSelected(r.code) ? 'border-accent bg-accent-subtle text-accent-on-subtle' : 'border-stroke-default bg-surface-primary text-content-primary hover:bg-surface-secondary',
           ]"
           :aria-pressed="isSelected(r.code)"
           :aria-keyshortcuts="hotkeyFor(i) ?? undefined"
-          :disabled="props.disabled || r.disabled"
+          v-disabled="props.disabled || r.disabled"
           :data-reason-code="r.code"
           data-reason-tile
           @click="toggle(r)"
@@ -94,11 +94,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useStorage } from '../shared/useStorage'
 import { announce as speak } from '../shared/useAnnouncer'
 import { isEditableTarget } from '../shared/scanDetector'
 import { filterReasons, pushRecentReason, reasonCategories, recentReasons, type ReasonCode, type ReasonTone } from '../shared/reasonCodes'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptReasonPicker（CHPT 主題） - 原因代碼選擇
@@ -173,6 +175,7 @@ const TONE: Record<ReasonTone, string> = {
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.reasonPicker)
+useKeepFocus()
 
 const query = ref('')
 const activeCategory = ref<string | null>(null)

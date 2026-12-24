@@ -109,6 +109,7 @@ import {
   type FwWatch,
   type FwWindowState,
 } from '../shared/fireWatch'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -157,6 +158,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.fireWatch)
+useKeepFocus()
 
 const list = shallowRef<FwWatch[]>(props.modelValue)
 watch(

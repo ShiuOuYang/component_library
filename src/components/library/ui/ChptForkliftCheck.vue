@@ -104,6 +104,7 @@ import {
   type ForkliftInspection,
   type ForkliftRejectKind,
 } from '../shared/forkliftCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -148,6 +149,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.forkliftCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const log = shallowRef<ForkliftInspection[]>(props.modelValue)

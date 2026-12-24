@@ -11,7 +11,7 @@
           <ChptInputNumber v-model="landing" :label="t.landing" unit="m" :min="0" :step="0.1" size="sm" full-width :invalid="issues.includes('shortTop')" :disabled="disabled" data-ld-landing />
         </div>
         <span v-if="range" class="text-xs text-content-secondary" data-ld-range>{{ t.baseRange(fmt(range.min), fmt(range.ideal), fmt(range.max)) }}</span>
-        <fieldset class="flex flex-col gap-2" :disabled="disabled">
+        <fieldset class="flex flex-col gap-2" v-disabled="disabled">
           <legend class="mb-1 text-sm font-medium text-content-secondary">{{ t.checklist }}</legend>
           <ChptSwitch v-for="k in LADDER_ITEMS" :key="k" v-model="items[k]" size="sm" :label="t.items[k]" :disabled="disabled" :data-ld-item="k" />
         </fieldset>
@@ -86,6 +86,7 @@ import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
 import ChptInputNumber from './ChptInputNumber.vue'
 import ChptSwitch from './ChptSwitch.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -101,6 +102,7 @@ import {
   type LadderLimits,
   type LadderRejectKind,
 } from '../shared/ladderSetup'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -134,6 +136,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.ladderSetup)
+useKeepFocus()
 
 const list = shallowRef<LadderCheck[]>(props.modelValue)
 watch(

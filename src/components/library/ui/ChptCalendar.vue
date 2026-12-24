@@ -92,6 +92,7 @@
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCalendar（CHPT 主題） - 月曆
@@ -145,6 +146,7 @@ const emit = defineEmits<{
   (e: 'update:month', value: string): void
   (e: 'select', date: Date, dateString: string): void
 }>()
+useKeepFocus()
 
 const titleId = `${useId()}-title`
 

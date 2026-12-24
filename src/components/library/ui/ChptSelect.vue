@@ -9,7 +9,7 @@
       v-if="!custom"
       :id="id"
       :value="props.modelValue"
-      :disabled="props.disabled"
+      v-disabled="props.disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :aria-describedby="describedBy"
       :aria-required="required || undefined"
@@ -88,7 +88,7 @@
           :aria-describedby="describedBy"
           :aria-required="required || undefined"
           :readonly="!searchable"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :value="inputText"
           :placeholder="inputPlaceholder"
           class="flex-1 border-none bg-transparent p-0 text-inherit outline-none placeholder:text-content-tertiary"
@@ -195,9 +195,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -317,6 +319,7 @@ const emit = defineEmits<{
   /** 選單打開 / 關閉 */
   (e: 'visible-change', open: boolean): void
 }>()
+useKeepFocus()
 
 /**
  * id 與錯誤狀態：放在 ChptFormItem 裡時用 FormItem 給的 id（它的 <label for> 才指得到），

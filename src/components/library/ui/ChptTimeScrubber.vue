@@ -108,6 +108,7 @@ import ChptButton from './ChptButton.vue'
 import ChptSegmented from './ChptSegmented.vue'
 import { useLocale } from '../shared/config'
 import { adjacentEvent, advance, clampTime, niceStep, snap, toMs, type TimelineEvent } from '../shared/timeScrubber'
+import { useKeepFocus } from '../shared/useKeepFocus'
 import type { ChartSync } from '../charts/composables/useChartSync'
 
 /**
@@ -168,6 +169,7 @@ const emit = defineEmits<{
   (e: 'update:speed', value: number): void
   (e: 'event-click', event: TimelineEvent): void
 }>()
+useKeepFocus()
 
 // ---- 時間範圍 ----
 const startMs = computed(() => toMs(props.start) ?? 0)

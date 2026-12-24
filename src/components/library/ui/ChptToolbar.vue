@@ -16,7 +16,7 @@
         :ref="(el) => setButton(el, i)"
         type="button"
         :tabindex="i === focusIndex ? 0 : -1"
-        :disabled="item.disabled"
+        v-disabled="item.disabled"
         :aria-label="item.iconOnly ? item.label : undefined"
         :title="item.iconOnly ? item.label : undefined"
         :class="buttonClass(item)"
@@ -77,7 +77,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptDropdown, { type DropdownItem } from './ChptDropdown.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptToolbar（CHPT 主題） - 響應式工具列
@@ -134,6 +136,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.toolbar)
+useKeepFocus()
 
 const keyOf = (item: ToolbarItem, i: number) => item.key ?? `${i}-${item.label}`
 
@@ -148,7 +151,7 @@ function buttonClass(item: Pick<ToolbarItem, 'label' | 'iconOnly' | 'danger' | '
   return [
     'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors',
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus',
-    'disabled:cursor-not-allowed disabled:bg-transparent disabled:text-content-disabled',
+    'disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-transparent aria-disabled:bg-transparent disabled:text-content-disabled aria-disabled:text-content-disabled',
     size,
     pad,
     tone,

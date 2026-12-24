@@ -20,9 +20,9 @@
         type="button"
         tabindex="-1"
         :aria-label="t.inputNumber.decrease"
-        class="inline-flex items-center justify-center flex-shrink-0 border-r border-stroke-light text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-transparent"
+        class="inline-flex items-center justify-center flex-shrink-0 border-r border-stroke-light text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-transparent aria-disabled:hover:bg-transparent"
         :class="sizeClass.button"
-        :disabled="!canDecrease"
+        v-disabled="!canDecrease"
         @mousedown.prevent
         @click="stepBy(-1)"
       >
@@ -38,7 +38,7 @@
         role="spinbutton"
         :value="displayText"
         :placeholder="props.placeholder"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :readonly="props.readonly"
         :aria-label="props.ariaLabel || undefined"
         :aria-valuenow="props.modelValue ?? undefined"
@@ -47,7 +47,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        class="min-w-0 flex-1 bg-transparent text-center tabular-nums text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed disabled:text-content-disabled"
+        class="min-w-0 flex-1 bg-transparent text-center tabular-nums text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled"
         :class="sizeClass.text"
         @focus="onFocus"
         @blur="onBlur"
@@ -66,9 +66,9 @@
         type="button"
         tabindex="-1"
         :aria-label="t.inputNumber.increase"
-        class="inline-flex items-center justify-center flex-shrink-0 border-l border-stroke-light text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-transparent"
+        class="inline-flex items-center justify-center flex-shrink-0 border-l border-stroke-light text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-transparent aria-disabled:hover:bg-transparent"
         :class="sizeClass.button"
-        :disabled="!canIncrease"
+        v-disabled="!canIncrease"
         @mousedown.prevent
         @click="stepBy(1)"
       >
@@ -84,9 +84,11 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptInputNumber（CHPT 主題） - 數字輸入框
@@ -168,6 +170,7 @@ const emit = defineEmits<{
   (e: 'blur', event: FocusEvent): void
   (e: 'focus', event: FocusEvent): void
 }>()
+useKeepFocus()
 
 /**
  * id 與錯誤狀態：放在 ChptFormItem 裡時用 FormItem 給的 id（它的 <label for> 才指得到），

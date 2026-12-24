@@ -74,6 +74,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { loneClock, loneLastCheck, loneRemaining, loneState, nextLoneId, type LoneRejectKind, type LoneSession, type LoneState } from '../shared/loneWorker'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -117,6 +118,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.loneWorker)
+useKeepFocus()
 
 const list = shallowRef<LoneSession[]>(props.modelValue)
 watch(

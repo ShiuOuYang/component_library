@@ -86,7 +86,7 @@
           :class="ticked[item.id] ? 'border-success bg-success-subtle text-success-on-subtle' : 'border-stroke-default text-content-primary hover:bg-surface-secondary'"
           :data-dual-item="item.id"
         >
-          <input v-model="ticked[item.id]" type="checkbox" class="sr-only" :disabled="busy || disabled" />
+          <input v-model="ticked[item.id]" type="checkbox" class="sr-only" v-disabled="busy || disabled" />
           <ChptIcon :size="20" color="current" aria-hidden="true">{{ ticked[item.id] ? 'check_box' : 'check_box_outline_blank' }}</ChptIcon>
           <span class="min-w-0 break-words">{{ item.label }}</span>
         </label>
@@ -114,10 +114,10 @@
           autocomplete="off"
           spellcheck="false"
           :placeholder="t.credentialPlaceholder"
-          :disabled="busy || disabled"
+          v-disabled="busy || disabled"
           :aria-invalid="!!error || undefined"
           :aria-describedby="`${credentialId}-hint`"
-          class="h-11 rounded-md border bg-surface-primary px-3 font-mono text-base text-content-primary focus:outline-none focus:ring-1 disabled:opacity-60"
+          class="h-11 rounded-md border bg-surface-primary px-3 font-mono text-base text-content-primary focus:outline-none focus:ring-1 disabled:opacity-60 aria-disabled:opacity-60"
           :class="error ? 'border-danger focus:border-danger focus:ring-danger' : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus'"
           data-dual-credential
         />
@@ -150,6 +150,7 @@ import { computed, reactive, ref, shallowRef, useId } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
@@ -164,6 +165,7 @@ import {
   type DualVerifySignError,
   type DualVerifyValues,
 } from '../shared/dualVerify'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface DualVerifyContext {
   /** performer 作業員簽名、checker 覆核人簽名 */
@@ -244,6 +246,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.dualVerify)
+useKeepFocus()
 const uid = useId()
 const titleId = `${uid}-title`
 const credentialId = `${uid}-credential`

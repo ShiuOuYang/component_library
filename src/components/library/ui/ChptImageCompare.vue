@@ -12,7 +12,7 @@
             step="5"
             class="w-28 accent-[rgb(var(--t-accent))]"
             :value="opacity"
-            :disabled="difference"
+            v-disabled="difference"
             :aria-valuetext="`${opacity}%`"
             @input="setOpacity(Number(($event.target as HTMLInputElement).value))"
           />
@@ -116,8 +116,10 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, useTemplateRef, watch, type CSSProperties } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptSegmented from './ChptSegmented.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { clampImageView, clampPercent, percentAt, viewOf, zoomImageTo, zoomOf, type CompareMode, type ImageZoom } from '../shared/imageCompare'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptImageCompare（CHPT 主題） - 影像比對
@@ -176,6 +178,7 @@ const emit = defineEmits<{
   (e: 'update:opacity', value: number): void
   (e: 'update:difference', value: boolean): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 

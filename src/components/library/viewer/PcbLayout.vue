@@ -95,6 +95,7 @@ import {
 } from './pcb/typeColors'
 import { fitToViewport } from './shared/viewportFit'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 // ===== Props =====
 interface PcbLayoutProps {
@@ -168,6 +169,7 @@ const emit = defineEmits<{
   /** 離開元素時發 null */
   'element-hover': [payload: PcbElementEvent | null]
 }>()
+useKeepFocus()
 
 // ===== DOM Refs =====
 const containerRef = ref<HTMLDivElement | null>(null)

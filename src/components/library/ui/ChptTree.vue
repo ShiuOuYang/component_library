@@ -101,6 +101,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTree（CHPT 主題） - 樹狀清單
@@ -197,6 +198,7 @@ const emit = defineEmits<{
   /** 懶載入失敗 */
   (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
+useKeepFocus()
 
 const rowHeight = computed(() => (props.size === 'sm' ? 'h-7' : 'h-8'))
 

@@ -169,6 +169,7 @@ import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useSpanDrag } from './composables/useSpanDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import {
   buildSamples,
   checkRules,
@@ -363,6 +364,7 @@ const emit = defineEmits<{
   'update:selected': [index: number | null]
   'update:range': [range: [number, number] | null]
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)

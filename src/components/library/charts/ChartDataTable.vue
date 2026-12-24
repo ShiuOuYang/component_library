@@ -58,6 +58,7 @@ import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { textWidth } from '../shared/textClip'
 import type { DataRow, DataTableColumn, DataTableSort } from './utils/dataTable'
+import { useKeepFocus } from './composables/useKeepFocus'
 
 /**
  * 圖表外框的資料表檢視（ChptChartFrame 內部使用，沒有匯出）
@@ -77,6 +78,7 @@ const emit = defineEmits<{ (e: 'sort', column: DataTableColumn): void }>()
 const ROW_CAP = 500
 
 const t = useLocale()
+useKeepFocus()
 const shown = computed(() => props.rows.slice(0, ROW_CAP))
 
 /** 短的字（十來個中文字、含秒的日期時間）不折行：放不下時左右捲就好，折行反而每一列高低不齊 */

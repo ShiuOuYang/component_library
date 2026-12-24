@@ -9,9 +9,9 @@
       <li v-for="row in totals" :key="row.category.code">
         <button
           type="button"
-          class="flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60"
+          class="flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
           :class="current?.code === row.category.code ? 'border-accent bg-accent-subtle' : 'border-stroke-light bg-surface-primary hover:border-accent'"
-          :disabled="disabled"
+          v-disabled="disabled"
           :aria-pressed="current?.code === row.category.code"
           :data-waste-category="row.category.code"
           :data-over="row.over || undefined"
@@ -83,6 +83,7 @@ import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
 import ChptInputNumber from './ChptInputNumber.vue'
 import ChptSelect from './ChptSelect.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
@@ -99,6 +100,7 @@ import {
   type WasteRejectKind,
   type WasteTotal,
 } from '../shared/wasteLog'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -158,6 +160,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.wasteLog)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<WasteEntry[]>(props.modelValue)

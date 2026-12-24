@@ -87,6 +87,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptActiveFilters' })
 
@@ -139,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.activeFilters)
+useKeepFocus()
 const labelText = computed(() => props.label ?? t.value.label)
 const labelId = `chpt-active-filters-${useId()}`
 

@@ -41,7 +41,7 @@
               <select
                 v-if="c.type === 'attribute'"
                 :value="valueAt(c, s - 1) ?? ''"
-                :disabled="props.readonly"
+                v-disabled="props.readonly"
                 :aria-label="t.cellLabel(c.label, s)"
                 :aria-invalid="judge(c, s - 1) === 'ng' || undefined"
                 :class="[CELL, 'w-16']"
@@ -116,6 +116,8 @@ import {
   type MeasureValues,
   type MeasureVerdict,
 } from '@/examples/utils/measurement'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptMeasurementSheetProps {
   /** 量測特性 */
@@ -151,6 +153,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.measure)
+useKeepFocus()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const BADGE = 'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CELL =

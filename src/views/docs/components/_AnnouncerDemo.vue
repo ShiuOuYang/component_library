@@ -26,7 +26,9 @@
 <script setup>
 /* 文件示範：下方紀錄只是給看得到的人看的；真正的報讀區是 announce() 建立的隱藏區塊 */
 import { ref } from 'vue'
-import { ChptButton, useAnnouncer } from '@/components/library'
+import { ChptButton, useAnnouncer, useKeepFocus } from '@/components/library'
+
+useKeepFocus()
 
 const ALL = [
   { id: 'WO-2411', part: 'PCB-A12 主機板' },

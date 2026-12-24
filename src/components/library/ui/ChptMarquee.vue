@@ -62,6 +62,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptMarquee（CHPT 主題） - 公告跑馬燈
@@ -113,6 +114,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.marquee)
+useKeepFocus()
 
 const DOT: Record<MarqueeLevel, string> = {
   info: 'bg-info-solid',

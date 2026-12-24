@@ -95,6 +95,7 @@ import {
   type LockoutRejectKind,
   type LockoutVerify,
 } from '../shared/lockout'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.lockout)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<LockoutEntry[]>(props.modelValue)

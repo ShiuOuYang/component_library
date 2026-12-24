@@ -14,7 +14,7 @@
           class="absolute h-0 w-0 opacity-0"
           :checked="allState === 'all'"
           :aria-checked="allState === 'some' ? 'mixed' : allState === 'all'"
-          :disabled="!togglable.length"
+          v-disabled="!togglable.length"
           @change="toggleAll"
         />
         <svg v-if="allState === 'all'" class="pointer-events-none h-3 w-3 fill-current" :class="checkClass" viewBox="0 0 12 10" aria-hidden="true">
@@ -40,7 +40,7 @@
           type="checkbox"
           :value="item.value"
           v-model="innerModelValue"
-          :disabled="isLocked(item)"
+          v-disabled="isLocked(item)"
           :aria-invalid="props.errors?.length ? 'true' : undefined"
           @change="onItemChange($event, item)"
           class="absolute opacity-0 w-0 h-0"
@@ -79,8 +79,10 @@
 <script setup lang="ts">
 import { computed, ref, useId, watchEffect } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { Direction } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCheckbox（CHPT 主題） - 多選核取方塊元件
@@ -163,6 +165,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.checkbox)
+useKeepFocus()
 const uid = useId()
 const errorId = `${uid}-error`
 const hintId = `${uid}-hint`

@@ -200,6 +200,7 @@ import {
   type FloorZone,
   type ViewTransform,
 } from '@/examples/utils/floorPlan'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptFloorPlan（CHPT 主題） - 廠區配置圖
@@ -247,6 +248,7 @@ const props = withDefaults(defineProps<ChptFloorPlanProps>(), {
 const emit = defineEmits<{
   (e: 'item-click', item: FloorPlanItem): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`

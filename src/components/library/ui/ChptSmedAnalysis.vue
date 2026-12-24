@@ -98,6 +98,7 @@ import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { nextSmedId, smedClock, smedSummary, smedTopInternal, type SmedRejectKind, type SmedStep, type SmedType } from '../shared/smed'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -126,6 +127,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.smedAnalysis)
+useKeepFocus()
 
 const list = shallowRef<SmedStep[]>(props.modelValue)
 watch(

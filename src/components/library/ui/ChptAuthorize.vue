@@ -43,7 +43,7 @@
                 :class="reason === opt.value ? 'border-accent bg-accent-subtle text-accent-on-subtle font-medium' : 'border-stroke-default text-content-primary hover:bg-surface-secondary'"
                 data-authorize-reason
               >
-                <input v-model="reason" type="radio" class="sr-only" :name="`${uid}-reason`" :value="opt.value" :disabled="busy || locked" />
+                <input v-model="reason" type="radio" class="sr-only" :name="`${uid}-reason`" :value="opt.value" v-disabled="busy || locked" />
                 <ChptIcon :size="18" color="current" aria-hidden="true">{{ reason === opt.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</ChptIcon>
                 <span class="min-w-0 break-words">{{ opt.label }}</span>
               </label>
@@ -56,9 +56,9 @@
               v-model="noteText"
               rows="2"
               :placeholder="t.notePlaceholder"
-              :disabled="busy || locked"
+              v-disabled="busy || locked"
               :aria-required="props.requireNote || undefined"
-              class="rounded-md border border-stroke-default bg-surface-primary px-3 py-2 text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60"
+              class="rounded-md border border-stroke-default bg-surface-primary px-3 py-2 text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
               data-authorize-note
             ></textarea>
           </label>
@@ -72,10 +72,10 @@
               autocomplete="off"
               spellcheck="false"
               :placeholder="t.credentialPlaceholder"
-              :disabled="busy || locked"
+              v-disabled="busy || locked"
               :aria-invalid="!!error || undefined"
               :aria-describedby="`${uid}-hint`"
-              class="h-11 rounded-md border bg-surface-primary px-3 font-mono text-base text-content-primary focus:outline-none focus:ring-1 disabled:opacity-60"
+              class="h-11 rounded-md border bg-surface-primary px-3 font-mono text-base text-content-primary focus:outline-none focus:ring-1 disabled:opacity-60 aria-disabled:opacity-60"
               :class="error ? 'border-danger focus:border-danger focus:ring-danger' : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus'"
               data-authorize-credential
             />
@@ -107,6 +107,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useOverlay } from '../shared/useOverlay'
 import { useScanListener } from '../shared/useScanListener'

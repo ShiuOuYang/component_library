@@ -126,6 +126,7 @@ import {
   type HearingRejectKind,
   type HearingTest,
 } from '../shared/hearingShift'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -163,6 +164,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.hearingShift)
+useKeepFocus()
 
 const list = shallowRef<HearingTest[]>(props.modelValue)
 watch(

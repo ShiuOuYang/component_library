@@ -13,7 +13,7 @@
       role="switch"
       :checked="props.modelValue"
       :aria-checked="props.modelValue"
-      :disabled="props.disabled"
+      v-disabled="props.disabled"
       :aria-label="props.label ? undefined : props.ariaLabel || undefined"
       class="peer sr-only"
       @change="toggle"
@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import type { ColorVariant } from '../shared/types/ui.types'
 
 /**
