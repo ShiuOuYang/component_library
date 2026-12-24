@@ -3,6 +3,7 @@
     class="relative inline-flex items-center justify-center rounded-lg"
     :class="props.bordered ? 'border border-stroke-light p-2' : ''"
     :style="{ width: boxSize, height: boxSize, backgroundColor: props.bgColor }"
+    :aria-busy="props.status === 'loading' || undefined"
   >
     <svg
       v-if="matrix"
@@ -61,6 +62,7 @@
 import { computed } from 'vue'
 import { qrMatrix } from '../shared/qrMatrix'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptQRCode —— 產生 QR Code（工單、序號標籤、登入連結）
@@ -114,6 +116,7 @@ const props = withDefaults(defineProps<ChptQRCodeProps>(), {
 })
 
 const emit = defineEmits<{ refresh: [] }>()
+useKeepFocus()
 
 const errorText = computed(() => (props.value ? t.value.qrcode.tooLong : t.value.qrcode.empty))
 

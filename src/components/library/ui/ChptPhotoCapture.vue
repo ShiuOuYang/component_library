@@ -5,6 +5,7 @@
       v-if="!props.disabled && !full"
       class="relative w-full overflow-hidden rounded-lg bg-black"
       :style="{ aspectRatio: props.aspectRatio }"
+      :aria-busy="state === 'starting' || undefined"
       data-photo-camera
     >
       <video v-show="state === 'live'" ref="video" class="h-full w-full object-cover" muted playsinline aria-hidden="true"></video>
@@ -36,6 +37,31 @@
       </div>
 
       <template v-if="state === 'live'">
+        <!-- 快門排第一個：用鍵盤開啟相機後焦點就在快門上，再按就拍 -->
+        <div class="absolute inset-x-0 bottom-3 flex flex-row-reverse items-center justify-center gap-6">
+          <span v-if="props.fileInput" class="size-11" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="chpt-photo-shutter inline-flex size-16 items-center justify-center rounded-full border-4 text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-current disabled:opacity-50 aria-disabled:opacity-50"
+            :aria-label="t.shutter"
+            :title="t.shutter"
+            v-disabled="busy"
+            data-photo-shutter
+            @click="capture"
+          >
+            <span class="chpt-photo-shutter-dot block size-11 rounded-full" aria-hidden="true"></span>
+          </button>
+          <button
+            v-if="props.fileInput"
+            type="button"
+            class="inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
+            :aria-label="t.pickFile"
+            :title="t.pickFile"
+            @click="pickFiles"
+          >
+            <ChptIcon :size="22" color="current" aria-hidden="true">photo_library</ChptIcon>
+          </button>
+        </div>
         <button
           v-if="cameras.length > 1"
           type="button"
@@ -57,30 +83,6 @@
         >
           <ChptIcon :size="22" color="current" aria-hidden="true">close</ChptIcon>
         </button>
-        <div class="absolute inset-x-0 bottom-3 flex items-center justify-center gap-6">
-          <button
-            v-if="props.fileInput"
-            type="button"
-            class="inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-            :aria-label="t.pickFile"
-            :title="t.pickFile"
-            @click="pickFiles"
-          >
-            <ChptIcon :size="22" color="current" aria-hidden="true">photo_library</ChptIcon>
-          </button>
-          <button
-            type="button"
-            class="chpt-photo-shutter inline-flex size-16 items-center justify-center rounded-full border-4 text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-current disabled:opacity-50"
-            :aria-label="t.shutter"
-            :title="t.shutter"
-            :disabled="busy"
-            data-photo-shutter
-            @click="capture"
-          >
-            <span class="chpt-photo-shutter-dot block size-11 rounded-full" aria-hidden="true"></span>
-          </button>
-          <span v-if="props.fileInput" class="size-11" aria-hidden="true"></span>
-        </div>
       </template>
     </div>
 
@@ -138,9 +140,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptImageViewer from './ChptImageViewer.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { cameraAvailability, classifyCameraError, type CameraErrorKind } from '../shared/cameraScan'
 import { compressImage, photoFileName, photoStampText, releasePhotos, renderPhoto, type PhotoItem } from '../shared/photoCapture'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPhotoCapture（CHPT 主題） - 拍照存證
@@ -215,6 +219,7 @@ const emit = defineEmits<{
 }>()
 
 const locale = useLocale()
+useKeepFocus()
 const t = computed(() => locale.value.photoCapture)
 
 const OVERLAY_BUTTON =

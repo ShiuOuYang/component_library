@@ -95,6 +95,7 @@ import {
   type DoseRejectKind,
   type DoseStatus,
 } from '../shared/radiationDose'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -132,6 +133,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.radiationDose)
+useKeepFocus()
 
 const list = shallowRef<DoseReading[]>(props.modelValue)
 watch(

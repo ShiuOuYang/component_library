@@ -123,6 +123,7 @@ import {
   type EquipmentItem,
   type EquipmentStatus,
 } from '@/examples/utils/equipment'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptEquipmentWall（CHPT 主題） - 機台狀態牆
@@ -172,6 +173,7 @@ const emit = defineEmits<{
   /** 點擊（或 Enter）一台機台 */
   (e: 'item-click', item: EquipmentItem): void
 }>()
+useKeepFocus()
 
 /** 有綁 @item-click 時卡片是按鈕 */
 const instance = getCurrentInstance()

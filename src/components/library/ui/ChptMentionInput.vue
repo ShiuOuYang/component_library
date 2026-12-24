@@ -24,7 +24,7 @@
         ref="taEl"
         :rows="props.rows"
         :placeholder="props.placeholder"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :readonly="props.readonly"
         :aria-label="props.label || undefined"
         aria-autocomplete="list"
@@ -32,7 +32,7 @@
         :aria-activedescendant="open && options.length ? `${uid}-opt-${active}` : undefined"
         :aria-describedby="`${uid}-hint`"
         :aria-invalid="overLimit || undefined"
-        class="relative block w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-content-primary placeholder:text-content-tertiary focus:outline-none disabled:cursor-not-allowed"
+        class="relative block w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-content-primary placeholder:text-content-tertiary focus:outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :style="{ ...textStyle, height: height ? `${height}px` : undefined }"
         @input="onInput"
         @keydown="onKeydown"
@@ -96,6 +96,7 @@
  * v-model 是帶標記的字串（`@[王小明](u01)`），change 事件另外給純文字與提及清單。Ctrl / ⌘ + Enter 送出。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   applyPlainEdit,

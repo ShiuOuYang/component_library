@@ -7,8 +7,8 @@
         ref="triggerButton"
         type="button"
         v-bind="triggerAttrs"
-        :disabled="props.disabled"
-        class="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-surface-primary font-medium text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-surface-primary"
+        v-disabled="props.disabled"
+        class="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-surface-primary font-medium text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-surface-primary aria-disabled:hover:bg-surface-primary"
         :class="sizeClass"
         @click="toggle"
         @keydown="onTriggerKeydown"
@@ -75,6 +75,7 @@
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 
 /**
  * ChptDropdown（CHPT 主題） - 動作選單（下拉選單按鈕）

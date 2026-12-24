@@ -87,6 +87,7 @@ import { useBeep } from '../shared/useBeep'
 import { useIdle } from '../shared/useIdle'
 import { useScanListener } from '../shared/useScanListener'
 import { useOperator, type Operator, type OperatorLogoutReason } from '../shared/useOperator'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptBadgeLogin（CHPT 主題） - 刷卡登入
@@ -152,6 +153,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.badgeLogin)
+useKeepFocus()
 const uid = useId()
 const beep = useBeep({ muted: () => !props.sound })
 const session = useOperator({ storageKey: props.storageKey, maxAge: props.maxAge })

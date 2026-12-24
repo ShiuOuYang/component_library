@@ -50,7 +50,9 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { ChptButton, ChptKbd, useHistory } from '@/components/library'
+import { ChptButton, ChptKbd, useHistory, useKeepFocus } from '@/components/library'
+
+useKeepFocus()
 
 let nextId = 4
 const line = ref({

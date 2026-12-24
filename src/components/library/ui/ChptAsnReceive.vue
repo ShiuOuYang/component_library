@@ -98,6 +98,7 @@ import {
   type AsnRejectKind,
   type AsnTolerance,
 } from '../shared/asnReceive'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -146,6 +147,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.asnReceive)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<AsnReceipt[]>(props.modelValue)

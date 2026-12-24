@@ -10,8 +10,8 @@
           type="button"
           role="radio"
           :aria-checked="activeType === c.type"
-          :disabled="props.disabled"
-          class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+          v-disabled="props.disabled"
+          class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
           :class="activeType === c.type ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'border-stroke-default bg-surface-primary text-content-secondary hover:bg-surface-tertiary'"
           @click="pickType(c.type)"
         >
@@ -131,8 +131,8 @@
               :placeholder="props.readonly ? '' : t.defect.notePlaceholder"
               :aria-label="t.defect.noteLabel(i + 1)"
               :readonly="props.readonly"
-              :disabled="props.disabled"
-              class="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-sm text-content-primary outline-none placeholder:text-content-disabled hover:border-stroke-default focus:border-stroke-focus disabled:cursor-not-allowed"
+              v-disabled="props.disabled"
+              class="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-sm text-content-primary outline-none placeholder:text-content-disabled hover:border-stroke-default focus:border-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
               @focus="select(m.id)"
               @change="setNote(m.id, ($event.target as HTMLInputElement).value)"
             />
@@ -170,6 +170,8 @@ import {
   type DefectMark,
   type DefectType,
 } from '@/examples/utils/defectMarks'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptDefectAnnotator（CHPT 主題） - 缺陷標註
@@ -225,6 +227,7 @@ const emit = defineEmits<{
   /** 選取改變（null 為取消選取） */
   (e: 'select', id: string | null): void
 }>()
+useKeepFocus()
 
 const hintId = `${useId()}-hint`
 const layer = useTemplateRef<HTMLDivElement>('layer')

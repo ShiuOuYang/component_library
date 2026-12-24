@@ -121,6 +121,7 @@ import {
   type StackRecord,
   type StackRejectKind,
 } from '../shared/stackStrength'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -158,6 +159,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.stackStrength)
+useKeepFocus()
 
 const list = shallowRef<StackRecord[]>(props.modelValue)
 watch(

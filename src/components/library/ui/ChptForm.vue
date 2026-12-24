@@ -1,7 +1,7 @@
 <template>
   <form ref="formEl" novalidate :aria-busy="submitting || undefined" @submit.prevent="onSubmit" @reset.prevent="resetFields()">
     <!-- fieldset disabled：一次停用裡面所有原生輸入框與按鈕（瀏覽器原生行為，不必每個元件各自處理） -->
-    <fieldset :disabled="props.disabled || undefined" class="m-0 min-w-0 border-0 p-0 flex flex-col" :class="gapClass">
+    <fieldset v-disabled="props.disabled" class="m-0 min-w-0 border-0 p-0 flex flex-col" :class="gapClass">
       <slot :validate="validate" :reset-fields="resetFields" :submitting="submitting"></slot>
     </fieldset>
   </form>
@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { computed, nextTick, provide, ref, useTemplateRef } from 'vue'
 import { FORM_KEY, type FormContext, type FormItemHandle } from './chptFormKeys'
+import { vDisabled } from '../shared/disabled'
 import type { FormRules } from '../shared/formValidation'
 
 /**

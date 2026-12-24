@@ -19,7 +19,7 @@
         type="text"
         :inputmode="inputMode"
         :placeholder="showGhost ? '' : placeholderText"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :readonly="props.readonly"
         :size="inputSize"
         autocomplete="off"
@@ -82,6 +82,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import {
@@ -98,6 +99,7 @@ import {
   type MaskTokenDef,
 } from '../shared/inputMask'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 import ChptIcon from './ChptIcon.vue'
 
 /**
@@ -183,6 +185,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const config = useConfig()
 const size = computed(() => resolveSize(props.size, config, 'sm'))
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)

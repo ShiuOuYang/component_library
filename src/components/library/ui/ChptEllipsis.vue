@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptEllipsis（CHPT 主題） - 文字過長時截斷
@@ -61,6 +62,7 @@ const props = withDefaults(defineProps<ChptEllipsisProps>(), {
 })
 
 const emit = defineEmits<{ (e: 'toggle', expanded: boolean): void }>()
+useKeepFocus()
 
 const textId = `${useId()}-text`
 const textEl = useTemplateRef<HTMLElement>('textEl')

@@ -46,6 +46,7 @@
 <script setup lang="ts">
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptBreadcrumb（CHPT 主題） - 麵包屑導覽元件
@@ -77,6 +78,7 @@ const t = useLocale()
 const emit = defineEmits<{
   (e: 'select', item: BreadcrumbItem): void
 }>()
+useKeepFocus()
 
 function handleClick(item: BreadcrumbItem): void {
   emit('select', item)

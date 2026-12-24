@@ -10,18 +10,18 @@
           type="number"
           inputmode="numeric"
           min="2"
-          class="h-control-sm w-32 rounded-md border border-stroke-default bg-surface-primary px-2 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70"
+          class="h-control-sm w-32 rounded-md border border-stroke-default bg-surface-primary px-2 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
           :value="record.lotSize ?? ''"
-          :disabled="props.readonly"
+          v-disabled="props.readonly"
           @change="onLotSize(($event.target as HTMLInputElement).value)"
         />
       </label>
       <label class="flex flex-col gap-1">
         <span class="text-xs text-content-secondary">{{ t.aql.level }}</span>
         <select
-          class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70"
+          class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
           :value="record.level"
-          :disabled="props.readonly"
+          v-disabled="props.readonly"
           @change="patch({ level: ($event.target as HTMLSelectElement).value as AqlLevel })"
         >
           <option v-for="lv in AQL_LEVELS" :key="lv" :value="lv">{{ t.aql.levelName(lv) }}</option>
@@ -61,9 +61,9 @@
               <th scope="row" class="px-3 py-1.5 text-left font-medium">{{ r.label }}</th>
               <td class="px-3 py-1.5">
                 <select
-                  class="rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70"
+                  class="rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
                   :value="r.aql"
-                  :disabled="props.readonly"
+                  v-disabled="props.readonly"
                   :aria-label="t.aql.aqlFor(r.label)"
                   @change="onAql(r.cls.key, ($event.target as HTMLSelectElement).value)"
                 >
@@ -82,8 +82,8 @@
                   <button
                     v-if="!props.readonly"
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-md border border-stroke-default bg-surface-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40"
-                    :disabled="!r.defects"
+                    class="flex h-7 w-7 items-center justify-center rounded-md border border-stroke-default bg-surface-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40"
+                    v-disabled="!r.defects"
                     :aria-label="t.aql.decrease(r.label)"
                     @click="addDefect(r.cls.key, -1)"
                   >
@@ -160,6 +160,7 @@
 import { computed, watch } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
+import { vDisabled } from '@/components/library/shared/disabled'
 import {
   AQL_LEVELS,
   AQL_VALUES,
@@ -171,6 +172,7 @@ import {
   type AqlSeverity,
   type AqlVerdict,
 } from '@/components/library/shared/aql'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface AqlDefectClass {
   key: string
@@ -222,6 +224,7 @@ const emit = defineEmits<{
   /** 整批判定變成允收或拒收時 */
   (e: 'verdict', verdict: Exclude<AqlVerdict, 'pending'>, record: AqlRecord): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const record = computed(() => props.modelValue)

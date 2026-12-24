@@ -7,10 +7,10 @@
   >
     <button
       type="button"
-      class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary shadow-sm transition-colors hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60"
+      class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary shadow-sm transition-colors hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
       :aria-label="t.refresh"
       :title="t.refresh"
-      :disabled="props.disabled || loading"
+      v-disabled="props.disabled || loading"
       data-refresh-now
       @click="manualRefresh"
     >
@@ -33,8 +33,8 @@
       <span class="whitespace-nowrap">{{ t.auto }}</span>
       <select
         :value="autoInterval"
-        :disabled="props.disabled"
-        class="h-8 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60"
+        v-disabled="props.disabled"
+        class="h-8 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
         data-refresh-interval
         @change="onIntervalChange"
       >
@@ -57,9 +57,11 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptRelativeTime from './ChptRelativeTime.vue'
+import { vDisabled } from '../shared/disabled'
 import { usePolling } from '../shared/usePolling'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 interface ChptRefreshControlProps {
   /** 抓資料的函式（可以 async）；拿到 AbortSignal，丟錯算失敗 */
@@ -101,6 +103,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.refreshControl)
+useKeepFocus()
 
 function initialInterval(): number {
   if (props.persistKey) {

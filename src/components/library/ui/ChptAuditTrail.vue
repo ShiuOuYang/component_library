@@ -88,7 +88,7 @@
                 <input
                   type="checkbox"
                   :checked="compareIds.includes(e.id)"
-                  :disabled="!compareIds.includes(e.id) && compareIds.length >= 2"
+                  v-disabled="!compareIds.includes(e.id) && compareIds.length >= 2"
                   :aria-label="t.auditTrail.compareLabel(`${dateOf(e.at)} ${timeOf(e.at)}`, e.user)"
                   @change="toggleCompare(e.id)"
                 />
@@ -132,6 +132,7 @@
  */
 import { computed, ref, useId, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { csvBlob, downloadBlob, type CsvColumn } from '../charts/utils/chartExport'
 import { localDayKey } from '../shared/fmea'
@@ -148,6 +149,7 @@ import {
   type AuditDay,
   type AuditEntry,
 } from '../shared/auditTrail'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptAuditTrailProps {
   /** 紀錄（順序不拘，元件依時間由新到舊排列） */
@@ -192,6 +194,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const CONTROL = 'h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const ACTION_CLASS: Record<string, string> = {

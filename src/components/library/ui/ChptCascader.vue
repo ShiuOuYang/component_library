@@ -16,7 +16,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         class="flex min-w-[12rem] items-center gap-2 rounded-md border text-left shadow-sm transition-colors focus:outline-none focus:ring-1"
         :class="[
           sizeClass,
@@ -113,9 +113,11 @@
 import { computed, nextTick, ref, shallowReactive, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCascader（CHPT 主題） - 級聯選擇
@@ -193,6 +195,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Value[] | null): void
   (e: 'change', value: Value[] | null, nodes: CascaderOption[]): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
 const uid = useId()

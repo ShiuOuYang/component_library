@@ -100,6 +100,7 @@ import { computed, reactive, ref } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { reportRoute, summarizeRoute, type RouteOp, type RouteOpState, type RouteOpStatus, type RouteSummary } from '@/examples/utils/routeCard'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptRouteCardProps {
   /** 工序（依順序；v-model:ops 寫回報工） */
@@ -126,6 +127,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.routeCard)
+useKeepFocus()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const BADGE = 'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CONTROL = 'h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'

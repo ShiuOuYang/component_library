@@ -100,6 +100,7 @@ import {
   type EwStation,
   type EwStatus,
 } from '../shared/eyewashCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.eyewashCheck)
+useKeepFocus()
 
 const list = shallowRef<EwRecord[]>(props.modelValue)
 watch(

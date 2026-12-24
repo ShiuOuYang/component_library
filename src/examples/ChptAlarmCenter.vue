@@ -159,6 +159,7 @@ import {
   type AlarmState,
   type AlarmView,
 } from '@/examples/utils/alarm'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptAlarmCenter（CHPT 主題） - 警報中心
@@ -217,6 +218,7 @@ const emit = defineEmits<{
   (e: 'unshelve', ids: string[]): void
   (e: 'escalate', ids: string[]): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const SEVERITY_COLOR: Record<AlarmSeverity, string> = {

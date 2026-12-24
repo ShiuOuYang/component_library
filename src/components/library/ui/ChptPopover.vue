@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPopover（CHPT 主題） - 氣泡卡片
@@ -111,6 +112,7 @@ const props = withDefaults(defineProps<ChptPopoverProps>(), {
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
 }>()
+useKeepFocus(() => panel.value)
 
 const slots = useSlots()
 const id = useId()

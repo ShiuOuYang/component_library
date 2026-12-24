@@ -71,8 +71,8 @@
                 role="radio"
                 :aria-checked="itemStatus(item, model[item.id]) === opt"
                 :tabindex="rovingIndex(item) === oi ? 0 : -1"
-                :disabled="props.disabled"
-                class="inline-flex min-h-10 min-w-[4.5rem] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-3 text-sm font-medium transition-colors sm:flex-none focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+                v-disabled="props.disabled"
+                class="inline-flex min-h-10 min-w-[4.5rem] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-3 text-sm font-medium transition-colors sm:flex-none focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
                 :class="statusButtonClass(opt, itemStatus(item, model[item.id]) === opt)"
                 @click="setStatus(item, opt)"
                 @keydown="onRadioKeydown($event, item, oi)"
@@ -142,8 +142,8 @@
                 :aria-labelledby="`${domId(item.id)}-label`"
                 :aria-required="item.required !== false || undefined"
                 :readonly="props.readonly"
-                :disabled="props.disabled"
-                class="h-control-md w-full rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60"
+                v-disabled="props.disabled"
+                class="h-control-md w-full rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
                 @change="setText(item, ($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -163,8 +163,8 @@
               :aria-required="(itemStatus(item, model[item.id]) === 'ng' && props.requireNoteOnNg) || undefined"
               :aria-invalid="(showIssue(item) && itemIssue(item, model[item.id], props.requireNoteOnNg) === 'noteRequired') || undefined"
               :readonly="props.readonly"
-              :disabled="props.disabled"
-              class="w-full rounded-md border border-stroke-default bg-surface-primary px-3 py-2 text-sm text-content-primary outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60"
+              v-disabled="props.disabled"
+              class="w-full rounded-md border border-stroke-default bg-surface-primary px-3 py-2 text-sm text-content-primary outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
               @change="setNote(item, ($event.target as HTMLTextAreaElement).value)"
             ></textarea>
           </div>
@@ -226,6 +226,8 @@ import {
   type ChecklistStatus,
   type ChecklistSummary,
 } from '@/examples/utils/checklist'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptChecklist（CHPT 主題） - 點檢表
@@ -275,6 +277,7 @@ const emit = defineEmits<{
   /** 某一項改變 */
   (e: 'change', itemId: string, result: ChecklistResult): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const domId = (id: string) => `${uid}-item-${id}`

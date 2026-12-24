@@ -83,6 +83,7 @@ import {
   type QualificationRequirement,
   type QualificationResult,
 } from '../shared/qualification'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptQualificationGateProps {
   /** 目前作業員（例如 useOperator 的 operator）；null 時顯示請刷卡 */
@@ -134,6 +135,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.qualificationGate)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 沒給 now 時每分鐘更新，證照在畫面開著時到期也會反映

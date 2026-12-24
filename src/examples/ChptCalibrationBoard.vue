@@ -144,6 +144,7 @@ import {
   type Gauge,
   type GaugeUsage,
 } from '@/examples/utils/calibration'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptCalibrationBoard —— 量具校驗
@@ -189,6 +190,7 @@ const emit = defineEmits<{
   /** 登錄校驗結果 */
   (e: 'record', payload: { gauge: Gauge; result: CalResult }): void
 }>()
+useKeepFocus()
 
 type Filter = 'all' | CalStatus
 const FILTERS: Filter[] = ['all', 'overdue', 'due', 'never', 'ok', 'retired']

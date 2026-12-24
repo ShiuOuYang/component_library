@@ -13,10 +13,10 @@
         v-for="p in points"
         :key="p.id"
         type="button"
-        class="flex min-w-0 flex-col items-start gap-0.5 rounded-lg border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
+        class="flex min-w-0 flex-col items-start gap-0.5 rounded-lg border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
         :class="selected?.id === p.id ? 'border-stroke-focus bg-accent-subtle' : 'border-stroke-light bg-surface-primary hover:border-stroke-default hover:bg-surface-secondary'"
         :aria-pressed="selected?.id === p.id"
-        :disabled="disabled"
+        v-disabled="disabled"
         :data-splice-point="p.id"
         @click="select(p.id)"
       >
@@ -86,11 +86,13 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSplice, currentReel, parseReelLabel, type FeedPoint, type ReelLabel, type SpliceRecord, type SpliceRejectKind } from '../shared/reelSplice'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -138,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.reelSplice)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<SpliceRecord[]>(props.modelValue)

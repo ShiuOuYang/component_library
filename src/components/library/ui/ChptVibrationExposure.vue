@@ -114,6 +114,7 @@ import {
   type VibTool,
   type VibUse,
 } from '../shared/vibrationExposure'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -158,6 +159,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.vibrationExposure)
+useKeepFocus()
 
 const list = shallowRef<VibRecord[]>(props.modelValue)
 watch(

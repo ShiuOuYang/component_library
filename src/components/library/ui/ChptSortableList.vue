@@ -38,7 +38,7 @@
           <button
             v-if="props.handle"
             type="button"
-            class="-ml-1 inline-flex h-7 w-6 shrink-0 touch-none items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-40"
+            class="-ml-1 inline-flex h-7 w-6 shrink-0 touch-none items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40"
             :class="canDrag(row.item) ? 'cursor-grab' : ''"
             :tabindex="i === tabStop ? 0 : -1"
             :aria-label="gripLabel(row)"
@@ -144,6 +144,7 @@ const registry = new Set<ListApi>()
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
 import { useLocale } from '../shared/config'
 import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMove, moveItem, projectDrop, removeItem, sameStructure, type SortRow } from '../shared/sortableList'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface SortChange {
   item: SortItem
@@ -195,6 +196,7 @@ const emit = defineEmits<{
   /** 拖到別的清單 */
   (e: 'remove', change: SortChange): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const rootEl = ref<HTMLElement | null>(null)

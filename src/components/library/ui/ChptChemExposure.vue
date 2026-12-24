@@ -93,6 +93,7 @@ import {
   type ChemResult,
   type ChemSample,
 } from '../shared/chemExposure'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -138,6 +139,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.chemExposure)
+useKeepFocus()
 
 const list = shallowRef<ChemSample[]>(props.modelValue)
 watch(

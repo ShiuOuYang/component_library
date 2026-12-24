@@ -84,6 +84,7 @@ import ChptTag from './ChptTag.vue'
 import ChptPopover from './ChptPopover.vue'
 import { useLocale } from '../shared/config'
 import type { ColorVariant, ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface TagListItem {
   /** 識別值（預設用 label） */
@@ -123,6 +124,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.tagList)
+useKeepFocus()
 const groupLabel = computed(() => props.label || t.value.label)
 
 const normalized = computed<TagListItem[]>(() => props.items.map((it) => (typeof it === 'string' ? { label: it } : it)))

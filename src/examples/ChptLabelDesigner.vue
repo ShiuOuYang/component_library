@@ -22,7 +22,7 @@
           :key="a.mode"
           type="button"
           class="ld-btn"
-          :disabled="!selection.length"
+          v-disabled="!selection.length"
           :title="t.ld.align[a.mode]"
           :aria-label="t.ld.align[a.mode]"
           :data-align="a.mode"
@@ -31,10 +31,10 @@
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ a.icon }}</span>
         </button>
         <span class="mx-1 h-5 w-px bg-stroke-light" aria-hidden="true" />
-        <button type="button" class="ld-btn" :disabled="!past.length" :title="t.ld.undo" :aria-label="t.ld.undo" data-action="undo" @click="undo">
+        <button type="button" class="ld-btn" v-disabled="!past.length" :title="t.ld.undo" :aria-label="t.ld.undo" data-action="undo" @click="undo">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
         </button>
-        <button type="button" class="ld-btn" :disabled="!future.length" :title="t.ld.redo" :aria-label="t.ld.redo" data-action="redo" @click="redo">
+        <button type="button" class="ld-btn" v-disabled="!future.length" :title="t.ld.redo" :aria-label="t.ld.redo" data-action="redo" @click="redo">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
         </button>
       </template>
@@ -333,6 +333,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
+import { vDisabled } from '@/components/library/shared/disabled'
 import type { BarcodeFormat } from '@/components/library/shared/barcode'
 import {
   alignElements,
@@ -363,6 +364,7 @@ import {
   type ResizeHandle,
 } from '@/examples/utils/labelDesigner'
 import { downloadBlob } from '@/components/library/shared/download'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptLabelDesigner - 標籤設計器
@@ -425,6 +427,7 @@ const emit = defineEmits<{
 }>()
 
 const locale = useLocale()
+useKeepFocus()
 const t = computed(() => ({ ld: locale.value.labelDesigner }))
 const uid = useId()
 const hintId = `${uid}-hint`
@@ -831,7 +834,7 @@ defineExpose({
 
 <style scoped>
 .ld-btn {
-  @apply inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40;
 }
 .ld-field {
   @apply flex flex-col gap-0.5 text-content-secondary;

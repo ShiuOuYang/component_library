@@ -102,6 +102,7 @@ import {
   type RetainSample,
   type RetainStatus,
 } from '../shared/sampleRetain'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -158,6 +159,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.sampleRetain)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<RetainSample[]>(props.modelValue)

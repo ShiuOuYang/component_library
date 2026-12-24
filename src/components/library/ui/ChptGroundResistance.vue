@@ -57,10 +57,10 @@
             <li v-for="row in pointRows" :key="row.point.id" class="border-b border-stroke-light last:border-b-0">
               <button
                 type="button"
-                class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:cursor-default"
+                class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:cursor-default aria-disabled:cursor-default"
                 :class="row.point.id === pointId ? 'bg-surface-secondary' : ''"
                 :aria-pressed="row.point.id === pointId"
-                :disabled="disabled"
+                v-disabled="disabled"
                 :data-gr-point="row.point.id"
                 :data-due="row.due.state"
                 @click="select(row.point.id)"
@@ -107,6 +107,7 @@ import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInputNumber from './ChptInputNumber.vue'
 import ChptSelect from './ChptSelect.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -122,6 +123,7 @@ import {
   type GroundRejectKind,
   type GroundTest,
 } from '../shared/groundResistance'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -164,6 +166,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.groundResistance)
+useKeepFocus()
 
 const list = shallowRef<GroundTest[]>(props.modelValue)
 watch(

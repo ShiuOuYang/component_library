@@ -81,7 +81,7 @@ describe('ChptFileList', () => {
     expect(w.emitted('remove')).toBeUndefined()
   })
 
-  it('確認後送出 remove，父層移除後焦點移到清單並報讀', async () => {
+  it('確認後送出 remove，父層移除後焦點移到接著的檔案並報讀', async () => {
     const w = mountIt({ removable: true })
     await rows(w)[1].find('[data-file-remove]').trigger('click')
     await nextTick()
@@ -91,8 +91,16 @@ describe('ChptFileList', () => {
     await nextTick()
     await nextTick()
     expect(rows(w)).toHaveLength(4)
-    expect(document.activeElement).toBe(w.find('ul').element)
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('刪除 量測數據.xlsx')
     expect(w.find('[data-file-live]').text()).toBe('已刪除 8D 報告.pdf')
+    // 刪的是最後一個：往前一個
+    await rows(w)[3].find('[data-file-remove]').trigger('click')
+    await nextTick()
+    await rows(w)[3].find('[data-file-confirm-yes]').trigger('click')
+    await w.setProps({ items: files.filter((f) => f.key !== 'b' && f.key !== 'e') })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('刪除 惡意.html')
   })
 
   it('confirmRemove=false 直接送出；沒有檔案顯示空狀態', async () => {

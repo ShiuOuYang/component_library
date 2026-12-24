@@ -201,6 +201,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useItemCursor } from './composables/useItemCursor'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { fitBandLabels } from './utils/axisLabels'
 import { clipNames } from '../shared/textClip'
@@ -316,6 +317,7 @@ const emit = defineEmits<{
   (e: 'update:compare', compare: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))

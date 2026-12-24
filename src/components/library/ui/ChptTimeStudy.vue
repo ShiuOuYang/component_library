@@ -46,7 +46,7 @@
                 type="button"
                 class="rounded px-1 font-mono tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 :class="cell(c, row.id)!.excluded ? 'text-content-tertiary line-through' : outlierSet.has(cell(c, row.id)!) ? 'bg-warning-subtle text-warning-on-subtle' : 'text-content-primary hover:bg-surface-tertiary'"
-                :disabled="disabled"
+                v-disabled="disabled"
                 :aria-pressed="!!cell(c, row.id)!.excluded"
                 :aria-label="t.cellLabel(row.name, c, sec(cell(c, row.id)!.ms), !!cell(c, row.id)!.excluded)"
                 :data-study-cell="`${c}:${row.id}`"
@@ -96,10 +96,12 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { isEditableTarget } from '../shared/scanDetector'
 import { announce as speak } from '../shared/useAnnouncer'
 import { cyclesNeeded, standardTime, suggestOutliers, type StudyElement, type StudyReading, type StudyResult } from '../shared/timeStudy'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -138,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.timeStudy)
+useKeepFocus()
 
 const readings = shallowRef<StudyReading[]>(props.modelValue)
 watch(

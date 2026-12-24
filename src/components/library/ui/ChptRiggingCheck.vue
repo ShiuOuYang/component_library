@@ -112,6 +112,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkRig, nextRigId, rigCalc, type RigRecord, type RigRejectKind, type RigSling } from '../shared/riggingCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -151,6 +152,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.riggingCheck)
+useKeepFocus()
 
 const list = shallowRef<RigRecord[]>(props.modelValue)
 watch(

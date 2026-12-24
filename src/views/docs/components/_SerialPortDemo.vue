@@ -51,7 +51,9 @@
 <script setup>
 /* 文件示範：模擬電子秤（每 400ms 送一行）、parseScaleReading 解析、七段顯示器顯示重量 */
 import { computed, ref } from 'vue'
-import { ChptButton, ChptSevenSegment, ChptTag, createSimulatedSerial, parseScaleReading, useSerialPort } from '@/components/library'
+import { ChptButton, ChptSevenSegment, ChptTag, createSimulatedSerial, parseScaleReading, useKeepFocus, useSerialPort } from '@/components/library'
+
+useKeepFocus()
 
 // 模擬：放上 1.25 kg 的東西，先晃動幾筆再穩定；收到 Z 歸零
 let tick = 0

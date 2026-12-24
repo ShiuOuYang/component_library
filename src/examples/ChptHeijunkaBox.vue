@@ -107,6 +107,7 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { chartPalette } from '@/components/library/charts/chartTheme'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { levelSequence, mixDeviation, moveCard, slotCounts, slotPlan, type HeijunkaProduct } from '@/examples/utils/heijunka'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptHeijunkaBox —— 平準化箱
@@ -147,6 +148,7 @@ const emit = defineEmits<{
   /** 移動一張卡片 */
   (e: 'move', payload: { productId: string; from: number; to: number }): void
 }>()
+useKeepFocus()
 
 const rootRef = ref<HTMLElement | null>(null)
 const slotLabels = computed(() => (props.slots.length ? props.slots : ['']))

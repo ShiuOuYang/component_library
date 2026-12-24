@@ -20,7 +20,7 @@
           @dragleave="dragging = false"
           @drop.prevent="onDrop"
         >
-          <input :id="`${uid}-file`" type="file" class="sr-only" :accept="props.accept" :disabled="reading" data-import-file @change="onPick" />
+          <input :id="`${uid}-file`" type="file" class="sr-only" :accept="props.accept" v-disabled="reading" data-import-file @change="onPick" />
           <ChptIcon :size="36" color="current" class="text-content-tertiary" aria-hidden="true">upload_file</ChptIcon>
           <span class="text-sm text-content-primary">
             {{ t.dropHint }} <span class="font-medium text-accent underline">{{ t.choose }}</span>
@@ -179,12 +179,14 @@ import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import ChptSegmented from '../ui/ChptSegmented.vue'
 import ChptSteps from '../ui/ChptSteps.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import {
   autoMapColumns, decodeText, parseCsv, toCsv, toImportTable, validateImport,
   type ImportField, type ImportMapping, type ImportRowResult, type ImportTable,
 } from '../shared/importWizard'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptImportWizard' })
 
@@ -247,6 +249,7 @@ defineSlots<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.importWizard)
+useKeepFocus()
 const uid = `chpt-import-${useId()}`
 const selectClass =
   'h-control-sm max-w-full rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'

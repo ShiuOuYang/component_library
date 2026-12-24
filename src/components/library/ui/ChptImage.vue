@@ -72,6 +72,7 @@ import { computed, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptImageViewer, { type ViewerImage } from './ChptImageViewer.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptImage（CHPT 主題） - 圖片
@@ -117,6 +118,7 @@ const emit = defineEmits<{
   (e: 'error'): void
   (e: 'preview', index: number): void
 }>()
+useKeepFocus()
 
 const status = ref<'loading' | 'loaded' | 'error'>('loading')
 watch(

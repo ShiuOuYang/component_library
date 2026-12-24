@@ -75,6 +75,7 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { extractLabelValues, verifyLabel, type LabelField, type LabelVerifyResult } from '../shared/labelVerify'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -110,6 +111,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.labelVerify)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 const COLS = 'sm:grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)_minmax(0,1fr)_1.5rem]'
 

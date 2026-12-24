@@ -11,12 +11,12 @@
         <button
           v-if="!activeBy.get(cat.value)"
           type="button"
-          class="relative flex h-full w-full min-w-0 items-center gap-3 rounded-xl border-2 px-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          class="relative flex h-full w-full min-w-0 items-center gap-3 rounded-xl border-2 px-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
           :class="[
             props.size === 'lg' ? 'min-h-24 py-4' : 'min-h-20 py-3',
             armed === cat.value ? 'border-warning bg-warning-subtle text-warning-on-subtle' : 'border-stroke-default bg-surface-primary text-content-primary hover:bg-surface-secondary',
           ]"
-          :disabled="props.disabled || cat.disabled"
+          v-disabled="props.disabled || cat.disabled"
           :aria-describedby="armed === cat.value ? `${uid}-confirm` : undefined"
           :data-help-category="cat.value"
           data-help-tile
@@ -100,9 +100,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptHelpRequest（CHPT 主題） - 呼叫支援（工站端）
@@ -206,6 +208,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.helpRequest)
+useKeepFocus()
 const uid = useId()
 const beep = useBeep({ muted: () => !props.sound })
 

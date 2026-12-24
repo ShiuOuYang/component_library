@@ -106,6 +106,7 @@ import {
   type AirLeakRejectKind,
   type AirLeakSettings,
 } from '../shared/airLeak'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -144,6 +145,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.airLeakCost)
+useKeepFocus()
 
 const list = shallowRef<AirLeak[]>(props.modelValue)
 watch(

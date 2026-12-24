@@ -29,7 +29,7 @@
             :aria-label="toolName(tool)"
             :title="tool.label()"
             :aria-pressed="tool.active ? !!tool.active() : undefined"
-            :disabled="props.disabled || !editor || (tool.enabled ? !tool.enabled() : false)"
+            v-disabled="props.disabled || !editor || (tool.enabled ? !tool.enabled() : false)"
             :data-tool="tool.name"
             @mousedown.prevent
             @click="run(tool)"
@@ -102,9 +102,11 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import { isSafeUrl } from '../shared/safeUrl'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptRichTextEditor（CHPT 主題） - 富文字編輯器（Tiptap）
@@ -193,6 +195,7 @@ const emit = defineEmits<{
   (e: 'focus'): void
   (e: 'blur'): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(
   () => props.errorText
@@ -494,7 +497,7 @@ defineExpose({
   color: rgb(var(--t-content-secondary));
 }
 
-.rt-btn:hover:not(:disabled) {
+.rt-btn:hover:not(:disabled, [aria-disabled='true']) {
   background-color: rgb(var(--t-surface-tertiary));
   color: rgb(var(--t-content-primary));
 }
@@ -504,7 +507,7 @@ defineExpose({
   color: rgb(var(--t-accent-on-subtle));
 }
 
-.rt-btn:disabled {
+.rt-btn:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   opacity: 0.4;
 }

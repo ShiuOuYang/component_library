@@ -27,9 +27,9 @@
       <li v-for="row in rows" :key="row.item.code">
         <button
           type="button"
-          class="flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed"
+          class="flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
           :class="row.left === 0 ? 'border-stroke-light bg-surface-secondary opacity-70' : 'border-stroke-light bg-surface-primary hover:border-accent hover:bg-accent-subtle'"
-          :disabled="disabled || !person || row.left === 0"
+          v-disabled="disabled || !person || row.left === 0"
           :aria-label="t.issueLabel(row.item.name, row.leftText)"
           :data-issue-item="row.item.code"
           :data-left="row.left ?? undefined"
@@ -76,12 +76,14 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { startOfDay } from '../shared/errorProof'
 import { checkIssue, findConsumable, issuedQty, quotaLeft, type Consumable, type IssueRecord, type IssueRejectKind } from '../shared/consumableIssue'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -126,6 +128,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.consumableIssue)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<IssueRecord[]>(props.modelValue)

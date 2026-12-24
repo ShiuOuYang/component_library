@@ -118,6 +118,7 @@ import {
   type FiveSItem,
   type FiveSRejectKind,
 } from '../shared/fiveSAudit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -165,6 +166,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.fiveSAudit)
+useKeepFocus()
 
 const list = shallowRef<FiveSAuditRecord[]>(props.modelValue)
 watch(

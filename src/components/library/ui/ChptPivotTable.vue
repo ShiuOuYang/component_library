@@ -66,10 +66,10 @@
               >{{ t.pivot.zoneShort[to] }}</button>
             </template>
             <template v-else>
-              <button type="button" :class="iconBtn" :aria-label="t.pivot.moveEarlier(labelOf(chip.field))" :disabled="i === 0" @click="shift(zone, i, -1)">
+              <button type="button" :class="iconBtn" :aria-label="t.pivot.moveEarlier(labelOf(chip.field))" v-disabled="i === 0" @click="shift(zone, i, -1)">
                 <span class="material-symbols-outlined text-sm" aria-hidden="true">chevron_left</span>
               </button>
-              <button type="button" :class="iconBtn" :aria-label="t.pivot.moveLater(labelOf(chip.field))" :disabled="i === chipsOf(zone).length - 1" @click="shift(zone, i, 1)">
+              <button type="button" :class="iconBtn" :aria-label="t.pivot.moveLater(labelOf(chip.field))" v-disabled="i === chipsOf(zone).length - 1" @click="shift(zone, i, 1)">
                 <span class="material-symbols-outlined text-sm" aria-hidden="true">chevron_right</span>
               </button>
               <button type="button" :class="iconBtn" :aria-label="t.pivot.remove(labelOf(chip.field))" @click="remove(zone, i)">
@@ -185,6 +185,7 @@
 import { computed, getCurrentInstance, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { csvBlob, downloadBlob } from '../charts/utils/chartExport'
 import {
@@ -200,6 +201,7 @@ import {
   type PivotRowNode,
   type PivotValue,
 } from '../shared/pivot'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPivotTable（CHPT 主題） - 樞紐分析表
@@ -250,11 +252,12 @@ const emit = defineEmits<{
   (e: 'update:config', value: PivotConfig): void
   (e: 'cell-click', payload: { rowPath: string[]; colKey: string[] | null; value: PivotValue; result: number | null }): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const ROW_H = 32
 const iconBtn =
-  'flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+  'flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary disabled:opacity-30 aria-disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 
 // ---- 設定 ----
 const config = shallowRef<PivotConfig>(props.config)

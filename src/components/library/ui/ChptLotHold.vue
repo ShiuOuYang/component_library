@@ -71,7 +71,7 @@
           <button
             type="button"
             class="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-            :disabled="disabled"
+            v-disabled="disabled"
             @click="scan(h.lot)"
           >
             <span class="break-all font-mono font-medium text-content-primary">{{ h.lot }}</span>
@@ -108,12 +108,14 @@ import ChptAuthorize, { type AuthorizeContext, type AuthorizeResult } from './Ch
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { activeHolds, lotHoldState, type LotHoldEntry, type LotHoldState } from '../shared/lotHold'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -165,6 +167,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.lotHold)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<LotHoldEntry[]>(props.modelValue)

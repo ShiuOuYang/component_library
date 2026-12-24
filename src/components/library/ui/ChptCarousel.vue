@@ -48,8 +48,8 @@
         v-if="props.arrows"
         type="button"
         :aria-label="t.carousel.prev"
-        :disabled="!props.loop && current === 0"
-        class="absolute left-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40"
+        v-disabled="!props.loop && current === 0"
+        class="absolute left-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 aria-disabled:opacity-40"
         @click="prev"
       >
         <ChptIcon :size="24" color="current">chevron_left</ChptIcon>
@@ -58,8 +58,8 @@
         v-if="props.arrows"
         type="button"
         :aria-label="t.carousel.next"
-        :disabled="!props.loop && current === props.items.length - 1"
-        class="absolute right-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40"
+        v-disabled="!props.loop && current === props.items.length - 1"
+        class="absolute right-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 aria-disabled:opacity-40"
         @click="next"
       >
         <ChptIcon :size="24" color="current">chevron_right</ChptIcon>
@@ -84,8 +84,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCarousel（CHPT 主題） - 輪播
@@ -135,6 +137,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', index: number): void
   (e: 'change', index: number, previous: number): void
 }>()
+useKeepFocus()
 
 const inner = ref(props.modelValue ?? 0)
 const current = computed(() => Math.min(Math.max(0, props.modelValue ?? inner.value), Math.max(0, props.items.length - 1)))

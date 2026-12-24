@@ -4,7 +4,7 @@
     class="chpt-check-card min-w-0 border-0 p-0 m-0"
     :aria-labelledby="props.label ? undefined : formItem?.labelId?.value"
     :aria-describedby="groupDescribedBy"
-    :disabled="props.disabled"
+    v-disabled="props.disabled"
     data-chpt-check-card
   >
     <legend v-if="props.label" class="mb-2 p-0 text-sm font-medium text-content-primary">{{ props.label }}</legend>
@@ -30,7 +30,7 @@
           :name="name"
           :value="String(option.value)"
           :checked="isChecked(option)"
-          :disabled="isDisabled(option)"
+          v-disabled="isDisabled(option)"
           :aria-labelledby="`${id}-o${i}-title`"
           :aria-describedby="optionDescribedBy(option, i)"
           :aria-invalid="invalid ? 'true' : undefined"
@@ -77,8 +77,10 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCheckCard（CHPT 主題） - 選擇卡片
@@ -139,6 +141,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+useKeepFocus()
 const formItem = inject(FORM_ITEM_KEY, null)
 const { id, errorId, invalid, describedBy } = useFormField(() => props.errorText)
 const name = `${id}-name`

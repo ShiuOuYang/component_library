@@ -100,7 +100,7 @@
             :style="tileStyle(s)"
             :aria-pressed="props.readonly ? undefined : pending === s.id"
             :aria-label="slotLabel(s)"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             @click="selectSlot(pending === s.id ? null : s.id)"
           >
             <!-- 各段之間留空白（flex 裡不佔位置）：名稱照卡片上的順序（WCAG 2.5.3），沒有空白「0402R-231101」會黏在一起 -->
@@ -165,7 +165,9 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import ChptScanInput from '@/components/library/ui/ChptScanInput.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { playAlarmTone } from '@/examples/utils/alarm'
+import { vDisabled } from '@/components/library/shared/disabled'
 import { beep } from '@/components/library/shared/cameraScan'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'
 import {
   boardsLeft,
@@ -242,6 +244,7 @@ const emit = defineEmits<{
   /** 掃描被拒絕 */
   (e: 'reject', detail: { reason: FeederRejectReason; code: string }): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const fmt = (n: number) => n.toLocaleString()

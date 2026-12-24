@@ -140,6 +140,7 @@ import {
   type ParamValue,
   type ToleranceMap,
 } from '../shared/paramDiff'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptDiffViewer（CHPT 主題） - 參數比對
@@ -195,6 +196,7 @@ const props = withDefaults(defineProps<ChptDiffViewerProps>(), {
 const emit = defineEmits<{
   (e: 'update:onlyDiff', value: boolean): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const STATUS_COLOR: Record<DiffStatus, string> = {

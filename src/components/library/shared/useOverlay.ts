@@ -1,4 +1,6 @@
 import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { getFocusable, isVisible } from './focusable'
+import { markPlace, useKeepFocus } from './useKeepFocus'
 
 /**
  * useOverlay — 浮層（Modal / Drawer / Popconfirm）共用的無障礙行為
@@ -16,7 +18,8 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
  *
  * 3. **焦點歸還**
  *    開啟前記住觸發的元素，關閉後把焦點還回去 —— 否則鍵盤使用者關掉視窗後
- *    焦點會掉回 <body>，得從頭 Tab 一次。
+ *    焦點會掉回 <body>，得從頭 Tab 一次。觸發的元素已經不在了（在視窗裡確認刪除那一列）
+ *    就交給旁邊的，見 useKeepFocus；浮層裡的按鈕按了不見（上一步、下一步）也留在浮層裡。
  *
  * 4. **背景捲動鎖**
  *    以引用計數處理巢狀浮層，最後一個關閉時才還原，並補上捲軸寬度避免版面跳動。
@@ -70,51 +73,6 @@ let keydownBound = false
 let scrollLockCount = 0
 let previousBodyOverflow = ''
 let previousBodyPaddingRight = ''
-
-/** 可聚焦元素選擇器；排除 disabled、tabindex="-1" 與隱藏的 input */
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'area[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  'iframe',
-  'object',
-  'embed',
-  '[contenteditable]:not([contenteditable="false"])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
-
-/**
- * 元素是否對使用者可見。
- *
- * 不用 offsetWidth / offsetHeight 判斷：那是從「排版結果」反推可見性，
- * 在沒有排版引擎的環境（jsdom、SSR hydration 前、尚未 layout 的容器）
- * 所有元素都會被當成不可見，焦點陷阱於是靜默失效。
- * 改為直接檢查造成隱藏的原因，並往上檢查祖先的 display: none。
- * 附帶好處：Tab 的處理路徑不再需要讀取會觸發 reflow 的 offset* 屬性。
- */
-function isVisible(el: HTMLElement, container: HTMLElement): boolean {
-  let node: HTMLElement | null = el
-  while (node) {
-    if (node.hidden) return false
-    if (node.getAttribute('aria-hidden') === 'true') return false
-
-    const style = window.getComputedStyle(node)
-    if (style.display === 'none' || style.visibility === 'hidden') return false
-
-    if (node === container) break
-    node = node.parentElement
-  }
-  return true
-}
-
-function getFocusable(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) =>
-    isVisible(el, container)
-  )
-}
 
 /** 開啟時要聚焦的元素（順序見檔頭說明） */
 function initialTarget(container: HTMLElement | null | undefined, options: UseOverlayOptions): HTMLElement | null | undefined {
@@ -249,7 +207,8 @@ export function useOverlay(
 ): void {
   const entry: OverlayEntry = { id: ++idCounter, options, container }
   const isActive = ref(false)
-  let previouslyFocused: HTMLElement | null = null
+  let giveBack: (() => void) | null = null
+  useKeepFocus(() => container.value)
   const moveFocus = () => options.moveFocus ?? options.trapFocus !== false
 
   function activate(): void {
@@ -262,7 +221,7 @@ export function useOverlay(
     if (options.lockScroll !== false) lockScroll()
 
     if (moveFocus()) {
-      previouslyFocused = document.activeElement as HTMLElement | null
+      giveBack = markPlace()
       // 等浮層內容實際掛上 DOM 之後再聚焦
       nextTick(() => initialTarget(container.value, options)?.focus?.())
     }
@@ -281,10 +240,8 @@ export function useOverlay(
     // 焦點還在浮層裡（或掉到 body）才還回去：使用者若已經點到別處，不要把焦點搶回來
     const active = document.activeElement
     const stillInside = !active || active === document.body || !!container.value?.contains(active)
-    if (moveFocus() && previouslyFocused?.isConnected && stillInside) {
-      previouslyFocused.focus()
-    }
-    previouslyFocused = null
+    if (moveFocus() && stillInside) giveBack?.()
+    giveBack = null
   }
 
   /** 浮層裡的 Escape 冒泡到最外面：裡面的控制項都沒用掉，才輪到這一層 */

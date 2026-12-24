@@ -5,7 +5,7 @@
       <span data-summary>{{ t.fishbone.summary(stats.categories, stats.causes, stats.primary, stats.verified) }}</span>
       <div v-if="props.editable && selected" class="ml-auto flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t.fishbone.selected(selectedText)" data-toolbar>
         <span class="mr-1 max-w-[12rem] truncate text-content-primary">{{ t.fishbone.selected(selectedText) }}</span>
-        <button type="button" class="fb-btn" :disabled="!canAddChild" data-action="add" @click="addChild(selected)">
+        <button type="button" class="fb-btn" v-disabled="!canAddChild" data-action="add" @click="addChild(selected)">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>{{ selectedCause ? t.fishbone.addSub : t.fishbone.addCause }}
         </button>
         <button type="button" class="fb-btn" data-action="edit" @click="startEdit(selected)">
@@ -186,6 +186,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   FISHBONE_5M1E,
@@ -203,6 +204,7 @@ import {
   type FishCause,
   type FishboneData,
 } from '../shared/fishbone'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFishbone - 魚骨圖（特性要因圖）
@@ -240,6 +242,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const hintId = `${uid}-hint`
 const arrowId = `${uid}-arrow`
@@ -491,6 +494,6 @@ defineExpose({
 
 <style scoped>
 .fb-btn {
-  @apply inline-flex h-7 items-center gap-1 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex h-7 items-center gap-1 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40;
 }
 </style>

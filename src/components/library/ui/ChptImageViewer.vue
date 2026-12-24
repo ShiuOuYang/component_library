@@ -29,8 +29,8 @@
               type="button"
               :aria-label="tool.label"
               :title="`${tool.label}（${tool.key}）`"
-              :disabled="tool.disabled"
-              class="inline-flex h-control-md min-w-control-md items-center justify-center rounded-md text-white/90 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 disabled:hover:bg-transparent"
+              v-disabled="tool.disabled"
+              class="inline-flex h-control-md min-w-control-md items-center justify-center rounded-md text-white/90 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 aria-disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:hover:bg-transparent"
               @click="tool.action"
             >
               <ChptIcon :size="22" color="current">{{ tool.icon }}</ChptIcon>
@@ -109,6 +109,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 

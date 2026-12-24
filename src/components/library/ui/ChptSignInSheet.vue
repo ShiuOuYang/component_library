@@ -39,8 +39,8 @@
         <li v-for="a in status.absent" :key="a.id">
           <button
             type="button"
-            class="flex items-center gap-1.5 rounded-full border border-stroke-light bg-surface-secondary px-3 py-1 text-sm text-content-primary hover:border-accent hover:bg-accent-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60"
-            :disabled="disabled || !allowManualSign"
+            class="flex items-center gap-1.5 rounded-full border border-stroke-light bg-surface-secondary px-3 py-1 text-sm text-content-primary hover:border-accent hover:bg-accent-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
+            v-disabled="disabled || !allowManualSign"
             :aria-label="t.signFor(a.name)"
             :data-signin-absent-id="a.id"
             @click="signIn(a.id, true)"
@@ -88,11 +88,13 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSignIn, findAttendee, isLate, signInStatus, type Attendee, type SignInRecord, type SignInRejectKind } from '../shared/signInSheet'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -142,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.signInSheet)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<SignInRecord[]>(props.modelValue)

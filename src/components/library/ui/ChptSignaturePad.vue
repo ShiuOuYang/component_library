@@ -64,6 +64,7 @@ import {
   type SignatureInput,
   type SignatureStroke,
 } from '../shared/signature'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSignaturePad（CHPT 主題） - 簽名板
@@ -140,6 +141,7 @@ const emit = defineEmits<{
   /** 清除時 */
   (e: 'clear'): void
 }>()
+useKeepFocus()
 
 /** 簽名區固定的「紙」與簽名線顏色（不跟主題：白紙黑字） */
 const PAPER = '#ffffff'

@@ -112,6 +112,7 @@ import {
   type StockTolerance,
   type StockVariance,
 } from '../shared/stockCount'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptStockCount（CHPT 主題） - 盤點
@@ -180,6 +181,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.stockCount)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 const root = useTemplateRef<HTMLElement>('root')
 

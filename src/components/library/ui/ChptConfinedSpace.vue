@@ -115,6 +115,7 @@ import {
   type CsRejectKind,
   type CsSpace,
 } from '../shared/confinedSpace'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -163,6 +164,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.confinedSpace)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<CsEntry[]>(props.modelValue)

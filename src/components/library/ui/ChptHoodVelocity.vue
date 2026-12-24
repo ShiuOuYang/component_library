@@ -113,6 +113,7 @@ import {
   type HoodStandard,
   type HoodType,
 } from '../shared/hoodVelocity'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -150,6 +151,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.hoodVelocity)
+useKeepFocus()
 
 const list = shallowRef<HoodRecord[]>(props.modelValue)
 watch(

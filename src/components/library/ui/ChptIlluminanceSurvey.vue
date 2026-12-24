@@ -101,6 +101,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkIlSurvey, DEFAULT_IL_STANDARDS, ilEvaluate, nextIlId, type IlRejectKind, type IlStandard, type IlSurvey } from '../shared/illuminanceSurvey'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.illuminanceSurvey)
+useKeepFocus()
 
 const list = shallowRef<IlSurvey[]>(props.modelValue)
 watch(

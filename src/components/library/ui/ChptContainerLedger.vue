@@ -84,6 +84,7 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { containerBalances, findContainerType, partnerBalance, type ContainerMove, type ContainerMoveKind, type ContainerPartner, type ContainerType } from '../shared/containerLedger'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -127,6 +128,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.containerLedger)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ContainerMove[]>(props.modelValue)

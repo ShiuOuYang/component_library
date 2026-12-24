@@ -131,6 +131,7 @@ import {
   type ReprintEntry,
   type ReprintReason,
 } from '../shared/labelReprint'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ReprintLabelInfo {
   /** 顯示的標題，例如料號、品名 */
@@ -191,6 +192,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.labelReprint)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ReprintEntry[]>(props.modelValue)

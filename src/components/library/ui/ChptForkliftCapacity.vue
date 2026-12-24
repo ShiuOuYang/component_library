@@ -99,6 +99,7 @@ import ChptSelect from './ChptSelect.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkFlLift, flCapacity, nextFlId, type FlRecord, type FlRejectKind, type FlTruck } from '../shared/forkliftCapacity'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -135,6 +136,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.forkliftCapacity)
+useKeepFocus()
 
 const list = shallowRef<FlRecord[]>(props.modelValue)
 watch(

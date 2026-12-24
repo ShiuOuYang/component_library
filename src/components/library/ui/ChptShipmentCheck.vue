@@ -105,6 +105,7 @@ import {
   type ShipmentRejectKind,
   type ShipmentScan,
 } from '../shared/shipmentCheck'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -154,6 +155,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.shipmentCheck)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ShipmentScan[]>(props.modelValue)

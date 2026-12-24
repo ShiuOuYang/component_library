@@ -48,8 +48,8 @@
             v-for="p in positions"
             :key="p.id"
             type="button"
-            class="flex min-h-14 flex-col items-start justify-center rounded-lg border border-stroke-default bg-surface-primary px-3 py-2 text-left hover:border-stroke-focus hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
-            :disabled="disabled"
+            class="flex min-h-14 flex-col items-start justify-center rounded-lg border border-stroke-default bg-surface-primary px-3 py-2 text-left hover:border-stroke-focus hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
+            v-disabled="disabled"
             :data-part-choose="p.id"
             @click="choose(p.id)"
           >
@@ -127,11 +127,13 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkNewPart, checkOldPart, currentPart, matchPartPattern, replacementsOf, type PartPosition, type PartRejectKind, type PartReplacement } from '../shared/partReplace'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -182,6 +184,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.partReplace)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<PartReplacement[]>(props.modelValue)

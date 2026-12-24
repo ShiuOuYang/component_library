@@ -149,6 +149,7 @@ import {
   type RosterShift,
   type ShiftRequirement,
 } from '@/examples/utils/shiftRoster'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptShiftRoster（CHPT 主題） - 排班表
@@ -200,6 +201,7 @@ const emit = defineEmits<{
   /** 一次操作改到的格子（填入一段、交換兩格都只送一次） */
   (e: 'change', cells: Array<{ personId: string; date: string; code: string | null }>): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const model = computed(() => props.modelValue)

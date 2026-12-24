@@ -38,7 +38,7 @@
             <button
               type="button"
               class="list-btn"
-              :disabled="props.disabled || index === 0"
+              v-disabled="props.disabled || index === 0"
               :aria-label="t.formList.moveUp(index + 1)"
               :title="t.formList.moveUp(index + 1)"
               @click="move(index, -1)"
@@ -48,7 +48,7 @@
             <button
               type="button"
               class="list-btn"
-              :disabled="props.disabled || index === items.length - 1"
+              v-disabled="props.disabled || index === items.length - 1"
               :aria-label="t.formList.moveDown(index + 1)"
               :title="t.formList.moveDown(index + 1)"
               @click="move(index, 1)"
@@ -59,7 +59,7 @@
           <button
             type="button"
             class="list-btn hover:!text-danger"
-            :disabled="props.disabled || !canRemove"
+            v-disabled="props.disabled || !canRemove"
             :aria-label="t.formList.remove(index + 1)"
             :title="t.formList.remove(index + 1)"
             @click="remove(index)"
@@ -86,7 +86,9 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFormList（CHPT 主題） - 動態增減的表單列
@@ -146,6 +148,7 @@ const emit = defineEmits<{
   (e: 'add', item: T, index: number): void
   (e: 'remove', item: T, index: number): void
 }>()
+useKeepFocus()
 
 const items = computed(() => props.modelValue ?? [])
 const canAdd = computed(() => props.max === undefined || items.value.length < props.max)
@@ -228,12 +231,12 @@ defineExpose({ add, remove, move })
   color: rgb(var(--t-content-tertiary));
 }
 
-.list-btn:hover:not(:disabled) {
+.list-btn:hover:not(:disabled, [aria-disabled='true']) {
   background-color: rgb(var(--t-surface-tertiary));
   color: rgb(var(--t-content-primary));
 }
 
-.list-btn:disabled {
+.list-btn:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   opacity: 0.35;
 }

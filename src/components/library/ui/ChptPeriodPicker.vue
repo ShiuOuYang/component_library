@@ -15,7 +15,7 @@
         :class="NAV"
         :aria-label="t.prev[unit]"
         :title="t.prev[unit]"
-        :disabled="props.disabled || !canPrev"
+        v-disabled="props.disabled || !canPrev"
         data-period-prev
         @click="go(-1)"
       >
@@ -36,7 +36,7 @@
         :class="NAV"
         :aria-label="t.next[unit]"
         :title="t.next[unit]"
-        :disabled="props.disabled || !canNext"
+        v-disabled="props.disabled || !canNext"
         data-period-next
         @click="go(1)"
       >
@@ -60,8 +60,10 @@ import { computed, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import ChptSegmented from './ChptSegmented.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { isSamePeriod, periodRange, quarterOf, shiftPeriod, weekNumber, type PeriodRange, type PeriodUnit } from '../shared/period'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPeriodPicker（CHPT 主題） - 期間切換
@@ -125,9 +127,10 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.periodPicker)
+useKeepFocus()
 
 const NAV =
-  'inline-flex size-8 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+  'inline-flex size-8 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:hover:bg-transparent'
 
 function toDate(v: Date | string | number | null | undefined): Date | null {
   if (v === null || v === undefined || v === '') return null

@@ -10,7 +10,7 @@
           type="button"
           :class="ICON_BTN"
           :aria-label="t.prev"
-          :disabled="!view || view.index === 0"
+          v-disabled="!view || view.index === 0"
           data-prev
           @click="go(-1)"
         >
@@ -30,7 +30,7 @@
           type="button"
           :class="ICON_BTN"
           :aria-label="t.next"
-          :disabled="!view || isCurrent"
+          v-disabled="!view || isCurrent"
           data-next
           @click="go(1)"
         >
@@ -338,6 +338,8 @@ import {
   type HandoverItem,
   type HandoverShift,
 } from '@/examples/utils/handover'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptShiftHandoverProps {
   /** 所有交接事項（v-model） */
@@ -377,13 +379,14 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.handover)
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const BADGE = 'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CONTROL =
   'h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const ICON_BTN =
-  'inline-flex size-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40'
+  'inline-flex size-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40'
 const CHIP =
   'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus border-stroke-default text-content-secondary hover:bg-surface-tertiary aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const CATEGORY_CLASS: Record<HandoverCategory, string> = {

@@ -333,6 +333,32 @@ describe('useOverlay', () => {
       wrapper.unmount()
     })
 
+    /** 回歸：一排分頁只有選中的那一個走得到，原本把後面 tabindex="-1" 的當成最後一個，Tab 就走出視窗了 */
+    it('Tab 走不到的按鈕（tabindex="-1"）不列入焦點循環', async () => {
+      const Component = defineComponent({
+        setup() {
+          const panel = useTemplateRef('panel')
+          useOverlay(() => true, panel, { onEscape: vi.fn() })
+          return () =>
+            h('div', { ref: 'panel', tabindex: '-1' }, [
+              h('button', { class: 'close' }, '關閉'),
+              h('button', { role: 'tab', class: 'chosen', tabindex: '0' }, '選中的分頁'),
+              h('button', { role: 'tab', tabindex: '-1' }, '另一個分頁'),
+            ])
+        },
+      })
+      const wrapper = mount(Component, { attachTo: document.body })
+      await nextTick()
+      await nextTick()
+
+      document.querySelector('button.chosen').focus()
+      pressKey('Tab')
+      expect(document.activeElement).toBe(document.querySelector('button.close'))
+      pressKey('Tab', { shiftKey: true })
+      expect(document.activeElement).toBe(document.querySelector('button.chosen'))
+      wrapper.unmount()
+    })
+
     it('隱藏與停用的元素不列入焦點循環', async () => {
       // 證明改用「檢查隱藏原因」不是單純放寬條件：
       // hidden / display:none / aria-hidden / disabled 都必須被排除。

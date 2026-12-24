@@ -13,14 +13,14 @@
       role="radio"
       :aria-checked="option.value === props.modelValue"
       :tabindex="index === focusIndex ? 0 : -1"
-      :disabled="props.disabled || option.disabled"
-      class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed"
+      v-disabled="props.disabled || option.disabled"
+      class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
       :class="[
         sizeClass,
         props.block ? 'flex-1' : '',
         option.value === props.modelValue
           ? 'bg-surface-primary text-content-primary shadow-sm'
-          : 'text-content-secondary hover:text-content-primary disabled:hover:text-content-secondary',
+          : 'text-content-secondary hover:text-content-primary disabled:hover:text-content-secondary aria-disabled:hover:text-content-secondary',
         option.disabled ? 'opacity-50' : '',
       ]"
       @click="select(option, index)"
@@ -35,6 +35,8 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSegmented（CHPT 主題） - 分段控制器
@@ -84,6 +86,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: SegmentValue): void
   (e: 'change', value: SegmentValue): void
 }>()
+useKeepFocus()
 
 const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
 

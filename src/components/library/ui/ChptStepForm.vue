@@ -6,8 +6,8 @@
         <li v-for="(s, i) in props.steps" :key="s.key" class="flex min-w-0 shrink-0 items-center" :class="i < props.steps.length - 1 ? 'flex-1' : ''">
           <button
             type="button"
-            class="group flex items-center gap-2 rounded-md px-1 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default"
-            :disabled="!canGoTo(i)"
+            class="group flex items-center gap-2 rounded-md px-1 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
+            v-disabled="!canGoTo(i)"
             :aria-current="i === current ? 'step' : undefined"
             :data-step-nav="s.key"
             @click="goTo(i)"
@@ -87,8 +87,10 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptForm from './ChptForm.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { FormRules } from '../shared/formValidation'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptStepForm（CHPT 主題） - 分步表單
@@ -156,6 +158,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.stepForm)
+useKeepFocus()
 const uid = useId()
 
 type FormApi = { validate: (fields?: string | string[], options?: { focus?: boolean }) => Promise<{ valid: boolean; errors: Record<string, string> }> }

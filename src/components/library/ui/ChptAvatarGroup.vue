@@ -53,6 +53,7 @@ import ChptAvatar from './ChptAvatar.vue'
 import ChptPopover from './ChptPopover.vue'
 import ChptTooltip from './ChptTooltip.vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface AvatarGroupItem {
   /** 識別值（預設用 name） */
@@ -89,6 +90,7 @@ const props = withDefaults(
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.avatarGroup)
+useKeepFocus()
 const groupLabel = computed(() => props.label || t.value.label)
 
 /** 超過 max 時，「+N」佔掉一格 */

@@ -103,6 +103,7 @@ import {
   type FirstAidRejectKind,
   type FirstAidState,
 } from '../shared/firstAidKit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +140,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.firstAidKit)
+useKeepFocus()
 
 const kit = shallowRef<FirstAidKit>(props.modelValue)
 watch(

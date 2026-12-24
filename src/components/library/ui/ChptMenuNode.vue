@@ -28,7 +28,7 @@
       v-if="hasChildren"
       ref="button"
       type="button"
-      :disabled="props.item.disabled"
+      v-disabled="props.item.disabled"
       :aria-expanded="open"
       :aria-controls="subId"
       :title="hideLabel ? props.item.label : undefined"
@@ -66,7 +66,7 @@
     <button
       v-else
       type="button"
-      :disabled="props.item.disabled"
+      v-disabled="props.item.disabled"
       :aria-current="active ? 'page' : undefined"
       :title="hideLabel ? props.item.label : undefined"
       :class="[rowClass, active ? activeRowClass : '']"
@@ -112,6 +112,8 @@
 import { computed, inject, nextTick, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { MENU_KEY, type MenuContext, type MenuItem, type MenuKey } from './chptMenuContext'
+import { vDisabled } from '../shared/disabled'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptMenuNode — ChptMenu 的內部元件（一個選單項目，遞迴畫出子選單）。不對外匯出。
@@ -124,6 +126,7 @@ const props = defineProps<{
   level: number
   parentKey: MenuKey | null
 }>()
+useKeepFocus()
 
 const ctx = inject(MENU_KEY) as MenuContext
 const button = useTemplateRef<HTMLButtonElement>('button')
@@ -145,16 +148,16 @@ const inPanel = computed(() => ctx.popup.value && props.level > 0)
 
 const rowClass = computed(() => {
   const base =
-    'flex items-center gap-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:text-content-disabled'
+    'flex items-center gap-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled'
   if (topHorizontal.value) {
-    return `${base} h-full border-b-2 border-transparent px-3 text-content-secondary hover:text-content-primary disabled:hover:text-content-disabled`
+    return `${base} h-full border-b-2 border-transparent px-3 text-content-secondary hover:text-content-primary disabled:hover:text-content-disabled aria-disabled:hover:text-content-disabled`
   }
   // w-full：<button> 即使 display: flex 也會縮成內容寬，作用中的底色只蓋住文字、收合時圖示也不置中
   //（<a> 是區塊寬），兩種元素要一致就得明確撐滿；左右留白放在外層 <li>
   if (inPanel.value) {
-    return `${base} w-full h-control-sm rounded-md px-3 text-content-primary hover:bg-surface-tertiary disabled:hover:bg-transparent`
+    return `${base} w-full h-control-sm rounded-md px-3 text-content-primary hover:bg-surface-tertiary disabled:hover:bg-transparent aria-disabled:hover:bg-transparent`
   }
-  return `${base} w-full h-control-md rounded-md text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:hover:bg-transparent ${
+  return `${base} w-full h-control-md rounded-md text-content-secondary hover:bg-surface-tertiary hover:text-content-primary disabled:hover:bg-transparent aria-disabled:hover:bg-transparent ${
     hideLabel.value ? 'justify-center' : ''
   }`
 })

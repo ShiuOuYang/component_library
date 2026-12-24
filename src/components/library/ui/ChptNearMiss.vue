@@ -98,6 +98,7 @@ import {
   type NearMissSeverity,
   type NearMissStatus,
 } from '../shared/nearMiss'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -145,6 +146,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.nearMiss)
+useKeepFocus()
 
 const list = shallowRef<NearMissReport[]>(props.modelValue)
 watch(

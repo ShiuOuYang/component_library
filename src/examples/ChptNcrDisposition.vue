@@ -183,6 +183,7 @@ import {
   type NcrInfo,
   type RequiredApprover,
 } from '@/examples/utils/ncrDisposition'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptNcrDisposition —— 不合格品處置（MRB）
@@ -234,6 +235,7 @@ const emit = defineEmits<{
   /** 分配正確時按送出 */
   (e: 'submit', payload: NcrDispositionSubmit): void
 }>()
+useKeepFocus()
 
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const TYPE_BAR: Record<DispositionType, string> = {

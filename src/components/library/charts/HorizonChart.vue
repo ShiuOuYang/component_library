@@ -169,6 +169,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameRows } from './composables/useFrameHeight'
 import { useItemCursor } from './composables/useItemCursor'
 import { usePresent } from './composables/usePresent'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { axisRoom } from './utils/axisLabels'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { uniqueKeys } from './utils/trackItems'
@@ -285,6 +286,7 @@ const emit = defineEmits<{
   (e: 'update:selected', names: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const containerRef = ref<HTMLElement | null>(null)

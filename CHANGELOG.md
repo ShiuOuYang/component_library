@@ -66,6 +66,9 @@
 
 ### 新增
 
+- **useKeepFocus / v-disabled 焦點不會不見**：頁面上自己寫的「刪除」「開始」「送出」，按了之後自己不見或停用時，瀏覽器會把焦點丟掉，用鍵盤的人看不出現在在哪裡，
+  螢幕閱讀器回到頁首。頁面裡呼叫一次 `useKeepFocus()`，焦點就交給原本位置上的那一個；自己寫的 `<button>`、`<input>` 用 `v-disabled` 取代 `:disabled`。
+  組件庫的元件與範例都已經處理好了，見下方「變更」。
 - **TornadoChart 龍捲風圖 / tornado**（charts）：單因子敏感度分析。每列一個輸入變數，畫出它單獨調到偏低、偏高時結果落在哪裡，
   依擺幅由大到小排；標題列寫出前三項占總擺幅的比例，給 `target`（損益兩平、規格）時標出單獨變動就可能越過目標的變數。
   滑過顯示輸入值與結果差，點一列選取（`v-model:selected`），`limit` 收合影響小的項目；鍵盤 ↑ ↓ 逐項、Enter 選取。
@@ -1226,6 +1229,18 @@
 
 ### 變更
 
+- **用鍵盤操作時，按了之後焦點不會不見**，所有元件都適用，不用另外設定。文件站的按鈕逐一用鍵盤按過：原本 1,907 顆裡有一百多顆按了之後焦點就不見了，
+  現在只剩清單的「載入更多」要等載入好了才交回來（故意移開焦點的示範不算）：
+  - 按了之後不見的（標籤、提示、通知的 ✕，清單裡的刪除，清除選取，開始與結束）：交給原本位置上的那一個。刪掉一列就是下一列的同一顆，刪的是最後一列就往前一個；
+    換成別的內容時是新內容的第一個；都沒有了就停在元件上，接著按 Tab 從這裡往後走。
+  - 按了之後停用的（翻到最後一頁的「下一頁」、移到最後的「下移」、送出中的按鈕）：焦點還在上面，再按沒有反應，按 Tab 照常離開。
+  - 在選單、確認視窗裡按的：關掉後原本那一列已經不在了，就到下一列。
+  - 上移、下移、重新排序：焦點跟著同一個項目。
+  - 剛交過去的 0.4 秒內，按著不放或連著按的 Enter 不算，不會連下一列一起刪掉；掃描槍送的 Enter 也不算。用滑鼠、手指操作時跟原本一樣。
+  - **自己蓋過停用樣式的要注意**：有焦點時停用，元素上是 `aria-disabled="true"`（輸入框另外有 `readonly`），焦點離開後才是 `disabled`。用 `:disabled` 寫的樣式與測試要一起看這個屬性。
+    `src/styles/base.css` 也有改，複製到其他專案的要一起更新。
+- **`ChptPhotoCapture`** 用鍵盤開啟相機後，焦點在快門上，再按就拍；按 Tab 的順序也改成快門在前、相簿在後。
+- **`ChptFileList`** 刪除後焦點到接著的那個檔案，原本回到整張清單。
 - **資料很多時圖表不再卡住**（幾千到二十萬筆），不用另外設定；幾百筆時跟原本一樣。資料怎麼給見〈最佳實踐：圖表：資料很多時〉：
   - 畫得快、滑過不卡。例如 `ProbabilityPlot` 二十萬筆 8.8 秒 → 0.4 秒，`MarginalScatterChart` 二十萬筆 7.4 秒 → 0.3 秒，`SurvivalChart` 五萬筆 16 秒 → 0.2 秒，
     `EwmaCusumChart` 五千筆 0.9 秒 → 0.1 秒；`EcdfChart` 二十萬筆滑過一次 169 毫秒 → 2 毫秒，`EventDropChart` 五萬個事件 159 → 4 毫秒（4 核心的電腦、Chromium）。
@@ -1651,6 +1666,8 @@
 
 ### 修正
 
+- **對話框裡按 Tab 會走到外面的頁面**：`ChptModal`、`ChptDrawer` 這些視窗裡，最後一個是 `ChptTabs`、`ChptSegmented`（一排裡只有一個走得到）時，原本把後面走不到的當成最後一個。
+- **`ChptSortableList`** 固定不能拖的那一列，把手看起來跟可以拖的一樣；現在變淡，游標是禁止。
 - **資料很多時圖表整張不見**（十二萬筆以上，`Maximum call stack size exceeded`）：`BeeswarmChart`、`BlandAltmanChart`、`CapabilityHistogram`、`ContourPlot`、`ControlChart`、`EwmaCusumChart`、`HistogramChart`、`ScatterMatrixChart`、`SparklineChart`。
 - **直接改某一筆裡面的值，圖沒有跟著變**（`rows.value[3].count = 5`）：`ControlChart`、`CapabilityHistogram`、`NetworkGraph`。
 - **`CapabilitySummaryChart`** 資料更新後，新出現的等級（例如「不足 2 項」）沒有顯示，已經沒有的留著「0 項」。
@@ -1914,6 +1931,8 @@
 
 ### 文件與工具
 
+- **焦點不會不見的檢查**：`tests/shared/focusRules.spec.ts` 檢查所有元件與範例 —— 會停用的控制項用 `v-disabled`、停用的樣式 `disabled:` 與 `aria-disabled:` 都寫、有按鈕會不見的都登記了 `useKeepFocus`；
+  `tests/ui/keepFocus.spec.ts` 是「用鍵盤按了哪一顆、焦點到哪裡」的對照。寫法見〈最佳實踐：無障礙〉與 README「焦點不會不見」。
 - **圖表的大量資料檢查**：
   - ESLint 擋下 `Math.max(...values)`、`list.push(...rows)`：資料多時會超過瀏覽器的參數上限，改用 `charts/utils/extent.ts` 的 `minOf`、`maxOf`、`extentOf`。
   - `tests/charts/memo.spec.ts` 把每個 `v-memo` 關掉再比一次，少寫相依而停在舊畫面的會失敗；`inPlace.spec.ts` 直接改資料裡的一筆，檢查每張圖都跟著變；`readCount.spec.ts` 數同一個值讀了幾次。

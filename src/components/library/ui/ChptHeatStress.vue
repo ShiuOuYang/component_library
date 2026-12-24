@@ -116,6 +116,7 @@ import {
   type HeatRejectKind,
   type HeatWorkload,
 } from '../shared/heatStress'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -153,6 +154,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.heatStress)
+useKeepFocus()
 
 const list = shallowRef<HeatReading[]>(props.modelValue)
 watch(

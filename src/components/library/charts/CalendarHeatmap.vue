@@ -142,6 +142,7 @@ import { useFrameHeight } from './composables/useFrameHeight'
 import { useItemCursor } from './composables/useItemCursor'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { tooltipPlacement } from './utils/tooltipPlacement'
@@ -253,6 +254,7 @@ const emit = defineEmits<{
   /** 選取區間後的摘要（清除時為 null） */
   (e: 'range-select', summary: CalendarRangeSummary | null): void
 }>()
+useKeepFocus()
 
 const t = computed(() => i18n.value.calendarHeatmap)
 

@@ -25,8 +25,8 @@
         :key="p"
         type="button"
         :aria-pressed="isCurrent(p)"
-        :disabled="props.disabled || props.readonly"
-        class="rounded-full border px-2.5 py-0.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+        v-disabled="props.disabled || props.readonly"
+        class="rounded-full border px-2.5 py-0.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
         :class="isCurrent(p) ? 'border-accent bg-accent-subtle text-accent' : 'border-stroke-default text-content-secondary hover:bg-surface-tertiary'"
         @click="setSeconds(clampRound(p * UNIT_SECONDS[props.unit]))"
       >
@@ -39,9 +39,11 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptInput from './ChptInput.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { DURATION_SECONDS, formatDuration, parseDuration, roundDuration, type DurationUnit } from '../shared/duration'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptDurationInput（CHPT 主題） - 時長輸入
@@ -125,6 +127,7 @@ const ORDER: readonly DurationUnit[] = ['d', 'h', 'min', 's']
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.durationInput)
+useKeepFocus()
 const previewId = `${useId()}-preview`
 
 // 非受控時也能用

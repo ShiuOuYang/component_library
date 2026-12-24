@@ -127,6 +127,7 @@ import { useItemMoves } from './composables/useFollowItem'
 import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { tickSpace, tiltedLabels, widestTick } from './utils/axisLabels'
 import { clipNames } from '../shared/textClip'
 import { estimateTextWidth } from './utils/chartText'
@@ -267,6 +268,7 @@ const emit = defineEmits<{
   'tooltip-hide': []
   'update:selectedRange': [range: [number, number] | null]
 }>()
+useKeepFocus()
 
 const containerRef = ref<HTMLDivElement | null>(null)
 

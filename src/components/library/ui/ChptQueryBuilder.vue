@@ -30,17 +30,17 @@
               v-for="c in (['and', 'or'] as const)"
               :key="c"
               type="button"
-              class="px-2.5 py-0.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default"
+              class="px-2.5 py-0.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
               :class="(row.node as QbGroup).combinator === c ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-tertiary'"
               :aria-pressed="(row.node as QbGroup).combinator === c"
-              :disabled="props.readonly"
+              v-disabled="props.readonly"
               @click="update(row.node.id, { combinator: c })"
             >
               {{ c === 'and' ? t.queryBuilder.and : t.queryBuilder.or }}
             </button>
           </div>
           <label v-if="props.allowNot" class="inline-flex items-center gap-1 text-xs text-content-secondary">
-            <input type="checkbox" class="h-3.5 w-3.5 accent-[rgb(var(--t-accent-solid))]" :checked="!!(row.node as QbGroup).not" :disabled="props.readonly" @change="update(row.node.id, { not: ($event.target as HTMLInputElement).checked })" />
+            <input type="checkbox" class="h-3.5 w-3.5 accent-[rgb(var(--t-accent-solid))]" :checked="!!(row.node as QbGroup).not" v-disabled="props.readonly" @change="update(row.node.id, { not: ($event.target as HTMLInputElement).checked })" />
             {{ t.queryBuilder.not }}
           </label>
           <span class="text-xs text-content-tertiary">{{ t.queryBuilder.groupHint((row.node as QbGroup).combinator === 'and') }}</span>
@@ -50,6 +50,7 @@
             type="button"
             class="ml-auto flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.queryBuilder.removeGroup"
+            data-remove-group
             @click="remove(row.node.id)"
           >
             <span class="material-symbols-outlined text-lg" aria-hidden="true">delete</span>
@@ -62,7 +63,7 @@
           <select
             :class="selectClass"
             :value="(row.node as QbRule).field"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             :aria-label="t.queryBuilder.field"
             @change="changeField(row.node as QbRule, ($event.target as HTMLSelectElement).value)"
           >
@@ -73,7 +74,7 @@
             <select
               :class="selectClass"
               :value="(row.node as QbRule).op"
-              :disabled="props.readonly"
+              v-disabled="props.readonly"
               :aria-label="t.queryBuilder.operator"
               @change="changeOp(row.node as QbRule, ($event.target as HTMLSelectElement).value as QbOperator)"
             >
@@ -86,7 +87,7 @@
                   v-if="f.type === 'select' || f.type === 'boolean'"
                   :class="selectClass"
                   :value="String((row.node as QbRule).value ?? '')"
-                  :disabled="props.readonly"
+                  v-disabled="props.readonly"
                   :aria-label="t.queryBuilder.value"
                   @change="setValue(row.node as QbRule, parseOption(f, ($event.target as HTMLSelectElement).value))"
                 >
@@ -98,7 +99,7 @@
                   :type="inputType(f)"
                   :class="inputClass"
                   :value="(row.node as QbRule).value ?? ''"
-                  :disabled="props.readonly"
+                  v-disabled="props.readonly"
                   :placeholder="t.queryBuilder.valuePlaceholder"
                   :aria-label="t.queryBuilder.value"
                   @change="setValue(row.node as QbRule, parseInput(f, ($event.target as HTMLInputElement).value))"
@@ -111,7 +112,7 @@
                   :type="inputType(f)"
                   :class="inputClass"
                   :value="rangeOf(row.node as QbRule)[k] ?? ''"
-                  :disabled="props.readonly"
+                  v-disabled="props.readonly"
                   :aria-label="k === 0 ? t.queryBuilder.from : t.queryBuilder.to"
                   @change="setRange(row.node as QbRule, k, parseInput(f, ($event.target as HTMLInputElement).value))"
                 />
@@ -121,10 +122,10 @@
                   v-for="o in optionsOf(f)"
                   :key="String(o.value)"
                   type="button"
-                  class="rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default"
+                  class="rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
                   :class="listOf(row.node as QbRule).includes(o.value) ? 'border-accent bg-accent-subtle text-content-primary' : 'border-stroke-default bg-surface-primary text-content-secondary'"
                   :aria-pressed="listOf(row.node as QbRule).includes(o.value)"
-                  :disabled="props.readonly"
+                  v-disabled="props.readonly"
                   @click="toggleList(row.node as QbRule, o.value)"
                 >
                   {{ o.label }}
@@ -138,6 +139,7 @@
             type="button"
             class="ml-auto flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.queryBuilder.removeRule"
+            data-remove-rule
             @click="remove(row.node.id)"
           >
             <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
@@ -168,6 +170,7 @@
  */
 import { computed, ref } from 'vue'
 import ChptButton from './ChptButton.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   appendNode,
@@ -192,6 +195,7 @@ import {
   type QbOption,
   type QbRule,
 } from '../shared/queryBuilder'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ChptQueryBuilderProps {
   /** 可用的欄位 */
@@ -224,12 +228,13 @@ const props = withDefaults(defineProps<ChptQueryBuilderProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', query: QbGroup): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const selectClass =
-  'h-control-xs rounded-md border border-stroke-default bg-surface-primary px-1.5 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70'
+  'h-control-xs rounded-md border border-stroke-default bg-surface-primary px-1.5 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70'
 const inputClass =
-  'h-control-xs w-36 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70'
+  'h-control-xs w-36 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70'
 
 // ---- 狀態 ----
 const fallback = createGroup()

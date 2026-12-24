@@ -155,6 +155,7 @@ import {
   type TraceLink,
   type TraceNode,
 } from '@/examples/utils/lotTrace'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * ChptLotTrace（CHPT 主題） - 批號追溯圖
@@ -206,6 +207,7 @@ const emit = defineEmits<{
   /** 點選（或 Enter）一個批號 */
   (e: 'node-click', node: TraceNode): void
 }>()
+useKeepFocus()
 
 const NODE_W = 180
 const NODE_H = 52

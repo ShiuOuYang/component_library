@@ -88,6 +88,7 @@ import {
   type LabelSheetLayout,
   type LabelSheetPreset,
 } from '../shared/labelSheet'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptLabelSheet（CHPT 主題） - 標籤排版列印
@@ -156,6 +157,7 @@ defineSlots<{
 }>()
 
 const locale = useLocale()
+useKeepFocus()
 const t = computed(() => locale.value.labelSheet)
 
 const root = useTemplateRef<HTMLElement>('root')

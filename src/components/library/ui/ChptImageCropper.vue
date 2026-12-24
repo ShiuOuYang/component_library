@@ -7,17 +7,17 @@
           v-for="o in props.aspectOptions"
           :key="o.label"
           type="button"
-          class="whitespace-nowrap px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:opacity-50"
+          class="whitespace-nowrap px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
           :class="sameAspect(o.value) ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="sameAspect(o.value)"
-          :disabled="disabled"
+          v-disabled="disabled"
           @click="setAspect(o.value)"
         >
           {{ o.label }}
         </button>
       </div>
       <div class="inline-flex gap-1">
-        <button v-for="b in tools" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" :title="b.label" :disabled="disabled" @click="b.run()">
+        <button v-for="b in tools" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" :title="b.label" v-disabled="disabled" @click="b.run()">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ b.icon }}</span>
         </button>
       </div>
@@ -109,6 +109,7 @@
  * 輸出指定尺寸的 canvas / Blob / DataURL（getBlob 等，經 ref 呼叫）。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import {
   CROP_HANDLES,
@@ -135,6 +136,7 @@ import {
   type OutputSizeOptions,
   type Size,
 } from '../shared/imageCropper'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface CropState {
   rect: CropRect
@@ -206,11 +208,12 @@ const emit = defineEmits<{
   (e: 'load', size: Size): void
   (e: 'error'): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const px = (v: number | string) => (typeof v === 'number' ? `${v}px` : v)
 const iconBtn =
-  'inline-flex h-7 w-7 items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50'
+  'inline-flex h-7 w-7 items-center justify-center rounded-md border border-stroke-default bg-surface-primary text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50'
 const guideColor = 'rgb(255 255 255 / 0.45)'
 const disabled = computed(() => props.disabled || status.value !== 'ready')
 

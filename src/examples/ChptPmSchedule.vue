@@ -231,6 +231,7 @@ import {
   type PmResult,
   type PmStatus,
 } from '@/examples/utils/pm'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export type PmScheduleView = 'equipment' | 'month'
 
@@ -282,6 +283,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const VIEWS: PmScheduleView[] = ['equipment', 'month']

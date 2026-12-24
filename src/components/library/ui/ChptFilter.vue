@@ -7,7 +7,7 @@
       :aria-label="label ? undefined : (placeholderText || t.filter.label)"
       :value="modelValue"
       @change="handleSelectChange"
-      :disabled="disabled"
+      v-disabled="disabled"
       class="border-stroke-default rounded-md shadow-sm focus:border-stroke-focus focus:ring-stroke-focus"
       :class="[sizeClass, fullWidth ? 'w-full' : '', selectClass]"
     >
@@ -101,9 +101,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, useId } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import type { ComponentSize } from '../shared/types/ui.types'
 import type { Recordable, SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFilter（CHPT 主題） - 過濾選擇元件
@@ -180,6 +182,7 @@ const props = withDefaults(defineProps<ChptFilterProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: ChptFilterValue): void
 }>()
+useKeepFocus()
 
 /**
  * 元件內部使用的 id。

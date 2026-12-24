@@ -69,7 +69,7 @@
               :tabindex="focusId === cell.id ? 0 : -1"
               :aria-label="t.cellLabel(cell.id, cell.status?.label ?? t.empty)"
               :aria-selected="next === cell.id || undefined"
-              :disabled="disabled"
+              v-disabled="disabled"
               class="flex items-center justify-center rounded border text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1"
               :class="[
                 cell.status ? TONE[cell.status.tone ?? 'neutral'] : 'border-stroke-default bg-surface-primary text-content-tertiary',
@@ -110,6 +110,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -125,6 +126,7 @@ import {
   type TrayStatus,
   type TrayTone,
 } from '../shared/trayMap'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -172,6 +174,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.trayMap)
+useKeepFocus()
 
 const TONE: Record<TrayTone, string> = {
   success: 'border-success bg-success-solid text-white',

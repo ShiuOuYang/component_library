@@ -78,6 +78,7 @@ import {
   type ErrorProofSample,
   type ErrorProofStatus,
 } from '../shared/errorProof'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -117,6 +118,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.errorProof)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<ErrorProofRecord[]>(props.modelValue)

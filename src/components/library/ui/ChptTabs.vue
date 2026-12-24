@@ -29,7 +29,7 @@
             :aria-controls="panelId(index)"
             :tabindex="index === focusIndex ? 0 : -1"
             :aria-keyshortcuts="isClosable(tab) ? 'Delete' : undefined"
-            :disabled="isDisabled(tab)"
+            v-disabled="isDisabled(tab)"
             @click="select(index, tab)"
             @focus="focusIndex = index"
           >
@@ -105,7 +105,9 @@
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptBadge from './ChptBadge.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTabs（CHPT 主題） - 選項卡元件
@@ -178,6 +180,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.tabs)
+useKeepFocus()
 const uid = useId()
 const tabId = (i: number) => `${uid}-tab-${i}`
 const panelId = (i: number) => `${uid}-panel-${i}`

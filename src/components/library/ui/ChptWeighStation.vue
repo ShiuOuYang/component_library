@@ -95,7 +95,7 @@
             type="button"
             class="inline-flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.remove(fmt(r.net), r.unit)"
-            :disabled="props.disabled"
+            v-disabled="props.disabled"
             data-weigh-remove
             @click="remove(r.id)"
           >
@@ -112,12 +112,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptSevenSegment from './ChptSevenSegment.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import { normalizeSpec, specStatus, type SpecLimits, type SpecStatus } from '../shared/spec'
 import { isStableSeries, netWeight, pushWeightSample, roundWeight, type WeightSample } from '../shared/weigh'
 import type { ScaleReading } from '../shared/useSerialPort'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptWeighStation（CHPT 主題） - 秤重站
@@ -215,6 +217,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.weighStation)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const STABLE_CHIP = {

@@ -84,7 +84,7 @@
                     type="checkbox"
                     class="table-check"
                     :checked="!hiddenSet.has(leaf.id)"
-                    :disabled="!hiddenSet.has(leaf.id) && hiddenSet.size >= settingLeaves.length - 1"
+                    v-disabled="!hiddenSet.has(leaf.id) && hiddenSet.size >= settingLeaves.length - 1"
                     @change="toggleColumnVisible(leaf.id)"
                   />
                   <span class="truncate text-content-primary">{{ leaf.label }}</span>
@@ -162,7 +162,7 @@
                   class="table-check"
                   :checked="pageSelectionState === 'all'"
                   :indeterminate="pageSelectionState === 'some'"
-                  :disabled="selectablePageKeys.length === 0"
+                  v-disabled="selectablePageKeys.length === 0"
                   :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
                   @change="togglePageSelection"
                 />
@@ -323,7 +323,7 @@
                       class="table-check"
                       :name="singleSelect ? `${uid}-select` : undefined"
                       :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
-                      :disabled="!canSelectRow(item)"
+                      v-disabled="!canSelectRow(item)"
                       :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
                       @click.stop
                       @change="toggleRow(item, index + renderStart)"
@@ -510,8 +510,10 @@ import { ref, computed, watch, shallowReactive, useSlots, onMounted, onBeforeUnm
 import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
+import { vDisabled } from '../shared/disabled'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>
@@ -855,6 +857,7 @@ const emit = defineEmits<{
   /** 行內編輯送出（值有變才送）；表格不會自己改資料 */
   'cell-change': [info: CellChangeEvent]
 }>()
+useKeepFocus()
 
 // 獲取插槽信息
 const slots = useSlots()
@@ -2548,7 +2551,7 @@ watch(displayColumns, (newColumns) => {
   vertical-align: middle;
 }
 
-.table-check:disabled {
+.table-check:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   opacity: 0.4;
 }

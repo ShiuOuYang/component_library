@@ -5,8 +5,8 @@
       :aria-label="props.label ? undefined : t.label"
       :aria-pressed="!beep.muted.value"
       :title="stateText"
-      :disabled="props.disabled"
-      class="inline-flex shrink-0 items-center justify-center gap-1 rounded transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+      v-disabled="props.disabled"
+      class="inline-flex shrink-0 items-center justify-center gap-1 rounded transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
       :class="[props.label ? 'h-control-sm px-2 text-sm' : 'h-control-sm min-w-control-sm', beep.muted.value ? 'text-content-tertiary' : 'text-content-secondary']"
       data-sound-button
       @click="toggle"
@@ -23,8 +23,8 @@
       :value="percent"
       :aria-label="t.volume"
       :aria-valuetext="`${percent}%`"
-      :disabled="props.disabled || beep.muted.value"
-      class="chpt-sound-toggle__volume w-20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+      v-disabled="props.disabled || beep.muted.value"
+      class="chpt-sound-toggle__volume w-20 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
       data-sound-volume
       @input="onVolume"
       @change="preview"
@@ -35,8 +35,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep, type BeepPreset } from '../shared/useBeep'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSoundToggle（CHPT 主題） - 提示音開關
@@ -70,6 +72,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.soundToggle)
+useKeepFocus()
 const beep = useBeep()
 
 const stateText = computed(() => (beep.muted.value ? t.value.off : t.value.on))

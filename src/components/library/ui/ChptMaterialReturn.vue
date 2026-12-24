@@ -43,9 +43,9 @@
               type="button"
               role="radio"
               :aria-checked="reason === r.id"
-              class="rounded-full border px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50"
+              class="rounded-full border px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
               :class="reason === r.id ? 'border-accent bg-accent-subtle text-accent-on-subtle' : 'border-stroke-default bg-surface-primary text-content-primary hover:bg-surface-secondary'"
-              :disabled="disabled"
+              v-disabled="disabled"
               :data-return-reason="r.id"
               @click="reason = r.id"
             >{{ r.label }}</button>
@@ -112,12 +112,14 @@ import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
 import ChptInputNumber from './ChptInputNumber.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { parseReelLabel } from '../shared/reelSplice'
 import { checkReturnQty, findReturn, summarizeReturns, type MaterialItem, type MaterialReturn, type ReturnReason } from '../shared/materialReturn'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -161,6 +163,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.materialReturn)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<MaterialReturn[]>(props.modelValue)

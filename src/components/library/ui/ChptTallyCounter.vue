@@ -32,9 +32,9 @@
         v-for="(c, i) in props.categories"
         :key="c.key"
         type="button"
-        class="chpt-tally__btn relative flex min-w-0 select-none flex-col items-start justify-between gap-2 rounded-lg border-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        class="chpt-tally__btn relative flex min-w-0 select-none flex-col items-start justify-between gap-2 rounded-lg border-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
         :class="[toneClass(c.tone), sizeClass]"
-        :disabled="props.disabled || c.disabled"
+        v-disabled="props.disabled || c.disabled"
         :aria-label="t.button(c.label, countOf(c.key), hotkeyLabel(i))"
         :data-tally-key="c.key"
         @click="add(c.key)"
@@ -75,11 +75,13 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptKbd from './ChptKbd.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useHotkey } from '../shared/useHotkey'
 import { useBeep } from '../shared/useBeep'
 import { tallyHotkeys, tallySummary, type TallyCategory, type TallyCounts, type TallyTone } from '../shared/tally'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTallyCounter（CHPT 主題） - 計數器
@@ -136,6 +138,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.tallyCounter)
+useKeepFocus()
 
 const counts = shallowRef<TallyCounts>({ ...props.modelValue })
 watch(

@@ -53,6 +53,7 @@
 <script setup lang="ts">
 import { ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCollapse（CHPT 主題） - 摺疊面板元件
@@ -87,6 +88,7 @@ const props = withDefaults(defineProps<ChptCollapseProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: number[]): void
 }>()
+useKeepFocus()
 
 const openIndexes = ref([...(props.modelValue || [])])
 

@@ -74,6 +74,7 @@
 import { ref, computed, onBeforeUnmount, type VNode } from 'vue'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPageSwitcher（CHPT 主題） - 側邊頁面切換器
@@ -119,6 +120,7 @@ const props = withDefaults(defineProps<ChptPageSwitcherProps>(), {
 const emit = defineEmits<{
   (e: 'select', page: PageSwitchItem): void
 }>()
+useKeepFocus()
 
 const { router, currentPath } = useOptionalRouter()
 

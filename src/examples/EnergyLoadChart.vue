@@ -119,6 +119,7 @@ import {
 } from '@/examples/utils/energyLoad'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { SEGMENT_BUTTON as SEG } from '@/components/library/shared/toggleClasses'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * EnergyLoadChart —— 用電負載（需量）圖
@@ -170,6 +171,7 @@ const emit = defineEmits<{
   (e: 'update:view', view: EnergyView): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus(undefined, { quiet: true })
 
 const VIEWS: EnergyView[] = ['timeline', 'overlay']
 const containerRef = ref<HTMLElement | null>(null)

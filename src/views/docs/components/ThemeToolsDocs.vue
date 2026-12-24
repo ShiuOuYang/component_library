@@ -232,6 +232,30 @@
       </DocLazy>
     </section>
 
+    <!-- ============ useKeepFocus ============ -->
+    <section id="use-keep-focus" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">useKeepFocus / v-disabled 焦點不會不見</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>頁面上有按了之後自己會不見的按鈕（刪除、完成、開始），或按了之後會停用的（送出中、最後一頁）。瀏覽器會把焦點丟掉，用鍵盤操作的人看不出現在在哪裡，螢幕閱讀器回到頁首。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>組件庫的元件都已經處理好了，這是給你自己的頁面用的：在頁面的 <code>&lt;script setup&gt;</code> 呼叫一次 <code>useKeepFocus()</code>，整頁都算</li>
+          <li>刪掉一列：焦點到下一列的同一顆，刪的是最後一列就到上一列。換成別的按鈕、別的內容：到新的那一個</li>
+          <li>自己寫的 <code>&lt;button&gt;</code>、<code>&lt;input&gt;</code> 用 <code>v-disabled</code> 取代 <code>:disabled</code>：停用時焦點留在原地，好了接著按。<code>ChptButton</code> 這些元件照常用 <code>:disabled</code></li>
+          <li>只在用鍵盤按的時候做：手機上不會因此跳出螢幕鍵盤，掃描槍接著掃的也不會按到剛交過去的按鈕</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useKeepFocus, vDisabled } from '@/components/library'</code>
+        </p>
+        <KeepFocusDemo />
+        <ChptCodeBlock class="mt-6" :code="keepFocusSample" />
+        <ApiTable of="-" title="useKeepFocus(part?, options?) / v-disabled" :rows="keepFocusApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>頁面自己接著呼叫 <code>focus()</code>（移到剛打開的輸入框）時以你的為準。剛交過去的 0.4 秒內，按著不放或連著按的 Enter 不算，不會連下一列一起刪掉。
+          等伺服器回應才拿掉的也可以，載入中的區塊標上 <code>aria-busy="true"</code>，會等載入好了再交。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useFullscreen ============ -->
     <section id="use-fullscreen" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -543,6 +567,7 @@ import BroadcastDemo from './_BroadcastDemo.vue'
 import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
+import KeepFocusDemo from './_KeepFocusDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
 import KioskModeDemo from './_KioskModeDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
@@ -904,6 +929,31 @@ const announcerApi = [
   { name: 'politeness', type: "'polite' | 'assertive'", def: "'polite'", desc: 'polite 等目前的報讀告一段落再念；assertive 立刻打斷（只用在錯誤、警報）' },
   { name: 'clearAfter', type: 'number', def: '7000', desc: '念完多久後清空報讀區（毫秒），避免瀏覽模式讀到舊訊息；0 = 不清空' },
   { name: 'useAnnouncer()', type: '{ announce, clear }', def: '—', desc: '同上，加上 clear()：立刻清空並取消還沒念的訊息（也可直接匯入 clearAnnouncements）' },
+]
+
+// ---- useKeepFocus ----
+const keepFocusSample = `<script setup>
+import { useKeepFocus, vDisabled } from '@/components/library'
+
+useKeepFocus() // 頁面裡呼叫一次
+</` + `script>
+
+<template>
+  <ul>
+    <li v-for="row in rows" :key="row.id">
+      {{ row.name }}
+      <ChptButton @click="remove(row)">刪除</ChptButton>
+    </li>
+  </ul>
+  <!-- 自己寫的按鈕：樣式要同時寫 disabled: 與 aria-disabled: -->
+  <button type="button" v-disabled="saving" class="disabled:opacity-50 aria-disabled:opacity-50" @click="save">儲存</button>
+</template>`
+const keepFocusApi = [
+  { name: 'part', type: '() => Element | null', def: '整個元件', desc: '只管這一塊；傳送到別處的面板（Teleport）要自己指定' },
+  { name: 'options.siblings', type: 'boolean', def: 'false', desc: '按了之後整個元件自己不見的（標籤的 ✕）：交給同一個容器裡同樣的下一個，沒有了就回到進來之前的那一個' },
+  { name: 'options.back', type: 'boolean', def: 'siblings', desc: '裡面都沒有可以按的了（通知都關掉）：回到進來之前的那一個。預設停在元件上，接著按 Tab 從這裡往後走' },
+  { name: 'options.quiet', type: 'boolean', def: 'false', desc: '重新排序時瀏覽器會讓焦點離開又回來，true 時元件裡的 @focus、@blur 不會收到這一次' },
+  { name: 'v-disabled="條件"', type: 'boolean', def: '—', desc: '跟 :disabled 一樣，但有焦點時先標成 aria-disabled：按了、打字都沒有反應，焦點離開後才真的停用。可用在 button、input、select、textarea、fieldset' },
 ]
 
 // ---- useFullscreen ----

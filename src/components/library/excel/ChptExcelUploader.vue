@@ -12,12 +12,12 @@
       type="file"
       accept=".xlsx,.xls"
       class="peer sr-only"
-      :disabled="loading"
+      v-disabled="loading"
       @change="handleFileUpload"
     />
     <label
       :for="id"
-      class="group relative flex items-center justify-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-sm cursor-pointer peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2"
+      class="group relative flex items-center justify-center transition-all duration-200 font-medium shadow-sm cursor-pointer peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2"
       :class="[
         sizeClasses[props.size],
         variantClasses[props.variant],
@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 // xlsx（約 600 KB）在使用者選了檔案之後才載入
 

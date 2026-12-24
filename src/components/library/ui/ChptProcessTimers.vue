@@ -95,6 +95,7 @@ import {
   type ProcessTimerState,
   type StartTimerOptions,
 } from '../shared/processTimers'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface ProcessTimerPreset {
   label: string
@@ -145,6 +146,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.processTimers)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 同一個 tick 內連續操作時 props 還沒更新，所以自己保留最新的清單

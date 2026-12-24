@@ -137,6 +137,7 @@ import {
   type MusterRejectKind,
   type MusterSummary,
 } from '../shared/musterRoll'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -183,6 +184,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.musterRoll)
+useKeepFocus()
 
 const list = shallowRef<MusterDrill[]>(props.modelValue)
 watch(

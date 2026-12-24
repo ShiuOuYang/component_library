@@ -43,6 +43,8 @@ export function isCharacterKey(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'm
 /** 焦點所在的元素可以輸入文字嗎（全頁接收模式下，這些元素收到的按鍵不攔截） */
 export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
+  // 停用了只是還留著焦點（見 v-disabled）：打不進去
+  if (target.getAttribute('aria-disabled') === 'true') return false
   if (target.isContentEditable) return true
   const tag = target.tagName
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true

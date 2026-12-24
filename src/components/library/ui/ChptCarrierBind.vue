@@ -92,6 +92,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { matchPartPattern } from '../shared/partReplace'
 import { carrierContents, carrierOfSerial, checkBind, summarizeCarriers, unbindWhere, type BindRejectKind, type Carrier, type CarrierBinding } from '../shared/carrierBind'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -147,6 +148,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.carrierBind)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<CarrierBinding[]>(props.modelValue)

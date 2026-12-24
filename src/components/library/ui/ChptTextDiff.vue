@@ -164,6 +164,7 @@ import ChptSegmented from './ChptSegmented.vue'
 import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'
 import { changeStarts, diffHunks, diffStats, diffText, type TextDiffItem, type TextDiffLine } from '../shared/textDiff'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptTextDiff' })
 
@@ -209,6 +210,7 @@ const props = withDefaults(
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.textDiff)
+useKeepFocus()
 const uid = `chpt-text-diff-${useId()}`
 const leftTitle = computed(() => props.leftTitle ?? t.value.left)
 const rightTitle = computed(() => props.rightTitle ?? t.value.right)

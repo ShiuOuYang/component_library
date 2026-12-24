@@ -103,6 +103,7 @@ import {
   type PermitTemplate,
   type WorkPermit,
 } from '../shared/workPermit'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -144,6 +145,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.workPermit)
+useKeepFocus()
 
 const list = shallowRef<WorkPermit[]>(props.modelValue)
 watch(

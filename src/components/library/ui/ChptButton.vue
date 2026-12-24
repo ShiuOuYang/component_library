@@ -3,7 +3,7 @@
     :type="props.type"
     @click="handleClick"
     :class="buttonClasses"
-    :disabled="props.disabled || props.loading"
+    v-disabled="props.disabled || props.loading"
     :aria-busy="props.loading"
   >
     <ChptIcon v-if="props.icon" :color="props.iconColor">{{ props.icon }}</ChptIcon>
@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
 import ChptSpinner from './ChptSpinner.vue'

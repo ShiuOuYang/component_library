@@ -13,7 +13,7 @@
           v-bind="attrs"
           type="button"
           class="inline-flex h-9 max-w-full items-center gap-2 rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           data-saved-views-trigger
         >
           <ChptIcon :size="18" color="current" class="shrink-0 text-content-secondary" aria-hidden="true">bookmarks</ChptIcon>
@@ -138,8 +138,10 @@ import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import ChptPopover from './ChptPopover.vue'
+import { vDisabled } from '../shared/disabled'
 import { isSame, snapshot } from '../shared/useUnsavedChanges'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptSavedViews（CHPT 主題） - 已存檢視
@@ -206,6 +208,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.savedViews)
+useKeepFocus()
 const errorId = `${useId()}-error`
 const NEW = '\u0000new'
 

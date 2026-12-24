@@ -150,6 +150,7 @@ import { keepFocus } from './composables/useKeepFocus'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { useKeepFocus } from './composables/useKeepFocus'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
 import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTickCount, fitTicks, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
@@ -411,6 +412,7 @@ const emit = defineEmits<{
   'selection-change': [payload: { xDomain: string[]; yDomain: string[] }]
   'zoom-reset': []
 }>()
+useKeepFocus()
 
 // === Refs ===
 const containerRef = ref<HTMLDivElement | null>(null)

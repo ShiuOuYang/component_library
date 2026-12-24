@@ -14,7 +14,7 @@
           class="size-4 shrink-0 accent-[rgb(var(--t-accent-solid))]"
           :checked="side.allState === 'all'"
           :indeterminate="side.allState === 'some'"
-          :disabled="props.disabled || !side.selectable.length"
+          v-disabled="props.disabled || !side.selectable.length"
           :aria-label="t.transfer.selectAll(side.title)"
           @change="toggleAll(side.key)"
         />
@@ -32,7 +32,7 @@
             type="search"
             :placeholder="props.filterPlaceholder ?? t.common.search"
             :aria-label="t.transfer.search(side.title)"
-            :disabled="props.disabled"
+            v-disabled="props.disabled"
             class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
           />
         </div>
@@ -52,7 +52,7 @@
               type="checkbox"
               class="size-4 shrink-0 accent-[rgb(var(--t-accent-solid))]"
               :checked="checked[side.key].has(item.key)"
-              :disabled="item.disabled || props.disabled"
+              v-disabled="item.disabled || props.disabled"
               @change="toggleOne(side.key, item.key)"
             />
             <span class="min-w-0 flex-1">
@@ -78,8 +78,8 @@
     <div class="order-2 flex justify-center gap-2 sm:flex-col">
       <button
         type="button"
-        :disabled="props.disabled || !checked.source.size"
-        class="inline-flex h-control-sm items-center justify-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-surface-primary"
+        v-disabled="props.disabled || !checked.source.size"
+        class="inline-flex h-control-sm items-center justify-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-surface-primary aria-disabled:hover:bg-surface-primary"
         @click="move('target')"
       >
         <ChptIcon :size="18" color="current" class="rotate-90 sm:rotate-0">chevron_right</ChptIcon>
@@ -88,8 +88,8 @@
       </button>
       <button
         type="button"
-        :disabled="props.disabled || !checked.target.size"
-        class="inline-flex h-control-sm items-center justify-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:text-content-disabled disabled:hover:bg-surface-primary"
+        v-disabled="props.disabled || !checked.target.size"
+        class="inline-flex h-control-sm items-center justify-center gap-1 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled disabled:hover:bg-surface-primary aria-disabled:hover:bg-surface-primary"
         @click="move('source')"
       >
         <ChptIcon :size="18" color="current" class="-rotate-90 sm:rotate-0">chevron_left</ChptIcon>
@@ -105,7 +105,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTransfer（CHPT 主題） - 穿梭框
@@ -179,6 +181,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Key[]): void
   (e: 'change', value: Key[], direction: 'left' | 'right', movedKeys: Key[]): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 

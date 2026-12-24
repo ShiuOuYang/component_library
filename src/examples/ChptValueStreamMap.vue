@@ -150,6 +150,7 @@
 import { computed, ref, useId } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { inventoryDays, processLoad, vsmMetrics, type VsmCustomer, type VsmFlow, type VsmInventory, type VsmProcess } from '@/examples/utils/valueStream'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptValueStreamMapProps {
   /** 工站（依流程順序）；每站可帶前面的庫存與物流方式 */
@@ -182,6 +183,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const FLOW_ICON: Record<VsmFlow, string> = { push: 'double_arrow', pull: 'storefront', fifo: 'format_list_numbered' }

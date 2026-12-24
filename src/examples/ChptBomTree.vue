@@ -162,6 +162,7 @@ import {
   type BomItem,
   type BomRow,
 } from '@/examples/utils/bom'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptBomTreeProps {
   /** 成品（根節點）與各階子件 */
@@ -201,6 +202,7 @@ const emit = defineEmits<{
   (e: 'update:buildQty', qty: number): void
   (e: 'row-click', item: BomItem, key: string): void
 }>()
+useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
 const fmt = (n: number) => Number(n.toPrecision(10)).toLocaleString()

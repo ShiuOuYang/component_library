@@ -28,7 +28,7 @@
           :name="groupName"
           :value="item.value"
           v-model="innerModelValue"
-          :disabled="item.disabled"
+          v-disabled="item.disabled"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
           @change="emit('change', item.value, item)"
@@ -60,7 +60,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import type { ColorVariant, Direction } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptRadio（CHPT 主題） - 單選群組元件
@@ -133,6 +135,7 @@ const emit = defineEmits<{
   /** 使用者選了某個選項（程式改 v-model 不會觸發） */
   (e: 'change', value: string | number | boolean, item: ChptRadioItem): void
 }>()
+useKeepFocus()
 
 /** v-model 雙向綁定 */
 const innerModelValue = computed({

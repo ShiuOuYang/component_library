@@ -134,6 +134,7 @@ import {
 } from '../shared/logViewer'
 import { downloadBlob } from '../shared/download'
 import { copyToClipboard } from '../shared/useClipboard'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptLogViewer（CHPT 主題） - 設備日誌檢視器
@@ -185,6 +186,7 @@ const emit = defineEmits<{
   /** 選取一筆（再點一次或 Esc 取消時為 null） */
   (e: 'select', entry: LogEntry | null): void
 }>()
+useKeepFocus()
 
 const uid = useId()
 const rowId = (i: number) => `${uid}-row-${i}`

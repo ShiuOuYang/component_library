@@ -4,8 +4,8 @@
     type="button"
     :aria-label="props.label ? undefined : text"
     :title="text"
-    :disabled="props.disabled"
-    class="inline-flex shrink-0 items-center justify-center gap-1 rounded text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+    v-disabled="props.disabled"
+    class="inline-flex shrink-0 items-center justify-center gap-1 rounded text-content-secondary transition-colors hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
     :class="props.label ? 'h-control-sm px-2 text-sm' : 'h-control-sm min-w-control-sm'"
     data-fullscreen-toggle
     @click="state.toggle"
@@ -18,8 +18,10 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useFullscreen } from '../shared/useFullscreen'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptFullscreenToggle（CHPT 主題） - 全螢幕切換按鈕
@@ -52,6 +54,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+useKeepFocus()
 const state = useFullscreen(() => props.target, { keepAwake: () => props.keepAwake })
 const text = computed(() => (state.isFullscreen.value ? i18n.value.fullscreen.exit : i18n.value.fullscreen.enter))
 

@@ -125,6 +125,7 @@ import { periodLoads, suggestLoadMoves, summarizeLoad, type CapacityMap, type Lo
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { clipText } from '@/components/library/shared/textClip'
 import { SEGMENT_BUTTON as SEG } from '@/components/library/shared/toggleClasses'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
  * CapacityLoadChart —— 產能負荷圖
@@ -185,6 +186,7 @@ const emit = defineEmits<{
   (e: 'apply', moves: LoadMove[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+useKeepFocus(undefined, { quiet: true })
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))

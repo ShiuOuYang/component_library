@@ -42,10 +42,10 @@
         ref="inputRef"
         v-model="draft"
         type="text"
-        class="min-w-[6rem] flex-1 bg-transparent px-1 text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed"
+        class="min-w-[6rem] flex-1 bg-transparent px-1 text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :class="textSizeClass"
         :placeholder="props.modelValue.length ? '' : (props.placeholder ?? t.inputTag.placeholder)"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         :readonly="props.readonly || atMax"
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="[describedBy, hintId].filter(Boolean).join(' ') || undefined"
@@ -69,9 +69,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptInputTag —— 輸入多個值成為標籤（序號、Email、關鍵字）
@@ -126,6 +128,7 @@ const emit = defineEmits<{
   remove: [value: string]
   reject: [value: string, reason: string]
 }>()
+useKeepFocus()
 
 const config = useConfig()
 const size = computed(() => resolveSize(props.size, config, 'sm'))

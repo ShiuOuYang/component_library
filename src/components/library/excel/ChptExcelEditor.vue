@@ -17,8 +17,8 @@
         <span class="px-2 text-xs font-semibold text-content-secondary">{{ i18n.excelEditor.title }}</span>
 
         <!-- 復原 / 重做 -->
-        <button type="button" class="tb-btn" :disabled="!canUndo" @mousedown.prevent="undo" :title="i18n.excelEditor.undo">↩</button>
-        <button type="button" class="tb-btn" :disabled="!canRedo" @mousedown.prevent="redo" :title="i18n.excelEditor.redo">↪</button>
+        <button type="button" class="tb-btn" v-disabled="!canUndo" @mousedown.prevent="undo" :title="i18n.excelEditor.undo">↩</button>
+        <button type="button" class="tb-btn" v-disabled="!canRedo" @mousedown.prevent="redo" :title="i18n.excelEditor.redo">↪</button>
 
         <span class="tb-sep"></span>
 
@@ -306,8 +306,10 @@ import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
 import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
 import { shiftFormula } from './formula/refRewrite'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptExcelEditor（CHPT 主題）- 仿原生 Excel 試算表元件
@@ -405,6 +407,7 @@ const emit = defineEmits<{
   (e: 'export-complete', payload: { filename: string }): void
   (e: 'export-error', error: unknown): void
 }>()
+useKeepFocus()
 
 // ===== 工作表狀態 =====
 const sheets = reactive<SheetData[]>([
@@ -2569,7 +2572,7 @@ defineExpose({
 /* ===== 工具列按鈕 ===== */
 .tb-btn {
   @apply inline-flex items-center justify-center w-8 h-7 px-1 text-sm font-medium text-content-primary bg-surface-primary border border-stroke-light rounded transition-colors duration-150;
-  @apply hover:bg-surface-tertiary hover:border-stroke-default disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply hover:bg-surface-tertiary hover:border-stroke-default disabled:opacity-40 aria-disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed;
 }
 .tb-btn.active {
   @apply bg-success-subtle-hover text-success-on-subtle border-success-subtle-border;

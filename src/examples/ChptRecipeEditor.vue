@@ -72,8 +72,8 @@
                       type="button"
                       role="switch"
                       :aria-checked="!!draft[p.key]"
-                      :disabled="props.readonly"
-                      class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-60"
+                      v-disabled="props.readonly"
+                      class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
                       :class="draft[p.key] ? 'bg-accent-solid' : 'bg-surface-tertiary ring-1 ring-inset ring-stroke-default'"
                       data-input
                       @click="setValue(p, !draft[p.key])"
@@ -86,7 +86,7 @@
                     v-else-if="typeOf(p) === 'select'"
                     :id="`${uid}-${p.key}`"
                     :value="draft[p.key] ?? ''"
-                    :disabled="props.readonly"
+                    v-disabled="props.readonly"
                     :class="[CONTROL, 'min-w-32', { 'border-danger-solid': errors[p.key] }]"
                     :aria-invalid="!!errors[p.key] || undefined"
                     :aria-describedby="errors[p.key] ? `${uid}-${p.key}-err` : undefined"
@@ -208,7 +208,9 @@ import {
   type RecipeParamType,
   type RecipeValues,
 } from '@/examples/utils/recipe'
+import { vDisabled } from '@/components/library/shared/disabled'
 import type { AuditEntry } from '@/components/library/shared/auditTrail'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface RecipeSavePayload {
   /** 儲存後的完整參數值 */
@@ -254,6 +256,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const BADGE = 'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium'

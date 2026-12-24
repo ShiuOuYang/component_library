@@ -37,6 +37,7 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const uid = useId()
 /**
@@ -88,6 +89,7 @@ const props = withDefaults(defineProps<ChptFilterBarProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, string>): void
 }>()
+useKeepFocus()
 
 function handleChange(key: string, value: string): void {
   emit('update:modelValue', {

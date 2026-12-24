@@ -26,7 +26,7 @@
         :aria-required="required || undefined"
         :value="props.modelValue"
         :placeholder="props.placeholder"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         class="border rounded-md shadow-sm focus:outline-none focus:ring-1 transition-colors"
         :class="[
           sizeClass,
@@ -114,9 +114,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptAutocomplete（CHPT 主題） - 自動完成輸入框
@@ -205,6 +207,7 @@ const emit = defineEmits<{
   (e: 'focus', event: FocusEvent): void
   (e: 'blur', event: FocusEvent): void
 }>()
+useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
 const uid = useId()

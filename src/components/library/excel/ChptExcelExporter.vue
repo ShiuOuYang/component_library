@@ -3,7 +3,7 @@
     <!-- 匯出按鈕 -->
     <button type="button"
       @click="handleExport"
-      :disabled="isExporting || !hasData"
+      v-disabled="isExporting || !hasData"
       :class="buttonClasses"
       :title="!hasData ? i18n.excelExporter.noData : i18n.excelExporter.exportFile"
     >
@@ -124,8 +124,8 @@
           </button>
           <button type="button"
             @click="confirmExport"
-            :disabled="exportOptions.selectedColumns.length === 0"
-            class="inline-flex items-center h-control-sm px-4 text-sm font-medium bg-success-solid hover:bg-success-solid text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow disabled:bg-surface-muted disabled:text-content-tertiary disabled:cursor-not-allowed disabled:border-stroke-default border border-transparent"
+            v-disabled="exportOptions.selectedColumns.length === 0"
+            class="inline-flex items-center h-control-sm px-4 text-sm font-medium bg-success-solid hover:bg-success-solid text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow disabled:bg-surface-muted aria-disabled:bg-surface-muted disabled:text-content-tertiary aria-disabled:text-content-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:border-stroke-default aria-disabled:border-stroke-default border border-transparent"
           >
             {{ i18n.excelExporter.confirm }}
           </button>
@@ -139,8 +139,10 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import type * as XLSXTypes from 'xlsx-js-style'
 import ChptModal from '../ui/ChptModal.vue'
+import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptExcelExporter（CHPT 主題）- 匯出 Excel
@@ -208,6 +210,7 @@ const emit = defineEmits<{
   (e: 'export-complete', payload: { filename: string; recordCount: number }): void
   (e: 'export-error', error: unknown): void
 }>()
+useKeepFocus()
 
 const isExporting = ref(false)
 const showOptionsModal = ref(false)
@@ -245,7 +248,7 @@ const variantClasses: Record<ExporterVariant, string> = {
 const disabledClass = 'bg-surface-muted text-content-tertiary border border-stroke-default'
 
 const buttonClasses = computed(() => [
-  'group relative flex items-center justify-center font-medium transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed',
+  'group relative flex items-center justify-center font-medium transition-all duration-200 shadow-sm disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
   sizeClasses[props.size],
   hasData.value && !isExporting.value ? variantClasses[props.variant] : disabledClass,
   props.buttonClass,

@@ -94,7 +94,7 @@
             type="button"
             class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-expanded="props.readonly ? undefined : editingId === e.id"
-            :disabled="props.readonly"
+            v-disabled="props.readonly"
             @click="toggleEdit(e)"
           >
             <!--
@@ -161,6 +161,8 @@ import {
   type DowntimeEvent,
   type DowntimeReason,
 } from '@/examples/utils/downtime'
+import { vDisabled } from '@/components/library/shared/disabled'
+import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptDowntimeLoggerProps {
   /** 停機事件（v-model） */
@@ -199,6 +201,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useLocale()
+useKeepFocus()
 const uid = useId()
 const role = (name: string) => `rgb(var(--t-${name}))`
 const CONTROL = 'h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'

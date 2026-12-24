@@ -26,7 +26,7 @@
         :aria-busy="props.loading || undefined"
         :value="props.modelValue"
         :placeholder="props.placeholder ?? t.placeholder"
-        :disabled="props.disabled"
+        v-disabled="props.disabled"
         class="search-field rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1"
         :class="[
           sizeClass,
@@ -125,11 +125,13 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptKbd from './ChptKbd.vue'
+import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useHotkey } from '../shared/useHotkey'
 import { formatHotkey, isMac } from '../shared/commandSearch'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptSearchInput' })
 
@@ -186,6 +188,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.searchInput)
+useKeepFocus()
 const config = useConfig()
 const size = computed(() => resolveSize(props.size, config, 'sm'))
 const sizeClass = computed(

@@ -144,10 +144,12 @@ describe('ChptAuthorize', () => {
     expect(events.map((e) => e[1])).toEqual(['denied', 'denied', 'locked'])
     expect($('[data-authorize-error]')!.textContent).toContain('失敗次數過多，3 秒後再試')
     expect($<HTMLButtonElement>('[data-authorize-submit]')!.disabled).toBe(true)
-    expect($<HTMLInputElement>('[data-authorize-credential]')!.disabled).toBe(true)
+    // 焦點還在這裡：先不真的停用，只是打不進去
+    const credential = $<HTMLInputElement>('[data-authorize-credential]')!
+    expect([credential.readOnly, credential.getAttribute('aria-disabled')]).toEqual([true, 'true'])
     await vi.advanceTimersByTimeAsync(3100)
     expect($('[data-authorize-error]')).toBeNull()
-    expect($<HTMLInputElement>('[data-authorize-credential]')!.disabled).toBe(false)
+    expect([credential.readOnly, credential.disabled, credential.hasAttribute('aria-disabled')]).toEqual([false, false, false])
   })
 
   it('treats a throwing verify as failed and cancels with Escape', async () => {

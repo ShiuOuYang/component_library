@@ -105,6 +105,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { normalizeSerial } from '../shared/serials'
 import { childLotId } from '../shared/lotSplit'
 import { findUnitCarton, openCarton, packUnit, packedCount, type Carton } from '../shared/cartonPack'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptCartonPack（CHPT 主題） - 裝箱
@@ -182,6 +183,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.cartonPack)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 // 掃描槍很快時同一個 tick 內會連續呼叫 add；props 要到下次渲染才更新，所以自己保留最新的清單

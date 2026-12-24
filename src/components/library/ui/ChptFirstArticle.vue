@@ -96,6 +96,7 @@ import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { canFirstArticle, firstArticleHistory, firstArticleState, type FirstArticleRecord } from '../shared/firstArticle'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -156,6 +157,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.firstArticle)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<FirstArticleRecord[]>(props.modelValue)

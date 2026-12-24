@@ -62,6 +62,7 @@ import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import { inspectionStatus, markInspected, type InspectionAnchor, type InspectionState, type InspectionStatus } from '../shared/inspectionDue'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export type InspectionResult = 'pass' | 'fail'
 
@@ -116,6 +117,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.inspectionDue)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const now = ref(Date.now())

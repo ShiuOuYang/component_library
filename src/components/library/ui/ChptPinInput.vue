@@ -29,7 +29,7 @@
           autocapitalize="characters"
           spellcheck="false"
           :value="chars[i - 1] ?? ''"
-          :disabled="props.disabled"
+          v-disabled="props.disabled"
           :aria-label="cellName(i)"
           :aria-invalid="invalid ? 'true' : undefined"
           :aria-required="i === 1 && required ? 'true' : undefined"
@@ -58,8 +58,10 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick } from 'vue'
+import { vDisabled } from '../shared/disabled'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptPinInput（CHPT 主題） - 驗證碼 / PIN 輸入
@@ -113,6 +115,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+useKeepFocus()
 const { id, errorId, invalid, describedBy: fieldDescribedBy, required } = useFormField(() => props.errorText)
 const labelId = `${id}-label`
 const formItem = inject(FORM_ITEM_KEY, null)

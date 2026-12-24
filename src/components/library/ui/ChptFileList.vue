@@ -7,8 +7,6 @@
       v-else
       ref="listEl"
       :aria-label="props.label || t.label"
-      tabindex="-1"
-      class="focus:outline-none"
       :class="props.layout === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3' : 'flex flex-col gap-1.5'"
     >
       <li
@@ -127,6 +125,7 @@ import { useLocale } from '../shared/config'
 import { formatBytes } from '../shared/commentThread'
 import { FILE_KIND_ICON, fileKind, isSafeFileUrl, type FileKind } from '../shared/fileType'
 import type { TimeInput } from '../shared/relativeTime'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface FileListItem {
   /** 識別值（預設用 url 或 name） */
@@ -175,6 +174,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.fileList)
+useKeepFocus()
 const uid = useId()
 
 interface Entry {
@@ -247,10 +247,11 @@ function doRemove(entry: Entry, index: number): void {
   announce.value = ''
   void nextTick(() => {
     announce.value = t.value.removed(name)
-    // 使用端移除了那一列，焦點會掉到 body：移到清單上，鍵盤使用者不用從頁首重新找
+    // 使用端移除了那一列，焦點會不見：移到接著的那個檔案，刪的是最後一個就往前一個
     const active = document.activeElement
-    if (!active || active === document.body || !active.isConnected) listEl.value?.focus()
-    else if (active.closest('[data-file-item]') && removeButtons.get(entry.key) === active) listEl.value?.focus()
+    if (active && active !== document.body && active.isConnected) return
+    const next = entries.value[index] ?? entries.value[index - 1]
+    if (next) removeButtons.get(next.key)?.focus()
   })
 }
 

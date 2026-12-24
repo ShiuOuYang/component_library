@@ -76,6 +76,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type CSSProperties } from 'vue'
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
  * ChptTour —— 新功能導覽（一步一步指出畫面上的元素）
@@ -124,6 +125,7 @@ const emit = defineEmits<{
   close: [reason: 'finish' | 'skip']
   finish: []
 }>()
+useKeepFocus(() => panelRef.value)
 
 const uid = useId()
 const titleId = `${uid}-title`

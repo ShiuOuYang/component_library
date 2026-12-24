@@ -98,6 +98,7 @@ import {
   type DimRejectKind,
   type DimSize,
 } from '../shared/dimWeight'
+import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
   defineProps<{
@@ -150,6 +151,7 @@ const emit = defineEmits<{
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.dimWeight)
+useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
 const list = shallowRef<DimPackage[]>(props.modelValue)
