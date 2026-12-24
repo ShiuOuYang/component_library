@@ -28,7 +28,7 @@
           :autocomplete="i === 1 ? 'one-time-code' : 'off'"
           autocapitalize="characters"
           spellcheck="false"
-          :value="chars[i - 1] ?? ''"
+          v-value="chars[i - 1] ?? ''"
           v-disabled="props.disabled"
           :aria-label="cellName(i)"
           :aria-invalid="invalid ? 'true' : undefined"
@@ -59,6 +59,8 @@
 <script setup lang="ts">
 import { computed, inject, nextTick } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -114,6 +116,9 @@ const emit = defineEmits<{
   (e: 'complete', value: string): void
 }>()
 
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | undefined, string>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
 const i18n = useLocale()
 useKeepFocus()
 const { id, errorId, invalid, describedBy: fieldDescribedBy, required } = useFormField(() => props.errorText)
@@ -131,7 +136,7 @@ function clean(text: string): string {
   return props.type === 'alphanumeric' ? out.toUpperCase() : out
 }
 
-const value = computed(() => clean(props.modelValue ?? '').slice(0, props.length))
+const value = computed(() => clean(model.value ?? '').slice(0, props.length))
 const chars = computed(() => [...value.value])
 
 const cellName = (i: number) => {
@@ -150,7 +155,7 @@ function focusCell(index: number): void {
 function commit(next: string, focusAt: number): void {
   const v = next.slice(0, props.length)
   const was = value.value
-  if (v !== was) emit('update:modelValue', v)
+  if (v !== was) model.value = v
   // 值沒變時 Vue 不會重畫，輸入框裡打錯的字要自己清掉
   nextTick(() => {
     cellEls.forEach((el, i) => {
@@ -201,6 +206,7 @@ function onPaste(index: number, event: ClipboardEvent): void {
 }
 
 function onKeydown(index: number, event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   const v = value.value
   switch (event.key) {
     case 'Backspace': {

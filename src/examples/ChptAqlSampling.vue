@@ -11,7 +11,7 @@
           inputmode="numeric"
           min="2"
           class="h-control-sm w-32 rounded-md border border-stroke-default bg-surface-primary px-2 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
-          :value="record.lotSize ?? ''"
+          v-value.lazy="record.lotSize ?? ''"
           v-disabled="props.readonly"
           @change="onLotSize(($event.target as HTMLInputElement).value)"
         />
@@ -119,7 +119,7 @@
             inputmode="numeric"
             min="0"
             class="h-control-sm w-24 rounded-md border border-stroke-default bg-surface-primary px-2 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-            :value="record.inspected"
+            v-value.lazy="record.inspected"
             :aria-label="t.aql.inspected"
             @change="onInspected(($event.target as HTMLInputElement).value)"
           />
@@ -161,6 +161,7 @@ import { computed, watch } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import {
   AQL_LEVELS,
   AQL_VALUES,

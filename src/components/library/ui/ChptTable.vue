@@ -9,12 +9,13 @@
           <input
             type="text"
             ref="searchInput"
+            v-live
             v-model="searchQuery"
             :placeholder="searchPlaceholderText"
             :aria-label="searchPlaceholderText"
             class="w-48 h-7 pl-2.5 border border-stroke-default rounded text-xs text-content-primary bg-surface-primary transition-colors shadow-inner focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus"
             :class="searchQuery ? 'pr-7' : 'pr-2.5'"
-            @keyup.enter="performSearch"
+            @keydown.enter="!isImeKey($event) && performSearch()"
           />
           <!-- 清除鈕：清空後 watch 會重新搜尋（回第 1 頁並送出 search 事件） -->
           <button
@@ -381,7 +382,7 @@
                         class="cell-editor-input"
                         :type="column.editor === 'number' ? 'number' : 'text'"
                         :inputmode="column.editor === 'number' ? 'decimal' : undefined"
-                        :value="editDraft"
+                        v-value="editDraft"
                         :aria-label="column.title"
                         :aria-invalid="editError ? 'true' : undefined"
                         :aria-describedby="editError ? `${uid}-edit-error` : undefined"
@@ -511,6 +512,7 @@ import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -1788,6 +1790,7 @@ function commitEdit(returnFocus: boolean): boolean {
 }
 
 function onEditorKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (event.key === 'Enter') {
     event.preventDefault()
     event.stopPropagation()

@@ -127,7 +127,7 @@
             </button>
             <span class="w-16 flex-shrink-0 truncate text-xs text-content-secondary">{{ labelOf(m.type) }}</span>
             <input
-              :value="m.note ?? ''"
+              v-value.lazy="m.note ?? ''"
               :placeholder="props.readonly ? '' : t.defect.notePlaceholder"
               :aria-label="t.defect.noteLabel(i + 1)"
               :readonly="props.readonly"
@@ -171,6 +171,7 @@ import {
   type DefectType,
 } from '@/examples/utils/defectMarks'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**

@@ -65,6 +65,7 @@
             <label :for="`${uid}-comment`" class="mb-1 block text-xs text-content-secondary">{{ t.approval.comment }}</label>
             <textarea
               :id="`${uid}-comment`"
+              v-live
               v-model="comment"
               rows="2"
               class="w-full rounded-md border bg-surface-primary px-2 py-1.5 text-sm text-content-primary outline-none placeholder:text-content-disabled focus:ring-1 focus:ring-stroke-focus"
@@ -97,6 +98,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { durationParts } from '@/examples/utils/equipment'

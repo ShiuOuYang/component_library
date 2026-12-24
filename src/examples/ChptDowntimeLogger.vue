@@ -121,7 +121,7 @@
               </label>
               <label class="flex min-w-48 flex-1 flex-col gap-0.5 text-xs text-content-secondary">
                 {{ t.downtime.note }}
-                <input v-model="draft.note" :class="CONTROL" data-note @change="patch(e.id, { note: draft.note })" />
+                <input v-live v-model="draft.note" :class="CONTROL" data-note @change="patch(e.id, { note: draft.note })" />
               </label>
             </div>
             <p v-if="error" role="alert" class="rounded-md bg-danger-subtle px-2 py-1 text-xs text-danger-on-subtle">{{ error }}</p>
@@ -162,6 +162,7 @@ import {
   type DowntimeReason,
 } from '@/examples/utils/downtime'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vLive } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptDowntimeLoggerProps {

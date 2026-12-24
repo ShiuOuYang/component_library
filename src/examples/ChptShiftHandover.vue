@@ -186,7 +186,7 @@
             >
               <label class="flex min-w-48 flex-1 flex-col gap-0.5 text-xs text-content-secondary">
                 {{ t.resolution }}
-                <input v-model="resolution" :class="CONTROL" data-resolution-input />
+                <input v-live v-model="resolution" :class="CONTROL" data-resolution-input />
               </label>
               <ChptButton type="submit" size="xs" color="success" icon="check" data-confirm-close>{{
                 t.confirmClose
@@ -219,12 +219,13 @@
           </label>
           <label class="flex min-w-48 flex-1 flex-col gap-0.5 text-xs text-content-secondary">
             {{ t.itemTitle }}
-            <input v-model="draft.title" required :class="CONTROL" data-new-title />
+            <input v-live v-model="draft.title" required :class="CONTROL" data-new-title />
           </label>
         </div>
         <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
           {{ t.itemDetail }}
           <textarea
+            v-live
             v-model="draft.detail"
             rows="2"
             :class="[CONTROL, 'h-auto py-1']"
@@ -258,7 +259,8 @@
       <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
         {{ t.note }}
         <textarea
-          :value="view.shift.note ?? ''"
+          :key="view.shift.id"
+          v-value.lazy="view.shift.note ?? ''"
           rows="3"
           :readonly="!canEdit"
           :placeholder="canEdit ? t.notePlaceholder : ''"
@@ -295,6 +297,7 @@
           <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
             {{ t.ackName }}
             <input
+              v-live
               v-model="ackName"
               required
               autocomplete="name"
@@ -339,6 +342,7 @@ import {
   type HandoverShift,
 } from '@/examples/utils/handover'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vLive, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptShiftHandoverProps {

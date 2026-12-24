@@ -23,12 +23,12 @@
           <template v-for="g in groups" :key="g.process">
             <tr v-for="(r, ri) in g.rows" :key="r.id" class="border-t border-stroke-light align-top" :data-row="r.id">
               <th v-if="ri === 0" scope="rowgroup" :rowspan="g.rows.length" class="min-w-32 bg-surface-secondary px-2 py-1.5 text-left font-semibold text-content-primary" :data-process="g.process">
-                <input v-if="!props.readonly" :class="CELL" :value="g.process" :aria-label="t.cols.process" data-edit-process @change="renameProcess(g.process, value($event))" />
+                <input v-if="!props.readonly" :class="CELL" v-value.lazy="g.process" :aria-label="t.cols.process" data-edit-process @change="renameProcess(g.process, value($event))" />
                 <template v-else>{{ g.process }}</template>
                 <button v-if="!props.readonly" type="button" :class="LINK" :data-add-to="g.process" @click="addRow(g.process)">+ {{ t.addCharacteristic }}</button>
               </th>
               <td class="min-w-36 px-2 py-1.5">
-                <input v-if="!props.readonly" :class="cellClass(r.id, 'noCharacteristic')" :value="r.characteristic" :aria-label="t.cellLabel(t.cols.characteristic, r.characteristic)" :aria-invalid="has(r.id, 'noCharacteristic') || undefined" data-field="characteristic" @change="patch(r.id, { characteristic: value($event) })" />
+                <input v-if="!props.readonly" :class="cellClass(r.id, 'noCharacteristic')" v-value.lazy="r.characteristic" :aria-label="t.cellLabel(t.cols.characteristic, r.characteristic)" :aria-invalid="has(r.id, 'noCharacteristic') || undefined" data-field="characteristic" @change="patch(r.id, { characteristic: value($event) })" />
                 <span v-else class="text-content-primary">{{ r.characteristic }}</span>
                 <span v-if="r.fmeaId" class="mt-0.5 block text-[11px] text-content-tertiary" data-fmea-link>{{ t.fromFmea }}</span>
               </td>
@@ -51,7 +51,7 @@
                 <input
                   v-if="!props.readonly"
                   :class="cellClass(r.id, ISSUE_OF[f])"
-                  :value="r[f] ?? ''"
+                  v-value.lazy="r[f] ?? ''"
                   :aria-label="t.cellLabel(t.cols[f], r.characteristic)"
                   :aria-invalid="(ISSUE_OF[f] && has(r.id, ISSUE_OF[f]!)) || undefined"
                   :data-field="f"
@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { rpnOf, type FmeaRow } from '@/components/library/shared/fmea'

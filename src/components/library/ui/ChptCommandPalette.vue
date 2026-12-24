@@ -20,6 +20,7 @@
             <ChptIcon :size="20" color="current" class="shrink-0 text-content-tertiary" aria-hidden="true">search</ChptIcon>
             <input
               ref="input"
+              v-live
               v-model="query"
               type="text"
               role="combobox"
@@ -89,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import { useOverlay } from '../shared/useOverlay'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
@@ -283,7 +285,7 @@ function move(delta: number): void {
 }
 
 function onKey(e: KeyboardEvent): void {
-  if (e.isComposing) return
+  if (isImeKey(e)) return
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault()
@@ -330,7 +332,7 @@ async function run(item: CommandItem): Promise<void> {
 // === 全域快捷鍵 ===
 
 function onGlobalKey(e: KeyboardEvent): void {
-  if (!props.hotkey || e.isComposing) return
+  if (!props.hotkey || isImeKey(e)) return
   if (!matchHotkey(e, props.hotkey)) return
   e.preventDefault()
   setOpen(!open.value)

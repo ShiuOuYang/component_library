@@ -367,7 +367,7 @@ const autocompleteSample = `<ChptAutocomplete v-model="station" label="站點" :
 <!-- 非同步：回傳陣列或 Promise；元件負責 debounce 與丟棄過期結果 -->
 <ChptAutocomplete v-model="part" label="料號" :fetch-suggestions="q => api.searchParts(q)" />`
 const autocompleteProps = [
-  { name: 'modelValue', type: 'string', def: "''", desc: '輸入框文字（v-model）' },
+  { name: 'modelValue', type: 'string', def: "''", desc: '輸入框文字（v-model）；只要 @select 時可以不綁' },
   { name: 'options', type: 'AutocompleteSuggestion[]', def: '[]', desc: "字串或 { value, label?, description?, disabled? }" },
   { name: 'fetchSuggestions', type: '(query) => Suggestion[] | Promise', def: '—', desc: '自訂查詢；設定後不使用 options' },
   { name: 'filter', type: '(item, query) => boolean', def: '包含（不分大小寫）', desc: 'options 的過濾方式' },
@@ -686,7 +686,7 @@ const inputTagSample = `<ChptInputTag
   :validate="v => /^SN-\\d+$/.test(v) || '格式應為 SN-數字'"
 />`
 const inputTagProps = [
-  { name: 'modelValue', type: 'string[]', def: '[]', desc: '標籤（v-model）' },
+  { name: 'modelValue', type: 'string[]', def: '[]', desc: '標籤（v-model）；沒綁時元件自己記著' },
   { name: 'max', type: 'number', def: '—', desc: '最多幾個；到上限時輸入框唯讀，並顯示「n / max」' },
   { name: 'separators', type: 'string[]', def: "[',', '，', ';', '；', '\\n']", desc: '輸入或貼上時遇到就切開' },
   { name: 'validate', type: '(value) => true | string', def: '—', desc: '回傳字串表示拒絕（該字串就是原因）' },

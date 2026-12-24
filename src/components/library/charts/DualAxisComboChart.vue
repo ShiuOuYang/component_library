@@ -205,6 +205,7 @@ import { useLocale } from '../shared/config'
 import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { MANY_DOTS } from './utils/thin'
+import { isImeKey } from '../shared/typing';
 
 /**
  * DualAxisComboChart —— 雙軸組合圖
@@ -711,6 +712,7 @@ const resetPosition = computed(() => {
 });
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return;
   if (!props.keyboard || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key === 'Escape') {
     // 先收提示框與游標，再回到全覽；都沒有時交給外層（關閉對話框、結束放大檢視）

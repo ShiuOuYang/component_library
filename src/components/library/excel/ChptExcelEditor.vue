@@ -103,17 +103,14 @@
           fx
         </button>
         <input
+          v-live
           v-model="formulaBarValue"
           ref="formulaInputRef"
           class="formula-input flex-1 px-2 py-1 text-sm text-content-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
           :placeholder="i18n.excelEditor.formulaPlaceholder"
           @input="onFormulaInput"
-          @keydown.enter.prevent="commitFormulaBar"
+          @keydown="onFormulaKeydown"
           @blur.exact="commitFormulaBar"
-          @keydown.esc.prevent="resetFormulaBar"
-          @keydown.down.prevent="suggestionMove(1)"
-          @keydown.up.prevent="suggestionMove(-1)"
-          @keydown.tab.prevent="suggestionApply"
           @focus="onFormulaFocus"
         />
 
@@ -230,6 +227,7 @@
             >
               <input
                 v-if="isEditingCell(r, c)"
+                v-live
                 v-model="editValue"
                 class="cell-editor"
                 :ref="(el) => setEditorInput(el)"
@@ -265,13 +263,14 @@
       >
         <input
           v-if="renameSheetIndex === idx"
+          v-live
           v-model="renameSheetValue"
           :ref="(el) => setRenameInput(el, idx)"
           class="sheet-rename-input"
           @mousedown.stop
           @click.stop
-          @keydown.enter.prevent="confirmRenameSheet(idx)"
-          @keydown.esc.prevent="cancelRenameSheet"
+          @keydown.enter.prevent="!isImeKey($event) && confirmRenameSheet(idx)"
+          @keydown.esc.prevent="!isImeKey($event) && cancelRenameSheet()"
           @blur="confirmRenameSheet(idx)"
         />
         <!-- 名稱是按鈕：鍵盤可以切換（Enter）與重新命名（F2）；原本整個頁籤是 div，鍵盤到不了 -->
@@ -307,6 +306,7 @@ import { extendSeries } from './autofill'
 import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
 import { shiftFormula } from './formula/refRewrite'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -1045,6 +1045,7 @@ async function commitEditing() {
  *   F4                  切換游標所在參照的 $（A1 → $A$1 → A$1 → $A1 → A1）
  */
 function onEditorKeydown(e: KeyboardEvent) {
+  if (isImeKey(e)) return
   if (e.key === 'Enter') {
     e.preventDefault()
     e.stopPropagation()
@@ -1681,6 +1682,23 @@ function updateFormulaSuggestions() {
   formulaHint.value = (open && FUNCTION_LIST.find((f) => f.name === open)) || null
 }
 
+function onFormulaKeydown(e: KeyboardEvent) {
+  if (isImeKey(e)) return
+  const suggesting = formulaSuggestions.value.length > 0
+  if (e.key === 'Enter') commitFormulaBar()
+  else if (e.key === 'Escape') resetFormulaBar()
+  else if (e.key === 'ArrowDown' && suggesting) suggestionMove(1)
+  else if (e.key === 'ArrowUp' && suggesting) suggestionMove(-1)
+  else if (e.key === 'Tab') {
+    if (suggesting) suggestionApply()
+    else {
+      // 跟 Excel 一樣收下並移到旁邊那格。🔧 原本沒有建議時 Tab 被攔下來又什麼都不做，焦點出不去
+      commitFormulaBar()
+      moveTab(e.shiftKey ? -1 : 1)
+    }
+  } else return
+  e.preventDefault()
+}
 function suggestionMove(dir: number) {
   if (formulaSuggestions.value.length === 0) return
   activeSuggestionIndex.value =

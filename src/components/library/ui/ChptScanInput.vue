@@ -8,6 +8,7 @@
         <input
           :id="id"
           ref="inputRef"
+          v-live
           v-model="text"
           type="text"
           autocomplete="off"
@@ -92,6 +93,7 @@ import { computed, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import { classifyKeystrokes, isCharacterKey, type ScanSource } from '../shared/scanDetector'
@@ -261,7 +263,7 @@ function now(): number {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.isComposing || event.keyCode === 229) {
+  if (isImeKey(event)) {
     onCompositionStart()
     return
   }

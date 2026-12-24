@@ -81,7 +81,7 @@
     <label class="flex flex-col gap-1">
       <span class="text-xs text-content-secondary">{{ t.cron.expression }}</span>
       <input
-        :value="draft"
+        v-value="draft"
         type="text"
         spellcheck="false"
         autocomplete="off"
@@ -92,7 +92,7 @@
         :aria-describedby="`${uid}-desc`"
         @input="onDraft(($event.target as HTMLInputElement).value)"
         @change="commitDraft()"
-        @keydown.enter.prevent="commitDraft()"
+        @keydown.enter.prevent="!isImeKey($event) && commitDraft()"
       />
       <span class="font-mono text-[11px] text-content-tertiary" aria-hidden="true">{{ t.cron.fieldsHint }}</span>
     </label>
@@ -124,6 +124,7 @@
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   DEFAULT_SIMPLE,

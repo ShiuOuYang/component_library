@@ -4,6 +4,7 @@
       <div class="flex justify-end" v-if="props.showSearch">
         <input
           type="text"
+          v-live
           v-model="internalSearchText"
           :placeholder="t.common.searchEllipsis"
           class="mb-4 text-sm p-2 border rounded outline-none"
@@ -129,6 +130,7 @@
           <div class="flex items-center justify-end gap-1 mb-1.5">
             <input
               type="text"
+              v-live
               v-model="filterSearchText"
               :placeholder="t.common.searchEllipsis"
               class="text-sm p-1 border rounded outline-none flex-1 min-w-0 focus:border-primary-400 focus:ring-1 focus:ring-primary-200 transition-all"
@@ -174,6 +176,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
+import { vLive } from '../shared/typing'
 import type { CSSProperties } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptCheckbox from './ChptCheckbox.vue'

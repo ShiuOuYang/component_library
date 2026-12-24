@@ -52,13 +52,14 @@
         <input
           :id="`${id}-link`"
           ref="linkInput"
+          v-live
           v-model="linkUrl"
           type="url"
           placeholder="https://"
           class="h-7 min-w-0 flex-1 rounded border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none"
           :aria-invalid="linkError ? true : undefined"
           :aria-describedby="linkError ? `${id}-link-error` : undefined"
-          @keydown.esc.prevent="closeLink"
+          @keydown.esc.prevent="!isImeKey($event) && closeLink()"
         />
         <ChptButton size="xs" type="submit">{{ t.richText.apply }}</ChptButton>
         <ChptButton size="xs" is-outline @click="closeLink">{{ t.common.cancel }}</ChptButton>
@@ -103,6 +104,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { isSafeUrl } from '../shared/safeUrl'
 import { useLocale } from '../shared/config'

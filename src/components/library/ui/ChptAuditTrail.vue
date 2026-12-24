@@ -6,7 +6,7 @@
       <label class="relative">
         <span class="sr-only">{{ t.auditTrail.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-lg text-content-tertiary" aria-hidden="true">search</span>
-        <input v-model="query" type="search" :placeholder="t.auditTrail.search" :class="CONTROL" class="w-56 max-w-full pl-8" />
+        <input v-live v-model="query" type="search" :placeholder="t.auditTrail.search" :class="CONTROL" class="w-56 max-w-full pl-8" />
       </label>
       <label v-if="users.length > 1" class="flex flex-col gap-0.5 text-xs text-content-secondary">
         {{ t.auditTrail.user }}
@@ -133,6 +133,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { csvBlob, downloadBlob, type CsvColumn } from '../charts/utils/chartExport'
 import { localDayKey } from '../shared/fmea'

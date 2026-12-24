@@ -69,7 +69,7 @@
       </div>
     </div>
     <div class="px-2 py-1 border-b border-stroke-light">
-      <input v-model="searchText" type="text" :placeholder="placeholderText" class="block w-full px-2 py-1 text-xs border border-stroke-default rounded bg-surface-primary focus:outline-none focus:ring-1 focus:ring-stroke-focus focus:border-stroke-focus">
+      <input v-live v-model="searchText" type="text" :placeholder="placeholderText" class="block w-full px-2 py-1 text-xs border border-stroke-default rounded bg-surface-primary focus:outline-none focus:ring-1 focus:ring-stroke-focus focus:border-stroke-focus">
     </div>
     <div class="px-2 py-1">
       <div class="space-y-0.5 max-h-18 overflow-y-auto">
@@ -102,6 +102,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import type { ComponentSize } from '../shared/types/ui.types'
 import type { Recordable, SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'

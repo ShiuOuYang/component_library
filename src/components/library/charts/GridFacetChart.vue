@@ -239,6 +239,7 @@ import {
   tooltipRows,
   type FacetStat,
 } from './composables/faceChart/facetHelpers';
+import { isImeKey } from '../shared/typing';
 
 /** 欄列的排列：依名稱、摘要由大到小、由小到大 */
 export type GridFacetSort = 'none' | 'desc' | 'asc'
@@ -589,6 +590,7 @@ function showCell(id: string | null): void {
 }
 /** 放大一格（null 回到全部）；找不到那一格時不動 */
 function onEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!props.expandable || expandedLocal.value === null || event.defaultPrevented) return
   event.preventDefault()
   setExpanded(null)

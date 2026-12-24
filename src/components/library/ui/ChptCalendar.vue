@@ -93,6 +93,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isInnerKey } from '../shared/typing'
 
 /**
  * ChptCalendar（CHPT 主題） - 月曆
@@ -296,6 +297,7 @@ const navButtons = computed(() => [
 ])
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isInnerKey(event)) return
   const d = focused.value
   let next: Date | null = null
   switch (event.key) {

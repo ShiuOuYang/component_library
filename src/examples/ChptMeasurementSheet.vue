@@ -54,7 +54,7 @@
               </select>
               <input
                 v-else
-                :value="displayValue(c, s - 1)"
+                v-value.lazy="displayValue(c, s - 1)"
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
@@ -117,6 +117,7 @@ import {
   type MeasureVerdict,
 } from '@/examples/utils/measurement'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { isImeKey, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptMeasurementSheetProps {
@@ -217,6 +218,7 @@ function commit(c: MeasureChar, i: number, raw: string) {
 
 /** Enter：先寫入目前這格（量具常常只送 Enter 不觸發 change），再跳到下一格 */
 function onEnter(e: KeyboardEvent) {
+  if (isImeKey(e)) return
   const el = e.target as HTMLElement
   const cell = el.getAttribute?.('data-cell')
   if (!cell) return

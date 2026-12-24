@@ -91,6 +91,7 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { FormRules } from '../shared/formValidation'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptStepForm（CHPT 主題） - 分步表單
@@ -275,6 +276,8 @@ async function submit() {
 }
 
 function onEnter(e: KeyboardEvent) {
+  // 輸入法選字、欄位自己用掉的 Enter（加標籤、選建議、編輯器換行）不換步驟
+  if (isImeKey(e) || e.defaultPrevented) return
   const el = e.target as HTMLElement
   // 多行文字與按鈕照常；其他輸入框按 Enter 是下一步（最後一步是送出）
   if (el.tagName === 'TEXTAREA' || el.tagName === 'BUTTON' || el.getAttribute('role') === 'combobox') return

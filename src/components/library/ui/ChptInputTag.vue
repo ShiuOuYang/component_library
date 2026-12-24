@@ -17,9 +17,9 @@
       ]"
       @click="focusInput"
     >
-      <ul v-if="props.modelValue.length" role="list" class="contents" :aria-label="t.inputTag.list(props.label ?? '', props.modelValue.length)">
+      <ul v-if="model.length" role="list" class="contents" :aria-label="t.inputTag.list(props.label ?? '', model.length)">
         <li
-          v-for="(tag, index) in props.modelValue"
+          v-for="(tag, index) in model"
           :key="tag"
           class="inline-flex max-w-full items-center gap-1 rounded bg-accent-subtle px-1.5 py-0.5 text-xs text-accent-on-subtle"
           :class="{ 'ring-2 ring-stroke-focus': pendingRemove === index }"
@@ -40,11 +40,12 @@
       <input
         :id="id"
         ref="inputRef"
+        v-live
         v-model="draft"
         type="text"
         class="min-w-[6rem] flex-1 bg-transparent px-1 text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :class="textSizeClass"
-        :placeholder="props.modelValue.length ? '' : (props.placeholder ?? t.inputTag.placeholder)"
+        :placeholder="model.length ? '' : (props.placeholder ?? t.inputTag.placeholder)"
         v-disabled="props.disabled"
         :readonly="props.readonly || atMax"
         :aria-invalid="invalid ? 'true' : undefined"
@@ -70,6 +71,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
@@ -128,6 +131,9 @@ const emit = defineEmits<{
   remove: [value: string]
   reject: [value: string, reason: string]
 }>()
+
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const config = useConfig()
@@ -141,10 +147,10 @@ const announcement = ref('')
 /** Backspace 第一次按下時標記的標籤 */
 const pendingRemove = ref<number | null>(null)
 
-const atMax = computed(() => props.max !== undefined && props.modelValue.length >= props.max)
+const atMax = computed(() => props.max !== undefined && model.value.length >= props.max)
 const showHint = computed(() => props.max !== undefined)
 const hintText = computed(() =>
-  props.max !== undefined ? `${props.modelValue.length} / ${props.max}` : t.value.inputTag.hint
+  props.max !== undefined ? `${model.value.length} / ${props.max}` : t.value.inputTag.hint
 )
 
 const textSizeClass = computed(() => ({ xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl' })[size.value])
@@ -162,7 +168,7 @@ function splitBySeparators(text: string): string[] {
 
 /** 依序嘗試加入；回傳實際加入的值 */
 function addValues(values: string[]): string[] {
-  const next = [...props.modelValue]
+  const next = [...model.value]
   const added: string[] = []
   const rejected: string[] = []
   for (const value of values) {
@@ -182,7 +188,7 @@ function addValues(values: string[]): string[] {
     added.push(value)
     emit('add', value)
   }
-  if (added.length) emit('update:modelValue', next)
+  if (added.length) model.value = next
   announcement.value = [
     added.length ? t.value.inputTag.added(added) : '',
     rejected.length ? t.value.inputTag.rejected(rejected) : '',
@@ -201,18 +207,18 @@ function commitDraft() {
 }
 
 function removeAt(index: number) {
-  const value = props.modelValue[index]
+  const value = model.value[index]
   if (value === undefined) return
-  const next = props.modelValue.filter((_, i) => i !== index)
+  const next = model.value.filter((_, i) => i !== index)
   pendingRemove.value = null
-  emit('update:modelValue', next)
+  model.value = next
   emit('remove', value)
   announcement.value = t.value.inputTag.removed(value)
   nextTick(focusInput)
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.isComposing) return // 中文輸入法選字時的 Enter 不是送出
+  if (isImeKey(event)) return // 中文輸入法選字時的 Enter 不是送出
   if (event.key === 'Enter' || props.separators.includes(event.key)) {
     if (draft.value.trim()) {
       event.preventDefault()
@@ -222,13 +228,13 @@ function onKeydown(event: KeyboardEvent) {
     }
     return
   }
-  if (event.key === 'Backspace' && draft.value === '' && props.modelValue.length) {
-    const last = props.modelValue.length - 1
+  if (event.key === 'Backspace' && draft.value === '' && model.value.length) {
+    const last = model.value.length - 1
     if (pendingRemove.value === last) {
       removeAt(last)
     } else {
       pendingRemove.value = last
-      announcement.value = t.value.inputTag.backspaceAgain(props.modelValue[last])
+      announcement.value = t.value.inputTag.backspaceAgain(model.value[last])
     }
     return
   }

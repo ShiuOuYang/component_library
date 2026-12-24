@@ -278,6 +278,7 @@ import {
   type FacetXKey,
 } from './composables/faceChart/facetCursor';
 import { useKeepFocus } from './composables/useKeepFocus'
+import { isImeKey } from '../shared/typing';
 
 // ===== 型別 =====
 
@@ -957,6 +958,7 @@ function escape(): boolean {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return;
   if (!cursorOn.value && !props.expandable) return;
   if (event.key === 'Escape') {
     if (escape()) {

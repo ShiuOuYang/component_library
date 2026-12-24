@@ -20,7 +20,7 @@
       <div class="ml-auto inline-flex items-center gap-1">
         <input
           v-if="props.searchable && graph.nodes.length"
-          :value="query"
+          v-value="query"
           type="search"
           class="h-7 w-36 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-label="i18n.network.search"
@@ -28,7 +28,7 @@
           :data-export-ignore="query ? undefined : ''"
           data-network-search
           @input="setQuery(($event.target as HTMLInputElement).value)"
-          @keydown.enter.prevent="matches[0] && goToMatch(matches[0])"
+          @keydown.enter.prevent="!isImeKey($event) && matches[0] && goToMatch(matches[0])"
           @keydown.esc="onSearchEscape"
         />
         <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" data-export-ignore @click="b.run()">
@@ -208,6 +208,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -487,6 +488,7 @@ const matchDetail = (n: NetworkNode) =>
   [...(n.group !== null ? [i18n.value.network.group(n.group)] : []), i18n.value.network.degree(n.degree)].join(i18n.value.network.separator)
 /** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
 function onSearchEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!query.value) return
   event.preventDefault()
   event.stopPropagation()

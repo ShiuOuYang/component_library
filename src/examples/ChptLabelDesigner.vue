@@ -149,7 +149,8 @@
 
       <!-- 屬性面板 -->
       <aside v-if="props.showPanel" class="flex flex-col gap-3 rounded-md border border-stroke-light bg-surface-primary p-3 text-xs" data-panel>
-        <template v-if="single && editable">
+        <!-- key：打到一半選了別的元素，不把打的字帶過去 -->
+        <div v-if="single && editable" :key="single.id" class="contents">
           <div class="flex items-center justify-between">
             <span class="text-sm font-semibold text-content-primary">{{ t.ld.types[single.type] }}</span>
             <div class="flex gap-1">
@@ -170,7 +171,7 @@
           <div class="grid grid-cols-2 gap-2">
             <label v-for="k in GEOM" :key="k" class="ld-field">
               <span>{{ t.ld.geom[k] }}</span>
-              <input type="number" step="0.1" min="0" class="ld-input" :value="single[k]" :data-prop="k" @change="setNum(k, $event)" />
+              <input type="number" step="0.1" min="0" class="ld-input" v-value.lazy="single[k]" :data-prop="k" @change="setNum(k, $event)" />
             </label>
             <label class="ld-field">
               <span>{{ t.ld.rotation }}</span>
@@ -188,12 +189,12 @@
           <template v-if="single.type === 'text'">
             <label class="ld-field">
               <span>{{ t.ld.text }}</span>
-              <textarea rows="2" class="ld-input h-auto py-1" :value="single.text" data-prop="text" @change="patch({ text: ($event.target as HTMLTextAreaElement).value })" />
+              <textarea rows="2" class="ld-input h-auto py-1" v-value.lazy="single.text" data-prop="text" @change="patch({ text: ($event.target as HTMLTextAreaElement).value })" />
             </label>
             <div class="grid grid-cols-2 gap-2">
               <label class="ld-field">
                 <span>{{ t.ld.fontSize }}</span>
-                <input type="number" step="1" min="4" class="ld-input" :value="single.fontSize" data-prop="fontSize" @change="setNum('fontSize', $event)" />
+                <input type="number" step="1" min="4" class="ld-input" v-value.lazy="single.fontSize" data-prop="fontSize" @change="setNum('fontSize', $event)" />
               </label>
               <label class="ld-field">
                 <span>{{ t.ld.textAlign }}</span>
@@ -210,7 +211,7 @@
           <template v-else-if="single.type === 'barcode' || single.type === 'qrcode'">
             <label class="ld-field">
               <span>{{ t.ld.value }}</span>
-              <input type="text" class="ld-input" :value="single.value" data-prop="value" @change="patch({ value: ($event.target as HTMLInputElement).value })" />
+              <input type="text" class="ld-input" v-value.lazy="single.value" data-prop="value" @change="patch({ value: ($event.target as HTMLInputElement).value })" />
             </label>
             <p v-if="invalidCode" class="text-danger" role="alert" data-invalid>{{ t.ld.invalidCode }}</p>
             <div v-if="single.type === 'barcode'" class="grid grid-cols-2 gap-2">
@@ -237,11 +238,11 @@
             <div class="grid grid-cols-2 gap-2">
               <label class="ld-field">
                 <span>{{ t.ld.thickness }}</span>
-                <input type="number" step="0.1" min="0.1" class="ld-input" :value="single.thickness" data-prop="thickness" @change="setNum('thickness', $event)" />
+                <input type="number" step="0.1" min="0.1" class="ld-input" v-value.lazy="single.thickness" data-prop="thickness" @change="setNum('thickness', $event)" />
               </label>
               <label v-if="single.type === 'rect'" class="ld-field">
                 <span>{{ t.ld.radius }}</span>
-                <input type="number" step="0.5" min="0" class="ld-input" :value="single.radius ?? 0" data-prop="radius" @change="setNum('radius', $event)" />
+                <input type="number" step="0.5" min="0" class="ld-input" v-value.lazy="single.radius ?? 0" data-prop="radius" @change="setNum('radius', $event)" />
               </label>
             </div>
             <label v-if="single.type === 'rect'" class="ld-field flex-row items-center gap-1">
@@ -251,7 +252,7 @@
           </template>
           <label v-else-if="single.type === 'image'" class="ld-field">
             <span>{{ t.ld.src }}</span>
-            <input type="url" class="ld-input" :value="single.src" data-prop="src" @change="patch({ src: ($event.target as HTMLInputElement).value })" />
+            <input type="url" class="ld-input" v-value.lazy="single.src" data-prop="src" @change="patch({ src: ($event.target as HTMLInputElement).value })" />
           </label>
 
           <label v-if="props.fields.length && (single.type === 'text' || single.type === 'barcode' || single.type === 'qrcode')" class="ld-field">
@@ -261,7 +262,7 @@
               <option v-for="f in props.fields" :key="f" :value="f">{{ fieldLabel(f) }}</option>
             </select>
           </label>
-        </template>
+        </div>
 
         <template v-else-if="selection.length > 1 && editable">
           <p class="text-sm text-content-primary" data-multi>{{ t.ld.selectedCount(selection.length) }}</p>
@@ -275,11 +276,11 @@
           <div class="grid grid-cols-2 gap-2">
             <label class="ld-field">
               <span>{{ t.ld.labelWidth }}</span>
-              <input type="number" step="1" min="5" class="ld-input" :value="doc.width" data-doc="width" @change="setDocNum('width', $event)" />
+              <input type="number" step="1" min="5" class="ld-input" v-value.lazy="doc.width" data-doc="width" @change="setDocNum('width', $event)" />
             </label>
             <label class="ld-field">
               <span>{{ t.ld.labelHeight }}</span>
-              <input type="number" step="1" min="5" class="ld-input" :value="doc.height" data-doc="height" @change="setDocNum('height', $event)" />
+              <input type="number" step="1" min="5" class="ld-input" v-value.lazy="doc.height" data-doc="height" @change="setDocNum('height', $event)" />
             </label>
             <label class="ld-field">
               <span>DPI</span>
@@ -334,6 +335,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import type { BarcodeFormat } from '@/components/library/shared/barcode'
 import {
   alignElements,
@@ -614,7 +616,10 @@ function toMm(e: { clientX: number; clientY: number }) {
   return { x: (e.clientX - r.left) / scale.value, y: (e.clientY - r.top) / scale.value }
 }
 function onBgDown(): void {
-  if (!previewing.value) setSelection([])
+  if (previewing.value) return
+  // 🔧 先把焦點移過來：屬性改到一半的先收下，不然面板收起來時字就不見了
+  wrapRef.value?.focus({ preventScroll: true })
+  setSelection([])
 }
 function onElDown(e: PointerEvent, el: LabelElement): void {
   if (previewing.value) return

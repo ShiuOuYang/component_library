@@ -88,6 +88,7 @@ import { useIdle } from '../shared/useIdle'
 import { useScanListener } from '../shared/useScanListener'
 import { useOperator, type Operator, type OperatorLogoutReason } from '../shared/useOperator'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptBadgeLogin（CHPT 主題） - 刷卡登入
@@ -263,6 +264,7 @@ function acceptSwitch(): void {
   if (pending.value) login(pending.value)
 }
 function onEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!pending.value) return
   event.preventDefault()
   cancelSwitch()

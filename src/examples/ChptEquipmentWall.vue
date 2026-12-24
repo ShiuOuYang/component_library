@@ -21,6 +21,7 @@
         <span class="sr-only">{{ t.equipment.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-base text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.equipment.search"
@@ -107,6 +108,7 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isInnerKey, vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   EQUIPMENT_STATUSES,
@@ -292,6 +294,7 @@ watch(
 )
 
 function onCardKeydown(event: KeyboardEvent, item: EquipmentItem): void {
+  if (isInnerKey(event)) return
   const dirs: Record<string, 'left' | 'right' | 'up' | 'down'> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
   const list = flat.value
   const index = list.findIndex((it) => it.id === item.id)

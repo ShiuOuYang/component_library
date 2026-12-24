@@ -54,7 +54,7 @@
                 min="0"
                 class="w-20 rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 :class="tv ? 'text-lg' : 'text-sm'"
-                :value="r.slot.actual ?? ''"
+                v-value.lazy="r.slot.actual ?? ''"
                 :aria-label="t.hourlyBoard.actualLabel(slotText(r.slot))"
                 @change="onActual(r.slot, ($event.target as HTMLInputElement).value)"
               />
@@ -93,7 +93,7 @@
                 type="text"
                 class="w-full min-w-28 rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 :class="tv ? 'text-base' : 'text-sm'"
-                :value="r.slot.note ?? ''"
+                v-value.lazy="r.slot.note ?? ''"
                 :aria-label="t.hourlyBoard.noteLabel(slotText(r.slot))"
                 @change="onNote(r.slot, ($event.target as HTMLInputElement).value)"
               />
@@ -127,6 +127,7 @@ import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'
 import { fromMinutes, hourlySummary, patchSlot, type HourlySlot } from '@/examples/utils/hourlyBoard'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface HourlyReason {

@@ -181,6 +181,17 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 `tests/shared/focusRules.spec.ts` 會檢查。
 
+### 打字不會被打斷
+
+用注音、拼音打字時，選好之前的每一步也會觸發 `@input`，選字按的 Enter、Esc、方向鍵也會觸發 `@keydown`；
+畫面一更新，`:value` 會把打到一半的字改回去。元件一律：
+
+- 打字的 `<input>`、`<textarea>` 用 `v-value`，不用 `:value`；離開才收的（`@change`）用 `v-value.lazy`；用 `v-model` 的加 `v-live`
+- 輸入框上的按鍵處理先問 `isImeKey(event)`，不用 `@keyup.enter`
+- 掛在外層的按鍵處理（清單、樹、卡片），裡面有插槽時先問 `isInnerKey(event)`
+
+`tests/shared/typingRules.spec.ts` 會檢查。
+
 ---
 
 ## 測試

@@ -158,7 +158,7 @@ describe('ChptTable 合計列', () => {
     await w.setProps({ data: [...rows, { id: 4, line: 'L04', part: 'PN-4', a: 5, b: 0, yield: 90, status: 'run' }], defaultPageSize: 2 })
     // 搜尋只留 L04：兩種範圍都只剩它
     await w.find('input[type="text"]').setValue('L04')
-    await w.find('input[type="text"]').trigger('keyup.enter')
+    await w.find('input[type="text"]').trigger('keydown.enter')
     await nextTick()
     expect(summaryCells(w)[0]).toBe('1')
     expect(summaryCells(w)[2]).toBe('5')

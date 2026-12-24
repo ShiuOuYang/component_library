@@ -30,6 +30,7 @@
         <textarea
           v-if="props.multiline"
           ref="field"
+          v-live
           v-model="draft"
           :rows="3"
           :maxlength="props.maxlength"
@@ -44,6 +45,7 @@
         <input
           v-else
           ref="field"
+          v-live
           v-model="draft"
           type="text"
           :maxlength="props.maxlength"
@@ -88,6 +90,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
@@ -237,12 +240,13 @@ function cancel(returnFocus = true): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation() // 放在 Modal / Drawer 裡時，不要連外層一起關掉
     cancel()
-  } else if (event.key === 'Enter' && !event.isComposing) {
-    // 多行時 Enter 是換行，Ctrl / ⌘ + Enter 才儲存；注音 / 倉頡選字中的 Enter 不算
+  } else if (event.key === 'Enter') {
+    // 多行時 Enter 是換行，Ctrl / ⌘ + Enter 才儲存
     if (props.multiline && !(event.ctrlKey || event.metaKey)) return
     event.preventDefault()
     commit()

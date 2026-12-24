@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import { expect, it } from 'vitest'
+import { directives, files as all, has, treeOf, trees, walk, type Node as TemplateNode } from './templates'
 
 /**
  * Vue 3.5 的編譯器有個漏洞：v-for 的來源是固定的常數，元素上又只有 :key 和指令（v-show、自己寫的指令）或 ref 時，
@@ -69,4 +70,19 @@ const shown = computed(() => LIST)
   expect(check('<li v-show="count[k]" v-for="k in LIST" :key="k">x</li>')).toEqual({ looked: true, found: 1 })
   expect(check('<li v-for="k in shown" v-show="count[k]" :key="k">x</li>')).toEqual({ looked: true, found: 0 })
   expect(check('<li v-for="k in LIST" v-show="count[k]" :key="k" :title="`${count[k]}`">x</li>')).toEqual({ looked: true, found: 0 })
+})
+
+/** <template v-if> 上的 :key 會被忽略（編譯出來固定是 0、1、2…）：想換一筆就重建，要寫在真的元素上 */
+function deadKeys(tree: TemplateNode | undefined): number[] {
+  const found: number[] = []
+  walk(tree, (node) => {
+    if (node.tag === 'template' && !has(node, 'for') && directives(node, 'bind', 'key').length) found.push(node.loc.start.line)
+  })
+  return found
+}
+
+it('<template v-if> 上沒有寫 :key', () => {
+  expect(all.flatMap((f) => deadKeys(trees.get(f)).map((line) => `${f}:${line}`))).toEqual([])
+  const lines = (template: string) => deadKeys(treeOf(`<template>\n${template}\n</template>`))
+  expect(lines('<div><template v-if="a" :key="a.id"><i /></template><template v-for="b in c" :key="b"><i /></template><p v-if="a" :key="a.id" /></div>')).toEqual([2])
 })

@@ -26,6 +26,7 @@
         <span class="sr-only">{{ t.search }}</span>
         <ChptIcon :size="18" color="current" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-content-tertiary" aria-hidden="true">search</ChptIcon>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.searchPlaceholder"
@@ -95,6 +96,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useStorage } from '../shared/useStorage'
 import { announce as speak } from '../shared/useAnnouncer'

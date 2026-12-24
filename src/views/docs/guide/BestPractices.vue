@@ -110,6 +110,15 @@
       <p class="text-xs text-content-tertiary mt-2">
         說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#use-keep-focus">主題與工具元件</router-link>。
       </p>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">5. 自己寫的輸入框，要能用中文輸入法打字</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        選字按的 Enter 不是送出，還沒選好的注音不要拿去搜尋，頁面定時更新時打到一半的字要留著。組件庫的元件都處理好了，自己寫的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;input&gt;</code> 用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-value</code> 取代 <code class="bg-surface-tertiary px-1 py-0.5 rounded">:value</code>，按鍵先問 <code class="bg-surface-tertiary px-1 py-0.5 rounded">isImeKey()</code>。
+      </p>
+      <ChptCodeBlock language="html" :code="typingCode" />
+      <p class="text-xs text-content-tertiary mt-2">
+        說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#typing">主題與工具元件</router-link>。
+      </p>
     </section>
 
     <!-- ============ 圖表的觸控 ============ -->
@@ -415,6 +424,16 @@ useKeepFocus() // 刪掉一列：焦點到下一列的「刪除」
 </` + `script>
 
 <button type="button" v-disabled="saving" @click="save">儲存</button>`
+
+const typingCode = `<!-- ❌ 選字按 Enter 就送出；頁面一更新，打到一半的字就不見 -->
+<input :value="note" @change="save" @keyup.enter="submit" />
+
+<!-- ✅ -->
+<input
+  v-value.lazy="note"
+  @change="save"
+  @keydown.enter="!isImeKey($event) && submit()"
+/>`
 
 const injectCode = `<script setup>
 import { useAuth } from '@/composables/useAuth'

@@ -98,7 +98,7 @@
                   v-else
                   :type="inputType(f)"
                   :class="inputClass"
-                  :value="(row.node as QbRule).value ?? ''"
+                  v-value.lazy="(row.node as QbRule).value ?? ''"
                   v-disabled="props.readonly"
                   :placeholder="t.queryBuilder.valuePlaceholder"
                   :aria-label="t.queryBuilder.value"
@@ -111,7 +111,7 @@
                   :key="k"
                   :type="inputType(f)"
                   :class="inputClass"
-                  :value="rangeOf(row.node as QbRule)[k] ?? ''"
+                  v-value.lazy="rangeOf(row.node as QbRule)[k] ?? ''"
                   v-disabled="props.readonly"
                   :aria-label="k === 0 ? t.queryBuilder.from : t.queryBuilder.to"
                   @change="setRange(row.node as QbRule, k, parseInput(f, ($event.target as HTMLInputElement).value))"
@@ -171,6 +171,7 @@
 import { computed, ref } from 'vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
+import { vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   appendNode,

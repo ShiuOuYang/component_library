@@ -20,7 +20,7 @@
         :precision="decimals || undefined"
         :controls="false"
         data-lot-split-pack
-        @keydown.enter.prevent="byPack()"
+        @keydown.enter.prevent="!isImeKey($event) && byPack()"
       />
       </div>
       <div class="w-full sm:w-auto">
@@ -41,7 +41,7 @@
         :precision="0"
         :controls="false"
         data-lot-split-count
-        @keydown.enter.prevent="byCount()"
+        @keydown.enter.prevent="!isImeKey($event) && byCount()"
       />
       </div>
       <ChptButton size="sm" is-outline icon="splitscreen" :disabled="!(countInput && countInput > 0)" data-lot-split-by-count @click="byCount()">
@@ -133,6 +133,7 @@ import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkLotSplit, childLotId, roundQty, splitByCount, splitByPack, type LotSplitCheck, type LotSplitMode } from '../shared/lotSplit'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptLotSplit（CHPT 主題） - 拆批數量

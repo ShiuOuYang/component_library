@@ -77,6 +77,7 @@ import {
   type DatePreset,
   type ShiftDef,
 } from '../shared/datePresets'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptDatePicker（CHPT 主題） - 日期選擇元件
@@ -299,7 +300,7 @@ function onMenuClosed(): void {
  */
 function onKeydownCapture(event: KeyboardEvent): void {
   lastKeyboard.value = true
-  if (event.key !== 'Escape' || menuOpen.value || event.defaultPrevented || event.isComposing) return
+  if (event.key !== 'Escape' || menuOpen.value || event.defaultPrevented || isImeKey(event)) return
   if (event.target === root.value) return // 自己送出的那一次
   event.stopPropagation()
   root.value?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))

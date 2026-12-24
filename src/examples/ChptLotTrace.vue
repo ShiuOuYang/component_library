@@ -8,6 +8,7 @@
         <span class="sr-only">{{ t.lotTrace.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-base text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.lotTrace.search"
@@ -142,6 +143,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { vLive } from '@/components/library/shared/typing'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import ChptTree, { type TreeNode } from '@/components/library/ui/ChptTree.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'

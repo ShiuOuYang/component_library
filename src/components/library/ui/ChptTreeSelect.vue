@@ -59,19 +59,20 @@
       role="dialog"
       :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
       class="absolute left-0 top-full z-dropdown mt-1 flex w-full min-w-[16rem] flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
-      @keydown.esc.stop.prevent="close(true)"
+      @keydown.esc.stop.prevent="!isImeKey($event) && close(true)"
     >
       <div v-if="props.filterable" class="border-b border-stroke-light p-2">
         <div class="relative flex items-center">
           <ChptIcon :size="16" class="pointer-events-none absolute left-2">search</ChptIcon>
           <input
             ref="search"
+            v-live
             v-model="query"
             type="search"
             :placeholder="props.filterPlaceholder ?? t.common.search"
             :aria-label="t.common.search"
             class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
-            @keydown.down.prevent="tree?.focus()"
+            @keydown.down.prevent="!isImeKey($event) && tree?.focus()"
           />
         </div>
       </div>
@@ -108,6 +109,7 @@ import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import ChptTree, { type TreeNode } from './ChptTree.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'

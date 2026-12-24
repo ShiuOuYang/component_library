@@ -37,6 +37,7 @@
                 <div class="flex items-center gap-2">
                   <input
                     ref="renameInput"
+                    v-live
                     v-model="draft"
                     type="text"
                     :aria-label="t.rename(view.name)"
@@ -95,6 +96,7 @@
               <div class="flex items-center gap-2">
                 <input
                   ref="createInput"
+                  v-live
                   v-model="draft"
                   type="text"
                   :aria-label="t.namePlaceholder"
@@ -139,6 +141,7 @@ import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { isSame, snapshot } from '../shared/useUnsavedChanges'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'

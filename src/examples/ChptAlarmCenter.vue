@@ -38,6 +38,7 @@
         <span class="sr-only">{{ t.alarm.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-base text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.alarm.search"
@@ -138,6 +139,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'

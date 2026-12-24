@@ -791,7 +791,7 @@ const inputNumberSample = `<ChptInputNumber v-model="qty" label="投入數量" :
 <ChptInputNumber v-model="rate" :step="0.5" :precision="1" unit="%" @change="(v, old) => save(v)" />`
 
 const inputNumberProps = [
-  { name: 'modelValue', type: 'number | null', def: 'null', desc: '值（v-model）；清空時為 null' },
+  { name: 'modelValue', type: 'number | null', def: 'null', desc: '值（v-model）；清空時為 null。沒綁時元件自己記著' },
   { name: 'min / max', type: 'number', def: '-Infinity / Infinity', desc: '上下限（離開欄位或按 Enter 時夾到範圍內）' },
   { name: 'step', type: 'number', def: '1', desc: '每一步的增減量（PageUp／PageDown 是十步）' },
   { name: 'precision', type: 'number', def: '—', desc: '固定小數位數（四捨五入，遠離零）' },
@@ -846,7 +846,7 @@ const searchSample = `<ChptSearchInput
   @search="fetchParts"        <!-- 停止打字 300ms 後、Enter、清除時觸發 -->
 />`
 const searchProps = [
-  { name: 'modelValue', type: 'string', def: "''", desc: '輸入框文字（v-model，每打一個字就更新）' },
+  { name: 'modelValue', type: 'string', def: "''", desc: '輸入框文字（v-model，每打一個字就更新；用注音、拼音時選好字才更新）。只要 @search 時可以不綁' },
   { name: 'debounce', type: 'number', def: '300', desc: '停止打字多久後送出 search（毫秒）；0 為每次輸入都送' },
   { name: 'minLength', type: 'number', def: '0', desc: '至少幾個字才送出 search；清空時一律送出' },
   { name: 'loading', type: 'boolean', def: 'false', desc: '搜尋中：放大鏡換成轉圈，輸入框 aria-busy' },
@@ -1017,7 +1017,7 @@ const pinSample = `<ChptPinInput v-model="otp" label="簡訊驗證碼" :group-si
 <ChptPinInput v-model="pin" label="主管 PIN" :length="4" mask />
 <ChptPinInput v-model="code" label="授權碼" :length="5" type="alphanumeric" />`
 const pinProps = [
-  { name: 'modelValue', type: 'string', def: "''", desc: '已填的字（v-model）' },
+  { name: 'modelValue', type: 'string', def: "''", desc: '已填的字（v-model）；只要 @complete 時可以不綁' },
   { name: 'length', type: 'number', def: '6', desc: '格數' },
   { name: 'type', type: "'numeric' | 'alphanumeric'", def: "'numeric'", desc: '只收數字（手機叫出數字鍵盤）或英數（自動轉大寫）' },
   { name: 'mask', type: 'boolean', def: 'false', desc: '以密碼框顯示圓點' },
@@ -1209,7 +1209,7 @@ const textareaSample = `<ChptTextarea
   autosize
 />`
 const textareaProps = [
-  { name: 'modelValue / label / placeholder', type: 'string', def: "''", desc: '值（v-model）、標籤（以 for/id 綁定）、提示' },
+  { name: 'modelValue / label / placeholder', type: 'string', def: "''", desc: '值（v-model，沒綁時元件自己記著）、標籤（以 for/id 綁定）、提示' },
   { name: 'rows', type: 'number', def: '3', desc: '初始行數' },
   { name: 'autosize', type: 'boolean', def: 'false', desc: '高度跟著內容長' },
   { name: 'maxlength / showCount', type: 'number / boolean', def: '— / false', desc: '字數上限與計數（沒有上限時只顯示字數）' },
@@ -1294,7 +1294,7 @@ function fmtRange(r) {
 }
 
 const inputProps = [
-  { name: 'modelValue', type: 'string | number', def: "''", desc: '值（v-model）' },
+  { name: 'modelValue', type: 'string | number', def: "''", desc: '值（v-model）；沒綁時元件自己記著，內容用 @update:modelValue 收' },
   { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
   { name: 'type', type: 'InputNativeType', def: "'text'", desc: '原生 type' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },

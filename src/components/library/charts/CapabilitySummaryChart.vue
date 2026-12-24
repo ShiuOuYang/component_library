@@ -12,7 +12,7 @@
         <input
           v-if="props.searchable && rows.length"
           type="search"
-          :value="queryLocal"
+          v-value="queryLocal"
           class="h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-label="t.search"
           :placeholder="t.searchPlaceholder"
@@ -110,6 +110,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
@@ -256,6 +257,7 @@ function toggleLevel(lv: CapabilityLevel) {
 }
 /** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
 function onSearchEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!queryLocal.value) return
   event.preventDefault()
   event.stopPropagation()

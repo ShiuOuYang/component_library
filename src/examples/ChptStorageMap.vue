@@ -8,6 +8,7 @@
           <span class="sr-only">{{ t.storage.search }}</span>
           <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-lg text-content-tertiary" aria-hidden="true">search</span>
           <input
+            v-live
             v-model="query"
             type="search"
             :placeholder="t.storage.searchPlaceholder"
@@ -169,6 +170,7 @@
  * 拖曳（或按「移動」再點目的儲位）移庫，檢查停用與容量；快到期 / 已過期標示。
  */
 import { computed, nextTick, ref, watch } from 'vue'
+import { isImeKey, vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { chartPalette } from '@/components/library/charts/chartTheme'
@@ -434,6 +436,7 @@ function startMove(ids: string[]): void {
   announcement.value = t.value.storage.pickTarget(movingLabel.value)
 }
 function onEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!moving.value) return
   event.preventDefault()
   cancelMove()

@@ -9,6 +9,7 @@
  */
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { isMac, matchHotkey, parseHotkey } from './commandSearch'
+import { isImeKey } from './typing'
 
 export interface UseHotkeyOptions {
   /** 是否啟用（可給 ref / getter，例如對話框開著時才啟用） */
@@ -85,7 +86,7 @@ export function useHotkey(
 
   function onKey(raw: Event) {
     const e = raw as KeyboardEvent
-    if (!enabled() || e.isComposing || e.key === 'Process') return
+    if (!enabled() || isImeKey(e)) return
     if (e.repeat && !options.repeat) return
     const mac = isMac()
     const hit = list.value.find((h) => matchHotkey(e, h, mac))

@@ -28,6 +28,7 @@
         <div class="relative flex items-center">
           <ChptIcon :size="16" class="pointer-events-none absolute left-2">search</ChptIcon>
           <input
+            v-live
             v-model="query[side.key]"
             type="search"
             :placeholder="props.filterPlaceholder ?? t.common.search"
@@ -106,6 +107,7 @@
 import { computed, reactive, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 

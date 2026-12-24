@@ -44,6 +44,7 @@ import { useLocale } from '../shared/config'
 import { DURATION_SECONDS, formatDuration, parseDuration, roundDuration, type DurationUnit } from '../shared/duration'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptDurationInput（CHPT 主題） - 時長輸入
@@ -233,6 +234,7 @@ function isCurrent(preset: number): boolean {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (props.disabled || props.readonly) return
   if (event.key === 'Enter') {
     commit()

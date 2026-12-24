@@ -46,6 +46,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptPopover（CHPT 主題） - 氣泡卡片
@@ -221,6 +222,7 @@ function onFocusOut(event: FocusEvent): void {
 }
 
 function onEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!isOpen.value || event.defaultPrevented) return
   event.preventDefault()
   event.stopPropagation()

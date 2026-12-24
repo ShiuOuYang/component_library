@@ -94,7 +94,7 @@
                 </label>
                 <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
                   {{ t.pm.by }}
-                  <input v-model="draft.by" :class="[CONTROL, 'w-32']" data-by />
+                  <input v-live v-model="draft.by" :class="[CONTROL, 'w-32']" data-by />
                 </label>
                 <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
                   {{ t.pm.result }}
@@ -105,7 +105,7 @@
                 </label>
                 <label class="flex min-w-48 flex-1 flex-col gap-0.5 text-xs text-content-secondary">
                   {{ t.pm.note }}
-                  <input v-model="draft.note" :class="CONTROL" data-note />
+                  <input v-live v-model="draft.note" :class="CONTROL" data-note />
                 </label>
               </div>
               <p v-if="error" role="alert" class="rounded-md bg-danger-subtle px-2 py-1 text-xs text-danger-on-subtle">{{ error }}</p>
@@ -214,6 +214,7 @@
  * 「月曆」顯示當月預定（只依用量的項目用 usagePerDay 推估）與已完成的保養。上方是準時達成率。
  */
 import { computed, reactive, ref, useId } from 'vue'
+import { vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
