@@ -4,6 +4,7 @@
  * 每筆一個個體（一台設備、一顆零件、一批產品）：觀察時間與結果（故障 / 仍正常就結束觀察 = 設限）。
  * Kaplan–Meier 曲線是「撐過 t 的比例」，能正確處理還沒壞就結束觀察的個體 —— 直接平均故障時間會低估壽命。
  */
+import { maxOf, minOf } from './extent'
 
 export interface SurvivalRecord {
   time: number
@@ -123,15 +124,27 @@ export function kaplanMeier(records: readonly SurvivalRecord[], confidence = 0.9
   return steps
 }
 
+/** 第一個時間 ≥ t 的位置；都比 t 早時是長度 */
+function firstFrom(steps: readonly { time: number }[], t: number): number {
+  let lo = 0
+  let hi = steps.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (steps[mid].time < t) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+/** 時間 t 在哪一步（t 之前最後一步；比第一步早時是第一步） */
+export function stepAt(steps: readonly SurvivalStep[], t: number): SurvivalStep | null {
+  const i = firstFrom(steps, t)
+  return steps[i]?.time === t ? steps[i] : (steps[Math.max(0, i - 1)] ?? null)
+}
+
 /** 時間 t 的存活比例（階梯函數：t 之前最後一步的值） */
 export function survivalAt(steps: readonly SurvivalStep[], t: number): number | null {
-  if (!steps.length) return null
-  let s = steps[0]
-  for (const st of steps) {
-    if (st.time <= t) s = st
-    else break
-  }
-  return s.survival
+  return stepAt(steps, t)?.survival ?? null
 }
 
 /** 存活比例第一次 ≤ p 的時間（p = 0.5 為中位壽命）；沒降到時為 null */
@@ -224,9 +237,19 @@ export function logRank(groups: readonly SurvivalGroup[]): { chi2: number; df: n
   const E = new Array(k).fill(0)
   // 變異數矩陣（k−1 維）
   const V: number[][] = Array.from({ length: k }, () => new Array(k).fill(0))
+  // ✅ 每組先依時間排好，隨著時間往後走就知道還剩幾個；不要每個時間點都從頭數一遍（五萬筆要十幾秒）
+  const sorted = gs.map((g) => g.records.filter((r) => Number.isFinite(r.time)).sort((a, b) => a.time - b.time))
+  const at = sorted.map(() => 0)
   for (const t of times) {
-    const n = gs.map((g) => g.records.filter((r) => r.time >= t).length)
-    const d = gs.map((g) => g.records.filter((r) => r.time === t && r.event).length)
+    const n = sorted.map((list, i) => {
+      while (at[i] < list.length && list[at[i]].time < t) at[i]++
+      return list.length - at[i]
+    })
+    const d = sorted.map((list, i) => {
+      let events = 0
+      for (let j = at[i]; j < list.length && list[j].time === t; j++) if (list[j].event) events++
+      return events
+    })
     const N = n.reduce((s, v) => s + v, 0)
     const D = d.reduce((s, v) => s + v, 0)
     if (N < 1) continue
@@ -271,7 +294,8 @@ function solve(A: number[][], b: number[]): number[] | null {
 
 /** 仍在觀察的數量（時間 t 當下還沒故障也還沒結束觀察） */
 export function numberAtRisk(group: SurvivalGroup, t: number): number {
-  return group.records.filter((r) => r.time >= t).length
+  // 每個出現過的時間都有一步，atRisk 就是那時還在觀察的數量
+  return group.steps[firstFrom(group.steps, t)]?.atRisk ?? 0
 }
 
 /**
@@ -300,7 +324,7 @@ export interface SurvivalComparison {
 export function compareSurvival(groups: readonly SurvivalGroup[], baseKey: string): { tau: number; items: SurvivalComparison[] } | null {
   const base = groups.find((g) => g.key === baseKey)
   if (!base || groups.length < 2) return null
-  const tau = Math.min(...groups.map((g) => Math.max(...g.records.map((r) => r.time))))
+  const tau = minOf(groups.map((g) => maxOf(g.records.map((r) => r.time))))
   const mean = restrictedMean(base.steps, tau)
   const items = groups
     .filter((g) => g !== base)

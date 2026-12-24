@@ -12922,7 +12922,7 @@ export const zhTW: ChptLocale = {
     lsl: 'LSL',
     usl: 'USL',
     target: '目標',
-    overflow: '點太多放不下，部分點壓在邊緣；建議改用直方圖或箱型圖',
+    overflow: '點太多放不下，有些點疊在一起；建議改用直方圖或箱型圖',
     separator: '，',
     keyHint: '。可用方向鍵逐點查看，Enter 選取',
     axisWithUnit: (label, unit) => `${label}（${unit}）`,

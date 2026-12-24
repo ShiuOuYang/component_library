@@ -113,6 +113,7 @@ import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './
 import { numberText } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * YieldFunnel —— 良率漏斗（各站剩下多少）
@@ -197,7 +198,7 @@ const interactive = computed(() => clickable.value || props.selectable !== 'none
 const focusable = computed(() => props.enableTooltip || interactive.value)
 
 const result = computed(() => computeFunnel(props.steps))
-const maxCount = computed(() => Math.max(1, ...result.value.rows.map((r) => r.count)))
+const maxCount = computed(() => maxOf(result.value.rows.map((r) => r.count), 1))
 /** 長條的粗細：在 ChptChartFrame 裡有剩的高度時加粗，其他地方就是 barHeight */
 const trackHeight = useFrameRows(props, { prop: 'barHeight', rowHeight: () => props.barHeight, minRow: () => props.barHeight, rows: () => result.value.rows.length })
 

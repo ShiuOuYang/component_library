@@ -112,6 +112,7 @@ import { resolveMetricTree, simulateMetricTree, visibleMetrics, worstMetric, typ
 import { numberText, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { maxOf } from './utils/extent'
 
 /**
  * MetricTreeChart —— 指標樹（KPI 拆解）
@@ -292,7 +293,7 @@ const layout = computed(() => {
   place(root)
   const order = new Map(visibleMetrics(root, expanded.value).map((n, i) => [n.id, i]))
   placed.sort((a, b) => order.get(a.node.id)! - order.get(b.node.id)!)
-  const maxDepth = Math.max(...placed.map((p) => p.node.depth))
+  const maxDepth = maxOf(placed.map((p) => p.node.depth))
   return { placed, w: (maxDepth + 1) * NODE_W + maxDepth * H_GAP, h: row * (NODE_H + V_GAP) - V_GAP }
 })
 const placed = computed(() => layout.value.placed)

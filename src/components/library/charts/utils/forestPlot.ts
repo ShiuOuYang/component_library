@@ -4,6 +4,7 @@
  * 每組一列：平均值與信賴區間，跟目標比較。區間整段在目標之上（或之下）才算「顯著」不同，
  * 區間跨過目標表示目前的樣本看不出差異。可直接給平均與上下限，或給每組的原始樣本由這裡算。
  */
+import { maxOf, minOf } from './extent'
 
 export type ForestStatus = 'above' | 'below' | 'overlap' | 'none'
 export type ForestSort = 'none' | 'mean' | 'width' | 'status'
@@ -135,8 +136,8 @@ export function forestRows(data: readonly Record<string, unknown>[], opts: Fores
 export function forestDomain(rows: readonly ForestRow[], extra: ReadonlyArray<number | null | undefined> = []): [number, number] {
   const vals = rows.flatMap((r) => [r.lower, r.upper]).concat(extra.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)))
   if (!vals.length) return [0, 1]
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const lo = minOf(vals)
+  const hi = maxOf(vals)
   if (lo === hi) return lo === 0 ? [-1, 1] : [lo - Math.abs(lo) * 0.1, hi + Math.abs(hi) * 0.1]
   const pad = (hi - lo) * 0.05
   return [lo - pad, hi + pad]

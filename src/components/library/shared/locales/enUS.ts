@@ -5597,7 +5597,7 @@ export const enUS: ChptLocale = {
     lsl: 'LSL',
     usl: 'USL',
     target: 'Target',
-    overflow: 'Too many points to fit; some are pressed to the edge. Consider a histogram or box plot',
+    overflow: 'Too many points to fit, so some overlap. Consider a histogram or box plot',
     separator: ', ',
     keyHint: '. Use arrow keys to step through points, Enter to select',
     axisWithUnit: (label, unit) => `${label} (${unit})`,

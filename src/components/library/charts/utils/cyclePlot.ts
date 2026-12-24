@@ -5,6 +5,7 @@
  * 每組畫成一小段折線（跨年 / 跨週的變化）與一條平均線：
  * 同時看出季節性（哪個月平均最高）與各月自己的趨勢（三月逐年變差）。
  */
+import { maxOf, minOf } from './extent'
 
 export interface CyclePoint {
   /** 週期序（例如年份、第幾週） */
@@ -77,8 +78,8 @@ export function cyclePanels(data: readonly Record<string, unknown>[], opts: Cycl
       key,
       points,
       mean,
-      min: vals.length ? Math.min(...vals) : null,
-      max: vals.length ? Math.max(...vals) : null,
+      min: vals.length ? minOf(vals) : null,
+      max: vals.length ? maxOf(vals) : null,
       change: points.length >= 2 ? points[points.length - 1].value - points[0].value : null,
     }
   })
@@ -88,8 +89,8 @@ export function cyclePanels(data: readonly Record<string, unknown>[], opts: Cycl
 export function cycleDomain(panels: readonly CyclePanel[], extra: ReadonlyArray<number | null | undefined> = []): [number, number] {
   const vals = panels.flatMap((p) => p.points.map((x) => x.value)).concat(extra.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)))
   if (!vals.length) return [0, 1]
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const lo = minOf(vals)
+  const hi = maxOf(vals)
   if (lo === hi) return lo === 0 ? [0, 1] : [lo - Math.abs(lo) * 0.1, hi + Math.abs(hi) * 0.1]
   const pad = (hi - lo) * 0.06
   return [lo - pad, hi + pad]

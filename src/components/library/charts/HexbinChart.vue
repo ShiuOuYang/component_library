@@ -223,7 +223,7 @@
     </div>
 
     <!-- 給螢幕閱讀器：最密的幾格 -->
-    <div v-if="hasData" class="sr-only">
+    <ChartHiddenTable v-if="hasData">
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -241,13 +241,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'

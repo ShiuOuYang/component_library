@@ -1,5 +1,6 @@
 import { nextTick, onBeforeUnmount, shallowReadonly, shallowRef, watch, type Ref } from 'vue'
 import type { ItemIdentity } from '../utils/trackItems'
+import { firstFrom } from './useDrawnRange'
 import { useItemMoves } from './useFollowItem'
 
 /** 由左到右的每一期（每一點）：是哪一期、在哪裡 */
@@ -65,12 +66,12 @@ export function useChartScroll<T = unknown>(target: Ref<HTMLElement | null | und
     following = !!options.latest && el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
     if (!columns) return
     const { items, x } = columns
-    seen.value =
-      following || left === -Infinity
-        ? []
-        : items()
-            .map((_, i) => ({ i, at: x(i) - left }))
-            .filter(({ at }) => at >= pinned() && at <= right - left)
+    const list: { i: number; at: number }[] = []
+    if (!following && left !== -Infinity) {
+      const n = items().length
+      for (let i = firstFrom(left + pinned(), n, x); i < n && x(i) <= right; i++) list.push({ i, at: x(i) - left })
+    }
+    seen.value = list
   }
   function scrollTo(left: number): void {
     target.value!.scrollLeft = left

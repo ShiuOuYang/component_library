@@ -53,7 +53,7 @@
         <defs>
           <clipPath :id="clipId"><rect :x="M.left" :y="M.top" :width="Math.max(0, effectiveWidth - M.left - M.right)" :height="plotH" /></clipPath>
         </defs>
-        <rect :x="M.left" :y="M.top" :width="Math.max(0, effectiveWidth - M.left - M.right)" :height="plotH" fill="transparent" class="cursor-crosshair" data-hit @click="onPlotClick" />
+        <rect :x="M.left" :y="M.top" :width="Math.max(0, effectiveWidth - M.left - M.right)" :height="plotH" fill="transparent" :class="many && hover ? 'cursor-pointer' : 'cursor-crosshair'" data-hit @mousemove="onPlotMove" @click="onPlotClick" />
         <!-- 規格界限 -->
         <g v-for="sl in specLines" :key="sl.key" pointer-events="none" :data-spec="sl.key">
           <line :x1="sl.x" :x2="sl.x" :y1="M.top" :y2="M.top + plotH" :style="{ stroke: chartPalette.critical }" stroke-width="1.25" stroke-dasharray="5 3" />
@@ -64,8 +64,21 @@
           <path v-if="props.showBand && f.fit.ad === f.fit.ad" :clip-path="`url(#${clipId})`" :d="bandPath(f.fit)" :style="{ fill: 'none', stroke: f.color }" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
           <!-- 配適線 -->
           <path v-if="f.fit.ad === f.fit.ad" :clip-path="`url(#${clipId})`" :d="linePath(f.fit)" :style="{ fill: 'none', stroke: f.color }" stroke-width="1.75" />
-          <!-- 點 -->
-          <g v-for="(pt, k) in f.fit.points" :key="f.keys[k]">
+          <!-- 點：很多時合成路徑、自己一層，滑過時不用重畫 -->
+          <g v-if="many" class="will-change-transform">
+            <path
+              v-for="l in layers[si]"
+              :key="l.key"
+              :d="l.d"
+              fill="none"
+              stroke-width="6"
+              stroke-linecap="round"
+              :style="{ stroke: l.color }"
+              pointer-events="none"
+              data-dots
+            />
+          </g>
+          <g v-for="(pt, k) in f.fit.points" v-else :key="f.keys[k]">
             <circle
               :cx="x(valueToX(pt.value, dist))"
               :cy="y(probToY(pt.p, dist))"
@@ -79,6 +92,18 @@
             />
           </g>
         </g>
+        <!-- 點很多時，滑過、選取的另外畫 -->
+        <circle
+          v-for="m in marked"
+          :key="m.key"
+          :cx="m.x"
+          :cy="m.y"
+          :r="m.selected ? 6 : 5.5"
+          :style="{ fill: m.color, stroke: m.selected ? chartTheme.text : chartTheme.surface }"
+          :stroke-width="m.selected ? 2 : 1"
+          pointer-events="none"
+          :data-marked="m.key"
+        />
         <!-- 百分位線：每組配適線在這個累積機率的值 -->
         <g v-if="probeView" pointer-events="none" data-probe-line>
           <line :x1="M.left" :x2="effectiveWidth - M.right" :y1="probeView.y" :y2="probeView.y" :style="{ stroke: chartTheme.text }" stroke-width="1.25" />
@@ -173,9 +198,12 @@ import {
   type ProbabilityFit,
   type ProbabilityPoint,
 } from './utils/probability'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotLayers } from './utils/thin'
 import { uniqueKeys, type ItemMover } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { extentOf, maxOf } from './utils/extent'
 
 /**
  * ProbabilityPlot —— 機率圖（常態 / 對數常態 / Weibull）
@@ -265,7 +293,6 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover, marks: '[data-point]' })
 
 // ---- 分配 ----
 const dists: ProbabilityDistribution[] = ['normal', 'lognormal', 'weibull']
@@ -287,18 +314,21 @@ const fits = computed(() => {
   return seriesList.value
     .map((s, i) => ({ name: s.name, color: s.color ?? chartPalette.categorical[i] ?? chartPalette.other, fit: fitProbability(s.values, dist.value) }))
     .filter((f): f is { name: string; color: string; fit: ProbabilityFit } => f.fit !== null)
-    .map((f) => ({ ...f, keys: uniqueKeys(f.fit.points.map((pt) => pt.value)) }))
+    .map((f) => ({ ...f, keys: many.value ? [] : uniqueKeys(f.fit.points.map((pt) => pt.value)) }))
 })
+/** 點太多：合成路徑來畫，用座標找指到哪一點 */
+const many = computed(() => seriesList.value.reduce((n, s) => n + s.values.length, 0) > MANY_DOTS)
+useTouchHover(containerRef, { clear: clearHover, marks: '[data-point]', data: () => many.value && seriesList.value })
 
 // ---- 版面 ----
 const M = { top: 26, right: 14, bottom: 40, left: 46 }
 const clipId = `pp-clip-${useId()}`
 const plotH = computed(() => Math.max(10, effectiveHeight.value - M.top - M.bottom))
-const maxN = computed(() => Math.max(3, ...fits.value.map((f) => f.fit.n)))
+const maxN = computed(() => maxOf(fits.value.map((f) => f.fit.n), 3))
 const yTickList = computed(() => probabilityTicks(dist.value, maxN.value, plotH.value < 220))
 const yDomain = computed(() => {
   const ys = yTickList.value.map((t) => probToY(t, dist.value))
-  return [Math.min(...ys), Math.max(...ys)] as [number, number]
+  return extentOf(ys) as [number, number]
 })
 const y = computed(() => d3.scaleLinear().domain(yDomain.value).range([M.top + plotH.value, M.top]))
 /** 有效的規格界限（對數座標下 ≤ 0 的略過） */
@@ -350,6 +380,44 @@ function outside(fit: ProbabilityFit, pt: ProbabilityPoint): boolean {
   if (!props.showBand || fit.ad !== fit.ad) return false
   const yy = probToY(pt.p, dist.value)
   return Math.abs(valueToX(pt.value, dist.value) - fitX(fit, yy)) > bandHalfWidth(fit, yy)
+}
+
+// ---- 點很多時 ----
+const pointX = (pt: ProbabilityPoint) => x.value(valueToX(pt.value, dist.value))
+const pointY = (pt: ProbabilityPoint) => y.value(probToY(pt.p, dist.value))
+const dots = computed(() => (many.value ? fits.value.map((f) => ({ px: Float64Array.from(f.fit.points, pointX), py: Float64Array.from(f.fit.points, pointY) })) : []))
+/** 每組最多兩條路徑：在信賴帶裡的、落在外面的 */
+const layers = computed(() =>
+  dots.value.map(({ px, py }, si) => {
+    const { fit, color } = fits.value[si]
+    return dotLayers(px, py, (k) => ({ color: outside(fit, fit.points[k]) ? chartPalette.critical : color }))
+  })
+)
+/** 滑過、選取的點 */
+const marked = computed(() => {
+  if (!many.value) return []
+  const h = hover.value
+  const s = selectedInfo.value
+  const at = h && fits.value[h.si].fit.points.find((q) => q.index === h.index)
+  const same = s && h?.si === s.si && h.index === s.pt.index
+  return [...(at && !same ? [{ key: 'hover', si: h!.si, pt: at, selected: false }] : []), ...(s ? [{ key: 'selected', si: s.si, pt: s.pt, selected: true }] : [])].map((m) => ({
+    ...m,
+    x: pointX(m.pt),
+    y: pointY(m.pt),
+    color: outside(fits.value[m.si].fit, m.pt) ? chartPalette.critical : fits.value[m.si].color,
+  }))
+})
+/** 圖上的位置最近的是哪一點 */
+function pointNear(at: { x: number; y: number }): { si: number; pt: ProbabilityPoint } | null {
+  let best: { si: number; pt: ProbabilityPoint } | null = null
+  let reach = 8
+  dots.value.forEach(({ px, py }, si) => {
+    const k = nearestPointIndex(px, py, at.x, at.y, reach)
+    if (k < 0) return
+    best = { si, pt: fits.value[si].fit.points[k] }
+    reach = Math.hypot(px[k] - at.x, py[k] - at.y)
+  })
+  return best
 }
 
 // ---- 文字 ----
@@ -516,11 +584,24 @@ function setProbe(p: number | null): void {
   emit('update:probe', p)
   liveText.value = p === null ? i18n.value.probability.cleared : probeText.value
 }
+function localPoint(event: MouseEvent): { x: number; y: number } {
+  const rect = (event.currentTarget as SVGElement | null)?.ownerSVGElement?.getBoundingClientRect()
+  return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
+}
+/** 點很多時沒有各自的元素：游標附近的那一點 */
+function onPlotMove(event: MouseEvent): void {
+  if (!many.value) return
+  const near = pointNear(localPoint(event))
+  hover.value = near && { si: near.si, index: near.pt.index }
+}
 function onPlotClick(event: MouseEvent): void {
-  const svg = (event.currentTarget as SVGElement | null)?.ownerSVGElement
-  const rect = svg?.getBoundingClientRect()
-  const py = event.clientY - (rect?.top ?? 0)
-  const p = yToProb(y.value.invert(py), dist.value)
+  const at = localPoint(event)
+  const near = many.value ? pointNear(at) : null
+  if (near) {
+    activate(near.si, near.pt)
+    return
+  }
+  const p = yToProb(y.value.invert(at.y), dist.value)
   setProbe(Math.min(0.999, Math.max(0.001, Math.round(p * 1000) / 1000)))
 }
 

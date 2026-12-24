@@ -140,8 +140,36 @@
             </g>
           </g>
 
+          <!-- 點很多時合成路徑、自己一層（滑過時不用重畫），用座標找指到哪一點；滑過、選取的另外畫 -->
+          <g v-if="many">
+            <g class="will-change-transform" pointer-events="none">
+              <path
+                v-for="l in layers"
+                :key="l.key"
+                :d="l.d"
+                fill="none"
+                :stroke-width="dotR * 2"
+                stroke-linecap="round"
+                :style="{ stroke: l.color }"
+                :stroke-opacity="l.dim ? 0.2 : 0.9"
+                data-dots
+              />
+            </g>
+            <circle
+              v-for="pv in marked"
+              :key="pv.p.index"
+              :cx="pv.x"
+              :cy="pv.y"
+              :r="pv.strong ? props.pointRadius + 2 : props.pointRadius"
+              :style="{ fill: pv.color, stroke: chartTheme.text }"
+              stroke-width="2"
+              pointer-events="none"
+              :data-marked="pv.p.key"
+            />
+            <rect :x="-12" :y="-12" :width="side + 24" :height="triH + 24" fill="transparent" :class="{ 'cursor-pointer': cur !== null }" data-hit @mousemove="onPlotMove" @click="onPlotClick" />
+          </g>
           <!-- 點 -->
-          <g>
+          <g v-else>
             <g
               v-for="(pv, i) in pointViews"
               :key="keys[i]"
@@ -217,9 +245,9 @@
       >{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
+        <caption>{{ t.tableCaption(props.title || t.title) }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.item }}</th>
@@ -228,14 +256,14 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in points" :key="p.index">
+          <tr v-for="p in tableRows" :key="p.index">
             <th scope="row">{{ p.label }}</th>
             <td v-if="props.groupField">{{ p.group }}</td>
             <td v-for="ax in AXES" :key="ax">{{ pct(p[ax]) }}</td>
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -243,8 +271,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -273,7 +303,9 @@ import {
   type TernaryPoint,
   type TernaryShares,
 } from './utils/ternary'
+import { nearestPointIndex } from './utils/largeData'
 import { numberText } from './utils/numberText'
+import { MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 
@@ -398,14 +430,6 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
-useTouchHover(containerRef, {
-  clear: () => {
-    clearHover()
-    legendHover.value = null
-  },
-  marks: '[data-point]',
-})
-
 const AXES: TernaryAxis[] = ['a', 'b', 'c']
 
 // === 資料 ===
@@ -570,21 +594,31 @@ const cur = computed(() => (tooltipVisible.value ? active.value : null))
 const selPoint = computed(() => (props.selected === null ? null : (points.value.find((p) => p.key === String(props.selected)) ?? null)))
 
 const positions = computed(() => points.value.map((p) => xy(p)))
-const pointViews = computed(() =>
-  points.value.map((p, i) => {
-    const selected = !!selPoint.value && selPoint.value.index === p.index
-    const strong = cur.value === i
-    return {
-      p,
-      x: positions.value[i].x,
-      y: positions.value[i].y,
-      color: colorOfGroup(p.group),
-      selected,
-      strong,
-      dim: legendHover.value !== null ? p.group !== legendHover.value : (!!zoneView.value && !strong && p[zoneView.value.def.axis] < zoneView.value.def.min) || (!!selPoint.value && !selected && !strong),
-    }
-  })
-)
+/** 圖例滑過別組、不在選的區域裡、選了別的點 */
+const dimmed = (p: TernaryPoint) => (legendHover.value !== null ? p.group !== legendHover.value : (!!zoneView.value && p[zoneView.value.def.axis] < zoneView.value.def.min) || (!!selPoint.value && selPoint.value.index !== p.index))
+const viewOf = (p: TernaryPoint, i: number) => {
+  const strong = cur.value === i
+  return { p, ...positions.value[i], color: colorOfGroup(p.group), selected: selPoint.value?.index === p.index, strong, dim: dimmed(p) && (legendHover.value !== null || !strong) }
+}
+const pointViews = computed(() => points.value.map(viewOf))
+
+/** 點太多：合成路徑來畫 */
+const many = computed(() => points.value.length > MANY_DOTS)
+const dotR = computed(() => dotRadius(points.value.length, props.pointRadius))
+const at = computed(() => ({ px: Float64Array.from(positions.value, (p) => p.x), py: Float64Array.from(positions.value, (p) => p.y) }))
+const layers = computed(() => (many.value ? dotLayers(at.value.px, at.value.py, (i) => ({ color: colorOfGroup(points.value[i].group), dim: dimmed(points.value[i]) }), { r: dotR.value }) : []))
+const marked = computed(() => {
+  const i = selPoint.value ? points.value.indexOf(selPoint.value) : null
+  return [...new Set([i, cur.value])].flatMap((k) => (k === null || !points.value[k] ? [] : [viewOf(points.value[k], k)]))
+})
+useTouchHover(containerRef, {
+  clear: () => {
+    clearHover()
+    legendHover.value = null
+  },
+  marks: '[data-point], [data-hit]',
+  data: () => many.value && points.value,
+})
 const meanViews = computed(() =>
   ternaryMeans(points.value).map((m) => ({ ...m, ...xy(m), color: colorOfGroup(m.group), dim: legendHover.value !== null && m.group !== legendHover.value }))
 )
@@ -611,6 +645,8 @@ const tooltipZones = computed(() => {
   return p ? zoneViews.value.filter((z) => p[z.def.axis] >= z.def.min) : []
 })
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => points.value)
 useKeepFocus()
 const tooltipStyle = computed(() => {
   if (cur.value === null) return {}
@@ -630,6 +666,19 @@ function show(i: number): void {
   tooltipVisible.value = true
   liveText.value = pointText(p)
   emit('point-hover', p)
+}
+/** 點很多時沒有各自的元素：找游標旁邊的那一點 */
+function pointNear(event: MouseEvent): number {
+  const box = (event.currentTarget as SVGElement).ownerSVGElement!.getBoundingClientRect()
+  return nearestPointIndex(at.value.px, at.value.py, event.clientX - box.left - origin.value.x, event.clientY - box.top - origin.value.y, props.pointRadius + 5)
+}
+function onPlotMove(event: MouseEvent): void {
+  const i = pointNear(event)
+  if (i < 0) clearHover()
+  else show(i)
+}
+function onPlotClick(event: MouseEvent): void {
+  toggleSelect(pointNear(event))
 }
 function clearHover(): void {
   if (!tooltipVisible.value) return

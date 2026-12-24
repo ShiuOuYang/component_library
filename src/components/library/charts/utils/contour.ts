@@ -9,6 +9,7 @@
  * - 駐點（梯度為 0）：二次項矩陣正定 → 最小值、負定 → 最大值、不定 → 鞍點。
  * - 最佳點：在指定範圍內格點搜尋（最大、最小或最接近目標值）。
  */
+import { extentOf } from './extent'
 
 export type ContourModelKind = 'quadratic' | 'interaction' | 'linear'
 
@@ -72,8 +73,8 @@ const basis = (u: number, v: number) => [1, u, v, u * u, v * v, u * v]
 export function fitResponseSurface(points: ContourPoint[], prefer: ContourModelKind = 'quadratic'): ContourModel | null {
   const pts = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z))
   if (pts.length < 3) return null
-  const [x0, x1] = [Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x))]
-  const [y0, y1] = [Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.y))]
+  const [x0, x1] = extentOf(pts.map((p) => p.x))
+  const [y0, y1] = extentOf(pts.map((p) => p.y))
   if (x1 === x0 || y1 === y0) return null
   const center: [number, number] = [(x0 + x1) / 2, (y0 + y1) / 2]
   const half: [number, number] = [(x1 - x0) / 2, (y1 - y0) / 2]

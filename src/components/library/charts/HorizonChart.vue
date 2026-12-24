@@ -49,32 +49,32 @@
           :transform="`translate(0, ${rowTop(i)})`"
           :data-row="r.name"
           :data-selected="isSel(r) || undefined"
-          :style="{ opacity: activeRow !== null && activeRow !== i ? 0.45 : 1 }"
+          :style="{ opacity: activeRow !== null && activeRow !== i ? 0.45 : 1, willChange: many ? 'opacity' : undefined }"
           class="cursor-pointer"
           @mouseenter="activeRow = i"
           @click="onRowClick(r)"
         >
           <rect :x="plotLeft" :y="0" :width="plotWidth" :height="rowH" :style="{ fill: chartTheme.surfaceMuted }" />
-          <g :clip-path="`url(#${uid}-clip)`">
+          <g :clip-path="`url(#${uid}-clip)`" :class="{ 'will-change-transform': many }">
             <template v-for="side in ([1, -1] as const)" :key="side">
-              <path v-for="b in props.bands" :key="b" :d="bandPath(r, side, b - 1)" :style="{ fill: bandColor(side, b - 1) }" :data-band="`${side > 0 ? 'p' : 'n'}${b - 1}`" />
+              <path v-for="b in props.bands" :key="b" :d="bandPaths[i][side][b - 1]" :style="{ fill: bandColor(side, b - 1) }" :data-band="`${side > 0 ? 'p' : 'n'}${b - 1}`" />
             </template>
           </g>
           <rect v-if="isSel(r)" :x="0" :y="2" width="3" :height="Math.max(2, rowH - 4)" rx="1.5" :style="{ fill: chartTheme.accent }" data-selected-mark />
           <text :x="plotLeft - 8" :y="rowH / 2" dy="0.35em" text-anchor="end" font-size="12" :font-weight="isSel(r) ? 600 : undefined" :style="{ fill: chartTheme.text }"><title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}</text>
           <text
-            v-if="props.showValues && readout(r)"
+            v-if="readouts[i]"
             :x="chartWidth - 4"
             :y="rowH / 2"
             dy="0.35em"
             text-anchor="end"
             font-size="11"
             font-weight="600"
-            :style="{ fill: readout(r)!.color }"
-            :data-range-mean="readout(r)!.range || undefined"
+            :style="{ fill: readouts[i]!.color }"
+            :data-range-mean="readouts[i]!.range || undefined"
             data-readout
           >
-            {{ readout(r)!.text }}
+            {{ readouts[i]!.text }}
           </text>
           <rect v-if="kbActive && activeRow === i" :x="plotLeft - 1" :y="-1" :width="plotWidth + 2" :height="rowH + 2" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
         </g>
@@ -124,7 +124,7 @@
       <button type="button" class="hz-link ml-auto" data-export-ignore data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.horizon.title }}</caption>
         <thead>
@@ -151,7 +151,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p :id="`${uid}-hint`" class="sr-only">{{ i18n.horizon.hint }}</p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
@@ -160,6 +160,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useSpanDrag } from './composables/useSpanDrag'
@@ -190,9 +191,11 @@ import {
   type HorizonTime,
 } from './utils/horizon'
 import { numberText } from './utils/numberText'
+import { MANY_DOTS, lineRows } from './utils/thin'
 import type { XDomain } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { maxOf } from './utils/extent'
 
 /**
  * HorizonChart —— 地平線圖（大量時間序列）
@@ -302,7 +305,7 @@ const selSet = computed(() => new Set(selLocal.value))
 const isSel = (r: HorizonRow) => selSet.value.has(r.name)
 /** 顯示順序：釘選的列（依原本排序）在最上面 */
 const ordered = computed(() => (props.pinSelected && selLocal.value.length ? [...baseOrdered.value.filter(isSel), ...baseOrdered.value.filter((r) => !isSel(r))] : baseOrdered.value))
-const sharedMax = computed(() => Math.max(0, ...rows.value.map((r) => r.stats?.maxAbs ?? 0)))
+const sharedMax = computed(() => maxOf(rows.value.map((r) => r.stats?.maxAbs ?? 0), 0))
 const sharedBand = computed(() => bandSize(sharedMax.value, props.bands))
 const bandOf = (r: HorizonRow) => (props.scale === 'shared' ? sharedBand.value : bandSize(r.stats?.maxAbs ?? 0, props.bands))
 const times = computed(() => horizonTimes(rows.value))
@@ -344,18 +347,33 @@ const ticks = computed(() => {
 })
 
 // ---- 層 ----
-function bandPath(r: HorizonRow, side: 1 | -1, band: number): string {
-  const size = bandOf(r)
-  const h = rowH.value
-  return (
-    d3
-      .area<HorizonPoint>()
-      .defined((p) => p.d !== null)
-      .x((p) => x(p.t))
-      .y0(h)
-      .y1((p) => h - bandFraction(p.d, band, size, side)! * h)(r.points) ?? ''
-  )
-}
+/** ✅ 點很多時每一列的色帶各自一個圖層：滑到別列時其他列只變淡，不用重畫 */
+const many = computed(() => d3.sum(rows.value, (r) => r.points.length) > MANY_DOTS)
+/** ✅ 每一列每一層的形狀：滑過時不用重算 */
+const bandPaths = computed(() =>
+  ordered.value.map((r) => {
+    const size = bandOf(r)
+    const h = rowH.value
+    const px = r.points.map((p) => x(p.t))
+    const drawn = lineRows(px, r.points.map((p) => p.d ?? NaN))
+    const area = (side: 1 | -1, band: number) => {
+      const level = drawn.map((k) => bandFraction(r.points[k].d, band, size, side))
+      return (
+        d3
+          .area<number>()
+          .defined((j) => level[j] !== null)
+          .x((j) => px[drawn[j]])
+          .y0(h)
+          .y1((j) => h - level[j]! * h)(
+          // 一直沒到這一層（或一直超過）的一段平平的，只要頭尾
+          d3.range(drawn.length).filter((j) => level[j] !== level[j - 1] || level[j] !== level[j + 1]),
+        ) ?? ''
+      )
+    }
+    const bands = d3.range(props.bands)
+    return { 1: bands.map((b) => area(1, b)), [-1]: bands.map((b) => area(-1, b)) } as Record<1 | -1, string[]>
+  }),
+)
 /** 第 band 層的顏色：越外層越深 */
 function bandColor(side: 1 | -1, band: number): string {
   const c = side > 0 ? props.positiveColor : props.negativeColor
@@ -400,8 +418,10 @@ const orderedKeys = computed(() => ordered.value.map((r) => keys.value[r.index])
 const activeRow = useItemCursor(() => orderedKeys.value)
 const kbActive = ref(false)
 
+/** 每一列的資料大約隔多久一點 */
+const steps = computed(() => new Map(rows.value.map((r) => [r, typicalStep(r.points)])))
 function valueAt(r: HorizonRow, t: number): HorizonPoint | null {
-  const p = pointAt(r.points, t, typicalStep(r.points) * 1.5)
+  const p = pointAt(r.points, t, steps.value.get(r)! * 1.5)
   return p && p.v !== null ? p : null
 }
 function readout(r: HorizonRow): { text: string; color: string; range?: boolean } | null {
@@ -416,6 +436,7 @@ function readout(r: HorizonRow): { text: string; color: string; range?: boolean 
   if (!p || p.v === null) return null
   return { text: fmtValue(p.v, r.unit), color: p.d! > 0 ? chartTheme.danger : p.d! < 0 ? chartTheme.accent : chartTheme.textMuted }
 }
+const readouts = computed(() => (props.showValues ? ordered.value.map(readout) : []))
 function lines(r: HorizonRow, t: number | null): string[] {
   const s = i18n.value.horizon
   const out = [r.name]

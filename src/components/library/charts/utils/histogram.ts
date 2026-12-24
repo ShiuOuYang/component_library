@@ -9,6 +9,7 @@
  * 多組資料共用同一組 bins，才能疊在一起比較。
  */
 import { boxStats, kernelDensity, silvermanBandwidth, type BoxStats } from './boxPlot'
+import { maxOf, minOf } from './extent'
 
 export type BinMethod = 'fd' | 'sturges' | 'scott'
 export type HistogramNormalize = 'count' | 'percent' | 'density'
@@ -80,8 +81,8 @@ export function histogramBins(series: HistogramSeries[], o: HistogramOptions = {
   const all = used.flat()
   const outside = cleaned.map((xs, i) => xs.length - used[i].length)
   if (!all.length) return { bins: [], width: o.width ?? 1, totals: used.map(() => 0), outside }
-  let lo = o.range ? o.range[0] : Math.min(...all)
-  let hi = o.range ? o.range[1] : Math.max(...all)
+  let lo = o.range ? o.range[0] : minOf(all)
+  let hi = o.range ? o.range[1] : maxOf(all)
   if (hi === lo) {
     lo -= 0.5
     hi += 0.5

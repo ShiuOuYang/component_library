@@ -145,6 +145,7 @@ import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type Ca
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * CapabilityHistogram —— 直方圖 + 製程能力（Cp、Cpk、Pp、Ppk）
@@ -392,7 +393,7 @@ const M = computed(() => ({
 }))
 const plotWidth = computed(() => Math.max(0, chartWidth.value - M.value.left - M.value.right))
 /** 上方要留幾排給規格、目標、平均的文字 */
-const topPad = computed(() => Math.max(M.value.top, 8 - Math.min(0, ...markerViews.value.map((m) => (m.label ? m.label.y - 9 : 0)))))
+const topPad = computed(() => Math.max(M.value.top, 8 - minOf(markerViews.value.map((m) => (m.label ? m.label.y - 9 : 0)), 0)))
 const plotHeight = computed(() => Math.max(0, chartHeight.value - topPad.value - M.value.bottom))
 
 // === 分組 ===
@@ -411,8 +412,8 @@ function autoBinCount(vs: number[]): number {
 const bins = computed<HistogramBin[]>(() => {
   const vs = values.value
   if (!vs.length) return []
-  const lo = Math.min(...vs)
-  const hi = Math.max(...vs)
+  const lo = minOf(vs)
+  const hi = maxOf(vs)
   const count = props.binCount && props.binCount > 0 ? Math.floor(props.binCount) : autoBinCount(vs)
   // 🔧 所有值都一樣時給一點寬度，否則只有一個寬度 0 的組
   const [a, b] = lo === hi ? [lo - 0.5, hi + 0.5] : [lo, hi]
@@ -443,8 +444,8 @@ const xDomain = computed<[number, number]>(() => {
   for (const v of [lslLocal.value, uslLocal.value, spec(props.target)]) if (v !== null) pts.push(v)
   if (Number.isFinite(c.mean) && Number.isFinite(c.sigmaOverall)) pts.push(c.mean - 3 * c.sigmaOverall, c.mean + 3 * c.sigmaOverall)
   if (!pts.length) return [0, 1]
-  let lo = Math.min(...pts)
-  let hi = Math.max(...pts)
+  let lo = minOf(pts)
+  let hi = maxOf(pts)
   if (lo === hi) {
     lo -= 1
     hi += 1

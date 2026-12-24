@@ -12,6 +12,7 @@
 
 import { estimateTextWidth, insideNames } from './chartText'
 import type { Box } from './labelPlacement'
+import { maxOf, minOf } from './extent'
 
 export interface SankeyNodeInput {
   id: string
@@ -135,7 +136,7 @@ export function sankeyLayout(nodesIn: SankeyNodeInput[], linksIn: SankeyLinkInpu
       if (!indeg.get(l.target)) queue.push(l.target)
     }
   }
-  const columns = nodes.length ? Math.max(...nodes.map((n) => n.column)) + 1 : 0
+  const columns = nodes.length ? maxOf(nodes.map((n) => n.column)) + 1 : 0
   if (opts.align !== 'left') for (const n of nodes) if (!n.outgoing.length && n.incoming.length) n.column = columns - 1
 
   // 2. 節點值與比例
@@ -143,9 +144,7 @@ export function sankeyLayout(nodesIn: SankeyNodeInput[], linksIn: SankeyLinkInpu
   for (const n of nodes) n.value = Math.max(sum(n.incoming), sum(n.outgoing))
   const cols: SankeyNode[][] = Array.from({ length: columns }, () => [])
   for (const n of nodes) cols[n.column].push(n)
-  const ky = Math.min(
-    ...cols.filter((c) => c.length).map((c) => (opts.height - (c.length - 1) * padding) / Math.max(1e-9, c.reduce((s, n) => s + n.value, 0)))
-  )
+  const ky = minOf(cols.filter((c) => c.length).map((c) => (opts.height - (c.length - 1) * padding) / Math.max(1e-9, c.reduce((s, n) => s + n.value, 0))))
   const scale = Number.isFinite(ky) && ky > 0 ? ky : 0
   const step = columns > 1 ? (opts.width - nodeWidth) / (columns - 1) : 0
   for (const n of nodes) {

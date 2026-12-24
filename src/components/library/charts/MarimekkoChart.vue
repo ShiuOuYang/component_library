@@ -192,7 +192,7 @@
       </div>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || t.title }}</caption>
         <thead>
@@ -210,7 +210,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p :id="hintId" class="sr-only">{{ t.hint }}{{ props.columnSelectable ? t.columnHint : '' }}</p>
     <span class="sr-only" aria-live="polite" data-live>{{ announcement }}</span>
   </div>
@@ -219,6 +219,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'

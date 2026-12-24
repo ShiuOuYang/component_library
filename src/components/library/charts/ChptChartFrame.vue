@@ -158,6 +158,7 @@ import { useExpandPanel } from './composables/useExpandPanel'
 import { provideFrameHeight } from './composables/useFrameHeight'
 import { csvBlob, downloadBlob, exportChart } from './utils/chartExport'
 import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColumn, type DataTableColumn, type DataTableSort } from './utils/dataTable'
+import { maxOf } from './utils/extent'
 
 /**
  * ChptChartFrame（CHPT 主題） - 圖表外框
@@ -414,7 +415,7 @@ function captureImage(format: 'png' | 'svg'): Promise<Blob> {
   undo.unshift(() => positions.forEach(([n, left, top]) => (left || top) && n.scrollTo({ left, top, behavior: 'instant' })))
   // 加寬到不用捲：捲動區在分欄裡時只分到一部分寬度，多試幾次
   for (let i = 0, width = el.offsetWidth; i < 4; i++) {
-    const hidden = Math.max(0, ...scrollers.filter(scrollsX).map((n) => n.scrollWidth - n.clientWidth))
+    const hidden = maxOf(scrollers.filter(scrollsX).map((n) => n.scrollWidth - n.clientWidth), 0)
     if (!hidden) break
     width += hidden
     undo.push(restyle(el, { right: 'auto', bottom: 'auto', maxWidth: 'none', flex: 'none', width: `${width}px` }))

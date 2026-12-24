@@ -100,6 +100,25 @@ export default defineConfigWithVueTs(
   },
 
   {
+    // 圖表吃的是整批資料：把陣列攤開成參數，幾萬筆就超過瀏覽器的上限（RangeError），整張圖不見
+    name: 'library/charts-no-spread-extent',
+    files: ['src/components/library/charts/**/*.{ts,vue}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.object.name="Math"][callee.property.name=/^(min|max|hypot)$/] > SpreadElement',
+          message: '資料多時會超過參數上限而出錯，改用 utils/extent 的 minOf、maxOf、extentOf',
+        },
+        {
+          selector: 'CallExpression[callee.property.name=/^(push|unshift)$/] > SpreadElement',
+          message: '資料多時會超過參數上限而出錯，改用 concat 或逐筆加入',
+        },
+      ],
+    },
+  },
+
+  {
     // Node 端的設定檔與腳本
     name: 'app/node-files',
     files: [

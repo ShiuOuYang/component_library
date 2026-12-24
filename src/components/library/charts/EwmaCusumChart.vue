@@ -64,20 +64,20 @@
             </template>
             <!-- 中心線與界限（界限隨點數展開） -->
             <line :x1="M.l" :x2="svgWidth - M.r" :y1="ewY(ew.mu0)" :y2="ewY(ew.mu0)" :style="{ stroke: chartTheme.textMuted }" data-center />
-            <path :d="limitPath('ucl')" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-ucl />
-            <path :d="limitPath('lcl')" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-lcl />
+            <path :d="limitPaths.ucl" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-ucl />
+            <path :d="limitPaths.lcl" fill="none" stroke-dasharray="5 3" :style="{ stroke: chartPalette.critical }" data-lcl />
             <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.ucl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">{{ limitTexts.ucl }}</text>
             <text :x="svgWidth - M.r + 4" :y="ewY(ew.mu0)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.textMuted }">{{ limitTexts.mu0 }}</text>
             <text :x="svgWidth - M.r + 4" :y="ewY(lastPoint.lcl)" dy="0.35em" font-size="9" :style="{ fill: chartTheme.danger }">{{ limitTexts.lcl }}</text>
           </g>
           <!-- 原始量測值（淡） -->
           <g v-if="props.showData" aria-hidden="true">
-            <circle v-for="p in ew.points" :key="`x${p.index}`" :cx="x(p.index)" :cy="ewY(p.x)" r="2" :style="{ fill: chartTheme.textMuted, opacity: 0.45 }" data-raw />
+            <circle v-for="p in drawnEw" :key="`x${p.index}`" :cx="x(p.index)" :cy="ewY(p.x)" r="2" :style="{ fill: chartTheme.textMuted, opacity: 0.45 }" data-raw />
           </g>
           <path :d="ewmaPath" fill="none" stroke-width="2" :style="{ stroke: chartPalette.primary }" aria-hidden="true" data-ewma-line />
           <g aria-hidden="true">
             <circle
-              v-for="p in ew.points"
+              v-for="p in drawnEw"
               :key="`z${p.index}`"
               :cx="x(p.index)"
               :cy="ewY(p.z)"
@@ -104,10 +104,10 @@
               <text :x="x(cs.shift.onset) + 4" :y="csPanel.top + 10" font-size="9" :style="{ fill: chartTheme.warning }">{{ t.onset }}</text>
             </g>
           </g>
-          <path :d="cusumPath('cPlus')" fill="none" stroke-width="1.75" :style="{ stroke: chartPalette.categorical[0] }" aria-hidden="true" data-cplus />
-          <path :d="cusumPath('cMinus')" fill="none" stroke-width="1.75" :style="{ stroke: chartPalette.categorical[1] }" aria-hidden="true" data-cminus />
+          <path :d="cusumPaths.cPlus" fill="none" stroke-width="1.75" :style="{ stroke: chartPalette.categorical[0] }" aria-hidden="true" data-cplus />
+          <path :d="cusumPaths.cMinus" fill="none" stroke-width="1.75" :style="{ stroke: chartPalette.categorical[1] }" aria-hidden="true" data-cminus />
           <g aria-hidden="true">
-            <template v-for="p in cs.points" :key="`c${p.index}`">
+            <template v-for="p in drawnCs" :key="`c${p.index}`">
               <circle v-if="p.signal" :cx="x(p.index)" :cy="csY(p.signal === 'up' ? p.cPlus : -p.cMinus)" r="3.5" :style="{ fill: chartPalette.critical, stroke: chartTheme.surface }" data-cusum-signal />
             </template>
           </g>
@@ -181,9 +181,9 @@
       <button type="button" class="ec-link ml-auto" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ props.title || t.title }}</caption>
+        <caption>{{ props.title || t.title }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th scope="col">{{ t.sample }}</th>
@@ -195,7 +195,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(v, i) in series.values" :key="i">
+          <tr v-for="(v, i) in tableRows" :key="i">
             <td>{{ series.labels[i] }}</td>
             <td>{{ fmt(v) }}</td>
             <td v-if="showEwma">{{ fmt(ew.points[i].z) }}{{ ew.points[i].signal ? ` ${t.outOfControl}` : '' }}</td>
@@ -205,7 +205,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -213,10 +213,13 @@
 <script setup lang="ts">
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
+import { useDrawnRange } from './composables/useDrawnRange'
 import { useFollowItem } from './composables/useFollowItem'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -229,6 +232,7 @@ import { spanDecimals, ticksFormat } from './utils/numberText'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { maxOf } from './utils/extent'
 
 /**
  * EwmaCusumChart —— 小偏移管制圖
@@ -368,24 +372,39 @@ const ewY = (v: number) => ewScale.value(v)
 const ewTicks = computed(() => ewScale.value.ticks(Math.max(2, Math.floor((ewPanel.value.bottom - ewPanel.value.top) / 40))))
 const csScale = computed(() => {
   const H = Number.isFinite(cs.value.H) ? cs.value.H : 1
-  const up = Math.max(H, ...cs.value.points.map((p) => p.cPlus)) * 1.1
-  const down = Math.max(H, ...cs.value.points.map((p) => p.cMinus)) * 1.1
+  const up = maxOf(cs.value.points.map((p) => p.cPlus), H) * 1.1
+  const down = maxOf(cs.value.points.map((p) => p.cMinus), H) * 1.1
   return d3.scaleLinear().domain([-down, up]).range([csPanel.value.bottom, csPanel.value.top])
 })
 const csY = (v: number) => csScale.value(v)
 
-const ewmaPath = computed(() => d3.line<EwmaPoint>().x((p) => x(p.index)).y((p) => ewY(p.z))(ew.value.points) ?? '')
-const limitPath = (which: 'ucl' | 'lcl') =>
-  d3
-    .line<EwmaPoint>()
-    .defined((p) => Number.isFinite(p[which]))
-    .x((p) => x(p.index))
-    .y((p) => ewY(p[which]))
-    .curve(d3.curveStepAfter)(ew.value.points) ?? ''
-const cusumPath = (which: 'cPlus' | 'cMinus') => d3.line<CusumPoint>().x((p) => x(p.index)).y((p) => csY(which === 'cPlus' ? p.cPlus : -p.cMinus))(cs.value.points) ?? ''
+/** 點很多時只畫看得到的那一段 */
+const drawnEw = computed(() => ew.value.points.slice(...drawn.value))
+const drawnCs = computed(() => cs.value.points.slice(...drawn.value))
+const ewmaPath = computed(() => d3.line<EwmaPoint>().x((p) => x(p.index)).y((p) => ewY(p.z))(drawnEw.value) ?? '')
+/** 界限展開後就不再變：一樣高的不用每一點都畫 */
+const limitPaths = computed(() => {
+  const path = (which: 'ucl' | 'lcl') => {
+    const { points } = ew.value
+    return (
+      d3
+        .line<EwmaPoint>()
+        .defined((p) => Number.isFinite(p[which]))
+        .x((p) => x(p.index))
+        .y((p) => ewY(p[which]))
+        .curve(d3.curveStepAfter)(points.filter((p, i) => i === points.length - 1 || p[which] !== points[i - 1]?.[which])) ?? ''
+    )
+  }
+  return { ucl: path('ucl'), lcl: path('lcl') }
+})
+const cusumPaths = computed(() => {
+  const path = (y: (p: CusumPoint) => number) => d3.line<CusumPoint>().x((p) => x(p.index)).y((p) => csY(y(p)))(drawnCs.value) ?? ''
+  return { cPlus: path((p) => p.cPlus), cMinus: path((p) => -p.cMinus) }
+})
 
 /** x 軸刻度：大約每 60px 一個 */
-const xTicks = computed(() => pointTicks(series.value.labels, { at: x, step: x(1) - x(0), fontSize: 10, width: svgWidth.value, least: 60 }))
+const allTicks = computed(() => pointTicks(series.value.labels, { at: x, step: x(1) - x(0), fontSize: 10, width: svgWidth.value, least: 60 }))
+const xTicks = computed(() => allTicks.value.filter((tk) => tk.i >= drawn.value[0] && tk.i < drawn.value[1]))
 
 // ---- 數字格式 ----
 /** 資料的範圍很窄時（10,000.1～10,000.4、0.0012～0.0014）多留幾位小數 */
@@ -416,8 +435,9 @@ const axisTicks = computed(() => [
 const fmtNum = (v: number) => String(Number(v.toFixed(3)))
 
 /** 資料更新後怎麼認出同一個樣本：沒有標籤欄位的看內容，最後一點的數值還在變時看位置 */
+const samples = computed(() => series.value.rows.map((i) => props.data[i]))
 const sameSample = {
-  items: () => series.value.rows.map((i) => props.data[i]),
+  items: () => samples.value,
   id: (d: (typeof props.data)[number]) => (props.label && typeof d === 'object' ? d[props.label] : null),
   mark: rowMark,
   stay: true,
@@ -431,6 +451,7 @@ const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
   initial: () => (selLocal.value === null ? null : x(selLocal.value)),
   columns: { ...sameSample, x },
 })
+const drawn = useDrawnRange({ view, width: () => svgWidth.value, frame: () => effectiveWidth.value, latest: true, count: () => n.value, x })
 
 // ---- 互動：滑鼠、鍵盤（slider） ----
 const hoverIndex = ref<number | null>(null)
@@ -572,6 +593,8 @@ function pointLines(i: number): string[] {
 }
 const pointText = (i: number) => (n.value ? pointLines(i).join(', ') : '')
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => series.value.values)
 const tip = computed(() => {
   const i = active.value
   if (i === null || !n.value) return null

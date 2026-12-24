@@ -121,7 +121,7 @@
     </p>
 
     <!-- 給螢幕閱讀器的資料表：每一條流向 -->
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.sankey.title }}</caption>
         <thead>
@@ -131,13 +131,14 @@
           <tr v-for="l in layout.links" :key="`t${l.index}`"><td>{{ l.source.label }}</td><td>{{ l.target.label }}</td><td>{{ fmtValue(l.value) }}</td></tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'

@@ -73,6 +73,7 @@
       <g
         v-for="row in rowViews"
         :key="row.key"
+        v-memo="[row, hover?.row === row.index, selectedRowLocal === row.key, highlightLocal, rowsKey]"
         class="stl-row"
         :class="{ 'is-hovered': hover?.row === row.index, 'is-selected': selectedRowLocal === row.key }"
         :data-row="row.key"
@@ -221,6 +222,7 @@ import {
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { wheelModifierPressed } from './utils/largeData'
+import { maxOf } from './utils/extent'
 
 /**
  * StateTimeline —— 機台狀態時間軸
@@ -525,7 +527,7 @@ const plotLeft = computed(() => props.margin.left + labelColumn.value)
 const valueSummaryW = computed(() => Math.max(8 + estimateTextWidth(i18n.value.stateTimeline.utilization, 11), 28 + estimateTextWidth(fmtPercent(1), 12)) + 4)
 const compactSummaryW = computed(() => {
   const l = i18n.value.stateTimeline
-  return Math.max(valueSummaryW.value, 36 + estimateTextWidth(fmtPercent(1), 12) + Math.max(...[l.good, l.warning, l.critical].map((s) => estimateTextWidth(s, 11))))
+  return Math.max(valueSummaryW.value, 36 + estimateTextWidth(fmtPercent(1), 12) + maxOf([l.good, l.warning, l.critical].map((s) => estimateTextWidth(s, 11))))
 })
 /** 時間軸至少要有這麼寬，統計欄才放得下更多東西 */
 const MIN_PLOT = 160
@@ -800,6 +802,14 @@ const rowViews = computed<RowView[]>(() => {
     }
   })
 })
+
+/** ✅ 滑過時只重畫換了樣子的列；這些變了才全部重畫（v-memo 比的是同不同一個） */
+const rowsKey = computed(() => ({
+  colors: stateMap.value,
+  unknown: props.unknownStateColor,
+  at: [effectiveWidth.value, rowH.value, barHeight.value, labelRight.value, plotLeft.value, summaryLeft.value, props.margin.right],
+  summary: props.showSummary && summaryMode.value,
+}))
 
 const legendItems = computed(() => {
   const seen = new Set<string>()

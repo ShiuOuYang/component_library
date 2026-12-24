@@ -204,6 +204,7 @@ import { numberText, ticksFormat, wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
+import { maxOf } from './utils/extent'
 
 /**
  * HistogramChart —— 直方圖
@@ -420,7 +421,7 @@ const yMax = computed(() => {
   let m = 0
   for (const b of result.value.bins) {
     const hs = b.counts.map((c, si) => (isHidden(si) ? 0 : heightOf(c, si)))
-    m = Math.max(m, stacked.value ? hs.reduce((a, h) => a + h, 0) : Math.max(...hs))
+    m = Math.max(m, stacked.value ? hs.reduce((a, h) => a + h, 0) : maxOf(hs))
   }
   if (props.showDensity) {
     for (const [si, s] of props.series.entries()) {
@@ -462,7 +463,7 @@ function segments(b: HistogramBucket) {
 /** 一格的堆疊（或最高）頂端，鍵盤時 tooltip 對準這裡 */
 function binTop(b: HistogramBucket): number {
   const hs = b.counts.map((c, si) => (isHidden(si) ? 0 : heightOf(c, si)))
-  return sy(stacked.value ? hs.reduce((a, h) => a + h, 0) : Math.max(0, ...hs))
+  return sy(stacked.value ? hs.reduce((a, h) => a + h, 0) : maxOf(hs, 0))
 }
 
 // ---- 互動：滑過、鍵盤、點擊 ----

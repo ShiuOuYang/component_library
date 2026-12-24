@@ -273,6 +273,7 @@ import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { nameClipper } from '../shared/textClip'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * SpaghettiDiagram —— 動線圖（人員 / 物料在廠區內的移動路線）
@@ -410,7 +411,7 @@ const bounds = computed(() => {
   const xs = [...all.flatMap((s) => [s.x - (s.w ?? 2) / 2, s.x + (s.w ?? 2) / 2]), ...props.zones.flatMap((z) => [z.x, z.x + z.w])]
   const ys = [...all.flatMap((s) => [s.y - (s.h ?? 1.4) / 2, s.y + (s.h ?? 1.4) / 2]), ...props.zones.flatMap((z) => [z.y, z.y + z.h])]
   if (!xs.length) return { x0: 0, y0: 0, x1: 10, y1: 10 }
-  return { x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 2 }
+  return { x0: minOf(xs) - 1, y0: minOf(ys) - 1, x1: maxOf(xs) + 1, y1: maxOf(ys) + 2 }
 })
 const totalW = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 改善前後並排（窄的時候上下疊） */

@@ -144,7 +144,7 @@
       </div>
 
       <!-- 給螢幕閱讀器：焦點的子節點 -->
-      <div class="sr-only">
+      <ChartHiddenTable>
         <table>
           <caption>{{ t.tableCaption(focusNode?.name || rootName) }}</caption>
           <thead>
@@ -162,7 +162,7 @@
             </tr>
           </tbody>
         </table>
-      </div>
+      </ChartHiddenTable>
     </template>
   </div>
 </template>
@@ -170,6 +170,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'

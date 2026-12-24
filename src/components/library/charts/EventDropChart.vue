@@ -130,8 +130,22 @@
             fill-opacity="0.18"
             :data-burst="b.key"
           />
+          <!-- 很多時同一類型合成一條路徑、自己一層（滑過時不用重畫），選取的另外畫 -->
+          <g v-if="many" class="will-change-transform">
+            <path
+              v-for="l in layers"
+              :key="l.key"
+              :d="l.d"
+              fill="none"
+              stroke-width="7"
+              stroke-linecap="round"
+              :style="{ stroke: l.color }"
+              :stroke-opacity="l.dim ? (relatedSet.size ? 0.25 : 0.45) : 0.85"
+              data-dots
+            />
+          </g>
           <circle
-            v-for="d in dots"
+            v-for="d in many ? selectedDot : dots"
             :key="d.it.index"
             :cx="d.x"
             :cy="d.y"
@@ -218,7 +232,7 @@
       <button type="button" class="edc-link" data-export-ignore data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -238,14 +252,15 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem } from './composables/useFollowItem'
@@ -258,9 +273,11 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
 import { numberText } from './utils/numberText'
+import { MANY_DOTS, dotLayers } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { maxOf } from './utils/extent'
 
 /**
  * EventDropChart —— 事件時間軸
@@ -363,7 +380,7 @@ const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart
 useTouchHover(containerRef, { clear: clearHover, marks: '[data-hit]', data: () => props.data })
 const i18n = useLocale()
 const t = computed(() => i18n.value.eventDrop)
-const clipId = `edc-clip-${Math.random().toString(36).slice(2, 9)}`
+const clipId = `edc-clip-${useId()}`
 
 // === 資料 ===
 const items = computed(() => eventItems(props.data, { timeField: props.timeField, sourceField: props.sourceField, typeField: props.typeField, labelField: props.labelField }))
@@ -416,11 +433,11 @@ function setRange(r: [number, number] | null): void {
   liveText.value = next ? t.value.zoomed(rangeText(next[0], next[1])) : t.value.showAllDone
 }
 const visible = computed(() => eventsInRange(shownItems.value, domain.value))
-const rowCounts = computed(() => {
-  const m = new Map<string, number>()
-  for (const it of visible.value) m.set(it.source, (m.get(it.source) ?? 0) + 1)
-  return m
-})
+/** ✅ 先依來源分好：滑過時不用每次把全部的事件掃過 */
+const shownBySource = computed(() => d3.group(shownItems.value, (it) => it.source))
+const visibleBySource = computed(() => d3.group(visible.value, (it) => it.source))
+const rowItems = (source: string) => visibleBySource.value.get(source) ?? []
+const rowCounts = computed(() => new Map([...visibleBySource.value].map(([source, list]) => [source, list.length])))
 // 列的順序；筆數一樣時維持原本的先後
 const sortState = ref<EventDropSort>(props.sort)
 watch(
@@ -530,7 +547,7 @@ const OV_TOP = 14
 const OV_H = 30
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const M = computed(() => {
-  const widest = Math.max(24, ...rowSources.value.map((s) => estimateTextWidth(sourceName(s), 11)))
+  const widest = maxOf(rowSources.value.map((s) => estimateTextWidth(sourceName(s), 11)), 24)
   // 標籤寬 + 筆數（約 20px）+ 間距
   return { l: Math.min(Math.round(svgWidth.value * 0.3), Math.max(70, Math.ceil(widest) + 40)), r: 16, t: OV_TOP + OV_H + 12, b: 24 }
 })
@@ -564,7 +581,7 @@ const buckets = computed(() => eventBuckets(shownItems.value, fullDomain.value, 
 const peakBucket = computed(() => busiestBucket(buckets.value))
 const peak = computed(() => (peakBucket.value && peakBucket.value.count > 1 ? peakBucket.value : null))
 const ovBars = computed(() => {
-  const max = Math.max(1, ...buckets.value.map((b) => b.count))
+  const max = maxOf(buckets.value.map((b) => b.count), 1)
   return buckets.value.map((b) => {
     const x0 = ovXs.value(b.t0)
     const x1 = ovXs.value(b.t1)
@@ -587,7 +604,7 @@ const dots = computed(() => {
 })
 const tableRows = computed(() =>
   rowSources.value.map((s) => {
-    const list = visible.value.filter((it) => it.source === s)
+    const list = rowItems(s)
     return { source: s, count: list.length, first: list.length ? list[0].time : null, last: list.length ? list[list.length - 1].time : null }
   }),
 )
@@ -620,6 +637,19 @@ function setSelected(index: number | null): void {
 const relatedMs = computed(() => (props.relatedMinutes > 0 ? props.relatedMinutes * 60000 : 0))
 const related = computed(() => (relatedMs.value && selectedItem.value ? eventsAround(shownItems.value, selectedItem.value, relatedMs.value) : null))
 const relatedSet = computed(() => new Set(related.value ? [...related.value.before, ...related.value.after].map((it) => it.index) : []))
+/** ✅ 幾萬筆警報：一個類型一條路徑；選取時跟它前後相關的照舊，其他的變淡 */
+const many = computed(() => dots.value.length > MANY_DOTS)
+const layers = computed(() => {
+  if (!many.value) return []
+  const list = dots.value
+  return dotLayers(
+    list.map((d) => d.x),
+    list.map((d) => d.y),
+    (i) => ({ color: colorOf(list[i].it.type), dim: selIndex.value !== null && !relatedSet.value.has(list[i].it.index) }),
+    { r: 4 },
+  )
+})
+const selectedDot = computed(() => dots.value.filter((d) => d.it.index === selIndex.value))
 const relatedText = computed(() => {
   const r = related.value
   const it = selectedItem.value
@@ -651,11 +681,10 @@ const hoverItem = computed(() => (hoverIndex.value === null ? null : (visible.va
 const liveText = ref('')
 const hoverDot = computed(() => (hoverItem.value ? { x: xs.value(hoverItem.value.time), y: rowY(rowOf(hoverItem.value.source)) + rowH.value / 2 } : null))
 const tooltipVisible = computed(() => hoverItem.value !== null)
-const rowItems = (source: string) => visible.value.filter((it) => it.source === source)
 const tooltipData = computed<EventDropTooltip | null>(() => {
   const it = hoverItem.value
   if (!it) return null
-  const same = shownItems.value.filter((x) => x.source === it.source)
+  const same = shownBySource.value.get(it.source)!
   const k = same.indexOf(it)
   return { item: it, gapBefore: k > 0 ? it.time - same[k - 1].time : null }
 })

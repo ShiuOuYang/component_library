@@ -1,6 +1,7 @@
 /**
  * 排名變化圖（BumpChart）的計算：每一期的名次（同分同名次）、各序列的名次走勢與變化。
  */
+import { maxOf, minOf } from './extent'
 
 export interface BumpSeriesInput {
   name: string
@@ -71,8 +72,8 @@ export function bumpRows(series: readonly BumpSeriesInput[], o: BumpOptions): Bu
       ranks: rs,
       first,
       last,
-      best: valid.length ? Math.min(...valid) : null,
-      worst: valid.length ? Math.max(...valid) : null,
+      best: valid.length ? minOf(valid) : null,
+      worst: valid.length ? maxOf(valid) : null,
       change: first !== null && last !== null && firstIdx !== lastIdx ? first - last : null,
     }
   })

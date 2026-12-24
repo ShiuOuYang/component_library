@@ -78,7 +78,8 @@
 
           <!-- 實驗點 -->
           <g v-if="props.showPoints" aria-hidden="true" data-points>
-            <circle v-for="(p, i) in points" :key="i" :cx="sx(p.x)" :cy="sy(p.y)" r="3.5" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" stroke-width="1.25" />
+            <path v-if="manyPoints" :d="manyPoints" fill="none" stroke-width="3" stroke-linecap="round" :style="{ stroke: chartTheme.text }" stroke-opacity="0.6" data-dots />
+            <circle v-for="(p, i) in points" v-else :key="i" :cx="sx(p.x)" :cy="sy(p.y)" r="3.5" :style="{ fill: chartTheme.surface, stroke: chartTheme.text }" stroke-width="1.25" />
           </g>
 
           <!-- 駐點與最佳點 -->
@@ -182,7 +183,9 @@
       </p>
     </div>
     <div v-if="model" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-secondary">
-      <span v-if="props.showPoints" class="inline-flex items-center gap-1"><span class="inline-block size-2.5 rounded-full border border-content-primary bg-surface-primary" aria-hidden="true"></span>{{ t.observed }}</span>
+      <span v-if="props.showPoints" class="inline-flex items-center gap-1" data-legend-points>
+        <span class="inline-block rounded-full" :class="manyPoints ? 'size-1 bg-content-primary opacity-60' : 'size-2.5 border border-content-primary bg-surface-primary'" aria-hidden="true"></span>{{ t.observed }}
+      </span>
       <span class="inline-flex items-center gap-1"><span aria-hidden="true">★</span>{{ goalText }}</span>
       <span v-if="specValues.length" class="inline-flex items-center gap-1">
         <svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" :fill="`url(#${uid}-hatch)`" :style="{ stroke: chartTheme.axis }" /></svg>{{ t.outOfSpec }}
@@ -205,7 +208,9 @@ import { fitLabel } from './utils/chartText'
 import { evaluateContourPins, findOptimum, fitResponseSurface, predictGrid, stationaryPoint, type ContourGoal, type ContourModelKind, type ContourPoint } from './utils/contour'
 import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotPath } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { extentOf } from './utils/extent'
 
 /**
  * ContourPlot —— 回應曲面等高線圖
@@ -303,7 +308,6 @@ const points = computed<ContourPoint[]>(() =>
   props.data.map((r) => ({ x: num(r[props.x]), y: num(r[props.y]), z: num(r[props.response]) })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)),
 )
 const model = computed(() => fitResponseSurface(points.value, props.model))
-const extentOf = (vals: number[]): [number, number] => [Math.min(...vals), Math.max(...vals)]
 const xDom = computed<[number, number]>(() => props.xDomain ?? extentOf(points.value.map((p) => p.x)))
 const yDom = computed<[number, number]>(() => props.yDomain ?? extentOf(points.value.map((p) => p.y)))
 const xName = computed(() => props.xLabel || props.x)
@@ -329,6 +333,8 @@ const xScale = computed(() => d3.scaleLinear().domain(xDom.value).range([M.value
 const yScale = computed(() => d3.scaleLinear().domain(yDom.value).range([MY.value.t + plotH.value, MY.value.t]))
 const sx = (v: number) => xScale.value(v)
 const sy = (v: number) => yScale.value(v)
+/** 實驗點很多時換成小點、每 8px 最多一個：看得出哪裡有做實驗，底下的顏色也還看得到 */
+const manyPoints = computed(() => (points.value.length > MANY_DOTS ? dotPath(points.value.map((p) => sx(p.x)), points.value.map((p) => sy(p.y)), { r: 8, max: MANY_DOTS }) : ''))
 const xTicks = computed(() => xScale.value.ticks(Math.max(2, Math.floor(plotW.value / 70))))
 const yTicks = computed(() => yScale.value.ticks(Math.max(2, Math.floor(plotH.value / 50))))
 

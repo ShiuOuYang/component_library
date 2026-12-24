@@ -6,6 +6,7 @@
  */
 
 import { pearson } from './correlation'
+import { extentOf } from './extent'
 
 export interface MarginalPoint {
   /** 原始資料列索引 */
@@ -128,7 +129,7 @@ export function marginalGroupStats(points: readonly MarginalPoint[]): MarginalGr
   for (const p of points) if (p.group) map.set(p.group, [...(map.get(p.group) ?? []), p])
   return [...map].map(([group, ps]) => {
     const xs = ps.map((p) => p.x)
-    return { group, n: ps.length, r: pearson(xs, ps.map((p) => p.y)), fit: marginalFit(ps), x: [Math.min(...xs), Math.max(...xs)] }
+    return { group, n: ps.length, r: pearson(xs, ps.map((p) => p.y)), fit: marginalFit(ps), x: extentOf(xs) }
   })
 }
 

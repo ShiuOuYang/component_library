@@ -47,99 +47,101 @@
           可聚焦的 g 只放線與點；名次數字與兩端標籤放在緊跟著的另一個 g（對輔助科技隱藏，滑鼠照樣可點）：
           它們若在按鈕裡，按鈕的可見文字會變成「3 3 2 … SMT 1 SMT 1 ▲1」，跟無障礙名稱對不上（WCAG 2.5.3）
         -->
-        <template v-for="(r, ri) in rows" :key="rowKeys[ri]">
+        <g :class="{ 'will-change-transform': many }">
+          <!-- ✅ 滑過時只重畫換了樣子的那幾條 -->
           <g
-            :ref="(el) => setRowEl(r.name, el as SVGGElement | null)"
-            role="button"
-            :tabindex="r.name === tabStop ? 0 : -1"
-            :aria-label="seriesAria(r)"
-            :aria-pressed="selectedName === r.name"
-            class="cursor-pointer outline-none"
-            :data-series="r.name"
-            @mouseenter="hoverName = r.name"
-            @focus="onFocus($event, r)"
-            @blur="onBlur"
-            @keydown="onKey($event, r)"
-            @click="toggle(r)"
+            v-for="v in rowViews"
+            :key="v.key"
+            v-memo="[v, emphasis(v.r), v.r.name === tabStop, selectedName === v.r.name, kbFocus === v.r.name ? ringAt(v.r) : -1]"
           >
-            <path :d="linePath(r)" fill="none" :stroke-width="emphasis(r) === 'on' ? 4 : 2.5" stroke-linecap="round" :style="{ stroke: lineColor(r), opacity: emphasis(r) === 'off' ? 0.35 : 1 }" data-line />
-            <!-- 加粗的透明線：好點 -->
-            <path :d="linePath(r)" fill="none" stroke="transparent" stroke-width="14" />
-            <template v-for="(rank, p) in r.ranks" :key="p">
-              <g v-if="rank !== null && pointY(r, p) !== null" :transform="`translate(${x(p)}, ${pointY(r, p)})`" :data-point="p" @mouseenter="hoverPoint = { name: r.name, p }" @mouseleave="hoverPoint = null">
-                <circle :r="dotR" :style="{ fill: lineColor(r), stroke: chartTheme.surface, opacity: emphasis(r) === 'off' ? 0.45 : 1 }" stroke-width="2" />
+            <g
+              :ref="(el) => setRowEl(v.r.name, el as SVGGElement | null)"
+              role="button"
+              :tabindex="v.r.name === tabStop ? 0 : -1"
+              :aria-label="v.aria"
+              :aria-pressed="selectedName === v.r.name"
+              class="cursor-pointer outline-none"
+              :data-series="v.r.name"
+              @mouseenter="hoverName = v.r.name"
+              @focus="onFocus($event, v.r)"
+              @blur="onBlur"
+              @keydown="onKey($event, v.r)"
+              @click="toggle(v.r)"
+            >
+              <path :d="v.path" fill="none" :stroke-width="baseLook(v.r) === 'on' ? 4 : 2.5" stroke-linecap="round" :style="{ stroke: lineColor(v.r), opacity: baseLook(v.r) === 'off' ? 0.35 : 1 }" data-line />
+              <!-- 加粗的透明線：好點 -->
+              <path :d="v.path" fill="none" stroke="transparent" stroke-width="14" />
+              <g v-for="d in v.dots" :key="d.p" :transform="`translate(${d.x}, ${d.y})`" :data-point="d.p" @mouseenter="hoverPoint = { name: v.r.name, p: d.p }" @mouseleave="hoverPoint = null">
+                <circle :r="dotR" :style="{ fill: lineColor(v.r), stroke: chartTheme.surface, opacity: baseLook(v.r) === 'off' ? 0.45 : 1 }" stroke-width="2" />
               </g>
-            </template>
-            <rect
-              v-if="kbFocus === r.name"
-              :x="x(ringAt(r)) - dotR - 4"
-              :y="(pointY(r, ringAt(r)) ?? M.top) - dotR - 4"
-              :width="dotR * 2 + 8"
-              :height="dotR * 2 + 8"
-              rx="6"
-              fill="none"
-              :style="{ stroke: chartTheme.accent }"
-              stroke-width="2"
-            />
-          </g>
-          <g aria-hidden="true" class="cursor-pointer" :data-series-labels="r.name" @mouseenter="hoverName = r.name" @click="toggle(r)">
-            <!-- 點裡的名次：不攔滑鼠，讓底下的點收到 mouseenter（提示框） -->
-            <template v-if="rankInDot">
-              <template v-for="(rank, p) in r.ranks" :key="p">
+              <rect
+                v-if="kbFocus === v.r.name"
+                :x="x(ringAt(v.r)) - dotR - 4"
+                :y="(pointY(v.r, ringAt(v.r)) ?? M.top) - dotR - 4"
+                :width="dotR * 2 + 8"
+                :height="dotR * 2 + 8"
+                rx="6"
+                fill="none"
+                :style="{ stroke: chartTheme.accent }"
+                stroke-width="2"
+              />
+            </g>
+            <g aria-hidden="true" class="cursor-pointer" :data-series-labels="v.r.name" @mouseenter="hoverName = v.r.name" @click="toggle(v.r)">
+              <!-- 點裡的名次：不攔滑鼠，讓底下的點收到 mouseenter（提示框） -->
+              <template v-if="rankInDot">
                 <text
-                  v-if="rank !== null && pointY(r, p) !== null"
-                  :x="x(p)"
-                  :y="pointY(r, p)!"
+                  v-for="d in v.dots"
+                  :key="d.p"
+                  :x="d.x"
+                  :y="d.y"
                   dy="0.35em"
                   text-anchor="middle"
                   font-size="10"
                   font-weight="600"
                   pointer-events="none"
-                  :style="{ fill: chartTheme.surface, opacity: emphasis(r) === 'off' ? 0.6 : 1 }"
-                  :data-rank="p"
+                  :style="{ fill: chartTheme.surface, opacity: baseLook(v.r) === 'off' ? 0.6 : 1 }"
+                  :data-rank="d.p"
                 >
-                  {{ rank }}
+                  {{ d.rank }}
                 </text>
               </template>
-            </template>
-            <!-- 兩端標籤 -->
-            <text
-              v-if="r.first !== null && (firstIdx(r) === 0 || roomBetweenDots >= nameWidth(r))"
-              :x="x(firstIdx(r)) - dotR - 6"
-              :y="labelY(r, firstIdx(r))"
-              dy="0.35em"
-              text-anchor="end"
-              font-size="12"
-              :font-weight="emphasis(r) === 'on' ? 600 : 400"
-              :style="{ fill: chartTheme.text, opacity: emphasis(r) === 'off' ? 0.5 : 1 }"
-              data-label="start"
-            >
-              <title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}
-            </text>
-            <text
-              v-if="r.last !== null && (lastIdx(r) === props.periods.length - 1 || roomBetweenDots >= nameWidth(r))"
-              :x="x(lastIdx(r)) + dotR + 6"
-              :y="labelY(r, lastIdx(r))"
-              dy="0.35em"
-              font-size="12"
-              :font-weight="emphasis(r) === 'on' ? 600 : 400"
-              :style="{ fill: chartTheme.text, opacity: emphasis(r) === 'off' ? 0.5 : 1 }"
-              data-label="end"
-            >
-              <title v-if="shortLabel(r.name) !== r.name">{{ r.name }}</title>{{ shortLabel(r.name) }}
-              <tspan v-if="changeOf(r) !== null" :style="{ fill: changeColor(changeOf(r)!) }" font-size="11" data-change>{{ changeText(changeOf(r)!) }}</tspan>
-            </text>
-          </g>
-        </template>
-        <!-- 高亮的序列疊在最上面（只是畫面，不接收操作） -->
-        <g v-if="focusRow" aria-hidden="true" pointer-events="none" data-overlay>
-          <path :d="linePath(focusRow)" fill="none" stroke-width="4" stroke-linecap="round" :style="{ stroke: colorOf(focusRow) }" />
-          <template v-for="(rank, p) in focusRow.ranks" :key="p">
-            <g v-if="rank !== null && pointY(focusRow, p) !== null" :transform="`translate(${x(p)}, ${pointY(focusRow, p)})`">
-              <circle :r="dotR" :style="{ fill: colorOf(focusRow), stroke: chartTheme.surface }" stroke-width="2" />
-              <text v-if="rankInDot" dy="0.35em" text-anchor="middle" font-size="10" font-weight="600" :style="{ fill: chartTheme.surface }">{{ rank }}</text>
+              <!-- 兩端標籤 -->
+              <text
+                v-if="v.start"
+                :x="v.start.x"
+                :y="v.start.y"
+                dy="0.35em"
+                text-anchor="end"
+                font-size="12"
+                :font-weight="emphasis(v.r) === 'on' ? 600 : 400"
+                :style="{ fill: chartTheme.text, opacity: emphasis(v.r) === 'off' ? 0.5 : 1 }"
+                data-label="start"
+              >
+                <title v-if="v.label !== v.r.name">{{ v.r.name }}</title>{{ v.label }}
+              </text>
+              <text
+                v-if="v.end"
+                :x="v.end.x"
+                :y="v.end.y"
+                dy="0.35em"
+                font-size="12"
+                :font-weight="emphasis(v.r) === 'on' ? 600 : 400"
+                :style="{ fill: chartTheme.text, opacity: emphasis(v.r) === 'off' ? 0.5 : 1 }"
+                data-label="end"
+              >
+                <title v-if="v.label !== v.r.name">{{ v.r.name }}</title>{{ v.label }}
+                <tspan v-if="v.change !== null" :style="{ fill: changeColor(v.change) }" font-size="11" data-change>{{ changeText(v.change) }}</tspan>
+              </text>
             </g>
-          </template>
+          </g>
+        </g>
+        <!-- 高亮的序列疊在最上面（只是畫面，不接收操作） -->
+        <g v-if="focusView" aria-hidden="true" pointer-events="none" data-overlay>
+          <path :d="focusView.path" fill="none" stroke-width="4" stroke-linecap="round" :style="{ stroke: colorOf(focusView.r) }" />
+          <g v-for="d in focusView.dots" :key="d.p" :transform="`translate(${d.x}, ${d.y})`">
+            <circle :r="dotR" :style="{ fill: colorOf(focusView.r), stroke: chartTheme.surface }" stroke-width="2" />
+            <text v-if="rankInDot" dy="0.35em" text-anchor="middle" font-size="10" font-weight="600" :style="{ fill: chartTheme.surface }">{{ d.rank }}</text>
+          </g>
         </g>
       </svg>
       <!-- 左右捲動：看不到右邊的名稱時，左邊寫看得到的第一期的順序 -->
@@ -204,7 +206,7 @@
       </div>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.bump.title }}</caption>
         <thead>
@@ -222,7 +224,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -231,6 +233,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
@@ -250,6 +253,7 @@ import { axisRoom, fitBandLabels } from './utils/axisLabels'
 import { estimateTextWidth } from './utils/chartText'
 import { placeLabels, type TextSpot } from './utils/labelPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { nameClipper } from '../shared/textClip'
 
@@ -540,8 +544,13 @@ watch(
 )
 const focusName = computed(() => hoverName.value ?? selectedName.value)
 const emphasis = (r: BumpRow): 'on' | 'off' | 'normal' => (focusName.value === null ? 'normal' : focusName.value === r.name ? 'on' : 'off')
-const lineColor = (r: BumpRow) => (emphasis(r) === 'off' ? chartPalette.muted : colorOf(r))
-const focusRow = computed(() => rows.value.find((r) => r.name === focusName.value) ?? null)
+/**
+ * 線與點的樣子。✅ 點很多時，高亮的那一條只畫在最上面那一份，底下的跟其他條一樣是淡的：
+ * 滑過不同的線時底下不用變，自成一層就不用重畫
+ */
+const baseLook = (r: BumpRow) => (many.value && emphasis(r) === 'on' ? 'off' : emphasis(r))
+const lineColor = (r: BumpRow) => (baseLook(r) === 'off' ? chartPalette.muted : colorOf(r))
+const focusView = computed(() => rowViews.value.find((v) => v.r.name === focusName.value) ?? null)
 function toggle(r: BumpRow): void {
   selectedName.value = selectedName.value === r.name ? null : r.name
   emit('update:selected', selectedName.value)
@@ -639,6 +648,31 @@ function changeOf(r: BumpRow): number | null {
   const b = r.ranks[c[1]]
   return a === null || a === undefined || b === null || b === undefined ? null : a - b
 }
+
+/** 點的數量多：見 baseLook。每一點有圓點、名次兩個元素，比其他圖早一點開始 */
+const many = computed(() => rows.value.length * props.periods.length > MANY_DOTS / 2)
+/** 每一條要畫的東西。✅ 先算好，滑過時不用重算 */
+const rowViews = computed(() =>
+  rows.value.map((r, i) => {
+    const first = firstIdx(r)
+    const last = lastIdx(r)
+    const wide = roomBetweenDots.value >= nameWidth(r)
+    return {
+      r,
+      key: rowKeys.value[i],
+      path: linePath(r),
+      dots: r.ranks.flatMap((rank, p) => {
+        const py = pointY(r, p)
+        return rank === null || py === null ? [] : [{ p, rank, x: x(p), y: py }]
+      }),
+      label: shortLabel.value(r.name),
+      start: r.first !== null && (first === 0 || wide) ? { x: x(first) - dotR.value - 6, y: labelY(r, first) } : null,
+      end: r.last !== null && (last === props.periods.length - 1 || wide) ? { x: x(last) + dotR.value + 6, y: labelY(r, last) } : null,
+      change: changeOf(r),
+      aria: seriesAria(r),
+    }
+  }),
+)
 
 const vTip = useTooltipFit()
 useKeepFocus()

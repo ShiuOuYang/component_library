@@ -2,6 +2,7 @@
  * 啞鈴圖 / 斜率圖（DumbbellChart）的計算：每一列前後兩個值、變化量、變好或變差、排序、數值範圍，
  * 以及斜率圖兩側標籤的避讓。
  */
+import { maxOf, minOf } from './extent'
 
 export interface DumbbellDatum {
   label: string
@@ -79,8 +80,8 @@ export function sortDumbbellRows(rows: readonly DumbbellRow[], sort: DumbbellSor
 export function dumbbellDomain(rows: readonly DumbbellRow[], extra: readonly number[] = [], padding = 0.05): [number, number] {
   const vals = [...rows.flatMap((r) => [r.before, r.after]), ...extra].filter((v): v is number => v !== null && Number.isFinite(v))
   if (!vals.length) return [0, 1]
-  let lo = Math.min(...vals)
-  let hi = Math.max(...vals)
+  let lo = minOf(vals)
+  let hi = maxOf(vals)
   if (lo === hi) {
     const d = Math.abs(lo) * 0.1 || 1
     lo -= d
@@ -165,7 +166,7 @@ export function dodgeLabels(positions: readonly number[], gap: number, min = -In
       c.start = Math.min(max - (n - 1) * gap, Math.max(min, c.sum / n - ((n - 1) * gap) / 2))
       const prev = clusters[clusters.length - 2]
       if (!prev || prev.start + prev.items.length * gap <= c.start + 1e-9) break
-      prev.items.push(...c.items)
+      for (const item of c.items) prev.items.push(item)
       prev.sum += c.sum
       clusters.pop()
     }

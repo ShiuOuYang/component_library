@@ -245,4 +245,21 @@ describe('BumpChart', () => {
       ])
     })
   })
+
+  it('線與點很多時：滑過只動疊在上面的那一條，底下那一層的樣子不變（不用重畫）', async () => {
+    const many = Array.from({ length: 20 }, (_, k) => ({ name: `L${k}`, values: Array.from({ length: 40 }, (_, i) => ((k * 7 + i * 13) % 97) + k / 100) }))
+    const { w, s, lb } = mountIt({ series: many, periods: Array.from({ length: 40 }, (_, i) => `W${i}`) })
+    const looks = () => [...w.element.querySelectorAll('[data-line], [data-point="0"] circle')].map((e) => `${e.getAttribute('style')} ${e.getAttribute('stroke-width')}`)
+    const label = (name: string) => lb(name).get('[data-label="end"]').attributes('font-weight')
+    await s('L3').trigger('mouseenter')
+    const first = looks()
+    // 每一條都一樣淡：線一種、點一種
+    expect(new Set(first.map((look) => look.replace(/(stroke|fill): [^;]+/g, ''))).size).toBe(2)
+    expect(w.find('[data-overlay] path').attributes('d')).toBe(s('L3').get('[data-line]').attributes('d'))
+    expect([label('L3'), label('L4')]).toEqual(['600', '400'])
+    await s('L4').trigger('mouseenter')
+    expect(looks()).toEqual(first)
+    expect(w.find('[data-overlay] path').attributes('d')).toBe(s('L4').get('[data-line]').attributes('d'))
+    expect([label('L3'), label('L4')]).toEqual(['400', '600'])
+  })
 })

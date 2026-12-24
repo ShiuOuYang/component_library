@@ -197,8 +197,15 @@ export function movingAverage(values: readonly (number | null)[], window: number
   if (!(w > 1)) return [...values]
   return values.map((v, i) => {
     if (v === null) return null
-    const l = values.slice(Math.max(0, i - w + 1), i + 1).filter((n): n is number => n !== null)
-    return l.length >= w / 2 ? l.reduce((s, n) => s + n, 0) / l.length : null
+    let n = 0
+    let sum = 0
+    for (let k = Math.max(0, i - w + 1); k <= i; k++) {
+      const one = values[k]
+      if (one === null) continue
+      n++
+      sum += one
+    }
+    return n >= w / 2 ? sum / n : null
   })
 }
 

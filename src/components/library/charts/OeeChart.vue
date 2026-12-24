@@ -147,7 +147,7 @@
       <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-export-ignore data-sim-hint>{{ t.simHint }}</p>
       <span class="sr-only" aria-live="polite" data-sim-announce>{{ simLive }}</span>
 
-      <div class="sr-only">
+      <ChartHiddenTable>
         <table>
           <caption>{{ t.waterfallLabel(current.name, pct(result!.oee)) }}</caption>
           <thead>
@@ -161,7 +161,7 @@
             </tr>
           </tbody>
         </table>
-      </div>
+      </ChartHiddenTable>
     </template>
 
     <!-- 多台設備比較 -->
@@ -196,6 +196,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'

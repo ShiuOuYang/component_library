@@ -149,7 +149,7 @@
         </button>
       </div>
 
-      <div class="sr-only">
+      <ChartHiddenTable>
         <table>
           <caption>{{ props.title || t.title }}</caption>
           <thead>
@@ -167,7 +167,7 @@
             </tr>
           </tbody>
         </table>
-      </div>
+      </ChartHiddenTable>
     </template>
   </div>
 </template>
@@ -175,6 +175,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'

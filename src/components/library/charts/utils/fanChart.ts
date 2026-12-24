@@ -4,6 +4,7 @@
  * 每期一組分布：中位數一條線，外面一層層的分位數帶（例如 P25–P75、P5–P95）。
  * 看得出製程分布隨時間變寬、變窄或偏移，也能把實際值疊上去看有沒有跑出預期範圍。
  */
+import { maxOf, minOf } from './extent'
 
 export interface FanBand {
   /** 這一層的分位數，例如 [5, 95] */
@@ -103,8 +104,8 @@ export function fanDomain(periods: readonly FanPeriod[], extra: ReadonlyArray<nu
   }
   for (const v of extra) if (typeof v === 'number' && Number.isFinite(v)) vals.push(v)
   if (!vals.length) return [0, 1]
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const lo = minOf(vals)
+  const hi = maxOf(vals)
   if (lo === hi) return lo === 0 ? [0, 1] : [lo - Math.abs(lo) * 0.1, hi + Math.abs(hi) * 0.1]
   const pad = (hi - lo) * 0.05
   return [lo - pad, hi + pad]

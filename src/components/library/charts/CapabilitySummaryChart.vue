@@ -122,6 +122,7 @@ import { capabilityCounts, capabilityGap, summarizeCapability, type CapabilityCh
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * CapabilitySummaryChart —— 多特性製程能力總覽
@@ -299,8 +300,8 @@ const svgHeight = computed(() => M.value.t + plotH.value + M.value.b)
 const rowY = (i: number) => M.value.t + i * rowH.value
 const domain = computed<[number, number]>(() => {
   const vals = rows.value.flatMap((r) => [r.lo, r.hi, r.value, props.showOther ? other(r) : null]).filter((v): v is number => v !== null)
-  const lo = Math.min(0, ...vals)
-  const hi = Math.max(props.thresholds[2] * 1.25, ...vals)
+  const lo = minOf(vals, 0)
+  const hi = maxOf(vals, props.thresholds[2] * 1.25)
   return [lo, hi]
 })
 const xScale = computed(() => d3.scaleLinear().domain(domain.value).range([M.value.l, M.value.l + plotW.value]).nice())

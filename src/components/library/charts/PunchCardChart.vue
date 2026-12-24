@@ -76,22 +76,29 @@
 
         <!-- 格子 -->
         <g>
-          <template v-for="(row, ri) in grid.values" :key="grid.rows[ri]">
-            <g v-for="(v, ci) in row" :key="grid.cols[ci]" class="cursor-pointer" :data-cell="`${ri}-${ci}`" :data-value="v" @mouseenter="show(ri, ci)" @click="onCellClick(ri, ci)">
-              <rect :x="colX(ci) - cellW / 2" :y="rowY(ri) - cellH / 2" :width="cellW" :height="cellH" fill="transparent" />
-              <circle
-                v-if="v > 0"
-                :cx="colX(ci)"
-                :cy="rowY(ri)"
-                :r="radius(v, ri, ci)"
-                :style="{ fill: dotColor, stroke: isStrong(ri, ci) ? chartTheme.text : 'none', opacity: dimCell(ri, ci) ? 0.3 : 1 }"
-                :stroke-width="isStrong(ri, ci) ? 2 : 0"
-                fill-opacity="0.85"
-                data-dot
-              />
-              <circle v-else :cx="colX(ci)" :cy="rowY(ri)" r="1" :style="{ fill: chartTheme.grid }" aria-hidden="true" />
-            </g>
-          </template>
+          <g
+            v-for="cell in cells"
+            :key="cell.key"
+            v-memo="[cell, isStrong(cell.r, cell.c), dimCell(cell.r, cell.c), cellW, cellH, dotColor]"
+            class="cursor-pointer"
+            :data-cell="`${cell.r}-${cell.c}`"
+            :data-value="cell.v"
+            @mouseenter="show(cell.r, cell.c)"
+            @click="onCellClick(cell.r, cell.c)"
+          >
+            <rect :x="cell.x - cellW / 2" :y="cell.y - cellH / 2" :width="cellW" :height="cellH" fill="transparent" />
+            <circle
+              v-if="cell.v > 0"
+              :cx="cell.x"
+              :cy="cell.y"
+              :r="cell.size"
+              :style="{ fill: dotColor, stroke: isStrong(cell.r, cell.c) ? chartTheme.text : 'none', opacity: dimCell(cell.r, cell.c) ? 0.3 : 1 }"
+              :stroke-width="isStrong(cell.r, cell.c) ? 2 : 0"
+              fill-opacity="0.85"
+              data-dot
+            />
+            <circle v-else :cx="cell.x" :cy="cell.y" r="1" :style="{ fill: chartTheme.grid }" aria-hidden="true" />
+          </g>
         </g>
 
         <!-- 圈選的一塊 -->
@@ -173,7 +180,7 @@
       >{{ t.clear }}</button>
     </p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -191,7 +198,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -199,6 +206,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { usePointerDrag } from './composables/usePointerDrag'
@@ -226,6 +234,7 @@ import {
 import { axisRoom } from './utils/axisLabels'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf } from './utils/extent'
 
 /**
  * PunchCardChart —— 打卡圖（類別 × 類別的氣泡矩陣）
@@ -344,8 +353,8 @@ useTouchHover(containerRef, { clear: clearHover, marks: '[data-cell]' })
 // === 資料 ===
 const grid = computed(() => punchCardGrid(props.data, { rows: props.rows, cols: props.cols }))
 const peak = computed(() => punchPeak(grid.value))
-const maxRowTotal = computed(() => Math.max(1e-9, ...grid.value.rowTotals))
-const maxColTotal = computed(() => Math.max(1e-9, ...grid.value.colTotals))
+const maxRowTotal = computed(() => maxOf(grid.value.rowTotals, 1e-9))
+const maxColTotal = computed(() => maxOf(grid.value.colTotals, 1e-9))
 
 // === 文字 ===
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
@@ -385,7 +394,13 @@ watch(
   (v) => (sizeByLocal.value = v),
 )
 const scaleMax = computed(() => punchScaleMax(grid.value, sizeByLocal.value))
-const radius = (v: number, r: number, c: number) => punchRadius(v, scaleMax.value(r, c), maxR.value)
+/** 每一格。✅ 位置與大小先算好，滑過時只重畫換了樣子的格子（攤成一層：v-memo 放在巢狀的 v-for 裡沒有作用） */
+const cells = computed(() => {
+  const { rows, cols, values } = grid.value
+  return values.flatMap((row, r) =>
+    row.map((v, c) => ({ key: `${rows[r]}\n${cols[c]}`, v, r, c, x: colX(c), y: rowY(r), size: punchRadius(v, scaleMax.value(r, c), maxR.value) })),
+  )
+})
 const sizeOptions = computed<{ value: PunchSizeBy; label: string }[]>(() => [
   { value: 'all', label: t.value.sizeAll },
   { value: 'row', label: t.value.sizeRow },

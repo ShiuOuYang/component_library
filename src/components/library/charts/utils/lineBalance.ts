@@ -1,6 +1,7 @@
 /**
  * 線平衡（山積圖）的計算：各站工時、瓶頸、平衡率、理論最少人數；移動作業元素。
  */
+import { maxOf } from './extent'
 
 /** 工站 */
 export interface LbStation {
@@ -110,6 +111,6 @@ export function moveElement(elements: readonly LbElement[], id: string, station:
 
 /** y 軸上限：涵蓋最大週期與節拍，留一點空間給標籤 */
 export function lineBalanceMax(loads: readonly LbStationLoad[], takt: number | null): number {
-  const m = Math.max(0, takt ?? 0, ...loads.map((l) => l.cycle))
+  const m = maxOf(loads.map((l) => l.cycle), Math.max(0, takt ?? 0))
   return m > 0 ? m * 1.15 : 1
 }

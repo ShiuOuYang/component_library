@@ -3,6 +3,7 @@
  */
 
 import type { GaugeBand } from '../GaugeChart.vue'
+import { maxOf } from './extent'
 
 // === 子彈圖 ===
 
@@ -43,7 +44,7 @@ export function bandOf(bands: GaugeBand[] | null | undefined, value: number | nu
 
 /** 軌道上限：沒指定時取數值、目標、最後一個區間的最大值，再取「好看」的整數 */
 export function niceMax(values: Array<number | null | undefined>): number {
-  const max = Math.max(0, ...values.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)))
+  const max = maxOf(values.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)), 0)
   if (max <= 0) return 1
   const p = 10 ** Math.floor(Math.log10(max))
   for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= max) return m * p

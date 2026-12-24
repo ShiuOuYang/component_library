@@ -203,7 +203,7 @@
     </p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
     <span class="sr-only" aria-live="polite" data-takt-announce>{{ taktLive }}</span>
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || i18n.lineBalance.title }}</caption>
         <thead>
@@ -225,13 +225,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'

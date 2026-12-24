@@ -35,6 +35,7 @@
       <g
         v-for="row in rows"
         :key="row.item.key"
+        v-memo="[row, hoverKey === row.item.key, row.item.key === tabKey, focusable, effectiveWidth, labelRight, showValues]"
         class="hbc-row"
         :class="{ 'is-hovered': hoverKey === row.item.key, 'is-dimmed': row.dimmed, 'is-selected': row.selected, 'is-extra': row.extra }"
         role="listitem"
@@ -88,7 +89,11 @@
       {{ emptyText ?? i18n.chart.noData }}
     </p>
 
-    <!-- Tooltip：數值在前（主角），名稱在後 -->
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+    <!--
+      Tooltip：數值在前（主角），名稱在後。
+      ✅ 放在最後面：它每換一列就拿掉再放進來，後面還有兄弟元素時，Tailwind 的 space-*、divide-* 會讓瀏覽器把整張圖的樣式重算一次
+    -->
     <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible">
       <div
         v-if="tooltipVisible && tooltipData && enableTooltip"
@@ -107,7 +112,6 @@
         <div v-for="line in tooltipLines" :key="line" class="text-content-tertiary">{{ line }}</div>
       </div>
     </slot>
-    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
 

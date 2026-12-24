@@ -172,6 +172,7 @@ import {
 } from './utils/statusScatter'
 import { spanDecimals } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * StatusScatterMap —— 依狀態著色的座標散佈圖（探針點／量測點分佈）
@@ -1005,10 +1006,10 @@ function setupZoom(): void {
   // 縮放邊界換成基準比例尺下的像素範圍（Y 軸像素方向與數值相反）
   const xb = xZoomBounds.value.map((v) => baseX.value(v))
   const yb = yZoomBounds.value.map((v) => baseY.value(v))
-  const tx0 = Math.min(0, ...xb)
-  const tx1 = Math.max(w, ...xb)
-  const ty0 = Math.min(0, ...yb)
-  const ty1 = Math.max(h, ...yb)
+  const tx0 = minOf(xb, 0)
+  const tx1 = maxOf(xb, w)
+  const ty0 = minOf(yb, 0)
+  const ty1 = maxOf(yb, h)
   // 最小倍率：整個邊界剛好放得進繪圖區（資料都在設定範圍內時為 1，行為不變）
   const kMin = Math.min(1, w > 0 ? w / (tx1 - tx0) : 1, h > 0 ? h / (ty1 - ty0) : 1)
   // d3.zoom 把目前的 transform 存在元素的 __zoom 上，重新綁定時不會清掉 —— 手動歸零
@@ -1047,7 +1048,7 @@ function restoreView(): void {
   const el = surfaceRef.value
   // 資料一時是空的：等它回來再說
   if (!viewed || !el || !zoomBehavior || !parsed.value.xs.length) return
-  const apart = (a: readonly number[], b: readonly number[]) => Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)
+  const apart = (a: readonly number[], b: readonly number[]) => maxOf(a) < minOf(b) || maxOf(b) < minOf(a)
   // 換成完全不同的資料：那一塊什麼都沒有，回到全覽
   if (apart(viewed.x, xZoomBounds.value) || apart(viewed.y, yZoomBounds.value)) {
     resetZoom()

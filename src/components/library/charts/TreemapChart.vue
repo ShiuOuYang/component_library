@@ -152,7 +152,7 @@
     <span class="sr-only" aria-live="polite" data-search-announce>{{ searchLive }}</span>
 
     <!-- 給螢幕閱讀器：目前這一層的資料 -->
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ crumbs.map((c) => c.name).join(' / ') }}</caption>
         <thead>
@@ -172,13 +172,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useKeepFocus } from './composables/useKeepFocus'

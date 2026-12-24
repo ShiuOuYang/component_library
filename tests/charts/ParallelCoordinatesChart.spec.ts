@@ -285,4 +285,12 @@ describe('ParallelCoordinatesChart', () => {
     expect(w.text()).toContain('3 rows')
     expect(w.findAll('g[role="button"]')[0].attributes('aria-label')).toBe('A, range 0 to 100')
   })
+
+  it('colorRange 不到兩個顏色時用預設的（原本會整張圖出錯）', () => {
+    const drawn = (props: Record<string, unknown>) => mountIt({ colorBy: 'a', ...props }).w.html().replace(/v-\d+/g, 'v')
+    const usual = drawn({})
+    expect(drawn({ colorRange: ['teal'] })).toBe(usual)
+    expect(drawn({ colorRange: [] })).toBe(usual)
+    expect(drawn({ colorRange: ['teal', 'navy'] })).not.toBe(usual)
+  })
 })

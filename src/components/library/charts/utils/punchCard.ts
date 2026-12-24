@@ -4,6 +4,7 @@
  * 兩個類別軸交叉成格子（星期 × 小時、產線 × 班別、機台 × 不良類別），每格一個圓，面積和數值成正比。
  * 和熱力圖相比，大小比顏色深淺好比較；配上每列、每欄的合計，看得出集中在哪一天、哪個時段。
  */
+import { maxOf } from './extent'
 
 export interface PunchCardDatum {
   row: string
@@ -92,11 +93,11 @@ export type PunchSizeBy = 'all' | 'row' | 'col'
 /** 每格的比較基準（那一格要跟哪個最大值比） */
 export function punchScaleMax(g: PunchCardGrid, sizeBy: PunchSizeBy = 'all'): (r: number, c: number) => number {
   if (sizeBy === 'row') {
-    const m = g.values.map((row) => Math.max(0, ...row))
+    const m = g.values.map((row) => maxOf(row, 0))
     return (r) => m[r] ?? 0
   }
   if (sizeBy === 'col') {
-    const m = g.cols.map((_, c) => Math.max(0, ...g.values.map((row) => row[c])))
+    const m = g.cols.map((_, c) => maxOf(g.values.map((row) => row[c]), 0))
     return (_r, c) => m[c] ?? 0
   }
   return () => g.max

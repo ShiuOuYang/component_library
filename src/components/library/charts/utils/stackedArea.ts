@@ -6,6 +6,7 @@
  * - percent：每期換成佔比（看組成）
  * - stream：以中線為基準上下對稱（流線圖，看各系列的起伏）
  */
+import { maxOf } from './extent'
 
 export type StackMode = 'absolute' | 'percent' | 'stream'
 
@@ -77,10 +78,10 @@ export function stackSeries(data: readonly Record<string, unknown>[], opts: { xF
   let domain: [number, number]
   if (mode === 'percent') domain = [0, 1]
   else if (mode === 'stream') {
-    const m = Math.max(0, ...totals) / 2
+    const m = maxOf(totals, 0) / 2
     domain = m > 0 ? [-m, m] : [-1, 1]
   } else {
-    const m = Math.max(0, ...totals)
+    const m = maxOf(totals, 0)
     domain = [0, m > 0 ? m : 1]
   }
   return { keys, xs, totals, layers, domain }

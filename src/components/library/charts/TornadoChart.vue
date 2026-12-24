@@ -186,7 +186,7 @@
       {{ expanded ? t.collapse : t.more(hiddenCount, pct(1 - topShare(sorted, limitN))) }}
     </button>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title) }}</caption>
         <thead>
@@ -206,7 +206,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -214,6 +214,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useFollowItem, useItemMoves } from './composables/useFollowItem'
@@ -238,6 +239,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { rowMark, uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipText, nameClipper } from '../shared/textClip'
+import { maxOf } from './utils/extent'
 
 /**
  * TornadoChart —— 龍捲風圖（單因子敏感度分析）
@@ -441,7 +443,7 @@ function pickSide(r: TornadoRow, left: boolean): void {
 const ROW = 28
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 const M = computed(() => {
-  let widest = Math.max(40, ...rows.value.map((r) => estimateTextWidth(r.label, 11)))
+  let widest = maxOf(rows.value.map((r) => estimateTextWidth(r.label, 11)), 40)
   if (props.showCombined) widest = Math.max(widest, estimateTextWidth(t.value.combinedRow, 11))
   return { l: Math.min(Math.round(svgWidth.value * 0.32), Math.max(60, widest + 16)), r: 16, t: 22, b: props.unit ? 36 : 24 }
 })

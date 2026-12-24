@@ -5,6 +5,7 @@
  * 一次看出哪些參數彼此相關、哪些點在每一張圖都偏離。
  */
 import { pearson, ranks, type CorrelationMethod } from './correlation'
+import { maxOf, minOf } from './extent'
 
 export interface MatrixField {
   key: string
@@ -56,8 +57,8 @@ export function matrixColumns(data: readonly Record<string, unknown>[], fields: 
   return fields.map((f) => {
     const values = data.map((d) => num(d[f.key]))
     const ok = values.filter((v): v is number => v !== null)
-    let lo = ok.length ? Math.min(...ok) : 0
-    let hi = ok.length ? Math.max(...ok) : 1
+    let lo = ok.length ? minOf(ok) : 0
+    let hi = ok.length ? maxOf(ok) : 1
     if (lo === hi) {
       const pad = lo === 0 ? 1 : Math.abs(lo) * 0.1
       lo -= pad

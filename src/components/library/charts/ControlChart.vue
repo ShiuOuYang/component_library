@@ -54,7 +54,7 @@
         <text class="cc-panel-label" x="4" y="-6">{{ panel.label }}</text>
 
         <!-- ±1σ、±2σ 區帶 -->
-        <g v-if="showZones" class="cc-zones" aria-hidden="true">
+        <g v-if="panel.zones.length" class="cc-zones" aria-hidden="true">
           <path v-for="z in panel.zones" :key="z.key" :d="z.d" />
         </g>
 
@@ -68,22 +68,25 @@
         <path class="cc-limit is-lcl" :d="panel.lclPath" aria-hidden="true" />
         <path class="cc-cl" :d="panel.clPath" aria-hidden="true" />
 
-        <!-- 資料 -->
-        <path class="cc-line" :d="panel.linePath" :style="{ stroke: lineColor }" aria-hidden="true" />
-        <template v-if="panel.showPoints">
+        <!-- 資料：樣本很多時自己一層，滑過時不用重畫 -->
+        <g :class="{ 'will-change-transform': many }">
+          <path class="cc-line" :d="panel.linePath" :style="{ stroke: lineColor }" aria-hidden="true" />
+          <path v-if="panel.dots" :d="panel.dots" fill="none" :stroke-width="panel.dotR * 2" stroke-linecap="round" :style="{ stroke: lineColor }" aria-hidden="true" data-dots />
           <circle
             v-for="p in panel.points"
-            v-show="!p.violation"
             :key="p.index"
             class="cc-point"
             :cx="p.x" :cy="p.y" r="3.5"
             :style="{ fill: lineColor }"
           />
-        </template>
-        <!-- 異常點：紅色菱形 + 規則編號（不只靠顏色） -->
-        <g v-for="p in panel.points.filter((q) => q.violation)" :key="`v${p.index}`" class="cc-violation" aria-hidden="true">
-          <path :d="diamond(p.x, p.y, 6)" />
-          <text v-if="p.labelSpot" :x="p.labelSpot.x" :y="p.labelSpot.y" :text-anchor="p.labelSpot.anchor">{{ p.violation }}</text>
+          <!-- 異常點：紅色菱形 + 規則編號（不只靠顏色） -->
+          <g v-if="panel.flags" class="cc-violation is-many" aria-hidden="true" data-flags>
+            <path :d="panel.flags" />
+          </g>
+          <g v-for="p in panel.flagged" :key="`v${p.index}`" class="cc-violation" aria-hidden="true">
+            <path :d="diamond(p.x, p.y, 6)" />
+            <text v-if="p.labelSpot" :x="p.labelSpot.x" :y="p.labelSpot.y" :text-anchor="p.labelSpot.anchor">{{ p.violation }}</text>
+          </g>
         </g>
 
         <!-- 滑鼠所在的點 -->
@@ -182,8 +185,10 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { axisRoom, pointTicks } from './utils/axisLabels'
 import type { ChartMargin } from './types/chart.types'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
+import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * ControlChart —— SPC 管制圖
@@ -527,40 +532,58 @@ const M = computed(() => {
 })
 const plotWidth = computed(() => Math.max(0, effectiveWidth.value - M.value.left - M.value.right))
 
-const xScale = computed(() =>
-  d3
-    .scalePoint<number>()
-    .domain(d3.range(visible.value[0], visible.value[1] + 1))
-    .range([0, plotWidth.value])
-    .padding(0.5)
-)
+/** 畫面上有幾個樣本、每個佔多寬 */
+const shownCount = computed(() => visible.value[1] - visible.value[0] + 1)
+const step = computed(() => plotWidth.value / shownCount.value)
+/** 第 i 個樣本的位置；不在畫面上的是 0 */
+const xAt = (i: number) => (i < visible.value[0] || i > visible.value[1] ? 0 : (i - visible.value[0] + 0.5) * step.value)
 
-const pointsVisible = computed(() => props.showPoints ?? visible.value[1] - visible.value[0] + 1 <= 80)
+const pointsVisible = computed(() => props.showPoints ?? shownCount.value <= 80)
+/** 樣本很多：點與異常點合成路徑來畫 */
+const many = computed(() => shownCount.value > MANY_DOTS)
 
 const lineColor = computed(() => chartPalette.primary)
 
-/** 菱形路徑 */
+/** 菱形路徑；接在一個位置後面的寫法給 dotPath 用 */
+/** 菱形，中心在目前的位置 */
+const diamondMark = (r: number) => `m0,${-r}l${r},${r}l${-r},${r}l${-r},${-r}z`
 function diamond(x: number, y: number, r: number): string {
   return `M${x},${y - r} L${x + r},${y} L${x},${y + r} L${x - r},${y} Z`
 }
 
-/** 逐點的界限畫成折線；全部相同時就是一條直線（樣本數不同時是階梯） */
+/** 畫面上每個樣本的橫向位置 */
+const shownX = computed(() => {
+  const w = step.value
+  return new Float64Array(shownCount.value).map((_, k) => (k + 0.5) * w)
+})
+/** 畫面上每個樣本的高度；沒有值的是 NaN */
+function heightsOf(values: (number | null)[], ys: d3.ScaleLinear<number, number>): Float64Array {
+  const [s0] = visible.value
+  return new Float64Array(shownCount.value).map((_, k) => {
+    const v = values[s0 + k]
+    return v !== null && Number.isFinite(v) ? ys(v) : NaN
+  })
+}
+
+/** 逐點的界限畫成折線：樣本數不同時是階梯，一樣高的接成一段（全部相同時就是一條直線） */
 function stepPath(values: number[], ys: d3.ScaleLinear<number, number>): string {
-  const xs = xScale.value
-  if (!values.length) return ''
-  const [s0, s1] = visible.value
-  const half = s1 > s0 ? xs.step() / 2 : plotWidth.value / 2
+  const px = shownX.value
+  const py = heightsOf(values, ys)
+  const half = step.value / 2
   let d = ''
-  for (let i = s0; i <= s1 && i < values.length; i++) {
-    const v = values[i]
-    if (!Number.isFinite(v)) continue
-    const x = xs(i) ?? 0
-    const y = ys(v)
-    const x0 = i === s0 ? 0 : x - half
-    const x1 = i === s1 ? plotWidth.value : x + half
-    d += `${d && Number.isFinite(values[i - 1]) ? 'L' : 'M'}${x0},${y} H${x1}`
+  /** 目前這一段的高度與右端 */
+  let y = NaN
+  let end = 0
+  const close = () => (Number.isNaN(y) ? '' : ` H${end}`)
+  for (const k of lineRows(px, py)) {
+    if (py[k] !== y) {
+      d += close()
+      if (!Number.isNaN(py[k])) d += `${Number.isNaN(y) ? 'M' : 'L'}${k ? px[k] - half : 0},${py[k]}`
+      y = py[k]
+    }
+    end = k === shownCount.value - 1 ? plotWidth.value : px[k] + half
   }
-  return d
+  return d + close()
 }
 
 interface PanelView {
@@ -575,9 +598,13 @@ interface PanelView {
   linePath: string
   zones: { key: string; d: string }[]
   specs: { key: string; y: number }[]
-  /** labelSpot：規則編號寫哪裡；太擠時不寫（提示框裡有） */
-  points: { index: number; x: number; y: number; violation: string; labelSpot?: TextSpot | null }[]
-  showPoints: boolean
+  /** 正常的點；很多時是一條路徑（dots） */
+  points: { index: number; x: number; y: number }[]
+  dots: string
+  dotR: number
+  /** 異常點；很多時是一條路徑（flags）。labelSpot：規則編號寫哪裡；太擠時不寫（提示框裡有） */
+  flagged: { index: number; x: number; y: number; violation: string; labelSpot: TextSpot | null }[]
+  flags: string
   labels: { key: string; y: number; text: string; kind: string }[]
   values: (number | null)[]
   yScale: d3.ScaleLinear<number, number>
@@ -605,8 +632,8 @@ function buildAxis(height: number, values: (number | null)[], limits: LimitSerie
   })
   for (const arr of [limits.ucl, limits.lcl, limits.cl]) arr.forEach((v, i) => inView(i) && Number.isFinite(v) && all.push(v))
   for (const s of specLines) all.push(s.value)
-  let lo = all.length ? Math.min(...all) : 0
-  let hi = all.length ? Math.max(...all) : 1
+  let lo = all.length ? minOf(all) : 0
+  let hi = all.length ? maxOf(all) : 1
   if (lo === hi) {
     lo -= 1
     hi += 1
@@ -647,27 +674,27 @@ function buildPanel(
   specLines: SpecLine[],
   axis: PanelAxis
 ): PanelView {
-  const [s0, s1] = visible.value
-  const inView = (i: number) => i >= s0 && i <= s1
+  const [s0] = visible.value
   const { yScale: ys, ticks, labels } = axis
-  const xs = xScale.value
+  const px = shownX.value
+  const py = heightsOf(values, ys)
   const line = d3
-    .line<number | null>()
-    .defined((v, i) => inView(i) && v !== null && Number.isFinite(v))
-    .x((_, i) => xs(i) ?? 0)
-    .y((v) => ys(v as number))
+    .line<number>()
+    .defined((k) => !Number.isNaN(py[k]))
+    .x((k) => px[k])
+    .y((k) => py[k])
 
-  const zones: { key: string; d: string }[] = []
-  for (const m of [-2, -1, 1, 2]) {
-    zones.push({ key: `z${m}`, d: stepPath(limits.cl.map((c, i) => c + m * limits.sigma[i]), ys) })
-  }
+  const zones = (props.showZones ? [-2, -1, 1, 2] : []).map((m) => ({ key: `z${m}`, d: stepPath(limits.cl.map((c, i) => c + m * limits.sigma[i]), ys) }))
 
-  const points: PanelView['points'] = values
-    .map((v, i) => ({ v, i }))
-    .filter((p) => inView(p.i) && p.v !== null && Number.isFinite(p.v))
-    .map((p) => ({ index: p.i, x: xs(p.i) ?? 0, y: ys(p.v as number), violation: (vmap.get(p.i) ?? []).join(',') }))
+  const rows = d3.range(px.length).filter((k) => !Number.isNaN(py[k]))
+  const plain = pointsVisible.value ? rows.filter((k) => !vmap.has(s0 + k)) : []
+  const bad = rows.filter((k) => vmap.has(s0 + k))
+  const [manyPlain, manyBad] = [plain.length > MANY_DOTS, bad.length > MANY_DOTS]
+  const [dotR, flagR] = [dotRadius(plain.length, 3.5), Math.round(dotRadius(bad.length, 6) * 10) / 10]
   // 規則編號：上、下、右、左找位置，不壓到面板標題與別的編號；超出界限的（規則 1）先挑
-  const flagged = points.filter((p) => p.violation).sort((a, b) => Number(b.violation.startsWith('1')) - Number(a.violation.startsWith('1')) || a.index - b.index)
+  const flagged = (manyBad ? [] : bad)
+    .map((k) => ({ index: s0 + k, x: px[k], y: py[k], violation: vmap.get(s0 + k)!.join(',') }))
+    .sort((a, b) => Number(b.violation.startsWith('1')) - Number(a.violation.startsWith('1')) || a.index - b.index)
   const spots = placeLabels(
     flagged.map((p) => ({
       text: p.violation,
@@ -685,8 +712,6 @@ function buildPanel(
       marks: flagged.map((p) => ({ left: p.x - 5, right: p.x + 5, top: p.y - 5, bottom: p.y + 5 })),
     }
   )
-  flagged.forEach((p, i) => (p.labelSpot = spots[i]))
-
   return {
     key,
     label,
@@ -696,11 +721,14 @@ function buildPanel(
     uclPath: stepPath(limits.ucl, ys),
     lclPath: stepPath(limits.lcl, ys),
     clPath: stepPath(limits.cl, ys),
-    linePath: line(values) ?? '',
+    linePath: line(lineRows(px, py)) ?? '',
     zones,
     specs: specLines.map((s) => ({ key: s.kind, y: ys(s.value) })),
-    points,
-    showPoints: pointsVisible.value,
+    points: manyPlain ? [] : plain.map((k) => ({ index: s0 + k, x: px[k], y: py[k] })),
+    dots: manyPlain ? dotPath(px, py, { rows: plain, r: dotR }) : '',
+    dotR,
+    flagged: flagged.map((p, i) => ({ ...p, labelSpot: spots[i] })),
+    flags: manyBad ? dotPath(px, py, { rows: bad, r: flagR, mark: diamondMark(flagR) }) : '',
     labels,
     values,
     yScale: ys,
@@ -732,7 +760,7 @@ const hoverMarks = computed(() =>
     const i = hoverIndex.value
     if (i < visible.value[0] || i > visible.value[1]) return null
     const v = p.values[i]
-    return { x: xScale.value(i) ?? 0, y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
+    return { x: xAt(i), y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
   })
 )
 
@@ -741,10 +769,9 @@ const xAxisTop = computed(() => M.value.top + plotHeight.value + 4)
 /** X 軸標籤：放不下時隔幾個標一個 */
 const xTicks = computed(() => {
   if (!samples.value.length || plotWidth.value <= 0) return []
-  const xs = xScale.value
   const [from, to] = visible.value
   const left = M.value.left
-  return pointTicks(samples.value.map((s) => s.label), { at: (i) => left + (xs(i) ?? 0), step: xs.step(), fontSize: 11, width: effectiveWidth.value, from, to, least: 56 })
+  return pointTicks(samples.value.map((s) => s.label), { at: (i) => left + xAt(i), step: step.value, fontSize: 11, width: effectiveWidth.value, from, to, least: 56 })
 })
 
 const ariaSummary = computed(() => {
@@ -831,9 +858,8 @@ function show(i: number, position: ControlChartTooltip['position']): void {
 function nearestIndex(mx: number): number {
   const n = samples.value.length
   if (!n) return -1
-  const step = xScale.value.step()
   const [s0, s1] = visible.value
-  const i = s0 + Math.round(mx / step - 0.5)
+  const i = s0 + Math.round(mx / step.value - 0.5)
   return Math.min(Math.min(n - 1, s1), Math.max(s0, i))
 }
 
@@ -897,7 +923,7 @@ function onKeydown(event: KeyboardEvent): void {
 function spotOf(i: number): ControlChartTooltip['position'] {
   const v = samples.value[i].value
   return {
-    containerX: M.value.left + (xScale.value(i) ?? 0),
+    containerX: M.value.left + xAt(i),
     containerY: topH.value + M.value.top + (v !== null && panels.value[0] ? panels.value[0].yScale(v) : 0),
   }
 }
@@ -939,7 +965,7 @@ const selectedMarks = computed(() =>
     const sp = selectedPoint.value
     if (!sp || sp.index < visible.value[0] || sp.index > visible.value[1]) return null
     const v = p.values[sp.index]
-    return { x: xScale.value(sp.index) ?? 0, y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
+    return { x: xAt(sp.index), y: v !== null && v !== undefined && Number.isFinite(v) ? p.yScale(v) : null }
   })
 )
 const selectedText = computed(() => {
@@ -1139,6 +1165,11 @@ defineExpose({ getAnalysis, containerRef })
   fill: rgb(var(--t-danger-solid));
   stroke: rgb(var(--t-surface-primary));
   stroke-width: 2;
+}
+
+/* 很多個合在一起：先描邊再填色，擠在一起時才不會只剩底色的框 */
+.cc-violation.is-many path {
+  paint-order: stroke;
 }
 
 .cc-violation text {

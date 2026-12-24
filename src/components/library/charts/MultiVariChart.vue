@@ -103,63 +103,65 @@
           />
           <!-- 位置平均連線 -->
           <path :d="meanPath(i)" fill="none" stroke-width="2" :style="{ stroke: chartTheme.text }" aria-hidden="true" data-mean-line />
-          <g
-            v-for="(ps, j) in pn.positions"
-            :key="ps.cell.key"
-            :data-pos="ps.cell.path.join('/')"
-            :data-selected="selIndex(ps) >= 0 || undefined"
-            class="cursor-pointer"
-            @mouseenter="onPos(flatIndex(i, j))"
-            @click="onPosClick(ps)"
-          >
-            <rect
-              :x="posX(i, j) - bandW / 2"
-              :y="M.t"
-              :width="bandW"
-              :height="plotBottom - M.t"
-              :style="{ fill: activePos === flatIndex(i, j) || selIndex(ps) >= 0 ? chartTheme.accent : 'transparent', opacity: selIndex(ps) >= 0 ? 0.16 : 0.08 }"
+        </g>
+        <!-- 每個位置。攤成一層：v-memo 放在巢狀的 v-for 裡沒有作用 -->
+        <g
+          v-for="{ ps, i, j } in drawnMarks"
+          :key="ps.cell.key"
+          v-memo="[ps, selIndex(ps), activePos === flatIndex(i, j) && (kbFocus ? 'kb' : 'on'), marksKey]"
+          :data-pos="ps.cell.path.join('/')"
+          :data-selected="selIndex(ps) >= 0 || undefined"
+          class="cursor-pointer"
+          @mouseenter="onPos(flatIndex(i, j))"
+          @click="onPosClick(ps)"
+        >
+          <rect
+            :x="posX(i, j) - bandW / 2"
+            :y="M.t"
+            :width="bandW"
+            :height="plotBottom - M.t"
+            :style="{ fill: activePos === flatIndex(i, j) || selIndex(ps) >= 0 ? chartTheme.accent : 'transparent', opacity: selIndex(ps) >= 0 ? 0.16 : 0.08 }"
+          />
+          <text
+            v-if="selIndex(ps) >= 0"
+            :x="posX(i, j)"
+            :y="M.t + 12"
+            text-anchor="middle"
+            font-size="10"
+            font-weight="700"
+            :style="{ fill: chartTheme.accent }"
+            aria-hidden="true"
+            data-selected-mark
+          >{{ selIndex(ps) === 0 ? 'A' : 'B' }}</text>
+          <rect v-if="kbFocus && activePos === flatIndex(i, j)" :x="posX(i, j) - bandW / 2 + 1" :y="M.t + 1" :width="bandW - 2" :height="plotBottom - M.t - 2" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
+          <!-- 個別量測值 -->
+          <template v-if="props.showPoints">
+            <circle
+              v-for="(pt, k) in pointsOf(ps)"
+              :key="k"
+              :cx="pt.x"
+              :cy="y(pt.v)"
+              r="2"
+              :style="{ fill: pt.color, opacity: dimInner(pt.inner) ? 0.08 : 0.35 }"
             />
-            <text
-              v-if="selIndex(ps) >= 0"
-              :x="posX(i, j)"
-              :y="M.t + 12"
-              text-anchor="middle"
-              font-size="10"
-              font-weight="700"
-              :style="{ fill: chartTheme.accent }"
-              aria-hidden="true"
-              data-selected-mark
-            >{{ selIndex(ps) === 0 ? 'A' : 'B' }}</text>
-            <rect v-if="kbFocus && activePos === flatIndex(i, j)" :x="posX(i, j) - bandW / 2 + 1" :y="M.t + 1" :width="bandW - 2" :height="plotBottom - M.t - 2" rx="3" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" />
-            <!-- 個別量測值 -->
-            <template v-if="props.showPoints">
-              <circle
-                v-for="(pt, k) in pointsOf(ps)"
-                :key="k"
-                :cx="pt.x"
-                :cy="y(pt.v)"
-                r="2"
-                :style="{ fill: pt.color, opacity: dimInner(pt.inner) ? 0.08 : 0.35 }"
-              />
-            </template>
-            <!-- 最內層平均：連成一條線 -->
-            <template v-if="ps.inner.length">
-              <path :d="innerPath(i, j, ps)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.axis }" />
-              <circle
-                v-for="c in ps.inner"
-                :key="c.key"
-                :cx="innerX(i, j, c.path[c.path.length - 1])"
-                :cy="y(c.mean)"
-                :r="4"
-                :style="{ fill: innerColor(innerIdx(c.path[c.path.length - 1])), stroke: chartTheme.surface, opacity: dimInner(c.path[c.path.length - 1]) ? 0.2 : 1 }"
-                stroke-width="1.5"
-                :data-inner-mean="c.path.join('/')"
-              />
-            </template>
-            <!-- 位置平均 -->
-            <rect :x="posX(i, j) - 4.5" :y="y(ps.cell.mean) - 4.5" width="9" height="9" :transform="`rotate(45 ${posX(i, j)} ${y(ps.cell.mean)})`" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-pos-mean />
-            <text :x="posX(i, j)" :y="plotBottom + 14" text-anchor="middle" font-size="10" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.text : chartTheme.textMuted, fontWeight: activePos === flatIndex(i, j) ? 600 : 400 }" aria-hidden="true">{{ posNames[flatIndex(i, j)] }}</text>
-          </g>
+          </template>
+          <!-- 最內層平均：連成一條線 -->
+          <template v-if="ps.inner.length">
+            <path :d="innerPath(i, j, ps)" fill="none" stroke-width="1.5" :style="{ stroke: chartTheme.axis }" />
+            <circle
+              v-for="c in ps.inner"
+              :key="c.key"
+              :cx="innerX(i, j, c.path[c.path.length - 1])"
+              :cy="y(c.mean)"
+              :r="4"
+              :style="{ fill: innerColor(innerIdx(c.path[c.path.length - 1])), stroke: chartTheme.surface, opacity: dimInner(c.path[c.path.length - 1]) ? 0.2 : 1 }"
+              stroke-width="1.5"
+              :data-inner-mean="c.path.join('/')"
+            />
+          </template>
+          <!-- 位置平均 -->
+          <rect :x="posX(i, j) - 4.5" :y="y(ps.cell.mean) - 4.5" width="9" height="9" :transform="`rotate(45 ${posX(i, j)} ${y(ps.cell.mean)})`" :style="{ fill: chartTheme.text, stroke: chartTheme.surface }" data-pos-mean />
+          <text :x="posX(i, j)" :y="plotBottom + 14" text-anchor="middle" font-size="10" :style="{ fill: activePos === flatIndex(i, j) ? chartTheme.text : chartTheme.textMuted, fontWeight: activePos === flatIndex(i, j) ? 600 : 400 }" aria-hidden="true">{{ posNames[flatIndex(i, j)] }}</text>
         </g>
         <text :x="M.l + (svgWidth - M.l - M.r) / 2" :y="svgHeight - 4" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true">{{ nameOf(posFactor!) }}</text>
       </svg>
@@ -203,9 +205,9 @@
       <button type="button" class="mv-link" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
-        <caption>{{ props.title || t.title }}</caption>
+        <caption>{{ props.title || t.title }}{{ tableNote }}</caption>
         <thead>
           <tr>
             <th v-for="f in data.factors" :key="f" scope="col">{{ nameOf(f) }}</th>
@@ -215,7 +217,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in leafCells" :key="c.key">
+          <tr v-for="c in tableRows" :key="c.key">
             <td v-for="(p, k) in c.path" :key="k">{{ p }}</td>
             <td>{{ c.n }}</td>
             <td>{{ fmt(c.mean) }}</td>
@@ -223,7 +225,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -232,9 +234,12 @@
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
 import { useChartScroll } from './composables/useChartScroll'
+import { useDrawnRange } from './composables/useDrawnRange'
+import { useTableRows } from './composables/useTableRows'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
@@ -395,7 +400,10 @@ function innerX(i: number, j: number, lv: string): number {
   if (m <= 1) return posX(i, j)
   return posX(i, j) - spread.value / 2 + (spread.value * innerIdx(lv)) / (m - 1)
 }
-const flatIndex = (i: number, j: number) => data.value.panels.slice(0, i).reduce((s, p) => s + p.positions.length, 0) + j
+/** 每個位置在第幾個區塊、是裡面的第幾個 */
+const spots = computed(() => new Map(data.value.panels.flatMap((pn, i) => pn.positions.map((ps, j) => [ps, [i, j]] as [MVPosition, [number, number]]))))
+const panelFirst = computed(() => d3.cumsum(data.value.panels, (p) => p.positions.length))
+const flatIndex = (i: number, j: number) => (i ? panelFirst.value[i - 1] : 0) + j
 
 const specs = computed(() => {
   const out: { key: string; v: number; label: string; color: string }[] = []
@@ -427,16 +435,12 @@ function innerPath(i: number, j: number, ps: MVPosition): string {
   return d3.line()(ps.inner.map((c) => [innerX(i, j, c.path[c.path.length - 1]), y(c.mean)])) ?? ''
 }
 function pointsOf(ps: MVPosition) {
-  const [i, j] = locate(ps)
+  const [i, j] = spots.value.get(ps)!
   if (!ps.inner.length) return ps.cell.values.map((v) => ({ v, x: posX(i, j), color: chartTheme.textMuted, inner: null as string | null }))
   return ps.inner.flatMap((c) => {
     const lv = c.path[c.path.length - 1]
     return c.values.map((v) => ({ v, x: innerX(i, j, lv), color: innerColor(innerIdx(lv)), inner: lv as string | null }))
   })
-}
-function locate(ps: MVPosition): [number, number] {
-  const i = data.value.panels.findIndex((p) => p.positions.includes(ps))
-  return [i, data.value.panels[i].positions.indexOf(ps)]
 }
 
 // ---- 文字 ----
@@ -467,13 +471,18 @@ const posText = (idx: number) => posLines(idx).join(t.value.sep)
 
 // ---- 左右捲動 ----
 /** 第 idx 個位置的中心 */
-const flatX = (idx: number) => posX(...locate(positions.value[idx]))
+const flatX = (idx: number) => posX(...spots.value.get(positions.value[idx])!)
 const { view, reveal, jumpTo, startFrom } = useChartScroll(containerRef, {
   width: () => svgWidth.value,
   pinned: () => M.value.l,
   initial: () => (selPositions.value.length ? flatX(positions.value.indexOf(selPositions.value[0])) : null),
   columns: { items: () => positions.value, id: (p) => p.cell.key, mark: () => null, x: flatX },
 })
+const drawn = useDrawnRange({ view, width: () => svgWidth.value, frame: () => effectiveWidth.value, count: () => positions.value.length, x: flatX })
+/** 每個區塊裡要畫哪幾個位置：很寬的圖只畫看得到的那一段 */
+const drawnMarks = computed(() =>
+  data.value.panels.flatMap((pn, i) => pn.positions.map((ps, j) => ({ ps, i, j })).filter(({ j }) => flatIndex(i, j) >= drawn.value[0] && flatIndex(i, j) < drawn.value[1])),
+)
 
 // ---- 互動 ----
 const hoverInner = useHoverKey(() => data.value.innerLevels)
@@ -489,6 +498,9 @@ function setPinned(lv: string | null): void {
 const shownInner = usePresent(pinnedInner, () => data.value.innerLevels)
 const activeInner = computed(() => hoverInner.value ?? shownInner.value)
 const dimInner = (lv: string | null) => activeInner.value !== null && lv !== null && lv !== activeInner.value
+
+/** ✅ 滑過時只重畫換了樣子的位置；這些變了才全部重畫（v-memo 比的是同不同一個） */
+const marksKey = computed(() => ({ y: yScale.value, at: panelStart.value, inner: activeInner.value, points: props.showPoints, names: posNames.value }))
 
 // ---- 選取比較 ----
 const selLocal = ref<string[]>(props.selected ? [...props.selected] : [])
@@ -550,14 +562,14 @@ const posKeys = computed(() => positions.value.map((p) => p.cell.key))
 const activePos = useItemCursor(() => posKeys.value)
 const kbFocus = ref(false)
 const vTip = useTooltipFit()
+/** 給螢幕閱讀器的表格 */
+const { list: tableRows, note: tableNote } = useTableRows(() => leafCells.value)
 useKeepFocus()
 const tip = computed(() => {
   const idx = activePos.value
   if (idx === null || !positions.value[idx]) return null
   const p = positions.value[idx]
-  const [i, j] = locate(p)
-  const lines = posLines(idx)
-  return { lines, style: tooltipPlacement(posX(i, j), y(p.cell.max), svgWidth.value, svgHeight.value) }
+  return { lines: posLines(idx), style: tooltipPlacement(flatX(idx), y(p.cell.max), svgWidth.value, svgHeight.value) }
 })
 function onPos(idx: number): void {
   activePos.value = idx

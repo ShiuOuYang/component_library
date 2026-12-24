@@ -176,7 +176,7 @@
       <p>{{ t.comparisonNote(confText) }}</p>
     </div>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ t.tableCaption(props.title || t.title, confText) }}</caption>
         <thead>
@@ -200,7 +200,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>
 </template>
@@ -208,6 +208,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
@@ -220,6 +221,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * ForestPlotChart —— 信賴區間圖
@@ -429,11 +431,11 @@ const xTicks = computed(() => {
 })
 const refX = computed(() => (hasReference.value ? xScale.value(props.reference as number) : null))
 const refText = computed(() => (props.referenceLabel ? `${props.referenceLabel} ${fmt(props.reference ?? 0)}` : fmt(props.reference ?? 0)))
-const bandX = computed(() => (props.band ? ([xScale.value(Math.min(...props.band)), xScale.value(Math.max(...props.band))] as [number, number]) : null))
+const bandX = computed(() => (props.band ? ([xScale.value(minOf(props.band)), xScale.value(maxOf(props.band))] as [number, number]) : null))
 const sizeOf = computed(() => {
   const ns = rows.value.map((r) => r.n).filter((n): n is number => n !== null && n > 0)
   if (!ns.length) return () => 9
-  const s = d3.scaleSqrt().domain([0, Math.max(...ns)]).range([4, Math.min(14, rowH.value - 8)])
+  const s = d3.scaleSqrt().domain([0, maxOf(ns)]).range([4, Math.min(14, rowH.value - 8)])
   return (n: number | null) => (n === null || n <= 0 ? 9 : Math.max(5, s(n)))
 })
 

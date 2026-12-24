@@ -10,6 +10,7 @@
  */
 import * as d3 from 'd3'
 import { roundHalfUp } from './kpi'
+import { minOf } from './extent'
 
 export type NumberFormat = (v: number) => string
 
@@ -54,7 +55,7 @@ export function tidyNumber(v: number, digits = 6, span = 0): number {
 /** 相鄰刻度最小的間距；只有一個刻度時用它自己 */
 function gapOf(ticks: readonly number[]): number {
   const gaps = ticks.slice(1).map((t, i) => Math.abs(t - ticks[i])).filter((g) => g > 0)
-  return gaps.length ? Math.min(...gaps) : Math.abs(ticks[0] ?? 0)
+  return gaps.length ? minOf(gaps) : Math.abs(ticks[0] ?? 0)
 }
 
 /** 四捨五入到小數 n 位之後，跟原本差不到千分之一格 */

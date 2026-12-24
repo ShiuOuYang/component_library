@@ -149,7 +149,7 @@
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
-    <div class="sr-only">
+    <ChartHiddenTable>
       <table>
         <caption>{{ props.title || t.title }}</caption>
         <thead>
@@ -169,13 +169,14 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </ChartHiddenTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import * as d3 from 'd3'
+import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
 import { useTooltipFit } from './composables/useTooltipFit'
@@ -203,6 +204,7 @@ import {
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper, textWidth } from '../shared/textClip'
+import { maxOf, minOf } from './utils/extent'
 
 /**
  * DivergingBarChart —— 發散長條圖（李克特量表）
@@ -321,7 +323,7 @@ watch(nLevels, (n) => {
 // === 版面 ===
 const svgWidth = computed(() => Math.max(MIN_CHART_WIDTH, effectiveWidth.value))
 /** 左側標籤寬：依最長的標籤，但不超過 35% */
-const labelW = computed(() => Math.min(svgWidth.value * 0.35, Math.max(40, ...props.data.map((d) => textWidth(d.label))) + 10))
+const labelW = computed(() => Math.min(svgWidth.value * 0.35, maxOf(props.data.map((d) => textWidth(d.label)), 40) + 10))
 const sideW = computed(() => (sideOn.value ? Math.min(90, svgWidth.value * 0.16) : 0))
 /** 列名與長條之間：寫左側合計的地方（列名要讓出來，長條頂到最左邊時才不會疊在一起） */
 const totalsPad = computed(() => (props.showSideTotals ? 34 : 6))
@@ -345,8 +347,8 @@ const ticks = computed(() =>
 const sideMax = computed(() => divergingSideMax(rows.value) || 1)
 const sideX = (v: number) => svgWidth.value - M.value.r + 12 + (v / sideMax.value) * sideW.value
 const rowY = (ri: number) => M.value.t + ri * bandH.value
-const leftEdge = (r: DivergingRow) => Math.min(0, ...r.segments.filter((s) => !s.side).map((s) => s.x0))
-const rightEdge = (r: DivergingRow) => Math.max(0, ...r.segments.filter((s) => !s.side).map((s) => s.x1))
+const leftEdge = (r: DivergingRow) => minOf(r.segments.filter((s) => !s.side).map((s) => s.x0), 0)
+const rightEdge = (r: DivergingRow) => maxOf(r.segments.filter((s) => !s.side).map((s) => s.x1), 0)
 /** 標籤太長時截斷（完整名稱在 title） */
 const clip = computed(() => nameClipper(props.data.map((d) => d.label), labelW.value - 4))
 

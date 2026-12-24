@@ -4,6 +4,7 @@
  * 每期（每天、每班、每批）一根：開（第一筆）、收（最後一筆）、高、低。
  * 看得出每期的變動幅度、期內是往上還是往下走、有沒有哪一期的高低點超出管制界限。
  */
+import { maxOf, minOf } from './extent'
 
 export type CandleDirection = 'up' | 'down' | 'flat'
 export type CandleBreach = 'upper' | 'lower' | 'both' | null
@@ -102,7 +103,7 @@ export function candlesFromSeries(
   return finish(
     keys.map((key) => {
       const vs = groups.get(key) as number[]
-      return { key, open: vs[0], close: vs[vs.length - 1], high: Math.max(...vs), low: Math.min(...vs), count: vs.length, datum: null }
+      return { key, open: vs[0], close: vs[vs.length - 1], high: maxOf(vs), low: minOf(vs), count: vs.length, datum: null }
     }),
     limits
   )
@@ -124,8 +125,8 @@ export function candleMovingAverage(candles: readonly Candle[], window: number):
 export function candleDomain(candles: readonly Candle[], extra: ReadonlyArray<number | null | undefined> = []): [number, number] {
   const vals = candles.flatMap((c) => [c.low, c.high]).concat(extra.filter(finite))
   if (!vals.length) return [0, 1]
-  const lo = Math.min(...vals)
-  const hi = Math.max(...vals)
+  const lo = minOf(vals)
+  const hi = maxOf(vals)
   if (lo === hi) return lo === 0 ? [0, 1] : [lo - Math.abs(lo) * 0.1, hi + Math.abs(hi) * 0.1]
   const pad = (hi - lo) * 0.05
   return [lo - pad, hi + pad]

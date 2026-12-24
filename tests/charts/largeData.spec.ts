@@ -66,6 +66,12 @@ describe('命中測試', () => {
     expect(nearestPointIndex(px, py, 200, 200, 8)).toBe(-1)
   })
 
+  it('nearestPointIndex：accept 只找這些點（例如沒有被藏起來的）', () => {
+    const [px, py] = [[10, 12, 30], [10, 10, 10]]
+    expect(nearestPointIndex(px, py, 12, 10, 8, (i) => i !== 1)).toBe(0)
+    expect(nearestPointIndex(px, py, 12, 10, 8, () => false)).toBe(-1)
+  })
+
   it('nearestPointIndex：NaN 座標的點不會被選到', () => {
     expect(nearestPointIndex([NaN, 5], [NaN, 5], 0, 0, 10)).toBe(1)
   })
