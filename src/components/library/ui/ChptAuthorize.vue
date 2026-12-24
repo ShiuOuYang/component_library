@@ -53,6 +53,7 @@
           <label v-if="props.note" class="flex flex-col gap-1.5 text-sm">
             <span class="font-medium text-content-primary">{{ t.note }}<span v-if="props.requireNote" class="text-danger" aria-hidden="true"> *</span></span>
             <textarea
+              v-live
               v-model="noteText"
               rows="2"
               :placeholder="t.notePlaceholder"
@@ -108,6 +109,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch 
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useOverlay } from '../shared/useOverlay'
 import { useScanListener } from '../shared/useScanListener'

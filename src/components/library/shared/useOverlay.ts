@@ -1,6 +1,7 @@
 import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { getFocusable, isVisible } from './focusable'
 import { markPlace, useKeepFocus } from './useKeepFocus'
+import { isImeKey } from './typing'
 
 /**
  * useOverlay — 浮層（Modal / Drawer / Popconfirm）共用的無障礙行為
@@ -116,7 +117,7 @@ function unlockScroll(): void {
 
 /** 沒有人用掉的 Escape；輸入法選字中的 Escape 是取消選字，不算 */
 function isUnusedEscape(event: KeyboardEvent): boolean {
-  return event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229
+  return event.key === 'Escape' && !event.defaultPrevented && !isImeKey(event)
 }
 
 /** 關掉一層；背景頁面的監聽器（例如清除勾選）不該再收到同一次按鍵 */
@@ -157,7 +158,8 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
     return
   }
 
-  if (event.key !== 'Tab' || top.options.trapFocus === false) return
+  // 🔧 輸入法用 Tab 選候選字時不搬焦點
+  if (event.key !== 'Tab' || top.options.trapFocus === false || isImeKey(event)) return
 
   const container = top.container.value
   if (!container) return

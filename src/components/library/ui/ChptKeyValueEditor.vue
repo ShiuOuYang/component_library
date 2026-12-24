@@ -16,7 +16,7 @@
       <template v-for="(row, i) in rows" :key="row.id">
         <div class="min-w-0">
           <input
-            :value="row.key"
+            v-value="row.key"
             type="text"
             :placeholder="props.keyPlaceholder"
             v-disabled="props.disabled"
@@ -36,7 +36,7 @@
           <p v-if="duplicates.has(i)" :id="`${uid}-dup-${row.id}`" class="mt-0.5 text-xs text-danger" data-kv-duplicate>{{ t.duplicate }}</p>
         </div>
         <input
-          :value="row.value"
+          v-value="row.value"
           type="text"
           :placeholder="props.valuePlaceholder"
           v-disabled="props.disabled"
@@ -46,7 +46,7 @@
           :class="[inputClass, validClass]"
           data-kv-value
           @input="update(i, 'value', ($event.target as HTMLInputElement).value)"
-          @keydown.enter.prevent="onValueEnter(i)"
+          @keydown.enter.prevent="!isImeKey($event) && onValueEnter(i)"
         />
         <button
           v-if="!props.readonly"
@@ -83,6 +83,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { announce } from '../shared/useAnnouncer'
 import { duplicateKeyIndexes, parseKeyValueText, type KeyValueItem } from '../shared/keyValue'
@@ -262,6 +263,7 @@ function onValueEnter(i: number): void {
 }
 
 function onKeyKeydown(i: number, event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   const row = rows.value[i]
   if (event.key !== 'Backspace' || !row || row.key || row.value || props.readonly) return
   if (rows.value.length <= props.min) return

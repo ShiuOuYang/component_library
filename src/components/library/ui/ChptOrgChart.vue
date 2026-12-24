@@ -6,13 +6,14 @@
         <div class="relative">
           <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-content-tertiary" aria-hidden="true">search</span>
           <input
+            v-live
             v-model="query"
             type="search"
             class="h-control-sm w-48 rounded-md border border-stroke-default bg-surface-primary pl-7 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
             :placeholder="props.searchPlaceholder ?? t.orgChart.searchPlaceholder"
             :aria-label="props.searchPlaceholder ?? t.orgChart.searchPlaceholder"
             data-search
-            @keydown.enter.prevent="gotoMatch($event.shiftKey ? -1 : 1)"
+            @keydown.enter.prevent="!isImeKey($event) && gotoMatch($event.shiftKey ? -1 : 1)"
           />
         </div>
         <template v-if="query.trim()">
@@ -154,6 +155,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, isInnerKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'
 import {
@@ -523,6 +525,7 @@ const KEYMAP: Record<'vertical' | 'horizontal', Record<string, OrgDirection>> = 
   horizontal: { ArrowLeft: 'parent', ArrowRight: 'child', ArrowUp: 'prev', ArrowDown: 'next', Home: 'first', End: 'last' },
 }
 function onKey(e: KeyboardEvent, id: string): void {
+  if (isInnerKey(e)) return
   if (e.key === 'Enter') {
     e.preventDefault()
     select(id)

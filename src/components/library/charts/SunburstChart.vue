@@ -4,7 +4,7 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <input
         v-if="props.searchable && layout.arcs.length"
-        :value="query"
+        v-value="query"
         type="search"
         class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="i18n.sunburst.search"
@@ -154,6 +154,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -415,6 +416,7 @@ function arcOpacity(a: SunburstArc): number {
 const pctText = (r: number) => `${d3.format('.1f')(r * 100)}%`
 /** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
 function onSearchEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!query.value) return
   event.preventDefault()
   event.stopPropagation()

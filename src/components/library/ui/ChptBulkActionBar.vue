@@ -60,6 +60,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptToolbar, { type ToolbarItem } from './ChptToolbar.vue'
 import { useLocale } from '../shared/config'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptBulkActionBar（CHPT 主題） - 批次操作列
@@ -152,7 +153,7 @@ function isTextEntry(el: EventTarget | null): boolean {
   return false
 }
 function onDocumentKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+  if (event.key !== 'Escape' || event.defaultPrevented || isImeKey(event)) return
   if (isTextEntry(event.target)) return
   event.preventDefault() // 用掉了：同時開著的工作視窗不要一起關
   clear()

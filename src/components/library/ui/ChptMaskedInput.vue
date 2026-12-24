@@ -101,6 +101,7 @@ import {
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import ChptIcon from './ChptIcon.vue'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptMaskedInput - 格式化輸入
@@ -350,11 +351,12 @@ function onCompositionEnd(e: Event) {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (isImeKey(e)) return
   if (e.key === 'Enter') {
     emit('enter', current())
     return
   }
-  if (composing.value || e.isComposing || props.readonly || props.disabled) return
+  if (composing.value || props.readonly || props.disabled) return
   if ((e.key !== 'Backspace' && e.key !== 'Delete') || e.ctrlKey || e.metaKey || e.altKey) return
   const el = e.target as HTMLInputElement
   const start = el.selectionStart ?? el.value.length

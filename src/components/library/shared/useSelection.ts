@@ -13,12 +13,13 @@
  *
  * - clickBehavior 'toggle'（預設，勾選清單）：點一下切換這一項；'replace'（檔案總管）：點一下只選這一項，Ctrl / ⌘ 才是加選
  * - Shift + 點選：從上一次點的項目（錨點）選到這一項；Ctrl + Shift 時加到既有的選取上
- * - handleKey：Space 切換（Shift + Space 範圍）、Ctrl / ⌘ + A 全選、Esc 清除
+ * - handleKey：Space 切換（Shift + Space 範圍）、Ctrl / ⌘ + A 全選、Esc 清除；放在列裡的輸入框、按鈕按鍵照常是它們的
  * - isSelectable：停用的項目不會被選到（範圍、全選都會跳過）
  * - max：最多選幾個
  * - items 變了：預設移除已經不存在的選取；keepMissing（伺服器分頁）時保留
  */
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
+import { isInnerKey } from './typing'
 
 export type SelectionKey = string | number
 
@@ -204,6 +205,8 @@ export function useSelection<T>(items: MaybeRefOrGetter<readonly T[]>, options: 
   }
 
   function handleKey(event: KeyboardEvent, item?: T): boolean {
+    // 🔧 列裡放了輸入框、按鈕時，按鍵是它們的（以前打不出空白，Ctrl + A 變成全選清單）
+    if (!event.defaultPrevented && isInnerKey(event)) return false
     let handled = false
     if ((event.key === ' ' || event.key === 'Spacebar') && item !== undefined) {
       toggle(item, event)

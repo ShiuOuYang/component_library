@@ -540,7 +540,7 @@
           每一步指定 <code>target</code>（選擇器、元素或函式）；找不到目標的步驟自動置中。
         </p>
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-light p-4">
-          <div id="tour-search"><ChptInput model-value="" placeholder="搜尋工單" /></div>
+          <div id="tour-search"><ChptInput v-model="tourSearch" placeholder="搜尋工單" /></div>
           <ChptButton id="tour-export" size="sm" is-outline>匯出 Excel</ChptButton>
           <ChptButton id="tour-settings" size="sm" is-outline>欄位設定</ChptButton>
           <ChptButton size="sm" color="primary" class="ml-auto" @click="tourOpen = true">開始導覽</ChptButton>
@@ -1060,6 +1060,7 @@ const dockProps = [
 
 // ===== ChptTour =====
 const tourOpen = ref(false)
+const tourSearch = ref('')
 const tourStep = ref(0)
 const tourDone = ref(false)
 const tourSteps = [

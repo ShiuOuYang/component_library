@@ -58,6 +58,7 @@
           {{ i18n.excelExporter.filename }}
         </label>
         <input
+          v-live
           v-model="exportOptions.filename"
           type="text"
           class="w-full px-3 py-2 border border-stroke-default rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
@@ -72,6 +73,7 @@
           {{ i18n.excelExporter.sheetName }}
         </label>
         <input
+          v-live
           v-model="exportOptions.sheetName"
           type="text"
           class="w-full px-3 py-2 border border-stroke-default rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
@@ -140,6 +142,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import type * as XLSXTypes from 'xlsx-js-style'
 import ChptModal from '../ui/ChptModal.vue'
 import { vDisabled } from '../shared/disabled'
+import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useKeepFocus } from '../shared/useKeepFocus'

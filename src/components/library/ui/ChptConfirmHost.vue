@@ -33,12 +33,13 @@
             <span>{{ t.confirm.requireBefore }} <strong class="font-mono text-content-primary">{{ current.requireText }}</strong> {{ t.confirm.requireAfter }}</span>
             <input
               ref="typed"
+              v-live
               v-model="typedText"
               type="text"
               autocomplete="off"
               spellcheck="false"
               class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-3 font-mono text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
-              @keydown.enter.prevent="canConfirm && confirm()"
+              @keydown.enter.prevent="!isImeKey($event) && canConfirm && confirm()"
             />
           </label>
 
@@ -64,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useConfirm'

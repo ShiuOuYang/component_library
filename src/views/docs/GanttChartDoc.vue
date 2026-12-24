@@ -156,7 +156,7 @@
               v-model="findKey"
               class="h-control-sm w-40 rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary"
               placeholder="例如 WO-03210"
-              @keydown.enter="findTask"
+              @keydown.enter="!isImeKey($event) && findTask()"
             />
             <ChptButton size="sm" @click="findTask">找出工單</ChptButton>
             <span class="text-xs text-content-tertiary" aria-live="polite">{{ findMessage }}</span>
@@ -193,7 +193,7 @@
 import DocLazy from './components/_DocLazy.vue'
 import { ref, shallowRef } from 'vue'
 import { GanttChart } from '@/components/library/charts'
-import { ChptButton, ChptCodeBlock } from '@/components/library'
+import { ChptButton, ChptCodeBlock, isImeKey } from '@/components/library'
 import ApiTable from './components/_ApiTable.vue'
 
 const HOUR = 3600000

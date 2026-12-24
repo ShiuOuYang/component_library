@@ -49,6 +49,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
+import { isImeKey } from '../shared/typing'
 
 /**
  * ChptTooltip（CHPT 主題）- 通用提示框
@@ -197,7 +198,7 @@ function cancelHide(): void {
  * 只標記「用掉了」、不擋傳遞：焦點所在的控制項仍會收到（展開的選單照常收起來）。
  */
 function onGlobalKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || !visible.value) return
+  if (event.key !== 'Escape' || !visible.value || isImeKey(event)) return
   event.preventDefault()
   cancelHide()
   visible.value = false

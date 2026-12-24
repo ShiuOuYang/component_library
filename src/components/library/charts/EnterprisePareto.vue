@@ -131,6 +131,7 @@ import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { placeTitle } from './utils/chartTitle'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
+import { isImeKey } from '../shared/typing'
 
 /**
  * EnterprisePareto —— 柏拉圖
@@ -704,6 +705,7 @@ function focusColumn(column: ParetoColumn | undefined): void {
 
 /** 鍵盤：← → 逐欄，Home、End 到頭尾，Enter、空白鍵選取；Esc 先收提示框，再清除選取 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
   if (event.key === 'Escape') {
     if (tooltipVisible.value) clearHover()

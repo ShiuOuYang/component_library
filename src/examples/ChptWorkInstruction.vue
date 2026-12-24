@@ -126,7 +126,7 @@
             :step="step.check.precision !== undefined ? 10 ** -step.check.precision : 'any'"
             class="h-control-md w-32 rounded-md border bg-surface-primary px-2 text-right font-mono text-base text-content-primary outline-none focus:ring-1 focus:ring-stroke-focus"
             :class="rec?.value !== undefined && rec?.value !== null && !rec?.ok ? 'border-danger' : 'border-stroke-default'"
-            :value="rec?.value ?? ''"
+            v-value="rec?.value ?? ''"
             v-disabled="props.readonly"
             :aria-invalid="rec?.value !== undefined && rec?.value !== null && !rec?.ok"
             :aria-describedby="`${uid}-range`"
@@ -171,6 +171,7 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { blockers, formatClock, inSpec, patchRecord, summarize, type WiCheck, type WiRecord, type WiStep, type WiSummary } from '@/examples/utils/workInstruction'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**

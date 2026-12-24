@@ -18,7 +18,7 @@
         :id="id"
         ref="inputRef"
         :type="nativeType"
-        :value="props.modelValue"
+        v-value="model"
         :placeholder="props.placeholder"
         v-disabled="props.disabled"
         :readonly="props.readonly"
@@ -88,6 +88,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
 import { useFormField } from '../shared/formContext'
@@ -175,6 +177,9 @@ const emit = defineEmits<{
   (e: 'blur', event: FocusEvent): void
   (e: 'focus', event: FocusEvent): void
 }>()
+
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | number | undefined, string>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -204,7 +209,7 @@ const revealed = ref(false)
 const nativeType = computed(() => (isPassword.value && revealed.value ? 'text' : props.type))
 
 // ---- 字數 ----
-const length = computed(() => String(props.modelValue ?? '').length)
+const length = computed(() => String(model.value ?? '').length)
 const maxNumber = computed(() => {
   const n = Number(props.maxlength)
   return Number.isFinite(n) && n > 0 ? n : undefined
@@ -214,7 +219,7 @@ const overLimit = computed(() => maxNumber.value !== undefined && length.value >
 // ---- 前後綴 ----
 const slots = useSlots()
 /** 0 也是值（原本 0 不會出現清除鈕） */
-const hasValue = computed(() => props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined)
+const hasValue = computed(() => model.value !== '' && model.value !== null && model.value !== undefined)
 const showClear = computed(() => props.clearable && hasValue.value && !props.disabled && !props.readonly)
 const hasPrefix = computed(() => !!props.prefixIcon || !!slots.prefix)
 const hasSuffix = computed(
@@ -276,12 +281,12 @@ const sizeClass = computed(() => {
 /** 輸入事件 */
 function handleInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value
-  emit('update:modelValue', value)
+  model.value = value
 }
 
 /** 清除事件 */
 function handleClear(): void {
-  emit('update:modelValue', '')
+  model.value = ''
   emit('clear')
   inputRef.value?.focus()
 }

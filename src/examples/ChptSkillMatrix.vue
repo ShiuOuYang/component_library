@@ -7,6 +7,7 @@
         <span class="sr-only">{{ t.skillMatrix.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-lg text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.skillMatrix.search"
@@ -131,6 +132,7 @@
  * 證照到期提醒、每個技能的合格人數低於需求時標紅、多能工統計；可篩選班別、搜尋人名；點格子或按數字鍵調整等級。
  */
 import { computed, nextTick, ref } from 'vue'
+import { vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   cellOf,

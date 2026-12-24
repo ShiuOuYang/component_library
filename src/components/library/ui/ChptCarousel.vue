@@ -8,8 +8,7 @@
     @mouseleave="hovering = false"
     @focusin="focusWithin = true"
     @focusout="onFocusOut"
-    @keydown.left.prevent="prev"
-    @keydown.right.prevent="next"
+    @keydown="onKeydown"
   >
     <!-- 自動播放時的暫停鈕要是第一個可聚焦元素（WAI-ARIA carousel） -->
     <button
@@ -88,6 +87,7 @@ import { vDisabled } from '../shared/disabled'
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isInnerKey } from '../shared/typing'
 
 /**
  * ChptCarousel（CHPT 主題） - 輪播
@@ -165,6 +165,14 @@ function goTo(index: number): void {
 
 const next = () => goTo(current.value + 1)
 const prev = () => goTo(current.value - 1)
+
+function onKeydown(event: KeyboardEvent): void {
+  if (isInnerKey(event) || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.key === 'ArrowLeft') prev()
+  else if (event.key === 'ArrowRight') next()
+  else return
+  event.preventDefault()
+}
 
 function onFocusOut(event: FocusEvent): void {
   const to = event.relatedTarget as Node | null

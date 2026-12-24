@@ -105,7 +105,7 @@ describe('ChptTable 樹狀資料', () => {
     const w = await mountTree()
     const input = w.find('input[type="text"]')
     await input.setValue('電感')
-    await input.trigger('keyup.enter')
+    await input.trigger('keydown.enter')
     expect(visibleParts(w)).toEqual(['A-主機板組', 'A2-電源模組', 'A2b-電感'])
     await input.setValue('')
     await nextTick()

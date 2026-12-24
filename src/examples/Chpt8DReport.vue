@@ -6,7 +6,7 @@
         {{ t.eightD.number }}
         <input
           v-if="editable"
-          :value="report.number ?? ''"
+          v-value.lazy="report.number ?? ''"
           class="h-control-sm w-36 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           @change="commit({ ...report, number: inputValue($event) })"
         />
@@ -16,7 +16,7 @@
         {{ t.eightD.subject }}
         <input
           v-if="editable"
-          :value="report.title"
+          v-value.lazy="report.title"
           class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           @change="commit({ ...report, title: inputValue($event) })"
         />
@@ -61,7 +61,7 @@
       </nav>
 
       <!-- 目前步驟 -->
-      <section :aria-labelledby="`${uid}-h`" class="flex min-w-0 flex-col gap-4 rounded-lg border border-stroke-light bg-surface-primary p-4">
+      <section :key="active" :aria-labelledby="`${uid}-h`" class="flex min-w-0 flex-col gap-4 rounded-lg border border-stroke-light bg-surface-primary p-4">
         <header>
           <h3 :id="`${uid}-h`" ref="headingRef" tabindex="-1" class="text-base font-semibold text-content-primary focus:outline-none">{{ t.eightD.steps[active] }}</h3>
           <p class="mt-0.5 text-xs text-content-secondary">{{ t.eightD.hints[active] }}</p>
@@ -72,12 +72,12 @@
         <div class="flex flex-wrap gap-3">
           <label class="flex flex-col gap-1 text-xs text-content-secondary">
             {{ t.eightD.owner }}
-            <input v-if="editable" :value="step.owner ?? ''" :class="INPUT" class="w-36" @change="patch({ owner: inputValue($event) })" />
+            <input v-if="editable" v-value.lazy="step.owner ?? ''" :class="INPUT" class="w-36" @change="patch({ owner: inputValue($event) })" />
             <span v-else class="text-sm text-content-primary">{{ step.owner || '—' }}</span>
           </label>
           <label class="flex flex-col gap-1 text-xs text-content-secondary">
             {{ t.eightD.due }}
-            <input v-if="editable" type="date" :value="dateText(step.due)" :class="INPUT" @change="patch({ due: inputValue($event) || null })" />
+            <input v-if="editable" type="date" v-value.lazy="dateText(step.due)" :class="INPUT" @change="patch({ due: inputValue($event) || null })" />
             <span v-else class="text-sm tabular-nums text-content-primary">{{ dateText(step.due) || '—' }}</span>
           </label>
         </div>
@@ -87,8 +87,8 @@
           <ul class="flex flex-col gap-2">
             <li v-for="m in step.members ?? []" :key="m.id" class="flex flex-wrap items-center gap-2" :data-member="m.id">
               <template v-if="editable">
-                <input :value="m.name" :aria-label="t.eightD.member" :placeholder="t.eightD.member" :class="INPUT" class="w-32" @change="patchItem('members', m.id, { name: inputValue($event) })" />
-                <input :value="m.role ?? ''" :aria-label="t.eightD.role" :placeholder="t.eightD.role" :class="INPUT" class="w-40" @change="patchItem('members', m.id, { role: inputValue($event) })" />
+                <input v-value.lazy="m.name" :aria-label="t.eightD.member" :placeholder="t.eightD.member" :class="INPUT" class="w-32" @change="patchItem('members', m.id, { name: inputValue($event) })" />
+                <input v-value.lazy="m.role ?? ''" :aria-label="t.eightD.role" :placeholder="t.eightD.role" :class="INPUT" class="w-40" @change="patchItem('members', m.id, { role: inputValue($event) })" />
                 <label class="inline-flex items-center gap-1 text-xs text-content-secondary">
                   <input type="radio" :name="`${uid}-leader`" :checked="!!m.leader" @change="setLeader(m.id)" />
                   {{ t.eightD.leader }}
@@ -113,7 +113,7 @@
             {{ t.eightD.fiveW2H[k] }}
             <textarea
               v-if="editable"
-              :value="step.fiveW2H?.[k] ?? ''"
+              v-value.lazy="step.fiveW2H?.[k] ?? ''"
               rows="2"
               :data-field="k"
               :class="TEXTAREA"
@@ -132,7 +132,7 @@
                 <span class="w-16 shrink-0 text-xs text-content-tertiary">{{ t.eightD.why(n) }}</span>
                 <input
                   v-if="editable"
-                  :value="step.whys?.[side]?.[n - 1] ?? ''"
+                  v-value.lazy="step.whys?.[side]?.[n - 1] ?? ''"
                   :aria-label="t.eightD.labeled(t.eightD[side], t.eightD.why(n))"
                   :data-why="`${side}-${n}`"
                   :class="INPUT"
@@ -146,7 +146,7 @@
               {{ t.eightD.rootCause }}
               <input
                 v-if="editable"
-                :value="step.rootCause?.[side] ?? ''"
+                v-value.lazy="step.rootCause?.[side] ?? ''"
                 :aria-label="t.eightD.labeled(t.eightD[side], t.eightD.rootCause)"
                 :data-root="side"
                 :class="INPUT"
@@ -171,9 +171,9 @@
                   <input type="checkbox" :checked="!!a.done" @change="patchItem('actions', a.id, { done: checkedValue($event) })" />
                   {{ t.eightD.actionDone }}
                 </label>
-                <input :value="a.text" :aria-label="t.eightD.action" :placeholder="t.eightD.action" :class="INPUT" class="min-w-48 flex-1" @change="patchItem('actions', a.id, { text: inputValue($event) })" />
-                <input :value="a.owner ?? ''" :aria-label="t.eightD.owner" :placeholder="t.eightD.owner" :class="INPUT" class="w-28" @change="patchItem('actions', a.id, { owner: inputValue($event) })" />
-                <input type="date" :value="dateText(a.due)" :aria-label="t.eightD.due" :class="INPUT" @change="patchItem('actions', a.id, { due: inputValue($event) || null })" />
+                <input v-value.lazy="a.text" :aria-label="t.eightD.action" :placeholder="t.eightD.action" :class="INPUT" class="min-w-48 flex-1" @change="patchItem('actions', a.id, { text: inputValue($event) })" />
+                <input v-value.lazy="a.owner ?? ''" :aria-label="t.eightD.owner" :placeholder="t.eightD.owner" :class="INPUT" class="w-28" @change="patchItem('actions', a.id, { owner: inputValue($event) })" />
+                <input type="date" v-value.lazy="dateText(a.due)" :aria-label="t.eightD.due" :class="INPUT" @change="patchItem('actions', a.id, { due: inputValue($event) || null })" />
                 <button type="button" :class="ICON_BTN" :aria-label="t.eightD.removeAction(a.text || t.eightD.untitled)" @click="removeItem('actions', a.id)">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">delete</span>
                 </button>
@@ -201,7 +201,7 @@
         <!-- 說明（每一步都有） -->
         <label class="flex flex-col gap-1 text-xs text-content-secondary">
           {{ t.eightD.text }}
-          <textarea v-if="editable" :value="step.text ?? ''" rows="3" data-field="text" :class="TEXTAREA" @change="patch({ text: inputValue($event) })"></textarea>
+          <textarea v-if="editable" v-value.lazy="step.text ?? ''" rows="3" data-field="text" :class="TEXTAREA" @change="patch({ text: inputValue($event) })"></textarea>
           <span v-else class="whitespace-pre-wrap text-sm text-content-primary">{{ step.text || '—' }}</span>
         </label>
 
@@ -239,6 +239,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import { downloadBlob } from '@/components/library/shared/download'
 import { localDayKey } from '@/components/library/shared/fmea'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'

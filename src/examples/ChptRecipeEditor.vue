@@ -14,7 +14,7 @@
       <label class="relative min-w-48 flex-1 sm:max-w-72">
         <span class="sr-only">{{ t.recipe.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-base text-content-tertiary" aria-hidden="true">search</span>
-        <input v-model="query" type="search" :placeholder="t.recipe.search" :class="[CONTROL, 'w-full pl-8']" data-search />
+        <input v-live v-model="query" type="search" :placeholder="t.recipe.search" :class="[CONTROL, 'w-full pl-8']" data-search />
       </label>
       <button type="button" :class="TOGGLE" :aria-pressed="onlyChanged" data-only-changed @click="onlyChanged = !onlyChanged">{{ t.recipe.onlyChanged }}</button>
       <button v-if="hasGolden" type="button" :class="TOGGLE" :aria-pressed="onlyOff" data-only-off @click="onlyOff = !onlyOff">{{ t.recipe.onlyOff }}</button>
@@ -43,9 +43,10 @@
             </button>
           </h4>
           <ul v-show="!collapsed.has(g.group)" :id="`${uid}-g${gi}`" class="divide-y divide-stroke-light border-t border-stroke-light">
+            <!-- key 帶配方名稱：打到一半換了配方，不把打的字帶過去 -->
             <li
               v-for="p in g.params"
-              :key="p.key"
+              :key="`${props.target ?? ''}/${p.key}`"
               class="grid gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center"
               :class="{ 'bg-accent-subtle/40': isChanged(p) }"
               :data-param="p.key"
@@ -100,7 +101,7 @@
                     v-else
                     :id="`${uid}-${p.key}`"
                     :type="typeOf(p) === 'number' ? 'number' : 'text'"
-                    :value="draft[p.key] ?? ''"
+                    v-value.lazy="draft[p.key] ?? ''"
                     :min="p.min"
                     :max="p.max"
                     :step="p.step ?? 'any'"
@@ -159,6 +160,7 @@
             <label v-if="c.critical" class="flex flex-col gap-0.5">
               <span class="sr-only">{{ t.recipe.reason(c.label) }}</span>
               <input
+                v-live
                 v-model="reasons[c.key]"
                 :placeholder="t.recipe.reasonPlaceholder"
                 :class="[CONTROL, 'w-full', { 'border-danger-solid': attempted && !reasons[c.key]?.trim() }]"
@@ -171,7 +173,7 @@
         </ul>
         <label v-if="changes.length" class="flex flex-col gap-0.5 text-xs text-content-secondary">
           {{ t.recipe.note }}
-          <textarea v-model="note" rows="2" :placeholder="t.recipe.notePlaceholder" :class="[CONTROL, 'h-auto py-1']" data-note></textarea>
+          <textarea v-live v-model="note" rows="2" :placeholder="t.recipe.notePlaceholder" :class="[CONTROL, 'h-auto py-1']" data-note></textarea>
         </label>
         <p v-if="blocker" class="text-xs" :style="{ color: role(errorCount ? 'danger' : 'warning') }" data-blocker>{{ blocker }}</p>
         <div class="flex gap-2">
@@ -209,6 +211,7 @@ import {
   type RecipeValues,
 } from '@/examples/utils/recipe'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vLive, vValue } from '@/components/library/shared/typing'
 import type { AuditEntry } from '@/components/library/shared/auditTrail'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 

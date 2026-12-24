@@ -24,7 +24,7 @@
         :aria-describedby="isOpen && active >= 0 ? hintId : undefined"
         :aria-keyshortcuts="ariaShortcut"
         :aria-busy="props.loading || undefined"
-        :value="props.modelValue"
+        v-value="model"
         :placeholder="props.placeholder ?? t.placeholder"
         v-disabled="props.disabled"
         class="search-field rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1"
@@ -126,6 +126,8 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptKbd from './ChptKbd.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useHotkey } from '../shared/useHotkey'
 import { formatHotkey, isMac } from '../shared/commandSearch'
@@ -186,6 +188,9 @@ const emit = defineEmits<{
   (e: 'clear'): void
 }>()
 
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | undefined, string>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
 const i18n = useLocale()
 const t = computed(() => i18n.value.searchInput)
 useKeepFocus()
@@ -237,14 +242,14 @@ onBeforeUnmount(cancelPending)
 
 function onInput(e: Event): void {
   const value = (e.target as HTMLInputElement).value
-  emit('update:modelValue', value)
+  model.value = value
   schedule(value)
   active.value = -1
   open.value = true
 }
 
 function clear(refocus: boolean): void {
-  emit('update:modelValue', '')
+  model.value = ''
   emit('clear')
   send('')
   if (refocus) inputRef.value?.focus()
@@ -283,7 +288,7 @@ function clearRecent(): void {
 }
 
 const visibleRecent = computed(() => {
-  const q = (props.modelValue ?? '').trim().toLowerCase()
+  const q = (model.value ?? '').trim().toLowerCase()
   if (!q) return recent.value
   return recent.value.filter((x) => x.toLowerCase() !== q && x.toLowerCase().includes(q))
 })
@@ -304,7 +309,7 @@ function close(): void {
 function choose(i: number): void {
   const term = visibleRecent.value[i]
   if (term === undefined) return
-  emit('update:modelValue', term)
+  model.value = term
   addRecent(term)
   send(term, true)
   close()
@@ -323,7 +328,7 @@ function onFocusOut(e: FocusEvent): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
-  if (e.isComposing || e.key === 'Process') return
+  if (isImeKey(e)) return
   const n = visibleRecent.value.length
   switch (e.key) {
     case 'ArrowDown':
@@ -342,7 +347,7 @@ function onKeydown(e: KeyboardEvent): void {
     case 'Enter': {
       e.preventDefault()
       if (isOpen.value && active.value >= 0) return choose(active.value)
-      const v = props.modelValue ?? ''
+      const v = model.value ?? ''
       addRecent(v)
       send(v, true)
       close()
@@ -352,7 +357,7 @@ function onKeydown(e: KeyboardEvent): void {
       if (isOpen.value) {
         e.preventDefault()
         close()
-      } else if (props.modelValue) {
+      } else if (model.value) {
         e.preventDefault()
         clear(false)
       }
@@ -382,8 +387,8 @@ useHotkey(
   },
   { enabled: () => !!props.hotkey && !props.disabled },
 )
-const showClear = computed(() => props.clearable && !!props.modelValue && !props.disabled)
-const showHint = computed(() => !!props.hotkey && !props.modelValue && !focused.value && !props.disabled)
+const showClear = computed(() => props.clearable && !!model.value && !props.disabled)
+const showHint = computed(() => !!props.hotkey && !model.value && !focused.value && !props.disabled)
 const hintWide = computed(() => props.hotkey.trim().length > 1)
 /** aria-keyshortcuts 用 'Control+K' / 'Meta+K' 這種寫法 */
 const ariaShortcut = computed(() => {
@@ -406,7 +411,7 @@ function announce(text: string): void {
 watch(
   () => props.resultCount,
   (n) => {
-    if (n === null || n === undefined || !(props.modelValue ?? '').trim()) return
+    if (n === null || n === undefined || !(model.value ?? '').trim()) return
     announce(t.value.results(n))
   },
 )

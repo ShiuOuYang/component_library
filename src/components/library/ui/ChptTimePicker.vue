@@ -10,7 +10,7 @@
         type="text"
         inputmode="numeric"
         autocomplete="off"
-        :value="draft"
+        v-value="draft"
         :placeholder="props.placeholder || format"
         v-disabled="props.disabled"
         :aria-invalid="invalid ? 'true' : undefined"
@@ -117,6 +117,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
@@ -385,6 +386,7 @@ function setNow(): void {
 }
 
 function onInputKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (event.key === 'Enter') {
     event.preventDefault()
     commitDraft()
@@ -400,6 +402,7 @@ function onInputKeydown(event: KeyboardEvent): void {
 
 /** 展開中按 Esc 收起來，不論焦點在輸入框、時鐘鈕或面板裡（原本焦點停在時鐘鈕上時收不起來） */
 function onEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!isOpen.value) return
   event.preventDefault()
   event.stopPropagation()

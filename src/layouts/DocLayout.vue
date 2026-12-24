@@ -731,6 +731,7 @@ const navSections = [
           { label: '權限控制', code: 'usePermission / ChptCan / v-can', id: 'use-permission' },
           { label: '報讀公告', code: 'useAnnouncer', id: 'use-announcer' },
           { label: '焦點不會不見', code: 'useKeepFocus / v-disabled', id: 'use-keep-focus' },
+          { label: '打字不會被打斷', code: 'v-value / v-live / isImeKey', id: 'typing' },
           { label: '全螢幕 / 螢幕常亮', code: 'ChptFullscreenToggle / useFullscreen', id: 'use-fullscreen' },
           { label: '現場平板模式', code: 'ChptKioskMode / useKioskMode', id: 'chpt-kiosk-mode' },
           { label: '語音播報', code: 'useSpeech', id: 'use-speech' },

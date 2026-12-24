@@ -90,6 +90,29 @@ describe('useSelection', () => {
     expect(s.handleKey(key('x'), items[0])).toBe(false)
   })
 
+  it('handleKey：列裡的輸入框打得出空白、Ctrl+A 選自己的字；列裡的按鈕按得下去', () => {
+    const s = useSelection(rows(3), { key: 'id', initial: ['R0'] })
+    const li = document.createElement('li')
+    li.innerHTML = '<input><button type="button"></button>'
+    document.body.append(li)
+    const handled: boolean[] = []
+    li.addEventListener('keydown', (e) => handled.push(s.handleKey(e, { id: 'R1' } as ReturnType<typeof rows>[number])))
+    const press = (el: Element, k: string, extra: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra })
+      el.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const [input, button] = li.children
+    expect([press(input, ' '), press(input, 'a', { ctrlKey: true }), press(input, 'Escape'), press(button, ' ')]).toEqual([false, false, false, false])
+    expect(s.selectedKeys.value).toEqual(['R0'])
+    // 按鈕用不到的鍵、焦點在列上時照舊
+    expect(press(button, 'a', { ctrlKey: true })).toBe(true)
+    expect(s.count.value).toBe(3)
+    expect(press(li, ' ')).toBe(true)
+    expect(s.selectedKeys.value).toEqual(['R0', 'R2'])
+    li.remove()
+  })
+
   it('資料變了移除不存在的選取（陣列原地修改也算）；keepMissing 時保留並排在最後', async () => {
     const items = ref(rows(4))
     const s = useSelection(items, { key: 'id', initial: ['R1', 'R3'] })

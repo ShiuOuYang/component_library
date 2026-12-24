@@ -109,6 +109,7 @@ import {
   type MentionOption,
   type MentionQuery,
 } from '../shared/mention'
+import { isImeKey, isUnfinished } from '../shared/typing'
 
 export interface MentionTrigger {
   /** 觸發字元（例如 @、#） */
@@ -228,7 +229,7 @@ function onInput(e: Event): void {
   const ta = e.target as HTMLTextAreaElement
   autoSize()
   // 組字中不送出：值一改，Vue 就會改到輸入框、打斷輸入法；組字結束再一起處理
-  if (composing.value) return
+  if (composing.value && isUnfinished(e)) return
   handleInput(ta)
 }
 function handleInput(ta: HTMLTextAreaElement): void {
@@ -330,6 +331,7 @@ function announce(): void {
 const announcement = ref('')
 
 function onCaretMove(e: Event): void {
+  if (e instanceof KeyboardEvent && isImeKey(e)) return
   if (e instanceof KeyboardEvent && open.value && ['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(e.key)) return
   detect()
 }
@@ -359,6 +361,7 @@ function choose(o: MentionOption): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
+  if (isImeKey(e)) return
   if (open.value) {
     const n = options.value.length
     if (e.key === 'ArrowDown' && n) {
@@ -371,7 +374,7 @@ function onKeydown(e: KeyboardEvent): void {
       active.value = (active.value - 1 + n) % n
       return
     }
-    if ((e.key === 'Enter' || e.key === 'Tab') && n && !e.isComposing && !loading.value) {
+    if ((e.key === 'Enter' || e.key === 'Tab') && n && !loading.value) {
       e.preventDefault()
       choose(options.value[active.value])
       return
@@ -383,7 +386,7 @@ function onKeydown(e: KeyboardEvent): void {
       return
     }
   }
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault()
     if (!overLimit.value && !props.disabled) emit('submit', snapshot())
   }

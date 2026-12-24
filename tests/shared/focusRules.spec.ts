@@ -1,44 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { parse } from '@vue/compiler-sfc'
 import { describe, expect, it } from 'vitest'
+import { directives, files, has, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
 
 /**
  * 用鍵盤操作時焦點不會不見：會停用的用 v-disabled、按了會不見的登記 useKeepFocus（shared/disabled.ts、shared/useKeepFocus.ts）。
  * 新的元件忘了寫時，在這裡就看得出來
  */
-interface Node {
-  type: number
-  tag?: string
-  loc: { start: { line: number } }
-  props?: { type: number; name: string; loc: { source: string }; arg?: { content: string } }[]
-  children?: Node[]
-}
-const ELEMENT = 1
-const DIRECTIVE = 7
-
-const FOLDERS = ['src/components/library', 'src/examples']
-const files = FOLDERS.flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.vue')).map((f) => `${dir}/${f}`))
-const treeOf = (source: string) => parse(source).descriptor.template?.ast as unknown as Node | undefined
-const sources = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]))
-// 四百多個檔案：先解析好，不算在單一測試的時間裡
-const trees = new Map([...sources].map(([f, source]) => [f, treeOf(source)]))
-const nameOf = (file: string) => file.split('/').pop()!.replace('.vue', '')
-
-function walk(tree: Node | undefined, visit: (node: Node, above: Node[]) => void): void {
-  const go = (node: Node, above: Node[]): void => {
-    if (node.type === ELEMENT) visit(node, above)
-    for (const child of node.children ?? []) if (typeof child === 'object') go(child, node.type === ELEMENT ? [...above, node] : above)
-  }
-  if (tree) go(tree, [])
-}
-const has = (node: Node, ...names: string[]) => !!node.props?.some((p) => p.type === DIRECTIVE && names.includes(p.name))
-
 /** 原生控制項直接綁 :disabled */
 function rawDisabled(tree: Node | undefined): string[] {
   const found: string[] = []
   walk(tree, (node) => {
     if (!['button', 'input', 'select', 'textarea', 'fieldset'].includes(node.tag!)) return
-    if (node.props!.some((p) => p.type === DIRECTIVE && p.name === 'bind' && p.arg?.content === 'disabled')) found.push(`${node.loc.start.line} <${node.tag}>`)
+    if (directives(node, 'bind', 'disabled').length) found.push(`${node.loc.start.line} <${node.tag}>`)
   })
   return found
 }

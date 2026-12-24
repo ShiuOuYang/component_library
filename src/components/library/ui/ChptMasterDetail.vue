@@ -94,6 +94,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey, isInnerKey } from '../shared/typing'
 
 defineOptions({ name: 'ChptMasterDetail' })
 
@@ -248,6 +249,7 @@ function moveTo(i: number): void {
 }
 
 function onListKeydown(e: KeyboardEvent): void {
+  if (isInnerKey(e)) return
   const i = focusIndex.value
   switch (e.key) {
     case 'ArrowDown':
@@ -280,6 +282,7 @@ function back(): void {
 }
 
 function onDetailEscape(e: KeyboardEvent): void {
+  if (isImeKey(e)) return
   if (split.value || e.defaultPrevented) return
   // 明細裡的對話框、選單自己處理 Esc 時不要跟著返回
   const target = e.target as HTMLElement | null

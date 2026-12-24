@@ -57,7 +57,7 @@
           <label class="flex flex-col gap-1 text-xs text-content-secondary">
             {{ t.colorPicker.hex }}
             <input
-              :value="hexDraft"
+              v-value="hexDraft"
               type="text"
               inputmode="text"
               spellcheck="false"
@@ -68,7 +68,7 @@
               class="h-control-sm rounded-md border bg-surface-primary px-2 font-mono text-sm uppercase text-content-primary focus:outline-none focus:ring-1"
               :class="hexError ? 'border-danger focus:ring-danger' : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus'"
               @input="onHexInput"
-              @keydown.enter.prevent="commitHex"
+              @keydown.enter.prevent="!isImeKey($event) && commitHex()"
               @blur="commitHex"
             />
             <span v-if="hexError" :id="hexErrorId" class="text-danger">{{ hexError }}</span>
@@ -117,6 +117,7 @@ import { computed, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'

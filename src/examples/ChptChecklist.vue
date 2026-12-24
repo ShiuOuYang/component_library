@@ -137,7 +137,7 @@
             <!-- text -->
             <div v-else class="w-full sm:w-64">
               <input
-                :value="model[item.id]?.text ?? ''"
+                v-value.lazy="model[item.id]?.text ?? ''"
                 type="text"
                 :aria-labelledby="`${domId(item.id)}-label`"
                 :aria-required="item.required !== false || undefined"
@@ -157,7 +157,7 @@
             </label>
             <textarea
               :id="`${domId(item.id)}-note`"
-              :value="model[item.id]?.note ?? ''"
+              v-value.lazy="model[item.id]?.note ?? ''"
               rows="2"
               :placeholder="t.checklist.notePlaceholder"
               :aria-required="(itemStatus(item, model[item.id]) === 'ng' && props.requireNoteOnNg) || undefined"
@@ -227,6 +227,7 @@ import {
   type ChecklistSummary,
 } from '@/examples/utils/checklist'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**

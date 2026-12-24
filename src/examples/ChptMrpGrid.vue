@@ -37,7 +37,7 @@
                 min="0"
                 inputmode="numeric"
                 class="w-16 rounded border border-stroke-default bg-surface-primary px-1 py-0.5 text-right text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-                :value="r[row] || ''"
+                v-value.lazy="r[row] || ''"
                 :aria-label="t.cellLabel(t.rows[row], props.periods[i])"
                 :data-input="`${row}:${i}`"
                 @change="onEdit(row as EditableRow, i, ($event.target as HTMLInputElement).value)"
@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { vValue } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { mrpExplode, type LotRule, type MrpPeriod, type MrpResult } from '@/components/library/shared/mrp'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'

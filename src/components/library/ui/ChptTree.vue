@@ -102,6 +102,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isInnerKey } from '../shared/typing'
 
 /**
  * ChptTree（CHPT 主題） - 樹狀清單
@@ -589,6 +590,7 @@ function onRowClick(node: TreeNode): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isInnerKey(event)) return
   const list = rows.value
   const i = list.findIndex((r) => r.node.key === focusKey.value)
   if (i === -1) return

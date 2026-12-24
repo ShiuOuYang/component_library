@@ -7,6 +7,7 @@
         <span class="sr-only">{{ t.bom.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-lg text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.bom.search"
@@ -20,7 +21,7 @@
           inputmode="numeric"
           min="0"
           class="h-control-sm w-24 rounded-md border border-stroke-default bg-surface-primary px-2 text-right tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :value="qty"
+          v-value.lazy="qty"
           @change="onQty(($event.target as HTMLInputElement).value)"
         />
       </label>
@@ -146,6 +147,7 @@
  * 搜尋料號 / 品名 / 位置號並反查用在哪裡；給舊版次時標出新增、刪除、用量變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
+import { vLive, vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'

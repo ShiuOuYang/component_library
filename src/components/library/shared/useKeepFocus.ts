@@ -2,6 +2,7 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounte
 import { FOCUSABLE, isVisible } from './focusable'
 import { classifyKeystrokes, isCharacterKey, isEditableTarget } from './scanDetector'
 import { isListeningForScans } from './useScanListener'
+import { isImeKey } from './typing'
 
 /**
  * useKeepFocus — 用鍵盤操作時，焦點不會不見
@@ -120,7 +121,7 @@ function nowhere(): boolean {
 
 /** 打字的地方：空白鍵、Delete 是在改字 */
 function isAct(event: KeyboardEvent): boolean {
-  if (!ACT.has(event.key) || event.isComposing || event.keyCode === 229) return false
+  if (!ACT.has(event.key) || isImeKey(event)) return false
   return event.key === 'Enter' || event.key === 'Escape' || !isEditableTarget(event.target)
 }
 

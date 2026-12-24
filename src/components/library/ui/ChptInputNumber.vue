@@ -36,12 +36,12 @@
         inputmode="decimal"
         autocomplete="off"
         role="spinbutton"
-        :value="displayText"
+        v-value="displayText"
         :placeholder="props.placeholder"
         v-disabled="props.disabled"
         :readonly="props.readonly"
         :aria-label="props.ariaLabel || undefined"
-        :aria-valuenow="props.modelValue ?? undefined"
+        :aria-valuenow="model ?? undefined"
         :aria-valuemin="Number.isFinite(props.min) ? props.min : undefined"
         :aria-valuemax="Number.isFinite(props.max) ? props.max : undefined"
         :aria-invalid="invalid ? 'true' : undefined"
@@ -85,6 +85,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
@@ -170,6 +172,9 @@ const emit = defineEmits<{
   (e: 'blur', event: FocusEvent): void
   (e: 'focus', event: FocusEvent): void
 }>()
+
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<number | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 /**
@@ -221,20 +226,20 @@ function format(n: number | null): string {
   return props.precision !== undefined ? n.toFixed(props.precision) : String(n)
 }
 
-const displayText = computed(() => editingText.value ?? format(props.modelValue))
+const displayText = computed(() => editingText.value ?? format(model.value))
 
 const canDecrease = computed(
-  () => !props.disabled && !props.readonly && (props.modelValue === null || props.modelValue > props.min)
+  () => !props.disabled && !props.readonly && (model.value === null || model.value > props.min)
 )
 const canIncrease = computed(
-  () => !props.disabled && !props.readonly && (props.modelValue === null || props.modelValue < props.max)
+  () => !props.disabled && !props.readonly && (model.value === null || model.value < props.max)
 )
 
 /** 把值送出去（有變才送） */
 function commitValue(next: number | null): void {
-  const prev = props.modelValue ?? null
+  const prev = model.value ?? null
   if (next !== prev) {
-    emit('update:modelValue', next)
+    model.value = next
     emit('change', next, prev)
   }
 }
@@ -261,7 +266,7 @@ function commitText(): void {
 function stepBy(n: number): void {
   if (props.disabled || props.readonly) return
   const typed = editingText.value !== null ? parse(editingText.value) : undefined
-  const base = typeof typed === 'number' ? typed : props.modelValue
+  const base = typeof typed === 'number' ? typed : model.value
   let next: number
   if (base === null || base === undefined) {
     // 沒有值時從 0（或最接近 0 的界限）開始
@@ -288,6 +293,7 @@ function onBlur(event: FocusEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   switch (event.key) {
     case 'ArrowUp':
       event.preventDefault()

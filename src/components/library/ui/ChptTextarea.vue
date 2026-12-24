@@ -6,14 +6,14 @@
       </label>
       <!-- 沒設 maxlength 時原本顯示「5/」加上 undefined —— 只顯示字數 -->
       <span v-if="props.showCount" class="text-xs text-content-tertiary">
-        {{ String(props.modelValue || '').length }}<template v-if="props.maxlength">/{{ props.maxlength }}</template>
+        {{ String(model || '').length }}<template v-if="props.maxlength">/{{ props.maxlength }}</template>
       </span>
     </div>
 
     <textarea
       :id="id"
       ref="textareaRef"
-      :value="props.modelValue"
+      v-value="model"
       :placeholder="props.placeholder"
       v-disabled="props.disabled"
       :readonly="props.readonly"
@@ -46,6 +46,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
@@ -111,6 +113,9 @@ const emit = defineEmits<{
   (e: 'focus', event: FocusEvent): void
 }>()
 
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | undefined, string>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
 /** 唯一 id */
@@ -148,13 +153,13 @@ async function autoResize(): Promise<void> {
 /** 輸入事件 */
 function handleInput(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value
-  emit('update:modelValue', value)
+  model.value = value
   autoResize()
 }
 
 /** 監聽 modelValue 變化以觸發 autoResize */
 watch(
-  () => props.modelValue,
+  () => model.value,
   () => {
     autoResize()
   }

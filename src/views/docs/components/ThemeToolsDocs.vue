@@ -256,6 +256,30 @@
       </DocLazy>
     </section>
 
+    <!-- ============ v-value ============ -->
+    <section id="typing" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">v-value / v-live / isImeKey 打字不會被打斷</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>頁面上有自己寫的 <code>&lt;input&gt;</code>、<code>&lt;textarea&gt;</code>。用注音、拼音打字時，選好之前的每一步也會觸發 <code>@input</code>，選字按的 Enter 也會觸發 <code>@keydown.enter</code>；頁面一更新，<code>:value</code> 會把打到一半的字改回去。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>組件庫的元件都已經處理好了，這是給你自己寫的輸入框用的</li>
+          <li><code>v-value</code> 取代 <code>:value</code>：選好字才觸發一次 <code>@input</code>。內容改寫成別的樣子（轉大寫、加千分位）時，游標留在原來的地方</li>
+          <li><code>v-value.lazy</code> 搭配 <code>@change</code>：離開或按 Enter 才收的欄位。打到一半頁面更新，打的字還在；綁的內容換了就跟著換</li>
+          <li><code>v-live</code> 加在 <code>v-model</code> 的輸入框上：Android 的英文鍵盤打完一個字才更新，加了之後邊打邊更新</li>
+          <li>按 Enter、Esc、方向鍵要做事的，先用 <code>isImeKey(event)</code> 跳過輸入法在用的按鍵。不要用 <code>@keyup.enter</code>：放開按鍵時已經選好字，分不出來</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vValue, vLive, isImeKey, isInnerKey } from '@/components/library'</code>
+        </p>
+        <TypingDemo />
+        <ChptCodeBlock class="mt-6" :code="typingSample" />
+        <ApiTable of="-" title="v-value / v-live / isImeKey(event) / isInnerKey(event)" :rows="typingApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>同一個輸入框會換成另一筆資料時（切換工單、切換機台），加上 <code>:key="record.id"</code>，打到一半的字才不會帶到下一筆。<code>:key</code> 要寫在真的元素上，<code>&lt;template v-if&gt;</code> 上的沒有作用。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ useFullscreen ============ -->
     <section id="use-fullscreen" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -489,7 +513,7 @@
         <ChptConfigProvider :size="cfgSize" :locale="cfgLang === 'en' ? enUS : zhTW">
           <div class="grid grid-cols-1 gap-4 rounded-lg border border-stroke-light p-4 md:grid-cols-2">
             <div class="flex flex-wrap items-end gap-3">
-              <ChptInput model-value="" :label="cfgLang === 'en' ? 'Work order' : '工單'" />
+              <ChptInput v-model="cfgOrder" :label="cfgLang === 'en' ? 'Work order' : '工單'" />
               <ChptButton color="primary">{{ cfgLang === 'en' ? 'Search' : '查詢' }}</ChptButton>
             </div>
             <ChptEmpty />
@@ -568,6 +592,7 @@ import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import KeepFocusDemo from './_KeepFocusDemo.vue'
+import TypingDemo from './_TypingDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
 import KioskModeDemo from './_KioskModeDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
@@ -809,6 +834,7 @@ const logoutEvents = [
 // ===== ChptConfigProvider =====
 const cfgSize = ref('md')
 const cfgLang = ref('zh')
+const cfgOrder = ref('')
 const configSample = `<!-- App.vue -->
 <ChptConfigProvider size="sm" :locale="enUS">
   <RouterView />
@@ -954,6 +980,33 @@ const keepFocusApi = [
   { name: 'options.back', type: 'boolean', def: 'siblings', desc: '裡面都沒有可以按的了（通知都關掉）：回到進來之前的那一個。預設停在元件上，接著按 Tab 從這裡往後走' },
   { name: 'options.quiet', type: 'boolean', def: 'false', desc: '重新排序時瀏覽器會讓焦點離開又回來，true 時元件裡的 @focus、@blur 不會收到這一次' },
   { name: 'v-disabled="條件"', type: 'boolean', def: '—', desc: '跟 :disabled 一樣，但有焦點時先標成 aria-disabled：按了、打字都沒有反應，焦點離開後才真的停用。可用在 button、input、select、textarea、fieldset' },
+]
+
+// ---- v-value ----
+const typingSample = `<script setup>
+import { isImeKey, vLive, vValue } from '@/components/library'
+</` + `script>
+
+<template>
+  <!-- 邊打邊送：選好字才觸發 @input -->
+  <input
+    v-value="keyword"
+    @input="search($event.target.value)"
+    @keydown.enter="!isImeKey($event) && submit()"
+  />
+
+  <!-- 離開才收：打到一半頁面更新，字還在 -->
+  <input v-value.lazy="order.note" :key="order.id" @change="save($event.target.value)" />
+
+  <!-- 用 v-model 的：加 v-live -->
+  <input v-model="keyword" v-live />
+</template>`
+const typingApi = [
+  { name: 'v-value="值"', type: 'string | number | null', def: '—', desc: '取代 :value。可用在 input（文字、數字、日期…）與 textarea；勾選框、單選、滑桿照常用 :checked、:value' },
+  { name: 'v-value.lazy="值"', type: 'string | number | null', def: '—', desc: '離開或按 Enter 才收的欄位（@change）。有焦點、打到一半時，頁面更新不改回去' },
+  { name: 'v-live', type: '—', def: '—', desc: '加在 v-model 的文字輸入框上，不用給值。v-model.lazy、數字、密碼不需要' },
+  { name: 'isImeKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '這一下按鍵是輸入法在用的（選字、確認、取消），不要當成送出或關閉。Safari 確認選字的 Enter 也認得' },
+  { name: 'isInnerKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '按鍵掛在清單、卡片的外層時用：這一下是裡面的輸入框、按鈕要用的，外層不要拿去移動或選取。按鈕只算 Enter 和空白鍵' },
 ]
 
 // ---- useFullscreen ----

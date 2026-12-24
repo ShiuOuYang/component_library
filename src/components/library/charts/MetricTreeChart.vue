@@ -79,9 +79,10 @@
         <label :for="`${uid}-sim`" class="text-content-secondary">{{ t.simLabel }}</label>
         <input
           :id="`${uid}-sim`"
+          :key="selectedNode.id"
           type="number"
           step="any"
-          :value="simInputValue"
+          v-value.lazy="simInputValue"
           class="w-28 rounded border border-stroke-medium bg-surface-primary px-2 py-0.5 tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-sim-input
           @change="onSimInput"
@@ -103,6 +104,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'

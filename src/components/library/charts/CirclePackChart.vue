@@ -9,14 +9,14 @@
       <input
         v-if="props.searchable"
         type="search"
-        :value="query"
+        v-value="query"
         class="order-last ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="t.search"
         :placeholder="t.searchPlaceholder"
         :data-export-ignore="query ? undefined : ''"
         data-pack-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
-        @keydown.enter.prevent="matches.length && goToMatch(matches[0])"
+        @keydown.enter.prevent="!isImeKey($event) && matches.length && goToMatch(matches[0])"
         @keydown.esc="onSearchEscape"
       />
       <!-- 佔的寬度跟內容無關、只有一行（放不下的名稱用「…」），路徑變長時圖才不會往下掉 -->
@@ -169,6 +169,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -575,6 +576,7 @@ const matchHolders = computed(() => {
 })
 /** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
 function onSearchEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!query.value) return
   event.preventDefault()
   event.stopPropagation()

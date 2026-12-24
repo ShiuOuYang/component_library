@@ -77,6 +77,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type CSSPropert
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isImeKey, isInnerKey } from '../shared/typing'
 
 /**
  * ChptTour —— 新功能導覽（一步一步指出畫面上的元素）
@@ -234,13 +235,14 @@ function onMaskClick() {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (isImeKey(event) || (event.key === 'Escape' && event.defaultPrevented)) return
   if (event.key === 'Escape') {
     event.preventDefault()
     close('skip')
-  } else if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) {
+  } else if (event.key === 'ArrowRight' && !isInnerKey(event)) {
     event.preventDefault()
     if (!isLast.value) go(current.value + 1)
-  } else if (event.key === 'ArrowLeft' && !(event.target instanceof HTMLInputElement)) {
+  } else if (event.key === 'ArrowLeft' && !isInnerKey(event)) {
     event.preventDefault()
     if (current.value > 0) go(current.value - 1)
   } else if (event.key === 'Tab') {

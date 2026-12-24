@@ -24,7 +24,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        :value="props.modelValue"
+        v-value="model"
         :placeholder="props.placeholder"
         v-disabled="props.disabled"
         class="border rounded-md shadow-sm focus:outline-none focus:ring-1 transition-colors"
@@ -32,7 +32,7 @@
           sizeClass,
           props.fullWidth ? 'w-full' : '',
           props.prefixIcon ? 'pl-8' : '',
-          props.clearable && props.modelValue ? 'pr-8' : '',
+          props.clearable && model ? 'pr-8' : '',
           invalid
             ? 'border-danger focus:border-danger focus:ring-danger'
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
@@ -46,7 +46,7 @@
       />
 
       <button
-        v-if="props.clearable && props.modelValue && !props.disabled"
+        v-if="props.clearable && model && !props.disabled"
         type="button"
         tabindex="-1"
         :aria-label="t.clear"
@@ -85,7 +85,7 @@
           @click="choose(index)"
           @mousemove="!item.disabled && (activeIndex = index)"
         >
-          <slot name="option" :item="item" :query="props.modelValue">
+          <slot name="option" :item="item" :query="model">
             <span class="truncate">
               <template v-for="(part, i) in highlight(item.label)" :key="i">
                 <mark v-if="part.match" class="bg-transparent font-semibold text-current">{{ part.text }}</mark>
@@ -97,7 +97,7 @@
         </li>
         <li v-if="loading" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary">{{ props.loadingText ?? t.common.loadingEllipsis }}</li>
         <li
-          v-else-if="!suggestions.length && props.modelValue"
+          v-else-if="!suggestions.length && model"
           role="presentation"
           class="px-3 py-1.5 text-sm text-content-tertiary"
         >{{ props.emptyText ?? t.autocomplete.empty }}</li>
@@ -115,6 +115,8 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
@@ -207,6 +209,9 @@ const emit = defineEmits<{
   (e: 'focus', event: FocusEvent): void
   (e: 'blur', event: FocusEvent): void
 }>()
+
+/** 目前的內容；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
@@ -230,7 +235,7 @@ const defaultFilter = (item: { label: string }, query: string) => item.label.toL
 
 const suggestions = computed<NormalizedSuggestion[]>(() => {
   if (props.fetchSuggestions) return fetched.value.slice(0, props.maxItems)
-  const query = props.modelValue.trim()
+  const query = model.value.trim()
   const list = props.options.map(normalize)
   const filtered = query ? list.filter((item) => (props.filter ?? defaultFilter)(item, query)) : list
   return filtered.slice(0, props.maxItems)
@@ -295,7 +300,7 @@ function closeList(): void {
 
 function onInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value
-  emit('update:modelValue', value)
+  model.value = value
   openList()
   if (props.fetchSuggestions) query(value)
   // 過濾結果要等父層把新值送回來才會更新，所以在下一個 tick 決定目前項目
@@ -307,7 +312,7 @@ function onFocus(event: FocusEvent | MouseEvent): void {
   if (event.type === 'focus') emit('focus', event as FocusEvent)
   if (!props.openOnFocus || isOpen.value) return
   openList()
-  if (props.fetchSuggestions) query(props.modelValue, true)
+  if (props.fetchSuggestions) query(model.value, true)
 }
 
 function onBlur(event: FocusEvent): void {
@@ -331,7 +336,7 @@ function move(dir: 1 | -1): void {
 function choose(index: number): void {
   const item = suggestions.value[index]
   if (!item || item.disabled) return
-  emit('update:modelValue', item.value)
+  model.value = item.value
   emit('select', item.raw)
   // 先聚焦再關：反過來的話 focus 事件（openOnFocus）會把剛關掉的清單又打開
   input.value?.focus()
@@ -339,19 +344,20 @@ function choose(index: number): void {
 }
 
 function clear(): void {
-  emit('update:modelValue', '')
+  model.value = ''
   activeIndex.value = -1
   if (props.fetchSuggestions) query('')
   input.value?.focus()
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
       if (!isOpen.value) {
         openList()
-        if (props.fetchSuggestions && !fetched.value.length) query(props.modelValue, true)
+        if (props.fetchSuggestions && !fetched.value.length) query(model.value, true)
         if (event.altKey) return
       }
       move(1)
@@ -374,7 +380,7 @@ function onKeydown(event: KeyboardEvent): void {
         event.preventDefault()
         event.stopPropagation()
         closeList()
-      } else if (props.clearable && props.modelValue) {
+      } else if (props.clearable && model.value) {
         event.preventDefault()
         clear()
       }
@@ -387,7 +393,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** 把輸入文字在建議裡標粗（只標第一個出現的位置） */
 function highlight(label: string): { text: string; match: boolean }[] {
-  const q = props.modelValue.trim()
+  const q = model.value.trim()
   if (!q) return [{ text: label, match: false }]
   const at = label.toLowerCase().indexOf(q.toLowerCase())
   if (at === -1) return [{ text: label, match: false }]

@@ -66,6 +66,9 @@
 
 ### 新增
 
+- **v-value / v-live / isImeKey 打字不會被打斷**：頁面上自己寫的 `<input>`、`<textarea>`，用注音、拼音打字時選好之前的每一步也會觸發 `@input`，選字按的 Enter 也會觸發 `@keydown.enter`；
+  畫面一更新，`:value` 會把打到一半的字改回去。用 `v-value` 取代 `:value`（離開才收的用 `v-value.lazy`）、`v-model` 的加上 `v-live`，按鍵先用 `isImeKey(event)` 跳過輸入法在用的；
+  按鍵掛在清單、卡片外層時用 `isInnerKey(event)` 讓給裡面的輸入框與按鈕。組件庫的元件與範例都已經處理好了，見下方「變更」。
 - **useKeepFocus / v-disabled 焦點不會不見**：頁面上自己寫的「刪除」「開始」「送出」，按了之後自己不見或停用時，瀏覽器會把焦點丟掉，用鍵盤的人看不出現在在哪裡，
   螢幕閱讀器回到頁首。頁面裡呼叫一次 `useKeepFocus()`，焦點就交給原本位置上的那一個；自己寫的 `<button>`、`<input>` 用 `v-disabled` 取代 `:disabled`。
   組件庫的元件與範例都已經處理好了，見下方「變更」。
@@ -1229,6 +1232,18 @@
 
 ### 變更
 
+- **用注音、拼音打字不會被打斷、不會誤觸**，所有元件都適用，不用另外設定：
+  - 選字時按的 Enter、Esc、方向鍵、Tab 是輸入法在用的，不會送出、選選項、換格子或關掉視窗（`ChptSelect`、`ChptAutocomplete`、`ChptInputTag`、`ChptTable`、`ChptConfirmHost`、`ChptCommandPalette`、`ChptExcelEditor`、圖表的搜尋框等三十多個）。
+    Safari 是選好字才送 Enter，也認得。
+  - 還沒選好的注音不送出去：`update:modelValue`、`search` 選好字才送一次，不會拿「ㄋㄧˇ」去搜尋。原本每打一個注音就送一次，**自己在 `update:modelValue` 裡算字數、查資料的，次數會變少**。
+  - Android 的英文鍵盤打完一個字才更新，現在邊打邊更新，清單跟著篩選。
+  - 內容被改寫時（轉大寫、只留數字）游標留在原來的地方，不跳到最後。
+- **打到一半畫面更新，打的字還在**：離開或按 Enter 才收的欄位，頁面定時刷新、別人更新了資料時不會改回去。`ChptPagination` 的頁碼與每頁筆數、`ChptQueryBuilder` 的值、`MetricTreeChart` 的模擬值，
+  以及範例 `ChptHourlyBoard`、`ChptChecklist`、`ChptMeasurementSheet`、`ChptFmeaTable`、`ChptControlPlan`、`ChptMrpGrid`、`Chpt8DReport` 等。綁的內容換了就跟著換；同一張表單會換成另一筆時加上 `:key`，見〈主題與工具元件：打字不會被打斷〉。
+- **不綁 `v-model` 也打得進去**：`ChptInput`、`ChptTextarea`、`ChptSearchInput`、`ChptAutocomplete`、`ChptInputNumber`、`ChptPinInput`、`ChptInputTag` 沒綁時自己記著打的內容。原本畫面一更新就變回空的，
+  只想接 `@search`、`@select`、`@complete` 也得綁一個用不到的變數。有綁時照舊，完全聽外面的。
+- **`ChptTable`** 搜尋框改成按下 Enter 時搜尋（原本是放開時）。測試裡用 `keyup` 觸發的要改成 `keydown`。
+- **`ChptStepForm`**：欄位自己用掉的 Enter（`ChptInputTag` 加標籤、`ChptAutocomplete` 選建議）不再跳到下一步。
 - **用鍵盤操作時，按了之後焦點不會不見**，所有元件都適用，不用另外設定。文件站的按鈕逐一用鍵盤按過：原本 1,907 顆裡有一百多顆按了之後焦點就不見了，
   現在只剩清單的「載入更多」要等載入好了才交回來（故意移開焦點的示範不算）：
   - 按了之後不見的（標籤、提示、通知的 ✕，清單裡的刪除，清除選取，開始與結束）：交給原本位置上的那一個。刪掉一列就是下一列的同一顆，刪的是最後一列就往前一個；
@@ -1666,6 +1681,12 @@
 
 ### 修正
 
+- **放在元件裡的輸入框打不出空白、方向鍵沒有作用，按鈕按 Enter 沒有反應**：`ChptTree`（`label`、`extra`）、`ChptMasterDetail`（`item`）、`ChptOrgChart`（`node`）、`ChptCalendar`（`date-cell`）、`ChptCarousel`、`ChptTour`（`content`）、
+  整列可拖的 `ChptSortableList`、範例 `ChptEquipmentWall`（`extra`），以及用 `useSelection` 的 `handleKey` 做的清單（在列裡的輸入框按 Ctrl + A 會變成全選清單）。
+- **`ChptExcelEditor`** 在公式列按 Tab 沒有反應，焦點也出不去；現在跟 Excel 一樣，收下內容並移到右邊那一格（Shift + Tab 往左）。
+- **搜尋框取消選字時整個被清空**：瀏覽器在 `type="search"` 按 Esc 會清掉全部，選字時按的也算。
+- **對話框的最後一個欄位**用 Tab 選候選字，焦點跳回第一個欄位。
+- **範例 `ChptLabelDesigner`、`ChptDefectAnnotator`** 屬性、備註打到一半就點畫面上別的地方，打的字不見。
 - **對話框裡按 Tab 會走到外面的頁面**：`ChptModal`、`ChptDrawer` 這些視窗裡，最後一個是 `ChptTabs`、`ChptSegmented`（一排裡只有一個走得到）時，原本把後面走不到的當成最後一個。
 - **`ChptSortableList`** 固定不能拖的那一列，把手看起來跟可以拖的一樣；現在變淡，游標是禁止。
 - **資料很多時圖表整張不見**（十二萬筆以上，`Maximum call stack size exceeded`）：`BeeswarmChart`、`BlandAltmanChart`、`CapabilityHistogram`、`ContourPlot`、`ControlChart`、`EwmaCusumChart`、`HistogramChart`、`ScatterMatrixChart`、`SparklineChart`。
@@ -1931,6 +1952,9 @@
 
 ### 文件與工具
 
+- **打字不會被打斷的檢查**：`tests/shared/typingRules.spec.ts` 檢查所有元件與範例 —— 打字的輸入框用 `v-value` 不用 `:value`、`v-model` 有加 `v-live`、輸入框上與外層的按鍵處理有分辨輸入法、沒有用 `@keyup.enter`；
+  `tests/ui/typing.spec.ts` 對三十多個輸入框逐一模擬組字與選字。寫法見〈最佳實踐：無障礙〉與 README「打字不會被打斷」。
+- `<template v-if>` 上寫 `:key` 沒有作用（Vue 會忽略），`tests/shared/deadDirectives.spec.ts` 會抓出來。
 - **焦點不會不見的檢查**：`tests/shared/focusRules.spec.ts` 檢查所有元件與範例 —— 會停用的控制項用 `v-disabled`、停用的樣式 `disabled:` 與 `aria-disabled:` 都寫、有按鈕會不見的都登記了 `useKeepFocus`；
   `tests/ui/keepFocus.spec.ts` 是「用鍵盤按了哪一顆、焦點到哪裡」的對照。寫法見〈最佳實踐：無障礙〉與 README「焦點不會不見」。
 - **圖表的大量資料檢查**：

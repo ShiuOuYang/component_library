@@ -89,7 +89,7 @@
           :aria-required="required || undefined"
           :readonly="!searchable"
           v-disabled="props.disabled"
-          :value="inputText"
+          v-value="inputText"
           :placeholder="inputPlaceholder"
           class="flex-1 border-none bg-transparent p-0 text-inherit outline-none placeholder:text-content-tertiary"
           :class="[
@@ -196,6 +196,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vValue } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
@@ -716,6 +717,7 @@ watch(rows, (rs) => {
 })
 
 function onKeydown(e: KeyboardEvent) {
+  if (isImeKey(e)) return
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault()

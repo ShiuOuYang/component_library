@@ -144,7 +144,7 @@ describe('ChptTable：伺服器端模式', () => {
     const input = w.find('input[type="text"]')
     await input.setValue('zzz')
     expect(bodyRows(w)).toHaveLength(5)
-    await input.trigger('keyup', { key: 'Enter' })
+    await input.trigger('keydown', { key: 'Enter' })
     expect(w.emitted('change')!.at(-1)![0]).toMatchObject({ reason: 'search', query: 'zzz', page: 1 })
   })
 
@@ -226,7 +226,7 @@ describe('ChptTable：資料更新時的頁碼', () => {
     await goTo(w, 2)
     const input = w.find('input[type="text"]')
     await input.setValue('WO')
-    await input.trigger('keyup', { key: 'Enter' })
+    await input.trigger('keydown', { key: 'Enter' })
     expect(w.vm.currentPage).toBe(1)
 
     await goTo(w, 3)

@@ -15,6 +15,7 @@
         <input
           :id="searchId"
           ref="searchEl"
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.search"
@@ -61,6 +62,7 @@
  * - hotkey 預設 '?'（輸入框裡不會觸發）；空字串關閉，改用 v-model 自己開
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { vLive } from '../shared/typing'
 import ChptModal from './ChptModal.vue'
 import ChptKbd from './ChptKbd.vue'
 import { useLocale } from '../shared/config'

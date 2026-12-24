@@ -160,14 +160,15 @@
         <input
           v-if="editing"
           ref="editorRef"
+          v-live
           v-model="draft"
           class="absolute z-10 rounded border border-stroke-focus bg-surface-primary px-1 text-sm text-content-primary shadow-md outline-none ring-2 ring-stroke-focus"
           :style="editorBox"
           :aria-label="editing.id === HEAD ? t.fishbone.problemLabel : t.fishbone.editInput"
           :placeholder="editing.id === HEAD ? t.fishbone.problemPlaceholder : ''"
           data-editor
-          @keydown.enter.prevent="commitEdit()"
-          @keydown.esc.prevent="cancelEdit()"
+          @keydown.enter.prevent="!isImeKey($event) && commitEdit()"
+          @keydown.esc.prevent="!isImeKey($event) && cancelEdit()"
           @blur="commitEdit()"
         />
       </div>
@@ -187,6 +188,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   FISHBONE_5M1E,

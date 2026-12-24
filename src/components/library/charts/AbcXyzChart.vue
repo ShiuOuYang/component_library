@@ -13,14 +13,14 @@
       <input
         v-if="props.searchable && result.rows.length"
         type="search"
-        :value="query"
+        v-value="query"
         class="ml-auto h-7 w-40 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :aria-label="t.search"
         :placeholder="t.searchPlaceholder"
         :data-export-ignore="query ? undefined : ''"
         data-abc-search
         @input="setQuery(($event.target as HTMLInputElement).value)"
-        @keydown.enter.prevent="matches.length && pick(matches[0])"
+        @keydown.enter.prevent="!isImeKey($event) && matches.length && pick(matches[0])"
         @keydown.esc="onSearchEscape"
       />
     </div>
@@ -200,6 +200,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChptInputNumber from '../ui/ChptInputNumber.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -352,6 +353,7 @@ const matches = computed(() => searchAbcXyz(result.value.rows, query.value))
 const matchIds = computed(() => new Set(matches.value.map((r) => r.id)))
 /** 有字才清掉；空的時候放行，外面的對話框才關得掉 */
 function onSearchEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
   if (!query.value) return
   event.preventDefault()
   event.stopPropagation()

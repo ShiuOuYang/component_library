@@ -7,6 +7,7 @@
         <span class="sr-only">{{ t.fmea.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-lg text-content-tertiary" aria-hidden="true">search</span>
         <input
+          v-live
           v-model="query"
           type="search"
           :placeholder="t.fmea.search"
@@ -193,7 +194,7 @@
                   {{ t.fmea.columns[f] }}
                   <textarea
                     v-if="props.editable"
-                    :value="r[f] ?? ''"
+                    v-value.lazy="r[f] ?? ''"
                     rows="2"
                     :data-field="f"
                     class="resize-y rounded-md border border-stroke-default bg-surface-primary px-2 py-1 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -226,14 +227,14 @@
                       {{ t.fmea.done }}
                     </label>
                     <input
-                      :value="a.text"
+                      v-value.lazy="a.text"
                       :aria-label="t.fmea.actionText"
                       :placeholder="t.fmea.actionText"
                       class="h-control-sm min-w-48 flex-1 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                       @change="patchAction(r, a.id, { text: ($event.target as HTMLInputElement).value })"
                     />
                     <input
-                      :value="a.owner ?? ''"
+                      v-value.lazy="a.owner ?? ''"
                       :aria-label="t.fmea.owner"
                       :placeholder="t.fmea.owner"
                       class="h-control-sm w-28 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -241,7 +242,7 @@
                     />
                     <input
                       type="date"
-                      :value="dateInput(a.due)"
+                      v-value.lazy="dateInput(a.due)"
                       :aria-label="t.fmea.due"
                       class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                       @change="patchAction(r, a.id, { due: ($event.target as HTMLInputElement).value || null })"
@@ -323,6 +324,7 @@
  * 可依 AP 篩選、依 AP / RPN / 嚴重度排序、搜尋；匯出 CSV。v-model 是 FmeaRow[]。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
+import { vLive, vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob, type CsvColumn } from '@/components/library/charts/utils/chartExport'
