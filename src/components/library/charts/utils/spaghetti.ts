@@ -145,7 +145,9 @@ export function obstaclesFor(stations: SpaghettiStation[], from: string, to: str
 }
 
 export function summarizeSpaghetti(stations: SpaghettiStation[], routes: SpaghettiRoute[], metric: SpaghettiMetric = 'euclidean'): SpaghettiSummary {
-  const byId = new Map(stations.map((s) => [s.id, s]))
+  // ✅ 每一段都要比對所有的站，先抄成一般物件：站點放在 ref 裡時，每讀一個欄位都要經過響應式代理，慢十幾倍
+  const flat = stations.map((s) => ({ ...s }))
+  const byId = new Map(flat.map((s) => [s.id, s]))
   const segments: SpaghettiSegment[] = []
   const summaries: SpaghettiRouteSummary[] = []
   for (const r of routes) {
@@ -178,13 +180,14 @@ export function summarizeSpaghetti(stations: SpaghettiStation[], routes: Spaghet
   const firstSeg = new Map<string, SpaghettiSegment>()
   for (const s of segments) if (!firstSeg.has(pairKey(s.from, s.to))) firstSeg.set(pairKey(s.from, s.to), s)
   const uniq = [...firstSeg.values()]
+  // ✅ 每一段的畫法先算好：50 條路線就有六萬對要比，不要每比一對都重看一次所有的站
+  const paths = uniq.map((s) => segmentPath(byId.get(s.from)!, byId.get(s.to)!, metric, obstaclesFor(flat, s.from, s.to)))
   for (let i = 0; i < uniq.length; i++)
     for (let j = i + 1; j < uniq.length; j++) {
       const s = uniq[i]
       const o = uniq[j]
       if (s.from === o.from || s.from === o.to || s.to === o.from || s.to === o.to) continue
-      const ps = segmentPath(byId.get(s.from)!, byId.get(s.to)!, metric, obstaclesFor(stations, s.from, s.to))
-      const po = segmentPath(byId.get(o.from)!, byId.get(o.to)!, metric, obstaclesFor(stations, o.from, o.to))
+      const [ps, po] = [paths[i], paths[j]]
       let hit: { x: number; y: number } | null = null
       for (let a = 1; a < ps.length && !hit; a++) for (let b = 1; b < po.length && !hit; b++) hit = segmentIntersection(ps[a - 1], ps[a], po[b - 1], po[b])
       if (hit) crossings.push({ ...hit, segments: [[s.routeId, s.from, s.to], [o.routeId, o.from, o.to]] })

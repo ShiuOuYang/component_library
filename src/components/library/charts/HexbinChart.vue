@@ -425,9 +425,8 @@ const plotH = computed(() => Math.max(40, svgHeight.value - MY.t - MY.b))
 // === 資料 ===
 const values = computed(() =>
   props.data.map((d) => {
-    const x = Number(d[props.xField])
-    const y = Number(d[props.yField])
-    return { x: d[props.xField] === null || d[props.xField] === undefined ? NaN : x, y: d[props.yField] === null || d[props.yField] === undefined ? NaN : y }
+    const [x, y] = [d[props.xField], d[props.yField]]
+    return { x: x === null || x === undefined ? NaN : Number(x), y: y === null || y === undefined ? NaN : Number(y) }
   }),
 )
 const validCount = computed(() => values.value.filter((v) => Number.isFinite(v.x) && Number.isFinite(v.y)).length)

@@ -43,7 +43,7 @@ export interface TimeSeriesBand {
 
 /** x 是否為時間：任何一個是 Date 或字串 */
 export function isTimeX(series: readonly TimeSeriesInput[]): boolean {
-  return series.some((s) => s.data.some((d) => d.x instanceof Date || typeof d.x === 'string'))
+  return series.some((s) => s.data.some(({ x }) => x instanceof Date || typeof x === 'string'))
 }
 
 /** x 換成數字；無法解析時回傳 NaN */

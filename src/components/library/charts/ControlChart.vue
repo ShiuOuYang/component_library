@@ -383,9 +383,15 @@ const containerStyle = computed(() =>
 
 // === 計算 ===
 
-const rows = computed<Row[]>(() =>
-  (props.data ?? []).map((d) => (typeof d === 'number' ? { [props.valueField]: d } : (toRaw(d) as Row)))
-)
+const rows = computed<Row[]>(() => {
+  const used = [props.valueField, props.labelField, props.subgroupField, props.defectsField, props.sizeField]
+  return (props.data ?? []).map((d) => {
+    if (typeof d === 'number') return { [props.valueField]: d }
+    // 🔧 用到的欄位先讀過一次，直接改某一筆才會重算（原本要換一個新的陣列）；之後都用原始物件，放在 ref 裡也不會慢
+    for (const key of used) void d[key]
+    return toRaw(d) as Row
+  })
+})
 
 const samples = computed<SpcSample[]>(() =>
   buildSamples(props.type, rows.value, {

@@ -113,26 +113,58 @@ export interface CorrelationCell {
   p: number | null
 }
 
-/** 相關矩陣（成對完整） */
+/** 有值的列號，依值由小到大 */
+const sortedRows = (col: readonly number[]): number[] => [...col.keys()].filter((i) => !Number.isNaN(col[i])).sort((a, b) => col[a] - col[b])
+
+/** 另一欄也有值的那些列，在這一欄的排名（1 起算，同分取平均）；用列號查 */
+function ranksWithin(col: readonly number[], order: readonly number[], other: readonly number[]): number[] {
+  const rows = order.filter((i) => !Number.isNaN(other[i]))
+  const out = new Array<number>(col.length)
+  for (let i = 0; i < rows.length; ) {
+    let j = i
+    while (j + 1 < rows.length && col[rows[j + 1]] === col[rows[i]]) j++
+    for (let k = i; k <= j; k++) out[rows[k]] = (i + j) / 2 + 1
+    i = j + 1
+  }
+  return out
+}
+
+/**
+ * 相關矩陣（成對完整）
+ *
+ * ✅ 每個值只讀一次、每一欄只排序一次，左下與右上是同一個值也只算一次：
+ * 兩萬筆 × 二十欄時，原本每比一對欄位都要重看一遍資料，Spearman 還要重新排序兩次
+ */
 export function correlationMatrix(rows: Record<string, unknown>[], keys: string[], method: CorrelationMethod = 'pearson'): CorrelationCell[][] {
-  const cols = keys.map((k) => rows.map((r) => toNum(r[k])))
-  return keys.map((_, i) =>
-    keys.map((__, j) => {
-      const xs: number[] = []
-      const ys: number[] = []
-      for (let k = 0; k < rows.length; k++) {
-        const a = cols[i][k]
-        const b = cols[j][k]
-        if (a !== null && b !== null) {
-          xs.push(a)
-          ys.push(b)
-        }
-      }
-      const n = xs.length
-      const r = i === j ? (n >= 2 ? 1 : null) : method === 'spearman' ? pearson(ranks(xs), ranks(ys)) : pearson(xs, ys)
-      return { r, n, p: r === null ? null : i === j ? 0 : correlationPValue(r, n) }
-    })
-  )
+  const n = rows.length
+  /** 沒有值的是 NaN */
+  const cols = keys.map(() => new Array<number>(n))
+  for (let k = 0; k < n; k++) {
+    const row = rows[k]
+    keys.forEach((key, i) => (cols[i][k] = toNum(row[key]) ?? NaN))
+  }
+  const orders = method === 'spearman' ? cols.map(sortedRows) : null
+  const cellOf = (i: number, j: number): CorrelationCell => {
+    const [a, b] = [cols[i], cols[j]]
+    const [x, y] = orders && i !== j ? [ranksWithin(a, orders[i], b), ranksWithin(b, orders[j], a)] : [a, b]
+    const xs: number[] = []
+    const ys: number[] = []
+    for (let k = 0; k < n; k++) {
+      if (Number.isNaN(a[k]) || Number.isNaN(b[k])) continue
+      xs.push(x[k])
+      ys.push(y[k])
+    }
+    if (i === j) return { r: xs.length >= 2 ? 1 : null, n: xs.length, p: xs.length >= 2 ? 0 : null }
+    const r = pearson(xs, ys)
+    return { r, n: xs.length, p: r === null ? null : correlationPValue(r, xs.length) }
+  }
+  const out = keys.map(() => new Array<CorrelationCell>(keys.length))
+  for (let i = 0; i < keys.length; i++)
+    for (let j = i; j < keys.length; j++) {
+      out[i][j] = cellOf(i, j)
+      if (i !== j) out[j][i] = { ...out[i][j] }
+    }
+  return out
 }
 
 export interface CorrelationPair {

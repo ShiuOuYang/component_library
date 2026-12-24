@@ -494,8 +494,10 @@ const chartH = useFrameHeight(props)
 const clipId = `ts-clip-${useId()}`
 
 // === 資料 ===
-const timeX = computed(() => isTimeX(props.series))
-const norm = computed(() => normalizeSeries(props.series))
+// ✅ 一次讀完：資料放在 ref 裡時，分成兩個計算，每個點就要多登記一次依賴
+const input = computed(() => ({ time: isTimeX(props.series), lines: normalizeSeries(props.series) }))
+const timeX = computed(() => input.value.time)
+const norm = computed(() => input.value.lines)
 const xs = computed(() => xUnion(norm.value))
 const hidden = ref<string[]>([...props.hiddenSeries])
 watch(

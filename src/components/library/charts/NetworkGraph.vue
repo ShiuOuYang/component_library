@@ -866,8 +866,11 @@ function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
   void nextTick(() => nodeEls.get(id)?.focus())
 }
 
+// 🔧 每個欄位都讀過，直接改某個節點的名稱、數值也會更新（原本要換一個新的陣列）
+const nodeRows = computed(() => props.nodes.map((n) => ({ ...n })))
+const linkRows = computed(() => props.links.map((l) => ({ ...l })))
 // 宣告都完成後才第一次排版（rebuild 會用到上面的 view、hiddenGroups）
-watch([() => props.nodes, () => props.links, () => props.directed, viewW, viewH, () => props.linkDistance, () => props.groupPull, () => props.sizeBy, () => props.nodeSize], rebuild, {
+watch([nodeRows, linkRows, () => props.directed, viewW, viewH, () => props.linkDistance, () => props.groupPull, () => props.sizeBy, () => props.nodeSize], rebuild, {
   immediate: true,
 })
 

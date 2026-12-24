@@ -4,7 +4,7 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 等級的數量，點一下只看那一級（可複選） -->
       <ul class="flex flex-wrap gap-1.5" :aria-label="t.filterLabel" data-counts>
-        <li v-for="lv in LEVELS" v-show="counts[lv]" :key="lv">
+        <li v-for="lv in shownLevels" :key="lv">
           <button type="button" class="cap-badge" :class="[BADGE, LEVEL_BADGE[lv]]" :aria-pressed="activeLevels.includes(lv)" :data-count="lv" @click="toggleLevel(lv)">{{ t.levels[lv] }} {{ t.count(counts[lv]) }}</button>
         </li>
       </ul>
@@ -236,8 +236,10 @@ watch(
   () => props.query,
   (v) => (queryLocal.value = v),
 )
+/** 有特性的等級。🔧 原本每一級都放，沒有的用 v-show 藏：資料換了之後，藏的還是藏著、變成 0 的還留著（見 tests/shared/deadDirectives.spec.ts） */
+const shownLevels = computed(() => LEVELS.filter((lv) => counts.value[lv] > 0))
 /** 沒有任何特性的等級不算（按鈕也看不到），不然會整張空白又找不到怎麼取消 */
-const activeLevels = computed(() => LEVELS.filter((lv) => counts.value[lv] > 0 && levelsLocal.value.includes(lv)))
+const activeLevels = computed(() => shownLevels.value.filter((lv) => levelsLocal.value.includes(lv)))
 const filtering = computed(() => activeLevels.value.length > 0 || queryLocal.value.trim() !== '')
 const filtered = computed(() => {
   const q = queryLocal.value.trim().toLowerCase()

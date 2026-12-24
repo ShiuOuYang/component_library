@@ -297,6 +297,8 @@ function toggleReverse(a: ParallelAxis): void {
   liveText.value = i18n.value.parallel.reverseLive(a.label, next.includes(a.key))
 }
 const domains = computed(() => axisDomains(props.data, props.axes))
+/** ✅ 每一筆在各軸上的比例（反轉前；沒有值是 NaN）：畫線、滑過找線都用這一份，不用每次重讀整份資料 */
+const ratios = computed(() => new Map(props.axes.map(({ key }) => [key, Float64Array.from(props.data, (row) => axisRatio(row[key], domains.value[key]) ?? NaN)])))
 
 /** 圖的上面留多高：名稱一排或上下交錯兩排 */
 const TITLE_ROWS = [34, 52] as const
@@ -455,20 +457,24 @@ function clearAxis(key: string): void {
   setBrushes(next)
 }
 
-/** 某一筆在某條軸上的 y；缺值為 null */
-const rowY = (i: number, a: ParallelAxis): number | null => {
-  const r = axisRatio(props.data[i][a.key], domains.value[a.key], a.reverse)
-  return r === null ? null : plotH.value * (1 - r)
-}
+/** 每條軸上，某一筆的 y；缺值為 null */
+const rowYs = computed(() =>
+  orderedAxes.value.map(({ key, reverse }) => {
+    const col = ratios.value.get(key)!
+    const h = plotH.value
+    return (i: number): number | null => (Number.isNaN(col[i]) ? null : h * (1 - (reverse ? 1 - col[i] : col[i])))
+  }),
+)
+const axisXs = computed(() => orderedAxes.value.map((_, k) => axisX(k)))
 const lineGen = d3
   .line<[number, number] | null>()
   .defined((p) => p !== null)
   .x((p) => p![0])
   .y((p) => p![1])
 function pathOf(i: number): string {
-  const pts = orderedAxes.value.map((a, k) => {
-    const y = rowY(i, a)
-    return y === null ? null : ([axisX(k), y] as [number, number])
+  const pts = rowYs.value.map((yOfRow, k) => {
+    const y = yOfRow(i)
+    return y === null ? null : ([axisXs.value[k], y] as [number, number])
   })
   return lineGen(pts) ?? ''
 }
@@ -480,11 +486,10 @@ function localPoint(e: MouseEvent): [number, number] {
 }
 /** 指到哪一條線；選到的優先，它們畫在上面 */
 function lineAt(e: MouseEvent): number {
-  const axes = orderedAxes.value
+  const ys = rowYs.value
   const [x, y] = localPoint(e)
-  const k = Math.max(0, Math.min(axes.length - 2, Math.floor(x / step.value)))
-  const nearest = (rows: number[]) =>
-    rows[nearestSegment(rows.map((i) => [rowY(i, axes[k]), rowY(i, axes[k + 1])]), step.value, x - k * step.value, y, HIT)] ?? -1
+  const k = Math.max(0, Math.min(ys.length - 2, Math.floor(x / step.value)))
+  const nearest = (rows: number[]) => rows[nearestSegment(rows.map((i) => [ys[k](i), ys[k + 1](i)]), step.value, x - k * step.value, y, HIT)] ?? -1
   const hit = hasBrushes.value ? nearest(selectedIdx.value) : -1
   return hit < 0 ? nearest(finiteRows.value) : hit
 }

@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch, watchEffect } from 'vue'
+import { computed, onMounted, ref, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -292,7 +292,7 @@ const containerStyle = computed(() =>
 
 const values = computed<number[]>(() =>
   (props.data ?? [])
-    .map((d) => (typeof d === 'number' ? d : Number((toRaw(d) as Row)[props.valueField])))
+    .map((d) => (typeof d === 'number' ? d : Number(d[props.valueField])))
     .filter((v) => Number.isFinite(v))
 )
 

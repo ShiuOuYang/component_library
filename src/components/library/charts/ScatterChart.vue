@@ -342,18 +342,34 @@ const plotW = computed(() => Math.max(10, effectiveWidth.value - M.value.left - 
 const plotH = computed(() => Math.max(10, effectiveHeight.value - MY.value.top - MY.value.bottom))
 
 // ---- 資料 ----
-// ✅ 幾十萬點時，一點讀一次 props.data 就要多花上百毫秒：先拿出來再跑迴圈
-const finite = computed(() => {
+/**
+ * ✅ 座標與分類先抄出來，後面都用這一份：資料放在 ref 裡時，每讀一個欄位都要經過響應式代理，
+ * 刻度、位置、迴歸、上色各讀一遍就慢了好幾倍。每個欄位都有讀到，直接改某一筆照樣會重畫
+ */
+const cols = computed(() => {
   const { data } = props
+  const n = data.length
+  const [x, y] = [new Float64Array(n), new Float64Array(n)]
+  const category = new Array<string | undefined>(n)
+  for (let i = 0; i < n; i++) {
+    const d = data[i]
+    x[i] = typeof d.x === 'number' ? d.x : NaN
+    y[i] = typeof d.y === 'number' ? d.y : NaN
+    category[i] = d.category
+  }
+  return { n, x, y, category }
+})
+const finite = computed(() => {
+  const { n, x, y } = cols.value
   const out: number[] = []
-  for (let i = 0; i < data.length; i++) if (Number.isFinite(data[i].x) && Number.isFinite(data[i].y)) out.push(i)
+  for (let i = 0; i < n; i++) if (Number.isFinite(x[i]) && Number.isFinite(y[i])) out.push(i)
   return out
 })
 const categories = computed(() => {
-  const { data } = props
+  const { category } = cols.value
   const seen = new Set<string>()
   for (const i of finite.value) {
-    const c = data[i].category
+    const c = category[i]
     if (c !== undefined) seen.add(c)
   }
   return [...seen]
@@ -365,7 +381,7 @@ const colorOf = (c: string | undefined) => {
   const i = categories.value.indexOf(c)
   return i >= 0 && i < chartPalette.categorical.length ? chartPalette.categorical[i] : chartPalette.other
 }
-const colorOfIndex = (i: number) => colorOf(props.data[i].category)
+const colorOfIndex = (i: number) => colorOf(cols.value.category[i])
 
 const hidden = ref(new Set<string>(props.hiddenCategories))
 watch(
@@ -383,11 +399,11 @@ function toggle(c: string): void {
 /** 滑過或聚焦圖例時突顯的分類 */
 const legendFocus = useHoverKey(() => categories.value)
 const visible = computed(() => {
-  const { data } = props
+  const { category } = cols.value
   const off = hidden.value
   if (!off.size) return finite.value
   return finite.value.filter((i) => {
-    const c = data[i].category
+    const c = category[i]
     return c === undefined || !off.has(c)
   })
 })
@@ -397,8 +413,8 @@ const dotR = computed(() => (useCanvas.value ? dotRadius(visible.value.length, p
 // ---- 刻度 ----
 function domainOf(axis: 'x' | 'y', given: [number, number] | null): [number, number] {
   if (given) return given
-  const { data } = props
-  const vals = finite.value.map((i) => data[i][axis])
+  const col = cols.value[axis]
+  const vals = finite.value.map((i) => col[i])
   const [lo, hi] = d3.extent(vals) as [number, number]
   if (lo === undefined) return [0, 1]
   const pad = hi === lo ? Math.abs(lo) * 0.1 || 1 : (hi - lo) * 0.05
@@ -419,17 +435,17 @@ const yTickFormat = (v: number) => (props.valueFormat ? props.valueFormat(v, 'y'
 
 /** 每一點的像素座標（索引同 data） */
 const px = computed(() => {
-  const out = new Float64Array(props.data.length).fill(NaN)
+  const { n, x } = cols.value
+  const out = new Float64Array(n).fill(NaN)
   const s = xScale.value
-  const { data } = props
-  for (const i of finite.value) out[i] = s(data[i].x)
+  for (const i of finite.value) out[i] = s(x[i])
   return out
 })
 const py = computed(() => {
-  const out = new Float64Array(props.data.length).fill(NaN)
+  const { n, y } = cols.value
+  const out = new Float64Array(n).fill(NaN)
   const s = yScale.value
-  const { data } = props
-  for (const i of finite.value) out[i] = s(data[i].y)
+  for (const i of finite.value) out[i] = s(y[i])
   return out
 })
 
@@ -446,14 +462,14 @@ interface Fit {
 }
 const fits = computed<Fit[]>(() => {
   if (props.regression === 'none') return []
+  const { x, y, category } = cols.value
   const groups: Array<{ key: string; color: string; idx: number[] }> =
     props.regression === 'all' || !categories.value.length
       ? [{ key: ALL, color: chartTheme.text, idx: visible.value }]
-      : categories.value.filter((c) => !hidden.value.has(c)).map((c) => ({ key: c, color: colorOf(c), idx: visible.value.filter((i) => props.data[i].category === c) }))
+      : categories.value.filter((c) => !hidden.value.has(c)).map((c) => ({ key: c, color: colorOf(c), idx: visible.value.filter((i) => category[i] === c) }))
   const out: Fit[] = []
-  const { data } = props
   for (const g of groups) {
-    const reg = linearRegression(g.idx.map((i) => data[i]))
+    const reg = linearRegression(g.idx.map((i) => ({ x: x[i], y: y[i] })))
     if (!reg) continue
     const pts = bandPoints(reg, reg.xMin, reg.xMax, 48)
     const area = d3
@@ -477,7 +493,7 @@ const selection = computed({
 })
 const selectedSet = computed(() => new Set(selection.value))
 const dimPoint = (i: number) =>
-  (selection.value.length > 0 && !selectedSet.value.has(i)) || (legendFocus.value !== null && props.data[i].category !== legendFocus.value)
+  (selection.value.length > 0 && !selectedSet.value.has(i)) || (legendFocus.value !== null && cols.value.category[i] !== legendFocus.value)
 function clearSelection(): void {
   if (!selection.value.length) return
   selection.value = []
@@ -690,14 +706,14 @@ function draw(): void {
   const cache = new Map<string, string>()
   const resolve = (c: string) => cache.get(c) ?? (cache.set(c, resolveCanvasColor(c, host)), cache.get(c)!)
   const r = dotR.value
-  const { data } = props
+  const { category } = cols.value
   const xs = px.value
   const ys = py.value
   const selected = selection.value.length ? selectedSet.value : null
   const focus = legendFocus.value
   const colors = new Map<string | undefined, string>()
   const styleOf = (i: number) => {
-    const cat = data[i].category
+    const cat = category[i]
     let color = colors.get(cat)
     if (color === undefined) colors.set(cat, (color = colorOf(cat)))
     return { color, dim: (selected !== null && !selected.has(i)) || (focus !== null && cat !== focus) }

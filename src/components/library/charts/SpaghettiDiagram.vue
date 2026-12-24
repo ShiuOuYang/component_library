@@ -387,16 +387,15 @@ const beforeStations = computed(() => props.baselineStations ?? props.stations)
 const ready = computed(() => props.stations.length > 0)
 
 // ---- 顏色：改善前後同一條路線同一個顏色 ----
-const routeOrder = computed(() => {
-  const ids: string[] = []
-  for (const r of [...props.routes, ...(props.baseline ?? [])]) if (!ids.includes(r.id)) ids.push(r.id)
-  return ids
+const routeStyles = computed(() => {
+  const out = new Map<string, { id: string; label: string; color: string }>()
+  for (const { id, label, color } of [...props.routes, ...(props.baseline ?? [])])
+    if (!out.has(id)) out.set(id, { id, label, color: color ?? chartPalette.categorical[out.size % chartPalette.categorical.length] })
+  return out
 })
-const colorOf = (id: string) => {
-  const r = props.routes.find((x) => x.id === id) ?? props.baseline?.find((x) => x.id === id)
-  return r?.color ?? chartPalette.categorical[routeOrder.value.indexOf(id) % chartPalette.categorical.length]
-}
-const legend = computed(() => routeOrder.value.map((id) => ({ id, label: (props.routes.find((r) => r.id === id) ?? props.baseline!.find((r) => r.id === id))!.label, color: colorOf(id) })))
+const routeOrder = computed(() => [...routeStyles.value.keys()])
+const colorOf = (id: string) => routeStyles.value.get(id)!.color
+const legend = computed(() => [...routeStyles.value.values()])
 // 🔧 選取的路線、站點不在這批資料裡時不算，不然其他路線一直是淡的
 const focusRoute = usePresent(ref<string | null>(props.selectedRoute), () => routeOrder.value)
 watch(
@@ -495,17 +494,18 @@ function placeNames(stations: readonly SpaghettiStation[]): Scene['names'] {
 }
 function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], routes: SpaghettiRoute[]): Scene {
   const summary = summarizeSpaghetti(stations, routes, props.metric)
-  const byId = new Map(stations.map((s) => [s.id, s]))
+  // ✅ 每一段都要看它會不會穿過別的站：先抄一份，資料放在 ref 裡時才不用每次都經過響應式代理
+  const flat = stations.map((s) => ({ ...s }))
+  const byId = new Map(flat.map((s) => [s.id, s]))
   const lines: Scene['lines'] = []
   for (const e of summary.edges) {
-    const a = byId.get(e.a)!
-    const b = byId.get(e.b)!
     const n = e.routes.length
+    const path = segmentPath(byId.get(e.a)!, byId.get(e.b)!, props.metric, obstaclesFor(flat, e.a, e.b))
     e.routes.forEach((rid, idx) => {
       const segs = summary.segments.filter((s) => s.routeId === rid && ((s.from === e.a && s.to === e.b) || (s.from === e.b && s.to === e.a)))
       const trips = segs.reduce((sum, s) => sum + s.count, 0)
       const o = (idx - (n - 1) / 2) * 4
-      const pts = segmentPath(a, b, props.metric, obstaclesFor(stations, e.a, e.b)).map((p) => ({ x: px(p.x), y: py(p.y) }))
+      const pts = path.map((p) => ({ x: px(p.x), y: py(p.y) }))
       let shifted: { x: number; y: number }[]
       if (pts.length === 3) {
         // 直角：橫向那段往下偏、直向那段往右偏（轉角可能先橫或先直）
@@ -564,7 +564,7 @@ function buildScene(key: 'after' | 'before', stations: SpaghettiStation[], route
     })
   }
   const aria = t.value.ariaLabel(props.title || t.value.title, routes.length, dist(summary.totalDistance), summary.crossings.length)
-  return { key, stations, summary, lines, names: placeNames(stations), aria }
+  return { key, stations, summary, lines, names: placeNames(flat), aria }
 }
 const afterScene = computed(() => buildScene('after', props.stations, props.routes))
 const beforeScene = computed(() => (hasBaseline.value ? buildScene('before', beforeStations.value, props.baseline!) : null))
