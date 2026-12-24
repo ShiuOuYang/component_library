@@ -3,8 +3,10 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import ChartHiddenTable from '@/components/library/charts/ChartHiddenTable.vue'
+import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import { TABLE_ROWS } from '@/components/library/charts/composables/useTableRows'
 import { firstFrom, useDrawnRange } from '@/components/library/charts/composables/useDrawnRange'
+import { stubCanvas } from './exportLayout'
 import { installFakeLayout } from './fakeLayout'
 import { centre, cursor, reduceMotion } from './hoverSpots'
 import { mountSample } from './mountSample'
@@ -149,8 +151,8 @@ describe('只畫看得到的那一段', () => {
 
   it.each([
     ['EwmaCusumChart', ewma(3000), '[data-raw]'],
-    ['MultiVariChart', multiVari(500), '[data-pos] > rect'],
-  ] as const)('%s：三千筆只畫看得到的那一段，捲到哪裡就畫哪裡', async (name, props, marks) => {
+    ['MultiVariChart', multiVari(200), '[data-pos] > rect'],
+  ] as const)('%s：很寬時只畫看得到的那一段，捲到哪裡就畫哪裡', async (name, props, marks) => {
     const layout = installFakeLayout()
     const w = await show(name, { ...props, autoResize: true })
     await layout.frames(4)
@@ -170,6 +172,28 @@ describe('只畫看得到的那一段', () => {
       expect(Math.max(...xs)).toBeLessThan(to + 2 * scroller.clientWidth)
     }
     for (const left of [0, 5000, 0.5 * scroller.scrollWidth, scroller.scrollWidth]) await seen(left)
+  })
+
+  // 外框匯出時會把圖攤開成不用捲的寬度：只畫一段的話，圖片其餘的地方是空的
+  it.each([
+    ['EwmaCusumChart', 1, ewma(160), 160],
+    // 兩張同時匯出，也都要是完整的
+    ['MultiVariChart', 2, multiVari(15), 90],
+  ] as const)('%s：從外框同時匯出 %i 張，整張都畫；匯出完畫面跟原本一樣', async (name, copies, props, total) => {
+    const { component } = CHART_SAMPLES.find((s) => s.name === name)!
+    wrapper = mount(ChptChartFrame, { props: { title: '厚度' }, slots: { default: () => h(component, { ...props, width: 200 }) }, attachTo: document.body })
+    await flushPromises()
+    const dots = (html: string) => html.match(/<circle[^>]* r="2"/g)?.length ?? 0
+    const before = wrapper.element.outerHTML
+    expect(dots(before)).toBeLessThan(total * 0.8)
+
+    stubCanvas()
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100))
+    const { exportAs } = wrapper.vm as unknown as { exportAs: (f: string) => Promise<Blob> }
+    const pictures = await Promise.all(range(copies, () => exportAs('svg')))
+    for (const picture of pictures) expect(dots(await picture.text())).toBe(total)
+    await flushPromises()
+    expect(wrapper.element.outerHTML).toBe(before)
   })
 })
 

@@ -253,6 +253,29 @@ describe('ChptChartFrame 匯出圖片', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('要捲才看得到的攤開來畫，攤開後不畫「旁邊還有」的陰影；攤不開的照舊。畫完全部還原', async () => {
+    const box = (name: string, width: string) => h('div', { class: `chart-scroller ${name}`, style: `background-image: linear-gradient(red, blue); overflow-x: auto; ${width}` }, [h('svg')])
+    const w = mountFrame({}, { default: () => [box('wide', ''), box('stuck', 'width: 300px')] })
+    const [wide, stuck] = ['.wide', '.stuck'].map((sel) => w.get<HTMLElement>(sel).element)
+    // 內容 1000 寬：第一個框跟外框一樣寬，第二個固定 300
+    const widthOf = (el: Element) => (el === stuck ? 300 : parseFloat((w.element as HTMLElement).style.width) || 400)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return widthOf(this) })
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) { return widthOf(this) })
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) { return this === wide || this === stuck ? Math.max(1000, widthOf(this)) : widthOf(this) })
+    const drawing: [number, string][][] = []
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this === w.element) drawing.push([wide, stuck].map((el) => [el.clientWidth, el.style.backgroundImage]))
+      return new DOMRect(0, 0, 200, 100)
+    })
+    const before = w.html()
+    await (w.vm as unknown as { exportAs: (f: string) => Promise<Blob> }).exportAs('svg')
+    const [[width, shadow], other] = drawing[0]
+    expect(width).toBeGreaterThanOrEqual(1000)
+    expect(shadow).toBe('none')
+    expect(other).toEqual([300, 'linear-gradient(red, blue)'])
+    expect(w.html()).toBe(before)
+  })
+
   it('匯出期間按鈕寫「匯出中…」、不停用（停用會丟掉焦點），選項先不能選；匯出完恢復', async () => {
     stubCanvas()
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['png'])))

@@ -83,7 +83,7 @@
           <ApiTable of="BeeswarmChart" title="方法（ref）" :rows="methods" />
           <ApiTable of="-" title="計算函式" :rows="fns" />
           <p class="text-sm text-content-secondary mt-4">
-            <strong>注意：</strong>點太多（每組上百筆、帶子又窄）時點會自動縮小；縮到最小仍放不下會在標題列提示，這時改用直方圖、箱型圖或山脊圖比較合適。
+            <strong>注意：</strong>點太多（每組上百筆、帶子又窄）時點會自動縮小；縮到最小仍放不下會在標題列提示，這時改用直方圖、箱型圖或山脊圖比較合適。一組超過 1,500 筆又放不下時不再一點一點推開，改成依密度散開，看得出分布的形狀。
             超出規格不只靠顏色：點加外框，tooltip、摘要與隱藏統計表都寫出「低於下限 / 高於上限」。
           </p>
         </DocLazy>
@@ -212,6 +212,6 @@ const fns = [
   { name: 'swarmOffsets(positions, radius, gap?)', type: '→ number[]', def: '—', desc: '每一點離中線的偏移（像素），互不重疊' },
   { name: 'beeswarmRangeSummary(groups, lo, hi)', type: '→ BeeswarmRangeSummary', def: '—', desc: '範圍內（含端點）的筆數，整體與各組' },
   { name: 'beeswarmSelectionStats(points)', type: '→ BeeswarmSelectionStats | null', def: '—', desc: '選取點的平均、範圍與超規筆數' },
-  { name: 'fitSwarm(groupPositions, radius, maxOffset, minRadius?)', type: '→ { radius, offsets, overflow }', def: '—', desc: '放不下時縮小點；仍放不下回報 overflow' },
+  { name: 'fitSwarm(groupPositions, radius, maxOffset, minRadius?)', type: '→ { radius, offsets, overflow }', def: '—', desc: '放不下時縮小點；仍放不下回報 overflow，一組超過 1,500 筆時改成依密度散開' },
 ]
 </script>

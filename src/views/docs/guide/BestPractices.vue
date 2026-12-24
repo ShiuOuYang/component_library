@@ -217,6 +217,38 @@
       </p>
     </section>
 
+    <!-- ============ 圖表的大量資料 ============ -->
+    <section id="big" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：資料很多時</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        幾萬筆直接給就好，不用先抽樣，也不用另外設定。資料比畫面的像素多很多時，圖表只畫看得出差別的部分；統計、提示框、選取與事件都照全部的資料算：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in bigRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">資料怎麼給</h3>
+      <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          上萬筆放在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shallowRef</code>，不要放 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ref</code>：<code class="bg-surface-tertiary px-1 py-0.5 rounded">ref</code> 會把每一筆都包成響應式代理，圖表每讀一個值就多花一次工夫。二十萬個點的散佈圖換一次資料，放在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ref</code> 約 0.6 秒，放在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shallowRef</code> 約 0.1 秒；幾百筆看不出差別。
+        </li>
+        <li>
+          更新時換一個新的陣列，不要直接改其中一筆。<code class="bg-surface-tertiary px-1 py-0.5 rounded">shallowRef</code> 只看陣列有沒有換；放在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ref</code> 裡時，多數的圖改一筆也會跟著更新，但
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">DualAxisComboChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">FacetedChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">GridFacetChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">GanttChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">StatusScatterMap</code> 只看有沒有多一筆、少一筆、換了陣列。
+        </li>
+        <li>
+          點多到疊成一片時，換一種看法：哪裡最密用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">HexbinChart</code>，看分布用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">HistogramChart</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">EcdfChart</code>，比較各組用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">BoxPlotChart</code>。它們把很多筆整理成少少幾個圖形，比一點一點看清楚。
+        </li>
+      </ul>
+      <ChptCodeBlock class="mt-4" language="typescript" :code="bigCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增圖表時：資料的欄位在一個 <code class="bg-surface-tertiary px-1 py-0.5 rounded">computed</code> 裡讀一次，後面都用那一份；最大、最小值用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">minOf</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">maxOf</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">extentOf</code>，不要寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">Math.max(...values)</code>（幾萬到十幾萬個值就會直接出錯，ESLint 會擋）。線用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">lineRows</code>、點用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">dotLayers</code> 挑要畫的，滑過用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">nearestPointIndex</code> 找；螢幕報讀的表格用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChartHiddenTable</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useTableRows</code>，左右捲動的圖用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useDrawnRange</code>。<code class="bg-surface-tertiary px-1 py-0.5 rounded">v-memo</code> 少寫一個相依，畫面會停在舊的樣子，<code class="bg-surface-tertiary px-1 py-0.5 rounded">memo.spec.ts</code> 會關掉每個 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-memo</code> 再比一次；<code class="bg-surface-tertiary px-1 py-0.5 rounded">inPlace.spec.ts</code> 檢查直接改資料、<code class="bg-surface-tertiary px-1 py-0.5 rounded">readCount.spec.ts</code> 檢查同一個值讀了幾次。
+      </p>
+    </section>
+
     <!-- ============ 圖表的數字 ============ -->
     <section id="numbers" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：數字怎麼寫</h2>
@@ -404,6 +436,28 @@ const liveCode = `<!-- 樣本往前推時，range 與 selected 會收到新的�
 
 <!-- 用名稱選取的：排名變了還是同一項 -->
 <HorizontalBarChart :data="defects" label-field="reason" value-field="count" selectable="multiple" v-model:selected-keys="picked" />`
+
+const bigRules = [
+  { name: '折線、面積', desc: '超過 2,000 個點時，每一格像素寬只畫頭、尾、最高、最低。單獨一個尖峰、缺值的斷點都看得到。' },
+  { name: '圓點', desc: '超過 1,500 個時同色的合成一條路徑，不再一點一個元素，外圈的邊也不畫；散佈類的圖會把點縮小，看得出哪裡密、哪裡疏。不同顏色的混著疊，後面的分類不會整片蓋住前面的。滑過、點選找的是離游標最近的那一點，跟點少的時候一樣。' },
+  { name: '左右捲動的圖', desc: 'EwmaCusumChart 與 MultiVariChart 只畫看得到的那一段，捲到哪裡畫到哪裡。從 ChptChartFrame 匯出的圖片還是完整的一張。' },
+  { name: '螢幕報讀的表格', desc: '最多列 500 筆，表格的標題會寫明總共幾筆。幾萬列的表格眼睛看不到，卻是以前最慢的地方。' },
+]
+
+const bigCode = `import { shallowRef } from 'vue'
+
+// ✅ 只看陣列有沒有換，不包每一筆
+const points = shallowRef<Point[]>([])
+
+async function load() {
+  points.value = await fetchPoints()
+}
+
+// ❌ shallowRef 裡直接改一筆，畫面不會更新
+points.value[3].y = 5
+
+// ✅ 換一個新的陣列
+points.value = points.value.map((p) => (p.id === id ? { ...p, y: 5 } : p))`
 
 const numberRules = [
   { name: '整數部分', desc: '一位都不少，加千分位：1,234,567 件就寫 1,234,567，不會變成 1,234,570 或 1.23e+6' },

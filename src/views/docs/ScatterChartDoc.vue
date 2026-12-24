@@ -49,7 +49,8 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">大量資料</h2>
           <p class="text-sm text-content-secondary mb-4">
             20,000 個量測點（錫膏厚度 vs 面積比）。點數超過 <code>canvas-threshold</code>（預設 3000）時改畫在 Canvas，
-            滑過、框選、迴歸都照常；框選後沒選到的點變淡。
+            滑過、框選、迴歸都照常；框選後沒選到的點變淡。點越多畫得越小，不同分類混著疊，看得出哪裡密、哪裡疏。
+            資料用 <code>shallowRef</code> 放，理由見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#big">最佳實踐：資料很多時</RouterLink>。
           </p>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 380px">
@@ -160,7 +161,8 @@ const spiData = Array.from({ length: 20000 }, () => {
   const t = 110 + r2.normal() * 9
   return { x: Math.round(t * 10) / 10, y: Math.round((70 + (t - 110) * 0.55 + r2.normal() * 4.5) * 10) / 10 }
 })
-const largeCode = `<ScatterChart :data="measurements" :point-radius="1.6" regression="all" />
+const largeCode = `<!-- const measurements = shallowRef([]) -->
+<ScatterChart :data="measurements" :point-radius="1.6" regression="all" />
 <!-- 超過 canvas-threshold（預設 3000）個點時自動改用 Canvas -->`
 
 const props = [
@@ -174,7 +176,7 @@ const props = [
   { name: 'regression', type: "'none' | 'all' | 'category'", def: "'all'", desc: '迴歸線：不畫、全部一條（虛線）、每個分類一條' },
   { name: 'showBand', type: 'boolean', def: 'true', desc: '迴歸的 95% 信賴帶（平均反應）' },
   { name: 'brushable', type: 'boolean', def: 'true', desc: '拖曳框選' },
-  { name: 'pointRadius', type: 'number', def: '3.5', desc: '點的半徑（px）' },
+  { name: 'pointRadius', type: 'number', def: '3.5', desc: '點的半徑（px）；畫在 Canvas 時點越多越小（最小 1.5）' },
   { name: 'canvasThreshold', type: 'number', def: '3000', desc: '點數超過時改用 Canvas' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '分類圖例（點了顯示 / 隱藏）' },
   { name: 'valueFormat', type: "(v, axis: 'x' | 'y') => string", def: 'null', desc: '刻度與提示的數字格式' },

@@ -441,9 +441,8 @@ describe('ChptChartFrame', () => {
     })
     await w.find('button[aria-haspopup]').trigger('click')
     await w.findAll('[role="menuitem"]')[1].trigger('click')
+    await vi.waitFor(() => expect(w.emitted('export-error')).toHaveLength(1))
     await nextTick()
-    await nextTick()
-    expect(w.emitted('export-error')).toHaveLength(1)
     expect(w.find('[aria-live="polite"].sr-only').text()).toBe('匯出失敗，請再試一次')
   })
 

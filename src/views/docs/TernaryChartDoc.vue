@@ -204,7 +204,7 @@ const props = [
   { name: 'showPath', type: 'boolean', def: 'false', desc: '同一群組依資料順序連線，並列出頭尾差多少' },
   { name: 'gridStep', type: 'number', def: '0.2', desc: '格線間距（0–1）' },
   { name: 'showMeans', type: 'boolean', def: 'false', desc: '畫出各群組的平均組成（菱形）' },
-  { name: 'pointRadius', type: 'number', def: '5', desc: '點的半徑（px）' },
+  { name: 'pointRadius', type: 'number', def: '5', desc: '點的半徑（px）；超過 1,500 筆時點越多越小（最小 1.5）' },
   { name: 'selected', type: 'string | null', def: 'null', desc: '選取的點（labelField 的值；v-model:selected）' },
   { name: 'width', type: 'number', def: '480', desc: '寬度；三角形邊長最大 560，太寬時置中' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
