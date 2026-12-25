@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <!-- dialog 模式：簡潔置中確認框 -->
     <Transition
       v-if="mode === 'dialog'"
@@ -223,6 +223,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../shared/visibleArea'
 import { isShortcut } from '../shared/typing'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -384,6 +385,7 @@ const currentZIndex = computed(() => getZIndex(modalId))
 /** 標題元素的 id，供 aria-labelledby 指向 */
 const titleId = `${useId()}-title`
 
+const teleportTo = useOverlayTarget()
 // dialog / window 兩種模式各有自己的面板容器，焦點陷阱要套在目前這個上
 const dialogPanelRef = useTemplateRef<HTMLElement>('dialogPanel')
 const windowPanelRef = useTemplateRef<HTMLElement>('modalRef')

@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-150 motion-reduce:transition-none"
       enter-from-class="opacity-0"
@@ -49,6 +49,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useIdle, type UseIdleReturn } from '../shared/useIdle'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -211,6 +212,7 @@ function logout(): void {
 }
 
 // ---- 對話框 ----
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const continueButton = useTemplateRef<{ $el?: HTMLElement }>('continueButton')
 useOverlay(() => open.value, panel, {

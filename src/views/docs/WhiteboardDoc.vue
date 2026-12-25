@@ -25,7 +25,7 @@
               <th class="px-4 py-2 text-left font-semibold">用途</th>
             </tr>
           </thead>
-          <tbody class="divide-y">
+          <tbody class="divide-y divide-stroke-light">
             <tr><td class="px-4 py-3 font-mono text-xs">WhiteboardCanvas</td><td class="px-4 py-3 text-content-primary">畫布主體（SVG）</td></tr>
             <tr><td class="px-4 py-3 font-mono text-xs">WhiteboardToolbar</td><td class="px-4 py-3 text-content-primary">筆刷／形狀／顏色工具列</td></tr>
             <tr><td class="px-4 py-3 font-mono text-xs">WhiteboardPageRail</td><td class="px-4 py-3 text-content-primary">頁面縮圖導覽列</td></tr>

@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-150"
       enter-from-class="opacity-0"
@@ -118,6 +118,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -231,6 +232,7 @@ const titleId = `${uid}-title`
 const actionId = `${uid}-action`
 const beep = useBeep({ muted: () => !props.sound })
 
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const credentialEl = useTemplateRef<HTMLInputElement>('credentialEl')
 

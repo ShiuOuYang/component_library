@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-150"
       enter-from-class="opacity-0"
@@ -73,6 +73,7 @@ import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useCon
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -106,6 +107,7 @@ const uid = useId()
 const titleId = `${uid}-title`
 const messageId = `${uid}-message`
 
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const typed = useTemplateRef<HTMLInputElement>('typed')
 const cancelButton = useTemplateRef<{ $el?: HTMLElement }>('cancelButton')

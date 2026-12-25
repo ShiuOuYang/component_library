@@ -11,7 +11,7 @@
     <slot />
   </div>
 
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <div
       v-for="(level, li) in levels"
       :id="`${uid}-menu-${li}`"
@@ -79,6 +79,7 @@ import { isTouch, useLongPress } from '../shared/touchDrag'
 import { visibleArea } from '../shared/visibleArea'
 import { isShortcut } from '../shared/typing'
 import type { DropdownItem } from './ChptDropdown.vue'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -139,6 +140,7 @@ const emit = defineEmits<{
 const i18n = useLocale()
 const t = computed(() => i18n.value.contextMenu)
 const uid = useId()
+const teleportTo = useOverlayTarget()
 const targetRef = ref<HTMLElement | null>(null)
 
 interface Level {

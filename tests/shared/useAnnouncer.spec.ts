@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { announce, clearAnnouncements, useAnnouncer } from '@/components/library/shared/useAnnouncer'
+import { fakeFullscreen } from './fakeFullscreen'
 
 const polite = () => document.querySelector<HTMLElement>('[data-chpt-announcer="polite"]')
 const assertive = () => document.querySelector<HTMLElement>('[data-chpt-announcer="assertive"]')
@@ -58,6 +59,25 @@ describe('announce', () => {
     dialog.remove()
     announce('已關閉')
     expect(polite()!.parentElement).toBe(document.body)
+  })
+
+  it('有元素全螢幕時移進去，外面的念不到；外面的對話框不算，裡面的才算', async () => {
+    const full = fakeFullscreen()
+    document.body.innerHTML = '<section id="board"></section><div id="outside" role="dialog" aria-modal="true"></div>'
+    const board = document.getElementById('board')!
+    full.enter(board)
+    announce('已停線')
+    expect(polite()!.parentElement!.parentElement).toBe(board)
+    board.insertAdjacentHTML('beforeend', '<div id="inside" role="dialog" aria-modal="true"></div>')
+    announce('請確認')
+    expect(polite()!.parentElement!.id).toBe('inside')
+    board.replaceChildren()
+    full.restore()
+    await Promise.resolve()
+    announce('已恢復')
+    vi.advanceTimersByTime(100)
+    expect(polite()!.parentElement!.id).toBe('outside')
+    expect(polite()!.textContent).toBe('已恢復')
   })
 
   it('useAnnouncer 回傳同樣的函式；clear 立刻清空並取消排隊中的訊息', () => {

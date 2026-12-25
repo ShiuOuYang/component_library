@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <div
       ref="region"
       v-top-layer="newest"
@@ -18,7 +18,7 @@
         <div
           v-for="toast in toasts"
           :key="toast.id"
-          class="pointer-events-auto flex items-center gap-3 rounded-lg shadow-lg px-4 py-3 border bg-surface-primary"
+          class="pointer-events-auto flex items-center gap-3 rounded-lg shadow-lg px-4 py-3 border border-stroke-light bg-surface-primary"
           :class="borderColor(toast.type)"
           :role="toast.type === 'danger' ? 'alert' : 'status'"
           :aria-live="toast.type === 'danger' ? 'assertive' : 'polite'"
@@ -55,6 +55,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -74,6 +75,7 @@ import { vTopLayer } from '../shared/topLayer'
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const t = useLocale()
 const { toasts, remove } = useToast()
+const teleportTo = useOverlayTarget()
 const region = useTemplateRef<HTMLElement>('region')
 useKeepFocus(() => region.value, { back: true })
 /** 最新的一則：多了一則就再看一次有沒有被最上層的清單蓋住；沒有訊息時不用留在最上層 */

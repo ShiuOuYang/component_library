@@ -90,7 +90,7 @@
       <span class="absolute -left-1 -top-[3px] h-2 w-2 rounded-full" :style="{ background: 'rgb(var(--t-accent-solid))' }" />
     </div>
 
-    <Teleport to="body">
+    <Teleport :to="teleportTo">
       <div
         v-if="ghost"
         v-top-layer
@@ -149,6 +149,7 @@ import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMo
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 export interface SortChange {
@@ -204,6 +205,7 @@ const emit = defineEmits<{
 useKeepFocus()
 
 const uid = useId()
+const teleportTo = useOverlayTarget()
 const rootEl = ref<HTMLElement | null>(null)
 const collapsed = ref(new Set<string>())
 /** 鍵盤拿起時的暫存樹（放下才送出） */

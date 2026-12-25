@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-150"
       enter-from-class="opacity-0"
@@ -129,6 +129,7 @@ import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { useViewGestures, type Spot } from '../shared/viewGestures'
 import { isShortcut } from '../shared/typing'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -182,6 +183,7 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
 const area = useTemplateRef<HTMLElement>('area')

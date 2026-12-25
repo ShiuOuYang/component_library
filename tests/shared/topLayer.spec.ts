@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref, Transition, withDirectives, type Ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { canRaise, isRaised, lower, raise, vTopLayer } from '@/components/library/shared/topLayer'
+import { canRaise, isRaised, lower, raise, renew, vTopLayer } from '@/components/library/shared/topLayer'
+import { fakeFullscreen } from './fakeFullscreen'
 import { fakeTopLayer } from './fakeLayout'
 
 let w: VueWrapper | undefined
@@ -157,5 +158,49 @@ describe('v-top-layer：蓋得過已經在最上層的面板', () => {
     expect(order()).toBe('menu')
     finish()
     expect(order()).toBe('')
+  })
+})
+
+describe('renew：進出全螢幕之後重新排', () => {
+  let full: ReturnType<typeof fakeFullscreen>
+  beforeEach(() => {
+    full = fakeFullscreen()
+  })
+  afterEach(() => full.restore())
+
+  it('在全螢幕元素裡先打開的重新放到最上面，順序不變；外面的不動', () => {
+    const board = document.createElement('div')
+    board.id = 'board'
+    document.body.append(board)
+    panel('a', board)
+    panel('outside')
+    panel('b', board)
+    // 全螢幕的元素比較晚進最上層，蓋住前面幾個
+    top.open.push(board)
+    full.enter(board)
+    renew()
+    expect(order()).toBe('outside board a b')
+  })
+
+  it('搬過家的浮層被瀏覽器收走：前面還有東西擋著就再進來，沒有就照原來的 z-index', () => {
+    const list = panel('list')
+    w = mount(() => withDirectives(h('div', { id: 'dialog' }), [[vTopLayer]]), { attachTo: document.body })
+    expect(order()).toBe('list dialog')
+    top.drop($('dialog'))
+    renew()
+    expect(order()).toBe('list dialog')
+    lower(list)
+    top.drop($('dialog'))
+    renew()
+    expect(order()).toBe('')
+    expect($('dialog').hasAttribute('popover')).toBe(false)
+  })
+
+  it('跟著按鈕的面板被收走：自己會回來，這裡不管', () => {
+    const list = panel('list')
+    top.drop(list)
+    renew()
+    expect(order()).toBe('')
+    expect(list.hasAttribute('popover')).toBe(true)
   })
 })

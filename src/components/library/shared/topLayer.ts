@@ -11,9 +11,13 @@
  * 樣式見 styles/base.css 的 `[data-top-layer]`；舊瀏覽器沒有 `showPopover` 時照原來的 `z-index`。
  */
 import type { Directive } from 'vue'
+import { getFullscreenElement } from './useFullscreen'
 
 /** 進了最上層的，後面的蓋在上面 */
 let raised: HTMLElement[] = []
+
+/** 加了 v-top-layer 的 */
+const layers = new WeakSet<HTMLElement>()
 
 export const canRaise = (): boolean => typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function'
 
@@ -61,11 +65,26 @@ const rise = (el: HTMLElement): void => {
   if (canRaise() && isBehind(el)) raise(el)
 }
 
+/** 進出全螢幕之後：最上層的順序重新排過 */
+export function renew(): void {
+  const full = getFullscreenElement()
+  for (const el of [...raised]) {
+    // 全螢幕的元素比較晚進最上層，會蓋住在它裡面先打開的
+    if (isRaised(el)) {
+      if (full?.contains(el)) raise(el)
+    } else if (layers.has(el)) {
+      // 搬過家：被瀏覽器收走了，需要的話再進來一次
+      lower(el)
+      rise(el)
+    }
+  }
+}
+
 /**
  * v-top-layer — 放在 `<body>` 最外層的浮層，蓋得過已經在最上層的面板
  *
  * ```vue
- * <Teleport to="body">
+ * <Teleport :to="target"> <!-- const target = useOverlayTarget() -->
  *   <div v-if="open" v-top-layer class="fixed inset-0 z-modal">…</div>
  * </Teleport>
  * ```
@@ -75,6 +94,7 @@ const rise = (el: HTMLElement): void => {
  */
 export const vTopLayer: Directive<HTMLElement, unknown> = {
   mounted(el, { value }) {
+    layers.add(el)
     if (value !== false) rise(el)
   },
   updated(el, { value, oldValue }) {

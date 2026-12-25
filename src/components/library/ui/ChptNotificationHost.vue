@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <section
       ref="region"
       v-top-layer="newest"
@@ -67,6 +67,7 @@ import {
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -95,6 +96,7 @@ const props = withDefaults(defineProps<ChptNotificationHostProps>(), {
 })
 
 const { items, close } = useNotification()
+const teleportTo = useOverlayTarget()
 const region = useTemplateRef<HTMLElement>('region')
 useKeepFocus(() => region.value, { back: true })
 /** 最新的一則：多了一則就再看一次有沒有被最上層的清單蓋住；沒有通知時不用留在最上層 */

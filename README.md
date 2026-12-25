@@ -219,6 +219,7 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 - 跟著按鈕、欄位的面板加 `v-stay-in-view`：放不下換到另一邊、縮矮；外面的框會切掉時，由瀏覽器畫在最上層，跟著按鈕走
 - `<Teleport>` 到 `<body>` 的對話框、訊息、提示加 `v-top-layer`：從這種選單打開時，才不會被選單蓋住
+- `<Teleport>` 的 `to` 用 `useOverlayTarget()`，不寫死 `body`：看板全螢幕時，瀏覽器只畫看板裡面的東西
 - 面板裡有自己捲的清單時，面板用 `flex flex-col`、清單加 `min-h-0`（`ChptPopover` 的內容加 `data-fill`），不會有兩條捲軸
 
 寫法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「浮出的面板」；`tests/shared/floatingRules.spec.ts` 會檢查。

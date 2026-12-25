@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-300"
       enter-from-class="opacity-0"
@@ -129,6 +129,7 @@ import { ref, useId, useTemplateRef } from 'vue'
 import { useModalManager } from '../shared/useModalManager'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -153,6 +154,7 @@ const props = withDefaults(defineProps<ChptModalDockProps>(), {
 
 const { minimizedList, minimizedCount, restoreModal, closeModal } = useModalManager()
 
+const teleportTo = useOverlayTarget()
 const dock = useTemplateRef<HTMLElement>('dock')
 useKeepFocus(() => dock.value, { back: true })
 const isExpanded = ref(true)

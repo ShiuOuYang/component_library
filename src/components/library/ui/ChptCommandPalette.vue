@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-100"
       enter-from-class="opacity-0"
@@ -99,6 +99,7 @@ import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { formatHotkey, highlightParts, matchHotkey, scoreCommand } from '../shared/commandSearch'
 import { useLocale } from '../shared/config'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -171,6 +172,7 @@ const emit = defineEmits<{
 }>()
 
 const { router } = useOptionalRouter()
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const input = useTemplateRef<HTMLInputElement>('input')
 const scroller = useTemplateRef<HTMLElement>('scroller')
