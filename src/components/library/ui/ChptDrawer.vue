@@ -6,7 +6,7 @@
          離場時外層的 v-if 直接拿掉整塊，面板的滑出動畫根本沒機會跑。
     -->
     <!-- 滑出動畫期間不擋住背後的點擊 -->
-    <div v-if="rendered" class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
+    <div v-if="rendered" v-tap-guard v-above-keyboard class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
       <!-- 遮罩 -->
       <Transition
         appear
@@ -17,7 +17,7 @@
       >
         <div
           v-if="modelValue"
-          class="absolute inset-0"
+          class="fixed inset-0"
           aria-hidden="true"
           :style="{ backgroundColor: `rgba(0,0,0,${props.backdropOpacity})` }"
           @click="handleBackdrop"
@@ -77,8 +77,10 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptDrawer（CHPT 主題） - 抽屜 / 側滑面板

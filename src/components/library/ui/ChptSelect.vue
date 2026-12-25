@@ -62,6 +62,7 @@
               tabindex="-1"
               class="touch-target inline-flex rounded text-content-secondary hover:text-content-primary"
               :aria-label="t.removeTag(labelOf(v))"
+              v-tap-guard="false"
               data-remove-tag
               @mousedown.prevent.stop
               @click.stop="toggle(v)"
@@ -78,8 +79,8 @@
           :id="id"
           ref="inputRef"
           type="text"
+          v-bind="AS_TYPED"
           role="combobox"
-          autocomplete="off"
           aria-autocomplete="list"
           :aria-expanded="open"
           :aria-controls="listId"
@@ -197,12 +198,14 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { vTapGuard } from '../shared/tapGuard'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -610,8 +613,9 @@ watch(open, (v) => {
   if (!v) return
   const box = inputRef.value?.closest('[data-select-custom]')?.getBoundingClientRect()
   if (!box || typeof window === 'undefined') return
-  const below = window.innerHeight - box.bottom
-  const above = box.top
+  const area = visibleArea()
+  const below = area.bottom - box.bottom
+  const above = box.top - area.top
   const need = Math.min(LIST_MAX, (listRef.value?.scrollHeight || LIST_MAX) + 8)
   dropUp.value = below < need && above > below
 })

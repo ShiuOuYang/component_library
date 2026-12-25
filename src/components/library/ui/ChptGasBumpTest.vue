@@ -37,7 +37,7 @@
 
     <form v-if="manual && !disabled && !detector" class="flex gap-2" @submit.prevent="submitManual">
       <div class="min-w-0 flex-1">
-        <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="sensors" :placeholder="t.manual" :aria-label="t.manual" data-gb-manual />
+        <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="sensors" :placeholder="t.manual" :aria-label="t.manual" data-gb-manual />
       </div>
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.start }}</ChptButton>
     </form>

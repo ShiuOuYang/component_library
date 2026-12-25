@@ -4,7 +4,7 @@
 
     <div class="flex flex-col gap-3 rounded-lg border p-3" :class="RISK[schedule.cease ? 'extreme' : risk].panel" role="status" data-cw-panel :data-risk="risk">
       <div class="grid grid-cols-2 gap-2 sm:max-w-md">
-        <ChptInputNumber :model-value="temp" :step="1" :controls="false" unit="°C" :label="t.temperature" size="sm" full-width :disabled="disabled" data-cw-temp @update:model-value="setTemp" />
+        <ChptInputNumber :model-value="temp" signed :step="1" :controls="false" unit="°C" :label="t.temperature" size="sm" full-width :disabled="disabled" data-cw-temp @update:model-value="setTemp" />
         <ChptInputNumber :model-value="wind" :min="0" :step="1" :controls="false" unit="km/h" :label="t.wind" size="sm" full-width :disabled="disabled" data-cw-wind @update:model-value="setWind" />
       </div>
       <div class="flex flex-wrap items-end gap-x-6 gap-y-2">

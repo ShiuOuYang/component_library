@@ -52,9 +52,9 @@
 
     <!-- 配發下一段 -->
     <div v-if="!props.readonly" class="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-allocate>
-      <div class="w-28"><ChptInput v-model="draft.prefix" size="sm" :label="t.prefix" full-width data-new-prefix /></div>
+      <div class="w-28"><ChptInput v-model="draft.prefix" code size="sm" :label="t.prefix" full-width data-new-prefix /></div>
       <div class="w-32"><ChptInputNumber v-model="draft.size" size="sm" :label="t.size" :min="1" :step="100" full-width data-new-size /></div>
-      <div class="w-36"><ChptInput v-model="draft.workOrder" size="sm" :label="t.workOrder" full-width data-new-wo /></div>
+      <div class="w-36"><ChptInput v-model="draft.workOrder" code size="sm" :label="t.workOrder" full-width data-new-wo /></div>
       <span class="pb-2 text-xs tabular-nums text-content-secondary" data-preview>{{ t.preview(rangeText(draft.prefix, next.start, next.end, widthFor(draft.prefix))) }}</span>
       <ChptButton class="ml-auto" size="sm" color="primary" icon="add" :disabled="!draft.size" data-allocate-btn @click="allocate">{{ t.allocate }}</ChptButton>
     </div>

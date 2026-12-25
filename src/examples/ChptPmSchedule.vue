@@ -90,7 +90,7 @@
                 </label>
                 <label v-if="s.plan.everyUsage || s.plan.currentUsage !== undefined" class="flex flex-col gap-0.5 text-xs text-content-secondary">
                   {{ t.pm.usageReading(s.plan.usageUnit ?? '') }}
-                  <input v-model.number="draft.usage" type="number" min="0" :class="[CONTROL, 'w-32']" data-usage />
+                  <input v-model.number="draft.usage" type="number" inputmode="decimal" min="0" :class="[CONTROL, 'w-32']" data-usage />
                 </label>
                 <label class="flex flex-col gap-0.5 text-xs text-content-secondary">
                   {{ t.pm.by }}

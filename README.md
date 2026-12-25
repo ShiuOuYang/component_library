@@ -213,6 +213,17 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 原因與用法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「手機、平板與觸控螢幕」；`tests/shared/noMouseRules.spec.ts` 會檢查。
 
+### 在手機上打字、連點
+
+手機的鍵盤蓋住下半個畫面，還會自動改字、少了要用的鍵；戴著手套，常常多點了一下。元件一律：
+
+- 打編號、代碼、搜尋字的 `<input>` 用 `v-bind="AS_TYPED"`（`ChptInput` 加 `code`）；自己處理 Enter 的寫上 `enterkeyhint`；可能是負的數字用 `useNumberKeyboard()`
+- 蓋滿畫面、裡面有輸入框的浮層加 `v-above-keyboard`，遮罩寫 `fixed`；自己算位置的用 `visibleArea()`，不用 `window.innerHeight`（`shared/visibleArea.ts`）
+- 輸入框的字級寫成 class（`text-sm`、`text-xs`，或不寫），不寫在 `<style>` 裡：iPhone 上小於 16px 的輸入框一點進去，整頁會被放大，`base.css` 只放大得到寫成 class 的
+- 傳送到別處的浮層（`Teleport`）、按了會換成別的按鈕的，加 `v-tap-guard`（呼叫 `useKeepFocus()` 的元件已經有了），連點兩下時第二下才不會按到剛換上來的
+
+`tests/shared/keyboardRules.spec.ts`、`tests/shared/tapRules.spec.ts` 會檢查。
+
 ---
 
 ## 測試
@@ -295,6 +306,7 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | `<ChptToast />` | 用到 `useToast()` 時 | 需在應用根部掛一次 |
 | `<ChptModalDock />` | 用到 modal 最小化時 | 需在應用根部掛一次 |
 | `initDarkMode()` | 建議 | 在進入點呼叫一次，套用使用者上次選擇的主題 |
+| `src/styles/index.css` | 必要 | 全域樣式：焦點框、停用的樣子、iPhone 上點輸入框頁面不放大、橫拿手機時的對話框 |
 | Tailwind 設定 | 必要 | `content` 要掃到組件庫的路徑；沿用本專案 `tailwind.config.js` 的主題色、`tokensPlugin`、`future: { hoverOnlyWhenSupported: true }`（手指點過的按鈕才不會卡在滑過的顏色）與 **`safelist: dynamicClassSafelist`**。`ChptIcon` 的 `color`、`ChptDivider` 的 `color`、`ChptCheckbox` 的 `bgColor` 這類 prop 傳的是色名，class 在元件裡才組出來，沒有 safelist 時沒被其他地方寫過的色名會靜靜沒有樣式 |
 
 ### 需要應用邏輯的元件

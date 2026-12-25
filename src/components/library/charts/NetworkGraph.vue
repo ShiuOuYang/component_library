@@ -22,6 +22,7 @@
           v-if="props.searchable && graph.nodes.length"
           v-value="query"
           type="search"
+          v-bind="AS_TYPED"
           class="h-7 w-36 rounded-md border border-stroke-light bg-surface-primary px-2 text-xs text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-label="i18n.network.search"
           :placeholder="i18n.network.searchPlaceholder"
@@ -223,7 +224,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'

@@ -24,6 +24,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.equipment.search"
           class="h-control-sm w-52 rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary outline-none placeholder:text-content-disabled focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus"
         />
@@ -108,7 +109,7 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { isInnerKey, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isInnerKey, vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   EQUIPMENT_STATUSES,

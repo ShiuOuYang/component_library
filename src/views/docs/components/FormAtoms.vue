@@ -40,7 +40,7 @@
             <strong>使用時機：</strong>單行文字輸入（帳號／料號／搜尋）。支援前後綴（圖示或插槽）、可清除、顯示密碼、字數、錯誤訊息與 v-model。
           </p>
           <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
-            <ChptInput v-model="form.keyword" label="關鍵字" placeholder="請輸入料號或站點" prefix-icon="search" clearable full-width />
+            <ChptInput v-model="form.keyword" code label="關鍵字" placeholder="請輸入料號或站點" prefix-icon="search" clearable full-width />
             <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.keyword || '(空)' }}</span></p>
             <ChptInput v-model="form.inputErr" label="必填欄位" placeholder="請輸入" error-text="此欄為必填" full-width />
             <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -55,7 +55,7 @@
           <ApiTable of="ChptInput" title="Props" :rows="inputProps" />
           <ApiTable of="ChptInput" title="Events" :rows="inputEvents" />
           <ApiTable of="ChptInput" title="Slots / 方法" :rows="inputSlots" />
-          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>有 errorText 時呈現 danger 樣式；clearable 需有值（0 也算）才出現 ✕，唯讀時不出現。
+          <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>料號、序號、工號這類照打的編號加 <code>code</code>：沒加的話，手機的鍵盤會把第一個字母改成大寫、把不認得的字換成字典裡的。有 errorText 時呈現 danger 樣式；clearable 需有值（0 也算）才出現 ✕，唯讀時不出現。
             前後綴內容多寬都可以，輸入框左右留白會依實際寬度調整。<code>name</code>、<code>autocomplete</code>、<code>inputmode</code> 這類要放在原生 input 上的屬性請用
             <code>inputAttrs</code>（直接寫在元件上的 attrs 仍在外框，維持原本行為）。</p>
         </section>
@@ -788,13 +788,17 @@ const priorityOptions = [
 const importSample = `import { ChptInput, ChptSelect, ChptRadio, ChptSwitch, ChptDatePicker, ChptInputNumber, ChptSlider, ChptSegmented } from '@/components/library'`
 
 const inputNumberSample = `<ChptInputNumber v-model="qty" label="投入數量" :min="0" :max="5000" :step="10" unit="pcs" />
-<ChptInputNumber v-model="rate" :step="0.5" :precision="1" unit="%" @change="(v, old) => save(v)" />`
+<ChptInputNumber v-model="rate" :step="0.5" :precision="1" unit="%" @change="(v, old) => save(v)" />
+
+<!-- 會有負數：iPhone 才打得出負號 -->
+<ChptInputNumber v-model="temperature" signed :precision="1" unit="℃" label="冷凍庫溫度" />`
 
 const inputNumberProps = [
   { name: 'modelValue', type: 'number | null', def: 'null', desc: '值（v-model）；清空時為 null。沒綁時元件自己記著' },
   { name: 'min / max', type: 'number', def: '-Infinity / Infinity', desc: '上下限（離開欄位或按 Enter 時夾到範圍內）' },
   { name: 'step', type: 'number', def: '1', desc: '每一步的增減量（PageUp／PageDown 是十步）' },
-  { name: 'precision', type: 'number', def: '—', desc: '固定小數位數（四捨五入，遠離零）' },
+  { name: 'precision', type: 'number', def: '—', desc: '固定小數位數（四捨五入，遠離零）；0 時手機的數字鍵盤沒有小數點' },
+  { name: 'signed', type: 'boolean', def: 'false', desc: '會有負數（溫度、偏差）、又沒有設 min 時加上：iPhone 的數字鍵盤沒有負號，要換成打得出來的。min 是負的不用加' },
   { name: 'unit', type: 'string', def: "''", desc: '顯示在數字右側的單位' },
   { name: 'controls', type: 'boolean', def: 'true', desc: '是否顯示 − / + 按鈕' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸（control token）' },
@@ -1240,8 +1244,11 @@ const segmentedEvents = [
   { name: 'change', params: '(value)', desc: '同上（值真的改變時才觸發）' },
 ]
 
-const inputSample = `<ChptInput v-model="v" label="料號" prefix-icon="search" clearable />
+const inputSample = `<ChptInput v-model="v" label="備註" clearable />
 <ChptInput v-model="v" error-text="此欄必填" />
+
+<!-- 編號、代碼：手機鍵盤不自動改字 -->
+<ChptInput v-model="partNo" code label="料號" prefix-icon="search" @keydown.enter="search" />
 
 <!-- 密碼：顯示 / 隱藏切換；原生屬性用 inputAttrs -->
 <ChptInput v-model="pwd" type="password" show-password :input-attrs="{ autocomplete: 'current-password' }" />
@@ -1297,6 +1304,7 @@ const inputProps = [
   { name: 'modelValue', type: 'string | number', def: "''", desc: '值（v-model）；沒綁時元件自己記著，內容用 @update:modelValue 收' },
   { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
   { name: 'type', type: 'InputNativeType', def: "'text'", desc: '原生 type' },
+  { name: 'code', type: 'boolean', def: 'false', desc: '編號、代碼（料號、序號、工號、批號）：手機鍵盤打什麼就是什麼，不自動大寫、不換成字典裡的字、不記住打過的。type="search" 不用加' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },
   { name: 'disabled / readonly', type: 'boolean', def: 'false', desc: '禁用／唯讀' },
   { name: 'clearable', type: 'boolean', def: 'false', desc: '可清除' },

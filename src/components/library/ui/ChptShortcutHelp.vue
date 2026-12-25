@@ -18,6 +18,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.search"
           class="h-control-md w-full rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-shortcut-help-search
@@ -62,7 +63,7 @@
  * - hotkey 預設 '?'（輸入框裡不會觸發）；空字串關閉，改用 v-model 自己開
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import ChptModal from './ChptModal.vue'
 import ChptKbd from './ChptKbd.vue'
 import { useLocale } from '../shared/config'

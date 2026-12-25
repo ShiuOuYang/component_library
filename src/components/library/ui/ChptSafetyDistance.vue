@@ -4,7 +4,7 @@
 
     <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
-        <ChptInput v-model="machine" size="sm" full-width :label="t.machine" :placeholder="t.machinePh" :disabled="disabled" data-sd-machine />
+        <ChptInput v-model="machine" code size="sm" full-width :label="t.machine" :placeholder="t.machinePh" :disabled="disabled" data-sd-machine />
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span class="text-sm text-content-secondary">{{ t.approach }}</span>
           <ChptSegmented v-model="approach" size="sm" :options="approachOptions" :aria-label="t.approach" :disabled="disabled" data-sd-approach />

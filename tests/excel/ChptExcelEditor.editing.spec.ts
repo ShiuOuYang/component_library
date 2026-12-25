@@ -857,6 +857,19 @@ describe('鍵盤：移動', () => {
 })
 
 describe('鍵盤：編輯', () => {
+  it('編輯時原本的內容留著撐住格子（只是看不見），列高、欄寬不會變', async () => {
+    const wrapper = mount(ChptExcelEditor, { props: { rowCount: 3, colCount: 3 } })
+    await typeInCell(wrapper, 1, 1, '首件')
+    await wrapper.find('[data-rc="1,1"]').trigger('dblclick')
+    await nextTick()
+    const cell = wrapper.find('[data-rc="1,1"]')
+    expect(cell.find('input.cell-editor').exists()).toBe(true)
+    expect(cell.find('.cell-display').text()).toBe('首件')
+    expect(cell.find('.cell-display').classes()).toContain('invisible')
+    await pressInEditor(wrapper, 'Escape')
+    expect(cell.find('.cell-display').classes()).not.toContain('invisible')
+  })
+
   it('打字開始的「輸入模式」：方向鍵提交並移動', async () => {
     const wrapper = await mountEditor()
     await select(wrapper, 1, 1)

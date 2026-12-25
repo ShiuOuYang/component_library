@@ -10,6 +10,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.skillMatrix.search"
           class="h-control-sm w-44 rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         />
@@ -132,7 +133,7 @@
  * 證照到期提醒、每個技能的合格人數低於需求時標紅、多能工統計；可篩選班別、搜尋人名；點格子或按數字鍵調整等級。
  */
 import { computed, nextTick, ref } from 'vue'
-import { vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   cellOf,

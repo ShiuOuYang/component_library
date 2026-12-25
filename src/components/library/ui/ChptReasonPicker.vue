@@ -29,6 +29,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.searchPlaceholder"
           v-disabled="props.disabled"
           class="h-10 w-full rounded-md border border-stroke-default bg-surface-primary pl-9 pr-3 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
@@ -96,7 +97,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useStorage } from '../shared/useStorage'
 import { announce as speak } from '../shared/useAnnouncer'

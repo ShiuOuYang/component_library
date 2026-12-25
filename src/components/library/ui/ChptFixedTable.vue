@@ -4,6 +4,7 @@
       <div class="flex justify-end" v-if="props.showSearch">
         <input
           type="text"
+          v-bind="AS_TYPED"
           v-live
           v-model="internalSearchText"
           :placeholder="t.common.searchEllipsis"
@@ -118,6 +119,7 @@
             <input
               ref="filterSearch"
               type="text"
+              v-bind="AS_TYPED"
               v-live
               v-model="filterSearchText"
               :placeholder="t.common.searchEllipsis"
@@ -164,7 +166,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, useTemplateRef, watch, onMounted } from 'vue'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import type { CSSProperties } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptCheckbox from './ChptCheckbox.vue'

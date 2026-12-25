@@ -11,6 +11,7 @@
             v-live
             v-model="query"
             type="search"
+            v-bind="AS_TYPED"
             :placeholder="t.storage.searchPlaceholder"
             class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           />
@@ -170,7 +171,7 @@
  * 拖曳（或按「移動」再點目的儲位）移庫，檢查停用與容量；快到期 / 已過期標示。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { isImeKey, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { chartPalette } from '@/components/library/charts/chartTheme'

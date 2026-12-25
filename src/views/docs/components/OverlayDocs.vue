@@ -122,6 +122,10 @@
         dialog 與有遮罩的 window 會把 Tab 困在視窗內；遮罩為 0 的 window 是非模態，焦點移進去但可以 Tab 出來。關閉後焦點回到觸發鈕。
       </p>
       <p class="text-sm text-content-secondary mt-3">
+        <strong>手機的螢幕鍵盤：</strong>打字時對話框縮到鍵盤上面，頁尾的按鈕看得到也按得到；window 會暫時移上去，鍵盤收起來就回到原位。標題與頁尾固定，只有內容捲動，橫拿手機只剩一小條時才一起捲。
+        焦點在輸入框時手機會跳出鍵盤，不想一打開就跳出來的，在別的按鈕上加 <code>data-autofocus</code>。
+      </p>
+      <p class="text-sm text-content-secondary mt-3">
         <strong>Escape 一次只關一層：</strong>巢狀開啟時只關最上層；對話框裡展開的選單、日期面板、編輯中的格子、拖到一半的卡片、圖表的選取會先用掉這次按鍵，
         沒有東西可收了才關對話框，填到一半的內容不會因為收選單而不見。注音、倉頡選字中的 Escape 只取消選字。
         自己寫的控制項放進對話框時，用掉 Escape 就呼叫 <code>event.preventDefault()</code>，沒東西可收就不要攔（寫法見「最佳實踐」的浮層一節）。

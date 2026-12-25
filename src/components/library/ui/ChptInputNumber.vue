@@ -33,8 +33,9 @@
         :id="id"
         ref="inputRef"
         type="text"
-        inputmode="decimal"
-        autocomplete="off"
+        v-bind="AS_TYPED"
+        :enterkeyhint="enterHint()"
+        :inputmode="keyboard"
         role="spinbutton"
         v-value="displayText"
         :placeholder="props.placeholder"
@@ -85,7 +86,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, plainNumber, useEnterHint, useNumberKeyboard, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
@@ -102,7 +103,8 @@ import { holdPlace } from '../shared/useSteadyPlace'
  *     （離開欄位或按 Enter 才驗證、夾到範圍內）
  *   - 小數步進沒有浮點誤差：0.1 + 0.2 顯示 0.3，不是 0.30000000000000004
  *   - 鍵盤：↑↓ 加減一步、PageUp / PageDown 十步、Home / End 跳到上下限
- *   - 打錯字（「abc」）時還原成原本的值，而不是變成 NaN
+ *   - 打錯字（「abc」）時還原成原本的值，而不是變成 NaN；中文鍵盤打的全形數字、「12。5」照收
+ *   - 手機跳出數字鍵盤：只有整數（precision 0）的沒有小數點；會有負數的（min 是負的，或加 signed）打得出負號
  *   - 螢幕閱讀器：role="spinbutton" 並帶目前值與上下限
  */
 
@@ -117,6 +119,8 @@ interface ChptInputNumberProps {
   step?: number
   /** 小數位數（固定顯示幾位）；不設定時依輸入與 step 自動決定 */
   precision?: number
+  /** 會有負數（溫度、偏差）而沒有設 min 時加上：iPhone 的數字鍵盤沒有負號，要換成打得出來的鍵盤 */
+  signed?: boolean
   /** 標籤 */
   label?: string
   /** 佔位符 */
@@ -149,6 +153,7 @@ const props = withDefaults(defineProps<ChptInputNumberProps>(), {
   max: Infinity,
   step: 1,
   precision: undefined,
+  signed: false,
   label: '',
   placeholder: '',
   unit: '',
@@ -189,6 +194,13 @@ const inputRef = ref<HTMLInputElement | null>(null)
 
 /** 編輯中的文字；null 表示沒在編輯（顯示格式化後的值） */
 const editingText = ref<string | null>(null)
+
+const enterHint = useEnterHint()
+/** 手機的鍵盤。沒設 min 的多半只有正的，不當成有負數（已經是負的就算） */
+const keyboard = useNumberKeyboard(() => ({
+  negative: props.signed || (Number.isFinite(props.min) && props.min < 0) || (model.value ?? 0) < 0,
+  decimal: props.precision !== 0,
+}))
 
 const sizeClass = computed(() => {
   const map: Record<ComponentSize, { height: string; text: string; button: string }> = {
@@ -245,9 +257,9 @@ function commitValue(next: number | null): void {
   }
 }
 
-/** 解析文字：接受千分位逗號與前後空白；空白是 null；不是數字回傳 undefined */
+/** 解析文字：接受千分位逗號與前後空白、中文鍵盤打的數字；空白是 null；不是數字回傳 undefined */
 function parse(text: string): number | null | undefined {
-  const t = text.replace(/,/g, '').trim()
+  const t = plainNumber(text).replace(/,/g, '').trim()
   if (t === '') return null
   if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return undefined
   return Number(t)

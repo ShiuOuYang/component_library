@@ -66,6 +66,14 @@
 
 ### 新增
 
+- **`v-tap-guard` 連點兩下不按錯**：自己寫的按鈕按了之後，同一個位置會換成別的東西（刪除一筆後面的往上補、「上鎖」換成「解鎖」）時加上，戴手套多點的那一下不會按到剛換上來的。
+  `v-tap-guard.text` 是同一顆按鈕換了字也算；`v-tap-guard="false"` 是本來就會一個接一個按的。頁面呼叫過 `useKeepFocus()` 的整頁都有了，不用再加。
+- **`AS_TYPED`／`useNumberKeyboard()`／`v-above-keyboard` 手機的螢幕鍵盤**：給自己寫的輸入框與對話框用。
+  - `v-bind="AS_TYPED"`：編號、代碼打什麼就是什麼，不自動大寫、不換成字典裡的字。
+  - `useNumberKeyboard(() => ({ negative, decimal }))`：綁到 `inputmode`，可能是負的數字才打得出負號（iPhone 的數字鍵盤沒有）。
+  - `v-above-keyboard`：`position: fixed` 的對話框，鍵盤打開時縮到鍵盤上面，「確定」才按得到。
+  - 用法與示範見〈主題與工具元件〉，原因見〈最佳實踐：在手機上打字、連點〉。
+- **`ChptInput` 的 `code`**：料號、序號、工號這類照打的編號加上，手機鍵盤不會改字。**`ChptInputNumber` 的 `signed`**：會有負數、又沒有設 `min` 的加上。
 - **`touch-target` / `no-hover:` / `pointer-coarse:` 自己寫的按鈕，手指也按得到**：跟著 `tokensPlugin` 一起提供的 Tailwind class。
   - `touch-target`（24px）、`touch-target-sm`／`-md`／`-lg`（32／40／48px）：畫面上看起來一樣大，用手指時能按的範圍往外多一圈。`touch-target-y-*` 只加高度，給左右貼得很近的按鈕。
   - `no-hover:`：沒有滑鼠的裝置才套用，讓滑過才出現的東西一直看得到（`no-hover:opacity-100`）。`pointer-coarse:`：用手指操作時才套用。
@@ -1237,6 +1245,22 @@
 
 ### 變更
 
+- **連點兩下時，第二下不會按到剛換上來的東西**（戴手套、手抖多點了一下），不用另外設定：
+  - 刪掉一筆之後往上補的下一筆、「上鎖」換成的「解鎖」、剛好跳在手指底下的「確定」：放開後 0.3 秒內又按在同一個地方的不算，也不會勾選、不會跳出螢幕鍵盤。
+  - 一直按同一顆（＋、－、下一頁）、很快地按旁邊的另一顆、一個接一個關掉標籤與分頁都照常。用滑鼠時，系統認定是連點兩下的才算；鍵盤、掃描槍、`element.click()` 不受影響。
+  - 模擬手指的自動化測試，在同一個位置接著按兩顆不同的按鈕時，要隔 0.3 秒以上。
+- **用手機鍵盤打編號，打什麼就是什麼**，不用另外設定：
+  - 掃描、搜尋、篩選，以及五十多個元件手動輸入編號的地方：iPhone 不會把第一個字母改成大寫、不會把不認得的字換成字典裡的。以前多半在離開那一格時才換，不會發現。
+  - 按 Enter 會查詢、新增的輸入框，Android 的鍵盤上就是 Enter；以前後面還有別的輸入框時會變成「下一個」，按了只跳到下一格。`ChptInput`、`ChptInputNumber`、`ChptMaskedInput` 有接 `@keydown` 之類的才會加。
+  - `ChptInputNumber`：`min` 是負的、或加了 `signed`，手機打得出負號；`precision` 是 0 的跳出沒有小數點的鍵盤；中文鍵盤打的全形數字、「12。5」照收。
+  - `ChptSerialCollector` 只有設了 `uppercase` 才跳出大寫的鍵盤。
+- **螢幕鍵盤打開時，對話框、清單、提示都讓到鍵盤上面**（手機、平板），鍵盤收起來就還原：
+  - `ChptModal`、`ChptDrawer`、`useConfirm()` 的對話框、`ChptAuthorize`、`ChptCommandPalette`、`ChptKioskMode` 的 PIN、`ChptAppShell` 的側欄：以前下半截在鍵盤後面，「確定」看不到也按不到。正在打的那一格留在看得到的地方；橫拿手機只剩一小條時，標題與按鈕跟內容一起捲。
+  - 跟著輸入框的清單（`ChptAutocomplete`、`ChptMentionInput`、`ChptSelect`、`ChptTreeSelect` 等）自己捲到看得到的地方；`ChptPopover`、`ChptTooltip`、`ChptDataTooltip`、`ChptContextMenu`、`ChptTour` 不會放到鍵盤後面；`ChptToast`、`ChptNotificationHost` 的訊息移到鍵盤上面。
+  - `ChptTreeSelect` 用手指打開時先看清單，點了搜尋框才跳出鍵盤。
+- **iPhone 上點輸入框，整頁不會被放大、左右晃**：小於 16px 的輸入框在 iPhone 上放大到 16px（`src/styles/base.css`），下拉選單、日期、時間與其他裝置不變。
+  已經複製樣式的專案要一起更新 `src/styles/base.css` 與 `components.css`；自己把字級寫在 `<style>` 裡的輸入框要改成 class（`text-sm`、`text-xs`）。
+- **`ChptModal` 視窗模式的標題與頁尾固定**，只有內容捲動；以前內容比較長時，頁尾要捲到最下面才看得到。
 - **沒有滑鼠也看得到、點得到**（手機、平板、機台旁的觸控螢幕），不用另外設定。用滑鼠時看起來、點得到的範圍都照舊：
   - 清除、移除、排序、圖例、標籤的 × 這些小按鈕，用手指時能按的範圍往外多一圈，至少 24px。八十張圖表與五十多個元件都改了。
   - 滑過才出現的，沒有滑鼠時一直看得到：`ChptEditableText` 的鉛筆、`ChptNotificationBell` 的標示為已讀、`ChptImage` 的放大鏡、`ChptFixedTable` 的固定圖示、`ChptTable` 可以編輯的格子底下的虛線。
@@ -1725,6 +1749,9 @@
 
 ### 修正
 
+- **`ChptTable`、`ChptExcelEditor` 就地編輯時，欄寬、列高不會跳**：以前點進去編輯，`ChptTable` 那一欄會變寬、整列變高，旁邊的內容跟著跑。
+- **`ChptModal` 視窗模式**：打開時標題列的上緣不會被切掉 2px；最大化時用畫面的四邊撐滿，手機的網址列露出來時最下面那一截也看得到，頁面有捲軸時不會蓋住視窗自己的捲軸。
+- **範例元件**（在 `src/examples`，已經複製到專案的要自己更新）：`ChptMeasurementSheet`、`ChptChecklist` 規格下限是負的項目，手機打得出負號；`ChptMeasurementSheet` 收中文鍵盤打的全形數字。
 - **點開關、選檔案時，整頁不再捲成一片空白**：內容區自己捲的版面（側欄固定的後台）裡，點 `ChptSwitch`、`ChptUpload`、`ChptExcelUploader`、`ChptImportWizard`、`ChptDualVerify` 的勾選框，
   瀏覽器會把整頁捲到不存在的位置。元件裡只給螢幕閱讀器的文字，也不會再讓這種頁面底下多出一大段空白。
 - **`ChptTable` 多層表頭的欄寬有作用了**：開著 `resizable` 時，群組底下的子欄會被壓到剩幾 px，數字被切掉，拖曳調整也沒有反應。沒設 `width` 的子欄現在是 140px，跟單層表頭一樣。
@@ -2023,6 +2050,9 @@
 
 ### 文件與工具
 
+- 〈主題與工具元件〉新增「連點兩下不按錯」與「手機的螢幕鍵盤」，各有一個可以用手機打開比較的示範；最佳實踐新增「在手機上打字、連點」，`docs/DESIGN_SYSTEM.md` 新增「螢幕鍵盤」與「連點兩下」。
+- `tests/shared/keyboardRules.spec.ts` 檢查所有元件與範例：打編號的輸入框不自動改字、按 Enter 要做事的有 `enterkeyhint`、只有正數的是數字鍵盤、有輸入框的浮層會讓到鍵盤上面、不用 `window.innerHeight` 算位置、輸入框的字級寫成 class。
+- `tests/shared/tapRules.spec.ts` 檢查：傳送到別處的浮層、按了會換成別的按鈕的元件，連點兩下的第二下不會按到剛換上來的。
 - 最佳實踐新增「沒有滑鼠也看得到、點得到」，`docs/DESIGN_SYSTEM.md` 新增「手機、平板與觸控螢幕」：小按鈕、滑過才出現的東西、`sr-only`、窄畫面的寫法。
 - `tests/shared/noMouseRules.spec.ts` 檢查所有元件與範例：`:hover` 只在有滑鼠時套用、滑過才出現的東西沒有滑鼠時也看得到、`sr-only` 外面有定位、浮出面板會留在畫面裡、`grid` 有手機的欄數、矮的按鈕有加大能按的範圍。
 - `GerberViewer`、`PcbLayout` 的文件頁有可以操作的示範了；這兩頁與 `Whiteboard` 頁的程式碼範例正常換行，以前擠成一行、中間夾著 `\n`。

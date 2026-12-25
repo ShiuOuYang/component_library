@@ -5,6 +5,7 @@
       <label class="flex flex-col gap-1 text-xs text-content-secondary">
         {{ t.eightD.number }}
         <input
+          v-bind="AS_TYPED"
           v-if="editable"
           v-value.lazy="report.number ?? ''"
           class="h-control-sm w-36 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -239,7 +240,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, vValue } from '@/components/library/shared/typing'
 import { downloadBlob } from '@/components/library/shared/download'
 import { localDayKey } from '@/components/library/shared/fmea'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'

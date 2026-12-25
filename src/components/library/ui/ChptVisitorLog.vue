@@ -16,7 +16,7 @@
           <ChptInput v-model="form.name" size="sm" full-width :label="t.name" data-visitor-name />
           <ChptInput v-model="form.company" size="sm" full-width :label="t.company" data-visitor-company />
           <ChptInput v-model="form.host" size="sm" full-width :label="t.host" data-visitor-host />
-          <ChptInput v-model="form.badge" size="sm" full-width :label="t.badge" prefix-icon="badge" data-visitor-badge />
+          <ChptInput v-model="form.badge" code size="sm" full-width :label="t.badge" prefix-icon="badge" data-visitor-badge />
           <ChptInput v-model="form.purpose" size="sm" full-width :label="t.purpose" data-visitor-purpose />
         </div>
         <div v-if="requireBriefing" class="flex flex-col gap-1 rounded-md border border-stroke-light bg-surface-primary p-2" data-visitor-briefing>

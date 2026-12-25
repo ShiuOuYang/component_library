@@ -9,6 +9,7 @@
       <div
         v-if="props.open && images.length"
         ref="panel"
+        v-tap-guard
         role="dialog"
         aria-modal="true"
         :aria-label="dialogLabel"
@@ -121,6 +122,7 @@
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'

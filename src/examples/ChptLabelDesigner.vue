@@ -190,7 +190,7 @@
           <div class="grid grid-cols-2 gap-2">
             <label v-for="k in GEOM" :key="k" class="ld-field">
               <span>{{ t.ld.geom[k] }}</span>
-              <input type="number" step="0.1" min="0" class="ld-input" v-value.lazy="single[k]" :data-prop="k" @change="setNum(k, $event)" />
+              <input type="number" inputmode="decimal" step="0.1" min="0" class="ld-input" v-value.lazy="single[k]" :data-prop="k" @change="setNum(k, $event)" />
             </label>
             <label class="ld-field">
               <span>{{ t.ld.rotation }}</span>
@@ -213,7 +213,7 @@
             <div class="grid grid-cols-2 gap-2">
               <label class="ld-field">
                 <span>{{ t.ld.fontSize }}</span>
-                <input type="number" step="1" min="4" class="ld-input" v-value.lazy="single.fontSize" data-prop="fontSize" @change="setNum('fontSize', $event)" />
+                <input type="number" inputmode="numeric" step="1" min="4" class="ld-input" v-value.lazy="single.fontSize" data-prop="fontSize" @change="setNum('fontSize', $event)" />
               </label>
               <label class="ld-field">
                 <span>{{ t.ld.textAlign }}</span>
@@ -230,7 +230,7 @@
           <template v-else-if="single.type === 'barcode' || single.type === 'qrcode'">
             <label class="ld-field">
               <span>{{ t.ld.value }}</span>
-              <input type="text" class="ld-input" v-value.lazy="single.value" data-prop="value" @change="patch({ value: ($event.target as HTMLInputElement).value })" />
+              <input type="text" v-bind="AS_TYPED" class="ld-input" v-value.lazy="single.value" data-prop="value" @change="patch({ value: ($event.target as HTMLInputElement).value })" />
             </label>
             <p v-if="invalidCode" class="text-danger" role="alert" data-invalid>{{ t.ld.invalidCode }}</p>
             <div v-if="single.type === 'barcode'" class="grid grid-cols-2 gap-2">
@@ -257,11 +257,11 @@
             <div class="grid grid-cols-2 gap-2">
               <label class="ld-field">
                 <span>{{ t.ld.thickness }}</span>
-                <input type="number" step="0.1" min="0.1" class="ld-input" v-value.lazy="single.thickness" data-prop="thickness" @change="setNum('thickness', $event)" />
+                <input type="number" inputmode="decimal" step="0.1" min="0.1" class="ld-input" v-value.lazy="single.thickness" data-prop="thickness" @change="setNum('thickness', $event)" />
               </label>
               <label v-if="single.type === 'rect'" class="ld-field">
                 <span>{{ t.ld.radius }}</span>
-                <input type="number" step="0.5" min="0" class="ld-input" v-value.lazy="single.radius ?? 0" data-prop="radius" @change="setNum('radius', $event)" />
+                <input type="number" inputmode="decimal" step="0.5" min="0" class="ld-input" v-value.lazy="single.radius ?? 0" data-prop="radius" @change="setNum('radius', $event)" />
               </label>
             </div>
             <label v-if="single.type === 'rect'" class="touch-target ld-field flex-row items-center gap-1">
@@ -295,11 +295,11 @@
           <div class="grid grid-cols-2 gap-2">
             <label class="ld-field">
               <span>{{ t.ld.labelWidth }}</span>
-              <input type="number" step="1" min="5" class="ld-input" v-value.lazy="doc.width" data-doc="width" @change="setDocNum('width', $event)" />
+              <input type="number" inputmode="numeric" step="1" min="5" class="ld-input" v-value.lazy="doc.width" data-doc="width" @change="setDocNum('width', $event)" />
             </label>
             <label class="ld-field">
               <span>{{ t.ld.labelHeight }}</span>
-              <input type="number" step="1" min="5" class="ld-input" v-value.lazy="doc.height" data-doc="height" @change="setDocNum('height', $event)" />
+              <input type="number" inputmode="numeric" step="1" min="5" class="ld-input" v-value.lazy="doc.height" data-doc="height" @change="setDocNum('height', $event)" />
             </label>
             <label class="ld-field">
               <span>DPI</span>
@@ -354,7 +354,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, vValue } from '@/components/library/shared/typing'
 import type { BarcodeFormat } from '@/components/library/shared/barcode'
 import {
   alignElements,
@@ -942,6 +942,6 @@ defineExpose({
   @apply flex flex-col gap-0.5 text-content-secondary;
 }
 .ld-input {
-  @apply h-7 w-full rounded border border-stroke-default bg-surface-primary px-1.5 text-xs text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus;
+  @apply h-7 w-full rounded border border-stroke-default bg-surface-primary px-1.5 text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus;
 }
 </style>

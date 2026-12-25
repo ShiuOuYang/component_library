@@ -56,7 +56,7 @@
                 v-else
                 v-value.lazy="displayValue(c, s - 1)"
                 type="text"
-                inputmode="decimal"
+                :inputmode="(measureLimits(c).lsl ?? 0) < 0 ? signedKeyboard : 'decimal'"
                 autocomplete="off"
                 :readonly="props.readonly"
                 :aria-label="t.cellLabel(c.label, s)"
@@ -117,7 +117,7 @@ import {
   type MeasureVerdict,
 } from '@/examples/utils/measurement'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { isImeKey, vValue } from '@/components/library/shared/typing'
+import { isImeKey, useNumberKeyboard, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 export interface ChptMeasurementSheetProps {
@@ -196,6 +196,8 @@ function specText(c: MeasureChar): string {
 }
 
 // ---- 輸入 ----
+/** 規格下限是負的：iPhone 的數字鍵盤沒有負號 */
+const signedKeyboard = useNumberKeyboard(() => ({ negative: true, decimal: true }))
 const rootRef = ref<HTMLElement | null>(null)
 const announcement = ref('')
 function setValue(c: MeasureChar, i: number, v: number | string | null) {

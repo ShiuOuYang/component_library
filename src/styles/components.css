@@ -181,6 +181,22 @@
   .tag-info    { background-color: var(--color-info); }
 }
 
+/*
+ * 橫拿手機打字時，螢幕鍵盤上面只剩一小條（v-above-keyboard 標的）：扣掉對話框的標題與按鈕，內容一格都看不到。
+ * 改成標題、按鈕跟內容一起捲
+ */
+.inset-0[data-cramped] {
+  padding: 0.25rem;
+}
+.inset-0[data-cramped] > [role='dialog']:not(.chpt-command-palette) {
+  overflow-y: auto;
+}
+.inset-0[data-cramped] > [role='dialog']:not(.chpt-command-palette) > * {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+
 @layer utilities {
   /* 品牌漸層（Tailwind 無對應內建，保留）*/
   .gradient-primary {

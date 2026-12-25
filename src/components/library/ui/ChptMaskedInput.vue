@@ -17,13 +17,13 @@
         :id="id"
         ref="inputRef"
         type="text"
+        v-bind="AS_TYPED"
+        :enterkeyhint="enterHint()"
         :inputmode="inputMode"
         :placeholder="showGhost ? '' : placeholderText"
         v-disabled="props.disabled"
         :readonly="props.readonly"
         :size="inputSize"
-        autocomplete="off"
-        spellcheck="false"
         :aria-invalid="isInvalid ? 'true' : undefined"
         :aria-describedby="[describedBy, hintId].filter(Boolean).join(' ')"
         :aria-required="required || undefined"
@@ -55,7 +55,7 @@
         v-if="showGhost"
         ref="ghostRef"
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent"
+        class="typed-text pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent"
         :class="[sizeClass, padClass, fontClass]"
         data-ghost
       ><span class="text-transparent">{{ state.value }}</span><span class="text-content-tertiary">{{ ghostRest }}</span></div>
@@ -101,7 +101,7 @@ import {
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import ChptIcon from './ChptIcon.vue'
-import { isImeKey } from '../shared/typing'
+import { AS_TYPED, isImeKey, useEnterHint } from '../shared/typing'
 
 /**
  * ChptMaskedInput - 格式化輸入
@@ -223,6 +223,7 @@ const showGhost = computed(() => props.showMask && !props.disabled && (focused.v
 const ghostRest = computed(() => (state.value.complete ? '' : maskTemplate(items.value.slice(state.value.next), props.placeholderChar)))
 const inputSize = computed(() => Math.max(4, template.value.length, placeholderText.value.length) + 1)
 const inputMode = computed(() => (masks.value.every(isNumericMask) ? 'numeric' : 'text'))
+const enterHint = useEnterHint()
 
 const valid = computed(() => !props.validate || !state.value.complete || props.validate(state.value.value, state.value.raw))
 const isInvalid = computed(() => invalid.value || !valid.value)

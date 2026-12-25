@@ -48,7 +48,8 @@
         :label="t.manualLabel"
         :placeholder="props.placeholder || t.manualPlaceholder"
         :disabled="props.disabled || busy"
-        :input-attrs="{ autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'data-serial-input': '' }"
+        code
+        :input-attrs="{ autocapitalize: props.uppercase ? 'characters' : 'none', 'data-serial-input': '' }"
       />
       <ChptButton type="submit" size="sm" icon="add" :disabled="props.disabled || busy || !manualCode.trim()" data-serial-submit>{{ t.add }}</ChptButton>
     </form>

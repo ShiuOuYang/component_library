@@ -24,6 +24,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.logViewer.searchPlaceholder"
           :aria-invalid="matcher.error ? 'true' : undefined"
           :aria-describedby="matcher.error ? `${uid}-search-err` : undefined"
@@ -119,7 +120,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'

@@ -122,7 +122,7 @@
           <input
             :id="`${uid}-measure`"
             type="number"
-            inputmode="decimal"
+            :inputmode="(step.check.lsl ?? 0) < 0 ? undefined : 'decimal'"
             :step="step.check.precision !== undefined ? 10 ** -step.check.precision : 'any'"
             class="h-control-md w-32 rounded-md border bg-surface-primary px-2 text-right font-mono text-base text-content-primary outline-none focus:ring-1 focus:ring-stroke-focus"
             :class="rec?.value !== undefined && rec?.value !== null && !rec?.ok ? 'border-danger' : 'border-stroke-default'"

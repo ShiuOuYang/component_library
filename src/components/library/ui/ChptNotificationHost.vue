@@ -2,6 +2,7 @@
   <Teleport to="body">
     <section
       ref="region"
+      v-above-keyboard
       :aria-label="props.ariaLabel ?? t.notification.label"
       class="pointer-events-none fixed z-[9998] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3"
       :class="placementClass"
@@ -64,6 +65,7 @@ import {
 } from '../shared/useNotification'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptNotificationHost（CHPT 主題） - useNotification() 的顯示端

@@ -39,7 +39,7 @@
         <div class="flex flex-col gap-3">
           <form v-if="!disabled" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3" data-ev-form @submit.prevent="mark(query)">
             <div class="flex flex-wrap items-end gap-2">
-              <ChptInput v-model="query" size="md" class="min-w-[10rem] flex-1" full-width :label="t.search" :placeholder="t.searchPh" data-ev-query />
+              <ChptInput v-model="query" code size="md" class="min-w-[10rem] flex-1" full-width :label="t.search" :placeholder="t.searchPh" data-ev-query />
               <ChptButton type="submit" size="md" color="success" icon="how_to_reg" data-ev-confirm>{{ t.confirm }}</ChptButton>
             </div>
             <ChptSelect v-if="points.length" v-model="point" size="sm" :label="t.point" :options="points.map((p) => ({ label: p, value: p }))" data-ev-point />

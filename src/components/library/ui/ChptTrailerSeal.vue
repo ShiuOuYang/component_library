@@ -13,19 +13,19 @@
     <div v-if="!disabled" class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-primary p-3" data-seal-form>
       <template v-if="mode === 'seal'">
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <ChptInput v-model="trailer" size="sm" full-width :label="t.trailer" :placeholder="t.trailerPh" data-seal-trailer />
+          <ChptInput v-model="trailer" code size="sm" full-width :label="t.trailer" :placeholder="t.trailerPh" data-seal-trailer />
           <ChptInput v-model="destination" size="sm" full-width :label="t.destination" :placeholder="t.destinationPh" data-seal-destination />
         </div>
       </template>
       <template v-else>
         <ChptSelect v-model="shipmentId" :options="shipmentOptions" :label="t.shipment" :placeholder="t.shipmentPh" size="sm" full-width data-seal-shipment />
         <span v-if="shipment" class="text-xs text-content-secondary" data-seal-expected>{{ t.expectedCount(shipment.seals.length) }}</span>
-        <ChptInput v-model="trailer" size="sm" full-width :label="t.trailerConfirm" :placeholder="t.trailerPh" data-seal-trailer />
+        <ChptInput v-model="trailer" code size="sm" full-width :label="t.trailerConfirm" :placeholder="t.trailerPh" data-seal-trailer />
       </template>
 
       <form class="flex items-end gap-2" data-seal-scan @submit.prevent="addSeal(code)">
         <div class="min-w-0 flex-1">
-          <ChptInput v-model="code" size="sm" full-width prefix-icon="qr_code_scanner" :label="t.sealNo" :placeholder="t.sealPh" data-seal-code />
+          <ChptInput v-model="code" code size="sm" full-width prefix-icon="qr_code_scanner" :label="t.sealNo" :placeholder="t.sealPh" data-seal-code />
         </div>
         <ChptButton type="submit" size="sm" is-outline color="secondary" icon="add" data-seal-add>{{ t.addBtn }}</ChptButton>
       </form>

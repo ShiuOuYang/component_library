@@ -85,6 +85,46 @@
     filter: grayscale(1);
   }
 
+  /**
+   * iPhone：點進字小於 16px 的輸入框，整頁會被放大、左右晃，打完也不縮回來（iPad、Android、電腦不會）。
+   * 只在 iPhone 把要打字的地方放大到 16px，本來就比較大的不動。
+   *
+   * - -webkit-touch-callout 只有 iOS 的瀏覽器有；iPhone 直拿最寬、橫拿最高都是 440px
+   * - 下拉選單、日期、時間、檔案不會打開鍵盤，不會被放大，維持原樣
+   * - 提示文字（placeholder）多大都不影響，維持原樣才放得下
+   * - .typed-text：疊在輸入框上、要跟打的字對齊的（提及的底色、遮罩的格式）
+   */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 480px), (max-height: 480px) {
+      /* 沒寫字級的：跟著外面，至少 16px */
+      :is(input, textarea):where(:not([type='date'], [type='time'], [type='datetime-local'], [type='month'], [type='week'], [type='file'])),
+      :where([contenteditable='true']) {
+        font-size: max(16px, 100%);
+      }
+
+      :is(input, textarea, .typed-text):is(.text-xs, .text-sm):where(:not([type='date'], [type='time'], [type='datetime-local'], [type='month'], [type='week'], [type='file'])) {
+        font-size: 16px;
+      }
+
+      :is(textarea, .typed-text).text-xs {
+        line-height: 1.25rem;
+      }
+
+      :is(input, textarea).text-sm::placeholder {
+        font-size: 14px;
+      }
+
+      :is(input, textarea).text-xs::placeholder {
+        font-size: 12px;
+      }
+
+      .chpt-date-picker {
+        --control-font-size-xs: 16px;
+        --control-font-size-sm: 16px;
+      }
+    }
+  }
+
   /* 自訂捲軸 */
   ::-webkit-scrollbar {
     width: 8px;

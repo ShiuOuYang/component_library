@@ -17,10 +17,10 @@
       <form v-if="!disabled" class="flex flex-wrap items-center gap-2" data-dock-checkin @submit.prevent="submitCheckIn">
         <ChptSegmented v-model="kind" :options="kindOptions" size="sm" :aria-label="t.kind" data-dock-kind />
         <div class="min-w-[8rem] flex-1">
-          <ChptInput v-model="plateInput" size="sm" full-width prefix-icon="local_shipping" :placeholder="t.plate" :aria-label="t.plate" data-dock-plate />
+          <ChptInput v-model="plateInput" code size="sm" full-width prefix-icon="local_shipping" :placeholder="t.plate" :aria-label="t.plate" data-dock-plate />
         </div>
         <div class="w-36">
-          <ChptInput v-model="refInput" size="sm" full-width :placeholder="t.ref" :aria-label="t.ref" data-dock-ref />
+          <ChptInput v-model="refInput" code size="sm" full-width :placeholder="t.ref" :aria-label="t.ref" data-dock-ref />
         </div>
         <ChptButton size="sm" type="submit" icon="login" :disabled="!plateInput.trim()" data-dock-checkin-submit>{{ t.checkIn }}</ChptButton>
       </form>

@@ -6,8 +6,8 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="current" class="fixed inset-0 z-modal flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
+      <div v-if="current" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
 
         <div
           :key="current.id"
@@ -17,7 +17,7 @@
           :aria-labelledby="titleId"
           :aria-describedby="current.message ? messageId : undefined"
           tabindex="-1"
-          class="relative flex w-full max-w-md flex-col gap-4 rounded-xl bg-surface-primary p-5 shadow-2xl focus:outline-none"
+          class="relative flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-surface-primary p-5 shadow-2xl focus:outline-none"
         >
           <div class="flex gap-3">
             <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full" :class="tone.bg" aria-hidden="true">
@@ -36,8 +36,8 @@
               v-live
               v-model="typedText"
               type="text"
-              autocomplete="off"
-              spellcheck="false"
+              v-bind="AS_TYPED"
+              enterkeyhint="done"
               class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-3 font-mono text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
               @keydown.enter.prevent="!isImeKey($event) && canConfirm && confirm()"
             />
@@ -65,12 +65,14 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { isImeKey, vLive } from '../shared/typing'
+import { vTapGuard } from '../shared/tapGuard'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useConfirm'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptConfirmHost（CHPT 主題） - useConfirm() 的顯示端

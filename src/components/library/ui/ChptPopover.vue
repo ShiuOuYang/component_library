@@ -48,6 +48,7 @@ import { onClickOutside } from '@vueuse/core'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey } from '../shared/typing'
 import { isTouch } from '../shared/touchDrag'
+import { keepAboveKeyboard, visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptPopover（CHPT 主題） - 氣泡卡片
@@ -289,7 +290,8 @@ const placement = computed<PopoverPlacement>(() => {
  *    不會超出視窗，但會被 <main> 裁掉一半。
  */
 function visibleBounds(from: HTMLElement): { left: number; right: number; top: number; bottom: number } {
-  const b = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+  const { top, bottom } = visibleArea()
+  const b = { left: 0, top, right: window.innerWidth, bottom }
   for (let el = from.parentElement; el && el !== document.body; el = el.parentElement) {
     const style = getComputedStyle(el)
     if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
@@ -334,6 +336,8 @@ async function reposition(): Promise<void> {
 watch(isOpen, (open) => {
   if (open) reposition()
 })
+// 卡片裡有輸入框：打字時下半截在螢幕鍵盤後面，捲上來
+watch(panel, (el, _, onCleanup) => el && onCleanup(keepAboveKeyboard(el)))
 
 defineExpose({ open: show, close: () => close(), toggle })
 </script>

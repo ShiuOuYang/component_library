@@ -9,6 +9,7 @@
             v-live
             v-model="query"
             type="search"
+            v-bind="AS_TYPED"
             class="h-control-sm w-48 rounded-md border border-stroke-default bg-surface-primary pl-7 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
             :placeholder="props.searchPlaceholder ?? t.orgChart.searchPlaceholder"
             :aria-label="props.searchPlaceholder ?? t.orgChart.searchPlaceholder"
@@ -155,7 +156,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, isInnerKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, isInnerKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useViewGestures } from '../shared/viewGestures'
 import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'

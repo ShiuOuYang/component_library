@@ -9,6 +9,7 @@
   >
     <button
       v-if="visible"
+      v-tap-guard
       v-bind="$attrs"
       type="button"
       :aria-label="props.label ?? t.backTop.label"
@@ -36,6 +37,7 @@ import {
   scrollTopOf,
   type ScrollTarget,
 } from '../shared/scroll'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 
 /**

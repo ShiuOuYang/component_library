@@ -48,3 +48,30 @@ export const attr = (node: Node, name: string): string | undefined => {
   return found && (found.value?.content ?? '')
 }
 export const modifiersOf = (prop: Prop): string[] => (prop.modifiers ?? []).map((m) => (typeof m === 'string' ? m : m.content))
+
+/** 不是用打字的 */
+const PICKED = new Set(['checkbox', 'radio', 'range', 'color', 'file', 'hidden', 'button', 'submit', 'reset', 'image'])
+/** 打字、但是不能用中文輸入法的 */
+const LATIN = new Set(['password', 'number', 'date', 'time', 'month', 'week', 'datetime-local'])
+/** 輸入框的型別；:type 是算出來的時候，看裡面寫了哪幾種 */
+export function kindsOf(node: Node): string[] {
+  if (node.tag === 'textarea') return ['text']
+  if (node.tag !== 'input') return []
+  const dynamic = directives(node, 'bind', 'type')[0]?.exp?.loc.source.match(/'[^']*'/g)
+  return dynamic ? dynamic.map((kind) => kind.slice(1, -1)) : [attr(node, 'type') ?? 'text']
+}
+export const isTyped = (node: Node) => attr(node, 'readonly') === undefined && kindsOf(node).some((kind) => !PICKED.has(kind))
+export const isText = (node: Node) => isTyped(node) && kindsOf(node).some((kind) => !PICKED.has(kind) && !LATIN.has(kind))
+
+/** 處理函式的內容；直接寫在模板裡的就是那一段 */
+export function handlerOf(expression: string, script: string): string {
+  const name = /^\w+$/.test(expression) ? expression : /(?:^|[^.\w])(\w+)\((?=[^)]*\$event)/.exec(expression)?.[1]
+  const at = name ? new RegExp(`(?:function ${name}\\b|const ${name}\\s*=)`).exec(script) : null
+  if (!at) return expression
+  let depth = 0
+  for (let i = script.indexOf('{', script.indexOf(')', at.index)); i < script.length; i++) {
+    if (script[i] === '{') depth++
+    else if (script[i] === '}' && --depth === 0) return expression + script.slice(at.index, i + 1)
+  }
+  return expression
+}

@@ -31,6 +31,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.diffViewer.search"
           class="h-control-sm w-52 rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary outline-none placeholder:text-content-disabled focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus"
         />
@@ -124,7 +125,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'

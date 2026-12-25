@@ -11,7 +11,7 @@
     </p>
 
     <form v-if="!disabled" class="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3" data-cyl-form @submit.prevent="receiveFromForm()">
-      <ChptInput v-model="newId" size="sm" :label="t.cylId" :placeholder="t.cylIdPh" class="w-40" data-cyl-id />
+      <ChptInput v-model="newId" code size="sm" :label="t.cylId" :placeholder="t.cylIdPh" class="w-40" data-cyl-id />
       <ChptSelect v-model="newGas" :options="gasOptions" :label="t.gas" :placeholder="t.gasPh" size="sm" class="w-48" data-cyl-gas />
       <ChptSelect v-model="newZone" :options="zoneOptions" :label="t.zone" :placeholder="t.zonePh" size="sm" class="w-44" data-cyl-zone />
       <ChptButton type="submit" size="sm" color="primary" icon="move_to_inbox" data-cyl-receive>{{ t.receiveBtn }}</ChptButton>

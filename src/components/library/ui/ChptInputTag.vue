@@ -30,6 +30,7 @@
             type="button"
             class="relative inline-flex h-4 w-4 items-center justify-center rounded before:absolute before:-inset-1 before:content-[''] hover:bg-accent-subtle-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.inputTag.remove(tag)"
+            v-tap-guard="false"
             @click.stop="removeAt(index)"
           >
             <span class="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">close</span>
@@ -43,6 +44,8 @@
         v-live
         v-model="draft"
         type="text"
+        v-bind="AS_TYPED"
+        enterkeyhint="enter"
         class="min-w-[6rem] flex-1 bg-transparent px-1 text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :class="textSizeClass"
         :placeholder="model.length ? '' : (props.placeholder ?? t.inputTag.placeholder)"
@@ -71,7 +74,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { vTapGuard } from '../shared/tapGuard'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'
 import { resolveSize, useConfig, useLocale } from '../shared/config'

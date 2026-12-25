@@ -27,6 +27,7 @@
         <div class="min-w-0 flex-1">
           <ChptInput
             v-model="query"
+            code
             size="sm"
             full-width
             prefix-icon="search"

@@ -8,6 +8,8 @@
         <div class="relative flex items-center">
           <input
             type="text"
+            v-bind="AS_TYPED"
+            enterkeyhint="search"
             ref="searchInput"
             v-live
             v-model="searchQuery"
@@ -374,35 +376,47 @@
                     </span>
                     <!-- 行內編輯：編輯中換成輸入框 / 下拉；可編輯的格子是一顆按鈕（Enter / F2 / 雙擊開始編輯） -->
                     <span v-if="isEditingCell(item, index + renderStart, column)" class="cell-editor" @click.stop @dblclick.stop>
-                      <select
-                        v-if="column.editor === 'select'"
-                        data-cell-editor
-                        class="cell-editor-input"
-                        :value="editDraft"
-                        :aria-label="column.title"
-                        :aria-invalid="editError ? 'true' : undefined"
-                        :aria-describedby="editError ? `${uid}-edit-error` : undefined"
-                        @input="editDraft = ($event.target as HTMLSelectElement).value"
-                        @change="editDraft = ($event.target as HTMLSelectElement).value"
-                        @keydown="onEditorKeydown"
-                        @blur="commitEdit(false)"
-                      >
-                        <option v-for="opt in column.editOptions ?? []" :key="String(opt.value)" :value="String(opt.value)">{{ opt.label }}</option>
-                      </select>
-                      <input
-                        v-else
-                        data-cell-editor
-                        class="cell-editor-input"
-                        :type="column.editor === 'number' ? 'number' : 'text'"
-                        :inputmode="column.editor === 'number' ? 'decimal' : undefined"
-                        v-value="editDraft"
-                        :aria-label="column.title"
-                        :aria-invalid="editError ? 'true' : undefined"
-                        :aria-describedby="editError ? `${uid}-edit-error` : undefined"
-                        @input="editDraft = ($event.target as HTMLInputElement).value"
-                        @keydown="onEditorKeydown"
-                        @blur="commitEdit(false)"
-                      />
+                      <span class="cell-editor-box">
+                        <!-- 原本的內容留著（只是看不見）撐住格子，欄寬、列高才不會一編輯就跳 -->
+                        <span class="cell-edit-trigger invisible" aria-hidden="true">
+                          <slot
+                            name="cell"
+                            :item="item"
+                            :column="column"
+                            :value="column.key ? item[column.key] : undefined"
+                          >{{ displayText(item, column) }}</slot>
+                        </span>
+                        <select
+                          v-if="column.editor === 'select'"
+                          data-cell-editor
+                          class="cell-editor-input"
+                          :value="editDraft"
+                          :aria-label="column.title"
+                          :aria-invalid="editError ? 'true' : undefined"
+                          :aria-describedby="editError ? `${uid}-edit-error` : undefined"
+                          @input="editDraft = ($event.target as HTMLSelectElement).value"
+                          @change="editDraft = ($event.target as HTMLSelectElement).value"
+                          @keydown="onEditorKeydown"
+                          @blur="commitEdit(false)"
+                        >
+                          <option v-for="opt in column.editOptions ?? []" :key="String(opt.value)" :value="String(opt.value)">{{ opt.label }}</option>
+                        </select>
+                        <input
+                          v-else
+                          data-cell-editor
+                          class="cell-editor-input"
+                          :type="column.editor === 'number' ? 'number' : 'text'"
+                          enterkeyhint="done"
+                          :inputmode="column.editor !== 'number' || Number(item[column.key!]) < 0 ? undefined : 'decimal'"
+                          v-value="editDraft"
+                          :aria-label="column.title"
+                          :aria-invalid="editError ? 'true' : undefined"
+                          :aria-describedby="editError ? `${uid}-edit-error` : undefined"
+                          @input="editDraft = ($event.target as HTMLInputElement).value"
+                          @keydown="onEditorKeydown"
+                          @blur="commitEdit(false)"
+                        />
+                      </span>
                       <span v-if="editError" :id="`${uid}-edit-error`" role="alert" class="cell-edit-error">{{ editError }}</span>
                     </span>
                     <button
@@ -525,7 +539,7 @@ import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -2677,16 +2691,24 @@ watch(displayColumns, (newColumns) => {
   flex-direction: column;
   gap: 0.125rem;
 }
+.cell-editor-box {
+  position: relative;
+}
+/* 疊在原本的內容上：輸入框自己的寬、高不會撐開格子；欄位太窄時蓋到右邊那格，還是打得了字 */
 .cell-editor-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   min-width: 4rem;
-  height: 1.75rem;
+  height: 100%;
+  max-height: 1.75rem;
+  margin-block: auto;
   padding: 0 0.375rem;
   border: 1px solid rgb(var(--t-stroke-focus));
   border-radius: 0.25rem;
   background-color: rgb(var(--t-surface-primary));
   color: rgb(var(--t-content-primary));
-  font: inherit;
   text-align: inherit;
 }
 .cell-editor-input:focus {

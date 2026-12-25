@@ -10,11 +10,13 @@
     >
       <div
         v-if="modelValue"
+        v-tap-guard
+        v-above-keyboard
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
         :style="{ zIndex: dialogZIndex }"
       >
         <div
-          class="absolute inset-0"
+          class="fixed inset-0"
           aria-hidden="true"
           :style="{ backgroundColor: `rgba(0,0,0,${props.backdropOpacity})` }"
           @click="handleBackdrop"
@@ -35,7 +37,7 @@
             :aria-label="props.title ? undefined : (props.ariaLabel ?? t.modal.label)"
             :aria-labelledby="props.title ? titleId : undefined"
             tabindex="-1"
-            class="relative bg-surface-primary rounded-xl shadow-2xl flex flex-col max-h-[85vh] max-w-full focus:outline-none"
+            class="relative bg-surface-primary rounded-xl shadow-2xl flex flex-col max-h-[min(85vh,100%)] max-w-full focus:outline-none"
             :style="dialogBoxStyle"
           >
             <div
@@ -79,6 +81,7 @@
       <div
         v-if="modelValue"
         v-show="!isMinimized"
+        v-tap-guard
         class="fixed inset-0"
         :class="{ 'pointer-events-none': props.backdropOpacity === 0 }"
         :style="{ zIndex: currentZIndex }"
@@ -98,14 +101,15 @@
           :aria-label="props.title ? undefined : (props.ariaLabel ?? t.modal.label)"
           :aria-labelledby="props.title ? titleId : undefined"
           tabindex="-1"
-          class="relative bg-surface-primary overflow-hidden pointer-events-auto focus:outline-none"
+          class="relative flex flex-col bg-surface-primary overflow-hidden pointer-events-auto focus:outline-none"
           :class="[roundedClass, shadowClass, borderClass]"
           :style="windowStyle"
           @pointerdown="handleBringToFront"
+          @focusin="liftWindow"
         >
           <div
             ref="headerRef"
-            class="flex items-center justify-between px-4 py-3 bg-gradient-to-r border-b border-stroke-light cursor-move select-none"
+            class="flex flex-none items-center justify-between px-4 py-3 bg-gradient-to-r border-b border-stroke-light cursor-move select-none"
             :class="[headerBgColor, canDrag ? 'touch-none' : '']"
             @pointerdown="startDrag"
           >
@@ -162,15 +166,16 @@
             </div>
           </div>
 
-          <div v-show="!isMinimized" class="relative" :style="windowContentStyle">
-            <div class="max-h-full overflow-auto" :class="contentPadding" data-overlay-body>
+          <div v-show="!isMinimized" class="relative flex min-h-0 flex-col overflow-auto">
+            <div class="overflow-auto" :class="[contentPadding, crampedWindow ? 'flex-none' : 'min-h-0']" data-overlay-body>
               <slot></slot>
             </div>
+            <!-- 右下角是拉大小的地方，手指用的比較大：按鈕離遠一點 -->
             <div
               v-if="hasFooterSlot"
-              class="px-4 py-3 border-t border-stroke-light"
+              class="flex-none px-4 py-3 border-t border-stroke-light"
               data-overlay-body
-              :class="footerBgColor"
+              :class="[footerBgColor, props.resizable && !isMaximized ? 'pointer-coarse:pr-10' : '']"
             >
               <slot name="footer"></slot>
             </div>
@@ -200,7 +205,9 @@ import { useId, useTemplateRef } from 'vue'
 import { useModalManager, generateModalId } from '../shared/useModalManager'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
+import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptModal（CHPT 主題） - 通用模態框 / 多視窗
@@ -439,35 +446,64 @@ function moveToCenter(): void {
   modalY.value = (window.innerHeight - modalHeight.value) / 2
 }
 
+// ===== window：螢幕鍵盤 =====
+const area = useVisibleArea()
+/** 正在視窗裡打字：暫時移到鍵盤上面、縮短，鍵盤收起來就回到原位 */
+const lifted = ref(false)
+/** 在頁面上打字時，沒有遮罩的視窗不要跳過去擋住 */
+function liftWindow(): void {
+  lifted.value = area.value.keyboard && (lifted.value || props.backdropOpacity > 0 || !!windowPanelRef.value?.contains(document.activeElement))
+}
+watch(area, () => {
+  liftWindow()
+  if (lifted.value) nextTick(() => windowPanelRef.value && revealField(windowPanelRef.value))
+})
+/** 實際畫在哪裡、多高 */
+const shown = computed(() => {
+  if (!lifted.value) return { y: modalY.value, height: modalHeight.value }
+  const { top, bottom } = area.value
+  const height = Math.min(modalHeight.value, Math.max(bottom - top, 160))
+  return { y: Math.max(top, Math.min(modalY.value, bottom - height)), height }
+})
+
+/** 只剩一小條（橫拿手機）：頁尾跟內容一起捲 */
+const crampedWindow = computed(() => lifted.value && isCramped(area.value))
+
 // ===== window 樣式 =====
 const windowStyle = computed<CSSProperties>(() => {
   if (isMaximized.value) {
-    return { position: 'fixed', top: '0px', left: '0px', width: '100vw', height: '100vh', zIndex: currentZIndex.value }
+    /**
+     * 用四邊撐滿，不寫 100vw / 100vh：
+     * 手機的網址列露出來時 100vh 比看得到的高，最下面那一截永遠捲不到；100vw 含頁面的捲軸，視窗自己的捲軸會被蓋住
+     */
+    const { top, bottom } = area.value
+    const tall = lifted.value ? { top: `${top}px`, height: `${bottom - top}px` } : { top: '0px', bottom: '0px', height: 'auto' }
+    return { position: 'fixed', left: '0px', right: '0px', width: 'auto', ...tall, zIndex: currentZIndex.value }
   }
+  // 一載入就開著的：第一次畫的時候還不知道多大。先藏起來、不裁切——焦點這時就移進去了，0 高的視窗會把內容捲掉一截
+  if (!modalHeight.value) return { position: 'fixed', top: '0px', left: '0px', opacity: 0, zIndex: currentZIndex.value }
   if (isMinimized.value) {
     return { position: 'fixed', top: `${modalY.value}px`, left: `${modalX.value}px`, width: `${modalWidth.value}px`, height: 'auto', zIndex: currentZIndex.value }
   }
-  return { position: 'fixed', top: `${modalY.value}px`, left: `${modalX.value}px`, width: `${modalWidth.value}px`, height: `${modalHeight.value}px`, zIndex: currentZIndex.value }
+  return { position: 'fixed', top: `${shown.value.y}px`, left: `${modalX.value}px`, width: `${modalWidth.value}px`, height: `${shown.value.height}px`, zIndex: currentZIndex.value }
 })
-const windowContentStyle = computed<CSSProperties>(() => ({
-  maxHeight: isMaximized.value ? 'calc(100vh - 60px)' : `${modalHeight.value - 60}px`,
-  overflow: 'auto',
-}))
 
 // ===== 拖標題列移動、拖右下角縮放（滑鼠、手指、觸控筆都可以） =====
 const canDrag = computed(() => props.draggable && !isMaximized.value)
 /** 拖曳中才有：移除監聽，把頁面的游標與文字選取還原 */
 let stopPointer: (() => void) | null = null
 
-function trackPointer(event: PointerEvent, cursor: string, next: (from: ModalState, dx: number, dy: number) => ModalState): void {
+function trackPointer(event: PointerEvent, cursor: string, next: (at: ModalState, dx: number, dy: number) => Partial<ModalState>): void {
   // 拖到一半又碰到第二根手指：不理它
   if (event.button !== 0 || (stopPointer && isTouch(event))) return
   event.preventDefault()
   stopPointer?.()
   const { pointerId, clientX, clientY } = event
   const from: ModalState = { x: modalX.value, y: modalY.value, width: modalWidth.value, height: modalHeight.value }
+  // 螢幕鍵盤打開時畫在別的地方：從看到的位置開始拖
+  const at: ModalState = { ...from, ...shown.value }
   const onMove = (e: PointerEvent) => {
-    if (e.pointerId === pointerId) place(next(from, e.clientX - clientX, e.clientY - clientY))
+    if (e.pointerId === pointerId) place({ ...from, ...next(at, e.clientX - clientX, e.clientY - clientY) })
   }
   const onEnd = (e: PointerEvent) => {
     if (e.pointerId !== pointerId) return
@@ -490,11 +526,11 @@ function trackPointer(event: PointerEvent, cursor: string, next: (from: ModalSta
 function startDrag(event: PointerEvent): void {
   // 標題列上的按鈕、自己放在標題裡的輸入框照常操作
   if (!canDrag.value || (event.target as Element).closest('button, a, input, select, textarea, [contenteditable]')) return
-  trackPointer(event, 'move', (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy }))
+  trackPointer(event, 'move', (at, dx, dy) => ({ x: at.x + dx, y: at.y + dy }))
 }
 function startResize(event: PointerEvent): void {
   if (!props.resizable) return
-  trackPointer(event, 'se-resize', (from, dx, dy) => ({ ...from, width: from.width + dx, height: from.height + dy }))
+  trackPointer(event, 'se-resize', (at, dx, dy) => ({ y: at.y, width: at.width + dx, height: at.height + dy }))
 }
 
 // ===== 最小化 / 最大化 =====
@@ -588,7 +624,9 @@ function handleWindowResize(): void {
 watch(() => props.modelValue, (newVal) => {
   if (!newVal) return
   if (props.mode === 'window') {
-    nextTick(() => { registerZIndex(modalId); bringToFront(modalId); initializeModal(); emit('open') })
+    // 畫之前就要定好大小：畫好的時候焦點已經移進去
+    initializeModal()
+    nextTick(() => { registerZIndex(modalId); bringToFront(modalId); emit('open') })
   } else {
     emit('open')
   }

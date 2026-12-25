@@ -10,6 +10,7 @@
     <Teleport :to="layer ?? 'body'" :disabled="!open">
       <div
         ref="panel"
+        v-tap-guard
         :class="open ? 'fixed inset-0 flex flex-col bg-surface-primary focus:outline-none' : 'contents'"
         :style="open ? { zIndex } : undefined"
         :role="open ? 'dialog' : undefined"
@@ -149,6 +150,7 @@ import ChptEmpty from '../ui/ChptEmpty.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
 import ChptSpinner from '../ui/ChptSpinner.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
 import { vScrollRegion } from '../shared/scrollRegion'

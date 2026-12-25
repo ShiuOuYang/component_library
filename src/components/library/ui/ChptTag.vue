@@ -14,6 +14,7 @@
       type="button"
       class="relative flex items-center cursor-pointer rounded-full before:absolute before:-inset-1 before:content-[''] pointer-coarse:before:-inset-1.5 hover:bg-surface-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus transition-colors"
       :aria-label="props.label ? t.tag.closeWithLabel(props.label) : t.tag.close"
+      v-tap-guard="false"
       @click="handleClose"
     >
       <ChptIcon :size="closeSize" color="current">close</ChptIcon>
@@ -25,6 +26,7 @@
 import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import type { ComponentSize, ColorVariant } from '../shared/types/ui.types'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 

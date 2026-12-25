@@ -59,6 +59,7 @@
             aria-hidden="true"
             class="absolute right-1.5 inline-flex size-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary touch-target"
             :aria-label="t.close(tab.label)"
+            v-tap-guard="false"
             data-close-tab
             @click="close(index, tab)"
           >
@@ -106,6 +107,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptBadge from './ChptBadge.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 

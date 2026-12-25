@@ -18,6 +18,8 @@
           <input
             v-value="row.key"
             type="text"
+            v-bind="AS_TYPED"
+            enterkeyhint="next"
             :placeholder="props.keyPlaceholder"
             v-disabled="props.disabled"
             :readonly="props.readonly"
@@ -25,8 +27,6 @@
             :aria-label="`${keyLabel} ${t.row(i + 1)}`"
             :aria-invalid="duplicates.has(i) ? 'true' : undefined"
             :aria-describedby="duplicates.has(i) ? `${uid}-dup-${row.id}` : undefined"
-            autocomplete="off"
-            spellcheck="false"
             :class="[inputClass, duplicates.has(i) ? invalidClass : validClass]"
             data-kv-key
             @input="update(i, 'key', ($event.target as HTMLInputElement).value)"
@@ -38,11 +38,12 @@
         <input
           v-value="row.value"
           type="text"
+          v-bind="AS_TYPED"
+          enterkeyhint="next"
           :placeholder="props.valuePlaceholder"
           v-disabled="props.disabled"
           :readonly="props.readonly"
           :aria-label="`${valueLabel} ${t.row(i + 1)}`"
-          autocomplete="off"
           :class="[inputClass, validClass]"
           data-kv-value
           @input="update(i, 'value', ($event.target as HTMLInputElement).value)"
@@ -83,7 +84,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { announce } from '../shared/useAnnouncer'
 import { duplicateKeyIndexes, parseKeyValueText, type KeyValueItem } from '../shared/keyValue'

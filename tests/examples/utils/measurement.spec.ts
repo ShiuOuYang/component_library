@@ -23,6 +23,9 @@ describe('measurement 規格與判定', () => {
   it('解析輸入', () => {
     expect(parseMeasure(len, ' 10.02 ')).toBe(10.02)
     expect(parseMeasure(len, '1,000.5')).toBe(1000.5)
+    // 中文鍵盤：全形數字、句號當小數點
+    expect(parseMeasure(len, '１０。０２')).toBe(10.02)
+    expect(parseMeasure(len, '－１，０００．５')).toBe(-1000.5)
     expect(parseMeasure(len, '')).toBeNull()
     expect(parseMeasure(len, 'abc')).toBe('abc')
     expect(parseMeasure(burr, 'ng')).toBe('NG')

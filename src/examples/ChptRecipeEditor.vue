@@ -14,7 +14,7 @@
       <label class="relative min-w-48 flex-1 sm:max-w-72">
         <span class="sr-only">{{ t.recipe.search }}</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-base text-content-tertiary" aria-hidden="true">search</span>
-        <input v-live v-model="query" type="search" :placeholder="t.recipe.search" :class="[CONTROL, 'w-full pl-8']" data-search />
+        <input v-live v-model="query" type="search" v-bind="AS_TYPED" :placeholder="t.recipe.search" :class="[CONTROL, 'w-full pl-8']" data-search />
       </label>
       <button type="button" :class="TOGGLE" :aria-pressed="onlyChanged" data-only-changed @click="onlyChanged = !onlyChanged">{{ t.recipe.onlyChanged }}</button>
       <button v-if="hasGolden" type="button" :class="TOGGLE" :aria-pressed="onlyOff" data-only-off @click="onlyOff = !onlyOff">{{ t.recipe.onlyOff }}</button>
@@ -101,7 +101,9 @@
                     v-else
                     :id="`${uid}-${p.key}`"
                     :type="typeOf(p) === 'number' ? 'number' : 'text'"
+                    v-bind="AS_TYPED"
                     v-value.lazy="draft[p.key] ?? ''"
+                    :inputmode="typeOf(p) === 'number' && (p.min ?? -1) >= 0 ? 'decimal' : undefined"
                     :min="p.min"
                     :max="p.max"
                     :step="p.step ?? 'any'"
@@ -211,7 +213,7 @@ import {
   type RecipeValues,
 } from '@/examples/utils/recipe'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { vLive, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, vLive, vValue } from '@/components/library/shared/typing'
 import type { AuditEntry } from '@/components/library/shared/auditTrail'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 

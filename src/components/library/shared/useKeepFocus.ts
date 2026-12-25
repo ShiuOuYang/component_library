@@ -1,6 +1,7 @@
 import { getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, type ComponentInternalInstance } from 'vue'
 import { FOCUSABLE, isVisible } from './focusable'
 import { classifyKeystrokes, isCharacterKey, isEditableTarget } from './scanDetector'
+import { guardTaps } from './tapGuard'
 import { isListeningForScans } from './useScanListener'
 import { isImeKey } from './typing'
 
@@ -17,7 +18,8 @@ import { isImeKey } from './typing'
  * - 順序變了（排序、上移下移）：焦點還在同一個項目
  *
  * 只在用鍵盤按的時候做：手機上不會因此跳出螢幕鍵盤，用滑鼠的人按空白鍵捲頁面時也不會按到東西。
- * 剛交過去的 0.4 秒內，按著不放或連著按的 Enter、空白鍵不算，不會連下一列一起刪掉。
+ * 剛交過去的 0.4 秒內，按著不放或連著按的 Enter、空白鍵不算，不會連下一列一起刪掉；
+ * 用手指、滑鼠連點兩下的也一樣，見 v-tap-guard。
  * 元件自己接著移動焦點（移到輸入框、還給開啟的按鈕）時以它為準。
  *
  * 掃描槍也是鍵盤，但不是有人在用鍵盤操作：掃描送的 Enter 不算按下，也不會按到剛交過去的按鈕。
@@ -457,6 +459,7 @@ export function useKeepFocus(part?: () => Element | null | undefined, { siblings
     }
     scope = el
     if (!el) return
+    guardTaps(el)
     if (!scopes.has(el)) scopes.set(el, new Set())
     scopes.get(el)!.add(mine)
   }

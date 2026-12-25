@@ -11,9 +11,8 @@
           v-live
           v-model="text"
           type="text"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
+          v-bind="AS_TYPED"
+          enterkeyhint="send"
           :inputmode="props.hideKeyboard ? 'none' : undefined"
           :placeholder="props.placeholder ?? t.scanInput.placeholder"
           v-disabled="props.disabled"
@@ -93,7 +92,7 @@ import { computed, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import { classifyKeystrokes, isCharacterKey, type ScanSource } from '../shared/scanDetector'

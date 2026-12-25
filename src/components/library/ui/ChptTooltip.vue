@@ -50,6 +50,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
 import { isImeKey } from '../shared/typing'
+import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptTooltip（CHPT 主題）- 通用提示框
@@ -157,8 +158,9 @@ function computePosition(): void {
 
   // 邊界限制
   const padding = 8
+  const area = visibleArea()
   l = Math.max(padding, Math.min(l, window.innerWidth - tooltip.width - padding))
-  t = Math.max(padding, Math.min(t, window.innerHeight - tooltip.height - padding))
+  t = Math.max(area.top + padding, Math.min(t, area.bottom - tooltip.height - padding))
 
   left.value = l
   top.value = t
@@ -254,6 +256,7 @@ function handleResize(): void {
 }
 
 onMounted(() => window.addEventListener('resize', handleResize))
+watch(useVisibleArea(), handleResize)
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('keydown', onGlobalKeydown, true)

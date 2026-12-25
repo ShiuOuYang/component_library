@@ -102,6 +102,8 @@
           fx
         </button>
         <input
+          v-bind="AS_TYPED"
+          enterkeyhint="done"
           v-live
           v-model="formulaBarValue"
           ref="formulaInputRef"
@@ -235,15 +237,18 @@
               @dblclick="startEditing(r, c)"
             >
               <input
+                v-bind="AS_TYPED"
+                enterkeyhint="enter"
                 v-if="isEditingCell(r, c)"
                 v-live
                 v-model="editValue"
-                class="cell-editor"
+                class="cell-editor text-sm"
                 :ref="(el) => setEditorInput(el)"
                 @blur="commitEditing"
                 @keydown.stop="onEditorKeydown($event)"
               />
-              <span v-else class="cell-display" :style="{ textAlign: cellAlign(r, c) }">
+              <!-- 編輯時留著（只是看不見）撐住格子，列高、欄寬才不會變 -->
+              <span class="cell-display" :class="{ invisible: isEditingCell(r, c) }" :style="{ textAlign: cellAlign(r, c) }">
                 {{ cellDisplay(r, c) }}
               </span>
               <!-- 拖曳填充把手 -->
@@ -272,11 +277,12 @@
         @dblclick="startRenameSheet(idx)"
       >
         <input
+          enterkeyhint="done"
           v-if="renameSheetIndex === idx"
           v-live
           v-model="renameSheetValue"
           :ref="(el) => setRenameInput(el, idx)"
-          class="sheet-rename-input"
+          class="sheet-rename-input text-xs"
           @mousedown.stop
           @click.stop
           @keydown.enter.prevent="!isImeKey($event) && confirmRenameSheet(idx)"
@@ -316,7 +322,7 @@ import { extendSeries } from './autofill'
 import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
 import { shiftFormula } from './formula/refRewrite'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
@@ -2716,7 +2722,7 @@ defineExpose({
   line-height: 1.4;
 }
 .cell-editor {
-  @apply w-full h-full px-1.5 py-0.5 text-sm text-content-primary border-2 border-success bg-surface-primary outline-none;
+  @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
 }
 .cell-selected {
   @apply bg-success-subtle-hover/40;
@@ -2815,6 +2821,6 @@ defineExpose({
 }
 
 .sheet-rename-input {
-  @apply w-24 px-1.5 py-0.5 text-xs text-content-primary bg-surface-primary border border-success-subtle-border rounded outline-none;
+  @apply w-24 px-1.5 py-0.5 text-content-primary bg-surface-primary border border-success-subtle-border rounded outline-none;
 }
 </style>

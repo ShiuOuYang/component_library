@@ -61,7 +61,7 @@ describe('ChptDrawer', () => {
     await w!.setProps({ modelValue: true, maskClosable: false, closeOnEscape: false })
     await flush()
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    ;(document.querySelector('[aria-hidden="true"].absolute') as HTMLElement).click()
+    ;(document.querySelector('.inset-0[aria-hidden="true"]') as HTMLElement).click()
     expect(w!.emitted('close')).toHaveLength(1)
     ;(document.querySelector('[role="dialog"] h3 + button') as HTMLElement).click()
     expect(w!.emitted('close')).toHaveLength(2)
