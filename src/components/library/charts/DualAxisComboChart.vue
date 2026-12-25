@@ -182,7 +182,7 @@ import type {
 } from './types/chart.types'
 import type { TriggerLine } from './composables/faceChart/useFacetLayout'
 import type { DualAxisContext } from './composables/dualAxis/context'
-import { yTickCountFor } from './composables/dualAxis/frameLayout'
+import { TITLE_FONT, yTickCountFor } from './composables/dualAxis/frameLayout'
 import { useTooltip } from './composables/dualAxis/useTooltip'
 import { useHighlight } from './composables/dualAxis/useHighlight'
 import { useLargeData } from './composables/dualAxis/useLargeData'
@@ -201,6 +201,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
 import { animate as animateFor, createMotion } from './utils/animate'
 import { zoomFactor } from './utils/keyZoom'
+import { cornerWidth } from './utils/cornerRoom'
+import { estimateTextWidth } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
@@ -650,7 +652,7 @@ const plotCursor = usePlotCursor(ctx, {
   usesBuiltIn,
   announce: (text) => { layerLive.value = text; },
 });
-const { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys } = plotCursor;
+const { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys, handOver, takeOver } = plotCursor;
 const { renderHighlight, registerPointHighlights, addHighlightSource, resetHighlightSources } = useHighlight(ctx);
 const large = useLargeData(ctx, { handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis });
 const { renderBrush, handleResetZoom } = useBrushZoom(ctx, {
@@ -699,6 +701,12 @@ watch(baseXDomain, (base) => {
   if (!domainsOverlap(zoomed, base, props.xScaleType === 'band')) handleResetZoom();
 });
 
+/** 分面圖換格。🔧 拿掉焦點所在元素的 tabindex 時瀏覽器不送 blur，游標與提示要自己收 */
+watch(() => props.keyboard, (on) => {
+  if (on) takeOver();
+  else handOver();
+});
+
 /** 內建提示框的內容與位置 */
 const tooltipBox = computed(() => {
   const view = tooltipView.value;
@@ -707,10 +715,12 @@ const tooltipBox = computed(() => {
   return { ...view, style: tooltipPlacement(at.containerX, at.containerY, effectiveWidth.value, effectiveHeight.value) };
 });
 
-/** 重設鈕：上方留白放得下就放在圖的右上角，否則放進繪圖區 */
+/** 重設鈕：上方留白放得下就放在圖的右上角，否則放進繪圖區；🔧 圖窄、會蓋住標題時也是 */
 const resetPosition = computed(() => {
-  const { top, right } = plotMargin.value;
-  return top >= 36 ? { right: '8px', top: '8px' } : { right: `${right + 4}px`, top: `${top + 4}px` };
+  const { top, left, right } = plotMargin.value;
+  const titleWidth = Math.min(estimateTextWidth(props.title, TITLE_FONT), chartWidth.value + 2 * Math.min(left, right));
+  const free = !props.title || left + (chartWidth.value + titleWidth) / 2 < effectiveWidth.value - cornerWidth(i18n.value.chart.resetZoom);
+  return top >= 36 && free ? { right: '8px', top: '8px' } : { right: `${right + 4}px`, top: `${top + 4}px` };
 });
 
 /** 滑鼠可以縮放的圖，鍵盤也可以 */

@@ -425,6 +425,43 @@ describe('GridFacetChart', () => {
     expect(a2.getAttribute('tabindex')).toBe('0')
   })
 
+  it('換格時接著看同一個 X、同一條系列，前一格的提示收掉；按過 Esc、點滑鼠換格、那一格沒有這個 X 時不接著停', async () => {
+    const pair = (k: number, xs = 5): object[] => ['良品', '不良'].map((name, s) => ({ ...line(name, k * (s ? 0.1 : 1)), data: LINE.slice(0, xs).map((d) => ({ ...d, y: d.y * k * (s ? 0.1 : 1) })) }))
+    const cells = ['A', 'B', 'C'].flatMap((site, c) => ['L1', 'L2'].map((l, r) => ({ site, line: l, layers: pair((c + 1) * 10 ** r, site === 'C' && l === 'L2' ? 2 : 5) })))
+    await open('GridFacetChart', { data: cells, expandable: false, xScaleType: 'band' })
+    const shift = async (key: string) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true, cancelable: true }))
+      await flushPromises()
+      await nextTick()
+    }
+    /** 有提示的是哪幾格、寫什麼 */
+    const tips = () => [...w.element.querySelectorAll('[data-tooltip]')].map((el) => [...el.querySelectorAll('.tooltip-title, .tooltip-x, .tooltip-label, .tooltip-value')].map((x) => x.textContent!.trim()).join(' '))
+    await press('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown')
+    expect(tips()).toEqual(['A · L1 3 不良 0.4'])
+    await shift('ArrowRight')
+    expect(tips()).toEqual(['B · L1 3 不良 0.8'])
+    expect(live()).toBe('3：良品 8、不良 0.8')
+    // 只剩這一格念過的字：回到同一格才會再念一次
+    expect(live()).not.toContain('｜')
+    await shift('ArrowRight')
+    await shift('ArrowDown')
+    // C 廠的 L2 只有 1、2：不停在別的地方
+    expect(id()).toMatch(/C.*L2/)
+    expect(tips()).toEqual([])
+    await shift('ArrowLeft')
+    expect(tips()).toEqual(['B · L2 3 不良 8'])
+    await press('Escape')
+    await shift('ArrowLeft')
+    expect(id()).toMatch(/A.*L2/)
+    expect(tips()).toEqual([])
+    await press('ArrowRight')
+    expect(tips()).toHaveLength(1)
+    const other = charts()[0]
+    other.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await nextTick()
+    expect(tips()).toEqual([])
+  })
+
   it('一起縮放的：在這一格按 + 其他格跟著；換到別格按 0 或 Esc 全部回到全覽，焦點留在圖上', async () => {
     await open('GridFacetChart', { ...props, syncMode: 'both' })
     const all = charts().map(ticks)

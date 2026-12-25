@@ -5,12 +5,13 @@
  * 記在這裡的 cursor。兩者最後都整理成同一種內容（hovered），提示框、標記與導引線都從它算出來。
  * @internal
  */
-import { computed, shallowRef, toRaw, watch, type Ref } from 'vue'
+import { computed, inject, shallowRef, toRaw, watch, type Ref } from 'vue'
 import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
 import type { ChartDatum, ChartLayer, TooltipItem, TooltipPayload, TooltipPosition, XDomain } from '../../types/chart.types'
 import { stackStart } from '../../utils/layerExtent'
 import { nearestIndex } from '../../utils/timeSeries'
+import { CELL_RELAY } from '../faceChart/cellRelay'
 import { averageGap, facetIndexAt, facetSeries, facetXKeys, inXDomain, type FacetSeries, type FacetXKey } from '../faceChart/facetCursor'
 import { formatReading, formatXValue, layerLabel } from '../faceChart/facetHelpers'
 import { barSlots, baselineOf, clickPayload, datumKey, dualAxisLayerKey, filterVisibleLayers } from './helpers'
@@ -395,6 +396,8 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
 
   /** 用 ↑↓ 選過的系列：左右移動時停在同一條；-1 為還沒選 */
   let prefer = -1
+  /** 在分面網格裡：換格時接著看同一個 X */
+  const relay = inject(CELL_RELAY, null)
 
   const indexOfKey = (x: FacetXKey, keys: readonly FacetXKey[] = xKeys.value): number =>
     typeof x === 'number' ? nearestIndex(keys as number[], x) : (keys as string[]).indexOf(x)
@@ -424,6 +427,7 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
 
   function moveTo(x: FacetXKey, items: readonly CursorItem[], item: CursorItem, speak: 'all' | 'one'): void {
     cursor.value = { x, si: item.si, i: item.i, near: true, source: 'key' }
+    if (relay) Object.assign(relay, { x, series: prefer })
     showTooltip(payloadOf(item, items, item, spotOf(item)))
     setCrosshair(rawX(item))
     const t = i18n.value.dualAxis
@@ -438,14 +442,34 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
   /** 收起提示框與游標；沒有東西可收時回傳 false */
   function dismiss(): boolean {
     if (!cursor.value && !tooltipVisible.value) return false
-    if (cursor.value?.source === 'key') setCrosshair(null)
+    if (cursor.value?.source === 'key') {
+      setCrosshair(null)
+      if (relay) relay.x = null
+    }
     cursor.value = null
     deps.handleLayerLeave()
     return true
   }
-  /** 焦點離開圖表：只收鍵盤的游標，滑鼠指著的不動 */
+  /** 焦點離開圖表：只收鍵盤的游標，滑鼠指著的不動。念過的字也清掉，回到同一筆時才會再念一次 */
   function leaveKeys(): void {
-    if (cursor.value?.source === 'key') dismiss()
+    if (cursor.value?.source !== 'key') return
+    dismiss()
+    announce('')
+  }
+  /** 鍵盤交給別格：收起來，但停在哪個 X 留給下一格 */
+  function handOver(): void {
+    const x = relay?.x ?? null
+    leaveKeys()
+    if (relay) relay.x = x
+  }
+  /** 從別格接過鍵盤：停在同一個 X、同一條系列。這一格沒有那個 X、或縮放後不在畫面裡時不停 */
+  function takeOver(): void {
+    if (!relay?.moving || relay.x === null) return
+    const x = xKeys.value[indexOfKey(relay.x)]
+    if (x === undefined || !inXDomain(x, domain.value)) return
+    const items = itemsAt(x)
+    prefer = relay.series
+    if (items.length) moveTo(x, items, items.find((it) => it.si === prefer) ?? items[0], 'all')
   }
 
   /** 方向鍵、Home、End、PageUp、PageDown、Enter；回傳有沒有用掉這個鍵 */
@@ -542,5 +566,5 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
     { flush: 'post' }
   )
 
-  return { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys }
+  return { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys, handOver, takeOver }
 }

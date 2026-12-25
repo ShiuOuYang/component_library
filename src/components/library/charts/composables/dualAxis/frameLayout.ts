@@ -13,6 +13,8 @@ import type { LegendItem } from './types'
 
 /** 圖例文字大小（text-sm） */
 export const LEGEND_FONT = 14
+/** 標題文字大小（text-xl） */
+export const TITLE_FONT = 20
 /** 圖例一列的高度 */
 export const LEGEND_ROW = 20
 /** 圖例可以點、而且是用手指點時的列高：上下兩項才不會按錯 */

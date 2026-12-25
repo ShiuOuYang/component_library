@@ -661,7 +661,7 @@ function moveEdge(a: ParallelAxis, top: boolean, up: boolean): void {
   const whole = lo <= domain[0] && hi >= domain[1]
   if (!whole) setBrushes({ ...brushes.value, [a.key]: [lo, hi] })
   else if (brushOf(a.key)) clearAxis(a.key)
-  liveText.value = whole ? axisLabel(a) : `${a.label}${i18n.value.parallel.listSeparator}${i18n.value.parallel.brushed(fmt(lo, domain), fmt(hi, domain))}`
+  liveText.value = whole ? axisLabel(a) : i18n.value.chart.titled(a.label, i18n.value.parallel.brushed(fmt(lo, domain), fmt(hi, domain)))
 }
 function axisLabel(a: ParallelAxis): string {
   const d = domains.value[a.key]

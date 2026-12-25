@@ -100,7 +100,8 @@
       data-export-ignore
       v-if="isZoomed && showResetButton"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      :style="resetInPlot ? { right: `${margin.right + 4}px`, top: `${plot.top + 4}px` } : { right: '8px', top: '8px' }"
       @click="resetZoom"
     >
       {{ i18n.chart.resetZoom }}
@@ -111,7 +112,7 @@
       v-if="sel"
       data-selection-summary
       class="absolute z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs text-content-secondary shadow-sm backdrop-blur pointer-coarse:gap-y-2"
-      :style="{ left: `${plot.left + 4}px`, top: `${plot.top + 4}px` }"
+      :style="{ left: `${plot.left + 4}px`, top: `${plot.top + (resetInPlot ? 36 : 4)}px` }"
       role="group"
       :aria-label="i18n.statusScatter.summary"
     >
@@ -163,6 +164,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { letPageScroll, type TouchGesture } from './utils/brushGesture'
+import { cornerTaken } from './utils/cornerRoom'
 import { boxAround, boxStep, isArrow, mouseMoved, stretchBox, type KeyBox, type KeyRun } from './utils/keyBox'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import {
@@ -465,11 +467,15 @@ const legendItems = computed(() => {
   return items
 })
 
+/** 🔧 圖窄、重設縮放會蓋住標題或圖例時，改放在繪圖區的右上角 */
+const resetInPlot = ref(false)
+
 watchEffect(
   () => {
-    // 這些會改變標題與圖例的高度
+    // 這些會改變標題與圖例的大小
     void [effectiveWidth.value, props.title, props.showLegend, props.showCounts, legendItems.value]
     headMeasured.value = headRef.value?.offsetHeight ?? 0
+    resetInPlot.value = isZoomed.value && props.showResetButton && cornerTaken(containerRef.value, [headRef.value], i18n.value.chart.resetZoom)
   },
   { flush: 'post' }
 )

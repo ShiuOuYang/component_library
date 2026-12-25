@@ -931,7 +931,8 @@ const readouts = computed(() => {
 });
 /** 讀數靠左對齊 Y 軸（圖比容器寬、可以左右捲動時一開始就看得到）；標題在上方時接在標題後面 */
 const getReadoutStyle = (index: number): CSSProperties => {
-  if (props.facetLabelPosition !== 'top') return { top: '4px', left: `${plotLeft.value - 3}px`, right: '8px' };
+  // 上方有留一行時對齊軸線；沒有留（只有鍵盤逐點查看）時會壓在圖上，讓開軸線
+  if (props.facetLabelPosition !== 'top') return { top: '4px', left: `${plotLeft.value + (hasReadoutLane.value ? -3 : 4)}px`, right: '8px' };
   const title = props.facets[index].title ?? (props.expandable ? i18n.value.chart.facet(index + 1) : '');
   const width = title ? Math.ceil(estimateTextWidth(title, 13)) + (props.expandable ? 38 : 8) : 0;
   return { top: '6px', left: `${plotLeft.value + Math.min((plotRight.value - plotLeft.value) * 0.4, width) + 4}px`, right: '8px' };

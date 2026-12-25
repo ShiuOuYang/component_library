@@ -199,7 +199,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type ComputedRef } from 'vue'
 import DualAxisComboChart from './DualAxisComboChart.vue';
 import { useSideScroll } from './composables/useSideScroll'
 import { createYScale } from './composables/useChartScales'
@@ -227,6 +227,7 @@ import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { yAxisTicks, yTickCountFor } from './composables/dualAxis/frameLayout';
 import { domainsOverlap } from './composables/dualAxis/helpers';
+import { CELL_RELAY, type CellRelay } from './composables/faceChart/cellRelay';
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import { useTooltipFit } from './composables/useTooltipFit';
 import { axisSpace, widestTick } from './utils/axisLabels';
@@ -607,7 +608,9 @@ const tabId = computed(() => {
 const isChart = (target: EventTarget | null): target is HTMLElement => target instanceof HTMLElement && target.matches('.dual-axis-chart')
 
 const STEPS: Record<string, readonly [row: number, col: number]> = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }
-/** Shift 加方向鍵：換到隔壁那一格，沒有資料的跳過。要比裡面的圖先收到，不然會變成換一點 */
+const relay: CellRelay = { x: null, series: -1, moving: false }
+provide(CELL_RELAY, relay)
+/** Shift 加方向鍵：換到隔壁那一格，接著看同一個 X；沒有資料的格子跳過。要比裡面的圖先收到，不然會變成換一點 */
 function onCellKeydown(event: KeyboardEvent): void {
   const step = STEPS[event.key]
   if (!step || !event.shiftKey || isImeKey(event) || isShortcut(event) || !isChart(event.target) || expandedFacet.value) return
@@ -619,8 +622,12 @@ function onCellKeydown(event: KeyboardEvent): void {
   const ahead = (f: GridFacet) => (f.row - from.row) * step[0] + (f.col - from.col) * step[1]
   const next = line.filter((f) => ahead(f) > 0).sort((a, b) => ahead(a) - ahead(b))[0]
   if (!next) return
+  relay.moving = true
   tabCell.value = next.id
-  void nextTick(() => containerRef.value?.querySelector<HTMLElement>('.dual-axis-chart[tabindex="0"]')?.focus())
+  void nextTick(() => {
+    relay.moving = false
+    containerRef.value?.querySelector<HTMLElement>('.dual-axis-chart[tabindex="0"]')?.focus()
+  })
 }
 
 /** Esc 一次只收一層：裡面的圖自己的 → 放大的那一格 → 縮放；0 是縮放。這一格沒有放大，是跟著同一欄、同一列的，也一起回到全覽 */
@@ -857,6 +864,11 @@ defineExpose({
       box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
       pointer-events: none;
     }
+  }
+
+  // 🔧 焦點框畫在格子裡面：畫在外面會被隔壁的格子蓋掉，只剩一個角（圖比格子多出框線的寬度，再往內一點）
+  :deep(.dual-axis-chart:focus-visible) {
+    outline-offset: -4px;
   }
 
   // 只在外圍顯示座標軸標籤
