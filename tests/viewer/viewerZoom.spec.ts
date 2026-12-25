@@ -15,7 +15,7 @@ const BOARD: Bounds = { x1: 0, y1: 0, x2: 100, y2: 60 }
 const frame = (width: number, height: number, bounds = BOARD, board = 'a'): ViewerFrame => ({ width, height, bounds, board, fit: fitToViewport(bounds, width, height, 20) })
 
 /** 畫布 400×300，左上角在畫面的 (50, 20) */
-function setup(range: [number, number] = [0.5, 10]) {
+function setup(range: [number, number] = [0.5, 10], drawn = true) {
   let view!: ViewerZoom
   const change = vi.fn()
   const node = ref<SVGSVGElement | null>(null)
@@ -34,7 +34,7 @@ function setup(range: [number, number] = [0.5, 10]) {
   const svg = node.value!
   svg.getBoundingClientRect = () => new DOMRect(50, 20, 400, 300)
   const attach = (f: ViewerFrame) => view.attach(d3.select(svg), d3.select(svg).select<SVGGElement>('g'), f)
-  attach(frame(400, 300))
+  if (drawn) attach(frame(400, 300))
   const at = () => {
     const { k, x, y } = d3.zoomTransform(svg)
     return [k, x, y].map((v) => Math.round(v * 100) / 100)
@@ -143,6 +143,28 @@ describe('useViewerZoom', () => {
     expect(at()).toEqual([1.25, -25, -25])
   })
 
+  it('滑鼠：按著左鍵拖動；右鍵、按住 Ctrl（Mac 的右鍵）不會動到圖', () => {
+    const { svg, at, fire } = setup()
+    const drag = (init: MouseEventInit) => {
+      const mouse = (type: string, x: number, y: number) => {
+        const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, ...init })
+        // d3 從 event.view 聽之後的移動；jsdom 不讓建構子收 window
+        Object.defineProperty(event, 'view', { value: window })
+        return event
+      }
+      fire('down', 200, 200, { pointerType: 'mouse', ...init })
+      svg.dispatchEvent(mouse('mousedown', 200, 200))
+      window.dispatchEvent(mouse('mousemove', 260, 180))
+      window.dispatchEvent(mouse('mouseup', 260, 180))
+    }
+    drag({ button: 2 })
+    expect(at()).toEqual([1, 0, 0])
+    drag({ ctrlKey: true })
+    expect(at()).toEqual([1, 0, 0])
+    drag({ button: 0 })
+    expect(at()).toEqual([1, 60, -20])
+  })
+
   it('同一塊板子重畫（容器變大、資料更新）：畫面中間還是同一個地方、看起來一樣大', () => {
     const { attach, fire, center, change } = setup()
     const small = frame(400, 300)
@@ -179,8 +201,22 @@ describe('useViewerZoom', () => {
     expect(view.touchAction.value).toBe('pan-y')
   })
 
+  it('圖還沒畫好手指就碰到、滑過：不會出錯，畫好之後顯示整張', () => {
+    const { attach, at, fire, change } = setup([0.5, 10], false)
+    fire('down', 200, 200)
+    fire('move', 220, 200)
+    fire('move', 260, 200)
+    fire('down', 300, 200, { pointerId: 2 })
+    fire('move', 340, 200, { pointerId: 2 })
+    fire('cancel', 260, 200)
+    fire('cancel', 340, 200, { pointerId: 2 })
+    expect(change).not.toHaveBeenCalled()
+    attach(frame(400, 300))
+    expect(at()).toEqual([1, 0, 0])
+  })
+
   it('還沒畫之前按放大、重設、收掉都不會出錯；收掉之後滾輪不再縮放', () => {
-    const idle = useViewerZoom({ range: () => [1, 2], change: vi.fn() })
+    const { view: idle } = setup([1, 2], false)
     expect(() => [idle.zoomIn(), idle.zoomOut(), idle.reset(), idle.detach()]).not.toThrow()
     const { view, svg, at } = setup()
     view.detach()
