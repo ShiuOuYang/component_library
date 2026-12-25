@@ -69,8 +69,8 @@
 
     <!-- 手機：側欄變抽屜 -->
     <Teleport to="body" :disabled="props.contained">
-      <div v-if="hasSidebar && isMobile && drawerOpen" v-tap-guard class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
-        <div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="closeDrawer"></div>
+      <div v-if="hasSidebar && isMobile && drawerOpen" v-tap-guard v-above-keyboard class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
+        <div class="inset-0 bg-black/40" :class="props.contained ? 'absolute' : 'fixed'" aria-hidden="true" @click="closeDrawer"></div>
         <div
           :id="sidebarId"
           ref="drawer"
@@ -108,6 +108,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, useSlots, useTemplate
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
+import { vAboveKeyboard } from '../shared/visibleArea'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
 

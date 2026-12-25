@@ -206,7 +206,7 @@ function nudge(el: Element, axis: Axis, by: number): boolean {
 }
 
 /** 這個方向能不能捲：內容比框大，而且不是被鎖住的 */
-function canScroll(el: Element, axis: Axis, page: boolean): boolean {
+export function canScroll(el: Element, axis: Axis, page: boolean): boolean {
   const [size, full] = axis === 'x' ? [el.clientWidth, el.scrollWidth] : [el.clientHeight, el.scrollHeight]
   if (full <= size + 1) return false
   const overflow = (node: Element) => getComputedStyle(node)[axis === 'x' ? 'overflowX' : 'overflowY']

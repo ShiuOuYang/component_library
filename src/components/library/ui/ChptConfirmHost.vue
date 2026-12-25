@@ -6,8 +6,8 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="current" v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
+      <div v-if="current" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
 
         <div
           :key="current.id"
@@ -17,7 +17,7 @@
           :aria-labelledby="titleId"
           :aria-describedby="current.message ? messageId : undefined"
           tabindex="-1"
-          class="relative flex w-full max-w-md flex-col gap-4 rounded-xl bg-surface-primary p-5 shadow-2xl focus:outline-none"
+          class="relative flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-surface-primary p-5 shadow-2xl focus:outline-none"
         >
           <div class="flex gap-3">
             <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full" :class="tone.bg" aria-hidden="true">
@@ -72,6 +72,7 @@ import ChptButton from './ChptButton.vue'
 import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useConfirm'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptConfirmHost（CHPT 主題） - useConfirm() 的顯示端

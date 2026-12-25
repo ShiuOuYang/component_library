@@ -205,6 +205,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -612,8 +613,9 @@ watch(open, (v) => {
   if (!v) return
   const box = inputRef.value?.closest('[data-select-custom]')?.getBoundingClientRect()
   if (!box || typeof window === 'undefined') return
-  const below = window.innerHeight - box.bottom
-  const above = box.top
+  const area = visibleArea()
+  const below = area.bottom - box.bottom
+  const above = box.top - area.top
   const need = Math.min(LIST_MAX, (listRef.value?.scrollHeight || LIST_MAX) + 8)
   dropUp.value = below < need && above > below
 })

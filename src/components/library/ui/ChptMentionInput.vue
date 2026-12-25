@@ -48,6 +48,7 @@
     <!-- 候選清單 -->
     <ul
       v-show="open"
+      v-stay-in-view
       :id="`${uid}-list`"
       role="listbox"
       :aria-label="currentTrigger?.label || t.mention.suggestions"
@@ -98,6 +99,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { vStayInView } from '../shared/stayInView'
 import {
   applyPlainEdit,
   diffMentions,

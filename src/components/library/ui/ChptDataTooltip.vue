@@ -83,6 +83,7 @@
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
+import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 
 /** tooltip 主題 */
 type DataTooltipTheme = 'dark' | 'light' | 'info' | 'warning' | 'error'
@@ -265,11 +266,12 @@ const calculatePosition = () => {
     const currentHeight = actualSize.value.height > 0 ? actualSize.value.height : 400
     
     const maxLeft = window.innerWidth - currentWidth - padding 
-    const maxTop = window.innerHeight - currentHeight - padding 
+    const area = visibleArea()
+    const maxTop = area.bottom - currentHeight - padding
     
     // 確保不超出邊界
     left = Math.max(padding, Math.min(left, maxLeft))
-    top = Math.max(padding, Math.min(top, maxTop))
+    top = Math.max(area.top + padding, Math.min(top, maxTop))
   }
 
   // 處理捲動偏移（無論是否啟用自動調整都需要）
@@ -316,6 +318,11 @@ watch(() => props.visible, async (newVisible) => {
     }
   }
 }, { immediate: true })
+
+// 裡面有輸入框（表頭的篩選）：螢幕鍵盤打開時移到看得到的地方
+watch(useVisibleArea(), () => {
+  if (props.visible) calculatePosition()
+})
 
 // 監聽 position 變化重新計算位置
 watch(() => props.position, () => {

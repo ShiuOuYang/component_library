@@ -23,6 +23,7 @@
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
           props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary',
         ]"
+        @pointerdown="onTriggerDown"
         @click="toggle"
         @keydown="onTriggerKeydown"
       >
@@ -116,6 +117,7 @@ import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { isTouch } from '../shared/touchDrag'
 
 /**
  * ChptTreeSelect（CHPT 主題） - 樹狀下拉選擇
@@ -325,6 +327,12 @@ const showClear = computed(() => props.clearable && !props.disabled && selectedK
 
 // ---- 開關 ----
 
+/** 用手指打開的先看清單：焦點放進搜尋框的話，手機的鍵盤馬上跳出來蓋住一半 */
+let byFinger = false
+function onTriggerDown(event: PointerEvent): void {
+  byFinger = isTouch(event)
+}
+
 async function open(): Promise<void> {
   if (props.disabled || isOpen.value) return
   isOpen.value = true
@@ -335,13 +343,15 @@ async function open(): Promise<void> {
     expanded.value = props.defaultExpandAll ? undefined : [...ancestors]
   }
   await nextTick()
-  if (props.filterable) search.value?.focus()
+  if (props.filterable && !byFinger) search.value?.focus()
   else tree.value?.focus()
+  byFinger = false
 }
 
 function close(returnFocus = false): void {
   if (!isOpen.value) return
   isOpen.value = false
+  byFinger = false
   query.value = ''
   if (returnFocus) trigger.value?.focus()
 }

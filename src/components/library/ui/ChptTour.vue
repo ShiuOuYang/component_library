@@ -81,6 +81,7 @@ import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, isInnerKey } from '../shared/typing'
+import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptTour —— 新功能導覽（一步一步指出畫面上的元素）
@@ -178,11 +179,11 @@ function measure() {
   const pw = panel?.offsetWidth || 320
   const ph = panel?.offsetHeight || 160
   const vw = window.innerWidth
-  const vh = window.innerHeight
+  const area = visibleArea()
   const space = 12
   const fits = {
-    bottom: r.bottom + g + space + ph <= vh,
-    top: r.top - g - space - ph >= 0,
+    bottom: r.bottom + g + space + ph <= area.bottom,
+    top: r.top - g - space - ph >= area.top,
     right: r.right + g + space + pw <= vw,
     left: r.left - g - space - pw >= 0,
   }
@@ -202,7 +203,7 @@ function measure() {
   }
   panelPos.value = {
     left: Math.max(8, Math.min(left, vw - pw - 8)),
-    top: Math.max(8, Math.min(top, vh - ph - 8)),
+    top: Math.max(area.top + 8, Math.min(top, area.bottom - ph - 8)),
   }
 }
 
@@ -265,6 +266,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 const onViewportChange = () => measure()
+watch(useVisibleArea(), () => {
+  if (props.open) measure()
+})
 
 watch(
   () => props.open,

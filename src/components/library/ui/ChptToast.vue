@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       ref="region"
+      v-above-keyboard
       class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none"
       role="region"
       :aria-label="t.toast.label"
@@ -52,6 +53,7 @@ import type { ChptToastItem } from '../shared/useToast'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vAboveKeyboard } from '../shared/visibleArea'
 
 /**
  * ChptToast（CHPT 主題） - 全域輕提示容器

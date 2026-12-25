@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { attr, directives, files, handlerOf, isText, isTyped, kindsOf, modifiersOf, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
+import { attr, directives, files, handlerOf, has, isText, isTyped, kindsOf, modifiersOf, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
 
 /**
- * 手機、平板的螢幕鍵盤（shared/typing.ts）：代碼照打不改字、按 Enter 真的送出 Enter、數字有數字鍵盤。
+ * 手機、平板的螢幕鍵盤（shared/typing.ts、shared/visibleArea.ts）：
+ * 代碼照打不改字、按 Enter 真的送出 Enter、數字有數字鍵盤、浮層不躲在鍵盤後面。
  * 新的元件忘了寫時，在這裡就看得出來
  */
 const bound = (node: Node, name: string) => directives(node, 'bind', name).length > 0
@@ -49,7 +51,33 @@ function bigKeyboard(tree: Node | undefined): string[] {
   return found
 }
 
+/** 蓋滿畫面、裡面可以打字（或放什麼都可以的插槽）的浮層：下半截——多半就是「確定」——在鍵盤後面 */
+function behindKeyboard(tree: Node | undefined): string[] {
+  const found: string[] = []
+  walk(tree, (node) => {
+    const words = `${attr(node, 'class') ?? ''} ${directives(node, 'bind', 'class')[0]?.exp?.loc.source ?? ''}`
+    if (!/\binset-0\b/.test(words) || !/\bfixed\b/.test(words) || has(node, 'above-keyboard')) return
+    let typed = false
+    walk(node, (inner) => (typed ||= inner.tag === 'slot' || isTyped(inner) || /^Chpt\w*(?:Input|Number|Select|Picker|Complete)$/.test(inner.tag ?? '')))
+    if (typed) found.push(at(node))
+  })
+  return found
+}
+
 /** 看過了、不用寫的 */
+const BEHIND: Record<string, string> = {
+  ChptModal: 'window 模式自己移動、縮短視窗',
+  ChptDropOverlay: '拖檔案進來時才有，不會同時打字',
+  ChptIdleTimeout: '插槽只放說明文字；打開時焦點移到按鈕，鍵盤就收起來',
+  ChptChartFrame: '全螢幕看圖：工具列在最上面，跟著鍵盤縮短的話圖會一直重畫',
+}
+/** 直接用 window.innerHeight 的：鍵盤打開時它不會變小，要改用 visibleArea() */
+const INNER_HEIGHT: Record<string, string> = {
+  'shared/visibleArea.ts': '就是這裡',
+  'ui/ChptModal.vue': '拖曳、縮放的範圍；打字時另外處理',
+  'ui/ChptAnchor.vue': '是不是捲到底',
+  'excel/ChptExcelEditor.vue': '拖曳選取時，游標不超出表格',
+}
 const HALF: Record<string, string> = { ChptPinInput: '驗證碼的字母一律大寫' }
 const ENTER: Record<string, string> = {
   ChptAutocomplete: '點清單裡的就好；表單裡「下一個」才方便',
@@ -82,6 +110,16 @@ describe('手機、平板的螢幕鍵盤', () => {
     expectOnly(list((f) => bigKeyboard(trees.get(f))), {})
   })
 
+  it('蓋滿畫面、可以打字的浮層有 v-above-keyboard', () => {
+    expectOnly(list((f) => behindKeyboard(trees.get(f))), BEHIND)
+  })
+
+  it('自己算位置的用 visibleArea()，不用 window.innerHeight', () => {
+    const root = 'src/components/library'
+    const using = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(vue|ts)$/.test(f) && readFileSync(`${root}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').includes('innerHeight'))
+    expect(using.sort()).toEqual(Object.keys(INNER_HEIGHT).sort())
+  })
+
   it('檢查的方法有效', () => {
     const sfc = (template: string, script = '') => `<template>\n${template}\n</template>\n<script setup lang="ts">\n${script}\n</script>`
     const tree = (template: string) => treeOf(sfc(template))
@@ -91,6 +129,8 @@ describe('手機、平板的螢幕鍵盤', () => {
     const save = 'function save(e: KeyboardEvent) { if (e.key === \'Enter\') emit("save") }'
     expect(lostEnter(sfc('<input @keydown.enter="save()"><input type="number" @keydown="save">', save))).toEqual(['2 <input>', '2 <input>'])
     expect(lostEnter(sfc('<input type="search" @keydown.enter="save()"><input enterkeyhint="done" @keydown="save"><input :enterkeyhint="a" @keydown="save"><input @keydown.esc="save()">', save))).toEqual([])
+    expect(behindKeyboard(tree('<div class="fixed inset-0"><form><textarea /></form></div><div class="inset-0" :class="a ? \'fixed\' : \'absolute\'"><slot /></div><div class="fixed inset-0"><ChptScanInput /></div>'))).toEqual(['2 <div>', '2 <div>', '2 <div>'])
+    expect(behindKeyboard(tree('<div v-above-keyboard class="fixed inset-0"><input /></div><div class="fixed inset-0"><button /><input type="checkbox"></div><div class="absolute inset-0"><input /></div>'))).toEqual([])
     expect(bigKeyboard(tree('<input type="number" min="0">'))).toEqual(['2 <input>'])
     expect(bigKeyboard(tree('<input type="number"><input type="number" min="-5"><input type="number" min="0" inputmode="numeric"><input type="number" min="1" :inputmode="a">'))).toEqual([])
   })

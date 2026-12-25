@@ -6,15 +6,15 @@
       leave-active-class="transition-opacity duration-75"
       leave-to-class="opacity-0"
     >
-      <div v-if="open" v-tap-guard class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[12vh]">
-        <div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="close"></div>
+      <div v-if="open" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[min(12vh,10%)]">
+        <div class="fixed inset-0 bg-black/40" aria-hidden="true" @click="close"></div>
 
         <div
           ref="panel"
           role="dialog"
           aria-modal="true"
           :aria-label="props.title ?? t.commandPalette.title"
-          class="chpt-command-palette relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-stroke-light bg-surface-primary shadow-2xl"
+          class="chpt-command-palette relative flex max-h-[min(70vh,100%)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-stroke-light bg-surface-primary shadow-2xl"
         >
           <div class="flex items-center gap-2 border-b border-stroke-light px-3">
             <ChptIcon :size="20" color="current" class="shrink-0 text-content-tertiary" aria-hidden="true">search</ChptIcon>
@@ -94,6 +94,7 @@ import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
+import { vAboveKeyboard } from '../shared/visibleArea'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { formatHotkey, highlightParts, matchHotkey, scoreCommand } from '../shared/commandSearch'

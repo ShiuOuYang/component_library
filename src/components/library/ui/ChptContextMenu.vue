@@ -22,7 +22,7 @@
       tabindex="-1"
       :aria-label="li === 0 ? props.label || t.label : level.parentLabel"
       class="fixed z-dropdown min-w-[11rem] max-w-[20rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg focus:outline-none"
-      :style="{ left: `${level.x}px`, top: `${level.y}px`, maxHeight: 'calc(100vh - 16px)', visibility: level.placed ? 'visible' : 'hidden' }"
+      :style="{ left: `${level.x}px`, top: `${level.y}px`, maxHeight: `${room.bottom - room.top - MARGIN * 2}px`, visibility: level.placed ? 'visible' : 'hidden' }"
       :data-menu-level="li"
       @keydown="onMenuKeydown($event, li)"
     >
@@ -75,6 +75,7 @@ import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { isTouch, useLongPress } from '../shared/touchDrag'
+import { visibleArea } from '../shared/visibleArea'
 import type { DropdownItem } from './ChptDropdown.vue'
 
 /**
@@ -163,6 +164,8 @@ const itemKey = (item: ContextMenuItem, index: number) => item.key ?? `${index}-
 const enabled = (items: ContextMenuItem[]) => items.flatMap((it, i) => (it.disabled ? [] : [i]))
 
 const MARGIN = 8
+/** 打開時看得到的範圍：螢幕鍵盤開著時只有它上面那一塊 */
+const room = ref({ top: 0, bottom: 0 })
 
 /** 依實際尺寸把一層放進視窗：第一層從點的位置往右下，放不下就往內移；子選單放不下時翻到左側 */
 async function place(li: number, anchor?: DOMRect) {
@@ -173,7 +176,7 @@ async function place(li: number, anchor?: DOMRect) {
   const w = el.offsetWidth
   const h = el.offsetHeight
   const vw = window.innerWidth
-  const vh = window.innerHeight
+  const { top, bottom } = room.value
   let x = level.x
   let y = level.y
   if (anchor) {
@@ -183,7 +186,7 @@ async function place(li: number, anchor?: DOMRect) {
   } else if (x + w > vw - MARGIN) {
     x = Math.max(MARGIN, vw - MARGIN - w)
   }
-  if (y + h > vh - MARGIN) y = Math.max(MARGIN, vh - MARGIN - h)
+  if (y + h > bottom - MARGIN) y = Math.max(top + MARGIN, bottom - MARGIN - h)
   level.x = x
   level.y = y
   level.placed = true
@@ -208,6 +211,7 @@ async function openAt(x: number, y: number, target: Element | null) {
   if (!items.length) return
   if (!levels.value.length) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   ctx = next
+  room.value = visibleArea()
   levels.value = [{ items, x, y, placed: false, parentIndex: -1, parentLabel: '', active: -1 }]
   emit('open', ctx)
   await place(0)

@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ChptModal from '@/components/library/ui/ChptModal.vue'
 import { useModalManager } from '@/components/library/shared/useModalManager'
 import { finger } from '../shared/finger'
+import { fakeKeyboard, layout } from '../shared/keyboard'
 
 /**
  * ChptModal 的 dialog 與 window 兩種模式。
@@ -36,6 +37,11 @@ const header = () => panel().querySelector('.cursor-move') as HTMLElement
 const resizeHandle = () => panel().querySelector('.cursor-se-resize') as HTMLElement
 const buttonTitled = (title: string) => panel().querySelector(`button[title="${title}"]`) as HTMLButtonElement
 const px = (v: string) => Number.parseFloat(v)
+/** 四邊貼齊視窗 */
+const expectMaximized = () => {
+  const { left, right, top, bottom, width, height } = panel().style
+  expect([left, right, top, bottom, width, height]).toEqual(['0px', '0px', '0px', '0px', 'auto', 'auto'])
+}
 
 /** 送出指標事件（預設是滑鼠）並等畫面更新 */
 async function pointer(target: EventTarget, type: string, x: number, y: number, init: PointerEventInit = {}) {
@@ -65,7 +71,7 @@ describe('ChptModal：dialog 模式', () => {
   })
 
   /** 遮罩：覆蓋全畫面、aria-hidden 的那一層（不是圖示） */
-  const mask = () => document.querySelector('div.absolute.inset-0[aria-hidden="true"]') as HTMLElement
+  const mask = () => document.querySelector('div.inset-0[aria-hidden="true"]') as HTMLElement
 
   it('點遮罩關閉（送出 update:modelValue false 與 close）', async () => {
     const w = await mountModal()
@@ -149,11 +155,26 @@ describe('ChptModal：window 模式', () => {
     await pointer(document, 'pointerup', 0, 0)
   })
 
+  /** 焦點在畫好的時候就移進視窗：那時還是 0 高的話，內容會先捲掉一截 */
+  it('一打開就是該有的大小；一載入就開著的先藏著、不裁切', async () => {
+    const w = mount(ChptModal, { props: { modelValue: true, mode: 'window', width: 400, height: 300 }, attachTo: document.body })
+    wrappers.push(w)
+    expect([panel().style.height, panel().style.opacity]).toEqual(['', '0'])
+    await nextTick()
+    await nextTick()
+    expect([panel().style.height, panel().style.opacity]).toEqual(['300px', ''])
+
+    await w.setProps({ modelValue: false })
+    w.setProps({ modelValue: true, height: 340 })
+    await nextTick()
+    expect([panel().style.width, panel().style.height]).toEqual(['400px', '340px'])
+  })
+
   it('最大化撐滿視窗，再按一次回到原本的位置與大小', async () => {
     const w = await mountModal({ mode: 'window', width: 400, height: 300, x: 50, y: 60 })
     buttonTitled('最大化').click()
     await nextTick()
-    expect(panel().style.width).toBe('100vw')
+    expectMaximized()
     expect(w.emitted('maximize')).toHaveLength(1)
     // 最大化時不能拖曳、沒有縮放把手
     expect(resizeHandle()).toBeNull()
@@ -167,7 +188,7 @@ describe('ChptModal：window 模式', () => {
 
   it('defaultMaximized 一打開就是最大化', async () => {
     await mountModal({ mode: 'window', defaultMaximized: true })
-    expect(panel().style.width).toBe('100vw')
+    expectMaximized()
   })
 
   it('最小化到口袋：視窗隱藏、登記到 useModalManager，從口袋還原', async () => {
@@ -202,7 +223,7 @@ describe('ChptModal：window 模式', () => {
     const api = w.vm as unknown as { maximize: () => void; restore: () => void; open: () => void }
     api.maximize()
     await nextTick()
-    expect(panel().style.width).toBe('100vw')
+    expectMaximized()
     api.restore()
     await nextTick()
     expect(panel().style.width).toBe('400px')
@@ -249,6 +270,108 @@ describe('ChptModal：window 模式', () => {
     wrappers.splice(wrappers.indexOf(w), 1)
     expect(document.body.style.cursor).toBe('')
     expect(document.body.style.userSelect).toBe('')
+  })
+})
+
+describe('ChptModal：螢幕鍵盤打開時', () => {
+  let keyboard: ReturnType<typeof fakeKeyboard>
+  beforeEach(() => {
+    keyboard = fakeKeyboard(768)
+  })
+  afterEach(() => keyboard.restore())
+  const at = () => [panel().style.top, panel().style.height]
+  const input = () => document.querySelector<HTMLInputElement>('.field')!
+  const FIELD = { default: '<input class="field">', footer: '<button type="button" class="ok">確定</button>' }
+
+  it('dialog：外層讓開鍵盤，遮罩還是蓋滿整個畫面', async () => {
+    await mountModal({}, FIELD)
+    const wrap = panel().closest<HTMLElement>('.inset-0')!
+    // jsdom 沒有 Tailwind 的樣式
+    wrap.style.position = 'fixed'
+    layout(wrap, () => ({ top: 0, bottom: 768 - px(wrap.style.marginBottom || '0') }))
+    keyboard.open(300)
+    expect(wrap.style.marginBottom).toBe('300px')
+    // 面板不超過外層；遮罩是 fixed，不跟著變矮
+    expect(panel().className).toContain('max-h-[min(85vh,100%)]')
+    expect(document.querySelector('.inset-0[aria-hidden="true"]')!.classList).toContain('fixed')
+    keyboard.close()
+    expect(wrap.style.marginBottom).toBe('')
+  })
+
+  it('window：正在裡面打字時移到鍵盤上面、縮短；收起來回到原位', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 400, x: 50, y: 300 }, FIELD)
+    input().focus()
+    keyboard.open(300)
+    await nextTick()
+    // 看得到 0–468：放得下 400，往上移
+    expect(at()).toEqual(['68px', '400px'])
+    keyboard.open(500)
+    await nextTick()
+    expect(at()).toEqual(['0px', '268px'])
+    // 看得到的那一塊往下移，跟著走
+    keyboard.pan(100)
+    await nextTick()
+    expect(at()).toEqual(['100px', '268px'])
+    keyboard.close()
+    await nextTick()
+    expect(at()).toEqual(['300px', '400px'])
+  })
+
+  it('window：在頁面上打字時，沒有遮罩的視窗不跳過去擋住；點進視窗才讓開。有遮罩的一定讓開', async () => {
+    const w = await mountModal({ mode: 'window', width: 400, height: 400, x: 50, y: 300, backdropOpacity: 0 }, FIELD)
+    const page = document.body.appendChild(document.createElement('input'))
+    page.focus()
+    keyboard.open(300)
+    await nextTick()
+    expect(at()).toEqual(['300px', '400px'])
+    input().focus()
+    await nextTick()
+    expect(at()).toEqual(['68px', '400px'])
+    keyboard.close()
+    page.focus()
+    await w.setProps({ backdropOpacity: 0.3 })
+    keyboard.open(300)
+    await nextTick()
+    expect(at()).toEqual(['68px', '400px'])
+  })
+
+  it('window：鍵盤打開著拖標題列，從看到的位置開始；收起來高度不變', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 400, x: 50, y: 300 }, FIELD)
+    input().focus()
+    keyboard.open(400)
+    await nextTick()
+    expect(at()).toEqual(['0px', '368px'])
+    await pointer(header(), 'pointerdown', 100, 20)
+    await pointer(document, 'pointermove', 130, 60)
+    await pointer(document, 'pointerup', 130, 60)
+    keyboard.close()
+    await nextTick()
+    expect(at()).toEqual(['40px', '400px'])
+    expect(panel().style.left).toBe('80px')
+  })
+
+  it('window 最大化：縮到鍵盤上面，收起來又撐滿', async () => {
+    await mountModal({ mode: 'window', defaultMaximized: true }, FIELD)
+    input().focus()
+    keyboard.open(300)
+    await nextTick()
+    expect(at()).toEqual(['0px', '468px'])
+    keyboard.close()
+    await nextTick()
+    expectMaximized()
+  })
+
+  it('window：頁尾一直看得到；只剩一小條時跟內容一起捲', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 400, x: 50, y: 300 }, FIELD)
+    const body = input().parentElement!
+    // 內容自己捲，頁尾不縮
+    expect([...body.classList]).toEqual(expect.arrayContaining(['min-h-0', 'overflow-auto']))
+    expect(document.querySelector('.ok')!.parentElement!.classList).toContain('flex-none')
+    input().focus()
+    keyboard.open(600)
+    await nextTick()
+    expect(body.classList).toContain('flex-none')
+    expect(body.classList).not.toContain('min-h-0')
   })
 })
 
