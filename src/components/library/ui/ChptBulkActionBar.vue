@@ -34,7 +34,7 @@
       <button
         v-if="canSelectAll"
         type="button"
-        class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
         data-bulk-select-all
         @click="emit('select-all')"
       >{{ t.selectAll(props.total ?? 0) }}</button>

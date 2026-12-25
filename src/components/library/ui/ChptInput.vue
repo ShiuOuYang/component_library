@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -44,12 +44,12 @@
       />
 
       <!-- 後綴：清除、字數、顯示密碼、圖示或 #suffix -->
-      <div v-if="hasSuffix" ref="suffixEl" class="absolute right-2 flex items-center gap-1 text-content-tertiary" data-suffix>
+      <div v-if="hasSuffix" ref="suffixEl" class="absolute right-2 flex items-center gap-1 text-content-tertiary pointer-coarse:gap-2" data-suffix>
         <button
           v-if="showClear"
           type="button"
           :aria-label="t.clear"
-          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-clear
           @click="handleClear"
         >
@@ -66,7 +66,7 @@
           :aria-pressed="revealed"
           :aria-controls="id"
           v-disabled="props.disabled"
-          class="inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
+          class="touch-target inline-flex rounded hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
           data-reveal
           @mousedown.prevent
           @click="revealed = !revealed"

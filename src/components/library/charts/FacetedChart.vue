@@ -1198,8 +1198,10 @@ function allSeries(): FacetSeries[][] {
     color: rgb(var(--t-content-tertiary));
   }
 
-  &:hover {
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {
@@ -1305,8 +1307,10 @@ function allSeries(): FacetSeries[][] {
   text-align: center;
   cursor: pointer;
 
-  &:hover {
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {

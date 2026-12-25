@@ -49,7 +49,7 @@
 
         <!-- 魚頭（問題） -->
         <div
-          class="absolute flex items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="absolute flex touch-manipulation items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="props.editable ? 'cursor-text' : ''"
           :style="box(L.head)"
           :tabindex="0"
@@ -74,7 +74,7 @@
               :aria-selected="selected === b.category.id"
               :aria-label="t.fishbone.categoryAria(b.category.label, countOf(b.category.id))"
               :tabindex="tabStop === b.category.id ? 0 : -1"
-              class="absolute flex cursor-pointer items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none"
+              class="absolute flex cursor-pointer touch-manipulation items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none"
               :class="[
                 selected === b.category.id ? 'border-accent bg-accent-subtle text-accent-on-subtle ring-2 ring-accent' : 'border-stroke-default bg-surface-tertiary text-content-primary',
                 focusVisible === b.category.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
@@ -98,7 +98,7 @@
             :aria-selected="selected === r.location.cause.id"
             :aria-label="causeAria(r.location.cause)"
             :tabindex="tabStop === r.location.cause.id ? 0 : -1"
-            class="group absolute flex cursor-pointer items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none"
+            class="group absolute flex cursor-pointer touch-manipulation items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none"
             :class="[
               selected === r.location.cause.id ? 'bg-accent-subtle' : 'hover:bg-surface-secondary',
               focusVisible === r.location.cause.id ? 'outline outline-2 outline-stroke-focus' : '',
@@ -126,7 +126,7 @@
               v-if="props.editable && r.location.depth < FISHBONE_MAX_DEPTH - 1"
               type="button"
               tabindex="-1"
-              class="ml-auto hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent group-hover:flex"
+              class="ml-auto hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent group-hover:flex touch-target"
               :class="selected === r.location.cause.id ? '!flex' : ''"
               :aria-label="t.fishbone.addSub"
               :title="t.fishbone.addSub"
@@ -145,7 +145,7 @@
             :key="`add-${b.category.id}`"
             type="button"
             tabindex="-1"
-            class="absolute flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent"
+            class="absolute flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent touch-target"
             :style="{ left: `${b.addAt.x - 8}px`, top: `${b.addAt.y}px` }"
             :aria-label="t.fishbone.addCauseTo(b.category.label)"
             :title="t.fishbone.addCause"

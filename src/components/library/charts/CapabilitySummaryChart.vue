@@ -418,8 +418,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.cap-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cap-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cap-link:focus-visible {
@@ -427,8 +429,10 @@ defineExpose({
   outline-offset: 1px;
 }
 
-.cap-badge:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cap-badge:hover {
+    text-decoration: underline;
+  }
 }
 .cap-badge[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px currentColor;

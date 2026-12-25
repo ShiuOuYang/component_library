@@ -2,7 +2,7 @@
   <div
     role="radiogroup"
     :aria-label="props.ariaLabel || undefined"
-    class="inline-flex items-stretch gap-0.5 p-0.5 rounded-lg bg-surface-tertiary"
+    class="inline-flex max-w-full shrink-0 flex-wrap items-stretch gap-0.5 p-0.5 rounded-lg bg-surface-tertiary"
     :class="[props.block ? 'flex w-full' : '', props.disabled ? 'opacity-60' : '']"
   >
     <button
@@ -106,14 +106,14 @@ const focusIndex = computed(() => {
 
 /**
  * 按鈕高度扣掉外框的 2px 內距（p-0.5 × 2 = 4px），整組外高才會等於同尺寸的按鈕：
- * 整組放在工具列上時與旁邊的 ChptButton 對齊。
+ * 整組放在工具列上時與旁邊的 ChptButton 對齊。按得到的範圍則是同尺寸按鈕的完整高度（touch-target-y）。
  */
 const sizeClass = computed(() => {
   const map: Record<string, string> = {
-    xs: 'h-5 px-2 text-xs',
-    sm: 'h-7 px-3 text-sm',
-    md: 'h-9 px-4 text-base',
-    lg: 'h-11 px-5 text-lg',
+    xs: 'touch-target-y h-5 px-2 text-xs',
+    sm: 'touch-target-y-sm h-7 px-3 text-sm',
+    md: 'touch-target-y-md h-9 px-4 text-base',
+    lg: 'touch-target-y-lg h-11 px-5 text-lg',
   }
   return map[props.size] ?? map.sm
 })

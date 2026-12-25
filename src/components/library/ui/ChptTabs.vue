@@ -57,7 +57,7 @@
             type="button"
             tabindex="-1"
             aria-hidden="true"
-            class="absolute right-1.5 inline-flex size-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary"
+            class="absolute right-1.5 inline-flex size-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary touch-target"
             :aria-label="t.close(tab.label)"
             data-close-tab
             @click="close(index, tab)"

@@ -188,7 +188,7 @@ const FILTERS = ['all', 'attention'] as const
 const SORTS: ToolSort[] = ['remaining', 'station', 'name']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CHIP =
-  'rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'touch-target rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const STATUS_BADGE: Record<ToolStatus, string> = {
   ok: 'bg-success-subtle text-success-on-subtle',
   warn: 'bg-warning-subtle text-warning-on-subtle',

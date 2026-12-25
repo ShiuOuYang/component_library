@@ -767,8 +767,10 @@ defineExpose({
   white-space: nowrap;
 }
 
-.ba-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ba-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ba-link:focus-visible {

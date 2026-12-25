@@ -80,7 +80,7 @@
               <button
                 v-if="!line.node.row"
                 type="button"
-                class="-ml-1 inline-flex items-center gap-1 rounded px-1 text-left font-medium text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="-ml-1 inline-flex items-center gap-1 rounded px-1 text-left font-medium text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
                 :aria-expanded="line.open"
                 @click="toggle(line.node.path)"
               >

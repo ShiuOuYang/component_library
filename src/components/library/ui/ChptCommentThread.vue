@@ -174,7 +174,7 @@ const emit = defineEmits<{
 }>()
 useKeepFocus()
 
-const linkBtn = 'rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+const linkBtn = 'touch-target rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const ghostBtn =
   'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const primaryBtn =

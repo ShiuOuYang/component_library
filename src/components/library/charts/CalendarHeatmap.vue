@@ -614,8 +614,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.ch-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ch-link:hover {
+    text-decoration: underline;
+  }
 }
 .ch-link:focus-visible,
 .ch-swatch:focus-visible {

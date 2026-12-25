@@ -695,9 +695,13 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
 }
 
-.lb-takt-handle.is-dragging circle,
-.lb-takt-handle:hover circle {
+.lb-takt-handle.is-dragging circle {
   stroke-width: 3;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lb-takt-handle:hover circle {
+    stroke-width: 3;
+  }
 }
 
 .lb-link {
@@ -706,8 +710,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.lb-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .lb-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .lb-link:focus-visible {

@@ -116,7 +116,7 @@
               v-else
               ref="createButton"
               type="button"
-              class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
               data-saved-views-save-as
               @click="startCreate"
             >

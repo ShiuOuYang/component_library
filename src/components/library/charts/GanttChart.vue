@@ -2073,8 +2073,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.gt-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .gt-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .gt-link:focus-visible {

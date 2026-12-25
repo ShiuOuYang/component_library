@@ -233,7 +233,7 @@
           ></textarea>
         </label>
         <div class="flex flex-wrap items-center gap-3">
-          <label class="inline-flex items-center gap-1.5 text-xs text-content-primary">
+          <label class="touch-target inline-flex items-center gap-1.5 text-xs text-content-primary">
             <input
               v-model="draft.high"
               type="checkbox"
@@ -392,7 +392,7 @@ const CONTROL =
 const ICON_BTN =
   'inline-flex size-8 items-center justify-center rounded-md text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40'
 const CHIP =
-  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus border-stroke-default text-content-secondary hover:bg-surface-tertiary aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'touch-target inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus border-stroke-default text-content-secondary hover:bg-surface-tertiary aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const CATEGORY_CLASS: Record<HandoverCategory, string> = {
   safety: 'bg-danger-subtle text-danger-on-subtle',
   quality: 'bg-warning-subtle text-warning-on-subtle',

@@ -906,8 +906,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.edc-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .edc-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .edc-link:focus-visible {

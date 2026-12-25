@@ -749,9 +749,11 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.sd-link:hover,
-.sd-row-pick:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .sd-link:hover,
+  .sd-row-pick:hover {
+    text-decoration: underline;
+  }
 }
 .sd-row-pick {
   color: inherit;

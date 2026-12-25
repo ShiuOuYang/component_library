@@ -815,8 +815,10 @@ defineExpose({
   white-space: nowrap;
 }
 
-.ms-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ms-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ms-link:focus-visible {

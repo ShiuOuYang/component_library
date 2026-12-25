@@ -134,7 +134,7 @@
                     {{ golden(p).delta !== null && golden(p).delta !== 0 ? t.recipe.delta(signed(golden(p).delta!)) : t.recipe.goldenState[golden(p).state as 'match'] }}
                   </span>
                   <span v-if="golden(p).delta !== null && golden(p).delta !== 0" class="sr-only">{{ t.recipe.goldenState[golden(p).state as 'match'] }}</span>
-                  <button v-if="golden(p).state !== 'match' && !props.readonly" type="button" class="text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.recipe.applyGolden(p.label)" data-apply @click="setValue(p, props.golden![p.key])">
+                  <button v-if="golden(p).state !== 'match' && !props.readonly" type="button" class="touch-target text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.recipe.applyGolden(p.label)" data-apply @click="setValue(p, props.golden![p.key])">
                     <span class="material-symbols-outlined align-[-3px] text-sm" aria-hidden="true">verified</span>
                   </button>
                 </template>

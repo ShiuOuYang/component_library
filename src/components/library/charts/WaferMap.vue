@@ -820,8 +820,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.wm-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .wm-link:hover {
+    text-decoration: underline;
+  }
 }
 .wm-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

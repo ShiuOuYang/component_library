@@ -281,8 +281,10 @@ defineExpose({
   }
 }
 
-.dark-mode-toggle-container:hover .pilot__container {
-  animation: chpt-bounce 0.6s ease-in-out;
+@media (hover: hover) and (pointer: fine) {
+  .dark-mode-toggle-container:hover .pilot__container {
+    animation: chpt-bounce 0.6s ease-in-out;
+  }
 }
 
 @keyframes chpt-bounce {

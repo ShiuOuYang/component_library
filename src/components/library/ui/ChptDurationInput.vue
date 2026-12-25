@@ -19,14 +19,14 @@
       @blur="onBlur"
     />
     <p v-if="preview" :id="previewId" class="text-xs text-content-secondary" data-duration-preview>{{ preview }}</p>
-    <div v-if="props.presets.length" role="group" :aria-label="t.presets" class="flex flex-wrap gap-1" data-duration-presets>
+    <div v-if="props.presets.length" role="group" :aria-label="t.presets" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" data-duration-presets>
       <button
         v-for="p in props.presets"
         :key="p"
         type="button"
         :aria-pressed="isCurrent(p)"
         v-disabled="props.disabled || props.readonly"
-        class="rounded-full border px-2.5 py-0.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
+        class="rounded-full border px-2.5 py-0.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50 touch-target"
         :class="isCurrent(p) ? 'border-accent bg-accent-subtle text-accent' : 'border-stroke-default text-content-secondary hover:bg-surface-tertiary'"
         @click="setSeconds(clampRound(p * UNIT_SECONDS[props.unit]))"
       >

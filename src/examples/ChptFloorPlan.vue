@@ -138,7 +138,7 @@
       >
         <div class="mb-1 flex items-start justify-between gap-2">
           <span class="font-semibold text-content-primary">{{ selected.name }}</span>
-          <button type="button" class="rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary" :aria-label="t.floorPlan.close" @click="clearSelection">
+          <button type="button" class="touch-target-sm rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary" :aria-label="t.floorPlan.close" @click="clearSelection">
             <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
           </button>
         </div>

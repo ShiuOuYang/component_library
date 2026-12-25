@@ -134,7 +134,7 @@
               type="button"
               tabindex="-1"
               aria-hidden="true"
-              class="absolute z-[1] flex h-5 min-w-[20px] items-center justify-center rounded-full border border-stroke-default bg-surface-primary px-1 text-[10px] font-semibold leading-none text-content-secondary shadow-sm hover:border-stroke-focus hover:text-content-primary"
+              class="absolute z-[1] flex h-5 min-w-[20px] items-center justify-center rounded-full border border-stroke-default bg-surface-primary px-1 text-[10px] font-semibold leading-none text-content-secondary shadow-sm hover:border-stroke-focus hover:text-content-primary touch-target-sm"
               :class="props.orientation === 'vertical' ? 'left-1/2 top-full -translate-x-1/2 -translate-y-1/2' : 'left-full top-1/2 -translate-x-1/2 -translate-y-1/2'"
               :aria-label="n.expanded ? t.orgChart.collapse : t.orgChart.expand(n.entry.descendants)"
               :data-toggle="n.id"

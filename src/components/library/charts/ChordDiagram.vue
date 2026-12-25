@@ -7,7 +7,7 @@
       <div v-if="props.thresholdControl" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-threshold-bar>
         <label class="flex items-center gap-2">
           {{ t.minValue }}
-          <input type="range" min="0" :max="maxLink" :step="rangeStep" :value="Math.min(minLocal, maxLink)" class="w-32" data-min-value @input="onRange" />
+          <input type="range" min="0" :max="maxLink" :step="rangeStep" :value="Math.min(minLocal, maxLink)" class="w-32 pointer-coarse:h-control-sm" data-min-value @input="onRange" />
         </label>
         <span class="tabular-nums text-content-primary" data-min-value-text>{{ valueText(minLocal) }}</span>
         <span data-threshold-info>{{ hidden.count ? t.thresholdInfo(hidden.count, valueText(hidden.value), pctText(hidden.value)) : t.thresholdNone }}</span>
@@ -595,8 +595,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.cd-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cd-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cd-link:focus-visible {

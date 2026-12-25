@@ -54,7 +54,7 @@
           {{ t.sort[s] }}
         </button>
       </div>
-      <label class="inline-flex items-center gap-1.5 text-xs text-content-primary">
+      <label class="touch-target inline-flex items-center gap-1.5 text-xs text-content-primary">
         <input v-model="hideDone" type="checkbox" class="size-4 accent-[rgb(var(--t-accent-solid))]" data-hide-done />
         {{ t.hideDone }}
       </label>

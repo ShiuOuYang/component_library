@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -44,7 +44,7 @@
         v-if="showClear"
         type="button"
         :aria-label="t.clear"
-        class="absolute right-2 inline-flex text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
+        class="touch-target-sm absolute right-2 inline-flex text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
         @click="clear"
       >
         <ChptIcon :size="16" color="current">close</ChptIcon>

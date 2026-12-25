@@ -9,7 +9,7 @@
     @keydown.esc="onEscape"
   >
     <!-- 觸發元素：插槽拿得到 open / toggle 與 aria 屬性；沒綁 attrs 時自動補在第一個元素上 -->
-    <span ref="triggerWrap" class="inline-flex" @click="onTriggerClick">
+    <span ref="triggerWrap" class="inline-flex" @pointerdown="onTriggerDown" @click="onTriggerClick">
       <slot :open="isOpen" :toggle="toggle" :attrs="triggerAttrs"></slot>
     </span>
 
@@ -47,6 +47,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, u
 import { onClickOutside } from '@vueuse/core'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey } from '../shared/typing'
+import { isTouch } from '../shared/touchDrag'
 
 /**
  * ChptPopover（CHPT 主題） - 氣泡卡片
@@ -188,8 +189,18 @@ function schedule(fn: () => void, delay: number): void {
 }
 onBeforeUnmount(() => clearTimeout(timer))
 
+/** trigger="hover" 時手指沒有「移開」：已經打開的，再點一次收起來 */
+let tapToClose = false
+function onTriggerDown(event: PointerEvent): void {
+  tapToClose = isTouch(event) && isOpen.value
+}
 function onTriggerClick(): void {
   if (props.trigger === 'click') toggle()
+  else if (props.trigger === 'hover' && tapToClose) {
+    clearTimeout(timer)
+    close()
+  }
+  tapToClose = false
 }
 
 function onPointerEnter(): void {

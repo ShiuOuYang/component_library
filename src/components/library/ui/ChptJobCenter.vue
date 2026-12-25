@@ -50,7 +50,7 @@
           <button
             v-if="hasFinished"
             type="button"
-            class="rounded px-1.5 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="rounded px-1.5 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
             data-job-clear
             @click="clearFinished"
           >{{ t.clearFinished }}</button>

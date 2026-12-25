@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
     <div v-if="props.label || props.showCount" class="flex justify-between items-center">
-      <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+      <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
         {{ props.label }}
       </label>
       <!-- 沒設 maxlength 時原本顯示「5/」加上 undefined —— 只顯示字數 -->

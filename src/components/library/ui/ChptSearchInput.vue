@@ -46,7 +46,7 @@
         v-if="showClear"
         type="button"
         :aria-label="t.clear"
-        class="absolute right-2 inline-flex rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="touch-target-sm absolute right-2 inline-flex rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         data-search-clear
         @mousedown.prevent
         @click="clear(true)"
@@ -69,7 +69,7 @@
         <span :id="`${id}-recent`" class="text-xs font-medium text-content-tertiary">{{ t.recent }}</span>
         <button
           type="button"
-          class="rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target-sm rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-search-clear-recent
           @mousedown.prevent
           @click="clearRecent"

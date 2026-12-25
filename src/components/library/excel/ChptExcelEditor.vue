@@ -95,7 +95,7 @@
         />
         <span class="text-content-disabled">|</span>
         <button type="button"
-          class="tb-btn !w-7"
+          class="tb-btn !w-7 shrink-0"
           @click.stop="toggleFxPanel"
           :title="i18n.excelEditor.insertFunction"
         >
@@ -2798,6 +2798,8 @@ defineExpose({
   @apply flex items-center justify-center w-6 h-6 text-lg font-bold text-content-tertiary hover:text-success hover:bg-success-subtle rounded transition-colors;
 }
 .sheet-tab {
+  /* 點兩下是改名，不要放大頁面 */
+  touch-action: manipulation;
   @apply flex items-center gap-1 px-1 py-0.5 text-sm text-content-secondary border border-stroke-default rounded-md cursor-pointer transition-colors;
 }
 .sheet-tab.active {
@@ -2805,6 +2807,11 @@ defineExpose({
 }
 .sheet-close {
   @apply flex items-center justify-center w-4 h-4 text-xs rounded hover:bg-surface-primary/20;
+}
+@media (pointer: coarse) {
+  .sheet-close {
+    @apply w-6 h-6;
+  }
 }
 
 .sheet-rename-input {

@@ -1,10 +1,10 @@
 <template>
   <div class="chpt-slider flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-64'">
     <div v-if="props.label || props.showValue" class="flex items-center justify-between gap-2">
-      <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+      <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">
         {{ props.label }}
       </label>
-      <span v-if="props.showValue" class="text-sm font-medium tabular-nums text-content-primary">
+      <span v-if="props.showValue" class="whitespace-nowrap text-sm font-medium tabular-nums text-content-primary">
         {{ displayValue }}
       </span>
     </div>
@@ -223,11 +223,11 @@ const pair = computed<[number, number]>(() => {
  */
 const lowOnTop = computed(() => pair.value[0] > (props.min + props.max) / 2)
 
-/** 填色的位置要扣掉把手半徑（18px），才會對準把手中心 */
+/** 填色的位置要扣掉把手半徑，才會對準把手中心（把手大小見樣式的 --thumb） */
 const rangeFillStyle = computed(() => {
   const a = percentOf(pair.value[0]) / 100
   const b = percentOf(pair.value[1]) / 100
-  return { left: `calc(9px + (100% - 18px) * ${a})`, width: `calc((100% - 18px) * ${b - a})` }
+  return { left: `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${a})`, width: `calc((100% - var(--thumb)) * ${b - a})` }
 })
 
 const thumbLabel = (which: string) => (props.label ? `${props.label} ${which}` : which)
@@ -274,9 +274,11 @@ function onTrackClick(event: MouseEvent): void {
 
 function jumpTo(event: MouseEvent): void {
   if (props.disabled || (event.target as HTMLElement).tagName === 'INPUT') return
-  const box = (event.currentTarget as HTMLElement).querySelector('.chpt-slider__track')?.getBoundingClientRect()
-  if (!box || box.width <= 18) return
-  const ratio = Math.min(1, Math.max(0, (event.clientX - box.left - 9) / (box.width - 18)))
+  const track = (event.currentTarget as HTMLElement).querySelector('.chpt-slider__track')
+  const box = track?.getBoundingClientRect()
+  const thumb = parseFloat((track && getComputedStyle(track).getPropertyValue('--thumb')) || '18')
+  if (!box || box.width <= thumb) return
+  const ratio = Math.min(1, Math.max(0, (event.clientX - box.left - thumb / 2) / (box.width - thumb)))
   const step = props.step > 0 ? props.step : 1
   const raw = props.min + Math.round((ratio * (props.max - props.min)) / step) * step
   const [lo, hi] = pair.value
@@ -299,31 +301,52 @@ function onChange(event: Event): void {
 </script>
 
 <style scoped>
+/* 把手的直徑；用手指時大一點 */
+.chpt-slider {
+  --thumb: 18px;
+}
+@media (pointer: coarse) {
+  .chpt-slider {
+    --thumb: 24px;
+  }
+}
+
+/* 軌道只有 6px，輸入框本身 24px 高（WCAG 2.5.8）：按偏一點也拖得到。原本靠上下外距撐開，外距是按不到的 */
+.chpt-slider__input {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 /*
  * 軌道：已填滿的部分用品牌實心色，其餘用軌道色。
  * 用 --fill（百分比）畫漸層，而不是另外疊一個 div —— 這樣點擊軌道任何位置都是原生行為。
  */
-.chpt-slider__input {
-  -webkit-appearance: none;
-  appearance: none;
+.chpt-slider__input::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
-  background: linear-gradient(
-    to right,
-    rgb(var(--t-accent-solid)) 0 var(--fill),
-    rgb(var(--t-surface-muted)) var(--fill) 100%
-  );
-  cursor: pointer;
-  /* 點擊目標至少 24px（WCAG 2.5.8），軌道本身只有 6px，靠上下外距撐開 */
-  margin: 9px 0;
+  background: linear-gradient(to right, rgb(var(--t-accent-solid)) 0 var(--fill), rgb(var(--t-surface-muted)) var(--fill) 100%);
+}
+.chpt-slider__input::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, rgb(var(--t-accent-solid)) 0 var(--fill), rgb(var(--t-surface-muted)) var(--fill) 100%);
 }
 
 .chpt-slider__input:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
-  background: rgb(var(--t-surface-muted));
   /* 軌道與滑塊自己畫，不用 base.css 給原生滑桿的灰色 */
   opacity: 1;
   filter: none;
+}
+.chpt-slider__input:is(:disabled, [aria-disabled='true'])::-webkit-slider-runnable-track {
+  background: rgb(var(--t-surface-muted));
+}
+.chpt-slider__input:is(:disabled, [aria-disabled='true'])::-moz-range-track {
+  background: rgb(var(--t-surface-muted));
 }
 
 .chpt-slider__input:focus {
@@ -333,8 +356,9 @@ function onChange(event: Event): void {
 .chpt-slider__input::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
   border-radius: 9999px;
   background: rgb(var(--t-surface-primary));
   border: 2px solid rgb(var(--t-accent-solid));
@@ -343,20 +367,19 @@ function onChange(event: Event): void {
 }
 
 .chpt-slider__input::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
   border-radius: 9999px;
   background: rgb(var(--t-surface-primary));
   border: 2px solid rgb(var(--t-accent-solid));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-.chpt-slider__input::-moz-range-track {
-  background: transparent;
-}
-
-.chpt-slider__input:hover:not(:disabled, [aria-disabled='true'])::-webkit-slider-thumb {
-  transform: scale(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .chpt-slider__input:hover:not(:disabled, [aria-disabled='true'])::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
 }
 
 /* 區間：軌道與填色另外畫，兩個 input 透明疊上去，只有把手接收指標事件 */
@@ -384,11 +407,12 @@ function onChange(event: Event): void {
   inset-inline: 0;
   top: 50%;
   margin: -12px 0 0;
-  height: 24px;
-  background: transparent;
   pointer-events: none;
 }
-.chpt-slider__input--range:is(:disabled, [aria-disabled='true']) {
+.chpt-slider__input--range.chpt-slider__input--range::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.chpt-slider__input--range.chpt-slider__input--range::-moz-range-track {
   background: transparent;
 }
 .chpt-slider__input--range::-webkit-slider-thumb {

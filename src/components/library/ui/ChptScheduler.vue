@@ -41,11 +41,11 @@
           <button
             v-if="curView === 'week'"
             type="button"
-            class="truncate rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="touch-target min-w-0 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.scheduler.openDay(col.label)"
             @click="openDay(col.day)"
           >
-            {{ col.label }}
+            <span class="block truncate">{{ col.label }}</span>
           </button>
           <template v-else>
             <span v-if="col.color" class="h-2 w-2 shrink-0 rounded-full" :style="{ background: col.color }" aria-hidden="true" />
@@ -114,7 +114,7 @@
             <span v-if="p.end - p.start >= 45 * MIN_MS" class="truncate tabular-nums text-content-secondary">{{ timeRange(p.start, p.end) }}</span>
             <span
               v-if="canEdit(p.event) && !p.clippedEnd"
-              class="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize touch-none [@media(pointer:coarse)]:h-3"
+              class="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize touch-none pointer-coarse:h-3"
               data-resize
               :aria-label="t.scheduler.resize"
               @pointerdown.stop="onResizeDown($event, p.event, ci)"

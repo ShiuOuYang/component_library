@@ -34,7 +34,7 @@
           <button
             v-if="unreadCount > 0"
             type="button"
-            class="rounded px-1.5 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="rounded px-1.5 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
             data-notification-read-all
             @click="markAll"
           >{{ t.markAllRead }}</button>
@@ -73,13 +73,14 @@
                   type="button"
                   :aria-label="t.markRead(item.title)"
                   :title="t.markRead(item.title)"
-                  class="group relative z-10 inline-flex size-6 items-center justify-center rounded-full hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  class="touch-target-sm group relative z-10 inline-flex size-6 items-center justify-center rounded-full hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                   data-notification-mark
                   @click="markOne(item)"
                 >
-                  <span class="size-2 rounded-full bg-accent-solid group-hover:hidden group-focus-visible:hidden" aria-hidden="true"></span>
+                  <!-- 平常是未讀的藍點，滑過才換成打勾；沒有滑鼠時直接是打勾，才看得出來可以按 -->
+                  <span class="size-2 rounded-full bg-accent-solid group-hover:hidden group-focus-visible:hidden no-hover:hidden" aria-hidden="true"></span>
                   <!-- ChptIcon 自帶 display，顯示 / 隱藏要放在外層 -->
-                  <span class="hidden text-content-secondary group-hover:inline-flex group-focus-visible:inline-flex" aria-hidden="true">
+                  <span class="hidden text-content-secondary group-hover:inline-flex group-focus-visible:inline-flex no-hover:inline-flex" aria-hidden="true">
                     <ChptIcon :size="16" color="current">done</ChptIcon>
                   </span>
                 </button>

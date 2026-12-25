@@ -1,6 +1,6 @@
 <template>
   <label
-    class="inline-flex items-center gap-2"
+    class="touch-target-y-sm inline-flex items-center gap-2"
     :class="props.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'"
   >
     <!--

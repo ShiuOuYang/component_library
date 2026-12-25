@@ -92,6 +92,8 @@
                 @focus="focusAxis = a.key"
                 @blur="focusAxis = null"
               >
+                <!-- 看不見的範圍：名稱短的也有 24px 寬；只有一排時上下各多 3px（兩排交錯時多了會蓋到另一排） -->
+                <rect :x="-Math.max(24, titleWidth(a) + 8) / 2" :y="stagger ? -11 : -14" :width="Math.max(24, titleWidth(a) + 8)" :height="stagger ? 20 : 26" fill="transparent" data-export-ignore data-title-hit />
                 <rect :x="-titleWidth(a) / 2 - 4" y="-11" :width="titleWidth(a) + 8" height="20" rx="4" :style="{ fill: focusAxis === a.key ? chartTheme.surfaceMuted : 'transparent', stroke: focusAxis === a.key ? chartTheme.accent : 'none' }" />
                 <text text-anchor="middle" dy="0.32em" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">
                   <title v-if="titleOf(a).full">{{ titleOf(a).full }}</title>{{ titleOf(a).text }}<tspan v-if="a.reverse" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>

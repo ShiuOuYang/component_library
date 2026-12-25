@@ -2,12 +2,12 @@
   <div class="flex flex-col gap-2">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2">
-      <div class="flex flex-wrap gap-1" role="group" :aria-label="t.logViewer.levels">
+      <div class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="t.logViewer.levels">
         <button
           v-for="lv in LOG_LEVELS"
           :key="lv"
           type="button"
-          class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="levelOn(lv) ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'border-stroke-default bg-surface-primary text-content-tertiary line-through'"
           :aria-pressed="levelOn(lv)"
           @click="toggleLevel(lv)"

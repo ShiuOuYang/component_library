@@ -444,8 +444,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.wf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .wf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .wf-link:focus-visible {

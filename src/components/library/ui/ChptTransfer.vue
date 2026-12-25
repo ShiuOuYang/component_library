@@ -9,15 +9,17 @@
     >
       <!-- 標頭：全選（三態）+ 標題 + 數量 -->
       <header class="flex h-control-md items-center gap-2 border-b border-stroke-light bg-surface-secondary px-3">
-        <input
-          type="checkbox"
-          class="size-4 shrink-0 accent-[rgb(var(--t-accent-solid))]"
-          :checked="side.allState === 'all'"
-          :indeterminate="side.allState === 'some'"
-          v-disabled="props.disabled || !side.selectable.length"
-          :aria-label="t.transfer.selectAll(side.title)"
-          @change="toggleAll(side.key)"
-        />
+        <label class="touch-target-md inline-flex shrink-0">
+          <input
+            type="checkbox"
+            class="size-4 accent-[rgb(var(--t-accent-solid))]"
+            :checked="side.allState === 'all'"
+            :indeterminate="side.allState === 'some'"
+            v-disabled="props.disabled || !side.selectable.length"
+            :aria-label="t.transfer.selectAll(side.title)"
+            @change="toggleAll(side.key)"
+          />
+        </label>
         <h3 :id="`${uid}-${side.key}-title`" class="flex-1 truncate text-sm font-medium text-content-primary">{{ side.title }}</h3>
         <span class="shrink-0 text-xs tabular-nums text-content-tertiary">
           <template v-if="side.checked.length">{{ side.checked.length }} / </template>{{ side.items.length }}

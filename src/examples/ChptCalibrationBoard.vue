@@ -35,7 +35,7 @@
               <td class="whitespace-nowrap px-3 py-2">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  class="touch-target inline-flex items-center gap-1 rounded font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                   :aria-expanded="open === g.id"
                   :aria-controls="`${uid}-d-${g.id}`"
                   data-open
@@ -197,7 +197,7 @@ const FILTERS: Filter[] = ['all', 'overdue', 'due', 'never', 'ok', 'retired']
 const VERDICTS: CalVerdict[] = ['pass', 'fail']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CHIP =
-  'rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'touch-target rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const STATUS_BADGE: Record<CalStatus, string> = {
   overdue: 'bg-danger-subtle text-danger-on-subtle',
   never: 'bg-warning-subtle text-warning-on-subtle',

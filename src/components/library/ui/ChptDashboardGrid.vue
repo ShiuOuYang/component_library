@@ -42,7 +42,7 @@
       </div>
       <span
         v-if="canEdit(item)"
-        class="grid-resize-handle absolute bottom-0 right-0 size-4 cursor-se-resize touch-none [@media(pointer:coarse)]:size-8"
+        class="grid-resize-handle absolute bottom-0 right-0 size-4 cursor-se-resize touch-none pointer-coarse:size-8"
         :title="t.dashboardGrid.resize(titleOf(item))"
         aria-hidden="true"
         @pointerdown="startDrag($event, item, 'resize')"

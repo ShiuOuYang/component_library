@@ -24,7 +24,7 @@
       <button
         v-if="status === 'error' && props.retryable"
         type="button"
-        class="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 font-medium text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 font-medium text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-save-status-retry
         @click="onRetry"
       >

@@ -4,7 +4,7 @@
     <span
       v-if="props.label"
       :id="labelId"
-      class="text-sm text-content-secondary whitespace-nowrap cursor-default"
+      class="text-sm text-content-secondary cursor-default"
       @click="focus"
     >{{ props.label }}</span>
 

@@ -658,8 +658,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.tornado-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .tornado-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .tornado-link:focus-visible {

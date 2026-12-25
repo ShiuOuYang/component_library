@@ -626,11 +626,15 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.db-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .db-link:hover {
+    text-decoration: underline;
+  }
 }
-.db-chip:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .db-chip:hover {
+    text-decoration: underline;
+  }
 }
 .db-link:focus-visible,
 .db-chip:focus-visible {

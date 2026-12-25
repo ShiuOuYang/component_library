@@ -496,8 +496,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.abc-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .abc-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .abc-link:focus-visible {
@@ -510,9 +512,11 @@ defineExpose({
   border-radius: 0.25rem;
   text-align: inherit;
 }
-.abc-sort:hover,
-.abc-item:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .abc-sort:hover,
+  .abc-item:hover {
+    text-decoration: underline;
+  }
 }
 .abc-sort:focus-visible,
 .abc-item:focus-visible {

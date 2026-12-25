@@ -32,12 +32,12 @@
       <!-- 實際可以抓的範圍比 1px 線寬大（滑鼠至少 8px、手指 24px），手柄點點只是提示（用手指時一直看得到） -->
       <span
         class="absolute"
-        :class="horizontal ? '-inset-x-1 inset-y-0 [@media(pointer:coarse)]:-inset-x-3' : '-inset-y-1 inset-x-0 [@media(pointer:coarse)]:-inset-y-3'"
+        :class="horizontal ? '-inset-x-1 inset-y-0 pointer-coarse:-inset-x-3' : '-inset-y-1 inset-x-0 pointer-coarse:-inset-y-3'"
         aria-hidden="true"
       ></span>
       <span
         v-if="!props.disabled"
-        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 no-hover:opacity-100"
         :class="[horizontal ? 'flex-col' : 'flex-row', dragging ? 'opacity-100' : '']"
         aria-hidden="true"
       >

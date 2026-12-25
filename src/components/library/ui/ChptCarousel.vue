@@ -4,9 +4,9 @@
     :aria-label="props.ariaLabel"
     class="chpt-carousel relative overflow-hidden rounded-lg bg-surface-tertiary"
     :style="{ height: props.height }"
-    @mouseenter="hovering = true"
-    @mouseleave="hovering = false"
-    @focusin="focusWithin = true"
+    @pointerenter="hovering = true"
+    @pointerleave="hovering = false"
+    @focusin="onFocusIn"
     @focusout="onFocusOut"
     @keydown="onKeydown"
   >
@@ -64,7 +64,8 @@
         <ChptIcon :size="24" color="current">chevron_right</ChptIcon>
       </button>
 
-      <div v-if="props.indicators" class="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/40 px-2 py-1.5">
+      <div v-if="props.indicators" class="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/40 px-2 py-1.5"
+        :class="roomy ? 'pointer-coarse:gap-4 pointer-coarse:px-3 pointer-coarse:py-2' : ''">
         <button
           v-for="(_, i) in props.items"
           :key="i"
@@ -72,7 +73,7 @@
           :aria-label="t.carousel.slide(i + 1)"
           :aria-current="i === current ? 'true' : undefined"
           class="h-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-black"
-          :class="i === current ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'"
+          :class="[i === current ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80', roomy ? 'touch-target' : '']"
           @click="goTo(i)"
         ></button>
       </div>
@@ -100,7 +101,7 @@ import { isInnerKey } from '../shared/typing'
  * ```
  *
  * 照 WAI-ARIA carousel：
- *   - 自動播放時第一個可聚焦元素是暫停鈕；滑鼠停留或焦點在輪播裡時自動暫停
+ *   - 自動播放時第一個可聚焦元素是暫停鈕；滑鼠停留、手指按著、或用鍵盤移到裡面時自動暫停
  *   - 自動輪播時 aria-live="off"（不要每幾秒打斷報讀一次），手動切換時 polite
  *   - 每一張是 role="group" aria-roledescription="slide"，看不到的那幾張 inert（不會被 Tab 到）
  *   - 指示點是一般按鈕，目前那張 aria-current；焦點在輪播裡時 ← → 也能切換
@@ -142,6 +143,9 @@ useKeepFocus()
 const inner = ref(props.modelValue ?? 0)
 const current = computed(() => Math.min(Math.max(0, props.modelValue ?? inner.value), Math.max(0, props.items.length - 1)))
 
+/** 指示點：張數不多時，用手指就拉開一點、按得準；很多張時排不下，用左右箭頭 */
+const roomy = computed(() => props.items.length <= 10)
+
 const hovering = ref(false)
 const focusWithin = ref(false)
 const userPaused = ref(false)
@@ -171,7 +175,13 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'ArrowLeft') prev()
   else if (event.key === 'ArrowRight') next()
   else return
+  focusWithin.value = true
   event.preventDefault()
+}
+
+/** 用鍵盤移進來才停。點箭頭、指示點焦點也會進來，但那是要看下一張，不是要停在這裡 */
+function onFocusIn(event: FocusEvent): void {
+  focusWithin.value = !!(event.target as Element).matches(':focus-visible')
 }
 
 function onFocusOut(event: FocusEvent): void {

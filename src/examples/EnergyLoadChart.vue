@@ -84,11 +84,11 @@
       <rect :x="M.l" :y="M.t" :width="plotW" :height="plotH" fill="transparent" data-hit @pointermove="onMove" @pointerleave="onLeave" />
     </svg>
 
-    <ul v-if="props.data.length && effectiveView === 'overlay'" class="flex flex-wrap gap-1.5 text-xs" :aria-label="t.daysLabel" data-days>
+    <ul v-if="props.data.length && effectiveView === 'overlay'" class="flex flex-wrap gap-1.5 text-xs pointer-coarse:gap-y-2" :aria-label="t.daysLabel" data-days>
       <li v-for="(d, i) in days" :key="d.key">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-stroke-default aria-pressed:font-semibold aria-pressed:text-content-primary"
+          class="touch-target inline-flex items-center gap-1.5 rounded-md border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-stroke-default aria-pressed:font-semibold aria-pressed:text-content-primary"
           :aria-pressed="d.key === focusKey"
           :data-day="d.key"
           @click="focusKey = d.key"

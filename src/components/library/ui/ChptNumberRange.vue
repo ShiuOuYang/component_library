@@ -1,16 +1,16 @@
 <template>
   <!-- max-w-full：放在 flex 容器裡時跟著容器縮，窄螢幕不會被裁掉 -->
   <div class="flex max-w-full min-w-0 flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</span>
+    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary">{{ props.label }}</span>
     <div
       role="group"
       :aria-labelledby="groupLabelledBy"
       :aria-describedby="groupDescribedBy"
-      class="flex items-center gap-2"
+      class="flex flex-wrap items-center gap-2"
       :class="props.fullWidth ? 'w-full' : 'w-80 max-w-full'"
       data-number-range
     >
-      <div class="min-w-0 flex-1">
+      <div class="flex-1" :class="halfWidth">
         <ChptInputNumber
           ref="startInput"
           :model-value="value[0]"
@@ -33,7 +33,7 @@
         />
       </div>
       <span class="shrink-0 text-content-tertiary" aria-hidden="true">{{ props.separator }}</span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-1" :class="halfWidth">
         <ChptInputNumber
           :model-value="value[1]"
           :min="props.min"
@@ -126,6 +126,13 @@ const props = withDefaults(defineProps<ChptNumberRangeProps>(), {
   readonly: false,
   fullWidth: false,
   errorText: '',
+})
+
+/** 每一格至少這麼寬（有 −、＋ 按鈕時多留一點）；排不下就換行，不會縮到連數字都看不到 */
+const halfWidth = computed(() => {
+  if (!props.controls) return 'min-w-16'
+  const size: ComponentSize = props.size ?? 'sm'
+  return size === 'xs' ? 'min-w-[6.5rem]' : size === 'sm' ? 'min-w-[7.5rem]' : 'min-w-[9rem]'
 })
 
 const emit = defineEmits<{

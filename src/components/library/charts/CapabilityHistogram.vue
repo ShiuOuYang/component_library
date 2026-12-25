@@ -904,9 +904,13 @@ defineExpose({
   }
 }
 
-.ch-handle:hover,
 .ch-handle:focus-visible {
   stroke: rgb(var(--t-stroke-focus) / 0.35);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-handle:hover {
+    stroke: rgb(var(--t-stroke-focus) / 0.35);
+  }
 }
 
 .ch-range {
@@ -946,8 +950,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ch-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ch-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ch-link:focus-visible {

@@ -39,7 +39,7 @@
               <th scope="row" class="min-w-32 whitespace-nowrap px-2 py-1.5 text-left font-normal">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded text-left font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  class="touch-target inline-flex items-center gap-1 rounded text-left font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                   :aria-expanded="open === s.id"
                   :aria-controls="`${uid}-d-${s.id}`"
                   data-open

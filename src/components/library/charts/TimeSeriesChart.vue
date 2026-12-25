@@ -1055,8 +1055,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ts-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ts-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ts-link:focus-visible {

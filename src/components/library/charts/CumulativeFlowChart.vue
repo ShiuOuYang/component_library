@@ -484,8 +484,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.cfd-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cfd-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cfd-svg:focus-visible .cfd-focus {

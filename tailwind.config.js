@@ -168,6 +168,10 @@ export default {
       minHeight: Object.fromEntries(
         Object.entries(control).map(([size, g]) => [`control-${size}`, g.height])
       ),
+      // 固定寬度的方形圖示鈕（工具列）：h-control-sm w-control-sm
+      width: Object.fromEntries(
+        Object.entries(control).map(([size, g]) => [`control-${size}`, g.height])
+      ),
       /**
        * 純圖示按鈕（× / ‹ / › 這類沒有文字的）要用
        * `h-control-xs min-w-control-xs` 做成正方形。

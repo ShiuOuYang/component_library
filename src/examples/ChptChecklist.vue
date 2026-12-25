@@ -176,7 +176,7 @@
               <button
                 v-if="!props.readonly && !props.disabled"
                 type="button"
-                class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-surface-primary text-content-secondary shadow ring-1 ring-stroke-default hover:text-danger"
+                class="touch-target-sm absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-surface-primary text-content-secondary shadow ring-1 ring-stroke-default hover:text-danger"
                 :aria-label="t.checklist.removePhoto(item.label, pi + 1)"
                 @click="removePhoto(item, pi)"
               >

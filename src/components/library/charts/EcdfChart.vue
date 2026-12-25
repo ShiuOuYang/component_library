@@ -772,8 +772,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ecdf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ecdf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ecdf-link:focus-visible {

@@ -992,9 +992,13 @@ defineExpose({ containerRef })
   text-align: left;
 }
 
-.pie-legend-item:hover,
 .pie-legend-item.is-active {
   background: rgb(var(--t-surface-secondary));
+}
+@media (hover: hover) and (pointer: fine) {
+  .pie-legend-item:hover {
+    background: rgb(var(--t-surface-secondary));
+  }
 }
 
 .pie-swatch {

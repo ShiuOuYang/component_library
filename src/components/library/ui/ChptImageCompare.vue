@@ -10,7 +10,7 @@
             min="0"
             max="100"
             step="5"
-            class="w-28 accent-[rgb(var(--t-accent))]"
+            class="w-28 accent-[rgb(var(--t-accent))] pointer-coarse:h-control-sm"
             :value="opacity"
             v-disabled="difference"
             :aria-valuetext="`${opacity}%`"

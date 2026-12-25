@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 

@@ -231,9 +231,11 @@ defineExpose({ add, remove, move })
   color: rgb(var(--t-content-tertiary));
 }
 
-.list-btn:hover:not(:disabled, [aria-disabled='true']) {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-content-primary));
+@media (hover: hover) and (pointer: fine) {
+  .list-btn:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-content-primary));
+  }
 }
 
 .list-btn:is(:disabled, [aria-disabled='true']) {

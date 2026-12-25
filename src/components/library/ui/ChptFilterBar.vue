@@ -101,6 +101,10 @@ function handleChange(key: string, value: string): void {
 
 <style scoped>
 /* ⚠️ 原本是舊品牌的綠色（#33A276）—— 品牌色 2026-09-06 已改成藍色，這裡沒跟著改 */
-select:hover { border-color: rgb(var(--t-stroke-medium)); }
+@media (hover: hover) and (pointer: fine) {
+  select:hover {
+    border-color: rgb(var(--t-stroke-medium));
+  }
+}
 select:focus { box-shadow: 0 0 0 3px rgb(var(--t-stroke-focus) / 0.25); }
 </style>

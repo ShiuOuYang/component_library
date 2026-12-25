@@ -46,7 +46,7 @@
               <button
                 v-if="props.closable"
                 type="button"
-                class="flex items-center cursor-pointer text-content-tertiary hover:text-content-primary transition-colors"
+                class="flex items-center cursor-pointer text-content-tertiary hover:text-content-primary transition-colors touch-target-md"
                 :aria-label="t.common.close"
                 @click="handleClose"
               >
@@ -178,7 +178,7 @@
 
           <div
             v-if="props.resizable && !isMaximized && !isMinimized && mode === 'window'"
-            class="absolute bottom-0 right-0 flex w-4 h-4 items-end justify-end touch-none cursor-se-resize opacity-60 hover:opacity-100 transition-opacity [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-8"
+            class="absolute bottom-0 right-0 flex w-4 h-4 items-end justify-end touch-none cursor-se-resize opacity-60 hover:opacity-100 transition-opacity pointer-coarse:h-8 pointer-coarse:w-8"
             @pointerdown="startResize"
           >
             <svg class="w-4 h-4 text-content-tertiary rotate-45" fill="currentColor" viewBox="0 0 20 20">

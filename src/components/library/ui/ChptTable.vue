@@ -21,7 +21,7 @@
           <button
             v-if="searchQuery"
             type="button"
-            class="absolute right-1 inline-flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="absolute right-1 inline-flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
             :aria-label="t.table.clearSearch"
             @click="clearSearch"
           >
@@ -37,7 +37,7 @@
             <span class="font-medium text-content-secondary">{{ locale.selectedCount(selectedKeySet.size) }}</span>
             <button
               type="button"
-              class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
               @click="clearSelection"
             >{{ locale.clear }}</button>
             <slot name="selection-actions" :keys="[...selectedKeySet]" :rows="selectedRows" :clear="clearSelection"></slot>
@@ -80,7 +80,7 @@
           <template #content>
             <ul class="max-h-64 overflow-y-auto text-sm" role="list">
               <li v-for="leaf in settingLeaves" :key="leaf.id">
-                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary">
+                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary pointer-coarse:py-2">
                   <input
                     type="checkbox"
                     class="table-check"
@@ -95,7 +95,7 @@
             <div class="mt-2 flex justify-end border-t border-stroke-light pt-2">
               <button
                 type="button"
-                class="rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
                 @click="resetColumnSettings"
               >{{ t.table.resetColumns }}</button>
             </div>
@@ -157,16 +157,17 @@
                 :class="[props.headerBgGradient, { 'has-divider': expandEnabled, 'is-fixed': hasFixedStart }]"
                 :style="leadFixedStyle(expandEnabled ? 1 : 0)"
               >
-                <input
-                  v-if="!singleSelect"
-                  type="checkbox"
-                  class="table-check"
-                  :checked="pageSelectionState === 'all'"
-                  :indeterminate="pageSelectionState === 'some'"
-                  v-disabled="selectablePageKeys.length === 0"
-                  :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
-                  @change="togglePageSelection"
-                />
+                <label v-if="!singleSelect" class="check-hit">
+                  <input
+                    type="checkbox"
+                    class="table-check"
+                    :checked="pageSelectionState === 'all'"
+                    :indeterminate="pageSelectionState === 'some'"
+                    v-disabled="selectablePageKeys.length === 0"
+                    :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
+                    @change="togglePageSelection"
+                  />
+                </label>
                 <span v-else class="sr-only">{{ locale.select }}</span>
               </th>
             </template>
@@ -319,16 +320,18 @@
                     </button>
                   </td>
                   <td v-if="selectionEnabled" class="lead-col" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(expandEnabled ? 1 : 0)">
-                    <input
-                      :type="singleSelect ? 'radio' : 'checkbox'"
-                      class="table-check"
-                      :name="singleSelect ? `${uid}-select` : undefined"
-                      :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
-                      v-disabled="!canSelectRow(item)"
-                      :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
-                      @click.stop
-                      @change="toggleRow(item, index + renderStart)"
-                    />
+                    <!-- 手指點整格都是勾選（見 .check-hit），不會按偏變成點整列 -->
+                    <label class="check-hit" @click.stop>
+                      <input
+                        :type="singleSelect ? 'radio' : 'checkbox'"
+                        class="table-check"
+                        :name="singleSelect ? `${uid}-select` : undefined"
+                        :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
+                        v-disabled="!canSelectRow(item)"
+                        :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
+                        @change="toggleRow(item, index + renderStart)"
+                      />
+                    </label>
                   </td>
                   <td
                     v-for="(column, ci) in displayColumns"
@@ -346,7 +349,7 @@
                       <button
                         v-if="metaOf(item)?.hasChildren"
                         type="button"
-                        class="tree-toggle"
+                        class="tree-toggle touch-target-sm"
                         :aria-expanded="metaOf(item)?.expanded"
                         :aria-label="metaOf(item)?.expanded ? locale.collapseRow : locale.expandRow"
                         @click.stop="toggleTreeRow(item, index + renderStart)"
@@ -2329,8 +2332,10 @@ watch(displayColumns, (newColumns) => {
   background-color: v-bind('props.evenRowBgColor');
 }
 
-:deep(tbody tr:hover) {
-  background-color: v-bind('props.hoverRowBgColor');
+@media (hover: hover) and (pointer: fine) {
+  :deep(tbody tr:hover) {
+    background-color: v-bind('props.hoverRowBgColor');
+  }
 }
 
 /*
@@ -2356,8 +2361,10 @@ watch(displayColumns, (newColumns) => {
   background-color: rgb(var(--t-danger-subtle)) !important;
 }
 
-:deep(.warning-row:hover) {
-  background-color: rgb(var(--t-danger-subtle-hover)) !important;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.warning-row:hover) {
+    background-color: rgb(var(--t-danger-subtle-hover)) !important;
+  }
 }
 
 /* 指標未達標的樣式 */
@@ -2403,9 +2410,11 @@ watch(displayColumns, (newColumns) => {
   user-select: none;
 }
 
-.leaf-cell.is-sortable:hover {
-  background-image: none;
-  background-color: rgb(var(--t-accent-subtle-hover));
+@media (hover: hover) and (pointer: fine) {
+  .leaf-cell.is-sortable:hover {
+    background-image: none;
+    background-color: rgb(var(--t-accent-subtle-hover));
+  }
 }
 
 .leaf-cell:focus-visible {
@@ -2436,8 +2445,10 @@ watch(displayColumns, (newColumns) => {
   transition: opacity 0.15s, color 0.15s;
 }
 
-.leaf-cell.is-sortable:hover .sort-arrows path {
-  opacity: 0.9;
+@media (hover: hover) and (pointer: fine) {
+  .leaf-cell.is-sortable:hover .sort-arrows path {
+    opacity: 0.9;
+  }
 }
 
 .sort-indicator.is-asc .arrow-up,
@@ -2566,6 +2577,23 @@ watch(displayColumns, (newColumns) => {
   opacity: 0.4;
 }
 
+.check-hit {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* 勾選框只有 16px，手指常常按偏變成點整列：用手指時整格都算（滑鼠照舊） */
+@media (pointer: coarse) {
+  .lead-col:not(.is-fixed) {
+    position: relative;
+  }
+  .check-hit::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
 .expand-toggle {
   display: inline-flex;
   align-items: center;
@@ -2588,10 +2616,20 @@ watch(displayColumns, (newColumns) => {
   font: inherit;
   color: inherit;
   border-bottom: 1px dashed transparent;
+  /* 點兩下是編輯，不要放大頁面 */
+  touch-action: manipulation;
 }
-.cell-edit-trigger:hover {
-  border-bottom-color: rgb(var(--t-stroke-medium));
-  background-color: rgb(var(--t-surface-primary) / 0.6);
+@media (hover: hover) and (pointer: fine) {
+  .cell-edit-trigger:hover {
+    border-bottom-color: rgb(var(--t-stroke-medium));
+    background-color: rgb(var(--t-surface-primary) / 0.6);
+  }
+}
+/* 沒有滑鼠可以滑過：虛線一直在，才看得出來這格可以改 */
+@media not all and (hover: hover) and (pointer: fine) {
+  .cell-edit-trigger {
+    border-bottom-color: rgb(var(--t-stroke-medium));
+  }
 }
 .cell-editor {
   display: flex;
@@ -2624,9 +2662,11 @@ watch(displayColumns, (newColumns) => {
   text-align: start;
 }
 
-.expand-toggle:hover {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-content-primary));
+@media (hover: hover) and (pointer: fine) {
+  .expand-toggle:hover {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-content-primary));
+  }
 }
 
 .table-check:focus-visible,
@@ -2687,13 +2727,36 @@ tr.is-clickable {
   background-color: rgb(var(--t-stroke-default));
 }
 
-.col-resizer:hover::after,
 .col-resizer:focus-visible::after {
   top: 0;
   height: 100%;
   width: 2px;
   left: 2px;
   background-color: rgb(var(--t-accent-solid));
+}
+@media (hover: hover) and (pointer: fine) {
+  .col-resizer:hover::after {
+    top: 0;
+    height: 100%;
+    width: 2px;
+    left: 2px;
+    background-color: rgb(var(--t-accent-solid));
+  }
+}
+
+/* 手指：7px 抓不到，左右各多一點（線還是畫在欄界上）；往上下滑照樣捲頁面 */
+@media (pointer: coarse) {
+  .col-resizer {
+    right: -12px;
+    width: 24px;
+    touch-action: pan-y;
+  }
+  .col-resizer::after {
+    left: 11.5px;
+  }
+  .col-resizer:focus-visible::after {
+    left: 11px;
+  }
 }
 
 /* ===== 固定欄 =====
@@ -2717,8 +2780,10 @@ tfoot :deep(.is-fixed) {
   background-color: v-bind('props.evenRowBgColor');
 }
 
-:deep(tbody tr:hover > td.is-fixed) {
-  background-color: v-bind('props.hoverRowBgColor');
+@media (hover: hover) and (pointer: fine) {
+  :deep(tbody tr:hover > td.is-fixed) {
+    background-color: v-bind('props.hoverRowBgColor');
+  }
 }
 
 :deep(tbody tr.is-selected > td.is-fixed) {
@@ -2799,9 +2864,11 @@ tfoot.is-sticky-foot {
   color: rgb(var(--t-content-secondary));
 }
 
-.tree-toggle:hover {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-content-primary));
+@media (hover: hover) and (pointer: fine) {
+  .tree-toggle:hover {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-content-primary));
+  }
 }
 
 .tree-toggle:focus-visible {

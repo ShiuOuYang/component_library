@@ -75,7 +75,7 @@
             <span
               v-for="h in CROP_HANDLES"
               :key="h"
-              class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm before:absolute before:content-[''] [@media(pointer:coarse)]:before:-inset-2.5"
+              class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm before:absolute before:content-[''] pointer-coarse:before:-inset-2.5"
               :style="{ ...handlePos(h), background: 'rgb(var(--t-accent-solid))', border: '1px solid rgb(255 255 255 / 0.9)', cursor: `${h}-resize` }"
               :data-handle="h"
               aria-hidden="true"

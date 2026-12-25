@@ -1265,8 +1265,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ssm-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ssm-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ssm-link:focus-visible {

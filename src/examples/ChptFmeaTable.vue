@@ -222,7 +222,7 @@
               <ul class="flex flex-col gap-2">
                 <li v-for="a in r.actions ?? []" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-primary px-2 py-1.5" :data-action="a.id">
                   <template v-if="props.editable">
-                    <label class="inline-flex items-center gap-1 text-xs text-content-secondary">
+                    <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
                       <input type="checkbox" :checked="!!a.done" class="rounded border-stroke-default" @change="patchAction(r, a.id, { done: ($event.target as HTMLInputElement).checked })" />
                       {{ t.fmea.done }}
                     </label>

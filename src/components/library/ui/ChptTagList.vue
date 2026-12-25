@@ -28,7 +28,7 @@
             <button
               type="button"
               v-bind="attrs"
-              class="inline-flex items-center rounded-full bg-surface-tertiary font-medium text-content-secondary hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="inline-flex items-center rounded-full bg-surface-tertiary font-medium text-content-secondary hover:bg-surface-secondary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
               :class="SIZE[props.size]"
             >
               +{{ hidden.length }}<span class="sr-only">{{ moreText }}</span>

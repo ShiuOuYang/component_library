@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -60,7 +60,7 @@
               v-if="!props.disabled"
               type="button"
               tabindex="-1"
-              class="inline-flex rounded text-content-secondary hover:text-content-primary"
+              class="touch-target inline-flex rounded text-content-secondary hover:text-content-primary"
               :aria-label="t.removeTag(labelOf(v))"
               data-remove-tag
               @mousedown.prevent.stop
@@ -107,7 +107,7 @@
           type="button"
           tabindex="-1"
           :aria-label="t.clear"
-          class="inline-flex text-content-tertiary hover:text-content-primary"
+          class="touch-target-y-sm inline-flex text-content-tertiary hover:text-content-primary"
           data-clear
           @mousedown.prevent.stop
           @click.stop="clearAll"

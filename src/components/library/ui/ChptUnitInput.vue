@@ -1,6 +1,6 @@
 <template>
   <div class="flex max-w-full min-w-0 flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''" data-unit-input>
-    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary whitespace-nowrap" @click="focus()">{{ props.label }}</span>
+    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary" @click="focus()">{{ props.label }}</span>
     <div class="flex items-start gap-1" :class="props.fullWidth ? 'w-full' : 'w-56 max-w-full'">
       <div class="min-w-0 flex-1">
         <ChptInputNumber

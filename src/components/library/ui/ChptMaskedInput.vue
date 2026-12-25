@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -64,7 +64,7 @@
         v-if="props.clearable && state.value && !props.disabled && !props.readonly"
         type="button"
         :aria-label="t.clear"
-        class="absolute right-2 z-[1] text-content-tertiary hover:text-content-primary"
+        class="touch-target-sm absolute right-2 z-[1] text-content-tertiary hover:text-content-primary"
         @click="clear"
       >
         <ChptIcon :size="16">close</ChptIcon>

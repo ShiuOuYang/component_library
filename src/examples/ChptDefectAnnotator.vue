@@ -139,7 +139,7 @@
             <button
               v-if="interactive"
               type="button"
-              class="flex-shrink-0 rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary hover:text-danger"
+              class="touch-target-sm flex-shrink-0 rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary hover:text-danger"
               :aria-label="t.defect.removeN(i + 1)"
               @click="remove(m.id)"
             >

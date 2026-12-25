@@ -640,8 +640,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.rb-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rb-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .rb-link:focus-visible {

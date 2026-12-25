@@ -801,12 +801,14 @@ defineExpose({
   background-color: rgb(var(--t-surface-primary));
 
   // 🔧 指到的格子用內框標示：原本的陰影要墊高 z-index 才看得到，格子裡的提示框就會被固定的列標題蓋住
-  &:hover::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
-    pointer-events: none;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
+      pointer-events: none;
+    }
   }
 
   // 只在外圍顯示座標軸標籤
@@ -874,9 +876,11 @@ defineExpose({
   background-color: rgb(var(--t-surface-primary) / 0.85);
   color: rgb(var(--t-content-secondary));
 
-  &:hover {
-    color: rgb(var(--t-content-primary));
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: rgb(var(--t-content-primary));
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {
@@ -891,8 +895,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.gf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .gf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .gf-link:focus-visible {

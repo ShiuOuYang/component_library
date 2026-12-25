@@ -44,7 +44,7 @@
               <button
                 v-if="cell(c, row.id)"
                 type="button"
-                class="rounded px-1 font-mono tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded px-1 font-mono tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-y-sm"
                 :class="cell(c, row.id)!.excluded ? 'text-content-tertiary line-through' : outlierSet.has(cell(c, row.id)!) ? 'bg-warning-subtle text-warning-on-subtle' : 'text-content-primary hover:bg-surface-tertiary'"
                 v-disabled="disabled"
                 :aria-pressed="!!cell(c, row.id)!.excluded"

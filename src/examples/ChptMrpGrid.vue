@@ -36,7 +36,7 @@
                 type="number"
                 min="0"
                 inputmode="numeric"
-                class="w-16 rounded border border-stroke-default bg-surface-primary px-1 py-0.5 text-right text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="h-control-xs w-16 rounded border border-stroke-default bg-surface-primary px-1 text-right text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                 v-value.lazy="r[row] || ''"
                 :aria-label="t.cellLabel(t.rows[row], props.periods[i])"
                 :data-input="`${row}:${i}`"

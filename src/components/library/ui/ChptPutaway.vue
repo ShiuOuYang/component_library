@@ -80,7 +80,7 @@
             <span class="line-through">{{ task.location }}</span> → <span class="font-medium text-warning">{{ task.actualLocation }}</span>
           </template>
           <template v-else>{{ task.location }}</template>
-          <button v-if="task.done && !disabled" type="button" class="ml-2 align-middle text-content-tertiary hover:text-content-primary" :aria-label="t.undo(task.item)" data-putaway-undo @click="undo(task.id)">
+          <button v-if="task.done && !disabled" type="button" class="ml-2 align-middle text-content-tertiary hover:text-content-primary touch-target-sm" :aria-label="t.undo(task.item)" data-putaway-undo @click="undo(task.id)">
             <ChptIcon :size="16" color="current">undo</ChptIcon>
           </button>
         </span>

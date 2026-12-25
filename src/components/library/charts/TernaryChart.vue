@@ -27,7 +27,7 @@
         :key="z.key"
         :type="props.zoneSelectable ? 'button' : undefined"
         class="inline-flex items-center gap-1 tabular-nums"
-        :class="props.zoneSelectable ? 'rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle' : ''"
+        :class="props.zoneSelectable ? 'rounded px-1.5 py-0.5 pointer-coarse:py-1 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle' : ''"
         :aria-pressed="props.zoneSelectable ? zoneIndex === i : undefined"
         data-zone-count
         @click="props.zoneSelectable && setZone(zoneIndex === i ? null : i)"
@@ -773,8 +773,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.tc-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .tc-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .tc-link:focus-visible {

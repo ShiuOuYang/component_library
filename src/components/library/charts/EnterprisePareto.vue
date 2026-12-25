@@ -993,8 +993,10 @@ onMounted(() => emit('chart-ready'))
   color: rgb(var(--t-accent));
 }
 
-.ep-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ep-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ep-link:focus-visible,

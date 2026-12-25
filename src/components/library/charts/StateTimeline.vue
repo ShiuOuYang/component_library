@@ -1206,8 +1206,10 @@ defineExpose({
   padding: 0 0.25rem;
 }
 
-.stl-filter:hover {
-  background: rgb(var(--t-surface-secondary));
+@media (hover: hover) and (pointer: fine) {
+  .stl-filter:hover {
+    background: rgb(var(--t-surface-secondary));
+  }
 }
 
 .stl-filter.is-active {
@@ -1231,8 +1233,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.stl-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .stl-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .stl-panel {

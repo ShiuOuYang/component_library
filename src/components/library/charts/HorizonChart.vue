@@ -646,8 +646,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.hz-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .hz-link:hover {
+    text-decoration: underline;
+  }
 }
 .hz-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

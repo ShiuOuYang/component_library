@@ -84,7 +84,7 @@
 
     <!-- 站位圖 -->
     <div class="flex items-center gap-2 text-sm">
-      <label class="inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
+      <label class="touch-target inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
         <input v-model="attentionOnly" type="checkbox" class="h-4 w-4 accent-[rgb(var(--t-accent-solid))]" />
         {{ t.feeder.attentionOnly }}
       </label>

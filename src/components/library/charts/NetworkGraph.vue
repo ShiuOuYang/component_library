@@ -915,8 +915,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.ng-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ng-link:hover {
+    text-decoration: underline;
+  }
 }
 .ng-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

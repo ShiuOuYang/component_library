@@ -198,7 +198,7 @@
                 <option v-for="r in [0, 90, 180, 270]" :key="r" :value="r">{{ r }}°</option>
               </select>
             </label>
-            <label class="ld-field flex-row items-center gap-1 self-end pb-1">
+            <label class="touch-target ld-field flex-row items-center gap-1 self-end pb-1">
               <input type="checkbox" :checked="!!single.locked" data-prop="locked" @change="patch({ locked: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.locked }}</span>
             </label>
@@ -222,7 +222,7 @@
                 </select>
               </label>
             </div>
-            <label class="ld-field flex-row items-center gap-1">
+            <label class="touch-target ld-field flex-row items-center gap-1">
               <input type="checkbox" :checked="!!single.bold" data-prop="bold" @change="patch({ bold: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.bold }}</span>
             </label>
@@ -241,7 +241,7 @@
                   <option value="code39">Code 39</option>
                 </select>
               </label>
-              <label class="ld-field flex-row items-center gap-1 self-end pb-1">
+              <label class="touch-target ld-field flex-row items-center gap-1 self-end pb-1">
                 <input type="checkbox" :checked="!!single.showText" data-prop="showText" @change="patch({ showText: ($event.target as HTMLInputElement).checked })" />
                 <span>{{ t.ld.showText }}</span>
               </label>
@@ -264,7 +264,7 @@
                 <input type="number" step="0.5" min="0" class="ld-input" v-value.lazy="single.radius ?? 0" data-prop="radius" @change="setNum('radius', $event)" />
               </label>
             </div>
-            <label v-if="single.type === 'rect'" class="ld-field flex-row items-center gap-1">
+            <label v-if="single.type === 'rect'" class="touch-target ld-field flex-row items-center gap-1">
               <input type="checkbox" :checked="!!single.fill" data-prop="fill" @change="patch({ fill: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.fill }}</span>
             </label>

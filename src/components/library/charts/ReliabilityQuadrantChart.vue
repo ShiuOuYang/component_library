@@ -542,18 +542,25 @@ defineExpose({
     stroke-width: 28px;
   }
 }
-.rq-handle:hover,
 .rq-handle:focus-visible {
   stroke: rgb(var(--t-stroke-focus));
   stroke-opacity: 0.35;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rq-handle:hover {
+    stroke: rgb(var(--t-stroke-focus));
+    stroke-opacity: 0.35;
+  }
 }
 .rq-link {
   border-radius: 0.25rem;
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.rq-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rq-link:hover {
+    text-decoration: underline;
+  }
 }
 .rq-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'" @focusout="onFocusOut">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</label>
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">{{ props.label }}</label>
 
     <div class="relative flex items-center" :class="props.fullWidth ? 'w-full' : 'self-start'">
       <button

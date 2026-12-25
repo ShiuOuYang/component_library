@@ -956,8 +956,10 @@ svg.is-panning * {
   cursor: pointer;
 }
 
-:deep(.legend-item.is-toggleable:hover .legend-text) {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.legend-item.is-toggleable:hover .legend-text) {
+    text-decoration: underline;
+  }
 }
 
 :deep(.legend-item.is-toggleable:focus-visible) {
@@ -986,8 +988,10 @@ svg.is-panning * {
   color: rgb(var(--t-accent));
 }
 
-.dac-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .dac-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .dac-link:focus-visible {
@@ -1017,8 +1021,10 @@ svg.is-panning * {
 }
 
 /* 選取框懸停效果 */
-:deep(.brush-layer .selection:hover) {
-  fill-opacity: 0.25;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.brush-layer .selection:hover) {
+    fill-opacity: 0.25;
+  }
 }
 
 /* overlay 游標樣式 */
@@ -1031,8 +1037,10 @@ svg.is-panning * {
   shape-rendering: crispEdges;
 }
 
-:deep(.trigger-line-layer .trigger-line:hover) {
-  filter: brightness(1.2);
+@media (hover: hover) and (pointer: fine) {
+  :deep(.trigger-line-layer .trigger-line:hover) {
+    filter: brightness(1.2);
+  }
 }
 
 :deep(.trigger-line-layer .trigger-label) {
@@ -1074,9 +1082,11 @@ svg.is-panning * {
   cursor: inherit;
 }
 
-:deep(.x-axis .axis-drag-overlay:hover),
-:deep(.y-axis-left .axis-drag-overlay:hover),
-:deep(.y-axis-right .axis-drag-overlay:hover) {
-  fill: rgb(var(--t-accent-solid) / 0.05);
+@media (hover: hover) and (pointer: fine) {
+  :deep(.x-axis .axis-drag-overlay:hover),
+  :deep(.y-axis-left .axis-drag-overlay:hover),
+  :deep(.y-axis-right .axis-drag-overlay:hover) {
+    fill: rgb(var(--t-accent-solid) / 0.05);
+  }
 }
 </style>

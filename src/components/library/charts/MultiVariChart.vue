@@ -644,8 +644,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.mv-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .mv-link:hover {
+    text-decoration: underline;
+  }
 }
 .mv-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

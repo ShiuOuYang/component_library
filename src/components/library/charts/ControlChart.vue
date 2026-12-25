@@ -1211,8 +1211,10 @@ defineExpose({ getAnalysis, containerRef })
   }
 }
 
-.cc-nav:hover {
-  background: rgb(var(--t-surface-secondary));
+@media (hover: hover) and (pointer: fine) {
+  .cc-nav:hover {
+    background: rgb(var(--t-surface-secondary));
+  }
 }
 
 .cc-link {
@@ -1221,8 +1223,10 @@ defineExpose({ getAnalysis, containerRef })
   color: rgb(var(--t-accent));
 }
 
-.cc-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cc-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cc-nav:focus-visible,

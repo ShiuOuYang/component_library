@@ -10,8 +10,8 @@
     <div
       ref="viewport"
       class="relative min-w-0 flex-1 overflow-hidden"
-      @mouseenter="hovered = true"
-      @mouseleave="hovered = false"
+      @pointerenter="hovered = true"
+      @pointerleave="hovered = false"
       @focusin="focused = true"
       @focusout="focused = false"
     >
