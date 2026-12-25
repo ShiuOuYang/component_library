@@ -265,9 +265,10 @@ import { useLocale } from '../shared/config'
  * 線寬 = 權重、顏色 = 群組（同群組會聚在一起）。
  *
  * - 滑過 / 點選節點：高亮它與相鄰節點、其他淡化；點選後 Shift + 點另一個節點：顯示兩者間最短路徑
- * - 拖曳節點：鄰居跟著調整，放開後釘住（雙擊取消）；拖曳空白處平移、Ctrl + 滾輪縮放、按鈕放大縮小與全覽
+ * - 拖曳節點：鄰居跟著調整，放開後釘住（雙擊放開）；拖曳空白處平移、Ctrl + 滾輪縮放、按鈕放大縮小與全覽
  * - 點圖例隱藏某個群組；節點多時（canvasThreshold）改用 Canvas 繪製
- * - 鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Escape 取消；附隱藏的資料表給螢幕閱讀器
+ * - 鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Escape 取消、Alt + 方向鍵搬動節點（加 Shift 一次多搬一點）、
+ *   Delete 放開釘住的節點；放大後走到畫面外的節點，畫面會跟過去。附隱藏的資料表給螢幕閱讀器
  */
 
 interface NetworkGraphProps {
@@ -707,10 +708,7 @@ const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
     }
     const node = graph.value.byId.get(d.id)
     if (!node) return
-    const [gx, gy] = toGraph(...localPoint(e))
-    Object.assign(node, { x: gx, y: gy, fx: gx, fy: gy })
-    sim?.alpha(0.25).tick(3)
-    version.value++
+    place(node, ...toGraph(...localPoint(e)))
   },
   end: () => {
     dragging.value = false
@@ -733,6 +731,12 @@ const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
     }
   },
 })
+/** 把節點放到這裡並釘住，鄰居跟著動 */
+function place(n: NetworkNode, x: number, y: number): void {
+  Object.assign(n, { x, y, fx: x, fy: y })
+  sim?.alpha(0.25).tick(3)
+  version.value++
+}
 function unpin(n: NetworkNode): void {
   n.fx = null
   n.fy = null
@@ -851,9 +855,21 @@ const kbId = ref<string | null>(null)
 const keyboardFocus = ref<string | null>(null)
 const announcement = ref('')
 const tabStop = computed(() => (kbId.value && order.value.some((n) => n.id === kbId.value) ? kbId.value : (order.value[0]?.id ?? null)))
+/** 放大、平移之後，用鍵盤走到畫面外的節點：移進畫面 */
+function keepInView(n: NetworkNode): void {
+  if (!userView.value) return
+  const { k, x, y } = view.value
+  // 連下面的名稱一起看得到
+  const pad = radius(n) * k + 20
+  const shift = (at: number, size: number) => (at < pad ? pad - at : at > size - pad ? size - pad - at : 0)
+  const dx = shift(n.x * k + x, viewW.value)
+  const dy = shift(n.y * k + y, viewH.value)
+  if (dx || dy) view.value = { k, x: x + dx, y: y + dy }
+}
 function onNodeFocus(e: FocusEvent, n: NetworkNode): void {
   kbId.value = n.id
   keyboardFocus.value = isKeyboardFocus(e) ? n.id : null
+  if (keyboardFocus.value) keepInView(n)
   hoverId.value = n.id
   const nbs = [...graph.value.neighbors.get(n.id)!].map((id) => graph.value.byId.get(id)!.label)
   announcement.value = `${nodeAria(n)}${i18n.value.network.separator}${i18n.value.network.neighbors(nbs.join(i18n.value.network.listSeparator))}`
@@ -862,7 +878,29 @@ function onNodeBlur(): void {
   keyboardFocus.value = null
   hoverId.value = null
 }
+const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+/** Alt + 方向鍵：跟拖曳一樣搬動節點並釘住；不會搬到畫面外面 */
+function nudge(n: NetworkNode, [dx, dy]: [number, number], px: number): void {
+  const step = px / view.value.k
+  const [x0, y0] = toGraph(0, 0)
+  const [x1, y1] = toGraph(viewW.value, viewH.value)
+  const r = radius(n) + 6 / view.value.k
+  const go = (at: number, by: number, lo: number, hi: number) => (by < 0 ? Math.min(at, Math.max(lo + r, at + by)) : by > 0 ? Math.max(at, Math.min(hi - r, at + by)) : at)
+  place(n, go(n.x, dx * step, x0, x1), go(n.y, dy * step, y0, y1))
+  announcement.value = nodeAria(n)
+}
 function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
+  if (e.altKey && MOVES[e.key]) {
+    e.preventDefault()
+    nudge(n, MOVES[e.key], e.shiftKey ? 50 : 10)
+    return
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && n.fx != null) {
+    e.preventDefault()
+    unpin(n)
+    announcement.value = nodeAria(n)
+    return
+  }
   const list = order.value
   const i = list.indexOf(n)
   let next: NetworkNode | undefined

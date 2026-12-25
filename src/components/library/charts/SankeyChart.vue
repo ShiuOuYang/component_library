@@ -29,6 +29,12 @@
               @mouseenter="activeAt = { kind: 'link', source: l.source.id, target: l.target.id }"
               @click="emitLink(l)"
             />
+            <!-- 鍵盤停著的連線：畫在節點與名稱底下，才不會蓋住名稱 -->
+            <g v-if="focusedLink" class="pointer-events-none" data-link-ring>
+              <path :d="sankeyLinkPath(focusedLink)" :style="{ stroke: chartTheme.accent, strokeWidth: Math.max(1, focusedLink.width) + 6 }" />
+              <path :d="sankeyLinkPath(focusedLink)" :style="{ stroke: chartTheme.surface, strokeWidth: Math.max(1, focusedLink.width) + 2 }" />
+              <path :d="sankeyLinkPath(focusedLink)" :style="{ stroke: linkStroke(focusedLink), strokeWidth: Math.max(1, focusedLink.width), strokeOpacity: 0.65 }" />
+            </g>
           </g>
           <!-- 節點 -->
           <g
@@ -91,6 +97,25 @@
             >
               {{ labels.get(n.id)!.text }}<tspan v-if="labels.get(n.id)!.withValue" :style="{ fill: chartTheme.textMuted }" font-size="11">{{ ` ${fmtValue(n.value)}` }}</tspan>
             </text>
+          </g>
+          <!-- 讓鍵盤停在連線上：Tab 先到節點、再到連線，所以另外疊一層在後面；看不見，也不擋滑鼠 -->
+          <g fill="none" stroke="transparent" class="pointer-events-none">
+            <path
+              v-for="l in layout.links"
+              :key="linkKeys[l.index]"
+              :ref="(el) => setLinkEl(linkKeys[l.index], el as SVGPathElement | null)"
+              :d="sankeyLinkPath(l)"
+              :stroke-width="Math.max(1, l.width)"
+              :role="linkRole"
+              :tabindex="linkKeys[l.index] === linkStop ? 0 : -1"
+              :aria-label="linkLines(l).join(', ')"
+              class="outline-none"
+              :data-link-stop="linkKeys[l.index]"
+              @focus="onLinkFocus($event, l)"
+              @blur="onLinkBlur"
+              @keydown="onLinkKeydown($event, l)"
+              @click="emitLink(l)"
+            />
           </g>
         </g>
       </svg>
@@ -162,7 +187,8 @@ import { useLocale } from '../shared/config'
  * - tooltip 顯示數量與佔來源流出的比例
  * - selectable：點節點「追蹤」它的上下游（v-model:selected），圖下方寫出源頭與終點數、流入流出與未流出的損失；再點一次或按清除取消
  * - tooltip 另列「未流出」（流入大於流出的差，例如報廢）與連線佔目標流入的比例；可用 tooltip 插槽自訂
- * - 鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量到上下游，Enter 等同點擊（selectable 時切換追蹤），Esc 先關提示再取消追蹤；目前的節點以 aria-live 念出
+ * - 鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量到上下游，Enter 等同點擊（selectable 時切換追蹤），Esc 先關提示再取消追蹤；目前的節點以 aria-live 念出。
+ *   再按一次 Tab 到連線，方向鍵一樣是同一段的上一條、下一條與上下游最大的那一條
  * - 附一份隱藏的資料表給螢幕閱讀器（每一條流向）
  */
 
@@ -495,6 +521,65 @@ function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
   focusId.value = next.id
   const id = next.id
   void nextTick(() => nodeEls.get(id)?.focus())
+}
+
+// 連線
+const linkEls = new Map<string, SVGPathElement>()
+function setLinkEl(key: string, el: SVGPathElement | null): void {
+  if (el) linkEls.set(key, el)
+  else linkEls.delete(key)
+}
+/** 停在哪一條、是不是用鍵盤移過來的（畫焦點框） */
+const linkAt = ref<string | null>(null)
+const keyboardLink = ref<string | null>(null)
+const linkOf = (key: string | null): SankeyLink | null => (key === null ? null : (layout.value.links.find((l) => linkKeys.value[l.index] === key) ?? null))
+const focusedLink = computed(() => linkOf(keyboardLink.value))
+/** 從同一欄出發的連線，由上到下 */
+const linksFrom = (column: number) => layout.value.links.filter((l) => l.source.column === column).sort((a, b) => a.y0 - b.y0)
+const linkStop = computed(() => (linkOf(linkAt.value) ? linkAt.value : linkKeys.value[linksFrom(0)[0]?.index]))
+/** 沒有人聽 link-click：停在上面只是看數量與比例 */
+const linkRole = computed(() => (instance?.vnode.props?.onLinkClick ? 'button' : 'img'))
+
+function onLinkFocus(event: FocusEvent, l: SankeyLink): void {
+  linkAt.value = linkKeys.value[l.index]
+  keyboardLink.value = isKeyboardFocus(event) ? linkAt.value : null
+  activeAt.value = { kind: 'link', source: l.source.id, target: l.target.id }
+}
+function onLinkBlur(): void {
+  keyboardLink.value = null
+  if (activeAt.value?.kind === 'link') activeAt.value = null
+}
+function onLinkKeydown(event: KeyboardEvent, l: SankeyLink): void {
+  const k = event.key
+  if (k === 'Enter' || k === ' ') {
+    event.preventDefault()
+    emitLink(l)
+    return
+  }
+  if (k === 'Escape') {
+    if (active.value) activeAt.value = null
+    else if (pinnedNode.value) setSelected(null)
+    else return
+    event.preventDefault()
+    return
+  }
+  const beside = linksFrom(l.source.column)
+  const largest = (list: SankeyLink[]) => [...list].sort((a, b) => b.value - a.value)[0]
+  const moves: Record<string, () => SankeyLink | undefined> = {
+    ArrowUp: () => beside[beside.indexOf(l) - 1],
+    ArrowDown: () => beside[beside.indexOf(l) + 1],
+    ArrowLeft: () => largest(l.source.incoming),
+    ArrowRight: () => largest(l.target.outgoing),
+    Home: () => beside[0],
+    End: () => beside[beside.length - 1],
+  }
+  if (!moves[k]) return
+  event.preventDefault()
+  const next = moves[k]()
+  if (!next) return
+  const key = linkKeys.value[next.index]
+  linkAt.value = key
+  void nextTick(() => linkEls.get(key)?.focus())
 }
 
 defineExpose({

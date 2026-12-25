@@ -19,7 +19,7 @@
         :height="svgHeight"
         class="bs-svg block"
         :class="{ 'touch-pan-y touch-pinch-zoom': props.enableRangeSelect }"
-        role="img"
+        :role="groupClickable ? 'group' : 'img'"
         tabindex="0"
         :aria-label="ariaLabel"
         data-plot
@@ -65,31 +65,22 @@
             fill-opacity="0.6"
             aria-hidden="true"
           />
+          <!-- 組名：有人聽 group-click 時也能用 Tab 走到 -->
+          <rect v-if="kbLabel === gi" v-bind="labelRing(gi)" rx="4" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" data-label-ring />
           <text
-            v-if="horizontal"
-            :x="M.l - 8"
-            :y="g.center"
-            dy="0.35em"
-            text-anchor="end"
+            v-bind="horizontal ? { x: M.l - 8, y: g.center, dy: '0.35em', 'text-anchor': 'end' } : { x: g.center, y: svgHeight - M.b + 16, 'text-anchor': 'middle' }"
             font-size="12"
-            class="cursor-pointer"
+            class="cursor-pointer outline-none"
             :style="{ fill: chartTheme.text }"
+            :role="groupClickable ? 'button' : undefined"
+            :tabindex="groupClickable ? (gi === (labelAt ?? 0) ? 0 : -1) : undefined"
+            :aria-label="groupClickable ? groupText(gi) : undefined"
             :data-group-label="gi"
             @mouseenter="enterGroup(gi)"
             @mouseleave="hoverGroup = null"
-            @click="emitGroup(gi)"
-          ><title v-if="shortName(g.label) !== g.label">{{ g.label }}</title>{{ shortName(g.label) }}</text>
-          <text
-            v-else
-            :x="g.center"
-            :y="svgHeight - M.b + 16"
-            text-anchor="middle"
-            font-size="12"
-            class="cursor-pointer"
-            :style="{ fill: chartTheme.text }"
-            :data-group-label="gi"
-            @mouseenter="enterGroup(gi)"
-            @mouseleave="hoverGroup = null"
+            @focus="onLabelFocus($event, gi)"
+            @blur="onLabelBlur"
+            @keydown="onLabelKey($event, gi)"
             @click="emitGroup(gi)"
           ><title v-if="shortName(g.label) !== g.label">{{ g.label }}</title>{{ shortName(g.label) }}</text>
           <g v-if="g.stats" aria-hidden="true">
@@ -268,7 +259,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -281,6 +272,8 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { axisRoom } from './utils/axisLabels'
+import { estimateTextWidth } from './utils/chartText'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   beeswarmDomain,
@@ -312,7 +305,7 @@ import { nameClipper } from '../shared/textClip'
  * - lsl / usl / target 規格線；超出規格的點改用警示色並加外框，tooltip、統計表也寫出「低於下限 / 高於上限」
  * - 點太多放不下時自動把點縮小，仍放不下會提示改用直方圖或箱型圖
  * - 滑過點看 tooltip；滑過組名淡化其他組。鍵盤：Tab 進入後 ← → 在組內依數值移動、↑ ↓ 換組（停在數值最接近的點）、
- *   Home / End、Enter 等同點擊、Esc 關閉；附隱藏的統計表給螢幕閱讀器
+ *   Home / End、Enter 等同點擊、Esc 關閉；有人聽 group-click 時再按 Tab 走到組名。附隱藏的統計表給螢幕閱讀器
  */
 
 export interface BeeswarmChartProps {
@@ -716,6 +709,47 @@ const rangeRect = computed(() => {
 function emitGroup(gi: number): void {
   const g = groups.value[gi]
   if (g) emit('group-click', g)
+}
+// 組名用鍵盤點：有人聽 group-click 時才停得到，整排只佔一個 Tab 停駐點
+const instance = getCurrentInstance()
+const groupClickable = computed(() => !!instance?.vnode.props?.onGroupClick)
+const groupNames = () => groups.value.map((g) => g.name)
+const labelAt = useItemCursor(groupNames)
+/** 用鍵盤停在哪一組的名稱（畫外框） */
+const kbLabel = useItemCursor(groupNames)
+function groupText(gi: number): string {
+  const { name, stats } = groups.value[gi]
+  return i18n.value.chart.titled(groupLabel(name), stats ? `${t.value.n} ${stats.n}${t.value.separator}${t.value.median} ${withUnit(fmt(stats.median))}` : t.value.empty)
+}
+function labelRing(gi: number): { x: number; y: number; width: number; height: number } {
+  const { center, label } = groupViews.value[gi]
+  const width = estimateTextWidth(shortName.value(label), 12) + 8
+  return horizontal.value
+    ? { x: Math.max(1, M.value.l - 4 - width), y: center - 11, width: Math.min(width, M.value.l - 5), height: 22 }
+    : { x: center - width / 2, y: svgHeight.value - M.value.b + 2, width, height: 20 }
+}
+function onLabelFocus(event: FocusEvent, gi: number): void {
+  labelAt.value = gi
+  if (!isKeyboardFocus(event)) return
+  kbLabel.value = gi
+  enterGroup(gi)
+}
+function onLabelBlur(): void {
+  kbLabel.value = null
+  hoverGroup.value = null
+}
+function onLabelKey(event: KeyboardEvent, gi: number): void {
+  const last = groups.value.length - 1
+  const to = { ArrowUp: gi - 1, ArrowLeft: gi - 1, ArrowDown: gi + 1, ArrowRight: gi + 1, Home: 0, End: last }[event.key]
+  if (event.key === 'Enter' || event.key === ' ') emitGroup(gi)
+  else if (to === undefined) return
+  event.preventDefault()
+  // 圖本身也聽方向鍵（逐點看），不要一起動
+  event.stopPropagation()
+  if (to === undefined) return
+  labelAt.value = Math.max(0, Math.min(last, to))
+  const svg = svgRef.value
+  void nextTick(() => svg?.querySelector<SVGElement>('[data-group-label][tabindex="0"]')?.focus())
 }
 
 /** 換組時停在數值最接近的點 */
