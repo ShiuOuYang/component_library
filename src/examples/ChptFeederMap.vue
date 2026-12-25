@@ -1,5 +1,5 @@
 <template>
-  <div class="feeder-map flex flex-col gap-3">
+  <div class="feeder-map flex flex-col gap-3 sr-only-parent">
     <!-- 摘要 -->
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
@@ -84,7 +84,7 @@
 
     <!-- 站位圖 -->
     <div class="flex items-center gap-2 text-sm">
-      <label class="inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
+      <label class="touch-target inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
         <input v-model="attentionOnly" type="checkbox" class="h-4 w-4 accent-[rgb(var(--t-accent-solid))]" />
         {{ t.feeder.attentionOnly }}
       </label>

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="chpt-list rounded-lg bg-surface-primary"
+    class="chpt-list rounded-lg bg-surface-primary sr-only-parent"
     :class="props.bordered ? 'border border-stroke-light' : ''"
     :aria-busy="props.loading || undefined"
   >

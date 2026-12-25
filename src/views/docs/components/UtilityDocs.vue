@@ -41,7 +41,7 @@
             <div class="p-4 sm:p-6">
               <h3 class="text-lg font-semibold text-content-primary">{{ shellTitle }}</h3>
               <p class="mt-2 text-sm text-content-secondary">主內容區自己捲動；側欄和頁首固定。左上角的按鈕在寬螢幕時收合側欄，在窄螢幕時打開選單。</p>
-              <div class="mt-4 grid gap-3 sm:grid-cols-3">
+              <div class="mt-4 grid gap-3 grid-cols-1 sm:grid-cols-3">
                 <div v-for="n in 9" :key="n" class="h-20 rounded-lg border border-stroke-light bg-surface-primary"></div>
               </div>
             </div>
@@ -134,7 +134,7 @@
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCarousel 輪播</h2>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留或焦點在裡面時自動暫停。
+          <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留、手指按著、或用鍵盤移到裡面時自動暫停。
         </p>
         <ChptCarousel :items="notices" aria-label="廠區公告" autoplay :interval="4000" height="12rem">
           <template #default="{ item }">
@@ -761,7 +761,7 @@
             </div>
           </template>
           <div class="overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" tabindex="0" role="region" aria-label="出貨明細">
-            <table class="w-full min-w-[32rem] text-sm">
+            <table class="w-full min-w-[32rem] text-sm sr-only-parent">
               <caption class="sr-only">2026/12/06 出貨明細</caption>
               <thead>
                 <tr class="border-b border-stroke-default text-left text-content-secondary">

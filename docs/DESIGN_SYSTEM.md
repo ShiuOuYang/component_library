@@ -140,7 +140,7 @@ selection.transition().duration(duration.chartUpdate)
   否則深色模式下那一塊不會跟著翻轉。由 `npm run check:theme` 在 CI 擋住。
 - **不要用 `display: none`(`class="hidden"`) 藏可聚焦元素**（例如 file input）。
   `display: none` 的元素不在可聚焦序列裡，鍵盤使用者完全無法操作（WCAG 2.1.1）。
-  要視覺上隱藏但保留可聚焦性請用 `sr-only`。
+  要視覺上隱藏但保留可聚焦性請用 `sr-only`，外面那一層加 `sr-only-parent`（見「只給螢幕閱讀器的文字」）。
 
 ## 控制項高度（按鈕 / 輸入框 / 下拉）
 
@@ -188,6 +188,59 @@ selection.transition().duration(duration.chartUpdate)
 > 為什麼要有這組 token：原本沒有「一顆按鈕該多高」的基準，每個元件各自寫
 > padding，`ChptButton` 的 `sm` 只有 24px（全庫 47 處在用），還有 8px / 10px
 > 這種點不到的尺寸。沒有基準可對齊時，新寫的（含 AI 生成的）按鈕只能自己猜。
+
+## 手機、平板與觸控螢幕
+
+以下都由 `tokensPlugin` 與 `tailwind.config.js` 提供，`tests/shared/noMouseRules.spec.ts` 檢查全部元件與範例。
+
+### 手指按得到：`touch-target`
+
+欄位裡的清除鈕、標籤的 ×、排序箭頭不能做到 32px 高，會把版面撐開。加上 `touch-target`，
+畫面上看起來一樣大，手指能按的範圍往外多一圈：
+
+| class | 能按的範圍 | 用在 |
+|---|---|---|
+| `touch-target` | 24×24 | 旁邊就有別的按鈕的小圖示（標籤的 ×、圖例） |
+| `touch-target-sm` / `-md` / `-lg` | 32 / 40 / 48 | 四周有空間的 |
+| `touch-target-y` / `-y-sm` / `-y-md` / `-y-lg` | 高 24 / 32 / 40 / 48，寬至少 24 | 左右並排、貼得很近的（分段按鈕、頁籤） |
+| `touch-target-[28px]` | 自己給 | |
+
+- 只在主要用手指操作的裝置生效（`pointer: coarse`），滑鼠點得到的範圍不變。
+- 往外多出來的不要超過跟旁邊控制項的距離：重疊的地方算後面那一個的。會換行的一排按鈕加 `pointer-coarse:gap-y-2`。
+- 範圍是用 `::before` 畫的。`<input>`、`<select>` 沒有 `::before`；自己或外層有 `overflow-hidden`、`truncate` 的會被切掉。
+  這兩種改用真的內距：`pointer-coarse:py-1.5`、`pointer-coarse:min-w-control-xs`。
+- `w-control-*`、`h-control-*`、`min-w-control-*` 的控制項本來就夠大，不用加。
+
+### 沒有滑鼠也看得到：`no-hover:`
+
+```html
+<!-- ✅ 滑過才出現；沒有滑鼠時一直看得到，用鍵盤移到時也看得到 -->
+<button class="touch-target-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100">
+
+<!-- ❌ 手機上永遠看不到 -->
+<button class="opacity-0 group-hover:opacity-100">
+```
+
+- `hover:`、`group-hover:` 只在有滑鼠時生效（`future: { hoverOnlyWhenSupported: true }`）。
+  手指點一下之後，瀏覽器會一直當作「滑過」，直到點別的地方：按鈕看起來像還按著。
+- `<style>` 裡的 `:hover` 也一樣，放進 `@media (hover: hover) and (pointer: fine) { … }`。
+
+### 只給螢幕閱讀器的文字：`sr-only-parent`
+
+`sr-only` 是絕對定位。外面都沒有定位的元素時，它的位置是相對整份文件算的，不會跟著內容區捲動：
+內容區自己捲的版面會多出一大段空白；藏起來的 checkbox、檔案選擇框一得到焦點，瀏覽器就把整頁捲到那裡，
+點一下開關，畫面變成一片空白。
+
+- 裡面有 `sr-only` 的那一層加 `sr-only-parent`。跟 `relative` 的差別是使用端給元件的 `absolute`、`fixed`、`sticky` 還是有效。
+- 元件最外層就是 `sr-only`（報讀區）、外面是誰不知道的，寫成 `sr-only fixed`。
+
+### 不撐寬、不跑出畫面
+
+- `grid` 除了 `md:grid-cols-2` 也要寫 `grid-cols-1`。沒寫的話手機上是一欄 `auto`，會被裡面最寬的東西撐開。
+- `<fieldset>` 加 `min-w-0`：瀏覽器預設它不會比內容窄。
+- 用 `absolute` 定位的浮出面板加 `v-stay-in-view`（`shared/stayInView.ts`，寫在 `v-show` 後面），靠近畫面邊緣時會推回來。
+- 點選之後上方會多出一行的（工具列、已選筆數），用 `useSteadyPlace`（`shared/useSteadyPlace.ts`）讓手指底下的內容留在原位；
+  整天按同一顆按鈕的（碼錶、計數、秤重），直接把那一行的位置留著。
 
 ## 深色模式
 

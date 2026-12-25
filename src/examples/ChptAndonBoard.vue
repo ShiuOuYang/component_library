@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="andon-board flex flex-col gap-3 bg-surface-primary" :class="isFullscreen ? 'h-full overflow-auto p-6' : ''">
+  <div ref="rootRef" class="andon-board flex flex-col gap-3 bg-surface-primary sr-only-parent" :class="isFullscreen ? 'h-full overflow-auto p-6' : ''">
     <!-- 摘要：各原因進行中的數量、時鐘、全螢幕 -->
     <div class="flex flex-wrap items-center gap-2" :class="tv ? 'text-lg' : 'text-sm'">
       <h3 v-if="props.title" class="font-semibold text-content-primary" :class="tv ? 'text-2xl' : 'text-base'">{{ props.title }}</h3>
@@ -70,7 +70,7 @@
             :class="tv ? 'text-base' : 'text-xs'"
             v-disabled="s.active.some((c) => c.type === ty.key)"
             :aria-label="t.andon.raise(s.station.name, ty.label)"
-            @click="raise(s.station.id, ty.key)"
+            @click="pressRaise(s.station.id, ty.key, $event)"
           >
             <span class="material-symbols-outlined text-base" aria-hidden="true">{{ ty.icon ?? 'notifications' }}</span>{{ ty.label }}
           </button>
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { playAlarmTone } from '@/examples/utils/alarm'
@@ -105,6 +105,7 @@ import {
 } from '@/examples/utils/andon'
 import { vDisabled } from '@/components/library/shared/disabled'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { holdPlace } from '@/components/library/shared/useSteadyPlace'
 
 /**
  * ChptAndonBoard（CHPT 主題） - 安東看板
@@ -232,6 +233,12 @@ function raise(stationId: string, type: string): void {
   if (next === props.modelValue) return
   update(next)
   emit('raise', next[next.length - 1])
+}
+/** 新的呼叫排在按鈕上方：按鈕留在原位，連點兩下才不會按到「回應」 */
+function pressRaise(stationId: string, type: string, event: MouseEvent): void {
+  const settle = holdPlace(event.currentTarget as Element)
+  raise(stationId, type)
+  void nextTick(settle)
 }
 function respond(c: AndonCall): void {
   if (props.readonly) return

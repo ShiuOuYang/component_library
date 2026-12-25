@@ -1,7 +1,7 @@
 <template>
   <div ref="rootEl" class="rounded-lg border border-stroke-light bg-surface-primary" role="region" :aria-label="props.label ?? t.label" data-text-diff>
     <div v-if="props.toolbar" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stroke-light px-3 py-2">
-      <p class="flex items-center gap-2 text-xs text-content-secondary" data-text-diff-stats>
+      <p class="flex items-center gap-2 text-xs text-content-secondary sr-only-parent" data-text-diff-stats>
         <span class="font-medium text-success-on-subtle" aria-hidden="true">+{{ stats.added + stats.changed }}</span>
         <span class="font-medium text-danger-on-subtle" aria-hidden="true">−{{ stats.removed + stats.changed }}</span>
         <span class="sr-only sm:not-sr-only">{{ t.stats(stats.added, stats.removed, stats.changed) }}</span>
@@ -25,7 +25,7 @@
       role="group"
       :aria-label="`${leftTitle} / ${rightTitle}`"
     >
-      <table class="w-full border-collapse font-mono text-xs leading-5" :class="props.wrap ? 'table-fixed' : ''">
+      <table class="w-full border-collapse font-mono text-xs leading-5 sr-only-parent" :class="props.wrap ? 'table-fixed' : ''">
         <!-- 並排 -->
         <template v-if="mode === 'split'">
           <colgroup>
@@ -49,7 +49,7 @@
               </tr>
               <tr v-else :id="rowId(item.index)" tabindex="-1" :class="rowClass" :data-text-diff-line="lines[item.index].type">
                 <td :class="[numClass, leftBg(lines[item.index])]">{{ lines[item.index].leftNo ?? '' }}</td>
-                <td :class="[textClass, leftBg(lines[item.index])]">
+                <td class="sr-only-parent" :class="[textClass, leftBg(lines[item.index])]">
                   <template v-if="lines[item.index].left != null">
                     <span v-if="lines[item.index].type !== 'equal'" class="sr-only">{{ t.status[lines[item.index].type === 'changed' ? 'changed' : 'removed'] }}</span>
                     <template v-if="lines[item.index].leftParts">
@@ -59,7 +59,7 @@
                   </template>
                 </td>
                 <td :class="[numClass, 'border-l border-stroke-light', rightBg(lines[item.index])]">{{ lines[item.index].rightNo ?? '' }}</td>
-                <td :class="[textClass, rightBg(lines[item.index])]">
+                <td class="sr-only-parent" :class="[textClass, rightBg(lines[item.index])]">
                   <template v-if="lines[item.index].right != null">
                     <span v-if="lines[item.index].type !== 'equal'" class="sr-only">{{ t.status[lines[item.index].type === 'changed' ? 'changed' : 'added'] }}</span>
                     <template v-if="lines[item.index].rightParts">
@@ -108,7 +108,7 @@
                   <td :class="numClass">{{ lines[item.index].leftNo }}</td>
                   <td :class="numClass" />
                   <td class="select-none text-center text-danger-on-subtle" aria-hidden="true">−</td>
-                  <td :class="textClass">
+                  <td class="sr-only-parent" :class="textClass">
                     <span class="sr-only">{{ t.status.removed }}</span>
                     <template v-if="lines[item.index].leftParts">
                       <template v-for="(p, pi) in lines[item.index].leftParts" :key="pi"><del v-if="p.changed" :class="delClass">{{ p.text }}</del><template v-else>{{ p.text }}</template></template>
@@ -126,7 +126,7 @@
                   <td :class="numClass">{{ lines[item.index].type === 'equal' ? lines[item.index].leftNo : '' }}</td>
                   <td :class="numClass">{{ lines[item.index].rightNo }}</td>
                   <td class="select-none text-center text-success-on-subtle" aria-hidden="true">{{ lines[item.index].type === 'equal' ? '' : '+' }}</td>
-                  <td :class="textClass">
+                  <td class="sr-only-parent" :class="textClass">
                     <span v-if="lines[item.index].type !== 'equal'" class="sr-only">{{ t.status.added }}</span>
                     <template v-if="lines[item.index].rightParts">
                       <template v-for="(p, pi) in lines[item.index].rightParts" :key="pi"><ins v-if="p.changed" :class="insClass">{{ p.text }}</ins><template v-else>{{ p.text }}</template></template>

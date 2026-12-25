@@ -1,8 +1,8 @@
 <template>
-  <div class="bump-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="bump-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 比較兩期：選起訖期，右側變化改成這兩期之間，下方列出進步、退步最多的 -->
-    <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" :data-export-ignore="compareLocal ? undefined : ''" data-compare-bar>
+    <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2" :data-export-ignore="compareLocal ? undefined : ''" data-compare-bar>
       <span>{{ i18n.bump.compare }}</span>
       <select :value="compareLocal ? compareLocal[0] : ''" :class="selectCls" :aria-label="i18n.bump.compareFrom" data-compare-from @change="pickPeriod(0, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ i18n.bump.compareNone }}</option>
@@ -13,7 +13,7 @@
         <option value="">{{ i18n.bump.compareNone }}</option>
         <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
       </select>
-      <button v-if="compareLocal" type="button" class="bp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
+      <button v-if="compareLocal" type="button" class="bp-link touch-target" data-export-ignore data-clear-compare @click="setCompare(null)">{{ i18n.bump.clearCompare }}</button>
     </div>
     <div ref="containerRef" v-scroll-region.hint class="chart-scroller relative grid grid-cols-1 overflow-x-auto overflow-y-hidden" :style="{ minHeight: `${chartHeight}px` }">
       <p v-if="!rows.length || !props.periods.length" class="flex items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.bump.empty }}</p>
@@ -187,13 +187,13 @@
     <div v-if="compareLocal" class="flex flex-col gap-1 text-xs" data-movers>
       <span class="font-medium text-content-primary" data-compare-summary>{{ compareSummary }}</span>
       <span v-if="!gainers.length && !decliners.length" class="text-content-tertiary" data-no-movers>{{ i18n.bump.noMovers }}</span>
-      <div v-for="grp in moverGroups" :key="grp.key" class="flex flex-wrap items-center gap-1" :data-mover-group="grp.key">
+      <div v-for="grp in moverGroups" :key="grp.key" class="flex flex-wrap items-center gap-1 pointer-coarse:gap-y-2" :data-mover-group="grp.key">
         <span class="text-content-secondary">{{ grp.label }}</span>
         <button
           v-for="m in grp.items"
           :key="m.name"
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="inline-flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
           :aria-pressed="selectedName === m.name"
           :aria-label="i18n.bump.moverLabel(m.name, m.from, m.to, changeWords(m.change))"
           :data-mover="m.name"
@@ -762,8 +762,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.bp-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .bp-link:hover {
+    text-decoration: underline;
+  }
 }
 .bp-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

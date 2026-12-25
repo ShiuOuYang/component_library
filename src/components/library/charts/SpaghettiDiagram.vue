@@ -1,5 +1,5 @@
 <template>
-  <div class="spaghetti-diagram flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="spaghetti-diagram flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div v-if="props.title || hasBaseline" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <div v-if="hasBaseline" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
@@ -174,7 +174,7 @@
         <div class="mb-1 flex flex-wrap items-baseline gap-x-3">
           <span class="font-semibold text-content-primary">{{ stationPanel.label }}</span>
           <span class="tabular-nums text-content-secondary" data-station-visits>{{ t.visits(stationPanel.flows.visits, stationPanel.flows.edges.length) }}</span>
-          <button type="button" class="sd-link ml-auto" data-export-ignore data-close-station @click="setStation(null)">{{ t.close }}</button>
+          <button type="button" class="sd-link ml-auto touch-target" data-export-ignore data-close-station @click="setStation(null)">{{ t.close }}</button>
         </div>
         <p v-if="!stationPanel.flows.edges.length" class="text-content-tertiary">{{ t.noFlows }}</p>
         <ol v-else class="flex flex-col gap-0.5 text-content-secondary">
@@ -207,7 +207,7 @@
               >
                 <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': focusRoute === r.id }">
                   <span class="mr-1.5 inline-block h-1 w-3 rounded-full align-middle" :style="{ background: colorOf(r.id) }" aria-hidden="true"></span>
-                  <button type="button" class="sd-row-pick" :aria-pressed="focusRoute === r.id" :data-pick-route="r.id" @click="toggleRoute(r.id)">{{ r.label }}</button>
+                  <button type="button" class="sd-row-pick touch-target" :aria-pressed="focusRoute === r.id" :data-pick-route="r.id" @click="toggleRoute(r.id)">{{ r.label }}</button>
                 </th>
                 <td class="px-2 py-1 text-right tabular-nums text-content-primary">{{ dist(r.length) }}</td>
                 <td class="px-2 py-1 text-right tabular-nums text-content-primary">{{ r.count }}</td>
@@ -239,7 +239,7 @@
       <!-- 選到的路線、站點：寫在最下面，點圖、圖例或表格時都不會往下跳 -->
       <p v-if="selRouteLabel || selStationLabel" class="flex items-center gap-1 text-xs text-content-primary" data-selected-text>
         {{ t.selectedText([selRouteLabel, selStationLabel].filter(Boolean).join(t.sep)) }}
-        <button type="button" class="sd-link" data-export-ignore data-clear-selection @click="clearAll">{{ t.clear }}</button>
+        <button type="button" class="sd-link touch-target" data-export-ignore data-clear-selection @click="clearAll">{{ t.clear }}</button>
       </p>
     </template>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
@@ -749,9 +749,11 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.sd-link:hover,
-.sd-row-pick:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .sd-link:hover,
+  .sd-row-pick:hover {
+    text-decoration: underline;
+  }
 }
 .sd-row-pick {
   color: inherit;

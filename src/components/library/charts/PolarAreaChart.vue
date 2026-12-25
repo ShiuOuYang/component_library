@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="polar-area-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="polar-area-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -124,21 +124,21 @@
       </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
-      <div v-if="props.selectable" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range-panel>
+      <div v-if="props.selectable" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-range-panel>
         <template v-if="rangeSummary">
           <span class="font-medium text-content-primary" data-range-label>{{ t.rangeLabel(rangeSummary.from, rangeSummary.to, rangeSummary.count) }}</span>
           <span class="tabular-nums" data-range-stats>{{ rangeStatsText }}</span>
-          <button type="button" class="pa-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+          <button type="button" class="pa-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         </template>
         <span v-else class="text-content-tertiary" data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
       </div>
 
-      <div v-if="grouped" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
+      <div v-if="grouped" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
         <button
           v-for="(g, gi) in allGroups"
           :key="g"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
           :class="isHidden(g) ? 'line-through opacity-60' : ''"
           :aria-pressed="!isHidden(g)"
           :title="isHidden(g) ? i18n.chart.show(g) : i18n.chart.hide(g)"
@@ -587,8 +587,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.pa-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .pa-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .pa-link:focus-visible {

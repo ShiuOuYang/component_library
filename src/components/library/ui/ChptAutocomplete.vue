@@ -1,6 +1,6 @@
 <template>
-  <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+  <div class="flex flex-col gap-1 sr-only-parent" :class="props.fullWidth ? 'w-full' : ''">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -50,7 +50,7 @@
         type="button"
         tabindex="-1"
         :aria-label="t.clear"
-        class="absolute right-2 inline-flex text-content-tertiary hover:text-content-primary"
+        class="touch-target-sm absolute right-2 inline-flex text-content-tertiary hover:text-content-primary"
         @mousedown.prevent
         @click="clear"
       >
@@ -63,6 +63,7 @@
         role="listbox"
         :aria-label="props.label || props.placeholder || t.autocomplete.label"
         :aria-busy="loading || undefined"
+        v-stay-in-view
         class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="isOpen ? '' : 'hidden'"
         @mousedown.prevent
@@ -121,6 +122,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptAutocomplete（CHPT 主題） - 自動完成輸入框

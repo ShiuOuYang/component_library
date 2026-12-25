@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="histogram-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="histogram-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="hasData" class="text-xs text-content-secondary" data-bin-info>{{ t.binInfo(num(result.bins.length), num(result.width), unitText) }}</span>
@@ -138,12 +138,12 @@
       </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
-      <div v-if="props.series.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
+      <div v-if="props.series.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
         <button
           v-for="(s, si) in props.series"
           :key="s.name"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
           :class="isHidden(si) ? 'line-through opacity-60' : ''"
           :aria-pressed="!isHidden(si)"
           :title="isHidden(si) ? i18n.chart.show(s.name) : i18n.chart.hide(s.name)"

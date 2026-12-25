@@ -1,5 +1,5 @@
 <template>
-  <div class="doe-effects-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="doe-effects-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <div class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.viewLabel">
@@ -225,9 +225,9 @@
         </div>
       </slot>
     </div>
-    <p v-if="selectedEffect" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selectedEffect" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selectedTerm(termText(selectedEffect)) }}
-      <button type="button" class="doe-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="doe-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
     <p v-if="ready && view === 'interaction'" class="text-xs text-content-tertiary">{{ t.interactionHint }}</p>
 
@@ -629,8 +629,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.doe-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .doe-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .doe-link:focus-visible {

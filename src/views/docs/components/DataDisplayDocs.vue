@@ -416,7 +416,7 @@
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptBarcode } from '@/components/library'</code>
         </p>
         <div class="flex flex-wrap items-start gap-6">
-          <div class="space-y-3">
+          <div class="min-w-0 max-w-full space-y-3">
             <ChptBarcode ref="barcodeRef" :value="barcodeValue" :format="barcodeFormat" :check-digit="barcodeFormat === 'code39'" />
             <div class="flex flex-wrap items-center gap-2">
               <ChptSegmented v-model="barcodeFormat" :options="[{ label: 'Code 128', value: 'code128' }, { label: 'Code 39', value: 'code39' }]" aria-label="條碼格式" size="xs" />

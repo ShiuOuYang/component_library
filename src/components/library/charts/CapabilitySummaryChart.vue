@@ -3,9 +3,9 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 等級的數量，點一下只看那一級（可複選） -->
-      <ul class="flex flex-wrap gap-1.5" :aria-label="t.filterLabel" data-counts>
+      <ul class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2" :aria-label="t.filterLabel" data-counts>
         <li v-for="lv in shownLevels" :key="lv">
-          <button type="button" class="cap-badge" :class="[BADGE, LEVEL_BADGE[lv]]" :aria-pressed="activeLevels.includes(lv)" :data-count="lv" @click="toggleLevel(lv)">{{ t.levels[lv] }} {{ t.count(counts[lv]) }}</button>
+          <button type="button" class="cap-badge touch-target" :class="[BADGE, LEVEL_BADGE[lv]]" :aria-pressed="activeLevels.includes(lv)" :data-count="lv" @click="toggleLevel(lv)">{{ t.levels[lv] }} {{ t.count(counts[lv]) }}</button>
         </li>
       </ul>
       <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -32,7 +32,7 @@
 
     <div v-if="filtering" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-filter-info>
       <span class="tabular-nums" aria-live="polite">{{ sorted.length ? t.shown(sorted.length, rows.length) : t.noMatch }}</span>
-      <button type="button" class="cap-link" data-export-ignore data-clear-filter @click="clearFilter">{{ t.clearFilter }}</button>
+      <button type="button" class="cap-link touch-target" data-export-ignore data-clear-filter @click="clearFilter">{{ t.clearFilter }}</button>
     </div>
 
     <div ref="containerRef" class="relative">
@@ -418,8 +418,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.cap-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cap-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cap-link:focus-visible {
@@ -427,8 +429,10 @@ defineExpose({
   outline-offset: 1px;
 }
 
-.cap-badge:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cap-badge:hover {
+    text-decoration: underline;
+  }
 }
 .cap-badge[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px currentColor;

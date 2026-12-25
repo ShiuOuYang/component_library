@@ -5,7 +5,7 @@
     class="chpt-menu bg-surface-primary"
     :class="
       horizontal
-        ? 'h-12 border-b border-stroke-light'
+        ? 'min-h-12 border-b border-stroke-light'
         : [
             'flex flex-col transition-[width] duration-200',
             // 收合時子選單往右浮出，不能被自己的 overflow 裁掉
@@ -16,7 +16,7 @@
     :style="!horizontal && props.width && !props.collapsed ? { width: props.width } : undefined"
     @focusout="onFocusOut"
   >
-    <ul class="flex" :class="horizontal ? 'h-full flex-row items-stretch gap-1 px-2' : 'flex-col gap-0.5 py-2'">
+    <ul class="flex" :class="horizontal ? 'min-h-full flex-row flex-wrap items-stretch gap-1 px-2' : 'flex-col gap-0.5 py-2'">
       <ChptMenuNode v-for="item in props.items" :key="item.key" :item="item" :level="0" :parent-key="null" />
     </ul>
   </nav>

@@ -95,7 +95,7 @@
         />
         <span class="text-content-disabled">|</span>
         <button type="button"
-          class="tb-btn !w-7"
+          class="tb-btn !w-7 shrink-0"
           @click.stop="toggleFxPanel"
           :title="i18n.excelEditor.insertFunction"
         >
@@ -150,7 +150,7 @@
     >
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-semibold text-content-secondary">{{ i18n.excelEditor.chooseFunction }}</span>
-        <button type="button" class="text-xs text-content-tertiary hover:text-content-primary" @click="showFxPanel = false">✕</button>
+        <button type="button" class="touch-target text-xs text-content-tertiary hover:text-content-primary" :aria-label="i18n.common.close" @click="showFxPanel = false">✕</button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-1.5 max-h-40 overflow-auto">
         <button type="button"
@@ -287,7 +287,7 @@
         <button
           v-else
           type="button"
-          class="px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target-y px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-current="idx === activeSheetIndex ? 'true' : undefined"
           @click.stop="switchSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"
@@ -2798,6 +2798,8 @@ defineExpose({
   @apply flex items-center justify-center w-6 h-6 text-lg font-bold text-content-tertiary hover:text-success hover:bg-success-subtle rounded transition-colors;
 }
 .sheet-tab {
+  /* 點兩下是改名，不要放大頁面 */
+  touch-action: manipulation;
   @apply flex items-center gap-1 px-1 py-0.5 text-sm text-content-secondary border border-stroke-default rounded-md cursor-pointer transition-colors;
 }
 .sheet-tab.active {
@@ -2805,6 +2807,11 @@ defineExpose({
 }
 .sheet-close {
   @apply flex items-center justify-center w-4 h-4 text-xs rounded hover:bg-surface-primary/20;
+}
+@media (pointer: coarse) {
+  .sheet-close {
+    @apply w-6 h-6;
+  }
 }
 
 .sheet-rename-input {

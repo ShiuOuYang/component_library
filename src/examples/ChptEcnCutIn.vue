@@ -1,9 +1,9 @@
 <template>
-  <section class="ecn-cut-in flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="ecn-cut-in flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 :id="`${uid}-title`" class="text-base font-semibold text-content-primary">{{ props.title || t.title }}</h3>
       <span v-if="props.ecnNo" class="font-semibold tabular-nums text-content-secondary">{{ props.ecnNo }}</span>
-      <span class="inline-flex items-center gap-1 text-content-primary" data-parts>
+      <span class="inline-flex items-center gap-1 text-content-primary sr-only-parent" data-parts>
         <span class="tabular-nums">{{ props.oldPart }}</span>
         <span class="material-symbols-outlined text-base text-content-tertiary" aria-hidden="true">arrow_forward</span>
         <span class="sr-only">{{ t.to }}</span>
@@ -11,7 +11,7 @@
       </span>
     </div>
 
-    <div class="grid gap-3 lg:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
       <!-- 舊料處置 -->
       <div v-scroll-region class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="min-w-full border-collapse text-xs">

@@ -1,5 +1,5 @@
 <template>
-  <div class="vsm flex flex-col gap-3 text-sm">
+  <div class="vsm flex flex-col gap-3 text-sm sr-only-parent">
     <!-- 標題與摘要 -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>

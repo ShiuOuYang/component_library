@@ -43,7 +43,7 @@
             給 <code>total</code>（目標 800 件）時，沒塗滿的格子是「未完成」。<code>show-headline</code> 在圖例上方用大字顯示第一類的比例。
             這裡是三條線各自的進度，用 <code>:rows="5" :cols="20"</code> 改成扁長的格子。
           </p>
-          <div class="grid gap-4 md:grid-cols-3">
+          <div class="grid gap-4 grid-cols-1 md:grid-cols-3">
             <div v-for="line in lines" :key="line.name" class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
               <WaffleChart
                 :data="[{ label: '已完成', value: line.done }]"

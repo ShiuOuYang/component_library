@@ -1,5 +1,5 @@
 <template>
-  <section class="ncr-disposition flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="ncr-disposition flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <!-- 單頭 -->
     <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
       <h3 :id="`${uid}-title`" class="text-base font-semibold text-content-primary">{{ props.title || t.title }} <span class="tabular-nums">{{ props.ncr.no }}</span></h3>
@@ -123,7 +123,7 @@
     </div>
 
     <!-- 金額與簽核 -->
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <div class="rounded-lg border border-stroke-light bg-surface-secondary p-3">
         <h4 class="mb-1.5 text-xs font-semibold text-content-secondary">{{ t.costTitle }}</h4>
         <dl class="flex flex-col gap-1 text-xs" data-cost>

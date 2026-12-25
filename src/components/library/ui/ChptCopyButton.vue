@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-flex">
+  <span class="inline-flex sr-only-parent">
   <button
     type="button"
     :aria-label="props.label ? undefined : copied ? t.copy.copiedSubject(ariaSubject) : t.copy.copySubject(ariaSubject)"

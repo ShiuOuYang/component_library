@@ -1,12 +1,12 @@
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4 sr-only-parent">
     <!-- 步驟列：走過的步驟可以點回去 -->
     <nav :aria-label="t.navLabel">
       <ol class="flex items-center gap-1 overflow-x-auto pb-1">
         <li v-for="(s, i) in props.steps" :key="s.key" class="flex min-w-0 shrink-0 items-center" :class="i < props.steps.length - 1 ? 'flex-1' : ''">
           <button
             type="button"
-            class="group flex items-center gap-2 rounded-md px-1 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
+            class="group flex items-center gap-2 rounded-md px-1 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default sr-only-parent"
             v-disabled="!canGoTo(i)"
             :aria-current="i === current ? 'step' : undefined"
             :data-step-nav="s.key"

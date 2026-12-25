@@ -261,7 +261,7 @@ const prerequisites = [
   {
     name: 'Tailwind + postcss-import',
     type: '建置設定',
-    desc: '設計令牌經 tailwind.config.js 的 tokensPlugin 注入；darkMode 必須設為 class',
+    desc: '設計令牌經 tailwind.config.js 的 tokensPlugin 注入；darkMode 必須設為 class；future.hoverOnlyWhenSupported 設為 true，手指點過的按鈕才不會卡在滑過的顏色',
   },
 ]
 

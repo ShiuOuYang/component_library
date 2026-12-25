@@ -1,14 +1,14 @@
 <template>
-  <div ref="containerRef" class="forest-plot-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="forest-plot-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span data-confidence>{{ t.confidence(confText) }}</span>
-      <span v-if="props.filterable && hasReference && statusOptions.length" class="inline-flex flex-wrap items-center gap-1.5" role="group" :aria-label="t.filterBy" data-status-filters>
+      <span v-if="props.filterable && hasReference && statusOptions.length" class="inline-flex flex-wrap items-center gap-1.5 pointer-coarse:gap-y-2" role="group" :aria-label="t.filterBy" data-status-filters>
         <button
           v-for="o in statusOptions"
           :key="o.value"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
           :aria-pressed="filterActive.includes(o.value)"
           :data-filter-status="o.value"
           @click="toggleStatus(o.value)"
@@ -17,7 +17,7 @@
         </button>
         <template v-if="filterActive.length">
           <span class="tabular-nums" data-filter-info>{{ t.shownOf(rows.length, allRows.length) }}</span>
-          <button type="button" class="fp-link" data-export-ignore data-clear-filter @click="setStatusFilter([])">{{ t.clearFilter }}</button>
+          <button type="button" class="fp-link touch-target" data-export-ignore data-clear-filter @click="setStatusFilter([])">{{ t.clearFilter }}</button>
         </template>
       </span>
       <span v-else-if="countText" class="tabular-nums" data-status-counts>{{ countText }}</span>
@@ -146,11 +146,11 @@
         </div>
       </slot>
     </div>
-    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(labelText(selRow.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
@@ -596,8 +596,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.fp-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .fp-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .fp-link:focus-visible {

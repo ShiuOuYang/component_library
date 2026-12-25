@@ -46,7 +46,7 @@
         v-if="showClear"
         type="button"
         :aria-label="t.clear"
-        class="absolute right-2 inline-flex rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="touch-target-sm absolute right-2 inline-flex rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         data-search-clear
         @mousedown.prevent
         @click="clear(true)"
@@ -61,6 +61,7 @@
     <!-- 最近搜尋：listbox 一直在 DOM（aria-controls 要指得到），沒開時隱藏 -->
     <div
       v-if="hasRecent"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 w-full min-w-[14rem] overflow-hidden rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       :class="isOpen ? '' : 'hidden'"
       data-search-popup
@@ -69,7 +70,7 @@
         <span :id="`${id}-recent`" class="text-xs font-medium text-content-tertiary">{{ t.recent }}</span>
         <button
           type="button"
-          class="rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target-sm rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           data-search-clear-recent
           @mousedown.prevent
           @click="clearRecent"
@@ -134,6 +135,7 @@ import { formatHotkey, isMac } from '../shared/commandSearch'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 defineOptions({ name: 'ChptSearchInput' })
 

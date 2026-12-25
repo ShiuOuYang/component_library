@@ -1,19 +1,29 @@
 <template>
-  <!-- 觸發區域：左側邊緣的細長條 -->
   <div
+    ref="root"
     class="fixed left-0 top-1/2 -translate-y-1/2 z-50 transition-all duration-300"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
+    @pointerenter="onPointerEnter"
+    @pointerleave="onPointerLeave"
+    @focusout="onFocusOut"
+    @keydown.esc="onEscape"
   >
-    <!-- 永久可見的觸發條 -->
-    <div
-      class="w-1.5 h-40 bg-gradient-to-b from-primary-400 via-primary-500 to-primary-400 opacity-50 hover:opacity-90 hover:w-2 transition-all duration-300 cursor-pointer rounded-r-full shadow-lg"
-    ></div>
+    <!-- 永久可見的觸發條：只有 6px 寬，用手指時往右多 18px 都算 -->
+    <button
+      ref="trigger"
+      type="button"
+      class="relative block w-1.5 h-40 bg-gradient-to-b from-primary-400 via-primary-500 to-primary-400 opacity-50 hover:opacity-90 hover:w-2 transition-all duration-300 cursor-pointer rounded-r-full shadow-lg focus:outline-none focus-visible:w-2 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-stroke-focus pointer-coarse:before:absolute pointer-coarse:before:inset-y-0 pointer-coarse:before:left-0 pointer-coarse:before:w-6 pointer-coarse:before:content-['']"
+      :aria-label="props.title ?? t.pageSwitcher.title"
+      :aria-expanded="isExpanded"
+      :aria-controls="isExpanded ? panelId : undefined"
+      data-page-trigger
+      @click="onTriggerClick"
+    ></button>
 
     <!-- 展開的菜單面板 -->
     <transition name="slide-fade">
       <div
         v-if="isExpanded"
+        :id="panelId"
         class="absolute left-2 top-0 bg-surface-primary/95 backdrop-blur-md rounded-r-xl shadow-2xl border-2 border-accent-subtle-border overflow-hidden"
         style="min-width: 220px"
       >
@@ -31,6 +41,8 @@
             v-for="page in resolvedPages"
             :key="page.path"
             @click="navigateToPage(page.path)"
+            class="page-option"
+            :aria-current="isCurrentPage(page.path) ? 'page' : undefined"
             :class="[
               'w-full px-4 py-2.5 text-left text-sm transition-all duration-200 flex items-center gap-3',
               isCurrentPage(page.path)
@@ -63,7 +75,11 @@
 
         <!-- 底部提示 -->
         <div class="px-4 py-2 bg-surface-secondary text-xs text-content-tertiary border-t border-stroke-light">
-          {{ props.footerHint ?? t.pageSwitcher.footerHint }}
+          <template v-if="props.footerHint !== undefined">{{ props.footerHint }}</template>
+          <template v-else>
+            <span class="no-hover:hidden">{{ t.pageSwitcher.footerHint }}</span>
+            <span class="hidden no-hover:inline">{{ t.pageSwitcher.footerHintTouch }}</span>
+          </template>
         </div>
       </div>
     </transition>
@@ -71,7 +87,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, type VNode } from 'vue'
+import { ref, computed, onBeforeUnmount, useId, useTemplateRef, type VNode } from 'vue'
+import { onClickOutside } from '@vueuse/core'
+import { isTouch } from '../shared/touchDrag'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -80,6 +98,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  * ChptPageSwitcher（CHPT 主題） - 側邊頁面切換器
  *
  * 左側邊緣滑出面板，支援自訂頁面清單與標題。
+ * 滑鼠移到細長條上就打開、移開收起；鍵盤（Tab 到細長條按 Enter）與手指按一下打開，Esc 或點外面收起。
  *
  * 導覽方式（依序取用第一個可用的）：
  *   1. 監聽 @select 事件自行處理
@@ -126,6 +145,11 @@ const { router, currentPath } = useOptionalRouter()
 
 // 狀態
 const isExpanded = ref(false)
+const panelId = `${useId()}-panel`
+const root = useTemplateRef<HTMLElement>('root')
+const trigger = useTemplateRef<HTMLElement>('trigger')
+/** 滑鼠在上面：面板是移上去打開的，按下細長條不要又收起來 */
+let hovering = false
 let hideTimeout: ReturnType<typeof setTimeout> | null = null
 let collapseTimeout: ReturnType<typeof setTimeout> | null = null
 
@@ -136,19 +160,56 @@ function isCurrentPage(path: string): boolean {
   return props.activePath !== undefined ? props.activePath === path : currentPath.value === path
 }
 
-function handleMouseEnter(): void {
-  if (hideTimeout) {
-    clearTimeout(hideTimeout)
-    hideTimeout = null
-  }
+function clearTimers(): void {
+  if (hideTimeout) clearTimeout(hideTimeout)
+  if (collapseTimeout) clearTimeout(collapseTimeout)
+  hideTimeout = null
+  collapseTimeout = null
+}
+
+function open(): void {
+  clearTimers()
   isExpanded.value = true
 }
 
-function handleMouseLeave(): void {
-  hideTimeout = setTimeout(() => {
-    isExpanded.value = false
-  }, 300)
+function close(): void {
+  clearTimers()
+  isExpanded.value = false
 }
+
+function onPointerEnter(event: PointerEvent): void {
+  if (isTouch(event)) return
+  hovering = true
+  open()
+}
+
+function onPointerLeave(event: PointerEvent): void {
+  if (isTouch(event)) return
+  hovering = false
+  // 正在用鍵盤選：滑鼠移走不收，不然焦點會不見
+  if (root.value?.querySelector(':focus-visible')) return
+  hideTimeout = setTimeout(close, 300)
+}
+
+function onTriggerClick(): void {
+  if (hovering || !isExpanded.value) open()
+  else close()
+}
+
+/** 用 Tab 離開：收起來（滑鼠還在上面就留著） */
+function onFocusOut(event: FocusEvent): void {
+  const to = event.relatedTarget as Node | null
+  if (to && !root.value?.contains(to) && !hovering) close()
+}
+
+function onEscape(event: KeyboardEvent): void {
+  if (!isExpanded.value) return
+  event.stopPropagation()
+  trigger.value?.focus()
+  close()
+}
+
+onClickOutside(root, close)
 
 function navigateToPage(path: string): void {
   const page = resolvedPages.value.find((p) => p.path === path)
@@ -159,16 +220,11 @@ function navigateToPage(path: string): void {
     router.push(path)
   }
 
-  collapseTimeout = setTimeout(() => {
-    isExpanded.value = false
-  }, 200)
+  collapseTimeout = setTimeout(close, 200)
 }
 
 // 元件卸載時清掉計時器，避免在已銷毀的元件上改狀態
-onBeforeUnmount(() => {
-  if (hideTimeout) clearTimeout(hideTimeout)
-  if (collapseTimeout) clearTimeout(collapseTimeout)
-})
+onBeforeUnmount(clearTimers)
 </script>
 
 <style scoped>
@@ -186,11 +242,11 @@ onBeforeUnmount(() => {
   transform: translateX(-10px);
   opacity: 0;
 }
-button {
+.page-option {
   position: relative;
   overflow: hidden;
 }
-button::before {
+.page-option::before {
   content: '';
   position: absolute;
   left: 0;
@@ -200,7 +256,9 @@ button::before {
   background: linear-gradient(90deg, transparent, rgb(var(--t-accent-solid) / 0.1), transparent);
   transition: width 0.3s ease;
 }
-button:hover::before {
-  width: 100%;
+@media (hover: hover) and (pointer: fine) {
+  .page-option:hover::before {
+    width: 100%;
+  }
 }
 </style>

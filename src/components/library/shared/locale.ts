@@ -864,7 +864,7 @@ export interface ChptLocale {
     defaultUnset: (name: string) => string
   }
   notification: { label: string; close: (title: string) => string }
-  pageSwitcher: { title: string; footerHint: string }
+  pageSwitcher: { title: string; footerHint: string; footerHintTouch: string }
   /** 未儲存變更的離開提醒 */
   unsavedChanges: { title: string; message: string; leave: string; stay: string }
   /** 表單底部操作列：按鈕、未儲存提示、捨棄確認 */
@@ -4602,6 +4602,9 @@ export interface ChptLocale {
   }
   fixedTable: {
     selectAll: string
+    pin: (title: string) => string
+    unpin: (title: string) => string
+    filter: (title: string, active: boolean) => string
   }
   tree: {
     loadFailed: string
@@ -8051,7 +8054,7 @@ export const zhTW: ChptLocale = {
     defaultUnset: (n) => `已取消「${n}」的預設`,
   },
   notification: { label: '通知', close: (title) => `關閉通知：${title}` },
-  pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起' },
+  pageSwitcher: { title: '頁面切換', footerHint: '滑鼠移開自動收起', footerHintTouch: '點其他地方收起' },
   unsavedChanges: { title: '尚有未儲存的變更', message: '離開後，這次的修改不會保留。確定要離開嗎？', leave: '離開', stay: '留下' },
   formFooter: {
     save: '儲存',
@@ -11750,6 +11753,9 @@ export const zhTW: ChptLocale = {
   },
   fixedTable: {
     selectAll: '全選',
+    pin: (title) => `固定「${title}」`,
+    unpin: (title) => `取消固定「${title}」`,
+    filter: (title, active) => `篩選「${title}」${active ? '（已套用）' : ''}`,
   },
   tree: {
     loadFailed: '載入失敗',

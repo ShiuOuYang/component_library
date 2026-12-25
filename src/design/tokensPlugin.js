@@ -205,7 +205,68 @@ export function buildDarkCssVariables(tokens = darkTokens) {
   return vars
 }
 
-export default plugin(function ({ addBase }) {
+/** touch-target 的尺寸：跟控制項高度（h-control-*）同一組，沒寫尺寸就是最小的 24px（WCAG 2.5.8） */
+const TOUCH_SIZES = {
+  DEFAULT: designTokens.control.xs.height,
+  sm: designTokens.control.sm.height,
+  md: designTokens.control.md.height,
+  lg: designTokens.control.lg.height,
+}
+
+/**
+ * 手指按得到的範圍：畫面上看起來一樣大，能按的範圍往外多出一圈（::before），至少 width × height。
+ * 只在主要用手指操作的裝置生效（pointer: coarse），滑鼠點得到的範圍不變。
+ */
+function touchTarget(width, height) {
+  return {
+    '@media (pointer: coarse)': {
+      position: 'relative',
+      '&::before': {
+        content: "''",
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        width: `max(100%, ${width})`,
+        height: `max(100%, ${height})`,
+        transform: 'translate(-50%, -50%)',
+      },
+    },
+  }
+}
+
+export default plugin(function ({ addBase, addComponents, addVariant, matchComponents }) {
+  // 手指裝置才要的樣子：pointer-coarse:h-control-sm（跟 Tailwind 4 內建的同名）
+  addVariant('pointer-coarse', '@media (pointer: coarse)')
+  // hover: 沒有作用的裝置（tailwind.config 的 hoverOnlyWhenSupported 剛好相反）：滑過才出現的，這裡要一直看得到
+  addVariant('no-hover', '@media not all and (hover: hover) and (pointer: fine)')
+
+  /*
+   * touch-target / -sm / -md / -lg：兩個方向至少 24 / 32 / 40 / 48px。
+   * touch-target-y / -sm / -md / -lg：高度至少這麼多，寬度只保證 24px —— 左右並排、貼得很近的用這個。
+   *
+   * 往外多出來的不要超過跟旁邊控制項的距離，否則會蓋到別人。<input>、<select> 沒有 ::before，
+   * 自己有 overflow-hidden / truncate 的會被切掉，這兩種要換別的做法。
+   * 放在 components 層：元素自己寫的 absolute / sticky 會蓋過這裡的 relative
+   */
+  matchComponents(
+    {
+      'touch-target': (size) => touchTarget(size, size),
+      'touch-target-y': (size) => touchTarget(TOUCH_SIZES.DEFAULT, size),
+    },
+    { values: TOUCH_SIZES },
+  )
+
+  /*
+   * sr-only-parent：裡面有 sr-only（只給螢幕閱讀器的文字、藏起來的 checkbox / 檔案選擇框）的那一層要加。
+   *
+   * sr-only 是絕對定位，外面都沒有定位的元素時，它的位置是相對整份文件算的，不會跟著內容區捲動。
+   * 版面是「內容區自己捲」的時候（側欄固定的後台幾乎都是），整頁會多出一大段空白可以捲；
+   * 藏起來的 checkbox 一得到焦點，瀏覽器就把整頁捲到那個不存在的位置 —— 點一下開關，畫面變成空白。
+   * 跟 relative 的差別：放在 components 層，使用端給元件的 absolute / fixed / sticky 還是有效。
+   * 元件最外層就是 sr-only、外面是誰不知道的（報讀區），寫成 sr-only fixed。
+   */
+  addComponents({ '.sr-only-parent': { position: 'relative' } })
+
   addBase({
     ':root': {
       ...buildCssVariables(),

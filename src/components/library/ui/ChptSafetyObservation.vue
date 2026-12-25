@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="!disabled" class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-so-card>
-      <div class="grid gap-2 sm:grid-cols-2">
+      <div class="grid gap-2 grid-cols-1 sm:grid-cols-2">
         <ChptSelect v-model="area" :options="areas" :label="t.area" :placeholder="t.pick" size="sm" full-width data-so-area />
         <ChptInput v-model="task" size="sm" full-width :label="t.task" :placeholder="t.taskPh" data-so-task />
       </div>

@@ -19,7 +19,7 @@
             <button
               type="button"
               v-bind="attrs"
-              class="inline-flex items-center justify-center bg-surface-tertiary font-medium text-content-secondary ring-2 ring-surface-primary hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-accent"
+              class="touch-target-lg inline-flex items-center justify-center bg-surface-tertiary font-medium text-content-secondary ring-2 ring-surface-primary hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-accent"
               :class="[sizeClass, props.shape === 'square' ? 'rounded-md' : 'rounded-full']"
             >
               +{{ hidden.length }}<span class="sr-only">{{ moreText }}</span>

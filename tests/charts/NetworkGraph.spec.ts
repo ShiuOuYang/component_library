@@ -106,6 +106,22 @@ describe('NetworkGraph', () => {
     expect(r('air')).toBeGreaterThan(r('n2'))
   })
 
+  it('小節點：周圍補到 24px 都點得到，跟節點一樣；放大到夠大之後就不用補', async () => {
+    const { w, g, emitted, vm } = mountIt({ nodes, nodeSize: [4, 6] })
+    await nextTick()
+    const hits = () => w.findAll('[data-hit-of]')
+    const small = nodes.map((n) => n.id).filter((id) => Number(g(id).find('circle').attributes('r')) * vm().view().k < 12)
+    expect(small).toContain('mes')
+    expect(hits().map((c) => c.attributes('data-hit-of')).sort()).toEqual(small.sort())
+    expect(Number(hits()[0].attributes('r')) * vm().view().k).toBeCloseTo(12)
+    await w.find('[data-hit-of="mes"]').trigger('click')
+    expect(emitted.selected).toEqual(['mes'])
+    vm().zoomBy(4)
+    await nextTick()
+    await nextTick()
+    expect(hits()).toHaveLength(0)
+  })
+
   it('滑過高亮鄰居；點選 / 再點取消；Shift + 點找最短路徑；沒有路徑', async () => {
     const { w, g, opacity, emitted, selected } = mountIt()
     await g('pp').trigger('mouseenter')

@@ -38,13 +38,13 @@
     </button>
     <div v-show="isOpen" class="absolute z-50 w-full mt-1 bg-surface-primary border border-stroke-default rounded-md shadow-lg max-h-32 overflow-auto">
       <div class="px-2 py-1 border-b border-stroke-light">
-        <label class="flex items-center hover:bg-surface-secondary cursor-pointer">
+        <label class="flex items-center pointer-coarse:py-1 hover:bg-surface-secondary cursor-pointer">
           <input type="checkbox" :checked="isAllSelected" :indeterminate="isIndeterminate" @change="toggleAll" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
           <span class="ml-2 text-xs font-medium text-content-primary">{{ t.common.all }}</span>
         </label>
       </div>
       <div class="py-1">
-        <label v-for="option in options" :key="getOptionValue(option)" class="flex items-center px-2 py-1 hover:bg-surface-secondary cursor-pointer">
+        <label v-for="option in options" :key="getOptionValue(option)" class="flex items-center px-2 py-1 pointer-coarse:py-2 hover:bg-surface-secondary cursor-pointer">
           <input type="checkbox" :checked="arrayValue.includes(getOptionValue(option))" @change="toggleOption(getOptionValue(option))" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
           <span class="ml-2 text-xs text-content-primary">{{ getOptionLabel(option) }}</span>
         </label>
@@ -72,7 +72,7 @@
       <input v-live v-model="searchText" type="text" :placeholder="placeholderText" class="block w-full px-2 py-1 text-xs border border-stroke-default rounded bg-surface-primary focus:outline-none focus:ring-1 focus:ring-stroke-focus focus:border-stroke-focus">
     </div>
     <div class="px-2 py-1">
-      <div class="space-y-0.5 max-h-18 overflow-y-auto">
+      <div class="space-y-0.5 max-h-60 overflow-y-auto">
         <!-- 選項是可切換的按鈕（原本是 div，鍵盤到不了） -->
         <button
           v-for="option in filteredOptions"
@@ -80,7 +80,7 @@
           type="button"
           :aria-pressed="arrayValue.includes(getOptionValue(option))"
           @click="toggleOption(getOptionValue(option))"
-          class="flex w-full items-center px-1 py-0.5 border border-stroke-light rounded text-left text-xs cursor-pointer hover:border-accent-subtle-border focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="flex w-full items-center px-1 py-0.5 pointer-coarse:py-1.5 border border-stroke-light rounded text-left text-xs cursor-pointer hover:border-accent-subtle-border focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="arrayValue.includes(getOptionValue(option)) ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'hover:bg-surface-secondary text-content-primary'"
         >
           <span class="w-2 h-2 rounded border mr-1 flex-shrink-0" :class="arrayValue.includes(getOptionValue(option)) ? 'bg-accent-solid border-stroke-focus' : 'border-stroke-default'" aria-hidden="true"></span>

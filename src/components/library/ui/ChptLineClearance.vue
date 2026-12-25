@@ -28,7 +28,7 @@
       >
         <button
           type="button"
-          class="flex items-start gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="flex items-start gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-y-sm"
           :aria-pressed="activeArea === s.area.id"
           v-disabled="disabled"
           :data-clearance-select="s.area.id"

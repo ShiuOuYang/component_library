@@ -104,6 +104,26 @@ describe('ChptWeighStation', () => {
     expect(events).toEqual([['zero']])
   })
 
+  it('🔧 一件接一件地秤：判定、扣重沒內容時位置也留著，按鈕不會每秤一次就跳一次', async () => {
+    const { reading } = mountStation({ spec: { lsl: 0.4, usl: 0.6 } })
+    const slot = () => wrapper!.find('.min-h-\\[2\\.125rem\\]')
+    expect(slot().exists()).toBe(true)
+    expect(wrapper!.find('[data-weigh-verdict-chip]').exists()).toBe(false)
+    reading.value = { value: 0.5, unit: 'kg', stable: true, kind: null, raw: '' }
+    await nextTick()
+    expect(slot().find('[data-weigh-verdict-chip]').exists()).toBe(true)
+    // 扣重的那一行：窄畫面留著，寬畫面跟別的排在同一行，不用留
+    expect(wrapper!.find('[data-weigh-tare]').exists()).toBe(false)
+    expect(wrapper!.findAll('span').some((s) => s.classes().includes('min-h-5') && s.classes().includes('sm:hidden'))).toBe(true)
+    await wrapper!.find('[data-weigh-tare-button]').trigger('click')
+    await nextTick()
+    expect(wrapper!.find('[data-weigh-tare]').element.parentElement!.className).not.toContain('sm:hidden')
+    // 沒有規格就沒有判定，不佔位置
+    wrapper!.unmount()
+    mountStation()
+    expect(slot().exists()).toBe(false)
+  })
+
   it('穩定且有放東西才能記錄；記錄後要拿走才能記下一筆', async () => {
     const { reading, records, events } = mountStation({ minWeight: 0.02 })
     reading.value = { value: 0.01, unit: 'kg', stable: true, kind: null, raw: '' }

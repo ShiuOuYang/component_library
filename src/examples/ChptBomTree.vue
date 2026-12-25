@@ -25,7 +25,7 @@
           @change="onQty(($event.target as HTMLInputElement).value)"
         />
       </label>
-      <label v-if="hasStock" class="inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
+      <label v-if="hasStock" class="touch-target inline-flex cursor-pointer items-center gap-1.5 text-content-secondary">
         <input v-model="shortOnly" type="checkbox" class="h-4 w-4 accent-[rgb(var(--t-accent-solid))]" />
         {{ t.bom.shortOnly }}
       </label>
@@ -105,7 +105,7 @@
                   v-if="r.hasChildren && !r.removed"
                   type="button"
                   tabindex="-1"
-                  class="flex h-5 w-5 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary"
+                  class="touch-target-sm flex h-5 w-5 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary"
                   :aria-label="expanded.has(r.key) ? t.bom.collapse(r.item.partNo) : t.bom.expand(r.item.partNo)"
                   @click.stop="toggle(r.key)"
                 >

@@ -47,7 +47,7 @@
             <select
               v-if="zone === 'values'"
               :value="chip.agg"
-              class="max-w-[6.5rem] rounded border border-stroke-light bg-surface-primary px-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="max-w-[6.5rem] rounded border border-stroke-light bg-surface-primary px-1 text-xs pointer-coarse:h-control-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
               :aria-label="t.pivot.aggFor(labelOf(chip.field))"
               @change="setAgg(i, ($event.target as HTMLSelectElement).value as PivotAgg)"
             >
@@ -59,7 +59,7 @@
                 v-for="to in targetsFor(chip.field)"
                 :key="to"
                 type="button"
-                class="rounded px-1 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded px-1 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus pointer-coarse:min-h-control-sm pointer-coarse:min-w-control-sm"
                 :aria-label="t.pivot.addTo(labelOf(chip.field), t.pivot.zone[to])"
                 :title="t.pivot.addTo(labelOf(chip.field), t.pivot.zone[to])"
                 @click="move(chip.field, to)"
@@ -140,7 +140,7 @@
               <button
                 v-if="!row.leaf"
                 type="button"
-                class="-ml-1 inline-flex items-center gap-0.5 rounded px-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="-ml-1 inline-flex items-center gap-0.5 rounded px-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-y-sm"
                 :aria-expanded="!collapsed.has(row.key)"
                 @click="toggle(row.key)"
               >
@@ -157,7 +157,7 @@
               :style="heatStyle(row, c)"
             >
               <!-- 有監聽 cell-click 時格子內容是按鈕（鍵盤可以按）；沒有時維持純文字，不多出 Tab 停駐點 -->
-              <button v-if="hasCellClick" type="button" class="block w-full rounded-sm text-right tabular-nums hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="onCellClick(row.path, c)">{{ cellText(row.path, c) }}</button>
+              <button v-if="hasCellClick" type="button" class="block w-full rounded-sm text-right tabular-nums hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-y-sm" @click="onCellClick(row.path, c)">{{ cellText(row.path, c) }}</button>
               <template v-else>{{ cellText(row.path, c) }}</template>
             </td>
           </tr>
@@ -171,7 +171,7 @@
               :key="ci"
               class="whitespace-nowrap border-t border-r border-stroke-default bg-surface-tertiary px-3 py-1.5 text-right tabular-nums text-content-primary last:border-r-0"
             >
-              <button v-if="hasCellClick" type="button" class="block w-full rounded-sm text-right tabular-nums hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="onCellClick([], c)">{{ cellText([], c) }}</button>
+              <button v-if="hasCellClick" type="button" class="block w-full rounded-sm text-right tabular-nums hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-y-sm" @click="onCellClick([], c)">{{ cellText([], c) }}</button>
               <template v-else>{{ cellText([], c) }}</template>
             </td>
           </tr>
@@ -257,7 +257,7 @@ useKeepFocus()
 const uid = useId()
 const ROW_H = 32
 const iconBtn =
-  'flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary disabled:opacity-30 aria-disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+  'flex h-5 w-5 items-center justify-center rounded text-content-tertiary pointer-coarse:h-control-sm pointer-coarse:w-control-sm hover:bg-surface-tertiary hover:text-content-primary disabled:opacity-30 aria-disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 
 // ---- 設定 ----
 const config = shallowRef<PivotConfig>(props.config)

@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="reliability-growth-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="reliability-growth-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <dl v-if="times.length" class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
@@ -100,9 +100,9 @@
         <div v-for="(line, i) in tip.lines" :key="i" class="tabular-nums text-content-secondary">{{ line }}</div>
       </div>
     </div>
-    <p v-if="selectedInfo" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
+    <p v-if="selectedInfo" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary pointer-coarse:gap-y-2" data-selected-text>
       {{ selectedInfo }}
-      <button type="button" class="rg-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="rg-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <!-- 區段 -->
@@ -132,7 +132,7 @@
             <th scope="row" class="py-1 pr-3 text-left font-normal" :class="{ 'bg-surface-secondary': emphSeg === i }">
               <button
                 type="button"
-                class="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
                 :class="focusSeg === i ? 'underline underline-offset-2' : ''"
                 :aria-pressed="focusSeg === i"
                 :data-segment-focus="i"
@@ -154,9 +154,9 @@
       </table>
     </div>
     <!-- 放在表格下方：點表格裡的區段時，那一列不會往下掉 -->
-    <p v-if="focusSeg !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-focus-text>
+    <p v-if="focusSeg !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary pointer-coarse:gap-y-2" data-focus-text>
       {{ t.segmentFocus(focusSeg + 1) }}
-      <button type="button" class="rg-link" data-export-ignore data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
+      <button type="button" class="rg-link touch-target" data-export-ignore data-clear-focus @click="toggleFocus(focusSeg)">{{ t.clear }}</button>
     </p>
 
     <div v-if="!props.readonly && times.length" class="flex flex-wrap items-end gap-2" data-export-ignore data-add-change>
@@ -559,8 +559,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.rg-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rg-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .rg-link:focus-visible {

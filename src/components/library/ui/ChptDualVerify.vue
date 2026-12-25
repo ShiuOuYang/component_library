@@ -77,12 +77,12 @@
         <span v-if="blind && fields.length" class="w-full text-xs text-content-tertiary">{{ t.blindHint }}</span>
       </div>
 
-      <fieldset v-if="itemOptions.length" class="flex flex-col gap-2">
+      <fieldset v-if="itemOptions.length" class="flex min-w-0 flex-col gap-2">
         <legend class="mb-1 text-sm font-medium text-content-primary">{{ step === 'check' ? t.checkItems : t.items }}</legend>
         <label
           v-for="item in itemOptions"
           :key="item.id"
-          class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus"
+          class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus sr-only-parent"
           :class="ticked[item.id] ? 'border-success bg-success-subtle text-success-on-subtle' : 'border-stroke-default text-content-primary hover:bg-surface-secondary'"
           :data-dual-item="item.id"
         >

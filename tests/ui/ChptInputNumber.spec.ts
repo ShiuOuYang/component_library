@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import ChptInputNumber from '@/components/library/ui/ChptInputNumber.vue'
 
@@ -28,6 +29,21 @@ describe('ChptInputNumber', () => {
     await w.find('button[aria-label="減少"]').trigger('click')
     await w.find('button[aria-label="減少"]').trigger('click')
     expect(value(w)).toBe('3')
+  })
+
+  it('🔧 連按 ＋：數字變了、上面的說明多一行時，按鈕留在原位', async () => {
+    const w = mountModel({ max: 10 })
+    document.body.appendChild(w.element)
+    const more = w.find('button[aria-label="增加"]').element
+    vi.spyOn(more, 'getBoundingClientRect').mockImplementation(() => ({ top: value(w) === '5' ? 100 : 124, width: 32, height: 32 }) as DOMRect)
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    more.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    expect(value(w)).toBe('6')
+    expect(scrollBy.mock.calls).toEqual([[{ top: 24, behavior: 'instant' }]])
+    vi.restoreAllMocks()
+    w.unmount()
   })
 
   it('到達上下限時按鈕停用，值不會超出範圍', async () => {

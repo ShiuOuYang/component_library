@@ -3,7 +3,7 @@
     <span class="text-base font-semibold text-content-primary">{{ title || t.title }}</span>
 
     <div v-if="!disabled" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-ce-form>
-      <div class="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+      <div class="grid gap-2 grid-cols-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
         <ChptSelect v-model="chemId" :options="chemOptions" :label="t.chemical" :placeholder="t.pick" size="sm" full-width data-ce-chemical />
         <ChptInputNumber v-model="conc" :label="t.conc" :unit="unitOf(chem)" :min="0" :step="0.1" :controls="false" size="sm" full-width data-ce-conc />
         <ChptInputNumber v-model="minutes" :label="t.minutes" :unit="t.minUnit" :min="1" :max="shiftMinutes" :step="5" :controls="false" size="sm" full-width data-ce-minutes />

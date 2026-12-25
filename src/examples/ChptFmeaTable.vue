@@ -1,5 +1,5 @@
 <template>
-  <div class="fmea-table flex flex-col gap-3 text-sm">
+  <div class="fmea-table flex flex-col gap-3 text-sm sr-only-parent">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
@@ -189,7 +189,7 @@
             <td colspan="14" class="p-0">
               <!-- 表格比畫面寬：詳細內容固定在看得到的寬度裡，不跟著表格一起被捲出去 -->
               <div class="sticky left-0 px-3 pb-4 pt-1 sm:pl-11" :style="panelStyle">
-              <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div class="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
                 <label v-for="f in TEXT_FIELDS" :key="f" class="flex flex-col gap-1 text-xs text-content-secondary">
                   {{ t.fmea.columns[f] }}
                   <textarea
@@ -222,7 +222,7 @@
               <ul class="flex flex-col gap-2">
                 <li v-for="a in r.actions ?? []" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-primary px-2 py-1.5" :data-action="a.id">
                   <template v-if="props.editable">
-                    <label class="inline-flex items-center gap-1 text-xs text-content-secondary">
+                    <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
                       <input type="checkbox" :checked="!!a.done" class="rounded border-stroke-default" @change="patchAction(r, a.id, { done: ($event.target as HTMLInputElement).checked })" />
                       {{ t.fmea.done }}
                     </label>

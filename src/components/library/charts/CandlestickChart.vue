@@ -1,12 +1,12 @@
 <template>
-  <div ref="containerRef" class="candlestick-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+  <div ref="containerRef" class="candlestick-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="lastCandle" class="tabular-nums" data-last>{{ lastText }}</span>
       <span v-if="breachText" class="tabular-nums" :style="{ color: chartTheme.danger }" data-breach-count>{{ breachText }}</span>
       <span v-if="breachText" class="-ml-2 inline-flex">
-        <button type="button" class="cs-link" :aria-label="t.prevBreach" :title="t.prevBreach" data-export-ignore data-prev-breach @click="jumpBreach(-1)">‹</button>
-        <button type="button" class="cs-link" :aria-label="t.nextBreach" :title="t.nextBreach" data-export-ignore data-next-breach @click="jumpBreach(1)">›</button>
+        <button type="button" class="cs-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.prevBreach" :title="t.prevBreach" data-export-ignore data-prev-breach @click="jumpBreach(-1)">‹</button>
+        <button type="button" class="cs-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.nextBreach" :title="t.nextBreach" data-export-ignore data-next-breach @click="jumpBreach(1)">›</button>
       </span>
       <span v-if="props.showAmplitude && candles.length" class="tabular-nums" data-amplitude-text>
         {{ amplitudeText }}<span v-if="overText" :style="{ color: chartTheme.danger }">{{ t.separator }}{{ overText }}</span>
@@ -184,15 +184,15 @@
     <p v-if="props.rangeSelectable && candles.length > 1" class="text-xs text-content-secondary" data-range>
       <template v-if="spanText">
         <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="cs-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="cs-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
       <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
-    <p v-if="selCandle" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selCandle" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(periodText(selCandle.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
@@ -695,8 +695,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.cs-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cs-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .cs-link:focus-visible {

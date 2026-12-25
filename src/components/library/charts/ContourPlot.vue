@@ -3,11 +3,11 @@
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <template v-if="model">
       <p class="text-xs text-content-secondary" data-fit>{{ fitText }}</p>
-      <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs" data-summary>
+      <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs pointer-coarse:gap-y-2" data-summary>
         <span class="font-medium" :style="{ color: chartTheme.text }" data-optimum>{{ optimumText }}</span>
         <span v-if="stationaryText" class="text-content-secondary" data-stationary>{{ stationaryText }}</span>
         <span v-if="specShare !== null" class="text-content-secondary" data-spec-share>{{ t.inSpecShare(pct(specShare)) }}</span>
-        <button v-if="props.pinnable && optimum" type="button" class="ct-link" data-export-ignore data-pin-optimum @click="addPin(optimum)">{{ t.pinOptimum }}</button>
+        <button v-if="props.pinnable && optimum" type="button" class="ct-link touch-target" data-export-ignore data-pin-optimum @click="addPin(optimum)">{{ t.pinOptimum }}</button>
       </p>
     </template>
 
@@ -169,13 +169,13 @@
     <div v-if="model && pinRows.length" class="rounded-md border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-pin-panel>
       <div class="mb-1 flex items-center gap-2">
         <span class="font-semibold text-content-primary">{{ t.pinsTitle }}</span>
-        <button type="button" class="ct-link ml-auto" data-export-ignore data-clear-pins @click="clearPins">{{ t.clearPins }}</button>
+        <button type="button" class="ct-link ml-auto touch-target" data-export-ignore data-clear-pins @click="clearPins">{{ t.clearPins }}</button>
       </div>
       <ul class="flex flex-col gap-0.5">
         <li v-for="(p, i) in pinRows" :key="i" class="flex flex-wrap items-center gap-x-2 tabular-nums" data-pin-row>
           <span class="text-content-primary">{{ t.pinRow(pinName(i), xName, fmtX(p.x), yName, fmtY(p.y), fmt(p.z)) }}</span>
           <span v-if="p.inSpec === false" class="font-medium" :style="{ color: chartTheme.danger }">{{ t.outOfSpec }}</span>
-          <button type="button" class="ct-link" :aria-label="t.removePin(pinName(i))" data-export-ignore data-pin-remove @click="removePin(i)">×</button>
+          <button type="button" class="ct-link touch-target" :aria-label="t.removePin(pinName(i))" data-export-ignore data-pin-remove @click="removePin(i)">×</button>
         </li>
       </ul>
       <p v-for="(p, i) in pinRows.slice(1)" :key="`d${i}`" class="mt-1 font-semibold tabular-nums text-content-primary" data-pin-delta>
@@ -602,8 +602,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.ct-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ct-link:hover {
+    text-decoration: underline;
+  }
 }
 .ct-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

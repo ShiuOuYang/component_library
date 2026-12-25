@@ -68,7 +68,7 @@
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
-            <p class="min-w-0 break-words font-medium text-content-primary">
+            <p class="min-w-0 break-words font-medium text-content-primary sr-only-parent">
               {{ item.label }}
               <span class="sr-only">, {{ stepStateText(item) }}</span>
             </p>

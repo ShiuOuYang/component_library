@@ -17,7 +17,7 @@
       <ChptSwitch v-model="idle" label="閒置 20 秒自動登出" />
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <ChptBadgeLogin
         :key="idle ? 'idle' : 'no-idle'"
         :resolve="resolve"

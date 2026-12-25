@@ -116,7 +116,7 @@
               <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />
               <p class="text-sm text-content-secondary mt-2">目前值：<span class="font-mono">{{ form.site || '(未選擇)' }}</span></p>
             </div>
-            <div class="grid gap-4 md:grid-cols-3 mb-4">
+            <div class="grid gap-4 grid-cols-1 md:grid-cols-3 mb-4">
               <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-multiple">
                 <ChptSelect v-model="selMulti" label="出貨廠區（多選、分組）" :options="plantOptions" multiple clearable :max-tag-count="2" placeholder="選擇廠區" full-width />
                 <p class="text-xs text-content-secondary mt-2">值：<span class="font-mono">{{ JSON.stringify(selMulti) }}</span></p>

@@ -15,7 +15,7 @@
       type="button"
       :aria-expanded="expanded"
       :aria-controls="textId"
-      class="mt-0.5 rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="mt-0.5 rounded text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
       @click="toggle"
     >{{ expanded ? (props.collapseText ?? t.ellipsis.collapse) : (props.expandText ?? t.ellipsis.expand) }}</button>
   </span>

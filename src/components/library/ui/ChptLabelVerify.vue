@@ -41,7 +41,7 @@
         <span class="col-start-1 break-all font-mono sm:col-start-auto" :class="item.status === 'mismatch' ? 'font-bold text-danger-on-subtle' : 'text-content-primary'" data-label-value>
           <span class="mr-1 font-sans text-xs font-normal text-content-tertiary sm:hidden">{{ t.scanned }}</span>{{ item.value ?? '—' }}
         </span>
-        <span class="col-start-2 row-start-1 flex justify-end sm:col-start-auto sm:row-start-auto">
+        <span class="col-start-2 row-start-1 flex justify-end sm:col-start-auto sm:row-start-auto sr-only-parent">
           <ChptIcon :size="20" :color="item.status === 'match' ? 'success' : item.status === 'mismatch' ? 'danger' : 'content-tertiary'">{{
             item.status === 'match' ? 'check_circle' : item.status === 'mismatch' ? 'cancel' : 'radio_button_unchecked'
           }}</ChptIcon>

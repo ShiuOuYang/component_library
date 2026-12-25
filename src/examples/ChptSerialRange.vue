@@ -1,5 +1,5 @@
 <template>
-  <section class="serial-range flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="serial-range flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 :id="`${uid}-title`" class="text-base font-semibold text-content-primary">{{ props.title || t.title }}</h3>
       <dl class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>

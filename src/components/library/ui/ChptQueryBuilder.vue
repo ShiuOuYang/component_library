@@ -1,5 +1,5 @@
 <template>
-  <div class="query-builder flex flex-col gap-2 text-sm">
+  <div class="query-builder flex flex-col gap-2 text-sm sr-only-parent">
     <!-- 一般清單，層級放在 aria-level。原本是 role="tree"，但列裡有按鈕、選單等互動元件，
          也沒有樹狀的方向鍵操作，tree / treeitem 反而讓螢幕報讀器進入錯的模式 -->
     <ul class="flex flex-col gap-1.5" :aria-label="props.title || t.queryBuilder.title">
@@ -30,7 +30,7 @@
               v-for="c in (['and', 'or'] as const)"
               :key="c"
               type="button"
-              class="px-2.5 py-0.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
+              class="px-2.5 py-0.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default pointer-coarse:py-1.5"
               :class="(row.node as QbGroup).combinator === c ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-tertiary'"
               :aria-pressed="(row.node as QbGroup).combinator === c"
               v-disabled="props.readonly"
@@ -39,7 +39,7 @@
               {{ c === 'and' ? t.queryBuilder.and : t.queryBuilder.or }}
             </button>
           </div>
-          <label v-if="props.allowNot" class="inline-flex items-center gap-1 text-xs text-content-secondary">
+          <label v-if="props.allowNot" class="touch-target-sm inline-flex items-center gap-1 text-xs text-content-secondary">
             <input type="checkbox" class="h-3.5 w-3.5 accent-[rgb(var(--t-accent-solid))]" :checked="!!(row.node as QbGroup).not" v-disabled="props.readonly" @change="update(row.node.id, { not: ($event.target as HTMLInputElement).checked })" />
             {{ t.queryBuilder.not }}
           </label>
@@ -117,12 +117,12 @@
                   @change="setRange(row.node as QbRule, k, parseInput(f, ($event.target as HTMLInputElement).value))"
                 />
               </span>
-              <span v-else-if="valueArity((row.node as QbRule).op) === 'list'" class="inline-flex flex-wrap gap-1" role="group" :aria-label="t.queryBuilder.value">
+              <span v-else-if="valueArity((row.node as QbRule).op) === 'list'" class="inline-flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="t.queryBuilder.value">
                 <button
                   v-for="o in optionsOf(f)"
                   :key="String(o.value)"
                   type="button"
-                  class="rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
+                  class="rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default touch-target"
                   :class="listOf(row.node as QbRule).includes(o.value) ? 'border-accent bg-accent-subtle text-content-primary' : 'border-stroke-default bg-surface-primary text-content-secondary'"
                   :aria-pressed="listOf(row.node as QbRule).includes(o.value)"
                   v-disabled="props.readonly"

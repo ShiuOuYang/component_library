@@ -2,9 +2,9 @@
   <div class="flex flex-col gap-3" data-chpt-respirator-fit>
     <span class="text-base font-semibold text-content-primary">{{ title || t.title }}</span>
 
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <div class="flex flex-col gap-1">
             <ChptInput v-model="person" size="sm" full-width :label="t.person" :placeholder="t.personPh" :disabled="disabled" data-rf-person />
             <span v-if="person.trim()" class="w-fit rounded-full px-2 py-0.5 text-xs font-medium" :class="STATUS[personStatus.status]" data-rf-status :data-status="personStatus.status">{{ statusText }}</span>

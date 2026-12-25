@@ -11,7 +11,7 @@
           <ChptInputNumber v-model="landing" :label="t.landing" unit="m" :min="0" :step="0.1" size="sm" full-width :invalid="issues.includes('shortTop')" :disabled="disabled" data-ld-landing />
         </div>
         <span v-if="range" class="text-xs text-content-secondary" data-ld-range>{{ t.baseRange(fmt(range.min), fmt(range.ideal), fmt(range.max)) }}</span>
-        <fieldset class="flex flex-col gap-2" v-disabled="disabled">
+        <fieldset class="flex min-w-0 flex-col gap-2" v-disabled="disabled">
           <legend class="mb-1 text-sm font-medium text-content-secondary">{{ t.checklist }}</legend>
           <ChptSwitch v-for="k in LADDER_ITEMS" :key="k" v-model="items[k]" size="sm" :label="t.items[k]" :disabled="disabled" :data-ld-item="k" />
         </fieldset>

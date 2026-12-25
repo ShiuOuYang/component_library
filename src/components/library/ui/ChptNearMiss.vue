@@ -8,7 +8,7 @@
     </div>
 
     <form v-if="!disabled" class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" :aria-label="t.form" data-nm-form @submit.prevent="submit()">
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
         <ChptSelect v-model="draft.location" :options="locations" :label="t.location" :placeholder="t.pick" full-width data-nm-location />
         <ChptSelect v-model="draft.category" :options="categoryOptions" :label="t.category" :placeholder="t.pick" full-width data-nm-category />
       </div>

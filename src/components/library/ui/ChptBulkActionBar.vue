@@ -34,7 +34,7 @@
       <button
         v-if="canSelectAll"
         type="button"
-        class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
         data-bulk-select-all
         @click="emit('select-all')"
       >{{ t.selectAll(props.total ?? 0) }}</button>
@@ -52,7 +52,7 @@
     </div>
   </Transition>
   <!-- 不跟著列一起消失：取消選取時還要報讀「已取消選取」 -->
-  <span v-if="props.announce" class="sr-only" aria-live="polite" data-bulk-live>{{ announcement }}</span>
+  <span v-if="props.announce" class="sr-only fixed" aria-live="polite" data-bulk-live>{{ announcement }}</span>
 </template>
 
 <script setup lang="ts">

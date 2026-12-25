@@ -1,12 +1,12 @@
 <template>
-  <div class="reliability-quadrant-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="reliability-quadrant-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <dl v-if="plotted.length" class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mtbf) }}</dd></div>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMttr }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mttr) }}</dd></div>
         <!-- 0 台也寫：拖曳界線時這一列才不會忽長忽短，把圖推上推下 -->
-        <div class="flex gap-1">
+        <div class="flex gap-1 sr-only-parent">
           <dt class="sr-only">{{ t.quadrants.critical }}</dt>
           <dd :class="counts.critical ? 'font-semibold text-danger' : 'text-content-secondary'" data-critical-count>{{ t.criticalCount(counts.critical) }}</dd>
         </div>
@@ -149,12 +149,12 @@
       </div>
     </div>
 
-    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-legend>
+    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-legend>
       <li v-for="q in QUADRANTS" :key="q">
         <!-- 點一下只看這個象限 -->
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5"
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 touch-target"
           :class="quadLocal === q ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-transparent hover:bg-surface-secondary'"
           :aria-pressed="quadLocal === q"
           :data-quadrant-filter="q"
@@ -166,13 +166,13 @@
       </li>
       <li class="text-content-tertiary">{{ t.sizeHint }}</li>
     </ul>
-    <div v-if="quadLocal && plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-quadrant-list>
+    <div v-if="quadLocal && plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-quadrant-list>
       <span class="font-semibold text-content-primary" data-quadrant-title>{{ t.quadrantList(t.quadrants[quadLocal], members.length) }}</span>
       <button
         v-for="s in members"
         :key="s.equipment"
         type="button"
-        class="rq-link tabular-nums"
+        class="rq-link tabular-nums touch-target"
         :class="selectedEq === s.equipment ? 'font-semibold' : ''"
         :aria-pressed="selectedEq === s.equipment"
         :data-list-eq="s.equipment"
@@ -180,7 +180,7 @@
       >
         {{ t.memberItem(s.equipment, hours(s.downtime)) }}
       </button>
-      <button type="button" class="rq-link" data-export-ignore data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
+      <button type="button" class="rq-link touch-target" data-export-ignore data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
     </div>
     <p v-if="noFailure.length && plotted.length" class="text-xs text-content-secondary" data-no-failure>{{ t.noFailureList(noFailure.map((s) => s.equipment).join(t.listSep)) }}</p>
     <p v-if="selectedEq && props.periods.length && trailPoints.length < 2" class="text-xs text-content-tertiary" data-no-trail>{{ t.noTrail }}</p>
@@ -542,18 +542,25 @@ defineExpose({
     stroke-width: 28px;
   }
 }
-.rq-handle:hover,
 .rq-handle:focus-visible {
   stroke: rgb(var(--t-stroke-focus));
   stroke-opacity: 0.35;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rq-handle:hover {
+    stroke: rgb(var(--t-stroke-focus));
+    stroke-opacity: 0.35;
+  }
 }
 .rq-link {
   border-radius: 0.25rem;
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.rq-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rq-link:hover {
+    text-decoration: underline;
+  }
 }
 .rq-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

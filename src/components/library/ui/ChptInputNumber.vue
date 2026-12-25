@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -24,7 +24,7 @@
         :class="sizeClass.button"
         v-disabled="!canDecrease"
         @mousedown.prevent
-        @click="stepBy(-1)"
+        @click="pressStep(-1, $event)"
       >
         −
       </button>
@@ -70,7 +70,7 @@
         :class="sizeClass.button"
         v-disabled="!canIncrease"
         @mousedown.prevent
-        @click="stepBy(1)"
+        @click="pressStep(1, $event)"
       >
         +
       </button>
@@ -83,7 +83,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
@@ -91,6 +91,7 @@ import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { holdPlace } from '../shared/useSteadyPlace'
 
 /**
  * ChptInputNumber（CHPT 主題） - 數字輸入框
@@ -277,6 +278,13 @@ function stepBy(n: number): void {
   }
   editingText.value = null
   commitValue(next)
+}
+
+/** 按＋／－：要連著按，數字變了、上面的說明文字多一行時按鈕不能跑掉 */
+function pressStep(n: number, event: MouseEvent): void {
+  const settle = holdPlace(event.currentTarget as Element)
+  stepBy(n)
+  void nextTick(settle)
 }
 
 function onInput(event: Event): void {

@@ -38,7 +38,7 @@
       </div>
     </Transition>
   </Teleport>
-  <span class="sr-only" aria-live="assertive" data-idle-live>{{ announcement }}</span>
+  <span class="sr-only fixed" aria-live="assertive" data-idle-live>{{ announcement }}</span>
 </template>
 
 <script setup lang="ts">

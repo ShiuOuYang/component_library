@@ -24,7 +24,7 @@
       :aria-label="t.volume"
       :aria-valuetext="`${percent}%`"
       v-disabled="props.disabled || beep.muted.value"
-      class="chpt-sound-toggle__volume w-20 cursor-pointer disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
+      class="chpt-sound-toggle__volume w-20 cursor-pointer pointer-coarse:h-control-sm disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
       data-sound-volume
       @input="onVolume"
       @change="preview"

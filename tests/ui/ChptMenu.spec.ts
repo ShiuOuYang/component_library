@@ -198,6 +198,13 @@ describe('ChptMenu：浮出模式（水平 / 收合）', () => {
     expect(w.props('modelValue')).toBe('smt')
   })
 
+  it('🔧 水平：放不下時換行，不會一截在畫面外面（原本固定一行高）', () => {
+    const w = mountMenu({ mode: 'horizontal' })
+    expect(w.classes()).toContain('min-h-12')
+    expect(w.classes()).not.toContain('h-12')
+    expect(w.find('ul').classes()).toContain('flex-wrap')
+  })
+
   it('Escape 關掉最內層的子選單並把焦點還給它的按鈕', async () => {
     const w = mountMenu({ mode: 'horizontal' })
     await byText(w, '生產').trigger('click')

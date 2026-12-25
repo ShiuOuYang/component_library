@@ -23,7 +23,7 @@
       @acknowledge="log('acknowledge（NG 已確認）')"
     />
 
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-3">
       <ChptVerdict model-value="ok" size="sm" label="小尺寸" reason="扭力 12.1 N·m" :announce="false" />
       <ChptVerdict model-value="ng" size="sm" variant="subtle" label="subtle" reason="漏測 2 點" :announce="false" :flash="false" />
       <ChptVerdict model-value="ok" text="PASS" size="sm" label="自訂文字" :announce="false" />

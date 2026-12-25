@@ -1,5 +1,5 @@
 <template>
-  <kbd class="inline-flex items-center gap-0.5 whitespace-nowrap align-baseline font-sans" data-kbd>
+  <kbd class="inline-flex items-center gap-0.5 whitespace-nowrap align-baseline font-sans sr-only-parent" data-kbd>
     <template v-if="keys.length">
       <span class="inline-flex items-center gap-0.5" :aria-hidden="spoken ? 'true' : undefined"><template v-for="(k, i) in keys" :key="i"><span v-if="separated && i > 0" class="px-px text-content-tertiary">+</span><kbd :class="keyClass">{{ k }}</kbd></template></span>
       <span v-if="spoken" class="sr-only">{{ spoken }}</span>

@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="icicle-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="icicle-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
 
     <p v-if="!hasData" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -106,14 +106,14 @@
       <div v-if="query.trim()" class="flex flex-col gap-1.5 text-xs" data-match-panel>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(matches.length) : t.noMatch(query.trim()) }}</span>
-          <button type="button" class="ic-link" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+          <button type="button" class="ic-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
         </div>
-        <div v-if="matches.length" class="flex flex-wrap gap-1.5">
+        <div v-if="matches.length" class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2">
           <button
             v-for="m in matches.slice(0, MAX_MATCHES)"
             :key="m.id"
             type="button"
-            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary"
+            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary touch-target"
             :aria-label="t.matchLabel(pathText(m), withUnit(fmt(m.value)), pct(m.rootShare))"
             :data-match-row="m.id"
             @click="goToMatch(m)"
@@ -581,8 +581,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ic-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ic-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ic-link:focus-visible {

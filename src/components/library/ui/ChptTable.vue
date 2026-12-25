@@ -21,7 +21,7 @@
           <button
             v-if="searchQuery"
             type="button"
-            class="absolute right-1 inline-flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="absolute right-1 inline-flex h-5 w-5 items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
             :aria-label="t.table.clearSearch"
             @click="clearSearch"
           >
@@ -37,7 +37,7 @@
             <span class="font-medium text-content-secondary">{{ locale.selectedCount(selectedKeySet.size) }}</span>
             <button
               type="button"
-              class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
               @click="clearSelection"
             >{{ locale.clear }}</button>
             <slot name="selection-actions" :keys="[...selectedKeySet]" :rows="selectedRows" :clear="clearSelection"></slot>
@@ -80,7 +80,7 @@
           <template #content>
             <ul class="max-h-64 overflow-y-auto text-sm" role="list">
               <li v-for="leaf in settingLeaves" :key="leaf.id">
-                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary">
+                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary pointer-coarse:py-2">
                   <input
                     type="checkbox"
                     class="table-check"
@@ -95,7 +95,7 @@
             <div class="mt-2 flex justify-end border-t border-stroke-light pt-2">
               <button
                 type="button"
-                class="rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded px-2 py-0.5 text-xs text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
                 @click="resetColumnSettings"
               >{{ t.table.resetColumns }}</button>
             </div>
@@ -132,6 +132,16 @@
         :role="props.tree ? 'treegrid' : undefined"
       >
         <!--
+          🔧 table-layout: fixed 的欄寬只看 <col> 與第一列：多層表頭的葉欄在第二列以後，
+          寫在 <th> 上的寬度不算數（子欄被壓到只剩幾 px、拖曳調整也沒反應）
+        -->
+        <colgroup v-if="props.resizable">
+          <col v-for="n in leadCount" :key="`lead-${n}`" style="width: 2.5rem" />
+          <col v-for="column in displayColumns" :key="colId(column)" :style="{ width: `${currentWidthOf(column)}px` }" />
+          <col />
+        </colgroup>
+
+        <!--
           表頭可以多層：columns 裡有 children 的是群組欄，標題橫跨底下所有欄位；
           沒有 children 的葉欄往下延伸到最後一層（rowspan）。排序、欄寬都只在葉欄上。
           sticky 掛在 <thead>：多列表頭時每一列不必各自算 top
@@ -157,16 +167,17 @@
                 :class="[props.headerBgGradient, { 'has-divider': expandEnabled, 'is-fixed': hasFixedStart }]"
                 :style="leadFixedStyle(expandEnabled ? 1 : 0)"
               >
-                <input
-                  v-if="!singleSelect"
-                  type="checkbox"
-                  class="table-check"
-                  :checked="pageSelectionState === 'all'"
-                  :indeterminate="pageSelectionState === 'some'"
-                  v-disabled="selectablePageKeys.length === 0"
-                  :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
-                  @change="togglePageSelection"
-                />
+                <label v-if="!singleSelect" class="check-hit">
+                  <input
+                    type="checkbox"
+                    class="table-check"
+                    :checked="pageSelectionState === 'all'"
+                    :indeterminate="pageSelectionState === 'some'"
+                    v-disabled="selectablePageKeys.length === 0"
+                    :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
+                    @change="togglePageSelection"
+                  />
+                </label>
                 <span v-else class="sr-only">{{ locale.select }}</span>
               </th>
             </template>
@@ -190,7 +201,7 @@
                 scope="col"
                 :rowspan="cell.rowspan > 1 ? cell.rowspan : undefined"
                 :data-leaf="leafIndexMap.get(cell.column)"
-                :style="[cell.column.style, widthStyle(cell.column), fixedStyleOf(cell.column)]"
+                :style="[cell.column.style, widthStyle(cell.column), fixedStyleOf(cell.column), headLift(cell.column)]"
                 :class="[
                   'header-cell leaf-cell font-medium py-2 px-2 whitespace-nowrap',
                   headerBgClass(cell.column),
@@ -319,16 +330,18 @@
                     </button>
                   </td>
                   <td v-if="selectionEnabled" class="lead-col" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(expandEnabled ? 1 : 0)">
-                    <input
-                      :type="singleSelect ? 'radio' : 'checkbox'"
-                      class="table-check"
-                      :name="singleSelect ? `${uid}-select` : undefined"
-                      :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
-                      v-disabled="!canSelectRow(item)"
-                      :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
-                      @click.stop
-                      @change="toggleRow(item, index + renderStart)"
-                    />
+                    <!-- 手指點整格都是勾選（見 .check-hit），不會按偏變成點整列 -->
+                    <label class="check-hit" @click.stop>
+                      <input
+                        :type="singleSelect ? 'radio' : 'checkbox'"
+                        class="table-check"
+                        :name="singleSelect ? `${uid}-select` : undefined"
+                        :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
+                        v-disabled="!canSelectRow(item)"
+                        :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
+                        @change="toggleRow(item, index + renderStart)"
+                      />
+                    </label>
                   </td>
                   <td
                     v-for="(column, ci) in displayColumns"
@@ -346,7 +359,7 @@
                       <button
                         v-if="metaOf(item)?.hasChildren"
                         type="button"
-                        class="tree-toggle"
+                        class="tree-toggle touch-target-sm"
                         :aria-expanded="metaOf(item)?.expanded"
                         :aria-label="metaOf(item)?.expanded ? locale.collapseRow : locale.expandRow"
                         @click.stop="toggleTreeRow(item, index + renderStart)"
@@ -516,6 +529,7 @@ import { isImeKey, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useSteadyPlace } from '../shared/useSteadyPlace'
 
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>
@@ -1684,12 +1698,9 @@ function toggleExpand(row: DataRow, index: number): void {
   emit('update:expandedKeys', [...innerExpanded.value])
 }
 
-const totalColumnCount = computed(() =>
-  displayColumns.value.length +
-  (selectionEnabled.value ? 1 : 0) +
-  (expandEnabled.value ? 1 : 0) +
-  (props.resizable ? 1 : 0)
-)
+/** 前導欄（展開、勾選）的數量 */
+const leadCount = computed(() => (selectionEnabled.value ? 1 : 0) + (expandEnabled.value ? 1 : 0))
+const totalColumnCount = computed(() => displayColumns.value.length + leadCount.value + (props.resizable ? 1 : 0))
 
 // ----- row-click -----
 /** 有人監聽 row-click 時，列才可聚焦、滑鼠變手指（沒監聽就不要假裝能點） */
@@ -1899,22 +1910,46 @@ onBeforeUnmount(() => stopResize?.())
 // ===================================================================
 // 固定欄
 // ===================================================================
-/** 葉欄固定在哪一側（沿用最上層欄位的設定） */
-const fixedSideMap = computed(() => {
-  const map = new Map<Column, FixedSide>()
-  for (const top of orderedColumns.value) {
-    const side = fixedSideOf(top.fixed)
-    if (side) for (const leaf of leavesOf([top])) map.set(leaf, side)
-  }
-  return map
-})
-const hasFixed = computed(() => fixedSideMap.value.size > 0)
-const hasFixedStart = computed(() => [...fixedSideMap.value.values()].includes('start'))
-
-/** 量到的欄寬（葉欄依顯示順序、前導欄依展開 / 勾選） */
+/** 量到的欄寬（葉欄依顯示順序、前導欄依展開 / 勾選）與捲動區的寬度 */
 const leafWidths = ref<number[]>([])
 const leadWidths = ref<number[]>([])
+const boxWidth = ref(0)
 const tableEl = ref<HTMLTableElement | null>(null)
+
+/** 設定要固定的最上層欄位（群組欄底下的葉欄一起固定，所以以最上層為單位） */
+const fixedUnits = computed(() =>
+  orderedColumns.value.flatMap((top) => {
+    const side = fixedSideOf(top.fixed)
+    return side ? [{ side, leaves: leavesOf([top]) }] : []
+  })
+)
+const hasFixed = computed(() => fixedUnits.value.length > 0)
+
+/** 固定欄之外至少留這麼寬（px）給捲動的欄位 */
+const SCROLL_ROOM = 100
+
+/**
+ * 葉欄固定在哪一側。
+ * 🔧 窄畫面上固定欄加起來可能比容器還寬，中間的欄位怎麼捲都看不到：
+ * 留不到 SCROLL_ROOM 時暫時不固定 —— 先放開右側，再放開左側靠內的；變寬後恢復
+ */
+const fixedSideMap = computed(() => {
+  const widths = leafWidths.value
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  const lead = sum(leadWidths.value)
+  const kept = [...fixedUnits.value]
+  const used = () =>
+    kept.reduce((total, unit) => total + sum(unit.leaves.map((leaf) => widths[leafIndexMap.value.get(leaf) ?? -1] ?? 0)), 0) +
+    (kept.some((unit) => unit.side === 'start') ? lead : 0)
+  if (boxWidth.value > 0 && lead + sum(widths) > boxWidth.value + 1) {
+    while (kept.length && used() > boxWidth.value - SCROLL_ROOM) {
+      const end = kept.findIndex((unit) => unit.side === 'end')
+      kept.splice(end >= 0 ? end : kept.length - 1, 1)
+    }
+  }
+  return new Map<Column, FixedSide>(kept.flatMap((unit) => unit.leaves.map((leaf) => [leaf, unit.side] as const)))
+})
+const hasFixedStart = computed(() => [...fixedSideMap.value.values()].includes('start'))
 
 function measureColumns(): void {
   const table = tableEl.value
@@ -1927,6 +1962,7 @@ function measureColumns(): void {
   // 只有真的變了才寫回，避免 ResizeObserver ↔ 重繪的無窮迴圈
   if (lw.join() !== leafWidths.value.join()) leafWidths.value = lw
   if (dw.join() !== leadWidths.value.join()) leadWidths.value = dw
+  boxWidth.value = scroller.value?.clientWidth ?? 0
   updateScrollEdges()
 }
 
@@ -1981,6 +2017,11 @@ function fixedStyleOf(column: Column, isGroupCell = false): Record<string, strin
   const offset = fixedOffsets.value.get(anchor)?.offset ?? 0
   return side === 'start' ? { left: `${offset}px` } : { right: `${offset}px` }
 }
+/** 左側固定的表頭格：前一格疊在後一格上面，跨在欄界上的欄寬把手才不會有一半被下一格蓋住 */
+function headLift(column: Column): Record<string, string> | undefined {
+  if (!props.resizable || fixedSideMap.value.get(column) !== 'start') return undefined
+  return { zIndex: String(2 + displayColumns.value.length - (leafIndexMap.value.get(column) ?? 0)) }
+}
 /** 前導欄（展開 / 勾選）：有左側固定欄時一起固定在最左 */
 function leadFixedStyle(index: number): Record<string, string> | undefined {
   if (!hasFixedStart.value) return undefined
@@ -1994,6 +2035,7 @@ onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !tableEl.value) return
   fixedObserver = new ResizeObserver(() => measureColumns())
   fixedObserver.observe(tableEl.value)
+  if (scroller.value) fixedObserver.observe(scroller.value)
 })
 onBeforeUnmount(() => fixedObserver?.disconnect())
 // 欄位、前導欄改變後重新量
@@ -2054,6 +2096,8 @@ const summaryLabelIndex = computed(() => displayColumns.value.findIndex((c) => !
 // 虛擬捲動
 // ===================================================================
 const scroller = ref<HTMLElement | null>(null)
+// 🔧 勾了第一列，上方的「已選 1 筆」在窄版面會換到新的一行，整張表往下推，接著要勾的那一列就點錯
+useSteadyPlace(() => scroller.value, () => selectedKeySet.value.size)
 
 /** 捲動區是否真的會捲（左右超出，或虛擬捲動固定高度） */
 const scrollable = ref(false)
@@ -2329,8 +2373,10 @@ watch(displayColumns, (newColumns) => {
   background-color: v-bind('props.evenRowBgColor');
 }
 
-:deep(tbody tr:hover) {
-  background-color: v-bind('props.hoverRowBgColor');
+@media (hover: hover) and (pointer: fine) {
+  :deep(tbody tr:hover) {
+    background-color: v-bind('props.hoverRowBgColor');
+  }
 }
 
 /*
@@ -2356,8 +2402,10 @@ watch(displayColumns, (newColumns) => {
   background-color: rgb(var(--t-danger-subtle)) !important;
 }
 
-:deep(.warning-row:hover) {
-  background-color: rgb(var(--t-danger-subtle-hover)) !important;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.warning-row:hover) {
+    background-color: rgb(var(--t-danger-subtle-hover)) !important;
+  }
 }
 
 /* 指標未達標的樣式 */
@@ -2403,9 +2451,11 @@ watch(displayColumns, (newColumns) => {
   user-select: none;
 }
 
-.leaf-cell.is-sortable:hover {
-  background-image: none;
-  background-color: rgb(var(--t-accent-subtle-hover));
+@media (hover: hover) and (pointer: fine) {
+  .leaf-cell.is-sortable:hover {
+    background-image: none;
+    background-color: rgb(var(--t-accent-subtle-hover));
+  }
 }
 
 .leaf-cell:focus-visible {
@@ -2436,8 +2486,10 @@ watch(displayColumns, (newColumns) => {
   transition: opacity 0.15s, color 0.15s;
 }
 
-.leaf-cell.is-sortable:hover .sort-arrows path {
-  opacity: 0.9;
+@media (hover: hover) and (pointer: fine) {
+  .leaf-cell.is-sortable:hover .sort-arrows path {
+    opacity: 0.9;
+  }
 }
 
 .sort-indicator.is-asc .arrow-up,
@@ -2566,6 +2618,23 @@ watch(displayColumns, (newColumns) => {
   opacity: 0.4;
 }
 
+.check-hit {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* 勾選框只有 16px，手指常常按偏變成點整列：用手指時整格都算（滑鼠照舊） */
+@media (pointer: coarse) {
+  .lead-col:not(.is-fixed) {
+    position: relative;
+  }
+  .check-hit::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
 .expand-toggle {
   display: inline-flex;
   align-items: center;
@@ -2588,10 +2657,20 @@ watch(displayColumns, (newColumns) => {
   font: inherit;
   color: inherit;
   border-bottom: 1px dashed transparent;
+  /* 點兩下是編輯，不要放大頁面 */
+  touch-action: manipulation;
 }
-.cell-edit-trigger:hover {
-  border-bottom-color: rgb(var(--t-stroke-medium));
-  background-color: rgb(var(--t-surface-primary) / 0.6);
+@media (hover: hover) and (pointer: fine) {
+  .cell-edit-trigger:hover {
+    border-bottom-color: rgb(var(--t-stroke-medium));
+    background-color: rgb(var(--t-surface-primary) / 0.6);
+  }
+}
+/* 沒有滑鼠可以滑過：虛線一直在，才看得出來這格可以改 */
+@media not all and (hover: hover) and (pointer: fine) {
+  .cell-edit-trigger {
+    border-bottom-color: rgb(var(--t-stroke-medium));
+  }
 }
 .cell-editor {
   display: flex;
@@ -2624,9 +2703,11 @@ watch(displayColumns, (newColumns) => {
   text-align: start;
 }
 
-.expand-toggle:hover {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-content-primary));
+@media (hover: hover) and (pointer: fine) {
+  .expand-toggle:hover {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-content-primary));
+  }
 }
 
 .table-check:focus-visible,
@@ -2687,13 +2768,36 @@ tr.is-clickable {
   background-color: rgb(var(--t-stroke-default));
 }
 
-.col-resizer:hover::after,
 .col-resizer:focus-visible::after {
   top: 0;
   height: 100%;
   width: 2px;
   left: 2px;
   background-color: rgb(var(--t-accent-solid));
+}
+@media (hover: hover) and (pointer: fine) {
+  .col-resizer:hover::after {
+    top: 0;
+    height: 100%;
+    width: 2px;
+    left: 2px;
+    background-color: rgb(var(--t-accent-solid));
+  }
+}
+
+/* 手指：7px 抓不到，左右各多一點（線還是畫在欄界上）；往上下滑照樣捲頁面 */
+@media (pointer: coarse) {
+  .col-resizer {
+    right: -12px;
+    width: 24px;
+    touch-action: pan-y;
+  }
+  .col-resizer::after {
+    left: 11.5px;
+  }
+  .col-resizer:focus-visible::after {
+    left: 11px;
+  }
 }
 
 /* ===== 固定欄 =====
@@ -2717,8 +2821,10 @@ tfoot :deep(.is-fixed) {
   background-color: v-bind('props.evenRowBgColor');
 }
 
-:deep(tbody tr:hover > td.is-fixed) {
-  background-color: v-bind('props.hoverRowBgColor');
+@media (hover: hover) and (pointer: fine) {
+  :deep(tbody tr:hover > td.is-fixed) {
+    background-color: v-bind('props.hoverRowBgColor');
+  }
 }
 
 :deep(tbody tr.is-selected > td.is-fixed) {
@@ -2799,9 +2905,11 @@ tfoot.is-sticky-foot {
   color: rgb(var(--t-content-secondary));
 }
 
-.tree-toggle:hover {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-content-primary));
+@media (hover: hover) and (pointer: fine) {
+  .tree-toggle:hover {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-content-primary));
+  }
 }
 
 .tree-toggle:focus-visible {

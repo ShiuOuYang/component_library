@@ -1,5 +1,5 @@
 <template>
-  <div class="horizon-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="horizon-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span class="inline-flex items-center gap-1" data-legend="above">
@@ -111,7 +111,7 @@
     <!-- 框選期間的摘要：偏高、偏低最多的序列 -->
     <div
       v-if="rangeSummary"
-      class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-range-summary
     >
       <span class="font-semibold text-content-primary" data-range-title>{{ i18n.horizon.rangeTitle(fmtTime(rangeSummary.from), fmtTime(rangeSummary.to)) }}</span>
@@ -121,7 +121,7 @@
       <span v-if="rangeSummary.lowest" :style="{ color: chartTheme.accent }" data-range-lowest>
         {{ i18n.horizon.lowest(rangeSummary.lowest.name, signed(rangeSummary.lowest.meanDev, rangeSummary.lowest.unit)) }}
       </span>
-      <button type="button" class="hz-link ml-auto" data-export-ignore data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
+      <button type="button" class="hz-link ml-auto touch-target" data-export-ignore data-clear-range @click="clearRange">{{ i18n.horizon.clear }}</button>
     </div>
 
     <ChartHiddenTable>
@@ -646,8 +646,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.hz-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .hz-link:hover {
+    text-decoration: underline;
+  }
 }
 .hz-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

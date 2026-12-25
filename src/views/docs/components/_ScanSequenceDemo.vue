@@ -11,7 +11,7 @@
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]">
+    <div class="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]">
       <ChptScanSequence
         ref="seq"
         v-model="record"

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5 rounded-lg border border-stroke-light bg-surface-secondary p-4" data-seven-demo>
     <!-- 看板範例 -->
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 grid-cols-1 sm:grid-cols-3">
       <div class="min-w-0 rounded-lg border border-stroke-light bg-surface-primary p-3">
         <p class="mb-2 text-sm text-content-secondary">爐溫（上限 250）</p>
         <ChptSevenSegment

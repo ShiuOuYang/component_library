@@ -38,9 +38,12 @@
           @load="status = 'loaded'"
           @error="status = 'error'"
         />
+        <!-- 滑過時整張變暗、出現放大鏡；沒有滑鼠時放大鏡固定在右下角，才看得出來可以點 -->
         <span
-          class="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          class="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 no-hover:inset-auto no-hover:bottom-1 no-hover:right-1 no-hover:origin-bottom-right no-hover:scale-75 no-hover:rounded no-hover:bg-black/60 no-hover:p-0.5"
+          :class="status === 'loaded' ? 'no-hover:opacity-100' : ''"
           aria-hidden="true"
+          data-image-zoom
         >
           <ChptIcon :size="24" color="current">zoom_in</ChptIcon>
         </span>

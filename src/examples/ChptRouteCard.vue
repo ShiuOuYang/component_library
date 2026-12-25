@@ -1,5 +1,5 @@
 <template>
-  <div class="route-card flex flex-col gap-3 text-sm">
+  <div class="route-card flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <span class="text-xs text-content-secondary">{{ t.orderQty(num(props.orderQty)) }}</span>

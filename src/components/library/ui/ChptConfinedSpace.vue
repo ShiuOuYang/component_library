@@ -10,7 +10,7 @@
       <span class="min-w-0 flex-1 break-words">{{ t.evacuate(inside.map((i) => personName(i.person)).join(t.sep)) }}</span>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <div class="flex items-start gap-2 rounded-lg border p-3" :class="attendant ? 'border-stroke-light bg-surface-secondary' : 'border-danger bg-danger-subtle'" data-cse-attendant>
         <ChptIcon :size="20" :color="attendant ? 'success' : 'danger'" class="shrink-0">visibility</ChptIcon>
         <div class="flex min-w-0 flex-1 flex-col gap-1">

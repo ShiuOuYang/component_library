@@ -12,7 +12,7 @@
         <button
           v-bind="attrs"
           type="button"
-          class="inline-flex h-9 max-w-full items-center gap-2 rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex h-9 max-w-full items-center gap-2 rounded-md border border-stroke-default bg-surface-primary px-3 text-sm text-content-primary shadow-sm transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus sr-only-parent"
           v-disabled="props.disabled"
           data-saved-views-trigger
         >
@@ -116,7 +116,7 @@
               v-else
               ref="createButton"
               type="button"
-              class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-sm text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
               data-saved-views-save-as
               @click="startCreate"
             >
@@ -132,7 +132,7 @@
       <ChptButton size="sm" is-outline data-saved-views-revert @click="revert">{{ t.revert }}</ChptButton>
     </template>
   </div>
-  <span class="sr-only" aria-live="polite" data-saved-views-live>{{ announcement }}</span>
+  <span class="sr-only fixed" aria-live="polite" data-saved-views-live>{{ announcement }}</span>
 </template>
 
 <script setup lang="ts">

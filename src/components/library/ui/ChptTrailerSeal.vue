@@ -35,7 +35,7 @@
         <ul v-if="pending.length" class="flex flex-wrap gap-1.5" data-seal-pending>
           <li v-for="s in pending" :key="s" class="flex items-center gap-1 rounded-full bg-accent-subtle py-0.5 pl-2.5 pr-1 text-sm tabular-nums text-accent-on-subtle" :data-seal-chip="s">
             <span>{{ s }}</span>
-            <button type="button" class="flex h-5 w-5 items-center justify-center rounded-full hover:bg-surface-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" :aria-label="t.removeSeal(s)" :data-seal-remove="s" @click="removeSeal(s)">
+            <button type="button" class="flex h-5 w-5 items-center justify-center rounded-full hover:bg-surface-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent touch-target-sm" :aria-label="t.removeSeal(s)" :data-seal-remove="s" @click="removeSeal(s)">
               <ChptIcon :size="16" color="content-secondary">close</ChptIcon>
             </button>
           </li>

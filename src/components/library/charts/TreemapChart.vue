@@ -1,5 +1,5 @@
 <template>
-  <div class="treemap-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="treemap-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <input
@@ -129,15 +129,15 @@
     <p v-if="!query.trim()" class="text-xs text-content-tertiary" data-export-ignore>{{ i18n.treemap.hint }}</p>
     <!-- 搜尋結果：點一筆跳到它所在的那一層 -->
     <div v-else class="flex flex-col gap-1 text-xs" data-match-panel>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.treemap.matchCount(matches.length) : i18n.treemap.noMatch(query.trim()) }}</span>
-        <button type="button" class="tm-link" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.treemap.clearSearch }}</button>
+        <button type="button" class="tm-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.treemap.clearSearch }}</button>
       </div>
       <ul v-if="matches.length" class="flex flex-col gap-0.5">
         <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.path.join('/')">
           <button
             type="button"
-            class="flex w-full items-baseline justify-between gap-3 rounded px-1.5 py-0.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="flex w-full items-baseline justify-between gap-3 rounded px-1.5 py-0.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             :aria-label="i18n.treemap.matchLabel(m.names.join(' / '), valueText(m.value), pctText(m.share))"
             :data-match-row="m.path.join('/')"
             @click="goToMatch(m)"
@@ -530,8 +530,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.tm-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .tm-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .tm-link:focus-visible {

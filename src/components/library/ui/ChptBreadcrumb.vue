@@ -21,7 +21,7 @@
       <router-link
         v-else-if="item.to"
         :to="item.to"
-        class="text-content-tertiary hover:text-accent transition-colors text-sm cursor-pointer"
+        class="touch-target text-content-tertiary hover:text-accent transition-colors text-sm cursor-pointer"
       >
         <slot :name="`item-${index}`" :item="item">
           {{ item.label }}
@@ -32,7 +32,7 @@
       <button
         v-else
         type="button"
-        class="rounded-sm text-content-tertiary hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus transition-colors text-sm cursor-pointer"
+        class="rounded-sm text-content-tertiary hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus transition-colors text-sm cursor-pointer touch-target"
         @click="handleClick(item)"
       >
         <slot :name="`item-${index}`" :item="item">

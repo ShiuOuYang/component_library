@@ -81,7 +81,7 @@
         <button
           type="button"
           tabindex="-1"
-          class="rounded px-1 font-medium underline hover:bg-danger-subtle"
+          class="rounded px-1 font-medium underline hover:bg-danger-subtle touch-target"
           :aria-label="t.tree.retryLabel(row.node.label)"
           data-retry
           @click.stop="retry(row.node)"

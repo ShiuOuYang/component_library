@@ -60,7 +60,7 @@
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button
             type="button"
-            class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-0.5 text-left sm:basis-auto"
+            class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-0.5 text-left sm:basis-auto touch-target-y-sm"
             :aria-expanded="expanded === c.id"
             data-carton-toggle
             @click="expanded = expanded === c.id ? null : c.id"

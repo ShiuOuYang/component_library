@@ -8,7 +8,7 @@
           <button
             v-if="highlightable"
             type="button"
-            class="stl-filter"
+            class="stl-filter touch-target"
             :class="{ 'is-active': highlightLocal === s.value, 'is-muted': highlightLocal !== null && highlightLocal !== s.value }"
             :aria-pressed="highlightLocal === s.value"
             :data-state-filter="s.value"
@@ -26,7 +26,7 @@
       <button
         data-export-ignore data-reset-zoom
         type="button"
-        class="absolute top-0.5 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="absolute top-0.5 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
         :style="{ right: `${effectiveWidth - plotLeft - plotWidth}px` }"
         @click="resetZoom"
       >
@@ -134,12 +134,12 @@
     <div v-if="highlightLocal !== null && rowViews.length" class="stl-panel" data-state-panel>
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-semibold text-content-primary" data-state-panel-title>{{ i18n.stateTimeline.statePanelTitle(labelOf(highlightLocal)) }}</span>
-        <button type="button" class="stl-link ml-auto" data-export-ignore data-clear-highlight @click="setHighlight(null)">{{ i18n.stateTimeline.showAll }}</button>
+        <button type="button" class="stl-link ml-auto touch-target" data-export-ignore data-clear-highlight @click="setHighlight(null)">{{ i18n.stateTimeline.showAll }}</button>
       </div>
       <p v-if="!ranking.length" class="text-content-tertiary">{{ i18n.stateTimeline.noneOfState(labelOf(highlightLocal)) }}</p>
-      <ul v-else class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      <ul v-else class="mt-1 flex flex-wrap gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
         <li v-for="r in ranking" :key="r.row">
-          <button type="button" class="stl-link tabular-nums" :data-state-row="r.row" :aria-pressed="selectedRowLocal === r.row" @click="setSelectedRow(r.row)">
+          <button type="button" class="stl-link tabular-nums touch-target" :data-state-row="r.row" :aria-pressed="selectedRowLocal === r.row" @click="setSelectedRow(r.row)">
             {{ rowLabelOf(r.row) }} {{ i18n.stateTimeline.shareOf(compactDuration(r.duration), fmtPercent(r.share)) }}
           </button>
         </li>
@@ -153,7 +153,7 @@
         <span class="tabular-nums text-content-secondary" data-row-util>
           {{ i18n.stateTimeline.utilization }} {{ selectedSummary.utilization === null ? '—' : fmtPercent(selectedSummary.utilization) }}
         </span>
-        <button type="button" class="stl-link ml-auto" data-export-ignore data-close-row @click="setSelectedRow(null)">{{ i18n.stateTimeline.close }}</button>
+        <button type="button" class="stl-link ml-auto touch-target" data-export-ignore data-close-row @click="setSelectedRow(null)">{{ i18n.stateTimeline.close }}</button>
       </div>
       <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         <li v-for="b in breakdown" :key="b.state" class="inline-flex items-center gap-1 tabular-nums" :data-row-state="b.state">
@@ -1149,6 +1149,11 @@ defineExpose({
   font-size: 12px;
   color: rgb(var(--t-content-secondary));
 }
+@media (pointer: coarse) {
+  .stl-legend {
+    row-gap: 8px;
+  }
+}
 
 .stl-legend li {
   display: inline-flex;
@@ -1206,8 +1211,10 @@ defineExpose({
   padding: 0 0.25rem;
 }
 
-.stl-filter:hover {
-  background: rgb(var(--t-surface-secondary));
+@media (hover: hover) and (pointer: fine) {
+  .stl-filter:hover {
+    background: rgb(var(--t-surface-secondary));
+  }
 }
 
 .stl-filter.is-active {
@@ -1231,8 +1238,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.stl-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .stl-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .stl-panel {

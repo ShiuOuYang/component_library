@@ -1,11 +1,11 @@
 <template>
-  <div class="parallel-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
-    <div v-if="props.title || findText" class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+  <div class="parallel-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+    <div v-if="props.title || findText" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <button
         v-if="findText"
         type="button"
-        class="rounded-md border border-stroke-default px-2 py-0.5 text-xs text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded-md border border-stroke-default px-2 py-0.5 text-xs text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-find-window
         @click="findWindow"
       >{{ findText }}</button>
@@ -92,6 +92,8 @@
                 @focus="focusAxis = a.key"
                 @blur="focusAxis = null"
               >
+                <!-- 看不見的範圍：名稱短的也有 24px 寬；只有一排時上下各多 3px（兩排交錯時多了會蓋到另一排） -->
+                <rect :x="-Math.max(24, titleWidth(a) + 8) / 2" :y="stagger ? -11 : -14" :width="Math.max(24, titleWidth(a) + 8)" :height="stagger ? 20 : 26" fill="transparent" data-export-ignore data-title-hit />
                 <rect :x="-titleWidth(a) / 2 - 4" y="-11" :width="titleWidth(a) + 8" height="20" rx="4" :style="{ fill: focusAxis === a.key ? chartTheme.surfaceMuted : 'transparent', stroke: focusAxis === a.key ? chartTheme.accent : 'none' }" />
                 <text text-anchor="middle" dy="0.32em" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">
                   <title v-if="titleOf(a).full">{{ titleOf(a).full }}</title>{{ titleOf(a).text }}<tspan v-if="a.reverse" :style="{ fill: chartTheme.textMuted }"> ↓</tspan>
@@ -115,12 +117,12 @@
       </template>
     </div>
     <!-- 框選的結果都寫在圖下方：框的時候文字會換行，圖不能跟著上下跳 -->
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <span class="tabular-nums" aria-live="polite" data-selected-count>{{ i18n.parallel.selected(selectedIdx.length, finiteRows.length) }}</span>
       <button
         v-if="hasBrushes"
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-brushes
         @click="setBrushes({})"
       >{{ i18n.parallel.clear }}</button>
@@ -128,7 +130,7 @@
       <span v-if="outcomeView" class="font-medium tabular-nums" :style="{ color: outcomeView.color }" data-outcome>{{ outcomeView.text }}</span>
       <span v-for="b in brushChips" :key="b.key" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-brush-chip="b.key">
         {{ b.text }}
-        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="b.clear" data-export-ignore @click="clearAxis(b.key)">✕</button>
+        <button type="button" class="-mr-1 rounded px-1 text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target" :aria-label="b.clear" data-export-ignore @click="clearAxis(b.key)">✕</button>
       </span>
     </div>
 

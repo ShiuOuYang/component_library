@@ -821,7 +821,7 @@ export const enUS: ChptLocale = {
     defaultUnset: (n) => `"${n}" is no longer the default`,
   },
   notification: { label: 'Notifications', close: (title) => `Dismiss notification: ${title}` },
-  pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves' },
+  pageSwitcher: { title: 'Switch page', footerHint: 'Closes when the pointer leaves', footerHintTouch: 'Tap outside to close' },
   unsavedChanges: { title: 'You have unsaved changes', message: 'If you leave, your changes will be lost. Leave anyway?', leave: 'Leave', stay: 'Stay' },
   formFooter: {
     save: 'Save',
@@ -4425,6 +4425,9 @@ export const enUS: ChptLocale = {
   },
   fixedTable: {
     selectAll: 'Select all',
+    pin: (title) => `Pin ${title}`,
+    unpin: (title) => `Unpin ${title}`,
+    filter: (title, active) => `Filter ${title}${active ? ' (active)' : ''}`,
   },
   tree: {
     loadFailed: 'Failed to load',

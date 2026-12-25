@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="gage-rr-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="gage-rr-chart flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <!-- 標題與結論 -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
@@ -39,7 +39,7 @@
           v-for="(op, j) in res.operators"
           :key="op"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 transition-colors"
+          class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 transition-colors touch-target"
           :class="pinnedOp === op ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="pinnedOp === op"
           :data-op="op"
@@ -53,7 +53,7 @@
         <button
           v-if="oocCells.length"
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-danger px-2 py-0.5 text-danger hover:bg-danger-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded-full border border-danger px-2 py-0.5 text-danger hover:bg-danger-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :title="t.oocHint"
           data-export-ignore data-next-ooc
           @click="nextOoc"
@@ -62,7 +62,7 @@
           {{ t.oocNext(oocCells.length) }}
         </button>
         <!-- 只有一欄（手機）時這一列放不下它：零件明細自己有關閉鈕，作業員再點一次就取消 -->
-        <button v-if="gridCols > 1 && (pinnedOp !== null || pinnedPart !== null)" type="button" class="grr-link" data-export-ignore data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
+        <button v-if="gridCols > 1 && (pinnedOp !== null || pinnedPart !== null)" type="button" class="grr-link touch-target" data-export-ignore data-clear-selection @click="clearAll">{{ t.clearSelection }}</button>
       </div>
 
       <div class="grid gap-4" :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }">
@@ -228,11 +228,11 @@
 
           <!-- 已選零件：各作業員的量測值與偏差；接在點的那張圖下面，圖才不會往下掉 -->
           <div v-if="partDetail && at === detailAfter" class="col-span-full rounded-md border border-stroke-light bg-surface-primary p-2 text-xs" data-part-detail>
-            <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
               <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
               <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>
               <span v-if="partDetail.worst" class="text-content-secondary" data-worst-op>{{ t.worstOperator(partDetail.worst.operator, fmtSigned(partDetail.worst.diff)) }}</span>
-              <button type="button" class="grr-link ml-auto" data-export-ignore data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
+              <button type="button" class="grr-link ml-auto touch-target" data-export-ignore data-close-detail @click="setPart(null)">{{ t.closeDetail }}</button>
             </div>
             <div v-scroll-region.pin="t.partDetail(partDetail.part)" class="chart-scroller relative grid grid-cols-1 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
               <table class="w-full tabular-nums">
@@ -841,8 +841,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.grr-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .grr-link:hover {
+    text-decoration: underline;
+  }
 }
 .grr-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

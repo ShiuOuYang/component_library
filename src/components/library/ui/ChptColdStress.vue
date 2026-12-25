@@ -31,7 +31,7 @@
     <div class="flex flex-col gap-1">
       <span class="text-sm font-medium text-content-secondary">{{ t.insideTitle(inside.length) }}</span>
       <p v-if="!inside.length" class="rounded-lg border border-dashed border-stroke-light px-3 py-3 text-center text-sm text-content-tertiary" data-cw-empty>{{ t.nobody }}</p>
-      <ul v-else class="grid gap-2 sm:grid-cols-2" :aria-label="t.insideTitle(inside.length)" data-cw-inside>
+      <ul v-else class="grid gap-2 grid-cols-1 sm:grid-cols-2" :aria-label="t.insideTitle(inside.length)" data-cw-inside>
         <li v-for="e in inside" :key="e.id" class="flex flex-col gap-1.5 rounded-lg border p-3" :class="isOver(e) ? 'border-danger bg-danger-subtle' : 'border-stroke-light bg-surface-primary'" :data-cw-entry="e.person" :data-over="isOver(e) || undefined">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span class="min-w-[6rem] flex-1 break-words font-medium text-content-primary">{{ e.person }}</span>

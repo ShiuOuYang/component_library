@@ -1,5 +1,5 @@
 <template>
-  <div class="tornado-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="tornado-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="rows.length" data-baseline-text>{{ t.baseline(withUnit(fmt(props.baseline))) }}</span>
@@ -165,20 +165,20 @@
     <p v-if="props.scenarioSelectable && rows.length" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
       <template v-if="scenarioResult !== null">
         <span class="tabular-nums text-content-primary" data-scenario-text>{{ scenarioText }}</span>
-        <button type="button" class="tornado-link" data-export-ignore data-clear-scenario @click="setScenario({})">{{ t.clearScenario }}</button>
+        <button type="button" class="tornado-link touch-target" data-export-ignore data-clear-scenario @click="setScenario({})">{{ t.clearScenario }}</button>
         <span class="basis-full" data-scenario-note>{{ t.scenarioNote }}</span>
       </template>
       <span v-else data-export-ignore data-scenario-hint>{{ t.scenarioHint }}</span>
     </p>
-    <p v-if="selectedRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selectedRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(selectedRow.label) }}
-      <button type="button" class="tornado-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="tornado-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <button
       v-if="hiddenCount > 0 || expanded"
       type="button"
-      class="tornado-link self-start text-xs"
+      class="tornado-link self-start text-xs touch-target"
       :aria-expanded="expanded"
       data-more
       @click="toggleExpanded"
@@ -658,8 +658,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.tornado-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .tornado-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .tornado-link:focus-visible {

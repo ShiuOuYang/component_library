@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-1 w-fit max-w-full">
     <!-- 多個輸入框共用一個標籤：span + aria-labelledby 命名群組，點標籤時聚焦第一個空格 -->
-    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary whitespace-nowrap cursor-default" @click="focus()">
+    <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary cursor-default" @click="focus()">
       {{ props.label }}
     </span>
 

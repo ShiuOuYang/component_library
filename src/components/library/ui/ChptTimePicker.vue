@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'" @keydown.esc="onEscape">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</label>
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">{{ props.label }}</label>
 
     <!-- self-start：外框貼齊輸入框寬度（標籤比輸入框寬時，右側的 ✕ 與時鐘鈕才會在輸入框裡） -->
     <div class="relative flex items-center" :class="props.fullWidth ? 'w-full' : 'self-start'">
@@ -62,6 +62,7 @@
       ref="panel"
       role="dialog"
       :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown="onPanelKeydown"
     >
@@ -122,6 +123,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptTimePicker（CHPT 主題） - 時間選擇

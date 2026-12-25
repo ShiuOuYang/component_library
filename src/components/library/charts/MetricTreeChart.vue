@@ -1,5 +1,5 @@
 <template>
-  <div class="metric-tree-chart flex flex-col gap-2">
+  <div class="metric-tree-chart flex flex-col gap-2 sr-only-parent">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 v-if="props.title" :id="`${uid}-title`" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <p v-if="worst" class="text-xs text-content-secondary" data-worst-summary>
@@ -66,14 +66,14 @@
     </div>
     <div v-if="simActive && simSummary" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-sim-banner>
       <span class="font-medium text-content-primary tabular-nums">{{ simSummary }}</span>
-      <button type="button" class="mt-link ml-auto" data-export-ignore data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
+      <button type="button" class="mt-link ml-auto touch-target" data-export-ignore data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
     </div>
 
     <div v-if="selectedNode" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-metric-detail>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-semibold text-content-primary" data-detail-title>{{ selectedNode.label }}</span>
         <span class="tabular-nums text-content-secondary" data-detail-text>{{ detailText }}</span>
-        <button type="button" class="mt-link ml-auto" data-export-ignore data-close-detail @click="setSelected(null)">{{ t.closeDetail }}</button>
+        <button type="button" class="mt-link ml-auto touch-target" data-export-ignore data-close-detail @click="setSelected(null)">{{ t.closeDetail }}</button>
       </div>
       <div v-if="props.simulatable && selectedNode.value !== null" class="mt-2 flex flex-wrap items-center gap-2" data-sim-controls>
         <label :for="`${uid}-sim`" class="text-content-secondary">{{ t.simLabel }}</label>
@@ -88,7 +88,7 @@
           @change="onSimInput"
         />
         <ChptButton v-for="s in SIM_STEPS" :key="s" size="xs" color="secondary" is-outline data-export-ignore :data-sim-step="s" @click="stepSim(s)">{{ pct(s) }}</ChptButton>
-        <button v-if="selectedOverridden" type="button" class="mt-link" data-export-ignore data-sim-reset @click="setOverride(selectedNode.id, null)">{{ t.simReset }}</button>
+        <button v-if="selectedOverridden" type="button" class="mt-link touch-target" data-export-ignore data-sim-reset @click="setOverride(selectedNode.id, null)">{{ t.simReset }}</button>
       </div>
     </div>
 
@@ -495,8 +495,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.mt-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .mt-link:hover {
+    text-decoration: underline;
+  }
 }
 .mt-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

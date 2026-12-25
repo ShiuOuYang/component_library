@@ -6,7 +6,7 @@
     @keydown.capture="onKeydownCapture"
     @pointerdown.capture="lastKeyboard = false"
   >
-    <label v-if="props.label" :for="formItem ? undefined : inputId" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="formItem ? undefined : inputId" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 

@@ -1,7 +1,7 @@
 <template>
   <div
     ref="containerRef"
-    class="faceted-chart"
+    class="faceted-chart sr-only-parent"
     :class="{ 'auto-resize': autoResize }"
     :style="containerStyle"
     role="group"
@@ -36,7 +36,7 @@
         v-for="entry in legendEntries"
         :key="entry.label"
         type="button"
-        class="legend-chip"
+        class="legend-chip touch-target"
         :aria-pressed="!hiddenSeries.has(entry.label)"
         @click="toggleSeries(entry.label)"
       >
@@ -64,7 +64,7 @@
       <button
         v-if="expandable && facets.length > 1"
         type="button"
-        class="facet-label is-button"
+        class="facet-label is-button touch-target"
         :class="facetLabelPosition === 'top' ? 'is-top' : ''"
         :style="getFacetLabelStyle(index)"
         :title="facet.title"
@@ -178,7 +178,7 @@
         v-for="m in eventMarks"
         :key="`pill-${m.key}`"
         type="button"
-        class="event-pill"
+        class="event-pill touch-target"
         :class="{ 'is-dot': !m.showLabel }"
         :style="{ left: `${m.left}px`, top: `${margin.top}px`, width: `${m.width}px`, borderColor: m.color, '--event-color': m.color }"
         :title="m.title"
@@ -193,7 +193,7 @@
 
     <!-- 釘選的位置：之後滑過別處就和它比較 -->
     <div v-if="pinX !== null" class="crosshair is-pinned" :style="{ left: `${pinX}px`, top: `${plotTop}px`, height: `${Math.max(0, plotBottom - plotTop)}px` }" data-pinned>
-      <button type="button" class="crosshair-label is-pin" :aria-label="i18n.facetedChart.unpin(keyText(pinKey))" data-unpin @click="setPinned(null)">
+      <button type="button" class="crosshair-label is-pin touch-target" :aria-label="i18n.facetedChart.unpin(keyText(pinKey))" data-unpin @click="setPinned(null)">
         {{ keyText(pinKey) }}
         <span class="material-symbols-outlined" aria-hidden="true" data-export-ignore>close</span>
       </button>
@@ -214,7 +214,7 @@
       data-export-ignore
       v-if="showResetButton && hasAnyZoom"
       type="button"
-      class="reset-button"
+      class="reset-button touch-target-sm"
       @click="handleResetZoom"
     >
       <span class="material-symbols-outlined" aria-hidden="true">zoom_out_map</span>
@@ -1181,6 +1181,8 @@ function allSeries(): FacetSeries[][] {
 
 /* expandable：標題本身就是放大的按鈕 */
 .facet-label.is-button {
+  /* 截斷交給裡面的 .facet-label-text；這裡裁掉的話，手指按得到的範圍也會被裁掉 */
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1198,8 +1200,10 @@ function allSeries(): FacetSeries[][] {
     color: rgb(var(--t-content-tertiary));
   }
 
-  &:hover {
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {
@@ -1305,8 +1309,10 @@ function allSeries(): FacetSeries[][] {
   text-align: center;
   cursor: pointer;
 
-  &:hover {
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {

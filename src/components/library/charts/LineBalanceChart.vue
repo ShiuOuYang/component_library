@@ -1,5 +1,5 @@
 <template>
-  <div class="line-balance-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="line-balance-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <!-- 標題與摘要 -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
@@ -197,9 +197,9 @@
     <p v-if="props.draggable && loads.length" class="text-xs text-content-tertiary" data-export-ignore>{{ i18n.lineBalance.hint }}</p>
 
     <!-- 拖過節拍線：原本的節拍與還原 -->
-    <p v-if="taktChanged" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary">
+    <p v-if="taktChanged" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <span data-takt-from>{{ i18n.lineBalance.taktFrom(withUnit(originTakt as number)) }}</span>
-      <button type="button" class="lb-link" data-export-ignore data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
+      <button type="button" class="lb-link touch-target" data-export-ignore data-takt-reset @click="resetTakt">{{ i18n.lineBalance.taktReset }}</button>
     </p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
     <span class="sr-only" aria-live="polite" data-takt-announce>{{ taktLive }}</span>
@@ -695,9 +695,13 @@ defineExpose({
   outline: 2px solid rgb(var(--t-stroke-focus));
 }
 
-.lb-takt-handle.is-dragging circle,
-.lb-takt-handle:hover circle {
+.lb-takt-handle.is-dragging circle {
   stroke-width: 3;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lb-takt-handle:hover circle {
+    stroke-width: 3;
+  }
 }
 
 .lb-link {
@@ -706,8 +710,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.lb-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .lb-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .lb-link:focus-visible {

@@ -6,7 +6,7 @@
     <div v-if="drillStack.length" class="pie-drill" data-drill>
       <button
         type="button"
-        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-drill-back
         @click="drillUp"
       >
@@ -76,7 +76,7 @@
         <li v-for="(item, i) in legendItems" :key="item.key" :style="legendPos === 'bottom' ? { minWidth: `${legend.items[i]}px` } : undefined">
           <button
             type="button"
-            class="pie-legend-item focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="pie-legend-item focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             :class="{ 'is-hidden': item.hidden, 'is-active': activeKey === item.key }"
             :aria-pressed="!item.hidden"
             :title="item.hidden ? i18n.chart.show(item.label) : i18n.chart.hide(item.label)"
@@ -992,9 +992,13 @@ defineExpose({ containerRef })
   text-align: left;
 }
 
-.pie-legend-item:hover,
 .pie-legend-item.is-active {
   background: rgb(var(--t-surface-secondary));
+}
+@media (hover: hover) and (pointer: fine) {
+  .pie-legend-item:hover {
+    background: rgb(var(--t-surface-secondary));
+  }
 }
 
 .pie-swatch {

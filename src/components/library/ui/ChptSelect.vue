@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -60,7 +60,7 @@
               v-if="!props.disabled"
               type="button"
               tabindex="-1"
-              class="inline-flex rounded text-content-secondary hover:text-content-primary"
+              class="touch-target inline-flex rounded text-content-secondary hover:text-content-primary"
               :aria-label="t.removeTag(labelOf(v))"
               data-remove-tag
               @mousedown.prevent.stop
@@ -107,7 +107,7 @@
           type="button"
           tabindex="-1"
           :aria-label="t.clear"
-          class="inline-flex text-content-tertiary hover:text-content-primary"
+          class="touch-target-y-sm inline-flex text-content-tertiary hover:text-content-primary"
           data-clear
           @mousedown.prevent.stop
           @click.stop="clearAll"
@@ -127,6 +127,7 @@
         :aria-label="props.label || props.placeholder || t.listLabel"
         :aria-multiselectable="props.multiple || undefined"
         :aria-busy="props.loading || undefined"
+        v-stay-in-view
         class="absolute left-0 z-dropdown max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="[open ? '' : 'hidden', dropUp ? 'bottom-full mb-1' : 'top-full mt-1']"
         @mousedown.prevent
@@ -201,6 +202,7 @@ import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單

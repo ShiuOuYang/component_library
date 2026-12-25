@@ -1,5 +1,5 @@
 <template>
-  <section class="calibration-board flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="calibration-board flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
       <h3 :id="`${uid}-title`" class="self-center text-base font-semibold text-content-primary">{{ props.title || t.title }}</h3>
       <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.filter">
@@ -35,7 +35,7 @@
               <td class="whitespace-nowrap px-3 py-2">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  class="touch-target inline-flex items-center gap-1 rounded font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                   :aria-expanded="open === g.id"
                   :aria-controls="`${uid}-d-${g.id}`"
                   data-open
@@ -58,7 +58,7 @@
             </tr>
             <tr v-if="open === g.id" :id="`${uid}-d-${g.id}`" class="bg-surface-secondary" data-detail>
               <td colspan="6" class="px-3 pb-3">
-                <div class="grid gap-3 lg:grid-cols-2">
+                <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
                   <!-- 校驗紀錄 -->
                   <div class="rounded-md border border-stroke-light bg-surface-primary p-3">
                     <h4 class="mb-1.5 text-xs font-semibold text-content-secondary">{{ t.results }}</h4>
@@ -197,7 +197,7 @@ const FILTERS: Filter[] = ['all', 'overdue', 'due', 'never', 'ok', 'retired']
 const VERDICTS: CalVerdict[] = ['pass', 'fail']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CHIP =
-  'rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'touch-target rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const STATUS_BADGE: Record<CalStatus, string> = {
   overdue: 'bg-danger-subtle text-danger-on-subtle',
   never: 'bg-warning-subtle text-warning-on-subtle',

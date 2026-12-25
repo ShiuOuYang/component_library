@@ -111,6 +111,17 @@ describe('ChptSlider 區間', () => {
     ])
   })
 
+  it('用手指時把手是 24px（--thumb）：點軌道的位置照實際的把手大小算', async () => {
+    const { model } = mountIt([20, 60])
+    const track = w!.find('.chpt-slider__track').element as HTMLElement
+    track.style.setProperty('--thumb', '24px')
+    track.getBoundingClientRect = () => ({ left: 0, right: 224, width: 224, top: 0, bottom: 6, height: 6, x: 0, y: 0, toJSON: () => ({}) })
+    await pointerdown(12 + 2 * 80)
+    expect(model.value).toEqual([20, 80])
+    // 填色的兩端跟著把手中心，把手大小由樣式決定
+    expect(w!.find('.chpt-slider__track').html()).toContain('var(--thumb)')
+  })
+
   it('兩個把手都在右半邊時，下限疊在上面才拉得開', () => {
     mountIt([90, 90])
     expect(Number(low().attributes('style')?.match(/z-index:\s*(\d+)/)?.[1])).toBeGreaterThan(Number(high().attributes('style')?.match(/z-index:\s*(\d+)/)?.[1]))

@@ -10,12 +10,12 @@
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
     <div ref="headRef" class="absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-1 px-2 pt-1">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
-      <div v-if="showLegend" class="flex flex-wrap justify-center gap-x-4 gap-y-1" role="group" :aria-label="i18n.chart.statusLegend">
+      <div v-if="showLegend" class="flex flex-wrap justify-center gap-x-4 gap-y-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.statusLegend">
         <button
           v-for="item in legendItems"
           :key="item.value"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded px-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1.5 rounded px-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :aria-pressed="!item.hidden"
           :title="item.hidden ? i18n.chart.show(item.label) : i18n.chart.hide(item.label)"
           @click="toggleStatus(item.value)"
@@ -94,7 +94,7 @@
       data-export-ignore
       v-if="isZoomed && showResetButton"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
       @click="resetZoom"
     >
       {{ i18n.chart.resetZoom }}
@@ -104,7 +104,7 @@
     <div
       v-if="sel"
       data-selection-summary
-      class="absolute z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs text-content-secondary shadow-sm backdrop-blur"
+      class="absolute z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs text-content-secondary shadow-sm backdrop-blur pointer-coarse:gap-y-2"
       :style="{ left: `${plot.left + 4}px`, top: `${plot.top + 4}px` }"
       role="group"
       :aria-label="i18n.statusScatter.summary"
@@ -120,7 +120,7 @@
         <span class="h-2 w-2 rounded-full" :style="{ background: c.color }" aria-hidden="true"></span>
         {{ c.label }} {{ c.count.toLocaleString() }}<template v-if="selectionInfo.total"> ({{ pct(c.count / selectionInfo.total) }})</template>
       </span>
-      <button type="button" class="ssm-link" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
+      <button type="button" class="ssm-link touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
     </div>
     <p :id="`${clipId}-hint`" class="sr-only">{{ i18n.statusScatter.keyHint }}</p>
     <p class="sr-only" aria-live="polite">{{ announce }}</p>
@@ -1265,8 +1265,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ssm-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ssm-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ssm-link:focus-visible {

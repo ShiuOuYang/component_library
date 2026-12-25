@@ -1,5 +1,5 @@
 <template>
-  <div class="ridgeline-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="ridgeline-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div ref="containerRef" class="relative" :style="{ height: `${chartHeight}px` }">
       <p v-if="!series.groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.ridgeline.empty }}</p>
@@ -120,17 +120,17 @@
     </div>
 
     <!-- 選兩組比較 -->
-    <div v-if="comparison" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-compare>
+    <div v-if="comparison" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs pointer-coarse:gap-y-2" data-compare>
       <span class="font-semibold text-content-primary" data-compare-title>{{ i18n.ridgeline.compareTitle(comparison.b, comparison.a) }}</span>
       <span class="text-content-secondary">{{ i18n.ridgeline.meanDiff }} <strong class="tabular-nums text-content-primary" data-compare-mean>{{ withUnit(signed(comparison.meanDiff)) }}</strong></span>
       <span class="text-content-secondary">{{ i18n.ridgeline.medianDiff }} <strong class="tabular-nums text-content-primary" data-compare-median>{{ withUnit(signed(comparison.medianDiff)) }}</strong></span>
       <span class="text-content-secondary">{{ i18n.ridgeline.sdRatio }} <strong class="tabular-nums text-content-primary" data-compare-sd>{{ comparison.sdRatio === null ? '—' : `× ${d3.format('.2f')(comparison.sdRatio)}` }}</strong></span>
       <span v-if="comparison.outDiff !== null" class="text-content-secondary">{{ i18n.ridgeline.outDiff }} <strong class="tabular-nums" :style="{ color: comparison.outDiff > 0 ? chartTheme.danger : chartTheme.text }" data-compare-out>{{ signedPct(comparison.outDiff) }}</strong></span>
-      <button type="button" class="rl-link ml-auto" data-export-ignore data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
+      <button type="button" class="rl-link ml-auto touch-target" data-export-ignore data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
     </div>
     <p v-else-if="selList.length === 1" class="flex flex-wrap items-baseline gap-x-2 text-xs text-content-tertiary" data-export-ignore data-compare-hint>
       {{ i18n.ridgeline.pickAnother(selList[0]) }}
-      <button type="button" class="rl-link" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
+      <button type="button" class="rl-link touch-target" data-clear-selection @click="setSelected([])">{{ i18n.ridgeline.clear }}</button>
     </p>
 
     <ChartHiddenTable>
@@ -544,8 +544,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.rl-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rl-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .rl-link:focus-visible {

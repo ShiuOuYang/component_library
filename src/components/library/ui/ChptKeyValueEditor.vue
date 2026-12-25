@@ -305,9 +305,11 @@ defineExpose({
   color: rgb(var(--t-content-tertiary));
 }
 
-.kv-btn:hover:not(:disabled, [aria-disabled='true']) {
-  background-color: rgb(var(--t-surface-tertiary));
-  color: rgb(var(--t-danger));
+@media (hover: hover) and (pointer: fine) {
+  .kv-btn:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: rgb(var(--t-surface-tertiary));
+    color: rgb(var(--t-danger));
+  }
 }
 
 .kv-btn:is(:disabled, [aria-disabled='true']) {

@@ -1,7 +1,7 @@
 <template>
   <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4 space-y-3" data-clipboard-demo>
     <div class="overflow-x-auto rounded-md bg-surface-primary">
-      <table class="w-full min-w-[360px] text-sm">
+      <table class="w-full min-w-[360px] text-sm sr-only-parent">
         <caption class="sr-only">今日工單</caption>
         <thead>
           <tr class="border-b border-stroke-light text-left text-content-secondary">

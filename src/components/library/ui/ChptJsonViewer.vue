@@ -1,5 +1,5 @@
 <template>
-  <div class="json-viewer flex flex-col gap-2 text-sm">
+  <div class="json-viewer flex flex-col gap-2 text-sm sr-only-parent">
     <!-- 工具列 -->
     <div v-if="props.toolbar" class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
@@ -60,7 +60,7 @@
         <template v-if="r.more">
           <button
             type="button"
-            class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             @click.stop="showMore(r.more.parentKey)"
           >{{ t.jsonViewer.more(r.more.remaining) }}</button>
         </template>
@@ -79,15 +79,15 @@
             <button
               v-if="!expandedStrings.has(r.key) && previewValue(r.value, props.maxStringLength).truncated"
               type="button"
-              class="ml-1 rounded px-1 font-sans text-xs text-accent hover:underline"
+              class="ml-1 rounded px-1 font-sans text-xs text-accent hover:underline touch-target"
               @click.stop="expandString(r.key)"
             >{{ t.jsonViewer.showFull }}</button>
           </span>
           <span v-if="changeOf(r)" class="ml-2 shrink-0 rounded px-1.5 font-sans text-[11px] font-medium" :class="changeClass(changeOf(r)!)">{{ t.jsonViewer.changes[changeOf(r)!] }}</span>
-          <!-- 複製 -->
-          <span v-if="props.copyable && !r.removed" class="ml-2 hidden shrink-0 gap-1 font-sans group-hover:inline-flex group-focus:inline-flex">
-            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary" @click.stop="copy(valueText(r.value), 'value')">{{ t.jsonViewer.copyValue }}</button>
-            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary" @click.stop="copy(pathString(r.path, props.rootName), 'path')">{{ t.jsonViewer.copyPath }}</button>
+          <!-- 複製：滑過、選到這一列才出現（手指點一下就是選到）。focus-within：按這兩顆時焦點會移過來，不能因此不見 -->
+          <span v-if="props.copyable && !r.removed" class="ml-2 hidden shrink-0 gap-1 font-sans group-focus-within:inline-flex group-hover:inline-flex pointer-coarse:gap-2">
+            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(valueText(r.value), 'value')">{{ t.jsonViewer.copyValue }}</button>
+            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(pathString(r.path, props.rootName), 'path')">{{ t.jsonViewer.copyPath }}</button>
           </span>
         </template>
       </li>

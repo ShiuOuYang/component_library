@@ -18,7 +18,7 @@
       <div class="text-xs text-content-tertiary" data-inspection-last>{{ t.last(clock(modelValue.at)) }}</div>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <div v-if="everyQty > 0" class="flex flex-col gap-1" data-inspection-qty>
         <div class="flex items-baseline justify-between gap-2 text-sm">
           <span class="text-content-secondary">{{ t.byQty(everyQty) }}</span>

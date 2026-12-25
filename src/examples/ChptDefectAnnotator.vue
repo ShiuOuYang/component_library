@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 sr-only-parent">
     <!-- 工具列：標記方式、缺陷類型（含數量）、刪除選取 -->
     <div v-if="!props.readonly" class="flex flex-wrap items-center gap-2">
       <ChptSegmented v-model="tool" :options="toolOptions" :aria-label="t.defect.tool" size="xs" :disabled="props.disabled" />
@@ -139,7 +139,7 @@
             <button
               v-if="interactive"
               type="button"
-              class="flex-shrink-0 rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary hover:text-danger"
+              class="touch-target-sm flex-shrink-0 rounded p-0.5 text-content-tertiary hover:bg-surface-tertiary hover:text-danger"
               :aria-label="t.defect.removeN(i + 1)"
               @click="remove(m.id)"
             >
@@ -174,6 +174,7 @@ import { vDisabled } from '@/components/library/shared/disabled'
 import { isTouch, useTouchHold } from '@/components/library/shared/touchDrag'
 import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { useSteadyPlace } from '@/components/library/shared/useSteadyPlace'
 
 /**
  * ChptDefectAnnotator（CHPT 主題） - 缺陷標註
@@ -256,6 +257,8 @@ watch(types, (list) => {
 const selectedId = ref<string | null>(null)
 const hoverId = ref<string | null>(null)
 const selected = computed(() => model.value.find((m) => m.id === selectedId.value) ?? null)
+// 選取後上方才出現刪除按鈕，窄版面會多一行：圖不要跟著移位（正在拖的標記會跳開）
+useSteadyPlace(() => layer.value, () => selected.value?.id)
 const announcement = ref('')
 
 const pct = (n: number) => `${Math.round(n * 1e6) / 1e4}%`

@@ -1,5 +1,5 @@
 <template>
-  <div class="scatter-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="scatter-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高）。
          🔧 沒開 autoResize 時原本寫 height：在直排的 flex 裡，flex-1 會讓它不算數，高度變成 0，圖蓋到下面的內容 -->
@@ -145,11 +145,11 @@
         <p class="sr-only" aria-live="polite">{{ liveText }}</p>
       </template>
     </div>
-    <p v-if="selection.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" aria-live="polite" data-selected-text>
+    <p v-if="selection.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" aria-live="polite" data-selected-text>
       {{ selectionText }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="clearSelection()"
       >{{ i18n.scatter.clearSelection }}</button>
@@ -157,12 +157,12 @@
 
     <!-- 圖例（分類：點了顯示 / 隱藏）與迴歸式 -->
     <div v-if="finite.length && (showCategoryLegend || fits.length)" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs">
-      <div v-if="showCategoryLegend" class="flex flex-wrap justify-center gap-1.5" role="group" :aria-label="i18n.scatter.legend">
+      <div v-if="showCategoryLegend" class="flex flex-wrap justify-center gap-1.5 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.scatter.legend">
         <button
           v-for="c in categories"
           :key="c"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-default px-2.5 py-0.5 transition-colors hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1.5 rounded-full border border-stroke-default px-2.5 py-0.5 transition-colors hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="hidden.has(c) ? 'text-content-tertiary line-through' : 'text-content-primary'"
           :aria-pressed="!hidden.has(c)"
           :data-legend-item="c"

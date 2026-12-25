@@ -15,7 +15,7 @@
         <div class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary" aria-hidden="true">
           <div class="h-full rounded-full bg-accent-solid transition-all" :style="{ width: `${(done.length / list.length) * 100}%` }" />
         </div>
-        <ol class="grid gap-2 sm:grid-cols-2" :aria-label="t.steps" data-gw-steps>
+        <ol class="grid gap-2 grid-cols-1 sm:grid-cols-2" :aria-label="t.steps" data-gw-steps>
           <li v-for="(s, i) in list" :key="s.id" :data-gw-step="s.id" :data-state="stateOf(i)">
             <button
               type="button"

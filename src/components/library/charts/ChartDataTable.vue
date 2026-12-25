@@ -21,7 +21,7 @@
             >
               <button
                 type="button"
-                class="rounded-sm py-0.5 hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="rounded-sm py-0.5 hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
                 :class="props.sort?.key === c.key ? 'text-content-primary' : ''"
                 :title="t.chartFrame.sortBy(c.title)"
                 :data-sort-col="c.key"

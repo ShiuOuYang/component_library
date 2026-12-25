@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="beeswarm-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="beeswarm-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="totalN" data-total>{{ i18n.chart.records(totalN) }}</span>
@@ -213,7 +213,7 @@
     <!-- 數值範圍：範圍內幾筆、各組幾筆 -->
     <div
       v-if="rangeSummary"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-range-summary
     >
       <span class="font-semibold text-content-primary" data-range-title>{{ t.rangeTitle(withUnit(fmt(rangeSummary.lo)), withUnit(fmt(rangeSummary.hi))) }}</span>
@@ -221,19 +221,19 @@
       <template v-if="hasGroups">
         <span v-for="g in rangeSummary.groups" :key="g.name" :data-range-group="g.name">{{ groupLabel(g.name) }} {{ g.count }}</span>
       </template>
-      <button type="button" class="bs-link ml-auto" data-export-ignore data-clear-range @click="clearRange">{{ t.clear }}</button>
+      <button type="button" class="bs-link ml-auto touch-target" data-export-ignore data-clear-range @click="clearRange">{{ t.clear }}</button>
     </div>
     <!-- 選取的點：筆數、平均、範圍 -->
     <div
       v-if="selStats"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-selection-summary
     >
       <span class="font-semibold text-content-primary" data-selection-count>{{ t.selectedCount(selStats.count) }}</span>
       <span data-selection-mean>{{ t.mean }} {{ withUnit(fmt(selStats.mean)) }}</span>
       <span v-if="selStats.count > 1" data-selection-span>{{ t.span(fmt(selStats.min), withUnit(fmt(selStats.max))) }}</span>
       <span v-if="hasSpec && selStats.out" :style="{ color: chartTheme.danger }" data-selection-out>{{ t.outCount(selStats.out) }}</span>
-      <button type="button" class="bs-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+      <button type="button" class="bs-link ml-auto touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
     <ChartHiddenTable>
@@ -807,8 +807,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.bs-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .bs-link:hover {
+    text-decoration: underline;
+  }
 }
 .bs-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

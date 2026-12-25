@@ -18,7 +18,7 @@
           滑過時強調它的上層與下層。Tab 進圖後 ← → 換層、↑ ↓ 同欄移動、Enter 放大、Esc 回上一層。
           右上的搜尋框（<code>v-model:highlight</code>）在整棵樹裡找名稱，例如「馬達」：還沒放大到的深層細項也找得到，點一筆結果就放大到它的上一層。
         </p>
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div class="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <IcicleChart
               v-model:focus-path="focus"

@@ -13,7 +13,7 @@
         {{ t.timeScrubber.range(fmt(lo), fmt(hi)) }}
         <button
           type="button"
-          class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           @click="setRange(null)"
         >{{ t.timeScrubber.clearRange }}</button>
       </span>
@@ -31,7 +31,7 @@
         v-for="(e, i) in markers"
         :key="e.key"
         type="button"
-        class="group absolute top-0 z-[1] flex h-7 w-4 -translate-x-1/2 items-start justify-center focus:outline-none"
+        class="touch-target group absolute top-0 z-[1] flex h-7 w-4 -translate-x-1/2 items-start justify-center focus:outline-none"
         :style="{ left: pct(e.ms) }"
         :aria-label="t.timeScrubber.eventLabel(fmt(e.ms), e.event.label)"
         :title="`${fmt(e.ms)} ${e.event.label}`"
@@ -53,7 +53,7 @@
           :aria-valuemax="side === 'start' ? hi : endMs"
           :aria-valuenow="side === 'start' ? lo : hi"
           :aria-valuetext="fmt(side === 'start' ? lo : hi)"
-          class="absolute top-[22px] z-[2] h-5 w-2 -translate-x-1/2 cursor-ew-resize touch-none rounded-sm border border-stroke-dark bg-surface-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target absolute top-[22px] z-[2] h-5 w-2 -translate-x-1/2 cursor-ew-resize touch-none rounded-sm border border-stroke-dark bg-surface-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :style="{ left: pct(side === 'start' ? lo : hi) }"
           @pointerdown.stop="onHandleDown($event, side)"
           @pointermove="onHandleMove"
@@ -73,7 +73,7 @@
         :aria-valuemax="hi"
         :aria-valuenow="cursor"
         :aria-valuetext="fmt(cursor)"
-        class="absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab touch-none outline-none"
+        class="touch-target absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab touch-none outline-none"
         :style="{ left: pct(cursor) }"
         @pointerdown.stop="onHeadDown"
         @pointermove="onTrackMove"

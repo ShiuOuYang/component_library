@@ -84,7 +84,7 @@
               <span class="font-medium text-content-primary">{{ e.user }}</span>
               <span v-if="e.action" class="rounded px-1.5 text-[11px] font-medium" :class="ACTION_CLASS[e.action] ?? 'bg-surface-tertiary text-content-secondary'">{{ actionLabel(e.action) }}</span>
               <span v-if="e.target" class="text-content-secondary">{{ e.target }}</span>
-              <label v-if="props.compare" class="ml-auto inline-flex items-center gap-1 text-xs text-content-secondary">
+              <label v-if="props.compare" class="touch-target ml-auto inline-flex items-center gap-1 text-xs text-content-secondary">
                 <input
                   type="checkbox"
                   :checked="compareIds.includes(e.id)"
@@ -95,7 +95,7 @@
                 {{ t.auditTrail.compare }}
               </label>
             </div>
-            <ul v-if="e.changes?.length" class="mt-1 flex flex-col gap-0.5">
+            <ul v-if="e.changes?.length" class="mt-1 flex flex-col gap-0.5 pointer-coarse:mt-2 pointer-coarse:gap-2">
               <li v-for="(c, ci) in e.changes" :key="ci" class="flex flex-wrap items-center gap-x-1.5 text-xs">
                 <span class="sr-only">{{ t.auditTrail.changeLine(labelOf(c.field, c.label), fmt(c.from, c.field), fmt(c.to, c.field)) }}</span>
                 <span class="text-content-secondary" aria-hidden="true">{{ labelOf(c.field, c.label) }}</span>
@@ -105,7 +105,7 @@
                 <button
                   v-if="props.revertable && e.action !== 'create'"
                   type="button"
-                  class="rounded px-1 text-[11px] text-accent-on-subtle hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  class="rounded px-1 text-[11px] text-accent-on-subtle hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
                   :aria-label="t.auditTrail.revertLabel(labelOf(c.field, c.label), fmt(c.from, c.field))"
                   @click="emit('revert', { entry: e, change: c })"
                 >

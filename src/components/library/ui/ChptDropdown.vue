@@ -37,6 +37,7 @@
         role="menu"
         :aria-labelledby="triggerId"
         tabindex="-1"
+        v-stay-in-view
         class="absolute z-dropdown min-w-[10rem] max-h-72 overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg focus:outline-none"
         :class="placementClass"
         @keydown="onMenuKeydown"
@@ -76,6 +77,7 @@ import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptDropdown（CHPT 主題） - 動作選單（下拉選單按鈕）

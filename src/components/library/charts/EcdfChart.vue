@@ -1,6 +1,6 @@
 <template>
-  <div class="ecdf-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+  <div class="ecdf-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例：點一下強調該組。排在檢定結果前面，文字變長換行時圖例不會移位 -->
       <template v-if="groups.length > 1">
@@ -8,7 +8,7 @@
           v-for="g in groupViews"
           :key="g.key"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="g.active ? 'font-semibold text-content-primary' : ''"
           :style="{ opacity: g.dim ? 0.5 : 1 }"
           :aria-pressed="g.active"
@@ -25,7 +25,7 @@
           v-for="q in quantileOptions"
           :key="q"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="quantileValue === q"
           :data-quantile="q"
           @click="setQuantile(quantileValue === q ? null : q)"
@@ -154,15 +154,15 @@
     <p v-if="props.rangeSelectable && groups.length" class="text-xs text-content-secondary" data-range>
       <template v-if="rangeText">
         <span class="tabular-nums text-content-primary" data-range-text>{{ rangeText }}</span>
-        <button type="button" class="ecdf-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="ecdf-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
       <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
 
     <!-- 探針的讀數：寫在下面，點了之後圖不會往下跳 -->
-    <p v-if="probeText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary" data-probe-text>
+    <p v-if="probeText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-primary pointer-coarse:gap-y-2" data-probe-text>
       {{ probeText }}
-      <button type="button" class="ecdf-link" data-export-ignore data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
+      <button type="button" class="ecdf-link touch-target" data-export-ignore data-clear-probe @click="setProbe(null)">{{ t.clear }}</button>
     </p>
 
     <ChartHiddenTable>
@@ -772,8 +772,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.ecdf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ecdf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ecdf-link:focus-visible {

@@ -28,7 +28,7 @@
       <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-content-secondary">
         <span>{{ t.net }} <strong class="tabular-nums text-content-primary" data-counting-net>{{ net === null ? '\u2014' : fmtW(net) }}</strong> {{ unit }}</span>
         <span>{{ t.unitWeight }} <strong class="tabular-nums text-content-primary" data-counting-unit-weight>{{ unitWeight ? fmtUw(unitWeight) : '\u2014' }}</strong> {{ unitWeight ? unit : '' }}</span>
-        <span v-if="tareValue">{{ t.tare }} <span class="tabular-nums">{{ fmtW(tareValue) }}</span> {{ unit }}</span>
+        <span>{{ t.tare }} <span class="tabular-nums" data-counting-tare-value>{{ tareValue ? fmtW(tareValue) : '\u2014' }}</span> {{ tareValue ? unit : '' }}</span>
       </div>
     </div>
 

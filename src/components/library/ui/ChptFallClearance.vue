@@ -2,9 +2,9 @@
   <div class="flex flex-col gap-3" data-chpt-fall-clearance>
     <span class="text-base font-semibold text-content-primary">{{ title || t.title }}</span>
 
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <ChptInput v-model="location" size="sm" full-width :label="t.location" :placeholder="t.locationPh" :disabled="disabled" data-fall-location />
           <ChptInput v-model="worker" size="sm" full-width :label="t.worker" :placeholder="t.optional" :disabled="disabled" data-fall-worker />
         </div>

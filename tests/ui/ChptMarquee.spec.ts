@@ -80,10 +80,10 @@ describe('ChptMarquee', () => {
     const vp = w!.find('.chpt-marquee__track').element.parentElement!
     const state = () => track().attributes('style')
     expect(state()).toContain('running')
-    vp.dispatchEvent(new MouseEvent('mouseenter'))
+    vp.dispatchEvent(new PointerEvent('pointerenter'))
     await nextTick()
     expect(state()).toContain('paused')
-    vp.dispatchEvent(new MouseEvent('mouseleave'))
+    vp.dispatchEvent(new PointerEvent('pointerleave'))
     await nextTick()
     expect(state()).toContain('running')
     vp.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))

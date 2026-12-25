@@ -192,6 +192,19 @@ describe('ChptAndonBoard', () => {
     Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false })
   })
 
+  it('🔧 叫修之後新的呼叫排在按鈕上面：按鈕留在原位，連點兩下不會按到「回應」', async () => {
+    const { calls, card, btn } = mountIt()
+    const button = btn(card('印刷'), '缺料')!
+    vi.spyOn(button.element, 'getBoundingClientRect').mockImplementation(() => ({ top: calls.value.length > 3 ? 248 : 200, width: 80, height: 32 }) as DOMRect)
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    button.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    expect(calls.value).toHaveLength(4)
+    expect(scrollBy.mock.calls).toEqual([[{ top: 48, behavior: 'instant' }]])
+    scrollBy.mockRestore()
+  })
+
   it('raise 方法；外層為英文語系', async () => {
     const { w, events } = mountIt()
     ;(w.findComponent(ChptAndonBoard).vm as unknown as { raise: (s: string, t: string) => void }).raise('s1', 'material')

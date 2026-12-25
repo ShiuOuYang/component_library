@@ -53,7 +53,7 @@
               <button
                 v-if="props.closable"
                 type="button"
-                class="flex items-center cursor-pointer text-content-tertiary hover:text-content-primary transition-colors"
+                class="flex items-center cursor-pointer text-content-tertiary hover:text-content-primary transition-colors touch-target-md"
                 :aria-label="t.common.close"
                 @click="handleClose"
               >

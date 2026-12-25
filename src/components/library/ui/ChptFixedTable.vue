@@ -25,60 +25,47 @@
                 :style="headerStyle(column)"
               >
                 <div
-                  class="relative flex items-center justify-center p-1 rounded transition-all duration-200"
+                  class="group relative flex items-center justify-center p-1 rounded transition-all duration-200 pointer-coarse:flex-col pointer-coarse:gap-1"
                   :class="[column.defaultFixed ? 'bg-accent-subtle' : 'hover:bg-surface-tertiary']"
                   :style="{ width: `${column.width}px` }"
-                  @mouseover="mouseoverFixedIcon(column)"
-                  @mouseleave="mouseleaveFixedIcon(column)"
                 >
-                  <div class="flex items-center">
+                  <div class="flex max-w-full items-center">
                     <span
                       class="truncate font-normal"
                       :class="[headerFontSizeClass, column.defaultFixed ? 'text-accent-on-subtle font-semibold' : 'text-content-primary']"
+                      :title="column.title"
                     >
                       {{ column.title }}
                     </span>
                   </div>
 
-                  <!-- 固定/取消固定按鈕 -->
-                  <div
-                    v-if="props.isKeep"
-                    class="absolute right-0 top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                    :class="{ 'opacity-100': column.showUnfixedIcon }"
-                  >
-                    <div
-                      v-if="!column.defaultFixed"
-                      class="absolute cursor-pointer hover:bg-surface-muted/30 bg-surface-primary rounded-md border flex justify-center items-center right-0 top-0 w-3 h-3 z-50"
-                      @click="fixedColumn(column)"
+                  <!-- 滑鼠：右上角固定（滑過才出現）、右下角篩選。手指按不到那麼小的，改成排在名稱下面 -->
+                  <div v-if="props.isKeep || props.isFilter" class="pointer-coarse:flex pointer-coarse:gap-1">
+                    <button
+                      v-if="props.isKeep"
+                      type="button"
+                      class="right-0 top-0 z-50 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 no-hover:opacity-100"
+                      :class="[HEAD_BUTTON, { 'opacity-100': column.showUnfixedIcon }]"
+                      :aria-label="column.defaultFixed ? t.fixedTable.unpin(column.title) : t.fixedTable.pin(column.title)"
+                      data-pin
+                      @click="column.defaultFixed ? unFixedColumn(column) : fixedColumn(column)"
                     >
-                      <ChptIcon weight="500" color="content-tertiary" size="10">keep</ChptIcon>
-                    </div>
-                    <div
-                      v-else
-                      class="absolute cursor-pointer hover:bg-surface-muted/30 bg-surface-primary rounded-md border flex justify-center items-center right-0 top-0 w-3 h-3 z-50"
-                      @click="unFixedColumn(column)"
+                      <ChptIcon weight="500" color="content-tertiary" size="10" class="pointer-coarse:scale-150">{{ column.defaultFixed ? 'keep_off' : 'keep' }}</ChptIcon>
+                    </button>
+                    <button
+                      v-if="props.isFilter"
+                      type="button"
+                      class="bottom-0 right-0"
+                      :class="HEAD_BUTTON"
+                      :aria-label="t.fixedTable.filter(column.title, hasActiveFilter(column.dataIndex))"
+                      aria-haspopup="dialog"
+                      :aria-expanded="tooltipInfo.column?.dataIndex === column.dataIndex"
+                      data-filter
+                      @click="clickHandler($event, column)"
                     >
-                      <ChptIcon weight="500" color="content-tertiary" size="10">keep_off</ChptIcon>
-                    </div>
+                      <ChptIcon :weight="hasActiveFilter(column.dataIndex) ? '300' : '500'" color="content-tertiary" size="12" class="pointer-coarse:scale-150">{{ hasActiveFilter(column.dataIndex) ? 'filter_alt' : 'arrow_drop_down' }}</ChptIcon>
+                    </button>
                   </div>
-
-                  <!-- 篩選按鈕 -->
-                  <template v-if="props.isFilter && !hasActiveFilter(column.dataIndex)">
-                    <div
-                      class="absolute cursor-pointer hover:bg-surface-muted/30 bg-surface-primary rounded-md border flex justify-center items-center right-0 bottom-0 w-3 h-3"
-                      @click="clickHandler($event, column)"
-                    >
-                      <ChptIcon weight="500" color="content-tertiary" size="12">arrow_drop_down</ChptIcon>
-                    </div>
-                  </template>
-                  <template v-if="props.isFilter && hasActiveFilter(column.dataIndex)">
-                    <div
-                      class="absolute cursor-pointer hover:bg-surface-muted/30 bg-surface-primary rounded-md border flex justify-center items-center right-0 bottom-0 w-3 h-3"
-                      @click="clickHandler($event, column)"
-                    >
-                      <ChptIcon weight="300" color="content-tertiary" size="12">filter_alt</ChptIcon>
-                    </div>
-                  </template>
                 </div>
               </th>
             </tr>
@@ -123,12 +110,13 @@
       max-width="none"
       :interactive="true"
       :auto-adjust-position="true"
-      @close="clickHandler($event)"
+      @close="closeFilter()"
     >
       <template #default>
-        <div class="p-0 text-sm text-content-primary min-w-[200px]">
+        <div class="p-0 text-sm text-content-primary min-w-[200px]" role="dialog" :aria-label="filterLabel" data-filter-panel @keydown.esc="onFilterEscape">
           <div class="flex items-center justify-end gap-1 mb-1.5">
             <input
+              ref="filterSearch"
               type="text"
               v-live
               v-model="filterSearchText"
@@ -147,7 +135,7 @@
               type="button"
               :title="t.common.close"
               class="p-1 cursor-pointer hover:bg-surface-tertiary rounded transition-all active:scale-90 active:bg-surface-tertiary"
-              @click="clickHandler($event)"
+              @click="closeFilter()"
             >
               <ChptIcon weight="500" size="20" color="content-disabled">close</ChptIcon>
             </button>
@@ -175,8 +163,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { vLive } from '../shared/typing'
+import { ref, computed, nextTick, useTemplateRef, watch, onMounted } from 'vue'
+import { isImeKey, vLive } from '../shared/typing'
 import type { CSSProperties } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptCheckbox from './ChptCheckbox.vue'
@@ -203,6 +191,7 @@ export interface ChptFixedTableColumn {
   width: number
   defaultFixed?: boolean
   format?: (value: unknown) => string
+  /** 固定／取消固定的圖示一直顯示。沒給時滑鼠移上去、鍵盤移到才出現；用手指時一直看得到 */
   showUnfixedIcon?: boolean
 }
 
@@ -280,6 +269,10 @@ const emit = defineEmits<{
 }>()
 useKeepFocus()
 
+/** 欄名旁的小按鈕：滑鼠時貼在角落，用手指時跟著排版、每邊 24px */
+const HEAD_BUTTON =
+  'absolute flex h-3 w-3 cursor-pointer items-center justify-center rounded-md border bg-surface-primary hover:bg-surface-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus pointer-coarse:static pointer-coarse:h-control-xs pointer-coarse:w-control-xs'
+
 // ===== 字級 =====
 const headerFontSizeClass = computed(() =>
   props.headerFontSize.startsWith('text-') ? props.headerFontSize : `text-${props.headerFontSize}`
@@ -292,10 +285,7 @@ const cellFontSizeClass = computed(() =>
 const innerColumns = ref<ChptFixedTableColumn[]>(props.columns)
 
 // 欄位於原始 columns 中的位置（用於取消固定時的還原）
-const tempObj = ref<Record<string, number>>({})
-props.columns.forEach((column, index) => {
-  tempObj.value[column.dataIndex] = index
-})
+const orderOf = computed(() => new Map(props.columns.map((column, index) => [column.dataIndex, index])))
 
 // ===== fixedColumns 雙向綁定 =====
 const fixedColumns = computed({
@@ -381,7 +371,6 @@ function fixedColumn(clickedColumn: ChptFixedTableColumn): void {
   const currentFixed = innerColumns.value.filter((c) => c.defaultFixed)
   const target = innerColumns.value.find((c) => c.dataIndex === clickedColumn.dataIndex)
   if (!target) return
-  target.showUnfixedIcon = false
   target.defaultFixed = true
 
   innerColumns.value = [
@@ -396,28 +385,13 @@ function fixedColumn(clickedColumn: ChptFixedTableColumn): void {
 
 function unFixedColumn(currentColumn: ChptFixedTableColumn): void {
   const target = innerColumns.value.find((c) => c.dataIndex === currentColumn.dataIndex)
-  if (target) {
-    target.showUnfixedIcon = false
-    target.defaultFixed = false
-  }
+  if (target) target.defaultFixed = false
 
-  const unfixed = Object.entries(tempObj.value)
-    .sort((a, b) => a[1] - b[1])
-    .map(([dataIndex]) => innerColumns.value.find((c) => c.dataIndex === dataIndex))
-    .filter((c): c is ChptFixedTableColumn => c !== undefined && !c.defaultFixed)
+  const place = (c: ChptFixedTableColumn) => orderOf.value.get(c.dataIndex) ?? innerColumns.value.length
+  const unfixed = innerColumns.value.filter((c) => !c.defaultFixed).sort((a, b) => place(a) - place(b))
 
   innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed), ...unfixed]
   fixedColumns.value = getFixedColumnIds()
-}
-
-function mouseoverFixedIcon(currentColumn: ChptFixedTableColumn): void {
-  const target = innerColumns.value.find((c) => c.dataIndex === currentColumn.dataIndex)
-  if (target) target.showUnfixedIcon = true
-}
-
-function mouseleaveFixedIcon(currentColumn: ChptFixedTableColumn): void {
-  const target = innerColumns.value.find((c) => c.dataIndex === currentColumn.dataIndex)
-  if (target) target.showUnfixedIcon = false
 }
 
 function getFixedColumnIds(): string[] {
@@ -425,6 +399,20 @@ function getFixedColumnIds(): string[] {
     .filter((c) => c.defaultFixed)
     .map((c) => c.dataIndex)
 }
+
+// 🔧 欄位晚到（跟資料一起載入）或換掉：原本一直停在掛載時的那幾欄。固定著的留在原位
+watch(
+  () => props.columns,
+  (columns) => {
+    const before = new Map(innerColumns.value.map((c) => [c.dataIndex, c.defaultFixed]))
+    const fixedNow = getFixedColumnIds()
+    innerColumns.value = [...columns]
+    for (const column of innerColumns.value) if (before.has(column.dataIndex)) column.defaultFixed = before.get(column.dataIndex)
+    const rank = (c: ChptFixedTableColumn) => (fixedNow.includes(c.dataIndex) ? fixedNow.indexOf(c.dataIndex) : fixedNow.length)
+    innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed).sort((a, b) => rank(a) - rank(b)), ...innerColumns.value.filter((c) => !c.defaultFixed)]
+    if (getFixedColumnIds().join() !== fixedNow.join()) fixedColumns.value = getFixedColumnIds()
+  }
+)
 
 // 監聽外部 fixedColumns 變化以重排欄位
 watch(
@@ -526,9 +514,7 @@ interface TooltipInfo {
 }
 
 const tooltipInfo = ref<TooltipInfo>({ x: 0, y: 0, opacity: 0, column: null })
-const uniqueColumnValueArray = ref<ColumnFilterOption[]>([])
 const filterColumnValueArray = ref<Array<string | number | boolean>>([])
-const originalData = ref<ChptFixedTableRow[]>([])
 const filterSearchText = ref('')
 
 /** 欄位篩選用的選項。label 必須是 string —— ChptCheckbox 的 items 要求如此 */
@@ -553,36 +539,14 @@ function normalizeCellValue(value: unknown): string | number | boolean {
   return String(value)
 }
 
-/** 由儲存格值建立篩選選項 */
-function toFilterOption(value: unknown): ColumnFilterOption {
-  const v = normalizeCellValue(value)
-  return { value: v, label: String(v) }
-}
-
-watch(
-  () => tooltipInfo.value.column,
-  (newValue) => {
-    if (newValue) {
-      uniqueColumnValueArray.value = [
-        ...new Set(originalData.value.map((item) => item[newValue.dataIndex])),
-      ].map(toFilterOption)
-    }
-  }
-)
-
-watch(filterSearchText, (newValue) => {
+/** 這一欄現在有的值，依搜尋文字過濾。🔧 原本只記掛載時的資料：資料晚到的話，選單一直是空的 */
+const uniqueColumnValueArray = computed<ColumnFilterOption[]>(() => {
   const column = tooltipInfo.value.column
-  if (!column) return
-  if (newValue) {
-    const all = [...new Set(originalData.value.map((item) => item[column.dataIndex]))]
-    uniqueColumnValueArray.value = all
-      .filter((value) => String(value).toLowerCase().includes(newValue.toLowerCase()))
-      .map(toFilterOption)
-  } else {
-    uniqueColumnValueArray.value = [
-      ...new Set(originalData.value.map((item) => item[column.dataIndex])),
-    ].map(toFilterOption)
-  }
+  if (!column) return []
+  const word = filterSearchText.value.toLowerCase()
+  return [...new Set(props.data.map((item) => normalizeCellValue(item[column.dataIndex])))]
+    .map((value) => ({ value, label: String(value) }))
+    .filter((option) => option.label.toLowerCase().includes(word))
 })
 
 watch(filterColumnValueArray, (newValue) => {
@@ -607,16 +571,41 @@ function selectAllHandler(): void {
   }
 }
 
-function clickHandler(e: MouseEvent | undefined, column?: ChptFixedTableColumn): void {
-  if (!column || column?.dataIndex === tooltipInfo.value.column?.dataIndex) {
-    tooltipInfo.value = { x: 0, y: 0, opacity: 0, column: null }
-    filterSearchText.value = ''
+/** 打開篩選的那顆按鈕：關掉時焦點還給它 */
+let opener: HTMLElement | null = null
+const filterSearch = useTemplateRef<HTMLInputElement>('filterSearch')
+const filterLabel = computed(() => {
+  const column = tooltipInfo.value.column
+  return column ? t.value.fixedTable.filter(column.title, false) : undefined
+})
+
+function closeFilter(): void {
+  // 焦點在面板裡才還：滑鼠點欄名旁的按鈕關掉時本來就在那裡
+  if (filterSearch.value?.closest('[data-filter-panel]')?.contains(document.activeElement)) opener?.focus()
+  tooltipInfo.value = { x: 0, y: 0, opacity: 0, column: null }
+  filterSearchText.value = ''
+}
+
+function onFilterEscape(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
+  event.stopPropagation()
+  closeFilter()
+}
+
+function clickHandler(event: MouseEvent, column: ChptFixedTableColumn): void {
+  if (column.dataIndex === tooltipInfo.value.column?.dataIndex) {
+    closeFilter()
     return
   }
-  tooltipInfo.value.x = e!.clientX
-  tooltipInfo.value.y = e!.clientY - Number(props.viewportOffset)
+  opener = event.currentTarget as HTMLElement
+  // 用鍵盤按的沒有座標：開在按鈕下面，焦點直接到搜尋框
+  const byKey = event.detail === 0
+  const box = opener.getBoundingClientRect()
+  tooltipInfo.value.x = byKey ? box.left + box.width / 2 : event.clientX
+  tooltipInfo.value.y = (byKey ? box.bottom : event.clientY) - Number(props.viewportOffset)
   tooltipInfo.value.opacity = 1
   tooltipInfo.value.column = column
+  if (byKey) nextTick(() => filterSearch.value?.focus())
 
   if (filterState.value.has(column.dataIndex)) {
     filterColumnValueArray.value = [...filterState.value.get(column.dataIndex)!]
@@ -631,7 +620,6 @@ function hasActiveFilter(columnKey: string): boolean {
 }
 
 onMounted(() => {
-  originalData.value = [...props.data]
   fixedColumns.value = getFixedColumnIds()
 })
 </script>

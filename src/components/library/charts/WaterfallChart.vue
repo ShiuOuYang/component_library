@@ -15,7 +15,7 @@
         <span>{{ rangeText }}</span>
         <button
           type="button"
-          class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="ml-1 rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           data-export-ignore data-clear-range
           @click="setRange(null)"
         >{{ i18n.waterfall.clear }}</button>

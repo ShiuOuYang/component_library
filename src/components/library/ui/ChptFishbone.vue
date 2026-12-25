@@ -1,5 +1,5 @@
 <template>
-  <div class="fishbone flex flex-col gap-2">
+  <div class="fishbone flex flex-col gap-2 sr-only-parent">
     <!-- 摘要與操作列 -->
     <div class="flex min-h-[28px] flex-wrap items-center gap-x-3 gap-y-2 text-xs text-content-secondary">
       <span data-summary>{{ t.fishbone.summary(stats.categories, stats.causes, stats.primary, stats.verified) }}</span>
@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <div class="relative overflow-auto rounded-md border border-stroke-light bg-surface-primary" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
+    <div ref="frame" class="relative overflow-auto rounded-md border border-stroke-light bg-surface-primary" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
       <div class="relative" :style="{ width: `${L.width}px`, height: `${L.height}px` }" data-canvas>
         <!-- 線 -->
         <svg class="pointer-events-none absolute left-0 top-0" :width="L.width" :height="L.height" aria-hidden="true">
@@ -49,7 +49,7 @@
 
         <!-- 魚頭（問題） -->
         <div
-          class="absolute flex items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="absolute flex touch-manipulation items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="props.editable ? 'cursor-text' : ''"
           :style="box(L.head)"
           :tabindex="0"
@@ -74,7 +74,7 @@
               :aria-selected="selected === b.category.id"
               :aria-label="t.fishbone.categoryAria(b.category.label, countOf(b.category.id))"
               :tabindex="tabStop === b.category.id ? 0 : -1"
-              class="absolute flex cursor-pointer items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none"
+              class="absolute flex cursor-pointer touch-manipulation items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none"
               :class="[
                 selected === b.category.id ? 'border-accent bg-accent-subtle text-accent-on-subtle ring-2 ring-accent' : 'border-stroke-default bg-surface-tertiary text-content-primary',
                 focusVisible === b.category.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
@@ -98,7 +98,7 @@
             :aria-selected="selected === r.location.cause.id"
             :aria-label="causeAria(r.location.cause)"
             :tabindex="tabStop === r.location.cause.id ? 0 : -1"
-            class="group absolute flex cursor-pointer items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none"
+            class="group absolute flex cursor-pointer touch-manipulation items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none"
             :class="[
               selected === r.location.cause.id ? 'bg-accent-subtle' : 'hover:bg-surface-secondary',
               focusVisible === r.location.cause.id ? 'outline outline-2 outline-stroke-focus' : '',
@@ -126,7 +126,7 @@
               v-if="props.editable && r.location.depth < FISHBONE_MAX_DEPTH - 1"
               type="button"
               tabindex="-1"
-              class="ml-auto hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent group-hover:flex"
+              class="ml-auto hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent group-hover:flex touch-target"
               :class="selected === r.location.cause.id ? '!flex' : ''"
               :aria-label="t.fishbone.addSub"
               :title="t.fishbone.addSub"
@@ -145,7 +145,7 @@
             :key="`add-${b.category.id}`"
             type="button"
             tabindex="-1"
-            class="absolute flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent"
+            class="absolute flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default bg-surface-primary text-[12px] leading-none text-content-secondary hover:border-accent hover:text-accent touch-target"
             :style="{ left: `${b.addAt.x - 8}px`, top: `${b.addAt.y}px` }"
             :aria-label="t.fishbone.addCauseTo(b.category.label)"
             :title="t.fishbone.addCause"
@@ -186,7 +186,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
@@ -207,6 +207,7 @@ import {
   type FishboneData,
 } from '../shared/fishbone'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useSteadyPlace } from '../shared/useSteadyPlace'
 
 /**
  * ChptFishbone - 魚骨圖（特性要因圖）
@@ -293,6 +294,9 @@ function causeAria(c: FishCause): string {
 
 // ---- 選取 ----
 const selected = ref<string | null>(null)
+// 🔧 選取後上方才出現工具列，版面窄時佔好幾行，整張圖往下推，連點兩下的第二下就點到別的原因
+const frame = useTemplateRef<HTMLElement>('frame')
+useSteadyPlace(() => frame.value, selected)
 const selectedCause = computed(() => (selected.value ? (findCause(data.value, selected.value)?.cause ?? null) : null))
 const selectedText = computed(() => {
   const id = selected.value

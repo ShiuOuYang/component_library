@@ -1,5 +1,5 @@
 <template>
-  <div class="attribute-agreement-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="attribute-agreement-chart flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="ready" class="text-xs text-content-secondary" data-overview>{{ t.overview(a.parts.length, a.appraisers.length, a.trials) }}</span>
@@ -143,7 +143,7 @@
               :data-selected="selRow === r || undefined"
             >
               <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': selRow === r }">
-                <button type="button" class="aa-link aa-row-pick" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
+                <button type="button" class="aa-link aa-row-pick touch-target" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
               </th>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary" data-within>{{ rateText(r.within) }}</td>
               <td class="whitespace-nowrap px-2 py-1 text-right tabular-nums" data-within-kappa><KappaCell :k="r.withinKappa" /></td>
@@ -192,9 +192,9 @@
       </div>
 
       <!-- 放在表格下方：點表格裡的名字時，那一列不會往下掉 -->
-      <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
         {{ t.selectedAppraiser(selRow.appraiser) }}
-        <button type="button" class="aa-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+        <button type="button" class="aa-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </p>
 
       <!-- 零件明細 -->
@@ -582,8 +582,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.aa-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .aa-link:hover {
+    text-decoration: underline;
+  }
 }
 .aa-row-pick {
   padding: 0;

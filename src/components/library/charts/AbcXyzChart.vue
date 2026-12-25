@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="abc-xyz-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="abc-xyz-chart flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <dl v-if="result.rows.length" class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
@@ -26,14 +26,14 @@
     </div>
 
     <!-- 搜尋結果：在哪一格、多少金額 -->
-    <div v-if="query.trim() && result.rows.length" class="flex flex-wrap items-center gap-1.5 text-xs" data-match-panel>
+    <div v-if="query.trim() && result.rows.length" class="flex flex-wrap items-center gap-1.5 text-xs pointer-coarse:gap-y-2" data-match-panel>
       <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(num(matches.length)) : t.noMatch(query.trim()) }}</span>
-      <button type="button" class="abc-link" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+      <button type="button" class="abc-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
       <button
         v-for="m in matches.slice(0, MAX_MATCHES)"
         :key="m.id"
         type="button"
-        class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
         :aria-pressed="m.id === pickedId"
         :data-match-row="m.id"
         @click="pick(m)"
@@ -161,7 +161,7 @@
             <tr class="text-left text-content-secondary">
               <template v-for="c in columns" :key="c.key">
                 <th scope="col" class="whitespace-nowrap py-1 pr-3 font-medium" :class="{ 'text-right': c.key !== 'name' }" :aria-sort="sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined">
-                  <button type="button" class="abc-sort relative" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
+                  <button type="button" class="abc-sort relative touch-target" :title="t.sortBy(c.label)" :data-sort-col="c.key" @click="toggleSort(c.key)">
                     <!-- 箭頭放在欄位右邊的留白裡：換一欄排序時欄寬不變 -->
                     {{ c.label }}<span v-if="sort.key === c.key" class="absolute left-full top-1/2 -translate-y-1/2 text-[9px] leading-none" aria-hidden="true">{{ sort.dir === 'asc' ? '▲' : '▼' }}</span>
                   </button>
@@ -182,7 +182,7 @@
             >
               <!-- 短的名稱一行放得下，長的才折行 -->
               <th scope="row" class="min-w-24 py-1 pr-3 text-left font-normal" :class="{ 'bg-accent-subtle': r.id === pickedId }">
-                <button type="button" class="abc-item" :aria-pressed="r.id === pickedId" @click="toggleItem(r)">{{ r.name }}</button>
+                <button type="button" class="abc-item touch-target" :aria-pressed="r.id === pickedId" @click="toggleItem(r)">{{ r.name }}</button>
               </th>
               <td class="py-1 pr-3 text-right">{{ money(r.value) }}</td>
               <td class="py-1 pr-3 text-right">{{ pct(r.share) }}</td>
@@ -496,8 +496,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.abc-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .abc-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .abc-link:focus-visible {
@@ -510,9 +512,11 @@ defineExpose({
   border-radius: 0.25rem;
   text-align: inherit;
 }
-.abc-sort:hover,
-.abc-item:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .abc-sort:hover,
+  .abc-item:hover {
+    text-decoration: underline;
+  }
 }
 .abc-sort:focus-visible,
 .abc-item:focus-visible {

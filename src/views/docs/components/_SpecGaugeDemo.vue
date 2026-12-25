@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 rounded-lg border border-stroke-light bg-surface-secondary p-4" data-spec-demo>
     <p class="text-sm text-content-secondary">輸入量測值（或拖曳滑桿），量表與下方的判定即時更新。</p>
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-2">
       <div v-for="item in items" :key="item.key" class="min-w-0 space-y-2 rounded-lg border border-stroke-light bg-surface-primary p-3">
         <ChptSpecGauge
           :value="item.value === '' ? null : item.value"

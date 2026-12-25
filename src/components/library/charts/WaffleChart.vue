@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="waffle-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="waffle-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
 
     <p v-if="!result.total" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
@@ -65,7 +65,7 @@
           <li v-for="(it, i) in result.items" :key="keys[i]">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+              class="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
               :class="[highlight === i ? 'bg-surface-secondary' : '', isSel(i) ? 'bg-accent-subtle' : '']"
               :aria-pressed="props.selectable && !it.remainder ? isSel(i) : undefined"
               :data-selected="isSel(i) || undefined"
@@ -83,10 +83,10 @@
             </button>
           </li>
         </ul>
-        <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary px-2 py-1 text-xs" data-selection-summary>
+        <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary px-2 py-1 text-xs pointer-coarse:gap-y-2" data-selection-summary>
           <span class="font-medium tabular-nums text-content-primary" data-selection-total>{{ t.selectedTotal(selectionSummary.items.length, valueOf(selectionSummary.value), pct(selectionSummary.share)) }}</span>
           <span class="text-content-tertiary">{{ t.cells(selectionSummary.cells, cellCount) }}</span>
-          <button type="button" class="wf-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+          <button type="button" class="wf-link ml-auto touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
         </div>
         <p v-if="result.overflow" class="text-xs" :style="{ color: chartTheme.warning }" data-overflow>
           <span aria-hidden="true">⚠ </span>{{ t.overflow(fmt(result.total)) }}
@@ -444,8 +444,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.wf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .wf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .wf-link:focus-visible {

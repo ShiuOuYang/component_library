@@ -1,6 +1,6 @@
 <template>
   <div class="chpt-scan-input flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : ''">
-    <label v-if="props.label" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</label>
+    <label v-if="props.label" :for="id" class="text-sm text-content-secondary">{{ props.label }}</label>
 
     <div class="flex items-center gap-2" :class="props.fullWidth ? 'w-full' : 'self-start'">
       <div class="relative flex min-w-0 flex-1 items-center">
@@ -71,12 +71,12 @@
     <div v-if="props.showHistory && history.length" class="rounded-md border border-stroke-light">
       <div class="flex items-center justify-between border-b border-stroke-light px-3 py-1.5 text-xs text-content-secondary">
         <span>{{ t.scanInput.historyCount(history.length) }}</span>
-        <button type="button" class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="clearHistory">
+        <button type="button" class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm" @click="clearHistory">
           {{ t.scanInput.clearHistory }}
         </button>
       </div>
       <ol class="max-h-48 overflow-y-auto text-sm" :aria-label="t.scanInput.history">
-        <li v-for="item in history" :key="item.id" class="flex items-center gap-2 border-b border-stroke-light px-3 py-1.5 last:border-b-0">
+        <li v-for="item in history" :key="item.id" class="flex items-center gap-2 border-b border-stroke-light px-3 py-1.5 last:border-b-0 sr-only-parent">
           <ChptIcon :size="16" :color="ITEM_STYLE[item.status].color">{{ ITEM_STYLE[item.status].icon }}</ChptIcon>
           <span class="min-w-0 flex-1 truncate font-mono" :class="item.status === 'rejected' ? 'text-content-tertiary line-through' : 'text-content-primary'">{{ item.value || item.raw }}</span>
           <span class="sr-only">{{ statusText(item.status) }}</span>

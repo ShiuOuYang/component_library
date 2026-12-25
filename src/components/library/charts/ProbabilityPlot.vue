@@ -1,5 +1,5 @@
 <template>
-  <div class="probability-plot flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="probability-plot flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <div v-if="props.showPicker" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="i18n.probability.distribution">
@@ -125,14 +125,14 @@
     </div>
 
     <!-- 探針、選到的點：寫在下面，點了之後圖不會往下跳 -->
-    <div v-if="fits.length && (probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <div v-if="fits.length && (probeText || selectedInfo)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <span v-if="probeText" class="inline-flex items-center gap-1 text-content-primary" data-probe-text>
         {{ probeText }}
-        <button type="button" class="pp-link" data-export-ignore data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
+        <button type="button" class="pp-link touch-target" data-export-ignore data-clear-probe @click="setProbe(null)">{{ i18n.probability.clear }}</button>
       </span>
       <span v-if="selectedInfo" class="inline-flex items-center gap-1 text-content-primary" data-selected-text>
         {{ selectedInfo.text }}
-        <button type="button" class="pp-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
+        <button type="button" class="pp-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ i18n.probability.clear }}</button>
       </span>
     </div>
 
@@ -724,8 +724,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.pp-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .pp-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .pp-link:focus-visible {

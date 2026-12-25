@@ -177,6 +177,13 @@ describe('ChptStopwatch', () => {
     expect(w.emitted('lap')).toEqual([[800, 1]])
   })
 
+  it('🔧 開始前「目前這一段」的位置先留著：按下開始後按鈕不會往下移', async () => {
+    const w = mountWatch()
+    expect(w.get('[data-stopwatch-current]').classes()).toContain('invisible')
+    await click(w, '[data-stopwatch-primary]')
+    expect(w.get('[data-stopwatch-current]').classes()).not.toContain('invisible')
+  })
+
   it('stops ticking on unmount', async () => {
     const w = mountWatch()
     await click(w, '[data-stopwatch-primary]')

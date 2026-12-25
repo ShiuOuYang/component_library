@@ -1,5 +1,5 @@
 <template>
-  <div class="comment-thread flex flex-col gap-3 text-sm">
+  <div class="comment-thread flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 class="text-sm font-semibold text-content-primary">{{ props.title || t.comments.title(total) }}</h3>
       <div v-if="hasResolved" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.comments.filter">
@@ -174,7 +174,7 @@ const emit = defineEmits<{
 }>()
 useKeepFocus()
 
-const linkBtn = 'rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+const linkBtn = 'touch-target rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const ghostBtn =
   'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const primaryBtn =
@@ -412,7 +412,7 @@ const CommentRow = defineComponent({
                 h('button', { type: 'button', class: dangerBtn, onClick: () => remove(c, parentId) }, s.delete),
               ])
             : actions.length
-              ? h('div', { class: 'mt-0.5 flex flex-wrap gap-1' }, actions)
+              ? h('div', { class: 'mt-0.5 flex flex-wrap gap-1 pointer-coarse:gap-y-2' }, actions)
               : null,
         ]),
       ])

@@ -9,7 +9,8 @@
       >
         {{ format(elapsed) }}
       </div>
-      <div v-if="status !== 'idle'" class="text-sm tabular-nums text-content-secondary" data-stopwatch-current>
+      <!-- 開始前先把位置留著：版面窄時這一行在按鈕上面，按「開始」後按鈕往下移，接著要按的「分段」就按不到 -->
+      <div class="text-sm tabular-nums text-content-secondary" :class="{ invisible: status === 'idle' }" data-stopwatch-current>
         {{ t.current(laps.length + 1, format(currentLap)) }}
       </div>
     </div>
@@ -49,7 +50,7 @@
     </dl>
 
     <div v-if="laps.length" v-scroll-region class="max-h-64 overflow-auto rounded-md border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-      <table class="w-full text-sm" data-stopwatch-laps>
+      <table class="w-full text-sm sr-only-parent" data-stopwatch-laps>
         <caption class="sr-only">{{ t.laps }}</caption>
         <thead class="sticky top-0 bg-surface-secondary text-left text-content-secondary">
           <tr>

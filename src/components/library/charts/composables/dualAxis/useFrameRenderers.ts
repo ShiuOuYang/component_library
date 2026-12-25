@@ -13,7 +13,7 @@ import { uniqueKeys } from '../../utils/trackItems'
 import { isBandScale } from '../../types/chart.types'
 import { keepFocus } from '../useKeepFocus'
 import type { DualAxisContext } from './context'
-import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
+import { LEGEND_BOX, LEGEND_FONT, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
 
 /** 標題文字大小（text-xl） */
 const TITLE_FONT = 20
@@ -236,7 +236,7 @@ export function useFrameRenderers(ctx: DualAxisContext) {
     // ✅ 每一列各自置中，放在刻度文字與 X 軸標題下方
     const top = chartHeight.value + layout.legendTop.value;
     const placed = layout.legendRows.value.flatMap((row, r) =>
-      row.items.map((d) => ({ ...d, x: (chartWidth.value - row.width) / 2 + d.x, y: top + r * LEGEND_ROW }))
+      row.items.map((d) => ({ ...d, x: (chartWidth.value - row.width) / 2 + d.x, y: top + r * layout.legendRowHeight.value }))
     );
     // 用圖層名稱認，順序變了焦點才留在同一項。種類不同時換新的元素：色塊、線、圓點用的標籤不一樣，沿用舊的會少掉色塊
     const keys = uniqueKeys(placed.map((d) => `${d.type} ${d.layerKey ?? d.label}`));
@@ -327,6 +327,15 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         // ✅ 點圖例（或聚焦後按 Enter／空白鍵）切換圖層顯示；隱藏的項目淡化
         const toggleable = props.layerToggle && !!d.layerKey;
         const hidden = !!d.layerKey && hiddenLayerSet.value.has(d.layerKey);
+        // 整項都點得到：色塊跟文字中間的空隙、上下多一點（手指按得到）。好幾列時上下貼著，只到一列高
+        const hitH = layout.legendRows.value.length > 1 ? layout.legendRowHeight.value : 24;
+        item.selectAll('.legend-hit')
+          .data(toggleable ? [0] : [])
+          .join(enter => enter.insert('rect', ':first-child').attr('class', 'legend-hit').attr('fill', 'transparent').attr('data-export-ignore', ''))
+          .attr('x', -4)
+          .attr('y', (LEGEND_BOX - hitH) / 2)
+          .attr('width', LEGEND_SYMBOL + estimateTextWidth(d.text, LEGEND_FONT) + 8)
+          .attr('height', hitH);
         item
           .attr('data-layer-key', () => d.layerKey ?? null)
           .attr('data-hidden', () => hidden ? '' : null)

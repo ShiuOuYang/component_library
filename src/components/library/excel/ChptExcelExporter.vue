@@ -91,7 +91,7 @@
           <div class="flex items-center justify-between mb-2 pb-2 border-b border-stroke-light">
             <button type="button"
               @click="toggleAllColumns"
-              class="text-xs text-success hover:text-success font-medium transition-colors duration-200"
+              class="touch-target-y text-xs text-success hover:text-success font-medium transition-colors duration-200"
             >
               <span class="material-symbols-outlined mr-1 align-middle text-[1.1em]" aria-hidden="true">{{ allColumnsSelected ? 'check_box' : 'check_box_outline_blank' }}</span>
               {{ allColumnsSelected ? i18n.excelExporter.deselectAll : i18n.common.selectAll }}

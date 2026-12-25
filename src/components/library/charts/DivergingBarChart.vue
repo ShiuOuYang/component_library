@@ -1,14 +1,14 @@
 <template>
-  <div ref="containerRef" class="diverging-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="diverging-bar-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
 
     <!-- 圖例：滑過只亮那一級；點擊依那一級的比例排序，再點一次還原 -->
-    <div v-if="hasData" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary" role="group" :aria-label="t.legend" data-legend>
+    <div v-if="hasData" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary pointer-coarse:gap-y-2" role="group" :aria-label="t.legend" data-legend>
       <button
         v-for="(lv, li) in props.levels"
         :key="`${li}-${lv}`"
         type="button"
-        class="relative inline-flex items-center gap-1 rounded py-0.5 pl-1.5 pr-3 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        class="relative inline-flex items-center gap-1 rounded py-0.5 pl-1.5 pr-3 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
         :class="sortLevel === li ? 'bg-surface-secondary font-medium text-content-primary' : ''"
         :aria-pressed="sortLevel === li"
         :title="sortLevel === li ? t.sortReset : t.sortBy(lv)"
@@ -134,18 +134,18 @@
     <!-- 選兩列：後選的相對先選的差異（百分點） -->
     <div
       v-if="comparison"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-compare
     >
       <span class="font-semibold text-content-primary" data-compare-title>{{ t.compareTitle(comparison.b, comparison.a) }}</span>
       <span data-compare-positive>{{ t.positive }} <strong :style="{ color: diffColor(comparison.positiveDiff) }">{{ t.pp(signedPp(comparison.positiveDiff)) }}</strong></span>
       <span data-compare-negative>{{ t.negative }} <strong :style="{ color: diffColor(-comparison.negativeDiff) }">{{ t.pp(signedPp(comparison.negativeDiff)) }}</strong></span>
       <span data-compare-net>{{ t.net('') }}<strong :style="{ color: diffColor(comparison.netDiff) }">{{ t.pp(signedPp(comparison.netDiff)) }}</strong></span>
-      <button type="button" class="dv-link ml-auto" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
+      <button type="button" class="dv-link ml-auto touch-target" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
     </div>
     <div v-else-if="selRows.length === 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-compare-hint>
       <span data-export-ignore>{{ t.pickAnother(selRows[0].label, signedPct(selRows[0].positive - selRows[0].negative)) }}</span>
-      <button type="button" class="dv-link" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
+      <button type="button" class="dv-link touch-target" data-export-ignore data-clear-selection @click="setSelected([])">{{ t.clear }}</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
@@ -555,8 +555,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.dv-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .dv-link:hover {
+    text-decoration: underline;
+  }
 }
 .dv-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

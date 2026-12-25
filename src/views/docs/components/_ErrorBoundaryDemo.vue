@@ -5,7 +5,7 @@
       <ChptSegmented v-model="line" :options="lineOptions" aria-label="產線" size="xs" />
       <span class="text-sm text-content-secondary">換產線會自動重試（resetKeys）</span>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4">
         <h3 class="mb-2 text-sm font-semibold text-content-primary">{{ line }} 今日產出</h3>
         <ChptErrorBoundary :reset-keys="[line]" show-details @error="onError">

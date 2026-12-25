@@ -1,5 +1,5 @@
 <template>
-  <div class="recipe-editor flex flex-col gap-3 text-sm">
+  <div class="recipe-editor flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="mr-auto text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <div class="flex flex-wrap items-center gap-2" :class="{ 'ml-auto': !props.title }" data-summary>
@@ -23,7 +23,7 @@
       </ChptButton>
     </div>
 
-    <div class="grid gap-3" :class="props.readonly ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'">
+    <div class="grid grid-cols-1 gap-3" :class="props.readonly ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'">
       <!-- 參數 -->
       <div class="flex min-w-0 flex-col gap-2">
         <p v-if="!visibleGroups.length" class="py-6 text-center text-content-tertiary">{{ t.recipe.empty }}</p>
@@ -47,7 +47,7 @@
             <li
               v-for="p in g.params"
               :key="`${props.target ?? ''}/${p.key}`"
-              class="grid gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center"
+              class="grid gap-x-3 gap-y-1.5 px-3 py-2 grid-cols-1 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center"
               :class="{ 'bg-accent-subtle/40': isChanged(p) }"
               :data-param="p.key"
               :data-changed="isChanged(p) || undefined"
@@ -125,7 +125,7 @@
               </div>
 
               <!-- 標準值 -->
-              <div v-if="hasGolden" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" :data-golden="golden(p).state">
+              <div v-if="hasGolden" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sr-only-parent" :data-golden="golden(p).state">
                 <template v-if="golden(p).state !== 'none'">
                   <span class="text-content-secondary">{{ t.recipe.golden }}</span>
                   <span class="tabular-nums text-content-primary">{{ withUnit(p, props.golden![p.key]) }}</span>
@@ -134,7 +134,7 @@
                     {{ golden(p).delta !== null && golden(p).delta !== 0 ? t.recipe.delta(signed(golden(p).delta!)) : t.recipe.goldenState[golden(p).state as 'match'] }}
                   </span>
                   <span v-if="golden(p).delta !== null && golden(p).delta !== 0" class="sr-only">{{ t.recipe.goldenState[golden(p).state as 'match'] }}</span>
-                  <button v-if="golden(p).state !== 'match' && !props.readonly" type="button" class="text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.recipe.applyGolden(p.label)" data-apply @click="setValue(p, props.golden![p.key])">
+                  <button v-if="golden(p).state !== 'match' && !props.readonly" type="button" class="touch-target text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" :aria-label="t.recipe.applyGolden(p.label)" data-apply @click="setValue(p, props.golden![p.key])">
                     <span class="material-symbols-outlined align-[-3px] text-sm" aria-hidden="true">verified</span>
                   </button>
                 </template>

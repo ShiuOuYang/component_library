@@ -1,5 +1,5 @@
 <template>
-  <section class="tool-life flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="tool-life flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 :id="`${uid}-title`" class="text-base font-semibold text-content-primary">{{ props.title || t.title }}</h3>
       <ul class="flex flex-wrap gap-2 text-xs" data-summary>
@@ -18,7 +18,7 @@
     <p v-if="!props.tools.length" class="rounded-lg border border-dashed border-stroke-default p-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <p v-else-if="!shown.length" class="p-4 text-center text-xs text-content-tertiary" data-none>{{ t.noMatch }}</p>
 
-    <ul v-else class="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul v-else class="grid items-start gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
       <li
         v-for="tool in shown"
         :key="tool.id"
@@ -188,7 +188,7 @@ const FILTERS = ['all', 'attention'] as const
 const SORTS: ToolSort[] = ['remaining', 'station', 'name']
 const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 const CHIP =
-  'rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
+  'touch-target rounded-full border border-stroke-default px-2.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:border-accent aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle'
 const STATUS_BADGE: Record<ToolStatus, string> = {
   ok: 'bg-success-subtle text-success-on-subtle',
   warn: 'bg-warning-subtle text-warning-on-subtle',

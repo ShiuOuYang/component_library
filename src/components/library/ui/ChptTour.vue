@@ -67,7 +67,7 @@
           </div>
         </div>
       </div>
-      <p class="sr-only" aria-live="polite">{{ announcement }}</p>
+      <p class="sr-only fixed" aria-live="polite">{{ announcement }}</p>
     </template>
   </Teleport>
 </template>

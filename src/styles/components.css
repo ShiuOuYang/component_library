@@ -25,8 +25,10 @@
     transition: box-shadow var(--transition-default), transform var(--transition-default);
   }
 
-  .card:hover {
-    box-shadow: var(--shadow-md);
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover {
+      box-shadow: var(--shadow-md);
+    }
   }
 
   .panel {
@@ -97,9 +99,11 @@
     border-color: var(--color-primary-600);
   }
 
-  .btn-primary:hover:not(:disabled, [aria-disabled='true']) {
-    background-color: var(--color-primary-700);
-    border-color: var(--color-primary-700);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled, [aria-disabled='true']) {
+      background-color: var(--color-primary-700);
+      border-color: var(--color-primary-700);
+    }
   }
 
   .btn-secondary {
@@ -108,9 +112,11 @@
     border-color: var(--color-border-default);
   }
 
-  .btn-secondary:hover:not(:disabled, [aria-disabled='true']) {
-    background-color: var(--color-bg-tertiary);
-    border-color: var(--color-border-medium);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled, [aria-disabled='true']) {
+      background-color: var(--color-bg-tertiary);
+      border-color: var(--color-border-medium);
+    }
   }
 
   .btn-danger {
@@ -120,9 +126,11 @@
   }
 
   /* 🔧 原本硬寫 #b91c1c，改用 token */
-  .btn-danger:hover:not(:disabled, [aria-disabled='true']) {
-    background-color: var(--color-danger-hover);
-    border-color: var(--color-danger-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover:not(:disabled, [aria-disabled='true']) {
+      background-color: var(--color-danger-hover);
+      border-color: var(--color-danger-hover);
+    }
   }
 
   /* ===== 輸入框（過渡期，優先使用 ChptInput）===== */
@@ -138,8 +146,10 @@
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
 
-  .input:hover {
-    border-color: var(--color-border-medium);
+  @media (hover: hover) and (pointer: fine) {
+    .input:hover {
+      border-color: var(--color-border-medium);
+    }
   }
 
   .input:focus {

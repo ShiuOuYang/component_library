@@ -1,17 +1,17 @@
 <template>
-  <div class="marimekko-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="marimekko-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="data.total" data-total>{{ t.total(fmtValue(data.total), data.columns.length) }}</span>
       <span v-if="props.mode === 'residual'" class="text-content-tertiary" data-mode>{{ t.residualHint }}</span>
       <!-- 殘差最大的格子：點一下顯示 tooltip -->
-      <span v-if="props.mode === 'residual' && topRes.length" class="inline-flex flex-wrap items-center gap-1" data-top-residuals>
+      <span v-if="props.mode === 'residual' && topRes.length" class="inline-flex flex-wrap items-center gap-1 pointer-coarse:gap-y-2" data-top-residuals>
         {{ t.topResiduals }}
         <button
           v-for="c in topRes"
           :key="`${c.x}|${c.y}`"
           type="button"
-          class="mk-link tabular-nums"
+          class="mk-link tabular-nums touch-target"
           :data-top-residual="`${c.x}|${c.y}`"
           @click="focusCell(c)"
         >
@@ -27,7 +27,7 @@
           v-for="(s, k) in data.segments"
           :key="s"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5"
+          class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 touch-target"
           :class="selectedSeg === s ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="selectedSeg === s"
           :data-seg="s"
@@ -168,13 +168,13 @@
       class="flex flex-col gap-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-2 text-xs text-content-secondary"
       data-column-panel
     >
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-semibold text-content-primary" data-column-title>
           {{ colCompare ? t.compareTitle(colCompare.b, colCompare.a) : t.columnTitle(selCols[0].key, fmtValue(selCols[0].total), fmtPct(selCols[0].share)) }}
         </span>
         <span v-if="colCompare" class="tabular-nums" data-column-total>{{ t.totalShift(fmtValue(colCompare.totalA), fmtValue(colCompare.totalB)) }}</span>
         <span v-else class="text-content-tertiary" data-export-ignore data-column-hint>{{ t.pickAnother }}</span>
-        <button type="button" class="mk-link ml-auto" data-export-ignore data-clear-columns @click="clearColumns">{{ t.clear }}</button>
+        <button type="button" class="mk-link ml-auto touch-target" data-export-ignore data-clear-columns @click="clearColumns">{{ t.clear }}</button>
       </div>
       <div class="flex flex-wrap gap-x-3 gap-y-1">
         <template v-if="colCompare">
@@ -543,8 +543,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.mk-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .mk-link:hover {
+    text-decoration: underline;
+  }
 }
 .mk-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

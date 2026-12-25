@@ -18,8 +18,8 @@
           :role="item.type === 'danger' || item.type === 'warning' ? 'alert' : 'status'"
           class="pointer-events-auto flex gap-3 rounded-lg border bg-surface-primary p-4 shadow-lg"
           :class="tone(item.type).border"
-          @mouseenter="pause(item.id)"
-          @mouseleave="resume(item)"
+          @pointerenter="pause(item.id)"
+          @pointerleave="resume(item)"
           @focusin="pause(item.id)"
           @focusout="onFocusOut($event, item)"
         >

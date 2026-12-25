@@ -2,7 +2,7 @@
   <div
     ref="targetRef"
     v-bind="$attrs"
-    :class="props.disabled ? '' : '[@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none]'"
+    :class="props.disabled ? '' : 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'"
     @pointerdown="onPress"
     @click.capture="onTargetClick"
     @contextmenu="onContextMenu"

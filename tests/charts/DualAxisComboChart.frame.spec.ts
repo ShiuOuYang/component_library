@@ -87,6 +87,30 @@ describe('沒有給 margin 時的留白', () => {
 })
 
 describe('圖例', () => {
+  it('用手指時一列 24px，上下兩項不會按錯；整項（色塊、文字與中間的空隙）都點得到，匯出的圖片沒有這塊', async () => {
+    const four = ['一月', '二月', '三月', '四月'].map((name) => line({ name: `${name}的良率與目標` }))
+    const rows = (w: VueWrapper) => [...new Set(legendY(w))]
+    const mouse = await mountChart({ width: 320, layers: four })
+    const [a, b] = rows(mouse)
+    expect(b - a).toBe(20)
+    const hit = mouse.find('.legend-item .legend-hit')
+    expect(hit.attributes('data-export-ignore')).toBe('')
+    expect(Number(hit.attributes('height'))).toBe(20)
+    expect(Number(hit.attributes('width'))).toBeGreaterThan(100)
+    mouse.unmount()
+
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', media: query, addEventListener() {}, removeEventListener() {} }))
+    const touch = await mountChart({ width: 320, layers: four })
+    const [c, d] = rows(touch)
+    expect(d - c).toBe(24)
+    expect(Number(touch.find('.legend-item .legend-hit').attributes('height'))).toBe(24)
+    // 不能點的圖例照舊
+    await touch.setProps({ layerToggle: false } as never)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(touch.find('.legend-hit').exists()).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
   const many = Array.from({ length: 8 }, (_, i) => line({ name: `第 ${i + 1} 條產線良率` }))
 
   it('放不下就換列，下方跟著加高；每一列都在圖內', async () => {
@@ -96,7 +120,7 @@ describe('圖例', () => {
     expect(margins(w).top + rows.at(-1)! + 15).toBeLessThanOrEqual(400)
   })
 
-  it('自己給的下方留白放不下的列不畫，不會只露出上半截；圖層設了 legend.show 時照畫', async () => {
+  it('自己給的下方留白放不下的列不畫，不會只露出上半截；圖層設了 legend.show 時照畫，整列在圖外的不畫', async () => {
     const w = await mountChart({ layers: many, xScaleType: 'linear', margin: { bottom: 60 } })
     expect(w.findAll('.legend-item'), '兩列都放得下').toHaveLength(8)
     await w.setProps({ margin: { bottom: 40 } } as never)
@@ -104,8 +128,11 @@ describe('圖例', () => {
     expect(new Set(legendY(w)).size).toBe(1)
     await w.setProps({ margin: { bottom: 20 } } as never)
     expect(w.findAll('.legend-item')).toHaveLength(0)
+    // 🔧 原本整列畫在圖外（看不到），鍵盤 Tab 卻會停在上面
     await w.setProps({ layers: [{ ...many[0], legend: { show: true } }] } as never)
-    expect(w.findAll('.legend-item')).toHaveLength(1)
+    expect(w.findAll('.legend-item'), '整列都在圖外').toHaveLength(0)
+    await w.setProps({ margin: { bottom: 30 } } as never)
+    expect(w.findAll('.legend-item'), '露得出一部分').toHaveLength(1)
   })
 })
 

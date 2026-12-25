@@ -1,5 +1,5 @@
 <template>
-  <div class="pm-schedule flex flex-col gap-3 text-sm">
+  <div class="pm-schedule flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="mr-auto text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <div role="group" :aria-label="t.pm.viewLabel" class="inline-flex rounded-md border border-stroke-default p-0.5" :class="{ 'ml-auto': !props.title }">
@@ -40,7 +40,7 @@
         <h4 :id="`${uid}-g${gi}`" class="font-semibold text-content-primary">{{ g.equipment }}</h4>
         <ul class="flex flex-col gap-1.5">
           <li v-for="s in g.states" :key="s.plan.id" class="rounded-lg border bg-surface-primary" :class="formId === s.plan.id ? 'border-accent' : 'border-stroke-light'" :data-plan="s.plan.id" :data-status="s.status">
-            <div class="grid gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_auto] sm:items-center">
+            <div class="grid gap-x-3 gap-y-1.5 px-3 py-2 grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_auto] sm:items-center">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span :class="[BADGE, STATUS_CLASS[s.status]]" data-badge>{{ t.pm.status[s.status] }}</span>
@@ -176,7 +176,7 @@
                 :class="day.key === todayKey ? 'bg-accent-solid font-bold text-white' : day.inMonth ? 'text-content-primary' : 'text-content-tertiary'"
               >{{ day.date }}</span>
               <ul class="mt-0.5 flex flex-col gap-0.5">
-                <li v-for="(item, ii) in day.items" :key="ii" class="truncate rounded px-1 text-xs" :class="CHIP_CLASS[item.kind]" :title="`${item.plan.equipment} · ${item.plan.title}`" :data-item="item.kind">
+                <li v-for="(item, ii) in day.items" :key="ii" class="truncate rounded px-1 text-xs sr-only-parent" :class="CHIP_CLASS[item.kind]" :title="`${item.plan.equipment} · ${item.plan.title}`" :data-item="item.kind">
                   <span class="sr-only">{{ kindText(item.kind) }}: </span>{{ item.plan.title }}
                 </li>
               </ul>

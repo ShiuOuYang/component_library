@@ -31,7 +31,7 @@
 
           <button
             type="button"
-            class="flex items-center text-content-tertiary hover:text-content-primary transition-colors"
+            class="flex items-center text-content-tertiary hover:text-content-primary transition-colors touch-target-md"
             :aria-label="t.toast.close"
             @click="remove(toast.id)"
           >

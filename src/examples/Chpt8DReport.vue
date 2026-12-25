@@ -1,5 +1,5 @@
 <template>
-  <div class="eight-d flex flex-col gap-4 text-sm">
+  <div class="eight-d flex flex-col gap-4 text-sm sr-only-parent">
     <!-- 標頭：編號、主旨、進度、匯出 -->
     <div class="flex flex-wrap items-end gap-3">
       <label class="flex flex-col gap-1 text-xs text-content-secondary">
@@ -35,7 +35,7 @@
       <div class="h-full rounded-full transition-[width]" :style="{ width: `${(progress.done / progress.total) * 100}%`, background: role(progress.closed ? 'success-solid' : 'accent-solid') }"></div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)]">
       <!-- 步驟清單：手機上橫向捲動 -->
       <nav ref="navRef" :aria-label="t.eightD.stepsNav" class="-mx-1 overflow-x-auto px-1 md:mx-0 md:overflow-visible md:px-0">
         <ol class="flex gap-1.5 md:flex-col">
@@ -89,7 +89,7 @@
               <template v-if="editable">
                 <input v-value.lazy="m.name" :aria-label="t.eightD.member" :placeholder="t.eightD.member" :class="INPUT" class="w-32" @change="patchItem('members', m.id, { name: inputValue($event) })" />
                 <input v-value.lazy="m.role ?? ''" :aria-label="t.eightD.role" :placeholder="t.eightD.role" :class="INPUT" class="w-40" @change="patchItem('members', m.id, { role: inputValue($event) })" />
-                <label class="inline-flex items-center gap-1 text-xs text-content-secondary">
+                <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
                   <input type="radio" :name="`${uid}-leader`" :checked="!!m.leader" @change="setLeader(m.id)" />
                   {{ t.eightD.leader }}
                 </label>
@@ -108,7 +108,7 @@
         </div>
 
         <!-- D2 5W2H -->
-        <div v-if="active === 'd2'" class="grid gap-3 sm:grid-cols-2">
+        <div v-if="active === 'd2'" class="grid gap-3 grid-cols-1 sm:grid-cols-2">
           <label v-for="k in FIVE_W2H" :key="k" class="flex flex-col gap-1 text-xs text-content-secondary">
             {{ t.eightD.fiveW2H[k] }}
             <textarea
@@ -124,8 +124,8 @@
         </div>
 
         <!-- D4 5 Why：發生與流出 -->
-        <div v-if="active === 'd4'" class="grid gap-4 lg:grid-cols-2">
-          <fieldset v-for="side in SIDES" :key="side" class="flex flex-col gap-2 rounded-md border border-stroke-light p-3">
+        <div v-if="active === 'd4'" class="grid gap-4 grid-cols-1 lg:grid-cols-2">
+          <fieldset v-for="side in SIDES" :key="side" class="flex min-w-0 flex-col gap-2 rounded-md border border-stroke-light p-3">
             <legend class="px-1 text-xs font-semibold text-content-primary">{{ t.eightD[side] }}</legend>
             <ol class="flex flex-col gap-1.5">
               <li v-for="n in 5" :key="n" class="flex items-center gap-2">
@@ -155,7 +155,7 @@
               <span v-else class="text-sm font-semibold text-content-primary">{{ step.rootCause?.[side] || '—' }}</span>
             </label>
           </fieldset>
-          <label class="inline-flex items-center gap-2 text-sm text-content-primary lg:col-span-2">
+          <label class="touch-target inline-flex items-center gap-2 text-sm text-content-primary lg:col-span-2">
             <input type="checkbox" :checked="!!step.rootCause?.verified" v-disabled="!editable" @change="patch({ rootCause: { ...(step.rootCause ?? {}), verified: checkedValue($event) } })" />
             {{ t.eightD.verified }}
           </label>
@@ -167,7 +167,7 @@
           <ul class="flex flex-col gap-2">
             <li v-for="a in step.actions ?? []" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light px-2 py-1.5" :data-action="a.id">
               <template v-if="editable">
-                <label class="inline-flex items-center gap-1 text-xs text-content-secondary">
+                <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
                   <input type="checkbox" :checked="!!a.done" @change="patchItem('actions', a.id, { done: checkedValue($event) })" />
                   {{ t.eightD.actionDone }}
                 </label>
@@ -180,7 +180,7 @@
               </template>
               <template v-else>
                 <span class="material-symbols-outlined text-base" :style="{ color: a.done ? role('success') : role('content-tertiary') }" aria-hidden="true">{{ a.done ? 'check_circle' : 'radio_button_unchecked' }}</span>
-                <span class="flex-1 text-content-primary">{{ a.text }}<span class="sr-only">{{ a.done ? t.eightD.states.done : t.eightD.states.inProgress }}</span></span>
+                <span class="flex-1 text-content-primary sr-only-parent">{{ a.text }}<span class="sr-only">{{ a.done ? t.eightD.states.done : t.eightD.states.inProgress }}</span></span>
                 <span v-if="a.owner" class="text-xs text-content-secondary">{{ a.owner }}</span>
                 <span v-if="dateText(a.due)" class="text-xs tabular-nums text-content-secondary">{{ dateText(a.due) }}</span>
               </template>
@@ -190,9 +190,9 @@
         </div>
 
         <!-- D7 預防再發 -->
-        <fieldset v-if="active === 'd7'" class="flex flex-col gap-1.5">
+        <fieldset v-if="active === 'd7'" class="flex min-w-0 flex-col gap-1.5 sr-only-parent">
           <legend class="sr-only">{{ t.eightD.steps.d7 }}</legend>
-          <label v-for="k in PREVENTION_ITEMS" :key="k" class="inline-flex items-center gap-2 text-sm text-content-primary">
+          <label v-for="k in PREVENTION_ITEMS" :key="k" class="touch-target inline-flex items-center gap-2 text-sm text-content-primary">
             <input type="checkbox" :checked="!!step.prevention?.[k]" v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />
             {{ t.eightD.prevention[k] }}
           </label>

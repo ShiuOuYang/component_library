@@ -68,7 +68,7 @@
             <span v-else class="text-base font-medium text-content-secondary">比 sm 還窄</span>
           </p>
           <ul class="mt-3 flex flex-wrap gap-2" aria-label="各斷點是否成立">
-            <li v-for="name in bpNames" :key="name">
+            <li class="sr-only-parent" v-for="name in bpNames" :key="name">
               <ChptTag :label="`${name} ≥ ${TAILWIND_BREAKPOINTS[name]}px`" :color="bp[name].value ? 'primary' : 'secondary'" size="sm" />
               <span class="sr-only">{{ bp[name].value ? '成立' : '不成立' }}</span>
             </li>
@@ -469,7 +469,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
         <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
           <p class="font-semibold text-content-primary mb-1">🖱️ ChptPageSwitcher</p>
-          <p class="text-xs text-content-secondary">左側頁面切換滑出面板。</p>
+          <p class="text-xs text-content-secondary">左側頁面切換滑出面板。滑鼠移到左緣的細長條上打開、移開收起；鍵盤、手指按一下打開，Esc 或點外面收起。</p>
         </div>
         <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
           <p class="font-semibold text-content-primary mb-1">📑 ChptTabNavigation</p>
@@ -854,7 +854,7 @@ const ChptCalendar = lazyDemo(() => import('@/components/library/ui/ChptCalendar
 const ChptUpload = lazyDemo(() => import('@/components/library/ui/ChptUpload.vue'))
 const pageSwitcherProps = [
   { name: 'pages', type: '{ path, title, icon? }[]', def: '[]', desc: '頁面選項' },
-  { name: 'title / footerHint', type: 'string', def: "語系（繁中「頁面切換」/「滑鼠移開自動收起」）", desc: '面板標題與底部提示' },
+  { name: 'title / footerHint', type: 'string', def: "語系（繁中「頁面切換」/「滑鼠移開自動收起」）", desc: '面板標題與底部提示。沒有滑鼠的裝置，預設的提示是「點其他地方收起」；自己給的話兩邊都顯示同一句' },
   { name: 'activePath', type: 'string', def: '—', desc: '目前頁面的路徑；有給時是受控模式，不再讀取目前路由；沒有 vue-router 時要給，才標得出目前頁面' },
   { name: '@select', type: 'event (page)', def: '—', desc: '選了某一頁；有 vue-router 時元件也會自己切換' },
 ]

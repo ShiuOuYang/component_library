@@ -58,7 +58,7 @@
             x 也可以是數字（這裡是班內的分鐘數）。沒有值（感測器斷線）的地方線會斷開，tooltip 顯示「—」。
             <code>curve="step"</code> 適合設定值這類「改了才變」的資料；<code>x-format</code> 自訂 x 的文字。
           </p>
-          <div class="grid gap-4 md:grid-cols-2">
+          <div class="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
               <TimeSeriesChart
                 :series="climate"

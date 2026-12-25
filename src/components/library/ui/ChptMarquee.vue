@@ -10,8 +10,8 @@
     <div
       ref="viewport"
       class="relative min-w-0 flex-1 overflow-hidden"
-      @mouseenter="hovered = true"
-      @mouseleave="hovered = false"
+      @pointerenter="hovered = true"
+      @pointerleave="hovered = false"
       @focusin="focused = true"
       @focusout="focused = false"
     >
@@ -27,7 +27,7 @@
             <a
               v-if="item.href"
               :href="item.href"
-              class="text-content-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
+              class="text-content-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded pointer-coarse:py-0.5"
               @click="emit('item-click', props.items[i], i)"
             >{{ item.text }}</a>
             <span v-else class="text-content-primary">{{ item.text }}</span>

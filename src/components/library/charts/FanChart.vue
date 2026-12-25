@@ -1,6 +1,6 @@
 <template>
-  <div class="fan-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+  <div class="fan-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例 -->
       <span v-for="(b, bi) in bandLayers" :key="b.id" class="inline-flex items-center gap-1" data-legend-band>
@@ -10,8 +10,8 @@
       <span v-if="hasActual" class="inline-flex items-center gap-1"><span class="inline-block h-1.5 w-1.5 rounded-full" :style="{ background: chartTheme.text }" />{{ t.actual }}</span>
       <span v-if="outsideText" class="tabular-nums" data-outside-count>{{ outsideText }}</span>
       <span v-if="outside.length" class="-ml-2 inline-flex">
-        <button type="button" class="fan-link" :aria-label="t.prevOutside" :title="t.prevOutside" data-export-ignore data-prev-outside @click="jumpOutside(-1)">‹</button>
-        <button type="button" class="fan-link" :aria-label="t.nextOutside" :title="t.nextOutside" data-export-ignore data-next-outside @click="jumpOutside(1)">›</button>
+        <button type="button" class="fan-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.prevOutside" :title="t.prevOutside" data-export-ignore data-prev-outside @click="jumpOutside(-1)">‹</button>
+        <button type="button" class="fan-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.nextOutside" :title="t.nextOutside" data-export-ignore data-next-outside @click="jumpOutside(1)">›</button>
       </span>
     </div>
 
@@ -161,15 +161,15 @@
     <p v-if="props.rangeSelectable && periods.length > 1" class="text-xs text-content-secondary" data-range>
       <template v-if="spanText">
         <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="fan-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="fan-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
       <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
-    <p v-if="selPeriod" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selPeriod" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(labelText(selPeriod.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
@@ -701,8 +701,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.fan-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .fan-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .fan-link:focus-visible {

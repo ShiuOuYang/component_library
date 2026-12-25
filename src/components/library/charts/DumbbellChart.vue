@@ -1,5 +1,5 @@
 <template>
-  <div class="dumbbell-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="dumbbell-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span class="inline-flex items-center gap-1" data-legend="before">
@@ -10,13 +10,13 @@
         <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" :style="{ fill: props.direction === 'none' ? chartPalette.primary : chartTheme.textMuted }" /></svg>
         {{ afterName }}
       </span>
-      <span v-if="props.direction !== 'none' && rows.length" class="inline-flex flex-wrap items-center gap-1" data-summary>
+      <span v-if="props.direction !== 'none' && rows.length" class="inline-flex flex-wrap items-center gap-1 pointer-coarse:gap-y-2" data-summary>
         <!-- 點一下只看這一類（v-model:statusFilter），再點一次恢復 -->
         <button
           v-for="c in statusChips"
           :key="c.status"
           type="button"
-          class="db-chip inline-flex items-center gap-0.5 rounded px-1"
+          class="db-chip inline-flex items-center gap-0.5 rounded px-1 touch-target"
           :class="statusSel === c.status ? 'bg-accent-subtle' : ''"
           :style="{ color: c.color }"
           :aria-pressed="statusSel === c.status"
@@ -175,7 +175,7 @@
     <!-- 選取列的合計：前後合計、變化與平均變化 -->
     <div
       v-if="selRows.length && selSummary"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-selection-summary
     >
       <span class="font-semibold text-content-primary" data-selection-count>{{ i18n.dumbbell.selectedCount(selRows.length) }}</span>
@@ -191,7 +191,7 @@
           {{ i18n.dumbbell.meanChange }} <strong class="text-content-primary">{{ withUnit(signedNum(selSummary.meanDelta)) }}</strong>
         </span>
       </template>
-      <button type="button" class="db-link ml-auto" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
+      <button type="button" class="db-link ml-auto touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.dumbbell.clear }}</button>
     </div>
 
     <ChartHiddenTable>
@@ -626,11 +626,15 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.db-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .db-link:hover {
+    text-decoration: underline;
+  }
 }
-.db-chip:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .db-chip:hover {
+    text-decoration: underline;
+  }
 }
 .db-link:focus-visible,
 .db-chip:focus-visible {

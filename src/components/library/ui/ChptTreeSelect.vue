@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'" @focusout="onFocusOut">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">{{ props.label }}</label>
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">{{ props.label }}</label>
 
     <div class="relative flex items-center" :class="props.fullWidth ? 'w-full' : 'self-start'">
       <button
@@ -58,6 +58,7 @@
       :id="panelId"
       role="dialog"
       :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 flex w-full min-w-[16rem] flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown.esc.stop.prevent="!isImeKey($event) && close(true)"
     >
@@ -113,6 +114,7 @@ import { isImeKey, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptTreeSelect（CHPT 主題） - 樹狀下拉選擇

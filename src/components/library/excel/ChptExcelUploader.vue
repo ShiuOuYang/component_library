@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-2">
+  <div class="flex items-center gap-2 sr-only-parent">
     <!--
       ⚠️ 原本是 class="hidden"（display: none）。display: none 的元素不可聚焦，
          而整個元件的觸發點是這個 input 的 <label> —— 也就是說鍵盤使用者

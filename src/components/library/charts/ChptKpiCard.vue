@@ -55,12 +55,12 @@
       <template #footer>
         <!-- 多個比較基準：變化全部列出來，點一個看當時的數字，趨勢線上的虛線也換成它 -->
         <template v-if="compareRows.length">
-          <div class="flex flex-wrap gap-1" role="group" :aria-label="t.kpiCard.compareGroup">
+          <div class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="t.kpiCard.compareGroup">
             <button
               v-for="c in compareRows"
               :key="c.key"
               type="button"
-              class="inline-flex items-center gap-1 rounded-md border border-stroke-light px-1.5 py-0.5 text-xs hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default disabled:bg-transparent aria-disabled:bg-transparent aria-pressed:border-accent aria-pressed:bg-surface-tertiary"
+              class="inline-flex items-center gap-1 rounded-md border border-stroke-light px-1.5 py-0.5 text-xs hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default disabled:bg-transparent aria-disabled:bg-transparent aria-pressed:border-accent aria-pressed:bg-surface-tertiary touch-target"
               :class="aboveOverlay"
               v-disabled="c.delta === null"
               :aria-pressed="c.key === compareKey"
@@ -98,7 +98,7 @@
         </div>
         <p v-if="trendDetail" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-trend-detail>
           {{ trendDetail }}
-          <button type="button" :class="aboveOverlay" class="rounded text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" data-export-ignore data-clear-trend @click="setTrendIndex(null)">{{ t.kpiCard.clearTrend }}</button>
+          <button type="button" :class="aboveOverlay" class="rounded text-accent underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target" data-export-ignore data-clear-trend @click="setTrendIndex(null)">{{ t.kpiCard.clearTrend }}</button>
         </p>
 
         <!-- 期間進度：深色直線是「到現在應該有多少」 -->

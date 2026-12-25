@@ -5,7 +5,7 @@
       <span class="text-xs text-content-secondary" data-rg-rule>{{ conservative ? t.rule : t.ruleAll }}</span>
     </div>
 
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
         <div class="grid grid-cols-2 gap-2">
           <ChptInputNumber v-model="load" :min="0" :step="50" :controls="false" unit="kg" :label="t.load" size="sm" full-width :disabled="disabled" data-rg-load />

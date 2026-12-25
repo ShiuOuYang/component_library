@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="yield-funnel flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px` }">
+  <div ref="containerRef" class="yield-funnel flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px` }">
     <div v-if="props.title || result.rty !== null" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <p v-if="result.rty !== null" class="funnel-rty text-sm text-content-secondary">

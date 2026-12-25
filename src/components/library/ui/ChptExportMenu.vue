@@ -1,5 +1,5 @@
 <template>
-  <span ref="root" class="inline-block" data-export-menu>
+  <span ref="root" class="inline-block sr-only-parent" data-export-menu>
     <ChptPopover v-model:open="open" :placement="props.placement" :title="t.title" width="17.5rem" :disabled="props.disabled">
       <ChptButton
         type="button"
@@ -15,7 +15,7 @@
 
       <template #content>
         <form class="space-y-3" data-export-form @submit.prevent="run()">
-          <fieldset v-if="formatOptions.length > 1" v-disabled="busy">
+          <fieldset v-if="formatOptions.length > 1" v-disabled="busy" class="min-w-0">
             <legend class="mb-1 text-xs font-medium text-content-tertiary">{{ t.format }}</legend>
             <div class="flex flex-wrap gap-x-4 gap-y-1">
               <label v-for="f in formatOptions" :key="f.value" class="inline-flex cursor-pointer items-center gap-1.5 text-sm text-content-primary">
@@ -26,7 +26,7 @@
             </div>
           </fieldset>
 
-          <fieldset v-if="scopeOptions.length > 1" v-disabled="busy">
+          <fieldset v-if="scopeOptions.length > 1" v-disabled="busy" class="min-w-0">
             <legend class="mb-1 text-xs font-medium text-content-tertiary">{{ t.scope }}</legend>
             <div class="flex flex-col gap-1">
               <label

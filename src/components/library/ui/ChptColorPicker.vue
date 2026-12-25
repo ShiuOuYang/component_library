@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -19,7 +19,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        class="inline-flex items-center gap-2 rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1"
+        class="inline-flex items-center gap-2 rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1 sr-only-parent"
         :class="[
           sizeClass,
           props.fullWidth ? 'w-full' : '',

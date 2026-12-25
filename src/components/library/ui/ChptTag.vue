@@ -12,7 +12,7 @@
     <button
       v-if="props.closable"
       type="button"
-      class="relative flex items-center cursor-pointer rounded-full before:absolute before:-inset-1 before:content-[''] hover:bg-surface-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus transition-colors"
+      class="relative flex items-center cursor-pointer rounded-full before:absolute before:-inset-1 before:content-[''] pointer-coarse:before:-inset-1.5 hover:bg-surface-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus transition-colors"
       :aria-label="props.label ? t.tag.closeWithLabel(props.label) : t.tag.close"
       @click="handleClose"
     >

@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1" :class="props.fullWidth ? 'w-full' : 'w-fit'">
-    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary whitespace-nowrap">
+    <label v-if="props.label" :id="labelId" :for="id" class="text-sm text-content-secondary">
       {{ props.label }}
     </label>
 
@@ -44,7 +44,7 @@
         v-if="showClear"
         type="button"
         :aria-label="t.clear"
-        class="absolute right-2 inline-flex text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
+        class="touch-target-sm absolute right-2 inline-flex text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus rounded"
         @click="clear"
       >
         <ChptIcon :size="16" color="current">close</ChptIcon>
@@ -56,6 +56,7 @@
       :id="panelId"
       role="dialog"
       :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 flex max-w-[calc(100vw-2rem)] overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown="onPanelKeydown"
     >
@@ -74,7 +75,7 @@
           :tabindex="focusLevel === level && focusIndex === index ? 0 : -1"
           :aria-selected="activePath[level] === node.value"
           :aria-disabled="node.disabled || undefined"
-          class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+          class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sr-only-parent"
           :class="
             node.disabled
               ? 'cursor-not-allowed text-content-disabled'
@@ -118,6 +119,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptCascader（CHPT 主題） - 級聯選擇

@@ -1,7 +1,7 @@
 <template>
   <div 
     ref="containerRef" 
-    class="grid-facet-chart"
+    class="grid-facet-chart sr-only-parent"
     :class="{ 'auto-resize': autoResize }"
     :style="[containerStyle, minSize]"
     role="group"
@@ -20,7 +20,7 @@
           v-for="entry in legendEntries"
           :key="entry.label"
           type="button"
-          class="legend-chip"
+          class="legend-chip touch-target"
           :aria-pressed="!hiddenSeries.has(entry.label)"
           @click="toggleSeries(entry.label)"
         >
@@ -42,9 +42,9 @@
         </select>
       </label>
       <span v-if="expandable && expandedFacet" class="flex flex-none items-center gap-1 text-xs" role="group" :aria-label="expandedName" data-expanded-bar>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetPrev" data-export-ignore data-facet-prev @click="stepExpanded(-1)">‹</button>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetNext" data-export-ignore data-facet-next @click="stepExpanded(1)">›</button>
-        <button ref="backRef" type="button" class="gf-link" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
+        <button type="button" class="gf-link touch-target" :aria-label="i18n.chart.facetPrev" data-export-ignore data-facet-prev @click="stepExpanded(-1)">‹</button>
+        <button type="button" class="gf-link touch-target" :aria-label="i18n.chart.facetNext" data-export-ignore data-facet-next @click="stepExpanded(1)">›</button>
+        <button ref="backRef" type="button" class="gf-link touch-target" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
       </span>
     </div>
     <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>
@@ -101,7 +101,7 @@
             <button
               v-if="expandable && !expandedFacet"
               type="button"
-              class="cell-expand"
+              class="cell-expand touch-target"
               :aria-label="i18n.chart.facetExpand(cellName(facetData))"
               :data-expand="facetData.id"
               data-export-ignore
@@ -185,7 +185,7 @@
       data-export-ignore
       v-if="showResetButton && hasAnyZoom()"
       type="button"
-      class="reset-button"
+      class="reset-button touch-target-sm"
       :style="{ top: `${titleBarHeight + 6}px` }"
       @click="handleResetZoom"
     >
@@ -801,12 +801,14 @@ defineExpose({
   background-color: rgb(var(--t-surface-primary));
 
   // 🔧 指到的格子用內框標示：原本的陰影要墊高 z-index 才看得到，格子裡的提示框就會被固定的列標題蓋住
-  &:hover::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
-    pointer-events: none;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
+      pointer-events: none;
+    }
   }
 
   // 只在外圍顯示座標軸標籤
@@ -874,9 +876,11 @@ defineExpose({
   background-color: rgb(var(--t-surface-primary) / 0.85);
   color: rgb(var(--t-content-secondary));
 
-  &:hover {
-    color: rgb(var(--t-content-primary));
-    background-color: rgb(var(--t-surface-tertiary));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: rgb(var(--t-content-primary));
+      background-color: rgb(var(--t-surface-tertiary));
+    }
   }
 
   &:focus-visible {
@@ -891,8 +895,10 @@ defineExpose({
   color: rgb(var(--t-accent));
 }
 
-.gf-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .gf-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .gf-link:focus-visible {

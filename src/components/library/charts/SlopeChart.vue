@@ -1,13 +1,13 @@
 <template>
-  <div ref="containerRef" class="slope-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="slope-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-      <div v-if="items.length" class="flex flex-wrap items-center gap-1" role="group" :aria-label="t.legend" data-legend>
+      <div v-if="items.length" class="flex flex-wrap items-center gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="t.legend" data-legend>
         <button
           v-for="d in legendDirs"
           :key="d.key"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="d.hidden ? 'text-content-tertiary line-through' : 'text-content-primary'"
           :aria-pressed="!d.hidden"
           :title="t.toggle(d.label)"
@@ -108,12 +108,12 @@
         </div>
       </slot>
     </div>
-    <p v-if="selectedSet.size" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <p v-if="selectedSet.size" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <span v-if="selectedSet.size" class="inline-flex items-center gap-1" data-selected-text>
         {{ t.selected(selectedSet.size) }}
         <button
           type="button"
-          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           data-export-ignore data-clear-selection
           @click="setSelected([])"
         >{{ t.clear }}</button>
@@ -126,13 +126,13 @@
     <div v-if="props.showMovers && items.length" class="flex flex-col gap-1 text-xs" data-movers>
       <span v-if="!movers.gains.length && !movers.losses.length" class="text-content-tertiary" data-no-movers>{{ t.noMovers }}</span>
       <template v-for="g in moverGroups" :key="g.key">
-        <div v-if="g.items.length" class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="g.label" :data-mover-group="g.key">
+        <div v-if="g.items.length" class="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-y-2" role="group" :aria-label="g.label" :data-mover-group="g.key">
           <span class="w-20 shrink-0 text-content-secondary">{{ g.label }}</span>
           <button
             v-for="it in g.items"
             :key="keys[it.index]"
             type="button"
-            class="flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="flex items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-secondary aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
             :aria-pressed="selectedSet.has(it.name)"
             :aria-label="t.moverAria(it.name, changeText(it))"
             :data-mover="it.name"

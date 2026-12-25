@@ -91,7 +91,7 @@
       data-export-ignore
       v-if="resetBtnShow && showResetButton && (brushEnabled || enableWheelZoom || enableAxisDrag)"
       type="button"
-      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
       :style="resetPosition"
       @click="handleResetZoom"
     >
@@ -118,7 +118,7 @@
       :style="{ left: `${plotMargin.left + 4}px`, top: `${plotMargin.top + 4}px`, maxWidth: `${Math.max(120, chartWidth - 8)}px` }"
     >
       <span>{{ i18n.chart.hiddenSeriesCount(hiddenLayerCount) }}</span>
-      <button type="button" class="dac-link" data-export-ignore data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
+      <button type="button" class="dac-link touch-target" data-export-ignore data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
     </div>
     <span class="sr-only" aria-live="polite" data-layer-announce>{{ layerLive }}</span>
 
@@ -956,8 +956,10 @@ svg.is-panning * {
   cursor: pointer;
 }
 
-:deep(.legend-item.is-toggleable:hover .legend-text) {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.legend-item.is-toggleable:hover .legend-text) {
+    text-decoration: underline;
+  }
 }
 
 :deep(.legend-item.is-toggleable:focus-visible) {
@@ -986,8 +988,10 @@ svg.is-panning * {
   color: rgb(var(--t-accent));
 }
 
-.dac-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .dac-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .dac-link:focus-visible {
@@ -1017,8 +1021,10 @@ svg.is-panning * {
 }
 
 /* 選取框懸停效果 */
-:deep(.brush-layer .selection:hover) {
-  fill-opacity: 0.25;
+@media (hover: hover) and (pointer: fine) {
+  :deep(.brush-layer .selection:hover) {
+    fill-opacity: 0.25;
+  }
 }
 
 /* overlay 游標樣式 */
@@ -1031,8 +1037,10 @@ svg.is-panning * {
   shape-rendering: crispEdges;
 }
 
-:deep(.trigger-line-layer .trigger-line:hover) {
-  filter: brightness(1.2);
+@media (hover: hover) and (pointer: fine) {
+  :deep(.trigger-line-layer .trigger-line:hover) {
+    filter: brightness(1.2);
+  }
 }
 
 :deep(.trigger-line-layer .trigger-label) {
@@ -1074,9 +1082,11 @@ svg.is-panning * {
   cursor: inherit;
 }
 
-:deep(.x-axis .axis-drag-overlay:hover),
-:deep(.y-axis-left .axis-drag-overlay:hover),
-:deep(.y-axis-right .axis-drag-overlay:hover) {
-  fill: rgb(var(--t-accent-solid) / 0.05);
+@media (hover: hover) and (pointer: fine) {
+  :deep(.x-axis .axis-drag-overlay:hover),
+  :deep(.y-axis-left .axis-drag-overlay:hover),
+  :deep(.y-axis-right .axis-drag-overlay:hover) {
+    fill: rgb(var(--t-accent-solid) / 0.05);
+  }
 }
 </style>

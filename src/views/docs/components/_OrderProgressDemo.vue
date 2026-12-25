@@ -7,7 +7,7 @@
       <ChptSwitch v-model="running" label="模擬生產（每秒 2 個）" />
       <ChptButton size="sm" icon="restart_alt" is-outline @click="reset">重設</ChptButton>
     </div>
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 grid-cols-1 lg:grid-cols-2">
       <ChptOrderProgress
         ref="order"
         title="WO-2612-0451"

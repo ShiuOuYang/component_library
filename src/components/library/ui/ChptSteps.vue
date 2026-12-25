@@ -7,7 +7,7 @@
         :aria-current="step.status === 'process' ? 'step' : undefined"
       >
         <!-- 節點 -->
-        <div class="flex flex-col items-center">
+        <div class="flex flex-col items-center sr-only-parent">
           <span
             class="flex items-center justify-center rounded-full border-2 font-semibold text-sm"
             :class="nodeClass(step)"

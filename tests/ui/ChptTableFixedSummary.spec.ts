@@ -99,6 +99,45 @@ describe('ChptTable 固定欄', () => {
     expect((group.element as HTMLElement).style.left).toBe('0px')
   })
 
+  it('🔧 窄畫面：固定欄加起來留不到 100px 給其他欄時暫時放開（先右側、再左側靠內的），變寬後恢復', async () => {
+    stubWidths()
+    let room = 900
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room)
+    const observers: Array<() => void> = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(run: () => void) { observers.push(run) }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    })
+    // 勾選 40；葉欄 100、110、120、130、140
+    const w = await mountTable({
+      selectable: true,
+      columns: [
+        { key: 'line', title: '產線', fixed: 'start' },
+        { key: 'part', title: '料號', fixed: 'start' },
+        { key: 'a', title: 'A' },
+        { key: 'b', title: 'B' },
+        { key: 'status', title: '狀態', fixed: 'end' },
+      ],
+    })
+    const fixed = async (width: number) => {
+      room = width
+      observers.forEach((run) => run())
+      await nextTick()
+      return w.findAll('thead th[data-leaf]').filter((th) => th.classes().includes('is-fixed')).map((th) => th.text())
+    }
+    expect(await fixed(900), '整張表放得下').toEqual(['產線', '料號', '狀態'])
+    expect(await fixed(500), '390 固定，剩 110').toEqual(['產線', '料號', '狀態'])
+    expect(await fixed(480), '剩 90：放開右側').toEqual(['產線', '料號'])
+    expect(await fixed(340), '250 固定，剩 90：再放開料號').toEqual(['產線'])
+    expect(w.find('tbody td.lead-col').classes(), '勾選欄跟著產線').toContain('is-fixed')
+    expect(await fixed(200), '都放開，才看得到中間的欄位').toEqual([])
+    expect(w.find('tbody td.lead-col').classes()).not.toContain('is-fixed')
+    expect(await fixed(900)).toEqual(['產線', '料號', '狀態'])
+    vi.unstubAllGlobals()
+  })
+
   it('捲動時邊緣陰影：左側在捲離起點後出現，右側在還沒捲到底時出現', async () => {
     const w = await mountTable({
       columns: [{ key: 'line', title: '產線', fixed: 'start' }, { key: 'a', title: 'A' }, { key: 'status', title: '狀態', fixed: 'end' }],

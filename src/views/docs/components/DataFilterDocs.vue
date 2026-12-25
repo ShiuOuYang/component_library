@@ -315,6 +315,7 @@
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>欄位以 <code>{ title, dataIndex, width }</code> 定義，設
           <code>defaultFixed</code> 可預設固定；已固定欄位可用 <code>v-model:fixed-columns</code> 外部同步。
+          固定的圖示滑鼠移到欄名上才出現，用鍵盤移到時也會；用手指時一直看得到，要讓它一直顯示就在欄位上設 <code>showUnfixedIcon: true</code>。
         </p>
       </DocLazy>
     </section>
@@ -672,7 +673,7 @@ const lineReportColumns = [
   { key: 'part', title: '料號', fixed: 'start', width: 120 },
   {
     title: '每小時產出（pcs）',
-    children: hours.map((h) => ({ key: h, title: h, align: 'end', sortable: true, sortType: 'number', summary: 'sum' })),
+    children: hours.map((h) => ({ key: h, title: h, align: 'end', width: 76, sortable: true, sortType: 'number', summary: 'sum' })),
   },
   { key: 'total', title: '合計', align: 'end', color: 'accent', sortable: true, sortType: 'number', summary: 'sum' },
   { key: 'yield', title: '良率 %', align: 'end', summary: 'avg', summaryFormat: (v) => (v == null ? '—' : `${v.toFixed(2)}（平均）`) },
@@ -694,7 +695,7 @@ const lineReport = Array.from({ length: 18 }, (_, i) => {
 const tableFixedSample = `const columns = [
   { key: 'line', title: '產線', fixed: 'start', summary: 'count', summaryFormat: (n) => \`\${n} 條線\` },
   { key: 'part', title: '料號', fixed: 'start' },
-  { title: '每小時產出', children: hours.map((h) => ({ key: h, title: h, align: 'end', summary: 'sum' })) },
+  { title: '每小時產出', children: hours.map((h) => ({ key: h, title: h, align: 'end', width: 76, summary: 'sum' })) },
   { key: 'yield', title: '良率 %', summary: 'avg' },
   { key: 'status', title: '狀態', fixed: 'end' },
 ]
@@ -1076,7 +1077,7 @@ const filterBarSample = `<ChptFilterBar
 // ---- API 資料（與元件 props/emits 對齊） ----
 const tableProps = [
   { name: 'data', type: 'DataRow[]', def: '[]', desc: '資料列（每列為物件）；更新時保留目前頁碼（頁數變少時拉回最後一頁），搜尋與排序才回到第 1 頁' },
-  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
+  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後，容器太窄、留給其他欄位不到 100px 時暫時放開；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
   { name: 'columns[].editable', type: 'boolean | (row) => boolean', def: '—', desc: '行內編輯：這一欄的格子可以直接改（需要 key）；給函式時依那一列決定' },
   { name: 'columns[].editor / columns[].editOptions', type: "'text' | 'number' | 'select' / { label, value }[]", def: "'text' / —", desc: '編輯器；下拉時的選項（格子顯示選項的 label，送出選項原本的值）。數字欄清空得到 null' },
   { name: 'columns[].validate', type: '(value, row) => string | boolean | void', def: '—', desc: '送出前檢查：回傳錯誤訊息或 false 時不送出，留在編輯狀態並顯示訊息' },
@@ -1101,7 +1102,7 @@ const tableProps = [
   { name: 'expandedKeys / isRowExpandable', type: 'key[] / (row) => boolean', def: '—', desc: '已展開的列（v-model:expanded-keys）；需提供 #expand 插槽' },
   { name: 'remote / total', type: 'boolean / number', def: 'false / —', desc: '伺服器端模式：不在前端過濾排序分頁，送 change 事件' },
   { name: 'loading / loadingText', type: 'boolean / string', def: "false / '載入中'", desc: '半透明遮罩＋Spinner，table 設 aria-busy' },
-  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）' },
+  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）；開啟後沒設 width 的欄位是 140px' },
   { name: 'rowClass', type: 'string | (row, index) => class', def: '—', desc: '每列額外的 class（例如內建的 warning-row）' },
   { name: 'summaryLabel / summaryScope', type: "string / 'all' | 'page'", def: "語系（繁中「合計」）/ 'all'", desc: "合計列的標籤；合計範圍（篩選後的全部資料或這一頁）。欄位設 summary（'sum' | 'avg' | 'min' | 'max' | 'count' | (values, rows) => 值）與 summaryFormat 時出現合計列" },
   { name: 'columnSettings', type: 'boolean', def: 'false', desc: '右上角「欄位」按鈕：使用者勾選要顯示的欄位（至少留一欄；群組底下全部隱藏時群組表頭也拿掉）' },
@@ -1133,7 +1134,7 @@ const tableEvents = [
 ]
 
 const fixedTableProps = [
-  { name: 'columns', type: 'ChptFixedTableColumn[]', def: '[]', desc: '欄位：{ title, dataIndex, width?, defaultFixed? }' },
+  { name: 'columns', type: 'ChptFixedTableColumn[]', def: '[]', desc: '欄位：{ title, dataIndex, width, defaultFixed?, format?, showUnfixedIcon? }。showUnfixedIcon 讓固定的圖示一直顯示；晚一點才載入或換掉時，已經固定的欄位留著' },
   { name: 'data', type: 'Record<string, unknown>[]', def: '[]', desc: '資料列' },
   { name: 'isKeep', type: 'boolean', def: 'true', desc: '啟用欄位固定功能' },
   { name: 'isFilter', type: 'boolean', def: 'true', desc: '啟用欄位篩選' },

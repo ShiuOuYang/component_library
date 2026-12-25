@@ -1,5 +1,5 @@
 <template>
-  <div class="chpt-photo-capture flex min-w-0 flex-col gap-3" role="region" :aria-label="props.label || t.title" data-chpt-photo-capture>
+  <div class="chpt-photo-capture flex min-w-0 flex-col gap-3 sr-only-parent" role="region" :aria-label="props.label || t.title" data-chpt-photo-capture>
     <!-- 相機畫面：黑底上的白色按鈕，兩個主題都一樣 -->
     <div
       v-if="!props.disabled && !full"

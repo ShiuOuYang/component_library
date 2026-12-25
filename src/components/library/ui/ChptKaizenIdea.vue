@@ -6,11 +6,11 @@
     </div>
 
     <form v-if="!disabled" class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" :aria-label="t.form" data-kz-form @submit.prevent="submit()">
-      <div class="grid gap-3" :class="areas.length ? 'sm:grid-cols-[2fr_1fr]' : ''">
+      <div class="grid grid-cols-1 gap-3" :class="areas.length ? 'sm:grid-cols-[2fr_1fr]' : ''">
         <ChptInput v-model="draft.title" :label="t.ideaTitle" :placeholder="t.ideaTitleHint" full-width data-kz-title />
         <ChptSelect v-if="areas.length" v-model="draft.area" :options="areas" :label="t.area" :placeholder="t.pick" full-width data-kz-area />
       </div>
-      <div class="grid gap-3 md:grid-cols-2">
+      <div class="grid gap-3 grid-cols-1 md:grid-cols-2">
         <ChptTextarea v-model="draft.problem" :label="t.problem" :placeholder="t.problemHint" :rows="3" full-width data-kz-problem />
         <ChptTextarea v-model="draft.idea" :label="t.idea" :placeholder="t.ideaHint" :rows="3" full-width data-kz-idea />
       </div>
@@ -45,7 +45,7 @@
           <span class="ml-auto text-xs text-content-secondary">{{ day(k.at) }}<template v-if="k.proposer"> · {{ k.proposer }}</template><template v-if="k.area"> · {{ k.area }}</template></span>
         </div>
         <p class="break-words text-sm font-semibold text-content-primary">{{ k.title }}</p>
-        <div class="grid gap-2 text-sm md:grid-cols-2">
+        <div class="grid gap-2 text-sm grid-cols-1 md:grid-cols-2">
           <p class="break-words text-content-secondary"><span class="font-medium text-content-primary">{{ t.problem }}：</span>{{ k.problem }}</p>
           <p class="break-words text-content-secondary"><span class="font-medium text-content-primary">{{ t.idea }}：</span>{{ k.idea }}</p>
         </div>

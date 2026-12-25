@@ -59,7 +59,7 @@
     <p v-if="!visible.length" class="rounded-md border border-dashed border-stroke-default px-3 py-6 text-center text-sm text-content-tertiary" data-reason-empty>
       {{ query ? t.noMatch(query) : t.empty }}
     </p>
-    <ul v-else class="grid gap-2" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${props.tileWidth}px), 1fr))` }" data-reason-grid>
+    <ul v-else ref="grid" class="grid gap-2" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${props.tileWidth}px), 1fr))` }" data-reason-grid>
       <li v-for="(r, i) in visible" :key="r.code" class="min-w-0">
         <button
           type="button"
@@ -93,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { vLive } from '../shared/typing'
@@ -103,6 +103,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { isEditableTarget } from '../shared/scanDetector'
 import { filterReasons, pushRecentReason, reasonCategories, recentReasons, type ReasonCode, type ReasonTone } from '../shared/reasonCodes'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useSteadyPlace } from '../shared/useSteadyPlace'
 
 /**
  * ChptReasonPicker（CHPT 主題） - 原因代碼選擇
@@ -189,6 +190,9 @@ const categories = computed(() => reasonCategories(props.reasons))
 const showSearch = computed(() => (props.search === 'auto' ? props.reasons.length > 12 : props.search))
 const visible = computed(() => filterReasons(props.reasons, query.value, activeCategory.value))
 const recentList = computed(() => (props.recentMax > 0 ? recentReasons(props.reasons, recentCodes.value).slice(0, props.recentMax) : []))
+// 選了之後上方多一列「最近使用」：下面的原因不要跟著移位，複選時才點得到下一個
+const grid = useTemplateRef<HTMLElement>('grid')
+useSteadyPlace(() => grid.value, recentList)
 const selected = computed<string[]>(() => {
   const v = props.modelValue
   if (Array.isArray(v)) return v

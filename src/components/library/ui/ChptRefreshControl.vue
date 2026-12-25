@@ -2,7 +2,7 @@
   <div
     role="group"
     :aria-label="t.label"
-    class="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+    class="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm sr-only-parent"
     data-refresh-control
   >
     <button

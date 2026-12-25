@@ -66,6 +66,11 @@
 
 ### 新增
 
+- **`touch-target` / `no-hover:` / `pointer-coarse:` 自己寫的按鈕，手指也按得到**：跟著 `tokensPlugin` 一起提供的 Tailwind class。
+  - `touch-target`（24px）、`touch-target-sm`／`-md`／`-lg`（32／40／48px）：畫面上看起來一樣大，用手指時能按的範圍往外多一圈。`touch-target-y-*` 只加高度，給左右貼得很近的按鈕。
+  - `no-hover:`：沒有滑鼠的裝置才套用，讓滑過才出現的東西一直看得到（`no-hover:opacity-100`）。`pointer-coarse:`：用手指操作時才套用。
+  - `sr-only-parent`：裡面有 `sr-only` 的那一層加上，藏起來的 checkbox 得到焦點時頁面才不會捲走。`w-control-xs`～`w-control-xl`：跟 `h-control-*` 同一組的寬度。
+  - 用法見〈最佳實踐：沒有滑鼠也看得到、點得到〉。
 - **v-value / v-live / isImeKey 打字不會被打斷**：頁面上自己寫的 `<input>`、`<textarea>`，用注音、拼音打字時選好之前的每一步也會觸發 `@input`，選字按的 Enter 也會觸發 `@keydown.enter`；
   畫面一更新，`:value` 會把打到一半的字改回去。用 `v-value` 取代 `:value`（離開才收的用 `v-value.lazy`）、`v-model` 的加上 `v-live`，按鍵先用 `isImeKey(event)` 跳過輸入法在用的；
   按鍵掛在清單、卡片外層時用 `isInnerKey(event)` 讓給裡面的輸入框與按鈕。組件庫的元件與範例都已經處理好了，見下方「變更」。
@@ -1232,6 +1237,27 @@
 
 ### 變更
 
+- **沒有滑鼠也看得到、點得到**（手機、平板、機台旁的觸控螢幕），不用另外設定。用滑鼠時看起來、點得到的範圍都照舊：
+  - 清除、移除、排序、圖例、標籤的 × 這些小按鈕，用手指時能按的範圍往外多一圈，至少 24px。八十張圖表與五十多個元件都改了。
+  - 滑過才出現的，沒有滑鼠時一直看得到：`ChptEditableText` 的鉛筆、`ChptNotificationBell` 的標示為已讀、`ChptImage` 的放大鏡、`ChptFixedTable` 的固定圖示、`ChptTable` 可以編輯的格子底下的虛線。
+    `ChptJsonViewer` 點一下那一列，就出現複製。
+  - `ChptFixedTable` 的固定與篩選、`ChptPageSwitcher` 的細長條改成按鈕：用鍵盤按得到、手指點得開，Esc 收起。以前只有滑鼠能用。
+  - `ChptTable`：手指點整格都是勾選，不會按偏變成點整列；欄寬的把手左右各多一點。
+  - `ChptSlider` 的把手用手指時是 24px，按偏一點也拖得動。`NetworkGraph` 的小節點周圍補到 24px。`DualAxisComboChart` 的圖例整項（色塊、文字與中間的空隙）都點得到。
+  - `ChptPopover` 設 `trigger="hover"` 時，手指點一下打開、再點一下收起，以前收不起來。
+- **手指點過的東西不會卡在「滑過」的樣子**：
+  - 按鈕、清單的列點完之後恢復原本的顏色，以前要點別的地方才恢復，看起來像還按著。
+    使用端的 `tailwind.config.js` 要加 `future: { hoverOnlyWhenSupported: true }`，元件的 class 才會跟著改（見 README「使用端要提供什麼」）。
+  - `ChptCarousel`、`ChptMarquee`、`ChptNotificationHost` 的通知，手指點過之後會繼續播、繼續倒數，以前一直停在暫停。`ChptCarousel` 用滑鼠或手指按了箭頭、指示點之後也會繼續播，用鍵盤移到裡面才停。
+  - 在自己的測試裡用 `mouseenter`、`mouseleave` 模擬滑過這三個元件與 `ChptPageSwitcher` 的，要改送 `pointerenter`、`pointerleave`。
+- **點選之後上方多出一行，手指底下的內容留在原位**，接著點下一項不會點錯：
+  - `ChptTable` 勾選後的「已選 N 筆」、`ChptFishbone` 選取後的工具列、`ChptReasonPicker` 的最近使用，頁面會自己把捲動補回來。`ChptInputNumber` 連按 ＋、－ 時按鈕不會跑掉。
+  - 整天按同一顆按鈕的，先把那一行的位置留著：`ChptStopwatch`、`ChptNgLock`、`ChptWeighStation`、`ChptCountingScale`（還沒扣重時寫「扣重 —」）。
+- **窄畫面放得下**：
+  - 浮出的面板靠近畫面邊緣時會推回來，以前有一截在外面看不到、點不到：`ChptSelect`、`ChptAutocomplete`、`ChptSearchInput`、`ChptCascader`、`ChptTreeSelect`、`ChptTimePicker`、`ChptDropdown`、`ChptPopconfirm`、`ChptMenu` 的子選單。
+  - `ChptTable` 的固定欄（`fixed`）留給其他欄位不到 100px 時暫時放開，先放開右側、再放開左側靠內的；變寬後自動恢復。以前固定欄佔滿畫面，中間的欄位怎麼捲都看不到。
+  - `ChptMenu` 水平模式、`ChptSegmented`、`ChptNumberRange` 放不下時換行；`ChptBarcode` 比容器寬時自己左右捲；表單欄位的名稱太長時換行。以前會把整頁撐寬。
+  - 表單、彙整這類並排好幾欄的元件（`ChptKaizenIdea`、`ChptWorkPermit` 等十九個），在手機上不會被最寬的內容撐開。
 - **能拖的元件用手指也拖得動，手指放在上面往上下滑，頁面照樣捲**（手機、平板），不用另外設定。滑鼠照舊，按下去就能拖：
   - 按住一下再拖，直接滑是捲動：`ChptKanban` 的卡片、`ChptSortableList` 整列都能拖的（`:handle="false"`）、`ChptScheduler` 的事件與空白處。
     以前手指一動就拿起來，這些東西佔滿手機畫面時頁面滑不動。`ChptScheduler` 的空白處點一下還是照預設長度建立。
@@ -1699,6 +1725,13 @@
 
 ### 修正
 
+- **點開關、選檔案時，整頁不再捲成一片空白**：內容區自己捲的版面（側欄固定的後台）裡，點 `ChptSwitch`、`ChptUpload`、`ChptExcelUploader`、`ChptImportWizard`、`ChptDualVerify` 的勾選框，
+  瀏覽器會把整頁捲到不存在的位置。元件裡只給螢幕閱讀器的文字，也不會再讓這種頁面底下多出一大段空白。
+- **`ChptTable` 多層表頭的欄寬有作用了**：開著 `resizable` 時，群組底下的子欄會被壓到剩幾 px，數字被切掉，拖曳調整也沒有反應。沒設 `width` 的子欄現在是 140px，跟單層表頭一樣。
+- **`ChptFixedTable` 的資料、欄位可以晚一點才到**：篩選的選項原本只記一開始的資料，非同步載入的表格，選單一直是空的；`columns` 換掉時表格也不會變。使用者固定的欄位留著。
+- **`ChptToolbar` 只有圖示的按鈕、`ChptEditableText` 的儲存與取消是正方形**：寬度的 class 沒有定義，工具列的圖示鈕只有 18px 寬。
+- **`ChptFilter` 的選項很多時可以捲**：高度上限的 class 沒有定義，以前會一直往下長。
+- **`DualAxisComboChart`、`FacetedChart`、`GridFacetChart`**：下方留白放不下、整列都在圖外的圖例不畫。以前看不到，用鍵盤按 Tab 卻會停在上面。
 - **拖到一半被中斷（來電、跳出通知、瀏覽器改成捲動）會放回原位**：
   - `ChptSplitter`、`ChptTable` 的欄寬、`ChptImageViewer`：以前手指離開之後還停在拖曳中，下次碰到畫面又繼續跟著跑。
   - `ChptImageCompare` 的分隔線、`ChptImageCropper` 的框、`ChptTimeScrubber` 的時間與範圍、`ChptOrgChart`、`ChptSortableList`：以前停在中斷的地方，當成已經放開。
@@ -1990,6 +2023,8 @@
 
 ### 文件與工具
 
+- 最佳實踐新增「沒有滑鼠也看得到、點得到」，`docs/DESIGN_SYSTEM.md` 新增「手機、平板與觸控螢幕」：小按鈕、滑過才出現的東西、`sr-only`、窄畫面的寫法。
+- `tests/shared/noMouseRules.spec.ts` 檢查所有元件與範例：`:hover` 只在有滑鼠時套用、滑過才出現的東西沒有滑鼠時也看得到、`sr-only` 外面有定位、浮出面板會留在畫面裡、`grid` 有手機的欄數、矮的按鈕有加大能按的範圍。
 - `GerberViewer`、`PcbLayout` 的文件頁有可以操作的示範了；這兩頁與 `Whiteboard` 頁的程式碼範例正常換行，以前擠成一行、中間夾著 `\n`。
 - 最佳實踐新增「拖曳與縮放：手機與平板」：手指在元件上怎麼操作，以及自己寫會拖的東西時要注意什麼。
 - `tests/shared/touchRules.spec.ts` 檢查會拖的元件：不能只聽滑鼠事件，要處理 `pointercancel`、要設 `touch-action`。

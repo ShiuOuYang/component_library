@@ -1,14 +1,14 @@
 <template>
-  <div class="network-graph flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="network-graph flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 群組圖例：點一下隱藏 / 顯示 -->
-      <div v-if="graph.groups.length > 1" class="flex flex-wrap gap-1" role="group" :aria-label="i18n.network.legend">
+      <div v-if="graph.groups.length > 1" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.network.legend">
         <button
           v-for="g in graph.groups"
           :key="g"
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="hiddenGroups.has(g) ? 'border-stroke-light text-content-tertiary line-through' : 'border-stroke-default text-content-secondary'"
           :aria-pressed="!hiddenGroups.has(g)"
           @click="toggleGroup(g)"
@@ -87,8 +87,23 @@
                 data-link
               />
             </g>
-            <!-- 名稱的範圍：指到、點到名稱跟節點一樣；畫在節點下面，不擋住別的節點 -->
+            <!-- 名稱與小節點周圍的範圍：指到、點到跟節點一樣；畫在節點下面，不擋住別的節點 -->
             <g aria-hidden="true" fill="transparent">
+              <circle
+                v-for="n in smallNodes"
+                :key="n.id"
+                :cx="n.x"
+                :cy="n.y"
+                :r="12 / view.k"
+                class="block cursor-pointer touch-none"
+                :data-hit-of="n.id"
+                @pointerdown.stop="onPointerdown"
+                @touchmove.prevent
+                @mouseenter="hoverId = n.id"
+                @mouseleave="hoverId = null"
+                @click="onNodeClick($event, n)"
+                @dblclick="unpin(n)"
+              />
               <rect
                 v-for="b in labelBoxes"
                 :key="b.node.id"
@@ -167,15 +182,15 @@
 
     <!-- 搜尋結果：點一筆選取並移到畫面中央 -->
     <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.network.matchCount(matches.length) : i18n.network.noMatch(query.trim()) }}</span>
-        <button type="button" class="ng-link" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
+        <button type="button" class="ng-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
       </div>
-      <ul v-if="matches.length" class="flex flex-wrap gap-1">
+      <ul v-if="matches.length" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2">
         <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.id">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
             :aria-pressed="selectedId === m.id"
             :aria-label="i18n.network.matchLabel(m.label, matchDetail(m))"
             :data-match-row="m.id"
@@ -596,6 +611,9 @@ const labelBoxes = computed(() =>
   }),
 )
 
+/** 畫出來直徑不到 24px 的節點：按得到的範圍補到 24px（WCAG 2.5.8） */
+const smallNodes = computed(() => shownNodes.value.filter((n) => radius(n) * zoomK.value < 12))
+
 // ---- 文字 ----
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 function nodeLines(n: NetworkNode): string[] {
@@ -674,8 +692,8 @@ type NodeDrag = { kind: 'node'; id: string; before: Map<string, Partial<NetworkN
 const dragging = ref(false)
 const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
   start: (e) => {
-    const { node: id, labelOf } = (e.currentTarget as SVGElement).dataset
-    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? '')
+    const { node: id, labelOf, hitOf } = (e.currentTarget as SVGElement).dataset
+    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? hitOf ?? '')
     if (!node) return { kind: 'pan', x: e.clientX, y: e.clientY, view: view.value, user: userView.value }
     return { kind: 'node', id: node.id, before: new Map(graph.value.nodes.map(({ id, x, y, vx, vy, fx, fy }) => [id, { x, y, vx, vy, fx, fy }])) }
   },
@@ -749,7 +767,7 @@ function nodeAt(px: number, py: number): NetworkNode | null {
   let bestD = Infinity
   for (const n of shownNodes.value) {
     const d = Math.hypot(n.x - gx, n.y - gy)
-    if (d <= radius(n) + 3 / view.value.k && d < bestD) {
+    if (d <= Math.max(radius(n) + 3 / view.value.k, 12 / view.value.k) && d < bestD) {
       best = n
       bestD = d
     }
@@ -915,8 +933,10 @@ defineExpose({
   padding: 0 0.25rem;
   color: rgb(var(--t-accent));
 }
-.ng-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ng-link:hover {
+    text-decoration: underline;
+  }
 }
 .ng-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));

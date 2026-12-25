@@ -86,7 +86,7 @@ export interface DualAxisContext
   layerIndexOf: (layer: ChartLayer) => number
 
   /** 四周留白、圖例與刻度文字的位置 */
-  layout: Pick<FrameLayout, 'plotMargin' | 'legendRows' | 'legendTop' | 'tickRoom' | 'xTitleY'>
+  layout: Pick<FrameLayout, 'plotMargin' | 'legendRows' | 'legendRowHeight' | 'legendTop' | 'tickRoom' | 'xTitleY'>
   /** 繪圖區大小（扣掉留白） */
   chartWidth: ComputedRef<number>
   chartHeight: ComputedRef<number>

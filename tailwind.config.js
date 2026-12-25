@@ -108,6 +108,10 @@ export const dynamicClassSafelist = [
 export default {
   safelist: dynamicClassSafelist,
 
+  // hover: 只在真的有滑鼠的裝置生效。手指點一下之後瀏覽器會一直當作「滑過」，
+  // 直到點別的地方：按鈕的顏色就卡在滑過的樣子，看起來像還按著
+  future: { hoverOnlyWhenSupported: true },
+
   // 深色模式採 class 策略：由 useDarkMode() 在 <html> 掛 .dark 切換。
   // 不可省略 —— 省略時 Tailwind 會落回 'media'，只聽作業系統偏好，切換鈕會完全失效。
   darkMode: 'class',
@@ -162,6 +166,10 @@ export default {
         Object.entries(control).map(([size, g]) => [`control-${size}`, g.height])
       ),
       minHeight: Object.fromEntries(
+        Object.entries(control).map(([size, g]) => [`control-${size}`, g.height])
+      ),
+      // 固定寬度的方形圖示鈕（工具列）：h-control-sm w-control-sm
+      width: Object.fromEntries(
         Object.entries(control).map(([size, g]) => [`control-${size}`, g.height])
       ),
       /**
