@@ -28,7 +28,7 @@
       <!-- 舞台 -->
       <div
         ref="stageEl"
-        class="relative min-w-[240px] flex-1 touch-none select-none overflow-hidden rounded-md border border-stroke-default"
+        class="relative min-w-[240px] flex-1 touch-pan-y select-none overflow-hidden rounded-md border border-stroke-default"
         :class="disabled ? '' : 'cursor-crosshair'"
         :style="{ height: px(props.height), background: 'repeating-conic-gradient(rgb(var(--t-surface-tertiary)) 0 25%, rgb(var(--t-surface-secondary)) 0 50%) 0 0 / 16px 16px' }"
         @pointerdown="onStageDown"
@@ -55,7 +55,7 @@
           v-if="rect && loaded"
           ref="boxEl"
           class="absolute focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :class="[props.shape === 'circle' ? 'rounded-full' : '', disabled ? '' : 'cursor-move']"
+          :class="[props.shape === 'circle' ? 'rounded-full' : '', disabled ? '' : 'cursor-move touch-none']"
           :style="boxStyle"
           role="slider"
           tabindex="0"
@@ -75,7 +75,7 @@
             <span
               v-for="h in CROP_HANDLES"
               :key="h"
-              class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm"
+              class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm before:absolute before:content-[''] [@media(pointer:coarse)]:before:-inset-2.5"
               :style="{ ...handlePos(h), background: 'rgb(var(--t-accent-solid))', border: '1px solid rgb(255 255 255 / 0.9)', cursor: `${h}-resize` }"
               :data-handle="h"
               aria-hidden="true"
@@ -106,6 +106,7 @@
 /**
  * ChptImageCropper 圖片裁切 —— 大頭照、缺陷照片、銘牌照片上傳前先裁好。
  * 拖曳移動裁切框、拉 8 個把手調整大小、空白處拖曳重畫；可固定比例、旋轉 90°、翻轉、滾輪 / 雙指縮放；
+ * 手指在框的外面上下滑是捲動頁面。
  * 輸出指定尺寸的 canvas / Blob / DataURL（getBlob 等，經 ref 呼叫）。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
@@ -136,6 +137,7 @@ import {
   type OutputSizeOptions,
   type Size,
 } from '../shared/imageCropper'
+import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 export interface CropState {
@@ -455,10 +457,12 @@ const tools = computed(() => {
 type Drag =
   | { kind: 'move'; start: CropRect; x: number; y: number }
   | { kind: 'resize'; start: CropRect; handle: CropHandle; x: number; y: number }
-  | { kind: 'draw'; ax: number; ay: number; moved: boolean }
+  | { kind: 'draw'; ax: number; ay: number; slip: number; moved: boolean }
   | { kind: 'pan'; view: CropView; x: number; y: number }
   | { kind: 'pinch'; view: CropView; dist: number; cx: number; cy: number }
 let drag: Drag | null = null
+/** 按下之前的框：手勢被系統收走、改成兩指縮放時還原 */
+let before: CropRect | null = null
 const pointers = new Map<number, { x: number; y: number }>()
 const local = (e: { clientX: number; clientY: number }) => {
   const r = stageEl.value!.getBoundingClientRect()
@@ -468,9 +472,12 @@ const toImage = (p: { x: number; y: number }) => ({ x: (p.x - view.value.x) / vi
 
 function onStageDown(e: PointerEvent): void {
   if (disabled.value || !rect.value) return
+  // 第三根手指、滑鼠右鍵不算
+  if (pointers.size > 1 || (e.pointerType === 'mouse' && e.button > 1)) return
   pointers.set(e.pointerId, local(e))
   ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
   if (pointers.size === 2) {
+    undo()
     const [a, b] = [...pointers.values()]
     drag = { kind: 'pinch', view: { ...view.value }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }
     listen()
@@ -479,22 +486,22 @@ function onStageDown(e: PointerEvent): void {
   const p = local(e)
   const target = e.target as HTMLElement
   const handle = target.dataset?.handle as CropHandle | undefined
+  before = { ...rect.value }
   if (e.pointerType === 'mouse' && e.button === 1) drag = { kind: 'pan', view: { ...view.value }, x: p.x, y: p.y }
-  else if (e.pointerType === 'mouse' && e.button !== 0) return
   else if (handle) drag = { kind: 'resize', start: { ...rect.value }, handle, x: p.x, y: p.y }
   else if (target === boxEl.value || boxEl.value?.contains(target)) drag = { kind: 'move', start: { ...rect.value }, x: p.x, y: p.y }
   else {
     const a = toImage(p)
-    drag = { kind: 'draw', ax: Math.max(0, Math.min(bounds.value.width, a.x)), ay: Math.max(0, Math.min(bounds.value.height, a.y)), moved: false }
+    drag = { kind: 'draw', ax: Math.max(0, Math.min(bounds.value.width, a.x)), ay: Math.max(0, Math.min(bounds.value.height, a.y)), slip: isTouch(e) ? 10 : 4, moved: false }
   }
   e.preventDefault()
   boxEl.value?.focus?.({ preventScroll: true })
   listen()
 }
 function onMove(e: PointerEvent): void {
-  if (!drag) return
-  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, local(e))
+  if (!drag || !pointers.has(e.pointerId)) return
   const p = local(e)
+  pointers.set(e.pointerId, p)
   const k = view.value.k
   const opts = { bounds: bounds.value, aspect: aspectNow.value, min: props.minSize }
   if (drag.kind === 'pinch') {
@@ -509,7 +516,7 @@ function onMove(e: PointerEvent): void {
   else if (drag.kind === 'resize') rect.value = resizeRect(drag.start, drag.handle, (p.x - drag.x) / k, (p.y - drag.y) / k, opts)
   else {
     const b = toImage(p)
-    if (!drag.moved && Math.hypot(b.x - drag.ax, b.y - drag.ay) * k < 4) return
+    if (!drag.moved && Math.hypot(b.x - drag.ax, b.y - drag.ay) * k < drag.slip) return
     drag.moved = true
     const next = rectFromDrag({ x: drag.ax, y: drag.ay }, b, opts)
     // 在圖片外拖曳（例如從邊上往外拉）畫不出最小尺寸的框：保留原本的框
@@ -518,9 +525,22 @@ function onMove(e: PointerEvent): void {
   }
   emitRect()
 }
+/** 框回到按下之前的樣子 */
+function undo(): void {
+  if (!before || !rect.value || drag?.kind === 'pinch' || drag?.kind === 'pan') return
+  const moved = (['x', 'y', 'width', 'height'] as const).some((k) => before![k] !== rect.value![k])
+  rect.value = before
+  before = null
+  if (moved) emitRect()
+}
 function onUp(e: PointerEvent): void {
-  pointers.delete(e.pointerId)
+  if (!pointers.delete(e.pointerId)) return
   if (drag?.kind === 'pinch' && pointers.size) return
+  // 手指往上下滑是捲動頁面：瀏覽器收走這次手勢，框不改
+  if (e.type === 'pointercancel') {
+    undo()
+    drag = null
+  }
   const d = drag
   drag = null
   unlisten()

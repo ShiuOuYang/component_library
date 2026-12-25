@@ -354,9 +354,9 @@ async function dragFill(wrapper: Wrapper, from: [number, number, number, number]
   const original = document.elementFromPoint
   document.elementFromPoint = () => target
   try {
-    await wrapper.find('.fill-handle').trigger('mousedown')
-    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }))
-    document.dispatchEvent(new MouseEvent('mouseup'))
+    wrapper.find('.fill-handle').element.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', bubbles: true }))
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 1, clientY: 1 }))
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
     await nextTick()
   } finally {
     document.elementFromPoint = original

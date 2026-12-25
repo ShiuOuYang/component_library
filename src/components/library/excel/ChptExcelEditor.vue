@@ -3,8 +3,7 @@
     ref="containerRef"
     class="chpt-excel-editor w-full rounded-xl border border-stroke-light bg-surface-primary shadow-sm overflow-hidden select-none"
     @mousedown="onGridMouseDown"
-    @mousemove="onGridMouseMove"
-    @mouseup="onGridMouseUp"
+    @mouseup="onDocumentMouseUp"
     @keydown="handleKeydown"
     @copy="onCopy"
     @cut="onCut"
@@ -169,7 +168,15 @@
     <!-- ===== 表格主體 ===== -->
     <!-- Tab 停在可捲動的表格區（原本停在外層，捲動區本身鍵盤到不了）；
          按鍵、複製貼上照樣冒泡到外層處理。外層 tabindex=-1，程式仍可把焦點拉回來 -->
-    <div class="relative overflow-auto excel-grid focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" tabindex="0" role="region" :aria-label="i18n.excelEditor.title">
+    <div
+      ref="gridRef"
+      class="relative overflow-auto excel-grid focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      :style="headSize"
+      tabindex="0"
+      role="region"
+      :aria-label="i18n.excelEditor.title"
+      @pointerdown="onCellPress"
+    >
       <table class="grid-table">
         <thead>
           <tr>
@@ -185,7 +192,8 @@
               {{ colName(c) }}
               <span
                 class="col-resize-handle"
-                @mousedown.stop.prevent="startResizeCol(c, $event)"
+                @pointerdown.stop.prevent="startResizeCol(c, $event)"
+                @mousedown.stop.prevent
               ></span>
             </th>
           </tr>
@@ -201,7 +209,8 @@
               {{ r }}
               <span
                 class="row-resize-handle"
-                @mousedown.stop.prevent="startResizeRow(r, $event)"
+                @pointerdown.stop.prevent="startResizeRow(r, $event)"
+                @mousedown.stop.prevent
               ></span>
             </th>
             <!--
@@ -241,7 +250,8 @@
               <span
                 v-if="r === fillHandleCell.r && c === fillHandleCell.c && editable"
                 class="fill-handle"
-                @mousedown.prevent.stop="onFillHandleMouseDown"
+                @pointerdown.stop.prevent="onFillStart"
+                @mousedown.stop.prevent
               ></span>
             </td>
             </template>
@@ -309,6 +319,7 @@ import { vDisabled } from '../shared/disabled'
 import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
+import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
@@ -316,7 +327,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  *
  * 功能：
  * - 多工作表（新增 / 重新命名 / 刪除）
- * - 儲存格選取（單格 / 範圍 / 整列 / 整欄）
+ * - 儲存格選取（單格 / 範圍 / 整列 / 整欄）；手指直接滑是捲動，按住一下再拖是選取範圍；拖到邊緣自己捲
  * - 就地編輯 + 公式列 + 名稱框
  * - 公式引擎（SUM / AVERAGE / MIN / MAX / COUNT / IF 與四則運算）
  * - 格式化（粗體 / 斜體 / 底線 / 對齊 / 數字格式）
@@ -434,8 +445,8 @@ const formulaBarValue = ref('')
 
 // ===== 互動狀態 =====
 const isSelecting = ref(false)
-const mouseDownCell = ref<{ r: number; c: number; shift: boolean } | null>(null)
 const containerRef = ref<HTMLDivElement | null>(null)
+const gridRef = ref<HTMLDivElement | null>(null)
 const formulaInputRef = ref<HTMLInputElement | null>(null)
 /** 目前編輯中的 input（普通變數，非 reactive，僅命令式使用） */
 let editorInputEl: HTMLInputElement | null = null
@@ -443,8 +454,8 @@ const renameSheetIndex = ref<number | null>(null)
 const renameSheetValue = ref('')
 const renameInputEls = new Map<number, HTMLInputElement>()
 
-const colResizeState = ref<{ c: number; startX: number; startWidth: number } | null>(null)
-const rowResizeState = ref<{ r: number; startY: number; startHeight: number } | null>(null)
+/** 正在改欄寬／列高；moved：動過了（只按一下不算一步復原） */
+let resizing: { id: number; axis: 'col' | 'row'; index: number; from: number; size: number; moved: boolean } | null = null
 
 /** 函式 ref：捕捉目前編輯儲存格的 input 元素 */
 function setEditorInput(el: unknown) {
@@ -639,6 +650,12 @@ const ROW_HEADER_WIDTH = 40
 const COL_HEADER_HEIGHT = 24
 const STICKY_EDGE_OVERLAP = 1
 
+/** 欄標題、列標題加上凍結的列、欄佔的大小 */
+const headSize = computed(() => ({
+  '--head-top': `${frozenTop(activeSheet.value.freezeRows + 1) + STICKY_EDGE_OVERLAP}px`,
+  '--head-left': `${frozenLeft(activeSheet.value.freezeCols + 1) + STICKY_EDGE_OVERLAP}px`,
+}))
+
 function frozenLeft(c: number): number {
   let left = ROW_HEADER_WIDTH - STICKY_EDGE_OVERLAP
   for (let i = 1; i < c; i++) {
@@ -734,8 +751,8 @@ function selectionExtent(): { r: number; c: number } {
   }
 }
 
-/** 把選取範圍延伸到 (r, c)，作用中儲存格不動 */
-function extendSelection(r: number, c: number) {
+/** 把選取範圍延伸到 (r, c)，作用中儲存格不動。拖曳中不用捲過去：游標就在那一格上 */
+function extendSelection(r: number, c: number, follow = true) {
   r = clampR(r)
   c = clampC(c)
   setSelectionRange({
@@ -745,7 +762,7 @@ function extendSelection(r: number, c: number) {
     ce: Math.max(activeC.value, c),
   })
   emitSelectionChange()
-  scrollCellIntoView(r, c)
+  if (follow) scrollCellIntoView(r, c)
 }
 
 /** 選取範圍是不是只有作用中那一格（含合併格） */
@@ -813,13 +830,11 @@ function selectRow(r: number) {
 }
 
 function onCellMouseDown(r: number, c: number, event: MouseEvent) {
-  if (!props.editable) return
   tabStartC = null
   if (event.shiftKey) {
     extendSelection(r, c)
   } else {
     isSelecting.value = true
-    mouseDownCell.value = { r, c, shift: event.shiftKey }
     setActive(r, c)
     // 掛載 document 層級監聽，確保滑鼠移出容器仍能持續拖曳選取
     document.addEventListener('mousemove', onDocumentMouseMove)
@@ -827,8 +842,19 @@ function onCellMouseDown(r: number, c: number, event: MouseEvent) {
   }
 }
 
-/** 依據滑鼠座標計算所在儲存格（不依賴事件綁定元素） */
+/** 夾在範圍內；範圍是空的（還沒排版）就不動 */
+const within = (v: number, lo: number, hi: number) => (hi > lo ? Math.min(Math.max(v, lo), hi) : v)
+
+/** 依據座標計算所在儲存格（不依賴事件綁定元素）；在標題上、在表格外面時，算最靠近的那一格 */
 function cellFromPoint(clientX: number, clientY: number): { r: number; c: number } | null {
+  const grid = gridRef.value
+  const corner = grid?.querySelector('.grid-corner')?.getBoundingClientRect()
+  const table = grid?.querySelector('table')?.getBoundingClientRect()
+  if (grid && corner && table) {
+    const { left, top } = grid.getBoundingClientRect()
+    clientX = within(clientX, Math.max(corner.right, 0) + 1, Math.min(left + grid.clientWidth, table.right, window.innerWidth) - 2)
+    clientY = within(clientY, Math.max(corner.bottom, 0) + 1, Math.min(top + grid.clientHeight, table.bottom, window.innerHeight) - 2)
+  }
   const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null
   const cell = el?.closest('[data-rc]') as HTMLElement | null
   if (cell && cell.dataset.rc) {
@@ -838,17 +864,24 @@ function cellFromPoint(clientX: number, clientY: number): { r: number; c: number
   return null
 }
 
-function onDocumentMouseMove(e: MouseEvent) {
-  if (!isSelecting.value || !mouseDownCell.value) return
+/** 拖到邊緣時自己捲，選得到畫面外的格子 */
+const edge = useEdgeScroll(() => gridRef.value)
+
+/** 選取範圍延伸到游標底下；作用中儲存格留在拖曳起點（Excel 行為） */
+function extendTo(e: MouseEvent) {
   const pos = cellFromPoint(e.clientX, e.clientY)
-  if (!pos) return
-  // 作用中儲存格留在拖曳起點（Excel 行為）
-  extendSelection(pos.r, pos.c)
+  const at = selectionExtent()
+  if (pos && (pos.r !== at.r || pos.c !== at.c)) extendSelection(pos.r, pos.c, false)
+  edge.track(e, extendTo)
+}
+
+function onDocumentMouseMove(e: MouseEvent) {
+  if (isSelecting.value) extendTo(e)
 }
 
 function onDocumentMouseUp() {
+  if (isSelecting.value) edge.stop()
   isSelecting.value = false
-  mouseDownCell.value = null
   document.removeEventListener('mousemove', onDocumentMouseMove)
   document.removeEventListener('mouseup', onDocumentMouseUp)
 }
@@ -859,12 +892,39 @@ function onGridMouseDown(e: MouseEvent) {
   e.preventDefault?.()
 }
 
-function onGridMouseMove(_e: MouseEvent) {
-  // 已改由 document 層級監聽處理拖曳，此處保留為相容 no-op
-}
+// ===== 手指：直接滑是捲動，按住一下再拖是選取範圍 =====
+const hold = useTouchHold(() => gridRef.value)
+let picking: number | null = null
 
-function onGridMouseUp() {
-  onDocumentMouseUp()
+function onCellPress(e: PointerEvent) {
+  const cell = (e.target as Element).closest<HTMLElement>('[data-rc]')
+  if (picking !== null || !cell || (e.target as Element).closest('input')) return
+  const [r, c] = cell.dataset.rc!.split(',').map(Number)
+  const lift = () => {
+    // 打到一半的先寫進去
+    if (editing.value) commitEditing()
+    setActive(r, c)
+  }
+  if (!hold.press(e, lift, endPick)) return
+  picking = e.pointerId
+  document.addEventListener('pointermove', onPick)
+  document.addEventListener('pointerup', onPickEnd)
+  document.addEventListener('pointercancel', onPickEnd)
+}
+function onPick(e: PointerEvent) {
+  if (e.pointerId === picking && hold.ready(e)) extendTo(e)
+}
+function onPickEnd(e: PointerEvent) {
+  if (e.pointerId === picking) endPick()
+}
+function endPick() {
+  if (picking === null) return
+  picking = null
+  hold.release()
+  edge.stop()
+  document.removeEventListener('pointermove', onPick)
+  document.removeEventListener('pointerup', onPickEnd)
+  document.removeEventListener('pointercancel', onPickEnd)
 }
 
 // ===== 拖曳填充 =====
@@ -879,21 +939,26 @@ function onGridMouseUp() {
  *   - 數字、「項目 1」、星期、月份延伸成數列（autofill.ts）
  *   - 四個方向都能拉；以拖曳距離較遠的那個軸為準
  */
-const isFilling = ref(false)
+let fillPointer: number | null = null
 const fillOrigin = ref<{ rs: number; re: number; cs: number; ce: number } | null>(null)
 const fillTarget = ref<{ axis: 'row' | 'col'; dir: 1 | -1; to: number } | null>(null)
 
-function onFillHandleMouseDown() {
-  if (!props.editable) return
-  isFilling.value = true
+/** 滑鼠只認左鍵 */
+const isMain = (e: PointerEvent) => e.pointerType !== 'mouse' || e.button === 0
+
+function onFillStart(e: PointerEvent) {
+  if (!props.editable || fillPointer !== null || !isMain(e)) return
+  fillPointer = e.pointerId
   fillOrigin.value = getSelectionRange()
   fillTarget.value = null
-  document.addEventListener('mousemove', onFillMouseMove)
-  document.addEventListener('mouseup', onFillMouseUp)
+  document.addEventListener('pointermove', onFillMove)
+  document.addEventListener('pointerup', onFillEnd)
+  document.addEventListener('pointercancel', onFillEnd)
 }
 
-function onFillMouseMove(e: MouseEvent) {
-  if (!isFilling.value || !fillOrigin.value) return
+function onFillMove(e: PointerEvent) {
+  if (fillPointer !== e.pointerId || !fillOrigin.value) return
+  edge.track(e, onFillMove)
   const pos = cellFromPoint(e.clientX, e.clientY)
   if (!pos) return
   const { rs, re, cs, ce } = fillOrigin.value
@@ -922,13 +987,27 @@ function onFillMouseMove(e: MouseEvent) {
   emitSelectionChange()
 }
 
-function onFillMouseUp() {
-  if (isFilling.value && fillOrigin.value && fillTarget.value) performFill()
-  isFilling.value = false
+function onFillEnd(e: PointerEvent) {
+  if (fillPointer !== e.pointerId) return
+  if (e.type === 'pointerup') {
+    if (fillTarget.value) performFill()
+  } else if (fillOrigin.value) {
+    // 手勢被系統收走：不填，選取範圍回到原本的樣子
+    setSelectionRange(fillOrigin.value)
+    emitSelectionChange()
+  }
+  stopFill()
+}
+
+function stopFill() {
+  if (fillPointer === null) return
+  fillPointer = null
   fillOrigin.value = null
   fillTarget.value = null
-  document.removeEventListener('mousemove', onFillMouseMove)
-  document.removeEventListener('mouseup', onFillMouseUp)
+  edge.stop()
+  document.removeEventListener('pointermove', onFillMove)
+  document.removeEventListener('pointerup', onFillEnd)
+  document.removeEventListener('pointercancel', onFillEnd)
 }
 
 /**
@@ -2262,54 +2341,46 @@ function cancelRenameSheet() {
   renameSheetIndex.value = null
 }
 
-function startResizeCol(c: number, e: MouseEvent) {
-  if (!props.editable) return
-  pushUndo()
-  colResizeState.value = {
-    c,
-    startX: e.clientX,
-    startWidth: activeSheet.value.colWidths[c] ?? 80,
-  }
-  document.addEventListener('mousemove', onColResizeMove)
-  document.addEventListener('mouseup', onColResizeUp)
+function startResizeCol(c: number, e: PointerEvent) {
+  startResize(e, 'col', c, e.clientX, activeSheet.value.colWidths[c] ?? 80)
 }
 
-function onColResizeMove(e: MouseEvent) {
-  if (!colResizeState.value) return
-  const { c, startX, startWidth } = colResizeState.value
-  const width = Math.max(48, startWidth + (e.clientX - startX))
-  activeSheet.value.colWidths[c] = width
+function startResizeRow(r: number, e: PointerEvent) {
+  startResize(e, 'row', r, e.clientY, activeSheet.value.rowHeights[r] ?? 24)
 }
 
-function onColResizeUp() {
-  colResizeState.value = null
-  document.removeEventListener('mousemove', onColResizeMove)
-  document.removeEventListener('mouseup', onColResizeUp)
+function startResize(e: PointerEvent, axis: 'col' | 'row', index: number, from: number, size: number) {
+  if (!props.editable || resizing || !isMain(e)) return
+  resizing = { id: e.pointerId, axis, index, from, size, moved: false }
+  document.addEventListener('pointermove', onResizeMove)
+  document.addEventListener('pointerup', onResizeEnd)
+  document.addEventListener('pointercancel', onResizeEnd)
 }
 
-function startResizeRow(r: number, e: MouseEvent) {
-  if (!props.editable) return
-  pushUndo()
-  rowResizeState.value = {
-    r,
-    startY: e.clientY,
-    startHeight: activeSheet.value.rowHeights[r] ?? 24,
-  }
-  document.addEventListener('mousemove', onRowResizeMove)
-  document.addEventListener('mouseup', onRowResizeUp)
+function onResizeMove(e: PointerEvent) {
+  if (!resizing || resizing.id !== e.pointerId) return
+  const { axis, index, from, size } = resizing
+  const by = (axis === 'col' ? e.clientX : e.clientY) - from
+  if (!by && !resizing.moved) return
+  if (!resizing.moved) pushUndo()
+  resizing.moved = true
+  if (axis === 'col') activeSheet.value.colWidths[index] = Math.max(48, size + by)
+  else activeSheet.value.rowHeights[index] = Math.max(20, size + by)
 }
 
-function onRowResizeMove(e: MouseEvent) {
-  if (!rowResizeState.value) return
-  const { r, startY, startHeight } = rowResizeState.value
-  const height = Math.max(20, startHeight + (e.clientY - startY))
-  activeSheet.value.rowHeights[r] = height
+function onResizeEnd(e: PointerEvent) {
+  if (!resizing || resizing.id !== e.pointerId) return
+  // 手勢被系統收走：回到原本的大小，也不留復原紀錄
+  const entry = e.type === 'pointercancel' && resizing.moved ? undoStack.value.pop() : undefined
+  if (entry) restore(entry)
+  stopResize()
 }
 
-function onRowResizeUp() {
-  rowResizeState.value = null
-  document.removeEventListener('mousemove', onRowResizeMove)
-  document.removeEventListener('mouseup', onRowResizeUp)
+function stopResize() {
+  resizing = null
+  document.removeEventListener('pointermove', onResizeMove)
+  document.removeEventListener('pointerup', onResizeEnd)
+  document.removeEventListener('pointercancel', onResizeEnd)
 }
 
 function removeSheet(idx: number) {
@@ -2567,9 +2638,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   onDocumentMouseUp()
-  onFillMouseUp()
-  onColResizeUp()
-  onRowResizeUp()
+  endPick()
+  stopFill()
+  stopResize()
 })
 
 // 公開 API
@@ -2635,6 +2706,10 @@ defineExpose({
   height: 24px;
   min-height: 24px;
   position: relative;
+  /* 點兩下是編輯，不要放大頁面 */
+  touch-action: manipulation;
+  /* 捲過去時留出欄標題、列標題、凍結窗格的位置，選到的格子才不會被蓋住 */
+  scroll-margin: var(--head-top) 0 0 var(--head-left);
 }
 .cell-display {
   @apply block w-full h-full px-1.5 py-0.5 text-sm text-content-primary overflow-hidden whitespace-nowrap;
@@ -2657,6 +2732,7 @@ defineExpose({
   bottom: -1px;
   width: 6px;
   height: 6px;
+  touch-action: none;
   /* Excel 的填充控點是綠色；外圈用背景色隔開，深色模式下才不會是一圈白邊 */
   background: rgb(var(--t-success-solid));
   border: 1px solid rgb(var(--t-surface-primary));
@@ -2668,10 +2744,12 @@ defineExpose({
 .sticky-col {
   position: sticky;
   background: inherit;
+  scroll-margin-left: 0;
 }
 .sticky-row {
   position: sticky;
   background: inherit;
+  scroll-margin-top: 0;
 }
 
 .col-resize-handle {
@@ -2681,6 +2759,7 @@ defineExpose({
   width: 6px;
   height: 100%;
   cursor: col-resize;
+  touch-action: none;
 }
 
 .row-resize-handle {
@@ -2690,6 +2769,28 @@ defineExpose({
   width: 100%;
   height: 6px;
   cursor: row-resize;
+  touch-action: none;
+}
+
+/* 用手指：把手大一點才按得到。右邊、下面會被下一格的標題蓋住，所以往左、往上加大 */
+@media (pointer: coarse) {
+  .fill-handle {
+    width: 10px;
+    height: 10px;
+  }
+  .fill-handle::before,
+  .col-resize-handle::before,
+  .row-resize-handle::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+  .col-resize-handle::before {
+    inset: 0 0 0 -20px;
+  }
+  .row-resize-handle::before {
+    inset: -8px 0 0;
+  }
 }
 
 /* ===== 工作表頁籤 ===== */

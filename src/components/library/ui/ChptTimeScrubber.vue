@@ -20,7 +20,7 @@
     </div>
 
     <!-- 軌道 -->
-    <div ref="track" class="relative h-16 select-none" style="touch-action: none" @pointerdown="onTrackDown" @pointermove="onTrackMove" @pointerup="onTrackUp" @pointercancel="onTrackUp">
+    <div ref="track" class="relative h-16 touch-pan-y select-none" @pointerdown="onTrackDown" @pointermove="onTrackMove" @pointerup="onTrackUp" @pointercancel="onTrackUp">
       <!-- 底條與範圍 -->
       <div class="absolute inset-x-0 top-7 h-2 rounded-full bg-surface-tertiary"></div>
       <div v-if="props.range" class="absolute top-7 h-2" :style="{ left: pct(lo), width: pctW(lo, hi), background: 'color-mix(in srgb, rgb(var(--t-accent)) 22%, transparent)' }"></div>
@@ -35,7 +35,6 @@
         :style="{ left: pct(e.ms) }"
         :aria-label="t.timeScrubber.eventLabel(fmt(e.ms), e.event.label)"
         :title="`${fmt(e.ms)} ${e.event.label}`"
-        @pointerdown.stop
         @click="onEventClick(i)"
       >
         <span class="mt-1 h-2.5 w-2.5 rotate-45 rounded-[2px] ring-2 ring-transparent group-hover:scale-125 group-focus-visible:ring-stroke-focus" :style="{ background: e.color }"></span>
@@ -54,7 +53,7 @@
           :aria-valuemax="side === 'start' ? hi : endMs"
           :aria-valuenow="side === 'start' ? lo : hi"
           :aria-valuetext="fmt(side === 'start' ? lo : hi)"
-          class="absolute top-[22px] z-[2] h-5 w-2 -translate-x-1/2 cursor-ew-resize rounded-sm border border-stroke-dark bg-surface-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="absolute top-[22px] z-[2] h-5 w-2 -translate-x-1/2 cursor-ew-resize touch-none rounded-sm border border-stroke-dark bg-surface-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :style="{ left: pct(side === 'start' ? lo : hi) }"
           @pointerdown.stop="onHandleDown($event, side)"
           @pointermove="onHandleMove"
@@ -74,7 +73,7 @@
         :aria-valuemax="hi"
         :aria-valuenow="cursor"
         :aria-valuetext="fmt(cursor)"
-        class="absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab outline-none"
+        class="absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab touch-none outline-none"
         :style="{ left: pct(cursor) }"
         @pointerdown.stop="onHeadDown"
         @pointermove="onTrackMove"
@@ -108,6 +107,7 @@ import ChptButton from './ChptButton.vue'
 import ChptSegmented from './ChptSegmented.vue'
 import { useLocale } from '../shared/config'
 import { adjacentEvent, advance, clampTime, niceStep, snap, toMs, type TimelineEvent } from '../shared/timeScrubber'
+import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import type { ChartSync } from '../charts/composables/useChartSync'
 
@@ -312,30 +312,56 @@ const msAt = (clientX: number) => {
   const r = track.value!.getBoundingClientRect()
   return startMs.value + ((clientX - r.left) / Math.max(1, r.width)) * span.value
 }
-let dragPointer: number | null = null
-function onTrackDown(e: PointerEvent): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  dragPointer = e.pointerId
+/** 左右移動超過這麼多才算拖（手指、滑鼠） */
+const SLIP = [8, 3]
+/**
+ * slip > 0：還不知道是要點還是要拖（手指按在軌道上也可能是要捲頁面，按在事件標記上可能是要跳到那個事件）；
+ * mark：按在事件標記上，點一下由標記自己處理
+ */
+let drag: { id: number; x: number; from: number; slip: number; mark: boolean } | null = null
+function take(e: PointerEvent): void {
+  if (!drag) return
+  drag.slip = 0
+  track.value?.setPointerCapture?.(e.pointerId)
   seek(msAt(e.clientX))
+}
+function onTrackDown(e: PointerEvent, onHead = false): void {
+  if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return
+  const mark = !!(e.target as Element).closest('button')
+  const touch = isTouch(e)
+  drag = { id: e.pointerId, x: e.clientX, from: cursor.value, slip: !onHead && (touch || mark) ? SLIP[touch ? 0 : 1] : 0, mark }
+  if (drag.slip) return
+  take(e)
   playhead.value?.focus()
 }
 function onHeadDown(e: PointerEvent): void {
-  onTrackDown(e)
+  onTrackDown(e, true)
 }
 function onTrackMove(e: PointerEvent): void {
-  if (dragPointer === e.pointerId) seek(msAt(e.clientX))
+  if (drag?.id === e.pointerId && Math.abs(e.clientX - drag.x) >= drag.slip) take(e)
 }
 function onTrackUp(e: PointerEvent): void {
-  if (dragPointer === e.pointerId) dragPointer = null
+  if (drag?.id !== e.pointerId) return
+  const { slip, from, mark } = drag
+  drag = null
+  // 手指上下滑是捲動頁面：時間留在原處
+  if (e.type === 'pointercancel') {
+    if (!slip) seek(from)
+    return
+  }
+  if (!slip || mark) return
+  seek(msAt(e.clientX))
+  playhead.value?.focus()
 }
 let handleSide: 'start' | 'end' | null = null
 let handlePointer: number | null = null
+let rangeBefore: [number, number] | null = null
 function onHandleDown(e: PointerEvent, side: 'start' | 'end'): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  if (handleSide || (e.pointerType === 'mouse' && e.button !== 0)) return
   ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
   handleSide = side
   handlePointer = e.pointerId
+  rangeBefore = props.range ? [lo.value, hi.value] : null
 }
 function moveHandle(side: 'start' | 'end', ms: number): void {
   const minGap = Math.max(1000, span.value / 200)
@@ -348,7 +374,9 @@ function onHandleMove(e: PointerEvent): void {
   if (handlePointer === e.pointerId && handleSide) moveHandle(handleSide, msAt(e.clientX))
 }
 function onHandleUp(e: PointerEvent): void {
-  if (handlePointer === e.pointerId) handlePointer = handleSide = null
+  if (handlePointer !== e.pointerId) return
+  handlePointer = handleSide = null
+  if (e.type === 'pointercancel') setRange(rangeBefore)
 }
 
 // ---- 鍵盤 ----

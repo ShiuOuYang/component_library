@@ -1,23 +1,25 @@
 <template>
-  <div ref="containerRef" class="pcb-layout w-full h-full flex overflow-hidden">
+  <div ref="containerRef" class="pcb-layout w-full h-full flex overflow-hidden" :class="narrow ? 'flex-col' : ''">
 
     <!-- 圖層面板 -->
     <div
       v-if="showLayerPanel && internalLayers.length > 1"
-      class="flex-shrink-0 w-40 bg-gray-950 border-r border-gray-700 flex flex-col select-none z-20"
+      class="flex-shrink-0 bg-gray-950 border-gray-700 select-none z-20"
+      :class="narrow ? 'border-b' : 'w-40 border-r flex flex-col'"
     >
-      <div class="px-2 py-1.5 text-xs text-gray-500 font-mono border-b border-gray-700 flex items-center gap-1.5">
+      <div v-if="!narrow" class="px-2 py-1.5 text-xs text-gray-500 font-mono border-b border-gray-700 flex items-center gap-1.5">
         <span>⬛</span>
         <span>{{ i18n.viewer.layers(internalLayers.length) }}</span>
       </div>
-      <div class="flex-1 overflow-y-auto">
+      <!-- 窄的時候排成一列放在上面，左右滑；不然圖只剩一半寬 -->
+      <div :class="narrow ? 'flex overflow-x-auto' : 'flex-1 overflow-y-auto'">
         <button
           v-for="layer in internalLayers"
           :key="layer.id"
           type="button"
           :aria-pressed="layer.visible"
-          class="flex w-full items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-b border-gray-800/40 transition-colors"
-          :class="layer.visible ? 'hover:bg-gray-800' : 'hover:bg-gray-900'"
+          class="flex items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-gray-800/40 transition-colors"
+          :class="[layer.visible ? 'hover:bg-gray-800' : 'hover:bg-gray-900', narrow ? 'flex-shrink-0 border-r' : 'w-full border-b']"
           @click="toggleLayer(layer)"
           :title="layer.name"
         >
@@ -34,7 +36,7 @@
     </div>
 
     <!-- 主視圖 -->
-    <div class="relative flex-1 min-w-0 h-full">
+    <div ref="stageRef" class="relative flex-1 min-w-0" :class="narrow ? 'min-h-0' : 'h-full'">
 
       <!-- 資訊面板 -->
       <div
@@ -45,7 +47,7 @@
         <div>{{ boardInfo.sizeText }}</div>
         <div v-if="currentZoom !== 1">{{ i18n.viewer.zoom((currentZoom * 100).toFixed(0)) }}</div>
         <!-- 圖形類別圖例 -->
-        <div class="mt-1.5 pt-1.5 border-t border-green-800/60 space-y-0.5">
+        <div v-if="showLegend" class="mt-1.5 pt-1.5 border-t border-green-800/60 space-y-0.5">
           <div v-for="(entry, idx) in legendEntries" :key="idx" class="flex items-center gap-1.5">
             <div class="w-2 h-2 rounded-full flex-shrink-0" :style="{ backgroundColor: entry.color }"></div>
             <span>{{ entry.label }}</span>
@@ -61,7 +63,16 @@
       </div>
 
       <!-- SVG 畫布 -->
-      <svg ref="svgRef" class="w-full h-full" :style="{ background: backgroundColor }"></svg>
+      <svg
+        ref="svgRef"
+        class="w-full h-full"
+        :style="{ background: backgroundColor, touchAction: view.touchAction.value }"
+        @pointerdown="view.touch.down"
+        @pointermove="view.touch.move"
+        @pointerup="view.touch.up"
+        @pointercancel="view.touch.cancel"
+        @dblclick="view.touch.dblclick"
+      ></svg>
     </div>
   </div>
 </template>
@@ -94,6 +105,7 @@ import {
   isKnownType,
 } from './pcb/typeColors'
 import { fitToViewport } from './shared/viewportFit'
+import { useViewerZoom } from './shared/viewerZoom'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
@@ -173,7 +185,15 @@ useKeepFocus()
 
 // ===== DOM Refs =====
 const containerRef = ref<HTMLDivElement | null>(null)
+/** 主視圖（扣掉圖層面板）：圖照這塊的大小畫 */
+const stageRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
+/** 整個檢視器很窄（手機）：圖層面板改放上面 */
+const narrow = ref(false)
+function checkNarrow(): void {
+  const width = containerRef.value?.getBoundingClientRect().width ?? 0
+  narrow.value = width > 0 && width < 480
+}
 
 // ===== 狀態 =====
 
@@ -186,9 +206,15 @@ interface PcbViewerLayer {
   elements: PcbElement[]
 }
 
-const currentZoom = ref(1)
 const boardInfo = ref<PcbBoardInfo | null>(null)
 const internalLayers = ref<PcbViewerLayer[]>([])
+
+/** 滑鼠、手指的縮放與平移；重畫之後留在原本看的地方 */
+const view = useViewerZoom({
+  range: () => [props.minZoom, props.maxZoom],
+  change: (zoom) => emit('zoom-change', { zoom }),
+})
+const { zoom: currentZoom, zoomIn, zoomOut, reset: resetView } = view
 
 // D3 物件（非響應式）
 type SvgSelection = d3.Selection<SVGSVGElement, unknown, null, undefined>
@@ -196,7 +222,6 @@ type GroupSelection = d3.Selection<SVGGElement, unknown, null, undefined>
 
 let svgSelection: SvgSelection | null = null
 let mainGroup: GroupSelection | null = null
-let zoomBehavior: d3.ZoomBehavior<SVGSVGElement, unknown> | null = null
 let resizeObserver: ResizeObserver | null = null
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
 const layerGroupMap = new Map<string, GroupSelection>()
@@ -221,6 +246,9 @@ const legendEntries = computed(() => {
     .filter(isKnownType)
     .map((t) => ({ label: i18n.value.viewer.pcbTypes[t], color: getColor(t) }))
 })
+
+/** 窄的時候，上面那列圖層就是依類別分的，圖例不用再列一次 */
+const showLegend = computed(() => !narrow.value || !props.showLayerPanel || internalLayers.value.length < 2 || !!props.data?.layers?.length)
 
 // ===== 建立內部圖層 =====
 function buildLayers(): void {
@@ -285,7 +313,7 @@ function renderAll(width: number, height: number): void {
     sizeText: `${fit.geoWidth.toFixed(2)} × ${fit.geoHeight.toFixed(2)} ${units}`,
   }
 
-  setupZoom(svgSelection, mainGroup)
+  view.attach(svgSelection, mainGroup, { width, height, bounds, fit, board: `${bounds.x1},${bounds.y1},${bounds.x2},${bounds.y2}` })
 }
 
 // ===== 渲染圖層內的元素 =====
@@ -562,38 +590,9 @@ function toggleLayer(layer: PcbViewerLayer): void {
   if (layerG) layerG.attr('display', layer.visible ? null : 'none')
 }
 
-// ===== Zoom =====
-function setupZoom(svg: SvgSelection, group: GroupSelection): void {
-  zoomBehavior = d3.zoom<SVGSVGElement, unknown>()
-    .scaleExtent([props.minZoom, props.maxZoom])
-    .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
-      group.attr('transform', event.transform.toString())
-      currentZoom.value = event.transform.k
-      emit('zoom-change', { zoom: event.transform.k })
-    })
-
-  svg.call(zoomBehavior).on('dblclick.zoom', () => resetView())
-}
-
-function zoomIn(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(300).call(zoomBehavior.scaleBy, 1.5)
-}
-
-function zoomOut(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(300).call(zoomBehavior.scaleBy, 0.67)
-}
-
-function resetView(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity)
-  currentZoom.value = 1
-}
-
 // ===== 主渲染流程 =====
 async function renderChart(): Promise<void> {
-  if (!containerRef.value || !svgRef.value || !props.data) return
+  if (!stageRef.value || !svgRef.value || !props.data) return
 
   // error 事件原本沒有任何地方會發出（渲染沒有包 try/catch，例外直接
   // 逸出到 Vue 的錯誤處理）；補上之後這個宣告的事件才真的可用。
@@ -601,8 +600,8 @@ async function renderChart(): Promise<void> {
     buildLayers()
 
     await nextTick()
-    if (!containerRef.value || !svgRef.value) return
-    const { width, height } = containerRef.value.getBoundingClientRect()
+    if (!stageRef.value || !svgRef.value) return
+    const { width, height } = stageRef.value.getBoundingClientRect()
     if (width <= 0 || height <= 0) return
 
     svgSelection = d3.select(svgRef.value).attr('width', width).attr('height', height)
@@ -619,25 +618,25 @@ async function renderChart(): Promise<void> {
 }
 
 function handleResize(): void {
+  checkNarrow()
   if (resizeTimer) clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
     resizeTimer = null
-    if (!containerRef.value || !svgRef.value) return
-    const { width, height } = containerRef.value.getBoundingClientRect()
+    if (!stageRef.value || !svgRef.value) return
+    const { width, height } = stageRef.value.getBoundingClientRect()
     if (width <= 0 || height <= 0) return
 
     svgSelection = d3.select(svgRef.value).attr('width', width).attr('height', height)
     renderAll(width, height)
-    // 重畫會重建 zoom behavior，縮放倍率也跟著回到 1
-    currentZoom.value = 1
   }, 200)
 }
 
 // ===== 生命週期 =====
 onMounted(() => {
-  if (props.autoResize && containerRef.value) {
+  checkNarrow()
+  if (props.autoResize && stageRef.value) {
     resizeObserver = new ResizeObserver(handleResize)
-    resizeObserver.observe(containerRef.value)
+    resizeObserver.observe(stageRef.value)
   }
   void renderChart()
 })
@@ -648,7 +647,7 @@ onBeforeUnmount(() => {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-  if (svgSelection) svgSelection.on('.zoom', null)
+  view.detach()
 })
 
 watch(() => props.data, () => void renderChart())

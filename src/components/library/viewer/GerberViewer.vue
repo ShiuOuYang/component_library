@@ -1,23 +1,25 @@
 <template>
-  <div ref="containerRef" class="gerber-viewer w-full h-full flex overflow-hidden">
+  <div ref="containerRef" class="gerber-viewer w-full h-full flex overflow-hidden" :class="narrow ? 'flex-col' : ''">
 
     <!-- 圖層面板（多圖層時顯示） -->
     <div
       v-if="showLayerPanel && activeLayers.length > 1"
-      class="flex-shrink-0 w-40 bg-gray-950 border-r border-gray-700 flex flex-col select-none z-20"
+      class="flex-shrink-0 bg-gray-950 border-gray-700 select-none z-20"
+      :class="narrow ? 'border-b' : 'w-40 border-r flex flex-col'"
     >
-      <div class="px-2 py-1.5 text-xs text-gray-500 font-mono border-b border-gray-700 flex items-center gap-1.5">
+      <div v-if="!narrow" class="px-2 py-1.5 text-xs text-gray-500 font-mono border-b border-gray-700 flex items-center gap-1.5">
         <span>⬛</span>
         <span>{{ i18n.viewer.layers(activeLayers.length) }}</span>
       </div>
-      <div class="flex-1 overflow-y-auto">
+      <!-- 窄的時候排成一列放在上面，左右滑；不然圖只剩一半寬 -->
+      <div :class="narrow ? 'flex overflow-x-auto' : 'flex-1 overflow-y-auto'">
         <button
           v-for="layer in activeLayers"
           :key="layer.id"
           type="button"
           :aria-pressed="layer.visible"
-          class="flex w-full items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-b border-gray-800/40 transition-colors"
-          :class="layer.visible ? 'hover:bg-gray-800' : 'hover:bg-gray-900'"
+          class="flex items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-gray-800/40 transition-colors"
+          :class="[layer.visible ? 'hover:bg-gray-800' : 'hover:bg-gray-900', narrow ? 'flex-shrink-0 border-r' : 'w-full border-b']"
           @click="toggleLayer(layer)"
           :title="layer.name"
         >
@@ -54,7 +56,7 @@
     </div>
 
     <!-- 主視圖 -->
-    <div class="relative flex-1 min-w-0 h-full">
+    <div ref="stageRef" class="relative flex-1 min-w-0" :class="narrow ? 'min-h-0' : 'h-full'">
 
       <!-- 全域載入中 -->
       <div v-if="globalLoading" class="absolute inset-0 flex items-center justify-center bg-gray-900/80 z-10">
@@ -77,7 +79,16 @@
       </div>
 
       <!-- SVG 畫布 -->
-      <svg ref="svgRef" class="w-full h-full" :style="{ background: backgroundColor }"></svg>
+      <svg
+        ref="svgRef"
+        class="w-full h-full"
+        :style="{ background: backgroundColor, touchAction: view.touchAction.value }"
+        @pointerdown="view.touch.down"
+        @pointermove="view.touch.move"
+        @pointerup="view.touch.up"
+        @pointercancel="view.touch.cancel"
+        @dblclick="view.touch.dblclick"
+      ></svg>
 
       <!-- 資訊面板 -->
       <div
@@ -90,7 +101,7 @@
         <!-- 行為類型圖例 -->
         <template v-if="hasManualParsedLayers">
           <div class="mt-1.5 pt-1.5 border-t border-green-800/60 space-y-0.5">
-            <div v-for="item in BEHAVIOR_LEGEND" :key="item.type" class="flex items-center gap-1.5">
+            <div v-for="item in legend" :key="item.type" class="flex items-center gap-1.5">
               <div class="w-2 h-2 rounded-full flex-shrink-0" :style="{ backgroundColor: item.color }"></div>
               <span>{{ i18n.viewer.gerberBehaviors[item.type] }}</span>
             </div>
@@ -158,6 +169,7 @@ import {
   BEHAVIOR_LEGEND,
   defaultLayerColor,
 } from './gerber/behaviorColors'
+import { useViewerZoom } from './shared/viewerZoom'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
@@ -260,16 +272,30 @@ interface ViewerLayer {
 }
 
 const containerRef = ref<HTMLDivElement | null>(null)
+/** 主視圖（扣掉圖層面板）：圖照這塊的大小畫 */
+const stageRef = ref<HTMLDivElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
+/** 整個檢視器很窄（手機）：圖層面板改放上面 */
+const narrow = ref(false)
+function checkNarrow(): void {
+  const width = containerRef.value?.getBoundingClientRect().width ?? 0
+  narrow.value = width > 0 && width < 480
+}
 
 // ===== 狀態 =====
 const globalLoading = ref(false)
 const loadingMessage = ref(i18n.value.viewer.loading)
 const fatalError = ref<string | null>(null)
-const currentZoom = ref(1)
 const imageInfo = ref<GerberImageInfo | null>(null)
 /** 內部圖層物件陣列（響應式） */
 const activeLayers = ref<ViewerLayer[]>([])
+
+/** 滑鼠、手指的縮放與平移；重畫之後留在原本看的地方 */
+const view = useViewerZoom({
+  range: () => [props.minZoom, props.maxZoom],
+  change: (zoom) => emit('zoom-change', { zoom }),
+})
+const { zoom: currentZoom, zoomIn, zoomOut, reset: resetView } = view
 
 // D3 物件（非響應式）
 type SvgSelection = d3.Selection<SVGSVGElement, unknown, null, undefined>
@@ -277,9 +303,10 @@ type GroupSelection = d3.Selection<SVGGElement, unknown, null, undefined>
 
 let svgSelection: SvgSelection | null = null
 let mainGroup: GroupSelection | null = null
-let zoomBehavior: d3.ZoomBehavior<SVGSVGElement, unknown> | null = null
 let resizeObserver: ResizeObserver | null = null
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
+/** 第幾份檔案：換了檔案就重新顯示整張；重抓、換顏色時留在原本看的地方 */
+let board = 0
 /** layer.id → D3 Selection 對映 */
 const layerGroupMap = new Map<string, d3.Selection<SVGGElement, unknown, null, undefined>>()
 
@@ -301,6 +328,14 @@ function layerBehaviorTypes(layer: ViewerLayer): GerberBehavior[] {
 
   return [...new Set<GerberBehavior>(types)].filter((t) => t in BEHAVIOR_COLORS)
 }
+
+/** 圖例；窄的時候只列畫面上有的類型，少蓋住一點圖 */
+const legend = computed(() => {
+  if (!narrow.value) return BEHAVIOR_LEGEND
+  const shown = new Set(activeLayers.value.flatMap(layerBehaviorTypes))
+  if (showMovePathState.value) shown.add('move')
+  return BEHAVIOR_LEGEND.filter((item) => shown.has(item.type))
+})
 
 /**
  * 有沒有圖層可能含 D02 軌跡（Gerber 檔才有，Excellon 沒有提筆移動的概念）。
@@ -526,7 +561,7 @@ function renderAllLayers(width: number, height: number): void {
     sizeText: `${fit.geoWidth.toFixed(2)} × ${fit.geoHeight.toFixed(2)} ${units}`,
   }
 
-  setupZoom(svgSelection, mainGroup)
+  view.attach(svgSelection, mainGroup, { width, height, bounds, fit, board: String(board) })
 }
 
 /** tracespace 的 units 是自己的字串聯集，對不上的就忽略 */
@@ -796,36 +831,6 @@ function toggleLayer(layer: ViewerLayer): void {
   if (layerGroup) layerGroup.attr('display', layer.visible ? null : 'none')
 }
 
-// ===== Zoom =====
-function setupZoom(svg: SvgSelection, group: GroupSelection): void {
-  zoomBehavior = d3
-    .zoom<SVGSVGElement, unknown>()
-    .scaleExtent([props.minZoom, props.maxZoom])
-    .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
-      group.attr('transform', event.transform.toString())
-      currentZoom.value = event.transform.k
-      emit('zoom-change', { zoom: event.transform.k })
-    })
-
-  svg.call(zoomBehavior).on('dblclick.zoom', () => resetView())
-}
-
-function zoomIn(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(300).call(zoomBehavior.scaleBy, 1.5)
-}
-
-function zoomOut(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(300).call(zoomBehavior.scaleBy, 0.67)
-}
-
-function resetView(): void {
-  if (!svgSelection || !zoomBehavior) return
-  svgSelection.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity)
-  currentZoom.value = 1
-}
-
 // ===== 主載入流程 =====
 
 /**
@@ -869,8 +874,8 @@ async function loadAndRender(): Promise<void> {
     await nextTick()
     if (isStale()) return
 
-    if (!containerRef.value || !svgRef.value) throw new Error(i18n.value.viewer.notMounted)
-    const { width, height } = containerRef.value.getBoundingClientRect()
+    if (!stageRef.value || !svgRef.value) throw new Error(i18n.value.viewer.notMounted)
+    const { width, height } = stageRef.value.getBoundingClientRect()
     if (width <= 0 || height <= 0) throw new Error(i18n.value.viewer.zeroSize)
 
     svgSelection = d3.select(svgRef.value).attr('width', width).attr('height', height)
@@ -897,11 +902,7 @@ function applyAppearance(): void {
   if (globalLoading.value) return
   activeLayers.value.forEach((layer, i) => Object.assign(layer, layerAppearance(i)))
 
-  const view = svgRef.value ? d3.zoomTransform(svgRef.value) : d3.zoomIdentity
-  // 重畫會重建 zoom behavior（縮放歸 1），畫完再把原本的視角套回去
-  if (rerenderAtCurrentSize() && svgSelection && zoomBehavior) {
-    svgSelection.call(zoomBehavior.transform, view)
-  }
+  rerenderAtCurrentSize()
 }
 
 function reload(): void {
@@ -910,8 +911,8 @@ function reload(): void {
 
 /** 用目前的容器尺寸重畫（不重新 fetch）；沒有資料或尺寸為 0 時不動作 */
 function rerenderAtCurrentSize(): boolean {
-  if (!containerRef.value || !svgRef.value) return false
-  const { width, height } = containerRef.value.getBoundingClientRect()
+  if (!stageRef.value || !svgRef.value) return false
+  const { width, height } = stageRef.value.getBoundingClientRect()
   if (width <= 0 || height <= 0) return false
   if (!activeLayers.value.some((l) => l.imageTree || l.parsed)) return false
 
@@ -922,20 +923,17 @@ function rerenderAtCurrentSize(): boolean {
 
 // ===== Resize（只重新渲染，不重新 fetch）=====
 function handleResize(): void {
+  checkNarrow()
   if (resizeTimer) clearTimeout(resizeTimer)
-  resizeTimer = setTimeout(() => {
-    if (rerenderAtCurrentSize()) {
-      // 重畫會重建 zoom behavior，縮放倍率也跟著回到 1
-      currentZoom.value = 1
-    }
-  }, 200)
+  resizeTimer = setTimeout(rerenderAtCurrentSize, 200)
 }
 
 // ===== 生命週期 =====
 onMounted(() => {
-  if (props.autoResize && containerRef.value) {
+  checkNarrow()
+  if (props.autoResize && stageRef.value) {
     resizeObserver = new ResizeObserver(handleResize)
-    resizeObserver.observe(containerRef.value)
+    resizeObserver.observe(stageRef.value)
   }
   loadAndRender()
 })
@@ -949,7 +947,7 @@ onBeforeUnmount(() => {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-  if (svgSelection) svgSelection.on('.zoom', null)
+  view.detach()
 })
 
 // ===== 監聽 Props 變化 =====
@@ -960,7 +958,9 @@ const sameList = (a: unknown[], b: unknown[]) => a.length === b.length && a.ever
 watch(
   () => (props.layers.length > 0 ? props.layers.flatMap((l) => [l.src ?? '', l.gerberText ?? '']) : [props.src, props.gerberText]),
   (now, before) => {
-    if (!sameList(now, before)) loadAndRender()
+    if (sameList(now, before)) return
+    board++
+    loadAndRender()
   }
 )
 watch(

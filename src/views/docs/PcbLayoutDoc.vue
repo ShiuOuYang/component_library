@@ -10,14 +10,17 @@
       </div>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-content-primary mb-4">示範</h2>
+        <div class="h-96 overflow-hidden rounded-lg">
+          <PcbLayout :data="board" @element-click="picked = $event.data" />
+        </div>
+        <p class="mt-3 text-sm text-content-secondary">點到：<strong class="text-content-primary">{{ picked ? `${picked.type}${picked.refDes ? `（${picked.refDes}）` : ''}` : '還沒點' }}</strong></p>
+        <p class="mt-1 text-sm text-content-secondary">滑鼠：滾輪縮放、按著拖動、點兩下放大那裡，再點兩下回到整張。手指：兩指縮放、左右滑移動、點兩下放大；還沒放大時上下滑是捲動頁面。</p>
+      </section>
+
+      <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
         <h2 class="text-2xl font-semibold text-content-primary mb-4">引入方式</h2>
-        <ChptCodeBlock
-          language="html"
-          code='import { PcbLayout } from "@/components/library/viewer"\n\n<PcbLayout />'
-        />
-        <p class="mt-3 text-sm text-content-secondary">
-          實際渲染需提供 PCB 佈局來源資料；此頁僅說明 API。
-        </p>
+        <ChptCodeBlock language="html" :code="usageCode" />
       </section>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
@@ -40,8 +43,39 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { ChptCodeBlock } from '@/components/library'
+import { PcbLayout } from '@/components/library/viewer'
 import ApiTable from './components/_ApiTable.vue'
+
+// 示範用的小板子（座標是公釐）
+const pins = Array.from({ length: 8 }, (_, i) => 13 + i * 2)
+const picked = ref(null)
+const board = {
+  board: { width: 60, height: 40, units: 'mm' },
+  elements: [
+    { type: 'outline', path: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 40 }, { x: 0, y: 40 }] },
+    { type: 'region', path: [{ x: 28, y: 13 }, { x: 32, y: 13 }, { x: 32, y: 27 }, { x: 28, y: 27 }] },
+    ...pins.flatMap((y) => [
+      { type: 'trace', x1: 12, y1: y, x2: 24, y2: y, width: 0.4 },
+      { type: 'trace', x1: 36, y1: y, x2: 48, y2: y, width: 0.4 },
+      { type: 'pad', x: 24, y, shape: 'rect', width: 2.4, height: 1 },
+      { type: 'pad', x: 36, y, shape: 'rect', width: 2.4, height: 1 },
+      { type: 'via', x: 12, y, outerDia: 1.8, innerDia: 0.9 },
+      { type: 'via', x: 48, y, outerDia: 1.8, innerDia: 0.9 },
+    ]),
+    { type: 'component', x: 30, y: 20, width: 9, height: 17, refDes: 'U1' },
+    { type: 'component', x: 30, y: 34, width: 6, height: 3, refDes: 'R1' },
+    { type: 'component', x: 30, y: 5, width: 6, height: 3, refDes: 'C1' },
+    { type: 'silk', text: 'REV-A', x: 52, y: 2, fontSize: 1.5 },
+  ],
+}
+
+const usageCode = `import { PcbLayout } from '@/components/library/viewer'
+
+<div class="h-96">
+  <PcbLayout :data="board" @element-click="({ data }) => (picked = data)" />
+</div>`
 
 const propsRows = [
   { name: 'data', type: 'PcbData', def: '—', desc: '板子資料（必填，結構化 JSON）：有 layers 時依圖層分組，否則用 elements 並依 type 自動分層' },

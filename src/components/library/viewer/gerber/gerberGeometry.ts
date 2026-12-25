@@ -12,6 +12,9 @@ import type { Bounds } from '../shared/viewportFit'
 export { fitToViewport } from '../shared/viewportFit'
 export type { Bounds, FitTransform } from '../shared/viewportFit'
 
+/** 兩點是同一點（座標換算過，可能差一點點） */
+const same = (a: readonly number[], b: readonly number[]) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9
+
 /** 鑽頭直徑缺失時的預設值（mm） */
 const DEFAULT_DRILL_DIAMETER = 0.3
 
@@ -20,20 +23,32 @@ const DEFAULT_DRILL_DIAMETER = 0.3
  *
  * 弧的 largeArc / sweep 由起終點的角度差決定：
  * 角度差超過 π 就是大弧，終點角度較大則為正向掃掠。
+ *
+ * 🔧 tracespace 把同一支工具連續畫的好幾條走線放在同一個陣列裡，中間可能提筆移動過（D02）：
+ *    跟上一段接不起來就重新下筆。原本一路連下去，會畫出不存在的走線。
  */
 export function segmentsToPath(segments: PathSegment[] | undefined | null): string {
-  if (!segments || segments.length === 0) return ''
-
-  let d = `M${segments[0].start[0]},${segments[0].start[1]}`
-  for (const seg of segments) {
+  let d = ''
+  let last: readonly number[] = [NaN, NaN]
+  for (const seg of segments ?? []) {
+    if (!same(seg.start, last)) d += `M${seg.start[0]},${seg.start[1]}`
     if (seg.type === 'line') {
       d += `L${seg.end[0]},${seg.end[1]}`
     } else if (seg.type === 'arc') {
-      const r = seg.radius
-      const largeArc = Math.abs(seg.end[2] - seg.start[2]) > Math.PI ? 1 : 0
-      const sweep = seg.end[2] > seg.start[2] ? 1 : 0
-      d += `A${r},${r} 0 ${largeArc} ${sweep} ${seg.end[0]},${seg.end[1]}`
+      const { radius: r, center } = seg
+      const [from, to] = [seg.start[2], seg.end[2]]
+      const sweep = to > from ? 1 : 0
+      const largeArc = Math.abs(to - from) > Math.PI ? 1 : 0
+      if (same(seg.start, seg.end) && largeArc) {
+        // 🔧 整圈：起點終點相同的弧 SVG 會整個略過（圓形板框、測試環不見），分成兩半畫
+        const half = (from + to) / 2
+        d += `A${r},${r} 0 0 ${sweep} ${center[0] + r * Math.cos(half)},${center[1] + r * Math.sin(half)}`
+        d += `A${r},${r} 0 0 ${sweep} ${seg.end[0]},${seg.end[1]}`
+      } else {
+        d += `A${r},${r} 0 ${largeArc} ${sweep} ${seg.end[0]},${seg.end[1]}`
+      }
     }
+    last = seg.end
   }
   return d
 }

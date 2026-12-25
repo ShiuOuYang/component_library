@@ -1857,21 +1857,28 @@ let stopResize: (() => void) | null = null
 function startResize(event: PointerEvent, column: Column): void {
   if (event.button !== 0) return
   const th = (event.currentTarget as HTMLElement).closest('th')
-  const startX = event.clientX
+  const { pointerId, clientX: startX } = event
   const startWidth = measuredWidth(th, column)
-  const onMove = (e: PointerEvent) => setWidth(column, startWidth + (e.clientX - startX))
-  const onUp = () => {
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerId === pointerId) setWidth(column, startWidth + (e.clientX - startX))
+  }
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
     stopResize?.()
-    emit('column-resize', { key: colId(column), width: currentWidthOf(column) })
+    // 手勢被系統收走：回到原本的寬度
+    if (e.type === 'pointercancel') setWidth(column, startWidth)
+    else emit('column-resize', { key: colId(column), width: currentWidthOf(column) })
   }
   stopResize = () => {
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
     document.body.style.removeProperty('cursor')
     stopResize = null
   }
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
   document.body.style.cursor = 'col-resize'
 }
 

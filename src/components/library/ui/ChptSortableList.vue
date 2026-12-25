@@ -306,7 +306,7 @@ function project(x: number, y: number, d: DragInfo): Projection | null {
 
 const hold = useTouchHold(() => rootEl.value)
 // 拖到別的清單上時，捲的是那個清單外面的捲動區
-const edge = useEdgeScroll(() => over?.list.el() ?? rootEl.value)
+const edge = useEdgeScroll(() => over?.list.el() ?? rootEl.value, { beyond: () => !!props.group })
 
 function onDown(e: PointerEvent, row: SortRow): void {
   if (!canDrag(row.item) || (e.pointerType === 'mouse' && e.button !== 0) || working.value) return

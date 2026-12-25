@@ -98,7 +98,7 @@
               aria-valuemax="100"
               :aria-valuenow="Math.round(position)"
               :aria-valuetext="`${Math.round(position)}%`"
-              class="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              class="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
               style="background: #fff; color: #1f2937"
               @keydown="onHandleKeydown"
             >

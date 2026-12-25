@@ -229,7 +229,7 @@ const drag = ref<DragState | null>(null)
 const placeholder = computed(() => (drag.value ? current.value.find((it) => it.id === drag.value!.id) ?? null : null))
 
 /** 只往上下捲：區塊不會超出左右 */
-const edge = useEdgeScroll(() => root.value, ['y'])
+const edge = useEdgeScroll(() => root.value, { axes: ['y'] })
 /** 游標從格線左上角算的位置 */
 function fromCorner(e: PointerEvent): [x: number, y: number] {
   const rect = root.value?.getBoundingClientRect()

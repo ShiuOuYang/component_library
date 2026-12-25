@@ -12,7 +12,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-4">引入方式</h2>
         <ChptCodeBlock
           language="html"
-          code='import WhiteboardCanvas from "@/components/whiteboard/WhiteboardCanvas.vue"\nimport WhiteboardToolbar from "@/components/whiteboard/WhiteboardToolbar.vue"\nimport WhiteboardPageRail from "@/components/whiteboard/WhiteboardPageRail.vue"'
+          :code="usageCode"
         />
       </section>
 
@@ -38,4 +38,8 @@
 
 <script setup>
 import { ChptCodeBlock } from '@/components/library'
+
+const usageCode = `import WhiteboardCanvas from '@/components/whiteboard/WhiteboardCanvas.vue'
+import WhiteboardToolbar from '@/components/whiteboard/WhiteboardToolbar.vue'
+import WhiteboardPageRail from '@/components/whiteboard/WhiteboardPageRail.vue'`
 </script>

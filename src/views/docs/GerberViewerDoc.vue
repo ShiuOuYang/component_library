@@ -10,14 +10,17 @@
       </div>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-content-primary mb-4">示範</h2>
+        <div class="h-96 overflow-hidden rounded-lg">
+          <GerberViewer :layers="layers" />
+        </div>
+        <p class="mt-3 text-sm text-content-secondary">滑鼠：滾輪縮放、按著拖動、點兩下放大那裡，再點兩下回到整張。手指：兩指縮放、左右滑移動、點兩下放大；還沒放大時上下滑是捲動頁面。</p>
+      </section>
+
+      <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
         <h2 class="text-2xl font-semibold text-content-primary mb-4">引入方式</h2>
-        <ChptCodeBlock
-          language="html"
-          code='import { GerberViewer } from "@/components/library/viewer"\n\n<GerberViewer />'
-        />
-        <p class="mt-3 text-sm text-content-secondary">
-          實際渲染需提供 GBR 檔案（可經由應用端讀檔後餵入元件）；此頁僅說明 API。
-        </p>
+        <ChptCodeBlock language="html" :code="usageCode" />
+        <p class="mt-3 text-sm text-content-secondary">檔案可以給網址（src），也可以由應用端讀進來之後給文字（gerberText）。</p>
       </section>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">
@@ -42,7 +45,56 @@
 
 <script setup>
 import { ChptCodeBlock } from '@/components/library'
+import { GerberViewer } from '@/components/library/viewer'
 import ApiTable from './components/_ApiTable.vue'
+
+// 示範用的小板子：兩排 IC 焊墊、幾條走線、一塊鋪銅、四個螺絲孔（座標是公釐）
+const at = (x, y) => `X${Math.round(x * 10000)}Y${Math.round(y * 10000)}`
+const pins = Array.from({ length: 8 }, (_, i) => 13 + i * 2)
+const holes = [[4, 4], [56, 4], [4, 36], [56, 36]]
+const header = ['%FSLAX34Y34*%', '%MOMM*%']
+const copper = [
+  ...header,
+  '%ADD10C,0.4*%',
+  '%ADD11R,2.4X1.0*%',
+  '%ADD12C,1.8*%',
+  '%ADD13C,5.0*%',
+  'D11*',
+  ...pins.flatMap((y) => [`${at(24, y)}D03*`, `${at(36, y)}D03*`]),
+  'D12*',
+  ...pins.flatMap((y) => [`${at(12, y)}D03*`, `${at(48, y)}D03*`]),
+  'D13*',
+  ...holes.map(([x, y]) => `${at(x, y)}D03*`),
+  'D10*',
+  ...pins.flatMap((y) => [`${at(12, y)}D02*`, `${at(24, y)}D01*`, `${at(36, y)}D02*`, `${at(48, y)}D01*`]),
+  'G36*',
+  `${at(28, 13)}D02*`,
+  ...[[32, 13], [32, 27], [28, 27], [28, 13]].map(([x, y]) => `${at(x, y)}D01*`),
+  'G37*',
+  'M02*',
+].join('\n')
+const edge = [...header, '%ADD10C,0.2*%', 'D10*', `${at(0, 0)}D02*`, ...[[60, 0], [60, 40], [0, 40], [0, 0]].map(([x, y]) => `${at(x, y)}D01*`), 'M02*'].join('\n')
+const drill = [
+  'M48', 'METRIC', 'T01C3.2', 'T02C0.9', '%', 'T01',
+  ...holes.map(([x, y]) => `X${x}.0Y${y}.0`),
+  'T02',
+  ...pins.flatMap((y) => [`X12.0Y${y}.0`, `X48.0Y${y}.0`]),
+  'M30',
+].join('\n')
+const layers = [
+  { gerberText: copper, name: '頂層銅箔', color: '#f59e0b' },
+  { gerberText: edge, name: '板框', color: '#94a3b8' },
+  { gerberText: drill, name: '鑽孔' },
+]
+
+const usageCode = `import { GerberViewer } from '@/components/library/viewer'
+
+<div class="h-96">
+  <GerberViewer :layers="[
+    { src: '/files/top.gbr', name: '頂層銅箔', color: '#f59e0b' },
+    { gerberText: drillText, name: '鑽孔' },
+  ]" />
+</div>`
 
 const propsRows = [
   { name: 'layers', type: 'GerberLayerInput[]', def: '[]', desc: '多圖層：每層 { src? | gerberText?, name?, color?, visible? }；有給時優先於 src / gerberText' },
