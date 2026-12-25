@@ -3,18 +3,19 @@
     <div
       ref="frame"
       class="relative overflow-hidden rounded-md border border-stroke-light bg-surface-secondary"
-      :style="{ height: `${frameHeight}px`, touchAction: 'none' }"
+      :style="{ height: `${frameHeight}px` }"
     >
       <svg
         class="block h-full w-full select-none"
-        :class="dragging ? 'cursor-grabbing' : 'cursor-grab'"
+        :class="gestures.pressed.value ? 'cursor-grabbing' : 'cursor-grab'"
+        :style="{ touchAction: userView ? 'none' : 'pan-y' }"
         role="group"
         :aria-label="props.label || t.floorPlan.label"
         :aria-describedby="`${uid}-hint`"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointercancel="onPointerUp"
+        @pointerdown="gestures.down"
+        @pointermove="gestures.move"
+        @pointerup="gestures.up"
+        @pointercancel="gestures.cancel"
         @wheel="onWheel"
       >
         <g :transform="`translate(${view.tx},${view.ty}) scale(${view.k})`">
@@ -53,8 +54,7 @@
             :aria-pressed="item.id === selectedId"
             class="cursor-pointer outline-none"
             :style="{ opacity: dimmed(item) ? 0.25 : 1 }"
-            @pointerdown.stop
-            @click="select(item)"
+            @click="!gestures.consumeClick() && select(item)"
             @focus="onItemFocus($event, item)"
             @blur="keyboardFocus = null"
             @keydown="onItemKeydown($event, item)"
@@ -201,6 +201,7 @@ import {
   type ViewTransform,
 } from '@/examples/utils/floorPlan'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { useViewGestures } from '@/components/library/shared/viewGestures'
 
 /**
  * ChptFloorPlan（CHPT 主題） - 廠區配置圖
@@ -295,50 +296,29 @@ function fit(): void {
   userView.value = null
 }
 
-// ---- 拖曳平移、兩指縮放、Ctrl + 滾輪 ----
-const pointers = new Map<number, { x: number; y: number }>()
-const dragging = ref(false)
-let pinchDist = 0
-function local(e: { clientX: number; clientY: number }) {
-  const r = frame.value!.getBoundingClientRect()
-  return { x: e.clientX - r.left, y: e.clientY - r.top }
-}
-function onPointerDown(e: PointerEvent): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  pointers.set(e.pointerId, local(e))
-  dragging.value = true
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    pinchDist = Math.hypot(a.x - b.x, a.y - b.y)
-  }
-}
-function onPointerMove(e: PointerEvent): void {
-  const prev = pointers.get(e.pointerId)
-  if (!prev) return
-  const p = local(e)
-  pointers.set(e.pointerId, p)
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    const d = Math.hypot(a.x - b.x, a.y - b.y)
-    if (pinchDist > 0) zoomBy(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2)
-    pinchDist = d
-    return
-  }
+// ---- 拖曳平移、兩指縮放、Ctrl + 滾輪；還沒移動、縮放過時，手指上下滑照常捲動頁面 ----
+function moveBy(dx: number, dy: number): void {
   const v = view.value
-  setView({ k: v.k, tx: v.tx + p.x - prev.x, ty: v.ty + p.y - prev.y })
+  setView({ k: v.k, tx: v.tx + dx, ty: v.ty + dy })
 }
-function onPointerUp(e: PointerEvent): void {
-  pointers.delete(e.pointerId)
-  if (pointers.size < 2) pinchDist = 0
-  if (!pointers.size) dragging.value = false
-}
+const gestures = useViewGestures({
+  scrolls: () => !userView.value,
+  save: () => userView.value,
+  restore: (v) => {
+    userView.value = v
+  },
+  drag: moveBy,
+  pinch: (factor, at, dx, dy) => {
+    moveBy(dx, dy)
+    zoomBy(factor, at.x, at.y)
+  },
+})
 function onWheel(e: WheelEvent): void {
   // 不按 Ctrl 時讓頁面照常捲動（不攔截滾輪）
   if (!e.ctrlKey && !e.metaKey) return
   e.preventDefault()
-  const p = local(e)
-  zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y)
+  const r = frame.value!.getBoundingClientRect()
+  zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top)
 }
 
 // ---- 名稱放不下時：先只留第一段（「SMT-05 印刷機」→「SMT-05」），還放不下就截斷；放大後就看得到全名 ----

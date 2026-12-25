@@ -69,7 +69,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
-            <p class="text-xs text-content-secondary">拖曳多選矩形範圍；拖曳右下角綠色把手可向下／向右填滿；點擊列／欄標題選取整列欄。</p>
+            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿；點擊列／欄標題選取整列欄。用手指時直接滑是捲動，按住一下再拖是選取範圍。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
@@ -286,7 +286,7 @@ const editorProps = [
   { name: 'showToolbar', type: 'boolean', def: 'true', desc: '顯示格式化工具列' },
   { name: 'showSheetTabs', type: 'boolean', def: 'true', desc: '顯示工作表頁籤' },
   { name: 'rowCount / colCount', type: 'number', def: '—', desc: '預設列數／欄數' },
-  { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯' },
+  { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯；false 時仍可選取範圍、複製' },
   { name: 'enableFormula', type: 'boolean', def: 'true', desc: '是否啟用公式' },
   { name: 'defaultFilename', type: 'string', def: "''", desc: '匯出預設檔名' },
   { name: 'defaultSheetName', type: 'string', def: "''", desc: '第一個工作表名稱' },

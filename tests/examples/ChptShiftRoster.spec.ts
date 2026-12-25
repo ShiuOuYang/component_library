@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptShiftRoster from '@/examples/ChptShiftRoster.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { Roster, RosterShift } from '@/examples/utils/shiftRoster'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 const shifts: RosterShift[] = [
   { code: 'D', label: '早班', start: '06:00', end: '14:00' },
@@ -77,7 +78,7 @@ describe('ChptShiftRoster', () => {
     expect(w.text()).toContain('人力足夠，沒有規則提醒')
   })
 
-  it('填入：點格子用筆刷；拖曳填一整段（同一列）；Shift + 點；觸控拖曳不填；橡皮擦', async () => {
+  it('填入：點格子用筆刷；拖曳填一整段（同一列）；Shift + 點；觸控滑過不填；橡皮擦', async () => {
     const { model, cell, brush, comp, live } = mountIt()
     await brush('夜班').trigger('click')
     await fire(cell(1, 0).element, 'pointerdown')
@@ -96,11 +97,14 @@ describe('ChptShiftRoster', () => {
     await fire(cell(2, 2).element, 'pointerup')
     expect(model.value.c).toEqual({ '2026-11-23': 'D', '2026-11-24': 'D', '2026-11-25': 'D' })
     expect(live()).toBe('林志豪 11/23 到 11/25：早班')
-    // 觸控
+    // 觸控：滑過去（瀏覽器改成捲動）不填，點一下才填
     await brush('清除').trigger('click')
     await fire(cell(2, 0).element, 'pointerdown', { pointerType: 'touch' })
     await fire(cell(2, 2).element, 'pointerenter')
-    await fire(cell(2, 2).element, 'pointerleave')
+    await fire(cell(2, 0).element, 'pointercancel', { pointerType: 'touch' })
+    expect(model.value.c).toEqual({ '2026-11-23': 'D', '2026-11-24': 'D', '2026-11-25': 'D' })
+    await fire(cell(2, 0).element, 'pointerdown', { pointerType: 'touch' })
+    await fire(cell(2, 0).element, 'pointerup', { pointerType: 'touch' })
     expect(model.value.c).toEqual({ '2026-11-24': 'D', '2026-11-25': 'D' })
     // 右鍵不做事；同樣的值不送出
     const before = comp().emitted('change')!.length
@@ -217,5 +221,100 @@ describe('ChptShiftRoster', () => {
     mounted.push(w)
     // 範例只有繁中文字：外層是外層為英文語系時，範例自己的文字仍是中文
     expect(w.text()).toMatch(/[\u4e00-\u9fff]/)
+  })
+})
+
+describe('ChptShiftRoster：手指', () => {
+  /** 每格 100 × 40，左上角在 (0, 0) */
+  beforeEach(() => {
+    holdTimers()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('role') !== 'gridcell') return new DOMRect(0, 0, 0, 0)
+      return new DOMRect(100 * ((this as HTMLTableCellElement).cellIndex - 1), 40 * (this.parentElement as HTMLTableRowElement).sectionRowIndex, 100, 40)
+    })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+  const D = (n: number) => `2026-11-${22 + n}`
+
+  it('滑過去是捲動，班表不變；按住一下再拖填一整段；被中斷就停在那裡', async () => {
+    const { model, cell, brush } = mountIt({ modelValue: {} })
+    await brush('夜班').trigger('click')
+    const f = finger(cell(1, 0).element)
+    f.down(50, 60)
+    f.move(20, 60)
+    f.cancel(20, 60)
+    expect(model.value).toEqual({})
+    f.down(50, 60)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(model.value.b).toEqual({ [D(1)]: 'N' })
+    f.move(150, 62)
+    await nextTick()
+    f.move(900, 200)
+    await nextTick()
+    expect(model.value).toEqual({ b: { [D(1)]: 'N', [D(2)]: 'N', [D(3)]: 'N' } })
+    f.cancel(900, 200)
+    f.move(50, 60)
+    expect(Object.keys(model.value.b)).toHaveLength(3)
+  })
+
+  it('交換：按住拖到同一天另一個人身上；經過的人有框', async () => {
+    const { model, cell, modeBtn } = mountIt({ modelValue: { a: { [D(1)]: 'D' }, c: { [D(1)]: 'N' } } })
+    await modeBtn('交換').trigger('click')
+    const f = finger(cell(0, 0).element)
+    f.down(50, 20)
+    vi.advanceTimersByTime(HOLD)
+    f.move(50, 100)
+    await nextTick()
+    expect(cell(0, 0).attributes('aria-selected')).toBe('true')
+    expect(cell(2, 0).classes()).toContain('ring-stroke-focus')
+    f.up(50, 100)
+    await nextTick()
+    expect(model.value).toMatchObject({ a: { [D(1)]: 'N' }, c: { [D(1)]: 'D' } })
+    expect(cell(0, 0).attributes('aria-selected')).toBeUndefined()
+    // 拖到表格外面放開、被中斷：都不換
+    f.down(50, 20)
+    vi.advanceTimersByTime(HOLD)
+    f.move(50, 400)
+    f.up(50, 400)
+    f.down(50, 20)
+    vi.advanceTimersByTime(HOLD)
+    f.move(50, 100)
+    f.cancel(50, 100)
+    await nextTick()
+    expect(cell(0, 0).attributes('aria-selected')).toBeUndefined()
+    expect(model.value.a[D(1)]).toBe('N')
+  })
+
+  it('交換：先點一格，再點同一天另一個人；點到別天就改拿那一格', async () => {
+    const { model, cell, modeBtn, live } = mountIt({ modelValue: { a: { [D(1)]: 'D', [D(2)]: 'E' }, b: { [D(2)]: 'N' } } })
+    await modeBtn('交換').trigger('click')
+    const tap = async (r: number, c: number) => {
+      const f = finger(cell(r, c).element)
+      f.down(100 * c + 50, 40 * r + 20)
+      f.up(100 * c + 50, 40 * r + 20)
+      await nextTick()
+    }
+    await tap(0, 0)
+    expect(live()).toContain('已拿起 王小明 11/23')
+    await tap(1, 1)
+    expect(cell(0, 0).attributes('aria-selected')).toBeUndefined()
+    expect(cell(1, 1).attributes('aria-selected')).toBe('true')
+    await tap(0, 1)
+    expect(model.value).toEqual({ a: { [D(1)]: 'D', [D(2)]: 'N' }, b: { [D(2)]: 'E' } })
+  })
+
+  it('兩根手指是要放大頁面：不填', async () => {
+    const { model, cell } = mountIt({ modelValue: {} })
+    const [a, b] = [finger(cell(0, 0).element), finger(cell(1, 0).element, 2)]
+    a.down(50, 20)
+    b.down(50, 60)
+    vi.advanceTimersByTime(HOLD * 2)
+    a.up(50, 20)
+    b.up(50, 60)
+    expect(model.value).toEqual({})
   })
 })

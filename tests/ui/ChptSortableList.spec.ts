@@ -5,6 +5,7 @@ import ChptSortableList from '@/components/library/ui/ChptSortableList.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { SortItem } from '@/components/library/shared/sortableList'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 // ---- 版面：每一列高 36、間距 4（第 i 列在 y = 40i），清單寬 300 ----
 const rects = new Map<Element, DOMRect>()
@@ -333,5 +334,73 @@ describe('ChptSortableList', () => {
     expect(en.grip('b1').attributes('aria-label')).toBe('Drag B1 (item 1 of 1)')
     await en.grip('b1').trigger('keydown', { key: ' ' })
     expect(en.live()).toBe('Picked up B1, item 1 of 1 under B')
+  })
+})
+
+describe('ChptSortableList：手指', () => {
+  beforeEach(holdTimers)
+  afterEach(() => void vi.useRealTimers())
+  const row = (w: VueWrapper, id: string) => w.find(`li[data-id="${id}"] > div`).element
+
+  it('把手放上去就能拖；名稱顯示在手指上方，不會被手指擋住', async () => {
+    const { w, ids, grip } = mountIt()
+    layout(w)
+    const f = finger(grip('b').element)
+    f.down(10, 50)
+    f.move(10, 100)
+    await nextTick()
+    const ghost = document.querySelector<HTMLElement>('[data-ghost]')!
+    expect(parseFloat(ghost.style.top)).toBeLessThan(100 - 40)
+    f.up(10, 100)
+    vi.useRealTimers()
+    await settle()
+    expect(ids()).toEqual(['a', 'c', 'b', 'd'])
+  })
+
+  it('整列可拖（handle 為 false）：直接滑是捲動，按住一下再拖才會動', async () => {
+    const { w, ids, emitted } = mountIt({ handle: false })
+    layout(w)
+    const b = row(w, 'b')
+    expect(b.classList).toContain('touch-manipulation')
+    const f = finger(b)
+    f.down(10, 50)
+    f.move(10, 75)
+    vi.advanceTimersByTime(HOLD * 2)
+    f.move(10, 100)
+    f.up(10, 100)
+    expect(emitted.change).toBeUndefined()
+    f.down(10, 50)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(document.querySelector('[data-ghost]')).not.toBeNull()
+    f.move(10, 100)
+    f.up(10, 100)
+    vi.useRealTimers()
+    await settle()
+    expect(ids()).toEqual(['a', 'c', 'b', 'd'])
+  })
+
+  it('整列可拖時，列裡的按鈕、輸入框照常操作；第二根手指、系統中斷不會改到順序', async () => {
+    const { w, ids, emitted } = mountIt({ handle: false }, { slots: { item: ({ item }: { item: SortItem }) => h('input', { 'data-note': item.id }) } })
+    layout(w)
+    pointer(w.find('[data-note="b"]').element, 'pointerdown', 10, 50)
+    pointer(window, 'pointermove', 10, 100)
+    pointer(window, 'pointerup', 10, 100)
+    expect(emitted.change).toBeUndefined()
+    const f = finger(row(w, 'b'))
+    f.down(10, 50)
+    vi.advanceTimersByTime(HOLD)
+    f.move(10, 100)
+    const other = finger(row(w, 'd'), 2)
+    other.down(10, 130)
+    other.up(10, 130)
+    await nextTick()
+    expect(document.querySelector('[data-ghost]')).not.toBeNull()
+    f.cancel(10, 100)
+    vi.useRealTimers()
+    await settle()
+    expect(document.querySelector('[data-ghost]')).toBeNull()
+    expect(emitted.change).toBeUndefined()
+    expect(ids()).toEqual(['a', 'b', 'c', 'd'])
   })
 })

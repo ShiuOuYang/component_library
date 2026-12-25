@@ -417,7 +417,7 @@ export const enUS: ChptLocale = {
     error: 'Failed to load the image',
     cropArea: 'Crop area',
     areaText: (x, y, width, height) => `Top-left ${x}, ${y}, ${width} × ${height} pixels`,
-    hint: 'Drag the box to move, drag handles to resize, drag outside to draw a new box; wheel to zoom, middle-drag to pan. Keyboard: arrows move (Shift for larger steps), + / − resize.',
+    hint: 'Drag the box to move, drag handles to resize, drag outside to draw a new box; wheel or pinch to zoom, middle-drag to pan. Keyboard: arrows move (Shift for larger steps), + / − resize.',
     preview: 'Preview',
     rotateLeft: 'Rotate left 90°',
     rotateRight: 'Rotate right 90°',
@@ -444,7 +444,7 @@ export const enUS: ChptLocale = {
     conflict: 'Conflict',
     locked: 'Locked',
     separator: ', ',
-    hint: 'Drag on empty space to create; drag an event to move, drag its bottom edge to resize. Keyboard: arrows move, Shift + Up/Down resizes, Delete removes.',
+    hint: 'Drag on empty space to create; drag an event to move, drag its bottom edge to resize (on touch, press and hold before dragging). Keyboard: arrows move, Shift + Up/Down resizes, Delete removes.',
     readonlyHint: 'Read-only: click an event for details.',
   },
   cron: {

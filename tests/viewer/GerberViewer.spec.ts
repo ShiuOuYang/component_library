@@ -559,6 +559,67 @@ describe('GerberViewer', () => {
     })
   })
 
+  describe('手機與窄畫面', () => {
+    /** 整個檢視器 width 寬；圖層面板在左邊時佔 160 */
+    function stubLayout(width: number) {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const beside = this.classList.contains('flex-1') && this.classList.contains('h-full') ? 160 : 0
+        return new DOMRect(beside, 0, width - beside, 600)
+      })
+    }
+    const layers = [{ gerberText: GERBER, name: '頂層' }, { gerberText: DRILL, name: '鑽孔' }]
+
+    it('圖照主視圖的大小畫：不會有一塊畫到圖層面板的寬度外面去', async () => {
+      stubLayout(1000)
+      const wrapper = await mountViewer({ layers })
+      expect(wrapper.find('svg').attributes('width')).toBe('840')
+      expect(wrapper.find('.gerber-viewer').classes()).not.toContain('flex-col')
+      wrapper.unmount()
+    })
+
+    it('不到 480 寬：圖層改放上面，圖例只列有的類型', async () => {
+      stubLayout(360)
+      const wrapper = await mountViewer({ layers })
+      const legend = () => wrapper.findAll('.border-green-800\\/60 span').map((s) => s.text())
+      expect(wrapper.find('.gerber-viewer').classes()).toContain('flex-col')
+      expect(wrapper.find('svg').attributes('width')).toBe('360')
+      const few = legend()
+      wrapper.unmount()
+      stubLayout(1000)
+      const wide = await mountViewer({ layers })
+      const all = wide.findAll('.border-green-800\\/60 span').map((s) => s.text())
+      expect(few.length).toBeGreaterThan(0)
+      expect(few.length).toBeLessThan(all.length)
+      expect(all).toEqual(expect.arrayContaining(few))
+      wide.unmount()
+    })
+
+    it('手指滑過去是捲動頁面，板子不動；左右拖才移動，重抓之後還在原本的地方', async () => {
+      const wrapper = await mountViewer({ gerberText: GERBER })
+      const svg = wrapper.find('svg').element as SVGSVGElement & { __zoom?: { x: number; y: number } }
+      const fire = (type: string, x: number, y: number) => svg.dispatchEvent(new PointerEvent(`pointer${type}`, { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', bubbles: true }))
+      expect(svg.style.touchAction).toBe('pan-y')
+      fire('down', 300, 300)
+      fire('move', 300, 260)
+      fire('cancel', 300, 260)
+      expect(svg.__zoom).toMatchObject({ x: 0, y: 0 })
+      fire('down', 300, 300)
+      fire('move', 315, 300)
+      fire('move', 365, 310)
+      fire('up', 365, 310)
+      expect(svg.__zoom).toMatchObject({ x: 50, y: 10 })
+      await nextTick()
+      expect(svg.style.touchAction).toBe('none')
+      ;(wrapper.vm as unknown as { reload: () => void }).reload()
+      await waitUntilLoaded(wrapper)
+      expect(svg.__zoom).toMatchObject({ x: 50, y: 10 })
+      await wrapper.setProps({ gerberText: DRILL })
+      await waitUntilLoaded(wrapper)
+      expect(svg.__zoom).toMatchObject({ x: 0, y: 0 })
+      wrapper.unmount()
+    })
+  })
+
   describe('縮放與尺寸', () => {
     it('放大、縮小、重設與雙擊重設', async () => {
       // 縮放是 d3 transition：它的時鐘是 performance.now()（真實時間），假計時器推不動，

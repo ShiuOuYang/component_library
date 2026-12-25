@@ -22,7 +22,7 @@
       </div>
       <p class="text-sm text-content-secondary mb-4">
         <strong>使用時機：</strong>需要使用者中斷當前流程並專注處理的對話（Dialog）或可並行作業的多視窗工作面板（Window）。
-        統一整合拖曳、縮放、最大化／最小化到口袋等功能。
+        統一整合拖曳、縮放、最大化／最小化到口袋等功能，用滑鼠、手指都可以。
       </p>
       <p class="text-sm text-content-secondary mb-4">
         <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptModal, ChptModalDock } from '@/components/library'</code>
@@ -280,7 +280,7 @@
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptContextMenu 右鍵選單</h2>
         <p class="text-sm text-content-secondary mb-2">
-          <strong>使用時機：</strong>表格、樹、畫布上「對這一筆做什麼」的動作。包住目標區域，在上面按右鍵（或鍵盤 Shift+F10 / 選單鍵）就在旁邊打開選單；
+          <strong>使用時機：</strong>表格、樹、畫布上「對這一筆做什麼」的動作。包住目標區域，在上面按右鍵（手指長按、鍵盤 Shift+F10 / 選單鍵）就在旁邊打開選單；
           <code>select</code> 事件會帶回點到的元素，從 <code>target.closest('tr')</code> 就知道是哪一列。項目格式與 ChptDropdown 相同，另外可以有子選單（children）與勾選項（checked）。
         </p>
         <p class="text-sm text-content-secondary mb-4">
@@ -308,7 +308,7 @@
             </table>
           </ChptContextMenu>
           <p class="mt-3 text-xs text-content-secondary" aria-live="polite">
-            在列上按右鍵（或聚焦一列後按 Shift+F10）。最近一次：<span class="font-mono">{{ ctxLog || '（尚未操作）' }}</span>
+            在列上按右鍵、用手指長按，或聚焦一列後按 Shift+F10。最近一次：<span class="font-mono">{{ ctxLog || '（尚未操作）' }}</span>
           </p>
         </div>
         <div class="mt-6">
@@ -318,7 +318,7 @@
         <ApiTable of="ChptContextMenu" title="Events" :rows="ctxEvents" />
         <ApiTable of="ChptContextMenu" title="方法（ref）" :rows="ctxMethods" />
         <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（觸控裝置沒有右鍵）。
+          <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（手機上不會想到要長按）。包住的區域裡有輸入框時，長按輸入框照樣是選字、貼上。
           鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素。
         </p>
       </DocLazy>
@@ -840,15 +840,15 @@ const ctxProps = [
   { name: 'items', type: 'ContextMenuItem[]', def: '—', desc: 'DropdownItem 加上 children?（子選單）、checked?（勾選項）' },
   { name: 'beforeOpen', type: '(ctx) => boolean | ContextMenuItem[] | void', def: '—', desc: '打開前呼叫：回傳 false 不打開，回傳陣列換掉這次的項目' },
   { name: 'label', type: 'string', def: '語系（右鍵選單）', desc: '選單的無障礙名稱' },
-  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用：右鍵照瀏覽器預設' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用：右鍵、長按照瀏覽器預設' },
 ]
 const ctxEvents = [
-  { name: 'select', params: '(item, { target, x, y })', desc: '執行一個項目；target 是右鍵點到的元素' },
+  { name: 'select', params: '(item, { target, x, y })', desc: '執行一個項目；target 是右鍵、長按點到的元素' },
   { name: 'open', params: '({ target, x, y })', desc: '選單打開' },
   { name: 'close', params: '()', desc: '選單關閉' },
 ]
 const ctxMethods = [
-  { name: 'openAt()', type: '(x: number, y: number, target?: Element | null) => Promise<void>', desc: '在視窗座標打開（例如長按時自己呼叫）' },
+  { name: 'openAt()', type: '(x: number, y: number, target?: Element | null) => Promise<void>', desc: '在視窗座標打開（例如從「更多」按鈕）' },
   { name: 'close()', type: '() => void', desc: '關閉' },
 ]
 

@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptKanban, { type KanbanColumn } from '@/components/library/ui/ChptKanban.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 type Card = { id: string; title: string; status: string; locked?: boolean }
 
@@ -238,5 +239,88 @@ describe('ChptKanban', () => {
     expect(wrapper.find('[role="region"]').attributes('aria-label')).toBe('Board')
     await wrapper.find('[data-card-key="A"]').trigger('keydown', { key: ' ' })
     expect(wrapper.find('[aria-live="assertive"]').text()).toBe('Picked up 更換吸嘴: 待處理, position 1 of 2')
+  })
+})
+
+describe('ChptKanban：手指', () => {
+  beforeEach(holdTimers)
+  afterEach(() => void vi.useRealTimers())
+
+  it('直接滑是捲動頁面：卡片不動，也不算點到', async () => {
+    const onClick = vi.fn()
+    const { w, model } = mountBoard({ onCardClick: onClick })
+    fakeLayout(w)
+    expect(card(w, 'A').classes()).toContain('touch-manipulation')
+    const f = finger(card(w, 'A').element)
+    // 還不知道要拖、要點還是要捲：不擋、不動焦點
+    expect(f.down(20, 60).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(document.body)
+    f.move(20, 85)
+    vi.advanceTimersByTime(HOLD * 2)
+    f.move(230, 85)
+    f.cancel(230, 85)
+    await nextTick()
+    expect(w.find('.is-moving').exists()).toBe(false)
+    expect(model.value).toEqual(initial())
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('按住一下就拿起來（還沒移動也看得出來），拖到另一欄放開', async () => {
+    const onMove = vi.fn()
+    const { w, model } = mountBoard({ onMove })
+    fakeLayout(w)
+    const f = finger(card(w, 'A').element)
+    f.down(20, 60)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(card(w, 'A').classes()).toContain('is-moving')
+    f.move(640, 20)
+    await nextTick()
+    expect(colTitles(w, 'done')).toEqual(['更換吸嘴'])
+    f.up(640, 20)
+    await nextTick()
+    expect(statusOf(model, 'A')).toBe('done')
+    expect(onMove).toHaveBeenCalledOnce()
+    expect(w.find('.is-moving').exists()).toBe(false)
+  })
+
+  it('按住沒移動就放開、輕點一下都算點卡片；鎖住的卡片拿不起來', async () => {
+    const onClick = vi.fn()
+    const { w, model } = mountBoard({ onCardClick: onClick, isLocked: (c: Card) => !!c.locked })
+    fakeLayout(w)
+    const a = finger(card(w, 'A').element)
+    a.down(20, 60)
+    vi.advanceTimersByTime(HOLD)
+    a.up(21, 60)
+    a.down(20, 60)
+    a.up(20, 60)
+    expect(onClick).toHaveBeenCalledTimes(2)
+    const d = finger(card(w, 'D').element)
+    d.down(430, 60)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(w.find('.is-moving').exists()).toBe(false)
+    d.move(640, 20)
+    d.up(640, 20)
+    expect(model.value).toEqual(initial())
+  })
+
+  it('拖到一半被系統中斷：放回原位；第二根手指不影響', async () => {
+    const { w, model } = mountBoard()
+    fakeLayout(w)
+    const f = finger(card(w, 'A').element)
+    f.down(20, 60)
+    vi.advanceTimersByTime(HOLD)
+    f.move(640, 20)
+    const other = finger(card(w, 'C').element, 2)
+    other.down(230, 60)
+    other.move(430, 60)
+    other.up(430, 60)
+    await nextTick()
+    expect(colTitles(w, 'done')).toEqual(['更換吸嘴'])
+    f.cancel(640, 20)
+    await nextTick()
+    expect(model.value).toEqual(initial())
+    expect(colTitles(w, 'todo')).toEqual(['更換吸嘴', '校正 AOI'])
   })
 })

@@ -295,8 +295,7 @@
         <ApiTable of="ChptImageViewer" title="ChptImageViewer Props / Events" :rows="viewerProps" />
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>alt 是必填 —— 描述圖片內容（「焊點橋接」），純裝飾的圖傳 <code>alt=""</code>。
-          檢視器是模態 dialog：焦點困在裡面、背景不捲動、關閉後回到原本的縮圖；← → 切換、+／− 或滾輪縮放、0 重設、R 旋轉、Esc 關閉，
-          放大後可拖曳移動。
+          檢視器是模態 dialog：焦點困在裡面、背景不捲動、關閉後回到原本的縮圖；← → 切換、+／− 或滾輪縮放、0 重設、R 旋轉、Esc 關閉，放大後可拖曳移動。用手指時左右滑換張、兩指縮放、點兩下放大點到的地方。
         </p>
       </DocLazy>
     </section>
@@ -764,7 +763,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptOrgChart 組織圖</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>組織架構、產線責任歸屬（誰負責哪一線、哪一站）、簽核層級。節點下方的數字是底下有幾個節點，點一下展開或收合（被點的節點不會跳走）；
-          拖曳平移、Ctrl + 滾輪 / 雙指 / 按鈕縮放；搜尋會自動展開上層並把結果移到畫面中央，Enter 跳下一個。方向鍵沿著樹移動、Enter 選取、空白鍵展開收合。可下載 PNG。
+          拖曳平移、Ctrl + 滾輪 / 雙指 / 按鈕縮放（手指上下滑是捲動頁面，移動或縮放過之後才是移動圖，按「全部顯示」恢復）；搜尋會自動展開上層並把結果移到畫面中央，Enter 跳下一個。方向鍵沿著樹移動、Enter 選取、空白鍵展開收合。可下載 PNG。
         </p>
         <p class="text-sm text-content-secondary mb-4">
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptOrgChart, orgFromFlat } from '@/components/library'</code>

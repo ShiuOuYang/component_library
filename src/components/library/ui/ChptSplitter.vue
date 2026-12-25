@@ -22,18 +22,22 @@
       class="group relative flex shrink-0 items-center justify-center bg-stroke-light transition-colors focus:outline-none focus-visible:bg-stroke-focus"
       :class="[
         horizontal ? 'w-px' : 'h-px',
-        props.disabled ? '' : horizontal ? 'cursor-col-resize hover:bg-stroke-focus' : 'cursor-row-resize hover:bg-stroke-focus',
+        props.disabled ? '' : horizontal ? 'cursor-col-resize touch-none hover:bg-stroke-focus' : 'cursor-row-resize touch-none hover:bg-stroke-focus',
         dragging ? '!bg-stroke-focus' : '',
       ]"
       @pointerdown="onPointerDown"
       @keydown="onKeydown"
       @dblclick="toggleCollapse"
     >
-      <!-- 實際可以抓的範圍比 1px 線寬大（至少 8px），手柄點點只是提示 -->
-      <span class="absolute" :class="horizontal ? '-inset-x-1 inset-y-0' : '-inset-y-1 inset-x-0'" aria-hidden="true"></span>
+      <!-- 實際可以抓的範圍比 1px 線寬大（滑鼠至少 8px、手指 24px），手柄點點只是提示（用手指時一直看得到） -->
+      <span
+        class="absolute"
+        :class="horizontal ? '-inset-x-1 inset-y-0 [@media(pointer:coarse)]:-inset-x-3' : '-inset-y-1 inset-x-0 [@media(pointer:coarse)]:-inset-y-3'"
+        aria-hidden="true"
+      ></span>
       <span
         v-if="!props.disabled"
-        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         :class="[horizontal ? 'flex-col' : 'flex-row', dragging ? 'opacity-100' : '']"
         aria-hidden="true"
       >
@@ -50,6 +54,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
 import { useLocale } from '../shared/config'
+import { isTouch } from '../shared/touchDrag'
 
 /**
  * ChptSplitter（CHPT 主題） - 可拖曳調整的分割面板
@@ -165,23 +170,34 @@ let cleanup: (() => void) | null = null
 function onPointerDown(event: PointerEvent): void {
   if (props.disabled || event.button !== 0 || !root.value) return
   event.preventDefault()
+  // 拖到一半又碰到第二根手指：不理它
+  if (dragging.value && isTouch(event)) return
+  cleanup?.()
   ;(event.currentTarget as HTMLElement).focus()
   dragging.value = true
+  const { pointerId } = event
+  const before = size.value
   const rect = root.value.getBoundingClientRect()
   const move = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
     const ratio = horizontal.value ? (e.clientX - rect.left) / rect.width : (e.clientY - rect.top) / rect.height
     set(ratio * 100)
   }
-  const up = () => {
-    dragging.value = false
+  const up = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
     cleanup?.()
-    emit('resize-end', size.value)
+    // 被系統中斷（來電、切換程式的手勢）：回到拖之前的大小
+    if (e.type === 'pointercancel') set(before)
+    else emit('resize-end', size.value)
   }
   window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up, { once: true })
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', up)
   cleanup = () => {
+    dragging.value = false
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', up)
     cleanup = null
   }
 }

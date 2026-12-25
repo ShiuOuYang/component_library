@@ -51,18 +51,24 @@
 
         <!-- 圖片 -->
         <div
-          class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
-          :class="scale > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''"
+          ref="area"
+          class="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden"
+          :class="scale > 1 ? (gestures.pressed.value ? 'cursor-grabbing' : 'cursor-grab') : ''"
           @pointerdown="onPointerDown"
-          @click.self="close"
+          @pointermove="gestures.move"
+          @pointerup="gestures.up"
+          @pointercancel="gestures.cancel"
+          @dblclick="gestures.dblclick"
+          @click="onAreaClick"
         >
           <img
+            ref="picture"
             :key="current.src"
             :src="current.src"
             :alt="currentAlt"
             draggable="false"
             class="max-h-full max-w-full select-none object-contain transition-transform duration-150"
-            :class="dragging ? '!transition-none' : ''"
+            :class="gestures.dragging.value ? '!transition-none' : ''"
             :style="{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale}) rotate(${rotation}deg)` }"
           />
 
@@ -72,6 +78,7 @@
             :aria-label="t.common.prev"
             class="absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             @click="go(-1)"
+            @dblclick.stop
           >
             <ChptIcon :size="28" color="current">chevron_left</ChptIcon>
           </button>
@@ -81,25 +88,29 @@
             :aria-label="t.common.next"
             class="absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             @click="go(1)"
+            @dblclick.stop
           >
             <ChptIcon :size="28" color="current">chevron_right</ChptIcon>
           </button>
         </div>
 
         <!-- 縮圖列 -->
-        <div v-if="images.length > 1 && props.thumbnails" class="flex justify-center gap-2 overflow-x-auto p-3" role="group" :aria-label="t.imageViewer.thumbnails">
-          <button
-            v-for="(img, i) in images"
-            :key="`${img.src}-${i}`"
-            type="button"
-            :aria-label="t.imageViewer.item(i + 1, img.alt ?? '')"
-            :aria-current="i === index ? 'true' : undefined"
-            class="size-14 shrink-0 overflow-hidden rounded-md ring-2 transition focus:outline-none focus-visible:ring-white"
-            :class="i === index ? 'ring-white' : 'ring-transparent opacity-60 hover:opacity-100'"
-            @click="show(i)"
-          >
-            <img :src="img.src" alt="" class="size-full object-cover" />
-          </button>
+        <div v-if="images.length > 1 && props.thumbnails" ref="strip" class="overflow-x-auto p-3" role="group" :aria-label="t.imageViewer.thumbnails">
+          <!-- 用 mx-auto 置中：justify-center 在張數多到放不下時，最前面幾張會跑到左邊捲不到的地方 -->
+          <div class="mx-auto flex w-max gap-2">
+            <button
+              v-for="(img, i) in images"
+              :key="`${img.src}-${i}`"
+              type="button"
+              :aria-label="t.imageViewer.item(i + 1, img.alt ?? '')"
+              :aria-current="i === index ? 'true' : undefined"
+              class="size-14 shrink-0 overflow-hidden rounded-md ring-2 transition focus:outline-none focus-visible:ring-white"
+              :class="i === index ? 'ring-white' : 'ring-transparent opacity-60 hover:opacity-100'"
+              @click="show(i)"
+            >
+              <img :src="img.src" alt="" class="size-full object-cover" />
+            </button>
+          </div>
         </div>
       </div>
     </Transition>
@@ -110,8 +121,10 @@
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { isTouch } from '../shared/touchDrag'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { useViewGestures, type Spot } from '../shared/viewGestures'
 
 /**
  * ChptImageViewer（CHPT 主題） - 全螢幕圖片檢視
@@ -122,8 +135,9 @@ import { useLocale } from '../shared/config'
  * ```
  *
  * 操作：
- *   - ← → 上 / 下一張，+ / − 或滾輪縮放，0 重設，R 旋轉，Esc 關閉
- *   - 放大後可以拖曳移動
+ *   - ← → 上 / 下一張，+ / − 或滾輪縮放（對著游標的位置），0 重設，R 旋轉，Esc 關閉
+ *   - 點兩下放大那個位置、再點兩下還原；放大後可以拖曳移動（不會整張拖出畫面）
+ *   - 手指：兩指縮放、左右滑換上 / 下一張
  *   - 點圖片外的空白處關閉
  * 無障礙：模態 dialog（焦點困在裡面、背景不捲動、關閉後焦點回到原本的元素），
  * 目前第幾張與說明文字以 live region 報讀。
@@ -165,6 +179,9 @@ const emit = defineEmits<{
 
 const panel = useTemplateRef<HTMLElement>('panel')
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
+const area = useTemplateRef<HTMLElement>('area')
+const picture = useTemplateRef<HTMLImageElement>('picture')
+const strip = useTemplateRef<HTMLElement>('strip')
 
 const images = computed<ViewerImage[]>(() => props.images.map((img) => (typeof img === 'string' ? { src: img } : img)))
 const index = ref(props.index)
@@ -189,40 +206,98 @@ function reset(): void {
   offset.y = 0
 }
 
-function zoom(factor: number): void {
-  const next = Math.min(props.maxScale, Math.max(props.minScale, +(scale.value * factor).toFixed(3)))
-  scale.value = next
-  if (next <= 1) {
+/** 圖片的邊緣最多離開畫面邊緣這麼多（px）：左右的按鈕會蓋住邊緣，要能挪出來看 */
+const SPARE = 64
+
+/** 移到這裡（圖片中心離畫面中心多遠）；不會整張拖出畫面 */
+function place(x: number, y: number): void {
+  const img = picture.value
+  const box = area.value
+  const lying = rotation.value % 180 !== 0
+  const limit = (size = 0, room = 0) => (room ? Math.max(0, (size * scale.value - room) / 2 + SPARE) : Infinity)
+  const maxX = limit(lying ? img?.offsetHeight : img?.offsetWidth, box?.clientWidth)
+  const maxY = limit(lying ? img?.offsetWidth : img?.offsetHeight, box?.clientHeight)
+  offset.x = Math.min(maxX, Math.max(-maxX, x))
+  offset.y = Math.min(maxY, Math.max(-maxY, y))
+}
+
+/** 縮放到 next 倍，at（離畫面中心多遠）底下的東西留在原地；不給時以畫面中心縮放 */
+function zoomTo(next: number, at: Spot = { x: 0, y: 0 }): void {
+  const before = scale.value
+  scale.value = Math.min(props.maxScale, Math.max(props.minScale, next))
+  if (scale.value <= 1) {
     offset.x = 0
     offset.y = 0
+    return
   }
+  const f = scale.value / before
+  place(at.x - (at.x - offset.x) * f, at.y - (at.y - offset.y) * f)
+}
+function zoom(factor: number, at?: Spot): void {
+  zoomTo(+(scale.value * factor).toFixed(3), at)
+}
+/** 從圖片區左上角算的位置 → 離中心多遠 */
+function fromCenter({ x, y }: Spot): Spot {
+  return { x: x - (area.value?.clientWidth ?? 0) / 2, y: y - (area.value?.clientHeight ?? 0) / 2 }
 }
 
 function rotate(): void {
   rotation.value = (rotation.value + 90) % 360
+  // 躺著跟直著的邊界不一樣
+  place(offset.x, offset.y)
 }
 
 function onWheel(event: WheelEvent): void {
-  zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15)
+  const box = area.value?.getBoundingClientRect()
+  zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, fromCenter({ x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }))
 }
 
-const dragging = ref(false)
+// ---- 拖曳、兩指縮放、點兩下、左右滑換張 ----
+
+/** 沒放大時手指左右滑了多少：超過一段就換張 */
+let swipe = 0
+const SWIPE = 48
+
+const gestures = useViewGestures({
+  // 全螢幕的檢視後面沒有要捲的東西
+  scrolls: () => false,
+  save: () => {
+    swipe = 0
+    return { scale: scale.value, x: offset.x, y: offset.y }
+  },
+  restore: (v) => {
+    scale.value = v.scale
+    offset.x = v.x
+    offset.y = v.y
+  },
+  drag: (dx, dy, _at, event) => {
+    if (scale.value > 1) place(offset.x + dx, offset.y + dy)
+    else if (isTouch(event) && images.value.length > 1) {
+      swipe += dx
+      // 前後沒有了：拉得動一點點，看得出到底了
+      offset.x = canGo(swipe < 0 ? 1 : -1) ? swipe : swipe / 4
+    }
+  },
+  pinch: (factor, at, dx, dy) => {
+    swipe = 0
+    // 先以手指原本的中間點縮放，再跟著手指移動
+    zoomTo(scale.value * factor, fromCenter({ x: at.x - dx, y: at.y - dy }))
+    if (scale.value > 1) place(offset.x + dx, offset.y + dy)
+  },
+  end: () => {
+    if (!swipe) return
+    const dir = swipe < 0 ? 1 : -1
+    offset.x = 0
+    if (Math.abs(swipe) > SWIPE && canGo(dir)) go(dir)
+  },
+  double: (at) => (scale.value > 1 ? zoomTo(1) : zoomTo(Math.min(props.maxScale, 2.5), fromCenter(at))),
+})
 function onPointerDown(event: PointerEvent): void {
-  if (scale.value <= 1 || event.button !== 0) return
-  if ((event.target as HTMLElement).closest('button')) return
-  dragging.value = true
-  const start = { x: event.clientX - offset.x, y: event.clientY - offset.y }
-  const move = (e: PointerEvent) => {
-    offset.x = e.clientX - start.x
-    offset.y = e.clientY - start.y
-  }
-  const up = () => {
-    dragging.value = false
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
+  if (!(event.target as HTMLElement).closest('button')) gestures.down(event)
+}
+function onAreaClick(event: MouseEvent): void {
+  // 點圖片外的空白處關閉；從空白處開始拖的，放開時不要關掉
+  if (!gestures.consumeClick() && event.target === event.currentTarget) close()
 }
 
 // ---- 切換 ----
@@ -240,6 +315,20 @@ function show(i: number): void {
 function go(dir: 1 | -1): void {
   show(index.value + dir)
 }
+function canGo(dir: 1 | -1): boolean {
+  return props.loop || !!images.value[index.value + dir]
+}
+
+// 縮圖很多時，現在這張的縮圖要看得到
+watch(
+  index,
+  (i) => {
+    const row = strip.value
+    const thumb = row?.firstElementChild?.children[i] as HTMLElement | undefined
+    if (row && thumb) row.scrollTo?.({ left: thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2, behavior: 'smooth' })
+  },
+  { flush: 'post' }
+)
 
 function close(): void {
   emit('update:open', false)

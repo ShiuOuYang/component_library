@@ -1232,6 +1232,24 @@
 
 ### 變更
 
+- **能拖的元件用手指也拖得動，手指放在上面往上下滑，頁面照樣捲**（手機、平板），不用另外設定。滑鼠照舊，按下去就能拖：
+  - 按住一下再拖，直接滑是捲動：`ChptKanban` 的卡片、`ChptSortableList` 整列都能拖的（`:handle="false"`）、`ChptScheduler` 的事件與空白處。
+    以前手指一動就拿起來，這些東西佔滿手機畫面時頁面滑不動。`ChptScheduler` 的空白處點一下還是照預設長度建立。
+  - `ChptExcelEditor` 按住一下再拖是選取範圍，填滿的把手、欄寬、列高也拉得動；`ChptModal` 視窗模式可以移動、改大小；
+    `ChptDashboardGrid` 可以搬卡片、改大小。這些以前只有滑鼠能用。
+  - `ChptSplitter` 的分隔線一路拖到底，以前拖一小段就停住。
+  - 還沒放大、移動過的 `ChptOrgChart` 與 `ChptImageCompare`，手指上下滑是捲動頁面；之後往哪裡滑都是移動圖，按「全部顯示」「顯示整張」恢復。
+  - `ChptImageCropper` 的框外、`ChptTimeScrubber` 的軌道，手指上下滑是捲動頁面，以前頁面不動，還會重畫裁切框、改掉時間；`ChptSlider` 區間的軌道，手指滑過去不會改到值。
+  - `ChptContextMenu` 用手指長按也會打開。iPhone、iPad 不會送右鍵事件，以前打不開。
+  - `ChptImageViewer` 左右滑換張、兩指縮放、點兩下放大點到的地方（滑鼠也可以），滾輪對著游標縮放；放大後拖曳不會整張拖出畫面。
+  - 在自己的測試裡用 `mousedown`、`mousemove`、`mouseup` 模擬拖 `ChptModal` 視窗，或 `ChptExcelEditor` 的填滿把手、欄寬、列高的，要改送 `pointerdown`、`pointermove`、`pointerup`。
+- **拖到邊緣會自己捲**，滑鼠、手指都會：`ChptKanban`、`ChptSortableList`、`ChptScheduler`、`ChptDashboardGrid`，以及 `ChptExcelEditor` 選取範圍與填滿時。
+- **`GerberViewer`、`PcbLayout` 用手指也能看，手機上也放得下**：
+  - 兩指縮放、左右滑移動；還沒放大時，手指上下滑是捲動頁面。
+  - 點兩下放大點到的地方，再點兩下回到整張。以前滑鼠點兩下只有回到整張。
+  - 寬度不到 480px 時，圖層改排在圖的上面，圖例只留需要的，不會蓋住半張圖。
+- **`ChptExcelEditor` 唯讀時也能用滑鼠選取範圍、複製**：以前設了 `:editable="false"`，點格子沒有反應。
+
 - **用注音、拼音打字不會被打斷、不會誤觸**，所有元件都適用，不用另外設定：
   - 選字時按的 Enter、Esc、方向鍵、Tab 是輸入法在用的，不會送出、選選項、換格子或關掉視窗（`ChptSelect`、`ChptAutocomplete`、`ChptInputTag`、`ChptTable`、`ChptConfirmHost`、`ChptCommandPalette`、`ChptExcelEditor`、圖表的搜尋框等三十多個）。
     Safari 是選好字才送 Enter，也認得。
@@ -1681,6 +1699,26 @@
 
 ### 修正
 
+- **拖到一半被中斷（來電、跳出通知、瀏覽器改成捲動）會放回原位**：
+  - `ChptSplitter`、`ChptTable` 的欄寬、`ChptImageViewer`：以前手指離開之後還停在拖曳中，下次碰到畫面又繼續跟著跑。
+  - `ChptImageCompare` 的分隔線、`ChptImageCropper` 的框、`ChptTimeScrubber` 的時間與範圍、`ChptOrgChart`、`ChptSortableList`：以前停在中斷的地方，當成已經放開。
+- **`GerberViewer`、`PcbLayout` 的圖會被切掉右邊一塊**：左邊有圖層面板時沒扣掉它的寬度，圖有 160px 畫到外面去。
+- **`GerberViewer`、`PcbLayout` 放大之後，容器變寬窄、重新載入，會留在原本看的地方**：以前回到整張，再滾一下滾輪又突然跳到更大。
+- **`GerberViewer` 沒有接在一起的走線之間不會多出一條斜線**，繞一整圈的圓弧也畫得出來。
+- **`ChptModal` 視窗模式**：比畫面大的視窗縮小後放在正中間，以前貼在左上角；拉超過 `maxWidth`、`maxHeight` 時，視窗的位置不會跟著跑。
+- **`ChptImageViewer`**：縮圖多到放不下時，最前面幾張捲得到了，換張時現在這張的縮圖也會捲到看得到的地方；從圖的旁邊開始拖、拖到圖外面才放開，不會把檢視器關掉。
+- **`ChptExcelEditor`**：
+  - 用鍵盤移動時，選到的格子不會被欄標題、列標題、凍結的列與欄蓋住。
+  - 拖曳選取經過標題、拖到表格外面時，選到最靠近的那一格，以前停住不動。
+  - 只按一下欄寬、列高的把手（沒有拉）不會多出一步復原。
+- **`ChptSortableList` 整列都能拖時，列裡的輸入框可以用滑鼠選字**，在按鈕、輸入框上按著移動不會把整列拿起來。
+- **範例元件**（在 `src/examples`，已經複製到專案的要自己更新）：
+  - `ChptDefectAnnotator`：手指滑過照片是捲動頁面，以前會多一個標記。
+  - `ChptShiftRoster`：手指滑過去不會改到班別；用手指也能填一整段、交換，以前只能點一格。
+  - `ChptLabelDesigner`：手指滑過標籤是捲動頁面；手機上畫布不會超出卡片；放大之後左邊捲得到。
+  - `ChptFloorPlan`：手指上下滑是捲動頁面，移動或縮放過之後才是移動圖。
+  - `ChptWorkInstruction`：用滑鼠選一段文字不會翻頁。
+
 - **放在元件裡的輸入框打不出空白、方向鍵沒有作用，按鈕按 Enter 沒有反應**：`ChptTree`（`label`、`extra`）、`ChptMasterDetail`（`item`）、`ChptOrgChart`（`node`）、`ChptCalendar`（`date-cell`）、`ChptCarousel`、`ChptTour`（`content`）、
   整列可拖的 `ChptSortableList`、範例 `ChptEquipmentWall`（`extra`），以及用 `useSelection` 的 `handleKey` 做的清單（在列裡的輸入框按 Ctrl + A 會變成全選清單）。
 - **`ChptExcelEditor`** 在公式列按 Tab 沒有反應，焦點也出不去；現在跟 Excel 一樣，收下內容並移到右邊那一格（Shift + Tab 往左）。
@@ -1952,6 +1990,9 @@
 
 ### 文件與工具
 
+- `GerberViewer`、`PcbLayout` 的文件頁有可以操作的示範了；這兩頁與 `Whiteboard` 頁的程式碼範例正常換行，以前擠成一行、中間夾著 `\n`。
+- 最佳實踐新增「拖曳與縮放：手機與平板」：手指在元件上怎麼操作，以及自己寫會拖的東西時要注意什麼。
+- `tests/shared/touchRules.spec.ts` 檢查會拖的元件：不能只聽滑鼠事件，要處理 `pointercancel`、要設 `touch-action`。
 - **打字不會被打斷的檢查**：`tests/shared/typingRules.spec.ts` 檢查所有元件與範例 —— 打字的輸入框用 `v-value` 不用 `:value`、`v-model` 有加 `v-live`、輸入框上與外層的按鍵處理有分辨輸入法、沒有用 `@keyup.enter`；
   `tests/ui/typing.spec.ts` 對三十多個輸入框逐一模擬組字與選字。寫法見〈最佳實踐：無障礙〉與 README「打字不會被打斷」。
 - `<template v-if>` 上寫 `:key` 沒有作用（Vue 會忽略），`tests/shared/deadDirectives.spec.ts` 會抓出來。

@@ -63,7 +63,7 @@
       </div>
     </div>
 
-    <div class="grid gap-3" :class="props.showPanel ? 'lg:grid-cols-[minmax(0,1fr)_17rem]' : ''">
+    <div class="grid grid-cols-1 gap-3" :class="props.showPanel ? 'lg:grid-cols-[minmax(0,1fr)_17rem]' : ''">
       <!-- 畫布 -->
       <div
         ref="wrapRef"
@@ -76,19 +76,20 @@
         data-canvas-wrap
         @keydown="onKey"
       >
-        <div class="flex min-h-full min-w-full items-center justify-center p-6">
+        <!-- 🔧 w-max：標籤比畫布寬時從左邊開始放；置中的話超出左邊的部分捲不到 -->
+        <div class="flex min-h-full w-max min-w-full items-center justify-center p-6">
           <svg
             ref="svgRef"
             :width="doc.width * scale"
             :height="doc.height * scale"
             :viewBox="`0 0 ${doc.width} ${doc.height}`"
             class="block shrink-0 shadow-md"
-            :class="editable ? 'touch-none select-none' : ''"
+            :class="editable ? 'touch-manipulation select-none' : ''"
             data-label-svg
             @pointerdown="onBgDown"
             @pointermove="onMove"
             @pointerup="onUp"
-            @pointercancel="onUp"
+            @pointercancel="onCancel"
           >
             <defs>
               <pattern :id="gridId" :width="props.grid" :height="props.grid" patternUnits="userSpaceOnUse">
@@ -101,7 +102,7 @@
               v-for="el in doc.elements"
               :key="el.id"
               :data-el="el.id"
-              :class="editable && !el.locked ? 'cursor-move' : editable ? 'cursor-default' : ''"
+              :class="[editable && !el.locked ? 'cursor-move' : editable ? 'cursor-default' : '', canEdit && !el.locked && selection.includes(el.id) ? 'block touch-none' : '']"
               @pointerdown.stop="onElDown($event, el)"
             >
               <!-- elementSvg 產生的 SVG 片段：文字與屬性都已跳脫（同一份也用於匯出與列印），不含使用者的原始 HTML -->
@@ -126,9 +127,27 @@
                 data-selection
               />
               <template v-if="handlesFor">
+                <!-- 觸控螢幕：很細的線、很小的字，旁邊一點也拖得動；控制點四周也按得到 -->
+                <rect
+                  v-bind="moveArea(handlesFor)"
+                  fill="transparent"
+                  class="hidden touch-none [@media(pointer:coarse)]:block"
+                  data-move-area
+                  @pointerdown.stop="onElDown($event, handlesFor)"
+                />
+                <rect
+                  v-for="hd in handleAreas"
+                  :key="`a${hd}`"
+                  v-bind="handleArea(hd)"
+                  fill="transparent"
+                  class="hidden touch-none [@media(pointer:coarse)]:block"
+                  :data-handle-area="hd"
+                  @pointerdown.stop="onHandleDown($event, hd)"
+                />
                 <rect
                   v-for="hd in HANDLES"
                   :key="hd"
+                  class="block touch-none"
                   :x="handlePos(hd).x - HS / scale / 2"
                   :y="handlePos(hd).y - HS / scale / 2"
                   :width="HS / scale"
@@ -366,6 +385,7 @@ import {
   type ResizeHandle,
 } from '@/examples/utils/labelDesigner'
 import { downloadBlob } from '@/components/library/shared/download'
+import { isTouch, useEdgeScroll, useTouchHold } from '@/components/library/shared/touchDrag'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
@@ -607,45 +627,79 @@ function reorder(to: 'front' | 'back' | 'forward' | 'backward'): void {
 
 // ---- 拖曳移動 / 改大小 ----
 type Drag =
-  | { kind: 'move'; start: { x: number; y: number }; before: LabelDoc; ids: string[]; box: { x: number; y: number; w: number; h: number }; moved: boolean }
-  | { kind: 'resize'; start: { x: number; y: number }; before: LabelDoc; id: string; handle: ResizeHandle; moved: boolean }
+  | { kind: 'move'; pointerId: number; start: { x: number; y: number }; before: LabelDoc; ids: string[]; box: { x: number; y: number; w: number; h: number }; moved: boolean }
+  | { kind: 'resize'; pointerId: number; start: { x: number; y: number }; before: LabelDoc; id: string; handle: ResizeHandle; moved: boolean }
 let drag: Drag | null = null
+/** 手指按下，還不知道要做什麼：放開時沒滑走才算點一下 */
+let tap: { pointerId: number; x: number; y: number; run: () => void } | null = null
+const hold = useTouchHold(() => wrapRef.value)
+/** 畫布放大之後，拖到邊緣自己捲 */
+const edge = useEdgeScroll(() => wrapRef.value)
 const guides = ref<{ x: number[]; y: number[] }>({ x: [], y: [] })
 function toMm(e: { clientX: number; clientY: number }) {
   const r = svgRef.value!.getBoundingClientRect()
   return { x: (e.clientX - r.left) / scale.value, y: (e.clientY - r.top) / scale.value }
 }
-function onBgDown(): void {
-  if (previewing.value) return
-  // 🔧 先把焦點移過來：屬性改到一半的先收下，不然面板收起來時字就不見了
-  wrapRef.value?.focus({ preventScroll: true })
-  setSelection([])
+function dropTap(): void {
+  hold.release()
+  tap = null
+}
+function onBgDown(e: PointerEvent): void {
+  if (previewing.value || drag) return
+  const clear = () => {
+    // 🔧 先把焦點移過來：屬性改到一半的先收下，不然面板收起來時字就不見了
+    wrapRef.value?.focus({ preventScroll: true })
+    setSelection([])
+  }
+  // 手指滑過去是捲動，點一下才取消選取
+  if (isTouch(e)) tap = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, run: clear }
+  else clear()
 }
 function onElDown(e: PointerEvent, el: LabelElement): void {
-  if (previewing.value) return
+  if (previewing.value || drag) return
   if (e.pointerType === 'mouse' && e.button !== 0) return
-  wrapRef.value?.focus({ preventScroll: true })
   const additive = e.shiftKey || e.metaKey || e.ctrlKey
-  if (additive) pick(el.id, true)
-  else if (!selection.value.includes(el.id)) setSelection([el.id])
-  if (!canEdit.value) return
-  const ids = selection.value.filter((id) => !doc.value.elements.find((x) => x.id === id)!.locked)
-  if (!ids.length) return
-  svgRef.value?.setPointerCapture?.(e.pointerId)
-  drag = { kind: 'move', start: toMm(e), before: doc.value, ids, box: boundsOf(doc.value.elements.filter((x) => ids.includes(x.id)))!, moved: false }
+  const choose = () => {
+    wrapRef.value?.focus({ preventScroll: true })
+    if (additive) pick(el.id, true)
+    else if (!selection.value.includes(el.id)) setSelection([el.id])
+  }
+  const grab = () => {
+    choose()
+    if (!canEdit.value) return
+    const ids = selection.value.filter((id) => !doc.value.elements.find((x) => x.id === id)!.locked)
+    if (!ids.length) return
+    svgRef.value?.setPointerCapture?.(e.pointerId)
+    drag = { kind: 'move', pointerId: e.pointerId, start: toMm(e), before: doc.value, ids, box: boundsOf(doc.value.elements.filter((x) => ids.includes(x.id)))!, moved: false }
+  }
+  // 選取中的直接拖；還沒選取的，手指滑過去是捲動、點一下是選取、按住一下才拿起來
+  if (!isTouch(e) || (canEdit.value && !el.locked && selection.value.includes(el.id))) {
+    grab()
+    return
+  }
+  tap = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, run: choose }
+  if (canEdit.value) {
+    const lift = () => {
+      tap = null
+      grab()
+    }
+    hold.press(e, lift, dropTap)
+  }
 }
 function onHandleDown(e: PointerEvent, handle: ResizeHandle): void {
-  if (!handlesFor.value) return
+  if (!handlesFor.value || drag) return
   svgRef.value?.setPointerCapture?.(e.pointerId)
-  drag = { kind: 'resize', start: toMm(e), before: doc.value, id: handlesFor.value.id, handle, moved: false }
+  drag = { kind: 'resize', pointerId: e.pointerId, start: toMm(e), before: doc.value, id: handlesFor.value.id, handle, moved: false }
 }
 function onMove(e: PointerEvent): void {
-  if (!drag) return
+  if (tap?.pointerId === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) dropTap()
+  if (!drag || drag.pointerId !== e.pointerId) return
   const p = toMm(e)
   let dx = p.x - drag.start.x
   let dy = p.y - drag.start.y
-  if (!drag.moved && Math.hypot(dx, dy) * scale.value < 3) return
+  if (!drag.moved && Math.hypot(dx, dy) * scale.value < (isTouch(e) ? 6 : 3)) return
   drag.moved = true
+  edge.track(e, onMove)
   const D = drag.before
   if (drag.kind === 'move') {
     const b = drag.box
@@ -681,18 +735,61 @@ function onMove(e: PointerEvent): void {
     doc.value = updateElement(D, el.id, clampInside(box, D))
   }
 }
-function onUp(): void {
-  if (!drag) return
+/** 放開或中斷：收尾，回傳剛剛在拖的 */
+function endDrag(e: PointerEvent): Drag | null {
+  if (drag?.pointerId !== e.pointerId) return null
   const d = drag
   drag = null
+  hold.release()
+  edge.stop()
   guides.value = { x: [], y: [] }
-  if (d.moved) commit(doc.value, d.before)
+  return d
+}
+function onUp(e: PointerEvent): void {
+  if (tap?.pointerId === e.pointerId) {
+    const { run } = tap
+    dropTap()
+    run()
+    return
+  }
+  const d = endDrag(e)
+  if (d?.moved) commit(doc.value, d.before)
+}
+/** 手指改成捲動、來電…：不算，拖到一半的放回原位 */
+function onCancel(e: PointerEvent): void {
+  if (tap?.pointerId === e.pointerId) dropTap()
+  const d = endDrag(e)
+  if (d?.moved) doc.value = d.before
 }
 function handlePos(h: ResizeHandle): { x: number; y: number } {
   const el = handlesFor.value!
   const x = h.includes('w') ? el.x : h.includes('e') ? el.x + el.w : el.x + el.w / 2
   const y = h.includes('n') ? el.y : h.includes('s') ? el.y + el.h : el.y + el.h / 2
   return { x, y }
+}
+/** 手指拖得到的範圍：至少這麼寬、這麼高（px） */
+function moveArea(el: LabelElement): { x: number; y: number; width: number; height: number } {
+  const [dx, dy] = [el.w, el.h].map((size) => Math.max(0, 36 / scale.value - size) / 2)
+  return { x: el.x - dx, y: el.y - dy, width: el.w + dx * 2, height: el.h + dy * 2 }
+}
+/** 邊上的控制點，那一邊夠長才放大；很短的話四個角就夠了，中間留給拖曳 */
+const handleAreas = computed(() => {
+  const roomy = (size: number) => size * scale.value >= 56
+  const el = handlesFor.value
+  return el ? HANDLES.filter((h) => h.length === 2 || roomy(h === 'n' || h === 's' ? el.w : el.h)) : []
+})
+/** 控制點按得到的範圍：往外多、往裡少，元素很小的時候中間還留得下來拖 */
+function handleArea(h: ResizeHandle): { x: number; y: number; width: number; height: number } {
+  const el = handlesFor.value!
+  const p = handlePos(h)
+  const span = (at: number, size: number, before: boolean, after: boolean): [number, number] => {
+    const inner = Math.min((before || after ? 8 : 14) / scale.value, size / 4)
+    const outer = before || after ? 18 / scale.value : inner
+    return [at - (before ? outer : inner), outer + inner]
+  }
+  const [x, width] = span(p.x, el.w, h.includes('w'), h.includes('e'))
+  const [y, height] = span(p.y, el.h, h.includes('n'), h.includes('s'))
+  return { x, y, width, height }
 }
 
 // ---- 鍵盤 ----

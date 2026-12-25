@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptScheduler from '@/components/library/ui/ChptScheduler.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { SchedEvent } from '@/components/library/shared/scheduler'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 /** 2026-11-24（二）10:30 */
 const NOW = new Date(2026, 10, 24, 10, 30).getTime()
@@ -321,5 +322,81 @@ describe('ChptScheduler', () => {
     await en.btn('Open day view for Tue 11/24').trigger('click')
     expect(en.title()).toBe('Tue, 2026/11/24')
     expect(en.evEl('c').attributes('aria-label')).toBe('AOI 調整, 13:00–14:00, Tue 11/24, m2')
+  })
+})
+
+describe('ChptScheduler：手指', () => {
+  beforeEach(holdTimers)
+  const slot = (from: number, to: number) => ({ start: from, end: to })
+
+  it('滑過去是捲動：不建立、不移動', () => {
+    const { cols, evEl, emitted } = mountIt()
+    expect(cols()[1].classes()).toContain('touch-manipulation')
+    const f = finger(cols()[1].element)
+    f.down(150, yOf(10))
+    f.move(150, yOf(10, 30))
+    vi.advanceTimersByTime(HOLD * 2)
+    f.move(150, yOf(12))
+    f.cancel(150, yOf(12))
+    const e = finger(evEl('a').element)
+    e.down(50, yOf(9))
+    e.move(50, yOf(9, 40))
+    e.up(50, yOf(9, 40))
+    expect(emitted.create).toBeUndefined()
+    expect(emitted.change).toBeUndefined()
+  })
+
+  it('點一下用預設長度建立；按住再拖是自己決定時段，按住時就看得到', async () => {
+    const { cols, emitted } = mountIt()
+    const f = finger(cols()[1].element)
+    f.down(150, yOf(10))
+    f.up(150, yOf(10))
+    expect(emitted.create).toEqual([slot(at(24, 10), at(24, 11))])
+    f.down(150, yOf(13))
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(cols()[1].find('[data-ghost]').exists()).toBe(true)
+    f.move(150, yOf(15))
+    f.up(150, yOf(15))
+    expect(emitted.create![1]).toEqual(slot(at(24, 13), at(24, 15)))
+  })
+
+  it('按住事件再拖才移動；放開後補送的點擊不會又選了它', async () => {
+    const { evEl, emitted } = mountIt()
+    const f = finger(evEl('a').element)
+    f.down(50, yOf(9))
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(evEl('a').classes()).toContain('ring-2')
+    f.move(50, yOf(11))
+    f.up(50, yOf(11))
+    await evEl('a').trigger('click')
+    expect(emitted.change).toHaveLength(1)
+    expect(emitted.change![0]).toMatchObject({ kind: 'move', event: { id: 'a', start: at(23, 10, 30), end: at(23, 11, 30) } })
+    expect(emitted.select).toBeUndefined()
+    // 之後真的點它：選得到
+    vi.advanceTimersByTime(500)
+    await evEl('a').trigger('click')
+    expect(emitted.select).toHaveLength(1)
+  })
+
+  it('下緣的把手放上去就能拉；中斷時放回原位，第二根手指不理', () => {
+    const { evEl, emitted } = mountIt()
+    const grip = evEl('a').find('[data-resize]')
+    expect(grip.classes()).toContain('touch-none')
+    const f = finger(grip.element)
+    f.down(50, yOf(9, 30))
+    f.move(50, yOf(10, 30))
+    const other = finger(evEl('b').element, 2)
+    other.down(50, yOf(10))
+    other.move(50, yOf(12))
+    other.up(50, yOf(12))
+    f.up(50, yOf(10, 30))
+    expect(emitted.change).toHaveLength(1)
+    expect(emitted.change![0]).toMatchObject({ kind: 'resize', event: { id: 'a', end: at(23, 10, 30) } })
+    f.down(50, yOf(10, 30))
+    f.move(50, yOf(12))
+    f.cancel(50, yOf(12))
+    expect(emitted.change).toHaveLength(1)
   })
 })

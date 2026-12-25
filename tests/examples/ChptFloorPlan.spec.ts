@@ -5,6 +5,7 @@ import ChptFloorPlan from '@/examples/ChptFloorPlan.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { FloorPlanItem } from '@/examples/utils/floorPlan'
+import { finger } from '../shared/finger'
 
 const NOW = Date.UTC(2026, 10, 21, 8, 0)
 const items = (): FloorPlanItem[] => [
@@ -121,7 +122,7 @@ describe('ChptFloorPlan', () => {
     await fire(w.find('svg').element, 'wheel', { deltaY: 100, metaKey: true, clientX: 200, clientY: 100 })
   })
 
-  it('拖曳平移；兩指縮放；右鍵不拖；點機台不會開始拖曳', async () => {
+  it('拖曳平移；兩指縮放；右鍵不拖；從機台上也能開始拖，沒拖才是點它', async () => {
     const { w, tf, item } = mountIt()
     await nextTick()
     const svg = w.find('svg').element
@@ -144,8 +145,20 @@ describe('ChptFloorPlan', () => {
     await fire(svg, 'pointerup', { pointerId: 2 })
     await fire(svg, 'pointerup', { pointerId: 1 })
     await fire(svg, 'pointermove', { pointerId: 1, clientX: 0, clientY: 0 }) // 放開後不動
+    // 按在機台上：沒移動就是點它，移動了才是平移（放開時不會選到它）
+    const still = tf()
     await fire(item('AOI-01').element, 'pointerdown', { clientX: 10, clientY: 10 })
-    expect(w.find('svg').classes()).toContain('cursor-grab')
+    await fire(item('AOI-01').element, 'pointerup', { clientX: 11, clientY: 10 })
+    expect(tf()).toBe(still)
+    await item('AOI-01').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
+    await w.find('[role="dialog"] button').trigger('click')
+    await fire(item('AOI-01').element, 'pointerdown', { clientX: 10, clientY: 10 })
+    await fire(svg, 'pointermove', { clientX: 40, clientY: 10 })
+    await fire(svg, 'pointerup', { clientX: 40, clientY: 10 })
+    expect(tf()).not.toBe(still)
+    await item('AOI-01').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
   })
 
   it('圖例：只突顯某個狀態，其他變淡；再點取消', async () => {
@@ -227,5 +240,32 @@ describe('ChptFloorPlan', () => {
     mounted.push(w)
     // 範例只有繁中文字：外層是外層為英文語系時，範例自己的文字仍是中文
     expect(w.text()).toMatch(/[\u4e00-\u9fff]/)
+  })
+})
+
+describe('ChptFloorPlan：手指', () => {
+  it('上下滑是捲動頁面，圖不動；左右滑移動圖之後，上下也能移；重設再還給頁面', async () => {
+    const { w, tf, comp } = mountIt()
+    await nextTick()
+    const svg = w.find('svg').element as SVGElement
+    const start = tf()
+    const f = finger(svg)
+    expect(svg.style.touchAction).toBe('pan-y')
+    f.down(200, 200)
+    f.move(202, 160)
+    f.cancel(202, 160)
+    await nextTick()
+    expect(tf()).toBe(start)
+    f.down(200, 200)
+    f.move(215, 202)
+    f.move(230, 202)
+    f.up(230, 202)
+    await nextTick()
+    expect(tf()).not.toBe(start)
+    expect(svg.style.touchAction).toBe('none')
+    ;(comp().vm as unknown as { fit: () => void }).fit()
+    await nextTick()
+    expect(tf()).toBe(start)
+    expect(svg.style.touchAction).toBe('pan-y')
   })
 })

@@ -17,6 +17,7 @@
       role="group"
       :aria-labelledby="props.label ? labelId : undefined"
       @pointerdown="onTrackPointerdown"
+      @click="onTrackClick"
     >
       <div class="relative h-6">
         <div class="chpt-slider__track" :class="props.disabled ? 'is-disabled' : ''" aria-hidden="true">
@@ -102,6 +103,7 @@
 import { computed, ref, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
@@ -259,6 +261,18 @@ function onRangeChange(which: 0 | 1, event: Event): void {
 
 /** 點軌道（不是點在把手上）：移動比較近的把手到點擊位置 */
 function onTrackPointerdown(event: PointerEvent): void {
+  // 手指按下可能是要捲動頁面：放開（點一下）才算
+  touched = isTouch(event)
+  if (!touched) jumpTo(event)
+}
+
+let touched = false
+function onTrackClick(event: MouseEvent): void {
+  if (touched) jumpTo(event)
+  touched = false
+}
+
+function jumpTo(event: MouseEvent): void {
   if (props.disabled || (event.target as HTMLElement).tagName === 'INPUT') return
   const box = (event.currentTarget as HTMLElement).querySelector('.chpt-slider__track')?.getBoundingClientRect()
   if (!box || box.width <= 18) return

@@ -46,6 +46,21 @@ describe('segmentsToPath', () => {
     ])
     expect(d).toBe('M0,1A1,1 0 0 0 1,0')
   })
+
+  it('沒有接在一起的線段各自從頭畫，不會多出一條連過去的線', () => {
+    // 同一支刀具畫的好幾條走線會放在同一組裡
+    expect(segmentsToPath([line([0, 0], [1, 0]), line([5, 5], [6, 5]), line([6, 5], [6, 9])])).toBe('M0,0L1,0M5,5L6,5L6,9')
+    // 只是小數誤差的算接在一起
+    expect(segmentsToPath([line([0, 0], [0.1 + 0.2, 0]), line([0.3, 0], [1, 0])])).toBe(`M0,0L${0.1 + 0.2},0L1,0`)
+  })
+
+  it('整圈的弧分成兩半：起點終點相同的弧 SVG 不會畫', () => {
+    const circle = (from: number, to: number) => segmentsToPath([{ type: 'arc', start: [3, 1, from], end: [3, 1, to], center: [1, 1], radius: 2 }])
+    expect(circle(0, Math.PI * 2)).toMatch(/^M3,1A2,2 0 0 1 -1,1(\.0*\d+)?A2,2 0 0 1 3,1$/)
+    expect(circle(Math.PI * 2, 0)).toMatch(/^M3,1A2,2 0 0 0 -1,1(\.0*\d+)?A2,2 0 0 0 3,1$/)
+    // 起點終點相同、角度也相同：沒有動，不是整圈
+    expect(circle(0, 0)).toBe('M3,1A2,2 0 0 0 3,1')
+  })
 })
 
 describe('computeBounds', () => {

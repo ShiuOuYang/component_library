@@ -7647,7 +7647,7 @@ export const zhTW: ChptLocale = {
     error: '圖片載入失敗',
     cropArea: '裁切範圍',
     areaText: (x, y, width, height) => `左上角 ${x}, ${y}，${width} × ${height} 像素`,
-    hint: '拖曳框移動、拉把手調整大小、空白處拖曳重畫；滾輪縮放、中鍵拖曳平移。鍵盤：方向鍵移動（Shift 加快）、+ / − 調整大小。',
+    hint: '拖曳框移動、拉把手調整大小、空白處拖曳重畫；滾輪或兩指縮放、中鍵拖曳平移。鍵盤：方向鍵移動（Shift 加快）、+ / − 調整大小。',
     preview: '預覽',
     rotateLeft: '向左轉 90°',
     rotateRight: '向右轉 90°',
@@ -7674,7 +7674,7 @@ export const zhTW: ChptLocale = {
     conflict: '時間衝突',
     locked: '已鎖定',
     separator: '，',
-    hint: '空白處拖曳建立；拖曳事件移動、拉下緣調整長度。鍵盤：方向鍵移動、Shift + 上下調整長度、Delete 刪除。',
+    hint: '空白處拖曳建立；拖曳事件移動、拉下緣調整長度（用手指時先按住一下再拖）。鍵盤：方向鍵移動、Shift + 上下調整長度、Delete 刪除。',
     readonlyHint: '唯讀：點事件看詳細。',
   },
   cron: {

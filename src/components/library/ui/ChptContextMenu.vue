@@ -1,5 +1,13 @@
 <template>
-  <div ref="targetRef" v-bind="$attrs" @contextmenu="onContextMenu" @keydown="onTargetKeydown">
+  <div
+    ref="targetRef"
+    v-bind="$attrs"
+    :class="props.disabled ? '' : '[@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none]'"
+    @pointerdown="onPress"
+    @click.capture="onTargetClick"
+    @contextmenu="onContextMenu"
+    @keydown="onTargetKeydown"
+  >
     <slot />
   </div>
 
@@ -39,7 +47,7 @@
             levels[li + 1]?.parentIndex === index ? 'bg-surface-tertiary' : '',
           ]"
           :data-item="item.key ?? index"
-          @click="activate(li, index)"
+          @click="long.late() || activate(li, index)"
           @mouseenter="onItemHover(li, index)"
         >
           <span class="inline-flex w-4 shrink-0 justify-center" aria-hidden="true">
@@ -55,16 +63,22 @@
   </Teleport>
 </template>
 
+<script lang="ts">
+/** 已經打開選單的右鍵事件：選單包著選單時，只開最裡面的那個 */
+const TAKEN = new WeakSet<Event>()
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { isTouch, useLongPress } from '../shared/touchDrag'
 import type { DropdownItem } from './ChptDropdown.vue'
 
 /**
  * ChptContextMenu（CHPT 主題） - 右鍵選單
  *
- * 包住目標區域（表格、樹、畫布…），在上面按右鍵、或在目標裡按 Shift+F10 / 選單鍵時，在游標（或焦點元素）旁打開選單。
+ * 包住目標區域（表格、樹、畫布…），在上面按右鍵、用手指長按、或在目標裡按 Shift+F10 / 選單鍵時，在游標（或焦點元素）旁打開選單。
  * - 項目格式沿用 ChptDropdown 的 DropdownItem，另外可以有 children（子選單）與 checked（勾選項）
  * - select 事件會帶回右鍵點到的元素（target）：表格裡可以從 target.closest('tr') 知道是哪一列
  * - 超出視窗時往內移；子選單放在右側，右邊放不下時改放左側
@@ -247,8 +261,24 @@ function onItemHover(li: number, index: number) {
   else closeFrom(li + 1)
 }
 
+// ---- 手指長按 ----
+const long = useLongPress(() => targetRef.value, ({ x, y, target }) => openAt(x, y, target))
+/** 手指按在輸入框上：長按是要選字、貼上，留給瀏覽器 */
+let typing = false
+function onPress(e: PointerEvent) {
+  typing = isTouch(e) && e.target instanceof Element && !!e.target.closest('input, textarea, select, [contenteditable]')
+  if (!props.disabled && !typing) long.press(e)
+}
+function onTargetClick(e: MouseEvent) {
+  if (!long.late()) return
+  e.preventDefault()
+  e.stopPropagation()
+}
+
 function onContextMenu(e: MouseEvent) {
-  if (props.disabled) return
+  if (props.disabled || typing || TAKEN.has(e)) return
+  TAKEN.add(e)
+  if (long.menu(e)) return
   e.preventDefault()
   openAt(e.clientX, e.clientY, e.target instanceof Element ? e.target : null)
 }

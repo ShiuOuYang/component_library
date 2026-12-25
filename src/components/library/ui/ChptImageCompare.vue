@@ -36,18 +36,18 @@
           v-for="pane in panes"
           :key="pane.key"
           class="relative isolate overflow-hidden rounded-md border border-stroke-light bg-surface-tertiary outline-none select-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          :class="dragging ? 'cursor-grabbing' : zoom ? 'cursor-grab' : 'cursor-zoom-in'"
-          style="touch-action: none"
+          :class="gestures.pressed.value || handleDrag ? 'cursor-grabbing' : zoom ? 'cursor-grab' : 'cursor-zoom-in'"
+          :style="{ touchAction: zoom ? 'none' : 'pan-y' }"
           tabindex="0"
           role="group"
           :aria-label="pane.label"
           :aria-describedby="`${uid}-hint`"
-          @pointerdown="onPointerDown"
-          @pointermove="onPointerMove"
-          @pointerup="onPointerUp"
-          @pointercancel="onPointerUp"
+          @pointerdown="gestures.down"
+          @pointermove="gestures.move"
+          @pointerup="gestures.up"
+          @pointercancel="gestures.cancel"
           @wheel="onWheel"
-          @dblclick="onDblClick"
+          @dblclick="gestures.dblclick"
           @keydown="onKeydown"
         >
           <div v-for="layer in pane.layers" :key="layer.which" class="absolute inset-0" :style="layer.style">
@@ -119,7 +119,9 @@ import ChptSegmented from './ChptSegmented.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { clampImageView, clampPercent, percentAt, viewOf, zoomImageTo, zoomOf, type CompareMode, type ImageZoom } from '../shared/imageCompare'
+import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useViewGestures } from '../shared/viewGestures'
 
 /**
  * ChptImageCompare（CHPT 主題） - 影像比對
@@ -305,60 +307,36 @@ const panes = computed<Pane[]>(() => {
   ]
 })
 
-// ---- 拖曳平移、兩指縮放、Ctrl + 滾輪、雙擊 ----
-const pointers = new Map<number, { x: number; y: number }>()
-const dragging = ref(false)
-let pinchDist = 0
-function local(e: { clientX: number; clientY: number; currentTarget: EventTarget | null }) {
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  return { x: e.clientX - r.left, y: e.clientY - r.top }
-}
-function onPointerDown(e: PointerEvent): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  pointers.set(e.pointerId, local(e))
-  dragging.value = true
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    pinchDist = Math.hypot(a.x - b.x, a.y - b.y)
-  }
-}
-function onPointerMove(e: PointerEvent): void {
-  const prev = pointers.get(e.pointerId)
-  if (!prev) return
-  const p = local(e)
-  pointers.set(e.pointerId, p)
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    const d = Math.hypot(a.x - b.x, a.y - b.y)
-    if (pinchDist > 0) zoomBy(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2)
-    pinchDist = d
-    return
-  }
-  if (!zoom.value) {
+// ---- 拖曳平移、兩指縮放、Ctrl + 滾輪、雙擊；還沒放大時，手指上下滑照常捲動頁面 ----
+const gestures = useViewGestures({
+  scrolls: () => !zoom.value,
+  save: () => ({ zoom: zoom.value, position: position.value }),
+  restore: (s) => {
+    zoom.value = s.zoom
+    if (s.position !== position.value) setPosition(s.position)
+  },
+  drag: (dx, dy, at) => {
+    if (zoom.value) moveBy(dx, dy)
     // 沒放大時（沒東西可平移）在滑桿模式拖曳任何地方都是移動分隔線：手機上不用剛好按到把手
-    if (mode.value === 'slider') setPosition(percentAt(p.x, paneW.value))
-    return
-  }
+    else if (mode.value === 'slider') setPosition(percentAt(at.x, paneW.value))
+  },
+  pinch: (factor, at, dx, dy) => {
+    // 先以手指原本的中間點縮放，再跟著手指移動
+    zoomBy(factor, at.x - dx, at.y - dy)
+    if (zoom.value) moveBy(dx, dy)
+  },
+  double: (at) => (zoom.value ? fit() : zoomBy(2, at.x, at.y)),
+})
+function moveBy(dx: number, dy: number): void {
   const v = view.value
-  setView({ k: v.k, tx: v.tx + p.x - prev.x, ty: v.ty + p.y - prev.y })
-}
-function onPointerUp(e: PointerEvent): void {
-  pointers.delete(e.pointerId)
-  if (pointers.size < 2) pinchDist = 0
-  if (!pointers.size) dragging.value = false
+  setView({ k: v.k, tx: v.tx + dx, ty: v.ty + dy })
 }
 function onWheel(e: WheelEvent): void {
   // 不按 Ctrl 時讓頁面照常捲動
   if (!e.ctrlKey && !e.metaKey) return
   e.preventDefault()
-  const p = local(e)
-  zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y)
-}
-function onDblClick(e: MouseEvent): void {
-  if (zoom.value) return fit()
-  const p = local(e)
-  zoomBy(2, p.x, p.y)
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top)
 }
 function onKeydown(e: KeyboardEvent): void {
   if (e.target !== e.currentTarget) return
@@ -376,22 +354,23 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 // ---- 分隔線 ----
-let handlePointer: number | null = null
+const handleDrag = shallowRef<{ id: number; from: number } | null>(null)
 function onHandleDown(e: PointerEvent): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  if ((e.pointerType === 'mouse' && e.button !== 0) || (handleDrag.value && isTouch(e))) return
   ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  handlePointer = e.pointerId
-  dragging.value = true
+  handleDrag.value = { id: e.pointerId, from: position.value }
 }
 function onHandleMove(e: PointerEvent): void {
-  if (handlePointer !== e.pointerId) return
+  if (handleDrag.value?.id !== e.pointerId) return
   const pane = (e.currentTarget as HTMLElement).parentElement!
   setPosition(percentAt(e.clientX - pane.getBoundingClientRect().left, paneW.value))
 }
 function onHandleUp(e: PointerEvent): void {
-  if (handlePointer !== e.pointerId) return
-  handlePointer = null
-  dragging.value = false
+  if (handleDrag.value?.id !== e.pointerId) return
+  const { from } = handleDrag.value
+  handleDrag.value = null
+  // 上下滑變成捲動頁面：分隔線回到原位
+  if (e.type === 'pointercancel' && from !== position.value) setPosition(from)
 }
 function onHandleKeydown(e: KeyboardEvent): void {
   const big = e.shiftKey ? 10 : 1

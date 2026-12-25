@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { h, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptSlider, { type SliderValue } from '@/components/library/ui/ChptSlider.vue'
+import { finger } from '../shared/finger'
 
 /** 區間模式：兩個把手、不交叉、minGap、軌道點擊移動較近的把手 */
 
@@ -138,5 +139,36 @@ describe('ChptSlider 區間', () => {
     expect(w.findAll('input[type="range"]')).toHaveLength(1)
     await w.find('input').setValue('45')
     expect(model.value).toBe(45)
+  })
+})
+
+describe('ChptSlider 區間：手指', () => {
+  /** 寬 218 扣掉把手 18 後 200px 對應 0–100：90 在 x = 189 */
+  const X = 9 + 2 * 90
+  const track = () => {
+    const el = w!.find('.chpt-slider__track').element as HTMLElement
+    el.getBoundingClientRect = () => new DOMRect(0, 0, 218, 6)
+    return el
+  }
+
+  it('按在軌道上滑走是捲動頁面，值不變；點一下才跳過去，只算一次', async () => {
+    const { model, changes } = mountIt([20, 60])
+    const f = finger(track())
+    f.down(X, 3)
+    f.move(X, 40)
+    f.cancel(X, 40)
+    expect(model.value).toEqual([20, 60])
+    f.down(X, 3)
+    f.up(X, 3)
+    track().dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: X }))
+    expect(model.value).toEqual([20, 90])
+    expect(changes).toHaveLength(1)
+  })
+
+  it('滑鼠按下就跳過去；接著的 click 不會再跳一次', async () => {
+    const { changes } = mountIt([20, 60])
+    track().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: X, pointerType: 'mouse' }))
+    track().dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: X }))
+    expect(changes).toEqual([[20, 90]])
   })
 })

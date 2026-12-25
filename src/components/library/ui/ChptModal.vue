@@ -101,13 +101,13 @@
           class="relative bg-surface-primary overflow-hidden pointer-events-auto focus:outline-none"
           :class="[roundedClass, shadowClass, borderClass]"
           :style="windowStyle"
-          @mousedown="handleBringToFront"
+          @pointerdown="handleBringToFront"
         >
           <div
             ref="headerRef"
             class="flex items-center justify-between px-4 py-3 bg-gradient-to-r border-b border-stroke-light cursor-move select-none"
-            :class="headerBgColor"
-            @mousedown="startDrag"
+            :class="[headerBgColor, canDrag ? 'touch-none' : '']"
+            @pointerdown="startDrag"
           >
             <div class="flex items-center gap-2">
               <div
@@ -178,8 +178,8 @@
 
           <div
             v-if="props.resizable && !isMaximized && !isMinimized && mode === 'window'"
-            class="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize opacity-60 hover:opacity-100 transition-opacity"
-            @mousedown="startResize"
+            class="absolute bottom-0 right-0 flex w-4 h-4 items-end justify-end touch-none cursor-se-resize opacity-60 hover:opacity-100 transition-opacity [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-8"
+            @pointerdown="startResize"
           >
             <svg class="w-4 h-4 text-content-tertiary rotate-45" fill="currentColor" viewBox="0 0 20 20">
               <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/>
@@ -200,6 +200,7 @@ import { useId, useTemplateRef } from 'vue'
 import { useModalManager, generateModalId } from '../shared/useModalManager'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { isTouch } from '../shared/touchDrag'
 
 /**
  * ChptModal（CHPT 主題） - 通用模態框 / 多視窗
@@ -402,8 +403,7 @@ function initializeModal(): void {
     modalX.value = props.x
     modalY.value = props.y
   } else {
-    modalX.value = (window.innerWidth - modalWidth.value) / 2
-    modalY.value = (window.innerHeight - modalHeight.value) / 2
+    moveToCenter()
   }
 
   if (props.defaultMaximized) {
@@ -413,18 +413,30 @@ function initializeModal(): void {
   constrainToViewport()
 }
 
-function constrainToViewport(): void {
-  const maxX = window.innerWidth - modalWidth.value
-  const maxY = window.innerHeight - modalHeight.value
-  modalX.value = Math.max(0, Math.min(modalX.value, maxX))
-  modalY.value = Math.max(0, Math.min(modalY.value, maxY))
-
+/** 大小在上下限之內 */
+function constrainSize(): void {
   // 上限原本寫死為視窗尺寸減 40；改為可由 maxWidth / maxHeight 覆寫，
   // 未提供時維持原本的預設值。
   const limitWidth = props.maxWidth ?? window.innerWidth - 40
   const limitHeight = props.maxHeight ?? window.innerHeight - 40
   modalWidth.value = Math.max(props.minWidth, Math.min(modalWidth.value, limitWidth))
   modalHeight.value = Math.max(props.minHeight, Math.min(modalHeight.value, limitHeight))
+}
+/** 先定大小再定位置：用還沒縮小的大小去算，視窗會往左上跳 */
+function constrainToViewport(): void {
+  constrainSize()
+  modalX.value = Math.max(0, Math.min(modalX.value, window.innerWidth - modalWidth.value))
+  modalY.value = Math.max(0, Math.min(modalY.value, window.innerHeight - modalHeight.value))
+}
+function place(s: ModalState): void {
+  modalX.value = s.x; modalY.value = s.y
+  modalWidth.value = s.width; modalHeight.value = s.height
+  constrainToViewport()
+}
+function moveToCenter(): void {
+  constrainSize()
+  modalX.value = (window.innerWidth - modalWidth.value) / 2
+  modalY.value = (window.innerHeight - modalHeight.value) / 2
 }
 
 // ===== window 樣式 =====
@@ -442,61 +454,47 @@ const windowContentStyle = computed<CSSProperties>(() => ({
   overflow: 'auto',
 }))
 
-// ===== 拖曳 =====
-const isDragging = ref(false)
-const dragStartX = ref(0); const dragStartY = ref(0)
-const dragStartModalX = ref(0); const dragStartModalY = ref(0)
+// ===== 拖標題列移動、拖右下角縮放（滑鼠、手指、觸控筆都可以） =====
+const canDrag = computed(() => props.draggable && !isMaximized.value)
+/** 拖曳中才有：移除監聽，把頁面的游標與文字選取還原 */
+let stopPointer: (() => void) | null = null
 
-function startDrag(event: MouseEvent): void {
-  if (!props.draggable || isMaximized.value) return
-  event.preventDefault(); event.stopPropagation()
-  bringToFront(modalId)
-  isDragging.value = true
-  dragStartX.value = event.clientX; dragStartY.value = event.clientY
-  dragStartModalX.value = modalX.value; dragStartModalY.value = modalY.value
-  document.addEventListener('mousemove', handleDrag)
-  document.addEventListener('mouseup', stopDrag)
-  document.body.style.userSelect = 'none'; document.body.style.cursor = 'move'
+function trackPointer(event: PointerEvent, cursor: string, next: (from: ModalState, dx: number, dy: number) => ModalState): void {
+  // 拖到一半又碰到第二根手指：不理它
+  if (event.button !== 0 || (stopPointer && isTouch(event))) return
+  event.preventDefault()
+  stopPointer?.()
+  const { pointerId, clientX, clientY } = event
+  const from: ModalState = { x: modalX.value, y: modalY.value, width: modalWidth.value, height: modalHeight.value }
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerId === pointerId) place(next(from, e.clientX - clientX, e.clientY - clientY))
+  }
+  const onEnd = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return
+    // 被系統中斷（來電、切換程式的手勢）：回到拖之前的樣子
+    if (e.type === 'pointercancel') place(from)
+    stopPointer?.()
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onEnd)
+  window.addEventListener('pointercancel', onEnd)
+  document.body.style.userSelect = 'none'; document.body.style.cursor = cursor
+  stopPointer = () => {
+    stopPointer = null
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onEnd)
+    window.removeEventListener('pointercancel', onEnd)
+    document.body.style.userSelect = ''; document.body.style.cursor = ''
+  }
 }
-function handleDrag(event: MouseEvent): void {
-  if (!isDragging.value) return
-  modalX.value = dragStartModalX.value + (event.clientX - dragStartX.value)
-  modalY.value = dragStartModalY.value + (event.clientY - dragStartY.value)
-  constrainToViewport()
+function startDrag(event: PointerEvent): void {
+  // 標題列上的按鈕、自己放在標題裡的輸入框照常操作
+  if (!canDrag.value || (event.target as Element).closest('button, a, input, select, textarea, [contenteditable]')) return
+  trackPointer(event, 'move', (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy }))
 }
-function stopDrag(): void {
-  isDragging.value = false
-  document.removeEventListener('mousemove', handleDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  document.body.style.userSelect = ''; document.body.style.cursor = ''
-}
-
-// ===== 調整大小 =====
-const isResizing = ref(false)
-const resizeStartX = ref(0); const resizeStartY = ref(0)
-const resizeStartWidth = ref(0); const resizeStartHeight = ref(0)
-
-function startResize(event: MouseEvent): void {
+function startResize(event: PointerEvent): void {
   if (!props.resizable) return
-  event.preventDefault(); event.stopPropagation()
-  isResizing.value = true
-  resizeStartX.value = event.clientX; resizeStartY.value = event.clientY
-  resizeStartWidth.value = modalWidth.value; resizeStartHeight.value = modalHeight.value
-  document.addEventListener('mousemove', handleResize)
-  document.addEventListener('mouseup', stopResize)
-  document.body.style.userSelect = 'none'; document.body.style.cursor = 'se-resize'
-}
-function handleResize(event: MouseEvent): void {
-  if (!isResizing.value) return
-  modalWidth.value = resizeStartWidth.value + (event.clientX - resizeStartX.value)
-  modalHeight.value = resizeStartHeight.value + (event.clientY - resizeStartY.value)
-  constrainToViewport()
-}
-function stopResize(): void {
-  isResizing.value = false
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', stopResize)
-  document.body.style.userSelect = ''; document.body.style.cursor = ''
+  trackPointer(event, 'se-resize', (from, dx, dy) => ({ ...from, width: from.width + dx, height: from.height + dy }))
 }
 
 // ===== 最小化 / 最大化 =====
@@ -528,8 +526,7 @@ function toggleMaximize(): void {
     isMaximized.value = true
     emit('maximize')
   } else {
-    modalX.value = beforeMaximize.value.x; modalY.value = beforeMaximize.value.y
-    modalWidth.value = beforeMaximize.value.width; modalHeight.value = beforeMaximize.value.height
+    place(beforeMaximize.value)
     isMaximized.value = false
     emit('restore')
   }
@@ -615,13 +612,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleWindowResize)
   // ⚠️ 拖曳／縮放到一半被卸載（v-model 設成 false、路由切換）時，原本只移除監聽，
   //    body 的 cursor 與 user-select 留著 —— 整頁游標卡在「移動」、文字選不起來。
-  //    stopDrag / stopResize 會移除監聽並還原 body 樣式。
-  if (isDragging.value) stopDrag()
-  if (isResizing.value) stopResize()
-  document.removeEventListener('mousemove', handleDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', stopResize)
+  stopPointer?.()
 })
 
 // ===== 外部控制 API =====
@@ -637,7 +628,7 @@ defineExpose({
   },
   setPosition: (x: number, y: number) => { if (props.mode !== 'window') return; modalX.value = x; modalY.value = y; constrainToViewport() },
   setSize: (width: number, height: number) => { if (props.mode !== 'window') return; modalWidth.value = width; modalHeight.value = height; constrainToViewport() },
-  center: () => { if (props.mode !== 'window') return; modalX.value = (window.innerWidth - modalWidth.value) / 2; modalY.value = (window.innerHeight - modalHeight.value) / 2; constrainToViewport() },
+  center: () => { if (props.mode !== 'window') return; moveToCenter(); constrainToViewport() },
 })
 </script>
 

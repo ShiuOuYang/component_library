@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import ChptExcelEditor from '@/components/library/excel/ChptExcelEditor.vue'
+import { finger, HOLD, holdTimers } from '../shared/finger'
+
+/** 用手指、用滑鼠拖曳：選範圍、填充、改欄寬 */
+
+let w: VueWrapper
+/** jsdom 沒有版面：(x, y) = (欄, 列) × 100，標題在第 0 欄、第 0 列 */
+const under = (x: number, y: number) => w.find(`[data-rc="${Math.round(y / 100)},${Math.round(x / 100)}"]`)
+beforeEach(() => {
+  holdTimers()
+  document.elementFromPoint = (x, y) => {
+    const cell = under(x, y)
+    return cell.exists() ? cell.element : null
+  }
+})
+afterEach(() => {
+  w.unmount()
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'elementFromPoint')
+})
+
+async function mountIt(props: Record<string, unknown> = {}) {
+  w = mount(ChptExcelEditor, { props: { rowCount: 8, colCount: 6, ...props }, attachTo: document.body })
+  await nextTick()
+}
+const cell = (r: number, c: number) => w.find(`[data-rc="${r},${c}"]`)
+/** 目前選取的範圍（A1 表示法） */
+const selection = () => (w.emitted('selection-change')?.at(-1)?.[0] as { range: string } | undefined)?.range
+const api = () => w.vm as unknown as { undo: () => void; getCell: (r: number, c: number) => unknown }
+const type = async (r: number, c: number, value: string) => {
+  await cell(r, c).trigger('dblclick')
+  await w.find('input.cell-editor').setValue(value)
+}
+const width = (c: number) => (w.findAll('thead th')[c].element as HTMLElement).style.width
+
+describe('ChptExcelEditor：手指', () => {
+  it('直接滑是捲動：選取的格子不變', async () => {
+    await mountIt()
+    await cell(1, 1).trigger('mousedown')
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    const f = finger(cell(3, 2).element)
+    f.down(200, 300)
+    f.move(200, 340)
+    vi.advanceTimersByTime(HOLD * 2)
+    f.move(400, 600)
+    f.cancel(400, 600)
+    expect(selection()).toBe('A1')
+  })
+
+  it('按住一下再拖：選取範圍，往回拖會縮小；第二根手指不影響', async () => {
+    await mountIt()
+    const f = finger(cell(2, 2).element)
+    f.down(200, 200)
+    vi.advanceTimersByTime(HOLD)
+    expect(selection()).toBe('B2')
+    f.move(400, 500)
+    expect(selection()).toBe('B2:D5')
+    const other = finger(cell(7, 6).element, 2)
+    other.down(600, 700)
+    vi.advanceTimersByTime(HOLD)
+    other.move(600, 800)
+    other.up(600, 800)
+    expect(selection()).toBe('B2:D5')
+    f.move(300, 300)
+    f.up(300, 300)
+    expect(selection()).toBe('B2:C3')
+    // 放開之後不再跟著
+    f.move(600, 600)
+    expect(selection()).toBe('B2:C3')
+  })
+
+  it('打到一半去按住別格：先把打的字寫進去；在編輯框裡按住是選字，不是選格子', async () => {
+    await mountIt()
+    await type(1, 1, '12')
+    const inside = finger(w.find('input.cell-editor').element)
+    inside.down(100, 100)
+    vi.advanceTimersByTime(HOLD)
+    inside.move(300, 300)
+    inside.up(300, 300)
+    expect(selection()).not.toBe('A1:C3')
+    const f = finger(cell(2, 2).element)
+    f.down(200, 200)
+    vi.advanceTimersByTime(HOLD)
+    f.up(200, 200)
+    await nextTick()
+    expect(w.find('input.cell-editor').exists()).toBe(false)
+    expect(api().getCell(1, 1)).toBe('12')
+    expect(selection()).toBe('B2')
+  })
+
+  it('填充拖到一半被系統中斷：不填，選取回到原本的樣子', async () => {
+    await mountIt()
+    await type(1, 1, '7')
+    await w.find('input.cell-editor').trigger('blur')
+    await cell(1, 1).trigger('mousedown')
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    await nextTick()
+    const f = finger(w.find('.fill-handle').element)
+    f.down(100, 100)
+    f.move(100, 400)
+    expect(selection()).toBe('A1:A4')
+    f.cancel(100, 400)
+    expect(selection()).toBe('A1')
+    expect(api().getCell(3, 1)).toBeFalsy()
+    f.move(100, 600)
+    expect(selection()).toBe('A1')
+    await nextTick()
+    const g = finger(w.find('.fill-handle').element)
+    g.down(100, 100)
+    g.move(100, 300)
+    g.up(100, 300)
+    expect(api().getCell(3, 1)).toBe('7')
+  })
+
+  it('拉欄寬、列高；被中斷就回到原本的大小，也不多一步復原', async () => {
+    await mountIt()
+    await type(1, 1, 'A')
+    await w.find('input.cell-editor').trigger('blur')
+    const before = width(2)
+    const f = finger(w.findAll('.col-resize-handle')[1].element)
+    f.down(200, 10)
+    f.move(260, 10)
+    await nextTick()
+    const wide = parseFloat(width(2))
+    expect(wide).toBe(parseFloat(before) + 60)
+    f.cancel(260, 10)
+    await nextTick()
+    expect(width(2)).toBe(before)
+    // 只按一下沒有拉：不算一步
+    f.down(200, 10)
+    f.up(200, 10)
+    api().undo()
+    await nextTick()
+    expect(api().getCell(1, 1)).toBeFalsy()
+    const row = finger(w.findAll('.row-resize-handle')[0].element)
+    row.down(10, 100)
+    row.move(10, 130)
+    row.up(10, 130)
+    await nextTick()
+    const height = () => (w.find('tbody th').element as HTMLElement).style.height
+    expect(height()).toBe('54px')
+    api().undo()
+    await nextTick()
+    expect(height()).toBe('24px')
+  })
+})
+
+describe('ChptExcelEditor：滑鼠拖曳選取', () => {
+  const press = (el: Element, type: string, x: number, y: number) => el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }))
+
+  it('拖到標題上、表格外面：算最靠近的那一格', async () => {
+    await mountIt()
+    const box = (el: Element, r: DOMRect) => (el.getBoundingClientRect = () => r)
+    const grid = w.find('.excel-grid').element
+    box(grid, new DOMRect(0, 0, 640, 840))
+    Object.defineProperties(grid, { clientWidth: { value: 640 }, clientHeight: { value: 840 } })
+    box(w.find('.grid-corner').element, new DOMRect(0, 0, 60, 60))
+    box(w.find('table').element, new DOMRect(0, 0, 640, 840))
+    press(cell(3, 3).element, 'mousedown', 300, 300)
+    press(document.body, 'mousemove', 300, 10)
+    expect(selection()).toBe('C1:C3')
+    press(document.body, 'mousemove', 2000, 700)
+    expect(selection()).toBe('C3:F7')
+    press(document.body, 'mousemove', -500, -500)
+    expect(selection()).toBe('A1:C3')
+    press(document.body, 'mouseup', 0, 0)
+    press(document.body, 'mousemove', 300, 300)
+    expect(selection()).toBe('A1:C3')
+  })
+
+  it('唯讀：可以選範圍、複製，不能填、不能改欄寬', async () => {
+    await mountIt({ editable: false, modelValue: [{ A: '料號', B: '數量' }] })
+    press(cell(1, 1).element, 'mousedown', 100, 100)
+    press(document.body, 'mousemove', 200, 200)
+    press(document.body, 'mouseup', 200, 200)
+    expect(selection()).toBe('A1:B2')
+    const setData = vi.fn()
+    const copy = Object.assign(new Event('copy', { bubbles: true, cancelable: true }), { clipboardData: { setData } })
+    w.element.dispatchEvent(copy)
+    expect(setData).toHaveBeenCalledWith('text/plain', expect.stringContaining('數量'))
+    expect(w.find('.fill-handle').exists()).toBe(false)
+    const before = width(1)
+    const f = finger(w.find('.col-resize-handle').element)
+    f.down(100, 10)
+    f.move(200, 10)
+    f.up(200, 10)
+    await nextTick()
+    expect(width(1)).toBe(before)
+  })
+})

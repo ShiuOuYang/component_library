@@ -72,8 +72,8 @@
           v-for="(col, ci) in columns"
           :key="col.key"
           :ref="(el) => (colEls[ci] = el as HTMLElement | null)"
-          class="relative touch-none border-r border-stroke-light"
-          :class="props.readonly ? '' : 'cursor-cell'"
+          class="relative border-r border-stroke-light"
+          :class="props.readonly ? '' : 'cursor-cell touch-manipulation select-none [-webkit-touch-callout:none]'"
           :style="{
             height: px(bodyHeight),
             backgroundImage: gridLines,
@@ -93,6 +93,7 @@
             :class="[
               selectedId === p.event.id ? 'z-[5] ring-2 ring-stroke-focus' : 'z-[2]',
               drag && dragId === p.event.id ? 'opacity-90 shadow-md' : '',
+              held && dragId === p.event.id ? 'ring-2 ring-stroke-focus' : '',
               canEdit(p.event) ? 'cursor-grab' : 'cursor-pointer',
             ]"
             :style="eventStyle(p)"
@@ -113,7 +114,7 @@
             <span v-if="p.end - p.start >= 45 * MIN_MS" class="truncate tabular-nums text-content-secondary">{{ timeRange(p.start, p.end) }}</span>
             <span
               v-if="canEdit(p.event) && !p.clippedEnd"
-              class="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+              class="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize touch-none [@media(pointer:coarse)]:h-3"
               data-resize
               :aria-label="t.scheduler.resize"
               @pointerdown.stop="onResizeDown($event, p.event, ci)"
@@ -146,6 +147,7 @@
  * ChptScheduler 週 / 日行事曆 —— 設備預約、會議室、保養排程。
  * 週檢視 7 天、日檢視可依資源（機台、會議室、人）分欄；時間重疊的事件並排；
  * 空白處拖曳建立（emit create）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度；同一資源時間衝突標 ⚠。
+ * 手指直接滑是捲動，按住一下再拖才是建立、移動；拖到邊緣會自己捲。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
@@ -164,6 +166,7 @@ import {
   type SchedEvent,
   type SchedResource,
 } from '../shared/scheduler'
+import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 export type SchedulerView = 'week' | 'day'
@@ -347,12 +350,12 @@ const nowTop = computed(() =>
 
 const createGhost = computed(() => {
   const d = drag.value
-  if (!d || d.kind !== 'create' || !d.moved) return null
+  // 手指按住就先顯示預設長度：看得出已經可以拖了
+  if (!d || d.kind !== 'create' || !(d.moved || held.value)) return null
   const c = columns.value[d.col]
   const from = colFrom(c)
   const span = colTo(c) - from
-  const start = Math.min(d.anchor, d.cur)
-  const end = Math.max(d.anchor, d.cur)
+  const [start, end] = createdRange(d)
   return { col: d.col, start, end, top: (start - from) / span, height: (end - start) / span }
 })
 
@@ -423,27 +426,58 @@ function timeAt(y: number, ci: number): number {
 const snapTo = (t0: number) => snap(t0, props.snapMinutes)
 const isPrimary = (e: PointerEvent) => !(e.pointerType === 'mouse' && e.button !== 0)
 
+/** 現在按著的那根手指（或滑鼠） */
+let pointerId: number | null = null
+/** 手指點一下（沒按住，也沒滑走）放開時要做的事 */
+let onTap: (() => void) | null = null
+/** 手指按住、已經拿起來了 */
+const held = ref(false)
+const hold = useTouchHold(() => scrollEl.value)
+const edge = useEdgeScroll(() => scrollEl.value)
+
+/** 開始拖曳：滑鼠按下就開始；手指要按住一下，直接滑是捲動 */
+function grab(e: PointerEvent, state: Drag, tap: (() => void) | null = null): void {
+  // 拖到一半又碰到第二根手指：不理它
+  if (pointerId !== null && isTouch(e) && e.pointerId !== pointerId) return
+  pointerId = e.pointerId
+  suppressClick = false
+  const lift = () => {
+    onTap = null
+    held.value = true
+    drag.value = state
+  }
+  // 拉長短的把手很小，手指放上去就是要拉
+  if (state.kind !== 'resize' && hold.press(e, lift, onCancel)) onTap = tap
+  else drag.value = state
+  listen()
+}
 function onGridDown(e: PointerEvent, ci: number): void {
   if (props.readonly || !isPrimary(e)) return
   const at = snapTo(timeAt(e.clientY, ci))
-  drag.value = { kind: 'create', col: ci, anchor: at, cur: at, x: e.clientX, y: e.clientY, moved: false }
-  listen()
+  const state = { kind: 'create' as const, col: ci, anchor: at, cur: at, x: e.clientX, y: e.clientY, moved: false }
+  grab(e, state, () => create(state))
 }
 function onEventDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
-  drag.value = { kind: 'move', original: ev, preview: ev, offset: timeAt(e.clientY, ci) - toMs(ev.start), x: e.clientX, y: e.clientY, moved: false }
-  listen()
+  grab(e, { kind: 'move', original: ev, preview: ev, offset: timeAt(e.clientY, ci) - toMs(ev.start), x: e.clientX, y: e.clientY, moved: false })
 }
 function onResizeDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
-  drag.value = { kind: 'resize', original: ev, preview: ev, moved: false }
   resizeCol = ci
-  listen()
+  grab(e, { kind: 'resize', original: ev, preview: ev, moved: false })
 }
 let resizeCol = 0
+/** 放開之後瀏覽器還會送一次 click，不算點事件 */
 let suppressClick = false
+let clickTimer: ReturnType<typeof setTimeout> | undefined
+function swallowClick(ms: number): void {
+  suppressClick = true
+  clearTimeout(clickTimer)
+  clickTimer = setTimeout(() => (suppressClick = false), ms)
+}
 
 function onMove(e: PointerEvent): void {
+  if (e.pointerId !== pointerId || !hold.ready(e)) return
   const d = drag.value
   if (!d) return
   if (d.kind === 'create') {
@@ -460,26 +494,37 @@ function onMove(e: PointerEvent): void {
     d.moved = true
     d.preview = resizeEvent(d.original, snapTo(timeAt(e.clientY, resizeCol)), props.snapMinutes)
   }
+  if (d.moved) edge.track(e, onMove)
 }
-function onUp(): void {
+/** 拖出來的時段；太短（或只是點一下）用預設長度 */
+function createdRange(d: Extract<Drag, { kind: 'create' }>): [start: number, end: number] {
+  const start = Math.min(d.anchor, d.cur)
+  const end = Math.max(d.anchor, d.cur)
+  if (d.moved && end - start >= props.snapMinutes * MIN_MS) return [start, end]
+  return [d.anchor, d.anchor + props.defaultDuration * MIN_MS]
+}
+function create(d: Extract<Drag, { kind: 'create' }>): void {
+  const { resource } = columns.value[d.col]
+  const [start, end] = createdRange(d)
+  emit('create', resource === undefined ? { start, end } : { start, end, resource })
+}
+function onUp(e: PointerEvent): void {
+  if (e.pointerId !== pointerId) return
   const d = drag.value
-  unlisten()
-  drag.value = null
-  if (!d) return
+  const tap = onTap
+  onCancel()
+  // 手指的 click 晚一點才到，會落在剛建立的事件上，變成馬上又選了它
+  if (isTouch(e) && (tap || d?.kind === 'create')) swallowClick(400)
+  if (!d) {
+    tap?.()
+    return
+  }
   if (d.kind === 'create') {
-    const col = columns.value[d.col]
-    let start = Math.min(d.anchor, d.cur)
-    let end = Math.max(d.anchor, d.cur)
-    if (!d.moved || end - start < props.snapMinutes * MIN_MS) {
-      start = d.anchor
-      end = start + props.defaultDuration * MIN_MS
-    }
-    emit('create', col.resource === undefined ? { start, end } : { start, end, resource: col.resource })
+    create(d)
     return
   }
   if (!d.moved) return
-  suppressClick = true
-  setTimeout(() => (suppressClick = false))
+  swallowClick(0)
   commit(d.original, d.preview, d.kind)
 }
 function commit(previous: SchedEvent, next: SchedEvent, kind: 'move' | 'resize'): void {
@@ -502,9 +547,14 @@ function unlisten(): void {
 }
 function onCancel(): void {
   unlisten()
+  hold.release()
+  edge.stop()
+  pointerId = null
+  onTap = null
+  held.value = false
   drag.value = null
 }
-onBeforeUnmount(unlisten)
+onBeforeUnmount(onCancel)
 
 // ---- 鍵盤：上下移動、Shift + 上下調整長度、左右換天 / 換資源、Delete ----
 function onEventKey(e: KeyboardEvent, ev: SchedEvent, ci: number): void {
